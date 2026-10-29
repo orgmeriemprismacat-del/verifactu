@@ -7,7 +7,7 @@ function makeScope(schema,names,engine,sha){
  COLUMN_DEFAULT:null,EXTRA:'',CHARACTER_SET_NAME:null,COLLATION_NAME:null}));
  const indexes=names.map(TABLE_NAME=>({TABLE_SCHEMA:schema,TABLE_NAME,
   INDEX_NAME:'PRIMARY',NON_UNIQUE:'0',SEQ_IN_INDEX:'1',COLUMN_NAME:'ID',SUB_PART:null}));
- return {schema,sha256:sha,
+ return {schema,sha256:sha,rowCounts:Object.fromEntries(names.map(name=>[name,0])),
   tables:names.map(TABLE_NAME=>({TABLE_SCHEMA:schema,TABLE_NAME,ENGINE:engine})),
   columns,indexes,triggers:[],fks:[]};
 }
@@ -84,4 +84,26 @@ test('user exclusions and shadow table preserve original data, never copied',()=
 test('missing source table cannot silently shrink mapping',()=>{
  const data=fixture();data.sources.gestio.tables.pop();
  assert.throws(()=>plan(data,options),/PHYSICAL_SNAPSHOT_TABLE_INVENTORY_CHANGED/);
+});
+
+test('every guarded INSERT pins frozen source row count',()=>{
+ const data=fixture();
+ data.sources.gestio.rowCounts.web_00=73;
+ const out=plan(data,options);
+ assert.equal(out.compiled,88);
+ const item=out.scripts.find(x=>x.target==='web_dev.web_00');
+ assert.ok(item);
+ assert.equal(item.expected_source_rows,73);
+ assert.ok(item.sql.includes('(SELECT COUNT(*) FROM \x60gestio_snapshot_20261028\x60.\x60web_00\x60) = 73'));
+});
+test('source row census must be present and internally coherent',()=>{
+ const missing=fixture();
+ delete missing.sources.gestio.rowCounts;
+ assert.throws(()=>plan(missing,options),/SOURCE_ROW_CENSUS_REQUIRED/);
+ const unknown=fixture();
+ unknown.sources.gestio.rowCounts.unexpected_table=4;
+ assert.throws(()=>plan(unknown,options),/CENSUS_UNRECOGNIZED_TABLE/);
+ const invalid=fixture();
+ invalid.sources.intranet.rowCounts.intra_00=-1;
+ assert.throws(()=>plan(invalid,options),/INVALID_ROW_CENSUS/);
 });
