@@ -1,3 +1,7 @@
+## 2026-10-29 · DEC-MIGRACIONS-4BD-DELTA-2026-10-29-01 — migració incremental, exclusions i quatre dominis
+
+**ACORDADA PER LA RESPONSABLE:** excloure de la còpia `calendari_moduls`, `model_calendaris` i `xerrades`, i continuar implementant deltes SQL sobre les bases DEV poblades. No és una instrucció de fer DROP a les fonts. Les diferències de rol INTRA, MyISAM destí i imports monetaris estan **PENDENTS DE REVISIÓ**, així com la possible preservació segregada d'`apartats_`. [Decisió i límits](DEC-MIGRACIONS-4BD-DELTA-2026-10-29-01.md). Cap SQL aplicat, sense merge, FTP ni desplegament.
+
 ## 2026-10-28 · EXEC-UC090-MAIN-VERIFICAT-2026-10-28-01 — UC090 DESENVOLUPAMENT COMPLET A MAIN
 
 **Fusió expressament autoritzada per la responsable i confirmada a GitHub:** la PR #1295 passa de DRAFT a READY i GitHub retorna `merged=true`, commit `114f744b19020754465f27495a38a13b940c0ad1`. El merge conté el parent de `main` `ab65afea8a6fbf55f2415f5cb43deccd30980f7a` i la candidata completa `544ac314d3beb69a3205c792d737745afefb4d53`, arbre `dec93fd4b7575a0063a8ab2a7b1690253712807e`. **Lectura posterior de main confirma exactament el SHA**, `compare=identical`; no queda la feina només en una branca. [Acta UC090 42](../../documentacio/04-casos-us/UC-090/42-integracio-main-2026-10-28.md).
