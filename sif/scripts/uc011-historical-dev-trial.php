@@ -22,6 +22,7 @@ use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\HistoricalInvoiceMigrationRepository;
 use Prisma\Sif\Service\HistoricalInvoiceLegacyPayloadAdapter;
+use Prisma\Sif\Service\HistoricalInvoiceLegacyCoveragePreflight;
 use Prisma\Sif\Service\HistoricalInvoiceMigrationService;
 use Prisma\Sif\Service\HistoricalInvoicePayloadBuilder;
 
@@ -105,6 +106,17 @@ try {
     $legacySchema = strtolower((string) $legacy->query('SELECT DATABASE()')->fetchColumn());
     if ($legacySchema === '' || in_array($legacySchema, ['sif_dev', 'sif_test', 'sif_pre', 'factures'], true)) {
         throw new RuntimeException('LEGACY_SOURCE_MUST_BE_DIFFERENT_FROM_SIF');
+    }
+
+    // The standalone four-DB structure SQL may CREATE the claim table but
+    // has no canonical UC011 backfill/ledger entry. A partial table can never
+    // be treated as "ready" merely because information_schema sees it.
+    $coverage = (new HistoricalInvoiceLegacyCoveragePreflight())->inspect($sif);
+    $coverageReady = ($coverage['schema_state'] ?? null) === 'APPLIED'
+        && ($coverage['blocking_count'] ?? -1) === 0
+        && ($coverage['already_applied'] ?? null) === true;
+    if ($execute && !$coverageReady) {
+        throw new RuntimeException('UC011_LEGACY_COVERAGE_NOT_READY');
     }
 
     // The entire source phase is non-mutating. Grant the legacy DB account
@@ -256,6 +268,9 @@ try {
         'environment' => 'sif_dev',
         'mode' => $execute ? 'EXECUTED_CONTROLLED_DEV_TRIAL' : 'DRY_RUN',
         'source_reads_only' => true,
+        'claim_schema_state' => $coverage['schema_state'] ?? 'UNKNOWN',
+        'claim_blocking_count' => (int) ($coverage['blocking_count'] ?? -1),
+        'claim_import_prerequisites_met' => $coverageReady,
         'production_cutover' => false,
         'web_fact_rels_updated' => false,
         'invoices' => $summary,
