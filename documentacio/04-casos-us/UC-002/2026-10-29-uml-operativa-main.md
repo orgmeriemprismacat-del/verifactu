@@ -181,10 +181,10 @@ flowchart LR
     WEBP["Uc002WebPaymentProjectionRuntime"]
     POST["Uc002OrdinaryManualReceiptPostcommitRuntime"]
     API --> FISCAL
-    FISCAL --> PLAN
+    API --> PLAN
     API --> GATE
     GATE --> PM
-    PM --> FUND
+    API --> FUND
     API -. "després COMMIT, flags OFF" .-> WEBP
     API -. "després projecció, flags OFF" .-> POST
   end
@@ -206,7 +206,7 @@ flowchart LR
   U23 -. "no usar registre UC-002 per primera F1" .-> DB
 ```
 
-**Propietat:** un sol escriptor monetari SIF, no un writer nou per cada pantalla. Els marcadors discontinus poden representar dependència preparada però **inaccessible o opt-in OFF**; no un camí operatiu validat. Les comunicacions AEAT/QR/PDF són propietat del **servei global d'emissió fiscal**, no del CHARGE ordinari d'UC-002.
+**Propietat:** un sol escriptor monetari SIF, no un writer nou per cada pantalla. **Precisió del cablejat:** el controlador `register.php` invoca per separat el guard fiscal, la derivació opcional del pla, `PaymentActionGateway`→`PaymentService` i la persistència de fons, dins la transacció del gateway; **`PaymentService` no crida directament `PaymentEnrollmentFundAllocationService`**. Aquestes fletxes representen invocacions reals i no una simple dependència conceptual. Els marcadors discontinus poden representar dependència preparada però **inaccessible o opt-in OFF**; no un camí operatiu validat. Les comunicacions AEAT/QR/PDF són propietat del **servei global d'emissió fiscal**, no del CHARGE ordinari d'UC-002.
 
 ## 5. Dades — ER lògic de traçabilitat (no DDL certificada)
 
