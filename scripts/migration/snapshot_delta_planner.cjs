@@ -95,6 +95,9 @@ function compile(options){
  if(o.sourcePolicy&&!Object.hasOwn(SOURCE_POLICIES,o.sourcePolicy))
   throw Error('UNAUTHORIZED_SOURCE_ROW_POLICY');
  if(!/^[a-f0-9]{64}$/i.test(o.sourceDumpSha)||!/^[a-f0-9]{40}$/i.test(o.baselineSha))throw Error('MISSING_SHA');
+ if(o.expectedSourceRows!==undefined
+  &&(!Number.isSafeInteger(o.expectedSourceRows)||o.expectedSourceRows<0))
+   throw Error('INVALID_FROZEN_SOURCE_ROW_COUNT');
  ident(o.from,true);ident(o.to,true);
  const src=columnsByTable(o.sourceColumns).get(o.from);
  const dst=columnsByTable(o.targetColumns).get(o.to);
@@ -151,6 +154,8 @@ function compile(options){
  " AND FIND_IN_SET('NO_AUTO_VALUE_ON_ZERO', @@SESSION.sql_mode) > 0",
  ' AND @@SESSION.foreign_key_checks = 1',
  ' AND @@SESSION.unique_checks = 1',
+ ...(o.expectedSourceRows===undefined?[]:
+   [' AND (SELECT COUNT(*) FROM '+from+') = '+o.expectedSourceRows]),
  ' AND NOT EXISTS (SELECT 1 '+conflict+');',
  'SELECT ROW_COUNT() AS inserted_in_this_execution;',
  'COMMIT;',
@@ -163,6 +168,8 @@ function compile(options){
   source:o.stageDb+'.'+o.from,target:o.targetDb+'.'+o.to,
   primaryKey:sp,columns:check.columns.length,
   source_policy:o.sourcePolicy||'NO_FILTER_ALL_ROWS_FROM_REVIEWED_SNAPSHOT',
-  source_sha_variable:sourceShaVar,state:'PREPARED_NOT_EXECUTED'};
+  source_sha_variable:sourceShaVar,
+  expected_source_rows:o.expectedSourceRows===undefined?null:o.expectedSourceRows,
+  state:'PREPARED_NOT_EXECUTED'};
 }
 module.exports={ident,columnsByTable,primaryByTable,validateColumns,compile};
