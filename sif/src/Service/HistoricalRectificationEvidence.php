@@ -111,7 +111,7 @@ final class HistoricalRectificationEvidence
             }
             $archiveDecision = (string) $review['archive_alias_decision'];
         }
-        return [
+        $prepared = [
             'original_archive_decision' => $archiveDecision,
             'original_legacy_id' => (int) $originalId,
             'original_uuid_factura' => $uuid,
@@ -120,5 +120,7 @@ final class HistoricalRectificationEvidence
             'reason' => $reason,
             'review_reference_sha256' => hash('sha256', $reference),
         ];
+        self::assertPrepared($prepared, $legacyRectificationId);
+        return $prepared;
     }
 }
