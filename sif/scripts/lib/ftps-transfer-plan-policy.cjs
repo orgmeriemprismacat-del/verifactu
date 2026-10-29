@@ -95,6 +95,9 @@ function validate(root, manifest, plan) {
   }
   for (const destination of generatedPrivate) {
     const body = read(root, destination);
+    if (destination.endsWith('/.htaccess') && body.toString('utf8') !== 'Require all denied\n') {
+      fail('private deny rule content changed: ' + destination);
+    }
     const kind = destination.endsWith('/.htaccess')
       ? 'GENERATED_PRIVATE_DENY_RULE' : 'GENERATED_PRIVATE_RELEASE_LEDGER';
     build(destination,null,hash(body),kind);
