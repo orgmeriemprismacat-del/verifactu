@@ -186,6 +186,28 @@ final class HistoricalInvoicePayloadBuilderTest
         }, 422);
     }
 
+    public function testHistoricalInvoiceCannotDeclarePaidOrRefundedWithoutMovement(): void
+    {
+        foreach (['PAID', 'PENDING', 'PARTIAL', 'OVERPAID',
+            'PARTIALLY_REFUNDED', 'REFUNDED'] as $status) {
+            $error = Assert::throws(SifException::class, function () use ($status): void {
+                (new HistoricalInvoicePayloadBuilder())->build($this->input([
+                    'payment_status' => $status,
+                    'payment_date' => '2024-03-16 12:00:00',
+                ]));
+            }, 422);
+            Assert::stringContainsString('payment reconciliation', $error->getMessage());
+        }
+
+        // A historical payment date is source metadata, not bank evidence.
+        $payload = (new HistoricalInvoicePayloadBuilder())->build($this->input([
+            'payment_status' => 'UNKNOWN',
+            'payment_date' => '2024-03-16 12:00:00',
+        ]));
+        Assert::same('UNKNOWN', $payload['payment_status']);
+        Assert::same('2024-03-16 12:00:00', $payload['payment_date']);
+    }
+
     public function testRejectsVisibleNumberComponentMismatch(): void
     {
         Assert::throws(SifException::class, function (): void {
