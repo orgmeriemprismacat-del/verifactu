@@ -76,6 +76,8 @@ stateDiagram-v2
     VERIFIED --> VERIFIED: VERIFY_LINK sense canvi
 ```
 
+**Precondició de les transicions:** el diagrama només representa links WEB estructuralment vàlids (inclòs `FACTURA_RELACIONADA` positiu). `FactRelationMaintenancePolicy::link()` rebutja links amb grup NULL/incomplet fins i tot per a `MARK_REVIEW`; no existeix una transició implícita de «quarantena universal». Vegeu [guia d'operador 17](17-guia-operador-i-incidencies-2026-10-29.md).
+
 **Limitació de propietat:** UC044 només escriu `SYNC_STATE` i, quan és justificat, `FACTURA_RELACIONADA`; alta inicial de vincle és funció del writer/outbox de #838, no d'UC044. Estat `VERIFIED` no concedeix accés a PDF ni propietat fiscal individual.
 
 ## 4. Esquema de dades i enllaços persistents
