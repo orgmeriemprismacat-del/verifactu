@@ -1,3 +1,5 @@
+> **Continuació 29/10/2026 — Conciliació GESTIO ↔ SIF.** [Filtre offline additiu de destí, claims i fact_rels](04-conciliacio-offline-desti-sif-2026-10-29.md). Sempre REVIEW_ONLY, mai importació automàtica. No suplantar les proves MySQL o el gate material pendent de #737.
+
 # UC-011 — Importar factura històrica sense reemetre-la
 
 ## Revalidació i consolidació del 14/10/2026
