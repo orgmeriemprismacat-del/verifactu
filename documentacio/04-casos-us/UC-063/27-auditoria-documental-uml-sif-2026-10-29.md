@@ -172,21 +172,26 @@ erDiagram
     datetime EXPIRES_AT
   }
   redsys_notifications {
+    int ID PK
     string DS_ORDER
     string STATUS
   }
   redsys_callback_queue {
-    string DS_ORDER
+    int ID PK
+    string UUID_INTENT FK
+    int NOTIFICATION_ID FK
+    string STATUS
   }
   payment_transaction {
     string DS_ORDER
   }
-  redsys_payment_intent ||--o{ redsys_notifications : "correlacio DS_ORDER"
-  redsys_payment_intent ||--o{ redsys_callback_queue : "correlacio posterior"
-  redsys_payment_intent ||--o{ payment_transaction : "correlacio posterior"
+  redsys_payment_intent ||..o{ redsys_notifications : "correlacio logica DS_ORDER"
+  redsys_payment_intent ||--o{ redsys_callback_queue : "FK UUID_INTENT"
+  redsys_notifications ||--o| redsys_callback_queue : "FK NOTIFICATION_ID UNIQUE"
+  redsys_payment_intent ||..o{ payment_transaction : "correlacio logica DS_ORDER"
 ~~~
 
-**NOTA ER:** les relacions anteriors són **lògiques**, no una afirmació que existeixin FK físiques o que cada taula tingui cardinalitats obligatòries. Cal contrastar les taules efectives al MySQL de desplegament. No es necessita nou diagrama de desplegament específic: utilitzar el contracte transversal d'entorns. Els diagrames estan versionats com a font; **no** s'ha executat un renderitzador Mermaid ni una validació sintàctica automatitzada en aquesta auditoria.
+**NOTA ER:** les dues relacions marcades `FK` són claus foranes definides per la migració de `redsys_callback_queue`: `UUID_INTENT` a `redsys_payment_intent` i `NOTIFICATION_ID` a `redsys_notifications` (aquesta darrera és UNIQUE). Les altres relacions són **lògiques** per DS_ORDER, no FKs comprovades ni cardinalitats obligatòries. La cua **no té DS_ORDER propi** al DDL base. Cal contrastar les taules efectives al MySQL de desplegament. No es necessita nou diagrama de desplegament específic: utilitzar el contracte transversal d'entorns. Els diagrames estan versionats com a font; **no** s'ha executat un renderitzador Mermaid ni una validació sintàctica automatitzada en aquesta auditoria.
 
 ## 5. Fiscalitat SIF / requisits externs
 
@@ -210,6 +215,12 @@ erDiagram
 
 **Pendents prioritzats (sense canviar comportament funcional en aquesta PR):** (P1) revisar/reexecutar matriu T01–T20 amb MySQL8 i proves de carrera per SHA; (P1) contracte HTTP HMAC/IDPAG/terminal i sandbox Redsys, retorn privat, callbacks tardans i reconciliació; (P1) revalidar l'aportació independent #976 al circuit GRUP i el nou lector status; (P2) actualitzar fitxa 01, UML 02 i matriu 03 perquè remetin explícitament a aquest tall sense contradiccions; (P2) verificar DDL real/flags/hosting per entorn, sense executar migracions sobre dades reals en una auditoria documental; (P2) enllaçar la UC a la versió final i declaració responsable del SIF quan el paquet global sigui aprovat.
 
+## 6.1 Annexos tècnics i de verificació actuals
+
+- [Contractes tècnics API, idempotència, estats, transaccions i DDL](28-contractes-tecnics-estats-i-dades-2026-10-29.md).
+- [Matriu vigent T01–T20 amb codi, test, evidència i pendent explícit](29-matriu-acceptacio-tracabilitat-2026-10-29.md).
+- Els documents 01/02/03 són històrics i es conserven amb marques de vigència. No usar els seus SHA del 09/10 per acreditar el codi del 29/10.
+
 ## 7. Estat i tancament separat
 
 - **DOCUMENTAT a main pre-PR:** PARCIAL, amb material abundant però baselines antics contradictoris.
@@ -217,4 +228,4 @@ erDiagram
 - **IMPLEMENTAT en main:** nucli UC-063 i fronts seleccionats de #1151 confirmats per GitHub; no significa totalitat dels canals dependents.
 - **PROVAT:** només evidència històrica local amb versions/abast acotats; **no executat al SHA auditat**.
 - **VERIFICAT en DEV/PRE/PROD / DESPLEGAT:** **NO VERIFICABLE** en aquesta auditoria.
-- **VEREDICTE DOCUMENTAL GLOBAL: PARCIAL.** No marcar completa fins a integrar aquest delta, revalidar i actualitzar les peces antigues materials i assegurar traçabilitat del canvi de blob status. No autoritzar merge, migracions, flags, FTP, TPV ni AEAT pel simple fet de publicar aquest document.
+- **VEREDICTE DEL MAIN AUDITAT ABANS DE LA PR: PARCIAL. VEREDICTE DEL PAQUET DOCUMENTAL DE LA PR: PREPARADA EN BRANCA** (amb els annexos 28/29, el nou mapa UML i marques explícites d'històric; integrar-la és una acció diferent). Les verificacions MySQL/TPV/E2E i la versió global de declaració SIF queden **documentades com a pendents**, no declarades superades. No autoritzar merge, migracions, flags, FTP, TPV ni AEAT pel simple fet de publicar aquest document.
