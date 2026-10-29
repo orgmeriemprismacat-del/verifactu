@@ -1,0 +1,45 @@
+{
+  "format": "PRISMA_LEGACY_UNKEYED_IDENTITY_REVIEW_V1",
+  "status": "REVIEW_ONLY_NO_DDL_AUTHORIZED",
+  "observations": [
+    {
+      "target": "web_dev.reptes_enquestes",
+      "candidate": [
+        "ID"
+      ],
+      "source_rows": 337,
+      "source_distinct_ids": 337,
+      "destination_rows": 330,
+      "destination_distinct_ids": 330,
+      "missing_ids": 7,
+      "decision": "REVIEW_DBA_PK_NOT_DECLARED"
+    },
+    {
+      "target": "gestio_dev.informe_tutor",
+      "candidate": [
+        "id"
+      ],
+      "source_rows": 3245,
+      "source_distinct_ids": 3245,
+      "destination_rows": 3240,
+      "destination_distinct_ids": 3240,
+      "missing_ids": 5,
+      "decision": "REVIEW_DBA_PK_NOT_DECLARED"
+    },
+    {
+      "target": "web_dev.info_pack",
+      "candidate": [
+        "ID"
+      ],
+      "source_rows": 41,
+      "source_distinct_ids": 41,
+      "destination_rows": 41,
+      "destination_distinct_ids": 41,
+      "missing_ids": 0,
+      "decision": "NO_DATA_INSERT_NEEDED_SCHEMA_PK_REVIEW_SEPARATE"
+    }
+  ],
+  "source_evidence": "gestio (2).sql, web_dev (5).sql, gestio_dev (5).sql frozen dumps",
+  "policy": "No adding PK or copying 12 missing records before approved physical uniqueness and schema contract. Do not alter original source.",
+  "financial_effects": false
+}
