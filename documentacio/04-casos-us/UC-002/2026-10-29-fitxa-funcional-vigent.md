@@ -15,7 +15,7 @@
 | Abast pilot ordinari | CURS, F1/sèrie A, `ISSUED`, origen `INTRANET`, `CHARGE` i mètode `MANUAL`/`TRANSFERENCIA`, assignació inequívoca i referència original. |
 | Fora d'abast | Emissió primera F1, Redsys/TPV en `register.php` ordinari, PACK/GRUP/REGAL/USOC/empresa, reassignació complexa, reclamacions, baixa, devolucions, compensacions, nota i avís `SAVE_SEND`. |
 
-**Distinció de realitats:** (a) funcionalitat dissenyada i codi integrat sota guardes, (b) endpoints Intranet **no accessibles** per 503, (c) tests versionats **no executats conjuntament**, (d) despliegament i comprovació de migracions **no acreditats**. L'existència d'una classe no autoritza activar el servei.
+**Distinció de realitats:** (a) funcionalitat dissenyada i codi integrat sota guardes, (b) endpoints Intranet **no accessibles** per 503, (c) tests versionats **no executats conjuntament**, (d) desplegament i comprovació de migracions **no acreditats**. L'existència d'una classe no autoritza activar el servei.
 
 ## 2. Preconditions i postcondicions
 
