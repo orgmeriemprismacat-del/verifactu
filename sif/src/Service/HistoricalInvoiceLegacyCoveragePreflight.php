@@ -162,6 +162,31 @@ final class HistoricalInvoiceLegacyCoveragePreflight
         ];
     }
 
+    /**
+     * A CREATE-only structural package is not an import-ready UC-011 claim
+     * backfill. Both ledger/material state and all source/UUID counts must
+     * be reconciled by the canonical preflight.
+     *
+     * Pure to allow fail-closed regression tests without a database.
+     */
+    public static function readyForControlledImport(array $inspection): bool
+    {
+        return ($inspection['ok'] ?? null) === true
+            && ($inspection['read_only'] ?? null) === true
+            && ($inspection['schema_state'] ?? null) === 'APPLIED'
+            && ($inspection['already_applied'] ?? null) === true
+            && is_int($inspection['blocking_count'] ?? null)
+            && $inspection['blocking_count'] === 0
+            && is_array($inspection['blocking_group_counts'] ?? null)
+            && $inspection['blocking_group_counts'] !== []
+            && array_reduce(
+                $inspection['blocking_group_counts'],
+                static fn (bool $ok, mixed $value): bool =>
+                    $ok && is_int($value) && $value === 0,
+                true
+            );
+    }
+
     private function tableExists(\PDO $db, string $table): bool
     {
         $stmt = $db->prepare('SELECT COUNT(*) FROM information_schema.TABLES
