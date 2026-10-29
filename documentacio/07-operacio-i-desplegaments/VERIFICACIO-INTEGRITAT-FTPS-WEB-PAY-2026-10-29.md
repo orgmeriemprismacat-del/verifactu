@@ -196,6 +196,44 @@ dels últims commits de la PR amb un checkout íntegre, la construcció real
 d'aquesta carpeta, el test de doble construcció i les proves E2E. No es diu
 que s'hagi creat el ZIP complet ni que el servidor estigui preparat.
 
+## Procedència Git i orquestració sintètica (continuació 29/10/2026)
+
+El `sourceCommit` i un `git status` net **no són, per si sols, suficients**
+per demostrar que els bytes desplegables provenen del commit: un fitxer
+ignorat, local o substituït pot quedar fora de la detecció habitual.
+
+El nou `sif/scripts/lib/pinned-git-sources.cjs` llegeix **una sola vegada**
+l'arbre de `HEAD` amb `git ls-tree -r -z`, valida fitxers regulars i
+compara el hash d'objecte Git de **cada fitxer** amb els bytes que es copien.
+`build-pay-dev-overlay.cjs` comprova així tot WEB/PAY i la guia de release;
+`build-web-pay-ftp.cjs` aplica el mateix control als exemples, dependències
+documentals i altres fonts de suport abans d'incloure-les. Una alteració fa
+fallar el build; no s'inventa cap origen canònic. El SHA-256 del paquet continua
+sent el control d'integritat de l'artefacte i és diferent de l'ID d'objecte Git.
+
+Prova executable: `node sif/tests/pinned-git-sources-no-db.cjs`, amb
+**7/7 PASS** en una fixture Git local (fitxer vàlid, bytes manipulats,
+tracked modificat, fitxer ignorat, ruta insegura, entrada no binària i
+symlink). No connecta al repositori remot ni al servidor DEV.
+
+També s'ha afegit `sif/tests/package-web-pay-ftps-dev-orchestrator-no-db.cjs`.
+Es crea un petit repositori Git local **sintètic**, amb fonts/builder/ZIP falsos
+clarament identificats. **5/5 PASS local**: publicació d'una release sintètica
+amb doble ZIP, desacord de hashes en la segona construcció amb neteja,
+preservació d'una sortida preexistent, SHA incorrecte i checkout modificat.
+Aquest test **només acredita l'orquestració**, mai el contingut real WEB/PAY.
+Es manté el bloqueig de construir el paquet complet fins a disposar d'un
+checkout privat íntegre i net de la PR.
+
+```bash
+node sif/tests/pinned-git-sources-no-db.cjs
+node sif/tests/package-web-pay-ftps-dev-orchestrator-no-db.cjs
+```
+
+Ni aquestes fixtures ni els verificadors de ZIP signifiquen que es pugui
+desplegar, migrar o activar una operació. El DocumentRoot de WEB-DEV encara
+s'ha de contrastar físicament abans de qualsevol còpia FTPS.
+
 ## Mapa Comvive/FTPS
 
 | Origen del paquet | Destí físic | Política |
