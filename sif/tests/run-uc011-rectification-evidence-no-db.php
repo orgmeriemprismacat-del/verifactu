@@ -46,8 +46,27 @@ final class Uc011RectificationTestPdo extends \PDO
     public int $insertCount = 0;
     public array $additionalOriginals = [];
     public array $additionalSourceIds = [];
+    public int $failNthInsert = 0;
+    public int $rollbacks = 0;
+    public int $commits = 0;
+    private bool $transaction = false;
 
     public function __construct() {}
+    public function beginTransaction(): bool { $this->transaction = true; return true; }
+    public function inTransaction(): bool { return $this->transaction; }
+    public function rollBack(): bool
+    {
+        $this->linked = [];
+        $this->rollbacks++;
+        $this->transaction = false;
+        return true;
+    }
+    public function commit(): bool
+    {
+        $this->commits++;
+        $this->transaction = false;
+        return true;
+    }
     public function prepare(string $query, array $options = []): \PDOStatement|false
     {
         return new Uc011RectificationTestStatement($this, $query);
@@ -56,6 +75,9 @@ final class Uc011RectificationTestPdo extends \PDO
     {
         if (str_contains($sql, 'INSERT INTO factura_rectificacio')) {
             $this->insertCount++;
+            if ($this->failNthInsert !== 0 && $this->insertCount === $this->failNthInsert) {
+                throw new \RuntimeException('UC011_SYNTHETIC_SECOND_PARENT_FAILED');
+            }
             $this->linked[] = [
                 'UUID_FACTURA_RECTIFICADA' => $params[1],
                 'MOTIU' => $params[2],
@@ -271,6 +293,62 @@ $case('multi-original-reviewed-sorted-insert-replay', static function () use ($e
         throw $error;
     }
     throw new \RuntimeException('Contradictory per-original mode was accepted');
+});
+$case('multi-original-second-link-failure-rolls-back', static function () use ($evidence, $result): void {
+    $parent = [
+        'original_link_verified' => true,
+        'original_legacy_id' => 9123,
+        'original_uuid_factura' => '11111111-2222-3333-4444-555555555555',
+        'original_num_visible' => 'A2024/101',
+        'review_reference' => 'UC011-REVIEW-SYNTHETIC-PARENT-9123',
+    ];
+    $second = $parent;
+    $second['original_legacy_id'] = 9125;
+    $second['original_uuid_factura'] = '22222222-3333-4444-5555-666666666666';
+    $second['original_num_visible'] = 'A2024/102';
+    $second['review_reference'] = 'UC011-REVIEW-SYNTHETIC-PARENT-9125';
+    $p = [
+        'series' => 'R', 'type' => 'R4', 'legacy_id' => 9124,
+        'issuer' => ['nif' => 'G12345678'],
+        'rectification' => HistoricalRectificationEvidence::prepare([
+            'rectification' => [
+                'original_link_verified' => true,
+                'mode_verified' => true,
+                'reason_verified' => true,
+                'mode' => 'DIFERENCIES',
+                'reason' => 'RETORN_PARCIAL',
+                'originals' => [$second, $parent],
+            ],
+        ], 9124),
+    ];
+    $db = new Uc011RectificationTestPdo();
+    $db->failNthInsert = 2;
+    $db->additionalOriginals[$second['original_uuid_factura']] = [
+        'UUID_FACTURA' => $second['original_uuid_factura'],
+        'NUM_VISIBLE' => $second['original_num_visible'],
+        'TIPUS_SERIE' => 'A',
+        'EMISSOR_NIF' => 'G12345678',
+        'ESTAT_FACTURA' => 'HISTORICAL',
+        'ESTAT_AEAT' => 'NO_VERIFACTU',
+        'SOURCE_CHANNEL' => 'MIGRACIO',
+    ];
+    $db->additionalSourceIds[$second['original_uuid_factura']] = '9125';
+    $runner = new \Prisma\Sif\Database\TransactionRunner($db);
+    try {
+        $runner->run(static function (\PDO $connection) use ($p, $result): void {
+            (new HistoricalInvoiceRectificationLinkRepository())->reconcile(
+                $connection, $p, $result
+            );
+        });
+        throw new \RuntimeException('Multi-parent second insert unexpectedly committed');
+    } catch (\RuntimeException $error) {
+        if ($error->getMessage() !== 'UC011_SYNTHETIC_SECOND_PARENT_FAILED') {
+            throw $error;
+        }
+    }
+    if ($db->rollbacks !== 1 || $db->commits !== 0 || $db->linked !== []) {
+        throw new \RuntimeException('A partially linked R escaped rollback');
+    }
 });
 $case('multi-original-duplicate-review-reference-rejected', static function () use ($evidence, $reject): void {
     $first = $evidence['rectification'];
