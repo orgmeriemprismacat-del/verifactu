@@ -61,7 +61,7 @@ No registrar l'acció `status` com a funcional al servidor ni provar HMAC/ACL en
 | Operació | Font | Garantia efectiva al codi |
 | --- | --- | --- |
 | `ensurePending` | `DocumentJobRepository` | Clau única derivada de factura/tipus/versió; valida correlació i identitat immutable, protegeix contra duplicat SQLSTATE `23000`; no rearma `ERROR` |
-| `claimNext` | `DocumentJobRepository` | `PENDING|RETRY`, `ATTEMPTS < MAX_ATTEMPTS`, `NEXT_ATTEMPT_AT <= ara`; `FOR UPDATE SKIP LOCKED`, passa a `PROCESSING` i incrementa ATTEMPTS |
+| `claimNext` | `DocumentJobRepository` | `PENDING` o `RETRY`; `ATTEMPTS < MAX_ATTEMPTS`, `NEXT_ATTEMPT_AT <= ara`; `FOR UPDATE SKIP LOCKED`, passa a `PROCESSING` i incrementa ATTEMPTS |
 | `recoverStaleProcessing` | `DocumentJobRepository` | `PROCESSING` amb lease expirada → `RETRY` o `ERROR` segons intents; terminal no es rearma automàticament |
 | `processNext` | `FiscalDocumentJobProcessor` | Prioritza reconciliació d'últim intent amb bytes originals publicats; sinó claim, snapshot congelat, read-before-render, publicació privada i commit SQL |
 | `complete` | `DocumentJobRepository` | `PROCESSING` de l'ATTEMPT esperat → `COMPLETED` amb `FACTURA_DOCUMENT_ID`, `STORAGE_KEY` i `OUTPUT_HASH`; pèrdua de lease → conflicte |
