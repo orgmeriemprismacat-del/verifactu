@@ -192,7 +192,7 @@ def analyze(data, allow_partial=False):
         "pending_meaning_review": {"intra_role_permission": "READ candidate; recorded approval not evidenced"},
         "permission_grants_applied": False,
         "application_authorized": False,
-        "preview_has_open_reviews": bool(review) or bool(missing["intra_role_permission"]),
+        "preview_has_open_reviews": bool(review) or bool(expected["intra_role_permission"]),
     }
     # Digest of *all* inspected input, including empty grants, detects changed preview.
     # JSON_ARRAYAGG can reorder rows, but the logical snapshot must not drift.
@@ -343,7 +343,7 @@ def generate_sql(missing, source_rows, digest, snapshot, *, include_function_rea
         "WHEN @rbac_post_snapshot_ok<>1 THEN 'REVIEW_POST_SNAPSHOT' "
         "WHEN " + str(int(bool(summary["ambiguous_field_count"]))) +
         "=1 THEN 'REVIEW_UNKNOWN_LEGACY_ACL' "
-        "WHEN " + str(int(bool(summary["missing_rows"]["intra_role_permission"]))) +
+        "WHEN " + str(int(bool(summary["expected_rows"]["intra_role_permission"]))) +
         "=1 THEN 'REVIEW_UNAPPROVED_FUNCTION_READ' "
         "ELSE 'SIMULATED_ONLY_ROLLBACK_NOT_APPLIED' END AS simulation_status, "
         "@rbac_inserted AS inserted_for_simulation, " + str(expected_count) +
