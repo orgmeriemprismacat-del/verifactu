@@ -243,7 +243,12 @@ erDiagram
     string UUID_FACTURA FK
     string TIPUS
     string PATH_FITXER
+    string STORAGE_REF
     string HASH_FITXER
+    string DOCUMENT_VERSION
+    string QR_URL
+    string QR_DATA_HASH
+    string VERIFACTU_TEXT
     string ESTAT
   }
   fiscal_document_access {
@@ -257,6 +262,8 @@ erDiagram
 ```
 
 > **Contractes tècnics detallats:** [API, CLI, cues i persistència](19-contractes-api-cli-persistencia-2026-10-29.md). **Procediment de QA i operació:** [pla de proves, QR i recuperació](20-pla-proves-i-operacio-2026-10-29.md). Aquests documents són annexos tècnics d'aquesta fitxa, no implementacions noves.
+
+**Nota ER:** els camps `STORAGE_REF`, `DOCUMENT_VERSION`, `QR_URL`, `QR_DATA_HASH`, `VERIFACTU_TEXT` pertanyen a la migració evolutiva `2026_09_16_000004...` i són nullables. El diagrama els mostra com a **esquema declarat**, no com a camps sempre emplenats en la fila que crea el worker UC-055. `DocumentRepository::registerDocument` encara insereix només les metadades bàsiques.
 
 ## 5. Dependències i estat de validació
 
