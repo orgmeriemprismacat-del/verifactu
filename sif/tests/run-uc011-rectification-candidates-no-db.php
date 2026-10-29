@@ -53,6 +53,10 @@ $run('out-of-scope-issuer', static function () use ($ordinary, $rectification, $
     $external = $rectification; $external['entitat'] = 'SL';
     $assert([$sif], [$ordinary, $external], 'ISSUER_OUT_OF_SCOPE_REVIEW');
 });
+$run('missing-issuer-cannot-be-assumed-association', static function () use ($ordinary, $rectification, $sif, $assert): void {
+    $unknown = $rectification; $unknown['entitat'] = '';
+    $assert([$sif], [$ordinary, $unknown], 'ISSUER_IDENTITY_MISSING_REVIEW');
+});
 $run('already-migrated-by-id', static function () use ($ordinary, $rectification, $sif, $assert): void {
     $existing = $sif; $existing['SOURCE_ID'] = 11;
     $assert([$sif, $existing], [$ordinary, $rectification], 'ALREADY_LINKED_BY_SOURCE_ID');
