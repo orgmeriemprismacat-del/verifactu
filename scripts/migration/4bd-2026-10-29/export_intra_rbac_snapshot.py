@@ -134,10 +134,10 @@ def export_snapshot(source_path: Path, output: Path, expected_sha256: str,
     for table in TABLES:
         snapshot[table].sort(key=lambda row: tuple(row[field] for field in PRIMARY[table]))
     payload = json.dumps(snapshot, ensure_ascii=False, indent=2) + '\n'
-    # Shape compatibility is enforced by the canonical consumer itself. It is
-    # intentionally not analyze(): ambiguous ACLs must remain exportable for review.
-    private_io.write(output, payload)
-    rbac.load_snapshot(output)
+    # Validate the same canonical snapshot contract IN MEMORY before creating
+    # a private output. Never leave a newly written but rejected snapshot.
+    # Deliberately not analyze(): ambiguous ACLs are exportable for review.
+    rbac.validate_snapshot_contract(snapshot)
     report = {
         'format': 'PRISMA_CURRENT_INTRA_RBAC_EXPORT_V1',
         'operation': 'OFFLINE_CURRENT_TARGET_PROJECTION_NO_GRANTS',
@@ -166,6 +166,10 @@ def export_snapshot(source_path: Path, output: Path, expected_sha256: str,
         'ready_for_cutover': False,
         'no_database_connection': True,
     }
+    # All validation and report construction must finish before first write.
+    # Exclusive-create private artifacts are retained if a physical write
+    # fails; they must never be silently overwritten or treated as complete.
+    private_io.write(output, payload)
     private_io.write(report_path, json.dumps(report, ensure_ascii=False, indent=2) + '\n')
     return report
 
