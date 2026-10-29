@@ -67,6 +67,13 @@ class PhysicalIntraDDL(unittest.TestCase):
                      "fk_intra_permission_function", "fk_intra_permission_role"):
             self.assertIn("ADD CONSTRAINT `" + name + "`", joined)
 
+    def test_lab_rechecks_ddl_sha_after_extraction(self):
+        lab = (HERE / "tests" / "test_intra_rbac_mysql8_lab.py").read_text()
+        self.assertIn("PINNED_LAB_DDL_CHANGED_DURING_EXTRACTION", lab)
+        self.assertIn("REVIEWED_DDL_PIN", lab)
+        self.assertIn("len(ddl_statements)!=52", lab)
+        self.assertIn("hashlib.sha256(source.read_bytes())", lab)
+
     def test_mysql_lab_uses_pinned_ddl_and_supplies_timestamp(self):
         lab = (HERE / "tests" / "test_intra_rbac_mysql8_lab.py").read_text()
         self.assertIn("dump_schema.extract(source)", lab)
