@@ -55,30 +55,40 @@ try {
     echo json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
     exit(0);
 } catch (\Throwable $exception) {
+    // Do not echo billing details, private source paths or PDO statements.
     echo json_encode([
         'ok' => false,
-        'error' => $exception->getMessage(),
-        'code' => $exception->getCode(),
+        'error_code' => 'UC011_IMPORT_REJECTED',
+        'status_code' => $exception instanceof SifException
+            && in_array($exception->getCode(), [409, 422, 503], true)
+                ? $exception->getCode() : 503,
+        'production_authorized' => false,
     ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
     exit(1);
 }
 
 function payloadFile(array $args, string $script): string
 {
+    $paths = [];
     foreach ($args as $arg) {
         $arg = (string) $arg;
+        if ($arg === '--confirm=IMPORT_HISTORICAL_ONLY_TO_SIF_DEV') {
+            continue;
+        }
         if (str_starts_with($arg, '--payload-file=')) {
-            $path = trim(substr($arg, strlen('--payload-file=')));
-
-            return $path === '' ? usage($script) : $path;
+            $paths[] = trim(substr($arg, strlen('--payload-file=')));
+            continue;
         }
-
-        if (!str_starts_with($arg, '--')) {
-            return $arg;
+        if ($arg !== '' && !str_starts_with($arg, '--')) {
+            $paths[] = trim($arg);
+            continue;
         }
+        usage($script);
     }
-
-    usage($script);
+    if (count($paths) !== 1 || $paths[0] === '') {
+        usage($script);
+    }
+    return $paths[0];
 }
 
 function readPayloadFile(string $payloadFile): array
@@ -110,7 +120,7 @@ function usage(string $script): never
 {
     fwrite(
         STDERR,
-        "Usage: php sif/scripts/{$script}-historical-invoice-migration.php --payload-file=payload.json\n"
+        "Usage: php sif/scripts/{$script}-historical-invoice-migration.php --payload-file=/private/payload.json --confirm=IMPORT_HISTORICAL_ONLY_TO_SIF_DEV\n"
     );
     exit(1);
 }
