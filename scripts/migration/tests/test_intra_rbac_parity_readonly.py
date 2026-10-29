@@ -73,6 +73,15 @@ class IntraRbacParityContract(unittest.TestCase):
         self.assertIn("WHERE CAST(UPPER(r.ROL) AS BINARY) IN (", reader)
         self.assertNotIn("WHERE UPPER(r.ROL) IN (", reader)
 
+    def test_notifications_require_ascii_catalog_names_before_upper(self):
+        reader = (SQL.parents[2] / "NotificationAudienceResolver.php").read_text(
+            encoding="utf8"
+        )
+        self.assertEqual(
+            reader.count("OCTET_LENGTH(r.ROL) = CHAR_LENGTH(r.ROL)"), 2
+        )
+        self.assertIn("CAST(UPPER(r.ROL) AS BINARY)", reader)
+
     def test_secrets_never_projected_as_result_values(self):
         self.assertIn("PASSWORD IS NOT NULL", self.sql)
         self.assertIn("VALOR IS NOT NULL", self.sql)
