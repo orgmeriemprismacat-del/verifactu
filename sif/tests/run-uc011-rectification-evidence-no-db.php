@@ -44,6 +44,8 @@ final class Uc011RectificationTestPdo extends \PDO
     public string $aeatStatus = 'NO_VERIFACTU';
     public bool $archiveApproved = true;
     public int $insertCount = 0;
+    public array $additionalOriginals = [];
+    public array $additionalSourceIds = [];
 
     public function __construct() {}
     public function prepare(string $query, array $options = []): \PDOStatement|false
@@ -54,12 +56,12 @@ final class Uc011RectificationTestPdo extends \PDO
     {
         if (str_contains($sql, 'INSERT INTO factura_rectificacio')) {
             $this->insertCount++;
-            $this->linked = [[
+            $this->linked[] = [
                 'UUID_FACTURA_RECTIFICADA' => $params[1],
                 'MOTIU' => $params[2],
                 'MODE_RECTIFICACIO' => $params[3],
                 'DETAILS' => $params[4],
-            ]];
+            ];
             return [];
         }
         if (str_contains($sql, 'FROM factura_rectificacio')) {
@@ -69,9 +71,13 @@ final class Uc011RectificationTestPdo extends \PDO
             return [[0 => $this->archiveApproved ? 1 : 0]];
         }
         if (str_contains($sql, 'FROM fact_rels')) {
-            return [['SOURCE_ID' => $this->badOrigin ? '999' : '9123']];
+            $id = $this->additionalSourceIds[$params[0] ?? ''] ?? '9123';
+            return [['SOURCE_ID' => $this->badOrigin ? '999' : $id]];
         }
         if (str_contains($sql, 'FROM factura')) {
+            if (isset($this->additionalOriginals[$params[0] ?? ''])) {
+                return [$this->additionalOriginals[$params[0]]];
+            }
             return $this->missingParent ? [] : [[
                 'UUID_FACTURA' => '11111111-2222-3333-4444-555555555555',
                 'NUM_VISIBLE' => $this->series === 'D' ? 'D2024/1' : 'A2024/101',
@@ -208,6 +214,76 @@ $case('D-archive-missing-audit-rejected', static function () use ($evidence, $pa
     $p = $payload; $p['rectification'] = HistoricalRectificationEvidence::prepare($test, 9124);
     $db = new Uc011RectificationTestPdo(); $db->series = 'D'; $db->archiveApproved = false;
     $reject(static fn () => (new HistoricalInvoiceRectificationLinkRepository())->reconcile($db, $p, $result));
+});
+$case('multi-original-reviewed-sorted-insert-replay', static function () use ($evidence, $result): void {
+    $secondUuid = '22222222-3333-4444-5555-666666666666';
+    $secondParent = [
+        'original_link_verified' => true,
+        'original_legacy_id' => 9125,
+        'original_uuid_factura' => $secondUuid,
+        'original_num_visible' => 'A2024/102',
+        'review_reference' => 'UC011-ORIGINAL-9125-REVIEW',
+    ];
+    $firstParent = [
+        'original_link_verified' => true,
+        'original_legacy_id' => 9123,
+        'original_uuid_factura' => '11111111-2222-3333-4444-555555555555',
+        'original_num_visible' => 'A2024/101',
+        'review_reference' => 'UC011-ORIGINAL-9123-REVIEW',
+    ];
+    $review = ['rectification' => [
+        'original_link_verified' => true, 'mode_verified' => true,
+        'reason_verified' => true, 'mode' => 'DIFERENCIES',
+        'reason' => 'RETORN_PARCIAL',
+        'originals' => [$secondParent, $firstParent],
+    ]];
+    $multi = HistoricalRectificationEvidence::prepare($review, 9124);
+    $review['rectification']['originals'] = [$firstParent, $secondParent];
+    if ($multi !== HistoricalRectificationEvidence::prepare($review, 9124)) {
+        throw new \RuntimeException('R original order affects idempotency material');
+    }
+    $p = [
+        'series' => 'R', 'type' => 'R4', 'legacy_id' => 9124,
+        'issuer' => ['nif' => 'G12345678'], 'rectification' => $multi,
+    ];
+    $db = new Uc011RectificationTestPdo();
+    $db->additionalOriginals[$secondUuid] = [
+        'UUID_FACTURA' => $secondUuid, 'NUM_VISIBLE' => 'A2024/102',
+        'TIPUS_SERIE' => 'A', 'EMISSOR_NIF' => 'G12345678',
+        'ESTAT_FACTURA' => 'HISTORICAL', 'ESTAT_AEAT' => 'NO_VERIFACTU',
+        'SOURCE_CHANNEL' => 'MIGRACIO',
+    ];
+    $db->additionalSourceIds[$secondUuid] = '9125';
+    $repo = new HistoricalInvoiceRectificationLinkRepository();
+    $repo->reconcile($db, $p, $result);
+    $repo->reconcile($db, $p, array_replace($result, ['idempotency_reused' => true]));
+    if ($db->insertCount !== 2 || count($db->linked) !== 2) {
+        throw new \RuntimeException('Multiple originals not persisted/replayed exactly once');
+    }
+    $tampered = $p;
+    $tampered['rectification']['originals'][1]['mode'] = 'SUBSTITUCIO';
+    try {
+        $repo->reconcile($db, $tampered, $result);
+    } catch (SifException $error) {
+        if ($error->getCode() === 422) {
+            return;
+        }
+        throw $error;
+    }
+    throw new \RuntimeException('Contradictory per-original mode was accepted');
+});
+$case('multi-original-duplicate-review-reference-rejected', static function () use ($evidence, $reject): void {
+    $first = $evidence['rectification'];
+    $second = $first;
+    $second['original_legacy_id'] = 9125;
+    $second['original_uuid_factura'] = '22222222-3333-4444-5555-666666666666';
+    $second['original_num_visible'] = 'A2024/102';
+    $group = ['rectification' => [
+        'original_link_verified' => true, 'mode_verified' => true, 'reason_verified' => true,
+        'mode' => 'DIFERENCIES', 'reason' => 'RETORN_PARCIAL',
+        'originals' => [$first, $second],
+    ]];
+    $reject(static fn () => HistoricalRectificationEvidence::prepare($group, 9124));
 });
 $case('date-source-retained', static function (): void {
     $adapter = new HistoricalInvoiceLegacyPayloadAdapter();
