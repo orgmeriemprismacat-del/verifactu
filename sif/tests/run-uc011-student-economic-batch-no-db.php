@@ -138,15 +138,15 @@ try{
             foreach($names as $name)$original[$name]=file_get_contents($src.'/'.$name.'.csv');
             try {
                 file_put_contents($src.'/invoices.csv',$original['invoices'].
-                    "invoice-2,A2024/2,20.00,HISTORICAL,NO_VERIFACTU,MIGRACIO,2024-01-05\\n");
+                    "invoice-2,A2024/2,20.00,HISTORICAL,NO_VERIFACTU,MIGRACIO,2024-01-05\n");
                 file_put_contents($src.'/relations.csv',$original['relations'].
-                    "invoice-2,INSCRIPCIO,12,ORIGIN,901\\n");
+                    "invoice-2,INSCRIPCIO,12,ORIGIN,901\n");
                 $paymentModified=str_replace('MIGRACIO,80.00,','MIGRACIO,100.00,',
                     $original['payments'],$changed);
                 $assert($changed===1);
                 file_put_contents($src.'/payments.csv',$paymentModified);
                 file_put_contents($src.'/allocations.csv',$original['allocations'].
-                    "2,payment-1,invoice-2,20.00,INVOICE_PAYMENT\\n");
+                    "2,payment-1,invoice-2,20.00,INVOICE_PAYMENT\n");
                 $manifest=json_decode($originalManifest,true,512,JSON_THROW_ON_ERROR);
                 foreach($names as $name){
                     $manifest['sha256'][$name]=hash_file('sha256',$src.'/'.$name.'.csv');
