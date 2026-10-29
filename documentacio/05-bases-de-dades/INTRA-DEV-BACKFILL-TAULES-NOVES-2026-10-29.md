@@ -55,3 +55,7 @@ Els esquemes `uc130_*.sql` són **candidats REVIEW separats**, no taules instal�
 **Proves:** `python3 -m unittest -q scripts/migration/tests/test_prepare_intra_rbac_backfill.py`: 9 casos sintètics PASS en local, sense MySQL ni PII. Fonts i tests de GitHub revisats per SHA de blob contra els executats. El SQL de MySQL requereix encara prova real en una BD descartable.
 
 **Risc de concurrència:** canvis a les fonts entre preview i execució fan ometre INSERT per SHA2; no interpretar menys files com a èxit. No hi ha transacció distribuïda WEB/INTRA/SIF. Sense instantània autoritzada amb dades reals, **no declarar INTRA migra-da**.
+
+## Catàleg de deu taules UC-130 que NO són dins l'export actual
+
+Els quatre fitxers de `intranet/database/schema-candidates/uc130_*.sql` proposen deu taules: `uc130_commercial_group`, `uc130_membership`, `uc130_commercial_line`, `uc130_commercial_draft`, `uc130_confirmation_journal`, `uc130_audit_event`, `uc130_owner_checkout_request`, `uc130_payment_handoff`, `uc130_payment_handoff_request`, `uc130_uc107_association`. Són candidatures DDL no certificades ni autoritzades per a la migració actual, no fonts per fabricar grups, pagaments o drets. Cal integrar i provar els UC propietaris abans d'incorporar aquestes taules com a següent fase.
