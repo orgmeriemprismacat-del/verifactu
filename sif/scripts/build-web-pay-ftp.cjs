@@ -175,6 +175,20 @@ execFileSync(process.execPath,
     [path.join(__dirname,'prepare-web-pay-ftp-transfer-plan.cjs'),output],
     {stdio:'inherit',windowsHide:true});
 
+// Check all PHP in BOTH staged DocumentRoots/private checkouts: the narrower
+// PHP include inspectors above do not necessarily parse every vendored file.
+// Only token_get_all(TOKEN_PARSE) is used; no application PHP is executed.
+const phpSyntax = JSON.parse(execFileSync(php,
+    [path.join(__dirname,'inspect-staged-php-syntax.php'), output],
+    {encoding:'utf8',windowsHide:true,timeout:180000}));
+if (phpSyntax.ok !== true || phpSyntax.php_syntax_complete !== true ||
+    !(phpSyntax.checked_php > 0) ||
+    phpSyntax.counts_by_host?.['web-dev'] < 1 ||
+    phpSyntax.counts_by_host?.['pay-dev'] < 1) {
+    throw new Error('STAGED_PHP_SYNTAX_INSPECTION_INCOMPLETE');
+}
+write('php-syntax-report.json',phpSyntax);
+
 // Include generated support files and deny rules in a separate whole-bundle hash list.
 const all=[];
 function walk(directory) {
