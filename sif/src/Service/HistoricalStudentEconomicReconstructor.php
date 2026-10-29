@@ -131,6 +131,9 @@ final class HistoricalStudentEconomicReconstructor
         }
         $allocations = [];
         $seenAllocationId = [];
+        // Tracks independently verified SIF allocations per linked invoice,
+        // not a payment inferred from legacy PAGAMENT/DATA_PAG.
+        $verifiedInvoiceLinks = [];
         foreach ($bundle['allocations'] as $row) {
             $this->row($row);
             $id = $this->positiveId($row['ID'] ?? null);
@@ -191,6 +194,7 @@ final class HistoricalStudentEconomicReconstructor
                     };
                     $enrollmentSummaries[$id][$field] += $amount;
                     $totals[$field] += $amount;
+                    $verifiedInvoiceLinks[$id][$uuid] = true;
                     $events[] = $this->event('SIF_' . $kind,$id,
                         $this->date($payment['DATA_MOVIMENT'] ?? null,false),$amount,
                         ($payment['SOURCE_CHANNEL'] ?? null) === 'MIGRACIO'
@@ -201,25 +205,6 @@ final class HistoricalStudentEconomicReconstructor
                 }
             }
         }
-        foreach ($enrollmentSummaries as $id => &$s) {
-            $s['sif_invoice_uuids'] = array_keys($linked[$id] ?? []);
-            sort($s['sif_invoice_uuids'], SORT_STRING);
-            $net = $s['sif_charge_cents'] + $s['sif_compensation_cents'] - $s['sif_refund_cents'];
-            $s['sif_net_attributed_cents'] = $net;
-            $s['legacy_vs_sif_net_difference_cents'] = $s['legacy_paid_snapshot_cents'] - $net;
-            // This is NOT an authoritative debt: old cancellation/discounts,
-            // transfers, fees, past credit and other origins are not yet verified.
-            $s['indicative_uncovered_cents'] = max(0, $s['contracted_cents'] - $net);
-            $s['reconciliation_status'] = $s['legacy_vs_sif_net_difference_cents'] === 0
-                && $s['sif_invoice_uuids'] !== [] ? 'TECHNICAL_MATCH_REVIEW_REQUIRED' : 'REVIEW_REQUIRED';
-            if ($s['legacy_vs_sif_net_difference_cents'] !== 0) {
-                $issues[] = $this->issue($id,'LEGACY_PAID_SNAPSHOT_DIFFERS_FROM_SIF');
-            }
-            if ($s['sif_invoice_uuids'] === [] && $s['legacy_paid_snapshot_cents'] > 0) {
-                $issues[] = $this->issue($id,'LEGACY_PAID_WITHOUT_EXACT_SIF_INVOICE');
-            }
-        }
-        unset($s);
         foreach ($lifecycle as $row) {
             $this->row($row);
             $id = $this->positiveId($row['source_enrollment_id'] ?? null);
@@ -245,6 +230,42 @@ final class HistoricalStudentEconomicReconstructor
                 ['target_enrollment_id'=>$target,'evidence_sha256'=>$evidence]);
             $issues[] = $this->issue($id,'LIFECYCLE_NO_AUTOMATIC_FUND_POSTING');
         }
+        // Include lifecycle and all pre-existing integrity issues BEFORE
+        // determining any positive technical-match label.
+        $reviewIssuesByEnrollment = [];
+        foreach ($issues as $issue) {
+            $reviewIssuesByEnrollment[$issue['enrollment_id']] = true;
+        }
+        foreach ($enrollmentSummaries as $id => &$s) {
+            $s['sif_invoice_uuids'] = array_keys($linked[$id] ?? []);
+            sort($s['sif_invoice_uuids'], SORT_STRING);
+            $net = $s['sif_charge_cents'] + $s['sif_compensation_cents'] - $s['sif_refund_cents'];
+            $s['sif_net_attributed_cents'] = $net;
+            $s['legacy_vs_sif_net_difference_cents'] = $s['legacy_paid_snapshot_cents'] - $net;
+            // This is NOT an authoritative debt: old cancellation/discounts,
+            // transfers, fees, past credit and other origins are not yet verified.
+            $s['indicative_uncovered_cents'] = max(0, $s['contracted_cents'] - $net);
+            // A numerical equality is not a technical match when a linked
+            // invoice has no verified allocation, is shared/unassignable,
+            // fails its fiscal classification, or has another review issue.
+            // This remains a read-only technical indicator, never bank/fiscal
+            // evidence or an authoritative debt balance.
+            $linkedInvoices = $linked[$id] ?? [];
+            $verifiedInvoices = $verifiedInvoiceLinks[$id] ?? [];
+            $allLinkedInvoicesEvidenced = $linkedInvoices !== []
+                && count($linkedInvoices) === count($verifiedInvoices);
+            $s['reconciliation_status'] = $s['legacy_vs_sif_net_difference_cents'] === 0
+                && $allLinkedInvoicesEvidenced
+                && !isset($reviewIssuesByEnrollment[$id])
+                    ? 'TECHNICAL_MATCH_REVIEW_REQUIRED' : 'REVIEW_REQUIRED';
+            if ($s['legacy_vs_sif_net_difference_cents'] !== 0) {
+                $issues[] = $this->issue($id,'LEGACY_PAID_SNAPSHOT_DIFFERS_FROM_SIF');
+            }
+            if ($s['sif_invoice_uuids'] === [] && $s['legacy_paid_snapshot_cents'] > 0) {
+                $issues[] = $this->issue($id,'LEGACY_PAID_WITHOUT_EXACT_SIF_INVOICE');
+            }
+        }
+        unset($s);
         usort($events,static fn(array $a,array $b):int => [($a['date'] ?? ''),$a['enrollment_id'],$a['type'],($a['reference']['allocation_id'] ?? 0)]
             <=> [($b['date'] ?? ''),$b['enrollment_id'],$b['type'],($b['reference']['allocation_id'] ?? 0)]);
         usort($issues,static fn(array $a,array $b):int => [$a['enrollment_id'],$a['code']] <=> [$b['enrollment_id'],$b['code']]);
