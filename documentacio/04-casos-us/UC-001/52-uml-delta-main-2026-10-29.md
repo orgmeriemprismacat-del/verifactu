@@ -111,11 +111,11 @@ erDiagram
     factura ||--o{ factura_linia : "FK UUID_FACTURA"
     factura ||--o{ factura_registres : "FK UUID_FACTURA"
     factura ||--o{ fact_rels : "FK UUID_FACTURA"
-    factura_linia ||--o{ fact_rels : "FK ID_FACTURA_LINIA"
+    factura_linia |o--o{ fact_rels : "FK ID_FACTURA_LINIA opcional"
     factura ||--o{ payment_allocation : "FK UUID_FACTURA"
-    factura ||--o{ web_invoice_relation_outbox : "FK UUID_FACTURA"
+    factura ||--o| web_invoice_relation_outbox : "FK UUID_FACTURA, PK"
     factura {
-        bigint ID
+        bigint ID PK
         char UUID_FACTURA UK
         varchar TIPUS_FACTURA
         varchar ESTAT_FACTURA
@@ -140,9 +140,11 @@ erDiagram
         char UUID_FACTURA FK
     }
     web_invoice_relation_outbox {
-        char UUID_FACTURA PK
+        char UUID_FACTURA PK, FK
     }
 ~~~
+
+**Correcció de cardinalitats del 29/10/2026:** `web_invoice_relation_outbox.UUID_FACTURA` és PK i FK, per això hi ha com a màxim una fila de projecció per factura. `fact_rels.ID_FACTURA_LINIA` és nullable i no implica sempre una línia enllaçada. La declaració de claus múltiples `PK, FK` segueix la sintaxi Mermaid documentada.
 
 **Limitació expressa:** és **un ER parcial** de relacions verificades a [SQL base](../../../sif/database/migrations/2026_06_02_000001_create_sif_core.sql) i [outbox WEB](../../../sif/database/migrations/2026_10_14_000000_prepare_web_invoice_relation_outbox.sql). No representa la resta de les migracions, altres claus, triggers ni esquema desplegat. `fiscal_sequence` i `fiscal_chain_state` són recursos de bloqueig/serialització i no es dibuixen com FK inventades a factura. La factura té **PK físic `ID`** i `UUID_FACTURA` és UNIQUE (UK); el diagrama respecta aquesta distinció. L'SQL continua sent l'autoritat sobre claus, índexs i restriccions.
 
