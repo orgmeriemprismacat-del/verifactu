@@ -12,7 +12,7 @@ Aquest índex distingeix la implementació UC044 **ja integrada a `main` per #13
 | Casos d'ús, estats i ER | [13 — UML complementari](13-uml-complementari-main-2026-10-29.md) | Redactat en PR; reutilitza 01 |
 | Activitat, seqüència i classes | [01 — manteniment WEB](01-manteniment-mapping-web-2026-10-16.md) | Diagrames existents; referència històrica a #930 superada per merge #1329 |
 | Contractes de pantalla, proxy, endpoint, seguretat i errors | [14 — API i seguretat](14-contracte-api-seguretat-2026-10-29.md) | Redactat en PR; contrast estàtic amb codi |
-| Matriu T01–T20, evidències, instal·lació i GO/NO-GO | [15 — QA i release](15-matriu-proves-release-i-recovery-2026-10-29.md) | Redactat en PR; no executa proves d'host |
+| Matriu T01–T22, evidències, instal·lació i GO/NO-GO | [15 — QA i release](15-matriu-proves-release-i-recovery-2026-10-29.md) | Redactat en PR; no executa proves d'host |
 | Normativa, modalitat, declaració per versió i estat de comprovació | [16 — vinculació SIF global](16-vinculacio-sif-legal-versio-2026-10-29.md) | Redactat en PR; declaració signada no acreditada |
 | Operativa per rol, quarantena, recuperació i escalat d'incidències | [17 — guia d'operador i incidències](17-guia-operador-i-incidencies-2026-10-29.md) | Redactat en PR; ús real pendent de validació |
 | Evidències de fusió i regressions locals històriques | [11 — autorització i contrast](11-autoritzacio-fusio-main-2026-10-26.md) | Evidència local versionada, no PASS global |
