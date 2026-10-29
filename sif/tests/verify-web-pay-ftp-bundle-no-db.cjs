@@ -17,6 +17,7 @@ const pay = 'pay-dev/htdocs/public/index.php';
 const support = [
   'INSTAL-LACIO-FTP.md','inventory/routes.json','inventory/connections.json',
   'inventory/migrations.json','inventory/physical-validation.json',
+  'inventory/transfer-plan.json',
   'dependency-report.json','sif-code-report.json'
 ];
 function fixture() {
@@ -24,9 +25,20 @@ function fixture() {
   put(web, '<?php echo "web";'); put(pay, '<?php echo "pay";');
   const files = [{source:'web/index.php',destination:web,sha256:digest(read(web))},
     {source:'sif/public/index.php',destination:pay,sha256:digest(read(pay))}];
-  json('manifest.json', {sourceCommit,sourceWorkingTreeModified:false,codeDependenciesComplete:true,
+  json('manifest.json', {environment:'development',hosts:['pay-dev.prisma.cat','web-dev.prisma.cat'],
+    sourceCommit,sourceWorkingTreeModified:false,codeDependenciesComplete:true,
     missingRuntimeDependencies:[],readyToActivate:false,files});
   for(const p of support) put(p,p.endsWith('.json')?'{"code_dependencies_complete":true}\n':'safe\n');
+  json('inventory/transfer-plan.json',{
+    sourceCommit,readyToActivate:false,deploymentAuthorized:false,
+    includesSqlExecution:false,startsWorkers:false,configuresFlags:false,
+    web:{documentRoot:null,documentRootPhysicallyConfirmed:false,files:1},
+    pay:{documentRootPhysicallyConfirmed:true,files:1},
+    fileCount:2,files:files.map(item=>({sourceInBundle:item.destination,
+      sha256:item.sha256,host:item.destination.startsWith('web-dev/')
+        ? 'web-dev.prisma.cat':'pay-dev.prisma.cat',
+      uploadAuthorized:false,backupExistingFirst:true,verifyRemoteBytesAfterCopy:true}))
+  });
   refresh();
 }
 function refresh() {
@@ -56,6 +68,15 @@ try {
   fixture(); put('configuration/servidors-dev/pay-dev/htdocs/private/config/runtime-secrets.ini','password=123');refresh();run('configuration secrets',false);
   fixture(); put('pay-dev/htdocs/private/worker.php','<?php');refresh();run('unexpected private code',false);
   fixture(); const m=JSON.parse(read('manifest.json'));m.files[1].source='web/index.php';json('manifest.json',m);refresh();run('wrong PAY source',false);
+  fixture(); const transfer=JSON.parse(read('inventory/transfer-plan.json'));
+  transfer.files[0].uploadAuthorized=true;json('inventory/transfer-plan.json',transfer);refresh();
+  run('transfer plan silently enables upload',false);
+  fixture();const wrong=JSON.parse(read('inventory/transfer-plan.json'));
+  wrong.files[1].sha256='0'.repeat(64);json('inventory/transfer-plan.json',wrong);refresh();
+  run('transfer plan SHA mismatch',false);
+  fixture();const omitted=JSON.parse(read('inventory/transfer-plan.json'));
+  omitted.files.pop();omitted.fileCount=1;omitted.pay.files=0;
+  json('inventory/transfer-plan.json',omitted);refresh();run('transfer plan missing PAY release file',false);
   fixture(); const i=JSON.parse(read('bundle-integrity.json'));i.files.push(i.files[0]);json('bundle-integrity.json',i);run('duplicate SHA entry',false);
   if (process.platform !== 'win32') {
     fixture(); const d=path.join(tmp,'web-dev/htdocs/extra-link');fs.symlinkSync(path.join(tmp,web),d);run('unexpected symlink',false);
