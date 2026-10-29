@@ -109,3 +109,10 @@ py -3 scripts/release/verify_three_channel_dev.py "C:\Prisma\paquets-dev-revisat
 Substituir el directori \`C:\Prisma\paquets-dev-revisats\` per un **destí nou**, sense secrets i que no existeixi. Fixar el SHA complet de la branca revisada abans de construir; si es modifica la PR mentre es prepara el paquet, tornar a revisar el HEAD. El codi no fa cap trucada de xarxa, però la **clonació autenticada** sí que requereix connexió a GitHub.
 
 Aquest procediment crea els tres ZIPs de codi **per a inspecció i eventual transferència autoritzada a DEV**. Els passos de configuració i desplegament es fan separadament; no es desbloquegen pel fet de tenir ZIPs.
+
+
+### Precisió sobre les migracions SQL incloses físicament
+
+\`web-dev.zip\` **no** incorpora el catàleg de SQL offline de WEB. La PR #1410 continua sent la propietària de l'estructura i les migracions de dades de les quatre BD. El paquet \`sif-dev.zip\` sí que pot conservar, **en ruta privada i sense executar**, els fitxers \`sif/database/migrations/\` que formen part de l'inventari PAY/SIF revisionat de #1409. No són una execució de la PR #1410 ni una importació d'històric UC-011. Abans del desplegament cal revisar l'estat del ledger de migracions i aplicar només els procediments canònics autoritzats.
+
+Els camps de destinació del nou manifest indiquen **rutes de staging previstes**, no certificacions de DocumentRoot WEB o Intranet. La confirmació física del hosting continua pendent.
