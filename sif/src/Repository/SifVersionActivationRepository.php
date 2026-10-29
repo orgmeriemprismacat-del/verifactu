@@ -27,6 +27,9 @@ final class SifVersionActivationRepository
             throw SifException::unavailable('SIF activation idempotency lookup was not confirmed');
         }
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if ($row === false && !in_array((string) $stmt->errorCode(), ['00000', '02000', ''], true)) {
+            throw SifException::unavailable('SIF activation idempotency fetch failed');
+        }
 
         return is_array($row) ? $row : null;
     }
@@ -125,6 +128,37 @@ final class SifVersionActivationRepository
             || strtoupper((string) ($persisted['STATUS'] ?? '')) !== 'ACTIVATED'
         ) {
             throw SifException::unavailable('SIF activation journal readback was not confirmed');
+        }
+        // The stored payload hash alone cannot validate a returned row:
+        // actor_role and correlation_id are intentionally excluded from that
+        // hash. All authoritative columns must match the INSERT arguments.
+        if (($persisted['IDEMPOTENCY_KEY'] ?? null) !== $idempotencyKey) {
+            throw SifException::unavailable('SIF activation journal idempotency key mismatch');
+        }
+        foreach ([
+            'UUID_VERSION' => 'uuid_version',
+            'PREVIOUS_UUID_VERSION' => 'previous_uuid_version',
+            'UUID_DECLARATION' => 'uuid_declaration',
+            'UUID_BACKUP_EVIDENCE' => 'uuid_backup_evidence',
+            'ACTOR_ID' => 'actor_id',
+            'ACTOR_ROLE' => 'actor_role',
+            'REASON_CODE' => 'reason_code',
+            'CORRELATION_ID' => 'correlation_id',
+            'ENVIRONMENT' => 'environment',
+            'RUNTIME_GIT_REVISION' => 'runtime_git_revision',
+            'RUNTIME_ARTIFACT_HASH' => 'runtime_artifact_hash',
+            'RUNTIME_CONFIG_HASH' => 'runtime_config_hash',
+            'RUNTIME_DATABASE_VERSION' => 'runtime_database_version',
+        ] as $column => $source) {
+            if (!array_key_exists($column, $persisted)) {
+                throw SifException::unavailable('SIF activation journal source field missing: ' . $column);
+            }
+            $expected = $payload[$source];
+            $actual = $persisted[$column];
+            if ($expected === null ? $actual !== null
+                : (!is_string($actual) || !hash_equals($expected, $actual))) {
+                throw SifException::unavailable('SIF activation journal source mismatch: ' . $column);
+            }
         }
         $this->idempotency->assertMatches(
             $payload,
