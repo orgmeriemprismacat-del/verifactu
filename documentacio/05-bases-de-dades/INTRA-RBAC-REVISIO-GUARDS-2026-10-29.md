@@ -101,3 +101,42 @@ S'ha executat \`scripts/migration/tests/test_intra_rbac_notification_revocation_
 **Requisit de tancament:** registrar la semàntica dels rols, completar la reconciliació de les nou ACL, reexportar el destí després de la còpia i fer un assaig de revocació amb BD de laboratori; exigir una autorització explícita posterior abans d'aplicar grants o activar consumidors. Les 32 contrasenyes i 39 valors \`params\` copiats en buit **inhabiliten el login DEV preexistent** fins que es configuren credencials pròpies, diferents de producció; no es restauren xifrats antics per superar el gate.
 
 **Codi:** IMPLEMENTAT a #1427. **Proves:** 15/15 PASS amb simulació de BD, PHP 8.4, sense extensió mysqli real, 2 fonts exactes Git blob verificades. **MySQL8/HTTP/host/revocació end-to-end:** PENDENT. **Cap escriptura real, credencial, activació, merge o desplegament.**
+
+## Frontera operativa per fases: dades base ≠ permisos ≠ login
+
+No es crea un nou aplicador: continuen essent propietaris els instruments de #1410
+(\`prepare_four_db_migration.py\`, \`nonfiscal_batch_runner.py\`,
+\`reconcile_current_copy_targets.py\`, \`export_intra_rbac_snapshot.py\`)
+i l'únic generador ACL \`prepare_intra_rbac_backfill.py\`.
+
+| Fase | Condició mínima verificable | Estat d'avui |
+| --- | --- | --- |
+| 1. Estructura | Comparació de les 17 taules de \`intra_dev\` i els índexs/FK reals, DDL additiu guardat; sense segona intranet | Candidat i assajat en laboratori #1410, **no aplicat** al hosting |
+| 2. Còpia dades base, **sense RBAC** | Preflight fonts + export actual; IDs i PK sense conflicte; 32 \`PASSWORD\` i 39 \`params.VALOR\` inerts; lot verificat i export posterior sense absències/divergències; resoldre les tres dates zero amb política documentada | Laboratori #1410 informa **1.893** en política review o **1.896** en preserve-legacy; hosting no verificat |
+| 3. Revisió de permisos | Export de les set taules des de destí postcòpia; absència de grants extra, 9 ACL revisades i significat \`funcionalitats.ROLS → READ\` aprovat amb registre de decisió; cap \`COMMIT\` del SQL de simulació | **NO-GO per aplicar** |
+| 4. Accés DEV i revocació | Credencials exclusivament DEV, configuració WEB/INTRA separada, login HTTP; paritat i revocació en \`NotificationAudienceResolver\` amb MySQL8 real, a més dels lectors legacy | **NO-GO per activar** |
+| 5. Cutover | Acceptació explícita dels propietaris, postflight complet i evidència E2E; cap deducció de permisos des de proves de dades | **NO-GO** |
+
+**No bloquejar per error la preparació de dades amb la semàntica READ de funcionalitats:**
+el generador de dades base de #1410 ja deixa \`intra_user_role\`,
+\`intra_apartat_permission\` i \`intra_role_permission\` **fora** dels seus lots.
+Això permet un **assaig de còpia sense permisos** en laboratori, però no dóna
+autorització per aplicar-lo al destí real ni per anunciar login operatiu.
+Després de copiar, cal una reexportació real i una acceptació independent.
+
+El consumidor \`NotificationAudienceResolver.php\` fa consultes sobre
+\`intra_user_role\` quan està en ús; omplir-la és un **canvi potencial de drets**,
+no un simple backfill administratiu.
+
+Prova offline reproduïble sobre el codi propietari, sense MySQL:
+\`bash scripts/migration/tests/run-intra-rbac-consumers-offline.sh\`.
+En la versió exacta verificada: **8 proves Python**, **6 assercions PHP legacy**,
+**15 assercions PHP del consumidor de notificacions**, **4 lints PHP**:
+totes PASS. El runner i els set fitxers que utilitza són byte-idèntics als
+blobs de GitHub comprovats. Aquesta prova és **sintètica**; no verifica cap
+grup d'usuaris del servidor ni credencial, MySQL real, HTTP o permís concedit.
+
+**Decisions encara necessàries:** resolució de les nou anomalies ACL per camp,
+aprovació o descart de la semàntica READ de funcionalitats, política de les tres
+dates zero, política de comptes DEV específics i tractament de la referència
+\`entitats.ID_RESP\` sense històric corresponent. No hi ha decisions implícites.
