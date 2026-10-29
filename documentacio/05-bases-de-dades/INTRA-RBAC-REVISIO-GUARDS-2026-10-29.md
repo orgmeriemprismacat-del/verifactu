@@ -454,3 +454,50 @@ efectiva del servidor ni si aquesta equivalència s'ha explotat.
 **No autoritzar l'activació ni atribuir impacte real sense proves
 de configuració i MySQL8.** La correcció és estrictament
 fail-closed i continua només a #1427 (DRAFT).
+
+## Noms originals no ASCII i plegament Unicode (29/10, continuació)
+
+**Defecte reproduït:** una comprovació del nom **després** de
+`str.upper()` en Python podia classificar com a ASCII un nom
+que no ho era a l'origen: `U+017F (ſ) + ECRETARIA` es converteix
+en `SECRETARIA`. L'expressió anterior de `analyze()` només
+comprovava la versió normalitzada. Aquest exemple és **sintètic**:
+no s'ha detectat `U+017F` al dump històric. Els quatre rols
+accentuats reals continuen pendents de revisió.
+
+**Correccions a la candidata #1427:**
+- `prepare_intra_rbac_backfill.py` exigeix
+  `row["ROL"].isascii()` a la cadena original abans d'avaluar
+  si el nom normalitzat es pot configurar. Si no, el recompte
+  `role_catalog_names_not_configurable_count` augmenta i
+  `role_catalog_name_policy_review_required` roman cert.
+- `NotificationAudienceResolver.php` manté el
+  `CAST(UPPER(r.ROL) AS BINARY)` **i exigeix**
+  `OCTET_LENGTH(r.ROL)=CHAR_LENGTH(r.ROL)` a **totes dues**
+  consultes normalitzades (lectura de permisos i destinataris).
+  Sobre una columna `utf8mb4`, aquest control refusa
+  noms originals multibyte abans de comparar-los.
+- El diagnòstic SELECT-only
+  `ROLE_NAMES_NOT_CONFIGURABLE_FOR_NOTIFICATIONS` incorpora
+  el recompte de noms on `OCTET_LENGTH(ROL)<>CHAR_LENGTH(ROL)`,
+  sense exposar els noms individuals.
+- Les regressions del generador, del diagnòstic estàtic,
+  del consumidor PHP i dues proves optatives de MySQL8
+  contrasten aquests guards. No creen ni autoritzen grants.
+
+**Evidència exacta executada:** els dos blobs PHP
+`NotificationAudienceResolver.php@ec1b4bca3eaad71d0c74f1a1ddfe36839b55a0ad`
+i `test_intra_rbac_notification_revocation_fake_mysqli.php@88c42187247aeba01dd43ef43eb4e6b43dcf08d1`
+s'han reconstruït byte a byte del connector GitHub
+i s'han provat amb PHP 8.4.24: **18 assercions PASS**
+i dos lint PHP correctes. Retirar el guard ASCII
+fa fallar el test, tal com s'espera.
+L'exemple Unicode s'ha reproduït amb Python 3.13
+i la condició corregida el classifica per revisar.
+
+**Límits:** les proves PHP utilitzen `mysqli` fals,
+no MySQL8 real. Les cinc proves MySQL8 optatives i
+la suite Python completa del HEAD continuen pendents,
+igual que l'export postcòpia actual, les nou ACL i la
+semàntica READ. **NO-GO per aplicar la migració
+integral, activar notificacions o fusionar.**
