@@ -144,27 +144,38 @@ final class HistoricalInvoiceDocumentCustodyService
                     $storageReused = !$createdStorage;
 
                     if ($document === null) {
-                        $db->prepare(
+                        $insert = $db->prepare(
                             'INSERT INTO factura_documents (
                                 UUID_FACTURA, TIPUS, PATH_FITXER, HASH_FITXER,
                                 ESTAT, STORAGE_REF
                              ) VALUES (?, ?, ?, ?, ?, ?)'
-                        )->execute([
+                        );
+                        if (!$insert instanceof \PDOStatement || $insert->execute([
                             $uuidFactura,
                             $type,
                             $storageRef,
                             $hash,
                             'ARCHIVED',
                             $storageRef,
-                        ]);
+                        ]) !== true) {
+                            throw SifException::unavailable('Historical custody document metadata INSERT failed');
+                        }
                         $documentId = (int) $db->lastInsertId();
+                        if ($documentId <= 0) {
+                            throw SifException::unavailable('Historical custody document ID was not confirmed');
+                        }
                     } else {
                         $documentId = (int) $document['ID'];
-                        $db->prepare(
+                        $update = $db->prepare(
                             'UPDATE factura_documents
                              SET STORAGE_REF = ?, ESTAT = ?
                              WHERE ID = ?'
-                        )->execute([$storageRef, 'ARCHIVED', $documentId]);
+                        );
+                        if (!$update instanceof \PDOStatement
+                            || $update->execute([$storageRef, 'ARCHIVED', $documentId]) !== true
+                            || $update->rowCount() !== 1) {
+                            throw SifException::unavailable('Historical custody metadata UPDATE was not confirmed');
+                        }
                     }
                 } else {
                     $documentId = (int) $document['ID'];
@@ -209,7 +220,9 @@ final class HistoricalInvoiceDocumentCustodyService
              LIMIT 1
              FOR UPDATE'
         );
-        $stmt->execute([$uuidFactura]);
+        if (!$stmt instanceof \PDOStatement || $stmt->execute([$uuidFactura]) !== true) {
+            throw SifException::unavailable('Historical custody invoice lookup failed');
+        }
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
 
         if (!is_array($row)) {
@@ -239,9 +252,14 @@ final class HistoricalInvoiceDocumentCustodyService
              ORDER BY ID
              FOR UPDATE'
         );
-        $stmt->execute([$uuidFactura, $type]);
-
-        return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (!$stmt instanceof \PDOStatement || $stmt->execute([$uuidFactura, $type]) !== true) {
+            throw SifException::unavailable('Historical custody document lookup failed');
+        }
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (!is_array($rows)) {
+            throw SifException::unavailable('Historical custody document lookup has invalid result');
+        }
+        return $rows;
     }
 
     private function assertSourceFormat(string $source, string $type): void
