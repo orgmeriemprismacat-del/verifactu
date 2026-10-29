@@ -46,7 +46,7 @@ El servei de quarantena evita una segona incidència quan existeix la late autho
 
 ## 4. Inventari read-only per DS_ORDER — només entorn autoritzat
 
-Les consultes següents són **plantilles SQL amb paràmetres** per a una connexió privilegiada amb accés de només lectura. `:ds_order` i `:ds_order_exact` són **placeholders** que reben el mateix valor literal, amb binding real en un client preparat; no copiar-les sense adaptar-les a l'eina. No consultar `RAW_PAYLOAD_JSON`, `SIGNED_PAYLOAD_JSON`, claus o adreces de clients. Verificar permisos i nom de BD, sense dependència de JOIN entre servidors.
+Les consultes següents són **plantilles SQL amb paràmetres** per a una connexió privilegiada amb accés de només lectura. `:ds_order`, `:ds_order_exact` i `:ds_order_review` són **placeholders** que reben el mateix valor literal, amb binding real en un client preparat; no copiar-les sense adaptar-les a l'eina. No consultar `RAW_PAYLOAD_JSON`, `SIGNED_PAYLOAD_JSON`, claus o adreces de clients. Verificar permisos i nom de BD, sense dependència de JOIN entre servidors.
 
 ~~~sql
 -- Q1. Intenció, identitat d'origen i estat. BINARY per DS_ORDER exacte.
@@ -83,7 +83,7 @@ ORDER BY q.ID;
 SELECT IDEMPOTENCY_KEY, SOURCE_TYPE, SOURCE_ID, TIPUS_INCIDENCIA
 FROM errors_verifactu
 WHERE IDEMPOTENCY_KEY = CONCAT('INCIDENT|REDSYS_LATE_AUTHORIZED|ORDER:', :ds_order)
-   OR IDEMPOTENCY_KEY LIKE CONCAT('REDSYS_SIGNED_REVIEW|', :ds_order, '|%');
+   OR IDEMPOTENCY_KEY LIKE CONCAT('REDSYS_SIGNED_REVIEW|', :ds_order_review, '|%');
 ~~~
 
 **Q5** pot retornar coincidències de prefix i no substitueix la verificació de hash/identitat que fa el servei. No utilitzar `LIKE` com a prova d'unicitat; en operació, correlacionar exactament l'incident recuperat pel servei. Un incident existent resolt no s'ha de reobrir perquè un callback es repeteixi. La consulta d'auditoria UC-086 s'ha d'obtenir del seu lector autoritzat; no es proposa un SQL que pressuposi esquema o camps no contrastats.
