@@ -45,7 +45,17 @@ final class HistoricalRectificationEvidence
         if (strlen($reference) < 8 || strlen($reference) > 160) {
             throw SifException::validation('Historical R requires an independent review reference');
         }
+        $archiveDecision = null;
+        if (preg_match('/^D\\d{4}\\/\\d+$/D', strtoupper($originalNumber)) === 1) {
+            if (($review['archive_alias_audit_verified'] ?? null) !== true
+                || ($review['archive_alias_decision'] ?? null)
+                    !== 'DEC-DATA-HISTORICAL-D-ARCHIVE-2026-10-14-01') {
+                throw SifException::validation('Historical R parent uses D-archive numbering without approved alias audit evidence');
+            }
+            $archiveDecision = (string) $review['archive_alias_decision'];
+        }
         return [
+            'original_archive_decision' => $archiveDecision,
             'original_legacy_id' => (int) $originalId,
             'original_uuid_factura' => $uuid,
             'original_num_visible' => $originalNumber,
