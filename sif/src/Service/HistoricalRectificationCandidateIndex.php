@@ -32,16 +32,25 @@ final class HistoricalRectificationCandidateIndex
         usort($rectifications, fn (array $a, array $b): int =>
             ($this->positive($a['id'] ?? null) ?? PHP_INT_MAX) <=> ($this->positive($b['id'] ?? null) ?? PHP_INT_MAX));
         $origins = [];
+        $invalidOriginTokens = [];
         foreach ($sifOrigins as $row) {
             $this->assertRow($row);
-            if (($row['SOURCE_TYPE'] ?? null) !== 'HISTORIC_WEB_FACTURES'
-                || ($row['RELATION_TYPE'] ?? null) !== 'HISTORIC_LINK') {
+            $type = strtoupper(trim((string) ($row['SOURCE_TYPE'] ?? '')));
+            if ($type !== 'HISTORIC_WEB_FACTURES') {
                 continue;
             }
             $id = $this->positive($row['SOURCE_ID'] ?? null);
-            if ($id !== null) {
-                $origins[$id][] = $row;
+            if ($id === null) {
+                continue;
             }
+            // Case-insensitive MySQL comparisons may find legacy rows with
+            // different material tokens. They are quarantined, not "missing".
+            if (($row['SOURCE_TYPE'] ?? null) !== 'HISTORIC_WEB_FACTURES'
+                || ($row['RELATION_TYPE'] ?? null) !== 'HISTORIC_LINK') {
+                $invalidOriginTokens[$id] = true;
+                continue;
+            }
+            $origins[$id][] = $row;
         }
         $items = [];
         $statusCounts = [];
@@ -53,7 +62,11 @@ final class HistoricalRectificationCandidateIndex
             $parent = null;
             if ($id === null || ($seenIds[$id] ?? 0) !== 1) {
                 $status = 'DUPLICATE_OR_INVALID_RECTIFICATION_ID';
-            } elseif (count($origins[$id] ?? []) > 0) {
+            } elseif (isset($invalidOriginTokens[$id])) {
+                $status = 'RECTIFICATION_NONCANONICAL_SOURCE_REVIEW';
+            } elseif (count($origins[$id] ?? []) > 1) {
+                $status = 'RECTIFICATION_DUPLICATE_SIF_ORIGIN_REVIEW';
+            } elseif (count($origins[$id] ?? []) === 1) {
                 $status = 'ALREADY_LINKED_BY_SOURCE_ID';
             } elseif (trim((string) ($r['entitat'] ?? '')) === '') {
                 $status = 'ISSUER_IDENTITY_MISSING_REVIEW';
@@ -64,20 +77,36 @@ final class HistoricalRectificationCandidateIndex
             } elseif (count($candidates) === 1) {
                 $parentId = $this->positive($candidates[0]['id'] ?? null);
                 $linked = $parentId === null ? [] : ($origins[$parentId] ?? []);
-                if ($parentId === null || ($seenIds[$parentId] ?? 0) !== 1 || count($linked) > 1) {
+                if (isset($invalidOriginTokens[$parentId])) {
+                    $status = 'ORIGINAL_NONCANONICAL_SOURCE_REVIEW';
+                } elseif ($parentId === null || ($seenIds[$parentId] ?? 0) !== 1 || count($linked) > 1) {
                     $status = 'AMBIGUOUS_ORIGINAL_IDENTITY';
                 } elseif ($linked === []) {
                     $status = 'ORIGINAL_NOT_LINKED_IN_SIF';
                     $parent = ['legacy_source_id' => $parentId];
                 } else {
-                    $status = 'SINGLE_ORIGINAL_CANDIDATE_REVIEW';
+                    $origin = $linked[0];
                     $parent = [
                         'legacy_source_id' => $parentId,
-                        'sif_uuid_factura' => (string) ($linked[0]['UUID_FACTURA'] ?? ''),
-                        'sif_num_visible' => (string) ($linked[0]['NUM_VISIBLE'] ?? ''),
+                        'sif_uuid_factura' => (string) ($origin['UUID_FACTURA'] ?? ''),
+                        'sif_num_visible' => (string) ($origin['NUM_VISIBLE'] ?? ''),
                     ];
                     if ($parent['sif_uuid_factura'] === '' || $parent['sif_num_visible'] === '') {
                         $status = 'AMBIGUOUS_ORIGINAL_IDENTITY';
+                        $parent = null;
+                    } elseif (($origin['ESTAT_FACTURA'] ?? null) !== 'HISTORICAL'
+                        || ($origin['ESTAT_AEAT'] ?? null) !== 'NO_VERIFACTU'
+                        || ($origin['SOURCE_CHANNEL'] ?? null) !== 'MIGRACIO') {
+                        $status = 'ORIGINAL_SIF_CLASSIFICATION_REVIEW';
+                        $parent = null;
+                    } elseif (($origin['TIPUS_SERIE'] ?? null) === 'D') {
+                        // An approved D archive alias is reviewable, but only
+                        // independent immutable audit evidence can authorize it.
+                        $status = 'SINGLE_D_ARCHIVE_CANDIDATE_REVIEW';
+                    } elseif (($origin['TIPUS_SERIE'] ?? null) === 'A') {
+                        $status = 'SINGLE_ORIGINAL_CANDIDATE_REVIEW';
+                    } else {
+                        $status = 'ORIGINAL_SIF_SERIES_REVIEW';
                         $parent = null;
                     }
                 }
