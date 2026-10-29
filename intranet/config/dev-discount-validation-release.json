@@ -74,5 +74,15 @@
     "web/ajax/calcularPreu.php",
     "web/ajax/enviarInscripcio.php",
     "web/ajax/enviarImatgeCarnetInscripcio.php"
+  ],
+  "releaseForm": "TRANSFERABLE_OVERLAY_INTO_EXISTING_AUTHENTICATED_INTRANET",
+  "installation": "Copy only intra-dev/htdocs/* to the already-confirmed physical Intranet DocumentRoot (not the ZIP root); preserve existing code and credentials, never remote-delete.",
+  "readinessNeeds": [
+    "confirm actual host/DocumentRoot and PHP process SIF_ENV",
+    "existing login/session + role policy",
+    "WEB/SIF same compatible checkout",
+    "intra_dev/web_dev/sif_dev schemas & grants",
+    "DEV-only HMAC and flags authorization",
+    "HTTP negative and positive tests with synthetic enrollments"
   ]
 }

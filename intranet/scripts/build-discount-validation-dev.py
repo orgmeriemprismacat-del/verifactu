@@ -162,7 +162,10 @@ def main():
    "deploymentAuthorized":False,"documentRootConfirmed":False,
    "requiresExistingAuthenticatedIntranet":True,
    "otherPackagesMustUseCompatibleSourceCommit":True,
-   "databaseMigrationsApplied":False,"hostingValidated":False}
+   "databaseMigrationsApplied":False,"hostingValidated":False,
+   "deployablePayloadPrefix":"intra-dev/htdocs/",
+   "requiredStandaloneLoginIncluded":False,
+   "requiredAuthorizations":["INTRA_SESSION_RECHECK","UC019","UC116","UC020B"]}
   readme=("# INTRA DEV — Descomptes NO-GO\n\n"
    "Overlay UC019/UC116/UC020b, no una Intranet completa.\n"
    "Requereix login i sessio existents, bases intra_dev/web_dev/sif_dev,\n"
@@ -170,7 +173,20 @@ def main():
    "No pujar ni activar fins validar DocumentRoot/host, grants, DDL i E2E.\n"
    "Només els fitxers intra-dev/htdocs/ son candidats a transferencia;\n"
    "no copiar els manifests de suport al DocumentRoot ni fer FTP destructiu.\n")
+  # Each entry is directly transferable relative to the VERIFIED existing
+  # Intranet DocumentRoot. Never guess the host's absolute filesystem path.
+  transfer={"schemaVersion":1,"scope":"EXISTING_INTRANET_AUTHENTICATED_OVERLAY_ONLY",
+   "sourceCommit":sha,"targetHost":None,"documentRoot":None,
+   "physicalHostConfirmed":False,"deploymentAuthorized":False,
+   "activationAuthorized":False,"files":[{
+    "sourceInBundle":row["destination"],
+    "relativePathUnderIntranetDocumentRoot":row["destination"].removeprefix("intra-dev/htdocs/"),
+    "sha256":row["sha256"],"bytes":row["bytes"],
+    "backupExistingFirst":True,"verifyRemoteBytesAfterCopy":True,
+    "uploadAuthorized":False
+   } for row in rows]}
   for name,b in (("release-manifest.json",json.dumps(release,indent=2).encode()+b"\n"),
+                 ("transfer-plan.json",json.dumps(transfer,indent=2).encode()+b"\n"),
                  ("LLEGIU-NO-GO.md",readme.encode())):
    (bundle/name).write_bytes(b)
    hashes[name]=hashlib.sha256(b).hexdigest()
@@ -187,10 +203,19 @@ def main():
   verify(archive,hashes)
   checksum=hashlib.sha256(archive.read_bytes()).hexdigest()
   (stage/"intra-dev-discounts.zip.sha256").write_text(checksum+"  intra-dev-discounts.zip\n",encoding="ascii")
+  # Independent parser checks the completed artifact and transfer ledger,
+  # not just the in-process hashes used to create the archive.
+  verification=json.loads(run([sys.executable,str(ROOT/"intranet/scripts/verify-discount-validation-dev.py"),
+     str(archive),"--expect-source-commit",sha]))
+  if verification.get("ok") is not True or verification.get("files")!=35:
+   no("independent ZIP verifier did not attest all Intranet discount sources")
   (stage/"build-evidence.json").write_text(json.dumps({
    "scope":"OFFLINE_NO_HOSTING_OR_DATABASE","sourceCommit":sha,
    "files":len(rows),"phpLinted":php,"javascriptChecked":js,
-   "zipSha256":checksum,"readyToActivate":False,"deploymentAuthorized":False,
+   "zipSha256":checksum,"independentZipVerified":True,
+   "transferPlanIncluded":True,
+   "zipContentsAreDirectlyTransferable":True,
+   "readyToActivate":False,"deploymentAuthorized":False,
    "migrationsExecuted":False,"paymentsExecuted":False},indent=2)+"\n")
   if run(["git","rev-parse","HEAD"])!=sha or run(["git","status","--porcelain","--untracked-files=all"]):
    no("checkout changed during build")

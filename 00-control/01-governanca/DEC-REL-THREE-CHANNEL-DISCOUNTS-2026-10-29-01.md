@@ -11,3 +11,5 @@
 **Traça:** documentacio/07-operacio-i-desplegaments/PAQUET-INTRA-DEV-VALIDACIO-DESCOMPTES-2026-10-29.md i intranet/config/dev-discount-validation-release.json. PR de packaging pròpia, #1409 del paquet WEB/PAY. No es canvien regles de negoci ni fiscals.
 
 **Estats independents:** documentat i preparador implementat en candidata; tests reals del checkout, entorn i desplegament pendents. No autoritzades migracions, FTP, dades, flags, pagaments, factures, SMTP ni AEAT. DocumentRoot Intranet per confirmar; grant i HMAC per configurar de forma privada.
+
+**Precisió de desplegament, 29/10:** el paquet d'Intranet ha de contenir els fitxers **realment transferibles** del mòdul de validació (no sols un inventari), amb directori FTPS relatiu, hashes i comprovador independent. S'ha d'instal·lar sobre Intranet amb login ja existent; no és un cutover de tota l'aplicació ni habilita flags automàticament.
