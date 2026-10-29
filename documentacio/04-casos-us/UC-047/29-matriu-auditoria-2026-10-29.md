@@ -127,3 +127,19 @@ Els contractes detallats, la preparació de migracions/recuperació i la matriu 
 **Criteris per declarar DOCUMENTACIÓ COMPLETA:** aquesta fitxa, UML i matriu integrats a main, índex sense afirmacions obsoletes, enllaços i render GitHub validades, reconciliació amb el SHA actual de codi i localització de requisits SIF compartits. **No** exigir que MySQL/DEV/PROD siguin PASS per dir «documentat»: documentar explícitament les proves pendents és correcte. Aquestes proves sí són necessàries per a **validació funcional/GO**, una dimensió diferent.
 
 **Veredicte del tall main auditat abans d'aquesta PR: DOCUMENTACIÓ PARCIAL (80 % funcional; UML vigent incomplet; README contradictori).** Amb els fitxers vius 27–32 i correcció d'índex, documentació **PREPARADA A REVISIÓ EN BRANCA**, no integrada. No es canvia codi funcional, SQL ni cap flag i no es demana merge automàtic.
+
+
+## Control de qualitat documental addicional — 29/10/2026
+
+Auditoria **estàtica realitzada** a la branca de la PR #1419, amb base fixa `main@6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7`. El GET recursiu de l'arbre Git de `main` retorna **26.186 entrades, `truncated=false`**. S'han contrastat les rutes del delta documental amb aquest arbre i els nous fitxers de la branca.
+
+| Control | Resultat comprovat | Limitació |
+| --- | --- | --- |
+| Àmbit del diff PR | **7/7 fitxers Markdown** sota `documentacio/04-casos-us/UC-047/`; cap PHP/SQL/config/manifest alterat | No implica execució del codi |
+| Enllaços Markdown relatius dels set fitxers | **0 destinacions inexistents** contra `main` + rutes noves de la branca | No s'ha comprovat HTTP/ancoratges externs |
+| Diagrames Mermaid actuals | **6 blocs**, amb obertura/tancament dels fences comprovats | **No s'ha executat un parser Mermaid** ni s'ha revisat un SVG renderitzat |
+| Referències de proves de la fitxa/matrius 27/29/32 | **0 rutes de tests inexistents**; es resolen els basenames tant a `sif/tests/` com a `sif/tests/Contract/` | El fet que la ruta existeixi **no acredita PASS** |
+| Correspondència dels components UML amb l'arbre | `VersionedLegacySummaryRepository`, `LegacySyncRepository` i factory del writer viuen a `sif/`, i el lector en `web/inc/`; diagrama 28 corregit | Revisió visual pendent |
+| Semàntica d'estats UML | `inspect()` no canvia estat; `SUPERSEDED` no s'elimina; tres observacions sense convergir no impliquen un RETRY durable | Criteris E2E i semàntica SQL real encara no verificats |
+
+Aquest control és una **verificació documental estructural**, no una suite funcional ni una certificació de normativa. Les evidències noves de MySQL, HTTP, Redsys i validació operativa s'han de registrar **només quan realment s'executin**.
