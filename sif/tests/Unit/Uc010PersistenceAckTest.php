@@ -9,6 +9,7 @@ use PDOStatement;
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\SifVersionActivationRepository;
+use Prisma\Sif\Repository\SifDeclarationRepository;
 use Prisma\Sif\Repository\SifVersionRepository;
 use Prisma\Sif\Tests\Support\Assert;
 
@@ -19,6 +20,7 @@ final class Uc010AckPdo extends PDO
     public array $options = [];
     public ?array $persisted = null;
     public ?array $versionPersisted = null;
+    public ?array $declarationPersisted = null;
     public bool $transactionOpen = false;
     public int $commits = 0;
     public int $rollbacks = 0;
@@ -59,6 +61,10 @@ final class Uc010AckPdo extends PDO
             str_contains($query, 'FROM sif_version_activation WHERE IDEMPOTENCY_KEY') => 'lookup_activation',
             str_contains($query, 'FROM sif_version WHERE IDEMPOTENCY_KEY') => 'lookup_version',
             str_contains($query, 'INSERT INTO sif_version (') => 'insert_version',
+            str_contains($query, 'FROM sif_declaration WHERE IDEMPOTENCY_KEY') => 'lookup_declaration',
+            str_contains($query, 'FROM sif_declaration WHERE UUID_DECLARATION') => 'find_declaration',
+            str_contains($query, 'FROM sif_declaration') => 'latest_declaration',
+            str_contains($query, 'INSERT INTO sif_declaration (') => 'insert_declaration',
             str_contains($query, 'INSERT INTO sif_version_activation') => 'insert_activation',
             str_contains($query, 'FROM sif_version WHERE UUID_VERSION =') => 'find_version',
             str_contains($query, "SET STATUS = 'SUPERSEDED'") => 'supersede',
@@ -87,10 +93,24 @@ final class Uc010AckStatement extends PDOStatement
         }
         $this->affected = match ($this->kind) {
             'supersede' => 0,
-            'activate_version', 'update_state', 'insert_activation', 'insert_version' =>
+            'activate_version', 'update_state', 'insert_activation', 'insert_version', 'insert_declaration' =>
                 (int) ($this->db->options['affected_' . $this->kind] ?? 1),
             default => 0,
         };
+        if ($this->kind === 'insert_declaration') {
+            $this->db->declarationPersisted = [
+                'UUID_DECLARATION' => $params[0],
+                'UUID_VERSION' => $params[1],
+                'DECLARATION_VERSION' => $params[2],
+                'DOCUMENT_HASH' => $params[3],
+                'STORAGE_KEY' => $params[4],
+                'APPROVED_BY' => $params[5],
+                'APPROVED_AT' => $params[6],
+                'STATUS' => 'APPROVED',
+                'IDEMPOTENCY_KEY' => $params[7],
+                'IDEMPOTENCY_PAYLOAD_HASH' => $params[8],
+            ];
+        }
         if ($this->kind === 'insert_version') {
             $this->db->versionPersisted = [
                 'UUID_VERSION' => $params[0],
@@ -153,6 +173,12 @@ final class Uc010AckStatement extends PDOStatement
             }
             return ['UUID_VERSION' => '11111111-1111-4111-8111-111111111111', 'STATUS' => 'DRAFT'];
         }
+        if (in_array($this->kind, ['lookup_declaration', 'find_declaration', 'latest_declaration'], true)) {
+            if (($this->db->options['fetch_error_kind'] ?? null) === $this->kind) return false;
+            if (($this->db->options['declaration_readback_missing'] ?? false) === true) return false;
+            if ($this->db->declarationPersisted === null) return false;
+            return array_replace($this->db->declarationPersisted, $this->db->options['declaration_readback_change'] ?? []);
+        }
         if ($this->kind === 'lookup_version') {
             if (($this->db->options['fetch_error_kind'] ?? null) === 'lookup_version') return false;
             return $this->db->versionPersisted ?? false;
@@ -188,6 +214,20 @@ final class Uc010PersistenceAckTest
             'created_by' => 'synthetic-actor',
             'reason_code' => 'RELEASE_CANDIDATE',
             'idempotency_key' => 'UC010|REGISTER|PERSISTENCE-ACK',
+        ];
+    }
+
+    private function declarationInput(): array
+    {
+        return [
+            'uuid_version' => '11111111-1111-4111-8111-111111111111',
+            'declaration_version' => 'version-1',
+            'document_hash' => str_repeat('c', 64),
+            'storage_key' => 'private/declaration.pdf',
+            'approved_by' => 'synthetic-actor',
+            'approved_at' => '2026-10-30 00:00:00.000001',
+            'reason_code' => 'DECLARATION_APPROVAL',
+            'idempotency_key' => 'UC010|DECLARATION|PERSISTENCE-ACK',
         ];
     }
 
@@ -267,6 +307,68 @@ final class Uc010PersistenceAckTest
         Assert::throws(SifException::class, fn () =>
             (new SifVersionRepository())->registerCandidate($db, $this->versionInput()), 503);
         Assert::same(['lookup_version'], $db->executed);
+    }
+
+    public function testDeclarationInsertReadbackMatchesImmutableEvidence(): void
+    {
+        $db = new Uc010AckPdo();
+        $out = (new SifDeclarationRepository())->appendApproved($db, $this->declarationInput());
+        Assert::same(false, $out['reused']);
+        Assert::same('APPROVED', $out['declaration']['STATUS']);
+        Assert::same(['lookup_declaration', 'insert_declaration', 'find_declaration'], $db->executed);
+    }
+
+    public function testDeclarationInsertExecuteFalseIsRejected(): void
+    {
+        $db = new Uc010AckPdo(['execute_false' => 'insert_declaration']);
+        Assert::throws(SifException::class, fn () =>
+            (new SifDeclarationRepository())->appendApproved($db, $this->declarationInput()), 503);
+    }
+
+    public function testDeclarationInsertZeroAffectedIsRejected(): void
+    {
+        $db = new Uc010AckPdo(['affected_insert_declaration' => 0]);
+        Assert::throws(SifException::class, fn () =>
+            (new SifDeclarationRepository())->appendApproved($db, $this->declarationInput()), 503);
+    }
+
+    public function testDeclarationMissingReadbackIsRejected(): void
+    {
+        $db = new Uc010AckPdo(['declaration_readback_missing' => true]);
+        Assert::throws(SifException::class, fn () =>
+            (new SifDeclarationRepository())->appendApproved($db, $this->declarationInput()), 503);
+    }
+
+    public function testDeclarationReadbackDriftRejected(): void
+    {
+        foreach ([
+            'UUID_VERSION' => '33333333-3333-4333-8333-333333333333',
+            'DECLARATION_VERSION' => 'other',
+            'DOCUMENT_HASH' => str_repeat('d', 64),
+            'STORAGE_KEY' => 'another.pdf',
+            'APPROVED_BY' => 'another-approver',
+            'IDEMPOTENCY_KEY' => 'other-key',
+            'IDEMPOTENCY_PAYLOAD_HASH' => str_repeat('0', 64),
+            'STATUS' => 'REVOKED',
+        ] as $field => $value) {
+            $db = new Uc010AckPdo(['declaration_readback_change' => [$field => $value]]);
+            Assert::throws(SifException::class, fn () =>
+                (new SifDeclarationRepository())->appendApproved($db, $this->declarationInput()), 503);
+        }
+    }
+
+    public function testDeclarationSilentLookupFetchErrorRejected(): void
+    {
+        $db = new Uc010AckPdo(['fetch_error_kind' => 'lookup_declaration']);
+        Assert::throws(SifException::class, fn () =>
+            (new SifDeclarationRepository())->appendApproved($db, $this->declarationInput()), 503);
+    }
+
+    public function testDeclarationSilentReadbackFetchErrorRejected(): void
+    {
+        $db = new Uc010AckPdo(['fetch_error_kind' => 'find_declaration']);
+        Assert::throws(SifException::class, fn () =>
+            (new SifDeclarationRepository())->appendApproved($db, $this->declarationInput()), 503);
     }
 
     public function testVersionActivationAcknowledgesAllThreeWrites(): void
