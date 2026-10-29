@@ -55,6 +55,8 @@ final class HistoricalRectificationCandidateIndex
                 $status = 'DUPLICATE_OR_INVALID_RECTIFICATION_ID';
             } elseif (count($origins[$id] ?? []) > 0) {
                 $status = 'ALREADY_LINKED_BY_SOURCE_ID';
+            } elseif (trim((string) ($r['entitat'] ?? '')) === '') {
+                $status = 'ISSUER_IDENTITY_MISSING_REVIEW';
             } elseif (strtoupper(trim((string) ($r['entitat'] ?? ''))) !== 'ASSO') {
                 $status = 'ISSUER_OUT_OF_SCOPE_REVIEW';
             } elseif (count($candidates) > 1) {
