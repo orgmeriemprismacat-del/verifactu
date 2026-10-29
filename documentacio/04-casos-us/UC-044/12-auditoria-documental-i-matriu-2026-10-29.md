@@ -1,0 +1,127 @@
+# UC-044 — Auditoria documental, fitxa funcional vigent i traçabilitat (29/10/2026)
+
+> **Tipus:** auditoria documental i consolidació **sense canvis funcionals**. **Tall de lectura:** `main@6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7`. Aquest annex és una proposta en branca documental; NO és documentació integrada a main mentre no es fusioni la PR. L'evidència local de PRs anteriors no s'ha reexecutat en aquesta auditoria.
+
+## 1. Identitat, fonts i estats independents
+
+- **UC:** UC-044, «Consulta i manteniment de relacions d'origen WEB↔SIF». Objectiu: consulta d'orígens fiscals i manteniment exclusiu de l'enllaç documental `WEB.fact_rels`, sense alterar factura, pagaments, fiscalitat, drets individuals o informes econòmics.
+- **Actors:** operador autenticat d'Intranet amb ACL de consulta, operador amb ACL d'edició i rol UC044 d'escriptura, Intranet com a proxy, API SIF autenticada, BD SIF, BD WEB. AEAT i Redsys no participen directament.
+- **Fonts:** [AGENTS](../../../AGENTS.md), [registre de decisions](../../../00-control/01-governanca/registre-decisions.md), [protocol](../../../00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md), [contracte WEB↔SIF](../../05-bases-de-dades/CONTRACTE-WEB-FACT-RELS-GRUP-FACTURA-SIF-2026-10-11.md), [dossier base](01-manteniment-mapping-web-2026-10-16.md), [fusió i evidència](11-autoritzacio-fusio-main-2026-10-26.md), [UML complementari](13-uml-complementari-main-2026-10-29.md).
+- **GitHub verificat:** [PR #1329](https://github.com/orgmeriemprismacat-del/verifactu/pull/1329) **merged** amb `76261957de7c39f780273b360e017fcf69965779`, 26/10; [PR #930](https://github.com/orgmeriemprismacat-del/verifactu/pull/930) **open/draft**, historial NO fusionat com a PR; [#1293](https://github.com/orgmeriemprismacat-del/verifactu/issues/1293) **closed** i corregit a `WebSifInvoiceBridgePlanner`; [#838](https://github.com/orgmeriemprismacat-del/verifactu/pull/838) **merged** (writer); [#946](https://github.com/orgmeriemprismacat-del/verifactu/pull/946) **merged** (UC047); [#997](https://github.com/orgmeriemprismacat-del/verifactu/pull/997) **open**, no atribuir-ne funcionalitat integrada.
+- **Estat independent:** DOCUMENTAT preexistent (amb llacunes de traçabilitat/UML actual); IMPLEMENTAT i INTEGRAT A MAIN; PROVAT LOCALMENT segons evidències versionades a #1329; CI global no verda; VERIFICACIÓ AL HOSTING no acreditada; MIGRACIONS APLICADES no acreditades; DESPLEGAT/ACTIVAT NO acreditat.
+
+## 2. Contracte funcional actual
+
+**Precondicions:** UC044 activada expressament al canal i al SIF; sesió i rols refrescats; permisos objectius d'Intranet; POST intern autentificat mitjançant HMAC amb anti-replay, Same Origin/CSRF; parella de bases de dades autoritzada; esquemes InnoDB; compte WEB de privilegis mínims. Per a confirmació cal UUID fiscal vàlid, link existent, acció, motiu, fingerprint del preview, clau idempotent, correlació i `confirmed === true`. L'actor i els rols es deriven del servidor, no del JSON d'usuari.
+
+**Flux principal:** GET `intranet/facturacio-relacions.php` → navegador consulta UUID → proxy `intranet/ajax/sif/sifFactRelations.php` → POST signat `sif/public/api/fact-relations/manage.php` (`action=view`) → snapshot de factura i relacions SIF directes/resoltes, línies i vincles WEB → `preview` amb política i fingerprint → operador confirma motiu i canvi → intent `PREPARED` i auditoria SIF → locks i revalidació del mateix snapshot → eventual UPDATE exclusiu de `WEB.fact_rels.FACTURA_RELACIONADA/SYNC_STATE` i rebut immutable WEB en una mateixa transacció → terminal SIF `APPLIED` o `NO_CHANGE` → reconsulta i `history`.
+
+**Operacions:**
+1. `MARK_REVIEW`: marca el link `REVIEW_REQUIRED` sense alterar grup, UUID, document, clau ni origen fiscal; també serveix per posar en quarantena vincles històrics.
+2. `VERIFY_LINK`: només passa a `VERIFIED` si origen, tipus fiscal/document, grup explícit, línia quan existeix i àmbit ANY/ENTITAT són congruents.
+3. `REPAIR_GROUP`: exigeix grup candidat avalat per SIF i WEB; evita duplicar el mateix parell grup–document.
+4. `history`: retorna historial persistent, paginat per 50 elements i cursor de la mateixa factura, sense mutar.
+
+**Alternatives i excepcions:** rol denegat, CSRF/HMAC/JSON invàlid, UUID o link absent, fiscal històric/no VERI*FACTU, tipus incompatible, rectificativa sense origen propi, línia aliena, font o grup NULL/inconsistent, evidència SIF mixta NULL/coneguda, membres de grup amb ANY/ENTITAT conflictius, conflicte de preview, duplicat o col·lisió d'idempotència, connexió/DDL no disponible, error de lock, HTTP/commit incert. Fallar tancat; no «autocorregir» orígens SIF ni crear factures. Comandes terminals `REVIEW_REQUIRED` deixen traça i no certifiquen reparació.
+
+**Recuperació:** SIF persisteix primer l'intent; WEB conserva un rebut immutable per `UUID_ITEM` en el mateix commit que la modificació. Si WEB confirma però SIF/HTTP fallen, reenviar exactament la mateixa ordre i clau: es recupera el rebut abans de llegir orígens actualitzats i es finalitza SIF. Un replay terminal és un **resultat històric**, no equival a una nova verificació de l'estat actual. No existeix transacció distribuïda WEB–SIF.
+
+**Postcondicions:** factura i relacions d'origen SIF intactes; import, pagament, AEAT, PDF/QR i autorització individual intactes; link WEB modificat només si s'aplica una operació admesa; terminal SIF/auditoria, rebut WEB i correlació persistents quan l'operació és completada. Cap accés fiscal individual es dedueix de `VISIBLE_ALUMNE`, `FACTURA_RELACIONADA` o el grup.
+
+## 3. Contractes tècnics verificats al codi
+
+| Entrada o capa | Contracte / sortida | Implementació |
+|---|---|---|
+| Vista d'operador | GET; sessió/ACL/flag UI, render segura amb textContent, persistència del reintent en sessionStorage scoped per actor i destí | [pantalla](../../../intranet/facturacio-relacions.php), [JS](../../../intranet/js/facturacio-relacions.js), [ACL](../../../intranet/SifFactRelationAccess.php) |
+| Proxy | POST JSON ≤16 KiB; Same Origin, CSRF i actor autenticat; transport signat, sense exposar secrets | [proxy](../../../intranet/ajax/sif/sifFactRelations.php) |
+| API privada SIF | POST JSON ≤16 KiB; autenticació HMAC/anti-replay, `SIF_UC044_ENABLED`, rols READ/WRITE, BD WEB dedicada; `view/preview/confirm/history` | [endpoint](../../../sif/public/api/fact-relations/manage.php), [service](../../../sif/src/Service/FactRelationMaintenanceService.php) |
+| Intenció de confirmació | `uuid_factura, link_id, operation, target_group?`, `confirmed:true`, `reason, expected_fingerprint, idempotency_key, correlation_id`; actor servidor | [service](../../../sif/src/Service/FactRelationMaintenanceService.php), [policy V2](../../../sif/src/Service/FactRelationMaintenancePolicy.php) |
+| Resposta | `ok`, `snapshot/preview/history` o terminal amb `status, uuid_run, uuid_item, before, after`; errors `reason_code`, `retry_same_command`; HTTP 403/404/405/409/415/422/503 segons camí | [endpoint](../../../sif/public/api/fact-relations/manage.php), [store](../../../sif/src/Repository/PdoFactRelationMaintenanceStore.php) |
+| Persistència i concurrència | SIF `fact_relation_maintenance_command`, `sif_audit_event`, `operational_event`; WEB `fact_rels`, `fact_relation_maintenance_event`; `FOR UPDATE`/`FOR SHARE`, postcondició, ordenació de locks, triggers WEB no UPDATE/DELETE | [store](../../../sif/src/Repository/PdoFactRelationMaintenanceStore.php), [DDL SIF](../../../sif/database/migrations/2026_10_16_000044_add_fact_relation_maintenance_commands.sql), [DDL WEB](../../../web/database/migrations/2026_10_16_000044_add_fact_relation_maintenance_history.sql) |
+
+**Entorns:** `development: sif_dev/web_dev`, `preproduction: sif_pre/web_pre`, `production: factures/gestio` al codi actual. Aquesta parella PROD exigeix revisió de configuració quan es faci cutover de WEB cap a una BD `web`. **No es declara TEST independent compatible UC044**, perquè `assertPair()` no el defineix. Els flags i rols no s'activen per aquest annex. Les migracions són preparades/versionades, no verificades al hosting.
+
+## 4. Avaluació dels quinze requisits funcionals
+
+| # | Requisit | Cobertura abans d'aquest annex | Font comprovada |
+|---:|---|---|---|
+| 1 | Identitat i abast | COMPLET I ACTUALITZAT | README + 01 |
+| 2 | Actors i sistemes | COMPLET I ACTUALITZAT | 01 + SifFactRelationAccess |
+| 3 | Precondicions/postcondicions | PARCIAL (disperses) | 01 + API |
+| 4 | Flux principal | COMPLET I ACTUALITZAT | 01 |
+| 5 | Fluxos alternatius | COMPLET I ACTUALITZAT | 01 + 09 |
+| 6 | Errors i excepcions | COMPLET I ACTUALITZAT | 01 + policy/store |
+| 7 | Regles de negoci | COMPLET I ACTUALITZAT | 01 + policy |
+| 8 | Entrada/sortida | PARCIAL (sense taula unificada vigent) | 01 + endpoint/service |
+| 9 | Estats/transicions | PARCIAL (sense UML canònic actualitzat) | store + DDL |
+| 10 | Dependències UC | COMPLET I ACTUALITZAT | README + 11 |
+| 11 | Criteris d'acceptació | PARCIAL (dispersos i sense sign-off d'entorn) | 01/11 + proves |
+| 12 | Casos límit | COMPLET I ACTUALITZAT | 09 + proves |
+| 13 | Matriu de proves | PARCIAL (evidència repartida en runners/logs) | 11 + tests |
+| 14 | Estat de desenvolupament/validació | DESACTUALITZAT (README remet a PR; històric premerge) | README, 11, #1329 |
+| 15 | Referències a codi real | COMPLET I ACTUALITZAT | 01 + 11 |
+
+## 5. Matriu de traçabilitat de requisits, codi i prova
+
+| ID | Requisit → document | UML | Codi | Prova/evidència | Estat |
+|---|---|---|---|---|---|
+| UC044-R01 | Consulta d'origen → 01 §Accions | 01 seqüència | FactRelationMaintenanceStore::snapshot | run-uc044-fact-rels-no-db.php | Codi main; prova local documentada |
+| R02 | ACL i rol + CSRF/HMAC → 01 §Pàgina | 01 activitat | SifFactRelationAccess, proxy i API | intranet/tests/uc044-access.php, run-uc044-entry-gates-no-db.php | Codi main; hosting pendent |
+| R03 | Quarantena MARK_REVIEW → 01 §Accions | 13 estats | FactRelationMaintenancePolicy | run-uc044-maintenance-no-db.php | Codi main; prova local documentada |
+| R04 | VERIFY_LINK amb evidència SIF/WEB → 01 §Accions | 01 activitat | FactRelationMaintenancePolicy, WebSifInvoiceBridgePlanner | run-uc044-policy-smoke-no-db.php | Codi main; prova local documentada |
+| R05 | REPAIR_GROUP sense tocar SIF fiscal → 01 §Accions | 01 seqüència + 13 ER | Policy + PdoFactRelationMaintenanceStore | run-uc044-mysql.php | Codi main; prova local documentada |
+| R06 | Protecció de rectificativa i línies → 01, 03 | 01 activitat | Policy::plan; InvoiceReadRepository::findResolvedRelations | run-uc044-maintenance-no-db.php | Codi main; prova local documentada |
+| R07 | Grup mixt NULL/conegut → issue #1293, 09 | 13 casos d'ús | WebSifInvoiceBridgePlanner | WebSifInvoiceBridgePlannerTest, run-uc044-mysql.php | Corregit a main; tests versionats |
+| R08 | Idempotència i recuperació de rebut WEB → 01 §Persistència | 01 seqüència + 13 estats | PdoFactRelationMaintenanceStore::prepare/execute | run-uc044-mysql.php, run-uc044-maintenance-no-db.php | Codi main; prova local documentada |
+| R09 | Historial i audit immutable → 01 §Persistència | 13 ER | PdoFactRelationMaintenanceStore; migracions UC044 | run-uc044-mysql.php | Codi main; DDL hosting pendent |
+| R10 | No mutació fiscal/monetària, ni accés individual → 01 + contracte compartit | 13 casos d'ús | Policy + Store, GRANT per columna | run-uc044-mysql.php, run-uc044-fact-rels-no-db.php | Codi main; comprovar GRANT real |
+| R11 | No-GO sense QA d'entorn → 11 | N/A | flags + assertPair | evidències de #1329 | PENDENT: PRE/hosting, desplegament |
+| R12 | Diferenciar SIF normatiu i mapping documental → §6 d'aquest annex | 13 ER | no INSERT/UPDATE a fiscal_queue, factura_registres | regressions i inspecció estàtica | PENDENT: vinculació al dossier global de declaració responsable/versionat |
+
+Les evidències de 26/10/2026 inclouen **138 PASS focals + 12 del carregador**, però la comparació global de #1329 és **3.053 PASS/383 FAIL en candidata vs 3.050 PASS/383 FAIL en main instrumentat**, sense fallades noves; **no és una suite global verda**. Vegeu [comparació i logs](../../05-proves-i-evidencies/UC-044/2026-10-26-merge-main/comparison.json), [logs natius](../../05-proves-i-evidencies/UC-044/2026-10-26-merge-main/native.log) i [acta](11-autoritzacio-fusio-main-2026-10-26.md). No s'ha reexecutat aquí PHP/MySQL ni desplegat res.
+
+## 6. Requisits SIF / VERI*FACTU: distinció legal i d'enginyeria
+
+**Classificació de la UC: impacte fiscal indirecte (manteniment d'un índex documental WEB referit a factures SIF).** No és emissió, anul·lació, rectificació, cobrament, remissió AEAT, generació de registre fiscal, PDF o QR. Per tant els fluxos específics d'aquests processos són **NO APLICABLES com a funció pròpia d'UC044**, i són dependències del SIF global.
+
+| Font/obligació | Aplicació UC044 | Evidència i límit |
+|---|---|---|
+| RD 1007/2023 art. 8 (integritat, inalterabilitat, traçabilitat), arts. 9–12 (registres fiscals) | Indirecta: preservar la frontera fiscal | Store només UPDATE de dues columnes WEB; intents i auditories independents; prohibició de mutar SIF fiscal. Provar privilegis reals abans d'activar |
+| RD 1007/2023 art. 13 (declaració responsable per versió del SIF) | Responsabilitat del producte SIF global, **no una declaració per UC** | Enllaç formal a la versió/declaració responsable global: **PENDENT DE VERIFICAR**; aquest annex no substitueix la declaració |
+| Orden HAC/1177/2024 (especificacions SIF i modalitat aplicable) | Indirecta, no altera XML/hashes ni remissió | UC044 no té transport AEAT ni calcula registres; evidència per absència de mutacions en el codi inspeccionat |
+| AEAT: registre d'esdeveniments de SIF no VERI*FACTU | Obligació del sistema segons modalitat, **no equivalent** al log intern UC044 | `sif_audit_event` i `operational_event` són traçabilitat interna: no afirmar automàticament que equivalen al registre reglamentari |
+| Política documental i fiscal del projecte | Interna, no exigència de dossier per UC per la llei | Dossier UC, Mermaid, tests, hash de commit, PR i matrius: instruments d'enginyeria i auditoria |
+
+**Fonts oficials consultades el 29/10/2026:** [RD 1007/2023 consolidat](https://www.boe.es/buscar/act.php?id=BOE-A-2023-24840), [Orden HAC/1177/2024](https://www.boe.es/buscar/act.php?id=BOE-A-2024-22138), [AEAT: modalitats](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/cuestiones-generales/modalidades-cumplimiento-obligaciones.html), [AEAT: registre d'esdeveniments](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/preguntas-frecuentes/caracteristicas-requisitos-sif-registro-eventos_.html). La vigència temporal general del Reglament no és una autorització operativa d'aquesta UC.
+
+## 7. Incoherències, dependències i riscos concrets
+
+1. **README i document 11 premerge:** parlen de fusió autoritzada i deriven a PR; GitHub certifica que #1329 és merged. Cal enllaç explícit a commit i aquest annex, preservant les notes històriques amb data.
+2. **Fitxa i UML a `documentacio-pendent-validacio/`:** diuen que `InvoiceRepository::insertRelations()` mai omple `ID_FACTURA_LINIA`, que el mantenidor encara no existeix i que un alumne intervé en la UC. Són històrics i NO canònics; el codi ha evolucionat i l'operador UC044 és intern.
+3. **UML existent 01:** 3 diagrames (activitat, seqüència, components/classes) útils, però el text contextual encara els atribueix a PR #930 «no main»; s'han de llegir amb la integració #1329. Completar casos d'ús, estat i ER amb [annex 13](13-uml-complementari-main-2026-10-29.md).
+4. **Parella PROD:** `assertPair()` fixa `factures/gestio` mentre el runbook general preveu futur cutover `gestio→web`; aquesta UC requerirà revisió de codi/configuració abans del canvi. No alterar-ho en aquesta PR documental.
+5. **DDL i GRANT al hosting:** migracions versionades, triggers i comptes restringits acreditats només en proves locals; no consta una verificació independent de l'host destinatari.
+6. **Suite global:** 383 FAIL en tots dos arbres de la comparació; no confondre «sense regressió nova» amb acceptació global. CI Actions tampoc és un PASS acreditat.
+7. **Dependències fora d'UC044:** writer/outbox de #838, UC047 de #946, conciliació UC053/082 i #997 obert, classificació fiscal UC074, consulta/document UC007/080, origen/rectificatives i històric UC011. No donar per implementades aquí les funcions d'aquests fronts.
+8. **AEAT/declaració responsable:** avaluació global SIF i declaració per versió fora d'aquesta UC; la traça documental d'adscripció a versió de SIF queda pendent de verificar.
+
+## 8. Matriu d'acceptació i feina encara pendent
+
+| ID | Prova necessària | Evidència existent | Validació encara exigida |
+|---|---|---|---|
+| T01 | Consulta UUID, relacions, línies i origen real | run-uc044-fact-rels-no-db.php i 01 | HTTP al hosting |
+| T02 | ACL denegada, CSRF, HMAC i rol de confirmació | intranet/tests/uc044-access.php i 138 focals | sessions/credencials reals per entorn |
+| T03 | MARK_REVIEW / VERIFY_LINK / REPAIR_GROUP | run-uc044-maintenance-no-db.php | dades de prova desplegades en PRE controlat |
+| T04 | Origen mixt NULL/conegut i els dos ordres | #1293, tests de planner i MySQL | regressió amb worker/outbox al hosting |
+| T05 | Duplicat clau, payload canviat i resposta perduda | run-uc044-mysql.php, #1329 | interrupció física, recuperació E2E |
+| T06 | Concurrència, FOR SHARE i ordre de locks | run-uc044-mysql.php, #1329 | grants i bloquejos al MySQL destí |
+| T07 | Historial immutable/triggers/GRANT mínim | DDL + run-uc044-mysql.php | DBA comprova triggers i privilegis efectius |
+| T08 | No tocar factura, registre fiscal, AEAT, diners, PDF | Policy/Store i assertions MySQL | conciliació independent abans/després |
+| T09 | Compatibilitat amb WEB/SIF i switch d'entorns | assertPair + ENVIRONMENTS | confirmar hosting, futura BD web PROD |
+| T10 | Validació funcional i operativa conjunta | **No acreditada** | aprovació independent, desplegament/flags OFF fins llavors |
+
+### Criteri documental de tancament
+
+**Abans d'aquest annex, al tall de main:** en les 15 caselles funcionals de §4 hi ha **9 COMPLET I ACTUALITZAT**, **5 PARCIAL** i **1 DESACTUALITZAT**, és a dir **9/15 = 60% de cobertura completa estricta** (parcials no comptats). No és un percentatge de codi ni de compliment legal.
+
+**Després d'aquest annex i l'UML complementari:** el contingut per a les 15 caselles queda redactat i vinculat **en una branca documental**; no és integrat a main ni acredita les proves pendents. Cal revisar i fusionar la PR documental i verificar que els enllaços funcionen. La vinculació formal al dossier general de versió/declaració responsable SIF i la validació d'entorn continuen com a pendents de projecte, no com a funció fiscal implementada per UC044.
