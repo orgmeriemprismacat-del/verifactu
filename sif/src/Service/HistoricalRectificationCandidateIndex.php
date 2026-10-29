@@ -1,0 +1,130 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+/** UC-011 read-only R lineage candidates. Group membership is never an approved fiscal link. */
+final class HistoricalRectificationCandidateIndex
+{
+    public function inspect(array $invoices, array $sifOrigins, int $afterId = 0, int $limit = 100): array
+    {
+        if ($afterId < 0 || $limit < 1 || $limit > 500) {
+            throw new \InvalidArgumentException('Invalid UC011 R page');
+        }
+        $byGroup = [];
+        $seenIds = [];
+        $rectifications = [];
+        foreach ($invoices as $row) {
+            $this->assertRow($row);
+            $id = $this->positive($row['id'] ?? null);
+            if ($id !== null) {
+                $seenIds[$id] = ($seenIds[$id] ?? 0) + 1;
+            }
+            $series = strtoupper(trim((string) ($row['tipus'] ?? '')));
+            if ($series === 'A' && $id !== null && $this->group($row) !== null) {
+                $byGroup[$this->group($row)][] = $row;
+            }
+            if ($series === 'R' && ($id === null || $id > $afterId)) {
+                $rectifications[] = $row;
+            }
+        }
+        usort($rectifications, fn (array $a, array $b): int =>
+            ($this->positive($a['id'] ?? null) ?? PHP_INT_MAX) <=> ($this->positive($b['id'] ?? null) ?? PHP_INT_MAX));
+        $origins = [];
+        foreach ($sifOrigins as $row) {
+            $this->assertRow($row);
+            if (($row['SOURCE_TYPE'] ?? null) !== 'HISTORIC_WEB_FACTURES'
+                || ($row['RELATION_TYPE'] ?? null) !== 'HISTORIC_LINK') {
+                continue;
+            }
+            $id = $this->positive($row['SOURCE_ID'] ?? null);
+            if ($id !== null) {
+                $origins[$id][] = $row;
+            }
+        }
+        $items = [];
+        $statusCounts = [];
+        foreach (array_slice($rectifications, 0, $limit) as $r) {
+            $id = $this->positive($r['id'] ?? null);
+            $groupKey = $this->group($r);
+            $candidates = $groupKey !== null ? ($byGroup[$groupKey] ?? []) : [];
+            $status = 'NO_ORIGINAL_CANDIDATE';
+            $parent = null;
+            if ($id === null || ($seenIds[$id] ?? 0) !== 1) {
+                $status = 'DUPLICATE_OR_INVALID_RECTIFICATION_ID';
+            } elseif (count($origins[$id] ?? []) > 0) {
+                $status = 'ALREADY_LINKED_BY_SOURCE_ID';
+            } elseif (strtoupper(trim((string) ($r['entitat'] ?? ''))) !== 'ASSO') {
+                $status = 'ISSUER_OUT_OF_SCOPE_REVIEW';
+            } elseif (count($candidates) > 1) {
+                $status = 'MULTIPLE_ORIGINAL_CANDIDATES';
+            } elseif (count($candidates) === 1) {
+                $parentId = $this->positive($candidates[0]['id'] ?? null);
+                $linked = $parentId === null ? [] : ($origins[$parentId] ?? []);
+                if ($parentId === null || ($seenIds[$parentId] ?? 0) !== 1 || count($linked) > 1) {
+                    $status = 'AMBIGUOUS_ORIGINAL_IDENTITY';
+                } elseif ($linked === []) {
+                    $status = 'ORIGINAL_NOT_LINKED_IN_SIF';
+                    $parent = ['legacy_source_id' => $parentId];
+                } else {
+                    $status = 'SINGLE_ORIGINAL_CANDIDATE_REVIEW';
+                    $parent = [
+                        'legacy_source_id' => $parentId,
+                        'sif_uuid_factura' => (string) ($linked[0]['UUID_FACTURA'] ?? ''),
+                        'sif_num_visible' => (string) ($linked[0]['NUM_VISIBLE'] ?? ''),
+                    ];
+                    if ($parent['sif_uuid_factura'] === '' || $parent['sif_num_visible'] === '') {
+                        $status = 'AMBIGUOUS_ORIGINAL_IDENTITY';
+                        $parent = null;
+                    }
+                }
+            }
+            $statusCounts[$status] = ($statusCounts[$status] ?? 0) + 1;
+            $items[] = [
+                'legacy_rectification_id' => $id,
+                'candidate' => $parent,
+                'status' => $status,
+                'mode' => null,
+                'reason' => null,
+                'import_authorized' => false,
+            ];
+        }
+        ksort($statusCounts);
+        return [
+            'ok' => true,
+            'read_only' => true,
+            'ready_for_import' => false,
+            'rectification_candidates_seen' => count($rectifications),
+            'returned' => count($items),
+            'has_more' => count($rectifications) > $limit,
+            'next_after_id' => $items !== [] ? end($items)['legacy_rectification_id'] : $afterId,
+            'status_counts' => $statusCounts,
+            'items' => $items,
+        ];
+    }
+
+    private function group(array $row): ?string
+    {
+        $n = $this->positive($row['factura_relacionada'] ?? null);
+        $entity = strtoupper(trim((string) ($row['entitat'] ?? '')));
+        return $n === null || $entity === '' ? null : $entity . ':' . $n;
+    }
+
+    private function positive(mixed $value): ?int
+    {
+        if (!is_int($value) && !(is_string($value) && ctype_digit($value))) {
+            return null;
+        }
+        $num = filter_var($value, FILTER_VALIDATE_INT,
+            ['options' => ['min_range' => 1, 'max_range' => 2147483647]]);
+        return $num === false ? null : (int) $num;
+    }
+
+    private function assertRow(mixed $row): void
+    {
+        if (!is_array($row) || array_is_list($row)) {
+            throw new \InvalidArgumentException('Invalid UC011 R source row');
+        }
+    }
+}
