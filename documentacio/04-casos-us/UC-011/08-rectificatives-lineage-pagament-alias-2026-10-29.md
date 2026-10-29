@@ -36,3 +36,18 @@
 - Frontera: PR #1410 migracions generals; PR #870 conciliació fiscal i econòmica, amb els 495 documents sense origen, rectificatives i dates. No s'han alterat fitxers de la #1410.
 
 **Estat:** desenvolupament de les tres peces demanades en candidata; **NO-GO d'importació massiva**, pendent aprovació documental per document, schema/ledger, test MySQL real, autorització fiscal i QA de l'entorn.
+
+## Continuació executable: índex de candidates R (29/10)
+
+L'índex implementat `sif/src/Service/HistoricalRectificationCandidateIndex.php` classifica les rectificatives per grup i emissor sense inferir mai la factura original com a comprovada. Els codis `SINGLE_ORIGINAL_CANDIDATE_REVIEW`, `MULTIPLE_ORIGINAL_CANDIDATES`, `NO_ORIGINAL_CANDIDATE`, `ORIGINAL_NOT_LINKED_IN_SIF`, `ALREADY_LINKED_BY_SOURCE_ID` i `ISSUER_OUT_OF_SCOPE_REVIEW` són **només estats de revisió**. Per a una sola original vinculada, retorna l'ID i UUID tècnics i número SIF com a suggeriment, amb `mode=null`, `reason=null`, `import_authorized=false`.
+
+**Execució local CLI en lectura, amb JSON fora de GitHub i DocumentRoot**, contenint arrays `invoices` (GETIO factures, amb `id,tipus,entitat,factura_relacionada`) i `sif_origins` (SIF fact_rels amb `SOURCE_TYPE,SOURCE_ID,RELATION_TYPE,UUID_FACTURA,NUM_VISIBLE`):
+
+```sh
+php sif/scripts/preview-uc011-rectification-candidates.php /private/uc011-r-snapshot.json --after-id=0 --limit=100
+php sif/tests/run-uc011-rectification-candidates-no-db.php
+```
+
+Això permet passar les **293 R pendents** per lots, prioritzant les 275 amb una sola A candidata (segons el dump del 28/10) per fer-ne la verificació documental, sense autoritzar en bloc cap R. Les altres 17 amb múltiples candidates i la que no té A requereixen més recerca d'origen. Les 145 R ja migrades no es tornen a processar.
+
+**Proves del classificador:** 7/7 casos sintètics PASS al tall local i runner expandit de 8 casos versionat; **reexecució exacta del runner publicat, executant amb l'autoload de la branca completa, encara pendent**. Aquest inventari no genera `evidence.rectification` automàticament ni pressuposa el motiu o mode fiscal.
