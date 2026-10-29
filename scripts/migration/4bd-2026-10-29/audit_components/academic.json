@@ -1,0 +1,1600 @@
+{
+  "domain": "WEB academic and commercial source identity versus modern operational proof",
+  "as_of": "2026-10-29",
+  "source_rules": [
+    {
+      "source": "gestio.inscripcions",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.inscripcions"
+      ],
+      "source_primary_key": [
+        "ID"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1: WEB owns enrollment, catalog, PACK, discounts and their operational source records; only selected administrative tables remain GESTIO."
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Preserve original PK/IDPAG and relationships; no overwrite, no invented payments, permissions, snapshots or fiscal identity."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "sif/src/Repository/LegacyCourseSnapshotRepository.php:28",
+          "table": "inscripcions",
+          "operation": "SELECT",
+          "fields": [
+            "ID",
+            "IDPAG",
+            "ANY",
+            "MES",
+            "CURS",
+            "TIPUS_DESC",
+            "VALID_DESC",
+            "A_PAGAR"
+          ],
+          "note": "Canonical SIF reads authoritative WEB enrollment by IDPAG and resolves course; history remains legacy data, not a new payment."
+        },
+        {
+          "path": "sif/src/Repository/LegacyPackSnapshotRepository.php:140",
+          "table": "inscripcions",
+          "operation": "SELECT",
+          "fields": [
+            "ID",
+            "IDPAG",
+            "TIPUS_INSC",
+            "OBSERVACIONS",
+            "A_PAGAR",
+            "INSC CURS"
+          ],
+          "note": "Active PACK reader requires immutable commercial markers; copying old P rows does not prove their modern checkout eligibility."
+        },
+        {
+          "path": "sif/src/Repository/LegacyGroupSnapshotRepository.php:69",
+          "table": "inscripcions",
+          "operation": "SELECT",
+          "fields": [
+            "ID",
+            "IDPAG",
+            "TIPUS_INSC",
+            "A_PAGAR",
+            "PAGAMENT",
+            "ANY",
+            "MES",
+            "CURS"
+          ],
+          "note": "Reads full active family and refuses mixed types, overpayment or ambiguous edition."
+        },
+        {
+          "path": "original/web/ajax/enviarInscripcioPack.php:502",
+          "table": "inscripcions",
+          "operation": "INSERT",
+          "fields": [
+            "OBSERVACIONS",
+            "A_PAGAR",
+            "IDPAG",
+            "ANY",
+            "MES",
+            "CURS"
+          ],
+          "note": "Immutable historical writer only stored PACK|id. Its :514-530 allocation consumes remaining pack price against then-current tariff in loop; no persisted ordinal/base/discount proof. Preserve original values rather than reconstruct from current catalog."
+        },
+        {
+          "path": "web/ajax/enviarInscripcioPack.php:850",
+          "table": "inscripcions",
+          "operation": "INSERT",
+          "fields": [
+            "OBSERVACIONS",
+            "A_PAGAR",
+            "IDPAG"
+          ],
+          "note": "Canonical new writer freezes PACK_ORDINAL/BASE/DISCOUNT/PCT/TOTAL and RID/RH1 from authorized original pack allocation in enrollment transaction. New proof shape is not a migration license for old notes."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "ANY",
+            "MES",
+            "CURS",
+            "GENERAT",
+            "CERTIFICAT",
+            "OBS CERT",
+            "Grup",
+            "DATA_INSC",
+            "NOM",
+            "COGNOMS",
+            "CORREU",
+            "DNI",
+            "ADRECA",
+            "Codi_Postal",
+            "Poblacio",
+            "PERFIL",
+            "Titulacio",
+            "TELEFON",
+            "A_PAGAR",
+            "FRACCIO",
+            "PAGAMENT",
+            "DATA PAG",
+            "IDPAG",
+            "FACTURA_RELACIONADA",
+            "ENTITAT",
+            "INSC CURS",
+            "INSC_MAILING",
+            "TIPUS_INSC",
+            "TIPUS_DESC",
+            "VALID_DESC",
+            "OBSERVACIONS",
+            "COMENTARIS",
+            "PERENNE",
+            "reclamat",
+            "data_reclamacio",
+            "pag_observacions",
+            "forma_pagament",
+            "enviat_correu_confirmacio",
+            "correu_pendent_inici",
+            "correu_pendent_inici_gen",
+            "correu_curs_superat",
+            "DATA_BAIXA",
+            "MOTIU_BAIXA",
+            "QUI_BAIXA",
+            "FRACCIONAT",
+            "usuari",
+            "antibug",
+            "correu_info_certificat",
+            "CONEGUT"
+          ],
+          "target": "web_dev.inscripcions",
+          "target_fields": [
+            "ID",
+            "ANY",
+            "MES",
+            "CURS",
+            "GENERAT",
+            "CERTIFICAT",
+            "OBS CERT",
+            "Grup",
+            "DATA_INSC",
+            "NOM",
+            "COGNOMS",
+            "CORREU",
+            "DNI",
+            "ADRECA",
+            "Codi_Postal",
+            "Poblacio",
+            "PERFIL",
+            "Titulacio",
+            "TELEFON",
+            "A_PAGAR",
+            "FRACCIO",
+            "PAGAMENT",
+            "DATA PAG",
+            "IDPAG",
+            "FACTURA_RELACIONADA",
+            "ENTITAT",
+            "INSC CURS",
+            "INSC_MAILING",
+            "TIPUS_INSC",
+            "TIPUS_DESC",
+            "VALID_DESC",
+            "OBSERVACIONS",
+            "COMENTARIS",
+            "PERENNE",
+            "reclamat",
+            "data_reclamacio",
+            "pag_observacions",
+            "forma_pagament",
+            "enviat_correu_confirmacio",
+            "correu_pendent_inici",
+            "correu_pendent_inici_gen",
+            "correu_curs_superat",
+            "DATA_BAIXA",
+            "MOTIU_BAIXA",
+            "QUI_BAIXA",
+            "FRACCIONAT",
+            "usuari",
+            "antibug",
+            "correu_info_certificat",
+            "CONEGUT"
+          ],
+          "rule": "ZIP_BY_POSITION_IDENTITY_COPY_PRESERVE_VALUE_NULL_PK_AND_SOURCE_RELATIONS",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Every original source column exists in the same named WEB target table. These source tables already encode separate course/catalog/header/component/contact entities; no source rows are synthesized or merged."
+        }
+      ],
+      "historical_policy": "Copy only missing original PK with literal values; existing divergent content remains REVIEW. Operational commercial evidence and fiscal history are separately authorized models, not implicit products of this copy.",
+      "new_destination_columns": [],
+      "open_items": [
+        "Historical price/temporal/affiliate snapshots are not missing COPY transforms: canonical migrations explicitly disallow retrospective synthesis.",
+        "Complex cohorts must be reviewed for current PAY reactivation separately from archival copy.",
+        "Preserve IDPAG shared families, cancellation sentinel dates and FACTURA_RELACIONADA; do not create CHARGE/REFUND/invoice/entitlement from copied flags."
+      ]
+    },
+    {
+      "source": "gestio.curs",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.curs"
+      ],
+      "source_primary_key": [
+        "ID_CURS"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1: WEB owns enrollment, catalog, PACK, discounts and their operational source records; only selected administrative tables remain GESTIO."
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Preserve original PK/IDPAG and relationships; no overwrite, no invented payments, permissions, snapshots or fiscal identity."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/Curs.php:126",
+          "table": "curs",
+          "operation": "SELECT",
+          "fields": [
+            "HORES",
+            "CURS_ESCOLAR",
+            "GTAF",
+            "ID_PREU",
+            "CDD"
+          ],
+          "note": "Canonical course/catalog reader; preserve VARCHAR ID_CURS and real course rows."
+        },
+        {
+          "path": "sif/src/Repository/LegacyGroupSnapshotRepository.php:154",
+          "table": "curs",
+          "operation": "SELECT",
+          "fields": [
+            "NOM_CURS",
+            "DATAI",
+            "DATAF",
+            "HORES",
+            "GTAF",
+            "ANY",
+            "MES",
+            "CURS"
+          ],
+          "note": "PAY/SIF requires unique edition and payment scope; missing/ambiguous legacy relation stays REVIEW."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID_CURS",
+            "ANY",
+            "MES",
+            "CURS",
+            "ID_AULA",
+            "NOM_CURS",
+            "DATAI",
+            "DATAF",
+            "DATA_QUAL",
+            "HORES",
+            "ID_PREU",
+            "CURS_ESCOLAR",
+            "GTAF",
+            "FISS",
+            "CDD",
+            "DATA_RESOL",
+            "DATA_BLOQUEIG",
+            "DATA_VALORACIO",
+            "DATA_VALORACIO_FISS",
+            "ESTAT",
+            "PUBLIC",
+            "OBSERVACIONS",
+            "ANTIBUG"
+          ],
+          "target": "web_dev.curs",
+          "target_fields": [
+            "ID_CURS",
+            "ANY",
+            "MES",
+            "CURS",
+            "ID_AULA",
+            "NOM_CURS",
+            "DATAI",
+            "DATAF",
+            "DATA_QUAL",
+            "HORES",
+            "ID_PREU",
+            "CURS_ESCOLAR",
+            "GTAF",
+            "FISS",
+            "CDD",
+            "DATA_RESOL",
+            "DATA_BLOQUEIG",
+            "DATA_VALORACIO",
+            "DATA_VALORACIO_FISS",
+            "ESTAT",
+            "PUBLIC",
+            "OBSERVACIONS",
+            "ANTIBUG"
+          ],
+          "rule": "ZIP_BY_POSITION_IDENTITY_COPY_PRESERVE_VALUE_NULL_PK_AND_SOURCE_RELATIONS",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Every original source column exists in the same named WEB target table. These source tables already encode separate course/catalog/header/component/contact entities; no source rows are synthesized or merged."
+        }
+      ],
+      "historical_policy": "Copy only missing original PK with literal values; existing divergent content remains REVIEW. Operational commercial evidence and fiscal history are separately authorized models, not implicit products of this copy.",
+      "new_destination_columns": [],
+      "open_items": [
+        "ID_CURS VARCHAR identity retains leading zeroes and characters.",
+        "Edition ambiguity by ANY/MES/CURS is a review finding, not permission to manufacture a unique course."
+      ]
+    },
+    {
+      "source": "gestio.cursos",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.cursos"
+      ],
+      "source_primary_key": [
+        "id_Curs",
+        "ANY",
+        "MES",
+        "CURS"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1: WEB owns enrollment, catalog, PACK, discounts and their operational source records; only selected administrative tables remain GESTIO."
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Preserve original PK/IDPAG and relationships; no overwrite, no invented payments, permissions, snapshots or fiscal identity."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "intranet/Intranet.php:1039",
+          "table": "cursos",
+          "operation": "INSERT",
+          "fields": [
+            "id_Curs",
+            "ANY",
+            "MES",
+            "CURS",
+            "AULA"
+          ],
+          "note": "Canonical academic legacy writer keeps cursos as separate source model; do not derive curs from cursos or merge their IDs."
+        },
+        {
+          "path": "intranet/Intranet.php:881",
+          "table": "cursos",
+          "operation": "JOIN",
+          "fields": [
+            "id_Curs"
+          ],
+          "note": "Academic reference to GESTIO suspesos requires connection separation; no new historical course rows synthesized."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "id_Curs",
+            "ANY",
+            "MES",
+            "CURS",
+            "AULA",
+            "NOM CURS",
+            "OBERT AULES",
+            "DATA INICI",
+            "Data_llarga_Inici",
+            "DATA FIN",
+            "Data_llarga_Fin",
+            "data_qualificacions",
+            "HORES",
+            "PREU",
+            "ID_PREU",
+            "curs_escolar",
+            "Codi GTAF",
+            "FISS",
+            "Data Resol",
+            "Data_llarga_Resol",
+            "data_bloqueig",
+            "data_informe",
+            "data_revisio",
+            "data_valoracio",
+            "data_valoracio_fiss",
+            "DATA_CANVI_FORUM",
+            "codi_udg",
+            "avisar_tutor",
+            "DNI_TUTOR",
+            "id_cuho",
+            "confirmat",
+            "pagat",
+            "antibug",
+            "OBSERVACIONS"
+          ],
+          "target": "web_dev.cursos",
+          "target_fields": [
+            "id_Curs",
+            "ANY",
+            "MES",
+            "CURS",
+            "AULA",
+            "NOM CURS",
+            "OBERT AULES",
+            "DATA INICI",
+            "Data_llarga_Inici",
+            "DATA FIN",
+            "Data_llarga_Fin",
+            "data_qualificacions",
+            "HORES",
+            "PREU",
+            "ID_PREU",
+            "curs_escolar",
+            "Codi GTAF",
+            "FISS",
+            "Data Resol",
+            "Data_llarga_Resol",
+            "data_bloqueig",
+            "data_informe",
+            "data_revisio",
+            "data_valoracio",
+            "data_valoracio_fiss",
+            "DATA_CANVI_FORUM",
+            "codi_udg",
+            "avisar_tutor",
+            "DNI_TUTOR",
+            "id_cuho",
+            "confirmat",
+            "pagat",
+            "antibug",
+            "OBSERVACIONS"
+          ],
+          "rule": "ZIP_BY_POSITION_IDENTITY_COPY_PRESERVE_VALUE_NULL_PK_AND_SOURCE_RELATIONS",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Every original source column exists in the same named WEB target table. These source tables already encode separate course/catalog/header/component/contact entities; no source rows are synthesized or merged."
+        }
+      ],
+      "historical_policy": "Copy only missing original PK with literal values; existing divergent content remains REVIEW. Operational commercial evidence and fiscal history are separately authorized models, not implicit products of this copy.",
+      "new_destination_columns": [],
+      "open_items": [
+        "Independent legacy course model; source already has both cursos and curs. No approved replacement or merge into one inferred model."
+      ]
+    },
+    {
+      "source": "gestio.packs",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.packs"
+      ],
+      "source_primary_key": [
+        "ID"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1: WEB owns enrollment, catalog, PACK, discounts and their operational source records; only selected administrative tables remain GESTIO."
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Preserve original PK/IDPAG and relationships; no overwrite, no invented payments, permissions, snapshots or fiscal identity."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/Pack.php:159",
+          "table": "packs",
+          "operation": "JOIN",
+          "fields": [
+            "ID_PACK",
+            "ID_CURS"
+          ],
+          "note": "Canonical membership joins info_pack.ID_PACK to packs.ID_PACK and curs.ID_CURS; original already contains separate header/components."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "ID_PACK",
+            "ID_CURS",
+            "ESTAT",
+            "PUBLIC",
+            "ANTIBUG"
+          ],
+          "target": "web_dev.packs",
+          "target_fields": [
+            "ID",
+            "ID_PACK",
+            "ID_CURS",
+            "ESTAT",
+            "PUBLIC",
+            "ANTIBUG"
+          ],
+          "rule": "ZIP_BY_POSITION_IDENTITY_COPY_PRESERVE_VALUE_NULL_PK_AND_SOURCE_RELATIONS",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Every original source column exists in the same named WEB target table. These source tables already encode separate course/catalog/header/component/contact entities; no source rows are synthesized or merged."
+        }
+      ],
+      "historical_policy": "Copy only missing original PK with literal values; existing divergent content remains REVIEW. Operational commercial evidence and fiscal history are separately authorized models, not implicit products of this copy.",
+      "new_destination_columns": [],
+      "open_items": [
+        "Original header/component relationships already exist; no backfill of modern PACK immutable price markers from mutable catalog."
+      ]
+    },
+    {
+      "source": "gestio.info_pack",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.info_pack"
+      ],
+      "source_primary_key": [
+        "ID"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1: WEB owns enrollment, catalog, PACK, discounts and their operational source records; only selected administrative tables remain GESTIO."
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Preserve original PK/IDPAG and relationships; no overwrite, no invented payments, permissions, snapshots or fiscal identity."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/Pack.php:57",
+          "table": "info_pack",
+          "operation": "SELECT",
+          "fields": [
+            "ID_PACK",
+            "TITOL",
+            "CODI",
+            "ESTAT"
+          ],
+          "note": "Canonical package header; ID is physical PK and ID_PACK business reference; preserve both."
+        },
+        {
+          "path": "sif/src/Repository/LegacyPackSnapshotRepository.php:158",
+          "table": "info_pack",
+          "operation": "SELECT",
+          "fields": [
+            "ID_PACK",
+            "TITOL",
+            "CODI"
+          ],
+          "note": "PACK|business_id identifies header but is not a complete original-price proof."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "ID_PACK",
+            "CODI",
+            "TITOL",
+            "SHORT_DESC",
+            "PRESENTACIO",
+            "AUTORIA",
+            "DESTINATARIS",
+            "PROGRAMA_MIN",
+            "VALORACIONS",
+            "ESTAT",
+            "ID_PREU",
+            "ETIQ_DESC",
+            "IDS_VIDEO",
+            "IDS_ARTICLE",
+            "ID_IMG_LARGE",
+            "ID_IMG_LARGE_MOB",
+            "ID_IMG_SMALL",
+            "ID_URL",
+            "DATA_CREATE",
+            "ETIQ_EDICIO",
+            "ETIQ_PERFIL",
+            "ETIQ_CDD",
+            "ANTIBUG"
+          ],
+          "target": "web_dev.info_pack",
+          "target_fields": [
+            "ID",
+            "ID_PACK",
+            "CODI",
+            "TITOL",
+            "SHORT_DESC",
+            "PRESENTACIO",
+            "AUTORIA",
+            "DESTINATARIS",
+            "PROGRAMA_MIN",
+            "VALORACIONS",
+            "ESTAT",
+            "ID_PREU",
+            "ETIQ_DESC",
+            "IDS_VIDEO",
+            "IDS_ARTICLE",
+            "ID_IMG_LARGE",
+            "ID_IMG_LARGE_MOB",
+            "ID_IMG_SMALL",
+            "ID_URL",
+            "DATA_CREATE",
+            "ETIQ_EDICIO",
+            "ETIQ_PERFIL",
+            "ETIQ_CDD",
+            "ANTIBUG"
+          ],
+          "rule": "ZIP_BY_POSITION_IDENTITY_COPY_PRESERVE_VALUE_NULL_PK_AND_SOURCE_RELATIONS",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Every original source column exists in the same named WEB target table. These source tables already encode separate course/catalog/header/component/contact entities; no source rows are synthesized or merged."
+        }
+      ],
+      "historical_policy": "Copy only missing original PK with literal values; existing divergent content remains REVIEW. Operational commercial evidence and fiscal history are separately authorized models, not implicit products of this copy.",
+      "new_destination_columns": [],
+      "open_items": [
+        "Business ID_PACK is not physical PK ID; duplicate/ambiguous lookup must be reviewed, never deduplicated arbitrarily."
+      ]
+    },
+    {
+      "source": "gestio.respGrups",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.respGrups"
+      ],
+      "source_primary_key": [
+        "ID"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1: WEB owns enrollment, catalog, PACK, discounts and their operational source records; only selected administrative tables remain GESTIO."
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Preserve original PK/IDPAG and relationships; no overwrite, no invented payments, permissions, snapshots or fiscal identity."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "sif/src/Repository/LegacyGroupSnapshotRepository.php:122",
+          "table": "respGrups",
+          "operation": "SELECT",
+          "fields": [
+            "IDPAG"
+          ],
+          "note": "Canonical reader requires exactly one responsible record for IDPAG. No arbitrary deduplication or recipient choice."
+        },
+        {
+          "path": "web/DescompteGrup.php:2235",
+          "table": "respGrups",
+          "operation": "INSERT",
+          "fields": [
+            "NOM",
+            "COGNOMS",
+            "DNI",
+            "TELEFON",
+            "CORREU",
+            "IDPAG"
+          ],
+          "note": "Separate legacy contact record; copying fields never grants fiscal identity or bank ownership."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "NOM",
+            "COGNOMS",
+            "DNI",
+            "TELEFON",
+            "CORREU",
+            "ADRECA",
+            "CODI_POSTAL",
+            "POBLACIO",
+            "IDPAG",
+            "ANTIBUG"
+          ],
+          "target": "web_dev.respGrups",
+          "target_fields": [
+            "ID",
+            "NOM",
+            "COGNOMS",
+            "DNI",
+            "TELEFON",
+            "CORREU",
+            "ADRECA",
+            "CODI_POSTAL",
+            "POBLACIO",
+            "IDPAG",
+            "ANTIBUG"
+          ],
+          "rule": "ZIP_BY_POSITION_IDENTITY_COPY_PRESERVE_VALUE_NULL_PK_AND_SOURCE_RELATIONS",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Every original source column exists in the same named WEB target table. These source tables already encode separate course/catalog/header/component/contact entities; no source rows are synthesized or merged."
+        }
+      ],
+      "historical_policy": "Copy only missing original PK with literal values; existing divergent content remains REVIEW. Operational commercial evidence and fiscal history are separately authorized models, not implicit products of this copy.",
+      "new_destination_columns": [],
+      "open_items": [
+        "Duplicate IDPAG contact rows and missing contact are owner-review items; do not choose a fiscal recipient or deduplicate."
+      ]
+    },
+    {
+      "source": "gestio.preu",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.preu"
+      ],
+      "source_primary_key": [
+        "ID"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1: WEB owns enrollment, catalog, PACK, discounts and their operational source records; only selected administrative tables remain GESTIO."
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Preserve original PK/IDPAG and relationships; no overwrite, no invented payments, permissions, snapshots or fiscal identity."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/Curs.php:858",
+          "table": "preu",
+          "operation": "SELECT",
+          "fields": [
+            "IMPORT",
+            "ID",
+            "DATAI"
+          ],
+          "note": "Canonical current-tariff read uses preu.ID; preserve ID and NUM independently, no retroactive evaluation for historical snapshots."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "IMPORT",
+            "DATAI",
+            "DATAF",
+            "COMENTARIS"
+          ],
+          "target": "web_dev.preu",
+          "target_fields": [
+            "ID",
+            "IMPORT",
+            "DATAI",
+            "DATAF",
+            "COMENTARIS"
+          ],
+          "rule": "ZIP_BY_POSITION_IDENTITY_COPY_PRESERVE_VALUE_NULL_PK_AND_SOURCE_RELATIONS",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Every original source column exists in the same named WEB target table. These source tables already encode separate course/catalog/header/component/contact entities; no source rows are synthesized or merged."
+        }
+      ],
+      "historical_policy": "Copy only missing original PK with literal values; existing divergent content remains REVIEW. Operational commercial evidence and fiscal history are separately authorized models, not implicit products of this copy.",
+      "new_destination_columns": [],
+      "open_items": [
+        "Present catalog values/validity intervals do not prove original enrollment price."
+      ]
+    },
+    {
+      "source": "gestio.descomptes",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.descomptes"
+      ],
+      "source_primary_key": [
+        "ID"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1: WEB owns enrollment, catalog, PACK, discounts and their operational source records; only selected administrative tables remain GESTIO."
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Preserve original PK/IDPAG and relationships; no overwrite, no invented payments, permissions, snapshots or fiscal identity."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/Curs.php:871",
+          "table": "descomptes",
+          "operation": "SELECT",
+          "fields": [
+            "PREU",
+            "DATAI",
+            "ID_PREU",
+            "TIPUS"
+          ],
+          "note": "Canonical catalog determines current discounts; copied source rows do not prove original enrollment rule/version/time."
+        },
+        {
+          "path": "sif/src/Repository/UsocCourseChangePricingReader.php:68",
+          "table": "descomptes",
+          "operation": "JOIN",
+          "fields": [
+            "ID_PREU",
+            "TIPUS",
+            "USOC_PAYMENT_MODEL"
+          ],
+          "note": "Financing tariff is explicit model ENTITY_FINANCING and TIPUS=0, not automatic reinterpretation of legacy TIPUS=4."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "ID_PREU",
+            "TIPUS",
+            "DESCRIPCIO",
+            "MSG_INSC",
+            "MSG_INSC_MODAL",
+            "FINS_AL",
+            "MES",
+            "CURS",
+            "PERCENTATGE",
+            "PREU",
+            "ORDRE",
+            "DATAI",
+            "DATAF"
+          ],
+          "target": "web_dev.descomptes",
+          "target_fields": [
+            "ID",
+            "ID_PREU",
+            "TIPUS",
+            "DESCRIPCIO",
+            "MSG_INSC",
+            "MSG_INSC_MODAL",
+            "FINS_AL",
+            "MES",
+            "CURS",
+            "PERCENTATGE",
+            "PREU",
+            "ORDRE",
+            "DATAI",
+            "DATAF"
+          ],
+          "rule": "ZIP_BY_POSITION_IDENTITY_COPY_PRESERVE_VALUE_NULL_PK_AND_SOURCE_RELATIONS",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Every original source column exists in the same named WEB target table. These source tables already encode separate course/catalog/header/component/contact entities; no source rows are synthesized or merged."
+        }
+      ],
+      "historical_policy": "Copy only missing original PK with literal values; existing divergent content remains REVIEW. Operational commercial evidence and fiscal history are separately authorized models, not implicit products of this copy.",
+      "new_destination_columns": [],
+      "open_items": [
+        "New USOC model/contract approval fields remain NULL for old rows; historic TIPUS=4 does not distinguish affiliate discount from entity financing."
+      ]
+    },
+    {
+      "source": "gestio.descomptes_grup",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.descomptes_grup"
+      ],
+      "source_primary_key": [
+        "ID"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1: WEB owns enrollment, catalog, PACK, discounts and their operational source records; only selected administrative tables remain GESTIO."
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Preserve original PK/IDPAG and relationships; no overwrite, no invented payments, permissions, snapshots or fiscal identity."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/inc/Uc091GroupTierQuoteReader.php:134",
+          "table": "descomptes_grup",
+          "operation": "SELECT",
+          "fields": [
+            "ID_PREU",
+            "CURS",
+            "MES",
+            "NUM_ALUMN_MIN",
+            "NUM_ALUMN_MAX",
+            "PREU"
+          ],
+          "note": "Canonical group tier resolver needs exact edition/current quote and server-confirmed membership. Preserve catalog, do not invent accepted historical quote."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "ID_PREU",
+            "NUM_ALUMN_MIN",
+            "NUM_ALUMN_MAX",
+            "MES",
+            "CURS",
+            "PREU",
+            "ORDRE",
+            "DATAI",
+            "DATAF"
+          ],
+          "target": "web_dev.descomptes_grup",
+          "target_fields": [
+            "ID",
+            "ID_PREU",
+            "NUM_ALUMN_MIN",
+            "NUM_ALUMN_MAX",
+            "MES",
+            "CURS",
+            "PREU",
+            "ORDRE",
+            "DATAI",
+            "DATAF"
+          ],
+          "rule": "ZIP_BY_POSITION_IDENTITY_COPY_PRESERVE_VALUE_NULL_PK_AND_SOURCE_RELATIONS",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Every original source column exists in the same named WEB target table. These source tables already encode separate course/catalog/header/component/contact entities; no source rows are synthesized or merged."
+        }
+      ],
+      "historical_policy": "Copy only missing original PK with literal values; existing divergent content remains REVIEW. Operational commercial evidence and fiscal history are separately authorized models, not implicit products of this copy.",
+      "new_destination_columns": [],
+      "open_items": [
+        "No retroactive uc091 accepted quote from today tier or participant count."
+      ]
+    },
+    {
+      "source": "gestio.promocions",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.promocions"
+      ],
+      "source_primary_key": [
+        "ID"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1: WEB owns enrollment, catalog, PACK, discounts and their operational source records; only selected administrative tables remain GESTIO."
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Preserve original PK/IDPAG and relationships; no overwrite, no invented payments, permissions, snapshots or fiscal identity."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/inc/CourseRegistrationPromotionGuard.php:787",
+          "table": "promocions",
+          "operation": "SELECT FOR UPDATE",
+          "fields": [
+            "ID",
+            "CODI_DESCOMPTE",
+            "ACUM",
+            "USED"
+          ],
+          "note": "Canonical transactional coupon claim; USED is catalog state, not historical proof of claimant, amount, time or atomic snapshot."
+        },
+        {
+          "path": "web/inc/CourseRegistrationPromotionGuard.php:861",
+          "table": "promocions",
+          "operation": "UPDATE",
+          "fields": [
+            "USED"
+          ],
+          "note": "The migration must never replay this operational claim writer; copy state exactly."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "CODI_DESCOMPTE",
+            "DNI",
+            "MES",
+            "CURS",
+            "ACUM",
+            "TIPUS_CALC",
+            "PERCENTATGE",
+            "PREU",
+            "PREU_FIX",
+            "USED",
+            "DATAI",
+            "DATAF",
+            "COMENTARI",
+            "ANTIBUG"
+          ],
+          "target": "web_dev.promocions",
+          "target_fields": [
+            "ID",
+            "CODI_DESCOMPTE",
+            "DNI",
+            "MES",
+            "CURS",
+            "ACUM",
+            "TIPUS_CALC",
+            "PERCENTATGE",
+            "PREU",
+            "PREU_FIX",
+            "USED",
+            "DATAI",
+            "DATAF",
+            "COMENTARI",
+            "ANTIBUG"
+          ],
+          "rule": "ZIP_BY_POSITION_IDENTITY_COPY_PRESERVE_VALUE_NULL_PK_AND_SOURCE_RELATIONS",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Every original source column exists in the same named WEB target table. These source tables already encode separate course/catalog/header/component/contact entities; no source rows are synthesized or merged."
+        }
+      ],
+      "historical_policy": "Copy only missing original PK with literal values; existing divergent content remains REVIEW. Operational commercial evidence and fiscal history are separately authorized models, not implicit products of this copy.",
+      "new_destination_columns": [],
+      "open_items": [
+        "No inferred linkage USED=1→ID_INSC and no new coupon claims or code counters."
+      ]
+    },
+    {
+      "source": "gestio.recent_titulat",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.recent_titulat"
+      ],
+      "source_primary_key": [
+        "ID"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1: WEB owns enrollment, catalog, PACK, discounts and their operational source records; only selected administrative tables remain GESTIO."
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Preserve original PK/IDPAG and relationships; no overwrite, no invented payments, permissions, snapshots or fiscal identity."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "sif/src/Repository/NoviceSecretaryDecisionJournalRepository.php:221",
+          "table": "recent_titulat",
+          "operation": "JOIN",
+          "fields": [
+            "ID_INSC"
+          ],
+          "note": "Canonical secretary flow links original source to enrollment. Preserve original evidence flags; no new decision journal or document generated."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "ID_INSC",
+            "VALIDAT",
+            "ANTIBUG"
+          ],
+          "target": "web_dev.recent_titulat",
+          "target_fields": [
+            "ID",
+            "ID_INSC",
+            "VALIDAT",
+            "ANTIBUG"
+          ],
+          "rule": "ZIP_BY_POSITION_IDENTITY_COPY_PRESERVE_VALUE_NULL_PK_AND_SOURCE_RELATIONS",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Every original source column exists in the same named WEB target table. These source tables already encode separate course/catalog/header/component/contact entities; no source rows are synthesized or merged."
+        }
+      ],
+      "historical_policy": "Copy only missing original PK with literal values; existing divergent content remains REVIEW. Operational commercial evidence and fiscal history are separately authorized models, not implicit products of this copy.",
+      "new_destination_columns": [],
+      "open_items": [
+        "Proof/document authenticity and secretary decision journal are distinct from an original validation flag; no retroactive action fabricated."
+      ]
+    },
+    {
+      "source": "gestio.regal",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.regal"
+      ],
+      "source_primary_key": [
+        "ID"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1: WEB owns enrollment, catalog, PACK, discounts and their operational source records; only selected administrative tables remain GESTIO."
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Preserve original PK/IDPAG and relationships; no overwrite, no invented payments, permissions, snapshots or fiscal identity."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "sif/src/Repository/LegacyGiftSnapshotRepository.php:34",
+          "table": "regal",
+          "operation": "SELECT",
+          "fields": [
+            "ID",
+            "CCURS",
+            "CODI",
+            "IMPORT",
+            "FACT_REL",
+            "ORIGEN",
+            "DESTI",
+            "OBSERVACIONS"
+          ],
+          "note": "Canonical gift reader uses existing purchase/codes; do not regenerate gifts, PDF, payment or fiscal relations from copied row."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "NOMC",
+            "NIFC",
+            "TELC",
+            "MAILC",
+            "CPC",
+            "ADRECAC",
+            "POBLEC",
+            "DATA",
+            "CCURS",
+            "NOM_CURS",
+            "IMPORT",
+            "DESTI",
+            "DEDICATORIA",
+            "ORIGEN",
+            "CODI",
+            "ESTIL",
+            "OBSERVACIONS",
+            "FACT_REL",
+            "USAT",
+            "ANTIBUG"
+          ],
+          "target": "web_dev.regal",
+          "target_fields": [
+            "ID",
+            "NOMC",
+            "NIFC",
+            "TELC",
+            "MAILC",
+            "CPC",
+            "ADRECAC",
+            "POBLEC",
+            "DATA",
+            "CCURS",
+            "NOM_CURS",
+            "IMPORT",
+            "DESTI",
+            "DEDICATORIA",
+            "ORIGEN",
+            "CODI",
+            "ESTIL",
+            "OBSERVACIONS",
+            "FACT_REL",
+            "USAT",
+            "ANTIBUG"
+          ],
+          "rule": "ZIP_BY_POSITION_IDENTITY_COPY_PRESERVE_VALUE_NULL_PK_AND_SOURCE_RELATIONS",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Every original source column exists in the same named WEB target table. These source tables already encode separate course/catalog/header/component/contact entities; no source rows are synthesized or merged."
+        }
+      ],
+      "historical_policy": "Copy only missing original PK with literal values; existing divergent content remains REVIEW. Operational commercial evidence and fiscal history are separately authorized models, not implicit products of this copy.",
+      "new_destination_columns": [],
+      "open_items": [
+        "Gift code/buyer/recipient/state values are copied literally; do not send or regenerate a gift document."
+      ]
+    },
+    {
+      "source": "gestio.vals",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.vals"
+      ],
+      "source_primary_key": [
+        "id"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1: WEB owns enrollment, catalog, PACK, discounts and their operational source records; only selected administrative tables remain GESTIO."
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Preserve original PK/IDPAG and relationships; no overwrite, no invented payments, permissions, snapshots or fiscal identity."
+        }
+      ],
+      "consumer_evidence": [],
+      "field_rules": [
+        {
+          "source_fields": [
+            "id",
+            "codi",
+            "alumne",
+            "sollicitud",
+            "RECORDAT",
+            "data_enviament"
+          ],
+          "target": "web_dev.vals",
+          "target_fields": [
+            "id",
+            "codi",
+            "alumne",
+            "sollicitud",
+            "RECORDAT",
+            "data_enviament"
+          ],
+          "rule": "ZIP_BY_POSITION_IDENTITY_COPY_PRESERVE_VALUE_NULL_PK_AND_SOURCE_RELATIONS",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Every original source column exists in the same named WEB target table. These source tables already encode separate course/catalog/header/component/contact entities; no source rows are synthesized or merged."
+        }
+      ],
+      "historical_policy": "Copy only missing original PK with literal values; existing divergent content remains REVIEW. Operational commercial evidence and fiscal history are separately authorized models, not implicit products of this copy.",
+      "new_destination_columns": [],
+      "open_items": [
+        "NO_CANONICAL_PHP_CONSUMER_FOUND for literal table name in audited PHP references; retained in approved WEB ownership for source custody, not a new credit_balance seed."
+      ]
+    },
+    {
+      "source": "gestio.honoraris",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.honoraris"
+      ],
+      "source_primary_key": [
+        "ID"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1: WEB owns enrollment, catalog, PACK, discounts and their operational source records; only selected administrative tables remain GESTIO."
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Preserve original PK/IDPAG and relationships; no overwrite, no invented payments, permissions, snapshots or fiscal identity."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/Curs.php:969",
+          "table": "honoraris",
+          "operation": "JOIN",
+          "fields": [
+            "DNI_TUTOR",
+            "CURS",
+            "ESTAT"
+          ],
+          "note": "Course page reads teaching catalog/honorarium assignments with WEB personal, so honoraris belongs to WEB rather than GESTIO by table-name inference."
+        },
+        {
+          "path": "web/Tutor.php:76",
+          "table": "honoraris",
+          "operation": "SELECT",
+          "fields": [
+            "ID",
+            "DNI_TUTOR",
+            "PERFIL",
+            "ESTAT"
+          ],
+          "note": "Canonical tutor visibility/assignment lookup."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "DNI_TUTOR",
+            "PREU_ALUMNE",
+            "IRPF",
+            "CURS",
+            "PERFIL",
+            "MINIM_ALUMNES",
+            "MINIM_COBRAR",
+            "ORDRE_CURS",
+            "ORDRE_TUTOR",
+            "ESTAT",
+            "DBAIXA",
+            "OBSERVACIONS",
+            "ANTIBUG"
+          ],
+          "target": "web_dev.honoraris",
+          "target_fields": [
+            "ID",
+            "DNI_TUTOR",
+            "PREU_ALUMNE",
+            "IRPF",
+            "CURS",
+            "PERFIL",
+            "MINIM_ALUMNES",
+            "MINIM_COBRAR",
+            "ORDRE_CURS",
+            "ORDRE_TUTOR",
+            "ESTAT",
+            "DBAIXA",
+            "OBSERVACIONS",
+            "ANTIBUG"
+          ],
+          "rule": "ZIP_BY_POSITION_IDENTITY_COPY_PRESERVE_VALUE_NULL_PK_AND_SOURCE_RELATIONS",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Every original source column exists in the same named WEB target table. These source tables already encode separate course/catalog/header/component/contact entities; no source rows are synthesized or merged."
+        }
+      ],
+      "historical_policy": "Copy only missing original PK with literal values; existing divergent content remains REVIEW. Operational commercial evidence and fiscal history are separately authorized models, not implicit products of this copy.",
+      "new_destination_columns": [],
+      "open_items": [
+        "Catalog is used by canonical WEB course/pack/tutor readers despite its economic-sounding name; no automatic remuneration/payments derived."
+      ]
+    },
+    {
+      "source": "gestio.rel_cuho",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.rel_cuho"
+      ],
+      "source_primary_key": [
+        "IDENT"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1: WEB owns enrollment, catalog, PACK, discounts and their operational source records; only selected administrative tables remain GESTIO."
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Preserve original PK/IDPAG and relationships; no overwrite, no invented payments, permissions, snapshots or fiscal identity."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/Pack.php:162",
+          "table": "rel_cuho",
+          "operation": "JOIN",
+          "fields": [
+            "ID_CUHO",
+            "ID_HONO"
+          ],
+          "note": "Canonical relation between classroom assignment and honoraris; preserve original membership; no financial event inferred."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "IDENT",
+            "id_cuho",
+            "id_hono",
+            "ACTIU"
+          ],
+          "target": "web_dev.rel_cuho",
+          "target_fields": [
+            "IDENT",
+            "id_cuho",
+            "id_hono",
+            "ACTIU"
+          ],
+          "rule": "ZIP_BY_POSITION_IDENTITY_COPY_PRESERVE_VALUE_NULL_PK_AND_SOURCE_RELATIONS",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Every original source column exists in the same named WEB target table. These source tables already encode separate course/catalog/header/component/contact entities; no source rows are synthesized or merged."
+        }
+      ],
+      "historical_policy": "Copy only missing original PK with literal values; existing divergent content remains REVIEW. Operational commercial evidence and fiscal history are separately authorized models, not implicit products of this copy.",
+      "new_destination_columns": [],
+      "open_items": [
+        "Preserve multiple assignments and original ID_HONO relation; never treat as per-student payment allocation."
+      ]
+    },
+    {
+      "source": "gestio.inscripcions_reptes",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.inscripcions_reptes"
+      ],
+      "source_primary_key": [
+        "ID"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1: WEB owns enrollment, catalog, PACK, discounts and their operational source records; only selected administrative tables remain GESTIO."
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Preserve original PK/IDPAG and relationships; no overwrite, no invented payments, permissions, snapshots or fiscal identity."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/Uc108LegacyRegistrationReadModel.php:61",
+          "table": "inscripcions_reptes",
+          "operation": "SELECT",
+          "fields": [
+            "ID",
+            "INSC_CURS",
+            "CURS",
+            "DNI"
+          ],
+          "note": "Canonical legacy registration lookup for UC108; no automatic fiscal enrollment or payment linkage."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "CURS",
+            "DATA_INSC",
+            "NOM",
+            "COGNOMS",
+            "CORREU",
+            "DNI",
+            "POBLACIO",
+            "INSC_CURS",
+            "OBSERVACIONS",
+            "COMENTARIS",
+            "CONEGUT",
+            "USUARI_MDL",
+            "ORIGINAL",
+            "ANTIBUG"
+          ],
+          "target": "web_dev.inscripcions_reptes",
+          "target_fields": [
+            "ID",
+            "CURS",
+            "DATA_INSC",
+            "NOM",
+            "COGNOMS",
+            "CORREU",
+            "DNI",
+            "POBLACIO",
+            "INSC_CURS",
+            "OBSERVACIONS",
+            "COMENTARIS",
+            "CONEGUT",
+            "USUARI_MDL",
+            "ORIGINAL",
+            "ANTIBUG"
+          ],
+          "rule": "ZIP_BY_POSITION_IDENTITY_COPY_PRESERVE_VALUE_NULL_PK_AND_SOURCE_RELATIONS",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Every original source column exists in the same named WEB target table. These source tables already encode separate course/catalog/header/component/contact entities; no source rows are synthesized or merged."
+        }
+      ],
+      "historical_policy": "Copy only missing original PK with literal values; existing divergent content remains REVIEW. Operational commercial evidence and fiscal history are separately authorized models, not implicit products of this copy.",
+      "new_destination_columns": [],
+      "open_items": [
+        "Keep separate registration identity; no automatic conversion into inscripcions or SIF records based on DNI/course equality."
+      ]
+    }
+  ],
+  "new_tables_policy": [
+    {
+      "target": "web_dev.course_enrollment_pricing_snapshot",
+      "history_policy": "NO_HISTORICAL_BACKFILL",
+      "reason": "New promotional enrollments only; NO historic backfill. LegacyCourseSnapshotRepository returns null for absent old proof.",
+      "evidence": [
+        "web/database/migrations/2026_10_14_course_enrollment_pricing_snapshot.sql"
+      ]
+    },
+    {
+      "target": "web_dev.course_enrollment_temporal_snapshot",
+      "history_policy": "NO_SYNTHETIC_HISTORICAL_PRICE",
+      "reason": "Requires actual enrollment-time course, tariff-rule window/version/evaluation instant and original amounts; mutable catalog is not that evidence.",
+      "evidence": [
+        "web/database/migrations/2026_10_16_course_enrollment_temporal_snapshot.sql"
+      ]
+    },
+    {
+      "target": "web_dev.course_enrollment_stacked_coupon_snapshot",
+      "history_policy": "NO_HISTORICAL_BACKFILL",
+      "reason": "Must be created in original atomic enrollment transaction after successful coupon claim and temporal proof; explicit no historical backfill.",
+      "evidence": [
+        "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql"
+      ]
+    },
+    {
+      "target": "web_dev.usoc_affiliate_enrollment_price_snapshot",
+      "history_policy": "NO_HISTORICAL_BACKFILL",
+      "reason": "Existing enrollments without trusted origin remain REVIEW_REQUIRED; no certification using current tariff.",
+      "evidence": [
+        "web/database/migrations/2026_10_17_uc019_affiliate_enrollment_price_snapshot.sql"
+      ]
+    },
+    {
+      "target": "web_dev.usoc_enrollment_contract_quote",
+      "history_policy": "OWNER_APPROVED_CONTRACT_PROOF_ONLY",
+      "reason": "Requires enrollment/edition, contract+approval+actor+validity and exact base/discount/student/entity amounts; TIPUS_DESC=4 or ENTITAT text is not proof.",
+      "evidence": [
+        "sif/src/Repository/UsocApprovedContractQuoteReader.php"
+      ]
+    },
+    {
+      "target": "web_dev.inscripcions.USOC_PAYMENT_MODEL",
+      "history_policy": "HISTORICAL_NULL_UNLESS_ORIGIN_EVIDENCE",
+      "reason": "Historical rows intentionally NULL; explicit channel/agreement evidence distinguishes AFFILIATE_DISCOUNT and ENTITY_FINANCING.",
+      "evidence": [
+        "web/database/migrations/2026_10_15_usoc_payment_model.sql"
+      ]
+    },
+    {
+      "target": "web_dev.descomptes.USOC_*",
+      "history_policy": "HISTORICAL_NULL_NO_RECLASSIFICATION",
+      "reason": "Existing records remain NULL; approved financing tariff uses TIPUS=0 and explicit contract references, not copied legacy affiliation TIPUS=4.",
+      "evidence": [
+        "web/database/migrations/2026_10_16_usoc_financing_discount_tariff.sql"
+      ]
+    },
+    {
+      "target": "intra_dev.uc130_*",
+      "history_policy": "NO_AUTOMATIC_GROUP_HISTORY_SPLIT",
+      "reason": "New group, membership, versioned lines, drafts and confirmation journals record an actual authorized commercial operation; LegacyCommercialSources re-authorizes and uses original WEB references but does not grant payment eligibility from A_PAGAR.",
+      "evidence": [
+        "intranet/uc130/CommercialRepository.php"
+      ]
+    },
+    {
+      "target": "sif_dev.enrollment_fund_movement",
+      "history_policy": "NO_HISTORICAL_OPERATION_SYNTHESIS",
+      "reason": "Payer, recipient, responsible, participant and fund owner differ; only verified owner operations may build these relations. Copying group/pack source rows is not an operation or confirmed receipt.",
+      "evidence": [
+        "00-control/01-governanca/DECISIO-PACK-GRUP-COBERTURA-2026-10-12.md",
+        "sif/database/migrations/2026_10_26_000001_scope_usoc_course_change_fund_transfers.sql"
+      ]
+    },
+    {
+      "target": "sif_dev.uc090_canonical_outcome",
+      "history_policy": "NO_HISTORICAL_OPERATION_SYNTHESIS",
+      "reason": "Payer, recipient, responsible, participant and fund owner differ; only verified owner operations may build these relations. Copying group/pack source rows is not an operation or confirmed receipt.",
+      "evidence": [
+        "00-control/01-governanca/DECISIO-PACK-GRUP-COBERTURA-2026-10-12.md",
+        "sif/database/migrations/2026_10_26_000092_uc090_canonical_outcome.sql"
+      ]
+    },
+    {
+      "target": "sif_dev.uc090_family_payer_allocation",
+      "history_policy": "NO_HISTORICAL_OPERATION_SYNTHESIS",
+      "reason": "Payer, recipient, responsible, participant and fund owner differ; only verified owner operations may build these relations. Copying group/pack source rows is not an operation or confirmed receipt.",
+      "evidence": [
+        "00-control/01-governanca/DECISIO-PACK-GRUP-COBERTURA-2026-10-12.md",
+        "sif/database/migrations/2026_10_28_000108_uc090_family_payer_allocation.sql"
+      ]
+    },
+    {
+      "target": "sif_dev.uc090_family_payer_consent",
+      "history_policy": "NO_HISTORICAL_OPERATION_SYNTHESIS",
+      "reason": "Payer, recipient, responsible, participant and fund owner differ; only verified owner operations may build these relations. Copying group/pack source rows is not an operation or confirmed receipt.",
+      "evidence": [
+        "00-control/01-governanca/DECISIO-PACK-GRUP-COBERTURA-2026-10-12.md",
+        "sif/database/migrations/2026_10_28_000110_uc090_family_payer_consent.sql"
+      ]
+    },
+    {
+      "target": "sif_dev.uc090_postpayment_request",
+      "history_policy": "NO_HISTORICAL_OPERATION_SYNTHESIS",
+      "reason": "Payer, recipient, responsible, participant and fund owner differ; only verified owner operations may build these relations. Copying group/pack source rows is not an operation or confirmed receipt.",
+      "evidence": [
+        "00-control/01-governanca/DECISIO-PACK-GRUP-COBERTURA-2026-10-12.md",
+        "sif/database/migrations/2026_10_27_000093_uc090_postpayment_request.sql"
+      ]
+    }
+  ],
+  "complex_review_implementation": "prepare_commercial_history_review.py (technical private cohorts only; no target row insertion)",
+  "review_method": "Canonical approved separation/discount/USOC decisions, existing WEB/PAY readers and actual source/destination CREATE columns. No assumption that a new runtime table implies historical splitting.",
+  "distinction": "COPY source history; only approved original evidence may qualify later operational use. An explicit NO historic backfill is a final preservation policy, not an unfinished transformer.",
+  "boundaries": {
+    "protected_schema_sql_executed": false,
+    "personal_values_included": false,
+    "fiscal_writes_allowed": false,
+    "ready_operational": false
+  }
+}

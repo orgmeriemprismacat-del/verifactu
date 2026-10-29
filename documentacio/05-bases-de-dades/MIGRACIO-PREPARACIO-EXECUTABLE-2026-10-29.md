@@ -1,5 +1,9 @@
 # Preparació executable i transformacions de la migració — 29/10/2026
 
+> **Actualització posterior: 95 taules i 903 camps classificats amb decisions/codi.** Vegeu [classificació, scripts i procediment vigent](MIGRACIO-CLASSIFICACIO-I-PROCEDIMENT-2026-10-29.md).
+> Supera les xifres i l’exclusió genèrica de les tres taules administratives de tutors del tall anterior;
+> especifica quins models són runtime sense backfill i el nou paquet material UC011.
+
 Continuació de #1410. SQL per al canvi d'estructura, scripts per a dades, separació
 explícita del propietari UC011/#870. [ERD i mapatge de models](MIGRACIO-MODELS-ERD-2026-10-29.md).
 Aquest document complementa el dossier anterior; no autoritza aplicar res al hosting.

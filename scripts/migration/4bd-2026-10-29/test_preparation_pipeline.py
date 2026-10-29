@@ -17,6 +17,16 @@ import private_io
 from test_private_delta_generators import dump
 
 class PreparationTests(unittest.TestCase):
+    def test_unclassified_field_blocks_before_delta_or_output_creation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);output=root/'private-package'
+            with patch.object(pipeline,'validate_inputs',return_value={}), \
+                 patch.object(pipeline.table_plan,'build_from_inputs',return_value={'blocker_codes':['UNMAPPED_SOURCE_COLUMN:x']}), \
+                 patch.object(commercial,'build') as copy:
+                with self.assertRaisesRegex(commercial.Stop,'TABLE_CLASSIFICATION_OR_FIELD_MAPPING_BLOCKED'):
+                    pipeline.prepare({},output,'intra')
+                copy.assert_not_called()
+            self.assertFalse(output.exists())
     def test_invoice_rows_are_counted_but_never_emitted_to_nonfiscal_executor(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);src,web,gestio=[root/x for x in ('source.sql','web.sql','gestio.sql')]

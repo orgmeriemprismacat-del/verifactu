@@ -3700,3 +3700,14 @@ DOCUMENTAT / IMPLEMENTAT / PROVAT localment en candidata #1410. UC011 es comprov
 codi intacte #870, que manté totes les factures no elegibles. Sense desplegament,
 main, SQL a DEV/PROD, DROP/TRUNCATE, ledger manual o activació fiscal. Les dades i
 incidències privades continuen subjectes a revisió explícita abans d'aplicació futura.
+
+
+## 2026-10-29 · EXEC-MIGRACIO-CLASSIFICACIO-FONTS-2026-10-29-03
+
+Encàrrec exprés: primer decisions/codi i classificació camp a camp de taules;
+després estructura/còpia i scripts complexos. [Regla, evidència i correcció acotada](EXEC-MIGRACIO-CLASSIFICACIO-FONTS-2026-10-29-03.md).
+SUPERADA PARCIALMENT la classificació per nom de tres taules de remuneració de
+tutors com a ingressos d'alumnes/UC011; la propietat GESTIO del 11/10 continua vigent.
+Snapshots amb NO historic backfill no són transformadors històrics pendents.
+Factures/claims/docs continuen amb #870. Sense canvis funcionals/fiscals, SQL a
+DEV/PROD, merge o activació. Matriu i scripts a la candidata #1410.

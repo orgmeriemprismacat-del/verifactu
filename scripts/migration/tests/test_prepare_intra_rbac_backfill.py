@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Synthetic tests: no credentials, production records, or DB connectivity."""
 import importlib.util
+import contextlib
+import io
 import json
 import tempfile
 import unittest
@@ -26,6 +28,28 @@ def fixture():
 
 
 class BackfillTests(unittest.TestCase):
+    def test_cli_does_not_print_per_user_review_identifiers(self):
+        with tempfile.TemporaryDirectory() as d:
+            source=Path(d)/'snapshot.json';data=fixture();data['usuaris'][0]['ROLS']='1|999'
+            source.write_text(json.dumps(data));stdout=io.StringIO();stderr=io.StringIO()
+            with contextlib.redirect_stdout(stdout),contextlib.redirect_stderr(stderr):
+                self.assertEqual(module.main(['--input',str(source),'--partial-known-only']),0)
+                self.assertEqual(module.main(['--input',str(source)]),2)
+            self.assertNotIn('usuaris.7',stdout.getvalue()+stderr.getvalue())
+            self.assertNotIn('ambiguous_field_review',stdout.getvalue())
+    def test_private_outputs_are_new_restricted_and_outside_repository(self):
+        with tempfile.TemporaryDirectory() as d:
+            source=Path(d)/'snapshot.json';report=Path(d)/'report.json'
+            source.write_text(json.dumps(fixture()))
+            self.assertEqual(module.main(['--input',str(source),'--report',str(report)]),0)
+            self.assertEqual(report.stat().st_mode & 0o777,0o600)
+            before=report.read_bytes()
+            self.assertEqual(module.main(['--input',str(source),'--report',str(report)]),2)
+            self.assertEqual(report.read_bytes(),before)
+            self.assertEqual(module.main(['--input',str(source),'--report',str(module.private_io.REPO/'forbidden.json')]),2)
+            self.assertEqual(module.main(['--input',str(source),'--report',str(Path(d)/'same'),
+                                         '--emit-sql',str(Path(d)/'same')]),2)
+            self.assertFalse((Path(d)/'same').exists())
     def test_normalization_and_only_missing(self):
         summary, missing, sources = module.analyze(fixture())
         self.assertEqual(summary["expected_rows"], {

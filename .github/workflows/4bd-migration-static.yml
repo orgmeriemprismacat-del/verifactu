@@ -30,6 +30,13 @@ jobs:
         run: python3 scripts/migration/4bd-2026-10-29/validate_static.py
       - name: Synthetic delta generation tests
         run: python3 scripts/migration/4bd-2026-10-29/test_private_delta_generators.py -v
+      - name: Table and field classification, administrative boundaries and complex handoffs
+        run: |
+          python3 scripts/migration/4bd-2026-10-29/test_table_migration_plan.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_administrative_source_classification.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_commercial_history_review.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_uc011_material_handoff.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_export_intra_rbac_snapshot.py -v
       - name: Offline preparation, fiscal boundary, provenance and existing bridge contracts
         run: |
           python3 scripts/migration/4bd-2026-10-29/test_preparation_pipeline.py -v

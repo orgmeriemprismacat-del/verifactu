@@ -20,8 +20,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[3]
 ALLOWED_SCHEMAS = frozenset(('web_dev', 'gestio_dev', 'intra_dev'))
 EXCLUDED = frozenset({
-    ('gestio_dev', 'factures'), ('gestio_dev', 'cobraments'),
-    ('gestio_dev', 'dates_cobraments'), ('gestio_dev', 'bestretes'),
+    ('gestio_dev', 'factures'),
     ('gestio_dev', 'legacy_facts_rels_snapshot'),
     ('web_dev', 'fact_rels'), ('web_dev', 'web_sif_resource_link'),
     ('web_dev', 'web_sif_integration_outbox'),
@@ -36,6 +35,8 @@ SENSITIVE = frozenset({
     ('web_dev', 'promocions'), ('web_dev', 'regal'),
     ('web_dev', 'vals'), ('web_dev', 'packs'), ('web_dev', 'respGrups'),
     ('web_dev', 'honoraris'), ('gestio_dev', 'intranet'),
+    ('gestio_dev', 'cobraments'), ('gestio_dev', 'dates_cobraments'),
+    ('gestio_dev', 'bestretes'),
     ('intra_dev', 'usuaris'), ('intra_dev', 'params'),
     ('intra_dev', 'rols'), ('intra_dev', 'apartats'),
     ('intra_dev', 'funcionalitats'), ('intra_dev', 'entitats_resp'),
@@ -52,8 +53,23 @@ USE = re.compile(r'^USE \x60(?P<schema>[a-z_]+)\x60;$', re.MULTILINE)
 NUM = re.compile(r'^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[Ee][-+]?[0-9]+)?$')
 HEX = re.compile(r'^[0-9a-f]{64}$')
 
+# Approved GESTIO administration, not student payment events. Refuse a
+# same-named table with another shape rather than classify by its name alone.
+ADMINISTRATIVE_LEGACY_COLUMNS = {
+    'bestretes': ('ID','CURS','AUTOR','DESCRIPCIO','QUANTITAT','DATA_PAG','PAGAT'),
+    'cobraments': ('ID','DNI_TUTOR','ROL','ANY','CURS','MES','DATES','ALUMNES','IMPORT',
+                  'IRPF','APAGAR','GESTIONAT','PAGAT','BESTRETA','APAGAR_REAL','OBSERVACIONS'),
+    'dates_cobraments': ('ID','HORES','1T','2T','3T','4T','curs_escolar'),
+}
+
 class Stop(RuntimeError):
     pass
+
+def administrative_shape(schema,table,columns):
+    if schema!='gestio_dev' or table not in ADMINISTRATIVE_LEGACY_COLUMNS:return False
+    if len(columns)!=len(set(columns)) or set(columns)!=set(ADMINISTRATIVE_LEGACY_COLUMNS[table]):
+        raise Stop('ADMINISTRATIVE_TABLE_SHAPE_REQUIRES_REVIEW')
+    return True
 
 def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
@@ -149,6 +165,7 @@ def source_records(path: Path, mapping: dict):
         if len(vals) != len(cols) or not set(pk).issubset(cols):
             raise Stop('VALUES_OR_PK_SHAPE')
         fields = dict(zip(cols, vals))
+        administrative_shape(schema,name,cols)
         expected = ' AND '.join('t.'+safe_identifier(k)+' = '+fields[k] for k in pk)
         if match['guard'] != expected or any(fields[k] == 'NULL' for k in pk):
             raise Stop('UNVERIFIED_OR_NULL_SOURCE_PK')
@@ -508,6 +525,11 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
                 schema_columns=cur.fetchall()
                 physical={x['COLUMN_NAME'] for x in schema_columns}
                 column_types={x['COLUMN_NAME']:x for x in schema_columns}
+                if schema=='gestio_dev' and table in ADMINISTRATIVE_LEGACY_COLUMNS:
+                    administrative_shape(schema,table,list(physical))
+                    cur.execute('SELECT TRIGGER_NAME FROM information_schema.TRIGGERS '
+                                'WHERE TRIGGER_SCHEMA=%s AND EVENT_OBJECT_TABLE=%s',(target_schema,table))
+                    if cur.fetchall():raise Stop('ADMINISTRATIVE_TABLE_RUNTIME_TRIGGERS_REQUIRE_REVIEW')
                 cur.execute("SELECT COLUMN_NAME FROM information_schema.STATISTICS "
                   "WHERE TABLE_SCHEMA=%s AND TABLE_NAME=%s AND INDEX_NAME='PRIMARY' "
                   "ORDER BY SEQ_IN_INDEX",(target_schema,table))
@@ -517,6 +539,7 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
                     if len(cols)!=len(set(cols)) or len(record['values'])!=len(cols):
                         raise Stop('INVALID_RECORD_LAYOUT')
                     fields=dict(zip(cols,record['values']))
+                    administrative_shape(schema,table,cols)
                     if schema=='intra_dev' and table=='usuaris' and fields.get('PASSWORD')!="''":
                         raise Stop('CREDENTIAL_VALUE_NOT_INERT')
                     if schema=='intra_dev' and table=='params' and fields.get('VALOR')!="''":

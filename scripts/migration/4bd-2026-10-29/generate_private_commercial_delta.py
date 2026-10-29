@@ -14,14 +14,14 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 import private_io
-from nonfiscal_batch_runner import decode_sql, Stop as ScalarStop
+from nonfiscal_batch_runner import decode_sql, administrative_shape, Stop as ScalarStop
 
 HEADER = re.compile(r"^INSERT INTO `([^`]+)` \((.+)\) VALUES\s*$")
 IDENT = re.compile(r"`([^`]+)`")
 STRING = re.compile(r"'(?:\\.|[^'\\])*'\Z", re.S)
 NUMBER = re.compile(r"-?(?:\d+)(?:\.\d+)?\Z")
 ZERO_DATE = re.compile(r"^'0000-00-00(?: 00:00:00(?:\.000000)?)?'$")
-UC011_REVIEW_ONLY=frozenset({'factures','cobraments','dates_cobraments','bestretes','facts_rels'})
+UC011_REVIEW_ONLY=frozenset({'factures','facts_rels'})
 MAX_FIELD = 16 * 1024 * 1024
 ALLOWED = re.compile(r"[A-Za-z0-9_ ]{1,64}\Z")
 CREATE_TABLE = re.compile(r"^CREATE TABLE `([^`]+)` \(")
@@ -217,6 +217,8 @@ def build(source_path, web_path, admin_path, out, map_path, allow_zero_dates=Fal
             raise Stop("Duplicate PK in origin: " + table)
         seen_source[table].add(key)
         source_count[table] += 1
+        try:administrative_shape(db,table,list(record))
+        except ScalarStop:raise Stop('ADMINISTRATIVE_TABLE_SHAPE_REQUIRES_REVIEW') from None
         current = indexes[table].get(key)
         if table in UC011_REVIEW_ONLY:
             stats[db + "." + table]["uc011_review_only"] += 1

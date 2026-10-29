@@ -1,0 +1,168 @@
+"""Private source material, existing UC011 API shape and immutable review gates."""
+from contextlib import contextmanager
+import hashlib
+import json
+from pathlib import Path
+import stat
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import prepare_uc011_material_handoff as material
+from test_private_delta_generators import dump
+
+
+def invoice(ident=7,**changes):
+    row={name:'NULL' for name in material.INVOICE_COLUMNS}
+    row.update(id=str(ident),factura_relacionada='91',tipus="'A'",any='2026',ordre=str(ident),
+      num="'A2026/"+str(ident)+"'",data="'2026-01-02 03:04:05'",
+      data_pagament="'2026-01-03 10:11:12'",entitat="'Asso'",forma_pagament="'TPV'",
+      curs="'PROVA'",hores='30',E_FACT='0',cp="'00123'",concepte1="'<p>Synthetic Àrea</p>'")
+    row['import']='125.50';row.update(changes)
+    return row
+
+
+def link(ident=11,**changes):
+    row={name:'NULL' for name in material.LINK_COLUMNS}
+    row.update(ID=str(ident),FACTURA_RELACIONADA='91',TIPUS="'A'",ANY='2026',ORDRE='7',
+      ENTITAT="'Asso'",FORMA_PAGAMENT="'TPV'",OBS="'Synthetic source note'",ESTAT="'generada'",E_FACT='0')
+    row.update(changes);return row
+
+
+@contextmanager
+def fixture(invoices=None,links=None):
+    with tempfile.TemporaryDirectory(prefix='prisma-material-test-') as tmp:
+        root=Path(tmp);src=root/'source.sql'
+        invoices=[invoice()] if invoices is None else invoices
+        links=[] if links is None else links
+        blocks=[('factures',list(material.INVOICE_COLUMNS),[[row[c] for c in material.INVOICE_COLUMNS] for row in invoices])]
+        if links:blocks.append(('facts_rels',list(material.LINK_COLUMNS),[[row[c] for c in material.LINK_COLUMNS] for row in links]))
+        dump(src,blocks)
+        pin=root/'pins.json';pin.write_text(json.dumps({'sources':{'legacy_gestio':{
+            'filename':src.name,'sha256':material.source.sha256(src)}}}))
+        with patch.object(material,'SNAPSHOTS',pin):yield root,src,root/'out'
+
+
+def items(output):
+    return [json.loads(line) for path in sorted((output/'items').glob('*.jsonl'))
+            for line in path.read_text().splitlines()]
+
+
+class MaterialHandoffTests(unittest.TestCase):
+    def test_all_source_columns_are_exact_adapter_arguments_without_fiscal_inference(self):
+        with fixture(links=[link()]) as (_,src,out):
+            report=material.prepare(src,out)
+            item=items(out)[0];record=item['source']['invoice']
+            self.assertEqual(set(record),set(material.INVOICE_COLUMNS))
+            self.assertEqual(record['id'],7)
+            self.assertEqual(record['cp'],'00123')
+            self.assertEqual(record['import'],'125.50')
+            self.assertEqual(record['data_pagament'],'2026-01-03 10:11:12')
+            self.assertEqual(record['E_FACT'],0)
+            self.assertEqual(record['concepte1'],'<p>Synthetic Àrea</p>')
+            self.assertEqual(item['source']['links'][0]['ID'],11)
+            self.assertEqual(item['evidence'],{})
+            self.assertFalse(item['ready_for_import'])
+            self.assertFalse(item['eligible_for_import'])
+            self.assertFalse(item['fiscal_payload_generated'])
+            self.assertNotIn('payload',item)
+            self.assertNotIn('lines',item['evidence'])
+            self.assertEqual(report['invoice_payment_aeat_fiscal_hash_writes'],0)
+            self.assertFalse(report['database_connections_made'])
+            contract=json.loads((out/'evidence-required.json').read_text())
+            self.assertEqual(contract['adapter']['arguments'],['invoice','links','evidence'])
+            self.assertIn('independent of E_FACT',contract['requirements']['emesa_abans_cobrament'])
+
+    def test_missing_source_relations_and_evidence_remain_explicit_review(self):
+        with fixture() as (_,src,out):
+            report=material.prepare(src,out)
+            self.assertEqual(report['source_relation_rows'],0)
+            item=items(out)[0]
+            self.assertEqual(item['source']['links'],[])
+            self.assertIn('ORIGINAL_RELATION_ROWS_NOT_FOUND',item['review_codes'])
+            self.assertIn('MATERIAL_EVIDENCE_NOT_PROVIDED',item['review_codes'])
+            self.assertEqual(set(item['evidence_requirements']),set(material.EVIDENCE_GROUPS))
+            self.assertTrue(all(v=='NOT_PROVIDED_REQUIRES_REVIEW' for v in item['evidence_requirements'].values()))
+
+    def test_repeat_verifies_exact_bytes_without_overwriting_and_permissions_are_private(self):
+        with fixture(invoices=[invoice(i) for i in (7,8,9)]) as (_,src,out):
+            first=material.prepare(src,out,2)
+            before={str(p.relative_to(out)):(p.read_bytes(),p.stat().st_mtime_ns) for p in out.rglob('*') if p.is_file()}
+            second=material.prepare(src,out,2)
+            self.assertEqual(first['manifest_sha256'],second['manifest_sha256'])
+            self.assertEqual(second['status'],'EXISTING_PACKAGE_VERIFIED')
+            self.assertEqual(first['material_items'],3)
+            self.assertEqual(first['item_batches'],2)
+            for p in out.rglob('*'):
+                if p.is_file():
+                    self.assertEqual((p.read_bytes(),p.stat().st_mtime_ns),before[str(p.relative_to(out))])
+                    self.assertEqual(stat.S_IMODE(p.stat().st_mode),0o600)
+                else:self.assertEqual(stat.S_IMODE(p.stat().st_mode),0o700)
+            self.assertEqual(stat.S_IMODE(out.stat().st_mode),0o700)
+
+    def test_tampered_item_is_rejected_even_if_private_manifest_hash_is_updated(self):
+        with fixture() as (_,src,out):
+            material.prepare(src,out)
+            path=next((out/'items').glob('*.jsonl'))
+            record=json.loads(path.read_text());record['source']['invoice']['import']='999999.99'
+            path.write_text(material.json_text(record))
+            manifest=json.loads((out/'manifest.json').read_text())
+            for entry in manifest['files']:
+                if entry['file']==str(path.relative_to(out)):
+                    entry['sha256']=hashlib.sha256(path.read_bytes()).hexdigest();entry['bytes']=path.stat().st_size
+            (out/'manifest.json').write_text(material.json_text(manifest))
+            with self.assertRaisesRegex(material.Stop,'EXISTING_MATERIAL_ARTIFACT_DIFFERS'):
+                material.prepare(src,out)
+            self.assertEqual(json.loads(path.read_text())['source']['invoice']['import'],'999999.99')
+
+    def test_duplicate_source_ids_and_relations_are_preserved_for_review(self):
+        duplicate=invoice(7,num="'A2026/7'")
+        with fixture(invoices=[invoice(),duplicate],links=[link(),link()]) as (_,src,out):
+            report=material.prepare(src,out)
+            self.assertEqual(report['material_items'],2)
+            for item in items(out):
+                self.assertEqual(len(item['source']['links']),2)
+                self.assertIn('SOURCE_INVOICE_ID_DUPLICATED',item['review_codes'])
+                self.assertIn('SOURCE_DOCUMENT_COMPONENTS_DUPLICATED',item['review_codes'])
+                self.assertIn('ORIGINAL_RELATION_IDS_DUPLICATED',item['review_codes'])
+
+    def test_unmatched_original_relation_rows_are_not_lost_or_rebound(self):
+        with fixture(links=[link(11,ORDRE='999')]) as (_,src,out):
+            report=material.prepare(src,out)
+            self.assertEqual(report['unmatched_original_relation_rows'],1)
+            self.assertEqual(items(out)[0]['source']['links'],[])
+            preserved=json.loads((out/'unmatched-original-relations.jsonl').read_text())
+            self.assertEqual(preserved['source_link']['ORDRE'],999)
+            self.assertFalse(report['ready_for_import'])
+
+    def test_source_pin_mismatch_is_blocked_before_private_output(self):
+        with fixture() as (_,src,out):
+            src.write_text(src.read_text()+'\n-- modified synthetic source\n')
+            with self.assertRaisesRegex(material.Stop,'SOURCE_SNAPSHOT_SHA_MISMATCH'):
+                material.prepare(src,out)
+            self.assertFalse(out.exists())
+
+    def test_source_changed_during_export_never_publishes_final_manifest(self):
+        with fixture() as (_,src,out):
+            original=material._emit
+            def changed(*args,**kwargs):
+                result=original(*args,**kwargs)
+                if args[1].startswith('items/'):
+                    with src.open('a') as stream:stream.write('\n-- concurrent synthetic mutation\n')
+                return result
+            with patch.object(material,'_emit',changed):
+                with self.assertRaisesRegex(material.Stop,'SOURCE_CHANGED_DURING_MATERIAL_PREPARATION'):
+                    material.prepare(src,out)
+            self.assertFalse((out/'manifest.json').exists())
+
+    def test_private_output_cannot_be_in_repository_and_partial_package_is_not_overwritten(self):
+        with fixture() as (root,src,out):
+            with self.assertRaises(material.private_io.PrivatePathError):
+                material.prepare(src,material.REPO/'work-private-material')
+            out.mkdir();(out/'keep.txt').write_text('synthetic existing artifact')
+            with self.assertRaisesRegex(material.Stop,'EXISTING_MATERIAL_BUNDLE_INCOMPLETE'):
+                material.prepare(src,out)
+            self.assertEqual((out/'keep.txt').read_text(),'synthetic existing artifact')
+
+
+if __name__=='__main__':unittest.main()

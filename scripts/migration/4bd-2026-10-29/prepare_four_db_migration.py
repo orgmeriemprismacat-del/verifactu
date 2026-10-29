@@ -24,6 +24,10 @@ import dump_schema
 import audit_existing_bridges
 import verify_uc011_handoff_schema as handoff_schema
 import reconcile_nonfiscal_source_lineage as lineage
+import build_table_migration_plan as table_plan
+import prepare_commercial_history_review as commercial_history
+import prepare_uc011_material_handoff as invoice_material
+import export_intra_rbac_snapshot as current_rbac
 
 HERE=Path(__file__).resolve().parent
 REPO=HERE.parents[2]
@@ -89,7 +93,7 @@ def export_uc011(source,sif_zip,output):
     private_io.write(output/'handoff.json',json.dumps(report,indent=2)+'\n')
     return report
 
-def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review'):
+def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*,uc011_owner_checkout=None):
     if zero_date_policy not in ('review','preserve-legacy'):raise commercial.Stop('UNAPPROVED_ZERO_DATE_POLICY')
     # Pin the code actually consumed by this run. Documentation, tests and
     # independent schema executors are not inputs to the offline data package.
@@ -97,15 +101,23 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review'):
         'generate_private_intra_delta.py','nonfiscal_batch_runner.py','private_io.py','dump_schema.py',
         'audit_existing_bridges.py','verify_uc011_handoff_schema.py',
         'reconcile_nonfiscal_source_lineage.py','sif_snapshot.py',
-        'sif_dev/prepare_pending_migrations.py','sif_dev/audit_dump_ledger.py')
+        'sif_dev/prepare_pending_migrations.py','sif_dev/audit_dump_ledger.py',
+        'build_table_migration_plan.py','additive_schema_runner.py',
+        'prepare_commercial_history_review.py','prepare_uc011_material_handoff.py',
+        'export_intra_rbac_snapshot.py','../prepare_intra_rbac_backfill.py')
     tracked=[HERE/name for name in implementation_names]
     implementation={str(path.relative_to(HERE)):commercial.sha256(path) for path in tracked}
     contract_names=('web_schema_contract.json','intra_schema_contract.json','data_transformations.json',
-                    'source_snapshots_2026_10_29.json','verified_pk_map.json','uc011_handoff_nonfiscal_contract.json')
+                    'source_snapshots_2026_10_29.json','verified_pk_map.json','uc011_handoff_nonfiscal_contract.json',
+                    *(str(path.relative_to(HERE)) for path in sorted((HERE/'audit_components').glob('*.json'))))
     contracts={name:commercial.sha256(HERE/name) for name in contract_names}
     hashes=validate_inputs(inputs,scope)
     private_io.outside(output)
     if output.exists():raise commercial.Stop('PRIVATE_OUTPUT_ALREADY_EXISTS')
+    # Decide where every source column belongs before preparing any row delta.
+    classification=table_plan.build_from_inputs(inputs,scope,owner_checkout=uc011_owner_checkout)
+    if classification['blocker_codes']:
+        raise commercial.Stop('TABLE_CLASSIFICATION_OR_FIELD_MAPPING_BLOCKED')
     # Extract/validate every accessible physical schema before emitting any row data.
     schemas={key:schema_summary(path) for key,path in inputs.items() if path.suffix.lower()=='.sql'}
     transformations=json.loads((HERE/'data_transformations.json').read_text())
@@ -114,6 +126,7 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review'):
         if key in schemas and any(prefix+'.'+table not in registered for table in schemas[key]['tables']):
             raise commercial.Stop('UNMAPPED_SOURCE_TABLE_REVIEW_REQUIRED')
     output=private_io.directory(output);deltas=private_io.directory(output/'deltas')
+    private_io.write(output/'table_migration_plan.json',json.dumps(classification,indent=2,ensure_ascii=False)+'\n')
     reports={}
     if scope=='all':
         proof=handoff_schema.verify({'gestio':inputs['legacy_gestio'],'intranet_prisma':inputs['intranet_original'],
@@ -140,10 +153,15 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review'):
         reports['bridges']=audit_existing_bridges.audit(inputs['web_dev'],inputs['sif_dev'])
         private_io.write(output/'existing_web_sif_bridges.json',json.dumps(reports['bridges'],indent=2)+'\n')
         reports['uc011']=export_uc011(inputs['legacy_gestio'],inputs['sif_dev'],output/'uc011_review_csv')
+        reports['invoice_material']=invoice_material.prepare(inputs['legacy_gestio'],output/'uc011_material_handoff',batch_size)
+        reports['commercial_history_source']=commercial_history.prepare(inputs['legacy_gestio'],output/'commercial_history_source')
+        reports['commercial_history_target']=commercial_history.prepare(inputs['web_dev'],output/'commercial_history_target',snapshot_key='web_dev')
         sys.path.insert(0,str(HERE/'sif_dev'))
         from prepare_pending_migrations import prepare as prepare_sif
         reports['sif_plan']=prepare_sif(REPO,inputs['sif_dev'],output/'sif_pending_plan.json')
     reports['intra']=intra.build(inputs['intranet_original'],inputs['intra_dev'],deltas/'intra',allow_zero_dates=zero_date_policy=='preserve-legacy')
+    reports['rbac_target']=current_rbac.export_snapshot(inputs['intra_dev'],output/'current_target_rbac_snapshot.json',
+        hashes['intra_dev'],report_path=output/'current_target_rbac_provenance.json')
     reports['batches']=batches.prepare(deltas,output/'batches',HERE,batch_size)
     if any(commercial.sha256(HERE/name)!=digest for name,digest in {**implementation,**contracts}.items()):
         raise commercial.Stop('PREPARATION_IMPLEMENTATION_CHANGED_DURING_RUN')
@@ -152,11 +170,15 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review'):
         'implementation_sha256':implementation,
         'contract_sha256':contracts,
         'nonfiscal_batches':reports['batches'],
+        'table_classification_counts':classification['counts'],
+        'classification_before_row_preparation':True,
+        'current_target_rbac_export':reports['rbac_target'],
         'intra_counts':reports['intra']['counts'],
         'intra_source_rows':reports['intra']['source_rows_by_table'],
         'intra_destination_rows':reports['intra']['destination_rows_by_table'],
         'handoff_schema_proof':proof,
-        'uc011_owner_pr':870,'economic_data_not_in_nonfiscal_batches':True,
+        'uc011_owner_pr':870,'student_payments_and_fiscal_records_excluded':True,
+        'administrative_remuneration_copies_may_be_present':scope=='all',
         'application_allowed':False,'no_connections_made':True,
         'pending_phases':['review_source_and_target_divergences','schema_plan_and_owner_review',
                           'dry_run_batches','apply_nonfiscal_batches_after_authorization',
@@ -169,6 +191,9 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review'):
         summary['commercial_counts']=reports['commercial']['by_table']
         summary['existing_bridge_counts']=reports['bridges']['counts']
         summary['uc011_csv_counts']=reports['uc011']['row_counts']
+        summary['uc011_material_handoff']=reports['invoice_material']
+        summary['commercial_history_source']=reports['commercial_history_source']
+        summary['commercial_history_target']=reports['commercial_history_target']
         summary['sif_pending_migrations']=reports['sif_plan']['pending_migration_count']
     private_io.write(output/'preparation_report.json',json.dumps(summary,indent=2,ensure_ascii=False)+'\n')
     return summary
@@ -181,6 +206,8 @@ def main():
     p.add_argument('--batch-size',type=int,default=100)
     p.add_argument('--mode',choices=('preflight','prepare'),default='prepare')
     p.add_argument('--zero-date-policy',choices=('review','preserve-legacy'),default='review')
+    p.add_argument('--uc011-owner-checkout',type=Path,
+                   help='Reviewed PR #870 checkout for evidence files not yet in main; never executes owner code')
     a=p.parse_args()
     try:
         pinned=json.loads((HERE/'source_snapshots_2026_10_29.json').read_text())['sources']
@@ -195,7 +222,7 @@ def main():
             status={name:('MISSING' if not path.is_file() else ('SHA_MATCH' if commercial.sha256(path) in {record['sha256'] for record in [pinned[name],*pinned[name].get('accepted_alternatives',[])]} else 'SHA_MISMATCH')) for name,path in sorted(inputs.items())}
             ok=all(v=='SHA_MATCH' for v in status.values())
             print(json.dumps({'ok':ok,'sources':status,'no_sql_executed':True}));return 0 if ok else 2
-        report=prepare(inputs,a.out_private,a.scope,a.batch_size,a.zero_date_policy)
+        report=prepare(inputs,a.out_private,a.scope,a.batch_size,a.zero_date_policy,uc011_owner_checkout=a.uc011_owner_checkout)
         print(json.dumps({'ok':True,'status':'PREPARED_NOT_APPLIED','scope':report['scope'],
                           **report['nonfiscal_batches'],'ready_for_deployment':False}));return 0
     except Exception:

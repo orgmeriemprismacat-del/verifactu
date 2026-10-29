@@ -1,0 +1,537 @@
+#!/usr/bin/env python3
+"""Compile the reviewed table/column migration map from pinned private schemas.
+
+DDL and source code only. No DB connection, row evaluation or migration execution.
+The public result contains schema metadata, classifications and evidence hashes;
+private input paths and SQL default literals are deliberately omitted.
+"""
+from __future__ import annotations
+import argparse
+from collections import Counter
+import copy
+import fnmatch
+import hashlib
+import json
+from pathlib import Path
+import re
+import sys
+
+import additive_schema_runner as ddl
+import private_io
+import sif_snapshot
+
+HERE=Path(__file__).resolve().parent
+REPO=HERE.parents[2]
+COMPONENTS=('academic.json','economic.json','gestio_admin.json','intra.json','web_content.json')
+SCHEMAS={'legacy_gestio':'gestio','intranet_original':'intranet_prisma',
+         'web_dev':'web_dev','gestio_dev':'gestio_dev','intra_dev':'intra_dev','sif_dev':'sif_dev'}
+CLASSIFICATIONS={'COPY','COPY_AND_DERIVE','SPLIT','OWNER_HANDOFF','EXCLUDE','REVIEW'}
+IDENT=re.compile(r'^[A-Za-z_][A-Za-z_0-9]*$')
+COLUMN=re.compile(r'^\s*(?:`([^`]+)`|([A-Za-z_][A-Za-z_0-9]*))\s+(.+)$',re.S)
+NON_COLUMNS={'PRIMARY','UNIQUE','KEY','INDEX','CONSTRAINT','FOREIGN','CHECK','FULLTEXT','SPATIAL'}
+
+class Stop(RuntimeError):pass
+
+def sha(path):
+    return sif_snapshot.sha256(path)
+
+def fingerprint(value):
+    return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode()).hexdigest()
+
+def split_items(text,separator=','):
+    result=[];start=0;depth=0;quote=None;i=0
+    while i<len(text):
+        c=text[i]
+        if quote:
+            if c=='\\':i+=1
+            elif c==quote:
+                if i+1<len(text) and text[i+1]==quote:i+=1
+                else:quote=None
+        elif c in "'\"`":quote=c
+        elif c=='(':depth+=1
+        elif c==')':
+            depth-=1
+            if depth<0:raise Stop('UNBALANCED_SCHEMA_PARENTHESES')
+        elif c==separator and depth==0:result.append(text[start:i].strip());start=i+1
+        i+=1
+    if quote or depth:raise Stop('UNBALANCED_SCHEMA_DEFINITION')
+    result.append(text[start:].strip())
+    return [x for x in result if x]
+
+def close_parenthesis(text,start):
+    depth=0;quote=None;i=start
+    while i<len(text):
+        c=text[i]
+        if quote:
+            if c=='\\':i+=1
+            elif c==quote:
+                if i+1<len(text) and text[i+1]==quote:i+=1
+                else:quote=None
+        elif c in "'\"`":quote=c
+        elif c=='(':depth+=1
+        elif c==')':
+            depth-=1
+            if depth==0:return i
+        i+=1
+    raise Stop('UNTERMINATED_SCHEMA_PARENTHESES')
+
+def mask_literals(text):
+    # Preserve layout for metadata keyword searches, without treating words in
+    # a COMMENT/default string as a column declaration attribute.
+    return re.sub(r"'(?:\\.|''|[^'\\])*'|\"(?:\\.|\"\"|[^\"\\])*\"",lambda m:' '*len(m[0]),text,flags=re.S)
+
+def column_definition(name,definition,state='PHYSICAL',origin=None):
+    head=re.match(r'^([A-Za-z]+)(?:\s+(precision|varying))?',definition,re.I)
+    if not head:raise Stop('COLUMN_TYPE_UNPARSEABLE')
+    end=head.end();base=head[1].lower()
+    if end<len(definition) and definition[end]=='(':end=close_parenthesis(definition,end)+1
+    tail=re.match(r'(?:\s+(?:UNSIGNED|ZEROFILL))*',definition[end:],re.I)
+    end+=tail.end()
+    typ=definition[:end].strip().lower()
+    attrs=definition[end:];masked=mask_literals(attrs)
+    nullable=not bool(re.search(r'\bNOT\s+NULL\b',masked,re.I))
+    default=re.search(r'\bDEFAULT\b',masked,re.I)
+    default_kind='NONE';default_hash=None
+    if default:
+        raw=attrs[default.end():].strip();literal=re.match(r"'(?:\\.|''|[^'\\])*'|\"(?:\\.|\"\"|[^\"\\])*\"|[^\s,]+",raw,re.S)
+        if not literal:raise Stop('DEFAULT_UNPARSEABLE')
+        token=literal[0]
+        default_kind='NULL' if token.upper()=='NULL' else ('EXPRESSION' if re.match(r'CURRENT_TIMESTAMP|NOW\(|\(',token,re.I) else 'LITERAL')
+        default_hash=hashlib.sha256(token.encode()).hexdigest()
+    return {'name':name,'type':typ,'data_type':base,'nullable':nullable,
+            'default_kind':default_kind,'default_sha256':default_hash,
+            'auto_increment':bool(re.search(r'\bAUTO_INCREMENT\b',masked,re.I)),
+            'generated':bool(re.search(r'\bGENERATED\b|\bAS\s*\(',masked,re.I)),
+            'schema_state':state,'definition_sources':[origin] if origin else []}
+
+def table_name(sql,command):
+    pattern=(r'^CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?' if command=='CREATE' else r'^ALTER\s+TABLE\s+')
+    match=re.match(pattern+r'`?([A-Za-z_][A-Za-z_0-9]*)`?\s*',sql,re.I)
+    return match
+
+def create_definition(sql,state='PHYSICAL',origin=None):
+    match=table_name(sql,'CREATE')
+    if not match:raise Stop('CREATE_TABLE_NAME_UNPARSEABLE')
+    start=sql.find('(',match.end())
+    if start<0:raise Stop('CREATE_TABLE_BODY_MISSING')
+    end=close_parenthesis(sql,start)
+    columns={};primary=[]
+    for item in split_items(sql[start+1:end]):
+        col=COLUMN.match(item)
+        if col and (col[1] or col[2]).upper() not in NON_COLUMNS:
+            name=col[1] or col[2]
+            if name.casefold() in {x.casefold() for x in columns}:raise Stop('DUPLICATED_PHYSICAL_COLUMN')
+            columns[name]=column_definition(name,col[3],state,origin)
+            if re.search(r'\bPRIMARY\s+KEY\b',mask_literals(col[3]),re.I):primary.append(name)
+        else:
+            pk=re.search(r'\bPRIMARY\s+KEY\s*\((.+)\)',item,re.I|re.S)
+            if pk:primary=key_columns(pk[1])
+    if not columns:raise Stop('CREATE_TABLE_WITHOUT_COLUMNS')
+    for key in primary:
+        found=lookup(columns,key)
+        if found is None:raise Stop('PRIMARY_COLUMN_MISSING')
+        columns[found]['nullable']=False
+    return match[1],{'columns':columns,'primary_key':primary,'schema_state':state,'definition_sources':[origin] if origin else []}
+
+def key_columns(text):
+    result=[]
+    for item in split_items(text):
+        m=re.match(r'`([^`]+)`|([A-Za-z_][A-Za-z_0-9]*)',item)
+        if not m:raise Stop('PRIMARY_KEY_EXPRESSION_UNSUPPORTED')
+        result.append(m[1] or m[2])
+    return result
+
+def lookup(mapping,wanted):
+    matches=[name for name in mapping if name.casefold()==str(wanted).casefold()]
+    if len(matches)>1:raise Stop('CASE_AMBIGUOUS_SCHEMA_NAME')
+    return matches[0] if matches else None
+
+def alter_definition(tables,sql,*,state='PHYSICAL',origin=None,pending_only=False):
+    match=table_name(sql,'ALTER')
+    if not match:raise Stop('ALTER_TABLE_NAME_UNPARSEABLE')
+    name=lookup(tables,match[1])
+    if name is None:
+        if pending_only:return
+        raise Stop('ALTER_TABLE_WITHOUT_CREATE')
+    target=tables[name]
+    for action in split_items(sql[match.end():]):
+        add=re.match(r'^ADD\s+(?:COLUMN\s+)?(?:IF\s+NOT\s+EXISTS\s+)?(.*)$',action,re.I|re.S)
+        modify=re.match(r'^MODIFY\s+(?:COLUMN\s+)?(.*)$',action,re.I|re.S)
+        change=re.match(r'^CHANGE\s+(?:COLUMN\s+)?(?:`([^`]+)`|([A-Za-z_][A-Za-z_0-9]*))\s+(.*)$',action,re.I|re.S)
+        column_text=add[1] if add else (modify[1] if modify else (change[3] if change else None))
+        col=COLUMN.match(column_text or '')
+        if col and (col[1] or col[2]).upper() not in NON_COLUMNS:
+            column=col[1] or col[2];current=lookup(target['columns'],column)
+            if pending_only and (not add or current is not None):continue
+            metadata=column_definition(column,col[3],state,origin)
+            if change:
+                old=lookup(target['columns'],change[1] or change[2])
+                if old is None:raise Stop('CHANGE_OLD_COLUMN_MISSING')
+                del target['columns'][old]
+            elif current is not None:
+                if add and not pending_only:raise Stop('DUPLICATE_ADD_COLUMN_IN_DUMP')
+                if current==column:
+                    target['columns'][column]=metadata
+                    continue
+                target['columns']={column if k==current else k:metadata if k==current else v for k,v in target['columns'].items()}
+                continue
+            target['columns'][column]=metadata
+        elif not pending_only:
+            pk=re.match(r'^ADD\s+PRIMARY\s+KEY\s*\((.+)\)',action,re.I|re.S)
+            if pk:
+                target['primary_key']=key_columns(pk[1])
+                for key in target['primary_key']:
+                    field=lookup(target['columns'],key)
+                    if field is None:raise Stop('PRIMARY_COLUMN_MISSING')
+                    target['columns'][field]['nullable']=False
+        if not pending_only and re.match(r'^(?:DROP|RENAME|ALTER\s+COLUMN)\b',action,re.I):
+            raise Stop('UNSUPPORTED_PHYSICAL_COLUMN_ALTER')
+        # INDEX, FK and CHECK definitions are not column additions. Their exact
+        # compatibility remains checked by the canonical structural executors.
+
+
+def ddl_statements_from_stream(stream):
+    active=[]
+    for line in stream:
+        if not active:
+            if re.match(r'^\s*(?:CREATE TABLE|ALTER TABLE)\s',line,re.I):active=[line]
+        else:active.append(line)
+        if active and line.rstrip().endswith(';'):
+            parsed=ddl.statements(''.join(active))
+            if len(parsed)!=1:raise Stop('AMBIGUOUS_DUMP_DDL')
+            yield parsed[0];active=[]
+    if active:raise Stop('UNTERMINATED_DUMP_DDL')
+
+
+def inventory(path):
+    tables={};count=0
+    with sif_snapshot.open_sql(path) as stream:
+        for sql in ddl_statements_from_stream(stream):
+            count+=1
+            if re.match(r'^CREATE\s+TABLE\b',sql,re.I):
+                name,table=create_definition(sql)
+                if lookup(tables,name) is not None:raise Stop('DUPLICATED_DUMP_CREATE')
+                tables[name]=table
+            else:alter_definition(tables,sql)
+    if not tables:raise Stop('NO_PHYSICAL_TABLES_FOUND')
+    return {'tables':tables,'ddl_statement_count':count}
+
+
+def planned_catalogs(catalogs,repo=REPO):
+    result=copy.deepcopy(catalogs)
+    # These exact contracts describe planned WEB/INTRA CREATE+ALTER metadata;
+    # do not infer a complete new schema merely from CREATE IF NOT EXISTS.
+    for domain in ('web','intra'):
+        if domain+'_dev' not in result:continue
+        path=repo/'scripts/migration/4bd-2026-10-29'/(domain+'_schema_contract.json')
+        if not path.is_file():continue
+        contract=json.loads(path.read_text());tables=result[domain+'_dev']['tables']
+        for op in contract['operations']:
+            canonical=repo/op['source']
+            if not canonical.is_file() or sha(canonical)!=op['source_sha256']:raise Stop('CANONICAL_SCHEMA_CONTRACT_SHA_CHANGED')
+            if op['kind'] not in ('CREATE','ALTER'):continue
+            found=lookup(tables,op['table'])
+            if op['kind']=='CREATE' and found is not None:continue
+            if op['kind']=='ALTER' and found is None:continue
+            if found is None:
+                found=op['table'];tables[found]={'columns':{},'primary_key':[],'schema_state':'DDL_PENDING','definition_sources':[]}
+            table=tables[found]
+            for item in op['expected'].get('columns',[]):
+                name=item['COLUMN_NAME'];existing=lookup(table['columns'],name)
+                if existing is not None:continue
+                default=item.get('COLUMN_DEFAULT')
+                metadata={'name':name,'type':item['COLUMN_TYPE'],'data_type':item['COLUMN_TYPE'].split('(',1)[0].split()[0],
+                    'nullable':item['IS_NULLABLE']=='YES','default_kind':'CATALOG_NULL' if default is None else 'CATALOG_VALUE',
+                    'default_sha256':fingerprint(default) if default is not None else None,
+                    'auto_increment':'auto_increment' in str(item.get('EXTRA','')).lower(),
+                    'generated':bool(item.get('GENERATION_EXPRESSION')),'schema_state':'DDL_PENDING','definition_sources':[op['source']]}
+                table['columns'][name]=metadata
+            if op['source'] not in table['definition_sources']:table['definition_sources'].append(op['source'])
+            if op['kind']=='CREATE':
+                table['primary_key']=[x['COLUMN_NAME'] for x in op['expected'].get('indexes',[]) if x['INDEX_NAME']=='PRIMARY']
+    # Canonical tables/ADDs absent from SIF/GESTIO snapshots are definitions
+    # available for a later reviewed owner phase, never proof that DDL ran.
+    for schema,directory in (('sif_dev','sif/database/migrations'),('gestio_dev','gestio/database/migrations')):
+        if schema not in result:continue
+        tables=result[schema]['tables']
+        for path in sorted((repo/directory).glob('*.sql')):
+            with path.open(encoding='utf8') as stream:
+                for sql in ddl_statements_from_stream(stream):
+                    origin=str(path.relative_to(repo))
+                    if re.match(r'^CREATE\s+TABLE\b',sql,re.I):
+                        name,table=create_definition(sql,'DDL_PENDING',origin)
+                        if lookup(tables,name) is None:tables[name]=table
+                    else:alter_definition(tables,sql,state='DDL_PENDING',origin=origin,pending_only=True)
+    return result
+
+
+def evidence_paths(value):
+    if isinstance(value,dict):
+        if isinstance(value.get('path'),str):yield value['path']
+        for child in value.values():yield from evidence_paths(child)
+    elif isinstance(value,list):
+        for child in value:yield from evidence_paths(child)
+
+
+def resolve_evidence(path,repo,owner_checkout=None):
+    clean=re.sub(r':\d+(?:[-–]\d+)?$','',path)
+    if Path(clean).is_absolute() or '..' in Path(clean).parts:raise Stop('EVIDENCE_PATH_NOT_REPOSITORY_RELATIVE')
+    local=repo/clean
+    if local.is_file():return clean,sha(local),'CANDIDATE_REPOSITORY'
+    if owner_checkout is not None and (owner_checkout/clean).is_file():
+        return clean,sha(owner_checkout/clean),'UC011_OWNER_E5DE27F514A45D9EA771D06554E1175B7010234C'
+    raise Stop('EVIDENCE_FILE_NOT_FOUND:'+clean)
+
+
+def physical_table(catalogs,qualified):
+    if not isinstance(qualified,str) or qualified.count('.')!=1:return None,None,None
+    schema,name=qualified.split('.')
+    if schema not in catalogs:return None,None,None
+    actual=name if name in catalogs[schema]['tables'] else None
+    return schema,actual,catalogs[schema]['tables'][actual] if actual else None
+
+
+def policy_objects(catalogs,qualified):
+    """Resolve table/column policies and glob scopes without changing policy.
+
+    Table names remain case sensitive; MySQL column identifiers match without
+    case. Missing patterns are explicit review evidence, not invented models.
+    """
+    if not isinstance(qualified,str):return 'UNRESOLVED_POLICY_TARGET',[]
+    parts=qualified.split('.')
+    if len(parts) not in (2,3):return 'UNRESOLVED_POLICY_TARGET',[]
+    schema,table_pattern=parts[:2]
+    has_glob=lambda value:any(c in value for c in '*?[')
+    kind=('TABLE_PATTERN' if has_glob(table_pattern) else 'TABLE') if len(parts)==2 else ('COLUMN_PATTERN' if has_glob(parts[2]) or has_glob(table_pattern) else 'COLUMN')
+    if schema not in catalogs:return kind,[]
+    matches=[]
+    for table,definition in sorted(catalogs[schema]['tables'].items()):
+        if not fnmatch.fnmatchcase(table,table_pattern):continue
+        if len(parts)==2:
+            matches.append({'name':schema+'.'+table,'object_kind':'TABLE',
+                'schema_state':definition['schema_state'],'definition_sources':definition.get('definition_sources',[])})
+            continue
+        column_pattern=parts[2]
+        for column,metadata in definition['columns'].items():
+            if not fnmatch.fnmatchcase(column.casefold(),column_pattern.casefold()):continue
+            match={'name':schema+'.'+table+'.'+column,'object_kind':'COLUMN',
+                'schema_state':metadata['schema_state'],'definition_sources':metadata.get('definition_sources',[])}
+            if kind=='COLUMN' and column!=column_pattern:match.update(case_alias=True,declared_column=column_pattern,physical_column=column)
+            matches.append(match)
+    return kind,matches
+
+
+def omission_policy(column):
+    if column['auto_increment'] or column['generated']:return 'DATABASE_GENERATED_TECHNICAL_VALUE'
+    if column['nullable']:return 'KEEP_NULL_OR_REVIEWED_DATABASE_DEFAULT_NO_HISTORICAL_SYNTHESIS'
+    if column['default_kind'] not in ('NONE','CATALOG_NULL'):return 'DATABASE_DEFAULT_REQUIRES_DOMAIN_POLICY'
+    return 'REQUIRED_EXTERNAL_INPUT_NOT_AUTOMATICALLY_INVENTED'
+
+
+def compile_plan(source_catalogs,target_catalogs,components,*,repo=REPO,owner_checkout=None,
+                 sources_sha256=None,component_sha256=None):
+    expected={schema+'.'+name for schema,inv in source_catalogs.items() for name in inv['tables']}
+    combined={**source_catalogs,**target_catalogs}
+    rows=[];seen=set();blockers=[];reviews=[];aliases=[];evidence={};new_policies=[]
+    for component_name,component in components:
+        for declared_path,declared_digest in component.get('consumer_code_sha256',{}).items():
+            try:
+                _,actual_digest,_=resolve_evidence(declared_path,repo,owner_checkout)
+                if actual_digest!=declared_digest:blockers.append('DECLARED_CONSUMER_EVIDENCE_SHA_CHANGED:'+declared_path)
+            except Stop as error:blockers.append(str(error))
+        for ref in evidence_paths(component):
+            try:
+                path,digest,authority=resolve_evidence(ref,repo,owner_checkout)
+                if path in evidence and evidence[path]['sha256']!=digest:raise Stop('EVIDENCE_AUTHORITY_COLLISION:'+path)
+                evidence[path]={'sha256':digest,'authority':authority}
+            except Stop as error:blockers.append(str(error))
+        for policy in component.get('new_tables_policy',[]):
+            item=copy.deepcopy(policy);item['component']=component_name
+            kind,objects=policy_objects(combined,item.get('target'))
+            item['target_kind']=kind;item['matched_objects']=objects
+            states={obj['schema_state'] for obj in objects}
+            item['schema_state']=next(iter(states)) if len(states)==1 else ('MIXED_PHYSICAL_AND_DDL_PENDING' if states else 'MISSING_NO_CANONICAL_DDL')
+            for obj in objects:
+                if obj.get('case_alias'):
+                    aliases.append({'kind':'POLICY_COLUMN_CASE_ALIAS','table':obj['name'].rsplit('.',1)[0],
+                                    'declared':obj['declared_column'],'physical':obj['physical_column']})
+            if not objects:reviews.append('NEW_MODEL_WITHOUT_CANONICAL_DDL:'+str(item.get('target')))
+            new_policies.append(item)
+        for original in component.get('source_rules',[]):
+            source=original.get('source')
+            if source in seen:blockers.append('DUPLICATED_SOURCE_TABLE_CLASSIFICATION:'+str(source));continue
+            seen.add(source)
+            if source not in expected:blockers.append('SOURCE_TABLE_NOT_IN_PINNED_SCHEMA:'+str(source));continue
+            if original.get('classification') not in CLASSIFICATIONS:blockers.append('UNKNOWN_TABLE_CLASSIFICATION:'+str(source))
+            _,_,src=physical_table(source_catalogs,source)
+            row=copy.deepcopy(original);row['component']=component_name
+            if not original.get('decision_evidence'):blockers.append('TABLE_DECISION_EVIDENCE_MISSING:'+source)
+            row['physical_source']={'primary_key':src['primary_key'],'columns':src['columns']}
+            dispositions={name:{'source_column':metadata,'actions':[]} for name,metadata in src['columns'].items()}
+            target_only=[];mapped_targets={};valid_rules=[]
+            original_rules=original.get('field_rules',[])
+            if original.get('classification')=='EXCLUDE' and not original_rules:
+                if not original.get('historical_policy'):blockers.append('EXCLUDED_TABLE_RETENTION_POLICY_MISSING:'+source)
+                original_rules=[{'source_fields':list(src['columns']),'target':None,'target_fields':[],
+                    'rule':'TABLE_EXCLUSION_PRESERVES_ALL_ORIGINAL_COLUMNS_IN_SOURCE_CUSTODY',
+                    'status':'NOT_REQUIRED','reason':original.get('historical_policy','')}]
+            for number,rule in enumerate(original_rules):
+                item=copy.deepcopy(rule);source_fields=item.get('source_fields',[]);target_fields=item.get('target_fields',[])
+                if not isinstance(source_fields,list) or not isinstance(target_fields,list):
+                    blockers.append('INVALID_FIELD_RULE_ARRAY:'+source+':'+str(number));continue
+                if len({str(x).casefold() for x in source_fields})!=len(source_fields):blockers.append('DUPLICATED_SOURCE_FIELD_IN_RULE:'+source+':'+str(number))
+                canonical_source=[]
+                for field in source_fields:
+                    actual=lookup(src['columns'],field)
+                    if actual is None:blockers.append('UNKNOWN_SOURCE_FIELD:'+source+'.'+str(field));continue
+                    if actual!=field:aliases.append({'kind':'SOURCE_COLUMN_CASE_ALIAS','table':source,'declared':field,'physical':actual})
+                    canonical_source.append(actual)
+                target=item.get('target');dst=None
+                if target is None:
+                    if original.get('classification')!='EXCLUDE' or target_fields:
+                        blockers.append('FIELD_WITHOUT_EXPLICIT_DISPOSITION:'+source+':'+str(number))
+                else:
+                    _,_,dst=physical_table(target_catalogs,target)
+                    if dst is None:blockers.append('UNKNOWN_TARGET_TABLE:'+str(target))
+                canonical_target=[]
+                for field in target_fields:
+                    actual=lookup(dst['columns'],field) if dst else None
+                    if actual is None:blockers.append('UNKNOWN_TARGET_FIELD:'+str(target)+'.'+str(field));continue
+                    if actual!=field:aliases.append({'kind':'TARGET_COLUMN_CASE_ALIAS','table':target,'declared':field,'physical':actual})
+                    canonical_target.append(actual)
+                    mapped_targets.setdefault(target,set()).add(actual)
+                item['source_fields_physical']=canonical_source;item['target_fields_physical']=canonical_target
+                item['target_schema_state']=dst['schema_state'] if dst else ('SOURCE_CUSTODY_ONLY' if target is None else 'MISSING')
+                item['mapping_kind']='PAIRED_FIELDS' if canonical_source and len(canonical_source)==len(canonical_target) else ('EXTERNAL_OR_TECHNICAL_INPUT' if not canonical_source else ('RETAIN_SOURCE_NO_COPY' if target is None else 'DERIVATION_GROUP'))
+                valid_rules.append(item)
+                for index,field in enumerate(canonical_source):
+                    action={'rule_index':number,'mapping_kind':item['mapping_kind'],'target':target,'status':rule.get('status','REVIEW')}
+                    if item['mapping_kind']=='PAIRED_FIELDS':action['target_fields']=[canonical_target[index]]
+                    else:action.update(source_field_group=canonical_source,target_field_group=canonical_target)
+                    dispositions[field]['actions'].append(action)
+                if not canonical_source:target_only.append(number)
+            for name,item in dispositions.items():
+                if not item['actions']:blockers.append('UNMAPPED_SOURCE_COLUMN:'+source+'.'+name)
+            row['field_rules']=valid_rules;row['column_dispositions']=dispositions;row['external_or_technical_rule_indices']=target_only
+            extra={}
+            for target in original.get('targets',[]):
+                _,_,dst=physical_table(target_catalogs,target)
+                if dst is None:
+                    blockers.append('UNKNOWN_DECLARED_TARGET_TABLE:'+str(target));continue
+                extra[target]=[]
+                for name,column in dst['columns'].items():
+                    if name in mapped_targets.get(target,set()):continue
+                    policy=omission_policy(column)
+                    extra[target].append({'column':column,'policy':policy})
+                    direct_target=target.split('.',1)[1].casefold()==source.split('.',1)[1].casefold()
+                    if policy=='REQUIRED_EXTERNAL_INPUT_NOT_AUTOMATICALLY_INVENTED' and direct_target and original.get('classification') in ('COPY','COPY_AND_DERIVE'):
+                        blockers.append('REQUIRED_DIRECT_TARGET_COLUMN_UNMAPPED:'+target+'.'+name)
+                if dst['schema_state']=='DDL_PENDING':reviews.append('TARGET_DDL_PENDING:'+target)
+            row['target_extra_columns']=extra
+            row['source_field_count']=len(dispositions);row['source_fields_classified']=sum(bool(x['actions']) for x in dispositions.values())
+            row['preparation_status']='EXCLUDED_WITH_SOURCE_CUSTODY' if row['classification']=='EXCLUDE' else ('OWNER_CONTROLLED_REVIEW' if row['classification']=='OWNER_HANDOFF' else ('REVIEW' if row['classification']=='REVIEW' or row.get('open_items') or any(f.get('status') in ('MISSING','REVIEW') for f in valid_rules) else 'IMPLEMENTED_FOR_CONTROLLED_REVIEW'))
+            rows.append(row)
+    for source in sorted(expected-seen):blockers.append('SOURCE_TABLE_NOT_CLASSIFIED:'+source)
+    counts=Counter(row['classification'] for row in rows)
+    phases=[
+      {'order':1,'id':'CLASSIFY_AND_VERIFY_EVIDENCE','action':'Classify every original table and column against approved decisions, physical schemas and canonical consumer code. Stop for any blocker.'},
+      {'order':2,'id':'PREPARE_ADDITIVE_STRUCTURE','action':'Review physical WEB/INTRA contracts, GESTIO engine and IDPAG guards, SIF canonical pending phases. No bootstrap/replay of populated destination and no manual ledger.'},
+      {'order':3,'id':'DIRECT_COPY_NONFISCAL','action':'Prepare/dry-run/apply reviewed PK-preserving missing rows; keep divergent tables in review and verify original IDs/values. Credentials/configuration use explicitly inert/reviewed projection.'},
+      {'order':4,'id':'TARGET_RBAC_ONE_TO_MANY','action':'Re-export actual populated target, split known legacy role tokens with existing owner script and explicit permission-meaning review; do not generate grants from unknown roles.'},
+      {'order':5,'id':'HISTORICAL_COMMERCIAL_EVIDENCE_REVIEW','action':'Keep legacy commercial fields and evidence. Derive only rules explicitly supported by original frozen evidence; runtime-only snapshots/outboxes/intents receive no fabricated history.'},
+      {'order':6,'id':'UC011_OWNER_HANDOFF','action':'Export and reconcile original invoice IDs with existing SIF UUID/lines/claims/documents through PR870 owner; no second importer, historical modification, payment/fiscal hash or AEAT synthesis.'},
+      {'order':7,'id':'POSTFLIGHT_AND_REPORT','action':'Verify counts, exact values, lineage/orphans, journal replay and excluded/conflicted rows. Keep environment functional validation and future controlled application separate.'}]
+    return {'format':'PRISMA_TABLE_MIGRATION_PLAN_V1','sources_sha256':sources_sha256 or {},
+      'component_sha256':component_sha256 or {},'evidence_files_sha256':dict(sorted(evidence.items())),
+      'table_rules':sorted(rows,key=lambda x:x['source']),'new_tables_policy':new_policies,
+      'column_aliases':aliases,'counts':{'source_tables_expected':len(expected),'source_tables_classified':len(rows),
+       'source_columns_expected':sum(len(t['columns']) for inv in source_catalogs.values() for t in inv['tables'].values()),
+       'source_columns_classified':sum(r['source_fields_classified'] for r in rows),'by_classification':dict(sorted(counts.items()))},
+      'blocker_codes':sorted(set(blockers)),'review_codes':sorted(set(reviews)),
+      'ordered_phases':phases,'complete_source_classification':not blockers,
+      'ready_for_deployment':False,'application_allowed':False,'no_database_connection':True,
+      'no_source_rows_read_or_published':True,'no_historical_operational_or_fiscal_synthesis':True}
+
+
+def build_from_inputs(inputs,scope='all',components_dir=HERE/'audit_components',*,repo=REPO,owner_checkout=None):
+    if scope not in ('all','intra'):raise Stop('UNKNOWN_CLASSIFICATION_SCOPE')
+    required=set(SCHEMAS) if scope=='all' else {'intranet_original','intra_dev'}
+    if set(inputs)!=required:raise Stop('CLASSIFICATION_INPUT_SET_INCOMPLETE')
+    inputs={key:private_io.outside(path) for key,path in inputs.items()}
+    components_dir=Path(components_dir)
+    manifest=json.loads((repo/'scripts/migration/4bd-2026-10-29/source_snapshots_2026_10_29.json').read_text())['sources']
+    hashes={}
+    for key,path in inputs.items():
+        record=manifest[key];digest=sha(path)
+        if digest not in {x['sha256'] for x in (record,*record.get('accepted_alternatives',[]))}:raise Stop('PINNED_INPUT_SHA_CHANGED:'+key)
+        hashes[key]=digest
+    component_names=COMPONENTS if scope=='all' else ('intra.json',)
+    missing=[name for name in component_names if not (components_dir/name).is_file()]
+    if missing:raise Stop('AUDIT_COMPONENTS_INCOMPLETE:'+','.join(missing))
+    component_hashes={name:sha(components_dir/name) for name in component_names}
+    components=[(name,json.loads((components_dir/name).read_text())) for name in component_names]
+    catalogs={SCHEMAS[key]:inventory(path) for key,path in inputs.items()}
+    if len(catalogs['intranet_prisma']['tables'])!=14 or (scope=='all' and len(catalogs['gestio']['tables'])!=81):raise Stop('UNEXPECTED_ORIGINAL_TABLE_INVENTORY')
+    targets=planned_catalogs({k:v for k,v in catalogs.items() if k.endswith('_dev')},repo)
+    sources={k:v for k,v in catalogs.items() if k in ('gestio','intranet_prisma')}
+    result=compile_plan(sources,targets,components,repo=repo,owner_checkout=owner_checkout,sources_sha256=hashes,component_sha256=component_hashes)
+    if any(sha(path)!=hashes[key] for key,path in inputs.items()):raise Stop('INPUT_CHANGED_DURING_PLAN')
+    if any(sha(components_dir/name)!=digest for name,digest in component_hashes.items()):raise Stop('AUDIT_COMPONENT_CHANGED_DURING_PLAN')
+    result['scope']=scope
+    result['all_95_source_tables_in_scope']=scope=='all'
+    result['physical_schema_counts']={name:{'tables':len(inv['tables']),'columns':sum(len(t['columns']) for t in inv['tables'].values()),'ddl_statements':inv['ddl_statement_count']} for name,inv in catalogs.items()}
+    return result
+
+
+def build(source_dir,components_dir=HERE/'audit_components',*,scope='all',repo=REPO,owner_checkout=None):
+    source_dir=private_io.outside(source_dir)
+    manifest=json.loads((repo/'scripts/migration/4bd-2026-10-29/source_snapshots_2026_10_29.json').read_text())['sources']
+    required=set(SCHEMAS) if scope=='all' else {'intranet_original','intra_dev'}
+    inputs={}
+    for key in required:
+        record=manifest[key];options=[source_dir/x['filename'] for x in (record,*record.get('accepted_alternatives',[]))]
+        present=[p for p in options if p.is_file()]
+        if len(present)!=1:raise Stop('MISSING_OR_AMBIGUOUS_PINNED_INPUT:'+key)
+        inputs[key]=present[0]
+    return build_from_inputs(inputs,scope,components_dir,repo=repo,owner_checkout=owner_checkout)
+
+
+def render_markdown(plan):
+    lines=['# Pla de migració per taula i columna','',
+      'Classificació segons decisions, codi consumidor i esquemes privats pinats. Preparació; cap SQL executat ni aplicació a DEV.',
+      '',f"Taules: {plan['counts']['source_tables_classified']}/{plan['counts']['source_tables_expected']}. Camps: {plan['counts']['source_columns_classified']}/{plan['counts']['source_columns_expected']}.",
+      '', '| Origen | Classe | Destins | Camps classificats | Estat |','|---|---|---|---:|---|']
+    for row in plan['table_rules']:
+        lines.append('| '+row['source']+' | '+row['classification']+' | '+', '.join(row.get('targets',[]))+' | '+str(row['source_fields_classified'])+'/'+str(row['source_field_count'])+' | '+row['preparation_status']+' |')
+    lines+=['','## Ordre de treball','']
+    for phase in plan['ordered_phases']:lines.append(str(phase['order'])+'. **'+phase['id']+'** — '+phase['action'])
+    lines+=['','## Bloquejos de classificació','']
+    lines.extend('- `'+code+'`' for code in plan['blocker_codes'])
+    if not plan['blocker_codes']:lines.append('Cap camp o taula d’origen sense classificació acreditada. Això no autoritza importar ni activar circuits.')
+    lines+=['','## Revisions i DDL pendent','']
+    lines.extend('- `'+code+'`' for code in plan['review_codes'])
+    lines+=['','El JSON associat conserva totes les correspondències camp a camp, els grups de derivació, els camps nous que es deixen per defecte/NULL, i els SHA de les fonts i evidències. Cap valor de files ni ruta privada s’hi publica.','']
+    return '\n'.join(lines)
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--source-dir',type=Path,required=True)
+    parser.add_argument('--components-dir',type=Path,default=HERE/'audit_components')
+    parser.add_argument('--owner-checkout',type=Path)
+    parser.add_argument('--scope',choices=('all','intra'),default='all')
+    parser.add_argument('--out-json',type=Path,required=True);parser.add_argument('--out-md',type=Path,required=True)
+    args=parser.parse_args()
+    try:
+        result=build(args.source_dir,args.components_dir,scope=args.scope,owner_checkout=args.owner_checkout)
+        for path in (args.out_json,args.out_md):
+            if path.exists():raise Stop('OUTPUT_ALREADY_EXISTS')
+            path.parent.mkdir(parents=True,exist_ok=True)
+        args.out_json.write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n')
+        args.out_md.write_text(render_markdown(result))
+        print(json.dumps({'ok':not result['blocker_codes'],'counts':result['counts'],'blockers':len(result['blocker_codes']),'review_codes':len(result['review_codes']),'no_sql_executed':True}))
+        return 2 if result['blocker_codes'] else 0
+    except Exception as error:
+        code=str(error) if isinstance(error,Stop) else 'PLAN_BLOCKED_REVIEW_INPUTS'
+        print(json.dumps({'ok':False,'code':code,'no_sql_executed':True}),file=sys.stderr);return 2
+if __name__=='__main__':raise SystemExit(main())

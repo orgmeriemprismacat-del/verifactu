@@ -1,3 +1,9 @@
+> **Referència actual:** [matriu de 95 taules / 903 camps](../../../documentacio/05-bases-de-dades/MIGRACIO-MATRIU-TAULES-CAMPS-2026-10-29.md)
+> i [procediment segons decisions/codi](../../../documentacio/05-bases-de-dades/MIGRACIO-CLASSIFICACIO-I-PROCEDIMENT-2026-10-29.md).
+> El pipeline classifica abans de generar dades. Inclou còpia administrativa guardada,
+> export actual de RBAC, cohorts comercials i paquet material per al builder UC011 existent.
+> Els talls anteriors següents conserven la seva evidència històrica.
+
 > **Tall actual — sis dumps recuperats i provats localment.** Vegeu
 > [auditoria i recomptes](../../../documentacio/05-bases-de-dades/MIGRACIO-AUDITORIA-SIS-DUMPS-2026-10-29.md)
 > i [procediment executable](../../../documentacio/05-bases-de-dades/MIGRACIO-PREPARACIO-EXECUTABLE-2026-10-29.md).

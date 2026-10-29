@@ -586,8 +586,10 @@
       "source_primary_key": [
         "ID"
       ],
-      "policy": "UC011_ECONOMIC_REVIEW_ONLY",
-      "automatic_data_write": false
+      "policy": "PRESERVE_PK_ADMINISTRATIVE_EVIDENCE",
+      "automatic_data_write": true,
+      "semantic_boundary": "Tutor/author remuneration administration only; never student payment_transaction, CHARGE, REFUND or fiscal event.",
+      "decision": "00-control/01-governanca/EXEC-MIGRACIO-CLASSIFICACIO-FONTS-2026-10-29-03.md"
     },
     {
       "source": "gestio.calendaris",
@@ -604,8 +606,10 @@
       "source_primary_key": [
         "ID"
       ],
-      "policy": "UC011_ECONOMIC_REVIEW_ONLY",
-      "automatic_data_write": false
+      "policy": "PRESERVE_PK_ADMINISTRATIVE_EVIDENCE",
+      "automatic_data_write": true,
+      "semantic_boundary": "Tutor/author remuneration administration only; never student payment_transaction, CHARGE, REFUND or fiscal event.",
+      "decision": "00-control/01-governanca/EXEC-MIGRACIO-CLASSIFICACIO-FONTS-2026-10-29-03.md"
     },
     {
       "source": "gestio.dates_cobraments",
@@ -613,8 +617,10 @@
       "source_primary_key": [
         "ID"
       ],
-      "policy": "UC011_ECONOMIC_REVIEW_ONLY",
-      "automatic_data_write": false
+      "policy": "PRESERVE_PK_ADMINISTRATIVE_EVIDENCE",
+      "automatic_data_write": true,
+      "semantic_boundary": "Tutor/author remuneration administration only; never student payment_transaction, CHARGE, REFUND or fiscal event.",
+      "decision": "00-control/01-governanca/EXEC-MIGRACIO-CLASSIFICACIO-FONTS-2026-10-29-03.md"
     },
     {
       "source": "gestio.estat",
@@ -956,7 +962,7 @@
       "mode": "PRESERVE_EXISTING_GROUP_DOCUMENT_BRIDGE",
       "identity": [
         "FACTURA_RELACIONADA",
-        "UUID_FACTURA"
+        "SIF_UUID_FACTURA"
       ],
       "reason": "group-document bridge is not a per-inscription entitlement"
     },
@@ -1009,5 +1015,6 @@
   "unknown_source_table_policy": "BLOCK_FOR_REVIEW",
   "ordinary_split_implementation": "prepare_four_db_migration.py + existing private generators + nonfiscal_batch_runner.py",
   "invoice_owner_pr": 870,
-  "mermaid_document": "documentacio/05-bases-de-dades/MIGRACIO-MODELS-ERD-2026-10-29.md"
+  "mermaid_document": "documentacio/05-bases-de-dades/MIGRACIO-MODELS-ERD-2026-10-29.md",
+  "classification_authority": "table_migration_plan.json + audit_components/*.json; inventory rules alone are not field-level acceptance"
 }

@@ -1,0 +1,1910 @@
+{
+  "domain": "GESTIO administrative copy and consumer routing",
+  "as_of": "2026-10-29",
+  "scope": "Ten non-invoice administrative tables; three remuneration tables are owned by economic audit component, not duplicated here.",
+  "review_method": "Read approved separation decision, canonical Intranet SQL and connection execution sites, immutable tutor source/reference consumers, and actual CREATE column definitions from both private snapshots. No database connection.",
+  "canonical_tutor_directory_state": "intranet-tutor contains only a text placeholder and no PHP or README; reference consumers are not falsely claimed as promoted canonical code.",
+  "source_rules": [
+    {
+      "source": "gestio.aobservacions",
+      "classification": "COPY",
+      "targets": [
+        "gestio_dev.aobservacions"
+      ],
+      "source_primary_key": [
+        "id"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1-2: administrative tables stay in GESTIO; no copy into WEB, same named GESTIO_DEV tables for controlled legacy processes."
+        },
+        {
+          "path": "gestio/database/schema-candidates/README.md",
+          "anchor_or_quote": "Responsabilitat: selected 14 administrative/historic tables and restricted GESTIO DSN; no new fiscal emission."
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Rules 1,2,5: preserve original PK, no overwrite divergent rows, offline pinned snapshots and resumable verification."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "intranet/Intranet.php:187",
+          "table": "aobservacions",
+          "operation": "SELECT",
+          "fields": [
+            "ID",
+            "observacio",
+            "data",
+            "qui",
+            "DNI",
+            "VISIBLE"
+          ],
+          "note": "Canonical query buscarObsGeneral; actual execution at :6782 uses LegacyConnexioWeb and the WEB connection, incompatible with approved GESTIO ownership."
+        },
+        {
+          "path": "intranet/Intranet.php:1023",
+          "table": "aobservacions",
+          "operation": "INSERT",
+          "fields": [
+            "dni",
+            "observacio",
+            "data",
+            "qui"
+          ],
+          "note": "Canonical insertObsGeneral executes at :6863 via LegacyConnexioWeb. Preserve historical dates, visibility and author; migration must not execute this writer."
+        },
+        {
+          "path": "intranet/LegacyConnexioWeb.php:24",
+          "table": "aobservacions",
+          "operation": "CONNECTION",
+          "fields": [],
+          "note": "Connection reads parametres-connexio-web.php. GESTIO routing is not already implemented merely because table is copied."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "id"
+          ],
+          "target": "gestio_dev.aobservacions",
+          "target_fields": [
+            "id"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "dni"
+          ],
+          "target": "gestio_dev.aobservacions",
+          "target_fields": [
+            "dni"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "observacio"
+          ],
+          "target": "gestio_dev.aobservacions",
+          "target_fields": [
+            "observacio"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "data"
+          ],
+          "target": "gestio_dev.aobservacions",
+          "target_fields": [
+            "data"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "qui"
+          ],
+          "target": "gestio_dev.aobservacions",
+          "target_fields": [
+            "qui"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "VISIBLE"
+          ],
+          "target": "gestio_dev.aobservacions",
+          "target_fields": [
+            "VISIBLE"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        }
+      ],
+      "historical_policy": "Copy approved administrative record exactly, including timestamps and encoded payloads, through additive missing-PK ETL; existing divergent rows REVIEW. Do not execute application side effects or infer fiscal/student payment events.",
+      "physical_schema_review": {
+        "source_columns": [
+          "id",
+          "dni",
+          "observacio",
+          "data",
+          "qui",
+          "VISIBLE"
+        ],
+        "destination_columns": [
+          "id",
+          "dni",
+          "observacio",
+          "data",
+          "qui",
+          "VISIBLE"
+        ],
+        "missing_source_columns": [],
+        "new_destination_columns": [],
+        "source_engine": "MyISAM",
+        "destination_engine_in_snapshot": "InnoDB",
+        "changed_column_declarations": {
+          "dni": {
+            "source": "varchar(10) COLLATE latin1_spanish_ci NOT NULL",
+            "destination": "varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL"
+          },
+          "observacio": {
+            "source": "longtext COLLATE latin1_spanish_ci NOT NULL",
+            "destination": "longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL"
+          },
+          "qui": {
+            "source": "varchar(10) COLLATE latin1_spanish_ci NOT NULL",
+            "destination": "varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL"
+          }
+        },
+        "interpretation": "Text converts from latin1_spanish_ci storage to approved UTF8MB4 storage without business normalization. Only estat has approved widening; no missing fields or approved one-to-many successor model for these tables."
+      },
+      "snapshot_counts": {
+        "source": 40,
+        "destination": 40,
+        "matching": 40
+      },
+      "open_items": [
+        "GESTIO_CONSUMER_ROUTING_MISSING: canonical Intranet uses LegacyConnexioWeb for this administrative table.",
+        "IDENTITY_WIDTH_REVIEW: dni remains VARCHAR(10), while WEB inscription documents may be VARCHAR(30); no automatic widening or identity merge is authorized by this copy map."
+      ]
+    },
+    {
+      "source": "gestio.calendaris",
+      "classification": "COPY",
+      "targets": [
+        "gestio_dev.calendaris"
+      ],
+      "source_primary_key": [
+        "id"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1-2: administrative tables stay in GESTIO; no copy into WEB, same named GESTIO_DEV tables for controlled legacy processes."
+        },
+        {
+          "path": "gestio/database/schema-candidates/README.md",
+          "anchor_or_quote": "Responsabilitat: selected 14 administrative/historic tables and restricted GESTIO DSN; no new fiscal emission."
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Rules 1,2,5: preserve original PK, no overwrite divergent rows, offline pinned snapshots and resumable verification."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "codi-drive/intranet-collaboradors/tutors/calendari/calendari.php:28",
+          "table": "calendaris",
+          "operation": "INSERT",
+          "fields": [
+            "codi",
+            "data",
+            "text"
+          ],
+          "note": "Reference-only legacy writer; queries :36 UPDATE text and :77 SELECT existing calendar by codi. No PHP calendar consumer promoted to canonical intranet-tutor directory."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "id"
+          ],
+          "target": "gestio_dev.calendaris",
+          "target_fields": [
+            "id"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "codi"
+          ],
+          "target": "gestio_dev.calendaris",
+          "target_fields": [
+            "codi"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "text"
+          ],
+          "target": "gestio_dev.calendaris",
+          "target_fields": [
+            "text"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "data"
+          ],
+          "target": "gestio_dev.calendaris",
+          "target_fields": [
+            "data"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        }
+      ],
+      "historical_policy": "Copy approved administrative record exactly, including timestamps and encoded payloads, through additive missing-PK ETL; existing divergent rows REVIEW. Do not execute application side effects or infer fiscal/student payment events.",
+      "physical_schema_review": {
+        "source_columns": [
+          "id",
+          "codi",
+          "text",
+          "data"
+        ],
+        "destination_columns": [
+          "id",
+          "codi",
+          "text",
+          "data"
+        ],
+        "missing_source_columns": [],
+        "new_destination_columns": [],
+        "source_engine": "MyISAM",
+        "destination_engine_in_snapshot": "InnoDB",
+        "changed_column_declarations": {
+          "codi": {
+            "source": "varchar(15) COLLATE latin1_spanish_ci NOT NULL",
+            "destination": "varchar(15) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL"
+          },
+          "text": {
+            "source": "text COLLATE latin1_spanish_ci NOT NULL",
+            "destination": "text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL"
+          }
+        },
+        "interpretation": "Text converts from latin1_spanish_ci storage to approved UTF8MB4 storage without business normalization. Only estat has approved widening; no missing fields or approved one-to-many successor model for these tables."
+      },
+      "snapshot_counts": {
+        "source": 146394,
+        "destination": 145523,
+        "matching": 145523,
+        "missing": 871
+      },
+      "open_items": [
+        "TUTOR_CONSUMER_NOT_PROMOTED: intranet-tutor contains no PHP; original/codi-drive implementation remains reference-only.",
+        "COURSE_REFERENCE_CROSS_DOMAIN: codi is a literal course code; validate against WEB course catalog without cross-server FK or renumbering."
+      ]
+    },
+    {
+      "source": "gestio.estat",
+      "classification": "COPY",
+      "targets": [
+        "gestio_dev.estat"
+      ],
+      "source_primary_key": [
+        "ID"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1-2: administrative tables stay in GESTIO; no copy into WEB, same named GESTIO_DEV tables for controlled legacy processes."
+        },
+        {
+          "path": "gestio/database/schema-candidates/README.md",
+          "anchor_or_quote": "Responsabilitat: selected 14 administrative/historic tables and restricted GESTIO DSN; no new fiscal emission."
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Rules 1,2,5: preserve original PK, no overwrite divergent rows, offline pinned snapshots and resumable verification."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "original/intranet-tutor/cobraments/estat-laboral.php:69",
+          "table": "estat",
+          "operation": "INSERT",
+          "fields": [
+            "DNI",
+            "SITUACIO",
+            "DATA",
+            "OBSERVACIONS"
+          ],
+          "note": "Reference-only employment-history writer. Reads personal from WEB on same old connection before INSERT estat; new architecture requires separate restricted WEB/GESTIO readers/writers."
+        },
+        {
+          "path": "original/intranet-tutor/cobraments/inc/cobraments.php:1517",
+          "table": "estat",
+          "operation": "SELECT",
+          "fields": [
+            "SITUACIO",
+            "DATA",
+            "OBSERVACIONS"
+          ],
+          "note": "Employment status history used by tutor remuneration calculation; not student payment history."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID"
+          ],
+          "target": "gestio_dev.estat",
+          "target_fields": [
+            "ID"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "DNI"
+          ],
+          "target": "gestio_dev.estat",
+          "target_fields": [
+            "DNI"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "SITUACIO"
+          ],
+          "target": "gestio_dev.estat",
+          "target_fields": [
+            "SITUACIO"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "DATA"
+          ],
+          "target": "gestio_dev.estat",
+          "target_fields": [
+            "DATA"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "observacions"
+          ],
+          "target": "gestio_dev.estat",
+          "target_fields": [
+            "observacions"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        }
+      ],
+      "historical_policy": "Copy approved administrative record exactly, including timestamps and encoded payloads, through additive missing-PK ETL; existing divergent rows REVIEW. Do not execute application side effects or infer fiscal/student payment events.",
+      "physical_schema_review": {
+        "source_columns": [
+          "ID",
+          "DNI",
+          "SITUACIO",
+          "DATA",
+          "observacions"
+        ],
+        "destination_columns": [
+          "ID",
+          "DNI",
+          "SITUACIO",
+          "DATA",
+          "observacions"
+        ],
+        "missing_source_columns": [],
+        "new_destination_columns": [],
+        "source_engine": "MyISAM",
+        "destination_engine_in_snapshot": "MyISAM",
+        "changed_column_declarations": {
+          "DNI": {
+            "source": "varchar(9) COLLATE latin1_spanish_ci NOT NULL",
+            "destination": "varchar(20) NOT NULL"
+          },
+          "SITUACIO": {
+            "source": "varchar(30) COLLATE latin1_spanish_ci NOT NULL",
+            "destination": "varchar(400) NOT NULL"
+          },
+          "observacions": {
+            "source": "varchar(254) COLLATE latin1_spanish_ci DEFAULT NULL",
+            "destination": "text CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci"
+          }
+        },
+        "interpretation": "Text converts from latin1_spanish_ci storage to approved UTF8MB4 storage without business normalization. Only estat has approved widening; no missing fields or approved one-to-many successor model for these tables."
+      },
+      "snapshot_counts": {
+        "source": 371,
+        "destination": 371,
+        "matching": 371
+      },
+      "open_items": [
+        "TUTOR_CONSUMER_NOT_PROMOTED: employment-history form requires separate WEB personal read and GESTIO estat write/API.",
+        "ENGINE_PRECONDITION: real destination is MyISAM; run guarded prepare_gestio_estat_engine.py before transactional backfill."
+      ]
+    },
+    {
+      "source": "gestio.informe_tutor",
+      "classification": "COPY",
+      "targets": [
+        "gestio_dev.informe_tutor"
+      ],
+      "source_primary_key": [
+        "id"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1-2: administrative tables stay in GESTIO; no copy into WEB, same named GESTIO_DEV tables for controlled legacy processes."
+        },
+        {
+          "path": "gestio/database/schema-candidates/README.md",
+          "anchor_or_quote": "Responsabilitat: selected 14 administrative/historic tables and restricted GESTIO DSN; no new fiscal emission."
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Rules 1,2,5: preserve original PK, no overwrite divergent rows, offline pinned snapshots and resumable verification."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "original/intranet-tutor/informes/veu.php:89",
+          "table": "informe_tutor",
+          "operation": "SELECT",
+          "fields": [
+            "codic",
+            "guardat",
+            "finalitzat"
+          ],
+          "note": "Reference-only report joins cursos by codic=id_Curs on one legacy connection; cursos belongs to WEB and report to GESTIO."
+        },
+        {
+          "path": "original/intranet-tutor/informes/veu.php:1083",
+          "table": "informe_tutor",
+          "operation": "INSERT",
+          "fields": [
+            "codic",
+            "finalitzat",
+            "radios",
+            "expectatives",
+            "mes_debat",
+            "menys_debat",
+            "observacions",
+            "dubtes",
+            "incidencies",
+            "enquesta",
+            "valoracions",
+            "millores",
+            "comentaris"
+          ],
+          "note": "Reference-only serialized report fields; preserve exact field values and dates, no approved normalized successor report model."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "id"
+          ],
+          "target": "gestio_dev.informe_tutor",
+          "target_fields": [
+            "id"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "codic"
+          ],
+          "target": "gestio_dev.informe_tutor",
+          "target_fields": [
+            "codic"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "guardat"
+          ],
+          "target": "gestio_dev.informe_tutor",
+          "target_fields": [
+            "guardat"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "finalitzat"
+          ],
+          "target": "gestio_dev.informe_tutor",
+          "target_fields": [
+            "finalitzat"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "radios"
+          ],
+          "target": "gestio_dev.informe_tutor",
+          "target_fields": [
+            "radios"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "expectatives"
+          ],
+          "target": "gestio_dev.informe_tutor",
+          "target_fields": [
+            "expectatives"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "mes_debat"
+          ],
+          "target": "gestio_dev.informe_tutor",
+          "target_fields": [
+            "mes_debat"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "menys_debat"
+          ],
+          "target": "gestio_dev.informe_tutor",
+          "target_fields": [
+            "menys_debat"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "observacions"
+          ],
+          "target": "gestio_dev.informe_tutor",
+          "target_fields": [
+            "observacions"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "dubtes"
+          ],
+          "target": "gestio_dev.informe_tutor",
+          "target_fields": [
+            "dubtes"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "incidencies"
+          ],
+          "target": "gestio_dev.informe_tutor",
+          "target_fields": [
+            "incidencies"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "enquesta"
+          ],
+          "target": "gestio_dev.informe_tutor",
+          "target_fields": [
+            "enquesta"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "valoracions"
+          ],
+          "target": "gestio_dev.informe_tutor",
+          "target_fields": [
+            "valoracions"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "millores"
+          ],
+          "target": "gestio_dev.informe_tutor",
+          "target_fields": [
+            "millores"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "comentaris"
+          ],
+          "target": "gestio_dev.informe_tutor",
+          "target_fields": [
+            "comentaris"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        }
+      ],
+      "historical_policy": "Copy approved administrative record exactly, including timestamps and encoded payloads, through additive missing-PK ETL; existing divergent rows REVIEW. Do not execute application side effects or infer fiscal/student payment events.",
+      "physical_schema_review": {
+        "source_columns": [
+          "id",
+          "codic",
+          "guardat",
+          "finalitzat",
+          "radios",
+          "expectatives",
+          "mes_debat",
+          "menys_debat",
+          "observacions",
+          "dubtes",
+          "incidencies",
+          "enquesta",
+          "valoracions",
+          "millores",
+          "comentaris"
+        ],
+        "destination_columns": [
+          "id",
+          "codic",
+          "guardat",
+          "finalitzat",
+          "radios",
+          "expectatives",
+          "mes_debat",
+          "menys_debat",
+          "observacions",
+          "dubtes",
+          "incidencies",
+          "enquesta",
+          "valoracions",
+          "millores",
+          "comentaris"
+        ],
+        "missing_source_columns": [],
+        "new_destination_columns": [],
+        "source_engine": "MyISAM",
+        "destination_engine_in_snapshot": "InnoDB",
+        "changed_column_declarations": {
+          "codic": {
+            "source": "varchar(15) COLLATE latin1_spanish_ci NOT NULL",
+            "destination": "varchar(15) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL"
+          },
+          "radios": {
+            "source": "varchar(120) COLLATE latin1_spanish_ci DEFAULT NULL",
+            "destination": "varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL"
+          },
+          "expectatives": {
+            "source": "text COLLATE latin1_spanish_ci",
+            "destination": "text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+          },
+          "mes_debat": {
+            "source": "text COLLATE latin1_spanish_ci",
+            "destination": "text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+          },
+          "menys_debat": {
+            "source": "text COLLATE latin1_spanish_ci",
+            "destination": "text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+          },
+          "observacions": {
+            "source": "text COLLATE latin1_spanish_ci",
+            "destination": "text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+          },
+          "dubtes": {
+            "source": "text COLLATE latin1_spanish_ci",
+            "destination": "text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+          },
+          "incidencies": {
+            "source": "text COLLATE latin1_spanish_ci",
+            "destination": "text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+          },
+          "enquesta": {
+            "source": "text COLLATE latin1_spanish_ci",
+            "destination": "text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+          },
+          "valoracions": {
+            "source": "text COLLATE latin1_spanish_ci",
+            "destination": "text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+          },
+          "millores": {
+            "source": "text COLLATE latin1_spanish_ci",
+            "destination": "text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+          },
+          "comentaris": {
+            "source": "text COLLATE latin1_spanish_ci",
+            "destination": "text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+          }
+        },
+        "interpretation": "Text converts from latin1_spanish_ci storage to approved UTF8MB4 storage without business normalization. Only estat has approved widening; no missing fields or approved one-to-many successor model for these tables."
+      },
+      "snapshot_counts": {
+        "source": 3245,
+        "destination": 3240,
+        "matching": 3238,
+        "changed_existing": 2,
+        "missing": 5
+      },
+      "open_items": [
+        "TUTOR_CONSUMER_NOT_PROMOTED: report readers/writers not present in canonical intranet-tutor.",
+        "CROSS_DOMAIN_JOIN_REVIEW: source report joins cursos on same connection; split connection/API required after table ownership separation.",
+        "DIVERGENCE_REVIEW: 2 existing reports differ; no overwrite and their table remains gated."
+      ]
+    },
+    {
+      "source": "gestio.intranet",
+      "classification": "COPY_AND_DERIVE",
+      "targets": [
+        "gestio_dev.intranet"
+      ],
+      "source_primary_key": [
+        "id"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1-2: administrative tables stay in GESTIO; no copy into WEB, same named GESTIO_DEV tables for controlled legacy processes."
+        },
+        {
+          "path": "gestio/database/schema-candidates/README.md",
+          "anchor_or_quote": "Responsabilitat: selected 14 administrative/historic tables and restricted GESTIO DSN; no new fiscal emission."
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Rules 1,2,5: preserve original PK, no overwrite divergent rows, offline pinned snapshots and resumable verification."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "codi-drive/old-intranet/intranet/acces_extern.php:13",
+          "table": "intranet",
+          "operation": "SELECT",
+          "fields": [
+            "Nom",
+            "rol",
+            "usuari",
+            "contrasenya"
+          ],
+          "note": "Obsolete reference authentication uses MD5 comparison. Administrative archival copy only; never reactivate login, infer intra.usuaris identity or create RBAC grants from legacy rol strings."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "id"
+          ],
+          "target": "gestio_dev.intranet",
+          "target_fields": [
+            "id"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "Nom"
+          ],
+          "target": "gestio_dev.intranet",
+          "target_fields": [
+            "Nom"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "usuari"
+          ],
+          "target": "gestio_dev.intranet",
+          "target_fields": [
+            "usuari"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "rol"
+          ],
+          "target": "gestio_dev.intranet",
+          "target_fields": [
+            "rol"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "descripcio"
+          ],
+          "target": "gestio_dev.intranet",
+          "target_fields": [
+            "descripcio"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "user"
+          ],
+          "target": "gestio_dev.intranet",
+          "target_fields": [
+            "user"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "altres"
+          ],
+          "target": "gestio_dev.intranet",
+          "target_fields": [
+            "altres"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "contrasenya"
+          ],
+          "target": "gestio_dev.intranet",
+          "target_fields": [
+            "contrasenya"
+          ],
+          "rule": "PROJECT_CONSTANT_EMPTY_STRING_FOR_DEV_WITH_EXISTING_DIVERGENCE_REVIEW",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py; nonfiscal_batch_runner.source_records credential guard",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve legacy archive identity without reactivating old credentials. Existing nonempty destination passwords are REVIEW; never overwrite."
+        }
+      ],
+      "historical_policy": "Copy approved administrative record exactly, including timestamps and encoded payloads, through additive missing-PK ETL; existing divergent rows REVIEW. Do not execute application side effects or infer fiscal/student payment events.",
+      "physical_schema_review": {
+        "source_columns": [
+          "id",
+          "Nom",
+          "usuari",
+          "contrasenya",
+          "rol",
+          "descripcio",
+          "user",
+          "altres"
+        ],
+        "destination_columns": [
+          "id",
+          "Nom",
+          "usuari",
+          "contrasenya",
+          "rol",
+          "descripcio",
+          "user",
+          "altres"
+        ],
+        "missing_source_columns": [],
+        "new_destination_columns": [],
+        "source_engine": "MyISAM",
+        "destination_engine_in_snapshot": "InnoDB",
+        "changed_column_declarations": {
+          "Nom": {
+            "source": "text COLLATE latin1_spanish_ci NOT NULL",
+            "destination": "text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL"
+          },
+          "contrasenya": {
+            "source": "varchar(50) COLLATE latin1_spanish_ci DEFAULT NULL",
+            "destination": "varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL"
+          },
+          "rol": {
+            "source": "varchar(15) COLLATE latin1_spanish_ci NOT NULL",
+            "destination": "varchar(15) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL"
+          },
+          "descripcio": {
+            "source": "varchar(200) COLLATE latin1_spanish_ci NOT NULL",
+            "destination": "varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL"
+          },
+          "user": {
+            "source": "varchar(15) COLLATE latin1_spanish_ci DEFAULT NULL",
+            "destination": "varchar(15) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL"
+          },
+          "altres": {
+            "source": "text COLLATE latin1_spanish_ci NOT NULL",
+            "destination": "text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL"
+          }
+        },
+        "interpretation": "Text converts from latin1_spanish_ci storage to approved UTF8MB4 storage without business normalization. Only estat has approved widening; no missing fields or approved one-to-many successor model for these tables."
+      },
+      "snapshot_counts": {
+        "source": 44,
+        "destination": 44,
+        "changed_existing": 44
+      },
+      "open_items": [
+        "ARCHIVAL_IDENTITY_ONLY: old account id/usuari/rol does not prove identity or permissions in intra_dev.usuaris.",
+        "EXISTING_PASSWORD_DIVERGENCE: all 44 existing rows still have original password content; inert desired projection remains REVIEW, never UPDATE.",
+        "OBSOLETE_AUTHENTICATION_NOT_PROMOTED: MD5 legacy login must not be activated from the copied archive."
+      ]
+    },
+    {
+      "source": "gestio.mailing_centres",
+      "classification": "COPY",
+      "targets": [
+        "gestio_dev.mailing_centres"
+      ],
+      "source_primary_key": [
+        "id"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1-2: administrative tables stay in GESTIO; no copy into WEB, same named GESTIO_DEV tables for controlled legacy processes."
+        },
+        {
+          "path": "gestio/database/schema-candidates/README.md",
+          "anchor_or_quote": "Responsabilitat: selected 14 administrative/historic tables and restricted GESTIO DSN; no new fiscal emission."
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Rules 1,2,5: preserve original PK, no overwrite divergent rows, offline pinned snapshots and resumable verification."
+        }
+      ],
+      "consumer_evidence": [],
+      "field_rules": [
+        {
+          "source_fields": [
+            "id"
+          ],
+          "target": "gestio_dev.mailing_centres",
+          "target_fields": [
+            "id"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "mail"
+          ],
+          "target": "gestio_dev.mailing_centres",
+          "target_fields": [
+            "mail"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        }
+      ],
+      "historical_policy": "Copy approved administrative record exactly, including timestamps and encoded payloads, through additive missing-PK ETL; existing divergent rows REVIEW. Do not execute application side effects or infer fiscal/student payment events.",
+      "physical_schema_review": {
+        "source_columns": [
+          "id",
+          "mail"
+        ],
+        "destination_columns": [
+          "id",
+          "mail"
+        ],
+        "missing_source_columns": [],
+        "new_destination_columns": [],
+        "source_engine": "MyISAM",
+        "destination_engine_in_snapshot": "InnoDB",
+        "changed_column_declarations": {
+          "mail": {
+            "source": "varchar(100) COLLATE latin1_spanish_ci NOT NULL",
+            "destination": "varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL"
+          }
+        },
+        "interpretation": "Text converts from latin1_spanish_ci storage to approved UTF8MB4 storage without business normalization. Only estat has approved widening; no missing fields or approved one-to-many successor model for these tables."
+      },
+      "snapshot_counts": {
+        "source": 5567,
+        "destination": 5567,
+        "matching": 5561,
+        "changed_existing": 6
+      },
+      "open_items": [
+        "NO_PHP_CONSUMER_FOUND: literal table reference absent across canonical PHP, original and codi-drive PHP searches; retention is justified by explicit 14-table ownership decision, not a claim of a verified active consumer.",
+        "NO_OUTBOUND_MAIL: copying addresses does not authorize sending, subscription changes or inferred consent."
+      ]
+    },
+    {
+      "source": "gestio.mailing_trobades",
+      "classification": "COPY",
+      "targets": [
+        "gestio_dev.mailing_trobades"
+      ],
+      "source_primary_key": [
+        "ID"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1-2: administrative tables stay in GESTIO; no copy into WEB, same named GESTIO_DEV tables for controlled legacy processes."
+        },
+        {
+          "path": "gestio/database/schema-candidates/README.md",
+          "anchor_or_quote": "Responsabilitat: selected 14 administrative/historic tables and restricted GESTIO DSN; no new fiscal emission."
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Rules 1,2,5: preserve original PK, no overwrite divergent rows, offline pinned snapshots and resumable verification."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "intranet/Intranet.php:531",
+          "table": "mailing_trobades",
+          "operation": "SELECT",
+          "fields": [
+            "EMAIL",
+            "ID_TROBADA",
+            "ENVIAT"
+          ],
+          "note": "Canonical obtInscTrob returns event mailing recipients, executed with LegacyConnexioWeb at :31581 and :31779. GESTIO routing missing."
+        },
+        {
+          "path": "intranet/Intranet.php:534",
+          "table": "mailing_trobades",
+          "operation": "UPDATE",
+          "fields": [
+            "ENVIAT",
+            "EMAIL",
+            "ID_TROBADA"
+          ],
+          "note": "Canonical updMailTrob updates already-sent status. Migration copies ENVIAT literally and must never send a mailing or requeue historical recipients."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID"
+          ],
+          "target": "gestio_dev.mailing_trobades",
+          "target_fields": [
+            "ID"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "ID_TROBADA"
+          ],
+          "target": "gestio_dev.mailing_trobades",
+          "target_fields": [
+            "ID_TROBADA"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "EMAIL"
+          ],
+          "target": "gestio_dev.mailing_trobades",
+          "target_fields": [
+            "EMAIL"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "ENVIAT"
+          ],
+          "target": "gestio_dev.mailing_trobades",
+          "target_fields": [
+            "ENVIAT"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "ANTIBUG"
+          ],
+          "target": "gestio_dev.mailing_trobades",
+          "target_fields": [
+            "ANTIBUG"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        }
+      ],
+      "historical_policy": "Copy approved administrative record exactly, including timestamps and encoded payloads, through additive missing-PK ETL; existing divergent rows REVIEW. Do not execute application side effects or infer fiscal/student payment events.",
+      "physical_schema_review": {
+        "source_columns": [
+          "ID",
+          "ID_TROBADA",
+          "EMAIL",
+          "ENVIAT",
+          "ANTIBUG"
+        ],
+        "destination_columns": [
+          "ID",
+          "ID_TROBADA",
+          "EMAIL",
+          "ENVIAT",
+          "ANTIBUG"
+        ],
+        "missing_source_columns": [],
+        "new_destination_columns": [],
+        "source_engine": "MyISAM",
+        "destination_engine_in_snapshot": "InnoDB",
+        "changed_column_declarations": {
+          "EMAIL": {
+            "source": "varchar(255) COLLATE latin1_spanish_ci NOT NULL",
+            "destination": "varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL"
+          }
+        },
+        "interpretation": "Text converts from latin1_spanish_ci storage to approved UTF8MB4 storage without business normalization. Only estat has approved widening; no missing fields or approved one-to-many successor model for these tables."
+      },
+      "snapshot_counts": {
+        "source": 1616,
+        "destination": 1616,
+        "matching": 1616
+      },
+      "open_items": [
+        "GESTIO_CONSUMER_ROUTING_MISSING: canonical Intranet uses the WEB connection for recipient/sent-state queries.",
+        "NO_OUTBOUND_MAIL: preserve ENVIAT and ANTIBUG; never replay the old mailing writer during import."
+      ]
+    },
+    {
+      "source": "gestio.mesos",
+      "classification": "COPY",
+      "targets": [
+        "gestio_dev.mesos"
+      ],
+      "source_primary_key": [
+        "id"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1-2: administrative tables stay in GESTIO; no copy into WEB, same named GESTIO_DEV tables for controlled legacy processes."
+        },
+        {
+          "path": "gestio/database/schema-candidates/README.md",
+          "anchor_or_quote": "Responsabilitat: selected 14 administrative/historic tables and restricted GESTIO DSN; no new fiscal emission."
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Rules 1,2,5: preserve original PK, no overwrite divergent rows, offline pinned snapshots and resumable verification."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "codi-drive/old-intranet/intranet/inc/funcions_strings.php:72",
+          "table": "mesos",
+          "operation": "SELECT",
+          "fields": [
+            "nom",
+            "minusc",
+            "id"
+          ],
+          "note": "Reference-only month-label lookup uses original id; do not rebuild IDs from translated month names."
+        },
+        {
+          "path": "original/intranet-tutor/revisions/ajax/mostrarTaula.php:124",
+          "table": "mesos",
+          "operation": "JOIN",
+          "fields": [
+            "num"
+          ],
+          "note": "Reference-only join with WEB courses/enrollments via m.num=i.MES requires application-side join or restricted services after physical separation."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "id"
+          ],
+          "target": "gestio_dev.mesos",
+          "target_fields": [
+            "id"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "nom"
+          ],
+          "target": "gestio_dev.mesos",
+          "target_fields": [
+            "nom"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "num"
+          ],
+          "target": "gestio_dev.mesos",
+          "target_fields": [
+            "num"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "minusc"
+          ],
+          "target": "gestio_dev.mesos",
+          "target_fields": [
+            "minusc"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        }
+      ],
+      "historical_policy": "Copy approved administrative record exactly, including timestamps and encoded payloads, through additive missing-PK ETL; existing divergent rows REVIEW. Do not execute application side effects or infer fiscal/student payment events.",
+      "physical_schema_review": {
+        "source_columns": [
+          "id",
+          "nom",
+          "num",
+          "minusc"
+        ],
+        "destination_columns": [
+          "id",
+          "nom",
+          "num",
+          "minusc"
+        ],
+        "missing_source_columns": [],
+        "new_destination_columns": [],
+        "source_engine": "MyISAM",
+        "destination_engine_in_snapshot": "InnoDB",
+        "changed_column_declarations": {
+          "nom": {
+            "source": "text COLLATE latin1_spanish_ci NOT NULL",
+            "destination": "text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL"
+          },
+          "num": {
+            "source": "varchar(2) COLLATE latin1_spanish_ci NOT NULL",
+            "destination": "varchar(2) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL"
+          },
+          "minusc": {
+            "source": "varchar(10) COLLATE latin1_spanish_ci NOT NULL",
+            "destination": "varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL"
+          }
+        },
+        "interpretation": "Text converts from latin1_spanish_ci storage to approved UTF8MB4 storage without business normalization. Only estat has approved widening; no missing fields or approved one-to-many successor model for these tables."
+      },
+      "snapshot_counts": {
+        "source": 12,
+        "destination": 12,
+        "matching": 12
+      },
+      "open_items": [
+        "TUTOR_CONSUMER_NOT_PROMOTED: month-label readers exist only in immutable/reference trees.",
+        "CROSS_DOMAIN_JOIN_REVIEW: courses and inscriptions are WEB while month lookup is GESTIO; do not require a cross-server SQL join."
+      ]
+    },
+    {
+      "source": "gestio.revisio_tutor",
+      "classification": "COPY",
+      "targets": [
+        "gestio_dev.revisio_tutor"
+      ],
+      "source_primary_key": [
+        "id"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1-2: administrative tables stay in GESTIO; no copy into WEB, same named GESTIO_DEV tables for controlled legacy processes."
+        },
+        {
+          "path": "gestio/database/schema-candidates/README.md",
+          "anchor_or_quote": "Responsabilitat: selected 14 administrative/historic tables and restricted GESTIO DSN; no new fiscal emission."
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Rules 1,2,5: preserve original PK, no overwrite divergent rows, offline pinned snapshots and resumable verification."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "original/intranet-tutor/revisions/ajax/saveApartat.php:16",
+          "table": "revisio_tutor",
+          "operation": "SELECT",
+          "fields": [
+            "guardat",
+            "finalitzat",
+            "codic"
+          ],
+          "note": "Reference-only review editor uses WEB ConnexioWeb, not a promoted GESTIO consumer."
+        },
+        {
+          "path": "original/intranet-tutor/revisions/ajax/saveApartat.php:30",
+          "table": "revisio_tutor",
+          "operation": "UPDATE",
+          "fields": [
+            "codic",
+            "guardat"
+          ],
+          "note": "Dynamic encoded review field update; preserve [REV]/[INC_XX] payload strings, do not invent events or normalize to new business entities without approved contract."
+        },
+        {
+          "path": "original/intranet-tutor/revisions/ajax/mostrarTaula.php:20",
+          "table": "revisio_tutor",
+          "operation": "SELECT",
+          "fields": [
+            "guardat",
+            "finalitzat",
+            "revisat",
+            "INC_GENERAL",
+            "INC_LECTURES",
+            "INC_MEDIATECA",
+            "INC_BIBLIO",
+            "INC_ALTRES",
+            "codic"
+          ],
+          "note": "Reference-only reader decodes [REV] and [INC_XX] markers. Exact field retention is required by existing consumer."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "id"
+          ],
+          "target": "gestio_dev.revisio_tutor",
+          "target_fields": [
+            "id"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "codic"
+          ],
+          "target": "gestio_dev.revisio_tutor",
+          "target_fields": [
+            "codic"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "guardat"
+          ],
+          "target": "gestio_dev.revisio_tutor",
+          "target_fields": [
+            "guardat"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "finalitzat"
+          ],
+          "target": "gestio_dev.revisio_tutor",
+          "target_fields": [
+            "finalitzat"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "revisat"
+          ],
+          "target": "gestio_dev.revisio_tutor",
+          "target_fields": [
+            "revisat"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "incidencies"
+          ],
+          "target": "gestio_dev.revisio_tutor",
+          "target_fields": [
+            "incidencies"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "incidencies_corregides"
+          ],
+          "target": "gestio_dev.revisio_tutor",
+          "target_fields": [
+            "incidencies_corregides"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "INC_GENERAL"
+          ],
+          "target": "gestio_dev.revisio_tutor",
+          "target_fields": [
+            "INC_GENERAL"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "INC_LECTURES"
+          ],
+          "target": "gestio_dev.revisio_tutor",
+          "target_fields": [
+            "INC_LECTURES"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "INC_MEDIATECA"
+          ],
+          "target": "gestio_dev.revisio_tutor",
+          "target_fields": [
+            "INC_MEDIATECA"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "INC_BIBLIO"
+          ],
+          "target": "gestio_dev.revisio_tutor",
+          "target_fields": [
+            "INC_BIBLIO"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "INC_ALTRES"
+          ],
+          "target": "gestio_dev.revisio_tutor",
+          "target_fields": [
+            "INC_ALTRES"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        }
+      ],
+      "historical_policy": "Copy approved administrative record exactly, including timestamps and encoded payloads, through additive missing-PK ETL; existing divergent rows REVIEW. Do not execute application side effects or infer fiscal/student payment events.",
+      "physical_schema_review": {
+        "source_columns": [
+          "id",
+          "codic",
+          "guardat",
+          "finalitzat",
+          "revisat",
+          "incidencies",
+          "incidencies_corregides",
+          "INC_GENERAL",
+          "INC_LECTURES",
+          "INC_MEDIATECA",
+          "INC_BIBLIO",
+          "INC_ALTRES"
+        ],
+        "destination_columns": [
+          "id",
+          "codic",
+          "guardat",
+          "finalitzat",
+          "revisat",
+          "incidencies",
+          "incidencies_corregides",
+          "INC_GENERAL",
+          "INC_LECTURES",
+          "INC_MEDIATECA",
+          "INC_BIBLIO",
+          "INC_ALTRES"
+        ],
+        "missing_source_columns": [],
+        "new_destination_columns": [],
+        "source_engine": "MyISAM",
+        "destination_engine_in_snapshot": "InnoDB",
+        "changed_column_declarations": {
+          "codic": {
+            "source": "varchar(15) COLLATE latin1_spanish_ci NOT NULL",
+            "destination": "varchar(15) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL"
+          },
+          "revisat": {
+            "source": "text COLLATE latin1_spanish_ci",
+            "destination": "text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+          },
+          "incidencies": {
+            "source": "text COLLATE latin1_spanish_ci",
+            "destination": "text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+          },
+          "INC_GENERAL": {
+            "source": "text COLLATE latin1_spanish_ci NOT NULL",
+            "destination": "text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL"
+          },
+          "INC_LECTURES": {
+            "source": "text COLLATE latin1_spanish_ci NOT NULL",
+            "destination": "text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL"
+          },
+          "INC_MEDIATECA": {
+            "source": "text COLLATE latin1_spanish_ci NOT NULL",
+            "destination": "text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL"
+          },
+          "INC_BIBLIO": {
+            "source": "text COLLATE latin1_spanish_ci NOT NULL",
+            "destination": "text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL"
+          },
+          "INC_ALTRES": {
+            "source": "text COLLATE latin1_spanish_ci NOT NULL",
+            "destination": "text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL"
+          }
+        },
+        "interpretation": "Text converts from latin1_spanish_ci storage to approved UTF8MB4 storage without business normalization. Only estat has approved widening; no missing fields or approved one-to-many successor model for these tables."
+      },
+      "snapshot_counts": {
+        "source": 2032,
+        "destination": 2031,
+        "matching": 2031,
+        "missing": 1
+      },
+      "open_items": [
+        "TUTOR_CONSUMER_NOT_PROMOTED: review readers/writers exist only in immutable/reference trees.",
+        "ENCODED_TEXT_PRESERVED: [REV] and [INC_XX] are existing payload syntax, not evidence of a newly approved split into another schema."
+      ]
+    },
+    {
+      "source": "gestio.suspesos",
+      "classification": "COPY",
+      "targets": [
+        "gestio_dev.suspesos"
+      ],
+      "source_primary_key": [
+        "ids"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1-2: administrative tables stay in GESTIO; no copy into WEB, same named GESTIO_DEV tables for controlled legacy processes."
+        },
+        {
+          "path": "gestio/database/schema-candidates/README.md",
+          "anchor_or_quote": "Responsabilitat: selected 14 administrative/historic tables and restricted GESTIO DSN; no new fiscal emission."
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Rules 1,2,5: preserve original PK, no overwrite divergent rows, offline pinned snapshots and resumable verification."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "intranet/Intranet.php:881",
+          "table": "suspesos",
+          "operation": "JOIN",
+          "fields": [
+            "seguiment",
+            "codicurs",
+            "usuari"
+          ],
+          "note": "Canonical cnsSeguimentNoAprove joins cursos.id_Curs to suspesos.codicurs and executes through $conWeb at :25888. Cross-domain consumer adaptation required; not a reason to duplicate suspesos into WEB."
+        },
+        {
+          "path": "original/intranet-tutor/informes/veu.php:150",
+          "table": "suspesos",
+          "operation": "INSERT",
+          "fields": [
+            "codicurs",
+            "usuari",
+            "seguiment"
+          ],
+          "note": "Reference-only tutor report writes follow-up notes separately from report; two existing source tables remain two copies, not an inferred new split."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ids"
+          ],
+          "target": "gestio_dev.suspesos",
+          "target_fields": [
+            "ids"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "codicurs"
+          ],
+          "target": "gestio_dev.suspesos",
+          "target_fields": [
+            "codicurs"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "usuari"
+          ],
+          "target": "gestio_dev.suspesos",
+          "target_fields": [
+            "usuari"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        },
+        {
+          "source_fields": [
+            "seguiment"
+          ],
+          "target": "gestio_dev.suspesos",
+          "target_fields": [
+            "seguiment"
+          ],
+          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+        }
+      ],
+      "historical_policy": "Copy approved administrative record exactly, including timestamps and encoded payloads, through additive missing-PK ETL; existing divergent rows REVIEW. Do not execute application side effects or infer fiscal/student payment events.",
+      "physical_schema_review": {
+        "source_columns": [
+          "ids",
+          "codicurs",
+          "usuari",
+          "seguiment"
+        ],
+        "destination_columns": [
+          "ids",
+          "codicurs",
+          "usuari",
+          "seguiment"
+        ],
+        "missing_source_columns": [],
+        "new_destination_columns": [],
+        "source_engine": "MyISAM",
+        "destination_engine_in_snapshot": "InnoDB",
+        "changed_column_declarations": {
+          "codicurs": {
+            "source": "varchar(13) COLLATE latin1_spanish_ci NOT NULL",
+            "destination": "varchar(13) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL"
+          },
+          "seguiment": {
+            "source": "text COLLATE latin1_spanish_ci NOT NULL",
+            "destination": "text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL"
+          }
+        },
+        "interpretation": "Text converts from latin1_spanish_ci storage to approved UTF8MB4 storage without business normalization. Only estat has approved widening; no missing fields or approved one-to-many successor model for these tables."
+      },
+      "snapshot_counts": {
+        "source": 4226,
+        "destination": 4226,
+        "matching": 4226
+      },
+      "open_items": [
+        "GESTIO_CONSUMER_ROUTING_MISSING: canonical Intranet joins this administrative table to WEB cursos through one WEB connection.",
+        "COURSE_REFERENCE_WIDTH_REVIEW: codicurs VARCHAR(13) versus cursos.id_Curs VARCHAR(15); historic values are copied literally, future width/identity policy needs explicit contract."
+      ]
+    }
+  ],
+  "new_tables_policy": [],
+  "cross_domain_contracts": [
+    {
+      "id": "GESTIO_WEB_ADMIN_LOOKUPS",
+      "source_tables": [
+        "gestio.aobservacions",
+        "gestio.mailing_trobades",
+        "gestio.suspesos"
+      ],
+      "required_change": "Route administrative reads/writes to restricted GESTIO connection/API; preserve WEB course/enrollment ownership. Intranet PHP still uses one LegacyConnexioWeb connection for these operations.",
+      "status": "MISSING_CONSUMER_ADAPTATION",
+      "data_split_required": false
+    },
+    {
+      "id": "TUTOR_WEB_GESTIO_SEPARATION",
+      "source_tables": [
+        "gestio.calendaris",
+        "gestio.estat",
+        "gestio.informe_tutor",
+        "gestio.mesos",
+        "gestio.revisio_tutor"
+      ],
+      "required_change": "Promote reviewed tutor dependencies with separate WEB and GESTIO access. Never copy obsolete tutor tree wholesale or use cross-server FK/SQL assumptions.",
+      "status": "MISSING_CONSUMER_PROMOTION",
+      "data_split_required": false
+    }
+  ],
+  "boundaries": {
+    "protected_schema_sql_executed": false,
+    "personal_values_included": false,
+    "new_business_or_fiscal_events": false,
+    "new_business_rule_approved": false
+  }
+}

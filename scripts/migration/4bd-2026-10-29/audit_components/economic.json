@@ -1,0 +1,1789 @@
+{
+  "domain": "economic_and_administrative_payment_names",
+  "audit_basis_commit": "abcc565ad45edef63c7798715cd3b8c4e006a0d0",
+  "audit_mode": "READ_ONLY_CODE_AND_PRIVATE_DUMP_AGGREGATES",
+  "owner_reference": "PR #870 @ e5de27f514a45d9ea771d06554e1175b7010234c",
+  "source_rules": [
+    {
+      "source": "gestio.bestretes",
+      "classification": "COPY",
+      "targets": [
+        "gestio_dev.bestretes"
+      ],
+      "source_columns": [
+        "ID",
+        "CURS",
+        "AUTOR",
+        "DESCRIPCIO",
+        "QUANTITAT",
+        "DATA_PAG",
+        "PAGAT"
+      ],
+      "source_primary_key": [
+        "ID"
+      ],
+      "target_primary_key": [
+        "ID"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§2: bestretes = bestretes de col·laboradors."
+        },
+        {
+          "path": "gestio/database/schema-candidates/README.md",
+          "anchor_or_quote": "Candidata de 14 taules administratives; cobraments correspon a liquidacions docents."
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Regla 3 del 29/10 barrejava les tres taules administratives amb imports UC011. Correcció tècnica de classificació necessària; no relaxa cap prohibició de CHARGE/REFUND o dades divergents."
+        },
+        {
+          "path": "00-control/01-governanca/EXEC-MIGRACIO-CLASSIFICACIO-FONTS-2026-10-29-03.md",
+          "anchor_or_quote": "Correct name-based classification error; administrative missing-only copy with exact shape, no SIF/payment/fiscal effects."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "codi-drive/old-intranet/intranet/extern/gestio_cobraments_extern.php",
+          "table": "bestretes",
+          "operation": "INSERT/SELECT",
+          "fields": [
+            "CURS",
+            "AUTOR",
+            "DESCRIPCIO",
+            "QUANTITAT",
+            "DATA_PAG",
+            "PAGAT"
+          ],
+          "note": "Referència immutable, no consumidor final promogut. INSERT a les línies 510/745 i SUM(QUANTITAT) per AUTOR/CURS a 1325/1471."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID"
+          ],
+          "target": "gestio_dev.bestretes",
+          "target_fields": [
+            "ID"
+          ],
+          "rule": "COPY_IDENTITY_LITERAL_NO_RECALCULATION",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Exact administrative legacy column set required by generator and runner; original IDs and all values preserved; target triggers, divergent rows and sensitive-data gate block execution."
+        },
+        {
+          "source_fields": [
+            "CURS"
+          ],
+          "target": "gestio_dev.bestretes",
+          "target_fields": [
+            "CURS"
+          ],
+          "rule": "COPY_IDENTITY_LITERAL_NO_RECALCULATION",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Exact administrative legacy column set required by generator and runner; original IDs and all values preserved; target triggers, divergent rows and sensitive-data gate block execution."
+        },
+        {
+          "source_fields": [
+            "AUTOR"
+          ],
+          "target": "gestio_dev.bestretes",
+          "target_fields": [
+            "AUTOR"
+          ],
+          "rule": "COPY_IDENTITY_LITERAL_NO_RECALCULATION",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Exact administrative legacy column set required by generator and runner; original IDs and all values preserved; target triggers, divergent rows and sensitive-data gate block execution."
+        },
+        {
+          "source_fields": [
+            "DESCRIPCIO"
+          ],
+          "target": "gestio_dev.bestretes",
+          "target_fields": [
+            "DESCRIPCIO"
+          ],
+          "rule": "COPY_IDENTITY_LITERAL_NO_RECALCULATION",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Exact administrative legacy column set required by generator and runner; original IDs and all values preserved; target triggers, divergent rows and sensitive-data gate block execution."
+        },
+        {
+          "source_fields": [
+            "QUANTITAT"
+          ],
+          "target": "gestio_dev.bestretes",
+          "target_fields": [
+            "QUANTITAT"
+          ],
+          "rule": "COPY_IDENTITY_LITERAL_NO_RECALCULATION",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Exact administrative legacy column set required by generator and runner; original IDs and all values preserved; target triggers, divergent rows and sensitive-data gate block execution."
+        },
+        {
+          "source_fields": [
+            "DATA_PAG"
+          ],
+          "target": "gestio_dev.bestretes",
+          "target_fields": [
+            "DATA_PAG"
+          ],
+          "rule": "COPY_IDENTITY_LITERAL_NO_RECALCULATION",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Exact administrative legacy column set required by generator and runner; original IDs and all values preserved; target triggers, divergent rows and sensitive-data gate block execution."
+        },
+        {
+          "source_fields": [
+            "PAGAT"
+          ],
+          "target": "gestio_dev.bestretes",
+          "target_fields": [
+            "PAGAT"
+          ],
+          "rule": "COPY_IDENTITY_LITERAL_NO_RECALCULATION",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Exact administrative legacy column set required by generator and runner; original IDs and all values preserved; target triggers, divergent rows and sensitive-data gate block execution."
+        }
+      ],
+      "historical_policy": "Bestretes de col·laboradors/autors per curs; no són saldo ni crèdit d’un alumne. Preservar ID i totes les columnes. Cap INSERT/UPDATE en payment_transaction, payment_allocation, credit_balance, factura ni redsys_notifications.",
+      "source_target_counts": {
+        "source": 30,
+        "target": 30,
+        "missing": 0,
+        "target_only": 0,
+        "divergent_literals": 0
+      },
+      "schema_evidence": {
+        "source_dump": "gestio (2).sql",
+        "target_dump": "gestio_dev (5).sql",
+        "columns_equal": true,
+        "physical_pk_equal": true,
+        "source_engine": "MyISAM",
+        "target_engine": "InnoDB",
+        "source_charset": "latin1",
+        "target_charset": "utf8mb4",
+        "financial_types_unchanged": true
+      },
+      "open_items": [
+        "La promoció del consumidor tutor és una dependència de codi separada; no copiar original/codi-drive en bloc."
+      ],
+      "resolved_findings": [
+        {
+          "baseline": "abcc565",
+          "finding": "Corregir classificació/gate genèric de 29/10; prova guardada de camps/PK i lot sensible administratiu.",
+          "resolution": "EXEC-MIGRACIO-CLASSIFICACIO-FONTS-2026-10-29-03 + exact-column sensitive copy guard + test_administrative_source_classification.py"
+        }
+      ]
+    },
+    {
+      "source": "gestio.cobraments",
+      "classification": "COPY",
+      "targets": [
+        "gestio_dev.cobraments"
+      ],
+      "source_columns": [
+        "ID",
+        "DNI_TUTOR",
+        "ROL",
+        "ANY",
+        "CURS",
+        "MES",
+        "DATES",
+        "ALUMNES",
+        "IMPORT",
+        "IRPF",
+        "APAGAR",
+        "GESTIONAT",
+        "PAGAT",
+        "BESTRETA",
+        "APAGAR_REAL",
+        "OBSERVACIONS"
+      ],
+      "source_primary_key": [
+        "ID"
+      ],
+      "target_primary_key": [
+        "ID"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§2: cobraments = control de remuneració/liquidació de col·laboradors; no llibre d’ingressos dels alumnes."
+        },
+        {
+          "path": "gestio/database/schema-candidates/README.md",
+          "anchor_or_quote": "Candidata de 14 taules administratives; cobraments correspon a liquidacions docents."
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Regla 3 del 29/10 barrejava les tres taules administratives amb imports UC011. Correcció tècnica de classificació necessària; no relaxa cap prohibició de CHARGE/REFUND o dades divergents."
+        },
+        {
+          "path": "00-control/01-governanca/EXEC-MIGRACIO-CLASSIFICACIO-FONTS-2026-10-29-03.md",
+          "anchor_or_quote": "Correct name-based classification error; administrative missing-only copy with exact shape, no SIF/payment/fiscal effects."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "original/intranet-tutor/IntranetTutor.php",
+          "table": "cobraments",
+          "operation": "SELECT",
+          "fields": [
+            "DNI_TUTOR",
+            "ANY",
+            "CURS",
+            "MES",
+            "ALUMNES",
+            "IMPORT",
+            "IRPF",
+            "APAGAR",
+            "GESTIONAT",
+            "PAGAT",
+            "OBSERVACIONS"
+          ],
+          "note": "cnsCursosCobramentsTutores i ...ByAny a 160–169. Portal final intranet-tutor encara no promogut; no presentar aquesta font com a codi canònic actiu."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID"
+          ],
+          "target": "gestio_dev.cobraments",
+          "target_fields": [
+            "ID"
+          ],
+          "rule": "COPY_IDENTITY_LITERAL_NO_RECALCULATION",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Exact administrative legacy column set required by generator and runner; original IDs and all values preserved; target triggers, divergent rows and sensitive-data gate block execution."
+        },
+        {
+          "source_fields": [
+            "DNI_TUTOR"
+          ],
+          "target": "gestio_dev.cobraments",
+          "target_fields": [
+            "DNI_TUTOR"
+          ],
+          "rule": "COPY_IDENTITY_LITERAL_NO_RECALCULATION",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Exact administrative legacy column set required by generator and runner; original IDs and all values preserved; target triggers, divergent rows and sensitive-data gate block execution."
+        },
+        {
+          "source_fields": [
+            "ROL"
+          ],
+          "target": "gestio_dev.cobraments",
+          "target_fields": [
+            "ROL"
+          ],
+          "rule": "COPY_IDENTITY_LITERAL_NO_RECALCULATION",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Exact administrative legacy column set required by generator and runner; original IDs and all values preserved; target triggers, divergent rows and sensitive-data gate block execution."
+        },
+        {
+          "source_fields": [
+            "ANY"
+          ],
+          "target": "gestio_dev.cobraments",
+          "target_fields": [
+            "ANY"
+          ],
+          "rule": "COPY_IDENTITY_LITERAL_NO_RECALCULATION",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Exact administrative legacy column set required by generator and runner; original IDs and all values preserved; target triggers, divergent rows and sensitive-data gate block execution."
+        },
+        {
+          "source_fields": [
+            "CURS"
+          ],
+          "target": "gestio_dev.cobraments",
+          "target_fields": [
+            "CURS"
+          ],
+          "rule": "COPY_IDENTITY_LITERAL_NO_RECALCULATION",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Exact administrative legacy column set required by generator and runner; original IDs and all values preserved; target triggers, divergent rows and sensitive-data gate block execution."
+        },
+        {
+          "source_fields": [
+            "MES"
+          ],
+          "target": "gestio_dev.cobraments",
+          "target_fields": [
+            "MES"
+          ],
+          "rule": "COPY_IDENTITY_LITERAL_NO_RECALCULATION",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Exact administrative legacy column set required by generator and runner; original IDs and all values preserved; target triggers, divergent rows and sensitive-data gate block execution."
+        },
+        {
+          "source_fields": [
+            "DATES"
+          ],
+          "target": "gestio_dev.cobraments",
+          "target_fields": [
+            "DATES"
+          ],
+          "rule": "COPY_IDENTITY_LITERAL_NO_RECALCULATION",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Exact administrative legacy column set required by generator and runner; original IDs and all values preserved; target triggers, divergent rows and sensitive-data gate block execution."
+        },
+        {
+          "source_fields": [
+            "ALUMNES"
+          ],
+          "target": "gestio_dev.cobraments",
+          "target_fields": [
+            "ALUMNES"
+          ],
+          "rule": "COPY_IDENTITY_LITERAL_NO_RECALCULATION",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Exact administrative legacy column set required by generator and runner; original IDs and all values preserved; target triggers, divergent rows and sensitive-data gate block execution."
+        },
+        {
+          "source_fields": [
+            "IMPORT"
+          ],
+          "target": "gestio_dev.cobraments",
+          "target_fields": [
+            "IMPORT"
+          ],
+          "rule": "COPY_IDENTITY_LITERAL_NO_RECALCULATION",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Exact administrative legacy column set required by generator and runner; original IDs and all values preserved; target triggers, divergent rows and sensitive-data gate block execution."
+        },
+        {
+          "source_fields": [
+            "IRPF"
+          ],
+          "target": "gestio_dev.cobraments",
+          "target_fields": [
+            "IRPF"
+          ],
+          "rule": "COPY_IDENTITY_LITERAL_NO_RECALCULATION",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Exact administrative legacy column set required by generator and runner; original IDs and all values preserved; target triggers, divergent rows and sensitive-data gate block execution."
+        },
+        {
+          "source_fields": [
+            "APAGAR"
+          ],
+          "target": "gestio_dev.cobraments",
+          "target_fields": [
+            "APAGAR"
+          ],
+          "rule": "COPY_IDENTITY_LITERAL_NO_RECALCULATION",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Exact administrative legacy column set required by generator and runner; original IDs and all values preserved; target triggers, divergent rows and sensitive-data gate block execution."
+        },
+        {
+          "source_fields": [
+            "GESTIONAT"
+          ],
+          "target": "gestio_dev.cobraments",
+          "target_fields": [
+            "GESTIONAT"
+          ],
+          "rule": "COPY_IDENTITY_LITERAL_NO_RECALCULATION",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Exact administrative legacy column set required by generator and runner; original IDs and all values preserved; target triggers, divergent rows and sensitive-data gate block execution."
+        },
+        {
+          "source_fields": [
+            "PAGAT"
+          ],
+          "target": "gestio_dev.cobraments",
+          "target_fields": [
+            "PAGAT"
+          ],
+          "rule": "COPY_IDENTITY_LITERAL_NO_RECALCULATION",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Exact administrative legacy column set required by generator and runner; original IDs and all values preserved; target triggers, divergent rows and sensitive-data gate block execution."
+        },
+        {
+          "source_fields": [
+            "BESTRETA"
+          ],
+          "target": "gestio_dev.cobraments",
+          "target_fields": [
+            "BESTRETA"
+          ],
+          "rule": "COPY_IDENTITY_LITERAL_NO_RECALCULATION",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Exact administrative legacy column set required by generator and runner; original IDs and all values preserved; target triggers, divergent rows and sensitive-data gate block execution."
+        },
+        {
+          "source_fields": [
+            "APAGAR_REAL"
+          ],
+          "target": "gestio_dev.cobraments",
+          "target_fields": [
+            "APAGAR_REAL"
+          ],
+          "rule": "COPY_IDENTITY_LITERAL_NO_RECALCULATION",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Exact administrative legacy column set required by generator and runner; original IDs and all values preserved; target triggers, divergent rows and sensitive-data gate block execution."
+        },
+        {
+          "source_fields": [
+            "OBSERVACIONS"
+          ],
+          "target": "gestio_dev.cobraments",
+          "target_fields": [
+            "OBSERVACIONS"
+          ],
+          "rule": "COPY_IDENTITY_LITERAL_NO_RECALCULATION",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Exact administrative legacy column set required by generator and runner; original IDs and all values preserved; target triggers, divergent rows and sensitive-data gate block execution."
+        }
+      ],
+      "historical_policy": "Remuneració/liquidació de col·laboradors: DNI_TUTOR, imports, IRPF i bestretes. No és el llibre d’ingressos dels alumnes. Preservar ID i totes les columnes. Cap INSERT/UPDATE en payment_transaction, payment_allocation, credit_balance, factura ni redsys_notifications.",
+      "source_target_counts": {
+        "source": 3170,
+        "target": 3167,
+        "missing": 3,
+        "target_only": 0,
+        "divergent_literals": 5
+      },
+      "schema_evidence": {
+        "source_dump": "gestio (2).sql",
+        "target_dump": "gestio_dev (5).sql",
+        "columns_equal": true,
+        "physical_pk_equal": true,
+        "source_engine": "MyISAM",
+        "target_engine": "InnoDB",
+        "source_charset": "latin1",
+        "target_charset": "utf8mb4",
+        "financial_types_unchanged": true
+      },
+      "open_items": [
+        "La promoció del consumidor tutor és una dependència de codi separada; no copiar original/codi-drive en bloc."
+      ],
+      "resolved_findings": [
+        {
+          "baseline": "abcc565",
+          "finding": "Corregir classificació/gate genèric de 29/10; prova guardada de camps/PK i lot sensible administratiu.",
+          "resolution": "EXEC-MIGRACIO-CLASSIFICACIO-FONTS-2026-10-29-03 + exact-column sensitive copy guard + test_administrative_source_classification.py"
+        }
+      ]
+    },
+    {
+      "source": "gestio.dates_cobraments",
+      "classification": "COPY",
+      "targets": [
+        "gestio_dev.dates_cobraments"
+      ],
+      "source_columns": [
+        "ID",
+        "HORES",
+        "1T",
+        "2T",
+        "3T",
+        "4T",
+        "curs_escolar"
+      ],
+      "source_primary_key": [
+        "ID"
+      ],
+      "target_primary_key": [
+        "ID"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§2: dates_cobraments = dates de liquidacions."
+        },
+        {
+          "path": "gestio/database/schema-candidates/README.md",
+          "anchor_or_quote": "Candidata de 14 taules administratives; cobraments correspon a liquidacions docents."
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Regla 3 del 29/10 barrejava les tres taules administratives amb imports UC011. Correcció tècnica de classificació necessària; no relaxa cap prohibició de CHARGE/REFUND o dades divergents."
+        },
+        {
+          "path": "00-control/01-governanca/EXEC-MIGRACIO-CLASSIFICACIO-FONTS-2026-10-29-03.md",
+          "anchor_or_quote": "Correct name-based classification error; administrative missing-only copy with exact shape, no SIF/payment/fiscal effects."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "codi-drive/old-intranet/intranet/facturacio/pagaments_pendents.php",
+          "table": "dates_cobraments",
+          "operation": "SELECT",
+          "fields": [
+            "HORES",
+            "1T",
+            "2T",
+            "3T",
+            "4T",
+            "curs_escolar"
+          ],
+          "note": "Referència immutable. Consultes per HORES/curs_escolar a 300/337/374. No consumidor final promogut."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID"
+          ],
+          "target": "gestio_dev.dates_cobraments",
+          "target_fields": [
+            "ID"
+          ],
+          "rule": "COPY_IDENTITY_LITERAL_NO_RECALCULATION",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Exact administrative legacy column set required by generator and runner; original IDs and all values preserved; target triggers, divergent rows and sensitive-data gate block execution."
+        },
+        {
+          "source_fields": [
+            "HORES"
+          ],
+          "target": "gestio_dev.dates_cobraments",
+          "target_fields": [
+            "HORES"
+          ],
+          "rule": "COPY_IDENTITY_LITERAL_NO_RECALCULATION",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Exact administrative legacy column set required by generator and runner; original IDs and all values preserved; target triggers, divergent rows and sensitive-data gate block execution."
+        },
+        {
+          "source_fields": [
+            "1T"
+          ],
+          "target": "gestio_dev.dates_cobraments",
+          "target_fields": [
+            "1T"
+          ],
+          "rule": "COPY_IDENTITY_LITERAL_NO_RECALCULATION",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Exact administrative legacy column set required by generator and runner; original IDs and all values preserved; target triggers, divergent rows and sensitive-data gate block execution."
+        },
+        {
+          "source_fields": [
+            "2T"
+          ],
+          "target": "gestio_dev.dates_cobraments",
+          "target_fields": [
+            "2T"
+          ],
+          "rule": "COPY_IDENTITY_LITERAL_NO_RECALCULATION",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Exact administrative legacy column set required by generator and runner; original IDs and all values preserved; target triggers, divergent rows and sensitive-data gate block execution."
+        },
+        {
+          "source_fields": [
+            "3T"
+          ],
+          "target": "gestio_dev.dates_cobraments",
+          "target_fields": [
+            "3T"
+          ],
+          "rule": "COPY_IDENTITY_LITERAL_NO_RECALCULATION",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Exact administrative legacy column set required by generator and runner; original IDs and all values preserved; target triggers, divergent rows and sensitive-data gate block execution."
+        },
+        {
+          "source_fields": [
+            "4T"
+          ],
+          "target": "gestio_dev.dates_cobraments",
+          "target_fields": [
+            "4T"
+          ],
+          "rule": "COPY_IDENTITY_LITERAL_NO_RECALCULATION",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Exact administrative legacy column set required by generator and runner; original IDs and all values preserved; target triggers, divergent rows and sensitive-data gate block execution."
+        },
+        {
+          "source_fields": [
+            "curs_escolar"
+          ],
+          "target": "gestio_dev.dates_cobraments",
+          "target_fields": [
+            "curs_escolar"
+          ],
+          "rule": "COPY_IDENTITY_LITERAL_NO_RECALCULATION",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Exact administrative legacy column set required by generator and runner; original IDs and all values preserved; target triggers, divergent rows and sensitive-data gate block execution."
+        }
+      ],
+      "historical_policy": "Calendari administratiu de liquidacions segons hores i curs escolar; 1T/2T/3T/4T no són quatre transaccions bancàries. Preservar ID i totes les columnes. Cap INSERT/UPDATE en payment_transaction, payment_allocation, credit_balance, factura ni redsys_notifications.",
+      "source_target_counts": {
+        "source": 52,
+        "target": 47,
+        "missing": 5,
+        "target_only": 0,
+        "divergent_literals": 0
+      },
+      "schema_evidence": {
+        "source_dump": "gestio (2).sql",
+        "target_dump": "gestio_dev (5).sql",
+        "columns_equal": true,
+        "physical_pk_equal": true,
+        "source_engine": "MyISAM",
+        "target_engine": "InnoDB",
+        "source_charset": "latin1",
+        "target_charset": "utf8mb4",
+        "financial_types_unchanged": true
+      },
+      "open_items": [
+        "La promoció del consumidor tutor és una dependència de codi separada; no copiar original/codi-drive en bloc."
+      ],
+      "resolved_findings": [
+        {
+          "baseline": "abcc565",
+          "finding": "Corregir classificació/gate genèric de 29/10; prova guardada de camps/PK i lot sensible administratiu.",
+          "resolution": "EXEC-MIGRACIO-CLASSIFICACIO-FONTS-2026-10-29-03 + exact-column sensitive copy guard + test_administrative_source_classification.py"
+        }
+      ]
+    },
+    {
+      "source": "gestio.factures",
+      "classification": "OWNER_HANDOFF",
+      "semantic_transformation": "COPY_EXISTING_ADMINISTRATIVE_HISTORY_AND_SPLIT_VERIFIED_DOCUMENT_UNDER_UC011",
+      "targets": [
+        "gestio_dev.factures",
+        "sif_dev.factura",
+        "sif_dev.factura_linia",
+        "sif_dev.fact_rels",
+        "sif_dev.historical_invoice_legacy_coverage",
+        "sif_dev.factura_documents",
+        "web_dev.fact_rels"
+      ],
+      "source_columns": [
+        "id",
+        "factura_relacionada",
+        "tipus",
+        "any",
+        "ordre",
+        "num",
+        "data",
+        "data_pagament",
+        "num_comanda",
+        "generada",
+        "rao",
+        "cif",
+        "adreca",
+        "cp",
+        "poblacio",
+        "concepte1",
+        "concepte2",
+        "import",
+        "entitat",
+        "forma_pagament",
+        "curs",
+        "hores",
+        "observacions",
+        "E_FACT"
+      ],
+      "source_primary_key": [
+        "id"
+      ],
+      "automatic_data_write": false,
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§2 administrative historic invoices remain GESTIO; §3 WEB fact_rels is technical bridge only; PAY/SIF is fiscal authority."
+        },
+        {
+          "path": "00-control/01-governanca/registre-decisions.md",
+          "anchor_or_quote": "2026-06-12 Fase 11 migració històrica NO_VERIFACTU: preserve original number/recipient/lines; no fiscal chain/records/queue."
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Regla 3: invoice/claim/document economics remains UC011 #870, not the nonfiscal runner."
+        },
+        {
+          "path": "00-control/01-governanca/DEC-UC001-FACTREL-COMPARTIDA-2026-10-18-02.md",
+          "anchor_or_quote": "FACTURA_RELACIONADA may be shared; it is not the individual inscription or a proof of payment."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php",
+          "table": "gestio.factures + gestio.facts_rels",
+          "operation": "READ_ARRAY_TRANSFORM",
+          "fields": [
+            "id",
+            "factura_relacionada",
+            "tipus",
+            "any",
+            "ordre",
+            "num",
+            "data",
+            "data_pagament",
+            "num_comanda",
+            "generada",
+            "rao",
+            "cif",
+            "adreca",
+            "cp",
+            "poblacio",
+            "concepte1",
+            "concepte2",
+            "import",
+            "entitat",
+            "forma_pagament",
+            "curs",
+            "hores",
+            "observacions",
+            "E_FACT"
+          ],
+          "note": "Owned pure adapter consumes invoice/link arrays plus explicit original evidence; does not connect to DB."
+        },
+        {
+          "path": "sif/src/Repository/HistoricalInvoiceMigrationRepository.php",
+          "table": "sif_dev.factura/factura_linia/fact_rels/factura_documents",
+          "operation": "OWNER_INSERT_ONLY",
+          "fields": [
+            "UUID_FACTURA",
+            "NUM_VISIBLE",
+            "SOURCE_ID",
+            "TOTAL"
+          ],
+          "note": "Executable writer already exists, must not be duplicated or called by #1410."
+        },
+        {
+          "path": "sif/scripts/uc011-historical-dev-trial.php",
+          "table": "gestio_dev.factures / legacy_facts_rels_snapshot",
+          "operation": "SELECT",
+          "fields": [
+            "id",
+            "tipus",
+            "any",
+            "ordre",
+            "entitat"
+          ],
+          "note": "Source SELECT-only; execute path constructs owned writer only with explicit gates."
+        },
+        {
+          "path": "scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py",
+          "table": "factures/factura/historical_invoice_legacy_coverage/fact_rels",
+          "operation": "OFFLINE_TECHNICAL_CSV",
+          "fields": [
+            "id",
+            "num",
+            "tipus",
+            "any",
+            "ordre"
+          ],
+          "note": "Current four CSV handoff exports identity only; it is not the complete material invoice evidence package."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "id"
+          ],
+          "target": "gestio_dev.factures",
+          "target_fields": [
+            "id"
+          ],
+          "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
+          "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
+          "status": "NOT_REQUIRED",
+          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011."
+        },
+        {
+          "source_fields": [
+            "factura_relacionada"
+          ],
+          "target": "gestio_dev.factures",
+          "target_fields": [
+            "factura_relacionada"
+          ],
+          "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
+          "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
+          "status": "NOT_REQUIRED",
+          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011."
+        },
+        {
+          "source_fields": [
+            "tipus"
+          ],
+          "target": "gestio_dev.factures",
+          "target_fields": [
+            "tipus"
+          ],
+          "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
+          "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
+          "status": "NOT_REQUIRED",
+          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011."
+        },
+        {
+          "source_fields": [
+            "any"
+          ],
+          "target": "gestio_dev.factures",
+          "target_fields": [
+            "any"
+          ],
+          "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
+          "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
+          "status": "NOT_REQUIRED",
+          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011."
+        },
+        {
+          "source_fields": [
+            "ordre"
+          ],
+          "target": "gestio_dev.factures",
+          "target_fields": [
+            "ordre"
+          ],
+          "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
+          "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
+          "status": "NOT_REQUIRED",
+          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011."
+        },
+        {
+          "source_fields": [
+            "num"
+          ],
+          "target": "gestio_dev.factures",
+          "target_fields": [
+            "num"
+          ],
+          "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
+          "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
+          "status": "NOT_REQUIRED",
+          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011."
+        },
+        {
+          "source_fields": [
+            "data"
+          ],
+          "target": "gestio_dev.factures",
+          "target_fields": [
+            "data"
+          ],
+          "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
+          "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
+          "status": "NOT_REQUIRED",
+          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011."
+        },
+        {
+          "source_fields": [
+            "data_pagament"
+          ],
+          "target": "gestio_dev.factures",
+          "target_fields": [
+            "data_pagament"
+          ],
+          "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
+          "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
+          "status": "REVIEW",
+          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011."
+        },
+        {
+          "source_fields": [
+            "num_comanda"
+          ],
+          "target": "gestio_dev.factures",
+          "target_fields": [
+            "num_comanda"
+          ],
+          "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
+          "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
+          "status": "NOT_REQUIRED",
+          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011."
+        },
+        {
+          "source_fields": [
+            "generada"
+          ],
+          "target": "gestio_dev.factures",
+          "target_fields": [
+            "generada"
+          ],
+          "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
+          "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
+          "status": "NOT_REQUIRED",
+          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011."
+        },
+        {
+          "source_fields": [
+            "rao"
+          ],
+          "target": "gestio_dev.factures",
+          "target_fields": [
+            "rao"
+          ],
+          "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
+          "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
+          "status": "NOT_REQUIRED",
+          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011."
+        },
+        {
+          "source_fields": [
+            "cif"
+          ],
+          "target": "gestio_dev.factures",
+          "target_fields": [
+            "cif"
+          ],
+          "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
+          "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
+          "status": "NOT_REQUIRED",
+          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011."
+        },
+        {
+          "source_fields": [
+            "adreca"
+          ],
+          "target": "gestio_dev.factures",
+          "target_fields": [
+            "adreca"
+          ],
+          "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
+          "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
+          "status": "NOT_REQUIRED",
+          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011."
+        },
+        {
+          "source_fields": [
+            "cp"
+          ],
+          "target": "gestio_dev.factures",
+          "target_fields": [
+            "cp"
+          ],
+          "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
+          "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
+          "status": "NOT_REQUIRED",
+          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011."
+        },
+        {
+          "source_fields": [
+            "poblacio"
+          ],
+          "target": "gestio_dev.factures",
+          "target_fields": [
+            "poblacio"
+          ],
+          "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
+          "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
+          "status": "NOT_REQUIRED",
+          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011."
+        },
+        {
+          "source_fields": [
+            "concepte1"
+          ],
+          "target": "gestio_dev.factures",
+          "target_fields": [
+            "concepte1"
+          ],
+          "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
+          "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
+          "status": "NOT_REQUIRED",
+          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011."
+        },
+        {
+          "source_fields": [
+            "concepte2"
+          ],
+          "target": "gestio_dev.factures",
+          "target_fields": [
+            "concepte2"
+          ],
+          "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
+          "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
+          "status": "NOT_REQUIRED",
+          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011."
+        },
+        {
+          "source_fields": [
+            "import"
+          ],
+          "target": "gestio_dev.factures",
+          "target_fields": [
+            "import"
+          ],
+          "rule": "PRESERVE_EXPORTED_DECIMAL_CENTS_IN_EXISTING_DECIMAL_12_2_COLUMN",
+          "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
+          "status": "NOT_REQUIRED",
+          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011."
+        },
+        {
+          "source_fields": [
+            "entitat"
+          ],
+          "target": "gestio_dev.factures",
+          "target_fields": [
+            "entitat"
+          ],
+          "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
+          "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
+          "status": "NOT_REQUIRED",
+          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011."
+        },
+        {
+          "source_fields": [
+            "forma_pagament"
+          ],
+          "target": "gestio_dev.factures",
+          "target_fields": [
+            "forma_pagament"
+          ],
+          "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
+          "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
+          "status": "NOT_REQUIRED",
+          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011."
+        },
+        {
+          "source_fields": [
+            "curs"
+          ],
+          "target": "gestio_dev.factures",
+          "target_fields": [
+            "curs"
+          ],
+          "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
+          "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
+          "status": "NOT_REQUIRED",
+          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011."
+        },
+        {
+          "source_fields": [
+            "hores"
+          ],
+          "target": "gestio_dev.factures",
+          "target_fields": [
+            "hores"
+          ],
+          "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
+          "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
+          "status": "NOT_REQUIRED",
+          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011."
+        },
+        {
+          "source_fields": [
+            "observacions"
+          ],
+          "target": "gestio_dev.factures",
+          "target_fields": [
+            "observacions"
+          ],
+          "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
+          "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
+          "status": "NOT_REQUIRED",
+          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011."
+        },
+        {
+          "source_fields": [
+            "E_FACT"
+          ],
+          "target": "gestio_dev.factures",
+          "target_fields": [
+            "E_FACT"
+          ],
+          "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
+          "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
+          "status": "NOT_REQUIRED",
+          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011."
+        },
+        {
+          "source_fields": [
+            "id"
+          ],
+          "target": "sif_dev.historical_invoice_legacy_coverage",
+          "target_fields": [
+            "SOURCE_TYPE",
+            "SOURCE_ID",
+            "UUID_FACTURA",
+            "IDEMPOTENCY_KEY"
+          ],
+          "rule": "Bind original id to one existing/reviewed UUID and key; SOURCE_TYPE=HISTORIC_WEB_FACTURES; source id is not copied into factura.ID",
+          "implementation": "sif/src/Service/HistoricalInvoiceMigrationService.php::reconcileLegacyIdentity + sif/src/Repository/HistoricalInvoiceLegacyCoverageRepository.php",
+          "status": "IMPLEMENTED",
+          "reason": "UNIQUE source/UUID/key and transactional claim exist. Existing target claims absent in supplied snapshot; technical match is not authority to run the write."
+        },
+        {
+          "source_fields": [
+            "num",
+            "tipus",
+            "any",
+            "ordre"
+          ],
+          "target": "sif_dev.factura",
+          "target_fields": [
+            "NUM_VISIBLE",
+            "TIPUS_SERIE",
+            "ANY_FACT",
+            "NUM_SEQ"
+          ],
+          "rule": "Parse A/R+year/sequence and require exact agreement with source components, uniqueness and positive bounded sequence",
+          "implementation": "sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php::prepare; sif/src/Service/HistoricalInvoicePayloadBuilder.php::build",
+          "status": "IMPLEMENTED",
+          "reason": "Preserves visible numbering, rejects duplicate/invalid identities. R-series is blocked by the legacy adapter until parent and rectification mode are supported."
+        },
+        {
+          "source_fields": [
+            "data"
+          ],
+          "target": "sif_dev.factura",
+          "target_fields": [
+            "DATA_EMISSIO"
+          ],
+          "rule": "Copy original issue date only after date/year validation; never use migration time",
+          "implementation": "sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php::prepare(raw.issue_date); sif/src/Service/HistoricalInvoicePayloadBuilder.php::build",
+          "status": "IMPLEMENTED",
+          "reason": "Adapter passes invoice.data; builder validates supported historical date."
+        },
+        {
+          "source_fields": [
+            "data_pagament"
+          ],
+          "target": "sif_dev.factura",
+          "target_fields": [
+            "DATA_PAGAMENT"
+          ],
+          "rule": "Preserve an independently reviewed original historical date as metadata only; no payment/CHARGE inference",
+          "implementation": "sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php::prepare; sif/src/Service/HistoricalInvoicePayloadBuilder.php::build; sif/src/Repository/HistoricalInvoiceMigrationRepository.php::insertInvoice",
+          "status": "MISSING",
+          "reason": "Builder/repository support nullable payment_date, but LegacyPayloadAdapter currently omits invoice.data_pagament from raw. Owner contract must decide and validate the metadata transfer; no guessed paid status."
+        },
+        {
+          "source_fields": [
+            "E_FACT"
+          ],
+          "target": "sif_dev.factura",
+          "target_fields": [
+            "E_FACT"
+          ],
+          "rule": "Binary electronic-invoice flag, independent of invoice-before-payment",
+          "implementation": "sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php::binaryFlag; sif/src/Service/HistoricalInvoicePayloadBuilder.php::build",
+          "status": "IMPLEMENTED",
+          "reason": "E_FACT is NOT emesa_abans_cobrament. Preserve the electronic-document flag; explicit reviewed timing is required separately."
+        },
+        {
+          "source_fields": [],
+          "target": "sif_dev.factura",
+          "target_fields": [
+            "EMESA_ABANS_COBRAMENT"
+          ],
+          "rule": "Require evidence.emesa_abans_cobrament; no source field currently proves this fact",
+          "implementation": "sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php::prepare",
+          "status": "REVIEW",
+          "reason": "No derivation from E_FACT, data_pagament, current debt or current commercial rules. Before-payment requires explicit verified inscription origins."
+        },
+        {
+          "source_fields": [
+            "entitat"
+          ],
+          "target": "sif_dev.factura",
+          "target_fields": [
+            "EMISSOR_NIF",
+            "EMISSOR_NOM",
+            "IDEMPOTENCY_KEY"
+          ],
+          "rule": "Require reviewed issuer mapping matching legacy entity; idempotency key uses uppercase legacy entity+original id",
+          "implementation": "sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php::prepare; sif/src/Repository/HistoricalInvoiceMigrationRepository.php::insertInvoice",
+          "status": "IMPLEMENTED",
+          "reason": "ENTITAT is a short code, not a fiscal NIF. The mapping and documentary review remain required external evidence."
+        },
+        {
+          "source_fields": [
+            "rao",
+            "cif",
+            "adreca",
+            "cp",
+            "poblacio"
+          ],
+          "target": "sif_dev.factura",
+          "target_fields": [
+            "BILLING_NOM_RAO",
+            "BILLING_NIF_CIF",
+            "BILLING_ADRECA",
+            "BILLING_CP",
+            "BILLING_POBLACIO"
+          ],
+          "rule": "Use independently verified original billing object; require original nonblank CIF to agree",
+          "implementation": "sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php::prepare(evidence.billing); sif/src/Service/HistoricalInvoicePayloadBuilder.php::billing; sif/src/Repository/HistoricalInvoiceMigrationRepository.php::insertInvoice",
+          "status": "IMPLEMENTED",
+          "reason": "No replacement by current student/person data. Raw source fields remain in administrative copy; external reviewed billing is mandatory for the owned split."
+        },
+        {
+          "source_fields": [
+            "concepte1",
+            "concepte2"
+          ],
+          "target": "sif_dev.factura_linia",
+          "target_fields": [
+            "ORDRE",
+            "CONCEPTE",
+            "DETALL",
+            "QUANTITAT",
+            "PREU_UNITARI",
+            "IMPORT_BASE",
+            "DESC_ORIGEN",
+            "DESC_MODE",
+            "DESC_PCT",
+            "DESC_IMPORT",
+            "BASE_IMPOSABLE",
+            "IVA_REGIM",
+            "IVA_PCT",
+            "IVA_IMPORT",
+            "TOTAL"
+          ],
+          "rule": "Require evidence.lines from original document; preserve source concept text separately; do not infer line count/quantity/discount/tax from text or enrollment count",
+          "implementation": "sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php::prepare(evidence.lines); sif/src/Service/HistoricalInvoicePayloadBuilder.php::lines/assertTotalsMatchLines; sif/src/Repository/HistoricalInvoiceMigrationRepository.php::insertLines",
+          "status": "REVIEW",
+          "reason": "Source stores free-form long text and one total, not structured fiscal line/tax allocation. Owned transformer supports verified line arrays but the six SQL dumps do not provide the missing independent line proof."
+        },
+        {
+          "source_fields": [
+            "import"
+          ],
+          "target": "sif_dev.factura",
+          "target_fields": [
+            "TOTAL",
+            "IMPORT_BASE",
+            "DESC_IMPORT",
+            "BASE_IMPOSABLE",
+            "IVA_REGIM",
+            "IVA_PCT",
+            "IVA_IMPORT"
+          ],
+          "rule": "Legacy total must equal independently reviewed totals; do not synthesize tax/exemption/base/discount from the single total",
+          "implementation": "sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php::prepare(moneyCents); sif/src/Service/HistoricalInvoicePayloadBuilder.php::totals/assertTotalsMatchLines; sif/src/Repository/HistoricalInvoiceMigrationRepository.php::insertInvoice",
+          "status": "REVIEW",
+          "reason": "Mapping TOTAL is deterministic only after monetary validation; all fiscal components require original reviewed evidence."
+        },
+        {
+          "source_fields": [
+            "id",
+            "factura_relacionada"
+          ],
+          "target": "sif_dev.fact_rels",
+          "target_fields": [
+            "SOURCE_TYPE",
+            "SOURCE_ID",
+            "RELATION_TYPE",
+            "FACTURA_RELACIONADA",
+            "UUID_FACTURA",
+            "VISIBLE_ALUMNE"
+          ],
+          "rule": "One HISTORIC_WEB_FACTURES/HISTORIC_LINK relation; original group must agree with original facts_rels rows; private visibility by default",
+          "implementation": "sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php::prepare(relations); sif/src/Service/HistoricalInvoiceMigrationService.php::assertLegacySourceBinding; sif/src/Repository/HistoricalInvoiceMigrationRepository.php::insertRelations",
+          "status": "IMPLEMENTED",
+          "reason": "Matching group alone does not link every enrollment to the document. Explicit verified inscription IDs add separate INSCRIPCIO/ORIGIN relations."
+        },
+        {
+          "source_fields": [
+            "num_comanda"
+          ],
+          "target": "sif_dev.fact_rels",
+          "target_fields": [
+            "DS_ORDER"
+          ],
+          "rule": "No automatic numeric source-order to signed Redsys DS_ORDER conversion",
+          "implementation": "sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php::prepare",
+          "status": "NOT_REQUIRED",
+          "reason": "Preserve source integer in GESTIO. A legacy number or IDPAG does not prove a signed payment intent, terminal, currency or banking movement."
+        },
+        {
+          "source_fields": [
+            "forma_pagament",
+            "factura_relacionada"
+          ],
+          "target": "web_dev.fact_rels",
+          "target_fields": [
+            "FORMA_PAGAMENT",
+            "FACTURA_RELACIONADA",
+            "SIF_UUID_FACTURA"
+          ],
+          "rule": "Preserve/reconcile existing bridge and method metadata only when UUID ownership is already explicit; never create bridge from number/group match alone",
+          "implementation": "scripts/migration/4bd-2026-10-29/audit_existing_bridges.py",
+          "status": "REVIEW",
+          "reason": "The WEB UUID column is SIF_UUID_FACTURA, distinct from SIF fact_rels.UUID_FACTURA. Current bridge auditor is read-only."
+        },
+        {
+          "source_fields": [],
+          "target": "sif_dev.factura_documents",
+          "target_fields": [
+            "UUID_FACTURA",
+            "TIPUS",
+            "PATH_FITXER",
+            "HASH_FITXER",
+            "ESTAT"
+          ],
+          "rule": "Use verified existing original document bytes and metadata; status ARCHIVED; never regenerate a historical PDF",
+          "implementation": "sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php::prepare(evidence.document); sif/src/Service/HistoricalInvoicePayloadBuilder.php::document; sif/src/Repository/HistoricalInvoiceMigrationRepository.php::insertDocument; sif/src/Service/HistoricalInvoiceDocumentCustodyService.php",
+          "status": "REVIEW",
+          "reason": "No document binary/path/hash is supplied by the original factures row. Document hash is custody proof, not a newly generated fiscal chain hash."
+        },
+        {
+          "source_fields": [],
+          "target": "sif_dev.factura",
+          "target_fields": [
+            "ESTAT_FACTURA",
+            "ESTAT_AEAT",
+            "SOURCE_CHANNEL",
+            "ESTAT_COBRAMENT"
+          ],
+          "rule": "HISTORICAL / NO_VERIFACTU / MIGRACIO; payment status UNKNOWN unless independently reviewed",
+          "implementation": "sif/src/Service/HistoricalInvoicePayloadBuilder.php::build; sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php::prepare",
+          "status": "IMPLEMENTED",
+          "reason": "No live invoice issueInvoice call, payment registration, fiscal record, fiscal queue, fiscal sequence write or AEAT send."
+        }
+      ],
+      "historical_policy": "Keep existing invoice and fiscal history immutable. Reconcile existing exact UUID/key/source claims. Any future approved missing-document split is exclusively the owned UC011 transformer with verified original fiscal/line/document evidence. No new payment, refund, AEAT record or fiscal hash for imported history.",
+      "open_items": [
+        "Prepare an offline material evidence handoff carrying all 24 original factures fields, original relation evidence and existing target metadata, with per-required-field availability/review reasons. The current four identity CSVs do not carry billing/concepts/amount/date/document evidence.",
+        "Resolve adapter omission of reviewed original data_pagament in the owner PR, without treating it as proof of CHARGE.",
+        "Original facts_rels snapshot has zero rows, so adapter cannot establish generated/non-VERIFACTU relation evidence from that source alone.",
+        "R-series adapter is deliberately blocked until original-invoice linkage and rectification mode are supplied/supported in owner work.",
+        "Current claim backfill migration contains DML and remains gated; do not mark ledger or mint duplicate invoices to compensate for absent claims."
+      ],
+      "owner_reference": "PR #870 @ e5de27f514a45d9ea771d06554e1175b7010234c"
+    },
+    {
+      "source": "gestio.facts_rels",
+      "classification": "REVIEW",
+      "targets": [
+        "gestio_dev.legacy_facts_rels_snapshot",
+        "sif_dev.fact_rels",
+        "web_dev.fact_rels"
+      ],
+      "source_columns": [
+        "ID",
+        "FACTURA_RELACIONADA",
+        "TIPUS",
+        "ANY",
+        "ORDRE",
+        "ENTITAT",
+        "FORMA_PAGAMENT",
+        "OBS",
+        "ESTAT",
+        "E_FACT"
+      ],
+      "source_primary_key": [],
+      "source_declared_pk": false,
+      "source_rows": 0,
+      "automatic_data_write": false,
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§3 distinguishes legacy facts_rels, WEB group-document bridge and SIF origin relations."
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Regla 3 and 8: UC011 owns fiscal source identity; no inferred bridges."
+        },
+        {
+          "path": "gestio/database/migrations/2026_10_11_legacy_facts_rels_snapshot_dev_only.sql",
+          "anchor_or_quote": "Optional private legacy staging only; target PK(ID) is stronger than original dump declaration and requires source-ID proof for any future nonempty export."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php",
+          "table": "gestio.facts_rels",
+          "operation": "READ_ARRAY_VALIDATE",
+          "fields": [
+            "ID",
+            "FACTURA_RELACIONADA",
+            "TIPUS",
+            "ANY",
+            "ORDRE",
+            "ENTITAT",
+            "ESTAT"
+          ],
+          "note": "Requires matching invoice identity, generated/non-VERIFACTU state and unique explicit relation IDs."
+        },
+        {
+          "path": "sif/scripts/uc011-historical-dev-trial.php",
+          "table": "facts_rels / legacy_facts_rels_snapshot",
+          "operation": "SELECT",
+          "fields": [
+            "TIPUS",
+            "ANY",
+            "ORDRE",
+            "ENTITAT"
+          ],
+          "note": "Read-only allowlist by original document components; no row synthesis from an empty export."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID"
+          ],
+          "target": "gestio_dev.legacy_facts_rels_snapshot",
+          "target_fields": [
+            "ID"
+          ],
+          "rule": "COPY_ORIGINAL_VALUE_ONLY_IF_NONEMPTY_SOURCE_ID_UNIQUENESS_IS_VERIFIED",
+          "implementation": "gestio/database/migrations/2026_10_11_legacy_facts_rels_snapshot_dev_only.sql (DDL only)",
+          "status": "REVIEW",
+          "reason": "Original has no declared PK and zero rows; optional staging CREATE is not an ETL or evidence of source uniqueness."
+        },
+        {
+          "source_fields": [
+            "FACTURA_RELACIONADA"
+          ],
+          "target": "gestio_dev.legacy_facts_rels_snapshot",
+          "target_fields": [
+            "FACTURA_RELACIONADA"
+          ],
+          "rule": "COPY_ORIGINAL_VALUE_ONLY_IF_NONEMPTY_SOURCE_ID_UNIQUENESS_IS_VERIFIED",
+          "implementation": "gestio/database/migrations/2026_10_11_legacy_facts_rels_snapshot_dev_only.sql (DDL only)",
+          "status": "REVIEW",
+          "reason": "Original has no declared PK and zero rows; optional staging CREATE is not an ETL or evidence of source uniqueness."
+        },
+        {
+          "source_fields": [
+            "TIPUS"
+          ],
+          "target": "gestio_dev.legacy_facts_rels_snapshot",
+          "target_fields": [
+            "TIPUS"
+          ],
+          "rule": "COPY_ORIGINAL_VALUE_ONLY_IF_NONEMPTY_SOURCE_ID_UNIQUENESS_IS_VERIFIED",
+          "implementation": "gestio/database/migrations/2026_10_11_legacy_facts_rels_snapshot_dev_only.sql (DDL only)",
+          "status": "REVIEW",
+          "reason": "Original has no declared PK and zero rows; optional staging CREATE is not an ETL or evidence of source uniqueness."
+        },
+        {
+          "source_fields": [
+            "ANY"
+          ],
+          "target": "gestio_dev.legacy_facts_rels_snapshot",
+          "target_fields": [
+            "ANY"
+          ],
+          "rule": "COPY_ORIGINAL_VALUE_ONLY_IF_NONEMPTY_SOURCE_ID_UNIQUENESS_IS_VERIFIED",
+          "implementation": "gestio/database/migrations/2026_10_11_legacy_facts_rels_snapshot_dev_only.sql (DDL only)",
+          "status": "REVIEW",
+          "reason": "Original has no declared PK and zero rows; optional staging CREATE is not an ETL or evidence of source uniqueness."
+        },
+        {
+          "source_fields": [
+            "ORDRE"
+          ],
+          "target": "gestio_dev.legacy_facts_rels_snapshot",
+          "target_fields": [
+            "ORDRE"
+          ],
+          "rule": "COPY_ORIGINAL_VALUE_ONLY_IF_NONEMPTY_SOURCE_ID_UNIQUENESS_IS_VERIFIED",
+          "implementation": "gestio/database/migrations/2026_10_11_legacy_facts_rels_snapshot_dev_only.sql (DDL only)",
+          "status": "REVIEW",
+          "reason": "Original has no declared PK and zero rows; optional staging CREATE is not an ETL or evidence of source uniqueness."
+        },
+        {
+          "source_fields": [
+            "ENTITAT"
+          ],
+          "target": "gestio_dev.legacy_facts_rels_snapshot",
+          "target_fields": [
+            "ENTITAT"
+          ],
+          "rule": "COPY_ORIGINAL_VALUE_ONLY_IF_NONEMPTY_SOURCE_ID_UNIQUENESS_IS_VERIFIED",
+          "implementation": "gestio/database/migrations/2026_10_11_legacy_facts_rels_snapshot_dev_only.sql (DDL only)",
+          "status": "REVIEW",
+          "reason": "Original has no declared PK and zero rows; optional staging CREATE is not an ETL or evidence of source uniqueness."
+        },
+        {
+          "source_fields": [
+            "FORMA_PAGAMENT"
+          ],
+          "target": "gestio_dev.legacy_facts_rels_snapshot",
+          "target_fields": [
+            "FORMA_PAGAMENT"
+          ],
+          "rule": "COPY_ORIGINAL_VALUE_ONLY_IF_NONEMPTY_SOURCE_ID_UNIQUENESS_IS_VERIFIED",
+          "implementation": "gestio/database/migrations/2026_10_11_legacy_facts_rels_snapshot_dev_only.sql (DDL only)",
+          "status": "REVIEW",
+          "reason": "Original has no declared PK and zero rows; optional staging CREATE is not an ETL or evidence of source uniqueness."
+        },
+        {
+          "source_fields": [
+            "OBS"
+          ],
+          "target": "gestio_dev.legacy_facts_rels_snapshot",
+          "target_fields": [
+            "OBS"
+          ],
+          "rule": "COPY_ORIGINAL_VALUE_ONLY_IF_NONEMPTY_SOURCE_ID_UNIQUENESS_IS_VERIFIED",
+          "implementation": "gestio/database/migrations/2026_10_11_legacy_facts_rels_snapshot_dev_only.sql (DDL only)",
+          "status": "REVIEW",
+          "reason": "Original has no declared PK and zero rows; optional staging CREATE is not an ETL or evidence of source uniqueness."
+        },
+        {
+          "source_fields": [
+            "ESTAT"
+          ],
+          "target": "gestio_dev.legacy_facts_rels_snapshot",
+          "target_fields": [
+            "ESTAT"
+          ],
+          "rule": "COPY_ORIGINAL_VALUE_ONLY_IF_NONEMPTY_SOURCE_ID_UNIQUENESS_IS_VERIFIED",
+          "implementation": "gestio/database/migrations/2026_10_11_legacy_facts_rels_snapshot_dev_only.sql (DDL only)",
+          "status": "REVIEW",
+          "reason": "Original has no declared PK and zero rows; optional staging CREATE is not an ETL or evidence of source uniqueness."
+        },
+        {
+          "source_fields": [
+            "E_FACT"
+          ],
+          "target": "gestio_dev.legacy_facts_rels_snapshot",
+          "target_fields": [
+            "E_FACT"
+          ],
+          "rule": "COPY_ORIGINAL_VALUE_ONLY_IF_NONEMPTY_SOURCE_ID_UNIQUENESS_IS_VERIFIED",
+          "implementation": "gestio/database/migrations/2026_10_11_legacy_facts_rels_snapshot_dev_only.sql (DDL only)",
+          "status": "REVIEW",
+          "reason": "Original has no declared PK and zero rows; optional staging CREATE is not an ETL or evidence of source uniqueness."
+        },
+        {
+          "source_fields": [
+            "TIPUS",
+            "ANY",
+            "ORDRE",
+            "ENTITAT"
+          ],
+          "target": "sif_dev.fact_rels",
+          "target_fields": [
+            "UUID_FACTURA"
+          ],
+          "rule": "Resolve exact already-owned invoice by reviewed legacy identity; no number-only inference",
+          "implementation": "sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php::prepare; PR #870 @ e5de27f514a45d9ea771d06554e1175b7010234c HistoricalInvoiceTargetReconciliationIndex",
+          "status": "REVIEW",
+          "reason": "Need invoice, UUID, idempotency and claim agreement; source group is insufficient."
+        },
+        {
+          "source_fields": [
+            "ID",
+            "FACTURA_RELACIONADA",
+            "ESTAT"
+          ],
+          "target": "sif_dev.fact_rels",
+          "target_fields": [
+            "FACTURA_RELACIONADA",
+            "SOURCE_TYPE",
+            "SOURCE_ID",
+            "RELATION_TYPE"
+          ],
+          "rule": "Validate original generated relation evidence; canonical HISTORIC_WEB_FACTURES source ID comes from factures.id, not facts_rels.ID",
+          "implementation": "sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php::prepare",
+          "status": "IMPLEMENTED",
+          "reason": "Do not confuse relation ID with invoice ID. ESTAT=verifactu is not a NO_VERIFACTU migration candidate."
+        },
+        {
+          "source_fields": [
+            "FORMA_PAGAMENT",
+            "FACTURA_RELACIONADA"
+          ],
+          "target": "web_dev.fact_rels",
+          "target_fields": [
+            "FORMA_PAGAMENT",
+            "FACTURA_RELACIONADA",
+            "SIF_UUID_FACTURA"
+          ],
+          "rule": "Preserve existing reviewed projection only; source has no SIF UUID",
+          "implementation": "scripts/migration/4bd-2026-10-29/audit_existing_bridges.py",
+          "status": "REVIEW",
+          "reason": "No automatic legacy facts_rels→WEB/SIF relation copy. OBS and E_FACT are original documentary evidence, not an authority to create payments or claims."
+        }
+      ],
+      "historical_policy": "Preserve/custody the zero-row original snapshot. Optional staging is a distinct technical table. No fabricated source rows, invoice UUIDs, group membership or individual access rights.",
+      "open_items": [
+        "Any future nonempty source needs physical/logical identity and duplicate-ID review before target PK is used.",
+        "Need independently verified existing SIF binding and original evidence if source remains empty; do not fill legacy source from new group guesses."
+      ]
+    }
+  ],
+  "related_source_field_rules": {
+    "gestio.inscripcions": [
+      {
+        "source_fields": [
+          "ID",
+          "IDPAG",
+          "PAGAMENT",
+          "DATA PAG",
+          "A_PAGAR",
+          "FRACCIO",
+          "FRACCIONAT",
+          "forma_pagament"
+        ],
+        "target": "web_dev.inscripcions",
+        "target_fields": [
+          "ID",
+          "IDPAG",
+          "PAGAMENT",
+          "DATA PAG",
+          "A_PAGAR",
+          "FRACCIO",
+          "FRACCIONAT",
+          "forma_pagament"
+        ],
+        "rule": "Preserve original academic/legacy economic indicators, no reinterpretation",
+        "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py",
+        "status": "IMPLEMENTED",
+        "reason": "The academic source audit owns the complete inscripcions map; these fields alone do not prove authoritative payment or remaining debt."
+      },
+      {
+        "source_fields": [
+          "ID",
+          "IDPAG",
+          "PAGAMENT",
+          "DATA PAG",
+          "A_PAGAR",
+          "FRACCIO",
+          "FRACCIONAT",
+          "forma_pagament"
+        ],
+        "target": "sif_dev.payment_transaction",
+        "target_fields": [
+          "UUID_PAYMENT",
+          "TYPE",
+          "AMOUNT",
+          "METHOD",
+          "REFERENCE",
+          "SOURCE_CHANNEL"
+        ],
+        "rule": "DO_NOT_GENERATE_FROM_LEGACY_FLAGS_OR_AMOUNTS",
+        "implementation": "UC011 historical economic reconstruction (owner PR #870)",
+        "status": "NOT_REQUIRED",
+        "reason": "No new CHARGE/REFUND for a historical import. Current positive flags/date or shared IDPAG cannot establish banking owner, signature, terminal, currency or allocation."
+      },
+      {
+        "source_fields": [
+          "ID",
+          "FACTURA_RELACIONADA",
+          "IDPAG"
+        ],
+        "target": "sif_dev.fact_rels",
+        "target_fields": [
+          "SOURCE_TYPE",
+          "SOURCE_ID",
+          "UUID_FACTURA",
+          "RELATION_TYPE"
+        ],
+        "rule": "Preserve and reconcile existing explicit INSCRIPCIO reference; add none from shared group membership",
+        "implementation": "scripts/migration/4bd-2026-10-29/audit_existing_bridges.py",
+        "status": "IMPLEMENTED",
+        "reason": "Audit-only; original ID is the explicit source identity, not IDPAG."
+      }
+    ]
+  },
+  "new_tables_policy": [
+    {
+      "target": "sif_dev.payment_transaction",
+      "history_policy": "PRESERVE_EXISTING_ONLY_NO_LEGACY_SYNTHESIS",
+      "reason": "Legacy tutor remuneration is not a student CHARGE; original enrollment payment flags are not signed banking movements. Any independently sourced future reconstruction remains with owner review.",
+      "evidence": [
+        "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+        "sif/src/Repository/PaymentRepository.php",
+        "PR #870 @ e5de27f514a45d9ea771d06554e1175b7010234c"
+      ]
+    },
+    {
+      "target": "sif_dev.payment_allocation",
+      "history_policy": "NO_AUTOMATIC_HISTORICAL_ALLOCATION",
+      "reason": "Shared IDPAG, invoice group or member count does not establish per-invoice/line entitlement or bank-fund owner. Current approved allocator rules cannot be projected onto old events without evidence.",
+      "evidence": [
+        "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+        "00-control/01-governanca/DECISIONS-FRACCIONAMENT-2026-10-11.md",
+        "sif/src/Service/SharedReceiptLegacyLedgerPolicy.php"
+      ]
+    },
+    {
+      "target": "sif_dev.redsys_payment_intent",
+      "history_policy": "RUNTIME_PRE_TPV_NOT_IMPORT_FROM_LEGACY_ORDER",
+      "reason": "A pre-redirect intent is a frozen fiscal/amount/currency/terminal context; legacy num_comanda is not a signed historical intent.",
+      "evidence": [
+        "00-control/01-governanca/registre-decisions.md (2026-06 Redsys intent decision)",
+        "sif/src/Repository/RedsysPaymentIntentRepository.php"
+      ]
+    },
+    {
+      "target": "sif_dev.redsys_notifications",
+      "history_policy": "PRESERVE_EXISTING_SIGNED_NOTIFICATION_ONLY",
+      "reason": "No historical signed Redsys payload/signature is provided by gestio.factures/inscripcions. Do not fabricate a callback or reprocess gateway effects.",
+      "evidence": [
+        "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+        "sif/src/Repository/RedsysNotificationRepository.php"
+      ]
+    },
+    {
+      "target": "sif_dev.factura_registres",
+      "history_policy": "NO_HISTORICAL_FISCAL_RECORD",
+      "reason": "Historic imports are NO_VERIFACTU; do not generate fiscal hashes or register AEAT history retroactively.",
+      "evidence": [
+        "00-control/01-governanca/registre-decisions.md (2026-06-12 historical migration)",
+        "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md"
+      ]
+    },
+    {
+      "target": "sif_dev.historical_invoice_legacy_coverage",
+      "history_policy": "CANONICAL_OWNER_BACKFILL_ONLY_AFTER_EXACT_SOURCE_BINDING",
+      "reason": "Canonical migration can derive claims from existing explicit SIF fact_rels/IDEMPOTENCY_KEY, failing on duplicates. It contains DML and is gated; it is not a manual ledger repair.",
+      "evidence": [
+        "sif/database/migrations/2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql",
+        "sif/src/Service/HistoricalInvoiceLegacyCoveragePreflight.php"
+      ]
+    },
+    {
+      "target": "sif_dev.commercial_course_invoice_coverage",
+      "history_policy": "CONDITIONAL_OWNER_CLAIM_NOT_GENERAL_ENROLLMENT_SPLIT",
+      "reason": "Historical invoice-before-payment claim only when explicit timing and verified inscription origins are present; E_FACT never proves this flag.",
+      "evidence": [
+        "sif/src/Service/HistoricalInvoiceMigrationService.php::reconcileBeforePaymentCoverage",
+        "sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php::prepare",
+        "sif/database/migrations/2026_10_11_000002_add_commercial_course_invoice_coverage.sql"
+      ]
+    },
+    {
+      "target": "sif_dev.factura_documents",
+      "history_policy": "VERIFIED_ORIGINAL_BYTES_ONLY",
+      "reason": "Only existing source document bytes/custody/path/hash may be transferred; never re-render historic invoice text as a new original.",
+      "evidence": [
+        "sif/src/Service/HistoricalInvoiceDocumentCustodyService.php",
+        "sif/src/Service/HistoricalInvoicePayloadBuilder.php::document"
+      ]
+    }
+  ],
+  "implementation_notes": [
+    "Classification is based on purpose, approved separation and code, never on the substring cobraments alone.",
+    "COPY entries describe the correct administrative target. Status MISSING identifies the abcc565 generator exclusion; parent implementation may resolve it without creating any economic event.",
+    "OWNER_HANDOFF for factures records the existing executable split implementation and exact source/evidence field boundaries. It is not a substitute for field mapping.",
+    "No row values, names, DNI, emails, secrets or private document paths are included. Only column names, aggregate counts and repository code references."
+  ],
+  "no_database_connections": true,
+  "no_fiscal_writes": true
+}

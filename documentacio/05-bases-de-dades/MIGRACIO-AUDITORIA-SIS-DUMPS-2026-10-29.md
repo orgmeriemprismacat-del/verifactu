@@ -1,5 +1,9 @@
 # Migració: auditoria dels sis dumps i preparació reproduïble — 29/10/2026
 
+> **Actualització posterior: 95 taules i 903 camps classificats amb decisions/codi.** Vegeu [classificació, scripts i procediment vigent](MIGRACIO-CLASSIFICACIO-I-PROCEDIMENT-2026-10-29.md).
+> Supera les xifres i l’exclusió genèrica de les tres taules administratives de tutors del tall anterior;
+> especifica quins models són runtime sense backfill i el nou paquet material UC011.
+
 Continuació de la PR #1410. **Fonts recuperades, estructura i ETL assajats localment;
 cap aplicació a DEV/hosting.** Aquest dossier substitueix els bloquejos antics de
 transferència i les afirmacions errònies sobre PK/telèfons dels dossiers anteriors.

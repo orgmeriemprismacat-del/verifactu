@@ -1,0 +1,2284 @@
+{
+  "domain": "INTRA_ORIGINAL_14_TABLES",
+  "review_basis": "Pinned original and actual target DDL, explicit approved exclusions/history constraints, current canonical consumers; no source data or secrets are copied into this artifact.",
+  "decision_precedence": "11/10 motiu_canvi retention/model_calendaris exclusion supersedes earlier generic proposals. 29/10 migration decision permits code/ETL development, not new grants, operational history or deployment.",
+  "source_table_count": 14,
+  "source_rules": [
+    {
+      "source": "intranet_prisma.apartats",
+      "classification": "COPY_AND_DERIVE",
+      "targets": [
+        "intra_dev.apartats",
+        "intra_dev.intra_apartat_permission"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/AUDITORIA-INTRA-DEV-CURS-TRACABILITAT-I-NORMALITZACIO-2026-10-11.md",
+          "anchor_or_quote": "§3 Taules necessàries i redundància: 11 legacy + 4 noves; legacy ACLs retained until cutover"
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "§Regles 3/6: preserve original identifiers, no overwrite divergent rows; no fabricated permissions, inert passwords/config in DEV"
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "intranet/LegacyInvoiceReadAuthorization.php",
+          "table": "apartats",
+          "operation": "SELECT",
+          "fields": [
+            "URL",
+            "ROLS_VISUALITZAR"
+          ],
+          "note": "Existing page access reads legacy ACL"
+        },
+        {
+          "path": "intranet/Intranet.php",
+          "table": "apartats",
+          "operation": "SELECT",
+          "fields": [
+            "ID",
+            "URL",
+            "ROLS_EDITAR"
+          ],
+          "note": "Legacy menu and edit access still use original table"
+        },
+        {
+          "path": "intranet/SifAeatMenuDiscovery.php",
+          "table": "apartats",
+          "operation": "SELECT",
+          "fields": [
+            "ID",
+            "URL",
+            "ROLS_VISUALITZAR",
+            "ID_NIVELL_PARE",
+            "ORDRE"
+          ],
+          "note": "Menu discovery requires original resource identity and ACL fields"
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID"
+          ],
+          "target": "intra_dev.apartats",
+          "target_fields": [
+            "ID"
+          ],
+          "rule": "PRESERVE_VALUE_AND_ORIGINAL_ID",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "ICONA"
+          ],
+          "target": "intra_dev.apartats",
+          "target_fields": [
+            "ICONA"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "NOM"
+          ],
+          "target": "intra_dev.apartats",
+          "target_fields": [
+            "NOM"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "NIVELL"
+          ],
+          "target": "intra_dev.apartats",
+          "target_fields": [
+            "NIVELL"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "URL"
+          ],
+          "target": "intra_dev.apartats",
+          "target_fields": [
+            "URL"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "ID_NIVELL_PARE"
+          ],
+          "target": "intra_dev.apartats",
+          "target_fields": [
+            "ID_NIVELL_PARE"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "ROLS_VISUALITZAR"
+          ],
+          "target": "intra_dev.apartats",
+          "target_fields": [
+            "ROLS_VISUALITZAR"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "ROLS_EDITAR"
+          ],
+          "target": "intra_dev.apartats",
+          "target_fields": [
+            "ROLS_EDITAR"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "ROLS_ENVIAR_MSG"
+          ],
+          "target": "intra_dev.apartats",
+          "target_fields": [
+            "ROLS_ENVIAR_MSG"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "ORDRE"
+          ],
+          "target": "intra_dev.apartats",
+          "target_fields": [
+            "ORDRE"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "ANTIBUG"
+          ],
+          "target": "intra_dev.apartats",
+          "target_fields": [
+            "ANTIBUG"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "ID",
+            "ROLS_VISUALITZAR"
+          ],
+          "target": "intra_dev.intra_apartat_permission",
+          "target_fields": [
+            "APARTAT_ID",
+            "ROL_ID",
+            "PERMISSION"
+          ],
+          "rule": "SPLIT_KNOWN_ROLE_TOKENS_WITH_PERMISSION_READ",
+          "implementation": "scripts/migration/prepare_intra_rbac_backfill.py",
+          "status": "IMPLEMENTED",
+          "reason": "APARTAT_ID is original apartats.ID, ROL_ID is known catalog token; fixed permission READ. Distinct compound relation key, missing-only insert; source ACL SHA rechecked and original field retained. No APPROVE/ADMIN inferred."
+        },
+        {
+          "source_fields": [
+            "ID",
+            "ROLS_EDITAR"
+          ],
+          "target": "intra_dev.intra_apartat_permission",
+          "target_fields": [
+            "APARTAT_ID",
+            "ROL_ID",
+            "PERMISSION"
+          ],
+          "rule": "SPLIT_KNOWN_ROLE_TOKENS_WITH_PERMISSION_WRITE",
+          "implementation": "scripts/migration/prepare_intra_rbac_backfill.py",
+          "status": "IMPLEMENTED",
+          "reason": "APARTAT_ID is original apartats.ID, ROL_ID is known catalog token; fixed permission WRITE. Distinct compound relation key, missing-only insert; source ACL SHA rechecked and original field retained. No APPROVE/ADMIN inferred."
+        },
+        {
+          "source_fields": [
+            "ID",
+            "ROLS_ENVIAR_MSG"
+          ],
+          "target": "intra_dev.intra_apartat_permission",
+          "target_fields": [
+            "APARTAT_ID",
+            "ROL_ID",
+            "PERMISSION"
+          ],
+          "rule": "SPLIT_KNOWN_ROLE_TOKENS_WITH_PERMISSION_SEND_MESSAGE",
+          "implementation": "scripts/migration/prepare_intra_rbac_backfill.py",
+          "status": "IMPLEMENTED",
+          "reason": "APARTAT_ID is original apartats.ID, ROL_ID is known catalog token; fixed permission SEND_MESSAGE. Distinct compound relation key, missing-only insert; source ACL SHA rechecked and original field retained. No APPROVE/ADMIN inferred."
+        },
+        {
+          "source_fields": [],
+          "target": "intra_dev.intra_apartat_permission",
+          "target_fields": [
+            "CREATED_AT"
+          ],
+          "rule": "TECHNICAL_PROJECTION_CREATION_TIME_DEFAULT",
+          "implementation": "intranet/database/schema-next/intra_dev_greenfield_2026-10-10.sql",
+          "status": "IMPLEMENTED",
+          "reason": "Creation of normalized permission row, not reconstructed historical grant time."
+        }
+      ],
+      "historical_policy": "Retain menu/page rows and serialized ACLs. Additionally derive normalized page permissions from each authoritative ACL field; preserve ID_NIVELL_PARE=0 sentinel, do not invent self-FK.",
+      "open_items": [
+        "Do not activate normalized authorization until actual grant/revocation behavior is reviewed; field meaning differs by ACL column.",
+        "Unknown/malformed ACL tokens remain review; no grant inferred from source default or role label.",
+        "Current canonical PHP page authorization reads apartats.ROLS_*; no normalized intra_apartat_permission reader found. Preserve both representations until authorized consumer cutover."
+      ],
+      "source_columns": [
+        "ID",
+        "ICONA",
+        "NOM",
+        "NIVELL",
+        "URL",
+        "ID_NIVELL_PARE",
+        "ROLS_VISUALITZAR",
+        "ROLS_EDITAR",
+        "ROLS_ENVIAR_MSG",
+        "ORDRE",
+        "ANTIBUG"
+      ],
+      "identity": "ID preserved; no implicit renumbering, including catalog role 0",
+      "missing_only_implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+      "source_schema_evidence": {
+        "path": "scripts/migration/4bd-2026-10-29/source_snapshots_2026_10_29.json",
+        "key": "sources.intranet_original"
+      },
+      "target_schema_evidence": {
+        "path": "scripts/migration/4bd-2026-10-29/source_snapshots_2026_10_29.json",
+        "key": "sources.intra_dev"
+      },
+      "copy_semantics": "Unicode SQL literals decoded as text and bound into utf8mb4 target; values retained, not byte reinterpretation. Source PK set, same-valued existing records and discrepancies reconciled; zero dates require explicit review/preserve policy.",
+      "derived_rows_authoritative_input": "Current reconciled intra_dev rows, reexported after base backfill, including existing normalized grants; original dump candidates are not final authority."
+    },
+    {
+      "source": "intranet_prisma.apartats_",
+      "classification": "EXCLUDE",
+      "targets": [],
+      "source_columns": [
+        "ID",
+        "ICONA",
+        "NOM",
+        "NIVELL",
+        "URL",
+        "ID_NIVELL_PARE",
+        "ROLS_VISUALITZAR",
+        "ROLS_EDITAR",
+        "ROLS_ENVIAR_MSG",
+        "ORDRE",
+        "ANTIBUG"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/ARQUITECTURA-OBJECTIU-WEB-INTRANET-2026-10-10.md",
+          "anchor_or_quote": "Model depurat 10/10: apartats_ and calendari_moduls excluded according to confirmation of no use; 11/10 excludes model_calendaris"
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/AUDITORIA-INTRA-DEV-CURS-TRACABILITAT-I-NORMALITZACIO-2026-10-11.md",
+          "anchor_or_quote": "§3/5 exclusions are for new model only; if already present do not automatically DROP"
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "intranet/tests/check-intra-greenfield-contract-2026-10-11.php",
+          "table": "apartats_",
+          "operation": "ASSERT_NOT_CREATED",
+          "fields": [],
+          "note": "Retired table array explicitly asserts absence from both greenfield schemas"
+        }
+      ],
+      "field_rules": [],
+      "historical_policy": "Preserve source archive outside Git. Do not copy or merge any source fields into another table, and never delete a preexisting destination table automatically. Explicit no-use exclusion of retired menu backup; current consumers query apartats, not apartats_.",
+      "open_items": [],
+      "excluded_source_row_count": 91,
+      "source_schema_evidence": {
+        "path": "scripts/migration/4bd-2026-10-29/source_snapshots_2026_10_29.json",
+        "key": "sources.intranet_original"
+      }
+    },
+    {
+      "source": "intranet_prisma.calendari_moduls",
+      "classification": "EXCLUDE",
+      "targets": [],
+      "source_columns": [
+        "id",
+        "ID_CURS",
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "M6"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/ARQUITECTURA-OBJECTIU-WEB-INTRANET-2026-10-10.md",
+          "anchor_or_quote": "Model depurat 10/10: apartats_ and calendari_moduls excluded according to confirmation of no use; 11/10 excludes model_calendaris"
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/AUDITORIA-INTRA-DEV-CURS-TRACABILITAT-I-NORMALITZACIO-2026-10-11.md",
+          "anchor_or_quote": "§3/5 exclusions are for new model only; if already present do not automatically DROP"
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "intranet/tests/check-intra-greenfield-contract-2026-10-11.php",
+          "table": "calendari_moduls",
+          "operation": "ASSERT_NOT_CREATED",
+          "fields": [],
+          "note": "Retired table array explicitly asserts absence from both greenfield schemas"
+        }
+      ],
+      "field_rules": [],
+      "historical_policy": "Preserve source archive outside Git. Do not copy or merge any source fields into another table, and never delete a preexisting destination table automatically. Explicit no-use exclusion in approved depuration; no active canonical intranet PHP table-name consumer found.",
+      "open_items": [],
+      "excluded_source_row_count": 21,
+      "source_schema_evidence": {
+        "path": "scripts/migration/4bd-2026-10-29/source_snapshots_2026_10_29.json",
+        "key": "sources.intranet_original"
+      }
+    },
+    {
+      "source": "intranet_prisma.codis_errors_intranet",
+      "classification": "COPY",
+      "targets": [
+        "intra_dev.codis_errors_intranet"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/AUDITORIA-INTRA-DEV-CURS-TRACABILITAT-I-NORMALITZACIO-2026-10-11.md",
+          "anchor_or_quote": "§3 Taules necessàries i redundància: 11 legacy + 4 noves; legacy ACLs retained until cutover"
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "§Regles 3/6: preserve original identifiers, no overwrite divergent rows; no fabricated permissions, inert passwords/config in DEV"
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/AUDITORIA-INTRA-DEV-CURS-TRACABILITAT-I-NORMALITZACIO-2026-10-11.md",
+          "anchor_or_quote": "§3 codis_errors_intranet: conservar provisionalment; cal acreditar consumidors/valors de catàleg"
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "intranet/database/schema-next/intra_dev_greenfield_2026-10-10.sql",
+          "table": "codis_errors_intranet",
+          "operation": "DDL",
+          "fields": [
+            "ID",
+            "CODI",
+            "NOM_ERROR",
+            "ORIGEN_ERROR"
+          ],
+          "note": "Canonical target preserves provisional error catalog; current intranet PHP scan found no SQL table-name consumer"
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID"
+          ],
+          "target": "intra_dev.codis_errors_intranet",
+          "target_fields": [
+            "ID"
+          ],
+          "rule": "PRESERVE_VALUE_AND_ORIGINAL_ID",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "CODI"
+          ],
+          "target": "intra_dev.codis_errors_intranet",
+          "target_fields": [
+            "CODI"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "NOM_ERROR"
+          ],
+          "target": "intra_dev.codis_errors_intranet",
+          "target_fields": [
+            "NOM_ERROR"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "ORIGEN_ERROR"
+          ],
+          "target": "intra_dev.codis_errors_intranet",
+          "target_fields": [
+            "ORIGEN_ERROR"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        }
+      ],
+      "historical_policy": "Preserve provisional error catalog identically; no translation to new incident/notification events and no dropping unused-looking codes.",
+      "open_items": [
+        "Active PHP lookup consumer for this catalog was not found in intranet, codi-drive/intranet-actual or original/intranet searches. Decision explicitly says conserve provisionally; consumer coverage remains open rather than an invented reference."
+      ],
+      "source_columns": [
+        "ID",
+        "CODI",
+        "NOM_ERROR",
+        "ORIGEN_ERROR"
+      ],
+      "identity": "ID preserved; no implicit renumbering, including catalog role 0",
+      "missing_only_implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+      "source_schema_evidence": {
+        "path": "scripts/migration/4bd-2026-10-29/source_snapshots_2026_10_29.json",
+        "key": "sources.intranet_original"
+      },
+      "target_schema_evidence": {
+        "path": "scripts/migration/4bd-2026-10-29/source_snapshots_2026_10_29.json",
+        "key": "sources.intra_dev"
+      },
+      "copy_semantics": "Unicode SQL literals decoded as text and bound into utf8mb4 target; values retained, not byte reinterpretation. Source PK set, same-valued existing records and discrepancies reconciled; zero dates require explicit review/preserve policy."
+    },
+    {
+      "source": "intranet_prisma.entitats",
+      "classification": "COPY",
+      "targets": [
+        "intra_dev.entitats"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/AUDITORIA-INTRA-DEV-CURS-TRACABILITAT-I-NORMALITZACIO-2026-10-11.md",
+          "anchor_or_quote": "§3 Taules necessàries i redundància: 11 legacy + 4 noves; legacy ACLs retained until cutover"
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "§Regles 3/6: preserve original identifiers, no overwrite divergent rows; no fabricated permissions, inert passwords/config in DEV"
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/AUDITORIA-INTRA-DEV-CURS-TRACABILITAT-I-NORMALITZACIO-2026-10-11.md",
+          "anchor_or_quote": "§4 entitats.ID_RESP is a versioned historical group, not a unique entitats_resp row; no FK on non-unique target"
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "intranet/Intranet.php",
+          "table": "entitats",
+          "operation": "SELECT/INSERT/UPDATE",
+          "fields": [
+            "ID",
+            "CIF",
+            "RAO",
+            "ADRECA",
+            "CP",
+            "POBLACIO",
+            "ID_RESP"
+          ],
+          "note": "buscarTotesEntitats, buscarEntitatById, insertEntitat and updEntitat use same fields"
+        },
+        {
+          "path": "intranet/uc130/LegacyCommercialSources.php",
+          "table": "entitats",
+          "operation": "SELECT",
+          "fields": [
+            "ID",
+            "CIF",
+            "RAO",
+            "ID_RESP"
+          ],
+          "note": "UC130 resolves existing entity identity, no authority to invent fiscal recipients"
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID"
+          ],
+          "target": "intra_dev.entitats",
+          "target_fields": [
+            "ID"
+          ],
+          "rule": "PRESERVE_VALUE_AND_ORIGINAL_ID",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "CIF"
+          ],
+          "target": "intra_dev.entitats",
+          "target_fields": [
+            "CIF"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "RAO"
+          ],
+          "target": "intra_dev.entitats",
+          "target_fields": [
+            "RAO"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "ADRECA"
+          ],
+          "target": "intra_dev.entitats",
+          "target_fields": [
+            "ADRECA"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "CP"
+          ],
+          "target": "intra_dev.entitats",
+          "target_fields": [
+            "CP"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "POBLACIO"
+          ],
+          "target": "intra_dev.entitats",
+          "target_fields": [
+            "POBLACIO"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "ID_RESP"
+          ],
+          "target": "intra_dev.entitats",
+          "target_fields": [
+            "ID_RESP"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "ANTIBUG"
+          ],
+          "target": "intra_dev.entitats",
+          "target_fields": [
+            "ANTIBUG"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        }
+      ],
+      "historical_policy": "Copy entity administrative row; preserve ID_RESP as temporal group reference. No new entity/contact normalization or UNIQUE CIF without verified cardinalities.",
+      "open_items": [
+        "Two zero-date source rows withheld in default review mode; preserve-legacy is explicit separate policy."
+      ],
+      "source_columns": [
+        "ID",
+        "CIF",
+        "RAO",
+        "ADRECA",
+        "CP",
+        "POBLACIO",
+        "ID_RESP",
+        "ANTIBUG"
+      ],
+      "identity": "ID preserved; no implicit renumbering, including catalog role 0",
+      "missing_only_implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+      "source_schema_evidence": {
+        "path": "scripts/migration/4bd-2026-10-29/source_snapshots_2026_10_29.json",
+        "key": "sources.intranet_original"
+      },
+      "target_schema_evidence": {
+        "path": "scripts/migration/4bd-2026-10-29/source_snapshots_2026_10_29.json",
+        "key": "sources.intra_dev"
+      },
+      "copy_semantics": "Unicode SQL literals decoded as text and bound into utf8mb4 target; values retained, not byte reinterpretation. Source PK set, same-valued existing records and discrepancies reconciled; zero dates require explicit review/preserve policy."
+    },
+    {
+      "source": "intranet_prisma.entitats_resp",
+      "classification": "COPY",
+      "targets": [
+        "intra_dev.entitats_resp"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/AUDITORIA-INTRA-DEV-CURS-TRACABILITAT-I-NORMALITZACIO-2026-10-11.md",
+          "anchor_or_quote": "§3 Taules necessàries i redundància: 11 legacy + 4 noves; legacy ACLs retained until cutover"
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "§Regles 3/6: preserve original identifiers, no overwrite divergent rows; no fabricated permissions, inert passwords/config in DEV"
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/AUDITORIA-INTRA-DEV-CURS-TRACABILITAT-I-NORMALITZACIO-2026-10-11.md",
+          "anchor_or_quote": "§3/4 responsable versionat, no associació 1:1 acreditada; preserve date-window index"
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "intranet/Intranet.php",
+          "table": "entitats_resp",
+          "operation": "SELECT/INSERT/UPDATE",
+          "fields": [
+            "ID",
+            "ID_RESP",
+            "NOM",
+            "COGNOMS",
+            "CORREU",
+            "DATAI",
+            "DATAF"
+          ],
+          "note": "Versioned contact lookup joins ID_RESP and filters DATAI/DATAF; updEntitatResp closes validity window, not one-row replacement"
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID"
+          ],
+          "target": "intra_dev.entitats_resp",
+          "target_fields": [
+            "ID"
+          ],
+          "rule": "PRESERVE_VALUE_AND_ORIGINAL_ID",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "ID_RESP"
+          ],
+          "target": "intra_dev.entitats_resp",
+          "target_fields": [
+            "ID_RESP"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "NOM"
+          ],
+          "target": "intra_dev.entitats_resp",
+          "target_fields": [
+            "NOM"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "COGNOMS"
+          ],
+          "target": "intra_dev.entitats_resp",
+          "target_fields": [
+            "COGNOMS"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "CORREU"
+          ],
+          "target": "intra_dev.entitats_resp",
+          "target_fields": [
+            "CORREU"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "DATAI"
+          ],
+          "target": "intra_dev.entitats_resp",
+          "target_fields": [
+            "DATAI"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "DATAF"
+          ],
+          "target": "intra_dev.entitats_resp",
+          "target_fields": [
+            "DATAF"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "ANTIBUG"
+          ],
+          "target": "intra_dev.entitats_resp",
+          "target_fields": [
+            "ANTIBUG"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        }
+      ],
+      "historical_policy": "Copy every historical responsible-contact version, preserving original row ID and ID_RESP group plus validity boundaries. Already separated from entitats in source: no further split or merge into one current contact.",
+      "open_items": [
+        "Historical ID_RESP is non-unique by design. A UNIQUE/FK or choosing one version without window would lose history."
+      ],
+      "source_columns": [
+        "ID",
+        "ID_RESP",
+        "NOM",
+        "COGNOMS",
+        "CORREU",
+        "DATAI",
+        "DATAF",
+        "ANTIBUG"
+      ],
+      "identity": "ID preserved; no implicit renumbering, including catalog role 0",
+      "missing_only_implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+      "source_schema_evidence": {
+        "path": "scripts/migration/4bd-2026-10-29/source_snapshots_2026_10_29.json",
+        "key": "sources.intranet_original"
+      },
+      "target_schema_evidence": {
+        "path": "scripts/migration/4bd-2026-10-29/source_snapshots_2026_10_29.json",
+        "key": "sources.intra_dev"
+      },
+      "copy_semantics": "Unicode SQL literals decoded as text and bound into utf8mb4 target; values retained, not byte reinterpretation. Source PK set, same-valued existing records and discrepancies reconciled; zero dates require explicit review/preserve policy."
+    },
+    {
+      "source": "intranet_prisma.funcionalitats",
+      "classification": "COPY_AND_DERIVE",
+      "targets": [
+        "intra_dev.funcionalitats",
+        "intra_dev.intra_role_permission"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/AUDITORIA-INTRA-DEV-CURS-TRACABILITAT-I-NORMALITZACIO-2026-10-11.md",
+          "anchor_or_quote": "§3 Taules necessàries i redundància: 11 legacy + 4 noves; legacy ACLs retained until cutover"
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "§Regles 3/6: preserve original identifiers, no overwrite divergent rows; no fabricated permissions, inert passwords/config in DEV"
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "intranet/Intranet.php",
+          "table": "funcionalitats",
+          "operation": "SELECT",
+          "fields": [
+            "ID_FUNCIO",
+            "NOM_FUNCIO",
+            "DESC_FUNCIO",
+            "ID_APARTAT_FUNCIO",
+            "APARTAT",
+            "ROLS",
+            "ORDRE"
+          ],
+          "note": "cnsRols/menu function selection still reads ROLS with APARTAT; legacy reference fields retained"
+        },
+        {
+          "path": "intranet/database/schema-next/intra_dev_greenfield_2026-10-10.sql",
+          "table": "intra_role_permission",
+          "operation": "DDL",
+          "fields": [
+            "ROL_ID",
+            "FUNCIONALITAT_ID",
+            "PERMISSION"
+          ],
+          "note": "Actual normalized target references funcionalitats.ID; never ID_FUNCIO"
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID"
+          ],
+          "target": "intra_dev.funcionalitats",
+          "target_fields": [
+            "ID"
+          ],
+          "rule": "PRESERVE_VALUE_AND_ORIGINAL_ID",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "APARTAT"
+          ],
+          "target": "intra_dev.funcionalitats",
+          "target_fields": [
+            "APARTAT"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "ID_FUNCIO"
+          ],
+          "target": "intra_dev.funcionalitats",
+          "target_fields": [
+            "ID_FUNCIO"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "NOM_FUNCIO"
+          ],
+          "target": "intra_dev.funcionalitats",
+          "target_fields": [
+            "NOM_FUNCIO"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "DESC_FUNCIO"
+          ],
+          "target": "intra_dev.funcionalitats",
+          "target_fields": [
+            "DESC_FUNCIO"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "ID_APARTAT_FUNCIO"
+          ],
+          "target": "intra_dev.funcionalitats",
+          "target_fields": [
+            "ID_APARTAT_FUNCIO"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "ROLS"
+          ],
+          "target": "intra_dev.funcionalitats",
+          "target_fields": [
+            "ROLS"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "ORDRE"
+          ],
+          "target": "intra_dev.funcionalitats",
+          "target_fields": [
+            "ORDRE"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "ANTIBUG"
+          ],
+          "target": "intra_dev.funcionalitats",
+          "target_fields": [
+            "ANTIBUG"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "ID",
+            "ROLS"
+          ],
+          "target": "intra_dev.intra_role_permission",
+          "target_fields": [
+            "FUNCIONALITAT_ID",
+            "ROL_ID",
+            "PERMISSION"
+          ],
+          "rule": "ONE_ROW_PER_KNOWN_ROLE_TOKEN_WITH_REVIEWED_READ_MEANING",
+          "implementation": "scripts/migration/prepare_intra_rbac_backfill.py",
+          "status": "REVIEW",
+          "reason": "Parser and emitter implemented; uses funcionalitats.ID rather than ID_FUNCIO, maps exact known role token, PERMISSION=READ only after explicit semantic approval. Emission gated by exact snapshot SHA and function-read approval."
+        },
+        {
+          "source_fields": [],
+          "target": "intra_dev.intra_role_permission",
+          "target_fields": [
+            "CREATED_AT"
+          ],
+          "rule": "TECHNICAL_PROJECTION_CREATION_TIME_DEFAULT",
+          "implementation": "intranet/database/schema-next/intra_dev_greenfield_2026-10-10.sql",
+          "status": "IMPLEMENTED",
+          "reason": "Projection creation time; original historical assignment time is not recoverable."
+        }
+      ],
+      "historical_policy": "Retain original function rows and raw ROLS. Derive role/function candidate links using original primary ID; READ is a candidate requiring explicit semantic review, not implicit WRITE/APPROVE/ADMIN.",
+      "open_items": [
+        "Meaning of funcionalitats.ROLS as READ must be explicitly accepted with --approve-function-read before SQL emission.",
+        "APARTAT/ID_APARTAT_FUNCIO are not constrained to apartats.ID without validated mapping; do not infer a new FK.",
+        "Current canonical PHP search found no reader of intra_role_permission; menu discovery still consumes funcionalitats.ROLS. Candidate generation is implemented, reader/cutover is a separate consumer responsibility."
+      ],
+      "source_columns": [
+        "ID",
+        "APARTAT",
+        "ID_FUNCIO",
+        "NOM_FUNCIO",
+        "DESC_FUNCIO",
+        "ID_APARTAT_FUNCIO",
+        "ROLS",
+        "ORDRE",
+        "ANTIBUG"
+      ],
+      "identity": "ID preserved; no implicit renumbering, including catalog role 0",
+      "missing_only_implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+      "source_schema_evidence": {
+        "path": "scripts/migration/4bd-2026-10-29/source_snapshots_2026_10_29.json",
+        "key": "sources.intranet_original"
+      },
+      "target_schema_evidence": {
+        "path": "scripts/migration/4bd-2026-10-29/source_snapshots_2026_10_29.json",
+        "key": "sources.intra_dev"
+      },
+      "copy_semantics": "Unicode SQL literals decoded as text and bound into utf8mb4 target; values retained, not byte reinterpretation. Source PK set, same-valued existing records and discrepancies reconciled; zero dates require explicit review/preserve policy.",
+      "derived_rows_authoritative_input": "Current reconciled intra_dev rows, reexported after base backfill, including existing normalized grants; original dump candidates are not final authority."
+    },
+    {
+      "source": "intranet_prisma.model_calendaris",
+      "classification": "EXCLUDE",
+      "targets": [],
+      "source_columns": [
+        "id",
+        "curs",
+        "contingut",
+        "dilluns",
+        "dimarts",
+        "dimecres",
+        "tasca"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/ARQUITECTURA-OBJECTIU-WEB-INTRANET-2026-10-10.md",
+          "anchor_or_quote": "Model depurat 10/10: apartats_ and calendari_moduls excluded according to confirmation of no use; 11/10 excludes model_calendaris"
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/AUDITORIA-INTRA-DEV-CURS-TRACABILITAT-I-NORMALITZACIO-2026-10-11.md",
+          "anchor_or_quote": "§3/5 exclusions are for new model only; if already present do not automatically DROP"
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "intranet/tests/check-intra-greenfield-contract-2026-10-11.php",
+          "table": "model_calendaris",
+          "operation": "ASSERT_NOT_CREATED",
+          "fields": [],
+          "note": "Retired table array explicitly asserts absence from both greenfield schemas"
+        }
+      ],
+      "field_rules": [],
+      "historical_policy": "Preserve source archive outside Git. Do not copy or merge any source fields into another table, and never delete a preexisting destination table automatically. Explicit subsequent 11/10 confirmation of no use; excluded from greenfield, superseding prior retention.",
+      "open_items": [],
+      "excluded_source_row_count": 2232,
+      "source_schema_evidence": {
+        "path": "scripts/migration/4bd-2026-10-29/source_snapshots_2026_10_29.json",
+        "key": "sources.intranet_original"
+      }
+    },
+    {
+      "source": "intranet_prisma.motiu_canvi",
+      "classification": "COPY",
+      "targets": [
+        "intra_dev.motiu_canvi"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/AUDITORIA-INTRA-DEV-CURS-TRACABILITAT-I-NORMALITZACIO-2026-10-11.md",
+          "anchor_or_quote": "§3 Taules necessàries i redundància: 11 legacy + 4 noves; legacy ACLs retained until cutover"
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "§Regles 3/6: preserve original identifiers, no overwrite divergent rows; no fabricated permissions, inert passwords/config in DEV"
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/AUDITORIA-INTRA-DEV-CURS-TRACABILITAT-I-NORMALITZACIO-2026-10-11.md",
+          "anchor_or_quote": "§2 motiu_canvi MANTENIR; ANTIBUG is integer not date, old history may have NULL UUID/timestamps, SIF owns financial event"
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "intranet/CourseChangeReasonProjector.php",
+          "table": "motiu_canvi",
+          "operation": "INSERT/SELECT",
+          "fields": [
+            "ID_INSC",
+            "DETAILS",
+            "ANTIBUG",
+            "SIF_UUID_EVENT",
+            "ID_INSC_DESTI",
+            "ACTOR_ID",
+            "CORRELATION_ID",
+            "REASON_CODE",
+            "OCCURRED_AT"
+          ],
+          "note": "Future/event projection requires COMPLETED SIF event, UUID, source+target enrollment, actor and correlation; old source lacks these facts"
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID"
+          ],
+          "target": "intra_dev.motiu_canvi",
+          "target_fields": [
+            "ID"
+          ],
+          "rule": "PRESERVE_VALUE_AND_ORIGINAL_ID",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "ID_INSC"
+          ],
+          "target": "intra_dev.motiu_canvi",
+          "target_fields": [
+            "ID_INSC"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "TYPE_CANVI"
+          ],
+          "target": "intra_dev.motiu_canvi",
+          "target_fields": [
+            "TYPE_CANVI"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "TYPE_CANVI2"
+          ],
+          "target": "intra_dev.motiu_canvi",
+          "target_fields": [
+            "TYPE_CANVI2"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "DETAILS"
+          ],
+          "target": "intra_dev.motiu_canvi",
+          "target_fields": [
+            "DETAILS"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "ANTIBUG"
+          ],
+          "target": "intra_dev.motiu_canvi",
+          "target_fields": [
+            "ANTIBUG"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [],
+          "target": "intra_dev.motiu_canvi",
+          "target_fields": [
+            "SIF_UUID_EVENT"
+          ],
+          "rule": "KEEP_NULL_FOR_UNPROVEN_HISTORY",
+          "implementation": "intranet/database/migrations/2026_10_11_000002_add_course_change_reason_traceability_dev.sql",
+          "status": "IMPLEMENTED",
+          "reason": "Legacy row has no authoritative source for this field; nullable target default preserved. Only a future authenticated COMPLETED SIF event may supply it via CourseChangeReasonProjector."
+        },
+        {
+          "source_fields": [],
+          "target": "intra_dev.motiu_canvi",
+          "target_fields": [
+            "ID_INSC_DESTI"
+          ],
+          "rule": "KEEP_NULL_FOR_UNPROVEN_HISTORY",
+          "implementation": "intranet/database/migrations/2026_10_11_000002_add_course_change_reason_traceability_dev.sql",
+          "status": "IMPLEMENTED",
+          "reason": "Legacy row has no authoritative source for this field; nullable target default preserved. Only a future authenticated COMPLETED SIF event may supply it via CourseChangeReasonProjector."
+        },
+        {
+          "source_fields": [],
+          "target": "intra_dev.motiu_canvi",
+          "target_fields": [
+            "ACTOR_ID"
+          ],
+          "rule": "KEEP_NULL_FOR_UNPROVEN_HISTORY",
+          "implementation": "intranet/database/migrations/2026_10_11_000002_add_course_change_reason_traceability_dev.sql",
+          "status": "IMPLEMENTED",
+          "reason": "Legacy row has no authoritative source for this field; nullable target default preserved. Only a future authenticated COMPLETED SIF event may supply it via CourseChangeReasonProjector."
+        },
+        {
+          "source_fields": [],
+          "target": "intra_dev.motiu_canvi",
+          "target_fields": [
+            "CORRELATION_ID"
+          ],
+          "rule": "KEEP_NULL_FOR_UNPROVEN_HISTORY",
+          "implementation": "intranet/database/migrations/2026_10_11_000002_add_course_change_reason_traceability_dev.sql",
+          "status": "IMPLEMENTED",
+          "reason": "Legacy row has no authoritative source for this field; nullable target default preserved. Only a future authenticated COMPLETED SIF event may supply it via CourseChangeReasonProjector."
+        },
+        {
+          "source_fields": [],
+          "target": "intra_dev.motiu_canvi",
+          "target_fields": [
+            "REASON_CODE"
+          ],
+          "rule": "KEEP_NULL_FOR_UNPROVEN_HISTORY",
+          "implementation": "intranet/database/migrations/2026_10_11_000002_add_course_change_reason_traceability_dev.sql",
+          "status": "IMPLEMENTED",
+          "reason": "Legacy row has no authoritative source for this field; nullable target default preserved. Only a future authenticated COMPLETED SIF event may supply it via CourseChangeReasonProjector."
+        },
+        {
+          "source_fields": [],
+          "target": "intra_dev.motiu_canvi",
+          "target_fields": [
+            "OCCURRED_AT"
+          ],
+          "rule": "KEEP_NULL_FOR_UNPROVEN_HISTORY",
+          "implementation": "intranet/database/migrations/2026_10_11_000002_add_course_change_reason_traceability_dev.sql",
+          "status": "IMPLEMENTED",
+          "reason": "Legacy row has no authoritative source for this field; nullable target default preserved. Only a future authenticated COMPLETED SIF event may supply it via CourseChangeReasonProjector."
+        }
+      ],
+      "historical_policy": "Preserve all six original columns verbatim. Six new trace columns stay NULL for unproven history. No reverse creation of SIF course_change_event, actor mapping, journal, timestamps or fiscal effects.",
+      "open_items": [
+        "Source snapshot has 0 historical rows: code/field contract exists but no populated-history transformation is demonstrated by this snapshot.",
+        "TYPE_CANVI/TYPE_CANVI2 taxonomy is unproved; preserve integers without invented enum or mapping."
+      ],
+      "source_columns": [
+        "ID",
+        "ID_INSC",
+        "TYPE_CANVI",
+        "TYPE_CANVI2",
+        "DETAILS",
+        "ANTIBUG"
+      ],
+      "identity": "ID preserved; no implicit renumbering, including catalog role 0",
+      "missing_only_implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+      "source_schema_evidence": {
+        "path": "scripts/migration/4bd-2026-10-29/source_snapshots_2026_10_29.json",
+        "key": "sources.intranet_original"
+      },
+      "target_schema_evidence": {
+        "path": "scripts/migration/4bd-2026-10-29/source_snapshots_2026_10_29.json",
+        "key": "sources.intra_dev"
+      },
+      "copy_semantics": "Unicode SQL literals decoded as text and bound into utf8mb4 target; values retained, not byte reinterpretation. Source PK set, same-valued existing records and discrepancies reconciled; zero dates require explicit review/preserve policy."
+    },
+    {
+      "source": "intranet_prisma.params",
+      "classification": "COPY",
+      "targets": [
+        "intra_dev.params"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/AUDITORIA-INTRA-DEV-CURS-TRACABILITAT-I-NORMALITZACIO-2026-10-11.md",
+          "anchor_or_quote": "§3 Taules necessàries i redundància: 11 legacy + 4 noves; legacy ACLs retained until cutover"
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "§Regles 3/6: preserve original identifiers, no overwrite divergent rows; no fabricated permissions, inert passwords/config in DEV"
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "intranet/Intranet.php",
+          "table": "params",
+          "operation": "SELECT",
+          "fields": [
+            "PARAM",
+            "TIPUS",
+            "VALOR",
+            "DATAI",
+            "DATAF"
+          ],
+          "note": "buscarListParam and buscarParam use keys/type plus active date window; INTRA configuration distinct from WEB params"
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID"
+          ],
+          "target": "intra_dev.params",
+          "target_fields": [
+            "ID"
+          ],
+          "rule": "PRESERVE_VALUE_AND_ORIGINAL_ID",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "PARAM"
+          ],
+          "target": "intra_dev.params",
+          "target_fields": [
+            "PARAM"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "TIPUS"
+          ],
+          "target": "intra_dev.params",
+          "target_fields": [
+            "TIPUS"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "VALOR"
+          ],
+          "target": "intra_dev.params",
+          "target_fields": [
+            "VALOR"
+          ],
+          "rule": "PROJECT_EMPTY_DEV_CONFIGURATION",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Import empty string; original secret/runtime value withheld. DEV values require separate private configuration, not production migration. Existing divergent target value is REVIEW."
+        },
+        {
+          "source_fields": [
+            "DATAI"
+          ],
+          "target": "intra_dev.params",
+          "target_fields": [
+            "DATAI"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "DATAF"
+          ],
+          "target": "intra_dev.params",
+          "target_fields": [
+            "DATAF"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        }
+      ],
+      "historical_policy": "Preserve parameter identity/key/type/validity window, project every VALOR empty for DEV. Runtime configuration must be supplied privately by environment, not inferred/copied from production.",
+      "open_items": [
+        "Empty VALOR disables source secrets but may also leave essential runtime parameters unavailable. Preparing their correct DEV values is an environment configuration task and not satisfied by base-row import."
+      ],
+      "source_columns": [
+        "ID",
+        "PARAM",
+        "TIPUS",
+        "VALOR",
+        "DATAI",
+        "DATAF"
+      ],
+      "identity": "ID preserved; no implicit renumbering, including catalog role 0",
+      "missing_only_implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+      "source_schema_evidence": {
+        "path": "scripts/migration/4bd-2026-10-29/source_snapshots_2026_10_29.json",
+        "key": "sources.intranet_original"
+      },
+      "target_schema_evidence": {
+        "path": "scripts/migration/4bd-2026-10-29/source_snapshots_2026_10_29.json",
+        "key": "sources.intra_dev"
+      },
+      "copy_semantics": "Unicode SQL literals decoded as text and bound into utf8mb4 target; values retained, not byte reinterpretation. Source PK set, same-valued existing records and discrepancies reconciled; zero dates require explicit review/preserve policy."
+    },
+    {
+      "source": "intranet_prisma.pendents",
+      "classification": "COPY",
+      "targets": [
+        "intra_dev.pendents"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/AUDITORIA-INTRA-DEV-CURS-TRACABILITAT-I-NORMALITZACIO-2026-10-11.md",
+          "anchor_or_quote": "§3 Taules necessàries i redundància: 11 legacy + 4 noves; legacy ACLs retained until cutover"
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "§Regles 3/6: preserve original identifiers, no overwrite divergent rows; no fabricated permissions, inert passwords/config in DEV"
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/AUDITORIA-INTRA-DEV-CURS-TRACABILITAT-I-NORMALITZACIO-2026-10-11.md",
+          "anchor_or_quote": "§4 pendents.TIPUS and pendents.QUI normalization requires code/contracts and must not be performed now; QUI is text, not usuaris.ID"
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "intranet/Intranet.php",
+          "table": "pendents",
+          "operation": "SELECT/INSERT/UPDATE",
+          "fields": [
+            "ID",
+            "TIPUS",
+            "QUI",
+            "TITOL",
+            "DESCRIPCIO",
+            "URL",
+            "PRIORITAT",
+            "MOTIU_PRIO",
+            "DATE_ESTIMATE",
+            "DOIT",
+            "DATA_REALITZADA"
+          ],
+          "note": "cnsPendents/cnsFets/insertPendent/updRegPendent use legacy fields and TIPUS LIKE / QUI LIKE"
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID"
+          ],
+          "target": "intra_dev.pendents",
+          "target_fields": [
+            "ID"
+          ],
+          "rule": "PRESERVE_VALUE_AND_ORIGINAL_ID",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "TIPUS"
+          ],
+          "target": "intra_dev.pendents",
+          "target_fields": [
+            "TIPUS"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "QUI"
+          ],
+          "target": "intra_dev.pendents",
+          "target_fields": [
+            "QUI"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "TITOL"
+          ],
+          "target": "intra_dev.pendents",
+          "target_fields": [
+            "TITOL"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "DESCRIPCIO"
+          ],
+          "target": "intra_dev.pendents",
+          "target_fields": [
+            "DESCRIPCIO"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "URL"
+          ],
+          "target": "intra_dev.pendents",
+          "target_fields": [
+            "URL"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "PRIORITAT"
+          ],
+          "target": "intra_dev.pendents",
+          "target_fields": [
+            "PRIORITAT"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "MOTIU_PRIO"
+          ],
+          "target": "intra_dev.pendents",
+          "target_fields": [
+            "MOTIU_PRIO"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "DATE_ESTIMATE"
+          ],
+          "target": "intra_dev.pendents",
+          "target_fields": [
+            "DATE_ESTIMATE"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "DOIT"
+          ],
+          "target": "intra_dev.pendents",
+          "target_fields": [
+            "DOIT"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "DATA_REALITZADA"
+          ],
+          "target": "intra_dev.pendents",
+          "target_fields": [
+            "DATA_REALITZADA"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "ANTIBUG"
+          ],
+          "target": "intra_dev.pendents",
+          "target_fields": [
+            "ANTIBUG"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        }
+      ],
+      "historical_policy": "Preserve tasks as administrative task records. Do not split TIPUS or QUI into category/assignee relations: approved document explicitly defers these normalizations until UI/PHP contracts. Do not convert tasks into notifications.",
+      "open_items": [
+        "One zero-date source row withheld by default review policy."
+      ],
+      "source_columns": [
+        "ID",
+        "TIPUS",
+        "QUI",
+        "TITOL",
+        "DESCRIPCIO",
+        "URL",
+        "PRIORITAT",
+        "MOTIU_PRIO",
+        "DATE_ESTIMATE",
+        "DOIT",
+        "DATA_REALITZADA",
+        "ANTIBUG"
+      ],
+      "identity": "ID preserved; no implicit renumbering, including catalog role 0",
+      "missing_only_implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+      "source_schema_evidence": {
+        "path": "scripts/migration/4bd-2026-10-29/source_snapshots_2026_10_29.json",
+        "key": "sources.intranet_original"
+      },
+      "target_schema_evidence": {
+        "path": "scripts/migration/4bd-2026-10-29/source_snapshots_2026_10_29.json",
+        "key": "sources.intra_dev"
+      },
+      "copy_semantics": "Unicode SQL literals decoded as text and bound into utf8mb4 target; values retained, not byte reinterpretation. Source PK set, same-valued existing records and discrepancies reconciled; zero dates require explicit review/preserve policy."
+    },
+    {
+      "source": "intranet_prisma.rols",
+      "classification": "COPY",
+      "targets": [
+        "intra_dev.rols"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/AUDITORIA-INTRA-DEV-CURS-TRACABILITAT-I-NORMALITZACIO-2026-10-11.md",
+          "anchor_or_quote": "§3 Taules necessàries i redundància: 11 legacy + 4 noves; legacy ACLs retained until cutover"
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "§Regles 3/6: preserve original identifiers, no overwrite divergent rows; no fabricated permissions, inert passwords/config in DEV"
+        },
+        {
+          "path": "scripts/migration/prepare_intra_rbac_backfill.py",
+          "anchor_or_quote": "row_id accepts integers 0..2147483647 and role_tokens admits 0 only when in actual catalog"
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "intranet/Intranet.php",
+          "table": "rols",
+          "operation": "SELECT",
+          "fields": [
+            "ID",
+            "ROL"
+          ],
+          "note": "cnsNomRol looks up ROL by original ID"
+        },
+        {
+          "path": "intranet/uc130/HttpBootstrap.php",
+          "table": "rols",
+          "operation": "SELECT",
+          "fields": [
+            "ID",
+            "ROL"
+          ],
+          "note": "Roles resolved from actual catalog; no guessed role IDs"
+        },
+        {
+          "path": "intranet/NotificationAudienceResolver.php",
+          "table": "rols",
+          "operation": "JOIN",
+          "fields": [
+            "ID",
+            "ROL"
+          ],
+          "note": "Normalized user-role joins catalog"
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID"
+          ],
+          "target": "intra_dev.rols",
+          "target_fields": [
+            "ID"
+          ],
+          "rule": "PRESERVE_VALUE_AND_ORIGINAL_ID",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "ROL"
+          ],
+          "target": "intra_dev.rols",
+          "target_fields": [
+            "ROL"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "ANTIBUG"
+          ],
+          "target": "intra_dev.rols",
+          "target_fields": [
+            "ANTIBUG"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        }
+      ],
+      "historical_policy": "Copy role catalog, preserving ID=0 when present. No role created from unknown serialized token; no renumbering to avoid zero.",
+      "open_items": [],
+      "source_columns": [
+        "ID",
+        "ROL",
+        "ANTIBUG"
+      ],
+      "identity": "ID preserved; no implicit renumbering, including catalog role 0",
+      "missing_only_implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+      "source_schema_evidence": {
+        "path": "scripts/migration/4bd-2026-10-29/source_snapshots_2026_10_29.json",
+        "key": "sources.intranet_original"
+      },
+      "target_schema_evidence": {
+        "path": "scripts/migration/4bd-2026-10-29/source_snapshots_2026_10_29.json",
+        "key": "sources.intra_dev"
+      },
+      "copy_semantics": "Unicode SQL literals decoded as text and bound into utf8mb4 target; values retained, not byte reinterpretation. Source PK set, same-valued existing records and discrepancies reconciled; zero dates require explicit review/preserve policy."
+    },
+    {
+      "source": "intranet_prisma.usuaris",
+      "classification": "COPY_AND_DERIVE",
+      "targets": [
+        "intra_dev.usuaris",
+        "intra_dev.intra_user_role"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/AUDITORIA-INTRA-DEV-CURS-TRACABILITAT-I-NORMALITZACIO-2026-10-11.md",
+          "anchor_or_quote": "§3 Taules necessàries i redundància: 11 legacy + 4 noves; legacy ACLs retained until cutover"
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "§Regles 3/6: preserve original identifiers, no overwrite divergent rows; no fabricated permissions, inert passwords/config in DEV"
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "intranet/inc/comprovarSessio.php",
+          "table": "usuaris",
+          "operation": "SELECT",
+          "fields": [
+            "USUARI",
+            "PASSWORD",
+            "ROLS",
+            "MENU_EXT"
+          ],
+          "note": "Session authorization still refreshes legacy ROLS; target PASSWORD intentionally inactive in DEV until separately provisioned"
+        },
+        {
+          "path": "intranet/NotificationAudienceResolver.php",
+          "table": "intra_user_role",
+          "operation": "JOIN",
+          "fields": [
+            "USUARI_ID",
+            "ROL_ID"
+          ],
+          "note": "Notification audience already consumes normalized links and catalog"
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID"
+          ],
+          "target": "intra_dev.usuaris",
+          "target_fields": [
+            "ID"
+          ],
+          "rule": "PRESERVE_VALUE_AND_ORIGINAL_ID",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "USUARI"
+          ],
+          "target": "intra_dev.usuaris",
+          "target_fields": [
+            "USUARI"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "PASSWORD"
+          ],
+          "target": "intra_dev.usuaris",
+          "target_fields": [
+            "PASSWORD"
+          ],
+          "rule": "PROJECT_EMPTY_DEV_CREDENTIAL",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Import empty string, never source reversible/hash credential. Existing target credential differing from this inert projection is REVIEW, never overwritten."
+        },
+        {
+          "source_fields": [
+            "ROLS"
+          ],
+          "target": "intra_dev.usuaris",
+          "target_fields": [
+            "ROLS"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "NOM"
+          ],
+          "target": "intra_dev.usuaris",
+          "target_fields": [
+            "NOM"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "COGNOMS"
+          ],
+          "target": "intra_dev.usuaris",
+          "target_fields": [
+            "COGNOMS"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "IMG_PERFIL"
+          ],
+          "target": "intra_dev.usuaris",
+          "target_fields": [
+            "IMG_PERFIL"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "DEPARTAMENT"
+          ],
+          "target": "intra_dev.usuaris",
+          "target_fields": [
+            "DEPARTAMENT"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "ROL_PROVA"
+          ],
+          "target": "intra_dev.usuaris",
+          "target_fields": [
+            "ROL_PROVA"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "MENU_EXT"
+          ],
+          "target": "intra_dev.usuaris",
+          "target_fields": [
+            "MENU_EXT"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "ANTIBUG"
+          ],
+          "target": "intra_dev.usuaris",
+          "target_fields": [
+            "ANTIBUG"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "ID",
+            "ROLS"
+          ],
+          "target": "intra_dev.intra_user_role",
+          "target_fields": [
+            "USUARI_ID",
+            "ROL_ID"
+          ],
+          "rule": "ONE_ROW_PER_DISTINCT_VALID_PIPE_DELIMITED_ROLE_TOKEN",
+          "implementation": "scripts/migration/prepare_intra_rbac_backfill.py",
+          "status": "IMPLEMENTED",
+          "reason": "USUARI_ID is original usuaris.ID; ROL_ID is exact decimal token in source rols.ID including 0. Empty/null means no grants. Strict mode rejects malformed/unknown/repeated tokens; partial-known preview keeps only actual known roles and requires extra approval to emit. Existing extra grants block."
+        },
+        {
+          "source_fields": [],
+          "target": "intra_dev.intra_user_role",
+          "target_fields": [
+            "ASSIGNED_AT"
+          ],
+          "rule": "TECHNICAL_PROJECTION_CREATION_TIME_DEFAULT",
+          "implementation": "intranet/database/schema-next/intra_dev_greenfield_2026-10-10.sql",
+          "status": "IMPLEMENTED",
+          "reason": "Timestamp denotes creation of new normalized relation, not a claim about historical role assignment time. No timestamp inferred from user ANTIBUG."
+        }
+      ],
+      "historical_policy": "Retain complete user row and raw ROLS, with PASSWORD projected inert. Additionally derive missing normalized user-role links; no legacy-field removal or RBAC cutover.",
+      "open_items": [
+        "9 ACL anomalies across legacy users/menu/functions in the snapshot require review or explicitly approved known-subset mode; no unknown roles granted.",
+        "DEV login cannot be declared usable solely from migration because credentials are imported inactive."
+      ],
+      "source_columns": [
+        "ID",
+        "USUARI",
+        "PASSWORD",
+        "ROLS",
+        "NOM",
+        "COGNOMS",
+        "IMG_PERFIL",
+        "DEPARTAMENT",
+        "ROL_PROVA",
+        "MENU_EXT",
+        "ANTIBUG"
+      ],
+      "identity": "ID preserved; no implicit renumbering, including catalog role 0",
+      "missing_only_implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+      "source_schema_evidence": {
+        "path": "scripts/migration/4bd-2026-10-29/source_snapshots_2026_10_29.json",
+        "key": "sources.intranet_original"
+      },
+      "target_schema_evidence": {
+        "path": "scripts/migration/4bd-2026-10-29/source_snapshots_2026_10_29.json",
+        "key": "sources.intra_dev"
+      },
+      "copy_semantics": "Unicode SQL literals decoded as text and bound into utf8mb4 target; values retained, not byte reinterpretation. Source PK set, same-valued existing records and discrepancies reconciled; zero dates require explicit review/preserve policy.",
+      "derived_rows_authoritative_input": "Current reconciled intra_dev rows, reexported after base backfill, including existing normalized grants; original dump candidates are not final authority."
+    },
+    {
+      "source": "intranet_prisma.xarxes_dates",
+      "classification": "COPY",
+      "targets": [
+        "intra_dev.xarxes_dates"
+      ],
+      "decision_evidence": [
+        {
+          "path": "documentacio/05-bases-de-dades/AUDITORIA-INTRA-DEV-CURS-TRACABILITAT-I-NORMALITZACIO-2026-10-11.md",
+          "anchor_or_quote": "§3 Taules necessàries i redundància: 11 legacy + 4 noves; legacy ACLs retained until cutover"
+        },
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "§Regles 3/6: preserve original identifiers, no overwrite divergent rows; no fabricated permissions, inert passwords/config in DEV"
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "intranet/IntranetProva.php",
+          "table": "xarxes_dates",
+          "operation": "SELECT/INSERT/UPDATE",
+          "fields": [
+            "ID",
+            "NOM",
+            "TIPUS",
+            "DATA",
+            "TEXT_PUBLICACIO",
+            "ID_POST_PUBLICAT"
+          ],
+          "note": "cnsPostsFixes, cnsPosts, insertXarxes, updXarxesDates read/write original publication-calendar record"
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID"
+          ],
+          "target": "intra_dev.xarxes_dates",
+          "target_fields": [
+            "ID"
+          ],
+          "rule": "PRESERVE_VALUE_AND_ORIGINAL_ID",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "NOM"
+          ],
+          "target": "intra_dev.xarxes_dates",
+          "target_fields": [
+            "NOM"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "TIPUS"
+          ],
+          "target": "intra_dev.xarxes_dates",
+          "target_fields": [
+            "TIPUS"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "DATA"
+          ],
+          "target": "intra_dev.xarxes_dates",
+          "target_fields": [
+            "DATA"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "TEXT_PUBLICACIO"
+          ],
+          "target": "intra_dev.xarxes_dates",
+          "target_fields": [
+            "TEXT_PUBLICACIO"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        },
+        {
+          "source_fields": [
+            "ID_POST_PUBLICAT"
+          ],
+          "target": "intra_dev.xarxes_dates",
+          "target_fields": [
+            "ID_POST_PUBLICAT"
+          ],
+          "rule": "COPY_SAME_NAMED_FIELD",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+          "status": "IMPLEMENTED",
+          "reason": "Preserve source field with identical target name; compare existing row before any insert. Explicit values preserve ANTIBUG/date fields; no new current-time replacement."
+        }
+      ],
+      "historical_policy": "Preserve publication calendar and already-recorded external post identifiers. No migration creates/publishes posts or replays scheduled actions.",
+      "open_items": [
+        "Only IntranetProva.php consumer was found in current intranet PHP search; do not claim main-screen production use from that alone. Retention is explicitly required by approved model document."
+      ],
+      "source_columns": [
+        "ID",
+        "NOM",
+        "TIPUS",
+        "DATA",
+        "TEXT_PUBLICACIO",
+        "ID_POST_PUBLICAT"
+      ],
+      "identity": "ID preserved; no implicit renumbering, including catalog role 0",
+      "missing_only_implementation": "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py",
+      "source_schema_evidence": {
+        "path": "scripts/migration/4bd-2026-10-29/source_snapshots_2026_10_29.json",
+        "key": "sources.intranet_original"
+      },
+      "target_schema_evidence": {
+        "path": "scripts/migration/4bd-2026-10-29/source_snapshots_2026_10_29.json",
+        "key": "sources.intra_dev"
+      },
+      "copy_semantics": "Unicode SQL literals decoded as text and bound into utf8mb4 target; values retained, not byte reinterpretation. Source PK set, same-valued existing records and discrepancies reconciled; zero dates require explicit review/preserve policy."
+    }
+  ],
+  "new_tables_policy": [
+    {
+      "target": "intra_dev.intra_user_role",
+      "history_policy": "DERIVE_REVIEWED_CURRENT_ROLE_RELATIONS",
+      "reason": "Derived only from actual copied user+role rows; no fabricated historical assignment timestamp.",
+      "evidence": [
+        "scripts/migration/prepare_intra_rbac_backfill.py",
+        "intranet/NotificationAudienceResolver.php"
+      ]
+    },
+    {
+      "target": "intra_dev.intra_apartat_permission",
+      "history_policy": "DERIVE_REVIEWED_CURRENT_PAGE_PERMISSIONS",
+      "reason": "Exact pipe-token split of actual apartat ACL field, no grant beyond explicit source meaning.",
+      "evidence": [
+        "scripts/migration/prepare_intra_rbac_backfill.py",
+        "intranet/LegacyInvoiceReadAuthorization.php"
+      ]
+    },
+    {
+      "target": "intra_dev.intra_role_permission",
+      "history_policy": "DERIVE_ONLY_AFTER_FUNCTION_READ_APPROVAL",
+      "reason": "Role/function relation parser exists; READ semantics explicitly reviewed and no WRITE/APPROVE/ADMIN invented.",
+      "evidence": [
+        "scripts/migration/prepare_intra_rbac_backfill.py"
+      ]
+    },
+    {
+      "target": "intra_dev.intra_sif_action_journal",
+      "history_policy": "NO_LEGACY_BACKFILL_NEW_OPERATIONS_ONLY",
+      "reason": "No original source table provides request UUID, idempotency, actor identity, snapshot SHA or SIF ACK. Do not synthesize from motiu_canvi/pendents/usuaris.",
+      "evidence": [
+        "intranet/database/schema-next/intra_dev_greenfield_2026-10-10.sql",
+        "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md"
+      ]
+    },
+    {
+      "target": "intra_dev.notificacions",
+      "history_policy": "NO_LEGACY_BACKFILL_AUTHORITATIVE_EVENT_SYNC_ONLY",
+      "reason": "Current service requires origin system/event, source event time/version, severity/category and configured resource. Tasks/calendar rows are not notification evidence; import must not generate mail or notices.",
+      "evidence": [
+        "intranet/NotificacionsService.php",
+        "intranet/SifIncidentNotificationProjection.php"
+      ]
+    },
+    {
+      "target": "intra_dev.notificacions_usuaris",
+      "history_policy": "NO_LEGACY_BACKFILL_CONFIGURED_AUDIENCE_ONLY",
+      "reason": "Recipient and read/seen/dismissed state has no old-source equivalent; only explicit audience resolver plus authoritative notification supplies relation.",
+      "evidence": [
+        "intranet/NotificationAudienceResolver.php",
+        "intranet/NotificacionsService.php"
+      ]
+    }
+  ],
+  "coverage": {
+    "all_14_original_tables_classified": true,
+    "kept_source_columns_have_explicit_field_rules": true,
+    "normalized_acl_relation_tables": 3,
+    "source_tables_copy_and_derive": 3,
+    "excluded_tables": 3,
+    "row_data_in_artifact": false,
+    "role_zero_in_actual_source_catalog": true,
+    "role_zero_parser_preserved": true,
+    "actual_target_tables_in_snapshot": 17,
+    "all_current_target_tables_have_copy_derive_or_new_runtime_policy": true
+  },
+  "remaining_work": [
+    {
+      "area": "RBAC",
+      "status": "REVIEW",
+      "detail": "Use fresh actual target snapshot after base import, explicit functional READ approval and unknown-token resolution; preview candidates are not applied grants."
+    },
+    {
+      "area": "consumers",
+      "status": "REVIEW",
+      "detail": "codis_errors consumer unresolved; xarxes_dates demonstrated only in IntranetProva, so preserve explicitly without claiming complete functional reachability."
+    },
+    {
+      "area": "history",
+      "status": "NOT_REQUIRED",
+      "detail": "Do not add migration scripts to synthesize motiu_canvi trace fields/journal/notifications from absent legacy facts; approved model keeps those NULL/empty for legacy and uses future authoritative writers."
+    },
+    {
+      "area": "RBAC_private_artifacts",
+      "status": "IMPLEMENTED",
+      "detail": "Canonical prepare_intra_rbac_backfill.py hardened by parent: outside-repository input/output, new files/no overwrite, 0600 via private_io, alias rejection. Export adapter uses the same private boundary and canonical owner; no second authorizer."
+    }
+  ],
+  "rbac_execution_order": [
+    {
+      "step": 1,
+      "action": "Apply reviewed base structural migrations and reconcile/copy original INTRA rows, preserving original IDs and raw ACLs. No permission rows applied in nonfiscal engine."
+    },
+    {
+      "step": 2,
+      "action": "Obtain a coherent current target SQL export after base backfill/reconciliation. Pin that exact current export with expected SHA; do not substitute original intranet_prisma dump or stale empty-target export."
+    },
+    {
+      "step": 3,
+      "action": "export_intra_rbac_snapshot.py projects the 4 current legacy identity/ACL tables plus 3 existing normalized grant tables into canonical owner input JSON, excluding names/password/config. Private sidecar records physical source schema and both input/output SHA."
+    },
+    {
+      "step": 4,
+      "action": "Run prepare_intra_rbac_backfill.py preview on exported target snapshot. Resolve unknown/duplicate tokens and existing-extra grants; obtain semantic approval for READ function candidates. No application or authorization inferred from empty missing-count."
+    },
+    {
+      "step": 5,
+      "action": "Emit only reviewed missing relation SQL via canonical owner with exact snapshot SHA approvals; verify final target export/preview after separately authorized application. Keep legacy readers unchanged until explicit cutover."
+    }
+  ],
+  "rbac_snapshot_export_implementation": "scripts/migration/4bd-2026-10-29/export_intra_rbac_snapshot.py",
+  "rbac_snapshot_export_tests": "scripts/migration/4bd-2026-10-29/test_export_intra_rbac_snapshot.py",
+  "rbac_snapshot_source": "CURRENT_RECONCILED_TARGET_NOT_ORIGINAL_DUMP"
+}

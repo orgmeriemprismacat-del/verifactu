@@ -106,7 +106,7 @@ class PrivateFourDbMySQL(unittest.TestCase):
            if cur.fetchone()!=row:raise RuntimeError('PREEXISTING_SAMPLE_CHANGED')
         result['preexisting_sample_unchanged']=True
         result['local_lab_only']=True
-        result['no_economic_rows_imported']=True
+        result['no_student_payment_or_fiscal_rows_imported']=True
         result['selected_tables']=selected
         self.assertEqual(result['dry_run']['missing'],manifest['total_rows'])
         self.assertEqual(result['verify']['divergent'],0)

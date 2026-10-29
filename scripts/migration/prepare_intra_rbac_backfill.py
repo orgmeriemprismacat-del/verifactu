@@ -13,6 +13,11 @@ import re
 import sys
 from pathlib import Path
 
+# Reuse the migration package's private-artifact policy. These snapshots and
+# permission candidates contain person-linked technical identifiers.
+sys.path.insert(0, str(Path(__file__).with_name('4bd-2026-10-29')))
+import private_io
+
 SOURCE_NAMES = ("rols", "usuaris", "apartats", "funcionalitats")
 TARGET_NAMES = ("intra_user_role", "intra_apartat_permission", "intra_role_permission")
 APARTAT_FIELDS = {
@@ -70,7 +75,7 @@ def role_tokens(raw, where, known, allow_partial=False, review=None):
 
 
 def load_snapshot(filename):
-    data = json.loads(Path(filename).read_text(encoding="utf-8"))
+    data = json.loads(private_io.outside(Path(filename)).read_text(encoding="utf-8"))
     if not isinstance(data, dict):
         raise ReviewRequired("Snapshot must be a JSON object")
     if data.get("schema") != "intra_dev":
@@ -230,6 +235,9 @@ def main(argv=None):
                    help="Acknowledge READ semantics of funcionalitats.ROLS")
     a = p.parse_args(argv)
     try:
+        outputs=[private_io.outside(Path(p)) for p in (a.report,a.emit_sql) if p]
+        if len(outputs)!=len(set(outputs)) or any(p.exists() for p in outputs):
+            raise ReviewRequired('PRIVATE_OUTPUT_EXISTS_OR_ALIASED')
         data = load_snapshot(a.input)
         summary, missing, rows = analyze(data, allow_partial=a.partial_known_only)
         if a.emit_sql:
@@ -238,19 +246,19 @@ def main(argv=None):
             if (a.approve_sha256 != summary["snapshot_sha256"] or not a.approve_function_read
                 or (a.partial_known_only and not a.approve_partial_known)) :
                 raise ReviewRequired("SQL emission requires matching digest AND explicit function permission review")
-            target = Path(a.emit_sql)
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(generate_sql(missing, rows, summary["snapshot_sha256"]), encoding="utf-8")
+            private_io.write(Path(a.emit_sql),generate_sql(missing, rows, summary["snapshot_sha256"]))
             summary["mode"] = "REVIEWED_SQL_GENERATED_NOT_EXECUTED"
         report = json.dumps(summary, ensure_ascii=False, indent=2) + "\n"
         if a.report:
-            Path(a.report).write_text(report, encoding="utf-8")
+            private_io.write(Path(a.report),report)
         else:
-            print(report, end="")
+            # Per-person review resources stay in an explicitly private report.
+            public={key:value for key,value in summary.items() if key!='ambiguous_field_review'}
+            print(json.dumps(public,ensure_ascii=False,indent=2))
         return 0
     except (ReviewRequired, ValueError, OSError, json.JSONDecodeError) as exc:
         # Never print record contents, passwords or complete input paths.
-        print(f"NO-GO: {exc}", file=sys.stderr)
+        print("NO-GO: RBAC_REVIEW_REQUIRED", file=sys.stderr)
         return 2
 
 

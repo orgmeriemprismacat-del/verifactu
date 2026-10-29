@@ -1,5 +1,11 @@
 # DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01
 
+> **SUPERADA PARCIALMENT la regla 3, només per la classificació de tres taules administratives de col·laboradors:**
+> [EXEC-MIGRACIO-CLASSIFICACIO-FONTS-2026-10-29-03](EXEC-MIGRACIO-CLASSIFICACIO-FONTS-2026-10-29-03.md).
+> `cobraments`, `dates_cobraments` i `bestretes` conserven la propietat GESTIO del 11/10;
+> no representen ingressos d'alumnes. Factures/claims/docs continuen sota UC011 i totes
+> les prohibicions d'emissió, pagaments nous, AEAT i hashes fiscals es mantenen.
+
 **Estat:** ACORDADA per a la preparació de codi i SQL; NO AUTORITZADA per a execució sobre MySQL real, desplegament, activació o fusió.  
 **Data:** 29/10/2026. **Font:** instrucció expressa de la responsable: completar la migració de quatre bases a la PR #1410, conservar claus originals, separar UC-011, i generar SQL/scripts per lots amb represa, idempotència, errors i verificació.  
 **Abast:** `web_dev`, `gestio_dev`, `intra_dev` i estructura canònica `sif_dev`; dades originals no fiscals de `gestio` i `intranet_prisma`.  

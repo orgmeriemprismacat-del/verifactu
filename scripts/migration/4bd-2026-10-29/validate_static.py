@@ -52,6 +52,11 @@ python_files=[
  ROOT/"prepare_idpag_sequence_schema.py", ROOT/"test_idpag_sequence_schema.py",
  ROOT/"prepare_gestio_estat_engine.py", ROOT/"test_gestio_estat_engine.py",
  ROOT/"test_private_four_db_mysql.py",
+ ROOT/"build_table_migration_plan.py",ROOT/"test_table_migration_plan.py",
+ ROOT/"prepare_commercial_history_review.py",ROOT/"test_commercial_history_review.py",
+ ROOT/"prepare_uc011_material_handoff.py",ROOT/"test_uc011_material_handoff.py",
+ ROOT/"export_intra_rbac_snapshot.py",ROOT/"test_export_intra_rbac_snapshot.py",
+ ROOT/"test_administrative_source_classification.py",
 ]
 for path in python_files:
     need(path.exists(),"missing_python:"+str(path.relative_to(ROOT)))
@@ -150,8 +155,10 @@ if transforms.exists():
     rules=json.loads(transforms.read_text())['source_table_rules']
     need(len(rules)==95 and len({r['source'] for r in rules})==95,'expected_81_plus_14_source_table_rules')
     need(not any(r['automatic_data_write'] for r in rules if r['source'] in
-         ('gestio.factures','gestio.cobraments','gestio.dates_cobraments','gestio.bestretes')),
+         ('gestio.factures','gestio.facts_rels')),
          'economic_history_mixed_into_nonfiscal_import')
+    need(all(next((r for r in rules if r['source']=='gestio.'+name),{}).get('policy')=='PRESERVE_PK_ADMINISTRATIVE_EVIDENCE'
+             for name in ('cobraments','dates_cobraments','bestretes')),'administrative_source_misclassified')
 report={"passed":not ISSUES,"issues":ISSUES,
         "python_files_checked":len(python_files),"sif_canonical_count":len(migrations),
         "web_structural_files":len(web),

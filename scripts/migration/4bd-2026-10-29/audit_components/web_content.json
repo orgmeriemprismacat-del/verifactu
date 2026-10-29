@@ -1,0 +1,4431 @@
+{
+  "domain": "WEB_CONTENT_CATALOG_AND_EXPLICIT_EXCLUSIONS",
+  "as_of": "2026-10-29",
+  "method": "Decisiones de propiedad + campos/tipos CREATE de los dumps originales pinados + SQL literal canónico extraído con token_get_all de PHP 8.4 y revisión de contexto de conexión. Solo lectura de código y DDL, sin datos personales ni SQL de BD.",
+  "source_snapshot_keys": [
+    "legacy_gestio",
+    "web_dev"
+  ],
+  "source_rules": [
+    {
+      "source": "gestio.acredit_cdd",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.acredit_cdd"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/Curs.php",
+          "line": 2053,
+          "table": "web_dev.acredit_cdd",
+          "operation": "READ",
+          "fields": [
+            "ID_CDD",
+            "NOM_CURT"
+          ],
+          "note": "Tabla usada por SQL del canal WEB; ConnexioBBDDSTMT/ConnexioBBDD resuelve WEB_DB_NAME con WebDatabaseConfig. Un consumidor detrás de gate sigue siendo evidencia de modelo, no de activación."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "ID_CDD",
+            "NOM_CURT",
+            "COMENTARI",
+            "ANTIBUG"
+          ],
+          "target": "web_dev.acredit_cdd",
+          "target_fields": [
+            "ID",
+            "ID_CDD",
+            "NOM_CURT",
+            "COMENTARI",
+            "ANTIBUG"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "ID_CDD",
+        "NOM_CURT",
+        "COMENTARI",
+        "ANTIBUG"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "ID_CDD",
+        "NOM_CURT",
+        "COMENTARI",
+        "ANTIBUG"
+      ],
+      "consumer_scan_status": "STATIC_SQL_FOUND",
+      "literal_sql_reference_count": 2
+    },
+    {
+      "source": "gestio.amigable",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.amigable"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/Uc108LegacyRegistrationReadModel.php",
+          "line": 29,
+          "table": "web_dev.amigable",
+          "operation": "READ",
+          "fields": [
+            "ID",
+            "URL"
+          ],
+          "note": "Tabla usada por SQL del canal WEB; ConnexioBBDDSTMT/ConnexioBBDD resuelve WEB_DB_NAME con WebDatabaseConfig. Un consumidor detrás de gate sigue siendo evidencia de modelo, no de activación."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "NAME",
+            "TITLE",
+            "URL",
+            "TARGET",
+            "ANTIBUG"
+          ],
+          "target": "web_dev.amigable",
+          "target_fields": [
+            "ID",
+            "NAME",
+            "TITLE",
+            "URL",
+            "TARGET",
+            "ANTIBUG"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "NAME",
+        "TITLE",
+        "URL",
+        "TARGET",
+        "ANTIBUG"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "NAME",
+        "TITLE",
+        "URL",
+        "TARGET",
+        "ANTIBUG"
+      ],
+      "consumer_scan_status": "STATIC_SQL_FOUND",
+      "literal_sql_reference_count": 37
+    },
+    {
+      "source": "gestio.articles",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.articles"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/Article.php",
+          "line": 34,
+          "table": "web_dev.articles",
+          "operation": "READ",
+          "fields": [
+            "ID",
+            "TITOL",
+            "AUTOR",
+            "URL_IMG",
+            "URL_ARTICLE",
+            "ALT",
+            "TITLE_URL"
+          ],
+          "note": "Tabla usada por SQL del canal WEB; ConnexioBBDDSTMT/ConnexioBBDD resuelve WEB_DB_NAME con WebDatabaseConfig. Un consumidor detrás de gate sigue siendo evidencia de modelo, no de activación."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "TITOL",
+            "AUTOR",
+            "URL_IMG",
+            "URL_ARTICLE",
+            "ALT",
+            "TITLE_URL"
+          ],
+          "target": "web_dev.articles",
+          "target_fields": [
+            "ID",
+            "TITOL",
+            "AUTOR",
+            "URL_IMG",
+            "URL_ARTICLE",
+            "ALT",
+            "TITLE_URL"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "TITOL",
+        "AUTOR",
+        "URL_IMG",
+        "URL_ARTICLE",
+        "ALT",
+        "TITLE_URL"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "TITOL",
+        "AUTOR",
+        "URL_IMG",
+        "URL_ARTICLE",
+        "ALT",
+        "TITLE_URL"
+      ],
+      "consumer_scan_status": "STATIC_SQL_FOUND",
+      "literal_sql_reference_count": 1
+    },
+    {
+      "source": "gestio.aula",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.aula"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/Curs.php",
+          "line": 612,
+          "table": "web_dev.aula",
+          "operation": "READ",
+          "fields": [
+            "ID",
+            "ID_AULA",
+            "AULA",
+            "ID_CUHO"
+          ],
+          "note": "Tabla usada por SQL del canal WEB; ConnexioBBDDSTMT/ConnexioBBDD resuelve WEB_DB_NAME con WebDatabaseConfig. Un consumidor detrás de gate sigue siendo evidencia de modelo, no de activación."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "ID_AULA",
+            "AULA",
+            "ID_CUHO",
+            "CONFIRMAT",
+            "DATA_REVISIO",
+            "DATA_INFORME",
+            "DATA_CANVI_FORUM",
+            "DATA_BLOQUEIG",
+            "GTAF_AULA",
+            "DATA_RES",
+            "DATA_VALORACIO_AULA",
+            "OBS",
+            "AVISAR_TUTOR",
+            "ID_MOODLE",
+            "ANTIBUG"
+          ],
+          "target": "web_dev.aula",
+          "target_fields": [
+            "ID",
+            "ID_AULA",
+            "AULA",
+            "ID_CUHO",
+            "CONFIRMAT",
+            "DATA_REVISIO",
+            "DATA_INFORME",
+            "DATA_CANVI_FORUM",
+            "DATA_BLOQUEIG",
+            "GTAF_AULA",
+            "DATA_RES",
+            "DATA_VALORACIO_AULA",
+            "OBS",
+            "AVISAR_TUTOR",
+            "ID_MOODLE",
+            "ANTIBUG"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "ID_AULA",
+        "AULA",
+        "ID_CUHO",
+        "CONFIRMAT",
+        "DATA_REVISIO",
+        "DATA_INFORME",
+        "DATA_CANVI_FORUM",
+        "DATA_BLOQUEIG",
+        "GTAF_AULA",
+        "DATA_RES",
+        "DATA_VALORACIO_AULA",
+        "OBS",
+        "AVISAR_TUTOR",
+        "ID_MOODLE",
+        "ANTIBUG"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "ID_AULA",
+        "AULA",
+        "ID_CUHO",
+        "CONFIRMAT",
+        "DATA_REVISIO",
+        "DATA_INFORME",
+        "DATA_CANVI_FORUM",
+        "DATA_BLOQUEIG",
+        "GTAF_AULA",
+        "DATA_RES",
+        "DATA_VALORACIO_AULA",
+        "OBS",
+        "AVISAR_TUTOR",
+        "ID_MOODLE",
+        "ANTIBUG"
+      ],
+      "consumer_scan_status": "STATIC_SQL_FOUND",
+      "literal_sql_reference_count": 99
+    },
+    {
+      "source": "gestio.canonica",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.canonica"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/inc/buscarMetaTagsStmt.php",
+          "line": 21,
+          "table": "web_dev.canonica",
+          "operation": "READ",
+          "fields": [
+            "ID",
+            "LINK"
+          ],
+          "note": "Tabla usada por SQL del canal WEB; ConnexioBBDDSTMT/ConnexioBBDD resuelve WEB_DB_NAME con WebDatabaseConfig. Un consumidor detrás de gate sigue siendo evidencia de modelo, no de activación."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "LINK"
+          ],
+          "target": "web_dev.canonica",
+          "target_fields": [
+            "ID",
+            "LINK"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "LINK"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "LINK"
+      ],
+      "consumer_scan_status": "STATIC_SQL_FOUND",
+      "literal_sql_reference_count": 3
+    },
+    {
+      "source": "gestio.codis_errors_web",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.codis_errors_web"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "CODI",
+            "NOM_ERROR",
+            "ORIGEN_ERROR"
+          ],
+          "target": "web_dev.codis_errors_web",
+          "target_fields": [
+            "ID",
+            "CODI",
+            "NOM_ERROR",
+            "ORIGEN_ERROR"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [
+        {
+          "code": "NO_CANONICAL_LITERAL_SQL_CONSUMER_FOUND",
+          "detail": "No se ha encontrado SQL literal contra esta tabla en web/intranet/intranet-alumne/intranet-tutor/sif fuera de tests/vendor. Esto no prueba no uso por SQL dinámico y no autoriza excluir ni borrar la tabla."
+        }
+      ],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "CODI",
+        "NOM_ERROR",
+        "ORIGEN_ERROR"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "CODI",
+        "NOM_ERROR",
+        "ORIGEN_ERROR"
+      ],
+      "consumer_scan_status": "NO_CANONICAL_LITERAL_SQL_CONSUMER_FOUND",
+      "literal_sql_reference_count": 0
+    },
+    {
+      "source": "gestio.collaboradors",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.collaboradors"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "DNI",
+            "NOM",
+            "COGNOMS",
+            "MAIL_PRISMA",
+            "MAIL_PERSONAL",
+            "ADRECA",
+            "CP",
+            "POBLACIO",
+            "DESCRIPCIO",
+            "CURRICULUM",
+            "TITULACIO",
+            "ID_IMG_LARGE",
+            "ID_IMG_SMALL",
+            "IBAN",
+            "ESTAT",
+            "OBS_COBRAMENT",
+            "OBSERVACIONS",
+            "ID_URL"
+          ],
+          "target": "web_dev.collaboradors",
+          "target_fields": [
+            "ID",
+            "DNI",
+            "NOM",
+            "COGNOMS",
+            "MAIL_PRISMA",
+            "MAIL_PERSONAL",
+            "ADRECA",
+            "CP",
+            "POBLACIO",
+            "DESCRIPCIO",
+            "CURRICULUM",
+            "TITULACIO",
+            "ID_IMG_LARGE",
+            "ID_IMG_SMALL",
+            "IBAN",
+            "ESTAT",
+            "OBS_COBRAMENT",
+            "OBSERVACIONS",
+            "ID_URL"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        },
+        {
+          "source_fields": [
+            "TLF_MBL"
+          ],
+          "target": "web_dev.collaboradors",
+          "target_fields": [
+            "TLF_MBL"
+          ],
+          "rule": "INTEGER_TO_TEXT_EXACT_DECIMAL: representar el entero original como texto decimal exacto, conservar NULL; no añadir ceros iniciales, prefijos ni formato. La comparación exige DDL de origen entero y destino texto; cualquier otro contenido queda REVIEW.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:records_match + nonfiscal_batch_runner.py:verify_row_match",
+          "status": "IMPLEMENTED",
+          "reason": "DDL físico original int y destino varchar(20); no es descomposición de entidad ni renumeración."
+        },
+        {
+          "source_fields": [
+            "TLF_FIX"
+          ],
+          "target": "web_dev.collaboradors",
+          "target_fields": [
+            "TLF_FIX"
+          ],
+          "rule": "INTEGER_TO_TEXT_EXACT_DECIMAL: representar el entero original como texto decimal exacto, conservar NULL; no añadir ceros iniciales, prefijos ni formato. La comparación exige DDL de origen entero y destino texto; cualquier otro contenido queda REVIEW.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:records_match + nonfiscal_batch_runner.py:verify_row_match",
+          "status": "IMPLEMENTED",
+          "reason": "DDL físico original int y destino varchar(20); no es descomposición de entidad ni renumeración."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [
+        {
+          "code": "NO_CANONICAL_LITERAL_SQL_CONSUMER_FOUND",
+          "detail": "No se ha encontrado SQL literal contra esta tabla en web/intranet/intranet-alumne/intranet-tutor/sif fuera de tests/vendor. Esto no prueba no uso por SQL dinámico y no autoriza excluir ni borrar la tabla."
+        }
+      ],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "DNI",
+        "NOM",
+        "COGNOMS",
+        "MAIL_PRISMA",
+        "MAIL_PERSONAL",
+        "TLF_MBL",
+        "TLF_FIX",
+        "ADRECA",
+        "CP",
+        "POBLACIO",
+        "DESCRIPCIO",
+        "CURRICULUM",
+        "TITULACIO",
+        "ID_IMG_LARGE",
+        "ID_IMG_SMALL",
+        "IBAN",
+        "ESTAT",
+        "OBS_COBRAMENT",
+        "OBSERVACIONS",
+        "ID_URL"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "DNI",
+        "NOM",
+        "COGNOMS",
+        "MAIL_PRISMA",
+        "MAIL_PERSONAL",
+        "TLF_MBL",
+        "TLF_FIX",
+        "ADRECA",
+        "CP",
+        "POBLACIO",
+        "DESCRIPCIO",
+        "CURRICULUM",
+        "TITULACIO",
+        "ID_IMG_LARGE",
+        "ID_IMG_SMALL",
+        "IBAN",
+        "ESTAT",
+        "OBS_COBRAMENT",
+        "OBSERVACIONS",
+        "ID_URL"
+      ],
+      "consumer_scan_status": "NO_CANONICAL_LITERAL_SQL_CONSUMER_FOUND",
+      "literal_sql_reference_count": 0
+    },
+    {
+      "source": "gestio.contacte",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.contacte"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/inc/PublicContactPage.php",
+          "line": 53,
+          "table": "web_dev.contacte",
+          "operation": "READ",
+          "fields": [
+            "ADRECA",
+            "CP",
+            "POBLE",
+            "FIX",
+            "MBL",
+            "EMAIL",
+            "HORARI",
+            "HESTIU",
+            "ESTAT"
+          ],
+          "note": "Tabla usada por SQL del canal WEB; ConnexioBBDDSTMT/ConnexioBBDD resuelve WEB_DB_NAME con WebDatabaseConfig. Un consumidor detrás de gate sigue siendo evidencia de modelo, no de activación."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "ADRECA",
+            "POBLE",
+            "FIX",
+            "MBL",
+            "EMAIL",
+            "HORARI",
+            "HESTIU",
+            "MAPA",
+            "ESTAT",
+            "ANTIBUG"
+          ],
+          "target": "web_dev.contacte",
+          "target_fields": [
+            "ID",
+            "ADRECA",
+            "POBLE",
+            "FIX",
+            "MBL",
+            "EMAIL",
+            "HORARI",
+            "HESTIU",
+            "MAPA",
+            "ESTAT",
+            "ANTIBUG"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        },
+        {
+          "source_fields": [
+            "CP"
+          ],
+          "target": "web_dev.contacte",
+          "target_fields": [
+            "CP"
+          ],
+          "rule": "INTEGER_TO_TEXT_EXACT_DECIMAL: representar el entero original como texto decimal exacto, conservar NULL; no añadir ceros iniciales, prefijos ni formato. La comparación exige DDL de origen entero y destino texto; cualquier otro contenido queda REVIEW.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:records_match + nonfiscal_batch_runner.py:verify_row_match",
+          "status": "IMPLEMENTED",
+          "reason": "DDL físico original int y destino varchar(8); no es descomposición de entidad ni renumeración."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "ADRECA",
+        "CP",
+        "POBLE",
+        "FIX",
+        "MBL",
+        "EMAIL",
+        "HORARI",
+        "HESTIU",
+        "MAPA",
+        "ESTAT",
+        "ANTIBUG"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "ADRECA",
+        "CP",
+        "POBLE",
+        "FIX",
+        "MBL",
+        "EMAIL",
+        "HORARI",
+        "HESTIU",
+        "MAPA",
+        "ESTAT",
+        "ANTIBUG"
+      ],
+      "consumer_scan_status": "STATIC_SQL_FOUND",
+      "literal_sql_reference_count": 3
+    },
+    {
+      "source": "gestio.contingut",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.contingut"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/inc/PublicGenericContentPage.php",
+          "line": 125,
+          "table": "web_dev.contingut",
+          "operation": "READ",
+          "fields": [
+            "ID",
+            "CONTINGUT"
+          ],
+          "note": "Tabla usada por SQL del canal WEB; ConnexioBBDDSTMT/ConnexioBBDD resuelve WEB_DB_NAME con WebDatabaseConfig. Un consumidor detrás de gate sigue siendo evidencia de modelo, no de activación."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "CONTINGUT",
+            "ANTIBUG"
+          ],
+          "target": "web_dev.contingut",
+          "target_fields": [
+            "ID",
+            "CONTINGUT",
+            "ANTIBUG"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "CONTINGUT",
+        "ANTIBUG"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "CONTINGUT",
+        "ANTIBUG"
+      ],
+      "consumer_scan_status": "STATIC_SQL_FOUND",
+      "literal_sql_reference_count": 4
+    },
+    {
+      "source": "gestio.cursives",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.cursives"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/Text.php",
+          "line": 65,
+          "table": "web_dev.cursives",
+          "operation": "READ",
+          "fields": [
+            "PARAULA"
+          ],
+          "note": "Tabla usada por SQL del canal WEB; ConnexioBBDDSTMT/ConnexioBBDD resuelve WEB_DB_NAME con WebDatabaseConfig. Un consumidor detrás de gate sigue siendo evidencia de modelo, no de activación."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "PARAULA"
+          ],
+          "target": "web_dev.cursives",
+          "target_fields": [
+            "ID",
+            "PARAULA"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "PARAULA"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "PARAULA"
+      ],
+      "consumer_scan_status": "STATIC_SQL_FOUND",
+      "literal_sql_reference_count": 2
+    },
+    {
+      "source": "gestio.events",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.events"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/ajax/mostrar_footer_2.php",
+          "line": 77,
+          "table": "web_dev.events",
+          "operation": "READ",
+          "fields": [
+            "DATA",
+            "DESCR",
+            "DATAF",
+            "ESTAT"
+          ],
+          "note": "Tabla usada por SQL del canal WEB; ConnexioBBDDSTMT/ConnexioBBDD resuelve WEB_DB_NAME con WebDatabaseConfig. Un consumidor detrás de gate sigue siendo evidencia de modelo, no de activación."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "DATA",
+            "DESCR",
+            "DATAF",
+            "ESTAT",
+            "ANTIBUG"
+          ],
+          "target": "web_dev.events",
+          "target_fields": [
+            "ID",
+            "DATA",
+            "DESCR",
+            "DATAF",
+            "ESTAT",
+            "ANTIBUG"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "DATA",
+        "DESCR",
+        "DATAF",
+        "ESTAT",
+        "ANTIBUG"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "DATA",
+        "DESCR",
+        "DATAF",
+        "ESTAT",
+        "ANTIBUG"
+      ],
+      "consumer_scan_status": "STATIC_SQL_FOUND",
+      "literal_sql_reference_count": 1
+    },
+    {
+      "source": "gestio.faq",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.faq"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/inc/PublicCatalogReadOnlyPage.php",
+          "line": 115,
+          "table": "web_dev.faq",
+          "operation": "READ",
+          "fields": [
+            "TIPUS",
+            "PREGUNTA",
+            "RESPOSTA"
+          ],
+          "note": "Tabla usada por SQL del canal WEB; ConnexioBBDDSTMT/ConnexioBBDD resuelve WEB_DB_NAME con WebDatabaseConfig. Un consumidor detrás de gate sigue siendo evidencia de modelo, no de activación."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "TIPUS",
+            "APARTAT",
+            "CURS",
+            "PREGUNTA",
+            "RESPOSTA",
+            "ORDRE"
+          ],
+          "target": "web_dev.faq",
+          "target_fields": [
+            "ID",
+            "TIPUS",
+            "APARTAT",
+            "CURS",
+            "PREGUNTA",
+            "RESPOSTA",
+            "ORDRE"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "TIPUS",
+        "APARTAT",
+        "CURS",
+        "PREGUNTA",
+        "RESPOSTA",
+        "ORDRE"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "TIPUS",
+        "APARTAT",
+        "CURS",
+        "PREGUNTA",
+        "RESPOSTA",
+        "ORDRE"
+      ],
+      "consumer_scan_status": "STATIC_SQL_FOUND",
+      "literal_sql_reference_count": 3
+    },
+    {
+      "source": "gestio.festius_dates",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.festius_dates"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/Info.php",
+          "line": 1227,
+          "table": "web_dev.festius_dates",
+          "operation": "READ",
+          "fields": [
+            "DATAI",
+            "DATAF",
+            "ID_FESTIU"
+          ],
+          "note": "Tabla usada por SQL del canal WEB; ConnexioBBDDSTMT/ConnexioBBDD resuelve WEB_DB_NAME con WebDatabaseConfig. Un consumidor detrás de gate sigue siendo evidencia de modelo, no de activación."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "id",
+            "data",
+            "text",
+            "DATAI",
+            "DATAF",
+            "ID_FESTIU"
+          ],
+          "target": "web_dev.festius_dates",
+          "target_fields": [
+            "id",
+            "data",
+            "text",
+            "DATAI",
+            "DATAF",
+            "ID_FESTIU"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [],
+      "source_primary_key": [
+        "id"
+      ],
+      "physical_source_columns": [
+        "id",
+        "data",
+        "text",
+        "DATAI",
+        "DATAF",
+        "ID_FESTIU"
+      ],
+      "physical_target_columns": [
+        "id",
+        "data",
+        "text",
+        "DATAI",
+        "DATAF",
+        "ID_FESTIU"
+      ],
+      "consumer_scan_status": "STATIC_SQL_FOUND",
+      "literal_sql_reference_count": 2
+    },
+    {
+      "source": "gestio.festius_text",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.festius_text"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "ATENCIO",
+            "AGENDA"
+          ],
+          "target": "web_dev.festius_text",
+          "target_fields": [
+            "ID",
+            "ATENCIO",
+            "AGENDA"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [
+        {
+          "code": "NO_CANONICAL_LITERAL_SQL_CONSUMER_FOUND",
+          "detail": "No se ha encontrado SQL literal contra esta tabla en web/intranet/intranet-alumne/intranet-tutor/sif fuera de tests/vendor. Esto no prueba no uso por SQL dinámico y no autoriza excluir ni borrar la tabla."
+        },
+        {
+          "code": "ARCHIVE_ONLY_CONSUMER",
+          "detail": "Existe consumidor únicamente en codi-drive; no se presenta como código canónico promocionado.",
+          "paths": [
+            "codi-drive/web-actual/Contacte.php:82",
+            "codi-drive/intranet-alumne-actual/IntranetAlumne.php:110",
+            "codi-drive/intranet-collaboradors/IntranetTutor.php:104"
+          ]
+        }
+      ],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "ATENCIO",
+        "AGENDA"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "ATENCIO",
+        "AGENDA"
+      ],
+      "consumer_scan_status": "NO_CANONICAL_LITERAL_SQL_CONSUMER_FOUND",
+      "literal_sql_reference_count": 0
+    },
+    {
+      "source": "gestio.filtres",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.filtres"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/Curs.php",
+          "line": 229,
+          "table": "web_dev.filtres",
+          "operation": "READ",
+          "fields": [
+            "ID",
+            "ID_INFO",
+            "ID_TEMA",
+            "ID_NIVELL"
+          ],
+          "note": "Tabla usada por SQL del canal WEB; ConnexioBBDDSTMT/ConnexioBBDD resuelve WEB_DB_NAME con WebDatabaseConfig. Un consumidor detrás de gate sigue siendo evidencia de modelo, no de activación."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "ID_INFO",
+            "TIPUS",
+            "ID_TEMA",
+            "ID_NIVELL",
+            "ID_KEY",
+            "ID_REL",
+            "ID_PACK_REL",
+            "DATAI",
+            "DATAF",
+            "ANTIBUG"
+          ],
+          "target": "web_dev.filtres",
+          "target_fields": [
+            "ID",
+            "ID_INFO",
+            "TIPUS",
+            "ID_TEMA",
+            "ID_NIVELL",
+            "ID_KEY",
+            "ID_REL",
+            "ID_PACK_REL",
+            "DATAI",
+            "DATAF",
+            "ANTIBUG"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "ID_INFO",
+        "TIPUS",
+        "ID_TEMA",
+        "ID_NIVELL",
+        "ID_KEY",
+        "ID_REL",
+        "ID_PACK_REL",
+        "DATAI",
+        "DATAF",
+        "ANTIBUG"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "ID_INFO",
+        "TIPUS",
+        "ID_TEMA",
+        "ID_NIVELL",
+        "ID_KEY",
+        "ID_REL",
+        "ID_PACK_REL",
+        "DATAI",
+        "DATAF",
+        "ANTIBUG"
+      ],
+      "consumer_scan_status": "STATIC_SQL_FOUND",
+      "literal_sql_reference_count": 18
+    },
+    {
+      "source": "gestio.gtafs_subv",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.gtafs_subv"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "intranet/Intranet.php",
+          "line": 940,
+          "table": "web_dev.gtafs_subv",
+          "operation": "READ",
+          "fields": [
+            "ANY",
+            "MES",
+            "CURS",
+            "AULA",
+            "GTAF"
+          ],
+          "note": "Consulta declarada en consultesBD_Web y ejecutada mediante LegacyConnexioWeb/ConnexioWeb; no es intra_dev. Referencia SQL revisada, no certificación de endpoint desplegado."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "ANY",
+            "MES",
+            "CURS",
+            "AULA",
+            "GTAF",
+            "ANTIBUG"
+          ],
+          "target": "web_dev.gtafs_subv",
+          "target_fields": [
+            "ID",
+            "ANY",
+            "MES",
+            "CURS",
+            "AULA",
+            "GTAF",
+            "ANTIBUG"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "ANY",
+        "MES",
+        "CURS",
+        "AULA",
+        "GTAF",
+        "ANTIBUG"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "ANY",
+        "MES",
+        "CURS",
+        "AULA",
+        "GTAF",
+        "ANTIBUG"
+      ],
+      "consumer_scan_status": "STATIC_SQL_FOUND",
+      "literal_sql_reference_count": 2
+    },
+    {
+      "source": "gestio.head",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.head"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/inc/buscarMetaTagsStmt.php",
+          "line": 17,
+          "table": "web_dev.head",
+          "operation": "READ",
+          "fields": [
+            "ID_OG",
+            "ID_TWITTER",
+            "ID_META",
+            "ID_URL",
+            "ID_CANONICA"
+          ],
+          "note": "Tabla usada por SQL del canal WEB; ConnexioBBDDSTMT/ConnexioBBDD resuelve WEB_DB_NAME con WebDatabaseConfig. Un consumidor detrás de gate sigue siendo evidencia de modelo, no de activación."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "ID_OG",
+            "ID_TWITTER",
+            "ID_META",
+            "ID_URL",
+            "ID_CANONICA",
+            "ANTIBUG"
+          ],
+          "target": "web_dev.head",
+          "target_fields": [
+            "ID",
+            "ID_OG",
+            "ID_TWITTER",
+            "ID_META",
+            "ID_URL",
+            "ID_CANONICA",
+            "ANTIBUG"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "ID_OG",
+        "ID_TWITTER",
+        "ID_META",
+        "ID_URL",
+        "ID_CANONICA",
+        "ANTIBUG"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "ID_OG",
+        "ID_TWITTER",
+        "ID_META",
+        "ID_URL",
+        "ID_CANONICA",
+        "ANTIBUG"
+      ],
+      "consumer_scan_status": "STATIC_SQL_FOUND",
+      "literal_sql_reference_count": 3
+    },
+    {
+      "source": "gestio.imatges",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.imatges"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/Imatge.php",
+          "line": 28,
+          "table": "web_dev.imatges",
+          "operation": "READ",
+          "fields": [
+            "ID",
+            "ALT",
+            "URL",
+            "VERSIO"
+          ],
+          "note": "Tabla usada por SQL del canal WEB; ConnexioBBDDSTMT/ConnexioBBDD resuelve WEB_DB_NAME con WebDatabaseConfig. Un consumidor detrás de gate sigue siendo evidencia de modelo, no de activación."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "ALT",
+            "URL",
+            "VERSIO"
+          ],
+          "target": "web_dev.imatges",
+          "target_fields": [
+            "ID",
+            "ALT",
+            "URL",
+            "VERSIO"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "ALT",
+        "URL",
+        "VERSIO"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "ALT",
+        "URL",
+        "VERSIO"
+      ],
+      "consumer_scan_status": "STATIC_SQL_FOUND",
+      "literal_sql_reference_count": 12
+    },
+    {
+      "source": "gestio.informacio",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.informacio"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/InfoTaller.php",
+          "line": 32,
+          "table": "web_dev.informacio",
+          "operation": "READ",
+          "fields": [
+            "ID",
+            "CODI_CURS",
+            "TIPUS_CURS",
+            "TITOL",
+            "SHORT_DESC",
+            "PRESENTACIO",
+            "AUTORIA",
+            "DESTINATARIS",
+            "OBJECTIUS",
+            "PROGRAMA",
+            "ESTAT",
+            "ID_VIDEO",
+            "ID_IMG_LARGE",
+            "ID_IMG_SMALL",
+            "ID_AMIGABLE"
+          ],
+          "note": "Tabla usada por SQL del canal WEB; ConnexioBBDDSTMT/ConnexioBBDD resuelve WEB_DB_NAME con WebDatabaseConfig. Un consumidor detrás de gate sigue siendo evidencia de modelo, no de activación."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "CODI_CURS",
+            "TIPUS_CURS",
+            "SINCRON",
+            "TITOL",
+            "SHORT_DESC",
+            "PRESENTACIO",
+            "AUTORIA",
+            "DESTINATARIS",
+            "OBJECTIUS",
+            "PROGRAMA",
+            "VALORACIONS",
+            "ESTAT",
+            "ID_VIDEO",
+            "ID_ARTICLE",
+            "ID_IMG_LARGE",
+            "ID_IMG_SMALL",
+            "ID_IMG_PERFIL",
+            "ID_AMIGABLE",
+            "DERIVA",
+            "CURS_ORIG",
+            "ID_PERFILS_PENDENT",
+            "ANTIBUG"
+          ],
+          "target": "web_dev.informacio",
+          "target_fields": [
+            "ID",
+            "CODI_CURS",
+            "TIPUS_CURS",
+            "SINCRON",
+            "TITOL",
+            "SHORT_DESC",
+            "PRESENTACIO",
+            "AUTORIA",
+            "DESTINATARIS",
+            "OBJECTIUS",
+            "PROGRAMA",
+            "VALORACIONS",
+            "ESTAT",
+            "ID_VIDEO",
+            "ID_ARTICLE",
+            "ID_IMG_LARGE",
+            "ID_IMG_SMALL",
+            "ID_IMG_PERFIL",
+            "ID_AMIGABLE",
+            "DERIVA",
+            "CURS_ORIG",
+            "ID_PERFILS_PENDENT",
+            "ANTIBUG"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "CODI_CURS",
+        "TIPUS_CURS",
+        "SINCRON",
+        "TITOL",
+        "SHORT_DESC",
+        "PRESENTACIO",
+        "AUTORIA",
+        "DESTINATARIS",
+        "OBJECTIUS",
+        "PROGRAMA",
+        "VALORACIONS",
+        "ESTAT",
+        "ID_VIDEO",
+        "ID_ARTICLE",
+        "ID_IMG_LARGE",
+        "ID_IMG_SMALL",
+        "ID_IMG_PERFIL",
+        "ID_AMIGABLE",
+        "DERIVA",
+        "CURS_ORIG",
+        "ID_PERFILS_PENDENT",
+        "ANTIBUG"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "CODI_CURS",
+        "TIPUS_CURS",
+        "SINCRON",
+        "TITOL",
+        "SHORT_DESC",
+        "PRESENTACIO",
+        "AUTORIA",
+        "DESTINATARIS",
+        "OBJECTIUS",
+        "PROGRAMA",
+        "VALORACIONS",
+        "ESTAT",
+        "ID_VIDEO",
+        "ID_ARTICLE",
+        "ID_IMG_LARGE",
+        "ID_IMG_SMALL",
+        "ID_IMG_PERFIL",
+        "ID_AMIGABLE",
+        "DERIVA",
+        "CURS_ORIG",
+        "ID_PERFILS_PENDENT",
+        "ANTIBUG"
+      ],
+      "consumer_scan_status": "STATIC_SQL_FOUND",
+      "literal_sql_reference_count": 68
+    },
+    {
+      "source": "gestio.info_taller",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.info_taller"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/InfoTaller.php",
+          "line": 35,
+          "table": "web_dev.info_taller",
+          "operation": "READ",
+          "fields": [
+            "CODI_CURS",
+            "HORES",
+            "ID_PREU",
+            "DATAI",
+            "CIUTAT",
+            "LLOC",
+            "COM_ARRIBAR",
+            "ESTAT"
+          ],
+          "note": "Tabla usada por SQL del canal WEB; ConnexioBBDDSTMT/ConnexioBBDD resuelve WEB_DB_NAME con WebDatabaseConfig. Un consumidor detrás de gate sigue siendo evidencia de modelo, no de activación."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "CODI_CURS",
+            "ANY",
+            "MES",
+            "HORES",
+            "ID_PREU",
+            "DATAI",
+            "CIUTAT",
+            "LLOC",
+            "COM_ARRIBAR",
+            "FRACC",
+            "ESTAT",
+            "ANTIBUG",
+            "LLOC2"
+          ],
+          "target": "web_dev.info_taller",
+          "target_fields": [
+            "ID",
+            "CODI_CURS",
+            "ANY",
+            "MES",
+            "HORES",
+            "ID_PREU",
+            "DATAI",
+            "CIUTAT",
+            "LLOC",
+            "COM_ARRIBAR",
+            "FRACC",
+            "ESTAT",
+            "ANTIBUG",
+            "LLOC2"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "CODI_CURS",
+        "ANY",
+        "MES",
+        "HORES",
+        "ID_PREU",
+        "DATAI",
+        "CIUTAT",
+        "LLOC",
+        "COM_ARRIBAR",
+        "FRACC",
+        "ESTAT",
+        "ANTIBUG",
+        "LLOC2"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "CODI_CURS",
+        "ANY",
+        "MES",
+        "HORES",
+        "ID_PREU",
+        "DATAI",
+        "CIUTAT",
+        "LLOC",
+        "COM_ARRIBAR",
+        "FRACC",
+        "ESTAT",
+        "ANTIBUG",
+        "LLOC2"
+      ],
+      "consumer_scan_status": "STATIC_SQL_FOUND",
+      "literal_sql_reference_count": 9
+    },
+    {
+      "source": "gestio.jornades",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.jornades"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/inc/PublicJornadesReadOnlyPage.php",
+          "line": 59,
+          "table": "web_dev.jornades",
+          "operation": "READ",
+          "fields": [
+            "CIUTAT"
+          ],
+          "note": "Tabla usada por SQL del canal WEB; ConnexioBBDDSTMT/ConnexioBBDD resuelve WEB_DB_NAME con WebDatabaseConfig. Un consumidor detrás de gate sigue siendo evidencia de modelo, no de activación."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "CODI_CURS",
+            "ANY",
+            "MES",
+            "TITOL",
+            "SUBTITOL",
+            "HORES",
+            "ID_PREU",
+            "DATAI",
+            "DATAF",
+            "TEXT_DATA",
+            "CIUTAT",
+            "PRESENTACIO",
+            "DESTINATARIS",
+            "OBJECTIUS",
+            "PROGRAMA",
+            "NOM_PONENT",
+            "PONENTS",
+            "LLOC",
+            "COM_ARRIBAR",
+            "DESCOMPTE_TEMPS",
+            "FRAC",
+            "ID_IMG_LARGE",
+            "ID_IMG_SMALL",
+            "ID_VIDEO",
+            "ID_AMIGABLE",
+            "ESTAT",
+            "EXCLUSIVA",
+            "TEXT_EXCLUSIVA",
+            "DATA_QUAL",
+            "CURS_ESCOLAR",
+            "GTAF",
+            "FISS",
+            "DATA_RESOL",
+            "DATA_BLOQUEIG",
+            "DATA_VALORACIO",
+            "ANTIBUG"
+          ],
+          "target": "web_dev.jornades",
+          "target_fields": [
+            "ID",
+            "CODI_CURS",
+            "ANY",
+            "MES",
+            "TITOL",
+            "SUBTITOL",
+            "HORES",
+            "ID_PREU",
+            "DATAI",
+            "DATAF",
+            "TEXT_DATA",
+            "CIUTAT",
+            "PRESENTACIO",
+            "DESTINATARIS",
+            "OBJECTIUS",
+            "PROGRAMA",
+            "NOM_PONENT",
+            "PONENTS",
+            "LLOC",
+            "COM_ARRIBAR",
+            "DESCOMPTE_TEMPS",
+            "FRAC",
+            "ID_IMG_LARGE",
+            "ID_IMG_SMALL",
+            "ID_VIDEO",
+            "ID_AMIGABLE",
+            "ESTAT",
+            "EXCLUSIVA",
+            "TEXT_EXCLUSIVA",
+            "DATA_QUAL",
+            "CURS_ESCOLAR",
+            "GTAF",
+            "FISS",
+            "DATA_RESOL",
+            "DATA_BLOQUEIG",
+            "DATA_VALORACIO",
+            "ANTIBUG"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "CODI_CURS",
+        "ANY",
+        "MES",
+        "TITOL",
+        "SUBTITOL",
+        "HORES",
+        "ID_PREU",
+        "DATAI",
+        "DATAF",
+        "TEXT_DATA",
+        "CIUTAT",
+        "PRESENTACIO",
+        "DESTINATARIS",
+        "OBJECTIUS",
+        "PROGRAMA",
+        "NOM_PONENT",
+        "PONENTS",
+        "LLOC",
+        "COM_ARRIBAR",
+        "DESCOMPTE_TEMPS",
+        "FRAC",
+        "ID_IMG_LARGE",
+        "ID_IMG_SMALL",
+        "ID_VIDEO",
+        "ID_AMIGABLE",
+        "ESTAT",
+        "EXCLUSIVA",
+        "TEXT_EXCLUSIVA",
+        "DATA_QUAL",
+        "CURS_ESCOLAR",
+        "GTAF",
+        "FISS",
+        "DATA_RESOL",
+        "DATA_BLOQUEIG",
+        "DATA_VALORACIO",
+        "ANTIBUG"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "CODI_CURS",
+        "ANY",
+        "MES",
+        "TITOL",
+        "SUBTITOL",
+        "HORES",
+        "ID_PREU",
+        "DATAI",
+        "DATAF",
+        "TEXT_DATA",
+        "CIUTAT",
+        "PRESENTACIO",
+        "DESTINATARIS",
+        "OBJECTIUS",
+        "PROGRAMA",
+        "NOM_PONENT",
+        "PONENTS",
+        "LLOC",
+        "COM_ARRIBAR",
+        "DESCOMPTE_TEMPS",
+        "FRAC",
+        "ID_IMG_LARGE",
+        "ID_IMG_SMALL",
+        "ID_VIDEO",
+        "ID_AMIGABLE",
+        "ESTAT",
+        "EXCLUSIVA",
+        "TEXT_EXCLUSIVA",
+        "DATA_QUAL",
+        "CURS_ESCOLAR",
+        "GTAF",
+        "FISS",
+        "DATA_RESOL",
+        "DATA_BLOQUEIG",
+        "DATA_VALORACIO",
+        "ANTIBUG"
+      ],
+      "consumer_scan_status": "STATIC_SQL_FOUND",
+      "literal_sql_reference_count": 30
+    },
+    {
+      "source": "gestio.keywords",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.keywords"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "ID_KEY",
+            "NOM",
+            "DATAI",
+            "DATAF",
+            "ANTIBUG"
+          ],
+          "target": "web_dev.keywords",
+          "target_fields": [
+            "ID",
+            "ID_KEY",
+            "NOM",
+            "DATAI",
+            "DATAF",
+            "ANTIBUG"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [
+        {
+          "code": "NO_CANONICAL_LITERAL_SQL_CONSUMER_FOUND",
+          "detail": "No se ha encontrado SQL literal contra esta tabla en web/intranet/intranet-alumne/intranet-tutor/sif fuera de tests/vendor. Esto no prueba no uso por SQL dinámico y no autoriza excluir ni borrar la tabla."
+        }
+      ],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "ID_KEY",
+        "NOM",
+        "DATAI",
+        "DATAF",
+        "ANTIBUG"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "ID_KEY",
+        "NOM",
+        "DATAI",
+        "DATAF",
+        "ANTIBUG"
+      ],
+      "consumer_scan_status": "NO_CANONICAL_LITERAL_SQL_CONSUMER_FOUND",
+      "literal_sql_reference_count": 0
+    },
+    {
+      "source": "gestio.mailing",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.mailing"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§2: mailing se conserva en WEB; evitar dos maestros en cutover y preservar consentimiento/altas/bajas existentes cuando estén acreditados."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/ajax/enviarInscripcio.php",
+          "line": 1184,
+          "table": "web_dev.mailing",
+          "operation": "READ",
+          "fields": [
+            "id",
+            "mail"
+          ],
+          "note": "Tabla usada por SQL del canal WEB; ConnexioBBDDSTMT/ConnexioBBDD resuelve WEB_DB_NAME con WebDatabaseConfig. Un consumidor detrás de gate sigue siendo evidencia de modelo, no de activación."
+        },
+        {
+          "path": "web/ajax/mailingNou.php",
+          "line": 24,
+          "table": "web_dev.subscriptors",
+          "operation": "INSERT",
+          "fields": [
+            "CORREU",
+            "DATA"
+          ],
+          "note": "Consumidor de otro modelo de solicitudes, ausente de ambos dumps; no es evidencia de que mailing deba descomponerse automáticamente en subscriptors."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "id",
+            "nom",
+            "mail",
+            "usuari"
+          ],
+          "target": "web_dev.mailing",
+          "target_fields": [
+            "id",
+            "nom",
+            "mail",
+            "usuari"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [
+        {
+          "code": "MEMBERSHIP_IS_NOT_CONSENT_PROOF",
+          "detail": "El dump solo contiene id,nom,mail,usuari: no contiene alta, baja, consentimiento ni fecha de confirmación. Preservar esas cuatro columnas no acredita consentimiento ni permite fabricar solicitudes subscriptors o reactivar envíos."
+        }
+      ],
+      "source_primary_key": [
+        "id"
+      ],
+      "physical_source_columns": [
+        "id",
+        "nom",
+        "mail",
+        "usuari"
+      ],
+      "physical_target_columns": [
+        "id",
+        "nom",
+        "mail",
+        "usuari"
+      ],
+      "consumer_scan_status": "STATIC_SQL_FOUND",
+      "literal_sql_reference_count": 11
+    },
+    {
+      "source": "gestio.meta",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.meta"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/inc/buscarMetaTagsStmt.php",
+          "line": 18,
+          "table": "web_dev.meta",
+          "operation": "READ",
+          "fields": [
+            "ID",
+            "TITLE",
+            "AUTHOR",
+            "DESCRIPCIO"
+          ],
+          "note": "Tabla usada por SQL del canal WEB; ConnexioBBDDSTMT/ConnexioBBDD resuelve WEB_DB_NAME con WebDatabaseConfig. Un consumidor detrás de gate sigue siendo evidencia de modelo, no de activación."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "TITLE",
+            "AUTHOR",
+            "DESCRIPCIO"
+          ],
+          "target": "web_dev.meta",
+          "target_fields": [
+            "ID",
+            "TITLE",
+            "AUTHOR",
+            "DESCRIPCIO"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "TITLE",
+        "AUTHOR",
+        "DESCRIPCIO"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "TITLE",
+        "AUTHOR",
+        "DESCRIPCIO"
+      ],
+      "consumer_scan_status": "STATIC_SQL_FOUND",
+      "literal_sql_reference_count": 3
+    },
+    {
+      "source": "gestio.nivells",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.nivells"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/Filtres.php",
+          "line": 57,
+          "table": "web_dev.nivells",
+          "operation": "READ",
+          "fields": [
+            "ID",
+            "NOM",
+            "ORDRE"
+          ],
+          "note": "Tabla usada por SQL del canal WEB; ConnexioBBDDSTMT/ConnexioBBDD resuelve WEB_DB_NAME con WebDatabaseConfig. Un consumidor detrás de gate sigue siendo evidencia de modelo, no de activación."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "ID_NIVELL",
+            "NOM",
+            "ORDRE",
+            "NOM_INFO"
+          ],
+          "target": "web_dev.nivells",
+          "target_fields": [
+            "ID",
+            "ID_NIVELL",
+            "NOM",
+            "ORDRE",
+            "NOM_INFO"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "ID_NIVELL",
+        "NOM",
+        "ORDRE",
+        "NOM_INFO"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "ID_NIVELL",
+        "NOM",
+        "ORDRE",
+        "NOM_INFO"
+      ],
+      "consumer_scan_status": "STATIC_SQL_FOUND",
+      "literal_sql_reference_count": 9
+    },
+    {
+      "source": "gestio.og",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.og"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/inc/buscarMetaTagsStmt.php",
+          "line": 19,
+          "table": "web_dev.og",
+          "operation": "READ",
+          "fields": [
+            "ID",
+            "TITLE",
+            "SITE_NAME",
+            "DESCRIPTION",
+            "LOCALE",
+            "TYPE",
+            "ID_URL",
+            "ID_IMG",
+            "VIDEO"
+          ],
+          "note": "Tabla usada por SQL del canal WEB; ConnexioBBDDSTMT/ConnexioBBDD resuelve WEB_DB_NAME con WebDatabaseConfig. Un consumidor detrás de gate sigue siendo evidencia de modelo, no de activación."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "TITLE",
+            "SITE_NAME",
+            "DESCRIPTION",
+            "LOCALE",
+            "TYPE",
+            "ID_URL",
+            "ID_IMG",
+            "VIDEO"
+          ],
+          "target": "web_dev.og",
+          "target_fields": [
+            "ID",
+            "TITLE",
+            "SITE_NAME",
+            "DESCRIPTION",
+            "LOCALE",
+            "TYPE",
+            "ID_URL",
+            "ID_IMG",
+            "VIDEO"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "TITLE",
+        "SITE_NAME",
+        "DESCRIPTION",
+        "LOCALE",
+        "TYPE",
+        "ID_URL",
+        "ID_IMG",
+        "VIDEO"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "TITLE",
+        "SITE_NAME",
+        "DESCRIPTION",
+        "LOCALE",
+        "TYPE",
+        "ID_URL",
+        "ID_IMG",
+        "VIDEO"
+      ],
+      "consumer_scan_status": "STATIC_SQL_FOUND",
+      "literal_sql_reference_count": 3
+    },
+    {
+      "source": "gestio.pagina",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.pagina"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/inc/PublicGenericContentPage.php",
+          "line": 124,
+          "table": "web_dev.pagina",
+          "operation": "READ",
+          "fields": [
+            "ID",
+            "ESTAT",
+            "ID_URL"
+          ],
+          "note": "Tabla usada por SQL del canal WEB; ConnexioBBDDSTMT/ConnexioBBDD resuelve WEB_DB_NAME con WebDatabaseConfig. Un consumidor detrás de gate sigue siendo evidencia de modelo, no de activación."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "ID_CONTINGUT",
+            "ESTAT",
+            "MODIFICAT",
+            "ID_URL",
+            "ID_IMG",
+            "TITOL",
+            "ANTIBUG"
+          ],
+          "target": "web_dev.pagina",
+          "target_fields": [
+            "ID",
+            "ID_CONTINGUT",
+            "ESTAT",
+            "MODIFICAT",
+            "ID_URL",
+            "ID_IMG",
+            "TITOL",
+            "ANTIBUG"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "ID_CONTINGUT",
+        "ESTAT",
+        "MODIFICAT",
+        "ID_URL",
+        "ID_IMG",
+        "TITOL",
+        "ANTIBUG"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "ID_CONTINGUT",
+        "ESTAT",
+        "MODIFICAT",
+        "ID_URL",
+        "ID_IMG",
+        "TITOL",
+        "ANTIBUG"
+      ],
+      "consumer_scan_status": "STATIC_SQL_FOUND",
+      "literal_sql_reference_count": 4
+    },
+    {
+      "source": "gestio.params",
+      "classification": "REVIEW",
+      "targets": [
+        "web_dev.params"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/InfoTaller.php",
+          "line": 47,
+          "table": "web_dev.params",
+          "operation": "READ",
+          "fields": [
+            "TIPUS",
+            "VALOR",
+            "DATAI",
+            "DATAF"
+          ],
+          "note": "Tabla usada por SQL del canal WEB; ConnexioBBDDSTMT/ConnexioBBDD resuelve WEB_DB_NAME con WebDatabaseConfig. Un consumidor detrás de gate sigue siendo evidencia de modelo, no de activación."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "TIPUS",
+            "VALOR",
+            "DATAI",
+            "DATAF",
+            "COMENTARIS"
+          ],
+          "target": "web_dev.params",
+          "target_fields": [
+            "ID",
+            "TIPUS",
+            "VALOR",
+            "DATAI",
+            "DATAF",
+            "COMENTARIS"
+          ],
+          "rule": "CONFIGURATION_REVIEW_ONLY: no copiar filas ausentes ni actualizar VALOR existente; resolver parametrización DEV por tipo y vigencia, sin secretos/URLs de producción.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build",
+          "status": "IMPLEMENTED",
+          "reason": "El consumidor usa VALOR por TIPUS y vigencia, pero la estructura mezcla configuración funcional y secretos; el generador conserva conflictos y retiene toda ausencia para revisión."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [
+        {
+          "code": "CONFIGURATION_AUTHORITY_PER_PARAM_REQUIRED",
+          "detail": "La política es una revisión por clave/tipo/entorno, no una partición ni copia automática del VALOR productivo."
+        }
+      ],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "TIPUS",
+        "VALOR",
+        "DATAI",
+        "DATAF",
+        "COMENTARIS"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "TIPUS",
+        "VALOR",
+        "DATAI",
+        "DATAF",
+        "COMENTARIS"
+      ],
+      "consumer_scan_status": "STATIC_SQL_FOUND",
+      "literal_sql_reference_count": 139
+    },
+    {
+      "source": "gestio.perfils",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.perfils"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/CarousselPerfils.php",
+          "line": 35,
+          "table": "web_dev.perfils",
+          "operation": "READ",
+          "fields": [
+            "id",
+            "curs_escolar"
+          ],
+          "note": "Tabla usada por SQL del canal WEB; ConnexioBBDDSTMT/ConnexioBBDD resuelve WEB_DB_NAME con WebDatabaseConfig. Un consumidor detrás de gate sigue siendo evidencia de modelo, no de activación."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "id",
+            "codi",
+            "hores",
+            "codi_gtaf",
+            "curs_escolar",
+            "perfil",
+            "ID_PERFIL"
+          ],
+          "target": "web_dev.perfils",
+          "target_fields": [
+            "id",
+            "codi",
+            "hores",
+            "codi_gtaf",
+            "curs_escolar",
+            "perfil",
+            "ID_PERFIL"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [],
+      "source_primary_key": [
+        "id"
+      ],
+      "physical_source_columns": [
+        "id",
+        "codi",
+        "hores",
+        "codi_gtaf",
+        "curs_escolar",
+        "perfil",
+        "ID_PERFIL"
+      ],
+      "physical_target_columns": [
+        "id",
+        "codi",
+        "hores",
+        "codi_gtaf",
+        "curs_escolar",
+        "perfil",
+        "ID_PERFIL"
+      ],
+      "consumer_scan_status": "STATIC_SQL_FOUND",
+      "literal_sql_reference_count": 11
+    },
+    {
+      "source": "gestio.perfils_list",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.perfils_list"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/FiltresPacks.php",
+          "line": 536,
+          "table": "web_dev.perfils_list",
+          "operation": "READ",
+          "fields": [
+            "ID",
+            "NOM",
+            "NCURT"
+          ],
+          "note": "Tabla usada por SQL del canal WEB; ConnexioBBDDSTMT/ConnexioBBDD resuelve WEB_DB_NAME con WebDatabaseConfig. Un consumidor detrás de gate sigue siendo evidencia de modelo, no de activación."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "NOM",
+            "NDEPT",
+            "NCURT",
+            "NHORES"
+          ],
+          "target": "web_dev.perfils_list",
+          "target_fields": [
+            "ID",
+            "NOM",
+            "NDEPT",
+            "NCURT",
+            "NHORES"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "NOM",
+        "NDEPT",
+        "NCURT",
+        "NHORES"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "NOM",
+        "NDEPT",
+        "NCURT",
+        "NHORES"
+      ],
+      "consumer_scan_status": "STATIC_SQL_FOUND",
+      "literal_sql_reference_count": 5
+    },
+    {
+      "source": "gestio.personal",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.personal"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§3 decisión estat/personal: personal continúa en WEB por lectores Tutor/Docent/Curs/Pack; estat se escribe en GESTIO. No duplicar personal en ambas BDs para resolver el antiguo join de una conexión."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/Curs.php",
+          "line": 970,
+          "table": "web_dev.personal",
+          "operation": "READ",
+          "fields": [
+            "DNI",
+            "NOM",
+            "COGNOMS",
+            "ESTAT",
+            "ID_URL"
+          ],
+          "note": "Tabla usada por SQL del canal WEB; ConnexioBBDDSTMT/ConnexioBBDD resuelve WEB_DB_NAME con WebDatabaseConfig. Un consumidor detrás de gate sigue siendo evidencia de modelo, no de activación."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "DNI",
+            "NOM",
+            "COGNOMS",
+            "MAIL_PRISMA",
+            "MAIL_PERSONAL",
+            "ADRECA",
+            "CP",
+            "POBLACIO",
+            "DESCRIPCIO",
+            "CURRICULUM",
+            "TITULACIO",
+            "ID_IMG_LARGE",
+            "ID_IMG_SMALL",
+            "IBAN",
+            "ESTAT",
+            "OBS_COBRAMENT",
+            "OBSERVACIONS",
+            "ID_URL",
+            "ANTIBUG"
+          ],
+          "target": "web_dev.personal",
+          "target_fields": [
+            "ID",
+            "DNI",
+            "NOM",
+            "COGNOMS",
+            "MAIL_PRISMA",
+            "MAIL_PERSONAL",
+            "ADRECA",
+            "CP",
+            "POBLACIO",
+            "DESCRIPCIO",
+            "CURRICULUM",
+            "TITULACIO",
+            "ID_IMG_LARGE",
+            "ID_IMG_SMALL",
+            "IBAN",
+            "ESTAT",
+            "OBS_COBRAMENT",
+            "OBSERVACIONS",
+            "ID_URL",
+            "ANTIBUG"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        },
+        {
+          "source_fields": [
+            "TLF_MBL"
+          ],
+          "target": "web_dev.personal",
+          "target_fields": [
+            "TLF_MBL"
+          ],
+          "rule": "INTEGER_TO_TEXT_EXACT_DECIMAL: representar el entero original como texto decimal exacto, conservar NULL; no añadir ceros iniciales, prefijos ni formato. La comparación exige DDL de origen entero y destino texto; cualquier otro contenido queda REVIEW.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:records_match + nonfiscal_batch_runner.py:verify_row_match",
+          "status": "IMPLEMENTED",
+          "reason": "DDL físico original int y destino varchar(20); no es descomposición de entidad ni renumeración."
+        },
+        {
+          "source_fields": [
+            "TLF_FIX"
+          ],
+          "target": "web_dev.personal",
+          "target_fields": [
+            "TLF_FIX"
+          ],
+          "rule": "INTEGER_TO_TEXT_EXACT_DECIMAL: representar el entero original como texto decimal exacto, conservar NULL; no añadir ceros iniciales, prefijos ni formato. La comparación exige DDL de origen entero y destino texto; cualquier otro contenido queda REVIEW.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:records_match + nonfiscal_batch_runner.py:verify_row_match",
+          "status": "IMPLEMENTED",
+          "reason": "DDL físico original int y destino varchar(20); no es descomposición de entidad ni renumeración."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "DNI",
+        "NOM",
+        "COGNOMS",
+        "MAIL_PRISMA",
+        "MAIL_PERSONAL",
+        "TLF_MBL",
+        "TLF_FIX",
+        "ADRECA",
+        "CP",
+        "POBLACIO",
+        "DESCRIPCIO",
+        "CURRICULUM",
+        "TITULACIO",
+        "ID_IMG_LARGE",
+        "ID_IMG_SMALL",
+        "IBAN",
+        "ESTAT",
+        "OBS_COBRAMENT",
+        "OBSERVACIONS",
+        "ID_URL",
+        "ANTIBUG"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "DNI",
+        "NOM",
+        "COGNOMS",
+        "MAIL_PRISMA",
+        "MAIL_PERSONAL",
+        "TLF_MBL",
+        "TLF_FIX",
+        "ADRECA",
+        "CP",
+        "POBLACIO",
+        "DESCRIPCIO",
+        "CURRICULUM",
+        "TITULACIO",
+        "ID_IMG_LARGE",
+        "ID_IMG_SMALL",
+        "IBAN",
+        "ESTAT",
+        "OBS_COBRAMENT",
+        "OBSERVACIONS",
+        "ID_URL",
+        "ANTIBUG"
+      ],
+      "consumer_scan_status": "STATIC_SQL_FOUND",
+      "literal_sql_reference_count": 48
+    },
+    {
+      "source": "gestio.poblacions",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.poblacions"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/ajax/buscarPoblacio.php",
+          "line": 16,
+          "table": "web_dev.poblacions",
+          "operation": "READ",
+          "fields": [
+            "POBLE",
+            "CP"
+          ],
+          "note": "Tabla usada por SQL del canal WEB; ConnexioBBDDSTMT/ConnexioBBDD resuelve WEB_DB_NAME con WebDatabaseConfig. Un consumidor detrás de gate sigue siendo evidencia de modelo, no de activación."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "POBLE",
+            "CP",
+            "ANTIBUG"
+          ],
+          "target": "web_dev.poblacions",
+          "target_fields": [
+            "ID",
+            "POBLE",
+            "CP",
+            "ANTIBUG"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [
+        {
+          "code": "KEEP_VALIDATED_AND_PENDING_GEOGRAPHY_DISTINCT",
+          "detail": "Son dos tablas originales distintas: poblacions se consulta por CP/POBLE, poblacions_validar recibe candidatos. No fusionar ni aprobar una población por importar datos."
+        }
+      ],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "POBLE",
+        "CP",
+        "ANTIBUG"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "POBLE",
+        "CP",
+        "ANTIBUG"
+      ],
+      "consumer_scan_status": "STATIC_SQL_FOUND",
+      "literal_sql_reference_count": 7
+    },
+    {
+      "source": "gestio.poblacions_antic",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.poblacions_antic"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [],
+      "field_rules": [
+        {
+          "source_fields": [
+            "id",
+            "id_provincia",
+            "poblacio",
+            "poblacio_min",
+            "codi_postal",
+            "latitud",
+            "longitud"
+          ],
+          "target": "web_dev.poblacions_antic",
+          "target_fields": [
+            "id",
+            "id_provincia",
+            "poblacio",
+            "poblacio_min",
+            "codi_postal",
+            "latitud",
+            "longitud"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [
+        {
+          "code": "NO_CANONICAL_LITERAL_SQL_CONSUMER_FOUND",
+          "detail": "No se ha encontrado SQL literal contra esta tabla en web/intranet/intranet-alumne/intranet-tutor/sif fuera de tests/vendor. Esto no prueba no uso por SQL dinámico y no autoriza excluir ni borrar la tabla."
+        }
+      ],
+      "source_primary_key": [
+        "id"
+      ],
+      "physical_source_columns": [
+        "id",
+        "id_provincia",
+        "poblacio",
+        "poblacio_min",
+        "codi_postal",
+        "latitud",
+        "longitud"
+      ],
+      "physical_target_columns": [
+        "id",
+        "id_provincia",
+        "poblacio",
+        "poblacio_min",
+        "codi_postal",
+        "latitud",
+        "longitud"
+      ],
+      "consumer_scan_status": "NO_CANONICAL_LITERAL_SQL_CONSUMER_FOUND",
+      "literal_sql_reference_count": 0
+    },
+    {
+      "source": "gestio.poblacions_validar",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.poblacions_validar"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/ajax/enviarInscripcio.php",
+          "line": 1209,
+          "table": "web_dev.poblacions_validar",
+          "operation": "INSERT",
+          "fields": [
+            "POBLE",
+            "CP"
+          ],
+          "note": "Tabla usada por SQL del canal WEB; ConnexioBBDDSTMT/ConnexioBBDD resuelve WEB_DB_NAME con WebDatabaseConfig. Un consumidor detrás de gate sigue siendo evidencia de modelo, no de activación."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "POBLE",
+            "CP",
+            "ANTIBUG"
+          ],
+          "target": "web_dev.poblacions_validar",
+          "target_fields": [
+            "ID",
+            "POBLE",
+            "CP",
+            "ANTIBUG"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [
+        {
+          "code": "KEEP_VALIDATED_AND_PENDING_GEOGRAPHY_DISTINCT",
+          "detail": "Son dos tablas originales distintas: poblacions se consulta por CP/POBLE, poblacions_validar recibe candidatos. No fusionar ni aprobar una población por importar datos."
+        }
+      ],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "POBLE",
+        "CP",
+        "ANTIBUG"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "POBLE",
+        "CP",
+        "ANTIBUG"
+      ],
+      "consumer_scan_status": "STATIC_SQL_FOUND",
+      "literal_sql_reference_count": 6
+    },
+    {
+      "source": "gestio.provincies",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.provincies"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [],
+      "field_rules": [
+        {
+          "source_fields": [
+            "id",
+            "provincia",
+            "provincia_min",
+            "provincia_3CHAR"
+          ],
+          "target": "web_dev.provincies",
+          "target_fields": [
+            "id",
+            "provincia",
+            "provincia_min",
+            "provincia_3CHAR"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [
+        {
+          "code": "NO_CANONICAL_LITERAL_SQL_CONSUMER_FOUND",
+          "detail": "No se ha encontrado SQL literal contra esta tabla en web/intranet/intranet-alumne/intranet-tutor/sif fuera de tests/vendor. Esto no prueba no uso por SQL dinámico y no autoriza excluir ni borrar la tabla."
+        }
+      ],
+      "source_primary_key": [
+        "id"
+      ],
+      "physical_source_columns": [
+        "id",
+        "provincia",
+        "provincia_min",
+        "provincia_3CHAR"
+      ],
+      "physical_target_columns": [
+        "id",
+        "provincia",
+        "provincia_min",
+        "provincia_3CHAR"
+      ],
+      "consumer_scan_status": "NO_CANONICAL_LITERAL_SQL_CONSUMER_FOUND",
+      "literal_sql_reference_count": 0
+    },
+    {
+      "source": "gestio.reptes",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.reptes"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/CarousselTastets.php",
+          "line": 19,
+          "table": "web_dev.reptes",
+          "operation": "READ",
+          "fields": [
+            "CODI_CURS",
+            "TITOL",
+            "SHORT_DESC",
+            "PRESENTACIO",
+            "ESTAT",
+            "ID_IMG_LARGE",
+            "ID_IMG_SMALL",
+            "ID_URL",
+            "CURS_ORIG"
+          ],
+          "note": "Tabla usada por SQL del canal WEB; ConnexioBBDDSTMT/ConnexioBBDD resuelve WEB_DB_NAME con WebDatabaseConfig. Un consumidor detrás de gate sigue siendo evidencia de modelo, no de activación."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "CODI_CURS",
+            "TITOL",
+            "SHORT_DESC",
+            "PRESENTACIO",
+            "ESTAT",
+            "ID_IMG_LARGE",
+            "ID_IMG_SMALL",
+            "ID_URL",
+            "CURS_ORIG",
+            "ANTIBUG"
+          ],
+          "target": "web_dev.reptes",
+          "target_fields": [
+            "ID",
+            "CODI_CURS",
+            "TITOL",
+            "SHORT_DESC",
+            "PRESENTACIO",
+            "ESTAT",
+            "ID_IMG_LARGE",
+            "ID_IMG_SMALL",
+            "ID_URL",
+            "CURS_ORIG",
+            "ANTIBUG"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "CODI_CURS",
+        "TITOL",
+        "SHORT_DESC",
+        "PRESENTACIO",
+        "ESTAT",
+        "ID_IMG_LARGE",
+        "ID_IMG_SMALL",
+        "ID_URL",
+        "CURS_ORIG",
+        "ANTIBUG"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "CODI_CURS",
+        "TITOL",
+        "SHORT_DESC",
+        "PRESENTACIO",
+        "ESTAT",
+        "ID_IMG_LARGE",
+        "ID_IMG_SMALL",
+        "ID_URL",
+        "CURS_ORIG",
+        "ANTIBUG"
+      ],
+      "consumer_scan_status": "STATIC_SQL_FOUND",
+      "literal_sql_reference_count": 11
+    },
+    {
+      "source": "gestio.reptes_enquestes",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.reptes_enquestes"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "USUARI",
+            "CODI_REPTE",
+            "UTILITAT",
+            "OPINIO",
+            "DATA",
+            "ANTIBUG"
+          ],
+          "target": "web_dev.reptes_enquestes",
+          "target_fields": [
+            "ID",
+            "USUARI",
+            "CODI_REPTE",
+            "UTILITAT",
+            "OPINIO",
+            "DATA",
+            "ANTIBUG"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [
+        {
+          "code": "NO_CANONICAL_LITERAL_SQL_CONSUMER_FOUND",
+          "detail": "No se ha encontrado SQL literal contra esta tabla en web/intranet/intranet-alumne/intranet-tutor/sif fuera de tests/vendor. Esto no prueba no uso por SQL dinámico y no autoriza excluir ni borrar la tabla."
+        }
+      ],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "USUARI",
+        "CODI_REPTE",
+        "UTILITAT",
+        "OPINIO",
+        "DATA",
+        "ANTIBUG"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "USUARI",
+        "CODI_REPTE",
+        "UTILITAT",
+        "OPINIO",
+        "DATA",
+        "ANTIBUG"
+      ],
+      "consumer_scan_status": "NO_CANONICAL_LITERAL_SQL_CONSUMER_FOUND",
+      "literal_sql_reference_count": 0
+    },
+    {
+      "source": "gestio.sessions_sincrones",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.sessions_sincrones"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/Edicio.php",
+          "line": 672,
+          "table": "web_dev.sessions_sincrones",
+          "operation": "READ",
+          "fields": [
+            "ANY",
+            "MES",
+            "CURS",
+            "NUM_SESSIO",
+            "DATA_SESSIO",
+            "ESTAT"
+          ],
+          "note": "Tabla usada por SQL del canal WEB; ConnexioBBDDSTMT/ConnexioBBDD resuelve WEB_DB_NAME con WebDatabaseConfig. Un consumidor detrás de gate sigue siendo evidencia de modelo, no de activación."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "ANY",
+            "MES",
+            "CURS",
+            "NUM_SESSIO",
+            "DATA_SESSIO",
+            "ESTAT",
+            "ANTIBUG"
+          ],
+          "target": "web_dev.sessions_sincrones",
+          "target_fields": [
+            "ID",
+            "ANY",
+            "MES",
+            "CURS",
+            "NUM_SESSIO",
+            "DATA_SESSIO",
+            "ESTAT",
+            "ANTIBUG"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "ANY",
+        "MES",
+        "CURS",
+        "NUM_SESSIO",
+        "DATA_SESSIO",
+        "ESTAT",
+        "ANTIBUG"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "ANY",
+        "MES",
+        "CURS",
+        "NUM_SESSIO",
+        "DATA_SESSIO",
+        "ESTAT",
+        "ANTIBUG"
+      ],
+      "consumer_scan_status": "STATIC_SQL_FOUND",
+      "literal_sql_reference_count": 4
+    },
+    {
+      "source": "gestio.sinonims",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.sinonims"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "ID_KEY",
+            "NOM",
+            "DATAI",
+            "DATAF",
+            "ANTIGUB"
+          ],
+          "target": "web_dev.sinonims",
+          "target_fields": [
+            "ID",
+            "ID_KEY",
+            "NOM",
+            "DATAI",
+            "DATAF",
+            "ANTIGUB"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [
+        {
+          "code": "NO_CANONICAL_LITERAL_SQL_CONSUMER_FOUND",
+          "detail": "No se ha encontrado SQL literal contra esta tabla en web/intranet/intranet-alumne/intranet-tutor/sif fuera de tests/vendor. Esto no prueba no uso por SQL dinámico y no autoriza excluir ni borrar la tabla."
+        }
+      ],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "ID_KEY",
+        "NOM",
+        "DATAI",
+        "DATAF",
+        "ANTIGUB"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "ID_KEY",
+        "NOM",
+        "DATAI",
+        "DATAF",
+        "ANTIGUB"
+      ],
+      "consumer_scan_status": "NO_CANONICAL_LITERAL_SQL_CONSUMER_FOUND",
+      "literal_sql_reference_count": 0
+    },
+    {
+      "source": "gestio.slider",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.slider"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/Slider.php",
+          "line": 33,
+          "table": "web_dev.slider",
+          "operation": "READ",
+          "fields": [
+            "ID",
+            "TITOL",
+            "DESTACATS",
+            "DESCRIPCIO",
+            "CLASS",
+            "BOTO",
+            "TEXT_BOTO",
+            "ID_IMG",
+            "ID_URL",
+            "CAMPANYA"
+          ],
+          "note": "Tabla usada por SQL del canal WEB; ConnexioBBDDSTMT/ConnexioBBDD resuelve WEB_DB_NAME con WebDatabaseConfig. Un consumidor detrás de gate sigue siendo evidencia de modelo, no de activación."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "TITOL",
+            "DESTACATS",
+            "DESCRIPCIO",
+            "CLASS",
+            "BOTO",
+            "TEXT_BOTO",
+            "ID_IMG",
+            "ID_URL",
+            "CAMPANYA",
+            "ORDRE",
+            "DATAI",
+            "DATAF"
+          ],
+          "target": "web_dev.slider",
+          "target_fields": [
+            "ID",
+            "TITOL",
+            "DESTACATS",
+            "DESCRIPCIO",
+            "CLASS",
+            "BOTO",
+            "TEXT_BOTO",
+            "ID_IMG",
+            "ID_URL",
+            "CAMPANYA",
+            "ORDRE",
+            "DATAI",
+            "DATAF"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "TITOL",
+        "DESTACATS",
+        "DESCRIPCIO",
+        "CLASS",
+        "BOTO",
+        "TEXT_BOTO",
+        "ID_IMG",
+        "ID_URL",
+        "CAMPANYA",
+        "ORDRE",
+        "DATAI",
+        "DATAF"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "TITOL",
+        "DESTACATS",
+        "DESCRIPCIO",
+        "CLASS",
+        "BOTO",
+        "TEXT_BOTO",
+        "ID_IMG",
+        "ID_URL",
+        "CAMPANYA",
+        "ORDRE",
+        "DATAI",
+        "DATAF"
+      ],
+      "consumer_scan_status": "STATIC_SQL_FOUND",
+      "literal_sql_reference_count": 2
+    },
+    {
+      "source": "gestio.sortejos",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.sortejos"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "MAIL",
+            "CODI_PARTICIPACIO",
+            "DATA",
+            "NOM"
+          ],
+          "target": "web_dev.sortejos",
+          "target_fields": [
+            "ID",
+            "MAIL",
+            "CODI_PARTICIPACIO",
+            "DATA",
+            "NOM"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [
+        {
+          "code": "NO_CANONICAL_LITERAL_SQL_CONSUMER_FOUND",
+          "detail": "No se ha encontrado SQL literal contra esta tabla en web/intranet/intranet-alumne/intranet-tutor/sif fuera de tests/vendor. Esto no prueba no uso por SQL dinámico y no autoriza excluir ni borrar la tabla."
+        }
+      ],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "MAIL",
+        "CODI_PARTICIPACIO",
+        "DATA",
+        "NOM"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "MAIL",
+        "CODI_PARTICIPACIO",
+        "DATA",
+        "NOM"
+      ],
+      "consumer_scan_status": "NO_CANONICAL_LITERAL_SQL_CONSUMER_FOUND",
+      "literal_sql_reference_count": 0
+    },
+    {
+      "source": "gestio.temes",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.temes"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/Filtres.php",
+          "line": 45,
+          "table": "web_dev.temes",
+          "operation": "READ",
+          "fields": [
+            "ID",
+            "ORDRE",
+            "ESTAT"
+          ],
+          "note": "Tabla usada por SQL del canal WEB; ConnexioBBDDSTMT/ConnexioBBDD resuelve WEB_DB_NAME con WebDatabaseConfig. Un consumidor detrás de gate sigue siendo evidencia de modelo, no de activación."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "NOM",
+            "ORDRE",
+            "ESTAT"
+          ],
+          "target": "web_dev.temes",
+          "target_fields": [
+            "ID",
+            "NOM",
+            "ORDRE",
+            "ESTAT"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "NOM",
+        "ORDRE",
+        "ESTAT"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "NOM",
+        "ORDRE",
+        "ESTAT"
+      ],
+      "consumer_scan_status": "STATIC_SQL_FOUND",
+      "literal_sql_reference_count": 7
+    },
+    {
+      "source": "gestio.textos",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.textos"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/Text.php",
+          "line": 31,
+          "table": "web_dev.textos",
+          "operation": "READ",
+          "fields": [
+            "NOM",
+            "DESCRIPCIO",
+            "DATAI",
+            "DATAF"
+          ],
+          "note": "Tabla usada por SQL del canal WEB; ConnexioBBDDSTMT/ConnexioBBDD resuelve WEB_DB_NAME con WebDatabaseConfig. Un consumidor detrás de gate sigue siendo evidencia de modelo, no de activación."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "NOM",
+            "DESCRIPCIO",
+            "DATAI",
+            "DATAF"
+          ],
+          "target": "web_dev.textos",
+          "target_fields": [
+            "ID",
+            "NOM",
+            "DESCRIPCIO",
+            "DATAI",
+            "DATAF"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "NOM",
+        "DESCRIPCIO",
+        "DATAI",
+        "DATAF"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "NOM",
+        "DESCRIPCIO",
+        "DATAI",
+        "DATAF"
+      ],
+      "consumer_scan_status": "STATIC_SQL_FOUND",
+      "literal_sql_reference_count": 2
+    },
+    {
+      "source": "gestio.tramitsDep",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.tramitsDep"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "intranet/Intranet.php",
+          "line": 1043,
+          "table": "web_dev.tramitsDep",
+          "operation": "INSERT",
+          "fields": [
+            "DATA_RESOL",
+            "TRAMIT",
+            "ESTAT"
+          ],
+          "note": "Consulta declarada en consultesBD_Web y ejecutada mediante LegacyConnexioWeb/ConnexioWeb; no es intra_dev. Referencia SQL revisada, no certificación de endpoint desplegado."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "DATA_RESOL",
+            "TRAMIT",
+            "ESTAT",
+            "DESCRIPCIO",
+            "ANTIBUG"
+          ],
+          "target": "web_dev.tramitsDep",
+          "target_fields": [
+            "ID",
+            "DATA_RESOL",
+            "TRAMIT",
+            "ESTAT",
+            "DESCRIPCIO",
+            "ANTIBUG"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "DATA_RESOL",
+        "TRAMIT",
+        "ESTAT",
+        "DESCRIPCIO",
+        "ANTIBUG"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "DATA_RESOL",
+        "TRAMIT",
+        "ESTAT",
+        "DESCRIPCIO",
+        "ANTIBUG"
+      ],
+      "consumer_scan_status": "STATIC_SQL_FOUND",
+      "literal_sql_reference_count": 4
+    },
+    {
+      "source": "gestio.trobades",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.trobades"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/inc/CourseRegistrationPromotionGuard.php",
+          "line": 122,
+          "table": "web_dev.trobades",
+          "operation": "READ",
+          "fields": [
+            "ID",
+            "DATA_INICI",
+            "CODI_DESCOMPTE",
+            "CURS_DESCOMPTE",
+            "ESTAT"
+          ],
+          "note": "Tabla usada por SQL del canal WEB; ConnexioBBDDSTMT/ConnexioBBDD resuelve WEB_DB_NAME con WebDatabaseConfig. Un consumidor detrás de gate sigue siendo evidencia de modelo, no de activación."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "TITOL",
+            "DNI_PONENT",
+            "DATA_INICI",
+            "CODI_DESCOMPTE",
+            "CURS_DESCOMPTE",
+            "SHORT_DESC",
+            "DESCRIPCIO",
+            "OBJECTIUS",
+            "CURSOS_REL",
+            "ID_URL",
+            "ID_IMG",
+            "ID_VIDEO_DIRECTE",
+            "ID_VIDEOS",
+            "DOCUMENTS",
+            "ESTAT",
+            "MAILING_ENVIAT",
+            "ANTIBUG"
+          ],
+          "target": "web_dev.trobades",
+          "target_fields": [
+            "ID",
+            "TITOL",
+            "DNI_PONENT",
+            "DATA_INICI",
+            "CODI_DESCOMPTE",
+            "CURS_DESCOMPTE",
+            "SHORT_DESC",
+            "DESCRIPCIO",
+            "OBJECTIUS",
+            "CURSOS_REL",
+            "ID_URL",
+            "ID_IMG",
+            "ID_VIDEO_DIRECTE",
+            "ID_VIDEOS",
+            "DOCUMENTS",
+            "ESTAT",
+            "MAILING_ENVIAT",
+            "ANTIBUG"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "TITOL",
+        "DNI_PONENT",
+        "DATA_INICI",
+        "CODI_DESCOMPTE",
+        "CURS_DESCOMPTE",
+        "SHORT_DESC",
+        "DESCRIPCIO",
+        "OBJECTIUS",
+        "CURSOS_REL",
+        "ID_URL",
+        "ID_IMG",
+        "ID_VIDEO_DIRECTE",
+        "ID_VIDEOS",
+        "DOCUMENTS",
+        "ESTAT",
+        "MAILING_ENVIAT",
+        "ANTIBUG"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "TITOL",
+        "DNI_PONENT",
+        "DATA_INICI",
+        "CODI_DESCOMPTE",
+        "CURS_DESCOMPTE",
+        "SHORT_DESC",
+        "DESCRIPCIO",
+        "OBJECTIUS",
+        "CURSOS_REL",
+        "ID_URL",
+        "ID_IMG",
+        "ID_VIDEO_DIRECTE",
+        "ID_VIDEOS",
+        "DOCUMENTS",
+        "ESTAT",
+        "MAILING_ENVIAT",
+        "ANTIBUG"
+      ],
+      "consumer_scan_status": "STATIC_SQL_FOUND",
+      "literal_sql_reference_count": 13
+    },
+    {
+      "source": "gestio.twitter",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.twitter"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/inc/buscarMetaTagsStmt.php",
+          "line": 20,
+          "table": "web_dev.twitter",
+          "operation": "READ",
+          "fields": [
+            "ID",
+            "TITLE",
+            "SITE",
+            "DESCRIPTION",
+            "CARD",
+            "ID_IMG",
+            "VIDEO"
+          ],
+          "note": "Tabla usada por SQL del canal WEB; ConnexioBBDDSTMT/ConnexioBBDD resuelve WEB_DB_NAME con WebDatabaseConfig. Un consumidor detrás de gate sigue siendo evidencia de modelo, no de activación."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "TITLE",
+            "SITE",
+            "DESCRIPTION",
+            "CARD",
+            "ID_IMG",
+            "VIDEO"
+          ],
+          "target": "web_dev.twitter",
+          "target_fields": [
+            "ID",
+            "TITLE",
+            "SITE",
+            "DESCRIPTION",
+            "CARD",
+            "ID_IMG",
+            "VIDEO"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "TITLE",
+        "SITE",
+        "DESCRIPTION",
+        "CARD",
+        "ID_IMG",
+        "VIDEO"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "TITLE",
+        "SITE",
+        "DESCRIPTION",
+        "CARD",
+        "ID_IMG",
+        "VIDEO"
+      ],
+      "consumer_scan_status": "STATIC_SQL_FOUND",
+      "literal_sql_reference_count": 3
+    },
+    {
+      "source": "gestio.videos",
+      "classification": "COPY",
+      "targets": [
+        "web_dev.videos"
+      ],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Reglas 1,2,3,5: preservar identidad/datos no fiscales, no sobrescribir divergencias, preparar offline por lotes."
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "§1 WEB: datos propios de negocio WEB, catálogo y mailing; §2 personal continúa en WEB; tablas administrativas separadas a GESTIO. Las cifras 66/14 de ese corte no sustituyen el inventario físico actual."
+        }
+      ],
+      "consumer_evidence": [
+        {
+          "path": "web/Video.php",
+          "line": 27,
+          "table": "web_dev.videos",
+          "operation": "READ",
+          "fields": [
+            "ID",
+            "CODI",
+            "CARATULA"
+          ],
+          "note": "Tabla usada por SQL del canal WEB; ConnexioBBDDSTMT/ConnexioBBDD resuelve WEB_DB_NAME con WebDatabaseConfig. Un consumidor detrás de gate sigue siendo evidencia de modelo, no de activación."
+        }
+      ],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "CODI",
+            "DURADA",
+            "CARATULA"
+          ],
+          "target": "web_dev.videos",
+          "target_fields": [
+            "ID",
+            "CODI",
+            "DURADA",
+            "CARATULA"
+          ],
+          "rule": "Identity copy columna a columna en el mismo orden lógico; preservar PK y referencias. Insertar solo PK ausente, comparar todos los campos originales con destino existente y mantener REVIEW si difieren. No recalcular fechas, estados ni referencias.",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py:build/sql_insert + nonfiscal_batch_runner.py",
+          "status": "IMPLEMENTED",
+          "reason": "Todos estos campos originales existen físicamente con el mismo nombre en el dump WEB actual; el modelo consumidor mantiene la tabla."
+        }
+      ],
+      "historical_policy": "Preservar la tabla y sus filas originales en WEB. No producir nuevas filas económicas, permisos, notificaciones o snapshots de compra desde este catálogo/contenido.",
+      "open_items": [],
+      "source_primary_key": [
+        "ID"
+      ],
+      "physical_source_columns": [
+        "ID",
+        "CODI",
+        "DURADA",
+        "CARATULA"
+      ],
+      "physical_target_columns": [
+        "ID",
+        "CODI",
+        "DURADA",
+        "CARATULA"
+      ],
+      "consumer_scan_status": "STATIC_SQL_FOUND",
+      "literal_sql_reference_count": 1
+    },
+    {
+      "source": "gestio.calendari_moduls",
+      "classification": "EXCLUDE",
+      "targets": [],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Regla 4: calendari_moduls, model_calendaris y xerrades excluidas de copia, no de custodia; sin DROP en origen."
+        }
+      ],
+      "consumer_evidence": [],
+      "field_rules": [
+        {
+          "source_fields": [
+            "id",
+            "ID_CURS",
+            "M2",
+            "M3",
+            "M4",
+            "M5",
+            "M6"
+          ],
+          "target": null,
+          "target_fields": [],
+          "rule": "EXCLUDE_COPY_KEEP_SOURCE_CUSTODY",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py (fuera de verified_pk_map)",
+          "status": "IMPLEMENTED",
+          "reason": "Exclusión expresa de migración; no se elimina, modifica ni redistribuye el contenido de la tabla original."
+        }
+      ],
+      "historical_policy": "No copiar; conservar dump y origen bajo custodia. No interpretar exclusión como autorización de DROP/TRUNCATE.",
+      "open_items": [],
+      "source_primary_key": [],
+      "physical_source_columns": [
+        "id",
+        "ID_CURS",
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "M6"
+      ],
+      "physical_target_columns": [],
+      "consumer_scan_status": "NO_CANONICAL_LITERAL_SQL_CONSUMER_FOUND",
+      "literal_sql_reference_count": 0
+    },
+    {
+      "source": "gestio.model_calendaris",
+      "classification": "EXCLUDE",
+      "targets": [],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Regla 4: calendari_moduls, model_calendaris y xerrades excluidas de copia, no de custodia; sin DROP en origen."
+        }
+      ],
+      "consumer_evidence": [],
+      "field_rules": [
+        {
+          "source_fields": [
+            "id",
+            "curs",
+            "contingut",
+            "dilluns",
+            "dimarts",
+            "dimecres",
+            "tasca"
+          ],
+          "target": null,
+          "target_fields": [],
+          "rule": "EXCLUDE_COPY_KEEP_SOURCE_CUSTODY",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py (fuera de verified_pk_map)",
+          "status": "IMPLEMENTED",
+          "reason": "Exclusión expresa de migración; no se elimina, modifica ni redistribuye el contenido de la tabla original."
+        }
+      ],
+      "historical_policy": "No copiar; conservar dump y origen bajo custodia. No interpretar exclusión como autorización de DROP/TRUNCATE.",
+      "open_items": [],
+      "source_primary_key": [],
+      "physical_source_columns": [
+        "id",
+        "curs",
+        "contingut",
+        "dilluns",
+        "dimarts",
+        "dimecres",
+        "tasca"
+      ],
+      "physical_target_columns": [],
+      "consumer_scan_status": "NO_CANONICAL_LITERAL_SQL_CONSUMER_FOUND",
+      "literal_sql_reference_count": 0
+    },
+    {
+      "source": "gestio.xerrades",
+      "classification": "EXCLUDE",
+      "targets": [],
+      "decision_evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "Regla 4: calendari_moduls, model_calendaris y xerrades excluidas de copia, no de custodia; sin DROP en origen."
+        }
+      ],
+      "consumer_evidence": [],
+      "field_rules": [
+        {
+          "source_fields": [
+            "ID",
+            "EMAIL",
+            "XERRADA"
+          ],
+          "target": null,
+          "target_fields": [],
+          "rule": "EXCLUDE_COPY_KEEP_SOURCE_CUSTODY",
+          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py (fuera de verified_pk_map)",
+          "status": "IMPLEMENTED",
+          "reason": "Exclusión expresa de migración; no se elimina, modifica ni redistribuye el contenido de la tabla original."
+        }
+      ],
+      "historical_policy": "No copiar; conservar dump y origen bajo custodia. No interpretar exclusión como autorización de DROP/TRUNCATE.",
+      "open_items": [],
+      "source_primary_key": [],
+      "physical_source_columns": [
+        "ID",
+        "EMAIL",
+        "XERRADA"
+      ],
+      "physical_target_columns": [],
+      "consumer_scan_status": "NO_CANONICAL_LITERAL_SQL_CONSUMER_FOUND",
+      "literal_sql_reference_count": 0
+    }
+  ],
+  "new_tables_policy": [
+    {
+      "target": "web_dev.subscriptors",
+      "history_policy": "REVIEW_NO_HISTORICAL_DERIVATION",
+      "reason": "Endpoint mailingNou inserta CORREU y CURRENT_DATE de una nueva solicitud; el dump mailing carece de prueba/fecha de solicitud y no hay DDL canónico de subscriptors. No crear o poblar por inferencia una tabla histórica desde mailing.",
+      "evidence": [
+        {
+          "path": "web/ajax/mailingNou.php",
+          "line": 24
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "mailing conserva un único maestro WEB y consentimiento histórico acreditado."
+        }
+      ]
+    }
+  ],
+  "scan_limitations": [
+    "Solo referencias SQL literales; SQL dinámico y consumidores externos al repositorio no quedan descartados por cero coincidencias.",
+    "Fuentes codi-drive son referencia y no se presentan como código operativo promovido.",
+    "La evidencia de DDL usa nombres y tipos, sin publicar valores de tablas ni defaults secretos."
+  ],
+  "snapshot_manifest": "scripts/migration/4bd-2026-10-29/source_snapshots_2026_10_29.json",
+  "consumer_code_sha256": {
+    "intranet/Intranet.php": "d43de5edcf1ed147e699adc249c251a1cff6885bb7bc1c516f32691daf3c9f84",
+    "web/Article.php": "f9dcf37c35442530c9854d5d8d65b47bee5f62495b5d0d088d10d438ace43457",
+    "web/CarousselPerfils.php": "8602490071ea4281f07289202555aa6ae75cde3a1e1dc61f22fa1be3473c1b1c",
+    "web/CarousselTastets.php": "479e55de13f0739ad65649ea1ec934c01044ce2e0d2ae244a2e04457bcd242b3",
+    "web/Curs.php": "6473914b2cd024bb1773a803f118afc688870a11ee7ceb88c46a3c80083ba3ee",
+    "web/Edicio.php": "86203b41783ecab39511068d8c5074b0a1d1256c00c836ad8b1ffb8f723394bb",
+    "web/Filtres.php": "6d4687bb2e93ddce9877b546cb74d5e9742404e8905eb086b4a9788bc4fc5b4c",
+    "web/FiltresPacks.php": "905a3ccd73c464c3463bed96cd5c22e326a3ac67bdecfa318ca93ce722b34dcc",
+    "web/Imatge.php": "cdcda8af18ee53262b8e30046d4358020ef65641f6f7bbb6871039e75a0d9853",
+    "web/Info.php": "e04c6b92278d66da60e8b4936c832fab0d3add6cf12bfaaa7eff7960c97b19d4",
+    "web/InfoTaller.php": "4c15325fa4b2b83096ee0c04319ab44444b2277db490bf84d9e6a397137537a1",
+    "web/Slider.php": "61331987205661d84222e19ef009477823599b5e6ecae2612309f37447cc381b",
+    "web/Text.php": "2f63f6ccde36a1c46b1391e34f3b477f77292288aebf99667cdf2e89d48c3d2c",
+    "web/Uc108LegacyRegistrationReadModel.php": "91e62797305f75e987ce4cf1e5c0b7b73a3df9c110c15be761177800fb16b740",
+    "web/Video.php": "9f7dc7ab29e7166541d42fef850883c7f4065a85994b31ae625e358b068046fd",
+    "web/ajax/buscarPoblacio.php": "105f3c764b52f88e306565a8fdd1c658f8e157b13567bf37fb8051a3f81e4790",
+    "web/ajax/enviarInscripcio.php": "6e5d64efc503aeb634d983d7292a397a27db3d7e58bb4fac9964e0b53c180eec",
+    "web/ajax/mailingNou.php": "94ec301614f332939f0b52cf7d721abd3dca20ee883b047db97e060c63363a4c",
+    "web/ajax/mostrar_footer_2.php": "5ec9184335588bbaab7fb6b0c47163dcdd7c529959ea44abd2455018d3024cdd",
+    "web/inc/CourseRegistrationPromotionGuard.php": "c6b1612cd765c249d86f0f07bf5611de9cfda6dff0da1d1d5b362b6fc61d9b52",
+    "web/inc/PublicCatalogReadOnlyPage.php": "6dec320fe528feed4eaa28b3494ddf4ac8f04fd79125b5616bc3f5e53e289119",
+    "web/inc/PublicContactPage.php": "9d2cb8b7747bbc154d8046b641e54651d5e9d09129d756514bae3d9c2236e385",
+    "web/inc/PublicGenericContentPage.php": "b0a820b2b5d745719a370c82ed9ecad682e9c84eff4046f99d81c27e48953af9",
+    "web/inc/PublicJornadesReadOnlyPage.php": "7fc75f3d53718ab978ecac363a11f09e84ea1c9d320cd7c0ff23d9b3a0d30348",
+    "web/inc/buscarMetaTagsStmt.php": "6d8a4a13b877b560928a08f38a4afada4b43179f799451b0849a42d6810e56bd"
+  }
+}
