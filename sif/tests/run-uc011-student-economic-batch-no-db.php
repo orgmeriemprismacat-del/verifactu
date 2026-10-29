@@ -259,6 +259,19 @@ try{
                 $assert($count===1&&is_string($mutated));return $mutated;
             },'SOURCE_ENROLLMENT_IDS_NOT_ORDERED');
         });
+    $test('overlarge-student-history-rejected-before-output',
+        static function ()use($sourceMutation,$assert):void {
+            $sourceMutation('overlarge',static function(string $csv)use($assert):string{
+                $records=explode("\n",trim($csv));
+                $assert(count($records)===3);
+                $lines=[$records[0]];
+                for($id=1;$id<=20001;$id++){
+                    $lines[]=preg_replace('/^11,00000000X,/',(string)$id.',00000000X,',$records[1],1,$changed);
+                    $assert($changed===1);
+                }
+                return implode("\n",$lines)."\n";
+            },'UNBOUNDED_STUDENT_INSCRIPTIONS');
+        });
     $test('crash-between-jsonl-and-manifest-resumes-same-snapshot',
         static function()use($invoke,$root,$assert):void{
             $out=$root.'/recovery-intent';

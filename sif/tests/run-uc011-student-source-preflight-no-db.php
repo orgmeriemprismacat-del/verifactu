@@ -65,6 +65,24 @@ $test('non-numeric-id-rejected', static fn () => $reject([$enroll('1; DROP','000
 $test('very-large-id-rejected', static fn () => $reject([$enroll('999999999999999999999','00000000X')], 'INVALID_SOURCE_ENROLLMENT_ID'));
 $test('missing-identity-field-rejected', static fn () => $reject([['ID'=>'11']], 'INVALID_SOURCE_ENROLLMENT_ROW'));
 $test('list-row-rejected', static fn () => $reject([['11','00000000X']], 'INVALID_SOURCE_ENROLLMENT_ROW'));
+$test('twenty-thousand-inscriptions-in-one-student-allowed', static function () use ($assert): void {
+    $rows=(static function (): Generator {
+        for ($id=1; $id<=20000; $id++) yield ['ID'=>(string)$id,'DNI'=>'00000000X'];
+    })();
+    $out=Preflight::inspect($rows);
+    $assert($out['enrollments']===20000 && $out['student_groups']===1);
+});
+$test('twenty-thousand-and-one-inscriptions-rejected-before-batch', static function () use ($assert): void {
+    $rows=(static function (): Generator {
+        for ($id=1; $id<=20001; $id++) yield ['ID'=>(string)$id,'DNI'=>'00000000X'];
+    })();
+    try { Preflight::inspect($rows); }
+    catch (InvalidArgumentException $error) {
+        $assert($error->getMessage()==='UNBOUNDED_STUDENT_INSCRIPTIONS');
+        return;
+    }
+    throw new RuntimeException('EXPECTED_GROUP_BOUND');
+});
 echo json_encode(['suite'=>'UC011_STUDENT_SOURCE_PREFLIGHT','passed'=>$passed,'failed'=>$failed,
     'mysql'=>'NOT_EXECUTED','source'=>'SYNTHETIC'],JSON_THROW_ON_ERROR),"\n";
-exit($failed===0 && $passed===15?0:1);
+exit($failed===0 && $passed===17?0:1);

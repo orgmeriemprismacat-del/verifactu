@@ -24,6 +24,7 @@ final class HistoricalStudentHistorySourcePreflight
         $enrollments = 0;
         $studentGroups = 0;
         $invalidIdentityRows = 0;
+        $currentGroupRows = 0;
 
         foreach ($rows as $row) {
             if (!is_array($row) || array_is_list($row)) {
@@ -51,9 +52,14 @@ final class HistoricalStudentHistorySourcePreflight
                     throw new \InvalidArgumentException('INPUT_NOT_GROUPED_BY_STUDENT');
                 }
                 $studentGroups++;
+                $currentGroupRows = 0;
             } elseif ($previousId !== null && $id <= $previousId) {
                 // GESTIO SELECT contract is ORDER BY UPPER(TRIM(DNI)), ID.
                 throw new \InvalidArgumentException('SOURCE_ENROLLMENT_IDS_NOT_ORDERED');
+            }
+            $currentGroupRows++;
+            if ($currentGroupRows > 20000) {
+                throw new \InvalidArgumentException('UNBOUNDED_STUDENT_INSCRIPTIONS');
             }
             $previousSubject = $subject;
             $previousId = $id;
