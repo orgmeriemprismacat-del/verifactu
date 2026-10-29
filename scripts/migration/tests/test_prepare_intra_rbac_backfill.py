@@ -100,6 +100,31 @@ class BackfillTests(unittest.TestCase):
         summary, _, _ = module.analyze(data)
         self.assertEqual(summary["expected_rows"]["intra_user_role"], 0)
 
+    def test_snapshot_duplicate_json_property_fails_closed(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "duplicate.json"
+            payload = json.dumps(fixture())
+            payload = payload.replace('"schema": "intra_dev"',
+                                      '"schema": "intra_dev", "schema": "intra_dev"', 1)
+            source.write_text(payload, encoding="utf-8")
+            with self.assertRaisesRegex(module.ReviewRequired, "DUPLICATE_JSON_PROPERTY"):
+                module.load_snapshot(source)
+            # A nested duplicate ACL must also be refused, even if the two
+            # values are identical and the resulting row shape looks valid.
+            payload = json.dumps(fixture()).replace(
+                '"ROLS": "1|2"', '"ROLS": "1|2", "ROLS": "1|2"', 1)
+            source.write_text(payload, encoding="utf-8")
+            with self.assertRaisesRegex(module.ReviewRequired, "DUPLICATE_JSON_PROPERTY"):
+                module.load_snapshot(source)
+
+    def test_snapshot_nonfinite_json_number_is_rejected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "invalid.json"
+            payload = json.dumps(fixture()).replace('"ID": 7', '"ID": NaN', 1)
+            source.write_text(payload, encoding="utf-8")
+            with self.assertRaisesRegex(module.ReviewRequired, "NONFINITE_JSON_NUMBER"):
+                module.load_snapshot(source)
+
     def test_rejects_unnecessary_passwords(self):
         with tempfile.TemporaryDirectory() as d:
             f = Path(d) / "snapshot.json"
