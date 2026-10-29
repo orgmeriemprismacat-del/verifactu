@@ -9,7 +9,7 @@
 
 - Executable i SQL canònic: `sif/` al SHA fixat; no és una constatació del servidor real.
 - [Dossier UC-003](README.md) i [consolidació postmerge 18/10](23-consolidacio-postmerge-2026-10-18.md) són antecedents; els fitxers [00](00-fitxa-funcional-quatre-estats.md), [01](01-inventari-traçabilitat-i-reorganitzacio.md), [02](02-uml-contrastats.md) i [03](03-proves-riscos-i-gates.md) descriuen explícitament main del 09/10 i **no són representacions actuals del codi**.
-- [UML viu proposat](25-uml-vigent-2026-10-29.md) i [fiscal/proves/acceptació](26-fiscal-proves-i-evidencies-2026-10-29.md) complementen, sense substituir ni duplicar les decisions i guies globals.
+- [UML viu proposat](25-uml-vigent-2026-10-29.md), [fiscal/proves/acceptació](26-fiscal-proves-i-evidencies-2026-10-29.md), [contracte executable i estats](27-contracte-runtime-estats-i-recuperacio-2026-10-29.md) i [QA reproduïble](28-pla-acceptacio-i-evidencia-reproduible-2026-10-29.md) complementen, sense substituir ni duplicar les decisions i guies globals.
 - Històrics `original/`, `codi-drive/` i `documentacio-pendent-validacio/`: contrast, no font executable, no editar.
 
 ## 2. Fitxa funcional i límits
@@ -90,6 +90,8 @@
 | DOC-003-06 | Hi ha tests escrits i resultats locals històrics | no s'ha executat PHP, MySQL ni callback a cap entorn per aquesta auditoria | no declarar PASS nou; [matriu](26-fiscal-proves-i-evidencies-2026-10-29.md) |
 | DOC-003-07 | Aplicació real SQL/flags/cron i deploy desconeguts | llista de migracions i manifests no prova host real | mantenir NO VERIFICABLE operatiu |
 | DOC-003-08 | Dos UUID de resultat poden ser strings no buits però referencialment inexistents o desvinculats | [issue #368](https://github.com/orgmeriemprismacat-del/verifactu/issues/368) **OPEN**; DDL de job sense FK a factura/payment | **PENDENT prova referencial MySQL** amb invoice, payment i assignacions; no certificar integritat econòmica global |
+| DOC-003-09 | El guard del worker permet 0 evidències signades en jobs previs al desplegament de custòdia | `RedsysSignedCallbackEvidenceRepository::assertWorkerMaySettle` retorna en consulta buida per compatibilitat; no s'ha delimitat cohort real | Registrar excepció històrica i prova #1135; **no afirmar custòdia obligatòria en tot job de qualsevol època** |
+| DOC-003-10 | Declaració general del SIF no és absent, però només hi ha esborrany 1.0.0 en documentació pendent de validar | [Esborrany SIF](../../../documentacio-pendent-validacio/01-compliment-aeat/declaracio-responsable-sif-prisma.md), «NO SUSCRIBIR»; UC-046/083 de versió/activació històriques | Classificar ESBORRANY PRESENT / formalització i accessibilitat pendents, sense declaració específica per UC |
 
 ## 6. Matriu requisit → documentació → UML → codi → prova → estat
 
@@ -106,7 +108,9 @@
 | R09 liquidació comercial factura+CHARGE | 24 §2 + decisions frac | 25 worker/components | Dispatcher i handlers UC-014/015/016/002 | EndToEndSimulatedTest i tests variants | COMPARTIT; E2E no acreditat |
 | R10 recuperació postcommit i projecció WEB | 24 §2–3 | 25 worker/components | LegacySyncingProcessor + UC-047 | ingress recovery i regressions de variant | PARCIAL com a certificació global |
 | R11 fiscal hash/AEAT/PDF/QR | 26 i dossier global SIF | 25 fronteres component | UC-001/054/074/075, no el callback | tests SIF d'altres UC | INDIRECTE; no verificar aquí |
-| R12 release segura i migracions | 24 §3, 26 | 25 ER + shared deployment | manifest, migracions, runner release | run-uc003-release-manifest-contract.php | NOMÉS DECLARAT; host/BD no verificats |
+| R12 release segura i migracions | 24 §3, 26 + 28 | 25 ER + shared deployment | manifest, migracions, runner release | run-uc003-release-manifest-contract.php | NOMÉS DECLARAT; host/BD no verificats |
+| R13 excepció prejournal històrica | 27 §3 | 25 worker/estats + nota | SignedEvidenceRepository::assertWorkerMaySettle | RedsysIngressRecoveryTest; prova històrica específica pendent | DESCRIT, validació de cohort real pendent |
+| R14 declaració del SIF per versió | 26 §1 i esborrany global històric | NO APLICABLE UML propi | UC-046/083 de versió i activació | verificació d'artefacte i signatura pendent | ESBORRANY GLOBAL PRESENT, sense conformitat acreditada |
 
 La columna de prova indica **existència versionada** o PASS històric expressament identificat, mai PASS del SHA actual si no s'ha reexecutat.
 
@@ -125,7 +129,7 @@ La columna de prova indica **existència versionada** o PASS històric expressam
 1. Publicar 24, 25 i 26 només en branca documental, indexar al README; preservar snapshots 00–23 i evidències.
 2. Revisar la PR i comparar-la amb main actual abans de merge; fer validació de Mermaid/rutes, comprovar que només hi ha Markdown.
 3. Mantenir #1135 com a tracker de proves d'entorn i contrastar #721/#752/#368 sense tancar-los automàticament.
-4. Documentar la declaració responsable i la versió global SIF mitjançant el dossier del sistema; **no** crear declaració individual UC-003.
+4. Reutilitzar la [declaració responsable candidata 1.0.0 del SIF](../../../documentacio-pendent-validacio/01-compliment-aeat/declaracio-responsable-sif-prisma.md), actualment **esborrany pendent de validar i subscriure**, i el circuit global de versions/activació UC-046/083. **No** crear declaració individual UC-003 ni moure/finalitzar l'esborrany en aquesta PR.
 5. Verificar aplicació real de migracions, flags, credencials, cron, bundle i proves en TEST/PRE en un procés separat autoritzat.
 
 **Veredicte documental preintegració: PARCIAL.** Si aquesta PR s'obre, l'actualització està **PREPARADA EN PR**, no integrada a main. L'estat de desenvolupament del nucli i el GO operatiu són dimensions independents.
