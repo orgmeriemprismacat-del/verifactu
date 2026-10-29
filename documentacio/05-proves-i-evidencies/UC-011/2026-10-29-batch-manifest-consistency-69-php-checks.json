@@ -1,0 +1,42 @@
+{
+  "uc": "UC-011",
+  "date": "2026-10-29",
+  "category": "native isolated PHP regression",
+  "repository_full_name": "orgmeriemprismacat-del/verifactu",
+  "inspected_owner_head": "5003ba2714f2a6d72274e7b8caca01f157b2b833",
+  "test_suite": "UC011_PRIVATE_BATCH_PAIR",
+  "php_version": "8.4.24",
+  "distinct_tests": 23,
+  "repetitions": 3,
+  "passed": 69,
+  "failed": 0,
+  "php_lint": {
+    "production": "PASS",
+    "runner": "PASS"
+  },
+  "production_git_blob_sha": "61a6ee46a666c93ba776a83aa63d99d8df60265d",
+  "runner_git_blob_sha": "5b75c7f80602cb117f48ca68873fc80ce5f166b3",
+  "autoloader_git_blob_sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+  "git_hash_object_matches_published_blobs": true,
+  "tested_invariants": [
+    "name and batch match (positive)",
+    "jsonl_sha256 exact bytes",
+    "count matches newline-delimited records",
+    "source fingerprint has exact 64 lowercase hex",
+    "no authoritative ledger flags",
+    "malformed manifest rejected before lock creation",
+    "real finishBatch manifest form with two rows",
+    "concurrency and interruption recovery preserved"
+  ],
+  "atomic_publisher_suite": {
+    "distinct_tests": 8,
+    "passed": 8,
+    "failed": 0
+  },
+  "result_type": "standalone component; not batch CLI E2E",
+  "full_batch_runner": "NOT_EXECUTED",
+  "mysql8": "NOT_EXECUTED",
+  "real_customer_data": "NOT_USED",
+  "deploy": false,
+  "merge": false
+}

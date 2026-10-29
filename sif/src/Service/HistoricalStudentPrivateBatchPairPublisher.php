@@ -22,6 +22,10 @@ final class HistoricalStudentPrivateBatchPairPublisher
             throw new \RuntimeException('UNSAFE_PRIVATE_BATCH_DIRECTORY');
         }
 
+        // Reject an inconsistent batch before creating even its lock file.
+        // This is a read-model manifest, never an authority to import funds.
+        self::assertManifest($name, $jsonl, $manifest);
+
         $lockPath = $directory . '/.' . $name . '.lock';
         if (is_link($lockPath)) {
             throw new \RuntimeException('IMMUTABLE_BATCH_CONFLICT');
@@ -99,6 +103,33 @@ final class HistoricalStudentPrivateBatchPairPublisher
         } finally {
             @flock($lock, LOCK_UN);
             fclose($lock);
+        }
+    }
+
+
+    private static function assertManifest(string $name, string $jsonl, string $manifest): void
+    {
+        try {
+            $data = json_decode($manifest, true, 32, JSON_THROW_ON_ERROR);
+        } catch (\JsonException $error) {
+            throw new \RuntimeException('INVALID_PRIVATE_BATCH_MANIFEST');
+        }
+        $fingerprint = is_array($data) ? ($data['source_fingerprint_sha256'] ?? null) : null;
+        if (!is_array($data) || array_is_list($data)
+            || ($data['contract'] ?? null) !== 'UC011-STUDENT-BATCH-V1'
+            || ($data['batch'] ?? null) !== (int) substr($name, strlen('batch-'))
+            || $data['batch'] < 1
+            || !is_int($data['count'] ?? null)
+            || $data['count'] < 1 || $data['count'] > 1000
+            || ($data['read_only'] ?? null) !== true
+            || ($data['ledger_written'] ?? null) !== false
+            || ($data['fully_reconciled'] ?? null) !== false
+            || !is_string($fingerprint)
+            || preg_match('/^[0-9a-f]{64}$/D', $fingerprint) !== 1
+            || ($data['jsonl_sha256'] ?? null) !== hash('sha256', $jsonl)
+            || !str_ends_with($jsonl, "\n")
+            || substr_count($jsonl, "\n") !== $data['count']) {
+            throw new \RuntimeException('INVALID_PRIVATE_BATCH_MANIFEST');
         }
     }
 

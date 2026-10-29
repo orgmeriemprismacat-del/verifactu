@@ -9,15 +9,19 @@ use Prisma\Sif\Service\HistoricalStudentPrivateBatchPairPublisher as Pair;
 
 if (PHP_SAPI !== 'cli') exit(2);
 $body = static fn (string $tag): string => str_repeat($tag, 40000) . "\n";
-$meta = static fn (string $payload): string => json_encode([
-    'contract' => 'UC011-STUDENT-BATCH-V1', 'jsonl_sha256' => hash('sha256', $payload),
+$meta = static fn (string $payload, string $name): string => json_encode([
+    'contract' => 'UC011-STUDENT-BATCH-V1',
+    'source_fingerprint_sha256' => hash('sha256', 'synthetic-frozen-sources'),
+    'batch' => (int) substr($name, strlen('batch-')), 'count' => 1,
+    'jsonl_sha256' => hash('sha256', $payload),
+    'read_only' => true, 'ledger_written' => false, 'fully_reconciled' => false,
 ], JSON_THROW_ON_ERROR) . "\n";
 if (($argv[1] ?? '') === '--child') {
     try {
         $directory = (string) ($argv[2] ?? '');
         $name = (string) ($argv[3] ?? '');
         $payload = $body((string) ($argv[4] ?? 'X'));
-        $state = Pair::publishOrReuse($directory, $name, $payload, $meta($payload));
+        $state = Pair::publishOrReuse($directory, $name, $payload, $meta($payload, $name));
         exit(match ($state) {
             Pair::WRITTEN => 0, Pair::REUSED => 10, Pair::RECOVERED => 12,
             default => 13,
@@ -77,67 +81,70 @@ $cleanup = static function (string $path) use (&$cleanup): void {
 try {
     $check('write-private-pair-with-hashes', static function () use ($directory, $body, $meta, $assert): void {
         $dir = $directory('write'); $data = $body('A');
-        $assert(Pair::publishOrReuse($dir, 'batch-000001', $data, $meta($data)) === Pair::WRITTEN);
+        $assert(Pair::publishOrReuse($dir, 'batch-000001', $data, $meta($data, 'batch-000001')) === Pair::WRITTEN);
         $assert(file_get_contents($dir . '/batch-000001.jsonl') === $data);
-        $assert(file_get_contents($dir . '/batch-000001.manifest.json') === $meta($data));
+        $assert(file_get_contents($dir . '/batch-000001.manifest.json') === $meta($data, 'batch-000001'));
         foreach (['batch-000001.jsonl', 'batch-000001.manifest.json', '.batch-000001.lock', '.batch-000001.intent.json'] as $name) {
             $assert((fileperms($dir . '/' . $name) & 0077) === 0);
         }
     });
     $check('exact-replay-is-reused', static function () use ($root, $body, $meta, $assert): void {
         $data = $body('A');
-        $assert(Pair::publishOrReuse($root . '/write', 'batch-000001', $data, $meta($data)) === Pair::REUSED);
+        $assert(Pair::publishOrReuse($root . '/write', 'batch-000001', $data, $meta($data, 'batch-000001')) === Pair::REUSED);
     });
     $check('interrupted-valid-jsonl-recovered-not-overwritten', static function () use ($directory, $body, $meta, $assert): void {
         $dir = $directory('recover'); $data = $body('B');
-        Pair::publishOrReuse($dir, 'batch-000002', $data, $meta($data));
+        Pair::publishOrReuse($dir, 'batch-000002', $data, $meta($data, 'batch-000002'));
         unlink($dir . '/batch-000002.manifest.json'); // simulate crash after JSONL
         $before = hash_file('sha256', $dir . '/batch-000002.jsonl');
-        $assert(Pair::publishOrReuse($dir, 'batch-000002', $data, $meta($data)) === Pair::RECOVERED);
+        $assert(Pair::publishOrReuse($dir, 'batch-000002', $data, $meta($data, 'batch-000002')) === Pair::RECOVERED);
         $assert(hash_file('sha256', $dir . '/batch-000002.jsonl') === $before);
-        $assert(Pair::publishOrReuse($dir, 'batch-000002', $data, $meta($data)) === Pair::REUSED);
+        $assert(Pair::publishOrReuse($dir, 'batch-000002', $data, $meta($data, 'batch-000002')) === Pair::REUSED);
     });
     $check('different-interrupted-jsonl-is-a-hard-conflict', static function () use ($directory, $body, $meta, $expect, $assert): void {
         $dir = $directory('different'); $source = $body('C');
-        Pair::publishOrReuse($dir, 'batch-000003', $source, $meta($source));
+        Pair::publishOrReuse($dir, 'batch-000003', $source, $meta($source, 'batch-000003'));
         unlink($dir . '/batch-000003.manifest.json');
         $other = $body('D');
-        $expect(static fn () => Pair::publishOrReuse($dir, 'batch-000003', $other, $meta($other)), 'IMMUTABLE_BATCH_CONFLICT');
+        $expect(static fn () => Pair::publishOrReuse($dir, 'batch-000003', $other, $meta($other, 'batch-000003')), 'IMMUTABLE_BATCH_CONFLICT');
         $assert(file_get_contents($dir . '/batch-000003.jsonl') === $source);
         $assert(!file_exists($dir . '/batch-000003.manifest.json'));
     });
     $check('manifest-without-jsonl-is-not-recovered', static function () use ($directory, $body, $meta, $expect): void {
         $dir = $directory('meta-only'); $data = $body('E');
-        Pair::publishOrReuse($dir, 'batch-000004', $data, $meta($data));
+        Pair::publishOrReuse($dir, 'batch-000004', $data, $meta($data, 'batch-000004'));
         unlink($dir . '/batch-000004.jsonl');
-        $expect(static fn () => Pair::publishOrReuse($dir, 'batch-000004', $data, $meta($data)), 'IMMUTABLE_BATCH_CONFLICT');
+        $expect(static fn () => Pair::publishOrReuse($dir, 'batch-000004', $data, $meta($data, 'batch-000004')), 'IMMUTABLE_BATCH_CONFLICT');
     });
     $check('unmarked-legacy-jsonl-orphan-requires-review', static function () use ($directory, $body, $meta, $expect): void {
         $dir = $directory('no-intent'); $data = $body('L');
         FilePublisher::publish($dir . '/batch-000013.jsonl', $data);
-        $expect(static fn () => Pair::publishOrReuse($dir, 'batch-000013', $data, $meta($data)), 'IMMUTABLE_BATCH_CONFLICT');
+        $expect(static fn () => Pair::publishOrReuse($dir, 'batch-000013', $data, $meta($data, 'batch-000013')), 'IMMUTABLE_BATCH_CONFLICT');
     });
     $check('intent-only-crash-resumes-the-same-snapshot', static function () use ($directory, $body, $meta, $assert): void {
         $dir = $directory('intent-only'); $data = $body('M');
-        Pair::publishOrReuse($dir, 'batch-000014', $data, $meta($data));
+        Pair::publishOrReuse($dir, 'batch-000014', $data, $meta($data, 'batch-000014'));
         unlink($dir . '/batch-000014.jsonl');
         unlink($dir . '/batch-000014.manifest.json');
-        $assert(Pair::publishOrReuse($dir, 'batch-000014', $data, $meta($data)) === Pair::RECOVERED);
+        $assert(Pair::publishOrReuse($dir, 'batch-000014', $data, $meta($data, 'batch-000014')) === Pair::RECOVERED);
         $assert(file_get_contents($dir . '/batch-000014.jsonl') === $data);
     });
     $check('complete-legacy-pair-without-intent-is-reusable', static function () use ($directory, $body, $meta, $assert): void {
         $dir = $directory('legacy-pair'); $data = $body('N');
-        Pair::publishOrReuse($dir, 'batch-000015', $data, $meta($data));
+        Pair::publishOrReuse($dir, 'batch-000015', $data, $meta($data, 'batch-000015'));
         unlink($dir . '/.batch-000015.intent.json');
-        $assert(Pair::publishOrReuse($dir, 'batch-000015', $data, $meta($data)) === Pair::REUSED);
+        $assert(Pair::publishOrReuse($dir, 'batch-000015', $data, $meta($data, 'batch-000015')) === Pair::REUSED);
         $assert(!file_exists($dir . '/.batch-000015.intent.json'));
     });
     $check('existing-manifest-mismatch-never-overwritten', static function () use ($directory, $body, $meta, $expect, $assert): void {
         $dir = $directory('meta-conflict'); $data = $body('F');
-        Pair::publishOrReuse($dir, 'batch-000005', $data, $meta($data));
+        Pair::publishOrReuse($dir, 'batch-000005', $data, $meta($data, 'batch-000005'));
         $path = $dir . '/batch-000005.manifest.json';
         $before = hash_file('sha256', $path);
-        $expect(static fn () => Pair::publishOrReuse($dir, 'batch-000005', $data, $meta($data) . 'x'), 'IMMUTABLE_BATCH_CONFLICT');
+        $wrong = json_decode($meta($data, 'batch-000005'), true, 32, JSON_THROW_ON_ERROR);
+        $wrong['source_fingerprint_sha256'] = str_repeat('a', 64);
+        $expect(static fn () => Pair::publishOrReuse($dir, 'batch-000005', $data,
+            json_encode($wrong, JSON_THROW_ON_ERROR) . "\n"), 'IMMUTABLE_BATCH_CONFLICT');
         $assert(hash_file('sha256', $path) === $before);
     });
     $check('symlinks-never-followed', static function () use ($directory, $body, $meta, $expect, $assert): void {
@@ -149,16 +156,16 @@ try {
             $name = preg_match('/batch-[0-9]{6}/', $target, $m) ? $m[0] : 'batch-000006';
             $data = $body('G');
             try {
-                $expect(static fn () => Pair::publishOrReuse($dir, $name, $data, $meta($data)), 'IMMUTABLE_BATCH_CONFLICT');
+                $expect(static fn () => Pair::publishOrReuse($dir, $name, $data, $meta($data, $name)), 'IMMUTABLE_BATCH_CONFLICT');
                 $assert(file_get_contents($source) === 'original');
             } finally { unlink($link); }
         }
     });
     $check('invalid-batch-name-and-permissive-dir-rejected', static function () use ($directory, $body, $meta, $expect): void {
         $dir = $directory('invalid'); $data = $body('H');
-        $expect(static fn () => Pair::publishOrReuse($dir, '../batch-000001', $data, $meta($data)), 'UNSAFE_PRIVATE_BATCH_DIRECTORY');
+        $expect(static fn () => Pair::publishOrReuse($dir, '../batch-000001', $data, $meta($data, 'batch-000001')), 'UNSAFE_PRIVATE_BATCH_DIRECTORY');
         chmod($dir, 0755);
-        $expect(static fn () => Pair::publishOrReuse($dir, 'batch-000001', $data, $meta($data)), 'UNSAFE_PRIVATE_BATCH_DIRECTORY');
+        $expect(static fn () => Pair::publishOrReuse($dir, 'batch-000001', $data, $meta($data, 'batch-000001')), 'UNSAFE_PRIVATE_BATCH_DIRECTORY');
         chmod($dir, 0700);
     });
     $check('eight-same-payload-workers-write-once-then-reuse', static function () use ($directory, $runWorkers, $body, $meta, $assert): void {
@@ -168,7 +175,7 @@ try {
         $assert(count(array_filter($codes, static fn ($n) => $n === 10)) === 7);
         $data = $body('I');
         $assert(file_get_contents($dir . '/batch-000009.jsonl') === $data);
-        $assert(file_get_contents($dir . '/batch-000009.manifest.json') === $meta($data));
+        $assert(file_get_contents($dir . '/batch-000009.manifest.json') === $meta($data, 'batch-000009'));
     });
     $check('eight-different-payload-workers-one-winner-seven-conflicts', static function () use ($directory, $runWorkers, $body, $meta, $assert): void {
         $dir = $directory('parallel-different');
@@ -178,18 +185,86 @@ try {
         $assert(count(array_filter($codes, static fn ($n) => $n === 11)) === 7);
         $file = file_get_contents($dir . '/batch-000010.jsonl');
         $assert(in_array($file, array_map($body, $tags), true));
-        $assert(file_get_contents($dir . '/batch-000010.manifest.json') === $meta($file));
+        $assert(file_get_contents($dir . '/batch-000010.manifest.json') === $meta($file, 'batch-000010'));
     });
     $check('orphan-recovery-is-serialized-under-concurrency', static function () use ($directory, $runWorkers, $body, $meta, $assert): void {
         $dir = $directory('parallel-recovery'); $data = $body('K');
-        Pair::publishOrReuse($dir, 'batch-000011', $data, $meta($data));
+        Pair::publishOrReuse($dir, 'batch-000011', $data, $meta($data, 'batch-000011'));
         unlink($dir . '/batch-000011.manifest.json');
         $codes = $runWorkers($dir, 'batch-000011', array_fill(0, 8, 'K'));
         $assert(count(array_filter($codes, static fn ($n) => $n === 12)) === 1);
         $assert(count(array_filter($codes, static fn ($n) => $n === 10)) === 7);
-        $assert(file_get_contents($dir . '/batch-000011.manifest.json') === $meta($data));
+        $assert(file_get_contents($dir . '/batch-000011.manifest.json') === $meta($data, 'batch-000011'));
+    });
+    $check('manifest-hash-mismatch-rejected-before-lock-creation', static function () use ($directory, $body, $meta, $expect, $assert): void {
+        $dir = $directory('bad-hash'); $jsonl = $body('P');
+        $bad = json_decode($meta($jsonl, 'batch-000020'), true, 32, JSON_THROW_ON_ERROR);
+        $bad['jsonl_sha256'] = str_repeat('f', 64);
+        $expect(static fn () => Pair::publishOrReuse($dir, 'batch-000020', $jsonl,
+            json_encode($bad, JSON_THROW_ON_ERROR) . "\n"), 'INVALID_PRIVATE_BATCH_MANIFEST');
+        $assert(!file_exists($dir . '/.batch-000020.lock'));
+    });
+    $check('manifest-wrong-batch-number-rejected', static function () use ($directory, $body, $meta, $expect): void {
+        $dir = $directory('wrong-number'); $jsonl = $body('Q');
+        $expect(static fn () => Pair::publishOrReuse($dir, 'batch-000021', $jsonl,
+            $meta($jsonl, 'batch-000020')), 'INVALID_PRIVATE_BATCH_MANIFEST');
+    });
+    $check('manifest-inaccurate-row-count-rejected', static function () use ($directory, $body, $meta, $expect): void {
+        $dir = $directory('bad-count'); $jsonl = $body('R');
+        $bad = json_decode($meta($jsonl, 'batch-000022'), true, 32, JSON_THROW_ON_ERROR);
+        $bad['count'] = 2;
+        $expect(static fn () => Pair::publishOrReuse($dir, 'batch-000022', $jsonl,
+            json_encode($bad, JSON_THROW_ON_ERROR) . "\n"), 'INVALID_PRIVATE_BATCH_MANIFEST');
+    });
+    $check('manifest-missing-source-fingerprint-rejected', static function () use ($directory, $body, $meta, $expect): void {
+        $dir = $directory('missing-origin'); $jsonl = $body('S');
+        $bad = json_decode($meta($jsonl, 'batch-000023'), true, 32, JSON_THROW_ON_ERROR);
+        unset($bad['source_fingerprint_sha256']);
+        $expect(static fn () => Pair::publishOrReuse($dir, 'batch-000023', $jsonl,
+            json_encode($bad, JSON_THROW_ON_ERROR) . "\n"), 'INVALID_PRIVATE_BATCH_MANIFEST');
+    });
+    $check('manifest-false-readonly-claim-rejected', static function () use ($directory, $body, $meta, $expect): void {
+        $dir = $directory('bad-flag'); $jsonl = $body('T');
+        $bad = json_decode($meta($jsonl, 'batch-000024'), true, 32, JSON_THROW_ON_ERROR);
+        $bad['ledger_written'] = true;
+        $expect(static fn () => Pair::publishOrReuse($dir, 'batch-000024', $jsonl,
+            json_encode($bad, JSON_THROW_ON_ERROR) . "\n"), 'INVALID_PRIVATE_BATCH_MANIFEST');
+    });
+    $check('malformed-manifest-json-rejected', static function () use ($directory, $body, $expect): void {
+        $dir = $directory('malformed'); $jsonl = $body('U');
+        $expect(static fn () => Pair::publishOrReuse($dir, 'batch-000025', $jsonl,
+            '{"contract":'), 'INVALID_PRIVATE_BATCH_MANIFEST');
+    });
+    $check('jsonl-without-newline-rejected-even-when-hash-matches', static function () use ($directory, $body, $meta, $expect): void {
+        $dir = $directory('no-newline'); $jsonl = rtrim($body('V'), "\n");
+        $expect(static fn () => Pair::publishOrReuse($dir, 'batch-000026', $jsonl,
+            $meta($jsonl, 'batch-000026')), 'INVALID_PRIVATE_BATCH_MANIFEST');
+    });
+    $check('exact-live-finishBatch-shape-accepted-with-two-jsonl-records', static function () use ($directory, $assert): void {
+        $dir = $directory('live-shape');
+        $items = [['student_key' => str_repeat('a',64), 'read_only' => true],
+                  ['student_key' => str_repeat('b',64), 'read_only' => true]];
+        $jsonl = '';
+        foreach ($items as $row) {
+            $jsonl .= json_encode($row, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
+        }
+        $meta = json_encode([
+            'contract' => 'UC011-STUDENT-BATCH-V1',
+            'source_fingerprint_sha256' => str_repeat('c', 64),
+            'batch' => 27, 'count' => count($items), 'jsonl_sha256' => hash('sha256', $jsonl),
+            'read_only' => true, 'ledger_written' => false, 'fully_reconciled' => false,
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
+        $assert(Pair::publishOrReuse($dir, 'batch-000027', $jsonl, $meta) === Pair::WRITTEN);
+        $assert(Pair::publishOrReuse($dir, 'batch-000027', $jsonl, $meta) === Pair::REUSED);
+        $assert(file_get_contents($dir . '/batch-000027.manifest.json') === $meta);
+    });
+    $check('zero-batch-identity-rejected-before-publishing', static function () use ($directory, $body, $meta, $expect, $assert): void {
+        $dir = $directory('zero-batch'); $jsonl = $body('X');
+        $expect(static fn () => Pair::publishOrReuse($dir, 'batch-000000', $jsonl,
+            $meta($jsonl, 'batch-000000')), 'INVALID_PRIVATE_BATCH_MANIFEST');
+        $assert(!file_exists($dir . '/.batch-000000.lock'));
     });
 } finally { $cleanup($root); }
 echo json_encode(['suite' => 'UC011_PRIVATE_BATCH_PAIR', 'passed' => $passed,
     'failed' => $failed, 'mysql' => 'NOT_EXECUTED'], JSON_THROW_ON_ERROR), "\n";
-exit($passed === 14 && $failed === 0 ? 0 : 1);
+exit($passed === 23 && $failed === 0 ? 0 : 1);
