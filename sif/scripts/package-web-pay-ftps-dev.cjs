@@ -88,6 +88,7 @@ function runChecks(log) {
     ['node','sif/tests/verify-web-pay-ftp-bundle-no-db.cjs'],
     ['node','sif/tests/build-web-pay-ftp-atomic-no-db.cjs'],
     ['node','sif/tests/inspect-staged-php-syntax-no-db.cjs'],
+    ['node','sif/tests/package-web-pay-ftps-dev-cli-no-db.cjs'],
     ['python','sif/tests/verify-web-pay-ftp-zip-no-db.py'],
   ];
   for (const [runtime,file,...args] of checks) {
