@@ -4,6 +4,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const {execFileSync} = require('node:child_process');
 const root = path.resolve(__dirname, '../..');
+const pinnedSources = require('./lib/pinned-git-sources.cjs').open(root);
 const finalOutput = path.resolve(process.argv[2] || path.join(root, '.codex-temp/web-pay-ftp'));
 const php = process.env.PHP_BINARY || 'php';
 // A half-built directory must never look like a transfer-ready artifact.
@@ -20,12 +21,25 @@ const write = (name, value) => {
     fs.writeFileSync(target, typeof value === 'string' ? value : JSON.stringify(value,null,2)+'\n');
 };
 const digest = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
+// Generated operator documents and example configuration must also be sourced
+// from immutable Git HEAD objects, not ignored/untracked local substitutions.
+const readPinned = relative => {
+    const bytes = fs.readFileSync(path.join(root,relative));
+    pinnedSources.assertCommittedFile(relative,bytes);
+    return bytes;
+};
+const copyPinned = (relative,destination) => {
+    const bytes=readPinned(relative);
+    const target=path.join(output,destination);
+    fs.mkdirSync(path.dirname(target),{recursive:true});
+    fs.writeFileSync(target,bytes);
+};
 // Configuration is generated only from checked-in examples, never local secrets.
 write('configuration/servidors-dev/pay-dev/htdocs/private/config/runtime-secrets.example.ini',
-    fs.readFileSync(path.join(root,'sif/config/environments/development.runtime-secrets.example.ini'),'utf8'));
+    readPinned('sif/config/environments/development.runtime-secrets.example.ini').toString('utf8'));
 for (const host of ['web-dev','pay-dev']) {
     write('configuration/servidors-dev/'+host+'/php-process.environment.example.txt',
-        fs.readFileSync(path.join(root,'web/inc/development-php-process.environment.example.txt'),'utf8'));
+        readPinned('web/inc/development-php-process.environment.example.txt').toString('utf8'));
 }
 write('configuration/servidors-dev/LLEGIU.txt',
     'All configuration files are examples, NOT direct-upload runtime files. Merge PAY INI into private runtime-secrets.ini; preserve existing secrets and activation flags.\nPHP process examples document settings for the hosting PHP handler, not automatically loaded files.\nDo not copy configuration/ into a DocumentRoot.\n');
@@ -36,7 +50,7 @@ const routes = JSON.parse(execFileSync(php,['-r','echo json_encode(require $argv
 write('inventory/routes.json', {
     payLegacy:routes,
     payPublicFiles:manifest.files.filter(f=>f.destination.startsWith('pay-dev/htdocs/public/')).map(f=>f.destination),
-    webRewriteRules:fs.readFileSync(path.join(root,'web/.htaccess'),'utf8').split(/\r?\n/).filter(l=>/^Rewrite(?:Rule|Cond)|^Redirect/.test(l)),
+    webRewriteRules:readPinned('web/.htaccess').toString('utf8').split(/\r?\n/).filter(l=>/^Rewrite(?:Rule|Cond)|^Redirect/.test(l)),
     webPublicPhp:manifest.files.filter(f=>f.destination.startsWith('web-dev/') && f.destination.endsWith('.php')).map(f=>f.destination),
     status:'static_source_inventory_not_http_verification'
 });
@@ -148,9 +162,9 @@ write('inventory/connections.json', {
     external:{smtp:'MailSMTP smtp.gmail.com: TLS; MailSMTPComvive/MailSMTPFile prisma.cat: TLS; credentials supplied by callers, not a universal SMTP env loader',redsys:'sandbox and keys pending physical verification',aeat:'TEST transport, private certificate and evidence paths pending physical verification',carnetJove:'disabled by default; HTTPS/SOAP configuration required'},
     runtimeLoader:'SIF_* only; WEB_* and REDSYS_* in INI are ignored'
 });
-fs.copyFileSync(path.join(root,'sif/config/web-pay-dependency-inventory.json'),path.join(output,'inventory/dependencies.json'));
+copyPinned('sif/config/web-pay-dependency-inventory.json','inventory/dependencies.json');
 const runbook = path.join(root,'documentacio/07-operacio-i-desplegaments/PAQUET-FTP-WEB-PAY-2026-10-12.md');
-fs.copyFileSync(runbook,path.join(output,'INSTAL-LACIO-FTP.md'));
+copyPinned('documentacio/07-operacio-i-desplegaments/PAQUET-FTP-WEB-PAY-2026-10-12.md','INSTAL-LACIO-FTP.md');
 write('configuration/web-process.environment.example.txt', 'SIF_ENV=development\nWEB_DB_HOST=<mysql-host>\nWEB_DB_PORT=3306\nWEB_DB_NAME=web_dev\nWEB_DB_USER=<web-dev-runtime-user>\nWEB_DB_PASSWORD=<secret>\n\nApply these variables to BOTH WEB and PAY PHP processes via hosting configuration.\nDo not upload this file to a DocumentRoot. The SIF INI loader does not import WEB_*.\n');
 write('inventory/physical-validation.json',{status:'PENDING_HOSTING_VERIFICATION',checks:['DocumentRoot WEB and PAY','PHP handler/environment variables/extensions','MySQL DATABASE() CURRENT_USER() and grants for each connector','SIF migration ledger names and SHA256','WEB actual schema and synthetic fixtures','private directories inaccessible over HTTP','SMTP sandbox recipients','Redsys sandbox callback/return','PDF QR custody and workers','AEAT TEST'],readyToActivate:false});
 // Require the full WEB route boundary as part of each FTP bundle (NO-GO).
@@ -165,9 +179,7 @@ if (webStage.staticInventoryOk !== true || webStage.candidates !== 24
     throw new Error('WEB_29_ROUTE_INVENTORY_UNSAFE');
 }
 write('inventory/full-web-staging.json',webStage);
-fs.copyFileSync(
-    path.join(root,'documentacio/07-operacio-i-desplegaments/WEB-FTP-DB-BROWSER-ACCEPTANCE-2026-10-12.md'),
-    path.join(output,'WEB-FULL-NO-GO-CHECKLIST.md'));
+copyPinned('documentacio/07-operacio-i-desplegaments/WEB-FTP-DB-BROWSER-ACCEPTANCE-2026-10-12.md','WEB-FULL-NO-GO-CHECKLIST.md');
 
 // Emit the per-host FTPS file ledger from the actual staged bytes. Neither
 // this step nor the bundle builder performs a transfer or authorizes activation.
