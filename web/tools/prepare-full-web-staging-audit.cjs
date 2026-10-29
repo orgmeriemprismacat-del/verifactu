@@ -55,6 +55,8 @@ const blockedPhpRule = 'RewriteRule ^(?:pagina_confirmacio_inscripcio|pagina_pag
 const groupDirectCond = String.raw`RewriteCond %{THE_REQUEST} "\\s/+pagina_descompte_grup\\.php(?:[?\\s]|$)" [NC]`;
 const groupDirectRule = String.raw`RewriteRule ^pagina_descompte_grup\\.php$ - [R=404,END,NC]`;
 const blockedLegacyRule = 'RewriteRule ^(?:confirmacio_antic|pagament_antic|efectuarPagament_antic)(?:/|$) - [R=404,END,NC]';
+const devLegacyCallbackCond = String.raw`RewriteCond %{HTTP_HOST} ^web-dev\\.prisma\\.cat$ [NC]`;
+const devLegacyCallbackRule = String.raw`RewriteRule ^(?:realitzaPagamentAutomatic|realitzaPagamentRegalAutomatic)\\.php$ - [R=503,END,NC]`;
 const redirectPosition = rewrite.indexOf('# BEGIN PAY migration');
 fail(redirectPosition > 0 && rewrite.indexOf(blockedPhpRule) >= 0 &&
   rewrite.indexOf(blockedPhpRule) < redirectPosition,
@@ -66,6 +68,10 @@ fail(redirectPosition > 0 && rewrite.indexOf(groupDirectCond) >= 0 &&
 fail(rewrite.includes('RewriteRule ^descompte-curs-grup/(.+) /pagina_descompte_grup.php') &&
   rewrite.includes('RewriteRule ^descompte-curs-grup /pagina_descompte_grup.php'),
   'Reviewed GRUP friendly rewrite must remain functional');
+fail(redirectPosition > 0 && rewrite.indexOf(devLegacyCallbackCond) >= 0 &&
+  rewrite.indexOf(devLegacyCallbackRule) > rewrite.indexOf(devLegacyCallbackCond) &&
+  rewrite.indexOf(devLegacyCallbackRule) < redirectPosition,
+  'WEB-DEV must reject mutating V1 CURS/REGAL callbacks before any PAY redirect');
 fail(redirectPosition > 0 && rewrite.indexOf(blockedLegacyRule) >= 0 &&
   rewrite.indexOf(blockedLegacyRule) < redirectPosition,
   'Legacy URL 404 guard must precede PAY redirects');
