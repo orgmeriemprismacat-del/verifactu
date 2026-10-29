@@ -48,11 +48,23 @@ class RealMySQL8RollbackLab(unittest.TestCase):
         self.db=pymysql.connect(unix_socket=SOCKET,user="root",database=self.dbname,
                                 charset="utf8mb4",autocommit=False)
         schema=[
-            "CREATE TABLE rols (ID INT PRIMARY KEY)",
-            "CREATE TABLE usuaris (ID INT PRIMARY KEY, ROLS VARCHAR(100) NULL)",
-            ("CREATE TABLE apartats (ID INT PRIMARY KEY, ROLS_VISUALITZAR VARCHAR(100) NULL, "
-             "ROLS_EDITAR VARCHAR(100) NULL, ROLS_ENVIAR_MSG VARCHAR(100) NULL)"),
-            "CREATE TABLE funcionalitats (ID INT PRIMARY KEY, ROLS VARCHAR(100) NULL)",
+            # The source columns mirror the required fields and role lengths
+            # of the original intra_dev dump (not an empty ID-only fixture).
+            ("CREATE TABLE rols (ID INT PRIMARY KEY, ROL VARCHAR(20) NOT NULL, "
+             "ANTIBUG TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP "
+             "ON UPDATE CURRENT_TIMESTAMP)"),
+            ("CREATE TABLE usuaris (ID INT PRIMARY KEY, USUARI VARCHAR(102) NOT NULL, "
+             "PASSWORD VARCHAR(200) NOT NULL DEFAULT '', ROLS VARCHAR(50) NULL, "
+             "NOM VARCHAR(50) NOT NULL, MENU_EXT INT NOT NULL DEFAULT 0)"),
+            ("CREATE TABLE apartats (ID INT PRIMARY KEY, ICONA VARCHAR(60) NOT NULL, "
+             "NOM VARCHAR(100) NOT NULL, URL VARCHAR(100) NOT NULL, "
+             "ROLS_VISUALITZAR VARCHAR(20) NOT NULL DEFAULT '1', "
+             "ROLS_EDITAR VARCHAR(20) NOT NULL DEFAULT '1', "
+             "ROLS_ENVIAR_MSG VARCHAR(20) NOT NULL DEFAULT '1', "
+             "ORDRE INT NOT NULL)"),
+            ("CREATE TABLE funcionalitats (ID INT PRIMARY KEY, "
+             "ID_APARTAT_FUNCIO INT NOT NULL, ROLS VARCHAR(12) NOT NULL, "
+             "ORDRE INT NOT NULL)"),
             ("CREATE TABLE intra_user_role (USUARI_ID INT NOT NULL, ROL_ID INT NOT NULL, "
              "PRIMARY KEY (USUARI_ID,ROL_ID), "
              "FOREIGN KEY (USUARI_ID) REFERENCES usuaris(ID), "
@@ -68,11 +80,15 @@ class RealMySQL8RollbackLab(unittest.TestCase):
         ]
         with self.db.cursor() as cur:
             for ddl in schema: cur.execute(ddl)
-            cur.executemany("INSERT INTO rols(ID) VALUES (%s)",[(0,),(1,)])
-            cur.execute("INSERT INTO usuaris(ID,ROLS) VALUES (7,'0|1')")
-            cur.execute("INSERT INTO apartats(ID,ROLS_VISUALITZAR,ROLS_EDITAR,ROLS_ENVIAR_MSG) "
-                        "VALUES (2,'1','0','')")
-            cur.execute("INSERT INTO funcionalitats(ID,ROLS) VALUES (3,'1')")
+            cur.executemany("INSERT INTO rols(ID,ROL) VALUES (%s,%s)",
+                            [(0,'ROL_ZERO'),(1,'ROL_ONE')])
+            cur.execute("INSERT INTO usuaris(ID,USUARI,PASSWORD,ROLS,NOM,MENU_EXT) "
+                        "VALUES (7,'fake-user','','0|1','Synthetic',0)")
+            cur.execute("INSERT INTO apartats(ID,ICONA,NOM,URL,ROLS_VISUALITZAR,"
+                        "ROLS_EDITAR,ROLS_ENVIAR_MSG,ORDRE) "
+                        "VALUES (2,'icon','Synthetic','/test','1','0','',1)")
+            cur.execute("INSERT INTO funcionalitats(ID,ID_APARTAT_FUNCIO,ROLS,ORDRE) "
+                        "VALUES (3,2,'1',1)")
         self.db.commit()
 
     def tearDown(self):
@@ -88,22 +104,25 @@ class RealMySQL8RollbackLab(unittest.TestCase):
             lab_schema=self.dbname,include_function_read_candidate=include_functions)
 
     def run_rollback(self, candidate):
-        # The reviewed generator uses no stored procedures/DELIMITER or quoted ';'.
+        # Known output format only: strip comments BEFORE splitting statements.
+        # Never interpret or run a candidate without a terminal ROLLBACK.
         self.assertIn("ROLLBACK;",candidate)
-        statements=[]
-        for sql in candidate.split(";"):
-            statement="\n".join(line for line in sql.strip().splitlines()
-                                if not line.lstrip().startswith("--")).strip()
-            if statement:statements.append(statement)
-        self.assertTrue(statements[-1]=="ROLLBACK")
-        with self.db.cursor() as cur:
-            output=None
-            for stmt in statements:
-                cur.execute(stmt)
-                if " AS simulation_status" in stmt:
-                    columns=[col[0] for col in cur.description]
-                    output=dict(zip(columns,cur.fetchone()))
-        self.db.rollback()
+        without_comments="\n".join(line for line in candidate.splitlines()
+                                    if not line.lstrip().startswith("--"))
+        statements=[x.strip() for x in without_comments.split(";") if x.strip()]
+        self.assertEqual(statements[-1],"ROLLBACK")
+        output=None
+        try:
+            with self.db.cursor() as cur:
+                for stmt in statements:
+                    cur.execute(stmt)
+                    if " AS simulation_status" in stmt:
+                        columns=[col[0] for col in cur.description]
+                        output=dict(zip(columns,cur.fetchone()))
+        finally:
+            # A test failure must never leave a provisional grant transaction open.
+            self.db.rollback()
+        self.assertIsNotNone(output,"SQL simulation did not return a status")
         return output
 
     def table_count(self,table):
