@@ -20,11 +20,13 @@
 
 **Normativa consultada en fonts oficials el 29/10/2026:**
 - [BOE — RD 1007/2023, text consolidat](https://www.boe.es/buscar/act.php?id=BOE-A-2023-24840): definició de SIF, garanties d'integritat, conservació, accessibilitat, llegibilitat, traçabilitat i inalterabilitat; registres fiscals i art. 13 de declaració responsable.
-- [BOE — Orden HAC/1177/2024, text consolidat](https://www.boe.es/buscar/act.php?id=BOE-A-2024-22138): especificacions de desenvolupament del reglament; art. 15 i contingut de declaració responsable.
+- [BOE — Orden HAC/1177/2024, text consolidat](https://www.boe.es/buscar/act.php?id=BOE-A-2024-22138): especificacions de desenvolupament del reglament; art. 15, apartats 1 (contingut obligatori), 2 (annex recomanat), 3 (disponibilitat) i 4 (components de productors diferents).
 - [AEAT — modalitats SIF](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/cuestiones-generales/modalidades-cumplimiento-obligaciones.html) i [FAQ registre d'esdeveniments](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/preguntas-frecuentes/caracteristicas-requisitos-sif-registro-eventos_.html) (FAQ actualitzades a 21/10/2026).
 - [AEAT — certificació del sistema](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/cuestiones-generales/certificacion-sistemas-informaticos_.html).
 
-**Modalitat prevista** a l'esborrany de producte: **exclusivament VERI*FACTU**, a verificar en instal·lació i versió efectiva abans d'una declaració responsable. En NO VERI*FACTU hi ha obligacions addicionals de registre reglamentari d'esdeveniments i de signatura/conservació dels registres segons modalitat. El registre intern `sif_audit_event`/ `operational_event` de UC044 **no prova ni substitueix** aquesta obligació en un mode que l'exigeixi.
+**Modalitat prevista** a l'esborrany de producte: **exclusivament VERI*FACTU**, a verificar en instal·lació i versió efectiva abans d'una declaració responsable.
+
+**Precisió normativa de components:** l'article 13 del RD 1007/2023 tracta de la declaració responsable del **SIF i de les versions**, i l'article 15.4 de l'Orden HAC/1177/2024 especifica declaracions per a components o ampliacions **produïts per productors diferents**. Això **no** crea una declaració independent per cada UC interna del mateix productor; tampoc permet ometre declaracions de tercers si hi ha components d'altres productors subjectes a aquell supòsit. L'inventari de components/productors de la versió real és una verificació global pendent. En NO VERI*FACTU hi ha obligacions addicionals de registre reglamentari d'esdeveniments i de signatura/conservació dels registres segons modalitat. El registre intern `sif_audit_event`/ `operational_event` de UC044 **no prova ni substitueix** aquesta obligació en un mode que l'exigeixi.
 
 ## 3. Matriu de dependència obligació → UC044 → proves
 
