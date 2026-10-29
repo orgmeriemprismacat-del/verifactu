@@ -136,43 +136,12 @@ if (json('dependency-report.json').code_dependencies_complete !== true ||
     json('sif-code-report.json').code_dependencies_complete !== true) {
   fail('PHP code inspector failed');
 }
+// The transfer ledger is operator-facing: verify destination paths and roles,
+// not only its own SHA-256 inventory. A recomputed hash cannot legitimize
+// silently pointing a valid payload at a different host or remote file.
 const transferPlan = json('inventory/transfer-plan.json');
-if (transferPlan?.sourceCommit !== release.sourceCommit ||
-    transferPlan?.deploymentAuthorized !== false ||
-    transferPlan?.readyToActivate !== false ||
-    transferPlan?.web?.documentRoot !== null ||
-    transferPlan?.web?.documentRootPhysicallyConfirmed !== false ||
-    transferPlan?.pay?.documentRootPhysicallyConfirmed !== true ||
-    transferPlan?.includesSqlExecution !== false ||
-    transferPlan?.startsWorkers !== false ||
-    transferPlan?.configuresFlags !== false ||
-    !Array.isArray(transferPlan?.files) ||
-    transferPlan?.fileCount !== transferPlan.files.length) {
-  fail('unsafe or missing FTPS transfer plan');
-}
-const planned = new Map();
-for (const item of transferPlan.files) {
-  if (!item || !safe(item.sourceInBundle) || planned.has(item.sourceInBundle) ||
-      !/^[a-f0-9]{64}$/.test(item.sha256 || '') ||
-      item.uploadAuthorized !== false || item.backupExistingFirst !== true ||
-      item.verifyRemoteBytesAfterCopy !== true ||
-      !['pay-dev.prisma.cat','web-dev.prisma.cat'].includes(item.host) ||
-      !(releasePaths.has(item.sourceInBundle) || generatedPayPrivate.has(item.sourceInBundle))) {
-    fail('unsafe FTPS transfer entry');
-  }
-  if (sha(item.sourceInBundle) !== item.sha256) fail('FTPS transfer SHA mismatch');
-  planned.set(item.sourceInBundle, item);
-}
-for (const entry of release.files) {
-  if (entry.destination === 'configuration/pay-domain.development.runtime-secrets.example.ini') continue;
-  if (!planned.has(entry.destination) || planned.get(entry.destination).sha256 !== entry.sha256) {
-    fail('release file omitted from transfer plan: ' + entry.destination);
-  }
-}
-if (transferPlan.web.files !== [...planned.values()].filter(item => item.host === 'web-dev.prisma.cat').length ||
-    transferPlan.pay.files !== [...planned.values()].filter(item => item.host === 'pay-dev.prisma.cat').length) {
-  fail('transfer plan counts mismatch');
-}
+const transferVerification = require('./lib/ftps-transfer-plan-policy.cjs')
+  .validate(directory, release, transferPlan);
 console.log(JSON.stringify({ok: true, sourceCommit: release.sourceCommit,
   webFiles: webCount, payFiles: payCount,
   verifiedIntegrityEntries: integrity.files.length,
