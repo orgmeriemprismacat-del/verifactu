@@ -30,7 +30,7 @@ WHERE DATABASE()='intra_dev'
   AND NOT EXISTS (
     SELECT 1
     FROM usuaris x
-    JOIN JSON_TABLE(CONCAT('[',REPLACE(x.ROLS,'|',','),']'),
+    JOIN JSON_TABLE(CASE WHEN x.ROLS REGEXP '^[0-9]+([|][0-9]+)*
       '$[*]' COLUMNS(ROL_ID INT PATH '$')) xt ON TRUE
     LEFT JOIN rols rr ON rr.ID=xt.ROL_ID
     WHERE rr.ID IS NULL
@@ -39,6 +39,38 @@ WHERE DATABASE()='intra_dev'
     SELECT 1
     FROM usuaris x
     JOIN JSON_TABLE(CONCAT('[',REPLACE(x.ROLS,'|',','),']'),
+      '$[*]' COLUMNS(ROL_ID INT PATH '$')) xt ON TRUE
+    GROUP BY x.ID,xt.ROL_ID HAVING COUNT(*)>1
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM intra_user_role e
+    WHERE e.USUARI_ID=u.ID AND e.ROL_ID=j.ROL_ID
+  );
+SELECT ROW_COUNT() AS inserted_role_assignments;
+COMMIT;
+-- Every new grant still needs separate actor approval and a functional test.
+
+      THEN CONCAT('[',REPLACE(x.ROLS,'|',','),']') ELSE '[]' END,
+      '$[*]' COLUMNS(ROL_ID INT PATH '$')) xt ON TRUE
+    LEFT JOIN rols rr ON rr.ID=xt.ROL_ID
+    WHERE rr.ID IS NULL
+  )
+  AND NOT EXISTS (
+    SELECT 1
+    FROM usuaris x
+    JOIN JSON_TABLE(CASE WHEN x.ROLS REGEXP '^[0-9]+([|][0-9]+)*
+      '$[*]' COLUMNS(ROL_ID INT PATH '$')) xt ON TRUE
+    GROUP BY x.ID,xt.ROL_ID HAVING COUNT(*)>1
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM intra_user_role e
+    WHERE e.USUARI_ID=u.ID AND e.ROL_ID=j.ROL_ID
+  );
+SELECT ROW_COUNT() AS inserted_role_assignments;
+COMMIT;
+-- Every new grant still needs separate actor approval and a functional test.
+
+      THEN CONCAT('[',REPLACE(x.ROLS,'|',','),']') ELSE '[]' END,
       '$[*]' COLUMNS(ROL_ID INT PATH '$')) xt ON TRUE
     GROUP BY x.ID,xt.ROL_ID HAVING COUNT(*)>1
   )
