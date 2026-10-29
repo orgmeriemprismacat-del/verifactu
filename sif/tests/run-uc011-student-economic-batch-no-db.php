@@ -1,0 +1,120 @@
+<?php
+
+declare(strict_types=1);
+
+// Offline end-to-end: CSV + frozen SHA manifest -> PHP CLI -> immutable private JSONL.
+if(PHP_SAPI!=='cli')exit(2);
+$root=sys_get_temp_dir().'/uc011_economic_'.bin2hex(random_bytes(7));
+if(!mkdir($root,0700,true))exit(2);
+$src=$root.'/source';mkdir($src,0700);
+$passed=0;$failed=0;
+$assert=static function(bool $cond):void{if(!$cond)throw new RuntimeException('ASSERT_FAILED');};
+$test=static function(string $name,callable $fn)use(&$passed,&$failed):void{
+    try{$fn();$passed++;echo "PASS {$name}\n";}
+    catch(\Throwable $e){$failed++;echo "FAIL {$name}: {$e->getMessage()}\n";}
+};
+$csv=static function(string $path,array $header,array $rows):void{
+    $f=fopen($path,'x');if(!$f)throw new RuntimeException('FIXTURE_FAILED');
+    fputcsv($f,$header,',','"','');
+    foreach($rows as $row)fputcsv($f,$row,',','"','');
+    fclose($f);chmod($path,0600);
+};
+$data=[
+    'inscriptions'=>[['ID','DNI','DATA_INSC','CURS','ANY','MES','TIPUS_INSC',
+        'A_PAGAR','PAGAMENT','DATA_PAG','FRACCIONAT','FRACCIO','IDPAG','FACTURA_RELACIONADA','DATA_BAIXA'],[
+        '11','00000000X','2024-01-03 10:00:00','EDU01','2024','10','I','80.00','80.00','2024-01-05 10:00:00','1','2 quotes','700','901','0000-00-00 00:00:00'],[
+        '12','11111111X','0000-00-00 00:00:00','EDU02','2024','11','I','90.00','50.00','2024-01-06 10:00:00','0','','700','901','2024-02-01 10:00:00']],
+    'invoices'=>[['UUID_FACTURA','NUM_VISIBLE','TOTAL','ESTAT_FACTURA','ESTAT_AEAT','SOURCE_CHANNEL','DATA_EMISSIO'],
+        ['invoice-1','A2024/1','80.00','HISTORICAL','NO_VERIFACTU','MIGRACIO','2024-01-05']],
+    'relations'=>[['UUID_FACTURA','SOURCE_TYPE','SOURCE_ID','RELATION_TYPE','FACTURA_RELACIONADA'],
+        ['invoice-1','INSCRIPCIO','11','ORIGIN','901'],['invoice-1','HISTORIC_WEB_FACTURES','100','HISTORIC_LINK','901']],
+    'payments'=>[['UUID_PAYMENT','TIPUS_MOVIMENT','ESTAT','SOURCE_CHANNEL','IMPORT','DATA_MOVIMENT','IDPAG'],
+        ['payment-1','CHARGE','CONFIRMED','MIGRACIO','80.00','2024-01-05 10:00:00','700']],
+    'allocations'=>[['ID','UUID_PAYMENT','UUID_FACTURA','IMPORT_ASSIGNAT','TIPUS_ASSIGNACIO'],
+        ['1','payment-1','invoice-1','80.00','INVOICE_PAYMENT']],
+];
+$sha=[];
+foreach($data as $name=>$rows){$path=$src.'/'.$name.'.csv';$csv($path,$rows[0],array_slice($rows,1));$sha[$name]=hash_file('sha256',$path);}
+$manifest=['contract'=>'UC011-HISTORY-EXPORTS-V1','sha256'=>$sha,
+    'gestio_source_sha256'=>str_repeat('a',64),'sif_source_sha256'=>str_repeat('b',64)];
+file_put_contents($src.'/manifest.json',json_encode($manifest,JSON_THROW_ON_ERROR));
+$runner=dirname(__DIR__).'/scripts/rebuild-uc011-student-economic-history.php';
+$invoke=static function(array $override=[],bool $secret=true)use($src,$root,$runner):array{
+    $args=['--inscriptions='.$src.'/inscriptions.csv','--invoices='.$src.'/invoices.csv',
+        '--relations='.$src.'/relations.csv','--payments='.$src.'/payments.csv',
+        '--allocations='.$src.'/allocations.csv','--manifest='.$src.'/manifest.json',
+        '--batch-size=1'];
+    $args=array_merge($args,$override);
+    $cmd=array_merge([PHP_BINARY,'-d','memory_limit=512M',$runner],$args);
+    $env=array_merge($_ENV,['UC011_HISTORY_HMAC_KEY'=>$secret?str_repeat('Z',48):'']);
+    $proc=proc_open($cmd,[0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes,null,$env);
+    if(!is_resource($proc))throw new RuntimeException('CLI_START_FAILED');
+    fclose($pipes[0]);$out=stream_get_contents($pipes[1]);$err=stream_get_contents($pipes[2]);
+    fclose($pipes[1]);fclose($pipes[2]);$exit=proc_close($proc);
+    return [$exit,json_decode($out,true),$err];
+};
+try{
+    $test('dry-run-has-no-private-files',static function()use($invoke,$root,$assert):void{
+        [$code,$res]=$invoke();$assert($code===0&&$res['mode']==='DRY_RUN');
+        $assert($res['counts']['students']===2&&$res['counts']['exact_sif_allocations']===1);
+        $assert(!file_exists($root.'/output'));
+    });
+    $test('write-private-two-batches-with-review-status',static function()use($invoke,$root,$assert):void{
+        [$code,$res]=$invoke(['--write-private='.$root.'/output']);
+        $assert($code===0&&$res['counts']['batches_written']===2);
+        $f=$root.'/output/batch-000001.jsonl';
+        $assert(is_file($f)&&((fileperms($f)&0077)===0));
+        $contents=file_get_contents($f);
+        $assert(!str_contains($contents,'00000000X')&&!str_contains($contents,'11111111X'));
+        $obj=json_decode($contents,true,512,JSON_THROW_ON_ERROR);
+        $assert($obj['fully_reconciled']===false && $obj['authoritative_pending_balance_cents']===null);
+    });
+    $test('replay-immutable-same-sha',static function()use($invoke,$root,$assert):void{
+        [$code,$res]=$invoke(['--write-private='.$root.'/output']);
+        $assert($code===0&&$res['counts']['batches_written']===0&&$res['counts']['batches_reused']===2);
+    });
+    $test('forged-output-detected',static function()use($invoke,$root,$assert):void{
+        $path=$root.'/output/batch-000002.jsonl';$raw=file_get_contents($path);
+        file_put_contents($path,$raw.'tampered');
+        [$code,$res]=$invoke(['--write-private='.$root.'/output']);
+        $assert($code===2&&$res['error_code']==='IMMUTABLE_BATCH_CONFLICT');
+        file_put_contents($path,$raw);
+    });
+    $test('invalid-hmac-fails-closed',static function()use($invoke,$assert):void{
+        [$code,$res]=$invoke([],false);
+        $assert($code===2&&$res['error_code']==='HMAC_SECRET_REQUIRED');
+    });
+    $test('source-hash-drift-fails-before-processing',static function()use($invoke,$src,$assert):void{
+        file_put_contents($src.'/payments.csv',"\n",FILE_APPEND);
+        [$code,$res]=$invoke();$assert($code===2&&$res['error_code']==='SOURCE_SHA256_MISMATCH');
+        $bytes=file_get_contents($src.'/payments.csv');file_put_contents($src.'/payments.csv',substr($bytes,0,-1));
+    });
+    $test('invalid-batch-number-fails',static function()use($invoke,$assert):void{
+        [$code,$res]=$invoke(['--start-batch=0']);
+        $assert($code===2&&$res['error_code']==='INVALID_BATCH_NUMBER');
+    });
+    $test('duplicate-flag-fails',static function()use($invoke,$assert):void{
+        [$code,$res]=$invoke(['--batch-size=2']);
+        $assert($code===2&&$res['error_code']==='INVALID_UC011_CLI_ARGUMENT');
+    });
+    $test('private-output-inside-code-rejected',static function()use($invoke,$assert):void{
+        [$code,$res]=$invoke(['--write-private='.dirname(__DIR__).'/private-forbidden']);
+        $assert($code===2&&$res['no_db_write']===true);
+    });
+    $test('batch-window-select-only-one-batch',static function()use($invoke,$root,$assert):void{
+        [$code,$res]=$invoke(['--start-batch=2','--max-batches=1','--write-private='.$root.'/output']);
+        $assert($code===0&&$res['counts']['batches_reused']===1);
+    });
+}finally{
+    $clear=static function(string $p)use(&$clear):void{
+        if(is_dir($p)){
+            foreach(scandir($p)?:[] as $entry)if($entry!=='.'&&$entry!=='..')$clear($p.'/'.$entry);
+            rmdir($p);
+        }elseif(file_exists($p))unlink($p);
+    };
+    $clear($root);
+    // Tests never write application tables or use a DB. Cleanup only own temp data.
+}
+echo json_encode(['suite'=>'UC011_STUDENT_ECONOMIC_BATCH','passed'=>$passed,'failed'=>$failed,
+    'mysql'=>'NOT_EXECUTED','real_data'=>'NOT_EXECUTED'],JSON_THROW_ON_ERROR),"\n";
+exit($failed===0&&$passed>0?0:1);
