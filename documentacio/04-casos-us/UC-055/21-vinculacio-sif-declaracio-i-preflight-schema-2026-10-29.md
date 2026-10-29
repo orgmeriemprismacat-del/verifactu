@@ -36,6 +36,8 @@
 
 **Versions a recollir a una futura acta de versió** (cap valor no s'atribueix sense consultar instal·lació): identificador complet SIF, SHA Git del release, `UUID_VERSION` i estat, hash del paquet, hash de configuració sense revelar secrets, versió de base de dades/migracions, PHP/extensions, motor PDF, codificador QR, versió del generador `SIF_DOCUMENT_GENERATOR_VERSION`, URL QR / mode AEAT, entorn, origen/versions dels components de tercers i hash de la declaració aprovada. Les dependències externes instal·lades no es poden deduir només del manifest.
 
+**Control estàtic del manifest, no de la instal·lació:** `sif/config/pay-domain-deployment.json` (`main`, SHA de blob `34d61d581f9551cfc0fb0440ea9690e6b069e158`) conté 1337 paths `sifFiles`. Els **27 paths crítics seleccionats per al circuit UC-055** (renderer, productor, worker, cues, repositoris, HMAC, auditoria, storage i endpoints) apareixen **27/27**. L'índex és per a `development` i requereix configuració de servidor; no és inventari de bytes instal·lats ni un aval del desplegament. La presència de `before-payment-document.php` és compatible amb el fet que aquest endpoint **encara torna 503**. No incorporar aquest recompte a una declaració signada com si fos evidència de versió operativa.
+
 ## 3. Distinció legal precisa per al component documental
 
 | Tema | Classificació | Resultat de l'auditoria UC-055 |
