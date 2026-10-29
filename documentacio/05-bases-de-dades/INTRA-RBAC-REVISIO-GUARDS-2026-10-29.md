@@ -164,3 +164,32 @@ python3 -m unittest -v scripts.migration.tests.test_intra_rbac_mysql8_lab
 **Estat de les proves noves en aquest tall:** IMPLEMENTAT EN PR, **NO EXECUTAT sobre MySQL8** en aquesta sessió; les vuit noves proves del mòdul de laboratori resten per executar sobre el checkout exacte de GitHub. Les regressions prèvies verificades (23 tests del generador, 8 proves de diagnòstic, 9 de sessió i 15 de notificacions) conserven la seva evidència, però **no són prova del nou mode de laboratori**. Cap credencial, permís, migració ni autoritzador real ha estat canviat.
 
 El nom d'esquema i l'UUID del servidor són controls de seguretat de la prova, **no autoritzen** aplicar permisos quan s'hagi completat un test. El gate per aplicar RBAC continua tancat fins a les decisions semàntiques, reexportació real, concurs d'autoritzadors i autorització posterior.
+
+## Compatibilitat dels noms de rol amb la política de notificacions
+
+El consumidor canònic `intranet/NotificationAudienceResolver.php` obté els noms
+amb `UPPER(rols.ROL)` però `parseRoleNames()` només admet rols configurats
+segons `^[A-Z0-9_:-]+$` (màxim 20 caràcters). En el dump original
+`intranet_prisma (3).sql` (SHA-256
+`9bfb0551673f81351d24d172195c7590da2cc9065b7058c12ed36183ec37b80d`),
+**4 dels 13 noms de rol no són configurables directament amb aquest parser**,
+perquè contenen caràcters no ASCII. **No** són necessàriament rols incorrectes
+ni s'han de reanomenar automàticament; tampoc s'aprova relaxar el parser.
+
+El diagnòstic SELECT-only existent afegeix l'indicador agregat
+`ROLE_NAMES_NOT_CONFIGURABLE_FOR_NOTIFICATIONS` sobre el destí real, sense
+mostrar cap nom ni identitat. Una prova PHP sintètica addicional comprova
+la denegació de `ROL_É` amb el lector propietari sense modificar-lo.
+
+**Nota de cobertura:** `prepare_intra_rbac_backfill.py` i el seu export
+privat actual inclouen en `rols` només `ID`, **no `ROL`**. Per tant,
+el digest de snapshot del generador **encara no acredita canvis de nom
+de rol** ni, per si sol, la compatibilitat amb `NotificationAudienceResolver`.
+Aquest control de paritat de noms ha de passar al conjunt de preflight de la
+política de notificacions abans de qualsevol cutover. No declarar
+`FULL_ROLE_CATALOG_PARITY` basant-se només en IDs.
+
+**Proves exactes executades d'aquesta ampliació:** 9/9 tests Python del
+diagnòstic, 9/9 assercions PHP de sessió, 16/16 assercions PHP de notificacions
+i 4/4 lints de PHP. Els tres blobs editats coincideixen amb els de GitHub;
+l'assaig de MySQL8 continua pendent. **NO-GO per activació.**
