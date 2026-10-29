@@ -29,20 +29,10 @@ function fixture() {
     sourceCommit,sourceWorkingTreeModified:false,codeDependenciesComplete:true,
     missingRuntimeDependencies:[],readyToActivate:false,files});
   for(const p of support) put(p,p.endsWith('.json')?'{"code_dependencies_complete":true}\n':'safe\n');
-  json('inventory/transfer-plan.json',{
-    sourceCommit,readyToActivate:false,deploymentAuthorized:false,
-    includesSqlExecution:false,startsWorkers:false,configuresFlags:false,
-    web:{documentRoot:null,documentRootPhysicallyConfirmed:false,files:1},
-    pay:{documentRootPhysicallyConfirmed:true,files:1},
-    fileCount:2,files:files.map(item=>({sourceInBundle:item.destination,
-      sha256:item.sha256,host:item.destination.startsWith('web-dev/')
-        ? 'web-dev.prisma.cat':'pay-dev.prisma.cat',
-      uploadAuthorized:false,backupExistingFirst:true,verifyRemoteBytesAfterCopy:true}))
-  });
   for (const d of ['config','certificates','documents','logs','aeat-evidence']) {
-    put('pay-dev/htdocs/private/'+d+'/.htaccess','Require all denied\\n'.replace('\\\\n','\\n'));
+    put('pay-dev/htdocs/private/'+d+'/.htaccess','Require all denied\n');
   }
-  put('pay-dev/htdocs/private/checkout-release/release-manifest.json','{}\\n'.replace('\\\\n','\\n'));
+  put('pay-dev/htdocs/private/checkout-release/release-manifest.json','{}\n');
   const result=spawnSync(process.execPath,[planner,tmp],{encoding:'utf8'});
   assert.equal(result.status,0,'FTPS fixture planner: '+result.stderr);
   refresh();
