@@ -83,6 +83,15 @@ class IntraRbacParityContract(unittest.TestCase):
         )
         self.assertIn("CAST(UPPER(r.ROL) AS BINARY)", reader)
 
+    def test_notification_fetch_errors_cannot_be_silent_partial_grants(self):
+        reader = (SQL.parents[2] / "NotificationAudienceResolver.php").read_text(
+            encoding="utf8"
+        )
+        self.assertEqual(reader.count("$fetched = $stmt->fetch()"), 2)
+        self.assertEqual(reader.count("if ($fetched !== true)"), 2)
+        self.assertEqual(reader.count("if ($stmt->errno !== 0)"), 2)
+        self.assertEqual(reader.count("} finally {"), 2)
+
     def test_secrets_never_projected_as_result_values(self):
         self.assertIn("PASSWORD IS NOT NULL", self.sql)
         self.assertIn("VALOR IS NOT NULL", self.sql)
