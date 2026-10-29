@@ -1,3 +1,5 @@
+> **UC-011 · 29/10/2026 — manifest privat i preview sense dades fiscals personals:** [Dossier 18, controls de privadesa i 26 comprovacions locals](18-privadesa-manifests-preview-2026-10-29.md). Els dos CLI de revisió exigeixen fitxers privats; el preview ja no mostra NIF, clients, DS_ORDER, UUID originals ni rutes. Cap preview és un permís d'importació.
+
 > **UC-011 · 29/10/2026 — integritat de transaccions i proves executades:** [Dossier 17, comparació de TransactionRunner amb main i 73 PASS](17-integritat-transaccional-i-regressions-2026-10-29.md). Reutilitzat el component de main perquè COMMIT=false no sigui un èxit; corregits els runners antics de PDO i decimals. Regressions MySQL8 encara pendents.
 
 > **UC-011 · 29/10/2026 — R amb 2–20 originals revisades:** [Dossier 16, codi canònic, 44 proves locals i prova de rollback](16-rectificatives-multi-original-i-rollback-2026-10-29.md). 145 relacions ja importades (143 R, dues amb dues originals); les 293 R pendents continuen sense acreditació fiscal individual. MySQL8/ledger/deploy pendents.
