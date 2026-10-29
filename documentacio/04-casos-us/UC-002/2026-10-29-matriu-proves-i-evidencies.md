@@ -55,7 +55,7 @@
 | F-12 | PACK/GRUP/USOC/REGAL/empresa amb writer ordinari | `ROUTE_SPECIAL_PAYMENT`, cap mutació | `SifPaymentWorkspace::decide` + HTTP futur | PENDENT execució |
 | F-13 | RECLAMACIÓ/REFUND/COMPENSACIÓ/UC-105 | Només endpoint propi; no registre CHARGE genèric | tests de routing/guard | PENDENT execució |
 | F-14 | Transferència sense banc/referència | Error de validació, cap saldo monetari | PHPUnit/PHP + HTTP SIF | PENDENT execució |
-| F-15 | Fora pilot amb `derive_enrollment_order` | Conflict abans de registrar | test direct SIF + env OFF | PENDENT execució |
+| F-15 | Fora pilot amb `derive_enrollment_order` (camp present) | Conflict abans de registrar; **el flag OFF no prova bloqueig universal de l'endpoint compartit** | test directe SIF + env OFF, incloent caller HMAC intern amb i sense camp | PENDENT execució |
 | F-16 | ACK SIF perdut després de COMMIT | `recovery_required`, relectura `UUID_PAYMENT` original | tall de xarxa simulat + SQL | PENDENT execució |
 | F-17 | COMMIT SIF correcte, WEB indisponible | `web_projection=PENDING`, `retry_payment=false`, cap segon CHARGE | dos esquemes aïllats / fault injection | PENDENT execució |
 | F-18 | WEB `PROJECTED`, resum UC-047 no `VERIFIED` | UC-058 no enviable; resultat pendent | prova runtime postcommit | PENDENT execució |
@@ -67,6 +67,8 @@
 | F-24 | Comprovació integral PAY/SIF + WEB + UI abans de cutover | Sense divergència d'import ni emissió fiscal doble, codis d'error coherents | E2E segur i manual d'acceptació | PENDENT execució |
 
 **Important:** els F-05 a F-24 amb mutations positives són **escenaris per a fases futures** a `sif_test*` local autoritzat. No retirar els 503 ni activar flags ni aplicar DDL per executar aquesta matriu ara. La parella F-01/F-02 valida el límit actual.
+
+**Escenari de seguretat complementari F-15b (NO EXECUTAT):** intentar en un fixture autoritzat un `CHARGE` `INTRANET`/`MANUAL` sobre F1/A amb flag UC-002 OFF, però **sense** `derive_enrollment_order`, tant sense pla com amb `enrollment_allocations` explícites. Verificar el resultat de `assertAttributionContract`, la identitat del rebut i la presència/absència del guard fiscal especial; comprovar que cap caller intern pot eludir el perímetre funcional aprovat. No afirmar que existeixi un bypass fins a obtenir evidència real. L'endpoint `register.php` és compartit i continua atenent altres fluxos autoritzats, mentre la pantalla Intranet preserva 503. Propietari: API SIF compartida, seguiment #1239.
 
 ## 3. Fonts de verificació tècnica ja existents
 
