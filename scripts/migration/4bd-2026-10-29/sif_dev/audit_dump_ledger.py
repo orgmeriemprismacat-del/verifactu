@@ -81,7 +81,10 @@ def compare(repo, zip_path):
     for name, source in canon.items():
         if name in ledger:
             continue
-        sql = source.read_text(encoding="utf-8")
+        raw_sql = source.read_text(encoding="utf-8")
+        # Do not treat comments or explanatory strings as DDL effects.
+        sql = re.sub(r"(?m)^\\s*--[^\\n]*$", "", raw_sql)
+        sql = re.sub(r"/\\*.*?\\*/", "", sql, flags=re.S)
         creates = CREATE.findall(sql)
         alters = ALTER.findall(sql)
         already = [table for table in creates if table in tables]
