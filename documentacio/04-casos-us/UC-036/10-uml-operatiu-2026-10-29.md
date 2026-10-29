@@ -98,6 +98,8 @@ sequenceDiagram
     end
 ```
 
+**Precondició de modalitat no acreditada en tots els productors:** el builder QR retorna actualment una llegenda VERI*FACTU fixa. El gràfic mostra el circuit intern verificat però **no prova** que el SIF impedeixi encolar un PDF d'una modalitat incompatible. Abans de certificar el PDF, cal verificar el gating de l'emissor/worker i la configuració real (registre [15](15-riscos-gates-i-tancament-2026-10-29.md)).
+
 El diagrama de seqüència del dossier [08](08-revalidacio-recorrut-canonico-regressio-legacy-2026-10-20.md) es conserva com a antecedent verificat el 20/10. Aquest el reordena segons el codi del tall i el guard PDF/QR posterior. No representa remissió AEAT com a pas de descàrrega.
 
 ## 4. Estats de document_job i document fiscal
