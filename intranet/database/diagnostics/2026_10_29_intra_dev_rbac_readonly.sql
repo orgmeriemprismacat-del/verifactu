@@ -91,7 +91,15 @@ SELECT 'DEV_USERS_WITH_NONEMPTY_PASSWORD', COUNT(*)
 FROM intra_dev.usuaris WHERE PASSWORD IS NOT NULL AND PASSWORD <> ''
 UNION ALL
 SELECT 'DEV_PARAMS_WITH_NONEMPTY_VALUE', COUNT(*)
-FROM intra_dev.params WHERE VALOR IS NOT NULL AND VALOR <> '';
+FROM intra_dev.params WHERE VALOR IS NOT NULL AND VALOR <> ''
+UNION ALL
+SELECT 'BASE_ROLS_EMPTY_BLOCKER', IF(COUNT(*)=0, 1, 0) FROM intra_dev.rols
+UNION ALL
+SELECT 'BASE_USUARIS_EMPTY_BLOCKER', IF(COUNT(*)=0, 1, 0) FROM intra_dev.usuaris
+UNION ALL
+SELECT 'BASE_APARTATS_EMPTY_BLOCKER', IF(COUNT(*)=0, 1, 0) FROM intra_dev.apartats
+UNION ALL
+SELECT 'BASE_FUNCIONALITATS_EMPTY_BLOCKER', IF(COUNT(*)=0, 1, 0) FROM intra_dev.funcionalitats;
 
 -- Compare ALL normalized grants to known legacy ACL candidates by original IDs.
 -- This does not infer the meaning of funcionalidades.ROLS: every such READ is
