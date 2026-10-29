@@ -86,3 +86,26 @@ En un error elimina només el seu staging temporal; no esborra un lliurable pree
 - **GO/NO-GO:** \`deploymentAuthorized=false\` i \`readyToActivate=false\` sempre. El resultat del builder és una **candidata inspectable**, no permís d'instal·lació.
 
 Cap execució ni documentació de la candidata es pot presentar com a desplegament complet o com a migració real de les bases de dades.
+
+
+### Execució en Windows PowerShell (Git autenticat)
+
+Cal construir els ZIPs **al teu ordinador**, on Git sí pot accedir al repositori privat. No baixar només els scripts: cal el checkout complet de les dependències versionades.
+
+\`\`\`powershell
+git -c core.autocrlf=false -c core.eol=lf -c core.longpaths=true clone --branch feature/three-channel-dev-code-packages-20261029 https://github.com/orgmeriemprismacat-del/verifactu.git prisma-release
+cd prisma-release
+git config core.autocrlf false
+git config core.eol lf
+git config core.longpaths true
+$sha = (git rev-parse HEAD).Trim()
+git status --short
+
+py -3 scripts/release/tests/test_three_channel_dev_no_db.py
+py -3 scripts/release/build_three_channel_dev.py --output="C:\Prisma\paquets-dev-revisats" --expect-source-commit=$sha --double-build
+py -3 scripts/release/verify_three_channel_dev.py "C:\Prisma\paquets-dev-revisats" --expect-source-commit=$sha
+\`\`\`
+
+Substituir el directori \`C:\Prisma\paquets-dev-revisats\` per un **destí nou**, sense secrets i que no existeixi. Fixar el SHA complet de la branca revisada abans de construir; si es modifica la PR mentre es prepara el paquet, tornar a revisar el HEAD. El codi no fa cap trucada de xarxa, però la **clonació autenticada** sí que requereix connexió a GitHub.
+
+Aquest procediment crea els tres ZIPs de codi **per a inspecció i eventual transferència autoritzada a DEV**. Els passos de configuració i desplegament es fan separadament; no es desbloquegen pel fet de tenir ZIPs.
