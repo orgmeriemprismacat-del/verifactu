@@ -22,6 +22,7 @@ final class HistoricalInvoiceTargetReconciliationIndex
         $legacyIds = [];
         $legacyNumbers = [];
         $sifNumbers = [];
+        $sifByUuid = [];
         $claimsById = [];
         $relationsById = [];
         $invalidSifNumbers = 0;
@@ -39,6 +40,10 @@ final class HistoricalInvoiceTargetReconciliationIndex
         }
         foreach ($sifRows as $row) {
             $this->assertRow($row);
+            $uuid = (string) ($row['UUID_FACTURA'] ?? '');
+            if ($uuid !== '') {
+                $sifByUuid[$uuid][] = $row;
+            }
             $parts = $this->number($row['NUM_VISIBLE'] ?? null);
             if ($parts === null) {
                 $invalidSifNumbers++;
@@ -68,7 +73,7 @@ final class HistoricalInvoiceTargetReconciliationIndex
             $parts = $this->number($row['num'] ?? null);
             $status = $this->classify(
                 $row, $id, $parts, $legacyIds, $legacyNumbers,
-                $sifNumbers, $claimsById, $relationsById
+                $sifNumbers, $sifByUuid, $claimsById, $relationsById
             );
             $counts[$status] = ($counts[$status] ?? 0) + 1;
             $items[] = [
@@ -102,13 +107,56 @@ final class HistoricalInvoiceTargetReconciliationIndex
     private function classify(
         array $source, ?int $id, ?array $parts,
         array $legacyIds, array $legacyNumbers, array $sifNumbers,
-        array $claimsById, array $relationsById
+        array $sifByUuid, array $claimsById, array $relationsById
     ): string {
         if ($id === null) {
             return 'INVALID_LEGACY_ID';
         }
         if (($legacyIds[$id] ?? 0) !== 1) {
             return 'DUPLICATE_LEGACY_ID';
+        }
+        $claimMatches = $claimsById[$id] ?? [];
+        $originRelations = $relationsById[$id] ?? [];
+        // SOURCE_ID + UUID is the only safe identity join. A normalized number
+        // may belong to another invoice, especially after approved D aliases.
+        if ($originRelations !== []) {
+            if (count($originRelations) !== 1
+                || ($originRelations[0]['RELATION_TYPE'] ?? null) !== 'HISTORIC_LINK') {
+                return 'LEGACY_ORIGIN_RELATION_MISSING_OR_CONFLICT';
+            }
+            $originUuid = (string) ($originRelations[0]['UUID_FACTURA'] ?? '');
+            $targets = $sifByUuid[$originUuid] ?? [];
+            if (count($targets) !== 1) {
+                return 'LEGACY_ORIGIN_TARGET_MISSING_OR_DUPLICATED';
+            }
+            $target = $targets[0];
+            if (($target['ESTAT_FACTURA'] ?? null) !== 'HISTORICAL'
+                || ($target['ESTAT_AEAT'] ?? null) !== 'NO_VERIFACTU'
+                || ($target['SOURCE_CHANNEL'] ?? null) !== 'MIGRACIO') {
+                return 'SIF_NONHISTORICAL_ORIGIN_CONFLICT';
+            }
+            if ($claimMatches === []) {
+                return 'LEGACY_CLAIM_BACKFILL_REQUIRED';
+            }
+            if (count($claimMatches) !== 1 || !$this->sameOwner($claimMatches[0], $target)) {
+                return 'LEGACY_CLAIM_MISSING_OR_CONFLICT';
+            }
+            if (trim((string) ($source['num'] ?? '')) !== trim((string) ($target['NUM_VISIBLE'] ?? ''))) {
+                // The 17 approved D aliases require their independent immutable
+                // audit proof. Never relabel them "missing" or auto-import.
+                return 'LINKED_RENUMBERED_ALIAS_EVIDENCE_REVIEW';
+            }
+            if ($parts === null
+                || !$this->sameComponents($source, $parts, 'tipus', 'any', 'ordre')) {
+                return 'LINKED_LEGACY_NUMBER_ANOMALY_REVIEW';
+            }
+            if (!$this->sameComponents($target, $parts, 'TIPUS_SERIE', 'ANY_FACT', 'NUM_SEQ')) {
+                return 'SIF_NUMBER_COMPONENT_MISMATCH';
+            }
+            return 'LINKED_REQUIRES_MATERIAL_REVIEW';
+        }
+        if ($claimMatches !== []) {
+            return 'LEGACY_CLAIM_WITHOUT_ORIGIN_RELATION';
         }
         if ($parts === null) {
             return 'INVALID_LEGACY_NUMBER';
@@ -139,21 +187,8 @@ final class HistoricalInvoiceTargetReconciliationIndex
         ) {
             return 'SIF_NONHISTORICAL_NUMBER_COLLISION';
         }
-        if (count($claimMatches) !== 1
-            || !$this->sameOwner($claimMatches[0], $sif)
-        ) {
-            return 'LEGACY_CLAIM_MISSING_OR_CONFLICT';
-        }
-        $originRelations = $relationsById[$id] ?? [];
-        if (count($originRelations) !== 1
-            || ($originRelations[0]['RELATION_TYPE'] ?? null) !== 'HISTORIC_LINK'
-            || ($originRelations[0]['UUID_FACTURA'] ?? null) !== ($sif['UUID_FACTURA'] ?? null)
-        ) {
-            return 'LEGACY_ORIGIN_RELATION_MISSING_OR_CONFLICT';
-        }
-        // Exact technical identifiers still do NOT establish original-document,
-        // issuer, line, payment or custody reconciliation. Never return GO.
-        return 'LINKED_REQUIRES_MATERIAL_REVIEW';
+        // Number-only coincidence never establishes an invoice identity.
+        return 'NUMBER_MATCH_BUT_ORIGIN_ID_UNVERIFIED';
     }
 
     private function sameOwner(array $claim, array $sif): bool
