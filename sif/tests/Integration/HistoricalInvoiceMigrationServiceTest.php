@@ -30,7 +30,9 @@ final class HistoricalInvoiceMigrationServiceTest
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_linia')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM fact_rels')->fetchColumn());
-        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_documents')->fetchColumn());
+        // Original PDF bytes are not present in the historical source dump.
+        // Archive them only through HistoricalInvoiceDocumentCustodyService.
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_documents')->fetchColumn());
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM fiscal_queue')->fetchColumn());
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM fiscal_sequence')->fetchColumn());
@@ -45,8 +47,6 @@ final class HistoricalInvoiceMigrationServiceTest
             'SELECT SOURCE_TYPE, SOURCE_ID, RELATION_TYPE, FACTURA_RELACIONADA, VISIBLE_ALUMNE
              FROM fact_rels'
         )->fetch(\PDO::FETCH_ASSOC);
-        $document = $db->query('SELECT TIPUS, PATH_FITXER, HASH_FITXER, ESTAT FROM factura_documents')
-            ->fetch(\PDO::FETCH_ASSOC);
 
         Assert::same('HISTORIC|FACT:A2024/000123', $invoice['IDEMPOTENCY_KEY']);
         Assert::same('A2024/000123', $invoice['NUM_VISIBLE']);
@@ -62,10 +62,6 @@ final class HistoricalInvoiceMigrationServiceTest
         Assert::same('HISTORIC_LINK', $relation['RELATION_TYPE']);
         Assert::same(700, (int) $relation['FACTURA_RELACIONADA']);
         Assert::same(1, (int) $relation['VISIBLE_ALUMNE']);
-        Assert::same('PDF', $document['TIPUS']);
-        Assert::same('/historic/factures/A2024-000123.pdf', $document['PATH_FITXER']);
-        Assert::same(str_repeat('b', 64), $document['HASH_FITXER']);
-        Assert::same('ARCHIVED', $document['ESTAT']);
     }
 
     public function testRejectsSameIdempotencyKeyWithDifferentPayload(): void
@@ -476,6 +472,25 @@ final class HistoricalInvoiceMigrationServiceTest
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
     }
 
+    public function testInvoiceImportRejectsMetadataOnlyArchiveWithoutChangingSif(): void
+    {
+        $db = TestDatabase::fresh();
+        $input = $this->input();
+        $input['document'] = [
+            'type' => 'PDF',
+            'path' => '/historic/factures/never-proven.pdf',
+            'hash' => str_repeat('b', 64),
+            'status' => 'ARCHIVED',
+        ];
+        Assert::throws(SifException::class, function () use ($db, $input): void {
+            $this->service($db)->importHistoricalInvoice($input);
+        }, 422);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_documents')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM historical_invoice_legacy_coverage')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM fiscal_queue')->fetchColumn());
+    }
+
     private function service(\PDO $db): HistoricalInvoiceMigrationService
     {
         return new HistoricalInvoiceMigrationService(
@@ -529,11 +544,6 @@ final class HistoricalInvoiceMigrationServiceTest
                 'source_type' => 'HISTORIC_WEB_FACTURES',
                 'source_id' => 9123,
             ]],
-            'document' => [
-                'type' => 'PDF',
-                'path' => '/historic/factures/A2024-000123.pdf',
-                'hash' => str_repeat('b', 64),
-            ],
         ];
     }
 }
