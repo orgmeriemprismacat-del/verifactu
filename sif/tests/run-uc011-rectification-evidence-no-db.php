@@ -41,6 +41,7 @@ final class Uc011RectificationTestPdo extends \PDO
     public bool $missingParent = false;
     public bool $badOrigin = false;
     public string $series = 'A';
+    public string $aeatStatus = 'NO_VERIFACTU';
     public bool $archiveApproved = true;
     public int $insertCount = 0;
 
@@ -76,7 +77,7 @@ final class Uc011RectificationTestPdo extends \PDO
                 'NUM_VISIBLE' => $this->series === 'D' ? 'D2024/1' : 'A2024/101',
                 'TIPUS_SERIE' => $this->series,
                 'EMISSOR_NIF' => 'G12345678', 'ESTAT_FACTURA' => 'HISTORICAL',
-                'SOURCE_CHANNEL' => 'MIGRACIO',
+                'ESTAT_AEAT' => $this->aeatStatus, 'SOURCE_CHANNEL' => 'MIGRACIO',
             ]];
         }
         throw new \RuntimeException('Unexpected SQL in UC011 fake PDO');
@@ -135,6 +136,14 @@ $case('missing-parent-rejected', static function () use ($payload, $result, $rej
 $case('wrong-source-id-rejected', static function () use ($payload, $result, $reject): void {
     $db = new Uc011RectificationTestPdo(); $db->badOrigin = true;
     $reject(static fn () => (new HistoricalInvoiceRectificationLinkRepository())->reconcile($db, $payload, $result));
+});
+$case('original-not-NO_VERIFACTU-rejected', static function () use (
+    $payload, $result, $reject
+): void {
+    $db = new Uc011RectificationTestPdo(); $db->aeatStatus = 'PENDING';
+    $reject(static fn () => (new HistoricalInvoiceRectificationLinkRepository())->reconcile(
+        $db, $payload, $result
+    ));
 });
 $case('replay-without-link-rejected', static function () use ($payload, $result, $reject): void {
     $db = new Uc011RectificationTestPdo();
