@@ -50,6 +50,24 @@ una sortida prohibida no ha creat cap directori en el checkout.
 Fixtures amb informació sintètica, sense BD; no requereixen credencials
 ni connexió de facturació.
 
+## Verificació local acotada d'aquest lot
+
+**Executat en PHP 8.4.24:** fitxer temporal de prova amb una còpia exacta
+dels quatre mètodes privats nous/modificats (font sintètica i arrel temporal,
+sense accés a dades reals). `php -l`: PASS; **8/8 comprovacions PASS**:
+
+- CSV normal privat acceptat; symlink directe rebutjat;
+- symlink a directori pare d'un CSV rebutjat;
+- creació segura fora del checkout permesa;
+- ruta de sortida relativa i amb `../` rebutjades;
+- directori pare symlink rebutjat sense crear cap subdirectori;
+- destí dins del checkout rebutjat sense executar `mkdir`.
+
+**Abast del resultat:** són els predicats de camí executats aïlladament;
+no s'ha executat el fitxer complet `rebuild-uc011-student-economic-history.php`,
+ni les 16 regressions del runner del repositori sobre el HEAD, ni MySQL8.
+No atribuir `16/16 PASS` a cap prova encara pendent.
+
 **Estat:** implementació i regressions versionades. La prova PHP
 integral sobre el checkout publicat, MySQL8, concurrència en
 filesystem de producció i E2E continuen pendents; cap afirmació de
