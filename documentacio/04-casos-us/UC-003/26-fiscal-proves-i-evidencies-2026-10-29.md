@@ -57,6 +57,7 @@ No inferir terminis normatius de notes de premsa. Abans de l'activació, verific
 | T07 | Denegació bancària → ERROR, cap job fiscal | RedsysCallbackTest | Test existent | Sandbox Redsys |
 | T08 | Claim A/B i generació caducada; B protegeix efectes, A no els modifica | RedsysCallbackWorkerTest; RedsysIngressRecoveryTest | Tests existents | MySQL8 dues sessions i GET_LOCK real |
 | T09 | Worker amb resultat incomplet o status ambigu → mai PROCESSED | RedsysCallbackWorkerTest; run-uc003-queue-terminal-contract.php | Tests existents | Reexecutar sobre SHA release |
+| T09b | `PROCESSED` conté factura i pagament **realment existents i correctament assignats** (inclòs multi-origen) | [issue #368](https://github.com/orgmeriemprismacat-del/verifactu/issues/368); comprovació SQL/cobertura UC-002 | **PENDENT**: dos UUID no buits no són integritat referencial | MySQL8 verificable amb consulta de `factura`, `payment_transaction`, assignacions i relacions origen |
 | T10 | RELEASE_LOCK falla abans del terminal: queda PROCESSING; després: preserva PROCESSED | run-uc003-postterminal-release-no-db.php | **#1043: 10/10 PASS**, històric sobre dobles | Reexecució i falla de connexió/lock real |
 | T11 | Fallada funcional 409/422 o esgotament → INCIDENT, journal i redacció sense canviar terminal d'altri | RedsysCallbackWorkerTest | Tests existents | Integració DB real |
 | T12 | Error transitori → RETRY 1/5/15/60; reaper 15 minuts i lock viu protegits | RedsysCallbackWorkerTest; RedsysIngressRecoveryTest | Tests existents | MySQL TEST/reaper físic |
@@ -89,6 +90,8 @@ Els tests amb `TestDatabase::fresh` poden recrear esquemes: executar només en D
 **PROVAT:** evidència parcial històrica; no una campanya integral del SHA actual.  
 **VERIFICAT:** lectura Git del codi, documents i noms de tests. **No** entorn/efectes.  
 **DESPLEGAT:** no verificable.
+
+**Risc refencial obert #368:** la taula `redsys_callback_queue` disposa de FK a notificació i intenció, **no** té FK declarades per `UUID_FACTURA`/`UUID_PAYMENT`; un resultat terminal correcte sintàcticament no pot substituir una prova econòmica d'existència, vinculació i imputació. Aquesta prova és exigible també en relacions N:M i cobraments fraccionats. L'issue #368 resta oberta; l'actualització documental no resol el control en runtime.
 
 **NO-GO** per elevar UC-003 o la seva documentació a «compliment SIF acreditat» mentre faltin: (a) execució/auditoria dels tests pertinents sobre checkout exacte del SHA, (b) MySQL8 i callback/worker concurrents, (c) comparació read-only del DDL físic i migracions aplicades, (d) composició física de release i gates per entorn, (e) proves de liquidació comercial i fiscal de les UC consumidores, (f) expedient global de declaració responsable i versions del SIF, (g) evidència TEST/PRE autoritzada i sign-off operatiu/fiscal. Aquestes portes són de **validació**, no una atribució automàtica de defecte a cada component.
 
