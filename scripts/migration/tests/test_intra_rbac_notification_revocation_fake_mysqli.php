@@ -35,7 +35,10 @@ class mysqli
     {
         if (!str_contains($query, 'intra_user_role ur')
             || !str_contains($query, 'JOIN rols r ON r.ID = ur.ROL_ID')
-            || preg_match('/\b(INSERT|UPDATE|DELETE|GRANT|REVOKE)\b/i', $query)) {
+            || preg_match('/\b(INSERT|UPDATE|DELETE|GRANT|REVOKE)\b/i', $query)
+            || !str_contains($query, 'CAST(UPPER(r.ROL) AS BINARY)')) {
+            // A query under the default accent-insensitive role collation
+            // would be insufficient to enforce the PHP policy's exact names.
             throw new RuntimeException('Unexpected SQL in synthetic notification reader');
         }
         $this->state->queries[] = $query;
@@ -62,7 +65,7 @@ class mysqli_stmt
     {
         $this->index = 0;
         $this->rows = [];
-        if (str_contains($this->sql, 'SELECT DISTINCT UPPER(r.ROL)')) {
+        if (str_contains($this->sql, 'SELECT DISTINCT CAST(UPPER(r.ROL) AS BINARY)')) {
             $userId = $this->params[0] ?? null;
             foreach ($this->state->roleNamesByUser[$userId] ?? [] as $role) {
                 $this->rows[] = strtoupper($role);
@@ -137,6 +140,12 @@ check(NotificationAudienceResolver::allowedOriginsForUser($db, 7, $policy) === [
     'SIF_ALLOWED_BY_NORMALIZED_ROLE');
 check(NotificationAudienceResolver::usersWithRoles($db, ['SECRETARIA']) === [7],
     'RECIPIENT_SELECTS_CURRENT_ROLE');
+$state->roleNamesByUser[9] = ['SECRETARÍA'];
+check(NotificationAudienceResolver::allowedOriginsForUser($db, 9, $policy) === [],
+    'ACCENTED_ROLE_DOES_NOT_MATCH_ASCII_POLICY');
+check(NotificationAudienceResolver::usersWithRoles($db, ['SECRETARIA']) === [7],
+    'ACCENTED_ROLE_NOT_SELECTED_AS_ASCII_RECIPIENT');
+unset($state->roleNamesByUser[9]);
 
 // Revoke on the simulated normalized membership, not a legacy user string.
 $state->roleNamesByUser[7] = [];
@@ -171,7 +180,7 @@ $state->charsetOk = true;
 for ($i = 1; $i <= 101; ++$i) $state->roleNamesByUser[$i] = ['FACTURACIO'];
 expectDomain(fn () => NotificationAudienceResolver::usersWithRoles($db, ['FACTURACIO']),
     'RECIPIENT_OVERFLOW_DENIED');
-check($assertions === 15, 'EXACT_ASSERTION_COUNT');
+check($assertions === 17, 'EXACT_ASSERTION_COUNT');
 
 echo json_encode(['synthetic_assertions_passed' => $assertions,
                   'normalized_revocation_enforced' => true,
