@@ -2,7 +2,7 @@
   "domain": "economic_and_administrative_payment_names",
   "audit_basis_commit": "abcc565ad45edef63c7798715cd3b8c4e006a0d0",
   "audit_mode": "READ_ONLY_CODE_AND_PRIVATE_DUMP_AGGREGATES",
-  "owner_reference": "PR #870 @ e5de27f514a45d9ea771d06554e1175b7010234c",
+  "owner_reference": "PR #870 selected reviewed source profile @ 126b54e3f1051af3ef550e44be46d2d2eb60da3c",
   "source_rules": [
     {
       "source": "gestio.bestretes",
@@ -679,6 +679,7 @@
         "sif_dev.factura_linia",
         "sif_dev.fact_rels",
         "sif_dev.historical_invoice_legacy_coverage",
+        "sif_dev.factura_rectificacio",
         "sif_dev.factura_documents",
         "web_dev.fact_rels"
       ],
@@ -761,7 +762,8 @@
             "observacions",
             "E_FACT"
           ],
-          "note": "Owned pure adapter consumes invoice/link arrays plus explicit original evidence; does not connect to DB."
+          "note": "Owned pure adapter consumes invoice/link arrays plus explicit original evidence; does not connect to DB.",
+          "owner_ref": "126b54e3f1051af3ef550e44be46d2d2eb60da3c"
         },
         {
           "path": "sif/src/Repository/HistoricalInvoiceMigrationRepository.php",
@@ -773,7 +775,8 @@
             "SOURCE_ID",
             "TOTAL"
           ],
-          "note": "Executable writer already exists, must not be duplicated or called by #1410."
+          "note": "Executable writer already exists, must not be duplicated or called by #1410.",
+          "owner_ref": "126b54e3f1051af3ef550e44be46d2d2eb60da3c"
         },
         {
           "path": "sif/scripts/uc011-historical-dev-trial.php",
@@ -786,7 +789,8 @@
             "ordre",
             "entitat"
           ],
-          "note": "Source SELECT-only; execute path constructs owned writer only with explicit gates."
+          "note": "Source SELECT-only; execute path constructs owned writer only with explicit gates.",
+          "owner_ref": "126b54e3f1051af3ef550e44be46d2d2eb60da3c"
         },
         {
           "path": "scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py",
@@ -799,7 +803,67 @@
             "any",
             "ordre"
           ],
-          "note": "Current four CSV handoff exports identity only; it is not the complete material invoice evidence package."
+          "note": "Four technical identity CSVs are prepared alongside the separate complete original material handoff (24 invoice and 10 relation columns), with matching source pins. Neither is independent fiscal evidence or an import authorization."
+        },
+        {
+          "path": "scripts/migration/4bd-2026-10-29/prepare_uc011_material_handoff.py",
+          "table": "original factures/facts_rels arrays",
+          "operation": "OFFLINE_OWNER_HANDOFF",
+          "fields": [
+            "id",
+            "factura_relacionada",
+            "tipus",
+            "any",
+            "ordre",
+            "num",
+            "data",
+            "data_pagament",
+            "num_comanda",
+            "generada",
+            "rao",
+            "cif",
+            "adreca",
+            "cp",
+            "poblacio",
+            "concepte1",
+            "concepte2",
+            "import",
+            "entitat",
+            "forma_pagament",
+            "curs",
+            "hores",
+            "observacions",
+            "E_FACT"
+          ],
+          "note": "Implemented immutable private material handoff: all 24 invoice and 10 relation columns, empty evidence object and per-requirement review reasons; no owner PHP invocation, fiscal payload generation or import."
+        },
+        {
+          "path": "sif/src/Service/HistoricalRectificationEvidence.php",
+          "table": "sif_dev.factura_rectificacio",
+          "operation": "OWNER_RECONCILE_ONLY",
+          "fields": [
+            "UUID_FACTURA_RECTIFICATIVA",
+            "UUID_FACTURA_RECTIFICADA",
+            "MODE_RECTIFICACIO",
+            "MOTIU"
+          ],
+          "selected_owner_ref": "126b54e3f1051af3ef550e44be46d2d2eb60da3c",
+          "source_sha256_at_selected_ref": "46094ccc2f5f1009a36a6c50b349cec289ebebbdbf46e966197f46a4d1f70fea",
+          "note": "Existing selected owner126b single-original evidence/link implementation; source profile verifier checks its exact bytes. No class copied or invoked by #1410; no parent lookup inferred from a group/IDPAG."
+        },
+        {
+          "path": "sif/src/Repository/HistoricalInvoiceRectificationLinkRepository.php",
+          "table": "sif_dev.factura_rectificacio",
+          "operation": "OWNER_RECONCILE_ONLY",
+          "fields": [
+            "UUID_FACTURA_RECTIFICATIVA",
+            "UUID_FACTURA_RECTIFICADA",
+            "MODE_RECTIFICACIO",
+            "MOTIU"
+          ],
+          "selected_owner_ref": "126b54e3f1051af3ef550e44be46d2d2eb60da3c",
+          "source_sha256_at_selected_ref": "f09dd754d6b887d635f686e3543460ffdb925ebb5ed0ad225f2590eee4b85740",
+          "note": "Existing selected owner126b single-original evidence/link implementation; source profile verifier checks its exact bytes. No class copied or invoked by #1410; no parent lookup inferred from a group/IDPAG."
         }
       ],
       "field_rules": [
@@ -1132,6 +1196,41 @@
           "reason": "UNIQUE source/UUID/key and transactional claim exist. Existing target claims absent in supplied snapshot; technical match is not authority to run the write."
         },
         {
+          "source_fields": [],
+          "target": "sif_dev.factura_rectificacio",
+          "target_fields": [
+            "UUID_FACTURA_RECTIFICATIVA",
+            "UUID_FACTURA_RECTIFICADA",
+            "MODE_RECTIFICACIO",
+            "MOTIU"
+          ],
+          "rule": "CONDITIONAL_HISTORICAL_R_LINK_REQUIRES_EXTERNAL_REVIEWED_ORIGINAL_EVIDENCE",
+          "implementation": "PR #870 selected profile126b: HistoricalRectificationEvidence::prepare + HistoricalInvoiceMigrationService + HistoricalInvoiceRectificationLinkRepository::reconcile",
+          "status": "OWNER_HANDOFF",
+          "mode": "UC011_OWNER_REVIEW_ONLY",
+          "automatic_data_write": false,
+          "condition": "Historical R document only after selected owner validation; child UUID must agree with its existing canonical HISTORIC_WEB_FACTURES source claim for original factures.id. No UUID is generated or inferred by #1410.",
+          "external_evidence_requirements": {
+            "UUID_FACTURA_RECTIFICATIVA": "Resolve the already-bound R child UUID through its exact original source ID/canonical claim, never copy factures.id into a UUID.",
+            "UUID_FACTURA_RECTIFICADA": "Independently reviewed existing original UUID, source ID, issuer and number; approved immutable D-alias audit when required.",
+            "MODE_RECTIFICACIO": "Independently reviewed DIFERENCIES or SUBSTITUCIO; never inferred from amount/group.",
+            "MOTIU": "Independently reviewed documented rectification reason; never inferred from inscription or tariff."
+          },
+          "selected_owner_source_evidence": [
+            {
+              "source_path": "sif/src/Service/HistoricalRectificationEvidence.php",
+              "selected_owner_ref": "126b54e3f1051af3ef550e44be46d2d2eb60da3c",
+              "source_sha256": "46094ccc2f5f1009a36a6c50b349cec289ebebbdbf46e966197f46a4d1f70fea"
+            },
+            {
+              "source_path": "sif/src/Repository/HistoricalInvoiceRectificationLinkRepository.php",
+              "selected_owner_ref": "126b54e3f1051af3ef550e44be46d2d2eb60da3c",
+              "source_sha256": "f09dd754d6b887d635f686e3543460ffdb925ebb5ed0ad225f2590eee4b85740"
+            }
+          ],
+          "reason": "All four destination values require canonical identity plus external per-document evidence. No direct source-column mapping, no group/IDPAG-to-original inference, no standalone relation INSERT or existing-history repair from #1410. Selected126b single-original contract only; newer observed256 multi-original support is not selected."
+        },
+        {
           "source_fields": [
             "num",
             "tipus",
@@ -1148,7 +1247,7 @@
           "rule": "Parse A/R+year/sequence and require exact agreement with source components, uniqueness and positive bounded sequence",
           "implementation": "sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php::prepare; sif/src/Service/HistoricalInvoicePayloadBuilder.php::build",
           "status": "IMPLEMENTED",
-          "reason": "Preserves visible numbering, rejects duplicate/invalid identities. R-series is blocked by the legacy adapter until parent and rectification mode are supported."
+          "reason": "Selected owner profile126b implements A/R parsing and R linkage through HistoricalRectificationEvidence and the transactional owner link repository. R still requires independently reviewed original UUID/source, fiscal type, mode and reason; unsupported evidence stays blocked, not unsupported code."
         },
         {
           "source_fields": [
@@ -1172,9 +1271,9 @@
             "DATA_PAGAMENT"
           ],
           "rule": "Preserve an independently reviewed original historical date as metadata only; no payment/CHARGE inference",
-          "implementation": "sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php::prepare; sif/src/Service/HistoricalInvoicePayloadBuilder.php::build; sif/src/Repository/HistoricalInvoiceMigrationRepository.php::insertInvoice",
-          "status": "MISSING",
-          "reason": "Builder/repository support nullable payment_date, but LegacyPayloadAdapter currently omits invoice.data_pagament from raw. Owner contract must decide and validate the metadata transfer; no guessed paid status."
+          "implementation": "sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php::prepare(raw.payment_date)/verifiedHistoricalPaymentDate; sif/src/Service/HistoricalInvoicePayloadBuilder.php::build; sif/src/Repository/HistoricalInvoiceMigrationRepository.php::insertInvoice",
+          "status": "IMPLEMENTED",
+          "reason": "Selected owner profile126b forwards invoice.data_pagament to raw.payment_date with strict original-date validation; invalid/zero dates require review. The material handoff also preserves the original value. Documentary metadata never creates CHARGE or proves PAID."
         },
         {
           "source_fields": [
@@ -1355,21 +1454,57 @@
             "SOURCE_CHANNEL",
             "ESTAT_COBRAMENT"
           ],
-          "rule": "HISTORICAL / NO_VERIFACTU / MIGRACIO; payment status UNKNOWN unless independently reviewed",
+          "rule": "HISTORICAL / NO_VERIFACTU / MIGRACIO; selected adapter emits payment status UNKNOWN without deriving bank evidence",
           "implementation": "sif/src/Service/HistoricalInvoicePayloadBuilder.php::build; sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php::prepare",
           "status": "IMPLEMENTED",
-          "reason": "No live invoice issueInvoice call, payment registration, fiscal record, fiscal queue, fiscal sequence write or AEAT send."
+          "reason": "Selected adapter emits UNKNOWN; documentary data_pagament, E_FACT or legacy flags cannot authorize PAID/CHARGE. No live invoice issueInvoice call, payment registration, fiscal record, fiscal queue, fiscal sequence write or AEAT send. Newer owner write-boundary restrictions are observed separately, not selected here."
         }
       ],
       "historical_policy": "Keep existing invoice and fiscal history immutable. Reconcile existing exact UUID/key/source claims. Any future approved missing-document split is exclusively the owned UC011 transformer with verified original fiscal/line/document evidence. No new payment, refund, AEAT record or fiscal hash for imported history.",
       "open_items": [
-        "Prepare an offline material evidence handoff carrying all 24 original factures fields, original relation evidence and existing target metadata, with per-required-field availability/review reasons. The current four identity CSVs do not carry billing/concepts/amount/date/document evidence.",
-        "Resolve adapter omission of reviewed original data_pagament in the owner PR, without treating it as proof of CHARGE.",
-        "Original facts_rels snapshot has zero rows, so adapter cannot establish generated/non-VERIFACTU relation evidence from that source alone.",
-        "R-series adapter is deliberately blocked until original-invoice linkage and rectification mode are supplied/supported in owner work.",
-        "Current claim backfill migration contains DML and remains gated; do not mark ledger or mint duplicate invoices to compensate for absent claims."
+        "Independent original fiscal/line/issuer/recipient evidence must still be supplied and reviewed. The complete immutable raw material handoff is IMPLEMENTED; its empty evidence object is not proof or a ready payload.",
+        "Original facts_rels snapshot has zero rows. Selected profile126b supports explicit independently reviewed source-link-absence evidence; the dump alone cannot supply those review flags or invent inscriptions.",
+        "Historical R linkage is IMPLEMENTED in the selected owner profile. Original UUID/source, mode, reason, fiscal classification and any approved D-alias audit remain per-document material gates.",
+        "Strict data_pagament forwarding is IMPLEMENTED; invalid/zero dates and disagreements with existing SIF metadata stay in review without UPDATE or banking inference.",
+        "Current claim backfill migration contains DML and remains gated; do not mark ledger or mint duplicate invoices to compensate for absent claims.",
+        "Original document bytes/custody and owner-native integration remain separate. Later owner256 capabilities and CandidateIndex defect do not change selected126b or authorize import."
       ],
-      "owner_reference": "PR #870 @ e5de27f514a45d9ea771d06554e1175b7010234c"
+      "owner_reference": "PR #870 selected reviewed source profile @ 126b54e3f1051af3ef550e44be46d2d2eb60da3c",
+      "owner_contract_provenance": {
+        "owner_pr": 870,
+        "selected_ref": "126b54e3f1051af3ef550e44be46d2d2eb60da3c",
+        "profile_declaration": "scripts/migration/4bd-2026-10-29/prepare_uc011_material_handoff.py::REVIEWED_OWNER_PROFILES",
+        "profile_status": "REVIEWED_SOURCE_PROFILE_MATCH",
+        "profile_source_files": 32,
+        "adapter_arguments": [
+          "invoice",
+          "links",
+          "evidence"
+        ],
+        "capabilities": {
+          "historical_r_series_rectification_linkage": "IMPLEMENTED_REQUIRES_INDEPENDENT_RECTIFICATION_EVIDENCE",
+          "legacy_data_pagament_forwarding": "IMPLEMENTED_STRICT_DATE_VALIDATION_NO_PAYMENT_INFERENCE",
+          "source_id_uuid_first_reconciliation": "IMPLEMENTED_TECHNICAL_REVIEW_ONLY"
+        },
+        "selected_source_sha256": {
+          "sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php": "5e0a3230529f17177470ed8e5d349ef722e7076c066c71e502f6617a8fba4fa3",
+          "sif/src/Service/HistoricalRectificationEvidence.php": "46094ccc2f5f1009a36a6c50b349cec289ebebbdbf46e966197f46a4d1f70fea",
+          "sif/src/Service/HistoricalInvoiceMigrationService.php": "ff94feb01e132783546cdf37984237356423d766b34d06e09c8c778efff250a3",
+          "sif/src/Repository/HistoricalInvoiceMigrationRepository.php": "3fe3c8b0e0679298b0b0d0c4e736a015c1cc91d054e16f28611025fe272b4bc2",
+          "sif/src/Repository/HistoricalInvoiceRectificationLinkRepository.php": "f09dd754d6b887d635f686e3543460ffdb925ebb5ed0ad225f2590eee4b85740"
+        },
+        "owner_tests_executed_by_this_metadata_review": false,
+        "main_or_hosting_integration_verified": false,
+        "ready_for_import": false
+      },
+      "resolved_findings": [
+        {
+          "baseline": "abcc565 initial owner e5de capability claims",
+          "resolution": "EXEC-MIGRACIO-RECUPERACIO-CANONICA-ACOTADA-2026-10-29-15: selected126b source profile implements R/date forwarding and #1410 already prepares complete raw material; all independent evidence/import gates retained.",
+          "selected_owner_ref": "126b54e3f1051af3ef550e44be46d2d2eb60da3c",
+          "raw_material_status": "IMPLEMENTED_OWNER_HANDOFF_REVIEW_REQUIRED"
+        }
+      ]
     },
     {
       "source": "gestio.facts_rels",
@@ -1581,7 +1716,7 @@
             "UUID_FACTURA"
           ],
           "rule": "Resolve exact already-owned invoice by reviewed legacy identity; no number-only inference",
-          "implementation": "sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php::prepare; PR #870 @ e5de27f514a45d9ea771d06554e1175b7010234c HistoricalInvoiceTargetReconciliationIndex",
+          "implementation": "sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php::prepare; PR #870 selected profile @ 126b54e3f1051af3ef550e44be46d2d2eb60da3c HistoricalInvoiceTargetReconciliationIndex",
           "status": "REVIEW",
           "reason": "Need invoice, UUID, idempotency and claim agreement; source group is insufficient."
         },
@@ -1709,7 +1844,7 @@
       "evidence": [
         "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
         "sif/src/Repository/PaymentRepository.php",
-        "PR #870 @ e5de27f514a45d9ea771d06554e1175b7010234c"
+        "PR #870 selected reviewed source profile @ 126b54e3f1051af3ef550e44be46d2d2eb60da3c"
       ]
     },
     {
@@ -1780,10 +1915,47 @@
   ],
   "implementation_notes": [
     "Classification is based on purpose, approved separation and code, never on the substring cobraments alone.",
-    "COPY entries describe the correct administrative target. Status MISSING identifies the abcc565 generator exclusion; parent implementation may resolve it without creating any economic event.",
+    "COPY entries preserve the approved administrative target and missing-only policy. Historical abcc565 exclusions and e5de owner claims are retained as provenance, not current missing-code assertions.",
     "OWNER_HANDOFF for factures records the existing executable split implementation and exact source/evidence field boundaries. It is not a substitute for field mapping.",
-    "No row values, names, DNI, emails, secrets or private document paths are included. Only column names, aggregate counts and repository code references."
+    "No row values, names, DNI, emails, secrets or private document paths are included. Only column names, aggregate counts and repository code references.",
+    "Selected126b has implemented R linkage and strict payment-date forwarding; original raw material is already prepared. Implementation support, review of independent fiscal/line/document evidence, canonical claims readiness and import authorization are distinct states; all write gates remain unchanged."
   ],
   "no_database_connections": true,
-  "no_fiscal_writes": true
+  "no_fiscal_writes": true,
+  "owner_reference_history": [
+    {
+      "owner_ref": "e5de27f514a45d9ea771d06554e1175b7010234c",
+      "role": "HISTORICAL_AUDIT_REFERENCE_NOT_SELECTED",
+      "audit_basis_commit": "abcc565ad45edef63c7798715cd3b8c4e006a0d0",
+      "superseded_for_current_capability_claims_by": "126b54e3f1051af3ef550e44be46d2d2eb60da3c"
+    }
+  ],
+  "audit_basis_status": "HISTORICAL_INITIAL_AUDIT_PRESERVED; current owner capability review uses the explicit selected profile below",
+  "selected_owner_contract": {
+    "owner_pr": 870,
+    "selected_ref": "126b54e3f1051af3ef550e44be46d2d2eb60da3c",
+    "profile_declaration": "scripts/migration/4bd-2026-10-29/prepare_uc011_material_handoff.py::REVIEWED_OWNER_PROFILES",
+    "profile_status": "REVIEWED_SOURCE_PROFILE_MATCH",
+    "profile_source_files": 32,
+    "adapter_arguments": [
+      "invoice",
+      "links",
+      "evidence"
+    ],
+    "capabilities": {
+      "historical_r_series_rectification_linkage": "IMPLEMENTED_REQUIRES_INDEPENDENT_RECTIFICATION_EVIDENCE",
+      "legacy_data_pagament_forwarding": "IMPLEMENTED_STRICT_DATE_VALIDATION_NO_PAYMENT_INFERENCE",
+      "source_id_uuid_first_reconciliation": "IMPLEMENTED_TECHNICAL_REVIEW_ONLY"
+    },
+    "selected_source_sha256": {
+      "sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php": "5e0a3230529f17177470ed8e5d349ef722e7076c066c71e502f6617a8fba4fa3",
+      "sif/src/Service/HistoricalRectificationEvidence.php": "46094ccc2f5f1009a36a6c50b349cec289ebebbdbf46e966197f46a4d1f70fea",
+      "sif/src/Service/HistoricalInvoiceMigrationService.php": "ff94feb01e132783546cdf37984237356423d766b34d06e09c8c778efff250a3",
+      "sif/src/Repository/HistoricalInvoiceMigrationRepository.php": "3fe3c8b0e0679298b0b0d0c4e736a015c1cc91d054e16f28611025fe272b4bc2",
+      "sif/src/Repository/HistoricalInvoiceRectificationLinkRepository.php": "f09dd754d6b887d635f686e3543460ffdb925ebb5ed0ad225f2590eee4b85740"
+    },
+    "owner_tests_executed_by_this_metadata_review": false,
+    "main_or_hosting_integration_verified": false,
+    "ready_for_import": false
+  }
 }

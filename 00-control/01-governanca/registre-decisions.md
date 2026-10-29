@@ -3814,3 +3814,13 @@ i guard del prelude estàtic d'outbox anterior al prelude dinàmic.
 Cap executor alternatiu, modificació dels SQL històrics, concessió de permisos,
 SQL real, DROP/TRUNCATE, ledger manual, efecte fiscal, activació o merge.
 La recuperació global SIF continua pendent; el prefix autoritzat es manté zero.
+
+## 2026-10-29 · EXEC-MIGRACIO-RECUPERACIO-CANONICA-ACOTADA-2026-10-29-15
+
+Encàrrec exprés «continua fins acabar la migracio», després de `14e3ec5`.
+[Desenvolupament del prefix al MigrationRunner, recuperació exacta dels tres
+primers fitxers, routing GESTIO i precisió de contractes](EXEC-MIGRACIO-RECUPERACIO-CANONICA-ACOTADA-2026-10-29-15.md).
+SUPERADES PARCIALMENT les exclusions de desenvolupament de prefix/recuperació
+de12/14, només per l'estat tècnic buit inicial demostrat i assaigs locals.
+Cap adopció ACTIVE/pointer, substitució divergent, SQL real, DROP/TRUNCATE,
+ledger manual, writer UC011 duplicat, efecte fiscal, activació o merge.

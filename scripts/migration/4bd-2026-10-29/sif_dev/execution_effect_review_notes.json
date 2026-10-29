@@ -8,21 +8,21 @@
         75,
         127
       ],
-      "anchor": "$record->execute([$name, hash_file"
+      "anchor": "$this->recordCanonicalMigration($record, $name, $file);"
     },
     "guard_interruption": {
       "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
       "lines": [
-        382,
-        420
+        624,
+        665
       ],
       "anchor": "interrupted migration"
     },
     "uc010_dispatch": {
       "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
       "lines": [
-        14,
-        185
+        255,
+        427
       ],
       "anchor": "switch ($migrationFile)"
     },
@@ -68,16 +68,55 @@
     },
     "uc013_static_outbox_origin": {
       "path": "documentacio/04-casos-us/UC-013/2026-10-26-desbloqueig-execucio.md",
-      "lines": [7, 24],
+      "lines": [
+        7,
+        24
+      ],
       "anchor": "2026_10_14_000000_prepare_web_invoice_relation_outbox.sql"
+    },
+    "bounded_prefix_executor": {
+      "path": "sif/src/Database/MigrationRunner.php",
+      "lines": [
+        131,
+        257
+      ],
+      "anchor": "public function migrateStructurePrefix"
+    },
+    "first_block_recovery_contract": {
+      "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+      "lines": [
+        11,
+        253
+      ],
+      "anchor": "public function firstBlockRecoverySql"
+    },
+    "additive_prefix_recovery_contract": {
+      "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+      "lines": [
+        1,
+        318
+      ],
+      "anchor": "public function executionSql"
+    },
+    "technical_identity_backfill_contract": {
+      "path": "sif/src/Database/HistoricalInvoiceIdentityMigrationRecoveryGuard.php",
+      "lines": [
+        1,
+        321
+      ],
+      "anchor": "public function executionSql"
     }
   },
   "owner_routing": [
     {
       "route": "UC013_STATIC_OUTBOX_PRELUDE_ORIGIN",
       "status": "CANONICAL_SOURCE_ORIGIN_ACCREDITED_NOT_EXECUTION_APPROVAL",
-      "evidence": ["uc013_static_outbox_origin"],
-      "migration_files": ["2026_10_14_000000_prepare_web_invoice_relation_outbox.sql"]
+      "evidence": [
+        "uc013_static_outbox_origin"
+      ],
+      "migration_files": [
+        "2026_10_14_000000_prepare_web_invoice_relation_outbox.sql"
+      ]
     },
     {
       "route": "UC010_GUARD_DOMAIN",
@@ -151,7 +190,8 @@
       "review": [
         "Replaces chk_usoc_lifecycle_operation by DROP CHECK plus ADD CHECK accepting CANCELLATION and COURSE_CHANGE; the replacement is prohibited under the current task.",
         "This is the first pending file. A later pure-DDL file cannot be treated as a permitted prefix by skipping it.",
-        "The canonical first-block guard now requires the exact enforced predecessor CHECK and compatible operations. Missing or already upgraded CHECK remains blocked; qualification is manual review only, not recovery or permission."
+        "The canonical first-block guard now requires the exact enforced predecessor CHECK and compatible operations. Missing or already upgraded CHECK remains blocked; qualification is manual review only, not recovery or permission.",
+        "Continuation15 adds a separate bounded mode INSIDE MigrationRunner: exact source-SHA-bound additive recovery for empty governance/initial singleton only, full postflight before natural ledger record, no DROP/UPDATE/seeds. Ordinary-mode predecessor checks and original prohibited effects remain unchanged; this does not qualify all88 files or current hosting."
       ],
       "evidence": [
         {
@@ -164,21 +204,60 @@
         },
         {
           "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
-          "lines": [187, 213],
+          "lines": [
+            430,
+            456
+          ],
           "anchor": "USOC predecessor CHECK is missing"
+        },
+        {
+          "path": "sif/src/Database/MigrationRunner.php",
+          "lines": [
+            131,
+            255
+          ],
+          "anchor": "public function migrateStructurePrefix"
+        },
+        {
+          "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+          "lines": [
+            11,
+            253
+          ],
+          "anchor": "public function firstBlockRecoverySql"
         }
       ]
     },
     "2026_10_04_000001_harden_uc010_version_governance.sql": {
       "review": [
         "The canonical guard rejects pre-existing unregistered generated column, unique index, CHECK names or triggers and incompatible statuses. Schema-wide name visibility is qualified conservatively; no objects are adopted or replaced by the guard.",
-        "This qualification does not authorize the original DROP/CREATE or supply canonical recovery for the initial incompatible snapshot. Owner routing remains separately unaccredited."
+        "This qualification does not authorize the original DROP/CREATE or supply canonical recovery for the initial incompatible snapshot. Owner routing remains separately unaccredited.",
+        "Continuation15 adds a separate bounded mode INSIDE MigrationRunner: exact source-SHA-bound additive recovery for empty governance/initial singleton only, full postflight before natural ledger record, no DROP/UPDATE/seeds. Ordinary-mode predecessor checks and original prohibited effects remain unchanged; this does not qualify all88 files or current hosting."
       ],
       "evidence": [
         {
           "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
-          "lines": [215, 241],
+          "lines": [
+            458,
+            484
+          ],
           "anchor": "ACTIVE unique guard already exists without migration ledger entry"
+        },
+        {
+          "path": "sif/src/Database/MigrationRunner.php",
+          "lines": [
+            131,
+            255
+          ],
+          "anchor": "public function migrateStructurePrefix"
+        },
+        {
+          "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+          "lines": [
+            11,
+            253
+          ],
+          "anchor": "public function firstBlockRecoverySql"
         }
       ]
     },
@@ -186,7 +265,8 @@
       "review": [
         "Persistent UPDATE adopts the unique pre-existing ACTIVE version into an empty ID=1 state pointer. It then adds a singleton CHECK and replaces the no-delete trigger.",
         "This is governance-state normalization, not a neutral structure-only operation or permission to activate a fiscal version. Review source state and partial UPDATE/DDL history.",
-        "The first-block guard now checks selected singleton, pointer, lock and journal prerequisites and blocks NULL-to-ACTIVE adoption pending material reconciliation; it never performs that UPDATE or reconstructs governance history."
+        "The first-block guard now checks selected singleton, pointer, lock and journal prerequisites and blocks NULL-to-ACTIVE adoption pending material reconciliation; it never performs that UPDATE or reconstructs governance history.",
+        "Continuation15 adds a separate bounded mode INSIDE MigrationRunner: exact source-SHA-bound additive recovery for empty governance/initial singleton only, full postflight before natural ledger record, no DROP/UPDATE/seeds. Ordinary-mode predecessor checks and original prohibited effects remain unchanged; this does not qualify all88 files or current hosting."
       ],
       "evidence": [
         {
@@ -199,8 +279,27 @@
         },
         {
           "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
-          "lines": [243, 307],
+          "lines": [
+            486,
+            541
+          ],
           "anchor": "NULL to ACTIVE pointer adoption requires material reconciliation"
+        },
+        {
+          "path": "sif/src/Database/MigrationRunner.php",
+          "lines": [
+            131,
+            255
+          ],
+          "anchor": "public function migrateStructurePrefix"
+        },
+        {
+          "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+          "lines": [
+            11,
+            253
+          ],
+          "anchor": "public function firstBlockRecoverySql"
         }
       ]
     },
@@ -229,8 +328,8 @@
         {
           "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
           "lines": [
-            100,
-            120
+            341,
+            367
           ],
           "anchor": "Activation unique index already exists without migration ledger entry"
         }
@@ -261,8 +360,8 @@
         {
           "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
           "lines": [
-            65,
-            77
+            308,
+            324
           ],
           "anchor": "Seed ledger table exists without migration ledger entry"
         }
@@ -341,12 +440,18 @@
       "evidence": [
         {
           "path": "sif/database/migrations/2026_10_14_000001_add_web_invoice_relation_outbox.sql",
-          "lines": [1, 10],
+          "lines": [
+            1,
+            10
+          ],
           "anchor": "UUID_FACTURA CHAR(36) CHARACTER SET ascii COLLATE ascii_bin"
         },
         {
           "path": "sif/src/Database/MigrationRunner.php",
-          "lines": [105, 109],
+          "lines": [
+            105,
+            109
+          ],
           "anchor": "WebInvoiceRelationOutboxMigrationGuard::handles($name)"
         }
       ]

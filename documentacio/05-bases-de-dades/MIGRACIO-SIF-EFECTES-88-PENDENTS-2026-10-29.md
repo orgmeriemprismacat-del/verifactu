@@ -4,7 +4,7 @@ Inventari offline de 88 fitxers, sense connexió, execució, seeds o ledger. Reu
 
 Snapshot inicial: 95 taules i 58 migracions al ledger. Fitxers amb DROP: 21; DML persistent: 4; triggers: 12; DDL dinàmic: 3. Routing de revisió encara no acreditat per a 65 fitxers.
 
-**Prefix canònic autoritzat: 0.** El primer pendent conté DROP CHECK. No es pot saltar ni registrar-ne només fragments. Tots els fitxers continuen bloquejats.
+**Prefix canònic original autoritzat: 0.** El primer pendent conté DROP CHECK. No es pot saltar ni registrar-ne només fragments. La modalitat acotada del mateix runner suporta els primers8: governança inicial buida, quatre additius qualificats i backfill tècnic d’identitats; no acredita el destí actual ni els80 restants. El conjunt continua sense autorització.
 
 Presència inicial no acredita equivalència física, dependències completes o represa. El propietari funcional UNKNOWN requereix acreditació; el routing documentat tampoc autoritza aplicar.
 
@@ -112,17 +112,20 @@ Després d’un error: conservar el diagnòstic privat; aturar el procés; captu
 - Replaces chk_usoc_lifecycle_operation by DROP CHECK plus ADD CHECK accepting CANCELLATION and COURSE_CHANGE; the replacement is prohibited under the current task.
 - This is the first pending file. A later pure-DDL file cannot be treated as a permitted prefix by skipping it.
 - The canonical first-block guard now requires the exact enforced predecessor CHECK and compatible operations. Missing or already upgraded CHECK remains blocked; qualification is manual review only, not recovery or permission.
+- Continuation15 adds a separate bounded mode INSIDE MigrationRunner: exact source-SHA-bound additive recovery for empty governance/initial singleton only, full postflight before natural ledger record, no DROP/UPDATE/seeds. Ordinary-mode predecessor checks and original prohibited effects remain unchanged; this does not qualify all88 files or current hosting.
 
 **`2026_10_04_000001_harden_uc010_version_governance.sql`**
 
 - The canonical guard rejects pre-existing unregistered generated column, unique index, CHECK names or triggers and incompatible statuses. Schema-wide name visibility is qualified conservatively; no objects are adopted or replaced by the guard.
 - This qualification does not authorize the original DROP/CREATE or supply canonical recovery for the initial incompatible snapshot. Owner routing remains separately unaccredited.
+- Continuation15 adds a separate bounded mode INSIDE MigrationRunner: exact source-SHA-bound additive recovery for empty governance/initial singleton only, full postflight before natural ledger record, no DROP/UPDATE/seeds. Ordinary-mode predecessor checks and original prohibited effects remain unchanged; this does not qualify all88 files or current hosting.
 
 **`2026_10_04_000002_harden_uc010_singleton_state.sql`**
 
 - Persistent UPDATE adopts the unique pre-existing ACTIVE version into an empty ID=1 state pointer. It then adds a singleton CHECK and replaces the no-delete trigger.
 - This is governance-state normalization, not a neutral structure-only operation or permission to activate a fiscal version. Review source state and partial UPDATE/DDL history.
 - The first-block guard now checks selected singleton, pointer, lock and journal prerequisites and blocks NULL-to-ACTIVE adoption pending material reconciliation; it never performs that UPDATE or reconstructs governance history.
+- Continuation15 adds a separate bounded mode INSIDE MigrationRunner: exact source-SHA-bound additive recovery for empty governance/initial singleton only, full postflight before natural ledger record, no DROP/UPDATE/seeds. Ordinary-mode predecessor checks and original prohibited effects remain unchanged; this does not qualify all88 files or current hosting.
 
 **`2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql`**
 

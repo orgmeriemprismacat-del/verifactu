@@ -1,5 +1,12 @@
 # UC011: revisió del contracte de relacions originals existents
 
+> **Continuació15:** el perfil seleccionat continua sent `126b`, que ja implementa
+> R amb original revisada, transport estricte de `data_pagament` i conciliació
+> SOURCE_ID/UUID. El material original complet ja està preparat a #1410;
+> aquests suports no són codi pendent. Els gates materials, claims, custòdia
+> i importació continuen pendents. La ref propietària observada `2562697` afegeix
+> capacitats descrites més avall, sense seleccionar-la ni executar-la.
+
 > **Continuació13:** la [projecció privada del lineage](MIGRACIO-UC011-PROJECCIO-LINEAGE-EXISTENT-2026-10-29.md)
 > ja es prepara independentment del consumidor. El classificador/builder R/
 > preview continuen amb els mateixos bytes en la ref observada35a99ab9; el risc
@@ -139,3 +146,86 @@ No s'ha fet cap patch al propietari, substitució de perfil, SQL sobre BD
 reals, activació, importació, desplegament, merge o comentari extern. La
 revisió tècnica no altera decisions fiscals ni aprova cap dels 145 vincles
 existents o les 436 rectificatives per importar.
+
+## Continuació15: suport seleccionat i evolució propietària observada
+
+Sota l'[acord15](../../00-control/01-governanca/EXEC-MIGRACIO-RECUPERACIO-CANONICA-ACOTADA-2026-10-29-15.md),
+la correcció del component econòmic separa l'auditoria històrica e5de del
+perfil `126b` seleccionat. S'han tornat a comprovar els 32 SHA de
+`prepare_uc011_material_handoff.py::REVIEWED_OWNER_PROFILES` contra el checkout
+privat revisat. Això només llegeix fonts; no carrega PHP o dades de files.
+
+| Peça ja implementada | Evidència del perfil `126b` | Gate que es conserva |
+| --- | --- | --- |
+| R amb original revisada | Adaptador `prepare(invoice, links, evidence)` crida `HistoricalRectificationEvidence`; servei/repositori reconcilien el vincle dins la transacció propietària | Original UUID/source, tipus fiscal, mode, motiu i auditoria D quan escau, revisats per document |
+| Data documental de pagament | Adaptador passa `invoice.data_pagament` a `raw.payment_date` amb `verifiedHistoricalPaymentDate` | Dates zero/incorrectes o divergents en revisió; no CHARGE o estat PAID inferit |
+| Material original complet | Preparador privat #1410 conserva 24 camps de factura i 10 de relació, `evidence={}` i requisits pendents | Preservar font no aporta prova fiscal independent, payload elegible o autorització d'importació |
+
+SHA seleccionats: adaptador
+`5e0a3230529f17177470ed8e5d349ef722e7076c066c71e502f6617a8fba4fa3`,
+evidència R
+`46094ccc2f5f1009a36a6c50b349cec289ebebbdbf46e966197f46a4d1f70fea`.
+Els 32 pins i els tres indicadors de capacitat es conserven al perfil existent;
+no s'afegeix una altra font, writer, classificador o selecció per defecte.
+La còpia administrativa de factures continua `PRESERVE_EXISTING_READ_ONLY` i
+la taula continua `OWNER_HANDOFF`; no s'amplia cap allowlist d'escriptura.
+
+També es completa la destinació condicional `sif_dev.factura_rectificacio` al
+component econòmic i a `data_transformations.json`. El compilador la manté
+com a entrada externa (`source_fields=[]`), amb quatre camps:
+`UUID_FACTURA_RECTIFICATIVA`, `UUID_FACTURA_RECTIFICADA`, `MODE_RECTIFICACIO`
+i `MOTIU`. No associa cap columna legacy directament amb aquests camps.
+El UUID de la R s'ha de resoldre mitjançant el seu claim canònic ja vinculat
+a l'ID original; original UUID, mode i motiu exigeixen la prova independent
+del propietari. Grup, `FACTURA_RELACIONADA` i IDPAG no determinen l'original.
+
+La regla conserva `UC011_OWNER_REVIEW_ONLY` i `automatic_data_write=false`,
+amb el contracte d'una original del perfil126b. L'evidència de font referencia
+les classes propietàries existents i els SHA seleccionats; no les copia ni
+les executa. El mapa reconeix una destinació que faltava descriure, sense
+implementar un altre INSERT o autoritzar la importació. Les dues proves de
+contracte comproven que el compilador manté els quatre camps externs i que
+cap acció d'una columna legacy deriva aquest vincle; la còpia directa i el
+runner no fiscal continuen sense autoritat per escriure aquesta taula.
+
+La PR propietària #870 s'ha observat exactament a
+[`2562697e2990cceebb0dbe9c0cbd37a452e3bcc4`](https://github.com/orgmeriemprismacat-del/verifactu/commit/2562697e2990cceebb0dbe9c0cbd37a452e3bcc4),
+DRAFT i sense fusionar. La comparació 35a99→2562697 té 35 commits i 26 fitxers,
+sense retard. Hi ha canvis materials que el perfil `126b` no acredita:
+
+- El propietari admet 2–20 originals revisades en `rectification.originals`,
+  ordenades per UUID, i compara el conjunt persistit complet en reintents.
+- Builder i repositori exigeixen UNKNOWN per a noves importacions històriques;
+  la data documental no és una prova bancària ni modifica història existent.
+- El preflight propietari comprova també lineage R existent, estat AEAT i
+  origen material de línies; claims/ledger/esquema no es donen per conciliats
+  només per existir la taula.
+- El seu `TransactionRunner` torna a reutilitzar el mateix blob de main/#1410,
+  amb error davant BEGIN/COMMIT no confirmats.
+
+**SUPERADA PARCIALMENT** qualsevol lectura genèrica d'aquest dossier que digui
+que el writer propietari només admet una original: aquella afirmació pertany
+al tall dd905b/126b. La capacitat múltiple existeix en la ref `2562697` observada;
+no implica selecció d'aquell perfil, validació fiscal dels casos, proves MySQL
+o autorització d'importar des de #1410. Els informes antics conserven els seus
+pins i resultats, sense qualificació retroactiva.
+
+En canvi, el classificador, builder CSV i CLI de preview R continuen amb els
+mateixos blobs dd905b/35a99. `HistoricalRectificationCandidateIndex.php` manté
+blob `651c21c31accfe0e5b41934cc0744371b70dd653` i SHA
+`267dd4b9c6bddb81d2665e7ec372a0e924f78b227480e6b2ea9c8658c7920543`.
+El defecte de forma/ordre de `candidate` descrit més amunt no està corregit;
+no es repeteix el harness sense canvi de font ni se selecciona el consumidor
+del tercer CSV. La projecció privada de 145 files conserva totes les relacions.
+
+La custòdia es manté separada: la ref observada exigeix bytes PDF/XML reals
+al servei propietari després de la importació; metadades declarades o un PDF
+reconstruït no són un original custodiat. El seu CLI de trial connecta a les
+dues BD fins i tot sense `--execute-dev`: no és una ordre offline executable
+en aquest encàrrec. No s'ha invocat cap CLI, writer o servei propietari.
+
+Les 73 proves PHP pures del dossier 17 són resultats declarats pel propietari;
+no s'han executat en aquesta revisió. Aquell mateix dossier deixa MySQL 8 i
+integració material pendents. Aquesta actualització acredita lectura de fonts,
+pins i correcció de metadades; cap SQL a BD reals, perfil nou, dada divergent
+aprovada, efecte fiscal, activació, desplegament o merge.

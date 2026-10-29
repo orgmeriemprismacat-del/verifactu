@@ -3,6 +3,19 @@
 [Matriu dels 88 pendents](MIGRACIO-SIF-EFECTES-88-PENDENTS-2026-10-29.md) ·
 [Procediment consolidat](MIGRACIO-PROCEDIMENT-CONSOLIDAT-2026-10-29.md).
 
+**Actualització vigent15:** la matriu referencia també el
+[prefix delimitat implementat al mateix MigrationRunner](MIGRACIO-SIF-PREFIX-CANONIC-RECUPERACIO-2026-10-29.md).
+**SUPERADA PARCIALMENT** la conclusió antiga de manca de recuperació: hi ha
+recuperació additiva dels primers1–3 fitxers provada localment, i ampliació
+implementada als additius4–7 i al backfill tècnic d’identitat8. Només admet
+governança buida, singleton inicial i objectes absents o exactes. No executa
+DROP, UPDATE de pointer o seeds; el8 inclou INSERT tècnic des d’identitats
+existents, diferent d’importar factures. El màxim actual és8, no9. El suport
+nou no altera els efectes literals dels88 SQL originals ni qualifica els
+altres80 fitxers. L’assaig integrat final58→66 i les429 proves Python són correctes, amb
+límits de restauració de dades/triggers detallats a l’evidència final15. La matriu continua
+sense autoritzar aplicació real i no infereix el propietari dels65 UNKNOWN.
+
 La continuació de #1410 concreta la revisió per fitxer de l'acord08. No substitueix
 `MigrationRunner`, els guards, l'inventari Python o el manifest estructural
 existents, ni amplia l'autorització d'executar SQL. L'eina nova és
@@ -14,15 +27,17 @@ nou, dades de files, plans executables o aprovacions funcionals.
 La continuació12 actualitza els intervals del guard ampliat i les notes dels
 tres primers pendents. La matriu es regenera amb aquestes proves de codi;
 el preflight nou no acredita routing propietari, recuperació o autorització.
-Els66 fitxers sense propietat acreditada i el prefix executable zero es
-conserven. [Controls del primer bloc](MIGRACIO-SIF-PREFLIGHT-PRIMER-BLOC-2026-10-29.md).
+En aquell tall12 es conservaven66 fitxers sense propietat acreditada i el
+prefix literal zero; les actualitzacions14/15 següents en delimiten la vigència.
+[Controls del primer bloc](MIGRACIO-SIF-PREFLIGHT-PRIMER-BLOC-2026-10-29.md).
 
 **Actualització14:** supera les xifres de routing i el buit d'outbox d'aquell
 tall12, sense reetiquetar-ne les proves. La procedència documental UC013 del
 prelude estàtic està acreditada:23 fitxers amb routing i65 UNKNOWN. El guard
 existent es crida ara per als dos preludes i el fitxer històric posterior,
-també als inspectors quan un d'ells és el primer pendent. El prefix autoritzat
-continua zero. [Assaig i límits dels controls seleccionats](../05-proves-i-evidencies/MIGRACIO-SIF-OUTBOX-PREFLIGHT-PRELUDE-2026-10-29.md).
+també als inspectors quan un d’ells és el primer pendent. El prefix literal
+dels SQL originals continuava zero; aquesta correcció14 no implementava la
+recuperació15. [Assaig i límits dels controls seleccionats](../05-proves-i-evidencies/MIGRACIO-SIF-OUTBOX-PREFLIGHT-PRELUDE-2026-10-29.md).
 
 ## Què reutilitza i què afegeix
 
@@ -66,9 +81,14 @@ normalitzacions UC010 de singleton, estat de declaració i lock legacy, i el
 backfill d'identitat UC011. Un UPDATE dins un trigger no s'ha classificat com
 un altre backfill executat per importar història.
 
-El primer pendent conté `ALTER TABLE ... DROP CHECK`: el prefix canònic
-autoritzat continua sent **zero fitxers**. El compositor no salta aquest fitxer,
-no desactiva seeds i no registra DDL parcial com a migració completa.
+El primer pendent conté `ALTER TABLE ... DROP CHECK`: el prefix dels SQL
+originals executats literalment sota la prohibició de DROP continua sent
+**zero fitxers**. És una dada diferent del suport additiu delimitat15, que
+arriba a vuit fitxers sota les precondicions estrictes descrites, incloent
+el backfill tècnic d’identitat8. L’assaig anterior de tres no acredita
+automàticament el recorregut ampliat. El
+compositor no executa aquell suport, salta fitxers, desactiva seeds o registra
+DDL parcial com a migració completa.
 
 S'ha identificat un risc addicional d'ordre i col·lació: el pas 42 crea l'outbox
 amb UUID `utf8mb4_unicode_ci`, abans del pas 43 que hereta la col·lació del pare.
@@ -81,10 +101,19 @@ registrats pel runner. Els controls són seleccionats, sense provar equivalènci
 completa de CHECK/defaults/prefixos d'índex/triggers/índex del pare o concurrència
 DDL. No se'n deriva una ruta general de recuperació.
 
-La recuperació de tots 88 fitxers segueix pendent de revisió i assaig. El guard
-fund-scope només contempla el seu ALTER complet exacte; això no és un mecanisme
-general d'adopció. El ledger es registra després del fitxer sencer i MySQL DDL
-fa commits implícits. Cap script nou genera un rollback/replay automàtic.
+La recuperació global dels88 fitxers segueix pendent: el nou executor15 només
+té el primer bloc de tres provat en l’estat buit inicial i una ampliació
+implementada fins al8, amb assaig integrat nou pendent d’acreditar. La resta80
+no té fallback en aquesta modalitat: encara és feina de desenvolupament i
+qualificació dins #1410. El pas8 de claims/identitat legacy és backfill de
+#1410, diferent de l’importador fiscal de #870; reutilitza el preflight
+classificador existent i disposa d’un guard de recuperació focal provat.
+Els58 `requires_review=false` del report estàtic tampoc són58 execucions
+provades. [Ruta pendent i substitucions concretes de triggers](MIGRACIO-SIF-RUTA-PENDENT-RESOLUCIO-TRIGGERS-2026-10-29.md). El guard fund-scope només contempla el seu
+ALTER complet exacte; aquest precedent no és una adopció genèrica. El ledger
+es registra després del fitxer sencer i MySQL DDL fa commits implícits. La
+represa15 revalida el contracte físic complet abans del registre, sense
+fabricar entrades, substituir objectes divergents o generar un rollback.
 
 ## Reproducció offline
 
@@ -107,9 +136,15 @@ python3 scripts/migration/4bd-2026-10-29/sif_dev/prepare_execution_effect_matrix
 
 Les sortides han de ser noves; no se sobreescriu una revisió prèvia. Exit 0 vol
 dir inventari produït, **no GO d'execució**; exit 2 indica entrada o procedència
-bloquejada. El JSON manté `application_allowed=false`,
+bloquejada. El camp de metadades nou `bounded_recovery_mode` identifica el
+límit tècnic desenvolupat i les
+referències de codi/guard. No modifica el recompte d’efectes originals, la
+qualificació actual del destí o l’autoritat de la matriu.
+El JSON manté `application_allowed=false`,
 `ledger_adoption_allowed=false`, `semantic_effects_approved=false`,
-`partial_failure_recovery_proven=false` i certificació global false.
+`partial_failure_recovery_proven=false` i certificació global false. Aquests
+camps són globals; no neguen l’assaig
+acotat del primer bloc, que té la seva evidència separada.
 
 ## Proves executades
 
@@ -120,6 +155,14 @@ dependència tardana no autoritzada i preservació d'una sortida prèvia.
 També rebutgen snapshots/notes alterats en un checkout comparat, SQL canònic nou
 i canvis de bytes en una font de les58 migracions aplicades inicials.
 
-No s'ha executat SQL, MySQL, seed, importació, ledger, activació, desplegament o
-merge per aquesta eina. La cobertura dels fitxers no és aprovació dels seus
+La nova recuperació s’ha assajat separadament en MySQL8.0.40:95 taules del
+snapshot,58 registres de ledger restaurats fidelment i tres nous registres
+només pel runner, singleton intacte, interrupció/represa i replay CLI amb
+zero registres nous. No restaura totes les dades SIF ni els triggers originals
+i no acredita el hosting. Aquest resultat no converteix les12 proves de la
+matriu en proves SQL.
+
+No s’ha executat SQL, MySQL, seed, importació, ledger, activació, desplegament o
+merge per aquesta eina de composició. La cobertura dels fitxers no és
+aprovació dels seus
 efectes complets ni un procediment SIF executable ja resolt.

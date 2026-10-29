@@ -1,0 +1,318 @@
+<?php
+declare(strict_types=1);
+
+namespace Prisma\Sif\Database;
+
+/** Closed, SELECT-only qualification of four immutable additive prefix files. */
+final class StructureAdditivePrefixGuard
+{
+    private const SOURCES = [
+        '2026_10_04_000033_serialize_usoc_validation_by_inscription.sql' => 'f0fe7e85a596e111d64f1a68ab835b0390027c2f9fd95e9e5eee7d8c938358aa',
+        '2026_10_08_000001_add_aeat_attempt_release_id.sql' => 'd90ede3d48f167cf498c61ae54e479f9c3bc77980a90fb173619b42719038bd9',
+        '2026_10_08_000001_add_debt_claim_case.sql' => '07768d268f5ce2477b9ed9d3cd61b4f5192ab32ee53677fb32dee153c389878b',
+        '2026_10_08_000001_guard_active_usoc_course_change.sql' => '90a34d9fe5deef281ec0b2476b53e171eb07bc00035493520a46e9e407e8ae86',
+    ];
+
+    public static function supports(string $migrationFile): bool
+    { return isset(self::SOURCES[$migrationFile]); }
+
+    public function executionSql(\PDO $db, string $file): string
+    {
+        $actions = $this->actions($db, $file);
+        return $actions === [] ? 'DO 0' : implode("\n\n", $actions);
+    }
+
+    public function assertAfter(\PDO $db, string $file): void
+    {
+        $this->need($this->actions($db, $file) === [],
+            'complete physical contract is not present; no canonical ledger record permitted');
+    }
+
+    private function actions(\PDO $db, string $file): array
+    {
+        $name = basename($file);
+        $this->need(self::supports($name) && is_file($file) && !is_link($file), 'unsupported source');
+        $source = file_get_contents($file);
+        $this->need(is_string($source) && hash_equals(self::SOURCES[$name], hash('sha256', $source)),
+            'immutable source changed');
+        $lines = explode("\n", $source);
+        $fragment = static fn (int $first, int $last): string =>
+            trim(implode("\n", array_slice($lines, $first - 1, $last - $first + 1)));
+        if ($name === '2026_10_08_000001_add_debt_claim_case.sql') return $this->debt($db, $fragment);
+
+        $validation = $name === '2026_10_04_000033_serialize_usoc_validation_by_inscription.sql';
+        $aeat = $name === '2026_10_08_000001_add_aeat_attempt_release_id.sql';
+        $table = $validation ? 'usoc_validation_decision' : ($aeat ? 'aeat_submission_attempt' : 'usoc_lifecycle_execution');
+        // The two legacy USOC dumps spell out each existing text column's
+        // unicode_ci collation but omit the table default. Their canonical ADD
+        // inherits that default. Qualify only the two observed MySQL8 defaults;
+        // never convert an existing column or rewrite the immutable ADD.
+        $tableCollation = $this->table($db, $table, false,
+            $aeat ? ['utf8mb4_unicode_ci'] : ['utf8mb4_unicode_ci','utf8mb4_0900_ai_ci']);
+        $this->noTriggers($db, [$table]);
+        $columns = $this->columns($db, $table);
+        $base = $aeat ? ['ENVIRONMENT'=>['varchar(20)','NO'], 'ENDPOINT_CODE'=>['varchar(80)','NO']]
+            : ['ID_INSC'=>['bigint','NO'], 'STATE'=>['varchar(30)','NO']];
+        if (!$validation && !$aeat) $base += ['IDPAG'=>['bigint','NO'], 'OPERATION'=>['varchar(30)','NO']];
+        foreach ($base as $column => [$type,$nullable]) {
+            $this->need(isset($columns[$column]), 'base column absent: '.$table.'.'.$column);
+            $this->column($columns[$column], $column, $type, $nullable);
+        }
+        if ($validation) {
+            $column = 'ACTIVE_ID_INSC'; $type = 'bigint'; $index = 'uq_usoc_validation_active_inscription';
+            $expression = "(case when (`STATE` = _utf8mb4'REQUESTED') then `ID_INSC` else NULL end)";
+            $this->zero($db, "SELECT COUNT(*) FROM (SELECT ID_INSC FROM usoc_validation_decision
+                WHERE STATE='REQUESTED' GROUP BY ID_INSC HAVING COUNT(*)>1) AS conflicting_keys",
+                'duplicate requested inscription keys');
+        } elseif ($aeat) {
+            $column = 'RELEASE_ID'; $type = 'varchar(128)'; $index = 'idx_aeat_attempt_release'; $expression = '';
+        } else {
+            $column = 'ACTIVE_COURSE_CHANGE_KEY'; $type = 'varchar(100)'; $index = 'uq_usoc_lifecycle_active_course_change';
+            $expression = "(case when ((`OPERATION` = _utf8mb4'COURSE_CHANGE') and (`STATE` in (_utf8mb4'REQUESTED',_utf8mb4'REVIEW_REQUIRED'))) then concat(`ID_INSC`,_utf8mb4':',`IDPAG`) else NULL end)";
+            $this->zero($db, "SELECT COUNT(*) FROM (SELECT CONCAT(ID_INSC, ':', IDPAG) AS ACTIVE_KEY
+                FROM usoc_lifecycle_execution WHERE OPERATION='COURSE_CHANGE'
+                AND STATE IN ('REQUESTED','REVIEW_REQUIRED') GROUP BY ACTIVE_KEY HAVING COUNT(*)>1) AS conflicting_keys",
+                'duplicate active course-change keys');
+        }
+        $present = isset($columns[$column]);
+        if ($present) {
+            $this->column($columns[$column], $column, $type, 'YES', null,
+                $aeat ? '' : 'STORED GENERATED', $expression, $tableCollation);
+            $expectedOrdinal = $aeat ? $columns['ENDPOINT_CODE']['ORDINAL_POSITION'] + 1 : count($columns);
+            $this->need($columns[$column]['ORDINAL_POSITION'] === $expectedOrdinal, 'new column ordinal differs');
+        }
+        $indexes = $this->indexes($db, $table);
+        $indexed = isset($indexes[$index]);
+        if ($indexed) $this->index($indexes[$index], $index, $aeat ? ['ENVIRONMENT','RELEASE_ID'] : [$column], !$aeat);
+        $this->need(!$indexed || $present, 'index exists without its required column');
+        if ($validation && $present && $indexed) {
+            $this->need((new UsocValidationSerializationSchemaInspector())->inspect($db)['ready'] === true,
+                'existing serialization inspector rejects final contract');
+        }
+        $clauses = [];
+        if (!$present) {
+            $clauses[] = rtrim($fragment(2, $validation ? 5 : ($aeat ? 2 : 10)), ',');
+        }
+        if (!$indexed) $clauses[] = rtrim($fragment($validation ? 6 : ($aeat ? 3 : 11), $validation ? 6 : ($aeat ? 3 : 11)), ';');
+        return $clauses === [] ? [] : ["ALTER TABLE $table\n    ".implode(",\n    ", $clauses).';'];
+    }
+
+    private function debt(\PDO $db, \Closure $fragment): array
+    {
+        $this->table($db, 'factura', false);
+        $this->noTriggers($db, ['factura','debt_claim_case','debt_claim_event']);
+        $parent = $this->columns($db, 'factura');
+        $this->need(isset($parent['UUID_FACTURA']), 'invoice parent UUID absent');
+        $this->column($parent['UUID_FACTURA'], 'UUID_FACTURA', 'char(36)', 'NO');
+        $unique = false;
+        foreach ($this->indexes($db, 'factura') as $name => $rows) {
+            if (count($rows) === 1 && $rows[0]['COLUMN_NAME'] === 'UUID_FACTURA' && $rows[0]['NON_UNIQUE'] === 0) {
+                $this->index($rows, $name, ['UUID_FACTURA'], true); $unique = true;
+            }
+        }
+        $this->need($unique, 'invoice UUID parent has no exact full visible unique key');
+        $actions = [];
+        $casePresent = $this->table($db, 'debt_claim_case', true);
+        $eventPresent = $this->table($db, 'debt_claim_event', true);
+        $this->need(!$eventPresent || $casePresent, 'event exists without its case parent');
+        foreach (['debt_claim_case'=>[$casePresent,5,42], 'debt_claim_event'=>[$eventPresent,44,80]] as $table => [$present,$start,$end]) {
+            if ($present) $this->debtTable($db, $table);
+            else {
+                $names = $table === 'debt_claim_case'
+                    ? ['fk_debt_claim_invoice','chk_debt_claim_state','chk_debt_claim_stage']
+                    : ['fk_debt_claim_event_case','chk_debt_claim_event_type','chk_debt_claim_event_stage','chk_debt_claim_event_result'];
+                $in = implode(',', array_fill(0, count($names), '?'));
+                $this->need($this->rows($db, "SELECT CONSTRAINT_NAME FROM information_schema.TABLE_CONSTRAINTS
+                    WHERE CONSTRAINT_SCHEMA=DATABASE() AND CONSTRAINT_NAME IN ($in)", $names) === [],
+                    'constraint name collision before CREATE');
+                $actions[] = $fragment($start, $end);
+            }
+        }
+        return $actions;
+    }
+
+    private function debtTable(\PDO $db, string $table): void
+    {
+        $case = $table === 'debt_claim_case';
+        $spec = $case ? [
+            'UUID_CASE'=>['char(36)','NO'], 'OPEN_CASE_KEY'=>['varchar(220)','YES'],
+            'SOURCE_TYPE'=>['varchar(40)','NO'], 'SOURCE_ID'=>['varchar(120)','NO'],
+            'UUID_FACTURA'=>['char(36)','YES'], 'PAYER_TYPE'=>['varchar(30)','YES'],
+            'PAYER_KEY_HASH'=>['char(64)','YES'], 'STATE'=>['varchar(30)','NO'],
+            'CURRENT_STAGE'=>['varchar(30)','NO'], 'POLICY_VERSION'=>['varchar(40)','NO'],
+            'REASON_CODE'=>['varchar(80)','NO'], 'CORRELATION_ID'=>['varchar(120)','NO'],
+            'LAST_NOTICE_AT'=>['datetime(6)','YES'], 'NEXT_ACTION_AT'=>['datetime(6)','YES'],
+            'ACTOR_ID'=>['varchar(120)','NO'], 'ACTOR_ROLES'=>['varchar(500)','YES'],
+            'LOCK_VERSION'=>['bigint','NO','1'],
+            'CREATED_AT'=>['datetime(6)','NO','CURRENT_TIMESTAMP(6)','DEFAULT_GENERATED'],
+            'UPDATED_AT'=>['datetime(6)','NO','CURRENT_TIMESTAMP(6)','DEFAULT_GENERATED on update CURRENT_TIMESTAMP(6)'],
+            'CLOSED_AT'=>['datetime(6)','YES'],
+        ] : [
+            'UUID_EVENT'=>['char(36)','NO'], 'UUID_CASE'=>['char(36)','NO'],
+            'IDEMPOTENCY_KEY'=>['varchar(180)','NO'], 'REQUEST_ID'=>['varchar(120)','NO'],
+            'EVENT_TYPE'=>['varchar(40)','NO'], 'STAGE'=>['varchar(30)','NO'], 'RESULT'=>['varchar(30)','NO'],
+            'PAYLOAD_HASH'=>['char(64)','NO'], 'PAYLOAD_JSON'=>['json','NO'], 'RESULT_JSON'=>['json','YES'],
+            'ACTOR_ID'=>['varchar(120)','NO'], 'ACTOR_ROLE'=>['varchar(100)','YES'],
+            'SOURCE_CHANNEL'=>['varchar(30)','NO'], 'CORRELATION_ID'=>['varchar(120)','NO'],
+            'OCCURRED_AT'=>['datetime(6)','NO'], 'COMPLETED_AT'=>['datetime(6)','YES'],
+            'RECORDED_AT'=>['datetime(6)','NO','CURRENT_TIMESTAMP(6)','DEFAULT_GENERATED'],
+        ];
+        $columns = $this->columns($db, $table);
+        $this->need(array_keys($columns) === array_keys($spec), 'debt table column set/order differs: '.$table);
+        $ordinal = 0;
+        foreach ($spec as $name => $definition) {
+            $this->column($columns[$name], $name, ...$definition);
+            $this->need($columns[$name]['ORDINAL_POSITION'] === ++$ordinal, 'debt column ordinal differs');
+        }
+        $indexSpec = $case ? [
+            'PRIMARY'=>[true,['UUID_CASE']], 'OPEN_CASE_KEY'=>[true,['OPEN_CASE_KEY']],
+            'idx_debt_claim_source'=>[false,['SOURCE_TYPE','SOURCE_ID','STATE']],
+            'idx_debt_claim_invoice'=>[false,['UUID_FACTURA','STATE']],
+            'idx_debt_claim_next_action'=>[false,['STATE','NEXT_ACTION_AT']],
+            'idx_debt_claim_correlation'=>[false,['CORRELATION_ID']],
+        ] : [
+            'PRIMARY'=>[true,['UUID_EVENT']], 'IDEMPOTENCY_KEY'=>[true,['IDEMPOTENCY_KEY']],
+            'idx_debt_claim_event_case'=>[false,['UUID_CASE','RECORDED_AT']],
+            'idx_debt_claim_event_result'=>[false,['RESULT','RECORDED_AT']],
+            'idx_debt_claim_event_request'=>[false,['REQUEST_ID']],
+            'idx_debt_claim_event_correlation'=>[false,['CORRELATION_ID']],
+        ];
+        $indexes = $this->indexes($db, $table);
+        $keys = array_keys($indexes); $wanted = array_keys($indexSpec); sort($keys); sort($wanted);
+        $this->need($keys === $wanted, 'debt table index set differs');
+        foreach ($indexSpec as $name => [$unique,$parts]) $this->index($indexes[$name], $name, $parts, $unique);
+        $fkName = $case ? 'fk_debt_claim_invoice' : 'fk_debt_claim_event_case';
+        $foreign = $this->rows($db, "SELECT k.CONSTRAINT_NAME,k.COLUMN_NAME,k.ORDINAL_POSITION,
+            k.POSITION_IN_UNIQUE_CONSTRAINT,k.REFERENCED_TABLE_NAME,k.REFERENCED_COLUMN_NAME,
+            (k.REFERENCED_TABLE_SCHEMA=DATABASE()) AS SAME_SCHEMA,r.UPDATE_RULE,r.DELETE_RULE,r.MATCH_OPTION
+            FROM information_schema.KEY_COLUMN_USAGE k JOIN information_schema.REFERENTIAL_CONSTRAINTS r
+            ON r.CONSTRAINT_SCHEMA=k.CONSTRAINT_SCHEMA AND r.TABLE_NAME=k.TABLE_NAME AND r.CONSTRAINT_NAME=k.CONSTRAINT_NAME
+            WHERE k.TABLE_SCHEMA=DATABASE() AND k.TABLE_NAME=? AND k.REFERENCED_TABLE_NAME IS NOT NULL", [$table]);
+        $this->need(count($foreign) === 1, 'debt table FK set differs');
+        $fk = $foreign[0];
+        $this->need($fk === [
+            'CONSTRAINT_NAME'=>$fkName, 'COLUMN_NAME'=>$case ? 'UUID_FACTURA' : 'UUID_CASE',
+            'ORDINAL_POSITION'=>1, 'POSITION_IN_UNIQUE_CONSTRAINT'=>1,
+            'REFERENCED_TABLE_NAME'=>$case ? 'factura' : 'debt_claim_case',
+            'REFERENCED_COLUMN_NAME'=>$case ? 'UUID_FACTURA' : 'UUID_CASE', 'SAME_SCHEMA'=>1,
+            'UPDATE_RULE'=>'NO ACTION','DELETE_RULE'=>'NO ACTION','MATCH_OPTION'=>'NONE',
+        ], 'debt FK target/actions differ');
+        $checks = $case ? [
+            'chk_debt_claim_state'=>"(`STATE` in (_utf8mb4'OPEN',_utf8mb4'PAUSED',_utf8mb4'REVIEW_REQUIRED',_utf8mb4'CLOSED'))",
+            'chk_debt_claim_stage'=>"(`CURRENT_STAGE` in (_utf8mb4'FIRST',_utf8mb4'COURSE_END',_utf8mb4'FINAL',_utf8mb4'DEFAULTER'))",
+        ] : [
+            'chk_debt_claim_event_type'=>"(`EVENT_TYPE` in (_utf8mb4'NOTICE',_utf8mb4'PAYMENT_LINK',_utf8mb4'CASE_STATE'))",
+            'chk_debt_claim_event_stage'=>"(`STAGE` in (_utf8mb4'FIRST',_utf8mb4'COURSE_END',_utf8mb4'FINAL',_utf8mb4'DEFAULTER'))",
+            'chk_debt_claim_event_result'=>"(`RESULT` in (_utf8mb4'REQUESTED',_utf8mb4'APPLIED',_utf8mb4'FAILED',_utf8mb4'REVIEW_REQUIRED'))",
+        ];
+        $rows = $this->rows($db, "SELECT t.CONSTRAINT_NAME,t.ENFORCED,c.CHECK_CLAUSE
+            FROM information_schema.TABLE_CONSTRAINTS t JOIN information_schema.CHECK_CONSTRAINTS c
+            ON c.CONSTRAINT_SCHEMA=t.CONSTRAINT_SCHEMA AND c.CONSTRAINT_NAME=t.CONSTRAINT_NAME
+            WHERE t.TABLE_SCHEMA=DATABASE() AND t.TABLE_NAME=? AND t.CONSTRAINT_TYPE='CHECK'", [$table]);
+        $this->need(count($rows) === count($checks), 'debt CHECK set differs');
+        foreach ($rows as $row) {
+            $name = $row['CONSTRAINT_NAME'];
+            $this->need(isset($checks[$name]) && $row['ENFORCED'] === 'YES'
+                && $this->expression($row['CHECK_CLAUSE'], $checks[$name]), 'debt CHECK differs: '.$name);
+            unset($checks[$name]);
+        }
+    }
+
+    private function table(\PDO $db, string $table, bool $optional,
+        array $collations = ['utf8mb4_unicode_ci']): string|false
+    {
+        $rows = $this->rows($db, 'SELECT TABLE_TYPE,ENGINE,TABLE_COLLATION,CREATE_OPTIONS,TABLE_COMMENT
+            FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?', [$table]);
+        if ($optional && $rows === []) return false;
+        $this->need(count($rows) === 1 && in_array($rows[0]['TABLE_COLLATION'] ?? null, $collations, true),
+            'unknown table default collation: '.$table);
+        $this->need($rows === [['TABLE_TYPE'=>'BASE TABLE','ENGINE'=>'InnoDB','TABLE_COLLATION'=>$rows[0]['TABLE_COLLATION'],
+            'CREATE_OPTIONS'=>'','TABLE_COMMENT'=>'']], 'unknown table engine/collation/options: '.$table);
+        return $rows[0]['TABLE_COLLATION'];
+    }
+
+    private function noTriggers(\PDO $db, array $tables): void
+    {
+        (new DirectTriggerMetadataVisibility())->assertForTables($db, $tables, true);
+        $in = implode(',', array_fill(0, count($tables), '?'));
+        $this->need($this->rows($db, "SELECT TRIGGER_NAME FROM information_schema.TRIGGERS
+            WHERE TRIGGER_SCHEMA=DATABASE() AND EVENT_OBJECT_TABLE IN ($in)", $tables) === [],
+            'existing trigger requires separate qualification');
+    }
+
+    private function columns(\PDO $db, string $table): array
+    {
+        $result = [];
+        foreach ($this->rows($db, 'SELECT COLUMN_NAME,COLUMN_TYPE,IS_NULLABLE,COLUMN_DEFAULT,EXTRA,
+            GENERATION_EXPRESSION,CHARACTER_SET_NAME,COLLATION_NAME,COLUMN_COMMENT,ORDINAL_POSITION
+            FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? ORDER BY ORDINAL_POSITION', [$table]) as $row) {
+            $this->need(!isset($result[$row['COLUMN_NAME']]), 'duplicate column metadata');
+            $result[$row['COLUMN_NAME']] = $row;
+        }
+        return $result;
+    }
+
+    private function column(array $row, string $name, string $type, string $nullable,
+        ?string $default = null, string $extra = '', string $expression = '',
+        string $textCollation = 'utf8mb4_unicode_ci'): void
+    {
+        $text = str_starts_with($type, 'varchar(') || str_starts_with($type, 'char(');
+        $actualDefault = $row['COLUMN_DEFAULT'] ?? null;
+        $defaults = $default === 'CURRENT_TIMESTAMP(6)' ? ['CURRENT_TIMESTAMP(6)','current_timestamp(6)'] : [$default];
+        $this->need(array_keys($row) === ['COLUMN_NAME','COLUMN_TYPE','IS_NULLABLE','COLUMN_DEFAULT','EXTRA',
+            'GENERATION_EXPRESSION','CHARACTER_SET_NAME','COLLATION_NAME','COLUMN_COMMENT','ORDINAL_POSITION']
+            && $row['COLUMN_NAME'] === $name && $row['COLUMN_TYPE'] === $type && $row['IS_NULLABLE'] === $nullable
+            && in_array($actualDefault, $defaults, true) && strtolower($row['EXTRA']) === strtolower($extra)
+            && $this->expression($row['GENERATION_EXPRESSION'], $expression)
+            && $row['CHARACTER_SET_NAME'] === ($text ? 'utf8mb4' : null)
+            && $row['COLLATION_NAME'] === ($text ? $textCollation : null) && $row['COLUMN_COMMENT'] === ''
+            && is_int($row['ORDINAL_POSITION']) && $row['ORDINAL_POSITION'] >= 1,
+            'column definition differs: '.$name);
+    }
+
+    private function indexes(\PDO $db, string $table): array
+    {
+        $result = [];
+        foreach ($this->rows($db, 'SELECT INDEX_NAME,NON_UNIQUE,SEQ_IN_INDEX,COLUMN_NAME,SUB_PART,COLLATION,
+            INDEX_TYPE,IS_VISIBLE,EXPRESSION,INDEX_COMMENT,PACKED FROM information_schema.STATISTICS
+            WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? ORDER BY INDEX_NAME,SEQ_IN_INDEX', [$table]) as $row) {
+            $result[$row['INDEX_NAME']][] = $row;
+        }
+        return $result;
+    }
+
+    private function index(array $rows, string $name, array $columns, bool $unique): void
+    {
+        $expected = [];
+        foreach ($columns as $i => $column) $expected[] = ['INDEX_NAME'=>$name,'NON_UNIQUE'=>$unique ? 0 : 1,
+            'SEQ_IN_INDEX'=>$i+1,'COLUMN_NAME'=>$column,'SUB_PART'=>null,'COLLATION'=>'A','INDEX_TYPE'=>'BTREE',
+            'IS_VISIBLE'=>'YES','EXPRESSION'=>null,'INDEX_COMMENT'=>'','PACKED'=>null];
+        $this->need($rows === $expected, 'index definition differs: '.$name);
+    }
+
+    private function expression(mixed $actual, string $expected): bool
+    {
+        // Only closed native quote-boundary serialization variants are accepted.
+        return is_string($actual) && in_array($actual, [$expected,str_replace("'", "\\'", $expected)], true);
+    }
+
+    private function zero(\PDO $db, string $sql, string $message): void
+    {
+        $rows = $this->rows($db, $sql);
+        $this->need(count($rows) === 1 && count($rows[0]) === 1
+            && in_array(array_values($rows[0])[0], [0,'0'], true), $message);
+    }
+
+    private function rows(\PDO $db, string $sql, array $params = []): array
+    {
+        $statement = $db->prepare($sql);
+        $this->need($statement instanceof \PDOStatement && $statement->execute($params) === true, 'metadata query failed');
+        $rows = $statement->fetchAll(\PDO::FETCH_ASSOC);
+        $this->need(is_array($rows) && array_is_list($rows), 'metadata result is not qualified');
+        foreach ($rows as $row) $this->need(is_array($row), 'metadata row is not qualified');
+        return $rows;
+    }
+
+    private function need(bool $condition, string $reason): void
+    { if (!$condition) throw new \RuntimeException('SIF additive prefix REVIEW: '.$reason); }
+}

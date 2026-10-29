@@ -274,7 +274,14 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
         'reconcile_administrative_invoice_history.py','prepare_uc011_existing_lineage_projection.py',
         '../../../sif/src/Database/SifUnregisteredDashboardSchemaGuard.php',
         '../../../sif/src/Database/DirectTriggerMetadataVisibility.php',
-        '../../../sif/src/Database/Uc010MigrationSafetyGuard.php')
+        '../../../sif/src/Database/Uc010MigrationSafetyGuard.php',
+        '../../../sif/src/Database/MigrationRunner.php',
+        '../../../sif/src/Database/StructureMigrationPlan.php',
+        '../../../sif/scripts/apply-structure-migration-prefix.php',
+        '../../../sif/src/Database/StructureAdditivePrefixGuard.php',
+        '../../../sif/src/Database/UsocValidationSerializationSchemaInspector.php',
+        '../../../sif/src/Database/HistoricalInvoiceIdentityMigrationRecoveryGuard.php',
+        '../../../sif/src/Service/HistoricalInvoiceLegacyCoveragePreflight.php')
     tracked=[HERE/name for name in implementation_names]
     implementation={str(path.relative_to(HERE)):commercial.sha256(path) for path in tracked}
     contract_names=('web_schema_contract.json','intra_schema_contract.json','data_transformations.json',
@@ -392,6 +399,24 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
         summary['commercial_history_source']=reports['commercial_history_source']
         summary['commercial_history_target']=reports['commercial_history_target']
         summary['sif_pending_migrations']=reports['sif_plan']['pending_migration_count']
+        summary['sif_structure_prefix_handoff']={
+            'canonical_runner':'sif/src/Database/MigrationRunner.php',
+            'canonical_entrypoint':'sif/scripts/apply-structure-migration-prefix.php',
+            'reviewed_source_plan':'sif_pending_plan.json',
+            'reviewed_source_plan_sha256':commercial.sha256(output/'sif_pending_plan.json'),
+            'source_plan_first_candidates':[
+                {'migration_file':row['migration_file'],'sha256':row['sha256']}
+                for row in reports['sif_plan']['files'][:8]],
+            'maximum_implemented_recovery_prefix':8,
+            'implemented_scope':'FIRST_EIGHT_QUALIFIED_PREFIX_WITH_TECHNICAL_IDENTITY_BACKFILL',
+            'includes_qualified_technical_identity_backfill':True,
+            'invoice_importer_or_fiscal_writer_included':False,
+            'runtime_qualification_required':True,
+            'live_target_preflight_performed':False,
+            'requires_fresh_private_prefix_review_on_current_target':True,
+            'ordinary_migrate_does_not_use_this_mode':True,
+            'seeds_executed':False,'canonical_runner_invoked':False,
+            'all_pending_files_supported':False,'application_allowed':False}
         summary['uc011_implementation_limits']={
             'owner_pr':870,
             'adapter_source_sha256':reports['invoice_material']['owner_adapter']['source_sha256'],

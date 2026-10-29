@@ -25,6 +25,11 @@ final class MigrationRunner
 
     public function migrate(\PDO $db): array
     {
+        return $this->withMigrationLock($db, fn (): array => $this->migrateLocked($db));
+    }
+
+    private function withMigrationLock(\PDO $db, callable $operation): array
+    {
         // The advisory lock is scoped to one MySQL schema, not to an
         // application worker or deployment process.
         $database = trim((string) $db->query('SELECT DATABASE()')->fetchColumn());
@@ -40,7 +45,7 @@ final class MigrationRunner
         }
 
         try {
-            return $this->migrateLocked($db);
+            return $operation();
         } finally {
             $release = $db->prepare('SELECT RELEASE_LOCK(?)');
             $release->execute([$lockName]);
@@ -59,12 +64,7 @@ final class MigrationRunner
         $applied = $db->query('SELECT MIGRATION_FILE, SHA256 FROM sif_schema_migration')->fetchAll(\PDO::FETCH_KEY_PAIR);
         $files = $this->files();
         // Validate the entire ledger before running any pending DDL.
-        foreach ($applied as $name => $hash) {
-            $path = $this->databaseDir . '/migrations/' . $name;
-            if (!in_array($path, $files, true) || !hash_equals($hash, hash_file('sha256', $path))) {
-                throw new \RuntimeException("Applied migration {$name} is missing or has changed; create a new additive migration instead.");
-            }
-        }
+        $this->validateAppliedMigrations($applied, $files);
         $tablesBefore = $db->query(
             'SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()'
         )->fetchAll(\PDO::FETCH_COLUMN);
@@ -121,11 +121,392 @@ final class MigrationRunner
             if (WebInvoiceRelationOutboxMigrationGuard::handles($name)) {
                 (new WebInvoiceRelationOutboxMigrationGuard())->assertAfter($db);
             }
-            $record->execute([$name, hash_file('sha256', $file)]);
+            $this->recordCanonicalMigration($record, $name, $file);
             $messages[] = "Migrated {$name}";
         }
         $this->seed($db);
         return $messages;
+    }
+
+    /**
+     * SELECT-only review of an explicitly bounded prefix of the ORIGINAL plan.
+     * Already applied prefix entries remain selected on replay: the window never
+     * slides forward into a later migration. No seeds or ledger writes occur.
+     */
+    public function planStructurePrefix(\PDO $db, string $reviewedPlanPath, string $expectedPlanSha256,
+        string $expectedSchema, string $expectedServerUuid, int $limit): array
+    {
+        [$plan, $canonical] = $this->structurePrefixInputs($reviewedPlanPath, $expectedPlanSha256, $limit);
+        $target = $this->structureTarget($db, $expectedSchema, $expectedServerUuid);
+        $sessionContract = $target['session_contract'];
+        unset($target['session_contract']);
+        $applied = $this->structureLedger($db, $canonical);
+        $pendingNames = array_column($plan['files'], 'migration_file');
+        $selected = array_slice($pendingNames, 0, $limit);
+        $baseline = array_diff_key($canonical, array_flip($pendingNames));
+        $this->assertStructureLedgerPosition($applied, $baseline, $selected);
+        $binding = [
+            'format' => 'PRISMA_CANONICAL_SIF_STRUCTURE_PREFIX_BINDING_V1',
+            'reviewed_plan_file_sha256' => $expectedPlanSha256,
+            'target' => $target,
+            'session_contract' => $sessionContract,
+            'inherited_base_table_defaults' => $this->structureInheritedBaseTableDefaults($db, $selected),
+            'canonical_files_sha256' => $canonical,
+            'canonical_seed_files_excluded' => $this->sourceInventory($this->seedFiles()),
+            'baseline_applied_sha256' => $baseline,
+            'selected_files' => array_intersect_key($canonical, array_flip($selected)),
+            'limit' => $limit,
+            'implementation_sha256' => $this->sourceInventory([__FILE__,
+                __DIR__.'/Uc010MigrationSafetyGuard.php', __DIR__.'/DirectTriggerMetadataVisibility.php',
+                __DIR__.'/StructureMigrationPlan.php', __DIR__.'/StructureAdditivePrefixGuard.php',
+                __DIR__.'/UsocValidationSerializationSchemaInspector.php',
+                __DIR__.'/HistoricalInvoiceIdentityMigrationRecoveryGuard.php',
+                dirname(__DIR__).'/Service/HistoricalInvoiceLegacyCoveragePreflight.php']),
+        ];
+        $files = [];
+        foreach ($selected as $name) {
+            $file = $this->databaseDir.'/migrations/'.$name;
+            if (isset($applied[$name])) {
+                $this->assertStructurePrefixAfter($db, $file);
+                $sql = 'DO 0';
+            } else {
+                $sql = $this->structurePrefixSql($db, $file);
+            }
+            $files[] = ['migration_file' => $name, 'canonical_sha256' => $canonical[$name],
+                'already_registered' => isset($applied[$name]),
+                'prepared_sql_sha256' => hash('sha256', $sql),
+                'recovery_action' => $sql === 'DO 0' ? 'EXACT_COMPLETE_NO_DDL'
+                    : (HistoricalInvoiceIdentityMigrationRecoveryGuard::supports($name)
+                        ? 'QUALIFIED_TECHNICAL_IDENTITY_BACKFILL' : 'QUALIFIED_ADDITIVE_RECOVERY')];
+        }
+        // Reading metadata is not execution authority. The immutable binding is
+        // separate from volatile missing/exact object state, so an interrupted
+        // ADD/CREATE may be resumed only through the guard's full proof.
+        return ['format' => 'PRISMA_CANONICAL_SIF_STRUCTURE_PREFIX_REVIEW_V1',
+            'review_binding' => $binding, 'review_binding_sha256' => $this->structureDigest($binding),
+            'files' => $files, 'selected_count' => count($selected),
+            'remaining_selected_count' => count(array_diff($selected, array_keys($applied))),
+            'remaining_unselected_count' => count(array_diff($pendingNames, $selected)),
+            'read_only' => true, 'sql_writes_performed' => false, 'seeds_executed' => false,
+            'application_allowed' => false, 'full_package_certified_complete' => false,
+            'scope' => 'FIRST_EIGHT_QUALIFIED_PREFIX_WITH_TECHNICAL_IDENTITY_BACKFILL',
+            'writers_quiescence_is_operator_declaration_not_a_lock_proof' => true];
+    }
+
+    /** Apply only the bound, contiguous prefix through the canonical ledger. */
+    public function migrateStructurePrefix(\PDO $db, string $reviewedPlanPath, string $expectedPlanSha256,
+        string $expectedSchema, string $expectedServerUuid, int $limit, array $reviewedPrefix,
+        string $confirmation, bool $writersQuiesced): array
+    {
+        if ($confirmation !== 'APPLY_REVIEWED_CANONICAL_SIF_STRUCTURE_PREFIX' || !$writersQuiesced) {
+            throw new \InvalidArgumentException('EXPLICIT_STRUCTURE_PREFIX_CONFIRMATION_AND_QUIESCENCE_REQUIRED');
+        }
+        if ($db->inTransaction()) throw new \RuntimeException('STRUCTURE_PREFIX_REQUIRES_DEDICATED_DDL_SESSION');
+        return $this->withMigrationLock($db, function () use ($db, $reviewedPlanPath, $expectedPlanSha256,
+            $expectedSchema, $expectedServerUuid, $limit, $reviewedPrefix): array {
+            $fresh = $this->planStructurePrefix($db, $reviewedPlanPath, $expectedPlanSha256,
+                $expectedSchema, $expectedServerUuid, $limit);
+            $binding = $fresh['review_binding'];
+            $this->assertReviewedStructurePrefixBinding($reviewedPrefix, $fresh);
+            $record = $db->prepare('INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES (?, ?)');
+            if (!$record instanceof \PDOStatement) throw new \RuntimeException('CANONICAL_MIGRATION_RECORD_UNAVAILABLE');
+            $messages = [];
+            foreach ($binding['selected_files'] as $name => $expectedHash) {
+                // The plan, all source files, implementation, identity and full
+                // ledger are checked again before each irreversible file.
+                $current = $this->planStructurePrefix($db, $reviewedPlanPath, $expectedPlanSha256,
+                    $expectedSchema, $expectedServerUuid, $limit);
+                if ($current['review_binding'] !== $binding) {
+                    throw new \RuntimeException('STRUCTURE_PREFIX_INPUT_CHANGED_BEFORE_FILE');
+                }
+                $file = $this->databaseDir.'/migrations/'.$name;
+                $applied = $this->structureLedger($db, $binding['canonical_files_sha256']);
+                if (isset($applied[$name])) {
+                    $this->assertStructurePrefixAfter($db, $file);
+                    $messages[] = "Skipped {$name} (already applied and physical contract rechecked)";
+                    continue;
+                }
+                $sql = $this->structurePrefixSql($db, $file);
+                if ($db->exec($sql) === false) throw new \RuntimeException('STRUCTURE_PREFIX_DDL_EXECUTION_FAILED');
+                $this->assertStructurePrefixAfter($db, $file);
+                // A source or identity change after DDL must never enter the
+                // ledger. DDL may already be committed; retain for re-review.
+                $after = $this->planStructurePrefix($db, $reviewedPlanPath, $expectedPlanSha256,
+                    $expectedSchema, $expectedServerUuid, $limit);
+                if ($after['review_binding'] !== $binding) {
+                    throw new \RuntimeException('STRUCTURE_PREFIX_INPUT_CHANGED_AFTER_DDL');
+                }
+                $this->recordCanonicalMigration($record, $name, $file, $expectedHash);
+                $kind = HistoricalInvoiceIdentityMigrationRecoveryGuard::supports($name)
+                    ? 'qualified technical identity backfill' : 'qualified additive recovery';
+                $messages[] = "Migrated {$name} ({$kind})";
+            }
+            $postflight = $this->planStructurePrefix($db, $reviewedPlanPath, $expectedPlanSha256,
+                $expectedSchema, $expectedServerUuid, $limit);
+            return ['format' => 'PRISMA_CANONICAL_SIF_STRUCTURE_PREFIX_RESULT_V1',
+                'messages' => $messages, 'review_binding_sha256' => $fresh['review_binding_sha256'],
+                'selected_count' => count($messages),
+                'newly_registered' => count(array_filter($messages, static fn (string $m): bool => str_starts_with($m, 'Migrated '))),
+                'remaining_selected_count' => $postflight['remaining_selected_count'],
+                'remaining_unselected_count' => $postflight['remaining_unselected_count'],
+                'seeds_executed' => false, 'canonical_ledger_only' => true,
+                'application_allowed' => false, 'full_package_certified_complete' => false,
+                'scope' => 'FIRST_EIGHT_QUALIFIED_PREFIX_WITH_TECHNICAL_IDENTITY_BACKFILL'];
+        });
+    }
+
+    private function structurePrefixInputs(string $path, string $expectedHash, int $limit): array
+    {
+        if ($limit < 1 || $limit > 8) throw new \InvalidArgumentException('STRUCTURE_PREFIX_LIMIT_UNSUPPORTED');
+        if (is_link($path) || !is_file($path) || filesize($path) > 4 * 1024 * 1024
+            || preg_match('/^[a-f0-9]{64}$/D', $expectedHash) !== 1) {
+            throw new \InvalidArgumentException('EXPLICIT_REVIEWED_STRUCTURE_PLAN_REQUIRED');
+        }
+        $bytes = file_get_contents($path);
+        if (!is_string($bytes) || !hash_equals($expectedHash, hash('sha256', $bytes))) {
+            throw new \RuntimeException('REVIEWED_STRUCTURE_PLAN_CONTENT_CHANGED');
+        }
+        $plan = json_decode($bytes, true, 512, JSON_THROW_ON_ERROR);
+        if (!is_array($plan)) throw new \InvalidArgumentException('INVALID_REVIEWED_STRUCTURE_PLAN');
+        $review = (new StructureMigrationPlan($this))->fromReviewedPlan($plan);
+        $names = array_column($plan['files'], 'migration_file');
+        $expectedPrefix = ['2026_10_02_000033_allow_usoc_course_change_execution.sql',
+            '2026_10_04_000001_harden_uc010_version_governance.sql',
+            '2026_10_04_000002_harden_uc010_singleton_state.sql',
+            '2026_10_04_000033_serialize_usoc_validation_by_inscription.sql',
+            '2026_10_08_000001_add_aeat_attempt_release_id.sql',
+            '2026_10_08_000001_add_debt_claim_case.sql',
+            '2026_10_08_000001_guard_active_usoc_course_change.sql',
+            HistoricalInvoiceIdentityMigrationRecoveryGuard::MIGRATION];
+        if (array_slice($names, 0, 8) !== $expectedPrefix) {
+            throw new \RuntimeException('REVIEWED_STRUCTURE_PLAN_INITIAL_PREFIX_UNSUPPORTED');
+        }
+        foreach (array_slice($names, 0, $limit) as $name) {
+            if (!Uc010MigrationSafetyGuard::supportsFirstBlockRecovery($name)
+                && !StructureAdditivePrefixGuard::supports($name)
+                && !HistoricalInvoiceIdentityMigrationRecoveryGuard::supports($name)) {
+                throw new \RuntimeException('STRUCTURE_PREFIX_FILE_NOT_QUALIFIED');
+            }
+        }
+        $canonical = $this->sourceInventory($this->files());
+        if ($canonical !== $review['canonical_files_sha256']) throw new \RuntimeException('CANONICAL_STRUCTURE_INVENTORY_CHANGED');
+        return [$plan, $canonical];
+    }
+
+    /** Each adapter proves an exact-source, full-file contract; no unqualified SQL fallback. */
+    private function structurePrefixSql(\PDO $db, string $file): string
+    {
+        if (Uc010MigrationSafetyGuard::supportsFirstBlockRecovery(basename($file))) {
+            return (new Uc010MigrationSafetyGuard())->firstBlockRecoverySql($db, $file);
+        }
+        if (StructureAdditivePrefixGuard::supports(basename($file))) {
+            return (new StructureAdditivePrefixGuard())->executionSql($db, $file);
+        }
+        if (HistoricalInvoiceIdentityMigrationRecoveryGuard::supports(basename($file))) {
+            return (new HistoricalInvoiceIdentityMigrationRecoveryGuard())->executionSql($db, $file);
+        }
+        throw new \RuntimeException('STRUCTURE_PREFIX_FILE_NOT_QUALIFIED');
+    }
+
+    private function assertStructurePrefixAfter(\PDO $db, string $file): void
+    {
+        if (Uc010MigrationSafetyGuard::supportsFirstBlockRecovery(basename($file))) {
+            (new Uc010MigrationSafetyGuard())->assertAfterFirstBlockRecovery($db, $file);
+            return;
+        }
+        if (StructureAdditivePrefixGuard::supports(basename($file))) {
+            (new StructureAdditivePrefixGuard())->assertAfter($db, $file);
+            return;
+        }
+        if (HistoricalInvoiceIdentityMigrationRecoveryGuard::supports(basename($file))) {
+            (new HistoricalInvoiceIdentityMigrationRecoveryGuard())->assertAfter($db, $file);
+            return;
+        }
+        throw new \RuntimeException('STRUCTURE_PREFIX_FILE_NOT_QUALIFIED');
+    }
+
+    private function assertReviewedStructurePrefixBinding(array $reviewed, array $fresh): void
+    {
+        if (($reviewed['format'] ?? null) !== $fresh['format']
+            || ($reviewed['review_binding'] ?? null) !== $fresh['review_binding']
+            || ($reviewed['review_binding_sha256'] ?? null) !== $fresh['review_binding_sha256']) {
+            throw new \RuntimeException('REVIEWED_STRUCTURE_PREFIX_BINDING_CHANGED');
+        }
+    }
+
+    /** Stable preexisting table defaults inherited by the selected canonical DDL. */
+    private function structureInheritedBaseTableDefaults(\PDO $db, array $selected): array
+    {
+        $uses = [
+            '2026_10_04_000033_serialize_usoc_validation_by_inscription.sql' => 'usoc_validation_decision',
+            '2026_10_08_000001_add_aeat_attempt_release_id.sql' => 'aeat_submission_attempt',
+            '2026_10_08_000001_add_debt_claim_case.sql' => 'factura',
+            '2026_10_08_000001_guard_active_usoc_course_change.sql' => 'usoc_lifecycle_execution',
+        ];
+        $tables = array_values(array_unique(array_intersect_key($uses, array_flip($selected))));
+        sort($tables, SORT_STRING);
+        if ($tables === []) return [];
+        $in = implode(',', array_fill(0, count($tables), '?'));
+        $statement = $db->prepare('SELECT TABLE_NAME,TABLE_TYPE,ENGINE,TABLE_COLLATION,CREATE_OPTIONS,TABLE_COMMENT'
+            .' FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('.$in.') ORDER BY TABLE_NAME');
+        if (!$statement instanceof \PDOStatement || !$statement->execute($tables)) {
+            throw new \RuntimeException('STRUCTURE_PREFIX_INHERITED_TABLE_DEFAULTS_UNAVAILABLE');
+        }
+        $rows = $statement->fetchAll(\PDO::FETCH_ASSOC);
+        if (count($rows) !== count($tables) || array_column($rows, 'TABLE_NAME') !== $tables) {
+            throw new \RuntimeException('STRUCTURE_PREFIX_INHERITED_TABLE_DEFAULTS_UNQUALIFIED');
+        }
+        foreach ($rows as $row) {
+            $collations = in_array($row['TABLE_NAME'], ['usoc_validation_decision','usoc_lifecycle_execution'], true)
+                ? ['utf8mb4_unicode_ci','utf8mb4_0900_ai_ci'] : ['utf8mb4_unicode_ci'];
+            if (array_keys($row) !== ['TABLE_NAME','TABLE_TYPE','ENGINE','TABLE_COLLATION','CREATE_OPTIONS','TABLE_COMMENT']
+                || $row['TABLE_TYPE'] !== 'BASE TABLE' || $row['ENGINE'] !== 'InnoDB'
+                || !in_array($row['TABLE_COLLATION'], $collations, true)
+                || $row['CREATE_OPTIONS'] !== '' || $row['TABLE_COMMENT'] !== '') {
+                throw new \RuntimeException('STRUCTURE_PREFIX_INHERITED_TABLE_DEFAULTS_UNQUALIFIED');
+            }
+        }
+        return $rows;
+    }
+
+    private function structureTarget(\PDO $db, string $schema, string $uuid): array
+    {
+        if (($schema !== 'sif_dev' && preg_match('/^migration_lab_[A-Za-z0-9_]+$/D', $schema) !== 1)
+            || preg_match('/^[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$/D', $uuid) !== 1) {
+            throw new \InvalidArgumentException('EXPLICIT_NONPRODUCTION_STRUCTURE_TARGET_REQUIRED');
+        }
+        $q = $db->query('SELECT DATABASE() AS SCHEMA_NAME,@@server_uuid AS SERVER_UUID, '
+            .'@@SESSION.foreign_key_checks AS FK_CHECKS,@@SESSION.unique_checks AS UNIQUE_CHECKS,@@SESSION.autocommit AS AUTOCOMMIT, '
+            .'@@SESSION.sql_mode AS SQL_MODE,@@SESSION.time_zone AS TIME_ZONE, '
+            .'@@SESSION.character_set_client AS CHARACTER_SET_CLIENT,@@SESSION.collation_connection AS COLLATION_CONNECTION, '
+            .'CURRENT_USER() AS DEFINITION_ACCOUNT,(SELECT DEFAULT_COLLATION_NAME FROM information_schema.SCHEMATA '
+            .'WHERE SCHEMA_NAME=DATABASE()) AS DATABASE_COLLATION');
+        $row = $q instanceof \PDOStatement ? $q->fetch(\PDO::FETCH_ASSOC) : false;
+        if (!is_array($row) || ($row['SCHEMA_NAME'] ?? null) !== $schema
+            || !is_string($row['SERVER_UUID'] ?? null) || strcasecmp($row['SERVER_UUID'], $uuid) !== 0
+            || (int) ($row['FK_CHECKS'] ?? 0) !== 1 || (int) ($row['UNIQUE_CHECKS'] ?? 0) !== 1
+            || (int) ($row['AUTOCOMMIT'] ?? 0) !== 1 || ($row['TIME_ZONE'] ?? null) !== '+00:00'
+            || ($row['CHARACTER_SET_CLIENT'] ?? null) !== 'utf8mb4'
+            || !is_string($row['SQL_MODE'] ?? null) || !is_string($row['COLLATION_CONNECTION'] ?? null)
+            || preg_match('/^[a-z0-9_]+$/D', $row['COLLATION_CONNECTION']) !== 1
+            || !is_string($row['DEFINITION_ACCOUNT'] ?? null)
+            || preg_match('/^[A-Za-z0-9_.-]+@[A-Za-z0-9_.:%-]+$/D', $row['DEFINITION_ACCOUNT']) !== 1
+            || !is_string($row['DATABASE_COLLATION'] ?? null)
+            || preg_match('/^[a-z0-9_]+$/D', $row['DATABASE_COLLATION']) !== 1) {
+            throw new \RuntimeException('STRUCTURE_PREFIX_TARGET_OR_SESSION_CHANGED');
+        }
+        $modes = explode(',', $row['SQL_MODE']);
+        if ((!in_array('STRICT_ALL_TABLES', $modes, true) && !in_array('STRICT_TRANS_TABLES', $modes, true))
+            || !in_array('NO_ENGINE_SUBSTITUTION', $modes, true)) {
+            throw new \RuntimeException('STRUCTURE_PREFIX_STRICT_SESSION_REQUIRED');
+        }
+        sort($modes, SORT_STRING);
+        return ['schema' => $schema, 'server_uuid' => strtolower($uuid), 'session_contract' => [
+            'sql_modes' => $modes, 'time_zone' => $row['TIME_ZONE'],
+            'character_set_client' => $row['CHARACTER_SET_CLIENT'],
+            'collation_connection' => $row['COLLATION_CONNECTION'],
+            'definer_private_sha256' => hash('sha256', $row['DEFINITION_ACCOUNT']),
+            'database_collation' => $row['DATABASE_COLLATION'],
+            'foreign_key_checks' => 1, 'unique_checks' => 1, 'autocommit' => 1]];
+    }
+
+    private function structureLedger(\PDO $db, array $canonical): array
+    {
+        $tables = $db->query('SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()')->fetchAll(\PDO::FETCH_COLUMN);
+        if (!in_array('sif_schema_migration', $tables, true)) throw new \RuntimeException('EXISTING_CANONICAL_MIGRATION_LEDGER_REQUIRED');
+        $definition = $db->query("SELECT ENGINE,TABLE_COLLATION,CREATE_OPTIONS,TABLE_COMMENT FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='sif_schema_migration'")->fetch(\PDO::FETCH_ASSOC);
+        if ($definition !== ['ENGINE' => 'InnoDB', 'TABLE_COLLATION' => 'utf8mb4_unicode_ci',
+            'CREATE_OPTIONS' => '', 'TABLE_COMMENT' => '']) {
+            throw new \RuntimeException('CANONICAL_MIGRATION_LEDGER_TABLE_REQUIRES_REVIEW');
+        }
+        $columns = $db->query("SELECT COLUMN_NAME,COLUMN_TYPE,IS_NULLABLE,COLUMN_DEFAULT,EXTRA,CHARACTER_SET_NAME,COLLATION_NAME,ORDINAL_POSITION,GENERATION_EXPRESSION,COLUMN_COMMENT FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='sif_schema_migration' ORDER BY ORDINAL_POSITION")->fetchAll(\PDO::FETCH_ASSOC);
+        $actualColumns = [];
+        foreach ($columns as $column) {
+            $actualColumns[$column['COLUMN_NAME']] = [strtolower($column['COLUMN_TYPE']), $column['IS_NULLABLE'],
+                $column['COLUMN_DEFAULT'], $column['EXTRA'], $column['CHARACTER_SET_NAME'], $column['COLLATION_NAME'],
+                (int) $column['ORDINAL_POSITION'], $column['GENERATION_EXPRESSION'], $column['COLUMN_COMMENT']];
+        }
+        $expectedColumns = [
+            'MIGRATION_FILE' => ['varchar(255)', 'NO', null, '', 'utf8mb4', 'utf8mb4_unicode_ci', 1, '', ''],
+            'SHA256' => ['char(64)', 'NO', null, '', 'utf8mb4', 'utf8mb4_unicode_ci', 2, '', ''],
+            'APPLIED_AT' => ['datetime', 'NO', 'CURRENT_TIMESTAMP', 'DEFAULT_GENERATED', null, null, 3, '', '']];
+        ksort($actualColumns); ksort($expectedColumns);
+        if ($actualColumns !== $expectedColumns) throw new \RuntimeException('CANONICAL_MIGRATION_LEDGER_COLUMNS_REQUIRE_REVIEW');
+        $primary = $db->query("SELECT INDEX_NAME,COLUMN_NAME,NON_UNIQUE,SEQ_IN_INDEX,SUB_PART,COLLATION,INDEX_TYPE,IS_VISIBLE,EXPRESSION FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='sif_schema_migration' ORDER BY INDEX_NAME,SEQ_IN_INDEX")->fetchAll(\PDO::FETCH_ASSOC);
+        if (count($primary) !== 1 || $primary[0]['INDEX_NAME'] !== 'PRIMARY' || $primary[0]['COLUMN_NAME'] !== 'MIGRATION_FILE'
+            || (int) $primary[0]['NON_UNIQUE'] !== 0 || (int) $primary[0]['SEQ_IN_INDEX'] !== 1
+            || $primary[0]['SUB_PART'] !== null || $primary[0]['COLLATION'] !== 'A' || $primary[0]['INDEX_TYPE'] !== 'BTREE'
+            || $primary[0]['IS_VISIBLE'] !== 'YES' || $primary[0]['EXPRESSION'] !== null) {
+            throw new \RuntimeException('CANONICAL_MIGRATION_LEDGER_PRIMARY_REQUIRES_REVIEW');
+        }
+        $constraints = $db->query("SELECT CONSTRAINT_NAME,CONSTRAINT_TYPE FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='sif_schema_migration'")->fetchAll(\PDO::FETCH_ASSOC);
+        if ($constraints !== [['CONSTRAINT_NAME' => 'PRIMARY', 'CONSTRAINT_TYPE' => 'PRIMARY KEY']]) {
+            throw new \RuntimeException('CANONICAL_MIGRATION_LEDGER_CONSTRAINTS_REQUIRE_REVIEW');
+        }
+        (new DirectTriggerMetadataVisibility())->assertForTables($db, ['sif_schema_migration']);
+        $q = $db->query("SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA=DATABASE() AND EVENT_OBJECT_TABLE='sif_schema_migration'");
+        if ((int) $q->fetchColumn() !== 0) throw new \RuntimeException('CANONICAL_MIGRATION_LEDGER_TRIGGER_REQUIRES_REVIEW');
+        $applied = $db->query('SELECT MIGRATION_FILE, SHA256 FROM sif_schema_migration')->fetchAll(\PDO::FETCH_KEY_PAIR);
+        $this->validateAppliedMigrations($applied, $this->files());
+        foreach ($applied as $name => $hash) {
+            if (($canonical[$name] ?? null) !== $hash) throw new \RuntimeException('STRUCTURE_PREFIX_LEDGER_SHA_CHANGED');
+        }
+        if (in_array('sif_seed_migration', $tables, true)) $this->validateSeedLedger($db);
+        ksort($applied, SORT_STRING);
+        return $applied;
+    }
+
+    private function assertStructureLedgerPosition(array $applied, array $baseline, array $selected): void
+    {
+        foreach ($baseline as $name => $hash) {
+            if (($applied[$name] ?? null) !== $hash) throw new \RuntimeException('STRUCTURE_PREFIX_BASELINE_LEDGER_CHANGED');
+        }
+        $progress = array_diff_key($applied, $baseline);
+        $names = array_keys($progress);
+        if ($names !== array_slice($selected, 0, count($names))) {
+            throw new \RuntimeException('STRUCTURE_PREFIX_LEDGER_IS_NOT_CONTIGUOUS_SELECTED_PREFIX');
+        }
+    }
+
+    private function sourceInventory(array $files): array
+    {
+        $result = [];
+        foreach ($files as $file) {
+            $name = basename($file);
+            if (is_link($file) || !is_file($file) || isset($result[$name])) throw new \RuntimeException('UNQUALIFIED_CANONICAL_SOURCE_INVENTORY');
+            $hash = hash_file('sha256', $file);
+            if (!is_string($hash) || preg_match('/^[a-f0-9]{64}$/D', $hash) !== 1) {
+                throw new \RuntimeException('CANONICAL_SOURCE_HASH_UNAVAILABLE');
+            }
+            $result[$name] = $hash;
+        }
+        ksort($result, SORT_STRING);
+        return $result;
+    }
+
+    private function structureDigest(array $value): string
+    {
+        return hash('sha256', json_encode($value, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+    }
+
+    private function validateAppliedMigrations(array $applied, array $files): void
+    {
+        foreach ($applied as $name => $hash) {
+            $path = $this->databaseDir.'/migrations/'.$name;
+            if (!in_array($path, $files, true) || !is_string($hash)
+                || !hash_equals($hash, (string) hash_file('sha256', $path))) {
+                throw new \RuntimeException("Applied migration {$name} is missing or has changed; create a new additive migration instead.");
+            }
+        }
+    }
+
+    private function recordCanonicalMigration(\PDOStatement $statement, string $name, string $file, ?string $expectedHash = null): void
+    {
+        $hash = hash_file('sha256', $file);
+        if (!is_string($hash) || ($expectedHash !== null && !hash_equals($expectedHash, $hash))) {
+            throw new \RuntimeException('CANONICAL_SOURCE_CHANGED_BEFORE_LEDGER_RECORD');
+        }
+        if ($statement->execute([$name, $hash]) !== true) throw new \RuntimeException('CANONICAL_MIGRATION_RECORD_FAILED');
     }
 
     public function seed(\PDO $db, bool $force = false): void

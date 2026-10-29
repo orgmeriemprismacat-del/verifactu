@@ -1320,7 +1320,7 @@
       "consumer_evidence": [
         {
           "path": "intranet/Intranet.php",
-          "line": 940,
+          "line": 937,
           "table": "web_dev.gtafs_subv",
           "operation": "READ",
           "fields": [
@@ -3900,7 +3900,7 @@
       "consumer_evidence": [
         {
           "path": "intranet/Intranet.php",
-          "line": 1043,
+          "line": 1038,
           "table": "web_dev.tramitsDep",
           "operation": "INSERT",
           "fields": [
@@ -4402,7 +4402,7 @@
   ],
   "snapshot_manifest": "scripts/migration/4bd-2026-10-29/source_snapshots_2026_10_29.json",
   "consumer_code_sha256": {
-    "intranet/Intranet.php": "d43de5edcf1ed147e699adc249c251a1cff6885bb7bc1c516f32691daf3c9f84",
+    "intranet/Intranet.php": "8c151de81445ebd1aec7257a1894ea6f59e4322674d20b5562849d74a5e4e24e",
     "web/Article.php": "f9dcf37c35442530c9854d5d8d65b47bee5f62495b5d0d088d10d438ace43457",
     "web/CarousselPerfils.php": "8602490071ea4281f07289202555aa6ae75cde3a1e1dc61f22fa1be3473c1b1c",
     "web/CarousselTastets.php": "479e55de13f0739ad65649ea1ec934c01044ce2e0d2ae244a2e04457bcd242b3",
@@ -4427,5 +4427,10 @@
     "web/inc/PublicGenericContentPage.php": "b0a820b2b5d745719a370c82ed9ecad682e9c84eff4046f99d81c27e48953af9",
     "web/inc/PublicJornadesReadOnlyPage.php": "7fc75f3d53718ab978ecac363a11f09e84ea1c9d320cd7c0ff23d9b3a0d30348",
     "web/inc/buscarMetaTagsStmt.php": "6d8a4a13b877b560928a08f38a4afada4b43179f799451b0849a42d6810e56bd"
+  },
+  "consumer_routing_hash_review": {
+    "basis_commit": "14e3ec528dd3d6a4debad86b6c6141d655b5508a",
+    "previous_intranet_sha256": "d43de5edcf1ed147e699adc249c251a1cff6885bb7bc1c516f32691daf3c9f84",
+    "reason": "EXEC15 changes only the five scoped GESTIO administrative methods and moves their five SQL operations. This component WEB gtafs_subv/tramitsDep SQL declarations verified byte-identical; ownership and fields unchanged."
   }
 }

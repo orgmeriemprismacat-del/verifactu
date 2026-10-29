@@ -29,7 +29,7 @@ Taules: 95/95. Camps: 903/903.
 | gestio.estat | COPY | gestio_dev.estat | 5/5 | REVIEW |
 | gestio.events | COPY | web_dev.events | 6/6 | IMPLEMENTED_FOR_CONTROLLED_REVIEW |
 | gestio.facts_rels | REVIEW | gestio_dev.legacy_facts_rels_snapshot, sif_dev.fact_rels, web_dev.fact_rels | 10/10 | REVIEW |
-| gestio.factures | OWNER_HANDOFF | gestio_dev.factures, sif_dev.factura, sif_dev.factura_linia, sif_dev.fact_rels, sif_dev.historical_invoice_legacy_coverage, sif_dev.factura_documents, web_dev.fact_rels | 24/24 | OWNER_CONTROLLED_REVIEW |
+| gestio.factures | OWNER_HANDOFF | gestio_dev.factures, sif_dev.factura, sif_dev.factura_linia, sif_dev.fact_rels, sif_dev.historical_invoice_legacy_coverage, sif_dev.factura_rectificacio, sif_dev.factura_documents, web_dev.fact_rels | 24/24 | OWNER_CONTROLLED_REVIEW |
 | gestio.faq | COPY | web_dev.faq | 7/7 | IMPLEMENTED_FOR_CONTROLLED_REVIEW |
 | gestio.festius_dates | COPY | web_dev.festius_dates | 6/6 | IMPLEMENTED_FOR_CONTROLLED_REVIEW |
 | gestio.festius_text | COPY | web_dev.festius_text | 3/3 | REVIEW |

@@ -1,0 +1,221 @@
+<?php
+declare(strict_types=1);
+
+// Provenance/prefix boundaries only; no DB, credentials or network.
+require dirname(__DIR__).'/src/autoload.php';
+require __DIR__.'/Support/Assert.php';
+
+use Prisma\Sif\Database\MigrationRunner;
+use Prisma\Sif\Tests\Support\Assert;
+
+final class StructurePrefixNoSqlPdo extends PDO
+{
+    public int $queries = 0;
+    public function __construct() {}
+    public function query(string $query, ?int $fetchMode = null, mixed ...$args): PDOStatement|false
+    { ++$this->queries; throw new LogicException('No SQL expected'); }
+    public function prepare(string $query, array $options = []): PDOStatement|false
+    { ++$this->queries; throw new LogicException('No SQL expected'); }
+    public function exec(string $statement): int|false
+    { ++$this->queries; throw new LogicException('No SQL expected'); }
+}
+
+final class StructurePrefixTableDefaultsStatement extends PDOStatement
+{
+    private array $rows = [];
+    public function __construct(private StructurePrefixTableDefaultsPdo $db) {}
+    public function execute(?array $params = null): bool
+    {
+        $this->rows = [];
+        foreach ($params ?? [] as $name) {
+            $this->rows[] = ['TABLE_NAME'=>$name,'TABLE_TYPE'=>'BASE TABLE','ENGINE'=>'InnoDB',
+                'TABLE_COLLATION'=>$this->db->collation,'CREATE_OPTIONS'=>'','TABLE_COMMENT'=>''];
+        }
+        if ($this->db->shape === 'missing') array_pop($this->rows);
+        if ($this->db->shape === 'duplicate') $this->rows[] = $this->rows[0];
+        if ($this->db->shape === 'extra') $this->rows[0]['UNREVIEWED_FIELD'] = 'unexpected';
+        return true;
+    }
+    public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array { return $this->rows; }
+}
+
+final class StructurePrefixTableDefaultsPdo extends PDO
+{
+    public string $collation = 'utf8mb4_unicode_ci';
+    public string $shape = 'exact';
+    public int $reads = 0;
+    public int $writes = 0;
+    public function __construct() {}
+    public function prepare(string $query, array $options = []): PDOStatement|false
+    {
+        Assert::same(true, str_starts_with($query, 'SELECT TABLE_NAME,TABLE_TYPE,ENGINE,TABLE_COLLATION,CREATE_OPTIONS,TABLE_COMMENT'));
+        ++$this->reads;
+        return new StructurePrefixTableDefaultsStatement($this);
+    }
+    public function exec(string $statement): int|false
+    { ++$this->writes; throw new LogicException('No DDL or ledger write expected'); }
+}
+
+$repo = dirname(__DIR__, 2);
+$runner = new MigrationRunner($repo.'/sif/database');
+$plan = $repo.'/scripts/migration/structure-2026-10-29/sif_dev/pending_baseline.json';
+$planSha = hash_file('sha256', $plan);
+$db = new StructurePrefixNoSqlPdo();
+$uuid = '00000000-0000-4000-8000-000000000111';
+$tests = [];
+$tests['limit zero is rejected before SQL'] = static function () use ($runner, $db, $plan, $planSha, $uuid): void {
+    $e = Assert::throws(InvalidArgumentException::class,
+        fn () => $runner->planStructurePrefix($db, $plan, $planSha, 'migration_lab_prefix', $uuid, 0));
+    Assert::same('STRUCTURE_PREFIX_LIMIT_UNSUPPORTED', $e->getMessage());
+};
+$tests['unsupported ninth step cannot enter through a larger limit'] = static function () use ($runner, $db, $plan, $planSha, $uuid): void {
+    $e = Assert::throws(InvalidArgumentException::class,
+        fn () => $runner->planStructurePrefix($db, $plan, $planSha, 'migration_lab_prefix', $uuid, 9));
+    Assert::same('STRUCTURE_PREFIX_LIMIT_UNSUPPORTED', $e->getMessage());
+};
+$tests['changed reviewed plan is rejected before SQL'] = static function () use ($runner, $db, $plan, $uuid): void {
+    $e = Assert::throws(RuntimeException::class,
+        fn () => $runner->planStructurePrefix($db, $plan, str_repeat('0', 64), 'migration_lab_prefix', $uuid, 3));
+    Assert::same('REVIEWED_STRUCTURE_PLAN_CONTENT_CHANGED', $e->getMessage());
+};
+$tests['missing reviewed file is rejected before SQL'] = static function () use ($runner, $db, $uuid): void {
+    Assert::throws(InvalidArgumentException::class,
+        fn () => $runner->planStructurePrefix($db, '/missing-prefix-fixture.json', str_repeat('0', 64), 'migration_lab_prefix', $uuid, 3));
+};
+$tests['production schema cannot be selected by prefix route'] = static function () use ($runner, $db, $plan, $planSha, $uuid): void {
+    $e = Assert::throws(InvalidArgumentException::class,
+        fn () => $runner->planStructurePrefix($db, $plan, $planSha, 'factures', $uuid, 3));
+    Assert::same('EXPLICIT_NONPRODUCTION_STRUCTURE_TARGET_REQUIRED', $e->getMessage());
+};
+$tests['bad target UUID is rejected before SQL'] = static function () use ($runner, $db, $plan, $planSha): void {
+    Assert::throws(InvalidArgumentException::class,
+        fn () => $runner->planStructurePrefix($db, $plan, $planSha, 'migration_lab_prefix', 'unknown', 3));
+};
+$tests['execute needs exact confirmation before SQL'] = static function () use ($runner, $db, $plan, $planSha, $uuid): void {
+    $e = Assert::throws(InvalidArgumentException::class,
+        fn () => $runner->migrateStructurePrefix($db, $plan, $planSha, 'migration_lab_prefix', $uuid, 3, [], 'YES', true));
+    Assert::same('EXPLICIT_STRUCTURE_PREFIX_CONFIRMATION_AND_QUIESCENCE_REQUIRED', $e->getMessage());
+};
+$tests['execute needs declared writer quiescence before SQL'] = static function () use ($runner, $db, $plan, $planSha, $uuid): void {
+    Assert::throws(InvalidArgumentException::class,
+        fn () => $runner->migrateStructurePrefix($db, $plan, $planSha, 'migration_lab_prefix', $uuid, 3, [],
+            'APPLY_REVIEWED_CANONICAL_SIF_STRUCTURE_PREFIX', false));
+};
+$position = new ReflectionMethod(MigrationRunner::class, 'assertStructureLedgerPosition');
+$baseline = ['baseline.sql' => 'base'];
+$selected = ['first.sql', 'second.sql', 'third.sql'];
+foreach ([[], ['first.sql' => 'one'], ['first.sql' => 'one', 'second.sql' => 'two'],
+    ['first.sql' => 'one', 'second.sql' => 'two', 'third.sql' => 'three']] as $index => $progress) {
+    $tests['contiguous original selection is accepted at progress '.$index] = static function () use ($position, $runner, $baseline, $selected, $progress): void {
+        $position->invoke($runner, $baseline + $progress, $baseline, $selected);
+    };
+}
+foreach ([[], ['baseline.sql' => 'changed'], ['baseline.sql' => 'base', 'second.sql' => 'two'],
+    ['baseline.sql' => 'base', 'first.sql' => 'one', 'third.sql' => 'three'],
+    ['baseline.sql' => 'base', 'first.sql' => 'one', 'second.sql' => 'two', 'third.sql' => 'three', 'fourth.sql' => 'four']] as $index => $ledger) {
+    $tests['changed baseline or sliding/gapped selection is rejected '.$index] = static function () use ($position, $runner, $baseline, $selected, $ledger): void {
+        Assert::throws(RuntimeException::class, fn () => $position->invoke($runner, $ledger, $baseline, $selected));
+    };
+}
+foreach ([4, 7, 8] as $acceptedLimit) {
+    $tests['reviewed qualified prefix '.$acceptedLimit.' accepted without narrowing inventory'] = static function () use ($runner, $plan, $planSha, $acceptedLimit): void {
+        $inputs = new ReflectionMethod(MigrationRunner::class, 'structurePrefixInputs');
+        [$reviewed, $canonical] = $inputs->invoke($runner, $plan, $planSha, $acceptedLimit);
+        Assert::same(146, count($canonical));
+        Assert::same(88, count($reviewed['files']));
+        Assert::same('2026_10_04_000033_serialize_usoc_validation_by_inscription.sql',
+            $reviewed['files'][3]['migration_file']);
+        Assert::same('2026_10_08_000001_guard_active_usoc_course_change.sql',
+            $reviewed['files'][6]['migration_file']);
+        Assert::same('2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql',
+            $reviewed['files'][7]['migration_file']);
+    };
+}
+$tests['all provenance rejection cases issued no SQL'] = static fn () => Assert::same(0, $db->queries);
+$tests['reviewed inherited table default drift is rejected before DDL'] = static function () use ($runner): void {
+    $metadata = new StructurePrefixTableDefaultsPdo();
+    $defaults = new ReflectionMethod(MigrationRunner::class, 'structureInheritedBaseTableDefaults');
+    $digest = new ReflectionMethod(MigrationRunner::class, 'structureDigest');
+    $compare = new ReflectionMethod(MigrationRunner::class, 'assertReviewedStructurePrefixBinding');
+    $makeReview = static function () use ($runner, $metadata, $defaults, $digest): array {
+        $binding = ['inherited_base_table_defaults'=>$defaults->invoke($runner, $metadata,
+            ['2026_10_08_000001_guard_active_usoc_course_change.sql'])];
+        return ['format'=>'PRISMA_CANONICAL_SIF_STRUCTURE_PREFIX_REVIEW_V1',
+            'review_binding'=>$binding, 'review_binding_sha256'=>$digest->invoke($runner, $binding)];
+    };
+    $reviewed = $makeReview();
+    $compare->invoke($runner, $reviewed, $makeReview());
+    // Both defaults are individually supported; a reviewed inheritance context
+    // may still not silently change between preview and the first DDL.
+    $metadata->collation = 'utf8mb4_0900_ai_ci';
+    $fresh = $makeReview();
+    Assert::same('utf8mb4_0900_ai_ci', $fresh['review_binding']['inherited_base_table_defaults'][0]['TABLE_COLLATION']);
+    $e = Assert::throws(RuntimeException::class, fn () => $compare->invoke($runner, $reviewed, $fresh));
+    Assert::same('REVIEWED_STRUCTURE_PREFIX_BINDING_CHANGED', $e->getMessage());
+    Assert::same(0, $metadata->writes);
+};
+foreach (['missing','duplicate','extra'] as $shape) {
+    $tests['inherited table metadata '.$shape.' is not qualified'] = static function () use ($runner, $shape): void {
+        $metadata = new StructurePrefixTableDefaultsPdo();
+        $metadata->shape = $shape;
+        $defaults = new ReflectionMethod(MigrationRunner::class, 'structureInheritedBaseTableDefaults');
+        $e = Assert::throws(RuntimeException::class, fn () => $defaults->invoke($runner, $metadata,
+            ['2026_10_08_000001_guard_active_usoc_course_change.sql']));
+        Assert::same('STRUCTURE_PREFIX_INHERITED_TABLE_DEFAULTS_UNQUALIFIED', $e->getMessage());
+        Assert::same(0, $metadata->writes);
+    };
+}
+$tests['initial three steps do not bind mutable missing or newly created tables'] = static function () use ($runner): void {
+    $metadata = new StructurePrefixTableDefaultsPdo();
+    $defaults = new ReflectionMethod(MigrationRunner::class, 'structureInheritedBaseTableDefaults');
+    Assert::same([], $defaults->invoke($runner, $metadata,
+        ['2026_10_02_000033_allow_usoc_course_change_execution.sql',
+         '2026_10_04_000001_harden_uc010_version_governance.sql',
+         '2026_10_04_000002_harden_uc010_singleton_state.sql']));
+    Assert::same(0, $metadata->reads);
+    Assert::same(0, $metadata->writes);
+};
+$baseArgs = ['--reviewed-plan='.$plan, '--expected-plan-sha256='.$planSha,
+    '--expected-schema=migration_lab_prefix_cli', '--expected-server-uuid='.$uuid, '--limit=3'];
+foreach ([
+    'no implicit execution mode' => [[], 'EXACTLY_ONE_PREFIX_MODE_REQUIRED'],
+    'conflicting CLI modes' => [['--plan', '--execute'], 'EXACTLY_ONE_PREFIX_MODE_REQUIRED'],
+    'CLI does not allow limit nine' => [['--plan', '--limit=9'], 'STRUCTURE_PREFIX_LIMIT_UNSUPPORTED'],
+    'CLI plan refuses execution-only confirmation' => [['--plan', '--confirm=YES'], 'EXECUTION_OPTIONS_REQUIRE_EXECUTE_MODE'],
+    'CLI plan refuses partial execution-review options' => [['--plan', '--reviewed-prefix=unused'], 'EXECUTION_OPTIONS_REQUIRE_EXECUTE_MODE'],
+    'CLI execute refuses implicit confirmation' => [['--execute'], 'EXPLICIT_STRUCTURE_PREFIX_CONFIRMATION_AND_QUIESCENCE_REQUIRED'],
+    'CLI execute requires quiescence declaration' => [['--execute', '--confirm=APPLY_REVIEWED_CANONICAL_SIF_STRUCTURE_PREFIX'], 'EXPLICIT_STRUCTURE_PREFIX_CONFIRMATION_AND_QUIESCENCE_REQUIRED'],
+    'CLI rejects production target before connecting' => [['--plan', '--expected-schema=factures'], 'EXPLICIT_NONPRODUCTION_STRUCTURE_TARGET_REQUIRED'],
+    'CLI refuses repository output before connecting' => [['--plan', '--out-private='.$repo.'/forbidden-prefix-output.json'], 'NEW_PRIVATE_OUTPUT_OUTSIDE_CHECKOUT_REQUIRED'],
+] as $name => [$extra, $expectedCode]) {
+    $tests[$name] = static function () use ($repo, $baseArgs, $extra, $expectedCode): void {
+        // Last value for an option is made explicit; getopt otherwise returns
+        // an array for repeated options, which is separately invalid.
+        $arguments = [];
+        foreach (array_merge($baseArgs, $extra) as $argument) {
+            $key = explode('=', $argument, 2)[0];
+            $arguments[$key] = $argument;
+        }
+        $process = proc_open(array_merge([PHP_BINARY, $repo.'/sif/scripts/apply-structure-migration-prefix.php'],
+            array_values($arguments)), [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $repo,
+            ['SIF_ENV' => 'test', 'SIF_DB_DSN' => 'mysql:host=127.0.0.1;port=1;dbname=migration_lab_prefix_cli;charset=utf8mb4',
+                'SIF_DB_USER' => 'synthetic', 'SIF_DB_PASSWORD' => 'synthetic-unusable-value']);
+        if (!is_resource($process)) throw new RuntimeException('CLI fixture unavailable');
+        fclose($pipes[0]);
+        $stdout = stream_get_contents($pipes[1]); $stderr = stream_get_contents($pipes[2]);
+        fclose($pipes[1]); fclose($pipes[2]);
+        Assert::same(2, proc_close($process));
+        Assert::same('', $stdout);
+        $result = json_decode($stderr, true, 512, JSON_THROW_ON_ERROR);
+        Assert::same($expectedCode, $result['error_code']);
+        Assert::same(false, $result['application_allowed']);
+        Assert::same(false, str_contains($stderr, 'synthetic-unusable-value'));
+    };
+}
+$passed = 0; $failed = 0;
+foreach ($tests as $name => $test) {
+    try { $test(); ++$passed; echo 'PASS '.$name.PHP_EOL; }
+    catch (Throwable $e) { ++$failed; echo 'FAIL '.$name.': '.$e->getMessage().PHP_EOL; }
+}
+echo "RESULT {$passed} PASS / {$failed} FAIL", PHP_EOL;
+exit($failed === 0 ? 0 : 1);

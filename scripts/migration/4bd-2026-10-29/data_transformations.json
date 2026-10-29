@@ -952,6 +952,31 @@
     },
     {
       "source": "gestio.factures",
+      "target": "sif_dev.factura_rectificacio",
+      "mode": "UC011_OWNER_REVIEW_ONLY",
+      "automatic_data_write": false,
+      "source_fields": [],
+      "target_fields": [
+        "UUID_FACTURA_RECTIFICATIVA",
+        "UUID_FACTURA_RECTIFICADA",
+        "MODE_RECTIFICACIO",
+        "MOTIU"
+      ],
+      "selected_owner_ref": "126b54e3f1051af3ef550e44be46d2d2eb60da3c",
+      "owner": "UC011 #870; existing single-original contract in selected126b",
+      "child_identity": "Existing canonical HISTORIC_WEB_FACTURES source-ID/UUID claim for original factures.id; no UUID inference or minting by #1410.",
+      "parent_identity": "Independently reviewed existing original UUID/source, matching issuer/number; approved immutable D-alias audit where required.",
+      "requires_external_evidence": [
+        "UUID_FACTURA_RECTIFICATIVA",
+        "UUID_FACTURA_RECTIFICADA",
+        "MODE_RECTIFICACIO",
+        "MOTIU"
+      ],
+      "implementation": "HistoricalRectificationEvidence::prepare + HistoricalInvoiceRectificationLinkRepository::reconcile in selected owner126b; not invoked by nonfiscal scripts",
+      "reason": "Conditional owner handoff only. No direct legacy-field copy, group/IDPAG inference, mode/reason synthesis, historical row overwrite or standalone rectification-link writer."
+    },
+    {
+      "source": "gestio.factures",
       "target": "sif_dev.factura_documents",
       "mode": "VERIFIED_EXISTING_DOCUMENT_ONLY",
       "reason": "no fabricated PDF, hash or document path"

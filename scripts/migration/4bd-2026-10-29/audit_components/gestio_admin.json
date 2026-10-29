@@ -30,37 +30,32 @@
       ],
       "consumer_evidence": [
         {
-          "path": "intranet/Intranet.php:187",
+          "path": "intranet/AdministrativeGestioConnection.php",
           "table": "aobservacions",
-          "operation": "SELECT",
+          "operation": "SCOPED_SELECT_INSERT_UPDATE",
           "fields": [
-            "ID",
-            "observacio",
-            "data",
-            "qui",
-            "DNI",
-            "VISIBLE"
-          ],
-          "note": "Canonical query buscarObsGeneral; actual execution at :6782 uses LegacyConnexioWeb and the WEB connection, incompatible with approved GESTIO ownership."
-        },
-        {
-          "path": "intranet/Intranet.php:1023",
-          "table": "aobservacions",
-          "operation": "INSERT",
-          "fields": [
+            "id",
             "dni",
             "observacio",
             "data",
-            "qui"
+            "qui",
+            "VISIBLE"
           ],
-          "note": "Canonical insertObsGeneral executes at :6863 via LegacyConnexioWeb. Preserve historical dates, visibility and author; migration must not execute this writer."
+          "note": "Fixed named operations buscarObsGeneral/insertObsGeneral/updHideObsGeneral, GESTIO_ADMIN_DB explicit DEV/test boundary; no arbitrary SQL or historical invoice writer."
         },
         {
-          "path": "intranet/LegacyConnexioWeb.php:24",
+          "path": "intranet/Intranet.php",
           "table": "aobservacions",
-          "operation": "CONNECTION",
-          "fields": [],
-          "note": "Connection reads parametres-connexio-web.php. GESTIO routing is not already implemented merely because table is copied."
+          "operation": "ADMINISTRATIVE_CONNECTION_CALL",
+          "fields": [
+            "id",
+            "dni",
+            "observacio",
+            "data",
+            "qui",
+            "VISIBLE"
+          ],
+          "note": "mostrarObservacionsGenerals_resultatCerca, afegirObservacioGeneral_resultatCerca and amagarObservacioGeneral_resultatCerca use AdministrativeGestioConnection; historical missing-only migration does not execute these application methods."
         }
       ],
       "field_rules": [
@@ -187,9 +182,49 @@
         "matching": 40
       },
       "open_items": [
-        "GESTIO_CONSUMER_ROUTING_MISSING: canonical Intranet uses LegacyConnexioWeb for this administrative table.",
-        "IDENTITY_WIDTH_REVIEW: dni remains VARCHAR(10), while WEB inscription documents may be VARCHAR(30); no automatic widening or identity merge is authorized by this copy map."
-      ]
+        "IDENTITY_WIDTH_REVIEW: dni remains VARCHAR(10), while WEB inscription documents may be VARCHAR(30); no automatic widening or identity merge is authorized by this copy map.",
+        "DEPLOYMENT_CONFIGURATION_PENDING: explicit separate GESTIO_ADMIN_DB credentials, source-data review and controlled hosting validation; no fallback to WEB or historical invoice-reader account."
+      ],
+      "previous_consumer_routing_audit": {
+        "basis_commit": "14e3ec528dd3d6a4debad86b6c6141d655b5508a",
+        "status": "SUPERSEDED_BY_EXEC15_SCOPED_ADMINISTRATIVE_ROUTING",
+        "consumer_evidence": [
+          {
+            "path": "intranet/Intranet.php:187",
+            "table": "aobservacions",
+            "operation": "SELECT",
+            "fields": [
+              "ID",
+              "observacio",
+              "data",
+              "qui",
+              "DNI",
+              "VISIBLE"
+            ],
+            "note": "Canonical query buscarObsGeneral; actual execution at :6782 uses LegacyConnexioWeb and the WEB connection, incompatible with approved GESTIO ownership."
+          },
+          {
+            "path": "intranet/Intranet.php:1023",
+            "table": "aobservacions",
+            "operation": "INSERT",
+            "fields": [
+              "dni",
+              "observacio",
+              "data",
+              "qui"
+            ],
+            "note": "Canonical insertObsGeneral executes at :6863 via LegacyConnexioWeb. Preserve historical dates, visibility and author; migration must not execute this writer."
+          },
+          {
+            "path": "intranet/LegacyConnexioWeb.php:24",
+            "table": "aobservacions",
+            "operation": "CONNECTION",
+            "fields": [],
+            "note": "Connection reads parametres-connexio-web.php. GESTIO routing is not already implemented merely because table is copied."
+          }
+        ]
+      },
+      "consumer_routing_status": "IMPLEMENTED_SCOPED_GESTIO_ADMIN_CONNECTION_NOT_DEPLOYED"
     },
     {
       "source": "gestio.calendaris",
@@ -1138,26 +1173,26 @@
       ],
       "consumer_evidence": [
         {
-          "path": "intranet/Intranet.php:531",
+          "path": "intranet/AdministrativeGestioConnection.php",
           "table": "mailing_trobades",
-          "operation": "SELECT",
+          "operation": "SCOPED_SELECT_UPDATE",
           "fields": [
             "EMAIL",
             "ID_TROBADA",
             "ENVIAT"
           ],
-          "note": "Canonical obtInscTrob returns event mailing recipients, executed with LegacyConnexioWeb at :31581 and :31779. GESTIO routing missing."
+          "note": "Named recipient/sent-state operations obtInscTrob/updMailTrob use GESTIO_ADMIN_DB; original CURRENT_TIME semantics retained after native MySQL check."
         },
         {
-          "path": "intranet/Intranet.php:534",
+          "path": "intranet/Intranet.php",
           "table": "mailing_trobades",
-          "operation": "UPDATE",
+          "operation": "ADMINISTRATIVE_CONNECTION_CALL",
           "fields": [
-            "ENVIAT",
             "EMAIL",
-            "ID_TROBADA"
+            "ID_TROBADA",
+            "ENVIAT"
           ],
-          "note": "Canonical updMailTrob updates already-sent status. Migration copies ENVIAT literally and must never send a mailing or requeue historical recipients."
+          "note": "__mostrarPage_WEB_Trobades_TaulaAvis and avisInscritsTrobada split WEB event/catalogue queries from GESTIO recipient/sent-state queries; migration never invokes mailing or requeues recipients."
         }
       ],
       "field_rules": [
@@ -1261,9 +1296,38 @@
         "matching": 1616
       },
       "open_items": [
-        "GESTIO_CONSUMER_ROUTING_MISSING: canonical Intranet uses the WEB connection for recipient/sent-state queries.",
-        "NO_OUTBOUND_MAIL: preserve ENVIAT and ANTIBUG; never replay the old mailing writer during import."
-      ]
+        "NO_OUTBOUND_MAIL: preserve ENVIAT and ANTIBUG; never replay the old mailing writer during import.",
+        "DEPLOYMENT_CONFIGURATION_PENDING: explicit separate GESTIO_ADMIN_DB credentials, source-data review and controlled hosting validation; no fallback to WEB or historical invoice-reader account."
+      ],
+      "previous_consumer_routing_audit": {
+        "basis_commit": "14e3ec528dd3d6a4debad86b6c6141d655b5508a",
+        "status": "SUPERSEDED_BY_EXEC15_SCOPED_ADMINISTRATIVE_ROUTING",
+        "consumer_evidence": [
+          {
+            "path": "intranet/Intranet.php:531",
+            "table": "mailing_trobades",
+            "operation": "SELECT",
+            "fields": [
+              "EMAIL",
+              "ID_TROBADA",
+              "ENVIAT"
+            ],
+            "note": "Canonical obtInscTrob returns event mailing recipients, executed with LegacyConnexioWeb at :31581 and :31779. GESTIO routing missing."
+          },
+          {
+            "path": "intranet/Intranet.php:534",
+            "table": "mailing_trobades",
+            "operation": "UPDATE",
+            "fields": [
+              "ENVIAT",
+              "EMAIL",
+              "ID_TROBADA"
+            ],
+            "note": "Canonical updMailTrob updates already-sent status. Migration copies ENVIAT literally and must never send a mailing or requeue historical recipients."
+          }
+        ]
+      },
+      "consumer_routing_status": "IMPLEMENTED_SCOPED_GESTIO_ADMIN_CONNECTION_NOT_DEPLOYED"
     },
     {
       "source": "gestio.mesos",

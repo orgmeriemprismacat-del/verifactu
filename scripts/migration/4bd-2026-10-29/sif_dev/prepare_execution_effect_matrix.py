@@ -251,6 +251,15 @@ def compose(repo, reviewed_plan=None, expected_plan_sha256=None):
                     'files_with_dynamic_ddl': sum(bool(x['effects_from_existing_inventory']['dynamic_ddl']) for x in rows),
                     'files_without_accredited_review_routing': sum(x['review_owner_routing'][0].get('status') == 'UNKNOWN' for x in rows)},
         'current_authorized_canonical_prefix': 0,
+        'bounded_recovery_mode': {
+            'canonical_runner_method': 'MigrationRunner::migrateStructurePrefix',
+            'maximum_supported_initial_prefix': 8,
+            'scope': 'FIRST_EIGHT_QUALIFIED_PREFIX_WITH_TECHNICAL_IDENTITY_BACKFILL',
+            'source_evidence': [refs['bounded_prefix_executor'], refs['first_block_recovery_contract'],
+                                refs['additive_prefix_recovery_contract'], refs['technical_identity_backfill_contract']],
+            'ordinary_source_effects_and_prohibitions_unchanged': True,
+            'current_target_qualified': False, 'all_pending_files_supported': False,
+            'application_allowed': False},
         'first_execution_blocker': {'migration_file': first['migration_file'],
                                     'reason': 'FIRST_PENDING_FILE_CONTAINS_PROHIBITED_DROP_CHECK',
                                     'source': first['canonical_full_file']},
@@ -267,8 +276,10 @@ def markdown(report):
              f"Fitxers amb DROP: {summary['files_with_drop']}; DML persistent: {summary['files_with_persistent_data_writes']}; "
              f"triggers: {summary['files_with_trigger_definitions']}; DDL dinàmic: {summary['files_with_dynamic_ddl']}. "
              f"Routing de revisió encara no acreditat per a {summary['files_without_accredited_review_routing']} fitxers.", '',
-             '**Prefix canònic autoritzat: 0.** El primer pendent conté DROP CHECK. '
-             'No es pot saltar ni registrar-ne només fragments. Tots els fitxers continuen bloquejats.', '',
+             '**Prefix canònic original autoritzat: 0.** El primer pendent conté DROP CHECK. '
+             'No es pot saltar ni registrar-ne només fragments. La modalitat acotada del mateix runner '
+             'suporta els primers8: governança inicial buida, quatre additius qualificats i backfill tècnic d’identitats; '
+             'no acredita el destí actual ni els80 restants. El conjunt continua sense autorització.', '',
              'Presència inicial no acredita equivalència física, dependències completes o represa. '
              'El propietari funcional UNKNOWN requereix acreditació; el routing documentat tampoc autoritza aplicar.', '',
              '| Pas | Font canònica completa | Efectes inventariats | Routing acreditat | DDL prèviament declarat |',

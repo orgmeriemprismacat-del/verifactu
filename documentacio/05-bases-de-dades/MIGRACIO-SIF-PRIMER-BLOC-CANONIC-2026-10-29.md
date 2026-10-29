@@ -1,12 +1,41 @@
 # SIF: expedient dels tres primers pendents canònics
 
+> **Vigència15:** aquest expedient conserva el diagnòstic inicial del tall11.
+> **SUPERADES PARCIALMENT PER**
+> [EXEC15](../../00-control/01-governanca/EXEC-MIGRACIO-RECUPERACIO-CANONICA-ACOTADA-2026-10-29-15.md)
+> les conclusions de «cap recuperació» i «cap executor delimitat». Ara hi ha
+> [recuperació additiva qualificada](MIGRACIO-SIF-RECUPERACIO-PRIMER-BLOC-2026-10-29.md)
+> i [prefix al mateix MigrationRunner](MIGRACIO-SIF-PREFIX-CANONIC-RECUPERACIO-2026-10-29.md),
+> només amb governança buida, singleton inicial i objectes absents o exactes.
+> No s’executen DROP ni UPDATE de pointer, no s’accepten divergències i no
+> s’adopta ACTIVE. SQL i SHA originals, contracte ordinari i ledger canònic intactes.
+> El prefix literal dels SQL originals continua zero; aquesta limitació no és
+> equivalent al suport tècnic nou de recuperació. Cap execució real autoritzada.
+>
+> L’assaig MySQL8.0.40 ha reconstruït95 taules/307 CREATE-ALTER i restaurat
+> fidelment58 registres originals del ledger: el runner n’ha registrat tres,
+> preservant els58 i tots els camps del singleton. Interrupció després del
+> DDL abans del ledger, represa, replay i CLI real correctes; límit4 rebutjat.
+> No és una restauració completa de dades SIF o triggers originals. Les
+> incompatibilitats fora d’aquell contracte, el routing material i els altres85
+> pendents d’aquell tall continuaven sense qualificar. Ara el suport
+> implementat arriba als additius4–7 i al backfill tècnic d’identitat8, amb
+> preflight/classificador existent i sense importar factures. El guard8 té
+> proves focals pròpies; un assaig final separat de vuit ha passat58→66,
+> amb interrupció/represa/replayCLI i429 proves Python correctes. No es trasllada
+> retroactivament el PASS1–3 als intents posteriors fallits. Resten80
+> passos que requereixen desenvolupament/qualificació dins #1410, diferenciats
+> de l’aplicació posterior. Les substitucions repetides de
+> triggers tenen un [dossier de resolució pendent](MIGRACIO-SIF-RUTA-PENDENT-RESOLUCIO-TRIGGERS-2026-10-29.md).
+> No es reetiqueten les proves antigues.
+
 > **Continuació12:** s'afegeix qualificació de lectura al guard canònic per
 > aquests tres noms. Queda superada la manca de dispatch descrita en aquest
 > expedient del tall `094f9d4`; es conserva com a diagnòstic de partida.
 > Les incompatibilitats del snapshot, la recuperació i els efectes prohibits
 > continuen pendents. [Abast de la continuació](../../00-control/01-governanca/EXEC-MIGRACIO-PREFLIGHT-CANONIC-I-DESTI-COMPLET-2026-10-29-12.md).
 
-**Estat: DOCUMENTAT, revisió estructural offline. Aplicació bloquejada.**
+**Estat històric del tall11: DOCUMENTAT, revisió estructural offline. Aplicació bloquejada.**
 Aquest expedient concreta el primer bloqueig de la ruta SIF: sota les
 prohibicions vigents, el prefix autoritzat és **zero fitxers**. A més, la
 reconstrucció DDL del snapshot presenta dos estats que el SQL canònic original
@@ -17,7 +46,11 @@ efecte, per si sol, tampoc acreditaria una recuperació compatible amb el ledger
 No és un pla executable, una petició de permisos ni un nou inventari dels 88
 pendents. No aporta SQL corrector, rollback, adopció o executor alternatiu.
 
-Fonts d'autoritat: [acord 08](../../00-control/01-governanca/EXEC-MIGRACIO-CONSOLIDACIO-POSTAUDITORIA-2026-10-29-08.md),
+Les seccions següents mantenen el diagnòstic inicial i els seus límits; les
+afirmacions de manca de dispatch/recuperació no descriuen la implementació15.
+El resultat vigent és als dos contractes enllaçats més amunt.
+
+Fonts d'autoritat del tall: [acord 08](../../00-control/01-governanca/EXEC-MIGRACIO-CONSOLIDACIO-POSTAUDITORIA-2026-10-29-08.md),
 [acord 11](../../00-control/01-governanca/EXEC-MIGRACIO-POSTFLIGHT-FK-I-GUARDS-2026-10-29-11.md),
 [protocol de decisions](../../00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md)
 i [procediment consolidat](MIGRACIO-PROCEDIMENT-CONSOLIDAT-2026-10-29.md).
@@ -189,7 +222,7 @@ acreditats, preservant les fonts i els SHA. Una mera aprovació d'efectes o
 un canvi de mode del runner no resol les incompatibilitats estructurals
 identificades ni la represa.
 
-## Abast vigent i verificació d'aquesta nota
+## Abast i verificació històrics d’aquesta nota
 
 Estan autoritzades la preparació, la documentació i les comprovacions locals
 acotades ja acordades. Continuen exclosos SQL a les quatre BD DEV o producció,

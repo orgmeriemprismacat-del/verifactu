@@ -1,0 +1,262 @@
+<?php
+
+declare(strict_types=1);
+
+// Synthetic fixtures in newly created migration_lab_* schemas only.
+require dirname(__DIR__) . '/src/autoload.php';
+
+use Prisma\Sif\Database\StructureAdditivePrefixGuard;
+
+const ADD_VALIDATION='2026_10_04_000033_serialize_usoc_validation_by_inscription.sql';
+const ADD_RELEASE='2026_10_08_000001_add_aeat_attempt_release_id.sql';
+const ADD_DEBT='2026_10_08_000001_add_debt_claim_case.sql';
+const ADD_COURSE='2026_10_08_000001_guard_active_usoc_course_change.sql';
+const ADDITIVE_FILES=[ADD_VALIDATION,ADD_RELEASE,ADD_DEBT,ADD_COURSE];
+
+$socket=getenv('PRISMA_ADDITIVE_PREFIX_MYSQL_SOCKET');
+$expected=getenv('PRISMA_ADDITIVE_PREFIX_SERVER_UUID');
+if (!is_string($socket) || $socket === '') { fwrite(STDERR,"SKIP: isolated additive-prefix socket required\n"); exit(77); }
+if (!is_string($expected) || preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$expected)!==1) {
+    throw new RuntimeException('Explicit isolated server UUID required');
+}
+$dsn='mysql:unix_socket='.$socket.';charset=utf8mb4';
+$options=[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false];
+$admin=new PDO($dsn,'root','',$options);
+if ($admin->query('SELECT VERSION()')->fetchColumn()!=='8.0.40'
+    || $admin->query('SELECT @@server_uuid')->fetchColumn()!==$expected) throw new RuntimeException('Wrong isolated lab identity');
+
+final class AdditiveReadOnlyNativePdo extends PDO
+{
+    public int $reads=0;
+    public int $writes=0;
+    private function selectOnly(string $sql): void
+    {
+        if (preg_match('/^SELECT\b/',ltrim($sql))!==1) { ++$this->writes; throw new LogicException('Planner attempted non-SELECT'); }
+        ++$this->reads;
+    }
+    public function prepare(string $query,array $options=[]): PDOStatement|false
+    { $this->selectOnly($query); return parent::prepare($query,$options); }
+    public function query(string $query,?int $fetchMode=null,mixed ...$args): PDOStatement|false
+    { $this->selectOnly($query); return $fetchMode===null ? parent::query($query) : parent::query($query,$fetchMode,...$args); }
+    public function exec(string $statement): int|false
+    { ++$this->writes; throw new LogicException('Planner must not exec'); }
+}
+
+$database=dirname(__DIR__).'/database/migrations/';
+$guard=new StructureAdditivePrefixGuard();
+$prefix='migration_lab_addprefix_'.bin2hex(random_bytes(4));
+$results=[];
+$assertions=0;
+
+function additiveCheck(bool $ok,string $label): void
+{ global $assertions; if (!$ok) throw new RuntimeException('FAIL '.$label); ++$assertions; }
+
+function additiveExec(PDO $db,string $sql): void
+{
+    if (preg_match('/\b(?:DROP|TRUNCATE|GRANT|REVOKE|REPLACE)\b/i',$sql)===1
+        || preg_match('/(?:^|;)\s*(?:UPDATE|DELETE)\b/i',$sql)===1) throw new LogicException('Forbidden fixture SQL');
+    $db->exec($sql);
+}
+
+function additiveBase(): array
+{
+    global $admin,$prefix,$dsn,$options,$results;
+    $schema=$prefix.'_'.str_pad((string)count($results),2,'0',STR_PAD_LEFT);
+    additiveCheck(preg_match('/^migration_lab_[a-z0-9_]{1,50}$/D',$schema)===1,'new isolated schema');
+    $admin->exec('CREATE DATABASE `'.$schema.'` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
+    $db=new PDO($dsn.';dbname='.$schema,'root','',$options);
+    additiveExec($db,'CREATE TABLE usoc_validation_decision (ID BIGINT NOT NULL PRIMARY KEY,
+        ID_INSC BIGINT NOT NULL,STATE VARCHAR(30) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+    additiveExec($db,'CREATE TABLE aeat_submission_attempt (ID BIGINT NOT NULL PRIMARY KEY,
+        ENVIRONMENT VARCHAR(20) NOT NULL,ENDPOINT_CODE VARCHAR(80) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+    additiveExec($db,'CREATE TABLE factura (ID BIGINT NOT NULL PRIMARY KEY,UUID_FACTURA CHAR(36) NOT NULL UNIQUE)
+        ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+    additiveExec($db,'CREATE TABLE usoc_lifecycle_execution (ID BIGINT NOT NULL PRIMARY KEY,
+        ID_INSC BIGINT NOT NULL,IDPAG BIGINT NOT NULL,OPERATION VARCHAR(30) NOT NULL,STATE VARCHAR(30) NOT NULL)
+        ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+    additiveExec($db,"INSERT INTO usoc_validation_decision VALUES(1,101,'COMMITTED')");
+    additiveExec($db,"INSERT INTO aeat_submission_attempt VALUES(1,'test','synthetic')");
+    additiveExec($db,"INSERT INTO factura VALUES(1,'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee')");
+    additiveExec($db,"INSERT INTO usoc_lifecycle_execution VALUES(1,101,9001,'CANCELLATION','COMPLETED')");
+    return [$db,new AdditiveReadOnlyNativePdo($dsn.';dbname='.$schema,'root','',$options)];
+}
+
+function additiveOriginalRows(PDO $db): array
+{
+    $out=[];
+    // Project original columns so that additive fields do not hide data changes.
+    foreach (['usoc_validation_decision'=>'ID,ID_INSC,STATE','aeat_submission_attempt'=>'ID,ENVIRONMENT,ENDPOINT_CODE',
+        'factura'=>'ID,UUID_FACTURA','usoc_lifecycle_execution'=>'ID,ID_INSC,IDPAG,OPERATION,STATE'] as $table=>$fields) {
+        $out[$table]=$db->query('SELECT '.$fields.' FROM '.$table.' ORDER BY ID')->fetchAll(PDO::FETCH_ASSOC);
+    }
+    foreach (['debt_claim_case','debt_claim_event'] as $table) {
+        $exists=$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='".$table."'")->fetchColumn();
+        if ((int)$exists===1) $out[$table]=$db->query('SELECT * FROM '.$table.' ORDER BY 1')->fetchAll(PDO::FETCH_ASSOC);
+    }
+    return $out;
+}
+
+function additivePhysicalState(PDO $db): array
+{
+    $state=[];
+    foreach (['TABLES'=>'TABLE_NAME,TABLE_TYPE,ENGINE,TABLE_COLLATION',
+        'COLUMNS'=>'TABLE_NAME,COLUMN_NAME,COLUMN_TYPE,IS_NULLABLE,COLUMN_DEFAULT,EXTRA,GENERATION_EXPRESSION',
+        'STATISTICS'=>'TABLE_NAME,INDEX_NAME,SEQ_IN_INDEX,NON_UNIQUE,COLUMN_NAME,SUB_PART',
+        'TABLE_CONSTRAINTS'=>'TABLE_NAME,CONSTRAINT_NAME,CONSTRAINT_TYPE',
+        'TRIGGERS'=>'TRIGGER_NAME,EVENT_OBJECT_TABLE,ACTION_STATEMENT'] as $catalog=>$columns) {
+        $schemaKey=$catalog==='TRIGGERS' ? 'TRIGGER_SCHEMA' : 'TABLE_SCHEMA';
+        $rows=$db->query('SELECT '.$columns.' FROM information_schema.'.$catalog.' WHERE '.$schemaKey.'=DATABASE()')->fetchAll(PDO::FETCH_ASSOC);
+        usort($rows,static fn(array $a,array $b):int=>strcmp(json_encode($a),json_encode($b)));
+        $state[$catalog]=$rows;
+    }
+    return $state;
+}
+
+function additiveCase(string $label,string $file,?callable $fixture=null,bool $review=false): void
+{
+    global $guard,$database,$results;
+    [$db,$readonly]=additiveBase();
+    if ($fixture!==null) $fixture($db);
+    $before=additiveOriginalRows($db);
+    $physical=additivePhysicalState($db);
+    $caught=null;
+    $sql=null;
+    try { $sql=$guard->executionSql($readonly,$database.$file); }
+    catch (RuntimeException $error) { $caught=$error->getMessage(); }
+    if ($review) {
+        additiveCheck($caught!==null,'divergent case must be rejected by guard before execution');
+        additiveCheck(additivePhysicalState($db)===$physical,'divergent state preserved before DDL');
+    } else {
+        if ($caught!==null) throw new RuntimeException($caught);
+        additiveCheck(is_string($sql),'qualified SQL returned');
+        additiveCheck(preg_match('/\\b(?:DROP|TRUNCATE|REPLACE|GRANT|REVOKE)\\b/i',$sql)!==1
+            && preg_match('/(?:^|;)\\s*(?:INSERT|UPDATE|DELETE)\\b/i',$sql)!==1,'only additive structural SQL');
+        additiveCheck($guard->executionSql($readonly,$database.$file)===$sql,'deterministic read-only planning');
+        additiveExec($db,$sql);
+        $guard->assertAfter($readonly,$database.$file);
+        additiveCheck($guard->executionSql($readonly,$database.$file)==='DO 0','exact source replay no-op');
+    }
+    additiveCheck(($caught!==null)===$review,'expected outcome');
+    $after=additiveOriginalRows($db);
+    foreach ($before as $table=>$rows) additiveCheck(($after[$table]??null)===$rows,'all original synthetic row cells preserved: '.$table);
+    foreach (array_diff(array_keys($after),array_keys($before)) as $table) additiveCheck($after[$table]===[],'new tables contain no synthesized history');
+    additiveCheck($readonly->writes===0 && $readonly->reads>0,'planning and postflight SELECT-only');
+    additiveCheck((int)$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()
+        AND TABLE_NAME IN ('sif_schema_migration','sif_seed_migration')")->fetchColumn()===0,'no ledger created');
+    $results[]=['label'=>$label,'passed'=>true,'review_expected'=>$review,'rows_preserved'=>true,'planner_write_attempts'=>0];
+    echo 'PASS '.$label."\n";
+}
+
+try {
+    foreach (ADDITIVE_FILES as $file) additiveCase('missing canonical objects '.$file,$file);
+    additiveCase('validation exact column resumes missing unique index',ADD_VALIDATION,static function(PDO $db):void {
+        additiveExec($db,"ALTER TABLE usoc_validation_decision ADD COLUMN ACTIVE_ID_INSC BIGINT
+            GENERATED ALWAYS AS(CASE WHEN STATE='REQUESTED' THEN ID_INSC ELSE NULL END) STORED");
+    });
+    additiveCase('release exact column resumes missing index',ADD_RELEASE,static function(PDO $db):void {
+        additiveExec($db,'ALTER TABLE aeat_submission_attempt ADD COLUMN RELEASE_ID VARCHAR(128) NULL AFTER ENDPOINT_CODE');
+    });
+    additiveCase('course exact column resumes missing unique index',ADD_COURSE,static function(PDO $db):void {
+        additiveExec($db,"ALTER TABLE usoc_lifecycle_execution ADD COLUMN ACTIVE_COURSE_CHANGE_KEY VARCHAR(100)
+            GENERATED ALWAYS AS(CASE WHEN OPERATION='COURSE_CHANGE' AND STATE IN('REQUESTED','REVIEW_REQUIRED')
+            THEN CONCAT(ID_INSC,':',IDPAG) ELSE NULL END) STORED");
+    });
+    additiveCase('validation observed 0900 table default remains additive',ADD_VALIDATION,static function(PDO $db):void {
+        additiveExec($db,'ALTER TABLE usoc_validation_decision DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci');
+    });
+    additiveCase('course observed 0900 table default remains additive',ADD_COURSE,static function(PDO $db):void {
+        additiveExec($db,'ALTER TABLE usoc_lifecycle_execution DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci');
+    });
+    additiveCase('course 0900 exact inherited generated column resumes index',ADD_COURSE,static function(PDO $db):void {
+        additiveExec($db,'ALTER TABLE usoc_lifecycle_execution DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci');
+        additiveExec($db,"ALTER TABLE usoc_lifecycle_execution ADD COLUMN ACTIVE_COURSE_CHANGE_KEY VARCHAR(100)
+            GENERATED ALWAYS AS(CASE WHEN OPERATION='COURSE_CHANGE' AND STATE IN('REQUESTED','REVIEW_REQUIRED')
+            THEN CONCAT(ID_INSC,':',IDPAG) ELSE NULL END) STORED");
+    });
+    additiveCase('course 0900 default with divergent generated column collation remains review',ADD_COURSE,static function(PDO $db):void {
+        additiveExec($db,'ALTER TABLE usoc_lifecycle_execution DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci');
+        additiveExec($db,"ALTER TABLE usoc_lifecycle_execution ADD COLUMN ACTIVE_COURSE_CHANGE_KEY VARCHAR(100)
+            CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
+            GENERATED ALWAYS AS(CASE WHEN OPERATION='COURSE_CHANGE' AND STATE IN('REQUESTED','REVIEW_REQUIRED')
+            THEN CONCAT(ID_INSC,':',IDPAG) ELSE NULL END) STORED");
+    },true);
+    additiveCase('validation divergent generated literal remains review',ADD_VALIDATION,static function(PDO $db):void {
+        additiveExec($db,"ALTER TABLE usoc_validation_decision ADD COLUMN ACTIVE_ID_INSC BIGINT
+            GENERATED ALWAYS AS(CASE WHEN STATE='requested' THEN ID_INSC ELSE NULL END) STORED");
+    },true);
+    additiveCase('validation divergent nonunique index remains review',ADD_VALIDATION,static function(PDO $db):void {
+        additiveExec($db,"ALTER TABLE usoc_validation_decision ADD COLUMN ACTIVE_ID_INSC BIGINT
+            GENERATED ALWAYS AS(CASE WHEN STATE='REQUESTED' THEN ID_INSC ELSE NULL END) STORED,
+            ADD KEY uq_usoc_validation_active_inscription(ACTIVE_ID_INSC)");
+    },true);
+    additiveCase('validation duplicate requested inscriptions remain review',ADD_VALIDATION,static function(PDO $db):void {
+        additiveExec($db,"INSERT INTO usoc_validation_decision VALUES(2,202,'REQUESTED'),(3,202,'REQUESTED')");
+    },true);
+    additiveCase('release divergent width remains review',ADD_RELEASE,static function(PDO $db):void {
+        additiveExec($db,'ALTER TABLE aeat_submission_attempt ADD COLUMN RELEASE_ID VARCHAR(127) NULL AFTER ENDPOINT_CODE');
+    },true);
+    additiveCase('release divergent index column order remains review',ADD_RELEASE,static function(PDO $db):void {
+        additiveExec($db,'ALTER TABLE aeat_submission_attempt ADD COLUMN RELEASE_ID VARCHAR(128) NULL AFTER ENDPOINT_CODE,
+            ADD KEY idx_aeat_attempt_release(RELEASE_ID,ENVIRONMENT)');
+    },true);
+    additiveCase('course duplicate active pairs remain review',ADD_COURSE,static function(PDO $db):void {
+        additiveExec($db,"INSERT INTO usoc_lifecycle_execution VALUES(2,202,9002,'COURSE_CHANGE','REQUESTED'),
+            (3,202,9002,'COURSE_CHANGE','REVIEW_REQUIRED')");
+    },true);
+    additiveCase('course divergent prefix index remains review',ADD_COURSE,static function(PDO $db):void {
+        additiveExec($db,"ALTER TABLE usoc_lifecycle_execution ADD COLUMN ACTIVE_COURSE_CHANGE_KEY VARCHAR(100)
+            GENERATED ALWAYS AS(CASE WHEN OPERATION='COURSE_CHANGE' AND STATE IN('REQUESTED','REVIEW_REQUIRED')
+            THEN CONCAT(ID_INSC,':',IDPAG) ELSE NULL END) STORED,
+            ADD UNIQUE KEY uq_usoc_lifecycle_active_course_change(ACTIVE_COURSE_CHANGE_KEY(20))");
+    },true);
+    additiveCase('existing source trigger remains review',ADD_RELEASE,static function(PDO $db):void {
+        additiveExec($db,"CREATE TRIGGER synthetic_attempt_guard BEFORE INSERT ON aeat_submission_attempt
+            FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='synthetic forbidden trigger'");
+    },true);
+    additiveCase('debt partial exact case table resumes event table',ADD_DEBT,static function(PDO $db):void {
+        global $database;
+        $source=file_get_contents($database.ADD_DEBT);
+        $at=strpos($source,'CREATE TABLE IF NOT EXISTS debt_claim_event');
+        if ($at===false) throw new LogicException('Closed source fixture not found');
+        additiveExec($db,substr($source,0,$at));
+        additiveExec($db,"INSERT INTO debt_claim_case(UUID_CASE,SOURCE_TYPE,SOURCE_ID,STATE,CURRENT_STAGE,POLICY_VERSION,REASON_CODE,CORRELATION_ID,ACTOR_ID)
+            VALUES('bbbbbbbb-cccc-4ddd-8eee-ffffffffffff','SYNTHETIC','source-1','OPEN','FIRST','synthetic','TEST','synthetic','test')");
+    });
+    additiveCase('debt divergent nullable field remains review',ADD_DEBT,static function(PDO $db):void {
+        global $database;
+        additiveExec($db,str_replace('PAYER_TYPE VARCHAR(30) NULL','PAYER_TYPE VARCHAR(31) NULL',file_get_contents($database.ADD_DEBT)));
+    },true);
+    additiveCase('debt divergent CHECK literal remains review',ADD_DEBT,static function(PDO $db):void {
+        global $database;
+        additiveExec($db,str_replace("'OPEN', 'PAUSED'","'open', 'PAUSED'",file_get_contents($database.ADD_DEBT)));
+    },true);
+    additiveCase('debt divergent FK delete rule remains review',ADD_DEBT,static function(PDO $db):void {
+        global $database;
+        additiveExec($db,str_replace('REFERENCES factura(UUID_FACTURA)','REFERENCES factura(UUID_FACTURA) ON DELETE CASCADE',file_get_contents($database.ADD_DEBT)));
+    },true);
+    additiveCase('debt divergent extra column remains review',ADD_DEBT,static function(PDO $db):void {
+        global $database;
+        additiveExec($db,file_get_contents($database.ADD_DEBT));
+        additiveExec($db,'ALTER TABLE debt_claim_event ADD COLUMN EXTRA_SOURCE INT NULL');
+    },true);
+    additiveCase('debt parent incompatible collation remains review',ADD_DEBT,static function(PDO $db):void {
+        additiveExec($db,'ALTER TABLE factura CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci');
+    },true);
+    additiveCase('debt parent nontransactional engine remains review',ADD_DEBT,static function(PDO $db):void {
+        additiveExec($db,'ALTER TABLE factura ENGINE=MyISAM');
+    },true);
+    $report=['format'=>'PRISMA_STRUCTURE_ADDITIVE_PREFIX_NATIVE_V1','mysql'=>'8.0.40','cases'=>$results,
+        'passed'=>count($results),'failed'=>0,'assertions'=>$assertions,
+        'runtime_source_sha256'=>hash_file('sha256',dirname(__DIR__).'/src/Database/StructureAdditivePrefixGuard.php'),
+        'test_source_sha256'=>hash_file('sha256',__FILE__),
+        'canonical_sources_sha256'=>array_combine(ADDITIVE_FILES,array_map(static fn(string $file):string=>hash_file('sha256',$database.$file),ADDITIVE_FILES)),
+        'only_new_lab_schemas'=>true,'manual_ledger_changes'=>false,'seed_payloads_executed'=>0,
+        'drop_truncate_executed'=>false,'fiscal_services_called'=>false,'application_allowed'=>false];
+    $output=getenv('PRISMA_ADDITIVE_PREFIX_EVIDENCE');
+    if (is_string($output) && $output!=='') {
+        $handle=fopen($output,'x');
+        if ($handle===false) throw new RuntimeException('Evidence must be new');
+        chmod($output,0600); fwrite($handle,json_encode($report,JSON_PRETTY_PRINT|JSON_THROW_ON_ERROR)."\n"); fclose($handle);
+    }
+    echo 'RESULT '.count($results).' PASS / 0 FAIL; '.$assertions." assertions\n";
+} catch (Throwable $error) { fwrite(STDERR,'FAIL '.$error->getMessage()."\n"); exit(1); }
