@@ -57,6 +57,13 @@ class IntraRbacParityContract(unittest.TestCase):
         self.assertNotRegex(self.no_comments,
             r"(?im)^\s*SELECT\s+(PASSWORD|VALOR)\s*(,|\s+FROM)")
 
+    def test_single_extension_and_no_implicit_cast_of_invalid_role_to_zero(self):
+        self.assertEqual(self.sql.count("-- Extended parity/consumer preflight"), 1)
+        self.assertEqual(self.sql.count("WITH RECURSIVE"), 2)
+        self.assertNotIn("n < 51", self.sql)
+        self.assertIn("FROM tokens t LEFT JOIN intra_dev.rols r ON r.ID = CASE", self.sql)
+        self.assertIn("THEN CAST(t.role_token AS UNSIGNED) ELSE NULL END", self.sql)
+
     def test_schema_references_and_no_invented_permissions(self):
         for relation in ("usuaris", "rols", "apartats", "funcionalitats",
                          "intra_user_role", "intra_apartat_permission",
