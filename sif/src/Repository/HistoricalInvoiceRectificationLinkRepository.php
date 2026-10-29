@@ -34,12 +34,31 @@ final class HistoricalInvoiceRectificationLinkRepository
         $issuer = strtoupper(trim((string) ($payload['issuer']['nif'] ?? '')));
         if (!is_array($original)
             || $original['NUM_VISIBLE'] !== $link['original_num_visible']
-            || $original['TIPUS_SERIE'] !== 'A'
+            || !in_array($original['TIPUS_SERIE'], ['A', 'D'], true)
             || $original['ESTAT_FACTURA'] !== 'HISTORICAL'
             || $original['SOURCE_CHANNEL'] !== 'MIGRACIO'
             || $issuer === '' || $issuer !== strtoupper(trim((string) $original['EMISSOR_NIF']))
         ) {
             throw SifException::conflict('Historical R original invoice is absent or different from reviewed evidence');
+        }
+        if ($original['TIPUS_SERIE'] === 'D') {
+            // Approved archive renumbering must be independently evidenced
+            // by the immutable SIF audit action, not merely an operator flag.
+            $decision = 'DEC-DATA-HISTORICAL-D-ARCHIVE-2026-10-14-01';
+            if (($link['original_archive_decision'] ?? null) !== $decision) {
+                throw SifException::conflict('Historical D parent has no approved archival decision');
+            }
+            $audit = $db->prepare("SELECT COUNT(*) FROM sif_audit_event
+                WHERE RESOURCE_TYPE = 'FACTURA' AND RESOURCE_ID = ?
+                  AND ACTION = 'IMPORT_HISTORICAL_ALIAS' AND RESULT = 'SUCCEEDED'
+                  AND REASON_CODE = 'APPROVED_LEGACY_ALIAS'
+                  AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON, '$.decision')) = ?
+                  AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON, '$.uuid_factura')) = ?
+                  AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON, '$.num_visible')) = ?");
+            $audit->execute([$uuidOriginal, $decision, $uuidOriginal, $link['original_num_visible']]);
+            if ((int) $audit->fetchColumn() !== 1) {
+                throw SifException::conflict('Historical D parent has no unique immutable approval event');
+            }
         }
         $source = $db->prepare("SELECT SOURCE_ID FROM fact_rels
             WHERE UUID_FACTURA = ? AND SOURCE_TYPE = 'HISTORIC_WEB_FACTURES'
