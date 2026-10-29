@@ -1,18 +1,39 @@
 # UC-023 · UML PlantUML del recorregut conjunt
 
-**Tall de font:** `main@62755589d449ea8ba2ce49a43f37bf2987e4bd74` (24/10/2026). **Documents actualitzats:** 01–07, diagramació documental de UC-002/023/047/058 i estat 503/410, flags OFF, sense considerar-la com a prova E2E. **Històric conservat:** quatre blocs `@startuml` copiats literalment de `documentacio-pendent-validacio/07-uml-integrat/uc-023-registrar-fraccio.md` (blob `fafcacc48f1fa64ea718821c03d7874fb45a7b4e`); poden contenir hipòtesis **superades**. Els diagrames Mermaid originals es mantenen al document d'origen, sense promoció automàtica.
+**Revalidació documental:** 29/10/2026, respecte al **codi de** `main@6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7`. La primera versió de la branca era del 24/10 `main@62755589d449ea8ba2ce49a43f37bf2987e4bd74`; queda conservada a l'historial Git. **No** s'ha fusionat aquesta PR a main ni s'ha obert el circuit de cobraments.
 
-Normes: [DEC-FRAC-2026-10-11-01/05](../../../../00-control/01-governanca/DECISIONS-FRACCIONAMENT-2026-10-11.md), [decisió conjunta](../../../../00-control/01-governanca/DEC-UC002-023-047-058-INTEGRACIO-CONJUNTA-2026-10-24-01.md), [proves ajornades #1239](https://github.com/orgmeriemprismacat-del/verifactu/issues/1239). Els diagrames d'activitat i seqüència **representen el recorregut objectiu**; avui els endpoints són 503.
+## Fonts mantenibles
 
-## Render local segur
+| Fitxer | Visió | Correcció de 29/10 |
+| --- | --- | --- |
+| `01-casos-us.puml` | Actors i límits UC-002/023/047/058 | Separa compra WEB, TPV/UC025, primera F1 manual i F1 existent; UC047 abans de UC058 |
+| `02-components.puml` | Canals, SIF, BD i responsabilitats | Introdueix Dispatcher, API installment, resum UC047 i outbox; elimina PROJECTED→SMTP directe |
+| `03-sequencia-primera-f1.puml` | F1+CHARGE i recuperació | Dibuixa despatx, AtomicHandoff, CanonicalIssuer, COMMIT, WEB, UC047 VERIFIED, UC058 |
+| `04-sequencia-fraccio-existent.puml` | Imputació a F1 existent | Endpoint `installment.php` invoca projector postcommit, **no** encola UC058 directament |
+| `05-activitats-per-pagina.puml` | Alternatives i errors | 503 real, TPV separat, història ambigua, primera F1, ACK incert i guards UC047 |
+| `06-estats-recuperacio.puml` | Estats conceptuals per etapa | Diferencia COMMIT, WEB, resum UC047 i outbox; **no** són un únic ENUM de BD |
+| `07-classes.puml` | Responsabilitat de classes | Dispatcher és propietari del postcommit; el servei de pagaments no crida el projector directament |
 
-Cal instal·lar PlantUML i Graphviz **localment** o especificar `PLANTUML_JAR` a un JAR local. No emprar cap servidor extern: el repositori és privat.
+Els set diagrames són **fonts editables**; cap imatge generada o prova de render està integrada. **Actualment la pàgina Intranet i APIs de primera F1/manual/revisió/aprovació tenen HTTP 503 predispatch i flags OFF:** els fluxos dibuixats són de codi preparat, **no** de comportament operatiu accessible.
+
+**Històric preservat:** quatre diagrames `uml/historics/*.puml` copiats del dossier `documentacio-pendent-validacio/07-uml-integrat/uc-023-registrar-fraccio.md`; tenen hipòtesis superades i no són font canònica. No s'han modificat en aquesta revisió.
+
+## Fonament i proves
+
+- [Decisions de fraccionament](../../../../00-control/01-governanca/DECISIONS-FRACCIONAMENT-2026-10-11.md).
+- [Decisió conjunta UC-002/023/047/058](../../../../00-control/01-governanca/DEC-UC002-023-047-058-INTEGRACIO-CONJUNTA-2026-10-24-01.md).
+- [Codi d'Intranet](../../../../intranet/alumnes-pagaments.php), [API de fracció existent](../../../../sif/public/api/payments/installment.php), [dispatcher de primera F1](../../../../sif/src/Service/Uc023FirstManualSettlementDispatcher.php), [runtime outbox](../../../../sif/src/Service/Uc023PostcommitManualNoticeRuntime.php).
+- [Matriu d'auditoria i incoherències](https://github.com/orgmeriemprismacat-del/verifactu/pull/1417) i [proves ajornades #1239](https://github.com/orgmeriemprismacat-del/verifactu/issues/1239).
+
+## Render local i evidències
+
+**Motor necessari:** PlantUML i Graphviz instal·lats localment; no enviar fonts del repositori privat a un servidor de render públic.
 
 ```bash
 bash documentacio/04-casos-us/UC-023/uml/render-uc023-local.sh
 # o PLANTUML_JAR=/ruta/plantuml.jar bash documentacio/04-casos-us/UC-023/uml/render-uc023-local.sh
 ```
 
-El script executa `-checkonly` i `-tsvg` per a tots els `.puml` i deixa `manifest.txt` amb renderer, HEAD, SHA256 i resultat. Rebutja SVG absents. Revisar visualment abans d'integrar els SVG a GitHub. **No activa res: ni Redsys, ni BD, ni enviaments, ni producció.**
+El script versionat utilitza `-checkonly`, `-tsvg`, SHA256 i `manifest.txt` per als 11 diagrames de la carpeta, incloent quatre històrics. Comprovar visualment cada SVG abans de donar-los per bons. [Evidència històrica 24/10](../../../05-proves-i-evidencies/UC-023/2026-10-24-registre-plantuml.md) i [contrastos de 29/10](../../../05-proves-i-evidencies/UC-023/2026-10-29-revalidacio-diagrames-plantuml.md).
 
-**Estat del tall:** 11/11 delimitadors/absència d'include remot comprovats estructuralment; **no** s'ha executat PlantUML natiu ni s'ha validat sintaxi/render SVG; tests funcionals ajornats a #1239.
+**Estat:** font UML corregida i preparada a **PR #1285**; validació estructural estàtica documentada, però **PlantUML natiu, SVG i inspecció visual encara no executats**. No marcar UML com a COMPLET I ACTUALITZAT a main fins al merge de la PR i les comprovacions.
