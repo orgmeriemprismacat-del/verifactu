@@ -335,6 +335,29 @@ final class HistoricalInvoiceLegacyIdentityTest
         Assert::same(false, $report['ready_for_schema_migration']);
     }
 
+    public function testLegacyClaimsRejectHistoricalInvoiceReclassifiedToVerifactu(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = $this->service($db);
+        $service->importHistoricalInvoice($this->input());
+        $db->exec("UPDATE factura SET ESTAT_AEAT = 'PENDING'
+            WHERE SOURCE_CHANNEL = 'MIGRACIO' AND ESTAT_FACTURA = 'HISTORICAL'");
+
+        $report = (new HistoricalInvoiceLegacyCoveragePreflight())->inspect($db);
+        Assert::same('APPLIED', $report['schema_state']);
+        Assert::same(1, $report['blocking_group_counts']['nonhistorical_target']);
+        Assert::same(1, $report['blocking_group_counts']['claim_relation_or_payload_mismatch']);
+        Assert::same(false, HistoricalInvoiceLegacyCoveragePreflight::readyForControlledImport($report));
+
+        // Repeat of a source invoice cannot silently traverse this mismatch.
+        Assert::throws(SifException::class, function () use ($service): void {
+            $service->importHistoricalInvoice($this->input());
+        }, 503);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM historical_invoice_legacy_coverage')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM fiscal_queue')->fetchColumn());
+    }
+
     private function service(\PDO $db): HistoricalInvoiceMigrationService
     {
         return new HistoricalInvoiceMigrationService(
