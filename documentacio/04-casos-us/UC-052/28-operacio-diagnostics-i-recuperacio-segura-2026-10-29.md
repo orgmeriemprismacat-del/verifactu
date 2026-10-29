@@ -48,6 +48,8 @@
 
 **Reaper automàtic integrat (no una ordre humana):** `RedsysCallbackWorker::runOne` crida `recoverStaleLocks` abans del claim. Detecta `PROCESSING` amb `LOCKED_AT` > 15 min d'antiguitat, pren **el mateix lock `DS_ORDER`** que el callback i el worker, i només si queda lliure torna el job elegible a `RETRY`. El reaper no ha d'arrabassar un lock d'una sessió viva; `ATTEMPTS` es conserva en recuperar i s'incrementa en el claim següent. La implementació requereix autocommit abans de recuperar.
 
+**Fallada de l'audit `REQUESTED` després del claim:** `RedsysCallbackWorker::beginAudit` s'executa abans del bloc de classificació d'errors i abans d'invocar el handler. Si el registre inicial no queda durable, **no s'inicia l'efecte econòmic**, però el job pot romandre en `PROCESSING` fins que el reaper amb lock i generació el recuperi. No interpretar aquesta observació com una factura o un CHARGE emesos; tampoc forçar una transició SQL directa. Aquesta excepció està confirmada per la posició de `beginAudit` al PHP i els comentaris del worker, no per una prova de crash executada.
+
 **Crash abans del commit econòmic:** després d'una recuperació amb claim nou, els guards han de revalidar custòdia, revocació i propietat abans de processar. Sense prova de no-efecte, no donar per fet que el cobrament es va revertir.
 
 **Crash després del commit econòmic però abans de `PROCESSED`:** comprovar en SIF, per clau de negoci/correlació `DS_ORDER`, si ja existeixen F1, `payment_transaction`, `payment_allocation` i resultat de variant. Només un executor idempotent ja existent i verificat pot reutilitzar-los; **no** registrar un segon rebut bancari ni una segona factura.
