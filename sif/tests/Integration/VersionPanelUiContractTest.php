@@ -182,9 +182,11 @@ final class VersionPanelUiContractTest
         Assert::stringContainsString('pendingPayloads.set(form, encoded)', $app);
         Assert::stringContainsString('activeMutations.has(form)', $app);
         Assert::stringContainsString('clearOperationId(form)', $app);
-        Assert::stringContainsString('const result = await call(assertSamePayload(form, buildPayload()))', $app);
+        Assert::stringContainsString('assertSamePayload(form, buildPayload())', $app);
         Assert::stringContainsString('if (request !== detailRequest) return', $app);
         Assert::stringContainsString('Object.values(p.checks).every(value => value === true)', $app);
+        Assert::stringContainsString('assertMutationAck(await call(payload), payload)', $app);
+        Assert::stringContainsString('confirmedWithoutRefresh.add(form)', $app);
     }
 
     private function read(string $relativePath): string

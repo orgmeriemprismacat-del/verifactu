@@ -31,3 +31,9 @@ S'han reproduït quatre defectes sobre el codi del panell abans de la correcció
 La implementació conserva el payload complet de la petició fins a ACK explícit o rebuig explícit 4xx; un canvi de versió, document, motiu o backup bloqueja un replay ambigu abans d'arribar a `actions.php`. Un únic formulari només pot tenir una mutació activa. Després d'ACK `{ok:true}` la clau s'allibera; un error de refresc només genera l'avís «consulta posterior no actualitzada», mai transforma el resultat fiscal en fallada. Les consultes tardanes de versions i els preflights contradictoris també són descartats.
 
 **Abast:** `sif/public/sif/versions/app.js`, proves Node i contracte PHP. No canvia `SifVersionService`, el ledger, migracions ni permisos. Els nous casos són proves de DOM/fetch sintètics, no MySQL, HTTP o fluxos productius. El pas15 continua en #1410, bloquejat sense aprovació de DROP.
+
+## ACK autoritatiu i reintent després de refresc incomplet
+
+Nova regressió reproduïda: `{ok:true}` sense identificador de factura administrativa de versió/declaració/activació es tractava com un ACK vàlid i es perdia la clau idempotent. La UI ara exigeix un identificador `UUID_VERSION`, `UUID_DECLARATION` o `UUID_ACTIVATION`, segons el cas, i vincula `VERSION_CODE` o `UUID_VERSION` (i la versió de declaració) amb el payload enviat. Un 200 sense aquests camps continua sent ambigu: es preserven ID i dades i només s'admet un replay exactament idèntic.
+
+Una mutació amb ACK complet però amb error posterior de refresc no es pot tornar a enviar com una nova acció fins que una consulta manual correcte confirmi la vista, sense bloquejar altres formularis o alterar el servidor. Proves addicionals cobreixen les tres classes de resposta incompleta, mismatch de receptor i el gate de verificació posterior. Cap migració DDL o canvi a #1410.

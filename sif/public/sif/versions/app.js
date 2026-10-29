@@ -15,6 +15,7 @@
     let preflightRequest = 0;
     const activeMutations = new WeakSet();
     const pendingPayloads = new WeakMap();
+    const confirmedWithoutRefresh = new WeakSet();
     let runtimeRequest = 0;
     let listRequest = 0;
 
@@ -97,11 +98,42 @@
         return payload;
     }
 
+    // An HTTP 200 carrying only {ok:true} is not a sufficient ACK. Keep the
+    // original replay key unless the SIF confirms the intended resource.
+    function assertMutationAck(result, payload) {
+        const type = payload.action === 'register_current' ? 'version'
+            : payload.action === 'attach_declaration' ? 'declaration' : 'activation';
+        const id = type === 'version' ? 'UUID_VERSION'
+            : type === 'declaration' ? 'UUID_DECLARATION' : 'UUID_ACTIVATION';
+        const item = result[type];
+        if (!item || typeof item !== 'object' || Array.isArray(item)
+            || typeof item[id] !== 'string' || item[id].trim() === '') {
+            throw new Error('Resposta SIF sense identificador verificable: mantén el mateix reintent.');
+        }
+        if (type === 'version' && item.VERSION_CODE !== payload.version_code) {
+            throw new Error('Resposta SIF amb codi de versió diferent: mantén el mateix reintent.');
+        }
+        if (type === 'declaration'
+            && (item.UUID_VERSION !== payload.uuid_version
+                || item.DECLARATION_VERSION !== payload.declaration_version)) {
+            throw new Error('Resposta SIF de declaració diferent: mantén el mateix reintent.');
+        }
+        if (type === 'activation' && item.UUID_VERSION !== payload.uuid_version) {
+            throw new Error('Resposta SIF d’activació diferent: mantén el mateix reintent.');
+        }
+        return result;
+    }
+
     async function submitMutation(form, buildPayload, confirmedMessage, refreshView) {
         if (activeMutations.has(form)) return;
+        if (confirmedWithoutRefresh.has(form)) {
+            showAlert('L’operació anterior ja està confirmada, però no s’ha actualitzat la consulta. Actualitza i verifica l’estat abans d’una altra operació.');
+            return;
+        }
         activeMutations.add(form);
         try {
-            const result = await call(assertSamePayload(form, buildPayload()));
+            const payload = assertSamePayload(form, buildPayload());
+            const result = assertMutationAck(await call(payload), payload);
             // At this point the SIF has explicitly confirmed the mutation.
             // No subsequent read failure can turn it into an unknown outcome.
             clearOperationId(form);
@@ -111,6 +143,7 @@
                 if (refreshed === false) throw new Error('Refresh incomplete');
                 showAlert(message, 'success');
             } catch (_) {
+                confirmedWithoutRefresh.add(form);
                 showAlert(message + ' La consulta posterior no s’ha pogut actualitzar; revisa l’estat abans de continuar.', 'success');
             }
         } catch (error) {
@@ -242,6 +275,7 @@
         const preflight = document.getElementById('preflight-result');
         if (preflight) preflight.textContent = '';
         detail.classList.remove('hidden');
+        if (canManage) confirmedWithoutRefresh.delete(document.getElementById('declaration-form'));
         detail.scrollIntoView({behavior: 'smooth', block: 'start'});
     }
 
@@ -251,6 +285,10 @@
         try {
             await Promise.all([loadRuntime(), loadList()]);
             if (currentVersion) await loadDetail(currentVersion);
+            if (canManage) {
+                confirmedWithoutRefresh.delete(document.getElementById('register-form'));
+                confirmedWithoutRefresh.delete(document.getElementById('activate-form'));
+            }
             return true;
         } catch (error) {
             showAlert(error.message);
@@ -358,6 +396,10 @@
             if (!currentVersion) return;
             const form = event.currentTarget;
             if (activeMutations.has(form)) return;
+            if (confirmedWithoutRefresh.has(form)) {
+                showAlert('L’activació anterior està confirmada. Actualitza la consulta abans d’intentar-ne una altra.');
+                return;
+            }
             if (!window.confirm('Confirmes que vols registrar com a activa aquesta versió ja desplegada i verificada?')) return;
             const data = new FormData(form);
             await submitMutation(form, () => {

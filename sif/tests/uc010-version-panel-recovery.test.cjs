@@ -20,6 +20,20 @@ const deferred = () => {
     const promise = new Promise(done => { resolve = done; });
     return {promise, resolve};
 };
+const confirmed = (payload, reused = false) => {
+    if (payload.action === 'register_current') {
+        return {ok: true, reused, version: {UUID_VERSION: 'synthetic-version-id', VERSION_CODE: payload.version_code}};
+    }
+    if (payload.action === 'attach_declaration') {
+        return {ok: true, reused, declaration: {UUID_DECLARATION: 'synthetic-declaration-id',
+            UUID_VERSION: payload.uuid_version, DECLARATION_VERSION: payload.declaration_version}};
+    }
+    if (payload.action === 'activate') {
+        return {ok: true, reused, activation: {UUID_ACTIVATION: 'synthetic-activation-id',
+            UUID_VERSION: payload.uuid_version}};
+    }
+    return {ok: true, reused};
+};
 
 async function harness(options = {}) {
     const nodes = new Map();
@@ -55,7 +69,7 @@ async function harness(options = {}) {
             case 'list': return response({ok: true, versions: []});
             case 'view': return response({ok: true, version: {UUID_VERSION: payload.uuid_version, VERSION_CODE: payload.uuid_version}, activations: []});
             case 'preflight': return response({ok: true, preflight: {ok: true, failed: [], checks: {synthetic: true}}});
-            default: return response({ok: true, reused: false});
+            default: return response(confirmed(payload));
             }
         }
     };
@@ -105,7 +119,7 @@ for (const [name, body] of [['missing ok', {}], ['array', []], ['string', 'succe
         assert.equal(h.node('alert').className, 'alert error');
         assert.equal(h.requests.filter(r => r.payload.action === 'runtime').length, 1,
             'unconfirmed mutation must not proceed to success refresh');
-        h.handlers.set('register_current', () => response({ok: true, reused: true}));
+        h.handlers.set('register_current', payload => response(confirmed(payload, true)));
         await h.dispatch('register-form', 'submit');
         const attempts = h.requests.filter(r => r.payload.action === 'register_current');
         assert.deepEqual(attempts[1].payload, first);
@@ -294,7 +308,7 @@ test('ambiguous register cannot replay different values with the same id', async
     assert.equal(h.node('register-form').dataset.operationId, original.request_id);
     assert.match(h.node('alert').textContent, /restaura/);
     h.node('register-form').fields.version_code = original.version_code;
-    h.handlers.set('register_current', () => response({ok: true, reused: true}));
+    h.handlers.set('register_current', payload => response(confirmed(payload, true)));
     await h.dispatch('register-form', 'submit');
     const attempts = h.requests.filter(r => r.payload.action === 'register_current');
     assert.deepEqual(attempts[1].payload, original);
@@ -332,7 +346,7 @@ test('a double submit cannot send two concurrent registration mutations', async 
     const one = h.dispatch('register-form', 'submit');
     const two = h.dispatch('register-form', 'submit');
     const count = h.requests.filter(r => r.payload.action === 'register_current').length;
-    pending.resolve(response({ok: true, reused: false}));
+    pending.resolve(response(confirmed(h.requests.find(r => r.payload.action === 'register_current').payload)));
     await Promise.all([one, two]);
     assert.equal(count, 1);
 });
@@ -345,7 +359,7 @@ test('a double submit cannot send two concurrent activations', async () => {
     const one = h.dispatch('activate-form', 'submit');
     const two = h.dispatch('activate-form', 'submit');
     const count = h.requests.filter(r => r.payload.action === 'activate').length;
-    pending.resolve(response({ok: true, reused: false}));
+    pending.resolve(response(confirmed(h.requests.find(r => r.payload.action === 'activate').payload)));
     await Promise.all([one, two]);
     assert.equal(count, 1);
 });
@@ -412,4 +426,59 @@ test('a late failed view cannot overwrite the newer version alert', async () => 
     await tick();
     assert.equal(h.node('detail-uuid').textContent, 'version-B');
     assert.equal(h.node('alert').className, alertBefore);
+});
+
+for (const action of ['register_current', 'attach_declaration', 'activate']) {
+    test(action + ' does not accept a bare ok:true without the resource ACK', async () => {
+        const h = await harness();
+        if (action !== 'register_current') await h.select('version-A');
+        h.handlers.set(action, () => response({ok: true, reused: false}));
+        const form = action === 'register_current' ? 'register-form'
+            : action === 'activate' ? 'activate-form' : 'declaration-form';
+        await h.dispatch(form, 'submit');
+        const requests = h.requests.filter(r => r.payload.action === action);
+        assert.equal(requests.length, 1);
+        assert.equal(h.node(form).dataset.operationId, requests[0].payload.request_id);
+        assert.equal(h.node('alert').className, 'alert error');
+        h.handlers.set(action, payload => response(confirmed(payload, true)));
+        await h.dispatch(form, 'submit');
+        const attempts = h.requests.filter(r => r.payload.action === action);
+        assert.deepEqual(attempts[1].payload, attempts[0].payload);
+        assert.equal(h.node(form).dataset.operationId, undefined);
+    });
+}
+
+test('an ACK with a mismatched declaration target keeps the original id', async () => {
+    const h = await harness();
+    await h.select('version-A');
+    h.handlers.set('attach_declaration', payload => response({
+        ok: true, declaration: {...confirmed(payload).declaration, UUID_VERSION: 'other-version'}
+    }));
+    await h.dispatch('declaration-form', 'submit');
+    assert.equal(h.node('alert').className, 'alert error');
+    assert.notEqual(h.node('declaration-form').dataset.operationId, undefined);
+});
+
+test('an ACK with a mismatched version code keeps the original id', async () => {
+    const h = await harness();
+    h.handlers.set('register_current', payload => response({
+        ok: true, version: {...confirmed(payload).version, VERSION_CODE: 'other-version'}
+    }));
+    await h.dispatch('register-form', 'submit');
+    assert.equal(h.node('alert').className, 'alert error');
+    assert.notEqual(h.node('register-form').dataset.operationId, undefined);
+});
+
+test('a confirmed registration without refreshed evidence blocks a second mutation until refresh', async () => {
+    const h = await harness();
+    h.handlers.set('runtime', () => response({ok: false, error: 'Read unavailable'}, 503));
+    await h.dispatch('register-form', 'submit');
+    const count = h.requests.filter(r => r.payload.action === 'register_current').length;
+    await h.dispatch('register-form', 'submit');
+    assert.equal(h.requests.filter(r => r.payload.action === 'register_current').length, count);
+    assert.match(h.node('alert').textContent, /ja està confirmada/);
+    h.handlers.delete('runtime');
+    await h.dispatch('refresh', 'click');
+    await h.dispatch('register-form', 'submit');
+    assert.equal(h.requests.filter(r => r.payload.action === 'register_current').length, count + 1);
 });
