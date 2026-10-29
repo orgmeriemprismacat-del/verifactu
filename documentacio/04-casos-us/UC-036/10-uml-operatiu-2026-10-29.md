@@ -106,8 +106,9 @@ El diagrama de seqüència del dossier [08](08-revalidacio-recorrut-canonico-reg
 stateDiagram-v2
     [*] --> PENDING: enqueue / idempotència
     PENDING --> PROCESSING: claim i lease
+    RETRY --> PROCESSING: nou claim després de NEXT_ATTEMPT_AT
     PROCESSING --> COMPLETED: bytes verificats + commit SQL
-    PROCESSING --> PENDING: error recuperable i reprogramació
+    PROCESSING --> RETRY: error recuperable i reprogramació
     PROCESSING --> ERROR: intents exhaurits o error terminal
     PROCESSING --> COMPLETED: recuperació dels bytes ja publicats i confirmació
     ERROR --> [*]: incidència/operació separada
