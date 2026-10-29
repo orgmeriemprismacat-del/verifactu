@@ -63,6 +63,16 @@ class IntraRbacParityContract(unittest.TestCase):
         self.assertIn("'^[A-Z0-9_:-]{1,20}$'", self.sql)
         self.assertNotIn("SELECT ROL FROM intra_dev.rols", self.no_comments)
 
+    def test_notification_role_collision_uses_bytewise_identity(self):
+        self.assertIn("GROUP BY CAST(UPPER(ROL) AS BINARY)", self.no_comments)
+        self.assertNotIn("GROUP BY UPPER(ROL) HAVING", self.no_comments)
+        reader = (SQL.parents[2] / "NotificationAudienceResolver.php").read_text(
+            encoding="utf8"
+        )
+        self.assertIn("SELECT DISTINCT CAST(UPPER(r.ROL) AS BINARY)", reader)
+        self.assertIn("WHERE CAST(UPPER(r.ROL) AS BINARY) IN (", reader)
+        self.assertNotIn("WHERE UPPER(r.ROL) IN (", reader)
+
     def test_secrets_never_projected_as_result_values(self):
         self.assertIn("PASSWORD IS NOT NULL", self.sql)
         self.assertIn("VALOR IS NOT NULL", self.sql)
