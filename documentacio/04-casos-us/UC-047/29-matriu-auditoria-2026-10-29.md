@@ -131,6 +131,10 @@ Els contractes detallats, la preparació de migracions/recuperació i la matriu 
 **Veredicte del tall main auditat abans d'aquesta PR: DOCUMENTACIÓ PARCIAL (80 % funcional; UML vigent incomplet; README contradictori).** Amb els fitxers vius 27–32 i correcció d'índex, documentació **PREPARADA A REVISIÓ EN BRANCA**, no integrada. No es canvia codi funcional, SQL ni cap flag i no es demana merge automàtic.
 
 
+### Precisió sobre garanties del consumidor WEB
+
+El lector `web/inc/SifLegacySummaryReader.php` **no** valida la presència de l'historial predecesssor ni el cursor/journal SIF quan existeix una fila estructurada actual vàlida. El control fail-closed de l'historial orfe s'activa quan la fila `state` **no existeix**. La validació per comparar `state`, `history`, cursor i checkpoint de petició pertany a `VersionedLegacySummaryRepository` en escriptura i al lector de conciliació `LegacyReconciliationSummaryReader` (UC-053/082). No presentar el resultat del lector de WEB com una prova completa de conciliació econòmica SIF. Contracte i prova diferenciada a [30](30-contractes-interns-cli-i-errors-2026-10-29.md) i [32](32-matriu-proves-i-evidencies-2026-10-29.md).
+
 ## Control de qualitat documental addicional — 29/10/2026
 
 Auditoria **estàtica realitzada** a la branca de la PR #1419, amb base fixa `main@6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7`. El GET recursiu de l'arbre Git de `main` retorna **26.186 entrades, `truncated=false`**. S'han contrastat les rutes del delta documental amb aquest arbre i els nous fitxers de la branca.
