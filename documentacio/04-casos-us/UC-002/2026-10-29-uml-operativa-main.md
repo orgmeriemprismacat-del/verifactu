@@ -6,6 +6,53 @@
 
 **Criteri UML:** l'activitat, la seqüència, els estats, els components i l'ER lògic són necessaris per la concurrència SIF, l'ACK/recuperació, l'aïllament monetari, els bloquejos de publicació i l'enllaç de dades. Els actors i les relacions de casos d'ús queden descrits en el dossier i a la fitxa/UML històric, però el seu «ACTUAL» és del 09/10. **No es necessita diagrama de desplegament específic**, perquè s'aplica [la topologia comuna](../../../sif/config/ENVIRONMENTS.md). Els noms de classe i fitxer citats són els del codi auditat. L'estat representat com «futur cutover» és **condicional, NO ACTIVAT**.
 
+## 0. Diagrama de casos d'ús i límits del sistema
+
+Aquest diagrama de casos d'ús es representa com a **Mermaid flowchart amb nodes de cas d'ús** per ser visible a GitHub. Les fletxes discontínues indiquen **dependència o derivació a una altra UC**, no afirmacions d'herència UML ni endpoints oberts. **El límit Intranet actual continua 503**.
+
+```mermaid
+flowchart LR
+  OP["Operador autoritzat d'Intranet"]
+  SEC["Responsable / Secretaria"]
+  WEB["Sistema WEB (projecció)"]
+  SIF["PAY / SIF"]
+  subgraph UI["Frontera d'Intranet — actualment HTTP 503"]
+    READ(["Consultar factures i cobrament de la matrícula"])
+    UC002(["UC-002 · Registrar CHARGE sobre F1/A existent"])
+    NOTES(["Desar observacions textuals"])
+    SEND(["SAVE_SEND · Enviar acord — PROHIBIT"])
+  end
+  subgraph DEP["Altres casos d'ús amb propietat pròpia"]
+    UC023(["UC-023 · Primera F1 i fraccions"])
+    UC047(["UC-047 · Projecció / resum WEB"])
+    UC058(["UC-058 · Rebut confirmat"])
+    UC025(["UC-025 · Conciliació de rebuts"])
+    UC024(["UC-024 · Reclamació"])
+    UC006(["UC-006 · Devolució"])
+    UC105(["UC-105 · Redistribució / repartiment"])
+  end
+  OP --> READ
+  OP --> UC002
+  OP --> NOTES
+  OP -. "no accessible" .-> SEND
+  SEC -. "acord de destinataris, no habilitació" .-> SEND
+  READ -. "consulta signada, sense mutació" .-> SIF
+  UC002 -->|"HMAC; CHARGE únic"| SIF
+  UC002 -. "primera factura fora d'UC-002" .-> UC023
+  UC002 -. "TPV / rebut conflictiu" .-> UC025
+  UC002 -. "reclamació" .-> UC024
+  UC002 -. "devolució" .-> UC006
+  UC002 -. "reassignar" .-> UC105
+  SIF -. "després COMMIT; flags OFF" .-> UC047
+  UC047 -. "WEB actualitzat" .-> WEB
+  UC047 -. "resum VERIFIED" .-> UC058
+  NOTES -. "només WEB; HOLD_POLICY" .-> WEB
+```
+
+**Actors externs i responsabilitats:** operador d'Intranet (consulta i ordres preparades); responsable/Secretaria com a destinataris o verificadors del canal d'acords, no autoritzadors automàtics de CHARGE; WEB com a consumidor derivat; PAY/SIF com a font de veritat econòmica. **No hi ha accés directe AEAT per aquest CHARGE**, perquè no s'emet cap factura nova; l'emissor UC-023 té les seves obligacions fiscals pròpies.
+
+**No duplicar diagrames transversals:** desplegament a `sif/config/ENVIRONMENTS.md`; facturació F1/hash/AEAT a la documentació del SIF; devolucions/rectificatives als dossiers propietaris. La referència històrica a `02-contraste-semantic-modal-i-uml-2026-10-09.md` es conserva com a fotografia del 09/10, no com a diagrama vigent.
+
 ## 1. Activitat — barrera actual i flux preparatori
 
 ```mermaid
