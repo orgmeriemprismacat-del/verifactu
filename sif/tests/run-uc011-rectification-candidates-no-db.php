@@ -23,7 +23,8 @@ $rectification = [
 $sif = [
     'SOURCE_TYPE'=>'HISTORIC_WEB_FACTURES','RELATION_TYPE'=>'HISTORIC_LINK',
     'SOURCE_ID'=>10,'UUID_FACTURA'=>'11111111-2222-3333-4444-555555555555',
-    'NUM_VISIBLE'=>'A2024/10',
+    'NUM_VISIBLE'=>'A2024/10', 'TIPUS_SERIE'=>'A',
+    'ESTAT_FACTURA'=>'HISTORICAL','ESTAT_AEAT'=>'NO_VERIFACTU','SOURCE_CHANNEL'=>'MIGRACIO',
 ];
 $passed = 0;
 $failed = 0;
@@ -60,6 +61,42 @@ $run('missing-issuer-cannot-be-assumed-association', static function () use ($or
 $run('already-migrated-by-id', static function () use ($ordinary, $rectification, $sif, $assert): void {
     $existing = $sif; $existing['SOURCE_ID'] = 11;
     $assert([$sif, $existing], [$ordinary, $rectification], 'ALREADY_LINKED_BY_SOURCE_ID');
+});
+$run('parent-d-alias-review-required', static function () use ($ordinary, $rectification, $sif, $assert): void {
+    $d=$sif; $d['TIPUS_SERIE']='D'; $d['NUM_VISIBLE']='D2024/1';
+    $assert([$d], [$ordinary, $rectification], 'SINGLE_D_ARCHIVE_CANDIDATE_REVIEW');
+});
+$run('parent-not-historical-blocked', static function () use ($ordinary, $rectification, $sif, $assert): void {
+    $invalid=$sif; $invalid['ESTAT_AEAT']='PENDING';
+    $assert([$invalid], [$ordinary, $rectification], 'ORIGINAL_SIF_CLASSIFICATION_REVIEW');
+});
+$run('parent-missing-sif-header-blocked', static function () use ($ordinary, $rectification, $sif, $assert): void {
+    $invalid=$sif; $invalid['ESTAT_FACTURA']=null;
+    $assert([$invalid], [$ordinary, $rectification], 'ORIGINAL_SIF_CLASSIFICATION_REVIEW');
+});
+$run('parent-unapproved-sif-series-blocked', static function () use ($ordinary, $rectification, $sif, $assert): void {
+    $invalid=$sif; $invalid['TIPUS_SERIE']='R';
+    $assert([$invalid], [$ordinary, $rectification], 'ORIGINAL_SIF_SERIES_REVIEW');
+});
+$run('parent-duplicated-origin-blocked', static function () use ($ordinary, $rectification, $sif, $assert): void {
+    $assert([$sif, $sif], [$ordinary, $rectification], 'AMBIGUOUS_ORIGINAL_IDENTITY');
+});
+$run('noncanonical-parent-origin-blocked', static function () use ($ordinary, $rectification, $sif, $assert): void {
+    $invalid=$sif; $invalid['SOURCE_TYPE']='historic_web_factures';
+    $assert([$invalid], [$ordinary, $rectification], 'ORIGINAL_NONCANONICAL_SOURCE_REVIEW');
+});
+$run('noncanonical-parent-relation-blocked', static function () use ($ordinary, $rectification, $sif, $assert): void {
+    $invalid=$sif; $invalid['RELATION_TYPE']='historic_link';
+    $assert([$invalid], [$ordinary, $rectification], 'ORIGINAL_NONCANONICAL_SOURCE_REVIEW');
+});
+$run('noncanonical-rectification-origin-blocked', static function () use ($ordinary, $rectification, $sif, $assert): void {
+    $invalid=$sif; $invalid['SOURCE_ID']=11; $invalid['RELATION_TYPE']='historic_link';
+    $assert([$sif, $invalid], [$ordinary, $rectification], 'RECTIFICATION_NONCANONICAL_SOURCE_REVIEW');
+});
+$run('duplicate-rectification-origin-blocked', static function () use ($ordinary, $rectification, $sif, $assert): void {
+    $present=$sif; $present['SOURCE_ID']=11;
+    $assert([$sif, $present, $present], [$ordinary, $rectification],
+        'RECTIFICATION_DUPLICATE_SIF_ORIGIN_REVIEW');
 });
 $run('no-personal-fields-in-output', static function () use ($index, $ordinary, $rectification, $sif): void {
     $output = json_encode($index->inspect([$ordinary, $rectification], [$sif]), JSON_THROW_ON_ERROR);
