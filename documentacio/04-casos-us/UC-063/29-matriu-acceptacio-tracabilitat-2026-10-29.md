@@ -33,6 +33,12 @@ Els codis `Tnn` mantenen el significat de la matriu original. Una fila sense pro
 
 **Proves addicionals actuals a mantenir:** col·lació case-insensitive (no reutilitzar DS_ORDER de diferent caixa), venciment estricte UTC, status `REVIEW` en journal conflictiu, `RESULT_JSON` + UUID exactes abans de CONFIRMED, `WITHDRAWN_COURSE_DEBT` només en DEV/TEST, els guards de preu/descompte i les rutes dedicades UC-088/UC-130. Les suites d'altres UC no es poden tractar com a PASS d'UC-063 sense una execució integrada identificada.
 
+## 1.1 Verificació estàtica de les referències de proves (29/10/2026)
+
+Sobre `main@6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7` s'han llegit les sis suites `sif/tests/Integration/RedsysPaymentIntentTest.php`, `RedsysCoursePaymentIntentServiceTest.php`, `RedsysPackPaymentIntentServiceTest.php`, `RedsysGroupPaymentIntentServiceTest.php`, `RedsysGiftPaymentIntentServiceTest.php` i `RedsysCoursePaymentStatusServiceTest.php`. S'hi han identificat **115 mètodes `test*`**; els **20 noms de mètode explícitament citats en les 20 files T01–T20** existeixen literalment a aquestes suites: **20/20 referències resoltes, 0 absents**. El control ha estat lectura i contrast textual dels mètodes dels fitxers GitHub, no una execució de PHP, MySQL ni PHPUnit. Alguns requisits es cobreixen per runners addicionals i no són proves E2E complets només perquè el mètode existeixi. El recompte és una comprovació de **traçabilitat nominal**, no de cobertura de branques ni de PASS.
+
+**Riscos de qualificació:** T04–T05 exigeixen dues connexions MySQL reals; T13–T16 requereixen proves compostes entre UC; T17–T20 requereixen infraestructura/hosting i confirmació de desplegament. No marcar-los satisfets per aquesta comprovació estàtica.
+
 ## 2. Evidència existent i límits d'atribució
 
 **Inventari:** 15 JSON sota [evidències UC-063](../../05-proves-i-evidencies/UC-063/) i els runners especialitzats en [sif/tests](../../../sif/tests/). Mostres revisades al repositori:
