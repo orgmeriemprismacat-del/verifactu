@@ -45,8 +45,11 @@ final class NotificationAudienceResolver
         if (!$db->set_charset('utf8mb4')) {
             throw new RuntimeException('Cannot select UTF-8 for notification access');
         }
+        // The source role-name column uses an accent-insensitive collation.
+        // Preserve each role name as a distinct byte sequence before PHP's
+        // exact policy comparison; DISTINCT must not coalesce accented aliases.
         $stmt = $db->prepare(
-            'SELECT DISTINCT UPPER(r.ROL)
+            'SELECT DISTINCT CAST(UPPER(r.ROL) AS BINARY)
              FROM intra_user_role ur
              JOIN rols r ON r.ID = ur.ROL_ID
              WHERE ur.USUARI_ID = ?'
@@ -106,7 +109,7 @@ final class NotificationAudienceResolver
              FROM usuaris u
              JOIN intra_user_role ur ON ur.USUARI_ID = u.ID
              JOIN rols r ON r.ID = ur.ROL_ID
-             WHERE UPPER(r.ROL) IN (' . $marks . ')
+             WHERE CAST(UPPER(r.ROL) AS BINARY) IN (' . $marks . ')
              ORDER BY u.ID ASC LIMIT 101'
         );
         $params = array_values($roles);
