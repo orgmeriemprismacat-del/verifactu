@@ -1,0 +1,81 @@
+{
+  "date": "2026-10-28",
+  "baseline_main_sha": "ab65afea8a6fbf55f2415f5cb43deccd30980f7a",
+  "branch": "audit/migracions-web-sif-incremental-20261028",
+  "method": "V8_EVALUATED_CHECKED_IN_JS_AND_NODE_TEST_FILES_WITH_STUBBED_FS_NO_MYSQL",
+  "historical_previous_result": {
+    "pure": 10,
+    "sql_static": 24
+  },
+  "new_verified_result": {
+    "pure": {
+      "passed": 63,
+      "failed": 0,
+      "test_files": 9,
+      "method": "V8 execution of checked-in suites with Node standard libraries stubbed; not Node CLI or MySQL"
+    },
+    "sql_scope": {
+      "checks": 59,
+      "passed": 59,
+      "failed": 0,
+      "select_only_scripts": 9,
+      "ddl_candidates": 1,
+      "guarded_backfills": 2
+    },
+    "code_model_source_inventory": {
+      "sif": {
+        "sql_migrations": 119,
+        "tables": 137,
+        "fields": 1819,
+        "parser_warnings": 28
+      },
+      "web": {
+        "baseline_tables": 66,
+        "sql_migrations": 26,
+        "tables": 88,
+        "fields": 917,
+        "parser_warnings": 1
+      },
+      "gestio": {
+        "base_plus_staging_tables": 15,
+        "fields": 129
+      },
+      "total_tables": 240,
+      "total_fields": 2865,
+      "duplicated_table_column_pairs": 0,
+      "all_physical_values_unverified": true
+    },
+    "reproduction_development": {
+      "source_snapshot_manifest_tables": 80,
+      "web_gestio_safe_delta_candidates": 78,
+      "excluded_runtime_web_sif_tables": 2,
+      "isolated_schema_package_files": 30,
+      "model_pk_matrix_file": "documentacio/05-bases-de-dades/diagnostics/2026_10_28_legacy_snapshot_delta_mapping.json",
+      "data_rows_copied": 0,
+      "historical_sif_invoices_imported": 0,
+      "mysql_validation_performed": false,
+      "outstanding_dependencies": [
+        "SOURCE_DUMP_13OCT_SHA_AND_PHYSICAL_METADATA",
+        "SIF_SNAPSHOT_REPLAY_PR1005_DRAFT",
+        "FISCAL_EVIDENCE_UC011",
+        "MYSQL8_REBUILD_AND_IDEMPOTENCE"
+      ]
+    }
+  },
+  "coverage": [
+    "V8 unit tests for SQL parser/metadata comparator/SIF ledger/execution hazard analyzer",
+    "V8 read-only SQL gate and exact IDPAG source set",
+    "Repository migration DDL field inventory generated via pinned GitHub content",
+    "No existing applied migration files modified"
+  ],
+  "limitations": [
+    "No real Node.js CLI execution from a checked-out repo. Node built-ins simulated in V8.",
+    "No MySQL 8 validation, phpMyAdmin, CLI MigrationRunner, FTP, hosting, bank records, AEAT, PDF/QR, or PHP runtime tests.",
+    "No current physical information_schema exports or migration ledger SHA pair audit against DEV.",
+    "No HISTORICAL imports or payments reconstructed; no claim of live DB reconciliation.",
+    "29 parser notices require physical DDL review; source-field inventory is not a physical database inventory.",
+    "No personal data or dumps were uploaded to GitHub.",
+    "Generated SQL deltas have not been compiled from actual information_schema exports because physical DB is not accessible.",
+    "The isolated DDL package has been parsed/retargeted and pure-tested; MySQL 8 execution and all FK/triggers remain untested."
+  ]
+}

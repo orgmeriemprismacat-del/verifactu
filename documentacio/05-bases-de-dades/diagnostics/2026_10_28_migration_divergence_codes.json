@@ -1,0 +1,148 @@
+{
+  "version": "2026-10-28",
+  "baseline_main": "ab65afea8a6fbf55f2415f5cb43deccd30980f7a",
+  "source_scope": "CODE_AUDIT_ONLY",
+  "physical_divergences_not_measured": true,
+  "automatic_fix_allowed": false,
+  "privacy": "Store source keys as HMAC/digest in private reviewed evidence; never write PII/dumps in repository",
+  "codes": [
+    {
+      "id": "LEDGER_HASH_MISMATCH",
+      "db": "sif_dev",
+      "severity": "BLOCK",
+      "action": "Never modify applied historical SQL or ledger; preserve evidence and request review"
+    },
+    {
+      "id": "LEDGER_UNKNOWN_FILE",
+      "db": "sif_dev",
+      "severity": "BLOCK",
+      "action": "Locate missing source version; do not register by hand"
+    },
+    {
+      "id": "DDL_PARTIAL_WITHOUT_LEDGER",
+      "db": "sif_dev",
+      "severity": "BLOCK",
+      "action": "Inspect original DDL and reconstruct additive recovery with reviewer"
+    },
+    {
+      "id": "SIF_HISTORICAL_WRONG_CLASSIFICATION",
+      "db": "sif_dev",
+      "severity": "BLOCK",
+      "action": "Preserve HISTORICAL/NO_VERIFACTU; review source evidence"
+    },
+    {
+      "id": "SIF_HISTORICAL_AEAT_REGISTER_PRESENT",
+      "db": "sif_dev",
+      "severity": "BLOCK",
+      "action": "Do not delete or recreate fiscal register; fiscal incident review"
+    },
+    {
+      "id": "UC011_DUPLICATE_LEGACY_INVOICE_SOURCE",
+      "db": "sif_dev",
+      "severity": "BLOCK",
+      "action": "Reconcile source ID to exactly one UUID with original document"
+    },
+    {
+      "id": "UC011_INVOICE_MULTIPLE_LEGACY_ORIGINS",
+      "db": "sif_dev",
+      "severity": "BLOCK",
+      "action": "Human identity review; never create claims by group number"
+    },
+    {
+      "id": "UC011_ORPHAN_HISTORIC_ORIGIN",
+      "db": "sif_dev",
+      "severity": "BLOCK",
+      "action": "Recover gestio original invoice and review classification"
+    },
+    {
+      "id": "UC011_CLAIM_INCONSISTENT_WITH_FACT_RELS",
+      "db": "sif_dev",
+      "severity": "BLOCK",
+      "action": "Reconcile identity and original idempotency key"
+    },
+    {
+      "id": "WEB_FACT_RELS_DUPLICATE_PAIR",
+      "db": "web_dev",
+      "severity": "BLOCK",
+      "action": "Review existing links; never bulk mark VERIFIED or delete"
+    },
+    {
+      "id": "WEB_FACT_RELS_ORPHAN_GROUP",
+      "db": "web_dev",
+      "severity": "REVIEW",
+      "action": "Check enrollment grouping, SIF origin and historical bridge"
+    },
+    {
+      "id": "WEB_FACT_RELS_UNKNOWN_SIF_UUID",
+      "db": "web_dev",
+      "severity": "BLOCK",
+      "action": "Confirm SIF invoice before repair, no re-emission"
+    },
+    {
+      "id": "WEB_IDPAG_SEQUENCE_BEHIND_DURABLE_SOURCE",
+      "db": "web_dev",
+      "severity": "BLOCK",
+      "action": "Apply monotone guarded backfill only with all writers stopped"
+    },
+    {
+      "id": "WEB_IDPAG_MULTI_ENROLLMENT",
+      "db": "web_dev",
+      "severity": "INFO",
+      "action": "Expected for PACK/GRUP; do not treat as duplicate by itself"
+    },
+    {
+      "id": "WEB_MISSING_CHECKOUT_APPROVAL_SNAPSHOT",
+      "db": "web_dev",
+      "severity": "BLOCK",
+      "action": "Recover approved quote evidence; never synthesize discount from today price"
+    },
+    {
+      "id": "PAYMENT_EXTERNAL_RECEIPT_DUPLICATE",
+      "db": "sif_dev",
+      "severity": "BLOCK",
+      "action": "Match bank/Redsys evidence and owner before claim"
+    },
+    {
+      "id": "PAYMENT_ALLOCATION_AMOUNT_MISMATCH",
+      "db": "sif_dev",
+      "severity": "REVIEW",
+      "action": "Check actual refund/balance/unallocated movement, do not auto-create CHARGE"
+    },
+    {
+      "id": "REDSYS_SIGNED_CALLBACK_INTENT_MISMATCH",
+      "db": "sif_dev",
+      "severity": "BLOCK",
+      "action": "Review DS_ORDER amount, signature and intent before processing"
+    },
+    {
+      "id": "REDSYS_CALLBACK_PROCESSED_WITHOUT_VALID_SIGNATURE",
+      "db": "sif_dev",
+      "severity": "BLOCK",
+      "action": "Review signed technical evidence; no replay or duplicate invoice"
+    },
+    {
+      "id": "PACK_GROUP_FUND_OWNER_ORIGIN_MISSING",
+      "db": "sif_dev",
+      "severity": "BLOCK",
+      "action": "Recover payer/fund owner evidence before settling"
+    },
+    {
+      "id": "HISTORICAL_DOCUMENT_CUSTODY_ABSENT",
+      "db": "sif_dev",
+      "severity": "REVIEW",
+      "action": "Search original private PDF, hash and custody; never fabricate"
+    },
+    {
+      "id": "LEGACY_LOG_SOURCE_NOT_IDENTIFIED",
+      "db": "gestio_dev",
+      "severity": "REVIEW",
+      "action": "Locate factura_log/session_log/reg_pagament source separately"
+    },
+    {
+      "id": "UC090_OWNER_PR_DRAFT_SQL",
+      "db": "sif_dev",
+      "severity": "BLOCK",
+      "action": "Do not duplicate or treat 22 UC090 migration SQL as main applied"
+    }
+  ]
+}

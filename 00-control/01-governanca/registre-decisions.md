@@ -1,3 +1,12 @@
+## 2026-10-29 · DEC-MIGRACIONS-4BD-DELTA-2026-10-29-01 — migració incremental, exclusions i quatre dominis
+
+## 2026-10-29 · DEC-MIGRACIONS-NOFISCAL-V4-2026-10-29-02
+
+**ACORDADA:** preparar els SQL additius i els deltes de dades **no fiscals** com a lot independent, mentre UC-011 es resol en un altre fil. El paquet V4 separa 84 SQL de dades en 68 ordinaris, 10 comercials revisables, 5 accessos i 1 motor, i exclou explícitament quatre taules d'economia legacy (factures, cobraments, dates_cobraments, bestretes), a més de les tres taules originals descartades anteriorment sense DROP. DDL WEB: 26 fitxers canònics originals, preflight 21 taules/9 camps. DDL SIF: catàleg 145 fitxers/87 sense entrada al ledger del dump, pendent contrast físic. Cap càrrec, factura, hash, AEAT ni permís inventat. **NO-GO de MySQL/hosting i sense autorització de deploy o merge.** [Decisió i traçabilitat](DEC-MIGRACIONS-NOFISCAL-V4-2026-10-29-02.md). [Implementació](../../documentacio/05-bases-de-dades/IMPLEMENTACIO-MIGRACIONS-ADDITIVES-DADES-NO-FISCALS-2026-10-29.md).
+
+
+**ACORDADA PER LA RESPONSABLE:** excloure de la còpia `calendari_moduls`, `model_calendaris` i `xerrades`, i continuar implementant deltes SQL sobre les bases DEV poblades. No és una instrucció de fer DROP a les fonts. Les diferències de rol INTRA, MyISAM destí i imports monetaris estan **PENDENTS DE REVISIÓ**, així com la possible preservació segregada d'`apartats_`. [Decisió i límits](DEC-MIGRACIONS-4BD-DELTA-2026-10-29-01.md). Cap SQL aplicat, sense merge, FTP ni desplegament.
+
 ## 2026-10-28 · EXEC-UC090-MAIN-VERIFICAT-2026-10-28-01 — UC090 DESENVOLUPAMENT COMPLET A MAIN
 
 **Fusió expressament autoritzada per la responsable i confirmada a GitHub:** la PR #1295 passa de DRAFT a READY i GitHub retorna `merged=true`, commit `114f744b19020754465f27495a38a13b940c0ad1`. El merge conté el parent de `main` `ab65afea8a6fbf55f2415f5cb43deccd30980f7a` i la candidata completa `544ac314d3beb69a3205c792d737745afefb4d53`, arbre `dec93fd4b7575a0063a8ab2a7b1690253712807e`. **Lectura posterior de main confirma exactament el SHA**, `compare=identical`; no queda la feina només en una branca. [Acta UC090 42](../../documentacio/04-casos-us/UC-090/42-integracio-main-2026-10-28.md).

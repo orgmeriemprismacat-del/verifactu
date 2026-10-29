@@ -1,0 +1,18 @@
+{
+  "kind": "WEB_CODE_FIELD_MODEL_INVENTORY",
+  "baseline_main_sha": "ab65afea8a6fbf55f2415f5cb43deccd30980f7a",
+  "source_files": 27,
+  "cursor": 27,
+  "model_tables": 88,
+  "model_fields": 917,
+  "files": [
+    "documentacio/05-bases-de-dades/diagnostics/2026_10_28_web_model_fields_main.csv",
+    "documentacio/05-bases-de-dades/diagnostics/2026_10_28_web_model_tables_main.csv"
+  ],
+  "warnings": [
+    "DYNAMIC_SQL_MANUAL_REVIEW:web/database/migrations/2026_10_24_uc087_student_document_type.sql"
+  ],
+  "physical_verified": false,
+  "sql_executed": false,
+  "statement": "66-table WEB separated candidate + 26 main migrations, code model only. Current DEV schema and user data not checked. UC106 comment-only inactive."
+}

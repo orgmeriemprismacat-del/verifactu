@@ -1,0 +1,1063 @@
+{
+  "baseline_main": "ab65afea8a6fbf55f2415f5cb43deccd30980f7a",
+  "origin_manifest": "scripts/migration/web_prod_to_dev_tables_2026-10-11.json",
+  "source_model_files": [
+    "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+    "gestio/database/schema-candidates/gestio_dev_admin_historic_candidate_2026-10-11.sql",
+    "gestio/database/migrations/2026_10_11_legacy_facts_rels_snapshot_dev_only.sql"
+  ],
+  "source_tables": 80,
+  "eligible_delta_tables": 78,
+  "excluded_runtime_tables": [
+    "web_sif_integration_outbox",
+    "web_sif_resource_link"
+  ],
+  "physical_schema_checked": false,
+  "dml_executed": false,
+  "note": "Model PK from base DDL only; generator requires actual information_schema PRIMARY index equality before emitting SQL. No personal rows in repository.",
+  "tables": [
+    {
+      "source_table": "acredit_cdd",
+      "destination_schema": "web_dev",
+      "destination_table": "acredit_cdd",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "amigable",
+      "destination_schema": "web_dev",
+      "destination_table": "amigable",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "articles",
+      "destination_schema": "web_dev",
+      "destination_table": "articles",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "aula",
+      "destination_schema": "web_dev",
+      "destination_table": "aula",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "canonica",
+      "destination_schema": "web_dev",
+      "destination_table": "canonica",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "codis_errors_web",
+      "destination_schema": "web_dev",
+      "destination_table": "codis_errors_web",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "collaboradors",
+      "destination_schema": "web_dev",
+      "destination_table": "collaboradors",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "contacte",
+      "destination_schema": "web_dev",
+      "destination_table": "contacte",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "contingut",
+      "destination_schema": "web_dev",
+      "destination_table": "contingut",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "curs",
+      "destination_schema": "web_dev",
+      "destination_table": "curs",
+      "model_primary_key": [
+        "ID_CURS"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "cursives",
+      "destination_schema": "web_dev",
+      "destination_table": "cursives",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "cursos",
+      "destination_schema": "web_dev",
+      "destination_table": "cursos",
+      "model_primary_key": [
+        "id_Curs",
+        "ANY",
+        "MES",
+        "CURS"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "descomptes",
+      "destination_schema": "web_dev",
+      "destination_table": "descomptes",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "descomptes_grup",
+      "destination_schema": "web_dev",
+      "destination_table": "descomptes_grup",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "events",
+      "destination_schema": "web_dev",
+      "destination_table": "events",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "faq",
+      "destination_schema": "web_dev",
+      "destination_table": "faq",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "festius_dates",
+      "destination_schema": "web_dev",
+      "destination_table": "festius_dates",
+      "model_primary_key": [
+        "id"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "festius_text",
+      "destination_schema": "web_dev",
+      "destination_table": "festius_text",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "filtres",
+      "destination_schema": "web_dev",
+      "destination_table": "filtres",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "gtafs_subv",
+      "destination_schema": "web_dev",
+      "destination_table": "gtafs_subv",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "head",
+      "destination_schema": "web_dev",
+      "destination_table": "head",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "honoraris",
+      "destination_schema": "web_dev",
+      "destination_table": "honoraris",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "imatges",
+      "destination_schema": "web_dev",
+      "destination_table": "imatges",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "informacio",
+      "destination_schema": "web_dev",
+      "destination_table": "informacio",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "info_pack",
+      "destination_schema": "web_dev",
+      "destination_table": "info_pack",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "info_taller",
+      "destination_schema": "web_dev",
+      "destination_table": "info_taller",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "inscripcions",
+      "destination_schema": "web_dev",
+      "destination_table": "inscripcions",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "inscripcions_reptes",
+      "destination_schema": "web_dev",
+      "destination_table": "inscripcions_reptes",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "jornades",
+      "destination_schema": "web_dev",
+      "destination_table": "jornades",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "keywords",
+      "destination_schema": "web_dev",
+      "destination_table": "keywords",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "mailing",
+      "destination_schema": "web_dev",
+      "destination_table": "mailing",
+      "model_primary_key": [
+        "id"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "meta",
+      "destination_schema": "web_dev",
+      "destination_table": "meta",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "nivells",
+      "destination_schema": "web_dev",
+      "destination_table": "nivells",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "og",
+      "destination_schema": "web_dev",
+      "destination_table": "og",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "packs",
+      "destination_schema": "web_dev",
+      "destination_table": "packs",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "pagina",
+      "destination_schema": "web_dev",
+      "destination_table": "pagina",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "params",
+      "destination_schema": "web_dev",
+      "destination_table": "params",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "perfils",
+      "destination_schema": "web_dev",
+      "destination_table": "perfils",
+      "model_primary_key": [
+        "id"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "perfils_list",
+      "destination_schema": "web_dev",
+      "destination_table": "perfils_list",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "personal",
+      "destination_schema": "web_dev",
+      "destination_table": "personal",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "poblacions",
+      "destination_schema": "web_dev",
+      "destination_table": "poblacions",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "poblacions_antic",
+      "destination_schema": "web_dev",
+      "destination_table": "poblacions_antic",
+      "model_primary_key": [
+        "id"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "poblacions_validar",
+      "destination_schema": "web_dev",
+      "destination_table": "poblacions_validar",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "preu",
+      "destination_schema": "web_dev",
+      "destination_table": "preu",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "promocions",
+      "destination_schema": "web_dev",
+      "destination_table": "promocions",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "provincies",
+      "destination_schema": "web_dev",
+      "destination_table": "provincies",
+      "model_primary_key": [
+        "id"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "recent_titulat",
+      "destination_schema": "web_dev",
+      "destination_table": "recent_titulat",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "regal",
+      "destination_schema": "web_dev",
+      "destination_table": "regal",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "rel_cuho",
+      "destination_schema": "web_dev",
+      "destination_table": "rel_cuho",
+      "model_primary_key": [
+        "IDENT"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "reptes",
+      "destination_schema": "web_dev",
+      "destination_table": "reptes",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "reptes_enquestes",
+      "destination_schema": "web_dev",
+      "destination_table": "reptes_enquestes",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "respGrups",
+      "destination_schema": "web_dev",
+      "destination_table": "respGrups",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "sessions_sincrones",
+      "destination_schema": "web_dev",
+      "destination_table": "sessions_sincrones",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "sinonims",
+      "destination_schema": "web_dev",
+      "destination_table": "sinonims",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "slider",
+      "destination_schema": "web_dev",
+      "destination_table": "slider",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "sortejos",
+      "destination_schema": "web_dev",
+      "destination_table": "sortejos",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "temes",
+      "destination_schema": "web_dev",
+      "destination_table": "temes",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "textos",
+      "destination_schema": "web_dev",
+      "destination_table": "textos",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "tramitsDep",
+      "destination_schema": "web_dev",
+      "destination_table": "tramitsDep",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "trobades",
+      "destination_schema": "web_dev",
+      "destination_table": "trobades",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "twitter",
+      "destination_schema": "web_dev",
+      "destination_table": "twitter",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "vals",
+      "destination_schema": "web_dev",
+      "destination_table": "vals",
+      "model_primary_key": [
+        "id"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "videos",
+      "destination_schema": "web_dev",
+      "destination_table": "videos",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "web_sif_integration_outbox",
+      "destination_schema": "web_dev",
+      "destination_table": "web_sif_integration_outbox",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "EXCLUDED_RUNTIME_RECONCILIATION",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": false,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "web_sif_resource_link",
+      "destination_schema": "web_dev",
+      "destination_table": "web_sif_resource_link",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "EXCLUDED_RUNTIME_RECONCILIATION",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": false,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "aobservacions",
+      "destination_schema": "gestio_dev",
+      "destination_table": "aobservacions",
+      "model_primary_key": [
+        "id"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "bestretes",
+      "destination_schema": "gestio_dev",
+      "destination_table": "bestretes",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "calendaris",
+      "destination_schema": "gestio_dev",
+      "destination_table": "calendaris",
+      "model_primary_key": [
+        "id"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "cobraments",
+      "destination_schema": "gestio_dev",
+      "destination_table": "cobraments",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "dates_cobraments",
+      "destination_schema": "gestio_dev",
+      "destination_table": "dates_cobraments",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "estat",
+      "destination_schema": "gestio_dev",
+      "destination_table": "estat",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "factures",
+      "destination_schema": "gestio_dev",
+      "destination_table": "factures",
+      "model_primary_key": [
+        "id"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "informe_tutor",
+      "destination_schema": "gestio_dev",
+      "destination_table": "informe_tutor",
+      "model_primary_key": [
+        "id"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "intranet",
+      "destination_schema": "gestio_dev",
+      "destination_table": "intranet",
+      "model_primary_key": [
+        "id"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "mailing_centres",
+      "destination_schema": "gestio_dev",
+      "destination_table": "mailing_centres",
+      "model_primary_key": [
+        "id"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "mailing_trobades",
+      "destination_schema": "gestio_dev",
+      "destination_table": "mailing_trobades",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "mesos",
+      "destination_schema": "gestio_dev",
+      "destination_table": "mesos",
+      "model_primary_key": [
+        "id"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "revisio_tutor",
+      "destination_schema": "gestio_dev",
+      "destination_table": "revisio_tutor",
+      "model_primary_key": [
+        "id"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "suspesos",
+      "destination_schema": "gestio_dev",
+      "destination_table": "suspesos",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    },
+    {
+      "source_table": "facts_rels",
+      "destination_schema": "gestio_dev",
+      "destination_table": "legacy_facts_rels_snapshot",
+      "model_primary_key": [
+        "ID"
+      ],
+      "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
+      "physical_key_verified": false,
+      "historical_rows_verified": false,
+      "source_evidence_required": true,
+      "source_schema_pattern": "web_snapshot_20261013_<reviewed>"
+    }
+  ]
+}
