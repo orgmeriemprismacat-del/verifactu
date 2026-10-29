@@ -89,8 +89,25 @@ final class HistoricalInvoiceTargetReconciliationIndex
                 $sifOnly += count($rows);
             }
         }
+        // Separate origin identity from number-only comparison. A valid
+        // D-archive alias changes the number but not the SOURCE_ID/UUID.
+        $matchedUuids = [];
+        foreach ($legacyRows as $row) {
+            $sourceId = $this->positive($row['id'] ?? null);
+            foreach ($relationsById[$sourceId] ?? [] as $relation) {
+                $matchedUuids[(string) ($relation['UUID_FACTURA'] ?? '')] = true;
+            }
+        }
+        $unmatchedOrigins = 0;
+        foreach ($sifRows as $row) {
+            if (!isset($matchedUuids[(string) ($row['UUID_FACTURA'] ?? '')])) {
+                $unmatchedOrigins++;
+            }
+        }
         ksort($counts);
         return [
+            'sif_without_legacy_origin_rows' => $unmatchedOrigins,
+            'sif_only_rows_number_based' => $sifOnly,
             'ok' => true,
             'read_only' => true,
             'ready_for_import' => false,
@@ -211,7 +228,7 @@ final class HistoricalInvoiceTargetReconciliationIndex
     private function number(mixed $value): ?array
     {
         if (!is_string($value)
-            || preg_match('/^([AR])([0-9]{4})\/0*([1-9][0-9]*)$/iD', trim($value), $m) !== 1
+            || preg_match('/^([ARD])([0-9]{4})\/0*([1-9][0-9]*)$/iD', trim($value), $m) !== 1
         ) {
             return null;
         }
