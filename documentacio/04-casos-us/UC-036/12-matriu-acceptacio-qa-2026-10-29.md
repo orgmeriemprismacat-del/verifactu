@@ -50,7 +50,8 @@ Les proves MySQL de `sif/tests/run-uc036-documents-mysql.php` i `run-uc036-signe
 | F32 | Sessió INTRANET real amb FULL/MINIMAL i HTTP HMAC | FULL rep bytes, MINIMAL no, header/cookie sense filtració | Protocol d'entorn §4 | No aportat | H |
 | F33 | PDF provinent de PAY-DEV/PRE verificat independentment | PDF baixat = hash custòdia i QR llegible del mateix PDF | Protocol d'entorn §4 | No aportat | H |
 | F34 | Crash/retry amb worker real del host i incidents visibles | Recuperació immutable i auditable | Protocol d'entorn §4 | No aportat | H |
-| F35 | DDL aplicat i configuració real dels entorns | Taules, índexs, permisos i feature gate coherents | Protocol d'entorn §4 | No aportat | H |
+| F35 | DDL aplicat i configuració real dels entorns | Taules, índexs, permisos i feature gate coherents; `STORAGE_REF` incorporat per la migració 2026_09_16_000004 | Protocol d'entorn §4 | No aportat | H |
+| F36 | Factura admesa al worker segons modalitat SIF | Llegenda `VERI*FACTU` només en modalitat aplicable; via no-VERI*FACTU bloquejada o renderitzada segons política fiscal autoritzada | `AeatInvoiceQrUrlBuilder`, `VerifactuFiscalPdfRenderer`, productors de `document_job` | **Sense prova específica a l'auditoria** | H / RISC CONDICIONAT |
 
 **L = evidència local publicada, no executada novament en aquesta PR.** La categoria `L històric` designa tests d'UC-078 documentats en el seu front que cal contrastar amb el SHA actual abans d'atribuir-los a UC-036.
 
@@ -95,6 +96,6 @@ En una sessió amb entorn controlat i autoritzat, registrar:
 **AC-09** traça de configuració/DDL/cron/flags del hosting i regressions de navegador.  
 **AC-10** compliment fiscal global (mode SIF i versió/declaració responsable), validat pel seu front.
 
-**Estat actual:** AC-01..05, 07..08 tenen evidències locals/aïllades, AC-06 només prova local amb vuit PDFs, AC-09/10 **sense acta d'entorn**. Per tant no afirmar acceptació operativa.
+**Estat actual:** AC-01..05, 07..08 tenen evidències locals/aïllades, AC-06 només prova local amb vuit PDFs, AC-09/10 **sense acta d'entorn**; **F36** requereix prova de modalitat/gating del productor. Per tant no afirmar acceptació operativa.
 
 **Documents relacionats:** [11 — API](11-contracte-api-hmac-i-errors-2026-10-29.md) · [13 — runbook](13-runbook-operatiu-i-recuperacio-2026-10-29.md) · [14 — matriu fiscal](14-tracabilitat-fiscal-sif-2026-10-29.md).
