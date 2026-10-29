@@ -380,3 +380,27 @@ contrastada. No s'ha executat aquí la suite completa de 32+ casos de
 GitHub, les 12 proves de l'exportador ni el MySQL8 real.
 Totes les proves i els registres reals de migració continuen
 sota els límits separats: **PROVAT ACOTADAMENT, NO-GO D'ACTIVACIÓ**.
+
+### Eliminació de la validació duplicada
+
+La mateixa continuació fa que `analyze()` cridi
+`validate_snapshot_contract(data)` en lloc de mantenir una segona
+llista independent de camps admesos. Les variants V1/V2 del catàleg de
+rols, l'exclusió de credencials i el rebuig de camps desconeguts passen
+ara pel mateix propietari en les tres vies: export in-memory,
+`load_snapshot()` i `analyze()`. S'ha afegit la regressió
+`test_analyze_reuses_canonical_shape_validator`.
+
+**Acreditació:** les dues funcions modificades s'han contrastat contra
+els blobs de GitHub; els fragments exactes del validador i del límit
+MySQL s'han executat localment amb **11 proves acotades PASS**
+(7 del contracte, 4 del nom d'esquema). Les noves regressions integrades
+a les suites del repositori **continuen pendents d'executar íntegrament
+sobre el HEAD**. GitHub registra workflows amb conclusion=failure,
+però els tres jobs inspeccionats no exposen cap pas (steps=[]) i els
+logs retornen 404; no es pot atribuir una causa concreta de codi ni
+declarar PASS de CI. MySQL8, export postcòpia, permisos i login DEV
+continuen **NO-GO**.
+
+**Abast:** no modifica la política RBAC, la semàntica de
+`funcionalitats.ROLS`, les ACL originals ni cap taula de dades.
