@@ -50,7 +50,7 @@ for (const entry of integrity.files) {
   included.set(entry.path, entry.sha256);
 }
 const legitSupport = new Set([
-  'manifest.json', 'dependency-report.json', 'sif-code-report.json',
+  'manifest.json', 'dependency-report.json', 'sif-code-report.json', 'php-syntax-report.json',
   'LLEGIU-ABANS-DE-PUJAR.md', 'INSTAL-LACIO-FTP.md',
   'WEB-FULL-NO-GO-CHECKLIST.md'
 ]);
@@ -168,12 +168,25 @@ if (offlineWebSql.size || fs.existsSync(path.join(directory,'inventory/web-migra
 for (const required of ['INSTAL-LACIO-FTP.md', 'inventory/routes.json',
   'inventory/connections.json', 'inventory/migrations.json',
   'inventory/physical-validation.json', 'inventory/transfer-plan.json',
-  'dependency-report.json', 'sif-code-report.json']) {
+  'dependency-report.json', 'sif-code-report.json', 'php-syntax-report.json']) {
   file(required);
 }
 if (json('dependency-report.json').code_dependencies_complete !== true ||
     json('sif-code-report.json').code_dependencies_complete !== true) {
   fail('PHP code inspector failed');
+}
+const allPhp = json('php-syntax-report.json');
+if (allPhp.ok !== true || allPhp.php_syntax_complete !== true ||
+    allPhp.scope !== 'ALL_STAGED_PHP_PARSE_ONLY_NOT_APPLICATION_EXECUTION' ||
+    allPhp.readyToActivate !== false || !Number.isSafeInteger(allPhp.checked_php) ||
+    allPhp.checked_php < 2 ||
+    !Number.isSafeInteger(allPhp.counts_by_host?.['web-dev']) ||
+    !Number.isSafeInteger(allPhp.counts_by_host?.['pay-dev']) ||
+    allPhp.counts_by_host['web-dev'] < 1 || allPhp.counts_by_host['pay-dev'] < 1 ||
+    allPhp.counts_by_host['web-dev'] + allPhp.counts_by_host['pay-dev'] !== allPhp.checked_php ||
+    !Array.isArray(allPhp.syntax_errors) || allPhp.syntax_errors.length !== 0 ||
+    !Array.isArray(allPhp.unsafe_files) || allPhp.unsafe_files.length !== 0) {
+  fail('full staged PHP syntax inspection missing or failed');
 }
 // The transfer ledger is operator-facing: verify destination paths and roles,
 // not only its own SHA-256 inventory. A recomputed hash cannot legitimize
