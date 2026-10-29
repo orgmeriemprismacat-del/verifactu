@@ -77,7 +77,7 @@ Denominador **15 elements funcionals** requerits al prompt, sense inferir que do
 
 ## Cobertura UML
 
-Per la concurrència, persistència i recuperació postcommit calen **6 tipus**: casos d'ús, activitat, seqüència, estats, components i dades ER; desplegament separat **NO APLICABLE**. Abans d'aquesta PR, un diagrama de seqüència i una activitat de recuperació eren reutilitzables però amb estats texturals de candidata antics; els altres diagrames històrics no representen les classes/versionat actuals. **0/6 tipus estaven inequívocament complets i actualitzats com a dossier vigent de main** (2 parcialment reutilitzables). El fitxer nou [28](28-uml-operatiu-vigent-2026-10-29.md) prepara **6/6 fonts Mermaid** a la branca documental; render, visualització, comprovació de noms i fusió pendents, així que **no** es computen encara com a cobertura de main.
+Per la concurrència, persistència i recuperació postcommit calen **6 tipus**: casos d'ús, activitat, seqüència, estats, components i dades ER; desplegament separat **NO APLICABLE**. Abans d'aquesta PR, un diagrama de seqüència i una activitat de recuperació eren reutilitzables però amb estats texturals de candidata antics; els altres diagrames històrics no representen les classes/versionat actuals. **0/6 tipus estaven inequívocament complets i actualitzats com a dossier vigent de main** (2 parcialment reutilitzables). El fitxer nou [28](28-uml-operatiu-vigent-2026-10-29.md) prepara **6/6 fonts Mermaid** a la branca documental; parser local 6/6 superat i noms de components rellevants confrontats; visualització SVG i fusió pendents, així que **no** es computen encara com a cobertura de main.
 
 ## Veri*Factu / SIF: impacte i límit d'exigibilitat
 
@@ -137,7 +137,7 @@ Auditoria **estàtica realitzada** a la branca de la PR #1419, amb base fixa `ma
 | --- | --- | --- |
 | Àmbit del diff PR | **7/7 fitxers Markdown** sota `documentacio/04-casos-us/UC-047/`; cap PHP/SQL/config/manifest alterat | No implica execució del codi |
 | Enllaços Markdown relatius dels set fitxers | **0 destinacions inexistents** contra `main` + rutes noves de la branca | No s'ha comprovat HTTP/ancoratges externs |
-| Diagrames Mermaid actuals | **6 blocs**, amb obertura/tancament dels fences comprovats | **No s'ha executat un parser Mermaid** ni s'ha revisat un SVG renderitzat |
+| Diagrames Mermaid actuals | **6/6 PASS** de sintaxi amb parser local i comparació de longitud/FNV amb el blob Git; [evidència parser Mermaid 6/6](../../05-proves-i-evidencies/UC-047/2026-10-29-mermaid-syntax-parser.json) | El DOM/sanitizer del harness es va simular; **no** és una validació SVG/render ni visual |
 | Referències de proves de la fitxa/matrius 27/29/32 | **0 rutes de tests inexistents**; es resolen els basenames tant a `sif/tests/` com a `sif/tests/Contract/` | El fet que la ruta existeixi **no acredita PASS** |
 | Correspondència dels components UML amb l'arbre | `VersionedLegacySummaryRepository`, `LegacySyncRepository` i factory del writer viuen a `sif/`, i el lector en `web/inc/`; diagrama 28 corregit | Revisió visual pendent |
 | Semàntica d'estats UML | `inspect()` no canvia estat; `SUPERSEDED` no s'elimina; tres observacions sense convergir no impliquen un RETRY durable | Criteris E2E i semàntica SQL real encara no verificats |
