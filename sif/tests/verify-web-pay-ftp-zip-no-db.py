@@ -41,6 +41,21 @@ def fixture() -> dict[str, bytes]:
         {"source": "sif/public/index.php", "destination": "pay-dev/htdocs/public/index.php",
          "sha256": sha(files["pay-dev/htdocs/public/index.php"])}
     ]
+    files["inventory/transfer-plan.json"] = (json.dumps({
+        "sourceCommit": COMMIT, "deploymentAuthorized": False, "readyToActivate": False,
+        "includesSqlExecution": False, "startsWorkers": False, "configuresFlags": False,
+        "web": {"documentRoot": None, "documentRootPhysicallyConfirmed": False, "files": 1},
+        "pay": {"documentRootPhysicallyConfirmed": True, "files": 1},
+        "fileCount": 2,
+        "files": [
+            {"sourceInBundle": item["destination"], "sha256": item["sha256"],
+             "host": "web-dev.prisma.cat" if item["destination"].startswith("web-dev/")
+                     else "pay-dev.prisma.cat",
+             "uploadAuthorized": False, "backupExistingFirst": True,
+             "verifyRemoteBytesAfterCopy": True}
+            for item in release
+        ],
+    }, sort_keys=True) + "\n").encode()
     files["manifest.json"] = (json.dumps({
         "environment": "development", "hosts": ["pay-dev.prisma.cat", "web-dev.prisma.cat"],
         "sourceCommit": COMMIT, "sourceWorkingTreeModified": False,
