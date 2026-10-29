@@ -79,13 +79,13 @@ final class HistoricalRectificationCandidateIndex
                 $lineageByR[$child][] = $rectification;
             }
         }
-        $validSifUuid = [];
+        $originByUuid = [];
         foreach ($sifOrigins as $origin) {
             if (($origin['SOURCE_TYPE'] ?? null) === 'HISTORIC_WEB_FACTURES'
                 && ($origin['RELATION_TYPE'] ?? null) === 'HISTORIC_LINK') {
                 $uuid = trim((string) ($origin['UUID_FACTURA'] ?? ''));
                 if ($uuid !== '') {
-                    $validSifUuid[$uuid] = true;
+                    $originByUuid[$uuid][] = $origin;
                 }
             }
         }
@@ -107,7 +107,13 @@ final class HistoricalRectificationCandidateIndex
                 // Do not mistake one already-linked R invoice for one original.
                 // Existing SIF data may validly contain multiple parent links.
                 $status = 'ALREADY_LINKED_BY_SOURCE_ID';
-                if ($sifRectifications !== null) {
+                $childInvoice = $origins[$id][0];
+                if (($childInvoice['TIPUS_SERIE'] ?? null) !== 'R'
+                    || ($childInvoice['ESTAT_FACTURA'] ?? null) !== 'HISTORICAL'
+                    || ($childInvoice['ESTAT_AEAT'] ?? null) !== 'NO_VERIFACTU'
+                    || ($childInvoice['SOURCE_CHANNEL'] ?? null) !== 'MIGRACIO') {
+                    $status = 'LINKED_R_INVOICE_CLASSIFICATION_REVIEW';
+                } elseif ($sifRectifications !== null) {
                     $childUuid = (string) ($origins[$id][0]['UUID_FACTURA'] ?? '');
                     $links = $lineageByR[$childUuid] ?? [];
                     if ($childUuid === '' || $links === []) {
@@ -117,12 +123,30 @@ final class HistoricalRectificationCandidateIndex
                         $modes = [];
                         $reasonsPresent = true;
                         $invalid = false;
+                        $duplicateParentOrigin = false;
+                        $badParentState = false;
+                        $badParentSeries = false;
+                        $parentDAlias = false;
                         foreach ($links as $link) {
                             $parent = trim((string) ($link['UUID_FACTURA_RECTIFICADA'] ?? ''));
                             $mode = strtoupper(trim((string) ($link['MODE_RECTIFICACIO'] ?? '')));
-                            if ($parent === '' || $parent === $childUuid
-                                || !isset($validSifUuid[$parent])) {
+                            $parentOrigins = $originByUuid[$parent] ?? [];
+                            if ($parent === '' || $parent === $childUuid || $parentOrigins === []) {
                                 $invalid = true;
+                            } elseif (count($parentOrigins) !== 1) {
+                                $duplicateParentOrigin = true;
+                            } else {
+                                $original = $parentOrigins[0];
+                                if (($original['ESTAT_FACTURA'] ?? null) !== 'HISTORICAL'
+                                    || ($original['ESTAT_AEAT'] ?? null) !== 'NO_VERIFACTU'
+                                    || ($original['SOURCE_CHANNEL'] ?? null) !== 'MIGRACIO') {
+                                    $badParentState = true;
+                                }
+                                if (($original['TIPUS_SERIE'] ?? null) === 'D') {
+                                    $parentDAlias = true; // Requires immutable approved D audit.
+                                } elseif (($original['TIPUS_SERIE'] ?? null) !== 'A') {
+                                    $badParentSeries = true;
+                                }
                             }
                             $parentUuids[] = $parent;
                             $modes[$mode] = true;
@@ -132,6 +156,14 @@ final class HistoricalRectificationCandidateIndex
                         }
                         if ($invalid) {
                             $status = 'LINKED_R_ORPHAN_OR_SELF_PARENT_REVIEW';
+                        } elseif ($duplicateParentOrigin) {
+                            $status = 'LINKED_R_DUPLICATE_PARENT_SOURCE_REVIEW';
+                        } elseif ($badParentState) {
+                            $status = 'LINKED_R_PARENT_CLASSIFICATION_REVIEW';
+                        } elseif ($badParentSeries) {
+                            $status = 'LINKED_R_PARENT_SERIES_REVIEW';
+                        } elseif ($parentDAlias) {
+                            $status = 'LINKED_R_D_ARCHIVE_PARENT_REVIEW';
                         } elseif (count($modes) !== 1
                             || !in_array(array_key_first($modes), ['DIFERENCIES', 'SUBSTITUCIO'], true)) {
                             $status = 'LINKED_R_MODE_INCONSISTENT_REVIEW';
