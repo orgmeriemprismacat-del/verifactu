@@ -78,7 +78,7 @@ Això governa només l'**opt-in d'escriptura ordinària** dins SIF; no habilita 
 
 ## 5. Intranet: accions i respostes preparades
 
-`Uc002PaymentActionPolicy::normalize()` només admet `REGISTER_PAYMENT` i `ISSUE_AND_PAY`. La segona requereix el guard fiscal `Uc023FirstFractionIssueGuard` carregat condicionalment, amb 503 fail-closed si manca; no és un reetiquetatge del CHARGE ordinari. El `SifPaymentWorkspace::decide` identifica al servidor `ROUTE_UC105`, `RECONCILIATION_REQUIRED`, `REVIEW_RECEIPT_CONFLICT`, `REVIEW_SIF_SNAPSHOT`, `ROUTE_CLAIM_PAYMENT`, `ROUTE_SPECIAL_PAYMENT`, `ROUTE_UC104`, `ROUTE_FISCAL_FAMILY` i `REVIEW_ENROLLMENT_ATTRIBUTION`. No tots són endpoints: molts són **veredictes de UI**, sense dret de mutació en aquest camí.
+`Uc002PaymentActionPolicy::normalize()` només admet `REGISTER_PAYMENT` i `ISSUE_AND_PAY`. La segona requereix el guard fiscal `Uc023FirstFractionIssueGuard` carregat condicionalment, amb 503 fail-closed si manca; no és una reetiquetació del CHARGE ordinari. El `SifPaymentWorkspace::decide` identifica al servidor `ROUTE_UC105`, `RECONCILIATION_REQUIRED`, `REVIEW_RECEIPT_CONFLICT`, `REVIEW_SIF_SNAPSHOT`, `ROUTE_CLAIM_PAYMENT`, `ROUTE_SPECIAL_PAYMENT`, `ROUTE_UC104`, `ROUTE_FISCAL_FAMILY` i `REVIEW_ENROLLMENT_ATTRIBUTION`. No tots són endpoints: molts són **veredictes de UI**, sense dret de mutació en aquest camí.
 
 La ruta de notes és un **contracte separat, no econòmic**. `Uc002LegacyNoteHttpActionPolicy` permet `PREVIEW`, `SAVE`, `INSPECT_HOLD`, `INSPECT_SAVE`, però denega `SAVE_SEND` amb 403 fins i tot en el codi preparat. El writer WEB de notes no està obert per HTTP: retorn efectiu 503 abans de comprovar el mètode, origen, sessió o esquema. Les dues decisions sobre correus (alumne + Secretaria, cap adreça absent, Secretaria via `getauthSecretaria()`) són **aprovades documentalment però no estan implementades com a enviament autoritzat**. Vegeu [#1237](https://github.com/orgmeriemprismacat-del/verifactu/issues/1237).
 
@@ -92,7 +92,7 @@ El CLI privat `sif/scripts/recover-uc002-web-payment.php` és executable **nomé
 
 - Traça d'operació a `PaymentActionGateway`, `PaymentActionEventRepository`, `PaymentRepository` i reclamació d'identitat externa; no donar per verificada la custòdia efectiva de logs a hosting.
 - No incloure secrets HMAC, credencials SQL, correus personals o notes en URL/logs/diagrames. Endpoints de lectura monetària via sessió/CSRF/HMAC; no reactivar GET mutadors.
-- `SIF_UC002_WEB_WRITER_DSN/USER/PASSWORD`: configuració de writer WEB separada del legacy; per test, fixture aïllat. L'efectiva a DEV/PRE/PROD **no s'ha comprovada**.
+- `SIF_UC002_WEB_WRITER_DSN/USER/PASSWORD`: configuració de writer WEB separada del legacy; per test, fixture aïllat. L'efectiva a DEV/PRE/PROD **no s'ha comprovat**.
 - Contractes de PAY i desplegament general: [ENVIRONMENTS](../../../sif/config/ENVIRONMENTS.md), [separació WWW/PAY](../../01-arquitectura-i-context/SEPARACIO-WWW-PAY-2026-10-11.md). No dupliquem diagrama de desplegament.
 
 ## 8. Punts de verificació pendents
