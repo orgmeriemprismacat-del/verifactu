@@ -184,7 +184,10 @@ def prepare(source_dir: Path, output: Path, directory: Path, batch_size: int):
         for name,stats in by_table.items():
             if not isinstance(stats,dict):
                 raise Stop('INVALID_COMMERCIAL_CONFLICT_REPORT')
+            missing_columns=stats.get('source_columns_absent_in_target_review',0)
+            if not isinstance(missing_columns,int) or missing_columns<0:raise Stop('INVALID_COMMERCIAL_SCHEMA_CONFLICT_COUNT')
             count=stats.get('changed_existing',0)
+            if isinstance(count,int):count+=missing_columns
             if not isinstance(count,int) or count<0:
                 raise Stop('INVALID_COMMERCIAL_CONFLICT_COUNT')
             if count>0:unresolved_table_conflicts[name]=count
@@ -303,10 +306,12 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
     if mode=='apply' and os.getenv('PRISMA_MIGRATION_DEV_APPROVED')!='YES':
         raise Stop('DEV_MIGRATION_APPROVAL_ENV_REQUIRED')
     if max_batches < 0:raise Stop('INVALID_BATCH_LIMIT')
+    authority_index=manifest.get('unresolved_source_vs_dest_conflicts',{})
+    if not isinstance(authority_index,dict) or any(not isinstance(v,int) or v<0 for v in authority_index.values()):raise Stop('INVALID_PACKAGE_AUTHORITY_INDEX')
     if not batches:
         return {'mode':mode,'batches_verified':0,'new_batches':0,'resumed_verified_batches':0,
                 'inserted':0,'already_present':0,'missing':0,'divergent':0,
-                'review_required':False,'all_batches_visited':True,'no_rows_in_package':True}
+                'review_required':any(authority_index.values()),'all_batches_visited':True,'no_rows_in_package':True}
     try:import pymysql
     except ImportError:raise Stop('PYMYSQL_REQUIRED_ONLY_FOR_MYSQL_MODE')
     host=os.environ.get('PRISMA_MIGRATION_DB_HOST','')
@@ -470,7 +475,7 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
     return {'mode':mode,'batches_verified':done,'new_batches':new_batches,
             'resumed_verified_batches':resumed,'inserted':inserted,
             'already_present':skipped,'missing':missing,'divergent':divergent,
-            'review_required':divergent>0,'all_batches_visited':done==len(batches)}
+            'review_required':divergent>0 or any(authority_index.values()),'unresolved_snapshot_conflict_rows':sum(authority_index.values()),'all_batches_visited':done==len(batches)}
 
 def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__)

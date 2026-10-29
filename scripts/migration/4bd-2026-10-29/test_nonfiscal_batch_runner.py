@@ -211,7 +211,7 @@ class TestRollbackAndTamper(unittest.TestCase):
             fake=types.SimpleNamespace(
                 connect=lambda **kw:(_ for _ in ()).throw(AssertionError('No SQL connection')),
                 cursors=types.SimpleNamespace(DictCursor=object))
-            env={'PRISMA_MIGRATION_DEV_APPROVED':'YES',
+            env={'PRISMA_MIGRATION_DB_SOCKET':'','PRISMA_MIGRATION_DEV_APPROVED':'YES',
                  'PRISMA_MIGRATION_REVIEWED_DATA_APPROVED':'YES',
                  'PRISMA_MIGRATION_DB_HOST':'fake',
                  'PRISMA_MIGRATION_DB_USER':'test',

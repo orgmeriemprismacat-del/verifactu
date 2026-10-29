@@ -13,8 +13,9 @@
 - Dades: generadors privats + lots, configuració inert i frontera econòmica UC011.
   `data_transformations.json` cobreix les 81 + 14 taules originals i les descomposicions.
 - UC011 rep CSV tècnics per al seu adaptador de #870, sense un segon writer/importador.
-- **59 proves locals PASS** (45 + 3 ledger + 11 RBAC), 3 Mermaid ERD amb sintaxi validada.
-  INTRA: 1.893 files carregades/verificades en MySQL8 local aïllat; 3 dates zero REVIEW.
+- **65 proves locals PASS** (51 + 3 ledger + 11 RBAC), 3 Mermaid ERD amb sintaxi validada.
+  INTRA: 1.893 files en mode per defecte i **1.896/1.896** en un altre clon amb
+  política explícita `preserve-legacy`; cap data substituïda.
   Quatre fonts grans no transferibles (>32 MiB) continuen pendents de comprovació real.
 
 SUPERADA PARCIALMENT PER aquesta continuació la manca d'executor DDL idempotent i de

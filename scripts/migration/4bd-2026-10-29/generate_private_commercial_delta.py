@@ -130,7 +130,7 @@ def sql_insert(table, record, key):
             "SELECT " + values + " FROM DUAL WHERE NOT EXISTS (\n"
             " SELECT 1 FROM " + ident(table) + " AS t WHERE " + guard + ");\n")
 
-def build(source_path, web_path, admin_path, out, map_path):
+def build(source_path, web_path, admin_path, out, map_path, allow_zero_dates=False):
     for path in (source_path,web_path,admin_path):private_io.outside(path)
     private_io.outside(out)
     if out.exists():raise Stop("PRIVATE_OUTPUT_ALREADY_EXISTS")
@@ -182,7 +182,7 @@ def build(source_path, web_path, admin_path, out, map_path):
             status = "matching" if value_digest(record, common) == value_digest(current, common) else "changed_existing"
             stats[db + "." + table][status] += 1
             continue
-        if any(ZERO_DATE.fullmatch(value) for value in record.values()):
+        if not allow_zero_dates and any(ZERO_DATE.fullmatch(value) for value in record.values()):
             stats[db + "." + table]["zero_date_review"] += 1
             review.append({"table": db + "." + table, "pk_sha256":
                           hashlib.sha256(repr(key).encode()).hexdigest()[:24],
@@ -219,6 +219,7 @@ def build(source_path, web_path, admin_path, out, map_path):
         "destination_rows_by_table": dict(sorted(destination_count.items())),
         "target_only_rows_by_table": {db+"."+table:sum(key not in seen_source[table] for key in indexes[table]) for db,tables in allowed.items() for table in tables},
         "uc011_review_only_tables": sorted(UC011_REVIEW_ONLY),
+        "zero_date_policy":"preserve-legacy" if allow_zero_dates else "review",
         "files_created": sum(1 for _ in staging),
         "rows_missing": {db: sum(v["missing"] for name, v in stats.items()
                                 if name.startswith(db + ".")) for db in ("web_dev", "gestio_dev")},
@@ -242,6 +243,7 @@ def main():
     p.add_argument("--out-private", type=Path, required=True)
     p.add_argument("--pk-map", type=Path, default=Path(__file__).with_name("verified_pk_map.json"))
     p.add_argument("--confirm-private-output", action="store_true")
+    p.add_argument("--allow-historical-zero-dates",action="store_true")
     a = p.parse_args()
     if not a.confirm_private_output:
         p.error("Generated SQL contains personal data: pass --confirm-private-output")
@@ -256,7 +258,7 @@ def main():
             p.error("Input SHA256 differs from pinned reviewed snapshot: " + source_name)
     try:
         print(json.dumps(build(a.source_gestio, a.web_dev, a.gestio_dev,
-                               a.out_private, a.pk_map)["rows_missing"]))
+                               a.out_private, a.pk_map,a.allow_historical_zero_dates)["rows_missing"]))
         return 0
     except (OSError, ValueError, KeyError, Stop) as exc:
         print("NO-GO " + str(exc), file=sys.stderr)

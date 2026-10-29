@@ -61,6 +61,10 @@ class PreparationTests(unittest.TestCase):
             (source/'delta_report.json').write_text(json.dumps({'input_sha256':{v['filename']:v['sha256'] for v in origins.values()},'sql_files_sha256':{}}))
             self.assertEqual(batch.prepare(source,root/'out',root,100)['rows'],0)
             self.assertTrue(batch.process(root/'out','dry-run',None,0)['no_rows_in_package'])
+            manifest=json.loads((root/'out/manifest.json').read_text())
+            manifest['unresolved_source_vs_dest_conflicts']={'web_dev.inscripcions':2}
+            (root/'out/manifest.json').write_text(json.dumps(manifest))
+            self.assertTrue(batch.process(root/'out','dry-run',None,0)['review_required'])
     def test_uc011_handoff_exports_only_the_owner_columns(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);legacy=root/'gestio.sql';sif=root/'sif.sql'

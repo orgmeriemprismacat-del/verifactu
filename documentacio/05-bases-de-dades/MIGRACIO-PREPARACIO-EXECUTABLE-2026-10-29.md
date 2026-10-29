@@ -57,6 +57,13 @@ Unix socket local i esquemes exclusivament `migration_lab_*`. Cap SQL sobre `int
 | Camps ACL amb anomalies | 9 |
 | Esdeveniments fiscals o notificacions fabricats | 0 |
 
+En un segon clon s'ha assajat explícitament `--zero-date-policy preserve-legacy`:
+**1.896/1.896 files inserides i verificades**, incloses les tres dates zero literals.
+No es canvien per NULL ni per avui. Aquesta opció existeix a la preparació; no relaxa
+els modes del hosting al runner PyMySQL. Si el destí rebutja una data, el lot falla i
+es desfà. L'opció per defecte continua sent `review`. Les quatre fonts grans no s'han
+provat amb cap d'aquestes dues polítiques en aquesta continuació.
+
 Les deu taules UC130 s'han creat i repetit només al laboratori, sense files, de manera
 que el clon estructural final provat té 27 taules. El gate DBA s'ha comprovat abans de
 la fase opcional. La fase bàsica i els CHECK també s'han aplicat i repetit amb el nou
@@ -92,7 +99,9 @@ python3 scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py \
 
 4. Revisar `preparation_report.json`, els informes comercials/INTRA, els orfes, les
    divergències, els casos sense PK i els plans SIF. `PREPARED_NOT_APPLIED` no és un GO.
-   El paquet conté dades privades i **no s'afegeix a GitHub**.
+   El paquet conté dades privades i **no s'afegeix a GitHub**. La comprovació de schema
+i PK del contracte UC011 s'executa abans dels deltes. Les divergències de registres
+preexistents bloquegen l'apply d'aquella taula; un paquet buit amb conflictes no és GO.
 5. Reconstruir un clon privat descartable a partir de l'estructura física, amb nom de
    laboratori. `dump_schema.py` extreu CREATE/ALTER i no executa cap dada dels dumps.
    Fer el mateix sobre un clon amb dades existents; mai reinstal·lar el bootstrap a DEV.
@@ -146,9 +155,9 @@ Un paquet sense files és un no-op explícit, sense requerir connexió a BD.
 
 ## Resultat de comprovacions locals
 
-Execució final: **45/45** proves al directori 4bd amb les variables de laboratori i les
+Execució final: **51/51** proves al directori 4bd amb les variables de laboratori i les
 dues fonts privades; **3/3** proves de ledger/classificació SIF; **11/11** de RBAC.
-Total **59/59**, sense SKIP en aquella execució. El gate estàtic passa amb 21 fitxers
+Total **65/65**, sense SKIP en aquella execució. El gate estàtic passa amb 25 fitxers
 Python i 146 migracions SIF inventariades. Els tres ERD s'han validat amb Mermaid 11.12.2.
 La regeneració dels contractes WEB i INTRA produeix les mateixes definicions, i el
 readback d'INTRA torna a generar 1.893 coincidències sense nous INSERT.

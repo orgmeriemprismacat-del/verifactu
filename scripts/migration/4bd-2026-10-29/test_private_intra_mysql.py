@@ -25,6 +25,28 @@ ENABLED=all(os.getenv(k) for k in ('PRISMA_TEST_INTRA_SOURCE','PRISMA_TEST_INTRA
 
 @unittest.skipUnless(ENABLED,'private pinned INTRA dumps and local lab socket required')
 class PrivateIntraMySQL(unittest.TestCase):
+    def test_explicit_legacy_zero_date_policy_preserves_all_1896_rows(self):
+        source=Path(os.environ['PRISMA_TEST_INTRA_SOURCE']);target=Path(os.environ['PRISMA_TEST_INTRA_TARGET'])
+        inputs={'intranet_original':source,'intra_dev':target};pipeline.validate_inputs(inputs,'intra')
+        schema='migration_lab_zero_'+uuid.uuid4().hex
+        import pymysql
+        server=pymysql.connect(unix_socket=os.environ['PRISMA_MIGRATION_DB_SOCKET'],user='root',autocommit=True)
+        with server.cursor() as cur:cur.execute('CREATE DATABASE '+d.ident(schema)+' CHARACTER SET utf8mb4')
+        server.close();db=d.connection(schema);self.addCleanup(db.close)
+        for sql in dump_schema.extract(target):
+            with db.cursor() as cur:cur.execute(sql)
+        with tempfile.TemporaryDirectory(prefix='prisma-private-zero-') as tmp:
+            root=Path(tmp);report=pipeline.prepare(inputs,root/'pipeline','intra',100,zero_date_policy='preserve-legacy')
+            self.assertEqual(report['nonfiscal_batches']['rows'],1896)
+            bundle=root/'pipeline/batches';mapping={'intra_dev':schema}
+            with patch.dict(os.environ,{'PRISMA_MIGRATION_DEV_APPROVED':'YES','PRISMA_MIGRATION_REVIEWED_DATA_APPROVED':'YES'}):
+                result=batch.process(bundle,'apply','APPLY_REVIEWED_NONFISCAL_DEV_BATCHES',0,lab_schema_map=mapping)
+            self.assertEqual(result['inserted'],1896)
+            verified=batch.process(bundle,'verify',None,0,lab_schema_map=mapping)
+            self.assertEqual(verified['already_present'],1896)
+            print(json.dumps({'explicit_zero_date_policy':'preserve-legacy','applied':1896,'verified':1896,
+                              'source_dates_not_replaced_with_null_or_current_date':True,'local_lab_only':True}))
+
     def test_full_private_preparation_apply_resume_verify_and_rbac_preview(self):
         source=Path(os.environ['PRISMA_TEST_INTRA_SOURCE'])
         target=Path(os.environ['PRISMA_TEST_INTRA_TARGET'])

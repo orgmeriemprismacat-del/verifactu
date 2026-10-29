@@ -75,6 +75,9 @@ class ParserTests(unittest.TestCase):
             summary=commercial.build(src,web,gestio,root/"private",mapping)
             self.assertEqual(summary["zero_date_review_count"],1)
             self.assertEqual(summary["rows_missing"]["web_dev"],0)
+            preserved=commercial.build(src,web,gestio,root/"preserved",mapping,allow_zero_dates=True)
+            self.assertEqual(preserved['rows_missing']['web_dev'],1)
+            self.assertIn("'0000-00-00 00:00:00'",(root/'preserved/web_dev/delta_missing_inscripcions.sql').read_text())
 
     def test_intra_passwords_and_params_never_exported(self):
         with tempfile.TemporaryDirectory() as directory:

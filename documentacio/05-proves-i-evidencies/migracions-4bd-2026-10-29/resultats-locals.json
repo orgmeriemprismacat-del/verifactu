@@ -4,7 +4,7 @@
   "python": "3.12.14",
   "suites": {
     "4bd_discovery": {
-      "passed": 45,
+      "passed": 51,
       "failed": 0,
       "skipped": 0
     },
@@ -23,7 +23,7 @@
   },
   "static_gate": {
     "passed": true,
-    "python_files": 21,
+    "python_files": 25,
     "sif_migrations": 146
   },
   "private_intra": {
@@ -47,7 +47,14 @@
     },
     "anomalous_acl_fields": 9,
     "notification_rows_created": 0,
-    "fiscal_rows_created": 0
+    "fiscal_rows_created": 0,
+    "explicit_preserve_legacy_zero_date_test": {
+      "prepared_rows": 1896,
+      "inserted_rows": 1896,
+      "verified_rows": 1896,
+      "source_zero_dates_kept_literal": true,
+      "hosting_sql_mode_changed": false
+    }
   },
   "input_transfer": {
     "intranet_original": "SHA_MATCH",
@@ -59,24 +66,31 @@
   },
   "code_sha256": {
     "additive_schema_runner.py": "db0e5696571aa98865dbe38ca09f53a6a08c1ab7570806c5c830bfcabcc7b1de",
-    "build_web_schema_contract.py": "e8a6e6cf38f96c25c31ec7d33a3671a40b304412e91880ff7fadde0bd1d724bd",
-    "build_intra_schema_contract.py": "e3d11a0ed3ec61fb38df0b656a7ea365f414f551bf4ca60de3061e7e2b45e964",
-    "web_schema_contract.json": "9495f639c00bbf95959c7289e0757a6642b01d8d48dde2b2109bcc8b2d54ba0b",
-    "intra_schema_contract.json": "225944df80e183d0c582af72392b905aa992f133a4081d2552a2b60c4bdc500f",
-    "data_transformations.json": "924bc7c9121ae06ee2b81417024332c70b732ffd5399f7d189669066f752281c",
-    "prepare_four_db_migration.py": "b00871b91777bc458108f3da3448b061d319676bcfaf03945ff7fa440436d9bf",
-    "generate_private_commercial_delta.py": "c88701549f42ecbd98c093b27c5014680b54ea7cb941b7a8bc724e72acaf2ba5",
-    "generate_private_intra_delta.py": "4fbfa74335247fdf2c29f36b724512331b5578985c3cd6d77534d85d8cbab428",
-    "nonfiscal_batch_runner.py": "fea55b408f093122ca3f6e484ad77aac6c315b46f91a26a64ce26c743e641b9c",
     "audit_existing_bridges.py": "2570ca608b6dd2fb626f272326ac6e635a93356b79e04186c365519b29c42b2b",
+    "build_intra_schema_contract.py": "e3d11a0ed3ec61fb38df0b656a7ea365f414f551bf4ca60de3061e7e2b45e964",
+    "build_web_schema_contract.py": "e8a6e6cf38f96c25c31ec7d33a3671a40b304412e91880ff7fadde0bd1d724bd",
+    "data_transformations.json": "924bc7c9121ae06ee2b81417024332c70b732ffd5399f7d189669066f752281c",
+    "generate_private_commercial_delta.py": "9ff26154c41f7dda6d12c202dc9277d6d8ba35c28c5cd916a527dba99da296e1",
+    "generate_private_intra_delta.py": "4fbfa74335247fdf2c29f36b724512331b5578985c3cd6d77534d85d8cbab428",
+    "intra_schema_contract.json": "225944df80e183d0c582af72392b905aa992f133a4081d2552a2b60c4bdc500f",
+    "nonfiscal_batch_runner.py": "39f6ce42aefc58122fa4619c51e841ec484fa786d659e7d3aaad7fc153391213",
+    "prepare_four_db_migration.py": "a6cc15823e4f48f18ce43ecf1de1b99cc0ba8f409f90917f215468a591e26c37",
+    "sif_dev/audit_dump_ledger.py": "98e1b0cfb265c8dd1ff73fc5b66da0d5e6348fde6700dfcc52ddf0186221c04f",
+    "sif_dev/prepare_pending_migrations.py": "3fcc3e63c732b9679bb1a95da31bf36abbf05fc59bf47d0dfa63230916995fa0",
     "test_additive_web_schema.py": "63ead418580feb111a9c2da8551bd363bd5a0b30925d57e96e8ef19ef677773e",
-    "test_private_intra_mysql.py": "0a0b01b2ad566f634e47d80c83e247923b3e417cfef6ede462796d9f9d588403",
-    "test_preparation_pipeline.py": "e56d3e3099163e6708d5a593b3afae6c3e3b9c18952af0cb0465d0fe803f1853",
-    "test_existing_bridges.py": "037e8364e09cc0f9e2b043f9fc145fbefcdd23bf501efe0b2935b3294c718da8"
+    "test_existing_bridges.py": "037e8364e09cc0f9e2b043f9fc145fbefcdd23bf501efe0b2935b3294c718da8",
+    "test_nonfiscal_batch_runner.py": "8fd784f872b4caa1b1dbc25d3639f990e67826414a1f7be61b542ab9aa03d292",
+    "test_preparation_pipeline.py": "f2041771197c8b24e27f8df93d034daa9e0c6f65e21b2a788dfc92aa47d78b5d",
+    "test_private_delta_generators.py": "2fa54bee6b84ce87ffe9b910eca8769967ed1d83058318315c1dbbae527d7b4e",
+    "test_private_intra_mysql.py": "4dda731f2a5afe2f40c8addaf314b855c42f273f48411ded766706b2a805fbe4",
+    "test_verify_uc011_handoff_schema.py": "b70c7882dcc965929e819026c14c3414d36e49c5a283bd84e27818e61a81c4d7",
+    "verify_uc011_handoff_schema.py": "b91329ca54a04ee1e702ae9b9cc7bcdcb63830b95dd76dc821d25378c2812133",
+    "web_schema_contract.json": "9495f639c00bbf95959c7289e0757a6642b01d8d48dde2b2109bcc8b2d54ba0b"
   },
   "no_hosting_sql": true,
   "no_manual_ledger": true,
   "no_production_data_in_repository": true,
   "remote_ci_verified": false,
-  "whole_migration_completed": false
+  "whole_migration_completed": false,
+  "concurrent_work_preserved_through": "f06bf3f2e98a38e2c4b381b2fffd3c567a03dd91"
 }
