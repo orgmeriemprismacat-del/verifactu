@@ -79,7 +79,7 @@
 | Ordre HAC/1177/2024, arts. 20–21 | **QR a imatge de factura** i indicació VERI*FACTU quan escaigui; 30–40 mm, nivell M, URL i camps normatius | `VerifactuFiscalPdfRenderer` i URL/QR del snapshot fiscal | Lectura òptica dels bytes finals i contingut vigent pendents |
 | Registres ALTA/ANUL·LACIÓ, empremta i remissió | **Obligació del SIF segons mode**, no de cada reintent documental | UC-055 consumeix snapshot preexistent, no genera cap alta nova | QA fiscal transversal pendent |
 | Modalitat VERI*FACTU vs NO VERI*FACTU | **Diferents obligacions**: remissió immediata vs signatures/registres d'esdeveniments addicionals NO VERI*FACTU | No inferir mode només per nom `VerifactuFiscalPdfRenderer` | Configuració efectiva i entorn no verificats |
-| Declaració responsable, art. 15 Ordre HAC/1177/2024 | **A nivell de sistema/versió i components**, no una per UC | Vincular el component documental a versió global/declaració SIF; fitxa local com a annex intern | Disponibilitat i signatura efectiva del dossier general no verificades aquí |
+| Declaració responsable, art. 15 Ordre HAC/1177/2024 | **A nivell de sistema/versió i components/productores**, no una per UC | Vincular els components i versions a la declaració SIF global | **Esborrany 1.0.0 existent** a `documentacio-pendent-validacio/01-compliment-aeat/declaracio-responsable-sif-prisma.md`; signatura, accés en sistema i versió efectiva no acreditats. Vegeu [UC-055/21](21-vinculacio-sif-declaracio-i-preflight-schema-2026-10-29.md) |
 | Gestió d'errors documentals, UML, matrius i QA | **Política interna d'enginyeria** (encara que contribueixi a evidenciar requisits) | Dossier, Mermaid, prova de hash, incident, HMAC | Documentació en aquesta PR; QA de host pendent |
 
 **Fonts normatives consultades 29/10/2026:**
@@ -118,7 +118,7 @@ La documentació de projecte no pot donar per satisfetes obligacions de **regist
 2. **QA no acreditada:** 78/78 PHP locals en subconjunt no equival a MySQL8, PDF òptic ni desplegament. Actions amb zero steps no acredita execució de PHP.
 3. **Separació SQL/filesystem:** no hi ha commit únic atòmic dels dos recursos; el recovery de bytes immutables és essencial. Crash físic #696 ajornat.
 4. **Abast comunicacional:** `READY` no prova SMTP, adjunt, enviament ni recepció; dependències UC-049/058/080.
-5. **Documentació de declaració responsable:** usar dossier global del SIF i la versió, sense declaració separada UC-055; verificació de l'existència/signatura/lliurabilitat globals fora de l'evidència disponible.
+5. **Declaració responsable:** ja existeix un **esborrany global 1.0.0 no signable** en la documentació pendent de validació. No cal una declaració separada per UC-055; cal contrastar components/versions i acreditar aprovació, accessibilitat al sistema i possibles declaracions de components de terceres productores quan correspongui. [Annex UC-055/21](21-vinculacio-sif-declaracio-i-preflight-schema-2026-10-29.md).
 6. **Estructura de repo:** no copiar `original/` ni `codi-drive/`, no restaurar renders legacy, ni fusionar #1084. El model canònic d'entorns és `sif/config/ENVIRONMENTS.md`.
 
 > Annexos operatius que despleguen aquesta matriu sense duplicar-la: [UC-055/19 — contractes API/CLI i dades](19-contractes-api-cli-persistencia-2026-10-29.md) i [UC-055/20 — protocol de QA, evidències i recuperació](20-pla-proves-i-operacio-2026-10-29.md). Els resultats d'execució continuen sota `documentacio/05-proves-i-evidencies/` i a la issue #1087.
@@ -129,4 +129,4 @@ La documentació de projecte no pot donar per satisfetes obligacions de **regist
 - **Documentació integrada a main, abans d'aquesta PR:** **PARCIAL** (5/14 ítems documentals complets amb el criteri §1).
 - **Documentació preparada en aquesta branca:** fitxa funcional/UML actuals (17) + matriu de traçabilitat, proves i fiscalitat (18); **PENDENT D'INTEGRACIÓ I REVISIÓ**. No s'ha reexecutat cap suite.
 - **Tancament global de proves/operació:** NO VERIFICAT; #1087 obert, #696 ajornat, no deploy ni canvi de flag.
-- **Per a COMPLETA documental:** revisar i integrar aquests dos documents, garantir links des del README, revalidar coherència amb `main` al SHA del merge, preservar referències compartides i corregir qualsevol desfasament detectat.
+- **Per a COMPLETA documental:** revisar i integrar el **conjunt de documents UC-055/17–21**, garantir enllaços des del README, revalidar coherència amb `main` al SHA del merge, preservar referències compartides i corregir qualsevol desfasament detectat. La verificació funcional i la signatura del SIF són portes **independents**.
