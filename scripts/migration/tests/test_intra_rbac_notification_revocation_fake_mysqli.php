@@ -21,7 +21,8 @@ final class FakeState
     public array $queries = [];
 }
 
-// These stubs have the required names only because php -n has no mysqli loaded.
+// Define fake mysqli names only if the real extension is absent.
+if (!extension_loaded('mysqli')) {
 class mysqli
 {
     public function __construct(public FakeState $state) {}
@@ -94,6 +95,7 @@ class mysqli_stmt
         return true;
     }
     public function close(): bool { return true; }
+}
 }
 
 require_once dirname(__DIR__, 3) . '/intranet/NotificationAudienceResolver.php';
