@@ -235,9 +235,11 @@ final class VersionPanelUiContractTest
 
         $register = substr($source, $registerAt, $declarationAt - $registerAt);
         $declaration = substr($source, $declarationAt, $preflightAt - $declarationAt);
+        $committedReplay = strpos($register, '$committedReplay = $this->versions->findByIdempotencyKey(');
         $runtimeCheck = strpos($register, '$snapshotGuard->assertRuntimeUnchanged(');
         $runtimeInsert = strpos($register, '$this->versions->registerCandidate($db, [');
-        Assert::same(true, is_int($runtimeCheck) && is_int($runtimeInsert)
+        Assert::same(true, is_int($committedReplay) && is_int($runtimeCheck)
+            && is_int($runtimeInsert) && $committedReplay < $runtimeCheck
             && $runtimeCheck < $runtimeInsert);
         Assert::stringContainsString('$this->runtimeInspector->inspect($db, $this->config)', $register);
 
