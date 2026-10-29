@@ -132,6 +132,31 @@ pagament/devolució/factura ni una alta fiscal.
 Amb les fonts i destins en servidors diferents, no usar JOIN
 físic entre BDs; fer conciliació offline privada.
 
+### Verificar físicament el contracte UC011 contra els dumps (offline)
+
+El verificador `verify_uc011_handoff_schema.py` comprova els SHA-256
+de les quatre fonts originals/destí i només extreu els noms de
+taules, camps i PK del DDL. Compara els camps de l'intercanvi
+amb `uc011_handoff_nonfiscal_contract.json`. No llegeix
+registres personals ni certifica la conciliació de factures.
+`gestio.facts_rels` no declara PK en l'origen i queda en
+`UC011_LINK_SOURCE_PK_NOT_DECLARED` (font sense files).
+
+```sh
+python3 scripts/migration/4bd-2026-10-29/verify_uc011_handoff_schema.py \
+  --gestio="/private/gestio (2).sql" \
+  --intranet-prisma="/private/intranet_prisma (3).sql" \
+  --web-dev="/private/web_dev (5).sql" \
+  --intra-dev="/private/intra_dev (2).sql" \
+  --out-private="/private/uc011-handoff-schema-proof.json"
+```
+
+El resultat es guarda en un fitxer privat amb SHA, codis de revisió
+i incidències de DDL, sense dades de matrícula. Un camp o una clau
+diferent bloqueja el contracte i exigeix revisió; un resultat
+`SOURCE_SCHEMA_PRESERVED_NOT_FISCAL_PROOF` continua sense
+autoritzar cap migració fiscal.
+
 ## 5. Assaig de lots i represa — NO executar a DEV fins a GO
 
 Prerequisits: clon MySQL 8 descartable, backup-restauració
