@@ -11,61 +11,61 @@ UC-047 «Resum postcommit SIF → WEB/llegat». Projecta l'últim estat **confir
 ## Precondicions
 
 1. Factura i, si escau, pagament SIF confirmats i transacció SIF **finalitzada**; UUID i fonts SIF vàlides, sense reutilitzar un ID llegat com a autoritat econòmica.
-2. La projecció **versionada ON** està protegida per la comparació literal \`SIF_UC047_WEB_WRITE_ENABLED === '1'\`; la via de UC-023/UC-002 exigeix també el seu propi gate de postcommit. L'absència del gate conserva la ruta comercial precedent (**OFF**), no autoritza el nou journal.
-3. Credencial WEB d'escriptura diferenciada de lectura i credencials fiscals, entorn \`development\`, \`test\` o \`preproduction\` explícit en el connector nou, taules transaccionals i migracions adequades **quan s'autoritzi** l'aplicació física.
+2. La projecció **versionada ON** està protegida per la comparació literal `SIF_UC047_WEB_WRITE_ENABLED === '1'`; la via de UC-023/UC-002 exigeix també el seu propi gate de postcommit. L'absència del gate conserva la ruta comercial precedent (**OFF**), no autoritza el nou journal.
+3. Credencial WEB d'escriptura diferenciada de lectura i credencials fiscals, entorn `development`, `test` o `preproduction` explícit en el connector nou, taules transaccionals i migracions adequades **quan s'autoritzi** l'aplicació física.
 4. Identitat de factura, fonts i pertinença del pagament contrastades contra SIF; sessions SIF/WEB independents i fora de transaccions de productor.
 
 ## Flux principal implementat (ON)
 
-1. El productor confirma el seu commit SIF; l'adaptador invoca el resum amb l'UUID original. El worker \`RedsysLegacySyncingProcessor\` controla el preflight i la compatibilitat OFF/ON.
-2. \`LegacySummaryRecoveryService::project/refresh\` serialitza per UUID_FACTURA mitjançant \`GET_LOCK\` SIF i rellegeix \`factura\`, \`fact_rels\` i, per pagament, \`payment_allocation\` / \`payment_transaction\` confirmat.
-3. \`LegacySummaryRevisionRepository::capture\` atribueix una revisió operativa monotònica al parell número/estat (NO és revisió fiscal de factura); \`LegacySummaryProjectionJournal::beginAttempt\` desa petició, ítems i esdeveniment.
-4. \`LegacySyncPostCommitVerifier::sync\` comprova InnoDB, bloqueja les fonts, entra en una **transacció WEB independent**, actualitza marcadors històrics compatibles i escriu estat + historial estructurat amb \`VersionedLegacySummaryRepository\`; comprova postcondicions i confirma WEB.
-5. Després de COMMIT WEB, el servei torna a consultar SIF; \`journal::finish\` registra \`VERIFIED\` amb ítems \`UPDATED\` o \`ALREADY_SYNCED\`, o reté \`RETRY\` / \`REVIEW_REQUIRED\` segons la incidència. Si l'estat ha avançat durant WEB, torna a projectar la revisió nova fins a un límit de tres passades.
-6. El lector WEB interpreta la projecció estructurada (inclosa la protecció contra història òrfena); no utilitza una nota antiga \`PAID\` o \`FACT_REL\` com a prova del darrer cobrament.
+1. El productor confirma el seu commit SIF; l'adaptador invoca el resum amb l'UUID original. El worker `RedsysLegacySyncingProcessor` controla el preflight i la compatibilitat OFF/ON.
+2. `LegacySummaryRecoveryService::project/refresh` serialitza per UUID_FACTURA mitjançant `GET_LOCK` SIF i rellegeix `factura`, `fact_rels` i, per pagament, `payment_allocation` / `payment_transaction` confirmat.
+3. `LegacySummaryRevisionRepository::capture` atribueix una revisió operativa monotònica al parell número/estat (NO és revisió fiscal de factura); `LegacySummaryProjectionJournal::beginAttempt` desa petició, ítems i esdeveniment.
+4. `LegacySyncPostCommitVerifier::sync` comprova InnoDB, bloqueja les fonts, entra en una **transacció WEB independent**, actualitza marcadors històrics compatibles i escriu estat + historial estructurat amb `VersionedLegacySummaryRepository`; comprova postcondicions i confirma WEB.
+5. Després de COMMIT WEB, el servei torna a consultar SIF; `journal::finish` registra `VERIFIED` amb ítems `UPDATED` o `ALREADY_SYNCED`, o reté `RETRY` / `REVIEW_REQUIRED` segons la incidència. Si l'estat ha avançat durant WEB, torna a projectar la revisió nova fins a un límit de tres passades.
+6. El lector WEB interpreta la projecció estructurada (inclosa la protecció contra història òrfena); no utilitza una nota antiga `PAID` o `FACT_REL` com a prova del darrer cobrament.
 
-**Postcondició d'èxit:** resum versionat i història WEB coherents; journal SIF \`VERIFIED\` per clau i per font; dades de factura, pagament, registre fiscal i import SIF intactes. La sincronització és **eventual**, sense transacció distribuïda.
+**Postcondició d'èxit:** resum versionat i història WEB coherents; journal SIF `VERIFIED` per clau i per font; dades de factura, pagament, registre fiscal i import SIF intactes. La sincronització és **eventual**, sense transacció distribuïda.
 
 ## Alternatives i excepcions
 
 | Situació | Comportament / garantia | Tipus |
 | --- | --- | --- |
 | Gate OFF | Camí llegat anterior compatible; no s'exigeix writer nou ni es proclama journal nou | Compatibilitat |
-| Mateixa observació repetida | Revisió estable, \`ALREADY_SYNCED\`; no regressió del resum estructurat | Idempotència |
+| Mateixa observació repetida | Revisió estable, `ALREADY_SYNCED`; no regressió del resum estructurat | Idempotència |
 | Pagament parcial, complet, devolució i retorn a un estat anterior | Nova revisió si canvia l'estat confirmat; ni timestamp WEB ni nota històrica defineixen precedència | Negoci |
 | Un rebut amb diverses factures | Refrescar totes les factures amb assignació SIF confirmada | Negoci |
-| WEB falla abans del seu COMMIT | Rollback WEB; cap \`VERIFIED\` fals; recuperar sobre el mateix fet SIF | Transitori |
+| WEB falla abans del seu COMMIT | Rollback WEB; cap `VERIFIED` fals; recuperar sobre el mateix fet SIF | Transitori |
 | WEB confirma i es perd l'ACK SIF | Revalidar estat/història i continuar idempotentment; cap nova factura/cobrament | Recuperació |
-| Lock o dependència SIF/WEB no disponible | Reintent/503 segons punt de fallada; comprovar que hi hagi petició durable abans d'afirmar \`RETRY\` | Transitori |
-| Història òrfena, revisió incompatible, conflicte de font/factura | Fallar de manera explícita, \`REVIEW_REQUIRED\` quan hi hagi journal; reobertura auditada actor+motiu | Conflicte |
-| Canvi de SIF durant projecció | Relectura i fins a 3 convergències; després error recuperable, mai inventar \`VERIFIED\` vigent | Concurrència |
+| Lock o dependència SIF/WEB no disponible | Reintent/503 segons punt de fallada; comprovar que hi hagi petició durable abans d'afirmar `RETRY` | Transitori |
+| Història òrfena, revisió incompatible, conflicte de font/factura | Fallar de manera explícita, `REVIEW_REQUIRED` quan hi hagi journal; reobertura auditada actor+motiu | Conflicte |
+| Canvi de SIF durant projecció | Relectura i fins a 3 convergències; després error recuperable, mai inventar `VERIFIED` vigent | Concurrència |
 | Dades REGAL sense projecció | Fallback antic només dins les regles del consumidor; no activar comercialment REGAL | Compatibilitat |
-| CLI en entorn no autoritzat o sense \`--apply\` | Inspecció read-only o denegació; no execució de canvi | Seguretat |
+| CLI en entorn no autoritzat o sense `--apply` | Inspecció read-only o denegació; no execució de canvi | Seguretat |
 
-**Dades d'entrada:** \`UUID_FACTURA\`, \`UUID_PAYMENT\` opcional, número visible, estat de cobrament observat, fonts \`SOURCE_TYPE/SOURCE_ID/FACTURA_RELACIONADA\`, context de connexió/entorn. Les dades fiscals completes romanen al SIF.
+**Dades d'entrada:** `UUID_FACTURA`, `UUID_PAYMENT` opcional, número visible, estat de cobrament observat, fonts `SOURCE_TYPE/SOURCE_ID/FACTURA_RELACIONADA`, context de connexió/entorn. Les dades fiscals completes romanen al SIF.
 
-**Sortides:** \`projection_key\`, \`status\` (inclòs \`VERIFIED\`), outcomes per font, revisió, error sanititzat o incidència; \`Uc047PostcommitInvoiceSummaryRuntime\` pot retornar \`PENDING\` sense repetir cobrament quan un resum postcommit manual falla.
+**Sortides:** `projection_key`, `status` (inclòs `VERIFIED`), outcomes per font, revisió, error sanititzat o incidència; `Uc047PostcommitInvoiceSummaryRuntime` pot retornar `PENDING` sense repetir cobrament quan un resum postcommit manual falla.
 
 ## Estats, persistència i seguretat
 
-- Journal SIF: \`PENDING\`, \`RETRY\`, \`REVIEW_REQUIRED\`, \`VERIFIED\`, \`SUPERSEDED\`; les reobertures de conflicte exigeixen actor+motiu. Els ítems mantenen \`UPDATED\`/\`ALREADY_SYNCED\` o resultats de fallada; els esdeveniments són append-only.
-- SIF: \`sif_legacy_summary_projection\`, \`sif_legacy_summary_projection_item\`, \`sif_legacy_summary_projection_event\`, \`sif_legacy_summary_revision\`. WEB: \`sif_legacy_summary_state\`, \`sif_legacy_summary_history\`, més marcadors compatibles a \`inscripcions\` / \`regal\`. No hi ha FK entre servidors.
-- Migracions **versionades**, sense acreditar aplicació: \`sif/database/migrations/2026_10_16_000047_add_legacy_summary_projection_journal.sql\`, \`2026_10_16_000048_add_legacy_summary_revisions.sql\` i \`web/database/migrations/2026_10_16_000047_add_sif_summary_state.sql\`.
-- Autorització: la CLI \`sif/scripts/recover-legacy-summary.php\` és privada, només SAPI CLI i amb \`--apply\`/reopen explícits; connector \`Uc047LegacyWebWriterConnection\` separa credencials i limita entorns; les excepcions no revelen secrets. No suposar que aquest control substitueix les ACL reals del hosting.
+- Journal SIF: `PENDING`, `RETRY`, `REVIEW_REQUIRED`, `VERIFIED`, `SUPERSEDED`; les reobertures de conflicte exigeixen actor+motiu. Els ítems mantenen `UPDATED`/`ALREADY_SYNCED` o resultats de fallada; els esdeveniments són append-only.
+- SIF: `sif_legacy_summary_projection`, `sif_legacy_summary_projection_item`, `sif_legacy_summary_projection_event`, `sif_legacy_summary_revision`. WEB: `sif_legacy_summary_state`, `sif_legacy_summary_history`, més marcadors compatibles a `inscripcions` / `regal`. No hi ha FK entre servidors.
+- Migracions **versionades**, sense acreditar aplicació: `sif/database/migrations/2026_10_16_000047_add_legacy_summary_projection_journal.sql`, `2026_10_16_000048_add_legacy_summary_revisions.sql` i `web/database/migrations/2026_10_16_000047_add_sif_summary_state.sql`.
+- Autorització: la CLI `sif/scripts/recover-legacy-summary.php` és privada, només SAPI CLI i amb `--apply`/reopen explícits; connector `Uc047LegacyWebWriterConnection` separa credencials i limita entorns; les excepcions no revelen secrets. No suposar que aquest control substitueix les ACL reals del hosting.
 - Observabilitat: inspect/retenció de peticions, esdeveniments i errors sanitaris; registrar el SHA de codi, migracions i verificacions físiques per a qualsevol release.
 
 ## Criteris d'acceptació i matriu funcional pendent de verificar a DEV/PRE
 
 | ID | Criteri / prova | Prova automatitzada al repo | Validació física |
 | --- | --- | --- | --- |
-| A01 | OFF preserva PACK/CURS i no exigeix writer nou | \`uc047-pack-cutover-legacy-summary-no-db.php\`, worker preflight | PENDENT |
-| A02 | ON només després de commit SIF, amb sessions separades | \`uc047-worker-writer-preflight-no-db.php\`, \`run-uc047-postcommit-no-db.php\` | PENDENT |
-| A03 | Revisió monotònica, state/history en una transacció WEB | \`run-uc047-versioned-no-db.php\` | PENDENT MySQL8 |
-| A04 | Reintent / ACK perdut no reemet factura ni cobra | \`run-uc047-recovery-no-db.php\` i contracts | PENDENT E2E |
-| A05 | Conflict/history orfe dona error, no fals PAID | \`uc047-web-orphan-history-no-db.php\`, \`run-uc047-web-reader-no-db.php\` | PENDENT HTTP |
-| A06 | Multi-factura i estat parcial→pagat→retorn | \`run-uc047-versioned-no-db.php\` i shared receipt | PENDENT dades/locks |
-| A07 | Operador reobre REVIEW amb motiu sense fiscal replay | \`run-uc047-recovery-no-db.php\` | PENDENT CLI/ACL |
-| A08 | Manifest complet, scripts, migracions, configuració aïllada | \`uc047-release-manifest-contract.php\`, workflow | PENDENT builder/FTP/DDL |
+| A01 | OFF preserva PACK/CURS i no exigeix writer nou | `uc047-pack-cutover-legacy-summary-no-db.php`, worker preflight | PENDENT |
+| A02 | ON només després de commit SIF, amb sessions separades | `uc047-worker-writer-preflight-no-db.php`, `run-uc047-postcommit-no-db.php` | PENDENT |
+| A03 | Revisió monotònica, state/history en una transacció WEB | `run-uc047-versioned-no-db.php` | PENDENT MySQL8 |
+| A04 | Reintent / ACK perdut no reemet factura ni cobra | `run-uc047-recovery-no-db.php` i contracts | PENDENT E2E |
+| A05 | Conflict/history orfe dona error, no fals PAID | `uc047-web-orphan-history-no-db.php`, `run-uc047-web-reader-no-db.php` | PENDENT HTTP |
+| A06 | Multi-factura i estat parcial→pagat→retorn | `run-uc047-versioned-no-db.php` i shared receipt | PENDENT dades/locks |
+| A07 | Operador reobre REVIEW amb motiu sense fiscal replay | `run-uc047-recovery-no-db.php` | PENDENT CLI/ACL |
+| A08 | Manifest complet, scripts, migracions, configuració aïllada | `uc047-release-manifest-contract.php`, workflow | PENDENT builder/FTP/DDL |
 | A09 | 2 sessions simultànies i crash entre commits | Proves amb dobles només | **ABSENT evidència física** |
 
 Fonts d'execució **històriques**, no reexecutades en aquesta auditoria: [evidència 247 PASS del 26/10](../../05-proves-i-evidencies/UC-047/2026-10-26-main-reconciled-offline.json) i [log](../../05-proves-i-evidencies/UC-047/2026-10-26-main-reconciled-offline.log). El recompte no acredita MySQL8, Redsys TEST, SMTP, servidor WEB ni AEAT.
@@ -77,10 +77,10 @@ Fonts d'execució **històriques**, no reexecutades en aquesta auditoria: [evid�
 - API: UC-047 és sobretot servei intern/worker/CLI, **no** s'ha verificat un endpoint HTTP públic nou propi. Contractes per signatures de classes anteriors; evitar inventar una API de UC-047.
 - [Seqüència històrica tècnicament útil](04-sequencia-postcommit-i-errors-2026-10-18.md), [UML operatiu revalidat al tall](28-uml-operatiu-vigent-2026-10-29.md), [matriu i auditoria](29-matriu-auditoria-2026-10-29.md). Reutilitzar arquitectura general PAY/WEB i fluxos de UC-002/023/058; no duplicar UML d'AEAT/PDF/QR que no implementa UC-047.
 
-**Fonts de codi canònic:** \`sif/src/Service/{LegacySyncService,LegacySummaryRecoveryService,LegacySyncPostCommitVerifier,RedsysLegacySyncingProcessor,Uc047PostcommitInvoiceSummaryRuntime}.php\`, \`sif/src/Repository/{LegacySummaryProjectionJournal,LegacySummaryRevisionRepository,VersionedLegacySummaryRepository,LegacySyncRepository}.php\`, \`web/inc/SifLegacySummaryReader.php\`, \`sif/src/Database/Uc047LegacyWebWriterConnection.php\`. Els noms de classes són referències concretes de codi revisat a main, no API d'accés extern.
+**Fonts de codi canònic:** `sif/src/Service/{LegacySyncService,LegacySummaryRecoveryService,LegacySyncPostCommitVerifier,RedsysLegacySyncingProcessor,Uc047PostcommitInvoiceSummaryRuntime}.php`, `sif/src/Repository/{LegacySummaryProjectionJournal,LegacySummaryRevisionRepository,VersionedLegacySummaryRepository,LegacySyncRepository}.php`, `web/inc/SifLegacySummaryReader.php`, `sif/src/Database/Uc047LegacyWebWriterConnection.php`. Els noms de classes són referències concretes de codi revisat a main, no API d'accés extern.
 
 ## Normativa, impacte i declaració responsable
 
-**Impacte fiscal indirecte**: no es creen registres d'alta/anul·lació, empremtes fiscals ni remeses AEAT en UC-047; la integritat de factura/ledger correspon al SIF compartit. El journal i \`SNAPSHOT_HASH\` de projecció són **operatius**, no la cadena fiscal Veri*Factu. La normativa SIF s'aplica al sistema global i a la seva versió; **no** s'exigeix declaració responsable independent per UC. L'evidència de la declaració global, versió desplegada i correspondència amb el component encara s'ha de verificar a la revisió transversal del SIF.
+**Impacte fiscal indirecte**: no es creen registres d'alta/anul·lació, empremtes fiscals ni remeses AEAT en UC-047; la integritat de factura/ledger correspon al SIF compartit. El journal i `SNAPSHOT_HASH` de projecció són **operatius**, no la cadena fiscal Veri*Factu. La normativa SIF s'aplica al sistema global i a la seva versió; **no** s'exigeix declaració responsable independent per UC. L'evidència de la declaració global, versió desplegada i correspondència amb el component encara s'ha de verificar a la revisió transversal del SIF.
 
 Fonts normatives consultades: [RD 1007/2023 consolidat](https://www.boe.es/buscar/act.php?id=BOE-A-2023-24840), [Ordre HAC/1177/2024](https://www.boe.es/buscar/act.php?id=BOE-A-2024-22138), [AEAT modalitats VERI*FACTU i NO VERI*FACTU](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/cuestiones-generales/modalidades-cumplimiento-obligaciones.html), [declaració responsable general](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/cuestiones-generales/certificacion-sistemas-informaticos_.html). Distingir obligacions fiscals globals de les decisions d'enginyeria (journal, locks, checkpoint, UML). No inferir compliment fiscal global a partir de proves UC-047.
