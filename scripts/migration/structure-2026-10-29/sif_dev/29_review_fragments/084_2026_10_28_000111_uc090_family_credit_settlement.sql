@@ -1,0 +1,49 @@
+-- SOURCE ONLY: structure review, NOT an execution entrypoint.
+-- Do not import this file into a database or mark its ledger manually.
+-- Canonical runner integration and file-level preflight remain required.
+-- Canonical source: sif/database/migrations/2026_10_28_000111_uc090_family_credit_settlement.sql
+-- Canonical SHA256: 8635c5a7b0ad18db08a712ac215c88adfbf5f96c957841eda81f64cf94df5dd9
+-- Review group: 29_review_fragments
+
+-- Canonical source lines 14-33
+CREATE TABLE IF NOT EXISTS uc090_family_settlement_outcome (
+ CASE_ID VARCHAR(100) NOT NULL PRIMARY KEY,
+ SETTLEMENT_REQUEST_ID CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ CHOICE_OPTION VARCHAR(30) NOT NULL,
+ PLAN_HASH CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ EFFECT_UUID CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ CERTIFICATE_JSON LONGTEXT NOT NULL,
+ CERTIFICATE_HASH CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ STATUS VARCHAR(40) NOT NULL DEFAULT 'CANONICAL_EFFECTS_RECORDED',
+ RECORDED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+ UNIQUE KEY uq_uc090_family_effect_request (SETTLEMENT_REQUEST_ID),
+ UNIQUE KEY uq_uc090_family_effect_uuid (EFFECT_UUID),
+ CONSTRAINT fk_uc090_family_effect_case FOREIGN KEY (CASE_ID)
+     REFERENCES uc090_family_payer_case(CASE_ID),
+ CONSTRAINT chk_uc090_family_effect_type CHECK (CHOICE_OPTION IN ('CREDIT_BALANCE','REFUND')),
+ CONSTRAINT chk_uc090_family_effect_status CHECK (STATUS='CANONICAL_EFFECTS_RECORDED'),
+ CONSTRAINT chk_uc090_family_effect_json CHECK (
+     JSON_VALID(CERTIFICATE_JSON) AND OCTET_LENGTH(CERTIFICATE_JSON)<=1048576
+ )
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Canonical source lines 35-53
+CREATE TABLE IF NOT EXISTS uc090_family_notification_outbox (
+ EVENT_KEY CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY,
+ CASE_ID VARCHAR(100) NOT NULL,
+ EVENT_TYPE VARCHAR(30) NOT NULL,
+ EVIDENCE_HASH CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ STATUS VARCHAR(30) NOT NULL DEFAULT 'PENDING',
+ ATTEMPTS INT UNSIGNED NOT NULL DEFAULT 0,
+ LEASE_TOKEN CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NULL,
+ PROVIDER_ACK_HASH CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL,
+ LAST_ERROR_CODE VARCHAR(80) NULL,
+ CREATED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+ SENT_AT DATETIME(6) NULL,
+ UNIQUE KEY uq_uc090_family_notification_case (CASE_ID,EVENT_TYPE),
+ CONSTRAINT fk_uc090_family_outbox_case FOREIGN KEY (CASE_ID)
+     REFERENCES uc090_family_payer_case(CASE_ID),
+ CONSTRAINT chk_uc090_family_notification_type CHECK (EVENT_TYPE='SETTLEMENT_VERIFIED'),
+ CONSTRAINT chk_uc090_family_notification_status CHECK (STATUS IN ('PENDING','SENDING','SENT','REVIEW_REQUIRED')),
+ CONSTRAINT chk_uc090_family_notification_attempts CHECK (ATTEMPTS<=1)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

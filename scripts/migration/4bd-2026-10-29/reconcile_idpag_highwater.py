@@ -16,10 +16,10 @@ import re
 import sys
 
 import additive_schema_runner as ddl
+from idpag_allocator_contract import ALLOCATOR_LOCK
 
 SOURCE=ddl.REPO/'web/database/migrations/2026_10_14_idpag_sequence.sql'
 SOURCE_SHA256='a75af80d4ce14f0fab54ae480bcbc085721792b450059534efc25f56886d29f0'
-ALLOCATOR_LOCK='prisma_inscripcions_idpag_allocator'
 PHP_INT_MAX=(1 << 63)-1
 class Stop(RuntimeError):pass
 

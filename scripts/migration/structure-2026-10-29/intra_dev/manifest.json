@@ -1,0 +1,2148 @@
+{
+  "already_present": [
+    "Existing source administrative tables, motiu_canvi and journal/notification tables are preserved."
+  ],
+  "as_of": "2026-10-29",
+  "basis": {
+    "filename": "intra_dev (2).sql",
+    "sha256": "e21f61a4d37be82d3fa4234082ce04ea0a9c37dfd74c5e36867322024c2b22f1"
+  },
+  "contains_personal_data": false,
+  "contract": "scripts/migration/4bd-2026-10-29/intra_schema_contract.json",
+  "contract_sha256": "225944df80e183d0c582af72392b905aa992f133a4081d2552a2b60c4bdc500f",
+  "domain": "intra",
+  "excluded": [
+    "gestio.intranet is an unrelated retired system and is never an INTRA migration source."
+  ],
+  "format": "PRISMA_STRUCTURE_DELIVERY_V1",
+  "limits": [
+    "SQL exports are review sources; the canonical runner validates exact existing definitions.",
+    "Unknown or partially matching objects require review; they are not overwritten.",
+    "ORIGEN_UPDATED_AT remains NULL for historical rows; no timestamp is fabricated.",
+    "UC130 candidate tables require owner and DBA review and do not enable the feature.",
+    "No SQL execution on DEV or production is authorized by this delivery."
+  ],
+  "optional_review_only": [
+    {
+      "expected": {
+        "checks": [],
+        "columns": [
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "group_id",
+            "COLUMN_TYPE": "char(36)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "company_reference",
+            "COLUMN_TYPE": "varchar(128)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "label",
+            "COLUMN_TYPE": "varchar(160)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": "",
+            "COLUMN_NAME": "responsible_reference",
+            "COLUMN_TYPE": "varchar(128)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": "0",
+            "COLUMN_NAME": "commercial_version",
+            "COLUMN_TYPE": "bigint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": "DRAFT",
+            "COLUMN_NAME": "editor_state",
+            "COLUMN_TYPE": "enum('DRAFT','ACTIVE','LOCKED','REVIEW')",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "first_receipt_reference",
+            "COLUMN_TYPE": "varchar(128)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "created_by",
+            "COLUMN_TYPE": "varchar(120)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "COLUMN_NAME": "created_at",
+            "COLUMN_TYPE": "datetime(6)",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          }
+        ],
+        "foreign_keys": [],
+        "indexes": [
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "company_reference",
+            "EXPRESSION": null,
+            "INDEX_NAME": "company_search",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "group_id",
+            "EXPRESSION": null,
+            "INDEX_NAME": "company_search",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 2,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "group_id",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          }
+        ],
+        "table": {
+          "CREATE_OPTIONS": "",
+          "ENGINE": "InnoDB",
+          "TABLE_COLLATION": "utf8mb4_0900_ai_ci"
+        }
+      },
+      "id": "create:uc130_commercial_group",
+      "inherits_database_collation": false,
+      "kind": "CREATE",
+      "optional_phase": "UC130",
+      "requires_dba_review": true,
+      "source": "intranet/database/schema-candidates/uc130_commercial_groups_mysql8.sql",
+      "source_sha256": "72d32ae74ff5b316dfe2e93000bf827f20fbfeebaf746d137a187b196a790fbc",
+      "table": "uc130_commercial_group"
+    },
+    {
+      "expected": {
+        "checks": [
+          {
+            "CHECK_CLAUSE": "(`enrollment_id` > 0)",
+            "CONSTRAINT_NAME": "uc130_membership_chk_1",
+            "ENFORCED": "YES"
+          },
+          {
+            "CHECK_CLAUSE": "(((`ended_at` is null) and (`ended_version` is null)) or ((`ended_at` is not null) and (`ended_version` is not null) and (`ended_version` > `started_version`)))",
+            "CONSTRAINT_NAME": "uc130_membership_chk_2",
+            "ENFORCED": "YES"
+          }
+        ],
+        "columns": [
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "membership_id",
+            "COLUMN_TYPE": "bigint unsigned",
+            "EXTRA": "auto_increment",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "group_id",
+            "COLUMN_TYPE": "char(36)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "source_system",
+            "COLUMN_TYPE": "varchar(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "enrollment_id",
+            "COLUMN_TYPE": "bigint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "started_version",
+            "COLUMN_TYPE": "bigint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ended_version",
+            "COLUMN_TYPE": "bigint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "COLUMN_NAME": "started_at",
+            "COLUMN_TYPE": "datetime(6)",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ended_at",
+            "COLUMN_TYPE": "datetime(6)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "active_enrollment_id",
+            "COLUMN_TYPE": "bigint unsigned",
+            "EXTRA": "STORED GENERATED",
+            "GENERATION_EXPRESSION": "(case when (`ended_at` is null) then `enrollment_id` else NULL end)",
+            "IS_NULLABLE": "YES"
+          }
+        ],
+        "foreign_keys": [
+          {
+            "COLUMN_NAME": "group_id",
+            "CONSTRAINT_NAME": "uc130_membership_group",
+            "DELETE_RULE": "NO ACTION",
+            "ORDINAL_POSITION": 1,
+            "REFERENCED_COLUMN_NAME": "group_id",
+            "REFERENCED_SCHEMA": "$SELF",
+            "REFERENCED_TABLE_NAME": "uc130_commercial_group",
+            "UPDATE_RULE": "NO ACTION"
+          }
+        ],
+        "indexes": [
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "source_system",
+            "EXPRESSION": null,
+            "INDEX_NAME": "exclusive_active_enrollment",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "active_enrollment_id",
+            "EXPRESSION": null,
+            "INDEX_NAME": "exclusive_active_enrollment",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 2,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "group_id",
+            "EXPRESSION": null,
+            "INDEX_NAME": "group_history",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "membership_id",
+            "EXPRESSION": null,
+            "INDEX_NAME": "group_history",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 2,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "membership_id",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          }
+        ],
+        "table": {
+          "CREATE_OPTIONS": "",
+          "ENGINE": "InnoDB",
+          "TABLE_COLLATION": "utf8mb4_0900_ai_ci"
+        }
+      },
+      "id": "create:uc130_membership",
+      "inherits_database_collation": false,
+      "kind": "CREATE",
+      "optional_phase": "UC130",
+      "requires_dba_review": true,
+      "source": "intranet/database/schema-candidates/uc130_commercial_groups_mysql8.sql",
+      "source_sha256": "72d32ae74ff5b316dfe2e93000bf827f20fbfeebaf746d137a187b196a790fbc",
+      "table": "uc130_membership"
+    },
+    {
+      "expected": {
+        "checks": [
+          {
+            "CHECK_CLAUSE": "(`commercial_cents` <= 100000000000)",
+            "CONSTRAINT_NAME": "uc130_commercial_line_chk_1",
+            "ENFORCED": "YES"
+          },
+          {
+            "CHECK_CLAUSE": "((`price_basis` <> _utf8mb4\\'agreed\\') or ((`agreement_reason` is not null) and (char_length(trim(`agreement_reason`)) > 0) and (`agreement_actor` is not null) and (`agreement_valid_from` is not null) and (`agreement_valid_until` is not null) and (`agreement_valid_until` > `agreement_valid_from`)))",
+            "CONSTRAINT_NAME": "uc130_commercial_line_chk_2",
+            "ENFORCED": "YES"
+          }
+        ],
+        "columns": [
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "group_id",
+            "COLUMN_TYPE": "char(36)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "commercial_version",
+            "COLUMN_TYPE": "bigint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "source_system",
+            "COLUMN_TYPE": "varchar(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "enrollment_id",
+            "COLUMN_TYPE": "bigint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": "",
+            "COLUMN_NAME": "display_name",
+            "COLUMN_TYPE": "varchar(200)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "course_edition_reference",
+            "COLUMN_TYPE": "varchar(128)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "origin_idpag_reference",
+            "COLUMN_TYPE": "varchar(128)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "commercial_cents",
+            "COLUMN_TYPE": "bigint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "price_basis",
+            "COLUMN_TYPE": "enum('tariff','agreed')",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "source_reference",
+            "COLUMN_TYPE": "varchar(128)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "tariff_version",
+            "COLUMN_TYPE": "varchar(128)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "agreement_reason",
+            "COLUMN_TYPE": "varchar(500)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "agreement_actor",
+            "COLUMN_TYPE": "varchar(120)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "agreement_valid_from",
+            "COLUMN_TYPE": "datetime(6)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "agreement_valid_until",
+            "COLUMN_TYPE": "datetime(6)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          }
+        ],
+        "foreign_keys": [
+          {
+            "COLUMN_NAME": "group_id",
+            "CONSTRAINT_NAME": "uc130_line_group",
+            "DELETE_RULE": "NO ACTION",
+            "ORDINAL_POSITION": 1,
+            "REFERENCED_COLUMN_NAME": "group_id",
+            "REFERENCED_SCHEMA": "$SELF",
+            "REFERENCED_TABLE_NAME": "uc130_commercial_group",
+            "UPDATE_RULE": "NO ACTION"
+          }
+        ],
+        "indexes": [
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "group_id",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "commercial_version",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 2,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "source_system",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 3,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "enrollment_id",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 4,
+            "SUB_PART": null
+          }
+        ],
+        "table": {
+          "CREATE_OPTIONS": "",
+          "ENGINE": "InnoDB",
+          "TABLE_COLLATION": "utf8mb4_0900_ai_ci"
+        }
+      },
+      "id": "create:uc130_commercial_line",
+      "inherits_database_collation": false,
+      "kind": "CREATE",
+      "optional_phase": "UC130",
+      "requires_dba_review": true,
+      "source": "intranet/database/schema-candidates/uc130_commercial_groups_mysql8.sql",
+      "source_sha256": "72d32ae74ff5b316dfe2e93000bf827f20fbfeebaf746d137a187b196a790fbc",
+      "table": "uc130_commercial_line"
+    },
+    {
+      "expected": {
+        "checks": [
+          {
+            "CHECK_CLAUSE": "(`expires_at` > `created_at`)",
+            "CONSTRAINT_NAME": "uc130_commercial_draft_chk_1",
+            "ENFORCED": "YES"
+          }
+        ],
+        "columns": [
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "draft_id",
+            "COLUMN_TYPE": "char(36)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "group_id",
+            "COLUMN_TYPE": "char(36)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "base_version",
+            "COLUMN_TYPE": "bigint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "draft_version",
+            "COLUMN_TYPE": "bigint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "payload_hash",
+            "COLUMN_TYPE": "char(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "proposed_snapshot",
+            "COLUMN_TYPE": "json",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "state",
+            "COLUMN_TYPE": "enum('DRAFT','CONFIRMED','DISCARDED','REVIEW')",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "actor",
+            "COLUMN_TYPE": "varchar(120)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "COLUMN_NAME": "created_at",
+            "COLUMN_TYPE": "datetime(6)",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "expires_at",
+            "COLUMN_TYPE": "datetime(6)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          }
+        ],
+        "foreign_keys": [
+          {
+            "COLUMN_NAME": "group_id",
+            "CONSTRAINT_NAME": "uc130_draft_group",
+            "DELETE_RULE": "NO ACTION",
+            "ORDINAL_POSITION": 1,
+            "REFERENCED_COLUMN_NAME": "group_id",
+            "REFERENCED_SCHEMA": "$SELF",
+            "REFERENCED_TABLE_NAME": "uc130_commercial_group",
+            "UPDATE_RULE": "NO ACTION"
+          }
+        ],
+        "indexes": [
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "group_id",
+            "EXPRESSION": null,
+            "INDEX_NAME": "group_draft",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "state",
+            "EXPRESSION": null,
+            "INDEX_NAME": "group_draft",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 2,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "draft_id",
+            "EXPRESSION": null,
+            "INDEX_NAME": "group_draft",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 3,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "draft_id",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          }
+        ],
+        "table": {
+          "CREATE_OPTIONS": "",
+          "ENGINE": "InnoDB",
+          "TABLE_COLLATION": "utf8mb4_0900_ai_ci"
+        }
+      },
+      "id": "create:uc130_commercial_draft",
+      "inherits_database_collation": false,
+      "kind": "CREATE",
+      "optional_phase": "UC130",
+      "requires_dba_review": true,
+      "source": "intranet/database/schema-candidates/uc130_commercial_groups_mysql8.sql",
+      "source_sha256": "72d32ae74ff5b316dfe2e93000bf827f20fbfeebaf746d137a187b196a790fbc",
+      "table": "uc130_commercial_draft"
+    },
+    {
+      "expected": {
+        "checks": [],
+        "columns": [
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "group_id",
+            "COLUMN_TYPE": "char(36)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "request_id",
+            "COLUMN_TYPE": "varchar(128)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "actor",
+            "COLUMN_TYPE": "varchar(120)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "payload_hash",
+            "COLUMN_TYPE": "char(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "state",
+            "COLUMN_TYPE": "enum('REQUESTED','COMMITTED','REVIEW')",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "result_version",
+            "COLUMN_TYPE": "bigint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "result_json",
+            "COLUMN_TYPE": "json",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "COLUMN_NAME": "created_at",
+            "COLUMN_TYPE": "datetime(6)",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          }
+        ],
+        "foreign_keys": [
+          {
+            "COLUMN_NAME": "group_id",
+            "CONSTRAINT_NAME": "uc130_journal_group",
+            "DELETE_RULE": "NO ACTION",
+            "ORDINAL_POSITION": 1,
+            "REFERENCED_COLUMN_NAME": "group_id",
+            "REFERENCED_SCHEMA": "$SELF",
+            "REFERENCED_TABLE_NAME": "uc130_commercial_group",
+            "UPDATE_RULE": "NO ACTION"
+          }
+        ],
+        "indexes": [
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "group_id",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "request_id",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 2,
+            "SUB_PART": null
+          }
+        ],
+        "table": {
+          "CREATE_OPTIONS": "",
+          "ENGINE": "InnoDB",
+          "TABLE_COLLATION": "utf8mb4_0900_ai_ci"
+        }
+      },
+      "id": "create:uc130_confirmation_journal",
+      "inherits_database_collation": false,
+      "kind": "CREATE",
+      "optional_phase": "UC130",
+      "requires_dba_review": true,
+      "source": "intranet/database/schema-candidates/uc130_commercial_groups_mysql8.sql",
+      "source_sha256": "72d32ae74ff5b316dfe2e93000bf827f20fbfeebaf746d137a187b196a790fbc",
+      "table": "uc130_confirmation_journal"
+    },
+    {
+      "expected": {
+        "checks": [],
+        "columns": [
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "event_id",
+            "COLUMN_TYPE": "bigint unsigned",
+            "EXTRA": "auto_increment",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "group_id",
+            "COLUMN_TYPE": "char(36)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "request_id",
+            "COLUMN_TYPE": "varchar(128)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "actor",
+            "COLUMN_TYPE": "varchar(120)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "event_type",
+            "COLUMN_TYPE": "varchar(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "commercial_version",
+            "COLUMN_TYPE": "bigint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "details",
+            "COLUMN_TYPE": "json",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "COLUMN_NAME": "created_at",
+            "COLUMN_TYPE": "datetime(6)",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          }
+        ],
+        "foreign_keys": [
+          {
+            "COLUMN_NAME": "group_id",
+            "CONSTRAINT_NAME": "uc130_audit_group",
+            "DELETE_RULE": "NO ACTION",
+            "ORDINAL_POSITION": 1,
+            "REFERENCED_COLUMN_NAME": "group_id",
+            "REFERENCED_SCHEMA": "$SELF",
+            "REFERENCED_TABLE_NAME": "uc130_commercial_group",
+            "UPDATE_RULE": "NO ACTION"
+          }
+        ],
+        "indexes": [
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "group_id",
+            "EXPRESSION": null,
+            "INDEX_NAME": "group_events",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "event_id",
+            "EXPRESSION": null,
+            "INDEX_NAME": "group_events",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 2,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "event_id",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          }
+        ],
+        "table": {
+          "CREATE_OPTIONS": "",
+          "ENGINE": "InnoDB",
+          "TABLE_COLLATION": "utf8mb4_0900_ai_ci"
+        }
+      },
+      "id": "create:uc130_audit_event",
+      "inherits_database_collation": false,
+      "kind": "CREATE",
+      "optional_phase": "UC130",
+      "requires_dba_review": true,
+      "source": "intranet/database/schema-candidates/uc130_commercial_groups_mysql8.sql",
+      "source_sha256": "72d32ae74ff5b316dfe2e93000bf827f20fbfeebaf746d137a187b196a790fbc",
+      "table": "uc130_audit_event"
+    },
+    {
+      "expected": {
+        "checks": [],
+        "columns": [
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "group_id",
+            "COLUMN_TYPE": "char(36)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "request_id",
+            "COLUMN_TYPE": "char(36)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "actor",
+            "COLUMN_TYPE": "varchar(120)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "operation",
+            "COLUMN_TYPE": "varchar(32)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "command_hash",
+            "COLUMN_TYPE": "char(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "state",
+            "COLUMN_TYPE": "enum('PROCESSING','COMMITTED','REVIEW')",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "handoff_id",
+            "COLUMN_TYPE": "char(36)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "result_json",
+            "COLUMN_TYPE": "json",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "COLUMN_NAME": "created_at",
+            "COLUMN_TYPE": "datetime(6)",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "COLUMN_NAME": "updated_at",
+            "COLUMN_TYPE": "datetime(6)",
+            "EXTRA": "DEFAULT_GENERATED on update CURRENT_TIMESTAMP(6)",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          }
+        ],
+        "foreign_keys": [
+          {
+            "COLUMN_NAME": "group_id",
+            "CONSTRAINT_NAME": "uc130_owner_request_group",
+            "DELETE_RULE": "NO ACTION",
+            "ORDINAL_POSITION": 1,
+            "REFERENCED_COLUMN_NAME": "group_id",
+            "REFERENCED_SCHEMA": "$SELF",
+            "REFERENCED_TABLE_NAME": "uc130_commercial_group",
+            "UPDATE_RULE": "NO ACTION"
+          }
+        ],
+        "indexes": [
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "group_id",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "request_id",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 2,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "group_id",
+            "EXPRESSION": null,
+            "INDEX_NAME": "uc130_owner_handoff",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "handoff_id",
+            "EXPRESSION": null,
+            "INDEX_NAME": "uc130_owner_handoff",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 2,
+            "SUB_PART": null
+          }
+        ],
+        "table": {
+          "CREATE_OPTIONS": "",
+          "ENGINE": "InnoDB",
+          "TABLE_COLLATION": "utf8mb4_0900_ai_ci"
+        }
+      },
+      "id": "create:uc130_owner_checkout_request",
+      "inherits_database_collation": false,
+      "kind": "CREATE",
+      "optional_phase": "UC130",
+      "requires_dba_review": true,
+      "source": "intranet/database/schema-candidates/uc130_owner_checkout_mysql8.sql",
+      "source_sha256": "8641f577a17ab47a52e731b85a0541e02dbfce11c0c8078c1819b77d91897926",
+      "table": "uc130_owner_checkout_request"
+    },
+    {
+      "expected": {
+        "checks": [],
+        "columns": [
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "handoff_id",
+            "COLUMN_TYPE": "char(36)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "group_id",
+            "COLUMN_TYPE": "char(36)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "commercial_version",
+            "COLUMN_TYPE": "bigint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "recipient_reference",
+            "COLUMN_TYPE": "varchar(128)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "recipient_version",
+            "COLUMN_TYPE": "char(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "payload_hash",
+            "COLUMN_TYPE": "char(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "snapshot_json",
+            "COLUMN_TYPE": "json",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": "QUEUED",
+            "COLUMN_NAME": "state",
+            "COLUMN_TYPE": "enum('QUEUED','ACKNOWLEDGED','REVIEW')",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "created_by",
+            "COLUMN_TYPE": "varchar(120)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "request_id",
+            "COLUMN_TYPE": "varchar(128)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "COLUMN_NAME": "created_at",
+            "COLUMN_TYPE": "datetime(6)",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "owner_intent_uuid",
+            "COLUMN_TYPE": "char(36)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "owner_snapshot_hash",
+            "COLUMN_TYPE": "char(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "owner_receipt_json",
+            "COLUMN_TYPE": "json",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "acknowledged_at",
+            "COLUMN_TYPE": "datetime(6)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          }
+        ],
+        "foreign_keys": [
+          {
+            "COLUMN_NAME": "group_id",
+            "CONSTRAINT_NAME": "uc130_handoff_group",
+            "DELETE_RULE": "NO ACTION",
+            "ORDINAL_POSITION": 1,
+            "REFERENCED_COLUMN_NAME": "group_id",
+            "REFERENCED_SCHEMA": "$SELF",
+            "REFERENCED_TABLE_NAME": "uc130_commercial_group",
+            "UPDATE_RULE": "NO ACTION"
+          }
+        ],
+        "indexes": [
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "handoff_id",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "group_id",
+            "EXPRESSION": null,
+            "INDEX_NAME": "uc130_handoff_group",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "created_at",
+            "EXPRESSION": null,
+            "INDEX_NAME": "uc130_handoff_group",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 2,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "handoff_id",
+            "EXPRESSION": null,
+            "INDEX_NAME": "uc130_handoff_group",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 3,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "payload_hash",
+            "EXPRESSION": null,
+            "INDEX_NAME": "uc130_handoff_snapshot",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          }
+        ],
+        "table": {
+          "CREATE_OPTIONS": "",
+          "ENGINE": "InnoDB",
+          "TABLE_COLLATION": "utf8mb4_0900_ai_ci"
+        }
+      },
+      "id": "create:uc130_payment_handoff",
+      "inherits_database_collation": false,
+      "kind": "CREATE",
+      "optional_phase": "UC130",
+      "requires_dba_review": true,
+      "source": "intranet/database/schema-candidates/uc130_payment_handoff_mysql8.sql",
+      "source_sha256": "e64e20dcb4d81da53cab1e39358e12b8d2b6b332befaa157e3448f9412592084",
+      "table": "uc130_payment_handoff"
+    },
+    {
+      "expected": {
+        "checks": [],
+        "columns": [
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "group_id",
+            "COLUMN_TYPE": "char(36)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "request_id",
+            "COLUMN_TYPE": "varchar(128)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "actor",
+            "COLUMN_TYPE": "varchar(120)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "operation",
+            "COLUMN_TYPE": "varchar(32)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "payload_hash",
+            "COLUMN_TYPE": "char(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "handoff_id",
+            "COLUMN_TYPE": "char(36)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "result_json",
+            "COLUMN_TYPE": "json",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "COLUMN_NAME": "created_at",
+            "COLUMN_TYPE": "datetime(6)",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          }
+        ],
+        "foreign_keys": [
+          {
+            "COLUMN_NAME": "group_id",
+            "CONSTRAINT_NAME": "uc130_handoff_request_group",
+            "DELETE_RULE": "NO ACTION",
+            "ORDINAL_POSITION": 1,
+            "REFERENCED_COLUMN_NAME": "group_id",
+            "REFERENCED_SCHEMA": "$SELF",
+            "REFERENCED_TABLE_NAME": "uc130_commercial_group",
+            "UPDATE_RULE": "NO ACTION"
+          },
+          {
+            "COLUMN_NAME": "handoff_id",
+            "CONSTRAINT_NAME": "uc130_handoff_request_row",
+            "DELETE_RULE": "NO ACTION",
+            "ORDINAL_POSITION": 1,
+            "REFERENCED_COLUMN_NAME": "handoff_id",
+            "REFERENCED_SCHEMA": "$SELF",
+            "REFERENCED_TABLE_NAME": "uc130_payment_handoff",
+            "UPDATE_RULE": "NO ACTION"
+          }
+        ],
+        "indexes": [
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "group_id",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "request_id",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 2,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "handoff_id",
+            "EXPRESSION": null,
+            "INDEX_NAME": "uc130_handoff_request_row",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          }
+        ],
+        "table": {
+          "CREATE_OPTIONS": "",
+          "ENGINE": "InnoDB",
+          "TABLE_COLLATION": "utf8mb4_0900_ai_ci"
+        }
+      },
+      "id": "create:uc130_payment_handoff_request",
+      "inherits_database_collation": false,
+      "kind": "CREATE",
+      "optional_phase": "UC130",
+      "requires_dba_review": true,
+      "source": "intranet/database/schema-candidates/uc130_payment_handoff_mysql8.sql",
+      "source_sha256": "e64e20dcb4d81da53cab1e39358e12b8d2b6b332befaa157e3448f9412592084",
+      "table": "uc130_payment_handoff_request"
+    },
+    {
+      "expected": {
+        "checks": [
+          {
+            "CHECK_CLAUSE": "((`enrollment_id` > 0) and (`origin_idpag` > 0))",
+            "CONSTRAINT_NAME": "uc130_uc107_association_chk_1",
+            "ENFORCED": "YES"
+          }
+        ],
+        "columns": [
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "association_id",
+            "COLUMN_TYPE": "char(36)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "group_id",
+            "COLUMN_TYPE": "char(36)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "actor",
+            "COLUMN_TYPE": "varchar(120)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "enrollment_id",
+            "COLUMN_TYPE": "bigint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "register_request_id",
+            "COLUMN_TYPE": "varchar(128)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "register_payload_hash",
+            "COLUMN_TYPE": "char(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "uc107_request_hash",
+            "COLUMN_TYPE": "char(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "uc107_payload_hash",
+            "COLUMN_TYPE": "char(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "uc107_channel",
+            "COLUMN_TYPE": "varchar(16)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "origin_idpag",
+            "COLUMN_TYPE": "bigint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "state",
+            "COLUMN_TYPE": "enum('READY','STAGING','STAGED','REVIEW')",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "last_client_request_id",
+            "COLUMN_TYPE": "varchar(128)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "last_stage_request_id",
+            "COLUMN_TYPE": "varchar(128)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "last_stage_payload_hash",
+            "COLUMN_TYPE": "char(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "staged_draft_id",
+            "COLUMN_TYPE": "char(36)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "last_error",
+            "COLUMN_TYPE": "varchar(100)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "error_status",
+            "COLUMN_TYPE": "smallint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "COLUMN_NAME": "created_at",
+            "COLUMN_TYPE": "datetime(6)",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "COLUMN_NAME": "updated_at",
+            "COLUMN_TYPE": "datetime(6)",
+            "EXTRA": "DEFAULT_GENERATED on update CURRENT_TIMESTAMP(6)",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          }
+        ],
+        "foreign_keys": [
+          {
+            "COLUMN_NAME": "group_id",
+            "CONSTRAINT_NAME": "uc130_association_group",
+            "DELETE_RULE": "NO ACTION",
+            "ORDINAL_POSITION": 1,
+            "REFERENCED_COLUMN_NAME": "group_id",
+            "REFERENCED_SCHEMA": "$SELF",
+            "REFERENCED_TABLE_NAME": "uc130_commercial_group",
+            "UPDATE_RULE": "NO ACTION"
+          }
+        ],
+        "indexes": [
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "association_id",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "group_id",
+            "EXPRESSION": null,
+            "INDEX_NAME": "uc130_association_pending",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "actor",
+            "EXPRESSION": null,
+            "INDEX_NAME": "uc130_association_pending",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 2,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "state",
+            "EXPRESSION": null,
+            "INDEX_NAME": "uc130_association_pending",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 3,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "created_at",
+            "EXPRESSION": null,
+            "INDEX_NAME": "uc130_association_pending",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 4,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "group_id",
+            "EXPRESSION": null,
+            "INDEX_NAME": "uc130_association_register",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "actor",
+            "EXPRESSION": null,
+            "INDEX_NAME": "uc130_association_register",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 2,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "register_request_id",
+            "EXPRESSION": null,
+            "INDEX_NAME": "uc130_association_register",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 3,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "group_id",
+            "EXPRESSION": null,
+            "INDEX_NAME": "uc130_association_resume",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "actor",
+            "EXPRESSION": null,
+            "INDEX_NAME": "uc130_association_resume",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 2,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "last_client_request_id",
+            "EXPRESSION": null,
+            "INDEX_NAME": "uc130_association_resume",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 3,
+            "SUB_PART": null
+          }
+        ],
+        "table": {
+          "CREATE_OPTIONS": "",
+          "ENGINE": "InnoDB",
+          "TABLE_COLLATION": "utf8mb4_0900_ai_ci"
+        }
+      },
+      "id": "create:uc130_uc107_association",
+      "inherits_database_collation": false,
+      "kind": "CREATE",
+      "optional_phase": "UC130",
+      "requires_dba_review": true,
+      "source": "intranet/database/schema-candidates/uc130_uc107_association_mysql8.sql",
+      "source_sha256": "ae25a7c5b2da2e24c5decb5d05b2578ab0782df3427ba7f3db3bd74c841c7e16",
+      "table": "uc130_uc107_association"
+    }
+  ],
+  "required": [
+    {
+      "expected": {
+        "checks": [
+          {
+            "CHECK_CLAUSE": "(`PERMISSION` in (_utf8mb4\\'READ\\',_utf8mb4\\'WRITE\\',_utf8mb4\\'SEND_MESSAGE\\',_utf8mb4\\'APPROVE\\',_utf8mb4\\'ADMIN\\'))",
+            "CONSTRAINT_NAME": "chk_intra_apartat_permission",
+            "ENFORCED": "YES"
+          }
+        ],
+        "columns": [],
+        "indexes": []
+      },
+      "id": "checks:intra_apartat_permission",
+      "kind": "ALTER",
+      "select_alter_table": true,
+      "source": "intranet/database/migrations/2026_10_29_000004_intra_dev_constraints_CANDIDATE.sql",
+      "source_sha256": "c99727a9a3d46907f7c0c65c3f3dee10dbd073d756aaf90d5ff28c0f2cda4806",
+      "table": "intra_apartat_permission"
+    },
+    {
+      "expected": {
+        "checks": [
+          {
+            "CHECK_CLAUSE": "(`PERMISSION` in (_utf8mb4\\'READ\\',_utf8mb4\\'WRITE\\',_utf8mb4\\'SEND_MESSAGE\\',_utf8mb4\\'APPROVE\\',_utf8mb4\\'ADMIN\\'))",
+            "CONSTRAINT_NAME": "chk_intra_permission",
+            "ENFORCED": "YES"
+          }
+        ],
+        "columns": [],
+        "indexes": []
+      },
+      "id": "checks:intra_role_permission",
+      "kind": "ALTER",
+      "select_alter_table": true,
+      "source": "intranet/database/migrations/2026_10_29_000004_intra_dev_constraints_CANDIDATE.sql",
+      "source_sha256": "c99727a9a3d46907f7c0c65c3f3dee10dbd073d756aaf90d5ff28c0f2cda4806",
+      "table": "intra_role_permission"
+    },
+    {
+      "expected": {
+        "checks": [
+          {
+            "CHECK_CLAUSE": "(`STATUS` in (_utf8mb4\\'PENDING\\',_utf8mb4\\'ACKNOWLEDGED\\',_utf8mb4\\'FAILED\\',_utf8mb4\\'REVIEW_REQUIRED\\'))",
+            "CONSTRAINT_NAME": "chk_intra_sif_action_status",
+            "ENFORCED": "YES"
+          }
+        ],
+        "columns": [],
+        "indexes": []
+      },
+      "id": "checks:intra_sif_action_journal",
+      "kind": "ALTER",
+      "select_alter_table": true,
+      "source": "intranet/database/migrations/2026_10_29_000004_intra_dev_constraints_CANDIDATE.sql",
+      "source_sha256": "c99727a9a3d46907f7c0c65c3f3dee10dbd073d756aaf90d5ff28c0f2cda4806",
+      "table": "intra_sif_action_journal"
+    },
+    {
+      "expected": {
+        "checks": [
+          {
+            "CHECK_CLAUSE": "(`ACCIO_REQUERIDA` in (0,1))",
+            "CONSTRAINT_NAME": "chk_intra_notif_action",
+            "ENFORCED": "YES"
+          },
+          {
+            "CHECK_CLAUSE": "(`SEVERITAT` in (_utf8mb4\\'LOW\\',_utf8mb4\\'MEDIUM\\',_utf8mb4\\'HIGH\\',_utf8mb4\\'CRITICAL\\'))",
+            "CONSTRAINT_NAME": "chk_intra_notif_severity",
+            "ENFORCED": "YES"
+          }
+        ],
+        "columns": [],
+        "indexes": []
+      },
+      "id": "checks:notificacions",
+      "kind": "ALTER",
+      "select_alter_table": true,
+      "source": "intranet/database/migrations/2026_10_29_000004_intra_dev_constraints_CANDIDATE.sql",
+      "source_sha256": "c99727a9a3d46907f7c0c65c3f3dee10dbd073d756aaf90d5ff28c0f2cda4806",
+      "table": "notificacions"
+    },
+    {
+      "expected": {
+        "checks": [],
+        "columns": [
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ORIGEN_UPDATED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          }
+        ],
+        "indexes": [
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "ORIGEN_SISTEMA",
+            "EXPRESSION": null,
+            "INDEX_NAME": "idx_intra_notif_source_version",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "ORIGEN_UPDATED_AT",
+            "EXPRESSION": null,
+            "INDEX_NAME": "idx_intra_notif_source_version",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 2,
+            "SUB_PART": null
+          }
+        ]
+      },
+      "id": "alter:notification_source_version",
+      "kind": "ALTER",
+      "source": "intranet/database/migrations/2026_10_29_000005_add_notification_source_version.sql",
+      "source_sha256": "5e1c9d3baf9467e0dd633978b84ca1f6ee32c3e5c07ae60377d853e943cd4403",
+      "table": "notificacions"
+    }
+  ],
+  "runtime_dependencies": [
+    "scripts/migration/4bd-2026-10-29/additive_schema_runner.py",
+    "scripts/migration/4bd-2026-10-29/intra_schema_contract.json",
+    "intranet/database/migrations/2026_10_29_000004_intra_dev_constraints_CANDIDATE.sql",
+    "intranet/database/migrations/2026_10_29_000005_add_notification_source_version.sql",
+    "intranet/database/schema-candidates/uc130_commercial_groups_mysql8.sql",
+    "intranet/database/schema-candidates/uc130_owner_checkout_mysql8.sql",
+    "intranet/database/schema-candidates/uc130_payment_handoff_mysql8.sql",
+    "intranet/database/schema-candidates/uc130_uc107_association_mysql8.sql"
+  ],
+  "sql_phases": {
+    "optional_uc130": "90_optional_uc130_REVIEW_ONLY.sql",
+    "required": "01_core_delta_SOURCE_ONLY.sql"
+  },
+  "summary": {
+    "optional_uc130_create_tables": 10,
+    "required_alter_operations": 5,
+    "required_create_tables": 0,
+    "required_new_checks": 5,
+    "required_new_columns": 1,
+    "required_new_indexes": 1,
+    "snapshot_tables": 17,
+    "tables_after_core": 17,
+    "tables_with_uc130": 27
+  }
+}

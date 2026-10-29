@@ -1,5 +1,7 @@
 # VERI*FACTU / SIF PrisMa
 
+**Migracions: estructura primer, lliurament per BD (29/10):** [SQL, manifests i ordre de treball WEB/GESTIO/INTRA/SIF](documentacio/05-bases-de-dades/MIGRACIO-ESTRUCTURA-PER-BD-2026-10-29.md). WEB/GESTIO/INTRA assajats localment amb replay; SIF inventariat amb aplicació bloquejada pels29 casos de revisió i el runner amb seeds. No és certificació global, migració de dades ni execució al hosting.
+
 **Conciliació entre servidors sense accés SSH:** [SQL de només lectura per a cada BD, 8 exportacions CSV i reconciliador Python provat localment](documentacio/05-bases-de-dades/diagnostics/exports_4bd_2026_10_11/README.md). Els 4 exports originals són DDL, no registres de negoci; no reutilitzar JOIN inter-BD si WEB, PAY i INTRANET són servidors diferents.
 
 **Implementació dels tres circuits (11/10/2026):** [notificacions SIF→INTRANET, pla de ponts WEB i custòdia `factura_log`, amb estat exacte i proves pendents](documentacio/05-bases-de-dades/IMPLEMENTACIO-TRES-CIRCUITS-DEV-2026-10-11.md). Aquest codi és **en branca** i no certifica una execució E2E ni un desplegament.

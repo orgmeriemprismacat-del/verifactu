@@ -1,5 +1,7 @@
 # Documentació vigent del projecte VERI*FACTU / SIF
 
+**Migracions: estructura primer (29/10):** [lliurament per BD, SQL, camps, ordre i proves locals](05-bases-de-dades/MIGRACIO-ESTRUCTURA-PER-BD-2026-10-29.md). Reutilitza #1410; WEB/GESTIO/INTRA tenen execució guardada assajada, SIF conserva29 revisions i aplicació bloquejada. Sense migració de dades o execució al hosting.
+
 **UC-007 · DESENVOLUPAMENT COMPLET A MAIN (28/10/2026):** [certificació del recorregut intern F01–F07/AL16–AL18 DEV/TEST, SHA i límits](04-casos-us/UC-007/2026-10-28-integracio-main.md). #1395 fusionada a `94a80d08f6ea42491c2eeb2452df22e2c1f03a6f`; 19/119/8 comprovacions de blobs/dependències i 69 paths d'integració verificats estàticament. **SUPERADES PARCIALMENT PER aquest tancament** les notes UC007 de candidata/main pendent següents, conservades com a antecedent. Proves prèvies vinculades als seus blobs, sense nova execució; entorn i #444/#1376/#696 ajornats, sense desplegament ni activació.
 
 **UC-007 · implementació completada en candidata (28/10/2026):** [recorregut F01–F07/AL16–AL18, defectes resolts, procedència, proves i límits](04-casos-us/UC-007/2026-10-28-desenvolupament-complet.md). 208 casos nous PASS; consolidació amb els fronts #945/#1363 a #1395. Main continua pendent d'integració autoritzada; proves documentals/entorn ajornades. **SUPERADA PARCIALMENT PER aquesta compleció** la fotografia de pendents de codi de la nota següent, conservada com a antecedent; no implica integració, activació o desplegament.

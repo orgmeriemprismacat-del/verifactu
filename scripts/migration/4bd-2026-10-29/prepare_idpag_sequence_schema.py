@@ -15,7 +15,7 @@ import re
 import sys
 
 import additive_schema_runner as ddl
-from reconcile_idpag_highwater import ALLOCATOR_LOCK
+from idpag_allocator_contract import ALLOCATOR_LOCK
 
 SOURCE=ddl.REPO/'web/database/migrations/2026_10_29_idpag_sequence_singleton_guard.sql'
 SOURCE_SHA256='1700401972377855c1614862c92d3e16f67be947c95ec9a063eaf25a75a6b1e9'

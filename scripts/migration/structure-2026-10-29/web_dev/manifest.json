@@ -1,0 +1,4461 @@
+{
+  "as_of": "2026-10-29",
+  "baseline": {
+    "after_ddl_tables": 89,
+    "filename": "web_dev (5).sql",
+    "meaning": "Pinned dump DDL; not a statement about the current hosting schema.",
+    "reconstruction_ddl_statements": 202,
+    "sha256": "a2eed15fd013794088d3e9ed2e48a5c954c445c6b4de94606876d5e55bd0f4f3",
+    "tables": 68
+  },
+  "canonical_sources": [
+    {
+      "path": "web/database/migrations/2026_10_14_course_enrollment_pricing_snapshot.sql",
+      "sha256": "dc64c2f5857257358605f0bf831e8119f5f4b851aaca86dee08a5cdbc55119bd"
+    },
+    {
+      "path": "web/database/migrations/2026_10_14_group_enrollment_idempotency.sql",
+      "sha256": "f7962df6996e2e2be7ef3a69ecb6b5bf9843e14cd1df72ce1e0b77bafc6d1d75"
+    },
+    {
+      "path": "web/database/migrations/2026_10_15_usoc_payment_model.sql",
+      "sha256": "b8674be2d2491753192c748e89f0a6c3c048762d7502b58a57c5aa0706e77277"
+    },
+    {
+      "path": "web/database/migrations/2026_10_16_000044_add_fact_relation_maintenance_history.sql",
+      "sha256": "222c9836c23a8b64afcd9eb8a57aee04b7948109734862147baa2c1271a60147"
+    },
+    {
+      "path": "web/database/migrations/2026_10_16_000047_add_sif_summary_state.sql",
+      "sha256": "f7bc7a1eda72dbe24f5ee154f75d087b0f4f052ef36609b748c23cb589f953bb"
+    },
+    {
+      "path": "web/database/migrations/2026_10_16_course_enrollment_attempt_journal.sql",
+      "sha256": "7a3c6ddb15999ee913d782c14f172943aa83a575c40646f44a840f05107e036c"
+    },
+    {
+      "path": "web/database/migrations/2026_10_16_course_enrollment_temporal_snapshot.sql",
+      "sha256": "8160dae9742386886c14c5dbf8320ff709eebd56747504491ed9db1c620d63ae"
+    },
+    {
+      "path": "web/database/migrations/2026_10_16_uc020b_projection_receipt.sql",
+      "sha256": "7f2c83baf7a4f567b3a01d8f9485aa5cb873da4aa11f204009493b2c96da5617"
+    },
+    {
+      "path": "web/database/migrations/2026_10_16_uc107_confirmation_reissue_audit.sql",
+      "sha256": "eb9316ca1cd30c23ec02f7b7c9f4b8e890a85cddc43f144421129caee01823d9"
+    },
+    {
+      "path": "web/database/migrations/2026_10_16_uc107_enrollment_receipt.sql",
+      "sha256": "3cfe2c029fefab1cf190d7cfbc85a60c9693fb056627e12a03b81749ceb62b67"
+    },
+    {
+      "path": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql",
+      "sha256": "4288921207e5ef42a13d32cb2bf1f2fb2ed3d81a9cd270ec7743eb7208526c8a"
+    },
+    {
+      "path": "web/database/migrations/2026_10_16_usoc_financing_discount_tariff.sql",
+      "sha256": "87d712d5f9933398909f9ad469fe68d1b404459052fcb67cecdff4594a363b48"
+    },
+    {
+      "path": "web/database/migrations/2026_10_16_usoc_secretary_denial_offer.sql",
+      "sha256": "18a83b99f8e71fe8275b34e9b2fa4107bef69aef0e497cbda3e40603b8596486"
+    },
+    {
+      "path": "web/database/migrations/2026_10_17_000116_discount_documentary_projection.sql",
+      "sha256": "81b7082dfc0a7121a4cc26f19a92014ee7020cb5402478810fce5da32295e8a5"
+    },
+    {
+      "path": "web/database/migrations/2026_10_17_000117_uc116_documentary_acceptance.sql",
+      "sha256": "48979565fb1daca37e0f21d693a5e089bc212f061c00da0ed4146b4709d2a2d6"
+    },
+    {
+      "path": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql",
+      "sha256": "1954b3f5d0e0f31c139af8e39a72be803919f8a11ada30c28a786e862342180c"
+    },
+    {
+      "path": "web/database/migrations/2026_10_17_course_enrollment_temporal_immutability.sql",
+      "sha256": "03fe858447e0d5a4fe80ec52e55751ffa68a0e0ad3a62a7f04476adeaa51c349"
+    },
+    {
+      "path": "web/database/migrations/2026_10_17_uc019_affiliate_enrollment_price_snapshot.sql",
+      "sha256": "081bff3f20b613a59a297b315219ce02edb158b7b2d33c792ab458db0249607a"
+    },
+    {
+      "path": "web/database/migrations/2026_10_17_uc020b_pending_documentary_enrollment.sql",
+      "sha256": "672500ed9627dfe86c3cf92d7f36ba8f62cd580288e71a26e2948f9837152de5"
+    },
+    {
+      "path": "web/database/migrations/2026_10_18_uc002_payment_note_command_outbox.sql",
+      "sha256": "29b59eac11ee7e3cdbf3ba6170f798b6255a586e09b156eb006e1727102a32a0"
+    },
+    {
+      "path": "web/database/migrations/2026_10_24_uc087_student_document_type.sql",
+      "sha256": "618deebbc10632431f00cc5134eda1570f1a56393ec4620a6ce66fbceb71e1b6"
+    },
+    {
+      "path": "web/database/migrations/2026_10_24_uc091_group_quote_snapshot.sql",
+      "sha256": "40247273668c9fa6d7016bf7e16064cd82bb53400f245156e51d938b9c255f6f"
+    },
+    {
+      "path": "web/database/migrations/2026_10_24_uc091_group_tier_lookup_index.sql",
+      "sha256": "b121475f979880e41ad5ec6902a4ca0d17da3c215076f5218812405e66ba5e0b"
+    },
+    {
+      "path": "web/database/migrations/2026_10_26_uc111_outbox_commercial_snapshot.sql",
+      "sha256": "bd0c798d3238740006c238a4a8a333fb837bd0a4d1d2e619e0954e4cfa6c2f6a"
+    },
+    {
+      "path": "web/database/migrations/2026_10_29_idpag_sequence_singleton_guard.sql",
+      "sha256": "1700401972377855c1614862c92d3e16f67be947c95ec9a063eaf25a75a6b1e9"
+    }
+  ],
+  "consumer_evidence": [
+    {
+      "path": "web/ajax/mailingNou.php",
+      "sha256": "94ec301614f332939f0b52cf7d721abd3dca20ee883b047db97e060c63363a4c"
+    },
+    {
+      "path": "web/realitzaPagamentAutomatic.php",
+      "sha256": "45e5bdba7d50030401c8c2b1bfda109b61559f1e3f90f5b9f8c559696090894f"
+    },
+    {
+      "path": "web/realitzaPagamentRegalAutomatic.php",
+      "sha256": "465806bef94317ae0d825ebed3c15301edc6269a4e9127f01ea1dd85fb6634db"
+    }
+  ],
+  "contract": {
+    "file_sha256": "9495f639c00bbf95959c7289e0757a6642b01d8d48dde2b2109bcc8b2d54ba0b",
+    "path": "scripts/migration/4bd-2026-10-29/web_schema_contract.json",
+    "semantic_sha256": "848c83e30fd31b4f69ad19bd02b11ad2d1dcc0fb0ac15db35ef3cac943fedb1f"
+  },
+  "counts": {
+    "additive_operations": 34,
+    "checks_in_new_tables": 44,
+    "columns_in_new_tables": 227,
+    "existing_column_widen_guards": 1,
+    "indexes_in_new_tables_including_primary_unique": 52,
+    "new_checks_existing_tables": 2,
+    "new_columns_existing_tables": 9,
+    "new_foreign_keys": 2,
+    "new_indexes_existing_tables": 2,
+    "new_tables": 21,
+    "separate_singleton_check_operations": 1,
+    "triggers": 8
+  },
+  "domain": "web",
+  "exclusions": [
+    "historical backfill into runtime snapshots",
+    "IDPAG highwater INSERT",
+    "payment/fiscal seeds",
+    "manual migration-ledger entries",
+    "obsolete UC106 binding table",
+    "subscriptors invented DDL",
+    "WEB factures table"
+  ],
+  "execution": {
+    "additive_runner": "scripts/migration/4bd-2026-10-29/additive_schema_runner.py",
+    "additive_runner_sha256": "349bdab6068faec183c109ad5335a0d94cc8687361a5190e7767ebd58032071d",
+    "raw_sql_policy": "SOURCE_ONLY; apply pinned canonical sources through reviewed guarded runners.",
+    "singleton_runner": "scripts/migration/4bd-2026-10-29/prepare_idpag_sequence_schema.py",
+    "singleton_runner_sha256": "bab477f819cf8f90d4ed66e5c7a2643434dc82ce67c097ab1822e4c724c156b8"
+  },
+  "export_sha256": {
+    "00_prepostflight_readonly.sql": "72d7732ae9e8f99fb83c250175ccdf8dc6120ba16d287dc6c66a5ecf343196fd",
+    "01_new_tables_SOURCE_ONLY.sql": "bc1f02dd90f7f858c957b5989cb774db2ffe1dcb577e9245632461dfaf62a111",
+    "02_existing_table_columns_SOURCE_ONLY.sql": "9ad8b11940c6cea773c66cd8990f05d4db2af4546cbfffc558011bd12d35811f",
+    "03_immutable_triggers_SOURCE_ONLY.sql": "85283d34209d0a83fd8bcd6d8175b9ad94f7af4c386ef47f768659e44680fecc",
+    "04_uc091_index_SOURCE_ONLY.sql": "8ea9b85d9ce53ac3cb753fbc8113a98d672eddcb951c4b4c3dc33cfa459799ac",
+    "05_idpag_singleton_check_SOURCE_ONLY.sql": "72f6cc1d58d92bb231cb20f222505367254983e21d105646753968d9da6ceff9",
+    "06_idpag_prepostflight_readonly.sql": "ed70345944e67cf7b74fb7a934cd1e4f6a4b82f10d2c2a5255a999999deb3931",
+    "SCHEMA_DIFF.md": "d53fe6ff98df1a0421de039dc8d8514788a9e3f4950f8ec0c791ef52ed05fbf8"
+  },
+  "format": "PRISMA_WEB_STRUCTURE_PACKAGE_V1",
+  "operations": [
+    {
+      "expected": {
+        "checks": [
+          {
+            "CHECK_CLAUSE": "((`BASE_AMOUNT` >= `DISCOUNT_AMOUNT`) and (`DISCOUNT_AMOUNT` >= 0) and (`NET_AMOUNT` = (`BASE_AMOUNT` - `DISCOUNT_AMOUNT`)))",
+            "CONSTRAINT_NAME": "chk_course_pricing_exact_net",
+            "ENFORCED": "YES"
+          },
+          {
+            "CHECK_CLAUSE": "(`DISCOUNT_KIND` in (_utf8mb4\\'UNIQUE\\',_utf8mb4\\'MEETING\\'))",
+            "CONSTRAINT_NAME": "chk_course_pricing_kind",
+            "ENFORCED": "YES"
+          },
+          {
+            "CHECK_CLAUSE": "(`DISCOUNT_MODE` in (_utf8mb4\\'PERCENT\\',_utf8mb4\\'AMOUNT\\',_utf8mb4\\'FIXED\\'))",
+            "CONSTRAINT_NAME": "chk_course_pricing_mode",
+            "ENFORCED": "YES"
+          }
+        ],
+        "columns": [
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ID_INSC",
+            "COLUMN_TYPE": "int",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "IDPAG",
+            "COLUMN_TYPE": "bigint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "BASE_AMOUNT",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "DISCOUNT_AMOUNT",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "NET_AMOUNT",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "DISCOUNT_KIND",
+            "COLUMN_TYPE": "varchar(20)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "DISCOUNT_CODE",
+            "COLUMN_TYPE": "varchar(25)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "DISCOUNT_MODE",
+            "COLUMN_TYPE": "varchar(16)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "DISCOUNT_PCT",
+            "COLUMN_TYPE": "int",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "PROMOTION_REF_ID",
+            "COLUMN_TYPE": "int",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP",
+            "COLUMN_NAME": "CREATED_AT",
+            "COLUMN_TYPE": "timestamp",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          }
+        ],
+        "foreign_keys": [],
+        "indexes": [
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "IDPAG",
+            "EXPRESSION": null,
+            "INDEX_NAME": "idx_course_pricing_idpag",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "ID_INSC",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          }
+        ],
+        "table": {
+          "CREATE_OPTIONS": "",
+          "ENGINE": "InnoDB",
+          "TABLE_COLLATION": "utf8mb4_unicode_ci"
+        }
+      },
+      "id": "create:course_enrollment_pricing_snapshot",
+      "inherits_database_collation": false,
+      "kind": "CREATE",
+      "source": "web/database/migrations/2026_10_14_course_enrollment_pricing_snapshot.sql",
+      "source_sha256": "dc64c2f5857257358605f0bf831e8119f5f4b851aaca86dee08a5cdbc55119bd",
+      "table": "course_enrollment_pricing_snapshot"
+    },
+    {
+      "expected": {
+        "checks": [],
+        "columns": [
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "REQUEST_KEY",
+            "COLUMN_TYPE": "char(32)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "PAYLOAD_SHA256",
+            "COLUMN_TYPE": "char(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "IDPAG",
+            "COLUMN_TYPE": "bigint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "RETURN_TOKEN",
+            "COLUMN_TYPE": "varchar(512)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "COLUMN_NAME": "COMMITTED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": "PENDING",
+            "COLUMN_NAME": "NOTIFICATION_STATUS",
+            "COLUMN_TYPE": "enum('PENDING','SMTP_ACCEPTED','REVIEW_REQUIRED')",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "NOTIFICATION_CHECKED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          }
+        ],
+        "foreign_keys": [],
+        "indexes": [
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "REQUEST_KEY",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "IDPAG",
+            "EXPRESSION": null,
+            "INDEX_NAME": "uq_group_enrollment_idpag",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          }
+        ],
+        "table": {
+          "CREATE_OPTIONS": "",
+          "ENGINE": "InnoDB",
+          "TABLE_COLLATION": "utf8mb4_0900_ai_ci"
+        }
+      },
+      "id": "create:group_enrollment_attempts",
+      "inherits_database_collation": false,
+      "kind": "CREATE",
+      "source": "web/database/migrations/2026_10_14_group_enrollment_idempotency.sql",
+      "source_sha256": "f7962df6996e2e2be7ef3a69ecb6b5bf9843e14cd1df72ce1e0b77bafc6d1d75",
+      "table": "group_enrollment_attempts"
+    },
+    {
+      "expected": {
+        "checks": [],
+        "columns": [
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "UUID_ITEM",
+            "COLUMN_TYPE": "char(36)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "UUID_RUN",
+            "COLUMN_TYPE": "char(36)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "UUID_FACTURA",
+            "COLUMN_TYPE": "char(36)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "INPUT_HASH",
+            "COLUMN_TYPE": "char(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ACTOR_ID",
+            "COLUMN_TYPE": "varchar(120)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ACTOR_ROLE",
+            "COLUMN_TYPE": "varchar(80)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "REASON_CODE",
+            "COLUMN_TYPE": "varchar(80)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "CORRELATION_ID",
+            "COLUMN_TYPE": "varchar(120)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "BEFORE_JSON",
+            "COLUMN_TYPE": "json",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "AFTER_JSON",
+            "COLUMN_TYPE": "json",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "RESULT_JSON",
+            "COLUMN_TYPE": "json",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "COLUMN_NAME": "RECORDED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          }
+        ],
+        "foreign_keys": [],
+        "indexes": [
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "UUID_FACTURA",
+            "EXPRESSION": null,
+            "INDEX_NAME": "idx_uc044_web_invoice",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "RECORDED_AT",
+            "EXPRESSION": null,
+            "INDEX_NAME": "idx_uc044_web_invoice",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 2,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "UUID_ITEM",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          }
+        ],
+        "table": {
+          "CREATE_OPTIONS": "",
+          "ENGINE": "InnoDB",
+          "TABLE_COLLATION": "utf8mb4_unicode_ci"
+        }
+      },
+      "id": "create:fact_relation_maintenance_event",
+      "inherits_database_collation": false,
+      "kind": "CREATE",
+      "source": "web/database/migrations/2026_10_16_000044_add_fact_relation_maintenance_history.sql",
+      "source_sha256": "222c9836c23a8b64afcd9eb8a57aee04b7948109734862147baa2c1271a60147",
+      "table": "fact_relation_maintenance_event"
+    },
+    {
+      "expected": {
+        "ACTION_STATEMENT": "SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='UC044_HISTORY_IMMUTABLE'",
+        "ACTION_TIMING": "BEFORE",
+        "CHARACTER_SET_CLIENT": "utf8mb4",
+        "COLLATION_CONNECTION": "utf8mb4_0900_ai_ci",
+        "EVENT_MANIPULATION": "UPDATE",
+        "EVENT_OBJECT_TABLE": "fact_relation_maintenance_event",
+        "SQL_MODE": "ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION",
+        "TRIGGER_NAME": "uc044_history_no_update"
+      },
+      "id": "trigger:uc044_history_no_update",
+      "kind": "TRIGGER",
+      "object_name": "uc044_history_no_update",
+      "requires_dba_review": true,
+      "source": "web/database/migrations/2026_10_16_000044_add_fact_relation_maintenance_history.sql",
+      "source_sha256": "222c9836c23a8b64afcd9eb8a57aee04b7948109734862147baa2c1271a60147",
+      "table": "fact_relation_maintenance_event"
+    },
+    {
+      "expected": {
+        "ACTION_STATEMENT": "SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='UC044_HISTORY_IMMUTABLE'",
+        "ACTION_TIMING": "BEFORE",
+        "CHARACTER_SET_CLIENT": "utf8mb4",
+        "COLLATION_CONNECTION": "utf8mb4_0900_ai_ci",
+        "EVENT_MANIPULATION": "DELETE",
+        "EVENT_OBJECT_TABLE": "fact_relation_maintenance_event",
+        "SQL_MODE": "ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION",
+        "TRIGGER_NAME": "uc044_history_no_delete"
+      },
+      "id": "trigger:uc044_history_no_delete",
+      "kind": "TRIGGER",
+      "object_name": "uc044_history_no_delete",
+      "requires_dba_review": true,
+      "source": "web/database/migrations/2026_10_16_000044_add_fact_relation_maintenance_history.sql",
+      "source_sha256": "222c9836c23a8b64afcd9eb8a57aee04b7948109734862147baa2c1271a60147",
+      "table": "fact_relation_maintenance_event"
+    },
+    {
+      "expected": {
+        "checks": [],
+        "columns": [
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "UUID_FACTURA",
+            "COLUMN_TYPE": "char(36)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "SOURCE_TYPE",
+            "COLUMN_TYPE": "varchar(20)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "SOURCE_ID",
+            "COLUMN_TYPE": "bigint",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "VERSION_NO",
+            "COLUMN_TYPE": "bigint",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "NUM_VISIBLE",
+            "COLUMN_TYPE": "varchar(120)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ESTAT_COBRAMENT",
+            "COLUMN_TYPE": "varchar(30)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "SNAPSHOT_HASH",
+            "COLUMN_TYPE": "char(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "PROJECTION_KEY",
+            "COLUMN_TYPE": "char(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "COLUMN_NAME": "UPDATED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          }
+        ],
+        "foreign_keys": [],
+        "indexes": [
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "SOURCE_TYPE",
+            "EXPRESSION": null,
+            "INDEX_NAME": "idx_sif_summary_source",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "SOURCE_ID",
+            "EXPRESSION": null,
+            "INDEX_NAME": "idx_sif_summary_source",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 2,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "UUID_FACTURA",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "SOURCE_TYPE",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 2,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "SOURCE_ID",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 3,
+            "SUB_PART": null
+          }
+        ],
+        "table": {
+          "CREATE_OPTIONS": "",
+          "ENGINE": "InnoDB",
+          "TABLE_COLLATION": "utf8mb4_unicode_ci"
+        }
+      },
+      "id": "create:sif_legacy_summary_state",
+      "inherits_database_collation": false,
+      "kind": "CREATE",
+      "source": "web/database/migrations/2026_10_16_000047_add_sif_summary_state.sql",
+      "source_sha256": "f7bc7a1eda72dbe24f5ee154f75d087b0f4f052ef36609b748c23cb589f953bb",
+      "table": "sif_legacy_summary_state"
+    },
+    {
+      "expected": {
+        "checks": [],
+        "columns": [
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "UUID_FACTURA",
+            "COLUMN_TYPE": "char(36)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "SOURCE_TYPE",
+            "COLUMN_TYPE": "varchar(20)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "SOURCE_ID",
+            "COLUMN_TYPE": "bigint",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "VERSION_NO",
+            "COLUMN_TYPE": "bigint",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "NUM_VISIBLE",
+            "COLUMN_TYPE": "varchar(120)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ESTAT_COBRAMENT",
+            "COLUMN_TYPE": "varchar(30)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "SNAPSHOT_HASH",
+            "COLUMN_TYPE": "char(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "PROJECTION_KEY",
+            "COLUMN_TYPE": "char(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "COLUMN_NAME": "RECORDED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          }
+        ],
+        "foreign_keys": [],
+        "indexes": [
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "SOURCE_TYPE",
+            "EXPRESSION": null,
+            "INDEX_NAME": "idx_sif_summary_history_source",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "SOURCE_ID",
+            "EXPRESSION": null,
+            "INDEX_NAME": "idx_sif_summary_history_source",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 2,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "UUID_FACTURA",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "SOURCE_TYPE",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 2,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "SOURCE_ID",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 3,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "VERSION_NO",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 4,
+            "SUB_PART": null
+          }
+        ],
+        "table": {
+          "CREATE_OPTIONS": "",
+          "ENGINE": "InnoDB",
+          "TABLE_COLLATION": "utf8mb4_unicode_ci"
+        }
+      },
+      "id": "create:sif_legacy_summary_history",
+      "inherits_database_collation": false,
+      "kind": "CREATE",
+      "source": "web/database/migrations/2026_10_16_000047_add_sif_summary_state.sql",
+      "source_sha256": "f7bc7a1eda72dbe24f5ee154f75d087b0f4f052ef36609b748c23cb589f953bb",
+      "table": "sif_legacy_summary_history"
+    },
+    {
+      "expected": {
+        "checks": [
+          {
+            "CHECK_CLAUSE": "(((`IDPAG` is null) or (`IDPAG` > 0)) and ((`ID_INSC` is null) or ((`ID_INSC` > 0) and (`IDPAG` is not null))))",
+            "CONSTRAINT_NAME": "chk_course_attempt_identity",
+            "ENFORCED": "YES"
+          },
+          {
+            "CHECK_CLAUSE": "((`STATE` <> _utf8mb4\\'PERSISTED\\') or (`ID_INSC` is not null))",
+            "CONSTRAINT_NAME": "chk_course_attempt_persisted",
+            "ENFORCED": "YES"
+          },
+          {
+            "CHECK_CLAUSE": "(`STATE` in (_utf8mb4\\'STARTED\\',_utf8mb4\\'PERSISTED\\',_utf8mb4\\'REVIEW_REQUIRED\\'))",
+            "CONSTRAINT_NAME": "chk_course_attempt_state",
+            "ENFORCED": "YES"
+          }
+        ],
+        "columns": [
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ATTEMPT_ID",
+            "COLUMN_TYPE": "char(32)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ACADEMIC_LOCK_KEY",
+            "COLUMN_TYPE": "char(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "STATE",
+            "COLUMN_TYPE": "varchar(24)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ID_INSC",
+            "COLUMN_TYPE": "bigint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "IDPAG",
+            "COLUMN_TYPE": "bigint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ERROR_KIND",
+            "COLUMN_TYPE": "varchar(190)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "CREATED_AT",
+            "COLUMN_TYPE": "datetime",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "UPDATED_AT",
+            "COLUMN_TYPE": "datetime",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          }
+        ],
+        "foreign_keys": [],
+        "indexes": [
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "ACADEMIC_LOCK_KEY",
+            "EXPRESSION": null,
+            "INDEX_NAME": "idx_course_attempt_academic",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "CREATED_AT",
+            "EXPRESSION": null,
+            "INDEX_NAME": "idx_course_attempt_academic",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 2,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "STATE",
+            "EXPRESSION": null,
+            "INDEX_NAME": "idx_course_attempt_review",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "CREATED_AT",
+            "EXPRESSION": null,
+            "INDEX_NAME": "idx_course_attempt_review",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 2,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "ATTEMPT_ID",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          }
+        ],
+        "table": {
+          "CREATE_OPTIONS": "",
+          "ENGINE": "InnoDB",
+          "TABLE_COLLATION": "utf8mb4_unicode_ci"
+        }
+      },
+      "id": "create:course_enrollment_attempt_journal",
+      "inherits_database_collation": false,
+      "kind": "CREATE",
+      "source": "web/database/migrations/2026_10_16_course_enrollment_attempt_journal.sql",
+      "source_sha256": "7a3c6ddb15999ee913d782c14f172943aa83a575c40646f44a840f05107e036c",
+      "table": "course_enrollment_attempt_journal"
+    },
+    {
+      "expected": {
+        "checks": [
+          {
+            "CHECK_CLAUSE": "((`RULE_EVALUATED_AT_EPOCH` >= `RULE_VALID_FROM_EPOCH`) and ((`RULE_VALID_TO_EPOCH` is null) or (`RULE_EVALUATED_AT_EPOCH` <= `RULE_VALID_TO_EPOCH`)))",
+            "CONSTRAINT_NAME": "chk_course_temporal_evaluation",
+            "ENFORCED": "YES"
+          },
+          {
+            "CHECK_CLAUSE": "((`BASE_AMOUNT` > 0) and (`DISCOUNT_AMOUNT` > 0) and (`NET_AMOUNT` > 0) and (`NET_AMOUNT` = (`BASE_AMOUNT` - `DISCOUNT_AMOUNT`)))",
+            "CONSTRAINT_NAME": "chk_course_temporal_money",
+            "ENFORCED": "YES"
+          },
+          {
+            "CHECK_CLAUSE": "(`PERCENTATGE` between 1 and 99)",
+            "CONSTRAINT_NAME": "chk_course_temporal_percent",
+            "ENFORCED": "YES"
+          },
+          {
+            "CHECK_CLAUSE": "(`TIPUS` between 11 and 99)",
+            "CONSTRAINT_NAME": "chk_course_temporal_type",
+            "ENFORCED": "YES"
+          },
+          {
+            "CHECK_CLAUSE": "((`RULE_VALID_TO_EPOCH` is null) or (`RULE_VALID_TO_EPOCH` >= `RULE_VALID_FROM_EPOCH`))",
+            "CONSTRAINT_NAME": "chk_course_temporal_window",
+            "ENFORCED": "YES"
+          }
+        ],
+        "columns": [
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ID_INSC",
+            "COLUMN_TYPE": "int",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "IDPAG",
+            "COLUMN_TYPE": "bigint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ID_PREU",
+            "COLUMN_TYPE": "int",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "TIPUS",
+            "COLUMN_TYPE": "int",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "DESCOMPTE_ID",
+            "COLUMN_TYPE": "int",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "CURS_SCOPE",
+            "COLUMN_TYPE": "varchar(100)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "MES_SCOPE",
+            "COLUMN_TYPE": "varchar(32)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ENROLLMENT_COURSE_CODE",
+            "COLUMN_TYPE": "varchar(10)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ENROLLMENT_HOURS",
+            "COLUMN_TYPE": "varchar(32)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ENROLLMENT_EDITION",
+            "COLUMN_TYPE": "varchar(16)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "RULE_VALID_FROM_EPOCH",
+            "COLUMN_TYPE": "bigint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "RULE_VALID_TO_EPOCH",
+            "COLUMN_TYPE": "bigint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "RULE_EVALUATED_AT_EPOCH",
+            "COLUMN_TYPE": "bigint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "PERCENTATGE",
+            "COLUMN_TYPE": "int",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "BASE_AMOUNT",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "DISCOUNT_AMOUNT",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "NET_AMOUNT",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "RULE_FINGERPRINT",
+            "COLUMN_TYPE": "char(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP",
+            "COLUMN_NAME": "CREATED_AT",
+            "COLUMN_TYPE": "timestamp",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          }
+        ],
+        "foreign_keys": [],
+        "indexes": [
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "IDPAG",
+            "EXPRESSION": null,
+            "INDEX_NAME": "idx_course_temporal_idpag",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "ID_INSC",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          }
+        ],
+        "table": {
+          "CREATE_OPTIONS": "",
+          "ENGINE": "InnoDB",
+          "TABLE_COLLATION": "utf8mb4_unicode_ci"
+        }
+      },
+      "id": "create:course_enrollment_temporal_snapshot",
+      "inherits_database_collation": false,
+      "kind": "CREATE",
+      "source": "web/database/migrations/2026_10_16_course_enrollment_temporal_snapshot.sql",
+      "source_sha256": "8160dae9742386886c14c5dbf8320ff709eebd56747504491ed9db1c620d63ae",
+      "table": "course_enrollment_temporal_snapshot"
+    },
+    {
+      "expected": {
+        "checks": [
+          {
+            "CHECK_CLAUSE": "((`OLD_NET` > 0) and (`NEW_NET` > 0))",
+            "CONSTRAINT_NAME": "chk_uc020b_receipt_amount",
+            "ENFORCED": "YES"
+          },
+          {
+            "CHECK_CLAUSE": "(((`DECISION_CODE` = _utf8mb4\\'APPROVED\\') and (`VALID_DESC` = 1) and (`TIPUS_DESC` in (5,6,7,8))) or ((`DECISION_CODE` = _utf8mb4\\'REJECTED\\') and (`VALID_DESC` = 2) and (`TIPUS_DESC` in (0,1))))",
+            "CONSTRAINT_NAME": "chk_uc020b_receipt_decision",
+            "ENFORCED": "YES"
+          }
+        ],
+        "columns": [
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ID_INSC",
+            "COLUMN_TYPE": "bigint",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "UUID_VALIDATION",
+            "COLUMN_TYPE": "char(36)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "UUID_OPERATION",
+            "COLUMN_TYPE": "char(36)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "REQUEST_ID",
+            "COLUMN_TYPE": "varchar(120)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "DECISION_CODE",
+            "COLUMN_TYPE": "varchar(8)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "PROPOSAL_SHA256",
+            "COLUMN_TYPE": "char(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "CONFIRMATION_SHA256",
+            "COLUMN_TYPE": "char(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "QUOTE_REVISION",
+            "COLUMN_TYPE": "varchar(80)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "OLD_NET",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "NEW_NET",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "VALID_DESC",
+            "COLUMN_TYPE": "tinyint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "TIPUS_DESC",
+            "COLUMN_TYPE": "tinyint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "RECORDED_AT_UTC",
+            "COLUMN_TYPE": "datetime",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "RECEIPT_SHA256",
+            "COLUMN_TYPE": "char(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          }
+        ],
+        "foreign_keys": [],
+        "indexes": [
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "UUID_OPERATION",
+            "EXPRESSION": null,
+            "INDEX_NAME": "idx_uc020b_operation",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "RECORDED_AT_UTC",
+            "EXPRESSION": null,
+            "INDEX_NAME": "idx_uc020b_operation",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 2,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "ID_INSC",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "RECEIPT_SHA256",
+            "EXPRESSION": null,
+            "INDEX_NAME": "uq_uc020b_receipt",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "REQUEST_ID",
+            "EXPRESSION": null,
+            "INDEX_NAME": "uq_uc020b_request",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "UUID_VALIDATION",
+            "EXPRESSION": null,
+            "INDEX_NAME": "uq_uc020b_validation",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          }
+        ],
+        "table": {
+          "CREATE_OPTIONS": "",
+          "ENGINE": "InnoDB",
+          "TABLE_COLLATION": "utf8mb4_unicode_ci"
+        }
+      },
+      "id": "create:uc020b_web_projection_receipt",
+      "inherits_database_collation": false,
+      "kind": "CREATE",
+      "source": "web/database/migrations/2026_10_16_uc020b_projection_receipt.sql",
+      "source_sha256": "7f2c83baf7a4f567b3a01d8f9485aa5cb873da4aa11f204009493b2c96da5617",
+      "table": "uc020b_web_projection_receipt"
+    },
+    {
+      "expected": {
+        "checks": [
+          {
+            "CHECK_CLAUSE": "(`CHANNEL` in (_utf8mb4\\'PORTAL\\',_utf8mb4\\'SECRETARIA\\'))",
+            "CONSTRAINT_NAME": "chk_uc107_reissue_channel",
+            "ENFORCED": "YES"
+          },
+          {
+            "CHECK_CLAUSE": "(`ENROLLMENT_ID` > 0)",
+            "CONSTRAINT_NAME": "chk_uc107_reissue_enrollment",
+            "ENFORCED": "YES"
+          }
+        ],
+        "columns": [
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "AUDIT_ID",
+            "COLUMN_TYPE": "bigint unsigned",
+            "EXTRA": "auto_increment",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "REQUEST_HASH",
+            "COLUMN_TYPE": "char(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "CHANNEL",
+            "COLUMN_TYPE": "varchar(16)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ENROLLMENT_ID",
+            "COLUMN_TYPE": "bigint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ACTOR_ID",
+            "COLUMN_TYPE": "varchar(100)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "VERIFICATION_REF",
+            "COLUMN_TYPE": "varchar(100)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "TOKEN_SHA256",
+            "COLUMN_TYPE": "char(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "CREATED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          }
+        ],
+        "foreign_keys": [],
+        "indexes": [
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "AUDIT_ID",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "ACTOR_ID",
+            "EXPRESSION": null,
+            "INDEX_NAME": "uc107_reissue_actor_time",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "CREATED_AT",
+            "EXPRESSION": null,
+            "INDEX_NAME": "uc107_reissue_actor_time",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 2,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "ENROLLMENT_ID",
+            "EXPRESSION": null,
+            "INDEX_NAME": "uc107_reissue_enrollment_time",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "CREATED_AT",
+            "EXPRESSION": null,
+            "INDEX_NAME": "uc107_reissue_enrollment_time",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 2,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "REQUEST_HASH",
+            "EXPRESSION": null,
+            "INDEX_NAME": "uc107_reissue_request",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          }
+        ],
+        "table": {
+          "CREATE_OPTIONS": "",
+          "ENGINE": "InnoDB",
+          "TABLE_COLLATION": "utf8mb4_unicode_ci"
+        }
+      },
+      "id": "create:uc107_confirmation_reissue_audit",
+      "inherits_database_collation": false,
+      "kind": "CREATE",
+      "source": "web/database/migrations/2026_10_16_uc107_confirmation_reissue_audit.sql",
+      "source_sha256": "eb9316ca1cd30c23ec02f7b7c9f4b8e890a85cddc43f144421129caee01823d9",
+      "table": "uc107_confirmation_reissue_audit"
+    },
+    {
+      "expected": {
+        "checks": [
+          {
+            "CHECK_CLAUSE": "(`STATUS` in (_utf8mb4\\'STARTED\\',_utf8mb4\\'ID_RESERVED\\',_utf8mb4\\'COMMITTED\\',_utf8mb4\\'RECONCILED_ABORTED\\'))",
+            "CONSTRAINT_NAME": "uc107_attempt_status",
+            "ENFORCED": "YES"
+          }
+        ],
+        "columns": [
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "REQUEST_HASH",
+            "COLUMN_TYPE": "char(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ACADEMIC_KEY",
+            "COLUMN_TYPE": "varchar(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "PAYLOAD_HASH",
+            "COLUMN_TYPE": "char(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "CHANNEL",
+            "COLUMN_TYPE": "varchar(16)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "STATUS",
+            "COLUMN_TYPE": "varchar(24)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "IDPAG",
+            "COLUMN_TYPE": "bigint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ID_INSC",
+            "COLUMN_TYPE": "bigint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "RETURN_TOKEN",
+            "COLUMN_TYPE": "text",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "RESOLUTION_JSON",
+            "COLUMN_TYPE": "json",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "COLUMN_NAME": "CREATED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "COLUMN_NAME": "UPDATED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          }
+        ],
+        "foreign_keys": [],
+        "indexes": [
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "REQUEST_HASH",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "ACADEMIC_KEY",
+            "EXPRESSION": null,
+            "INDEX_NAME": "uc107_academic_status",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "STATUS",
+            "EXPRESSION": null,
+            "INDEX_NAME": "uc107_academic_status",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 2,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "IDPAG",
+            "EXPRESSION": null,
+            "INDEX_NAME": "uc107_idpag",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          }
+        ],
+        "table": {
+          "CREATE_OPTIONS": "",
+          "ENGINE": "InnoDB",
+          "TABLE_COLLATION": "utf8mb4_0900_ai_ci"
+        }
+      },
+      "id": "create:uc107_enrollment_receipt",
+      "inherits_database_collation": true,
+      "kind": "CREATE",
+      "source": "web/database/migrations/2026_10_16_uc107_enrollment_receipt.sql",
+      "source_sha256": "3cfe2c029fefab1cf190d7cfbc85a60c9693fb056627e12a03b81749ceb62b67",
+      "table": "uc107_enrollment_receipt"
+    },
+    {
+      "expected": {
+        "checks": [
+          {
+            "CHECK_CLAUSE": "((`BASE_AMOUNT` > 0) and (`DISCOUNT_AMOUNT` > 0) and (`BASE_AMOUNT` > `DISCOUNT_AMOUNT`) and (`CONTRACT_AMOUNT` = (`BASE_AMOUNT` - `DISCOUNT_AMOUNT`)) and (`STUDENT_AMOUNT` = 10.00) and (`ENTITY_AMOUNT` > 0) and (`CONTRACT_AMOUNT` = (`STUDENT_AMOUNT` + `ENTITY_AMOUNT`)))",
+            "CONSTRAINT_NAME": "chk_usoc_quote_amounts",
+            "ENFORCED": "YES"
+          },
+          {
+            "CHECK_CLAUSE": "((`ID_INSC` > 0) and (`IDPAG` > 0) and (`ID_PREU` > 0))",
+            "CONSTRAINT_NAME": "chk_usoc_quote_ids",
+            "ENFORCED": "YES"
+          },
+          {
+            "CHECK_CLAUSE": "((`VALID_UNTIL` is null) or (`VALID_UNTIL` > `APPROVED_AT`))",
+            "CONSTRAINT_NAME": "chk_usoc_quote_validity",
+            "ENFORCED": "YES"
+          }
+        ],
+        "columns": [
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ID",
+            "COLUMN_TYPE": "bigint unsigned",
+            "EXTRA": "auto_increment",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ID_INSC",
+            "COLUMN_TYPE": "bigint",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "IDPAG",
+            "COLUMN_TYPE": "bigint",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ID_PREU",
+            "COLUMN_TYPE": "bigint",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "COURSE_YEAR",
+            "COLUMN_TYPE": "smallint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "COURSE_MONTH",
+            "COLUMN_TYPE": "varchar(20)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "COURSE_CODE",
+            "COLUMN_TYPE": "varchar(80)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "CONTRACT_REF",
+            "COLUMN_TYPE": "varchar(180)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "APPROVAL_REF",
+            "COLUMN_TYPE": "varchar(180)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "APPROVED_BY",
+            "COLUMN_TYPE": "varchar(120)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "APPROVED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "VALID_UNTIL",
+            "COLUMN_TYPE": "datetime(6)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "BASE_AMOUNT",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "DISCOUNT_AMOUNT",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "CONTRACT_AMOUNT",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "STUDENT_AMOUNT",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ENTITY_AMOUNT",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          }
+        ],
+        "foreign_keys": [],
+        "indexes": [
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "IDPAG",
+            "EXPRESSION": null,
+            "INDEX_NAME": "idx_usoc_quote_idpag_price",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "ID_PREU",
+            "EXPRESSION": null,
+            "INDEX_NAME": "idx_usoc_quote_idpag_price",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 2,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "ID",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "ID_INSC",
+            "EXPRESSION": null,
+            "INDEX_NAME": "uq_usoc_quote_inscription",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          }
+        ],
+        "table": {
+          "CREATE_OPTIONS": "",
+          "ENGINE": "InnoDB",
+          "TABLE_COLLATION": "utf8mb4_unicode_ci"
+        }
+      },
+      "id": "create:usoc_enrollment_contract_quote",
+      "inherits_database_collation": false,
+      "kind": "CREATE",
+      "source": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql",
+      "source_sha256": "4288921207e5ef42a13d32cb2bf1f2fb2ed3d81a9cd270ec7743eb7208526c8a",
+      "table": "usoc_enrollment_contract_quote"
+    },
+    {
+      "expected": {
+        "checks": [],
+        "columns": [
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "QUOTE_ID",
+            "COLUMN_TYPE": "bigint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "REVOCATION_REF",
+            "COLUMN_TYPE": "varchar(180)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "REVOKED_BY",
+            "COLUMN_TYPE": "varchar(120)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "REVOKED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          }
+        ],
+        "foreign_keys": [
+          {
+            "COLUMN_NAME": "QUOTE_ID",
+            "CONSTRAINT_NAME": "fk_usoc_quote_revocation",
+            "DELETE_RULE": "NO ACTION",
+            "ORDINAL_POSITION": 1,
+            "REFERENCED_COLUMN_NAME": "ID",
+            "REFERENCED_SCHEMA": "$SELF",
+            "REFERENCED_TABLE_NAME": "usoc_enrollment_contract_quote",
+            "UPDATE_RULE": "NO ACTION"
+          }
+        ],
+        "indexes": [
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "QUOTE_ID",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          }
+        ],
+        "table": {
+          "CREATE_OPTIONS": "",
+          "ENGINE": "InnoDB",
+          "TABLE_COLLATION": "utf8mb4_unicode_ci"
+        }
+      },
+      "id": "create:usoc_enrollment_quote_revocation",
+      "inherits_database_collation": false,
+      "kind": "CREATE",
+      "source": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql",
+      "source_sha256": "4288921207e5ef42a13d32cb2bf1f2fb2ed3d81a9cd270ec7743eb7208526c8a",
+      "table": "usoc_enrollment_quote_revocation"
+    },
+    {
+      "expected": {
+        "checks": [
+          {
+            "CHECK_CLAUSE": "((`BASE_AMOUNT` > 0) and (`NET_AMOUNT` > 0) and ((`BASE_AMOUNT` - `DISCOUNT_AMOUNT`) = `NET_AMOUNT`))",
+            "CONSTRAINT_NAME": "chk_usoc_denial_amounts",
+            "ENFORCED": "YES"
+          },
+          {
+            "CHECK_CLAUSE": "(`ORIGINAL_MODEL` in (_utf8mb4\\'AFFILIATE_DISCOUNT\\',_utf8mb4\\'ENTITY_FINANCING\\'))",
+            "CONSTRAINT_NAME": "chk_usoc_denial_model",
+            "ENFORCED": "YES"
+          },
+          {
+            "CHECK_CLAUSE": "(((`TARGET_TYPE` = 0) and (`DISCOUNT_AMOUNT` = 0)) or ((`TARGET_TYPE` = 1) and (`DISCOUNT_AMOUNT` > 0)))",
+            "CONSTRAINT_NAME": "chk_usoc_denial_type",
+            "ENFORCED": "YES"
+          }
+        ],
+        "columns": [
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ID_INSC",
+            "COLUMN_TYPE": "bigint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "IDPAG",
+            "COLUMN_TYPE": "bigint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "REQUEST_ID",
+            "COLUMN_TYPE": "char(36)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_general_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ORIGINAL_MODEL",
+            "COLUMN_TYPE": "varchar(32)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ORIGINAL_AMOUNT",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "COURSE_YEAR",
+            "COLUMN_TYPE": "int",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "COURSE_MONTH",
+            "COLUMN_TYPE": "varchar(32)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "COURSE_CODE",
+            "COLUMN_TYPE": "varchar(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ID_PREU",
+            "COLUMN_TYPE": "bigint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "TARGET_TYPE",
+            "COLUMN_TYPE": "tinyint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "BASE_AMOUNT",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "DISCOUNT_AMOUNT",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "NET_AMOUNT",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "COLUMN_NAME": "CREATED_AT",
+            "COLUMN_TYPE": "timestamp(6)",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          }
+        ],
+        "foreign_keys": [],
+        "indexes": [
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "ID_INSC",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "REQUEST_ID",
+            "EXPRESSION": null,
+            "INDEX_NAME": "uq_usoc_denial_request",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          }
+        ],
+        "table": {
+          "CREATE_OPTIONS": "",
+          "ENGINE": "InnoDB",
+          "TABLE_COLLATION": "utf8mb4_0900_ai_ci"
+        }
+      },
+      "id": "create:usoc_secretary_denial_offer",
+      "inherits_database_collation": true,
+      "kind": "CREATE",
+      "source": "web/database/migrations/2026_10_16_usoc_secretary_denial_offer.sql",
+      "source_sha256": "18a83b99f8e71fe8275b34e9b2fa4107bef69aef0e497cbda3e40603b8596486",
+      "table": "usoc_secretary_denial_offer"
+    },
+    {
+      "expected": {
+        "checks": [
+          {
+            "CHECK_CLAUSE": "(`DECISION` in (_utf8mb4\\'APPROVED\\',_utf8mb4\\'REJECTED\\'))",
+            "CONSTRAINT_NAME": "chk_uc116_documentary_decision",
+            "ENFORCED": "YES"
+          },
+          {
+            "CHECK_CLAUSE": "(`STATE` in (_utf8mb4\\'APPLIED\\',_utf8mb4\\'AWAITING_RECONFIRMATION\\'))",
+            "CONSTRAINT_NAME": "chk_uc116_documentary_state",
+            "ENFORCED": "YES"
+          },
+          {
+            "CHECK_CLAUSE": "(`TARGET_TYPE` in (0,1,5,6,7,8))",
+            "CONSTRAINT_NAME": "chk_uc116_documentary_target",
+            "ENFORCED": "YES"
+          }
+        ],
+        "columns": [
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "REQUEST_ID",
+            "COLUMN_TYPE": "varchar(120)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "UUID_VALIDATION",
+            "COLUMN_TYPE": "char(36)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ID_INSC",
+            "COLUMN_TYPE": "bigint",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "IDPAG",
+            "COLUMN_TYPE": "bigint",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ORIGINAL_TYPE",
+            "COLUMN_TYPE": "smallint",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ORIGINAL_AMOUNT",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "DECISION",
+            "COLUMN_TYPE": "varchar(20)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "TARGET_TYPE",
+            "COLUMN_TYPE": "smallint",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "BASE_AMOUNT",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "TARGET_AMOUNT",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "STATE",
+            "COLUMN_TYPE": "varchar(40)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP",
+            "COLUMN_NAME": "CREATED_AT",
+            "COLUMN_TYPE": "datetime",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          }
+        ],
+        "foreign_keys": [],
+        "indexes": [
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "STATE",
+            "EXPRESSION": null,
+            "INDEX_NAME": "idx_uc116_documentary_state",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "CREATED_AT",
+            "EXPRESSION": null,
+            "INDEX_NAME": "idx_uc116_documentary_state",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 2,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "REQUEST_ID",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "ID_INSC",
+            "EXPRESSION": null,
+            "INDEX_NAME": "uq_uc116_documentary_enrollment",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          }
+        ],
+        "table": {
+          "CREATE_OPTIONS": "",
+          "ENGINE": "InnoDB",
+          "TABLE_COLLATION": "utf8mb4_unicode_ci"
+        }
+      },
+      "id": "create:discount_documentary_projection",
+      "inherits_database_collation": false,
+      "kind": "CREATE",
+      "source": "web/database/migrations/2026_10_17_000116_discount_documentary_projection.sql",
+      "source_sha256": "81b7082dfc0a7121a4cc26f19a92014ee7020cb5402478810fce5da32295e8a5",
+      "table": "discount_documentary_projection"
+    },
+    {
+      "expected": {
+        "checks": [
+          {
+            "CHECK_CLAUSE": "(`ORIGINAL_TYPE` in (5,6,7,8))",
+            "CONSTRAINT_NAME": "chk_uc116_accept_original",
+            "ENFORCED": "YES"
+          },
+          {
+            "CHECK_CLAUSE": "(`TARGET_TYPE` in (0,1))",
+            "CONSTRAINT_NAME": "chk_uc116_accept_target",
+            "ENFORCED": "YES"
+          },
+          {
+            "CHECK_CLAUSE": "(`CAPABILITY_KIND` in (_utf8mb4\\'UC107_REQUEST\\',_utf8mb4\\'AUDITED_REISSUE\\'))",
+            "CONSTRAINT_NAME": "chk_uc116_capability_kind",
+            "ENFORCED": "YES"
+          }
+        ],
+        "columns": [
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ID_INSC",
+            "COLUMN_TYPE": "bigint",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "IDPAG",
+            "COLUMN_TYPE": "bigint",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "REQUEST_ID",
+            "COLUMN_TYPE": "varchar(120)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "REVIEW_REQUEST_ID",
+            "COLUMN_TYPE": "varchar(120)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "UUID_VALIDATION",
+            "COLUMN_TYPE": "char(36)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "RECEIPT_REQUEST_HASH",
+            "COLUMN_TYPE": "char(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": "UC107_REQUEST",
+            "COLUMN_NAME": "CAPABILITY_KIND",
+            "COLUMN_TYPE": "varchar(24)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ORIGINAL_TYPE",
+            "COLUMN_TYPE": "smallint",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "TARGET_TYPE",
+            "COLUMN_TYPE": "smallint",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ORIGINAL_AMOUNT",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "TARGET_AMOUNT",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP",
+            "COLUMN_NAME": "ACCEPTED_AT",
+            "COLUMN_TYPE": "datetime",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          }
+        ],
+        "foreign_keys": [],
+        "indexes": [
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "IDPAG",
+            "EXPRESSION": null,
+            "INDEX_NAME": "idx_uc116_accept_idpag",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "ID_INSC",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "REQUEST_ID",
+            "EXPRESSION": null,
+            "INDEX_NAME": "uq_uc116_accept_request",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          }
+        ],
+        "table": {
+          "CREATE_OPTIONS": "",
+          "ENGINE": "InnoDB",
+          "TABLE_COLLATION": "utf8mb4_unicode_ci"
+        }
+      },
+      "id": "create:discount_documentary_acceptance",
+      "inherits_database_collation": false,
+      "kind": "CREATE",
+      "source": "web/database/migrations/2026_10_17_000117_uc116_documentary_acceptance.sql",
+      "source_sha256": "48979565fb1daca37e0f21d693a5e089bc212f061c00da0ed4146b4709d2a2d6",
+      "table": "discount_documentary_acceptance"
+    },
+    {
+      "expected": {
+        "checks": [
+          {
+            "CHECK_CLAUSE": "(`COUPON_ACUM` = 1)",
+            "CONSTRAINT_NAME": "chk_course_stack_acum",
+            "ENFORCED": "YES"
+          },
+          {
+            "CHECK_CLAUSE": "(`BASE_AMOUNT` = (`TEMPORAL_NET_AMOUNT` + `TEMPORAL_DISCOUNT_AMOUNT`))",
+            "CONSTRAINT_NAME": "chk_course_stack_first",
+            "ENFORCED": "YES"
+          },
+          {
+            "CHECK_CLAUSE": "(((`COUPON_MODE` = 0) and (`COUPON_PERCENT` between 1 and 99)) or ((`COUPON_MODE` in (1,2)) and (`COUPON_PERCENT` is null)))",
+            "CONSTRAINT_NAME": "chk_course_stack_mode",
+            "ENFORCED": "YES"
+          },
+          {
+            "CHECK_CLAUSE": "((`COUPON_ID` > 0) and (`BASE_AMOUNT` > 0) and (`TEMPORAL_NET_AMOUNT` > 0) and (`TEMPORAL_DISCOUNT_AMOUNT` > 0) and (`COUPON_DISCOUNT_AMOUNT` > 0) and (`TOTAL_DISCOUNT_AMOUNT` > 0) and (`FINAL_NET_AMOUNT` > 0))",
+            "CONSTRAINT_NAME": "chk_course_stack_positive",
+            "ENFORCED": "YES"
+          },
+          {
+            "CHECK_CLAUSE": "((`COUPON_BASIS_AMOUNT` = `TEMPORAL_NET_AMOUNT`) and (`TEMPORAL_NET_AMOUNT` = (`FINAL_NET_AMOUNT` + `COUPON_DISCOUNT_AMOUNT`)))",
+            "CONSTRAINT_NAME": "chk_course_stack_second",
+            "ENFORCED": "YES"
+          },
+          {
+            "CHECK_CLAUSE": "((`BASE_AMOUNT` = (`FINAL_NET_AMOUNT` + `TOTAL_DISCOUNT_AMOUNT`)) and (`TOTAL_DISCOUNT_AMOUNT` = (`TEMPORAL_DISCOUNT_AMOUNT` + `COUPON_DISCOUNT_AMOUNT`)))",
+            "CONSTRAINT_NAME": "chk_course_stack_total",
+            "ENFORCED": "YES"
+          }
+        ],
+        "columns": [
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ID_INSC",
+            "COLUMN_TYPE": "int",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "IDPAG",
+            "COLUMN_TYPE": "bigint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "TEMPORAL_RULE_FINGERPRINT",
+            "COLUMN_TYPE": "char(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "COUPON_ROW_FINGERPRINT",
+            "COLUMN_TYPE": "char(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "QUOTE_FINGERPRINT",
+            "COLUMN_TYPE": "char(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "COUPON_ID",
+            "COLUMN_TYPE": "int",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "COUPON_CODE",
+            "COLUMN_TYPE": "varchar(25)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "COUPON_ACUM",
+            "COLUMN_TYPE": "tinyint",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "COUPON_MODE",
+            "COLUMN_TYPE": "tinyint",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "COUPON_PERCENT",
+            "COLUMN_TYPE": "int",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "BASE_AMOUNT",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "TEMPORAL_NET_AMOUNT",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "TEMPORAL_DISCOUNT_AMOUNT",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "COUPON_BASIS_AMOUNT",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "COUPON_DISCOUNT_AMOUNT",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "TOTAL_DISCOUNT_AMOUNT",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "FINAL_NET_AMOUNT",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "COMPOSITE_FINGERPRINT",
+            "COLUMN_TYPE": "char(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP",
+            "COLUMN_NAME": "CREATED_AT",
+            "COLUMN_TYPE": "timestamp",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          }
+        ],
+        "foreign_keys": [],
+        "indexes": [
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "IDPAG",
+            "EXPRESSION": null,
+            "INDEX_NAME": "idx_course_stack_idpag",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "ID_INSC",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          }
+        ],
+        "table": {
+          "CREATE_OPTIONS": "",
+          "ENGINE": "InnoDB",
+          "TABLE_COLLATION": "utf8mb4_unicode_ci"
+        }
+      },
+      "id": "create:course_enrollment_stacked_coupon_snapshot",
+      "inherits_database_collation": false,
+      "kind": "CREATE",
+      "source": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql",
+      "source_sha256": "1954b3f5d0e0f31c139af8e39a72be803919f8a11ada30c28a786e862342180c",
+      "table": "course_enrollment_stacked_coupon_snapshot"
+    },
+    {
+      "expected": {
+        "ACTION_STATEMENT": "SIGNAL SQLSTATE '45000'\nSET MESSAGE_TEXT = 'UC020C_STACKED_SNAPSHOT_IMMUTABLE_UPDATE'",
+        "ACTION_TIMING": "BEFORE",
+        "CHARACTER_SET_CLIENT": "utf8mb4",
+        "COLLATION_CONNECTION": "utf8mb4_0900_ai_ci",
+        "EVENT_MANIPULATION": "UPDATE",
+        "EVENT_OBJECT_TABLE": "course_enrollment_stacked_coupon_snapshot",
+        "SQL_MODE": "ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION",
+        "TRIGGER_NAME": "trg_uc020c_stack_no_update"
+      },
+      "id": "trigger:trg_uc020c_stack_no_update",
+      "kind": "TRIGGER",
+      "object_name": "trg_uc020c_stack_no_update",
+      "requires_dba_review": true,
+      "source": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql",
+      "source_sha256": "1954b3f5d0e0f31c139af8e39a72be803919f8a11ada30c28a786e862342180c",
+      "table": "course_enrollment_stacked_coupon_snapshot"
+    },
+    {
+      "expected": {
+        "ACTION_STATEMENT": "SIGNAL SQLSTATE '45000'\nSET MESSAGE_TEXT = 'UC020C_STACKED_SNAPSHOT_IMMUTABLE_DELETE'",
+        "ACTION_TIMING": "BEFORE",
+        "CHARACTER_SET_CLIENT": "utf8mb4",
+        "COLLATION_CONNECTION": "utf8mb4_0900_ai_ci",
+        "EVENT_MANIPULATION": "DELETE",
+        "EVENT_OBJECT_TABLE": "course_enrollment_stacked_coupon_snapshot",
+        "SQL_MODE": "ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION",
+        "TRIGGER_NAME": "trg_uc020c_stack_no_delete"
+      },
+      "id": "trigger:trg_uc020c_stack_no_delete",
+      "kind": "TRIGGER",
+      "object_name": "trg_uc020c_stack_no_delete",
+      "requires_dba_review": true,
+      "source": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql",
+      "source_sha256": "1954b3f5d0e0f31c139af8e39a72be803919f8a11ada30c28a786e862342180c",
+      "table": "course_enrollment_stacked_coupon_snapshot"
+    },
+    {
+      "expected": {
+        "checks": [
+          {
+            "CHECK_CLAUSE": "((char_length(`COURSE_MONTH`) > 0) and (char_length(`COURSE_CODE`) > 0))",
+            "CONSTRAINT_NAME": "chk_uc019_affiliate_course",
+            "ENFORCED": "YES"
+          },
+          {
+            "CHECK_CLAUSE": "((`ID_INSC` > 0) and (`IDPAG` > 0) and (`ID_PREU` > 0) and (`COURSE_YEAR` >= 2000) and (`COURSE_HOURS` > 0) and (`DISCOUNT_REF_ID` > 0))",
+            "CONSTRAINT_NAME": "chk_uc019_affiliate_identity",
+            "ENFORCED": "YES"
+          },
+          {
+            "CHECK_CLAUSE": "((`BASE_AMOUNT` > 0) and (`NET_AMOUNT` > 0) and (`DISCOUNT_AMOUNT` > 0) and (`BASE_AMOUNT` = (`DISCOUNT_AMOUNT` + `NET_AMOUNT`)))",
+            "CONSTRAINT_NAME": "chk_uc019_affiliate_money",
+            "ENFORCED": "YES"
+          }
+        ],
+        "columns": [
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ID_INSC",
+            "COLUMN_TYPE": "bigint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "IDPAG",
+            "COLUMN_TYPE": "bigint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ID_PREU",
+            "COLUMN_TYPE": "bigint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "COURSE_YEAR",
+            "COLUMN_TYPE": "int unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "COURSE_MONTH",
+            "COLUMN_TYPE": "varchar(20)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "COURSE_CODE",
+            "COLUMN_TYPE": "varchar(80)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "COURSE_HOURS",
+            "COLUMN_TYPE": "int unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "DISCOUNT_REF_ID",
+            "COLUMN_TYPE": "bigint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "BASE_AMOUNT",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "DISCOUNT_AMOUNT",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "NET_AMOUNT",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "COLUMN_NAME": "CREATED_AT",
+            "COLUMN_TYPE": "timestamp(6)",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          }
+        ],
+        "foreign_keys": [],
+        "indexes": [
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "ID_INSC",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "IDPAG",
+            "EXPRESSION": null,
+            "INDEX_NAME": "uq_uc019_affiliate_idpag",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          }
+        ],
+        "table": {
+          "CREATE_OPTIONS": "",
+          "ENGINE": "InnoDB",
+          "TABLE_COLLATION": "utf8mb4_unicode_ci"
+        }
+      },
+      "id": "create:usoc_affiliate_enrollment_price_snapshot",
+      "inherits_database_collation": false,
+      "kind": "CREATE",
+      "source": "web/database/migrations/2026_10_17_uc019_affiliate_enrollment_price_snapshot.sql",
+      "source_sha256": "081bff3f20b613a59a297b315219ce02edb158b7b2d33c792ab458db0249607a",
+      "table": "usoc_affiliate_enrollment_price_snapshot"
+    },
+    {
+      "expected": {
+        "ACTION_STATEMENT": "BEGIN\n  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'UC019 affiliate price snapshot is immutable';\nEND",
+        "ACTION_TIMING": "BEFORE",
+        "CHARACTER_SET_CLIENT": "utf8mb4",
+        "COLLATION_CONNECTION": "utf8mb4_0900_ai_ci",
+        "EVENT_MANIPULATION": "UPDATE",
+        "EVENT_OBJECT_TABLE": "usoc_affiliate_enrollment_price_snapshot",
+        "SQL_MODE": "ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION",
+        "TRIGGER_NAME": "trg_uc019_affiliate_price_no_update"
+      },
+      "id": "trigger:trg_uc019_affiliate_price_no_update",
+      "kind": "TRIGGER",
+      "object_name": "trg_uc019_affiliate_price_no_update",
+      "requires_dba_review": true,
+      "source": "web/database/migrations/2026_10_17_uc019_affiliate_enrollment_price_snapshot.sql",
+      "source_sha256": "081bff3f20b613a59a297b315219ce02edb158b7b2d33c792ab458db0249607a",
+      "table": "usoc_affiliate_enrollment_price_snapshot"
+    },
+    {
+      "expected": {
+        "ACTION_STATEMENT": "BEGIN\n  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'UC019 affiliate price snapshot cannot be deleted';\nEND",
+        "ACTION_TIMING": "BEFORE",
+        "CHARACTER_SET_CLIENT": "utf8mb4",
+        "COLLATION_CONNECTION": "utf8mb4_0900_ai_ci",
+        "EVENT_MANIPULATION": "DELETE",
+        "EVENT_OBJECT_TABLE": "usoc_affiliate_enrollment_price_snapshot",
+        "SQL_MODE": "ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION",
+        "TRIGGER_NAME": "trg_uc019_affiliate_price_no_delete"
+      },
+      "id": "trigger:trg_uc019_affiliate_price_no_delete",
+      "kind": "TRIGGER",
+      "object_name": "trg_uc019_affiliate_price_no_delete",
+      "requires_dba_review": true,
+      "source": "web/database/migrations/2026_10_17_uc019_affiliate_enrollment_price_snapshot.sql",
+      "source_sha256": "081bff3f20b613a59a297b315219ce02edb158b7b2d33c792ab458db0249607a",
+      "table": "usoc_affiliate_enrollment_price_snapshot"
+    },
+    {
+      "expected": {
+        "checks": [
+          {
+            "CHECK_CLAUSE": "((`GROSS_AMOUNT` > `NET_AMOUNT`) and (`NET_AMOUNT` > 0))",
+            "CONSTRAINT_NAME": "chk_uc020b_pending_amount",
+            "ENFORCED": "YES"
+          },
+          {
+            "CHECK_CLAUSE": "(`DISCOUNT_TYPE` in (5,6,7,8))",
+            "CONSTRAINT_NAME": "chk_uc020b_pending_type",
+            "ENFORCED": "YES"
+          }
+        ],
+        "columns": [
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "REQUEST_HASH",
+            "COLUMN_TYPE": "char(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ACADEMIC_KEY",
+            "COLUMN_TYPE": "varchar(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ID_INSC",
+            "COLUMN_TYPE": "int",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "QUOTE_FINGERPRINT",
+            "COLUMN_TYPE": "char(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "DISCOUNT_TYPE",
+            "COLUMN_TYPE": "tinyint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "GROSS_AMOUNT",
+            "COLUMN_TYPE": "decimal(10,2)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "NET_AMOUNT",
+            "COLUMN_TYPE": "decimal(10,2)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP",
+            "COLUMN_NAME": "CREATED_AT",
+            "COLUMN_TYPE": "datetime",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          }
+        ],
+        "foreign_keys": [],
+        "indexes": [
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "REQUEST_HASH",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "ACADEMIC_KEY",
+            "EXPRESSION": null,
+            "INDEX_NAME": "uq_uc020b_pending_academic",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "ID_INSC",
+            "EXPRESSION": null,
+            "INDEX_NAME": "uq_uc020b_pending_insc",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          }
+        ],
+        "table": {
+          "CREATE_OPTIONS": "",
+          "ENGINE": "InnoDB",
+          "TABLE_COLLATION": "utf8mb4_unicode_ci"
+        }
+      },
+      "id": "create:uc020b_pending_enrollment_request",
+      "inherits_database_collation": false,
+      "kind": "CREATE",
+      "source": "web/database/migrations/2026_10_17_uc020b_pending_documentary_enrollment.sql",
+      "source_sha256": "672500ed9627dfe86c3cf92d7f36ba8f62cd580288e71a26e2948f9837152de5",
+      "table": "uc020b_pending_enrollment_request"
+    },
+    {
+      "expected": {
+        "checks": [
+          {
+            "CHECK_CLAUSE": "(`ACTION` in (_utf8mb4\\'SAVE\\',_utf8mb4\\'SAVE_SEND\\'))",
+            "CONSTRAINT_NAME": "chk_uc002_note_action",
+            "ENFORCED": "YES"
+          },
+          {
+            "CHECK_CLAUSE": "(`ID_INSC` > 0)",
+            "CONSTRAINT_NAME": "chk_uc002_note_id",
+            "ENFORCED": "YES"
+          }
+        ],
+        "columns": [
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "COMMAND_UUID",
+            "COLUMN_TYPE": "char(36)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ID_INSC",
+            "COLUMN_TYPE": "int",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ACTOR_SHA256",
+            "COLUMN_TYPE": "char(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ACTION",
+            "COLUMN_TYPE": "varchar(10)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "INTENT_SHA256",
+            "COLUMN_TYPE": "char(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "BEFORE_SHA256",
+            "COLUMN_TYPE": "char(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "AFTER_SHA256",
+            "COLUMN_TYPE": "char(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "COLUMN_NAME": "CREATED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          }
+        ],
+        "foreign_keys": [],
+        "indexes": [
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "ID_INSC",
+            "EXPRESSION": null,
+            "INDEX_NAME": "idx_uc002_note_inscription",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "CREATED_AT",
+            "EXPRESSION": null,
+            "INDEX_NAME": "idx_uc002_note_inscription",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 2,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "COMMAND_UUID",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          }
+        ],
+        "table": {
+          "CREATE_OPTIONS": "",
+          "ENGINE": "InnoDB",
+          "TABLE_COLLATION": "utf8mb4_unicode_ci"
+        }
+      },
+      "id": "create:uc002_payment_note_command",
+      "inherits_database_collation": false,
+      "kind": "CREATE",
+      "source": "web/database/migrations/2026_10_18_uc002_payment_note_command_outbox.sql",
+      "source_sha256": "29b59eac11ee7e3cdbf3ba6170f798b6255a586e09b156eb006e1727102a32a0",
+      "table": "uc002_payment_note_command"
+    },
+    {
+      "expected": {
+        "checks": [
+          {
+            "CHECK_CLAUSE": "(`STATUS` in (_utf8mb4\\'HOLD_POLICY\\',_utf8mb4\\'CANCELLED\\'))",
+            "CONSTRAINT_NAME": "chk_uc002_note_hold",
+            "ENFORCED": "YES"
+          }
+        ],
+        "columns": [
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "COMMAND_UUID",
+            "COLUMN_TYPE": "char(36)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ID_INSC",
+            "COLUMN_TYPE": "int",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "NOTES_SHA256",
+            "COLUMN_TYPE": "char(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "STATUS",
+            "COLUMN_TYPE": "varchar(16)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "COLUMN_NAME": "CREATED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          }
+        ],
+        "foreign_keys": [
+          {
+            "COLUMN_NAME": "COMMAND_UUID",
+            "CONSTRAINT_NAME": "fk_uc002_note_outbox_command",
+            "DELETE_RULE": "RESTRICT",
+            "ORDINAL_POSITION": 1,
+            "REFERENCED_COLUMN_NAME": "COMMAND_UUID",
+            "REFERENCED_SCHEMA": "$SELF",
+            "REFERENCED_TABLE_NAME": "uc002_payment_note_command",
+            "UPDATE_RULE": "RESTRICT"
+          }
+        ],
+        "indexes": [
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "STATUS",
+            "EXPRESSION": null,
+            "INDEX_NAME": "idx_uc002_note_hold",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "CREATED_AT",
+            "EXPRESSION": null,
+            "INDEX_NAME": "idx_uc002_note_hold",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 2,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "COMMAND_UUID",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          }
+        ],
+        "table": {
+          "CREATE_OPTIONS": "",
+          "ENGINE": "InnoDB",
+          "TABLE_COLLATION": "utf8mb4_unicode_ci"
+        }
+      },
+      "id": "create:uc002_payment_note_outbox",
+      "inherits_database_collation": false,
+      "kind": "CREATE",
+      "source": "web/database/migrations/2026_10_18_uc002_payment_note_command_outbox.sql",
+      "source_sha256": "29b59eac11ee7e3cdbf3ba6170f798b6255a586e09b156eb006e1727102a32a0",
+      "table": "uc002_payment_note_outbox"
+    },
+    {
+      "expected": {
+        "checks": [
+          {
+            "CHECK_CLAUSE": "json_valid(`SNAPSHOT_JSON`)",
+            "CONSTRAINT_NAME": "chk_uc091_quote_json",
+            "ENFORCED": "YES"
+          },
+          {
+            "CHECK_CLAUSE": "(`REVISION` = 1)",
+            "CONSTRAINT_NAME": "chk_uc091_quote_revision",
+            "ENFORCED": "YES"
+          }
+        ],
+        "columns": [
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "IDPAG",
+            "COLUMN_TYPE": "bigint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "REVISION",
+            "COLUMN_TYPE": "int unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "REQUEST_KEY",
+            "COLUMN_TYPE": "char(32)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "SNAPSHOT_SHA256",
+            "COLUMN_TYPE": "char(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "SNAPSHOT_JSON",
+            "COLUMN_TYPE": "longtext",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ACCEPTANCE_TOKEN_SHA256",
+            "COLUMN_TYPE": "char(64)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "COLUMN_NAME": "ACCEPTANCE_VERIFIED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "COLUMN_NAME": "CREATED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          }
+        ],
+        "foreign_keys": [],
+        "indexes": [
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "IDPAG",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "REVISION",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 2,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "REQUEST_KEY",
+            "EXPRESSION": null,
+            "INDEX_NAME": "uq_uc091_quote_request_key",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          }
+        ],
+        "table": {
+          "CREATE_OPTIONS": "",
+          "ENGINE": "InnoDB",
+          "TABLE_COLLATION": "utf8mb4_0900_ai_ci"
+        }
+      },
+      "id": "create:uc091_group_quote_snapshot",
+      "inherits_database_collation": false,
+      "kind": "CREATE",
+      "source": "web/database/migrations/2026_10_24_uc091_group_quote_snapshot.sql",
+      "source_sha256": "40247273668c9fa6d7016bf7e16064cd82bb53400f245156e51d938b9c255f6f",
+      "table": "uc091_group_quote_snapshot"
+    },
+    {
+      "dni_guard": false,
+      "expected": {
+        "checks": [],
+        "columns": [
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "USOC_PAYMENT_MODEL",
+            "COLUMN_TYPE": "varchar(32)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          }
+        ],
+        "indexes": []
+      },
+      "id": "alter:2026_10_15_usoc_payment_model.sql",
+      "inherit_column_collation": [
+        "USOC_PAYMENT_MODEL"
+      ],
+      "kind": "ALTER",
+      "source": "web/database/migrations/2026_10_15_usoc_payment_model.sql",
+      "source_sha256": "b8674be2d2491753192c748e89f0a6c3c048762d7502b58a57c5aa0706e77277",
+      "table": "inscripcions"
+    },
+    {
+      "dni_guard": false,
+      "expected": {
+        "checks": [],
+        "columns": [
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "USOC_PAYMENT_MODEL",
+            "COLUMN_TYPE": "varchar(32)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "USOC_COURSE_YEAR",
+            "COLUMN_TYPE": "smallint unsigned",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "USOC_CONTRACT_REF",
+            "COLUMN_TYPE": "varchar(180)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "USOC_APPROVAL_REF",
+            "COLUMN_TYPE": "varchar(180)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "USOC_APPROVED_BY",
+            "COLUMN_TYPE": "varchar(120)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          }
+        ],
+        "indexes": [
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "ID_PREU",
+            "EXPRESSION": null,
+            "INDEX_NAME": "idx_usoc_financing_tariff",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "TIPUS",
+            "EXPRESSION": null,
+            "INDEX_NAME": "idx_usoc_financing_tariff",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 2,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "USOC_PAYMENT_MODEL",
+            "EXPRESSION": null,
+            "INDEX_NAME": "idx_usoc_financing_tariff",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 3,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "USOC_COURSE_YEAR",
+            "EXPRESSION": null,
+            "INDEX_NAME": "idx_usoc_financing_tariff",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 4,
+            "SUB_PART": null
+          }
+        ]
+      },
+      "id": "alter:2026_10_16_usoc_financing_discount_tariff.sql",
+      "inherit_column_collation": [
+        "USOC_PAYMENT_MODEL",
+        "USOC_CONTRACT_REF",
+        "USOC_APPROVAL_REF",
+        "USOC_APPROVED_BY"
+      ],
+      "kind": "ALTER",
+      "source": "web/database/migrations/2026_10_16_usoc_financing_discount_tariff.sql",
+      "source_sha256": "87d712d5f9933398909f9ad469fe68d1b404459052fcb67cecdff4594a363b48",
+      "table": "descomptes"
+    },
+    {
+      "dni_guard": true,
+      "expected": {
+        "checks": [],
+        "columns": [
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "TIPUS_DOCUMENT",
+            "COLUMN_TYPE": "varchar(24)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "PAIS_EMISSOR_DOCUMENT",
+            "COLUMN_TYPE": "char(2)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          }
+        ],
+        "indexes": []
+      },
+      "id": "alter:2026_10_24_uc087_student_document_type.sql",
+      "inherit_column_collation": [],
+      "kind": "ALTER",
+      "source": "web/database/migrations/2026_10_24_uc087_student_document_type.sql",
+      "source_sha256": "618deebbc10632431f00cc5134eda1570f1a56393ec4620a6ce66fbceb71e1b6",
+      "table": "inscripcions"
+    },
+    {
+      "dni_guard": false,
+      "expected": {
+        "checks": [
+          {
+            "CHECK_CLAUSE": "((`SOURCE_SNAPSHOT_JSON` is null) or json_valid(`SOURCE_SNAPSHOT_JSON`))",
+            "CONSTRAINT_NAME": "chk_web_sif_source_snapshot_json",
+            "ENFORCED": "YES"
+          }
+        ],
+        "columns": [
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "SOURCE_SNAPSHOT_JSON",
+            "COLUMN_TYPE": "longtext",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          }
+        ],
+        "indexes": []
+      },
+      "id": "alter:2026_10_26_uc111_outbox_commercial_snapshot.sql",
+      "inherit_column_collation": [],
+      "kind": "ALTER",
+      "source": "web/database/migrations/2026_10_26_uc111_outbox_commercial_snapshot.sql",
+      "source_sha256": "bd0c798d3238740006c238a4a8a333fb837bd0a4d1d2e619e0954e4cfa6c2f6a",
+      "table": "web_sif_integration_outbox"
+    },
+    {
+      "expected": {
+        "ACTION_STATEMENT": "SIGNAL SQLSTATE '45000'\nSET MESSAGE_TEXT = 'UC020C_TEMPORAL_SNAPSHOT_IMMUTABLE_UPDATE'",
+        "ACTION_TIMING": "BEFORE",
+        "CHARACTER_SET_CLIENT": "utf8mb4",
+        "COLLATION_CONNECTION": "utf8mb4_0900_ai_ci",
+        "EVENT_MANIPULATION": "UPDATE",
+        "EVENT_OBJECT_TABLE": "course_enrollment_temporal_snapshot",
+        "SQL_MODE": "ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION",
+        "TRIGGER_NAME": "trg_uc020c_temporal_no_update"
+      },
+      "id": "trigger:trg_uc020c_temporal_no_update",
+      "kind": "TRIGGER",
+      "object_name": "trg_uc020c_temporal_no_update",
+      "requires_dba_review": true,
+      "source": "web/database/migrations/2026_10_17_course_enrollment_temporal_immutability.sql",
+      "source_sha256": "03fe858447e0d5a4fe80ec52e55751ffa68a0e0ad3a62a7f04476adeaa51c349",
+      "table": "course_enrollment_temporal_snapshot"
+    },
+    {
+      "expected": {
+        "ACTION_STATEMENT": "SIGNAL SQLSTATE '45000'\nSET MESSAGE_TEXT = 'UC020C_TEMPORAL_SNAPSHOT_IMMUTABLE_DELETE'",
+        "ACTION_TIMING": "BEFORE",
+        "CHARACTER_SET_CLIENT": "utf8mb4",
+        "COLLATION_CONNECTION": "utf8mb4_0900_ai_ci",
+        "EVENT_MANIPULATION": "DELETE",
+        "EVENT_OBJECT_TABLE": "course_enrollment_temporal_snapshot",
+        "SQL_MODE": "ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION",
+        "TRIGGER_NAME": "trg_uc020c_temporal_no_delete"
+      },
+      "id": "trigger:trg_uc020c_temporal_no_delete",
+      "kind": "TRIGGER",
+      "object_name": "trg_uc020c_temporal_no_delete",
+      "requires_dba_review": true,
+      "source": "web/database/migrations/2026_10_17_course_enrollment_temporal_immutability.sql",
+      "source_sha256": "03fe858447e0d5a4fe80ec52e55751ffa68a0e0ad3a62a7f04476adeaa51c349",
+      "table": "course_enrollment_temporal_snapshot"
+    },
+    {
+      "expected": {
+        "checks": [],
+        "columns": [],
+        "indexes": [
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "ID_PREU",
+            "EXPRESSION": null,
+            "INDEX_NAME": "ix_uc091_group_tier_lookup",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "NUM_ALUMN_MIN",
+            "EXPRESSION": null,
+            "INDEX_NAME": "ix_uc091_group_tier_lookup",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 2,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "NUM_ALUMN_MAX",
+            "EXPRESSION": null,
+            "INDEX_NAME": "ix_uc091_group_tier_lookup",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 3,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "DATAI",
+            "EXPRESSION": null,
+            "INDEX_NAME": "ix_uc091_group_tier_lookup",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 4,
+            "SUB_PART": null
+          },
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "DATAF",
+            "EXPRESSION": null,
+            "INDEX_NAME": "ix_uc091_group_tier_lookup",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 5,
+            "SUB_PART": null
+          }
+        ]
+      },
+      "id": "alter:uc091_group_tier_lookup",
+      "inherit_column_collation": [],
+      "kind": "ALTER",
+      "requires_dba_review": true,
+      "source": "web/database/migrations/2026_10_24_uc091_group_tier_lookup_index.sql",
+      "source_sha256": "b121475f979880e41ad5ec6902a4ca0d17da3c215076f5218812405e66ba5e0b",
+      "table": "descomptes_grup"
+    }
+  ],
+  "other_canonical_migrations": [
+    {
+      "path": "web/database/migrations/2026_10_14_idpag_sequence.sql",
+      "sha256": "a75af80d4ce14f0fab54ae480bcbc085721792b450059534efc25f56886d29f0",
+      "status": "BASELINE_TABLE_ALREADY_PRESENT_DO_NOT_RUN_SEED"
+    },
+    {
+      "path": "web/database/migrations/2026_10_17_uc106_verified_campus_binding.sql",
+      "sha256": "605b67ae2520233c3aacd8c7c20a050f393baf6dab1a051225123320d49bc81f",
+      "status": "OBSOLETE_COMMENTS_ONLY_DO_NOT_APPLY"
+    }
+  ],
+  "phases": [
+    {
+      "execution_policy": "SOURCE_ONLY",
+      "file": "01_new_tables_SOURCE_ONLY.sql",
+      "operation_ids": [
+        "create:course_enrollment_pricing_snapshot",
+        "create:group_enrollment_attempts",
+        "create:fact_relation_maintenance_event",
+        "create:sif_legacy_summary_state",
+        "create:sif_legacy_summary_history",
+        "create:course_enrollment_attempt_journal",
+        "create:course_enrollment_temporal_snapshot",
+        "create:uc020b_web_projection_receipt",
+        "create:uc107_confirmation_reissue_audit",
+        "create:uc107_enrollment_receipt",
+        "create:usoc_enrollment_contract_quote",
+        "create:usoc_enrollment_quote_revocation",
+        "create:usoc_secretary_denial_offer",
+        "create:discount_documentary_projection",
+        "create:discount_documentary_acceptance",
+        "create:course_enrollment_stacked_coupon_snapshot",
+        "create:usoc_affiliate_enrollment_price_snapshot",
+        "create:uc020b_pending_enrollment_request",
+        "create:uc002_payment_note_command",
+        "create:uc002_payment_note_outbox",
+        "create:uc091_group_quote_snapshot"
+      ]
+    },
+    {
+      "execution_policy": "SOURCE_ONLY",
+      "file": "02_existing_table_columns_SOURCE_ONLY.sql",
+      "operation_ids": [
+        "alter:2026_10_15_usoc_payment_model.sql",
+        "alter:2026_10_16_usoc_financing_discount_tariff.sql",
+        "alter:2026_10_24_uc087_student_document_type.sql",
+        "alter:2026_10_26_uc111_outbox_commercial_snapshot.sql"
+      ]
+    },
+    {
+      "execution_policy": "SOURCE_ONLY",
+      "file": "03_immutable_triggers_SOURCE_ONLY.sql",
+      "operation_ids": [
+        "trigger:uc044_history_no_update",
+        "trigger:uc044_history_no_delete",
+        "trigger:trg_uc020c_stack_no_update",
+        "trigger:trg_uc020c_stack_no_delete",
+        "trigger:trg_uc019_affiliate_price_no_update",
+        "trigger:trg_uc019_affiliate_price_no_delete",
+        "trigger:trg_uc020c_temporal_no_update",
+        "trigger:trg_uc020c_temporal_no_delete"
+      ]
+    },
+    {
+      "execution_policy": "SOURCE_ONLY",
+      "file": "04_uc091_index_SOURCE_ONLY.sql",
+      "operation_ids": [
+        "alter:uc091_group_tier_lookup"
+      ]
+    }
+  ],
+  "scope": "STRUCTURE_ONLY_NO_DATA_NO_LEDGER_NO_FISCAL_ACTIVATION",
+  "separate_singleton_check": {
+    "changes_counter": false,
+    "check": "ID = 1",
+    "creates_counter_row": false,
+    "name": "chk_idpag_sequence_singleton",
+    "source": "web/database/migrations/2026_10_29_idpag_sequence_singleton_guard.sql",
+    "source_sha256": "1700401972377855c1614862c92d3e16f67be947c95ec9a063eaf25a75a6b1e9",
+    "table": "idpag_sequence"
+  },
+  "structural_dependencies": [
+    {
+      "consumer": "web/ajax/mailingNou.php",
+      "object": "subscriptors",
+      "reason": "Runtime INSERT has no canonical table DDL or source table; do not invent schema or consent history.",
+      "status": "REVIEW_MODEL_UNDEFINED"
+    },
+    {
+      "consumers": [
+        "web/realitzaPagamentAutomatic.php",
+        "web/realitzaPagamentRegalAutomatic.php"
+      ],
+      "object": "factures",
+      "reason": "Historical billing ownership remains UC011/#870; legacy callbacks must not justify a second fiscal master.",
+      "status": "SIF_CUTOVER_DEPENDENCY_NOT_A_WEB_TABLE"
+    },
+    {
+      "object": "uc106_campus_enrollment_binding",
+      "reason": "Canonical migration deprecated by DEC-UC106-IDENTITAT-AUTOMATICA-2026-10-17-02; automatic identity uses original USUARI.",
+      "source": "web/database/migrations/2026_10_17_uc106_verified_campus_binding.sql",
+      "status": "OBSOLETE_DO_NOT_APPLY"
+    }
+  ]
+}

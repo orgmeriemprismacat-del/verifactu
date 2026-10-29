@@ -1,0 +1,169 @@
+{
+  "already_present": [
+    {
+      "changes": [
+        "DNI varchar(20)",
+        "SITUACIO varchar(400)",
+        "observacions text",
+        "utf8mb4_0900_ai_ci"
+      ],
+      "table": "estat"
+    },
+    {
+      "changes": [
+        "import decimal(12,2)",
+        "three historical lookup indexes"
+      ],
+      "table": "factures"
+    },
+    {
+      "changes": [
+        "original primary keys"
+      ],
+      "tables": [
+        "info_pack",
+        "reptes_enquestes",
+        "informe_tutor"
+      ]
+    }
+  ],
+  "as_of": "2026-10-29",
+  "basis": {
+    "filename": "gestio_dev (5).sql",
+    "sha256": "769770bbf5a847059de69ee47e1a4736539f785e37ee7fdbd4ae586abd413dc7"
+  },
+  "contains_personal_data": false,
+  "domain": "gestio",
+  "excluded": [
+    {
+      "reason": "Retired unrelated intranet; no copy, DDL, removal or identity derivation.",
+      "table": "intranet"
+    }
+  ],
+  "format": "PRISMA_STRUCTURE_DELIVERY_V1",
+  "limits": [
+    "No new required tables or columns identified against the supplied GESTIO target dump.",
+    "This is a structure delta, not a data migration or UC011 import certification.",
+    "SQL exports are review sources; apply only with the guarded canonical runner.",
+    "No SQL execution on DEV or production is authorized by this delivery."
+  ],
+  "optional_review_only": [
+    {
+      "automated_apply": false,
+      "id": "create:legacy_facts_rels_snapshot",
+      "kind": "CREATE",
+      "owner": "UC011 / PR #870",
+      "reason": "Optional historical relations staging; no legacy source rows in supplied dump.",
+      "review_sql": "90_optional_uc011_staging_REVIEW_ONLY.sql",
+      "source": "gestio/database/migrations/2026_10_11_legacy_facts_rels_snapshot_dev_only.sql",
+      "source_sha256": "ad841dc05619d71612f5a003458cf5de60bb00cb4c62de5ff52606185c3e5429",
+      "table": "legacy_facts_rels_snapshot"
+    }
+  ],
+  "required": [
+    {
+      "after_engine": "InnoDB",
+      "before_engine": "MyISAM",
+      "contract": {
+        "checks": [],
+        "columns": [
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "ID",
+            "COLUMN_TYPE": "int",
+            "EXTRA": "auto_increment",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "DNI",
+            "COLUMN_TYPE": "varchar(20)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "SITUACIO",
+            "COLUMN_TYPE": "varchar(400)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "DATA",
+            "COLUMN_TYPE": "date",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "observacions",
+            "COLUMN_TYPE": "text",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          }
+        ],
+        "foreign_keys": [],
+        "indexes": [
+          {
+            "COLLATION": "A",
+            "COLUMN_NAME": "ID",
+            "EXPRESSION": null,
+            "INDEX_NAME": "PRIMARY",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "SUB_PART": null
+          }
+        ],
+        "table": {
+          "CREATE_OPTIONS": "",
+          "ENGINE": "InnoDB",
+          "TABLE_COLLATION": "utf8mb4_0900_ai_ci"
+        }
+      },
+      "id": "engine:estat",
+      "kind": "ENGINE",
+      "preserve": [
+        "all rows and original IDs",
+        "all columns/defaults/collations",
+        "indexes",
+        "comments",
+        "AUTO_INCREMENT"
+      ],
+      "requires": [
+        "reviewed private plan",
+        "backup",
+        "all estat writers quiesced"
+      ],
+      "review_sql": "01_estat_engine_SOURCE_ONLY.sql",
+      "runner": "scripts/migration/4bd-2026-10-29/prepare_gestio_estat_engine.py",
+      "source": "gestio/database/migrations/2026_10_29_estat_transactional_engine.sql",
+      "source_sha256": "45c9230695be59b5e6398ed94a6bd9df8099c74ebe3522c07d9cf245c23f56f8",
+      "table": "estat"
+    }
+  ],
+  "runtime_dependencies": [
+    "scripts/migration/4bd-2026-10-29/prepare_gestio_estat_engine.py",
+    "scripts/migration/4bd-2026-10-29/gestio_estat_engine_contract.json",
+    "scripts/migration/4bd-2026-10-29/additive_schema_runner.py",
+    "scripts/migration/4bd-2026-10-29/private_io.py",
+    "gestio/database/migrations/2026_10_29_estat_transactional_engine.sql"
+  ]
+}

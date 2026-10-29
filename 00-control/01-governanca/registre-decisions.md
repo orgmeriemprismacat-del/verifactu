@@ -3721,3 +3721,12 @@ SUPERADA la còpia/projecció inert d'aquella taula al tall7bdf8cbc: sourcecusto
 productor/executor la rebutgen; cap DROP de l'antic destí. Les fonts INTRA correctes
 es mantenen. No qualificar el paquet global com complet/senseerrors: handoff UC011
 no equival a importació o conciliació material completa. Sense SQL a DEV/PROD o merge.
+
+## 2026-10-29 · EXEC-MIGRACIO-ESTRUCTURA-PER-BD-2026-10-29-05
+
+Prioritat expressa: primer lliurar els canvis d'estructura concrets per BD,
+reutilitzant #1410 i separant passos obligatoris, opcionals i en revisió.
+[Abast, alternativa i límits](EXEC-MIGRACIO-ESTRUCTURA-PER-BD-2026-10-29-05.md).
+Cap autorització de SQL a DEV/producció, seeds, ledger manual o merge. Les fases
+SIF mixtes no es converteixen en importació estructural massiva; el seu estat
+pendent s'ha de fer explícit. Transformació de dades posterior independent.
