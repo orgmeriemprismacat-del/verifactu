@@ -11,7 +11,7 @@
 | `fiscal_sequence` | UNIQUE `TIPUS_SERIE,ANY_FACT`, `LAST_NUM` sota lock | Número fiscal per sèrie/any, no any acadèmic |
 | `fiscal_chain_state` | PK `ID` i singleton lògic ID=1 | Ordre fiscal i hash predecessor sota lock |
 | `factura_registres` | PK `ID`, FK `UUID_FACTURA`, UNIQUE `FISCAL_ORDER` | Registre ALTA, payload congelat, hash/predecessor |
-| `factura_registre_control` | FK `FACTURA_REGISTRE_ID`, FK opcional `PREVIOUS_REGISTRE_ID` | Traça de registre anterior, tipus d'acció i generador |
+| `factura_registre_control` | `FACTURA_REGISTRE_ID` és **UNIQUE + FK**, `PREVIOUS_REGISTRE_ID` és FK opcional | Traça de registre anterior, tipus d'acció i generador |
 | `fiscal_queue` | FK `UUID_FACTURA`, UNIQUE `IDEMPOTENCY_KEY` | Comanda d'AEAT derivada de factura, no resposta AEAT |
 | `internal_api_request` | UNIQUE `REQUEST_ID` | Nonce HMAC separat de la clau de factura, reclamació durable autocommit |
 | `payment_transaction` | UNIQUE `UUID_PAYMENT` i `IDEMPOTENCY_KEY` | Moviment econòmic inicial o independent; propietari UC-002/086 |
@@ -20,7 +20,7 @@
 | `commercial_operation` | PK `UUID_OPERATION`, FK opcionals factura/payment | Cobertura comercial; ús subjecte a modalitat de canal |
 | `document_job` | UNIQUE `UUID_JOB` i `IDEMPOTENCY_KEY`, FK factura, FK opcional `FACTURA_DOCUMENT_ID` | Treball idempotent per factura/tipus/versió de renderer |
 | `factura_documents` | PK `ID`, FK `UUID_FACTURA`, hash fitxer | Custòdia immutable, no equivalent a PDF job |
-| `web_invoice_relation_outbox` | PK i FK `UUID_FACTURA` | Projecció WEB eventual, un outbox per factura |
+| `web_invoice_relation_outbox` | PK i FK `UUID_FACTURA` (**0 o 1** fila per factura) | Projecció WEB eventual, un outbox per factura |
 | `sif_audit_event`, `operational_event` | Estructura de control additiva | Traça d'actor, resultat, UUID i correlació; no confondre amb registre reglamentari NO VERI*FACTU |
 
 Aquestes claus són de **migracions inspeccionades**, no fotografia de l'esquema final instal·lat. Determinades taules han rebut altres `ALTER`; comparar-les amb totes les migracions aplicables abans de signar un esquema de release.
