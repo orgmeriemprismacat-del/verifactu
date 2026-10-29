@@ -1,0 +1,42 @@
+{
+  "uc": "UC-011",
+  "date": "2026-10-29",
+  "main_sha": "bb95be488c51ab96be01252af434f083fad696b6",
+  "previous_owner_sha": "303a40f227605cfa996912589e784b1ea7bcdb1d",
+  "suite": "UC011_PRIVATE_BATCH_PAIR",
+  "php_version": "8.4.24",
+  "iterations": 5,
+  "tests_per_iteration": 14,
+  "passed": 70,
+  "failed": 0,
+  "php_lint": "PASS class and runner",
+  "production_git_blob_sha": "b2d23c6457df8dea2fd5a31f754b259433de7be9",
+  "runner_git_blob_sha": "0b536af3dd753592736349e4ed3eb1a1200e2b96",
+  "autoload_git_blob_sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+  "verified_git_hash_object_equals_github_blobs": true,
+  "concurrent_scenarios": {
+    "same_content": {
+      "workers": 8,
+      "written": 1,
+      "reused": 7
+    },
+    "different_content": {
+      "workers": 8,
+      "written": 1,
+      "conflicts": 7
+    },
+    "recovery": {
+      "workers": 8,
+      "recovered": 1,
+      "reused": 7
+    }
+  },
+  "private_paths": true,
+  "synthetic_only": true,
+  "mysql8": "NOT_EXECUTED",
+  "full_uc011_history_runner": "NOT_EXECUTED",
+  "new_full_runner_scenarios": 3,
+  "hosting": "NOT_VERIFIED",
+  "deploy": false,
+  "migrated_real_data": false
+}

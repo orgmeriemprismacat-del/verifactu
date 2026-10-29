@@ -10,7 +10,7 @@ declare(strict_types=1);
 require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Service\HistoricalStudentEconomicReconstructor;
-use Prisma\Sif\Service\HistoricalStudentPrivateAtomicPublisher;
+use Prisma\Sif\Service\HistoricalStudentPrivateBatchPairPublisher;
 
 if (PHP_SAPI !== 'cli') { http_response_code(403); exit(2); }
 
@@ -130,7 +130,7 @@ final class Uc011HistoricalStudentEconomyBatchRunner
             'issues'=>0,'exact_sif_allocations'=>0,'group_only_invoice_candidates'=>0,
             'invalid_identity_enrollments'=>0,'unallocated_sif_payments'=>$unallocatedPayments,
             'reconstruction_error_codes'=>[],
-            'batches_written'=>0,'batches_reused'=>0];
+            'batches_written'=>0,'batches_reused'=>0,'batches_recovered'=>0];
         $subjectsSeen = []; $batchItems = []; $batchNumber = 1; $hasMore = false;
         $lastGroupToken = null; $studentRows = [];
         $handle = $this->csvStream($paths['inscriptions'],self::SOURCES['inscriptions']);
@@ -263,19 +263,19 @@ final class Uc011HistoricalStudentEconomyBatchRunner
             'batch'=>$batch,'count'=>count($items),'jsonl_sha256'=>$digest,
             'read_only'=>true,'ledger_written'=>false,'fully_reconciled'=>false];
         $manifestJson=json_encode($manifest,JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR)."\n";
-        $file=$out.'/'.$name.'.jsonl';$meta=$out.'/'.$name.'.manifest.json';
-        if(file_exists($file)||file_exists($meta)){
-            if(!is_file($file)||!is_file($meta)
-                ||!hash_equals($digest,(string)hash_file('sha256',$file))
-                ||!hash_equals(hash('sha256',$manifestJson),(string)hash_file('sha256',$meta))) {
-                throw new RuntimeException('IMMUTABLE_BATCH_CONFLICT');
-            }
-            $counts['batches_reused']++;return;
+        // One locked, immutable publication of intent + JSONL + manifest.
+        // Only a byte-identical, provenance-pinned interrupted batch may resume.
+        // A legacy complete pair is reused; an unpinned orphan fails closed.
+        $state=HistoricalStudentPrivateBatchPairPublisher::publishOrReuse(
+            $out,$name,$json,$manifestJson
+        );
+        if($state===HistoricalStudentPrivateBatchPairPublisher::REUSED){
+            $counts['batches_reused']++;
+        }elseif($state===HistoricalStudentPrivateBatchPairPublisher::RECOVERED){
+            $counts['batches_recovered']++;
+        }else{
+            $counts['batches_written']++;
         }
-        HistoricalStudentPrivateAtomicPublisher::publish($file,$json);
-        try{HistoricalStudentPrivateAtomicPublisher::publish($meta,$manifestJson);}
-        catch(\Throwable $e){unlink($file);throw $e;}
-        $counts['batches_written']++;
     }
     private function arguments(array $args):array
     {

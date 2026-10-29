@@ -206,6 +206,51 @@ try{
                 file_put_contents($manifestFile,$originalManifest);
             }
         });
+    $test('crash-between-jsonl-and-manifest-resumes-same-snapshot',
+        static function()use($invoke,$root,$assert):void{
+            $out=$root.'/recovery-intent';
+            [$code,$first]=$invoke(['--write-private='.$out]);
+            $assert($code===0&&$first['counts']['batches_written']===2);
+            $data=$out.'/batch-000001.jsonl';
+            $meta=$out.'/batch-000001.manifest.json';
+            $intent=$out.'/.batch-000001.intent.json';
+            $before=hash_file('sha256',$data);
+            $assert(is_file($intent)&&is_file($meta));
+            unlink($meta); // Same on-disk state as a process killed after JSONL.
+            [$code,$result]=$invoke(['--write-private='.$out]);
+            $assert($code===0&&$result['counts']['batches_recovered']===1
+                &&$result['counts']['batches_reused']===1);
+            $assert(hash_file('sha256',$data)===$before&&is_file($meta));
+        });
+    $test('old-unpinned-orphan-requires-explicit-review',
+        static function()use($invoke,$root,$assert):void{
+            $out=$root.'/legacy-orphan';
+            [$code,$first]=$invoke(['--write-private='.$out]);
+            $assert($code===0&&$first['counts']['batches_written']===2);
+            unlink($out.'/batch-000001.manifest.json');
+            unlink($out.'/.batch-000001.intent.json');
+            [$code,$result]=$invoke(['--write-private='.$out]);
+            $assert($code===2&&$result['error_code']==='IMMUTABLE_BATCH_CONFLICT');
+            $assert(is_file($out.'/batch-000001.jsonl')
+                &&!is_file($out.'/batch-000001.manifest.json'));
+        });
+    $test('changed-source-fingerprint-cannot-relabel-existing-snapshot',
+        static function()use($invoke,$root,$src,$assert):void{
+            $out=$root.'/fingerprint-conflict';
+            [$code,$first]=$invoke(['--write-private='.$out]);
+            $assert($code===0&&$first['counts']['batches_written']===2);
+            $manifestPath=$src.'/manifest.json';
+            $original=file_get_contents($manifestPath);
+            try {
+                $manifest=json_decode($original,true,512,JSON_THROW_ON_ERROR);
+                $manifest['gestio_source_sha256']=str_repeat('c',64);
+                file_put_contents($manifestPath,json_encode($manifest,JSON_THROW_ON_ERROR));
+                [$code,$result]=$invoke(['--write-private='.$out]);
+                $assert($code===2&&$result['error_code']==='IMMUTABLE_BATCH_CONFLICT');
+            }finally{
+                file_put_contents($manifestPath,$original);
+            }
+        });
 }finally{
     $clear=static function(string $p)use(&$clear):void{
         if(is_dir($p)){
