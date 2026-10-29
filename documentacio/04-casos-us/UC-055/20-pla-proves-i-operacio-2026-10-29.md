@@ -41,6 +41,12 @@ L'script d'integració `sif/tests/run-pdf-worker-e2e.php` és un circuit **difer
 
 **Estat:** existència i guards del script **comprovats estàticament**; **cap execució E2E atribuïble a aquesta PR**.
 
+### Manifest de desplegament: cobertura de fitxers, no disponibilitat de servei
+
+A `main@6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7`, `sif/config/pay-domain-deployment.json` declara `environment=development`, `kind=complete_dev_code_release_requires_server_configuration` i **1337 entrades `sifFiles`**. S'han comprovat per pertinença exacta **27 paths seleccionats** per a l'auditoria UC-055 (worker i recovery, API documents, repositoris, renderer, storage, HMAC, ACL, projector i serveis auxiliars): **27/27 presents, 0 absents**. SHA Git del manifest: `34d61d581f9551cfc0fb0440ea9690e6b069e158`.
+
+L'endpoint `public/api/factures/before-payment-document.php` figura al manifest, però el seu **503 incondicional continua actiu**; la inclusió al manifest no el converteix en servei disponible. Aquest recompte **no és una auditoria de totes les dependències de 1337 fitxers**, no comprova bytes físics del FTP ni les variables, extensions, SQL, flags o ACL del host. El punt P2 conserva el gate d'**inventari real per entorn** i no permet un GO basat només en la llista de paths.
+
 ## 3. Seqüència de verificació proposada (no executada)
 
 | Fase | Permís / requisit | Accions | Evidència exigible | GO / NO-GO |
