@@ -64,6 +64,7 @@ $fixture = [
     'type'=>'F1', 'issue_date'=>'2024-03-15 00:00:00', 'idempotency_key'=>'HISTORIC|FACT:A2024/123',
     'payment_status'=>'UNKNOWN', 'invoice_status'=>'HISTORICAL',
     'aeat_status'=>'NO_VERIFACTU', 'source_channel'=>'MIGRACIO',
+    'source_type'=>'HISTORIC_WEB_FACTURES',
     'billing'=>['name'=>'Synthetic recipient', 'nif'=>'TEST0001'],
     'totals'=>[
         'import_base'=>'10.00', 'taxable_base'=>'10.00', 'total'=>'10.00',
@@ -111,7 +112,15 @@ foreach (['10.001','10.004'] as $invalid) {
         $bad = $fixture;
         $bad['lines'][0]['total'] = $invalid;
         $db = new Uc011DecimalRejectSqlPdo();
-        $reject(static fn () => $repository->importHistoricalInvoice($db, $bad));
+        try {
+            $repository->importHistoricalInvoice($db, $bad);
+            throw new RuntimeException('Overprecise amount was accepted');
+        } catch (SifException $error) {
+            if ($error->getCode() !== 422
+                || !str_contains(strtolower($error->getMessage()), 'decimal')) {
+                throw new RuntimeException('Expected decimal precision rejection, got unrelated validation');
+            }
+        }
         if ($db->queries !== 0) throw new RuntimeException('Importer queried before validation');
     });
 }
