@@ -53,6 +53,31 @@
 - El [workflow dedicat UC-052](../../../.github/workflows/uc052-queue-diagnostics-no-db.yml) invoca sis runners no-DB: preflight, dos contractes de manifest, health, inspect i health/config. **No invoca `run-uc052-worker-cli-errors-no-db.php`**, malgrat que aquest fitxer existeix a `main`. Aquest és un **buit de cablejat en el workflow específic**, no la prova que el runner no s'executi en cap altre context. Tractar-ho com a seguiment del propietari de CI/UC-003, fora de l'abast de la PR només documental.
 - Els 38 escenaris del runner de preflight i els 15/15 contrasts estàtics es mantenen atribuïts als seus SHA històrics; no convertir el recompte de casos **preparats** en execucions natives. El pas CI pot quedar sense steps per manca d'infraestructura, i això tampoc acredita un FAIL de producte.
 
+### 3.2. Índex de proves citades — paths i hashes verificats a main
+
+L'índex següent fixa els **18 fitxers diferents** trobats a la matriu sobre `main@6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7`. `Blob SHA` és **identitat de font**, no acreditació d'execució o resultat. En els sis casos d'integració inspeccionats, s'han revisat noms de mètodes per ajustar l'escenari (vegeu 3.1); no es dona per PASS cap prova.
+
+| Fitxer de prova citat | Blob SHA de main (abreujat) | Existent | Resultat en aquesta auditoria |
+| --- | --- | --- | --- |
+| [`RedsysCallbackTest.php`](../../../sif/tests/Integration/RedsysCallbackTest.php) | `30a56aaa4111` | Sí | NO EXECUTAT |
+| [`RedsysSignedCallbackEvidenceTest.php`](../../../sif/tests/Integration/RedsysSignedCallbackEvidenceTest.php) | `b2579dc802b4` | Sí | NO EXECUTAT |
+| [`RedsysAsyncFlowTest.php`](../../../sif/tests/Integration/RedsysAsyncFlowTest.php) | `c122c906926c` | Sí | NO EXECUTAT |
+| [`run-uc003-notification-order-exact-no-db.php`](../../../sif/tests/run-uc003-notification-order-exact-no-db.php) | `e93b394bb9c6` | Sí | NO EXECUTAT |
+| [`RedsysCallbackWorkerTest.php`](../../../sif/tests/Integration/RedsysCallbackWorkerTest.php) | `03f2d9deca07` | Sí | NO EXECUTAT |
+| [`RedsysIngressRecoveryTest.php`](../../../sif/tests/Integration/RedsysIngressRecoveryTest.php) | `7186cee8d2d1` | Sí | NO EXECUTAT |
+| [`run-uc003-queue-terminal-contract.php`](../../../sif/tests/run-uc003-queue-terminal-contract.php) | `dcabeed5965f` | Sí | NO EXECUTAT |
+| [`run-uc003-result-classifier.php`](../../../sif/tests/run-uc003-result-classifier.php) | `c4cf00220a0b` | Sí | NO EXECUTAT |
+| [`IncidentOpenJournalAtomicTest.php`](../../../sif/tests/Integration/IncidentOpenJournalAtomicTest.php) | `b3ee45ad2c86` | Sí | NO EXECUTAT |
+| [`ReviewedCourseReceiptSettlementTest.php`](../../../sif/tests/Integration/ReviewedCourseReceiptSettlementTest.php) | `f6b65ee3c041` | Sí | NO EXECUTAT |
+| [`run-uc003-postterminal-release-no-db.php`](../../../sif/tests/run-uc003-postterminal-release-no-db.php) | `e8d3e0154932` | Sí | NO EXECUTAT |
+| [`run-uc052-inspect-cli-no-db.php`](../../../sif/tests/run-uc052-inspect-cli-no-db.php) | `4dbee4c4cd92` | Sí | NO EXECUTAT |
+| [`run-uc052-health-cli-no-db.php`](../../../sif/tests/run-uc052-health-cli-no-db.php) | `b8cf02e2e33d` | Sí | NO EXECUTAT |
+| [`run-uc052-health-config-error-no-db.php`](../../../sif/tests/run-uc052-health-config-error-no-db.php) | `2a5986a36aae` | Sí | NO EXECUTAT |
+| [`run-uc052-preflight-exact-tables-no-db.php`](../../../sif/tests/run-uc052-preflight-exact-tables-no-db.php) | `bc183dfd1287` | Sí | NO EXECUTAT |
+| [`run-uc052-worker-cli-errors-no-db.php`](../../../sif/tests/run-uc052-worker-cli-errors-no-db.php) | `c4d708b575a6` | Sí | NO EXECUTAT |
+| [`run-uc052-release-manifest-contract.php`](../../../sif/tests/run-uc052-release-manifest-contract.php) | `b8a59eff5674` | Sí | NO EXECUTAT |
+| [`run-uc052-release-manifest-no-db.php`](../../../sif/tests/run-uc052-release-manifest-no-db.php) | `d9eabc94a9ee` | Sí | NO EXECUTAT |
+
 ## 4. Criteris de tancament de la matriu
 
 **DOCUMENTAT:** 22 casos amb expectativa i component, test o dependència indicats. **IMPLEMENTAT:** segons el codi de `main` en l'abast base, però la variant i el replay opcional no es certifiquen per aquesta fitxa. **PROVAT/VERIFICAT/DESPLEGAT:** aquesta auditoria **no executa** suites ni desplega; només documenta el resultat històric i el risc. Abans d'acceptació funcional, marcar individualment cada cas PASS/FAIL/NO EXECUTAT amb evidència de SHA i entorn; no tancar per existència de les files.
