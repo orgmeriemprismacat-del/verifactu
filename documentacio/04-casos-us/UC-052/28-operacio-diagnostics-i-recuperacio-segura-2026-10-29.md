@@ -56,6 +56,17 @@
 
 **Incidència terminal:** `INCIDENT` es manté al journal. La recuperació manual nova és una *decisió pendent* (#1139) i requereix actor/rol, revisió bancària, evidència signada, lock/CAS, detecció de factura/CHARGE previs i registre d'operació abans de dissenyar cap endpoint. `Passar pagaments` és un front diferent, no una via implícita de replay de UC-052.
 
+### 4.1. Fallada de projecció UC-047 després del commit — diferenciació obligatòria
+
+Si apareix `UC047_WEB_SUMMARY_WRITER_NOT_READY` o un error de resums WEB, **no** confondre'l amb una fallada de cobrament. El codi del [processador postcommit](../../../sif/src/Service/RedsysLegacySyncingProcessor.php) ja ha invocat el handler econòmic quan comprova l'escriptor. Cal separar:
+
+1. `SIF_UC047_WEB_WRITE_ENABLED` i l'estat de l'escriptor independent. **No activar el flag per poder passar el test**: el factory [Uc047LegacyWebWriterConnection](../../../sif/src/Database/Uc047LegacyWebWriterConnection.php) rebutja `production` i només admet `development/test/preproduction` amb BD i usuari diferenciats.
+2. Evidències de `DS_ORDER` exacte, `UUID_FACTURA`, `UUID_PAYMENT`, assignacions i rastre del commit SIF **abans** de decidir sobre cap represa.
+3. Identitat/completitud de la projecció WEB i de l'outbox. La fallada posterior no implica rollback del CHARGE ni autoritza una segona F1. Les recuperacions acadèmiques i de resums són propietat dels [UC-047](../UC-047/README.md) / [UC-053](../UC-053/README.md) i del handler de variant.
+4. Si l'origen és `WITHDRAWN_COURSE_DEBT`, recordar que el handler només s'ha registrat quan `SIF_WITHDRAWAL_DEBT_REDSYS_SETTLEMENT_ENABLED=1`, i que treballa sobre una factura F1 original existent, amb snapshot i autorització propis. No tractar-lo com a venda ordinària de curs ni inferir que l'opció és activa.
+
+**Contracte verificat estàticament:** [27 — flags i límit de transacció](27-contractes-api-cli-i-fronteres-2026-10-29.md). **Proves i flags d'entorn real:** NO EXECUTATS / NO VERIFICATS per aquesta PR.
+
 ## 5. Gates, execució de proves i evidències
 
 Per cada prova o intervenció autoritzada posteriorment cal un registre amb: `timestamp`, entorn i servidor, SHA del paquet desplegat, versió PHP, versió/migracions de BD, `test_id` (CQ-01..CQ-22), tipus de fixture sintètica, ordre sintètic, resultat esperat, resultat observat, `PASS/FAIL/NO EXECUTAT/BLOQUEJAT`, logs sanitzats, operador/rol i issues d'incidència. Les dades i secrets bancaris no s'adjunten. **No traslladar PASS del blob antic a una release nova**.
