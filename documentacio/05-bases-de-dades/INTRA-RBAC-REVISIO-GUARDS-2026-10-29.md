@@ -547,3 +547,46 @@ compare/ROLLBACK, captura/postflight reals de destí, les nou ACL
 anòmales, la semàntica de READ, noms de rol i configuració de
 notificacions, i identitats/login HTTP DEV. No aplicar grants,
 desplegar, fusionar o restaurar contrasenyes.
+
+## Integració del pegat PHP bind/execute i regressions completes (30/10/2026)
+
+**SUPERADA** l'anotació històrica anterior «pegat PHP pendent de publicar».
+L'error de retorn `false` de `mysqli::prepare()` i dels mètodes
+`mysqli_stmt::bind_param()`, `execute()` i `bind_result()` ara queda
+controlat a `intranet/NotificationAudienceResolver.php`, a les dues
+consultes del consumidor de notificacions. Després d'una preparació
+correcta, qualsevol fallada provoca `RuntimeException` i tanca la
+sentència mitjançant `finally`. No converteix un error en permisos
+parcials ni modifica el model de rols.
+
+**Codi realment versionat a la PR #1427:**
+- PHP consumidor: Git blob `8cc62538f459c22429e4cd2ed93b63a77d41c280`,
+  commit `a31218d8e138bdcf25742ca2673dcd180d47383e`.
+- PHP test fake mysqli: Git blob `b7cf94a68b23e65bef5118c4b021df1e26786609`,
+  commit `a6198178a5afc84901012116bbab5542d46f0ebf`.
+- Regressió Python d'invariants `test_notification_mysql_prepare_bind_and_execute_fail_closed`
+  afegida a `test_intra_rbac_parity_readonly.py`,
+  Git blob `86a1041e981fa741d3924e737241c5f89da139db`,
+  commit `060b49a5c3dbfdf95101ad3b36e2a51f58800dd8`.
+
+**Evidència reexecutada sobre blobs exactes de GitHub:**
+`python -m unittest -v` amb les tres suites RBAC del repositori
+(**57/57 PASS, zero errors**) i
+`php -n scripts/migration/tests/test_intra_rbac_notification_revocation_fake_mysqli.php`
+(**40/40 assercions PASS**) i `php -l` dels dos fitxers
+PHP (**2/2 PASS**). Resultats al laboratori local no publicats com a
+dades d'usuari. Les proves no han connectat a MySQL ni a DEV/PROD.
+Els sis controls negatius del pegat anterior continuen caracteritzats.
+
+**Coordinació:** #1410 és propietària de les migracions base; #1427
+és propietària de RBAC i el consumidor. El test MySQL8 de #1410,
+tot sol, encara projecta `rols.ID` (V1), mentre la variant a #1427
+projecta `rols.ID, rols.ROL` (V2). L'aprovació exigeix el
+V2 conjunt, export de destí real i assaig MySQL8.
+
+**Estat:** IMPLEMENTAT EN BRANCA / PROVAT OFFLINE;
+**NO VERIFICAT EN MYSQL8, NO DESPLEGAT, NO MERGE**.
+La migració integral i el canvi de permisos continuen **NO-GO**
+per les nou anomalies ACL, els READ funcionals sense aprovació,
+els quatre noms de rol d'avisos pendents de política,
+la conciliació del destí i el login HTTP DEV.
