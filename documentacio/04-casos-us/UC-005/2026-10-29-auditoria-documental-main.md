@@ -148,7 +148,102 @@ Persistència verificada **al codi i SQL**, no aplicada en BD: `sif/database/mig
 | Validació | MySQL, PRE/AEAT, UI real, PDF/QR | NO VERIFICABLE | sense acta d'execució d'entorn en aquest tall | QA independent |
 | Històric | antiga UC005/PR218 | DESACTUALITZAT com a font vigent | `documentacio-pendent-validacio/` i #218 | conservar, no copiar |
 
-## 8. Criteris de tancament
+## 8. Contracte funcional actual, alternatives i criteris d'acceptació (complement de traçabilitat)
+
+**Font d'aquest annex:** lectura estàtica de \`main@6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7\` i de les evidències exactes del 27/10. Aquest apartat consolida els punts 3, 5, 9, 11, 12 i 13 de l'inventari, però **no converteix els tests no executats en PASS** ni certifica l'elegibilitat fiscal dels supòsits reals. Els contractes de cada capa s'han de llegir independentment.
+
+### 8.1. Precondicions i postcondicions, per frontera
+
+| Frontera | Precondicions comprovades en codi | Postcondicions i límits |
+| --- | --- | --- |
+| Consulta / INTRANET (UC007) | Relectura i autorització per objecte; origen i UUID de factura iguals al de la vista | Retornar context autoritzat. La consulta no genera ni aprova rectificatives |
+| Proposta / aprovació (UC074) | Rol/scope UC074, política i entorn, dades correctores i causa explícita, evidència fiscal original verificable | Decisió persistent vinculada a original i font; un \`APPROVED\` **no** és una factura R ni un reemborsament |
+| Proxy INTRANET UC005 | POST, bandera UI habilitada, sessió/rol, same-origin, CSRF, JSON, UUID i event UC074 vàlids | Envia \`preview\`/\`confirm\` a PAY/SIF amb actor i signatura interna; errors tècnics SIF 401/5xx es projecten com 502 sense donar un fals ACK |
+| API UC005 SIF | POST signat HMAC amb protecció de replay, rol/scope UC005 separat del rol UC074, flag d'execució i \`classification_event_uuid\` | Resol la decisió UC074, no accepta tipus fiscal/any/AEAT directament del navegador; deriva la classificació autoritativa |
+| Preview / confirm SIF | Original i registre fiscal coherents, font i política aprovades, imports i línies fiscalment interpretables, \`expected_fingerprint\` de 64 hex a confirm | Preview retorna fingerprint; confirm emet/reutilitza R només amb revalidació de la font; drift provoca conflicte sense certificar una emissió nova |
+| Emissor / persistència | Clau d'idempotència, original fiscal immutable, bloquejos i transacció; \`beforeCommit\` sobre l'original | Graf de nova R o reutilització, registre fiscal, cua i job PDF compartit, relació \`factura_rectificacio\`, estat funcional original, auditories terminals en commit. El registre \`REQUESTED\` previ **no** és emissió |
+| Cua / AEAT (UC009) | Claim i payload immutable; guard UC005 de **totes** les originals previ a begin/send | Pot passar a \`REVIEW\`, \`RETRY\`, \`SENT\` o \`DEAD_LETTER\`; l'estat AEAT real i el PDF segueixen cicles asíncrons independents |
+
+Fonts: \`intranet/InvoiceTreatmentWorkflow.php\`, \`intranet/ajax/alumnes/sifRectificarFactura.php\`, \`sif/public/api/factures/rectify.php\`, \`sif/src/Service/RectificationCommandService.php\`, \`sif/src/Service/ManualRectificationService.php\`, \`sif/src/Service/InvoiceService.php\`, \`sif/src/Service/FiscalQueueProcessor.php\`, \`sif/src/Repository/FiscalQueueRepository.php\`. Veure el [diagrama de seqüència i estats del SHA auditat](2026-10-29-uml-runtime-main.md).
+
+### 8.2. Accions i contractes API sense barrejar canals
+
+| Acció | Canal/capa | Entrades indispensables | Sortida o error que cal provar |
+| --- | --- | --- | --- |
+| \`propose\` | \`InvoiceTreatmentWorkflow::dispatch\` | \`action, uuid_factura, billing, facts\` | Proposta del servidor \`PROPOSED\`; dades no autoritzades o alienes rebutjades |
+| \`approve\` | Workflow + UC074 SIF | \`confirmed=true, proposal_uuid\` resolt al servidor i token vigent | \`APPROVED\` només si és una proposta vàlida i hi ha autorització |
+| \`context\`, \`status\`, \`load_approved\` | Workflow → API/cas | \`uuid_factura\` i context autoritzat | Recuperació de decisió/executat; fallback a context UC005 si l'executor no pot llegir el selector UC074 |
+| \`preview\` | Workflow/proxy → \`rectify.php\` | \`uuid_factura\`, \`correction\`, \`classification_event_uuid\`; \`view_token\` a la UI | \`fingerprint\` del SIF i import fiscal; vista \`PREVIEWED\`, caducitat de canal 300 s |
+| \`confirm\` | Workflow/proxy → \`rectify.php\` | Mateixa font i classificació, \`confirmed=true\`, \`view_token\`, \`expected_fingerprint\` | \`uuid_factura\`, \`num_visible\`, audit/resultat; UI \`COMMITTED\` o \`UNKNOWN\` si l'ACK no s'acredita |
+
+A la **API interna SIF** \`rectify.php\` també hi ha accions UC074 \`propose_recipient_correction\`, \`approve_proposal\`, \`proposal_status\`, \`approved_rectification_context\` i \`approve_classification\`, governades per scopes i flags diferents. No inferir que les accions UI són paràmetres equivalents del proxy UC005. El proxy \`sifRectificarFactura.php\` només admet \`preview\` i \`confirm\`. El mapa exacte de permisos l'ha de completar una prova RBAC en entorn.
+
+### 8.3. Alternatives, excepcions i casos límit
+
+| ID | Situació / alternativa | Comportament de codi o invariant de referència | Estat d'evidència |
+| --- | --- | --- | --- |
+| AL01 | Petició equivalent repetida | \`InvoiceService\` cerca idempotència amb lock i retorna el resultat existent; el callback torna a comprovar l'original | Runner local sintètic; MySQL multiprocés pendent |
+| AL02 | Mateix identificador amb payload discordant | No emetre una segona R silenciosament; comprovar conflict/fail-closed de la petició real | Test d'integració MySQL pendent |
+| AL03 | Decisió UC074 absent, expirada o amb política/entorn diferent | No emetre, demanar aprovació o reclassificació | Proves pures i de workflow; rol real pendent |
+| AL04 | Font fiscal alterada entre preview i confirm | \`expected_fingerprint\` comparat amb preparació i relectura sota lock; 409 si hi ha deriva | Prova sintètica present; concurrència real pendent |
+| AL05 | Segona pestanya, token de vista obsolet o preview caducat | Bloqueig 409 i nova lectura/preview, sense emetre amb estat antic | \`InvoiceTreatmentWorkflow.php\`; HTTP/browser sintètics |
+| AL06 | ACK de confirm perdut | UI \`UNKNOWN\`, reconsulta de decisió i audit terminal correlacionat; cap segon confirm automàtic | Proves de workflow conservades; tall de xarxa real pendent |
+| AL07 | Original AEAT no acceptada, òrfena, autorreferenciada o amb evidència insuficient | Guard pre-transport; \`REVIEW\` abans de ledger/HTTP | 29 proves FakePDO documentades; AEAT TEST pendent |
+| AL08 | Rectificació amb diverses originals | Guard exigeix evidència i fingerprint de cadascuna; no afirmar que el productor accepta qualsevol variant fiscal | FakePDO present; MySQL i aprovació fiscal pendents |
+| AL09 | Diferències I / substitució S | I representa efecte diferencial; S representa import final corregit (no delta negatiu), calculat sobre original immutable | Confirmació/mapper sintètics; fiscalitat dels casos reals pendent |
+| AL10 | Dades fiscals d'entrada incompletes, moneda amb subcèntims o receptor divergent | Rebuig de dades no fiables i no inferir identificador fiscal d'un domicili | Proves no-DB monetàries/UC087; PRE pendent |
+| AL11 | Fallada d'auditoria terminal o d'enllaç R→original | Callback abans del commit: fallada força rollback del graf nou | Test sintètic 183 PASS; MySQL real pendent |
+| AL12 | Factura R i devolució bancària | Rectificar no genera per si mateix una \`payment_transaction\` de REFUND | Separació contractual UC005/006; prova bancària no aplicable a l'emissió R sola |
+| AL13 | F2, F3, R5, R→R, zero, packs, grups, USOC i descomptes | No generalitzar l'elegibilitat; aplicar només política i variants explícitament acreditades; \`PENDENT VALIDACIÓ FISCAL\` quan sigui aplicable | Matrius i issues #528/#734; acceptació fiscal global pendent |
+
+**Precisió:** la classificació \`R1\` no es pot deduir d'una fallada de dades. Tampoc no s'ha d'afirmar que tota R successiva sobre una original està prohibida: alguns callers apliquen restriccions addicionals, mentre el servei genèric pot admetre una nova rectificació subjecta al contracte aprovat. El moviment econòmic és d'altres UC.
+
+### 8.4. Matriu de proves funcional documentada i gates que resten
+
+Els noms de fitxer són els de les proves, **no pas certificats d'execució nova**. La columna «27/10» es basa en [results.json](../../05-proves-i-evidencies/UC-005/2026-10-27-main-integration/results.json) i els logs corresponents.
+
+| Criteri | Test/evidència del repositori | Evidència 27/10 | Prova física o fiscal que resta |
+| --- | --- | --- | --- |
+| AC01 · Confirm crea R/relació/registres coherent | \`sif/tests/run-uc005-confirm-path-no-db.php\` | exit=0; 183 comprovacions al log | MySQL 8.4 amb \`TestDatabase::fresh\` sobre BD aïllada |
+| AC02 · Mateixa clau no duplica R | Mateix runner i \`ManualRectificationConcurrencyTest.php\` del runner MySQL | Reutilització sintètica | Dues transaccions PDO reals, bloquejos i rollback |
+| AC03 · Font modificada es rebutja | \`run-uc005-source-guard-pure.php\` i \`run-uc005-confirm-path-no-db.php\` | exit=0 | MySQL entre preview/commit, zero graf nou |
+| AC04 · UC074 font/política i actor aprovador | \`run-uc074-approval-snapshot-no-db.php\`, \`run-uc074-case-executor-no-db.php\` | exit=0 | RBAC, HMAC, política, revocació i dues sessions HTTP reals |
+| AC05 · I/S, imports exactes i data operació | \`run-uc005-money-boundaries-no-db.php\`, \`run-uc005-original-operation-date-no-db.php\` | exit=0 | XML/XSD i casos fiscals acceptats |
+| AC06 · Receptor original immutable | \`run-uc087-rectification-identity-no-db.php\` | exit=0 | Original NIF/IDOtro i política fiscal internacional |
+| AC07 · AEAT no surt sense font acceptable | \`run-uc005-aeat-guard-fakepdo-unit.php\` | exit=0; 29 comprovacions | Worker MySQL zero intent/HTTP + AEAT TEST |
+| AC08 · PDF únic, QR i custòdia | \`run-uc005-document-handoff-no-db.php\`, \`run-pdf-fiscal-unit.php\` | exit=0 | PDF/QR final llegit, bytes/hash i ACL privada |
+| AC09 · UNKNOWN i recuperació exacta | \`intranet/tests/invoice-treatment-workflow.test.cjs\`, \`invoice-treatment-status.test.cjs\` | exit=0 | Tall real de resposta, reinici i consulta persistent |
+| AC10 · API i proxy deneguen accés insegur | \`intranet/tests/test-invoice-treatment-workflow-http.py\`, \`sif/tests/Integration/RectificationHttpEndpointTest.php\` | HTTP local sintètic exit=0; test MySQL definit | HMAC/CSRF/sessió/origen/per-objecte real |
+| AC11 · R1/R3/R4 i packs/grups/USOC | \`run-uc005-confirm-path-no-db.php\` + dossier fiscal compartit | Parcial segons fixtures | Decisió fiscal per variant + MySQL/XML/AEAT, no declarar GO global |
+| AC12 · Declaració, versió, conservació | Declaració responsable global en esborrany i arquitectura documental compartida | No acredita versió signada | Declaració del SIF vigent, proves de conservació, exportació i traça |
+
+**Interpretació de l'acceptació:** la fitxa de proves està documentada, però els casos AC01–AC12 **no estan globalment ACCEPTATS** perquè falta execució real o validació fiscal. La suite \`sif/tests/run-uc005-tests.php\` s'ha localitzat a main però no s'ha executat en aquesta auditoria. Els 43 exit=0 són evidència històrica amb SQL modelat/SQLite, no el gate d'acceptació MySQL.
+
+### 8.5. Matriu breu d'errors HTTP per frontera
+
+| Resposta | Frontera i comprovació observada | Límit |
+| --- | --- | --- |
+| 400 | JSON invàlid al proxy o API SIF | No pressuposa mateixa forma d'error |
+| 401 | Autenticació API interna no vàlida | El proxy pot transformar 401 del SIF en 502 |
+| 403 | Flag, scope o autorització rebutjada | No acredita permisos reals sense prova |
+| 405 | Mètode diferent de POST | Proxy i API SIF |
+| 409 | Token desfasat, fingerprint/decisió/font divergent o execució incerta | No reintentar confirm automàticament |
+| 413 | Cos de petició superior al límit de 1 MiB | Límit llegit a \`rectify.php\` |
+| 415 | \`Content-Type\` no JSON | Validació del proxy INTRANET |
+| 422 | Dades/UUID, moneda, acció o fingerprints invàlids | \`SifException::validation\` retorna 422 |
+| 502 | Fallada de pont o resposta SIF no fiable | No interpretar com a rollback cert; revisar estat |
+| 503 | Servei SIF indisponible quan es retorna aquesta excepció | Separar indisponibilitat de validació fiscal |
+
+**Navegabilitat pendent:** \`UC-005/README.md\` de main continua contenint referències datades del 10/10 i és modificat tant a #880 com a #1322. No se n'ha modificat el contingut en aquesta PR per evitar conflictes. Cal incorporar després un avís **additiu** que enllaci aquesta auditoria i l'UML vigent i marqui com a històrics els rètols «font canònica actual 10/10», sense esborrar documents antics.
+
+### 8.6. Reavaluació prudent de cobertura
+
+La base auditada de **8/15 (53,3%)** mesurava els documents integrats a main **abans de #1416** i es manté per comparabilitat. Aquest annex aporta la descripció actual de pre/postcondicions, alternatives, estats, criteris i matriu de proves **a la PR**, però no prova que els 7 elements parcials siguin materialment complets i integrats: la coherència editorial i la navegació de l'índex, la prova amb MySQL, la fiscalitat real i les evidències d'entorn continuen pendents.
+
+**Classificació:** \`DOCUMENTACIÓ PARCIAL\` al main auditat; documents revisats \`PREPARATS EN PR #1416\`; no \`DOCUMENTACIÓ COMPLETA\` ni \`DESENVOLUPAMENT/VALIDACIÓ COMPLETS\` per aquest canvi.
+
+
+## 9. Criteris de tancament
 
 - **DOCUMENTACIÓ COMPLETA:** fitxa/índex actualitzats a un únic SHA, diagrames actualitzats, contractes i matriu traçables, coherència revisada i documents integrats a main. **No acreditada**.
 - **DOCUMENTACIÓ PREPARADA:** nous documents d'aquest lot publicats en PR sense merge, però els pendents d'índex/acceptació i QA continuen oberts.
