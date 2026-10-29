@@ -127,6 +127,9 @@ $case('unclaimed-relations', new Uc011CoveragePreflightFakePdo(
 $case('duplicate-origin-relations', new Uc011CoveragePreflightFakePdo(
         true,true,$expectedHash,['HAVING COUNT(*) > 1' => 1]
     ), 'APPLIED', false);
+$case('historical-line-source-mismatch-blocked', new Uc011CoveragePreflightFakePdo(
+        true,true,$expectedHash,['SELECT EXISTS (' => 1]
+    ), 'APPLIED', false);
 
 $mustReject = static function (string $label, mixed $invalid) use (
     $expectedHash, &$passed, &$failures
@@ -154,4 +157,4 @@ echo json_encode([
     'passed'=>$passed, 'failed'=>count($failures), 'failures'=>$failures,
     'real_mysql'=>'NOT_EXECUTED', 'schema_writes'=>false,
 ], JSON_THROW_ON_ERROR), "\n";
-exit($passed === 14 && $failures === [] ? 0 : 1);
+exit($passed === 15 && $failures === [] ? 0 : 1);
