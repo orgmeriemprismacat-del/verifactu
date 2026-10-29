@@ -36,6 +36,8 @@ La pàgina `intranet/facturacio-relacions.php` presenta: cercador per UUID de fa
 | `VERIFY_LINK` | Grup actual i fonts SIF/WEB, tipus documental, línia i àmbit congruents | Només estat `VERIFIED` i traça | Grup mixt NULL/conegut, històric/no VERI*FACTU, identificadors incomplets |
 | `REPAIR_GROUP` | Link existent amb grup WEB incorrecte; existeix **un grup candidat avalat per fonts SIF explícites i inscripcions WEB** | Només `FACTURA_RELACIONADA`, `SYNC_STATE` i traça | Canvi de factura fiscal, receptor, imports, relació SIF o document nou |
 
+Si un vincle existent és **estructuralment incomplet** (p. ex. `FACTURA_RELACIONADA=NULL`), la política actual `FactRelationMaintenancePolicy::link()` rebutja també el seu manteniment, inclòs `MARK_REVIEW`. No presentar l'acció de quarantena com a reparació universal; classificar i derivar el cas al front propietari de la projecció/origen.
+
 Un resultat `NO_CHANGE` és una operació legítima sense UPDATE del link, però amb comanda/rebut/auditoria. `REVIEW_REQUIRED` de l'**ordre SIF** és terminal i vol dir que el canvi no s'ha aplicat; no confondre amb `WEB.fact_rels.SYNC_STATE`, que també pot valer `REVIEW_REQUIRED` després d'un `MARK_REVIEW` **aplicat correctament**.
 
 ## 4. Mapa de diagnòstic i derivacions
