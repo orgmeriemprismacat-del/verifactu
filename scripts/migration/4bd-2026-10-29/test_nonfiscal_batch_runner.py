@@ -35,7 +35,12 @@ class TestBatches(unittest.TestCase):
              if k in ('legacy_gestio','web_dev','gestio_dev')}}))
         self.out=self.root/'output'
     def write(self,sql):
-        (self.src/'delta_missing_inscripcions.sql').write_text(sql)
+        source=self.src/'delta_missing_inscripcions.sql'
+        source.write_text(sql)
+        report=self.src/'delta_report.json'
+        data=json.loads(report.read_text())
+        data['sql_files_sha256']={source.name:m.sha(source.read_bytes())}
+        report.write_text(json.dumps(data))
     def test_chunked_and_private_manifest(self):
         self.write(PREFIX+''.join(row('inscripcions',i,'Example'+str(i)) for i in range(1,6))+'COMMIT;\n')
         result=m.prepare(self.src,self.out,self.root,2)
@@ -116,6 +121,10 @@ class TestLiveResume(unittest.TestCase):
                 v['filename']:v['sha256'] for v in srcs.values()}}))
             (source/'rows.sql').write_text(PREFIX+
                 ''.join(row('inscripcions',i,'Name'+str(i)) for i in range(1,6))+'COMMIT;\n')
+            report=source/'delta_report.json'
+            data=json.loads(report.read_text())
+            data['sql_files_sha256']={'rows.sql':m.sha((source/'rows.sql').read_bytes())}
+            report.write_text(json.dumps(data))
             package=root/'out';m.prepare(source,package,root,2)
             storage={}
             fake=types.SimpleNamespace(
