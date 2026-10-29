@@ -30,6 +30,7 @@ La classe pura `HistoricalInvoiceDecimal` valida per sintaxi i límit d'enters a
 
 - **Modificacions versionades (sense nou importador):** `sif/src/Service/HistoricalInvoiceDecimal.php`, `HistoricalInvoicePayloadBuilder.php`, `HistoricalInvoiceMigrationRepository.php`, `HistoricalInvoiceTargetReconciliationIndex.php`, regressions als tests `Unit/HistoricalInvoicePayloadBuilderTest.php`, `Integration/HistoricalInvoiceMigrationServiceTest.php`, dos runners existents.
 - **Nou runner executable:** `php sif/tests/run-uc011-decimal-idempotency-no-db.php` (classe i repositori reals; prova rebutjar abans de qualsevol SQL amb FakePDO). **Versionat, encara no executat sobre el checkout GitHub complet.**
+- **Runner pur reproduïble:** `php sif/tests/run-uc011-exact-decimal-pure.php` (43 casos sense `mbstring`/MySQL), versionat a PR #870. L'execució local de la mateixa bateria contra el blob verificat ha passat 43/43.
 - **Comprovació local executada:** reproducció dels mètodes originals ambdues entrades ACCEPTED; **43/43** comprovacions de `HistoricalInvoiceDecimal.php` amb SHA de Git idèntic, sintaxi PHP correcta. No afirmar MySQL perquè falta `pdo_mysql` i `mbstring`.
 - **Evidència estructurada:** [prova, blobs i exclusions](../../05-proves-i-evidencies/UC-011/2026-10-29-exact-decimal-proof.json). [Governança del defecte](../../../00-control/01-governanca/EXEC-UC011-DECIMAL-IDEMPOTENCY-2026-10-29-03.md).
 
