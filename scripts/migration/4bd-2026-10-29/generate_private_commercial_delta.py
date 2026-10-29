@@ -219,6 +219,12 @@ def main():
     directory = Path(__file__).resolve().parent
     if a.out_private.resolve() == directory or directory in a.out_private.resolve().parents:
         p.error("Private SQL must be written OUTSIDE the repository")
+    manifest = json.loads((Path(__file__).with_name("source_snapshots_2026_10_29.json")).read_text())
+    pairs = [("legacy_gestio", a.source_gestio), ("web_dev", a.web_dev), ("gestio_dev", a.gestio_dev)]
+    for source_name, source_path in pairs:
+        wanted = manifest["sources"][source_name]["sha256"]
+        if sha256(source_path) != wanted:
+            p.error("Input SHA256 differs from pinned reviewed snapshot: " + source_name)
     try:
         print(json.dumps(build(a.source_gestio, a.web_dev, a.gestio_dev,
                                a.out_private, a.pk_map)["rows_missing"]))
