@@ -197,10 +197,7 @@ final class HistoricalInvoiceLegacyCoveragePreflight
             throw new \RuntimeException('UC-011 information_schema lookup failed');
         }
         $value = $stmt->fetchColumn();
-        if ($value === false || !is_numeric($value)) {
-            throw new \RuntimeException('UC-011 information_schema lookup returned no count');
-        }
-        return (int) $value === 1;
+        return $this->strictCount($value) === 1;
     }
 
     private function count(\PDO $db, string $sql): int
@@ -210,11 +207,25 @@ final class HistoricalInvoiceLegacyCoveragePreflight
             throw new \RuntimeException('UC-011 coverage preflight SQL failed');
         }
         $value = $stmt->fetchColumn();
-        // COUNT(*) always returns a numeric row. A failed fetch must never
-        // be interpreted as zero blockers and accidentally enable imports.
-        if ($value === false || !is_numeric($value) || (float) $value < 0) {
-            throw new \RuntimeException('UC-011 aggregate preflight count failed');
+        // COUNT(*) always returns a nonnegative integer. Never interpret
+        // false, an exponent, a fraction or overflow as "zero blockers".
+        return $this->strictCount($value);
+    }
+
+    private function strictCount(mixed $value): int
+    {
+        if (is_int($value) && $value >= 0) {
+            return $value;
         }
-        return (int) $value;
+        if (is_string($value) && ctype_digit($value)) {
+            $digits = ltrim($value, '0');
+            $digits = $digits === '' ? '0' : $digits;
+            $limit = (string) PHP_INT_MAX;
+            if (strlen($digits) < strlen($limit)
+                || (strlen($digits) === strlen($limit) && strcmp($digits, $limit) <= 0)) {
+                return (int) $digits;
+            }
+        }
+        throw new \RuntimeException('UC-011 preflight COUNT(*) returned an untrusted value');
     }
 }
