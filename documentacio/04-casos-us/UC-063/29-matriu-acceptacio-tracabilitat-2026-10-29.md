@@ -73,6 +73,8 @@ Les execucions històriques, fins i tot amb `git hash-object` verificat al seu m
 | Idempotència `DS_ORDER` i HMAC intern | Contracte d'enginyeria projectual, **no exigència literal d'AEAT** | Directa: T02–T06/T13/T16/T19 | UC-063 + UC-003 |
 | Històric documental i evidències de proves | Política interna [protocol decisions](../../../00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md) | Exigència de qualitat d'aquest repositori | UC-063; no confondre amb declaració responsable legal |
 
+**Aclariment de modalitat (font AEAT):** els SIF que funcionen exclusivament en mode VERI*FACTU no necessiten el registre d'esdeveniments regulat, encara que el poden incorporar; un SIF **dual** ha de tenir-lo implementat per poder operar en modalitat NO VERI*FACTU i activar-lo quan utilitza aquesta modalitat. Això no converteix l'alta d'una intenció UC-063 en un registre d'esdeveniment obligatori de facturació. [FAQ tècnica AEAT (desenvolupadors)](https://sede.agenciatributaria.gob.es/static_files/AEAT_Desarrolladores/EEDD/IVA/VERI-FACTU/FAQs-Desarrolladores.pdf). No s'ha acreditat aquí si la versió real del SIF de PrisMa és exclusiva o dual.
+
 Fonts externes oficials consultades el 29/10: [RD 1007/2023 consolidat](https://www.boe.es/buscar/act.php?id=BOE-A-2023-24840), [Ordre HAC/1177/2024 consolidada](https://www.boe.es/buscar/act.php?id=BOE-A-2024-22138), [FAQ AEAT registre d'esdeveniments, actualitzada 21/10/2026](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/preguntas-frecuentes/caracteristicas-requisitos-sif-registro-eventos_.html). La norma i FAQ no certifiquen la implementació local, les dates d'obligatorietat ni la modalitat real del SIF.
 
 ## 5. Estat de completitud documental i de desenvolupament
