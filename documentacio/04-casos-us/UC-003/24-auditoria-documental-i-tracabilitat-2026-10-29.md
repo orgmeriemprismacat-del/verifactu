@@ -76,7 +76,7 @@
 | #211, #156, #267, #314, #340 | CLOSED, NO MERGED | fonts històriques, **no** prova d'integració directa |
 | #976 i #856 | OPEN, NO MERGED | variants GRUP i multireceptor: documentar com a dependències de les seves UC |
 | [issue #1135](https://github.com/orgmeriemprismacat-del/verifactu/issues/1135) | OPEN | validació TEST/PRE, MySQL8, Redsys sandbox, manifests/hosting, E2E pendents |
-| issues #721, #752, #368 | consultar vigència/contingut al tancament | deltes històrics i verificació UUID; no declarar resolts per inferència |
+| issues #721, #752, #368 | **OPEN** | #721/#752: deltes de PR històriques no declarables absorbits; **#368:** verificació física de factura, pagament i assignacions quan job és PROCESSED; cap es tanca per inferència |
 
 ## 5. Auditories de coherència i discrepàncies
 
@@ -89,6 +89,7 @@
 | DOC-003-05 | Docs inicials traten callback contradictori principalment com error 409 | receptor actual captura anomalies signades conegudes i retorna REVIEW/quarantena; errors no classificats propaguen | contracte JSON detallat en aquest dossier i [26](26-fiscal-proves-i-evidencies-2026-10-29.md) |
 | DOC-003-06 | Hi ha tests escrits i resultats locals històrics | no s'ha executat PHP, MySQL ni callback a cap entorn per aquesta auditoria | no declarar PASS nou; [matriu](26-fiscal-proves-i-evidencies-2026-10-29.md) |
 | DOC-003-07 | Aplicació real SQL/flags/cron i deploy desconeguts | llista de migracions i manifests no prova host real | mantenir NO VERIFICABLE operatiu |
+| DOC-003-08 | Dos UUID de resultat poden ser strings no buits però referencialment inexistents o desvinculats | [issue #368](https://github.com/orgmeriemprismacat-del/verifactu/issues/368) **OPEN**; DDL de job sense FK a factura/payment | **PENDENT prova referencial MySQL** amb invoice, payment i assignacions; no certificar integritat econòmica global |
 
 ## 6. Matriu requisit → documentació → UML → codi → prova → estat
 
@@ -100,7 +101,7 @@
 | R04 no cobrar en HTTP i deduplicar cua | 24 §2–3 | 25 seq ingress/ER | CallbackService, QueueRepository | RedsysCallbackTest, AsyncFlowTest | IMPLEMENTAT, MySQL pendent |
 | R05 expiració, clau retirada, REVIEW | 24 §2–3 | 25 ingress/estats | callback, CallbackService, ReviewService | RedsysCallbackTest, IngressRecoveryTest | IMPLEMENTAT, E2E pendent |
 | R06 fencing claim/reaper/concurrència | 24 §2–3 | 25 worker/estats | QueueRepository, OrderCriticalSection, Worker | RedsysCallbackWorkerTest, IngressRecoveryTest | IMPLEMENTAT, dues sessions reals pendents |
-| R07 terminal únic dos UUID + status | 24 §2–3 | 25 worker/estats | Worker, Classifier, QueueRepository | run-uc003-queue-terminal-contract.php, WorkerTest | IMPLEMENTAT, DB pendent |
+| R07 terminal tècnic dos UUID + status | 24 §2–3 | 25 worker/estats | Worker, Classifier, QueueRepository | run-uc003-queue-terminal-contract.php, WorkerTest | IMPLEMENTAT; **integritat referencial #368 NO verificada** |
 | R08 release lock pre/postterminal | 24 §2–3 | 25 worker/estats | Worker | run-uc003-postterminal-release-no-db.php | IMPLEMENTAT, test històric PASS #1043 |
 | R09 liquidació comercial factura+CHARGE | 24 §2 + decisions frac | 25 worker/components | Dispatcher i handlers UC-014/015/016/002 | EndToEndSimulatedTest i tests variants | COMPARTIT; E2E no acreditat |
 | R10 recuperació postcommit i projecció WEB | 24 §2–3 | 25 worker/components | LegacySyncingProcessor + UC-047 | ingress recovery i regressions de variant | PARCIAL com a certificació global |
@@ -114,6 +115,8 @@ La columna de prova indica **existència versionada** o PASS històric expressam
 **Unitat de càlcul:** 12 blocs obligatoris, cadascun puntua 1 només si el conjunt anterior és complet, actual, coherent i traçable **en main**; parcial/desactualitzat/no verificable puntuen 0. Blocs: (1) identitat/actors **COMPLET**, (2) pre/post/flux **PARCIAL**, (3) alternatius/errors **PARCIAL**, (4) regles i I/O **PARCIAL**, (5) estats **DESACTUALITZAT**, (6) dependències **PARCIAL**, (7) API/seguretat **PARCIAL**, (8) transaccions/SQL **PARCIAL**, (9) proves/acceptació **PARCIAL**, (10) UML **DESACTUALITZAT**, (11) pont fiscal **PARCIAL**, (12) governança/separació estats **COMPLET**. **Cobertura estricta inicial: 2/12 = 16,7%.** Això no significa absència del 83,3% de fitxers: mesura *completitud actual*, no presència.
 
 **UML:** sis perspectives necessàries: cas d'ús, activitats, seqüència, estats, components/classes i ER. El document 02 conté les cinc primeres en forma històrica però **no actual**; l'ER no es troba com a diagrama específic UC-003 en el dossier revisat. [25](25-uml-vigent-2026-10-29.md) cobreix les sis com a candidata; no comptar integrada fins merge. Topologia física compartida a [ENVIRONMENTS](../../../sif/config/ENVIRONMENTS.md), sense duplicar diagrama de desplegament.
+
+**Pendent material #368:** l'existència dels camps `UUID_FACTURA` i `UUID_PAYMENT` al job i la condició de no-buits no imposen FK a `factura` i `payment_transaction`. El tancament ha d'acreditar amb consultes i proves MySQL8 que la factura existeix, que el CHARGE existeix i que les assignacions corresponen al pagament i a l'origen correctes, incloses fraccions i multiinscripció. No es canvia ara el codi ni es considera resolta la issue. Aquest pendent impedeix certificar la integritat E2E només amb el test terminal.
 
 **Límit del tancament:** els nous documents reconcilien allò inspeccionat, però la consistència de totes les variants comercials, la declaració responsable global, QA d'entorn i els documents d'altres UC s'han de revisar al seu propietari. La PR documental no acredita cap millora del codi, ni E2E, ni autoritza deploy.
 
