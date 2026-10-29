@@ -300,3 +300,21 @@ Congelar modificacions i mantenir flags OFF; restaurar còpia dels fitxers reemp
 | Paquet FTP WEB+PAY físic i ZIP reproduïble | **NO GENERATS** |
 | Preparat per transferir | **NO**, fins a gates locals i DocumentRoot WEB |
 | Desplegat, DDL, flags, Redsys, SMTP, AEAT | **NO** |
+
+## Continuació 29/10 — verificació de cobertura PHP exacta contra fitxers físics
+
+- El verificador Node del bundle recompte **tots** els `.php` reals sota
+  `web-dev/htdocs` i `pay-dev/htdocs`, incloses dependències privades PAY.
+  Exigeix coincidència exacta per host amb `php-syntax-report.json`.
+- El verificador Python de ZIP efectua la comprovació de forma independent,
+  comparant el recompte dels membres amb l'informe empaquetat (i rebutjant
+  `checked_php` no enter). Fer SHA-256 nous de tots els fitxers **no**
+  converteix un informe PHP de cobertura fals en una prova.
+- Regressions de fixture afegides en Node i Python: un informe que declara
+  2 PHP WEB + 2 PHP PAY, quan els fitxers reals són 1 + 1, s'ha de rebutjar
+  encara que l'inventari d'integritat i el checksum ZIP siguin coherents.
+- **Abast de prova:** aquestes suites verifiquen el contracte sobre dades
+  sintètiques; no substitueixen el parse PHP sobre el checkout real, la
+  construcció íntegra del ZIP o l'acceptació de WEB/PAY al hosting.
+- **Sense autorització de desplegament:** PR DRAFT / NO-GO; no FTP, DDL,
+  Redsys, càrrec, factura, SMTP, AEAT o flags.

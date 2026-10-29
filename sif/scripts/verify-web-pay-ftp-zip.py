@@ -309,6 +309,13 @@ def verify(archive: Path, extract: Path | None = None) -> dict[str, object]:
             if hasher.hexdigest() != entry_hashes[info.filename]:
                 reject("ZIP payload differs from manifest: " + info.filename)
         verify_transfer_plan(zf, manifest, entry_hashes)
+        # The parsed-PHP report must cover every actual ZIP member below the
+        # two hosted htdocs roots, including private PAY checkout dependencies.
+        staged_php_counts = {
+            host: sum(name.startswith(host + "/htdocs/") and name.lower().endswith(".php")
+                      for name in names)
+            for host in ("web-dev", "pay-dev")
+        }
         full_php = require_json(zf, "php-syntax-report.json")
         if (not isinstance(full_php, dict)
                 or full_php.get("ok") is not True
@@ -316,8 +323,9 @@ def verify(archive: Path, extract: Path | None = None) -> dict[str, object]:
                 or full_php.get("scope") != "ALL_STAGED_PHP_PARSE_ONLY_NOT_APPLICATION_EXECUTION"
                 or full_php.get("readyToActivate") is not False
                 or not isinstance(full_php.get("counts_by_host"), dict)
-                or not isinstance(full_php.get("checked_php"), int)
+                or type(full_php.get("checked_php")) is not int
                 or full_php["checked_php"] < 2
+                or full_php["counts_by_host"] != staged_php_counts
                 or full_php["counts_by_host"].get("web-dev", 0) < 1
                 or full_php["counts_by_host"].get("pay-dev", 0) < 1
                 or sum(full_php["counts_by_host"].values()) != full_php["checked_php"]

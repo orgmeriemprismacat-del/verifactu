@@ -117,6 +117,8 @@ const expectedGenerated = new Set([
   'inventory/transfer-plan.json'
 ]);
 const offlineWebSql = new Set();
+// This is measured from the actual staged tree, not trusted from a JSON report.
+const stagedPhpCounts = {'web-dev':0,'pay-dev':0};
 function checkSupport(relative) {
   if (releasePaths.has(relative) || legitSupport.has(relative) ||
       expectedGenerated.has(relative) || generatedPayPrivate.has(relative)) return;
@@ -134,6 +136,9 @@ function walk(current, prefix = '') {
     else if (dirent.isFile()) {
       if (relative === 'bundle-integrity.json') continue;
       noSensitivePath(relative);
+      for (const host of ['web-dev','pay-dev']) {
+        if (relative.startsWith(host + '/htdocs/') && /\.php$/i.test(relative)) stagedPhpCounts[host]++;
+      }
       checkSupport(relative);
       const expected = included.get(relative);
       if (!expected || sha(relative) !== expected) fail('missing or mismatched SHA-256: ' + relative);
@@ -184,6 +189,8 @@ if (allPhp.ok !== true || allPhp.php_syntax_complete !== true ||
     !Number.isSafeInteger(allPhp.counts_by_host?.['pay-dev']) ||
     allPhp.counts_by_host['web-dev'] < 1 || allPhp.counts_by_host['pay-dev'] < 1 ||
     allPhp.counts_by_host['web-dev'] + allPhp.counts_by_host['pay-dev'] !== allPhp.checked_php ||
+    allPhp.counts_by_host['web-dev'] !== stagedPhpCounts['web-dev'] ||
+    allPhp.counts_by_host['pay-dev'] !== stagedPhpCounts['pay-dev'] ||
     !Array.isArray(allPhp.syntax_errors) || allPhp.syntax_errors.length !== 0 ||
     !Array.isArray(allPhp.unsafe_files) || allPhp.unsafe_files.length !== 0) {
   fail('full staged PHP syntax inspection missing or failed');

@@ -120,6 +120,11 @@ try {
   fixture();const fakePhp=JSON.parse(read('php-syntax-report.json'));
   fakePhp.counts_by_host['pay-dev']=0;json('php-syntax-report.json',fakePhp);
   refresh();run('staged PAY PHP syntax not checked',false);
+  fixture();const fakeCoverage=JSON.parse(read('php-syntax-report.json'));
+  fakeCoverage.checked_php=4;
+  fakeCoverage.counts_by_host={'web-dev':2,'pay-dev':2};
+  json('php-syntax-report.json',fakeCoverage);refresh();
+  run('PHP coverage falsely claims extra files with resealed SHA',false);
   fixture(); const i=JSON.parse(read('bundle-integrity.json'));i.files.push(i.files[0]);json('bundle-integrity.json',i);run('duplicate SHA entry',false);
   if (process.platform !== 'win32') {
     fixture(); const d=path.join(tmp,'web-dev/htdocs/extra-link');fs.symlinkSync(path.join(tmp,web),d);run('unexpected symlink',false);

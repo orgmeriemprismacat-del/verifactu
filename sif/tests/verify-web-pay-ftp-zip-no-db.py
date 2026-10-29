@@ -224,6 +224,21 @@ def main() -> None:
         }) + "\n").encode()
         case("failed PHP lint even with new SHA hashes", lint_failed, False)
 
+        # A fully rehashed report can lie about the number of parsed PHP files.
+        # The verifier must recompute counts from the archive member paths.
+        forged_coverage = dict(baseline)
+        coverage = json.loads(forged_coverage["php-syntax-report.json"])
+        coverage["checked_php"] = 4
+        coverage["counts_by_host"] = {"web-dev": 2, "pay-dev": 2}
+        forged_coverage["php-syntax-report.json"] = (json.dumps(coverage) + "\n").encode()
+        forged_coverage["bundle-integrity.json"] = (json.dumps({
+            "sourceCommit": COMMIT, "readyToActivate": False,
+            "files": [{"path": name, "sha256": sha(body)}
+                      for name, body in sorted(forged_coverage.items())
+                      if name != "bundle-integrity.json"]
+        }) + "\n").encode()
+        case("forged PHP coverage with recomputed hashes", forged_coverage, False)
+
         names = sorted(baseline)
         case("duplicate ZIP member", baseline, False, order=names + [names[-1]])
         case("unordered ZIP", baseline, False, order=list(reversed(names)))
