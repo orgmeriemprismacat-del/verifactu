@@ -1,0 +1,58 @@
+{
+  "version": "2026-10-29",
+  "status": "PHYSICAL_DUMPS_REVIEWED_SQL_NOT_APPLIED",
+  "source_dumps": [
+    "gestio (2).sql",
+    "intranet_prisma (3).sql",
+    "web_dev (5).sql",
+    "gestio_dev (5).sql",
+    "intra_dev (2).sql",
+    "sif_dev (5).zip"
+  ],
+  "exclusions": [
+    {
+      "name": "calendari_moduls",
+      "operation": "DO_NOT_MIGRATE_DO_NOT_DROP_SOURCE"
+    },
+    {
+      "name": "model_calendaris",
+      "operation": "DO_NOT_MIGRATE_DO_NOT_DROP_SOURCE"
+    },
+    {
+      "name": "xerrades",
+      "operation": "DO_NOT_MIGRATE_DO_NOT_DROP_SOURCE"
+    }
+  ],
+  "source_routing": {
+    "gestio -> web_dev": "63 existing historical tables; exclude estat; copy by original PK only",
+    "gestio -> gestio_dev": "14 legacy admin/economic tables; exact source PK",
+    "gestio.facts_rels": "empty in supplied source; gestio_dev.legacy_facts_rels_snapshot only; never web_dev.fact_rels",
+    "intranet_prisma -> intra_dev": "11 legacy tables with matching names; exclude original apartats_ duplicate, and 2 excluded tables",
+    "intra_dev native": "6 new tables role/permission/journal/notifications; no synthetic historical rows or retroactive authorization",
+    "sif_dev": "existing ledger + current 145 main migrations, no synthetic fiscal events/AEAT/hash/charges"
+  },
+  "structural_delta_as_of_dump": {
+    "web_dev": {
+      "existing_tables": 68,
+      "code_model_missing_tables_pre_uc090": 21,
+      "missing_columns": 9
+    },
+    "gestio_dev": {
+      "existing_tables": 14,
+      "missing_staging_tables": 1
+    },
+    "intra_dev": {
+      "existing_tables": 17,
+      "original_legacy_tables": 14,
+      "legacy_common_tables": 11,
+      "missing_legacy_fields": 0
+    },
+    "sif_dev": {
+      "existing_tables": 95,
+      "old_model_missing_tables": 44,
+      "post_main_uc090_sql": 26,
+      "code_model_missing_fields_pre_uc090": 21
+    }
+  },
+  "proof_policy": "All real SQL must be derived from a frozen same-server restored snapshot, private SHA256 and information_schema, and gates. Never apply to production."
+}
