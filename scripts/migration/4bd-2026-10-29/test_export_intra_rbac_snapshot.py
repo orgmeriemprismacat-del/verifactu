@@ -137,6 +137,7 @@ class CurrentIntraRbacExport(unittest.TestCase):
     def test_physical_schema_table_columns_primary_and_types_are_required(self):
         variants=({'missing':'intra_user_role'},
                   {'missing_column':('usuaris','ROLS')},
+                   {'missing_column':('rols','ROL')},
                   {'primary_diff':'intra_apartat_permission'},
                   {'type_diff':('rols','ID')})
         for variant in variants:
@@ -168,6 +169,16 @@ class CurrentIntraRbacExport(unittest.TestCase):
                 with self.assertRaises(exporter.Stop):self.run_export(root,source)
                 self.assertFalse((root/'snapshot.json').exists())
 
+
+    def test_export_rejects_missing_or_invalid_catalog_names(self):
+        for invalid in (None,'','x'*21):
+            with self.subTest(kind=str(type(invalid))):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root=Path(tmp);source=root/'current.sql'
+                    make_dump(source,rows={'rols':[{'ID':0,'ROL':invalid}]})
+                    with self.assertRaises(exporter.Stop):
+                        self.run_export(root,source)
+                    self.assertFalse((root/'snapshot.json').exists())
 
     def test_role_rename_changes_owner_digest_without_changing_numeric_grants(self):
         with tempfile.TemporaryDirectory() as tmp:
