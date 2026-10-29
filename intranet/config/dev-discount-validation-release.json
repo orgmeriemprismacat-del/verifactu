@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "package": "INTRA_DEV_DISCOUNT_VALIDATION_OVERLAY",
+  "environment": "development",
+  "target": "existing authenticated Intranet; physical host and DocumentRoot unconfirmed",
+  "includesFullIntranet": false,
+  "requiresExistingLoginAndSession": true,
+  "deploymentAuthorized": false,
+  "activationAuthorized": false,
+  "databaseMigrationAuthorized": false,
+  "components": [
+    {
+      "id": "UC019_USOC_SECRETARIA",
+      "files": [
+        "alumnes-validar-descomptes.php",
+        "ajax/alumnes/sendMsgValidatCurosDescomptes.php",
+        "js/uc019-secretaria.js",
+        "UC019SecretaryAccess.php",
+        "SifInternalUsocClient.php"
+      ]
+    },
+    {
+      "id": "UC116_DOCUMENTARY_SECRETARIA",
+      "files": [
+        "uc116-justificants.php",
+        "ajax/uc116-justificants.php",
+        "js/uc116-secretaria.js",
+        "UC116SecretaryAccess.php",
+        "UC116SecretaryResolutionResult.php",
+        "SifInternalDiscountEvidenceClient.php",
+        "SifInternalDiscountEvidenceQueueClient.php",
+        "ajax/alumnes/uc116ResumDescompte.php",
+        "js/uc116-descompte-consulta.js",
+        "UC116DiscountSummary.php",
+        "UC116DiscountSummaryAccess.php",
+        "UC116DiscountSummaryReader.php",
+        "LegacyInvoiceReadAuthorization.php"
+      ]
+    },
+    {
+      "id": "UC020B_SENSITIVE_DISCOUNT_PROJECT",
+      "files": [
+        "validar-descomptes-sensibles.php",
+        "ajax/alumnes/requestSensitiveDiscountCase.php",
+        "ajax/alumnes/manageSensitiveDiscountEvidence.php",
+        "ajax/alumnes/projectSensitiveDiscountPrice.php",
+        "js/uc020b-price-projection.js",
+        "UC020bSecretaryEvidenceGate.php",
+        "UC020bSecretaryProjectionGate.php",
+        "SifInternalSensitiveDiscountIntakeClient.php",
+        "SifInternalUC020bProjectionClient.php"
+      ]
+    },
+    {
+      "id": "INTRANET_SHARED_AUTH_DB",
+      "files": [
+        "inc/comprovarSessio.php",
+        "ConnexioIntranet.php",
+        "ConnexioWeb.php",
+        "InvoiceReadDatabaseConnection.php",
+        "IntranetIdentityEnvironment.php",
+        "SifAuthenticatedActor.php",
+        "Text.php",
+        "Usuari.php"
+      ]
+    }
+  ],
+  "externalSourcePaths": [
+    "sif/public/api/usoc/manage.php",
+    "sif/public/api/discount-evidence/manage.php",
+    "sif/public/api/discount-evidence/queue.php",
+    "sif/public/api/discount-sensitive/intake.php",
+    "sif/public/api/discount-sensitive/projection.php",
+    "web/ajax/calcularPreu.php",
+    "web/ajax/enviarInscripcio.php",
+    "web/ajax/enviarImatgeCarnetInscripcio.php"
+  ]
+}
