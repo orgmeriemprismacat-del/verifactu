@@ -1,0 +1,123 @@
+{
+  "uc": "UC-011",
+  "date": "2026-10-29",
+  "source_scope": "frozen SQL dumps, not live or atomic across DBs",
+  "audited": {
+    "main": "bb95be488c51ab96be01252af434f083fad696b6",
+    "pr870_start": "cfb5adfa178017e00685418dac857d39f7bbca6c",
+    "pr1410": "c3e6f49816bc320294b41c1280553af3bb5d1b21"
+  },
+  "source_sha256": {
+    "gestio_dump": "291a0e8c7fb1611296e58cb126c40fc9c9660ca5fd72f1ddc8f6ae9e93a06e9f",
+    "sif_zip": "09ad0d97dfbe7ee9396a08a0eb82b5a1adf2743ec8973942dcbaddfca4ec43e9",
+    "private_legacy_csv": "4a4366304195a2ef10e205e3210f50304c363751a5b2a6fe7bf9efc60cca69ec",
+    "private_sif_origins_csv": "e25eb1de83cf7a7dd76cda072fc1a2088815ac197a8734d12d12df557fa1dc22",
+    "private_sif_rectifications_csv": "86ef63e49293262b030a7de89d0c1a62ca209766365c0fef84b76b3f90fc39b2",
+    "private_three_way_bundle": "7d0e57206e4c43032a27792cb646f3da454109aca6fbc2b9254f446bf9a80702"
+  },
+  "matched_source_blob_sha": {
+    "candidate_index": "651c21c31accfe0e5b41934cc0744371b70dd653",
+    "private_builder": "259303c9f93b441534a2a8cc0e9adc0b323f464c",
+    "python_unittest": "35362f70372fed800dbdf23c689ab9fe3c25b4ea",
+    "preview_cli": "4ec4f96aa067c15aca65f012a2810728c6c920b7",
+    "base_csv_parser": "b93be55acf1548b3bed1217f756d600a8424a0ec"
+  },
+  "data_counts": {
+    "gestio_factures": 64472,
+    "sif_historical_origins": 63977,
+    "sif_rectification_rows": 145,
+    "sif_unique_rectification_children": 143,
+    "multiple_originals_r": 2,
+    "gestio_r_total": 436,
+    "r_linked_by_source_id_uuid": 143,
+    "r_unlinked": 293,
+    "r_linked_single_parent": 141,
+    "r_linked_multiple_parents": 2,
+    "r_one_parent_candidate_only": 275,
+    "r_multiple_candidates_only": 17,
+    "r_unknown_issuer": 1,
+    "invalid_lineage_rows": 0,
+    "lineage_without_historical_origin_rows": 0
+  },
+  "observed_existing_multi_parent": [
+    {
+      "R_num": "R2022/36",
+      "R_source_id": 49947,
+      "parents": [
+        {
+          "num": "A2022/1464",
+          "source_id": 46827
+        },
+        {
+          "num": "A2022/1465",
+          "source_id": 46828
+        }
+      ],
+      "mode": "DIFERENCIES"
+    },
+    {
+      "R_num": "R2026/21",
+      "R_source_id": 62506,
+      "parents": [
+        {
+          "num": "A2025/3183",
+          "source_id": 62012
+        },
+        {
+          "num": "A2025/3192",
+          "source_id": 62022
+        }
+      ],
+      "mode": "DIFERENCIES"
+    }
+  ],
+  "local_tests": [
+    {
+      "suite": "private R CSV bundle Python unittest",
+      "passed": 12,
+      "failed": 0,
+      "exact_repository_blob": true
+    },
+    {
+      "suite": "R candidate classifier local PHP fixtures",
+      "passed": 18,
+      "failed": 0,
+      "exact_class_blob": true,
+      "runner_in_repository": false
+    },
+    {
+      "suite": "R multi-parent lineage local PHP fixtures",
+      "passed": 9,
+      "failed": 0,
+      "exact_class_blob": true,
+      "runner_in_repository": false
+    },
+    {
+      "suite": "existing student economic reconstruction no-DB",
+      "passed": 21,
+      "failed": 0,
+      "exact_repository_blob": true
+    },
+    {
+      "suite": "existing economic history batch runner no-DB",
+      "passed": 10,
+      "failed": 0,
+      "exact_repository_blob": true
+    },
+    {
+      "suite": "real dump 100-item pages",
+      "pages": 5,
+      "unique_ids": 436,
+      "skipped_ids": 0,
+      "all_ready_for_import_false": true,
+      "pagination_safe": true
+    }
+  ],
+  "real_mysql_executed": false,
+  "fiscal_writes": 0,
+  "payment_writes": 0,
+  "source_data_shared_to_github": false,
+  "claims_ledger_backfill_validated": false,
+  "production_authorized": false,
+  "merge_performed": false
+}
