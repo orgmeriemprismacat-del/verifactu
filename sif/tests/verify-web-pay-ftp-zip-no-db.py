@@ -41,21 +41,59 @@ def fixture() -> dict[str, bytes]:
         {"source": "sif/public/index.php", "destination": "pay-dev/htdocs/public/index.php",
          "sha256": sha(files["pay-dev/htdocs/public/index.php"])}
     ]
+    # The ZIP extraction test re-runs the actual Node verifier. Include the
+    # six generated private payloads and the canonical transfer ledger, not a
+    # reduced mock that could never pass the real policy.
+    generated = [
+        *[f"pay-dev/htdocs/private/{name}/.htaccess"
+          for name in ("config", "certificates", "documents", "logs", "aeat-evidence")],
+        "pay-dev/htdocs/private/checkout-release/release-manifest.json",
+    ]
+    for name in generated:
+        files[name] = (b"Require all denied\\n" if name.endswith("/.htaccess")
+                       else b"{}\\n")
+    transfer_rows = []
+    staged = [(item["destination"], item["source"], item["sha256"],
+               "VERSIONED_CODE_OR_PRIVATE_SQL") for item in release]
+    staged += [(name, None, sha(files[name]),
+                "GENERATED_PRIVATE_DENY_RULE" if name.endswith("/.htaccess")
+                else "GENERATED_PRIVATE_RELEASE_LEDGER") for name in generated]
+    for destination, source, checksum, kind in staged:
+        is_web = destination.startswith("web-dev/htdocs/")
+        subpath = destination[len("web-dev/htdocs/"):] if is_web else destination[len("pay-dev/htdocs/"):]
+        transfer_rows.append({
+            "host": "web-dev.prisma.cat" if is_web else "pay-dev.prisma.cat",
+            "relativePathUnderHostStagingRoot": subpath,
+            "sourceInBundle": destination, "sha256": checksum,
+            "bytes": len(files[destination]), "kind": kind,
+            "role": ("WEB_DOCUMENTROOT_REQUIRES_PHYSICAL_CONFIRMATION" if is_web
+                     else "PAY_PUBLIC_DOCUMENTROOT" if subpath.startswith("public/")
+                     else "PAY_PRIVATE_OUTSIDE_DOCUMENTROOT"),
+            "uploadAuthorized": False, "backupExistingFirst": True,
+            "verifyRemoteBytesAfterCopy": True, "source": source,
+        })
+    transfer_rows.sort(key=lambda row: row["sourceInBundle"])
     files["inventory/transfer-plan.json"] = (json.dumps({
+        "scope": "LOCAL_FTPS_FILE_MAPPING_NO_REMOTE_CONNECTION",
         "sourceCommit": COMMIT, "deploymentAuthorized": False, "readyToActivate": False,
         "includesSqlExecution": False, "startsWorkers": False, "configuresFlags": False,
-        "web": {"documentRoot": None, "documentRootPhysicallyConfirmed": False, "files": 1},
-        "pay": {"documentRootPhysicallyConfirmed": True, "files": 1},
-        "fileCount": 2,
-        "files": [
-            {"sourceInBundle": item["destination"], "sha256": item["sha256"],
-             "host": "web-dev.prisma.cat" if item["destination"].startswith("web-dev/")
-                     else "pay-dev.prisma.cat",
-             "uploadAuthorized": False, "backupExistingFirst": True,
-             "verifyRemoteBytesAfterCopy": True}
-            for item in release
-        ],
-    }, sort_keys=True) + "\n").encode()
+        "web": {"host": "web-dev.prisma.cat", "documentRoot": None,
+                "documentRootPhysicallyConfirmed": False,
+                "required": "Confirm actual WEB DocumentRoot before any transfer", "files": 1},
+        "pay": {"host": "pay-dev.prisma.cat",
+                "htdocsRoot": "/furanet/sites/pay-dev.prisma.cat/web/htdocs",
+                "documentRoot": "/furanet/sites/pay-dev.prisma.cat/web/htdocs/public",
+                "documentRootPhysicallyConfirmed": True, "files": 7},
+        "neverTransfer": ["configuration/**", "inventory/**", "offline-migrations/**",
+                          "runtime-secrets.ini", "*.pem", "*.key", "*.p12", "*.pfx",
+                          "*.zip", "*.sha256"],
+        "protectedRemoteData": ["private/documents/**", "private/logs/**",
+                                "private/certificates/**", "private/config/runtime-secrets.ini"],
+        "policy": "Back up existing managed paths, compare SHA, copy only listed paths, preserve unmanaged files and secrets, never remote-delete/sync, never activate from this plan",
+        "fileCount": len(transfer_rows),
+        "bytes": sum(row["bytes"] for row in transfer_rows),
+        "files": transfer_rows,
+    }, sort_keys=True) + "\\n").encode()
     files["manifest.json"] = (json.dumps({
         "environment": "development", "hosts": ["pay-dev.prisma.cat", "web-dev.prisma.cat"],
         "sourceCommit": COMMIT, "sourceWorkingTreeModified": False,
