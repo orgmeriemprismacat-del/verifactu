@@ -73,3 +73,9 @@ No incorporar PDF real, NIF, domicili fiscal, tokens HMAC, `runtime-secrets.ini`
 - [13 — Runbook operatiu](13-runbook-operatiu-i-recuperacio-2026-10-29.md).
 - [14 — Matriu Veri*Factu/SIF](14-tracabilitat-fiscal-sif-2026-10-29.md).
 - [UC-078 — renderer i custòdia](../UC-078/README.md), [UC-080 — accés documental](../UC-080/README.md) i `sif/config/ENVIRONMENTS.md`.
+
+## 5. D36-09 — Ubicació QR en PDF multipàgina (risc alt acreditat localment)
+
+**Actualització 29/10/2026:** `VerifactuFiscalPdfRenderer.php::html()` dibuixa el QR darrere dels conceptes i del total. Els registres `documentacio/05-proves-i-evidencies/UC-036/2026-10-27-local/optical.json` situen el QR de F1 multipàgina a la pàgina **6/6** (tFPDF) i **5/5** (Dompdf). La FAQ AEAT actualitzada el **21/10/2026** indica QR únic al començament de la **primera pàgina**: [font oficial](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/preguntas-frecuentes/posibilidad-remision-informacion-factura-parte-receptor.html). El BOE [Ordre HAC/1177/2024, arts.20–21](https://www.boe.es/buscar/act.php?id=BOE-A-2024-22138) remet a la seu per detalls de posició. `DEC-DOC-2026-10-12-01` accepta qualsevol pàgina, i s'ha de revisar formalment.
+
+**Estat: BLOQUEIG DE VALIDACIÓ PDF/QR PER MULTIPÀGINA**, amb evidència sintètica local; cap prova de factures ja desplegades. No queda resolt pel PASS de lectura òptica. Correcció funcional al front UC-078, seguida a [issue #1423](https://github.com/orgmeriemprismacat-del/verifactu/issues/1423); documentació detallada a [18 — QR primera pàgina](18-incidencia-qr-primera-pagina-2026-10-29.md). Aquest risc és independent de D36-01 (llegenda segons modalitat). **No tocar el renderer ni la decisió transversal en aquesta PR documental.**
