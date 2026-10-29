@@ -47,6 +47,15 @@ final class HistoricalInvoicePayloadBuilder
             $this->optionalString($input, ['payment_status', 'estat_cobrament'], 'UNKNOWN')
         );
         $this->assertPaymentStatus($payload['payment_status']);
+        // MIGRACIO is the provenance of the historical invoice, not proof
+        // of a bank payment or allocation. The only safe initial collection
+        // state is UNKNOWN; verified financial movements are reconciled by
+        // the canonical payment workflow, not fabricated here.
+        if ($payload['payment_status'] !== 'UNKNOWN') {
+            throw SifException::validation(
+                'Historical import cannot assert paid, pending, refunded or partial financial status without payment reconciliation'
+            );
+        }
         $payload['legacy_e_fact'] = $this->optionalFlag(
             $input,
             ['legacy_e_fact', 'e_fact', 'E_FACT'],
