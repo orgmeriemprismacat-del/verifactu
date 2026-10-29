@@ -188,90 +188,203 @@ def analyze(data, allow_partial=False):
     return summary, missing, source_rows
 
 
+def _sql_id(column):
+    return chr(96) + column + chr(96)
+
+
+def _sql_scalar(value):
+    if isinstance(value, int) and not isinstance(value, bool):
+        return str(value)
+    if isinstance(value, str) and value in VALID_PERMISSIONS:
+        return "'" + value + "'"
+    raise ReviewRequired("Unsafe RBAC SQL scalar")
+
+
+def _sql_equal(column, value, qualifier=""):
+    field = qualifier + _sql_id(column)
+    if value is None:
+        return field + " IS NULL"
+    if isinstance(value, str):
+        # NULL and empty text do NOT have the same fingerprint.
+        digest = hashlib.sha256(value.encode("utf-8")).hexdigest()
+        return "(" + field + " IS NOT NULL AND SHA2(" + field + ",256)='" + digest + "')"
+    return field + "=" + _sql_scalar(value)
+
+
+def _source_and_grants_gate(data):
+    """Compare the whole source/target snapshot; counts alone do not suffice."""
+    columns = {
+        "rols": ("ID",),
+        "usuaris": ("ID", "ROLS"),
+        "apartats": ("ID", "ROLS_VISUALITZAR", "ROLS_EDITAR", "ROLS_ENVIAR_MSG"),
+        "funcionalitats": ("ID", "ROLS"),
+        "intra_user_role": ("USUARI_ID", "ROL_ID"),
+        "intra_apartat_permission": ("ROL_ID", "APARTAT_ID", "PERMISSION"),
+        "intra_role_permission": ("ROL_ID", "FUNCIONALITAT_ID", "PERMISSION"),
+    }
+    checks = []
+    for table in SOURCE_NAMES + TARGET_NAMES:
+        qualified = _sql_id("intra_dev") + "." + _sql_id(table)
+        checks.append("(SELECT COUNT(*) FROM " + qualified + ")=" + str(len(data[table])))
+        for row in data[table]:
+            where = " AND ".join(_sql_equal(col, row[col]) for col in columns[table])
+            checks.append("EXISTS (SELECT 1 FROM " + qualified + " WHERE " + where + ")")
+    return "\n  AND ".join(checks)
+
+
+def _planned_post_state(data, missing, include_function):
+    result = {"schema": "intra_dev"}
+    for table in SOURCE_NAMES + TARGET_NAMES:
+        result[table] = [record.copy() for record in data[table]]
+    for table in TARGET_NAMES:
+        if table == "intra_role_permission" and not include_function:
+            continue
+        for record in missing[table]:
+            result[table].append(dict(zip(PRIMARY[table], record)))
+    return result
+
+
+def require_fresh_snapshot(reviewed, fresh, *, allow_partial=False):
+    """Offline reexport comparison; never a claim of live concurrency locking."""
+    old = analyze(reviewed, allow_partial=allow_partial)[0]["snapshot_sha256"]
+    now = analyze(fresh, allow_partial=allow_partial)[0]["snapshot_sha256"]
+    if not hmac.compare_digest(old, now):
+        raise ReviewRequired("CURRENT_TARGET_CHANGED_SINCE_REVIEW")
+    return old
+
+
 def sql_statement(name, record, source_rows):
-    # Recheck each source field *by exact SHA2* at execution; no values/PII in SQL.
     if name == "intra_user_role":
         user_id, role_id = record
-        source = source_rows["usuaris"][user_id]
-        table, key, column, data = "usuaris", user_id, "ROLS", source.get("ROLS")
-        columns = ("USUARI_ID", "ROL_ID")
-        values = (user_id, role_id)
+        source_table, source_id, field = "usuaris", user_id, "ROLS"
     elif name == "intra_role_permission":
         role_id, function_id, permission = record
-        source = source_rows["funcionalitats"][function_id]
-        table, key, column, data = "funcionalitats", function_id, "ROLS", source.get("ROLS")
-        columns = ("ROL_ID", "FUNCIONALITAT_ID", "PERMISSION")
-        values = (role_id, function_id, permission)
-    else:
+        source_table, source_id, field = "funcionalitats", function_id, "ROLS"
+    elif name == "intra_apartat_permission":
         role_id, apartat_id, permission = record
-        source = source_rows["apartats"][apartat_id]
+        source_table, source_id = "apartats", apartat_id
         field = {v: k for k, v in APARTAT_FIELDS.items()}[permission]
-        table, key, column, data = "apartats", apartat_id, field, source.get(field)
-        columns = ("ROL_ID", "APARTAT_ID", "PERMISSION")
-        values = (role_id, apartat_id, permission)
-    digest = hashlib.sha256((data or "").encode("utf-8")).hexdigest()
-    col_sql = ", ".join(f"`{c}`" for c in columns)
-    val_sql = ", ".join("'" + v + "'" if isinstance(v, str) else str(v) for v in values)
-    cond = " AND ".join(f"`{c}`=" + ("'" + v + "'" if isinstance(v, str) else str(v)) for c, v in zip(columns, values))
-    return (f"INSERT INTO `intra_dev`.`{name}` ({col_sql})\n"
-            f"SELECT {val_sql} FROM DUAL\n"
-            f"WHERE EXISTS (SELECT 1 FROM `intra_dev`.`{table}` src\n"
-            f"              JOIN `intra_dev`.`rols` r ON r.`ID`={record[1] if name=='intra_user_role' else record[0]}\n"
-            f"              WHERE src.`ID`={key} AND SHA2(COALESCE(src.`{column}`,''),256)='{digest}')\n"
-            f"  AND NOT EXISTS (SELECT 1 FROM `intra_dev`.`{name}` WHERE {cond});")
+    else:
+        raise ReviewRequired("UNAPPROVED_RBAC_RELATION")
+    column_names = PRIMARY[name]
+    cols = ", ".join(_sql_id(x) for x in column_names)
+    values = ", ".join(_sql_scalar(v) for v in record)
+    equals = " AND ".join(_sql_id(x) + "=" + _sql_scalar(v)
+                          for x, v in zip(column_names, record))
+    role_id = record[1] if name == "intra_user_role" else record[0]
+    src = _sql_id("intra_dev") + "." + _sql_id(source_table)
+    dst = _sql_id("intra_dev") + "." + _sql_id(name)
+    role_catalog = _sql_id("intra_dev") + "." + _sql_id("rols")
+    source_acl = _sql_equal(field, source_rows[source_table][source_id][field], "src.")
+    return ("INSERT INTO " + dst + " (" + cols + ")\n"
+            "SELECT " + values + " FROM DUAL\n"
+            "WHERE @rbac_snapshot_ok = 1 AND EXISTS (SELECT 1 FROM " + src + " src\n"
+            " JOIN " + role_catalog + " r ON r." + _sql_id("ID") + "=" + str(role_id) + "\n"
+            " WHERE src." + _sql_id("ID") + "=" + str(source_id) + " AND " + source_acl + ")\n"
+            "AND NOT EXISTS (SELECT 1 FROM " + dst + " WHERE " + equals + ");")
 
 
-def generate_sql(missing, source_rows, digest):
-    lines = ["-- PRIVATE DATA MIGRATION: verified snapshot SHA256: " + digest,
-             "-- Review/backup first. Only missing role links; never modifies legacy ACLs.",
-             "-- STOP if any row was not inserted as expected; rerun preview on fresh source.",
-             "USE `intra_dev`;", "START TRANSACTION;"]
-    for name in TARGET_NAMES:
-        for record in missing[name]:
-            lines.append(sql_statement(name, record, source_rows))
-    # Safe by default: phpMyAdmin import of the generated file cannot commit grants.
-    lines.extend(["ROLLBACK;", "-- MANUAL REVIEW: replace ROLLBACK with COMMIT only after live gates pass.",
-                  "-- Re-extract snapshot and rerun preview: expected missing_rows all ZERO."])
+def generate_sql(missing, source_rows, digest, snapshot, *, include_function_read_candidate=False):
+    """ROLLBACK-only SQL review simulation; no permission execution path."""
+    if not isinstance(digest, str) or not re.fullmatch("[a-f0-9]{64}", digest):
+        raise ReviewRequired("INVALID_REVIEW_DIGEST")
+    summary, actual_missing, actual_sources = analyze(snapshot, allow_partial=True)
+    if digest != summary["snapshot_sha256"] or missing != actual_missing or source_rows != actual_sources:
+        raise ReviewRequired("CANDIDATE_INPUT_NOT_MATCHING_SNAPSHOT")
+    selected = {
+        name: records for name, records in missing.items()
+        if include_function_read_candidate or name != "intra_role_permission"
+    }
+    expected_count = sum(len(rows) for rows in selected.values())
+    post = _planned_post_state(snapshot, missing, include_function_read_candidate)
+    lines = [
+        "-- PRIVATE REVIEW ONLY: NEVER APPLY OR SUBSTITUTE ROLLBACK FOR COMMIT.",
+        "-- Functional READ is an unapproved candidate; unknown ACLs remain REVIEW.",
+        "-- SQL produces a simulation report; it cannot certify actual grants.",
+        "-- Snapshot SHA256: " + digest,
+        "USE " + _sql_id("intra_dev") + ";",
+        "SET NAMES utf8mb4;",
+        "START TRANSACTION;",
+        "SET @rbac_snapshot_ok := (" + _source_and_grants_gate(snapshot) + ");",
+        "SET @rbac_inserted := 0;",
+        "SET @rbac_unexpected_zero := 0;",
+        "SET @rbac_unexpected_multiple := 0;",
+    ]
+    for table in TARGET_NAMES:
+        for key in selected.get(table, []):
+            lines.extend([
+                sql_statement(table, key, source_rows),
+                "SET @rbac_last_row_count := ROW_COUNT();",
+                "SET @rbac_inserted := @rbac_inserted + IF(@rbac_last_row_count=1,1,0);",
+                "SET @rbac_unexpected_zero := @rbac_unexpected_zero + IF(@rbac_last_row_count=0,1,0);",
+                "SET @rbac_unexpected_multiple := @rbac_unexpected_multiple + IF(@rbac_last_row_count NOT IN (0,1),1,0);",
+            ])
+    lines.extend([
+        "SET @rbac_post_snapshot_ok := (" + _source_and_grants_gate(post) + ");",
+        "SELECT CASE WHEN @rbac_snapshot_ok<>1 THEN 'REVIEW_SNAPSHOT_DRIFT' "
+        "WHEN @rbac_inserted<>" + str(expected_count) +
+        " OR @rbac_unexpected_zero<>0 OR @rbac_unexpected_multiple<>0 THEN 'REVIEW_INSERT_COUNT' "
+        "WHEN @rbac_post_snapshot_ok<>1 THEN 'REVIEW_POST_SNAPSHOT' "
+        "WHEN " + str(int(bool(summary["ambiguous_field_count"]))) +
+        "=1 THEN 'REVIEW_UNKNOWN_LEGACY_ACL' "
+        "WHEN " + str(int(bool(summary["missing_rows"]["intra_role_permission"]))) +
+        "=1 THEN 'REVIEW_UNAPPROVED_FUNCTION_READ' "
+        "ELSE 'SIMULATED_ONLY_ROLLBACK_NOT_APPLIED' END AS simulation_status, "
+        "@rbac_inserted AS inserted_for_simulation, " + str(expected_count) +
+        " AS expected_insertions, @rbac_unexpected_zero AS zero_insertions_require_review, "
+        "@rbac_unexpected_multiple AS invalid_insertions_require_review;",
+        "ROLLBACK;",
+        "-- Do not manually replace ROLLBACK with COMMIT.",
+        "-- A future controlled apply requires new recorded semantic authority,",
+        "-- writer quiescence, physical target proof, exact postflight and consumer tests.",
+    ])
     return "\n\n".join(lines) + "\n"
 
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--input", required=True, help="PRIVATE JSON snapshot from readonly SQL")
-    p.add_argument("--report", help="Private aggregate report path (default: stdout)")
-    p.add_argument("--emit-sql", help="Emit missing-only reviewed INSERT file (never execute)")
-    p.add_argument("--approve-sha256", default="", help="Exact SHA256 printed in preview")
-    p.add_argument("--partial-known-only", action="store_true",
-                   help="Retain only verified role tokens; report anomalies; no role inventions")
-    p.add_argument("--approve-partial-known", action="store_true",
-                   help="Explicit confirmation when emitting partial-known candidate SQL")
+    p.add_argument("--input", required=True, help="PRIVATE current INTRA target snapshot")
+    p.add_argument("--report", help="Private review report")
+    p.add_argument("--emit-sql", help="Rollback-only review SQL, never for live application")
+    p.add_argument("--approve-sha256", default="", help="Preview digest; not permissions approval")
+    p.add_argument("--partial-known-only", action="store_true", help="Unknown roles remain REVIEW")
+    p.add_argument("--approve-partial-known", action="store_true", help="Partial proposal acknowledgement")
+    p.add_argument("--include-function-read-candidate", action="store_true",
+                   help="Include unapproved READ hypothesis in ROLLBACK simulation")
     p.add_argument("--approve-function-read", action="store_true",
-                   help="Acknowledge READ semantics of funcionalitats.ROLS")
+                   help="Legacy alias, NOT a recorded semantic approval")
+    p.add_argument("--compare-current", help="Second private current-target export; refuse drift")
     a = p.parse_args(argv)
     try:
-        outputs=[private_io.outside(Path(p)) for p in (a.report,a.emit_sql) if p]
-        if len(outputs)!=len(set(outputs)) or any(p.exists() for p in outputs):
-            raise ReviewRequired('PRIVATE_OUTPUT_EXISTS_OR_ALIASED')
+        outputs = [private_io.outside(Path(x)) for x in (a.report,a.emit_sql) if x]
+        if len(outputs) != len(set(outputs)) or any(path.exists() for path in outputs):
+            raise ReviewRequired("PRIVATE_OUTPUT_EXISTS_OR_ALIASED")
         data = load_snapshot(a.input)
-        summary, missing, rows = analyze(data, allow_partial=a.partial_known_only)
+        report, missing, source_rows = analyze(data, allow_partial=a.partial_known_only)
+        if a.compare_current:
+            require_fresh_snapshot(data, load_snapshot(a.compare_current),
+                                   allow_partial=a.partial_known_only)
+            report["current_snapshot_checked_same"] = True
         if a.emit_sql:
-            if not all(data[name] for name in ("rols", "usuaris", "apartats", "funcionalitats")):
-                raise ReviewRequired("Cannot emit SQL before legacy roles/users/menus/functions are populated")
-            if (a.approve_sha256 != summary["snapshot_sha256"] or not a.approve_function_read
-                or (a.partial_known_only and not a.approve_partial_known)) :
-                raise ReviewRequired("SQL emission requires matching digest AND explicit function permission review")
-            private_io.write(Path(a.emit_sql),generate_sql(missing, rows, summary["snapshot_sha256"]))
-            summary["mode"] = "REVIEWED_SQL_GENERATED_NOT_EXECUTED"
-        report = json.dumps(summary, ensure_ascii=False, indent=2) + "\n"
+            if not all(data[name] for name in SOURCE_NAMES):
+                raise ReviewRequired("BASE_CATALOGS_NOT_POPULATED")
+            if a.approve_sha256 != report["snapshot_sha256"] or (
+                a.partial_known_only and not a.approve_partial_known
+            ):
+                raise ReviewRequired("REVIEWED_SNAPSHOT_REQUIRED")
+            include_function = a.approve_function_read or a.include_function_read_candidate
+            private_io.write(Path(a.emit_sql),
+                generate_sql(missing, source_rows, report["snapshot_sha256"], data,
+                             include_function_read_candidate=include_function))
+            report["mode"] = "ROLLBACK_ONLY_REVIEW_SQL_NOT_EXECUTED"
+            report["function_read_candidates_included_in_simulation"] = bool(include_function)
         if a.report:
-            private_io.write(Path(a.report),report)
+            private_io.write(Path(a.report), json.dumps(report, ensure_ascii=False, indent=2) + "\n")
         else:
-            # Per-person review resources stay in an explicitly private report.
-            public={key:value for key,value in summary.items() if key!='ambiguous_field_review'}
-            print(json.dumps(public,ensure_ascii=False,indent=2))
+            public = {k:v for k,v in report.items() if k != "ambiguous_field_review"}
+            print(json.dumps(public, ensure_ascii=False, indent=2))
         return 0
-    except (ReviewRequired, ValueError, OSError, json.JSONDecodeError) as exc:
-        # Never print record contents, passwords or complete input paths.
+    except (ReviewRequired, ValueError, OSError, json.JSONDecodeError, KeyError, TypeError):
         print("NO-GO: RBAC_REVIEW_REQUIRED", file=sys.stderr)
         return 2
 
