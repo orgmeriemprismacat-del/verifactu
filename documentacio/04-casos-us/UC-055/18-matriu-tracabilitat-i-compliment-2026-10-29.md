@@ -127,6 +127,6 @@ La documentació de projecte no pot donar per satisfetes obligacions de **regist
 
 - **Desenvolupament UC-055:** nucli implementat a main segons els paths i merges confirmats; el consumidor `before-payment-document.php` roman inactiu per 503 inicial.
 - **Documentació integrada a main, abans d'aquesta PR:** **PARCIAL** (5/14 ítems documentals complets amb el criteri §1).
-- **Documentació preparada en aquesta branca:** fitxa funcional/UML actuals (17) + matriu de traçabilitat, proves i fiscalitat (18); **PENDENT D'INTEGRACIÓ I REVISIÓ**. No s'ha reexecutat cap suite.
+- **Documentació preparada en aquesta branca:** fitxa funcional i UML (17), matriu de traçabilitat i fiscalitat (18), contractes API/CLI (19), runbook de QA i operació (20) i inventari de components per a declaració global + preflight d'esquema (21). **PENDENT D'INTEGRACIÓ I REVISIÓ**. No s'ha reexecutat cap suite ni aplicat DDL.
 - **Tancament global de proves/operació:** NO VERIFICAT; #1087 obert, #696 ajornat, no deploy ni canvi de flag.
 - **Per a COMPLETA documental:** revisar i integrar el **conjunt de documents UC-055/17–21**, garantir enllaços des del README, revalidar coherència amb `main` al SHA del merge, preservar referències compartides i corregir qualsevol desfasament detectat. La verificació funcional i la signatura del SIF són portes **independents**.
