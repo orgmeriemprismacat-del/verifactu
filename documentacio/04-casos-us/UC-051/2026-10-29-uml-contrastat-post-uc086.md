@@ -1,0 +1,250 @@
+# UC-051 — UML i diagrames contrastats després d'UC-086
+
+**Tall de codi:** main@6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7 (29/10/2026).
+**Estat:** diagrames DOCUMENTALS en candidata de PR; no es presenten com a validació executable ni com a model de dades desplegat.
+**Fitxa de traçabilitat:** [Auditoria documental i matriu de cobertura](2026-10-29-auditoria-documental-traçabilitat-post-uc086.md).
+**Regla:** s'utilitzen els noms de classes i taules existents, separant el receptor UC-051, el worker UC-003/052, el ledger d'auditoria UC-086 i el guard de revocació UC-013.
+
+## 1. Abast i justificació
+
+La UC-051 és una frontera de seguretat i traçabilitat distribuïda en **dues fases de custòdia/operació i processos de cua**, de manera que són necessaris cinc diagrames específics: activitat, seqüència, estats, components i dades. El diagrama d'actors i límits de casos d'ús es comparteix amb UC-003/052/063 i no cal duplicar-lo; el desplegament segueix l'arquitectura PAY/SIF transversal. Les relacions a la figura ER són **lògiques, no afirmacions de claus foranes físicament instal·lades**.
+
+El [UML antic pendent de validació](../../../documentacio-pendent-validacio/07-uml-integrat/uc-051-callback-redsys-anomal.md) està obsolet respecte de la caducitat comprovada, la quarantena de journal i la instrumentació UC-086 del 26/10. No es modifica, destrueix ni promociona mecànicament.
+
+## 2. Diagrama d'activitat: notificació, alternatives i errors
+
+~~~mermaid
+flowchart TD
+    A([Redsys envia callback]) --> B{Mètode POST?}
+    B -- No --> X405[405 i sortida]
+    B -- Sí --> C{Envelope i límits vàlids?}
+    C -- No --> X4[Rebuig 4xx sense evidència de confiança]
+    C -- Sí --> D{MAC V1/V2 validada?}
+    D -- No --> X4
+    D -- Sí --> E[Lock crític per DS_ORDER]
+    E --> F[archiveVerified: COMMIT independent de rebut signat]
+    F --> G{Clau V1 retirada o journal REVIEW_REQUIRED?}
+    G -- Sí --> Q1[markReview: COMMIT propi REVIEW_REQUIRED]
+    Q1 --> Q2[Reutilitzar o reparar incident amb auditoria UC-086]
+    Q2 --> QR[Retornar REVIEW; cap feina fiscal nova]
+    G -- No --> H[PaymentActionGateway: transacció d'auditoria UC-086]
+    H --> I{Intenció / notificació coherents?}
+    I -- No; error tipificat --> Q1
+    I -- Error d'infraestructura --> XE[500 sanejat; conservar custòdia]
+    I -- Sí --> J{Resultat del banc i estat?}
+    J -- Denegat --> K[redsys_notifications ERROR; cap job]
+    J -- Primera autorització no PENDING o expirada --> L[Notificació REVIEW i incident canònic]
+    L --> M[markReview journal]
+    M --> QR
+    J -- Duplicat equivalent --> N[Consultar job existent; mai recrear-lo]
+    J -- Primera autorització vigent --> O[Notificació VALIDATED i enqueue únic]
+    K --> R[Alliberar lock]
+    N --> R
+    O --> R
+    QR --> R
+    R --> Z([Resposta JSON única si alliberament reeixit])
+    XE --> R
+~~~
+
+**Lectura:** una signatura correcta no autoritza per si sola factura, pagament, devolució ni cua AEAT. Els errors d'entrada malformada s'aturen abans de la custòdia de confiança. L'estat REVIEW imposa conciliació separada. L'excepció 405 del mètode no POST s'emet abans de la infraestructura JSON del callback.
+
+## 3. Diagrama de seqüència: commits independents i auditoria
+
+~~~mermaid
+sequenceDiagram
+    autonumber
+    actor Redsys
+    participant API as callback.php PAY
+    participant V as RedsysSignatureValidator
+    participant Lock as RedsysOrderCriticalSection
+    participant J as RedsysSignedCallbackEvidenceRepository
+    participant GW as PaymentActionGateway UC-086
+    participant S as RedsysCallbackService
+    participant Q as RedsysCallbackQueueRepository
+    participant R as RedsysSignedCallbackReviewService
+    participant DB as SIF MySQL
+    participant Worker as Worker UC-003/052
+
+    Redsys->>API: POST Ds_*
+    API->>API: Validar tipus/mida i POST
+    API->>V: decodeAndVerify
+    V-->>API: DS_ORDER, MAC validada i identitat
+    API->>Lock: acquire(DS_ORDER)
+    API->>J: archiveVerified(payload, retiredKey)
+    J->>DB: BEGIN; INSERT/lectura 1062; COMMIT
+    J-->>API: CAPTURED o REVIEW_REQUIRED
+    alt Clau retirada o evidència ja en REVIEW
+        API->>R: quarantine(ordre, hash, motiu)
+        R->>DB: BEGIN; markReview; COMMIT propi
+        R->>GW: Registre audit d'intent i resultat
+        GW->>DB: Incident canònic o reparació idempotent + terminal
+        R-->>API: REVIEW sense cua
+    else Primera entrada ordinària
+        API->>GW: run(context, funció transaccional)
+        GW->>S: receiveAuthorizedCallbackInTransaction
+        S->>DB: SELECT intenció + notificació FOR UPDATE
+        alt Autorització vigent PENDING
+            S->>DB: INSERT notificació VALIDATED
+            S->>Q: enqueue únic
+            Q->>DB: INSERT job
+        else Denegació bancària
+            S->>DB: INSERT notificació ERROR
+        else Autorització tardana/no PENDING
+            S->>DB: Notificació REVIEW + incident canònic
+        else Duplicat coherent
+            S->>Q: findByNotificationId (no reenqueue)
+        else Desajust / contradicció tipificada
+            S--xGW: SifException / rollback fase canònica
+        end
+        GW->>DB: COMMIT o rollback transaccional
+        alt Conflicte tipificat rescatat per API
+            API->>R: quarantine en transaccions pròpies
+        else Resultat REVIEW de la fase canònica
+            API->>J: markReview
+        end
+    end
+    API->>Lock: release
+    API-->>Redsys: Un únic JSON o error sanejat
+    Note over Q,Worker: Només un job VALIDATED permet el consum posterior
+    Worker->>DB: assertWorkerMaySettle: revisió/revocació UC-013
+    Note over Worker,DB: CHARGE, factura, AEAT i PDF pertanyen a altres UC; no verificats aquí
+~~~
+
+**Precisió:** el canvi a UC-086 del 26/10 afecta callback.php, RedsysCallbackService i RedsysSignedCallbackReviewService. El journal signat conserva el commit separat encara que la segona fase falli. El diagrama mostra el camí conceptual del worker, no un test E2E observat.
+
+## 4. Diagrama d'estats: dues persistències diferents
+
+~~~mermaid
+stateDiagram-v2
+    state "Custòdia signada" as Custodia {
+        [*] --> CAPTURED: Evidència MAC validada
+        CAPTURED --> REVIEW_REQUIRED: marca de quarantena
+        REVIEW_REQUIRED --> REVIEW_REQUIRED: replay idempotent/reparació
+        CAPTURED --> CAPTURED: replay del mateix hash
+    }
+
+    state "Notificació Redsys" as Notificacio {
+        [*] --> VALIDATED: Primera autorització PENDING vigent
+        [*] --> ERROR: Denegació bancària
+        [*] --> REVIEW: Autorització tardana/no PENDING
+        VALIDATED --> VALIDATED: Replay equivalent, job conservat
+        ERROR --> ERROR: Replay equivalent
+        REVIEW --> REVIEW: Replay equivalent sense nou job
+    }
+~~~
+
+No són dues màquines lligades per una FK obligatòria. Un callback signat amb journal CAPTURED pot trobar la seva notificació REVIEW i marcar el journal després. El cas de clau V1 retirada pot quedar en REVIEW_REQUIRED sense notificació canònica. Un callback contradictori **no** és una transició vàlida cap a una notificació nova: es conserva evidència i es tracta en quarantena. DUPLICATE és una **qualificació/resposta**, no l'estat persistent de la notificació. L'estat PROCESSED és del job de cua, no del rebut bancari.
+
+## 5. Diagrama de components i responsabilitats
+
+~~~mermaid
+flowchart LR
+    Redsys[Redsys] --> API[PAY: public/api/redsys/callback.php]
+    API --> Validator[RedsysSignatureValidator]
+    API --> OrderLock[RedsysOrderCriticalSection]
+    API --> Evidence[RedsysSignedCallbackEvidenceRepository]
+    API --> GW[PaymentActionGateway UC-086]
+    API --> Review[RedsysSignedCallbackReviewService]
+    GW --> Callback[RedsysCallbackService]
+    Callback --> IntentRepo[RedsysPaymentIntentRepository]
+    Callback --> NotificationRepo[RedsysNotificationRepository]
+    Callback --> IncidentRepo[IncidentRepository]
+    Callback --> QueueRepo[RedsysCallbackQueueRepository]
+    Review --> Evidence
+    Review --> IncidentRepo
+    Review --> GW
+    QueueRepo -. downstream .-> Worker[RedsysCallbackWorker UC-003/052]
+    Worker --> Fence[assertWorkerMaySettle UC-013]
+    Worker -. autoritzat i validat .-> Financial[Handlers econòmics / SIF fiscal altres UC]
+
+    subgraph SQL[SIF MySQL privat]
+        IntentTable[redsys_payment_intent]
+        NotificationTable[redsys_notifications]
+        EvidenceTable[redsys_signed_callback_evidence]
+        QueueTable[redsys_callback_queue]
+        IncidentTable[errors_verifactu]
+        AuditTable[payment_action_event]
+    end
+
+    IntentRepo --> IntentTable
+    NotificationRepo --> NotificationTable
+    Evidence --> EvidenceTable
+    QueueRepo --> QueueTable
+    IncidentRepo --> IncidentTable
+    GW --> AuditTable
+~~~
+
+WEB i INTRANET són canals de negoci i consultes d'altres UC, **no participants que puguin signar o recrear una notificació Redsys**. Les respostes documentades d'aquest callback no constitueixen una confirmació de liquidació del worker.
+
+## 6. Diagrama ER lògic de les taules implicades
+
+~~~mermaid
+erDiagram
+    REDSYS_PAYMENT_INTENT {
+        char36 UUID_INTENT PK
+        varchar DS_ORDER UK
+        int IDPAG
+        varchar SOURCE_TYPE
+        varchar SOURCE_ID
+        decimal EXPECTED_AMOUNT
+        varchar STATUS
+        datetime EXPIRES_AT
+    }
+    REDSYS_NOTIFICATIONS {
+        bigint ID PK
+        varchar DS_ORDER
+        decimal IMPORT
+        varchar RESPONSE_CODE
+        varchar STATUS
+        varchar SIGNATURE_VERSION
+        char64 PAYLOAD_HASH
+    }
+    REDSYS_SIGNED_CALLBACK_EVIDENCE {
+        bigint ID PK
+        varchar DS_ORDER
+        char64 PAYLOAD_HASH
+        json SIGNED_PAYLOAD_JSON
+        varchar STATUS
+    }
+    REDSYS_CALLBACK_QUEUE {
+        bigint ID PK
+        bigint NOTIFICATION_ID
+        char36 UUID_INTENT
+        varchar STATUS
+        int ATTEMPTS
+    }
+    ERRORS_VERIFACTU {
+        varchar IDEMPOTENCY_KEY
+        varchar SOURCE_TYPE
+        varchar SOURCE_ID
+        varchar TIPUS_INCIDENCIA
+    }
+    PAYMENT_ACTION_EVENT {
+        varchar REQUEST_ID
+        varchar CORRELATION_ID
+        varchar STATUS
+    }
+    REDSYS_PAYMENT_INTENT ||--o{ REDSYS_NOTIFICATIONS : "DS_ORDER logic"
+    REDSYS_PAYMENT_INTENT ||--o{ REDSYS_SIGNED_CALLBACK_EVIDENCE : "DS_ORDER logic"
+    REDSYS_NOTIFICATIONS ||--o| REDSYS_CALLBACK_QUEUE : "notification ID"
+    REDSYS_NOTIFICATIONS ||--o{ ERRORS_VERIFACTU : "incident correlation logic"
+    REDSYS_PAYMENT_INTENT ||--o{ PAYMENT_ACTION_EVENT : "order/correlation logic"
+~~~
+
+**No inferir DDL:** claus i tipus de les dues últimes entitats (ERRORS_VERIFACTU, PAYMENT_ACTION_EVENT) són una **representació conceptual parcial, no un esquema físic certificat**. En particular, els enllaços de DS_ORDER, notificació, incidència i auditoria poden ser **correlacions aplicatives, sense FK SQL**; no crear cap migració ni índex a partir del dibuix. Consulteu els SQL reals dels repositoris i migracions. El model inclou la custòdia d'una ordre desconeguda que, per definició, pot no tenir una fila d'intenció compatible.
+
+## 7. Validació, dependències i límits documentals
+
+| Diagrama | Necessari | Estat a main en el tall | Acció |
+| --- | --- | --- | --- |
+| Activitat | Sí | UML antic no canònic/desactualitzat | Preparat aquí, provar renderització després d'integració |
+| Seqüència | Sí | UML antic no reflecteix UC-086 | Preparat aquí, revisar amb UC-003/052/086 |
+| Estats | Sí | Descripció parcial, sense model contrastat del journal | Preparat aquí, provar casos REVIEW i retry |
+| Components | Sí | Descripció textual disseminada | Preparat aquí, revisar classes realment actives |
+| ER lògic | Sí | Migracions disponibles i model SIF compartit | Preparat aquí, mai substituir DDL |
+| Casos d'ús | Reutilitzar | Enllaços UC-003/052/063 i UML històric | No duplicar; revisar el model compartit |
+| Desplegament | No propi | Arquitectura PAY general / manifest | No duplicar el desplegament comú |
+
+**Tests existents NO reexecutats en aquest treball:** suites UC-051 offline, run-redsys-callback-review-tests.php amb BD segregada, contracte del manifest i #1085. Evidència històrica 120/120 PHP dels blobs de 17/10 i 25/25 de la PR #1158 pendent: no certifiquen aquest SHA actual.
+
+**GO/NO-GO:** aquests diagrames són documentació en una branca específica; fins que es revisin i fusionin són **NOMÉS EN PR**, no UML integrat a main. Les proves bancàries, MySQL8, concurrència, host i PRE/PROD segueixen **NO VERIFICADES**. No hi ha cap canvi de PHP, JavaScript, SQL, dades operatives, flags ni desplegament.
