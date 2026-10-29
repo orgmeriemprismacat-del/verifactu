@@ -98,6 +98,30 @@ $run('duplicate-rectification-origin-blocked', static function () use ($ordinary
     $assert([$sif, $present, $present], [$ordinary, $rectification],
         'RECTIFICATION_DUPLICATE_SIF_ORIGIN_REVIEW');
 });
+$run('duplicate-R-IDs-block-exclusive-pagination', static function () use (
+    $index, $ordinary, $rectification, $sif
+): void {
+    $copy = $rectification;
+    $third = $rectification; $third['id'] = 12;
+    $report = $index->inspect([$ordinary,$rectification,$copy,$third],[$sif],0,1);
+    if ($report['pagination_safe'] !== false
+        || $report['next_after_id'] !== null
+        || $report['pagination_issue'] !== 'INVALID_OR_DUPLICATE_R_SOURCE_ID'
+        || $report['ready_for_import'] !== false) {
+        throw new RuntimeException('Duplicate source ID silently paginated');
+    }
+});
+$run('invalid-R-source-ID-blocks-cursor', static function () use (
+    $index, $ordinary, $rectification, $sif
+): void {
+    $bad = $rectification; $bad['id'] = null;
+    $report = $index->inspect([$ordinary,$bad,$rectification],[$sif],0,1);
+    if ($report['pagination_safe'] !== false
+        || $report['next_after_id'] !== null
+        || $report['ready_for_import'] !== false) {
+        throw new RuntimeException('Invalid source ID silently paginated');
+    }
+});
 $run('no-personal-fields-in-output', static function () use ($index, $ordinary, $rectification, $sif): void {
     $output = json_encode($index->inspect([$ordinary, $rectification], [$sif]), JSON_THROW_ON_ERROR);
     if (str_contains($output, 'DO-NOT-LEAK')) throw new RuntimeException('Personal fields leaked');
@@ -105,7 +129,8 @@ $run('no-personal-fields-in-output', static function () use ($index, $ordinary, 
 $run('pagination-still-review-only', static function () use ($index, $ordinary, $rectification, $sif): void {
     $second = $rectification; $second['id'] = 12;
     $first = $index->inspect([$ordinary,$rectification,$second],[$sif],0,1);
-    if ($first['returned']!==1 || $first['next_after_id']!==11 || $first['has_more']!==true) {
+    if ($first['returned']!==1 || $first['next_after_id']!==11 || $first['has_more']!==true
+        || $first['pagination_safe']!==true) {
         throw new RuntimeException('Bad page one');
     }
     $next = $index->inspect([$ordinary,$rectification,$second],[$sif],11,1);
