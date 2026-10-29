@@ -64,7 +64,7 @@ Aquesta és una **matriu de requisits**, no una certificació E2E. Les etiquetes
 
 ### Cobertura documental (criteri estricte, snapshot de main abans d'aquesta PR)
 
-Es compten **9 paquets documentals requerits** i es considera complet només si contingut, vigència, codi i navegació són coherents, no pel nombre de fitxers. Resultat: **1/9 = 11,1% complet sense reserves** (governança); 8/9 parcials o desactualitzats (fitxa funcional, contracte API, arquitectura/transacció, dades/migració, fiscal SIF, UML operatiu vigent, matriu de proves executades, traça actualitzada). **No és 11,1% de codi implementat**, ni significa absència de la resta: hi ha cobertura documental històrica/preparatòria considerable. Amb aquesta PR s'han preparat una matriu i UML nous, però **no estan integrats a main** fins a la seva eventual fusió.
+Es compten **9 paquets documentals requerits** i es considera complet només si contingut, vigència, codi i navegació són coherents, no pel nombre de fitxers. Resultat: **1/9 = 11,1% complet sense reserves** (governança); 8/9 parcials o desactualitzats (fitxa funcional, contracte API, arquitectura/transacció, dades/migració, fiscal SIF, UML operatiu vigent, matriu de proves executades, traça actualitzada). **No és 11,1% de codi implementat**, ni significa absència de la resta: hi ha cobertura documental històrica/preparatòria considerable. Amb aquesta PR s'han preparat **fitxa funcional, contractes API i d'arquitectura, persistència/migracions, matriu de proves, traçabilitat fiscal, auditoria i UML**, tots enllaçats al README UC-002. **No estan integrats a main** fins a una fusió posterior; això no converteix els resultats de proves pendents en PASS.
 
 ## 5. Abast VeriFactu i font normativa
 
@@ -73,7 +73,7 @@ Es compten **9 paquets documentals requerits** i es considera complet només si 
 - **Obligacions normatives del SIF que no s'han de duplicar per UC:** RD 1007/2023, registres d'alta/anul·lació, integritat/encadenament i conservació, QR en factura; Ordre HAC/1177/2024, XML/format/empremta/especificacions i modalitat. El registre d'esdeveniments reglamentari específic és exigible als sistemes **no VERI*FACTU**, no indistintament a tots dos modes. L'auditoria interna d'accions econòmiques segueix sent una bona decisió de traçabilitat independent d'aquesta exigència.
 - **Declaració responsable:** per producte/versió SIF del productor, no per UC; l'índex del repositori encara remet a un **esborrany pendent**. Distingir document aprovat de servei que el persisteix (`sif/src/Repository/SifDeclarationRepository.php`).
 - **Només si hi ha emissió de factura:** numeració fiscal, identificació emissor/receptor, data, exempció quan pertoqui, registre/hash, PDF/QR, custòdia, AEAT i rectificacions són responsabilitat dels serveis SIF compartits. `REFUND`, rectificativa i anul·lació fiscal no són sinònims, ni es generen automàticament per registrar un cobrament ordinari.
-- **Pendents de verificació global:** modo efectiu VERI*FACTU/no VERI*FACTU, versió real instal·lada, AEAT TEST/PRE/PROD, conservació, evidència de PDF/QR i cadena, política de reintents, declaració aprovada de versió, prova del tractament d'exempció i receptor en cada variant. No elevar aquests pendents globals a «defectes demostrats d'UC-002».
+- **Pendents de verificació global:** mode efectiu VERI*FACTU/no VERI*FACTU, versió real instal·lada, AEAT TEST/PRE/PROD, conservació, evidència de PDF/QR i cadena, política de reintents, declaració aprovada de versió, prova del tractament d'exempció i receptor en cada variant. No elevar aquests pendents globals a «defectes demostrats d'UC-002».
 
 Fonts oficials consultades el 29/10/2026:
 [RD 1007/2023 consolidat](https://www.boe.es/buscar/act.php?id=BOE-A-2023-24840),
@@ -100,10 +100,10 @@ Vegeu [diagrames operatius del SHA auditat](2026-10-29-uml-operativa-main.md): *
 
 ## 8. Pla de tancament documental (no funcional)
 
-1. **P0 documental:** incorporar aquest audit + UML 29/10 i enllaçar-los des del README. Actualitzar la capçalera i les afirmacions de #1331 **sense alterar el relat històric** del 23/10.
-2. **P1:** elaborar/validar contracte HTTP tipificat de l'Intranet sobre el consumidor real després de cutover, amb casos de 503/403/410 i política de permisos; no activar res durant la documentació.
+1. **P0 documental — PREPARAT EN AQUESTA PR:** auditoria + fitxa funcional + API + persistència + matriu proves + matriu fiscal + UML; README amb navegació i aclariment #1331, **sense alterar el relat històric** del 23/10.
+2. **P1 — CONTRACTE PREPARAT, VALIDACIÓ PENDENT:** [contracte HTTP/ACK](2026-10-29-contractes-api-i-arquitectura.md) del controlador inaccessible, amb casos 503/403/410; quan s'autoritzi el cutover, cal provar realment permisos, HMAC i codis de resposta.
 3. **P1:** adjuntar resultats reals de 24 suites, prova MySQL8/dues sessions i HTTP/CSRF/HMAC/ACK/recuperació a #1239, **només** en fase d'acceptació autoritzada.
-4. **P1:** tancar la funcionalitat i les decisions de notes/SMTP en #1237 amb la pantalla propietària; mantenir distinció respecte a rebut UC-058.
+4. **P1 — PENDENT:** tancar la funcionalitat de notes/SMTP i els detalls encara no resolts de #1237 amb la pantalla propietària; mantenir distinció respecte a rebut UC-058.
 5. **P2:** actualitzar matriu fiscal del **SIF global**, la versió real, la declaració responsable del producte i evidències AEAT/PDF/QR sense crear certificació UC-002 independent.
 6. Revisar conflictes de PR actives abans de merge. **Aquesta PR documental no retira barreres ni modifica cap comportament de facturació.**
 
