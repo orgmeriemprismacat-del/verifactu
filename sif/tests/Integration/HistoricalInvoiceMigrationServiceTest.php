@@ -55,7 +55,7 @@ final class HistoricalInvoiceMigrationServiceTest
         Assert::same(123, (int) $invoice['NUM_SEQ']);
         Assert::same('HISTORICAL', $invoice['ESTAT_FACTURA']);
         Assert::same('NO_VERIFACTU', $invoice['ESTAT_AEAT']);
-        Assert::same('PAID', $invoice['ESTAT_COBRAMENT']);
+        Assert::same('UNKNOWN', $invoice['ESTAT_COBRAMENT']);
         Assert::same('MIGRACIO', $invoice['SOURCE_CHANNEL']);
         Assert::same('HISTORIC_WEB_FACTURES', $relation['SOURCE_TYPE']);
         Assert::same(9123, (int) $relation['SOURCE_ID']);
@@ -541,7 +541,7 @@ final class HistoricalInvoiceMigrationServiceTest
         return [
             'num_visible' => 'A2024/000123',
             'issue_date' => '2024-03-15 10:00:00',
-            'payment_status' => 'PAID',
+            'payment_status' => 'UNKNOWN',
             'legacy_id' => 9123,
             'factura_relacionada' => 700,
             'visible_alumne' => 1,
