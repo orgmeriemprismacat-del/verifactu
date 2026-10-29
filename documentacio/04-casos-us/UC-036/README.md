@@ -1,5 +1,7 @@
 > **TALL CANÒNIC AUDITAT — 29/10/2026:** `main@6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7`. Implementació interna PDF/QR, worker, custòdia, descàrrega HMAC, UI i auditoria integrada al codi de `main` per #1170/#1177/#1190/#1360/#1361. Proves locals publicades, **cap validació acreditada al hosting, CI funcional, activació de flags/cron, ni desplegament**. Les PR #923 i #1183 no van fusionar directament; els seus blobs seleccionats van passar per integracions posteriors. Els paràgrafs històrics de sota queden conservats i superats on contradiuen aquest tall. La declaració responsable global localitzada segueix en esborrany.
 
+> **AVÍS QR MULTIPÀGINA:** les proves locals documentades situen el QR a l'última pàgina (6/6 tFPDF i 5/5 Dompdf); la FAQ AEAT de 21/10/2026 indica la primera pàgina. Risc de compliment documentat al [dossier 18](18-incidencia-qr-primera-pagina-2026-10-29.md) i la [issue #1423](https://github.com/orgmeriemprismacat-del/verifactu/issues/1423). No es pot declarar conformitat completa del PDF/QR fins resoldre-ho; no afecta directament la validació HMAC/custòdia.
+
 ## Índex de consolidació documental — PR #1415 (encara no main)
 
 | Peça | Ús | Estat |
@@ -11,6 +13,8 @@
 | [13 · Runbook operatiu i recuperació](13-runbook-operatiu-i-recuperacio-2026-10-29.md) | Entorns, control de custòdia, diagnòstics read-only, retries, incident i bloquejos CLI | PREPARADA EN PR |
 | [14 · Matriu fiscal BOE/AEAT](14-tracabilitat-fiscal-sif-2026-10-29.md) | Exigències legals vs. decisions internes, codi, proves i declaració global | PREPARADA EN PR |
 | [15 · Riscos i gates de tancament](15-riscos-gates-i-tancament-2026-10-29.md) | Modalitat QR, migració STORAGE_REF, QA/CI, hosting i acta de verificació pendent | PREPARADA EN PR |
+| [17 · Acta documental estàtica](17-acta-verificacio-documental-estatica-2026-10-29.md) | Enllaços, fences, 7 Mermaid i F01–F36; no render ni E2E | PREPARADA EN PR |
+| [18 · Troballa QR primera pàgina](18-incidencia-qr-primera-pagina-2026-10-29.md) | Evidència multipàgina QR a l'última pàgina, contrast AEAT i seguiment a [issue #1423](https://github.com/orgmeriemprismacat-del/verifactu/issues/1423) | RISC FISCAL DOCUMENTAT |
 | [16 · Revisió UML i contractes de codi](16-revisio-uml-i-contractes-implementats-2026-10-29.md) | Auditoria de 5 discrepàncies UML; corregides al dossier 10, amb la validació visual de GitHub encara pendent | PREPARADA EN PR |
 
 **Documents previs ja a main i mantinguts com a evidència/historial:** [07 · defecte i correcció de UI](07-ui-disponibilitat-i-id-documental-2026-10-19.md) · [08 · revalidació del recorregut i retirada legacy](08-revalidacio-recorrut-canonico-regressio-legacy-2026-10-20.md) · [dossier local de custòdia](2026-10-27-custodia-i-descarrega.md) · [dossier local MySQL/HTTP/PDF](2026-10-27-mysql-http-pdf.md).
