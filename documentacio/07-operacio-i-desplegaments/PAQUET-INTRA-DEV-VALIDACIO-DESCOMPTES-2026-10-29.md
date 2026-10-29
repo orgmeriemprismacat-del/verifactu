@@ -48,3 +48,7 @@ Les proves al servidor han de contemplar l'estat preactivació (503 esperat), au
 ```bash
 python intranet/tests/verify-discount-validation-zip-no-db.py
 ```
+
+### Ajust visual de Secretaria a la regla vigent
+
+Es corregeix únicament el text informatiu de `intranet/uc116-justificants.php` que encara exigia acceptació de nova oferta després de denegar un descompte. **SUPERAT PER** `DEC-UC020B-VALIDACIO-SENSE-REACCEPTACIO-2026-10-26-03` integrat a main: es recalcula i aplica la tarifa autoritativa, es manté la matrícula i no es genera cobrament automàtic. Prova estàtica `node intranet/tests/uc116-secretaria-denied-copy-no-db.cjs` preparada. No es canvien endpoints, autorització, import, flags o regles de negoci.
