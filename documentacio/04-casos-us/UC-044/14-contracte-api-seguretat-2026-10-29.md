@@ -76,7 +76,7 @@ El fingerprint d'aquest exemple és **fictici**; el servidor el rebutjaria si no
 
 | Condició | Comportament observat al codi |
 |---|---|
-| Mètode diferent de POST | HTTP 405, `UC044_POST_REQUIRED` quan el servidor ho pot exposar |
+| Mètode diferent de POST | HTTP 405. El llançament intern és `UC044_POST_REQUIRED`, però el `catch` de l'endpoint transforma els `RuntimeException` en el motiu públic genèric `UC044_UNAVAILABLE`; el proxy pot normalitzar-lo encara més |
 | Media type diferent de JSON | HTTP 415, `UC044_JSON_REQUIRED` |
 | JSON absent/malformat, >16 KiB, acció o camps invàlids | Error de validació; codis `UC044_BODY_INVALID`, `UC044_ACTION_INVALID`, `UC044_*_INVALID` segons capa |
 | Actor/rol absent, ACL insuficient, HMAC/CSRF invàlid | Fail-closed; la capa proxy redueix errors a `UC044_REQUEST_UNAVAILABLE` sense exposar detalls |
@@ -86,7 +86,7 @@ El fingerprint d'aquest exemple és **fictici**; el servidor el rebutjaria si no
 | Repetir comanda terminal | Resultat històric amb `replayed:true`, `result_is_historical:true`; no certifica el mapping actual |
 | Rebut WEB recuperat després de fallada de commit SIF | `recovered_from_web_receipt:true` i `result_is_historical:true`; mateix `UUID_RUN/UUID_ITEM` |
 
-**Precisió de transports:** el proxy converteix un HTTP SIF 5xx, 401 o un estat impossible en una resposta local 502 d'incertesa i normalitza els errors; no promet visibilitat de tots els motius interns del SIF al navegador. L'API SIF només retorna `reason_code` específic si és un `SifException` amb prefix `UC044_`, i amaga configuració/PDO. **No deduir un codi HTTP únic per a cada motiu** sense provar el transport complet.
+**Precisió de transports:** el proxy converteix un HTTP SIF 5xx, 401 o un estat impossible en una resposta local 502 d'incertesa i normalitza els errors; no promet visibilitat de tots els motius interns del SIF al navegador. Els errors de tipus `RuntimeException` generats directament per l'endpoint (p. ex. mètode o Content-Type) conserven el seu codi HTTP si és 400–599, però **no** necessàriament el codi de motiu intern: la resposta pública és `UC044_UNAVAILABLE`. L'API SIF només retorna `reason_code` específic si és un `SifException` amb prefix `UC044_`, i amaga configuració/PDO. **No deduir un codi HTTP únic per a cada motiu** sense provar el transport complet.
 
 ## 4. Seguretat, concurrència i límit d'escriptura
 
