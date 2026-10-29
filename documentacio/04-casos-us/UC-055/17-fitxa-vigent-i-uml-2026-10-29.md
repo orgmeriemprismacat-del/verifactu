@@ -53,6 +53,7 @@
 | Job equivalent repetit | Reutilitza identitat; contradicció de factura/tipus/versió/clau/UUID retorna conflicte, no job aliè |
 | Caiguda amb fitxer ja publicat | Revalida els **bytes originals** del mateix storage key; no es refia del nou render (que pot variar pels metadades del PDF) |
 | Lease caducada | Recovery/reclaim amb generació `ATTEMPTS`; el worker amb lease antiga no pot completar ni fallar el job nou |
+| Últim intent PROCESSING caducat amb bytes originals intactes | `recoverPublishedExhaustedJob()` intenta completar el mateix job **abans** del claim, sense render ni increment d'intents; si els bytes no són vàlids, segueix el sweeper/ERROR |
 | Retries esgotats | `ERROR` terminal i incident `DOCUMENT_JOB_EXHAUSTED`; no rearma `ERROR` automàticament |
 | Renderer o storage defectuós | `RETRY` amb retard/backoff o `ERROR`; ni factura nova, ni cobrament, ni registre AEAT nou |
 | Bytes buits / PDO fals | `DocumentRepository` falla amb error; no atribuir `READY` fals a inserció fallida |
@@ -110,7 +111,7 @@ flowchart LR
   Encola --> Processa
   U36["UC-036 / UC-078: Producció del PDF/QR"] -.-> Processa
   Consultor["UC-007 / UC-004: Consulta"] --> Access["UC-080: Autoritzar i auditar descàrrega"]
-  Processa -.->|"Documento READY / ARCHIVED; no concedeix permís"| Access
+  Processa -.->|"Document READY / ARCHIVED; no concedeix permís"| Access
   Avis["UC-049 / UC-058: Comunicacions"] -.->|"Només després de disponibilitat i permisos verificats"| Access
 ```
 
