@@ -93,6 +93,8 @@ La URL i els hashes anteriors són **marcadors ficticis** i no han de donar PASS
 
 **Gate addicional de migració documental:** a P2, comprovar a `information_schema.columns` que `factura_documents` disposa de `STORAGE_REF`, `DOCUMENT_VERSION`, `QR_URL`, `QR_DATA_HASH`, `VERIFACTU_TEXT` segons `2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql`. La lectura actual `DocumentAccessRepository` usa explícitament `STORAGE_REF` i falla sense la columna. Cap d'aquests camps opcionals no es pressuposa emplenat per `registerDocument`. Consultes **només lectura**, sense executar la migració en aquest lot.
 
+**Frontera amb UC-011 (AC-55-19):** validar en **TEST exclusiva**, sense alterar dades reals, que el backfill PDF ordinari exclou `ESTAT_FACTURA=HISTORICAL`, `ESTAT_AEAT=NO_VERIFACTU` i `SOURCE_CHANNEL=MIGRACIO/MIGRATION`, i que la custòdia històrica sota el seu servei propi conserva bytes originals, `ARCHIVED` i `STORAGE_REF`. Una prova històrica no ha d'emetre una ALTA VeriFactu nova ni presentar un PDF re-renderitzat com a original. Procediment especialitzat i acceptació complets pertanyen a UC-011; el contracte és a [UC-055/19 §6.1](19-contractes-api-cli-persistencia-2026-10-29.md).
+
 ## 5. Operació, recuperació i incident
 
 ### Diagnòstic de només lectura
