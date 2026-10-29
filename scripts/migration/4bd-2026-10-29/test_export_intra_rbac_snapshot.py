@@ -96,6 +96,7 @@ class CurrentIntraRbacExport(unittest.TestCase):
             root=Path(tmp);source=root/'current.sql';make_dump(source,rows={})
             report=self.run_export(root,source)
             self.assertFalse(report['base_tables_populated'])
+            self.assertFalse(report['role_catalog_names_pinned'])
             self.assertFalse(report['ready_for_cutover'])
             self.assertEqual(sum(report['rows_exported'].values()),0)
 
