@@ -5,7 +5,7 @@ declare(strict_types=1);
  * UC-128 minimum fiscal address: PAY-side regression without DB, session or network.
  * This regression must PASS on UC-128 PR #945 with the ES province guard; it must FAIL against main without that guard. The real confirmation/CSRF/E2E belong to UC-069/014.
  */
-require dirname(__DIR__) . '/inc/CourseBillingConfirmation.php';
+require dirname(__DIR__) . '/app/inc/CourseBillingConfirmation.php';
 
 $billing = [
     'name' => 'Escola de prova', 'nif' => 'B12345678',

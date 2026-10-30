@@ -3,7 +3,7 @@ declare(strict_types=1);
 // Offline native test, no database or PHPMailer required; SMTP can NEVER fire.
 putenv('SIF_ENV=development');
 putenv('WEB_DEV_SMTP_MODE=mock');
-require_once dirname(__DIR__) . '/MailSMTPComvive.php';
+require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
 
 $mail = new MailSMTPComvive(
     'unused-user', 'unused-secret', 'From', 'from@example.test',

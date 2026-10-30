@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // Source-level deployment failure regression only. No PHP, Node CLI, DB,
 // HTTP or SMTP execution is required to inspect this function in isolated V8.
 function inspectPackSchemaFailure(source) {
@@ -78,7 +79,7 @@ if (typeof module !== 'undefined') {
 if (typeof require !== 'undefined' && require.main === module) {
   const fs = require('node:fs');
   const path = require('node:path');
-  const source = fs.readFileSync(path.resolve(__dirname, '..', 'ajax', 'enviarInscripcioPack.php'), 'utf8');
+  const source = fs.readFileSync(sourcePath(path.resolve(__dirname, '..', 'ajax', 'enviarInscripcioPack.php')), 'utf8');
   const result = runPackSchemaFailureRegression(source);
   console.log('UC087 PACK schema failure: ' + result.checks + ' static checks and '
     + result.mutations + ' mutation checks PASS; no PHP/DB/HTTP/SMTP execution.');

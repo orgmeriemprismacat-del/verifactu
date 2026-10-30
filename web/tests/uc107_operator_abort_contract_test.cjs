@@ -1,11 +1,12 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // PENDENT FINAL. Pure read-only source contract; no CLI operator execution,
 // no database access, no DDL and absolutely no --commit-abort invocation.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const src = fs.readFileSync(
-    path.join(__dirname,'../scripts/reconcile-uc107-receipt.php'), 'utf8'
+    sourcePath(path.join(__dirname,'../scripts/reconcile-uc107-receipt.php')), 'utf8'
 );
 let checks = 0;
 const has = (label, value) => { assert.ok(src.includes(value), label); ++checks; };

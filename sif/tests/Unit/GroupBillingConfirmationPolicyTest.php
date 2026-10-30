@@ -78,7 +78,7 @@ final class GroupBillingConfirmationPolicyTest
     public function testRejectsDuplicateEnrollmentAndNonCanonicalId(): void
     {
         $duplicate = $this->snapshot();
-        $duplicate['items'][1]['inscription']['ID'] = 701;
+        $duplicate['items'][1]['inscription']['ID'] = 702;
         Assert::throws(SifException::class, fn () =>
             GroupBillingConfirmationPolicy::idsFromSnapshot($duplicate), 409);
         $malformed = $this->snapshot();
@@ -96,7 +96,7 @@ final class GroupBillingConfirmationPolicyTest
             'confirmed_group_scope' => $original['group_scope'],
         ];
         $changed = $original;
-        $changed['billing']['nif'] = 'B12345678';
+        $changed['billing']['nif'] = 'B98765432';
         Assert::throws(SifException::class, fn () =>
             GroupBillingConfirmationPolicy::assertSameFrozen($stored, $changed), 409);
         $changed = $original;

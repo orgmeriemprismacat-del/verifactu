@@ -68,7 +68,7 @@ putenv('SIF_INTERNAL_API_KEY_ID=synthetic-key');
 putenv('SIF_INTERNAL_API_SECRET=' . str_repeat('x', 32));
 putenv('SIF_REDSYS_EXPECTED_PAY_HOST=pay-dev.prisma.cat');
 putenv('SIF_INTERNAL_API_ALLOW_HTTP=0');
-require_once dirname(__DIR__) . '/inc/SifRedsysGroupIntentClient.php';
+require_once dirname(__DIR__) . '/app/inc/SifRedsysGroupIntentClient.php';
 
 $passed = 0;
 $failures = [];

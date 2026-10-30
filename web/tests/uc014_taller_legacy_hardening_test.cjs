@@ -1,10 +1,11 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 
 // Static regression guards only. These do not certify a safe fiscal checkout.
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
-const file = path.join(__dirname, '..', 'pagina_efectuar_pagament_taller_automatic.php');
+const file = sourcePath(path.join(__dirname, '..', 'pagina_efectuar_pagament_taller_automatic.php'));
 const source = fs.readFileSync(file, 'utf8');
 
 assert.match(source, /getenv\('REDSYS_MERCHANT_CODE'\)/);
@@ -33,20 +34,20 @@ for (const field of outputFields) {
 }
 
 const enrollment = fs.readFileSync(
-  path.join(__dirname, '..', 'PagamentTallerAutomatic.php'), 'utf8'
+  sourcePath(path.join(__dirname, '..', 'PagamentTallerAutomatic.php')), 'utf8'
 );
 assert.match(enrollment, /function tallerEscape/);
 assert.match(enrollment, /self::tallerEscape\(\$this->obtenirTitol\(\)->obtenirText\(\)\)/);
 assert.match(enrollment, /self::tallerEscape\(\$this->obtenirCorreu\(\)->obtenirText\(\)\)/);
 
 const callback = fs.readFileSync(
-  path.join(__dirname, '..', 'realitzaPagamentTallerAutomatic.php'), 'utf8'
+  sourcePath(path.join(__dirname, '..', 'realitzaPagamentTallerAutomatic.php')), 'utf8'
 );
 const amountGuard = fs.readFileSync(
-  path.join(__dirname, '..', 'inc', 'TallerLegacyAmountGuard.php'), 'utf8'
+  sourcePath(path.join(__dirname, '..', 'inc', 'TallerLegacyAmountGuard.php')), 'utf8'
 );
 const callbackGuard = fs.readFileSync(
-  path.join(__dirname, '..', 'inc', 'TallerLegacyCallbackVerifier.php'), 'utf8'
+  sourcePath(path.join(__dirname, '..', 'inc', 'TallerLegacyCallbackVerifier.php')), 'utf8'
 );
 assert.match(source, /SIF_REDSYS_TALLER_SANDBOX_ONLY/);
 assert.match(source, /TallerLegacyAmountGuard::authorize/);
@@ -71,7 +72,7 @@ assert.ok(
 assert.doesNotMatch(callback, /(?:INSERT INTO factures|UPDATE inscripcions|\\$mailMe->sendMessage|\\$mailGestio->sendMessage)/);
 assert.doesNotMatch(callback, /\\$kc\\s*=\\s*['"][^'"]{16,}['"]/);
 const review = fs.readFileSync(
-  path.join(__dirname, '..', 'inc', 'TallerLegacyReviewInbox.php'), 'utf8'
+  sourcePath(path.join(__dirname, '..', 'inc', 'TallerLegacyReviewInbox.php')), 'utf8'
 );
 assert.match(review, /REVIEW_REQUIRED/);
 assert.match(review, /SIF_TALLER_LEGACY_REVIEW_DIR/);

@@ -10,7 +10,7 @@ if (extension_loaded('mysqli')) {
     throw new RuntimeException('UC107_SYNTHETIC_MYSQLI_REQUIRED: run with php -n');
 }
 require_once __DIR__ . '/fixtures/uc107_confirmation_recovery_mysqli_model.php';
-require_once __DIR__ . '/../inc/Uc107ConfirmationRecovery.php';
+require_once __DIR__ . '/../app/inc/Uc107ConfirmationRecovery.php';
 
 final class Uc107MetadataProbeDb extends mysqli
 {

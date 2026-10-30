@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
-require_once dirname(__DIR__) . '/inc/PublicAccreditationDetailPage.php';
-require_once dirname(__DIR__) . '/inc/PublicTutorDetailPage.php';
+require_once dirname(__DIR__) . '/app/inc/PublicAccreditationDetailPage.php';
+require_once dirname(__DIR__) . '/app/inc/PublicTutorDetailPage.php';
 function check(bool $ok, string $msg): void {
     if (!$ok) { fwrite(STDERR, "FAIL: $msg\n"); exit(1); }
 }

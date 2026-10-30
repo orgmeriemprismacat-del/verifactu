@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit(2); }
-require __DIR__ . '/../inc/UC020bPendingStageRecovery.php';
+require __DIR__ . '/../app/inc/UC020bPendingStageRecovery.php';
 
 final class Uc020bRecoveryFakeDb extends PDO
 {

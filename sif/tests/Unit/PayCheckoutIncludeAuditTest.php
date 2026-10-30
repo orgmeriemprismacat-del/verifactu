@@ -10,6 +10,54 @@ require_once dirname(__DIR__, 2) . '/src/Service/PayCheckoutIncludeAudit.php';
 
 final class PayCheckoutIncludeAuditTest
 {
+    public function testSeparatedSourcesAndFlatPayMirrorResolveWithoutExecutingTheHelper(): void
+    {
+        $root = sys_get_temp_dir() . '/pay-layout-' . bin2hex(random_bytes(8));
+        mkdir($root . '/public/ajax', 0700, true);
+        mkdir($root . '/app/inc', 0700, true);
+        $helper = '<?php throw new RuntimeException("AUDITOR_MUST_NOT_EXECUTE_HELPER");';
+        $handler = <<<'PHP'
+<?php
+require_once (is_file(__DIR__ . '/../../app/PrismaWebLayout.php') ? __DIR__ . '/../../app/PrismaWebLayout.php' : __DIR__ . '/../PrismaWebLayout.php');
+require_once PrismaWebLayout::path('inc/helper.php');
+PHP;
+        try {
+            file_put_contents($root . '/app/PrismaWebLayout.php', $helper);
+            file_put_contents($root . '/app/inc/helper.php', '<?php return true;');
+            file_put_contents($root . '/public/ajax/handler.php', $handler);
+            $report = PayCheckoutIncludeAudit::inspect($root, ['ajax/handler.php']);
+            Assert::same(true, $report['ok']);
+            Assert::same(0, $report['dynamic_includes_pending']);
+            Assert::same(3, $report['checked_php_files']);
+            unlink($root . '/app/inc/helper.php');
+            $report = PayCheckoutIncludeAudit::inspect($root, ['ajax/handler.php']);
+            Assert::same(1, $report['missing_count']);
+            Assert::same(true, str_ends_with($report['missing'][0]['include'], '/app/inc/helper.php'));
+            mkdir($root . '/flat/runtime/ajax', 0700, true);
+            mkdir($root . '/flat/runtime/inc', 0700, true);
+            file_put_contents($root . '/flat/runtime/ajax/handler.php', $handler);
+            file_put_contents($root . '/flat/runtime/PrismaWebLayout.php', $helper);
+            file_put_contents($root . '/flat/runtime/inc/helper.php', '<?php return true;');
+            $report = PayCheckoutIncludeAudit::inspect($root . '/flat/runtime', ['ajax/handler.php']);
+            Assert::same(true, $report['ok']);
+            Assert::same(0, $report['dynamic_includes_pending']);
+            Assert::same(3, $report['checked_php_files']);
+            file_put_contents($root . '/flat/runtime/ajax/handler.php', '<?php require PrismaWebLayout::path($requestValue);');
+            $report = PayCheckoutIncludeAudit::inspect($root . '/flat/runtime', ['ajax/handler.php']);
+            Assert::same(1, $report['dynamic_includes_pending']);
+            file_put_contents($root . '/flat/runtime/ajax/handler.php', "<?php require PrismaWebLayout::path('../escape.php');");
+            $report = PayCheckoutIncludeAudit::inspect($root . '/flat/runtime', ['ajax/handler.php']);
+            Assert::same(1, $report['dynamic_includes_pending']);
+        } finally {
+            $entries = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::CHILD_FIRST);
+            foreach ($entries as $entry) {
+                if ($entry->isDir()) rmdir($entry->getPathname());
+                else unlink($entry->getPathname());
+            }
+            rmdir($root);
+        }
+    }
+
     public function testPinnedVendorImporterRequiresExactLoaderAndEveryTarget(): void
     {
         $root = sys_get_temp_dir() . '/pay-vendor-' . bin2hex(random_bytes(8));

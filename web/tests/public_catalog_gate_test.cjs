@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const {spawnSync} = require('node:child_process');
@@ -9,7 +10,7 @@ for (const [page,uri] of [
   ['pagina_cdd.php','/competencia-digital'],
   ['pagina_cursos_subvencionats.php','/cursos-subvencionats']
 ]) {
-  const entry = path.join(root,page);
+  const entry = sourcePath(path.join(root,page));
   for (const c of [
     {env:'development',host:'web-dev.prisma.cat',flag:'0',method:'GET',uri,result:'WEB_CATALOG_NOT_READY'},
     {env:'preproduction',host:'web-pre.prisma.cat',flag:'1',method:'GET',uri,result:'WEB_CATALOG_NOT_READY'},

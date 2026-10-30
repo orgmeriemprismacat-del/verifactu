@@ -19,8 +19,8 @@ if (!extension_loaded('mysqli')) {
     exit(2);
 }
 
-require_once dirname(__DIR__) . '/inc/CourseRegistrationPriceGuard.php';
-require_once dirname(__DIR__) . '/inc/CourseRegistrationPromotionGuard.php';
+require_once dirname(__DIR__) . '/app/inc/CourseRegistrationPriceGuard.php';
+require_once dirname(__DIR__) . '/app/inc/CourseRegistrationPromotionGuard.php';
 
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 $connect = static function () use ($database): mysqli {

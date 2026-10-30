@@ -7,7 +7,7 @@ require_once dirname(__DIR__, 2) . '/src/Exception/SifException.php';
 require_once dirname(__DIR__, 2) . '/src/Service/CourseInstallmentDiscountAllocator.php';
 require_once dirname(__DIR__, 2) . '/src/Service/CourseInstallmentDiscountComponentsAllocator.php';
 require_once dirname(__DIR__, 2) . '/src/Service/InvoiceDiscountLineSplitter.php';
-require_once dirname(__DIR__, 3) . '/web/inc/CoursePromotionSequentialQuote.php';
+require_once dirname(__DIR__, 3) . '/web/app/inc/CoursePromotionSequentialQuote.php';
 
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\CourseInstallmentDiscountAllocator;

@@ -1,11 +1,12 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 
 const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 
 const source = fs.readFileSync(
-  require('node:path').join(__dirname, '../js1619773569/pay-group-return.js'), 'utf8'
+  sourcePath(require('node:path')).join(__dirname, '../js1619773569/pay-group-return.js'), 'utf8'
 );
 let passes = 0;
 async function scenario(query, status = 'CONFIRMED', host = 'pay-dev.prisma.cat') {

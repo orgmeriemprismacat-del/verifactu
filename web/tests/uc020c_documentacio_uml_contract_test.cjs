@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // Documentation/source contract only. NO SQL, HTTP, SMTP, Redsys, SIF or AEAT.
 // Run from repository root: node web/tests/uc020c_documentacio_uml_contract_test.cjs
 // This is NOT a Mermaid/PlantUML visual renderer nor an end-to-end test.
@@ -6,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '../..');
-const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const read = file => fs.readFileSync(sourcePath(path.join(root, file)), 'utf8');
 const base = 'documentacio/04-casos-us/UC-020/';
 const umlFile = base + 'uc-020c-uml-integrat-main-2026-10-17.md';
 const specFile = base + 'uc-020c-fitxa-funcional-vigent-2026-10-17.md';

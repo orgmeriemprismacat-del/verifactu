@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 // PREPARED ONLY. Native execution deferred; no connection or environment access.
-require_once dirname(__DIR__) . '/DescompteGrup.php';
+require_once dirname(__DIR__) . '/app/DescompteGrup.php';
 
 $checks = 0;
 $check = static function (bool $ok, string $label) use (&$checks): void {
@@ -78,7 +78,7 @@ try {
 } catch (RuntimeException $error) {
     $check($error->getMessage() === 'UC087_TYPED_IDENTITY_NUMBER_CHANGED', 'Typed number must equal lookup number before SQL');
 }
-$source = file_get_contents(dirname(__DIR__) . '/DescompteGrup.php');
+$source = file_get_contents(dirname(__DIR__) . '/app/DescompteGrup.php');
 $replayAt = strpos($source, 'if ($completedGroupToken !== null)');
 $schemaAt = strpos($source, 'Uc087EnrollmentSchemaGuard::assertReady(');
 $locksAt = strpos($source, '$uc107GroupBatch = Uc107EnrollmentBatchScope::begin(');

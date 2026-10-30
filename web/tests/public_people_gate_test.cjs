@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const {spawnSync} = require('node:child_process');
@@ -21,7 +22,7 @@ for (const [page,uri] of [
  ]) {
    const run=spawnSync(php,['-d','display_errors=1','-r',
      '$_SERVER["REQUEST_METHOD"]=$argv[1];$_SERVER["HTTP_HOST"]=$argv[2];$_SERVER["REQUEST_URI"]=$argv[3];require $argv[4];',
-     x.method,x.host,x.uri,path.join(root,page)],{
+     x.method,x.host,x.uri,sourcePath(path.join(root,page))],{
        encoding:'utf8',timeout:7000,
        env:{...process.env,SIF_ENV:x.environment,WEB_PEOPLE_LIST_ENABLED:x.flag}
      });

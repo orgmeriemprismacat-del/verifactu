@@ -1,3 +1,4 @@
+const {sourcePath} = require('./support/source-tree.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
@@ -11,7 +12,7 @@ const dependencies = [
     'inc/SifGiftRedemptionClient.php', 'inc/SifGiftReservationNotificationClient.php',
 ];
 for (const file of dependencies) {
-    assert.ok(fs.readFileSync(path.join(root,'web',file))
-        .equals(fs.readFileSync(path.join(root,'codi-drive/web-actual',file))), file);
+    assert.ok(fs.readFileSync(sourcePath(path.join(root,'web',file)))
+        .equals(fs.readFileSync(sourcePath(path.join(root,'codi-drive/web-actual',file)))), file);
 }
 console.log(`Protected dependency promotion: ${dependencies.length} unchanged source files PASS`);

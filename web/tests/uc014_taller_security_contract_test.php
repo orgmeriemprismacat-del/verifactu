@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/../inc/apiRedsys.php';
-require_once __DIR__ . '/../inc/TallerLegacyAmountGuard.php';
-require_once __DIR__ . '/../inc/TallerLegacyCallbackVerifier.php';
-require_once __DIR__ . '/../inc/TallerLegacyReviewInbox.php';
+require_once __DIR__ . '/../app/inc/apiRedsys.php';
+require_once __DIR__ . '/../app/inc/TallerLegacyAmountGuard.php';
+require_once __DIR__ . '/../app/inc/TallerLegacyCallbackVerifier.php';
+require_once __DIR__ . '/../app/inc/TallerLegacyReviewInbox.php';
 
 function tallerExpectRejected(callable $action, string $case): void
 {

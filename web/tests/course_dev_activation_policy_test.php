@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require dirname(__DIR__) . '/inc/CourseRegistrationDevActivation.php';
+require dirname(__DIR__) . '/app/inc/CourseRegistrationDevActivation.php';
 
 $cases = [
     ['development', 'web_dev', false, true],

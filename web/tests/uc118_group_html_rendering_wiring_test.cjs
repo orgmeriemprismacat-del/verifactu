@@ -1,9 +1,10 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // UC118/087 reconciled view boundary. Source contract, not HTTP validation.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const source = fs.readFileSync(path.join(__dirname, '..', 'DescompteGrup.php'), 'utf8');
+const source = fs.readFileSync(sourcePath(path.join(__dirname, '..', 'DescompteGrup.php')), 'utf8');
 let checks = 0;
 function check(value, message) { assert.ok(value, message); checks++; }
 function block(start, end) {

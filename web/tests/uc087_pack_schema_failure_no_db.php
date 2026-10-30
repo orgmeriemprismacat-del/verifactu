@@ -42,7 +42,7 @@ function mostrarPagina404(): string
     return 'Unexpected 404 renderer';
 }
 
-$source = file_get_contents(dirname(__DIR__) . '/ajax/enviarInscripcioPack.php');
+$source = file_get_contents(dirname(__DIR__) . '/public/ajax/enviarInscripcioPack.php');
 if (!is_string($source)
     || preg_match('/\$uc087SchemaPreflightPending = true;\s*Uc087EnrollmentSchemaGuard::assertReady\(\$connexio->connexio\);\s*\$uc087SchemaPreflightPending = false;/', $source, $guard) !== 1
     || preg_match('/catch\(Throwable \$e\) \{([\s\S]*?)\n\}\nfinally \{([\s\S]*?)\n\}/', $source, $handler) !== 1) {

@@ -1,3 +1,62 @@
+## 2026-10-30 · EXEC-WEB-DEV-INTEGRACIO-MAIN-2026-10-30-01 — fusió de #1439 autoritzada
+
+**ACORDADA expressament:** «llavors fusiona amb el main». S'autoritza integrar
+la mateixa PR #1439 amb el codi revisat `fb7542878` i aquest registre documental.
+**SUPERADA exclusivament la restricció anterior de no merge a main.** No canvia
+cap regla funcional ni autoritza hosting, desplegament, SQL, correus, pagaments
+o flags. La candidata manté les evidències locals i les limitacions de CI/suites
+històriques; no es desactiven proteccions per fusionar. El resultat efectiu
+requereix ACK de GitHub i contrast posterior de main.
+[Autorització, abast i acreditació](EXEC-WEB-DEV-INTEGRACIO-MAIN-2026-10-30-01.md).
+
+## 2026-10-30 · DEC-WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30-01 — DocumentRoot WEB-DEV i Dompdf privat
+
+**Font de confirmació aportada posteriorment:** la responsable incorpora
+`original/web/mailing/subscripcio.php` a `main@c42655dd4`. Es revisa i promociona
+selectivament a la mateixa #1439, conservant `mailing` com a únic master i les
+identitats de correu diferenciades. **SUPERADA la manca d'aquesta font** de la
+fotografia següent; proves i adaptació consten al runbook. Els fitxers d'imatge
+els pujarà directament la responsable a `htdocs/public/img/` i favicon a
+`htdocs/public/favicon.ico`: no cal rebre'n còpia per completar el codi.
+Presència i funcionament efectius al hosting continuen sense verificar.
+
+**Continuació de butlletí i justificants:** request POST/origen/entorn amb
+confirmació original local requerida, sense nou master de consentiment; falta
+`mailing/subscripcio.php` i no es confirma cap alta. Quarantena UC111 exacta de
+#878 i derivació al portal privat existent, amb paths/bootstrap corregits i gates
+conservats. Informes de presència de fonts externes separats de recursos/includes;
+32 callers PHP invaliden la cache dels 31 bundles modificats. [Contracte i límits](DEC-WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30-01.md).
+
+**Continuació posterior «continua»:** es recuperen els tres TTF originals,
+s'aïllen també els consumidors PAY per receptor UC088 i el builder/verificador
+incorporen un informe de literals públics amb gate estricte optatiu. L'inventari
+actual passa de 46 pendents a 40 (imatges/favicon); la responsable els situa al
+hosting de la WEB actual, pendent de còpia. Sense merge, FTP, SQL, correus o flags.
+
+**Concreció posterior del mateix encàrrec:** la responsable exigeix les pàgines i
+els AJAX reals físicament a `web/public/`, classes i lògica a `web/app/` i
+biblioteques a `web/vendor/`. **SUPERADA PER aquesta instrucció** l'estratègia
+provisional de wrappers `_web-entrypoint.php` → pàgines d'`app/`. La compatibilitat
+del checkout privat PAY conserva IDs de manifest i els mateixos bytes, amb un
+resolver de fitxers privat, sense canviar CWD ni afegir routing. Continuació a
+#1439, cap segona PR, cap merge ni reinstal·lació SIF. Proves locals, validació
+hosting i desplegament es registren separadament al runbook de la migració.
+
+**ACORDADA EXPRESSAMENT per la responsable (30/10/2026):** la WEB de desenvolupament s'organitzarà amb DocumentRoot físic exclusiu `htdocs/public/` i Dompdf anirà a `htdocs/vendor/dompdf/`, **sense `regal/` entremig**. El `.htaccess` de `public/` s'ha d'adaptar preservant rutes i denegacions. Les classes `Uc*` mantenen el nom; la revisió de nomenclatura queda ajornada a #1438.
+
+**SUPERADA** la destinació provisional `htdocs/vendor/regal/dompdf/` de la proposta anterior. La nova ubicació de biblioteca és només filesystem; les rutes amigables `/regal/*` continuen sent públiques quan el nou runtime ho admeti. L'actual `web/.htaccess` i el builder `web-dev/htdocs/` no es modifiquen operativament sense tests i compatibilitat. L'acceptació de la separació **no** autoritza encara FTP, canvi efectiu de vhost, DDL, SMTP, Redsys, AEAT ni PRE/PROD. La implementació completa, regles Apache, dependències i QA són responsabilitat de la [PR #1439](https://github.com/orgmeriemprismacat-del/verifactu/pull/1439) i [issue #1437](https://github.com/orgmeriemprismacat-del/verifactu/issues/1437).
+
+[Decisió íntegra](DEC-WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30-01.md).
+
+**Coordinació selectiva amb #1426:** es conserva la decisió ja aprovada
+[DEC-REL-UC090-CODI-INCLOS-2026-10-30-01](DEC-REL-UC090-CODI-INCLOS-2026-10-30-01.md)
+i els seus 166 pins, només per corregir el catàleg del builder compartit.
+No canvia codi SIF ni autoritza tornar-lo a pujar. El delta GRUP de POST/CSRF/origen
+s'incorpora del mateix front propietari, sense redefinir la regla de negoci.
+
+
+---
+
 ## 2026-10-30 · DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01 — host compartit DEV/PRE i paths canònics
 
 **ACORDADA expressament per la responsable:** DEV i PRE de la intranet conviuen a `intranet-pre.prisma.cat` amb prefixos `/intranet-dev/` i `/intranet-pre/`; no existeix cap host DEV separat. Aquest acord concreta la nota prèvia de `sif/config/ENVIRONMENTS.md` i **supera exclusivament** l'allowlist/URL per defecte antiga amb `intranet-dev.prisma.cat` i les rutes arrel del consumidor UC008/010. La connexió DEV → PAY-DEV/sif_dev i PRE → PAY-PRE/sif_pre segueix estrictament separada. [Decisió i criteris](DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01.md). Cap canvi d'HMAC, sessions globals, credencials, flags, migració ni desplegament. El mapatge URL real, les cookies i la comunicació autenticada s'han de verificar al hosting abans de GO operatiu.

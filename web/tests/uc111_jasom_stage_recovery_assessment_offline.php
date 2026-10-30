@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require dirname(__DIR__).'/inc/Uc111JasomStageRecoveryAssessment.php';
+require dirname(__DIR__).'/app/inc/Uc111JasomStageRecoveryAssessment.php';
 $pass=0;
 function eqUc111(string $expected, array $result, string $status, ?string $ack=null): void {
     global $pass;
