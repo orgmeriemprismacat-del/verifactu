@@ -43,19 +43,21 @@ def fixture():
                                     for p in POLICY["externalSourcePaths"]],
           "phpLinted":31,"jsChecked":4,"readyToActivate":False,
           "deploymentAuthorized":False,"documentRootConfirmed":False,
-          "publicOrigin":"https://intranet-pre.prisma.cat",
-          "applicationPath":"/intranet-dev/",
-          "preproductionApplicationPath":"/intranet-pre/",
+          "publicOrigin":"https://intranet-dev.prisma.cat",
+          "applicationPath":"/",
+          "preproductionOrigin":"https://intranet-pre.prisma.cat",
+          "preproductionApplicationPath":"/",
           "expectedIntranetDatabase":"intra_dev",
           "cookieIsolationVerified":False,
           "requiresExistingAuthenticatedIntranet":True,
           "requiredStandaloneLoginIncluded":False,"databaseMigrationsApplied":False,
           "hostingValidated":False,"deployablePayloadPrefix":"intra-dev/htdocs/"}
  plan={"schemaVersion":1,"scope":"EXISTING_INTRANET_AUTHENTICATED_OVERLAY_ONLY",
-       "sourceCommit":SHA,"targetHost":"intranet-pre.prisma.cat",
-       "publicOrigin":"https://intranet-pre.prisma.cat",
-       "applicationPath":"/intranet-dev/",
-       "preproductionApplicationPath":"/intranet-pre/",
+       "sourceCommit":SHA,"targetHost":"intranet-dev.prisma.cat",
+       "publicOrigin":"https://intranet-dev.prisma.cat",
+       "applicationPath":"/",
+       "preproductionOrigin":"https://intranet-pre.prisma.cat",
+          "preproductionApplicationPath":"/",
        "expectedIntranetDatabase":"intra_dev",
        "cookieIsolationVerified":False,
        "documentRoot":None,
@@ -109,15 +111,21 @@ def main():
 
   changed=dict(valid)
   plan=json.loads(changed["transfer-plan.json"])
-  plan["applicationPath"]="/intranet-pre/"
+  plan["applicationPath"]="/intranet-dev/"
   changed["transfer-plan.json"]=json.dumps(plan).encode()
   expect(create(root/"wrong-pre-path",changed),False);cases+=1
 
   changed=dict(valid)
   plan=json.loads(changed["transfer-plan.json"])
-  plan["targetHost"]="intranet-dev.prisma.cat"
+  plan["targetHost"]="intranet-pre.prisma.cat"
   changed["transfer-plan.json"]=json.dumps(plan).encode()
   expect(create(root/"imaginary-dev-host",changed),False);cases+=1
+
+  changed=dict(valid)
+  plan=json.loads(changed["transfer-plan.json"])
+  plan["publicOrigin"]="https://intranet-pre.prisma.cat"
+  changed["transfer-plan.json"]=json.dumps(plan).encode()
+  expect(create(root/"pre-origin-instead-of-dev",changed),False);cases+=1
 
   changed=dict(valid)
   release=json.loads(changed["release-manifest.json"])
