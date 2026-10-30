@@ -77,7 +77,7 @@ const sourceWorkingTreeModified = status.status !== 0 || status.stdout.trim() !=
 if (fs.existsSync(output)) throw new Error('Output already exists; use a fresh directory.');
 const files = [];
 const destinations = new Set();
-function copy(source, destination) {
+function copy(source, destination, compiledBytes = null) {
     const versionedMigration = /^sif\/database\/migrations\/\d{4}_\d{2}_\d{2}_\d+_[A-Za-z0-9_]+\.sql$/.test(source);
     if (!/^(web|sif)\//.test(source) || source.includes('..')
         || /(?:^|\/)(?:private|secrets|tests|\.git)(?:\/|$)/.test(source)
@@ -92,7 +92,10 @@ function copy(source, destination) {
     }
     if (destinations.has(destination)) throw new Error('Duplicate release destination: ' + destination);
     destinations.add(destination);
-    const bytes = fs.readFileSync(sourcePath);
+    if (compiledBytes !== null && !Buffer.isBuffer(compiledBytes)) {
+        throw new Error('Compiled WEB PHP must be an exact Buffer');
+    }
+    const bytes = compiledBytes === null ? fs.readFileSync(sourcePath) : compiledBytes;
     const target = path.join(output,destination);
     fs.mkdirSync(path.dirname(target),{recursive:true});
     fs.writeFileSync(target,bytes);
@@ -116,6 +119,20 @@ const privateGroupReturnDependencies = new Set([
     'ajax/consultar_estat_pagament_grup.php',
     'js1619773569/pay-group-return.js',
 ]);
+// The canonical PHP compiler uses PHP's tokenizer, not fragile regexes.
+function compileRealWebEntrypoint(relativePath) {
+    const sourcePath = path.join(root, 'web', relativePath);
+    const source = fs.readFileSync(sourcePath);
+    const process = spawnSync(process.env.PHP_BINARY || 'php',
+        [path.join(root,'web/tools/compile-web-public-entry.php'),relativePath],
+        {cwd:root,input:source,encoding:null,windowsHide:true,
+            maxBuffer:6 * 1024 * 1024,timeout:30000});
+    if (process.error || process.status !== 0 || !Buffer.isBuffer(process.stdout)
+        || process.stdout.length < source.length) {
+        throw new Error('WEB real public PHP compiler rejected ' + relativePath);
+    }
+    return process.stdout;
+}
 // Web layout adapts the physical deployment without moving the canonical
 // web/ sources: an endpoint executes from app/<same-relative-path>, so old
 // __DIR__, dirname(__DIR__) and relative includes preserve their behavior.
@@ -133,14 +150,14 @@ function copyWebRuntime(file) {
         throw new Error('WEB public/private disposition not approved: ' + file);
     }
     if (disposition.kind === 'PUBLIC_HTTP_REVIEW') {
-        // The physical PHP file remains private. Never copy an executable
-        // controller's source into public/ as an accessible implementation.
+        // Publish the compiled REAL PHP page, with private magic-path bindings.
+        // Keep the canonical byte-exact source privately for legacy includes.
         if (!file.endsWith('.php')) {
             throw new Error('Unsafe non-PHP WEB entrypoint: ' + file);
         }
         copySharedWebRuntime(file, 'web-dev/htdocs/app/' + file);
-        copy('web/public/_web-entrypoint.php',
-            'web-dev/htdocs/public/' + file);
+        copy('web/' + file, 'web-dev/htdocs/public/' + file,
+            compileRealWebEntrypoint(file));
     } else {
         copySharedWebRuntime(file, 'web-dev/htdocs/' + disposition.target);
     }
@@ -149,6 +166,8 @@ for (const file of manifest.sifFiles) copy('sif/'+file,'pay-dev/htdocs/'+file);
 if (webPublicLayout) {
     // Original WEB .htaccess remains intact for legacy/PAY consumers.
     copy('web/public/.htaccess','web-dev/htdocs/public/.htaccess');
+    copy('web/app/WebPublicBootstrap.php',
+        'web-dev/htdocs/app/WebPublicBootstrap.php');
 }
 for (const file of manifest.webFiles) {
     // The private PAY copy never becomes a public DocumentRoot.
