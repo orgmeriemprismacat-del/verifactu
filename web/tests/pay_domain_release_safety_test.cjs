@@ -44,10 +44,10 @@ function fixture(options, test) {
             fs.mkdirSync(path.join(source, directory), {recursive:true});
         }
         // The synthetic source intentionally has no UC090 source files.
-        // Stub only this pinned-release helper here; the real helper and its
+        // Stub only the UC090 inclusion helper here; the real helper and its
         // 166 blob SHA checks are exercised by the native inventory gate.
-        put('sif/scripts/lib/uc090-release-isolation.cjs',
-            'module.exports = {validate:()=>({excluded:new Set(), counts:{servicePhp:0,publicApiPhp:0,migrationSql:0}, policy:"SYNTHETIC_EMPTY_UC090", baseMainSha:"synthetic"})};\n');
+        put('sif/scripts/lib/uc090-release-inclusion.cjs',
+            'module.exports = {validate:()=>({included:new Set(), counts:{servicePhp:0,publicApiPhp:0,migrationSql:0}, policy:"UC090_CODE_INCLUDED_SQL_PRIVATE_NOT_APPLIED", sourceMainSha:"synthetic", migrationExecutionAuthorized:false, activationAuthorized:false})};\n');
         put('sif/scripts/build-pay-dev-overlay.cjs', options.builderTransform
             ? options.builderTransform(builderBytes.toString('utf8')) : builderBytes);
         put('sif/scripts/lib/pinned-git-sources.cjs', pinnedGitHelper);
