@@ -5,8 +5,8 @@
     if (!app) return;
 
     const csrf = document.querySelector('.mainpanel')?.dataset.csrf || '';
-    const queryEndpoint = '/ajax/sif/sifIncidents.php';
-    const launchEndpoint = '/ajax/sif/sifPanelLaunch.php';
+    const queryEndpoint = './ajax/sif/sifIncidents.php';
+    const launchEndpoint = './ajax/sif/sifPanelLaunch.php';
     const cacheKey = 'sif-verifactu:last-valid-summary:v1';
     const alertBox = document.getElementById('sif-verifactu-alert');
     const summary = document.getElementById('sif-verifactu-summary');

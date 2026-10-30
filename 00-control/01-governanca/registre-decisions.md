@@ -1,3 +1,9 @@
+## 2026-10-30 · DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01 — host compartit DEV/PRE i paths canònics
+
+**ACORDADA expressament per la responsable:** DEV i PRE de la intranet conviuen a `intranet-pre.prisma.cat` amb prefixos `/intranet-dev/` i `/intranet-pre/`; no existeix cap host DEV separat. Aquest acord concreta la nota prèvia de `sif/config/ENVIRONMENTS.md` i **supera exclusivament** l'allowlist/URL per defecte antiga amb `intranet-dev.prisma.cat` i les rutes arrel del consumidor UC008/010. La connexió DEV → PAY-DEV/sif_dev i PRE → PAY-PRE/sif_pre segueix estrictament separada. [Decisió i criteris](DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01.md). Cap canvi d'HMAC, sessions globals, credencials, flags, migració ni desplegament. El mapatge URL real, les cookies i la comunicació autenticada s'han de verificar al hosting abans de GO operatiu.
+
+---
+
 ## 2026-10-28 · EXEC-UC090-MAIN-VERIFICAT-2026-10-28-01 — UC090 DESENVOLUPAMENT COMPLET A MAIN
 
 **Fusió expressament autoritzada per la responsable i confirmada a GitHub:** la PR #1295 passa de DRAFT a READY i GitHub retorna `merged=true`, commit `114f744b19020754465f27495a38a13b940c0ad1`. El merge conté el parent de `main` `ab65afea8a6fbf55f2415f5cb43deccd30980f7a` i la candidata completa `544ac314d3beb69a3205c792d737745afefb4d53`, arbre `dec93fd4b7575a0063a8ab2a7b1690253712807e`. **Lectura posterior de main confirma exactament el SHA**, `compare=identical`; no queda la feina només en una branca. [Acta UC090 42](../../documentacio/04-casos-us/UC-090/42-integracio-main-2026-10-28.md).

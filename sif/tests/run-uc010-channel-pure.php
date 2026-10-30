@@ -15,6 +15,7 @@ require __DIR__ . '/Support/Assert.php';
 require __DIR__ . '/Integration/VersionPanelUiContractTest.php';
 require __DIR__ . '/Unit/Uc010PersistenceAckTest.php';
 require __DIR__ . '/Unit/Uc010EvidenceSnapshotGuardTest.php';
+require __DIR__ . '/Unit/IncidentIntranetUrlTest.php';
 require dirname(__DIR__, 2) . '/intranet/SifPanelLaunchToken.php';
 require dirname(__DIR__, 2) . '/intranet/SifIncidentPanelRuntimeGate.php';
 
@@ -22,6 +23,7 @@ use Prisma\Sif\Tests\Integration\VersionPanelUiContractTest;
 use Prisma\Sif\Tests\Support\Assert;
 use Prisma\Sif\Tests\Unit\Uc010PersistenceAckTest;
 use Prisma\Sif\Tests\Unit\Uc010EvidenceSnapshotGuardTest;
+use Prisma\Sif\Tests\Unit\IncidentIntranetUrlTest;
 
 $environment = [];
 foreach (['SIF_ENV', 'SIF_INTRANET_INCIDENT_PANEL_ENABLED'] as $key) {
@@ -46,6 +48,9 @@ $cases = [
     },
     'panel_return_environment_contract' => static function (): void {
         (new VersionPanelUiContractTest())->testPanelReturnUsesExistingEnvironmentBoundIntranetOrigin();
+    },
+    'intranet_shared_host_subpath_contract' => static function (): void {
+        (new VersionPanelUiContractTest())->testSharedIntranetDomainPathsStayInsideTheCorrectApplication();
     },
     'mutation_replay_ack_ui_contract' => static function (): void {
         (new VersionPanelUiContractTest())->testMutationRetriesRequireAnUnchangedPayloadAndOneActiveRequest();
@@ -149,6 +154,15 @@ foreach ((new ReflectionClass(Uc010PersistenceAckTest::class))->getMethods(Refle
     if (str_starts_with($method->getName(), 'test')) {
         $cases['pdo_ack_' . $method->getName()] = static function () use ($method): void {
             $method->invoke(new Uc010PersistenceAckTest());
+        };
+    }
+}
+
+// Test real resolver behavior for DEV/PRE under one HTTPS host.
+foreach ((new ReflectionClass(IncidentIntranetUrlTest::class))->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
+    if (str_starts_with($method->getName(), 'test')) {
+        $cases['intranet_url_' . $method->getName()] = static function () use ($method): void {
+            $method->invoke(new IncidentIntranetUrlTest());
         };
     }
 }
