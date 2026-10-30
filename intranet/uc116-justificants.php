@@ -40,4 +40,4 @@ header('Content-Type: text/html; charset=utf-8');
 <button id="uc116-resolve" type="button">Registrar decisió</button>
 <p id="uc116-decision-status" role="status"></p></section>
 <p>Després de registrar-la, la decisió queda pendent de projecció comercial a WEB. Si es denega el descompte, es recalcula la tarifa aplicable sense demanar una nova acceptació. La matrícula es conserva i no es genera cap cobrament automàtic.</p>
-</main><script defer src="/js/uc116-secretaria.js"></script></body></html>
+</main><script defer src="./js/uc116-secretaria.js"></script></body></html>
