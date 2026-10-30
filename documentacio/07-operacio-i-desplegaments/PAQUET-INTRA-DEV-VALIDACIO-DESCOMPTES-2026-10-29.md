@@ -63,3 +63,12 @@ Es corregeix únicament el text informatiu de `intranet/uc116-justificants.php` 
 5. Quan el circuit funcioni, enregistrar HTTP, idempotència, canvis d'estat i evidència, i deixar registrada la decisió de continuació. No extrapolar cap permís a PRE/PROD.
 
 Així es distingeix **codi apte per transferència controlada a DEV** d'**activació funcional** i de **verificació E2E**. En aquesta PR no s'ha fet cap transferència.
+
+
+## Addenda 30/10 — el host de DEV i PRE és compartit (PR #1430 a main)
+
+**SUPERADA** la nota anterior que deia que faltava confirmar el host d'Intranet DEV: l'URL pública correcta és `https://intranet-pre.prisma.cat/intranet-dev/`; PRE utilitza `https://intranet-pre.prisma.cat/intranet-pre/`. El **directori físic FTP continua pendent**, igual que la comprovació de cookies/sessions independents.
+
+La candidata #1426 corregeix dues URL UC116 que sortien de la carpeta d'instal·lació (`/js/uc116-secretaria.js` i `/ajax/alumnes/uc116ResumDescompte.php`). Constructor, pla de transferència i verificador ja exigeixen el host/path canònic i rebutgen el prefix PRE dins el paquet DEV. [Evidència i límits](../05-proves-i-evidencies/INTRA-DEV-SHARED-HOST-OVERLAY-2026-10-30.md).
+
+El ZIP conté **l'overlay de 35 fitxers**; només els membres sota `intra-dev/htdocs/` són candidats de còpia, i **s'han d'instal·lar dins l'arrel física que serveix `/intranet-dev/`**, no a l'arrel del domini `intranet-pre.prisma.cat` ni a la carpeta `/intranet-pre/`. Cal preservar el login existent i els secrets. No s'ha construït el ZIP real ni s'ha fet FTP.
