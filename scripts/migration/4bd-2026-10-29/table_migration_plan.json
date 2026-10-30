@@ -9,7 +9,7 @@
     "sif_dev": "5545d753b09a17e9583bcef80772de80678bcb12e1975dc5681325f93fddf7a8"
   },
   "component_sha256": {
-    "academic.json": "79db1216d413325f117bf6efad91694497c556049ed196325cea015c72afd7c1",
+    "academic.json": "bf58c1e41d9f9623616e090b520c327fa6648bcd85e75109c218536adee4c176",
     "economic.json": "d93f7a2b6c378792371a82ff5e0da82507fab276541f2904d4a10a974395c7a8",
     "gestio_admin.json": "f8433d77d59587ccaafb13e7ef70787c7bc7c911fc297b79ded3e1884de514d8",
     "intra.json": "44406f5799273068a3f4bea3e8d98cedbbe42a6886c645b1dc4b9ae5d9b63348",
@@ -28,12 +28,16 @@
       "sha256": "aa6d262bd86a7f932695ab6f0719f3b7d2aa664c1e5d99f0c1080f41c6b0d846",
       "authority": "CANDIDATE_REPOSITORY"
     },
+    "00-control/01-governanca/EXEC-MIGRACIO-CONTRACTES-HISTORICS-I-POSTFLIGHT-INTRA-2026-10-30-24.md": {
+      "sha256": "8fdc8ef4faef7bdfda2a402ef5b4ca57c9d2b97760f3e974dbb2f1c3508bf4df",
+      "authority": "CANDIDATE_REPOSITORY"
+    },
     "00-control/01-governanca/EXEC-MIGRACIO-INTRANET-ANTIGA-FORA-CIRCUIT-2026-10-29-04.md": {
       "sha256": "9e356fbd0efdce97df17b7528f509a252543caf025a83bdc57e62e68021a459b",
       "authority": "CANDIDATE_REPOSITORY"
     },
     "00-control/01-governanca/registre-decisions.md": {
-      "sha256": "8b428caae573ceab9b0dd5ffe0d6265011d155e8740cce36c5e0e124104db244",
+      "sha256": "6db36fa39a430ba88202c25968a49e96cc85924ffeec1378280dea6b538f9f82",
       "authority": "CANDIDATE_REPOSITORY"
     },
     "codi-drive/intranet-collaboradors/tutors/calendari/calendari.php": {
@@ -156,8 +160,12 @@
       "sha256": "abb950db83af53bd515d01dd23c71e25fcc895c85e92b07587f35db64c4fd23e",
       "authority": "CANDIDATE_REPOSITORY"
     },
+    "scripts/migration/4bd-2026-10-29/data_transformations.json": {
+      "sha256": "a509f9e0620881ecb7b0a0443ea1a2a7dc12be32830b66d286d4ad58a48e5ee7",
+      "authority": "CANDIDATE_REPOSITORY"
+    },
     "scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py": {
-      "sha256": "a73e3de8088ec9c8100fe8de622344fbc0b4935bf2b89ed1627517ae173a983c",
+      "sha256": "8c7e3aefd01dba9fdb60908302637f712c91aa1f1dff0a12f17126c8269becb4",
       "authority": "CANDIDATE_REPOSITORY"
     },
     "scripts/migration/4bd-2026-10-29/prepare_uc011_material_handoff.py": {
@@ -206,6 +214,14 @@
     },
     "sif/src/Repository/UsocCourseChangePricingReader.php": {
       "sha256": "2c80a7eecbb430bae7e32d545435c58ef9afb82a3fb40e15989527c3dda1dfc3",
+      "authority": "CANDIDATE_REPOSITORY"
+    },
+    "sif/src/Service/GiftEntitlementIssuerService.php": {
+      "sha256": "2a7ad08c4e81508f667e091966f876ac304935cbabd505deca0d3952064db267",
+      "authority": "CANDIDATE_REPOSITORY"
+    },
+    "sif/src/Service/HistoricalGiftEntitlementBackfillService.php": {
+      "sha256": "831f791c88f13b174b641fc6d6f999ccf4509a6fc5823504a7e1da9394a7ef03",
       "authority": "CANDIDATE_REPOSITORY"
     },
     "sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php": {
@@ -37020,8 +37036,13 @@
       "historical_policy": "Copy only missing original PK with literal values; existing divergent content remains REVIEW. Operational commercial evidence and fiscal history are separately authorized models, not implicit products of this copy.",
       "new_destination_columns": [],
       "open_items": [
-        "Gift code/buyer/recipient/state values are copied literally; do not send or regenerate a gift document."
+        "Gift code/buyer/recipient/state values are copied literally; do not send or regenerate a gift document.",
+        "Existing UC018 historical-gift tool is inventory only: authority/material/tax review is not established for this migration; do not call it or infer rights from copied flags."
       ],
+      "existing_owner_tool_review_contract": {
+        "path": "scripts/migration/4bd-2026-10-29/data_transformations.json",
+        "contract_id": "UC018-EXISTING-HISTORICAL-GIFT-TOOL-REVIEW-V1"
+      },
       "component": "academic.json",
       "physical_source": {
         "primary_key": [
@@ -53310,6 +53331,120 @@
         }
       ],
       "schema_state": "DDL_PENDING"
+    },
+    {
+      "target": "sif_dev.commercial_operation",
+      "history_policy": "EXISTING_OWNER_TOOL_REVIEW_ONLY",
+      "automatic_data_write": false,
+      "execution_authority": "NOT_ESTABLISHED_FOR_THIS_MIGRATION",
+      "functional_or_fiscal_approval_granted": false,
+      "owner": "UC017/UC018",
+      "reason": "Conditional existing tool can materialize PAID/BILLABLE operations, EXEMPT/zero-tax snapshots, ACTIVE rights/current timestamps/events or finalize an existing operation. This inventory neither copies these rows nor establishes historical eligibility.",
+      "existing_owner_tool_review_contract": {
+        "path": "scripts/migration/4bd-2026-10-29/data_transformations.json",
+        "contract_id": "UC018-EXISTING-HISTORICAL-GIFT-TOOL-REVIEW-V1"
+      },
+      "evidence": [
+        {
+          "path": "sif/src/Service/HistoricalGiftEntitlementBackfillService.php",
+          "line": 93
+        },
+        {
+          "path": "sif/src/Service/GiftEntitlementIssuerService.php",
+          "line": 27
+        },
+        {
+          "path": "00-control/01-governanca/EXEC-MIGRACIO-CONTRACTES-HISTORICS-I-POSTFLIGHT-INTRA-2026-10-30-24.md",
+          "anchor_or_quote": "Section4 inventory and explicit side effects/authority boundary."
+        }
+      ],
+      "component": "academic.json",
+      "target_kind": "TABLE",
+      "matched_objects": [
+        {
+          "name": "sif_dev.commercial_operation",
+          "object_kind": "TABLE",
+          "schema_state": "PHYSICAL",
+          "definition_sources": []
+        }
+      ],
+      "schema_state": "PHYSICAL"
+    },
+    {
+      "target": "sif_dev.commercial_entitlement",
+      "history_policy": "EXISTING_OWNER_TOOL_REVIEW_ONLY",
+      "automatic_data_write": false,
+      "execution_authority": "NOT_ESTABLISHED_FOR_THIS_MIGRATION",
+      "functional_or_fiscal_approval_granted": false,
+      "owner": "UC017/UC018",
+      "reason": "Conditional existing tool can materialize PAID/BILLABLE operations, EXEMPT/zero-tax snapshots, ACTIVE rights/current timestamps/events or finalize an existing operation. This inventory neither copies these rows nor establishes historical eligibility.",
+      "existing_owner_tool_review_contract": {
+        "path": "scripts/migration/4bd-2026-10-29/data_transformations.json",
+        "contract_id": "UC018-EXISTING-HISTORICAL-GIFT-TOOL-REVIEW-V1"
+      },
+      "evidence": [
+        {
+          "path": "sif/src/Service/HistoricalGiftEntitlementBackfillService.php",
+          "line": 93
+        },
+        {
+          "path": "sif/src/Service/GiftEntitlementIssuerService.php",
+          "line": 27
+        },
+        {
+          "path": "00-control/01-governanca/EXEC-MIGRACIO-CONTRACTES-HISTORICS-I-POSTFLIGHT-INTRA-2026-10-30-24.md",
+          "anchor_or_quote": "Section4 inventory and explicit side effects/authority boundary."
+        }
+      ],
+      "component": "academic.json",
+      "target_kind": "TABLE",
+      "matched_objects": [
+        {
+          "name": "sif_dev.commercial_entitlement",
+          "object_kind": "TABLE",
+          "schema_state": "PHYSICAL",
+          "definition_sources": []
+        }
+      ],
+      "schema_state": "PHYSICAL"
+    },
+    {
+      "target": "sif_dev.commercial_entitlement_event",
+      "history_policy": "EXISTING_OWNER_TOOL_REVIEW_ONLY",
+      "automatic_data_write": false,
+      "execution_authority": "NOT_ESTABLISHED_FOR_THIS_MIGRATION",
+      "functional_or_fiscal_approval_granted": false,
+      "owner": "UC017/UC018",
+      "reason": "Conditional existing tool can materialize PAID/BILLABLE operations, EXEMPT/zero-tax snapshots, ACTIVE rights/current timestamps/events or finalize an existing operation. This inventory neither copies these rows nor establishes historical eligibility.",
+      "existing_owner_tool_review_contract": {
+        "path": "scripts/migration/4bd-2026-10-29/data_transformations.json",
+        "contract_id": "UC018-EXISTING-HISTORICAL-GIFT-TOOL-REVIEW-V1"
+      },
+      "evidence": [
+        {
+          "path": "sif/src/Service/HistoricalGiftEntitlementBackfillService.php",
+          "line": 93
+        },
+        {
+          "path": "sif/src/Service/GiftEntitlementIssuerService.php",
+          "line": 27
+        },
+        {
+          "path": "00-control/01-governanca/EXEC-MIGRACIO-CONTRACTES-HISTORICS-I-POSTFLIGHT-INTRA-2026-10-30-24.md",
+          "anchor_or_quote": "Section4 inventory and explicit side effects/authority boundary."
+        }
+      ],
+      "component": "academic.json",
+      "target_kind": "TABLE",
+      "matched_objects": [
+        {
+          "name": "sif_dev.commercial_entitlement_event",
+          "object_kind": "TABLE",
+          "schema_state": "PHYSICAL",
+          "definition_sources": []
+        }
+      ],
+      "schema_state": "PHYSICAL"
     },
     {
       "target": "sif_dev.payment_transaction",

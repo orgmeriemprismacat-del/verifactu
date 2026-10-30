@@ -1191,8 +1191,13 @@
       "historical_policy": "Copy only missing original PK with literal values; existing divergent content remains REVIEW. Operational commercial evidence and fiscal history are separately authorized models, not implicit products of this copy.",
       "new_destination_columns": [],
       "open_items": [
-        "Gift code/buyer/recipient/state values are copied literally; do not send or regenerate a gift document."
-      ]
+        "Gift code/buyer/recipient/state values are copied literally; do not send or regenerate a gift document.",
+        "Existing UC018 historical-gift tool is inventory only: authority/material/tax review is not established for this migration; do not call it or infer rights from copied flags."
+      ],
+      "existing_owner_tool_review_contract": {
+        "path": "scripts/migration/4bd-2026-10-29/data_transformations.json",
+        "contract_id": "UC018-EXISTING-HISTORICAL-GIFT-TOOL-REVIEW-V1"
+      }
     },
     {
       "source": "gestio.vals",
@@ -1586,6 +1591,87 @@
         "00-control/01-governanca/DECISIO-PACK-GRUP-COBERTURA-2026-10-12.md",
         "sif/database/migrations/2026_10_27_000093_uc090_postpayment_request.sql"
       ]
+    },
+    {
+      "target": "sif_dev.commercial_operation",
+      "history_policy": "EXISTING_OWNER_TOOL_REVIEW_ONLY",
+      "automatic_data_write": false,
+      "execution_authority": "NOT_ESTABLISHED_FOR_THIS_MIGRATION",
+      "functional_or_fiscal_approval_granted": false,
+      "owner": "UC017/UC018",
+      "reason": "Conditional existing tool can materialize PAID/BILLABLE operations, EXEMPT/zero-tax snapshots, ACTIVE rights/current timestamps/events or finalize an existing operation. This inventory neither copies these rows nor establishes historical eligibility.",
+      "existing_owner_tool_review_contract": {
+        "path": "scripts/migration/4bd-2026-10-29/data_transformations.json",
+        "contract_id": "UC018-EXISTING-HISTORICAL-GIFT-TOOL-REVIEW-V1"
+      },
+      "evidence": [
+        {
+          "path": "sif/src/Service/HistoricalGiftEntitlementBackfillService.php",
+          "line": 93
+        },
+        {
+          "path": "sif/src/Service/GiftEntitlementIssuerService.php",
+          "line": 27
+        },
+        {
+          "path": "00-control/01-governanca/EXEC-MIGRACIO-CONTRACTES-HISTORICS-I-POSTFLIGHT-INTRA-2026-10-30-24.md",
+          "anchor_or_quote": "Section4 inventory and explicit side effects/authority boundary."
+        }
+      ]
+    },
+    {
+      "target": "sif_dev.commercial_entitlement",
+      "history_policy": "EXISTING_OWNER_TOOL_REVIEW_ONLY",
+      "automatic_data_write": false,
+      "execution_authority": "NOT_ESTABLISHED_FOR_THIS_MIGRATION",
+      "functional_or_fiscal_approval_granted": false,
+      "owner": "UC017/UC018",
+      "reason": "Conditional existing tool can materialize PAID/BILLABLE operations, EXEMPT/zero-tax snapshots, ACTIVE rights/current timestamps/events or finalize an existing operation. This inventory neither copies these rows nor establishes historical eligibility.",
+      "existing_owner_tool_review_contract": {
+        "path": "scripts/migration/4bd-2026-10-29/data_transformations.json",
+        "contract_id": "UC018-EXISTING-HISTORICAL-GIFT-TOOL-REVIEW-V1"
+      },
+      "evidence": [
+        {
+          "path": "sif/src/Service/HistoricalGiftEntitlementBackfillService.php",
+          "line": 93
+        },
+        {
+          "path": "sif/src/Service/GiftEntitlementIssuerService.php",
+          "line": 27
+        },
+        {
+          "path": "00-control/01-governanca/EXEC-MIGRACIO-CONTRACTES-HISTORICS-I-POSTFLIGHT-INTRA-2026-10-30-24.md",
+          "anchor_or_quote": "Section4 inventory and explicit side effects/authority boundary."
+        }
+      ]
+    },
+    {
+      "target": "sif_dev.commercial_entitlement_event",
+      "history_policy": "EXISTING_OWNER_TOOL_REVIEW_ONLY",
+      "automatic_data_write": false,
+      "execution_authority": "NOT_ESTABLISHED_FOR_THIS_MIGRATION",
+      "functional_or_fiscal_approval_granted": false,
+      "owner": "UC017/UC018",
+      "reason": "Conditional existing tool can materialize PAID/BILLABLE operations, EXEMPT/zero-tax snapshots, ACTIVE rights/current timestamps/events or finalize an existing operation. This inventory neither copies these rows nor establishes historical eligibility.",
+      "existing_owner_tool_review_contract": {
+        "path": "scripts/migration/4bd-2026-10-29/data_transformations.json",
+        "contract_id": "UC018-EXISTING-HISTORICAL-GIFT-TOOL-REVIEW-V1"
+      },
+      "evidence": [
+        {
+          "path": "sif/src/Service/HistoricalGiftEntitlementBackfillService.php",
+          "line": 93
+        },
+        {
+          "path": "sif/src/Service/GiftEntitlementIssuerService.php",
+          "line": 27
+        },
+        {
+          "path": "00-control/01-governanca/EXEC-MIGRACIO-CONTRACTES-HISTORICS-I-POSTFLIGHT-INTRA-2026-10-30-24.md",
+          "anchor_or_quote": "Section4 inventory and explicit side effects/authority boundary."
+        }
+      ]
     }
   ],
   "complex_review_implementation": "prepare_commercial_history_review.py (technical private cohorts only; no target row insertion)",
@@ -1596,5 +1682,12 @@
     "personal_values_included": false,
     "fiscal_writes_allowed": false,
     "ready_operational": false
+  },
+  "consumer_code_sha256": {
+    "sif/src/Service/HistoricalGiftEntitlementBackfillService.php": "831f791c88f13b174b641fc6d6f999ccf4509a6fc5823504a7e1da9394a7ef03",
+    "sif/src/Service/GiftEntitlementIssuerService.php": "2a7ad08c4e81508f667e091966f876ac304935cbabd505deca0d3952064db267",
+    "sif/src/Repository/CommercialEntitlementRepository.php": "0df84618254365426073f0e11cfa1973a604d36e4ad3bce8285dd2291a942388",
+    "sif/scripts/preflight-historical-gift-entitlements.php": "7cf2f9002b28a6a4d730bad655cfbce14a5cc9a37a6c9b293acb41371c0607c0",
+    "sif/scripts/process-historical-gift-entitlement-backfill.php": "bd0a1166bd9a4cd8cc9e409678db7352139f053fb482a4ff9a39177a236bf3af"
   }
 }

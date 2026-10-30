@@ -14,6 +14,38 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / 'sif_dev'))
 import prepare_execution_effect_matrix as matrix
 
+INSTALLED_REPO = matrix.REPO
+_COMPAT_TEMP = tempfile.TemporaryDirectory(prefix='prisma-c23-source-data-')
+COMPAT_REPO = Path(_COMPAT_TEMP.name)
+
+
+def historical_c23_source_data():
+    """0695418 Git blobs are data; the installed inspector remains canonical."""
+    revision = '0695418a536dcb4d5d6a40e72748f667c84e1b99'
+    note_paths = [matrix.NOTES.relative_to(INSTALLED_REPO), matrix.C22_NOTES.relative_to(INSTALLED_REPO),
+        matrix.C23_NOTES.relative_to(INSTALLED_REPO),
+        matrix.NOTES.relative_to(INSTALLED_REPO).with_name('execution_effect_review_notes_current.json')]
+    parent = json.loads(subprocess.check_output(['git', 'show', revision + ':' + str(note_paths[1])], cwd=INSTALLED_REPO))
+    delta = json.loads(subprocess.check_output(['git', 'show', revision + ':' + str(note_paths[2])], cwd=INSTALLED_REPO))
+    effective = matrix.expand_c23_notes(parent, delta)
+    paths = {Path(ref['path']) for ref in matrix.c22_reference_inventory(effective).values()} | set(note_paths)
+    paths |= {Path(path) for path in subprocess.check_output(['git', 'ls-tree', '-r', '--name-only',
+        revision, str(matrix.STRUCTURE_REL)], cwd=INSTALLED_REPO, text=True).splitlines()}
+    paths |= {p.relative_to(INSTALLED_REPO) for p in (INSTALLED_REPO / 'sif/database/migrations').glob('*.sql')}
+    paths |= {matrix.C22_MATRIX_REL, matrix.C23_MATRIX_REL}
+    for path in paths:
+        target = COMPAT_REPO / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(subprocess.check_output(['git', 'show', revision + ':' + str(path)], cwd=INSTALLED_REPO))
+
+
+historical_c23_source_data()
+
+
+def compose_c23(repo, *args, **kwargs):
+    kwargs.setdefault('review_profile', 'current90-c23')
+    return matrix.compose(repo, *args, **kwargs)
+
 
 class C23SourceClassification(unittest.TestCase):
     @classmethod
@@ -21,12 +53,12 @@ class C23SourceClassification(unittest.TestCase):
         cls.parent_raw = matrix.C22_NOTES.read_bytes()
         cls.parent = json.loads(cls.parent_raw)
         cls.delta = json.loads(matrix.C23_NOTES.read_bytes())
-        cls.previous = json.loads((matrix.REPO / matrix.C22_MATRIX_REL).read_bytes())
+        cls.previous = json.loads((COMPAT_REPO / matrix.C22_MATRIX_REL).read_bytes())
         with patch.object(socket, 'create_connection', side_effect=AssertionError('offline only')):
-            cls.report = matrix.compose(matrix.REPO)
+            cls.report = compose_c23(COMPAT_REPO)
 
-    def test_current_default_has86_domain4_shared0_unreviewed_and_no_functional_approvals(self):
-        self.assertEqual(matrix.DEFAULT_REVIEW_PROFILE, 'current90-c23')
+    def test_historical_profile_has86_domain4_shared0_unreviewed_and_no_functional_approvals(self):
+        self.assertEqual(self.report['routing_review']['profile'], 'current90-c23')
         summary = self.report['summary']
         self.assertEqual(summary['files_with_domain_review_routing'], 86)
         self.assertEqual(summary['files_with_technical_shared_review_routing'], 4)
@@ -76,7 +108,7 @@ class C23SourceClassification(unittest.TestCase):
 
     def test_all148_SQL_effects_and_published_c22_metadata_are_preserved(self):
         self.assertEqual(hashlib.sha256(self.parent_raw).hexdigest(), matrix.C22_NOTES_SHA256)
-        matrix_raw = (matrix.REPO / matrix.C22_MATRIX_REL).read_bytes()
+        matrix_raw = (COMPAT_REPO / matrix.C22_MATRIX_REL).read_bytes()
         self.assertEqual(hashlib.sha256(matrix_raw).hexdigest(), matrix.C22_MATRIX_SHA256)
         self.assertEqual(self.report['all_canonical_source_files_checked'], 148)
         for old, current in zip(self.previous['files'], self.report['files']):
@@ -120,7 +152,7 @@ class C23SourceClassification(unittest.TestCase):
         for key, update in self.delta['reviewed_source_updates'].items():
             self.assertEqual(update['previous_reference'], inventory[key])
             current = update['current_reference']
-            raw = (matrix.REPO / current['path']).read_bytes()
+            raw = (COMPAT_REPO / current['path']).read_bytes()
             self.assertEqual(current['expected_source_sha256'], hashlib.sha256(raw).hexdigest())
             if update['range_policy'] == 'EXPLICIT_FULL_CURRENT_FILE':
                 self.assertEqual(current['lines'], [1, len(raw.decode().splitlines())])
@@ -143,20 +175,21 @@ class C23SourceClassification(unittest.TestCase):
 
     def test_current_c22_profile_blocks_new_source_bytes_and_new_pdo_helpers_are_annexes(self):
         with self.assertRaisesRegex(matrix.Stop, 'EVIDENCE_SOURCE_BYTES_CHANGED'):
-            matrix.compose(matrix.REPO, review_profile='current90-c22')
+            matrix.compose(COMPAT_REPO, review_profile='current90-c22')
         for key in ('c23_readonly_pdo_contract', 'c23_uc011_qualified_coverage_read_contract',
                     'c23_readiness_qualified_read_contract'):
             self.assertNotIn(key, self.parent['evidence'])
             ref = self.delta['evidence'][key]
-            matrix.evidence(matrix.REPO, ref)
+            matrix.evidence(COMPAT_REPO, ref)
             changed = {**ref, 'expected_source_sha256': '0' * 64}
             with self.assertRaisesRegex(matrix.Stop, 'EVIDENCE_SOURCE_BYTES_CHANGED'):
-                matrix.evidence(matrix.REPO, changed)
+                matrix.evidence(COMPAT_REPO, changed)
 
-    def test_default_cli_emits_current_classes_and_refuses_replacing_a_report(self):
+    def test_explicit_c23_cli_emits_historical_classes_and_refuses_replacing_a_report(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / 'c23.json'
-            command = [sys.executable, str(matrix.HERE / 'prepare_execution_effect_matrix.py'), '--out-report', str(path)]
+            command = [sys.executable, str(matrix.HERE / 'prepare_execution_effect_matrix.py'),
+                       '--checkout', str(COMPAT_REPO), '--review-profile', 'current90-c23', '--out-report', str(path)]
             result = subprocess.run(command, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             emitted = json.loads(path.read_text())

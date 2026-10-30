@@ -120,6 +120,32 @@
           "sha256": "df04543024b5124cf1db89b66a33df28e08cf25bca6aa38107babbb167993ce7"
         }
       ]
+    },
+    "billing_entity_temporal_responsible": {
+      "classification": "PHP_REFERENCE",
+      "physical_fk_inferred": false,
+      "interval_endpoints": "INCLUSIVE",
+      "timestamp_policy": "Caller-supplied DATETIME literal; canonical CURRENT_TIMESTAMP depends on the runtime session, whose timezone is not certified by offline exports.",
+      "evidence": [
+        {
+          "path": "intranet/Uc023BillingEntityReadModel.php",
+          "lines": [
+            32,
+            45
+          ],
+          "anchor": "WHERE ID_RESP = ? AND DATAI <= CURRENT_TIMESTAMP",
+          "sha256": "923a63dbefa3f67a6c551438be303cd843d282e058fbe9834419b1b4c1a7f9f0"
+        },
+        {
+          "path": "intranet/Uc023BillingEntityReadModel.php",
+          "lines": [
+            116,
+            127
+          ],
+          "anchor": "$stmt->num_rows > 1",
+          "sha256": "923a63dbefa3f67a6c551438be303cd843d282e058fbe9834419b1b4c1a7f9f0"
+        }
+      ]
     }
   }
 }

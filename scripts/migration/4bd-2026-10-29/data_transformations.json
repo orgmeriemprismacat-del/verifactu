@@ -1022,6 +1022,36 @@
         "PERMISSION=READ candidate"
       ],
       "implementation": "prepare_intra_rbac_backfill.py"
+    },
+    {
+      "source": "gestio.regal",
+      "target": "sif_dev.commercial_operation",
+      "mode": "EXISTING_OWNER_TOOL_REVIEW_ONLY",
+      "automatic_data_write": false,
+      "execution_authority": "NOT_ESTABLISHED_FOR_THIS_MIGRATION",
+      "owner": "UC017/UC018",
+      "contract_id": "UC018-EXISTING-HISTORICAL-GIFT-TOOL-REVIEW-V1",
+      "reason": "Existing side-effecting owner tool only. Source COPY remains web_dev.regal; current flags/prices are not historical right or tax authority."
+    },
+    {
+      "source": "gestio.regal",
+      "target": "sif_dev.commercial_entitlement",
+      "mode": "EXISTING_OWNER_TOOL_REVIEW_ONLY",
+      "automatic_data_write": false,
+      "execution_authority": "NOT_ESTABLISHED_FOR_THIS_MIGRATION",
+      "owner": "UC017/UC018",
+      "contract_id": "UC018-EXISTING-HISTORICAL-GIFT-TOOL-REVIEW-V1",
+      "reason": "Existing side-effecting owner tool only. Source COPY remains web_dev.regal; current flags/prices are not historical right or tax authority."
+    },
+    {
+      "source": "gestio.regal",
+      "target": "sif_dev.commercial_entitlement_event",
+      "mode": "EXISTING_OWNER_TOOL_REVIEW_ONLY",
+      "automatic_data_write": false,
+      "execution_authority": "NOT_ESTABLISHED_FOR_THIS_MIGRATION",
+      "owner": "UC017/UC018",
+      "contract_id": "UC018-EXISTING-HISTORICAL-GIFT-TOOL-REVIEW-V1",
+      "reason": "Existing side-effecting owner tool only. Source COPY remains web_dev.regal; current flags/prices are not historical right or tax authority."
     }
   ],
   "forbidden_historical_synthesis": [
@@ -1044,5 +1074,113 @@
   "classification_authority": "table_migration_plan.json + audit_components/*.json; inventory rules alone are not field-level acceptance",
   "excluded_other_system_tables": [
     "gestio.intranet"
+  ],
+  "existing_owner_tool_review_contracts": [
+    {
+      "id": "UC018-EXISTING-HISTORICAL-GIFT-TOOL-REVIEW-V1",
+      "source": "gestio.regal",
+      "mode": "EXISTING_OWNER_TOOL_REVIEW_ONLY",
+      "owner": "UC017/UC018",
+      "implementation_present": true,
+      "automatic_data_write": false,
+      "execution_authority": "NOT_ESTABLISHED_FOR_THIS_MIGRATION",
+      "functional_or_fiscal_approval_granted": false,
+      "historical_eligibility_inferred": false,
+      "source_copy_rule_unchanged": true,
+      "inventory_authority": {
+        "path": "00-control/01-governanca/EXEC-MIGRACIO-CONTRACTES-HISTORICS-I-POSTFLIGHT-INTRA-2026-10-30-24.md",
+        "anchor_or_quote": "Section4: inventory existing UC018 tool; service presence is not historical authorization. No new rights or operational execution approved."
+      },
+      "tools": {
+        "read_only_inventory": {
+          "path": "sif/scripts/preflight-historical-gift-entitlements.php",
+          "connects_to_sif_and_legacy_if_invoked": true
+        },
+        "per_gift_processor": {
+          "path": "sif/scripts/process-historical-gift-entitlement-backfill.php",
+          "required_argument": "--gift-id=POSITIVE_ORIGINAL_ID",
+          "production_environment_refused": true,
+          "explicit_execute_or_review_confirmation_flag": false,
+          "invoked_by_this_migration": false
+        }
+      },
+      "implementation_evidence": [
+        {
+          "path": "sif/src/Service/HistoricalGiftEntitlementBackfillService.php",
+          "line": 93,
+          "responsibility": "backfillOne reuses present entitlement or requires READY_TO_BACKFILL before calling issuer.issue with MIGRATION/gift-entitlement-backfill."
+        },
+        {
+          "path": "sif/src/Service/HistoricalGiftEntitlementBackfillService.php",
+          "line": 167,
+          "responsibility": "assess checks existing rights, unused gift, exact REGAL invoice and confirmed allocated CHARGE; it is not a generic row split."
+        },
+        {
+          "path": "sif/src/Service/GiftEntitlementIssuerService.php",
+          "line": 27,
+          "responsibility": "issue owns a transaction and materializes or finalizes operation/right/event."
+        },
+        {
+          "path": "sif/src/Service/GiftEntitlementIssuerService.php",
+          "line": 253,
+          "responsibility": "An existing READY_FOR_PAYMENT/INTENT_CREATED/INVOICED operation may be updated to PAID with UUID_PAYMENT."
+        },
+        {
+          "path": "sif/src/Repository/CommercialEntitlementRepository.php",
+          "line": 275,
+          "responsibility": "appendEvent inserts a commercial_entitlement_event."
+        }
+      ],
+      "required_legacy_read_fields": [
+        "ID",
+        "CODI",
+        "IMPORT",
+        "FACT_REL",
+        "USAT",
+        "CCURS",
+        "NOM_CURS"
+      ],
+      "reads_sif_tables": [
+        "commercial_entitlement",
+        "commercial_operation",
+        "factura",
+        "fact_rels",
+        "payment_allocation",
+        "payment_transaction"
+      ],
+      "writes_sif_tables": [
+        "commercial_operation",
+        "commercial_entitlement",
+        "commercial_entitlement_event"
+      ],
+      "implemented_checks_not_execution_authority": [
+        "Existing entitlement must agree in GIFT type/value/EUR and state; contradictory or reserved/open-used cases remain review.",
+        "Used legacy gift without an entitlement is HISTORICAL_USED_NO_BACKFILL; FACT_REL/USAT alone never create a right.",
+        "Unused gift needs exactly one REGAL/SOURCE_ID invoice with matching original FACT_REL and value, ISSUED and PAID.",
+        "Exactly one INVOICE_PAYMENT allocation from a CONFIRMED CHARGE must match the full gift value."
+      ],
+      "side_effects": [
+        "May INSERT commercial_operation with STATUS=PAID and CLASSIFICATION=BILLABLE.",
+        "May create PRICE_SNAPSHOT_JSON from present gift data and TAX_SNAPSHOT_JSON with regime=EXEMPT and tax=0.00 literals.",
+        "May INSERT commercial_entitlement with STATUS=ACTIVE, current UTC ISSUED_AT and a new technical UUID/code/rule snapshot.",
+        "May INSERT commercial_entitlement_event ISSUE/SUCCESS with current UTC time.",
+        "May UPDATE an existing READY_FOR_PAYMENT/INTENT_CREATED/INVOICED commercial_operation to PAID and attach UUID_PAYMENT."
+      ],
+      "why_not_direct_copy": "These are new commercial states, price/tax snapshots, rights and events. They are not copied original rows, not established by USAT/FACT_REL, and not authorized by registering the table in a migration inventory.",
+      "required_owner_review": [
+        "UC017/UC018 must establish historical execution authority and original invoice/payment provenance.",
+        "Owner must review the EXEMPT/zero-tax snapshot assumption against original fiscal material; assess does not independently compare invoice tax regime.",
+        "Owner must accept current issuance/event timestamps and any staged-operation finalization; no original timestamp, consent, beneficiary or entitlement is inferred."
+      ],
+      "not_written_by_this_tool": [
+        "factura",
+        "factura_linia",
+        "factura_registres",
+        "payment_transaction",
+        "payment_allocation",
+        "sif_schema_migration"
+      ],
+      "no_service_cli_or_writer_invoked": true
+    }
   ]
 }

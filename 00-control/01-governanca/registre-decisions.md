@@ -3894,3 +3894,11 @@ SQL a BD reals, seed, grant, efecte fiscal, desplegament o merge.
 runner existents; desconegut no és0/absència. Conserva148SQL, històrics i
 separació del claim tècnic UC011 respecte l'importador. Cap autoritat
 funcional nova, reparació de dades, ampliació dels DROP, SQL real o activació.
+
+## 2026-10-30 · EXEC-MIGRACIO-CONTRACTES-HISTORICS-I-POSTFLIGHT-INTRA-2026-10-30-24
+
+[Continuació tècnica: referències temporals INTRA, postflight de permisos i contractes històrics existents](EXEC-MIGRACIO-CONTRACTES-HISTORICS-I-POSTFLIGHT-INTRA-2026-10-30-24.md).
+«Continua» després de 0695418. Reutilitza ETL, lectors i reconciliadors;
+els cinc CSV UC011 són un contracte separat, no un writer o perfil adoptat.
+No inventa història de responsables/regals, grants o consentiments UC125.
+Conserva 148 SQL, ledger i fronteres fiscals; cap SQL real, activació o merge.

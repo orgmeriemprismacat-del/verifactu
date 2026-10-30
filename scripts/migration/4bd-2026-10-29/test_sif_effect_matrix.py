@@ -393,7 +393,7 @@ class C22RoutingEvidence(unittest.TestCase):
                 matrix.evidence(repo, ref)
 
     def test_unrecognized_profile_and_changed_published_parent_are_refused(self):
-        self.assertEqual(matrix.DEFAULT_REVIEW_PROFILE, 'current90-c23')
+        self.assertEqual(self.current['routing_review']['profile'], 'current90-c22')
         with self.assertRaisesRegex(matrix.Stop, 'EVIDENCE_LINE_RANGE_CHANGED'):
             compose_c22(COMPAT_REPO, review_profile='current90')
         with self.assertRaisesRegex(matrix.Stop, 'UNKNOWN_REVIEW_PROFILE'):

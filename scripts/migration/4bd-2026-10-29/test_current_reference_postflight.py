@@ -63,12 +63,16 @@ class References(unittest.TestCase):
         self.addCleanup(self.patch.stop)
         self.out = self.root / 'reference-report.json'
 
-    def reconcile(self):
+    def reconcile(self, **kwargs):
         return references.reconcile(self.originals, self.current,
-            {name: sha(path) for name, path in self.current.items()}, self.out)
+            {name: sha(path) for name, path in self.current.items()}, self.out, **kwargs)
 
     def test_equal_relationship_counts_remain_review_only_and_hide_rows(self):
         result = self.reconcile()
+        temporal = result['intra_entity_temporal_references']
+        self.assertEqual(temporal['status'], 'NOT_ASSESSED_EXPLICIT_AS_OF_REQUIRED')
+        self.assertIsNone(temporal['comparison'])
+        self.assertIsNone(temporal['current'])
         self.assertFalse(result['current_reference_anomalies_observed'])
         self.assertTrue(result['review_required'])
         self.assertFalse(result['full_reference_orphan_postflight_complete'])
@@ -79,6 +83,63 @@ class References(unittest.TestCase):
         self.assertNotIn('sensitive-test-string', text)
         self.assertNotIn(str(self.root), text)
         self.assertEqual(self.out.stat().st_mode & 0o777, 0o600)
+
+    def temporal_fixture(self, *, invalid_current=False):
+        data = source()
+        data['entitats'] = [{'ID': '1720001234', 'ID_RESP': '7'}]
+        data['entitats_resp'] = [{'ID': '21', 'ID_RESP': '7',
+            'DATAI': "'2026-01-01 00:00:00'", 'DATAF': 'NULL'}]
+        tables = {**self.intra, **references.lineage.INTRA_ENTITY_FIELDS}
+        write_dump(self.originals['intranet_original'], data, tables)
+        if invalid_current:
+            data['entitats_resp'][0]['DATAI'] = "'0000-00-00 00:00:00'"
+        write_dump(self.current['intra_dev'], data, tables)
+        pins = json.loads(self.pins.read_text())
+        pins['sources']['intranet_original']['sha256'] = sha(self.originals['intranet_original'])
+        self.pins.write_text(json.dumps(pins))
+
+    def test_explicit_temporal_diagnostic_compares_same_literal_and_preserves_no_go(self):
+        self.temporal_fixture()
+        result = self.reconcile(intra_as_of='2026-10-30 00:00:00')
+        temporal = result['intra_entity_temporal_references']
+        self.assertEqual(temporal['as_of_literal'], '2026-10-30 00:00:00')
+        self.assertEqual(temporal['comparison']['entity_one_active_candidate_rows'],
+            {'original': 1, 'current': 1, 'delta': 0, 'status': 'QUALIFIED_COUNT'})
+        self.assertEqual(temporal['timezone_authority'], 'NOT_ASSERTED_DATETIME_LITERAL_COMPARISON')
+        self.assertFalse(result['full_reference_orphan_postflight_complete'])
+        self.assertTrue(result['review_required'])
+        self.assertNotIn('1720001234', self.out.read_text())
+
+    def test_invalid_temporal_data_keeps_null_counts_and_null_delta(self):
+        self.temporal_fixture(invalid_current=True)
+        result = self.reconcile(intra_as_of='2026-10-30 00:00:00')
+        row = result['intra_entity_temporal_references']['comparison']['entity_one_active_candidate_rows']
+        self.assertEqual(row, {'original': 1, 'current': None, 'delta': None,
+                               'status': 'UNQUALIFIED_REVIEW'})
+        self.assertTrue(result['current_reference_anomalies_observed'])
+
+    def test_explicit_temporal_scope_requires_tables_and_literal_without_timezone(self):
+        with self.assertRaisesRegex(references.dump.Stop, 'DDL_COVERAGE_INCOMPLETE'):
+            self.reconcile(intra_as_of='2026-10-30 00:00:00')
+        self.assertFalse(self.out.exists())
+        self.temporal_fixture()
+        for value in ('2026-10-30', '2026-10-30 00:00:00Z'):
+            with self.subTest(value=value), self.assertRaises(references.dump.Stop):
+                self.reconcile(intra_as_of=value)
+            self.assertFalse(self.out.exists())
+
+    def test_temporal_input_change_cannot_emit_outer_report(self):
+        self.temporal_fixture()
+        original = references.lineage.intra_entity_temporal_diagnostics
+        def changing(*args):
+            report = original(*args)
+            path = self.current['intra_dev']
+            path.write_text(path.read_text() + '\n')
+            return report
+        with patch.object(references.lineage, 'intra_entity_temporal_diagnostics', changing), \
+                self.assertRaisesRegex(references.Stop, 'INPUT_CHANGED_DURING_RUN'):
+            self.reconcile(intra_as_of='2026-10-30 00:00:00')
+        self.assertFalse(self.out.exists())
 
     def test_missing_and_ambiguous_php_join_are_not_declared_fk_orphans(self):
         data = source()

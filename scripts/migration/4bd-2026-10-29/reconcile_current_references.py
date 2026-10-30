@@ -27,7 +27,8 @@ REFERENCE_CLASSES = {'enrollment_canonical_course': 'PHP_REFERENCE',
                      'recent_graduate_enrollment': 'PHP_REFERENCE',
                      'invoice_relation_uuid': 'EXPLICIT_REFERENCE',
                      'explicit_enrollment_sources': 'EXPLICIT_REFERENCE',
-                     'student_economic_enrollment_reader': 'PHP_REFERENCE'}
+                     'student_economic_enrollment_reader': 'PHP_REFERENCE',
+                     'billing_entity_temporal_responsible': 'PHP_REFERENCE'}
 PHP_METRICS = {
     'canonical_curs_edition_candidate_not_found': 'enrollment_canonical_course',
     'canonical_curs_edition_ambiguous_enrollments': 'enrollment_canonical_course',
@@ -126,7 +127,7 @@ def _metric_comparison(original, current):
     return rows
 
 
-def reconcile(originals, current_targets, expected_current_sha256, out_private):
+def reconcile(originals, current_targets, expected_current_sha256, out_private, *, intra_as_of=None):
     paths, hashes = _checked_inputs(originals, current_targets, expected_current_sha256)
     code = [Path(__file__), HERE / 'reconcile_nonfiscal_source_lineage.py',
             HERE / 'audit_existing_bridges.py', HERE / 'generate_private_commercial_delta.py',
@@ -148,6 +149,23 @@ def reconcile(originals, current_targets, expected_current_sha256, out_private):
     original = lineage.build(paths['legacy_gestio'], paths['intranet_original'])
     current = lineage.build(paths['web_dev'], paths['intra_dev'])
     metrics = _metric_comparison(original['counts'], current['counts'])
+    temporal = {'status': 'NOT_ASSESSED_EXPLICIT_AS_OF_REQUIRED', 'as_of_literal': None,
+                'original': None, 'current': None, 'comparison': None,
+                'timezone_authority': 'NOT_ASSERTED_DATETIME_LITERAL_COMPARISON'}
+    if intra_as_of is not None:
+        original_temporal = lineage.intra_entity_temporal_diagnostics(paths['intranet_original'], intra_as_of)
+        current_temporal = lineage.intra_entity_temporal_diagnostics(paths['intra_dev'], intra_as_of)
+        comparison = {}
+        for name in sorted(original_temporal['counts']):
+            before, after = original_temporal['counts'][name], current_temporal['counts'][name]
+            complete = before is not None and after is not None
+            comparison[name] = {'original': before, 'current': after,
+                'delta': after - before if complete else None,
+                'status': 'QUALIFIED_COUNT' if complete else 'UNQUALIFIED_REVIEW'}
+        temporal = {'status': 'PHP_REFERENCE_DIAGNOSTIC_PREPARED_REVIEW_ONLY',
+                    'as_of_literal': intra_as_of, 'original': original_temporal,
+                    'current': current_temporal, 'comparison': comparison,
+                    'timezone_authority': 'NOT_ASSERTED_DATETIME_LITERAL_COMPARISON'}
     bridge_raw = None
     bridge = {'status': 'NOT_ASSESSED_SIF_EXPORT_NOT_PROVIDED', 'counts': None}
     if 'sif_dev' in paths:
@@ -182,9 +200,11 @@ def reconcile(originals, current_targets, expected_current_sha256, out_private):
                    if row['classification'] != 'CONTEXT_METRIC')
     if bridge['counts'] is not None:
         observed = observed or any(bridge['counts'].get(name, 0) for name in BRIDGE_ANOMALIES)
+    if temporal['current'] is not None:
+        observed = observed or temporal['current']['anomalies_observed']
     report = {
         'format': 'PRISMA_CURRENT_REFERENCE_DIAGNOSTICS_V1',
-        'scope': 'ACADEMIC_CANDIDATES_AND_OPTIONAL_EXPLICIT_WEB_SIF_REFERENCES',
+        'scope': 'ACADEMIC_CANDIDATES_AND_OPTIONAL_WEB_SIF_AND_INTRA_TEMPORAL_REFERENCES',
         'status': 'PREPARED_REVIEW_REQUIRED_NOT_TARGET_ACCEPTANCE',
         'original_source_sha256': {name: hashes[name] for name in sorted(ORIGINALS)},
         'current_export_sha256': {name: hashes[name] for name in sorted(current_targets)},
@@ -192,6 +212,7 @@ def reconcile(originals, current_targets, expected_current_sha256, out_private):
         'relationship_evidence': evidence, 'academic_metric_comparison': metrics,
         'academic_comparison': 'REUSED_SQL_LITERAL_KEYS_NOT_MYSQL_COLLATION_OR_TYPE_COERCION_EQUIVALENCE',
         'current_web_sif_references': bridge,
+        'intra_entity_temporal_references': temporal,
         'reused_aggregate_reports': {'original_lineage': original, 'current_lineage': current,
                                      'web_sif_bridges': bridge_raw},
         'reused_builder_metadata_is_not_snapshot_role_authority': True,
@@ -223,6 +244,8 @@ def main():
         parser.add_argument('--' + schema, type=Path, required=schema != 'sif-dev')
         parser.add_argument('--' + schema + '-sha256', required=schema != 'sif-dev')
     parser.add_argument('--out-private', type=Path, required=True)
+    parser.add_argument('--intra-as-of',
+        help='Explicit DATETIME literal YYYY-MM-DD HH:MM:SS[.ffffff]; no timezone conversion or current-time default')
     args = parser.parse_args()
     try:
         current = {'web_dev': args.web_dev, 'intra_dev': args.intra_dev}
@@ -232,7 +255,7 @@ def main():
         if args.sif_dev is not None:
             current['sif_dev'], expected['sif_dev'] = args.sif_dev, args.sif_dev_sha256
         report = reconcile({'legacy_gestio': args.legacy_gestio, 'intranet_original': args.intranet_original},
-                           current, expected, args.out_private)
+                           current, expected, args.out_private, intra_as_of=args.intra_as_of)
         print(json.dumps({'status': report['status'], 'review_required': True,
                           'current_reference_anomalies_observed': report['current_reference_anomalies_observed'],
                           'full_reference_orphan_postflight_complete': False, 'application_allowed': False}))
