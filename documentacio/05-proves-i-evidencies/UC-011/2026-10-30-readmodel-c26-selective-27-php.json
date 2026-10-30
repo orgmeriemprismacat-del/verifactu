@@ -1,0 +1,74 @@
+{
+  "UC": "UC-011",
+  "date": "2026-10-30",
+  "status": "DRAFT_STAGED_READMODEL_NO_GO",
+  "pr": 1440,
+  "base_pr": 1432,
+  "source_owner_pr": 870,
+  "migration_structural_pr": 1410,
+  "git": {
+    "head_at_check": "cb5dc0f03ec9a9951a8b3d22b6511007dbc6e6e4",
+    "head_branch": "integration/uc011-student-readmodel-c26-20261030",
+    "base_branch": "integration/uc011-strict-preflight-1410-20261030",
+    "base_head": "f28de7281b422960f4e41ee14d3f31f08a538e97",
+    "draft": true,
+    "merged_to_main": false,
+    "files_added": 20,
+    "source_owner_blobs_unchanged": 18,
+    "new_dossier_count": 1,
+    "new_smoke_test_count": 1
+  },
+  "dependency_closure": {
+    "canonical_owner_contract_pins_matching": 9,
+    "canonical_owner_contract_pins_total": 9,
+    "additional_transitive_dependency": "sif/src/Service/HistoricalStudentPrivateAtomicPublisher.php",
+    "additional_dependency_blob": "e54f0f20f60943f54a7be8461fae0f904aefffa3",
+    "owner_runtime_php_sources_staged": 5,
+    "SQL_diagnostics_SELECT_only": 2,
+    "owner_original_tests_staged_not_executed": 9
+  },
+  "local_php": {
+    "version": "8.4.24",
+    "exact_full_git_blob_classes": {
+      "HistoricalStudentHistorySourcePreflight.php": "9e4a0b9cd2cb136bdca6784432dc10acf4565112",
+      "HistoricalStudentPrivateAtomicPublisher.php": "e54f0f20f60943f54a7be8461fae0f904aefffa3"
+    },
+    "source_preflight_synthetic": {
+      "passed": 16,
+      "failed": 0,
+      "git_test_blob": "e4b8b41fea4f0ce08c90c01870b3837d94fbe6b2",
+      "log_sha256": "6e0fbf5161bc6fa84a7c533ae30d2f9714d92aff0b9ea1f06e33347170c5d698"
+    },
+    "atomic_immutable_publisher_synthetic": {
+      "passed": 11,
+      "failed": 0,
+      "test_only_in_local_evidence": true,
+      "log_sha256": "8f860cee084560adb18163c3b248d0e7c4753cf425025a5d82d43e9cae09e241",
+      "private_mode": "0700",
+      "file_mode": "0600"
+    },
+    "total_passed": 27,
+    "total_failed": 0,
+    "no_real_student_data_used": true,
+    "no_real_database_connection": true
+  },
+  "artifact": {
+    "filename": "uc011_readmodel_c26_smoke_27pass_2026-10-30.zip",
+    "sha256": "5c29d312650c0db32aae955df705b7f76ebaf73b9888c88c8e8a60026ac8c922"
+  },
+  "required_before_go": {
+    "all_nine_original_owner_suite_tests_current_checkout": true,
+    "full_reconstructor_end_to_end_on_approved_frozen_sources": true,
+    "private_batch_pair_publisher_fault_recovery": true,
+    "mysql8_structural_replay": true,
+    "latest_host_dest_ledger_validation": true,
+    "individual_fiscal_and_source_identity_review": true
+  },
+  "side_effects": {
+    "real_DB_DDL_DML": 0,
+    "historic_payment_written": 0,
+    "new_invoice_written": 0,
+    "AEAT_sent": false,
+    "ftp_deploy": false
+  }
+}
