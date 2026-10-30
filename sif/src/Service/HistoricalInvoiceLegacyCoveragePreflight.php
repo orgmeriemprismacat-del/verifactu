@@ -214,6 +214,7 @@ final class HistoricalInvoiceLegacyCoveragePreflight
                 "SELECT COUNT(*) FROM historical_invoice_legacy_coverage claims
                  LEFT JOIN factura f ON f.UUID_FACTURA = claims.UUID_FACTURA
                  WHERE f.UUID_FACTURA IS NULL
+                    OR CAST(claims.UUID_FACTURA AS BINARY) <> CAST(f.UUID_FACTURA AS BINARY)
                     OR claims.SOURCE_TYPE IS NULL
                     OR CAST(claims.SOURCE_TYPE AS BINARY) <> CAST({$source} AS BINARY)
                     OR claims.SOURCE_ID <= 0
@@ -228,6 +229,7 @@ final class HistoricalInvoiceLegacyCoveragePreflight
                         WHERE fr.SOURCE_TYPE = claims.SOURCE_TYPE
                           AND fr.SOURCE_ID = claims.SOURCE_ID
                           AND fr.UUID_FACTURA = claims.UUID_FACTURA
+                          AND CAST(fr.UUID_FACTURA AS BINARY) = CAST(claims.UUID_FACTURA AS BINARY)
                           AND fr.RELATION_TYPE = 'HISTORIC_LINK'
                     )"
             );
