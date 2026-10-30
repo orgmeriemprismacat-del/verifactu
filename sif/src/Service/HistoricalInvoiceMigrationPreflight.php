@@ -106,7 +106,18 @@ final class HistoricalInvoiceMigrationPreflight
         }
         $last = $stmt->fetchColumn();
         if ($last === false) {
-            return null; // No checkpoint row at all.
+            // PDO fetchColumn() returns false both at EOF and on a fetch
+            // failure with ERRMODE_SILENT. Only a clean SQLSTATE is evidence
+            // that the fiscal-sequence checkpoint is genuinely absent.
+            try {
+                $sqlState = $stmt->errorCode();
+            } catch (\Throwable) {
+                throw SifException::unavailable('Historical fiscal sequence read status unavailable');
+            }
+            if ($sqlState !== '00000') {
+                throw SifException::unavailable('Historical fiscal sequence read failed');
+            }
+            return null; // Confirmed clean EOF, no checkpoint row.
         }
         // A corrupt/overflowed LAST_NUM cannot become a valid zero checkpoint.
         if (is_int($last) && $last >= 0 && $last <= 2147483647) {
