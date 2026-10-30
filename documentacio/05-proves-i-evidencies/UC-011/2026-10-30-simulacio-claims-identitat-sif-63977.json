@@ -55,13 +55,18 @@
     "confirmed_charges_without_INSCRIPCIO_origin": 49,
     "linked_historical_number_aliases": 17,
     "unlinked_same_visible_number_without_origin": 1,
-    "historic_payment_date_discrepancies": 5
+    "historic_payment_date_discrepancies": 5,
+    "confirmed_charges_invoice_level_amount_conserved_offline": 49,
+    "confirmed_charges_invoice_level_single_allocation": 49,
+    "confirmed_charges_A_non_SL_with_historical_origin": 49,
+    "external_bank_attestation_for_49": 0
   },
   "outputs": {
-    "private_operator_worklist_sha256": "84e38b0c9d39167a2ef76b6dab8fa18a2ff8449246f5cb4e59b83b6a9165d4f1",
+    "private_operator_worklist_sha256": "276371a6628308a5de6e53cba4256aa46a2990dec04e95bca1559c3fabde5fef",
     "private_operator_worklist_in_github": false,
     "private_operator_worklist_usable_for_fiscal_authorization": false,
-    "offline_simulation_log_sha256": "850488bf0404e85a8d1c60d6cd3f9ffc20648b9c2119e27672ab4d4d300a9812"
+    "offline_simulation_log_sha256": "850488bf0404e85a8d1c60d6cd3f9ffc20648b9c2119e27672ab4d4d300a9812",
+    "private_operator_worklist_version": "FINAL_CLASSIFIED_V3"
   },
   "limits": [
     "SQLite structural identity uniqueness is not MySQL8 driver/schema execution",
