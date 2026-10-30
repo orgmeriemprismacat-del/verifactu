@@ -299,6 +299,9 @@ final class HistoricalInvoiceIdentityMigrationRecoveryGuard
         $query = $db->prepare($sql);
         $this->require($query instanceof \PDOStatement && $query->execute($params) === true, 'identity metadata query failed');
         $rows = $query->fetchAll(\PDO::FETCH_ASSOC);
+        // Silent drivers can return plausible metadata but an unsuccessful
+        // SQLSTATE. A recovery planner must fail closed, not emit DDL.
+        $this->require($query->errorCode() === '00000', 'identity metadata SQLSTATE is not qualified');
         $this->require(is_array($rows) && array_is_list($rows), 'identity metadata result is not qualified');
         foreach ($rows as $row) $this->require(is_array($row), 'identity metadata row is not qualified');
         return $rows;
