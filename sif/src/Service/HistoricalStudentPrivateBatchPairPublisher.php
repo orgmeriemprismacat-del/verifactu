@@ -207,6 +207,9 @@ final class HistoricalStudentPrivateBatchPairPublisher
                 || preg_match('/^[0-9a-f]{64}$/D', $row['projection_sha256']) !== 1) {
                 throw new \RuntimeException('INVALID_PRIVATE_BATCH_RECORD');
             }
+            // A matching digest alone does not prevent injected nested PII.
+            // Validate the actual projection child contracts before trusting it.
+            self::assertProjectionChildren($row);
             $hash = $row['projection_sha256'];
             unset($row['projection_sha256']);
             $calculated = hash('sha256', json_encode($row,
@@ -214,6 +217,149 @@ final class HistoricalStudentPrivateBatchPairPublisher
             if (!hash_equals($hash, $calculated)) {
                 throw new \RuntimeException('INVALID_PRIVATE_BATCH_RECORD');
             }
+        }
+    }
+
+    /**
+     * The HMAC and projection digest authenticate bytes, not nested schemas.
+     * Allow only fields emitted by HistoricalStudentEconomicReconstructor;
+     * preserve a minimal legacy verified projection for already-published
+     * synthetic/compatibility fixtures without allowing extra personal keys.
+     */
+    private static function assertProjectionChildren(array $row): void
+    {
+        $enrollmentKeys = ['enrollment_id','course_code','course_year','course_month',
+            'inscription_type','enrolled_at','idpag','billing_group_id',
+            'contracted_cents','legacy_paid_snapshot_cents','legacy_paid_at_indicator',
+            'installment_indicator','fraction_note_present','sif_charge_cents',
+            'sif_refund_cents','sif_compensation_cents','sif_invoice_uuids',
+            'pending_balance_authoritative_cents','reconciliation_status',
+            'sif_net_attributed_cents','legacy_vs_sif_net_difference_cents',
+            'indicative_uncovered_cents'];
+        foreach ($row['enrollments'] as $enrollment) {
+            self::assertAllowedFields($enrollment, $enrollmentKeys);
+            if (!is_int($enrollment['enrollment_id'] ?? null)
+                || $enrollment['enrollment_id'] < 1
+                || (array_key_exists('pending_balance_authoritative_cents', $enrollment)
+                    && $enrollment['pending_balance_authoritative_cents'] !== null)) {
+                throw new \RuntimeException('INVALID_PRIVATE_BATCH_RECORD');
+            }
+            foreach (['contracted_cents','legacy_paid_snapshot_cents','sif_charge_cents',
+                'sif_refund_cents','sif_compensation_cents','sif_net_attributed_cents',
+                'legacy_vs_sif_net_difference_cents','indicative_uncovered_cents'] as $field) {
+                if (array_key_exists($field, $enrollment) && !is_int($enrollment[$field])) {
+                    throw new \RuntimeException('INVALID_PRIVATE_BATCH_RECORD');
+                }
+            }
+            foreach (['course_code','course_year','course_month','inscription_type'] as $field) {
+                $code = $enrollment[$field] ?? null;
+                if ($code !== null && (!is_string($code)
+                    || preg_match('/^[a-zA-Z0-9_-]{1,24}$/D', $code) !== 1)) {
+                    throw new \RuntimeException('INVALID_PRIVATE_BATCH_RECORD');
+                }
+            }
+            foreach (['enrolled_at','legacy_paid_at_indicator'] as $field) {
+                $date = $enrollment[$field] ?? null;
+                if ($date !== null && (!is_string($date)
+                    || preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}(?: [0-9]{2}:[0-9]{2}:[0-9]{2})?$/D', $date) !== 1)) {
+                    throw new \RuntimeException('INVALID_PRIVATE_BATCH_RECORD');
+                }
+            }
+            foreach (['idpag','billing_group_id'] as $field) {
+                $id = $enrollment[$field] ?? null;
+                if ($id !== null && (!is_int($id) || $id < 1)) {
+                    throw new \RuntimeException('INVALID_PRIVATE_BATCH_RECORD');
+                }
+            }
+            if (isset($enrollment['sif_invoice_uuids'])) {
+                if (!is_array($enrollment['sif_invoice_uuids'])
+                    || !array_is_list($enrollment['sif_invoice_uuids'])) {
+                    throw new \RuntimeException('INVALID_PRIVATE_BATCH_RECORD');
+                }
+                foreach ($enrollment['sif_invoice_uuids'] as $uuid) {
+                    if (!is_string($uuid) || preg_match('/^[a-zA-Z0-9_-]{3,80}$/D', $uuid) !== 1) {
+                        throw new \RuntimeException('INVALID_PRIVATE_BATCH_RECORD');
+                    }
+                }
+            }
+            if (array_key_exists('fraction_note_present', $enrollment)
+                && !is_bool($enrollment['fraction_note_present'])) {
+                throw new \RuntimeException('INVALID_PRIVATE_BATCH_RECORD');
+            }
+            if (isset($enrollment['installment_indicator'])
+                && !in_array($enrollment['installment_indicator'], [0,1], true)) {
+                throw new \RuntimeException('INVALID_PRIVATE_BATCH_RECORD');
+            }
+            if (isset($enrollment['reconciliation_status'])
+                && !in_array($enrollment['reconciliation_status'],
+                    ['REVIEW_REQUIRED','TECHNICAL_MATCH_REVIEW_REQUIRED'], true)) {
+                throw new \RuntimeException('INVALID_PRIVATE_BATCH_RECORD');
+            }
+        }
+
+        self::assertAllowedFields($row['totals'],
+            ['contracted_cents','legacy_paid_snapshot_cents','sif_charge_cents',
+             'sif_refund_cents','sif_compensation_cents']);
+        foreach ($row['totals'] as $amount) {
+            if (!is_int($amount)) throw new \RuntimeException('INVALID_PRIVATE_BATCH_RECORD');
+        }
+        foreach ($row['events'] as $event) {
+            self::assertAllowedFields($event, ['type','enrollment_id','date','amount_cents',
+                'evidence_class','reference']);
+            if (!is_string($event['type'] ?? null)
+                || preg_match('/^[A-Z][A-Z0-9_]{2,90}$/D', $event['type']) !== 1
+                || !is_int($event['enrollment_id'] ?? null) || $event['enrollment_id'] < 1
+                || !is_string($event['evidence_class'] ?? null)
+                || preg_match('/^[A-Z][A-Z0-9_]{2,100}$/D', $event['evidence_class']) !== 1
+                || (isset($event['amount_cents']) && !is_int($event['amount_cents']))) {
+                throw new \RuntimeException('INVALID_PRIVATE_BATCH_RECORD');
+            }
+            $date = $event['date'] ?? null;
+            if ($date !== null && (!is_string($date)
+                || preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}(?: [0-9]{2}:[0-9]{2}:[0-9]{2})?$/D', $date) !== 1)) {
+                throw new \RuntimeException('INVALID_PRIVATE_BATCH_RECORD');
+            }
+            if (isset($event['reference'])) {
+                self::assertAllowedFields($event['reference'], ['uuid_payment',
+                    'uuid_factura','allocation_id','target_enrollment_id','evidence_sha256']);
+                foreach (['uuid_payment','uuid_factura'] as $key) {
+                    if (isset($event['reference'][$key])
+                        && (!is_string($event['reference'][$key])
+                            || preg_match('/^[a-zA-Z0-9_-]{3,80}$/D', $event['reference'][$key]) !== 1)) {
+                        throw new \RuntimeException('INVALID_PRIVATE_BATCH_RECORD');
+                    }
+                }
+                foreach (['allocation_id','target_enrollment_id'] as $key) {
+                    if (isset($event['reference'][$key])
+                        && (!is_int($event['reference'][$key])
+                            || $event['reference'][$key] < 1)) {
+                        throw new \RuntimeException('INVALID_PRIVATE_BATCH_RECORD');
+                    }
+                }
+                if (isset($event['reference']['evidence_sha256'])
+                    && (!is_string($event['reference']['evidence_sha256'])
+                        || preg_match('/^[a-f0-9]{64}$/D',
+                            $event['reference']['evidence_sha256']) !== 1)) {
+                    throw new \RuntimeException('INVALID_PRIVATE_BATCH_RECORD');
+                }
+            }
+        }
+        foreach ($row['issues'] as $issue) {
+            self::assertAllowedFields($issue, ['enrollment_id','code']);
+            if (!is_int($issue['enrollment_id'] ?? null) || $issue['enrollment_id'] < 1
+                || !is_string($issue['code'] ?? null)
+                || preg_match('/^[A-Z][A-Z0-9_]{2,100}$/D', $issue['code']) !== 1) {
+                throw new \RuntimeException('INVALID_PRIVATE_BATCH_RECORD');
+            }
+        }
+    }
+
+    /** @param list<string> $allowed */
+    private static function assertAllowedFields(mixed $fields, array $allowed): void
+    {
+        if (!is_array($fields) || ($fields !== [] && array_is_list($fields))
+            || array_diff(array_keys($fields), $allowed) !== []) {
+            throw new \RuntimeException('INVALID_PRIVATE_BATCH_RECORD');
         }
     }
 
