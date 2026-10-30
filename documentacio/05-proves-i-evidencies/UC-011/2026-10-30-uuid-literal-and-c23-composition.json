@@ -1,0 +1,49 @@
+{
+  "uc": "UC-011",
+  "date": "2026-10-30",
+  "status": "DRAFT_NO_GO",
+  "integration_pr": 1432,
+  "upstream_structural_pr": 1410,
+  "owner_pr": 870,
+  "merged_upstream_commit": "bed4d76c923941633a4bd43d2e49f03af2dfdf83",
+  "upstream_parent": "0695418a536dcb4d5d6a40e72748f667c84e1b99",
+  "owner_preflight_blob": "9fe81dfae107263e44e1bdaf4de581712b82bbd2",
+  "integration_preflight_blob": "18b0821ec98180dcac9792a5bd9372508d49c766",
+  "owner_fake_pdo_tests": {
+    "git_blob": "4af3580374a99592ac4ecd7571f2dbf51d7f5772",
+    "cases_defined": 37,
+    "full_run_executed": false
+  },
+  "integration_fake_pdo_tests": {
+    "git_blob": "62d02e17e8988d545f0b35e41eb6046dc76ad1cb",
+    "cases_defined": 38,
+    "full_run_executed": false
+  },
+  "mysql_fixture": {
+    "git_blob": "3bf279529bffbefc5acedb8aa4119810bfd8273b",
+    "real_mysql_executed": false,
+    "case_variant_claim_rejected_case_defined": true
+  },
+  "sqlite_model": {
+    "git_blob": "718174b907c3a10a4c0728dede05734427ffce34",
+    "runtime": "python 3 / sqlite3 in memory",
+    "cases_passed": 4,
+    "cases_failed": 0,
+    "exit_code": 0,
+    "mysql_semantics_certified": false
+  },
+  "claims_repository_no_db": {
+    "executed": true,
+    "passed": 16,
+    "failed": 0,
+    "git_blob": "dac5141b9deb7890f04706b1e02225edd2c6acb1"
+  },
+  "read_only_diagnostic": {
+    "git_blob": "717c0a3d3d4e9aac7743948a3c7da1ad82089f67",
+    "executed": false,
+    "requires_claim_schema": true
+  },
+  "migrations_applied": false,
+  "sql_writes_on_real_databases": false,
+  "ready_for_fiscal_import": false
+}
