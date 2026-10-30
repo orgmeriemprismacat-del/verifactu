@@ -31,3 +31,14 @@ La correcció publicada a #1426 és candidata per a **delta d'un únic fitxer**,
 **Codi de SIF informat com a pujat:** SÍ, segons l'operadora. **Commit remot, estructura real, permisos, BD, secret i HTTP comprovats:** NO. **SIF funcionant i capacitat de cobraments/factures provada:** NO. **Repujada de tot el SIF necessària:** NO acreditada. **FTP/SQL/activació autoritzada per aquest document:** NO.
 
 Aquest document no transforma una pujada de fitxers en un desplegament verificat. Quan existeixi evidència de la instal·lació, el següent pas és un **delta mínim contrastat**, no una segona migració del SIF complet.
+
+
+## Revisió després del merge #1430 a main (30/10)
+
+El `main` actualitzat és `f5a6c36573026dafb2991957c5b0c7aef90c75f9`. La PR #1430 afegeix el contracte canònic d'Intranet compartida `intranet-pre.prisma.cat/intranet-dev/` i modifica **dues fonts SIF operatives**:
+- `sif/config/sif.php`: configura l'URL base de retorn cap a l'Intranet correcta.
+- `sif/src/Http/IncidentIntranetUrl.php`: valida host, scheme i subpath d'entorn exactes.
+
+En paral·lel, #1426 continua proposant el bloqueig DEV de callbacks V1 a `sif/public/pay-web.php`. Com que l'operadora ha pujat un `main` de SHA no acreditat, aquests **tres fitxers són candidats de comparació**, no una ordre de transferència. Abans de desplegar res: identificar el SHA/bytes del SIF real a PAY-DEV i comparar amb `main` actual, mantenir `SIF_ENV=development`, `sif_dev`, HMAC i flags controlats. Cap migració es dedueix d'aquest canvi de rutes.
+
+El pagament no s'activa fins que el SIF real i els consumidors WEB/Intranet utilitzin els contractes correctes, i s'hagin verificat sessions/cookies separades a `/intranet-dev/` i `/intranet-pre/`. Documentació/inspecció de codi no són validació al hosting.
