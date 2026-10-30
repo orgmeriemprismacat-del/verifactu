@@ -5,8 +5,9 @@
  *   node web/tools/audit-public-private-layout.cjs
  *   node web/tools/audit-public-private-layout.cjs --json
  *
- * Targets reflect the approved intended WEB-DEV DocumentRoot and vendor/dompdf;
- * paths remain NOT READY FOR FTP until includes/builders/Apache are tested. This script
+ * Logical manifest paths are kept stable for PAY's private checkout. Their
+ * canonical WEB sources and WEB destinations use public/, app/ and vendor/.
+ * This script
  * never creates directories, moves files, rewrites includes, or deploys code.
  * Any HTTP entrypoint is review-required, even when a target is suggested.
  */
@@ -14,7 +15,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ASSET_EXTENSIONS = new Set([
-  '.css', '.js', '.mjs', '.json', '.map', '.png', '.jpg', '.jpeg',
+  '.css', '.js', '.mjs', '.map', '.png', '.jpg', '.jpeg',
   '.gif', '.webp', '.avif', '.svg', '.ico', '.woff', '.woff2', '.ttf',
   '.eot', '.otf', '.webmanifest', '.txt'
 ]);
@@ -32,6 +33,35 @@ function classify(relativePath) {
   const result = (kind, target, requiresReview, reason) => ({
     source: 'web/' + relativePath, kind, target, requiresReview, reason
   });
+
+  if (relativePath === 'js1619773569/pay-vendors.json') {
+    return result('REPOSITORY_ONLY', null, false,
+      'Vendor provenance inventory belongs to web/config; no browser consumes it');
+  }
+
+  // The repository now has the same physical separation as WEB-DEV. Reuse the
+  // logical-path rules below to validate public members, rather than accepting
+  // arbitrary PHP merely because it was put in public/.
+  if (prefix === 'public' && tail) {
+    if (tail === '.htaccess') return result('PUBLIC_SERVER_CONFIG_REVIEW',
+      relativePath, true, 'Apache policy for the physical public DocumentRoot');
+    if (tail === '_web-entrypoint.php') return result('REPOSITORY_ONLY', null,
+      false, 'Removed compatibility adapter must never be staged');
+    const logical = classify(tail);
+    if (logical.target !== relativePath || !logical.kind.startsWith('PUBLIC_')) {
+      return result('UNCLASSIFIED', null, true,
+        'A public source must be a reviewed HTTP entrypoint, asset or access guard');
+    }
+    return result(logical.kind, relativePath, logical.requiresReview, logical.reason);
+  }
+  if (prefix === 'app' && tail) {
+    const logical = classify(tail);
+    if (logical.target !== relativePath || !logical.kind.startsWith('PRIVATE_')) {
+      return result('UNCLASSIFIED', null, true,
+        'Only internal classes, templates and operator scripts belong to app');
+    }
+    return result(logical.kind, relativePath, logical.requiresReview, logical.reason);
+  }
 
   if (prefix === 'inc' && tail) {
     return result('PRIVATE_APP', 'app/inc/' + tail, false,
@@ -85,7 +115,7 @@ function classify(relativePath) {
   }
   if (prefix === 'ajax' && tail && relativePath.endsWith('.php')) {
     return result('PUBLIC_HTTP_REVIEW', 'public/ajax/' + tail, true,
-      'HTTP adapter only; the PHP implementation runs under private app/ajax');
+      'Real HTTP implementation; private dependencies are loaded from app');
   }
   if (prefix === 'ajax' && tail) {
     return result('UNCLASSIFIED', null, true,
@@ -97,14 +127,6 @@ function classify(relativePath) {
           'Static browser asset; verify actual URL references and MIME')
       : result('UNCLASSIFIED', null, true,
           'Non-static file under asset directory needs explicit inspection');
-  }
-  if (relativePath === 'public/_web-entrypoint.php') {
-    return result('REPOSITORY_ONLY', null, false,
-      'Audited adapter template, copied only to allowlisted public HTTP entrypoint paths');
-  }
-  if (relativePath === 'public/.htaccess') {
-    return result('PUBLIC_SERVER_CONFIG_REVIEW', 'public/.htaccess', true,
-      'Future Apache policy for htdocs/public; requires HTTP/route verification');
   }
   if (prefix === '.htaccess') {
     return result('REPOSITORY_ONLY', null, false,
@@ -126,6 +148,14 @@ function classify(relativePath) {
   }
   return result('UNCLASSIFIED', null, true,
     'No safe public/private inference; inspect manually');
+}
+
+/** Resolve a stable manifest/PAY path to the one canonical WEB source. */
+function sourcePath(logicalPath) {
+  const disposition = classify(logicalPath);
+  if (disposition.target !== null) return disposition.target;
+  if (disposition.kind === 'REPOSITORY_ONLY') return logicalPath;
+  throw new Error('WEB source disposition not approved: ' + logicalPath);
 }
 
 function inspect(root) {
@@ -158,11 +188,11 @@ function inspect(root) {
   const counts = Object.create(null);
   for (const item of records) counts[item.kind] = (counts[item.kind] || 0) + 1;
   return {
-    scope: 'WEB_DEV_LAYOUT_PROPOSAL_READ_ONLY',
+    scope: 'WEB_DEV_PHYSICAL_LAYOUT_READ_ONLY',
     documentRootProposed: 'htdocs/public',
     decisionApproved: true,
     deploymentAuthorized: false,
-    runtimePathsAdapted: false,
+    runtimePathsAdapted: true,
     webDocumentRoot: 'htdocs/public',
     dompdfDirectory: 'htdocs/vendor/dompdf',
     totalFiles: records.length,
@@ -182,7 +212,7 @@ if (require.main === module) {
   if (args[0] === '--json') {
     process.stdout.write(JSON.stringify(inventory, null, 2) + '\n');
   } else {
-    console.log('WEB-DEV read-only layout proposal; never upload from this inventory.');
+    console.log('WEB-DEV physical source inventory; deploy only the verified release.');
     console.log('Source files:', inventory.totalFiles);
     console.log('Manual review required:', inventory.reviewRequired);
     console.log('Kind counts:', JSON.stringify(inventory.counts));
@@ -190,4 +220,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { classify, inspect };
+module.exports = { classify, inspect, sourcePath };

@@ -36,8 +36,7 @@ const dependencies = require('../config/pay-web-dependencies.json');
 // This flag adds the approved WEB-DEV public/private layout as an opt-in
 // until its full route/runtime tests and coordinated release validation pass.
 const webPublicLayout = process.argv.includes('--web-public-layout');
-const webLayout = webPublicLayout
-    ? require('../../web/tools/audit-public-private-layout.cjs') : null;
+const webLayout = require('../../web/tools/audit-public-private-layout.cjs');
 // Refuse to package a stale manifest when SIF adds runtime PHP or SQL.
 // Files under tools/ and tests/ are intentionally not published automatically.
 const declaredSifFiles = new Set(manifest.sifFiles);
@@ -78,6 +77,9 @@ if (fs.existsSync(output)) throw new Error('Output already exists; use a fresh d
 const files = [];
 const destinations = new Set();
 function copy(source, destination) {
+    // The manifest's logical paths are also PAY's private checkout contract.
+    // Read each file from its single, physically separated WEB source.
+    if (source.startsWith('web/')) source = 'web/' + webLayout.sourcePath(source.slice(4));
     const versionedMigration = /^sif\/database\/migrations\/\d{4}_\d{2}_\d{2}_\d+_[A-Za-z0-9_]+\.sql$/.test(source);
     if (!/^(web|sif)\//.test(source) || source.includes('..')
         || /(?:^|\/)(?:private|secrets|tests|\.git)(?:\/|$)/.test(source)
@@ -116,10 +118,9 @@ const privateGroupReturnDependencies = new Set([
     'ajax/consultar_estat_pagament_grup.php',
     'js1619773569/pay-group-return.js',
 ]);
-// Web layout adapts the physical deployment without moving the canonical
-// web/ sources: an endpoint executes from app/<same-relative-path>, so old
-// __DIR__, dirname(__DIR__) and relative includes preserve their behavior.
-// Only audited entrypoint wrappers and static resources are HTTP-visible.
+// WEB copies the real implementations from the canonical public/app/vendor
+// tree. PAY retains its existing flat private checkout contract, using the
+// same source bytes and the private layout helper's explicit flat fallback.
 function copyWebRuntime(file) {
     if (!webPublicLayout) {
         copySharedWebRuntime(file, 'web-dev/htdocs/' + file);
@@ -132,18 +133,7 @@ function copyWebRuntime(file) {
         || disposition.kind === 'REPOSITORY_ONLY') {
         throw new Error('WEB public/private disposition not approved: ' + file);
     }
-    if (disposition.kind === 'PUBLIC_HTTP_REVIEW') {
-        // The physical PHP file remains private. Never copy an executable
-        // controller's source into public/ as an accessible implementation.
-        if (!file.endsWith('.php')) {
-            throw new Error('Unsafe non-PHP WEB entrypoint: ' + file);
-        }
-        copySharedWebRuntime(file, 'web-dev/htdocs/app/' + file);
-        copy('web/public/_web-entrypoint.php',
-            'web-dev/htdocs/public/' + file);
-    } else {
-        copySharedWebRuntime(file, 'web-dev/htdocs/' + disposition.target);
-    }
+    copySharedWebRuntime(file, 'web-dev/htdocs/' + disposition.target);
 }
 for (const file of manifest.sifFiles) copy('sif/'+file,'pay-dev/htdocs/'+file);
 if (webPublicLayout) {
@@ -162,7 +152,7 @@ const privateCourseDependencies = new Set(['CourseCheckoutToken.php','CourseChec
 // inventories. Reuse only the SAME canonical source/destination pair; the
 // strict copy() collision guard remains in force for every other collision.
 function copySharedWebRuntime(file, destination) {
-    const source = 'web/' + file;
+    const source = 'web/' + webLayout.sourcePath(file);
     const existing = files.find(item => item.destination === destination);
     if (existing) {
         if (existing.source !== source) throw new Error('Different sources share release destination: ' + destination);
@@ -260,7 +250,8 @@ fs.writeFileSync(path.join(output,'manifest.json'),JSON.stringify({
     kind:manifest.kind || 'overlay_requires_existing_reviewed_release',readyToActivate:false,
     webPublicLayoutSelected:webPublicLayout,
     webDocumentRoot:webPublicLayout ? 'web-dev/htdocs/public' : 'web-dev/htdocs',
-    webPublicEntrypointAdapterStaged:webPublicLayout,
+    webPublicEntrypointAdapterStaged:false,
+    webPublicImplementationsStaged:webPublicLayout,
     webRuntimePathsVerified:false,
     webLayoutHostingVerified:false,
     dependencyInventoryScope:'minimum_files_only_not_transitive_or_server_validation',

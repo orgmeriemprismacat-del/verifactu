@@ -1,7 +1,6 @@
-# WEB-DEV proposed htdocs/public/.htaccess — see DEC-WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30-01.
-# Copy of the existing WEB route contract adapted for the approved future
-# DocumentRoot. DO NOT DEPLOY until the physical web/public tree, PHP includes,
-# dependency loader, Host/vhost and release tests are verified.
+# WEB-DEV htdocs/public/.htaccess — DEC-WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30-01.
+# public/ is the only DocumentRoot; app/ and vendor/ are private siblings.
+# Local Apache coverage does not certify the hosting or authorize activation.
 Options +FollowSymLinks -Indexes -MultiViews
 RewriteEngine on
 # WEB hosts only. Never reflect an arbitrary Host in an HTTPS redirect.
@@ -11,11 +10,14 @@ RewriteRule ^ - [R=400,END]
 # Keep ACME validation reachable; all other dotfiles and private artifacts stay private.
 RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
 RewriteRule ^\.well-known/acme-challenge/[A-Za-z0-9_-]+$ - [END]
-# Future WEB-DEV DocumentRoot is htdocs/public. Prevent accidental exposure
-# of private siblings, developer artifacts and retired physical gift library.
-RewriteRule ^(?:app|inc|vendor|checkout-support|scripts|tools|config|private|database|tests|public)(?:/|$) - [R=404,END,NC]
+# Historical content URL exception is exact and is rewritten below HTTPS handling.
+# This virtual route does not expose the physical private app/ directory.
+RewriteCond %{REQUEST_URI} !^/app/reglets-cuisenaire/?$ [NC]
+RewriteRule ^(?:app|inc|vendor|templates|checkout-support|scripts|tools|config|private|database|tests|public)(?:/|$) - [R=404,END,NC]
 RewriteRule ^regal/dompdf(?:/|$) - [R=404,END,NC]
-# The common adapter is source material for the build, never a browser route.
+# Discount certificates and enrollment evidence are never public downloads.
+RewriteRule ^ajax/(?:carnets|resguards)(?:/|$) - [R=403,END,NC]
+# Retired adapter URL remains denied after the physical migration.
 RewriteRule ^_web-entrypoint\.php$ - [R=404,END,NC]
 RewriteRule (^|/)(?:\.|private(?:/|$)|config(?:/|$)|database(?:/|$)|tests(?:/|$)) - [R=404,END,NC]
 RewriteRule \.(?:env|ini|log|sql|bak|backup|old|orig|save|swp|zip|gz|tar|7z)(?:[./]|$) - [R=404,END,NC]
@@ -30,9 +32,15 @@ RewriteRule ^(?:pagina_|realitzaPagament)[^/]*prova[^/]*\.php(?:/|$) - [R=404,EN
 # Direct access stays blocked even after accidental FTP upload of obsolete PHP.
 RewriteRule ^(?:confirmacio_antic|pagament_antic|efectuarPagament_antic)(?:/|$) - [R=404,END,NC]
 RewriteRule ^(?:pagina_confirmacio_inscripcio|pagina_pagament|pagina_efectuar_pagament|pagina_descompte_amic)\.php(?:/|$) - [R=404,END,NC]
-# GRUP: keep friendly URL's internal rewrite operational, but block direct PHP requests.
-RewriteCond %{THE_REQUEST} "\\s/+pagina_descompte_grup\\.php(?:[?\\s]|$)" [NC]
-RewriteRule ^pagina_descompte_grup\\.php$ - [R=404,END,NC]
+# GRUP: match the normalized initial request, including encoded names/PATH_INFO.
+# A friendly rewrite reaches the PHP on an internal pass (REDIRECT_STATUS set).
+RewriteCond %{ENV:REDIRECT_STATUS} ^$
+RewriteRule ^pagina_descompte_grup\.php(?:/|$) - [R=404,END,NC]
+
+# DEV only: retired mutating V1 callbacks fail without ACK; canonical SIF callback is separate.
+# Same narrow restriction as release PRs #1409/#1426; PRE/PROD behavior is preserved.
+RewriteCond %{HTTP_HOST} ^web-dev\.prisma\.cat$ [NC]
+RewriteRule ^(?:realitzaPagamentAutomatic|realitzaPagamentRegalAutomatic)\.php(?:/|$) - [R=503,END,NC]
 
 # BEGIN PAY migration: temporary GET/HEAD compatibility only
 RewriteCond %{HTTP_HOST} ^(?:www\.)?prisma\.cat$ [NC]
@@ -196,7 +204,7 @@ RewriteRule ^preguntes-frequents /pagina.php
 RewriteRule ^404 /pagina.php
 RewriteRule ^qui-som /pagina.php
 RewriteRule ^reconeixements-certificacio /pagina.php
-RewriteRule ^app/reglets-cuisenaire /pagina.php
+RewriteRule ^app/reglets-cuisenaire/?$ /pagina.php [END]
 RewriteRule ^inscripcions/usoc/alteracions-greus-conducta-entorns-educatius/2025/03 /pagina_inscripcio_afiliats.php
 RewriteRule ^inscripcions/usoc/catala-aules-educacio-linguistica-docents-alumnes/2025/03 /pagina_inscripcio_afiliats.php
 RewriteRule ^inscripcions/usoc/us-aplicacio-tic-educacio-recursos-estrategies-aula/2025/07 /pagina_inscripcio_afiliats.php

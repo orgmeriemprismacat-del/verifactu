@@ -7,8 +7,9 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const crypto=require('node:crypto');
+const {spawnSync}=require('node:child_process');
 const root=path.resolve(__dirname,'../..');
-const {classify}=require('./audit-public-private-layout.cjs');
+const {classify,sourcePath}=require('./audit-public-private-layout.cjs');
 const manifest=JSON.parse(fs.readFileSync(
     path.join(root,'sif/config/pay-domain-deployment.json'),'utf8'));
 const sourcePaths=[...manifest.webFiles,...manifest.webRuntimeFiles];
@@ -44,10 +45,21 @@ function verify(output){
   const release=JSON.parse(readSafe(dest,'manifest.json').toString('utf8'));
   if(release.environment!=='development'||release.readyToActivate!==false||
       release.webPublicLayoutSelected!==true||
+      release.webPublicEntrypointAdapterStaged!==false||
+      release.webPublicImplementationsStaged!==true||
       release.webDocumentRoot!=='web-dev/htdocs/public' ||
       release.webLayoutHostingVerified!==false ||
-      release.sourceWorkingTreeModified!==false)
+      release.sourceWorkingTreeModified!==false||
+      release.codeDependenciesComplete!==true||
+      !Array.isArray(release.missingRuntimeDependencies)||
+      release.missingRuntimeDependencies.length!==0)
     throw new Error('Not a clean, inactive, public-WEB staging build');
+  const revision=spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8',windowsHide:true});
+  const status=spawnSync('git',['status','--porcelain'],{cwd:root,encoding:'utf8',windowsHide:true});
+  if(revision.status!==0||status.status!==0||status.stdout.trim()!==''||
+      !/^[a-f0-9]{40}$/.test(release.sourceCommit)||
+      revision.stdout.trim()!==release.sourceCommit)
+    throw new Error('WEB stage does not match the current clean source commit');
   const copied=release.files;
   if(!Array.isArray(copied))throw new Error('Missing release file ledger');
   const prefix='web-dev/htdocs/';
@@ -56,7 +68,7 @@ function verify(output){
   function expect(source,target){
     const destPath=prefix+target;
     if(expected.has(destPath))throw new Error('Target collision: '+target);
-    expected.set(destPath,'web/'+source);
+    expected.set(destPath,'web/'+sourcePath(source));
   }
   expect('public/.htaccess','public/.htaccess');
   for(const file of sourcePaths){
@@ -64,10 +76,7 @@ function verify(output){
     const d=classify(file);
     if(d.target===null||d.kind==='UNCLASSIFIED'||d.kind==='REPOSITORY_ONLY')
       throw new Error('Unapproved classification: '+file);
-    if(d.kind==='PUBLIC_HTTP_REVIEW'){
-      expect(file,'app/'+file);
-      expect('public/_web-entrypoint.php','public/'+file);
-    }else expect(file,d.target);
+    expect(file,d.target);
   }
   if(webEntries.length!==expected.size)
     throw new Error('WEB stage file count differs from reviewed manifest');
@@ -87,22 +96,38 @@ function verify(output){
       throw new Error('Source/stage SHA mismatch: '+record.destination);
     const rel=record.destination.slice(prefix.length);
     if(rel.startsWith('public/')&&rel.endsWith('.php') &&
-        record.source!=='web/public/_web-entrypoint.php')
+        (!record.source.startsWith('web/public/') ||
+         classify(record.source.slice(4)).kind!=='PUBLIC_HTTP_REVIEW'))
       throw new Error('WEB private PHP source leaked to public: '+rel);
   }
   for(const file of expected.keys()){
     if(!got.has(file))throw new Error('Missing WEB stage file: '+file);
   }
   for(const f of ['public/index.php','public/ajax/enviarInscripcio.php',
-      'app/index.php','app/inc/PrismaPayUrls.php','app/ajax/enviarInscripcio.php',
+      'app/PrismaWebLayout.php','app/inc/PrismaPayUrls.php',
       'vendor/phpmailer/src/PHPMailer.php',
       'vendor/dompdf/autoload.inc.php','vendor/dompdf/vendor/autoload.php']){
     if(!got.has(prefix+f))throw new Error('Critical WEB file missing: '+f);
   }
   if(got.has(prefix+'public/regal/dompdf/autoload.inc.php')||
      got.has(prefix+'.htaccess')||
+     got.has(prefix+'app/index.php')||
+     got.has(prefix+'public/_web-entrypoint.php')||
      got.has(prefix+'public/vendor/phpmailer/src/PHPMailer.php'))
     throw new Error('Legacy private path leaked into WEB public');
+  // Do not trust the release ledger alone. Reject even an unlisted PHP/JSON/
+  // SQL member added to the physical WEB tree after the builder finished.
+  function scan(directory, relative=''){
+    for(const entry of fs.readdirSync(directory,{withFileTypes:true})){
+      const rel=relative ? relative+'/'+entry.name : entry.name;
+      const full=path.join(directory,entry.name);
+      if(entry.isSymbolicLink())throw new Error('WEB stage symlink: '+rel);
+      if(entry.isDirectory())scan(full,rel);
+      else if(!entry.isFile()||!got.has(prefix+rel))
+        throw new Error('Unlisted physical WEB stage member: '+rel);
+    }
+  }
+  scan(path.join(dest,prefix));
   // The signed PAY release is not changed by this verifier; it checks only
   // exact WEB destinations to avoid weakening canonical PAY safety gates.
   return {ok:true,scope:'WEB_DEV_PUBLIC_PRIVATE_CODE_ONLY',
