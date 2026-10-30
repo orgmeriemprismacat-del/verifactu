@@ -108,11 +108,15 @@ def export_snapshot(source_path: Path, output: Path, expected_sha256: str,
     actual = dump.sha256(source_path)
     if actual != expected_sha256:
         raise Stop('CURRENT_TARGET_DUMP_SHA_MISMATCH')
+    code = (Path(__file__), Path(rbac.__file__), Path(dump.__file__),
+            Path(schema_reader.__file__), HERE / 'nonfiscal_batch_runner.py',
+            HERE / 'private_io.py', HERE / 'sif_snapshot.py')
+    implementation = {path.name: dump.sha256(path) for path in code}
     source_schema(source_path, physical_schema)
     verify_physical_shape(source_path)
     snapshot = {'schema': 'intra_dev', **{table: [] for table in TABLES}}
     seen = {table: set() for table in TABLES}
-    for table, row in dump.dump_rows(source_path, set(TABLES)):
+    for table, row in dump.checked_dump_rows(source_path, set(TABLES), TABLES):
         required = TABLES[table]
         if not set(required).issubset(row):
             raise Stop('SOURCE_INSERT_REQUIRED_COLUMN_MISSING:' + table)
@@ -126,6 +130,8 @@ def export_snapshot(source_path: Path, output: Path, expected_sha256: str,
         snapshot[table].append(projected)
     if dump.sha256(source_path) != actual:
         raise Stop('CURRENT_TARGET_DUMP_CHANGED_DURING_EXPORT')
+    if any(dump.sha256(path) != implementation[path.name] for path in code):
+        raise Stop('CURRENT_TARGET_RBAC_IMPLEMENTATION_CHANGED_DURING_EXPORT')
     for table in TABLES:
         snapshot[table].sort(key=lambda row: tuple(row[field] for field in PRIMARY[table]))
     payload = json.dumps(snapshot, ensure_ascii=False, indent=2) + '\n'
@@ -146,12 +152,8 @@ def export_snapshot(source_path: Path, output: Path, expected_sha256: str,
         'technical_authorization_ids_are_private': True,
         'direct_identity_and_secret_fields_exported': False,
         'rbac_analyzer': 'scripts/migration/prepare_intra_rbac_backfill.py',
-        'implementation_sha256': {
-            'export_intra_rbac_snapshot.py': dump.sha256(Path(__file__)),
-            'prepare_intra_rbac_backfill.py': dump.sha256(Path(rbac.__file__)),
-            'generate_private_commercial_delta.py': dump.sha256(Path(dump.__file__)),
-            'verify_uc011_handoff_schema.py': dump.sha256(Path(schema_reader.__file__)),
-        },
+        'implementation_sha256': implementation,
+        'ddl_insert_projection_checked': True,
         'unknown_role_tokens_not_changed': True,
         'permission_meaning_not_inferred': True,
         'grant_sql_emitted': False,

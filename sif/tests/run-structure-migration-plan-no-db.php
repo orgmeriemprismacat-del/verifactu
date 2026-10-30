@@ -23,6 +23,15 @@ final class StructurePlanStatement extends PDOStatement
     {
         return $this->value;
     }
+    public function execute(?array $params = null): bool
+    {
+        Assert::same([], $params ?? []);
+        return true;
+    }
+    public function errorCode(): ?string
+    {
+        return '00000';
+    }
 }
 
 final class StructurePlanReadOnlyPdo extends PDO
@@ -71,6 +80,19 @@ final class StructurePlanReadOnlyPdo extends PDO
     }
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
+        // Qualified reads now prepare SELECT as well as query it. Preserve
+        // the old fixture values and reject every attempted write operation.
+        if (preg_match('/^SELECT\b/i', ltrim($query)) === 1) {
+            $statement = $this->query($query);
+            if (str_contains($query, 'SELECT MIGRATION_FILE, SHA256 FROM sif_schema_migration')) {
+                $rows = [];
+                foreach ($this->ledger as $name => $hash) {
+                    $rows[] = ['MIGRATION_FILE' => $name, 'SHA256' => $hash];
+                }
+                return new StructurePlanStatement($rows);
+            }
+            return $statement;
+        }
         ++$this->writeAttempts;
         throw new LogicException('Planning must not prepare an execution');
     }

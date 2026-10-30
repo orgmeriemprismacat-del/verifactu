@@ -87,6 +87,61 @@ class CurrentIntraRbacExport(unittest.TestCase):
             summary,_,_=exporter.rbac.analyze(exporter.rbac.load_snapshot(root/'snapshot.json'))
             self.assertEqual(sum(summary['missing_rows'].values()),0)
 
+    def test_undeclared_renamed_insert_cannot_hide_an_existing_admin_grant(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);source=root/'current.sql'
+            rows={'rols':[{'ID':0}], 'usuaris':[{'ID':7,'ROLS':'0'}],
+                  'apartats':[{'ID':11,'ROLS_VISUALITZAR':'0','ROLS_EDITAR':'','ROLS_ENVIAR_MSG':None}],
+                  'funcionalitats':[{'ID':12,'ROLS':'0'}],
+                  'intra_role_permission':[{'ROL_ID':0,'FUNCIONALITAT_ID':12,'PERMISSION':'ADMIN'}]}
+            make_dump(source,rows=rows)
+            baseline=root/'existing-grants.json'
+            report=exporter.export_snapshot(source,baseline,exporter.dump.sha256(source))
+            self.assertEqual(report['rows_exported']['intra_role_permission'],1)
+            with self.assertRaisesRegex(exporter.rbac.ReviewRequired,'existing grants not justified'):
+                exporter.rbac.analyze(exporter.rbac.load_snapshot(baseline))
+
+            original=source.read_text()
+            header='INSERT INTO `intra_role_permission`'
+            self.assertEqual(original.count(header),1)
+            source.write_text(original.replace(header,'INSERT INTO `renamed_intra_role_permission`'))
+            # Keep the original CREATE/PK and explicitly pin the changed dump.
+            # Filtering out the renamed INSERT would conceal the ADMIN grant.
+            with self.assertRaises(exporter.dump.Stop):self.run_export(root,source)
+            self.assertFalse((root/'snapshot.json').exists())
+            self.assertFalse((root/'snapshot.provenance.json').exists())
+
+    def test_insert_extra_column_absent_from_ddl_blocks_before_projection(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);source=root/'current.sql'
+            make_dump(source,rows={
+                'intra_role_permission':[{'ROL_ID':0,'FUNCIONALITAT_ID':12,'PERMISSION':'READ'}]})
+            original=source.read_text()
+            header='(`ROL_ID`, `FUNCIONALITAT_ID`, `PERMISSION`) VALUES\n'
+            values="(0, 12, 'READ');\n"
+            self.assertEqual(original.count(header),1)
+            self.assertEqual(original.count(values),1)
+            changed=original.replace(header,
+                '(`ROL_ID`, `FUNCIONALITAT_ID`, `PERMISSION`, `UNDECLARED_COLUMN`) VALUES\n')
+            source.write_text(changed.replace(values,"(0, 12, 'READ', 99);\n"))
+            # All required fields remain present; silently projecting their
+            # subset would incorrectly accept a physically impossible INSERT.
+            with self.assertRaises(exporter.dump.Stop):self.run_export(root,source)
+            self.assertFalse((root/'snapshot.json').exists())
+            self.assertFalse((root/'snapshot.provenance.json').exists())
+
+    def test_unselected_insert_without_ddl_is_rejected_before_filtering(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);source=root/'current.sql';make_dump(source,rows={})
+            original=source.read_text()
+            declaration='-- Database: `intra_dev`\n'
+            self.assertTrue(original.startswith(declaration))
+            undeclared='INSERT INTO `unselected_technical_rows` (`ID`) VALUES\n(1);\n'
+            source.write_text(declaration+undeclared+original[len(declaration):])
+            with self.assertRaises(exporter.dump.Stop):self.run_export(root,source)
+            self.assertFalse((root/'snapshot.json').exists())
+            self.assertFalse((root/'snapshot.provenance.json').exists())
+
     def test_empty_current_target_is_exported_but_not_declared_ready(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);source=root/'current.sql';make_dump(source,rows={})
@@ -110,13 +165,37 @@ class CurrentIntraRbacExport(unittest.TestCase):
             with self.assertRaisesRegex(exporter.Stop,'SHA_MISMATCH'):
                 exporter.export_snapshot(source,root/'snapshot.json','a'*64)
             self.assertFalse((root/'snapshot.json').exists())
-            original=exporter.dump.dump_rows
-            def changed(*args):
-                yield from original(*args)
+            original=exporter.dump.checked_dump_rows
+            def changed(*args,**kwargs):
+                yield from original(*args,**kwargs)
                 source.write_text(source.read_text()+'-- changed\n')
-            with patch.object(exporter.dump,'dump_rows',changed):
+            with patch.object(exporter.dump,'checked_dump_rows',changed):
                 with self.assertRaisesRegex(exporter.Stop,'CHANGED_DURING_EXPORT'):self.run_export(root,source)
             self.assertFalse((root/'snapshot.json').exists())
+
+    def test_snapshot_reader_dependency_change_blocks_before_private_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);source=root/'current.sql';make_dump(source)
+            original_reader=exporter.dump.checked_dump_rows
+            original_sha=exporter.dump.sha256
+            scanned=False
+            def scanned_rows(*args,**kwargs):
+                nonlocal scanned
+                yield from original_reader(*args,**kwargs)
+                scanned=True
+            def dependency_changed(path):
+                # Simulate a changed consumed helper without editing shared
+                # implementation files or changing the pinned input dump.
+                if scanned and Path(path).name=='sif_snapshot.py':
+                    return 'f'*64
+                return original_sha(path)
+            with patch.object(exporter.dump,'checked_dump_rows',scanned_rows), \
+                 patch.object(exporter.dump,'sha256',dependency_changed):
+                with self.assertRaisesRegex(exporter.Stop,'IMPLEMENTATION_CHANGED_DURING_EXPORT'):
+                    self.run_export(root,source)
+            self.assertTrue(scanned)
+            self.assertFalse((root/'snapshot.json').exists())
+            self.assertFalse((root/'snapshot.provenance.json').exists())
 
     def test_no_overwrite_and_no_repository_paths(self):
         with tempfile.TemporaryDirectory() as tmp:

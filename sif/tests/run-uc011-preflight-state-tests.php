@@ -24,6 +24,16 @@ final class Uc011PreflightStatementStub extends \PDOStatement
     {
         return $this->value;
     }
+
+    public function fetchAll(int $mode = \PDO::FETCH_DEFAULT, mixed ...$args): array
+    {
+        return $this->value === false ? [] : [['SHA256' => $this->value]];
+    }
+
+    public function errorCode(): ?string
+    {
+        return '00000';
+    }
 }
 
 final class Uc011PreflightPdoStub extends \PDO
@@ -48,6 +58,16 @@ final class Uc011PreflightPdoStub extends \PDO
             return new Uc011PreflightStatementStub(
                 fn (array $args): string|false => $this->ledgerHash ?? false
             );
+        }
+        if (str_starts_with(ltrim($query), 'SELECT COUNT(*)')) {
+            $value = 0;
+            foreach ($this->countOverrides as $phrase => $count) {
+                if (str_contains($query, $phrase)) {
+                    $value = $count;
+                    break;
+                }
+            }
+            return new Uc011PreflightStatementStub(fn (array $args): int => $value);
         }
         throw new \LogicException('Unexpected prepared query in the UC-011 unit harness');
     }

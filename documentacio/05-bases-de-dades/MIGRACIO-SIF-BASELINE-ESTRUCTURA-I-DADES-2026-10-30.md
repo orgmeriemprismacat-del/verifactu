@@ -1,5 +1,7 @@
 # SIF — reconciliació del baseline i estat de la migració
 
+**Tall21 conservat.** La [continuació22](MIGRACIO-GUARD-ORDINARI-I-POSTFLIGHT-PACK-2026-10-30.md) completa el guard ordinari89 i el diagnòstic comercial. Les proves21 conserven els seus bytes i abast.
+
 Continuació21 de #1410, 30/10/2026, Europe/Madrid. Amplia la
 [continuació20](MIGRACIO-SIF-TRANSICIONS-CHECK-I-COMPLECIO-ESTRUCTURA-2026-10-30.md)
 amb l'auditoria física dels58 fitxers registrats i una reconciliació additiva.

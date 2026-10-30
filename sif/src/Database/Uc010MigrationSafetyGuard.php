@@ -315,11 +315,11 @@ final class Uc010MigrationSafetyGuard
             case '2026_10_08_000008_add_seed_migration_ledger.sql':
                 // CREATE TABLE IF NOT EXISTS could mask an interrupted DDL
                 // whose schema was never recorded in sif_schema_migration.
-                $seedLedgerAlreadyExists = (int) $db->query(
+                $seedLedgerAlreadyExists = MigrationReadOnlyPdo::count($db,
                     "SELECT COUNT(*) FROM information_schema.TABLES
                      WHERE TABLE_SCHEMA = DATABASE()
                        AND TABLE_NAME = 'sif_seed_migration'"
-                )->fetchColumn();
+                );
                 $this->require(
                     $seedLedgerAlreadyExists === 0,
                     'Seed ledger table exists without migration ledger entry'
@@ -348,24 +348,24 @@ final class Uc010MigrationSafetyGuard
                 break;
 
             case '2026_10_08_000002_harden_uc010_single_activation.sql':
-                $existingIndex = (int) $db->query(
+                $existingIndex = MigrationReadOnlyPdo::count($db,
                     "SELECT COUNT(*) FROM information_schema.STATISTICS
                      WHERE TABLE_SCHEMA = DATABASE()
                        AND TABLE_NAME = 'sif_version_activation'
                        AND INDEX_NAME = 'uq_sif_version_activation_once'"
-                )->fetchColumn();
+                );
                 $this->require(
                     $existingIndex === 0,
                     'Activation unique index already exists without migration ledger entry'
                 );
-                $duplicates = (int) $db->query(
+                $duplicates = MigrationReadOnlyPdo::count($db,
                     'SELECT COUNT(*) FROM (
                         SELECT UUID_VERSION
                         FROM sif_version_activation
                         GROUP BY UUID_VERSION
                         HAVING COUNT(*) > 1
                     ) AS duplicated'
-                )->fetchColumn();
+                );
                 $this->require($duplicates === 0, 'Duplicate UC-010 activation version keys require reconciliation');
                 break;
 
@@ -374,27 +374,27 @@ final class Uc010MigrationSafetyGuard
                     'trg_sif_declaration_no_update',
                     'trg_sif_declaration_no_delete',
                 ]);
-                $existingConstraint = (int) $db->query(
+                $existingConstraint = MigrationReadOnlyPdo::count($db,
                     "SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS
                      WHERE CONSTRAINT_SCHEMA = DATABASE()
                        AND TABLE_NAME = 'sif_declaration'
                        AND CONSTRAINT_NAME = 'chk_sif_declaration_status_uc010'"
-                )->fetchColumn();
+                );
                 $this->require(
                     $existingConstraint === 0,
                     'Declaration status constraint already exists without migration ledger entry'
                 );
-                $invalidStatuses = (int) $db->query(
+                $invalidStatuses = MigrationReadOnlyPdo::count($db,
                     "SELECT COUNT(*) FROM sif_declaration
                      WHERE STATUS IS NULL OR STATUS NOT IN ('ACTIVE', 'APPROVED')"
-                )->fetchColumn();
+                );
                 $this->require($invalidStatuses === 0, 'Unexpected historic declaration status');
-                $incompleteApproval = (int) $db->query(
+                $incompleteApproval = MigrationReadOnlyPdo::count($db,
                     "SELECT COUNT(*) FROM sif_declaration
                      WHERE STATUS = 'ACTIVE'
                        AND (APPROVED_BY IS NULL OR TRIM(APPROVED_BY) = ''
                             OR APPROVED_AT IS NULL)"
-                )->fetchColumn();
+                );
                 $this->require($incompleteApproval === 0, 'Legacy ACTIVE declaration has incomplete approval');
                 break;
 
@@ -418,9 +418,9 @@ final class Uc010MigrationSafetyGuard
                     'Version singleton pointer and ACTIVE version disagree'
                 );
                 $lockVersion = (int) $rows[0]['LOCK_VERSION'];
-                $journalRows = (int) $db->query(
+                $journalRows = MigrationReadOnlyPdo::count($db,
                     'SELECT COUNT(*) FROM sif_version_activation'
-                )->fetchColumn();
+                );
                 $this->require($lockVersion >= 0, 'Negative version state lock');
                 $this->require(
                     !($lockVersion === 0 && $journalRows !== 0),

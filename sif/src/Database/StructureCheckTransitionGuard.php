@@ -82,6 +82,14 @@ final class StructureCheckTransitionGuard
     public function assertUc090ReviewerTable(\PDO $db,array $selected): array
     { return $this->grant($db,$this->context($db,$selected)); }
 
+    /** Closed physical profile only; caller must qualify the ordinary89 ledger. */
+    public function assertUc090CapacityPredecessorOrSuccessor(\PDO $db): array
+    { return $this->reviewerPhysical($db,[30,64],[15],false); }
+
+    /** Closed physical postflight; never returns SQL or authorizes a transition. */
+    public function assertUc090CapacitySuccessor(\PDO $db): array
+    { return $this->reviewerPhysical($db,[64],[15],false); }
+
     /** Public literals support capacity tests without inventing another policy. */
     public static function reviewerActionCodes(): array { return self::GRANT_ACTIONS; }
 
@@ -202,21 +210,35 @@ final class StructureCheckTransitionGuard
     private function grant(\PDO $db,array $context): array
     {
         $this->need(count($context['selected'])>=67,'UC090 reviewer producer67 is not selected');
+        $registered=$context['registered'];$latest=7;
+        foreach(self::GRANT_PRODUCERS as $step=>$size)if($step<=$registered)$latest=$size;
+        $allowed=[$latest];
+        if(isset(self::GRANT_PRODUCERS[$registered+1]))$allowed[]=self::GRANT_PRODUCERS[$registered+1];
+        $state=$this->reviewerPhysical($db,[30,64],$allowed,true);
+        if(!$state['present']) $this->need($registered<67,'registered UC090 reviewer table is absent');
+        else {
+            $this->need($registered>=66,'unregistered future UC090 reviewer table requires review');
+            if($state['action_width']===64) $this->need(count($context['selected'])>=89&&$registered>=88,'UC090 capacity successor is premature');
+            if($registered>=89) $this->need($state['action_width']===64,'registered capacity89 is incomplete');
+        }
+        return $state+['registered_prefix_count'=>$registered];
+    }
+
+    /** One full physical/data policy; only closed callers choose its profiles. */
+    private function reviewerPhysical(\PDO $db,array $allowedWidths,array $allowedCounts,bool $allowAbsent): array
+    {
         $this->source($this->migration(self::GRANT_CREATE),'cff14eed7fd3ce8bd202b4e51e5ae727fb1b7f73bd5dc8859ae63462bf4c2054');
         $table='uc090_postpayment_reviewer_grant';$present=$this->table($db,$table,true);
-        $registered=$context['registered'];$this->noTriggers($db,[$table]);
+        $this->noTriggers($db,[$table]);
         if(!$present) {
-            $this->need($registered<67,'registered UC090 reviewer table is absent');
+            $this->need($allowAbsent,'UC090 reviewer capacity table is absent');
             $this->constraintNames($db,$table,['chk_uc090_review_action','fk_uc090_review_request'],false);
-            return ['present'=>false,'action_width'=>30,'action_count'=>0,'registered_prefix_count'=>$registered];
+            return ['present'=>false,'action_width'=>30,'action_count'=>0];
         }
-        $this->need($registered>=66,'unregistered future UC090 reviewer table requires review');
         $columns=$this->columns($db,$table);
         $this->need(isset($columns['ACTION_CODE']),'UC090 ACTION_CODE absent');
         $width=match($columns['ACTION_CODE']['COLUMN_TYPE']) {'varchar(30)'=>30,'varchar(64)'=>64,default=>0};
-        $this->need($width!==0,'UC090 ACTION_CODE capacity diverges');
-        if($width===64) $this->need(count($context['selected'])>=89&&$registered>=88,'UC090 capacity successor is premature');
-        if($registered>=89) $this->need($width===64,'registered capacity89 is incomplete');
+        $this->need(in_array($width,$allowedWidths,true),'UC090 ACTION_CODE capacity diverges');
         $expected=[
             'REQUEST_ID'=>['char(36)','NO'], 'ACTOR_ID'=>['varchar(100)','NO'],
             'ACTION_CODE'=>['varchar('.$width.')','NO'], 'GRANTED_BY'=>['varchar(100)','NO'],
@@ -236,15 +258,11 @@ final class StructureCheckTransitionGuard
         foreach(array_unique(array_values(self::GRANT_PRODUCERS)) as $size)
             if($this->expression($checks['chk_uc090_review_action'],$this->inExpression('ACTION_CODE',array_slice(self::GRANT_ACTIONS,0,$size))))$count=$size;
         $this->need($count!==0,'UC090 CHECK is absent or divergent');
-        $latest=7;
-        foreach(self::GRANT_PRODUCERS as $step=>$size)if($step<=$registered)$latest=$size;
-        $allowed=[$latest];
-        if(isset(self::GRANT_PRODUCERS[$registered+1]))$allowed[]=self::GRANT_PRODUCERS[$registered+1];
-        $this->need(in_array($count,$allowed,true),'UC090 CHECK has no registered or first-pending producer');
+        $this->need(in_array($count,$allowedCounts,true),'UC090 CHECK has no registered or first-pending producer');
         $predicate=$this->inPredicate('ACTION_CODE',array_slice(self::GRANT_ACTIONS,0,$count));
         $this->zero($db,"SELECT COUNT(*) FROM `$table` WHERE NOT ($predicate)",'UC090 existing action row divergence');
         $this->constraintNames($db,$table,['chk_uc090_review_action','fk_uc090_review_request'],true);
-        return ['present'=>true,'action_width'=>$width,'action_count'=>$count,'registered_prefix_count'=>$registered];
+        return ['present'=>true,'action_width'=>$width,'action_count'=>$count];
     }
 
     /** Immutable original88 plus exactly the additive capacity89; no hash grafts. */

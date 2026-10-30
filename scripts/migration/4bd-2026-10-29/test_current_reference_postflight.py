@@ -153,6 +153,30 @@ class References(unittest.TestCase):
             self.reconcile()
         self.assertFalse(self.out.exists())
 
+    def test_renamed_insert_cannot_hide_a_bad_reference_as_zero(self):
+        data = source()
+        data['recent_titulat'][0]['ID_INSC'] = '999'
+        write_dump(self.current['web_dev'], data, self.web)
+        baseline = self.reconcile()
+        self.assertEqual(baseline['academic_metric_comparison']
+                         ['recent_titulat_enrollment_candidate_not_found']['current'], 1)
+        self.out.unlink()  # Only this synthetic test's temporary report.
+        path = self.current['web_dev']
+        path.write_text(path.read_text().replace('INSERT INTO `recent_titulat`',
+                                                'INSERT INTO `renamed_recent_titulat`'))
+        with self.assertRaisesRegex(references.Stop, 'INSERT_TABLE_WITHOUT_DDL'):
+            self.reconcile()
+        self.assertFalse(self.out.exists())
+
+    def test_undeclared_column_in_unselected_table_stops_before_report(self):
+        path = self.current['web_dev']
+        with path.open('a') as output:
+            output.write('CREATE TABLE `unselected` (\n  `ID` int\n);\n'
+                         'INSERT INTO `unselected` (`UNDECLARED`) VALUES\n(1);\n')
+        with self.assertRaisesRegex(references.Stop, 'INSERT_HEADER_DIFFERS_FROM_DDL'):
+            self.reconcile()
+        self.assertFalse(self.out.exists())
+
     def test_input_changed_during_comparison_does_not_emit_report(self):
         original_build = references.lineage.build
         def build(*args):
