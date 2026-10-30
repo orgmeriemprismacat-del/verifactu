@@ -34,6 +34,11 @@ on:
       - "sif/src/Service/RuntimeConfigFingerprint.php"
       - "sif/src/Service/RuntimeVersionInspector.php"
       - "sif/src/Service/SifVersionService.php"
+      - "sif/src/Service/Uc010EvidenceSnapshotGuard.php"
+      - "sif/tests/Unit/Uc010EvidenceSnapshotGuardTest.php"
+      - "sif/tests/Unit/Uc010PersistenceAckTest.php"
+      - "sif/tests/run-uc010-evidence-snapshot-no-db.php"
+      - "sif/tests/run-uc010-persistence-ack-no-db.php"
       - "sif/src/Service/SifVersionEvidenceVerifier.php"
       - "sif/tests/Integration/SifVersionServiceTest.php"
       - "sif/tests/Database/MigrationInfrastructureTest.php"
@@ -96,6 +101,11 @@ on:
       - "sif/src/Service/RuntimeConfigFingerprint.php"
       - "sif/src/Service/RuntimeVersionInspector.php"
       - "sif/src/Service/SifVersionService.php"
+      - "sif/src/Service/Uc010EvidenceSnapshotGuard.php"
+      - "sif/tests/Unit/Uc010EvidenceSnapshotGuardTest.php"
+      - "sif/tests/Unit/Uc010PersistenceAckTest.php"
+      - "sif/tests/run-uc010-evidence-snapshot-no-db.php"
+      - "sif/tests/run-uc010-persistence-ack-no-db.php"
       - "sif/src/Service/SifVersionEvidenceVerifier.php"
       - "sif/tests/Integration/SifVersionServiceTest.php"
       - "sif/tests/Database/MigrationInfrastructureTest.php"
@@ -196,6 +206,12 @@ jobs:
 
       - name: Canal canònic UC-010 (PHP, sense BD)
         run: php sif/tests/run-uc010-channel-pure.php
+
+      - name: Regressions snapshots UC-010 (PHP CLI, sense BD)
+        run: php sif/tests/run-uc010-evidence-snapshot-no-db.php
+
+      - name: Regressions SQL ACK UC-010 (PHP CLI, PDO sintètic)
+        run: php sif/tests/run-uc010-persistence-ack-no-db.php
 
       - name: Executar proves aïllades del guard UC-010 (sense MySQL)
         run: php sif/tests/run-uc010-guard-unit.php
