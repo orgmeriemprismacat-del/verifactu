@@ -80,6 +80,11 @@ final class HistoricalStudentPrivateBatchPairPublisher
             if ($hasManifest && !self::matches($manifestPath, $expectedManifest)) {
                 throw new \RuntimeException('IMMUTABLE_BATCH_CONFLICT');
             }
+            // All batch numbers in one private output directory must come
+            // from the same frozen export; the per-batch lock alone does not
+            // prevent mixed snapshots during --start-batch resumption.
+            self::assertSourceFingerprint($directory, $name, $manifest);
+
             if ($hasData && $hasManifest) {
                 // Compatibility for complete batches written before the
                 // intent marker existed. Never silently add a marker to them.
@@ -206,6 +211,95 @@ final class HistoricalStudentPrivateBatchPairPublisher
                 JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
             if (!hash_equals($hash, $calculated)) {
                 throw new \RuntimeException('INVALID_PRIVATE_BATCH_RECORD');
+            }
+        }
+    }
+
+    /**
+     * Atomically bind a batch directory to exactly one reviewed source.
+     * Existing unbound directories are inspected and only adopted if all
+     * complete batches match; a foreign/incomplete batch is not overwritten.
+     * A concurrent first writer wins via the same exclusive hard-link
+     * publisher used for individual immutable batch files.
+     */
+    private static function assertSourceFingerprint(string $directory, string $name, string $manifest): void
+    {
+        $decoded = json_decode($manifest, true, 32, JSON_THROW_ON_ERROR);
+        $fingerprint = $decoded['source_fingerprint_sha256'];
+        $path = $directory . '/.uc011-source-binding.json';
+        $binding = json_encode([
+            'contract' => 'UC011-STUDENT-OUTPUT-BINDING-V1',
+            'source_fingerprint_sha256' => $fingerprint,
+        ], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
+        $expected = hash('sha256', $binding);
+
+        if (is_link($path)) {
+            throw new \RuntimeException('IMMUTABLE_BATCH_CONFLICT');
+        }
+        if (file_exists($path)) {
+            if (!self::matches($path, $expected)) {
+                throw new \RuntimeException('IMMUTABLE_BATCH_CONFLICT');
+            }
+            return;
+        }
+
+        // Old complete pairs without a binding may be adopted, but an orphan
+        // from another batch cannot be assigned to a new snapshot on trust.
+        foreach (glob($directory . '/batch-*.manifest.json') ?: [] as $previous) {
+            $base = basename($previous);
+            if (preg_match('/^(batch-[0-9]{6})\.manifest\.json$/D', $base, $match) !== 1
+                || is_link($previous) || !is_file($previous)
+                || ((fileperms($previous) ?: 0) & 0077) !== 0) {
+                throw new \RuntimeException('IMMUTABLE_BATCH_CONFLICT');
+            }
+            $previousManifest = @file_get_contents($previous);
+            $previousJsonl = @file_get_contents($directory . '/' . $match[1] . '.jsonl');
+            if (!is_string($previousManifest) || !is_string($previousJsonl)
+                || is_link($directory . '/' . $match[1] . '.jsonl')
+                || !is_file($directory . '/' . $match[1] . '.jsonl')
+                || ((fileperms($directory . '/' . $match[1] . '.jsonl') ?: 0) & 0077) !== 0) {
+                throw new \RuntimeException('IMMUTABLE_BATCH_CONFLICT');
+            }
+            try {
+                self::assertManifest($match[1], $previousJsonl, $previousManifest);
+                $old = json_decode($previousManifest, true, 32, JSON_THROW_ON_ERROR);
+            } catch (\Throwable) {
+                throw new \RuntimeException('IMMUTABLE_BATCH_CONFLICT');
+            }
+            if (!hash_equals($fingerprint, $old['source_fingerprint_sha256'])) {
+                throw new \RuntimeException('IMMUTABLE_BATCH_CONFLICT');
+            }
+        }
+        foreach (glob($directory . '/batch-*.jsonl') ?: [] as $previous) {
+            $base = basename($previous);
+            if (preg_match('/^(batch-[0-9]{6})\.jsonl$/D', $base, $match) !== 1
+                || is_link($previous) || !is_file($previous)) {
+                throw new \RuntimeException('IMMUTABLE_BATCH_CONFLICT');
+            }
+            if (!is_file($directory . '/' . $match[1] . '.manifest.json')
+                && ($match[1] !== $name
+                    || !is_file($directory . '/.' . $match[1] . '.intent.json')
+                    || is_link($directory . '/.' . $match[1] . '.intent.json'))) {
+                throw new \RuntimeException('IMMUTABLE_BATCH_CONFLICT');
+            }
+        }
+        foreach (glob($directory . '/.batch-*.intent.json') ?: [] as $previous) {
+            if (preg_match('/^\.(batch-[0-9]{6})\.intent\.json$/D', basename($previous), $match) !== 1
+                || is_link($previous) || !is_file($previous)) {
+                throw new \RuntimeException('IMMUTABLE_BATCH_CONFLICT');
+            }
+            if (!is_file($directory . '/' . $match[1] . '.manifest.json')
+                && $match[1] !== $name) {
+                throw new \RuntimeException('IMMUTABLE_BATCH_CONFLICT');
+            }
+        }
+
+        try {
+            HistoricalStudentPrivateAtomicPublisher::publish($path, $binding);
+        } catch (\RuntimeException) {
+            // Another process may have published the same binding concurrently.
+            if (!self::matches($path, $expected)) {
+                throw new \RuntimeException('IMMUTABLE_BATCH_CONFLICT');
             }
         }
     }
