@@ -118,8 +118,15 @@ final class Uc011HistoricalStudentEconomyBatchRunner
             $payByUuid[$r['UUID_PAYMENT']] = $r;
         }
         foreach ($rows['allocations'] as $r) {
-            if (isset($allocationIds[$r['ID']])) throw new RuntimeException('DUPLICATE_SIF_ALLOCATION');
-            $allocationIds[$r['ID']] = true;
+            // A SIF allocation ID is a global numeric primary key: "1" and
+            // "0001" in CSV are the same ID. Checking raw strings lets an
+            // aliased duplicate cross student scopes and escape the local
+            // reconstructor's per-student duplicate check.
+            $allocationId = HistoricalStudentHistorySourcePreflight::canonicalId(
+                $r['ID'] ?? null
+            );
+            if (isset($allocationIds[$allocationId])) throw new RuntimeException('DUPLICATE_SIF_ALLOCATION');
+            $allocationIds[$allocationId] = true;
             if (!isset($payByUuid[$r['UUID_PAYMENT']])) throw new RuntimeException('ORPHAN_SIF_ALLOCATION_PAYMENT');
             if (!isset($invoiceByUuid[$r['UUID_FACTURA']])) throw new RuntimeException('ORPHAN_SIF_ALLOCATION_INVOICE');
             $amount = $this->reconstructor->money($r['IMPORT_ASSIGNAT']);
