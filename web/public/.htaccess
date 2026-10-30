@@ -15,6 +15,8 @@ RewriteRule ^\.well-known/acme-challenge/[A-Za-z0-9_-]+$ - [END]
 # of private siblings, developer artifacts and retired physical gift library.
 RewriteRule ^(?:app|inc|vendor|checkout-support|scripts|tools|config|private|database|tests|public)(?:/|$) - [R=404,END,NC]
 RewriteRule ^regal/dompdf(?:/|$) - [R=404,END,NC]
+# The common adapter is source material for the build, never a browser route.
+RewriteRule ^_web-entrypoint\.php$ - [R=404,END,NC]
 RewriteRule (^|/)(?:\.|private(?:/|$)|config(?:/|$)|database(?:/|$)|tests(?:/|$)) - [R=404,END,NC]
 RewriteRule \.(?:env|ini|log|sql|bak|backup|old|orig|save|swp|zip|gz|tar|7z)(?:[./]|$) - [R=404,END,NC]
 RewriteRule (^|/)parametres[-_]connexio[^/]*\.php(?:/|$) - [R=404,END,NC]
