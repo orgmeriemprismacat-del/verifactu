@@ -11,12 +11,14 @@ if (PHP_SAPI !== 'cli') {
 require __DIR__ . '/Support/Assert.php';
 require __DIR__ . '/Integration/VersionPanelUiContractTest.php';
 require __DIR__ . '/Unit/Uc010PersistenceAckTest.php';
+require __DIR__ . '/Unit/Uc010EvidenceSnapshotGuardTest.php';
 require dirname(__DIR__, 2) . '/intranet/SifPanelLaunchToken.php';
 require dirname(__DIR__, 2) . '/intranet/SifIncidentPanelRuntimeGate.php';
 
 use Prisma\Sif\Tests\Integration\VersionPanelUiContractTest;
 use Prisma\Sif\Tests\Support\Assert;
 use Prisma\Sif\Tests\Unit\Uc010PersistenceAckTest;
+use Prisma\Sif\Tests\Unit\Uc010EvidenceSnapshotGuardTest;
 
 $environment = [];
 foreach (['SIF_ENV', 'SIF_INTRANET_INCIDENT_PANEL_ENABLED'] as $key) {
@@ -121,6 +123,15 @@ $cases = [
         }
     },
 ];
+// Run the immutable runtime/private-declaration evidence checks without MySQL.
+foreach ((new ReflectionClass(Uc010EvidenceSnapshotGuardTest::class))->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
+    if (str_starts_with($method->getName(), 'test')) {
+        $cases['snapshot_guard_' . $method->getName()] = static function () use ($method): void {
+            $method->invoke(new Uc010EvidenceSnapshotGuardTest());
+        };
+    }
+}
+
 // Register every pure PDO ACK regression in the existing no-DB channel gate.
 foreach ((new ReflectionClass(Uc010PersistenceAckTest::class))->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
     if (str_starts_with($method->getName(), 'test')) {
