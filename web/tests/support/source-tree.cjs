@@ -11,6 +11,10 @@ function sourcePath(input) {
   if (!absolute.startsWith(web + path.sep)) return input;
   const relative = path.relative(web, absolute).split(path.sep).join('/');
   const prefix = relative.split('/')[0];
+  if (['ajax', 'css1619773569', 'js1619773569', 'errors'].includes(relative))
+    return path.join(web, 'public', relative);
+  if (['inc', 'checkout-support', 'templates', 'scripts'].includes(relative))
+    return path.join(web, 'app', relative);
   if (['app', 'public', 'vendor', 'config', 'tests', 'tools', 'database'].includes(prefix)
       || relative === '.htaccess' || relative === 'pay-redirects.htaccess'
       || relative === 'README.md') return input;
