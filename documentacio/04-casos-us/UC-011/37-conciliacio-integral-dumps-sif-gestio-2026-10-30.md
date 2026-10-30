@@ -30,6 +30,8 @@ S'ha analitzat el contingut mitjançant un parser de les instruccions INSERT de 
 
 **Conclusió:** 495 no vol dir 495 factures a importar. Les **121 SL** continuen dins del circuit d'exclusió/revisió; les **81 A restants** necessiten classificació i proves materials; les **293 R** no tenen validació individual de mode/motiu fiscal. Les **17 àlies D/renumeracions d'arxiu** estan lligades a SIF per origen: **no tornar a importar-les**. El cas de numeració coincident però origen inexistent és **REVIEW_REQUIRED**, mai autorització per adjudicar-li el UUID existent.
 
+**Tall de la darrera font importada (`id > 65011`) contrastat amb el dump:** de les 65 files noves respecte del tall, **64 són A no-SL i 1 és R**. Entre les 430 anteriors/equivalents al tall, hi ha 121 A-SL, **17 A no-SL** i 292 R. Així, les **81 A no-SL** pendents es descomponen en 64 recents i 17 antigues. Aquest tall és només una agrupació de revisió; **no aprova per ID ni data** cap emissió històrica.
+
 De les cinc dates discrepants, **quatre** tenen una data històrica no nul·la davant de SIF `NULL` i **una** és el zero legacy davant `NULL`. Normalitzar el zero fa passar el recompte de diferències de cinc a quatre, però **no avala modificar cap factura ni inventar un pagament**.
 
 ## 2. Controls nous del preflight fiscal
