@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+from datetime import datetime
 import hashlib
 import io
 import json
@@ -70,9 +71,15 @@ def csv_rows(data: bytes, required: tuple[str, ...], max_rows: int) -> list[dict
 
 
 def valid_date(value: str) -> bool:
-    return value in ('NULL', '0000-00-00', '0000-00-00 00:00:00') or bool(
-        re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}(?: [0-9]{2}:[0-9]{2}:[0-9]{2})?', value)
-    )
+    if value in ('NULL', '0000-00-00', '0000-00-00 00:00:00'):
+        return True  # Legacy date placeholders, not evidence of a real payment.
+    if not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}(?: [0-9]{2}:[0-9]{2}:[0-9]{2})?', value):
+        return False
+    try:
+        parsed = datetime.strptime(value, '%Y-%m-%d' if len(value) == 10 else '%Y-%m-%d %H:%M:%S')
+        return parsed.strftime('%Y-%m-%d' if len(value) == 10 else '%Y-%m-%d %H:%M:%S') == value
+    except ValueError:
+        return False
 
 
 def inspect_bytes(raw_zip: bytes) -> dict[str, object]:
