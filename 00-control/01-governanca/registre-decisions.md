@@ -1,5 +1,12 @@
 ## 2026-10-30 · DEC-WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30-01 — DocumentRoot WEB-DEV i Dompdf privat
 
+**Continuació de butlletí i justificants:** request POST/origen/entorn amb
+confirmació original local requerida, sense nou master de consentiment; falta
+`mailing/subscripcio.php` i no es confirma cap alta. Quarantena UC111 exacta de
+#878 i derivació al portal privat existent, amb paths/bootstrap corregits i gates
+conservats. Informes de presència de fonts externes separats de recursos/includes;
+32 callers PHP invaliden la cache dels 31 bundles modificats. [Contracte i límits](DEC-WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30-01.md).
+
 **Continuació posterior «continua»:** es recuperen els tres TTF originals,
 s'aïllen també els consumidors PAY per receptor UC088 i el builder/verificador
 incorporen un informe de literals públics amb gate estricte optatiu. L'inventari

@@ -138,3 +138,35 @@ recursos. La verificació recalcula l'informe, el hash i les declaracions; cap
 informe positiu de literals acredita recursos dinàmics, hosting ni activació.
 La responsable situa els recursos originals restants al hosting de la WEB actual;
 l'entorn no té credencials FTP ni s'ha rebut encara la còpia dels recursos.
+
+
+## Continuació expressa: request de butlletí i titulació recent
+
+L'ordre posterior «continua» s'aplica als dos fluxos legacy identificats. No és
+una nova política de consentiment, elegibilitat, fiscalitat o activació.
+
+- **UC111:** s'incorpora selectivament l'endpoint de quarantena de #878 al blob
+  `baf60d3c3fcad7acd56d04e8b60a8a0d0203668d`, byte a byte: 503 abans d'IO/BD/correu.
+  La prohibició existent de reactivar la pujada pública es respecta. WEB informa
+  de la documentació pendent i remet al portal autenticat existent, sense fitxer,
+  DNI, token o grant a l'URL, ni considerar l'evidència aportada. Es corregeixen
+  els paths privats i el bootstrap del portal, conservant els gates UC106/UC111.
+  La carpeta del repositori `intranet-alumne/` i l'URL instal·lada
+  `/intranet-alumnes/` es distingeixen segons el mòdul existent.
+- **Butlletí:** s'adapten només la petició i el seu transport: POST, correu i
+  honeypot del formulari correcte, origen/entorn i enllaç codificat al WEB
+  corresponent. S'hi mostra REQUESTED/pendent, mai CONFIRMED/actiu. Es conserva
+  l'únic sistema i el writer preexistent; no s'inventa un master de consentiment.
+  Sense el consumidor original local revisable `mailing/subscripcio.php`, es
+  respon 503 abans de BD o correu. La seva disponibilitat i l'esquema efectiu de
+  `subscriptors` continuen sense verificar; cap confirmació activa és acreditada.
+- **Release:** `--require-integration-sources` al mateix builder exigeix les
+  fonts externes requerides abans de crear sortida. L'informe separat, lligat
+  per hash i recalculat al verificador, mesura només presència de font regular;
+  mai acredita semàntica de consentiment, configuració o hosting. La candidata
+  de codi pot declarar el pendent explícitament sense publicar cap placeholder.
+
+No es copia el component privat del portal a `public/`, ni s'inclouen classes
+PAY-only a WEB per satisfer-lo. El seu tancament privat de vuit fitxers es
+manté fora de qualsevol DocumentRoot. No hi ha merge, SQL executat, enviament,
+FTP, cutover o reinstal·lació de SIF.

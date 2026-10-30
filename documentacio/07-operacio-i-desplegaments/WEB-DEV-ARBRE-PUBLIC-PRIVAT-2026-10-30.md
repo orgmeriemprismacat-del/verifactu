@@ -149,11 +149,10 @@ configurat. Conserva els camps, imports, identitats SMTP i guards de negoci.
 inspector de dependències amb 1.681 operacions i zero imports pendents.
 [Evidència de la continuació](../05-proves-i-evidencies/WEB-DEV-2026-10-30/continuation-validation.json).
 
-Dues integracions legacy es mantenen explícitament fora de la certificació global:
-la confirmació de butlletí apunta a un handler productiu del qual no hi ha font
-canònica revisada, i un correu d'evidència conserva el seu contracte antic pendent
-de custòdia privada. No es repunten ni es recuperen handlers insegurs per fingir
-compleció; els directoris d'evidència continuen bloquejats. La responsable ha
+**SUPERADA aquesta fotografia dels dos fluxos legacy per la continuació següent:**
+el correu públic d'evidència queda retirat per la quarantena UC111 aprovada; el
+request del butlletí usa POST i el WEB configurat i es bloqueja abans d'IO si
+falta el consumidor original. No s'ha inventat la confirmació absent. La responsable ha
 confirmat que els originals d'imatges/favicon són al hosting de la WEB actual;
 cal rebre'n la còpia pública per completar els 40 literals restants.
 
@@ -197,3 +196,43 @@ i validar el servidor abans de considerar acabada la WEB o activar cap operació
 les evidències indicades; hosting/desplegament pendents. **No es declara
 DESENVOLUPAMENT COMPLET global de WEB** mentre els recursos de #688 no estiguin
 reconciliats; tampoc integració a main, que no s'ha autoritzat en aquest encàrrec.
+
+
+## Request del butlletí i via privada de titulació recent
+
+[Validació de la continuació](../05-proves-i-evidencies/WEB-DEV-2026-10-30/legacy-flow-adaptation-validation.json).
+El butlletí té 40 casos PHP i 1.312 comprovacions de 31 bundles/32 callers;
+cap dada personal va al query de la petició. Els callers usen POST i el resultat
+és una sol·licitud pendent, no una subscripció activa. La GET antiga de
+`ajax/mailingNou.php` retorna 405; canvi registrat amb tots els callers migrats
+i cache invalidada, mantenint els prefixes de versions de privadesa anteriors.
+El consumidor de confirmació original conserva el wire legacy `mail=` codificat
+per compatibilitat; **encara no és al repositori**, no s'executa en proves i
+no se'n presumeixen consentiment, suppressions, esquema o publicació.
+
+`node web/tools/inspect-web-runtime-integrations.cjs` informa de la dependència
+externa. El mateix builder admet `--require-integration-sources`, que falla abans
+de crear sortida mentre falti `public/mailing/subscripcio.php`. L'informe
+`web-runtime-integrations-report.json` queda fora dels arbres del hosting i és
+recalculat al verificador. La presència del fitxer no implica confirmació
+operativa; no es genera cap handler fictici ni segona llista de subscripció.
+Per completar-la cal la font original del hosting i els seus includes de codi,
+sense secrets/configuració privada.
+
+El resguard de titulació recent és **UC111**, no UC116. El source de quarantena
+503 de #878 s'ha promocionat selectivament; no s'activa pujada pública. La WEB
+mostra documentació pendent i la via autenticada del campus, sense selector ni
+lectura/POST del fitxer, ni habilitar pagament per aquesta branca. Sense origen
+privat vàlid/flag ja existent, només mostra instruccions i Secretaria, sense
+inventar un campus productiu per a DEV/PRE. El portal conserva UC106, HMAC i gates
+existents; s'han corregit els camins canonical/app/flat i la càrrega de URLs abans
+de construir una sessió nova. Les proves de pàgina/AJAX són amb Moodle/mysqli
+sintètics; cap upload, DB o correu reals.
+
+El portal necessita el component privat existent de vuit fonts descrit a
+`intranet-alumne/config/uc106-channel-module.json` i `intranet-alumne/README.md`.
+La candidata WEB generada **no** és aquell component: exclou `CourseCheckoutToken`
+perquè és PAY-only. El checkout privat PAY preserva aquesta dependència; no cal
+copiar tota WEB ni exposar classes per resoldre-la. El delta de portal queda al
+repositori i no s'inclou en el ZIP de WEB; configurar/verificar/desplegar el portal
+continua sent una operació separada. No s'ha reinstal·lat SIF ni canviat cap flag.

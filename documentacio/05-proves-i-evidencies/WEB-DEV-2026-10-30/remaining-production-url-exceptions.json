@@ -1,40 +1,10 @@
 {
-    "scope": "PHP-tokenizer-excludes-comments;complete-canonical-app-public-PHP",
-    "records": [
-        {
-            "source": "web/app/inc/PublicWebMutationAuthorization.php",
-            "line": 11,
-            "classification": "production-only-origin-allowlist-not-rendered",
-            "urls": [
-                "https://www.prisma.cat;https://prisma.cat"
-            ]
-        },
-        {
-            "source": "web/public/ajax/enviarImatgeSocRecentTitulat.php",
-            "line": 40,
-            "classification": "legacy-private-evidence-mail-link-custody-contract-not-changed",
-            "urls": [
-                "https://www.prisma.cat/ajax/carnets/"
-            ]
-        },
-        {
-            "source": "web/public/ajax/mailingNou.php",
-            "line": 79,
-            "classification": "legacy-newsletter-confirmation-endpoint-unresolved-authoritative-system",
-            "urls": [
-                "https://www.prisma.cat/mailing/subscripcio.php?mail="
-            ]
-        },
-        {
-            "source": "web/public/ajax/mailingNou.php",
-            "line": 80,
-            "classification": "legacy-newsletter-confirmation-endpoint-unresolved-authoritative-system",
-            "urls": [
-                "https://www.prisma.cat/mailing/subscripcio.php?mail="
-            ]
-        }
-    ],
-    "unclassified": [],
-    "newsletterNote": "/mailing/subscripcio.php has no canonical reviewed source in WEB;preservedproductionconfirmationpathpendingauthoritativecontract.NoSMTPsent.",
-    "custodyNote": "EvidenceuploadsareblockedfromdirectHTTP;nochange tolegacymailstorageauthorizationorSMTPidentity."
+  "scope": "SUPERSEDES_PREVIOUS_LEGACY_PRODUCTION_LINK_EXCEPTIONS_IN_LAYOUT_SCOPE",
+  "previousCandidate": "3f7810b0f1a8f2d34ff323ff428f225282882447",
+  "publicEvidenceEmailLinkRemovedByApprovedQuarantine": true,
+  "newsletterConfirmationUsesConfiguredSameWebEnvironment": true,
+  "newsletterSourceAbsentBlocksBeforeAnyEmail": true,
+  "remainingIntentionalLiteral": "PublicWebMutationAuthorization production-only origin allowlist; PrismaPayUrls environment maps",
+  "missingSourceNotInvented": "public/mailing/subscripcio.php",
+  "privatePortalAndConsentOperationalVerified": false
 }
