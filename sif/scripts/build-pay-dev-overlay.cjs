@@ -32,6 +32,12 @@ const manifest = require('../config/uc053-runtime-manifest.cjs')
     .extend(require('../config/uc091-runtime-manifest.cjs')
         .extend(require('../config/pay-domain-deployment.json')));
 const dependencies = require('../config/pay-web-dependencies.json');
+// Keep the existing canonical WEB/PAY packaging and PAY-only boundaries.
+// This flag adds the approved WEB-DEV public/private layout as an opt-in
+// until its full route/runtime tests and coordinated release validation pass.
+const webPublicLayout = process.argv.includes('--web-public-layout');
+const webLayout = webPublicLayout
+    ? require('../../web/tools/audit-public-private-layout.cjs') : null;
 // Refuse to package a stale manifest when SIF adds runtime PHP or SQL.
 // Files under tools/ and tests/ are intentionally not published automatically.
 const declaredSifFiles = new Set(manifest.sifFiles);
@@ -110,12 +116,45 @@ const privateGroupReturnDependencies = new Set([
     'ajax/consultar_estat_pagament_grup.php',
     'js1619773569/pay-group-return.js',
 ]);
+// Web layout adapts the physical deployment without moving the canonical
+// web/ sources: an endpoint executes from app/<same-relative-path>, so old
+// __DIR__, dirname(__DIR__) and relative includes preserve their behavior.
+// Only audited entrypoint wrappers and static resources are HTTP-visible.
+function copyWebRuntime(file) {
+    if (!webPublicLayout) {
+        copySharedWebRuntime(file, 'web-dev/htdocs/' + file);
+        return;
+    }
+    if (file === '.htaccess') return; // replaced by reviewed public/.htaccess
+    const disposition = webLayout.classify(file);
+    if (disposition.target === null
+        || disposition.kind === 'UNCLASSIFIED'
+        || disposition.kind === 'REPOSITORY_ONLY') {
+        throw new Error('WEB public/private disposition not approved: ' + file);
+    }
+    if (disposition.kind === 'PUBLIC_HTTP_REVIEW') {
+        // The physical PHP file remains private. Never copy an executable
+        // controller's source into public/ as an accessible implementation.
+        if (!file.endsWith('.php')) {
+            throw new Error('Unsafe non-PHP WEB entrypoint: ' + file);
+        }
+        copySharedWebRuntime(file, 'web-dev/htdocs/app/' + file);
+        copy('web/public/_web-entrypoint.php',
+            'web-dev/htdocs/public/' + file);
+    } else {
+        copySharedWebRuntime(file, 'web-dev/htdocs/' + disposition.target);
+    }
+}
 for (const file of manifest.sifFiles) copy('sif/'+file,'pay-dev/htdocs/'+file);
+if (webPublicLayout) {
+    // Original WEB .htaccess remains intact for legacy/PAY consumers.
+    copy('web/public/.htaccess','web-dev/htdocs/public/.htaccess');
+}
 for (const file of manifest.webFiles) {
     // The private PAY copy never becomes a public DocumentRoot.
     if (file !== '.htaccess') copy('web/'+file,'pay-dev/htdocs/private/checkout-release/'+file);
     if (!privatePackReturnDependencies.has(file) && !privateGroupReturnDependencies.has(file)) {
-        copy('web/'+file,'web-dev/htdocs/'+file);
+        copyWebRuntime(file);
     }
 }
 const privateCourseDependencies = new Set(['CourseCheckoutToken.php','CourseCheckoutPostGuard.php','SifRedsysCourseIntentClient.php','inc/JasomNovicePaymentGate.php']);
@@ -135,7 +174,7 @@ for (const file of manifest.webRuntimeFiles || []) {
     copySharedWebRuntime(file,'pay-dev/htdocs/private/checkout-release/'+file);
     if (!privateCourseDependencies.has(file) && !privatePackReturnDependencies.has(file)
         && !privateGroupReturnDependencies.has(file)) {
-        copySharedWebRuntime(file,'web-dev/htdocs/'+file);
+        copyWebRuntime(file);
     }
 }
 copy('sif/config/pay-domain.development.runtime-secrets.example.ini','configuration/pay-domain.development.runtime-secrets.example.ini');
@@ -219,6 +258,10 @@ fs.writeFileSync(path.join(output,'manifest.json'),JSON.stringify({
     sourceCommit,
     sourceWorkingTreeModified,
     kind:manifest.kind || 'overlay_requires_existing_reviewed_release',readyToActivate:false,
+    webPublicLayoutSelected:webPublicLayout,
+    webDocumentRoot:webPublicLayout ? 'web-dev/htdocs/public' : 'web-dev/htdocs',
+    webRuntimePathsAdapted:webPublicLayout,
+    webLayoutHostingVerified:false,
     dependencyInventoryScope:'minimum_files_only_not_transitive_or_server_validation',
     codeDependenciesComplete:missingRuntimeDependencies.length === 0
         && dependencyReport?.code_dependencies_complete === true && coreReport?.code_dependencies_complete === true,
