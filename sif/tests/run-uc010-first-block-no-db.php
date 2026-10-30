@@ -59,6 +59,8 @@ final class FirstBlockStatement extends PDOStatement
         return $this->rows;
     }
     public function fetchColumn(int $column = 0): mixed { return $this->scalar; }
+    // Keep the PDO double valid after trigger metadata began checking SQLSTATE.
+    public function errorCode(): ?string { return '00000'; }
 }
 
 final class FirstBlockPdo extends PDO
