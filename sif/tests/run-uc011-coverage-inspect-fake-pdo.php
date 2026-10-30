@@ -221,9 +221,40 @@ foreach ([
     }
 }
 
+// SQL's three-valued logic must not turn missing fiscal evidence into a
+// zero-blocker result. These assertions inspect actual SQL sent by inspect(),
+// not a MySQL execution (the integration runner remains a separate gate).
+$nullSafeSqlFragments = [
+    'relation-type-null' => "COALESCE(RELATION_TYPE, '') <> 'HISTORIC_LINK'",
+    'relation-token-null' => 'fr.RELATION_TYPE IS NULL',
+    'R-aeat-null' => "COALESCE(r.ESTAT_AEAT, '') <> 'NO_VERIFACTU'",
+    'R-series-null' => "COALESCE(r.TIPUS_SERIE, '') <> 'R'",
+    'R-fiscal-type-null' => "COALESCE(r.TIPUS_FACTURA, '') NOT IN",
+    'R-mode-null' => "COALESCE(rr.MODE_RECTIFICACIO, '') NOT IN",
+    'R-reason-null' => "TRIM(COALESCE(rr.MOTIU, '')) = ''",
+    'target-status-null' => "COALESCE(f.ESTAT_FACTURA, '') <> 'HISTORICAL'",
+    'target-channel-null' => "COALESCE(f.SOURCE_CHANNEL, '') <> 'MIGRACIO'",
+    'claim-source-byte-exact' => 'CAST(claims.SOURCE_TYPE AS BINARY)',
+    'claim-idempotency-null' => 'claims.IDEMPOTENCY_KEY IS NULL',
+    'claim-idempotency-byte-exact' => 'CAST(claims.IDEMPOTENCY_KEY AS BINARY) <> CAST(f.IDEMPOTENCY_KEY AS BINARY)',
+];
+foreach ($nullSafeSqlFragments as $label => $fragment) {
+    $seen = array_filter(
+        $pdo->queries,
+        static fn (string $sql): bool => str_contains($sql, $fragment)
+    );
+    if ($seen !== []) {
+        $passed++;
+        echo "[PASS] null-safe-sql-{$label}\n";
+    } else {
+        $failures[] = 'MISSING_NULL_SAFE_SQL:' . $label;
+        echo "[FAIL] null-safe-sql-{$label}\n";
+    }
+}
+
 echo json_encode([
     'suite'=>'uc011-coverage-inspect-fake-pdo',
     'passed'=>$passed, 'failed'=>count($failures), 'failures'=>$failures,
     'real_mysql'=>'NOT_EXECUTED', 'schema_writes'=>false,
 ], JSON_THROW_ON_ERROR), "\n";
-exit($passed === 23 && $failures === [] ? 0 : 1);
+exit($passed === 23 + count($nullSafeSqlFragments) && $failures === [] ? 0 : 1);
