@@ -1,0 +1,52 @@
+{
+  "uc": "UC-011",
+  "date": "2026-10-30",
+  "status": "DRAFT_NO_GO",
+  "source_branch": "fix/uc011-audit-payload-boundaries-20261014",
+  "integration_branch": "integration/uc011-strict-preflight-1410-20261030",
+  "preflight_git_blob": "4940b1a2cb303bee4cba3ddddd9443bda546af8a",
+  "fake_pdo_runner_git_blob": "f1e757e56d1a04c75dab5c996145b805a7ea1d6a",
+  "fake_pdo_cases_defined": 35,
+  "fake_pdo_35_cases_executed": false,
+  "claim_repository_git_blob": "dac5141b9deb7890f04706b1e02225edd2c6acb1",
+  "claims_no_db_runner_git_blob": "9e06008caa65ca04d77d0dc99674f6ce7bec88fd",
+  "claims_no_db": {
+    "php_version": "8.4.24",
+    "executed": true,
+    "passed": 16,
+    "failed": 0,
+    "exit_code": 0,
+    "mysql_executed": false,
+    "sif_exception_git_blob": "666b776e462322f5112b52908a178e9a026cc979",
+    "autoload_git_blob": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+  },
+  "old_pdo_runner_cases_defined": 20,
+  "old_pdo_runner_executed": false,
+  "private_zips_sha256": {
+    "classified_worklists": "276371a6628308a5de6e53cba4256aa46a2990dec04e95bca1559c3fabde5fef",
+    "R_dates": "22c40e1ed12ff8418677ab138343397d0f4dac8069fd9c0f4e77533ad90f1aa5"
+  },
+  "private_worklists_checks": {
+    "passed": 11,
+    "failed": 0,
+    "source_dump_reverified": false,
+    "original_pdfs_verified": false,
+    "external_bank_verified": false
+  },
+  "review_counts": {
+    "R": 293,
+    "A_SL_excluded": 121,
+    "A_non_SL": 81,
+    "CHARGE_invoice_allocation_without_student_origin": 49,
+    "aliases_linked": 17,
+    "date_disagreements": 5,
+    "number_only_unlinked": 1
+  },
+  "migration": {
+    "mysql8_executed": false,
+    "live_sif_written": false,
+    "ledger_written": false,
+    "fiscal_import_authorized": false,
+    "ready_for_import": false
+  }
+}
