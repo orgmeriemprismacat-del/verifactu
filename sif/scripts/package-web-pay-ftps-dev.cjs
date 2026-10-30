@@ -82,6 +82,8 @@ function runChecks(log) {
     ['node','scripts/audit-web-pay-sif-migration-catalog.cjs','--full','--web-pay-only'],
     ['node','web/tools/prepare-full-web-staging-audit.cjs'],
     ['node','web/tests/group-personal-data-transport-release-guard.cjs'],
+    ['node','web/tests/group-personal-data-transport-release-guard-no-db.cjs'],
+    ['php','web/tests/uc118-group-form-transport-no-db.php'],
     ['node','web/tests/web_full_release_route_plan_test.cjs'],
     ['node','web/tests/pay_domain_release_safety_test.cjs'],
     ['node','sif/tests/prepare-web-pay-ftp-transfer-plan-no-db.cjs'],
@@ -95,7 +97,7 @@ function runChecks(log) {
     ['python','sif/tests/verify-web-pay-ftp-zip-no-db.py'],
   ];
   for (const [runtime,file,...args] of checks) {
-    const executable = runtime === 'node' ? node : python;
+    const executable = runtime === 'node' ? node : runtime === 'php' ? php : python;
     const stdout=command(executable,[script(file),...args]);
     log.push({runtime,file,exitCode:0,outputTail:stdout.slice(-350)});
   }
