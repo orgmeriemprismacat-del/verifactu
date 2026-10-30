@@ -24,6 +24,10 @@ final class Uc011NumberGuardStmt extends \PDOStatement
     {
         return $this->db->sequence;
     }
+    public function errorCode(): ?string
+    {
+        return $this->db->sequenceFetchSqlState;
+    }
 }
 final class Uc011NumberGuardPdo extends \PDO
 {
@@ -32,6 +36,7 @@ final class Uc011NumberGuardPdo extends \PDO
     public bool $failExecute = false;
     public array $matches = [];
     public mixed $sequence = '200';
+    public ?string $sequenceFetchSqlState = '00000';
     public function __construct() {}
     public function prepare(string $query, array $options = []): \PDOStatement|false
     {
@@ -128,6 +133,20 @@ $test('missing-checkpoint-old-year-allowed',static function()use($preflight,$inv
     $db=new Uc011NumberGuardPdo();$db->sequence=false;
     $preflight->assertSafe($db,$invoice);
 });
+$test('fiscal-sequence-fetch-false-with-sqlstate-error-is-not-an-empty-row',
+    static function()use($preflight,$invoice,$expectCode):void {
+        $db=new Uc011NumberGuardPdo();
+        $db->sequence=false;
+        $db->sequenceFetchSqlState='HY000';
+        $expectCode(503,static fn()=>$preflight->assertSafe($db,$invoice));
+    });
+$test('fiscal-sequence-fetch-false-with-unknown-sqlstate-is-not-an-empty-row',
+    static function()use($preflight,$invoice,$expectCode):void {
+        $db=new Uc011NumberGuardPdo();
+        $db->sequence=false;
+        $db->sequenceFetchSqlState=null;
+        $expectCode(503,static fn()=>$preflight->assertSafe($db,$invoice));
+    });
 $test('missing-checkpoint-current-year-blocked',static function()use($preflight,$invoice,$expectCode):void {
     $db=new Uc011NumberGuardPdo();$db->sequence=false;
     $current=(int)(new \DateTimeImmutable('now',new \DateTimeZone('Europe/Madrid')))->format('Y');
@@ -137,4 +156,4 @@ $test('missing-checkpoint-current-year-blocked',static function()use($preflight,
 echo json_encode(['suite'=>'uc011-number-preflight-collision',
     'passed'=>$passed,'failed'=>count($failed),'failures'=>$failed,
     'db_real'=>false,'writes'=>0],JSON_THROW_ON_ERROR),"\n";
-exit(count($failed)===0&&$passed===19?0:1);
+exit(count($failed)===0&&$passed===21?0:1);
