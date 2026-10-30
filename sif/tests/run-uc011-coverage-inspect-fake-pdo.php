@@ -130,13 +130,16 @@ $passed = 0;
 $failures = [];
 $case = static function (
     string $label, Uc011CoveragePreflightFakePdo $pdo,
-    string $expectedState, bool $expectedReady, ?string $expectedBlockedGroup = null
+    string $expectedState, bool $expectedReady, ?string $expectedBlockedGroup = null,
+    ?bool $expectedSchemaReady = null
 ) use (&$passed, &$failures): void {
     try {
         $report = (new HistoricalInvoiceLegacyCoveragePreflight())->inspect($pdo);
         if (($report['schema_state'] ?? '') !== $expectedState
             || HistoricalInvoiceLegacyCoveragePreflight::readyForControlledImport($report) !== $expectedReady
             || ($report['production_authorized'] ?? null) !== false
+            || ($expectedSchemaReady !== null
+                && ($report['ready_for_schema_migration'] ?? null) !== $expectedSchemaReady)
             || ($expectedBlockedGroup !== null
                 && (($report['blocking_count'] ?? null) !== 1
                     || ($report['blocking_group_counts'][$expectedBlockedGroup] ?? null) !== 1))
@@ -163,7 +166,10 @@ $case('wrong-ledger-hash', new Uc011CoveragePreflightFakePdo(true,true,str_repea
 $case('ledger-without-table', new Uc011CoveragePreflightFakePdo(false,true,$expectedHash),
     'LEDGER_WITHOUT_TABLE', false);
 $case('missing-table-and-record', new Uc011CoveragePreflightFakePdo(false,true,null),
-    'NOT_APPLIED', false);
+    'NOT_APPLIED', false, null, true);
+$case('casefolded-relation-uuid-blocks-before-claims-DDL', new Uc011CoveragePreflightFakePdo(
+        false,true,null,['CAST(fr.UUID_FACTURA AS BINARY) <> CAST(f.UUID_FACTURA AS BINARY)' => 1]
+    ), 'NOT_APPLIED', false, 'nonhistorical_target', false);
 $case('missing-ledger', new Uc011CoveragePreflightFakePdo(false,false,null),
     'MISSING_MIGRATION_LEDGER', false);
 $case('unclaimed-relations', new Uc011CoveragePreflightFakePdo(
@@ -264,6 +270,7 @@ $nullSafeSqlFragments = [
     'claim-idempotency-null' => 'claims.IDEMPOTENCY_KEY IS NULL',
     'claim-idempotency-byte-exact' => 'CAST(claims.IDEMPOTENCY_KEY AS BINARY) <> CAST(f.IDEMPOTENCY_KEY AS BINARY)',
     'claim-invoice-uuid-byte-exact' => 'CAST(claims.UUID_FACTURA AS BINARY) <> CAST(f.UUID_FACTURA AS BINARY)',
+    'relation-invoice-uuid-byte-exact' => 'CAST(fr.UUID_FACTURA AS BINARY) <> CAST(f.UUID_FACTURA AS BINARY)',
     'relation-claim-uuid-byte-exact' => 'CAST(fr.UUID_FACTURA AS BINARY) = CAST(claims.UUID_FACTURA AS BINARY)',
 ];
 foreach ($nullSafeSqlFragments as $label => $fragment) {
@@ -285,4 +292,4 @@ echo json_encode([
     'passed'=>$passed, 'failed'=>count($failures), 'failures'=>$failures,
     'real_mysql'=>'NOT_EXECUTED', 'schema_writes'=>false,
 ], JSON_THROW_ON_ERROR), "\n";
-exit($passed === 24 + count($nullSafeSqlFragments) && $failures === [] ? 0 : 1);
+exit($passed === 25 + count($nullSafeSqlFragments) && $failures === [] ? 0 : 1);
