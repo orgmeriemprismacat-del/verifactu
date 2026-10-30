@@ -98,6 +98,65 @@ try {
         $data = $body('A');
         $assert(Pair::publishOrReuse($root . '/write', 'batch-000001', $data, $meta($data, 'batch-000001')) === Pair::REUSED);
     });
+    $check('same-snapshot-can-continue-at-another-batch-number',
+        static function () use ($directory, $body, $meta, $assert): void {
+            $dir = $directory('same-snapshot-two-batches');
+            foreach ([31, 32] as $number) {
+                $name = 'batch-' . str_pad((string) $number, 6, '0', STR_PAD_LEFT);
+                $data = $body((string) $number);
+                $assert(Pair::publishOrReuse($dir, $name, $data, $meta($data, $name)) === Pair::WRITTEN);
+            }
+            $binding = $dir . '/.uc011-source-binding.json';
+            $assert(is_file($binding) && (fileperms($binding) & 0077) === 0);
+        });
+    $check('different-snapshot-cannot-create-a-different-batch',
+        static function () use ($directory, $body, $meta, $expect, $assert): void {
+            $dir = $directory('mixed-snapshot-blocked');
+            $one = $body('snapshot-one');
+            Pair::publishOrReuse($dir, 'batch-000033', $one, $meta($one, 'batch-000033'));
+            $two = $body('snapshot-two');
+            $altered = json_decode($meta($two, 'batch-000034'), true, 32, JSON_THROW_ON_ERROR);
+            $altered['source_fingerprint_sha256'] = str_repeat('b', 64);
+            $expect(static fn () => Pair::publishOrReuse($dir, 'batch-000034', $two,
+                json_encode($altered, JSON_THROW_ON_ERROR) . "\n"), 'IMMUTABLE_BATCH_CONFLICT');
+            $assert(!file_exists($dir . '/batch-000034.jsonl'));
+            $assert(is_file($dir . '/batch-000033.manifest.json'));
+        });
+    $check('legacy-complete-pairs-adopt-one-snapshot-without-rewriting',
+        static function () use ($directory, $body, $meta, $assert): void {
+            $dir = $directory('legacy-source-adoption');
+            $one = $body('legacy-one');
+            Pair::publishOrReuse($dir, 'batch-000035', $one, $meta($one, 'batch-000035'));
+            $before = hash_file('sha256', $dir . '/batch-000035.jsonl');
+            unlink($dir . '/.uc011-source-binding.json'); // older producer did not bind the directory
+            $two = $body('legacy-two');
+            $assert(Pair::publishOrReuse($dir, 'batch-000036', $two,
+                $meta($two, 'batch-000036')) === Pair::WRITTEN);
+            $assert(hash_file('sha256', $dir . '/batch-000035.jsonl') === $before);
+            $assert(is_file($dir . '/.uc011-source-binding.json'));
+        });
+    $check('unbound-legacy-directory-with-divergent-batches-is-rejected',
+        static function () use ($directory, $body, $meta, $expect, $assert): void {
+            $dir = $directory('legacy-divergent');
+            $other = $directory('legacy-divergent-other');
+            $one = $body('first');
+            Pair::publishOrReuse($dir, 'batch-000037', $one, $meta($one, 'batch-000037'));
+            $two = $body('second');
+            $changed = json_decode($meta($two, 'batch-000038'), true, 32, JSON_THROW_ON_ERROR);
+            $changed['source_fingerprint_sha256'] = str_repeat('c', 64);
+            Pair::publishOrReuse($other, 'batch-000038', $two,
+                json_encode($changed, JSON_THROW_ON_ERROR) . "\n");
+            unlink($dir . '/.uc011-source-binding.json');
+            foreach (['jsonl', 'manifest.json'] as $suffix) {
+                $name = 'batch-000038.' . $suffix;
+                $assert(rename($other . '/' . $name, $dir . '/' . $name));
+            }
+            $three = $body('third');
+            $expect(static fn () => Pair::publishOrReuse($dir, 'batch-000039', $three,
+                $meta($three, 'batch-000039')), 'IMMUTABLE_BATCH_CONFLICT');
+            $assert(!file_exists($dir . '/.uc011-source-binding.json'));
+            $assert(!file_exists($dir . '/batch-000039.jsonl'));
+        });
     $check('interrupted-valid-jsonl-recovered-not-overwritten', static function () use ($directory, $body, $meta, $assert): void {
         $dir = $directory('recover'); $data = $body('B');
         Pair::publishOrReuse($dir, 'batch-000002', $data, $meta($data, 'batch-000002'));
