@@ -302,6 +302,30 @@ try{
         $assert($student['enrollments'][0]['sif_charge_cents']===8000);
         $assert(in_array('invoice-1',$student['enrollments'][0]['sif_invoice_uuids'],true));
     };
+    $test('zero-prefix-single-sif-allocation-id-preserves-attribution',
+        static function()use($runAliasFixture,$checkLinkedInvoice,$assert):void {
+            $runAliasFixture('allocation-one-padded','allocations',
+                static function(string $csv)use($assert):string {
+                    $updated=str_replace('1,payment-1,invoice-1,80.00,INVOICE_PAYMENT',
+                        '0001,payment-1,invoice-1,80.00,INVOICE_PAYMENT',$csv,$count);
+                    $assert($count===1);return $updated;
+                },$checkLinkedInvoice);
+        });
+    $test('duplicate-sif-allocation-ids-with-zero-prefix-abort-globally',
+        static function()use($runAliasFixture,$assert):void {
+            $runAliasFixture('allocation-global-alias-collision','allocations',
+                static function(string $csv)use($assert):string {
+                    // Both aliases account for a valid total of 80.00, so the
+                    // conservation check alone cannot detect their shared PK.
+                    $updated=str_replace('1,payment-1,invoice-1,80.00,INVOICE_PAYMENT',
+                        "1,payment-1,invoice-1,40.00,INVOICE_PAYMENT\n".
+                        "0001,payment-1,invoice-1,40.00,INVOICE_PAYMENT",$csv,$count);
+                    $assert($count===1);return $updated;
+                },static function(int $code,array $result,string $out)use($assert):void {
+                    $assert($code===2 && ($result['error_code']??null)==='DUPLICATE_SIF_ALLOCATION');
+                    $assert(!file_exists($out));
+                });
+        });
     $test('zero-prefix-source-id-does-not-lose-confirmed-sif-allocation',
         static function()use($runAliasFixture,$checkLinkedInvoice,$assert):void {
             $runAliasFixture('legacy-id-alias','inscriptions',
