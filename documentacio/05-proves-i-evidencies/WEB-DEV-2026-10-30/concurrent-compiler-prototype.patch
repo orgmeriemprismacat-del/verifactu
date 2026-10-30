@@ -1,3 +1,77 @@
+diff --git a/sif/scripts/build-pay-dev-overlay.cjs b/sif/scripts/build-pay-dev-overlay.cjs
+index 8dc3fb0d7..306b0b7d2 100644
+--- a/sif/scripts/build-pay-dev-overlay.cjs
++++ b/sif/scripts/build-pay-dev-overlay.cjs
+@@ -77,7 +77,7 @@ const sourceWorkingTreeModified = status.status !== 0 || status.stdout.trim() !=
+ if (fs.existsSync(output)) throw new Error('Output already exists; use a fresh directory.');
+ const files = [];
+ const destinations = new Set();
+-function copy(source, destination) {
++function copy(source, destination, compiledBytes = null) {
+     const versionedMigration = /^sif\/database\/migrations\/\d{4}_\d{2}_\d{2}_\d+_[A-Za-z0-9_]+\.sql$/.test(source);
+     if (!/^(web|sif)\//.test(source) || source.includes('..')
+         || /(?:^|\/)(?:private|secrets|tests|\.git)(?:\/|$)/.test(source)
+@@ -92,7 +92,10 @@ function copy(source, destination) {
+     }
+     if (destinations.has(destination)) throw new Error('Duplicate release destination: ' + destination);
+     destinations.add(destination);
+-    const bytes = fs.readFileSync(sourcePath);
++    if (compiledBytes !== null && !Buffer.isBuffer(compiledBytes)) {
++        throw new Error('Compiled WEB PHP must be an exact Buffer');
++    }
++    const bytes = compiledBytes === null ? fs.readFileSync(sourcePath) : compiledBytes;
+     const target = path.join(output,destination);
+     fs.mkdirSync(path.dirname(target),{recursive:true});
+     fs.writeFileSync(target,bytes);
+@@ -116,6 +119,20 @@ const privateGroupReturnDependencies = new Set([
+     'ajax/consultar_estat_pagament_grup.php',
+     'js1619773569/pay-group-return.js',
+ ]);
++// The canonical PHP compiler uses PHP's tokenizer, not fragile regexes.
++function compileRealWebEntrypoint(relativePath) {
++    const sourcePath = path.join(root, 'web', relativePath);
++    const source = fs.readFileSync(sourcePath);
++    const process = spawnSync(process.env.PHP_BINARY || 'php',
++        [path.join(root,'web/tools/compile-web-public-entry.php'),relativePath],
++        {cwd:root,input:source,encoding:null,windowsHide:true,
++            maxBuffer:6 * 1024 * 1024,timeout:30000});
++    if (process.error || process.status !== 0 || !Buffer.isBuffer(process.stdout)
++        || process.stdout.length < source.length) {
++        throw new Error('WEB real public PHP compiler rejected ' + relativePath);
++    }
++    return process.stdout;
++}
+ // Web layout adapts the physical deployment without moving the canonical
+ // web/ sources: an endpoint executes from app/<same-relative-path>, so old
+ // __DIR__, dirname(__DIR__) and relative includes preserve their behavior.
+@@ -133,14 +150,14 @@ function copyWebRuntime(file) {
+         throw new Error('WEB public/private disposition not approved: ' + file);
+     }
+     if (disposition.kind === 'PUBLIC_HTTP_REVIEW') {
+-        // The physical PHP file remains private. Never copy an executable
+-        // controller's source into public/ as an accessible implementation.
++        // Publish the compiled REAL PHP page, with private magic-path bindings.
++        // Keep the canonical byte-exact source privately for legacy includes.
+         if (!file.endsWith('.php')) {
+             throw new Error('Unsafe non-PHP WEB entrypoint: ' + file);
+         }
+         copySharedWebRuntime(file, 'web-dev/htdocs/app/' + file);
+-        copy('web/public/_web-entrypoint.php',
+-            'web-dev/htdocs/public/' + file);
++        copy('web/' + file, 'web-dev/htdocs/public/' + file,
++            compileRealWebEntrypoint(file));
+     } else {
+         copySharedWebRuntime(file, 'web-dev/htdocs/' + disposition.target);
+     }
+@@ -149,6 +166,8 @@ for (const file of manifest.sifFiles) copy('sif/'+file,'pay-dev/htdocs/'+file);
+ if (webPublicLayout) {
+     // Original WEB .htaccess remains intact for legacy/PAY consumers.
+     copy('web/public/.htaccess','web-dev/htdocs/public/.htaccess');
++    copy('web/app/WebPublicBootstrap.php',
++        'web-dev/htdocs/app/WebPublicBootstrap.php');
+ }
+ for (const file of manifest.webFiles) {
+     // The private PAY copy never becomes a public DocumentRoot.
 diff --git a/web/app/WebPublicBootstrap.php b/web/app/WebPublicBootstrap.php
 new file mode 100644
 index 000000000..0aac0f42b
@@ -57,6 +131,55 @@ index 000000000..0aac0f42b
 +    }
 +    set_include_path($appRoot . PATH_SEPARATOR . $privateDir . PATH_SEPARATOR . get_include_path());
 +}
+diff --git a/web/tests/public-private-release-layout-no-db.cjs b/web/tests/public-private-release-layout-no-db.cjs
+index 33ff097dc..8bbe4ec85 100644
+--- a/web/tests/public-private-release-layout-no-db.cjs
++++ b/web/tests/public-private-release-layout-no-db.cjs
+@@ -11,7 +11,8 @@ const web=path.join(root,'web');
+ const m=JSON.parse(fs.readFileSync(path.join(root,'sif/config/pay-domain-deployment.json'),'utf8'));
+ const {classify}=require('../tools/audit-public-private-layout.cjs');
+ const builder=fs.readFileSync(path.join(root,'sif/scripts/build-pay-dev-overlay.cjs'),'utf8');
+-const entry=fs.readFileSync(path.join(web,'public/_web-entrypoint.php'),'utf8');
++const compiler=fs.readFileSync(path.join(web,'tools/compile-web-public-entry.php'),'utf8');
++const entry=fs.readFileSync(path.join(web,'app/WebPublicBootstrap.php'),'utf8');
+ const docroot=fs.readFileSync(path.join(web,'public/.htaccess'),'utf8');
+ const files=[...m.webFiles,...m.webRuntimeFiles];
+ assert.equal(new Set(files).size,files.length,'Canonical WEB manifest contains duplicate source');
+@@ -56,18 +57,20 @@ assert.ok(publicPhp>90,'Expected both root routes and AJAX entrypoints');
+ assert.ok(privatePhp>90,'Expected private classes and templates');
+ assert.ok(vendor>100,'Expected complete Dompdf vendor to remain private');
+ assert.ok(assets>50,'Expected frontend assets');
+-assert.ok(!entry.includes('$_GET['),'HTTP adapter cannot trust query input as file');
+-assert.ok(!entry.includes('$_POST['),'HTTP adapter cannot trust post input as file');
++assert.ok(!entry.includes('$_GET['),'HTTP bootstrap cannot trust query input as file');
++assert.ok(compiler.includes('token_get_all($original)'),'Must tokenize PHP source');
++assert.ok(compiler.includes('T_DIR')&&compiler.includes('T_FILE'),'Must rewrite magic source paths');
++assert.ok(!entry.includes('$_POST['),'HTTP bootstrap cannot trust post input as file');
+ for(const piece of [
+  'DOCUMENT_ROOT','SCRIPT_FILENAME',"basename($publicRoot) !== 'public'",
+- 'realpath(dirname($publicRoot) . \'/app\')','chdir(dirname($target))',
+- 'set_include_path($privateRoot . PATH_SEPARATOR . get_include_path())',
+- 'require $target',
+-])assert.ok(entry.includes(piece),'Adapter contract missing '+piece);
++ "realpath(dirname(__DIR__) . '/public')",'chdir($privateDir)',
++ 'set_include_path($appRoot . PATH_SEPARATOR . $privateDir . PATH_SEPARATOR . get_include_path())',
++ 'WEB_PRIVATE_SOURCE_DIR','WEB_PRIVATE_SOURCE_FILE',
++])assert.ok(entry.includes(piece),'Private root bootstrap missing '+piece);
+ for(const piece of [
+  "process.argv.includes('--web-public-layout')",
+  "copy('web/public/.htaccess','web-dev/htdocs/public/.htaccess')",
+- "copy('web/public/_web-entrypoint.php',",
++ "compileRealWebEntrypoint(file)",
+  "'web-dev/htdocs/app/' + file",
+  "webDocumentRoot:webPublicLayout ? 'web-dev/htdocs/public' : 'web-dev/htdocs'",
+  "webLayoutHostingVerified:false",
+@@ -83,5 +86,5 @@ assert.ok(docroot.includes('RewriteRule ^regal/dompdf(?:/|$)'));
+ assert.ok(fs.existsSync(path.join(web,'regal/dompdf/vendor/autoload.php')),
+   'Dompdf vendor source missing');
+ console.log('WEB-DEV split inventory PASS: '+files.length+' canonical sources, '+
+-  publicPhp+' public HTTP adapters, '+privatePhp+' private PHP files, '+
++  publicPhp+' real public PHP sources, '+privatePhp+' private PHP files, '+
+   vendor+' vendored files, '+assets+' public asset/security files; no files deployed.');
 diff --git a/web/tools/compile-web-public-entry.php b/web/tools/compile-web-public-entry.php
 new file mode 100644
 index 000000000..f10e0f707
@@ -175,3 +298,86 @@ index 000000000..f10e0f707
 +    exit(2);
 +}
 +fwrite(STDOUT, $out);
+diff --git a/web/tools/verify-web-dev-public-staging.cjs b/web/tools/verify-web-dev-public-staging.cjs
+index 68bcde6af..f776f36b5 100644
+--- a/web/tools/verify-web-dev-public-staging.cjs
++++ b/web/tools/verify-web-dev-public-staging.cjs
+@@ -7,6 +7,7 @@
+ const fs=require('node:fs');
+ const path=require('node:path');
+ const crypto=require('node:crypto');
++const {spawnSync}=require('node:child_process');
+ const root=path.resolve(__dirname,'../..');
+ const {classify}=require('./audit-public-private-layout.cjs');
+ const manifest=JSON.parse(fs.readFileSync(
+@@ -56,9 +57,10 @@ function verify(output){
+   function expect(source,target){
+     const destPath=prefix+target;
+     if(expected.has(destPath))throw new Error('Target collision: '+target);
+-    expected.set(destPath,'web/'+source);
++    expected.set(destPath,{source:'web/'+source,compiledRelative:null});
+   }
+   expect('public/.htaccess','public/.htaccess');
++  expect('app/WebPublicBootstrap.php','app/WebPublicBootstrap.php');
+   for(const file of sourcePaths){
+     if(file==='.htaccess'||excluded.has(file))continue;
+     const d=classify(file);
+@@ -66,7 +68,8 @@ function verify(output){
+       throw new Error('Unapproved classification: '+file);
+     if(d.kind==='PUBLIC_HTTP_REVIEW'){
+       expect(file,'app/'+file);
+-      expect('public/_web-entrypoint.php','public/'+file);
++      expect(file,'public/'+file);
++      expected.get(prefix+'public/'+file).compiledRelative=file;
+     }else expect(file,d.target);
+   }
+   if(webEntries.length!==expected.size)
+@@ -77,17 +80,29 @@ function verify(output){
+         !/^[a-f0-9]{64}$/.test(record.sha256))
+       throw new Error('Malformed WEB source/dest/hash');
+     const wanted=expected.get(record.destination);
+-    if(wanted!==record.source)
++    if(!wanted || wanted.source!==record.source)
+       throw new Error('Unexpected WEB stage file or source: '+record.destination);
+     if(got.has(record.destination))throw new Error('Duplicate WEB stage file');
+     got.add(record.destination);
+     const saved=readSafe(dest,record.destination);
+     const gitSource=readSafe(root,record.source);
+-    if(sha(saved)!==record.sha256||sha(gitSource)!==record.sha256)
+-      throw new Error('Source/stage SHA mismatch: '+record.destination);
++    if(sha(saved)!==record.sha256)
++      throw new Error('WEB stage SHA mismatch: '+record.destination);
++    if(wanted.compiledRelative!==null){
++      const compiled=spawnSync(process.env.PHP_BINARY||'php',
++        [path.join(root,'web/tools/compile-web-public-entry.php'),wanted.compiledRelative],
++        {input:gitSource,encoding:null,windowsHide:true,
++          timeout:30000,maxBuffer:6*1024*1024});
++      if(compiled.error || compiled.status!==0 ||
++         !Buffer.isBuffer(compiled.stdout) ||
++         sha(compiled.stdout)!==record.sha256)
++        throw new Error('WEB compiled PHP source mismatch: '+record.destination);
++    }else if(sha(gitSource)!==record.sha256){
++      throw new Error('WEB source/stage SHA mismatch: '+record.destination);
++    }
+     const rel=record.destination.slice(prefix.length);
+     if(rel.startsWith('public/')&&rel.endsWith('.php') &&
+-        record.source!=='web/public/_web-entrypoint.php')
++        wanted.compiledRelative===null)
+       throw new Error('WEB private PHP source leaked to public: '+rel);
+   }
+   for(const file of expected.keys()){
+@@ -96,10 +111,12 @@ function verify(output){
+   for(const f of ['public/index.php','public/ajax/enviarInscripcio.php',
+       'app/index.php','app/inc/PrismaPayUrls.php','app/ajax/enviarInscripcio.php',
+       'vendor/phpmailer/src/PHPMailer.php',
+-      'vendor/dompdf/autoload.inc.php','vendor/dompdf/vendor/autoload.php']){
++      'vendor/dompdf/autoload.inc.php','vendor/dompdf/vendor/autoload.php',
++      'app/WebPublicBootstrap.php']){
+     if(!got.has(prefix+f))throw new Error('Critical WEB file missing: '+f);
+   }
+-  if(got.has(prefix+'public/regal/dompdf/autoload.inc.php')||
++  if(got.has(prefix+'public/_web-entrypoint.php')||
++     got.has(prefix+'public/regal/dompdf/autoload.inc.php')||
+      got.has(prefix+'.htaccess')||
+      got.has(prefix+'public/vendor/phpmailer/src/PHPMailer.php'))
+     throw new Error('Legacy private path leaked into WEB public');

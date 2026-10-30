@@ -90,6 +90,14 @@ commits es conserva també a
 [patch del prototip concurrent](../../documentacio/05-proves-i-evidencies/WEB-DEV-2026-10-30/concurrent-compiler-prototype.patch)
 per revisió. Aquesta reconciliació conserva la història i una única via operativa.
 
+El segon contrast previ a push troba tres continuacions del mateix prototip fins
+a `0e324356cc493f4c36ce21bfea63bfe349318f32` (SHA curt `0e324356c`):
+compilació al builder, recompilació al verificador i les proves corresponents.
+Es preserven igualment com a pares i al patch complet; es resolen els tres
+solapaments conservant les fonts reals, els hashes byte a byte i les proves
+de la migració física ja executades. No aporten canvi de negoci ni s'activa
+el compilador retirat.
+
 ## Dependències obligatòries abans del desplegament
 
 - Inventari complet de rutes/serveis `require/include`, inclòs `web/ajax/enviarInscripcioRegal.php` que carrega `../regal/dompdf/autoload.inc.php`; adaptar-lo al nou `vendor/dompdf`.
