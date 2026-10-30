@@ -174,6 +174,42 @@ final class Uc010EvidenceSnapshotGuardTest
         }
     }
 
+    public function testBackupSnapshotMustRemainAcceptableAndExactlyEqual(): void
+    {
+        $guard = new Uc010EvidenceSnapshotGuard();
+        $original = [
+            'UUID_EVIDENCE' => '11111111-1111-4111-8111-111111111111',
+            'ENVIRONMENT' => 'test',
+            'STATUS' => 'VERIFIED',
+            'BACKUP_HASH' => str_repeat('a', 64),
+            'BACKUP_REFERENCE_HASH' => str_repeat('b', 64),
+            'SCOPE_HASH' => str_repeat('c', 64),
+        ];
+        $guard->assertBackupUnchanged($original, $original, true);
+        $changed = $original;
+        $changed['STATUS'] = 'FAILED';
+        Assert::throws(SifException::class, static fn () =>
+            $guard->assertBackupUnchanged($original, $changed, true), 409);
+        $changed = $original;
+        $changed['SCOPE_HASH'] = str_repeat('d', 64);
+        Assert::throws(SifException::class, static fn () =>
+            $guard->assertBackupUnchanged($original, $changed, true), 409);
+    }
+
+    public function testBackupSnapshotFailsClosedWhenMissingOrUnacceptable(): void
+    {
+        $guard = new Uc010EvidenceSnapshotGuard();
+        $valid = ['UUID_EVIDENCE' => '11111111-1111-4111-8111-111111111111'];
+        Assert::throws(SifException::class, static fn () =>
+            $guard->assertBackupUnchanged($valid, $valid, false), 409);
+        Assert::throws(SifException::class, static fn () =>
+            $guard->assertBackupUnchanged($valid, null, true), 409);
+        Assert::throws(SifException::class, static fn () =>
+            $guard->assertBackupUnchanged(null, $valid, true), 409);
+        Assert::throws(SifException::class, static fn () =>
+            $guard->assertBackupUnchanged([], [], true), 409);
+    }
+
     public function testApprovedDocumentHashAgreesWithCurrentPrivateBytes(): void
     {
         $file = tempnam(sys_get_temp_dir(), 'uc010-approved-');

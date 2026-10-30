@@ -65,6 +65,18 @@ final class Uc010EvidenceSnapshotGuard
     }
 
     /**
+     * Snapshot equality is necessary, but an acceptable backup is required
+     * even if a caller supplies two matching invalid snapshots.
+     */
+    public function assertBackupUnchanged(?array $expected, ?array $now, bool $acceptable): void
+    {
+        if ($acceptable !== true || $expected === null || $expected === []
+            || $now === null || $now === [] || $expected !== $now) {
+            throw SifException::conflict('SIF backup evidence changed during version activation');
+        }
+    }
+
+    /**
      * The selected approved declaration must still be represented by the
      * physical bytes being activated, before taking their second snapshot.
      */

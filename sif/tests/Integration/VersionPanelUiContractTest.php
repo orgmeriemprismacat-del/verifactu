@@ -287,6 +287,30 @@ final class VersionPanelUiContractTest
         Assert::stringContainsString('$this->inspectDeclarationFile(', $activation);
     }
 
+
+    public function testActivationUsesLockedBackupEvidenceAndRechecksItBeforeCommit(): void
+    {
+        $service = $this->read('src/Service/SifVersionService.php');
+        $repo = $this->read('src/Repository/BackupRestoreEvidenceRepository.php');
+        $guard = $this->read('src/Service/Uc010EvidenceSnapshotGuard.php');
+        $start = strpos($service, 'public function activate(');
+        $end = strpos($service, 'private function buildPreflight(');
+        Assert::same(true, is_int($start) && is_int($end) && $start < $end);
+        $activation = substr($service, $start, $end - $start);
+
+        $firstLock = strpos($activation, '$lockedBackup = $this->backupEvidence->findByUuid($db, $backupUuid, true)');
+        $write = strpos($activation, '$this->versions->activate($db, $uuidVersion)');
+        $finalLock = strpos($activation, '$finalBackup = $this->backupEvidence->findByUuid($db, $backupUuid, true)');
+        $audit = strpos($activation, "'VERSION_ACTIVATED'");
+        Assert::same(true, is_int($firstLock) && is_int($write)
+            && is_int($finalLock) && is_int($audit)
+            && $firstLock < $write && $audit < $finalLock);
+        Assert::stringContainsString("$sql .= ' FOR UPDATE'", $repo);
+        Assert::stringContainsString('assertBackupUnchanged(', $guard);
+        Assert::stringContainsString('assertBackupUnchanged(', $activation);
+        Assert::stringContainsString('isAcceptable(', $activation);
+    }
+
     private function read(string $relativePath): string
     {
         $path = dirname(__DIR__, 2) . '/' . $relativePath;

@@ -417,6 +417,23 @@ final class SifVersionService
                 $activationDocument
             );
 
+            // A normal repeatable-read SELECT can keep returning a stale
+            // backup after a concurrent edit. Lock the selected row before
+            // changing ACTIVE state and verify its committed evidence.
+            $expectedBackup = $backupUuid === null ? null
+                : $this->backupEvidenceSummary(is_array($preflight['backup'] ?? null)
+                    ? $preflight['backup'] : null);
+            if ($backupUuid !== null) {
+                $lockedBackup = $this->backupEvidence->findByUuid($db, $backupUuid, true);
+                $snapshotGuard->assertBackupUnchanged(
+                    $expectedBackup,
+                    $this->backupEvidenceSummary($lockedBackup),
+                    is_array($lockedBackup) && $this->backupEvidence->isAcceptable(
+                        $lockedBackup, (string) $runtime['environment']
+                    )
+                );
+            }
+
             $this->versions->activate($db, $uuidVersion);
             $activation = $this->activations->append($db, [
                 'idempotency_key' => $operation['idempotency_key'],
@@ -481,6 +498,16 @@ final class SifVersionService
                 $activationDocument,
                 $this->inspectDeclarationFile((string) ($declaration['STORAGE_KEY'] ?? ''))
             );
+            if ($backupUuid !== null) {
+                $finalBackup = $this->backupEvidence->findByUuid($db, $backupUuid, true);
+                $snapshotGuard->assertBackupUnchanged(
+                    $expectedBackup,
+                    $this->backupEvidenceSummary($finalBackup),
+                    is_array($finalBackup) && $this->backupEvidence->isAcceptable(
+                        $finalBackup, (string) $runtime['environment']
+                    )
+                );
+            }
 
             return [
                 'ok' => true,
