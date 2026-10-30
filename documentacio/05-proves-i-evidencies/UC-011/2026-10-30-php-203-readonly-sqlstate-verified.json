@@ -1,0 +1,98 @@
+{
+  "format": "PRISMA_UC011_PHP_C26_READONLY_2026_10_30",
+  "scope": "C26 strict fiscal identity preflight + shared trigger metadata SQLSTATE",
+  "branch_integration": "integration/uc011-strict-preflight-1410-20261030",
+  "integration_HEAD": "930fa1f44b79942a915c384fec283e36910f19d8",
+  "upstream_structural_HEAD": "bb411d6b462fff480332adf0ad5e98d2a5ac6f74",
+  "source_sha256_verified_by_Git_blobs": true,
+  "php_version": "8.4.24",
+  "suites": {
+    "readiness": {
+      "cases": 32,
+      "passed": 32,
+      "failed": 0,
+      "blob": "95afe1ede7b5aabb421d620535f721ecee95e2b4",
+      "log_sha256": "4ad05a45f38066f3aa1383664081888138f1052682000760c4383bfc4a719ebe"
+    },
+    "fake_pdo": {
+      "cases": 50,
+      "passed": 50,
+      "failed": 0,
+      "blob": "87d41f9db1900d8fae9d4f74bcb5844f995108a1",
+      "log_sha256": "adc9f9afd8084008a219313a7cb027fe3b67293a3848c72d5e9563cb25f4922a"
+    },
+    "silent_reads": {
+      "cases": 56,
+      "passed": 56,
+      "failed": 0,
+      "blob": "786a7dfe234b99f7dd7b41d85613b359fca224d1",
+      "flags": [
+        "--require-assoc-ledger",
+        "--require-prepared-reads"
+      ],
+      "log_sha256": "4fa26138a1dcfc8caf7500d4edf99fec62fee58e8cfc844670d9f0642239345b"
+    },
+    "identity_recovery": {
+      "cases": 52,
+      "passed": 52,
+      "failed": 0,
+      "blob": "a1809991a1cc1c9c105d32daa6ca8e3dc5905a81",
+      "log_sha256": "3637f8b7c93b1d98d7a533c6c01890bbfa3a40508bd2012615fd220f1570017d"
+    },
+    "trigger_SQLSTATE": {
+      "cases": 13,
+      "passed": 13,
+      "failed": 0,
+      "blob": "6ef0aaf1c84e509aeda1cd740225c8a254026424",
+      "log_sha256": "d56219a3ba8258a746388a3805943e6dfcbb1a49a1f6431f89912f0c5c60375f"
+    }
+  },
+  "totals": {
+    "passed": 203,
+    "failed": 0,
+    "suites": 5
+  },
+  "red_green": {
+    "pre_fix": {
+      "passed": 4,
+      "failed": 9,
+      "log_sha256": "1c6ced7cb4876f1eb995ef6dedda53e3fc052ab273eb3e94ea954c03695d0b6f"
+    },
+    "post_fix": {
+      "passed": 13,
+      "failed": 0,
+      "log_sha256": "d56219a3ba8258a746388a3805943e6dfcbb1a49a1f6431f89912f0c5c60375f"
+    },
+    "effect": "Reject HY000/02000 or SQLSTATE throwing after otherwise plausible trigger metadata SELECT"
+  },
+  "source_blobs": {
+    "preflight": "d8bbd6a582d354f4a93e0d39b7b5d4fed5adcd9d",
+    "migration_readonly_pdo": "d9b20a665972abf0f0ba0b160d9c262ec3226887",
+    "direct_trigger_visibility": "90138723e70275938db8b43508291ec565868759",
+    "identity_recovery_guard": "6c3b4fc7486606a69fa73487784f726710d2bf58",
+    "immutable_claim_migration_SQL": "60f5281411f27442afe8833560b9d01886fac6db",
+    "commercial_pdo_boundary": "extracted unchanged from full CommercialOperationRepository blob 1c7ad52f058f7bf67820e6151ef3b8bc16e57928"
+  },
+  "integration": {
+    "contains_all_C26_and_new_upstream_guard": true,
+    "changes_vs_upstream": 7,
+    "behind_upstream": 0,
+    "pr_mergeable_at_check": true,
+    "pr_draft": true,
+    "merged_to_main": false
+  },
+  "boundaries": {
+    "mysql8_run": false,
+    "pdo_mysql_available": false,
+    "mysql_server_available": false,
+    "docker_available": false,
+    "source_runtime_complete": false,
+    "claims_real_applied": false,
+    "production_authorized": false,
+    "real_database_writes": 0,
+    "ledger_writes": 0,
+    "aeat_submissions": 0,
+    "ftp_deployments": 0,
+    "web_intra_functional_verification": false
+  }
+}
