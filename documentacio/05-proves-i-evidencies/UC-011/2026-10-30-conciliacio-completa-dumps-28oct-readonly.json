@@ -56,7 +56,14 @@
     "unlinked_matching_sif_visible_number_only": 1,
     "legacy_payment_date_differences_raw": 5,
     "differences_after_legacy_zero_normalization": 4,
-    "zero_legacy_dates_vs_null_sif": 1
+    "zero_legacy_dates_vs_null_sif": 1,
+    "unlinked_cutoff_source_id": 65011,
+    "unlinked_A_above_cutoff": 64,
+    "unlinked_A_at_or_below_cutoff": 138,
+    "unlinked_R_above_cutoff": 1,
+    "unlinked_R_at_or_below_cutoff": 292,
+    "unlinked_A_non_SL_above_cutoff": 64,
+    "unlinked_A_non_SL_at_or_below_cutoff": 17
   },
   "tested_strict_preflight": {
     "historical_line_source_mismatch_present": 0,
@@ -106,6 +113,7 @@
     "17 source-linked aliases must never be reimported, and a number-only match must never be automatically claimed.",
     "No historical R mode/reason may be inferred from candidate originals.",
     "An unlinked A under entity SL is not automatically an importable fiscal invoice.",
-    "Legacy DATA_PAGAMENT is documentary, never authoritative external bank receipt."
+    "Legacy DATA_PAGAMENT is documentary, never authoritative external bank receipt.",
+    "Legacy ID >65011 is an analytical cutoff from the prior imported source set, not a fiscal approval rule; 65 new rows comprise 64 ordinary A and 1 R."
   ]
 }
