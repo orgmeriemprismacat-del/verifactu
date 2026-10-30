@@ -10,6 +10,7 @@ const crypto=require('node:crypto');
 const {spawnSync}=require('node:child_process');
 const root=path.resolve(__dirname,'../..');
 const {classify,sourcePath}=require('./audit-public-private-layout.cjs');
+const {inspect:inspectPublicAssets}=require('./inspect-public-assets.cjs');
 const manifest=JSON.parse(fs.readFileSync(
     path.join(root,'sif/config/pay-domain-deployment.json'),'utf8'));
 const sourcePaths=[...manifest.webFiles,...manifest.webRuntimeFiles];
@@ -23,6 +24,10 @@ const excluded=new Set([
   'inc/PayGroupStatusClient.php',
   'ajax/consultar_estat_pagament_grup.php',
   'js1619773569/pay-group-return.js',
+  // UC-088 return/status consumers require a PAY host-bound receipt capability.
+  'ajax/consultar_estat_pagament_receptor.php',
+  'respostaPagamentReceptor.php',
+  'js1619773569/pay-recipient-return.js',
   // Existing canonical PAY session/intent boundaries must never leak to WEB.
   'CourseCheckoutToken.php',
   'CourseCheckoutPostGuard.php',
@@ -60,6 +65,16 @@ function verify(output){
       !/^[a-f0-9]{40}$/.test(release.sourceCommit)||
       revision.stdout.trim()!==release.sourceCommit)
     throw new Error('WEB stage does not match the current clean source commit');
+  const resourceBytes=readSafe(dest,'web-public-assets-report.json');
+  const resources=JSON.parse(resourceBytes.toString('utf8'));
+  const actualResources=inspectPublicAssets(path.join(root,'web'));
+  if(resources.ok!==true || sha(resourceBytes)!==release.webPublicAssetsReportSha256 ||
+      JSON.stringify(resources)!==JSON.stringify(actualResources) ||
+      release.webPublicAssetsComplete!==resources.complete ||
+      JSON.stringify(release.webMissingPublicAssetPaths)!==JSON.stringify(resources.missingPaths) ||
+      release.webPublicAssetScope!=='STATIC_PUBLIC_LITERAL_ASSETS_ONLY' ||
+      release.webDynamicAssetsVerified!==false || resources.dynamicAssetsVerified!==false)
+    throw new Error('Untrusted WEB public resource report');
   const copied=release.files;
   if(!Array.isArray(copied))throw new Error('Missing release file ledger');
   const prefix='web-dev/htdocs/';
@@ -133,6 +148,9 @@ function verify(output){
   return {ok:true,scope:'WEB_DEV_PUBLIC_PRIVATE_CODE_ONLY',
       webFiles:got.size,publicEntrypoints:[...got].filter(x=>
           x.startsWith(prefix+'public/')&&x.endsWith('.php')).length,
+      webPublicAssetsComplete:resources.complete,
+      webMissingPublicAssetPaths:resources.missingPaths,
+      webPublicAssetScope:resources.scope,webDynamicAssetsVerified:false,
       webDocumentRoot:'htdocs/public',deploymentAuthorized:false};
 }
 if(require.main===module){

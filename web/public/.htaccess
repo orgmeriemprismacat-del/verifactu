@@ -18,9 +18,9 @@ RewriteRule ^regal/dompdf(?:/|$) - [R=404,END,NC]
 # PAY-only status/return handlers are present as audited source but are
 # intentionally excluded from WEB runtime releases. Deny them even if an
 # operator accidentally copies the full public/ source tree via FTP.
-RewriteRule ^ajax/consultar_estat_pagament_(?:curs|grup|pack)\.php(?:/|$) - [R=404,END,NC]
-RewriteRule ^respostaPagamentPack\.php(?:/|$) - [R=404,END,NC]
-RewriteRule ^js1619773569/pay-(?:course|group|pack)-return\.js(?:/|$) - [R=404,END,NC]
+RewriteRule ^ajax/consultar_estat_pagament_(?:curs|grup|pack|receptor)\.php(?:/|$) - [R=404,END,NC]
+RewriteRule ^respostaPagament(?:Pack|Receptor)\.php(?:/|$) - [R=404,END,NC]
+RewriteRule ^js1619773569/pay-(?:course|group|pack|recipient)-return\.js(?:/|$) - [R=404,END,NC]
 # Discount certificates and enrollment evidence are never public downloads.
 RewriteRule ^ajax/(?:carnets|resguards)(?:/|$) - [R=403,END,NC]
 # Retired adapter URL remains denied after the physical migration.

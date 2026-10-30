@@ -1653,7 +1653,10 @@
     "ajax/mostrar_formulari_inscripcions_grup.php",
     "ajax/mostrar_pagina_descompte_grup.php",
     "css1619773569/descompte-grup.min.css",
-    "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/Table/Type/prep.php"
+    "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/Table/Type/prep.php",
+    "fonts/Gobold_Bold.ttf",
+    "fonts/Gobold_CUTS.ttf",
+    "fonts/SignPainter-HouseScript-Regular.ttf"
   ],
   "webRuntimeFiles": [
     "Article.php",

@@ -38,6 +38,13 @@ function classify(relativePath) {
     return result('REPOSITORY_ONLY', null, false,
       'Vendor provenance inventory belongs to web/config; no browser consumes it');
   }
+  if (prefix === 'fonts' && tail) {
+    return ['.woff', '.woff2', '.ttf', '.otf', '.eot'].includes(path.posix.extname(relativePath).toLowerCase())
+      ? result('PUBLIC_ASSET', 'public/' + relativePath, false,
+          'Static browser font; release requires an explicit reviewed manifest entry')
+      : result('UNCLASSIFIED', null, true,
+          'Only font formats may be public under fonts/');
+  }
 
   // The repository now has the same physical separation as WEB-DEV. Reuse the
   // logical-path rules below to validate public members, rather than accepting

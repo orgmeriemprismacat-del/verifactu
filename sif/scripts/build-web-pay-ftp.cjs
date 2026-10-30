@@ -6,7 +6,10 @@ const {execFileSync} = require('node:child_process');
 const root = path.resolve(__dirname, '../..');
 const output = path.resolve(process.argv[2] || path.join(root, '.codex-temp/web-pay-ftp'));
 const php = process.env.PHP_BINARY || 'php';
-execFileSync(process.execPath, [path.join(__dirname, 'build-pay-dev-overlay.cjs'), output, '--web-public-layout', '--require-complete'], {stdio:'inherit', windowsHide:true});
+execFileSync(process.execPath, [path.join(__dirname, 'build-pay-dev-overlay.cjs'), output,
+    '--web-public-layout', '--require-complete',
+    ...(process.argv.includes('--require-public-assets') ? ['--require-public-assets'] : [])],
+    {stdio:'inherit', windowsHide:true});
 const manifest = JSON.parse(fs.readFileSync(path.join(output,'manifest.json')));
 const write = (name, value) => {
     const target = path.join(output, name);

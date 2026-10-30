@@ -69,6 +69,21 @@ if (undeclaredRuntime.length) {
 }
 
 const output = path.resolve(process.argv[2] || path.join(root,'.codex-temp/pay-dev-overlay'));
+// This gate describes source-literal resources only. Dynamic/CMS resources and
+// hosting readiness remain independent, even when every literal is present.
+const webAssetReport = require('../../web/tools/inspect-public-assets.cjs').inspect(path.join(root, 'web'));
+if (webAssetReport?.ok !== true || !Array.isArray(webAssetReport.missingPaths)
+    || !Array.isArray(webAssetReport.presentPaths)
+    || webAssetReport.complete !== (webAssetReport.missingPaths.length === 0)
+    || webAssetReport.scope !== 'STATIC_PUBLIC_LITERAL_ASSETS_ONLY'
+    || webAssetReport.dynamicAssetsVerified !== false) {
+    throw new Error('Invalid static WEB public resource inspection');
+}
+if (process.argv.includes('--require-public-assets') && !webAssetReport.complete) {
+    throw new Error('Missing literal WEB public resources: ' + webAssetReport.missingPaths.join(', '));
+}
+const webAssetReportBytes = Buffer.from(JSON.stringify(webAssetReport,null,2)+'\n');
+const webAssetReportSha256 = crypto.createHash('sha256').update(webAssetReportBytes).digest('hex');
 const revision = spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8',windowsHide:true});
 const sourceCommit = revision.status === 0 ? revision.stdout.trim() : null;
 const status = spawnSync('git',['status','--porcelain'],{cwd:root,encoding:'utf8',windowsHide:true});
@@ -118,6 +133,14 @@ const privateGroupReturnDependencies = new Set([
     'ajax/consultar_estat_pagament_grup.php',
     'js1619773569/pay-group-return.js',
 ]);
+// UC-088 receipt capabilities are scoped to the PAY host/session as well.
+// Keep the shared recipient checkout classes in WEB; only these HTTP/JS
+// consumers belong exclusively to PAY's existing private checkout.
+const privateRecipientReturnDependencies = new Set([
+    'ajax/consultar_estat_pagament_receptor.php',
+    'respostaPagamentReceptor.php',
+    'js1619773569/pay-recipient-return.js',
+]);
 // WEB copies the real implementations from the canonical public/app/vendor
 // tree. PAY retains its existing flat private checkout contract, using the
 // same source bytes and the private layout helper's explicit flat fallback.
@@ -143,7 +166,8 @@ if (webPublicLayout) {
 for (const file of manifest.webFiles) {
     // The private PAY copy never becomes a public DocumentRoot.
     if (file !== '.htaccess') copy('web/'+file,'pay-dev/htdocs/private/checkout-release/'+file);
-    if (!privatePackReturnDependencies.has(file) && !privateGroupReturnDependencies.has(file)) {
+    if (!privatePackReturnDependencies.has(file) && !privateGroupReturnDependencies.has(file)
+        && !privateRecipientReturnDependencies.has(file)) {
         copyWebRuntime(file);
     }
 }
@@ -163,7 +187,7 @@ function copySharedWebRuntime(file, destination) {
 for (const file of manifest.webRuntimeFiles || []) {
     copySharedWebRuntime(file,'pay-dev/htdocs/private/checkout-release/'+file);
     if (!privateCourseDependencies.has(file) && !privatePackReturnDependencies.has(file)
-        && !privateGroupReturnDependencies.has(file)) {
+        && !privateGroupReturnDependencies.has(file) && !privateRecipientReturnDependencies.has(file)) {
         copyWebRuntime(file);
     }
 }
@@ -199,16 +223,27 @@ for (const file of packReturnFiles) {
     if (!dependencies.includes(file)) throw new Error('Missing declared PACK return dependency: ' + file);
     if (!destinations.has(payPrefix + file)) copy('web/' + file, payPrefix + file);
 }
-// Defense in depth against future broad-manifest promotion of sensitive GRUP readers.
-for (const file of privateGroupReturnDependencies) {
+for (const file of privateRecipientReturnDependencies) {
+    if ((manifest.webFiles.includes(file) || (manifest.webRuntimeFiles || []).includes(file))
+        && !destinations.has(payPrefix + file)) {
+        throw new Error('Missing private PAY recipient return consumer: ' + file);
+    }
+}
+// Defense in depth for both WEB layouts, even after future manifest changes.
+for (const file of new Set([...privatePackReturnDependencies,
+    ...privateGroupReturnDependencies, ...privateRecipientReturnDependencies,
+    ...courseReturnFiles])) {
     if (destinations.has('web-dev/htdocs/' + file)
+        || destinations.has('web-dev/htdocs/public/' + file)
         || destinations.has('pay-dev/htdocs/public/' + file)) {
-        throw new Error('PAY GRUP return was copied outside private checkout: ' + file);
+        throw new Error('PAY return was copied outside private checkout: ' + file);
     }
 }
 const delivered = new Set(files.filter(file => file.destination.startsWith(payPrefix))
     .map(file => file.destination.slice(payPrefix.length)));
 const missingRuntimeDependencies = dependencies.filter(file => !delivered.has(file));
+// Store the single inspected snapshot outside both host-transfer trees.
+fs.writeFileSync(path.join(output,'web-public-assets-report.json'),webAssetReportBytes);
 fs.writeFileSync(path.join(output,payPrefix,'release-manifest.json'),JSON.stringify({
     environment:'development',files:files.filter(file=>file.destination.startsWith(payPrefix))
         .map(file=>({path:file.destination.slice(payPrefix.length),sha256:file.sha256}))
@@ -254,6 +289,11 @@ fs.writeFileSync(path.join(output,'manifest.json'),JSON.stringify({
     webPublicImplementationsStaged:webPublicLayout,
     webRuntimePathsVerified:false,
     webLayoutHostingVerified:false,
+    webPublicAssetsComplete:webAssetReport.complete,
+    webMissingPublicAssetPaths:webAssetReport.missingPaths,
+    webPublicAssetScope:webAssetReport.scope,
+    webPublicAssetsReportSha256:webAssetReportSha256,
+    webDynamicAssetsVerified:false,
     dependencyInventoryScope:'minimum_files_only_not_transitive_or_server_validation',
     codeDependenciesComplete:missingRuntimeDependencies.length === 0
         && dependencyReport?.code_dependencies_complete === true && coreReport?.code_dependencies_complete === true,

@@ -50,7 +50,12 @@ const privateUrls = ['app/Secret.php','inc/Secret.php','vendor/secret.txt','temp
   'private/config/secret.ini','database/schema.sql','tests/probe.php','public/index.php',
   'regal/dompdf/autoload.inc.php','_web-entrypoint.php','.env','.git/config','dump.sql',
   'backup.zip','settings.ini','runtime.log','parametres-connexio.php','file.php~',
-  'app/reglets-cuisenaire/Secret.php'];
+  'app/reglets-cuisenaire/Secret.php',
+  // Copy PAY-only sources into this fixture to prove deny rules survive a
+  // mistaken full-source upload, independently of release manifest exclusions.
+  ...['curs','grup','pack','receptor'].map(kind=>'ajax/consultar_estat_pagament_'+kind+'.php'),
+  'respostaPagamentPack.php','respostaPagamentReceptor.php',
+  ...['course','group','pack','recipient'].map(kind=>'js1619773569/pay-'+kind+'-return.js')];
 for(const file of privateUrls) {
   // The app content URL is virtual; no app/reglets directory belongs in a release.
   if(file !== 'app/reglets-cuisenaire/Secret.php') write(path.join(pub,file),'MUST_NEVER_BE_SERVED');
@@ -178,6 +183,22 @@ ${vhost(true)}
   for(const host of hosts.map(x=>x[0]))for(const file of privateUrls)for(const method of ['GET','POST']){
     const r=await request(sslPort,true,host,'/'+file,method,method==='POST'?'a=1':'');
     eq(r.status,404,host+' '+method+' /'+file);eq(r.headers.location,undefined);noLeak(r);
+  }
+  // The bank-return/status URLs belong to PAY even if their canonical source
+  // files are present in WEB's public source tree. Exercise encoded names,
+  // queries and PATH_INFO, rather than merely matching htaccess source text.
+  for(const host of hosts.map(x=>x[0]))for(const url of [
+    '/ajax/consultar_estat_pagament_receptor.php?view=0123456789abcdef0123456789abcdef',
+    '/ajax/consultar_estat_pagament_receptor.php/extra',
+    '/ajax/consultar_estat_pagament_receptor%2ephp',
+    '/ajax/%63onsultar_estat_pagament_receptor.php',
+    '/respostaPagamentReceptor.php?view=0123456789abcdef0123456789abcdef',
+    '/respostaPagamentReceptor.php/extra','/respostaPagamentReceptor%2ephp',
+    '/%72espostaPagamentReceptor.php',
+    '/js1619773569/pay-recipient-return.js/extra',
+    '/js1619773569/pay-recipient-return%2ejs'])for(const method of ['GET','HEAD','POST']){
+    const r=await request(sslPort,true,host,url,method,method==='POST'?'view=invalid':'');
+    eq(r.status,404,host+' '+method+' '+url);eq(r.headers.location,undefined);noLeak(r);
   }
   const pages=[['/','index.php'],['/cursos/exemple','pagina_curs.php'],['/cursos/tema/art-creativitat','pagina_cursos.php'],
     ['/inscripcions/curs/2026/10','pagina_inscripcions.php'],['/inscripcions/packs/pack','pagina_inscripcio_pack.php'],

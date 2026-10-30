@@ -14,6 +14,7 @@ const results=[];
 function check(name,mutate,pattern){
  const fixture=path.join(base,String(results.length));fs.mkdirSync(fixture);
  fs.copyFileSync(path.join(input,'manifest.json'),path.join(fixture,'manifest.json'));
+ fs.copyFileSync(path.join(input,'web-public-assets-report.json'),path.join(fixture,'web-public-assets-report.json'));
  fs.cpSync(path.join(input,'web-dev'),path.join(fixture,'web-dev'),{recursive:true});
  try{mutate(fixture);assert.throws(()=>verify(fixture),pattern);results.push({name,ok:true});}
  finally{fs.rmSync(fixture,{recursive:true,force:true});}
@@ -29,8 +30,20 @@ try{
  check('reject source relabelled as adapter',p=>ledger(p,m=>{m.files.find(f=>f.destination==='web-dev/htdocs/public/index.php').source='web/public/_web-entrypoint.php';}),/Unexpected WEB stage file or source/);
  check('reject private source with recomputed ledger hash',p=>ledger(p,m=>{const f=m.files.find(f=>f.destination==='web-dev/htdocs/public/index.php');f.source='web/app/Curs.php';f.sha256=crypto.createHash('sha256').update(fs.readFileSync(path.resolve(__dirname,'../app/Curs.php'))).digest('hex');}),/Unexpected WEB stage file or source/);
  check('reject forged extra public class ledger',p=>{const destination='web-dev/htdocs/public/Curs.php';const bytes=fs.readFileSync(path.resolve(__dirname,'../app/Curs.php'));fs.writeFileSync(path.join(p,destination),bytes);ledger(p,m=>m.files.push({source:'web/app/Curs.php',destination,sha256:crypto.createHash('sha256').update(bytes).digest('hex')}));},/file count differs/);
+ for(const relative of ['ajax/consultar_estat_pagament_receptor.php',
+     'respostaPagamentReceptor.php','js1619773569/pay-recipient-return.js']){
+  check('reject PAY-only recipient consumer '+relative,p=>{
+   const source='web/public/'+relative;
+   const destination='web-dev/htdocs/public/'+relative;
+   const bytes=fs.readFileSync(path.resolve(__dirname,'../../',source));
+   fs.writeFileSync(path.join(p,destination),bytes);
+   ledger(p,m=>m.files.push({source,destination,sha256:crypto.createHash('sha256').update(bytes).digest('hex')}));
+  },/file count differs/);
+ }
  check('reject adapter build claim',p=>ledger(p,m=>{m.webPublicEntrypointAdapterStaged=true;}),/Not a clean/);
  check('reject dirty-source release claim',p=>ledger(p,m=>{m.sourceWorkingTreeModified=true;}),/Not a clean/);
  check('reject wrong clean source commit',p=>ledger(p,m=>{m.sourceCommit='0'.repeat(40);}),/current clean source commit/);
+ check('reject forged literal-resource completeness claim',p=>ledger(p,m=>{m.webPublicAssetsComplete=!m.webPublicAssetsComplete;}),/Untrusted WEB public resource report/);
+ check('reject modified public-resource report bytes',p=>fs.appendFileSync(path.join(p,'web-public-assets-report.json'),' '),/Untrusted WEB public resource report/);
  console.log(JSON.stringify({ok:true,scope:'REAL_WEB_STAGE_TAMPER_TESTS',passed:results.length,results,deploymentAuthorized:false}));
 }finally{fs.rmSync(base,{recursive:true,force:true});}
