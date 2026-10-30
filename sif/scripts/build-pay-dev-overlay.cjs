@@ -56,12 +56,12 @@ function listRuntimeFiles(relativeRoot, extensions) {
     walk(rootPath);
     return found;
 }
-const uc090Isolation = require('./lib/uc090-release-isolation.cjs').validate(root, manifest.sifFiles);
+const uc090Inclusion = require('./lib/uc090-release-inclusion.cjs').validate(root, manifest.sifFiles);
 const undeclaredRuntime = [
     ...listRuntimeFiles('src', ['.php']),
     ...listRuntimeFiles('public/api', ['.php']),
     ...listRuntimeFiles('database/migrations', ['.sql']),
-].filter(file => !declaredSifFiles.has(file) && !uc090Isolation.excluded.has(file)).sort();
+].filter(file => !declaredSifFiles.has(file)).sort();
 if (undeclaredRuntime.length) {
     throw new Error('FTP manifest missing SIF runtime: ' + undeclaredRuntime.join(', '));
 }
@@ -226,16 +226,18 @@ fs.writeFileSync(path.join(output,'manifest.json'),JSON.stringify({
     codeDependenciesComplete:missingRuntimeDependencies.length === 0
         && dependencyReport?.code_dependencies_complete === true && coreReport?.code_dependencies_complete === true,
     missingRuntimeDependencies,files,releaseGuide,
-    excludedUc090: {
-        policy:uc090Isolation.policy,
-        baseMainSha:uc090Isolation.baseMainSha,
-        counts:uc090Isolation.counts,
-        total:uc090Isolation.excluded.size,
-        shipped:false, authorized:false
+    includedUc090: {
+        policy:uc090Inclusion.policy,
+        sourceMainSha:uc090Inclusion.sourceMainSha,
+        counts:uc090Inclusion.counts,
+        total:uc090Inclusion.included.size,
+        shippedCode:true,
+        migrationExecutionAuthorized:false,
+        activationAuthorized:false
     }
 },null,2)+'\n');
 fs.writeFileSync(path.join(output,releaseGuide.destination),releaseGuideBytes);
 console.log(JSON.stringify({output,files:files.length,readyToActivate:false,containsSecrets:false,
-    missingRuntimeDependencies,excludedUc090:uc090Isolation.excluded.size}));
+    missingRuntimeDependencies,includedUc090:uc090Inclusion.included.size}));
 if (process.argv.includes('--require-complete') && (missingRuntimeDependencies.length !== 0
     || dependencyReport?.code_dependencies_complete !== true || coreReport?.code_dependencies_complete !== true)) process.exitCode = 1;
