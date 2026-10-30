@@ -72,3 +72,13 @@ Així es distingeix **codi apte per transferència controlada a DEV** d'**activa
 La candidata #1426 corregeix dues URL UC116 que sortien de la carpeta d'instal·lació (`/js/uc116-secretaria.js` i `/ajax/alumnes/uc116ResumDescompte.php`). Constructor, pla de transferència i verificador ja exigeixen el host/path canònic i rebutgen el prefix PRE dins el paquet DEV. [Evidència i límits](../05-proves-i-evidencies/INTRA-DEV-SHARED-HOST-OVERLAY-2026-10-30.md).
 
 El ZIP conté **l'overlay de 35 fitxers**; només els membres sota `intra-dev/htdocs/` són candidats de còpia, i **s'han d'instal·lar dins l'arrel física que serveix `/intranet-dev/`**, no a l'arrel del domini `intranet-pre.prisma.cat` ni a la carpeta `/intranet-pre/`. Cal preservar el login existent i els secrets. No s'ha construït el ZIP real ni s'ha fet FTP.
+
+
+## Nota vigent 30/10 — dominis separats, tots amb URL a l'arrel
+
+La responsable ha confirmat que **ja ha separat els dominis**, i la decisió [DEC-ENV-INTRANET-SEPARATE-ROOTS-2026-10-30-02](../../00-control/01-governanca/DEC-ENV-INTRANET-SEPARATE-ROOTS-2026-10-30-02.md) **SUPERADA** la topologia de prefixos del host compartit. A partir d'ara:
+- DEV: `https://intranet-dev.prisma.cat/` i BD `intra_dev`.
+- PRE: `https://intranet-pre.prisma.cat/` i BD `intra_pre`.
+- PROD: `https://intranet.prisma.cat/` i BD `intranet_prisma`.
+
+El prefix de ZIP `intra-dev/htdocs/` continua sent una convenció **local de transferència**, NO una URL pública. El manifest de 35 fitxers, el constructor i el verificador independent exigeixen un origen DEV separat del PRE, camí d'aplicació `/`, base de dades `intra_dev`, i mantenen `documentRoot=null`, `physicalHostConfirmed=false`, `cookieIsolationVerified=false`. L'overlay no crea un login nou ni pressuposa que existeixi `intranet/public/` al repositori; cal preservar i auditar l'aplicació real del hosting. Aquesta nota **substitueix els passos anteriors** que apuntaven a `intranet-pre.prisma.cat/intranet-dev/` o a una subcarpeta de PRE. [Auditoria actualitzada](../05-proves-i-evidencies/INTRA-DEV-SEPARATE-ROOT-DOMAINS-2026-10-30.md). Sense FTP, SQL ni activació.
