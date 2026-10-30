@@ -84,6 +84,8 @@ final class GovPureStatement extends PDOStatement
     {if($this->db->fails('fail_execute',$this->sql))return false;[$this->rows,$this->scalar]=$this->db->read($this->sql,$params??[]);return true;}
     public function fetchAll(int$mode=PDO::FETCH_DEFAULT,mixed...$args):array{return$this->rows;}
     public function fetchColumn(int$column=0):mixed{return$this->scalar;}
+    // A successful simulated SELECT must expose the qualified SQLSTATE.
+    public function errorCode():?string{return '00000';}
 }
 final class GovPurePdo extends PDO
 {
