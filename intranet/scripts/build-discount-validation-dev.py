@@ -126,6 +126,7 @@ def main():
    seen.add(relative)
    files.append(("intranet/"+relative,"intra-dev/htdocs/"+relative))
  if ids!=set(REQUIRED) or len(files)!=35: no("wrong minimal inventory")
+ run([os.getenv("NODE_BINARY","node"),str(ROOT/"intranet/tests/uc116-shared-host-relative-routes-no-db.cjs")])
  if (len(external)!=8 or len(set(external))!=8 or
      any(not safe(p) or not p.endswith(".php") or
          not p.startswith(("sif/public/api/","web/ajax/")) for p in external)):
