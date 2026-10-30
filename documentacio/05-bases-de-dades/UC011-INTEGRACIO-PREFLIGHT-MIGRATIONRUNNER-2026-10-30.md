@@ -60,3 +60,11 @@ La migració real de UC-011 continua en NO-GO fins que es compleixin tots els el
 **No executat:** DML/DDL, backfill fiscal real, AEAT, emetre o reemetre factura, CHARGE/REFUND, flags, FTP, merger a main, desplegament.
 
 Aquesta branca s'ha d'utilitzar només per revisar el contracte de preflight amb #1410, sense afegir-hi treball propietari d'altres UCs, sense canviar l'ordre de migracions o hashes històrics i sense suplantar cap decisió fiscal pendent.
+
+## Actualització 30/10 — cap aprovació amb un informe parcial
+
+S'ha trobat una condició de **fals positiu estructural** en `readyForControlledImport()`: podia acceptar un `blocking_group_counts` no buit amb quatre zeros i ometre els tres grups de rectificatives i línies. En aquest cas `blocking_count=0` no acredita que els SELECT essencials s'hagin executat. Aquesta és una manca de completitud de contracte, no prova d'un defecte al dump original.
+
+**Corregit en #870 i en aquesta #1432 amb el mateix SHA de blob** `ae2d11af240c4c7bf62dddaa3de9ec1824db96d8`: comprovació de presència de **15 claus canòniques** (identitat, claims, R, línies, números i procedència) abans de permetre la preparació de l'import. `run-uc011-coverage-readiness-no-db.php` fa ara servir la matriu completa de claus, i afegeix quatre casos de grup obligatori omès; blob a les dues branques `daeade9779d0fd70f83db765bb0dcafab120b737`, **21 casos definits**.
+
+**Proves d'aquest increment:** publicat i inspeccionat per SHA, **no s'atribueix PASS nou fins a executar el runner amb aquests blobs**. La PR d'integració continua DRAFT. Sense MySQL8 combinat, cap DDL/import, merge a #1410 o #870, ni desplegament. Reexecutar `run-uc011-coverage-readiness-no-db.php`, `run-uc011-coverage-inspect-fake-pdo.php` i els dos runners de recuperació de #1410 abans de proposar fusió.
