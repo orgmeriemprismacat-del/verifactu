@@ -26,7 +26,9 @@ final class Uc011NumberGuardStmt extends \PDOStatement
     }
     public function errorCode(): ?string
     {
-        return $this->db->sequenceFetchSqlState;
+        return str_contains($this->query, 'FROM factura')
+            ? $this->db->collisionFetchSqlState
+            : $this->db->sequenceFetchSqlState;
     }
 }
 final class Uc011NumberGuardPdo extends \PDO
@@ -37,6 +39,7 @@ final class Uc011NumberGuardPdo extends \PDO
     public array $matches = [];
     public mixed $sequence = '200';
     public ?string $sequenceFetchSqlState = '00000';
+    public ?string $collisionFetchSqlState = '00000';
     public function __construct() {}
     public function prepare(string $query, array $options = []): \PDOStatement|false
     {
@@ -102,6 +105,21 @@ $test('first-key-matches-second-record-collides',static function()use($preflight
     ];
     $expectCode(409,static fn()=>$preflight->assertSafe($db,$invoice));
 });
+$test('empty-number-collision-fetch-with-sqlstate-error-blocks-import',
+    static function()use($preflight,$invoice,$expectCode):void {
+        $db=new Uc011NumberGuardPdo();
+        $db->matches=[];
+        $db->collisionFetchSqlState='HY000';
+        $expectCode(503,static fn()=>$preflight->assertSafe($db,$invoice));
+        if(count($db->queries)!==1) throw new \RuntimeException('Unexpected sequence query after collision fetch error');
+    });
+$test('nonempty-number-collision-fetch-with-sqlstate-error-blocks-import',
+    static function()use($preflight,$invoice,$existing,$expectCode):void {
+        $db=new Uc011NumberGuardPdo();
+        $db->matches=[$existing];
+        $db->collisionFetchSqlState='HY000';
+        $expectCode(503,static fn()=>$preflight->assertSafe($db,$invoice));
+    });
 $test('two-same-keys-remain-ambiguous',static function()use($preflight,$invoice,$existing,$expectCode):void {
     $db=new Uc011NumberGuardPdo();$db->matches=[$existing,$existing];
     $expectCode(409,static fn()=>$preflight->assertSafe($db,$invoice));
@@ -156,4 +174,4 @@ $test('missing-checkpoint-current-year-blocked',static function()use($preflight,
 echo json_encode(['suite'=>'uc011-number-preflight-collision',
     'passed'=>$passed,'failed'=>count($failed),'failures'=>$failed,
     'db_real'=>false,'writes'=>0],JSON_THROW_ON_ERROR),"\n";
-exit(count($failed)===0&&$passed===21?0:1);
+exit(count($failed)===0&&$passed===23?0:1);
