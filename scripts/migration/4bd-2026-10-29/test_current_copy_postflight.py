@@ -14,7 +14,7 @@ import nonfiscal_batch_runner as batches
 from test_private_delta_generators import dump as fragment_dump
 
 
-def dump(path, rows):
+def dump(path, rows, types=None):
     """A full copy-projection export; fragment-only fixtures remain elsewhere."""
     ownership = json.loads(postflight.PK_MAP.read_text())['target_primary_keys']
     if path.name in ('legacy_gestio.sql', 'current_web_dev.sql'):
@@ -34,7 +34,8 @@ def dump(path, rows):
         tables[name] = columns
     fragment_dump(path, rows)
     ddl = ''.join('CREATE TABLE `' + table + '` (\n' +
-                  ',\n'.join('  `' + column + '` varchar(200) NULL' for column in columns) +
+                  ',\n'.join('  `' + column + '` ' + (types or {}).get((table,column),'varchar(200)') +
+                             ' NULL' for column in columns) +
                   '\n);\n' for table, columns in sorted(tables.items()))
     path.write_text(ddl + path.read_text())
 
@@ -101,6 +102,52 @@ class CurrentCopyPostflight(unittest.TestCase):
         delta = json.loads((self.root/'result/commercial_diagnostic/delta_report.json').read_text())
         self.assertEqual(delta['files_created'], 0)
         self.assertTrue(report['includes_rows_outside_prepared_batches'])
+
+    def test_equivalent_temporal_preexisting_rows_reconcile_without_missing_batches(self):
+        commercial_types = {('inscripcions','AT'): 'datetime(6)'}
+        dump(self.originals['legacy_gestio'], [('inscripcions', ['ID','IDPAG','AT'],
+            [['1','7001',"'2026-01-02 12:34:56.000000'"]])], commercial_types)
+        dump(self.targets['web_dev'], [('inscripcions', ['ID','IDPAG','AT'],
+            [['1','7001',"'2026-01-02 12:34:56'"]])], commercial_types)
+        intra_types = {('usuaris','AT'): 'timestamp(3)', ('params','AT'): 'datetime(6)'}
+        dump(self.originals['intranet_original'], [
+            ('usuaris',['ID','PASSWORD','ROLS','AT'],
+             [['7',"'production-password'","'0,42'","'2026-01-02 12:34:56.123000'"]]),
+            ('params',['ID','VALOR','AT'], [['9',"'production-config'","'0000-00-00 00:00:00'"]])], intra_types)
+        dump(self.targets['intra_dev'], [
+            ('usuaris',['ID','PASSWORD','ROLS','AT'],
+             [['7',"''","'0,42'","'2026-01-02 12:34:56.123'"]]),
+            ('params',['ID','VALOR','AT'], [['9',"''","'0000-00-00 00:00:00.000000'"]])], intra_types)
+        # Pin the actual synthetic original bytes, rather than bypassing input
+        # integrity. Both generators and the full-source postflight run normally.
+        postflight.PINS.write_text(json.dumps({'sources': {key:{'sha256':commercial.sha256(path)}
+                                                          for key,path in self.originals.items()}}))
+        before = {key:commercial.sha256(path) for key,path in {**self.originals,**self.targets}.items()}
+        report = self.reconcile()
+        self.assertTrue(report['all_copied_rows_reconciled'])
+        self.assertEqual(report['totals']['matching_rows'], 3)
+        self.assertEqual(report['totals']['missing_rows'], 0)
+        self.assertEqual(report['totals']['divergent_rows'], 0)
+        self.assertEqual(before, {key:commercial.sha256(path)
+                                 for key,path in {**self.originals,**self.targets}.items()})
+        diagnostic = json.loads((self.root/'result/commercial_diagnostic/delta_report.json').read_text())
+        self.assertEqual(diagnostic['rows_same_after_integer_to_text_projection_by_table'], {})
+        self.assertEqual(diagnostic['files_created'], 0)
+        self.assertFalse(report['application_allowed'])
+
+    def test_real_temporal_difference_in_preexisting_row_still_requires_review(self):
+        dtype = {('inscripcions','AT'): 'datetime(6)'}
+        dump(self.originals['legacy_gestio'], [('inscripcions',['ID','IDPAG','AT'],
+            [['1','7001',"'2026-01-02 12:34:56.000001'"]])], dtype)
+        dump(self.targets['web_dev'], [('inscripcions',['ID','IDPAG','AT'],
+            [['1','7001',"'2026-01-02 12:34:56.000000'"]])], dtype)
+        pins = json.loads(postflight.PINS.read_text())
+        pins['sources']['legacy_gestio']['sha256'] = commercial.sha256(self.originals['legacy_gestio'])
+        postflight.PINS.write_text(json.dumps(pins))
+        report = self.reconcile()
+        self.assertFalse(report['all_copied_rows_reconciled'])
+        self.assertEqual(report['totals']['missing_rows'], 0)
+        self.assertEqual(report['totals']['divergent_rows'], 1)
 
     def test_missing_source_column_blocks_incomplete_projection_before_output(self):
         dump(self.targets['web_dev'], [('inscripcions', ['ID', 'IDPAG'], [['1', '7001']])])

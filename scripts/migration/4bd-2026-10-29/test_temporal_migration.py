@@ -79,6 +79,132 @@ class TemporalComparison(unittest.TestCase):
                 self.assertIn("SET SESSION time_zone='+00:00';",file.read_text())
 
 
+class OfflineTemporalGenerators(unittest.TestCase):
+    def run_case(self, source_type, target_type, before, after, *, allow_zero_dates=False):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        root = Path(temporary.name)
+        source,target,empty = (root/name for name in ('source.sql','target.sql','empty.sql'))
+        def snapshot(path, table, dtype, value):
+            dump(path, [(table,['ID','AT'],[['1',value]])])
+            if dtype is not None:
+                path.write_text('CREATE TABLE `' + table + '` (\n  `ID` int,\n  `AT` ' + dtype +
+                                ' NULL\n);\n' + path.read_text())
+        snapshot(source,'inscripcions',source_type,before)
+        snapshot(target,'inscripcions',target_type,after)
+        empty.write_text('-- empty\n')
+        mapping = root/'mapping.json'
+        mapping.write_text(json.dumps({'target_primary_keys':{
+            'web_dev':{'inscripcions':['ID']},'gestio_dev':{}}}))
+        captured = []
+        commercial_report = commercial.build(source,target,empty,root/'commercial',mapping,
+            allow_zero_dates=allow_zero_dates,on_conflict=lambda *record:captured.append(record))
+        # Execute the real INTRA generator using the same declared metadata and
+        # literals, not a mocked comparator or a replacement row classifier.
+        snapshot(source,'motiu_canvi',source_type,before)
+        snapshot(target,'motiu_canvi',target_type,after)
+        intra_report = intra.build(source,target,root/'intra',allow_zero_dates=allow_zero_dates)
+        self.assertEqual(commercial_report['rows_missing']['web_dev'], 0)
+        self.assertEqual(commercial_report['files_created'], 0)
+        self.assertEqual(intra_report['counts'].get('motiu_canvi:missing',0), 0)
+        return commercial_report, intra_report, captured
+
+    def test_declared_temporal_renderings_match_in_both_real_generators(self):
+        cases = [
+            ('datetime(6)','datetime(6)',"'2026-01-02 12:34:56.000000'","'2026-01-02 12:34:56'"),
+            ('timestamp(3)','timestamp(6)',"'2026-01-02 12:34:56.123'","'2026-01-02 12:34:56.123000'"),
+            ('datetime','datetime(6)',"'2026-01-02 12:34:56'","'2026-01-02 12:34:56.000000'"),
+            ('datetime(6)','datetime(6)',"'0000-00-00 00:00:00'","'0000-00-00 00:00:00.000000'"),
+        ]
+        for case in cases:
+            for policy in (False,True):
+                with self.subTest(case=case,allow_zero_dates=policy):
+                    commerce,internal,captured=self.run_case(*case,allow_zero_dates=policy)
+                    self.assertEqual(commerce['by_table']['web_dev.inscripcions'],{'matching':1})
+                    self.assertEqual(commerce['rows_same_after_integer_to_text_projection_by_table'],{})
+                    self.assertEqual(internal['counts'],{'motiu_canvi:already_present':1})
+                    self.assertEqual(captured,[])
+
+    def test_ineligible_or_lossy_temporal_comparisons_remain_conflicts(self):
+        plain="'2026-01-02 12:34:56'"; padded="'2026-01-02 12:34:56.000000'"
+        cases = [
+            ('datetime(6)','datetime(6)',"'2026-01-02 12:34:56.000001'",padded),
+            ('datetime(6)','datetime(3)',"'2026-01-02 12:34:56.123001'","'2026-01-02 12:34:56.123'"),
+            ('datetime','datetime(6)',"'2026-01-02 12:34:56.000001'","'2026-01-02 12:34:56.0000010'"),
+            ('varchar(40)','varchar(40)',plain,padded),
+            ('datetime(6)','timestamp(6)',plain,padded),
+            ('datetime(6)','varchar(40)',plain,padded),
+            ('date','date',"'2026-01-02'","'2026-01-02 00:00:00'"),
+            ('datetime(6)','datetime(6)',"'2026-01-02 12:34:56+00:00'",plain),
+            ('datetime(6)','datetime(6)','NULL',"'0000-00-00 00:00:00'"),
+            ('datetime(6)','datetime(6)',"''","'0000-00-00 00:00:00'"),
+            ('decimal(12,2)','decimal(12,2)','12.00','12.0'),
+            ('time(6)','time(6)',"'25:00:00'","'25:00:00.000000'"),
+            (None,'datetime(6)',plain,padded),
+            ('datetime(6)',None,plain,padded),
+        ]
+        cases.extend((dtype,'datetime(6)',plain,padded) for dtype in
+                     ('datetime(8)','datetime (8)','datetime(-1)','datetime(x)',
+                      'datetime(6,2)','datetime(6)junk'))
+        cases.extend(('datetime(6)',dtype,plain,padded) for dtype in
+                     ('datetime(8)','datetime (8)','datetime(-1)','datetime(x)',
+                      'datetime(6,2)','datetime(6)junk'))
+        for case in cases:
+            with self.subTest(case=case):
+                commerce,internal,captured=self.run_case(*case)
+                self.assertEqual(commerce['by_table']['web_dev.inscripcions'],{'changed_existing':1})
+                self.assertEqual(commerce['rows_same_after_integer_to_text_projection_by_table'],{})
+                self.assertEqual(internal['counts'],{'motiu_canvi:existing_conflict_review':1})
+                self.assertEqual(len(captured),1)
+
+    def test_missing_metadata_never_justifies_temporal_normalization(self):
+        source={'AT':"'2026-01-02 12:34:56.000000'"};target={'AT':"'2026-01-02 12:34:56'"}
+        self.assertEqual(commercial.records_match(source,target,['AT'],{'AT':'datetime'},
+                                                 {'AT':'datetime'}),(False,False))
+        valid={'AT':{'DATA_TYPE':'datetime','DATETIME_PRECISION':6,
+                     'TEMPORAL_DECLARATION_VALID':True}}
+        self.assertEqual(commercial.records_match(source,target,['AT'],{}, {},valid,valid),
+                         (True,False))
+        for precision in (None,False,True,'6',-1,7):
+            invalid={'AT':{'DATA_TYPE':'datetime','DATETIME_PRECISION':precision,
+                           'TEMPORAL_DECLARATION_VALID':True}}
+            self.assertEqual(commercial.records_match(source,target,['AT'],{}, {},invalid,valid),
+                             (False,False))
+            self.assertEqual(commercial.records_match(source,target,['AT'],{}, {},valid,invalid),
+                             (False,False))
+        for flag in (False,None,1):
+            invalid={'AT':{'DATA_TYPE':'datetime','DATETIME_PRECISION':6}}
+            if flag is not None:invalid['AT']['TEMPORAL_DECLARATION_VALID']=flag
+            self.assertEqual(commercial.records_match(source,target,['AT'],{}, {},invalid,valid),
+                             (False,False))
+            self.assertEqual(commercial.records_match(source,target,['AT'],{}, {},valid,invalid),
+                             (False,False))
+        # Exact literal matching is the established contract, even when no
+        # semantic normalization can be established from physical metadata.
+        self.assertEqual(commercial.records_match(source,source,['AT'],{},{}),(True,False))
+
+    def test_intra_keeps_its_existing_integer_text_policy(self):
+        commerce,internal,_=self.run_case('int','varchar(20)','123',"'123'")
+        self.assertEqual(commerce['by_table']['web_dev.inscripcions'],{'matching':1})
+        self.assertEqual(commerce['rows_same_after_integer_to_text_projection_by_table'],
+                         {'web_dev.inscripcions':1})
+        self.assertEqual(internal['counts'],{'motiu_canvi:existing_conflict_review':1})
+
+    def test_missing_intra_zero_date_keeps_its_separate_copy_policy(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root=Path(temporary);source,target=root/'source.sql',root/'target.sql'
+            dump(source,[('motiu_canvi',['ID','AT'],[['1',"'0000-00-00 00:00:00'"]])])
+            source.write_text('CREATE TABLE `motiu_canvi` (\n  `ID` int,\n'
+                              '  `AT` datetime(6) NULL\n);\n'+source.read_text())
+            target.write_text('-- empty target\n')
+            reviewed=intra.build(source,target,root/'review')
+            preserved=intra.build(source,target,root/'preserve',allow_zero_dates=True)
+            self.assertEqual(reviewed['counts'],{'motiu_canvi:zero_date_review':1})
+            self.assertEqual(preserved['counts'],{'motiu_canvi:missing':1})
+            self.assertNotIn('INSERT INTO `motiu_canvi`',(root/'review/01_legacy_business_missing.sql').read_text())
+            self.assertIn("'0000-00-00 00:00:00'",(root/'preserve/01_legacy_business_missing.sql').read_text())
+
+
 @unittest.skipUnless(os.getenv('PRISMA_TEMPORAL_LAB_SOCKET'),'dedicated non-UTC local MySQL lab socket required')
 class NonUtcMySQL(unittest.TestCase):
     def test_timestamp_instant_and_datetime_time_readback_survive_non_utc_default(self):

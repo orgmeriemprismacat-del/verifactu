@@ -15,7 +15,8 @@ from collections import Counter
 from pathlib import Path
 import private_io
 
-from generate_private_commercial_delta import dump_rows, sql_insert, sha256, Stop
+from generate_private_commercial_delta import (dump_rows, sql_insert, sha256, Stop,
+    dump_column_metadata, records_match)
 
 BUSINESS = ("rols", "apartats", "funcionalitats", "codis_errors_intranet",
             "entitats", "entitats_resp", "pendents", "xarxes_dates", "motiu_canvi")
@@ -77,6 +78,8 @@ def build(src_path, dest_path, output, allow_zero_dates=False, *, on_conflict=No
     private_io.outside(output)
     if output.exists():raise Stop("PRIVATE_OUTPUT_ALREADY_EXISTS")
     rows, existing = prepare_sources(src_path, dest_path)
+    source_metadata=dump_column_metadata(src_path)
+    target_metadata=dump_column_metadata(dest_path)
     output=private_io.directory(output)
     core, users, params, review = [], [], [], []
     stats = Counter()
@@ -88,7 +91,11 @@ def build(src_path, dest_path, output, allow_zero_dates=False, *, on_conflict=No
             if table=='params':rec['VALOR']="''"
             old = existing[table].get(key)
             if old is not None:
-                if any(column not in old or old[column]!=value for column,value in rec.items()):
+                # INTRA retains its existing conservative policy for all other
+                # scalar conversions; only the temporal metadata is supplied.
+                matching=(not set(rec)-set(old) and records_match(rec,old,list(rec),{},{},
+                    source_metadata.get(table,{}),target_metadata.get(table,{}))[0])
+                if not matching:
                     stats[table + ":existing_conflict_review"] += 1
                     if on_conflict is not None:
                         on_conflict('intra_dev', table, dict(rec), ['ID'],

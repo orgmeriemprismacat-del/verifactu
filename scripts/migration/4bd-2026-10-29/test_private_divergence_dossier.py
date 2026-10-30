@@ -124,6 +124,89 @@ class Dossier(unittest.TestCase):
         self.assertEqual(equivalent[0]['source_projected']['sql_literal'], '123')
         self.assertEqual(equivalent[0]['initial_target']['sql_literal'], "'123'")
 
+    def _commercial_temporal_fixture(self, before, after, source_type='datetime(6)',
+                                     target_type='datetime(6)', *, integer_projection=False):
+        columns = ['ID', 'NOM', 'STAMP'] + (['PHONE'] if integer_projection else [])
+        source_values = ['1', "'before'", before] + (['123'] if integer_projection else [])
+        target_values = ['1', "'after'", after] + (["'123'"] if integer_projection else [])
+        for key, values, dtype in (('legacy_gestio', source_values, source_type),
+                                   ('web_dev', target_values, target_type)):
+            config = "'source-config-secret'" if key == 'legacy_gestio' else "'target-config-secret'"
+            extras = [('params', ['ID', 'VALOR'], [['9', config]])]
+            if key == 'legacy_gestio':
+                extras.append(('estat', ['ID', 'NOM'], [['3', "'source-admin'"]]))
+            path = self.inputs[key]
+            dump(path, [('inscripcions', columns, [values]), *extras])
+            phone = ',\n `PHONE` ' + ('int' if key == 'legacy_gestio' else 'varchar(40)') if integer_projection else ''
+            path.write_text('CREATE TABLE `inscripcions` (\n `ID` int,\n'
+                            ' `NOM` varchar(40),\n `STAMP` ' + dtype + phone + '\n);\n' + path.read_text())
+        self._pin()
+
+    def test_mixed_commercial_build_separates_temporal_and_integer_equivalence(self):
+        self._commercial_temporal_fixture("'2026-01-02 12:34:56.000000'",
+                                          "'2026-01-02 12:34:56'", integer_projection=True)
+        report = self.build(['web_dev.inscripcions'])
+        row = self.rows()[0]
+        self.assertEqual([item['column'] for item in row['changed_fields']], ['NOM'])
+        self.assertEqual([item['column'] for item in row['approved_projection_fields']], ['PHONE'])
+        self.assertEqual([item['column'] for item in row['temporal_equivalent_fields']], ['STAMP'])
+        self.assertEqual(row['temporal_equivalent_fields'][0]['comparison'], 'EXACT_TEMPORAL_EQUIVALENCE')
+        self.assertEqual(report['field_counts']['changed_fields'], 1)
+        self.assertEqual(report['field_counts']['approved_projection_fields'], 1)
+        self.assertEqual(report['field_counts']['temporal_equivalent_fields'], 1)
+
+    def test_mixed_intra_build_keeps_scalar_policy_and_credential_redaction(self):
+        for key, stamp, number in (('intranet_original', "'2026-01-02 12:34:56.000000'", '123'),
+                                    ('intra_dev', "'2026-01-02 12:34:56'", "'123'")):
+            path = self.inputs[key]
+            password = "'reversible-source-password'" if key == 'intranet_original' else "'intra-target-password'"
+            config = "'intra-source-config'" if key == 'intranet_original' else "'intra-target-config'"
+            dump(path, [('usuaris', ['ID', 'PASSWORD', 'ROLS', 'STAMP', 'NUMBER'],
+                          [['7', password, "'0'", stamp, number]]),
+                        ('params', ['ID', 'VALOR'], [['8', config]])])
+            number_type = 'int' if key == 'intranet_original' else 'varchar(40)'
+            path.write_text('CREATE TABLE `usuaris` (\n `ID` int,\n `PASSWORD` varchar(40),\n'
+                            ' `ROLS` varchar(40),\n `STAMP` datetime(6),\n `NUMBER` ' + number_type + '\n);\n' + path.read_text())
+        self._pin()
+        report = self.build(['intra_dev.usuaris'])
+        row = self.rows()[0]
+        self.assertEqual([item['column'] for item in row['changed_fields']], ['PASSWORD', 'NUMBER'])
+        self.assertEqual(row['approved_projection_fields'], [])
+        self.assertEqual([item['column'] for item in row['temporal_equivalent_fields']], ['STAMP'])
+        self.assertEqual(row['changed_fields'][0]['source_projected'], {'redacted': True})
+        self.assertEqual(row['changed_fields'][0]['initial_target'], {'redacted': True})
+        self.assertEqual(report['field_counts']['approved_projection_fields'], 0)
+
+    def test_mixed_build_temporal_controls_remain_real_changes(self):
+        cases = [
+            ('microsecond', "'2026-01-02 12:34:56.000001'", "'2026-01-02 12:34:56'", 'datetime(6)', 'datetime(6)'),
+            ('text', "'2026-01-02 12:34:56.000000'", "'2026-01-02 12:34:56'", 'varchar(64)', 'varchar(64)'),
+            ('source_text', "'2026-01-02 12:34:56.000000'", "'2026-01-02 12:34:56'", 'varchar(64)', 'datetime(6)'),
+            ('precision_loss', "'2026-01-02 12:34:56.123456'", "'2026-01-02 12:34:56.123'", 'datetime(6)', 'datetime(3)'),
+            ('invalid_precision', "'2026-01-02 12:34:56.000000'", "'2026-01-02 12:34:56'", 'datetime(7)', 'datetime(6)'),
+            ('null_empty', 'NULL', "''", 'datetime(6)', 'datetime(6)'),
+            ('null_zero', 'NULL', "'0000-00-00 00:00:00'", 'datetime(6)', 'datetime(6)'),
+        ]
+        for label, before, after, source_type, target_type in cases:
+            with self.subTest(label=label):
+                self._commercial_temporal_fixture(before, after, source_type, target_type)
+                self.output = self.root / ('dossier-' + label)
+                report = self.build(['web_dev.inscripcions'])
+                row = self.rows()[0]
+                self.assertEqual([item['column'] for item in row['changed_fields']], ['NOM', 'STAMP'])
+                self.assertNotIn('temporal_equivalent_fields', row)
+                self.assertNotIn('temporal_equivalent_fields', report['field_counts'])
+
+    def test_capture_with_only_temporal_equivalence_is_refused(self):
+        record = {'pk': ['ID'], 'columns': ['ID', 'STAMP'],
+                  'values': ['1', "'2026-01-02 12:34:56.000000'"], 'reason': 'changed_existing'}
+        current = {'ID': '1', 'STAMP': "'2026-01-02 12:34:56'"}
+        metadata = {'STAMP': {'DATA_TYPE': 'datetime', 'DATETIME_PRECISION': 6,
+                               'TEMPORAL_DECLARATION_VALID': True}}
+        with self.assertRaisesRegex(dossier.Stop, 'NO_DIVERGENT_FIELD'):
+            dossier._row('web_dev.inscripcions', record, current,
+                         {'STAMP': 'datetime'}, {'STAMP': 'datetime'}, metadata, metadata)
+
     def test_null_empty_zero_zero_date_and_absent_are_distinct(self):
         record = {'pk': ['ID'], 'columns': ['ID', 'A', 'B', 'C', 'D', 'E'],
                   'values': ['1', 'NULL', "''", '0', "'0000-00-00'", "'source'"],

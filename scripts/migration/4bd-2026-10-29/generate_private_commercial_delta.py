@@ -15,7 +15,8 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 import private_io
-from nonfiscal_batch_runner import decode_sql, administrative_shape, Stop as ScalarStop
+from nonfiscal_batch_runner import (decode_sql, contextual_date_match,
+                                   administrative_shape, Stop as ScalarStop)
 from sif_snapshot import open_sql
 
 HEADER = re.compile(r"^INSERT INTO `([^`]+)` \((.+)\) VALUES\s*$")
@@ -28,7 +29,11 @@ LEGACY_OUT_OF_SCOPE=frozenset({'intranet'})
 MAX_FIELD = 16 * 1024 * 1024
 ALLOWED = re.compile(r"[A-Za-z0-9_ ]{1,64}\Z")
 CREATE_TABLE = re.compile(r"^CREATE TABLE `([^`]+)` \(")
-COLUMN_TYPE = re.compile(r"^\s+`([^`]+)`\s+([A-Za-z]+)\b")
+COLUMN_TYPE = re.compile(r"^\s+`([^`]+)`\s+([A-Za-z]+)\b(.*)")
+TEMPORAL_PRECISION = re.compile(r"\(\s*([0-6])\s*\)(?=\s|,|$)")
+TEMPORAL_ATTRIBUTES = re.compile(
+    r"(?:NOT\s+NULL\b|NULL\b|DEFAULT\b|ON\s+UPDATE\b|COMMENT\b|"
+    r"PRIMARY\s+KEY\b|UNIQUE\b|INVISIBLE\b|VISIBLE\b|GENERATED\b|AS\b|,?$)", re.I)
 INTEGER_TYPES = frozenset({'tinyint','smallint','mediumint','int','integer','bigint'})
 TEXT_TYPES = frozenset({'char','varchar','tinytext','text','mediumtext','longtext'})
 INTEGER_LITERAL = re.compile(r"-?\d+\Z")
@@ -124,8 +129,13 @@ def sha256(path):
 def value_digest(record, cols):
     return hashlib.sha256("\x1f".join(record.get(c, "__COLUMN_ABSENT__") for c in cols).encode("utf-8")).hexdigest()
 
-def dump_column_types(path):
-    """Read only physical CREATE column types; never execute any dump SQL."""
+def dump_column_metadata(path):
+    """Read base types and declared temporal precision in the same CREATE pass.
+
+    A bare DATETIME/TIMESTAMP declares precision zero. An unrecognized argument
+    remains unknown; DATE has no fractional precision. No row value supplies
+    missing physical metadata.
+    """
     result={}; table=None
     with path.open('r',encoding='utf8',errors='strict') as stream:
         for line in stream:
@@ -134,9 +144,32 @@ def dump_column_types(path):
                 table=head.group(1);result[table]={}
             elif table is not None:
                 column=COLUMN_TYPE.match(line)
-                if column:result[table][column.group(1)]=column.group(2).lower()
+                if column:
+                    dtype=column.group(2).lower();suffix=column.group(3).strip()
+                    precision=None;valid=False
+                    if dtype in ('datetime','timestamp'):
+                        if suffix.startswith('('):
+                            declared=TEMPORAL_PRECISION.match(suffix)
+                            if declared and TEMPORAL_ATTRIBUTES.match(suffix[declared.end():].strip()):
+                                precision=int(declared.group(1));valid=True
+                        elif TEMPORAL_ATTRIBUTES.match(suffix):
+                            precision=0;valid=True
+                    elif dtype=='date':
+                        valid=TEMPORAL_ATTRIBUTES.match(suffix) is not None
+                    result[table][column.group(1)]={'DATA_TYPE':dtype,
+                        'DATETIME_PRECISION':precision,'TEMPORAL_DECLARATION_VALID':valid}
                 if line.rstrip().endswith(';'):table=None
     return result
+
+
+def _base_column_types(metadata):
+    return {table:{column:item['DATA_TYPE'] for column,item in columns.items()}
+            for table,columns in metadata.items()}
+
+
+def dump_column_types(path):
+    """Keep the existing base-type API for callers that need no precision."""
+    return _base_column_types(dump_column_metadata(path))
 
 
 class _ProjectionColumnSource:
@@ -173,7 +206,8 @@ def validate_dump_projection(path, required_columns=None):
     """
     required = {table: set(columns) for table, columns in (required_columns or {}).items()}
     metadata = _ProjectionColumnSource(path)
-    physical = dump_column_types(metadata)
+    column_metadata = dump_column_metadata(metadata)
+    physical = _base_column_types(column_metadata)
     for table, columns in required.items():
         if table not in physical or not columns.issubset(physical[table]):
             raise Stop('DUMP_PROJECTION_DDL_COVERAGE_INCOMPLETE')
@@ -184,7 +218,7 @@ def validate_dump_projection(path, required_columns=None):
             raise Stop('DUMP_PROJECTION_INSERT_HEADER_DIFFERS_FROM_DDL')
         if not required.get(table, set()).issubset(columns):
             raise Stop('DUMP_PROJECTION_INSERT_COLUMN_COVERAGE_INCOMPLETE')
-    return {'column_types': physical,
+    return {'column_types': physical, 'column_metadata': column_metadata,
             'required_column_coverage': {table: sorted(columns)
                                          for table, columns in sorted(required.items())}}
 
@@ -195,17 +229,43 @@ def checked_dump_rows(path, eligible, required_columns=None):
     with open_sql(path) as stream:
         yield from stream_dump_rows(stream, eligible)
 
-def records_match(source,current,columns,source_types,target_types):
+def _temporal_literals_match(before,after,source_metadata,target_metadata):
+    dtype=source_metadata.get('DATA_TYPE')
+    if dtype!=target_metadata.get('DATA_TYPE') or dtype not in ('date','datetime','timestamp'):
+        return False
+    for metadata in (source_metadata,target_metadata):
+        if metadata.get('TEMPORAL_DECLARATION_VALID') is not True:return False
+        if dtype!='date' and (type(metadata.get('DATETIME_PRECISION')) is not int or
+                             not 0<=metadata['DATETIME_PRECISION']<=6):
+            return False
+    try:
+        wanted,actual=decode_sql(before),decode_sql(after)
+    except ScalarStop:
+        return False
+    if not isinstance(wanted,str) or not isinstance(actual,str):return False
+    # Both physical precisions must represent both literals exactly. Reuse the
+    # runner's comparison, including its zero-date and text/date distinction.
+    return (contextual_date_match(actual,wanted,source_metadata) and
+            contextual_date_match(actual,wanted,target_metadata))
+
+
+def records_match(source,current,columns,source_types,target_types,
+                  source_metadata=None,target_metadata=None):
     """Compare conservatively after a physically declared int-to-text change.
 
     An integer column exported as 123 and its VARCHAR successor exported as
     '123' have the same projected value. A text value '00123' keeps its zeroes;
-    NULL, empty text and zero remain different. Other type changes stay review.
+    NULL, empty text and zero remain different. Same declared temporal types may
+    differ only in exact fractional padding supported by both precisions. The
+    second return value continues to mean integer-to-text projection only.
     """
     projected=False
     for column in columns:
         before,after=source[column],current[column]
         if before==after:continue
+        if _temporal_literals_match(before,after,(source_metadata or {}).get(column,{}),
+                                    (target_metadata or {}).get(column,{})):
+            continue
         if (source_types.get(column) in INTEGER_TYPES
                 and target_types.get(column) in TEXT_TYPES
                 and INTEGER_LITERAL.fullmatch(before)):
@@ -247,9 +307,11 @@ def build(source_path, web_path, admin_path, out, map_path, allow_zero_dates=Fal
     if len(selected) != sum(map(len, allowed.values())):
         raise Stop("Ambiguous target ownership")
     output = {}
-    source_types=dump_column_types(source_path)
-    target_types={'web_dev':dump_column_types(web_path),
-                  'gestio_dev':dump_column_types(admin_path)}
+    source_metadata=dump_column_metadata(source_path)
+    target_metadata={'web_dev':dump_column_metadata(web_path),
+                     'gestio_dev':dump_column_metadata(admin_path)}
+    source_types=_base_column_types(source_metadata)
+    target_types={db:_base_column_types(metadata) for db,metadata in target_metadata.items()}
     projected_matches=Counter()
     indexes = {table: {} for table in selected}
     destination_count=Counter()
@@ -296,7 +358,8 @@ def build(source_path, web_path, admin_path, out, map_path, allow_zero_dates=Fal
                 continue
             common = [col for col in record if col in current]
             matching,projected=records_match(record,current,common,
-                source_types.get(table,{}),target_types[db].get(table,{}))
+                source_types.get(table,{}),target_types[db].get(table,{}),
+                source_metadata.get(table,{}),target_metadata[db].get(table,{}))
             status = "matching" if matching else "changed_existing"
             if projected:projected_matches[db+"."+table]+=1
             stats[db + "." + table][status] += 1
@@ -346,7 +409,7 @@ def build(source_path, web_path, admin_path, out, map_path, allow_zero_dates=Fal
         "rows_missing": {db: sum(v["missing"] for name, v in stats.items()
                                 if name.startswith(db + ".")) for db in ("web_dev", "gestio_dev")},
         "rows_changed_existing_not_overwritten": sum(v["changed_existing"] for v in stats.values()),
-        "comparison_policy":"EXACT_LITERALS_OR_DECLARED_INTEGER_TO_TEXT_PROJECTION",
+        "comparison_policy":"EXACT_LITERALS_OR_DECLARED_INTEGER_TO_TEXT_OR_EXACT_TEMPORAL_EQUIVALENCE",
         "rows_same_after_integer_to_text_projection_by_table":dict(sorted(projected_matches.items())),
         "zero_date_review_count": sum(v["zero_date_review"] for v in stats.values()),
         "review_zero_dates": review,

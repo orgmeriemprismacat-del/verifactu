@@ -3938,3 +3938,11 @@ vinculació dels productes des del retorn de cada etapa; conserva els assajos
 RED i consolida selectivament els dos guards UC010 del tall43d. Mateixos
 148 SQL, MigrationRunner i ledger. Perfil UC011 seleccionat intacte;
 cap SQL real, importació, permisos, activació, desplegament o merge.
+
+## 2026-10-30 · EXEC-MIGRACIO-EQUIVALENCIA-TEMPORAL-CONCILIACIO-2026-10-30-29
+
+[Continuació tècnica: equivalència temporal en la conciliació de còpies](EXEC-MIGRACIO-EQUIVALENCIA-TEMPORAL-CONCILIACIO-2026-10-30-29.md).
+«Continua» després de facec52d. Reutilitza el comparador temporal existent amb
+tipus i precisions declarats als dos extrems, també per a files preexistents.
+No normalitza text, perd microsegons o resol divergències reals. Mateixos
+148 SQL, MigrationRunner i ledger; cap SQL real, writer fiscal, activació o merge.

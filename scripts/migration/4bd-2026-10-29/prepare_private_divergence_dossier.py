@@ -107,16 +107,20 @@ def _cell(raw=None, *, absent=False, redacted=False):
     return {'state': 'NULL' if raw == 'NULL' else 'SQL_LITERAL', 'sql_literal': raw}
 
 
-def _row(name, record, current, source_types, target_types):
+def _row(name, record, current, source_types, target_types,
+         source_metadata=None, target_metadata=None):
     schema, _ = name.split('.', 1)
     projected = dict(zip(record['columns'], record['values']))
     _key(schema, projected, record['pk'])
-    changed, equivalent = [], []
+    changed, equivalent, temporal_equivalent = [], [], []
     for column, before in projected.items():
         absent = column not in current
         after = None if absent else current[column]
         if not absent and before == after:
             continue
+        temporal = (not absent and commercial._temporal_literals_match(
+            before, after, (source_metadata or {}).get(column, {}),
+            (target_metadata or {}).get(column, {})))
         normalized = False
         if not absent and schema != 'intra_dev':
             same, normalized = commercial.records_match(projected, current, [column],
@@ -129,15 +133,16 @@ def _row(name, record, current, source_types, target_types):
         item = {
             'column': column,
             'source_type': source_types.get(column), 'target_type': target_types.get(column),
-            'comparison': ('APPROVED_INTEGER_TO_TEXT_PROJECTION' if same else
+            'comparison': ('EXACT_TEMPORAL_EQUIVALENCE' if temporal else
+                           'APPROVED_INTEGER_TO_TEXT_PROJECTION' if same else
                            'TARGET_COLUMN_ABSENT' if absent else 'DIVERGENT_LITERAL_OR_TYPE'),
             'source_projected': _cell(before, redacted=redacted),
             'initial_target': _cell(after, absent=absent, redacted=redacted),
         }
-        (equivalent if same else changed).append(item)
+        (temporal_equivalent if temporal else equivalent if same else changed).append(item)
     if not changed:
         raise Stop('DOSSIER_CAPTURE_HAS_NO_DIVERGENT_FIELD')
-    return {
+    row = {
         'table': name,
         'primary_key': {column: projected[column] for column in record['pk']},
         'initial_classification_reason': record['reason'],
@@ -148,6 +153,9 @@ def _row(name, record, current, source_types, target_types):
         'material_owner_decision_pending': True,
         'approval_or_resolution_record': False,
     }
+    if temporal_equivalent:
+        row['temporal_equivalent_fields'] = temporal_equivalent
+    return row
 
 
 def _guard(document, paths, manifest, implementation):
@@ -180,13 +188,19 @@ def build(bundle, inputs, only_tables, out_private):
     manifest = conflicts._file(Path(bundle) / 'manifest.json')
     _guard(document, paths, manifest, implementation)
     initial_rows = _target_rows(paths, expected)
-    source_types = {
-        'web_dev': commercial.dump_column_types(paths['legacy_gestio']),
-        'gestio_dev': commercial.dump_column_types(paths['legacy_gestio']),
-        'intra_dev': commercial.dump_column_types(paths['intranet_original']),
+    legacy_metadata = commercial.dump_column_metadata(paths['legacy_gestio'])
+    internal_metadata = commercial.dump_column_metadata(paths['intranet_original'])
+    source_metadata = {
+        'web_dev': legacy_metadata,
+        'gestio_dev': legacy_metadata,
+        'intra_dev': internal_metadata,
     }
-    target_types = {schema: commercial.dump_column_types(paths[schema])
+    target_metadata = {schema: commercial.dump_column_metadata(paths[schema])
                     for schema in ('web_dev', 'gestio_dev', 'intra_dev')}
+    source_types = {schema: commercial._base_column_types(metadata)
+                    for schema, metadata in source_metadata.items()}
+    target_types = {schema: commercial._base_column_types(metadata)
+                    for schema, metadata in target_metadata.items()}
     rows = []
     counts = Counter()
     by_table = {}
@@ -197,10 +211,13 @@ def build(bundle, inputs, only_tables, out_private):
             projected = dict(zip(record['columns'], record['values']))
             key = _key(schema, projected, record['pk'])
             row = _row(name, record, initial_rows[name][key],
-                       source_types[schema].get(table, {}), target_types[schema].get(table, {}))
+                       source_types[schema].get(table, {}), target_types[schema].get(table, {}),
+                       source_metadata[schema].get(table, {}), target_metadata[schema].get(table, {}))
             rows.append(row)
             counts['changed_fields'] += len(row['changed_fields'])
             counts['approved_projection_fields'] += len(row['approved_projection_fields'])
+            if row.get('temporal_equivalent_fields'):
+                counts['temporal_equivalent_fields'] += len(row['temporal_equivalent_fields'])
             counts['redacted_changed_fields'] += sum(
                 item['source_projected'].get('redacted', False) for item in row['changed_fields'])
             counts['missing_target_columns'] += sum(

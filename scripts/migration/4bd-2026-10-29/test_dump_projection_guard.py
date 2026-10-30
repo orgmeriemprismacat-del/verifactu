@@ -78,6 +78,27 @@ class DumpProjectionGuard(unittest.TestCase):
         with self.assertRaisesRegex(dump.Stop, 'INSERT_TABLE_WITHOUT_DDL'):
             list(dump.checked_dump_rows(path, {'selected'}))
 
+    def test_temporal_metadata_and_base_types_share_the_projection_pass(self):
+        declarations = {'BARE': 'datetime', 'STAMP': 'timestamp(3)', 'DAY': 'date',
+                        'SPACED': 'DATETIME ( 6 )', 'TEXT_DATE': 'varchar(40)',
+                        'BAD_RANGE': 'datetime(8)', 'BAD_SPACED': 'datetime (8)',
+                        'BAD_ARGS': 'timestamp(6,2)', 'BAD_SUFFIX': 'datetime(6)junk'}
+        path = self.case('CREATE TABLE `selected` (\n' + ',\n'.join(
+            '  `' + name + '` ' + dtype + ' NULL' for name, dtype in declarations.items()) + '\n);\n')
+        result = dump.validate_dump_projection(path, {'selected': declarations})
+        metadata = result['column_metadata']['selected']
+        self.assertEqual(dump.dump_column_types(path), result['column_types'])
+        self.assertEqual(result['column_types']['selected']['STAMP'], 'timestamp')
+        self.assertEqual(metadata['BARE']['DATETIME_PRECISION'], 0)
+        self.assertEqual(metadata['STAMP']['DATETIME_PRECISION'], 3)
+        self.assertEqual(metadata['SPACED']['DATETIME_PRECISION'], 6)
+        self.assertIsNone(metadata['DAY']['DATETIME_PRECISION'])
+        self.assertTrue(metadata['DAY']['TEMPORAL_DECLARATION_VALID'])
+        for name in ('TEXT_DATE', 'BAD_RANGE', 'BAD_SPACED', 'BAD_ARGS', 'BAD_SUFFIX'):
+            with self.subTest(column=name):
+                self.assertIsNone(metadata[name]['DATETIME_PRECISION'])
+                self.assertFalse(metadata[name]['TEMPORAL_DECLARATION_VALID'])
+
 
 if __name__ == '__main__':
     unittest.main()
