@@ -249,12 +249,39 @@ final class HistoricalInvoiceLegacyCoveragePreflight
             && $inspection['blocking_count'] === 0
             && is_array($inspection['blocking_group_counts'] ?? null)
             && $inspection['blocking_group_counts'] !== []
+            // An incomplete set of zero-valued checks is not approval.
+            && self::hasAllBlockingGroups($inspection['blocking_group_counts'])
             && array_reduce(
                 $inspection['blocking_group_counts'],
                 static fn (bool $ok, mixed $value): bool =>
                     $ok && is_int($value) && $value === 0,
                 true
             );
+    }
+
+    /** A truncated preflight result can never authorize an import. */
+    private static function hasAllBlockingGroups(array $counts): bool
+    {
+        foreach ([
+            'invalid_source_id',
+            'invalid_relation_type',
+            'noncanonical_historical_relation_tokens',
+            'noncanonical_historical_line_tokens',
+            'historical_line_source_mismatch_present',
+            'historical_r_without_lineage_present',
+            'historical_r_lineage_inconsistent_present',
+            'nonhistorical_target',
+            'historic_invoice_missing_legacy_origin',
+            'duplicate_relation_rows',
+            'origin_multiple_invoices',
+            'invoice_multiple_origins',
+            'idempotency_multiple_origins',
+            'unclaimed_legacy_sources',
+            'claim_relation_or_payload_mismatch',
+        ] as $name) {
+            if (!array_key_exists($name, $counts)) return false;
+        }
+        return true;
     }
 
     private function tableExists(\PDO $db, string $table): bool
