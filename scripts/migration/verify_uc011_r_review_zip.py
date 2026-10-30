@@ -126,6 +126,8 @@ def inspect_bytes(raw_zip: bytes) -> dict[str, object]:
         count = int(row['candidate_original_count']) if POSITIVE.fullmatch(row['candidate_original_count']) else 0
         require(1 <= count <= 20 and len(ids) == len(uuids) == len(numbers) == count
                 and len(set(ids)) == count
+                and len([x for x in uuids if x]) == len({x for x in uuids if x})
+                and len([x for x in numbers if x]) == len({x for x in numbers if x})
                 and all(POSITIVE.fullmatch(x) for x in ids)
                 and row['legacy_rectification_id'] not in ids)
         if status == STATES[0]:
