@@ -1,0 +1,50 @@
+{
+  "uc": "UC-011",
+  "date": "2026-10-30",
+  "status": "DRAFT_NO_GO",
+  "R_literal_lineage": {
+    "owner_preflight_blob": "1fc98a47bff97feb6bc70b4ca1911499dab808f6",
+    "integration_preflight_blob": "4876749605d16e6d426552eebd28242b7e25c9c0",
+    "owner_fake_pdo_runner_blob": "0c2cc5912bbec0409c8afe4ca329874819ef3c8a",
+    "integration_fake_pdo_runner_blob": "68d074800fe91daebbbe9e36f22f6845c8eaef35",
+    "fake_pdo_defined_cases_owner": 42,
+    "fake_pdo_defined_cases_integration": 43,
+    "fake_pdo_full_php_executed": false,
+    "sql_predicates_and_readiness_identical_between_branches": true,
+    "new_literal_uuid_checks": 3
+  },
+  "R_sqlite_synthetic": {
+    "test_blob_sha": "eaea11a3b42877e90573a902aa1acbfb0d83114d",
+    "passed": 5,
+    "failed": 0,
+    "execution": "python sqlite3 NOCASE/BLOB in memory",
+    "mysql8_executed": false,
+    "R_multi_original_preserved": true
+  },
+  "R_mysql_lab": {
+    "runner_blob": "cb73540b87dd78ffb65d12dd9df760388a2895f1",
+    "additional_cases_defined": 2,
+    "executed": false,
+    "requires_isolated_mysql_8_0_40": true
+  },
+  "read_only_audit_sql": {
+    "blob": "pending lookup",
+    "path": "sif/database/diagnostics/2026_10_30_uc011_rectification_uuid_literal_readonly.sql",
+    "executed": false
+  },
+  "C24_handoff": {
+    "structural_commit": "fdf9a418182026cfaec9068f500115f749d0e21c",
+    "contract_blob": "214ad0aad4ae1c0950d347000f68f5536ad198ff",
+    "owner_source_pins_checked": 9,
+    "owner_source_pins_matching": 9,
+    "nonascii_dni_rows_review": 5,
+    "dni_whitespace_case_review": 1,
+    "accepted_owner_manifest": false,
+    "owner_invocation": false,
+    "migration_applied": false
+  },
+  "real_sql_writes": 0,
+  "ftp": false,
+  "aeat": false,
+  "production_authorized": false
+}
