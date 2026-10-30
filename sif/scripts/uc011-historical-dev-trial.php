@@ -25,6 +25,7 @@ use Prisma\Sif\Service\HistoricalInvoiceLegacyPayloadAdapter;
 use Prisma\Sif\Service\HistoricalInvoiceLegacyCoveragePreflight;
 use Prisma\Sif\Service\HistoricalInvoiceMigrationService;
 use Prisma\Sif\Service\HistoricalInvoicePayloadBuilder;
+use Prisma\Sif\Service\HistoricalInvoiceStrictCount;
 use Prisma\Sif\Service\HistoricalInvoicePrivateInputGuard;
 
 const TRIAL_ACK = 'IMPORT_HISTORICAL_ONLY_TO_SIF_DEV';
@@ -160,7 +161,9 @@ try {
     $summary = [];
     foreach ($items as $item) {
         $id = $item['legacy_id'];
-        $sourceInvoice->execute([$id]);
+        if (!$sourceInvoice instanceof \PDOStatement || $sourceInvoice->execute([$id]) !== true) {
+            throw new RuntimeException('UC011_SOURCE_READ_UNAVAILABLE');
+        }
         $invoice = $sourceInvoice->fetch(PDO::FETCH_ASSOC);
         if (!is_array($invoice)) {
             throw new RuntimeException('LEGACY_INVOICE_NOT_FOUND');
@@ -175,8 +178,14 @@ try {
              WHERE r.SOURCE_TYPE = 'HISTORIC_WEB_FACTURES'
                AND r.RELATION_TYPE = 'HISTORIC_LINK' AND r.SOURCE_ID = ?"
         );
-        $existingByOrigin->execute([$id]);
+        if (!$existingByOrigin instanceof \PDOStatement
+            || $existingByOrigin->execute([$id]) !== true) {
+            throw new RuntimeException('UC011_ORIGIN_READ_UNAVAILABLE');
+        }
         $originMatches = $existingByOrigin->fetchAll(PDO::FETCH_ASSOC);
+        if (!is_array($originMatches)) {
+            throw new RuntimeException('UC011_ORIGIN_READ_UNAVAILABLE');
+        }
         if (count($originMatches) > 1) {
             throw new RuntimeException('AMBIGUOUS_HISTORICAL_SOURCE_UUID');
         }
@@ -197,18 +206,23 @@ try {
             continue;
         }
 
-        $sourceRelations->execute([
+        if (!$sourceRelations instanceof \PDOStatement || $sourceRelations->execute([
             $invoice['tipus'], $invoice['any'],
             $invoice['ordre'], $invoice['entitat'],
-        ]);
+        ]) !== true) {
+            throw new RuntimeException('UC011_SOURCE_RELATIONS_UNAVAILABLE');
+        }
         $links = $sourceRelations->fetchAll(PDO::FETCH_ASSOC);
+        if (!is_array($links)) {
+            throw new RuntimeException('UC011_SOURCE_RELATIONS_UNAVAILABLE');
+        }
 
         // A copied invoice that shares a visible number or legacy series
         // with another source record is not safe to import without review.
-        $conflictingLegacy->execute([
+        // A failed SELECT COUNT(*) is UNKNOWN, never a clean zero.
+        if (HistoricalInvoiceStrictCount::query($conflictingLegacy, [
             $id, $invoice['num'], $invoice['tipus'], $invoice['any'], $invoice['ordre'],
-        ]);
-        if ((int) $conflictingLegacy->fetchColumn() !== 0) {
+        ]) !== 0) {
             throw new RuntimeException('AMBIGUOUS_LEGACY_NUMBER');
         }
 
@@ -227,11 +241,10 @@ try {
             'SELECT COUNT(*) FROM factura WHERE IDEMPOTENCY_KEY = ? '
             . 'OR NUM_VISIBLE = ? OR (TIPUS_SERIE = ? AND ANY_FACT = ? AND NUM_SEQ = ?)'
         );
-        $present->execute([
+        $alreadyPresent = HistoricalInvoiceStrictCount::query($present, [
             $payload['idempotency_key'], $payload['num_visible'],
             $payload['series'], $payload['year'], $payload['num_seq'],
-        ]);
-        $alreadyPresent = (int) $present->fetchColumn() > 0;
+        ]) > 0;
 
         $status = [
             'legacy_invoice_id' => $id,
@@ -250,7 +263,9 @@ try {
                 'SELECT ESTAT_FACTURA, ESTAT_AEAT, SOURCE_CHANNEL '
                 . 'FROM factura WHERE UUID_FACTURA = ?'
             );
-            $check->execute([$uuid]);
+            if (!$check instanceof \PDOStatement || $check->execute([$uuid]) !== true) {
+                throw new RuntimeException('UC011_POSTFLIGHT_STATUS_UNAVAILABLE');
+            }
             $stored = $check->fetch(PDO::FETCH_ASSOC);
             if (!is_array($stored) || ($stored['ESTAT_FACTURA'] ?? null) !== 'HISTORICAL'
                 || ($stored['ESTAT_AEAT'] ?? null) !== 'NO_VERIFACTU'
@@ -260,8 +275,7 @@ try {
 
             foreach (['factura_registres', 'fiscal_queue'] as $table) {
                 $q = $sif->prepare("SELECT COUNT(*) FROM {$table} WHERE UUID_FACTURA = ?");
-                $q->execute([$uuid]);
-                if ((int) $q->fetchColumn() !== 0) {
+                if (HistoricalInvoiceStrictCount::query($q, [$uuid]) !== 0) {
                     throw new RuntimeException('POSTFLIGHT_UNEXPECTED_FISCAL_ACTIVITY');
                 }
             }
