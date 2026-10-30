@@ -1,0 +1,56 @@
+# EXEC-WEB-DEV-CONFIGURACIO-PRIVADA-2026-10-30-01 — arrencada PHP amb INI privat
+
+**Data:** 30/10/2026. **Tipus:** concreció tècnica de configuració dins l'encàrrec
+de completar WEB-DEV; implementació preparada i en revisió, sense desplegament.
+**Fonts comunicades per la responsable:** WEB-DEV ja pujada al hosting;
+«es que el runtime-secrets.ini no esta be», «El de WEB-DEV» i
+«Només l’he pujat a private/config/». Confirma el DocumentRoot
+`/furanet/sites/web-dev.prisma.cat/web/htdocs/public`.
+**Antecedent:** [DEC-WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30-01](DEC-WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30-01.md).
+
+## Problema i abast de la correcció
+
+El codi WEB llegeix variables del procés amb `getenv()` i no consumeix un INI
+només perquè el fitxer existeixi. PAY té un carregador propi limitat a `SIF_*`.
+Els GET de diagnòstic acrediten el codi WEB comprovat i el bloqueig del preflight
+abans de BD; no acrediten la sintaxi, valors o permisos de l'INI real.
+
+Es prepara una configuració explícita de PHP `auto_prepend_file`, amb bootstrap
+privat només de WEB-DEV i INI germà. Es conserva el contracte `getenv()` de les
+aplicacions, sense afegir un autoload implícit a `PrismaWebLayout`, sense reutilitzar
+el carregador PAY i sense carregar fitxers privats d'altres entorns.
+
+Només s'importen set claus de configuració bàsica: `SIF_ENV`, `WEB_DB_HOST`,
+`WEB_DB_PORT`, `WEB_DB_NAME`, `WEB_DB_USER`, `WEB_DB_PASSWORD` i
+`WEB_DEV_PREFLIGHT_TOKEN`. El conjunt efectiu es valida abans d'importar-lo;
+variables ja configurades al procés tenen prioritat. El host, l'entorn i la BD
+han de ser els de WEB-DEV. El path privat queda fora del DocumentRoot real.
+Les credencials no es versionen ni es mostren en errors o logs.
+
+Aquesta concreció no aprova cap activació comercial, SMTP, Redsys, fiscalitat,
+AEAT o canvi de flags. No s'importen aquests camps del fitxer. No s'ha llegit
+l'INI del hosting ni s'ha executat el POST amb consultes SQL. La instal·lació
+efectiva per l'operadora i la validació al hosting continuen separades.
+
+## Alternatives i recursos nous
+
+La configuració directa de les variables al panell PHP continua sent compatible.
+Es prepara la via d'INI perquè la responsable ja disposa d'aquest fitxer privat
+i encara no l'ha connectat a PHP. Es descarten el trasllat de secrets a public,
+un import indiscriminat de flags i modificar/reinstal·lar SIF per resoldre WEB.
+
+`main@92f6d7568` incorpora recursos i generadors PHP fora del paquet prèviament
+revisat. Es bloquegen per HTTP els generadors que escriuen sitemaps i els PHP
+de fonts; no s'executen, no es promocionen automàticament al manifest ni es
+transformen en endpoints de diagnòstic. Fonts binaris i sitemaps XML es conserven.
+
+## Traçabilitat i estats
+
+[Procediment i ubicacions exactes](../../documentacio/07-operacio-i-desplegaments/WEB-DEV-INI-PRIVAT-PHP-2026-10-30.md).
+Fonts i exemples: `web/config/hosting/`. Proves offline amb credencials sintètiques,
+PHP-CGI i Apache; resultats i hashes s'adjunten a l'evidència del mateix canvi.
+
+**DOCUMENTAT / IMPLEMENTAT / PROVAT LOCALMENT:** segons el commit i els informes
+corresponents, sense atribuir resultats abans d'executar-los.
+**VERIFICAT HOSTING / DESPLEGAT:** no. **FUSIONAT A MAIN:** independent del canvi
+anterior #1439; aquesta correcció té la seva pròpia revisió.

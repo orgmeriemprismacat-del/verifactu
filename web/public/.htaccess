@@ -25,6 +25,10 @@ RewriteRule ^js1619773569/pay-(?:course|group|pack|recipient)-return\.js(?:/|$) 
 # mailing administration, preferences, logs, uploads and subscriber exports do not.
 # Keep PATH_INFO closed rather than treating it as another confirmation URL.
 RewriteRule ^mailing(?:$|/(?!subscripcio\.php$)) - [R=404,END,NC]
+# Imported sitemap generators are operator code, never public HTTP handlers.
+# Generated XML sitemaps and static font assets remain available.
+RewriteRule ^sitemap-generator(?:/|%2f|$) - [R=404,END,NC]
+RewriteRule ^fonts(?:/|%2f).*\.(?:php[0-9]*|php-s|phtml?|pht|phar|phps|inc)(?:[./]|%2f|$) - [R=404,END,NC]
 # Discount certificates and enrollment evidence are never public downloads.
 RewriteRule ^ajax/(?:carnets|resguards)(?:/|$) - [R=403,END,NC]
 # Retired adapter URL remains denied after the physical migration.

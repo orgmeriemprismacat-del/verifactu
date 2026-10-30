@@ -1,0 +1,264 @@
+{
+  "ok": true,
+  "scope": "EXPLICIT_WEB_DEV_PRIVATE_INI_STARTUP_CONFIGURATION_ONLY",
+  "generatedAt": "2026-10-30T14:22:12.425961+01:00",
+  "baseCommit": "92f6d7568dc2afb5711e8a94b2ddda0509c1c907",
+  "confirmedPublicDocumentRoot": "/furanet/sites/web-dev.prisma.cat/web/htdocs/public",
+  "privateBootstrap": "/furanet/sites/web-dev.prisma.cat/web/htdocs/private/config/web-runtime-bootstrap.php",
+  "privateIni": "/furanet/sites/web-dev.prisma.cat/web/htdocs/private/config/runtime-secrets.ini",
+  "applicationGetenvContractUnchanged": true,
+  "noApplicationOrPayIniAutoloaderAdded": true,
+  "phpStartupMechanism": "Explicit public/.user.ini auto_prepend_file; CGI/FPM only",
+  "privateAllowedKeys": [
+    "SIF_ENV",
+    "WEB_DB_HOST",
+    "WEB_DB_PORT",
+    "WEB_DB_NAME",
+    "WEB_DB_USER",
+    "WEB_DB_PASSWORD",
+    "WEB_DEV_PREFLIGHT_TOKEN"
+  ],
+  "existingProcessEnvironmentPrecedence": true,
+  "importsActivationFlagsOrSmtpOrRedsys": false,
+  "unit": {
+    "scope": "ACTUAL_WEB_DEV_PRIVATE_RUNTIME_BOOTSTRAP_WITH_SYNTHETIC_INI",
+    "php": "8.4.27",
+    "passed": 455,
+    "total": 455,
+    "failed": [],
+    "failureDetails": [],
+    "realSecretsRead": false,
+    "databaseExecuted": false,
+    "mailExecuted": false,
+    "networkExecuted": false
+  },
+  "cgi": {
+    "scope": "ACTUAL_PHP_CGI_USER_INI_AUTO_PREPEND_SYNTHETIC_PRIVATE_CONFIG",
+    "passed": 117,
+    "failed": 0,
+    "requests": 20,
+    "image": "verifactu-apache-tests:20261030",
+    "imageId": "sha256:52489eaa405383532f19b696a6a134158965674f7a2880dec895ab09359ddc20",
+    "php": "8.4.27",
+    "bootstrapSha256": "2126be5166f9501602f65a547060702687ded74118a735a1e29dcd1aa64dbd21",
+    "userIniTemplateSha256": "48b8b51fefd2cdf0e0c3d00df687511a2b8716bcea47c37eb063fe23c6f0c100",
+    "testSha256": "d51ae5eb8751c7e9fc32502f50489ee482436fd4dda2d9a1f8788f29346ce518",
+    "actualUserIniMechanism": true,
+    "manualBootstrapRequire": false,
+    "displayErrorsEnabled": true,
+    "logErrorsEnabled": true,
+    "errorLog": "captured CGI stderr",
+    "realDatabase": false,
+    "smtp": false,
+    "externalNetwork": false,
+    "hostingVerified": false,
+    "fixtureBoundary": "Only synthetic private configuration, actual bootstrap, .user.ini template, PrismaWebLayout and actual GET preflight entrypoint copied into disposable Docker container. No DB adapters or actual hosting configuration copied.",
+    "networkMode": "none",
+    "sourceDeploymentPrefixReplacedForFixtureOnly": true,
+    "controlWithoutUserIniDoesNotImport": true,
+    "rootAndAjaxDiscoverSamePublicUserIni": true,
+    "actualPreflightGetReachesTokenForm": true,
+    "explicitEmptyOsEnvironmentValidated": true,
+    "existingProcessFlagsPreserved": true
+  },
+  "independentReview": {
+    "schemaVersion": 1,
+    "generatedAtUtc": "2026-10-30T13:19:16Z",
+    "reviewer": "/root/flows_review",
+    "baseCommit": "92f6d7568dc2afb5711e8a94b2ddda0509c1c907",
+    "scope": "Independent source review and actual PHP-CGI integration for explicit private WEB-DEV startup configuration template. No hosting installation performed.",
+    "verdict": {
+      "blockingFindings": [],
+      "sourceAndOfflineScope": "READY_FOR_REVIEW",
+      "hostingReadinessAsserted": false
+    },
+    "sourceSha256": {
+      "web/config/hosting/web-dev-runtime-bootstrap.php": "2126be5166f9501602f65a547060702687ded74118a735a1e29dcd1aa64dbd21",
+      "web/config/hosting/web-dev-runtime-secrets.example.ini": "3f5aca3a164f47f62d4a49da0969db86a9afdaa8bc16c9b9333e271df4dd9385",
+      "web/config/hosting/web-dev.user.ini.example": "48b8b51fefd2cdf0e0c3d00df687511a2b8716bcea47c37eb063fe23c6f0c100",
+      "web/tests/web-dev-private-runtime-bootstrap-no-db.php": "44f9cbe7ae495cbcac52443e90f931cdb3d2924342e110e6ab4a8488f0789050",
+      "web/tests/web-dev-private-runtime-bootstrap-cgi-no-db.cjs": "d51ae5eb8751c7e9fc32502f50489ee482436fd4dda2d9a1f8788f29346ce518",
+      "sif/config/load-runtime-secrets.php": "a886620fd3c90fa02d6595629dad7b3d119d9fe8473be576abf8b72d2236eb9d",
+      "web/app/PrismaWebLayout.php": "fdc6ecc09a7b0dfb10c903e743e0f3297214fd535c27b8175ba2d719dcc1d6e3"
+    },
+    "contract": {
+      "deployedBootstrap": "htdocs/private/config/web-runtime-bootstrap.php",
+      "deployedIni": "htdocs/private/config/runtime-secrets.ini",
+      "publicUserIni": "htdocs/public/.user.ini",
+      "confirmedAutoPrependPath": "/furanet/sites/web-dev.prisma.cat/web/htdocs/private/config/web-runtime-bootstrap.php",
+      "allowedKeys": [
+        "SIF_ENV",
+        "WEB_DB_HOST",
+        "WEB_DB_PORT",
+        "WEB_DB_NAME",
+        "WEB_DB_USER",
+        "WEB_DB_PASSWORD",
+        "WEB_DEV_PREFLIGHT_TOKEN"
+      ],
+      "environment": "development",
+      "databaseName": "web_dev",
+      "trustedHttpHosts": [
+        "web-dev.prisma.cat",
+        "web-dev.prisma.cat:443"
+      ],
+      "hostCaseInsensitive": true,
+      "actualDocumentRootMustEqualCanonicalHtdocsPublic": true,
+      "privateBootstrapFilenameEnforced": true,
+      "cliWithoutHttpContextReturnsUnchanged": true,
+      "existingProcessValuesHavePrecedence": true,
+      "explicitEmptyProcessValuesDoNotFallBack": true,
+      "validationPrecedesEnvironmentImport": true,
+      "unknownIniKeysRejected": true,
+      "duplicateKeysSectionsArraysRejected": true,
+      "fileSizeLimitBytes": 32768,
+      "noIniExpansion": "INI_SCANNER_RAW keeps interpolation syntax literal.",
+      "portDefaultOnlyWhenUnset": "3306",
+      "templatePlaceholdersRejected": true,
+      "publicFailure": "HTTP503; bounded X-Prisma-Runtime-Error constant; generic Catalan body; no INI value or private path",
+      "permissions": "Canonical nonsymlink htdocs/public/private/config directories reject group/other write. Bootstrap is regular single-link with no group/other write. INI is regular single-link with no group/other permissions; opened inode/device/mode/link count are rechecked.",
+      "importedSmtpOrPaymentFlags": false,
+      "payLoaderChanged": false,
+      "applicationGetenvContractChanged": false
+    },
+    "findingsFixed": [
+      {
+        "id": "web-config-not-loaded",
+        "detail": "Existing WEB getenv consumers never read PAY runtime-secrets.ini. The explicit private auto_prepend bridges only the seven WEB startup keys without adding an implicit application include or changing PAY."
+      },
+      {
+        "id": "empty-password",
+        "detail": "Initial source accepted an empty password. Final source rejects it, including when an explicitly empty process value takes precedence; no silent INI fallback."
+      },
+      {
+        "id": "placeholder-token",
+        "detail": "Predictable exact source example placeholders, including the long token marker, are rejected."
+      },
+      {
+        "id": "private-location",
+        "detail": "Canonical layout, exact deployed basename, real actual DocumentRoot and regular-file checks protect against public/misdirected/symlinked configuration."
+      },
+      {
+        "id": "atomic-configuration",
+        "detail": "All effective configuration is validated before the first putenv. An import failure unsets only previously absent keys; existing environment remains authoritative."
+      }
+    ],
+    "independentValidation": {
+      "unit": {
+        "command": "/workspace/cloud-setup/bin/php web/tests/web-dev-private-runtime-bootstrap-no-db.php",
+        "php": "8.4.27",
+        "passed": 455,
+        "total": 455,
+        "failed": [],
+        "realSecretsRead": false,
+        "databaseExecuted": false,
+        "mailExecuted": false,
+        "networkExecuted": false
+      },
+      "cgi": {
+        "scope": "ACTUAL_PHP_CGI_USER_INI_AUTO_PREPEND_SYNTHETIC_PRIVATE_CONFIG",
+        "passed": 117,
+        "failed": 0,
+        "requests": 20,
+        "image": "verifactu-apache-tests:20261030",
+        "imageId": "sha256:52489eaa405383532f19b696a6a134158965674f7a2880dec895ab09359ddc20",
+        "php": "8.4.27",
+        "bootstrapSha256": "2126be5166f9501602f65a547060702687ded74118a735a1e29dcd1aa64dbd21",
+        "userIniTemplateSha256": "48b8b51fefd2cdf0e0c3d00df687511a2b8716bcea47c37eb063fe23c6f0c100",
+        "testSha256": "d51ae5eb8751c7e9fc32502f50489ee482436fd4dda2d9a1f8788f29346ce518",
+        "actualUserIniMechanism": true,
+        "manualBootstrapRequire": false,
+        "displayErrorsEnabled": true,
+        "logErrorsEnabled": true,
+        "errorLog": "captured CGI stderr",
+        "realDatabase": false,
+        "smtp": false,
+        "externalNetwork": false,
+        "hostingVerified": false,
+        "fixtureBoundary": "Only synthetic private configuration, actual bootstrap, .user.ini template, PrismaWebLayout and actual GET preflight entrypoint copied into disposable Docker container. No DB adapters or actual hosting configuration copied.",
+        "networkMode": "none",
+        "sourceDeploymentPrefixReplacedForFixtureOnly": true,
+        "controlWithoutUserIniDoesNotImport": true,
+        "rootAndAjaxDiscoverSamePublicUserIni": true,
+        "actualPreflightGetReachesTokenForm": true,
+        "explicitEmptyOsEnvironmentValidated": true,
+        "existingProcessFlagsPreserved": true
+      },
+      "diffCheck": "PASS",
+      "runtimeSourceDiffAgainstBase": {
+        "webAppChanged": false,
+        "webVendorChanged": false,
+        "payLoaderChanged": false,
+        "webPublicChanges": [
+          "web/public/.htaccess"
+        ],
+        "publicChangeOwner": "/root/flows_packaging; independent deny rules for newly supplied generators/font code, separate from bootstrap implementation"
+      }
+    },
+    "integrationCoverage": [
+      "Control without .user.ini leaves environment absent, proving success depends on actual per-directory INI discovery.",
+      "Root and nested ajax scripts run under cgi-fcgi with the same public/.user.ini; there is no -d auto_prepend_file override or manual require.",
+      "Actual preflight GET reaches its token form using the imported environment, without copying any DB adapter or executing SQL.",
+      "Missing/malformed INI, wrong environment/database, empty password, short token, unsafe actual DocumentRoot, contradictory or empty process settings and public-target symlink all return503 before the synthetic handler.",
+      "Wrong PAY host cannot consume the WEB bootstrap.",
+      "Existing process WEB values win, unrelated existing flags remain unchanged, and INI SMTP/payment flag injection is refused.",
+      "PHP display_errors and log_errors enabled: malformed/private error cases emit no warning, private path or synthetic secret marker to response or captured stderr."
+    ],
+    "importantLimits": [
+      "Local PHP-CGI proves .user.ini mechanism for this SAPI, not that the hosting PHP/FPM configuration enables it or has refreshed its user_ini cache.",
+      "Only startup environment binding is prepared. The user installs the private files and merges the one auto_prepend directive into the existing public/.user.ini.",
+      "Existing application decisions tied to SIF_ENV remain in force; this template does not import or redefine SMTP, fiscal, Redsys, newsletter or other activation policy.",
+      "No live INI, hosting credential, subscriber data, SQL, SMTP, payment, AEAT, remote HTTP request, deployment or configuration mutation was accessed or executed by this review.",
+      "The actual authenticated preflight POST still performs read-only MySQL connectivity and SELECT checks; the CGI test exercises GET only."
+    ]
+  },
+  "apacheGuard": {
+    "ok": true,
+    "scope": "LOCAL_PUBLIC_GENERATOR_FONT_PHP_HTTP_QUARANTINE_ONLY",
+    "baseCommit": "92f6d7568dc2afb5711e8a94b2ddda0509c1c907",
+    "sourceWorkingTreeModified": true,
+    "modifiedOwnedFiles": [
+      "web/public/.htaccess",
+      "web/tests/public-htaccess-docroot-no-db.cjs",
+      "web/tests/public-htaccess-apache-no-db.cjs"
+    ],
+    "htaccessSha256": "6102389a6a8767d9b8d0bc43eea387d479f2932645a6d6e5ad080408d18aefd8",
+    "staticAssertions": 58,
+    "apache": {
+      "scope": "REAL_APACHE_2_4_TLS_ROUTE_FIXTURES_AND_ACTUAL_GROUP_GUARDS_NO_DB",
+      "passed": 3403,
+      "actualGuardAssertions": 33,
+      "publicProgramGuardAssertions": 1080,
+      "retainedPublicAssetAssertions": 154,
+      "failed": 0,
+      "hostingVerified": false,
+      "payOrDatabaseContacted": false
+    },
+    "apacheNetworkPolicy": "docker --network none",
+    "actualImportedGeneratorCodeExecuted": false,
+    "newAssetsAddedToManifest": 0,
+    "existingSitemapsAndFontAssetsPreserved": true,
+    "hostingTemplateClassification": "REPOSITORY_ONLY",
+    "hostingTemplatesAutomaticallyPublished": false,
+    "independentReadOnlyReview": "No pending actionable defect",
+    "hostingVerified": false,
+    "deployed": false,
+    "databaseOrMailOrFlagsTouched": false
+  },
+  "sourceSha256": {
+    "web/config/hosting/web-dev-runtime-bootstrap.php": "2126be5166f9501602f65a547060702687ded74118a735a1e29dcd1aa64dbd21",
+    "web/config/hosting/web-dev-runtime-secrets.example.ini": "3f5aca3a164f47f62d4a49da0969db86a9afdaa8bc16c9b9333e271df4dd9385",
+    "web/config/hosting/web-dev.user.ini.example": "48b8b51fefd2cdf0e0c3d00df687511a2b8716bcea47c37eb063fe23c6f0c100",
+    "web/public/.htaccess": "6102389a6a8767d9b8d0bc43eea387d479f2932645a6d6e5ad080408d18aefd8",
+    "web/tests/web-dev-private-runtime-bootstrap-no-db.php": "44f9cbe7ae495cbcac52443e90f931cdb3d2924342e110e6ab4a8488f0789050",
+    "web/tests/web-dev-private-runtime-bootstrap-cgi-no-db.cjs": "d51ae5eb8751c7e9fc32502f50489ee482436fd4dda2d9a1f8788f29346ce518",
+    "web/tests/public-htaccess-docroot-no-db.cjs": "f8aaf8da43de04d0b8eb1cc82ff18ed60f8c50ba816b4165f85b6a4d728c592c",
+    "web/tests/public-htaccess-apache-no-db.cjs": "537cdd059248bde1562e484dd559eefd9823f656bc0ec4eee2002bdff83c5e0e"
+  },
+  "realSecretsRead": false,
+  "realDatabaseMailPaymentsOrFlagsExecuted": false,
+  "hostingIniInspectedOrModified": false,
+  "deployed": false,
+  "mergedToMain": false,
+  "hostingValidationPending": true,
+  "allRepositorySuitesClaimedGreen": false
+}

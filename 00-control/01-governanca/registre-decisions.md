@@ -1,3 +1,13 @@
+## 2026-10-30 · EXEC-WEB-DEV-CONFIGURACIO-PRIVADA-2026-10-30-01 — INI de WEB i arrencada PHP
+
+La responsable confirma WEB-DEV ja pujada, INI només copiat a `private/config/`
+i DocumentRoot `/furanet/sites/web-dev.prisma.cat/web/htdocs/public`.
+Es prepara l'arrencada PHP explícita amb bootstrap privat WEB i set claus
+validades, conservant el contracte `getenv()` i la separació de PAY.
+No s'importen flags, SMTP o Redsys, ni es desplega o executa SQL real.
+Es prepara també el bloqueig HTTP dels generadors mutadors acabats d'afegir.
+[Abast tècnic, alternatives i estats](EXEC-WEB-DEV-CONFIGURACIO-PRIVADA-2026-10-30-01.md).
+
 ## 2026-10-30 · EXEC-WEB-DEV-INTEGRACIO-MAIN-2026-10-30-01 — fusió de #1439 autoritzada
 
 **ACORDADA expressament:** «llavors fusiona amb el main». S'autoritza integrar
