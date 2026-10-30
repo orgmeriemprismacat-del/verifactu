@@ -1,0 +1,66 @@
+{
+  "uc": "UC-011",
+  "date": "2026-10-30",
+  "status": "DRAFT_NO_GO",
+  "owner_preflight_blob": "0940dd948a39f06f407c55c75b836b517ffca40a",
+  "integration_preflight_blob": "d8bbd6a582d354f4a93e0d39b7b5d4fed5adcd9d",
+  "owner_fake_pdo_runner": {
+    "blob": "3f716ece56bb4a3d3861e4df884c68ad55937bbe",
+    "cases_defined": 49,
+    "executed": false
+  },
+  "integration_fake_pdo_runner": {
+    "blob": "87d41f9db1900d8fae9d4f74bcb5844f995108a1",
+    "cases_defined": 50,
+    "executed": false
+  },
+  "canonical_migration_blob_unchanged": "60f5281411f27442afe8833560b9d01886fac6db",
+  "qualified_reader_blob_unchanged": "d9b20a665972abf0f0ba0b160d9c262ec3226887",
+  "checks": {
+    "static_git_checks": {
+      "passed": 16,
+      "failed": 0,
+      "not_runtime": true,
+      "same_15_sql_groups": true,
+      "same_readiness": true
+    },
+    "sqlite_no_case_simulation": {
+      "passed": 11,
+      "failed": 0,
+      "git_test_blob": "24588fe92781bc7ca25bbd611a2048390e1b7d91",
+      "mysql8_verified": false
+    },
+    "claim_sqlstate_no_db": {
+      "php_passed": 16,
+      "failed": 0,
+      "reexecuted_locally": true,
+      "repository_blob": "dac5141b9deb7890f04706b1e02225edd2c6acb1"
+    }
+  },
+  "C25_transport": {
+    "structural_head": "03d523a7705efe3dc6fbd2ac709fa2dcb978ac29",
+    "contract_git_blob": "1237167e804cb9724e5e8bb09018ff64264f0bc4",
+    "nine_owner_pins_matching": 9,
+    "nine_owner_pins_total": 9,
+    "reported_producer_exit_code": 0,
+    "reported_producer_status": "PREPARED_OWNER_SOURCE_INPUTS_DATA_REVIEW_REQUIRED",
+    "owner_full_cli_executed": false,
+    "invalid_source_identity_rows_from_C25": 81,
+    "historic_dni_observation_rows": 6,
+    "all_dni_updated": false,
+    "retained_rows": {
+      "inscriptions": 118703,
+      "invoices": 63977,
+      "relations": 77244,
+      "payments": 12056,
+      "allocations": 12056
+    },
+    "ready_for_owner_source_preflight": true,
+    "ready_for_import": false,
+    "application_allowed": false
+  },
+  "real_mysql8_executed": false,
+  "fiscal_or_financial_writes": 0,
+  "merge_to_main": false,
+  "ftp_or_deployment": false
+}
