@@ -128,16 +128,18 @@ final class HistoricalInvoiceLegacyCoveragePreflight
                    WHERE r.ESTAT_FACTURA = 'HISTORICAL'
                      AND r.SOURCE_CHANNEL = 'MIGRACIO'
                      AND (CAST(rr.UUID_FACTURA_RECTIFICATIVA AS BINARY) <> CAST(r.UUID_FACTURA AS BINARY)
+                       OR CAST(COALESCE(r.ESTAT_FACTURA, '') AS BINARY) <> CAST('HISTORICAL' AS BINARY)
+                       OR CAST(COALESCE(r.SOURCE_CHANNEL, '') AS BINARY) <> CAST('MIGRACIO' AS BINARY)
                        OR CAST(rr.UUID_FACTURA_RECTIFICADA AS BINARY) <> CAST(original.UUID_FACTURA AS BINARY)
-                       OR COALESCE(r.ESTAT_AEAT, '') <> 'NO_VERIFACTU'
-                       OR COALESCE(r.TIPUS_SERIE, '') <> 'R'
-                       OR COALESCE(r.TIPUS_FACTURA, '') NOT IN ('R1','R2','R3','R4','R5')
+                       OR CAST(COALESCE(r.ESTAT_AEAT, '') AS BINARY) <> CAST('NO_VERIFACTU' AS BINARY)
+                       OR CAST(COALESCE(r.TIPUS_SERIE, '') AS BINARY) <> CAST('R' AS BINARY)
+                       OR CAST(COALESCE(r.TIPUS_FACTURA, '') AS BINARY) NOT IN (CAST('R1' AS BINARY), CAST('R2' AS BINARY), CAST('R3' AS BINARY), CAST('R4' AS BINARY), CAST('R5' AS BINARY))
                        OR original.UUID_FACTURA IS NULL
-                       OR COALESCE(original.ESTAT_FACTURA,'') <> 'HISTORICAL'
-                       OR COALESCE(original.ESTAT_AEAT,'') <> 'NO_VERIFACTU'
-                       OR COALESCE(original.SOURCE_CHANNEL,'') <> 'MIGRACIO'
-                       OR COALESCE(original.TIPUS_SERIE,'') NOT IN ('A','D')
-                       OR COALESCE(rr.MODE_RECTIFICACIO, '') NOT IN ('DIFERENCIES','SUBSTITUCIO')
+                       OR CAST(COALESCE(original.ESTAT_FACTURA,'') AS BINARY) <> CAST('HISTORICAL' AS BINARY)
+                       OR CAST(COALESCE(original.ESTAT_AEAT,'') AS BINARY) <> CAST('NO_VERIFACTU' AS BINARY)
+                       OR CAST(COALESCE(original.SOURCE_CHANNEL,'') AS BINARY) <> CAST('MIGRACIO' AS BINARY)
+                       OR CAST(COALESCE(original.TIPUS_SERIE,'') AS BINARY) NOT IN (CAST('A' AS BINARY), CAST('D' AS BINARY))
+                       OR CAST(COALESCE(rr.MODE_RECTIFICACIO, '') AS BINARY) NOT IN (CAST('DIFERENCIES' AS BINARY), CAST('SUBSTITUCIO' AS BINARY))
                        OR TRIM(COALESCE(rr.MOTIU, '')) = ''
                        OR NOT EXISTS (
                          SELECT 1 FROM fact_rels fr
@@ -156,9 +158,9 @@ final class HistoricalInvoiceLegacyCoveragePreflight
                  WHERE fr.SOURCE_TYPE = {$source}
                  AND (f.UUID_FACTURA IS NULL
                       OR CAST(fr.UUID_FACTURA AS BINARY) <> CAST(f.UUID_FACTURA AS BINARY)
-                      OR COALESCE(f.ESTAT_FACTURA, '') <> 'HISTORICAL'
-                      OR COALESCE(f.SOURCE_CHANNEL, '') <> 'MIGRACIO'
-                      OR COALESCE(f.ESTAT_AEAT, '') <> 'NO_VERIFACTU')"
+                      OR CAST(COALESCE(f.ESTAT_FACTURA, '') AS BINARY) <> CAST('HISTORICAL' AS BINARY)
+                      OR CAST(COALESCE(f.SOURCE_CHANNEL, '') AS BINARY) <> CAST('MIGRACIO' AS BINARY)
+                      OR CAST(COALESCE(f.ESTAT_AEAT, '') AS BINARY) <> CAST('NO_VERIFACTU' AS BINARY))"
             ),
             'historic_invoice_missing_legacy_origin' => $this->count($db,
                 "SELECT COUNT(*) FROM factura f
@@ -226,9 +228,9 @@ final class HistoricalInvoiceLegacyCoveragePreflight
                     OR claims.IDEMPOTENCY_KEY IS NULL
                     OR f.IDEMPOTENCY_KEY IS NULL
                     OR CAST(claims.IDEMPOTENCY_KEY AS BINARY) <> CAST(f.IDEMPOTENCY_KEY AS BINARY)
-                    OR COALESCE(f.ESTAT_FACTURA, '') <> 'HISTORICAL'
-                    OR COALESCE(f.SOURCE_CHANNEL, '') <> 'MIGRACIO'
-                    OR COALESCE(f.ESTAT_AEAT, '') <> 'NO_VERIFACTU'
+                    OR CAST(COALESCE(f.ESTAT_FACTURA, '') AS BINARY) <> CAST('HISTORICAL' AS BINARY)
+                    OR CAST(COALESCE(f.SOURCE_CHANNEL, '') AS BINARY) <> CAST('MIGRACIO' AS BINARY)
+                    OR CAST(COALESCE(f.ESTAT_AEAT, '') AS BINARY) <> CAST('NO_VERIFACTU' AS BINARY)
                     OR NOT EXISTS (
                         SELECT 1 FROM fact_rels fr
                         WHERE fr.SOURCE_TYPE = claims.SOURCE_TYPE
