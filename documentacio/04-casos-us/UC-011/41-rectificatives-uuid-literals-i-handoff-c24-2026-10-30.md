@@ -39,6 +39,9 @@ La classificació confirmada per un segon mètode independent coincideix amb els
 - **Un DNI amb diferència de retall SQL/PHP:** conté un **tabulador U+0009**. Retirar-lo hipotèticament produiria un identificador amb forma de vuit dígits i una lletra, però **el text candidat ja és present exactament en una altra inscripció** del mateix dump. Agrupar les dues inscripcions com un sol alumne sense evidència de titularitat podria ser erroni.
 - **Zero solapaments** entre els grups dels cinc U+00A0 i el cas del tabulador. S'han comptat **43.726 valors literals de DNI diferents**; no són un recompte de persones.
 
+
+**Comparació privada addicional del cas TAB:** la coincidència literal de DNI candidat correspon a una altra inscripció, però **NOM/COGNOMS no coincideixen** ni literalment ni després de normalització de majúscules/espais, i els **correus electrònics tampoc coincideixen**. El telèfon no nul sí que coincideix; és una dada compartible i **no prova identitat individual**. **No agrupar automàticament ni assignar pagaments** entre aquestes inscripcions. Aquest contrast només publica flags agregats, cap valor ni ID personal; queda pendent la comprovació documental individual.
+
 **Cap normalització aprovada ni aplicada.** L'examen de correspondències és estrictament hipotètic, sense inferir titularitats, moviments, imports o custòdia documental. No s'han incorporat noms, DNI, correus, IDs individuals o adreces al repositori. Aquest resultat no converteix el snapshot en fresc/simultani, no autoritza un manifest acceptat de C24 i no obre el writer econòmic o fiscal.
 
 [Comptadors agregats, metodologia i límits — evidència sanititzada](../../05-proves-i-evidencies/UC-011/2026-10-30-dni-gestio-full-scan-sanititzat.json).
