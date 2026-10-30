@@ -7,6 +7,7 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const crypto=require('node:crypto');
+const {spawnSync}=require('node:child_process');
 const root=path.resolve(__dirname,'../..');
 const {classify}=require('./audit-public-private-layout.cjs');
 const manifest=JSON.parse(fs.readFileSync(
@@ -56,9 +57,10 @@ function verify(output){
   function expect(source,target){
     const destPath=prefix+target;
     if(expected.has(destPath))throw new Error('Target collision: '+target);
-    expected.set(destPath,'web/'+source);
+    expected.set(destPath,{source:'web/'+source,compiledRelative:null});
   }
   expect('public/.htaccess','public/.htaccess');
+  expect('app/WebPublicBootstrap.php','app/WebPublicBootstrap.php');
   for(const file of sourcePaths){
     if(file==='.htaccess'||excluded.has(file))continue;
     const d=classify(file);
@@ -66,7 +68,8 @@ function verify(output){
       throw new Error('Unapproved classification: '+file);
     if(d.kind==='PUBLIC_HTTP_REVIEW'){
       expect(file,'app/'+file);
-      expect('public/_web-entrypoint.php','public/'+file);
+      expect(file,'public/'+file);
+      expected.get(prefix+'public/'+file).compiledRelative=file;
     }else expect(file,d.target);
   }
   if(webEntries.length!==expected.size)
@@ -77,17 +80,29 @@ function verify(output){
         !/^[a-f0-9]{64}$/.test(record.sha256))
       throw new Error('Malformed WEB source/dest/hash');
     const wanted=expected.get(record.destination);
-    if(wanted!==record.source)
+    if(!wanted || wanted.source!==record.source)
       throw new Error('Unexpected WEB stage file or source: '+record.destination);
     if(got.has(record.destination))throw new Error('Duplicate WEB stage file');
     got.add(record.destination);
     const saved=readSafe(dest,record.destination);
     const gitSource=readSafe(root,record.source);
-    if(sha(saved)!==record.sha256||sha(gitSource)!==record.sha256)
-      throw new Error('Source/stage SHA mismatch: '+record.destination);
+    if(sha(saved)!==record.sha256)
+      throw new Error('WEB stage SHA mismatch: '+record.destination);
+    if(wanted.compiledRelative!==null){
+      const compiled=spawnSync(process.env.PHP_BINARY||'php',
+        [path.join(root,'web/tools/compile-web-public-entry.php'),wanted.compiledRelative],
+        {input:gitSource,encoding:null,windowsHide:true,
+          timeout:30000,maxBuffer:6*1024*1024});
+      if(compiled.error || compiled.status!==0 ||
+         !Buffer.isBuffer(compiled.stdout) ||
+         sha(compiled.stdout)!==record.sha256)
+        throw new Error('WEB compiled PHP source mismatch: '+record.destination);
+    }else if(sha(gitSource)!==record.sha256){
+      throw new Error('WEB source/stage SHA mismatch: '+record.destination);
+    }
     const rel=record.destination.slice(prefix.length);
     if(rel.startsWith('public/')&&rel.endsWith('.php') &&
-        record.source!=='web/public/_web-entrypoint.php')
+        wanted.compiledRelative===null)
       throw new Error('WEB private PHP source leaked to public: '+rel);
   }
   for(const file of expected.keys()){
@@ -96,10 +111,12 @@ function verify(output){
   for(const f of ['public/index.php','public/ajax/enviarInscripcio.php',
       'app/index.php','app/inc/PrismaPayUrls.php','app/ajax/enviarInscripcio.php',
       'vendor/phpmailer/src/PHPMailer.php',
-      'vendor/dompdf/autoload.inc.php','vendor/dompdf/vendor/autoload.php']){
+      'vendor/dompdf/autoload.inc.php','vendor/dompdf/vendor/autoload.php',
+      'app/WebPublicBootstrap.php']){
     if(!got.has(prefix+f))throw new Error('Critical WEB file missing: '+f);
   }
-  if(got.has(prefix+'public/regal/dompdf/autoload.inc.php')||
+  if(got.has(prefix+'public/_web-entrypoint.php')||
+     got.has(prefix+'public/regal/dompdf/autoload.inc.php')||
      got.has(prefix+'.htaccess')||
      got.has(prefix+'public/vendor/phpmailer/src/PHPMailer.php'))
     throw new Error('Legacy private path leaked into WEB public');
