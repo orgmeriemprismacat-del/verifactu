@@ -3911,3 +3911,11 @@ del transport, acreditat amb el parser pur propietari. Supera només el
 bloqueig C24 per cinc DNI no ASCII i un trim; no corregeix valors ni aprova
 identitats, importacions o fiscalitat. Mateix exportador, 148 SQL i ledger;
 perfil 126b intacte. Cap SQL real, activació, desplegament o merge.
+
+## 2026-10-30 · EXEC-MIGRACIO-PREPARACIO-UC011-UNIFICADA-2026-10-30-26
+
+[Continuació tècnica: compondre els cinc CSV UC011 dins el preparador offline existent](EXEC-MIGRACIO-PREPARACIO-UC011-UNIFICADA-2026-10-30-26.md).
+«Continua» després de 03d523a7. Reutilitza el productor C25 sense canvis i
+conserva els contractes separats d’identitat/material/transport. Supera només
+la necessitat d’una altra comanda per als originals; cap lector/writer nou,
+canvi de perfil UC011, aprovació de dades, SQL real, activació o merge.

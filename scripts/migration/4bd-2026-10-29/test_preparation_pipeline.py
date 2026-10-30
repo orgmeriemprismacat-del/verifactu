@@ -3,11 +3,15 @@
 import io
 import copy
 import json
+import os
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
 import zipfile
+from contextlib import ExitStack
+from types import SimpleNamespace
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import generate_private_commercial_delta as commercial
@@ -18,6 +22,220 @@ import private_io
 from test_private_delta_generators import dump
 
 class PreparationTests(unittest.TestCase):
+    def test_cli_forwards_source_inputs_in_sorted_order_across_hash_seeds(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            names=['web_dev','legacy_gestio','sif_dev','intra_dev','gestio_dev','intranet_original']
+            sources={name:{'filename':name+'.sql','sha256':'a'*64} for name in names}
+            (root/'source_snapshots_2026_10_29.json').write_text(json.dumps({'sources':sources}))
+            for item in sources.values():(root/item['filename']).write_text('-- synthetic\n')
+            script='''import contextlib,io,json,sys
+from pathlib import Path
+import prepare_four_db_migration as pipeline
+root=Path(sys.argv[1]);pipeline.HERE=root;captured=[]
+def prepare(inputs,output,scope,*args,**kwargs):
+    captured.append(list(inputs));return {'scope':scope,'nonfiscal_batches':{}}
+pipeline.prepare=prepare
+sys.argv=['prepare_four_db_migration.py','--source-dir',str(root),'--out-private',str(root/'output')]
+with contextlib.redirect_stdout(io.StringIO()):code=pipeline.main()
+print(json.dumps({'exit_code':code,'input_order':captured}))
+'''
+            for seed in ('1','2'):
+                with self.subTest(hash_seed=seed):
+                    result=subprocess.run([sys.executable,'-c',script,str(root)],cwd=Path(pipeline.__file__).parent,
+                        env={**os.environ,'PYTHONHASHSEED':seed,'PYTHONDONTWRITEBYTECODE':'1'},
+                        capture_output=True,text=True,check=True)
+                    self.assertEqual(json.loads(result.stdout),{'exit_code':0,'input_order':[sorted(names)]})
+
+    def _history_sources(self, g, s):
+        return {'legacy_gestio':g,'sif_dev':s},{'legacy_gestio':commercial.sha256(g),'sif_dev':commercial.sha256(s)}
+
+    def test_student_history_reuses_actual_producer_without_owner_or_current_source_override(self):
+        from test_uc011_student_history_handoff import fixture, tables, quoted
+        data=tables();data['inscriptions'][0]['DNI']=quoted('é12345')
+        with fixture(data) as (root,g,s,_):
+            inputs,hashes=self._history_sources(g,s);out=root/'package'
+            actual=pipeline.student_history.prepare
+            with patch.object(pipeline.student_history,'prepare',wraps=actual) as produce:
+                composed=pipeline.prepare_student_history_handoff(inputs,hashes,out)
+            produce.assert_called_once_with(g,s,out/'uc011_student_history_handoff',
+                expected_gestio_sha256=hashes['legacy_gestio'],expected_sif_sha256=hashes['sif_dev'])
+            report=composed['producer_report']
+            self.assertTrue(report['ready_for_owner_source_preflight'])
+            self.assertTrue(report['source_identity_review_required'])
+            self.assertTrue(report['material_review_required'])
+            self.assertFalse(report['owner_preflight_executed'])
+            self.assertFalse(report['selected_126b_profile_changed'])
+            self.assertEqual(report['transport_observation_counts'],{'DNI_NONASCII_SQL_ORDER_UNQUALIFIED':1})
+            self.assertEqual(len(composed['artifact_binding']['artifacts_sha256']),9)
+            pipeline.verify_student_history_handoff_binding(composed,hashes,out)
+
+    def test_actual_student_history_transport_review_is_preserved_without_a_manifest(self):
+        from test_uc011_student_history_handoff import fixture, tables
+        data=tables();data['payments'][0]['IMPORT']='10.231'
+        with fixture(data) as (root,g,s,_):
+            inputs,hashes=self._history_sources(g,s);out=root/'package'
+            composed=pipeline.prepare_student_history_handoff(inputs,hashes,out)
+            report=composed['producer_report']
+            self.assertEqual(report['status'],'REVIEW_NO_ACCEPTED_OWNER_MANIFEST')
+            self.assertFalse(report['ready_for_owner_source_preflight'])
+            self.assertTrue(report['transport_blocking_review_counts'])
+            self.assertFalse((out/'uc011_student_history_handoff/source-manifest.json').exists())
+            self.assertEqual(len(composed['artifact_binding']['artifacts_sha256']),8)
+            pipeline.verify_student_history_handoff_binding(composed,hashes,out)
+
+    def test_student_history_rejects_forged_provenance_schema_readiness_and_authority(self):
+        from test_uc011_student_history_handoff import fixture
+        actual=pipeline.student_history.prepare
+        variants=[('source_sha256',{}),('sif_source_kind','EXTERNAL_CURRENT_EXPORT'),
+            ('owner_ref',pipeline.invoice_material.REVIEWED_PDO_R_OWNER_REF),
+            ('schema_and_insert_column_coverage',{}),('implementation_sha256',{}),
+            ('owner_preflight_executed',True),('ready_for_import',True),
+            ('source_identity_review_required',False),('material_review_required',False),
+            ('selected_126b_profile_changed',True),('owner_code_invoked',True),
+            ('hmac_secret_accessed_or_generated',True),('ready_for_owner_source_preflight',False)]
+        with fixture() as (root,g,s,_):
+            inputs,hashes=self._history_sources(g,s)
+            for index,(key,value) in enumerate(variants):
+                def forged(*args,**kwargs):
+                    report=actual(*args,**kwargs);report[key]=value;return report
+                with self.subTest(key=key),patch.object(pipeline.student_history,'prepare',side_effect=forged):
+                    with self.assertRaisesRegex(commercial.Stop,'UC011_STUDENT_HISTORY_COMPOSITION_CHANGED'):
+                        pipeline.prepare_student_history_handoff(inputs,hashes,root/('package-'+str(index)))
+
+    def test_student_history_artifact_checks_reject_rehashed_manifest_or_descriptor_forgery(self):
+        from test_uc011_student_history_handoff import fixture
+        actual=pipeline.student_history.prepare
+        for kind in ('manifest','descriptor','csv','extra_file','report'):
+            with self.subTest(kind=kind),fixture() as (root,g,s,_):
+                inputs,hashes=self._history_sources(g,s);out=root/'package'
+                def forged(*args,**kwargs):
+                    report=actual(*args,**kwargs);child=args[2]
+                    if kind in ('manifest','descriptor'):
+                        name='source-manifest.json' if kind=='manifest' else 'owner-reader.json'
+                        path=child/name;payload=json.loads(path.read_text())
+                        payload['gestio_source_sha256' if kind=='manifest' else 'invocation_allowed']='0'*64 if kind=='manifest' else True
+                        path.write_text(json.dumps(payload)+'\n')
+                        report['files_sha256'][name]=commercial.sha256(path)
+                        report['files_bytes'][name]=path.stat().st_size
+                        (child/'handoff-report.json').write_text(json.dumps(report)+'\n')
+                    elif kind=='csv':(child/'payments.csv').write_text('FORGED\n')
+                    elif kind=='extra_file':(child/'unregistered.json').write_text('{}\n')
+                    else:(child/'handoff-report.json').write_text('{}\n')
+                    return report
+                with patch.object(pipeline.student_history,'prepare',side_effect=forged):
+                    with self.assertRaisesRegex(commercial.Stop,'UC011_STUDENT_HISTORY_COMPOSITION_CHANGED'):
+                        pipeline.prepare_student_history_handoff(inputs,hashes,out)
+
+    def test_student_history_final_binding_detects_later_changes(self):
+        from test_uc011_student_history_handoff import fixture
+        with fixture() as (root,g,s,_):
+            inputs,hashes=self._history_sources(g,s);out=root/'package'
+            composed=pipeline.prepare_student_history_handoff(inputs,hashes,out)
+            (out/'uc011_student_history_handoff/relations.csv').write_text('changed\n')
+            with self.assertRaises(commercial.Stop):
+                pipeline.verify_student_history_handoff_binding(composed,hashes,out)
+
+    def test_private_payment_projection_never_enters_actual_nonfiscal_batches(self):
+        from test_uc011_student_history_handoff import fixture
+        with fixture() as (root,g,s,_):
+            inputs,hashes=self._history_sources(g,s);out=root/'package'
+            pipeline.prepare_student_history_handoff(inputs,hashes,out)
+            deltas=out/'deltas';deltas.mkdir();config=root/'batch-config';config.mkdir()
+            origins={k:{'filename':k+'.sql','sha256':'a'*64} for k in ('legacy_gestio','web_dev','gestio_dev')}
+            (config/'source_snapshots_2026_10_29.json').write_text(json.dumps({'sources':origins}))
+            (config/'verified_pk_map.json').write_text(json.dumps({'target_primary_keys':{'web_dev':{},'gestio_dev':{}}}))
+            (deltas/'delta_report.json').write_text(json.dumps({'input_sha256':{v['filename']:v['sha256'] for v in origins.values()},'sql_files_sha256':{}}))
+            self.assertEqual(batch.prepare(deltas,out/'batches',config,100)['rows'],0)
+            self.assertEqual(list(deltas.rglob('*.sql')),[])
+            self.assertEqual(list((out/'uc011_student_history_handoff').glob('*.sql')),[])
+            self.assertTrue((out/'uc011_student_history_handoff/payments.csv').is_file())
+            self.assertTrue((out/'uc011_student_history_handoff/allocations.csv').is_file())
+
+    def _minimal_pipeline(self, stack, inputs, hashes):
+        """Stub unrelated stages; leave real history producer/binding composed."""
+        stack.enter_context(patch.object(pipeline,'validate_inputs',return_value=hashes))
+        stack.enter_context(patch.object(pipeline.table_plan,'build_from_inputs',return_value={'blocker_codes':[],'counts':{}}))
+        stack.enter_context(patch.object(pipeline,'schema_summary',return_value={'tables':[]}))
+        stack.enter_context(patch.object(pipeline,'prepare_registered_baseline_data_review',return_value={'status':'PASS'}))
+        stack.enter_context(patch.object(pipeline.handoff_schema,'verify',return_value={'blocker_codes':[]}))
+        stack.enter_context(patch.object(pipeline.handoff_schema,'inspect_ddl',return_value={}))
+        stack.enter_context(patch.object(pipeline.handoff_schema,'check_contract',return_value={'blockers':[],'review':[],'checked':[]}))
+        stack.enter_context(patch.object(commercial,'build',return_value={'source_rows_by_table':{},'destination_rows_by_table':{},'by_table':{}}))
+        stack.enter_context(patch.object(pipeline,'prepare_administrative_history_review',return_value={'status':'REVIEW'}))
+        stack.enter_context(patch.object(pipeline,'prepare_reference_reports',return_value=({}, {}, {'counts':{}})))
+        old_csv=stack.enter_context(patch.object(pipeline,'export_uc011',return_value={'row_counts':{'legacy':1}}))
+        material=stack.enter_context(patch.object(pipeline.invoice_material,'prepare',return_value={
+            'owner_adapter':{'source_sha256':'a'*64,'owner_ref':pipeline.invoice_material.REVIEWED_PDO_R_OWNER_REF},
+            'owner_contract_status':'REVIEWED_SOURCE','owner_capabilities':{}}))
+        stack.enter_context(patch.object(pipeline,'prepare_rectification_review',return_value={'status':'OWNER_REVIEW'}))
+        stack.enter_context(patch.object(pipeline,'prepare_existing_lineage_review',return_value={'status':'OWNER_REVIEW'}))
+        stack.enter_context(patch.object(pipeline.commercial_history,'prepare',return_value={'status':'REVIEW'}))
+        stack.enter_context(patch.object(intra,'build',return_value={'rbac_handoff':{},'counts':{},'source_rows_by_table':{},'destination_rows_by_table':{}}))
+        stack.enter_context(patch.object(pipeline.current_rbac,'export_snapshot',return_value={}))
+        stack.enter_context(patch.object(pipeline,'prepare_divergence_review',return_value={'status':'REVIEW'}))
+        def batches(source,out,*args):
+            out.mkdir();(out/'manifest.json').write_text('{}\n');return {'rows':0}
+        stack.enter_context(patch.object(batch,'prepare',side_effect=batches))
+        def sif(repo,source,out):
+            report={'pending_migration_count':90,'files':[]};out.write_text(json.dumps(report));return report
+        stack.enter_context(patch.dict(sys.modules,{'prepare_pending_migrations':SimpleNamespace(prepare=sif)}))
+        return old_csv,material
+
+    def test_full_pipeline_composes_real_history_and_preserves_selected_profile_and_global_review(self):
+        from test_uc011_student_history_handoff import fixture, tables, quoted
+        data=tables();data['inscriptions'][0]['DNI']=quoted('é12345')
+        with fixture(data) as (root,g,s,_),ExitStack() as stack:
+            inputs,hashes=self._history_sources(g,s)
+            for name in ('web_dev','gestio_dev','intranet_original','intra_dev'):
+                path=root/(name+'.sql');path.write_text('-- synthetic\n');inputs[name]=path;hashes[name]=commercial.sha256(path)
+            old_csv,material=self._minimal_pipeline(stack,inputs,hashes)
+            out=root/'full-output';summary=pipeline.prepare(inputs,out,'all',uc011_owner_ref=pipeline.invoice_material.REVIEWED_PDO_R_OWNER_REF)
+            self.assertEqual((len(summary['implementation_sha256']),len(summary['contract_sha256'])),(56,39))
+            self.assertTrue(summary['uc011_student_history_handoff']['ready_for_owner_source_preflight'])
+            self.assertFalse(summary['full_package_certified_complete']);self.assertFalse(summary['application_allowed'])
+            self.assertTrue(summary['student_payments_and_fiscal_records_excluded'])
+            self.assertEqual(summary['student_payments_and_fiscal_records_excluded_scope'],'NONFISCAL_WRITES_NOT_PRIVATE_READ_ONLY_PROJECTIONS')
+            self.assertEqual(summary['uc011_implementation_limits']['owner_ref'],pipeline.invoice_material.REVIEWED_PDO_R_OWNER_REF)
+            self.assertEqual(summary['uc011_student_history_handoff_contract']['source_contract_ref'],pipeline.student_history._contract()['owner_ref'])
+            self.assertFalse(summary['uc011_student_history_handoff_contract']['source_contract_selected_as_invoice_runtime'])
+            self.assertIn('UC011_student_history_identity_review',summary['pending_phases'])
+            self.assertIn('UC011_student_history_material_review',summary['pending_phases'])
+            self.assertNotIn('UC011_student_history_transport_review',summary['pending_phases'])
+            self.assertEqual(old_csv.call_args.args[2],out/'uc011_review_csv')
+            self.assertEqual(material.call_args.kwargs['owner_ref'],pipeline.invoice_material.REVIEWED_PDO_R_OWNER_REF)
+            self.assertTrue((out/'preparation_report.json').is_file())
+
+    def test_full_pipeline_keeps_valid_transport_review_but_fatal_guard_never_publishes_success(self):
+        from test_uc011_student_history_handoff import fixture, tables
+        for fatal in (False,True):
+            data=tables();data['payments'][0]['IMPORT']='10.231'
+            with self.subTest(fatal=fatal),fixture(data) as (root,g,s,_),ExitStack() as stack:
+                inputs,hashes=self._history_sources(g,s)
+                for name in ('web_dev','gestio_dev','intranet_original','intra_dev'):
+                    path=root/(name+'.sql');path.write_text('-- synthetic\n');inputs[name]=path;hashes[name]=commercial.sha256(path)
+                self._minimal_pipeline(stack,inputs,hashes);out=root/'full-output'
+                if fatal:
+                    stack.enter_context(patch.object(pipeline.student_history,'prepare',side_effect=pipeline.student_history.Stop('SOURCE_GUARD_FAILED')))
+                    with self.assertRaises(pipeline.student_history.Stop):pipeline.prepare(inputs,out,'all')
+                    self.assertFalse((out/'preparation_report.json').exists())
+                else:
+                    summary=pipeline.prepare(inputs,out,'all')
+                    self.assertIn('UC011_student_history_transport_review',summary['pending_phases'])
+                    self.assertFalse(summary['uc011_student_history_handoff']['owner_manifest_written'])
+                    self.assertFalse(summary['application_allowed'])
+
+    def test_intra_scope_never_invokes_the_history_producer(self):
+        with tempfile.TemporaryDirectory() as tmp,ExitStack() as stack:
+            root=Path(tmp);inputs={}
+            for name in ('intranet_original','intra_dev'):
+                path=root/(name+'.sql');path.write_text('-- synthetic\n');inputs[name]=path
+            hashes={name:commercial.sha256(path) for name,path in inputs.items()}
+            self._minimal_pipeline(stack,inputs,hashes)
+            produce=stack.enter_context(patch.object(pipeline.student_history,'prepare',side_effect=AssertionError('INTRA must not read GESTIO/SIF')))
+            summary=pipeline.prepare(inputs,root/'intra-output','intra')
+            produce.assert_not_called();self.assertNotIn('uc011_student_history_handoff',summary)
+
     def test_baseline_data_review_preserves_review_without_replaying_historical_dml(self):
         inputs={'sif_dev':Path('/private/original-sif.sql')};hashes={'sif_dev':'c'*64}
         report={'format':'PRISMA_BASELINE58_DATA_INVARIANTS_OFFLINE_V1',

@@ -35,6 +35,7 @@ import collect_declared_fk_orphans as declared_fk
 import prepare_uc011_rectification_handoff as rectification_handoff
 import reconcile_administrative_invoice_history as administrative_history
 import prepare_uc011_existing_lineage_projection as existing_lineage
+import prepare_uc011_student_history_handoff as student_history
 from sif_dev import audit_baseline58_data as baseline_data
 
 HERE=Path(__file__).resolve().parent
@@ -209,6 +210,134 @@ def prepare_existing_lineage_review(inputs, hashes, output):
     return report
 
 
+def _student_history_artifact_binding(report, hashes, output, implementation):
+    """Qualify the existing producer's report/files, never parse source rows."""
+    error='UC011_STUDENT_HISTORY_COMPOSITION_CHANGED'
+    try:
+        contract=student_history._contract()
+        projections=contract['projections']
+        expected_sources={name:hashes[name] for name in ('legacy_gestio','sif_dev')}
+        coverage={name:{table:sorted(set(columns)) for table,columns in
+                       student_history._requirements(projections,name).items()}
+                  for name in expected_sources}
+        if not isinstance(report,dict) or report.get('format')!=student_history.FORMAT or \
+                report.get('source_sha256')!=expected_sources or \
+                report.get('sif_source_kind')!='APPROVED_INITIAL_SNAPSHOT' or \
+                report.get('owner_ref')!=contract['owner_ref'] or \
+                report.get('schema_and_insert_column_coverage')!=coverage or \
+                report.get('implementation_sha256')!=implementation or \
+                student_history.implementation_hashes()!=implementation:
+            raise commercial.Stop(error)
+        false_flags=('source_freshness_or_server_identity_certified','simultaneous_snapshot_certified',
+            'owner_preflight_executed','database_connections_made','owner_code_invoked',
+            'selected_126b_profile_changed','existing_four_csv_or_descriptor_modified',
+            'hmac_secret_accessed_or_generated','fiscal_payload_generated','payer_inferred',
+            'payment_proven','ready_for_import','eligible_for_import','application_allowed',
+            'historical_reconciliation_complete')
+        true_flags=('all_source_rows_accounted_for','all_selected_multiplicities_preserved',
+            'unselected_relation_rows_preserved_in_lossless_jsonl',
+            'owner_source_contract_reviewed_not_selected','source_identity_review_required','material_review_required')
+        if any(report.get(key) is not False for key in false_flags) or \
+                any(report.get(key) is not True for key in true_flags) or \
+                report.get('source_identity_validation_status')!='OWNER_PREFLIGHT_NOT_EXECUTED':
+            raise commercial.Stop(error)
+        counts=report.get('row_counts')
+        if not isinstance(counts,dict) or set(counts)!=set(projections):raise commercial.Stop(error)
+        fields={'source_rows','csv_rows','excluded_rows','duplicate_key_groups','duplicate_extra_rows'}
+        for name,row in counts.items():
+            if not isinstance(row,dict) or set(row)!=fields or \
+                    any(type(value) is not int or value<0 for value in row.values()) or \
+                    row['source_rows']!=row['csv_rows']+row['excluded_rows'] or \
+                    row['source_rows']>projections[name]['max_rows'] or \
+                    row['duplicate_key_groups']>row['duplicate_extra_rows'] or \
+                    row['duplicate_extra_rows']>row['csv_rows'] or \
+                    (name!='relations' and row['excluded_rows']):
+                raise commercial.Stop(error)
+        review=report.get('review_counts')
+        if not isinstance(review,dict) or any(not isinstance(key,str) or
+                re.fullmatch(r'[A-Z0-9_]{1,120}',key) is None or type(value) is not int or value<=0
+                for key,value in review.items()):raise commercial.Stop(error)
+        blocking=student_history._transport_blocking_counts(review)
+        observations={key:value for key,value in review.items() if key in student_history.DNI_TRANSPORT_OBSERVATIONS}
+        ready=not blocking
+        status='PREPARED_OWNER_SOURCE_INPUTS_DATA_REVIEW_REQUIRED' if ready else 'REVIEW_NO_ACCEPTED_OWNER_MANIFEST'
+        if report.get('transport_blocking_review_counts')!=blocking or \
+                report.get('transport_observation_counts')!=observations or \
+                report.get('owner_manifest_written') is not ready or \
+                report.get('ready_for_owner_source_preflight') is not ready or \
+                report.get('source_quality_review_required') is not bool(review) or \
+                report.get('source_manifest_path')!=('source-manifest.json' if ready else None) or \
+                report.get('status')!=status:
+            raise commercial.Stop(error)
+        for key in ('csv_null_encoding','sort_policy','date_policy','money_policy','relations_filter_policy'):
+            if report.get(key)!=contract[key]:raise commercial.Stop(error)
+        child=output/'uc011_student_history_handoff'
+        private_io.outside(student_history._no_symlinks(child))
+        directory_identity=student_history._identity(child,directory=True)
+        names={name+'.csv' for name in projections}|{'source-literals.jsonl','owner-reader.json'}
+        if ready:names.add('source-manifest.json')
+        digests=report.get('files_sha256');sizes=report.get('files_bytes')
+        if not isinstance(digests,dict) or set(digests)!=names or \
+                not isinstance(sizes,dict) or set(sizes)!=names or \
+                {path.name for path in child.iterdir()}!=names|{'handoff-report.json'}:
+            raise commercial.Stop(error)
+        for name,digest in digests.items():
+            path=child/name
+            student_history._identity(path)
+            if not isinstance(digest,str) or re.fullmatch(r'[a-f0-9]{64}',digest) is None or \
+                    commercial.sha256(path)!=digest or type(sizes[name]) is not int or \
+                    path.stat().st_size!=sizes[name]:raise commercial.Stop(error)
+        producer_report=child/'handoff-report.json'
+        student_history._identity(producer_report)
+        if json.loads(producer_report.read_text())!=report:raise commercial.Stop(error)
+        descriptor=json.loads((child/'owner-reader.json').read_text())
+        if not isinstance(descriptor,dict):raise commercial.Stop(error)
+        expected_template=['php','{reviewed_owner_checkout}/'+contract['owner_reader'],
+            *['--'+name+'={handoff_dir}/'+name+'.csv' for name in projections],
+            '--manifest={handoff_dir}/source-manifest.json'] if ready else None
+        if descriptor.get('owner_pr')!=870 or descriptor.get('owner_ref')!=contract['owner_ref'] or \
+                descriptor.get('owner_reader')!=contract['owner_reader'] or \
+                descriptor.get('owner_source_sha256')!=contract['owner_sources'] or \
+                descriptor.get('reference_kind')!='REVIEWED_SOURCE_CONTRACT_NOT_CONSUMER_SELECTION' or \
+                descriptor.get('source_manifest_path')!=('{handoff_dir}/source-manifest.json' if ready else None) or \
+                descriptor.get('command_template')!=expected_template or \
+                descriptor.get('owner_manifest_written') is not ready or \
+                descriptor.get('ready_for_owner_source_preflight') is not ready or \
+                any(descriptor.get(key) is not False for key in ('command_enabled','invocation_allowed',
+                    'owner_preflight_executed','owner_code_invoked','selected_126b_profile_changed',
+                    'ready_for_import','eligible_for_import','application_allowed')) or \
+                any(descriptor.get(key) is not True for key in ('source_identity_review_required','material_review_required')):
+            raise commercial.Stop(error)
+        if ready:
+            manifest=json.loads((child/'source-manifest.json').read_text())
+            expected_manifest={'contract':contract['owner_contract'],
+                'gestio_source_sha256':expected_sources['legacy_gestio'],
+                'sif_source_sha256':expected_sources['sif_dev'],
+                'sha256':{name:digests[name+'.csv'] for name in projections}}
+            if manifest!=expected_manifest:raise commercial.Stop(error)
+        return {'directory_identity':list(directory_identity),
+                'artifacts_sha256':{**digests,'handoff-report.json':commercial.sha256(producer_report)}}
+    except (OSError,ValueError,KeyError,TypeError,student_history.Stop):
+        raise commercial.Stop(error) from None
+
+
+def prepare_student_history_handoff(inputs, hashes, output):
+    """Compose the unchanged five-CSV producer for the two approved originals."""
+    implementation=student_history.implementation_hashes()
+    report=student_history.prepare(inputs['legacy_gestio'],inputs['sif_dev'],
+        output/'uc011_student_history_handoff',expected_gestio_sha256=hashes['legacy_gestio'],
+        expected_sif_sha256=hashes['sif_dev'])
+    binding=_student_history_artifact_binding(report,hashes,output,implementation)
+    return {'producer_report':report,'artifact_binding':binding}
+
+
+def verify_student_history_handoff_binding(handoff, hashes, output):
+    current=_student_history_artifact_binding(handoff['producer_report'],hashes,output,
+        handoff['producer_report']['implementation_sha256'])
+    if current!=handoff['artifact_binding']:
+        raise commercial.Stop('UC011_STUDENT_HISTORY_ARTIFACT_CHANGED_DURING_PREPARATION')
+
+
 def prepare_registered_baseline_data_review(inputs, hashes):
     """Inspect the original SIF snapshot before creating any private dataset.
 
@@ -292,7 +421,7 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
     if zero_date_policy not in ('review','preserve-legacy'):raise commercial.Stop('UNAPPROVED_ZERO_DATE_POLICY')
     # Pin the code and handoff contracts consumed by this run. Tests and
     # independent schema executors are not inputs to the offline data package;
-    # the reviewed EXEC21/22/23/24/25 decisions are explicit authority contracts below.
+    # the reviewed EXEC21/22/23/24/25/26 decisions are explicit authority contracts below.
     implementation_names=('prepare_four_db_migration.py','generate_private_commercial_delta.py',
         'generate_private_intra_delta.py','nonfiscal_batch_runner.py','private_io.py','dump_schema.py',
         'audit_existing_bridges.py','verify_uc011_handoff_schema.py',
@@ -308,6 +437,7 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
         'reconcile_current_references.py','collect_declared_fk_orphans.py',
         'prepare_uc011_rectification_handoff.py',
         'reconcile_administrative_invoice_history.py','prepare_uc011_existing_lineage_projection.py',
+        'prepare_uc011_student_history_handoff.py',
         '../../../sif/src/Database/SifUnregisteredDashboardSchemaGuard.php',
         '../../../sif/src/Database/DirectTriggerMetadataVisibility.php',
         '../../../sif/src/Database/Uc010MigrationSafetyGuard.php',
@@ -337,6 +467,7 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
     implementation={str(path.relative_to(HERE)):commercial.sha256(path) for path in tracked}
     contract_names=('web_schema_contract.json','intra_schema_contract.json','data_transformations.json',
                     'source_snapshots_2026_10_29.json','verified_pk_map.json','uc011_handoff_nonfiscal_contract.json',
+                    'uc011_student_history_handoff_contract.json',
                     'reference_relationship_evidence.json','02_declared_fk_orphan_queries_readonly.sql',
                     'sif_dev/migration_ledger_gap_2026_10_28.json',
                     '../structure-2026-10-29/sif_dev/pending_baseline.json',
@@ -350,6 +481,7 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
                     '../../../00-control/01-governanca/EXEC-MIGRACIO-LECTURES-QUALIFICADES-I-DASHBOARD-2026-10-30-23.md',
                     '../../../00-control/01-governanca/EXEC-MIGRACIO-CONTRACTES-HISTORICS-I-POSTFLIGHT-INTRA-2026-10-30-24.md',
                     '../../../00-control/01-governanca/EXEC-MIGRACIO-COMPATIBILITAT-TRANSPORT-UC011-2026-10-30-25.md',
+                    '../../../00-control/01-governanca/EXEC-MIGRACIO-PREPARACIO-UC011-UNIFICADA-2026-10-30-26.md',
                     *('../../../'+name for name in baseline_data.CONTRACTS
                       if (REPO/name).resolve() not in {path.resolve() for path in tracked}),
                     *(str(path.relative_to(HERE)) for path in sorted((HERE/'audit_components').glob('*.json'))))
@@ -402,6 +534,7 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
         reports['references'],reports['lineage'],reports['bridges']=prepare_reference_reports(inputs,hashes,output)
         reports['uc011']=export_uc011(inputs['legacy_gestio'],inputs['sif_dev'],output/'uc011_review_csv',
             source_hashes={name:hashes[name] for name in ('legacy_gestio','sif_dev')})
+        reports['student_history_handoff']=prepare_student_history_handoff(inputs,hashes,output)
         reports['invoice_material']=invoice_material.prepare(inputs['legacy_gestio'],output/'uc011_material_handoff',batch_size,
             owner_checkout=uc011_owner_checkout,owner_ref=uc011_owner_ref)
         reports['rectification_handoff']=prepare_rectification_review(output,uc011_owner_checkout,uc011_owner_ref)
@@ -417,6 +550,7 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
     reports['batches']=batches.prepare(deltas,output/'batches',HERE,batch_size)
     if scope=='all':
         reports['divergence_dossier']=prepare_divergence_review(inputs,output)
+        verify_student_history_handoff_binding(reports['student_history_handoff'],hashes,output)
     if any(commercial.sha256(HERE/name)!=digest for name,digest in {**implementation,**contracts}.items()):
         raise commercial.Stop('PREPARATION_IMPLEMENTATION_CHANGED_DURING_RUN')
     if validate_inputs(inputs,scope)!=hashes:
@@ -441,6 +575,7 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
         'intra_destination_rows':reports['intra']['destination_rows_by_table'],
         'handoff_schema_proof':proof,
         'uc011_owner_pr':870,'student_payments_and_fiscal_records_excluded':True,
+        'student_payments_and_fiscal_records_excluded_scope':'NONFISCAL_WRITES_NOT_PRIVATE_READ_ONLY_PROJECTIONS',
         'administrative_remuneration_copies_may_be_present':scope=='all',
         'application_allowed':False,'no_connections_made':True,
         'pending_phases':['review_source_and_target_divergences','schema_plan_and_owner_review',
@@ -469,6 +604,18 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
         summary['administrative_invoice_history_input_phase']='PINNED_INITIAL_DESTINATION_NOT_LIVE_POSTFLIGHT'
         summary['existing_bridge_counts']=reports['bridges']['counts']
         summary['uc011_csv_counts']=reports['uc011']['row_counts']
+        summary['uc011_student_history_handoff']=reports['student_history_handoff']['producer_report']
+        summary['uc011_student_history_handoff_artifact_binding']=reports['student_history_handoff']['artifact_binding']
+        summary['uc011_student_history_handoff_input_phase']='PINNED_INITIAL_GESTIO_AND_SIF_SNAPSHOTS_NOT_CURRENT_TARGET'
+        summary['uc011_student_history_handoff_contract']={
+            'owner_pr':870,
+            'source_contract_ref':reports['student_history_handoff']['producer_report']['owner_ref'],
+            'source_contract_selected_as_invoice_runtime':False,
+            'selected_invoice_runtime_ref_unchanged':reports['invoice_material']['owner_adapter'].get('owner_ref'),
+            'selected_126b_profile_changed':False}
+        summary['pending_phases'].extend(['UC011_student_history_identity_review','UC011_student_history_material_review'])
+        if not reports['student_history_handoff']['producer_report']['ready_for_owner_source_preflight']:
+            summary['pending_phases'].append('UC011_student_history_transport_review')
         summary['uc011_material_handoff']=reports['invoice_material']
         summary['uc011_rectification_handoff']=reports['rectification_handoff']
         summary['uc011_existing_lineage_projection']=reports['existing_lineage_projection']
@@ -552,7 +699,7 @@ def main():
         pinned=json.loads((HERE/'source_snapshots_2026_10_29.json').read_text())['sources']
         names=set(pinned) if a.scope=='all' else {'intranet_original','intra_dev'}
         inputs={}
-        for name in names:
+        for name in sorted(names):
             candidates=[a.source_dir/record['filename'] for record in [pinned[name],*pinned[name].get('accepted_alternatives',[])]]
             existing=[path for path in candidates if path.is_file()]
             if len(existing)>1:raise commercial.Stop('AMBIGUOUS_SOURCE_DELIVERY:'+name)

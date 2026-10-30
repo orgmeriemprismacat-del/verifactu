@@ -1,0 +1,107 @@
+{
+  "format": "PRISMA_SIF_C26_SOURCE_BINDING_VERIFICATION_V1",
+  "status": "PASS_SOURCE_ONLY",
+  "scope": "Closed documentary source rebinding over immutable C25 notes. Composing the existing UC011 producer with the unified preparer changes neither SIF classification nor financial, identity or execution authority.",
+  "current_profile": "current90-c26",
+  "notes": {
+    "path": "scripts/migration/4bd-2026-10-29/sif_dev/execution_effect_review_notes_current90_c26.json",
+    "sha256": "0c5bd6c94ed222c3ba2d64bec764cd2c8572fee26bbcf22be01435a413065115",
+    "bytes": 6018
+  },
+  "preserved_c25_notes": {
+    "path": "scripts/migration/4bd-2026-10-29/sif_dev/execution_effect_review_notes_current90_c25.json",
+    "sha256": "66bacb34b8228e50b4f65dc35d997803539763e7c9a0f3a7340147b226860caf"
+  },
+  "preserved_c25_verification": {
+    "path": "documentacio/05-proves-i-evidencies/migracions-4bd-2026-10-29/continuation25-sif-source-binding-verification.json",
+    "sha256": "6f1d30a1bb348b117abbf54f09b8b950d4db3d0ff0520bd72ac4115faf047280",
+    "prior_result_not_relabelled_as_current26": true
+  },
+  "preserved_structural_snapshot": {
+    "path": "documentacio/05-proves-i-evidencies/migracions-4bd-2026-10-29/matriu-efectes-sif-90-c23-2026-10-30.json",
+    "sha256": "e86db38236a82a660ea76e1c09d5ea929aa6033b8b0aa32195057fc3a0f6b09c",
+    "current_source_bindings_accredited_by_that_old_snapshot": false
+  },
+  "closed_rebinding": {
+    "changed_paths": [
+      "00-control/01-governanca/registre-decisions.md"
+    ],
+    "exact_reference_updates": 4,
+    "ranges_and_anchors_preserved": true,
+    "new_governance_annexes": 1,
+    "new_functional_routes": 0,
+    "source_observation_changes": 0,
+    "new_sql_sources": 0
+  },
+  "classification": {
+    "canonical_sql_files": 148,
+    "pending_files": 90,
+    "domain_review_routes": 86,
+    "technical_shared_review_routes": 4,
+    "unreviewed_files": 0,
+    "functional_effect_approvals_granted": 0
+  },
+  "actual_validation": {
+    "proof_kind": "ACTUAL_PYTHON_SOURCE_ONLY_TESTS_AND_BEFORE_AFTER_INPUT_CLOSURE",
+    "outer_exit_code": 0,
+    "tests_run": 59,
+    "tests_by_profile": {
+      "c22_historical_compatibility": 27,
+      "c23_historical_compatibility": 8,
+      "c24_historical_compatibility": 8,
+      "c25_historical_compatibility": 8,
+      "c26_current": 8
+    },
+    "unittest_seconds": 21.965,
+    "source_pins_before_after": 447,
+    "source_pins_unchanged": true,
+    "current_cli_output_and_existing_output_refusal_tested": true,
+    "both_rebound_and_unrevised_source_drift_tested": true,
+    "classification_scope_authority_tampering_rejected": true,
+    "all148_sql_and_historical_notes_matrices_exact03d523a7": true,
+    "comparison_checkout_python_executed": false,
+    "shared_binding_validator_reused_for_c24_c25_c26": true,
+    "c25_original_test_03d5_preserved_sha256": "68ec2cea66ca8b14ccfde59d4cf438dd54762b7409f6d2427165a978247e8539",
+    "historical_c25_test_harness": "Explicit current90-c25 profile with 03d523a7 Git source data; no comparison Python executes. C22/C23/C24 test source bytes unchanged.",
+    "python_compile_files": 6,
+    "git_diff_check_passed": true
+  },
+  "current_owned_sources": {
+    "scripts/migration/4bd-2026-10-29/sif_dev/prepare_execution_effect_matrix.py": "19a97b02cae300f3340ae827b4aec004735f4047c728491d85a579ef90aa2eb6",
+    "scripts/migration/4bd-2026-10-29/sif_dev/execution_effect_review_notes_current90_c26.json": "0c5bd6c94ed222c3ba2d64bec764cd2c8572fee26bbcf22be01435a413065115",
+    "scripts/migration/4bd-2026-10-29/test_sif_effect_matrix_c25.py": "366e0275d2879c5264e373af40571bcd18f7dee151e6ee8ac145f4f12f215c5d",
+    "scripts/migration/4bd-2026-10-29/test_sif_effect_matrix_c26.py": "933d1556242413b346645ca8157af946f7a06bd8380041326394808df05505ae"
+  },
+  "actual_test_sources": {
+    "scripts/migration/4bd-2026-10-29/test_sif_effect_matrix.py": "fd8e7b8ef2822bd7ed1941bee035ee053775d3c55ebd6b61eb4813fb80f1f824",
+    "scripts/migration/4bd-2026-10-29/test_sif_effect_matrix_c23.py": "f10ff7fad00fbe3fe4f37e2976718f9da6483b78aa053d02e0e59f76146a7ba0",
+    "scripts/migration/4bd-2026-10-29/test_sif_effect_matrix_c24.py": "05515d686fa4555d116c46cd427e16ffafeefdc645e559a0bb2a149b8ebeb1c3",
+    "scripts/migration/4bd-2026-10-29/test_sif_effect_matrix_c25.py": "366e0275d2879c5264e373af40571bcd18f7dee151e6ee8ac145f4f12f215c5d",
+    "scripts/migration/4bd-2026-10-29/test_sif_effect_matrix_c26.py": "933d1556242413b346645ca8157af946f7a06bd8380041326394808df05505ae"
+  },
+  "actual_evidence": {
+    "private_result_sha256": "02fda2abfb9b3d0454f975ae279909fdae0fb69ae0f64639a5de2606d65f3ead",
+    "test_log_sha256": "79a27afba1d8bc514eb33cdb91eb43cff11b7ee89dc113e62e0105b2073bc06f",
+    "current_private_composed_report_sha256": "a46b3202c104ada9149b4d87e104c13a640da9fcfb933e5f30f8a4262864e2d2"
+  },
+  "current_suite_failed_attempts": [],
+  "regenerate_current_metadata": {
+    "script": "scripts/migration/4bd-2026-10-29/sif_dev/prepare_execution_effect_matrix.py",
+    "review_profile": "current90-c26",
+    "out_report": "a new private output path; existing reports are refused",
+    "new_full_public_matrix_committed": false
+  },
+  "limits": {
+    "sql_statements_executed": 0,
+    "db_connections_opened": 0,
+    "native_runtime_qualification_supplied": false,
+    "uc011_owner_cli_executed_by_this_component": false,
+    "identity_or_financial_rules_approved": false,
+    "data_rows_migrated": 0,
+    "application_allowed": false,
+    "ledger_adoption_allowed": false,
+    "semantic_effects_approved": false,
+    "deployment_or_merge_authorized": false,
+    "full_package_certified_complete": false
+  }
+}

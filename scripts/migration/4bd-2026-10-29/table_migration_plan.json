@@ -1,12 +1,12 @@
 {
   "format": "PRISMA_TABLE_MIGRATION_PLAN_V1",
   "sources_sha256": {
-    "legacy_gestio": "291a0e8c7fb1611296e58cb126c40fc9c9660ca5fd72f1ddc8f6ae9e93a06e9f",
-    "web_dev": "a2eed15fd013794088d3e9ed2e48a5c954c445c6b4de94606876d5e55bd0f4f3",
     "gestio_dev": "769770bbf5a847059de69ee47e1a4736539f785e37ee7fdbd4ae586abd413dc7",
     "intra_dev": "e21f61a4d37be82d3fa4234082ce04ea0a9c37dfd74c5e36867322024c2b22f1",
     "intranet_original": "9bfb0551673f81351d24d172195c7590da2cc9065b7058c12ed36183ec37b80d",
-    "sif_dev": "5545d753b09a17e9583bcef80772de80678bcb12e1975dc5681325f93fddf7a8"
+    "legacy_gestio": "291a0e8c7fb1611296e58cb126c40fc9c9660ca5fd72f1ddc8f6ae9e93a06e9f",
+    "sif_dev": "5545d753b09a17e9583bcef80772de80678bcb12e1975dc5681325f93fddf7a8",
+    "web_dev": "a2eed15fd013794088d3e9ed2e48a5c954c445c6b4de94606876d5e55bd0f4f3"
   },
   "component_sha256": {
     "academic.json": "bf58c1e41d9f9623616e090b520c327fa6648bcd85e75109c218536adee4c176",
@@ -37,7 +37,7 @@
       "authority": "CANDIDATE_REPOSITORY"
     },
     "00-control/01-governanca/registre-decisions.md": {
-      "sha256": "569f3c4e24cd0bb97196110f381ec33148cee1ec06fff7442fe1b3b444fc063e",
+      "sha256": "15c1ac2ce0d7821ac470e7ede9480105cf831153f1913e70534bb996ba5137c9",
       "authority": "CANDIDATE_REPOSITORY"
     },
     "codi-drive/intranet-collaboradors/tutors/calendari/calendari.php": {
@@ -165,7 +165,7 @@
       "authority": "CANDIDATE_REPOSITORY"
     },
     "scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py": {
-      "sha256": "feb0fe6f8e37374d645c24f2af628dfbb833ce8c1a4532a12469eb113332e348",
+      "sha256": "d1d28d99201a22de739a65ad871701c0bedfdc116c622109fba3cc9068479fce",
       "authority": "CANDIDATE_REPOSITORY"
     },
     "scripts/migration/4bd-2026-10-29/prepare_uc011_material_handoff.py": {
@@ -53827,16 +53827,6 @@
   "scope": "all",
   "all_95_source_tables_in_scope": true,
   "physical_schema_counts": {
-    "gestio": {
-      "tables": 81,
-      "columns": 794,
-      "ddl_statements": 240
-    },
-    "web_dev": {
-      "tables": 68,
-      "columns": 686,
-      "ddl_statements": 202
-    },
     "gestio_dev": {
       "tables": 14,
       "columns": 119,
@@ -53852,10 +53842,20 @@
       "columns": 109,
       "ddl_statements": 42
     },
+    "gestio": {
+      "tables": 81,
+      "columns": 794,
+      "ddl_statements": 240
+    },
     "sif_dev": {
       "tables": 95,
       "columns": 1391,
       "ddl_statements": 307
+    },
+    "web_dev": {
+      "tables": 68,
+      "columns": 686,
+      "ddl_statements": 202
     }
   }
 }
