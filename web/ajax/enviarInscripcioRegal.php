@@ -12,7 +12,15 @@ session_set_cookie_params([
 ]);
 session_start();
 
-require_once '../regal/dompdf/autoload.inc.php';
+// On WEB-DEV the AJAX source executes privately from htdocs/app/ajax;
+// Dompdf lives outside DocumentRoot, directly under htdocs/vendor/dompdf.
+ // Legacy WEB/PAY checkout remains compatible with its older library layout.
+$dompdfAutoload = dirname(__DIR__, 2) . '/vendor/dompdf/autoload.inc.php';
+if (!is_file($dompdfAutoload)) {
+    $dompdfAutoload = dirname(__DIR__) . '/regal/dompdf/autoload.inc.php';
+}
+require_once $dompdfAutoload;
+unset($dompdfAutoload);
 
 use Dompdf\Dompdf;
 use Dompdf\Options;
