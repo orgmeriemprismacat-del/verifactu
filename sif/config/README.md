@@ -360,6 +360,8 @@ El checkout de curs amb Alumne PrisMa reutilitza el tall Redsys de CURS i ha de 
 
 ### Diagnòstic PAY-DEV per FTP/navegador (UC-014)
 
+L'endpoint temporal `sif/public/api/dev-course-preflight.php` importa primer `sif/config/load-runtime-secrets.php`, perquè `SIF_ENV` i `SIF_DEV_PREFLIGHT_TOKEN` puguin ser configurats a `private/config/runtime-secrets.ini` del PAY-DEV pla. Manté el control d'host exacte, l'entorn DEV, el token privat i l'autenticació POST; un GET correcte només mostra el formulari, no executa la comprovació. Aquest import evita perdre el canvi provat per FTP en el següent desplegament de `main`.
+
 El `sif/scripts/preflight-uc014-dev.php` és un preflight **de només lectura** i no és una autorització de cobrament. El gate de Redsys accepta la URL de proves configurada en **qualsevol dels dos orígens legítims del selector WEB/PAY**:
 
 - `SIF_REDSYS_PAYMENT_URL="https://sis-t.redsys.es:25443/sis/realizarPago"` a l'INI privat de PAY (`SIF_*` és carregat per `load-runtime-secrets.php`); o
