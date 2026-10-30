@@ -35,11 +35,11 @@ function classify(relativePath) {
 
   if (prefix === 'inc' && tail) {
     return result('PRIVATE_APP', 'app/inc/' + tail, false,
-      'PHP include/service; adapt require/include relative paths');
+      'Private PHP include/service; retain relative references under app root');
   }
   if (prefix === 'checkout-support' && tail) {
     return result('PRIVATE_APP', 'app/checkout-support/' + tail, false,
-      'Pack checkout support class; not a public route');
+      'Pack checkout support class; relative calls remain under private app root');
   }
   if (relativePath.startsWith('regal/dompdf/')) {
     return result('PRIVATE_VENDOR', 'vendor/dompdf/' +
@@ -73,15 +73,23 @@ function classify(relativePath) {
   }
   if (prefix === 'scripts' && tail) {
     if (tail.endsWith('.php')) {
-      return result('PRIVATE_SCRIPT_REVIEW', 'scripts/' + tail, true,
+      return result('PRIVATE_SCRIPT_REVIEW', 'app/scripts/' + tail, true,
         'Operator/CLI PHP: verify no HTTP exposure and whether server deploy is required');
     }
     return result('REPOSITORY_ONLY', null, false,
       'Local Node/release/audit script, not an HTTP endpoint');
   }
-  if (prefix === 'ajax' && tail) {
+  if (relativePath === 'ajax/carnets/.htaccess') {
+    return result('PUBLIC_SECURITY_CONFIG', 'public/ajax/carnets/.htaccess', false,
+      'Preserve the existing deny-all guard for sensitive discount evidence');
+  }
+  if (prefix === 'ajax' && tail && relativePath.endsWith('.php')) {
     return result('PUBLIC_HTTP_REVIEW', 'public/ajax/' + tail, true,
-      'HTTP handler only after method/auth/CSRF/HMAC and relative require review');
+      'HTTP adapter only; the PHP implementation runs under private app/ajax');
+  }
+  if (prefix === 'ajax' && tail) {
+    return result('UNCLASSIFIED', null, true,
+      'Unexpected non-PHP AJAX artifact; refuse to publish without review');
   }
   if ((prefix === 'css1619773569' || prefix === 'js1619773569') && tail) {
     return ASSET_EXTENSIONS.has(path.posix.extname(relativePath).toLowerCase())
@@ -89,6 +97,10 @@ function classify(relativePath) {
           'Static browser asset; verify actual URL references and MIME')
       : result('UNCLASSIFIED', null, true,
           'Non-static file under asset directory needs explicit inspection');
+  }
+  if (relativePath === 'public/_web-entrypoint.php') {
+    return result('REPOSITORY_ONLY', null, false,
+      'Audited adapter template, copied only to allowlisted public HTTP entrypoint paths');
   }
   if (relativePath === 'public/.htaccess') {
     return result('PUBLIC_SERVER_CONFIG_REVIEW', 'public/.htaccess', true,
@@ -104,8 +116,8 @@ function classify(relativePath) {
   }
   if (/^[A-Z][A-Za-z0-9_]*\.php$/.test(relativePath) ||
       relativePath === 'class.phpmailer.php' || relativePath === 'class.smtp.php') {
-    return result('PRIVATE_APP_REVIEW', 'app/legacy-root/' + relativePath, true,
-      'Likely legacy service/class; check callers before relocating');
+    return result('PRIVATE_APP_REVIEW', 'app/' + relativePath, true,
+      'Keep classes at the original relative app root so their legacy includes remain valid');
   }
   if (relativePath === 'README.md' || relativePath.endsWith('.example') ||
       relativePath === 'pay-redirects.htaccess') {
