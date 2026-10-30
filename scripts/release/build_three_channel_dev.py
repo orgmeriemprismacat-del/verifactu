@@ -239,6 +239,8 @@ def main() -> None:
                  "intraOverlayRequiresExistingLogin": True,
                  "fullIntranetIncluded": False, "webDocumentRootConfirmed": False,
                  "intranetDocumentRootConfirmed": False,
+                 "intranetPublicBaseUrl": "https://intranet-pre.prisma.cat/intranet-dev/",
+                 "intranetCookieIsolationVerified": False,
                  "deployableCodeValidatedOnHosting": False,
                  "databaseMigrationExecuted": False, "historicalUC011Included": False,
                  "deployAuthorized": False, "readyToActivate": False}
