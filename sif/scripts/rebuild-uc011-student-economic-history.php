@@ -67,19 +67,21 @@ final class Uc011HistoricalStudentEconomyBatchRunner
             }
             $sourceHashes[$name] = $actual;
         }
-        $snapshotHash = hash('sha256',json_encode([$sourceHashes,
-            $manifest['gestio_source_sha256'],$manifest['sif_source_sha256'],
-            HistoricalStudentEconomicReconstructor::CONTRACT,
-            // Resumed windows must not mix distinct pseudonymization keys
-            // even when the CSV bytes and source manifest are identical.
-            hash_hmac('sha256','UC011-STUDENT-OUTPUT-KEY-BINDING-V1',$key)
-        ],JSON_THROW_ON_ERROR));
         $batchSize = (int)($opts['batch-size'] ?? '200');
         $startBatch = (int)($opts['start-batch'] ?? '1');
         $maxBatches = (int)($opts['max-batches'] ?? '999999');
         if ($batchSize < 1 || $batchSize > 1000 || $startBatch < 1 || $maxBatches < 1) {
             throw new RuntimeException('INVALID_BATCH_WINDOW');
         }
+        $snapshotHash = hash('sha256',json_encode([$sourceHashes,
+            $manifest['gestio_source_sha256'],$manifest['sif_source_sha256'],
+            HistoricalStudentEconomicReconstructor::CONTRACT,
+            // Disjoint resumed windows must use the same grouping geometry:
+            // changing batch-size changes which students live in each batch.
+            $batchSize,
+            // Bind pseudonymization without ever serializing the HMAC secret.
+            hash_hmac('sha256','UC011-STUDENT-OUTPUT-KEY-BINDING-V1',$key)
+        ],JSON_THROW_ON_ERROR));
         // Inspect the complete source before creating any private output
         // directory or publishing a batch. Otherwise duplicate enrollment IDs
         // with different DNI can attribute the same SIF allocation to two
