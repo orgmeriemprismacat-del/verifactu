@@ -245,7 +245,9 @@ final class HistoricalStudentPrivateBatchPairPublisher
 
         // Old complete pairs without a binding may be adopted, but an orphan
         // from another batch cannot be assigned to a new snapshot on trust.
-        foreach (glob($directory . '/batch-*.manifest.json') ?: [] as $previous) {
+        $previousManifests = @glob($directory . '/batch-*.manifest.json');
+        if ($previousManifests === false) throw new \RuntimeException('IMMUTABLE_BATCH_CONFLICT');
+        foreach ($previousManifests as $previous) {
             $base = basename($previous);
             if (preg_match('/^(batch-[0-9]{6})\.manifest\.json$/D', $base, $match) !== 1
                 || is_link($previous) || !is_file($previous)
@@ -272,7 +274,9 @@ final class HistoricalStudentPrivateBatchPairPublisher
                 throw new \RuntimeException('IMMUTABLE_BATCH_CONFLICT');
             }
         }
-        foreach (glob($directory . '/batch-*.jsonl') ?: [] as $previous) {
+        $previousJsonls = @glob($directory . '/batch-*.jsonl');
+        if ($previousJsonls === false) throw new \RuntimeException('IMMUTABLE_BATCH_CONFLICT');
+        foreach ($previousJsonls as $previous) {
             $base = basename($previous);
             if (preg_match('/^(batch-[0-9]{6})\.jsonl$/D', $base, $match) !== 1
                 || is_link($previous) || !is_file($previous)) {
@@ -285,7 +289,9 @@ final class HistoricalStudentPrivateBatchPairPublisher
                 throw new \RuntimeException('IMMUTABLE_BATCH_CONFLICT');
             }
         }
-        foreach (glob($directory . '/.batch-*.intent.json') ?: [] as $previous) {
+        $previousIntents = @glob($directory . '/.batch-*.intent.json');
+        if ($previousIntents === false) throw new \RuntimeException('IMMUTABLE_BATCH_CONFLICT');
+        foreach ($previousIntents as $previous) {
             if (preg_match('/^\.(batch-[0-9]{6})\.intent\.json$/D', basename($previous), $match) !== 1
                 || is_link($previous) || !is_file($previous)) {
                 throw new \RuntimeException('IMMUTABLE_BATCH_CONFLICT');
