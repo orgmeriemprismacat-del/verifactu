@@ -719,3 +719,47 @@ test('only the same declared record from the same version unlocks confirmed decl
     await h.dispatch('declaration-form','submit');
     assert.equal(h.requests.filter(r=>r.payload.action==='attach_declaration').length,2);
 });
+
+
+test('a successful refresh without the exact activation journal keeps activation locked',async()=>{
+    const h=await harness();
+    await h.select('version-A');
+    h.handlers.set('list',()=>response({ok:false,error:'Read unavailable'},503));
+    await h.dispatch('activate-form','submit');
+    h.handlers.delete('list');
+    await h.dispatch('refresh','click');
+    const before=h.requests.filter(r=>r.payload.action==='activate').length;
+    await h.dispatch('activate-form','submit');
+    assert.equal(h.requests.filter(r=>r.payload.action==='activate').length,before);
+    assert.match(h.node('alert').textContent,/confirmada/);
+});
+
+test('viewing another version with the same activation ID cannot reconcile an activation',async()=>{
+    const h=await harness();
+    await h.select('version-A');
+    h.handlers.set('list',()=>response({ok:false,error:'Read unavailable'},503));
+    await h.dispatch('activate-form','submit');
+    h.handlers.delete('list');
+    h.handlers.set('view',p=>response({ok:true,version:{UUID_VERSION:p.uuid_version},
+        activations:[{UUID_ACTIVATION:'synthetic-activation-id'}]}));
+    await h.select('version-B');
+    await h.dispatch('refresh','click');
+    const before=h.requests.filter(r=>r.payload.action==='activate').length;
+    await h.dispatch('activate-form','submit');
+    assert.equal(h.requests.filter(r=>r.payload.action==='activate').length,before);
+});
+
+test('matching activation journal on the same version permits a subsequent operation',async()=>{
+    const h=await harness();
+    await h.select('version-A');
+    h.handlers.set('list',()=>response({ok:false,error:'Read unavailable'},503));
+    await h.dispatch('activate-form','submit');
+    h.handlers.delete('list');
+    h.handlers.set('view',p=>response({ok:true,
+        version:{UUID_VERSION:p.uuid_version},
+        activations:[{UUID_ACTIVATION:'synthetic-activation-id'}]}));
+    await h.select('version-A');
+    const before=h.requests.filter(r=>r.payload.action==='activate').length;
+    await h.dispatch('activate-form','submit');
+    assert.equal(h.requests.filter(r=>r.payload.action==='activate').length,before+1);
+});

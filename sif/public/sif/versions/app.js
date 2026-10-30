@@ -19,7 +19,9 @@
     // A confirmed declaration may be unlocked only after its exact record
     // is visible in a fresh read of the same version, not another version.
     const confirmedDeclarationState = new WeakMap();
+    const confirmedActivationState = new WeakMap();
     let lastViewedDeclarationId = null;
+    let lastViewedActivationIds = [];
     let runtimeRequest = 0;
     let listRequest = 0;
     let refreshRequest = 0;
@@ -144,7 +146,7 @@
             clearOperationId(form);
             const message = confirmedMessage(result);
             try {
-                const refreshed = await refreshView();
+                const refreshed = await refreshView(result, payload);
                 if (refreshed === false) throw new Error('Refresh incomplete');
                 showAlert(message, 'success');
             } catch (_) {
@@ -153,6 +155,12 @@
                     confirmedDeclarationState.set(form, {
                         version: payload.uuid_version,
                         declarationId: result.declaration.UUID_DECLARATION
+                    });
+                }
+                if (payload.action === 'activate') {
+                    confirmedActivationState.set(form, {
+                        version: payload.uuid_version,
+                        activationId: result.activation.UUID_ACTIVATION
                     });
                 }
                 showAlert(message + ' La consulta posterior no s’ha pogut actualitzar; revisa l’estat abans de continuar.', 'success');
@@ -260,6 +268,7 @@
         invalidatePreflight();
         currentVersion = null;
         lastViewedDeclarationId = null;
+        lastViewedActivationIds = [];
         detail.classList.add('hidden');
         document.getElementById('detail-uuid').textContent = '';
         document.getElementById('detail-code').textContent = '';
@@ -282,6 +291,8 @@
         currentVersion = String(v.UUID_VERSION || uuid);
         lastViewedDeclarationId = d && typeof d.UUID_DECLARATION === 'string'
             ? d.UUID_DECLARATION : null;
+        lastViewedActivationIds = activations.map(a => a.UUID_ACTIVATION)
+            .filter(id => typeof id === 'string' && id !== '');
 
         document.getElementById('detail-code').textContent = v.VERSION_CODE || '';
         document.getElementById('detail-uuid').textContent = currentVersion;
@@ -329,6 +340,13 @@
                 confirmedWithoutRefresh.delete(form);
                 confirmedDeclarationState.delete(form);
             }
+            const activationForm = document.getElementById('activate-form');
+            const activation = confirmedActivationState.get(activationForm);
+            if (activation && activation.version === currentVersion
+                && lastViewedActivationIds.includes(activation.activationId)) {
+                confirmedWithoutRefresh.delete(activationForm);
+                confirmedActivationState.delete(activationForm);
+            }
         }
         detail.scrollIntoView({behavior: 'smooth', block: 'start'});
         return true;
@@ -353,7 +371,12 @@
             if (generation !== refreshRequest) return false;
             if (canManage) {
                 confirmedWithoutRefresh.delete(document.getElementById('register-form'));
-                confirmedWithoutRefresh.delete(document.getElementById('activate-form'));
+                // A successful list/runtime request does not prove that the
+                // exact activation was persisted; only its journal view does.
+                const activationForm = document.getElementById('activate-form');
+                if (!confirmedActivationState.has(activationForm)) {
+                    confirmedWithoutRefresh.delete(activationForm);
+                }
             }
             return true;
         } catch (error) {
@@ -494,7 +517,12 @@
                 payload.backup_evidence_uuid = String(data.get('backup_evidence_uuid') || '').trim();
                 return payload;
             }, response => response.already_active ? 'La versió ja era activa.' :
-                (response.reused ? 'Activació reutilitzada idempotentment.' : 'Activació registrada.'), refreshAll);
+                (response.reused ? 'Activació reutilitzada idempotentment.' : 'Activació registrada.'),
+            async (result, payload) => {
+                const refreshed = await refreshAll();
+                return refreshed === true && currentVersion === payload.uuid_version
+                    && lastViewedActivationIds.includes(result.activation.UUID_ACTIVATION);
+            });
         });
     }
 
