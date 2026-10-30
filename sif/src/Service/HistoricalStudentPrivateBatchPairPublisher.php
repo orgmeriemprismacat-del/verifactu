@@ -80,6 +80,13 @@ final class HistoricalStudentPrivateBatchPairPublisher
             if ($hasManifest && !self::matches($manifestPath, $expectedManifest)) {
                 throw new \RuntimeException('IMMUTABLE_BATCH_CONFLICT');
             }
+            // Reject corrupted partial pairs before publishing even a new
+            // directory-source binding; only an intent-pinned JSONL-only pair
+            // is eligible for controlled recovery.
+            if (($hasManifest && !$hasData)
+                || ($hasData && !$hasManifest && !$hasIntent)) {
+                throw new \RuntimeException('IMMUTABLE_BATCH_CONFLICT');
+            }
             // All batch numbers in one private output directory must come
             // from the same frozen export; the per-batch lock alone does not
             // prevent mixed snapshots during --start-batch resumption.
@@ -89,11 +96,6 @@ final class HistoricalStudentPrivateBatchPairPublisher
                 // Compatibility for complete batches written before the
                 // intent marker existed. Never silently add a marker to them.
                 return self::REUSED;
-            }
-            if ($hasManifest || ($hasData && !$hasIntent)) {
-                // A manifest-only pair is corrupt. A JSONL-only legacy orphan
-                // has no trustworthy proof of its original source snapshot.
-                throw new \RuntimeException('IMMUTABLE_BATCH_CONFLICT');
             }
             if (!$hasIntent) {
                 HistoricalStudentPrivateAtomicPublisher::publish($intentPath, $intent);
