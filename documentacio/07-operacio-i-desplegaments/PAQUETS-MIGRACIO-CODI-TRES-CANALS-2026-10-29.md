@@ -141,3 +141,12 @@ La política `EXCLUDED_FROM_FTP_RELEASE_UNTIL_EXPLICIT_UC090_APPROVAL` del paque
 **Buit nou localitzat:** el mòdul newsletter general conserva GET amb email i efectes entre altres clients; seguiment específic [issue #1429](https://github.com/orgmeriemprismacat-del/verifactu/issues/1429). La compatibilitat GET global no s'ha retirat silenciosament de `mailingNou.php`: s'ha afegit POST segur per al GRUP. El desplegament de la WEB completa continua requirint revisió.
 
 **No certificar GO:** no ZIPs integrals, no E2E de navegador ni PAY/WEB/INTRA coordinats al hosting, no migracions #1410 aplicades, cap flag ni ús de Redsys/AEAT activats. La separació de codi, BD i activació es manté.
+
+
+## Addenda 30/10 — conciliació amb main #1430 i Intranet compartida
+
+La PR #1426 ha incorporat els 19 blobs modificats/afegits per la PR #1430 a `main@f5a6c36573026dafb2991957c5b0c7aef90c75f9`, reconciliant també el registre de decisions sense descartar UC-090 o l'acord dels tres canals. La topologia canònica de DEV és **`https://intranet-pre.prisma.cat/intranet-dev/`**; PRE comparteix host però no carpeta ni BD.
+
+El paquet d'Intranet és un **overlay sobre una instal·lació autenticada**: el builder `build-discount-validation-dev.py` exigeix les rutes públiques conegudes, executa el test estàtic de rutes relatives i conserva el DocumentRoot físic com a desconegut. El verificador independent rebutja dades que apuntin a `/intranet-pre/`, a un host DEV fictici o que declarin cookies verificades sense proves. [Evidència completa](../05-proves-i-evidencies/INTRA-DEV-SHARED-HOST-OVERLAY-2026-10-30.md).
+
+**SIF ja pujat per la responsable:** no repetir un FTP global. El `main` posterior al que es va consultar anteriorment ha canviat `sif/config/sif.php` i `sif/src/Http/IncidentIntranetUrl.php` per reconèixer l'Intranet compartida; no es pressuposa si aquesta versió és al host. A més, el delta de release `sif/public/pay-web.php` és diferent de `main`. Qualsevol actualització haurà de ser un **delta de fitxers revisat, amb còpia de seguretat, SHA i proves**, no una reimportació de tot SIF.
