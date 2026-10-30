@@ -32,6 +32,7 @@ const echo = `<?php header('Content-Type: application/json'); echo json_encode([
   'error'=>$_SERVER['REDIRECT_STATUS'] ?? null]);`;
 write(path.join(pub, '.htaccess'), rules);
 write(path.join(pub, 'index.php'), echo);
+write(path.join(pub, 'mailing/subscripcio.php'), echo);
 for (const match of rules.matchAll(/^RewriteRule\s+\S+\s+\/([A-Za-z0-9_./-]+\.php)(?:[?\s]|$)/gm)) {
   write(path.join(pub, match[1]), echo);
 }
@@ -56,6 +57,8 @@ const privateUrls = ['app/Secret.php','inc/Secret.php','vendor/secret.txt','temp
   ...['curs','grup','pack','receptor'].map(kind=>'ajax/consultar_estat_pagament_'+kind+'.php'),
   'respostaPagamentPack.php','respostaPagamentReceptor.php',
   ...['course','group','pack','recipient'].map(kind=>'js1619773569/pay-'+kind+'-return.js')];
+privateUrls.push('mailing/admin.php','mailing/preferences.php','mailing/subscriptors.csv',
+  'mailing/uploads/private.pdf','mailing/logs/subscriptions.log');
 for(const file of privateUrls) {
   // The app content URL is virtual; no app/reglets directory belongs in a release.
   if(file !== 'app/reglets-cuisenaire/Secret.php') write(path.join(pub,file),'MUST_NEVER_BE_SERVED');
@@ -183,6 +186,30 @@ ${vhost(true)}
   for(const host of hosts.map(x=>x[0]))for(const file of privateUrls)for(const method of ['GET','POST']){
     const r=await request(sslPort,true,host,'/'+file,method,method==='POST'?'a=1':'');
     eq(r.status,404,host+' '+method+' /'+file);eq(r.headers.location,undefined);noLeak(r);
+  }
+  // Only the reviewed confirmation route is reachable in this namespace;
+  // accidental copies of the original mailing application cannot expose data.
+  for(const host of hosts.map(x=>x[0]))for(const url of [
+    '/mailing','/mailing/','/mailing/subscripcio.php/extra',
+    '/mailing/%61dmin.php','/%6dailing/subscriptors.csv'])for(const method of ['GET','HEAD','POST']){
+    const r=await request(sslPort,true,host,url,method,method==='POST'?'token=fixture':'');
+    eq(r.status,404,host+' '+method+' '+url);eq(r.headers.location,undefined);noLeak(r);
+  }
+  for(const host of hosts.map(x=>x[0]))for(const method of ['GET','HEAD','POST']){
+    const url='/mailing/subscripcio.php?token=a%2Bb%2Fc%3D';
+    const body=method==='POST'?'token=a%2Bb%2Fc%3D&confirmation=1':'';
+    const r=await request(sslPort,true,host,url,method,body);
+    const canonicalRedirect=host==='prisma.cat'&&method!=='POST';
+    eq(r.status,canonicalRedirect?301:200,host+' '+method+' newsletter routing');
+    if(canonicalRedirect)eq(r.headers.location,'https://www.prisma.cat'+url,'newsletter WEB canonical host');
+    else{
+      eq(r.headers.location,undefined,'confirmation stays on WEB');
+      if(method!=='HEAD'){
+        eq(JSON.parse(r.body).method,method,'confirmation method preserved');
+        eq(JSON.parse(r.body).body,body,'confirmation POST bytes preserved');
+        eq(JSON.parse(r.body).query.token,'a+b/c=','confirmation query preserved');
+      }
+    }
   }
   // The bank-return/status URLs belong to PAY even if their canonical source
   // files are present in WEB's public source tree. Exercise encoded names,

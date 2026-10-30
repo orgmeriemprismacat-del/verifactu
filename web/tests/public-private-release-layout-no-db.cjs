@@ -45,5 +45,13 @@ assert.ok(m.webRuntimeFiles.includes('PrismaWebLayout.php'),'Layout helper must 
 assert.ok(fs.existsSync(path.join(web,'vendor/dompdf/vendor/autoload.php')));
 assert.ok(fs.existsSync(path.join(web,'vendor/phpmailer/src/PHPMailer.php')));
 assert.ok(!fs.existsSync(path.join(web,'public/_web-entrypoint.php')),'Retire provisional adapter');
+assert.ok(files.includes('mailing/subscripcio.php'),'Reviewed newsletter confirmation must be explicitly declared');
+assert.ok(m.webRuntimeFiles.includes('scripts/prune-newsletter-confirmations.php'),
+  'Private CLI capability retention maintenance must be explicitly declared');
+assert.equal(classify('scripts/prune-newsletter-confirmations.php').target,
+  'app/scripts/prune-newsletter-confirmations.php');
+assert.equal(classify('mailing/admin.php').target,null,'Never promote the original mailing directory as a wildcard');
+assert.ok(!files.some(file=>file.startsWith('mailing/')&&file!=='mailing/subscripcio.php'),
+  'Only the reviewed confirmation entrypoint may be public under mailing/');
 console.log(JSON.stringify({ok:true,scope:'CANONICAL_WEB_PHYSICAL_LAYOUT',logicalSources:files.length,
   publicPhp,privatePhp,vendor,assets,deploymentAuthorized:false}));

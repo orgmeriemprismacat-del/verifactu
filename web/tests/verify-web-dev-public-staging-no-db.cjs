@@ -29,6 +29,9 @@ try{
  check('reject incomplete library',p=>fs.unlinkSync(path.join(p,'web-dev/htdocs/vendor/dompdf/vendor/autoload.php')),/ENOENT/);
  check('reject symlink substitution',p=>{const f=path.join(p,'web-dev/htdocs/public/index.php');fs.unlinkSync(f);fs.symlinkSync('pagina.php',f);},/non-regular/);
  check('reject source relabelled as adapter',p=>ledger(p,m=>{m.files.find(f=>f.destination==='web-dev/htdocs/public/index.php').source='web/public/_web-entrypoint.php';}),/Unexpected WEB stage file or source/);
+ check('reject original mailing source relabelled into a public endpoint',p=>ledger(p,m=>{
+  m.files.find(f=>f.destination==='web-dev/htdocs/public/mailing/subscripcio.php').source='original/web/mailing/subscripcio.php';
+ }),/Unexpected WEB stage file or source/);
  check('reject private source with recomputed ledger hash',p=>ledger(p,m=>{const f=m.files.find(f=>f.destination==='web-dev/htdocs/public/index.php');f.source='web/app/Curs.php';f.sha256=crypto.createHash('sha256').update(fs.readFileSync(path.resolve(__dirname,'../app/Curs.php'))).digest('hex');}),/Unexpected WEB stage file or source/);
  check('reject forged extra public class ledger',p=>{const destination='web-dev/htdocs/public/Curs.php';const bytes=fs.readFileSync(path.resolve(__dirname,'../app/Curs.php'));fs.writeFileSync(path.join(p,destination),bytes);ledger(p,m=>m.files.push({source:'web/app/Curs.php',destination,sha256:crypto.createHash('sha256').update(bytes).digest('hex')}));},/file count differs/);
  for(const relative of ['ajax/consultar_estat_pagament_receptor.php',
@@ -49,5 +52,12 @@ try{
  check('reject forged newsletter integration source availability',p=>ledger(p,m=>{m.webIntegrationSourcesComplete=!m.webIntegrationSourcesComplete;}),/Untrusted WEB runtime integration source report/);
  check('reject modified runtime integration source report',p=>fs.appendFileSync(path.join(p,'web-runtime-integrations-report.json'),' '),/Untrusted WEB runtime integration source report/);
  check('reject inferred newsletter consent from source presence',p=>ledger(p,m=>{m.webNewsletterConfirmationSemanticsVerified=true;}),/Untrusted WEB runtime integration source report/);
+ for(const relative of ['admin.php','subscriptors.csv','preferences.php','uploads/private.pdf','logs/subscriptions.log']){
+  check('reject unreviewed mailing member '+relative,p=>{
+   const target=path.join(p,'web-dev/htdocs/public/mailing',relative);
+   fs.mkdirSync(path.dirname(target),{recursive:true});
+   fs.writeFileSync(target,'MUST_NOT_BE_PUBLISHED');
+  },/Unlisted physical/);
+ }
  console.log(JSON.stringify({ok:true,scope:'REAL_WEB_STAGE_TAMPER_TESTS',passed:results.length,results,deploymentAuthorized:false}));
 }finally{fs.rmSync(base,{recursive:true,force:true});}

@@ -8,6 +8,15 @@ La responsable ja ha configurat el DocumentRoot de WEB-DEV a `htdocs/public/`
 i ha instal·lat SIF a PAY-DEV. Aquesta feina continua la mateixa PR #1439;
 no reinstal·la SIF, no fusiona a main ni transfereix fitxers al hosting.
 
+**Actualització posterior de fonts i recursos:** la responsable ha aportat el
+consumidor original `mailing/subscripcio.php` a `main@c42655dd4` i indica que
+pujarà `img/` directament al hosting. **SUPERADES** les notes històriques de font
+absent i de necessitat de rebre les imatges d'aquest document. La compleció del
+codi es verifica independentment dels recursos que ella conservarà/copiarà a
+`htdocs/public/img/`, amb favicon a `htdocs/public/favicon.ico`. Es respecten els
+noms i subdirectoris existents. No cal duplicar aquí les imatges per adaptar el
+codi; això no acredita que el hosting ja les serveixi.
+
 ## Implementació física
 
 ```text
@@ -152,9 +161,10 @@ inspector de dependències amb 1.681 operacions i zero imports pendents.
 **SUPERADA aquesta fotografia dels dos fluxos legacy per la continuació següent:**
 el correu públic d'evidència queda retirat per la quarantena UC111 aprovada; el
 request del butlletí usa POST i el WEB configurat i es bloqueja abans d'IO si
-falta el consumidor original. No s'ha inventat la confirmació absent. La responsable ha
-confirmat que els originals d'imatges/favicon són al hosting de la WEB actual;
-cal rebre'n la còpia pública per completar els 40 literals restants.
+falta el consumidor original. Aquesta era la fotografia anterior a l'aportació
+de `original/web/mailing/`; queda superada per la revisió posterior. Els originals
+d'imatges/favicon són al hosting de la WEB actual i els gestionarà directament la
+responsable, sense exigir-ne còpia local per acabar l'adaptació del codi.
 
 ## Límit real de recursos i hosting
 
@@ -182,20 +192,21 @@ enviat correus, canviat flags ni desplegat.
 
 ## FileZilla: contingut exacte de la candidata
 
-Quan la candidata de codi estigui verificada i es disposi dels recursos originals,
+Quan la candidata de codi estigui verificada,
 la correspondència és **contingut de `web-dev/htdocs/` generat → `htdocs/` de
 `web-dev.prisma.cat`**: `public/`, `app/` i `vendor/` com a germanes. Activar la
 visualització de fitxers ocults per copiar `.htaccess`; mai crear `public/public/`.
 No pujar `pay-dev/`, `configuration/`, inventaris, tests, SQL ni el repositori sencer.
 No sobreescriure `private/config/`, secrets o flags del hosting; no tornar a pujar
-el SIF ja instal·lat. No es pot substituir una instal·lació completa amb una còpia
-del codi que ometi recursos presents només al hosting. Cal resoldre aquesta part
-i validar el servidor abans de considerar acabada la WEB o activar cap operació.
+el SIF ja instal·lat. Els recursos originals es poden conservar/copiar directament
+al hosting; no cal incloure'ls en el ZIP de codi. Cal validar-ne les URLs i el
+servidor abans de considerar operativa la WEB o activar cap operació.
 
 **Estats:** migració de codi implementada en branca i verificada localment amb
-les evidències indicades; hosting/desplegament pendents. **No es declara
-DESENVOLUPAMENT COMPLET global de WEB** mentre els recursos de #688 no estiguin
-reconciliats; tampoc integració a main, que no s'ha autoritzat en aquest encàrrec.
+les evidències indicades; hosting/desplegament pendents. La compleció de
+l'adaptació de codi no requereix rebre els recursos de #688 que la responsable
+pujarà directament. No implica WEB operativa al hosting ni integració a main,
+que no s'ha autoritzat en aquest encàrrec.
 
 
 ## Request del butlletí i via privada de titulació recent
@@ -206,9 +217,11 @@ cap dada personal va al query de la petició. Els callers usen POST i el resulta
 és una sol·licitud pendent, no una subscripció activa. La GET antiga de
 `ajax/mailingNou.php` retorna 405; canvi registrat amb tots els callers migrats
 i cache invalidada, mantenint els prefixes de versions de privadesa anteriors.
-El consumidor de confirmació original conserva el wire legacy `mail=` codificat
-per compatibilitat; **encara no és al repositori**, no s'executa en proves i
-no se'n presumeixen consentiment, suppressions, esquema o publicació.
+La fotografia de la prova anterior bloquejava el consumidor absent. **SUPERADA**
+per l'aportació i revisió posterior de `original/web/mailing/subscripcio.php`:
+[procedència i contracte original](../05-proves-i-evidencies/WEB-DEV-2026-10-30/newsletter-original-provenance.json).
+`mailing` continua sent l'únic master; no es promocionen l'administració, dades,
+preferències o motor d'enviaments del directori antic.
 
 `node web/tools/inspect-web-runtime-integrations.cjs` informa de la dependència
 externa. El mateix builder admet `--require-integration-sources`, que falla abans
@@ -216,8 +229,86 @@ de crear sortida mentre falti `public/mailing/subscripcio.php`. L'informe
 `web-runtime-integrations-report.json` queda fora dels arbres del hosting i és
 recalculat al verificador. La presència del fitxer no implica confirmació
 operativa; no es genera cap handler fictici ni segona llista de subscripció.
-Per completar-la cal la font original del hosting i els seus includes de codi,
-sense secrets/configuració privada.
+Amb el consumidor canònic revisat, el gate de fonts pot passar independentment
+del gate opcional d'imatges. Els camps `handlerSemanticsVerified=false` d'aquest
+inspector indiquen que **l'inspector de presència** no executa la confirmació ni
+verifica la BD; no són un nou informe que declari absent el codi revisat.
+
+### Confirmació adaptada i estat privat
+
+[Validació actual del consumidor original](../05-proves-i-evidencies/WEB-DEV-2026-10-30/newsletter-confirmation-validation.json):
+**224/224** proves de confirmació i **44/44** de petició amb handlers reals i
+dobles de BD/correu, dos processos concurrents i filesystem local; **1.312**
+comprovacions frontend, **11** del guard de transport i **31** de paths runtime.
+La revisió independent repeteix les 224 comprovacions de confirmació.
+Apache/TLS real amb xarxa desactivada passa **2.169** assercions, inclosa la
+denegació de qualsevol ruta `mailing/` llevat del consumidor exacte revisat.
+L'allowlist i el manifest no incorporen admin, dades, uploads, configuració antiga
+o SQL de WEB. La prova del paquet comprova els bytes i les dependències privades.
+
+El [registre separat de suites històriques](../05-proves-i-evidencies/WEB-DEV-2026-10-30/historical-suite-results.json)
+conserva tres fallades d'assercions antigues de ledger/rutes/comparació de còpies
+legacy, presents abans d'aquesta continuació. No s'han relaxat per obtenir PASS
+ni es declara verda tota la suite del repositori. La verificació del paquet net
+final i els seus hashes es lliuren vinculats al commit exacte amb el ZIP.
+
+La pàgina real és `public/mailing/subscripcio.php`; `NewsletterConfirmation` i
+`NewsletterConfirmationCapability` queden a `app/inc/`. Obrir un enllaç nou
+mostra la petició, sense BD ni correu. Confirmar requereix POST i CSRF en una
+sessió pròpia amb cookie Secure/HttpOnly/SameSite=Lax limitada a `/mailing/`.
+Les respostes són no-store/no-referrer/noindex i no carreguen tercers. Els
+enllaços antics `mail=` només indiquen com demanar-ne un de nou.
+
+La petició genera una capacitat aleatòria de 32 bytes; l'URL conté el token,
+sense correu. Validesa tècnica: **24 hores**, un sol ús i una sola generació
+vigent per adreça normalitzada. Una petició posterior invalida l'anterior.
+Els tokens utilitzats o anteriors no poden tornar a inserir l'adreça, tampoc
+després d'una baixa. No s'afegeix una nova llista, taula o política de consentiment.
+El lookup i l'INSERT preparats continuen sobre `mailing(mail)`; si ja existeix,
+no es duplica ni s'envien les notificacions de nova alta. Les dues notificacions
+conserven el remitent de confirmació `atencio.usuari@formacio.prisma.cat`, separat
+del remitent de petició `atencio.usuari@prisma.cat`, i es preparen després de
+desar l'alta i consumir la capacitat. No es presumeix lliurament SMTP.
+
+El runtime necessita `htdocs/private/newsletter-confirmations/<SIF_ENV>/`, fora
+del DocumentRoot real, amb directoris de capacitats **0700** i fitxers **0600**.
+PHP pot crear-los si els pares ho permeten, o l'operadora pot preparar el
+subdirectori perquè PHP hi escrigui mantenint els altres pares privats de només
+lectura. No s'han de donar permisos d'escriptura pública ni modificar secrets de
+`private/config/`. Un camí insegur, symlink o ubicació sota el DocumentRoot real
+es rebutja abans de BD/correu. Aquest estat temporal **no s'inclou al ZIP**.
+
+La mateixa instància de store privat serialitza per correu les peticions i
+confirmacions. Desa `committing` abans de qualsevol possible escriptura; una
+resposta de BD amb resultat ambigu queda bloquejada i exigeix un enllaç nou.
+Només un error anterior a executar l'INSERT pot permetre el reintent del mateix
+token. El lock de filesystem **no** serialitza altres hosts ni writers legacy
+que no comparteixen aquest store, ni substitueix un índex únic de la BD.
+
+La neteja preparada és `php app/scripts/prune-newsletter-confirmations.php`
+des d'`htdocs/`, amb el mateix usuari del procés PHP i `SIF_ENV`. El manteniment
+diari elimina estat/correus de capacitats caducades sota lock; conserva els inodes
+dels locks i només mostra comptadors. És CLI, sense BD/correu. No s'ha activat cap
+scheduler al hosting. La previsualització GET no executa la neteja.
+
+### Esquema real i diagnòstic de només metadades
+
+La [revisió dels sis esquemes versionats](../05-proves-i-evidencies/WEB-DEV-2026-10-30/newsletter-schema-review.json)
+troba `mailing.mail VARCHAR(100)`, clau primària `id` autoincremental i cap índex
+únic per correu. No hi ha DDL de `subscriptors`, tot i que el writer original
+insereix `CORREU` i `CURRENT_DATE` a `DATA`. No es dedueix que aquesta taula falti
+al hosting ni que calgui substituir-la. Les entrades es limiten a 100 caràcters
+per evitar truncament de la identitat.
+
+El [preflight preparat](../../web/database/diagnostics/UC125_NEWSLETTER_SCHEMA_PREFLIGHT_READ_ONLY.sql)
+només consulta metadades: columnes, valors per defecte, motors, índexs i noms de
+triggers; no retorna files de subscriptors. **No s'ha executat**. El candidat
+separat a `web/database/schema-candidates/uc125_subscription_request_ledger_mysql8_candidate.sql`
+és **PROPOSAT**, només per una absència comprovada de la taula a WEB DEV/PRE.
+Els tipus/motor proposats no són DDL original recuperat ni aprovació de migració.
+No altera `mailing`, taules existents o baselines, ni forma part del ZIP o del
+runtime. Les 31 comprovacions estàtiques són sobre aquests límits de codi SQL;
+no acrediten compatibilitat física o execució MySQL.
 
 El resguard de titulació recent és **UC111**, no UC116. El source de quarantena
 503 de #878 s'ha promocionat selectivament; no s'activa pujada pública. La WEB

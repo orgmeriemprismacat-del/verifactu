@@ -1,5 +1,14 @@
 ## 2026-10-30 · DEC-WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30-01 — DocumentRoot WEB-DEV i Dompdf privat
 
+**Font de confirmació aportada posteriorment:** la responsable incorpora
+`original/web/mailing/subscripcio.php` a `main@c42655dd4`. Es revisa i promociona
+selectivament a la mateixa #1439, conservant `mailing` com a únic master i les
+identitats de correu diferenciades. **SUPERADA la manca d'aquesta font** de la
+fotografia següent; proves i adaptació consten al runbook. Els fitxers d'imatge
+els pujarà directament la responsable a `htdocs/public/img/` i favicon a
+`htdocs/public/favicon.ico`: no cal rebre'n còpia per completar el codi.
+Presència i funcionament efectius al hosting continuen sense verificar.
+
 **Continuació de butlletí i justificants:** request POST/origen/entorn amb
 confirmació original local requerida, sense nou master de consentiment; falta
 `mailing/subscripcio.php` i no es confirma cap alta. Quarantena UC111 exacta de

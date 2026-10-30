@@ -13,11 +13,13 @@ const manifest=JSON.parse(fs.readFileSync(path.join(stage,'manifest.json'),'utf8
 const sha=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
 let checks=0;
 function check(name, callback){callback();checks++;}
-for(const file of ['NewsletterSubmissionRequest.php','Uc111EvidencePortalHandoff.php']){
- const source='web/app/inc/'+file;
+for(const file of ['inc/NewsletterSubmissionRequest.php','inc/NewsletterConfirmationCapability.php',
+ 'inc/NewsletterConfirmation.php','inc/Uc111EvidencePortalHandoff.php',
+ 'scripts/prune-newsletter-confirmations.php']){
+ const source='web/app/'+file;
  const bytes=fs.readFileSync(path.join(root,source));
- for(const destination of ['web-dev/htdocs/app/inc/'+file,
-   'pay-dev/htdocs/private/checkout-release/inc/'+file]){
+ for(const destination of ['web-dev/htdocs/app/'+file,
+   'pay-dev/htdocs/private/checkout-release/'+file]){
   check('one private canonical helper in each channel '+destination,()=>{
    const record=manifest.files.find(x=>x.destination===destination);
    assert.equal(record?.source,source);
@@ -50,9 +52,49 @@ check('source availability matches the standalone inspector without inventing co
  assert.equal(manifest.webNewsletterConfirmationSemanticsVerified,false);
  assert.equal(report.newsletterConfirmation.subscriptionConfirmed,false);
 });
-check('no placeholder confirmation handler is silently generated',()=>{
- assert.ok(!manifest.files.some(x=>x.destination==='web-dev/htdocs/public/mailing/subscripcio.php'));
- assert.equal(fs.existsSync(path.join(stage,'web-dev/htdocs/public/mailing/subscripcio.php')),false);
+check('reviewed confirmation handler is copied from its single canonical source',()=>{
+ const source='web/public/mailing/subscripcio.php';
+ const destination='web-dev/htdocs/public/mailing/subscripcio.php';
+ const bytes=fs.readFileSync(path.join(root,source));
+ const record=manifest.files.find(x=>x.destination===destination);
+ assert.equal(record?.source,source);
+ assert.equal(record.sha256,sha(bytes));
+ assert.ok(fs.readFileSync(path.join(stage,destination)).equals(bytes));
+ assert.deepEqual(manifest.files.filter(x=>x.destination.startsWith('web-dev/htdocs/public/mailing/'))
+   .map(x=>x.destination),[destination]);
+ assert.ok(!manifest.files.some(x=>x.source.startsWith('original/')));
+});
+check('mailing has no unreviewed release source or runtime subscriber data in either channel',()=>{
+ for(const record of manifest.files){
+  assert.ok(!record.source.startsWith('original/'));
+  assert.ok(!record.source.startsWith('web/database/'));
+  assert.doesNotMatch(record.source,/(?:^|\/)newsletter-confirmations(?:\/|$)/);
+  assert.doesNotMatch(record.destination,/(?:^|\/)newsletter-confirmations(?:\/|$)/);
+  if(record.source.startsWith('web/public/mailing/'))
+   assert.equal(record.source,'web/public/mailing/subscripcio.php');
+  if(record.destination.includes('/mailing/'))
+   assert.ok(record.destination.endsWith('/mailing/subscripcio.php'));
+ }
+});
+check('existing private campus component retains its declared eight-file PAY closure',()=>{
+ const module=JSON.parse(fs.readFileSync(path.join(root,
+  'intranet-alumne/config/uc106-channel-module.json'),'utf8'));
+ const files=module.uc111_private_evidence_layout.private_shared_web_files;
+ assert.equal(files.length,8);
+ assert.ok(files.includes('PrismaWebLayout.php'));
+ assert.ok(files.includes('CourseCheckoutToken.php'));
+ for(const logical of files){
+  const source='web/app/'+logical;
+  const destination='pay-dev/htdocs/private/checkout-release/'+logical;
+  const bytes=fs.readFileSync(path.join(root,source));
+  const record=manifest.files.find(x=>x.destination===destination);
+  assert.equal(record?.source,source);
+  assert.equal(record.sha256,sha(bytes));
+  assert.ok(fs.readFileSync(path.join(stage,destination)).equals(bytes));
+ }
+ assert.ok(!manifest.files.some(x=>x.destination===
+  'web-dev/htdocs/app/CourseCheckoutToken.php'),
+  'WEB release is intentionally not the complete private campus component');
 });
 console.log(JSON.stringify({ok:true,scope:'REAL_CANONICAL_LEGACY_FLOW_PACKAGE_BOUNDARY_NO_DB',checks,
  sourceWorkingTreeModified:manifest.sourceWorkingTreeModified,

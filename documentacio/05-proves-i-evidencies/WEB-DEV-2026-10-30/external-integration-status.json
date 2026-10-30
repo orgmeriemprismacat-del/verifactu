@@ -1,15 +1,13 @@
 {
   "ok": true,
   "scope": "LOCAL_INTEGRATION_SOURCE_PRESENCE_ONLY",
-  "complete": false,
-  "missingSources": [
-    "public/mailing/subscripcio.php"
-  ],
+  "complete": true,
+  "missingSources": [],
   "newsletterConfirmation": {
     "logicalHandler": "mailing/subscripcio.php",
     "source": "public/mailing/subscripcio.php",
-    "available": false,
-    "sha256": null,
+    "available": true,
+    "sha256": "ac3a10a06c6b08e211be912c4cd88da8eec7ca464ee06960c56245fa6a609cb8",
     "handlerSemanticsVerified": false,
     "subscriptionConfirmed": false
   },

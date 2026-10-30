@@ -170,3 +170,34 @@ No es copia el component privat del portal a `public/`, ni s'inclouen classes
 PAY-only a WEB per satisfer-lo. El seu tancament privat de vuit fitxers es
 manté fora de qualsevol DocumentRoot. No hi ha merge, SQL executat, enviament,
 FTP, cutover o reinstal·lació de SIF.
+
+## Font original aportada i recursos gestionats directament al hosting
+
+La responsable comunica «acabo de penjar el fitxer de subscripcio a original».
+`main@c42655dd4c289b28ba9d05e82b7adbbe3f9135bf` incorpora aquesta font, que
+s'integra a la branca de #1439 sense modificar `original/`. **SUPERADA la manca
+de font local** indicada a la continuació anterior. La promoció és selectiva:
+el consumidor real consulta i insereix `mailing(mail)`; no necessita el motor
+ListMessenger, les pantalles d'administració, els uploads, dades de subscriptors,
+logs de trànsit ni preferències privades del paquet antic.
+
+L'adaptació encarregada conserva aquest únic master, el writer de peticions
+`subscriptors(CORREU, DATA)` i les identitats de correu separades. Corregeix la
+lectura de paràmetres, l'escapat, els camins i els orígens, i substitueix
+l'escriptura anònima en GET per previsualització i confirmació POST explícita.
+La capacitat aleatòria d'un sol ús, amb caducitat tècnica i estat privat fora del
+DocumentRoot, és una mesura d'implementació: no és una segona subscripció, ni una
+taula de consentiment o una nova política comercial. Un enllaç antic `mail=`
+només dona instruccions per demanar-ne un de nou; no reactiva cap adreça. Les
+notificacions de confirmació es preparen després d'una inserció reeixida.
+Els detalls, la procedència i els límits de concurrència/configuració consten al
+[runbook](../../documentacio/07-operacio-i-desplegaments/WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30.md).
+
+La responsable també aclareix que pujarà ella mateixa els originals d'`img/`
+directament al hosting. No cal disposar de les imatges al checkout per completar
+l'adaptació de **codi**: destí `htdocs/public/img/`, respectant noms/subcarpetes,
+i favicon a `htdocs/public/favicon.ico`. L'inventari conservador de literals i el
+gate optatiu d'assets continuen disponibles; no equivalen a un bloqueig per
+escriure i lliurar el codi. La validació visual i de recursos dinàmics del hosting
+continua sent un estat separat. Aquesta concreció no autoritza FTP, merge a main,
+SQL executat, correus reals, pagaments ni canvis de flags.

@@ -21,6 +21,10 @@ RewriteRule ^regal/dompdf(?:/|$) - [R=404,END,NC]
 RewriteRule ^ajax/consultar_estat_pagament_(?:curs|grup|pack|receptor)\.php(?:/|$) - [R=404,END,NC]
 RewriteRule ^respostaPagament(?:Pack|Receptor)\.php(?:/|$) - [R=404,END,NC]
 RewriteRule ^js1619773569/pay-(?:course|group|pack|recipient)-return\.js(?:/|$) - [R=404,END,NC]
+# Only the reviewed public confirmation belongs to this namespace. Original
+# mailing administration, preferences, logs, uploads and subscriber exports do not.
+# Keep PATH_INFO closed rather than treating it as another confirmation URL.
+RewriteRule ^mailing(?:$|/(?!subscripcio\.php$)) - [R=404,END,NC]
 # Discount certificates and enrollment evidence are never public downloads.
 RewriteRule ^ajax/(?:carnets|resguards)(?:/|$) - [R=403,END,NC]
 # Retired adapter URL remains denied after the physical migration.

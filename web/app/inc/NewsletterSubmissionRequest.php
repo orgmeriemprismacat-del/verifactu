@@ -17,10 +17,12 @@ final class NewsletterSubmissionRequest
         $email = $post['correu'] ?? null;
         $trap = $post['comprova'] ?? null;
         if (!is_string($email) || !is_string($trap) || $trap !== ''
-            || strlen($email) > 254 || strpbrk($email, "\r\n\0") !== false) {
+            || strlen($email) > 100 || strpbrk($email, "\r\n\0") !== false) {
             throw new InvalidArgumentException('INVALID_NEWSLETTER_REQUEST');
         }
-        $email = trim($email);
+        // The original confirmation lowercases addresses; one normalized key
+        // also serializes case variants against the legacy mailing collation.
+        $email = strtolower(trim($email));
         if ($email === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
             throw new InvalidArgumentException('INVALID_NEWSLETTER_REQUEST');
         }
@@ -53,11 +55,12 @@ final class NewsletterSubmissionRequest
             'handlerSemanticsVerified'=>false, 'subscriptionConfirmed'=>false];
     }
 
-    public static function confirmationUrl(string $email): string
+    public static function confirmationUrl(string $token): string
     {
-        // Preserve the existing consumer's path/mail parameter. Encoding keeps
-        // '+' and '&' in the address instead of interpreting them as query syntax.
-        $validated = self::email(['correu'=>$email, 'comprova'=>''], []);
-        return PrismaPayUrls::webUrl('/mailing/subscripcio.php?mail=' . rawurlencode($validated));
+        if (preg_match('/^[a-f0-9]{64}$/D', $token) !== 1) {
+            throw new InvalidArgumentException('INVALID_NEWSLETTER_CAPABILITY');
+        }
+        // Same reviewed route, but no plaintext mailbox or forgeable activation.
+        return PrismaPayUrls::webUrl('/mailing/subscripcio.php?token=' . $token);
     }
 }

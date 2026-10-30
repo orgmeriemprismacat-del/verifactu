@@ -1,6 +1,7 @@
 <?php
 require_once (is_file(__DIR__ . '/../../app/PrismaWebLayout.php') ? __DIR__ . '/../../app/PrismaWebLayout.php' : __DIR__ . '/../PrismaWebLayout.php');
 require_once PrismaWebLayout::path('inc/NewsletterSubmissionRequest.php');
+require_once PrismaWebLayout::path('inc/NewsletterConfirmationCapability.php');
 require_once PrismaWebLayout::path('inc/PublicWebMutationAuthorization.php');
 
 header('Content-Type: text/plain; charset=utf-8');
@@ -27,13 +28,19 @@ try {
 }
 try {
     $correu = NewsletterSubmissionRequest::email($_POST, $_GET);
-    $confirmationUrl = NewsletterSubmissionRequest::confirmationUrl($correu);
 } catch (InvalidArgumentException $error) {
     http_response_code(422);
     exit('Sol·licitud no vàlida.');
 }
 $newsletterDependency = NewsletterSubmissionRequest::dependencyStatus();
 if (!$newsletterDependency['available']) {
+    http_response_code(503);
+    exit('El servei de subscripció no està disponible temporalment.');
+}
+try {
+    $capability = new NewsletterConfirmationCapability();
+    $capability->prepare();
+} catch (Throwable $error) {
     http_response_code(503);
     exit('El servei de subscripció no està disponible temporalment.');
 }
@@ -46,18 +53,23 @@ $connexio = null;
 $statementOpen = false;
 $connectionOpen = false;
 try {
-    $connexio = new ConnexioBBDDSTMT();
-    $connexio->connectarBD();
-    $connectionOpen = true;
-    $stmt = $connexio->prepare('INSERT INTO subscriptors (CORREU, DATA) VALUES (?, CURRENT_DATE)');
-    $statementOpen = is_object($stmt);
-    if (!$statementOpen || !$stmt->bind_param('s', $correu) || !$stmt->execute()) {
-        throw new RuntimeException('NEWSLETTER_REQUEST_WRITE_FAILED');
-    }
-    $connexio->closeStmt();
-    $statementOpen = false;
-    $connexio->desconectarBD();
-    $connectionOpen = false;
+    $token = $capability->issue($correu, static function () use (
+        $correu, &$connexio, &$connectionOpen, &$statementOpen
+    ): void {
+        $connexio = new ConnexioBBDDSTMT();
+        $connexio->connectarBD();
+        $connectionOpen = true;
+        $stmt = $connexio->prepare('INSERT INTO subscriptors (CORREU, DATA) VALUES (?, CURRENT_DATE)');
+        $statementOpen = is_object($stmt);
+        if (!$statementOpen || !$stmt->bind_param('s', $correu) || !$stmt->execute()) {
+            throw new RuntimeException('NEWSLETTER_REQUEST_WRITE_FAILED');
+        }
+        $connexio->closeStmt();
+        $statementOpen = false;
+        $connexio->desconectarBD();
+        $connectionOpen = false;
+    });
+    $confirmationUrl = NewsletterSubmissionRequest::confirmationUrl($token);
 
     $safeEmail = htmlspecialchars($correu, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $safeUrl = htmlspecialchars($confirmationUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -75,7 +87,7 @@ try {
     $alumne->addMissatge('<p>Hola,</p><p>Hem rebut una sol·licitud de subscripció al nostre butlletí electrònic per a l’adreça de correu electrònic <strong>' .
         $safeEmail . '</strong>.</p><p>Pots confirmar-la <a href="' . $safeUrl .
         '" target="_blank" rel="noopener">fent clic aquí</a> o bé visitant l’enllaç ' . $safeUrl .
-        '.</p><p>Si la subscripció no va adreçada a tu, simplement ignora aquest missatge.</p><p>Equip PrisMa</p>');
+        '.</p><p>L’enllaç és vàlid durant 24 hores. Si has demanat més d’un enllaç, utilitza el més recent.</p><p>Si la subscripció no va adreçada a tu, simplement ignora aquest missatge.</p><p>Equip PrisMa</p>');
     $alumne->sendMessage();
 
     // Existing frontend wire response means REQUESTED, never confirmed/ACTIVE.

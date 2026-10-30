@@ -56,5 +56,8 @@
   "mergedToMain": false,
   "remainingPublicAssets": 40,
   "hostingVerified": false,
-  "finalCleanPackageEvidence": "Bound to final source commit in downloadable build evidence."
+  "finalCleanPackageEvidence": "Bound to final source commit in downloadable build evidence.",
+  "historicalCandidate": "2705537bcf1bfd779f16cb9e86947de7d8ed8d58",
+  "newsletterStateSupersededBy": "newsletter-confirmation-validation.json",
+  "assetIntakeSupersededBy": "User will copy images and favicon directly to hosting; no local copies required for code adaptation."
 }

@@ -1656,7 +1656,8 @@
     "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/Table/Type/prep.php",
     "fonts/Gobold_Bold.ttf",
     "fonts/Gobold_CUTS.ttf",
-    "fonts/SignPainter-HouseScript-Regular.ttf"
+    "fonts/SignPainter-HouseScript-Regular.ttf",
+    "mailing/subscripcio.php"
   ],
   "webRuntimeFiles": [
     "Article.php",
@@ -2412,7 +2413,10 @@
     "PrismaWebLayout.php",
     "inc/Uc118GroupFormTransport.php",
     "inc/NewsletterSubmissionRequest.php",
-    "inc/Uc111EvidencePortalHandoff.php"
+    "inc/Uc111EvidencePortalHandoff.php",
+    "inc/NewsletterConfirmationCapability.php",
+    "inc/NewsletterConfirmation.php",
+    "scripts/prune-newsletter-confirmations.php"
   ],
   "kind": "complete_dev_code_release_requires_server_configuration",
   "webScope": "course_catalog_enrollment_and_existing_pay_routes"

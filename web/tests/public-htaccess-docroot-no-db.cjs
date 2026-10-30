@@ -78,6 +78,8 @@ check(has(String.raw`RewriteRule ^respostaPagament(?:Pack|Receptor)\.php(?:/|$) 
   'PAY-only pack/recipient return handlers must never be served from WEB public');
 check(has(String.raw`RewriteRule ^js1619773569/pay-(?:course|group|pack|recipient)-return\.js(?:/|$) - [R=404,END,NC]`),
   'PAY-only return JavaScript must never be served from WEB public');
+check(has(String.raw`RewriteRule ^mailing(?:$|/(?!subscripcio\.php$)) - [R=404,END,NC]`),
+  'Only the exact reviewed newsletter confirmation may be served under mailing');
 
 
 check(!fs.existsSync(path.join(root,'public','vendor')),

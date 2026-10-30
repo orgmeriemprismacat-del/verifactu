@@ -38,6 +38,13 @@ function classify(relativePath) {
     return result('REPOSITORY_ONLY', null, false,
       'Vendor provenance inventory belongs to web/config; no browser consumes it');
   }
+  if (prefix === 'mailing') {
+    return relativePath === 'mailing/subscripcio.php'
+      ? result('PUBLIC_HTTP_REVIEW', 'public/mailing/subscripcio.php', true,
+          'Explicitly reviewed newsletter confirmation entrypoint; no mailing directory wildcard')
+      : result('UNCLASSIFIED', null, true,
+          'Mailing administration, preferences, logs, uploads and subscriber datasets are not public release inputs');
+  }
   if (prefix === 'fonts' && tail) {
     return ['.woff', '.woff2', '.ttf', '.otf', '.eot'].includes(path.posix.extname(relativePath).toLowerCase())
       ? result('PUBLIC_ASSET', 'public/' + relativePath, false,

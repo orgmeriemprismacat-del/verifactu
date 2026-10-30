@@ -12,8 +12,11 @@ $reject = static function (array $post, array $query = []): bool {
     catch (InvalidArgumentException) { return true; }
 };
 $email = 'newsletter+tag&unit@example.test';
+$token = str_repeat('a', 64);
 $valid = ['correu'=>$email, 'comprova'=>''];
 $check('valid-email-preserves-local-part', NewsletterSubmissionRequest::email($valid, []) === $email);
+$check('case-variants-use-original-confirmation-normalization',
+    NewsletterSubmissionRequest::email(['correu'=>strtoupper($email),'comprova'=>''],[])===$email);
 foreach ([
     'missing-honeypot'=>['correu'=>$email],
     'array-email'=>['correu'=>[$email], 'comprova'=>''],
@@ -29,8 +32,8 @@ foreach (['development'=>'web-dev.prisma.cat', 'preproduction'=>'web-pre.prisma.
     'production'=>'www.prisma.cat'] as $env=>$host) {
     putenv('SIF_ENV='.$env);
     NewsletterSubmissionRequest::assertWebHost($host);
-    $check($env.'-encoded-confirmation-link', NewsletterSubmissionRequest::confirmationUrl($email)
-        === 'https://'.$host.'/mailing/subscripcio.php?mail='.rawurlencode($email));
+    $check($env.'-opaque-confirmation-link', NewsletterSubmissionRequest::confirmationUrl($token)
+        === 'https://'.$host.'/mailing/subscripcio.php?token='.$token);
     try { NewsletterSubmissionRequest::assertWebHost('pay-dev.prisma.cat'); $ok=false; }
     catch (InvalidArgumentException) { $ok=true; }
     $check($env.'-pay-host-rejected', $ok);
@@ -39,7 +42,7 @@ putenv('SIF_ENV=production');
 NewsletterSubmissionRequest::assertWebHost('prisma.cat');
 $check('production-root-alias-preserved', true);
 $status = NewsletterSubmissionRequest::dependencyStatus();
-$check('current-source-dependency-is-explicitly-missing', !$status['available']
+$check('current-source-dependency-is-reviewed-presence-only', $status['available']
     && !$status['handlerSemanticsVerified'] && !$status['subscriptionConfirmed']);
 
 $temp = sys_get_temp_dir().'/prisma-newsletter-'.bin2hex(random_bytes(8));
@@ -56,7 +59,7 @@ $run = static function (array $case) use ($web, $temp): array {
     $public = $runtime.($flat ? '' : '/public');
     foreach ([$app.'/inc', $public.'/ajax'] as $dir) if (!is_dir($dir)) mkdir($dir, 0700, true);
     copy($web.'/app/PrismaWebLayout.php', $app.'/PrismaWebLayout.php');
-    foreach (['NewsletterSubmissionRequest.php','PrismaPayUrls.php','PublicWebMutationAuthorization.php'] as $file)
+    foreach (['NewsletterSubmissionRequest.php','NewsletterConfirmationCapability.php','PrismaPayUrls.php','PublicWebMutationAuthorization.php'] as $file)
         copy($web.'/app/inc/'.$file, $app.'/inc/'.$file);
     copy($web.'/public/ajax/mailingNou.php', $public.'/ajax/mailingNou.php');
     file_put_contents($public.'/index.php', '<?php // Fixture public root.');
@@ -72,6 +75,13 @@ $run = static function (array $case) use ($web, $temp): array {
             file_put_contents($public.'/other/subscripcio.php', '<?php throw new Exception("Must not execute");');
             symlink($public.'/other', $public.'/mailing');
         } else file_put_contents($handler, '<?php throw new Exception("Confirmation must not execute in request test");');
+    }
+    if (($case['private'] ?? '') === 'symlink') {
+        mkdir($runtime.'/outside-private',0700);
+        symlink($runtime.'/outside-private',$runtime.'/private');
+    } elseif (($case['private'] ?? '') === 'unsafe') {
+        mkdir($runtime.'/private',0700);
+        chmod($runtime.'/private',0777);
     }
     file_put_contents($app.'/ConnexioBBDD_PreparedStatment.php', <<<'PHP'
 <?php
@@ -103,7 +113,7 @@ PHP);
     $server = ['REQUEST_METHOD'=>$case['method'] ?? 'POST', 'HTTP_HOST'=>$case['host'] ?? 'web-dev.prisma.cat',
         'HTTP_ORIGIN'=>$case['origin'] ?? 'https://web-dev.prisma.cat',
         'HTTP_X_REQUESTED_WITH'=>$case['requestedWith'] ?? 'XMLHttpRequest',
-        'DOCUMENT_ROOT'=>'/unrelated/docroot', 'SCRIPT_FILENAME'=>'/unrelated/script.php'];
+        'DOCUMENT_ROOT'=>($case['documentRootContainsPrivate']??false)?$runtime:'/unrelated/docroot', 'SCRIPT_FILENAME'=>'/unrelated/script.php'];
     $settings = ['server'=>$server, 'post'=>$case['post'] ?? ['correu'=>'newsletter+tag&unit@example.test','comprova'=>''],
         'get'=>$case['get'] ?? [], 'env'=>$case['env'] ?? 'development',
         'executeOk'=>$case['executeOk'] ?? true, 'endpoint'=>$public.'/ajax/mailingNou.php',
@@ -143,6 +153,9 @@ try {
         'outside-symlink-handler-before-db-and-mail'=>[['handler'=>'outside-symlink'],503],
         'parent-symlink-handler-before-db-and-mail'=>[['handler'=>'parent-symlink'],503],
         'flat-pay-layout-missing-handler-before-db-and-mail'=>[['flat'=>true],503],
+        'private-symlink-before-db-and-mail'=>[['handler'=>'present','private'=>'symlink'],503],
+        'unsafe-private-permissions-before-db-and-mail'=>[['handler'=>'present','private'=>'unsafe'],503],
+        'private-within-actual-documentroot-before-db-and-mail'=>[['handler'=>'present','documentRootContainsPrivate'=>true],503],
     ] as $name=>[$case,$expected]) {
         $result=$run($case);
         $check($name, $result['status']===$expected && $result['trace']===[]
@@ -157,8 +170,8 @@ try {
             && $result['binding']===['s',$email] && count($result['mailAttempts'])===2
             && $result['exit']===0 && $result['stderr']==='');
         $mail=$result['mailAttempts'][1] ?? [];
-        $check($name.'-same-environment-encoded-link', str_contains($mail['html']??'',
-            'https://'.$host.'/mailing/subscripcio.php?mail='.rawurlencode($email))
+        $check($name.'-same-environment-token-only-link', preg_match('~https://'.preg_quote($host,'~').'/mailing/subscripcio\.php\?token=[a-f0-9]{64}~',$mail['html']??'')===1
+            && !str_contains($mail['html']??'','?mail=')
             && str_contains($mail['html']??'', 'newsletter+tag&amp;unit@example.test')
             && ($mail['headers']??[])===["Atenció a l'usuari",'atencio.usuari@prisma.cat','atencio.usuari@prisma.cat']);
     }
@@ -171,5 +184,5 @@ $failed=array_keys(array_filter($results,static fn(bool $ok):bool=>!$ok));
 echo json_encode(['scope'=>'ACTUAL_NEWSLETTER_REQUEST_SOURCE_WITH_OFFLINE_DEPENDENCY_DOUBLES',
     'php'=>PHP_VERSION,'passed'=>count($results)-count($failed),'total'=>count($results), 'failed'=>$failed,
     'mysqlExecuted'=>false,'smtpExecuted'=>false,'confirmationHandlerExecuted'=>false,
-    'realConfirmationSemanticsVerified'=>false],JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES).PHP_EOL;
+    'realHostingConfirmationVerified'=>false],JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES).PHP_EOL;
 exit($failed===[]?0:1);

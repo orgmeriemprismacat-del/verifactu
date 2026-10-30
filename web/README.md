@@ -44,6 +44,15 @@ El DocumentRoot canviat és una operació comunicada per la responsable; la
 verificació independent al hosting i els fluxos amb dades continuen separats.
 La PR #1439 conserva les restriccions de rutes antigues i el seguiment #688.
 
+La font `original/web/mailing/subscripcio.php` aportada posteriorment es promociona
+selectivament a `public/mailing/subscripcio.php`, amb lògica a `app/inc/`: enllaç
+d'un sol ús i confirmació POST explícita, conservant `mailing` com a únic master.
+L'estat temporal requereix `private/newsletter-confirmations/<SIF_ENV>/` fora del
+DocumentRoot, amb permisos 0700/0600 i neteja CLI documentada al runbook. La resta
+de `original/web/mailing/` no és una dependència ni un paquet per publicar.
+La responsable pujarà `img/` directament a `htdocs/public/img/` i favicon a
+`htdocs/public/favicon.ico`; no cal rebre les imatges per completar el codi.
+
 ## Dominis i origen del helper
 
 Confirmació de la responsable (11/10/2026): **WEB-DEV → PAY-DEV**, sense connectar
