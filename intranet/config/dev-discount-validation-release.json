@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "package": "INTRA_DEV_DISCOUNT_VALIDATION_OVERLAY",
   "environment": "development",
-  "target": "existing authenticated Intranet; physical host and DocumentRoot unconfirmed",
+  "target": "Known public URL host and /intranet-dev/ prefix; physical FTP application root unverified",
   "includesFullIntranet": false,
   "requiresExistingLoginAndSession": true,
   "deploymentAuthorized": false,
@@ -76,13 +76,20 @@
     "web/ajax/enviarImatgeCarnetInscripcio.php"
   ],
   "releaseForm": "TRANSFERABLE_OVERLAY_INTO_EXISTING_AUTHENTICATED_INTRANET",
-  "installation": "Copy only intra-dev/htdocs/* to the already-confirmed physical Intranet DocumentRoot (not the ZIP root); preserve existing code and credentials, never remote-delete.",
+  "installation": "Copy only intra-dev/htdocs/* beneath the physical root mapped to https://intranet-pre.prisma.cat/intranet-dev/; never copy to host / or /intranet-pre/. Confirm root, login, cookies, credentials and backups; never remote-delete.",
   "readinessNeeds": [
     "confirm actual host/DocumentRoot and PHP process SIF_ENV",
     "existing login/session + role policy",
     "WEB/SIF same compatible checkout",
     "intra_dev/web_dev/sif_dev schemas & grants",
     "DEV-only HMAC and flags authorization",
-    "HTTP negative and positive tests with synthetic enrollments"
-  ]
+    "HTTP negative and positive tests with synthetic enrollments",
+    "verify host-shared DEV/PRE session and cookie isolation on separate application paths"
+  ],
+  "publicOrigin": "https://intranet-pre.prisma.cat",
+  "applicationPath": "/intranet-dev/",
+  "expectedIntranetDatabase": "intra_dev",
+  "preproductionApplicationPath": "/intranet-pre/",
+  "physicalDocumentRootConfirmed": false,
+  "cookieIsolationVerified": false
 }
