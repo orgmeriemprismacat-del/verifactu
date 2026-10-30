@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Database\MigrationReadOnlyPdo;
+
 /** Read-only aggregate preflight. Does not approve a productive migration. */
 final class HistoricalInvoiceLegacyCoveragePreflight
 {
@@ -15,16 +17,27 @@ final class HistoricalInvoiceLegacyCoveragePreflight
         $ledgerExists = $this->tableExists($db, 'sif_schema_migration');
         $recordedHash = null;
         if ($ledgerExists) {
-            $stmt = $db->prepare(
-                'SELECT SHA256 FROM sif_schema_migration WHERE MIGRATION_FILE = ?'
-            );
-            if (!$stmt instanceof \PDOStatement || $stmt->execute([self::MIGRATION_FILE]) !== true) {
-                throw new \RuntimeException('UC-011 historical migration ledger lookup failed');
+            // C23: one qualified prepared SELECT path, no second PDO reader.
+            try {
+                $rows = MigrationReadOnlyPdo::rows(
+                    $db,
+                    'SELECT SHA256 FROM sif_schema_migration WHERE MIGRATION_FILE = ?',
+                    [self::MIGRATION_FILE]
+                );
+            } catch (\Throwable) {
+                throw new \RuntimeException('UC011_COVERAGE_SQL_READ_FAILED');
             }
-            $value = $stmt->fetchColumn();
-            $this->assertSqlReadSuccess($stmt);
-            if (is_string($value)) {
-                $recordedHash = $value;
+            if (count($rows) > 1) {
+                throw new \RuntimeException('UC011_LEDGER_AMBIGUOUS');
+            }
+            if ($rows !== []) {
+                $row = $rows[0];
+                if (array_keys($row) !== ['SHA256']
+                    || !is_string($row['SHA256'])
+                    || preg_match('/^[0-9a-f]{64}$/iD', $row['SHA256']) !== 1) {
+                    throw new \RuntimeException('UC011_LEDGER_HASH_UNQUALIFIED');
+                }
+                $recordedHash = $row['SHA256'];
             }
         }
 
@@ -290,56 +303,28 @@ final class HistoricalInvoiceLegacyCoveragePreflight
 
     private function tableExists(\PDO $db, string $table): bool
     {
-        $stmt = $db->prepare('SELECT COUNT(*) FROM information_schema.TABLES
-                              WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?');
-        if (!$stmt instanceof \PDOStatement || $stmt->execute([$table]) !== true) {
-            throw new \RuntimeException('UC-011 information_schema lookup failed');
+        try {
+            $count = MigrationReadOnlyPdo::count(
+                $db,
+                'SELECT COUNT(*) FROM information_schema.TABLES
+                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?',
+                [$table]
+            );
+        } catch (\Throwable) {
+            throw new \RuntimeException('UC011_COVERAGE_SQL_READ_FAILED');
         }
-        $value = $stmt->fetchColumn();
-        $this->assertSqlReadSuccess($stmt);
-        return $this->strictCount($value) === 1;
+        if ($count > 1) {
+            throw new \RuntimeException('UC011_COVERAGE_TABLE_AMBIGUOUS');
+        }
+        return $count === 1;
     }
 
     private function count(\PDO $db, string $sql): int
     {
-        $stmt = $db->query($sql);
-        if (!$stmt instanceof \PDOStatement) {
-            throw new \RuntimeException('UC-011 coverage preflight SQL failed');
-        }
-        $value = $stmt->fetchColumn();
-        $this->assertSqlReadSuccess($stmt);
-        // COUNT(*) always returns a nonnegative integer. Never interpret
-        // false, an exponent, a fraction or overflow as "zero blockers".
-        return $this->strictCount($value);
-    }
-
-    /** Even a numeric-looking result is untrusted if PDO ended in error. */
-    private function assertSqlReadSuccess(\PDOStatement $statement): void
-    {
         try {
-            $state = $statement->errorCode();
+            return MigrationReadOnlyPdo::count($db, $sql);
         } catch (\Throwable) {
-            throw new \RuntimeException('UC011_COVERAGE_SQLSTATE_UNAVAILABLE');
-        }
-        if ($state !== '00000') {
             throw new \RuntimeException('UC011_COVERAGE_SQL_READ_FAILED');
         }
-    }
-
-    private function strictCount(mixed $value): int
-    {
-        if (is_int($value) && $value >= 0) {
-            return $value;
-        }
-        if (is_string($value) && ctype_digit($value)) {
-            $digits = ltrim($value, '0');
-            $digits = $digits === '' ? '0' : $digits;
-            $limit = (string) PHP_INT_MAX;
-            if (strlen($digits) < strlen($limit)
-                || (strlen($digits) === strlen($limit) && strcmp($digits, $limit) <= 0)) {
-                return (int) $digits;
-            }
-        }
-        throw new \RuntimeException('UC-011 preflight COUNT(*) returned an untrusted value');
     }
 }
