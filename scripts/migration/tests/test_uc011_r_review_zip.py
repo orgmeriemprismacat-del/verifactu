@@ -138,6 +138,16 @@ class Uc011PrivateReviewZipTests(unittest.TestCase):
         rows=[list(x) for x in R]; rows[1][9]=guard.STATES[0]
         self.reject(make_zip(rows=rows))
 
+    def test_fail_if_r_date_is_not_real_calendar_day(self):
+        rows = [list(x) for x in R]
+        rows[0][4] = '2024-02-30 12:30:00'
+        self.reject(make_zip(rows=rows))
+
+    def test_fail_if_mismatch_date_is_not_real_calendar_day(self):
+        dates = [list(x) for x in D]
+        dates[0][4] = '2024-02-31'
+        self.reject(make_zip(dates=dates))
+
     def test_fail_if_date_action_could_update_original(self):
         dates=[list(x) for x in D]; dates[0][-1]='UPDATE'
         self.reject(make_zip(dates=dates))
