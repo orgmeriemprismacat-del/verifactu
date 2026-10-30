@@ -1,0 +1,33 @@
+{
+  "uc": "UC-011",
+  "date": "2026-10-30",
+  "contract": "UC011-CANONICAL-CLAIMS-OFFLINE-REHEARSAL-V1",
+  "source_sif_zip_sha256": "09ad0d97dfbe7ee9396a08a0eb82b5a1adf2743ec8973942dcbaddfca4ec43e9",
+  "source_snapshot_date": "2026-10-28",
+  "mode": "READ_ONLY_SOURCE_TEMPORARY_SQLITE_PROBE",
+  "claims_table_in_original_dump": false,
+  "claims_table_created_on_live_server": false,
+  "source_legacy_relations": 63977,
+  "validated_positive_numeric_origin_ids": 63977,
+  "distinct_source_ids": 63977,
+  "distinct_uuid_factura_case_insensitive": 63977,
+  "distinct_idempotency_keys_case_insensitive": 63977,
+  "invalid_uuid_lengths": 0,
+  "invalid_idempotency_key_lengths_or_null": 0,
+  "nonhistorical_or_verifactu_target_rows": 0,
+  "temporary_sqlite_claims_probe": 63977,
+  "duplicate_same_source_replay_rejected_by_unique_constraint": true,
+  "conflicting_source_uuid_rejected_by_unique_constraint": true,
+  "real_mysql8_engine_test_executed": false,
+  "actual_sif_dev_sql_insert_executed": false,
+  "manual_migration_ledger_write": false,
+  "claim_execution_authorized": false,
+  "ready_for_import": false,
+  "production_authorized": false,
+  "notes": [
+    "A local in-memory SQLite temporary UNIQUE simulation tested the 63,977 technical identities; it is not equivalent to MySQL8 DDL/locking/ledger.",
+    "Original SIF and GESTIO dumps were never modified. A temporary technical projection was retained privately and contains no customer contact fields.",
+    "Do not copy, insert or adjust the ledger directly; only the current #1410 MigrationRunner may apply the canonical backfill after a fresh snapshot and postflight.",
+    "293 R and 81 A remain pending material fiscal review, and 49 payment allocations lack a unique direct INSCRIPCIO origin."
+  ]
+}
