@@ -260,7 +260,8 @@ fs.writeFileSync(path.join(output,'manifest.json'),JSON.stringify({
     kind:manifest.kind || 'overlay_requires_existing_reviewed_release',readyToActivate:false,
     webPublicLayoutSelected:webPublicLayout,
     webDocumentRoot:webPublicLayout ? 'web-dev/htdocs/public' : 'web-dev/htdocs',
-    webRuntimePathsAdapted:webPublicLayout,
+    webPublicEntrypointAdapterStaged:webPublicLayout,
+    webRuntimePathsVerified:false,
     webLayoutHostingVerified:false,
     dependencyInventoryScope:'minimum_files_only_not_transitive_or_server_validation',
     codeDependenciesComplete:missingRuntimeDependencies.length === 0
