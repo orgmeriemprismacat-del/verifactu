@@ -77,7 +77,7 @@ function checkLocation(destination) {
 }
 function runChecks(log) {
   const checks = [
-    ['node','sif/tests/uc090-release-isolation-no-db.cjs'],
+    ['node','sif/tests/uc090-release-inclusion-no-db.cjs'],
     ['node','sif/tests/release-runtime-inventory-no-db.cjs'],
     ['node','scripts/audit-web-pay-sif-migration-catalog.cjs','--full','--web-pay-only'],
     ['node','web/tools/prepare-full-web-staging-audit.cjs'],
