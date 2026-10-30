@@ -252,12 +252,14 @@ final class HistoricalStudentPrivateBatchPairPublisher
                 || ((fileperms($previous) ?: 0) & 0077) !== 0) {
                 throw new \RuntimeException('IMMUTABLE_BATCH_CONFLICT');
             }
+            $previousData = $directory . '/' . $match[1] . '.jsonl';
+            if (is_link($previousData) || !is_file($previousData)
+                || ((fileperms($previousData) ?: 0) & 0077) !== 0) {
+                throw new \RuntimeException('IMMUTABLE_BATCH_CONFLICT');
+            }
             $previousManifest = @file_get_contents($previous);
-            $previousJsonl = @file_get_contents($directory . '/' . $match[1] . '.jsonl');
-            if (!is_string($previousManifest) || !is_string($previousJsonl)
-                || is_link($directory . '/' . $match[1] . '.jsonl')
-                || !is_file($directory . '/' . $match[1] . '.jsonl')
-                || ((fileperms($directory . '/' . $match[1] . '.jsonl') ?: 0) & 0077) !== 0) {
+            $previousJsonl = @file_get_contents($previousData);
+            if (!is_string($previousManifest) || !is_string($previousJsonl)) {
                 throw new \RuntimeException('IMMUTABLE_BATCH_CONFLICT');
             }
             try {
