@@ -33,12 +33,13 @@ SELECT 'linked_number_aliases_review_only' AS control, COUNT(*) AS value
   FROM gestio.factures g JOIN sif_dev.fact_rels fr
     ON fr.SOURCE_TYPE='HISTORIC_WEB_FACTURES' AND fr.SOURCE_ID=g.id
   JOIN sif_dev.factura f ON f.UUID_FACTURA=fr.UUID_FACTURA
- WHERE g.num <> f.NUM_VISIBLE;
+ WHERE CAST(g.num AS BINARY) <> CAST(f.NUM_VISIBLE AS BINARY);
 SELECT 'unlinked_number_only_matches_review' AS control, COUNT(*) AS value
   FROM gestio.factures g
  WHERE NOT EXISTS (SELECT 1 FROM sif_dev.fact_rels fr
   WHERE fr.SOURCE_TYPE='HISTORIC_WEB_FACTURES' AND fr.SOURCE_ID=g.id)
-   AND EXISTS (SELECT 1 FROM sif_dev.factura f WHERE f.NUM_VISIBLE=g.num);
+   AND EXISTS (SELECT 1 FROM sif_dev.factura f
+      WHERE CAST(f.NUM_VISIBLE AS BINARY)=CAST(g.num AS BINARY));
 SELECT 'existing_payment_date_differences_review_only' AS control, COUNT(*) AS value
   FROM gestio.factures g JOIN sif_dev.fact_rels fr
     ON fr.SOURCE_TYPE='HISTORIC_WEB_FACTURES' AND fr.SOURCE_ID=g.id
