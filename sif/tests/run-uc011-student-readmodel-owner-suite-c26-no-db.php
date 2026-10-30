@@ -14,14 +14,14 @@ $files = [
     'src/Service/HistoricalStudentEconomicReconstructor.php' => '485925c91f23a1950329cb011671edbc3479b1f8',
     'src/Service/HistoricalStudentHistorySourcePreflight.php' => '9e4a0b9cd2cb136bdca6784432dc10acf4565112',
     'src/Service/HistoricalStudentPrivateAtomicPublisher.php' => 'e54f0f20f60943f54a7be8461fae0f904aefffa3',
-    'src/Service/HistoricalStudentPrivateBatchPairPublisher.php' => 'd4e1fbff151e0eda90a9d065d894b173bf2a2e6d',
+    'src/Service/HistoricalStudentPrivateBatchPairPublisher.php' => '9ee246b45c9692d484b02efa7879f087195d0b6',
     'scripts/rebuild-uc011-student-economic-history.php' => '062c3de00f2bd2ba1e5f7a490e490d5e8ed4f0e1',
     'tests/run-uc011-student-economic-history-no-db.php' => '140518c95af15a090caa83fdda2178c8acb5edb2',
     'tests/run-uc011-student-economic-technical-match-no-db.php' => '89b7aa47628461b391836f102f8fce143199f5fb',
     'tests/run-uc011-student-economic-batch-no-db.php' => '39a83e61a8696e93be797c400933b407787a1731',
     'tests/run-uc011-student-source-preflight-no-db.php' => '7baf52c0d854fdbfd648fff1af19e9464acdce23',
     'tests/run-uc011-private-atomic-publisher-no-db.php' => '76f00149815015acd2d3dce0798acd41c277870e',
-    'tests/run-uc011-private-batch-pair-no-db.php' => 'ede8981adca6c9bea3d874857f661fa4b7ee8c6c',
+    'tests/run-uc011-private-batch-pair-no-db.php' => 'd9795bc55a6d507f9b10fdfaa60ad1af5afa7f34',
     'tests/run-uc011-cross-batch-source-binding-no-db.php' => 'bd0c574f5ca018c81551b73fd624faab63bcc4b5',
 ];
 foreach ($files as $file => $expectedBlob) {
@@ -43,7 +43,7 @@ $suites = [
     'run-uc011-private-atomic-publisher-no-db.php' => ['UC011_PRIVATE_ATOMIC_PUBLISHER', 8],
     'run-uc011-student-economic-history-no-db.php' => ['UC011_STUDENT_ECONOMIC_HISTORY', null],
     'run-uc011-student-economic-technical-match-no-db.php' => ['UC011_STUDENT_ECONOMIC_TECHNICAL_MATCH', null],
-    'run-uc011-private-batch-pair-no-db.php' => ['UC011_PRIVATE_BATCH_PAIR', 37],
+    'run-uc011-private-batch-pair-no-db.php' => ['UC011_PRIVATE_BATCH_PAIR', 44],
     'run-uc011-cross-batch-source-binding-no-db.php' => ['UC011_CROSS_BATCH_SOURCE_BINDING', 3],
     'run-uc011-student-economic-batch-no-db.php' => ['UC011_STUDENT_ECONOMIC_BATCH', null],
 ];
