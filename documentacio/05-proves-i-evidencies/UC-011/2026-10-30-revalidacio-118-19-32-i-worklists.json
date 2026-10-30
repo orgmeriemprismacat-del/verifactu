@@ -80,7 +80,7 @@
   },
   "private_worklist": {
     "git_published": false,
-    "sha256": "84e38b0c9d39167a2ef76b6dab8fa18a2ff8449246f5cb4e59b83b6a9165d4f1",
+    "sha256": "276371a6628308a5de6e53cba4256aa46a2990dec04e95bca1559c3fabde5fef",
     "contains_personal_identifiers": false,
     "records": {
       "R_pending": 293,
@@ -91,7 +91,10 @@
       "number_match_only_unlinked": 1,
       "dates_review": 5
     },
-    "authorized": false
+    "authorized": false,
+    "version": "FINAL_CLASSIFIED_V3",
+    "invoice_level_confirmed_charges_conserved_offline": 49,
+    "student_attribution_approved_for_those_charges": false
   },
   "not_executed": [
     "run-uc011-coverage-inspect-fake-pdo.php on current complete class",
