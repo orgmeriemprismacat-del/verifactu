@@ -237,6 +237,8 @@ $nullSafeSqlFragments = [
     'claim-source-byte-exact' => 'CAST(claims.SOURCE_TYPE AS BINARY)',
     'claim-idempotency-null' => 'claims.IDEMPOTENCY_KEY IS NULL',
     'claim-idempotency-byte-exact' => 'CAST(claims.IDEMPOTENCY_KEY AS BINARY) <> CAST(f.IDEMPOTENCY_KEY AS BINARY)',
+    'claim-invoice-uuid-byte-exact' => 'CAST(claims.UUID_FACTURA AS BINARY) <> CAST(f.UUID_FACTURA AS BINARY)',
+    'relation-claim-uuid-byte-exact' => 'CAST(fr.UUID_FACTURA AS BINARY) = CAST(claims.UUID_FACTURA AS BINARY)',
 ];
 foreach ($nullSafeSqlFragments as $label => $fragment) {
     $seen = array_filter(
