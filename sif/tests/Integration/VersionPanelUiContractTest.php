@@ -338,6 +338,52 @@ final class VersionPanelUiContractTest
         }
     }
 
+
+    public function testSharedIntranetDomainPathsStayInsideTheCorrectApplication(): void
+    {
+        $config = $this->read('config/sif.php');
+        $resolver = $this->read('src/Http/IncidentIntranetUrl.php');
+        $page = $this->read('../intranet/sif-verifactu.php');
+        $script = $this->read('../intranet/js/sif-verifactu.js');
+        $versions = $this->read('public/sif/versions/app.js');
+        $incidents = $this->read('public/sif/incidencies/app.js');
+
+        Assert::stringContainsString(
+            "'development', 'dev' => 'https://intranet-pre.prisma.cat/intranet-dev'",
+            $config
+        );
+        Assert::stringContainsString(
+            "'preproduction' => 'https://intranet-pre.prisma.cat/intranet-pre'",
+            $config
+        );
+        Assert::stringContainsString("'/intranet-dev'", $resolver);
+        Assert::stringContainsString("'/intranet-pre'", $resolver);
+        Assert::stringContainsString('in_array($path, $allowedPaths, true)', $resolver);
+        foreach ([
+            './css/general.min.css', './css/general_v5.min.css',
+            './css/sif-verifactu.css', './js/general_v5.js',
+            './js/sif-verifactu.js', './sif-registres-aeat.php',
+        ] as $relative) {
+            Assert::stringContainsString($relative, $page);
+        }
+        Assert::stringContainsString("./ajax/sif/sifPanelLaunch.php", $script);
+        Assert::stringContainsString("./ajax/sif/sifIncidents.php", $script);
+        Assert::stringContainsString("intranetBaseUrl + '/sif-verifactu.php'", $versions);
+        Assert::stringContainsString('intranetUrl(', $incidents);
+        foreach ([
+            'href="/css/', 'src="/js/', 'href="/sif-registres-aeat.php"',
+        ] as $forbidden) {
+            if (str_contains($page, $forbidden)) {
+                Assert::fail('Intranet assets may not escape DEV/PRE subdirectories');
+            }
+        }
+        foreach (["'/ajax/sif/sifPanelLaunch.php'", "'/ajax/sif/sifIncidents.php'"] as $forbidden) {
+            if (str_contains($script, $forbidden)) {
+                Assert::fail('Intranet AJAX may not escape DEV/PRE subdirectories');
+            }
+        }
+    }
+
     private function read(string $relativePath): string
     {
         $path = dirname(__DIR__, 2) . '/' . $relativePath;
