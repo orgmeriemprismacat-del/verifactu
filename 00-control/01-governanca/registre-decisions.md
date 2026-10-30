@@ -3902,3 +3902,12 @@ funcional nova, reparació de dades, ampliació dels DROP, SQL real o activació
 els cinc CSV UC011 són un contracte separat, no un writer o perfil adoptat.
 No inventa història de responsables/regals, grants o consentiments UC125.
 Conserva 148 SQL, ledger i fronteres fiscals; cap SQL real, activació o merge.
+
+## 2026-10-30 · EXEC-MIGRACIO-COMPATIBILITAT-TRANSPORT-UC011-2026-10-30-25
+
+[Continuació tècnica: compatibilitat del transport dels cinc CSV amb el lector UC011 existent](EXEC-MIGRACIO-COMPATIBILITAT-TRANSPORT-UC011-2026-10-30-25.md).
+«Continua» després de fdf9a418. Separa observacions d'identitat de bloquejos
+del transport, acreditat amb el parser pur propietari. Supera només el
+bloqueig C24 per cinc DNI no ASCII i un trim; no corregeix valors ni aprova
+identitats, importacions o fiscalitat. Mateix exportador, 148 SQL i ledger;
+perfil 126b intacte. Cap SQL real, activació, desplegament o merge.

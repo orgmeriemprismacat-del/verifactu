@@ -27,13 +27,15 @@ import sif_snapshot
 HERE = Path(__file__).resolve().parent
 PINS = HERE / 'source_snapshots_2026_10_29.json'
 CONTRACT = HERE / 'uc011_student_history_handoff_contract.json'
-CONTRACT_SHA256 = 'bddc72b8f9e2cb3cf1c12ea326b87df5d987f7d15525aac533c577ad111e2157'
+CONTRACT_SHA256 = 'd798fffe43271a53ce2e512b2ede09c664fec15ccd67df636224a1684f01e14d'
 FORMAT = 'PRISMA_UC011_STUDENT_HISTORY_HANDOFF_V1'
 MAX_BYTES = 100 * 1024 * 1024
 MAX_LITERAL_BYTES = 256 * 1024 * 1024
 HEX = re.compile(r'[a-f0-9]{64}\Z')
 ASCII_UPPER = str.maketrans('abcdefghijklmnopqrstuvwxyz', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')
 PHP_TRIM = ' \t\r\n\0\x0b'
+DNI_TRANSPORT_OBSERVATIONS = frozenset({'DNI_NONASCII_SQL_ORDER_UNQUALIFIED',
+                                        'DNI_SQL_PHP_TRIM_DIFFERENCE'})
 MODE = re.compile(r'^SET\s+SQL_MODE\s*=\s*([\'"])([A-Z_,]*)\1\s*;\s*$', re.I)
 SAFE_MODES = frozenset({'NO_AUTO_VALUE_ON_ZERO', 'STRICT_TRANS_TABLES', 'STRICT_ALL_TABLES',
                         'NO_ZERO_IN_DATE', 'NO_ZERO_DATE', 'ONLY_FULL_GROUP_BY',
@@ -198,6 +200,12 @@ def _csv_text(columns, records):
     return text
 
 
+def _transport_blocking_counts(review):
+    # EXEC25 qualifies only these two existing observations against the exact
+    # owner reader. Unknown codes and every other review remain blocking.
+    return {code: count for code, count in review.items() if code not in DNI_TRANSPORT_OBSERVATIONS}
+
+
 def prepare(gestio_dump, sif_snapshot_path, out_private, *, expected_gestio_sha256,
             expected_sif_sha256, current_sif_sha256=None):
     contract = _contract()
@@ -320,9 +328,11 @@ def prepare(gestio_dump, sif_snapshot_path, out_private, *, expected_gestio_sha2
     payloads = {name + '.csv': _csv_text(projections[name]['columns'], sorted(items, key=lambda item: _sort_key(name, item)))
                 for name, items in records.items()}
     payloads['source-literals.jsonl'] = literals.getvalue()
-    # Unsupported source identity/order never creates a manifest that the
-    # owner can consume as accepted inputs. Every original row stays private.
-    manifest_ready = not review
+    # Preparing the source manifest is separate from validating identity or
+    # approving history. The producer never invokes the owner preflight.
+    transport_blocking = _transport_blocking_counts(review)
+    transport_observations = {code: count for code, count in review.items() if code in DNI_TRANSPORT_OBSERVATIONS}
+    manifest_ready = not transport_blocking
     csv_hashes = {name: hashlib.sha256(payloads[name + '.csv'].encode('utf8')).hexdigest() for name in projections}
     owner_manifest = {'contract': contract['owner_contract'],
                       'gestio_source_sha256': expected['legacy_gestio'],
@@ -333,24 +343,34 @@ def prepare(gestio_dump, sif_snapshot_path, out_private, *, expected_gestio_sha2
         'reference_kind': 'REVIEWED_SOURCE_CONTRACT_NOT_CONSUMER_SELECTION',
         'owner_manifest_written': manifest_ready, 'command_enabled': False,
         'invocation_allowed': False,
+        'ready_for_owner_source_preflight': manifest_ready,
+        'owner_preflight_executed': False,
+        'source_identity_review_required': True, 'material_review_required': True,
         'source_manifest_path': '{handoff_dir}/source-manifest.json' if manifest_ready else None,
         'command_template': ['php', '{reviewed_owner_checkout}/' + contract['owner_reader'],
                              *['--' + name + '={handoff_dir}/' + name + '.csv' for name in projections],
                              '--manifest={handoff_dir}/source-manifest.json'] if manifest_ready else None,
         'hmac_secret': 'Operator supplies UC011_HISTORY_HMAC_KEY separately; never generated, read or serialized here.',
         'owner_code_invoked': False, 'selected_126b_profile_changed': False,
-        'ready_for_import': False, 'application_allowed': False,
+        'ready_for_import': False, 'eligible_for_import': False, 'application_allowed': False,
     }
     payloads['owner-reader.json'] = _json(descriptor)
     report = {
-        'format': FORMAT, 'status': 'PREPARED_OWNER_CONTRACT_INPUTS_REVIEW_ONLY' if manifest_ready else 'REVIEW_NO_ACCEPTED_OWNER_MANIFEST',
+        'format': FORMAT, 'status': 'PREPARED_OWNER_SOURCE_INPUTS_DATA_REVIEW_REQUIRED' if manifest_ready else 'REVIEW_NO_ACCEPTED_OWNER_MANIFEST',
         'source_sha256': expected, 'sif_source_kind': sif_kind,
         'source_freshness_or_server_identity_certified': False, 'simultaneous_snapshot_certified': False,
         'implementation_sha256': implementation, 'owner_ref': contract['owner_ref'],
         'schema_and_insert_column_coverage': coverage, 'row_counts': counts,
         'null_counts': dict(nulls), 'empty_string_counts': dict(empties), 'review_counts': dict(review),
+        'transport_observation_counts': transport_observations,
+        'transport_blocking_review_counts': transport_blocking,
         'exact_value_money_normalization_counts': dict(money_normalizations),
         'owner_manifest_written': manifest_ready, 'owner_preflight_executed': False,
+        'ready_for_owner_source_preflight': manifest_ready,
+        'source_quality_review_required': bool(review),
+        'source_identity_review_required': True,
+        'source_identity_validation_status': 'OWNER_PREFLIGHT_NOT_EXECUTED',
+        'material_review_required': True,
         'source_manifest_path': 'source-manifest.json' if manifest_ready else None,
         'owner_source_contract_reviewed_not_selected': True,
         'csv_null_encoding': contract['csv_null_encoding'], 'sort_policy': contract['sort_policy'],
@@ -444,8 +464,11 @@ def main(argv=None):
                          expected_sif_sha256=args.expected_sif_sha256,
                          current_sif_sha256=args.current_sif_sha256)
         print(json.dumps({key: report[key] for key in ('status', 'row_counts', 'review_counts',
-                                                       'owner_manifest_written', 'ready_for_import')}))
-        return 0 if report['owner_manifest_written'] else 2
+                         'transport_observation_counts', 'transport_blocking_review_counts',
+                         'ready_for_owner_source_preflight', 'source_quality_review_required',
+                         'source_identity_review_required', 'material_review_required',
+                         'owner_manifest_written', 'ready_for_import')}))
+        return 0 if report['ready_for_owner_source_preflight'] else 2
     except Exception:
         # No private path, ID, DNI, amounts, SQL or untrusted exception details.
         print('UC011_STUDENT_HISTORY_HANDOFF_BLOCKED_REVIEW_PRIVATE_INPUTS')

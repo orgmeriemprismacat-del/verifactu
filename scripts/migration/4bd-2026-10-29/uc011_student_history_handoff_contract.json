@@ -180,7 +180,7 @@
   "csv_null_encoding": "EMPTY_STRING_WITH_DISTINCT_ORIGINAL_NULL_AND_EMPTY_SQL_LITERALS_IN_PRIVATE_JSONL",
   "money_policy": "Existing Decimal decoder only, finite bounded exact cents; retain already compatible values, strip redundant fractional zeroes or expand a bounded numeric-column exponent only without changing the value. Fractional cents or malformed amounts stay unchanged in REVIEW with no accepted owner manifest. Original SQL literals always remain in private JSONL; no float or rounding.",
   "date_policy": "Original values retained, including zero and partial dates; no conversion or inferred events.",
-  "sort_policy": "Deterministic owner-compatible ASCII token order and numeric IDs. No certification of MySQL Unicode UPPER/TRIM or collation equivalence. Unsupported DNI stays REVIEW and cannot publish an accepted owner manifest.",
+  "sort_policy": "Deterministic PHP strtoupper(trim(DNI)) token bytes and numeric IDs, retaining every original DNI cell. The exact a44 owner SourcePreflight requires globally unique canonical IDs, contiguous subjects and increasing IDs within a subject; non-ASCII/malformed identity remains an INVALID_ID singleton for owner review. No MySQL UPPER/TRIM/collation equivalence is claimed. The two audited DNI observations do not block source transport; identity/material approval stays separate.",
   "relations_filter_policy": "Exact ASCII protocol tokens only. Potential case/PADSPACE equivalents or non-ASCII are blocked instead of silently excluding a SQL-match row.",
   "scope": "Private inputs for existing nonauthoritative UC011 economic read-model only; no payer/bank/material proof, fiscal payload, invoice, movement, balance, ledger, cache or DB.",
   "gates": {
@@ -190,5 +190,16 @@
     "application_allowed": false,
     "bank_payment_proven": false,
     "historical_reconciliation_complete": false
+  },
+  "transport_qualification": {
+    "governance": "00-control/01-governanca/EXEC-MIGRACIO-COMPATIBILITAT-TRANSPORT-UC011-2026-10-30-25.md",
+    "owner_ref": "a44e77e602fb504f48c7b53840cecdf40a099a18",
+    "nonblocking_observation_codes": [
+      "DNI_NONASCII_SQL_ORDER_UNQUALIFIED",
+      "DNI_SQL_PHP_TRIM_DIFFERENCE"
+    ],
+    "qualification_scope": "Pure owner SourcePreflight and exact extracted CSV methods/group-token prefix; no owner CLI, HMAC or financial reconstruction. Identity observations remain visible; all other review codes still block the owner source manifest.",
+    "identity_material_or_fiscal_approval": false,
+    "producer_invokes_owner_preflight": false
   }
 }

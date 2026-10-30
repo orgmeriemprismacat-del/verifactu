@@ -15,32 +15,64 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / 'sif_dev'))
 import prepare_execution_effect_matrix as matrix
 
+INSTALLED_REPO = matrix.REPO
+_COMPAT_TEMP = tempfile.TemporaryDirectory(prefix='prisma-c24-source-data-')
+COMPAT_REPO = Path(_COMPAT_TEMP.name)
+
+
+def historical_c24_source_data():
+    """fdf9a418 Git blobs are data; only the installed inspector executes."""
+    revision = 'fdf9a418182026cfaec9068f500115f749d0e21c'
+    note_paths = [note.relative_to(INSTALLED_REPO) for note in
+                  (matrix.NOTES, matrix.C22_NOTES, matrix.C23_NOTES, matrix.C24_NOTES)]
+    raw_notes = [json.loads(subprocess.check_output(['git', 'show', revision + ':' + str(path)], cwd=INSTALLED_REPO))
+                 for path in note_paths]
+    parent = matrix.expand_c23_notes(raw_notes[1], raw_notes[2])
+    effective = matrix.expand_c24_notes(parent, raw_notes[3])
+    paths = {Path(ref['path']) for ref in matrix.c22_reference_inventory(effective).values()} | set(note_paths)
+    paths.add(matrix.NOTES.relative_to(INSTALLED_REPO).with_name('execution_effect_review_notes_current.json'))
+    paths |= {Path(path) for path in subprocess.check_output(['git', 'ls-tree', '-r', '--name-only',
+        revision, str(matrix.STRUCTURE_REL)], cwd=INSTALLED_REPO, text=True).splitlines()}
+    paths |= {path.relative_to(INSTALLED_REPO) for path in (INSTALLED_REPO / 'sif/database/migrations').glob('*.sql')}
+    paths |= {matrix.C22_MATRIX_REL, matrix.C23_MATRIX_REL}
+    for path in paths:
+        target = COMPAT_REPO / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(subprocess.check_output(['git', 'show', revision + ':' + str(path)], cwd=INSTALLED_REPO))
+
+
+historical_c24_source_data()
+
+
+def compose_c24(repo, *args, **kwargs):
+    kwargs.setdefault('review_profile', 'current90-c24')
+    return matrix.compose(repo, *args, **kwargs)
+
 
 class C24SourceBindings(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.delta = json.loads(matrix.C24_NOTES.read_bytes())
-        cls.parent = matrix.load_c24_parent(matrix.REPO)
-        cls.old_matrix = json.loads((matrix.REPO / matrix.C23_MATRIX_REL).read_bytes())
+        cls.parent = matrix.load_c24_parent(COMPAT_REPO)
+        cls.old_matrix = json.loads((COMPAT_REPO / matrix.C23_MATRIX_REL).read_bytes())
         with patch.object(socket, 'create_connection', side_effect=AssertionError('offline only')):
-            cls.report = matrix.compose(matrix.REPO)
+            cls.report = compose_c24(COMPAT_REPO)
 
     @classmethod
     def clone_source_inputs(cls, repo):
         effective = matrix.expand_c24_notes(cls.parent, cls.delta)
         paths = {Path(ref['path']) for ref in matrix.c22_reference_inventory(effective).values()}
-        paths |= {path.relative_to(matrix.REPO) for path in (matrix.REPO / matrix.STRUCTURE_REL).rglob('*') if path.is_file()}
-        paths |= {path.relative_to(matrix.REPO) for path in (matrix.REPO / 'sif/database/migrations').glob('*.sql')}
+        paths |= {path.relative_to(COMPAT_REPO) for path in (COMPAT_REPO / matrix.STRUCTURE_REL).rglob('*') if path.is_file()}
+        paths |= {path.relative_to(COMPAT_REPO) for path in (COMPAT_REPO / 'sif/database/migrations').glob('*.sql')}
         paths |= {notes.relative_to(matrix.REPO) for notes in (matrix.NOTES, matrix.C22_NOTES, matrix.C23_NOTES, matrix.C24_NOTES)}
         paths |= {matrix.NOTES.relative_to(matrix.REPO).with_name('execution_effect_review_notes_current.json'),
                   matrix.C22_MATRIX_REL, matrix.C23_MATRIX_REL}
         for path in paths:
             target = repo / path
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(matrix.REPO / path, target)
+            shutil.copyfile(COMPAT_REPO / path, target)
 
-    def test_current_default_preserves86_domain4_shared_and_grants_no_authority(self):
-        self.assertEqual(matrix.DEFAULT_REVIEW_PROFILE, 'current90-c24')
+    def test_historical_c24_preserves86_domain4_shared_and_grants_no_authority(self):
         self.assertEqual(self.report['routing_review']['profile'], 'current90-c24')
         self.assertEqual(self.report['summary'], self.old_matrix['summary'])
         self.assertEqual(self.report['summary']['files_with_domain_review_routing'], 86)
@@ -80,10 +112,10 @@ class C24SourceBindings(unittest.TestCase):
             self.assertEqual(new['path'], old['path'])
             self.assertEqual(new['lines'], old['lines'])
             self.assertEqual(new['anchor'], old['anchor'])
-            raw = (matrix.REPO / new['path']).read_bytes()
+            raw = (COMPAT_REPO / new['path']).read_bytes()
             self.assertEqual(new['expected_source_sha256'], hashlib.sha256(raw).hexdigest())
             self.assertNotEqual(update['previous_source_sha256'], new['expected_source_sha256'])
-            matrix.evidence(matrix.REPO, new)
+            matrix.evidence(COMPAT_REPO, new)
 
     def test_rebase_cannot_expand_paths_ranges_routes_or_authority(self):
         changes = [
@@ -113,24 +145,24 @@ class C24SourceBindings(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             repo = Path(temp)
             self.clone_source_inputs(repo)
-            matrix.compose(repo)
+            compose_c24(repo)
             for path in ('00-control/01-governanca/registre-decisions.md', 'sif/src/Database/MigrationRunner.php'):
                 target = repo / path
                 before = target.read_bytes()
                 target.write_bytes(before + b'\nUnexpected source change outside the excerpt.\n')
                 with self.assertRaisesRegex(matrix.Stop, 'EVIDENCE_SOURCE_BYTES_CHANGED'):
-                    matrix.compose(repo)
+                    compose_c24(repo)
                 target.write_bytes(before)
 
     def test_c23_notes_matrix_and_prior_sql_artifacts_remain_exact0695_bytes(self):
         paths = {matrix.NOTES.relative_to(matrix.REPO), matrix.C22_NOTES.relative_to(matrix.REPO),
                  matrix.C23_NOTES.relative_to(matrix.REPO), matrix.C22_MATRIX_REL, matrix.C23_MATRIX_REL}
-        paths |= {path.relative_to(matrix.REPO) for path in (matrix.REPO / matrix.STRUCTURE_REL).rglob('*')
+        paths |= {path.relative_to(COMPAT_REPO) for path in (COMPAT_REPO / matrix.STRUCTURE_REL).rglob('*')
                   if path.is_file() and '__pycache__' not in path.parts}
-        paths |= {path.relative_to(matrix.REPO) for path in (matrix.REPO / 'sif/database/migrations').glob('*.sql')}
+        paths |= {path.relative_to(COMPAT_REPO) for path in (COMPAT_REPO / 'sif/database/migrations').glob('*.sql')}
         for path in paths:
             raw = subprocess.check_output(['git', 'show', '0695418a536dcb4d5d6a40e72748f667c84e1b99:' + str(path)], cwd=matrix.REPO)
-            self.assertEqual((matrix.REPO / path).read_bytes(), raw, str(path))
+            self.assertEqual((COMPAT_REPO / path).read_bytes(), raw, str(path))
         self.assertEqual(hashlib.sha256(matrix.C23_NOTES.read_bytes()).hexdigest(), matrix.C23_NOTES_SHA256)
         self.assertEqual(hashlib.sha256((matrix.REPO / matrix.C23_MATRIX_REL).read_bytes()).hexdigest(), matrix.C23_MATRIX_SHA256)
 
@@ -138,12 +170,13 @@ class C24SourceBindings(unittest.TestCase):
         for profile in ('current90-c22', 'current90-c23'):
             with self.subTest(profile=profile):
                 with self.assertRaisesRegex(matrix.Stop, 'EVIDENCE_SOURCE_BYTES_CHANGED'):
-                    matrix.compose(matrix.REPO, review_profile=profile)
+                    matrix.compose(COMPAT_REPO, review_profile=profile)
 
-    def test_default_cli_emits_current_binding_proof_and_refuses_replacing_metadata(self):
+    def test_explicit_c24_cli_emits_historical_binding_proof_and_refuses_replacing_metadata(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / 'c24-current-private.json'
-            command = [sys.executable, str(matrix.HERE / 'prepare_execution_effect_matrix.py'), '--out-report', str(path)]
+            command = [sys.executable, str(matrix.HERE / 'prepare_execution_effect_matrix.py'),
+                       '--checkout', str(COMPAT_REPO), '--review-profile', 'current90-c24', '--out-report', str(path)]
             result = subprocess.run(command, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             emitted = json.loads(path.read_bytes())

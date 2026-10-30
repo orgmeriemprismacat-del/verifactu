@@ -174,22 +174,36 @@ class StudentHistoryHandoffTests(unittest.TestCase):
             self.assertEqual(report['sif_source_kind'], 'EXTERNAL_CURRENT_EXPORT')
             self.assertIs(report['source_freshness_or_server_identity_certified'], False)
 
-    def test_unsupported_unicode_and_trim_difference_preserve_every_row_without_owner_manifest(self):
+    def test_audited_unicode_and_trim_observations_preserve_rows_and_allow_source_manifest(self):
+        # EXEC25 / exact a44 owner SourcePreflight qualifies PHP grouping.
+        # The C24 test required no manifest only while this contract was unqualified.
         data = tables()
         data['inscriptions'] += [{**data['inscriptions'][0], 'ID': '2', 'DNI': quoted('é12345')},
                                  {**data['inscriptions'][0], 'ID': '3', 'DNI': quoted('abc123\t')}]
         with fixture(data) as (_, g, s, out):
             report = prepare(g, s, out)
-            self.assertEqual(report['status'], 'REVIEW_NO_ACCEPTED_OWNER_MANIFEST')
+            self.assertEqual(report['status'], 'PREPARED_OWNER_SOURCE_INPUTS_DATA_REVIEW_REQUIRED')
             self.assertEqual(report['review_counts']['DNI_NONASCII_SQL_ORDER_UNQUALIFIED'], 1)
             self.assertEqual(report['review_counts']['DNI_SQL_PHP_TRIM_DIFFERENCE'], 1)
             self.assertEqual(len(csv_rows(out, 'inscriptions')[1]), 3)
             self.assertEqual(set(r['DNI'] for r in csv_rows(out, 'inscriptions')[1]), {PRIVATE_DNI, 'é12345', 'abc123\t'})
-            self.assertFalse((out / 'source-manifest.json').exists())
+            self.assertTrue((out / 'source-manifest.json').exists())
+            self.assertEqual(report['transport_observation_counts'], report['review_counts'])
+            self.assertEqual(report['transport_blocking_review_counts'], {})
+            self.assertIs(report['ready_for_owner_source_preflight'], True)
+            self.assertIs(report['source_quality_review_required'], True)
+            self.assertIs(report['source_identity_review_required'], True)
+            self.assertIs(report['material_review_required'], True)
+            self.assertIs(report['owner_preflight_executed'], False)
+            self.assertEqual(report['source_identity_validation_status'], 'OWNER_PREFLIGHT_NOT_EXECUTED')
             desc = json.loads((out / 'owner-reader.json').read_text())
-            self.assertIsNone(desc['command_template'])
-            self.assertIsNone(desc['source_manifest_path'])
+            self.assertIsNotNone(desc['command_template'])
+            self.assertEqual(desc['source_manifest_path'], '{handoff_dir}/source-manifest.json')
             self.assertIs(desc['invocation_allowed'], False)
+            self.assertIs(desc['command_enabled'], False)
+            for gate in ('ready_for_import', 'eligible_for_import', 'application_allowed'):
+                self.assertIs(desc[gate], False)
+                self.assertIs(report[gate], False)
 
     def test_ascii_php_group_order_and_numeric_ids_preserve_source_spelling(self):
         data = tables()
@@ -209,6 +223,8 @@ class StudentHistoryHandoffTests(unittest.TestCase):
             self.assertEqual(report['row_counts']['inscriptions']['duplicate_key_groups'], 1)
             self.assertEqual(len(csv_rows(out, 'inscriptions')[1]), 2)
             self.assertFalse((out / 'source-manifest.json').exists())
+            self.assertIs(report['ready_for_owner_source_preflight'], False)
+            self.assertIn('DUPLICATE_SOURCE_KEYS_ALL_ROWS_PRESERVED', report['transport_blocking_review_counts'])
 
     def test_relation_filter_preserves_excluded_rows_in_lossless_sidecar(self):
         data = tables()
@@ -356,6 +372,8 @@ class StudentHistoryHandoffTests(unittest.TestCase):
                 with fixture(data) as (_, g, s, out):
                     report = prepare(g, s, out)
                     self.assertFalse(report['owner_manifest_written'])
+                    self.assertFalse(report['ready_for_owner_source_preflight'])
+                    self.assertTrue(report['transport_blocking_review_counts'])
                     self.assertEqual(csv_rows(out, 'payments')[1][0]['IMPORT'], handoff._cell(amount))
                     self.assertFalse((out / 'source-manifest.json').exists())
 
@@ -378,6 +396,64 @@ class StudentHistoryHandoffTests(unittest.TestCase):
             report = prepare(g, s, out)
             self.assertFalse(report['owner_manifest_written'])
             self.assertEqual(csv_rows(out, 'payments')[1][0]['IMPORT'], '1e1')
+
+    def test_only_two_qualified_observation_codes_are_nonblocking_unknown_codes_still_block(self):
+        review = {'DNI_NONASCII_SQL_ORDER_UNQUALIFIED': 5, 'DNI_SQL_PHP_TRIM_DIFFERENCE': 1,
+                  'DNI_UNKNOWN_FUTURE_REVIEW': 1, 'UNKNOWN_FUTURE_REVIEW': 1,
+                  'SOURCE_MONEY_FRACTIONAL_CENT_REQUIRES_REVIEW': 2,
+                  'DUPLICATE_SOURCE_KEYS_ALL_ROWS_PRESERVED': 1}
+        self.assertEqual(handoff._transport_blocking_counts(review),
+                         {'DNI_UNKNOWN_FUTURE_REVIEW': 1, 'UNKNOWN_FUTURE_REVIEW': 1,
+                          'SOURCE_MONEY_FRACTIONAL_CENT_REQUIRES_REVIEW': 2,
+                          'DUPLICATE_SOURCE_KEYS_ALL_ROWS_PRESERVED': 1})
+        qualified_codes = {'DNI_NONASCII_SQL_ORDER_UNQUALIFIED', 'DNI_SQL_PHP_TRIM_DIFFERENCE'}
+        self.assertEqual(handoff.DNI_TRANSPORT_OBSERVATIONS, qualified_codes)
+        self.assertEqual(set(handoff._contract()['transport_qualification']['nonblocking_observation_codes']),
+                         qualified_codes)
+
+    def test_identity_observation_does_not_hide_a_duplicate_source_transport_block(self):
+        data = tables()
+        data['inscriptions'][0]['DNI'] = quoted('é12345')
+        data['inscriptions'].append({**data['inscriptions'][0]})
+        with fixture(data) as (_, g, s, out):
+            report = prepare(g, s, out)
+            self.assertEqual(report['transport_observation_counts']['DNI_NONASCII_SQL_ORDER_UNQUALIFIED'], 2)
+            self.assertEqual(report['transport_blocking_review_counts'], {'DUPLICATE_SOURCE_KEYS_ALL_ROWS_PRESERVED': 1})
+            self.assertFalse(report['ready_for_owner_source_preflight'])
+            self.assertFalse((out / 'source-manifest.json').exists())
+
+    def test_cli_zero_means_prepared_source_inputs_with_identity_review_not_import(self):
+        from contextlib import redirect_stdout
+        data = tables()
+        data['inscriptions'][0]['DNI'] = quoted('é12345')
+        with fixture(data) as (_, g, s, out):
+            stream = io.StringIO()
+            with redirect_stdout(stream):
+                code = handoff.main(['--gestio-dump', str(g), '--sif-snapshot', str(s),
+                                     '--expected-gestio-sha256', sha(g), '--expected-sif-sha256', sha(s),
+                                     '--out-private', str(out)])
+            report = json.loads(stream.getvalue())
+            self.assertEqual(code, 0)
+            self.assertEqual(report['status'], 'PREPARED_OWNER_SOURCE_INPUTS_DATA_REVIEW_REQUIRED')
+            self.assertTrue(report['ready_for_owner_source_preflight'])
+            self.assertTrue(report['source_identity_review_required'])
+            self.assertFalse(report['ready_for_import'])
+
+    def test_cli_two_still_blocks_fractional_cent_even_with_identity_observation(self):
+        from contextlib import redirect_stdout
+        data = tables()
+        data['inscriptions'][0]['DNI'] = quoted('é12345')
+        data['payments'][0]['IMPORT'] = '10.231'
+        with fixture(data) as (_, g, s, out):
+            stream = io.StringIO()
+            with redirect_stdout(stream):
+                code = handoff.main(['--gestio-dump', str(g), '--sif-snapshot', str(s),
+                                     '--expected-gestio-sha256', sha(g), '--expected-sif-sha256', sha(s),
+                                     '--out-private', str(out)])
+            report = json.loads(stream.getvalue())
+            self.assertEqual(code, 2)
+            self.assertFalse(report['ready_for_owner_source_preflight'])
+            self.assertFalse((out / 'source-manifest.json').exists())
 
 
 def source_errors():
