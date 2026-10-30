@@ -19,6 +19,11 @@ for (const route of config.routes) {
   if (staged) {
     assert.ok(!currentMissing.has(route.file), 'staged route PHP exists');
     assert.ok(deployment.webFiles.includes(route.file), 'staged PHP must be packaged');
+  } else if (route.file === 'pagina_descompte_grup.php') {
+    // UC-118/091 was integrated after this historical 12/10 route inventory.
+    // Preserve the historical PENDING status and activation NO-GO independently.
+    assert.ok(!currentMissing.has(route.file), 'integrated UC-118 GRUP PHP must exist');
+    assert.ok(deployment.webFiles.includes(route.file), 'integrated GRUP PHP must be packaged');
   } else {
     assert.ok(currentMissing.has(route.file), 'no untracked code promotion');
   }
@@ -234,7 +239,10 @@ for (const file of ["database/migrations/2026_10_12_000006_create_enrollment_pay
  assert.ok(deployment.sifFiles.includes(file), 'new SIF concurrency guard dependency in release: ' + file);
 }
 assert.equal(config.deploymentAuthorized, false);
-assert.ok(rules.includes("RewriteRule ^(?:pagina_confirmacio_inscripcio|pagina_pagament|pagina_efectuar_pagament|pagina_descompte_amic|pagina_descompte_grup)\\.php(?:/|$) - [R=404,END,NC]"),'Legacy transaction guard must be installed');
+assert.ok(rules.includes("RewriteRule ^(?:pagina_confirmacio_inscripcio|pagina_pagament|pagina_efectuar_pagament|pagina_descompte_amic)\\.php(?:/|$) - [R=404,END,NC]"),'Legacy transaction guard must be installed');
+assert.ok(rules.includes(String.raw`RewriteCond %{THE_REQUEST} "\\s/+pagina_descompte_grup\\.php(?:[?\\s]|$)" [NC]`)
+  && rules.includes(String.raw`RewriteRule ^pagina_descompte_grup\\.php$ - [R=404,END,NC]`),
+  'Direct GRUP PHP must remain inaccessible without blocking its friendly route');
 assert.ok(rules.includes("RewriteRule ^(?:confirmacio_antic|pagament_antic|efectuarPagament_antic)(?:/|$) - [R=404,END,NC]"), 'legacy URL source guard required');
 assert.ok(rules.indexOf("RewriteRule ^(?:confirmacio_antic|pagament_antic|efectuarPagament_antic)(?:/|$) - [R=404,END,NC]") < rules.indexOf('# BEGIN PAY migration'), 'do not redirect old untrusted tokens');
 assert.equal(config.paymentActivationAuthorized, false);

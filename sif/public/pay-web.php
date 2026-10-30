@@ -19,6 +19,21 @@ if ($route['status'] !== 200) {
     exit;
 }
 
+// PAY-DEV must never run the old CURS/REGAL V1 fiscal/WEB mutators.
+// A signed V1 notification needs separate private reconciliation, not an ACK.
+// The canonical /api/redsys/callback.php route remains untouched.
+$devHost = strtolower(trim((string) ($_SERVER['HTTP_HOST'] ?? '')));
+if ($devHost === 'pay-dev.prisma.cat' &&
+    in_array($route['file'] ?? '', [
+        'realitzaPagamentAutomatic.php',
+        'realitzaPagamentRegalAutomatic.php',
+    ], true)
+) {
+    header('Retry-After: 3600');
+    http_response_code(503);
+    exit('Legacy callback not accepted on PAY-DEV.');
+}
+
 if (\Prisma\Sif\Http\PayBrowserPrivacy::exchange($route, $_SERVER['REQUEST_URI'] ?? '/', $_SERVER['REQUEST_METHOD'] ?? 'GET')) exit;
 
 // Load the existing private configuration loader, also used by native SIF APIs.

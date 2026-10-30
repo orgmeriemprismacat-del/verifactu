@@ -1,6 +1,9 @@
 <?php
-header('Cache-Control: no-store');
-if (session_status() !== PHP_SESSION_ACTIVE) { session_start(); }
+require_once __DIR__ . '/../inc/Uc118GroupFormTransport.php';
+$preview = Uc118GroupFormTransport::authorizePreview([
+    'codi', 'tipusInsc', 'dispositiu', 'nomCentre', 'nom',
+    'cognoms', 'dni', 'telefon', 'email', 'adreca', 'cp', 'poblacio'
+]);
 include("../ConnexioBBDD_PreparedStatment.php");
 include('../Text.php');
 include('../Url.php');
@@ -10,20 +13,25 @@ include("../inc/buscarPaginaStmt.php");
 include("../inc/missatgesError.php");
 
 try {
-	$codi = $_GET['codi'];
-	$tipusInsc = $_GET['tipusInsc'];
-	$dispositiu = $_GET['dispositiu'];
-	$nomCentre = $_GET['nomCentre'];
-	$nom = $_GET['nom'];
-	$cognoms = $_GET['cognoms'];
-	$dni = $_GET['dni'];
-	$telefon = $_GET['telefon'];
-	$email = $_GET['email'];
-	$adreca = $_GET['adreca'];
-	$cp = $_GET['cp'];
-	$poblacio = $_GET['poblacio'];
+	$codi = $preview['codi'];
+	$tipusInsc = $preview['tipusInsc'];
+	$dispositiu = $preview['dispositiu'];
+	$nomCentre = $preview['nomCentre'];
+	$nom = $preview['nom'];
+	$cognoms = $preview['cognoms'];
+	$dni = $preview['dni'];
+	$telefon = $preview['telefon'];
+	$email = $preview['email'];
+	$adreca = $preview['adreca'];
+	$cp = $preview['cp'];
+	$poblacio = $preview['poblacio'];
 
 	$descompteGrup = unserialize($_SESSION['descompteGrup'] ?? 'N;', ['allowed_classes' => true]);
+
+	if (!$descompteGrup instanceof DescompteGrup) {
+        http_response_code(409);
+        exit('Sessió de grup no disponible.');
+    }
 
 	// $descompteGrup = new DescompteGrup($dispositiu);
 	$mostrar = $descompteGrup->mostraFormulariDadesContacte($codi, $tipusInsc, $nomCentre,

@@ -49,6 +49,7 @@ const needed = [
   ...filesUnder('public/api', '.php'),
   ...filesUnder('database/migrations', '.sql'),
 ];
+const inclusion = require('../scripts/lib/uc090-release-inclusion.cjs').validate(root, declared);
 const undeclared = needed.filter(relative => !unique.has(relative)).sort();
 const report = {
   ok: undeclared.length === 0 && missingSources.length === 0,
@@ -56,6 +57,11 @@ const report = {
   criticalPhpAndSqlFiles: needed.length,
   missingSources,
   undeclaredRuntime: undeclared,
+  uc090IncludedInCode: inclusion.included.size,
+  uc090IncludedCounts: inclusion.counts,
+  uc090ReleasePolicy: inclusion.policy,
+  migrationExecutionAuthorized:false,
+  activationAuthorized:false,
   scope: 'STATIC_CODE_ONLY_NOT_DATABASE_OR_ENVIRONMENT',
 };
 console.log(JSON.stringify(report, null, 2));

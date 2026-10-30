@@ -8,7 +8,7 @@
 
     async function request(action, more = {}) {
         const body = new URLSearchParams({action, csrf, ...more});
-        const response = await fetch('/ajax/alumnes/uc116ResumDescompte.php', {
+        const response = await fetch('./ajax/alumnes/uc116ResumDescompte.php', {
             method: 'POST', credentials: 'same-origin', redirect: 'error',
             cache: 'no-store', headers: {
                 'X-Requested-With': 'XMLHttpRequest',

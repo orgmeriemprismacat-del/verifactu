@@ -6,7 +6,7 @@ namespace Prisma\Sif\Http;
 
 /**
  * Exact environment-bound intranet destination shared by the UC-008 and UC-010
- * panels. DEV and PRE are separate applications under one HTTPS origin.
+ * panels. DEV, PRE and PROD use distinct HTTPS hosts with application root /. 
  *
  * This class authorizes the configured return path, not the browser session,
  * deployment or an HMAC launch. No redirect to a different environment is
@@ -18,9 +18,9 @@ final class IncidentIntranetUrl
     {
         [$requiredHost, $requiredPath] = match (strtolower(trim($environment))) {
             'production' => ['intranet.prisma.cat', ''],
-            'preproduction' => ['intranet-pre.prisma.cat', '/intranet-pre'],
+            'preproduction' => ['intranet-pre.prisma.cat', ''],
             'test' => ['intranet-test.prisma.cat', ''],
-            'development', 'dev' => ['intranet-pre.prisma.cat', '/intranet-dev'],
+            'development', 'dev' => ['intranet-dev.prisma.cat', ''],
             default => [null, null],
         };
 

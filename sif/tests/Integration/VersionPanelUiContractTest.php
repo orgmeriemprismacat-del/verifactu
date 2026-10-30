@@ -339,7 +339,7 @@ final class VersionPanelUiContractTest
     }
 
 
-    public function testSharedIntranetDomainPathsStayInsideTheCorrectApplication(): void
+    public function testIndependentIntranetHostsUseRootRelativeAssets(): void
     {
         $config = $this->read('config/sif.php');
         $resolver = $this->read('src/Http/IncidentIntranetUrl.php');
@@ -349,15 +349,15 @@ final class VersionPanelUiContractTest
         $incidents = $this->read('public/sif/incidencies/app.js');
 
         Assert::stringContainsString(
-            "'development', 'dev' => 'https://intranet-pre.prisma.cat/intranet-dev'",
+            "'development', 'dev' => 'https://intranet-dev.prisma.cat'",
             $config
         );
         Assert::stringContainsString(
-            "'preproduction' => 'https://intranet-pre.prisma.cat/intranet-pre'",
+            "'preproduction' => 'https://intranet-pre.prisma.cat'",
             $config
         );
-        Assert::stringContainsString("'/intranet-dev'", $resolver);
-        Assert::stringContainsString("'/intranet-pre'", $resolver);
+        Assert::stringContainsString("'development', 'dev' => ['intranet-dev.prisma.cat', '']", $resolver);
+        Assert::stringContainsString("'preproduction' => ['intranet-pre.prisma.cat', '']", $resolver);
         Assert::stringContainsString('in_array($path, $allowedPaths, true)', $resolver);
         foreach ([
             './css/general.min.css', './css/general_v5.min.css',
@@ -374,7 +374,7 @@ final class VersionPanelUiContractTest
             'href="/css/', 'src="/js/', 'href="/sif-registres-aeat.php"',
         ] as $forbidden) {
             if (str_contains($page, $forbidden)) {
-                Assert::fail('Intranet assets may not escape DEV/PRE subdirectories');
+                Assert::fail('Intranet relative assets must be portable across independent root-domain installations');
             }
         }
         foreach (["'/ajax/sif/sifPanelLaunch.php'", "'/ajax/sif/sifIncidents.php'"] as $forbidden) {
