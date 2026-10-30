@@ -7,16 +7,16 @@
   "owner_pr": 870,
   "merged_upstream_commit": "bed4d76c923941633a4bd43d2e49f03af2dfdf83",
   "upstream_parent": "0695418a536dcb4d5d6a40e72748f667c84e1b99",
-  "owner_preflight_blob": "9fe81dfae107263e44e1bdaf4de581712b82bbd2",
-  "integration_preflight_blob": "18b0821ec98180dcac9792a5bd9372508d49c766",
+  "owner_preflight_blob": "109a918ed9835e239cd70cf475170f324d4b871f",
+  "integration_preflight_blob": "543a4a6a1f971bb01f0e4984621d0d52aea8e1f3",
   "owner_fake_pdo_tests": {
-    "git_blob": "a194521d2cc7c265e8fe2d015c33963837af965c",
-    "cases_defined": 37,
+    "git_blob": "49e7200767945ca534add59f12b855ac0894fc89",
+    "cases_defined": 39,
     "full_run_executed": false
   },
   "integration_fake_pdo_tests": {
-    "git_blob": "84d0637d80e58ef7f5db285691e398ab6a86d41e",
-    "cases_defined": 38,
+    "git_blob": "72f0dc269121ddc60c5ab76cffffbe85e1514688",
+    "cases_defined": 40,
     "full_run_executed": false
   },
   "mysql_fixture": {
@@ -51,8 +51,8 @@
     "passed": 13,
     "failed": 0,
     "scope": "read-only byte comparisons and metadata, NOT PHP runtime or MySQL",
-    "owner_preflight_git_blob": "9fe81dfae107263e44e1bdaf4de581712b82bbd2",
-    "integration_preflight_git_blob": "18b0821ec98180dcac9792a5bd9372508d49c766",
+    "owner_preflight_git_blob": "109a918ed9835e239cd70cf475170f324d4b871f",
+    "integration_preflight_git_blob": "543a4a6a1f971bb01f0e4984621d0d52aea8e1f3",
     "owner_integrated_predicates_byte_equal": true,
     "blocking_group_names_exact_count": 15,
     "readiness_decision_logic_byte_equal": true,
@@ -71,5 +71,15 @@
     "fixed_on_both_branches": true,
     "full_php_runners_executed": false,
     "mysql8_executed": false
+  },
+  "preddl_source_uuid_binary_gate": {
+    "owner_and_integrated_same_sql": true,
+    "group": "nonhistorical_target",
+    "readiness_allowed_on_clean_not_applied_fixture": true,
+    "readiness_blocked_on_casefolded_uuid_fixture": true,
+    "synthetic_fake_pdo_fixtures_defined": true,
+    "php_runner_executed": false,
+    "static_head_contract_checks_passed": 11,
+    "static_head_contract_checks_failed": 0
   }
 }
