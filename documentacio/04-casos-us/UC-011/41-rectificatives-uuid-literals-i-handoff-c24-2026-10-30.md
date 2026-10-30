@@ -28,3 +28,19 @@ La prova documentada a C24 sobre dumps històrics queda en **REVIEW, exit 2**, p
 **Tècnics:** revalidar la composició #1432 respecte a C24 (la base havia avançat posteriorment al merge C23), executar 42/43 fake PDO PHP i la recuperació MySQL8 en un host descartable, postflights i snapshots frescos. **Fiscal/material:** revisió individual de 293 R, 81 A no-SL, custòdia d'originals, 49 cobraments sense atribució individual/prova externa i cinc discrepàncies de dates. Les 121 A-SL continuen excloses. **Cap DDL/DML real, ledger, nova factura/CHARGE, AEAT, FTP ni merge a main.**
 
 [Evidència agregada sense dades personals](../../05-proves-i-evidencies/UC-011/2026-10-30-r-uuid-literal-c24-pins.json).
+
+## Contrast nou dels 118.703 registres originals: les sis incidències DNI queden tipificades
+
+S'ha materialitzat **en una ubicació privada i sense modificar** el dump original \`gestio (2).sql\` de 169.476.482 bytes, i verificat el seu SHA-256 \`291a0e8c7fb1611296e58cb126c40fc9c9660ca5fd72f1ddc8f6ae9e93a06e9f\`. Una lectura SQL-literal només d'auditoria ha comprovat les capçaleres i columnes dels **1.182 INSERT i 118.703 files** d'\`inscripcions\`, sense crear cap taula o exposar DNI.
+
+La classificació confirmada per un segon mètode independent coincideix amb els comptadors del preparador C24:
+
+- **Cinc DNI no ASCII:** tots tenen longitud original 9 i un únic **U+00A0 NO-BREAK SPACE final**. Retirar-lo hipotèticament deixaria **només vuit dígits** en els cinc casos, sense una lletra de control. Cap dels cinc candidats té coincidència literal exacta amb un altre DNI existent entre les 118.703 files. **Això no prova que sigui correcte eliminar l'espai ni inventar una lletra.**
+- **Un DNI amb diferència de retall SQL/PHP:** conté un **tabulador U+0009**. Retirar-lo hipotèticament produiria un identificador amb forma de vuit dígits i una lletra, però **el text candidat ja és present exactament en una altra inscripció** del mateix dump. Agrupar les dues inscripcions com un sol alumne sense evidència de titularitat podria ser erroni.
+- **Zero solapaments** entre els grups dels cinc U+00A0 i el cas del tabulador. S'han comptat **43.726 valors literals de DNI diferents**; no són un recompte de persones.
+
+**Cap normalització aprovada ni aplicada.** L'examen de correspondències és estrictament hipotètic, sense inferir titularitats, moviments, imports o custòdia documental. No s'han incorporat noms, DNI, correus, IDs individuals o adreces al repositori. Aquest resultat no converteix el snapshot en fresc/simultani, no autoritza un manifest acceptat de C24 i no obre el writer econòmic o fiscal.
+
+[Comptadors agregats, metodologia i límits — evidència sanititzada](../../05-proves-i-evidencies/UC-011/2026-10-30-dni-gestio-full-scan-sanititzat.json).
+
+**Resolució necessària:** secretaria/gestió ha de revisar individualment les fonts documentals dels sis casos, confirmar el valor canònic i la correspondència d'alumne abans d'aprovar una correcció o un àlies explícit amb procedència immutable. Després s'ha de reconstruir el handoff C24, conservar el literal original com a evidència i repetir el preflight del read-model propietari de UC-011. No aplicar \`TRIM\`, \`REPLACE\` ni \`UPDATE\` global sobre DNI.
