@@ -90,6 +90,7 @@ for (const [reply,expected] of [
 }
 const subvencionat=run('123|30','150','S');
 check(subvencionat.api.estat().preuBaseDisponible
+    && subvencionat.api.estat().uc020PriceCalculationValid
     && subvencionat.api.estat().preuInscripcio===0
     && subvencionat.dom.html.includes('subvencionat'),
     'legitimate subsidized course keeps its existing zero enrollment amount');
