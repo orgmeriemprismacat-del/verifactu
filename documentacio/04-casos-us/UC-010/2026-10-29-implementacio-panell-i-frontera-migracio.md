@@ -145,3 +145,21 @@ Inclou la crida real de `TransactionRunner::run()` contra PDO simulat: les falla
 **DOCUMENTAT i IMPLEMENTAT:** a la branca #873. **PROVAT:** 20 unitats PHP natives amb PDO simulat, sense BD; els 10 tests PHP del guard físic i les 62 regressions V8 del panell són tall independent. **VERIFICAT al hosting i DESPLEGAT:** no. El CI no té un PASS funcional acreditat. Sense autorització per a SQL en DEV/PROD, DROP, migració, activació, flags o merge.
 
 **Frontera #1410:** la qualificació del prefix SIF1–26 en laboratoris aïllats i els 62 passos pendents continuen sent propietat del front de migració, no dels repositoris UC-010.
+
+
+## 30/10/2026 — Tancament del lot de codi d'integritat de persistència
+
+**Fonts auditades:** `main@bb95be488c51ab96be01252af434f083fad696b6`, PR #873 (HEAD del lot `64e376087c25875a9f0d224208caa0ecf96862e1`), control preexistent #814 i el front de migració #1410 (HEAD `76061595d66387fed6041427ac7b5bb67ebd7620`). Hi ha **zero fitxers comuns** entre els canvis oberts #873 i #1410 en aquest tall. No s'ha creat cap segon migrador ni cap canvi de decisió fiscal.
+
+**Defectes corregits en codi real:**
+
+1. El registre de candidata i l'aprovació de declaració exigien el retorn d'una fila després de l'INSERT, però no verificaven sistemàticament l'ACK del PDO, la cardinalitat ni la identitat completa de la fila recuperada. Ara es valida `execute()===true`, `rowCount()===1`, hash idempotent, claus, estat DRAFT/APPROVED i tots els camps d'evidència del payload. L'hora d'aprovació continua essent autoritativa de MySQL; només s'exigeix que consti.
+2. El journal d'activació comprovava l'UUID, la versió i l'estat, però no tots els camps persistits: declaració, backup, actor, rol, motiu, correlació, entorn, Git i hashes. La lectura posterior ara exigeix concordança exacta, inclosos camps intencionadament exclosos del hash de payload per a reintents.
+3. Els SELECT de les claus idempotents i les lectures per UUID no poden interpretar un `fetch()===false` amb SQLSTATE d'error com una absència legítima. Distingim resultat buit (`00000`/`02000`) de fallada; `execute()===false` falla tancat.
+4. El guard de manifest de release compara també els vectors físics complets de `schema_checks` i `manifest`, no només les cinc empremtes resumides i dos booleans. Això evita acceptar vectors de migració o comptadors de fitxers canviats entre la lectura prèvia i la transaccional.
+
+**Proves realment executades:** [rebut de 51 proves PHP natives](../../05-proves-i-evidencies/UC-010/2026-10-30-pdo-guard-51-casos-natius.json). `Uc010PersistenceAckTest` executa **38/38** casos sobre classes completes dels tres repositoris amb un `PDO/PDOStatement` sintètic; `Uc010EvidenceSnapshotGuardTest` executa **13/13** casos sobre hashes, ruta privada, manifest i schema-checks. Lint PHP 8.4.24 sense errors dels 18 fitxers locals exercitats. Els 15 blobs de fonts i tests de GitHub coincideixen amb els provats, i el runner PHP pur de la UC-010 executa els mètodes públics de regressió per reflexió.
+
+**Anàlisi de compleció (separació obligatòria):** el subrecorregut de persistència i recuperació UC-010 té les defenses necessàries publicades en candidata. No es pot certificar `DESENVOLUPAMENT ACABAT` **a main**, segons `DEC-GOV-UC-DEV-2026-10-16-01`, fins que la PR sigui integrada i les dependències canòniques conciliades. Tampoc es pot certificar funcionalment rollback InnoDB, locks reals de MySQL8, HTTP i hosting només amb dobles PDO. Les proves del panell V8 tenen evidència separada 62/62 al tall anterior.
+
+**Frontera exacta:** #1410 governa migracions SIF i conserva el seu NO-GO per aplicació integral. El front UC-010 no autoritza `DROP`, migració DEV/PROD, activació, flags, FTP, AEAT o merge. La QA d'entorn no és el mateix que el criteri de desenvolupament, però la manca d'integració a main impedeix certificar aquest últim per a tota la UC.
