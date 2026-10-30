@@ -22,6 +22,7 @@ final class HistoricalInvoiceLegacyCoveragePreflight
                 throw new \RuntimeException('UC-011 historical migration ledger lookup failed');
             }
             $value = $stmt->fetchColumn();
+            $this->assertSqlReadSuccess($stmt);
             if (is_string($value)) {
                 $recordedHash = $value;
             }
@@ -264,6 +265,7 @@ final class HistoricalInvoiceLegacyCoveragePreflight
             throw new \RuntimeException('UC-011 information_schema lookup failed');
         }
         $value = $stmt->fetchColumn();
+        $this->assertSqlReadSuccess($stmt);
         return $this->strictCount($value) === 1;
     }
 
@@ -274,9 +276,23 @@ final class HistoricalInvoiceLegacyCoveragePreflight
             throw new \RuntimeException('UC-011 coverage preflight SQL failed');
         }
         $value = $stmt->fetchColumn();
+        $this->assertSqlReadSuccess($stmt);
         // COUNT(*) always returns a nonnegative integer. Never interpret
         // false, an exponent, a fraction or overflow as "zero blockers".
         return $this->strictCount($value);
+    }
+
+    /** Even a numeric-looking result is untrusted if PDO ended in error. */
+    private function assertSqlReadSuccess(\PDOStatement $statement): void
+    {
+        try {
+            $state = $statement->errorCode();
+        } catch (\Throwable) {
+            throw new \RuntimeException('UC011_COVERAGE_SQLSTATE_UNAVAILABLE');
+        }
+        if ($state !== '00000') {
+            throw new \RuntimeException('UC011_COVERAGE_SQL_READ_FAILED');
+        }
     }
 
     private function strictCount(mixed $value): int
