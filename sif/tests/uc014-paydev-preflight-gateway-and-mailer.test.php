@@ -81,8 +81,49 @@ try {
             throw new RuntimeException('Aggregate PHPMailer gate mismatch');
         }
     }
-    echo 'UC-014 DEV Redsys/PHPMailer preflight: ' . count($cases)
-        . ' isolated cases PASS (no DB/SMTP/network)' . PHP_EOL;
+    // HTTP diagnostic loads private runtime BEFORE its DEV/token guards.
+    // Exercise its GET-only form with a synthetic token. It exits without
+    // executing any DB inspection, worker, SMTP or external Redsys request.
+    $diagnostic = dirname(__DIR__) . '/public/api/dev-course-preflight.php';
+    $httpCases = [
+        ['private DEV token', 'development', 'pay-dev.prisma.cat', true],
+        ['wrong environment', 'preproduction', 'pay-dev.prisma.cat', false],
+        ['wrong host', 'development', 'pay-pre.prisma.cat', false],
+    ];
+    foreach ($httpCases as [$label, $envName, $httpHost, $expectedForm]) {
+        $iniBody = 'SIF_ENV="' . $envName . '"' . PHP_EOL
+            . 'SIF_DEV_PREFLIGHT_TOKEN="' . str_repeat('X', 40) . '"' . PHP_EOL;
+        if (file_put_contents($ini, $iniBody) === false) {
+            throw new RuntimeException('Could not write HTTP fixture');
+        }
+        $code = '$_SERVER["HTTP_HOST"] = ' . var_export($httpHost, true) . ';'
+            . '$_SERVER["REQUEST_METHOD"] = "GET";'
+            . 'require ' . var_export($diagnostic, true) . ';';
+        $proc = proc_open([PHP_BINARY, '-r', $code], [
+            0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w'],
+        ], $pipes, dirname(__DIR__), ['SIF_RUNTIME_SECRETS_FILE' => $ini]);
+        if (!is_resource($proc)) {
+            throw new RuntimeException('Could not run isolated HTTP diagnostic: ' . $label);
+        }
+        fclose($pipes[0]);
+        $output = (string) stream_get_contents($pipes[1]);
+        $stderr = (string) stream_get_contents($pipes[2]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        if (proc_close($proc) !== 0) {
+            throw new RuntimeException('HTTP diagnostic process failed: ' . $label . ' ' . substr($stderr, 0, 100));
+        }
+        $formFound = str_contains($output, 'Comprovació DEV');
+        if ($formFound !== $expectedForm
+            || ($expectedForm === false && !str_contains($output, 'Not found'))
+            || str_contains($output, str_repeat('X', 40))) {
+            throw new RuntimeException('HTTP diagnostic runtime/guard mismatch: ' . $label);
+        }
+    }
+
+    echo 'UC-014 PAY-DEV preflight: ' . count($cases)
+        . ' gateway/PHPMailer + ' . count($httpCases)
+        . ' HTTP runtime/guard isolated cases PASS (no DB/SMTP/network)' . PHP_EOL;
 } finally {
     @unlink($ini);
 }
