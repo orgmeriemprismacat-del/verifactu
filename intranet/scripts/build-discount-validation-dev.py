@@ -104,6 +104,12 @@ def main():
  if (config.get("schemaVersion")!=1 or config.get("package")!="INTRA_DEV_DISCOUNT_VALIDATION_OVERLAY"
      or config.get("environment")!="development" or config.get("includesFullIntranet") is not False
      or config.get("requiresExistingLoginAndSession") is not True
+     or config.get("publicOrigin")!="https://intranet-pre.prisma.cat"
+     or config.get("applicationPath")!="/intranet-dev/"
+     or config.get("preproductionApplicationPath")!="/intranet-pre/"
+     or config.get("expectedIntranetDatabase")!="intra_dev"
+     or config.get("physicalDocumentRootConfirmed") is not False
+     or config.get("cookieIsolationVerified") is not False
      or any(config.get(x) is not False for x in ("deploymentAuthorized","activationAuthorized","databaseMigrationAuthorized"))):
   no("unsafe package policy")
  groups=config.get("components")
@@ -166,8 +172,16 @@ def main():
    "databaseMigrationsApplied":False,"hostingValidated":False,
    "deployablePayloadPrefix":"intra-dev/htdocs/",
    "requiredStandaloneLoginIncluded":False,
+   "publicOrigin":config["publicOrigin"],
+   "applicationPath":config["applicationPath"],
+   "expectedIntranetDatabase":config["expectedIntranetDatabase"],
+   "preproductionApplicationPath":config["preproductionApplicationPath"],
+   "cookieIsolationVerified":False,
    "requiredAuthorizations":["INTRA_SESSION_RECHECK","UC019","UC116","UC020B"]}
   readme=("# INTRA DEV — Descomptes NO-GO\n\n"
+   "URL app DEV: https://intranet-pre.prisma.cat/intranet-dev/\n"
+   "PRE comparteix host: /intranet-pre/ (MAI barrejar les dues).\n"
+   "Ruta fisica FTP i aillament cookies/sessions per verificar abans de transferir.\n"
    "Overlay UC019/UC116/UC020b, no una Intranet completa.\n"
    "Requereix login i sessio existents, bases intra_dev/web_dev/sif_dev,\n"
    "permisos i configuracio HMAC privats, mateixa versio compatible WEB/SIF.\n"
@@ -180,7 +194,13 @@ def main():
   # Each entry is directly transferable relative to the VERIFIED existing
   # Intranet DocumentRoot. Never guess the host's absolute filesystem path.
   transfer={"schemaVersion":1,"scope":"EXISTING_INTRANET_AUTHENTICATED_OVERLAY_ONLY",
-   "sourceCommit":sha,"targetHost":None,"documentRoot":None,
+   "sourceCommit":sha,"targetHost":"intranet-pre.prisma.cat",
+   "publicOrigin":config["publicOrigin"],
+   "applicationPath":config["applicationPath"],
+   "preproductionApplicationPath":config["preproductionApplicationPath"],
+   "expectedIntranetDatabase":"intra_dev",
+   "cookieIsolationVerified":False,
+   "documentRoot":None,
    "physicalHostConfirmed":False,"deploymentAuthorized":False,
    "activationAuthorized":False,"files":[{
     "sourceInBundle":row["destination"],
