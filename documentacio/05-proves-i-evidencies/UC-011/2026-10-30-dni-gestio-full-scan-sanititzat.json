@@ -36,7 +36,17 @@
       "character": "TAB",
       "candidate_string_length": 9,
       "candidate_shape": "EIGHT_DIGITS_PLUS_ASCII_LETTER",
-      "hypothetical_candidate_exact_raw_match_other_rows": 1
+      "hypothetical_candidate_exact_raw_match_other_rows": 1,
+      "private_cross_record_comparison": {
+        "candidate_matches_other_literal_rows": 1,
+        "exact_name_surname_match_rows": 0,
+        "normalized_name_surname_match_rows": 0,
+        "exact_nonempty_email_match_rows": 0,
+        "normalized_nonempty_email_match_rows": 0,
+        "nonzero_phone_match_rows": 1,
+        "same_person_proven": false,
+        "candidate_safe_to_merge": false
+      }
     },
     "incidence_overlap_rows": 0,
     "total": 6
@@ -52,7 +62,7 @@
     "current_server_freshness_proven": false,
     "accepted_owner_manifest": false,
     "application_allowed": false,
-    "required_action": "Private individual source/identity verification and approved alias mapping if warranted; preserve literal originals; rerun C24 then UC011 owner gate"
+    "required_action": "Verify the original documentary identity of the TAB case and matched inscription separately (name/surname/email differ; shared phone is not proof); five NBSP cases retain only 8 digits if stripped. No automatic DNI correction/merging, preserve originals."
   },
   "side_effects": {
     "database_writes": 0,
