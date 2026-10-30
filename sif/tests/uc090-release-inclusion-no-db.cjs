@@ -40,6 +40,16 @@ const declared=new Set(manifest.sifFiles);
 const missing=critical.filter(f=>!declared.has(f));
 assert.deepEqual(missing,[],'Every critical SIF PHP/SQL must be in the PAY code package');
 for(const f of report.included) assert.ok(declared.has(f),'UC090 source missing from code package');
+// These 22 public endpoints MUST fail closed in DEV until separately activated.
+// Static presence is not a substitute for HTTP/HMAC/E2E verification.
+for (const file of report.included) {
+  if (!file.startsWith('public/api/late-discount/')) continue;
+  const php=fs.readFileSync(path.join(sifRoot,file),'utf8');
+  assert.match(php,/REQUEST_METHOD/,'UC090 endpoint requires HTTP method guard: '+file);
+  assert.match(php,/getenv\(['"]SIF_ENV['"]\)/,'UC090 endpoint requires DEV-only gate: '+file);
+  assert.match(php,/SIF_UC090_[A-Z0-9_]+/,'UC090 endpoint requires OFF-by-default flag: '+file);
+  assert.match(php,/InternalApiAuthenticator/,'UC090 endpoint requires signed internal actor: '+file);
+}
 for(const f of [
   'src/Service/LateDiscountCustomerChoicePolicy.php',
   'public/api/late-discount/request.php',
