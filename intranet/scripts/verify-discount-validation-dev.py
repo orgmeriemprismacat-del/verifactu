@@ -81,9 +81,10 @@ def verify(archive: Path, expected_commit: str) -> dict:
             or release.get("readyToActivate") is not False
             or release.get("deploymentAuthorized") is not False
             or release.get("documentRootConfirmed") is not False
-            or release.get("publicOrigin")!="https://intranet-pre.prisma.cat"
-            or release.get("applicationPath")!="/intranet-dev/"
-            or release.get("preproductionApplicationPath")!="/intranet-pre/"
+            or release.get("publicOrigin")!="https://intranet-dev.prisma.cat"
+            or release.get("applicationPath")!="/"
+            or release.get("preproductionOrigin")!="https://intranet-pre.prisma.cat"
+            or release.get("preproductionApplicationPath")!="/"
             or release.get("expectedIntranetDatabase")!="intra_dev"
             or release.get("cookieIsolationVerified") is not False
             or release.get("requiresExistingAuthenticatedIntranet") is not True
@@ -148,10 +149,11 @@ def verify(archive: Path, expected_commit: str) -> dict:
             or plan.get("schemaVersion")!=1
             or plan.get("scope")!="EXISTING_INTRANET_AUTHENTICATED_OVERLAY_ONLY"
             or plan.get("sourceCommit")!=expected_commit
-            or plan.get("targetHost")!="intranet-pre.prisma.cat"
-            or plan.get("publicOrigin")!="https://intranet-pre.prisma.cat"
-            or plan.get("applicationPath")!="/intranet-dev/"
-            or plan.get("preproductionApplicationPath")!="/intranet-pre/"
+            or plan.get("targetHost")!="intranet-dev.prisma.cat"
+            or plan.get("publicOrigin")!="https://intranet-dev.prisma.cat"
+            or plan.get("applicationPath")!="/"
+            or plan.get("preproductionOrigin")!="https://intranet-pre.prisma.cat"
+            or plan.get("preproductionApplicationPath")!="/"
             or plan.get("expectedIntranetDatabase")!="intra_dev"
             or plan.get("cookieIsolationVerified") is not False
             or plan.get("documentRoot") is not None
