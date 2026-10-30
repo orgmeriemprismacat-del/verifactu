@@ -29,22 +29,25 @@
     "missing_sif_candidate_scope": "MULTIPLE_ORIGINAL_CANDIDATES",
     "mode_populated_count": 0,
     "reason_populated_count": 0,
-    "import_authorized_true_count": 0
+    "import_authorized_true_count": 0,
+    "duplicate_candidate_sif_uuid_within_r_rows": 0,
+    "duplicate_candidate_sif_number_within_r_rows": 0
   },
   "payment_dates": {
     "mismatches": 5,
     "action": "REVIEW_ONLY_NO_UPDATE",
     "sif_date_literal_null_count": 5,
-    "original_date_zero_count": 1
+    "original_date_zero_count": 1,
+    "invalid_actual_calendar_date_fields": 0
   },
   "implementation": {
     "script": "scripts/migration/verify_uc011_r_review_zip.py",
-    "script_git_blob": "5a1092d6df8980fd2e2702f4428a9470df743446",
+    "script_git_blob": "0ccfdfe7ab1dadd4a61634768eb07d899586a760",
     "tests": "scripts/migration/tests/test_uc011_r_review_zip.py",
-    "tests_git_blob": "4cb2f5ec63f85f2d25d35cbde738e51f21d6c7cd",
-    "synthetic_unit_tests_passed": 15,
+    "tests_git_blob": "c82961860e0ec6d971dc746ebcbe13c957930247",
+    "synthetic_unit_tests_passed": 19,
     "failed": 0,
-    "log_sha256": "27e465a9cbe177c39c8d7ee9bb955b2496417979844fc15f67f04be1c7c7ded7",
+    "log_sha256": "40b1f1b09345c5f996ed360c12abafa592209214c2177bc07443d9e53263453d",
     "inspected_private_zip_bytes": true,
     "full_cli_private_path_guard_tested_in_this_run": false
   },
@@ -58,7 +61,8 @@
     "original_pdfs_verified": false,
     "database_connected": false,
     "mysql8_executed": false,
-    "no_customer_identifiers_published": true
+    "no_customer_identifiers_published": true,
+    "reused_private_input_guard_for_cli": true
   },
   "blockers": [
     "Each R needs independently reviewed original, fiscal mode and reason",
