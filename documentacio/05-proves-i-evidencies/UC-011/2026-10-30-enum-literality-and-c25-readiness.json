@@ -74,7 +74,18 @@
     },
     "ready_for_owner_source_preflight": true,
     "ready_for_import": false,
-    "application_allowed": false
+    "application_allowed": false,
+    "integration_delta_audit": {
+      "reviewed_from_C23_base": "0695418a536dcb4d5d6a40e72748f667c84e1b99",
+      "C25_head": "03d523a7705efe3dc6fbd2ac709fa2dcb978ac29",
+      "upstream_commits": 2,
+      "changed_upstream_paths": 41,
+      "UC011_integration_PR_changed_paths": 7,
+      "overlap_count": 0,
+      "mergeability_reported_by_github": true,
+      "actual_C25_merge_or_rebase_executed": false,
+      "combined_PHP_or_MySQL_revalidation_executed": false
+    }
   },
   "real_mysql8_executed": false,
   "fiscal_or_financial_writes": 0,
