@@ -1,0 +1,76 @@
+{
+  "contract": "UC011_STUDENT_READMODEL_OFFLINE_OWNER_TESTS_C26",
+  "date": "2026-10-30",
+  "pr": 1440,
+  "base_pr": 1432,
+  "status": "DRAFT_TESTED_PARTIAL_NO_GO",
+  "official_owner_suites": {
+    "source_preflight": {
+      "test": "sif/tests/run-uc011-student-source-preflight-no-db.php",
+      "sha_git": "7baf52c0d854fdbfd648fff1af19e9464acdce23",
+      "passed": 22,
+      "failed": 0,
+      "log_sha256": "ae7f0ab37ec4f2b2a27bd850073827094b611b025e5789c57ac102d0af3481f7"
+    },
+    "atomic_publisher": {
+      "test": "sif/tests/run-uc011-private-atomic-publisher-no-db.php",
+      "sha_git": "76f00149815015acd2d3dce0798acd41c277870e",
+      "passed": 8,
+      "failed": 0,
+      "includes_8_process_race": true,
+      "log_sha256": "3838e22b9a12b3066746b5fb959aeca8ec6393be61350c4a4be48c1cdada83f8"
+    }
+  },
+  "tests_total": {
+    "official_suites_in_scope": 7,
+    "executed": 2,
+    "remaining_unexecuted": 5,
+    "passed": 30,
+    "failed": 0
+  },
+  "file_integrity": {
+    "sha_of_executed_tests_and_dependencies_verified": 4,
+    "sha_mismatches": 0,
+    "new_aggregate_runner_git_blob": "6faeebc4042ba80ddf0a9a9a96648d5212f9bd13",
+    "runner_pin_checks_on_GitHub": 13,
+    "runner_pin_matches": 13,
+    "aggregate_runner_executed_entirely": false,
+    "C26_owner_source_contract_pins": 9,
+    "C26_owner_source_contract_matches": 9
+  },
+  "scope_correction": {
+    "tests_removed_from_staging": [
+      {
+        "path": "sif/tests/run-uc011-no-invented-payment-no-db.php",
+        "reason": "historical fiscal migration repository has different owner and integration versions; preserve in owner #870"
+      },
+      {
+        "path": "sif/tests/run-uc011-private-input-paths-no-db.php",
+        "reason": "requires a different private-input fiscal guard absent in the scoped read-model"
+      }
+    ],
+    "retained_in_owner_pr": 870
+  },
+  "environment": {
+    "runtime": "PHP 8.4.24 CLI",
+    "storage": "isolated temporary private test directory",
+    "real_student_records": false,
+    "mysql_server_executed": false,
+    "sql_writes": false,
+    "fiscal_changes": false,
+    "ftp_or_deploy": false
+  },
+  "archive": {
+    "filename": "uc011_pr1440_official_30pass_20261030.zip",
+    "sha256": "78488245281c04904d8fda1601aff93f2ae3cedf93d2ecd0ad5bfde34e733ec0",
+    "includes_pii": false
+  },
+  "gates": {
+    "complete_owner_7_runner_suite_green": false,
+    "frozen_approved_sources_and_manifest_verified": false,
+    "private_batch_pair_resume_executed": false,
+    "isolated_mysql8_lab_verified": false,
+    "material_fiscal_authorization": false,
+    "ready_for_main_or_deploy": false
+  }
+}
