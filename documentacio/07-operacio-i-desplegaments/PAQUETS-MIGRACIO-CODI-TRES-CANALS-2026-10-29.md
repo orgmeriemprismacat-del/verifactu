@@ -131,3 +131,13 @@ La política `EXCLUDED_FROM_FTP_RELEASE_UNTIL_EXPLICIT_UC090_APPROVAL` del paque
 **Barrera WEB GRUP no certificada com a corregida:** el tall `main@25d45...` i la branca de release encara contenien tres peticions amb PII via GET; no hem localitzat les correccions dins d'aquests HEAD. S'ha afegit `web/tests/group-personal-data-transport-release-guard.cjs` com a gate estricte del preparador: exigeix POST, CSRF, mateix origen i absència de lectura de PII des de query string abans de publicar un ZIP. Fins que el codi funcional corregit estigui integrat al mateix HEAD i passi el gate, **NO-GO de la construcció**. Les correccions fetes en altres branques no s'han de donar per publicades fins al contrast dels blobs.
 
 **Evidència pendent:** execució Node/PHP/Python sobre checkout real, ZIP triple, SHA del paquet integral, configuració d'host/DocumentRoot, permissions/DB i E2E. Cap FTP, SQL, dades, pagaments, SMTP, AEAT, activació ni merge a main.
+
+## Continuació 30/10 — GRUP corregit i SIF de main ja pujat
+
+**Nou punt de partida de desplegament:** la responsable confirma que ha pujat `sif/` de `main` al servidor PAY-DEV. Aquesta dada **no és** una certificació del SHA remot ni del funcionament de SIF. [Procediment de conciliació no destructiu](SIF-MAIN-PUJAT-PAY-DEV-RECONCILIACIO-2026-10-30.md). El següent pas no és tornar a pujar tot SIF; comparar primer el runtime actual i, si es justifica, preparar un delta acotat. L'únic runtime SIF diferent a la PR #1426 respecte al `main@25d45e...` consultat és `sif/public/pay-web.php`, amb bloqueig DEV de callbacks V1 CURS/REGAL.
+
+**Correcció WEB feta a la candidata:** [evidència GRUP](../05-proves-i-evidencies/WEB-GRUP-PREVIEW-PRIVADESA-2026-10-30.md). Els tres AJAX de previsualització passen a POST same-origin/CSRF amb token emès al primer pas; el pas 2 ja no envia dades de contacte innecessàries; email de consulta del GRUP sense GET. La suite PHP pura sobre blobs Git exactes ha donat **9/9 PASS** i lògica estàtica V8 **9/9**, sense executar cap sessió/MySQL/HTTP real.
+
+**Buit nou localitzat:** el mòdul newsletter general conserva GET amb email i efectes entre altres clients; seguiment específic [issue #1429](https://github.com/orgmeriemprismacat-del/verifactu/issues/1429). La compatibilitat GET global no s'ha retirat silenciosament de `mailingNou.php`: s'ha afegit POST segur per al GRUP. El desplegament de la WEB completa continua requirint revisió.
+
+**No certificar GO:** no ZIPs integrals, no E2E de navegador ni PAY/WEB/INTRA coordinats al hosting, no migracions #1410 aplicades, cap flag ni ús de Redsys/AEAT activats. La separació de codi, BD i activació es manté.
