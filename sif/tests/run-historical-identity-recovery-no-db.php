@@ -81,6 +81,10 @@ final class IdentityStatement extends PDOStatement
     }
     public function fetchAll(int $mode=PDO::FETCH_DEFAULT, mixed ...$args): array { return $this->rows; }
     public function fetchColumn(int $column=0): mixed { return $this->scalar; }
+    // Simulated successful SELECTs must report a qualified driver status.
+    // Without this override a native uninitialized PDOStatement throws Error
+    // after the trigger-visibility guard began inspecting SQLSTATE.
+    public function errorCode(): ?string { return '00000'; }
 }
 
 final class IdentityPdo extends PDO
