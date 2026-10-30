@@ -12,7 +12,8 @@ final class Uc011CoveragePreflightFakeStatement extends PDOStatement
 {
     private mixed $value = false;
 
-    public function __construct(private Closure $resolve, private ?string $sqlState = '00000') {}
+    public function __construct(private Closure $resolve, private ?string $sqlState = '00000',
+        private bool $ledgerRows = false) {}
 
     public function execute(?array $params = null): bool
     {
@@ -23,6 +24,14 @@ final class Uc011CoveragePreflightFakeStatement extends PDOStatement
     public function fetchColumn(int $column = 0): mixed
     {
         return $this->value;
+    }
+
+    public function fetchAll(int $mode = \PDO::FETCH_DEFAULT, mixed ...$args): array
+    {
+        if (!$this->ledgerRows || $mode !== \PDO::FETCH_ASSOC) {
+            throw new \LogicException('UC011 fake: invalid ledger row protocol');
+        }
+        return $this->value === false ? [] : [['SHA256' => $this->value]];
     }
 
     public function errorCode(): ?string
@@ -67,6 +76,20 @@ final class Uc011CoveragePreflightFakePdo extends PDO
         if (str_contains($query, 'SELECT SHA256 FROM sif_schema_migration')) {
             return new Uc011CoveragePreflightFakeStatement(
                 fn (): string|false => $this->recordedHash ?? false,
+                $this->stateFor($query),
+                true
+            );
+        }
+        // C23 MigrationReadOnlyPdo executes all counts as prepared SELECTs.
+        if (preg_match('/^\s*SELECT\s+COUNT\(\*\)/i', $query) === 1) {
+            $this->queries[] = $query;
+            return new Uc011CoveragePreflightFakeStatement(
+                function () use ($query): mixed {
+                    foreach ($this->counts as $needle => $count) {
+                        if (str_contains($query, $needle)) return $count;
+                    }
+                    return 0;
+                },
                 $this->stateFor($query)
             );
         }
@@ -128,7 +151,7 @@ $case = static function (
 $case('applied-clean', new Uc011CoveragePreflightFakePdo(true,true,$expectedHash),
     'APPLIED', true);
 $case('valid-string-zero-count', new Uc011CoveragePreflightFakePdo(
-        true,true,$expectedHash,['HAVING COUNT(*) > 1'=>'0000']
+        true,true,$expectedHash,['HAVING COUNT(*) > 1'=>'0']
     ), 'APPLIED', true);
 $case('create-only-no-ledger', new Uc011CoveragePreflightFakePdo(true,true,null),
     'PARTIAL_TABLE_WITHOUT_LEDGER', false);
@@ -190,7 +213,7 @@ $mustReject = static function (string $label, mixed $invalid) use (
         echo "[FAIL] {$label}\n";
     }
 };
-foreach ([false,'0.5','1e0','99999999999999999999999999999',-1] as $i=>$invalid) {
+foreach ([false,'0.5','1e0','00','99999999999999999999999999999',-1] as $i=>$invalid) {
     $mustReject('reject-untrusted-count-'.$i, $invalid);
 }
 // Silent PDO can return 0 or a plausible SHA even while errorCode() signals
@@ -257,4 +280,4 @@ echo json_encode([
     'passed'=>$passed, 'failed'=>count($failures), 'failures'=>$failures,
     'real_mysql'=>'NOT_EXECUTED', 'schema_writes'=>false,
 ], JSON_THROW_ON_ERROR), "\n";
-exit($passed === 23 + count($nullSafeSqlFragments) && $failures === [] ? 0 : 1);
+exit($passed === 24 + count($nullSafeSqlFragments) && $failures === [] ? 0 : 1);
