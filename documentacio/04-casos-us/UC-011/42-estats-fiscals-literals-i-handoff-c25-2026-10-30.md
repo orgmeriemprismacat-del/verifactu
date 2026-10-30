@@ -43,3 +43,11 @@ La C24 considerava bloquejants de *transport* cinc DNI amb espai inseparable U+0
 **Cap SQL sobre BD real, DDL/DML fiscal, claim persistent, factura, pagament, remissió AEAT, FTP, merge o desplegament s'ha fet en aquesta continuació.**
 
 [Evidència tècnica sanititzada](../../05-proves-i-evidencies/UC-011/2026-10-30-enum-literality-and-c25-readiness.json).
+
+## Addició de QA — MySQL8 sintètic i diagnòstic SELECT-only (30/10)
+
+El runner integrat `sif/tests/run-historical-identity-recovery-mysql.php` afegeix quatre casos sintètics, **definits però no executats**, per exigir rebuig de `no_verifactu`, `historical`, `r4` i `diferencies` quan el contracte fiscal requereix els literals exactes; blob Git `186337c8290e97a164de88a10b94ae29e11d8854`. S'executaran només en laboratori aïllat amb socket i UUID de servidor verificats. No substitueixen la revisió material de les 293 R pendents.
+
+El nou diagnòstic [`2026_10_30_uc011_fiscal_literal_tokens_readonly.sql`](../../../sif/database/diagnostics/2026_10_30_uc011_fiscal_literal_tokens_readonly.sql) conserva **tres SELECT agregats, sense identificadors ni dades personals**, per comptar variants dels estats/canals de les factures, els tipus fiscals R i els modes/estats de les originals. Blob `7f77d97a4690be1ef46a9c32c606d9fd65e08827`; **no executat** sobre MySQL.
+
+Nou contrast de codi GitHub **10/10 invariants estàtics PASS**: mateixos 15 blocs SQL i funció readiness en #870/#1432, runners 49/50 casos definits, quatre fixtures de MySQL8 presents, tres SELECT read-only i DDL canònic sense canvis. Aquestes 10 comprovacions són estàtiques; no comptar-les com a proves de runtime ni autorització fiscal.
