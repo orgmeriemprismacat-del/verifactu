@@ -158,13 +158,55 @@ foreach([89,90]as$limit)if(count($pending)>=$limit)checkCase('capacity guard pre
     checkProve($capacityGuard->executionStatements($db,$file,$selected)===[],'Registered89 replay hasDDL');
     if($limit===90){$db->registered=90;$capacityGuard->assertAfter($db,$file,$selected);checkProve($capacityGuard->executionStatements($db,$file,$selected)===[],'Registered90 wrongly rejects earlier89 replay');}
 });
+// Ordinary additive89 uses the same physical validator and a separate actual
+// ledger qualification. It never reaches the lab-only DROP transition API.
+checkCase('ordinary89 exact30 widens once and preserves all synthetic cells, resume and registered replay',static function():void{
+    $db=checkDb(88,'grant',grantSource(15));$capacityGuard=new Uc090ReviewerActionCapacityMigrationGuard();$file=checkSource(89);
+    $id='00000000-0000-4000-8000-000000000099';$db->exec("INSERT INTO uc090_postpayment_request VALUES('$id')");
+    $db->exec("INSERT INTO uc090_postpayment_reviewer_grant(REQUEST_ID,ACTOR_ID,ACTION_CODE,GRANTED_BY,EXPIRES_AT) VALUES('$id','synthetic','UC090_APPROVE_POSTPAY','synthetic','2030-01-01 00:00:00')");
+    $before=$db->query('SELECT * FROM uc090_postpayment_reviewer_grant')->fetchAll(PDO::FETCH_ASSOC);$writes=$db->writes;
+    $chunks=$capacityGuard->ordinaryExecutionStatements($db,$file);checkProve(count($chunks)===1&&$db->writes===$writes,'Ordinarypreflight notsinglequalifiedreadonly ALTER');
+    $db->exec($chunks[0]);$capacityGuard->assertAfterOrdinary($db,$file);
+    checkProve($capacityGuard->ordinaryExecutionStatements($db,$file)===[],'AfterDDLbeforeledger ordinaryresume reissues ALTER');
+    checkProve($db->query('SELECT * FROM uc090_postpayment_reviewer_grant')->fetchAll(PDO::FETCH_ASSOC)===$before,'Ordinarycapacity changedoriginalcells');
+    $db->registered=89;$capacityGuard->assertRegisteredOrdinary($db,$file);checkProve($capacityGuard->ordinaryExecutionStatements($db,$file)===[],'Ordinaryregistered89 replay reissuesDDL');
+    $db->registered=90;$capacityGuard->assertRegisteredOrdinary($db,$file);checkProve($db->drops===[],'Ordinarycapacity generatedDROP');
+});
+foreach([
+    'width128 cannot shrink'=>static fn(string$s):string=>str_replace('ACTION_CODE VARCHAR(30)','ACTION_CODE VARCHAR(128)',grantSource(15)($s)),
+    'width35 is not predecessor'=>static fn(string$s):string=>str_replace('ACTION_CODE VARCHAR(30)','ACTION_CODE VARCHAR(35)',grantSource(15)($s)),
+    'ACTION_CODE default differs'=>static fn(string$s):string=>str_replace('ACTION_CODE VARCHAR(30) NOT NULL',"ACTION_CODE VARCHAR(30) NOT NULL DEFAULT 'UC090_APPROVE_POSTPAY'",grantSource(15)($s)),
+    'ACTION_CODE comment differs'=>static fn(string$s):string=>str_replace('ACTION_CODE VARCHAR(30) NOT NULL',"ACTION_CODE VARCHAR(30) NOT NULL COMMENT 'legacy'",grantSource(15)($s)),
+    'ACTION_CODE collation differs'=>static fn(string$s):string=>str_replace('ACTION_CODE VARCHAR(30) NOT NULL','ACTION_CODE VARCHAR(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL',grantSource(15)($s)),
+    'grantor nullability differs'=>static fn(string$s):string=>str_replace('GRANTED_BY VARCHAR(100) NOT NULL','GRANTED_BY VARCHAR(100) NULL',grantSource(15)($s)),
+    'primary key differs'=>static fn(string$s):string=>str_replace('PRIMARY KEY (REQUEST_ID, ACTOR_ID, ACTION_CODE)','PRIMARY KEY (REQUEST_ID, ACTOR_ID)',grantSource(15)($s)),
+    'expiry index differs'=>static fn(string$s):string=>str_replace('KEY idx_uc090_review_expiry (EXPIRES_AT, REVOKED_AT)','KEY idx_uc090_review_expiry (EXPIRES_AT)',grantSource(15)($s)),
+    'foreign delete rule differs'=>static fn(string$s):string=>str_replace('REFERENCES uc090_postpayment_request(REQUEST_ID)','REFERENCES uc090_postpayment_request(REQUEST_ID) ON DELETE CASCADE',grantSource(15)($s)),
+    'CHECK absent'=>static fn(string$s):string=>preg_replace('/,\s*CONSTRAINT chk_uc090_review_action CHECK\s*\(ACTION_CODE IN \(.*?\)\)/s','',grantSource(15)($s)),
+    'CHECK14 is stale'=>grantSource(14),
+    'CHECK16 is unknown successor'=>static fn(string$s):string=>str_replace("'UC090_RECONCILE_FAMILY_NOTIFICATION'","'UC090_RECONCILE_FAMILY_NOTIFICATION','UNKNOWN_ACTION'",grantSource(15)($s)),
+    'CHECK NOT ENFORCED'=>static fn(string$s):string=>str_replace("'UC090_RECONCILE_FAMILY_NOTIFICATION'))","'UC090_RECONCILE_FAMILY_NOTIFICATION')) NOT ENFORCED",grantSource(15)($s)),
+]as$label=>$mutate)checkCase('ordinary89 rejects '.$label.' beforeDDL/record',static function()use($mutate):void{
+    $db=checkDb(88,'grant',$mutate);$before=$db->query('SHOW CREATE TABLE uc090_postpayment_reviewer_grant')->fetchAll(PDO::FETCH_ASSOC);$writes=$db->writes;
+    checkReview(static fn()=>(new Uc090ReviewerActionCapacityMigrationGuard())->ordinaryExecutionStatements($db,checkSource(89)));
+    checkProve($db->writes===$writes&&$db->query('SHOW CREATE TABLE uc090_postpayment_reviewer_grant')->fetchAll(PDO::FETCH_ASSOC)===$before,'Ordinaryreview modified divergent metadata');
+});
+checkCase('ordinary registered89 rejects physical30 regression before skip',static function():void{
+    $db=checkDb(89,'grant',grantSource(15));$writes=$db->writes;
+    checkReview(static fn()=>(new Uc090ReviewerActionCapacityMigrationGuard())->assertRegisteredOrdinary($db,checkSource(89)));checkProve($db->writes===$writes,'Ordinaryregisteredregression wroteDDL');
+});
+checkCase('ordinary recorded snapshot cannot conceal missing actual89 row',static function():void{
+    $db=checkDb(88,'grant',static fn(string$s):string=>str_replace('ACTION_CODE VARCHAR(30)','ACTION_CODE VARCHAR(64)',grantSource(15)($s)));$caught=null;$writes=$db->writes;
+    try{(new Uc090ReviewerActionCapacityMigrationGuard())->assertRegisteredOrdinary($db,checkSource(89));}catch(RuntimeException$e){$caught=$e->getMessage();}
+    checkProve(is_string($caught)&&str_contains($caught,'registered capacity89 record is absent')&&$db->writes===$writes,'Actual89 missingrecord adoptedby skip');
+});
 checkCase('38 protected schema refused by guard before anyDDL',static function()use($guard,$pending,$admin):void{
     // information_schema is metadata only. No protected application connection.
     checkReview(static fn()=>$guard->executionSql($admin,checkSource(38),$pending));
 });
 $result=['format'=>'PRISMA_CHECK_TRANSITIONS_NATIVE_COMPONENT_V1','passed'=>$passed,'failed'=>count($failures),'assertions'=>$assertions,
     'failures'=>$failures,'mysql_version'=>'8.0.40','isolated_lab_server_uuid'=>$uuid,'created_lab_schemas'=>$schemas,
-    'ledger_read_only_test_double'=>true,'actual_ledger_rows_written'=>0,'business_services_called'=>false,'real_application_databases_connected'=>false,
+    'ordinary_additive_capacity_covered'=>true,'ledger_read_only_test_double'=>true,'actual_ledger_rows_written'=>0,'business_services_called'=>false,'real_application_databases_connected'=>false,
     'schema_cleanup_drop_performed'=>false];
 echo json_encode($result,JSON_THROW_ON_ERROR),"\n";
 if(($out=getenv('MIGRATION_CHECK_RESULT_PRIVATE'))!==false&&$out!==''){

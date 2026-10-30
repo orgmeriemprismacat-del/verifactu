@@ -18,6 +18,33 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
 STRUCTURE_REL = Path('scripts/migration/structure-2026-10-29/sif_dev')
 NOTES = HERE / 'execution_effect_review_notes_current90.json'
+C22_NOTES = HERE / 'execution_effect_review_notes_current90_c22.json'
+CURRENT90_NOTES_SHA256 = '9bd46cb4ca49a5a245bb13d2116687f9bcc0a2aa1b2f997369536a0976bcb88a'
+DEFAULT_REVIEW_PROFILE = 'current90-c22'
+C22_REVIEWED_UNKNOWNS = {
+    '2026_10_08_000001_add_debt_claim_case.sql': 6,
+    '2026_10_08_000002_add_notification_cancellation.sql': 10,
+    '2026_10_11_000001_add_sif_panel_dashboard.sql': 25,
+    '2026_10_12_000006_create_enrollment_payment_flow_lock.sql': 32,
+    '2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql': 43,
+    '2026_10_29_000001_reconcile_existing_dashboard_checks.sql': 88,
+}
+C22_RUNTIME_EVIDENCE_UPDATES = {
+    'runner_full_file': ('sif/src/Database/MigrationRunner.php', '$this->recordCanonicalMigration($record, $name, $file);',
+        'b421ab2e20aabdf3fafcba76803a06b9803adfe74b5a562e38eee2649f62f611', 'ORDINARY_CAPACITY_GUARD_PRESERVE_CANONICAL_RUNNER_AND_LEDGER'),
+    'uc011_dispatch': ('sif/src/Database/MigrationRunner.php', '2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql',
+        'b421ab2e20aabdf3fafcba76803a06b9803adfe74b5a562e38eee2649f62f611', 'ORDINARY_CAPACITY_GUARD_PRESERVE_CANONICAL_RUNNER_AND_LEDGER'),
+    'bounded_prefix_executor': ('sif/src/Database/MigrationRunner.php', 'public function migrateStructurePrefix',
+        'b421ab2e20aabdf3fafcba76803a06b9803adfe74b5a562e38eee2649f62f611', 'ORDINARY_CAPACITY_GUARD_PRESERVE_CANONICAL_RUNNER_AND_LEDGER'),
+    'dashboard_reviewed_profile_binding': ('sif/src/Database/MigrationRunner.php', 'private function structureDashboardProfileBinding',
+        'b421ab2e20aabdf3fafcba76803a06b9803adfe74b5a562e38eee2649f62f611', 'ORDINARY_CAPACITY_GUARD_PRESERVE_CANONICAL_RUNNER_AND_LEDGER'),
+    'c22_outbox_guard_dispatch': ('sif/src/Database/MigrationRunner.php', 'WebInvoiceRelationOutboxMigrationGuard::handles($name)',
+        'b421ab2e20aabdf3fafcba76803a06b9803adfe74b5a562e38eee2649f62f611', 'ORDINARY_CAPACITY_GUARD_PRESERVE_CANONICAL_RUNNER_AND_LEDGER'),
+    'capacity_repair_contract': ('sif/src/Database/Uc090ReviewerActionCapacityMigrationGuard.php', 'public function executionSql',
+        '466cd2c30e671a7689b9f3178ccd4485335f408a2bdec57c4bee507064164adc', 'ORDINARY_CAPACITY_GUARD_PRESERVE_EXISTING_ACTIONS_AND_AUTHORITY'),
+    'baseline_check_reconciliation_contract': ('sif/src/Database/SifBaselineCheckReconciliationGuard.php', 'public function executionStatements',
+        '7e34bdab941b1ac06047d9addd2fb423f6dbda8ebb2135931628f99e7a2379c3', 'EXTRACT_SHARED_MANIFEST_PRESERVE_SAME_RUNTIME_RESPONSIBILITY'),
+}
 CURRENT_PLAN = 'pending_current90.json'
 PRIOR_CURRENT_PLAN = 'pending_current.json'
 BASELINE_CHECK_EXTENSION = '2026_10_30_000002_reconcile_registered_baseline_checks.sql'
@@ -51,6 +78,8 @@ def evidence(repo, ref):
     if path.is_symlink() or not path.is_file() or repo not in path.resolve().parents:
         raise Stop('EVIDENCE_SOURCE_OUTSIDE_CHECKOUT')
     raw = path.read_bytes()
+    if ref.get('expected_source_sha256') is not None and sha(raw) != ref['expected_source_sha256']:
+        raise Stop('EVIDENCE_SOURCE_BYTES_CHANGED')
     lines = raw.decode('utf8').splitlines()
     start, end = ref['lines']
     if not (1 <= start <= end <= len(lines)):
@@ -59,6 +88,117 @@ def evidence(repo, ref):
     if ref['anchor'] not in excerpt:
         raise Stop('EVIDENCE_ANCHOR_CHANGED')
     return {**ref, 'source_sha256': sha(raw)}
+
+
+def validate_review_notes_extension(parent, notes):
+    """C22 appends documented routes; it cannot relabel C21 or grant authority."""
+    extra = {'reviewed_parent_notes', 'routing_audit', 'reviewed_runtime_evidence_updates', 'reviewed_unknowns'}
+    if set(notes) != set(parent) | extra:
+        raise Stop('C22_REVIEW_NOTE_FIELDS_CHANGED')
+    mutable = {'scope', 'evidence', 'owner_routing'}
+    if any(notes[key] != value for key, value in parent.items() if key not in mutable):
+        raise Stop('C22_PARENT_REVIEW_CONTENT_CHANGED')
+    updates = notes['reviewed_runtime_evidence_updates']
+    permitted = C22_RUNTIME_EVIDENCE_UPDATES
+    if set(updates) != set(permitted):
+        raise Stop('C22_RUNTIME_EVIDENCE_UPDATE_NOT_REVIEWED')
+    for key, (path, anchor, previous_sha, reason) in permitted.items():
+        update, old, new = updates[key], parent_runtime_reference(parent, path, anchor), notes['evidence'][key]
+        if (update.get('previous_reference') != old or update.get('current_reference') != new
+            or update.get('previous_source_sha256') != previous_sha
+            or update.get('reason') != reason
+            or new['path'] != path or new['anchor'] != anchor
+            or not isinstance(new.get('expected_source_sha256'), str)
+            or len(new['expected_source_sha256']) != 64):
+            raise Stop('C22_RUNTIME_EVIDENCE_PROVENANCE_CHANGED')
+    if (any(notes['evidence'].get(key) != value for key, value in parent['evidence'].items()
+            if key not in permitted)
+        or notes['owner_routing'][:len(parent['owner_routing'])] != parent['owner_routing']):
+        raise Stop('C22_PARENT_EVIDENCE_OR_ROUTING_CHANGED')
+    routed = {name for route in parent['owner_routing'] for name in route['migration_files']}
+    newly_routed = set()
+    for route in notes['owner_routing'][len(parent['owner_routing']):]:
+        names = route['migration_files']
+        roles = route.get('evidence_roles', {})
+        if (not names or len(set(names)) != len(names) or routed.intersection(names)
+            or newly_routed.intersection(names)
+            or route.get('functional_approval_granted') is not False
+            or route.get('execution_authority_granted') is not False
+            or not route.get('responsibility') or not route.get('limits')
+            or set(roles) != {'governance', 'migration_contract', 'consumer'}
+            or any(not keys or not set(keys).issubset(route['evidence']) for keys in roles.values())
+            or not set(route['evidence']).issubset(notes['evidence'])):
+            raise Stop('C22_ROUTING_EVIDENCE_OR_AUTHORITY_INVALID')
+        newly_routed.update(names)
+    unknowns = notes['reviewed_unknowns']
+    if set(unknowns) != set(C22_REVIEWED_UNKNOWNS):
+        raise Stop('C22_REVIEWED_UNKNOWN_SET_CHANGED')
+    for name, review in unknowns.items():
+        roles = review.get('evidence_roles', {})
+        if (name in routed or name in newly_routed
+            or review.get('step') != C22_REVIEWED_UNKNOWNS[name]
+            or review.get('status') != 'AUDITED_FUNCTIONAL_REVIEW_OWNER_NOT_ACCREDITED'
+            or review.get('review_completed') is not True
+            or not review.get('technical_review_owner') or not review.get('reason')
+            or not review.get('required_action')
+            or review.get('functional_approval_granted') is not False
+            or review.get('execution_authority_granted') is not False
+            or review.get('implementation_absence_inferred') is not False
+            or set(roles) != {'governance', 'migration_contract', 'consumer'}
+            or any(not keys or not set(keys).issubset(review['evidence']) for keys in roles.values())
+            or not set(review['evidence']).issubset(notes['evidence'])):
+            raise Stop('C22_REVIEWED_UNKNOWN_EVIDENCE_OR_AUTHORITY_INVALID')
+    audit = notes['routing_audit']
+    if (audit.get('previous_unknown_files') != 65
+        or audit.get('newly_accredited_files') != len(newly_routed)
+        or audit.get('remaining_unknown_files') != 65 - len(newly_routed)
+        or audit.get('remaining_unknown_files') != len(unknowns)
+        or audit.get('all_previous_unknown_files_reviewed') is not True
+        or audit.get('not_yet_reviewed_files') != 0
+        or audit.get('reviewed_unknown_steps') != sorted(C22_REVIEWED_UNKNOWNS.values())
+        or audit.get('semantic_effects_approved') is not False
+        or audit.get('application_allowed') is not False):
+        raise Stop('C22_ROUTING_AUDIT_COUNTS_OR_AUTHORITY_INVALID')
+
+
+def parent_runtime_reference(parent, path, anchor):
+    refs = list(parent['evidence'].values()) + [ref for item in parent['files'].values()
+        for ref in item.get('evidence', [])]
+    matches = [ref for ref in refs if ref['path'] == path and ref['anchor'] == anchor]
+    if not matches or any(ref != matches[0] for ref in matches):
+        raise Stop('C22_PARENT_RUNTIME_REFERENCE_NOT_UNIQUE')
+    return matches[0]
+
+
+def current_runtime_reference(ref, notes):
+    # Exact old-reference equality, not automatic range expansion or an alias
+    # by filename. Original per-file notes remain unchanged in the new profile.
+    for update in notes.get('reviewed_runtime_evidence_updates', {}).values():
+        if ref == update['previous_reference']:
+            return update['current_reference']
+    return ref
+
+
+def load_review_notes(repo, review_profile):
+    profiles = {'current90': NOTES, 'current90-c22': C22_NOTES}
+    if review_profile not in profiles:
+        raise Stop('UNKNOWN_REVIEW_PROFILE')
+    local = profiles[review_profile]
+    path = repo / local.relative_to(REPO)
+    raw = path.read_bytes()
+    notes = json.loads(raw)
+    if notes != json.loads(local.read_text()):
+        raise Stop('COMPARISON_REVIEW_NOTES_NOT_REVIEWED')
+    if review_profile == 'current90-c22':
+        parent_raw = (repo / NOTES.relative_to(REPO)).read_bytes()
+        if sha(parent_raw) != CURRENT90_NOTES_SHA256:
+            raise Stop('PUBLISHED_CURRENT90_REVIEW_NOTES_NOT_PRESERVED')
+        if notes.get('reviewed_parent_notes') != {
+            'path': str(NOTES.relative_to(REPO)), 'sha256': CURRENT90_NOTES_SHA256,
+            'policy': 'PRESERVED_BYTES_APPEND_ONLY_ROUTING_EVIDENCE_NO_AUTHORITY_CHANGE'}:
+            raise Stop('C22_PARENT_REVIEW_PROVENANCE_CHANGED')
+        validate_review_notes_extension(json.loads(parent_raw), notes)
+    return path, raw, notes
 
 
 def prerequisites(record, snapshot, creators):
@@ -191,7 +331,7 @@ def effect_counts(rows):
     }
 
 
-def compose(repo, reviewed_plan=None, expected_plan_sha256=None):
+def compose(repo, reviewed_plan=None, expected_plan_sha256=None, *, review_profile=DEFAULT_REVIEW_PROFILE):
     repo = Path(repo).resolve()
     structure_dir = repo / STRUCTURE_REL
     baseline_path = structure_dir / 'pending_baseline.json'
@@ -265,11 +405,7 @@ def compose(repo, reviewed_plan=None, expected_plan_sha256=None):
             manifest['source_snapshot_sha256'] != reviewed['source_sif_sha256']
             or names != [record['migration_file'] for record in current['files']]):
         raise Stop('SOURCE_ORDER_OR_SNAPSHOT_CHANGED')
-    notes_path = repo / NOTES.relative_to(REPO)
-    notes_raw = notes_path.read_bytes()
-    notes = json.loads(notes_raw)
-    if notes != json.loads(NOTES.read_text()):
-        raise Stop('COMPARISON_REVIEW_NOTES_NOT_REVIEWED')
+    notes_path, notes_raw, notes = load_review_notes(repo, review_profile)
     if notes['format'] != 'PRISMA_SIF_EXECUTION_REVIEW_NOTES_V1':
         raise Stop('UNKNOWN_REVIEW_NOTE_FORMAT')
     source_inventory = [[path.name, sha(path.read_bytes())] for path in canonical_paths]
@@ -284,6 +420,14 @@ def compose(repo, reviewed_plan=None, expected_plan_sha256=None):
     routing = notes['owner_routing']
     if any(not set(item['migration_files']).issubset(names) for item in routing):
         raise Stop('OWNER_ROUTING_REFERENCES_UNKNOWN_FILE')
+    if notes.get('reviewed_unknowns') is not None:
+        if not set(notes['reviewed_unknowns']).issubset(names):
+            raise Stop('REVIEWED_UNKNOWN_REFERENCES_UNKNOWN_FILE')
+        original_routes = json.loads((repo / NOTES.relative_to(REPO)).read_bytes())['owner_routing']
+        original_routed = {name for item in original_routes for name in item['migration_files']}
+        covered = {name for item in routing for name in item['migration_files']} | set(notes['reviewed_unknowns'])
+        if covered != set(names) or len(set(names) - original_routed) != 65:
+            raise Stop('C22_ROUTING_AUDIT_DOES_NOT_COVER_ALL_PREVIOUS_UNKNOWN_FILES')
     creators = {}
     for record in records:
         for obj in record['direct_structure_objects']:
@@ -302,7 +446,8 @@ def compose(repo, reviewed_plan=None, expected_plan_sha256=None):
             raise Stop('CANONICAL_SOURCE_CHANGED')
         line_count = len(raw.decode('utf8').splitlines())
         special = notes['files'].get(name, {})
-        local_refs = [evidence(repo, ref) for ref in special.get('evidence', [])]
+        local_refs = [evidence(repo, current_runtime_reference(ref, notes))
+                      for ref in special.get('evidence', [])]
         owners = [{k: v for k, v in item.items() if k != 'migration_files'}
                   for item in routing if name in item['migration_files']]
         for owner in owners:
@@ -358,12 +503,17 @@ def compose(repo, reviewed_plan=None, expected_plan_sha256=None):
             'application_allowed': False,
             'ledger_adoption_allowed': False, 'semantic_effects_approved': False,
         }
+        if name in notes.get('reviewed_unknowns', {}):
+            audit = notes['reviewed_unknowns'][name]
+            row['functional_routing_audit'] = {
+                **audit, 'evidence': [refs[key] for key in audit['evidence']],
+                'technical_owner_is_not_functional_owner_assignment': True}
         rows.append(row)
         previous = name
     first = rows[0]
     if first['effects_from_existing_inventory']['drop_operations'] < 1:
         raise Stop('FIRST_PENDING_DROP_BASELINE_CHANGED')
-    return {
+    report = {
         'format': FORMAT, 'mode': 'OFFLINE_SOURCE_REVIEW_ONLY',
         'original_pending_files': 88, 'reviewed_capacity_extension_step': 89,
         'registered_baseline_check_extension_step': 90,
@@ -424,6 +574,16 @@ def compose(repo, reviewed_plan=None, expected_plan_sha256=None):
                                     'source': first['canonical_full_file']},
         'general_evidence': refs, 'files': rows,
     }
+    if review_profile == 'current90-c22':
+        report['routing_review'] = {
+            'profile': review_profile, 'notes_path': str(notes_path.relative_to(repo)),
+            'preserved_parent': notes['reviewed_parent_notes'], **notes['routing_audit'],
+            'reviewed_runtime_evidence_updates': notes['reviewed_runtime_evidence_updates'],
+            'reviewed_unknown_file_count': len(notes['reviewed_unknowns']),
+            'all_new_routes_have_governance_contract_and_consumer_evidence': True,
+            'historical_pr_state_is_not_current_remote_verification': True,
+            'unresolved_routing_is_not_automatically_missing_implementation': True}
+    return report
 
 
 def markdown(report):
@@ -451,6 +611,15 @@ def markdown(report):
              'El propietari funcional UNKNOWN requereix acreditació; el routing documentat tampoc autoritza aplicar.', '',
              '| Pas | Font canònica completa | Efectes inventariats | Routing acreditat | DDL prèviament declarat |',
              '| --- | --- | --- | --- | --- |']
+    if 'routing_review' in report:
+        audit = report['routing_review']
+        lines[2:2] = [
+            f"Continuació22: {audit['newly_accredited_files']} rutes addicionals acreditades amb decisions, "
+            f"contractes i consumidors; UNKNOWN {audit['previous_unknown_files']} → {audit['remaining_unknown_files']}. "
+            'Notes i matriu21 preservades. Rutar revisió no aprova efectes, permisos, fiscalitat, DDL o activació. '
+            'Les referències de PR són evidència datada del dossier; aquest procés no consulta GitHub. '
+            'Tots 65 UNKNOWN inicials estan revisats:59 tenen ruta acreditada i6 conserven UNKNOWN '
+            'amb evidència i responsabilitat tècnica separada; cap queda pendent de primera lectura.', '']
     for row in report['files']:
         effects = row['effects_from_existing_inventory']
         tables = sorted({x['table'] for x in effects['direct_structure_objects'] + effects['literal_prepared_structure_objects']})
@@ -460,6 +629,8 @@ def markdown(report):
         if effects['trigger_definitions']: bits.append('triggers:' + str(len(effects['trigger_definitions'])))
         if effects['dynamic_ddl']: bits.append('DDL dinàmic')
         owners = ', '.join(x.get('route', 'UNKNOWN') for x in row['review_owner_routing'])
+        if 'functional_routing_audit' in row:
+            owners = 'UNKNOWN AUDITAT; revisió tècnica: ' + row['functional_routing_audit']['technical_review_owner']
         dependencies = '; '.join(x['table'] + ': ' + x['state'] for x in row['declared_ddl_prerequisites']) or 'Revisar font completa'
         source = row['canonical_full_file']
         lines.append(f"| {row['step']} | [{row['migration_file']}](../../{source['path']}) | {'; '.join(bits) or 'Veure font completa'} | {owners} | {dependencies} |")
@@ -479,6 +650,20 @@ def markdown(report):
             for note in row['file_specific_review']:
                 lines.append('- ' + note)
             lines.append('')
+    if 'routing_review' in report:
+        lines += ['## UNKNOWN revisats amb evidència', '',
+                  'Responsabilitat tècnica coneguda i consumidor present no acrediten un propietari funcional '
+                  'exclusiu o una decisió arquitectònica pendent. No s’infereix absència d’implementació.', '']
+        for row in report['files']:
+            audit = row.get('functional_routing_audit')
+            if audit is None:
+                continue
+            lines += [f"**Pas {row['step']} — `{row['migration_file']}`**", '',
+                      'Revisió tècnica: ' + audit['technical_review_owner'] + '.', '',
+                      audit['reason'], '', 'Acció necessària: ' + audit['required_action'], '',
+                      'Evidència: ' + '; '.join(
+                          f"[{ref['path']}:{ref['lines'][0]}](../../{ref['path']})"
+                          for ref in audit['evidence']) + '.', '']
     lines += ['[Procediment del compositor](MIGRACIO-SIF-MATRIU-EFECTES-2026-10-29.md). '
               'Sense migració real, adopció del ledger o certificació global.', '']
     return '\n'.join(lines)
@@ -498,6 +683,8 @@ def main():
     parser.add_argument('--checkout', type=Path, default=REPO)
     parser.add_argument('--reviewed-plan', type=Path)
     parser.add_argument('--expected-plan-sha256')
+    parser.add_argument('--review-profile', choices=('current90', 'current90-c22'), default=DEFAULT_REVIEW_PROFILE,
+                        help='Default C22 additive review; current90 reproduces C21 only on its compatible checkout.')
     parser.add_argument('--out-report', type=Path)
     parser.add_argument('--out-matrix', type=Path)
     args = parser.parse_args()
@@ -507,7 +694,8 @@ def main():
                 raise Stop('REVIEW_OUTPUT_ALREADY_EXISTS')
         if args.out_report is not None and args.out_matrix is not None and args.out_report.resolve() == args.out_matrix.resolve():
             raise Stop('OUTPUT_PATHS_COLLIDE')
-        report = compose(args.checkout, args.reviewed_plan, args.expected_plan_sha256)
+        report = compose(args.checkout, args.reviewed_plan, args.expected_plan_sha256,
+                         review_profile=args.review_profile)
         if args.out_report is not None:
             write_new(args.out_report, json.dumps(report, ensure_ascii=False, indent=2) + '\n')
         if args.out_matrix is not None:

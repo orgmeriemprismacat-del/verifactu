@@ -19,6 +19,7 @@ import sys
 import generate_private_commercial_delta as source
 from nonfiscal_batch_runner import decode_sql, Stop as ScalarStop
 import private_io
+import reconcile_current_references as reference_diagnostics
 
 HERE=Path(__file__).resolve().parent
 ALLOWED_SNAPSHOTS=frozenset(('legacy_gestio','web_dev'))
@@ -31,9 +32,18 @@ PROOFS={
  'usoc_affiliate_enrollment_price_snapshot':'affiliate',
  'usoc_enrollment_contract_quote':'contract_quote',
 }
-SELECTED=frozenset({'inscripcions','curs','info_pack','respGrups',*PROOFS})
+SELECTED=frozenset({'inscripcions','curs','packs','info_pack','respGrups',*PROOFS})
+REQUIRED_COLUMNS={
+ 'inscripcions':frozenset(('ID','IDPAG','ANY','MES','CURS','Grup','TIPUS_INSC',
+     'INSC CURS','TIPUS_DESC','VALID_DESC','OBSERVACIONS','A_PAGAR','PAGAMENT')),
+ 'curs':frozenset(('ID_CURS','ANY','MES','CURS','GTAF')),
+ 'packs':frozenset(('ID','ID_PACK','ID_CURS')),
+ 'info_pack':frozenset(('ID','ID_PACK')),
+ 'respGrups':frozenset(('ID','IDPAG')),
+}
 IMPLEMENTATION=('prepare_commercial_history_review.py','generate_private_commercial_delta.py',
-                'nonfiscal_batch_runner.py','private_io.py')
+                'nonfiscal_batch_runner.py','private_io.py','reconcile_current_references.py',
+                'audit_existing_bridges.py','reconcile_nonfiscal_source_lineage.py','sif_snapshot.py')
 
 class Stop(RuntimeError):pass
 
@@ -60,6 +70,21 @@ def code(value):
 
 def edition(row):
     return (integer(literal(row,'ANY')),code(literal(row,'MES')),code(literal(row,'CURS')))
+
+def declared_rows(path,physical):
+    """Reuse dump grammars; an ignored renamed INSERT is not an empty table."""
+    with path.open('r',encoding='utf8',errors='strict',newline='') as stream:
+        def checked_lines():
+            for line in stream:
+                header=source.HEADER.fullmatch(line.rstrip('\r\n'))
+                if header:
+                    table=header.group(1)
+                    if table not in physical:
+                        raise Stop('COMMERCIAL_REVIEW_INSERT_TABLE_WITHOUT_DDL')
+                    if not set(source.IDENT.findall(header.group(2))).issubset(physical[table]):
+                        raise Stop('COMMERCIAL_REVIEW_INSERT_HEADER_DIFFERS_FROM_DDL')
+                yield line
+        yield from source.stream_dump_rows(checked_lines(),SELECTED)
 
 def pack_evidence(observations):
     """Read only known marker tokens, never retain or output the free-text notes."""
@@ -88,8 +113,13 @@ def pack_evidence(observations):
             'marker_names_present':present,
             'complete_exact_marker_shape':len(present)==len(PACK_MARKERS) and valid and amounts_consistent}
 
-def prepare(dump_path,out_private,*,snapshot_key='legacy_gestio',snapshot_manifest=None):
+def prepare(dump_path,out_private,*,snapshot_key='legacy_gestio',snapshot_manifest=None,
+            expected_current_sha256=None):
     if snapshot_key not in ALLOWED_SNAPSHOTS:raise Stop('COMMERCIAL_REVIEW_SNAPSHOT_NOT_ALLOWED')
+    if expected_current_sha256 is not None:
+        if snapshot_key!='web_dev':raise Stop('COMMERCIAL_REVIEW_CURRENT_EXPORT_WEB_ONLY')
+        if not isinstance(expected_current_sha256,str) or re.fullmatch(r'[a-f0-9]{64}',expected_current_sha256) is None:
+            raise Stop('COMMERCIAL_REVIEW_CURRENT_EXPORT_EXPLICIT_SHA_REQUIRED')
     path=private_io.outside(dump_path);output=private_io.outside(out_private)
     if not path.is_file():raise Stop('PRIVATE_SOURCE_NOT_REGULAR')
     if output.exists():raise Stop('PRIVATE_OUTPUT_ALREADY_EXISTS')
@@ -99,13 +129,25 @@ def prepare(dump_path,out_private,*,snapshot_key='legacy_gestio',snapshot_manife
     wanted=manifest.get('sources',{}).get(snapshot_key)
     if not isinstance(wanted,dict):raise Stop('PINNED_SOURCE_ENTRY_MISSING')
     digest=source.sha256(path)
-    if digest not in {item['sha256'] for item in [wanted,*wanted.get('accepted_alternatives',[])]}:
+    accepted={expected_current_sha256} if expected_current_sha256 is not None else \
+        {item['sha256'] for item in [wanted,*wanted.get('accepted_alternatives',[])]}
+    if digest not in accepted:
         raise Stop('COMMERCIAL_REVIEW_SOURCE_SHA_MISMATCH')
     implementations={name:source.sha256(HERE/name) for name in IMPLEMENTATION}
+    # Reuse the existing DDL/header coverage checker. An omitted or renamed
+    # packs table/ID_CURS must not look like an authoritative zero-match result.
+    requirements=dict(REQUIRED_COLUMNS)
+    physical=source.dump_column_types(path)
+    for table in PROOFS:
+        if table in physical:requirements[table]=frozenset(('ID_INSC','IDPAG'))
+    try:coverage=reference_diagnostics._require_columns(path,requirements)
+    except reference_diagnostics.Stop:
+        raise Stop('COMMERCIAL_REVIEW_DDL_OR_HEADER_COVERAGE_INCOMPLETE') from None
     all_ids=set();enrollment_rows=0;records=[];active_families=defaultdict(Counter)
     courses=Counter();course_scopes=defaultdict(list);headers=Counter();responsibles=Counter()
+    course_identifiers=defaultdict(list);components=defaultdict(list);component_rows=0
     proof_rows={kind:defaultdict(list) for kind in PROOFS.values()}
-    for table,row in source.dump_rows(path,SELECTED):
+    for table,row in declared_rows(path,physical):
         if table=='inscripcions':
             ident=integer(literal(row,'ID'),nullable=False)
             if ident<=0 or ident in all_ids:raise Stop('DUPLICATED_OR_NONPOSITIVE_ENROLLMENT_ID')
@@ -136,11 +178,18 @@ def prepare(dump_path,out_private,*,snapshot_key='legacy_gestio',snapshot_manife
                 '_amount_valid':amount_valid,'_overpaid':amount_valid and paid>due})
         elif table=='curs':
             key=edition(row);courses[key]+=1;course_scopes[key].append(bool(str(literal(row,'GTAF') or '').strip()))
+            # ID_CURS is VARCHAR identity: keep leading zeroes and letters.
+            course_identifiers[key].append(code(literal(row,'ID_CURS')))
+        elif table=='packs':
+            component_rows+=1
+            pair=(integer(literal(row,'ID_PACK'),nullable=False),code(literal(row,'ID_CURS')))
+            components[pair].append(integer(literal(row,'ID'),nullable=False))
         elif table=='info_pack':headers[integer(literal(row,'ID_PACK'))]+=1
         elif table=='respGrups':responsibles[integer(literal(row,'IDPAG'))]+=1
         else:
             proof_rows[PROOFS[table]][integer(literal(row,'ID_INSC'))].append(integer(literal(row,'IDPAG')))
     cohort_counts=Counter();active_counts=Counter();reason_counts=Counter()
+    component_counts=Counter();active_component_counts=Counter()
     for record in records:
         reasons=[];idpag=record['idpag'];ident=record['source_id']
         if not idpag or idpag<=0:reasons.append('POSITIVE_IDPAG_REQUIRED_FOR_OPERATIONAL_USE')
@@ -160,6 +209,34 @@ def prepare(dump_path,out_private,*,snapshot_key='legacy_gestio',snapshot_manife
             if p['pack_id_ambiguous']:reasons.append('ORIGINAL_PACK_MARKER_AMBIGUOUS')
             if not p['complete_exact_marker_shape']:reasons.append('ORIGINAL_PACK_PRICE_MARKERS_INCOMPLETE_OR_INVALID')
             else:reasons.append('EXISTING_PACK_MARKERS_REQUIRE_OWNER_VALIDATION')
+            record['pack_course_id']=None
+            record['pack_component_candidate_count']=None
+            record['pack_component_candidate_ids']=None
+            if count!=1:
+                component_status='UNQUALIFIED_COURSE_EDITION'
+                reasons.append('PACK_COMPONENT_LOOKUP_REQUIRES_UNIQUE_COURSE_EDITION')
+            elif course_identifiers[key][0] is None:
+                component_status='UNQUALIFIED_COURSE_IDENTIFIER'
+                reasons.append('PACK_COMPONENT_COURSE_ID_REQUIRES_REVIEW')
+            elif p['pack_id'] is None or p['pack_id_ambiguous']:
+                component_status='UNQUALIFIED_PACK_MARKER'
+                reasons.append('PACK_COMPONENT_LOOKUP_REQUIRES_UNAMBIGUOUS_PACK_MARKER')
+            else:
+                record['pack_course_id']=course_identifiers[key][0]
+                candidate_ids=components[(p['pack_id'],record['pack_course_id'])]
+                record['pack_component_candidate_count']=len(candidate_ids)
+                record['pack_component_candidate_ids']=sorted(candidate_ids)
+                if not candidate_ids:
+                    component_status='LITERAL_COMPONENT_CANDIDATE_ABSENT'
+                    reasons.append('PACK_COMPONENT_CANDIDATE_ABSENT')
+                elif len(candidate_ids)>1:
+                    component_status='LITERAL_COMPONENT_PAIR_REPEATED'
+                    reasons.append('PACK_COMPONENT_PAIR_REPEATED')
+                else:component_status='ONE_LITERAL_COMPONENT_CANDIDATE_REQUIRES_OWNER_REVIEW'
+            record['pack_component_reference_status']=component_status
+            record['pack_component_reference_class']='LITERAL_CANDIDATE_ONLY_NOT_PHYSICAL_FK'
+            component_counts[component_status]+=1
+            if record['active_in_reader_scope']:active_component_counts[component_status]+=1
             reasons.append('DO_NOT_RECONSTRUCT_PACK_PRICE_FROM_CURRENT_CATALOG')
         if 'GRUP' in record['cohorts']:
             record['responsible_candidate_count']=responsibles[idpag]
@@ -187,15 +264,25 @@ def prepare(dump_path,out_private,*,snapshot_key='legacy_gestio',snapshot_manife
         record['ready_operational']=False;record['historical_writes_allowed']=False
     payload=''.join(json.dumps(record,sort_keys=True,ensure_ascii=False,separators=(',',':'))+'\n'
                     for record in sorted(records,key=lambda r:r['source_id']))
-    if source.sha256(path)!=digest:raise Stop('COMMERCIAL_REVIEW_SOURCE_CHANGED_DURING_RUN')
+    final_digest=source.sha256(path)
+    if final_digest!=digest:raise Stop('COMMERCIAL_REVIEW_SOURCE_CHANGED_DURING_RUN')
     if any(source.sha256(HERE/name)!=value for name,value in implementations.items()):
         raise Stop('COMMERCIAL_REVIEW_CODE_CHANGED_DURING_RUN')
     report={'format':'PRISMA_COMMERCIAL_HISTORY_REVIEW_V1','snapshot_key':snapshot_key,
         'source_sha256':digest,'implementation_sha256':implementations,
+        'source_sha256_before':digest,'source_sha256_after':final_digest,
+        'input_phase':('EXTERNALLY_PINNED_CURRENT_WEB_EXPORT' if expected_current_sha256 is not None
+                       else 'PINNED_INITIAL_SNAPSHOT_NOT_POST_COPY_ACCEPTANCE'),
+        'current_web_export_external_sha_supplied':expected_current_sha256 is not None,
+        'required_column_coverage':coverage,
         'enrollment_rows_scanned':enrollment_rows,'review_rows':len(records),
         'cohort_counts':dict(sorted(cohort_counts.items())),
         'active_cohort_counts':dict(sorted(active_counts.items())),
         'required_review_counts':dict(sorted(reason_counts.items())),
+        'pack_component_rows_scanned':component_rows,
+        'pack_component_reference_counts':dict(sorted(component_counts.items())),
+        'active_pack_component_reference_counts':dict(sorted(active_component_counts.items())),
+        'pack_component_reference_scope':'Exact literal candidates per preserved enrollment/pack/course; not physical FK, payment eligibility or permission to repair history.',
         'complete_pack_marker_shapes':sum(bool(r['pack_evidence'] and r['pack_evidence']['complete_exact_marker_shape']) for r in records),
         'files_sha256':{'cohorts.jsonl':hashlib.sha256(payload.encode()).hexdigest()},
         'ready_operational':False,'historical_writes_allowed':False,'no_database_connection':True,
@@ -208,9 +295,11 @@ def prepare(dump_path,out_private,*,snapshot_key='legacy_gestio',snapshot_manife
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--dump',type=Path,required=True);p.add_argument('--out-private',type=Path,required=True)
+    p.add_argument('--current-web-sha256',help='External SHA pin for a current WEB export; requires --snapshot-key web_dev')
     p.add_argument('--snapshot-key',choices=sorted(ALLOWED_SNAPSHOTS),default='legacy_gestio');a=p.parse_args()
     try:
-        report=prepare(a.dump,a.out_private,snapshot_key=a.snapshot_key)
+        report=prepare(a.dump,a.out_private,snapshot_key=a.snapshot_key,
+                       expected_current_sha256=a.current_web_sha256)
         print(json.dumps({'ok':True,'mode':'PRIVATE_REVIEW_ONLY','rows':report['review_rows'],
                           'cohort_counts':report['cohort_counts'],'ready_operational':False}));return 0
     except Exception:

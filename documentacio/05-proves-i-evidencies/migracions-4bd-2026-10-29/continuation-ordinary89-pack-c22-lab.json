@@ -1,0 +1,330 @@
+{
+  "format": "PRISMA_C22_ORDINARY89_PACK_LOCAL_VERIFICATION_V1",
+  "status": "PASS_FOR_DOCUMENTED_C22_LOCAL_SCOPES",
+  "ready_for_publication": true,
+  "generated_at_utc": "2026-10-30T04:14:11.306043+00:00",
+  "generated_at_europe_madrid": "2026-10-30T05:14:11.306043+01:00",
+  "owner_pr": 1410,
+  "base_commit": "cfe5eb3ac2688d1285f6f1ac0ca63c5290989ce6",
+  "release_namespace": "4bd-2026-10-29",
+  "canonical_sources": 148,
+  "original58_sources_unchanged": true,
+  "all148_sources_identical_to_C21": true,
+  "source90_and_baseline53_manifest_unchanged": true,
+  "plans88_89_90_identical_to_C21": true,
+  "final_gates": {
+    "current_focused_components": {
+      "status": "PASS",
+      "actual_outer_exit": 0,
+      "native_baseline_cases": 15,
+      "native_baseline_assertions": 113,
+      "native_check_and_capacity_cases": 49,
+      "native_check_and_capacity_assertions": 113,
+      "pure_groups": [
+        15,
+        36,
+        21,
+        44
+      ],
+      "pure_total": 116,
+      "php_lints": 12,
+      "check_component_ledger_read_only_test_double": true,
+      "canonical_runner_proof_separate": true,
+      "native_baseline_parent_fks_not_copied_by_create_like": true
+    },
+    "current_final_regressions": {
+      "status": "PASS",
+      "root_pure_groups": [
+        315,
+        209,
+        96,
+        14
+      ],
+      "root_pure_total": 634,
+      "root_pure_source_pins": 27,
+      "root_pure_sql_connections": 0,
+      "python_groups": [
+        19,
+        19,
+        19
+      ],
+      "python_total": 57,
+      "python_actual_seconds": 1.342012089007767
+    },
+    "current_public_cli90": {
+      "status": "PASS",
+      "actual_native_exit": 0,
+      "public_plan90_actual_exit": 1,
+      "public_replay90_actual_exit": 0,
+      "newly_registered": 0,
+      "source_pins": 1212,
+      "uses_new_C22_natural_canonical_case": true,
+      "all169_cells_148_ledger_timestamps_192checks_metadata_counters_preserved": true,
+      "baseline53_before_after_qualified": true,
+      "seeds_or_protected_database_sql": false
+    },
+    "canonical_ordinary89_then_bounded90": {
+      "status": "PASS",
+      "actual_native_exit": 0,
+      "actual_collector_completed": true,
+      "natural_ledger_sequence": [
+        58,
+        146,
+        147,
+        148
+      ],
+      "actual_new_canonical_records": 90,
+      "source_pins": 1210,
+      "original58_timestamps_and90_table_cells_counters_preserved": true,
+      "all146_ledger_cells_timestamps_preserved_at147": true,
+      "ordinary89_actual_alter_calls": 1,
+      "fault_after89_ddl_before_record": true,
+      "resume89_additional_alter_calls": 0,
+      "registered89_physical_postflight": true,
+      "registered147_bad128_metadata_fault_is_simulated": true,
+      "ordinary_migrate_normal_success_return_claimed": false,
+      "seeds_executed": false,
+      "ordinary_drop_calls": 0,
+      "bounded90_new_records": 1,
+      "baseline90_added_checks": 52,
+      "baseline90_atomic_groups": 19,
+      "bounded90_replay_new_records": 0,
+      "bounded90_replay_exec_or_insert_prepare": 0,
+      "bounded90_replay_full_plans": 2,
+      "bounded90_replay_physical_postflights": 90,
+      "final_schema_counts": {
+        "tables": 169,
+        "columns": 2220,
+        "indexes_distinct_per_table": 669,
+        "indexed_columns": 966,
+        "foreign_keys": 215,
+        "checks": 192
+      },
+      "final_total_rows_all169_tables": 149,
+      "full_original95_dataset_loaded": false
+    },
+    "offline_preparation": {
+      "status": "PASS",
+      "actual_exit": 0,
+      "seconds": 443.169,
+      "runtime_pins": 51,
+      "contract_pins": 34,
+      "extra_pin_group_counts": {
+        "classification79": 79,
+        "reference15": 15,
+        "canonical148": 148,
+        "owner_selected32": 32
+      },
+      "pending_files": 90,
+      "nonfiscal_batches": {
+        "batches": 60,
+        "rows": 3075,
+        "targets": 37
+      },
+      "classification_counts": {
+        "source_tables_expected": 95,
+        "source_tables_classified": 95,
+        "source_columns_expected": 903,
+        "source_columns_classified": 903,
+        "by_classification": {
+          "COPY": 82,
+          "COPY_AND_DERIVE": 3,
+          "EXCLUDE": 7,
+          "OWNER_HANDOFF": 1,
+          "REVIEW": 2
+        }
+      },
+      "classification_blockers": [],
+      "classification_reviews": [
+        "NEW_MODEL_WITHOUT_CANONICAL_DDL:web_dev.subscriptors",
+        "TARGET_DDL_PENDING:gestio_dev.legacy_facts_rels_snapshot",
+        "TARGET_DDL_PENDING:sif_dev.historical_invoice_legacy_coverage"
+      ],
+      "batch_files_identical_to_C12_C19_C20_C21": true,
+      "database_connections": 0
+    },
+    "current_populated_readonly_postflight": {
+      "status": "PASS",
+      "actual_native_exit": 0,
+      "source_pins": 178,
+      "original_rows_preserved": 132337,
+      "all_original_rows_in_baseline19_targets": 13853,
+      "originally_empty_target_tables": 17,
+      "baseline53_predicates_zero_before_after": true,
+      "existing_checks_preserved": 54,
+      "data_metadata_counters_preserved": true,
+      "ddl_dml_ledger_fiscal_writes": 0,
+      "canonical_ledger_proof_separate": true
+    },
+    "pack_offline_assay": {
+      "status": "PASS_FOR_GIVEN_SNAPSHOTS",
+      "cases": {
+        "original_source": {
+          "enrollments_scanned": 118703,
+          "cohort_review_rows": 3037,
+          "pack_enrollments": 679,
+          "active_pack_enrollments": 496,
+          "literal_component_candidate_absent": 6,
+          "active_literal_component_candidate_absent": 3,
+          "literal_component_pair_repeated": 141,
+          "active_literal_component_pair_repeated": 99,
+          "one_literal_candidate_still_requires_owner_review": 478,
+          "unqualified_pack_marker": 54,
+          "externally_supplied_sha_mode": false,
+          "input_phase": "PINNED_INITIAL_SNAPSHOT_NOT_POST_COPY_ACCEPTANCE"
+        },
+        "initial_web_target": {
+          "enrollments_scanned": 118621,
+          "cohort_review_rows": 3014,
+          "pack_enrollments": 661,
+          "active_pack_enrollments": 485,
+          "literal_component_candidate_absent": 6,
+          "active_literal_component_candidate_absent": 3,
+          "literal_component_pair_repeated": 130,
+          "active_literal_component_pair_repeated": 92,
+          "one_literal_candidate_still_requires_owner_review": 473,
+          "unqualified_pack_marker": 52,
+          "externally_supplied_sha_mode": false,
+          "input_phase": "PINNED_INITIAL_SNAPSHOT_NOT_POST_COPY_ACCEPTANCE"
+        },
+        "external_sha_web_mode": {
+          "enrollments_scanned": 118621,
+          "cohort_review_rows": 3014,
+          "pack_enrollments": 661,
+          "active_pack_enrollments": 485,
+          "literal_component_candidate_absent": 6,
+          "active_literal_component_candidate_absent": 3,
+          "literal_component_pair_repeated": 130,
+          "active_literal_component_pair_repeated": 92,
+          "one_literal_candidate_still_requires_owner_review": 473,
+          "unqualified_pack_marker": 52,
+          "externally_supplied_sha_mode": true,
+          "input_phase": "EXTERNALLY_PINNED_CURRENT_WEB_EXPORT"
+        }
+      },
+      "initial_and_external_web_mode_payloads_identical": true,
+      "external_sha_mode_tested_with_initial_dump_not_fresh_hosting_export": true,
+      "database_connections": 0,
+      "review_rows_or_candidates_not_operational_authority": true
+    },
+    "effect_routing": {
+      "status": "PASS_SOURCE_REVIEW_ONLY",
+      "actual_unit_tests": 27,
+      "actual_unit_exit": 0,
+      "previous_unknown": 65,
+      "newly_accredited": 59,
+      "remaining_unknown": 6,
+      "domains": 28,
+      "all_previous_unknown_files_reviewed": true,
+      "not_yet_reviewed": 0,
+      "reviewed_unknown_steps": [
+        6,
+        10,
+        25,
+        32,
+        43,
+        88
+      ],
+      "total_pending_files_with_accredited_routing": 84,
+      "remaining_functional_unknowns_individually_reviewed": [
+        {
+          "step": 6,
+          "functional_owner_accredited": false,
+          "review_completed": true,
+          "technical_owner_separate": true,
+          "implementation_absence_inferred": false,
+          "functional_approval_or_execution_authority": false
+        },
+        {
+          "step": 10,
+          "functional_owner_accredited": false,
+          "review_completed": true,
+          "technical_owner_separate": true,
+          "implementation_absence_inferred": false,
+          "functional_approval_or_execution_authority": false
+        },
+        {
+          "step": 25,
+          "functional_owner_accredited": false,
+          "review_completed": true,
+          "technical_owner_separate": true,
+          "implementation_absence_inferred": false,
+          "functional_approval_or_execution_authority": false
+        },
+        {
+          "step": 32,
+          "functional_owner_accredited": false,
+          "review_completed": true,
+          "technical_owner_separate": true,
+          "implementation_absence_inferred": false,
+          "functional_approval_or_execution_authority": false
+        },
+        {
+          "step": 43,
+          "functional_owner_accredited": false,
+          "review_completed": true,
+          "technical_owner_separate": true,
+          "implementation_absence_inferred": false,
+          "functional_approval_or_execution_authority": false
+        },
+        {
+          "step": 88,
+          "functional_owner_accredited": false,
+          "review_completed": true,
+          "technical_owner_separate": true,
+          "implementation_absence_inferred": false,
+          "functional_approval_or_execution_authority": false
+        }
+      ],
+      "all148_canonical_sources_preserved": true,
+      "historical_notes_and_C21_matrix_preserved": true,
+      "semantic_effects_approved": false,
+      "application_allowed": false,
+      "ledger_adoption_allowed": false
+    }
+  },
+  "current_runtime_code_sha256": {
+    "sif/src/Database/MigrationRunner.php": "3cd8d0df0855933b4ccad8741daa91583726e30f97b4e286873d76766678b800",
+    "sif/src/Database/Uc090ReviewerActionCapacityMigrationGuard.php": "4627ee99666a8a1b569b10b1cb07c095a42e7d21717bbfc8a6ab5dfae14e1986",
+    "sif/src/Database/StructureCheckTransitionGuard.php": "0c0fdcdeb2232f415bbb640c65a66d881f058f3c38cbc13e34e02ebb96cae8e8",
+    "sif/src/Database/SifBaselineCheckContractManifest.php": "4a50177b40a9bd1dca0de9812e42dfca4176963042e67a4ff83e70706218fd4e",
+    "sif/src/Database/SifBaselineCheckReconciliationGuard.php": "38220cb4c8f121dbcc9441fcae2eb056cbfae8da02b55e2d8b8968da33b65d14",
+    "sif/src/Database/sif-baseline-check-contracts.json": "9edfd317f49d57bd01a5cf869fe9132848b19336f009d1e90edd01c6602ec722",
+    "scripts/migration/4bd-2026-10-29/prepare_commercial_history_review.py": "ddab302217f63dd8c8ea7356bbb3d93bf0f25c9bab74c59258529a24d75bbf6a",
+    "scripts/migration/4bd-2026-10-29/test_sif_capacity_ordinary_mysql.py": "b6e7686fa502531b0487ff9a720e1d25640fa388e3cca39420713358314474ca"
+  },
+  "private_receipt_sha256": {
+    "focused_components": "c19e2a984ab4e8927d4a5b4b4ebf25c5de8bfaa9f52459bfe421e157fb9c500e",
+    "pack_assay": "0f2a3e0e6d463d3cedc5fee1eedd5f543d887e7478e7586e67af488ebf548448",
+    "effect_routing": "52a24c0e92738bb9c8223ccb9c92f1051437c2354a5cad1a98304340cabfc683",
+    "canonical_ordinary89_bounded90": "281a6ea37aee0bb3e56ec5ea82051fe647006b6f39ee934450a40972db25b0fd",
+    "current_public_cli90": "3f8621db545f184eef68355cd8242d0e2e2e5153b367abcf6f915ead8fce6829",
+    "offline_preparation": "9f862adf8e281b8efaa40a763c33036613c32037b7519f227a4147d3e39a341d",
+    "current_populated_readonly_postflight": "7f76a839c6ae3987288a8c191f5822cf221436ecdc417ef71642d7a7087b7c09",
+    "python57": "ed8d0f7f1d04af74369e2cb5f7b924d23b66415a3c2133a7e99459eb31376e24",
+    "root_pure634": "20f2d5e55e66faa5872bc9151c184b1dd55f590188bec50392b831f889b9e055"
+  },
+  "prior_attempts_not_relabelled": {
+    "C21_ordinary147_to148_does_not_prove_ordinary146_to147": true,
+    "C22_optional_populated_R1_used_C21_context_and_is_not_current_C22_proof": true,
+    "C22_preparation_R1_blocked_and_ENOSPC_not_PASS": true,
+    "C22_root_pure_R1_ENOSPC_not_PASS": true,
+    "prior_ADD52_populated_component_used_old_guard_and_is_separate": true
+  },
+  "limits": {
+    "real_database_sql": false,
+    "manual_ledger_changes": false,
+    "new_invoice_payment_aeat_or_fiscal_hash": false,
+    "seeds": false,
+    "smtp_or_service_activation": false,
+    "deployment_or_merge": false,
+    "full_original95_data_graph_restored": false,
+    "global_orphan_coverage": false,
+    "fresh_hosting_WEB_export_validated": false,
+    "entire_migration_complete": false
+  },
+  "privacy": {
+    "aggregate_only": true,
+    "raw_rows_ids_personal_fields_secrets_or_data_fingerprints_published": false
+  }
+}

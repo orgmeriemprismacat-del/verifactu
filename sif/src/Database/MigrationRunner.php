@@ -170,7 +170,9 @@ final class MigrationRunner
         foreach ($files as $file) {
             $name = basename($file);
             if (isset($applied[$name])) {
-                if (SifBaselineCheckReconciliationGuard::supports($name)) {
+                if (Uc090ReviewerActionCapacityMigrationGuard::supports($name)) {
+                    (new Uc090ReviewerActionCapacityMigrationGuard())->assertRegisteredOrdinary($db, $file);
+                } elseif (SifBaselineCheckReconciliationGuard::supports($name)) {
                     (new SifBaselineCheckReconciliationGuard())->assertAfter($db, $file);
                 }
                 $messages[] = "Skipped {$name} (already applied)";
@@ -211,6 +213,14 @@ final class MigrationRunner
                 $fundScope = new UsocFundScopeMigrationGuard();
                 $db->exec($fundScope->executionSql($db, $file));
                 $fundScope->assertAfter($db);
+            } elseif (Uc090ReviewerActionCapacityMigrationGuard::supports($name)) {
+                $capacity = new Uc090ReviewerActionCapacityMigrationGuard();
+                foreach ($capacity->ordinaryExecutionStatements($db, $file) as $statement) {
+                    $remaining = $capacity->ordinaryExecutionStatements($db, $file);
+                    if (($remaining[0] ?? null) !== $statement) throw new \RuntimeException('UC090_CAPACITY_FRAGMENT_STATE_CHANGED');
+                    if ($db->exec($statement) === false) throw new \RuntimeException('UC090_CAPACITY_DDL_FAILED');
+                }
+                $capacity->assertAfterOrdinary($db, $file);
             } elseif (SifBaselineCheckReconciliationGuard::supports($name)) {
                 $baselineChecks = new SifBaselineCheckReconciliationGuard();
                 foreach ($baselineChecks->executionStatements($db, $file) as $statement) {
@@ -284,7 +294,8 @@ final class MigrationRunner
                 __DIR__.'/structure-intermediate-prefix-contracts.json',
                 __DIR__.'/structure-canonical-parent-contracts.json',
                 __DIR__.'/Uc090ReviewerActionCapacityMigrationGuard.php',
-                __DIR__.'/SifBaselineCheckReconciliationGuard.php', __DIR__.'/sif-baseline-check-contracts.json']),
+                __DIR__.'/SifBaselineCheckReconciliationGuard.php', __DIR__.'/SifBaselineCheckContractManifest.php',
+                __DIR__.'/sif-baseline-check-contracts.json']),
         ];
         $binding += $this->structureDashboardProfileBinding($db, $selected);
         $baselineProgress=$this->structureBaselineProgress($db,$selected);

@@ -1,6 +1,8 @@
 # SIF PrisMa · Nucli executable
 
-**Continuació21 vigent (30/10):** [auditoria del baseline, reconciliació additiva i estat de dades](../documentacio/05-bases-de-dades/MIGRACIO-SIF-BASELINE-ESTRUCTURA-I-DADES-2026-10-30.md).148 fonts/58 inicials/90 pendents; mateix MigrationRunner i ledger. Els52 CHECKs absents del baseline es reconcilien amb una migració nova; els146 SQL originals es conserven. Només proves locals, cap SQL a DEV, seeds o activació. Les continuacions anteriors mantenen el seu abast històric.
+**Continuació22 vigent (30/10):** [guard de capacitat UC090 al runner ordinari, diagnòstic PACK i postflight WEB](../documentacio/05-bases-de-dades/MIGRACIO-GUARD-ORDINARI-I-POSTFLIGHT-PACK-2026-10-30.md).148 SQL i plans88/89/90 conservats; mateix runner/ledger. La revisió de components PACK no modifica preus, marcadors o IDs. Només laboratori i fitxers privats; cap SQL real, seeds o activació.
+
+**Antecedent21 (30/10):** [auditoria del baseline, reconciliació additiva i estat de dades](../documentacio/05-bases-de-dades/MIGRACIO-SIF-BASELINE-ESTRUCTURA-I-DADES-2026-10-30.md).148 fonts/58 inicials/90 pendents; mateix MigrationRunner i ledger. Els52 CHECKs absents del baseline es reconcilien amb una migració nova; els146 SQL originals es conserven. Només proves locals, cap SQL a DEV, seeds o activació. Les continuacions anteriors mantenen el seu abast històric.
 
 > **Antecedent20 (30/10):** [qualificació SIF1–89, set transicions CHECK, correccions UC090 i evidències](../documentacio/05-bases-de-dades/MIGRACIO-SIF-TRANSICIONS-CHECK-I-COMPLECIO-ESTRUCTURA-2026-10-30.md). Conserva146 SQL i afegeix una migració de capacitat; mateix runner/ledger, sense seeds. Només laboratori per sobre14. Les notes següents dels talls anteriors són història; no impliquen aplicació real o absència de revisions de dades.
 

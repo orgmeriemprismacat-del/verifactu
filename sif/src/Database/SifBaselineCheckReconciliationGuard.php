@@ -169,33 +169,7 @@ final class SifBaselineCheckReconciliationGuard
 
     private function manifest(): array
     {
-        $path=__DIR__.'/sif-baseline-check-contracts.json';
-        $this->need(is_file($path)&&!is_link($path)
-            &&hash_equals(self::MANIFEST_SHA256,(string)hash_file('sha256',$path)), 'closed baseline catalogue SHA drift');
-        $m=json_decode((string)file_get_contents($path),true,512,JSON_THROW_ON_ERROR);
-        $this->need(($m['format']??null)==='PRISMA_CLOSED_BASELINE_CHECK_RECONCILIATION_V1'
-            &&($m['mysql_capture_version']??null)==='8.0.40'
-            &&($m['migration_file']??null)===self::MIGRATION&&($m['migration_sha256']??null)===self::SOURCE_SHA256
-            &&count($m['checks']??[])===53&&count($m['tables']??[])===19
-            &&count($m['source_files_sha256']??[])===147
-            &&count($m['original58_baseline_sources']??[])===58, 'closed baseline catalogue shape/identity differs');
-        $seen=[];
-        foreach ($m['checks'] as $check) {
-            $this->identifier($check['name']);$this->identifier($check['table']);
-            $this->need(!isset($seen[$check['name']])&&isset($m['tables'][$check['table']])
-                &&$check['referenced_columns']!==[]&&$check['enforced']==='YES'
-                &&is_string($check['native_check_clause'])&&is_string($check['predicate_sql'])
-                &&!str_contains($check['predicate_sql'],'\\')
-                &&$check['add_sql']==='ALTER TABLE `'.$check['table'].'` ADD CONSTRAINT `'.$check['name'].'` CHECK ('.$check['predicate_sql'].');',
-                'closed baseline CHECK expression/add identity differs');
-            $seen[$check['name']]=true;
-        }
-        foreach ($m['source_files_sha256'] as $name=>$hash) {
-            $file=dirname(__DIR__,2).'/database/migrations/'.$name;
-            $this->need(preg_match('/^[A-Za-z0-9_-]+\.sql$/D',$name)===1&&is_file($file)&&!is_link($file)
-                &&is_string($hash)&&hash_equals($hash,(string)hash_file('sha256',$file)),
-                'original baseline/successor source SHA differs: '.$name);
-        }
+        $m=SifBaselineCheckContractManifest::load();
         $this->source(dirname(__DIR__,2).'/database/migrations/'.self::MIGRATION);
         return $m;
     }

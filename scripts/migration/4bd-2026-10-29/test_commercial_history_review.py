@@ -1,17 +1,198 @@
 """Synthetic commercial-history review, privacy, original proof and strict pins."""
+from contextlib import redirect_stdout
+import io
 import json
 from pathlib import Path
+import re
 import stat
 import tempfile
 import unittest
+from unittest.mock import patch
 import prepare_commercial_history_review as review
 from test_private_delta_generators import dump
 
 class CommercialHistoryReview(unittest.TestCase):
     def fixture(self,root,tables):
-        source=root/'source.sql';dump(source,tables)
+        source=root/'source.sql'
+        defaults={'ID':'1','IDPAG':'1','ANY':'2020','MES':"'01'",'CURS':"'COURSE'",
+                  'Grup':"''",'TIPUS_INSC':"''",'INSC CURS':"'1'",'TIPUS_DESC':'0',
+                  'VALID_DESC':'0','OBSERVACIONS':'NULL','A_PAGAR':'0.00','PAGAMENT':'0.00',
+                  'ID_CURS':"'001'",'ID_PACK':'7','GTAF':"'scope'"}
+        expanded=[];columns={name:set(fields) for name,fields in review.REQUIRED_COLUMNS.items()}
+        for table,fields,rows in tables:
+            columns.setdefault(table,set()).update(fields)
+            complete=list(fields)+sorted(columns[table]-set(fields))
+            expanded.append((table,complete,
+                [list(values)+[defaults.get(field,'NULL') for field in complete[len(fields):]] for values in rows]))
+        dump(source,expanded)
+        ddl=''
+        for table,fields in sorted(columns.items()):
+            ddl+='CREATE TABLE `'+table+'` (\n'+',\n'.join('  `'+field+'` TEXT NULL' for field in sorted(fields))+'\n) ENGINE=InnoDB;\n'
+        source.write_text(ddl+source.read_text())
         manifest={'sources':{key:{'filename':'source.sql','sha256':review.source.sha256(source)} for key in ('legacy_gestio','web_dev')}}
         return source,manifest
+
+    def rows(self,folder):
+        return [json.loads(line) for line in (folder/'cohorts.jsonl').read_text().splitlines()]
+
+    def test_pack_membership_uses_exact_varchar_course_and_preserves_shared_idpag(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);source,manifest=self.fixture(root,[
+                ('inscripcions',['ID','IDPAG','TIPUS_INSC','CURS','OBSERVACIONS'],
+                 [['11','91',"'P'","'COURSE'","'PACK|7 private notes'"],
+                  ['12','91',"'P'","'SECOND'","'PACK|7 private notes'"]]),
+                ('curs',['ID_CURS','CURS'],[["'001'","'COURSE'"],["'1'","'SECOND'"]]),
+                ('packs',['ID','ID_PACK','ID_CURS'],[['501','7',"'001'"]]),
+                ('info_pack',['ID','ID_PACK'],[['5','7']])])
+            before=source.read_bytes()
+            report=review.prepare(source,root/'out',snapshot_manifest=manifest)
+            first,second=self.rows(root/'out')
+            self.assertEqual([(r['source_id'],r['idpag']) for r in (first,second)],[(11,91),(12,91)])
+            self.assertEqual(first['pack_course_id'],'001')
+            self.assertEqual(first['pack_component_candidate_count'],1)
+            self.assertEqual(first['pack_component_candidate_ids'],[501])
+            self.assertEqual(second['pack_course_id'],'1')
+            self.assertEqual(second['pack_component_candidate_count'],0)
+            self.assertEqual(second['pack_component_candidate_ids'],[])
+            self.assertIn('PACK_COMPONENT_CANDIDATE_ABSENT',second['required_review_codes'])
+            self.assertEqual(report['pack_component_reference_counts']['LITERAL_COMPONENT_CANDIDATE_ABSENT'],1)
+            self.assertEqual(report['active_pack_component_reference_counts']['LITERAL_COMPONENT_CANDIDATE_ABSENT'],1)
+            self.assertEqual(source.read_bytes(),before)
+            self.assertNotIn('private notes',(root/'out/cohorts.jsonl').read_text())
+            self.assertTrue(all(not r['ready_operational'] and not r['historical_writes_allowed'] for r in (first,second)))
+
+    def test_repeated_component_keeps_original_component_ids_without_deduplication(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);source,manifest=self.fixture(root,[
+                ('inscripcions',['ID','TIPUS_INSC','OBSERVACIONS'],[['11',"'P'","'PACK|7'"]]),
+                ('curs',['ID_CURS'],[["'001'"]]),
+                ('packs',['ID','ID_PACK','ID_CURS'],[['502','7',"'001'"],['501','7',"'001'"]])])
+            report=review.prepare(source,root/'out',snapshot_manifest=manifest)
+            row=self.rows(root/'out')[0]
+            self.assertEqual(row['pack_component_candidate_count'],2)
+            self.assertEqual(row['pack_component_candidate_ids'],[501,502])
+            self.assertIn('PACK_COMPONENT_PAIR_REPEATED',row['required_review_codes'])
+            self.assertEqual(report['pack_component_reference_counts']['LITERAL_COMPONENT_PAIR_REPEATED'],1)
+
+    def test_ambiguous_course_or_pack_marker_cannot_become_a_zero_candidate_count(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);source,manifest=self.fixture(root,[
+                ('inscripcions',['ID','TIPUS_INSC','CURS','OBSERVACIONS'],
+                 [['11',"'P'","'COURSE'","'PACK|7'"],
+                  ['12',"'P'","'SECOND'","'PACK|7 PACK|8'"]]),
+                ('curs',['ID_CURS','CURS'],[["'001'","'COURSE'"],["'002'","'COURSE'"],["'003'","'SECOND'"]]),
+                ('packs',['ID','ID_PACK','ID_CURS'],[['501','7',"'001'"]])])
+            review.prepare(source,root/'out',snapshot_manifest=manifest)
+            first,second=self.rows(root/'out')
+            for row in (first,second):
+                self.assertIsNone(row['pack_component_candidate_count'])
+                self.assertIsNone(row['pack_component_candidate_ids'])
+            self.assertIn('PACK_COMPONENT_LOOKUP_REQUIRES_UNIQUE_COURSE_EDITION',first['required_review_codes'])
+            self.assertIn('PACK_COMPONENT_LOOKUP_REQUIRES_UNAMBIGUOUS_PACK_MARKER',second['required_review_codes'])
+
+    def test_current_web_export_accepts_only_external_pin_and_stays_unqualified(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);source,manifest=self.fixture(root,[
+                ('inscripcions',['ID','TIPUS_INSC','OBSERVACIONS'],[['731234',"'P'","'PACK|7 PRIVATE_SOURCE_NOTE'"]]),
+                ('curs',['ID_CURS'],[["'001'"]]),
+                ('packs',['ID','ID_PACK','ID_CURS'],[['501','7',"'001'"]])])
+            digest=review.source.sha256(source)
+            manifest['sources']['web_dev']['sha256']='a'*64
+            with self.assertRaisesRegex(review.Stop,'SOURCE_SHA_MISMATCH'):
+                review.prepare(source,root/'initial',snapshot_key='web_dev',snapshot_manifest=manifest)
+            report=review.prepare(source,root/'current',snapshot_key='web_dev',snapshot_manifest=manifest,
+                                  expected_current_sha256=digest)
+            self.assertEqual(report['input_phase'],'EXTERNALLY_PINNED_CURRENT_WEB_EXPORT')
+            self.assertTrue(report['current_web_export_external_sha_supplied'])
+            self.assertEqual(report['source_sha256_before'],digest)
+            self.assertEqual(report['source_sha256_after'],digest)
+            self.assertIn('reconcile_current_references.py',report['implementation_sha256'])
+            self.assertEqual(report['required_column_coverage']['packs'],['ID','ID_CURS','ID_PACK'])
+            self.assertFalse(report['ready_operational']);self.assertFalse(report['historical_writes_allowed'])
+            stdout=io.StringIO()
+            with patch('sys.argv',['review','--dump',str(source),'--out-private',str(root/'cli'),
+                                  '--snapshot-key','web_dev','--current-web-sha256',digest]),redirect_stdout(stdout):
+                self.assertEqual(review.main(),0)
+            result=json.loads(stdout.getvalue())
+            self.assertEqual(result['rows'],1);self.assertFalse(result['ready_operational'])
+            self.assertNotIn('731234',stdout.getvalue());self.assertNotIn('PRIVATE_SOURCE_NOTE',stdout.getvalue())
+
+    def test_current_pin_cannot_override_legacy_or_accept_bad_hash(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);source,manifest=self.fixture(root,[('inscripcions',['ID'],[['1']])])
+            digest=review.source.sha256(source)
+            with self.assertRaisesRegex(review.Stop,'CURRENT_EXPORT_WEB_ONLY'):
+                review.prepare(source,root/'legacy',snapshot_manifest=manifest,expected_current_sha256=digest)
+            for index,bad in enumerate(('',digest.upper(),'not-a-sha',5)):
+                with self.subTest(hash=bad),self.assertRaisesRegex(review.Stop,'EXPLICIT_SHA_REQUIRED'):
+                    review.prepare(source,root/('bad'+str(index)),snapshot_key='web_dev',
+                                   snapshot_manifest=manifest,expected_current_sha256=bad)
+            with self.assertRaisesRegex(review.Stop,'SOURCE_SHA_MISMATCH'):
+                review.prepare(source,root/'wrong',snapshot_key='web_dev',snapshot_manifest=manifest,
+                               expected_current_sha256='b'*64)
+            self.assertEqual({p.name for p in root.iterdir()},{'source.sql'})
+
+    def test_current_dump_missing_or_renamed_component_ddl_or_header_stops_before_output(self):
+        mutations=(
+            lambda text:text.replace('CREATE TABLE `packs` (','CREATE TABLE `renamed_packs` ('),
+            lambda text:re.sub(r'CREATE TABLE `packs` \([\s\S]*?\n\) ENGINE=InnoDB;',
+                lambda match:match[0].replace('`ID_CURS`','`renamed_course_key`'),text),
+            lambda text:text.replace('INSERT INTO `packs` (`ID`, `ID_PACK`, `ID_CURS`)',
+                                    'INSERT INTO `packs` (`ID`, `ID_PACK`, `renamed_course_key`)'),
+            lambda text:re.sub(r'CREATE TABLE `curs` \([\s\S]*?\n\) ENGINE=InnoDB;',
+                lambda match:match[0].replace('`ID_CURS`','`renamed_course_key`'),text),
+        )
+        for index,mutate in enumerate(mutations):
+            with self.subTest(mutation=index),tempfile.TemporaryDirectory() as tmp:
+                root=Path(tmp);source,manifest=self.fixture(root,[
+                    ('inscripcions',['ID','TIPUS_INSC','OBSERVACIONS'],[['11',"'P'","'PACK|7'"]]),
+                    ('curs',['ID_CURS'],[["'001'"]]),
+                    ('packs',['ID','ID_PACK','ID_CURS'],[['501','7',"'001'"]])])
+                original=source.read_text();changed=mutate(original)
+                self.assertNotEqual(changed,original);source.write_text(changed)
+                with self.assertRaisesRegex(review.Stop,'DDL_OR_HEADER_COVERAGE_INCOMPLETE'):
+                    review.prepare(source,root/'out',snapshot_key='web_dev',snapshot_manifest=manifest,
+                                   expected_current_sha256=review.source.sha256(source))
+                self.assertFalse((root/'out').exists())
+
+    def test_source_change_during_scan_stops_before_private_outputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);source,manifest=self.fixture(root,[('inscripcions',['ID'],[['1']])])
+            digest=review.source.sha256(source);original=review.source.stream_dump_rows
+            def changing(stream,selected):
+                yield from original(stream,selected)
+                source.write_text(source.read_text()+'-- source changed during the scan\n')
+            with patch.object(review.source,'stream_dump_rows',changing),self.assertRaisesRegex(review.Stop,'SOURCE_CHANGED_DURING_RUN'):
+                review.prepare(source,root/'out',snapshot_key='web_dev',snapshot_manifest=manifest,
+                               expected_current_sha256=digest)
+            self.assertFalse((root/'out').exists())
+
+    def test_renamed_insert_table_cannot_disappear_from_component_counts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);source,manifest=self.fixture(root,[
+                ('inscripcions',['ID','TIPUS_INSC','OBSERVACIONS'],[['11',"'P'","'PACK|7'"]]),
+                ('curs',['ID_CURS'],[["'001'"]]),
+                ('packs',['ID','ID_PACK','ID_CURS'],[['501','7',"'001'"]])])
+            text=source.read_text().replace('INSERT INTO `packs`','INSERT INTO `renamed_packs`')
+            source.write_text(text)
+            with self.assertRaisesRegex(review.Stop,'INSERT_TABLE_WITHOUT_DDL'):
+                review.prepare(source,root/'out',snapshot_key='web_dev',snapshot_manifest=manifest,
+                               expected_current_sha256=review.source.sha256(source))
+            self.assertFalse((root/'out').exists())
+
+    def test_reused_coverage_helper_change_is_bound_to_implementation_hashes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);source,manifest=self.fixture(root,[('inscripcions',['ID'],[['1']])])
+            original=review.source.sha256;calls=0
+            def changing(path):
+                nonlocal calls
+                if Path(path).name=='reconcile_current_references.py':
+                    calls+=1
+                    if calls>1:return 'c'*64
+                return original(path)
+            with patch.object(review.source,'sha256',changing),self.assertRaisesRegex(review.Stop,'CODE_CHANGED_DURING_RUN'):
+                review.prepare(source,root/'out',snapshot_manifest=manifest)
+            self.assertFalse((root/'out').exists())
     def test_pack_incomplete_markers_stay_review_and_free_text_is_never_exported(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);source,manifest=self.fixture(root,[
