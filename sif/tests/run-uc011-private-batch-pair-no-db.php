@@ -406,7 +406,98 @@ try {
         $expect(static fn () => Pair::publishOrReuse($dir,'batch-000037',$jsonl,$meta($jsonl,'batch-000037')),
             'INVALID_PRIVATE_BATCH_RECORD');
     });
+    // A checksum proves integrity, not that an unreviewed nested field lacks
+    // personal data. Recalculate both projection and manifest SHA in each
+    // adversarial fixture so only the schema gate can reject the payload.
+    $makeNestedProjection = static function(): array {
+        return [
+            'contract'=>'UC011-STUDENT-HISTORY-V1',
+            'student_key'=>str_repeat('d',64),'read_only'=>true,
+            'economic_ledger_mutations'=>false,'fiscal_ledger_mutations'=>false,
+            'fully_reconciled'=>false,'authoritative_pending_balance_cents'=>null,
+            'enrollment_count'=>1,'enrollments'=>[['enrollment_id'=>123]],
+            'totals'=>[],'events'=>[],'issues'=>[],'requires_review'=>true,
+        ];
+    };
+    $nestedJson = static function(array $row): string {
+        $row['projection_sha256'] = hash('sha256',json_encode($row,
+            JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR));
+        return json_encode($row,
+            JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR)."\n";
+    };
+    $nestedInvalid = [
+        'nested-DNI-in-enrollment' => static function(array &$row):void {
+            $row['enrollments'][0]['DNI']='SYNTHETIC_PRIVATE_ID';
+        },
+        'nested-email-in-event' => static function(array &$row):void {
+            $row['events'][]=['type'=>'SIF_CHARGE','enrollment_id'=>123,
+                'date'=>null,'amount_cents'=>10,'evidence_class'=>'SIF_CONFIRMED_OTHER_SOURCE',
+                'reference'=>null,'email'=>'never@published.invalid'];
+        },
+        'nested-name-in-issue' => static function(array &$row):void {
+            $row['issues'][]=['enrollment_id'=>123,'code'=>'REVIEW_REQUIRED','name'=>'SYNTHETIC'];
+        },
+        'nested-NIF-in-event-reference' => static function(array &$row):void {
+            $row['events'][]=['type'=>'SIF_CHARGE','enrollment_id'=>123,
+                'date'=>null,'amount_cents'=>10,'evidence_class'=>'SIF_CONFIRMED_OTHER_SOURCE',
+                'reference'=>['uuid_payment'=>'payment-1','NIF'=>'SYNTHETIC_PRIVATE_ID']];
+        },
+        'nested-unreviewed-total' => static function(array &$row):void {
+            $row['totals']['unreviewed_amount']='999.00';
+        },
+        'nested-object-in-uuid-list' => static function(array &$row):void {
+            $row['enrollments'][0]['sif_invoice_uuids']=[['DNI'=>'SYNTHETIC_PRIVATE_ID']];
+        },
+    ];
+    $nestedIndex=38;
+    foreach ($nestedInvalid as $label => $mutate) {
+        $check($label.' rejected despite matching hashes',static function() use (
+            $directory,$makeNestedProjection,$nestedJson,$meta,$expect,$mutate,$nestedIndex
+        ):void {
+            $dir=$directory('nested-'.$nestedIndex);
+            $row=$makeNestedProjection();
+            $mutate($row);
+            $jsonl=$nestedJson($row);
+            $name='batch-'.str_pad((string)$nestedIndex,6,'0',STR_PAD_LEFT);
+            $expect(static fn()=>Pair::publishOrReuse($dir,$name,$jsonl,$meta($jsonl,$name)),
+                'INVALID_PRIVATE_BATCH_RECORD');
+        });
+        $nestedIndex++;
+    }
+    $check('valid complete nested projection is accepted',static function() use (
+        $directory,$makeNestedProjection,$nestedJson,$meta,$assert
+    ):void {
+        $dir=$directory('valid-nested');
+        $row=$makeNestedProjection();
+        $row['enrollments'][0]=[
+            'enrollment_id'=>123,'course_code'=>'CURS1','course_year'=>'2024',
+            'course_month'=>'04','inscription_type'=>'STANDARD',
+            'enrolled_at'=>'2024-04-01','idpag'=>null,'billing_group_id'=>null,
+            'contracted_cents'=>100,'legacy_paid_snapshot_cents'=>0,
+            'legacy_paid_at_indicator'=>null,'installment_indicator'=>null,
+            'fraction_note_present'=>false,'sif_charge_cents'=>100,
+            'sif_refund_cents'=>0,'sif_compensation_cents'=>0,
+            'sif_invoice_uuids'=>['invoice-1'],
+            'pending_balance_authoritative_cents'=>null,
+            'reconciliation_status'=>'REVIEW_REQUIRED',
+            'sif_net_attributed_cents'=>100,
+            'legacy_vs_sif_net_difference_cents'=>-100,
+            'indicative_uncovered_cents'=>0,
+        ];
+        $row['totals']=[
+            'contracted_cents'=>100,'legacy_paid_snapshot_cents'=>0,
+            'sif_charge_cents'=>100,'sif_refund_cents'=>0,
+            'sif_compensation_cents'=>0,
+        ];
+        $row['events'][]=['type'=>'SIF_CHARGE','enrollment_id'=>123,
+            'date'=>'2024-04-01','amount_cents'=>100,
+            'evidence_class'=>'SIF_CONFIRMED_MIGRATION_PROVENANCE',
+            'reference'=>['uuid_payment'=>'payment-1','uuid_factura'=>'invoice-1','allocation_id'=>10]];
+        $row['issues'][]=['enrollment_id'=>123,'code'=>'LEGACY_PAID_SNAPSHOT_DIFFERS_FROM_SIF'];
+        $name='batch-000044';$jsonl=$nestedJson($row);
+        $assert(Pair::publishOrReuse($dir,$name,$jsonl,$meta($jsonl,$name))===Pair::WRITTEN);
+    });
 } finally { $cleanup($root); }
 echo json_encode(['suite' => 'UC011_PRIVATE_BATCH_PAIR', 'passed' => $passed,
     'failed' => $failed, 'mysql' => 'NOT_EXECUTED'], JSON_THROW_ON_ERROR), "\n";
-exit($passed === 37 && $failed === 0 ? 0 : 1);
+exit($passed === 44 && $failed === 0 ? 0 : 1);
