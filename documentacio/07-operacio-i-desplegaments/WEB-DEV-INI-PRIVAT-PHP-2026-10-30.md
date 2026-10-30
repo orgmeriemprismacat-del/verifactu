@@ -36,6 +36,11 @@ ni credencials; el bootstrap no escriu logs o fitxers.
 
 No reinstal·lar els paquets WEB/SIF ni substituir la configuració de PAY.
 
+Els [fitxers font i la taula de noms/destins](../../web/config/hosting/README.md)
+es poden descarregar directament de GitHub amb **Download raw file**.
+L'INI font no conté token real: cal generar-lo privadament. El token aportat
+pel ZIP preparat separadament només existeix en aquell ZIP, mai a Git.
+
 1. Guardar una còpia de l'INI WEB i de qualsevol `.user.ini` existent en una
    ubicació privada. Conservar els valors reals fora del repositori i del xat.
 2. Pujar `web-dev-runtime-bootstrap.php` amb el nom
