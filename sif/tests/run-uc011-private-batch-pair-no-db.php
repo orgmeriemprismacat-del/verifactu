@@ -409,4 +409,4 @@ try {
 } finally { $cleanup($root); }
 echo json_encode(['suite' => 'UC011_PRIVATE_BATCH_PAIR', 'passed' => $passed,
     'failed' => $failed, 'mysql' => 'NOT_EXECUTED'], JSON_THROW_ON_ERROR), "\n";
-exit($passed === 33 && $failed === 0 ? 0 : 1);
+exit($passed === 37 && $failed === 0 ? 0 : 1);
