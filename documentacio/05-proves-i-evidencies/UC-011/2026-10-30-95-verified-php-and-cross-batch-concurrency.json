@@ -1,0 +1,115 @@
+{
+  "uc": "UC-011",
+  "date": "2026-10-30",
+  "scope": "Economic history read-only and global private batch source binding",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "branch": "fix/uc011-audit-payload-boundaries-20261014",
+  "executed_in": "isolated local PHP CLI Linux x86_64; no DB connection",
+  "environment": {
+    "php": "8.4.24",
+    "os": "Linux",
+    "arch": "x86_64",
+    "pdo_mysql": false,
+    "mysql_8_integration": "NOT_EXECUTED",
+    "real_csv_exports": "NOT_USED",
+    "sif_dev_sql_write": false,
+    "ftp_deployment": false,
+    "aeat_operations": false
+  },
+  "source_provenance": {
+    "method": "Library 2026-10-29 baseline + exact GitHub diff; direct reconstruction of remaining files; git hash-object matched current GitHub blobs before execution",
+    "git_blob_sha": {
+      "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "sif/src/Service/HistoricalStudentEconomicReconstructor.php": "485925c91f23a1950329cb011671edbc3479b1f8",
+      "sif/src/Service/HistoricalStudentHistorySourcePreflight.php": "9e4a0b9cd2cb136bdca6784432dc10acf4565112",
+      "sif/src/Service/HistoricalStudentPrivateAtomicPublisher.php": "e54f0f20f60943f54a7be8461fae0f904aefffa3",
+      "sif/src/Service/HistoricalStudentPrivateBatchPairPublisher.php": "d4e1fbff151e0eda90a9d065d894b173bf2a2e6d",
+      "sif/scripts/rebuild-uc011-student-economic-history.php": "062c3de00f2bd2ba1e5f7a490e490d5e8ed4f0e1",
+      "sif/tests/run-uc011-student-economic-history-no-db.php": "140518c95af15a090caa83fdda2178c8acb5edb2",
+      "sif/tests/run-uc011-student-economic-batch-no-db.php": "39a83e61a8696e93be797c400933b407787a1731",
+      "sif/tests/run-uc011-private-batch-pair-no-db.php": "ede8981adca6c9bea3d874857f661fa4b7ee8c6c",
+      "sif/tests/run-uc011-cross-batch-source-binding-no-db.php": "bd0c574f5ca018c81551b73fd624faab63bcc4b5"
+    }
+  },
+  "php_lint": {
+    "checked_files": 10,
+    "pass": 10,
+    "fail": 0
+  },
+  "unique_test_results": [
+    {
+      "runner": "sif/tests/run-uc011-student-economic-history-no-db.php",
+      "passed": 21,
+      "failed": 0,
+      "exit": 0,
+      "log_sha256": "95a3e08c0d6b2185ccc1357cb89297295b9dcd7c41a52eedf34334a852f76182"
+    },
+    {
+      "runner": "sif/tests/run-uc011-student-economic-batch-no-db.php",
+      "passed": 34,
+      "failed": 0,
+      "exit": 0,
+      "log_sha256": "3078efc88249eb86b54357d00d4061bcd780c526c3bbe79a4c55cfe53ccb614c"
+    },
+    {
+      "runner": "sif/tests/run-uc011-private-batch-pair-no-db.php",
+      "passed": 37,
+      "failed": 0,
+      "exit": 0,
+      "log_sha256": "1955bc69d5b580526edc80782e75e3563d3e6206dc653959ad00db0a4f2984e8"
+    },
+    {
+      "runner": "sif/tests/run-uc011-cross-batch-source-binding-no-db.php",
+      "passed": 3,
+      "failed": 0,
+      "exit": 0,
+      "independent_runs": 10,
+      "log_sha256": "1e95e5d4c4343ede1499a0033ab689aedd823e32d8386d8eeb9d86e917aff5cb"
+    }
+  ],
+  "totals": {
+    "distinct_test_cases": 95,
+    "distinct_passed": 95,
+    "failed": 0,
+    "additional_cross_batch_repetitions": 9
+  },
+  "regression_discovered_and_fixed": {
+    "before_blob": "8519a0af5c551df65ee4081c22d27727009707e9",
+    "before_test_output": {
+      "passed": 37,
+      "failed": 0,
+      "process_exit": 1
+    },
+    "cause": "Runner termination condition expected previous 33 cases",
+    "after_blob": "ede8981adca6c9bea3d874857f661fa4b7ee8c6c",
+    "after_test_output": {
+      "passed": 37,
+      "failed": 0,
+      "process_exit": 0
+    },
+    "fix_commit": "e1a76fc27f611ca431eb98d0a9f808a2e29981e4"
+  },
+  "verified_guards": [
+    "numeric zero-padded payment_allocation ID collision",
+    "global payment allocation conservation",
+    "source-origin orphan fail-closed",
+    "immutable pairs and intent recovery",
+    "HMAC key and batch-size source binding across disjoint windows",
+    "different frozen snapshot cannot continue a private batch directory",
+    "8-worker same/different-payload concurrency for same batch",
+    "8-worker concurrent different batch IDs consistent-source replay",
+    "8-worker different-source different-batch IDs only one source accepted",
+    "symlink source-binding refusal"
+  ],
+  "limits": {
+    "real_sif_mysql8": "NOT_EXECUTED",
+    "bank_reconciliation": "NOT_EXECUTED",
+    "fiscal_document_review": "NOT_EXECUTED",
+    "pdf_original_custody": "NOT_EXECUTED",
+    "main_merge": "NOT_EXECUTED",
+    "host_filesystem": "NOT_EXECUTED",
+    "ready_for_import": false,
+    "fully_reconciled": false,
+    "production_authorized": false
+  }
+}
