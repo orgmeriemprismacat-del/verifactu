@@ -161,7 +161,8 @@ final class Uc010AckStatement extends PDOStatement
     public function errorCode(): ?string
     {
         return (($this->db->options['fetch_error_kind'] ?? null) === $this->kind)
-            ? (string) ($this->db->options['fetch_error_code'] ?? 'HY000') : '00000';
+            ? (array_key_exists('fetch_error_code', $this->db->options)
+                ? $this->db->options['fetch_error_code'] : 'HY000') : '00000';
     }
 
     public function fetch(
@@ -192,7 +193,8 @@ final class Uc010AckStatement extends PDOStatement
             return $this->db->versionPersisted ?? false;
         }
         if ($this->kind === 'lookup_activation') {
-            if (($this->db->options['fetch_error_kind'] ?? null) === 'lookup_activation') return false;
+            if (($this->db->options['fetch_error_kind'] ?? null) === 'lookup_activation'
+                && $this->db->persisted === null) return false;
             if (($this->db->options['readback_missing'] ?? false) === true) {
                 return false;
             }
@@ -447,6 +449,30 @@ final class Uc010PersistenceAckTest
             (new BackupRestoreEvidenceRepository())->findByUuid(
                 $db, '11111111-1111-4111-8111-111111111111', true
             ), 503);
+    }
+
+    public function testNoDataSqlstate02000AllowsARealEmptyLookup(): void
+    {
+        $versionDb = new Uc010AckPdo([
+            'fetch_error_kind' => 'lookup_version', 'fetch_error_code' => '02000',
+        ]);
+        Assert::same(false, (new SifVersionRepository())->registerCandidate(
+            $versionDb, $this->versionInput()
+        )['reused']);
+
+        $declarationDb = new Uc010AckPdo([
+            'fetch_error_kind' => 'lookup_declaration', 'fetch_error_code' => '02000',
+        ]);
+        Assert::same(false, (new SifDeclarationRepository())->appendApproved(
+            $declarationDb, $this->declarationInput()
+        )['reused']);
+
+        $activationDb = new Uc010AckPdo([
+            'fetch_error_kind' => 'lookup_activation', 'fetch_error_code' => '02000',
+        ]);
+        Assert::same(false, (new SifVersionActivationRepository())->append(
+            $activationDb, $this->activationInput()
+        )['reused']);
     }
 
     public function testVersionActivationAcknowledgesAllThreeWrites(): void
