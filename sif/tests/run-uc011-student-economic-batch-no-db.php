@@ -39,11 +39,11 @@ $manifest=['contract'=>'UC011-HISTORY-EXPORTS-V1','sha256'=>$sha,
     'gestio_source_sha256'=>str_repeat('a',64),'sif_source_sha256'=>str_repeat('b',64)];
 file_put_contents($src.'/manifest.json',json_encode($manifest,JSON_THROW_ON_ERROR));
 $runner=dirname(__DIR__).'/scripts/rebuild-uc011-student-economic-history.php';
-$invoke=static function(array $override=[],bool|string $secret=true)use($src,$root,$runner):array{
+$invoke=static function(array $override=[],bool|string $secret=true,int $batchSize=1)use($src,$root,$runner):array{
     $args=['--inscriptions='.$src.'/inscriptions.csv','--invoices='.$src.'/invoices.csv',
         '--relations='.$src.'/relations.csv','--payments='.$src.'/payments.csv',
         '--allocations='.$src.'/allocations.csv','--manifest='.$src.'/manifest.json',
-        '--batch-size=1'];
+        '--batch-size='.$batchSize];
     $args=array_merge($args,$override);
     $cmd=array_merge([PHP_BINARY,'-d','memory_limit=512M',$runner],$args);
     $env=array_merge($_ENV,['UC011_HISTORY_HMAC_KEY'=>is_string($secret)
@@ -436,6 +436,21 @@ try{
                 '--write-private='.$out,'--start-batch=2','--max-batches=1'],
                 str_repeat('Y',48));
             $assert($nextCode===2 && ($next['error_code']??null)==='IMMUTABLE_BATCH_CONFLICT');
+            $assert(!file_exists($out.'/batch-000002.jsonl'));
+            $assert(hash_file('sha256',$out.'/batch-000001.jsonl')===$firstHash);
+        });
+    $test('different-batch-size-cannot-mix-disjoint-batch-windows',
+        static function()use($invoke,$root,$assert):void {
+            $out=$root.'/batch-geometry-boundary';
+            // Size two puts both students in batch 1; size one has batch 2.
+            // Both use identical CSV exports and pseudonymization key.
+            [$firstCode,$first]=$invoke([
+                '--write-private='.$out,'--start-batch=1','--max-batches=1'],true,2);
+            $assert($firstCode===0 && ($first['counts']['batches_written']??0)===1);
+            $firstHash=hash_file('sha256',$out.'/batch-000001.jsonl');
+            [$code,$result]=$invoke([
+                '--write-private='.$out,'--start-batch=2','--max-batches=1'],true,1);
+            $assert($code===2 && ($result['error_code']??null)==='IMMUTABLE_BATCH_CONFLICT');
             $assert(!file_exists($out.'/batch-000002.jsonl'));
             $assert(hash_file('sha256',$out.'/batch-000001.jsonl')===$firstHash);
         });
