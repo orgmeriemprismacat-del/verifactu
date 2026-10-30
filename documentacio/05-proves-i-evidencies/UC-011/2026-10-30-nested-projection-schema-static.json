@@ -1,0 +1,47 @@
+{
+  "UC": "UC-011",
+  "date": "2026-10-30",
+  "status": "OWNER_NESTED_SCHEMA_IMPLEMENTED_STATIC_VALIDATION_ONLY_NO_GO",
+  "producer_git_blob": "485925c91f23a1950329cb011671edbc3479b1f8",
+  "owner_publisher_git_blob": "9ee246b45c9692d484b02efa7879f087195d0b6c",
+  "owner_pair_test_git_blob": "d9795bc55a6d507f9b10fdfaa60ad1af5afa7f34",
+  "static_contract_checks": {
+    "producer_enrollment_fields": 22,
+    "publisher_allowed_enrollment_fields": 22,
+    "missing_emitted_enrollment_fields": [],
+    "unrecognized_allowed_enrollment_fields": [],
+    "producer_total_fields": 5,
+    "publisher_covers_totals": true,
+    "publisher_covers_event_keys": true,
+    "publisher_covers_issue_keys": true,
+    "publisher_covers_5_reference_keys": true,
+    "unknown_nested_keys_rejected_in_source": true,
+    "nested_validation_before_projection_sha": true,
+    "static_source_checks_passed": 5
+  },
+  "test_cases": {
+    "old": 37,
+    "new_negative": 6,
+    "new_positive": 1,
+    "defined": 44,
+    "full_php_executed": false,
+    "mysql_executed": false
+  },
+  "frozen_C26": {
+    "contract_git_blob": "1237167e804cb9724e5e8bb09018ff64264f0bc4",
+    "pinned_publisher_blob": "d4e1fbff151e0eda90a9d065d894b173bf2a2e6d",
+    "pinned_sha256": "67111f01674429e04b8c7e51e860c2de5d987e79a5f237b15cd815a74b4014de",
+    "owner_ref": "a44e77e602fb504f48c7b53840cecdf40a099a18",
+    "must_remain_immutable": true
+  },
+  "current_owner_publisher_sha256": "983b006b2fedca37321320e69c3537bf642a634db210f322f03de5a00c74a7ad",
+  "stage_1440": {
+    "new_source_staged": false,
+    "tool_mutation_blocked": true,
+    "runtime_new_pin_review_required": true,
+    "safe_to_merge": false
+  },
+  "evidence_limit": "Static source comparisons are not successful PHP suite execution or evidence of real-student data correctness.",
+  "fiscal_writes": 0,
+  "private_personal_data_in_file": false
+}
