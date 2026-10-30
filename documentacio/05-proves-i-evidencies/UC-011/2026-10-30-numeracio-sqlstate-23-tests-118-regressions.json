@@ -1,0 +1,119 @@
+{
+  "uc": "UC-011",
+  "date": "2026-10-30",
+  "scope": "Fiscal number collision and sequence reads fail-closed under silent PDO",
+  "owner_pr": 870,
+  "structure_pr": 1410,
+  "environment": {
+    "php": "8.4.24",
+    "platform": "Linux",
+    "database": "NOT_CONNECTED",
+    "mysql8": "NOT_EXECUTED",
+    "server_hosting": "NOT_EXECUTED",
+    "writes": 0
+  },
+  "blobs": {
+    "preflight_before": "6dc04a9e589334e25a1d957dc067a09eba811ccc",
+    "preflight_after": "6c61243ce49240bcf7981dfc7d84a4c87b6f68a5",
+    "runner_after": "35f080afe3fbfdbe25e4be1bf5a55d381eddebdc",
+    "exception": "666b776e462322f5112b52908a178e9a026cc979",
+    "autoloader": "90a706911186688d3ef137dddadbd8"
+  },
+  "red_green": {
+    "before": {
+      "source": "Original #870 preflight blob, tested with new real runner",
+      "passed": 19,
+      "failed": 4,
+      "exit": 1,
+      "failures": [
+        "empty collision fetch SQLSTATE HY000 incorrectly treated as no rows",
+        "nonempty collision fetch SQLSTATE HY000 ignored",
+        "fetchColumn false with HY000 incorrectly treated as clean EOF",
+        "fetchColumn false with unavailable SQLSTATE incorrectly treated as clean EOF"
+      ]
+    },
+    "after": {
+      "source": "Patched #870 preflight blob and exact GitHub runner",
+      "passed": 23,
+      "failed": 0,
+      "exit": 0,
+      "log_sha256": "36d4612cfe438b4c5cc1d6c3bbc123348ea1915dae8db4397233ecd5835eb078"
+    }
+  },
+  "regression_replay": {
+    "runners": [
+      {
+        "path": "sif/tests/run-uc011-student-economic-history-no-db.php",
+        "passed": 21,
+        "failed": 0,
+        "exit": 0,
+        "log_sha256": "95a3e08c0d6b2185ccc1357cb89297295b9dcd7c41a52eedf34334a852f76182"
+      },
+      {
+        "path": "sif/tests/run-uc011-student-economic-batch-no-db.php",
+        "passed": 34,
+        "failed": 0,
+        "exit": 0,
+        "log_sha256": "3078efc88249eb86b54357d00d4061bcd780c526c3bbe79a4c55cfe53ccb614c"
+      },
+      {
+        "path": "sif/tests/run-uc011-private-batch-pair-no-db.php",
+        "passed": 37,
+        "failed": 0,
+        "exit": 0,
+        "log_sha256": "1955bc69d5b580526edc80782e75e3563d3e6206dc653959ad00db0a4f2984e8"
+      },
+      {
+        "path": "sif/tests/run-uc011-cross-batch-source-binding-no-db.php",
+        "passed": 3,
+        "failed": 0,
+        "exit": 0,
+        "log_sha256": "1e95e5d4c4343ede1499a0033ab689aedd823e32d8386d8eeb9d86e917aff5cb"
+      },
+      {
+        "path": "sif/tests/run-uc011-number-preflight-collision-no-db.php",
+        "passed": 23,
+        "failed": 0,
+        "exit": 0,
+        "log_sha256": "36d4612cfe438b4c5cc1d6c3bbc123348ea1915dae8db4397233ecd5835eb078"
+      }
+    ],
+    "unique_cases": 118,
+    "passed": 118,
+    "failed": 0
+  },
+  "cross_branch_gate_drift": {
+    "main_head": "f5a6c36573026dafb2991957c5b0c7aef90c75f9",
+    "structure_head": "e772583e63c903dbe23d033b5497d5e587b194e3",
+    "preflight_main_and_structure_blob": "220bbc054336b73483418617940f4cfccf70b803",
+    "preflight_owner_blob": "3dac92e932abc4332dcb971adc70961e3bdb713d",
+    "blocking_groups_missing_in_structure": [
+      "historical_line_source_mismatch_present",
+      "historical_r_without_lineage_present",
+      "historical_r_lineage_inconsistent_present"
+    ],
+    "coordination_comment_id": 6514230699
+  },
+  "three_way_sha_matrix": "documentacio/05-proves-i-evidencies/UC-011/2026-10-30-matriu-actual-154-paths-3-branches.json",
+  "pending": [
+    "MySQL8 SQLSTATE behavior and multi-transaction test in isolated MySQL",
+    "reconcile #870 owner preflight with #1410 MigrationRunner physical identity guard",
+    "proof of 293 unverified R and original invoice lineage",
+    "495 legacy invoices without SIF origin relation",
+    "49 economic attribution ambiguities",
+    "5 date discrepancies",
+    "original PDF immutable byte custody",
+    "CI and controlled hosting verification",
+    "selective merge without replacing main's other UC implementations"
+  ],
+  "release_state": {
+    "documented": true,
+    "implemented_in_draft_pr": true,
+    "locally_tested": true,
+    "validated_with_real_db": false,
+    "merged": false,
+    "deployed": false,
+    "ready_for_import": false,
+    "production_authorized": false
+  }
+}
