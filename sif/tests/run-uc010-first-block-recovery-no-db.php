@@ -108,6 +108,8 @@ final class RecoveryStatement extends PDOStatement
     }
     public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array { return $this->rows; }
     public function fetchColumn(int $column = 0): mixed { return $this->scalar; }
+    // A clean fake fetch must advertise a clean status; native PDO is uninitialized.
+    public function errorCode(): ?string { return '00000'; }
 }
 
 final class RecoveryPdo extends PDO
