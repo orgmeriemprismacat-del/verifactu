@@ -29,7 +29,7 @@ Nova eina **només d'integritat de font**: `scripts/migration/verify_uc011_r_rev
 
 L'eina **no assigna mode o motiu**, no crea relacions de rectificativa i no substitueix `HistoricalRectificationEvidence`, `HistoricalRectificationCandidateIndex`, els serveis d'importació o `MigrationRunner`. Un paquet malformat o que pretengui passar a `ready_for_import=true` és rebutjat. La presència d'originals candidates sense UUID només es conserva en estat de revisió, sense donar-hi cap valor fiscal positiu.
 
-**Proves executades amb Python real i codi amb Git blob verificat:** **15/15 unit tests sintètics PASS** (files duplicades, import autoritzat, mode/motiu inventats, digest manipulat, original sense UUID amb revisió, capçalera amb NIF, ZIP amb fitxer desconegut, data modificable, etc.). Execució també sobre els bytes de l'arxiu privat real: informe agregat coherent amb els 293 R i cinc dates. El camí CLI complet amb guard privat importat no s'ha exercitat en el checkout complet en aquesta passada; la lògica pura sí.
+**Proves executades amb Python real i codi amb Git blob verificat:** **19/19 unit tests sintètics PASS** (files duplicades, import autoritzat, mode/motiu inventats, digest manipulat, original sense UUID amb revisió, capçalera amb NIF, ZIP amb fitxer desconegut, data modificable, etc.). Execució també sobre els bytes de l'arxiu privat real: informe agregat coherent amb els 293 R i cinc dates. El camí CLI complet amb guard privat importat no s'ha exercitat en el checkout complet en aquesta passada; la lògica pura sí.
 
 [Registre JSON sanititzat, SHA i límits](../../05-proves-i-evidencies/UC-011/2026-10-30-paquet-privat-293-r-5-dates-audit-sanititzat.json). **No s'hi publica el ZIP ni els CSV privats.**
 
@@ -40,4 +40,10 @@ L'eina **no assigna mode o motiu**, no crea relacions de rectificativa i no subs
 3. Repetir conciliació contra snapshots actuals coherentment congelats i verificar documents originals per bytes SHA-256 en custòdia privada.
 4. Integrar la classe `HistoricalInvoiceLegacyCoveragePreflight` més estricta de #870 amb el `MigrationRunner`/guard canònic de #1410 i fer MySQL8/E2E.
 
-**ESTAT:** auditat offline/review-only i implementada validació de paquet. **NO-GO** importació fiscal, MySQL real, renumeració, CHARGE, rectificativa, DDL/ledger, custòdia original, AEAT, merge, FTP i desplegament. L'execució de 15 proves no supera aquests requisits.
+**ESTAT:** auditat offline/review-only i implementada validació de paquet. **NO-GO** importació fiscal, MySQL real, renumeració, CHARGE, rectificativa, DDL/ledger, custòdia original, AEAT, merge, FTP i desplegament. L'execució de 19 proves no supera aquests requisits.
+
+## Enduriment addicional del mateix paquet (30/10)
+
+S'han afegit comprovacions d'**unicitat d'UUID SIF i de numeració original dins de cada R**, a més de la unicitat dels IDs legacy candidates; el paquet congelat conté **0 duplicats** d'UUID o de numeració dins d'una mateixa R. La validació de data ja no es limita a una expressió regular: comprova un **dia calendàric real** amb Python, permetent placeholders legacy marcats explícitament com a indicadors i mai com a prova de pagament. Cap data del paquet actual no vulnera la comprovació.
+
+Les quatre regressions sintètiques noves (dos duplicats de referència i dos dies inexistents) s'han executat amb la suite completa: **19/19 PASS, 0 FAIL**. Blobs exactes executats i versionats: validador `0ccfdfe7ab1dadd4a61634768eb07d899586a760`, test `c82961860e0ec6d971dc746ebcbe13c957930247`, SHA256 del log `40b1f1b09345c5f996ed360c12abafa592209214c2177bc07443d9e53263453d`. S'ha rellegit el ZIP privat amb el nou validador: 293 R, cinc dates i una referència original sense UUID continuen **review-only**.
