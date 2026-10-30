@@ -38,10 +38,7 @@ $check = static function (string $name, array $state, bool $expected) use (&$pas
 };
 
 $check('applied-and-fully-matched', $ready, true);
-foreach (['historical_line_source_mismatch_present',
-    'historical_r_without_lineage_present',
-    'historical_r_lineage_inconsistent_present',
-    'claim_relation_or_payload_mismatch'] as $omitted) {
+foreach (array_keys($ready['blocking_group_counts']) as $omitted) {
     $incomplete = $ready;
     unset($incomplete['blocking_group_counts'][$omitted]);
     $check('missing-canonical-blocker-' . $omitted, $incomplete, false);
@@ -71,4 +68,4 @@ echo json_encode([
     'passed'=>$pass,'failed'=>count($failed),'failures'=>$failed,
     'mysql'=>'NOT_EXECUTED','real_database_mutations'=>false,
 ], JSON_THROW_ON_ERROR), "\n";
-exit($failed === [] && $pass === 21 ? 0 : 1);
+exit($failed === [] && $pass === 32 ? 0 : 1);
