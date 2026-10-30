@@ -49,3 +49,12 @@
 6. Després d'autorització expressa, instal·lar només el codi revisat a DEV i executar proves HTTP/DB/E2E amb dades sintètiques i Redsys TEST. Separar transferència de codi, DDL i activació.
 
 **Decisió de QA: NO-GO per declarar la migració de codi correcta, completa o preparada per activar.** L'inventari SIF verificat no compensa el defecte de privadesa WEB ni les dependències materials pendents. Aquest document no canvia decisions fiscals ni autoritza accions remotes.
+
+
+## Addenda — canvi autoritzat d'abast UC-090 (30/10/2026)
+
+**RECTIFICA el criteri històric de la taula anterior, no els nombres de l'auditoria inicial.** La responsable confirma que UC-090 **ja no està exclosa**. Després de la reconciliació de la branca de #1426 amb `main@25d45eeb2ac412a3871e9df3c0c547c65ac31360`, els 166 fitxers UC090 ara **estan declarats per al paquet PAY**, en lloc de formar part d'una llista d'exclusió. Comparació estàtica dels 166 pins amb l'arbre Git: **166 coincideixen, 0 absències i 0 SHA diferents**. Els 22 endpoints públics són DEV-only/flag-gated i tenen autenticador intern al codi inspeccionat. Els 26 SQL s'inclouen **com a fitxers privats sense autorització d'aplicació**. [Decisió](../../00-control/01-governanca/DEC-REL-UC090-CODI-INCLOS-2026-10-30-01.md).
+
+La correcció GRUP indicada com a feta per la responsable **encara no apareix** als tres endpoints i JS del HEAD `main@25d45...` o de la branca #1426 consultats durant l'auditoria. La release incorpora un gate estàtic de privadesa; mentre aquest gate continuï detectant GET amb PII, no es pot donar per construïble el paquet. Això no afirma que el canvi no existeixi en una altra PR o branca; exigeix composar-lo amb el SHA de la release.
+
+L'estat global continua **NO-GO** per a desplegament/activació. La inclusió de 166 fonts en el manifest i la seva coincidència Git no substitueixen la construcció integral ni l'E2E del recorregut de compra.
