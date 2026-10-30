@@ -170,7 +170,7 @@ def verify_release(directory: Path, commit: str) -> dict:
         or index.get("intraOverlayRequiresExistingLogin") is not True
         or index.get("webDocumentRootConfirmed") is not False
         or index.get("intranetDocumentRootConfirmed") is not False
-        or index.get("intranetPublicBaseUrl") != "https://intranet-pre.prisma.cat/intranet-dev/"
+        or index.get("intranetPublicBaseUrl") != "https://intranet-dev.prisma.cat/"
         or index.get("intranetCookieIsolationVerified") is not False
         or index.get("deployableCodeValidatedOnHosting") is not False
         or proof.get("sourceCommit") != commit
@@ -213,9 +213,10 @@ def verify_release(directory: Path, commit: str) -> dict:
         if (intra.get("sourceCommit") != commit or intra.get("deploymentAuthorized") is not False
             or intra.get("readyToActivate") is not False
             or intra.get("requiresExistingAuthenticatedIntranet") is not True
-            or intra.get("publicOrigin") != "https://intranet-pre.prisma.cat"
-            or intra.get("applicationPath") != "/intranet-dev/"
-            or intra.get("preproductionApplicationPath") != "/intranet-pre/"
+            or intra.get("publicOrigin") != "https://intranet-dev.prisma.cat"
+            or intra.get("applicationPath") != "/"
+            or intra.get("preproductionOrigin") != "https://intranet-pre.prisma.cat"
+            or intra.get("preproductionApplicationPath") != "/"
             or intra.get("expectedIntranetDatabase") != "intra_dev"
             or intra.get("cookieIsolationVerified") is not False
             or intra.get("requiredStandaloneLoginIncluded") is not False
