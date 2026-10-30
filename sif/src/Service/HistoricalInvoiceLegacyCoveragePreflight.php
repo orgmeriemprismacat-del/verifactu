@@ -18,8 +18,11 @@ final class HistoricalInvoiceLegacyCoveragePreflight
             $stmt = $db->prepare(
                 'SELECT SHA256 FROM sif_schema_migration WHERE MIGRATION_FILE = ?'
             );
-            $stmt->execute([self::MIGRATION_FILE]);
+            if (!$stmt instanceof \PDOStatement || $stmt->execute([self::MIGRATION_FILE]) !== true) {
+                throw new \RuntimeException('UC-011 historical migration ledger lookup failed');
+            }
             $value = $stmt->fetchColumn();
+            $this->assertSqlReadSuccess($stmt);
             if (is_string($value)) {
                 $recordedHash = $value;
             }
@@ -65,12 +68,78 @@ final class HistoricalInvoiceLegacyCoveragePreflight
                    AND UPPER(TRIM(l.SOURCE_TYPE)) = {$source}
                    AND CAST(l.SOURCE_TYPE AS BINARY) <> CAST({$source} AS BINARY)"
             ),
+            // Query an existence bit rather than counting every bad line
+            // on each import. The full diagnostic SELECT reports actual
+            // mismatch counts separately. A bad historical material origin
+            // makes the claims lineage unsafe even if claim rows look valid.
+            'historical_line_source_mismatch_present' => $this->count($db,
+                "SELECT EXISTS (
+                   SELECT 1 FROM factura_linia l
+                   INNER JOIN factura f ON f.UUID_FACTURA = l.UUID_FACTURA
+                   WHERE f.ESTAT_FACTURA = 'HISTORICAL'
+                     AND f.SOURCE_CHANNEL = 'MIGRACIO'
+                     AND UPPER(TRIM(l.SOURCE_TYPE)) = {$source}
+                     AND (
+                       l.SOURCE_ID IS NULL OR l.SOURCE_ID <= 0
+                       OR NOT EXISTS (
+                         SELECT 1 FROM fact_rels fr
+                         WHERE fr.UUID_FACTURA = l.UUID_FACTURA
+                           AND fr.SOURCE_TYPE = {$source}
+                           AND fr.RELATION_TYPE = 'HISTORIC_LINK'
+                           AND fr.SOURCE_ID = l.SOURCE_ID
+                       )
+                     )
+                )"
+            ),
+            // Existing R with several originals is valid; an orphan original,
+            // conflicting fiscal state/mode or missing original provenance is
+            // not. Check existence only, never collapse or rewrite the links.
+            'historical_r_without_lineage_present' => $this->count($db,
+                "SELECT EXISTS (
+                    SELECT 1 FROM factura r
+                    WHERE r.ESTAT_FACTURA = 'HISTORICAL'
+                      AND r.SOURCE_CHANNEL = 'MIGRACIO'
+                      AND r.TIPUS_SERIE = 'R'
+                      AND NOT EXISTS (
+                        SELECT 1 FROM factura_rectificacio rr
+                        WHERE rr.UUID_FACTURA_RECTIFICATIVA = r.UUID_FACTURA
+                      )
+                )"
+            ),
+            'historical_r_lineage_inconsistent_present' => $this->count($db,
+                "SELECT EXISTS (
+                   SELECT 1 FROM factura_rectificacio rr
+                   INNER JOIN factura r ON r.UUID_FACTURA = rr.UUID_FACTURA_RECTIFICATIVA
+                   LEFT JOIN factura original ON original.UUID_FACTURA = rr.UUID_FACTURA_RECTIFICADA
+                   WHERE r.ESTAT_FACTURA = 'HISTORICAL'
+                     AND r.SOURCE_CHANNEL = 'MIGRACIO'
+                     AND (r.ESTAT_AEAT <> 'NO_VERIFACTU'
+                       OR r.TIPUS_SERIE <> 'R'
+                       OR r.TIPUS_FACTURA NOT IN ('R1','R2','R3','R4','R5')
+                       OR original.UUID_FACTURA IS NULL
+                       OR COALESCE(original.ESTAT_FACTURA,'') <> 'HISTORICAL'
+                       OR COALESCE(original.ESTAT_AEAT,'') <> 'NO_VERIFACTU'
+                       OR COALESCE(original.SOURCE_CHANNEL,'') <> 'MIGRACIO'
+                       OR COALESCE(original.TIPUS_SERIE,'') NOT IN ('A','D')
+                       OR rr.MODE_RECTIFICACIO NOT IN ('DIFERENCIES','SUBSTITUCIO')
+                       OR TRIM(rr.MOTIU) = ''
+                       OR NOT EXISTS (
+                         SELECT 1 FROM fact_rels fr
+                         WHERE fr.UUID_FACTURA = original.UUID_FACTURA
+                           AND fr.SOURCE_TYPE = {$source}
+                           AND fr.RELATION_TYPE = 'HISTORIC_LINK'
+                           AND fr.SOURCE_ID > 0
+                       )
+                     )
+                )"
+            ),
             'nonhistorical_target' => $this->count($db,
                 "SELECT COUNT(*) FROM fact_rels fr
                  LEFT JOIN factura f ON f.UUID_FACTURA = fr.UUID_FACTURA
                  WHERE fr.SOURCE_TYPE = {$source}
                  AND (f.UUID_FACTURA IS NULL OR f.ESTAT_FACTURA <> 'HISTORICAL'
-                      OR f.SOURCE_CHANNEL <> 'MIGRACIO')"
+                      OR f.SOURCE_CHANNEL <> 'MIGRACIO'
+                      OR COALESCE(f.ESTAT_AEAT, '') <> 'NO_VERIFACTU')"
             ),
             'historic_invoice_missing_legacy_origin' => $this->count($db,
                 "SELECT COUNT(*) FROM factura f
@@ -136,6 +205,7 @@ final class HistoricalInvoiceLegacyCoveragePreflight
                     OR claims.IDEMPOTENCY_KEY <> f.IDEMPOTENCY_KEY
                     OR f.ESTAT_FACTURA <> 'HISTORICAL'
                     OR f.SOURCE_CHANNEL <> 'MIGRACIO'
+                    OR COALESCE(f.ESTAT_AEAT, '') <> 'NO_VERIFACTU'
                     OR NOT EXISTS (
                         SELECT 1 FROM fact_rels fr
                         WHERE fr.SOURCE_TYPE = claims.SOURCE_TYPE
@@ -162,12 +232,41 @@ final class HistoricalInvoiceLegacyCoveragePreflight
         ];
     }
 
+    /**
+     * A CREATE-only structural package is not an import-ready UC-011 claim
+     * backfill. Both ledger/material state and all source/UUID counts must
+     * be reconciled by the canonical preflight.
+     *
+     * Pure to allow fail-closed regression tests without a database.
+     */
+    public static function readyForControlledImport(array $inspection): bool
+    {
+        return ($inspection['ok'] ?? null) === true
+            && ($inspection['read_only'] ?? null) === true
+            && ($inspection['schema_state'] ?? null) === 'APPLIED'
+            && ($inspection['already_applied'] ?? null) === true
+            && is_int($inspection['blocking_count'] ?? null)
+            && $inspection['blocking_count'] === 0
+            && is_array($inspection['blocking_group_counts'] ?? null)
+            && $inspection['blocking_group_counts'] !== []
+            && array_reduce(
+                $inspection['blocking_group_counts'],
+                static fn (bool $ok, mixed $value): bool =>
+                    $ok && is_int($value) && $value === 0,
+                true
+            );
+    }
+
     private function tableExists(\PDO $db, string $table): bool
     {
         $stmt = $db->prepare('SELECT COUNT(*) FROM information_schema.TABLES
                               WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?');
-        $stmt->execute([$table]);
-        return (int) $stmt->fetchColumn() === 1;
+        if (!$stmt instanceof \PDOStatement || $stmt->execute([$table]) !== true) {
+            throw new \RuntimeException('UC-011 information_schema lookup failed');
+        }
+        $value = $stmt->fetchColumn();
+        $this->assertSqlReadSuccess($stmt);
+        return $this->strictCount($value) === 1;
     }
 
     private function count(\PDO $db, string $sql): int
@@ -176,6 +275,40 @@ final class HistoricalInvoiceLegacyCoveragePreflight
         if (!$stmt instanceof \PDOStatement) {
             throw new \RuntimeException('UC-011 coverage preflight SQL failed');
         }
-        return (int) $stmt->fetchColumn();
+        $value = $stmt->fetchColumn();
+        $this->assertSqlReadSuccess($stmt);
+        // COUNT(*) always returns a nonnegative integer. Never interpret
+        // false, an exponent, a fraction or overflow as "zero blockers".
+        return $this->strictCount($value);
+    }
+
+    /** Even a numeric-looking result is untrusted if PDO ended in error. */
+    private function assertSqlReadSuccess(\PDOStatement $statement): void
+    {
+        try {
+            $state = $statement->errorCode();
+        } catch (\Throwable) {
+            throw new \RuntimeException('UC011_COVERAGE_SQLSTATE_UNAVAILABLE');
+        }
+        if ($state !== '00000') {
+            throw new \RuntimeException('UC011_COVERAGE_SQL_READ_FAILED');
+        }
+    }
+
+    private function strictCount(mixed $value): int
+    {
+        if (is_int($value) && $value >= 0) {
+            return $value;
+        }
+        if (is_string($value) && ctype_digit($value)) {
+            $digits = ltrim($value, '0');
+            $digits = $digits === '' ? '0' : $digits;
+            $limit = (string) PHP_INT_MAX;
+            if (strlen($digits) < strlen($limit)
+                || (strlen($digits) === strlen($limit) && strcmp($digits, $limit) <= 0)) {
+                return (int) $digits;
+            }
+        }
+        throw new \RuntimeException('UC-011 preflight COUNT(*) returned an untrusted value');
     }
 }
