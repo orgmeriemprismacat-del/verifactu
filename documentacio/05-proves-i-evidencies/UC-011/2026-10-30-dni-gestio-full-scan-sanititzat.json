@@ -1,0 +1,63 @@
+{
+  "uc": "UC-011",
+  "date": "2026-10-30",
+  "purpose": "REVIEW_ONLY_C24_STUDENT_HISTORY_HANDOFF_DNI_SOURCE_QUALITY",
+  "source": {
+    "name": "gestio (2).sql",
+    "date": "2026-10-28",
+    "bytes": 169476482,
+    "sha256": "291a0e8c7fb1611296e58cb126c40fc9c9660ca5fd72f1ddc8f6ae9e93a06e9f",
+    "sha256_verified_from_real_bytes": true
+  },
+  "read_only_scan": {
+    "table": "inscripcions",
+    "insert_statements": 1182,
+    "source_rows_read": 118703,
+    "unique_raw_dni_strings": 43726,
+    "column_header_verified": true,
+    "parser": "Independent offline finite-state SQL-literal scanner; original source intact",
+    "independent_C24_aggregate_counts_matched": true
+  },
+  "incidences": {
+    "nonascii_dni": {
+      "rows": 5,
+      "unicode_codepoint": "U+00A0",
+      "unicode_category": "Zs",
+      "codepoint_name": "NO-BREAK SPACE",
+      "position": "trailing",
+      "raw_string_length_each": 9,
+      "hypothetical_trim_result_length_each": 8,
+      "hypothetical_trim_result_shape": "DIGITS_ONLY",
+      "hypothetical_candidate_matches_existing_exact_raw_dni": 0
+    },
+    "sql_php_trim_difference": {
+      "rows": 1,
+      "unicode_codepoint": "U+0009",
+      "character": "TAB",
+      "candidate_string_length": 9,
+      "candidate_shape": "EIGHT_DIGITS_PLUS_ASCII_LETTER",
+      "hypothetical_candidate_exact_raw_match_other_rows": 1
+    },
+    "incidence_overlap_rows": 0,
+    "total": 6
+  },
+  "interpretation": {
+    "normalization_proposed_or_approved": false,
+    "historical_values_changed": false,
+    "identity_merging_authorized": false,
+    "bank_or_fiscal_evidence_present": false,
+    "source_dni_revealed": false,
+    "source_inscription_ids_revealed": false,
+    "mysql_collation_equivalence_proven": false,
+    "current_server_freshness_proven": false,
+    "accepted_owner_manifest": false,
+    "application_allowed": false,
+    "required_action": "Private individual source/identity verification and approved alias mapping if warranted; preserve literal originals; rerun C24 then UC011 owner gate"
+  },
+  "side_effects": {
+    "database_writes": 0,
+    "source_file_modified": false,
+    "new_invoice_or_payment": false,
+    "aeat_submission": false
+  }
+}
