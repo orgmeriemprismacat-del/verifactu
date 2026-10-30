@@ -116,6 +116,18 @@ class Uc011PrivateReviewZipTests(unittest.TestCase):
         rows=[list(x) for x in R]; rows[1][6]='51|51'
         self.reject(make_zip(rows=rows))
 
+    def test_fail_if_two_candidate_sif_uuids_are_equal(self):
+        rows = [list(x) for x in R]
+        rows[1][7] = U1+'|'+U1
+        rows[1][8] = 'A2024/11|A2024/12'
+        self.reject(make_zip(rows=rows))
+
+    def test_fail_if_two_candidate_sif_numbers_are_equal(self):
+        rows = [list(x) for x in R]
+        rows[1][7] = U1+'|'+U2
+        rows[1][8] = 'A2024/11|A2024/11'
+        self.reject(make_zip(rows=rows))
+
     def test_fail_if_schema_adds_personal_column(self):
         self.reject(make_zip(r_fields=guard.R_FIELDS+('billing_nif',)))
 
