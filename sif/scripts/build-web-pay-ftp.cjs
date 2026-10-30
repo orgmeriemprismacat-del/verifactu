@@ -104,15 +104,15 @@ if (catalog.ok !== true || catalog.migrationExecutionAuthorized !== false
 const shippedSifMigrations = new Map(manifest.files
     .filter(file=>file.source.startsWith('sif/database/migrations/'))
     .map(file=>[file.source,{sha256:file.sha256,destination:file.destination}]));
-const releasedSifSql = sifCatalog.source.filter(item =>
-    item.classification !== 'UC090_ISOLATED_NOT_PART_OF_PAY_RELEASE');
-const withheldUc090Sql = sifCatalog.source.filter(item =>
-    item.classification === 'UC090_ISOLATED_NOT_PART_OF_PAY_RELEASE');
+const releasedSifSql = sifCatalog.source;
+const includedUc090Sql = sifCatalog.source.filter(item =>
+    item.classification === 'UC090_CODE_INCLUDED_SQL_REVIEW_ONLY');
 if (shippedSifMigrations.size !== releasedSifSql.length
-    || withheldUc090Sql.length !== 26 || catalog.isolatedUc090Sql !== 26
+    || includedUc090Sql.length !== 26 || catalog.includedUc090Sql !== 26
     || catalog.shippedSifSql !== releasedSifSql.length
-    || withheldUc090Sql.some(item => shippedSifMigrations.has(item.path))) {
-    throw new Error('SIF_MIGRATION_RELEASE_COUNT_OR_UC090_ISOLATION_MISMATCH');
+    || catalog.uc090Policy !== 'UC090_CODE_INCLUDED_SQL_PRIVATE_NOT_APPLIED'
+    || catalog.migrationExecutionAuthorized !== false) {
+    throw new Error('SIF_MIGRATION_RELEASE_COUNT_OR_UC090_INCLUSION_MISMATCH');
 }
 for (const item of releasedSifSql) {
     const included = shippedSifMigrations.get(item.path);
@@ -150,7 +150,8 @@ write('inventory/web-migrations.json',{scope:'WEB_SQL_OFFLINE_REVIEW_ONLY',count
         .map(x=>x.source),files:webSql});
 write('inventory/migration-catalog.json',{scope:'WEB_AND_SIF_ONLY_NO_INTRANET',
     sif:{discoveredCount:sifCatalog.count,shippedCount:releasedSifSql.length,
-        isolatedUc090Count:withheldUc090Sql.length,files:sifCatalog.source},
+        includedUc090SqlCount:includedUc090Sql.length,
+        uc090SqlExecutionAuthorized:false,files:sifCatalog.source},
     web:{count:webCatalog.count,files:webCatalog.source},
     intranetExcluded:true,migrationExecutionAuthorized:false,appliedSchemaVerified:false});
 write('inventory/connections.json', {
