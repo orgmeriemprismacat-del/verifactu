@@ -69,7 +69,11 @@ final class Uc011HistoricalStudentEconomyBatchRunner
         }
         $snapshotHash = hash('sha256',json_encode([$sourceHashes,
             $manifest['gestio_source_sha256'],$manifest['sif_source_sha256'],
-            HistoricalStudentEconomicReconstructor::CONTRACT],JSON_THROW_ON_ERROR));
+            HistoricalStudentEconomicReconstructor::CONTRACT,
+            // Resumed windows must not mix distinct pseudonymization keys
+            // even when the CSV bytes and source manifest are identical.
+            hash_hmac('sha256','UC011-STUDENT-OUTPUT-KEY-BINDING-V1',$key)
+        ],JSON_THROW_ON_ERROR));
         $batchSize = (int)($opts['batch-size'] ?? '200');
         $startBatch = (int)($opts['start-batch'] ?? '1');
         $maxBatches = (int)($opts['max-batches'] ?? '999999');
