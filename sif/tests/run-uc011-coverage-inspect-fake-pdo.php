@@ -185,7 +185,7 @@ $case('orphan-historical-R-without-original-blocked', new Uc011CoveragePreflight
         true,true,$expectedHash,['AND r.TIPUS_SERIE = \'R\'' => 1]
     ), 'APPLIED', false, 'historical_r_without_lineage_present');
 $case('historical-R-parent-not-fiscally-valid-blocked', new Uc011CoveragePreflightFakePdo(
-        true,true,$expectedHash,["COALESCE(rr.MODE_RECTIFICACIO, '') NOT IN" => 1]
+        true,true,$expectedHash,["CAST(COALESCE(rr.MODE_RECTIFICACIO, '') AS BINARY) NOT IN" => 1]
     ), 'APPLIED', false, 'historical_r_lineage_inconsistent_present');
 
 $pdo = new Uc011CoveragePreflightFakePdo(true, true, $expectedHash);
@@ -193,7 +193,7 @@ $report = (new HistoricalInvoiceLegacyCoveragePreflight())->inspect($pdo);
 $aeatQueries = array_values(array_filter(
     $pdo->queries,
     static fn (string $sql): bool => str_contains($sql,
-        "COALESCE(f.ESTAT_AEAT, '') <> 'NO_VERIFACTU'")
+        "CAST(COALESCE(f.ESTAT_AEAT, '') AS BINARY) <> CAST('NO_VERIFACTU' AS BINARY)")
 ));
 if (count($aeatQueries) === 2
     && HistoricalInvoiceLegacyCoveragePreflight::readyForControlledImport($report) === true) {
@@ -259,13 +259,13 @@ foreach ([
 $nullSafeSqlFragments = [
     'relation-type-null' => "COALESCE(RELATION_TYPE, '') <> 'HISTORIC_LINK'",
     'relation-token-null' => 'fr.RELATION_TYPE IS NULL',
-    'R-aeat-null' => "COALESCE(r.ESTAT_AEAT, '') <> 'NO_VERIFACTU'",
-    'R-series-null' => "COALESCE(r.TIPUS_SERIE, '') <> 'R'",
-    'R-fiscal-type-null' => "COALESCE(r.TIPUS_FACTURA, '') NOT IN",
-    'R-mode-null' => "COALESCE(rr.MODE_RECTIFICACIO, '') NOT IN",
+    'R-aeat-null' => "CAST(COALESCE(r.ESTAT_AEAT, '') AS BINARY) <> CAST('NO_VERIFACTU' AS BINARY)",
+    'R-series-null' => "CAST(COALESCE(r.TIPUS_SERIE, '') AS BINARY) <> CAST('R' AS BINARY)",
+    'R-fiscal-type-null' => "CAST(COALESCE(r.TIPUS_FACTURA, '') AS BINARY) NOT IN",
+    'R-mode-null' => "CAST(COALESCE(rr.MODE_RECTIFICACIO, '') AS BINARY) NOT IN",
     'R-reason-null' => "TRIM(COALESCE(rr.MOTIU, '')) = ''",
-    'target-status-null' => "COALESCE(f.ESTAT_FACTURA, '') <> 'HISTORICAL'",
-    'target-channel-null' => "COALESCE(f.SOURCE_CHANNEL, '') <> 'MIGRACIO'",
+    'target-status-null' => "CAST(COALESCE(f.ESTAT_FACTURA, '') AS BINARY) <> CAST('HISTORICAL' AS BINARY)",
+    'target-channel-null' => "CAST(COALESCE(f.SOURCE_CHANNEL, '') AS BINARY) <> CAST('MIGRACIO' AS BINARY)",
     'claim-source-byte-exact' => 'CAST(claims.SOURCE_TYPE AS BINARY)',
     'claim-idempotency-null' => 'claims.IDEMPOTENCY_KEY IS NULL',
     'claim-idempotency-byte-exact' => 'CAST(claims.IDEMPOTENCY_KEY AS BINARY) <> CAST(f.IDEMPOTENCY_KEY AS BINARY)',
@@ -274,6 +274,13 @@ $nullSafeSqlFragments = [
     'R-rectifier-uuid-byte-exact' => 'CAST(rr.UUID_FACTURA_RECTIFICATIVA AS BINARY) <> CAST(r.UUID_FACTURA AS BINARY)',
     'R-parent-uuid-byte-exact' => 'CAST(rr.UUID_FACTURA_RECTIFICADA AS BINARY) <> CAST(original.UUID_FACTURA AS BINARY)',
     'R-parent-relation-uuid-byte-exact' => 'CAST(fr.UUID_FACTURA AS BINARY) = CAST(original.UUID_FACTURA AS BINARY)',
+    'R-status-byte-exact' => "CAST(COALESCE(r.ESTAT_FACTURA, '') AS BINARY) <> CAST('HISTORICAL' AS BINARY)",
+    'R-channel-byte-exact' => "CAST(COALESCE(r.SOURCE_CHANNEL, '') AS BINARY) <> CAST('MIGRACIO' AS BINARY)",
+    'R-original-status-byte-exact' => "CAST(COALESCE(original.ESTAT_FACTURA,'') AS BINARY) <> CAST('HISTORICAL' AS BINARY)",
+    'R-original-channel-byte-exact' => "CAST(COALESCE(original.SOURCE_CHANNEL,'') AS BINARY) <> CAST('MIGRACIO' AS BINARY)",
+    'R-original-aeat-byte-exact' => "CAST(COALESCE(original.ESTAT_AEAT,'') AS BINARY) <> CAST('NO_VERIFACTU' AS BINARY)",
+    'R-original-series-byte-exact' => "CAST(COALESCE(original.TIPUS_SERIE,'') AS BINARY) NOT IN",
+    'target-aeat-byte-exact' => "CAST(COALESCE(f.ESTAT_AEAT, '') AS BINARY) <> CAST('NO_VERIFACTU' AS BINARY)",
     'relation-claim-uuid-byte-exact' => 'CAST(fr.UUID_FACTURA AS BINARY) = CAST(claims.UUID_FACTURA AS BINARY)',
 ];
 foreach ($nullSafeSqlFragments as $label => $fragment) {
