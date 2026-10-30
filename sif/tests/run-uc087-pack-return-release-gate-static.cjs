@@ -38,11 +38,37 @@ check('endpoint bounds body before OFF response', endpoint.indexOf('$maxBodyByte
   < endpoint.indexOf(gate) && endpoint.indexOf('strlen($raw) > $maxBodyBytes') < endpoint.indexOf(gate));
 check('HMAC + PAYMENT_CHANNEL required',
   endpoint.includes('InternalApiAuthenticator') && endpoint.includes("'PAYMENT_CHANNEL'"));
-check('handoff only after canonical intent validation',
-  handoff.indexOf('PayPackReturnContext::remember(') > handoff.indexOf('$packContractValid =')
-  && handoff.includes("getenv('SIF_REDSYS_PACK_RETURN_READ_ENABLED') === '1'"));
-check('same return URL for both bank results',
-  handoff.includes('$urlOK = $returnUrl;') && handoff.includes('$urlKO = $returnUrl;'));
+// The read-only return flag must guard the exact PACK session handoff.
+// An occurrence elsewhere in this source does not protect remember().
+const returnGate = [
+  "if (getenv('SIF_REDSYS_PACK_RETURN_READ_ENABLED') === '1'",
+  '    && $hasPackIntent && $packBillingConfirmation !== null) {',
+].join('\n');
+const returnGuarded = source => {
+  const validatedAt = source.indexOf('PackIntentResponseGuard::canonicalOrder(');
+  const guardAt = source.indexOf(returnGate);
+  const rememberAt = source.indexOf('PayPackReturnContext::remember(');
+  const block = guardAt >= 0 && rememberAt > guardAt
+    ? source.slice(guardAt, rememberAt) : '';
+  return validatedAt >= 0 && validatedAt < guardAt && guardAt < rememberAt
+    && block.includes("require_once __DIR__ . '/inc/PayPackReturnContext.php';")
+    && block.includes('$packReturnView =');
+};
+check('optional PACK return is guarded after canonical SIF intent validation',
+  returnGuarded(handoff));
+check('removing the PACK read-return flag would fail the gate',
+  !returnGuarded(handoff.replace(returnGate,
+    'if ($hasPackIntent && $packBillingConfirmation !== null) {')));
+const samePackReturnUrls = source => {
+  const at = source.indexOf('$packStatusReturnUrl = PrismaPayUrls::url(');
+  const block = at >= 0 ? source.slice(at, at + 380) : '';
+  return block.includes('$urlOK = $packStatusReturnUrl;')
+    && block.includes('$urlKO = $packStatusReturnUrl;');
+};
+check('same return URL for both bank results', samePackReturnUrls(handoff));
+check('divergent bank return URLs would fail the gate',
+  !samePackReturnUrls(handoff.replace('$urlKO = $packStatusReturnUrl;',
+    '$urlKO = $differentReturnUrl;')));
 check('only one opaque selector survives bank query',
   policy.includes("'respostaPagamentPack.php'") && policy.includes("count($views) === 1")
   && policy.includes("'view=' . $views[0]") && policy.includes("$method === 'POST' || $query !== $allowed"));
