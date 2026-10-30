@@ -88,6 +88,16 @@ final class HistoricalInvoiceMigrationPreflight
         if (!is_array($rows)) {
             throw SifException::unavailable('Historical number lookup result was not available');
         }
+        // With ERRMODE_SILENT an empty or partial fetch is not evidence of
+        // absence unless the driver reports a successful SQLSTATE.
+        try {
+            $sqlState = $stmt->errorCode();
+        } catch (\Throwable) {
+            throw SifException::unavailable('Historical number read status unavailable');
+        }
+        if ($sqlState !== '00000') {
+            throw SifException::unavailable('Historical number collision read failed');
+        }
         return $rows;
     }
 
