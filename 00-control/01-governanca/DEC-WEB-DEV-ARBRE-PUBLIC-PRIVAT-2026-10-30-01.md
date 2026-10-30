@@ -113,3 +113,10 @@ el compilador retirat.
 - **VERIFICAT WEB-DEV:** no.
 - **DESPLEGAT:** no.
 - **GO/NO-GO:** NO-GO de FTP, canvi de vhost i activació fins que hi hagi paquet WEB complet i validat. No toca SIF-DEV ja configurat.
+
+
+La prova concurrent posterior `b14d89297` s'integra per fast-forward; el seu
+contingut de prototip queda preservat al mateix patch. Es manté l'ordre
+`php web/tests/real-public-entrypoint-no-db.php` com a alias de la suite canònica
+`public-runtime-paths-no-db.php` de 31 casos; no es recupera el compilador ni el
+bootstrap superats. Així es conserva el nou cridador sense una segona implementació.
