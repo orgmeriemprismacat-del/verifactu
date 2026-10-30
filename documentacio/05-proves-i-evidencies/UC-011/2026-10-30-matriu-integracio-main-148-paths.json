@@ -1,0 +1,919 @@
+{
+  "uc": "UC-011",
+  "date": "2026-10-30",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "source_pr": 870,
+  "main_sha": "25d45eeb2ac412a3871e9df3c0c547c65ac31360",
+  "owner_sha": "c387dcf33680679e775fda08487c46cace059bc7",
+  "structure_pr": 1410,
+  "structure_head": "76061595d66387fed6041427ac7b5bb67ebd7620",
+  "contract": "UC011-MAIN-INTEGRATION-MATRIX-V1",
+  "sha_based": true,
+  "github_recursive_trees_not_truncated": true,
+  "changed_paths": 148,
+  "counts": {
+    "owner_only": 126,
+    "both_different": 21,
+    "same_as_main": 1,
+    "owner_deleted": 0
+  },
+  "merge_authorized": false,
+  "merge_ready": false,
+  "integration_rules": [
+    "OWNER_ONLY paths are candidates, not automatically verified executable units",
+    "BOTH_DIFFERENT must reconcile API and runtime dependencies against main",
+    "SAME_AS_MAIN must not be overwritten or recopied",
+    "Never copy #1410 schema/ledger/claims into this owner tree without its explicit SHA pin",
+    "No DB/FTP/import/AEAT or merge side effects"
+  ],
+  "files": [
+    {
+      "path": "00-control/01-governanca/EXEC-UC011-COBRAMENT-UNKNOWN-2026-10-29-05.md",
+      "status": "OWNER_ONLY",
+      "owner_sha": "22735a3796230d4a5f82931e9a08fa85020c7d8f",
+      "main_sha": null
+    },
+    {
+      "path": "00-control/01-governanca/EXEC-UC011-CUSTODIA-ORIGINAL-2026-10-29-04.md",
+      "status": "OWNER_ONLY",
+      "owner_sha": "343461fdca703644f4f6b05e3b9642c8658299af",
+      "main_sha": null
+    },
+    {
+      "path": "00-control/01-governanca/EXEC-UC011-DECIMAL-IDEMPOTENCY-2026-10-29-03.md",
+      "status": "OWNER_ONLY",
+      "owner_sha": "6ee9159880beacc045dda497275570cc3aef1ed9",
+      "main_sha": null
+    },
+    {
+      "path": "00-control/01-governanca/EXEC-UC011-HISTORIC-ECONOMIC-2026-10-29-01.md",
+      "status": "OWNER_ONLY",
+      "owner_sha": "8ad0732b56a08f6ef55793b1ce76df560739acd4",
+      "main_sha": null
+    },
+    {
+      "path": "00-control/01-governanca/EXEC-UC011-RECTIFICATIVES-2026-10-29-02.md",
+      "status": "OWNER_ONLY",
+      "owner_sha": "e29868e8617af2a7e81ef8d61acc5dd99d7b4bab",
+      "main_sha": null
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "status": "BOTH_DIFFERENT",
+      "owner_sha": "38b2670498f940c71b90ffe07f7444905b2efd25",
+      "main_sha": "55e3cb94f295d8803eefe744e0aef2e68dbb55be"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-011/04-conciliacio-offline-desti-sif-2026-10-29.md",
+      "status": "OWNER_ONLY",
+      "owner_sha": "5a44dbd9610345cf2a958c7af84a9597dd29f40e",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-011/05-conciliacio-real-dumps-2026-10-29.md",
+      "status": "OWNER_ONLY",
+      "owner_sha": "bd99184872f3686d5d03bfc65cf177cc185755fd",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-011/06-reconstruccio-historic-economic-alumne-2026-10-29.md",
+      "status": "OWNER_ONLY",
+      "owner_sha": "04d316ab8459582de731e5f6ee9ad2b047fa3398",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-011/07-auditoria-renumeracions-aprovades-2026-10-29.md",
+      "status": "OWNER_ONLY",
+      "owner_sha": "d77ad612817f55f84b8f27725cec65c92c147d98",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-011/08-rectificatives-lineage-pagament-alias-2026-10-29.md",
+      "status": "OWNER_ONLY",
+      "owner_sha": "62df52ac49f4878343d9d5473865304dc803958a",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-011/09-auditoria-precisio-decimal-handoff-2026-10-29.md",
+      "status": "OWNER_ONLY",
+      "owner_sha": "ab300aecffb06b4aa4e10f601b57443b330acbff",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-011/10-preflight-claims-entrades-cli-2026-10-29.md",
+      "status": "OWNER_ONLY",
+      "owner_sha": "8c356ba0a0b7814d08a2ab440eee26b587eb2c1b",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-011/11-errors-silenciosos-pdo-i-proves-2026-10-29.md",
+      "status": "OWNER_ONLY",
+      "owner_sha": "7a81c7430c03916068efdf308aa7d303391bc4df",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-011/12-r-lineage-multiples-originals-2026-10-29.md",
+      "status": "OWNER_ONLY",
+      "owner_sha": "da52948cf54e333bf78dbe8f265f2d1919ce2336",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-011/13-colisions-numeracio-origen-linies-2026-10-29.md",
+      "status": "OWNER_ONLY",
+      "owner_sha": "25655c6c957c2d7c1f0ba9b9a9e36a8fa6aaad36",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-011/14-custodia-originals-no-falsos-pdf-2026-10-29.md",
+      "status": "OWNER_ONLY",
+      "owner_sha": "69a6063111abc748d7959421ec81996a64446f74",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-011/15-no-inferir-cobraments-i-conflictes-aeat-2026-10-29.md",
+      "status": "OWNER_ONLY",
+      "owner_sha": "97bf829ceb10ad9d5529b1d39eec31a6aea8ab22",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-011/16-rectificatives-multi-original-i-rollback-2026-10-29.md",
+      "status": "OWNER_ONLY",
+      "owner_sha": "518834e1934f44cc3b271b9f3f3b5de16132e283",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-011/17-integritat-transaccional-i-regressions-2026-10-29.md",
+      "status": "OWNER_ONLY",
+      "owner_sha": "f5632ae88b83c3515d3ceffe24364b0925f14d7e",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-011/18-privadesa-manifests-preview-2026-10-29.md",
+      "status": "OWNER_ONLY",
+      "owner_sha": "4a7423e2272551813cc9a256f44cc2e2d72891e0",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-011/19-coincidencia-tecnica-amb-evidencia-completa-2026-10-29.md",
+      "status": "OWNER_ONLY",
+      "owner_sha": "9f56bc962291e4cdc5e93eb3fc0542b28f9d38a3",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-011/20-conservacio-global-assignacions-historic-2026-10-29.md",
+      "status": "OWNER_ONLY",
+      "owner_sha": "1cadbf16f63694a440f6d46caf898e39761ce895",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-011/21-rutes-privades-lots-historic-2026-10-29.md",
+      "status": "OWNER_ONLY",
+      "owner_sha": "5ddd9b89ae80913eabe605e5679b4ec332b6bc77",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-011/22-publicacio-atomica-lots-immutables-2026-10-29.md",
+      "status": "OWNER_ONLY",
+      "owner_sha": "0df758021bd3a6c99f1b7acc647f936c3d82c3f0",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-011/23-represa-lots-amb-procedencia-i-flock-2026-10-29.md",
+      "status": "OWNER_ONLY",
+      "owner_sha": "78524df53f967f658515a769da20eb3b687daf31",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-011/24-manifest-de-lots-consistent-i-regressions-2026-10-29.md",
+      "status": "OWNER_ONLY",
+      "owner_sha": "69ffa5fb46464e20ef641a6b2b235a944a7a4404",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-011/25-preflight-unicitat-global-inscripcions-2026-10-29.md",
+      "status": "OWNER_ONLY",
+      "owner_sha": "e89868dca510fcb9f80b4ded780458865943b90a",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-011/26-canonicalitzacio-ids-vincle-historic-2026-10-29.md",
+      "status": "OWNER_ONLY",
+      "owner_sha": "7d27e8d2ea0b2e9db6e676efe8c00386b787d16d",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-011/27-validacio-registres-jsonl-2026-10-30.md",
+      "status": "OWNER_ONLY",
+      "owner_sha": "f389af6bc6700f2771282925364153e38da3b2e7",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-011/28-execucio-integral-reconstruccio-economica-2026-10-30.md",
+      "status": "OWNER_ONLY",
+      "owner_sha": "5a3f65411edc516b68c72246871bff9f9ddae8e5",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-011/29-guard-compartit-fonts-privades-cli-2026-10-30.md",
+      "status": "OWNER_ONLY",
+      "owner_sha": "976e62182339e9844dc537e5bd117ee8299ff28d",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-011/30-count-sql-estricte-i-silent-pdo-2026-10-30.md",
+      "status": "OWNER_ONLY",
+      "owner_sha": "53b311a1f4516af6e996876ce84a6bb2b8c33b2e",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-011/31-paquets-revisio-fonts-privades-pinned-2026-10-30.md",
+      "status": "OWNER_ONLY",
+      "owner_sha": "7485e09a1b424332d2b698f14f3c67c2a85e9ff5",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-011/README.md",
+      "status": "OWNER_ONLY",
+      "owner_sha": "e6e7e01346fafac3b08f355ece8103bf1bd89641",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-011/evidencies-2026-10-14.json",
+      "status": "OWNER_ONLY",
+      "owner_sha": "1924325540c833c16260579909366a21b202f5dc",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-011/proves-2026-10-14.log",
+      "status": "OWNER_ONLY",
+      "owner_sha": "99b0759544b755d0bc612e527a751fdbbfdaecb4",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-011/2026-10-29-73-verified-php-tests.json",
+      "status": "OWNER_ONLY",
+      "owner_sha": "fc55b1dcafe56e78e4126928d0233ec3fedbc530",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-011/2026-10-29-batch-manifest-consistency-69-php-checks.json",
+      "status": "OWNER_ONLY",
+      "owner_sha": "751172539468233f9673162ec87119382b2e6a4c",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-011/2026-10-29-batch-pair-70-php-checks.json",
+      "status": "OWNER_ONLY",
+      "owner_sha": "da032694fcf9e0e4f3226b0a6a0f86cb6fd36073",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-011/2026-10-29-claims-cli-local-proves.json",
+      "status": "OWNER_ONLY",
+      "owner_sha": "b458b14382b4161b3147bb31ec7bc3035c033549",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-011/2026-10-29-custody-and-r-boundaries.json",
+      "status": "OWNER_ONLY",
+      "owner_sha": "497649039d17ae80674c78757ff02f84f698dcd4",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-011/2026-10-29-economic-history-offline.json",
+      "status": "OWNER_ONLY",
+      "owner_sha": "4d4ea646f94a4915df1e57c5fbf210c0b16277ba",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-011/2026-10-29-exact-decimal-proof.json",
+      "status": "OWNER_ONLY",
+      "owner_sha": "600b6f7c4d418c531368213a23188c210b43c8d1",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-011/2026-10-29-historical-payment-internal-match.json",
+      "status": "OWNER_ONLY",
+      "owner_sha": "939f39f52959d06af7f915a45efdc92090a457fd",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-011/2026-10-29-number-origin-line-proof.json",
+      "status": "OWNER_ONLY",
+      "owner_sha": "51970a3ef8b99563ee4bd193ecb2eb78811c5f77",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-011/2026-10-29-private-atomic-publisher-40-php-checks.json",
+      "status": "OWNER_ONLY",
+      "owner_sha": "c05ce1770fc3eeba2037351b510747be8c7b9d17",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-011/2026-10-29-private-preview-26-php-checks.json",
+      "status": "OWNER_ONLY",
+      "owner_sha": "54d133903fe8817ba5941b64e9a4fb6aee812705",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-011/2026-10-29-r-multi-originals-offline.json",
+      "status": "OWNER_ONLY",
+      "owner_sha": "2c17ff9ee905e31cf13ef6797ba7b52d6089e4af",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-011/2026-10-29-r-multi-parent-44-tests.json",
+      "status": "OWNER_ONLY",
+      "owner_sha": "48240a16d5a9ad9021c8e919b547031a113450b2",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-011/2026-10-29-sif-line-source-snapshot-proof.json",
+      "status": "OWNER_ONLY",
+      "owner_sha": "09cb7978ed8bcf008b3963d3c7c4f4e77a92766a",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-011/2026-10-29-snapshot-summary.json",
+      "status": "OWNER_ONLY",
+      "owner_sha": "0afe8c5d648d07bc02cef8ee6ba6e10d1af5fd9a",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-011/2026-10-29-source-id-normalization-66-checks.json",
+      "status": "OWNER_ONLY",
+      "owner_sha": "714568733500125e1d19e1c5cfe21d53bf2e8fc6",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-011/2026-10-29-student-source-preflight-17-php-checks.json",
+      "status": "OWNER_ONLY",
+      "owner_sha": "2963331fb60d619a5ca968776add724c928dc669",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-011/2026-10-30-jsonl-record-integrity-99-php-checks.json",
+      "status": "OWNER_ONLY",
+      "owner_sha": "39ee1e11f2828dc26b835db93893a24b0502aa58",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-011/2026-10-30-private-input-guard-php-python.json",
+      "status": "OWNER_ONLY",
+      "owner_sha": "9a2943265a6582d747817f0cf6966ff17c46ced0",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-011/2026-10-30-private-review-bundle-source-integrity-37.json",
+      "status": "OWNER_ONLY",
+      "owner_sha": "cba3b6aa589639734a1acdbf1f9af789437de5b9",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-011/2026-10-30-strict-sql-count-63-php-checks.json",
+      "status": "OWNER_ONLY",
+      "owner_sha": "ef8d56b535b9a73885eba4d5db6fc5f2dfa44c48",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-011/2026-10-30-strict-sql-trial-53-cli-tests.json",
+      "status": "OWNER_ONLY",
+      "owner_sha": "d8d175c5cde39ed85060ffa71a20312ece9103f8",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-011/2026-10-30-student-economy-full-batch-29.log",
+      "status": "OWNER_ONLY",
+      "owner_sha": "f5752487f3cf548b1c7c31cbbbe73246dc27119c",
+      "main_sha": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-011/2026-10-30-student-economy-full-batch-29x3.json",
+      "status": "OWNER_ONLY",
+      "owner_sha": "fe83a80503e726b6a2b2bcfb7063f6a56b917027",
+      "main_sha": null
+    },
+    {
+      "path": "gestio/database/diagnostics/2026_10_29_uc011_legacy_csv_readonly.sql",
+      "status": "OWNER_ONLY",
+      "owner_sha": "de59f1a30fe2ebaf60d1e6bd3ea47ef7f0d6a154",
+      "main_sha": null
+    },
+    {
+      "path": "gestio/database/diagnostics/2026_10_29_uc011_r_candidate_sources_readonly.sql",
+      "status": "OWNER_ONLY",
+      "owner_sha": "4081a9983ea3c73842a85de8cc515813b6172a4e",
+      "main_sha": null
+    },
+    {
+      "path": "gestio/database/diagnostics/2026_10_29_uc011_student_history_source_readonly.sql",
+      "status": "OWNER_ONLY",
+      "owner_sha": "0fa76834182bacfdc94834d4b4b1bf1fea3ffde8",
+      "main_sha": null
+    },
+    {
+      "path": "scripts/migration/build_uc011_r_review_bundle.py",
+      "status": "OWNER_ONLY",
+      "owner_sha": "d89cfd061be08b7572d330131a50571d5e024da0",
+      "main_sha": null
+    },
+    {
+      "path": "scripts/migration/build_uc011_target_review_bundle.py",
+      "status": "OWNER_ONLY",
+      "owner_sha": "5566091502c00075277287cd51689d6bb2e20c2b",
+      "main_sha": null
+    },
+    {
+      "path": "scripts/migration/tests/test_build_uc011_r_review_bundle.py",
+      "status": "OWNER_ONLY",
+      "owner_sha": "35362f70372fed800dbdf23c689ab9fe3c25b4ea",
+      "main_sha": null
+    },
+    {
+      "path": "scripts/migration/tests/test_build_uc011_target_review_bundle.py",
+      "status": "OWNER_ONLY",
+      "owner_sha": "0df4ec8b72ec6ee9354144dee0a460d450cdda54",
+      "main_sha": null
+    },
+    {
+      "path": "scripts/migration/tests/test_uc011_direct_cli_negative.py",
+      "status": "OWNER_ONLY",
+      "owner_sha": "c6f2d5622e1b06232a6f67c0715b1b48dea1accb",
+      "main_sha": null
+    },
+    {
+      "path": "scripts/migration/tests/test_uc011_private_input_common_cli.py",
+      "status": "OWNER_ONLY",
+      "owner_sha": "e32fa82f9b02d217c667b7465e9f20775c0550ad",
+      "main_sha": null
+    },
+    {
+      "path": "scripts/migration/tests/test_uc011_review_bundle_private_snapshot.py",
+      "status": "OWNER_ONLY",
+      "owner_sha": "5f0905566913e6006c3d40bf996942246f76f47d",
+      "main_sha": null
+    },
+    {
+      "path": "scripts/migration/tests/test_uc011_review_gate.py",
+      "status": "OWNER_ONLY",
+      "owner_sha": "2d05f913265c7b0e93ffcbb146ff6f0651c110ad",
+      "main_sha": null
+    },
+    {
+      "path": "scripts/migration/tests/test_uc011_trial_manifest_guard.py",
+      "status": "OWNER_ONLY",
+      "owner_sha": "cf2cb4a2c50d35601070fb44e3bbdd8ff4d64651",
+      "main_sha": null
+    },
+    {
+      "path": "scripts/migration/tests/test_uc011_trial_strict_count_integration.py",
+      "status": "OWNER_ONLY",
+      "owner_sha": "4f931d2eea5d17cffe0d51d9bebce2a44b784b50",
+      "main_sha": null
+    },
+    {
+      "path": "scripts/migration/uc011_review_gate.py",
+      "status": "OWNER_ONLY",
+      "owner_sha": "b63c6066ad8965b817e85a0cf87524176f318933",
+      "main_sha": null
+    },
+    {
+      "path": "sif/database/diagnostics/2026_10_29_uc011_historical_collection_evidence_readonly.sql",
+      "status": "OWNER_ONLY",
+      "owner_sha": "ab5ef010d8ada8a993268134f4aa053aada5d3fb",
+      "main_sha": null
+    },
+    {
+      "path": "sif/database/diagnostics/2026_10_29_uc011_historical_line_source_consistency_readonly.sql",
+      "status": "OWNER_ONLY",
+      "owner_sha": "ea2799b0baa7397684c217f481fd812f6fce51f4",
+      "main_sha": null
+    },
+    {
+      "path": "sif/database/diagnostics/2026_10_29_uc011_history_lifecycle_review_only.sql",
+      "status": "OWNER_ONLY",
+      "owner_sha": "159e1a27331a4dfaed49dd9f6eb00bc450388efe",
+      "main_sha": null
+    },
+    {
+      "path": "sif/database/diagnostics/2026_10_29_uc011_r_candidate_originals_readonly.sql",
+      "status": "OWNER_ONLY",
+      "owner_sha": "336a175a58c6b6ae6dd6c586be3d25598c6dd633",
+      "main_sha": null
+    },
+    {
+      "path": "sif/database/diagnostics/2026_10_29_uc011_r_existing_lineage_readonly.sql",
+      "status": "OWNER_ONLY",
+      "owner_sha": "f3cbb1f54986ad9390db3564ba0fdfefe8a099e7",
+      "main_sha": null
+    },
+    {
+      "path": "sif/database/diagnostics/2026_10_29_uc011_sif_claims_csv_readonly.sql",
+      "status": "OWNER_ONLY",
+      "owner_sha": "ef5f40939edeb7f78054603537dd0e219bc31f9c",
+      "main_sha": null
+    },
+    {
+      "path": "sif/database/diagnostics/2026_10_29_uc011_sif_invoice_csv_readonly.sql",
+      "status": "OWNER_ONLY",
+      "owner_sha": "0309be9bd4d143a3be0185c156e6c41e39c6daf2",
+      "main_sha": null
+    },
+    {
+      "path": "sif/database/diagnostics/2026_10_29_uc011_sif_relations_csv_readonly.sql",
+      "status": "OWNER_ONLY",
+      "owner_sha": "d1d436241f1c8547aef6669e499c54b64894687e",
+      "main_sha": null
+    },
+    {
+      "path": "sif/database/diagnostics/2026_10_29_uc011_student_history_sif_readonly.sql",
+      "status": "OWNER_ONLY",
+      "owner_sha": "eeb645d1d965f6e747925f4843930f07d7c55803",
+      "main_sha": null
+    },
+    {
+      "path": "sif/scripts/preview-historical-invoice-migration.php",
+      "status": "BOTH_DIFFERENT",
+      "owner_sha": "56be8e3820377270dc169c411f996b48e6ae7552",
+      "main_sha": "73d81937fa2bc42e69bcb0158a9a3fc9fecb87fa"
+    },
+    {
+      "path": "sif/scripts/preview-uc011-rectification-candidates.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "4ec4f96aa067c15aca65f012a2810728c6c920b7",
+      "main_sha": null
+    },
+    {
+      "path": "sif/scripts/preview-uc011-target-reconciliation.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "d773ffbe860af8d1f07f1b70b1376b1cc7416fd8",
+      "main_sha": null
+    },
+    {
+      "path": "sif/scripts/process-historical-invoice-migration.php",
+      "status": "BOTH_DIFFERENT",
+      "owner_sha": "529eb12ace74d50a3de92ac9c2479f3544a8370b",
+      "main_sha": "6b3f9285f2058152ee1b17c8d63eca98060d0ffc"
+    },
+    {
+      "path": "sif/scripts/rebuild-uc011-student-economic-history.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "32b70cfc1e6372a4118ad9eb313b15bedd6ae79d",
+      "main_sha": null
+    },
+    {
+      "path": "sif/scripts/uc011-historical-dev-trial.php",
+      "status": "BOTH_DIFFERENT",
+      "owner_sha": "425bcc8c33aea6057e51b98167a0248174c7d3c9",
+      "main_sha": "fc8b8e4cc7d1d6f3ad7aeb75273b9db9deeab575"
+    },
+    {
+      "path": "sif/src/Database/TransactionRunner.php",
+      "status": "SAME_AS_MAIN",
+      "owner_sha": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9",
+      "main_sha": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9"
+    },
+    {
+      "path": "sif/src/Repository/HistoricalInvoiceLegacyCoverageRepository.php",
+      "status": "BOTH_DIFFERENT",
+      "owner_sha": "2d89ead1df3b64d68a693a2f551cff8c6e61584a",
+      "main_sha": "d3bd6c0b0a4c5cf56b4392e42ee84025c373d395"
+    },
+    {
+      "path": "sif/src/Repository/HistoricalInvoiceMigrationRepository.php",
+      "status": "BOTH_DIFFERENT",
+      "owner_sha": "b5b3f9b9b6547e229234e8462aa7eae193ccfee1",
+      "main_sha": "4574e30f86b6e7d62256d9fe0a1df2502b340951"
+    },
+    {
+      "path": "sif/src/Repository/HistoricalInvoiceRectificationLinkRepository.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "980ac340201bf2bd228f84829aa4950bf0be62ff",
+      "main_sha": null
+    },
+    {
+      "path": "sif/src/Service/HistoricalInvoiceDecimal.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "b01628d86046d2e336be64bc8958e0aabe202486",
+      "main_sha": null
+    },
+    {
+      "path": "sif/src/Service/HistoricalInvoiceDocumentCustodyService.php",
+      "status": "BOTH_DIFFERENT",
+      "owner_sha": "b905ee09f0a48980ee25999a7cda70626f00f616",
+      "main_sha": "bdb3191756150679592c23111bd81b90d55d3957"
+    },
+    {
+      "path": "sif/src/Service/HistoricalInvoiceLegacyBatchIndex.php",
+      "status": "BOTH_DIFFERENT",
+      "owner_sha": "b6203a5043115a336daf7ba201533705eb1a967f",
+      "main_sha": "37d07dda6d95a98b81da08c93fac7cb4e2b738cb"
+    },
+    {
+      "path": "sif/src/Service/HistoricalInvoiceLegacyCoveragePreflight.php",
+      "status": "BOTH_DIFFERENT",
+      "owner_sha": "3dac92e932abc4332dcb971adc70961e3bdb713d",
+      "main_sha": "220bbc054336b73483418617940f4cfccf70b803"
+    },
+    {
+      "path": "sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php",
+      "status": "BOTH_DIFFERENT",
+      "owner_sha": "03806a9fbbbe39d4e3322fe298183fba2abcc185",
+      "main_sha": "147154682ec69a02520f5d97c1b326f00d1e5d02"
+    },
+    {
+      "path": "sif/src/Service/HistoricalInvoiceMigrationPreflight.php",
+      "status": "BOTH_DIFFERENT",
+      "owner_sha": "6dc04a9e589334e25a1d957dc067a09eba811ccc",
+      "main_sha": "f80c82fe43e58da3990c5c9effad48803c6d729d"
+    },
+    {
+      "path": "sif/src/Service/HistoricalInvoiceMigrationService.php",
+      "status": "BOTH_DIFFERENT",
+      "owner_sha": "735e318361567900ad8dde0843377a92fa7450cd",
+      "main_sha": "8d9ded97c521cac6bae2c5a22d17795098009fe0"
+    },
+    {
+      "path": "sif/src/Service/HistoricalInvoicePayloadBuilder.php",
+      "status": "BOTH_DIFFERENT",
+      "owner_sha": "841dbc672b912e6c141b4aae5297589f61bd8057",
+      "main_sha": "6b1bd0c34ee777359ee535f1e4ccf4bbf349a085"
+    },
+    {
+      "path": "sif/src/Service/HistoricalInvoicePreviewSummary.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "156c58cd68fc8712849a741cf2d5e4f50fb2cd51",
+      "main_sha": null
+    },
+    {
+      "path": "sif/src/Service/HistoricalInvoicePrivateInputGuard.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "94a97f8c3327d3b36b03c990e9025f2c354d05b4",
+      "main_sha": null
+    },
+    {
+      "path": "sif/src/Service/HistoricalInvoiceStrictCount.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "5be9e63b50c77a6c9370106f71966241fb75bfc5",
+      "main_sha": null
+    },
+    {
+      "path": "sif/src/Service/HistoricalInvoiceTargetReconciliationIndex.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "82f6deecc5dc16f6c85af2eb92430033e3d2ad28",
+      "main_sha": null
+    },
+    {
+      "path": "sif/src/Service/HistoricalRectificationCandidateIndex.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "651c21c31accfe0e5b41934cc0744371b70dd653",
+      "main_sha": null
+    },
+    {
+      "path": "sif/src/Service/HistoricalRectificationEvidence.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "8fb1f021e3195576bd5f3db4ac61cbbab1dd8b9a",
+      "main_sha": null
+    },
+    {
+      "path": "sif/src/Service/HistoricalStudentEconomicReconstructor.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "485925c91f23a1950329cb011671edbc3479b1f8",
+      "main_sha": null
+    },
+    {
+      "path": "sif/src/Service/HistoricalStudentHistorySourcePreflight.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "9e4a0b9cd2cb136bdca6784432dc10acf4565112",
+      "main_sha": null
+    },
+    {
+      "path": "sif/src/Service/HistoricalStudentPrivateAtomicPublisher.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "e54f0f20f60943f54a7be8461fae0f904aefffa3",
+      "main_sha": null
+    },
+    {
+      "path": "sif/src/Service/HistoricalStudentPrivateBatchPairPublisher.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "c5ad1168b513a511932c1fcee9dc973b2646c214",
+      "main_sha": null
+    },
+    {
+      "path": "sif/tests/Integration/HistoricalInvoiceDocumentCustodyServiceTest.php",
+      "status": "BOTH_DIFFERENT",
+      "owner_sha": "cc8c2ee0c6cc79f10e4bb8a062137d46448c1969",
+      "main_sha": "f26bfce17b19310167969cf5e9c1f43aa3664b37"
+    },
+    {
+      "path": "sif/tests/Integration/HistoricalInvoiceLegacyIdentityTest.php",
+      "status": "BOTH_DIFFERENT",
+      "owner_sha": "08da7cc87b4ead25aca709e4d26ea5bad5ece27c",
+      "main_sha": "527ebd7ada2bce17cf569950c25942279a9be1a6"
+    },
+    {
+      "path": "sif/tests/Integration/HistoricalInvoiceMigrationGovernanceTest.php",
+      "status": "BOTH_DIFFERENT",
+      "owner_sha": "58e8f0db1297f0a7f8e0b421eba9a3e5351d8e2a",
+      "main_sha": "6ee9f3c9cf3c8a60d2e38104851839b3c07c63fd"
+    },
+    {
+      "path": "sif/tests/Integration/HistoricalInvoiceMigrationPreviewScriptTest.php",
+      "status": "BOTH_DIFFERENT",
+      "owner_sha": "d231b440fcfeb8d0b95cfe1891bb3d9086e9a7ca",
+      "main_sha": "bcdacb2ebe70144804c1e670397839b1ef756ef0"
+    },
+    {
+      "path": "sif/tests/Integration/HistoricalInvoiceMigrationServiceTest.php",
+      "status": "BOTH_DIFFERENT",
+      "owner_sha": "dcf91be8f56ebd684ee64418c4a1244ef37bc872",
+      "main_sha": "90944733b0e5861fff619eee9b3acaca8988ebe1"
+    },
+    {
+      "path": "sif/tests/Unit/HistoricalInvoiceLegacyBatchIndexTest.php",
+      "status": "BOTH_DIFFERENT",
+      "owner_sha": "3a367faafa154fd365ddce999b8d8b67b3dbca2a",
+      "main_sha": "eef82e18f23e09e8bc06c89a51b9f08162e67d23"
+    },
+    {
+      "path": "sif/tests/Unit/HistoricalInvoiceLegacyPayloadAdapterTest.php",
+      "status": "BOTH_DIFFERENT",
+      "owner_sha": "91f7bab6ce0b5b94044650d3b9422ef48f487376",
+      "main_sha": "7b2a757341d8f487ae76071f708047adfbdc2e59"
+    },
+    {
+      "path": "sif/tests/Unit/HistoricalInvoicePayloadBuilderTest.php",
+      "status": "BOTH_DIFFERENT",
+      "owner_sha": "1917637b3ae685c3c84552a10d95fa44e5decea4",
+      "main_sha": "19ddc1fb15afda9a284e78541df57cd76b1df03d"
+    },
+    {
+      "path": "sif/tests/Unit/HistoricalInvoicePreviewSummaryTest.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "7ac80b4766176815fe437270f9e9555e09536639",
+      "main_sha": null
+    },
+    {
+      "path": "sif/tests/run-uc011-coverage-inspect-fake-pdo.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "69cea388c0088be11d8df69182ca19a3af8cbd30",
+      "main_sha": null
+    },
+    {
+      "path": "sif/tests/run-uc011-coverage-readiness-no-db.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "7f24aa83840c407ca127e986892b950f5a06c964",
+      "main_sha": null
+    },
+    {
+      "path": "sif/tests/run-uc011-custody-silent-sql-no-db.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "00be0244a1220b20ae4935ad74ffe63baaf922cb",
+      "main_sha": null
+    },
+    {
+      "path": "sif/tests/run-uc011-decimal-idempotency-no-db.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "7385debc716dbed9d435d1608ce8c6d41a6ccd44",
+      "main_sha": null
+    },
+    {
+      "path": "sif/tests/run-uc011-document-custody-boundary-no-db.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "35ad79767d81e7dd96421cf6490dd2d5c35c1a61",
+      "main_sha": null
+    },
+    {
+      "path": "sif/tests/run-uc011-exact-decimal-pure.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "e1fe4be57bfc65b745d8d33a2be4e120a28ccbb2",
+      "main_sha": null
+    },
+    {
+      "path": "sif/tests/run-uc011-identity-first-aliases-no-db.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "95e7cebdcf762e63b0e5357a2f64826ad95b80c0",
+      "main_sha": null
+    },
+    {
+      "path": "sif/tests/run-uc011-legacy-original-decimal-no-db.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "264a5d414a9032f41ad8a387057bfd35fccecb62",
+      "main_sha": null
+    },
+    {
+      "path": "sif/tests/run-uc011-line-source-provenance-no-db.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "5c6cdd78163e50e01dcf6916c06d9071f2af0463",
+      "main_sha": null
+    },
+    {
+      "path": "sif/tests/run-uc011-no-invented-payment-no-db.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "45ab2bdf52b050bbcaccbffcda7431f3741ec275",
+      "main_sha": null
+    },
+    {
+      "path": "sif/tests/run-uc011-number-preflight-collision-no-db.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "c9676c86388e302e6bf49499195cd4f9e4ef5531",
+      "main_sha": null
+    },
+    {
+      "path": "sif/tests/run-uc011-payload-boundaries.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "5375d1805e3cda3c2e7ca4ccef9f74914cc2abe6",
+      "main_sha": null
+    },
+    {
+      "path": "sif/tests/run-uc011-pdo-false-returns-no-db.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "c74fb55b115386513fe6d786d6b020b855bfa9d6",
+      "main_sha": null
+    },
+    {
+      "path": "sif/tests/run-uc011-preview-summary-no-db.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "9a56e43a90a6dc856af0a19e314ab8ad74db667c",
+      "main_sha": null
+    },
+    {
+      "path": "sif/tests/run-uc011-private-atomic-publisher-no-db.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "76f00149815015acd2d3dce0798acd41c277870e",
+      "main_sha": null
+    },
+    {
+      "path": "sif/tests/run-uc011-private-batch-pair-no-db.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "e74b0ad695565a3e7eee28bee2909c9f7e5e0d66",
+      "main_sha": null
+    },
+    {
+      "path": "sif/tests/run-uc011-private-input-paths-no-db.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "f81da779073ced86ca4a1102c85d8ca08bd2614d",
+      "main_sha": null
+    },
+    {
+      "path": "sif/tests/run-uc011-rectification-candidates-no-db.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "f09589e2f46f2a7b1c663d153a5de4b65a584588",
+      "main_sha": null
+    },
+    {
+      "path": "sif/tests/run-uc011-rectification-evidence-no-db.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "da9bb96ce9baa41990d21a2f3caab0fc551e7477",
+      "main_sha": null
+    },
+    {
+      "path": "sif/tests/run-uc011-rectification-evidence-pure.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "ab2e4e9fd7284c52e563f0045c21a22f1aebd0b5",
+      "main_sha": null
+    },
+    {
+      "path": "sif/tests/run-uc011-strict-count-no-db.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "39f97f528149d48bb722a2262f14977a4645d177",
+      "main_sha": null
+    },
+    {
+      "path": "sif/tests/run-uc011-student-economic-batch-no-db.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "b317caf3b762f16b42843877eff50a7e4e0ca861",
+      "main_sha": null
+    },
+    {
+      "path": "sif/tests/run-uc011-student-economic-history-no-db.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "140518c95af15a090caa83fdda2178c8acb5edb2",
+      "main_sha": null
+    },
+    {
+      "path": "sif/tests/run-uc011-student-economic-technical-match-no-db.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "89b7aa47628461b391836f102f8fce143199f5fb",
+      "main_sha": null
+    },
+    {
+      "path": "sif/tests/run-uc011-student-source-preflight-no-db.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "7baf52c0d854fdbfd648fff1af19e9464acdce23",
+      "main_sha": null
+    },
+    {
+      "path": "sif/tests/run-uc011-target-reconciliation-no-db.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "2cb6c629d77253b108ca9b0dd0db0fd9353ff142",
+      "main_sha": null
+    },
+    {
+      "path": "sif/tests/run-uc011-transaction-runner-no-db.php",
+      "status": "OWNER_ONLY",
+      "owner_sha": "92bed85bfb330cbbb9ac5126aadc3e3df842c56b",
+      "main_sha": null
+    }
+  ]
+}
