@@ -1,0 +1,113 @@
+{
+  "format": "PRISMA_UC011_C26_PHP_SQLSTATE_207_EVIDENCE_V1",
+  "date": "2026-10-30",
+  "scope": "UC-011 structural guards and no-DB regressions",
+  "status": "LOCAL_PHP_GREEN_FISCAL_NO_GO",
+  "execution_environment": {
+    "php": "8.4.24",
+    "mysql_server": false,
+    "pdo_mysql": false,
+    "docker": false,
+    "real_db_connections": 0,
+    "sql_writes": 0
+  },
+  "code": {
+    "structural_pr": 1410,
+    "structural_head": "0f7e10a99743b27567215b4638c6c358f2211268",
+    "integration_pr": 1432,
+    "integration_head": "ca48380b3df36713baac7a0ee0578b9c53030c6c",
+    "integration_base": "0f7e10a99743b27567215b4638c6c358f2211268",
+    "draft": true,
+    "github_mergeable_at_check": true,
+    "behind_structural": 0,
+    "overlay_changed_files": 7,
+    "main_merged": false
+  },
+  "source_blobs": {
+    "HistoricalInvoiceIdentityMigrationRecoveryGuard.php": "25ae8a19f36464bda91b9a0d252a5ffb917fd5ce",
+    "run-historical-identity-recovery-no-db.php": "e12eaa6939b69d9f7622dcd50ecd68afa3b9fc98",
+    "DirectTriggerMetadataVisibility.php": "90138723e70275938db8b43508291ec565868759",
+    "run-trigger-visibility-silent-sqlstate-no-db.php": "6ef0aaf1c84e509aeda1cd740225c8a254026424",
+    "run-uc011-coverage-readiness-no-db.php": "95afe1ede7b5aabb421d620535f721ecee95e2b4",
+    "run-uc011-coverage-inspect-fake-pdo.php": "87d41f9db1900d8fae9d4f74bcb5844f995108a1",
+    "run-uc011-coverage-silent-read-no-db.php": "786a7dfe234b99f7dd7b41d85613b359fca224d1"
+  },
+  "php_runtime": {
+    "suites": 5,
+    "passed": 207,
+    "failed": 0,
+    "readiness": {
+      "passed": 32,
+      "sha256_log": "4ad05a45f38066f3aa1383664081888138f1052682000760c4383bfc4a719ebe"
+    },
+    "fake_pdo": {
+      "passed": 50,
+      "sha256_log": "adc9f9afd8084008a219313a7cb027fe3b67293a3848c72d5e9563cb25f4922a"
+    },
+    "silent_reads": {
+      "passed": 56,
+      "arguments": [
+        "--require-assoc-ledger",
+        "--require-prepared-reads"
+      ],
+      "sha256_log": "4fa26138a1dcfc8caf7500d4edf99fec62fee58e8cfc844670d9f0642239345b"
+    },
+    "identity_recovery": {
+      "passed": 56,
+      "sha256_log": "eedb5b7f024b17d99bc1eb03547bc64492ea579baae2da9eec5a182597b47049"
+    },
+    "trigger_grants": {
+      "passed": 13,
+      "sha256_log": "d56219a3ba8258a746388a3805943e6dfcbb1a49a1f6431f89912f0c5c60375f"
+    }
+  },
+  "red_green": {
+    "grant_visibility": {
+      "pre_fix_green": 4,
+      "pre_fix_red": 9,
+      "post_fix_green": 13,
+      "post_fix_red": 0
+    },
+    "recovery_metadata": {
+      "pre_fix_green": 52,
+      "pre_fix_red": 1,
+      "post_fix_green": 56,
+      "post_fix_red": 0,
+      "negative_sql": "SELECT TABLE_TYPE,ENGINE FROM information_schema.TABLES",
+      "new_fail_closed_codes": [
+        "HY000",
+        "02000",
+        null
+      ],
+      "sha256_red_log": "4854e502010f53aab2d6b316407fe488951d8ea34b72d937a57b0491622841da",
+      "sha256_green_probe_log": "31bd241a42eab9c9e3ff226e7d2e8c909454caa3199ce81d2d7a1803498adbd5"
+    }
+  },
+  "other_structural_test_fixtures": {
+    "legacy_recovery_fake_sqlstate_qualified": true,
+    "legacy_recovery_new_cases_defined": 2,
+    "legacy_recovery_full_suite_executed": false,
+    "uc010_first_block_fake_sqlstate_qualified": true,
+    "uc010_first_block_recovery_fake_sqlstate_qualified": true,
+    "uc010_governance_prefix_fake_sqlstate_qualified": true,
+    "uc010_full_suites_executed": false
+  },
+  "archive": {
+    "basename": "uc011_c26_php_207pass_sqlstate_2026-10-30.zip",
+    "sha256": "f68c0a75655431e633e0d64dca1bed9001c6cc2922b0568409d0af5c53d64196",
+    "archive_in_conversation": true,
+    "contains_personal_data": false
+  },
+  "limits": {
+    "real_mysql8_tested": false,
+    "real_database_schema_changed": false,
+    "fiscal_chain_or_invoice_mutated": false,
+    "original_document_custody_approved": false,
+    "student_historical_reconstructor_executed": false,
+    "source_identity_review_complete": false,
+    "aeat_sent": false,
+    "ftp_deployed": false,
+    "main_merged": false,
+    "fiscal_GO": false
+  }
+}
