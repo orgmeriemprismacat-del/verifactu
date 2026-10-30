@@ -1,3 +1,14 @@
+## 2026-10-30 · EXEC-WEB-DEV-INTEGRACIO-MAIN-2026-10-30-01 — fusió de #1439 autoritzada
+
+**ACORDADA expressament:** «llavors fusiona amb el main». S'autoritza integrar
+la mateixa PR #1439 amb el codi revisat `fb7542878` i aquest registre documental.
+**SUPERADA exclusivament la restricció anterior de no merge a main.** No canvia
+cap regla funcional ni autoritza hosting, desplegament, SQL, correus, pagaments
+o flags. La candidata manté les evidències locals i les limitacions de CI/suites
+històriques; no es desactiven proteccions per fusionar. El resultat efectiu
+requereix ACK de GitHub i contrast posterior de main.
+[Autorització, abast i acreditació](EXEC-WEB-DEV-INTEGRACIO-MAIN-2026-10-30-01.md).
+
 ## 2026-10-30 · DEC-WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30-01 — DocumentRoot WEB-DEV i Dompdf privat
 
 **Font de confirmació aportada posteriorment:** la responsable incorpora

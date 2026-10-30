@@ -1,5 +1,10 @@
 # DEC-WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30-01 — DocumentRoot WEB-DEV i Dompdf privat
 
+**Autorització posterior de fusió:** «llavors fusiona amb el main», registrada
+a [EXEC-WEB-DEV-INTEGRACIO-MAIN-2026-10-30-01](EXEC-WEB-DEV-INTEGRACIO-MAIN-2026-10-30-01.md).
+**SUPERADA només la restricció de merge a main** de les fotografies anteriors;
+validació de hosting, desplegament i operacions reals continuen separats.
+
 **Data d'aprovació:** 30/10/2026  
 **Estat de decisió:** ACORDADA expressament per la responsable del projecte.  
 **Abast:** només la disposició del futur codi WEB-DEV i la preparació del seu desplegament; no autoritza automàticament PRE, PROD, dades, pagaments o canvi operatiu de vhost.  
