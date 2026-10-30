@@ -1,0 +1,71 @@
+{
+  "uc": "UC-011",
+  "date": "2026-10-30",
+  "scope": "Private historical R and payment-date review package, frozen source 2026-10-28; no live DB",
+  "source_package_sha256": "22c40e1ed12ff8418677ab138343397d0f4dac8069fd9c0f4e77533ad90f1aa5",
+  "source_package_in_github": false,
+  "file_sha256": {
+    "README_REVISIO.txt": "105ed499919c49fe88764ba129fbd02f2e20cc03e98200735703405f08721f29",
+    "uc011_R_pendent_review_only.csv": "51f1e4eff24cce9d10c19545df27722abbac5f96c080e52c501d543902538438",
+    "uc011_R_summary_review_only.json": "5aaa26e4cda4c4a28d0f712643f6a5f87706666653dd2a1051d117f36c4b8aaf",
+    "uc011_existing_payment_date_mismatches_REVIEW_ONLY.csv": "81a9d661465d466dd514f80e1ead97688086d8daebfd87454ec4d03e0ac3e1d9"
+  },
+  "source_external_dumps_sha256_verified": false,
+  "source_report_csv_sha256_matches_summary": true,
+  "rectifications": {
+    "rows": 293,
+    "unique_legacy_id_and_number": true,
+    "classified_single_original_candidate_review": 275,
+    "multiple_original_candidates_review": 17,
+    "issuer_identity_missing_review": 1,
+    "candidate_original_slots": 311,
+    "candidate_source_ids_count_distribution": {
+      "1": 276,
+      "2": 16,
+      "3": 1
+    },
+    "candidate_sif_uuid_present_slots": 310,
+    "candidate_sif_uuid_missing_slots": 1,
+    "missing_sif_candidate_scope": "MULTIPLE_ORIGINAL_CANDIDATES",
+    "mode_populated_count": 0,
+    "reason_populated_count": 0,
+    "import_authorized_true_count": 0
+  },
+  "payment_dates": {
+    "mismatches": 5,
+    "action": "REVIEW_ONLY_NO_UPDATE",
+    "sif_date_literal_null_count": 5,
+    "original_date_zero_count": 1
+  },
+  "implementation": {
+    "script": "scripts/migration/verify_uc011_r_review_zip.py",
+    "script_git_blob": "5a1092d6df8980fd2e2702f4428a9470df743446",
+    "tests": "scripts/migration/tests/test_uc011_r_review_zip.py",
+    "tests_git_blob": "4cb2f5ec63f85f2d25d35cbde738e51f21d6c7cd",
+    "synthetic_unit_tests_passed": 15,
+    "failed": 0,
+    "log_sha256": "27e465a9cbe177c39c8d7ee9bb955b2496417979844fc15f67f04be1c7c7ded7",
+    "inspected_private_zip_bytes": true,
+    "full_cli_private_path_guard_tested_in_this_run": false
+  },
+  "safety": {
+    "read_only": true,
+    "ready_for_import": false,
+    "no_payment_inferred": true,
+    "no_rectification_mode_inferred": true,
+    "no_tax_reason_inferred": true,
+    "no_documents_claimed_archived": true,
+    "original_pdfs_verified": false,
+    "database_connected": false,
+    "mysql8_executed": false,
+    "no_customer_identifiers_published": true
+  },
+  "blockers": [
+    "Each R needs independently reviewed original, fiscal mode and reason",
+    "One candidate original in a multi-original review lacks a SIF UUID",
+    "One R source issuer identity unresolved",
+    "Five payment dates mismatched; do not UPDATE SIF invoices",
+    "Raw source dumps and original PDFs not verified in this audit",
+    "All rows remain import_authorized=FALSE"
+  ]
+}
