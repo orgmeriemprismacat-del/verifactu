@@ -1,10 +1,26 @@
 ## 2026-10-30 · DEC-WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30-01 — DocumentRoot WEB-DEV i Dompdf privat
 
+**Concreció posterior del mateix encàrrec:** la responsable exigeix les pàgines i
+els AJAX reals físicament a `web/public/`, classes i lògica a `web/app/` i
+biblioteques a `web/vendor/`. **SUPERADA PER aquesta instrucció** l'estratègia
+provisional de wrappers `_web-entrypoint.php` → pàgines d'`app/`. La compatibilitat
+del checkout privat PAY conserva IDs de manifest i els mateixos bytes, amb un
+resolver de fitxers privat, sense canviar CWD ni afegir routing. Continuació a
+#1439, cap segona PR, cap merge ni reinstal·lació SIF. Proves locals, validació
+hosting i desplegament es registren separadament al runbook de la migració.
+
 **ACORDADA EXPRESSAMENT per la responsable (30/10/2026):** la WEB de desenvolupament s'organitzarà amb DocumentRoot físic exclusiu `htdocs/public/` i Dompdf anirà a `htdocs/vendor/dompdf/`, **sense `regal/` entremig**. El `.htaccess` de `public/` s'ha d'adaptar preservant rutes i denegacions. Les classes `Uc*` mantenen el nom; la revisió de nomenclatura queda ajornada a #1438.
 
 **SUPERADA** la destinació provisional `htdocs/vendor/regal/dompdf/` de la proposta anterior. La nova ubicació de biblioteca és només filesystem; les rutes amigables `/regal/*` continuen sent públiques quan el nou runtime ho admeti. L'actual `web/.htaccess` i el builder `web-dev/htdocs/` no es modifiquen operativament sense tests i compatibilitat. L'acceptació de la separació **no** autoritza encara FTP, canvi efectiu de vhost, DDL, SMTP, Redsys, AEAT ni PRE/PROD. La implementació completa, regles Apache, dependències i QA són responsabilitat de la [PR #1439](https://github.com/orgmeriemprismacat-del/verifactu/pull/1439) i [issue #1437](https://github.com/orgmeriemprismacat-del/verifactu/issues/1437).
 
 [Decisió íntegra](DEC-WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30-01.md).
+
+**Coordinació selectiva amb #1426:** es conserva la decisió ja aprovada
+[DEC-REL-UC090-CODI-INCLOS-2026-10-30-01](DEC-REL-UC090-CODI-INCLOS-2026-10-30-01.md)
+i els seus 166 pins, només per corregir el catàleg del builder compartit.
+No canvia codi SIF ni autoritza tornar-lo a pujar. El delta GRUP de POST/CSRF/origen
+s'incorpora del mateix front propietari, sense redefinir la regla de negoci.
+
 
 ---
 

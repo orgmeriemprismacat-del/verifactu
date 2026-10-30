@@ -1,0 +1,10 @@
+{
+    "scope": "REAL_WEB_AND_PRIVATE_PAY_SOURCE_PATHS_NO_DB",
+    "php": "8.4.27",
+    "literalIncludesChecked": 1420,
+    "passed": 31,
+    "total": 31,
+    "failed": [],
+    "missing": [],
+    "realMysqlApacheRedsysSmtpTest": false
+}

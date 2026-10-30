@@ -10,6 +10,24 @@
 
 ## Regles aprovades
 
+**Concreció expressa posterior de la responsable (mateix 30/10, continuació #1439):**
+«La preferència és tenir les pàgines PHP reals a `public/` i les classes a `app/`,
+amb els camins adaptats correctament. No considero acabada la migració només
+perquè un generador copiï adaptadors amb el nom de les pàgines.» Aquesta instrucció
+**SUPERA la implementació provisional amb `_web-entrypoint.php`** descrita més avall,
+que es conserva només com a antecedent. S'autoritza completar els trasllats i els
+includes a la mateixa branca i PR, fer commits i actualitzar la PR; el merge a
+`main` i el desplegament continuen separats.
+
+El codi canònic passa físicament a `web/public/` (pàgines, AJAX i assets),
+`web/app/` (classes, `inc`, `checkout-support`, templates i scripts CLI) i
+`web/vendor/` (Dompdf i PHPMailer). El helper privat `PrismaWebLayout` resol
+dependències de fitxer sense canviar CWD, `include_path` ni variables de servidor.
+El seu únic cas de compatibilitat és la projecció privada plana de PAY que ja
+consumeix el router SIF existent: es distribueixen els mateixos bytes canònics,
+sense segon router ni implementació de negoci. Els IDs lògics dels manifestos
+PAY es conserven perquè els lectors del checkout privat continuïn trobant-los.
+
 1. La futura WEB-DEV ha de publicar únicament `htdocs/public/` com a **DocumentRoot físic**, no `htdocs/`. El subdomini del projecte és `web-dev.prisma.cat`. El canvi del vhost/DocumentRoot el gestionarà la responsable amb el hosting **quan s'hagi generat i validat un paquet compatible**.
 2. Les biblioteques de Dompdf actualment sota `web/regal/dompdf/` **es desplegaran sota `htdocs/vendor/dompdf/`**, sense el directori intermedi `regal/`. Mantenir el subarbre intern de Composer/Dompdf sense reescriure les biblioteques ni suprimir l'autoloader `autoload.inc.php`.
 3. `htdocs/app/`, `htdocs/vendor/`, `htdocs/private/`, `htdocs/scripts/`, els secrets i SQL no poden quedar accessibles via HTTP. El codi `web/inc/`, `web/checkout-support/` i classes heretades han de viure fora de `public/` quan s'adapti el runtime. Els endpoints legítims `public/ajax/` es revisaran un a un.

@@ -21,15 +21,28 @@ Altres mòduls, campus i assets binaris requereixen el seu inventari propi.
 
 ## WEB-DEV amb DocumentRoot `htdocs/public/` — branca #1439
 
-La responsable **ja ha canviat el DocumentRoot de `web-dev.prisma.cat`**. La distribució actual de `main/web` continua sent flat legacy: **no** serveix publicar-la íntegrament sota `htdocs/public/`, ja que exposaria `inc/`, classes i biblioteques. La implementació de compatibilitat està a la [PR #1439](https://github.com/orgmeriemprismacat-del/verifactu/pull/1439), en Draft; no es considera instal·lada ni validada al hosting.
+El codi canònic queda separat físicament: `public/` conté les pàgines i els AJAX
+reals i els assets; `app/` conté classes, `inc/`, `checkout-support/`, templates i
+scripts PHP privats; `vendor/` conté Dompdf i PHPMailer. Els adaptadors provisionals
+`_web-entrypoint.php` queden retirats per instrucció expressa de la responsable.
 
-- Les classes originals, `inc/`, `ajax/` PHP, `templates/` i processos CLI WEB es projecten privadament a `htdocs/app/` **conservant els seus camins relatius** (arrel original `web/` ⇒ `app/`). Això evita renombrar o reescriure cegament tots els `require/include`.
-- El builder canònic `sif/scripts/build-pay-dev-overlay.cjs` accepta `--web-public-layout`: crea `htdocs/public/` amb wrappers únicament als endpoints HTML/AJAX del manifest, CSS/JS, `.htaccess` revisada i el 404, i deixa les implementacions PHP privades fora del webroot.
-- `web/PHPMailerAutoload.php` resol la biblioteca sota `htdocs/vendor/phpmailer/`; `web/ajax/enviarInscripcioRegal.php` resol `htdocs/vendor/dompdf/`. Manté fallback PAY/WEB antic en els casos on la release privada encara no s'ha migrat.
-- `web/ajax/carnets/.htaccess` de denegació total es conserva també al `public/ajax/carnets/` preparat.
-- `config/`, `tools/`, `database/`, `tests/` no són runtime publicable. Els secrets WEB no es carreguen automàticament des de `private/config/`: la configuració actual requereix les variables d'entorn `SIF_ENV`, `WEB_DB_*`, etc. del procés PHP.
+Els includes resolen fitxers amb `app/PrismaWebLayout.php`, sense canviar el CWD,
+`include_path` ni variables de servidor. L'única compatibilitat de layout és la
+projecció plana del checkout privat PAY: el builder existent copia els mateixos
+bytes canònics amb els IDs lògics que el router SIF ja espera. No s'ha de pujar
+el checkout Git sencer ni reconstruir o reinstal·lar el SIF ja instal·lat.
 
-Guia detallada i proves: [WEB-DEV arbre públic/privat](../documentacio/07-operacio-i-desplegaments/WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30.md). El canvi de DocumentRoot ja ha estat comunicat per l'operadora, però **el desplegament de la nova distribució i la integració WEB→PAY continuen pendents**. No confondre el simple canvi de vhost amb un GO de compra o facturació.
+El builder canònic `sif/scripts/build-pay-dev-overlay.cjs --web-public-layout`
+prepara `web-dev/htdocs/{public,app,vendor}`; el verificador independent és
+`web/tools/verify-web-dev-public-staging.cjs`. `config/`, `tools/`, `database/`
+i `tests/` del repositori no es publiquen. Els secrets WEB continuen requerint
+la configuració del procés PHP (`SIF_ENV`, `WEB_DB_*`, etc.); no s'afegeix cap
+càrrega automàtica de secrets ni es canvia cap flag.
+
+[Guia, proves i límits de la migració](../documentacio/07-operacio-i-desplegaments/WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30.md).
+El DocumentRoot canviat és una operació comunicada per la responsable; la
+verificació independent al hosting i els fluxos amb dades continuen separats.
+La PR #1439 conserva les restriccions de rutes antigues i el seguiment #688.
 
 ## Dominis i origen del helper
 
