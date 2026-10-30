@@ -371,6 +371,43 @@ final class Uc010PersistenceAckTest
             (new SifDeclarationRepository())->appendApproved($db, $this->declarationInput()), 503);
     }
 
+
+    public function testEmptyOrNullSqlstateIsNotMistakenForAbsentVersion(): void
+    {
+        foreach (['', null] as $code) {
+            $db = new Uc010AckPdo([
+                'fetch_error_kind' => 'lookup_version',
+                'fetch_error_code' => $code,
+            ]);
+            Assert::throws(SifException::class, fn () =>
+                (new SifVersionRepository())->registerCandidate($db, $this->versionInput()), 503);
+        }
+    }
+
+    public function testEmptyOrNullSqlstateIsNotMistakenForAbsentDeclaration(): void
+    {
+        foreach (['', null] as $code) {
+            $db = new Uc010AckPdo([
+                'fetch_error_kind' => 'lookup_declaration',
+                'fetch_error_code' => $code,
+            ]);
+            Assert::throws(SifException::class, fn () =>
+                (new SifDeclarationRepository())->appendApproved($db, $this->declarationInput()), 503);
+        }
+    }
+
+    public function testEmptyOrNullSqlstateIsNotMistakenForAbsentActivation(): void
+    {
+        foreach (['', null] as $code) {
+            $db = new Uc010AckPdo([
+                'fetch_error_kind' => 'lookup_activation',
+                'fetch_error_code' => $code,
+            ]);
+            Assert::throws(SifException::class, fn () =>
+                (new SifVersionActivationRepository())->append($db, $this->activationInput()), 503);
+        }
+    }
+
     public function testVersionActivationAcknowledgesAllThreeWrites(): void
     {
         $db = new Uc010AckPdo();

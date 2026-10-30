@@ -152,7 +152,7 @@ final class SifVersionRepository
             throw SifException::unavailable('SIF version lookup failed');
         }
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
-        if ($row === false && !in_array((string) $stmt->errorCode(), ['00000', '02000', ''], true)) {
+        if ($row === false && !in_array((string) $stmt->errorCode(), ['00000', '02000'], true)) {
             throw SifException::unavailable('SIF version lookup fetch failed');
         }
 
@@ -255,7 +255,7 @@ final class SifVersionRepository
             throw SifException::unavailable('SIF version idempotency lookup failed');
         }
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
-        if ($row === false && !in_array((string) $stmt->errorCode(), ['00000', '02000', ''], true)) {
+        if ($row === false && !in_array((string) $stmt->errorCode(), ['00000', '02000'], true)) {
             throw SifException::unavailable('SIF version idempotency fetch failed');
         }
 

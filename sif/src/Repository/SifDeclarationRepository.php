@@ -152,7 +152,7 @@ final class SifDeclarationRepository
             throw SifException::unavailable('SIF approved declaration lookup failed');
         }
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
-        if ($row === false && !in_array((string) $stmt->errorCode(), ['00000', '02000', ''], true)) {
+        if ($row === false && !in_array((string) $stmt->errorCode(), ['00000', '02000'], true)) {
             throw SifException::unavailable('SIF approved declaration fetch failed');
         }
 
@@ -166,7 +166,7 @@ final class SifDeclarationRepository
             throw SifException::unavailable('SIF declaration UUID lookup failed');
         }
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
-        if ($row === false && !in_array((string) $stmt->errorCode(), ['00000', '02000', ''], true)) {
+        if ($row === false && !in_array((string) $stmt->errorCode(), ['00000', '02000'], true)) {
             throw SifException::unavailable('SIF declaration UUID fetch failed');
         }
 
@@ -184,7 +184,7 @@ final class SifDeclarationRepository
             throw SifException::unavailable('SIF declaration idempotency lookup failed');
         }
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
-        if ($row === false && !in_array((string) $stmt->errorCode(), ['00000', '02000', ''], true)) {
+        if ($row === false && !in_array((string) $stmt->errorCode(), ['00000', '02000'], true)) {
             throw SifException::unavailable('SIF declaration idempotency fetch failed');
         }
 

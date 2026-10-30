@@ -27,7 +27,7 @@ final class SifVersionActivationRepository
             throw SifException::unavailable('SIF activation idempotency lookup was not confirmed');
         }
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
-        if ($row === false && !in_array((string) $stmt->errorCode(), ['00000', '02000', ''], true)) {
+        if ($row === false && !in_array((string) $stmt->errorCode(), ['00000', '02000'], true)) {
             throw SifException::unavailable('SIF activation idempotency fetch failed');
         }
 
