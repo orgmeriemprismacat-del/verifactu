@@ -251,6 +251,44 @@ try{
             }
         }, 'blocking groups');
     }
+    identityCase('historical AEAT casefolded value is rejected before CREATE',
+        static function(PDO $db): void {
+            identityExec($db,"INSERT INTO factura(UUID_FACTURA,IDEMPOTENCY_KEY,ESTAT_FACTURA,
+                SOURCE_CHANNEL,ESTAT_AEAT,TIPUS_SERIE,TIPUS_FACTURA)
+                VALUES('aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee','old-key-a','HISTORICAL',
+                'MIGRACIO','no_verifactu','A','F1')");
+            identityExec($db,"INSERT INTO fact_rels VALUES
+                (41,'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee','HISTORIC_WEB_FACTURES',101,'HISTORIC_LINK')");
+        }, 'blocking groups', true, false);
+    identityCase('historical state casefolded value is rejected before CREATE',
+        static function(PDO $db): void {
+            identityExec($db,"INSERT INTO factura(UUID_FACTURA,IDEMPOTENCY_KEY,ESTAT_FACTURA,
+                SOURCE_CHANNEL,ESTAT_AEAT,TIPUS_SERIE,TIPUS_FACTURA)
+                VALUES('aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee','old-key-a','historical',
+                'MIGRACIO','NO_VERIFACTU','A','F1')");
+            identityExec($db,"INSERT INTO fact_rels VALUES
+                (41,'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee','HISTORIC_WEB_FACTURES',101,'HISTORIC_LINK')");
+        }, 'blocking groups', true, false);
+    foreach ([
+        'R fiscal subtype casefolded value is rejected' => ['r4','DIFERENCIES'],
+        'R rectification mode casefolded value is rejected' => ['R4','diferencies'],
+    ] as $label => [$rType, $rMode]) {
+        identityCase($label, static function(PDO $db) use ($rType, $rMode): void {
+            identityExec($db,"INSERT INTO factura(UUID_FACTURA,IDEMPOTENCY_KEY,ESTAT_FACTURA,SOURCE_CHANNEL,
+                ESTAT_AEAT,TIPUS_SERIE,TIPUS_FACTURA)
+                VALUES('cccccccc-bbbb-4ccc-8ddd-eeeeeeeeeeee','r-key','HISTORICAL','MIGRACIO',
+                'NO_VERIFACTU','R',".$db->quote($rType).")");
+            identityExec($db,"INSERT INTO fact_rels VALUES
+                (44,'cccccccc-bbbb-4ccc-8ddd-eeeeeeeeeeee','HISTORIC_WEB_FACTURES',104,'HISTORIC_LINK')");
+            $stmt=$db->prepare("INSERT INTO factura_rectificacio(
+                UUID_FACTURA_RECTIFICATIVA,UUID_FACTURA_RECTIFICADA,MOTIU,MODE_RECTIFICACIO)
+                VALUES('cccccccc-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+                'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee','Synthetic reviewed correction',?)");
+            if (!$stmt instanceof PDOStatement || $stmt->execute([$rMode]) !== true) {
+                throw new RuntimeException('Could not stage synthetic R mode fixture');
+            }
+        }, 'blocking groups');
+    }
     identityCase('canonical CREATE incompatible parent collation rejected',static function(PDO$db):void{
         identityExec($db,'ALTER TABLE factura MODIFY UUID_FACTURA CHAR(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL');
     },'source identity column');
