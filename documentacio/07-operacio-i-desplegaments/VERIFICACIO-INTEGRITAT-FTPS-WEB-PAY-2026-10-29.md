@@ -318,3 +318,8 @@ Congelar modificacions i mantenir flags OFF; restaurar còpia dels fitxers reemp
   construcció íntegra del ZIP o l'acceptació de WEB/PAY al hosting.
 - **Sense autorització de desplegament:** PR DRAFT / NO-GO; no FTP, DDL,
   Redsys, càrrec, factura, SMTP, AEAT o flags.
+
+
+## Addenda de vigència — la UC-090 passa a inclosa (30/10/2026)
+
+La política d'exclusió de 166 fonts descrita a l'històric d'aquest document correspon a la candidata antiga **#1409**. És **SUPERADA PER** `DEC-REL-UC090-CODI-INCLOS-2026-10-30-01` per a la candidata de tres paquets **#1426**. En aquesta darrera, les 166 fonts UC-090 passen al manifest PAY i són verificades amb pins SHA. La presència de 26 migracions SQL en ruta privada no autoritza aplicar-les. El nou gate de privadesa GRUP impedeix preparar una release si es conserva PII via GET. Consulteu la [guia conjunta actualitzada](PAQUETS-MIGRACIO-CODI-TRES-CANALS-2026-10-29.md). Aquest afegit no canvia els resultats de proves històrics ni certifica els ZIP reals.
