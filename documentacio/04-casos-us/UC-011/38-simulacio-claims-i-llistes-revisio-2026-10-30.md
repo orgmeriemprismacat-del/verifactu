@@ -24,7 +24,7 @@ Els 13 controls d'origen relatius a IDs, tokens, relacions, col·lisions, línie
 
 ## 2. Paquet PRIVAT de revisió de pendents
 
-S'ha construït una eina de treball local amb els identificadors tècnics i els camps estrictament necessaris, **sense noms, NIF, correus o adreces**, i un ZIP d'unes 25 KB. **Aquest ZIP NO és al repositori**, ha de romandre fora de DocumentRoot. SHA-256 de la versió classificada: `84e38b0c9d39167a2ef76b6dab8fa18a2ff8449246f5cb4e59b83b6a9165d4f1`.
+S'ha construït una eina de treball local amb els identificadors tècnics i els camps estrictament necessaris, **sense noms, NIF, correus o adreces**, i un ZIP d'unes 25 KB. **Aquest ZIP NO és al repositori**, ha de romandre fora de DocumentRoot. SHA-256 de la versió classificada: `276371a6628308a5de6e53cba4256aa46a2990dec04e95bca1559c3fabde5fef`.
 
 El contingut privat separa:
 - **293 R** pendents de modalitat, motiu, original i document original; la fila amb una referència SIF absent continua pendent, mai assignació inventada.
@@ -51,3 +51,9 @@ El ZIP inclou CSV independents i resums amb SHA per poder marcar casos resolts a
 4. Només després, operador autoritzat executa la migració canònica i postflights, amb registre de resultats i autorització fiscal.
 
 **Estat:** simulació reproduïble de dades històriques = **PASS amb restriccions**; integració nova #1432 = **DRAFT**; MySQL8 real/hosting = **NO EXECUTAT**; fiscal = **NO-GO**.
+
+### Precisió sobre els 49 CHARGE: factura cobrada ≠ inscripció identificada
+
+S'ha reconsultat **individualment el grup complet de 49** al snapshot SIF/GESTIO, sense noms/NIF. **49/49 són `CHARGE CONFIRMED`, una assignació cadascun, `payment_transaction.IMPORT = payment_allocation.IMPORT_ASSIGNAT`**, associats a una factura històrica de **sèrie A, tipus F1**, amb relació de procedència `HISTORIC_WEB_FACTURES/HISTORIC_LINK` i factura GESTIO **no-SL**. Es distribueixen per any de factura històrica: **2022=11, 2023=12, 2024=15, 2025=11**. No tenen relació unívoca `INSCRIPCIO/ORIGIN`.
+
+**Conseqüència:** el cobrament ja està correctament vinculat tècnicament a la **factura**; la incidència és de **projecció per alumne** i manca encara la validació bancària externa, no una ordre de generar 49 CHARGE nous. Cap compensació, saldo pendent ni beneficiari es pot deduir de l'absència d'INSCRIPCIO. El **ZIP privat FINAL_CLASSIFIED_V3** incorpora quatre indicadors de revisió en les 49 files: conservació de l'import a factura, origen històric de factura, absència d'origen d'alumne i manca de prova bancària. SHA-256 de l'últim ZIP: `276371a6628308a5de6e53cba4256aa46a2990dec04e95bca1559c3fabde5fef`. Les versions privades anteriors són antecedents i no les recomanades per repartir revisions.
