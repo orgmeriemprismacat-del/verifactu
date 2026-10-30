@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "package": "INTRA_DEV_DISCOUNT_VALIDATION_OVERLAY",
   "environment": "development",
-  "target": "Known public URL host and /intranet-dev/ prefix; physical FTP application root unverified",
+  "target": "Independent DEV intranet host with URL root /; physical FTP DocumentRoot unverified",
   "includesFullIntranet": false,
   "requiresExistingLoginAndSession": true,
   "deploymentAuthorized": false,
@@ -76,7 +76,7 @@
     "web/ajax/enviarImatgeCarnetInscripcio.php"
   ],
   "releaseForm": "TRANSFERABLE_OVERLAY_INTO_EXISTING_AUTHENTICATED_INTRANET",
-  "installation": "Copy only intra-dev/htdocs/* beneath the physical root mapped to https://intranet-pre.prisma.cat/intranet-dev/; never copy to host / or /intranet-pre/. Confirm root, login, cookies, credentials and backups; never remote-delete.",
+  "installation": "Copy only intra-dev/htdocs/* to the physical application root of https://intranet-dev.prisma.cat/ after checking DocumentRoot; never copy into https://intranet-pre.prisma.cat/ or overwrite existing login/secrets. Never remote-delete.",
   "readinessNeeds": [
     "confirm actual host/DocumentRoot and PHP process SIF_ENV",
     "existing login/session + role policy",
@@ -84,12 +84,13 @@
     "intra_dev/web_dev/sif_dev schemas & grants",
     "DEV-only HMAC and flags authorization",
     "HTTP negative and positive tests with synthetic enrollments",
-    "verify host-shared DEV/PRE session and cookie isolation on separate application paths"
+    "verify DEV/PRE independent host, HTTP cookies Domain scope and distinct authenticated session/DB configuration"
   ],
-  "publicOrigin": "https://intranet-pre.prisma.cat",
-  "applicationPath": "/intranet-dev/",
+  "publicOrigin": "https://intranet-dev.prisma.cat",
+  "applicationPath": "/",
   "expectedIntranetDatabase": "intra_dev",
-  "preproductionApplicationPath": "/intranet-pre/",
+  "preproductionApplicationPath": "/",
   "physicalDocumentRootConfirmed": false,
-  "cookieIsolationVerified": false
+  "cookieIsolationVerified": false,
+  "preproductionOrigin": "https://intranet-pre.prisma.cat"
 }
