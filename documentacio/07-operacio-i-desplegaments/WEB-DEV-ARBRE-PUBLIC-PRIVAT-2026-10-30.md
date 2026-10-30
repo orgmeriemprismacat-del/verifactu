@@ -70,6 +70,11 @@ els tokens de parseig a `RedsysGroupInvoiceService` i
 `LateDiscountFamilyFiscalAllocationJournal`, amb procedència i pin corregit.
 No s'ha canviat la lògica econòmica ni el SIF instal·lat.
 
+Els dos commits concurrents de prototip `1f633dd98`/`57b5215cc` de la mateixa
+PR s'han reconciliat preservant-ne els pares Git i el patch exacte a l'evidència.
+El seu compilador/bootstrap de CWD queda superat: no es distribueix ni es manté
+una segona via activa al costat dels includes explícits.
+
 ## Apache i rutes
 
 `public/.htaccess` conserva les rutes CURS, PACK, GRUP, REGAL, USOC, TALLER i els

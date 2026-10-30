@@ -74,6 +74,22 @@ La continuació dins la PR #1439 conserva els fitxers PHP WEB originals dins de 
 
 El punt de control d'integració no canvia: cap pagament Redsys, migració de BD, SMTP, AEAT, activació de flags ni tall a PRE/PROD fins a comprovar efectivament la nova distribució i els fluxos. Si el nou vhost publica una carpeta `public/` encara buida, pot retornar 403/404; **no** traslladar classes o secrets dins de `public/` com a solució.
 
+## Reconciliació de commits concurrents de la mateixa PR
+
+La comprovació final troba `1f633dd983e0f0dccf5fddc5667ea70fdf8569e6` i
+`57b5215ccefe8e37003eaa4d5b33edfd99f9a067`, afegits mentre es completava
+la migració. Es conserven com a pares de la integració a la **branca de treball**,
+sense fusionar a main. Afegien un compilador de pàgines i `WebPublicBootstrap`
+amb `chdir`, `set_include_path` i substitució de `__DIR__`/`__FILE__`.
+
+**SUPERADA aquesta implementació provisional** per la migració física i els
+includes explícits d'aquesta continuació: les pàgines reals ja són a `public/`
+i les dependències a `app/`; no hi ha font privada duplicada de la pàgina.
+No s'activa un segon bootstrap ni el compilador. El contingut exacte dels dos
+commits es conserva també a
+[patch del prototip concurrent](../../documentacio/05-proves-i-evidencies/WEB-DEV-2026-10-30/concurrent-compiler-prototype.patch)
+per revisió. Aquesta reconciliació conserva la història i una única via operativa.
+
 ## Dependències obligatòries abans del desplegament
 
 - Inventari complet de rutes/serveis `require/include`, inclòs `web/ajax/enviarInscripcioRegal.php` que carrega `../regal/dompdf/autoload.inc.php`; adaptar-lo al nou `vendor/dompdf`.
