@@ -114,7 +114,9 @@ final class HistoricalInvoiceLegacyCoveragePreflight
                    LEFT JOIN factura original ON original.UUID_FACTURA = rr.UUID_FACTURA_RECTIFICADA
                    WHERE r.ESTAT_FACTURA = 'HISTORICAL'
                      AND r.SOURCE_CHANNEL = 'MIGRACIO'
-                     AND (COALESCE(r.ESTAT_AEAT, '') <> 'NO_VERIFACTU'
+                     AND (CAST(rr.UUID_FACTURA_RECTIFICATIVA AS BINARY) <> CAST(r.UUID_FACTURA AS BINARY)
+                       OR CAST(rr.UUID_FACTURA_RECTIFICADA AS BINARY) <> CAST(original.UUID_FACTURA AS BINARY)
+                       OR COALESCE(r.ESTAT_AEAT, '') <> 'NO_VERIFACTU'
                        OR COALESCE(r.TIPUS_SERIE, '') <> 'R'
                        OR COALESCE(r.TIPUS_FACTURA, '') NOT IN ('R1','R2','R3','R4','R5')
                        OR original.UUID_FACTURA IS NULL
@@ -127,6 +129,7 @@ final class HistoricalInvoiceLegacyCoveragePreflight
                        OR NOT EXISTS (
                          SELECT 1 FROM fact_rels fr
                          WHERE fr.UUID_FACTURA = original.UUID_FACTURA
+                           AND CAST(fr.UUID_FACTURA AS BINARY) = CAST(original.UUID_FACTURA AS BINARY)
                            AND fr.SOURCE_TYPE = {$source}
                            AND fr.RELATION_TYPE = 'HISTORIC_LINK'
                            AND fr.SOURCE_ID > 0
