@@ -591,7 +591,7 @@ if ($validatedGroupIntent !== null) {
       $('head').append(footerCSS);
    </script>
    <link rel="stylesheet" href="<?= $webAssetBase ?>/css1619773569/efectuarPagamentGrup.min.css?ver=5.0"/>
-   <script async src="/js1619773569/mostrarEfectuarPagamentGrupAutomatic.min.js?ver=pay-privacy-1"></script>
+   <script async src="/js1619773569/mostrarEfectuarPagamentGrupAutomatic.min.js?ver=pay-privacy-1-web-flow-20261030"></script>
    <link rel="stylesheet" href="<?= $webAssetBase ?>/css1619773569/404.min.css?ver=1.0"/>
    <script async src="/js1619773569/bootstrap-4.5.0.min.js"></script>
 </body>

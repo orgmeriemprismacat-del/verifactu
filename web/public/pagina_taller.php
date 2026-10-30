@@ -99,7 +99,7 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
    <link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/info.min.css?ver=8.5' />
 
    <script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/mostrarTaller.min.js?ver=9.0"></script>
-   <script defer src="<?= PrismaPayUrls::webBase() ?>/js1619773569/mostrarTallerPostLoad.min.js?ver=uc115-paused-20261025"></script>
+   <script defer src="<?= PrismaPayUrls::webBase() ?>/js1619773569/mostrarTallerPostLoad.min.js?ver=uc115-paused-20261025-web-flow-20261030"></script>
    <script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/obrirTancar.min.js?ver=1.0"></script>
    <script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/lazysizes.min.js?ver=1.0"></script>
    <script async src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js"></script>

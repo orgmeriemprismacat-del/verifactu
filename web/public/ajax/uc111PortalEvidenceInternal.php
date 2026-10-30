@@ -1,7 +1,5 @@
 <?php
 declare(strict_types=1);
-require_once (is_file(__DIR__ . '/../../app/PrismaWebLayout.php') ? __DIR__ . '/../../app/PrismaWebLayout.php' : __DIR__ . '/../PrismaWebLayout.php');
-
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
@@ -16,6 +14,7 @@ if (getenv('UC111_PORTAL_EVIDENCE_ENABLED')!=='1') {
     http_response_code(503); echo '{"ok":false}'; return;
 }
 try {
+    require_once (is_file(__DIR__ . '/../../app/PrismaWebLayout.php') ? __DIR__ . '/../../app/PrismaWebLayout.php' : __DIR__ . '/../PrismaWebLayout.php');
     require_once PrismaWebLayout::path('inc/Uc111PortalEvidenceSignedProtocol.php');
     require_once PrismaWebLayout::path('inc/Uc111PortalEvidenceAdmission.php');
     require_once PrismaWebLayout::path('inc/SifNovicePrivateEvidenceClient.php');

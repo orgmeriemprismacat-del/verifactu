@@ -1,99 +1,94 @@
 <?php
 require_once (is_file(__DIR__ . '/../../app/PrismaWebLayout.php') ? __DIR__ . '/../../app/PrismaWebLayout.php' : __DIR__ . '/../PrismaWebLayout.php');
+require_once PrismaWebLayout::path('inc/NewsletterSubmissionRequest.php');
+require_once PrismaWebLayout::path('inc/PublicWebMutationAuthorization.php');
 
-// New WEB GRUP clients send the subscriber address only in a POST body.
-// Other legacy readers are not silently cut over by this release candidate.
-$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-if ($method === 'POST') {
-    require_once PrismaWebLayout::path('inc/PublicWebMutationAuthorization.php');
-    try {
-        PublicWebMutationAuthorization::assertSameOriginAjax();
-    } catch (Throwable) {
-        http_response_code(403);
-        exit('Sol·licitud no autoritzada.');
-    }
-    $mailInput = $_POST;
-} elseif ($method === 'GET') {
-    $mailInput = $_GET;
-} else {
-    header('Allow: GET, POST');
+header('Content-Type: text/plain; charset=utf-8');
+header('Cache-Control: private, no-store, max-age=0');
+header('Referrer-Policy: no-referrer');
+header('X-Content-Type-Options: nosniff');
+
+// Reject before opening the DB or loading a mail class when the request or
+// authoritative local confirmation dependency is unavailable.
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    header('Allow: POST');
     http_response_code(405);
     exit('Mètode no permès.');
 }
-header('Cache-Control: private, no-store, max-age=0');
-header('Referrer-Policy: no-referrer');
-// Connection configuration is resolved by the WEB DB adapter.
-include PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-include PrismaWebLayout::path('Mail.php');
-include PrismaWebLayout::path('inc/buscarPaginaStmt.php');
-include PrismaWebLayout::path('inc/missatgesError.php');
-
 try {
-    $correu = $mailInput['correu'] ?? null;
-    $comprovaSpam = $mailInput['comprova'] ?? null;
-    if (!is_string($correu) || !is_string($comprovaSpam) ||
-        strlen($correu) > 254 || strlen($comprovaSpam) > 254) {
-        http_response_code(422);
-        exit('Sol·licitud no vàlida.');
+    PublicWebMutationAuthorization::assertSameOriginAjax();
+    NewsletterSubmissionRequest::assertWebHost((string) ($_SERVER['HTTP_HOST'] ?? ''));
+} catch (InvalidArgumentException $error) {
+    http_response_code(403);
+    exit('Sol·licitud no autoritzada.');
+} catch (Throwable $error) {
+    http_response_code($error->getCode() === 403 ? 403 : 503);
+    exit('Sol·licitud no disponible.');
+}
+try {
+    $correu = NewsletterSubmissionRequest::email($_POST, $_GET);
+    $confirmationUrl = NewsletterSubmissionRequest::confirmationUrl($correu);
+} catch (InvalidArgumentException $error) {
+    http_response_code(422);
+    exit('Sol·licitud no vàlida.');
+}
+$newsletterDependency = NewsletterSubmissionRequest::dependencyStatus();
+if (!$newsletterDependency['available']) {
+    http_response_code(503);
+    exit('El servei de subscripció no està disponible temporalment.');
+}
+
+// Keep the existing REQUEST writer and sender identities. This never activates
+// mailing or creates a second consent master; the original consumer confirms it.
+require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
+require_once PrismaWebLayout::path('Mail.php');
+$connexio = null;
+$statementOpen = false;
+$connectionOpen = false;
+try {
+    $connexio = new ConnexioBBDDSTMT();
+    $connexio->connectarBD();
+    $connectionOpen = true;
+    $stmt = $connexio->prepare('INSERT INTO subscriptors (CORREU, DATA) VALUES (?, CURRENT_DATE)');
+    $statementOpen = is_object($stmt);
+    if (!$statementOpen || !$stmt->bind_param('s', $correu) || !$stmt->execute()) {
+        throw new RuntimeException('NEWSLETTER_REQUEST_WRITE_FAILED');
     }
+    $connexio->closeStmt();
+    $statementOpen = false;
+    $connexio->desconectarBD();
+    $connectionOpen = false;
 
-	$mostrar='ok';
-	$error=false;
-	if ($comprovaSpam!='' || $correu=='') $error=true;
+    $safeEmail = htmlspecialchars($correu, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $safeUrl = htmlspecialchars($confirmationUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $prisma = new Mail();
+    $prisma->addSubject('[Sol·licitud de subscripció] núm.' . (new DateTime())->getTimestamp());
+    $prisma->addHeaders("Atenció a l'usuari", 'atencio.usuari@prisma.cat', $correu);
+    $prisma->addTo('PrisMa Atenció Usuari<atencio.usuari@prisma.cat>');
+    $prisma->addMissatge('<p>' . $safeEmail . '</p>');
+    $prisma->sendMessage();
 
-	// echo "c".$comprovaSpam."correu".$correu;
-	if ($error)
-		$mostrar="Hi ha hagut algun problema. Prova-ho més tard. Si encara tens el problema, contacta amb suport@prisma.cat";
-	else {
-		// afegim sol·licitud de subscripció
-		$connexio = new ConnexioBBDDSTMT();
-		$connexio->connectarBD();
-		// $result = mysqli_query ($connexio, "INSERT INTO subscriptors (correu, data) VALUES ('".$correu."', CURRENT_DATE)");
-		$cns = "INSERT INTO subscriptors (CORREU, DATA) VALUES (?, CURRENT_DATE)";
-		$stmt=$connexio->prepare($cns);
-		$stmt->bind_param("s", $correu);
-		$stmt->execute();
-		$stmt->fetch();
-		$connexio->closeStmt();
-		$connexio->desconectarBD();
+    $alumne = new Mail();
+    $alumne->addSubject('Confirmació subscripció butlletí PrisMa');
+    $alumne->addHeaders("Atenció a l'usuari", 'atencio.usuari@prisma.cat', 'atencio.usuari@prisma.cat');
+    $alumne->addTo($correu);
+    $alumne->addMissatge('<p>Hola,</p><p>Hem rebut una sol·licitud de subscripció al nostre butlletí electrònic per a l’adreça de correu electrònic <strong>' .
+        $safeEmail . '</strong>.</p><p>Pots confirmar-la <a href="' . $safeUrl .
+        '" target="_blank" rel="noopener">fent clic aquí</a> o bé visitant l’enllaç ' . $safeUrl .
+        '.</p><p>Si la subscripció no va adreçada a tu, simplement ignora aquest missatge.</p><p>Equip PrisMa</p>');
+    $alumne->sendMessage();
 
-		$data = new DateTime();
-		$timestamp = $data->getTimestamp();
-
-		$prisma = new Mail();
-		$subject="[Sol·licitud de subscripció] núm.".$timestamp;
-		$prisma->addSubject($subject);
-		$prisma->addHeaders("Atenció a l'usuari", "atencio.usuari@prisma.cat", $correu);
-		// $prisma->addTo('PrisMa Secretaria <suport.informatic@prisma.cat>');
-		$prisma->addTo('PrisMa Atenció Usuari<atencio.usuari@prisma.cat>');
-		$missatge ="<p>".$correu."</p>";
-		$prisma->addMissatge($missatge);
-		$prisma->sendMessage();
-
-		$alumne = new Mail();
-		$subject="Confirmació subscripció butlletí PrisMa";
-		$alumne->addSubject($subject);
-		$alumne->addHeaders("Atenció a l'usuari", "atencio.usuari@prisma.cat", "atencio.usuari@prisma.cat");
-		$alumne->addTo($correu);
-		$missatge ="
-		<p>Hola,</p><p>Hem rebut una sol&middot;licitud de subscripció al nostre butlletí electrònic per a l'adreça de correu electrònic <strong>".$correu."</strong>.</p>
-		<p>Pots confirmar-la <a href=https://www.prisma.cat/mailing/subscripcio.php?mail=".$correu." target=_blank>fent clic aquí</a> o bé visitant l'enllaç https://www.prisma.cat/mailing/subscripcio.php?mail=".$correu.".</p>
-		<p>Si la subscripció no va adreçada a tu, simplement ignora aquest missatge.</p>
-		<p>Equip PrisMa</p>";
-		$missPostDiv='';
-		$alumne->addMissatge($missatge);
-		$alumne->sendMessage();
-
-	}
-
-	echo $mostrar;
+    // Existing frontend wire response means REQUESTED, never confirmed/ACTIVE.
+    echo 'ok';
+} catch (Throwable $error) {
+    http_response_code(503);
+    error_log('NEWSLETTER_REQUEST_UNAVAILABLE');
+    echo 'El servei de subscripció no està disponible temporalment.';
+} finally {
+    if ($statementOpen) {
+        try { $connexio->closeStmt(); } catch (Throwable $ignored) {}
+    }
+    if ($connectionOpen) {
+        try { $connexio->desconectarBD(); } catch (Throwable $ignored) {}
+    }
 }
-catch(Exception $e) {
-	if ($e->getCode()==404)
-      echo mostrarPagina404();
-   else
-      echo missatgeError($e->getCode());
-}
-
-
-?>

@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/PrismaWebLayout.php';
 require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
+require_once PrismaWebLayout::path('inc/Uc111EvidencePortalHandoff.php');
 
 /**
 * @class InscripcioCurs
@@ -561,10 +562,12 @@ class InscripcioCurs {
          value='Fa menys d’un any que m’he titulat com a docent'><font id='text_soc_recent_titulat'>
          Fa menys d’un any que m’he titulat com a docent</font>
       </div>";
-      $checkFileResguard = "<div id='cnt_input_resguard' class='form-group field-wrap position-relative d-none'>
-         <font id='text_carnet'>Adjunta la foto del resguard o el títol:</font> <input class='mr-2' type='file' name='resguard' id='resguard'>
-         <span id='resguard_erroni'></span>
-         <p>Un cop comprovada la validesa del títol i s’hagi formalitzat la inscripció, rebràs un codi promocional per descomptar aquest import al pròxim curs de PrisMa que realitzis.</p>
+      $evidencePortalUrl = htmlspecialchars(Uc111EvidencePortalHandoff::url() ?? '', ENT_QUOTES, 'UTF-8');
+      $checkFileResguard = "<div id='cnt_input_resguard' data-uc111-evidence-portal-url='".$evidencePortalUrl."'
+         class='form-group field-wrap position-relative d-none'>
+         <p>El resguard o títol s’ha d’aportar des de l’apartat «Titulació de docent novell» del campus autenticat,
+         després de registrar la matrícula. Si no tens disponible aquest apartat, contacta amb Secretaria.</p>
+         <p>La documentació quedarà pendent fins que se’n confirmi la custòdia privada i la revisió corresponent.</p>
       </div>";
 
       //Select dates

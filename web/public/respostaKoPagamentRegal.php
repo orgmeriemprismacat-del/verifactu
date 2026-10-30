@@ -59,7 +59,7 @@ header('X-Content-Type-Options: nosniff');
       }
       $('head').append(headerCSS);
    </script>
-   <script async src="/js1619773569/mostrarRespostaPagamentRegal.min.js?ver=pay-privacy-1"></script>
+   <script async src="/js1619773569/mostrarRespostaPagamentRegal.min.js?ver=pay-privacy-1-web-flow-20261030"></script>
    <script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/obrirTancar.min.js?ver=1.0"></script>
    <script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/lazysizes.min.js"></script>
    <script async src="/js1619773569/bootstrap-4.5.0.min.js?ver=1.0"></script>

@@ -39,7 +39,7 @@ header('Referrer-Policy: no-referrer');
 			$('head').append(footerCSS);
 		</script>
 		<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/confirmacioInscripcio.min.css?ver=5.0' />
-		<script async src="/js1619773569/mostrarConfirmacioInscripcioTastetAutomatic.min.js?ver=pay-privacy-1"></script>
+		<script async src="/js1619773569/mostrarConfirmacioInscripcioTastetAutomatic.min.js?ver=pay-privacy-1-web-flow-20261030"></script>
 		<script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/lazysizes.min.js?ver=1.0"></script>
 		<script async src="/js1619773569/bootstrap-4.5.0.min.js"></script>
 	</body>
