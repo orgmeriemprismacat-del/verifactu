@@ -151,7 +151,9 @@ final class HistoricalInvoiceLegacyCoveragePreflight
                 "SELECT COUNT(*) FROM fact_rels fr
                  LEFT JOIN factura f ON f.UUID_FACTURA = fr.UUID_FACTURA
                  WHERE fr.SOURCE_TYPE = {$source}
-                 AND (f.UUID_FACTURA IS NULL OR COALESCE(f.ESTAT_FACTURA, '') <> 'HISTORICAL'
+                 AND (f.UUID_FACTURA IS NULL
+                      OR CAST(fr.UUID_FACTURA AS BINARY) <> CAST(f.UUID_FACTURA AS BINARY)
+                      OR COALESCE(f.ESTAT_FACTURA, '') <> 'HISTORICAL'
                       OR COALESCE(f.SOURCE_CHANNEL, '') <> 'MIGRACIO'
                       OR COALESCE(f.ESTAT_AEAT, '') <> 'NO_VERIFACTU')"
             ),
