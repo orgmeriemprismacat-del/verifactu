@@ -263,6 +263,20 @@ identityCase('failed metadata execute rejected',false,0,
     static function(array &$f):void{$f['fail_execute']='TABLE_TYPE,ENGINE FROM';},'metadata query failed');
 identityCase('malformed count rejected',false,0,
     static function(array &$f):void{$f['count_override']=false;},'count is not qualified');
+// The recovery guard must reject SQLSTATE faults *after* a plausible fetchAll,
+// not just prepare/execute false. These SELECTs are owned by this guard.
+foreach ([
+    'source metadata HY000' => ['TABLE_TYPE,ENGINE FROM', 'HY000'],
+    'source metadata 02000' => ['TABLE_TYPE,ENGINE FROM', '02000'],
+    'source metadata NULL state' => ['TABLE_TYPE,ENGINE FROM', null],
+    'source relation count HY000' => ['SELECT COUNT(*) FROM fact_rels AS fr', 'HY000'],
+] as $label => [$target, $state]) {
+    identityCase($label.' blocks recovery before ledger',false,0,
+        static function(array &$f) use ($target, $state): void {
+            $f['read_sqlstate'] = $state;
+            $f['read_sqlstate_target'] = $target;
+        },'identity metadata SQLSTATE');
+}
 if (!Guard::supports(Guard::MIGRATION) || Guard::supports('./'.Guard::MIGRATION)
     || Guard::supports(strtoupper(Guard::MIGRATION))) $failed[]='dispatch must accept only exact canonical basename';
 try { (new Guard())->executionSql(new IdentityPdo(identityFixture()),__FILE__); $failed[]='source pin should reject another file'; }
