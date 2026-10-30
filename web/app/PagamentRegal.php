@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/PrismaWebLayout.php';
+require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
 
 /**
 * @class InscripcioCurs
@@ -197,7 +198,7 @@ class PagamentRegal {
          $mostrar .= "facilitat per la teva entitat bancària.</p>";
       }
       $mostrar .= "<div class='d-flex flex-column algin-items-center justify-content-center'>";
-      $mostrar .= "<form id='frm' name='frm' action='https://www.prisma.cat/regal/efectuarPagament/' method='post'>";
+      $mostrar .= "<form id='frm' name='frm' action='" . PrismaPayUrls::url('/regal/efectuarPagament/') . "' method='post'>";
 
       $mostrar .= "<input type='hidden' id='codiCurs' name='codiCurs' value='".$codiCurs."'>";
       $mostrar .= "<input type='hidden' id='codiRegal' name='codiRegal' value='".$codiRegal."'>";

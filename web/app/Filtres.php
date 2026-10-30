@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/PrismaWebLayout.php';
+require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
 
 /**
    * @class Filtres
@@ -372,7 +373,7 @@ class Filtres {
       if ( $this->exCursNou() == '1' )
          $nousBotons .= "<button href='#' class='novetats boto-header ml-2 mr-0 mt-0 mb-0 w-auto px-2 border-0'>NOVETATS!</button>";
       /* Existeixen pcks */
-      $nousBotons .= "<a href='https://www.prisma.cat/packs' class='packs boto-header text-white ml-2 mr-0 mt-0 mb-0 w-auto px-2 pt-2 border-0'>".$txt."</a>";
+      $nousBotons .= ("<a href='" . PrismaPayUrls::webBase() . "/packs' class='packs boto-header text-white ml-2 mr-0 mt-0 mb-0 w-auto px-2 pt-2 border-0'>").$txt."</a>";
 
       // $nousBotons .= "<button href='#' class='subvencio boto-header text-white ml-0 mr-2 mt-0 mb-0 w-auto px-2 border-0'>".$txtSubv."</button>";
       if ( $this->exCursCdd() == '1' )

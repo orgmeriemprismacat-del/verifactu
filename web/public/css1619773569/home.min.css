@@ -728,7 +728,7 @@
     background: transparent;
 }.cnt-comptador-usuaris
 {
-    background-image: url(https://www.prisma.cat/img/slider/comptador-usuaris-home.jpg);background-repeat: no-repeat;background-attachment: fixed;;background-size: cover;
+    background-image: url(/img/slider/comptador-usuaris-home.jpg);background-repeat: no-repeat;background-attachment: fixed;;background-size: cover;
 }.cnt-comptador-usuaris .counter
 {padding: 0 3rem;;
 

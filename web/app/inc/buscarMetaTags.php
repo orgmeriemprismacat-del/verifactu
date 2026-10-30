@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../PrismaWebLayout.php';
+require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
 
 include PrismaWebLayout::path('ConnexioBBDD.php');
 $parts_url = explode('?',$_SERVER['REQUEST_URI']);
@@ -68,7 +69,7 @@ if ($connexio->obtenirNumRows()>0) {
 		/* Separar $og_video en tres parts */
 		if ($og_video!="") $parts_video = explode('|',$og_video);
 
-		$og = "<meta property='og:url' content='https://www.prisma.cat".$link_url."' />";
+		$og = ("<meta property='og:url' content='" . PrismaPayUrls::webBase()).$link_url."' />";
 		$og .= "<meta property='og:type' content='".$og_type."'/>";
 		$og .= "<meta property='og:title' content=\"".$og_title."\" />";
 		$og .= "<meta property='og:description' content=\"".$og_descripcio."\" />";
@@ -78,7 +79,7 @@ if ($connexio->obtenirNumRows()>0) {
 			$og .= "<meta property='og:video:width' content='".$parts_video[1]."' />";
 			$og .= "<meta property='og:video:height' content='".$parts_video[2]."' />";
 		}
-		$og .= "<meta property='og:image' content='https://www.prisma.cat".$link_img."' />";
+		$og .= ("<meta property='og:image' content='" . PrismaPayUrls::webBase()).$link_img."' />";
 		$og .= "<meta property='og:image:alt' content=\"".$alt_img."\" />";
 		$og .= "<meta property='og:image:width' content='600' />";
 		$og .= "<meta property='og:image:height' content='315' />";
@@ -117,7 +118,7 @@ if ($connexio->obtenirNumRows()>0) {
 			$twitter .= "<meta name='twitter:player:width' content='".$parts_video[1]."'>";
 			$twitter .= "<meta name='twitter:player:height' content='".$parts_video[2]."'>";
 		}
-		$twitter .= "<meta name='twitter:image' content='https://www.prisma.cat".$link_img."'>";
+		$twitter .= ("<meta name='twitter:image' content='" . PrismaPayUrls::webBase()).$link_img."'>";
 	}
 
 	/* Consulta a la taula CANNONICA buscant el registre on ID = ID_CANNOINCA anterior */
@@ -126,7 +127,7 @@ if ($connexio->obtenirNumRows()>0) {
 	if ($connexio->obtenirNumRows()>0) {
 		$link = $row['LINK'];
 
-		$canonical = "<link rel = \"canonical\" href=\"https://www.prisma.cat".$link."\" />";
+		$canonical = ("<link rel = \"canonical\" href=\"" . PrismaPayUrls::webBase()).$link."\" />";
 	}
 }
 $connexio->lliurarConsulta();

@@ -1,5 +1,7 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/../PrismaWebLayout.php';
+require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
 
 /**
  * PAY-only pack course summary. Builds the read-only checkout description
@@ -77,7 +79,7 @@ final class PayPackEditionSummary
         $end = self::longDate($this->ends);
         $endDay = (int) $this->ends->format('j');
         $endPrefix = in_array($endDay, [1, 11], true) ? " a l'" : ' al ';
-        $url = htmlspecialchars('https://www.prisma.cat' . $this->path, ENT_QUOTES, 'UTF-8');
+        $url = htmlspecialchars((PrismaPayUrls::webBase()) . $this->path, ENT_QUOTES, 'UTF-8');
         $title = htmlspecialchars($this->title, ENT_QUOTES, 'UTF-8');
         return '<a class="font-weight-bold" href="' . $url .
             '" target="_blank" rel="noopener noreferrer">' . $title .

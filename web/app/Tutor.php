@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/PrismaWebLayout.php';
+require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
 
 
 require_once PrismaWebLayout::path('Docent.php');
@@ -261,7 +262,7 @@ class Tutor extends Docent {
    * @return Mostra la informació detallada d'un tutor dins un curs
    */
    public function mostrarTutorCurs() {
-      $domain = "https://www.prisma.cat";
+      $domain = (PrismaPayUrls::webBase());
       $objUrl = $this->obtenirUrl();
       $objImgSmall = $this->obtenirImatgePetita();
       $url = $domain.$objUrl->obtenirLink();
@@ -318,10 +319,10 @@ class Tutor extends Docent {
          <div class='my-2 mr-4'>";
 
          if ( $this->esTutor )
-            $mostrar .= "<a role='link' href='https://www.prisma.cat".$url."' title='".$urlTitle."'>";
+            $mostrar .= ("<a role='link' href='" . PrismaPayUrls::webBase()).$url."' title='".$urlTitle."'>";
 
          $mostrar .= "<img role='img' class='border-radius- mb-2' alt='".$this->$urlTitleImg."' ";
-         $mostrar .= "src='https://www.prisma.cat".$urlImg."?ver=".$objImgSmall->obtenirVersio()."'>";
+         $mostrar .= ("src='" . PrismaPayUrls::webBase()).$urlImg."?ver=".$objImgSmall->obtenirVersio()."'>";
 
          if ( $this->esTutor )
             $mostrar .= "</a>";
@@ -330,7 +331,7 @@ class Tutor extends Docent {
          $mostrar .= "<div class='d-flex flex-column p-0'>";
          if ( $this->esTutor ) {
             $mostrar .= "<a role='link' class='color-text' ";
-            $mostrar .= "href='https://www.prisma.cat".$url."' title='".$urlTitle."'>";
+            $mostrar .= ("href='" . PrismaPayUrls::webBase()).$url."' title='".$urlTitle."'>";
          }
          $mostrar .= "<h3 class='negreta500 m-0'>".$nom."</h3>";
          if ( $this->esTutor )
@@ -339,19 +340,19 @@ class Tutor extends Docent {
       }
       else {
          if ( $this->esTutor ) {
-            $mostrar .= "<div class='ponent enllac text-center pb-2 pt-4'><a role='link' href='https://www.prisma.cat".$url."' title='".$urlTitle."'>";
+            $mostrar .= ("<div class='ponent enllac text-center pb-2 pt-4'><a role='link' href='" . PrismaPayUrls::webBase()).$url."' title='".$urlTitle."'>";
          }
          else {
             $mostrar .= "<div class='ponent text-center pb-2 pt-4'>";
          }
 
          $mostrar .= "<img role='img' class='border-radius-2' alt='".$urlTitleImg."' ";
-         $mostrar .= "src='https://www.prisma.cat".$urlImg."?ver=".$objImgSmall->obtenirVersio()."'>";
+         $mostrar .= ("src='" . PrismaPayUrls::webBase()).$urlImg."?ver=".$objImgSmall->obtenirVersio()."'>";
 
          if ( $this->esTutor ) {
             $mostrar .= "</a>";
             $mostrar .= "<a role='link' class='color-text' title='".$urlTitle."' ";
-            $mostrar .= "href='https://www.prisma.cat".$url."'>";
+            $mostrar .= ("href='" . PrismaPayUrls::webBase()).$url."'>";
          }
          $mostrar .= "<h3 class='negreta500 m-0'>".$nom."</h3>";
          if ( $this->esTutor )
@@ -368,8 +369,8 @@ class Tutor extends Docent {
    public function mostrarTutor() {
       $imatgeGran = $this->__obtenirImatgeGran();
 
-      $mostrar="<div class='d-flex flex-column align-items-center'>
-      <img role='img' class='w-100 mb-3 mt-4' src='https://www.prisma.cat".$imatgeGran->obtenirLink()."?ver=".$imatgeGran->obtenirVersio()."'
+      $mostrar=("<div class='d-flex flex-column align-items-center'>
+      <img role='img' class='w-100 mb-3 mt-4' src='" . PrismaPayUrls::webBase()).$imatgeGran->obtenirLink()."?ver=".$imatgeGran->obtenirVersio()."'
        alt='".$this->__obtenirImatgeGran()->obtenirAlt()."'>
       <h1 class='negreta500 mb-0 mt-1 text-center'>".$this->obtenirNomComplet()->obtenirText()."</h1>
       <h2 class='prisma-titulacio pb-3 text-center font-weight-normal mt-2 prisma-titulacio'>
@@ -386,9 +387,9 @@ class Tutor extends Docent {
 		<i class='fas fa-long-arrow-alt-left'></i> Mostra l'equip docent</a></p>";
 	  }*/
 	  
-	  $mostrar.="<p><a role='link' class='mostrar-tots' href='https://www.prisma.cat/docents/'
+	  $mostrar.=("<p><a role='link' class='mostrar-tots' href='" . PrismaPayUrls::webBase() . "/docents/'
 		target='_self' title='Visualitza l&#39;equip docent'>
-		<i class='fas fa-long-arrow-alt-left'></i> Mostra l'equip docent</a></p>";
+		<i class='fas fa-long-arrow-alt-left'></i> Mostra l'equip docent</a></p>");
 	  
       return $mostrar;
    }

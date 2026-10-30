@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../PrismaWebLayout.php';
+require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
 
 // Credentials are resolved by ConnexioBBDDSTMT from the explicit environment.
 include PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
@@ -83,7 +84,7 @@ if ($stmHead->num_rows()>0) {
 		if ( $stmLink->num_rows()>0 ) {
 			$stmLink->bind_result($linkUrl);
 			$stmLink->fetch();
-			$og .= "<meta property='og:url' content='https://www.prisma.cat".$linkUrl."' />";
+			$og .= ("<meta property='og:url' content='" . PrismaPayUrls::webBase()).$linkUrl."' />";
 		}
 		$connexio->closeStmt();
 
@@ -107,7 +108,7 @@ if ($stmHead->num_rows()>0) {
 			$stmImg->bind_result($altImg, $linkImg);
 			$stmImg->fetch();
 
-			$og .= "<meta property='og:image' content='https://www.prisma.cat".$linkImg."' />";
+			$og .= ("<meta property='og:image' content='" . PrismaPayUrls::webBase()).$linkImg."' />";
 			$og .= "<meta property='og:image:alt' content='".$altImg."' />";
 			$og .= "<meta property='og:image:width' content='600' />";
 			$og .= "<meta property='og:image:height' content='315' />";
@@ -150,7 +151,7 @@ if ($stmHead->num_rows()>0) {
 		if ($stmLinkImg->num_rows()>0) {
 			$stmLinkImg->bind_result($linkImg);
 			$stmLinkImg->fetch();
-			$twitter .= "<meta name='twitter:image' content='https://www.prisma.cat".$linkImg."'>";
+			$twitter .= ("<meta name='twitter:image' content='" . PrismaPayUrls::webBase()).$linkImg."'>";
 		}
 		$connexio->closeStmt();
 	}
@@ -167,7 +168,7 @@ if ($stmHead->num_rows()>0) {
 		$stmCan->fetch();
 		$connexio->closeStmt();
 
-		$canonical = "<link rel='canonical' href=\"https://www.prisma.cat".$canLink."\"/>";
+		$canonical = ("<link rel='canonical' href=\"" . PrismaPayUrls::webBase()).$canLink."\"/>";
 	}
 	$connexio->closeStmt();
 }

@@ -1940,7 +1940,7 @@ class Info extends Curs {
       $urlMet="" . PrismaPayUrls::webBase() . "/metodologia";
       if ( $this->cursEsSubvencionat() ) $urlMet = "" . PrismaPayUrls::webBase() . "/metodologia-subvencionats";
       if ( $this->cursEsMixt() ) $urlMet = "" . PrismaPayUrls::webBase() . "/metodologia-mixt-linia";
-      $urlComp="https%3A%2F%2Fwww.prisma.cat%2Fcursos%2F".$extUrl;
+      $urlComp=(rawurlencode(PrismaPayUrls::webBase()) . "%2Fcursos%2F").$extUrl;
       $textTw=$this->obtenirTitol()->replace(' ','%20');
 
       $mostrar="<div class='compartir modal fade' id='compartir_".$codiCursMin."' role='dialog'>";

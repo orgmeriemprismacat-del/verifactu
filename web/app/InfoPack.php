@@ -1621,7 +1621,7 @@ class InfoPack extends Pack {
       $urlRec="" . PrismaPayUrls::webBase() . "/reconeixements-certificacio";
       $urlMet="" . PrismaPayUrls::webBase() . "/metodologia";
       $urlMetMixt="" . PrismaPayUrls::webBase() . "/metodologia-mixt-linia";
-      $urlComp="https%3A%2F%2Fwww.prisma.cat%2Fcursos%2F".$extUrl;
+      $urlComp=(rawurlencode(PrismaPayUrls::webBase()) . "%2Fcursos%2F").$extUrl;
       $textTw=$this->obtenirTitol()->replace(' ','%20');
      //
       $mostrar="<div class='compartir modal fade' id='compartir_".$codiCursMin."' role='dialog'>";

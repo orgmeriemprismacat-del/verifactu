@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/PrismaWebLayout.php';
+require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
 
 /**
 * @class InscripcioCurs
@@ -387,16 +388,16 @@ class InscripcioCurs {
 			  $mostrar .= $this->__modalInfoPreu();
 	   }
 	   else {
-		  $mostrar .= "<p style='font-size: 1.1rem'>
+		  $mostrar .= ("<p style='font-size: 1.1rem'>
 			 Actualment les places d'aquest curs estan exhaurides.
 			 Tot i això, si hi estàs interessat,
 			 pots posar-te en contacte amb nosaltres a través del 
 			 <a class='font-weight-bold' target='_self'
-			 href='https://www.prisma.cat/contacte'>formulari de contacte</a>
+			 href='" . PrismaPayUrls::webBase() . "/contacte'>formulari de contacte</a>
 			 i, en cas que s'alliberi una plaça del curs, 
 			 <strong>Secretaria</strong> es posarà en contacte amb tu.
 		  </p>
-		  ";
+		  ");
 	   }
       return $mostrar;
    }
@@ -653,17 +654,17 @@ class InscripcioCurs {
         }
       }
       if ( $this->cursEsSubvencionat() ) {
-        $mostrar .= "<div>
+        $mostrar .= ("<div>
           <img class='w-100 my-2'
-            src='https://www.prisma.cat/img/generalitat-catalunya.png'
+            src='" . PrismaPayUrls::webBase() . "/img/generalitat-catalunya.png'
             style='max-width: 250px'
           >
           <img
             class='w-100 my-2 px-2 ml-2'
-            src='https://www.prisma.cat/img/next-generation.png'
+            src='" . PrismaPayUrls::webBase() . "/img/next-generation.png'
             style='max-width: 250px'
           >
-        </div>";
+        </div>");
       }
       $mostrar .= "<div id='missInformatiuEdicioRec'></div>
       <div id='missInformatiuEdicioPerf'></div>

@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/PrismaWebLayout.php';
+require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
 
 /**
 * @class BescanviaRegal
@@ -104,7 +105,7 @@ class BescanviaRegal {
    * @return Mostra la informació del titol
    */
    private function __mostrarTitol() {
-      $mostrar = "<div class='titol my-4'>
+      $mostrar = ("<div class='titol my-4'>
 			<div class='d-flex flex-column flex-sm-row align-items-start align-items-sm-center py-2'>
 				<h1 class='m-0'>Bescanvia la teva targeta regal!</h1>
 			</div>
@@ -112,10 +113,10 @@ class BescanviaRegal {
 				<div class='subtitol flex-grow-1 py-2'>Vols bescanviar la teva targeta regal?</div>
 				<button role='button' class='mesinfo border-radius-2 text-center position-relative
 				flex-shrink-1 py-1 px-2 negreta500' title='Bescanvia la teva targeta regala'
-				onclick=\"location.href='https://www.prisma.cat/regal'\">
+				onclick=\"location.href='" . PrismaPayUrls::webBase() . "/regal'\">
 				Vols regalar un curs?</button>
 			</div>
-		</div>";
+		</div>");
       return $mostrar;
    }
 
@@ -125,7 +126,7 @@ class BescanviaRegal {
    */
    private function __mostrarBanner() {
       $altImg="Bescanvia la targeta regal!";
-      $linkImg="https://www.prisma.cat/img/portades/bescanvia-curs.jpg";
+      $linkImg=(PrismaPayUrls::webBase() . "/img/portades/bescanvia-curs.jpg");
       $linkImgWeb=substr($linkImg, 0, -4).".webp";
 
       $mostrar = "<div class='info-banner mb-4'><picture>";
@@ -226,9 +227,9 @@ class BescanviaRegal {
 
 		if (!$bescanviable) {
 			$mostrar .= "<p>El codi de regal no es pot utilitzar en aquest moment.</p>";
-			$mostrar .= "<p>Revisa el codi introduït o, si necessites ajuda, contacta amb nosaltres
-			a través del <a class='font-weight-bold' href='https://www.prisma.cat/contacte'
-			title='Contacta amb PrisMa'>formulari de contacte</a>.</p>";
+			$mostrar .= ("<p>Revisa el codi introduït o, si necessites ajuda, contacta amb nosaltres
+			a través del <a class='font-weight-bold' href='" . PrismaPayUrls::webBase() . "/contacte'
+			title='Contacta amb PrisMa'>formulari de contacte</a>.</p>");
 		}
 
 		$connexio->closeStmt();
@@ -285,11 +286,11 @@ class BescanviaRegal {
 			".$hores." hores</span>. Tria el curs que vols realitzar.
 			</p>";
 		}
-		 $mostrar .= "<p>
+		 $mostrar .= ("<p>
 			En cas que vulguis fer un curs de diferents hores, contacta amb nosaltres
-			a través del <a class='font-weight-bold' href='https://www.prisma.cat/contacte'
+			a través del <a class='font-weight-bold' href='" . PrismaPayUrls::webBase() . "/contacte'
 			title='Contacta amb PrisMa'>formulari de contacte</a>.
-		</p>";
+		</p>");
 
 		require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
       $connexio = new ConnexioBBDDSTMT();
@@ -450,7 +451,7 @@ class BescanviaRegal {
 				</p>";
             $mostrar .= $this->alertaInformacio($codiCurs);
 		}
-		$mostrar .= "<p>
+		$mostrar .= ("<p>
 			Per inscriure-t'hi, insereix les teves dades al formulari següent i
 			tria la en què vols realitzar el curs.
 		</p>
@@ -460,9 +461,9 @@ class BescanviaRegal {
 		</p>
 		<p>
 			En cas que vulguis fer un curs de diferents hores, contacta amb nosaltres
-			a través del <a class='font-weight-bold' href='https://www.prisma.cat/contacte'
+			a través del <a class='font-weight-bold' href='" . PrismaPayUrls::webBase() . "/contacte'
 			title='Contacta amb PrisMa'>formulari de contacte</a>.
-		</p>";
+		</p>");
 
 		require_once PrismaWebLayout::path('Curs.php');
 		$curs = new Curs($codiCurs, $this->dispositiu);

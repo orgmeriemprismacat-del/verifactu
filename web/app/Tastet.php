@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/PrismaWebLayout.php';
+require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
 
 
 /**
@@ -195,7 +196,7 @@ class Tastet {
 
 		$altImg = $this->__obtenirImgCurs()->obtenirAlt();
 		$versioImg = $this->__obtenirImgCurs()->obtenirVersio();
-		$linkImg = "https://www.prisma.cat".$this->__obtenirImgCurs()->obtenirLink();
+		$linkImg = (PrismaPayUrls::webBase()).$this->__obtenirImgCurs()->obtenirLink();
 		$linkImgWebP = substr($linkImg, 0, -4).".webp?ver=".$versioImg;
 
 		$shortDescs = "";
@@ -267,12 +268,12 @@ class Tastet {
 
 		$codi = $this->codiCurs;
 
-		$linkImgBase = "https://www.prisma.cat".$this->__obtenirImgCurs()->obtenirLink();
+		$linkImgBase = (PrismaPayUrls::webBase()).$this->__obtenirImgCurs()->obtenirLink();
 		$versioImg = $this->__obtenirImgCurs()->obtenirVersio();
 		$dscImg = $this->__obtenirImgCurs()->obtenirAlt();
 		$titolHTML = $this->__obtenirTitol()->obtenirTextHTML();
 		$titol = $this->__obtenirTitol()->obtenirText();
-		$linkUrl = "https://www.prisma.cat".$this->__obtenirUrl()->obtenirLink();
+		$linkUrl = (PrismaPayUrls::webBase()).$this->__obtenirUrl()->obtenirLink();
 
 		$posExt = strrpos($linkImgBase, ".");
 		$linkImgOrig = ($posExt !== false) ? substr($linkImgBase, 0, $posExt) : $linkImgBase;
@@ -387,7 +388,7 @@ class Tastet {
 			<div class='d-flex flex-column flex-sm-row align-items-left'>
 				<div class='d-flex flex-column flex-sm-row justify-content-center justify-content-sm-start align-items-start align-items-sm-center subtitol flex-grow-1 py-2'><p class='mb-0'>".$subtitol."</p></div>
 				<button role='button' class='mesinfo ml-0 ml-sm-2 border-radius-2 text-center position-relative flex-shrink-1 py-1 px-2 negreta500'
-				 title=\"".$titol."\" onclick=\"location.href='https://www.prisma.cat/tastets'\">".$textButton."</button>
+				 title=\"".$titol.("\" onclick=\"location.href='" . PrismaPayUrls::webBase() . "/tastets'\">").$textButton."</button>
 			</div>
 		</div>";
 		return $mostrar;
@@ -400,7 +401,7 @@ class Tastet {
 	private function __mostrarSeccio2() {
 		$altImg = $this->__obtenirImgPortada()->obtenirAlt();
 		$versioImg = $this->__obtenirImgPortada()->obtenirVersio();
-		$linkImg = "https://www.prisma.cat".$this->__obtenirImgPortada()->obtenirLink();
+		$linkImg = (PrismaPayUrls::webBase()).$this->__obtenirImgPortada()->obtenirLink();
 		$linkImgWebP = substr($linkImg, 0, -4).".webp";
 
 		$linkImg .= "?ver=".$versioImg;
@@ -510,7 +511,7 @@ class Tastet {
 		$elemLink=explode('/',$linkTastet);
 		$extUrl=$elemLink[count($elemLink)-1];
 
-		$urlInsc="https://www.prisma.cat/inscripcions/tastets/".$extUrl;
+		$urlInsc=(PrismaPayUrls::webBase() . "/inscripcions/tastets/").$extUrl;
 
 		$mostrar = "<button role='button' class='inscripcio border-0
 		border-radius-2 text-white position-relative text-center negreta500 position-relative text-center border-0 text-white'

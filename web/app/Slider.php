@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/PrismaWebLayout.php';
+require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
 
 /**
    * @class Slider
@@ -168,7 +169,7 @@ class Slider {
       $button = $this->__obtenirTextBoto();
       $classe = $this->__obtenirClass();
 
-      $linkImg = "https://www.prisma.cat".$imatge->obtenirLink();
+      $linkImg = (PrismaPayUrls::webBase()).$imatge->obtenirLink();
       $dscImg = $imatge->obtenirAlt();
 
       $linkImgOrig = substr($linkImg, 0, -4);
@@ -219,7 +220,7 @@ class Slider {
 			$trobat = stristr($linkUrl, "://");
 
 			if ($trobat == "https")
-	            $mostrar.= "<button enllac='https://www.prisma.cat".$linkUrl."' class='button-slider' ";
+	            $mostrar.= ("<button enllac='" . PrismaPayUrls::webBase()).$linkUrl."' class='button-slider' ";
     		else
 				$mostrar.= "<button enllac='".$linkUrl."' class='button-slider' ";
 

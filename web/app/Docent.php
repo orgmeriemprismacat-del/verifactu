@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/PrismaWebLayout.php';
+require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
 
 /**
    * @class Docent
@@ -157,7 +158,7 @@ class Docent {
       if ($this->obtenirDni()->obtenirText().length > 30)
          $menysEspai = " min-espaiat";
 
-      $urlLink="https://www.prisma.cat".$this->obtenirUrl()->obtenirLink();
+      $urlLink=(PrismaPayUrls::webBase()).$this->obtenirUrl()->obtenirLink();
       $urlTarget=$this->obtenirUrl()->obtenirTarget();
       $urlTitle=$this->obtenirUrl()->obtenirTitle();
       $imgLink=$this->obtenirImatgePetita()->obtenirLink()."?ver=".$this->obtenirImatgePetita()->obtenirVersio();
@@ -165,8 +166,8 @@ class Docent {
       $mostrar="<div class='col-12 col-sm-4 col-md-3 col-lg-2'>
          <div class='prisma-single-docent'>
             <div class='prisma-docent-overlay'>
-               <a role='link' target='".$urlTarget."' title='Breu currículum ".$urlTitle."' href='".$urlLink."'>
-               <img role='img' class='prisma-docent-image-small w-100' src='https://www.prisma.cat".$imgLink."' alt='".$imgAlt."'>
+               <a role='link' target='".$urlTarget."' title='Breu currículum ".$urlTitle."' href='".$urlLink.("'>
+               <img role='img' class='prisma-docent-image-small w-100' src='" . PrismaPayUrls::webBase()).$imgLink."' alt='".$imgAlt."'>
                </a>
             </div>
             <div class='docent-name".$menysEspai."'>
