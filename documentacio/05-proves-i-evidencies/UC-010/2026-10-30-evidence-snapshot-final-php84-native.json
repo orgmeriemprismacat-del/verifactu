@@ -1,0 +1,81 @@
+{
+  "format": "PRISMA_UC010_NATIVE_PHP_FINAL_SNAPSHOT_GUARD_V2",
+  "date": "2026-10-30",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc010-canal-recuperacio-20261014",
+  "source_head": "797fc0ef3182ab0da78e9be201e4d1644fcc23e3",
+  "environment": "Isolated container; PHP 8.4.24 CLI; no pdo_mysql/pdo_sqlite, no network, no SIF database access",
+  "execution": "php /tmp/uc010-native/sif/tests/run-uc010-evidence-snapshot-no-db.php",
+  "reproduction": "The exact GitHub text blobs were reconstructed in isolated paths. git hash-object matched each advertised GitHub blob SHA before executing. No application data or credentials were used.",
+  "exact_source_blobs": [
+    {
+      "path": "sif/src/autoload.php",
+      "sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "sha": "666b776e462322f5112b52908a178e9a026cc979"
+    },
+    {
+      "path": "sif/tests/Support/Assert.php",
+      "sha": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f"
+    },
+    {
+      "path": "sif/src/Service/Uc010EvidenceSnapshotGuard.php",
+      "sha": "c2057abab871d87dbcd8b866f0bd1ba2ea467d23"
+    },
+    {
+      "path": "sif/tests/Unit/Uc010EvidenceSnapshotGuardTest.php",
+      "sha": "dd9deb75832c875ca5174266da8db8a94cad4f23"
+    },
+    {
+      "path": "sif/tests/run-uc010-evidence-snapshot-no-db.php",
+      "sha": "6e55a957cc4fd6e89dcd73f30b48b31f61f44fd3"
+    }
+  ],
+  "results": {
+    "pass": 10,
+    "fail": 0,
+    "skipped": 0
+  },
+  "named_tests": [
+    "testUnchangedRuntimeIsAccepted",
+    "testChangedMaterialRuntimeEvidenceIsRejected",
+    "testIncompleteOrUnverifiedRuntimeIsRejected",
+    "testMissingOrInvalidRuntimeFieldsAreRejected",
+    "testUnchangedDocumentSnapshotIsAccepted",
+    "testSameLengthDocumentMutationFailsByHash",
+    "testDifferentPathWithIdenticalContentIsRejected",
+    "testMissingOrCorruptDocumentSnapshotIsRejected",
+    "testApprovedDocumentHashAgreesWithCurrentPrivateBytes",
+    "testActivationBlocksChangedOrMissingApprovedDocumentHash"
+  ],
+  "lint": {
+    "files": [
+      "sif/src/Service/Uc010EvidenceSnapshotGuard.php",
+      "sif/src/Exception/SifException.php",
+      "sif/src/autoload.php",
+      "sif/tests/Support/Assert.php",
+      "sif/tests/Unit/Uc010EvidenceSnapshotGuardTest.php",
+      "sif/tests/run-uc010-evidence-snapshot-no-db.php"
+    ],
+    "all_pass": true
+  },
+  "static_service_contract": "Read-only assertions on GitHub SifVersionService blob 5efcbce6b03c0c293cf6ebee9cbec0797718e1df confirm 2 registration snapshots (before and after insert/audit), approved document hash before ACTIVE writer, and release/document recheck after activation audit. Native service test not executed.",
+  "limitations": [
+    "No native execution of complete SifVersionService",
+    "No MySQL 8 transaction or actual rollback test",
+    "No real HTTP/browser",
+    "No SIF migration/DDL",
+    "No proof of behavior in deployed hosting",
+    "GitHub CI status not asserted as successful"
+  ],
+  "lifecycle": {
+    "documented": true,
+    "implemented": "PR #873 only",
+    "tested": "Pure PHP 10/10 only",
+    "environment_verified": false,
+    "deployed": false
+  },
+  "production_authorized": false
+}
