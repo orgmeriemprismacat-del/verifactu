@@ -403,7 +403,7 @@ $tests['baseline90 progress keeps names as well as count across chunks'] = stati
 $tests['dashboard88 permits only the exact one-way ledger-accredited completion'] = static function () use ($runner): void {
     $compare=new ReflectionMethod(MigrationRunner::class,'structureBindingMatches');
     $name=\Prisma\Sif\Database\SifUnregisteredDashboardSchemaGuard::RECONCILIATION_MIGRATION;
-    $legacy=['dashboard25_profile'=>'LEGACY_ZERO_CHECKS','dashboard88_check_floor'=>0,'selected_files'=>[$name=>'ef299382e3e851b58a48955726733a5b238a6bb10732db070afa060c075ac97d'],'limit'=>89,'target'=>['schema'=>'migration_lab_a'],'implementation_sha256'=>['a'=>'sha']];
+    $legacy=['dashboard25_profile'=>'LEGACY_ZERO_CHECKS','dashboard_table_definition_profile'=>'LEGACY_INITIAL95','dashboard88_check_floor'=>0,'selected_files'=>[$name=>'ef299382e3e851b58a48955726733a5b238a6bb10732db070afa060c075ac97d'],'limit'=>89,'target'=>['schema'=>'migration_lab_a'],'implementation_sha256'=>['a'=>'sha']];
     $complete=$legacy;$complete['dashboard25_profile']='CANONICAL_CREATION_OR_COMPLETE';$complete['dashboard88_check_floor']=8;
     $progress=['check_count'=>8,'eligible'=>true,'registered'=>false];
     Assert::same(true,$compare->invoke($runner,$legacy,$complete,$progress));
@@ -411,7 +411,7 @@ $tests['dashboard88 permits only the exact one-way ledger-accredited completion'
     Assert::same(false,$compare->invoke($runner,$legacy,$complete,null));
     Assert::same(false,$compare->invoke($runner,$legacy,$complete,['check_count'=>8,'eligible'=>false]));
     Assert::same(false,$compare->invoke($runner,$legacy,$complete,['check_count'=>7,'eligible'=>true]));
-    foreach(['target','limit','implementation_sha256','selected_files']as$key){
+    foreach(['target','limit','implementation_sha256','selected_files','dashboard_table_definition_profile']as$key){
         $changed=$complete;$changed[$key]='changed';
         Assert::same(false,$compare->invoke($runner,$legacy,$changed,$progress));
     }
@@ -426,6 +426,9 @@ $tests['dashboard88 permits only the exact one-way ledger-accredited completion'
     Assert::same(false,$compare->invoke($runner,$complete,$partial6,['check_count'=>6,'eligible'=>true]));
     Assert::same(false,$compare->invoke($runner,$partial5,$partial5,['check_count'=>3,'eligible'=>true]));
     Assert::same(true,$compare->invoke($runner,$partial5,$partial5,['check_count'=>5,'eligible'=>true]));
+    $differentDefaults=$complete;$differentDefaults['dashboard_table_definition_profile']='CANONICAL_CREATE';
+    Assert::same(false,$compare->invoke($runner,$legacy,$differentDefaults,$progress));
+    Assert::same(false,$compare->invoke($runner,$complete,$differentDefaults,$progress));
 
 };
 $tests['dashboard CHECK progress is monotone across committed chunks'] = static function () use ($runner): void {

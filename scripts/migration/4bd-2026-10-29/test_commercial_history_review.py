@@ -106,7 +106,7 @@ class CommercialHistoryReview(unittest.TestCase):
             self.assertTrue(report['current_web_export_external_sha_supplied'])
             self.assertEqual(report['source_sha256_before'],digest)
             self.assertEqual(report['source_sha256_after'],digest)
-            self.assertIn('reconcile_current_references.py',report['implementation_sha256'])
+            self.assertIn('generate_private_commercial_delta.py',report['implementation_sha256'])
             self.assertEqual(report['required_column_coverage']['packs'],['ID','ID_CURS','ID_PACK'])
             self.assertFalse(report['ready_operational']);self.assertFalse(report['historical_writes_allowed'])
             stdout=io.StringIO()
@@ -186,7 +186,7 @@ class CommercialHistoryReview(unittest.TestCase):
             original=review.source.sha256;calls=0
             def changing(path):
                 nonlocal calls
-                if Path(path).name=='reconcile_current_references.py':
+                if Path(path).name=='sif_snapshot.py':
                     calls+=1
                     if calls>1:return 'c'*64
                 return original(path)

@@ -3886,3 +3886,11 @@ Els assajos20 mantenen el seu abast i no acrediten retroactivament aquesta recon
 físic i del preparador de cohorts. No modifica148SQL o plans històrics, preus,
 marcadors, propietat fiscal o autoritats de revisió. Cap ampliació dels DROP,
 SQL a BD reals, seed, grant, efecte fiscal, desplegament o merge.
+
+## 2026-10-30 · EXEC-MIGRACIO-LECTURES-QUALIFICADES-I-DASHBOARD-2026-10-30-23
+
+[Continuació tècnica: exports DDL/INSERT coherents, lectures PDO qualificades i dashboard ordinari](EXEC-MIGRACIO-LECTURES-QUALIFICADES-I-DASHBOARD-2026-10-30-23.md).
+«Continua» després de d43da0a. Reutilitza parsers, frontera PDO, guards i
+runner existents; desconegut no és0/absència. Conserva148SQL, històrics i
+separació del claim tècnic UC011 respecte l'importador. Cap autoritat
+funcional nova, reparació de dades, ampliació dels DROP, SQL real o activació.

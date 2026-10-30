@@ -15,12 +15,44 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / 'sif_dev'))
 import prepare_execution_effect_matrix as matrix
 
+INSTALLED_REPO = matrix.REPO
+_COMPAT_TEMP = tempfile.TemporaryDirectory(prefix='prisma-c22-source-data-')
+COMPAT_REPO = Path(_COMPAT_TEMP.name)
+
+
+def historical_c22_source_data():
+    """Read d43 Git blobs as data; only the installed inspector is executed."""
+    note_paths = [matrix.NOTES.relative_to(INSTALLED_REPO), matrix.C22_NOTES.relative_to(INSTALLED_REPO),
+        matrix.NOTES.relative_to(INSTALLED_REPO).with_name('execution_effect_review_notes_current.json')]
+    parent = json.loads(subprocess.check_output(['git', 'show', 'd43da0a:' + str(note_paths[1])], cwd=INSTALLED_REPO))
+    refs = list(parent['evidence'].values()) + [ref for item in parent['files'].values()
+        for ref in item.get('evidence', [])]
+    paths = {Path(ref['path']) for ref in refs} | set(note_paths)
+    paths |= {matrix.STRUCTURE_REL / name for name in ('pending_baseline.json', 'pending_current.json',
+        'pending_current90.json', 'structure_manifest.json', 'snapshot_structure.json')}
+    paths |= {Path(path) for path in subprocess.check_output(['git', 'ls-tree', '-r', '--name-only',
+        'd43da0a', str(matrix.STRUCTURE_REL)], cwd=INSTALLED_REPO, text=True).splitlines()}
+    paths |= {p.relative_to(INSTALLED_REPO) for p in (INSTALLED_REPO / 'sif/database/migrations').glob('*.sql')}
+    paths.add(Path('documentacio/05-proves-i-evidencies/migracions-4bd-2026-10-29/matriu-efectes-sif-90-2026-10-30.json'))
+    for path in paths:
+        target = COMPAT_REPO / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(subprocess.check_output(['git', 'show', 'd43da0a:' + str(path)], cwd=INSTALLED_REPO))
+
+
+historical_c22_source_data()
+
+
+def compose_c22(repo, *args, **kwargs):
+    kwargs.setdefault('review_profile', 'current90-c22')
+    return matrix.compose(repo, *args, **kwargs)
+
 
 class SourceComposition(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         with patch.object(socket, 'create_connection', side_effect=AssertionError('offline only')):
-            cls.report = matrix.compose(matrix.REPO)
+            cls.report = compose_c22(COMPAT_REPO)
 
     @staticmethod
     def clone_inputs(repo):
@@ -28,9 +60,9 @@ class SourceComposition(unittest.TestCase):
         folder.mkdir(parents=True)
         for name in ('pending_baseline.json', 'pending_current.json', 'pending_current90.json',
                      'structure_manifest.json', 'snapshot_structure.json'):
-            shutil.copyfile(matrix.REPO / matrix.STRUCTURE_REL / name, folder / name)
-        shutil.copytree(matrix.REPO / 'sif/database/migrations', repo / 'sif/database/migrations')
-        note = repo / matrix.NOTES.relative_to(matrix.REPO)
+            shutil.copyfile(COMPAT_REPO / matrix.STRUCTURE_REL / name, folder / name)
+        shutil.copytree(COMPAT_REPO / 'sif/database/migrations', repo / 'sif/database/migrations')
+        note = repo / matrix.NOTES.relative_to(INSTALLED_REPO)
         note.parent.mkdir(parents=True)
         shutil.copyfile(matrix.NOTES, note)
         shutil.copyfile(matrix.C22_NOTES, note.with_name(matrix.C22_NOTES.name))
@@ -48,7 +80,7 @@ class SourceComposition(unittest.TestCase):
         for previous, row in zip([None, *rows[:-1]], rows):
             self.assertEqual(row['runner_order_predecessor'], previous and previous['migration_file'])
             source = row['canonical_full_file']
-            raw = (matrix.REPO / source['path']).read_bytes()
+            raw = (COMPAT_REPO / source['path']).read_bytes()
             self.assertEqual(source['sha256'], hashlib.sha256(raw).hexdigest())
             self.assertEqual(source['lines'], [1, len(raw.decode().splitlines())])
 
@@ -112,20 +144,20 @@ class SourceComposition(unittest.TestCase):
             prior=folder/'pending_current.json';original=prior.read_bytes()
             prior.write_bytes(original+b'\n')
             with self.assertRaisesRegex(matrix.Stop,'PRIOR_CURRENT89_PLAN_NOT_PRESERVED'):
-                matrix.compose(repo)
+                compose_c22(repo)
             prior.write_bytes(original)
             prior_note=note.with_name('execution_effect_review_notes_current.json')
             prior_note.write_bytes(prior_note.read_bytes()+b'\n')
             with self.assertRaisesRegex(matrix.Stop,'PRIOR_CURRENT89_REVIEW_NOTES_NOT_PRESERVED'):
-                matrix.compose(repo)
+                compose_c22(repo)
 
     def test_same_existing_exporter_preserves_all_original88_outputs_and_reads_new53_literals(self):
-        existing=matrix.exporter(matrix.REPO)
-        generated=existing.export(matrix.REPO)
+        existing=matrix.exporter(COMPAT_REPO)
+        generated=existing.export(COMPAT_REPO)
         for path,content in generated.items():
             with self.subTest(path=path):
-                self.assertEqual((matrix.REPO/matrix.STRUCTURE_REL/path).read_bytes(),content.encode('utf8'))
-        source=matrix.REPO/'sif/database/migrations'/matrix.BASELINE_CHECK_EXTENSION
+                self.assertEqual((COMPAT_REPO/matrix.STRUCTURE_REL/path).read_bytes(),content.encode('utf8'))
+        source=COMPAT_REPO/'sif/database/migrations'/matrix.BASELINE_CHECK_EXTENSION
         self.assertEqual(len(existing.literal_ddl_blocks(source.read_text())),53)
 
     def test_unknown_owner_is_not_guessed_from_a_uc_filename(self):
@@ -166,30 +198,30 @@ class SourceComposition(unittest.TestCase):
         self.assertIn('PR1410', dynamic['functional_routing_audit']['technical_review_owner'])
 
     def test_reviewed_plan_requires_explicit_exact_sha_and_baseline(self):
-        baseline = matrix.REPO / matrix.STRUCTURE_REL / matrix.CURRENT_PLAN
+        baseline = COMPAT_REPO / matrix.STRUCTURE_REL / matrix.CURRENT_PLAN
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / 'plan.json'
             raw = baseline.read_bytes()
             path.write_bytes(raw)
             with self.assertRaisesRegex(matrix.Stop, 'REVIEWED_PLAN_SHA_MISMATCH'):
-                matrix.compose(matrix.REPO, path, '0' * 64)
-            report = matrix.compose(matrix.REPO, path, hashlib.sha256(raw).hexdigest())
+                compose_c22(COMPAT_REPO, path, '0' * 64)
+            report = compose_c22(COMPAT_REPO, path, hashlib.sha256(raw).hexdigest())
             self.assertEqual(report['input_sha256']['reviewed_plan'], hashlib.sha256(raw).hexdigest())
             changed = json.loads(raw)
             changed['application_allowed'] = True
             path.write_text(json.dumps(changed))
             digest = hashlib.sha256(path.read_bytes()).hexdigest()
             with self.assertRaisesRegex(matrix.Stop, 'DIFFERS_FROM_VERSIONED_CURRENT_PLAN'):
-                matrix.compose(matrix.REPO, path, digest)
+                compose_c22(COMPAT_REPO, path, digest)
 
     def test_evidence_anchor_or_line_drift_is_rejected(self):
         ref = copy.deepcopy(self.report['general_evidence']['uc011_dispatch'])
         ref['anchor'] = 'NOT_AN_ACCREDITED_OWNER'
         with self.assertRaisesRegex(matrix.Stop, 'EVIDENCE_ANCHOR_CHANGED'):
-            matrix.evidence(matrix.REPO, ref)
+            matrix.evidence(COMPAT_REPO, ref)
         ref['lines'] = [1, 1000000]
         with self.assertRaisesRegex(matrix.Stop, 'LINE_RANGE_CHANGED'):
-            matrix.evidence(matrix.REPO, ref)
+            matrix.evidence(COMPAT_REPO, ref)
 
     def test_canonical_source_drift_and_manifest_downgrade_are_refused(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -200,13 +232,13 @@ class SourceComposition(unittest.TestCase):
             original = first.read_bytes()
             first.write_bytes(original + b'\n-- changed source\n')
             with self.assertRaisesRegex(ValueError, 'Canonical source changed'):
-                matrix.compose(repo)
+                compose_c22(repo)
             first.write_bytes(original)
             manifest = json.loads((folder / 'structure_manifest.json').read_text())
             manifest['files'][0]['drop_operations_omitted'] = 0
             (folder / 'structure_manifest.json').write_text(json.dumps(manifest))
             with self.assertRaisesRegex(matrix.Stop, 'STRUCTURE_MANIFEST_STALE'):
-                matrix.compose(repo)
+                compose_c22(repo)
 
     def test_new_canonical_file_and_applied_source_drift_are_refused(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -216,12 +248,12 @@ class SourceComposition(unittest.TestCase):
             extra = migrations / '2026_10_30_000001_new_unreviewed.sql'
             extra.write_text('CREATE TABLE new_unreviewed (ID INT);')
             with self.assertRaisesRegex(matrix.Stop, 'CANONICAL_FILE_INVENTORY_CHANGED'):
-                matrix.compose(repo)
+                compose_c22(repo)
             extra.unlink()
             applied = migrations / '2026_06_02_000001_create_sif_core.sql'
             applied.write_bytes(applied.read_bytes() + b'\n-- changed already-applied source\n')
             with self.assertRaisesRegex(matrix.Stop, 'REVIEWED_CANONICAL_SOURCE_BYTES_CHANGED'):
-                matrix.compose(repo)
+                compose_c22(repo)
 
     def test_comparison_checkout_cannot_change_snapshot_or_review_notes(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -233,13 +265,13 @@ class SourceComposition(unittest.TestCase):
             altered['table_count'] = 999
             path.write_text(json.dumps(altered))
             with self.assertRaisesRegex(matrix.Stop, 'COMPARISON_SNAPSHOT_NOT_REVIEWED'):
-                matrix.compose(repo)
+                compose_c22(repo)
             path.write_bytes(raw)
             altered = json.loads(note.read_text())
             altered['common_preconditions'] = []
             note.write_text(json.dumps(altered))
             with self.assertRaisesRegex(matrix.Stop, 'PUBLISHED_CURRENT90_REVIEW_NOTES_NOT_PRESERVED'):
-                matrix.compose(repo)
+                compose_c22(repo)
 
     def test_foreign_key_dependency_is_not_execution_approval(self):
         record = {'step': 2, 'direct_structure_objects': [
@@ -259,7 +291,7 @@ class SourceComposition(unittest.TestCase):
             path = Path(temp) / 'review.json'
             path.write_text('preserved previous review')
             result = subprocess.run([sys.executable, str(matrix.HERE / 'prepare_execution_effect_matrix.py'),
-                                     '--out-report', str(path)], capture_output=True, text=True)
+                                     '--out-report', str(path), '--review-profile', 'current90-c22', '--checkout', str(COMPAT_REPO)], capture_output=True, text=True)
             self.assertEqual(result.returncode, 2)
             self.assertEqual(path.read_text(), 'preserved previous review')
             self.assertIn('SIF_EFFECT_MATRIX_BLOCKED', result.stderr)
@@ -272,9 +304,9 @@ class C22RoutingEvidence(unittest.TestCase):
         cls.parent = json.loads(cls.parent_raw)
         cls.notes = json.loads(matrix.C22_NOTES.read_bytes())
         with patch.object(socket, 'create_connection', side_effect=AssertionError('offline only')):
-            cls.previous = json.loads((matrix.REPO /
+            cls.previous = json.loads((COMPAT_REPO /
                 'documentacio/05-proves-i-evidencies/migracions-4bd-2026-10-29/matriu-efectes-sif-90-2026-10-30.json').read_text())
-            cls.current = matrix.compose(matrix.REPO, review_profile='current90-c22')
+            cls.current = compose_c22(COMPAT_REPO, review_profile='current90-c22')
 
     def test_explicit_profile_preserves_published_review_and_all_sql_effects(self):
         self.assertEqual(hashlib.sha256(self.parent_raw).hexdigest(), matrix.CURRENT90_NOTES_SHA256)
@@ -353,7 +385,7 @@ class C22RoutingEvidence(unittest.TestCase):
             repo = Path(temp)
             path = repo / ref['path']
             path.parent.mkdir(parents=True)
-            raw = (matrix.REPO / ref['path']).read_bytes()
+            raw = (COMPAT_REPO / ref['path']).read_bytes()
             path.write_bytes(raw)
             matrix.evidence(repo, ref)
             path.write_bytes(raw + b'\nChanged context outside the quoted lines.\n')
@@ -361,14 +393,14 @@ class C22RoutingEvidence(unittest.TestCase):
                 matrix.evidence(repo, ref)
 
     def test_unrecognized_profile_and_changed_published_parent_are_refused(self):
-        self.assertEqual(matrix.DEFAULT_REVIEW_PROFILE, 'current90-c22')
+        self.assertEqual(matrix.DEFAULT_REVIEW_PROFILE, 'current90-c23')
         with self.assertRaisesRegex(matrix.Stop, 'EVIDENCE_LINE_RANGE_CHANGED'):
-            matrix.compose(matrix.REPO, review_profile='current90')
+            compose_c22(COMPAT_REPO, review_profile='current90')
         with self.assertRaisesRegex(matrix.Stop, 'UNKNOWN_REVIEW_PROFILE'):
-            matrix.load_review_notes(matrix.REPO, 'any-future-ownership')
+            matrix.load_review_notes(COMPAT_REPO, 'any-future-ownership')
         with tempfile.TemporaryDirectory() as temp:
             repo = Path(temp)
-            folder = repo / matrix.NOTES.relative_to(matrix.REPO).parent
+            folder = repo / matrix.NOTES.relative_to(INSTALLED_REPO).parent
             folder.mkdir(parents=True)
             shutil.copyfile(matrix.C22_NOTES, folder / matrix.C22_NOTES.name)
             (folder / matrix.NOTES.name).write_bytes(self.parent_raw + b'\n')
@@ -379,7 +411,7 @@ class C22RoutingEvidence(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / 'review22.json'
             result = subprocess.run([sys.executable, str(matrix.HERE / 'prepare_execution_effect_matrix.py'),
-                '--review-profile', 'current90-c22', '--out-report', str(path)], capture_output=True, text=True)
+                '--review-profile', 'current90-c22', '--out-report', str(path), '--checkout', str(COMPAT_REPO)], capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             report = json.loads(path.read_text())
             self.assertEqual(report['summary']['files_without_accredited_review_routing'], 6)
@@ -428,7 +460,7 @@ class C22RoutingEvidence(unittest.TestCase):
             self.assertEqual(change['previous_reference'],
                              matrix.parent_runtime_reference(self.parent, path, anchor))
             current = change['current_reference']
-            raw = (matrix.REPO / current['path']).read_bytes()
+            raw = (COMPAT_REPO / current['path']).read_bytes()
             self.assertEqual(current['lines'], [1, len(raw.decode().splitlines())])
             self.assertEqual(current['expected_source_sha256'], hashlib.sha256(raw).hexdigest())
         for change in (
@@ -449,12 +481,12 @@ class C22RoutingEvidence(unittest.TestCase):
                 for item in self.parent['files'].values() for ref in item.get('evidence', [])]
             for path in {ref['path'] for ref in refs}:
                 result = subprocess.run(['git', 'show', 'cfe5eb3ac2688d1285f6f1ac0ca63c5290989ce6:' + path],
-                    cwd=matrix.REPO, capture_output=True, check=True)
+                    cwd=INSTALLED_REPO, capture_output=True, check=True)
                 target = repo / path
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(result.stdout)
             with patch.object(socket, 'create_connection', side_effect=AssertionError('offline only')):
-                report = matrix.compose(repo, review_profile='current90')
+                report = compose_c22(repo, review_profile='current90')
             self.assertEqual(report['summary']['files_without_accredited_review_routing'], 65)
             self.assertNotIn('routing_review', report)
             self.assertFalse(report['semantic_effects_approved'])

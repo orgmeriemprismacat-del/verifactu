@@ -292,7 +292,7 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
     if zero_date_policy not in ('review','preserve-legacy'):raise commercial.Stop('UNAPPROVED_ZERO_DATE_POLICY')
     # Pin the code and handoff contracts consumed by this run. Tests and
     # independent schema executors are not inputs to the offline data package;
-    # the reviewed EXEC21/22 decisions are explicit authority contracts below.
+    # the reviewed EXEC21/22/23 decisions are explicit authority contracts below.
     implementation_names=('prepare_four_db_migration.py','generate_private_commercial_delta.py',
         'generate_private_intra_delta.py','nonfiscal_batch_runner.py','private_io.py','dump_schema.py',
         'audit_existing_bridges.py','verify_uc011_handoff_schema.py',
@@ -326,6 +326,10 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
         '../../../sif/src/Database/Uc090ReviewerActionCapacityMigrationGuard.php',
         '../../../sif/src/Database/SifBaselineCheckReconciliationGuard.php',
         '../../../sif/src/Database/SifBaselineCheckContractManifest.php',
+        '../../../sif/src/Database/MigrationReadOnlyPdo.php',
+        '../../../sif/src/Database/Uc010MigrationReadinessInspector.php',
+        '../../../sif/src/Repository/CommercialOperationRepository.php',
+        '../../../sif/src/Exception/SifException.php',
         '../../../sif/src/Database/WebInvoiceRelationOutboxMigrationGuard.php',
         '../../../sif/src/Database/UsocFundScopeMigrationGuard.php',
         '../../../sif/src/Service/LateDiscountPostpaymentCaseAccess.php')
@@ -343,6 +347,7 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
                     '../../../sif/src/Database/sif-baseline-check-contracts.json',
                     '../../../00-control/01-governanca/EXEC-MIGRACIO-RECONCILIACIO-BASELINE-CHECKS-LAB-2026-10-30-21.md',
                     '../../../00-control/01-governanca/EXEC-MIGRACIO-GUARD-ORDINARI-I-POSTFLIGHT-PACK-2026-10-30-22.md',
+                    '../../../00-control/01-governanca/EXEC-MIGRACIO-LECTURES-QUALIFICADES-I-DASHBOARD-2026-10-30-23.md',
                     *('../../../'+name for name in baseline_data.CONTRACTS
                       if (REPO/name).resolve() not in {path.resolve() for path in tracked}),
                     *(str(path.relative_to(HERE)) for path in sorted((HERE/'audit_components').glob('*.json'))))

@@ -19,7 +19,6 @@ import sys
 import generate_private_commercial_delta as source
 from nonfiscal_batch_runner import decode_sql, Stop as ScalarStop
 import private_io
-import reconcile_current_references as reference_diagnostics
 
 HERE=Path(__file__).resolve().parent
 ALLOWED_SNAPSHOTS=frozenset(('legacy_gestio','web_dev'))
@@ -42,8 +41,7 @@ REQUIRED_COLUMNS={
  'respGrups':frozenset(('ID','IDPAG')),
 }
 IMPLEMENTATION=('prepare_commercial_history_review.py','generate_private_commercial_delta.py',
-                'nonfiscal_batch_runner.py','private_io.py','reconcile_current_references.py',
-                'audit_existing_bridges.py','reconcile_nonfiscal_source_lineage.py','sif_snapshot.py')
+                'nonfiscal_batch_runner.py','private_io.py','sif_snapshot.py')
 
 class Stop(RuntimeError):pass
 
@@ -70,21 +68,6 @@ def code(value):
 
 def edition(row):
     return (integer(literal(row,'ANY')),code(literal(row,'MES')),code(literal(row,'CURS')))
-
-def declared_rows(path,physical):
-    """Reuse dump grammars; an ignored renamed INSERT is not an empty table."""
-    with path.open('r',encoding='utf8',errors='strict',newline='') as stream:
-        def checked_lines():
-            for line in stream:
-                header=source.HEADER.fullmatch(line.rstrip('\r\n'))
-                if header:
-                    table=header.group(1)
-                    if table not in physical:
-                        raise Stop('COMMERCIAL_REVIEW_INSERT_TABLE_WITHOUT_DDL')
-                    if not set(source.IDENT.findall(header.group(2))).issubset(physical[table]):
-                        raise Stop('COMMERCIAL_REVIEW_INSERT_HEADER_DIFFERS_FROM_DDL')
-                yield line
-        yield from source.stream_dump_rows(checked_lines(),SELECTED)
 
 def pack_evidence(observations):
     """Read only known marker tokens, never retain or output the free-text notes."""
@@ -134,20 +117,20 @@ def prepare(dump_path,out_private,*,snapshot_key='legacy_gestio',snapshot_manife
     if digest not in accepted:
         raise Stop('COMMERCIAL_REVIEW_SOURCE_SHA_MISMATCH')
     implementations={name:source.sha256(HERE/name) for name in IMPLEMENTATION}
-    # Reuse the existing DDL/header coverage checker. An omitted or renamed
+    # Reuse the shared DDL/header coverage checker. An omitted or renamed
     # packs table/ID_CURS must not look like an authoritative zero-match result.
     requirements=dict(REQUIRED_COLUMNS)
     physical=source.dump_column_types(path)
     for table in PROOFS:
         if table in physical:requirements[table]=frozenset(('ID_INSC','IDPAG'))
-    try:coverage=reference_diagnostics._require_columns(path,requirements)
-    except reference_diagnostics.Stop:
-        raise Stop('COMMERCIAL_REVIEW_DDL_OR_HEADER_COVERAGE_INCOMPLETE') from None
+    try:coverage=source.validate_dump_projection(path,requirements)['required_column_coverage']
+    except source.Stop as exc:
+        raise Stop('COMMERCIAL_REVIEW_DDL_OR_HEADER_COVERAGE_INCOMPLETE:'+str(exc)) from None
     all_ids=set();enrollment_rows=0;records=[];active_families=defaultdict(Counter)
     courses=Counter();course_scopes=defaultdict(list);headers=Counter();responsibles=Counter()
     course_identifiers=defaultdict(list);components=defaultdict(list);component_rows=0
     proof_rows={kind:defaultdict(list) for kind in PROOFS.values()}
-    for table,row in declared_rows(path,physical):
+    for table,row in source.checked_dump_rows(path,SELECTED,requirements):
         if table=='inscripcions':
             ident=integer(literal(row,'ID'),nullable=False)
             if ident<=0 or ident in all_ids:raise Stop('DUPLICATED_OR_NONPOSITIVE_ENROLLMENT_ID')

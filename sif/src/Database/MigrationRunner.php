@@ -170,7 +170,9 @@ final class MigrationRunner
         foreach ($files as $file) {
             $name = basename($file);
             if (isset($applied[$name])) {
-                if (Uc090ReviewerActionCapacityMigrationGuard::supports($name)) {
+                if (SifUnregisteredDashboardSchemaGuard::supports($name)) {
+                    (new SifUnregisteredDashboardSchemaGuard())->assertRegisteredOrdinary($db, $file);
+                } elseif (Uc090ReviewerActionCapacityMigrationGuard::supports($name)) {
                     (new Uc090ReviewerActionCapacityMigrationGuard())->assertRegisteredOrdinary($db, $file);
                 } elseif (SifBaselineCheckReconciliationGuard::supports($name)) {
                     (new SifBaselineCheckReconciliationGuard())->assertAfter($db, $file);
@@ -196,12 +198,6 @@ final class MigrationRunner
                     );
                 }
             }
-            // The DEV snapshot already contains five SIF panel tables created
-            // outside the migration ledger. CREATE IF NOT EXISTS must not hide
-            // a divergent schema and then falsely mark the file as applied.
-            if ($name === SifUnregisteredDashboardSchemaGuard::MIGRATION) {
-                (new SifUnregisteredDashboardSchemaGuard())->assertBefore($db);
-            }
             // MySQL DDL commits implicitly: never mark a partially failed file as applied.
             if (WebInvoiceRelationOutboxMigrationGuard::handles($name)) {
                 (new WebInvoiceRelationOutboxMigrationGuard())->assertBefore($db, $name);
@@ -213,6 +209,17 @@ final class MigrationRunner
                 $fundScope = new UsocFundScopeMigrationGuard();
                 $db->exec($fundScope->executionSql($db, $file));
                 $fundScope->assertAfter($db);
+            } elseif (SifUnregisteredDashboardSchemaGuard::supports($name)) {
+                // One instance retains the qualified table/CHECK progress
+                // through a partial CREATE/ADD and its final postflight.
+                $dashboard = new SifUnregisteredDashboardSchemaGuard();
+                foreach ($dashboard->ordinaryExecutionStatements($db, $file) as $statement) {
+                    $remaining = $dashboard->ordinaryExecutionStatements($db, $file);
+                    if (($remaining[0] ?? null) !== $statement) throw new \RuntimeException('DASHBOARD_ORDINARY_FRAGMENT_STATE_CHANGED');
+                    if ($db->exec($statement) === false) throw new \RuntimeException('DASHBOARD_ORDINARY_DDL_FAILED');
+                    $dashboard->ordinaryExecutionStatements($db, $file);
+                }
+                $dashboard->assertAfterOrdinary($db, $file);
             } elseif (Uc090ReviewerActionCapacityMigrationGuard::supports($name)) {
                 $capacity = new Uc090ReviewerActionCapacityMigrationGuard();
                 foreach ($capacity->ordinaryExecutionStatements($db, $file) as $statement) {
@@ -295,6 +302,9 @@ final class MigrationRunner
                 __DIR__.'/structure-canonical-parent-contracts.json',
                 __DIR__.'/Uc090ReviewerActionCapacityMigrationGuard.php',
                 __DIR__.'/SifBaselineCheckReconciliationGuard.php', __DIR__.'/SifBaselineCheckContractManifest.php',
+                __DIR__.'/MigrationReadOnlyPdo.php', __DIR__.'/Uc010MigrationReadinessInspector.php',
+                dirname(__DIR__).'/Repository/CommercialOperationRepository.php',
+                dirname(__DIR__).'/Exception/SifException.php',
                 __DIR__.'/sif-baseline-check-contracts.json']),
         ];
         $binding += $this->structureDashboardProfileBinding($db, $selected);
@@ -745,7 +755,12 @@ final class MigrationRunner
         if (!in_array(SifUnregisteredDashboardSchemaGuard::MIGRATION, $selected, true)) return [];
         $file = $this->databaseDir.'/migrations/'.SifUnregisteredDashboardSchemaGuard::MIGRATION;
         $state = (new SifUnregisteredDashboardSchemaGuard())->inspectRecovery($db, $file, $selected);
-        $binding=['dashboard25_profile' => $state['review_binding_profile']];
+        $definitionProfile=$state['table_definition_profile']??null;
+        if(!in_array($definitionProfile,['CANONICAL_CREATE','LEGACY_INITIAL95'],true)) {
+            throw new \RuntimeException('DASHBOARD_TABLE_DEFINITION_PROFILE_NOT_QUALIFIED');
+        }
+        $binding=['dashboard25_profile' => $state['review_binding_profile'],
+            'dashboard_table_definition_profile'=>$definitionProfile];
         if(in_array(SifUnregisteredDashboardSchemaGuard::RECONCILIATION_MIGRATION,$selected,true)) {
             $binding['dashboard88_check_floor']=$state['canonical_check_count'];
         }
@@ -864,8 +879,9 @@ final class MigrationRunner
             throw new \RuntimeException('CANONICAL_MIGRATION_LEDGER_CONSTRAINTS_REQUIRE_REVIEW');
         }
         (new DirectTriggerMetadataVisibility())->assertForTables($db, ['sif_schema_migration']);
-        $q = $db->query("SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA=DATABASE() AND EVENT_OBJECT_TABLE='sif_schema_migration'");
-        if ((int) $q->fetchColumn() !== 0) throw new \RuntimeException('CANONICAL_MIGRATION_LEDGER_TRIGGER_REQUIRES_REVIEW');
+        if (MigrationReadOnlyPdo::count($db, "SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA=DATABASE() AND EVENT_OBJECT_TABLE='sif_schema_migration'") !== 0) {
+            throw new \RuntimeException('CANONICAL_MIGRATION_LEDGER_TRIGGER_REQUIRES_REVIEW');
+        }
         $applied = $db->query('SELECT MIGRATION_FILE, SHA256 FROM sif_schema_migration')->fetchAll(\PDO::FETCH_KEY_PAIR);
         $this->validateAppliedMigrations($applied, $this->files());
         foreach ($applied as $name => $hash) {
@@ -975,12 +991,12 @@ final class MigrationRunner
 
     private function assertSeedLedgerAvailable(\PDO $db): void
     {
-        $exists = (int) $db->query(
+        $exists = MigrationReadOnlyPdo::count($db,
             "SELECT COUNT(*)
              FROM information_schema.TABLES
              WHERE TABLE_SCHEMA = DATABASE()
                AND TABLE_NAME = 'sif_seed_migration'"
-        )->fetchColumn();
+        );
 
         if ($exists !== 1) {
             throw new \RuntimeException('Seed migration ledger is not available.');

@@ -93,14 +93,46 @@ def _aggregate(commercial_report, intra_report, intra_source, intra_target):
     return rows, totals, blockers
 
 
+def _projection_coverage(paths):
+    """Require every copy table, including empty ones, and its source fields."""
+    ownership = json.loads(PK_MAP.read_text())['target_primary_keys']
+    requirements = {
+        schema: {table: columns for table, columns in tables.items()
+                 if table not in commercial.LEGACY_OUT_OF_SCOPE
+                 and schema + '.' + table not in NOT_COPY_AUTHORITY}
+        for schema, tables in ownership.items()}
+    source_keys = {table: columns for tables in requirements.values()
+                   for table, columns in tables.items()}
+    sources = {
+        'legacy_gestio': commercial.validate_dump_projection(paths['legacy_gestio'], source_keys),
+        'intranet_original': commercial.validate_dump_projection(paths['intranet_original'],
+                                                                 {table: ('ID',) for table in intra.ALL})}
+    for name, tables in (('legacy_gestio', source_keys), ('intranet_original', intra.ALL)):
+        columns = sources[name]['column_types']
+        sources[name] = commercial.validate_dump_projection(paths[name],
+            {table: columns[table] for table in tables})
+    coverage = {}
+    for schema, tables in requirements.items():
+        columns = sources['legacy_gestio']['column_types']
+        coverage[schema] = commercial.validate_dump_projection(paths[schema],
+            {table: columns[table] for table in tables})['required_column_coverage']
+    intra_columns = sources['intranet_original']['column_types']
+    coverage['intra_dev'] = commercial.validate_dump_projection(paths['intra_dev'],
+        {table: intra_columns[table] for table in intra.ALL})['required_column_coverage']
+    coverage.update({name: result['required_column_coverage'] for name, result in sources.items()})
+    return coverage
+
+
 def reconcile(originals, current_targets, expected_target_sha256, out_private,
               zero_date_policy='review'):
     if zero_date_policy not in ('review', 'preserve-legacy'):
         raise Stop('UNAPPROVED_ZERO_DATE_POLICY')
     paths, hashes = _inputs(originals, current_targets, expected_target_sha256)
     code = (Path(__file__), HERE / 'generate_private_commercial_delta.py',
-            HERE / 'generate_private_intra_delta.py', PK_MAP)
+            HERE / 'generate_private_intra_delta.py', HERE / 'nonfiscal_batch_runner.py',
+            HERE / 'private_io.py', HERE / 'sif_snapshot.py', PK_MAP, PINS)
     implementation = {path.name: commercial.sha256(path) for path in code}
+    coverage = _projection_coverage(paths)
     output = private_io.directory(out_private)
     preserve = zero_date_policy == 'preserve-legacy'
     commerce = commercial.build(paths['legacy_gestio'], paths['web_dev'], paths['gestio_dev'],
@@ -120,6 +152,7 @@ def reconcile(originals, current_targets, expected_target_sha256, out_private,
         'source_sha256': {k: hashes[k] for k in sorted(ORIGINALS)},
         'current_target_sha256': {k: hashes[k] for k in sorted(TARGETS)},
         'implementation_sha256': implementation,
+        'required_ddl_insert_projection_coverage': coverage,
         'by_table': by_table, 'totals': totals, 'blocker_codes': blockers,
         'all_copied_rows_reconciled': aligned,
         'includes_rows_outside_prepared_batches': True,

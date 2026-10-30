@@ -88,6 +88,52 @@ foreach ($lines as $i => $line) {
 if ($removed !== $checks) throw new LogicException('Initial-state fixture CHECK list changed');
 $initial = str_replace(",\n) ENGINE=", "\n) ENGINE=", implode("\n", $lines));
 
+/** Private append-only fixture intent; never the canonical migration ledger. */
+function existingDashboardIntentLog(): mixed
+{
+    umask(0077);
+    $path = getenv('PRISMA_DASHBOARD_SCHEMA_INTENTS');
+    if (!is_string($path) || !str_starts_with($path, '/')
+        || realpath(dirname($path)) !== dirname($path) || is_link($path) || file_exists($path)) {
+        throw new RuntimeException('New absolute private schema-intent path required before DDL');
+    }
+    for ($directory = dirname($path); ; $directory = dirname($directory)) {
+        if (file_exists($directory . '/.git')) throw new RuntimeException('Schema intents must remain outside Git');
+        if ($directory === dirname($directory)) break;
+    }
+    $stream = fopen($path, 'x+b');
+    if (!is_resource($stream) || !chmod($path, 0600)
+        || (fstat($stream)['mode'] & 0777) !== 0600) {
+        throw new RuntimeException('Private schema-intent receipt unavailable before DDL');
+    }
+    return $stream;
+}
+function recordDashboardSchemaIntent(string $schema): void
+{
+    global $schemaIntents, $expectedUuid;
+    if (preg_match('/^migration_lab_[a-z0-9_]{1,50}$/D', $schema) !== 1) {
+        throw new RuntimeException('New isolated schema namespace required before DDL');
+    }
+    $line = json_encode(['schema' => $schema, 'server_uuid' => $expectedUuid,
+        'component' => 'dashboard-existing-native'], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
+    if (!flock($schemaIntents, LOCK_EX)) throw new RuntimeException('Cannot lock schema-intent receipt');
+    try {
+        if (fseek($schemaIntents, 0, SEEK_END) !== 0) throw new RuntimeException('Cannot append schema intent');
+        $written = 0;
+        while ($written < strlen($line)) {
+            $bytes = fwrite($schemaIntents, substr($line, $written));
+            if (!is_int($bytes) || $bytes < 1) throw new RuntimeException('Cannot persist schema intent');
+            $written += $bytes;
+        }
+        if (!fflush($schemaIntents) || !function_exists('fsync') || !fsync($schemaIntents)) {
+            throw new RuntimeException('Cannot sync schema intent before DDL');
+        }
+    } finally {
+        flock($schemaIntents, LOCK_UN);
+    }
+}
+$schemaIntents = existingDashboardIntentLog();
+
 function replaceFixture(string $sql, string $before, string $after): string
 {
     if (substr_count($sql, $before) !== 1) throw new LogicException('Fixture replacement is not unique');
@@ -144,6 +190,7 @@ function recoveryNativeCase(string $label,?string $fixtureSql,?string $expectedE
     global $admin,$dsn,$user,$password,$options,$runPrefix,$cases,$canonicalPath;
     $schema=$runPrefix.'_'.str_pad((string)count($cases),2,'0',STR_PAD_LEFT);
     if(preg_match('/^migration_lab_[a-z0-9_]{1,50}$/D',$schema)!==1)throw new LogicException('Unsafe new recovery lab');
+    recordDashboardSchemaIntent($schema);
     $admin->exec('CREATE DATABASE `'.$schema.'` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci');
     $db=new PDO($dsn.';dbname='.$schema,$user,$password,$options);
     if($fixtureSql!==null)$db->exec($fixtureSql);
@@ -185,6 +232,7 @@ function recoveryProfileBindingCase(bool $legacyDrift,int $selectedLimit=26):voi
     global $admin,$dsn,$user,$password,$options,$runPrefix,$cases,$canonicalPath,$initial,$canonical;
     $schema=$runPrefix.'_'.str_pad((string)count($cases),2,'0',STR_PAD_LEFT);
     if(preg_match('/^migration_lab_[a-z0-9_]{1,50}$/D',$schema)!==1)throw new LogicException('Unsafe new profile lab');
+    recordDashboardSchemaIntent($schema);
     $admin->exec('CREATE DATABASE `'.$schema.'` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci');
     $db=new PDO($dsn.';dbname='.$schema,$user,$password,$options);
     if($legacyDrift){$db->exec($initial);populateRecoveryDashboard($db);}
@@ -245,6 +293,7 @@ function nativeCase(string $label, ?string $fixtureSql, ?string $expectedError, 
     global $admin, $dsn, $user, $password, $options, $runPrefix, $cases;
     $schema = $runPrefix . '_' . str_pad((string) count($cases), 2, '0', STR_PAD_LEFT);
     if (preg_match('/^migration_lab_[a-z0-9_]{1,50}$/D', $schema) !== 1) throw new LogicException('Unsafe lab schema name');
+    recordDashboardSchemaIntent($schema);
     $admin->exec('CREATE DATABASE `' . $schema . '` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci');
     $db = new PDO($dsn . ';dbname=' . $schema, $user, $password, $options);
     if ((string) $db->query('SELECT DATABASE()')->fetchColumn() !== $schema) throw new RuntimeException('Lab schema mismatch');

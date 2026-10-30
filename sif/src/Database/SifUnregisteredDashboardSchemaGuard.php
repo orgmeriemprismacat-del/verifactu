@@ -22,6 +22,9 @@ final class SifUnregisteredDashboardSchemaGuard
     private const RECONCILIATION_SHA256 = 'ef299382e3e851b58a48955726733a5b238a6bb10732db070afa060c075ac97d';
     private const SOURCE_SHA256 = 'fce9f310d1233f3931589b50bb0addf7fc6456bcc71b619d9c7786c20569c33a';
     private const CREATE_RANGES = [[7,32],[36,51],[54,70],[73,83],[86,105]];
+    /** Per-file/PDO progress only; not an execution ledger or lab bypass. */
+    private array $ordinaryProgress = [];
+
     // One closed CHECK catalog complements the existing table catalog. These
     // are native MySQL8 renderings of the exact immutable CREATE clauses.
     private const CHECKS = [
@@ -169,6 +172,109 @@ final class SifUnregisteredDashboardSchemaGuard
         }
     }
 
+    /** Ordinary ADD/CREATE only; this never calls a laboratory transition API. */
+    public function ordinaryExecutionStatements(\PDO $db,string $file): array
+    {
+        $state=$this->ordinaryState($db,$file,false);
+        if (basename($file)===self::RECONCILIATION_MIGRATION) {
+            $found=array_fill_keys($state['canonical_check_names'],true);$actions=[];
+            foreach(self::CHECKS as$name=>[$table,$clause]) if(!isset($found[$name])) {
+                $actions[]='ALTER TABLE `'.$table.'` ADD CONSTRAINT `'.$name.'` CHECK '.$clause;
+            }
+            return $actions;
+        }
+        $lines=explode("\n",(string)file_get_contents($file));$actions=[];
+        foreach(array_slice(self::CREATE_RANGES,count($state['present_tables'])) as[$first,$last]) {
+            $actions[]=trim(implode("\n",array_slice($lines,$first-1,$last-$first+1)));
+        }
+        return $actions;
+    }
+
+    /** Complete effects before the canonical runner records the source. */
+    public function assertAfterOrdinary(\PDO $db,string $file): void
+    {
+        $this->ordinaryPostcondition($this->ordinaryState($db,$file,false),basename($file));
+    }
+
+    /** A stale runner snapshot cannot conceal removal of the actual record. */
+    public function assertRegisteredOrdinary(\PDO $db,string $file): void
+    {
+        $this->ordinaryPostcondition($this->ordinaryState($db,$file,true),basename($file));
+    }
+
+    private function ordinaryPostcondition(array $state,string $name): void
+    {
+        if(count($state['present_tables'])!==5
+            ||($name===self::RECONCILIATION_MIGRATION&&$state['canonical_check_count']!==8)) {
+            throw new \RuntimeException('Dashboard ordinary complete physical postcondition absent');
+        }
+    }
+
+    private function ordinaryState(\PDO $db,string $file,bool $requireRegistered): array
+    {
+        $name=basename($file);
+        if(!self::supports($name)||!is_file($file)||is_link($file)
+            ||!hash_equals($name===self::MIGRATION?self::SOURCE_SHA256:self::RECONCILIATION_SHA256,
+                (string)hash_file('sha256',$file))) {
+            throw new \RuntimeException('Dashboard ordinary immutable source differs');
+        }
+        $manifest=SifBaselineCheckContractManifest::load();$known=$manifest['source_files_sha256'];
+        $predecessors=array_filter($known,static fn(string $key):bool=>strcmp($key,$name)<0,ARRAY_FILTER_USE_KEY);
+        if(count($predecessors)!==($name===self::MIGRATION?82:145)) {
+            throw new \RuntimeException('Dashboard ordinary closed predecessor catalogue differs');
+        }
+        $version=MigrationReadOnlyPdo::rows($db,'SELECT VERSION() AS DASHBOARD_MYSQL_VERSION');
+        if($version!==[['DASHBOARD_MYSQL_VERSION'=>'8.0.40']]) {
+            throw new \RuntimeException('Dashboard ordinary reviewed MySQL8.0.40 contract required');
+        }
+        $rows=MigrationReadOnlyPdo::rows($db,'SELECT MIGRATION_FILE,SHA256 FROM sif_schema_migration ORDER BY MIGRATION_FILE');
+        $applied=[];
+        foreach($rows as$row){
+            if(array_keys($row)!==['MIGRATION_FILE','SHA256']||!is_string($row['MIGRATION_FILE'])
+                ||!is_string($row['SHA256'])||preg_match('/^[A-Za-z0-9_-]+\.sql$/D',$row['MIGRATION_FILE'])!==1
+                ||preg_match('/^[a-f0-9]{64}$/D',$row['SHA256'])!==1||isset($applied[$row['MIGRATION_FILE']])) {
+                throw new \RuntimeException('Dashboard ordinary canonical ledger row differs');
+            }
+            $key=$row['MIGRATION_FILE'];$hash=$row['SHA256'];
+            if(isset($known[$key])){
+                if(!hash_equals($known[$key],$hash)) throw new \RuntimeException('Dashboard ordinary canonical ledger SHA differs');
+            }else{
+                $path=dirname(__DIR__,2).'/database/migrations/'.$key;
+                if(strcmp($key,'2026_10_30_000001_widen_uc090_reviewer_action_code.sql')<=0
+                    ||!is_file($path)||is_link($path)||!hash_equals($hash,(string)hash_file('sha256',$path))
+                    ||($key===$manifest['migration_file']&&!hash_equals($manifest['migration_sha256'],$hash))) {
+                    throw new \RuntimeException('Dashboard ordinary unknown or changed successor source');
+                }
+            }
+            $applied[$key]=$hash;
+        }
+        foreach($predecessors as$key=>$hash) if(($applied[$key]??null)!==$hash) {
+            throw new \RuntimeException('Dashboard ordinary canonical predecessor absent or changed: '.$key);
+        }
+        $registered=isset($applied[$name]);
+        if($requireRegistered&&!$registered) throw new \RuntimeException('Dashboard ordinary actual source record absent');
+        if(!$registered) foreach($applied as$key=>$hash) if(strcmp($key,$name)>0) {
+            throw new \RuntimeException('Dashboard ordinary successor cannot bridge a missing predecessor');
+        }
+        $ready=true;
+        foreach($known as$key=>$hash) if(strcmp($key,self::RECONCILIATION_MIGRATION)<0&&($applied[$key]??null)!==$hash) $ready=false;
+        $registered88=isset($applied[self::RECONCILIATION_MIGRATION]);
+        if($registered88&&!$ready) throw new \RuntimeException('Dashboard ordinary registered88 predecessor gap');
+        $state=$this->physicalState($db,['ready'=>$ready,'registered'=>$registered88]);
+        if(($name===self::RECONCILIATION_MIGRATION&&!$ready)
+            ||($registered&&count($state['present_tables'])!==5)) {
+            throw new \RuntimeException('Dashboard ordinary physical predecessor is incomplete');
+        }
+        $key=spl_object_id($db).':'.$name;$prior=$this->ordinaryProgress[$key]??null;
+        if($prior!==null&&($prior['table_definition_profile']!==$state['table_definition_profile']
+            ||array_diff($prior['present_tables'],$state['present_tables'])!==[]
+            ||array_diff($prior['canonical_check_names'],$state['canonical_check_names'])!==[])) {
+            throw new \RuntimeException('Dashboard ordinary physical progress regressed');
+        }
+        $this->ordinaryProgress[$key]=$state;
+        return $state;
+    }
+
     /** Aggregate metadata only: never implies25 added CHECKs to existing tables. */
     public function inspectRecovery(\PDO $db, string $file, array $selectedOriginalNames = []): array
     { return $this->recoveryState($db, $file, $selectedOriginalNames); }
@@ -194,25 +300,40 @@ final class SifUnregisteredDashboardSchemaGuard
             throw new \RuntimeException('Dashboard25 recovery is isolated-lab only');
         }
         $reconciliation = $this->reconciliationContext($db,$selected);
+        return $this->physicalState($db,$reconciliation);
+    }
+
+    /** Same closed physical/data catalogue for bounded and ordinary callers. */
+    private function physicalState(\PDO $db,array $reconciliation): array
+    {
         $names = array_keys(self::COLUMNS);
         // Prove schema-wide visibility before interpreting absent table/CHECK
         // names. Ordinary assertBefore keeps its original narrower contract.
         (new DirectTriggerMetadataVisibility())->assertForTables($db,$names,true);
         $in = implode(',',array_fill(0,count($names),'?'));
-        $rows = $this->recoveryRows($db,"SELECT TABLE_NAME,ENGINE FROM information_schema.TABLES
+        $rows = $this->recoveryRows($db,"SELECT TABLE_NAME,TABLE_TYPE,ENGINE,TABLE_COLLATION,CREATE_OPTIONS,TABLE_COMMENT FROM information_schema.TABLES
             WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ($in)",$names);
         $engines=[];
         foreach($rows as$row){
-            if(array_keys($row)!==['TABLE_NAME','ENGINE'] || !in_array($row['TABLE_NAME'],$names,true)
-                || isset($engines[$row['TABLE_NAME']]) || $row['ENGINE']!=='InnoDB') {
+            if(array_keys($row)!==['TABLE_NAME','TABLE_TYPE','ENGINE','TABLE_COLLATION','CREATE_OPTIONS','TABLE_COMMENT'] || !in_array($row['TABLE_NAME'],$names,true)
+                || isset($engines[$row['TABLE_NAME']]) || $row['TABLE_TYPE']!=='BASE TABLE' || $row['ENGINE']!=='InnoDB'
+                || $row['CREATE_OPTIONS']!=='' || $row['TABLE_COMMENT']!=='') {
                 throw new \RuntimeException('Dashboard25 table metadata differs');
             }
-            $engines[$row['TABLE_NAME']]=$row['ENGINE'];
+            $engines[$row['TABLE_NAME']]=$row['TABLE_COLLATION'];
         }
         $present=array_values(array_filter($names,static fn(string $n):bool=>isset($engines[$n])));
         if($present!==array_slice($names,0,count($present))) {
             throw new \RuntimeException('Dashboard25 nonprefix partial installation requires review');
         }
+        $canonical=true;$legacy=count($present)===5;
+        foreach($present as$name){
+            $canonical=$canonical&&$engines[$name]==='utf8mb4_unicode_ci';
+            $expectedLegacy=$name==='sif_dashboard_user_preference'?'utf8mb4_unicode_ci':'utf8mb4_0900_ai_ci';
+            $legacy=$legacy&&$engines[$name]===$expectedLegacy;
+        }
+        if(!$canonical&&!$legacy) throw new \RuntimeException('Dashboard table default collation profile differs');
+        $tableProfile=$canonical?'CANONICAL_CREATE':'LEGACY_INITIAL95';
         foreach($present as$name){
             $this->assertColumns($db,$name,self::COLUMNS[$name]);
             $this->assertIndexes($db,$name,self::INDEXES[$name]);
@@ -251,7 +372,7 @@ final class SifUnregisteredDashboardSchemaGuard
             throw new \RuntimeException('Dashboard88 registered CHECK contract regressed');
         }
         $this->assertCompatibleRows($db,$present);
-        return ['profile'=>$legacy?'LEGACY_ZERO_CHECKS_DEFERRED_TO_88':(count($present)===5?'CANONICAL_COMPLETE'
+        return ['table_definition_profile'=>$tableProfile,'profile'=>$legacy?'LEGACY_ZERO_CHECKS_DEFERRED_TO_88':(count($present)===5?'CANONICAL_COMPLETE'
                 :($present===[]?'FRESH_NOT_CREATED':'FRESH_CANONICAL_PREFIX')),
             // Stable throughout a fresh CREATE prefix and its replay. An
             // all-zero legacy profile must never replace a reviewed fresh
@@ -323,14 +444,7 @@ final class SifUnregisteredDashboardSchemaGuard
 
     private function recoveryRows(\PDO $db,string $sql,array $params): array
     {
-        $statement=$db->prepare($sql);
-        if(!$statement instanceof \PDOStatement || !$statement->execute($params)) {
-            throw new \RuntimeException('Dashboard25 metadata query failed');
-        }
-        $rows=$statement->fetchAll(\PDO::FETCH_ASSOC);
-        if(!is_array($rows)||!array_is_list($rows))throw new \RuntimeException('Dashboard25 metadata result differs');
-        foreach($rows as$row)if(!is_array($row))throw new \RuntimeException('Dashboard25 metadata row differs');
-        return $rows;
+        return MigrationReadOnlyPdo::rows($db,$sql,$params);
     }
 
     public function assertBefore(\PDO $db): void
@@ -363,13 +477,10 @@ final class SifUnregisteredDashboardSchemaGuard
         $this->assertTriggersAbsent($db);
         // The DEV source had no CHECKs. If another environment has an
         // unregistered, divergent set, stop; never silently treat it as applied.
-        $query = $db->prepare(
+        if (MigrationReadOnlyPdo::count($db,
             "SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS
              WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ($in)
-               AND CONSTRAINT_TYPE='CHECK'"
-        );
-        $query->execute($names);
-        if ((int) $query->fetchColumn() !== 0) {
+               AND CONSTRAINT_TYPE='CHECK'",$names) !== 0) {
             throw new \RuntimeException('Unregistered SIF dashboard has CHECKs requiring manual clause reconciliation');
         }
         $this->assertCompatibleRows($db,array_keys(self::COLUMNS));
@@ -393,7 +504,7 @@ final class SifUnregisteredDashboardSchemaGuard
         ];
         foreach ($invalid as $table=>$sql) {
             if(!in_array($table,$tables,true))continue;
-            if ((int) $db->query($sql)->fetchColumn() !== 0) {
+            if (MigrationReadOnlyPdo::count($db,$sql) !== 0) {
                 throw new \RuntimeException('Pre-existing SIF dashboard contains invalid rows');
             }
         }
@@ -404,7 +515,7 @@ final class SifUnregisteredDashboardSchemaGuard
             $sql='SELECT COUNT(*) FROM '.$child.' AS child_row WHERE NOT EXISTS '
                 .'(SELECT 1 FROM sif_panel_notification AS parent_row '
                 .'WHERE parent_row.UUID_NOTIFICATION=child_row.UUID_NOTIFICATION)';
-            if ((int) $db->query($sql)->fetchColumn() !== 0) {
+            if (MigrationReadOnlyPdo::count($db,$sql) !== 0) {
                 throw new \RuntimeException('Pre-existing SIF dashboard contains FK orphans: '.$child);
             }
         }
@@ -414,7 +525,7 @@ final class SifUnregisteredDashboardSchemaGuard
     {
         $s = $db->prepare(
             'SELECT COLUMN_NAME,COLUMN_TYPE,IS_NULLABLE,COLUMN_DEFAULT,EXTRA,
-                    CHARACTER_SET_NAME,COLLATION_NAME,GENERATION_EXPRESSION
+                    CHARACTER_SET_NAME,COLLATION_NAME,GENERATION_EXPRESSION,COLUMN_COMMENT
              FROM information_schema.COLUMNS
              WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? ORDER BY ORDINAL_POSITION'
         );
@@ -426,7 +537,7 @@ final class SifUnregisteredDashboardSchemaGuard
         foreach ($actual as $column) {
             [$type, $nullable, $default, $extra, $charset, $collation] = $expected[$column['COLUMN_NAME']];
             foreach (['COLUMN_TYPE','IS_NULLABLE','COLUMN_DEFAULT','EXTRA',
-                'CHARACTER_SET_NAME','COLLATION_NAME','GENERATION_EXPRESSION'] as $property) {
+                'CHARACTER_SET_NAME','COLLATION_NAME','GENERATION_EXPRESSION','COLUMN_COMMENT'] as $property) {
                 if (!array_key_exists($property, $column)) {
                     throw new \RuntimeException('Dashboard column metadata missing: ' . $table);
                 }
@@ -437,7 +548,7 @@ final class SifUnregisteredDashboardSchemaGuard
                 || $this->columnExtra($column['EXTRA'], $default) !== $extra
                 || $column['CHARACTER_SET_NAME'] !== $charset
                 || $column['COLLATION_NAME'] !== $collation
-                || $column['GENERATION_EXPRESSION'] !== ''
+                || $column['GENERATION_EXPRESSION'] !== '' || $column['COLUMN_COMMENT'] !== ''
             ) {
                 throw new \RuntimeException('Dashboard column definition drift: ' . $table . '.' . $column['COLUMN_NAME']);
             }
@@ -556,12 +667,9 @@ final class SifUnregisteredDashboardSchemaGuard
     {
         $names = array_keys(self::COLUMNS);
         $in = implode(',', array_fill(0, count($names), '?'));
-        $statement = $db->prepare(
+        if (MigrationReadOnlyPdo::count($db,
             "SELECT COUNT(*) FROM information_schema.TRIGGERS
-             WHERE TRIGGER_SCHEMA=DATABASE() AND EVENT_OBJECT_TABLE IN ($in)"
-        );
-        $statement->execute($names);
-        if ((int) $statement->fetchColumn() !== 0) {
+             WHERE TRIGGER_SCHEMA=DATABASE() AND EVENT_OBJECT_TABLE IN ($in)",$names) !== 0) {
             throw new \RuntimeException('Unregistered SIF dashboard has unexpected triggers');
         }
     }

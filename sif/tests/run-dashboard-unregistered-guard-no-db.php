@@ -28,13 +28,16 @@ final class DashboardGuardStatement extends PDOStatement
         }
         return $this->rows;
     }
-    public function fetchColumn(int $column = 0): mixed { return $this->value; }
+    public function fetchColumn(int $column = 0): mixed { return $this->db->overrideCount&&str_contains($this->sql,'COUNT(*)')?$this->db->countValue:$this->value; }
+    public function errorCode(): ?string { return str_contains($this->sql,'COUNT(*)')?$this->db->countState:'00000'; }
+    public function errorInfo(): array { return ['00000',null,null]; }
 }
 
 final class DashboardGuardPdo extends PDO
 {
     public int $writes = 0;
     public int $businessReads = 0;
+    public array $ledger=[];public bool $overrideCount=false;public mixed $countValue=0;public string $countState='00000';
     public bool $invalidRows = false;
     public array $orphanTables = [];
     public string $currentSchema = 'migration_lab_dashboard_metadata';
@@ -52,6 +55,8 @@ final class DashboardGuardPdo extends PDO
             throw new LogicException('Guard attempted a non-SELECT statement');
         }
         $this->queries[] = $sql;
+        if ($sql === 'SELECT VERSION() AS DASHBOARD_MYSQL_VERSION') return [[['DASHBOARD_MYSQL_VERSION'=>'8.0.40']],0];
+        if (str_starts_with($sql,'SELECT MIGRATION_FILE,SHA256 FROM sif_schema_migration')) return [$this->ledger,0];
         if ($sql === 'SELECT DATABASE()') return [[], $this->currentSchema];
         if ($sql === 'SELECT CURRENT_USER()') return [[], $this->currentAccount];
         if ($sql === 'SELECT @@partial_revokes') return [[], $this->partialRevokes];
@@ -73,7 +78,11 @@ final class DashboardGuardPdo extends PDO
         if (str_contains($sql, 'information_schema.TABLES')) {
             $rows = [];
             foreach ($this->fixture['tables'] as $name => $table) {
-                if (in_array($name, $params, true)) $rows[] = ['TABLE_NAME' => $name, 'ENGINE' => $table['table']['ENGINE']];
+                if (in_array($name, $params, true)) $rows[] = str_contains($sql,'TABLE_COLLATION')
+                    ? ['TABLE_NAME'=>$name,'TABLE_TYPE'=>$table['table']['TABLE_TYPE'],'ENGINE'=>$table['table']['ENGINE'],
+                        'TABLE_COLLATION'=>$table['table']['TABLE_COLLATION'],'CREATE_OPTIONS'=>$table['table']['CREATE_OPTIONS'],
+                        'TABLE_COMMENT'=>$table['table']['TABLE_COMMENT']]
+                    : ['TABLE_NAME' => $name, 'ENGINE' => $table['table']['ENGINE']];
             }
             return [$rows, 0];
         }
@@ -135,7 +144,7 @@ final class DashboardGuardPdo extends PDO
     }
 }
 
-$path = __DIR__ . '/Fixtures/unregistered-dashboard-metadata-2026-10-28.json';
+$path = __DIR__ . '/Fixtures/unregistered-dashboard-metadata-2026-10-30-c23.json';
 $fixture = json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
 $source = dirname(__DIR__, 2) . '/' . $fixture['provenance']['canonical_migration'];
 if (!hash_equals($fixture['provenance']['canonical_migration_sha256'], (string) hash_file('sha256', $source))) {
@@ -382,6 +391,7 @@ $recoveryCheckOracle=json_decode(<<<'DASHBOARD_CHECK_METADATA'
 ]
 DASHBOARD_CHECK_METADATA,true,512,JSON_THROW_ON_ERROR);
 $completeRecovery=$fixture;
+foreach($completeRecovery['tables'] as &$table)$table['table']['TABLE_COLLATION']='utf8mb4_unicode_ci';unset($table);
 foreach($recoveryCheckOracle as $check)$completeRecovery['tables'][$check['TABLE_NAME']]['checks'][]=$check;
 function verifyDashboardRecovery(array $candidate,int $chunks,int $checks,bool $complete=true,?callable $configure=null):void {
     global $source;
@@ -474,13 +484,13 @@ $freshProfileReview=dashboardProfileReview(new DashboardGuardPdo($freshCandidate
 for($n=0;$n<=5;$n++)checkDashboard('review binding stable through canonical dashboard prefix'.$n,static function()use($completeRecovery,$freshProfileReview,$n):void{
     $candidate=$completeRecovery;$candidate['tables']=array_slice($candidate['tables'],0,$n,true);
     $db=new DashboardGuardPdo($candidate);$review=dashboardProfileReview($db);
-    if($review['review_binding']!==['dashboard25_profile'=>'CANONICAL_CREATION_OR_COMPLETE'])throw new LogicException('Fresh provenance class differs');
+    if($review['review_binding']!==['dashboard25_profile'=>'CANONICAL_CREATION_OR_COMPLETE','dashboard_table_definition_profile'=>'CANONICAL_CREATE'])throw new LogicException('Fresh provenance class differs');
     compareDashboardProfileReviews($freshProfileReview,$review,false);
     if($db->writes!==0)throw new LogicException('Profile binding wrote SQL');
 });
 checkDashboard('review binding rejects all eight CHECKs disappearing from a reviewed fresh install',static function()use($fixture,$freshProfileReview):void{
     $db=new DashboardGuardPdo($fixture);$legacy=dashboardProfileReview($db);
-    if($legacy['review_binding']!==['dashboard25_profile'=>'LEGACY_ZERO_CHECKS'])throw new LogicException('Legacy provenance class differs');
+    if($legacy['review_binding']!==['dashboard25_profile'=>'LEGACY_ZERO_CHECKS','dashboard_table_definition_profile'=>'LEGACY_INITIAL95'])throw new LogicException('Legacy provenance class differs');
     compareDashboardProfileReviews($freshProfileReview,$legacy,true);
     if($db->writes!==0)throw new LogicException('Profile drift wrote SQL');
 });
@@ -488,6 +498,16 @@ checkDashboard('review binding rejects canonical CHECKs appearing during a revie
     $legacy=dashboardProfileReview(new DashboardGuardPdo($fixture));
     $db=new DashboardGuardPdo($completeRecovery);compareDashboardProfileReviews($legacy,dashboardProfileReview($db),true);
     if($db->writes!==0)throw new LogicException('Profile drift wrote SQL');
+});
+checkDashboard('review binding rejects table-default vector switching with unchanged zero-CHECK profile',static function()use($fixture):void{
+    $legacy=dashboardProfileReview(new DashboardGuardPdo($fixture));
+    $canonicalDefaults=$fixture;
+    foreach($canonicalDefaults['tables']as&$table)$table['table']['TABLE_COLLATION']='utf8mb4_unicode_ci';unset($table);
+    $db=new DashboardGuardPdo($canonicalDefaults);$changed=dashboardProfileReview($db);
+    if($legacy['review_binding']['dashboard25_profile']!==$changed['review_binding']['dashboard25_profile']
+        ||$changed['review_binding']['dashboard_table_definition_profile']!=='CANONICAL_CREATE')throw new LogicException('Independent table-default fixture differs');
+    compareDashboardProfileReviews($legacy,$changed,true);
+    if($db->writes!==0)throw new LogicException('Table-default binding wrote SQL');
 });
 checkDashboard('review binding preserves zero-CHECK legacy no-op on replay',static function()use($fixture):void{
     $db=new DashboardGuardPdo($fixture);$review=dashboardProfileReview($db);
@@ -504,6 +524,48 @@ foreach(['sif_panel_notification_target','sif_panel_notification_user_state']as$
     });
 }
 
+// C23 complete table defaults/options/comments are independent of columns.
+foreach(['collation','mixed_defaults','table_comment','create_options','column_comment']as$kind)checkDashboard('recovery rejects unknown full metadata '.$kind,static function()use($fixture,$kind):void{
+ $bad=$fixture;
+ if($kind==='collation')$bad['tables']['sif_panel_notification']['table']['TABLE_COLLATION']='utf8mb4_bin';
+ if($kind==='mixed_defaults')$bad['tables']['sif_panel_notification']['table']['TABLE_COLLATION']='utf8mb4_unicode_ci';
+ if($kind==='table_comment')$bad['tables']['sif_panel_notification']['table']['TABLE_COMMENT']='unreviewed';
+ if($kind==='create_options')$bad['tables']['sif_panel_notification']['table']['CREATE_OPTIONS']='row_format=COMPRESSED';
+ if($kind==='column_comment')$bad['tables']['sif_panel_notification']['columns'][0]['COLUMN_COMMENT']='unreviewed';
+ rejectDashboardRecovery($bad);
+});
+$knownSources=Prisma\Sif\Database\SifBaselineCheckContractManifest::load()['source_files_sha256'];
+function dashboardLedgerRows(array $map):array{ksort($map);$rows=[];foreach($map as$n=>$h)$rows[]=['MIGRATION_FILE'=>$n,'SHA256'=>$h];return$rows;}
+function dashboardOrdinaryDb(array $candidate,string $sourceName,bool $registered=false):DashboardGuardPdo{
+ global$knownSources;$db=new DashboardGuardPdo($candidate);$db->currentSchema='ordinary_metadata_only';$map=array_filter($knownSources,static fn(string$n):bool=>strcmp($n,$sourceName)<0,ARRAY_FILTER_USE_KEY);if($registered)$map[$sourceName]=$knownSources[$sourceName];$db->ledger=dashboardLedgerRows($map);return$db;
+}
+function dashboardOrdinaryReview(callable $call,DashboardGuardPdo $db):void{try{$call();}catch(RuntimeException){if($db->writes!==0)throw new LogicException('Ordinaryreview attemptedwrite');return;}throw new LogicException('ExpectedordinaryREVIEW');}
+$reconcile=dirname($source).'/'.SifUnregisteredDashboardSchemaGuard::RECONCILIATION_MIGRATION;
+checkDashboard('ordinary25 resumes exact fresh CREATE chunks and final registered replay without lab context',static function()use($completeRecovery,$source,$knownSources):void{
+ $empty=$completeRecovery;$empty['tables']=[];$db=dashboardOrdinaryDb($empty,basename($source));$guard=new SifUnregisteredDashboardSchemaGuard();
+ foreach(array_keys($completeRecovery['tables'])as$i=>$table){if(count($guard->ordinaryExecutionStatements($db,$source))!==5-$i)throw new LogicException('Freshordinarychunks differ');$db->fixture['tables'][$table]=$completeRecovery['tables'][$table];$guard->ordinaryExecutionStatements($db,$source);}
+ $guard->assertAfterOrdinary($db,$source);$db->ledger[]= ['MIGRATION_FILE'=>basename($source),'SHA256'=>$knownSources[basename($source)]];$guard->assertRegisteredOrdinary($db,$source);if($guard->ordinaryExecutionStatements($db,$source)!==[]||$db->writes!==0)throw new LogicException('Ordinary25replay altered');
+});
+foreach(['legacy0','canonical8']as$kind)checkDashboard('ordinary25 exact '.$kind.' completed no-op before source record',static function()use($kind,$fixture,$completeRecovery,$source):void{
+ $db=dashboardOrdinaryDb($kind==='legacy0'?$fixture:$completeRecovery,basename($source));$guard=new SifUnregisteredDashboardSchemaGuard();if($guard->ordinaryExecutionStatements($db,$source)!==[])throw new LogicException('Completed25reissuedCREATE');$guard->assertAfterOrdinary($db,$source);
+});
+$checkOrder=['chk_sif_panel_notification_severity','chk_sif_panel_notification_status','chk_sif_panel_target_channel','chk_sif_panel_target_type','chk_sif_panel_target_all','chk_sif_panel_user_state_channel','chk_sif_dashboard_alert_operator','chk_sif_dashboard_alert_severity'];
+$checkByName=[];foreach($recoveryCheckOracle as$c)$checkByName[$c['CONSTRAINT_NAME']]=$c;
+checkDashboard('ordinary88 ADD-only prefix progress, completed-before-record resume and registered replay',static function()use($fixture,$reconcile,$checkOrder,$checkByName,$knownSources):void{
+ $db=dashboardOrdinaryDb($fixture,basename($reconcile));$guard=new SifUnregisteredDashboardSchemaGuard();
+ foreach($checkOrder as$i=>$name){$actions=$guard->ordinaryExecutionStatements($db,$reconcile);if(count($actions)!==8-$i||!str_starts_with($actions[0],'ALTER TABLE `'))throw new LogicException('Ordinary88chunks differ');$c=$checkByName[$name];$db->fixture['tables'][$c['TABLE_NAME']]['checks'][]=$c;$guard->ordinaryExecutionStatements($db,$reconcile);}
+ $guard->assertAfterOrdinary($db,$reconcile);if($guard->ordinaryExecutionStatements($db,$reconcile)!==[])throw new LogicException('Exact88resumehasDDL');$db->ledger[]=['MIGRATION_FILE'=>basename($reconcile),'SHA256'=>$knownSources[basename($reconcile)]];$guard->assertRegisteredOrdinary($db,$reconcile);if($db->writes!==0)throw new LogicException('Ordinaryguardwrote');
+});
+foreach([$source,$reconcile]as$file){
+ checkDashboard('ordinary actual registered source required '.basename($file),static function()use($file,$completeRecovery):void{$db=dashboardOrdinaryDb($completeRecovery,basename($file));dashboardOrdinaryReview(fn()=>(new SifUnregisteredDashboardSchemaGuard())->assertRegisteredOrdinary($db,$file),$db);});
+ checkDashboard('ordinary predecessor gap rejected '.basename($file),static function()use($file,$completeRecovery):void{$db=dashboardOrdinaryDb($completeRecovery,basename($file));array_pop($db->ledger);dashboardOrdinaryReview(fn()=>(new SifUnregisteredDashboardSchemaGuard())->ordinaryExecutionStatements($db,$file),$db);});
+ checkDashboard('ordinary source hash drift rejected '.basename($file),static function()use($file,$completeRecovery):void{$db=dashboardOrdinaryDb($completeRecovery,basename($file));$db->ledger[0]['SHA256']=str_repeat('0',64);dashboardOrdinaryReview(fn()=>(new SifUnregisteredDashboardSchemaGuard())->ordinaryExecutionStatements($db,$file),$db);});
+}
+checkDashboard('ordinary25 canonical progress cannot become legacy0 at postflight',static function()use($completeRecovery,$fixture,$source):void{$db=dashboardOrdinaryDb($completeRecovery,basename($source));$guard=new SifUnregisteredDashboardSchemaGuard();$guard->ordinaryExecutionStatements($db,$source);$db->fixture=$fixture;dashboardOrdinaryReview(fn()=>$guard->assertAfterOrdinary($db,$source),$db);});
+checkDashboard('ordinary88 checked-name progress cannot regress before record',static function()use($completeRecovery,$fixture,$reconcile):void{$db=dashboardOrdinaryDb($completeRecovery,basename($reconcile));$guard=new SifUnregisteredDashboardSchemaGuard();$guard->ordinaryExecutionStatements($db,$reconcile);$db->fixture=$fixture;dashboardOrdinaryReview(fn()=>$guard->ordinaryExecutionStatements($db,$reconcile),$db);});
+checkDashboard('ordinary registered88 missing CHECK stays REVIEW',static function()use($fixture,$reconcile):void{$db=dashboardOrdinaryDb($fixture,basename($reconcile),true);dashboardOrdinaryReview(fn()=>(new SifUnregisteredDashboardSchemaGuard())->assertRegisteredOrdinary($db,$reconcile),$db);});
+foreach([false,null,'0junk','-1','9223372036854775808']as$value)checkDashboard('COUNT failure/malformed cannot authorize dashboard no-op '.var_export($value,true),static function()use($fixture,$source,$value):void{$db=dashboardOrdinaryDb($fixture,basename($source));$db->overrideCount=true;$db->countValue=$value;dashboardOrdinaryReview(fn()=>(new SifUnregisteredDashboardSchemaGuard())->ordinaryExecutionStatements($db,$source),$db);});
+checkDashboard('COUNT clean-looking zero with failed SQLSTATE stays REVIEW',static function()use($fixture,$source):void{$db=dashboardOrdinaryDb($fixture,basename($source));$db->countState='HY000';dashboardOrdinaryReview(fn()=>(new SifUnregisteredDashboardSchemaGuard())->ordinaryExecutionStatements($db,$source),$db);});
 foreach ($failed as $error) fwrite(STDERR, 'FAIL ' . $error . PHP_EOL);
 echo sprintf("RESULT %d PASS / %d FAIL\n", $passed, count($failed));
 exit($failed === [] ? 0 : 1);

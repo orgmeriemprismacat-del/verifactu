@@ -52,7 +52,52 @@ $dsn='mysql:unix_socket='.$socket.';charset=utf8mb4';
 $options=[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false];
 $admin=new PDO($dsn,'root','',$options);
 if ($admin->query('SELECT VERSION()')->fetchColumn()!=='8.0.40'
-    || $admin->query('SELECT @@server_uuid')->fetchColumn()!==$expected) throw new RuntimeException('Wrong isolated lab identity');
+    || $admin->query('SELECT @@server_uuid')->fetchColumn()!==$expected
+    || $admin->query('SELECT @@skip_networking')->fetchColumn()!==1) throw new RuntimeException('Wrong isolated lab identity');
+
+
+// This private append-only intent receipt is NOT the migration ledger.
+function additivePrefixIntentLog(): mixed
+{
+    umask(0077);
+    $path = getenv('PRISMA_ADDITIVE_SCHEMA_INTENTS');
+    if (!is_string($path) || !str_starts_with($path, '/')
+        || realpath(dirname($path)) !== dirname($path) || is_link($path) || file_exists($path)) {
+        throw new RuntimeException('New absolute private schema-intent path required before DDL');
+    }
+    for ($directory = dirname($path); ; $directory = dirname($directory)) {
+        if (file_exists($directory . '/.git')) throw new RuntimeException('Schema intents must remain outside Git');
+        if ($directory === dirname($directory)) break;
+    }
+    $stream = fopen($path, 'x+b');
+    if (!is_resource($stream) || !chmod($path, 0600)
+        || (fstat($stream)['mode'] & 0777) !== 0600) {
+        throw new RuntimeException('Private schema-intent receipt unavailable before DDL');
+    }
+    return $stream;
+}
+function additivePrefixWriteIntent(string $schema): void
+{
+    global $schemaIntents, $expected;
+    $line = json_encode(['schema' => $schema, 'server_uuid' => $expected,
+        'component' => 'structure-additive-prefix-component'], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
+    if (!flock($schemaIntents, LOCK_EX)) throw new RuntimeException('Cannot lock schema-intent receipt');
+    try {
+        if (fseek($schemaIntents, 0, SEEK_END) !== 0) throw new RuntimeException('Cannot append schema intent');
+        $written = 0;
+        while ($written < strlen($line)) {
+            $bytes = fwrite($schemaIntents, substr($line, $written));
+            if (!is_int($bytes) || $bytes < 1) throw new RuntimeException('Cannot persist schema intent');
+            $written += $bytes;
+        }
+        if (!fflush($schemaIntents) || !function_exists('fsync') || !fsync($schemaIntents)) {
+            throw new RuntimeException('Cannot sync schema intent before DDL');
+        }
+    } finally {
+        flock($schemaIntents, LOCK_UN);
+    }
+}
+$schemaIntents = additivePrefixIntentLog();
 
 final class AdditiveReadOnlyNativePdo extends PDO
 {
@@ -93,6 +138,7 @@ function additiveBase(?string $redsysParentCreate=null): array
     global $admin,$prefix,$dsn,$options,$results;
     $schema=$prefix.'_'.str_pad((string)count($results),2,'0',STR_PAD_LEFT);
     additiveCheck(preg_match('/^migration_lab_[a-z0-9_]{1,50}$/D',$schema)===1,'new isolated schema');
+    additivePrefixWriteIntent($schema);
     $admin->exec('CREATE DATABASE `'.$schema.'` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
     $db=new PDO($dsn.';dbname='.$schema,'root','',$options);
     additiveExec($db,'CREATE TABLE usoc_validation_decision (ID BIGINT NOT NULL PRIMARY KEY,
@@ -133,6 +179,35 @@ function additiveBase(?string $redsysParentCreate=null): array
     additiveExec($db,"INSERT INTO enrollment_fund_movement VALUES('cccccccc-cccc-4ccc-8ccc-cccccccccccc')");
     if ($redsysParentCreate!=='') additiveExec($db,"INSERT INTO redsys_payment_intent VALUES('dddddddd-dddd-4ddd-8ddd-dddddddddddd','synthetic-order')");
     return [$db,new AdditiveReadOnlyNativePdo($dsn.';dbname='.$schema,'root','',$options)];
+}
+
+/** Only the isolated fixture writer creates invalid historic FK rows. */
+function additiveDebtFixture(PDO $db,bool $withEvents,?string $invoice,bool $orphanEvent): void
+{
+    global $database;
+    $source=file_get_contents($database.ADD_DEBT);
+    if (!$withEvents) {
+        $at=strpos($source,'CREATE TABLE IF NOT EXISTS debt_claim_event');
+        if ($at===false) throw new LogicException('Closed debt source fixture not found');
+        $source=substr($source,0,$at);
+    }
+    additiveExec($db,$source);
+    additiveCheck($db->query('SELECT @@FOREIGN_KEY_CHECKS')->fetchColumn()===1,'fixture starts with FK checks enabled');
+    additiveExec($db,'SET SESSION FOREIGN_KEY_CHECKS=0');
+    try {
+        $q=$db->prepare("INSERT INTO debt_claim_case(UUID_CASE,UUID_FACTURA,SOURCE_TYPE,SOURCE_ID,STATE,CURRENT_STAGE,POLICY_VERSION,REASON_CODE,CORRELATION_ID,ACTOR_ID)
+            VALUES('bbbbbbbb-cccc-4ddd-8eee-ffffffffffff',?,'SYNTHETIC','source-1','OPEN','FIRST','synthetic','TEST','synthetic','test')");
+        $q->execute([$invoice]);
+        if ($withEvents) {
+            $case=$orphanEvent?'ffffffff-ffff-4fff-8fff-ffffffffffff':'bbbbbbbb-cccc-4ddd-8eee-ffffffffffff';
+            $q=$db->prepare("INSERT INTO debt_claim_event(UUID_EVENT,UUID_CASE,IDEMPOTENCY_KEY,REQUEST_ID,EVENT_TYPE,STAGE,RESULT,PAYLOAD_HASH,PAYLOAD_JSON,ACTOR_ID,SOURCE_CHANNEL,CORRELATION_ID,OCCURRED_AT)
+                VALUES('cccccccc-dddd-4eee-8fff-111111111111',?,'synthetic-debt-event','synthetic-request','NOTICE','FIRST','REQUESTED',REPEAT('a',64),JSON_OBJECT('synthetic',true),'test','TEST','synthetic','2030-01-02 03:04:05.123456')");
+            $q->execute([$case]);
+        }
+    } finally {
+        additiveExec($db,'SET SESSION FOREIGN_KEY_CHECKS=1');
+    }
+    additiveCheck($db->query('SELECT @@FOREIGN_KEY_CHECKS')->fetchColumn()===1,'fixture restores FK checks before guard reads');
 }
 
 function additiveOriginalRows(PDO $db): array
@@ -421,6 +496,23 @@ try {
         additiveExec($db,"INSERT INTO debt_claim_case(UUID_CASE,SOURCE_TYPE,SOURCE_ID,STATE,CURRENT_STAGE,POLICY_VERSION,REASON_CODE,CORRELATION_ID,ACTOR_ID)
             VALUES('bbbbbbbb-cccc-4ddd-8eee-ffffffffffff','SYNTHETIC','source-1','OPEN','FIRST','synthetic','TEST','synthetic','test')");
     });
+    additiveCase('debt existing valid invoice and nullable invoice histories remain exact no-op',ADD_DEBT,static function(PDO $db):void {
+        additiveDebtFixture($db,true,'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',false);
+        additiveExec($db,"INSERT INTO debt_claim_case(UUID_CASE,SOURCE_TYPE,SOURCE_ID,STATE,CURRENT_STAGE,POLICY_VERSION,REASON_CODE,CORRELATION_ID,ACTOR_ID)
+            VALUES('eeeeeeee-ffff-4111-8222-333333333333','SYNTHETIC','source-null','OPEN','FIRST','synthetic','TEST','synthetic','test')");
+    });
+    additiveCase('debt existing invoice orphan is REVIEW without repairing rows',ADD_DEBT,static function(PDO $db):void {
+        additiveDebtFixture($db,true,'ffffffff-ffff-4fff-8fff-ffffffffffff',false);
+    },true);
+    additiveCase('debt orphan case blocks creation of its missing event table',ADD_DEBT,static function(PDO $db):void {
+        additiveDebtFixture($db,false,'ffffffff-ffff-4fff-8fff-ffffffffffff',false);
+    },true);
+    additiveCase('debt existing event case orphan is REVIEW without repairing rows',ADD_DEBT,static function(PDO $db):void {
+        additiveDebtFixture($db,true,null,true);
+    },true);
+    additiveCase('debt both existing FK orphan classes stay in REVIEW',ADD_DEBT,static function(PDO $db):void {
+        additiveDebtFixture($db,true,'ffffffff-ffff-4fff-8fff-ffffffffffff',true);
+    },true);
     additiveCase('debt divergent nullable field remains review',ADD_DEBT,static function(PDO $db):void {
         global $database;
         additiveExec($db,str_replace('PAYER_TYPE VARCHAR(30) NULL','PAYER_TYPE VARCHAR(31) NULL',file_get_contents($database.ADD_DEBT)));

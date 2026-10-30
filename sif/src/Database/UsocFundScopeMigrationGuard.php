@@ -38,14 +38,11 @@ final class UsocFundScopeMigrationGuard
             return 'DO 0';
         }
         $names = array_merge(array_keys(self::FOREIGN_KEYS), [self::CHECK]);
-        $q = $db->prepare('SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS
-            WHERE CONSTRAINT_SCHEMA=DATABASE() AND CONSTRAINT_NAME IN (?,?,?)');
-        $q->execute($names);
-        if ((int) $q->fetchColumn() !== 0) $this->reject('constraint name collision');
-        $q = $db->prepare('SELECT COUNT(*) FROM information_schema.STATISTICS
-            WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND INDEX_NAME IN (?,?)');
-        $q->execute([self::TABLE, ...array_keys(self::FOREIGN_KEYS)]);
-        if ((int) $q->fetchColumn() !== 0) $this->reject('index name collision');
+        if (MigrationReadOnlyPdo::count($db, 'SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS
+            WHERE CONSTRAINT_SCHEMA=DATABASE() AND CONSTRAINT_NAME IN (?,?,?)', $names) !== 0) $this->reject('constraint name collision');
+        if (MigrationReadOnlyPdo::count($db, 'SELECT COUNT(*) FROM information_schema.STATISTICS
+            WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND INDEX_NAME IN (?,?)',
+            [self::TABLE, ...array_keys(self::FOREIGN_KEYS)]) !== 0) $this->reject('index name collision');
         $count = 0;
         $sql = preg_replace_callback(
             '/ADD COLUMN (SOURCE_UUID_FACTURA|DESTINATION_UUID_FACTURA) CHAR\(36\) NULL/',

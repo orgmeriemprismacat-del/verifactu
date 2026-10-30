@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Database\MigrationReadOnlyPdo;
+
 /** Read-only aggregate preflight. Does not approve a productive migration. */
 final class HistoricalInvoiceLegacyCoveragePreflight
 {
@@ -15,13 +17,20 @@ final class HistoricalInvoiceLegacyCoveragePreflight
         $ledgerExists = $this->tableExists($db, 'sif_schema_migration');
         $recordedHash = null;
         if ($ledgerExists) {
-            $stmt = $db->prepare(
-                'SELECT SHA256 FROM sif_schema_migration WHERE MIGRATION_FILE = ?'
+            $rows = MigrationReadOnlyPdo::rows($db,
+                'SELECT SHA256 FROM sif_schema_migration WHERE MIGRATION_FILE = ?',
+                [self::MIGRATION_FILE]
             );
-            $stmt->execute([self::MIGRATION_FILE]);
-            $value = $stmt->fetchColumn();
-            if (is_string($value)) {
-                $recordedHash = $value;
+            if (count($rows) > 1) {
+                throw new \RuntimeException('UC-011 migration ledger lookup is ambiguous');
+            }
+            if ($rows !== []) {
+                $row = $rows[0];
+                if (array_keys($row) !== ['SHA256'] || !is_string($row['SHA256'])
+                    || preg_match('/^[0-9a-f]{64}$/iD', $row['SHA256']) !== 1) {
+                    throw new \RuntimeException('UC-011 migration ledger hash is not qualified');
+                }
+                $recordedHash = $row['SHA256'];
             }
         }
 
@@ -164,18 +173,19 @@ final class HistoricalInvoiceLegacyCoveragePreflight
 
     private function tableExists(\PDO $db, string $table): bool
     {
-        $stmt = $db->prepare('SELECT COUNT(*) FROM information_schema.TABLES
-                              WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?');
-        $stmt->execute([$table]);
-        return (int) $stmt->fetchColumn() === 1;
+        $count = MigrationReadOnlyPdo::count($db,
+            'SELECT COUNT(*) FROM information_schema.TABLES
+                              WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?',
+            [$table]
+        );
+        if ($count > 1) {
+            throw new \RuntimeException('UC-011 table existence is ambiguous');
+        }
+        return $count === 1;
     }
 
     private function count(\PDO $db, string $sql): int
     {
-        $stmt = $db->query($sql);
-        if (!$stmt instanceof \PDOStatement) {
-            throw new \RuntimeException('UC-011 coverage preflight SQL failed');
-        }
-        return (int) $stmt->fetchColumn();
+        return MigrationReadOnlyPdo::count($db, $sql);
     }
 }

@@ -8,6 +8,7 @@ The matrix describes prerequisites and recovery work, never an execution gate.
 from __future__ import annotations
 
 import argparse
+import copy
 import hashlib
 import importlib.util
 import json
@@ -19,8 +20,41 @@ REPO = HERE.parents[3]
 STRUCTURE_REL = Path('scripts/migration/structure-2026-10-29/sif_dev')
 NOTES = HERE / 'execution_effect_review_notes_current90.json'
 C22_NOTES = HERE / 'execution_effect_review_notes_current90_c22.json'
+C23_NOTES = HERE / 'execution_effect_review_notes_current90_c23.json'
 CURRENT90_NOTES_SHA256 = '9bd46cb4ca49a5a245bb13d2116687f9bcc0a2aa1b2f997369536a0976bcb88a'
-DEFAULT_REVIEW_PROFILE = 'current90-c22'
+C22_NOTES_SHA256 = '322a605fce4833892ea0093f566648bbc193f7a3e63d3932fa1592c7a00a0635'
+C22_MATRIX_REL = Path('documentacio/05-proves-i-evidencies/migracions-4bd-2026-10-29/matriu-efectes-sif-90-c22-2026-10-30.json')
+C22_MATRIX_SHA256 = 'bef025c01952770435745e27c05ad97d0c30f5dfe3e81c4dd45a22aec2fd6c7a'
+DEFAULT_REVIEW_PROFILE = 'current90-c23'
+C23_DOMAIN_STEPS = {6, 10}
+C23_SHARED_STEPS = {25, 32, 43, 88}
+C23_SOURCE_OBSERVATION = {
+    'reference_commit': 'd43da0a682b12fefea9e505b5ca2bb6f1cb5328e',
+    'observed_main': 'f5a6c36573026dafb2991957c5b0c7aef90c75f9',
+    'six_source_audit_sha256': '606182a117ac90a4c47efa97485635d61cc831150eb384102f17c769cd247504',
+    'uc012_source_audit_sha256': '76b7d6c7842fa9ef57fbaa2dfd700d6e34ea229561fa030926aea2ed39d52bce',
+    'remote_pr_metadata_sha256': '164306cd9019191a2011d9b632475e19e801cf6a3872410e7f9043dc32bdc5c0',
+    'pr821': {'merged': True, 'merge_commit': '6a68f4aff499b8352dae782f6a2df4bc95f72369'},
+    'pr140': {'merged': False, 'historic_conversion_approved': False},
+    'pr603': {'merged': True, 'merge_commit': '8d5b188c24ca2fab1bdfd311eea4cf168c14eb3e'},
+    'pr633': {'merged': False, 'recovered_by': 681},
+    'pr681': {'merged': True, 'merge_commit': 'd5c021bd49ca0753b984f7e4da744be64728af83'},
+    'pr1320': {'merged': True, 'merge_commit': 'c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45'},
+    'pr1331': {'merged': True, 'merge_commit': '076bb4347e4a77bbe6ba485d1979fa9b9b08c9e5'},
+    'issue705_historic_delta_review_is_separate': True,
+    'remote_states_are_at_observation_time': True,
+    'functional_fiscal_or_activation_approval_granted': False,
+}
+C23_SOURCE_UPDATE_PATHS = {
+    'sif/src/Database/MigrationRunner.php': '3cd8d0df0855933b4ccad8741daa91583726e30f97b4e286873d76766678b800',
+    'sif/src/Database/Uc010MigrationSafetyGuard.php': 'cb050846043ac455e84b7c92c7626197ade8defda0f65e775bc2f473c011081f',
+    'sif/src/Database/StructureAdditivePrefixGuard.php': 'fade5c83ba9f2b98e5a8e63ce93b3b8502a390fe3bb3898e3a5c0a86bd8f2b94',
+    'sif/src/Database/SifUnregisteredDashboardSchemaGuard.php': '6bb78b35b3ec809a5baaf492acb6ed6a7c806a1343f87264900c11ecfbdb602c',
+    'sif/src/Database/UsocFundScopeMigrationGuard.php': 'a017ffb43f2084e3a92b3c46b4cdf5463381261ca60df61590e4e5226985a257',
+    'sif/src/Database/StructureCheckTransitionGuard.php': '0c0fdcdeb2232f415bbb640c65a66d881f058f3c38cbc13e34e02ebb96cae8e8',
+    'sif/src/Database/WebInvoiceRelationOutboxMigrationGuard.php': '6ca92c78b5ffc53dbfbc0d4bea95887c335c2bf08e08e3c6ed34820b87d8fba1',
+    '00-control/01-governanca/registre-decisions.md': 'c7ce055f0e2f2e4b7d2a0b76ca5fafee2c66dedd2e3083b9e460d5a7b93abf32',
+}
 C22_REVIEWED_UNKNOWNS = {
     '2026_10_08_000001_add_debt_claim_case.sql': 6,
     '2026_10_08_000002_add_notification_cancellation.sql': 10,
@@ -175,12 +209,115 @@ def current_runtime_reference(ref, notes):
     # by filename. Original per-file notes remain unchanged in the new profile.
     for update in notes.get('reviewed_runtime_evidence_updates', {}).values():
         if ref == update['previous_reference']:
+            ref = update['current_reference']
+            break
+    for update in notes.get('c23_reviewed_source_updates', {}).values():
+        if ref == update['previous_reference']:
             return update['current_reference']
     return ref
 
 
+def c22_reference_inventory(parent):
+    refs = {'general:' + key: ref for key, ref in parent['evidence'].items()}
+    refs.update({'file:' + name + ':' + str(index): current_runtime_reference(ref, parent)
+                 for name, item in parent['files'].items()
+                 for index, ref in enumerate(item.get('evidence', []))})
+    return refs
+
+
+def validate_c23_delta(parent, delta):
+    required = {'format', 'scope', 'reviewed_parent_notes', 'evidence', 'additional_domain_routes',
+                'technical_shared_routes', 'reviewed_source_updates', 'classification', 'source_observation'}
+    if set(delta) != required or delta['format'] != 'PRISMA_SIF_EXECUTION_REVIEW_DELTA_C23_V1':
+        raise Stop('C23_REVIEW_DELTA_FIELDS_CHANGED')
+    if delta['reviewed_parent_notes'] != {'path': str(C22_NOTES.relative_to(REPO)),
+            'sha256': C22_NOTES_SHA256, 'policy': 'IMMUTABLE_C22_PARENT_SEPARATE_C23_CLASSIFICATION'}:
+        raise Stop('C23_PARENT_REVIEW_PROVENANCE_CHANGED')
+    if set(delta['evidence']).intersection(parent['evidence']):
+        raise Stop('C23_ADDITIONAL_EVIDENCE_REPLACES_PARENT_KEY')
+    all_refs = {**parent['evidence'], **delta['evidence']}
+    previous = set(parent['reviewed_unknowns'])
+    selected = {'DOMAIN': set(), 'TECHNICAL_SHARED': set()}
+    for kind, routes in [('DOMAIN', delta['additional_domain_routes']),
+                         ('TECHNICAL_SHARED', delta['technical_shared_routes'])]:
+        for route in routes:
+            names = route.get('migration_files', [])
+            roles = route.get('evidence_roles', {})
+            route_fields = {'route', 'status', 'routing_classification', 'migration_files', 'evidence',
+                'evidence_roles', 'responsibility', 'limits', 'functional_approval_granted', 'execution_authority_granted'}
+            if kind == 'TECHNICAL_SHARED':
+                route_fields |= {'is_functional_domain_route', 'requires_exclusive_functional_owner'}
+            status = ('DOMAIN_SOURCE_REVIEW_ACCREDITED_NOT_FUNCTIONAL_APPROVAL' if kind == 'DOMAIN'
+                      else 'SHARED_TECHNICAL_CONTRACT_ACCREDITED_NOT_FUNCTIONAL_ASSIGNMENT')
+            if (set(route) != route_fields or route.get('status') != status
+                or not names or len(set(names)) != len(names) or not set(names).issubset(previous)
+                or set(names).intersection(selected['DOMAIN'] | selected['TECHNICAL_SHARED'])
+                or route.get('routing_classification') != kind
+                or route.get('functional_approval_granted') is not False
+                or route.get('execution_authority_granted') is not False
+                or not route.get('responsibility') or not route.get('limits')
+                or set(roles) != {'governance', 'migration_contract', 'consumer'}
+                or any(not keys or not set(keys).issubset(route.get('evidence', [])) for keys in roles.values())
+                or not set(route.get('evidence', [])).issubset(all_refs)
+                or (kind == 'TECHNICAL_SHARED' and
+                    (route.get('is_functional_domain_route') is not False
+                     or route.get('requires_exclusive_functional_owner') is not False))):
+                raise Stop('C23_ROUTING_CLASSIFICATION_OR_AUTHORITY_INVALID')
+            selected[kind].update(names)
+    domain_steps = {parent['reviewed_unknowns'][name]['step'] for name in selected['DOMAIN']}
+    shared_steps = {parent['reviewed_unknowns'][name]['step'] for name in selected['TECHNICAL_SHARED']}
+    if (selected['DOMAIN'] | selected['TECHNICAL_SHARED'] != previous
+        or domain_steps != C23_DOMAIN_STEPS or shared_steps != C23_SHARED_STEPS):
+        raise Stop('C23_SIX_SOURCE_CLASSIFICATIONS_CHANGED')
+    expected_counts = {'domain_review_routed_files': 86, 'technical_shared_review_routed_files': 4,
+        'unreviewed_files': 0, 'unknown_review_routing_files': 0,
+        'functional_effect_approvals_granted': 0, 'semantic_effects_approved': False,
+        'application_allowed': False, 'ledger_adoption_allowed': False,
+        'new_domain_steps': [6, 10], 'technical_shared_steps': [25, 32, 43, 88]}
+    if delta['classification'] != expected_counts:
+        raise Stop('C23_CLASSIFICATION_COUNTS_OR_APPROVAL_CHANGED')
+    if delta['source_observation'] != C23_SOURCE_OBSERVATION:
+        raise Stop('C23_SOURCE_OBSERVATION_PROVENANCE_CHANGED')
+    parent_refs = c22_reference_inventory(parent)
+    expected_updates = {key: ref for key, ref in parent_refs.items() if ref['path'] in C23_SOURCE_UPDATE_PATHS}
+    if set(delta['reviewed_source_updates']) != set(expected_updates):
+        raise Stop('C23_SOURCE_UPDATE_SET_CHANGED')
+    for key, old in expected_updates.items():
+        update = delta['reviewed_source_updates'][key]
+        new = update.get('current_reference', {})
+        if (set(update) != {'previous_reference', 'previous_source_sha256', 'current_reference', 'range_policy', 'reason'}
+            or set(new) != {'path', 'lines', 'anchor', 'expected_source_sha256'}
+            or update.get('previous_reference') != old
+            or update.get('previous_source_sha256') != C23_SOURCE_UPDATE_PATHS[old['path']]
+            or new.get('path') != old['path'] or new.get('anchor') != old['anchor']
+            or not isinstance(new.get('expected_source_sha256'), str)
+            or len(new['expected_source_sha256']) != 64
+            or update.get('range_policy') not in {'EXPLICIT_FULL_CURRENT_FILE', 'PRESERVE_EXACT_LINES'}
+            or (update['range_policy'] == 'PRESERVE_EXACT_LINES' and new.get('lines') != old['lines'])
+            or not update.get('reason')):
+            raise Stop('C23_SOURCE_UPDATE_PROVENANCE_CHANGED')
+
+
+def expand_c23_notes(parent, delta):
+    validate_c23_delta(parent, delta)
+    notes = copy.deepcopy(parent)
+    notes['scope'] = delta['scope']
+    notes['evidence'].update(copy.deepcopy(delta['evidence']))
+    for key, update in delta['reviewed_source_updates'].items():
+        if key.startswith('general:'):
+            notes['evidence'][key[len('general:'):]] = copy.deepcopy(update['current_reference'])
+    notes['owner_routing'] += copy.deepcopy(delta['additional_domain_routes'])
+    notes['technical_shared_routing'] = copy.deepcopy(delta['technical_shared_routes'])
+    notes['c23_reviewed_source_updates'] = copy.deepcopy(delta['reviewed_source_updates'])
+    notes['historical_c22_reviewed_unknowns'] = copy.deepcopy(parent['reviewed_unknowns'])
+    notes['reviewed_unknowns'] = {}
+    notes['c23_review'] = {key: copy.deepcopy(delta[key]) for key in
+        ('reviewed_parent_notes', 'classification', 'source_observation')}
+    return notes
+
+
 def load_review_notes(repo, review_profile):
-    profiles = {'current90': NOTES, 'current90-c22': C22_NOTES}
+    profiles = {'current90': NOTES, 'current90-c22': C22_NOTES, 'current90-c23': C23_NOTES}
     if review_profile not in profiles:
         raise Stop('UNKNOWN_REVIEW_PROFILE')
     local = profiles[review_profile]
@@ -189,7 +326,22 @@ def load_review_notes(repo, review_profile):
     notes = json.loads(raw)
     if notes != json.loads(local.read_text()):
         raise Stop('COMPARISON_REVIEW_NOTES_NOT_REVIEWED')
-    if review_profile == 'current90-c22':
+    if review_profile in ('current90-c22', 'current90-c23'):
+        if review_profile == 'current90-c23':
+            c22_path, c22_raw, c22 = load_review_notes(repo, 'current90-c22')
+            if sha(c22_raw) != C22_NOTES_SHA256:
+                raise Stop('PUBLISHED_C22_REVIEW_NOTES_NOT_PRESERVED')
+            matrix_raw = (repo / C22_MATRIX_REL).read_bytes()
+            if sha(matrix_raw) != C22_MATRIX_SHA256:
+                raise Stop('PUBLISHED_C22_REVIEW_MATRIX_NOT_PRESERVED')
+            effective = expand_c23_notes(c22, notes)
+            for update in notes['reviewed_source_updates'].values():
+                ref = update['current_reference']
+                evidence(repo, ref)
+                if update['range_policy'] == 'EXPLICIT_FULL_CURRENT_FILE':
+                    if ref['lines'] != [1, len((repo / ref['path']).read_text().splitlines())]:
+                        raise Stop('C23_EXPLICIT_FULL_FILE_RANGE_CHANGED')
+            return path, raw, effective
         parent_raw = (repo / NOTES.relative_to(REPO)).read_bytes()
         if sha(parent_raw) != CURRENT90_NOTES_SHA256:
             raise Stop('PUBLISHED_CURRENT90_REVIEW_NOTES_NOT_PRESERVED')
@@ -322,13 +474,20 @@ def reviewed_baseline_check_extension(existing, record, snapshot, repo):
 
 
 def effect_counts(rows):
-    return {
+    counts = {
         'files_with_drop': sum(bool(row['effects_from_existing_inventory']['drop_operations']) for row in rows),
         'files_with_persistent_data_writes': sum(bool(row['effects_from_existing_inventory']['persistent_data_write_targets']) for row in rows),
         'files_with_trigger_definitions': sum(bool(row['effects_from_existing_inventory']['trigger_definitions']) for row in rows),
         'files_with_dynamic_ddl': sum(bool(row['effects_from_existing_inventory']['dynamic_ddl']) for row in rows),
         'files_without_accredited_review_routing': sum(row['review_owner_routing'][0].get('status') == 'UNKNOWN' for row in rows),
     }
+    if rows and 'routing_classification' in rows[0]:
+        counts.update({
+            'files_with_domain_review_routing': sum(row['routing_classification'] == 'DOMAIN' for row in rows),
+            'files_with_technical_shared_review_routing': sum(row['routing_classification'] == 'TECHNICAL_SHARED' for row in rows),
+            'files_unreviewed': sum(row['routing_classification'] == 'UNREVIEWED' for row in rows),
+            'functional_effect_approvals_granted': 0})
+    return counts
 
 
 def compose(repo, reviewed_plan=None, expected_plan_sha256=None, *, review_profile=DEFAULT_REVIEW_PROFILE):
@@ -425,7 +584,9 @@ def compose(repo, reviewed_plan=None, expected_plan_sha256=None, *, review_profi
             raise Stop('REVIEWED_UNKNOWN_REFERENCES_UNKNOWN_FILE')
         original_routes = json.loads((repo / NOTES.relative_to(REPO)).read_bytes())['owner_routing']
         original_routed = {name for item in original_routes for name in item['migration_files']}
-        covered = {name for item in routing for name in item['migration_files']} | set(notes['reviewed_unknowns'])
+        covered = ({name for item in routing for name in item['migration_files']}
+                   | {name for item in notes.get('technical_shared_routing', []) for name in item['migration_files']}
+                   | set(notes['reviewed_unknowns']))
         if covered != set(names) or len(set(names) - original_routed) != 65:
             raise Stop('C22_ROUTING_AUDIT_DOES_NOT_COVER_ALL_PREVIOUS_UNKNOWN_FILES')
     creators = {}
@@ -450,9 +611,14 @@ def compose(repo, reviewed_plan=None, expected_plan_sha256=None, *, review_profi
                       for ref in special.get('evidence', [])]
         owners = [{k: v for k, v in item.items() if k != 'migration_files'}
                   for item in routing if name in item['migration_files']]
+        shared = [{k: v for k, v in item.items() if k != 'migration_files'}
+                  for item in notes.get('technical_shared_routing', []) if name in item['migration_files']]
         for owner in owners:
             owner['evidence'] = [refs[key] for key in owner['evidence']]
             owner['execution_authority_granted'] = False
+        for technical in shared:
+            technical['evidence'] = [refs[key] for key in technical['evidence']]
+            technical['execution_authority_granted'] = False
         blockers = ['OFFLINE_SOURCE_INVENTORY_IS_NOT_EXECUTION_AUTHORITY',
                     'COMPLETE_CURRENT_FILE_QUALIFICATION_REQUIRED']
         if record['drop_operations_omitted']:
@@ -463,8 +629,10 @@ def compose(repo, reviewed_plan=None, expected_plan_sha256=None, *, review_profi
             blockers.append('DYNAMIC_DDL_REQUIRES_METADATA_DEPENDENT_REVIEW')
         if record['existing_create_names'] or record['already_present_added_columns']:
             blockers.append('CURRENT_TARGET_PREEXISTING_OBJECT_EQUIVALENCE_NOT_CHECKED')
-        if not owners:
+        if not owners and not shared:
             blockers.append('FUNCTIONAL_OWNER_NOT_ACCREDITED')
+        if shared:
+            blockers.append('SHARED_TECHNICAL_REVIEW_IS_NOT_FUNCTIONAL_EFFECT_APPROVAL')
         row = {
             'step': record['step'], 'migration_file': name,
             'canonical_full_file': {'path': record['canonical_path'], 'sha256': record['sha256'],
@@ -472,7 +640,7 @@ def compose(repo, reviewed_plan=None, expected_plan_sha256=None, *, review_profi
                                     'scope': 'WHOLE_FILE_MUST_BE_REVIEWED_AND_REGISTERED_TOGETHER'},
             'runner_order_predecessor': previous,
             'runtime_owner': {'component': 'MigrationRunner', 'evidence': refs['runner_full_file']},
-            'review_owner_routing': owners or [{'status': 'UNKNOWN',
+            'review_owner_routing': owners or [{'status': ('TECHNICAL_SHARED_SEPARATE_FROM_DOMAIN_REVIEW' if shared else 'UNKNOWN'),
                                                    'execution_authority_granted': False}],
             'effects_from_existing_inventory': {
                 'direct_structure_objects': record['direct_structure_objects'],
@@ -503,6 +671,15 @@ def compose(repo, reviewed_plan=None, expected_plan_sha256=None, *, review_profi
             'application_allowed': False,
             'ledger_adoption_allowed': False, 'semantic_effects_approved': False,
         }
+        if review_profile == 'current90-c23':
+            row['routing_classification'] = 'DOMAIN' if owners else 'TECHNICAL_SHARED' if shared else 'UNREVIEWED'
+            row['technical_shared_review_routing'] = shared
+            row['review_assignment_is_not_functional_approval'] = True
+            if name in notes['historical_c22_reviewed_unknowns']:
+                row['historical_c22_audit'] = {
+                    'previous_status': 'AUDITED_FUNCTIONAL_REVIEW_OWNER_NOT_ACCREDITED',
+                    'preserved_parent_sha256': C22_NOTES_SHA256,
+                    'superseded_only_for_source_review_classification': True}
         if name in notes.get('reviewed_unknowns', {}):
             audit = notes['reviewed_unknowns'][name]
             row['functional_routing_audit'] = {
@@ -583,6 +760,17 @@ def compose(repo, reviewed_plan=None, expected_plan_sha256=None, *, review_profi
             'all_new_routes_have_governance_contract_and_consumer_evidence': True,
             'historical_pr_state_is_not_current_remote_verification': True,
             'unresolved_routing_is_not_automatically_missing_implementation': True}
+    elif review_profile == 'current90-c23':
+        report['routing_review'] = {
+            'profile': review_profile, 'notes_path': str(notes_path.relative_to(repo)),
+            **notes['c23_review'], 'reviewed_source_updates': notes['c23_reviewed_source_updates'],
+            'all_90_source_review_assignments_classified': True,
+            'domain_routing_does_not_approve_functional_effects': True,
+            'shared_technical_routing_is_not_a_functional_owner_assignment': True,
+            'historic140_data_conversion_or_operational_cutover_approved': False,
+            'preserved_c22_matrix_sha256': C22_MATRIX_SHA256}
+        report['input_sha256']['preserved_c22_review_notes'] = C22_NOTES_SHA256
+        report['input_sha256']['preserved_c22_review_matrix'] = C22_MATRIX_SHA256
     return report
 
 
@@ -611,7 +799,7 @@ def markdown(report):
              'El propietari funcional UNKNOWN requereix acreditació; el routing documentat tampoc autoritza aplicar.', '',
              '| Pas | Font canònica completa | Efectes inventariats | Routing acreditat | DDL prèviament declarat |',
              '| --- | --- | --- | --- | --- |']
-    if 'routing_review' in report:
+    if report.get('routing_review', {}).get('profile') == 'current90-c22':
         audit = report['routing_review']
         lines[2:2] = [
             f"Continuació22: {audit['newly_accredited_files']} rutes addicionals acreditades amb decisions, "
@@ -620,6 +808,13 @@ def markdown(report):
             'Les referències de PR són evidència datada del dossier; aquest procés no consulta GitHub. '
             'Tots 65 UNKNOWN inicials estan revisats:59 tenen ruta acreditada i6 conserven UNKNOWN '
             'amb evidència i responsabilitat tècnica separada; cap queda pendent de primera lectura.', '']
+    elif report.get('routing_review', {}).get('profile') == 'current90-c23':
+        lines[2:2] = ['Continuació23:86 fitxers amb ruta de revisió de domini i4 amb revisió tècnica compartida '
+            '(25/88 dashboard,32 mutex i43 prelude dinàmic). Cap font queda sense revisar. '
+            '**Això no són90 aprovacions funcionals.** Les quatre rutes tècniques tenen camp i mètrica separats; '
+            'no s’inventa un propietari funcional exclusiu. Les notes/matrius22 i els seus sis UNKNOWN auditats '
+            'es preserven. La font224 de reclamacions és canònica; conversió històrica140, activació i permisos '
+            'continuen separats. El compositor només llegeix fonts, sense connexió, SQL o adopció de ledger.', '']
     for row in report['files']:
         effects = row['effects_from_existing_inventory']
         tables = sorted({x['table'] for x in effects['direct_structure_objects'] + effects['literal_prepared_structure_objects']})
@@ -631,6 +826,8 @@ def markdown(report):
         owners = ', '.join(x.get('route', 'UNKNOWN') for x in row['review_owner_routing'])
         if 'functional_routing_audit' in row:
             owners = 'UNKNOWN AUDITAT; revisió tècnica: ' + row['functional_routing_audit']['technical_review_owner']
+        if row.get('routing_classification') == 'TECHNICAL_SHARED':
+            owners = 'TECHNICAL_SHARED: ' + ', '.join(x['route'] for x in row['technical_shared_review_routing'])
         dependencies = '; '.join(x['table'] + ': ' + x['state'] for x in row['declared_ddl_prerequisites']) or 'Revisar font completa'
         source = row['canonical_full_file']
         lines.append(f"| {row['step']} | [{row['migration_file']}](../../{source['path']}) | {'; '.join(bits) or 'Veure font completa'} | {owners} | {dependencies} |")
@@ -650,7 +847,7 @@ def markdown(report):
             for note in row['file_specific_review']:
                 lines.append('- ' + note)
             lines.append('')
-    if 'routing_review' in report:
+    if report.get('routing_review', {}).get('profile') == 'current90-c22':
         lines += ['## UNKNOWN revisats amb evidència', '',
                   'Responsabilitat tècnica coneguda i consumidor present no acrediten un propietari funcional '
                   'exclusiu o una decisió arquitectònica pendent. No s’infereix absència d’implementació.', '']
@@ -664,6 +861,16 @@ def markdown(report):
                       'Evidència: ' + '; '.join(
                           f"[{ref['path']}:{ref['lines'][0]}](../../{ref['path']})"
                           for ref in audit['evidence']) + '.', '']
+    elif report.get('routing_review', {}).get('profile') == 'current90-c23':
+        lines += ['## Contractes tècnics compartits', '',
+            'Aquestes quatre files tenen revisió acreditada del contracte físic compartit. '
+            'No es compten com a rutes de domini funcional ni concedeixen permisos o activen consumidors.', '']
+        for row in report['files']:
+            for technical in row['technical_shared_review_routing']:
+                lines += [f"**Pas {row['step']} — `{row['migration_file']}`**", '',
+                    technical['responsibility'], '', technical['limits'], '',
+                    'Evidència: ' + '; '.join(f"[{ref['path']}:{ref['lines'][0]}](../../{ref['path']})"
+                        for ref in technical['evidence']) + '.', '']
     lines += ['[Procediment del compositor](MIGRACIO-SIF-MATRIU-EFECTES-2026-10-29.md). '
               'Sense migració real, adopció del ledger o certificació global.', '']
     return '\n'.join(lines)
@@ -683,8 +890,8 @@ def main():
     parser.add_argument('--checkout', type=Path, default=REPO)
     parser.add_argument('--reviewed-plan', type=Path)
     parser.add_argument('--expected-plan-sha256')
-    parser.add_argument('--review-profile', choices=('current90', 'current90-c22'), default=DEFAULT_REVIEW_PROFILE,
-                        help='Default C22 additive review; current90 reproduces C21 only on its compatible checkout.')
+    parser.add_argument('--review-profile', choices=('current90', 'current90-c22', 'current90-c23'), default=DEFAULT_REVIEW_PROFILE,
+                        help='Default C23 source classification; historical profiles require compatible source checkouts.')
     parser.add_argument('--out-report', type=Path)
     parser.add_argument('--out-matrix', type=Path)
     args = parser.parse_args()

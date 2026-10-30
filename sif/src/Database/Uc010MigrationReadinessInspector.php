@@ -34,13 +34,26 @@ final class Uc010MigrationReadinessInspector
             throw new \RuntimeException('Connected MySQL server UUID does not match --expected-server-uuid.');
         }
 
-        $exists = (int) $db->query(
+        $exists = MigrationReadOnlyPdo::count($db,
             "SELECT COUNT(*) FROM information_schema.TABLES
              WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sif_schema_migration'"
-        )->fetchColumn();
-        $applied = $exists === 1
-            ? $db->query('SELECT MIGRATION_FILE, SHA256 FROM sif_schema_migration')->fetchAll(\PDO::FETCH_KEY_PAIR)
-            : [];
+        );
+        $applied = [];
+        if ($exists !== 0 && $exists !== 1) {
+            throw new \RuntimeException('Migration ledger existence count is not qualified');
+        }
+        if ($exists === 1) {
+            foreach (MigrationReadOnlyPdo::rows($db, 'SELECT MIGRATION_FILE, SHA256 FROM sif_schema_migration') as $row) {
+                if (array_keys($row) !== ['MIGRATION_FILE', 'SHA256']
+                    || !is_string($row['MIGRATION_FILE']) || !is_string($row['SHA256'])
+                    || preg_match('/^[A-Za-z0-9_-]+\.sql$/D', $row['MIGRATION_FILE']) !== 1
+                    || preg_match('/^[a-f0-9]{64}$/D', $row['SHA256']) !== 1
+                    || isset($applied[$row['MIGRATION_FILE']])) {
+                    throw new \RuntimeException('Migration ledger rows are not qualified');
+                }
+                $applied[$row['MIGRATION_FILE']] = $row['SHA256'];
+            }
+        }
 
         $inventory = [];
         foreach ($files as $file) {

@@ -7,7 +7,6 @@ FK inference, connection or writer. The current exports need external SHA pins.
 from __future__ import annotations
 
 import argparse
-from contextlib import contextmanager
 import json
 from pathlib import Path
 import re
@@ -17,7 +16,6 @@ import audit_existing_bridges as bridges
 import generate_private_commercial_delta as dump
 import private_io
 import reconcile_nonfiscal_source_lineage as lineage
-from sif_snapshot import open_sql
 
 HERE = Path(__file__).resolve().parent
 PINS = HERE / 'source_snapshots_2026_10_29.json'
@@ -83,39 +81,14 @@ def _checked_inputs(originals, current, expected):
     return paths, hashes
 
 
-class _CoveredColumnSource:
-    """Reuse the existing stream/CREATE/header grammars in one metadata pass."""
-    def __init__(self, path, requirements):
-        self.path, self.requirements = path, requirements
-
-    @contextmanager
-    def open(self, *args, **kwargs):
-        def checked_lines(stream):
-            for line in stream:
-                header = dump.HEADER.fullmatch(line.rstrip('\r\n'))
-                if header and header.group(1) in self.requirements:
-                    columns = dump.IDENT.findall(header.group(2))
-                    if not set(self.requirements[header.group(1)]).issubset(columns):
-                        raise Stop('REFERENCE_DIAGNOSTIC_INSERT_COLUMN_COVERAGE_INCOMPLETE')
-                yield line
-        with open_sql(self.path) as stream:
-            yield checked_lines(stream)
-
-
 def _require_columns(path, requirements):
-    # This is the existing physical CREATE-column inventory, not FK parsing.
+    # Compatibility entrypoint, sharing export validation with all diagnostics.
     try:
-        physical = dump.dump_column_types(_CoveredColumnSource(path, requirements))
-    except Stop:
-        raise
+        return dump.validate_dump_projection(path, requirements)['required_column_coverage']
+    except dump.Stop as exc:
+        raise Stop('REFERENCE_DIAGNOSTIC_' + str(exc).removeprefix('DUMP_PROJECTION_')) from None
     except (zipfile.BadZipFile, RuntimeError):
         raise Stop('REFERENCE_DIAGNOSTIC_ARCHIVE_REVIEW_REQUIRED') from None
-    missing = {table: sorted(set(columns) - set(physical.get(table, {})))
-               for table, columns in requirements.items()
-               if table not in physical or not set(columns).issubset(physical[table])}
-    if missing:
-        raise Stop('REFERENCE_DIAGNOSTIC_DDL_COVERAGE_INCOMPLETE')
-    return {table: sorted(columns) for table, columns in sorted(requirements.items())}
 
 
 def _source_evidence():

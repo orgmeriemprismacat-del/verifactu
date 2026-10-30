@@ -857,6 +857,19 @@ final class StructureAdditivePrefixGuard
                 && $this->expression($row['CHECK_CLAUSE'], $checks[$name]), 'debt CHECK differs: '.$name);
             unset($checks[$name]);
         }
+        // Imported rows may predate FK enforcement. Metadata and the current
+        // FOREIGN_KEY_CHECKS value do not retroactively prove those relations.
+        if ($case) {
+            $this->zero($db, 'SELECT COUNT(*) FROM debt_claim_case AS c
+                WHERE c.UUID_FACTURA IS NOT NULL AND NOT EXISTS
+                (SELECT 1 FROM factura AS p WHERE p.UUID_FACTURA=c.UUID_FACTURA)',
+                'pre-existing debt case invoice FK orphan');
+        } else {
+            $this->zero($db, 'SELECT COUNT(*) FROM debt_claim_event AS e
+                WHERE NOT EXISTS
+                (SELECT 1 FROM debt_claim_case AS c WHERE c.UUID_CASE=e.UUID_CASE)',
+                'pre-existing debt event case FK orphan');
+        }
     }
 
     private function table(\PDO $db, string $table, bool $optional,

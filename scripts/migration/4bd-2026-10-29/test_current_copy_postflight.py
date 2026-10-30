@@ -11,7 +11,32 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import reconcile_current_copy_targets as postflight
 import generate_private_commercial_delta as commercial
 import nonfiscal_batch_runner as batches
-from test_private_delta_generators import dump
+from test_private_delta_generators import dump as fragment_dump
+
+
+def dump(path, rows):
+    """A full copy-projection export; fragment-only fixtures remain elsewhere."""
+    ownership = json.loads(postflight.PK_MAP.read_text())['target_primary_keys']
+    if path.name in ('legacy_gestio.sql', 'current_web_dev.sql'):
+        tables = dict(ownership['web_dev'])
+        if path.name == 'legacy_gestio.sql':
+            tables.update(ownership['gestio_dev'])
+        tables = {name: list(columns) for name, columns in tables.items()
+                  if name not in commercial.LEGACY_OUT_OF_SCOPE}
+        tables['inscripcions'] = ['ID', 'IDPAG', 'NOM']
+    elif path.name == 'current_gestio_dev.sql':
+        tables = {name: list(columns) for name, columns in ownership['gestio_dev'].items()
+                  if name not in commercial.LEGACY_OUT_OF_SCOPE}
+    else:
+        tables = {name: ['ID'] for name in postflight.intra.ALL}
+        tables.update(usuaris=['ID', 'PASSWORD', 'ROLS'], params=['ID', 'VALOR'])
+    for name, columns, _ in rows:
+        tables[name] = columns
+    fragment_dump(path, rows)
+    ddl = ''.join('CREATE TABLE `' + table + '` (\n' +
+                  ',\n'.join('  `' + column + '` varchar(200) NULL' for column in columns) +
+                  '\n);\n' for table, columns in sorted(tables.items()))
+    path.write_text(ddl + path.read_text())
 
 
 class CurrentCopyPostflight(unittest.TestCase):
@@ -29,7 +54,7 @@ class CurrentCopyPostflight(unittest.TestCase):
         dump(self.targets['web_dev'], [
             ('inscripcions', ['ID', 'IDPAG', 'NOM'], [['1', '7001', "'fixture'"]]),
             ('params', ['ID', 'VALOR'], [['3', "'development-config'"]])])
-        self.targets['gestio_dev'].write_text('-- current target, no invoice authority\n')
+        dump(self.targets['gestio_dev'], [])
         dump(self.originals['intranet_original'], [
             ('usuaris', ['ID', 'PASSWORD', 'ROLS'], [['7', "'production-password'", "'0,42'"]]),
             ('params', ['ID', 'VALOR'], [['9', "'production-url-or-key'"]])])
@@ -77,11 +102,44 @@ class CurrentCopyPostflight(unittest.TestCase):
         self.assertEqual(delta['files_created'], 0)
         self.assertTrue(report['includes_rows_outside_prepared_batches'])
 
-    def test_missing_source_column_stays_review(self):
+    def test_missing_source_column_blocks_incomplete_projection_before_output(self):
         dump(self.targets['web_dev'], [('inscripcions', ['ID', 'IDPAG'], [['1', '7001']])])
-        report = self.reconcile()
-        self.assertEqual(report['totals']['source_column_review_rows'], 1)
-        self.assertFalse(report['all_copied_rows_reconciled'])
+        with self.assertRaisesRegex(commercial.Stop, 'DDL_COVERAGE_INCOMPLETE'):
+            self.reconcile()
+        self.assertFalse((self.root/'result').exists())
+
+    def test_matching_insert_does_not_hide_undeclared_physical_column(self):
+        path = self.targets['web_dev']
+        text = path.read_text()
+        start = text.index('CREATE TABLE `inscripcions` (')
+        end = text.index(');', start) + 2
+        path.write_text(text[:start] + 'CREATE TABLE `inscripcions` (\n  `ID` int\n);' + text[end:])
+        with self.assertRaisesRegex(commercial.Stop, 'DDL_COVERAGE_INCOMPLETE'):
+            self.reconcile()
+        self.assertFalse((self.root/'result').exists())
+
+    def test_empty_copy_table_without_ddl_is_not_a_reconciled_zero(self):
+        path = self.targets['web_dev']
+        text = path.read_text()
+        start = text.index('CREATE TABLE `packs` (')
+        end = text.index(');', start) + 2
+        path.write_text(text[:start] + text[end:])
+        with self.assertRaisesRegex(commercial.Stop, 'DDL_COVERAGE_INCOMPLETE'):
+            self.reconcile()
+        self.assertFalse((self.root/'result').exists())
+
+    def test_original_insert_must_cover_all_declared_source_fields(self):
+        path = self.originals['legacy_gestio']
+        text = path.read_text().replace('INSERT INTO `inscripcions` (`ID`, `IDPAG`, `NOM`) VALUES\n'
+                                        "(1, 7001, 'fixture');", 'INSERT INTO `inscripcions` (`ID`) VALUES\n(1);')
+        self.assertNotEqual(text, path.read_text())
+        path.write_text(text)
+        pins = json.loads(postflight.PINS.read_text())
+        pins['sources']['legacy_gestio']['sha256'] = commercial.sha256(path)
+        postflight.PINS.write_text(json.dumps(pins))
+        with self.assertRaisesRegex(commercial.Stop, 'INSERT_COLUMN_COVERAGE_INCOMPLETE'):
+            self.reconcile()
+        self.assertFalse((self.root/'result').exists())
 
     def test_missing_and_target_only_rows_are_counted_without_deleting(self):
         dump(self.targets['web_dev'], [('inscripcions', ['ID', 'IDPAG', 'NOM'], [['2', '8001', "'target-only'"]])])

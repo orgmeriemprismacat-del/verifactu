@@ -93,11 +93,11 @@ final class WebInvoiceRelationOutboxMigrationGuard
 
     private function assertKeys(\PDO $db, string $table): void
     {
-        $q=$db->prepare('SELECT INDEX_NAME, NON_UNIQUE, COLUMN_NAME, SEQ_IN_INDEX
+        $rows=MigrationReadOnlyPdo::rows($db, 'SELECT INDEX_NAME, NON_UNIQUE, COLUMN_NAME, SEQ_IN_INDEX
             FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?
-            ORDER BY INDEX_NAME, SEQ_IN_INDEX');
-        $q->execute([$table]); $keys=[];
-        foreach ($q->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            ORDER BY INDEX_NAME, SEQ_IN_INDEX', [$table]);
+        $keys=[];
+        foreach ($rows as $row) {
             $keys[$row['INDEX_NAME']]['columns'][]=$row['COLUMN_NAME'];
             $keys[$row['INDEX_NAME']]['unique']=(int)$row['NON_UNIQUE']===0;
         }
@@ -110,13 +110,12 @@ final class WebInvoiceRelationOutboxMigrationGuard
         }
         $foreign=$table==='web_invoice_relation_outbox'
             ? 'fk_web_invoice_relation_outbox_invoice' : 'fk_web_invoice_relation_projection_event';
-        $q=$db->prepare('SELECT k.COLUMN_NAME,k.REFERENCED_TABLE_NAME,k.REFERENCED_COLUMN_NAME,
+        $rows=MigrationReadOnlyPdo::rows($db, 'SELECT k.COLUMN_NAME,k.REFERENCED_TABLE_NAME,k.REFERENCED_COLUMN_NAME,
             (k.REFERENCED_TABLE_SCHEMA=DATABASE()) AS SAME_SCHEMA,r.UPDATE_RULE,r.DELETE_RULE
             FROM information_schema.KEY_COLUMN_USAGE k JOIN information_schema.REFERENTIAL_CONSTRAINTS r
               ON r.CONSTRAINT_SCHEMA=k.CONSTRAINT_SCHEMA AND r.CONSTRAINT_NAME=k.CONSTRAINT_NAME
              AND r.TABLE_NAME=k.TABLE_NAME
-            WHERE k.TABLE_SCHEMA=DATABASE() AND k.TABLE_NAME=? AND k.CONSTRAINT_NAME=?');
-        $q->execute([$table,$foreign]); $rows=$q->fetchAll(\PDO::FETCH_ASSOC);
+            WHERE k.TABLE_SCHEMA=DATABASE() AND k.TABLE_NAME=? AND k.CONSTRAINT_NAME=?', [$table,$foreign]);
         if (count($rows)!==1 || $rows[0]['COLUMN_NAME']!=='UUID_FACTURA' || $rows[0]['REFERENCED_TABLE_NAME']!=='factura'
             || $rows[0]['REFERENCED_COLUMN_NAME']!=='UUID_FACTURA' || (int)$rows[0]['SAME_SCHEMA']!==1
             || !in_array($rows[0]['UPDATE_RULE'],['RESTRICT','NO ACTION'],true)
@@ -125,16 +124,22 @@ final class WebInvoiceRelationOutboxMigrationGuard
 
     private function columns(\PDO $db,string $table): array
     {
-        $q=$db->prepare('SELECT COLUMN_NAME,COLUMN_TYPE,IS_NULLABLE,CHARACTER_SET_NAME,COLLATION_NAME,EXTRA
-            FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?');
-        $q->execute([$table]); $columns=[];
-        foreach ($q->fetchAll(\PDO::FETCH_ASSOC) as $row) $columns[$row['COLUMN_NAME']]=$row;
+        $rows=MigrationReadOnlyPdo::rows($db, 'SELECT COLUMN_NAME,COLUMN_TYPE,IS_NULLABLE,CHARACTER_SET_NAME,COLLATION_NAME,EXTRA
+            FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?', [$table]);
+        $columns=[];
+        foreach ($rows as $row) $columns[$row['COLUMN_NAME']]=$row;
         return $columns;
     }
     private function engine(\PDO $db,string $table): mixed
     {
-        $q=$db->prepare('SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?');
-        $q->execute([$table]);return $q->fetchColumn();
+        $rows=MigrationReadOnlyPdo::rows($db,
+            'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?',
+            [$table]);
+        if ($rows === []) return false;
+        if (count($rows) !== 1 || array_keys($rows[0]) !== ['ENGINE'] || !is_string($rows[0]['ENGINE'])) {
+            $this->reject($table);
+        }
+        return $rows[0]['ENGINE'];
     }
     private function reject(string $table): never
     { throw new \RuntimeException('Existing WEB outbox schema is incompatible: '.$table.'; no automatic rewrite is permitted'); }

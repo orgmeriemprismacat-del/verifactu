@@ -7,6 +7,7 @@ program does not connect to MySQL and never mutates source files.
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
 import hashlib
 import json
 import re
@@ -15,6 +16,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 import private_io
 from nonfiscal_batch_runner import decode_sql, administrative_shape, Stop as ScalarStop
+from sif_snapshot import open_sql
 
 HEADER = re.compile(r"^INSERT INTO `([^`]+)` \((.+)\) VALUES\s*$")
 IDENT = re.compile(r"`([^`]+)`")
@@ -135,6 +137,63 @@ def dump_column_types(path):
                 if column:result[table][column.group(1)]=column.group(2).lower()
                 if line.rstrip().endswith(';'):table=None
     return result
+
+
+class _ProjectionColumnSource:
+    """Reuse CREATE/header grammars while collecting metadata, never row values."""
+    def __init__(self, path):
+        self.path, self.headers = path, []
+
+    @contextmanager
+    def open(self, *args, **kwargs):
+        def metadata_lines(stream):
+            for line in stream:
+                text = line.rstrip('\r\n')
+                header = HEADER.fullmatch(text)
+                if header:
+                    columns = tuple(IDENT.findall(header.group(2)))
+                    if not columns or len(columns) != len(set(columns)):
+                        raise Stop('DUMP_PROJECTION_INVALID_INSERT_COLUMNS')
+                    self.headers.append((header.group(1), columns))
+                elif text.startswith('INSERT INTO '):
+                    raise Stop('DUMP_PROJECTION_UNSUPPORTED_INSERT_LAYOUT')
+                yield line
+        with open_sql(self.path) as stream:
+            yield metadata_lines(stream)
+
+
+def validate_dump_projection(path, required_columns=None):
+    """Validate a complete SQL/ZIP export before any eligible-table filtering.
+
+    Every INSERT must name a declared table and only its declared columns,
+    including unrelated tables whose values are never decoded. Required tables
+    may be empty, but must have DDL and all required fields in each INSERT.
+    This is projection coverage, not a complete schema or freshness certificate.
+    The existing fragment-only dump_rows/stream_dump_rows APIs stay unchanged.
+    """
+    required = {table: set(columns) for table, columns in (required_columns or {}).items()}
+    metadata = _ProjectionColumnSource(path)
+    physical = dump_column_types(metadata)
+    for table, columns in required.items():
+        if table not in physical or not columns.issubset(physical[table]):
+            raise Stop('DUMP_PROJECTION_DDL_COVERAGE_INCOMPLETE')
+    for table, columns in metadata.headers:
+        if table not in physical:
+            raise Stop('DUMP_PROJECTION_INSERT_TABLE_WITHOUT_DDL')
+        if not set(columns).issubset(physical[table]):
+            raise Stop('DUMP_PROJECTION_INSERT_HEADER_DIFFERS_FROM_DDL')
+        if not required.get(table, set()).issubset(columns):
+            raise Stop('DUMP_PROJECTION_INSERT_COLUMN_COVERAGE_INCOMPLETE')
+    return {'column_types': physical,
+            'required_column_coverage': {table: sorted(columns)
+                                         for table, columns in sorted(required.items())}}
+
+
+def checked_dump_rows(path, eligible, required_columns=None):
+    """Read a complete export with shared metadata checks before filtering."""
+    validate_dump_projection(path, required_columns)
+    with open_sql(path) as stream:
+        yield from stream_dump_rows(stream, eligible)
 
 def records_match(source,current,columns,source_types,target_types):
     """Compare conservatively after a physically declared int-to-text change.
