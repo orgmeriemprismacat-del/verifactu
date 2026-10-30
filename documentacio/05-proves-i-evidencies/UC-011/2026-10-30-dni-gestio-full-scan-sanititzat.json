@@ -69,5 +69,16 @@
     "source_file_modified": false,
     "new_invoice_or_payment": false,
     "aeat_submission": false
+  },
+  "private_review_worklist": {
+    "created": true,
+    "records": 6,
+    "contains_only_internal_enrollment_ids_and_review_classifications": true,
+    "contains_raw_dni_names_emails": false,
+    "sha256": "b41978d06958acf8c640e5f52f0a72e5f328e58e92017a8026f26cbf5da350d8",
+    "uploaded_to_github": false,
+    "written_to_real_database": false,
+    "all_records_status": "REVIEW_REQUIRED_NO_UPDATE",
+    "manual_secretariat_validation_required": true
   }
 }
