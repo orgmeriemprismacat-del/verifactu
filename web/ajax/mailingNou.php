@@ -1,4 +1,25 @@
 <?php
+// New WEB GRUP clients send the subscriber address only in a POST body.
+// Other legacy readers are not silently cut over by this release candidate.
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+if ($method === 'POST') {
+    require_once __DIR__ . '/../inc/PublicWebMutationAuthorization.php';
+    try {
+        PublicWebMutationAuthorization::assertSameOriginAjax();
+    } catch (Throwable) {
+        http_response_code(403);
+        exit('Sol·licitud no autoritzada.');
+    }
+    $mailInput = $_POST;
+} elseif ($method === 'GET') {
+    $mailInput = $_GET;
+} else {
+    header('Allow: GET, POST');
+    http_response_code(405);
+    exit('Mètode no permès.');
+}
+header('Cache-Control: private, no-store, max-age=0');
+header('Referrer-Policy: no-referrer');
 // Connection configuration is resolved by the WEB DB adapter.
 include("../ConnexioBBDD_PreparedStatment.php");
 include("../Mail.php");
@@ -6,8 +27,13 @@ include("../inc/buscarPaginaStmt.php");
 include("../inc/missatgesError.php");
 
 try {
-	$correu = $_GET['correu'];
-	$comprovaSpam = $_GET['comprova'];
+    $correu = $mailInput['correu'] ?? null;
+    $comprovaSpam = $mailInput['comprova'] ?? null;
+    if (!is_string($correu) || !is_string($comprovaSpam) ||
+        strlen($correu) > 254 || strlen($comprovaSpam) > 254) {
+        http_response_code(422);
+        exit('Sol·licitud no vàlida.');
+    }
 
 	$mostrar='ok';
 	$error=false;
