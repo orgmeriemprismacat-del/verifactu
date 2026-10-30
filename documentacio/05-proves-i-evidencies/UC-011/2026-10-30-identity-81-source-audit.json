@@ -1,0 +1,54 @@
+{
+  "uc": "UC-011",
+  "date": "2026-10-30",
+  "mode": "OFFLINE_READ_ONLY",
+  "source": {
+    "table": "legacy GESTIO inscripcions",
+    "dump_sha256": "291a0e8c7fb1611296e58cb126c40fc9c9660ca5fd72f1ddc8f6ae9e93a06e9f",
+    "sha256_checked": true,
+    "insert_statements": 1182,
+    "rows_scanned": 118703,
+    "owner_compatible_subject_groups": 42099
+  },
+  "identity_review": {
+    "unqualified_rows": 81,
+    "literal_empty_DNI": 54,
+    "too_short_four_characters": 17,
+    "too_short_one_character": 1,
+    "internal_ASCII_space": 4,
+    "trailing_unicode_no_break_space_U_00A0": 5,
+    "categories_mutually_exclusive": true,
+    "all_source_enrollment_ids_unique": true
+  },
+  "prior_six_case_review": {
+    "intersection_with_81": 5,
+    "TAB_trim_case_outside_unqualified_81": 1,
+    "same_person_certified": false
+  },
+  "private_worklist": {
+    "rows": 81,
+    "sha256": "259a688ac33a7d5a664534590808ea26a8bde03dfed8da85976b9c26592cca36",
+    "contains_internal_enrollment_IDs": true,
+    "contains_names_raw_DNI_emails": false,
+    "uploaded_to_git": false,
+    "all_status": "REVIEW_REQUIRED_NO_UPDATE"
+  },
+  "limits": {
+    "exact_owner_PHP_preflight_executed": false,
+    "equivalent_PHP_format_recreated_independently": true,
+    "mysql_unicode_collation_proven": false,
+    "current_hosting_snapshot_proven": false,
+    "identity_approved": false,
+    "fiscal_approval": false,
+    "source_manifest_C26_technical_transport_allowed": true,
+    "owner_reconstruction_authorized": false,
+    "ready_for_import": false
+  },
+  "side_effects": {
+    "source_modified": false,
+    "DB_writes": 0,
+    "identity_aliases_created": 0,
+    "invoices_created": 0,
+    "AEAT_submissions": 0
+  }
+}
