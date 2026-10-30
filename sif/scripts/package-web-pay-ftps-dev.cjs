@@ -81,6 +81,7 @@ function runChecks(log) {
     ['node','sif/tests/release-runtime-inventory-no-db.cjs'],
     ['node','scripts/audit-web-pay-sif-migration-catalog.cjs','--full','--web-pay-only'],
     ['node','web/tools/prepare-full-web-staging-audit.cjs'],
+    ['node','web/tests/group-personal-data-transport-release-guard.cjs'],
     ['node','web/tests/web_full_release_route_plan_test.cjs'],
     ['node','web/tests/pay_domain_release_safety_test.cjs'],
     ['node','sif/tests/prepare-web-pay-ftp-transfer-plan-no-db.cjs'],
