@@ -1,3 +1,13 @@
+## 2026-10-30 · DEC-WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30-01 — DocumentRoot WEB-DEV i Dompdf privat
+
+**ACORDADA EXPRESSAMENT per la responsable (30/10/2026):** la WEB de desenvolupament s'organitzarà amb DocumentRoot físic exclusiu `htdocs/public/` i Dompdf anirà a `htdocs/vendor/dompdf/`, **sense `regal/` entremig**. El `.htaccess` de `public/` s'ha d'adaptar preservant rutes i denegacions. Les classes `Uc*` mantenen el nom; la revisió de nomenclatura queda ajornada a #1438.
+
+**SUPERADA** la destinació provisional `htdocs/vendor/regal/dompdf/` de la proposta anterior. La nova ubicació de biblioteca és només filesystem; les rutes amigables `/regal/*` continuen sent públiques quan el nou runtime ho admeti. L'actual `web/.htaccess` i el builder `web-dev/htdocs/` no es modifiquen operativament sense tests i compatibilitat. L'acceptació de la separació **no** autoritza encara FTP, canvi efectiu de vhost, DDL, SMTP, Redsys, AEAT ni PRE/PROD. La implementació completa, regles Apache, dependències i QA són responsabilitat de la [PR #1439](https://github.com/orgmeriemprismacat-del/verifactu/pull/1439) i [issue #1437](https://github.com/orgmeriemprismacat-del/verifactu/issues/1437).
+
+[Decisió íntegra](DEC-WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30-01.md).
+
+---
+
 ## 2026-10-30 · DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01 — host compartit DEV/PRE i paths canònics
 
 **ACORDADA expressament per la responsable:** DEV i PRE de la intranet conviuen a `intranet-pre.prisma.cat` amb prefixos `/intranet-dev/` i `/intranet-pre/`; no existeix cap host DEV separat. Aquest acord concreta la nota prèvia de `sif/config/ENVIRONMENTS.md` i **supera exclusivament** l'allowlist/URL per defecte antiga amb `intranet-dev.prisma.cat` i les rutes arrel del consumidor UC008/010. La connexió DEV → PAY-DEV/sif_dev i PRE → PAY-PRE/sif_pre segueix estrictament separada. [Decisió i criteris](DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01.md). Cap canvi d'HMAC, sessions globals, credencials, flags, migració ni desplegament. El mapatge URL real, les cookies i la comunicació autenticada s'han de verificar al hosting abans de GO operatiu.
