@@ -1,10 +1,12 @@
+> **ACTUALITZACIÓ 30/10 — abast requalificat i dues suites propietàries executades:** #1440 manté **set runners originals del read-model**, no nou. S'han tret de la candidata `run-uc011-private-input-paths-no-db.php` (guard de paths del migrador fiscal absent al target) i `run-uc011-no-invented-payment-no-db.php` (repositori fiscal amb SHA diferent a #1432); es conserven al propietari #870. S'han executat amb els fitxers Git exactes les suites originals d'alumne **22/22 PASS** i de publicació privada atòmica, inclosa concurrència de vuit processos, **8/8 PASS**. Total **30/30 proves originals**, independents de les 27 proves smoke prèvies, amb cobertura parcialment repetida. Un nou runner `sif/tests/run-uc011-student-readmodel-owner-suite-c26-no-db.php` exigeix els SHA dels 13 fitxers crítics i orquestra totes les set suites, però **la seva execució completa encara és pendent**. Tot segueix DRAFT, sense MySQL, importació ni deploy. [Evidència actualitzada](../05-proves-i-evidencies/UC-011/2026-10-30-readmodel-c26-selective-27-php.json).
+
 # UC-011 — Staging del runtime de consulta econòmica a C26
 
 **Data:** 30/10/2026. **Estat:** DRAFT, byte-idèntic a la branca funcional #870, sense execució del consumidor, cap GO fiscal ni deploy.
 
 ## Àmbit selectiu
 
-Aquesta branca, dependent de la integració de preflight #1432, incorpora **18 fitxers que faltaven** al candidat estructural: cinc fitxers PHP (runner CLI de reconstrucció i quatre classes de servei), dos SQL de diagnòstic SELECT-only, dues peces de governança/documentació funcional i nou suites de proves sense BD. No copia en bloc el contingut de la PR #870 ni modifica les classes fiscals, la numeració, el ledger o el `MigrationRunner`.
+Aquesta branca, dependent de la integració de preflight #1432, incorpora **18 fitxers que faltaven** al candidat estructural: cinc fitxers PHP (runner CLI de reconstrucció i quatre classes de servei), dos SQL de diagnòstic SELECT-only, dues peces de governança/documentació funcional i set suites de proves originals sense BD. No copia en bloc el contingut de la PR #870 ni modifica les classes fiscals, la numeració, el ledger o el `MigrationRunner`.
 
 L'exportador C26 `prepare_uc011_student_history_handoff.py` prepara els cinc CSV de les fonts aprovades; **no executa** aquest motor de consulta. L'execució real del motor encara ha de revalidar els hashes del manifest, identitats d'alumne, pagaments i assignacions, i publicar exclusivament lots privats d'informació, mai moviments fiscals.
 
@@ -24,7 +26,7 @@ S'han portat els dos SELECT de font GESTIO i SIF, la decisió `EXEC-UC011-HISTOR
 
 ### Proves preparades i gates
 
-Nou runners owner byte-idèntics a #870: història econòmica bàsica, resum tècnic, lot complet offline, preflight d'IDs, atomic publisher, pair publisher, vinculació entre lots, camins privats i prohibició de pagaments inventats. **La seva existència a GitHub no prova que s'hagin executat al checkout integrat.** Requereix execució de cada runner i dels preflights de les fonts aprovades abans de promoció.
+Set runners owner byte-idèntics a #870: història econòmica bàsica, resum tècnic, lot complet offline, preflight d'IDs, atomic publisher, pair publisher, vinculació entre lots, camins privats i prohibició de pagaments inventats. **La seva existència a GitHub no prova que s'hagin executat al checkout integrat.** Requereix execució de cada runner i dels preflights de les fonts aprovades abans de promoció.
 
 **Límits immutables:** `HISTORIC_WEB_FACTURES` no es converteix en `INSCRIPCIO` sense relació independent; `PAGAMENT`/textos legacy no són un cobrament bancari; un `CHARGE` no atribuïble no genera saldo autoritatiu; cap factura històrica nova, rectificativa o AEAT. La reconstrucció és un **read-model privat no autoritatiu** i no modifica `payment_transaction`, `payment_allocation`, `factura`, `fiscal_sequence`, `fiscal_chain_state` o `fiscal_queue`.
 
