@@ -107,13 +107,15 @@ $passed = 0;
 $failures = [];
 $case = static function (
     string $label, Uc011CoveragePreflightFakePdo $pdo,
-    string $expectedState, bool $expectedReady
+    string $expectedState, bool $expectedReady, ?string $expectedBlockedGroup = null
 ) use (&$passed, &$failures): void {
     try {
         $report = (new HistoricalInvoiceLegacyCoveragePreflight())->inspect($pdo);
         if (($report['schema_state'] ?? '') !== $expectedState
             || HistoricalInvoiceLegacyCoveragePreflight::readyForControlledImport($report) !== $expectedReady
             || ($report['production_authorized'] ?? null) !== false
+            || ($expectedBlockedGroup !== null
+                && ($report['blocking_group_counts'][$expectedBlockedGroup] ?? null) !== 1)
             || $pdo->reads < 4) {
             throw new RuntimeException('Unexpected UC011 preflight result');
         }
@@ -141,20 +143,20 @@ $case('missing-table-and-record', new Uc011CoveragePreflightFakePdo(false,true,n
 $case('missing-ledger', new Uc011CoveragePreflightFakePdo(false,false,null),
     'MISSING_MIGRATION_LEDGER', false);
 $case('unclaimed-relations', new Uc011CoveragePreflightFakePdo(
-        true,true,$expectedHash,['FROM historical_invoice_legacy_coverage claims' => 1]
-    ), 'APPLIED', false);
+        true,true,$expectedHash,["WHERE SOURCE_TYPE = 'HISTORIC_WEB_FACTURES' AND SOURCE_ID > 0" => 1]
+    ), 'APPLIED', false, 'unclaimed_legacy_sources');
 $case('duplicate-origin-relations', new Uc011CoveragePreflightFakePdo(
         true,true,$expectedHash,['HAVING COUNT(*) > 1' => 1]
-    ), 'APPLIED', false);
+    ), 'APPLIED', false, 'duplicate_relation_rows');
 $case('historical-line-source-mismatch-blocked', new Uc011CoveragePreflightFakePdo(
         true,true,$expectedHash,['SELECT EXISTS (' => 1]
-    ), 'APPLIED', false);
+    ), 'APPLIED', false, 'historical_line_source_mismatch_present');
 $case('orphan-historical-R-without-original-blocked', new Uc011CoveragePreflightFakePdo(
         true,true,$expectedHash,['AND r.TIPUS_SERIE = \'R\'' => 1]
-    ), 'APPLIED', false);
+    ), 'APPLIED', false, 'historical_r_without_lineage_present');
 $case('historical-R-parent-not-fiscally-valid-blocked', new Uc011CoveragePreflightFakePdo(
-        true,true,$expectedHash,['rr.MODE_RECTIFICACIO NOT IN' => 1]
-    ), 'APPLIED', false);
+        true,true,$expectedHash,["COALESCE(rr.MODE_RECTIFICACIO, '') NOT IN" => 1]
+    ), 'APPLIED', false, 'historical_r_lineage_inconsistent_present');
 
 $pdo = new Uc011CoveragePreflightFakePdo(true, true, $expectedHash);
 $report = (new HistoricalInvoiceLegacyCoveragePreflight())->inspect($pdo);
