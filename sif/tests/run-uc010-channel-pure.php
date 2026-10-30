@@ -8,6 +8,9 @@ if (PHP_SAPI !== 'cli') {
     exit(1);
 }
 
+// The PDO regression classes use Prisma\Sif repositories and TransactionRunner.
+// This runner must load the real SIF namespace autoloader even without MySQL.
+require dirname(__DIR__) . '/src/autoload.php';
 require __DIR__ . '/Support/Assert.php';
 require __DIR__ . '/Integration/VersionPanelUiContractTest.php';
 require __DIR__ . '/Unit/Uc010PersistenceAckTest.php';
@@ -34,6 +37,9 @@ $token = static fn (): SifPanelLaunchToken => new SifPanelLaunchToken($url, $pat
 $cases = [
     'canonical_ui_contract' => static function (): void {
         (new VersionPanelUiContractTest())->testIntranetLaunchIsAllowlistedForVersions();
+    },
+    'pure_runner_sif_autoload_contract' => static function (): void {
+        (new VersionPanelUiContractTest())->testPureChannelRunnerBootstrapsRealSifRepositories();
     },
     'panel_return_environment_contract' => static function (): void {
         (new VersionPanelUiContractTest())->testPanelReturnUsesExistingEnvironmentBoundIntranetOrigin();

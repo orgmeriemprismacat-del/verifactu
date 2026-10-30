@@ -312,6 +312,17 @@ final class VersionPanelUiContractTest
         Assert::stringContainsString('isAcceptable(', $activation);
     }
 
+
+    public function testPureChannelRunnerBootstrapsRealSifRepositories(): void
+    {
+        $runner = $this->read('tests/run-uc010-channel-pure.php');
+        Assert::stringContainsString(
+            "require dirname(__DIR__) . '/src/autoload.php';", $runner
+        );
+        Assert::stringContainsString('new Uc010PersistenceAckTest()', $runner);
+        Assert::stringContainsString('new Uc010EvidenceSnapshotGuardTest()', $runner);
+    }
+
     private function read(string $relativePath): string
     {
         $path = dirname(__DIR__, 2) . '/' . $relativePath;
