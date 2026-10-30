@@ -1,0 +1,111 @@
+{
+  "contract": "UC011-FROZEN-SNAPSHOT-IDENTITY-RECONCILIATION-V1",
+  "data_date": "2026-10-28",
+  "analysed_date": "2026-10-30",
+  "mode": "OFFLINE_READ_ONLY",
+  "ready_for_import": false,
+  "production_authorized": false,
+  "source_snapshots": {
+    "sif_zip": {
+      "filename": "sif_dev (5).zip",
+      "sha256": "09ad0d97dfbe7ee9396a08a0eb82b5a1adf2743ec8973942dcbaddfca4ec43e9",
+      "phpmyadmin_generated": "2026-10-28 23:53:49",
+      "engine_version_reported": "8.0.40"
+    },
+    "gestio_sql": {
+      "filename": "gestio (2).sql",
+      "sha256": "291a0e8c7fb1611296e58cb126c40fc9c9660ca5fd72f1ddc8f6ae9e93a06e9f",
+      "phpmyadmin_generated": "2026-10-28 23:56:56",
+      "engine_version_reported": "8.0.40"
+    },
+    "cross_database_transactionally_atomic": false,
+    "live_server_verified": false,
+    "bytes_processed_locally": true
+  },
+  "method": "Private, ephemeral local SQLite subset of technical columns parsed from read-only phpMyAdmin exports. Original dumps preserved unchanged; no personal fields retained or emitted. Equivalent MySQL8 SELECT diagnostics versioned separately.",
+  "source_code_sha256_local": {
+    "sif_parser": "9cba6332cd33cc9a331b5d1fb94deb0e4c1a8bace53fc55ef1006e0fd6902724",
+    "gestio_join": "68b3e51bab291a06c91f7a9d41336a7694a25c5d1f27c3ae223ee9fbeb3ab69d"
+  },
+  "reference_query_file": "sif/database/diagnostics/2026_10_30_uc011_cross_db_identity_readonly.sql",
+  "sif_rows": {
+    "factura": 63977,
+    "factura_linia": 63977,
+    "fact_rels": 77390,
+    "historical_legacy_origin_relations": 63977,
+    "factura_rectificacio_links": 145,
+    "historical_r_invoices": 143,
+    "r_with_one_original": 141,
+    "r_with_two_originals": 2,
+    "payment_transaction": 12056,
+    "payment_allocation": 12056,
+    "sif_schema_migration_records": 58,
+    "historical_invoice_legacy_coverage_table_present": false,
+    "historical_invoice_legacy_coverage_migration_recorded": false
+  },
+  "legacy_rows": {
+    "gestio_factures_total": 64472,
+    "distinct_legacy_ids": 64472,
+    "linked_exact_by_source_id_uuid": 63977,
+    "without_sif_source_origin": 495,
+    "unlinked_R": 293,
+    "unlinked_A": 202,
+    "unlinked_A_entity_SL": 121,
+    "unlinked_A_other": 81,
+    "linked_but_visible_number_differs": 17,
+    "unlinked_matching_sif_visible_number_only": 1,
+    "legacy_payment_date_differences_raw": 5,
+    "differences_after_legacy_zero_normalization": 4,
+    "zero_legacy_dates_vs_null_sif": 1
+  },
+  "tested_strict_preflight": {
+    "historical_line_source_mismatch_present": 0,
+    "historical_r_without_lineage_present": 0,
+    "historical_r_lineage_inconsistent_present": 0,
+    "noncanonical_historical_relation_tokens": 0,
+    "noncanonical_historical_line_tokens": 0,
+    "invalid_source_id": 0,
+    "invalid_relation_type": 0,
+    "nonhistorical_target": 0,
+    "historic_invoice_missing_legacy_origin": 0,
+    "duplicate_relation_rows": 0,
+    "origin_multiple_invoices": 0,
+    "invoice_multiple_origins": 0,
+    "idempotency_multiple_origins": 0
+  },
+  "internal_sif_economy": {
+    "charge_confirmed_migracio": 12056,
+    "confirmed_payments": 12056,
+    "allocations": 12056,
+    "amount_discrepancies": 0,
+    "payments_without_allocations": 0,
+    "multiple_allocations_per_payment": 0,
+    "orphan_allocation_payment": 0,
+    "orphan_allocation_invoice": 0,
+    "allocations_with_exactly_one_direct_inscription_origin": 12007,
+    "allocations_without_unique_direct_inscription_origin": 49,
+    "external_bank_proof_verified": false
+  },
+  "unavailable_checks": {
+    "original_pdf_bytes_and_sha_custody": true,
+    "independent_review_of_293_rectifications": true,
+    "review_of_81_A_non_SL_true_status": true,
+    "external_receipt_source_and_49_unattributed_assignments": true,
+    "live_host_sql_migrations_and_permissions": true,
+    "current_main_and_1410_mysql_runtime_integration": true,
+    "concurrent_cross_db_snapshot": true
+  },
+  "approval_gate": "NO_GO",
+  "no_db_writes": true,
+  "no_invoice_issued": true,
+  "no_charge_created": true,
+  "no_aet_dispatch": true,
+  "notes": [
+    "Cross-database dumps are ~3 minutes apart, not a single transacted snapshot.",
+    "Clean preflight counters on the frozen sample are not equivalent to the current hosting database.",
+    "17 source-linked aliases must never be reimported, and a number-only match must never be automatically claimed.",
+    "No historical R mode/reason may be inferred from candidate originals.",
+    "An unlinked A under entity SL is not automatically an importable fiscal invoice.",
+    "Legacy DATA_PAGAMENT is documentary, never authoritative external bank receipt."
+  ]
+}
