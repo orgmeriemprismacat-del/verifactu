@@ -1,3 +1,5 @@
+> **NOTA DE VIGÈNCIA — C25, 30/10/2026:** [Dossier 42](42-estats-fiscals-literals-i-handoff-c25-2026-10-30.md) **SUPERADA PARCIALMENT** la conclusió d'aquest dossier C24 segons la qual els cinc DNI U+00A0 i el cas TAB, per si sols, obliguen a retenir el manifest del transport. El contracte del lector existent admet els literals sense canviar-los: C25 prepara els cinc CSV i el manifest (exit 0), però conserva la revisió d'identitats i **no autoritza importació**. La revisió individual documentada aquí segueix vigent, així com el resultat històric REVIEW/exit 2 de C24.
+
 # UC-011 · Dossier 41 — UUID literals de rectificatives i encaix del handoff C24
 
 **Data:** 30/10/2026. **Estat:** PRs #870, #1410 i #1432 encara DRAFT; migració física/fiscal **NO-GO**.
