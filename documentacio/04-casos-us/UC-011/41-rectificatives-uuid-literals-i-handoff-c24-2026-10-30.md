@@ -46,4 +46,7 @@ La classificació confirmada per un segon mètode independent coincideix amb els
 
 [Comptadors agregats, metodologia i límits — evidència sanititzada](../../05-proves-i-evidencies/UC-011/2026-10-30-dni-gestio-full-scan-sanititzat.json).
 
+
+**Llista interna per a Secretaria:** creat un JSON privat amb sis `ID` d'inscripció d'origen, la categoria de revisió i l'ID de l'única coincidència literal candidata; tots tenen `REVIEW_REQUIRED_NO_UPDATE`. No incorpora noms, DNI o correus. **No s'ha pujat a GitHub** ni al DocumentRoot. SHA-256 del JSON privat: `b41978d06958acf8c640e5f52f0a72e5f328e58e92017a8026f26cbf5da350d8`. El fitxer es lliura només a la responsable en aquesta conversa.
+
 **Resolució necessària:** secretaria/gestió ha de revisar individualment les fonts documentals dels sis casos, confirmar el valor canònic i la correspondència d'alumne abans d'aprovar una correcció o un àlies explícit amb procedència immutable. Després s'ha de reconstruir el handoff C24, conservar el literal original com a evidència i repetir el preflight del read-model propietari de UC-011. No aplicar \`TRIM\`, \`REPLACE\` ni \`UPDATE\` global sobre DNI.
