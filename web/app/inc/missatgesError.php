@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../PrismaWebLayout.php';
+require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
 
 
 function obtenirUrlActualSenseQuery() {
@@ -14,9 +15,9 @@ function obtenirUrlActualSenseQuery() {
 
 function missatgeError( $codiError ) {
 	$error = "<div class='container no-trobat'>";
-	$error .= "<img src='https://www.prisma.cat/img/error_404.png' title='Error ".$codiError."'>";
+	$error .= "<img src='" . PrismaPayUrls::webBase() . "/img/error_404.png' title='Error ".$codiError."'>";
 	$error .= "<h1 class='text-centrat'>Error ".$codiError."</h1>";
-	$error .= "<p class='text-centrat'>Refresca la pàgina. Si segueixes tenint el mateix error, contacte amb nosaltres a partir del nostre <a href='https://www.prisma.cat/contacte' title='Contacta amb PrisMa'>formulari de contacte</a> indicant l'error per poder-te ajudar més ràpidament.</p>";
+	$error .= "<p class='text-centrat'>Refresca la pàgina. Si segueixes tenint el mateix error, contacte amb nosaltres a partir del nostre <a href='" . PrismaPayUrls::webBase() . "/contacte' title='Contacta amb PrisMa'>formulari de contacte</a> indicant l'error per poder-te ajudar més ràpidament.</p>";
 	$error .= "</div>";
 
 	$linkPage = obtenirUrlActualSenseQuery();
@@ -58,27 +59,27 @@ function missatgeError( $codiError ) {
 
 function missatgeErrorCursNoDisponbile() {
 	$msgError = "El curs no està disponible actualment!";
-	$msgVisit = "Visita la pàgina dels <a href='https://www.prisma.cat/cursos' title='Cursos en línia que ofereix PrisMa'>cursos en línia</a> per veure el llistat dels cursos que ofereix PrisMa.</p>";
+	$msgVisit = "Visita la pàgina dels <a href='" . PrismaPayUrls::webBase() . "/cursos' title='Cursos en línia que ofereix PrisMa'>cursos en línia</a> per veure el llistat dels cursos que ofereix PrisMa.</p>";
 	echo missatgeErrorNoDisponible($msgError, $msgVisit);
 }
 
 function missatgeErrorTallerNoDisponbile() {
 	$msgError = "El taller no està disponible actualment!";
 	$msgVisit = "Si t'interessa quan tornarà a estar disponible,
-	posa't en <a href='https://www.prisma.cat/contacte'
+	posa't en <a href='" . PrismaPayUrls::webBase() . "/contacte'
 	title='Contacte amb PrisMa'>contacte amb nosaltres</a>!</p>";
 	echo missatgeErrorNoDisponible($msgError, $msgVisit);
 }
 
 function missatgeErrorTutorNoDisponbile() {
 	$msgError = "El tutor no està disponible!";
-	$msgVisit = "Visita la pàgina de l'<a href='https://www.prisma.cat/docents' title='Tutors dels cursos on-line de PrisMa'>equip docent</a> per visualitzar el llistat dels tutors dels cursos en línia que ofereix PrisMa.</p>";
+	$msgVisit = "Visita la pàgina de l'<a href='" . PrismaPayUrls::webBase() . "/docents' title='Tutors dels cursos on-line de PrisMa'>equip docent</a> per visualitzar el llistat dels tutors dels cursos en línia que ofereix PrisMa.</p>";
 	echo missatgeErrorNoDisponible($msgError, $msgVisit);
 }
 
 function missatgeErrorNoDisponible($msgError, $msgVisit) {
 	$error = "<div class='container no-trobat'><img title='".$msgError."' ";
-	$error .= "src='https://www.prisma.cat/img/error_404.png'>";
+	$error .= "src='" . PrismaPayUrls::webBase() . "/img/error_404.png'>";
 	$error .= "<h1 class='text-centrat'>".$msgError."</h1><p class='text-centrat'>";
 	$error .= "Pot ser que la pàgina que estàs sol·licitant hagi deixat d'existir o bé que estigui pendent d'actualització.</p>";
 	$error .= "<p class='text-centrat'>".$msgVisit."</p></div>";
@@ -110,7 +111,7 @@ function missatgeErrorNoDisponible($msgError, $msgVisit) {
 
 function missatgeErrorPagament($msgError) {
 	$error = "<div class='container no-trobat'><img title='".$msgError."' ";
-	$error .= "src='https://www.prisma.cat/img/error_404.png'>";
+	$error .= "src='" . PrismaPayUrls::webBase() . "/img/error_404.png'>";
 	$error .= "<h1 class='text-centrat'>".$msgError."</h1><p class='text-centrat'>";
 	$error .= "Hi ha hagut un error amb la pàgina que estàs sol·licitant.</p>";
 	$error .= "<p class='text-centrat'>Torna a la pàgina del pagament d'inscripció per tornar-ho a intentar.</p></div>";

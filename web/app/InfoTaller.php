@@ -321,11 +321,11 @@ class InfoTaller extends Info {
    public function mostrarPeuFix() {
       $codiCursMin=$this->obtenirCodi()->obtenirText();
 
-      $linkCurs="https://www.prisma.cat".$this->obtenirUrl()->obtenirLink();
+      $linkCurs=PrismaPayUrls::webBase().$this->obtenirUrl()->obtenirLink();
       $elemLink=explode('/',$linkCurs);
       $extUrl=$elemLink[count($elemLink)-1];
 
-      $urlInsc="https://www.prisma.cat/inscripcions/tallers/".$extUrl;
+      $urlInsc=PrismaPayUrls::webBase()."/inscripcions/tallers/".$extUrl;
 
       $mostrar="<div class='peufix d-flex flex-column w-100 position-fixed'>
       <div class='d-flex flex-row'>";
@@ -357,6 +357,7 @@ class InfoTaller extends Info {
    */
    private function __getHTMLHores() {
       $hores = $this->obtenirHores()->obtenirNumero();
+      $html = '';
       $html.="<li class='d-flex flex-row align-items-center'>
       <i class='".$this->mesInfo[0][0]."'></i>
       <h3>".$this->mesInfo[0][1]."</h3>";
@@ -457,7 +458,7 @@ class InfoTaller extends Info {
    */
    public function __getVistaHeadVisualImg() {
       $altImg=$this->obtenirImgLarge()->obtenirAlt();
-      $linkImg="https://www.prisma.cat".$this->obtenirImgLarge()->obtenirLink();
+      $linkImg=PrismaPayUrls::webBase().$this->obtenirImgLarge()->obtenirLink();
 
       $linkImgOrig = substr($linkImg, 0, -4);
       $linkImgWeb = $linkImgOrig.".webp";
@@ -561,7 +562,7 @@ class InfoTaller extends Info {
       $html .= $this->__vistaApartats("1");
       $html .= "</div>
       <div class='d-flex justify-content-between'>
-      <p><a role='link' class='color-text' href='https://www.prisma.cat/cursos' target='_self' title='Visualitza tots els cursos'>";
+      <p><a role='link' class='color-text' href='" . PrismaPayUrls::webBase() . "/cursos' target='_self' title='Visualitza tots els cursos'>";
       $html .= "<i class='fas fa-long-arrow-alt-left mr-2'></i>Mostra tots els cursos</a></p>";
       $html .= "<p><a id='torna' class='color-text' href='#' role='link' title='Torna a dalt'>";
       $html .= "<i class='fas fa-long-arrow-alt-up mr-2'></i>Torna a dalt</a></p></div></div>";
@@ -574,7 +575,7 @@ class InfoTaller extends Info {
       <div class='panel-group' id='accordion' role='tablist' aria-multiselectable='true'>";
       $html .= $this->__vistaApartats("2");
       $html .= "</div><p><a role='link' class='color-text' target='_self' ";
-      $html .= "href='https://www.prisma.cat/cursos' title='Visualitza tots els cursos'>";
+      $html .= "href='" . PrismaPayUrls::webBase() . "/cursos' title='Visualitza tots els cursos'>";
       $html .= "<i class='fas fa-long-arrow-alt-left mr-2'></i>Mostra tots els cursos</a></p></div>";
       return $html;
    }
@@ -606,7 +607,7 @@ class InfoTaller extends Info {
       }
       else {
          $textEdicio .= "<p>Actualment no hi ha cap edició disponible.</p>";
-         $textEdicio .= "<p>Si sou un grup de <span class='font-weight-bold'>10 persones o més</span> i voleu gaudir d’una edició privada d’aquest taller, <a href='https://www.prisma.cat/contacte' target='_blank' class='font-weight-bold'>contacteu amb nosaltres</a>! Junts trobarem la millor data, lloc i horari perquè pugueu explorar, millorar i protegir la vostra veu en un ambient pràctic i dinàmic.</p>";
+         $textEdicio .= "<p>Si sou un grup de <span class='font-weight-bold'>10 persones o més</span> i voleu gaudir d’una edició privada d’aquest taller, <a href='" . PrismaPayUrls::webBase() . "/contacte' target='_blank' class='font-weight-bold'>contacteu amb nosaltres</a>! Junts trobarem la millor data, lloc i horari perquè pugueu explorar, millorar i protegir la vostra veu en un ambient pràctic i dinàmic.</p>";
       }
 
       if ( $vista == "1" ) {
@@ -664,12 +665,12 @@ class InfoTaller extends Info {
    public function mostrarMesInformacio() {
       $codiCursMin=$this->obtenirCodi()->convertirMin();
 
-      $linkCurs="https://www.prisma.cat".$this->obtenirUrl()->obtenirLink();
+      $linkCurs=PrismaPayUrls::webBase().$this->obtenirUrl()->obtenirLink();
       $elemLink=explode('/',$linkCurs);
       $extUrl=$elemLink[count($elemLink)-1];
 
-      $urlInsc="https://www.prisma.cat/inscripcions/tallers/".$extUrl;
-      $urlComp="https%3A%2F%2Fwww.prisma.cat%2Fcursos%2F".$extUrl;
+      $urlInsc=PrismaPayUrls::webBase()."/inscripcions/tallers/".$extUrl;
+      $urlComp=rawurlencode(PrismaPayUrls::webBase()."/cursos/".$extUrl);
       $textTw=$this->obtenirTitol()->replace(' ','%20');
 
       $html = '';
@@ -685,15 +686,15 @@ class InfoTaller extends Info {
       $html.="<a id='fb' rel='noreferrer' class='color-text' ";
       $html.="onclick=\"window.open('http://www.facebook.com/sharer.php?u=".$urlComp."',";
       $html.="'ventanacompartir', 'toolbar=0, status=0, width=650, height=450');\">";
-      $html.="<img src='https://www.prisma.cat/img/social/share_facebook.png'><p class='mt-2'>Facebook</p></a>";
+      $html.="<img src='" . PrismaPayUrls::webBase() . "/img/social/share_facebook.png'><p class='mt-2'>Facebook</p></a>";
       /*Twitter */
       $html.="<a id='tw' rel='noreferrer' class='color-text' target='_blank' ";
       $html.="href=\"http://twitter.com/home?status=".$textTw."%20".$urlComp."\">";
-      $html.="<img src='https://www.prisma.cat/img/social/share_twitter.png'><p class='mt-2'>Twitter</p></a>";
+      $html.="<img src='" . PrismaPayUrls::webBase() . "/img/social/share_twitter.png'><p class='mt-2'>Twitter</p></a>";
       /*Botó Whatsapp */
       $html.="<a id='ws' rel='noreferrer' class='color-text' target='_blank' ";
       $html.="href=\"https://api.whatsapp.com/send?text=".$urlComp."\" data-action='share/whatsapp/share'>";
-      $html.="<img src='https://www.prisma.cat/img/social/share_whatsapp.png'><p class='mt-2'>Whatsapp</p></a>";
+      $html.="<img src='" . PrismaPayUrls::webBase() . "/img/social/share_whatsapp.png'><p class='mt-2'>Whatsapp</p></a>";
       $html.="</div>";
       /*Input amb la url per poder copiar-lo */
       $html.="<div class='cnt-copy d-flex w-100'><input id='textCopiar' class='flex-1-0-auto' type='text' value='".$linkCurs."'/>";
@@ -734,6 +735,7 @@ class InfoTaller extends Info {
    * @return xxx
    */
    private function __getHTMLMod() {
+      $html = '';
       $html.="<li class='d-flex flex-row align-items-center'>
       <i class='".$this->mesInfo[2][0]."'></i>
       <h3>".$this->mesInfo[2][1]."</h3>";
@@ -746,6 +748,7 @@ class InfoTaller extends Info {
    * @return xxx
    */
    private function __getHTMLSeu() {
+      $html = '';
       $html.="<li class='d-flex flex-row align-items-center'>
       <i class='".$this->mesInfo[3][0]."'></i>
       <h3>".$this->mesInfo[3][1]."</h3>";
@@ -759,10 +762,10 @@ class InfoTaller extends Info {
    */
    private function getHTMLCopiarCurs() {
       $codiCursMin=$this->obtenirCodi()->convertirMin();
-      $linkCurs="https://www.prisma.cat".$this->obtenirUrl()->obtenirLink();
+      $linkCurs=PrismaPayUrls::webBase().$this->obtenirUrl()->obtenirLink();
       $elemLink=explode('/',$linkCurs);
       $extUrl=$elemLink[count($elemLink)-1];
-      $urlComp="https%3A%2F%2Fwww.prisma.cat%2Fcursos%2F".$extUrl;
+      $urlComp=rawurlencode(PrismaPayUrls::webBase()."/cursos/".$extUrl);
       $textTw=$this->obtenirTitol()->replace(' ','%20');
 
       $html = "<div class='v_mob icones d-flex flex-row justify-content-between w-100 py-3'>";
