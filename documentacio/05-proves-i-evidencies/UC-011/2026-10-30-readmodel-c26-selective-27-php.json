@@ -14,9 +14,11 @@
     "draft": true,
     "merged_to_main": false,
     "files_added": 20,
-    "source_owner_blobs_unchanged": 18,
+    "source_owner_blobs_unchanged": 16,
     "new_dossier_count": 1,
-    "new_smoke_test_count": 1
+    "new_smoke_test_count": 1,
+    "new_suite_orchestrator": 1,
+    "new_evidence_count": 1
   },
   "dependency_closure": {
     "canonical_owner_contract_pins_matching": 9,
@@ -25,7 +27,22 @@
     "additional_dependency_blob": "e54f0f20f60943f54a7be8461fae0f904aefffa3",
     "owner_runtime_php_sources_staged": 5,
     "SQL_diagnostics_SELECT_only": 2,
-    "owner_original_tests_staged_not_executed": 9
+    "owner_original_tests_staged_not_executed": 5,
+    "owner_original_test_suite_count": 7,
+    "owner_original_tests_executed": [
+      "run-uc011-student-source-preflight-no-db.php",
+      "run-uc011-private-atomic-publisher-no-db.php"
+    ],
+    "excluded_unrelated_owner_tests": [
+      {
+        "path": "sif/tests/run-uc011-no-invented-payment-no-db.php",
+        "reason": "fiscal historical invoice repository has different owner version; keep test in #870"
+      },
+      {
+        "path": "sif/tests/run-uc011-private-input-paths-no-db.php",
+        "reason": "invoice migration private-input path guard absent; not a student read-model dependency"
+      }
+    ]
   },
   "local_php": {
     "version": "8.4.24",
@@ -50,19 +67,39 @@
     "total_passed": 27,
     "total_failed": 0,
     "no_real_student_data_used": true,
-    "no_real_database_connection": true
+    "no_real_database_connection": true,
+    "official_owner_test_execution": {
+      "source_preflight": {
+        "passed": 22,
+        "failed": 0,
+        "git_blob": "7baf52c0d854fdbfd648fff1af19e9464acdce23",
+        "log_sha256": "ae7f0ab37ec4f2b2a27bd850073827094b611b025e5789c57ac102d0af3481f7"
+      },
+      "atomic_publisher": {
+        "passed": 8,
+        "failed": 0,
+        "git_blob": "76f00149815015acd2d3dce0798acd41c277870e",
+        "log_sha256": "3838e22b9a12b3066746b5fb959aeca8ec6393be61350c4a4be48c1cdada83f8"
+      },
+      "total": 30,
+      "remaining_suite_count": 5
+    },
+    "combined_checks_note": "27 locally authored smoke cases and 30 official owner suite cases have separate runs and overlapping coverage; do not label 57 independent features"
   },
   "artifact": {
     "filename": "uc011_readmodel_c26_smoke_27pass_2026-10-30.zip",
-    "sha256": "5c29d312650c0db32aae955df705b7f76ebaf73b9888c88c8e8a60026ac8c922"
+    "sha256": "5c29d312650c0db32aae955df705b7f76ebaf73b9888c88c8e8a60026ac8c922",
+    "official_owner_tests_archive": "uc011_pr1440_official_30pass_20261030.zip",
+    "official_owner_tests_archive_sha256": "78488245281c04904d8fda1601aff93f2ae3cedf93d2ecd0ad5bfde34e733ec0"
   },
   "required_before_go": {
-    "all_nine_original_owner_suite_tests_current_checkout": true,
+    "all_nine_original_owner_suite_tests_current_checkout": false,
     "full_reconstructor_end_to_end_on_approved_frozen_sources": true,
     "private_batch_pair_publisher_fault_recovery": true,
     "mysql8_structural_replay": true,
     "latest_host_dest_ledger_validation": true,
-    "individual_fiscal_and_source_identity_review": true
+    "individual_fiscal_and_source_identity_review": true,
+    "all_seven_in_scope_owner_suite_tests_current_checkout": true
   },
   "side_effects": {
     "real_DB_DDL_DML": 0,
