@@ -267,16 +267,23 @@ final class StructureAdditivePrefixGuard
     private const JOURNAL_INDEX = '2026_10_10_000040_add_uc111_journal_recipient_lookup_indexes.sql';
 
     public static function supports(string $migrationFile): bool
-    { return isset(self::SOURCES[$migrationFile]); }
+    { return isset(self::SOURCES[$migrationFile]) || StructureIntermediatePrefixGuard::supports($migrationFile); }
 
     public function executionSql(\PDO $db, string $file, array $selectedOriginalNames=[]): string
     {
+        if (StructureIntermediatePrefixGuard::supports(basename($file))) {
+            return (new StructureIntermediatePrefixGuard())->executionSql($db,$file,$selectedOriginalNames);
+        }
         $actions = $this->actions($db, $file, $selectedOriginalNames);
         return $actions === [] ? 'DO 0' : implode("\n\n", $actions);
     }
 
     public function assertAfter(\PDO $db, string $file, array $selectedOriginalNames=[]): void
     {
+        if (StructureIntermediatePrefixGuard::supports(basename($file))) {
+            (new StructureIntermediatePrefixGuard())->assertAfter($db,$file,$selectedOriginalNames);
+            return;
+        }
         $this->need($this->actions($db, $file, $selectedOriginalNames) === [],
             'complete physical contract is not present; no canonical ledger record permitted');
     }
@@ -371,6 +378,11 @@ final class StructureAdditivePrefixGuard
             'commercial CREATE requires selected original prefix');
         $spec=self::COMMERCIAL_CREATES[$name];$table=$spec['table'];
         $present=$this->table($db,$table,true);
+        if ($present && $name==='2026_10_12_000012_add_withdrawn_course_debt_authorization.sql'
+            && in_array('2026_10_12_000013_withdrawn_debt_restricted_pay_link.sql',$selected,true)) {
+            (new StructureCheckTransitionGuard())->assertWithdrawnReplay($db,$selected);
+            return [];
+        }
         $this->noTriggers($db,[$table]);
         foreach ($spec['foreign'] as $foreign) {
             $parent=$foreign['REFERENCED_TABLE_NAME'];

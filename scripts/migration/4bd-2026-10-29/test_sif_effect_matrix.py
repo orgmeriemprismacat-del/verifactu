@@ -26,7 +26,7 @@ class SourceComposition(unittest.TestCase):
     def clone_inputs(repo):
         folder = repo / matrix.STRUCTURE_REL
         folder.mkdir(parents=True)
-        for name in ('pending_baseline.json', 'structure_manifest.json', 'snapshot_structure.json'):
+        for name in ('pending_baseline.json', 'pending_current.json', 'structure_manifest.json', 'snapshot_structure.json'):
             shutil.copyfile(matrix.REPO / matrix.STRUCTURE_REL / name, folder / name)
         shutil.copytree(matrix.REPO / 'sif/database/migrations', repo / 'sif/database/migrations')
         note = repo / matrix.NOTES.relative_to(matrix.REPO)
@@ -34,12 +34,12 @@ class SourceComposition(unittest.TestCase):
         shutil.copyfile(matrix.NOTES, note)
         return folder, note
 
-    def test_all_88_whole_sources_and_canonical_order_are_bound(self):
+    def test_all_original88_and_exact_capacity89_sources_are_bound(self):
         rows = self.report['files']
-        self.assertEqual(len(rows), 88)
-        self.assertEqual(self.report['all_canonical_source_files_checked'], 146)
+        self.assertEqual(len(rows), 89)
+        self.assertEqual(self.report['all_canonical_source_files_checked'], 147)
         self.assertFalse(self.report['actual_database_ledger_revalidated'])
-        self.assertEqual([x['step'] for x in rows], list(range(1, 89)))
+        self.assertEqual([x['step'] for x in rows], list(range(1, 90)))
         self.assertEqual([x['migration_file'] for x in rows], sorted(x['migration_file'] for x in rows))
         for previous, row in zip([None, *rows[:-1]], rows):
             self.assertEqual(row['runner_order_predecessor'], previous and previous['migration_file'])
@@ -60,6 +60,19 @@ class SourceComposition(unittest.TestCase):
             self.assertFalse(row['ledger_adoption_allowed'])
             self.assertFalse(row['semantic_effects_approved'])
             self.assertFalse(row['partial_failure_recovery']['rollback_or_replay_proven'])
+
+    def test_capacity_extension_does_not_rewrite_original_effects_or_authorize_runtime(self):
+        row=self.report['files'][-1]
+        self.assertEqual(row['step'],89)
+        self.assertEqual(row['effects_from_existing_inventory']['persistent_data_write_targets'],[])
+        self.assertEqual(row['effects_from_existing_inventory']['drop_operations'],0)
+        self.assertFalse(row['application_allowed'])
+        self.assertTrue(self.report['original_88_exports_preserved'])
+        self.assertEqual(self.report['bounded_recovery_mode']['maximum_supported_initial_prefix'],89)
+        self.assertEqual(self.report['bounded_recovery_mode']['approved_check_replacement_steps'],[38,78,80,84,85,86,87])
+        self.assertFalse(self.report['bounded_recovery_mode']['current_target_qualified'])
+        self.assertFalse(self.report['bounded_recovery_mode']['application_allowed'])
+        self.assertIn('UC090_EXISTING_CONSUMER_CAPACITY_REPAIR',[r.get('route') for r in row['review_owner_routing']])
 
     def test_unknown_owner_is_not_guessed_from_a_uc_filename(self):
         # A UC090 filename is not sufficient to extend the dossier106–114 scope.
@@ -96,7 +109,7 @@ class SourceComposition(unittest.TestCase):
         self.assertEqual(historical['review_owner_routing'][0]['status'], 'UNKNOWN')
 
     def test_reviewed_plan_requires_explicit_exact_sha_and_baseline(self):
-        baseline = matrix.REPO / matrix.STRUCTURE_REL / 'pending_baseline.json'
+        baseline = matrix.REPO / matrix.STRUCTURE_REL / 'pending_current.json'
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / 'plan.json'
             raw = baseline.read_bytes()
@@ -109,7 +122,7 @@ class SourceComposition(unittest.TestCase):
             changed['application_allowed'] = True
             path.write_text(json.dumps(changed))
             digest = hashlib.sha256(path.read_bytes()).hexdigest()
-            with self.assertRaisesRegex(matrix.Stop, 'DIFFERS_FROM_VERSIONED_BASELINE'):
+            with self.assertRaisesRegex(matrix.Stop, 'DIFFERS_FROM_VERSIONED_CURRENT_PLAN'):
                 matrix.compose(matrix.REPO, path, digest)
 
     def test_evidence_anchor_or_line_drift_is_rejected(self):

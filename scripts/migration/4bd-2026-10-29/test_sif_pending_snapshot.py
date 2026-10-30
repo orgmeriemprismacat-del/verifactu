@@ -1,4 +1,5 @@
 """The pending planner records the actual accepted SIF transport identity."""
+import copy
 import importlib.util
 import json
 from pathlib import Path
@@ -46,6 +47,47 @@ class SifPendingSnapshotTests(unittest.TestCase):
             self.assertEqual(result['preexisting_schema_and_destructive_migration_reviews'],['scope.sql'])
             self.assertEqual(result['files'][0]['foreign_key_collation_issues'][0]['code'],'TEXT_FOREIGN_KEY_COLLATION_UNPROVEN')
             self.assertFalse(result['application_allowed'])
+
+    def test_original_inventory_remains_reproducible(self):
+        pending=["original_%03d.sql" % number for number in range(88)]
+        report={"applied_count":58,"canonical_count":146,
+                "pending":[{"name":name} for name in pending]}
+        planner.validate_reviewed_inventory(Path('/unused'),report,pending)
+
+    def test_only_exact_content_pinned_capacity_append_is_accepted(self):
+        pending=["original_%03d.sql" % number for number in range(88)]
+        report={"applied_count":58,"canonical_count":147,
+                "pending":[{"name":name} for name in pending]}
+        name=next(iter(planner.REVIEWED_EXTENSIONS))
+        canonical=Path(__file__).resolve().parents[3]/'sif/database/migrations'/name
+        self.assertEqual(sif_snapshot.sha256(canonical),planner.REVIEWED_EXTENSIONS[name])
+        report['pending'].append({'name':name})
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);directory=root/'sif/database/migrations';directory.mkdir(parents=True)
+            extension=directory/name;extension.write_bytes(canonical.read_bytes())
+            planner.validate_reviewed_inventory(root,report,pending)
+            extension.write_text(extension.read_text()+'-- unreviewed change\n')
+            with self.assertRaisesRegex(planner.Stop,'extension SHA256 drift'):
+                planner.validate_reviewed_inventory(root,report,pending)
+            extension.unlink()
+            with self.assertRaisesRegex(planner.Stop,'extension SHA256 drift'):
+                planner.validate_reviewed_inventory(root,report,pending)
+
+    def test_unknown_append_missing_predecessor_or_ledger_count_is_rejected(self):
+        pending=["original_%03d.sql" % number for number in range(88)]
+        baseline={"applied_count":58,"canonical_count":146,
+                  "pending":[{"name":name} for name in pending]}
+        variants=[]
+        unknown=copy.deepcopy(baseline);unknown['canonical_count']=147
+        unknown['pending'].append({'name':'2026_10_31_unreviewed.sql'});variants.append(unknown)
+        missing=copy.deepcopy(baseline);missing['canonical_count']=145
+        missing['pending'].pop();variants.append(missing)
+        count=copy.deepcopy(baseline);count['canonical_count']=147;variants.append(count)
+        ledger=copy.deepcopy(baseline);ledger['applied_count']=59;variants.append(ledger)
+        renamed=copy.deepcopy(baseline);renamed['pending'][-1]['name']='renamed.sql';variants.append(renamed)
+        for report in variants:
+            with self.subTest(report=report),self.assertRaisesRegex(planner.Stop,'inventory drift'):
+                planner.validate_reviewed_inventory(Path('/unused'),report,pending)
 
     def test_unknown_delivery_stops_before_inventory_audit(self):
         with tempfile.TemporaryDirectory() as tmp:

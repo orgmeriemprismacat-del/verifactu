@@ -60,7 +60,7 @@ final class StructurePrefixTableDefaultsPdo extends PDO
 
 $repo = dirname(__DIR__, 2);
 $runner = new MigrationRunner($repo.'/sif/database');
-$plan = $repo.'/scripts/migration/structure-2026-10-29/sif_dev/pending_baseline.json';
+$plan = $repo.'/scripts/migration/structure-2026-10-29/sif_dev/pending_current.json';
 $planSha = hash_file('sha256', $plan);
 $db = new StructurePrefixNoSqlPdo();
 $uuid = '00000000-0000-4000-8000-000000000111';
@@ -88,9 +88,9 @@ $tests['limit zero is rejected before SQL'] = static function () use ($runner, $
         fn () => $runner->planStructurePrefix($db, $plan, $planSha, 'migration_lab_prefix', $uuid, 0));
     Assert::same('STRUCTURE_PREFIX_LIMIT_UNSUPPORTED', $e->getMessage());
 };
-$tests['unsupported twenty-seventh step cannot enter through a larger limit'] = static function () use ($runner, $db, $plan, $planSha, $uuid): void {
+$tests['unsupported ninetieth step cannot enter through a larger limit'] = static function () use ($runner, $db, $plan, $planSha, $uuid): void {
     $e = Assert::throws(InvalidArgumentException::class,
-        fn () => $runner->planStructurePrefix($db, $plan, $planSha, 'migration_lab_prefix', $uuid, 38));
+        fn () => $runner->planStructurePrefix($db, $plan, $planSha, 'migration_lab_prefix', $uuid, 90));
     Assert::same('STRUCTURE_PREFIX_LIMIT_UNSUPPORTED', $e->getMessage());
 };
 $tests['changed reviewed plan is rejected before SQL'] = static function () use ($runner, $db, $plan, $uuid): void {
@@ -111,7 +111,7 @@ $tests['bad target UUID is rejected before SQL'] = static function () use ($runn
     Assert::throws(InvalidArgumentException::class,
         fn () => $runner->planStructurePrefix($db, $plan, $planSha, 'migration_lab_prefix', 'unknown', 3));
 };
-foreach ([15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37] as $labOnlyLimit) {
+foreach (range(15,89) as $labOnlyLimit) {
     foreach (['plan','execute'] as $mode) {
         $tests['transition '.$mode.' limit '.$labOnlyLimit.' rejects DEV before PDO inspection'] = static function () use ($runner,$db,$plan,$planSha,$uuid,$labOnlyLimit,$mode): void {
             $operation = $mode === 'plan'
@@ -135,7 +135,7 @@ foreach (['web_dev','gestio_dev','intra_dev','factures'] as $protectedSchema) {
 }
 $tests['unsupported execute limit rejected before lock or PDO inspection'] = static function () use ($runner,$db,$plan,$planSha,$uuid): void {
     $e=Assert::throws(InvalidArgumentException::class,fn () => $runner->migrateStructurePrefix(
-        $db,$plan,$planSha,'migration_lab_prefix',$uuid,38,[],
+        $db,$plan,$planSha,'migration_lab_prefix',$uuid,90,[],
         'APPLY_REVIEWED_CANONICAL_SIF_STRUCTURE_PREFIX',true));
     Assert::same('STRUCTURE_PREFIX_LIMIT_UNSUPPORTED',$e->getMessage());
     Assert::same(0,$db->queries);
@@ -166,12 +166,12 @@ foreach ([[], ['baseline.sql' => 'changed'], ['baseline.sql' => 'base', 'second.
         Assert::throws(RuntimeException::class, fn () => $position->invoke($runner, $ledger, $baseline, $selected));
     };
 }
-foreach ([4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37] as $acceptedLimit) {
+foreach (range(1,89) as $acceptedLimit) {
     $tests['reviewed qualified prefix '.$acceptedLimit.' accepted without narrowing inventory'] = static function () use ($runner, $plan, $planSha, $acceptedLimit): void {
         $inputs = new ReflectionMethod(MigrationRunner::class, 'structurePrefixInputs');
         [$reviewed, $canonical] = $inputs->invoke($runner, $plan, $planSha, $acceptedLimit);
-        Assert::same(146, count($canonical));
-        Assert::same(88, count($reviewed['files']));
+        Assert::same(147, count($canonical));
+        Assert::same(89, count($reviewed['files']));
         Assert::same('2026_10_04_000033_serialize_usoc_validation_by_inscription.sql',
             $reviewed['files'][3]['migration_file']);
         Assert::same('2026_10_08_000001_guard_active_usoc_course_change.sql',
@@ -317,7 +317,7 @@ $baseArgs = ['--reviewed-plan='.$plan, '--expected-plan-sha256='.$planSha,
 foreach ([
     'no implicit execution mode' => [[], 'EXACTLY_ONE_PREFIX_MODE_REQUIRED'],
     'conflicting CLI modes' => [['--plan', '--execute'], 'EXACTLY_ONE_PREFIX_MODE_REQUIRED'],
-    'CLI does not allow limit thirty-eight' => [['--plan', '--limit=38'], 'STRUCTURE_PREFIX_LIMIT_UNSUPPORTED'],
+    'CLI does not allow limit ninety' => [['--plan', '--limit=90'], 'STRUCTURE_PREFIX_LIMIT_UNSUPPORTED'],
     'CLI plan refuses execution-only confirmation' => [['--plan', '--confirm=YES'], 'EXECUTION_OPTIONS_REQUIRE_EXECUTE_MODE'],
     'CLI accepts ten at the explicit planning option boundary' => [['--plan', '--limit=10', '--confirm=YES'], 'EXECUTION_OPTIONS_REQUIRE_EXECUTE_MODE'],
     'CLI accepts fourteen at the explicit planning option boundary' => [['--plan', '--limit=14', '--confirm=YES'], 'EXECUTION_OPTIONS_REQUIRE_EXECUTE_MODE'],
@@ -364,7 +364,52 @@ foreach ([
         Assert::same(false, str_contains($stderr, 'synthetic-unusable-value'));
     };
 }
-$passed = 0; $failed = 0;
+$passed = 0;
+$tests['all newly qualified request limits38 through89 retain lab-only scope'] = static function () use ($runner,$db,$uuid): void {
+    $request=new ReflectionMethod(MigrationRunner::class,'assertStructurePrefixRequest');
+    $scope=new ReflectionMethod(MigrationRunner::class,'structurePrefixScope');
+    for($n=38;$n<=89;$n++){
+        $request->invoke($runner,'migration_lab_prefix',$uuid,$n);
+        Assert::same('FIRST_EIGHTY_NINE_LAB_ONLY_EMPTY_GOVERNANCE_PREFIX',$scope->invoke($runner,$n));
+    }
+    Assert::same(0,$db->queries);
+};
+$tests['dashboard88 permits only the exact one-way ledger-accredited completion'] = static function () use ($runner): void {
+    $compare=new ReflectionMethod(MigrationRunner::class,'structureBindingMatches');
+    $name=\Prisma\Sif\Database\SifUnregisteredDashboardSchemaGuard::RECONCILIATION_MIGRATION;
+    $legacy=['dashboard25_profile'=>'LEGACY_ZERO_CHECKS','dashboard88_check_floor'=>0,'selected_files'=>[$name=>'ef299382e3e851b58a48955726733a5b238a6bb10732db070afa060c075ac97d'],'limit'=>89,'target'=>['schema'=>'migration_lab_a'],'implementation_sha256'=>['a'=>'sha']];
+    $complete=$legacy;$complete['dashboard25_profile']='CANONICAL_CREATION_OR_COMPLETE';$complete['dashboard88_check_floor']=8;
+    $progress=['check_count'=>8,'eligible'=>true,'registered'=>false];
+    Assert::same(true,$compare->invoke($runner,$legacy,$complete,$progress));
+    Assert::same(false,$compare->invoke($runner,$complete,$legacy,$progress));
+    Assert::same(false,$compare->invoke($runner,$legacy,$complete,null));
+    Assert::same(false,$compare->invoke($runner,$legacy,$complete,['check_count'=>8,'eligible'=>false]));
+    Assert::same(false,$compare->invoke($runner,$legacy,$complete,['check_count'=>7,'eligible'=>true]));
+    foreach(['target','limit','implementation_sha256','selected_files']as$key){
+        $changed=$complete;$changed[$key]='changed';
+        Assert::same(false,$compare->invoke($runner,$legacy,$changed,$progress));
+    }
+    $unselected=$legacy;$unselected['selected_files']=[];$other=$unselected;$other['dashboard25_profile']='CANONICAL_CREATION_OR_COMPLETE';
+    Assert::same(false,$compare->invoke($runner,$unselected,$other,$progress));
+    $partial5=$legacy;$partial5['dashboard88_check_floor']=5;
+    $partial3=$legacy;$partial3['dashboard88_check_floor']=3;
+    $partial6=$legacy;$partial6['dashboard88_check_floor']=6;
+    Assert::same(false,$compare->invoke($runner,$partial5,$partial3,['check_count'=>3,'eligible'=>true]));
+    Assert::same(true,$compare->invoke($runner,$partial5,$partial6,['check_count'=>6,'eligible'=>true]));
+    Assert::same(false,$compare->invoke($runner,$partial5,$partial6,['check_count'=>6,'eligible'=>false]));
+    Assert::same(false,$compare->invoke($runner,$complete,$partial6,['check_count'=>6,'eligible'=>true]));
+    Assert::same(false,$compare->invoke($runner,$partial5,$partial5,['check_count'=>3,'eligible'=>true]));
+    Assert::same(true,$compare->invoke($runner,$partial5,$partial5,['check_count'=>5,'eligible'=>true]));
+
+};
+$tests['dashboard CHECK progress is monotone across committed chunks'] = static function () use ($runner): void {
+    $method=new ReflectionMethod(MigrationRunner::class,'assertDashboardCheckProgress');$minimum=null;
+    foreach([0,0,1,2,3,4,5,6,7,8,8]as$count){$progress=['check_count'=>$count];$args=[$progress,&$minimum];$method->invokeArgs($runner,$args);Assert::same($count,$minimum);}
+    $args=[['check_count'=>7],&$minimum];
+    $e=Assert::throws(RuntimeException::class,fn()=>$method->invokeArgs($runner,$args));
+    Assert::same('STRUCTURE_PREFIX_DASHBOARD_CHECK_PROGRESS_REGRESSED',$e->getMessage());
+};
+$failed = 0;
 foreach ($tests as $name => $test) {
     try { $test(); ++$passed; echo 'PASS '.$name.PHP_EOL; }
     catch (Throwable $e) { ++$failed; echo 'FAIL '.$name.': '.$e->getMessage().PHP_EOL; }

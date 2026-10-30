@@ -57,7 +57,7 @@ try {
     $executing = array_key_exists('execute', $options);
     if ($planning === $executing) throw new InvalidArgumentException('EXACTLY_ONE_PREFIX_MODE_REQUIRED');
     $limitRaw = (string) ($options['limit'] ?? '');
-    if (preg_match('/^(?:[1-9]|[12][0-9]|3[0-7])$/D', $limitRaw) !== 1) throw new InvalidArgumentException('STRUCTURE_PREFIX_LIMIT_UNSUPPORTED');
+    if (preg_match('/^(?:[1-9]|[1-8][0-9])$/D', $limitRaw) !== 1) throw new InvalidArgumentException('STRUCTURE_PREFIX_LIMIT_UNSUPPORTED');
     $limit = (int) $limitRaw;
     $path = (string) ($options['reviewed-plan'] ?? '');
     $sha = (string) ($options['expected-plan-sha256'] ?? '');

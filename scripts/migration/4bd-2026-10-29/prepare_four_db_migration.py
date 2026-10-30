@@ -282,12 +282,25 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
         '../../../sif/src/Database/UsocValidationSerializationSchemaInspector.php',
         '../../../sif/src/Database/HistoricalInvoiceIdentityMigrationRecoveryGuard.php',
         '../../../sif/src/Service/HistoricalInvoiceLegacyCoveragePreflight.php',
-        '../../../sif/src/Database/Uc010GovernancePrefixRecoveryGuard.php')
+        '../../../sif/src/Database/Uc010GovernancePrefixRecoveryGuard.php',
+        '../../../sif/src/Database/StructureCheckTransitionGuard.php',
+        '../../../sif/src/Database/StructureIntermediatePrefixGuard.php',
+        '../../../sif/src/Database/StructureRemainingPrefixGuard.php',
+        '../../../sif/src/Database/StructureCanonicalCreateContract.php',
+        '../../../sif/src/Database/Uc090ReviewerActionCapacityMigrationGuard.php',
+        '../../../sif/src/Database/WebInvoiceRelationOutboxMigrationGuard.php',
+        '../../../sif/src/Database/UsocFundScopeMigrationGuard.php',
+        '../../../sif/src/Service/LateDiscountPostpaymentCaseAccess.php')
     tracked=[HERE/name for name in implementation_names]
     implementation={str(path.relative_to(HERE)):commercial.sha256(path) for path in tracked}
     contract_names=('web_schema_contract.json','intra_schema_contract.json','data_transformations.json',
                     'source_snapshots_2026_10_29.json','verified_pk_map.json','uc011_handoff_nonfiscal_contract.json',
                     'reference_relationship_evidence.json','02_declared_fk_orphan_queries_readonly.sql',
+                    'sif_dev/migration_ledger_gap_2026_10_28.json',
+                    '../structure-2026-10-29/sif_dev/pending_baseline.json',
+                    '../../../sif/src/Database/structure-intermediate-prefix-contracts.json',
+                    '../../../sif/src/Database/structure-remaining-prefix-contracts.json',
+                    '../../../sif/src/Database/structure-canonical-parent-contracts.json',
                     *(str(path.relative_to(HERE)) for path in sorted((HERE/'audit_components').glob('*.json'))))
     contracts={name:commercial.sha256(HERE/name) for name in contract_names}
     hashes=validate_inputs(inputs,scope)
@@ -407,22 +420,30 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
             'reviewed_source_plan_sha256':commercial.sha256(output/'sif_pending_plan.json'),
             'source_plan_first_candidates':[
                 {'migration_file':row['migration_file'],'sha256':row['sha256']}
-                for row in reports['sif_plan']['files'][:37]],
-            'maximum_implemented_recovery_prefix':37,
+                for row in reports['sif_plan']['files'][:89]],
+            'maximum_implemented_recovery_prefix':89,
             'commercial_creations_qualification_decision':'EXEC-MIGRACIO-CREACIONS-COMERCIALS-LAB-2026-10-29-19',
             'commercial_create_tables':11,
             'commercial_backfill_or_payment_verification_performed':False,
-            'unsupported_next_original_step':38,
+            'unsupported_next_original_step':None,
+            'first_unsupported_requested_prefix':90,
+            'original_pending_files':88,
+            'reviewed_capacity_extension_step':89,
             'maximum_with_only_exec17_transitions':20,
             'maximum_without_trigger_replacement':14,
-            'implemented_scope':'FIRST_THIRTY_SEVEN_LAB_ONLY_EMPTY_GOVERNANCE_PREFIX',
+            'implemented_scope':'FIRST_EIGHTY_NINE_LAB_ONLY_EMPTY_GOVERNANCE_PREFIX',
             'additive_dashboard_qualification_decision':'EXEC-MIGRACIO-ADDITIUS-I-DASHBOARD-LAB-2026-10-29-18',
-            'legacy_dashboard_noop_does_not_certify_eight_checks':True,
+            'legacy_dashboard25_noop_does_not_certify_eight_checks':True,
+            'dashboard88_requires_closed_eight_check_postflight':True,
             'historical_recipient_hash_nulls_preserved_without_backfill':True,
             'prefix_above14_isolated_lab_only':True,
             'trigger_replacement_decision':'EXEC-MIGRACIO-TRANSICIONS-TRIGGERS-LAB-2026-10-29-17',
             'trigger_replacement_steps':[15,16,18],
-            'drop_check_or_table_allowed':False,
+            'check_transition_decision':'EXEC-MIGRACIO-TRANSICIONS-CHECK-LAB-2026-10-30-20',
+            'check_replacement_steps':[38,78,80,84,85,86,87],
+            'check_replacement_names':['chk_withdrawn_auth_state','chk_uc090_review_action'],
+            'check_replacement_isolated_lab_only':True,
+            'drop_table_or_truncate_allowed':False,
             'missing_registered_predecessor_auto_recovery':False,
             'declaration_history_required_empty':True,
             'declaration_normalization_update_executed':False,
@@ -433,7 +454,7 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
             'requires_fresh_private_prefix_review_on_current_target':True,
             'ordinary_migrate_does_not_use_this_mode':True,
             'seeds_executed':False,'canonical_runner_invoked':False,
-            'all_pending_files_supported':False,'application_allowed':False}
+            'all_pending_files_supported':True,'application_allowed':False}
         summary['uc011_implementation_limits']={
             'owner_pr':870,
             'adapter_source_sha256':reports['invoice_material']['owner_adapter']['source_sha256'],

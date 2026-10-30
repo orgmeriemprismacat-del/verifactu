@@ -15,6 +15,11 @@ if (!is_string($socket) || $socket === '') {
     fwrite(STDERR, "SKIP: set PRISMA_DASHBOARD_GUARD_MYSQL_SOCKET to an isolated MySQL socket\n");
     exit(77);
 }
+$expectedUuid = getenv('PRISMA_DASHBOARD_GUARD_SERVER_UUID');
+if (!is_string($expectedUuid)
+    || preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D', $expectedUuid) !== 1) {
+    throw new RuntimeException('Explicit isolated dashboard server UUID required');
+}
 $user = getenv('PRISMA_DASHBOARD_GUARD_MYSQL_USER') ?: 'root';
 $password = getenv('PRISMA_DASHBOARD_GUARD_MYSQL_PASSWORD') ?: '';
 $options = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_EMULATE_PREPARES => false];
@@ -23,6 +28,10 @@ $admin = new PDO($dsn, $user, $password, $options);
 $version = (string) $admin->query('SELECT VERSION()')->fetchColumn();
 $partialRevokes = $admin->query('SELECT @@partial_revokes')->fetchColumn();
 if (preg_match('/^8\.(0|4)\./', $version) !== 1) throw new RuntimeException('This fixture qualifies MySQL 8.0/8.4 only');
+if ($admin->query('SELECT @@server_uuid')->fetchColumn() !== $expectedUuid
+    || (string)$admin->query('SELECT @@skip_networking')->fetchColumn() !== '1') {
+    throw new RuntimeException('Socket-only isolated dashboard lab identity mismatch');
+}
 
 final class ReadOnlyDashboardGuardPdo extends PDO
 {
@@ -130,7 +139,7 @@ function populateRecoveryDashboard(PDO $db): void
     $db->exec("INSERT INTO sif_dashboard_user_preference (ACTOR_SOURCE,ACTOR_ID,SETTINGS_JSON) VALUES ('LAB','1','{}')");
     $db->exec("INSERT INTO sif_dashboard_alert_rule (UUID_RULE,RULE_CODE,METRIC_CODE,COMPARISON_OPERATOR,THRESHOLD_VALUE,CREATED_BY) VALUES ('00000000-0000-0000-0000-000000000002','LAB-RULE','LAB-METRIC','>=',1,'LAB')");
 }
-function recoveryNativeCase(string $label,?string $fixtureSql,?string $expectedError,int $expectedChecks,bool $execute=false,bool $populate=false,?string $extraSql=null):void
+function recoveryNativeCase(string $label,?string $fixtureSql,?string $expectedError,int $expectedChecks,bool $execute=false,bool $populate=false,?string $extraSql=null,?Closure $fixtureSetup=null):void
 {
     global $admin,$dsn,$user,$password,$options,$runPrefix,$cases,$canonicalPath;
     $schema=$runPrefix.'_'.str_pad((string)count($cases),2,'0',STR_PAD_LEFT);
@@ -140,6 +149,7 @@ function recoveryNativeCase(string $label,?string $fixtureSql,?string $expectedE
     if($fixtureSql!==null)$db->exec($fixtureSql);
     if($populate)populateRecoveryDashboard($db);
     if($extraSql!==null)$db->exec($extraSql);
+    if($fixtureSetup!==null)$fixtureSetup($db);
     $before=recoveryNativeSnapshot($db);
     if(isset($before['sif_schema_migration'])||isset($before['sif_seed_migration']))throw new LogicException('Guard fixture must not manufacture ledger rows');
     $readonly=new ReadOnlyDashboardGuardPdo($dsn.';dbname='.$schema,$user,$password,$options);
@@ -306,6 +316,34 @@ try {
     recoveryNativeCase('recovery extra permissive CHECK blocked',$canonical,'CHECK clause',0,false,false,'ALTER TABLE sif_panel_notification ADD CONSTRAINT unknown_dashboard_check CHECK (CHAR_LENGTH(TITLE)>=0)');
     recoveryNativeCase('recovery schema-wide CHECK collision blocked',$initial,'CHECK clause',0,false,false,'CREATE TABLE other_dashboard_domain (VALUE_TEXT VARCHAR(20),CONSTRAINT chk_sif_panel_notification_status CHECK (VALUE_TEXT IS NOT NULL)) ENGINE=InnoDB');
     recoveryNativeCase('recovery incompatible preexisting row blocked',$initial,'invalid rows',0,false,false,"INSERT INTO sif_panel_notification (UUID_NOTIFICATION,EVENT_KEY,SOURCE_COMPONENT,CATEGORY,TITLE,SUMMARY,STATUS) VALUES ('00000000-0000-0000-0000-000000000003','LAB-INVALID','LAB','LAB','fixture','fixture','UNKNOWN')");
+    foreach (['sif_panel_notification_target', 'sif_panel_notification_user_state'] as $child) {
+        $setup = static function (PDO $db) use ($child): void {
+            // Synthetic corrupt-history fixture only. Restoring FK_CHECKS=1
+            // does not validate old rows; the SELECT-only guard must find them.
+            $db->exec('SET SESSION FOREIGN_KEY_CHECKS=0');
+            try {
+                $id = '00000000-0000-0000-0000-000000000099';
+                if ($child === 'sif_panel_notification_target') {
+                    $db->exec("INSERT INTO sif_panel_notification_target "
+                        . "(UUID_NOTIFICATION,CHANNEL,TARGET_TYPE,TARGET_KEY) "
+                        . "VALUES ('$id','SIF_PANEL','ALL','*')");
+                } else {
+                    $db->exec("INSERT INTO sif_panel_notification_user_state "
+                        . "(UUID_NOTIFICATION,CHANNEL,ACTOR_SOURCE,ACTOR_ID) "
+                        . "VALUES ('$id','SIF_PANEL','LAB','ORPHAN')");
+                }
+            } finally {
+                $db->exec('SET SESSION FOREIGN_KEY_CHECKS=1');
+            }
+            if ((string)$db->query('SELECT @@SESSION.foreign_key_checks')->fetchColumn() !== '1') {
+                throw new LogicException('Synthetic fixture did not restore FK checks before guard');
+            }
+        };
+        recoveryNativeCase('recovery preexisting FK orphan blocked: ' . $child,
+            $child === 'sif_panel_notification_target' ? $initial : $canonical,
+            'FK orphans: ' . $child, $child === 'sif_panel_notification_target' ? 0 : 8,
+            false, false, null, $setup);
+    }
     recoveryProfileBindingCase(false);
     recoveryProfileBindingCase(true);
     recoveryProfileBindingCase(false,37);
@@ -315,7 +353,8 @@ try {
     fwrite(STDERR, $error->getMessage() . "\n");
     $failed = true;
 }
-echo json_encode(['mysql_version' => $version, 'partial_revokes' => $partialRevokes, 'canonical_sql_sha256' => hash('sha256', $canonical),
+echo json_encode(['mysql_version' => $version, 'server_uuid' => $expectedUuid,
+    'socket_only_lab' => true, 'partial_revokes' => $partialRevokes, 'canonical_sql_sha256' => hash('sha256', $canonical),
     'guard_sha256' => hash_file('sha256', dirname(__DIR__) . '/src/Database/SifUnregisteredDashboardSchemaGuard.php'),
     'fixture_sha256' => hash_file('sha256', __DIR__ . '/Fixtures/unregistered-dashboard-metadata-2026-10-28.json'),
     'cases' => $cases, 'cleanup' => 'Schemas retained; no DROP/TRUNCATE executed',

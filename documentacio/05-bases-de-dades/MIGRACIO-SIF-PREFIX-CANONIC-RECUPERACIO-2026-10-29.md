@@ -18,16 +18,28 @@ La modalitat delimitada forma part de
 lock d'esquema, inventari complet, validació del ledger i camí de registre.
 No s'ha executat sobre les quatre BD DEV o producció.
 
+**Continuació20, vigent:** [EXEC20](../../00-control/01-governanca/EXEC-MIGRACIO-TRANSICIONS-CHECK-LAB-2026-10-30-20.md)
+autoritza les set substitucions sobre dos CHECK només en laboratori. El mateix
+runner qualifica els88 pendents originals i una nova migració additiva UC090:
+prefix1–89, pla pending_current.json i147 fonts, sense canviar146 SHA previs.
+[Trams38–89, contractes i proves](MIGRACIO-SIF-TRANSICIONS-CHECK-I-COMPLECIO-ESTRUCTURA-2026-10-30.md). El perfil dashboard té un
+mínim de CHECKs vinculat al SHA de la revisió i monòton també entre represa i
+execució. Reutilitza els guards outbox/USOC, amb fonts d'implementació incloses
+al binding; cap autorització d'aplicació real o nova funció fiscal.
+
 ## Abast executable implementat
 
-El límit implementat és d’un a vint-i-sis fitxers del prefix **original** del pla revisat.
-Els límits15–26 exigeixen un destí `migration_lab_*`; l’API el rebutja abans
+El límit implementat és d’un a89 fitxers: prefix original88 i una extensió additiva revisada.
+Els límits15–89 exigeixen un destí `migration_lab_*`; l’API el rebutja abans
 de qualsevol lectura PDO o named lock i el CLI abans de connectar. Els límits
 fins al14 conserven el seu àmbit anterior, sense cap permís nou d’aplicació real.
 Els passos 1–7 són recuperacions additives qualificades; el pas 8 inclou també
 INSERT de cobertura tècnica d’identitats ja existents, amb el preflight canònic.
 Els passos 9–14 completen metadades d’outbox i governança buida amb fonts
 exactes, sense DROP, UPDATE de dades o transició de versió.
+
+La taula següent conserva el detall dels primers26 passos; els trams posteriors
+es documenten als dossiers19/20 enllaçats.
 
 | Pas | Fitxer canònic | Recuperació qualificada |
 | --- | --- | --- |

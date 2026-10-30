@@ -1,5 +1,9 @@
 # SIF — proposta de transicions CHECK limitades al laboratori
 
+**Actualització30/10: ACORDADA per [EXEC20](../../00-control/01-governanca/EXEC-MIGRACIO-TRANSICIONS-CHECK-LAB-2026-10-30-20.md), només laboratori.** [Implementació, proves i límits](MIGRACIO-SIF-TRANSICIONS-CHECK-I-COMPLECIO-ESTRUCTURA-2026-10-30.md). La proposta original següent conserva el seu estat i comprovacions al tall76061595; les frases «no implementada/autoritzada» descriuen aquell antecedent.
+
+## Proposta original al tall76061595
+
 **PROPOSADA; NO AUTORITZADA, NO IMPLEMENTADA NI EXECUTADA.** Aquest document prepara una decisió revisable. No és una ordre d’aplicació ni una petició d’aprovació. La prohibició expressa de DROP/TRUNCATE continua vigent; [EXEC17](../../00-control/01-governanca/EXEC-MIGRACIO-TRANSICIONS-TRIGGERS-LAB-2026-10-29-17.md) només exceptua cinc noms de DROP TRIGGER als passos 15/16/18. No exceptua cap CHECK.
 
 ## Excepció exacta proposada

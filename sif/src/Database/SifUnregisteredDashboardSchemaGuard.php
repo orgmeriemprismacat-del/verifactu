@@ -18,6 +18,8 @@ namespace Prisma\Sif\Database;
 final class SifUnregisteredDashboardSchemaGuard
 {
     public const MIGRATION = '2026_10_11_000001_add_sif_panel_dashboard.sql';
+    public const RECONCILIATION_MIGRATION = '2026_10_29_000001_reconcile_existing_dashboard_checks.sql';
+    private const RECONCILIATION_SHA256 = 'ef299382e3e851b58a48955726733a5b238a6bb10732db070afa060c075ac97d';
     private const SOURCE_SHA256 = 'fce9f310d1233f3931589b50bb0addf7fc6456bcc71b619d9c7786c20569c33a';
     private const CREATE_RANGES = [[7,32],[36,51],[54,70],[73,83],[86,105]];
     // One closed CHECK catalog complements the existing table catalog. These
@@ -130,7 +132,7 @@ final class SifUnregisteredDashboardSchemaGuard
     ];
 
     public static function supports(string $name): bool
-    { return $name === self::MIGRATION; }
+    { return in_array($name,[self::MIGRATION,self::RECONCILIATION_MIGRATION],true); }
 
     /** Read-only preview; only the canonical runner can execute or record25. */
     public function executionSql(\PDO $db, string $file, array $selectedOriginalNames = []): string
@@ -142,6 +144,9 @@ final class SifUnregisteredDashboardSchemaGuard
     /** Five SHA-bound CREATE chunks, with no parser, DROP, DML or ledger writes. */
     public function executionStatements(\PDO $db, string $file, array $selectedOriginalNames = []): array
     {
+        if (basename($file) === self::RECONCILIATION_MIGRATION) {
+            return $this->reconciliationStatements($db, $file, $selectedOriginalNames);
+        }
         $state = $this->recoveryState($db, $file, $selectedOriginalNames);
         $lines = explode("\n", (string) file_get_contents($file));
         $actions = [];
@@ -153,7 +158,12 @@ final class SifUnregisteredDashboardSchemaGuard
 
     public function assertAfter(\PDO $db, string $file, array $selectedOriginalNames = []): void
     {
-        $state = $this->recoveryState($db, $file, $selectedOriginalNames);
+        $isReconciliation = basename($file) === self::RECONCILIATION_MIGRATION;
+        if ($isReconciliation) $this->reconciliationSource($file);
+        $state = $this->recoveryState($db, $isReconciliation ? dirname($file).'/'.self::MIGRATION : $file, $selectedOriginalNames);
+        if ($isReconciliation && ($state['canonical_check_count'] !== 8 || !$state['reconciliation_ready'])) {
+            throw new \RuntimeException('Dashboard88 incomplete or predecessor ledger not accredited');
+        }
         if (count($state['present_tables']) !== count(self::COLUMNS)) {
             throw new \RuntimeException('Dashboard25 incomplete; no canonical ledger record permitted');
         }
@@ -176,15 +186,14 @@ final class SifUnregisteredDashboardSchemaGuard
                 throw new \RuntimeException('Dashboard25 original plan changed');
             }
             $plan = json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
-            if (!array_is_list($selected) || count($selected)<25 || count($selected)>37
-                || $selected !== array_slice(array_column($plan['files'],'migration_file'),0,count($selected))) {
-                throw new \RuntimeException('Dashboard25 context is not the qualified original prefix');
-            }
+            Uc010GovernancePrefixRecoveryGuard::assertOriginalSelectedPrefix($selected);
+            if (count($selected)<25) throw new \RuntimeException('Dashboard25 original prefix too short');
         }
         $schema = $db->query('SELECT DATABASE()')->fetchColumn();
         if (!is_string($schema) || preg_match('/^migration_lab_[A-Za-z0-9_]+$/D',$schema)!==1) {
             throw new \RuntimeException('Dashboard25 recovery is isolated-lab only');
         }
+        $reconciliation = $this->reconciliationContext($db,$selected);
         $names = array_keys(self::COLUMNS);
         // Prove schema-wide visibility before interpreting absent table/CHECK
         // names. Ordinary assertBefore keeps its original narrower contract.
@@ -230,8 +239,16 @@ final class SifUnregisteredDashboardSchemaGuard
         $expected=[];
         foreach(self::CHECKS as$name=>[$table]) if(in_array($table,$present,true))$expected[$name]=true;
         $legacy=count($present)===5&&$found===[];
-        if(!$legacy && array_diff_key($expected,$found)!==[]) {
+        $reconciling=false;
+        if(count($present)===5 && $reconciliation['ready'] && !$reconciliation['registered']) {
+            $prefix=array_fill_keys(array_slice(array_keys(self::CHECKS),0,count($found)),true);
+            $reconciling=array_diff_key($found,$prefix)===[] && array_diff_key($prefix,$found)===[];
+        }
+        if(!$legacy && !$reconciling && array_diff_key($expected,$found)!==[]) {
             throw new \RuntimeException('Dashboard25 mixed or incomplete CHECK profile requires review');
+        }
+        if($reconciliation['registered'] && (count($present)!==5 || count($found)!==8)) {
+            throw new \RuntimeException('Dashboard88 registered CHECK contract regressed');
         }
         $this->assertCompatibleRows($db,$present);
         return ['profile'=>$legacy?'LEGACY_ZERO_CHECKS_DEFERRED_TO_88':(count($present)===5?'CANONICAL_COMPLETE'
@@ -239,10 +256,69 @@ final class SifUnregisteredDashboardSchemaGuard
             // Stable throughout a fresh CREATE prefix and its replay. An
             // all-zero legacy profile must never replace a reviewed fresh
             // installation merely because every CHECK disappeared later.
-            'review_binding_profile'=>$legacy?'LEGACY_ZERO_CHECKS':'CANONICAL_CREATION_OR_COMPLETE',
+            'review_binding_profile'=>($legacy || ($reconciling && count($found)<8))?'LEGACY_ZERO_CHECKS':'CANONICAL_CREATION_OR_COMPLETE',
             'present_tables'=>$present,'canonical_check_count'=>count($found),
             'deferred_check_count'=>$legacy?8:0,'source25_creates_checks_on_existing_tables'=>false,
-            'later88_integrated_or_applied'=>false,'application_allowed'=>false];
+            'later88_integrated_or_applied'=>$reconciliation['registered'],
+            'reconciliation_ready'=>$reconciliation['ready'], 'reconciliation_registered'=>$reconciliation['registered'],
+            'canonical_check_names'=>array_keys($found),'application_allowed'=>false];
+    }
+
+    /** Source88 is ADD-only; its eight fixed effects are compared by clause, not name. */
+    private function reconciliationSource(string $file): void
+    {
+        if (basename($file)!==self::RECONCILIATION_MIGRATION || is_link($file) || !is_file($file)
+            || !hash_equals(self::RECONCILIATION_SHA256,(string)hash_file('sha256',$file))) {
+            throw new \RuntimeException('Dashboard88 immutable source changed');
+        }
+    }
+
+    private function reconciliationContext(\PDO $db,array $selected): array
+    {
+        $none=['ready'=>false,'registered'=>false];
+        if (!in_array(self::RECONCILIATION_MIGRATION,$selected,true)) return $none;
+        $this->reconciliationSource(dirname(__DIR__,2).'/database/migrations/'.self::RECONCILIATION_MIGRATION);
+        $rows=$this->recoveryRows($db,'SELECT MIGRATION_FILE,SHA256 FROM sif_schema_migration',[]);
+        $applied=[];
+        foreach($rows as$row){
+            if(array_keys($row)!==['MIGRATION_FILE','SHA256'] || !is_string($row['MIGRATION_FILE'])
+                || !is_string($row['SHA256']) || isset($applied[$row['MIGRATION_FILE']])) {
+                throw new \RuntimeException('Dashboard88 ledger metadata invalid');
+            }
+            $applied[$row['MIGRATION_FILE']]=$row['SHA256'];
+        }
+        $ready=true;
+        foreach(array_slice($selected,0,87) as$name){
+            $source=dirname(__DIR__,2).'/database/migrations/'.$name;
+            if(isset($applied[$name])){
+                if(is_link($source)||!is_file($source)||!hash_equals((string)hash_file('sha256',$source),$applied[$name])) {
+                    throw new \RuntimeException('Dashboard88 predecessor source SHA drift');
+                }
+            }else $ready=false;
+        }
+        $registered=isset($applied[self::RECONCILIATION_MIGRATION]);
+        if($registered && (!hash_equals(self::RECONCILIATION_SHA256,$applied[self::RECONCILIATION_MIGRATION]) || !$ready)) {
+            throw new \RuntimeException('Dashboard88 ledger producer invalid');
+        }
+        return ['ready'=>$ready,'registered'=>$registered];
+    }
+
+    private function reconciliationStatements(\PDO $db,string $file,array $selected): array
+    {
+        $this->reconciliationSource($file);
+        if(!in_array(self::RECONCILIATION_MIGRATION,$selected,true)) throw new \RuntimeException('Dashboard88 not selected');
+        $state=$this->recoveryState($db,dirname($file).'/'.self::MIGRATION,$selected);
+        if(!$state['reconciliation_ready']) {
+            // Forecast only: source25 may create canonical CHECKs first. The
+            // runner requalifies every predecessor and complete file at use.
+            return [];
+        }
+        if(count($state['present_tables'])!==5) throw new \RuntimeException('Dashboard88 tables missing');
+        $found=array_fill_keys($state['canonical_check_names'],true);$actions=[];
+        foreach(self::CHECKS as$name=>[$table,$clause]) {
+            if(!isset($found[$name])) $actions[]='ALTER TABLE `'.$table.'` ADD CONSTRAINT `'.$name.'` CHECK '.$clause;
+        }
+        return $actions;
     }
 
     private function recoveryRows(\PDO $db,string $sql,array $params): array
@@ -319,6 +395,17 @@ final class SifUnregisteredDashboardSchemaGuard
             if(!in_array($table,$tables,true))continue;
             if ((int) $db->query($sql)->fetchColumn() !== 0) {
                 throw new \RuntimeException('Pre-existing SIF dashboard contains invalid rows');
+            }
+        }
+        // A physically present FK does not prove old rows were checked when
+        // they were loaded. Never infer historical integrity from its name.
+        foreach (['sif_panel_notification_target','sif_panel_notification_user_state'] as $child) {
+            if (!in_array($child,$tables,true)) continue;
+            $sql='SELECT COUNT(*) FROM '.$child.' AS child_row WHERE NOT EXISTS '
+                .'(SELECT 1 FROM sif_panel_notification AS parent_row '
+                .'WHERE parent_row.UUID_NOTIFICATION=child_row.UUID_NOTIFICATION)';
+            if ((int) $db->query($sql)->fetchColumn() !== 0) {
+                throw new \RuntimeException('Pre-existing SIF dashboard contains FK orphans: '.$child);
             }
         }
     }

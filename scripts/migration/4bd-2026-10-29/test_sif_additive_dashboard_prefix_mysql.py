@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Opt-in canonical1–37 recovery on existing and fresh dashboard profiles.
+"""Opt-in canonical1–89 recovery on existing and fresh dashboard profiles.
 
 Faithfully restore original DDL/58 ledger rows/initial governance. Additional
 rows are explicitly synthetic, inert preservation fixtures. Stage one original
 hash column/index without ledger records to model pre-existing partial DDL.
 The canonical runner completes them, owns every new record, and resumes after
-committed DDL/CREATE interruptions. Add a committed source27 CREATE interruption and verify all eleven new
-commercial tables stay empty. No historical business rows or fiscal services run.
+committed DDL/CREATE interruptions. Source38 is interrupted after its atomic
+CHECK/generated-column transition but before the canonical record. The full
+route reconciles dashboard CHECKs at88 and widens UC090 ACTION_CODE at89.
+No historical business rows or fiscal services run.
 """
 import json
 import os
@@ -36,13 +38,25 @@ FAMILY = ('sif_panel_notification', 'sif_panel_notification_target',
 PROFILES = ('snapshot_zero_checks', 'fresh_canonical_checks')
 PHP = r'''<?php
 declare(strict_types=1);
+umask(0077);
 $input=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR);
 require $input['repo'].'/sif/src/autoload.php';
-if(preg_match('/^migration_lab_[a-zA-Z0-9_]+$/D',$input['schema'])!==1)
+if(preg_match('/^migration_lab_[a-zA-Z0-9_]+$/D',$input['schema'])!==1
+ ||!str_starts_with(realpath($input['private_dir']).'/', '/workspace/work/migration-1410/'))
  throw new RuntimeException('NEW_ISOLATED_LAB_REQUIRED');
 $assertions=0;
 function prove37(bool $value,string $message): void {
  global $assertions;$assertions++;if(!$value)throw new RuntimeException($message);
+}
+function durableNative(string $name,array $value):void {
+ global $input;
+ if(preg_match('/^[a-zA-Z0-9_.-]+$/D',$name)!==1||file_exists($input['private_dir'].'/'.$name))
+  throw new RuntimeException('PRIVATE_PHASE_NAME_OR_REUSE_INVALID');
+ $temp=tempnam($input['private_dir'],'.phase-');chmod($temp,0600);
+ $out=fopen($temp,'wb');$bytes=json_encode($value,JSON_THROW_ON_ERROR|JSON_PRETTY_PRINT)."\n";
+ if(fwrite($out,$bytes)!==strlen($bytes))throw new RuntimeException('PRIVATE_PHASE_SHORT_WRITE');
+ fflush($out);if(function_exists('fsync'))fsync($out);fclose($out);
+ if(!rename($temp,$input['private_dir'].'/'.$name))throw new RuntimeException('PRIVATE_PHASE_PUBLISH_FAILED');
 }
 function part37(string $repo,int $step,int $start,int $end):string {
  $files=[
@@ -59,6 +73,7 @@ final class AdditivePanelFaultPdo extends PDO {
  public string $firstPanelCreate='';
  public string $firstCommercialCreate='';
  public array $dropNames=[];
+ public array $checkDropNames=[];
  public int $ddlCalls=0;
  public int $execCalls=0;
  public int $readCalls=0;
@@ -71,9 +86,18 @@ final class AdditivePanelFaultPdo extends PDO {
  }
  public function exec(string $sql):int|false {
   $this->execCalls++;
-  if(preg_match('/\b(?:TRUNCATE|GRANT|REVOKE)\b/i',$sql)===1
-    ||preg_match('/\bDROP\s+(?!TRIGGER\b)/i',$sql)===1)
+  $code=preg_replace('~/\*.*?\*/|--[^\r\n]*~s','',$sql);
+  if(preg_match('/\b(?:TRUNCATE|GRANT|REVOKE)\b/i',$code)===1
+    ||preg_match('/\bDROP\s+(?!TRIGGER\b|CHECK\b)/i',$code)===1)
    throw new RuntimeException('FORBIDDEN_SCHEMA_EFFECT');
+  preg_match_all('/\bDROP\s+CHECK\s+\x60?([A-Za-z0-9_]+)\x60?/i',$code,$checkDrops);
+  foreach($checkDrops[1]as$name) {
+   if(!in_array($name,['chk_withdrawn_auth_state','chk_uc090_review_action'],true)
+     ||preg_match('/^\s*ALTER\s+TABLE\b/i',$code)!==1
+     ||preg_match('/\bADD\s+CONSTRAINT\s+\x60?'.preg_quote($name,'/').'\x60?\s+CHECK\b/i',$code)!==1)
+    throw new RuntimeException('CHECK_REPLACEMENT_MUST_BE_APPROVED_ATOMIC_ALTER');
+   $this->checkDropNames[]=$name;
+  }
   if(preg_match('/(?:^|;)\s*(?:UPDATE|DELETE FROM)\s+(?:sif_version|sif_declaration|factura|operational_event|sif_audit_event)\b/i',$sql)===1) {
    $this->forbiddenDml++;throw new RuntimeException('PRESERVED_DATA_DML_FORBIDDEN');
   }
@@ -92,7 +116,12 @@ final class AdditivePanelFaultPdo extends PDO {
     ||($fault==='completed24'&&str_starts_with($normalized,
       'ALTER TABLE novice_secretary_decision_journal ADD INDEX idx_uc111_journal_secretary_notice'))
     ||($fault==='first_panel25'&&str_starts_with($sql,$this->firstPanelCreate))
-    ||($fault==='first_commercial27'&&$sql===$this->firstCommercialCreate);
+    ||($fault==='first_commercial27'&&$sql===$this->firstCommercialCreate)
+    ||($fault==='atomic38'&&in_array('chk_withdrawn_auth_state',$checkDrops[1],true))
+    ||($fault==='completed41'&&preg_match('/ALTER\s+TABLE\s+`?group_school_payer_assumption`?\s+ADD\s+COLUMN\s+`?ADMINISTRATIVE_DECISION_JSON`?/i',$normalized)===1)
+    ||($fault==='created47'&&preg_match('/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?`?fact_relation_maintenance_command`?/i',$normalized)===1)
+    ||($fault==='completed49'&&preg_match('/ALTER\s+TABLE\s+`?sif_legacy_summary_projection`?\s+ADD\s+COLUMN\s+`?SUPERSEDED_BY`?/i',$normalized)===1)
+    ||($fault==='first_dashboard88'&&preg_match('/^ALTER\s+TABLE\s+`?sif_panel_notification`?\s+ADD\s+CONSTRAINT\s+`?chk_sif_panel_notification_severity`?\s+CHECK/i',$normalized)===1);
   if($trip) {
    $this->fault='';$result=parent::exec($fault==='first_panel25'?$this->firstPanelCreate:$sql);
    throw new RuntimeException('SIMULATED_'.$fault);
@@ -105,7 +134,7 @@ $db=new AdditivePanelFaultPdo('mysql:unix_socket='.$input['socket'].';dbname='.$
 $db->exec('SET NAMES utf8mb4');$db->exec("SET SESSION time_zone='+00:00'");
 prove37($db->query('SELECT @@server_uuid')->fetchColumn()===$input['uuid'],'WRONG_ISOLATED_SERVER');
 $runner=new \Prisma\Sif\Database\MigrationRunner($input['repo'].'/sif/database');
-prove37(count($runner->files())===146,'COMPLETE_SOURCE_INVENTORY_REQUIRED');
+prove37(count($runner->files())===147,'COMPLETE_SOURCE_INVENTORY_REQUIRED');
 $args=[$db,$input['plan'],hash_file('sha256',$input['plan']),$input['schema'],$input['uuid']];
 $review=fn(int $limit):array=>$runner->planStructurePrefix(...[...$args,$limit]);
 $apply=fn(int $limit,array $r):array=>$runner->migrateStructurePrefix(...[...$args,$limit,$r,'APPLY_REVIEWED_CANONICAL_SIF_STRUCTURE_PREFIX',true]);
@@ -242,17 +271,66 @@ prove37($idx===[
  ['INDEX_NAME'=>'idx_uc111_journal_secretary_notice','NON_UNIQUE'=>1,'COLS'=>'SECRETARY_UUID_NOTIFICATION'],
  ['INDEX_NAME'=>'idx_uc111_journal_student_notice','NON_UNIQUE'=>1,'COLS'=>'STUDENT_UUID_NOTIFICATION']],
  'LOOKUP_INDEX_DEFINITION_DIFFERS');
-$ddl=$db->ddlCalls;$exec=$db->execCalls;$replay=$apply(37,$r);
-prove37($replay['newly_registered']===0&&$ddl===$db->ddlCalls&&$exec===$db->execCalls,'REPLAY37_EXECUTED_SQL');
-prove37(count($db->dropNames)===6&&count(array_unique($db->dropNames))===5,'NEW21_37_DROP_OCCURRED');
+$ddl=$db->ddlCalls;$exec=$db->execCalls;$replay37=$apply(37,$r);
+prove37($replay37['newly_registered']===0&&$ddl===$db->ddlCalls&&$exec===$db->execCalls,'REPLAY37_EXECUTED_SQL');
+prove37(count($db->dropNames)===6&&count(array_unique($db->dropNames))===5,'NEW21_37_TRIGGER_DROP_OCCURRED');
+$withdrawn37=$db->query("SELECT COLUMN_NAME,COLUMN_TYPE,IS_NULLABLE,COLUMN_DEFAULT,EXTRA,GENERATION_EXPRESSION
+ FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE()
+ AND TABLE_NAME='withdrawn_course_debt_authorization' ORDER BY ORDINAL_POSITION")->fetchAll(PDO::FETCH_ASSOC);
+prove37(count($withdrawn37)===11&&!str_contains($withdrawn37[10]['GENERATION_EXPRESSION'],'LINK_ISSUED'),
+ 'SOURCE37_PREDECESSOR_METADATA_NOT_ORIGINAL');
+$review89=$review(89);durableNative('review89-before-first-effect.json',$review89);$db->fault='atomic38';
+prove37($blocked(fn()=>$apply(89,$review89))==='SIMULATED_atomic38','EXPECTED38_ATOMIC_DDL_INTERRUPTION_MISSING');
+prove37($count('sif_schema_migration')===95,'ATOMIC38_INTERRUPTION_WROTE_LEDGER');
+prove37($review(89)['review_binding']===$review89['review_binding'],'ATOMIC38_INTERRUPTION_CHANGED_BINDING');
+$column38=$db->query("SELECT GENERATION_EXPRESSION FROM information_schema.COLUMNS
+ WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='withdrawn_course_debt_authorization'
+ AND COLUMN_NAME='ACTIVE_ID_INSC'")->fetchColumn();
+prove37(is_string($column38)&&str_contains($column38,'LINK_ISSUED')&&str_contains($column38,'REDSYS_PENDING'),
+ 'ATOMIC38_COMMITTED_WITHOUT_GENERATED_SUCCESSOR');
+durableNative('resumable89-after-atomic38.json',$review(89));
+foreach(['completed41'=>98,'created47'=>104,'completed49'=>106]as$fault=>$expectedLedger) {
+ $db->fault=$fault;
+ prove37($blocked(fn()=>$apply(89,$review89))==='SIMULATED_'.$fault,'EXPECTED_PARTIAL_DDL_INTERRUPTION_MISSING_'.$fault);
+ prove37($count('sif_schema_migration')===$expectedLedger,'PARTIAL_DDL_RECORDED_OR_PREDECESSOR_INCOMPLETE_'.$fault);
+ prove37($review(89)['review_binding']===$review89['review_binding'],'PARTIAL_DDL_CHANGED_BINDING_'.$fault);
+ durableNative('resumable89-after-'.$fault.'.json',$review(89));
+}
+if(!$fresh) {
+ $db->fault='first_dashboard88';
+ prove37($blocked(fn()=>$apply(89,$review89))==='SIMULATED_first_dashboard88','EXPECTED88_FIRST_ADD_INTERRUPTION_MISSING');
+ prove37($count('sif_schema_migration')===145&&$checks()===1,'PARTIAL88_LEDGER_OR_CHECKS_DIFFERS');
+ durableNative('resumable89-after-first-dashboard88-check.json',$review(89));
+}
+$completed89=$apply(89,$review89);durableNative('completed89-before-replay.json',$completed89);
+prove37($completed89['newly_registered']===($fresh?41:2)&&$count('sif_schema_migration')===147,'CANONICAL89_NOT_COMPLETE');
+prove37($checks()===8,'SOURCE88_DID_NOT_RECONCILE_EIGHT_DASHBOARD_CHECKS');
+foreach($preserved as$table=>$before)prove37($digest($table)===$before,'PREEXISTING_ROWS_CHANGED38_89_'.$table);
+prove37($digest('novice_secretary_decision_journal',$journalColumns)===$journalBefore,'JOURNAL_ORIGINAL_CELLS_CHANGED38_89');
+foreach(array_unique([...$newCommercialTables,...$input['new_business_tables']])as$table)
+ prove37($count($table)===0,'FULL_PREFIX_SYNTHESIZED_BUSINESS_ROWS_'.$table);
+$width=$db->query("SELECT COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE()
+ AND TABLE_NAME='uc090_postpayment_reviewer_grant' AND COLUMN_NAME='ACTION_CODE'")->fetchColumn();
+prove37($width==='varchar(64)','UC090_ACTION_CODE_NOT_WIDENED_TO64');
+prove37($db->checkDropNames===['chk_withdrawn_auth_state','chk_uc090_review_action','chk_uc090_review_action',
+ 'chk_uc090_review_action','chk_uc090_review_action','chk_uc090_review_action','chk_uc090_review_action'],
+ 'EXACT_SEVEN_APPROVED_CHECK_TRANSITIONS_REQUIRED');
+$ddl=$db->ddlCalls;$exec=$db->execCalls;$replay=$apply(89,$review89);
+prove37($replay['newly_registered']===0&&$ddl===$db->ddlCalls&&$exec===$db->execCalls,'REPLAY89_EXECUTED_SQL');
+prove37(count($db->dropNames)===6&&count(array_unique($db->dropNames))===5,'NEW38_89_TRIGGER_DROP_OCCURRED');
 prove37($count('sif_seed_migration')===0,'SEED_PAYLOAD_EXECUTED');
-$reads=$db->readCalls;$blocked(fn()=>$review(38));prove37($reads===$db->readCalls,'LIMIT38_READ_METADATA');
+$reads=$db->readCalls;$blocked(fn()=>$review(90));prove37($reads===$db->readCalls,'LIMIT90_READ_METADATA');
 $reads=$db->readCalls;
-$blocked(fn()=>$runner->planStructurePrefix($db,$input['plan'],hash_file('sha256',$input['plan']),'sif_dev',$input['uuid'],37));
-prove37($reads===$db->readCalls,'PREFIX37_READ_PROTECTED_TARGET');
-echo json_encode(['profile'=>$input['profile'],'assertions'=>$assertions,'new_records_only_canonical_runner'=>37,
- 'ledger_rows'=>95,'replay_new_records'=>0,'replay_ddl_calls'=>0,'replay_exec_calls'=>0,'canonical_check_count'=>$checks(),
- 'source25_check_count_claim'=>$fresh?'CREATED_CANONICAL8':'PRESERVED_SNAPSHOT0_DEFERRED8',
+$blocked(fn()=>$runner->planStructurePrefix($db,$input['plan'],hash_file('sha256',$input['plan']),'sif_dev',$input['uuid'],89));
+prove37($reads===$db->readCalls,'PREFIX89_READ_PROTECTED_TARGET');
+$final=['profile'=>$input['profile'],'assertions'=>$assertions,'new_records_only_canonical_runner'=>89,
+ 'ledger_rows'=>147,'replay_new_records'=>0,'replay_ddl_calls'=>0,'replay_exec_calls'=>0,'canonical_check_count'=>$checks(),
+ 'source25_check_count_claim'=>$fresh?'CREATED_CANONICAL8':'PRESERVED_SNAPSHOT0_UNTIL88',
+ 'source88_dashboard_check_reconciliation_executed'=>true,'atomic38_interruption_same_binding_resumed'=>true,
+ 'legacy_first_add88_interruption_resumed'=>!$fresh,
+ 'completed41_created47_completed49_before_ledger_same_binding_resumed'=>true,
+ 'source89_action_code_capacity64'=>true,'approved_check_replacements'=>$db->checkDropNames,
+ 'new_business_tables38_89_empty'=>count($input['new_business_tables']), 'private_original37_columns'=>$withdrawn37,
  'preexisting_partial23_column_and24_index_without_ledger'=>true,
  'completion23_and24_committed_ddl_interruption_resumed'=>true,
  'first_create25_interruption_resumed'=>$fresh,'partial25_rows_preserved'=>$fresh,
@@ -260,9 +338,10 @@ echo json_encode(['profile'=>$input['profile'],'assertions'=>$assertions,'new_re
  'all_synthetic_preexisting_cells_preserved'=>true,'journal_recipient_hashes_remain_null'=>true,
  'authorized_drop_names'=>$db->dropNames,'additional_drop_names21_37'=>[],
  'forbidden_preserved_data_dml'=>$db->forbiddenDml,'seed_payloads_executed'=>false,
- 'limit38_and_protected37_rejected_before_metadata'=>true,'index_metadata_verified'=>$idx,
+ 'limit90_and_protected89_rejected_before_metadata'=>true,'index_metadata_verified'=>$idx,
  'private_preservation_fingerprints'=>$preserved,'private_journal_original_columns'=>$journalColumns,
- 'private_journal_before'=>$journalBefore,'private_completed_result'=>$completed],JSON_THROW_ON_ERROR),PHP_EOL;
+ 'private_journal_before'=>$journalBefore,'private_completed_result'=>$completed89,'private_prefix37_result'=>$completed];
+durableNative('native-final-result.json',$final);echo json_encode($final,JSON_THROW_ON_ERROR),PHP_EOL;
 '''
 
 
@@ -288,16 +367,16 @@ def restore_definitions(path, fresh_dashboard):
 
 @unittest.skipUnless(all(os.getenv(name) for name in REQUIRED) and
                      os.getenv('PRISMA_TEST_SIF_ADDITIVE_DASHBOARD_PREFIX') == 'YES',
-                     'explicit isolated SIF prefix37 opt-in required')
+                     'explicit isolated SIF prefix89 opt-in required')
 class SifAdditiveDashboardPrefixMySQL(unittest.TestCase):
     def test_snapshot_and_fresh_dashboard_partial_journal_preservation_and_replay(self):
-        private = Path(tempfile.mkdtemp(prefix='sif-prefix37-', dir=PRIVATE_ROOT))
+        private = Path(tempfile.mkdtemp(prefix='sif-prefix89-', dir=PRIVATE_ROOT))
         private.chmod(0o700)
         try:
             self._exercise(private)
         except Exception:
             private_io.write(private / 'failure-private.log', traceback.format_exc())
-            raise AssertionError('Canonical prefix37 proof failed; inspect retained private lab log') from None
+            raise AssertionError('Canonical prefix89 proof failed; inspect retained private lab log') from None
 
     def _exercise(self, private):
         import pymysql
@@ -309,11 +388,21 @@ class SifAdditiveDashboardPrefixMySQL(unittest.TestCase):
             'DirectTriggerMetadataVisibility.php', 'StructureAdditivePrefixGuard.php',
             'Uc010GovernancePrefixRecoveryGuard.php', 'UsocValidationSerializationSchemaInspector.php',
             'HistoricalInvoiceIdentityMigrationRecoveryGuard.php', 'SifUnregisteredDashboardSchemaGuard.php')]
+        runtime += sorted((REPO / 'sif/src/Database').glob('*.php'))
+        runtime += sorted((REPO / 'sif/src/Database').glob('*.json'))
         runtime += [REPO / 'sif/src/Service/HistoricalInvoiceLegacyCoveragePreflight.php',
                     REPO / 'sif/src/autoload.php', REPO / 'sif/scripts/apply-structure-migration-prefix.php']
-        plan_source = REPO / 'scripts/migration/structure-2026-10-29/sif_dev/pending_baseline.json'
+        plan_source = REPO / 'scripts/migration/structure-2026-10-29/sif_dev/pending_current.json'
         pins = {str(p): source.sha256(p) for p in
-                (path, Path(__file__), Path(fixture.__file__), plan_source, *runtime, *canonical)}
+                (path, Path(__file__), Path(fixture.__file__), Path(ddl.__file__), Path(dump_schema.__file__),
+                 Path(source.__file__), Path(batches.__file__), Path(private_io.__file__),
+                 HERE / 'test_private_four_db_support.py', HERE / 'source_snapshots_2026_10_29.json',
+                 plan_source, *runtime, *canonical)}
+        reviewed_plan = json.loads(plan_source.read_text())
+        new_business_tables = sorted({match[1] for record in reviewed_plan['files'][37:89]
+            for statement in ddl.statements((REPO / record['canonical_path']).read_text())
+            if (match := re.match(r'^CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?`?([A-Za-z0-9_]+)',
+                                  statement, re.I))})
         expected_uuid = os.environ['PRISMA_TEST_FOUR_DB_EXPECTED_SERVER_UUID']
         self.assertRegex(expected_uuid, r'^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$')
         env = {k: v for k, v in os.environ.items() if k not in
@@ -332,7 +421,7 @@ class SifAdditiveDashboardPrefixMySQL(unittest.TestCase):
         results = {}
         for profile in PROFILES:
             fresh = profile == 'fresh_canonical_checks'
-            schema = 'migration_lab_p37_' + uuid.uuid4().hex
+            schema = 'migration_lab_p89_' + uuid.uuid4().hex
             with admin.cursor() as cur:
                 cur.execute('CREATE DATABASE ' + ddl.ident(schema) +
                             ' CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci')
@@ -368,36 +457,44 @@ class SifAdditiveDashboardPrefixMySQL(unittest.TestCase):
             private_io.write(script, PHP)
             private_io.write(params, json.dumps({'repo': str(REPO), 'schema': schema,
                                                 'socket': socket, 'uuid': expected_uuid,
-                                                'plan': str(plan), 'profile': profile}))
+                                                'plan': str(plan), 'profile': profile, 'private_dir': str(folder),
+                                                'new_business_tables': new_business_tables}))
             command = docker + ['run', '--rm', '--network=none', '--user', str(os.getuid()) + ':' + str(os.getgid()),
                         '--mount', 'type=bind,src=' + str(REPO) + ',dst=' + str(REPO) + ',readonly',
                         '--mount', 'type=bind,src=' + str(PRIVATE_ROOT) + ',dst=' + str(PRIVATE_ROOT),
                         'verifactu-php:8.4', 'php', str(script), str(params)]
             native = subprocess.run(command, env=env, capture_output=True, text=True)
             private_io.write(folder / 'native-result.log', native.stdout + native.stderr)
-            self.assertEqual(native.returncode, 0, 'Native prefix37 profile failed; inspect private log')
+            self.assertEqual(native.returncode, 0, 'Native prefix89 profile failed; inspect private log')
             result = json.loads(native.stdout)
-            self.assertEqual(result['ledger_rows'], 95)
+            self.assertEqual(json.loads((folder / 'native-final-result.json').read_text()), result)
+            self.assertEqual(result['ledger_rows'], 147)
             self.assertEqual(result['replay_new_records'], 0)
             self.assertEqual(result['replay_ddl_calls'], 0)
             self.assertEqual(result['replay_exec_calls'], 0)
-            self.assertEqual(result['canonical_check_count'], 8 if fresh else 0)
+            self.assertEqual(result['canonical_check_count'], 8)
             self.assertEqual(result['additional_drop_names21_37'], [])
             self.assertEqual(result['forbidden_preserved_data_dml'], 0)
             self.assertFalse(result['seed_payloads_executed'])
             self.assertTrue(result['first_create27_interruption_resumed'])
+            self.assertTrue(result['atomic38_interruption_same_binding_resumed'])
+            self.assertTrue(result['source89_action_code_capacity64'])
+            self.assertEqual(result['legacy_first_add88_interruption_resumed'], not fresh)
+            self.assertTrue(result['completed41_created47_completed49_before_ledger_same_binding_resumed'])
+            self.assertEqual(len(result['approved_check_replacements']), 7)
             self.assertEqual(result['new_commercial_tables_empty'], 11)
+            self.assertEqual(result['new_business_tables38_89_empty'], len(new_business_tables))
             self.assertTrue(result['all_synthetic_preexisting_cells_preserved'])
             self.assertTrue(result['journal_recipient_hashes_remain_null'])
             if not fresh:
                 cli = REPO / 'sif/scripts/apply-structure-migration-prefix.php'
-                cli_review = folder / 'cli-review37.json'
-                cli_result = folder / 'cli-result37.json'
+                cli_review = folder / 'cli-review89.json'
+                cli_result = folder / 'cli-result89.json'
                 settings = ['SIF_ENV=test', 'SIF_DB_DSN=mysql:unix_socket=' + socket +
                             ';dbname=' + schema + ';charset=utf8mb4',
                             'SIF_DB_USER=root', 'SIF_DB_PASSWORD=']
                 common = ['--reviewed-plan=' + str(plan), '--expected-plan-sha256=' + source.sha256(plan),
-                          '--expected-schema=' + schema, '--expected-server-uuid=' + expected_uuid, '--limit=37']
+                          '--expected-schema=' + schema, '--expected-server-uuid=' + expected_uuid, '--limit=89']
 
                 def cli_run(arguments, label):
                     flags = [word for setting in settings for word in ('-e', setting)]
@@ -407,34 +504,34 @@ class SifAdditiveDashboardPrefixMySQL(unittest.TestCase):
                     private_io.write(folder / (label + '.log'), process.stdout + process.stderr)
                     return process
 
-                planned = cli_run(['--plan', *common, '--out-private=' + str(cli_review)], 'cli-plan37')
-                self.assertEqual(planned.returncode, 1, 'Native CLI37 plan failed; inspect private log')
+                planned = cli_run(['--plan', *common, '--out-private=' + str(cli_review)], 'cli-plan89')
+                self.assertEqual(planned.returncode, 1, 'Native CLI89 plan failed; inspect private log')
                 replayed = cli_run(['--execute', *common, '--reviewed-prefix=' + str(cli_review),
                                     '--expected-prefix-sha256=' + source.sha256(cli_review),
                                     '--confirm=APPLY_REVIEWED_CANONICAL_SIF_STRUCTURE_PREFIX',
-                                    '--writers-quiesced', '--out-private=' + str(cli_result)], 'cli-replay37')
-                self.assertEqual(replayed.returncode, 0, 'Native CLI37 replay failed; inspect private log')
+                                    '--writers-quiesced', '--out-private=' + str(cli_result)], 'cli-replay89')
+                self.assertEqual(replayed.returncode, 0, 'Native CLI89 replay failed; inspect private log')
                 self.assertEqual(json.loads(cli_result.read_text())['newly_registered'], 0)
                 self.assertEqual(cli_review.stat().st_mode & 0o777, 0o600)
                 self.assertEqual(cli_result.stat().st_mode & 0o777, 0o600)
                 unsupported = cli_run(['--plan', *[arg for arg in common if not arg.startswith('--limit=')],
-                                       '--limit=38'], 'cli-unsupported38')
+                                       '--limit=90'], 'cli-unsupported90')
                 self.assertEqual(unsupported.returncode, 2)
                 self.assertEqual(json.loads(unsupported.stderr)['error_code'], 'STRUCTURE_PREFIX_LIMIT_UNSUPPORTED')
                 settings[1] = 'SIF_DB_DSN=mysql:unix_socket=' + str(folder / 'must-not-connect.sock') + ';dbname=sif_dev'
                 protected = cli_run(['--plan', *[arg for arg in common if not arg.startswith('--expected-schema=')],
-                                     '--expected-schema=sif_dev'], 'cli-protected37-before-connect')
+                                     '--expected-schema=sif_dev'], 'cli-protected89-before-connect')
                 self.assertEqual(protected.returncode, 2)
                 self.assertEqual(json.loads(protected.stderr)['error_code'],
                                  'STRUCTURE_TRANSITION_PREFIX_REQUIRES_ISOLATED_LAB')
-                result['native_cli37_plan_and_replay_passed'] = True
-                result['native_cli38_and_protected37_before_connection_passed'] = True
+                result['native_cli89_plan_and_replay_passed'] = True
+                result['native_cli90_and_protected89_before_connection_passed'] = True
             with db.cursor() as cur:
                 cur.execute('SELECT * FROM sif_schema_migration ORDER BY MIGRATION_FILE')
                 ledger = cur.fetchall()
                 names = {row['MIGRATION_FILE'] for row in original_ledger}
                 self.assertEqual([row for row in ledger if row['MIGRATION_FILE'] in names], original_ledger)
-                self.assertEqual(len(ledger), 95)
+                self.assertEqual(len(ledger), 147)
                 for table in fixture.GOVERNANCE:
                     cur.execute('SELECT COUNT(*) AS n FROM ' + ddl.ident(table))
                     self.assertEqual(cur.fetchone()['n'], 1 if table == 'sif_version_state' else 0)
@@ -447,26 +544,31 @@ class SifAdditiveDashboardPrefixMySQL(unittest.TestCase):
             result['original_ddl_statements_restored'] = len(definitions)
             result['dashboard_ddl_statements_omitted_without_drop'] = len(omitted)
             results[profile] = result
-            print(json.dumps({'prefix37_profile': profile, 'ledger_rows': 95,
+            print(json.dumps({'prefix89_profile': profile, 'ledger_rows': 147,
                               'canonical_dashboard_checks': result['canonical_check_count']}), flush=True)
         self.assertTrue(all(source.sha256(Path(name)) == digest for name, digest in pins.items()))
         evidence = {
-            'format': 'PRISMA_SIF_COMMERCIAL_CREATES_PREFIX37_LAB_V1', 'status': 'PASS',
+            'format': 'PRISMA_SIF_COMPLETE_PREFIX89_LAB_V1', 'status': 'PASS',
             'source_sha256': source.sha256(path), 'isolated_labs': len(PROFILES),
-            'faithful_original_ledger_rows_per_lab': 58, 'canonical_new_records_per_lab': 37,
-            'final_ledger_rows_per_lab': 95, 'replay_new_records': 0, 'replay_exec_calls': 0,
+            'faithful_original_ledger_rows_per_lab': 58, 'canonical_new_records_per_lab': 89,
+            'final_ledger_rows_per_lab': 147, 'replay_new_records': 0, 'replay_exec_calls': 0,
             'original_ledger_and_singleton_all_cells_preserved': True,
             'synthetic_trace_operation_journal_preservation_verified': True,
             'historical_audit_or_operational_rows_restored': False,
             'journal_hashes_remain_null_without_backfill': True,
             'source25_existing_profile_checks': 0, 'source25_fresh_profile_checks': 8,
-            'source88_dashboard_check_reconciliation_executed': False,
+            'source88_dashboard_check_reconciliation_executed': True,
+            'source38_atomic_check_and_generated_transition_same_binding_resume': True,
+            'source89_action_code_widened_to64': True, 'approved_check_replacements_per_lab': 7,
+            'legacy_source88_first_add_committed_before_ledger_resume_verified': True,
+            'source41_nullable_add_source47_non_if_exists_create_source49_revision_add_before_ledger_resumes': True,
             'staged_partial23_column_and24_index_then_real_committed_ddl_resume_verified': True,
             'fresh_source25_first_create_interruption_resume_verified': True,
             'source27_committed_create_before_ledger_interruption_resume_verified': True,
             'new_commercial_tables27_37_empty_without_historical_backfill': 11,
-            'protected37_and_limit38_rejected_before_metadata': True,
-            'native_cli37_plan_replay_and38_protected37_before_connection_passed': True,
+            'new_business_tables38_89_empty_without_historical_backfill': len(new_business_tables),
+            'protected89_and_limit90_rejected_before_metadata': True,
+            'native_cli89_plan_replay_and90_protected89_before_connection_passed': True,
             'additional_drop_statements21_37': 0, 'seed_payloads_executed': False,
             'invoice_payment_rows_created': 0, 'fiscal_services_invoked': False,
             'source_runtime_and_test_pins_revalidated': True, 'private_pins_sha256': pins,

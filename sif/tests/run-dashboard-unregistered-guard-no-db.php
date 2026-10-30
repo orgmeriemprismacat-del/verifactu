@@ -36,6 +36,7 @@ final class DashboardGuardPdo extends PDO
     public int $writes = 0;
     public int $businessReads = 0;
     public bool $invalidRows = false;
+    public array $orphanTables = [];
     public string $currentSchema = 'migration_lab_dashboard_metadata';
     public array $extraConstraintRows = [];
     public array $queries = [];
@@ -109,6 +110,10 @@ final class DashboardGuardPdo extends PDO
         }
         if (preg_match('/^SELECT COUNT\(\*\) FROM sif_/i', ltrim($sql)) === 1) {
             ++$this->businessReads;
+            if (str_contains($sql,'NOT EXISTS')) {
+                foreach($this->orphanTables as$table) if(str_contains($sql,'FROM '.$table.' AS child_row')) return [[],1];
+                return [[],0];
+            }
             return [[], $this->invalidRows ? 1 : 0];
         }
         throw new LogicException('Unexpected read-only query');
@@ -434,13 +439,14 @@ checkDashboard('recovery valid original selected37 context retains legacy no-op'
         ||$guard->inspectRecovery($db,$source,$selected)['review_binding_profile']!=='LEGACY_ZERO_CHECKS')throw new LogicException('Selected37 legacy context differs');
     if($db->writes!==0)throw new LogicException('Selected37 context wrote SQL');
 });
-foreach(['source38','gapped37']as$kind)checkDashboard('recovery '.$kind.' context rejected before metadata',static function()use($fixture,$source,$kind):void{
+foreach(['source90','gapped37']as$kind)checkDashboard('recovery '.$kind.' context rejected before metadata',static function()use($fixture,$source,$kind):void{
     $plan=json_decode(file_get_contents(dirname(__DIR__,2).'/scripts/migration/structure-2026-10-29/sif_dev/pending_baseline.json'),true,512,JSON_THROW_ON_ERROR);
-    $selected=array_slice(array_column($plan['files'],'migration_file'),0,$kind==='source38'?38:37);
+    $selected=array_slice(array_column($plan['files'],'migration_file'),0,$kind==='source90'?88:37);
+    if($kind==='source90')array_push($selected,'2026_10_30_000001_widen_uc090_reviewer_action_code.sql','unknown_ninetieth_source.sql');
     if($kind==='gapped37')$selected[36]=$plan['files'][37]['migration_file'];
     $db=new DashboardGuardPdo($fixture);$caught=null;
     try{(new SifUnregisteredDashboardSchemaGuard())->executionSql($db,$source,$selected);}catch(RuntimeException$error){$caught=$error->getMessage();}
-    if($caught!=='Dashboard25 context is not the qualified original prefix'||$db->queries!==[]||$db->writes!==0)throw new LogicException('Unqualified context reached metadata');
+    if($caught!=='UC010 governance prefix recovery blocked: selected names are not an original bounded prefix'||$db->queries!==[]||$db->writes!==0)throw new LogicException('Unqualified context reached metadata');
 });
 checkDashboard('recovery arbitrary selected context blocked before SQL',static function()use($fixture,$source):void{
     $db=new DashboardGuardPdo($fixture);try{(new SifUnregisteredDashboardSchemaGuard())->executionSql($db,$source,[$source]);throw new LogicException('Arbitrary context accepted');}catch(RuntimeException){}
@@ -488,6 +494,15 @@ checkDashboard('review binding preserves zero-CHECK legacy no-op on replay',stat
     compareDashboardProfileReviews($review,dashboardProfileReview($db),false);
     if($db->writes!==0)throw new LogicException('Legacy replay wrote SQL');
 });
+
+foreach(['sif_panel_notification_target','sif_panel_notification_user_state']as$orphanTable) {
+    checkDashboard('recovery detects existing FK orphan in '.$orphanTable,static function()use($fixture,$source,$orphanTable):void {
+        $db=new DashboardGuardPdo($fixture);$db->orphanTables=[$orphanTable];
+        $caught=null;try{(new SifUnregisteredDashboardSchemaGuard())->executionSql($db,$source);}catch(RuntimeException$error){$caught=$error->getMessage();}
+        if($caught!=='Pre-existing SIF dashboard contains FK orphans: '.$orphanTable)throw new LogicException('Existing FK orphan was not rejected');
+        if($db->writes!==0)throw new LogicException('Orphan check wrote SQL');
+    });
+}
 
 foreach ($failed as $error) fwrite(STDERR, 'FAIL ' . $error . PHP_EOL);
 echo sprintf("RESULT %d PASS / %d FAIL\n", $passed, count($failed));

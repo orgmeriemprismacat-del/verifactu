@@ -17,7 +17,9 @@ import sys
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
 STRUCTURE_REL = Path('scripts/migration/structure-2026-10-29/sif_dev')
-NOTES = HERE / 'execution_effect_review_notes.json'
+NOTES = HERE / 'execution_effect_review_notes_current.json'
+CURRENT_PLAN = 'pending_current.json'
+from prepare_pending_migrations import REVIEWED_EXTENSIONS
 FORMAT = 'PRISMA_SIF_EXECUTION_EFFECT_REVIEW_V1'
 
 
@@ -87,6 +89,41 @@ def prerequisites(record, snapshot, creators):
     return result
 
 
+def reviewed_capacity_extension(existing, record, snapshot, repo):
+    """Inspect only the exact appended source through the existing exporter.
+
+    Original88 exported SQL/manifest remain immutable historical source-only
+    artifacts. This closed extension emits metadata only, never a SQL copy.
+    """
+    name = record['migration_file']
+    if REVIEWED_EXTENSIONS.get(name) != record['sha256'] or record['step'] != 89:
+        raise Stop('UNREVIEWED_CURRENT_EXTENSION')
+    path = repo / record['canonical_path']
+    if path.is_symlink() or repo not in path.resolve().parents:
+        raise Stop('CANONICAL_SOURCE_OUTSIDE_CHECKOUT')
+    raw = path.read_bytes()
+    if sha(raw) != record['sha256']:
+        raise Stop('CANONICAL_SOURCE_CHANGED')
+    sql = raw.decode('utf8')
+    objects = [existing.describe(block, snapshot) for block in existing.ddl_blocks(sql)]
+    if (len(objects) != 1 or objects[0]['kind'] != 'ALTER_TABLE'
+        or objects[0]['table'] != 'uc090_postpayment_reviewer_grant'
+        or objects[0]['declared_columns'] != ['ACTION_CODE']
+        or not objects[0]['contains_modify'] or objects[0]['contains_drop']
+        or record['data_write_targets'] != [] or record['prohibited_in_current_task']):
+        raise Stop('REVIEWED_CAPACITY_EXTENSION_EFFECTS_CHANGED')
+    return {**record,
+        'classification': 'CANONICAL_CAPACITY_EXTENSION_REVIEW_REQUIRED',
+        'application_allowed': False, 'exported_sql': None,
+        'review_reasons': ['EXACT_CAPACITY_MODIFY_REQUIRES_CURRENT_METADATA_AND_PRESERVATION_REVIEW'],
+        'direct_structure_objects': objects, 'literal_prepared_structure_objects': [],
+        'metadata_dependent_structure_change': None,
+        'trigger_definitions_referenced_only': [], 'drop_operations_omitted': 0,
+        'dynamic_ddl_requires_canonical_source_review': False,
+        'exported_sql_sha256': None,
+        'extension_inventory_policy': 'EXACT_FILENAME_AND_SHA_ONLY_NOT_GENERIC_FUTURE_DDL'}
+
+
 def compose(repo, reviewed_plan=None, expected_plan_sha256=None):
     repo = Path(repo).resolve()
     structure_dir = repo / STRUCTURE_REL
@@ -97,23 +134,33 @@ def compose(repo, reviewed_plan=None, expected_plan_sha256=None):
         raise Stop('COMPARISON_BASELINE_NOT_REVIEWED')
     inventory_path = HERE / 'migration_ledger_gap_2026_10_28.json'
     inventory = json.loads(inventory_path.read_text())
-    expected_names = sorted(inventory['applied_ledger_filenames'] + inventory['pending_unregistered_filenames'])
+    expected_names = sorted(inventory['applied_ledger_filenames'] + inventory['pending_unregistered_filenames'] + list(REVIEWED_EXTENSIONS))
     canonical_paths = sorted((repo / 'sif/database/migrations').glob('*.sql'))
     if len(expected_names) != len(set(expected_names)) or [x.name for x in canonical_paths] != expected_names:
         raise Stop('CANONICAL_FILE_INVENTORY_CHANGED')
     if any(x.is_symlink() or not x.is_file() for x in canonical_paths):
         raise Stop('CANONICAL_SOURCE_OUTSIDE_CHECKOUT')
+    current_path = structure_dir / CURRENT_PLAN
+    current_raw = current_path.read_bytes()
+    current = json.loads(current_raw)
+    if (current != json.loads((REPO / STRUCTURE_REL / CURRENT_PLAN).read_bytes())
+        or current['files'][:88] != baseline['files']
+        or current['pending_migration_count'] != 89
+        or current['source_applied_count'] != baseline['source_applied_count']
+        or current['source_sif_sha256'] != baseline['source_sif_sha256']
+        or current['application_allowed'] is not False):
+        raise Stop('CURRENT_PLAN_NOT_REVIEWED_APPEND')
     if reviewed_plan is None:
         if expected_plan_sha256 is not None:
             raise Stop('EXPECTED_PLAN_SHA_REQUIRES_EXPLICIT_PLAN')
-        reviewed_raw = baseline_raw
+        reviewed_raw = current_raw
     else:
         reviewed_raw = Path(reviewed_plan).read_bytes()
         if not isinstance(expected_plan_sha256, str) or sha(reviewed_raw) != expected_plan_sha256:
             raise Stop('REVIEWED_PLAN_SHA_MISMATCH')
     reviewed = json.loads(reviewed_raw)
-    if reviewed != baseline:
-        raise Stop('REVIEWED_PLAN_DIFFERS_FROM_VERSIONED_BASELINE')
+    if reviewed != current:
+        raise Stop('REVIEWED_PLAN_DIFFERS_FROM_VERSIONED_CURRENT_PLAN')
     existing = exporter(repo)
     generated = existing.export(repo)
     generated_manifest = generated['structure_manifest.json']
@@ -127,11 +174,12 @@ def compose(repo, reviewed_plan=None, expected_plan_sha256=None):
         raise Stop('COMPARISON_SNAPSHOT_NOT_REVIEWED')
     if snapshot['source_sha256'] != manifest['source_snapshot_sha256']:
         raise Stop('SNAPSHOT_SOURCE_PIN_CHANGED')
-    records = manifest['files']
+    records = manifest['files'] + [reviewed_capacity_extension(existing, current['files'][-1], snapshot, repo)]
     names = [x['migration_file'] for x in records]
-    if (len(records) != 88 or names != sorted(set(names)) or
+    if (len(records) != 89 or names != sorted(set(names)) or
             [x['step'] for x in records] != list(range(1, len(records) + 1)) or
-            manifest['source_snapshot_sha256'] != reviewed['source_sif_sha256']):
+            manifest['source_snapshot_sha256'] != reviewed['source_sif_sha256']
+            or names != [record['migration_file'] for record in current['files']]):
         raise Stop('SOURCE_ORDER_OR_SNAPSHOT_CHANGED')
     notes_path = repo / NOTES.relative_to(REPO)
     notes_raw = notes_path.read_bytes()
@@ -176,16 +224,16 @@ def compose(repo, reviewed_plan=None, expected_plan_sha256=None):
         for owner in owners:
             owner['evidence'] = [refs[key] for key in owner['evidence']]
             owner['execution_authority_granted'] = False
-        blockers = ['CANONICAL_EXECUTION_COORDINATION_NOT_IMPLEMENTED',
-                    'FULL_FILE_RECOVERY_REQUIRES_OWNER_REVIEW']
+        blockers = ['OFFLINE_SOURCE_INVENTORY_IS_NOT_EXECUTION_AUTHORITY',
+                    'COMPLETE_CURRENT_FILE_QUALIFICATION_REQUIRED']
         if record['drop_operations_omitted']:
-            blockers.append('DROP_PROHIBITED_BY_CURRENT_TASK')
+            blockers.append('SOURCE_DROP_REQUIRES_EXACT_AUTHORIZATION_OR_QUALIFIED_DERIVATION')
         if record['data_write_targets']:
             blockers.append('PERSISTENT_DATA_EFFECT_REQUIRES_SPECIFIC_SCOPE_REVIEW')
         if record['dynamic_ddl_requires_canonical_source_review']:
             blockers.append('DYNAMIC_DDL_REQUIRES_METADATA_DEPENDENT_REVIEW')
         if record['existing_create_names'] or record['already_present_added_columns']:
-            blockers.append('PREEXISTING_OBJECT_EQUIVALENCE_NOT_ESTABLISHED')
+            blockers.append('CURRENT_TARGET_PREEXISTING_OBJECT_EQUIVALENCE_NOT_CHECKED')
         if not owners:
             blockers.append('FUNCTIONAL_OWNER_NOT_ACCREDITED')
         row = {
@@ -215,12 +263,15 @@ def compose(repo, reviewed_plan=None, expected_plan_sha256=None):
             'file_specific_review': special.get('review', []),
             'file_specific_evidence': local_refs,
             'partial_failure_recovery': {
-                'status': 'REQUIRES_REVIEW_NOT_AUTOMATIC_REPLAY',
+                'status': 'CURRENT_TARGET_REVIEW_REQUIRED_NO_REPLAY_BY_OFFLINE_COMPOSER',
+                'scope': 'THIS_OFFLINE_COMPOSER_NOT_CANONICAL_NATIVE_TEST_RESULTS',
                 'steps': list(notes['common_recovery']),
                 'evidence': [refs['runner_full_file'], refs['guard_interruption']],
                 'rollback_or_replay_proven': False,
             },
-            'blockers': blockers, 'application_allowed': False,
+            'blockers': blockers,
+            'blocker_scope': 'UNINSPECTED_CURRENT_TARGET_PREREQUISITES_NOT_IMPLEMENTATION_GAPS',
+            'application_allowed': False,
             'ledger_adoption_allowed': False, 'semantic_effects_approved': False,
         }
         rows.append(row)
@@ -230,10 +281,14 @@ def compose(repo, reviewed_plan=None, expected_plan_sha256=None):
         raise Stop('FIRST_PENDING_DROP_BASELINE_CHANGED')
     return {
         'format': FORMAT, 'mode': 'OFFLINE_SOURCE_REVIEW_ONLY',
+        'original_pending_files': 88, 'reviewed_capacity_extension_step': 89,
+        'original_88_exports_preserved': True,
+        'offline_composer_does_not_execute_or_supply_native_results': True,
         'application_allowed': False, 'ledger_adoption_allowed': False,
         'source_file_coverage_complete': True, 'semantic_effects_approved': False,
         'complete_execution_dependency_graph_established': False,
         'partial_failure_recovery_proven': False,
+        'partial_failure_recovery_proven_scope': 'THIS_OFFLINE_COMPOSER_ONLY_NOT_CANONICAL_NATIVE_TEST_RESULTS',
         'full_package_certified_complete': False, 'no_connections_made': True,
         'canonical_files': len(rows), 'snapshot_ledger_rows': reviewed['source_applied_count'],
         'all_canonical_source_files_checked': len(canonical_paths),
@@ -244,27 +299,39 @@ def compose(repo, reviewed_plan=None, expected_plan_sha256=None):
         'input_sha256': {'reviewed_plan': sha(reviewed_raw), 'versioned_structure_manifest': sha(manifest_path.read_bytes()),
                          'snapshot_structure': sha(snapshot_path.read_bytes()), 'review_notes': sha(notes_raw),
                          'existing_ledger_name_inventory': sha(inventory_path.read_bytes()),
-                         'existing_exporter': sha((REPO / STRUCTURE_REL / 'export_structure_sources.py').read_bytes())},
+                         'existing_exporter': sha((REPO / STRUCTURE_REL / 'export_structure_sources.py').read_bytes()),
+                         'versioned_current_plan': sha(current_raw),
+                         'immutable_original_baseline': sha(baseline_raw),
+                         'reviewed_extension_inventory_source': sha((HERE / 'prepare_pending_migrations.py').read_bytes())},
         'summary': {'files_with_drop': sum(bool(x['effects_from_existing_inventory']['drop_operations']) for x in rows),
                     'files_with_persistent_data_writes': sum(bool(x['effects_from_existing_inventory']['persistent_data_write_targets']) for x in rows),
                     'files_with_trigger_definitions': sum(bool(x['effects_from_existing_inventory']['trigger_definitions']) for x in rows),
                     'files_with_dynamic_ddl': sum(bool(x['effects_from_existing_inventory']['dynamic_ddl']) for x in rows),
                     'files_without_accredited_review_routing': sum(x['review_owner_routing'][0].get('status') == 'UNKNOWN' for x in rows)},
         'current_authorized_canonical_prefix': 0,
+        'current_authorized_canonical_prefix_scope': 'REAL_ENVIRONMENT_APPLICATION_NOT_LAB_QUALIFICATION',
         'bounded_recovery_mode': {
             'canonical_runner_method': 'MigrationRunner::migrateStructurePrefix',
-            'maximum_supported_initial_prefix': 37,
+            'maximum_supported_initial_prefix': 89,
             'maximum_without_trigger_replacement': 14,
-            'scope': 'FIRST_THIRTY_SEVEN_LAB_ONLY_EMPTY_GOVERNANCE_PREFIX',
+            'scope': 'FIRST_EIGHTY_NINE_LAB_ONLY_EMPTY_GOVERNANCE_PREFIX',
             'prefix_above14_isolated_lab_only': True,
             'source_evidence': [refs['bounded_prefix_executor'], refs['first_block_recovery_contract'],
                                 refs['additive_prefix_recovery_contract'], refs['technical_identity_backfill_contract'],
-                                refs['governance_prefix_recovery_contract'], refs['dashboard_prefix_recovery_contract']],
+                                refs['governance_prefix_recovery_contract'], refs['dashboard_prefix_recovery_contract'],
+                                refs['check_transition_recovery_contract'], refs['intermediate_prefix_recovery_contract'],
+                                refs['remaining_prefix_recovery_contract'], refs['capacity_repair_contract']],
             'ordinary_source_effects_and_prohibitions_unchanged': True,
-            'current_target_qualified': False, 'all_pending_files_supported': False,
+            'current_target_qualified': False, 'all_pending_files_supported': True,
+            'technical_qualification_is_not_business_or_import_authority': True,
+            'check_transition_decision': 'EXEC-MIGRACIO-TRANSICIONS-CHECK-LAB-2026-10-30-20',
+            'approved_check_replacement_steps': [38,78,80,84,85,86,87],
+            'approved_check_names': ['chk_withdrawn_auth_state','chk_uc090_review_action'],
+            'drop_table_or_truncate_allowed': False,
             'application_allowed': False},
         'first_execution_blocker': {'migration_file': first['migration_file'],
-                                    'reason': 'FIRST_PENDING_FILE_CONTAINS_PROHIBITED_DROP_CHECK',
+                                    'reason': 'CURRENT_TARGET_NOT_INSPECTED_OR_AUTHORIZED_BY_OFFLINE_MATRIX',
+                                    'raw_first_source_contains_drop_check': True,
                                     'source': first['canonical_full_file']},
         'general_evidence': refs, 'files': rows,
     }
@@ -273,19 +340,20 @@ def compose(repo, reviewed_plan=None, expected_plan_sha256=None):
 def markdown(report):
     summary = report['summary']
     lines = ['# Matriu executiva SIF: fonts pendents i revisió per fitxer', '',
-             'Inventari offline de 88 fitxers, sense connexió, execució, seeds o ledger. '
-             'Reutilitza el manifest estructural existent; no és un executor ni una nova anàlisi SQL.', '',
+             f"Inventari offline de {report['canonical_files']} fitxers:88 originals i una ampliació de capacitat versionada. "
+             'Sense connexió, execució, seeds o ledger. Reutilitza el manifest estructural original i el seu inspector; '
+             'no exporta un SQL alternatiu del89.', '',
              f"Snapshot inicial: {report['snapshot_tables']} taules i {report['snapshot_ledger_rows']} migracions al ledger. "
              f"Fitxers amb DROP: {summary['files_with_drop']}; DML persistent: {summary['files_with_persistent_data_writes']}; "
              f"triggers: {summary['files_with_trigger_definitions']}; DDL dinàmic: {summary['files_with_dynamic_ddl']}. "
              f"Routing de revisió encara no acreditat per a {summary['files_without_accredited_review_routing']} fitxers.", '',
-             '**Prefix canònic original autoritzat: 0.** El primer pendent conté DROP CHECK. '
-             'No es pot saltar ni registrar-ne només fragments. La modalitat acotada del mateix runner '
-             'suporta els primers37 en laboratori: governança buida, additius i backfill tècnic d’identitats; '
-             '15/16/18 només substitucions dels cinc triggers autoritzats per EXEC17, sense DROP CHECK/TABLE o UPDATE de declaracions. '
-             '21 crea traces immutables sense DROP;22–24/26 són additius,25 pot ser no-op amb vuit CHECKs encara diferits al88;27–37 són onze CREATE comercials sense backfill. '
-             'Per sobre de14 el destí és exclusivament un laboratori aïllat. No acredita el destí actual ni els51 restants. '
-             'El conjunt continua sense autorització d’aplicació real.', '',
+             '**Aplicació real autoritzada per aquest inventari: cap.** El mateix MigrationRunner implementa '
+             'la qualificació tècnica1–89; per sobre14 només laboratoris aïllats, amb fonts i ledger canònics. '
+             'EXEC17 limita les substitucions de cinc triggers; EXEC20 limita set substitucions de dos CHECK. '
+             'Els efectes literals dels88 SQL originals continuen inventariats sense reclassificar-los. '
+             'El25 pot conservar el dashboard legacy sense CHECK; el88 exigeix el resultat exacte dels vuit CHECK. '
+             'El89 amplia ACTION_CODE de30 a64 sense concedir permisos o executar serveis UC090. '
+             'Aquest compositor no executa les proves natives ni acredita el destí actual.', '',
              'Presència inicial no acredita equivalència física, dependències completes o represa. '
              'El propietari funcional UNKNOWN requereix acreditació; el routing documentat tampoc autoritza aplicar.', '',
              '| Pas | Font canònica completa | Efectes inventariats | Routing acreditat | DDL prèviament declarat |',
@@ -309,7 +377,7 @@ def markdown(report):
               'Després d’un error: conservar el diagnòstic privat; aturar el procés; capturar estat de lectura '
               'de tots els objectes/dades del fitxer i ledger; revisar amb el propietari. '
               'No repetir DROP/UPDATE/CREATE, reparar dades o marcar aplicat manualment. '
-              'La recuperació de tots 88 fitxers encara no s’ha assajat.', '',
+              'Les proves natives de recuperació tenen evidències separades; aquest inventari no les executa ni les acredita.', '',
               '## Casos que exigeixen una revisió específica', '']
     for row in report['files']:
         if row['file_specific_review']:

@@ -253,14 +253,25 @@ try {
             rmdir($root);
         }
     });
-    $test('the published existing 146-file plan remains source compatible', static function (): void {
+    $test('the historical146-file plan cannot authorize the current147-file inventory', static function (): void {
         $root = dirname(__DIR__, 2);
         $file = $root . '/documentacio/05-proves-i-evidencies/migracions-4bd-2026-10-29/sif-pending-reviewed-2026-10-29.json';
         $reviewed = json_decode((string) file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
+        try {
+            (new StructureMigrationPlan(new MigrationRunner(dirname(__DIR__) . '/database')))->fromReviewedPlan($reviewed);
+            throw new LogicException('A historical plan cannot adopt a new canonical file');
+        } catch (RuntimeException $error) {
+            Assert::same('REVIEWED_SIF_PLAN_CANONICAL_INVENTORY_DRIFT', $error->getMessage());
+        }
+    });
+    $test('the regenerated current147-file plan preserves58baseline and89pending sources', static function (): void {
+        $root = dirname(__DIR__, 2);
+        $file = $root . '/scripts/migration/structure-2026-10-29/sif_dev/pending_current.json';
+        $reviewed = json_decode((string) file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
         $result = (new StructureMigrationPlan(new MigrationRunner(dirname(__DIR__) . '/database')))->fromReviewedPlan($reviewed);
         Assert::same(58, $result['source_applied_count']);
-        Assert::same(88, $result['pending_count']);
-        Assert::same(146, count($result['canonical_files_sha256']));
+        Assert::same(89, $result['pending_count']);
+        Assert::same(147, count($result['canonical_files_sha256']));
         Assert::same(false, $result['application_allowed']);
     });
 } finally {

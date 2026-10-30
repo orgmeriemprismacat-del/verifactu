@@ -3860,3 +3860,13 @@ Lab-only per sobre14, sense SQL real/seeds/ledger manual/efectes fiscals/merge.
 Continuació tècnica de l’encàrrec vigent: onze CREATE27–37, mateix runner i
 ledger, només laboratori. No amplia les excepcions de DROP;38 resta barrera.
 [Abast, contractes i límits](EXEC-MIGRACIO-CREACIONS-COMERCIALS-LAB-2026-10-29-19.md).
+
+
+## 2026-10-30 · EXEC-MIGRACIO-TRANSICIONS-CHECK-LAB-2026-10-30-20
+
+Resposta expressa «doncs aplica i continua» a l’explicació de les substitucions.
+[Excepció limitada: set substitucions sobre dos CHECK, només laboratoris aïllats](EXEC-MIGRACIO-TRANSICIONS-CHECK-LAB-2026-10-30-20.md).
+SUPERADA PARCIALMENT la prohibició de DROP només per aquests dos noms i passos.
+No autoritza SQL a DEV/producció, altres DROP/TRUNCATE, seeds, ledger manual,
+permisos nous, circuits fiscals, cobrament, desplegament o merge.
+Continua la preparació dels passos pendents i les correccions de contracte UC090.

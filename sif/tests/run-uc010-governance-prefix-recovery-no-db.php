@@ -294,7 +294,10 @@ function govTransitionFixture(int$registered,int$partial=0,int$contextSize=20):a
     $f['tables']['backup_restore_evidence']=['TABLE_TYPE'=>'BASE TABLE','ENGINE'=>'InnoDB','TABLE_COLLATION'=>'utf8mb4_unicode_ci'];
     foreach($extra as$table=>$fields)foreach($fields as$name=>$spec)$f['columns'][$table][$name]=govPureColumn($name,...$spec);
     $f['schema']='migration_lab_pure_governance';$f['ledger']=[];$pending=array_column($baseline['files'],'migration_file');
+    // The additive147th source is pending89, never a59th snapshot baseline row.
+    if(is_file($source.'2026_10_30_000001_widen_uc090_reviewer_action_code.sql'))$pending[]='2026_10_30_000001_widen_uc090_reviewer_action_code.sql';
     foreach(glob($source.'*.sql')as$file)if(!in_array(basename($file),$pending,true))$f['ledger'][]=['MIGRATION_FILE'=>basename($file),'SHA256'=>hash_file('sha256',$file)];
+    if(count($f['ledger'])!==58)throw new LogicException('Synthetic original baseline must contain exactly58 records');
     foreach(array_slice($selected,0,$registered)as$name)$f['ledger'][]=['MIGRATION_FILE'=>$name,'SHA256'=>hash_file('sha256',$source.$name)];
     foreach(govTransitionDefinitions()as$step=>$defs)if($step<=$registered)foreach(array_keys($defs)as$i)govTransitionPut($f,$step,$i);
     if($partial>0)for($i=0;$i<$partial;$i++)govTransitionPut($f,$registered+1,$i);
@@ -416,9 +419,14 @@ foreach(['future-absent','first21partial','registered21','unknown','missing','no
         ++$passed;echo'PASS audit qualifier '.$kind."\n";
     }catch(Throwable$error){$failed[]='audit qualifier '.$kind.': '.$error->getMessage();}
 }
-foreach(['exact37','exact26','exact21','gap','empty','too-long']as$kind){
+foreach(['exact89','exact37','exact26','exact21','gap','empty','too-long']as$kind){
     try{$names=array_column(array_slice($baseline['files'],0,$kind==='exact21'?21:(in_array($kind,['too-long','exact37'],true)?37:26)),'migration_file');
-        if($kind==='gap')array_shift($names);if($kind==='empty')$names=[];if($kind==='too-long')$names[]=$baseline['files'][37]['migration_file'];
+        if($kind==='gap')array_shift($names);if($kind==='empty')$names=[];
+        if(in_array($kind,['exact89','too-long'],true)){
+            $names=array_column($baseline['files'],'migration_file');
+            $names[]='2026_10_30_000001_widen_uc090_reviewer_action_code.sql';
+            if($kind==='too-long')$names[]='unknown_ninetieth_source.sql';
+        }
         $caught=null;try{Guard::assertOriginalSelectedPrefix($names);}catch(RuntimeException$error){$caught=$error->getMessage();}
         if(in_array($kind,['gap','empty','too-long'],true)!==($caught!==null))throw new LogicException('Wrong pure original-prefix validation outcome');
         ++$passed;echo'PASS canonical original-prefix validator '.$kind."\n";

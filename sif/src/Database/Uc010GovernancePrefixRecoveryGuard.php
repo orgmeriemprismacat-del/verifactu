@@ -57,6 +57,58 @@ final class Uc010GovernancePrefixRecoveryGuard
         '2026_10_12_000010_add_redsys_intent_revocation.sql',
         '2026_10_12_000011_add_payment_link_source_block.sql',
         '2026_10_12_000012_add_withdrawn_course_debt_authorization.sql',
+        '2026_10_12_000013_withdrawn_debt_restricted_pay_link.sql',
+        '2026_10_12_000014_add_withdrawn_debt_link_cancellation.sql',
+        '2026_10_12_000015_group_school_payer_assumption.sql',
+        '2026_10_12_000016_group_school_administrative_evidence.sql',
+        '2026_10_14_000000_prepare_web_invoice_relation_outbox.sql',
+        '2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql',
+        '2026_10_14_000001_add_redsys_signed_callback_evidence.sql',
+        '2026_10_14_000001_add_web_invoice_relation_outbox.sql',
+        '2026_10_16_000001_add_verified_course_intent_retirement.sql',
+        '2026_10_16_000044_add_fact_relation_maintenance_commands.sql',
+        '2026_10_16_000047_add_legacy_summary_projection_journal.sql',
+        '2026_10_16_000048_add_legacy_summary_revisions.sql',
+        '2026_10_16_000116_add_discount_evidence_review_work.sql',
+        '2026_10_17_000020_uc020b_operation_request_grant.sql',
+        '2026_10_23_000001_uc023_independent_attested_receipt.sql',
+        '2026_10_23_000002_uc023_human_bank_review.sql',
+        '2026_10_24_000001_uc023_fiscal_approval.sql',
+        '2026_10_24_000090_uc090_late_discount_customer_choice.sql',
+        '2026_10_26_000001_add_atomic_incident_commands.sql',
+        '2026_10_26_000001_scope_usoc_course_change_fund_transfers.sql',
+        '2026_10_26_000002_uc087_academic_participant_capacity.sql',
+        '2026_10_26_000090_uc090_postpay_commercial_approval.sql',
+        '2026_10_26_000091_uc090_postpay_coverage.sql',
+        '2026_10_26_000092_uc090_canonical_outcome.sql',
+        '2026_10_27_000001_add_legacy_reconciliation_commands.sql',
+        '2026_10_27_000001_add_recipient_scoped_checkout.sql',
+        '2026_10_27_000080_external_fiscal_document_grants.sql',
+        '2026_10_27_000093_uc090_postpayment_request.sql',
+        '2026_10_27_000094_uc090_grant_intake_link.sql',
+        '2026_10_27_000095_uc090_commercial_authorities.sql',
+        '2026_10_27_000096_uc090_approved_price.sql',
+        '2026_10_27_000097_uc090_private_review.sql',
+        '2026_10_27_000098_uc090_price_authority.sql',
+        '2026_10_27_000099_uc090_postpayment_private_proof.sql',
+        '2026_10_27_000100_uc090_notification_outbox.sql',
+        '2026_10_27_000101_uc090_delivery_ack.sql',
+        '2026_10_27_000102_uc090_payer_consent.sql',
+        '2026_10_27_000103_uc090_independent_refund.sql',
+        '2026_10_27_000104_uc090_refund_review_grant.sql',
+        '2026_10_28_000035_add_fiscal_audit_grants.sql',
+        '2026_10_28_000105_uc090_notification_recovery_grant.sql',
+        '2026_10_28_000106_uc090_family_contract_scope.sql',
+        '2026_10_28_000107_uc090_family_fiscal_allocation.sql',
+        '2026_10_28_000108_uc090_family_payer_allocation.sql',
+        '2026_10_28_000109_uc090_family_payer_lot_reservation.sql',
+        '2026_10_28_000110_uc090_family_payer_consent.sql',
+        '2026_10_28_000111_uc090_family_credit_settlement.sql',
+        '2026_10_28_000112_uc090_family_refund_attestation.sql',
+        '2026_10_28_000113_uc090_family_notification_contact.sql',
+        '2026_10_28_000114_uc090_family_notification_reconciliation.sql',
+        '2026_10_29_000001_reconcile_existing_dashboard_checks.sql',
+        '2026_10_30_000001_widen_uc090_reviewer_action_code.sql',
     ];
     private const BASE_SOURCES = [
         '2026_10_04_000001_harden_uc010_version_governance.sql'=>'600454d266ef322ee8b8f36e71a800c45d519e3d6e4ac39ca48d1859ad8c8b92',
@@ -199,7 +251,7 @@ final class Uc010GovernancePrefixRecoveryGuard
 
     private function selected(array $names): void
     {
-        $this->need(array_is_list($names)&&count($names)>=1&&count($names)<=37
+        $this->need(array_is_list($names)&&count($names)>=1&&count($names)<=89
             &&$names===array_slice(self::ORIGINAL_PREFIX,0,count($names)),
             'selected names are not an original bounded prefix');
     }
@@ -285,7 +337,16 @@ final class Uc010GovernancePrefixRecoveryGuard
             'original transition baseline changed');
         $plan=json_decode($raw,true,512,JSON_THROW_ON_ERROR);
         $pending=array_column($plan['files'],'migration_file');
-        $this->need(count($pending)===88&&array_slice($pending,0,count($selected))===$selected,
+        $this->need(count($pending)===88,'original transition baseline count changed');
+        $extension='2026_10_30_000001_widen_uc090_reviewer_action_code.sql';
+        $extensionPath=dirname(__DIR__,2).'/database/migrations/'.$extension;
+        $hasExtension=is_file($extensionPath);
+        if($hasExtension) {
+            $this->need(!is_link($extensionPath)&&hash_equals('e40fe65af1e689937f9ccf2dd93c77e8c92b82680276163fe5b6937564de7089',
+                (string)hash_file('sha256',$extensionPath)),'reviewed capacity extension changed');
+            $pending[]=$extension;
+        }
+        $this->need(array_slice($pending,0,count($selected))===$selected,
             'transition selection differs from original plan');
         $canonical=[];$files=glob(dirname(__DIR__,2).'/database/migrations/*.sql')?:[];
         sort($files,SORT_STRING);
@@ -294,7 +355,7 @@ final class Uc010GovernancePrefixRecoveryGuard
             $hash=hash_file('sha256',$file);$this->need(is_string($hash),'canonical source unreadable');
             $canonical[basename($file)]=$hash;
         }
-        $this->need(count($canonical)===146,'canonical transition inventory changed');
+        $this->need(count($canonical)===($hasExtension?147:146),'canonical transition inventory changed');
         foreach ($plan['files'] as $item) $this->need(($canonical[$item['migration_file']]??null)===$item['sha256'],
             'pending canonical transition source changed');
         $baseline=array_diff_key($canonical,array_flip($pending));

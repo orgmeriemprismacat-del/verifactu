@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Prepare the FULL 88-file SIF migration phase from canonical repository sources.
+"""Prepare the reviewed SIF migration phase from canonical repository sources.
+
+The original snapshot has 58 registered / 88 pending sources. The single
+reviewed capacity extension is accepted only at its exact filename and SHA;
+other inventory changes still require a new review.
 
 No database connectivity, no DDL execution, no ledger writes, no fiscal data.
 The existing MigrationRunner and canonical SQL under sif/database/migrations
@@ -18,8 +22,37 @@ from sif_snapshot import matches_snapshot, sha256
 
 EXPECTED_BASELINE = Path(__file__).resolve().parents[1] / "source_snapshots_2026_10_29.json"
 
+# The source snapshot/ledger and the original 146 SQL are not rewritten when
+# adding this ordinary, versioned capacity repair. This is an inventory pin,
+# never permission to execute a migration or substitute a recorded SHA.
+REVIEWED_EXTENSIONS = {
+    "2026_10_30_000001_widen_uc090_reviewer_action_code.sql":
+        "e40fe65af1e689937f9ccf2dd93c77e8c92b82680276163fe5b6937564de7089",
+}
+
 class Stop(Exception):
     pass
+
+def validate_reviewed_inventory(checkout, report, original_pending):
+    """Retain the snapshot gate while admitting one content-pinned append.
+
+    Both the original146 checkout and its exact147 extension remain useful
+    for reproducing historical reports. No caller-supplied allowlist, source
+    count adjustment, ledger edit or generic future migration is accepted.
+    """
+    names = {record["name"] for record in report["pending"]}
+    original = set(original_pending)
+    appended = names - original
+    if (report["applied_count"] != 58
+        or not original.issubset(names)
+        or not appended.issubset(REVIEWED_EXTENSIONS)
+        or report["canonical_count"] != 146 + len(appended)):
+        raise Stop("Unexpected migration inventory drift: new review required")
+    source_dir = Path(checkout) / "sif/database/migrations"
+    for name in appended:
+        path = source_dir / name
+        if not path.is_file() or sha256(path) != REVIEWED_EXTENSIONS[name]:
+            raise Stop("Reviewed migration extension SHA256 drift: " + name)
 
 def prepare(checkout, sif_zip, report_path, *, strict_baseline=True):
     baseline = json.loads(EXPECTED_BASELINE.read_text())
@@ -31,11 +64,8 @@ def prepare(checkout, sif_zip, report_path, *, strict_baseline=True):
     if len(names)!=len(set(names)):
         raise Stop("Duplicate pending migration filenames")
     expected=json.loads((Path(__file__).with_name("migration_ledger_gap_2026_10_28.json")).read_text())
-    if strict_baseline and (
-      report["applied_count"] != 58 or report["canonical_count"] != 146
-      or set(names) != set(expected["pending_unregistered_filenames"])
-    ):
-        raise Stop("Unexpected migration inventory drift: new review required")
+    if strict_baseline:
+        validate_reviewed_inventory(checkout, report, expected["pending_unregistered_filenames"])
     source_dir=checkout/"sif/database/migrations"
     if not report["canonical_course_change_event"]:
         raise Stop("Canonical course_change_event schema is absent/unknown")

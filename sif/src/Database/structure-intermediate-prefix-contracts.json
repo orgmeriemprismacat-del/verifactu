@@ -1,0 +1,5118 @@
+{
+  "format": "PRISMA_SIF_INTERMEDIATE_CREATE_CONTRACTS_V1",
+  "mysql_capture_version": "8.0.40",
+  "sources": {
+    "2026_10_12_000012_add_withdrawn_course_debt_authorization.sql": "1074b0d1384f557ac36f01fc990f3026c82bcb4c2fc707370ebfc56e186ae3b2",
+    "2026_10_12_000014_add_withdrawn_debt_link_cancellation.sql": "8282dc48660d9a0dd30ccc10b83b573fccb839044c8cd32103b0edb48b95c71a",
+    "2026_10_12_000015_group_school_payer_assumption.sql": "3fa0c8ab963964e09942dc92c154bb6313a38136bb308c9fe90f3471ad51c134",
+    "2026_10_12_000016_group_school_administrative_evidence.sql": "e4d6adc36463e959ff609aacd3e51fcb29aba8877d0c93be2feff49730efb25c",
+    "2026_10_14_000000_prepare_web_invoice_relation_outbox.sql": "671c4198def551559ed5dc1efc96020ee4fe995a0689230cee524fa332bdacaf",
+    "2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql": "75ee89b2ccf9922dcd5f4aef95278deb448e5200c2efd4a506ec948c8e95060d",
+    "2026_10_14_000001_add_redsys_signed_callback_evidence.sql": "25613904686e931d5f011514e6f39a5c746c573f5fc783c7ccefd542b0b4c7ba",
+    "2026_10_14_000001_add_web_invoice_relation_outbox.sql": "69de262736a672fb95456355d29c20b7d51aaf96246bdc71c03dc759d9ccec15",
+    "2026_10_16_000001_add_verified_course_intent_retirement.sql": "d27fca7aca3aa3cdae1e47a0d7f1462af9d21cebbed6dacaf287efdeb5c19736",
+    "2026_10_16_000044_add_fact_relation_maintenance_commands.sql": "0a1eba63fadd2ba18c8b103e668d1609c935c19f2fe546c4fbc269775f0b229c",
+    "2026_10_16_000047_add_legacy_summary_projection_journal.sql": "acb4c895f676cc0ef10204b270ebb395b598fc3d39fdf1deb991effad9626c3c",
+    "2026_10_16_000048_add_legacy_summary_revisions.sql": "7993d4f7c8b444bd63549b0b5ef7a156a4faa033682677d32800e17a064a543d",
+    "2026_10_16_000116_add_discount_evidence_review_work.sql": "c8789910768a23633a0a472162da4ef17e4a21d0fdfe2d4d7fb7edf2f9b0c325",
+    "2026_10_17_000020_uc020b_operation_request_grant.sql": "0320088c78f31409e4c119e89b19c33c499cfdef23592902028e6bb94b5ac38f",
+    "2026_10_23_000001_uc023_independent_attested_receipt.sql": "2debf5da91f55b1286646effd7372692bbb4bc4a636f0b689eb3b10c3f3de8a5",
+    "2026_10_23_000002_uc023_human_bank_review.sql": "f01ddc33e2084a11dd40c09403d72ab52c8d725f314812eceef231b39dc60e86",
+    "2026_10_24_000001_uc023_fiscal_approval.sql": "3ab11af5e2de2c9d21cf986b51f0d35b5898912b2cfbafa58dd1b3b1a2ed7fb0",
+    "2026_10_24_000090_uc090_late_discount_customer_choice.sql": "22ed89076cd33e48ace8e9fb672f4dbc597ad534ac5e53385447cbe5f72eb103",
+    "2026_10_26_000001_add_atomic_incident_commands.sql": "33ec36283362bef77788ec7e574b497291043d9d83611f12f78049e2f6f410a5"
+  },
+  "steps": {
+    "37": {
+      "withdrawn_course_debt_authorization": {
+        "checks": [
+          {
+            "CONSTRAINT_NAME": "chk_withdrawn_auth_amount",
+            "ENFORCED": "YES",
+            "CHECK_CLAUSE": "(`AMOUNT` > 0)"
+          },
+          {
+            "CONSTRAINT_NAME": "chk_withdrawn_auth_state",
+            "ENFORCED": "YES",
+            "CHECK_CLAUSE": "(`STATE` in (_utf8mb4\\'PREPARED_NOT_PAYABLE\\',_utf8mb4\\'CANCELLED\\',_utf8mb4\\'REVIEW_REQUIRED\\'))"
+          }
+        ],
+        "collation": "utf8mb4_unicode_ci",
+        "columns": {
+          "UUID_AUTH": {
+            "COLUMN_NAME": "UUID_AUTH",
+            "COLUMN_TYPE": "char(36)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 1
+          },
+          "ID_INSC": {
+            "COLUMN_NAME": "ID_INSC",
+            "COLUMN_TYPE": "bigint",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 2
+          },
+          "IDPAG": {
+            "COLUMN_NAME": "IDPAG",
+            "COLUMN_TYPE": "int",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 3
+          },
+          "UUID_FACTURA": {
+            "COLUMN_NAME": "UUID_FACTURA",
+            "COLUMN_TYPE": "char(36)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 4
+          },
+          "AMOUNT": {
+            "COLUMN_NAME": "AMOUNT",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 5
+          },
+          "SNAPSHOT_SHA256": {
+            "COLUMN_NAME": "SNAPSHOT_SHA256",
+            "COLUMN_TYPE": "char(64)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 6
+          },
+          "STATE": {
+            "COLUMN_NAME": "STATE",
+            "COLUMN_TYPE": "varchar(40)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "PREPARED_NOT_PAYABLE",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 7
+          },
+          "ACTOR_ID": {
+            "COLUMN_NAME": "ACTOR_ID",
+            "COLUMN_TYPE": "varchar(120)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 8
+          },
+          "CREATED_AT": {
+            "COLUMN_NAME": "CREATED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 9
+          },
+          "UPDATED_AT": {
+            "COLUMN_NAME": "UPDATED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "EXTRA": "DEFAULT_GENERATED on update CURRENT_TIMESTAMP(6)",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 10
+          },
+          "ACTIVE_ID_INSC": {
+            "COLUMN_NAME": "ACTIVE_ID_INSC",
+            "COLUMN_TYPE": "bigint",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "STORED GENERATED",
+            "GENERATION_EXPRESSION": "(case when (`STATE` = _utf8mb4\\'PREPARED_NOT_PAYABLE\\') then `ID_INSC` else NULL end)",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 11
+          }
+        },
+        "comment": "",
+        "create_options": "",
+        "engine": "InnoDB",
+        "foreign": [
+          {
+            "CONSTRAINT_NAME": "fk_withdrawn_auth_invoice",
+            "COLUMN_NAME": "UUID_FACTURA",
+            "ORDINAL_POSITION": 1,
+            "POSITION_IN_UNIQUE_CONSTRAINT": 1,
+            "REFERENCED_TABLE_NAME": "factura",
+            "REFERENCED_COLUMN_NAME": "UUID_FACTURA",
+            "SAME_SCHEMA": 1,
+            "UPDATE_RULE": "NO ACTION",
+            "DELETE_RULE": "NO ACTION",
+            "MATCH_OPTION": "NONE"
+          }
+        ],
+        "indexes": [
+          {
+            "INDEX_NAME": "idx_withdrawn_auth_invoice",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "UUID_FACTURA",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "idx_withdrawn_auth_invoice",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 2,
+            "COLUMN_NAME": "STATE",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "idx_withdrawn_auth_legacy",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "ID_INSC",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "idx_withdrawn_auth_legacy",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 2,
+            "COLUMN_NAME": "IDPAG",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "PRIMARY",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "UUID_AUTH",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "uq_withdrawn_active_origin",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "ACTIVE_ID_INSC",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          }
+        ],
+        "table": "withdrawn_course_debt_authorization",
+        "table_type": "BASE TABLE"
+      }
+    },
+    "39": {
+      "withdrawn_course_debt_link_cancellation": {
+        "checks": [
+          {
+            "CONSTRAINT_NAME": "chk_withdrawn_debt_link_cancellation_reason",
+            "ENFORCED": "YES",
+            "CHECK_CLAUSE": "(`REASON_CODE` = _utf8mb4\\'ADMIN_INVALIDATION\\')"
+          }
+        ],
+        "collation": "utf8mb4_unicode_ci",
+        "columns": {
+          "UUID_AUTH": {
+            "COLUMN_NAME": "UUID_AUTH",
+            "COLUMN_TYPE": "char(36)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 1
+          },
+          "ACTOR_ID": {
+            "COLUMN_NAME": "ACTOR_ID",
+            "COLUMN_TYPE": "varchar(120)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 2
+          },
+          "REASON_CODE": {
+            "COLUMN_NAME": "REASON_CODE",
+            "COLUMN_TYPE": "varchar(40)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 3
+          },
+          "CANCELLED_AT": {
+            "COLUMN_NAME": "CANCELLED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 4
+          }
+        },
+        "comment": "",
+        "create_options": "",
+        "engine": "InnoDB",
+        "foreign": [
+          {
+            "CONSTRAINT_NAME": "fk_withdrawn_debt_link_cancellation_auth",
+            "COLUMN_NAME": "UUID_AUTH",
+            "ORDINAL_POSITION": 1,
+            "POSITION_IN_UNIQUE_CONSTRAINT": 1,
+            "REFERENCED_TABLE_NAME": "withdrawn_course_debt_authorization",
+            "REFERENCED_COLUMN_NAME": "UUID_AUTH",
+            "SAME_SCHEMA": 1,
+            "UPDATE_RULE": "NO ACTION",
+            "DELETE_RULE": "NO ACTION",
+            "MATCH_OPTION": "NONE"
+          }
+        ],
+        "indexes": [
+          {
+            "INDEX_NAME": "PRIMARY",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "UUID_AUTH",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          }
+        ],
+        "table": "withdrawn_course_debt_link_cancellation",
+        "table_type": "BASE TABLE"
+      }
+    },
+    "40": {
+      "group_school_payer_assumption": {
+        "checks": [
+          {
+            "CONSTRAINT_NAME": "chk_school_takeover_debt",
+            "ENFORCED": "YES",
+            "CHECK_CLAUSE": "((`ASSUMED_OUTSTANDING` > 0) and (`HISTORIC_CONFIRMED_CHARGES` >= 0) and (`DECISION_VERSION` > 0))"
+          },
+          {
+            "CONSTRAINT_NAME": "chk_school_takeover_fiscal",
+            "ENFORCED": "YES",
+            "CHECK_CLAUSE": "(`FISCAL_RECIPIENT_MODE` = _utf8mb4\\'PRESERVE_ORIGINAL\\')"
+          },
+          {
+            "CONSTRAINT_NAME": "chk_school_takeover_status",
+            "ENFORCED": "YES",
+            "CHECK_CLAUSE": "(`STATUS` = _utf8mb4\\'COMMITTED\\')"
+          }
+        ],
+        "collation": "utf8mb4_unicode_ci",
+        "columns": {
+          "UUID_OPERATION": {
+            "COLUMN_NAME": "UUID_OPERATION",
+            "COLUMN_TYPE": "char(36)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 1
+          },
+          "IDPAG": {
+            "COLUMN_NAME": "IDPAG",
+            "COLUMN_TYPE": "int",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 2
+          },
+          "SCHOOL_PARTY_REF": {
+            "COLUMN_NAME": "SCHOOL_PARTY_REF",
+            "COLUMN_TYPE": "varchar(120)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 3
+          },
+          "AUTHORIZATION_REF": {
+            "COLUMN_NAME": "AUTHORIZATION_REF",
+            "COLUMN_TYPE": "varchar(120)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 4
+          },
+          "AUTHORIZED_ACTOR": {
+            "COLUMN_NAME": "AUTHORIZED_ACTOR",
+            "COLUMN_TYPE": "varchar(120)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 5
+          },
+          "EVIDENCE_SHA256": {
+            "COLUMN_NAME": "EVIDENCE_SHA256",
+            "COLUMN_TYPE": "char(64)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 6
+          },
+          "DECISION_VERSION": {
+            "COLUMN_NAME": "DECISION_VERSION",
+            "COLUMN_TYPE": "int",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 7
+          },
+          "FISCAL_RECIPIENT_MODE": {
+            "COLUMN_NAME": "FISCAL_RECIPIENT_MODE",
+            "COLUMN_TYPE": "varchar(40)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 8
+          },
+          "ORIGINAL_SNAPSHOT_SHA256": {
+            "COLUMN_NAME": "ORIGINAL_SNAPSHOT_SHA256",
+            "COLUMN_TYPE": "char(64)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 9
+          },
+          "ORIGINAL_FAMILY_SHA256": {
+            "COLUMN_NAME": "ORIGINAL_FAMILY_SHA256",
+            "COLUMN_TYPE": "char(64)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 10
+          },
+          "ASSUMED_OUTSTANDING": {
+            "COLUMN_NAME": "ASSUMED_OUTSTANDING",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 11
+          },
+          "HISTORIC_CONFIRMED_CHARGES": {
+            "COLUMN_NAME": "HISTORIC_CONFIRMED_CHARGES",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 12
+          },
+          "PARTICIPANTS_JSON": {
+            "COLUMN_NAME": "PARTICIPANTS_JSON",
+            "COLUMN_TYPE": "json",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 13
+          },
+          "STATUS": {
+            "COLUMN_NAME": "STATUS",
+            "COLUMN_TYPE": "varchar(30)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "COMMITTED",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 14
+          },
+          "COMMITTED_AT": {
+            "COLUMN_NAME": "COMMITTED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 15
+          }
+        },
+        "comment": "",
+        "create_options": "",
+        "engine": "InnoDB",
+        "foreign": [
+          {
+            "CONSTRAINT_NAME": "fk_school_takeover_operation",
+            "COLUMN_NAME": "UUID_OPERATION",
+            "ORDINAL_POSITION": 1,
+            "POSITION_IN_UNIQUE_CONSTRAINT": 1,
+            "REFERENCED_TABLE_NAME": "commercial_operation",
+            "REFERENCED_COLUMN_NAME": "UUID_OPERATION",
+            "SAME_SCHEMA": 1,
+            "UPDATE_RULE": "NO ACTION",
+            "DELETE_RULE": "NO ACTION",
+            "MATCH_OPTION": "NONE"
+          }
+        ],
+        "indexes": [
+          {
+            "INDEX_NAME": "PRIMARY",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "UUID_OPERATION",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "uq_school_takeover_auth",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "AUTHORIZATION_REF",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "uq_school_takeover_idpag",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "IDPAG",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          }
+        ],
+        "table": "group_school_payer_assumption",
+        "table_type": "BASE TABLE"
+      }
+    },
+    "41": {
+      "group_school_payer_assumption": {
+        "checks": [
+          {
+            "CONSTRAINT_NAME": "chk_school_takeover_debt",
+            "ENFORCED": "YES",
+            "CHECK_CLAUSE": "((`ASSUMED_OUTSTANDING` > 0) and (`HISTORIC_CONFIRMED_CHARGES` >= 0) and (`DECISION_VERSION` > 0))"
+          },
+          {
+            "CONSTRAINT_NAME": "chk_school_takeover_fiscal",
+            "ENFORCED": "YES",
+            "CHECK_CLAUSE": "(`FISCAL_RECIPIENT_MODE` = _utf8mb4\\'PRESERVE_ORIGINAL\\')"
+          },
+          {
+            "CONSTRAINT_NAME": "chk_school_takeover_status",
+            "ENFORCED": "YES",
+            "CHECK_CLAUSE": "(`STATUS` = _utf8mb4\\'COMMITTED\\')"
+          }
+        ],
+        "collation": "utf8mb4_unicode_ci",
+        "columns": {
+          "UUID_OPERATION": {
+            "COLUMN_NAME": "UUID_OPERATION",
+            "COLUMN_TYPE": "char(36)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 1
+          },
+          "IDPAG": {
+            "COLUMN_NAME": "IDPAG",
+            "COLUMN_TYPE": "int",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 2
+          },
+          "SCHOOL_PARTY_REF": {
+            "COLUMN_NAME": "SCHOOL_PARTY_REF",
+            "COLUMN_TYPE": "varchar(120)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 3
+          },
+          "AUTHORIZATION_REF": {
+            "COLUMN_NAME": "AUTHORIZATION_REF",
+            "COLUMN_TYPE": "varchar(120)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 4
+          },
+          "AUTHORIZED_ACTOR": {
+            "COLUMN_NAME": "AUTHORIZED_ACTOR",
+            "COLUMN_TYPE": "varchar(120)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 5
+          },
+          "EVIDENCE_SHA256": {
+            "COLUMN_NAME": "EVIDENCE_SHA256",
+            "COLUMN_TYPE": "char(64)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 6
+          },
+          "DECISION_VERSION": {
+            "COLUMN_NAME": "DECISION_VERSION",
+            "COLUMN_TYPE": "int",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 7
+          },
+          "FISCAL_RECIPIENT_MODE": {
+            "COLUMN_NAME": "FISCAL_RECIPIENT_MODE",
+            "COLUMN_TYPE": "varchar(40)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 8
+          },
+          "ORIGINAL_SNAPSHOT_SHA256": {
+            "COLUMN_NAME": "ORIGINAL_SNAPSHOT_SHA256",
+            "COLUMN_TYPE": "char(64)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 9
+          },
+          "ORIGINAL_FAMILY_SHA256": {
+            "COLUMN_NAME": "ORIGINAL_FAMILY_SHA256",
+            "COLUMN_TYPE": "char(64)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 10
+          },
+          "ASSUMED_OUTSTANDING": {
+            "COLUMN_NAME": "ASSUMED_OUTSTANDING",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 11
+          },
+          "HISTORIC_CONFIRMED_CHARGES": {
+            "COLUMN_NAME": "HISTORIC_CONFIRMED_CHARGES",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 12
+          },
+          "PARTICIPANTS_JSON": {
+            "COLUMN_NAME": "PARTICIPANTS_JSON",
+            "COLUMN_TYPE": "json",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 13
+          },
+          "STATUS": {
+            "COLUMN_NAME": "STATUS",
+            "COLUMN_TYPE": "varchar(30)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "COMMITTED",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 14
+          },
+          "COMMITTED_AT": {
+            "COLUMN_NAME": "COMMITTED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 15
+          },
+          "ADMINISTRATIVE_DECISION_JSON": {
+            "COLUMN_NAME": "ADMINISTRATIVE_DECISION_JSON",
+            "COLUMN_TYPE": "json",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 16
+          }
+        },
+        "comment": "",
+        "create_options": "",
+        "engine": "InnoDB",
+        "foreign": [
+          {
+            "CONSTRAINT_NAME": "fk_school_takeover_operation",
+            "COLUMN_NAME": "UUID_OPERATION",
+            "ORDINAL_POSITION": 1,
+            "POSITION_IN_UNIQUE_CONSTRAINT": 1,
+            "REFERENCED_TABLE_NAME": "commercial_operation",
+            "REFERENCED_COLUMN_NAME": "UUID_OPERATION",
+            "SAME_SCHEMA": 1,
+            "UPDATE_RULE": "NO ACTION",
+            "DELETE_RULE": "NO ACTION",
+            "MATCH_OPTION": "NONE"
+          }
+        ],
+        "indexes": [
+          {
+            "INDEX_NAME": "PRIMARY",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "UUID_OPERATION",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "uq_school_takeover_auth",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "AUTHORIZATION_REF",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "uq_school_takeover_idpag",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "IDPAG",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          }
+        ],
+        "table": "group_school_payer_assumption",
+        "table_type": "BASE TABLE"
+      }
+    },
+    "42": {
+      "web_invoice_relation_outbox": {
+        "checks": [
+          {
+            "CONSTRAINT_NAME": "chk_web_invoice_relation_outbox_state",
+            "ENFORCED": "YES",
+            "CHECK_CLAUSE": "(`STATUS` in (_utf8mb4\\'PENDING\\',_utf8mb4\\'IN_PROGRESS\\',_utf8mb4\\'RETRY\\',_utf8mb4\\'DONE\\',_utf8mb4\\'REVIEW_REQUIRED\\',_utf8mb4\\'SKIPPED\\'))"
+          }
+        ],
+        "collation": "utf8mb4_unicode_ci",
+        "columns": {
+          "UUID_FACTURA": {
+            "COLUMN_NAME": "UUID_FACTURA",
+            "COLUMN_TYPE": "char(36)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 1
+          },
+          "STATUS": {
+            "COLUMN_NAME": "STATUS",
+            "COLUMN_TYPE": "varchar(24)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "PENDING",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 2
+          },
+          "ATTEMPTS": {
+            "COLUMN_NAME": "ATTEMPTS",
+            "COLUMN_TYPE": "int unsigned",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "0",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 3
+          },
+          "NEXT_ATTEMPT_AT": {
+            "COLUMN_NAME": "NEXT_ATTEMPT_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 4
+          },
+          "LEASE_TOKEN": {
+            "COLUMN_NAME": "LEASE_TOKEN",
+            "COLUMN_TYPE": "char(32)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 5
+          },
+          "LEASE_UNTIL": {
+            "COLUMN_NAME": "LEASE_UNTIL",
+            "COLUMN_TYPE": "datetime(6)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 6
+          },
+          "LAST_CODE": {
+            "COLUMN_NAME": "LAST_CODE",
+            "COLUMN_TYPE": "varchar(80)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 7
+          },
+          "CREATED_AT": {
+            "COLUMN_NAME": "CREATED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 8
+          },
+          "UPDATED_AT": {
+            "COLUMN_NAME": "UPDATED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "EXTRA": "DEFAULT_GENERATED on update CURRENT_TIMESTAMP(6)",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 9
+          }
+        },
+        "comment": "",
+        "create_options": "",
+        "engine": "InnoDB",
+        "foreign": [
+          {
+            "CONSTRAINT_NAME": "fk_web_invoice_relation_outbox_invoice",
+            "COLUMN_NAME": "UUID_FACTURA",
+            "ORDINAL_POSITION": 1,
+            "POSITION_IN_UNIQUE_CONSTRAINT": 1,
+            "REFERENCED_TABLE_NAME": "factura",
+            "REFERENCED_COLUMN_NAME": "UUID_FACTURA",
+            "SAME_SCHEMA": 1,
+            "UPDATE_RULE": "NO ACTION",
+            "DELETE_RULE": "NO ACTION",
+            "MATCH_OPTION": "NONE"
+          }
+        ],
+        "indexes": [
+          {
+            "INDEX_NAME": "idx_web_invoice_relation_outbox_work",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "STATUS",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "idx_web_invoice_relation_outbox_work",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 2,
+            "COLUMN_NAME": "NEXT_ATTEMPT_AT",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "idx_web_invoice_relation_outbox_work",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 3,
+            "COLUMN_NAME": "LEASE_UNTIL",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "PRIMARY",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "UUID_FACTURA",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          }
+        ],
+        "table": "web_invoice_relation_outbox",
+        "table_type": "BASE TABLE"
+      },
+      "web_invoice_relation_projection_event": {
+        "checks": [],
+        "collation": "utf8mb4_unicode_ci",
+        "columns": {
+          "ID": {
+            "COLUMN_NAME": "ID",
+            "COLUMN_TYPE": "bigint unsigned",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "auto_increment",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 1
+          },
+          "UUID_FACTURA": {
+            "COLUMN_NAME": "UUID_FACTURA",
+            "COLUMN_TYPE": "char(36)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 2
+          },
+          "LEASE_TOKEN": {
+            "COLUMN_NAME": "LEASE_TOKEN",
+            "COLUMN_TYPE": "char(32)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 3
+          },
+          "ATTEMPT": {
+            "COLUMN_NAME": "ATTEMPT",
+            "COLUMN_TYPE": "int unsigned",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 4
+          },
+          "RESULT_STATUS": {
+            "COLUMN_NAME": "RESULT_STATUS",
+            "COLUMN_TYPE": "varchar(24)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 5
+          },
+          "RESULT_CODE": {
+            "COLUMN_NAME": "RESULT_CODE",
+            "COLUMN_TYPE": "varchar(80)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 6
+          },
+          "CREATED_AT": {
+            "COLUMN_NAME": "CREATED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 7
+          }
+        },
+        "comment": "",
+        "create_options": "",
+        "engine": "InnoDB",
+        "foreign": [
+          {
+            "CONSTRAINT_NAME": "fk_web_invoice_relation_projection_event",
+            "COLUMN_NAME": "UUID_FACTURA",
+            "ORDINAL_POSITION": 1,
+            "POSITION_IN_UNIQUE_CONSTRAINT": 1,
+            "REFERENCED_TABLE_NAME": "factura",
+            "REFERENCED_COLUMN_NAME": "UUID_FACTURA",
+            "SAME_SCHEMA": 1,
+            "UPDATE_RULE": "NO ACTION",
+            "DELETE_RULE": "NO ACTION",
+            "MATCH_OPTION": "NONE"
+          }
+        ],
+        "indexes": [
+          {
+            "INDEX_NAME": "idx_web_invoice_relation_projection_document",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "UUID_FACTURA",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "idx_web_invoice_relation_projection_document",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 2,
+            "COLUMN_NAME": "ID",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "PRIMARY",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "ID",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "uq_web_invoice_relation_projection_lease",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "UUID_FACTURA",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "uq_web_invoice_relation_projection_lease",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 2,
+            "COLUMN_NAME": "LEASE_TOKEN",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          }
+        ],
+        "table": "web_invoice_relation_projection_event",
+        "table_type": "BASE TABLE"
+      }
+    },
+    "44": {
+      "redsys_signed_callback_evidence": {
+        "checks": [],
+        "collation": "utf8mb4_unicode_ci",
+        "columns": {
+          "ID": {
+            "COLUMN_NAME": "ID",
+            "COLUMN_TYPE": "bigint unsigned",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "auto_increment",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 1
+          },
+          "DS_ORDER": {
+            "COLUMN_NAME": "DS_ORDER",
+            "COLUMN_TYPE": "varchar(40)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 2
+          },
+          "PAYLOAD_HASH": {
+            "COLUMN_NAME": "PAYLOAD_HASH",
+            "COLUMN_TYPE": "char(64)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 3
+          },
+          "IMPORT": {
+            "COLUMN_NAME": "IMPORT",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 4
+          },
+          "RESPONSE_CODE": {
+            "COLUMN_NAME": "RESPONSE_CODE",
+            "COLUMN_TYPE": "varchar(4)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 5
+          },
+          "SIGNATURE_VERSION": {
+            "COLUMN_NAME": "SIGNATURE_VERSION",
+            "COLUMN_TYPE": "varchar(30)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 6
+          },
+          "SIGNED_PAYLOAD_JSON": {
+            "COLUMN_NAME": "SIGNED_PAYLOAD_JSON",
+            "COLUMN_TYPE": "json",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 7
+          },
+          "STATUS": {
+            "COLUMN_NAME": "STATUS",
+            "COLUMN_TYPE": "varchar(30)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "CAPTURED",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 8
+          },
+          "CREATED_AT": {
+            "COLUMN_NAME": "CREATED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 9
+          }
+        },
+        "comment": "",
+        "create_options": "",
+        "engine": "InnoDB",
+        "foreign": [],
+        "indexes": [
+          {
+            "INDEX_NAME": "idx_redsys_signed_evidence_order",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "DS_ORDER",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "idx_redsys_signed_evidence_review",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "STATUS",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "idx_redsys_signed_evidence_review",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 2,
+            "COLUMN_NAME": "CREATED_AT",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "PRIMARY",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "ID",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "uq_redsys_signed_evidence_order_hash",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "DS_ORDER",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "uq_redsys_signed_evidence_order_hash",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 2,
+            "COLUMN_NAME": "PAYLOAD_HASH",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          }
+        ],
+        "table": "redsys_signed_callback_evidence",
+        "table_type": "BASE TABLE"
+      }
+    },
+    "46": {
+      "redsys_verified_intent_retirement": {
+        "checks": [],
+        "collation": "utf8mb4_unicode_ci",
+        "columns": {
+          "UUID_INTENT": {
+            "COLUMN_NAME": "UUID_INTENT",
+            "COLUMN_TYPE": "char(36)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 1
+          },
+          "DS_ORDER": {
+            "COLUMN_NAME": "DS_ORDER",
+            "COLUMN_TYPE": "varchar(40)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 2
+          },
+          "UUID_OPERATION": {
+            "COLUMN_NAME": "UUID_OPERATION",
+            "COLUMN_TYPE": "char(36)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 3
+          },
+          "IDPAG": {
+            "COLUMN_NAME": "IDPAG",
+            "COLUMN_TYPE": "bigint unsigned",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 4
+          },
+          "SOURCE_TYPE": {
+            "COLUMN_NAME": "SOURCE_TYPE",
+            "COLUMN_TYPE": "varchar(32)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 5
+          },
+          "SOURCE_ID": {
+            "COLUMN_NAME": "SOURCE_ID",
+            "COLUMN_TYPE": "varchar(180)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 6
+          },
+          "SNAPSHOT_SHA256": {
+            "COLUMN_NAME": "SNAPSHOT_SHA256",
+            "COLUMN_TYPE": "char(64)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 7
+          },
+          "BANK_REFERENCE": {
+            "COLUMN_NAME": "BANK_REFERENCE",
+            "COLUMN_TYPE": "varchar(180)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 8
+          },
+          "BANK_EVIDENCE_SHA256": {
+            "COLUMN_NAME": "BANK_EVIDENCE_SHA256",
+            "COLUMN_TYPE": "char(64)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 9
+          },
+          "BANK_VERIFIED_AT": {
+            "COLUMN_NAME": "BANK_VERIFIED_AT",
+            "COLUMN_TYPE": "datetime",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 10
+          },
+          "VERIFIED_BY": {
+            "COLUMN_NAME": "VERIFIED_BY",
+            "COLUMN_TYPE": "varchar(120)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 11
+          },
+          "CREATED_AT": {
+            "COLUMN_NAME": "CREATED_AT",
+            "COLUMN_TYPE": "timestamp",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 12
+          }
+        },
+        "comment": "",
+        "create_options": "",
+        "engine": "InnoDB",
+        "foreign": [],
+        "indexes": [
+          {
+            "INDEX_NAME": "idx_verified_retirement_operation",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "UUID_OPERATION",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "PRIMARY",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "UUID_INTENT",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "uq_verified_retirement_order",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "DS_ORDER",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          }
+        ],
+        "table": "redsys_verified_intent_retirement",
+        "table_type": "BASE TABLE"
+      }
+    },
+    "47": {
+      "fact_relation_maintenance_command": {
+        "checks": [
+          {
+            "CONSTRAINT_NAME": "chk_uc044_status",
+            "ENFORCED": "YES",
+            "CHECK_CLAUSE": "(`STATUS` in (_utf8mb4\\'PREPARED\\',_utf8mb4\\'APPLIED\\',_utf8mb4\\'NO_CHANGE\\',_utf8mb4\\'REVIEW_REQUIRED\\'))"
+          }
+        ],
+        "collation": "utf8mb4_unicode_ci",
+        "columns": {
+          "UUID_ITEM": {
+            "COLUMN_NAME": "UUID_ITEM",
+            "COLUMN_TYPE": "char(36)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 1
+          },
+          "UUID_RUN": {
+            "COLUMN_NAME": "UUID_RUN",
+            "COLUMN_TYPE": "char(36)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 2
+          },
+          "KEY_HASH": {
+            "COLUMN_NAME": "KEY_HASH",
+            "COLUMN_TYPE": "char(64)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 3
+          },
+          "UUID_FACTURA": {
+            "COLUMN_NAME": "UUID_FACTURA",
+            "COLUMN_TYPE": "char(36)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 4
+          },
+          "INPUT_HASH": {
+            "COLUMN_NAME": "INPUT_HASH",
+            "COLUMN_TYPE": "char(64)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 5
+          },
+          "INTENT_JSON": {
+            "COLUMN_NAME": "INTENT_JSON",
+            "COLUMN_TYPE": "json",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 6
+          },
+          "STATUS": {
+            "COLUMN_NAME": "STATUS",
+            "COLUMN_TYPE": "varchar(30)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "PREPARED",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 7
+          },
+          "RESULT_JSON": {
+            "COLUMN_NAME": "RESULT_JSON",
+            "COLUMN_TYPE": "json",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 8
+          },
+          "CREATED_AT": {
+            "COLUMN_NAME": "CREATED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 9
+          },
+          "FINISHED_AT": {
+            "COLUMN_NAME": "FINISHED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 10
+          }
+        },
+        "comment": "",
+        "create_options": "",
+        "engine": "InnoDB",
+        "foreign": [],
+        "indexes": [
+          {
+            "INDEX_NAME": "idx_uc044_invoice",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "UUID_FACTURA",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "idx_uc044_invoice",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 2,
+            "COLUMN_NAME": "CREATED_AT",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "KEY_HASH",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "KEY_HASH",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "PRIMARY",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "UUID_ITEM",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "UUID_RUN",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "UUID_RUN",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          }
+        ],
+        "table": "fact_relation_maintenance_command",
+        "table_type": "BASE TABLE"
+      }
+    },
+    "48": {
+      "sif_legacy_summary_projection": {
+        "checks": [],
+        "collation": "utf8mb4_unicode_ci",
+        "columns": {
+          "PROJECTION_KEY": {
+            "COLUMN_NAME": "PROJECTION_KEY",
+            "COLUMN_TYPE": "char(64)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 1
+          },
+          "UUID_FACTURA": {
+            "COLUMN_NAME": "UUID_FACTURA",
+            "COLUMN_TYPE": "char(36)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 2
+          },
+          "UUID_PAYMENT": {
+            "COLUMN_NAME": "UUID_PAYMENT",
+            "COLUMN_TYPE": "char(36)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 3
+          },
+          "PAYLOAD_JSON": {
+            "COLUMN_NAME": "PAYLOAD_JSON",
+            "COLUMN_TYPE": "json",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 4
+          },
+          "STATUS": {
+            "COLUMN_NAME": "STATUS",
+            "COLUMN_TYPE": "varchar(30)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "PENDING",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 5
+          },
+          "ATTEMPTS": {
+            "COLUMN_NAME": "ATTEMPTS",
+            "COLUMN_TYPE": "int",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "0",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 6
+          },
+          "LAST_ERROR_CODE": {
+            "COLUMN_NAME": "LAST_ERROR_CODE",
+            "COLUMN_TYPE": "varchar(40)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 7
+          },
+          "CREATED_AT": {
+            "COLUMN_NAME": "CREATED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 8
+          },
+          "UPDATED_AT": {
+            "COLUMN_NAME": "UPDATED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 9
+          }
+        },
+        "comment": "",
+        "create_options": "",
+        "engine": "InnoDB",
+        "foreign": [
+          {
+            "CONSTRAINT_NAME": "fk_legacy_summary_invoice",
+            "COLUMN_NAME": "UUID_FACTURA",
+            "ORDINAL_POSITION": 1,
+            "POSITION_IN_UNIQUE_CONSTRAINT": 1,
+            "REFERENCED_TABLE_NAME": "factura",
+            "REFERENCED_COLUMN_NAME": "UUID_FACTURA",
+            "SAME_SCHEMA": 1,
+            "UPDATE_RULE": "NO ACTION",
+            "DELETE_RULE": "NO ACTION",
+            "MATCH_OPTION": "NONE"
+          },
+          {
+            "CONSTRAINT_NAME": "fk_legacy_summary_payment",
+            "COLUMN_NAME": "UUID_PAYMENT",
+            "ORDINAL_POSITION": 1,
+            "POSITION_IN_UNIQUE_CONSTRAINT": 1,
+            "REFERENCED_TABLE_NAME": "payment_transaction",
+            "REFERENCED_COLUMN_NAME": "UUID_PAYMENT",
+            "SAME_SCHEMA": 1,
+            "UPDATE_RULE": "NO ACTION",
+            "DELETE_RULE": "NO ACTION",
+            "MATCH_OPTION": "NONE"
+          }
+        ],
+        "indexes": [
+          {
+            "INDEX_NAME": "idx_legacy_summary_invoice",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "UUID_FACTURA",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "idx_legacy_summary_payment",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "UUID_PAYMENT",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "idx_legacy_summary_status",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "STATUS",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "idx_legacy_summary_status",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 2,
+            "COLUMN_NAME": "UPDATED_AT",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "PRIMARY",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "PROJECTION_KEY",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          }
+        ],
+        "table": "sif_legacy_summary_projection",
+        "table_type": "BASE TABLE"
+      },
+      "sif_legacy_summary_projection_event": {
+        "checks": [],
+        "collation": "utf8mb4_unicode_ci",
+        "columns": {
+          "ID": {
+            "COLUMN_NAME": "ID",
+            "COLUMN_TYPE": "bigint",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "auto_increment",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 1
+          },
+          "PROJECTION_KEY": {
+            "COLUMN_NAME": "PROJECTION_KEY",
+            "COLUMN_TYPE": "char(64)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 2
+          },
+          "ACTION": {
+            "COLUMN_NAME": "ACTION",
+            "COLUMN_TYPE": "varchar(30)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 3
+          },
+          "ACTOR_ID": {
+            "COLUMN_NAME": "ACTOR_ID",
+            "COLUMN_TYPE": "varchar(120)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 4
+          },
+          "REASON_CODE": {
+            "COLUMN_NAME": "REASON_CODE",
+            "COLUMN_TYPE": "varchar(120)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 5
+          },
+          "OUTCOMES_JSON": {
+            "COLUMN_NAME": "OUTCOMES_JSON",
+            "COLUMN_TYPE": "json",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 6
+          },
+          "CREATED_AT": {
+            "COLUMN_NAME": "CREATED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 7
+          }
+        },
+        "comment": "",
+        "create_options": "",
+        "engine": "InnoDB",
+        "foreign": [
+          {
+            "CONSTRAINT_NAME": "fk_legacy_summary_event",
+            "COLUMN_NAME": "PROJECTION_KEY",
+            "ORDINAL_POSITION": 1,
+            "POSITION_IN_UNIQUE_CONSTRAINT": 1,
+            "REFERENCED_TABLE_NAME": "sif_legacy_summary_projection",
+            "REFERENCED_COLUMN_NAME": "PROJECTION_KEY",
+            "SAME_SCHEMA": 1,
+            "UPDATE_RULE": "NO ACTION",
+            "DELETE_RULE": "NO ACTION",
+            "MATCH_OPTION": "NONE"
+          }
+        ],
+        "indexes": [
+          {
+            "INDEX_NAME": "idx_legacy_summary_event",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "PROJECTION_KEY",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "idx_legacy_summary_event",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 2,
+            "COLUMN_NAME": "ID",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "PRIMARY",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "ID",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          }
+        ],
+        "table": "sif_legacy_summary_projection_event",
+        "table_type": "BASE TABLE"
+      },
+      "sif_legacy_summary_projection_item": {
+        "checks": [],
+        "collation": "utf8mb4_unicode_ci",
+        "columns": {
+          "PROJECTION_KEY": {
+            "COLUMN_NAME": "PROJECTION_KEY",
+            "COLUMN_TYPE": "char(64)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 1
+          },
+          "SOURCE_TYPE": {
+            "COLUMN_NAME": "SOURCE_TYPE",
+            "COLUMN_TYPE": "varchar(20)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 2
+          },
+          "SOURCE_ID": {
+            "COLUMN_NAME": "SOURCE_ID",
+            "COLUMN_TYPE": "bigint",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 3
+          },
+          "RESULT": {
+            "COLUMN_NAME": "RESULT",
+            "COLUMN_TYPE": "varchar(30)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "PENDING",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 4
+          },
+          "LAST_ERROR_CODE": {
+            "COLUMN_NAME": "LAST_ERROR_CODE",
+            "COLUMN_TYPE": "varchar(40)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 5
+          },
+          "UPDATED_AT": {
+            "COLUMN_NAME": "UPDATED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 6
+          }
+        },
+        "comment": "",
+        "create_options": "",
+        "engine": "InnoDB",
+        "foreign": [
+          {
+            "CONSTRAINT_NAME": "fk_legacy_summary_item",
+            "COLUMN_NAME": "PROJECTION_KEY",
+            "ORDINAL_POSITION": 1,
+            "POSITION_IN_UNIQUE_CONSTRAINT": 1,
+            "REFERENCED_TABLE_NAME": "sif_legacy_summary_projection",
+            "REFERENCED_COLUMN_NAME": "PROJECTION_KEY",
+            "SAME_SCHEMA": 1,
+            "UPDATE_RULE": "NO ACTION",
+            "DELETE_RULE": "NO ACTION",
+            "MATCH_OPTION": "NONE"
+          }
+        ],
+        "indexes": [
+          {
+            "INDEX_NAME": "idx_legacy_summary_source",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "SOURCE_TYPE",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "idx_legacy_summary_source",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 2,
+            "COLUMN_NAME": "SOURCE_ID",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "idx_legacy_summary_source",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 3,
+            "COLUMN_NAME": "RESULT",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "PRIMARY",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "PROJECTION_KEY",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "PRIMARY",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 2,
+            "COLUMN_NAME": "SOURCE_TYPE",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "PRIMARY",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 3,
+            "COLUMN_NAME": "SOURCE_ID",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          }
+        ],
+        "table": "sif_legacy_summary_projection_item",
+        "table_type": "BASE TABLE"
+      }
+    },
+    "49": {
+      "sif_legacy_summary_projection": {
+        "checks": [],
+        "collation": "utf8mb4_unicode_ci",
+        "columns": {
+          "PROJECTION_KEY": {
+            "COLUMN_NAME": "PROJECTION_KEY",
+            "COLUMN_TYPE": "char(64)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 1
+          },
+          "UUID_FACTURA": {
+            "COLUMN_NAME": "UUID_FACTURA",
+            "COLUMN_TYPE": "char(36)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 2
+          },
+          "UUID_PAYMENT": {
+            "COLUMN_NAME": "UUID_PAYMENT",
+            "COLUMN_TYPE": "char(36)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 3
+          },
+          "PAYLOAD_JSON": {
+            "COLUMN_NAME": "PAYLOAD_JSON",
+            "COLUMN_TYPE": "json",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 4
+          },
+          "STATUS": {
+            "COLUMN_NAME": "STATUS",
+            "COLUMN_TYPE": "varchar(30)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "PENDING",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 5
+          },
+          "ATTEMPTS": {
+            "COLUMN_NAME": "ATTEMPTS",
+            "COLUMN_TYPE": "int",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "0",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 6
+          },
+          "LAST_ERROR_CODE": {
+            "COLUMN_NAME": "LAST_ERROR_CODE",
+            "COLUMN_TYPE": "varchar(40)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 7
+          },
+          "CREATED_AT": {
+            "COLUMN_NAME": "CREATED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 8
+          },
+          "UPDATED_AT": {
+            "COLUMN_NAME": "UPDATED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 9
+          },
+          "SUPERSEDED_BY": {
+            "COLUMN_NAME": "SUPERSEDED_BY",
+            "COLUMN_TYPE": "char(64)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 10
+          }
+        },
+        "comment": "",
+        "create_options": "",
+        "engine": "InnoDB",
+        "foreign": [
+          {
+            "CONSTRAINT_NAME": "fk_legacy_summary_invoice",
+            "COLUMN_NAME": "UUID_FACTURA",
+            "ORDINAL_POSITION": 1,
+            "POSITION_IN_UNIQUE_CONSTRAINT": 1,
+            "REFERENCED_TABLE_NAME": "factura",
+            "REFERENCED_COLUMN_NAME": "UUID_FACTURA",
+            "SAME_SCHEMA": 1,
+            "UPDATE_RULE": "NO ACTION",
+            "DELETE_RULE": "NO ACTION",
+            "MATCH_OPTION": "NONE"
+          },
+          {
+            "CONSTRAINT_NAME": "fk_legacy_summary_payment",
+            "COLUMN_NAME": "UUID_PAYMENT",
+            "ORDINAL_POSITION": 1,
+            "POSITION_IN_UNIQUE_CONSTRAINT": 1,
+            "REFERENCED_TABLE_NAME": "payment_transaction",
+            "REFERENCED_COLUMN_NAME": "UUID_PAYMENT",
+            "SAME_SCHEMA": 1,
+            "UPDATE_RULE": "NO ACTION",
+            "DELETE_RULE": "NO ACTION",
+            "MATCH_OPTION": "NONE"
+          }
+        ],
+        "indexes": [
+          {
+            "INDEX_NAME": "idx_legacy_summary_invoice",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "UUID_FACTURA",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "idx_legacy_summary_payment",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "UUID_PAYMENT",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "idx_legacy_summary_status",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "STATUS",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "idx_legacy_summary_status",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 2,
+            "COLUMN_NAME": "UPDATED_AT",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "PRIMARY",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "PROJECTION_KEY",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          }
+        ],
+        "table": "sif_legacy_summary_projection",
+        "table_type": "BASE TABLE"
+      },
+      "sif_legacy_summary_revision": {
+        "checks": [],
+        "collation": "utf8mb4_unicode_ci",
+        "columns": {
+          "UUID_FACTURA": {
+            "COLUMN_NAME": "UUID_FACTURA",
+            "COLUMN_TYPE": "char(36)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 1
+          },
+          "VERSION_NO": {
+            "COLUMN_NAME": "VERSION_NO",
+            "COLUMN_TYPE": "bigint",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "0",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 2
+          },
+          "SNAPSHOT_HASH": {
+            "COLUMN_NAME": "SNAPSHOT_HASH",
+            "COLUMN_TYPE": "char(64)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 3
+          },
+          "LAST_CHECKED_AT": {
+            "COLUMN_NAME": "LAST_CHECKED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 4
+          }
+        },
+        "comment": "",
+        "create_options": "",
+        "engine": "InnoDB",
+        "foreign": [
+          {
+            "CONSTRAINT_NAME": "fk_legacy_summary_revision_invoice",
+            "COLUMN_NAME": "UUID_FACTURA",
+            "ORDINAL_POSITION": 1,
+            "POSITION_IN_UNIQUE_CONSTRAINT": 1,
+            "REFERENCED_TABLE_NAME": "factura",
+            "REFERENCED_COLUMN_NAME": "UUID_FACTURA",
+            "SAME_SCHEMA": 1,
+            "UPDATE_RULE": "NO ACTION",
+            "DELETE_RULE": "NO ACTION",
+            "MATCH_OPTION": "NONE"
+          }
+        ],
+        "indexes": [
+          {
+            "INDEX_NAME": "idx_legacy_summary_refresh",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "LAST_CHECKED_AT",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "idx_legacy_summary_refresh",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 2,
+            "COLUMN_NAME": "UUID_FACTURA",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "PRIMARY",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "UUID_FACTURA",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          }
+        ],
+        "table": "sif_legacy_summary_revision",
+        "table_type": "BASE TABLE"
+      }
+    },
+    "50": {
+      "discount_evidence_access_grant": {
+        "checks": [],
+        "collation": "utf8mb4_unicode_ci",
+        "columns": {
+          "UUID_VALIDATION": {
+            "COLUMN_NAME": "UUID_VALIDATION",
+            "COLUMN_TYPE": "char(36)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 1
+          },
+          "ACTOR_ID": {
+            "COLUMN_NAME": "ACTOR_ID",
+            "COLUMN_TYPE": "varchar(100)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 2
+          },
+          "ACTION_CODE": {
+            "COLUMN_NAME": "ACTION_CODE",
+            "COLUMN_TYPE": "varchar(30)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 3
+          },
+          "GRANTED_BY": {
+            "COLUMN_NAME": "GRANTED_BY",
+            "COLUMN_TYPE": "varchar(100)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 4
+          },
+          "EXPIRES_AT": {
+            "COLUMN_NAME": "EXPIRES_AT",
+            "COLUMN_TYPE": "datetime",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 5
+          },
+          "REVOKED_AT": {
+            "COLUMN_NAME": "REVOKED_AT",
+            "COLUMN_TYPE": "datetime",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 6
+          },
+          "CREATED_AT": {
+            "COLUMN_NAME": "CREATED_AT",
+            "COLUMN_TYPE": "datetime",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 7
+          }
+        },
+        "comment": "",
+        "create_options": "",
+        "engine": "InnoDB",
+        "foreign": [
+          {
+            "CONSTRAINT_NAME": "fk_uc116_grant_validation",
+            "COLUMN_NAME": "UUID_VALIDATION",
+            "ORDINAL_POSITION": 1,
+            "POSITION_IN_UNIQUE_CONSTRAINT": 1,
+            "REFERENCED_TABLE_NAME": "discount_validation",
+            "REFERENCED_COLUMN_NAME": "UUID_VALIDATION",
+            "SAME_SCHEMA": 1,
+            "UPDATE_RULE": "NO ACTION",
+            "DELETE_RULE": "NO ACTION",
+            "MATCH_OPTION": "NONE"
+          }
+        ],
+        "indexes": [
+          {
+            "INDEX_NAME": "PRIMARY",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "UUID_VALIDATION",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "PRIMARY",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 2,
+            "COLUMN_NAME": "ACTOR_ID",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "PRIMARY",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 3,
+            "COLUMN_NAME": "ACTION_CODE",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          }
+        ],
+        "table": "discount_evidence_access_grant",
+        "table_type": "BASE TABLE"
+      },
+      "discount_evidence_hold": {
+        "checks": [],
+        "collation": "utf8mb4_unicode_ci",
+        "columns": {
+          "UUID_EVIDENCE": {
+            "COLUMN_NAME": "UUID_EVIDENCE",
+            "COLUMN_TYPE": "char(36)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 1
+          },
+          "PLACED_BY": {
+            "COLUMN_NAME": "PLACED_BY",
+            "COLUMN_TYPE": "varchar(100)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 2
+          },
+          "REASON_CODE": {
+            "COLUMN_NAME": "REASON_CODE",
+            "COLUMN_TYPE": "varchar(60)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 3
+          },
+          "RELEASED_AT": {
+            "COLUMN_NAME": "RELEASED_AT",
+            "COLUMN_TYPE": "datetime",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 4
+          },
+          "CREATED_AT": {
+            "COLUMN_NAME": "CREATED_AT",
+            "COLUMN_TYPE": "datetime",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 5
+          }
+        },
+        "comment": "",
+        "create_options": "",
+        "engine": "InnoDB",
+        "foreign": [
+          {
+            "CONSTRAINT_NAME": "fk_uc116_hold_evidence",
+            "COLUMN_NAME": "UUID_EVIDENCE",
+            "ORDINAL_POSITION": 1,
+            "POSITION_IN_UNIQUE_CONSTRAINT": 1,
+            "REFERENCED_TABLE_NAME": "discount_evidence",
+            "REFERENCED_COLUMN_NAME": "UUID_EVIDENCE",
+            "SAME_SCHEMA": 1,
+            "UPDATE_RULE": "NO ACTION",
+            "DELETE_RULE": "NO ACTION",
+            "MATCH_OPTION": "NONE"
+          }
+        ],
+        "indexes": [
+          {
+            "INDEX_NAME": "PRIMARY",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "UUID_EVIDENCE",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          }
+        ],
+        "table": "discount_evidence_hold",
+        "table_type": "BASE TABLE"
+      },
+      "discount_evidence_work": {
+        "checks": [],
+        "collation": "utf8mb4_unicode_ci",
+        "columns": {
+          "REQUEST_ID": {
+            "COLUMN_NAME": "REQUEST_ID",
+            "COLUMN_TYPE": "varchar(120)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 1
+          },
+          "WORK_KIND": {
+            "COLUMN_NAME": "WORK_KIND",
+            "COLUMN_TYPE": "varchar(30)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 2
+          },
+          "UUID_VALIDATION": {
+            "COLUMN_NAME": "UUID_VALIDATION",
+            "COLUMN_TYPE": "char(36)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 3
+          },
+          "UUID_EVIDENCE": {
+            "COLUMN_NAME": "UUID_EVIDENCE",
+            "COLUMN_TYPE": "char(36)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 4
+          },
+          "ACTOR_ID": {
+            "COLUMN_NAME": "ACTOR_ID",
+            "COLUMN_TYPE": "varchar(100)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 5
+          },
+          "PAYLOAD_HASH": {
+            "COLUMN_NAME": "PAYLOAD_HASH",
+            "COLUMN_TYPE": "char(64)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 6
+          },
+          "PAYLOAD_JSON": {
+            "COLUMN_NAME": "PAYLOAD_JSON",
+            "COLUMN_TYPE": "json",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 7
+          },
+          "STATUS": {
+            "COLUMN_NAME": "STATUS",
+            "COLUMN_TYPE": "varchar(30)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 8
+          },
+          "COMPLETED_AT": {
+            "COLUMN_NAME": "COMPLETED_AT",
+            "COLUMN_TYPE": "datetime",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 9
+          },
+          "CREATED_AT": {
+            "COLUMN_NAME": "CREATED_AT",
+            "COLUMN_TYPE": "datetime",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 10
+          }
+        },
+        "comment": "",
+        "create_options": "",
+        "engine": "InnoDB",
+        "foreign": [
+          {
+            "CONSTRAINT_NAME": "fk_uc116_work_evidence",
+            "COLUMN_NAME": "UUID_EVIDENCE",
+            "ORDINAL_POSITION": 1,
+            "POSITION_IN_UNIQUE_CONSTRAINT": 1,
+            "REFERENCED_TABLE_NAME": "discount_evidence",
+            "REFERENCED_COLUMN_NAME": "UUID_EVIDENCE",
+            "SAME_SCHEMA": 1,
+            "UPDATE_RULE": "NO ACTION",
+            "DELETE_RULE": "NO ACTION",
+            "MATCH_OPTION": "NONE"
+          },
+          {
+            "CONSTRAINT_NAME": "fk_uc116_work_validation",
+            "COLUMN_NAME": "UUID_VALIDATION",
+            "ORDINAL_POSITION": 1,
+            "POSITION_IN_UNIQUE_CONSTRAINT": 1,
+            "REFERENCED_TABLE_NAME": "discount_validation",
+            "REFERENCED_COLUMN_NAME": "UUID_VALIDATION",
+            "SAME_SCHEMA": 1,
+            "UPDATE_RULE": "NO ACTION",
+            "DELETE_RULE": "NO ACTION",
+            "MATCH_OPTION": "NONE"
+          }
+        ],
+        "indexes": [
+          {
+            "INDEX_NAME": "fk_uc116_work_evidence",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "UUID_EVIDENCE",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "fk_uc116_work_validation",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "UUID_VALIDATION",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "PRIMARY",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "REQUEST_ID",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "uq_uc116_work_kind",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "WORK_KIND",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "uq_uc116_work_kind",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 2,
+            "COLUMN_NAME": "UUID_EVIDENCE",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          }
+        ],
+        "table": "discount_evidence_work",
+        "table_type": "BASE TABLE"
+      }
+    },
+    "51": {
+      "uc020b_operation_request_grant": {
+        "checks": [
+          {
+            "CONSTRAINT_NAME": "chk_uc020b_intake_action",
+            "ENFORCED": "YES",
+            "CHECK_CLAUSE": "(`ACTION_CODE` = _utf8mb4\\'REQUEST_SENSITIVE_DISCOUNT\\')"
+          }
+        ],
+        "collation": "utf8mb4_unicode_ci",
+        "columns": {
+          "UUID_OPERATION": {
+            "COLUMN_NAME": "UUID_OPERATION",
+            "COLUMN_TYPE": "char(36)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 1
+          },
+          "SUBJECT_PARTY_KEY": {
+            "COLUMN_NAME": "SUBJECT_PARTY_KEY",
+            "COLUMN_TYPE": "varchar(100)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 2
+          },
+          "ACTOR_ID": {
+            "COLUMN_NAME": "ACTOR_ID",
+            "COLUMN_TYPE": "varchar(100)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 3
+          },
+          "ACTION_CODE": {
+            "COLUMN_NAME": "ACTION_CODE",
+            "COLUMN_TYPE": "varchar(40)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 4
+          },
+          "GRANTED_BY": {
+            "COLUMN_NAME": "GRANTED_BY",
+            "COLUMN_TYPE": "varchar(100)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 5
+          },
+          "EXPIRES_AT": {
+            "COLUMN_NAME": "EXPIRES_AT",
+            "COLUMN_TYPE": "datetime",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 6
+          },
+          "REVOKED_AT": {
+            "COLUMN_NAME": "REVOKED_AT",
+            "COLUMN_TYPE": "datetime",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 7
+          },
+          "CREATED_AT": {
+            "COLUMN_NAME": "CREATED_AT",
+            "COLUMN_TYPE": "datetime",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 8
+          }
+        },
+        "comment": "",
+        "create_options": "",
+        "engine": "InnoDB",
+        "foreign": [
+          {
+            "CONSTRAINT_NAME": "fk_uc020b_intake_operation",
+            "COLUMN_NAME": "UUID_OPERATION",
+            "ORDINAL_POSITION": 1,
+            "POSITION_IN_UNIQUE_CONSTRAINT": 1,
+            "REFERENCED_TABLE_NAME": "commercial_operation",
+            "REFERENCED_COLUMN_NAME": "UUID_OPERATION",
+            "SAME_SCHEMA": 1,
+            "UPDATE_RULE": "NO ACTION",
+            "DELETE_RULE": "NO ACTION",
+            "MATCH_OPTION": "NONE"
+          }
+        ],
+        "indexes": [
+          {
+            "INDEX_NAME": "idx_uc020b_intake_expiry",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "EXPIRES_AT",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "idx_uc020b_intake_expiry",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 2,
+            "COLUMN_NAME": "REVOKED_AT",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "PRIMARY",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "UUID_OPERATION",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "PRIMARY",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 2,
+            "COLUMN_NAME": "SUBJECT_PARTY_KEY",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "PRIMARY",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 3,
+            "COLUMN_NAME": "ACTOR_ID",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "PRIMARY",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 4,
+            "COLUMN_NAME": "ACTION_CODE",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          }
+        ],
+        "table": "uc020b_operation_request_grant",
+        "table_type": "BASE TABLE"
+      }
+    },
+    "52": {
+      "manual_first_fraction_attested_receipt": {
+        "checks": [
+          {
+            "CONSTRAINT_NAME": "chk_uc023_attested_status",
+            "ENFORCED": "YES",
+            "CHECK_CLAUSE": "((`VERSION` = _utf8mb4\\'UC023-MANUAL-RECEIPT-v1\\') and (`STATUS` = _utf8mb4\\'CONFIRMED\\') and (`ENVIRONMENT` in (_utf8mb4\\'development\\',_utf8mb4\\'test\\',_utf8mb4\\'preproduction\\')) and (`PROVENANCE` in (_utf8mb4\\'BANK_RECONCILIATION\\',_utf8mb4\\'ACCOUNTING_RECEIPT_VERIFIED\\')) and (`METHOD` in (_utf8mb4\\'MANUAL\\',_utf8mb4\\'TRANSFERENCIA\\')) and (`SOURCE_CHANNEL` = _utf8mb4\\'INTRANET\\') and (`ID_INSC` > 0) and (`IDPAG` > 0) and (`AMOUNT` > 0) and (char_length(`RECEIPT_REFERENCE`) > 0) and (char_length(`EVIDENCE_SHA256`) = 64) and (char_length(`ATTESTATION_MAC`) = 64) and (char_length(`EXTERNAL_SIGNATURE`) = 128))"
+          }
+        ],
+        "collation": "utf8mb4_unicode_ci",
+        "columns": {
+          "EVIDENCE_ID": {
+            "COLUMN_NAME": "EVIDENCE_ID",
+            "COLUMN_TYPE": "char(36)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 1
+          },
+          "VERSION": {
+            "COLUMN_NAME": "VERSION",
+            "COLUMN_TYPE": "varchar(40)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 2
+          },
+          "KEY_ID": {
+            "COLUMN_NAME": "KEY_ID",
+            "COLUMN_TYPE": "varchar(40)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 3
+          },
+          "ENVIRONMENT": {
+            "COLUMN_NAME": "ENVIRONMENT",
+            "COLUMN_TYPE": "varchar(20)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 4
+          },
+          "STATUS": {
+            "COLUMN_NAME": "STATUS",
+            "COLUMN_TYPE": "varchar(20)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 5
+          },
+          "PROVENANCE": {
+            "COLUMN_NAME": "PROVENANCE",
+            "COLUMN_TYPE": "varchar(40)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 6
+          },
+          "UUID_OPERATION": {
+            "COLUMN_NAME": "UUID_OPERATION",
+            "COLUMN_TYPE": "char(36)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 7
+          },
+          "ID_INSC": {
+            "COLUMN_NAME": "ID_INSC",
+            "COLUMN_TYPE": "bigint unsigned",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 8
+          },
+          "IDPAG": {
+            "COLUMN_NAME": "IDPAG",
+            "COLUMN_TYPE": "bigint unsigned",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 9
+          },
+          "RECEIPT_REFERENCE": {
+            "COLUMN_NAME": "RECEIPT_REFERENCE",
+            "COLUMN_TYPE": "varchar(120)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 10
+          },
+          "METHOD": {
+            "COLUMN_NAME": "METHOD",
+            "COLUMN_TYPE": "varchar(20)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 11
+          },
+          "SOURCE_CHANNEL": {
+            "COLUMN_NAME": "SOURCE_CHANNEL",
+            "COLUMN_TYPE": "varchar(20)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 12
+          },
+          "AMOUNT": {
+            "COLUMN_NAME": "AMOUNT",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 13
+          },
+          "MOVEMENT_DATE": {
+            "COLUMN_NAME": "MOVEMENT_DATE",
+            "COLUMN_TYPE": "varchar(19)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 14
+          },
+          "BANK_NAME": {
+            "COLUMN_NAME": "BANK_NAME",
+            "COLUMN_TYPE": "varchar(120)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 15
+          },
+          "EVIDENCE_SHA256": {
+            "COLUMN_NAME": "EVIDENCE_SHA256",
+            "COLUMN_TYPE": "char(64)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 16
+          },
+          "VERIFIED_BY": {
+            "COLUMN_NAME": "VERIFIED_BY",
+            "COLUMN_TYPE": "varchar(120)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 17
+          },
+          "VERIFIED_AT": {
+            "COLUMN_NAME": "VERIFIED_AT",
+            "COLUMN_TYPE": "varchar(19)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 18
+          },
+          "ATTESTATION_MAC": {
+            "COLUMN_NAME": "ATTESTATION_MAC",
+            "COLUMN_TYPE": "char(64)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 19
+          },
+          "EXTERNAL_SIGNATURE": {
+            "COLUMN_NAME": "EXTERNAL_SIGNATURE",
+            "COLUMN_TYPE": "char(128)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 20
+          },
+          "EXTERNAL_KEY_ID": {
+            "COLUMN_NAME": "EXTERNAL_KEY_ID",
+            "COLUMN_TYPE": "varchar(40)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 21
+          },
+          "IMPORTED_BY": {
+            "COLUMN_NAME": "IMPORTED_BY",
+            "COLUMN_TYPE": "varchar(120)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 22
+          },
+          "IMPORTED_AT": {
+            "COLUMN_NAME": "IMPORTED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 23
+          }
+        },
+        "comment": "",
+        "create_options": "",
+        "engine": "InnoDB",
+        "foreign": [],
+        "indexes": [
+          {
+            "INDEX_NAME": "idx_uc023_attested_operation",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "UUID_OPERATION",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "idx_uc023_attested_operation",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 2,
+            "COLUMN_NAME": "ID_INSC",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "idx_uc023_attested_operation",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 3,
+            "COLUMN_NAME": "IDPAG",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "PRIMARY",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "EVIDENCE_ID",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "uq_uc023_attested_reference",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "RECEIPT_REFERENCE",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          }
+        ],
+        "table": "manual_first_fraction_attested_receipt",
+        "table_type": "BASE TABLE"
+      }
+    },
+    "53": {
+      "manual_bank_human_review": {
+        "checks": [
+          {
+            "CONSTRAINT_NAME": "chk_uc023_human_review_source",
+            "ENFORCED": "YES",
+            "CHECK_CLAUSE": "((`BANK_NAME` in (_utf8mb4\\'BBVA\\',_utf8mb4\\'CAIXA\\')) and (`REVIEW_KIND` = _utf8mb4\\'OPERATOR_BANK_VIEWED\\') and (`AMOUNT` > 0) and (`ID_INSC` > 0) and (`IDPAG` > 0) and (char_length(`BANK_REFERENCE`) > 0) and (char_length(`FACTS_SHA256`) = 64))"
+          }
+        ],
+        "collation": "utf8mb4_unicode_ci",
+        "columns": {
+          "UUID_REVIEW": {
+            "COLUMN_NAME": "UUID_REVIEW",
+            "COLUMN_TYPE": "char(36)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 1
+          },
+          "REVIEW_KEY": {
+            "COLUMN_NAME": "REVIEW_KEY",
+            "COLUMN_TYPE": "varchar(100)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 2
+          },
+          "COMMAND_ID": {
+            "COLUMN_NAME": "COMMAND_ID",
+            "COLUMN_TYPE": "char(36)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 3
+          },
+          "BANK_NAME": {
+            "COLUMN_NAME": "BANK_NAME",
+            "COLUMN_TYPE": "varchar(10)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 4
+          },
+          "BANK_ACCOUNT_CODE": {
+            "COLUMN_NAME": "BANK_ACCOUNT_CODE",
+            "COLUMN_TYPE": "varchar(40)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 5
+          },
+          "BANK_REFERENCE": {
+            "COLUMN_NAME": "BANK_REFERENCE",
+            "COLUMN_TYPE": "varchar(120)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 6
+          },
+          "AMOUNT": {
+            "COLUMN_NAME": "AMOUNT",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 7
+          },
+          "MOVEMENT_DATE": {
+            "COLUMN_NAME": "MOVEMENT_DATE",
+            "COLUMN_TYPE": "date",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 8
+          },
+          "UUID_OPERATION": {
+            "COLUMN_NAME": "UUID_OPERATION",
+            "COLUMN_TYPE": "char(36)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 9
+          },
+          "ID_INSC": {
+            "COLUMN_NAME": "ID_INSC",
+            "COLUMN_TYPE": "bigint unsigned",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 10
+          },
+          "IDPAG": {
+            "COLUMN_NAME": "IDPAG",
+            "COLUMN_TYPE": "bigint unsigned",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 11
+          },
+          "ACTOR_ID": {
+            "COLUMN_NAME": "ACTOR_ID",
+            "COLUMN_TYPE": "varchar(120)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 12
+          },
+          "ACTOR_ROLE": {
+            "COLUMN_NAME": "ACTOR_ROLE",
+            "COLUMN_TYPE": "varchar(80)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 13
+          },
+          "REVIEW_KIND": {
+            "COLUMN_NAME": "REVIEW_KIND",
+            "COLUMN_TYPE": "varchar(40)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 14
+          },
+          "DOCUMENT_SHA256": {
+            "COLUMN_NAME": "DOCUMENT_SHA256",
+            "COLUMN_TYPE": "char(64)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 15
+          },
+          "FACTS_SHA256": {
+            "COLUMN_NAME": "FACTS_SHA256",
+            "COLUMN_TYPE": "char(64)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 16
+          },
+          "FACTS_JSON": {
+            "COLUMN_NAME": "FACTS_JSON",
+            "COLUMN_TYPE": "json",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 17
+          },
+          "REVIEWED_AT": {
+            "COLUMN_NAME": "REVIEWED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 18
+          }
+        },
+        "comment": "",
+        "create_options": "",
+        "engine": "InnoDB",
+        "foreign": [],
+        "indexes": [
+          {
+            "INDEX_NAME": "ix_uc023_human_review_enrollment",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "ID_INSC",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "ix_uc023_human_review_enrollment",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 2,
+            "COLUMN_NAME": "IDPAG",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "PRIMARY",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "UUID_REVIEW",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "uq_uc023_human_review_command",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "COMMAND_ID",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "uq_uc023_human_review_receipt",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "REVIEW_KEY",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          }
+        ],
+        "table": "manual_bank_human_review",
+        "table_type": "BASE TABLE"
+      }
+    },
+    "54": {
+      "uc023_fiscal_approval": {
+        "checks": [
+          {
+            "CONSTRAINT_NAME": "chk_uc023_fiscal_approval_identity",
+            "ENFORCED": "YES",
+            "CHECK_CLAUSE": "((`ID_INSC` > 0) and (`IDPAG` > 0) and (`RECEIPT_AMOUNT` > 0) and (`STATUS` in (_utf8mb4\\'APPROVED\\',_utf8mb4\\'REVOKED\\')) and (`APPROVAL_SOURCE` = _utf8mb4\\'SIF_VERIFIED_INTRANET_FISCAL\\') and (char_length(`SNAPSHOT_HASH`) = 64))"
+          }
+        ],
+        "collation": "utf8mb4_unicode_ci",
+        "columns": {
+          "UUID_OPERATION": {
+            "COLUMN_NAME": "UUID_OPERATION",
+            "COLUMN_TYPE": "char(36)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 1
+          },
+          "ID_INSC": {
+            "COLUMN_NAME": "ID_INSC",
+            "COLUMN_TYPE": "bigint unsigned",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 2
+          },
+          "IDPAG": {
+            "COLUMN_NAME": "IDPAG",
+            "COLUMN_TYPE": "bigint unsigned",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 3
+          },
+          "RECEIPT_AMOUNT": {
+            "COLUMN_NAME": "RECEIPT_AMOUNT",
+            "COLUMN_TYPE": "decimal(12,2)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 4
+          },
+          "STATUS": {
+            "COLUMN_NAME": "STATUS",
+            "COLUMN_TYPE": "varchar(16)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 5
+          },
+          "SNAPSHOT_JSON": {
+            "COLUMN_NAME": "SNAPSHOT_JSON",
+            "COLUMN_TYPE": "json",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 6
+          },
+          "SNAPSHOT_HASH": {
+            "COLUMN_NAME": "SNAPSHOT_HASH",
+            "COLUMN_TYPE": "char(64)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 7
+          },
+          "ACTOR_ID": {
+            "COLUMN_NAME": "ACTOR_ID",
+            "COLUMN_TYPE": "varchar(120)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 8
+          },
+          "ACTOR_ROLE": {
+            "COLUMN_NAME": "ACTOR_ROLE",
+            "COLUMN_TYPE": "varchar(80)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 9
+          },
+          "APPROVAL_SOURCE": {
+            "COLUMN_NAME": "APPROVAL_SOURCE",
+            "COLUMN_TYPE": "varchar(48)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 10
+          },
+          "REQUEST_ID": {
+            "COLUMN_NAME": "REQUEST_ID",
+            "COLUMN_TYPE": "varchar(120)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 11
+          },
+          "APPROVED_AT": {
+            "COLUMN_NAME": "APPROVED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 12
+          }
+        },
+        "comment": "",
+        "create_options": "",
+        "engine": "InnoDB",
+        "foreign": [],
+        "indexes": [
+          {
+            "INDEX_NAME": "ix_uc023_fiscal_approval_enrollment",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "ID_INSC",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "ix_uc023_fiscal_approval_enrollment",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 2,
+            "COLUMN_NAME": "IDPAG",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "PRIMARY",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "UUID_OPERATION",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "uq_uc023_fiscal_approval_request",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "REQUEST_ID",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          }
+        ],
+        "table": "uc023_fiscal_approval",
+        "table_type": "BASE TABLE"
+      }
+    },
+    "55": {
+      "uc090_late_discount_choice": {
+        "checks": [
+          {
+            "CONSTRAINT_NAME": "chk_uc090_amount",
+            "ENFORCED": "YES",
+            "CHECK_CLAUSE": "(`AVAILABLE_SURPLUS_CENTS` > 0)"
+          },
+          {
+            "CONSTRAINT_NAME": "chk_uc090_choice",
+            "ENFORCED": "YES",
+            "CHECK_CLAUSE": "(((`STATUS` = _utf8mb4\\'AWAITING_CHOICE\\') and (`CHOICE_OPTION` is null) and (`CHOICE_REQUEST_ID` is null) and (`CHOICE_ACTOR_ID` is null) and (`CHOICE_PAYLOAD_HASH` is null) and (`CHOICE_EVIDENCE_REF` is null) and (`CHOICE_EVIDENCE_HASH` is null) and (`CHOICE_AT` is null)) or ((`STATUS` = _utf8mb4\\'CHOICE_RECORDED_PENDING_SETTLEMENT\\') and (`CHOICE_OPTION` in (_utf8mb4\\'REFUND\\',_utf8mb4\\'CREDIT_BALANCE\\')) and (`CHOICE_REQUEST_ID` is not null) and (`CHOICE_ACTOR_ID` is not null) and (`CHOICE_PAYLOAD_HASH` is not null) and (`CHOICE_EVIDENCE_REF` is not null) and (`CHOICE_EVIDENCE_HASH` is not null) and (`CHOICE_AT` is not null)))"
+          },
+          {
+            "CONSTRAINT_NAME": "chk_uc090_status",
+            "ENFORCED": "YES",
+            "CHECK_CLAUSE": "(`STATUS` in (_utf8mb4\\'AWAITING_CHOICE\\',_utf8mb4\\'CHOICE_RECORDED_PENDING_SETTLEMENT\\'))"
+          }
+        ],
+        "collation": "utf8mb4_unicode_ci",
+        "columns": {
+          "CASE_ID": {
+            "COLUMN_NAME": "CASE_ID",
+            "COLUMN_TYPE": "varchar(100)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 1
+          },
+          "SOURCE_REF": {
+            "COLUMN_NAME": "SOURCE_REF",
+            "COLUMN_TYPE": "varchar(120)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 2
+          },
+          "PAYER_PARTY_KEY": {
+            "COLUMN_NAME": "PAYER_PARTY_KEY",
+            "COLUMN_TYPE": "varchar(100)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 3
+          },
+          "SOURCE_FINGERPRINT": {
+            "COLUMN_NAME": "SOURCE_FINGERPRINT",
+            "COLUMN_TYPE": "char(64)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 4
+          },
+          "AVAILABLE_SURPLUS_CENTS": {
+            "COLUMN_NAME": "AVAILABLE_SURPLUS_CENTS",
+            "COLUMN_TYPE": "bigint unsigned",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 5
+          },
+          "STATUS": {
+            "COLUMN_NAME": "STATUS",
+            "COLUMN_TYPE": "varchar(40)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 6
+          },
+          "CHOICE_OPTION": {
+            "COLUMN_NAME": "CHOICE_OPTION",
+            "COLUMN_TYPE": "varchar(30)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 7
+          },
+          "CHOICE_REQUEST_ID": {
+            "COLUMN_NAME": "CHOICE_REQUEST_ID",
+            "COLUMN_TYPE": "varchar(120)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 8
+          },
+          "CHOICE_ACTOR_ID": {
+            "COLUMN_NAME": "CHOICE_ACTOR_ID",
+            "COLUMN_TYPE": "varchar(100)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 9
+          },
+          "CHOICE_PAYLOAD_HASH": {
+            "COLUMN_NAME": "CHOICE_PAYLOAD_HASH",
+            "COLUMN_TYPE": "char(64)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 10
+          },
+          "CHOICE_EVIDENCE_REF": {
+            "COLUMN_NAME": "CHOICE_EVIDENCE_REF",
+            "COLUMN_TYPE": "varchar(200)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 11
+          },
+          "CHOICE_EVIDENCE_HASH": {
+            "COLUMN_NAME": "CHOICE_EVIDENCE_HASH",
+            "COLUMN_TYPE": "char(64)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 12
+          },
+          "CHOICE_AT": {
+            "COLUMN_NAME": "CHOICE_AT",
+            "COLUMN_TYPE": "datetime",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 13
+          },
+          "CREATED_AT": {
+            "COLUMN_NAME": "CREATED_AT",
+            "COLUMN_TYPE": "datetime",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 14
+          }
+        },
+        "comment": "",
+        "create_options": "",
+        "engine": "InnoDB",
+        "foreign": [],
+        "indexes": [
+          {
+            "INDEX_NAME": "idx_uc090_status",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "STATUS",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "idx_uc090_status",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 2,
+            "COLUMN_NAME": "CREATED_AT",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "PRIMARY",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "CASE_ID",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "uq_uc090_choice_request",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "CHOICE_REQUEST_ID",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "uq_uc090_source_ref",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "SOURCE_REF",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          }
+        ],
+        "table": "uc090_late_discount_choice",
+        "table_type": "BASE TABLE"
+      }
+    },
+    "56": {
+      "sif_incident_atomic_command": {
+        "checks": [],
+        "collation": "utf8mb4_unicode_ci",
+        "columns": {
+          "ID": {
+            "COLUMN_NAME": "ID",
+            "COLUMN_TYPE": "bigint",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "auto_increment",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 1
+          },
+          "UUID_COMMAND": {
+            "COLUMN_NAME": "UUID_COMMAND",
+            "COLUMN_TYPE": "char(36)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 2
+          },
+          "ACTOR_ID": {
+            "COLUMN_NAME": "ACTOR_ID",
+            "COLUMN_TYPE": "varbinary(120)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 3
+          },
+          "COMMAND_TYPE": {
+            "COLUMN_NAME": "COMMAND_TYPE",
+            "COLUMN_TYPE": "varchar(20)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 4
+          },
+          "REQUESTED_INCIDENT_ID": {
+            "COLUMN_NAME": "REQUESTED_INCIDENT_ID",
+            "COLUMN_TYPE": "bigint",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 5
+          },
+          "INCIDENT_ID": {
+            "COLUMN_NAME": "INCIDENT_ID",
+            "COLUMN_TYPE": "bigint",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 6
+          },
+          "IDEMPOTENCY_KEY": {
+            "COLUMN_NAME": "IDEMPOTENCY_KEY",
+            "COLUMN_TYPE": "varbinary(140)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 7
+          },
+          "CORRELATION_ID": {
+            "COLUMN_NAME": "CORRELATION_ID",
+            "COLUMN_TYPE": "varbinary(120)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 8
+          },
+          "REQUEST_VERSION": {
+            "COLUMN_NAME": "REQUEST_VERSION",
+            "COLUMN_TYPE": "varchar(40)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 9
+          },
+          "REQUEST_HASH": {
+            "COLUMN_NAME": "REQUEST_HASH",
+            "COLUMN_TYPE": "char(64)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 10
+          },
+          "STATE": {
+            "COLUMN_NAME": "STATE",
+            "COLUMN_TYPE": "varchar(20)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 11
+          },
+          "ATTEMPT_NONCE": {
+            "COLUMN_NAME": "ATTEMPT_NONCE",
+            "COLUMN_TYPE": "char(36)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 12
+          },
+          "ATTEMPTED_AT": {
+            "COLUMN_NAME": "ATTEMPTED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 13
+          },
+          "COMPLETED_AT": {
+            "COLUMN_NAME": "COMPLETED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 14
+          },
+          "CANCEL_CODE": {
+            "COLUMN_NAME": "CANCEL_CODE",
+            "COLUMN_TYPE": "varchar(80)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 15
+          },
+          "CANCELLED_AT": {
+            "COLUMN_NAME": "CANCELLED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 16
+          },
+          "CREATED_AT": {
+            "COLUMN_NAME": "CREATED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 17
+          }
+        },
+        "comment": "",
+        "create_options": "",
+        "engine": "InnoDB",
+        "foreign": [
+          {
+            "CONSTRAINT_NAME": "fk_atomic_command_actor",
+            "COLUMN_NAME": "ACTOR_ID",
+            "ORDINAL_POSITION": 1,
+            "POSITION_IN_UNIQUE_CONSTRAINT": 1,
+            "REFERENCED_TABLE_NAME": "sif_incident_command_actor",
+            "REFERENCED_COLUMN_NAME": "ACTOR_ID",
+            "SAME_SCHEMA": 1,
+            "UPDATE_RULE": "NO ACTION",
+            "DELETE_RULE": "NO ACTION",
+            "MATCH_OPTION": "NONE"
+          }
+        ],
+        "indexes": [
+          {
+            "INDEX_NAME": "IDEMPOTENCY_KEY",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "IDEMPOTENCY_KEY",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "ix_atomic_command_actor",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "ACTOR_ID",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "ix_atomic_command_actor",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 2,
+            "COLUMN_NAME": "ID",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "PRIMARY",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "ID",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "UUID_COMMAND",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "UUID_COMMAND",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          }
+        ],
+        "table": "sif_incident_atomic_command",
+        "table_type": "BASE TABLE"
+      },
+      "sif_incident_command_actor": {
+        "checks": [],
+        "collation": "utf8mb4_unicode_ci",
+        "columns": {
+          "ACTOR_ID": {
+            "COLUMN_NAME": "ACTOR_ID",
+            "COLUMN_TYPE": "varbinary(120)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 1
+          }
+        },
+        "comment": "",
+        "create_options": "",
+        "engine": "InnoDB",
+        "foreign": [],
+        "indexes": [
+          {
+            "INDEX_NAME": "PRIMARY",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "ACTOR_ID",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          }
+        ],
+        "table": "sif_incident_command_actor",
+        "table_type": "BASE TABLE"
+      },
+      "sif_incident_command_binding": {
+        "checks": [],
+        "collation": "utf8mb4_unicode_ci",
+        "columns": {
+          "UUID_COMMAND": {
+            "COLUMN_NAME": "UUID_COMMAND",
+            "COLUMN_TYPE": "char(36)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 1
+          },
+          "ACTION_ID": {
+            "COLUMN_NAME": "ACTION_ID",
+            "COLUMN_TYPE": "bigint",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 2
+          },
+          "INCIDENT_ID": {
+            "COLUMN_NAME": "INCIDENT_ID",
+            "COLUMN_TYPE": "bigint",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 3
+          },
+          "REQUEST_VERSION": {
+            "COLUMN_NAME": "REQUEST_VERSION",
+            "COLUMN_TYPE": "varchar(40)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 4
+          },
+          "REQUEST_HASH": {
+            "COLUMN_NAME": "REQUEST_HASH",
+            "COLUMN_TYPE": "char(64)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": "ascii",
+            "COLLATION_NAME": "ascii_bin",
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 5
+          },
+          "JOURNAL_KEY": {
+            "COLUMN_NAME": "JOURNAL_KEY",
+            "COLUMN_TYPE": "varbinary(140)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 6
+          },
+          "CREATED_AT": {
+            "COLUMN_NAME": "CREATED_AT",
+            "COLUMN_TYPE": "datetime(6)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP(6)",
+            "EXTRA": "DEFAULT_GENERATED",
+            "GENERATION_EXPRESSION": "",
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_COMMENT": "",
+            "ORDINAL_POSITION": 7
+          }
+        },
+        "comment": "",
+        "create_options": "",
+        "engine": "InnoDB",
+        "foreign": [
+          {
+            "CONSTRAINT_NAME": "fk_command_binding_action",
+            "COLUMN_NAME": "ACTION_ID",
+            "ORDINAL_POSITION": 1,
+            "POSITION_IN_UNIQUE_CONSTRAINT": 1,
+            "REFERENCED_TABLE_NAME": "sif_incident_action",
+            "REFERENCED_COLUMN_NAME": "ID",
+            "SAME_SCHEMA": 1,
+            "UPDATE_RULE": "NO ACTION",
+            "DELETE_RULE": "NO ACTION",
+            "MATCH_OPTION": "NONE"
+          },
+          {
+            "CONSTRAINT_NAME": "fk_command_binding_command",
+            "COLUMN_NAME": "UUID_COMMAND",
+            "ORDINAL_POSITION": 1,
+            "POSITION_IN_UNIQUE_CONSTRAINT": 1,
+            "REFERENCED_TABLE_NAME": "sif_incident_atomic_command",
+            "REFERENCED_COLUMN_NAME": "UUID_COMMAND",
+            "SAME_SCHEMA": 1,
+            "UPDATE_RULE": "NO ACTION",
+            "DELETE_RULE": "NO ACTION",
+            "MATCH_OPTION": "NONE"
+          },
+          {
+            "CONSTRAINT_NAME": "fk_command_binding_incident",
+            "COLUMN_NAME": "INCIDENT_ID",
+            "ORDINAL_POSITION": 1,
+            "POSITION_IN_UNIQUE_CONSTRAINT": 1,
+            "REFERENCED_TABLE_NAME": "errors_verifactu",
+            "REFERENCED_COLUMN_NAME": "ID",
+            "SAME_SCHEMA": 1,
+            "UPDATE_RULE": "NO ACTION",
+            "DELETE_RULE": "NO ACTION",
+            "MATCH_OPTION": "NONE"
+          }
+        ],
+        "indexes": [
+          {
+            "INDEX_NAME": "ACTION_ID",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "ACTION_ID",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "fk_command_binding_incident",
+            "NON_UNIQUE": 1,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "INCIDENT_ID",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          },
+          {
+            "INDEX_NAME": "PRIMARY",
+            "NON_UNIQUE": 0,
+            "SEQ_IN_INDEX": 1,
+            "COLUMN_NAME": "UUID_COMMAND",
+            "SUB_PART": null,
+            "COLLATION": "A",
+            "INDEX_TYPE": "BTREE",
+            "IS_VISIBLE": "YES",
+            "EXPRESSION": null,
+            "INDEX_COMMENT": "",
+            "PACKED": null
+          }
+        ],
+        "table": "sif_incident_command_binding",
+        "table_type": "BASE TABLE"
+      }
+    }
+  }
+}

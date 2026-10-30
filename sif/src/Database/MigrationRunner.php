@@ -42,6 +42,58 @@ final class MigrationRunner
         '2026_10_12_000010_add_redsys_intent_revocation.sql',
         '2026_10_12_000011_add_payment_link_source_block.sql',
         '2026_10_12_000012_add_withdrawn_course_debt_authorization.sql',
+        '2026_10_12_000013_withdrawn_debt_restricted_pay_link.sql',
+        '2026_10_12_000014_add_withdrawn_debt_link_cancellation.sql',
+        '2026_10_12_000015_group_school_payer_assumption.sql',
+        '2026_10_12_000016_group_school_administrative_evidence.sql',
+        '2026_10_14_000000_prepare_web_invoice_relation_outbox.sql',
+        '2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql',
+        '2026_10_14_000001_add_redsys_signed_callback_evidence.sql',
+        '2026_10_14_000001_add_web_invoice_relation_outbox.sql',
+        '2026_10_16_000001_add_verified_course_intent_retirement.sql',
+        '2026_10_16_000044_add_fact_relation_maintenance_commands.sql',
+        '2026_10_16_000047_add_legacy_summary_projection_journal.sql',
+        '2026_10_16_000048_add_legacy_summary_revisions.sql',
+        '2026_10_16_000116_add_discount_evidence_review_work.sql',
+        '2026_10_17_000020_uc020b_operation_request_grant.sql',
+        '2026_10_23_000001_uc023_independent_attested_receipt.sql',
+        '2026_10_23_000002_uc023_human_bank_review.sql',
+        '2026_10_24_000001_uc023_fiscal_approval.sql',
+        '2026_10_24_000090_uc090_late_discount_customer_choice.sql',
+        '2026_10_26_000001_add_atomic_incident_commands.sql',
+        '2026_10_26_000001_scope_usoc_course_change_fund_transfers.sql',
+        '2026_10_26_000002_uc087_academic_participant_capacity.sql',
+        '2026_10_26_000090_uc090_postpay_commercial_approval.sql',
+        '2026_10_26_000091_uc090_postpay_coverage.sql',
+        '2026_10_26_000092_uc090_canonical_outcome.sql',
+        '2026_10_27_000001_add_legacy_reconciliation_commands.sql',
+        '2026_10_27_000001_add_recipient_scoped_checkout.sql',
+        '2026_10_27_000080_external_fiscal_document_grants.sql',
+        '2026_10_27_000093_uc090_postpayment_request.sql',
+        '2026_10_27_000094_uc090_grant_intake_link.sql',
+        '2026_10_27_000095_uc090_commercial_authorities.sql',
+        '2026_10_27_000096_uc090_approved_price.sql',
+        '2026_10_27_000097_uc090_private_review.sql',
+        '2026_10_27_000098_uc090_price_authority.sql',
+        '2026_10_27_000099_uc090_postpayment_private_proof.sql',
+        '2026_10_27_000100_uc090_notification_outbox.sql',
+        '2026_10_27_000101_uc090_delivery_ack.sql',
+        '2026_10_27_000102_uc090_payer_consent.sql',
+        '2026_10_27_000103_uc090_independent_refund.sql',
+        '2026_10_27_000104_uc090_refund_review_grant.sql',
+        '2026_10_28_000035_add_fiscal_audit_grants.sql',
+        '2026_10_28_000105_uc090_notification_recovery_grant.sql',
+        '2026_10_28_000106_uc090_family_contract_scope.sql',
+        '2026_10_28_000107_uc090_family_fiscal_allocation.sql',
+        '2026_10_28_000108_uc090_family_payer_allocation.sql',
+        '2026_10_28_000109_uc090_family_payer_lot_reservation.sql',
+        '2026_10_28_000110_uc090_family_payer_consent.sql',
+        '2026_10_28_000111_uc090_family_credit_settlement.sql',
+        '2026_10_28_000112_uc090_family_refund_attestation.sql',
+        '2026_10_28_000113_uc090_family_notification_contact.sql',
+        '2026_10_28_000114_uc090_family_notification_reconciliation.sql',
+        '2026_10_29_000001_reconcile_existing_dashboard_checks.sql',
+        '2026_10_30_000001_widen_uc090_reviewer_action_code.sql',
     ];
 
     public function __construct(private string $databaseDir) {}
@@ -198,6 +250,12 @@ final class MigrationRunner
             'selected_files' => array_intersect_key($canonical, array_flip($selected)),
             'limit' => $limit,
             'trigger_transition_authorization' => $this->structureTransitionAuthorization($limit),
+            'check_transition_authorization' => $limit < 38 ? null : [
+                'decision'=>'EXEC-MIGRACIO-TRANSICIONS-CHECK-LAB-2026-10-30-20',
+                'scope'=>'ISOLATED_MIGRATION_LAB_ONLY',
+                'canonical_replacement_steps'=>array_values(array_filter([38,78,80,84,85,86,87], static fn(int $n):bool=>$n<=$limit)),
+                'canonical_check_names'=>['chk_withdrawn_auth_state','chk_uc090_review_action'],
+                'drop_table_or_data_allowed'=>false, 'real_environment_application_authorized'=>false],
             'implementation_sha256' => $this->sourceInventory([__FILE__,
                 __DIR__.'/Uc010MigrationSafetyGuard.php', __DIR__.'/DirectTriggerMetadataVisibility.php',
                 __DIR__.'/StructureMigrationPlan.php', __DIR__.'/StructureAdditivePrefixGuard.php',
@@ -205,7 +263,14 @@ final class MigrationRunner
                 __DIR__.'/HistoricalInvoiceIdentityMigrationRecoveryGuard.php',
                 dirname(__DIR__).'/Service/HistoricalInvoiceLegacyCoveragePreflight.php',
                 __DIR__.'/Uc010GovernancePrefixRecoveryGuard.php',
-                __DIR__.'/SifUnregisteredDashboardSchemaGuard.php']),
+                __DIR__.'/SifUnregisteredDashboardSchemaGuard.php',
+                __DIR__.'/StructureCheckTransitionGuard.php', __DIR__.'/StructureIntermediatePrefixGuard.php',
+                __DIR__.'/StructureRemainingPrefixGuard.php', __DIR__.'/StructureCanonicalCreateContract.php',
+                __DIR__.'/UsocFundScopeMigrationGuard.php', __DIR__.'/WebInvoiceRelationOutboxMigrationGuard.php',
+                __DIR__.'/structure-remaining-prefix-contracts.json',
+                __DIR__.'/structure-intermediate-prefix-contracts.json',
+                __DIR__.'/structure-canonical-parent-contracts.json',
+                __DIR__.'/Uc090ReviewerActionCapacityMigrationGuard.php']),
         ];
         $binding += $this->structureDashboardProfileBinding($db, $selected);
         $files = [];
@@ -241,6 +306,7 @@ final class MigrationRunner
             'read_only' => true, 'sql_writes_performed' => false, 'seeds_executed' => false,
             'application_allowed' => false, 'full_package_certified_complete' => false,
             'scope' => $this->structurePrefixScope($limit),
+            'dashboard88_progress' => $this->structureDashboardProgress($db,$selected),
             'writers_quiescence_is_operator_declaration_not_a_lock_proof' => true];
     }
 
@@ -269,6 +335,7 @@ final class MigrationRunner
             // end, instead of repeating all selected scans for every skip.
             $initiallyRegistered = array_column($fresh['files'], 'already_registered', 'migration_file');
             $maximumRemaining = $fresh['remaining_selected_count'];
+            $minimumDashboardChecks = $fresh['dashboard88_progress']['check_count'] ?? null;
             $record = null;
             $messages = [];
             foreach ($binding['selected_files'] as $name => $expectedHash) {
@@ -282,9 +349,10 @@ final class MigrationRunner
                 // ledger are checked again before each irreversible file.
                 $current = $this->planStructurePrefix($db, $reviewedPlanPath, $expectedPlanSha256,
                     $expectedSchema, $expectedServerUuid, $limit);
-                if ($current['review_binding'] !== $binding) {
+                if (!$this->structureBindingMatches($binding, $current['review_binding'], $current['dashboard88_progress'] ?? null)) {
                     throw new \RuntimeException('STRUCTURE_PREFIX_INPUT_CHANGED_BEFORE_FILE');
                 }
+                $this->assertDashboardCheckProgress($current['dashboard88_progress'] ?? null, $minimumDashboardChecks);
                 $this->assertStructurePrefixProgress($current['remaining_selected_count'], $maximumRemaining);
                 $applied = $this->structureLedger($db, $binding['canonical_files_sha256']);
                 $this->assertStructureLedgerPosition($applied, $binding['baseline_applied_sha256'], $selected);
@@ -299,10 +367,8 @@ final class MigrationRunner
                     if (!$record instanceof \PDOStatement) throw new \RuntimeException('CANONICAL_MIGRATION_RECORD_UNAVAILABLE');
                 }
                 $sql = $this->structurePrefixSql($db, $file, $selected);
-                if ($limit > 14 && (Uc010GovernancePrefixRecoveryGuard::supports($name)
-                    || SifUnregisteredDashboardSchemaGuard::supports($name))) {
-                    $fragmentGuard = SifUnregisteredDashboardSchemaGuard::supports($name)
-                        ? new SifUnregisteredDashboardSchemaGuard() : new Uc010GovernancePrefixRecoveryGuard();
+                $fragmentGuard = $this->structureFragmentGuard($name);
+                if ($limit > 14 && $fragmentGuard !== null) {
                     $statements = $fragmentGuard->executionStatements($db, $file, $selected);
                     foreach ($statements as $statement) {
                         // Each closed chunk is one canonical CREATE or one
@@ -310,10 +376,11 @@ final class MigrationRunner
                         // atomic; an interrupted absence remains review-only.
                         $beforeChunk = $this->planStructurePrefix($db, $reviewedPlanPath,
                             $expectedPlanSha256, $expectedSchema, $expectedServerUuid, $limit);
-                        if ($beforeChunk['review_binding'] !== $binding) {
+                        if (!$this->structureBindingMatches($binding, $beforeChunk['review_binding'], $beforeChunk['dashboard88_progress'] ?? null)) {
                             throw new \RuntimeException('STRUCTURE_PREFIX_INPUT_CHANGED_BEFORE_FRAGMENT');
                         }
-                        $this->assertStructurePrefixProgress($beforeChunk['remaining_selected_count'], $maximumRemaining);
+                        $this->assertDashboardCheckProgress($beforeChunk['dashboard88_progress'] ?? null, $minimumDashboardChecks);
+                $this->assertStructurePrefixProgress($beforeChunk['remaining_selected_count'], $maximumRemaining);
                         $remaining = $fragmentGuard->executionStatements($db, $file, $selected);
                         if (($remaining[0] ?? null) !== $statement) {
                             throw new \RuntimeException('STRUCTURE_PREFIX_FRAGMENT_STATE_CHANGED');
@@ -321,10 +388,11 @@ final class MigrationRunner
                         if ($db->exec($statement) === false) throw new \RuntimeException('STRUCTURE_PREFIX_DDL_EXECUTION_FAILED');
                         $afterChunk = $this->planStructurePrefix($db, $reviewedPlanPath,
                             $expectedPlanSha256, $expectedSchema, $expectedServerUuid, $limit);
-                        if ($afterChunk['review_binding'] !== $binding) {
+                        if (!$this->structureBindingMatches($binding, $afterChunk['review_binding'], $afterChunk['dashboard88_progress'] ?? null)) {
                             throw new \RuntimeException('STRUCTURE_PREFIX_INPUT_CHANGED_AFTER_FRAGMENT');
                         }
-                        $this->assertStructurePrefixProgress($afterChunk['remaining_selected_count'], $maximumRemaining);
+                        $this->assertDashboardCheckProgress($afterChunk['dashboard88_progress'] ?? null, $minimumDashboardChecks);
+                $this->assertStructurePrefixProgress($afterChunk['remaining_selected_count'], $maximumRemaining);
                     }
                 } elseif ($db->exec($sql) === false) {
                     throw new \RuntimeException('STRUCTURE_PREFIX_DDL_EXECUTION_FAILED');
@@ -334,9 +402,10 @@ final class MigrationRunner
                 // ledger. DDL may already be committed; retain for re-review.
                 $after = $this->planStructurePrefix($db, $reviewedPlanPath, $expectedPlanSha256,
                     $expectedSchema, $expectedServerUuid, $limit);
-                if ($after['review_binding'] !== $binding) {
+                if (!$this->structureBindingMatches($binding, $after['review_binding'], $after['dashboard88_progress'] ?? null)) {
                     throw new \RuntimeException('STRUCTURE_PREFIX_INPUT_CHANGED_AFTER_DDL');
                 }
+                $this->assertDashboardCheckProgress($after['dashboard88_progress'] ?? null, $minimumDashboardChecks);
                 $this->assertStructurePrefixProgress($after['remaining_selected_count'], $maximumRemaining);
                 $this->recordCanonicalMigration($record, $name, $file, $expectedHash);
                 --$maximumRemaining;
@@ -350,9 +419,10 @@ final class MigrationRunner
             }
             $postflight = $this->planStructurePrefix($db, $reviewedPlanPath, $expectedPlanSha256,
                 $expectedSchema, $expectedServerUuid, $limit);
-            if ($postflight['review_binding'] !== $binding) {
+            if (!$this->structureBindingMatches($binding, $postflight['review_binding'], $postflight['dashboard88_progress'] ?? null)) {
                 throw new \RuntimeException('STRUCTURE_PREFIX_INPUT_CHANGED_AFTER_POSTFLIGHT');
             }
+            $this->assertDashboardCheckProgress($postflight['dashboard88_progress'] ?? null, $minimumDashboardChecks);
             if ($postflight['remaining_selected_count'] !== 0) {
                 throw new \RuntimeException('STRUCTURE_PREFIX_POSTFLIGHT_INCOMPLETE');
             }
@@ -366,6 +436,17 @@ final class MigrationRunner
                 'application_allowed' => false, 'full_package_certified_complete' => false,
                 'scope' => $this->structurePrefixScope($limit)];
         });
+    }
+
+    /** Each returned chunk is qualified by the owning existing/full-file adapter. */
+    private function structureFragmentGuard(string $name): ?object
+    {
+        foreach ([Uc010GovernancePrefixRecoveryGuard::class, SifUnregisteredDashboardSchemaGuard::class,
+            StructureRemainingPrefixGuard::class, StructureCheckTransitionGuard::class,
+            StructureIntermediatePrefixGuard::class] as $class) {
+            if ($class::supports($name)) return new $class();
+        }
+        return null;
     }
 
     private function assertStructurePrefixRequest(string $schema, string $uuid, int $limit): void
@@ -393,10 +474,11 @@ final class MigrationRunner
 
     private function structurePrefixScope(int $limit): string
     {
-        return $limit > 26 ? 'FIRST_THIRTY_SEVEN_LAB_ONLY_EMPTY_GOVERNANCE_PREFIX'
+        return $limit > 37 ? 'FIRST_EIGHTY_NINE_LAB_ONLY_EMPTY_GOVERNANCE_PREFIX'
+            : ($limit > 26 ? 'FIRST_THIRTY_SEVEN_LAB_ONLY_EMPTY_GOVERNANCE_PREFIX'
             : ($limit > 20 ? 'FIRST_TWENTY_SIX_LAB_ONLY_EMPTY_GOVERNANCE_PREFIX'
             : ($limit > 14 ? 'FIRST_TWENTY_LAB_ONLY_EMPTY_GOVERNANCE_TRANSITIONS'
-                : 'FIRST_FOURTEEN_QUALIFIED_PREFIX_EMPTY_GOVERNANCE'));
+                : 'FIRST_FOURTEEN_QUALIFIED_PREFIX_EMPTY_GOVERNANCE')));
     }
 
     private function structureTransitionAuthorization(int $limit): ?array
@@ -439,7 +521,10 @@ final class MigrationRunner
                 && !StructureAdditivePrefixGuard::supports($name)
                 && !HistoricalInvoiceIdentityMigrationRecoveryGuard::supports($name)
                 && !Uc010GovernancePrefixRecoveryGuard::supports($name)
-                && !SifUnregisteredDashboardSchemaGuard::supports($name)) {
+                && !SifUnregisteredDashboardSchemaGuard::supports($name)
+                && !StructureCheckTransitionGuard::supports($name)
+                && !StructureRemainingPrefixGuard::supports($name)
+                && !Uc090ReviewerActionCapacityMigrationGuard::supports($name)) {
                 throw new \RuntimeException('STRUCTURE_PREFIX_FILE_NOT_QUALIFIED');
             }
         }
@@ -467,6 +552,10 @@ final class MigrationRunner
         if (SifUnregisteredDashboardSchemaGuard::supports(basename($file))) {
             return (new SifUnregisteredDashboardSchemaGuard())->executionSql($db, $file, $selected);
         }
+        foreach ([StructureRemainingPrefixGuard::class, StructureCheckTransitionGuard::class,
+            Uc090ReviewerActionCapacityMigrationGuard::class] as $class) {
+            if ($class::supports(basename($file))) return (new $class())->executionSql($db, $file, $selected);
+        }
         throw new \RuntimeException('STRUCTURE_PREFIX_FILE_NOT_QUALIFIED');
     }
 
@@ -493,6 +582,13 @@ final class MigrationRunner
             (new SifUnregisteredDashboardSchemaGuard())->assertAfter($db, $file, $selected);
             return;
         }
+        foreach ([StructureRemainingPrefixGuard::class, StructureCheckTransitionGuard::class,
+            Uc090ReviewerActionCapacityMigrationGuard::class] as $class) {
+            if ($class::supports(basename($file))) {
+                (new $class())->assertAfter($db, $file, $selected);
+                return;
+            }
+        }
         throw new \RuntimeException('STRUCTURE_PREFIX_FILE_NOT_QUALIFIED');
     }
 
@@ -510,10 +606,58 @@ final class MigrationRunner
     private function assertReviewedStructurePrefixBinding(array $reviewed, array $fresh): void
     {
         if (($reviewed['format'] ?? null) !== $fresh['format']
-            || ($reviewed['review_binding'] ?? null) !== $fresh['review_binding']
-            || ($reviewed['review_binding_sha256'] ?? null) !== $fresh['review_binding_sha256']) {
+            || !is_array($reviewed['review_binding'] ?? null)
+            || ($reviewed['review_binding_sha256'] ?? null) !== $this->structureDigest($reviewed['review_binding'])
+            || !$this->structureBindingMatches($reviewed['review_binding'], $fresh['review_binding'], $fresh['dashboard88_progress'] ?? null)) {
             throw new \RuntimeException('REVIEWED_STRUCTURE_PREFIX_BINDING_CHANGED');
         }
+    }
+
+    /** Only source88 may advance a reviewed legacy CHECK origin to complete. */
+    private function structureBindingMatches(array $expected,array $actual,?array $progress): bool
+    {
+        $oldFloor=$expected['dashboard88_check_floor']??null;
+        $newFloor=$actual['dashboard88_check_floor']??null;
+        if(array_key_exists('dashboard88_check_floor',$expected)||array_key_exists('dashboard88_check_floor',$actual)) {
+            if(!is_int($oldFloor)||!is_int($newFloor)||$oldFloor<0||$oldFloor>8||$newFloor<0||$newFloor>8
+                || ($progress['check_count']??null)!==$newFloor) return false;
+        } elseif($progress!==null) return false;
+        if($expected===$actual) return true;
+        if(!is_int($oldFloor)||!is_int($newFloor)||$oldFloor<0||$newFloor>8||$newFloor<$oldFloor
+            || ($progress['check_count']??null)!==$newFloor
+            || !isset($expected['selected_files'][SifUnregisteredDashboardSchemaGuard::RECONCILIATION_MIGRATION])
+            || !hash_equals('ef299382e3e851b58a48955726733a5b238a6bb10732db070afa060c075ac97d',
+                $expected['selected_files'][SifUnregisteredDashboardSchemaGuard::RECONCILIATION_MIGRATION])) return false;
+        $oldProfile=$expected['dashboard25_profile']??null;$newProfile=$actual['dashboard25_profile']??null;
+        if($oldProfile==='LEGACY_ZERO_CHECKS') {
+            if($newProfile==='CANONICAL_CREATION_OR_COMPLETE') {
+                if(($progress['eligible']??false)!==true||$newFloor!==8) return false;
+            } elseif($newProfile!=='LEGACY_ZERO_CHECKS' || ($newFloor>$oldFloor && ($progress['eligible']??false)!==true)) return false;
+        } elseif($oldProfile!=='CANONICAL_CREATION_OR_COMPLETE'||$newProfile!==$oldProfile) return false;
+        // Check additions advance a floor bound by the reviewed SHA. They can
+        // never reset between review/apply or during an interrupted resume.
+        $actual['dashboard88_check_floor']=$oldFloor;
+        $actual['dashboard25_profile']=$oldProfile;
+        return $expected===$actual;
+    }
+
+    private function assertDashboardCheckProgress(?array $progress,?int &$minimum): void
+    {
+        if($progress===null) return;
+        $count=$progress['check_count']??null;
+        if(!is_int($count)||$count<0||$count>8||($minimum!==null&&$count<$minimum)) {
+            throw new \RuntimeException('STRUCTURE_PREFIX_DASHBOARD_CHECK_PROGRESS_REGRESSED');
+        }
+        $minimum=$count;
+    }
+
+    private function structureDashboardProgress(\PDO $db,array $selected): ?array
+    {
+        if(!in_array(SifUnregisteredDashboardSchemaGuard::RECONCILIATION_MIGRATION,$selected,true)) return null;
+        $state=(new SifUnregisteredDashboardSchemaGuard())->inspectRecovery($db,
+            $this->databaseDir.'/migrations/'.SifUnregisteredDashboardSchemaGuard::MIGRATION,$selected);
+        return ['check_count'=>$state['canonical_check_count'],'eligible'=>$state['reconciliation_ready'],
+            'registered'=>$state['reconciliation_registered']];
     }
 
     /** Keep the reviewed legacy/fresh origin stable across CREATE recovery. */
@@ -522,7 +666,11 @@ final class MigrationRunner
         if (!in_array(SifUnregisteredDashboardSchemaGuard::MIGRATION, $selected, true)) return [];
         $file = $this->databaseDir.'/migrations/'.SifUnregisteredDashboardSchemaGuard::MIGRATION;
         $state = (new SifUnregisteredDashboardSchemaGuard())->inspectRecovery($db, $file, $selected);
-        return ['dashboard25_profile' => $state['review_binding_profile']];
+        $binding=['dashboard25_profile' => $state['review_binding_profile']];
+        if(in_array(SifUnregisteredDashboardSchemaGuard::RECONCILIATION_MIGRATION,$selected,true)) {
+            $binding['dashboard88_check_floor']=$state['canonical_check_count'];
+        }
+        return $binding;
     }
 
     /** Stable preexisting table defaults inherited by the selected canonical DDL. */
