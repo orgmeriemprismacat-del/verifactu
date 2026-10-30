@@ -58,3 +58,12 @@
 La correcció GRUP indicada com a feta per la responsable **encara no apareix** als tres endpoints i JS del HEAD `main@25d45...` o de la branca #1426 consultats durant l'auditoria. La release incorpora un gate estàtic de privadesa; mentre aquest gate continuï detectant GET amb PII, no es pot donar per construïble el paquet. Això no afirma que el canvi no existeixi en una altra PR o branca; exigeix composar-lo amb el SHA de la release.
 
 L'estat global continua **NO-GO** per a desplegament/activació. La inclusió de 166 fonts en el manifest i la seva coincidència Git no substitueixen la construcció integral ni l'E2E del recorregut de compra.
+
+
+## Actualització de l'auditoria: GRUP corregit i topologia Intranet reconciliada
+
+**La descripció inicial de P0 GET/PII GRUP queda SUPERADA per a la candidata #1426**, no per a qualsevol main antic o host no verificat. Els tres AJAX de formulari i el JS s'han passat a POST amb CSRF de sessió, origen autoritzat i llista exacta de camps; el footer GRUP no envia el correu per GET. Evidència específica i límits: [WEB-GRUP-PREVIEW-PRIVADESA-2026-10-30](WEB-GRUP-PREVIEW-PRIVADESA-2026-10-30.md). La incidència general de newsletter no és tancada; continua [#1429](https://github.com/orgmeriemprismacat-del/verifactu/issues/1429).
+
+**La topologia Intranet ha quedat confirmada i reconciliada** amb la PR #1430 fusionada a `main@f5a6c36573026dafb2991957c5b0c7aef90c75f9`: DEV `intranet-pre.prisma.cat/intranet-dev/`, PRE `/intranet-pre/`. S'han corregit dos paths UC116 absoluts de l'overlay, i els constructors/verificadors exigeixen l'URL pública coneguda sense inventar FTP root ni cookies verificades. Evidència: [INTRA-DEV-SHARED-HOST-OVERLAY-2026-10-30](INTRA-DEV-SHARED-HOST-OVERLAY-2026-10-30.md).
+
+**Nota operacional:** la responsable ha pujat el SIF de `main` a PAY-DEV, sense SHA remot comprovat. No es tornarà a instal·lar en bloc; [delta i comprovacions pendents](../07-operacio-i-desplegaments/SIF-MAIN-PUJAT-PAY-DEV-RECONCILIACIO-2026-10-30.md). Resta NO-GO per a FTP addicional, activació, migracions SQL i E2E fins verificar el hosting, DB, sessions/rols, proves d'integració i ZIP real.
