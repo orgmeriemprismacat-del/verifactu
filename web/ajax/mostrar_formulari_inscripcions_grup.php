@@ -1,6 +1,6 @@
 <?php
-header('Cache-Control: no-store');
-if (session_status() !== PHP_SESSION_ACTIVE) { session_start(); }
+require_once __DIR__ . '/../inc/Uc118GroupFormTransport.php';
+$preview = Uc118GroupFormTransport::authorizePreview(['codi', 'tipusInsc']);
 include("../ConnexioBBDD_PreparedStatment.php");
 include('../Text.php');
 include('../Url.php');
@@ -11,33 +11,8 @@ include("../inc/buscarPaginaStmt.php");
 include("../inc/missatgesError.php");
 
 try {
-	$codi = $_GET['codi'];
-	$tipusInsc = $_GET['tipusInsc'];
-	$nomCentreContacte = $_GET['nomCentre'];
-	$nomPersonaContacte = $_GET['nom'];
-	$cognomsPersonaContacte = $_GET['cognoms'];
-	$dniPersonaContacte = $_GET['dni'];
-	$telefonPersonaContacte = $_GET['telefon'];
-	$emailPersonaContacte = $_GET['email'];
-	$adrecaPersonaContacte = $_GET['adreca'];
-	$cpPersonaContacte = $_GET['cp'];
-	$poblacioPersonaContacte = $_GET['poble'];
-
-	$dadesContacte = [
-		$nomCentreContacte,
-		$nomPersonaContacte,
-		$cognomsPersonaContacte,
-		$dniPersonaContacte,
-		$telefonPersonaContacte,
-		$emailPersonaContacte,
-		$adrecaPersonaContacte,
-		$cpPersonaContacte,
-		$poblacioPersonaContacte
-	];
-
-	// echo var_dump($_SESSION['descompteGrup']);
-
-	// $descompteGrup = unserialize($_SESSION['descompteGrup'] ?? 'N;', ['allowed_classes' => true]);
+    $codi = $preview['codi'];
+    $tipusInsc = $preview['tipusInsc'];
 
 	$descompteGrup = new DescompteGrup('ordinador');
 	$mostrar = $descompteGrup->mostraFormulariInscripcionsGrup($codi, $tipusInsc);
