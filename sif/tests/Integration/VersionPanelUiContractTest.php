@@ -323,6 +323,21 @@ final class VersionPanelUiContractTest
         Assert::stringContainsString('new Uc010EvidenceSnapshotGuardTest()', $runner);
     }
 
+
+    public function testUc010WorkflowLintsCanonicalIntranetConsumer(): void
+    {
+        $workflow = $this->read('../.github/workflows/uc010-sif-checks.yml');
+        foreach ([
+            'php -l intranet/SifPanelLaunchToken.php',
+            'php -l intranet/SifIncidentPanelRuntimeGate.php',
+            'php -l intranet/ajax/sif/sifPanelLaunch.php',
+            'php -l intranet/sif-verifactu.php',
+            'node --check intranet/js/sif-verifactu.js',
+        ] as $command) {
+            Assert::stringContainsString($command, $workflow);
+        }
+    }
+
     private function read(string $relativePath): string
     {
         $path = dirname(__DIR__, 2) . '/' . $relativePath;
