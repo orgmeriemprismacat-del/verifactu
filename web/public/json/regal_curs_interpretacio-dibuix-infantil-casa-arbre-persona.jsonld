@@ -1,0 +1,15 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/regal/interpretacio-dibuix-infantil-casa-arbre-persona",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/interpretacio-dibuix-infantil-casa-arbre-persona.jpg",
+	"name": "Interpretació del Dibuix Infantil: Casa-Arbre-Persona",
+	"description": "A través del dibuix, l'infant expressa els seus pensaments, sentiments i interessos i demostra el coneixement que posseeix de l'ambient i de tot allò que l'envolta. En aquest curs s'aprofundeix en l'anàlisi del dibuix infantil com a eina de comunicació amb els nens per tal de conèixer el seu nivell de desenvolupament i detectar indicadors significatius que permetin fer la derivació oportuna.",
+	"courseCode": "HTP",
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	}
+}

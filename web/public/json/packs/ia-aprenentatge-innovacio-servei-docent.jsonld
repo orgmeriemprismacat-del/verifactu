@@ -1,0 +1,113 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Aprenentatge i Innovació: IA al Servei del Docent",
+  "url": "https://www.prisma.cat/packs/ia-aprenentatge-innovacio-servei-docent",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/ia-aprenentatge-innovacio-servei-docent.jpg",
+  "description": "Descobreix com la Intel·ligència Artificial (IA) pot transformar la pràctica docent i com crear materials pedagògics innovadors amb suport tecnològic. Aquest pack ofereix estratègies per integrar la IA de manera crítica i eficaç, optimitzar processos i adaptar els recursos educatius a les necessitats dels alumnes. Aquestes competències es treballen a través de dos cursos complementaris que combinen coneixement i aplicació pràctica de la IA. Aquest pack està acollit al perfil professional Competència digital docent.",
+  "about": [
+    "Intel·ligència Artificial aplicada a l'educació",
+    "Competència digital docent",
+    "Innovació pedagògica digital",
+    "Creació de materials educatius amb IA",
+    "Transformació digital educativa"
+  ],
+  "teaches": [
+    "Aplicar la Intel·ligència Artificial a l'aula amb criteri pedagògic",
+    "Integrar eines d'IA en el procés d'ensenyament-aprenentatge",
+    "Crear materials educatius personalitzats amb IA",
+    "Dissenyar assistents d'IA docents",
+    "Optimitzar processos pedagògics mitjançant automatització",
+    "Aplicar criteris ètics i responsables en l'ús de la IA educativa"
+  ],
+  "educationalLevel": ["Infantil", "Primària", "Secundària"],
+  "learningResourceType": ["Pack de cursos", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": ["teacher", "educational professional"]
+  },
+  "courseWorkload": "PT70H",
+  "hasCourseInstance": [
+    {
+      "@type": "CourseInstance",
+      "courseMode": "online",
+      "timeRequired": "PT40H",
+      "name": "Introducció a la Intel·ligència Artificial: Com Podem Aplicar-la a l'Aula?",
+      "url": "https://www.prisma.cat/cursos/inteligencia-artificial-aplicacio-aules",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/inteligencia-artificial-aplicacio-aules.jpg",
+      "description": "Curs introductori sobre la Intel·ligència Artificial (IA) i la seva aplicació pràctica a l'aula.",
+      "instructor": [
+        {
+          "@type": "Person",
+          "name": "Pau Basart de Diego",
+          "jobTitle": "Pedagog i professor tutor de la UNED",
+          "description": "Pedagog amb experiència en formació universitària i projectes d'innovació pedagògica i tecnològica.",
+          "image": "https://www.prisma.cat/img/docents/pau-basart-diego-large.png"
+        }
+      ],
+      "video": {
+        "@type": "VideoObject",
+        "name": "Presentació del curs Introducció a la Intel·ligència Artificial",
+        "description": "Presentació del curs sobre Intel·ligència Artificial aplicada a l'aula.",
+        "thumbnailUrl": "https://www.prisma.cat/img/covers/inteligencia-artificial-aplicacio-aules.jpg",
+        "embedUrl": "https://www.youtube.com/embed/SF93pV0vV7U",
+        "contentUrl": "https://www.youtube.com/watch?v=SF93pV0vV7U",
+        "uploadDate": "2019-09-16T08:00:00+08:00"
+      }
+    },
+    {
+      "@type": "CourseInstance",
+      "courseMode": "online",
+      "timeRequired": "PT30H",
+      "name": "Creació de Materials Pedagògics amb Intel·ligència Artificial",
+      "url": "https://www.prisma.cat/cursos/creacio-materials-pedagogics-inteligencia-artificial",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/creacio-materials-pedagogics-inteligencia-artificial.jpg",
+      "description": "Curs pràctic per integrar la Intel·ligència Artificial en la creació de materials didàctics i recursos educatius personalitzats.",
+      "instructor": [
+        {
+          "@type": "Person",
+          "name": "Virgínia Marugán Martínez",
+          "jobTitle": "Professora de llengües i tècnica docent en cultura digital",
+          "description": "Especialista en integració de tecnologies digitals a l'educació i formació digital del professorat.",
+          "image": "https://www.prisma.cat/img/docents/virginia-marugan-martinez-large.png"
+        },
+        {
+          "@type": "Person",
+          "name": "Pere Parés Guinot",
+          "jobTitle": "Professor de llengua anglesa i comunicador audiovisual",
+          "description": "Professor especialitzat en innovació educativa i integració de tecnologia digital a l'aula.",
+          "image": "https://www.prisma.cat/img/docents/pere-pares-guinot-large.png"
+        }
+      ],
+      "video": {
+        "@type": "VideoObject",
+        "name": "Presentació del curs Creació de Materials Pedagògics amb Intel·ligència Artificial",
+        "description": "Presentació del curs sobre creació de materials educatius amb Intel·ligència Artificial.",
+        "thumbnailUrl": "https://www.prisma.cat/img/covers/creacio-materials-pedagogics-inteligencia-artificial.jpg",
+        "embedUrl": "https://www.youtube.com/embed/yksd_fX8paU",
+        "contentUrl": "https://www.youtube.com/watch?v=yksd_fX8paU",
+        "uploadDate": "2025-06-16T08:00:00+08:00"
+      }
+    }
+  ],
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/packs/ia-aprenentatge-innovacio-servei-docent",
+    "priceCurrency": "EUR",
+    "price": "120",
+    "priceSpecification": {
+      "@type": "PriceSpecification",
+      "price": "160",
+      "priceCurrency": "EUR"
+    },
+    "availability": "https://schema.org/InStock",
+    "discount": "25%"
+  }
+}
