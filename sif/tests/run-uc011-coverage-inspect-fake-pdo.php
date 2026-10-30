@@ -81,7 +81,7 @@ final class Uc011CoveragePreflightFakePdo extends PDO
             );
         }
         // C23 MigrationReadOnlyPdo executes all counts as prepared SELECTs.
-        if (preg_match('/^\s*SELECT\s+COUNT\(\*\)/i', $query) === 1) {
+        if (preg_match('/^\s*SELECT\s+(?:COUNT\(\*\)|EXISTS\s*\()/i', $query) === 1) {
             $this->queries[] = $query;
             return new Uc011CoveragePreflightFakeStatement(
                 function () use ($query): mixed {
