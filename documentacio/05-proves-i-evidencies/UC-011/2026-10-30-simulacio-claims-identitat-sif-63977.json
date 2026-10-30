@@ -1,0 +1,78 @@
+{
+  "uc": "UC-011",
+  "date": "2026-10-30",
+  "provenance": "frozen 2026-10-28 phpMyAdmin exports, separately captured, not an atomic multi-DB snapshot",
+  "source_sha256": {
+    "sif_dev_zip": "09ad0d97dfbe7ee9396a08a0eb82b5a1adf2743ec8973942dcbaddfca4ec43e9",
+    "gestio_sql": "291a0e8c7fb1611296e58cb126c40fc9c9660ca5fd72f1ddc8f6ae9e93a06e9f",
+    "local_technical_sqlite": "5e0176a5877da530e4ac0128ca4a94f4945857848e9c66170ab3ee5c37feac40"
+  },
+  "run": {
+    "engine": "SQLite in-memory attached to an isolated read-only derived technical snapshot",
+    "mysql8": "NOT_EXECUTED",
+    "mysqld_present": false,
+    "source_db_read_only": true,
+    "destination_in_ram_only": true,
+    "ledger_written": false,
+    "real_sif_written": false,
+    "fiscal_invoice_created": false,
+    "payment_created": false
+  },
+  "preflight_technical_offline_counts": {
+    "invalid_source_id": 0,
+    "invalid_relation_type": 0,
+    "noncanonical_historical_relation_tokens": 0,
+    "noncanonical_historical_line_tokens": 0,
+    "historical_line_source_mismatch_present": 0,
+    "historical_r_without_lineage_present": 0,
+    "historical_r_lineage_inconsistent_present": 0,
+    "nonhistorical_target": 0,
+    "historic_invoice_missing_legacy_origin": 0,
+    "duplicate_relation_rows": 0,
+    "origin_multiple_invoices": 0,
+    "invoice_multiple_origins": 0,
+    "idempotency_multiple_origins": 0
+  },
+  "claim_simulation": {
+    "legacy_origin_relations_in_sif": 63977,
+    "existing_claim_table_in_snapshot": false,
+    "claims_inserted_in_ram": 63977,
+    "unclaimed_sources_after_simulation": 0,
+    "claim_invoice_origin_mismatches": 0,
+    "duplicate_replay_raises_unique_violation": true,
+    "claims_after_failed_duplicate_replay": 63977,
+    "expected_sif_schema_migration_records_before": 58
+  },
+  "snapshot_fiscal_context": {
+    "sif_historical_invoices": 63977,
+    "sif_historical_rectifications": 143,
+    "sif_original_rectification_links": 145,
+    "gestio_legacy_invoices": 64472,
+    "gestio_without_SIF_origin": 495,
+    "gestio_R_pending_review": 293,
+    "gestio_A_SL_excluded": 121,
+    "gestio_A_non_SL_pending_review": 81,
+    "confirmed_charges_without_INSCRIPCIO_origin": 49,
+    "linked_historical_number_aliases": 17,
+    "unlinked_same_visible_number_without_origin": 1,
+    "historic_payment_date_discrepancies": 5
+  },
+  "outputs": {
+    "private_operator_worklist_sha256": "84e38b0c9d39167a2ef76b6dab8fa18a2ff8449246f5cb4e59b83b6a9165d4f1",
+    "private_operator_worklist_in_github": false,
+    "private_operator_worklist_usable_for_fiscal_authorization": false,
+    "offline_simulation_log_sha256": "850488bf0404e85a8d1c60d6cd3f9ffc20648b9c2119e27672ab4d4d300a9812"
+  },
+  "limits": [
+    "SQLite structural identity uniqueness is not MySQL8 driver/schema execution",
+    "Source dumps are separated approximately three minutes",
+    "Current DEV and future PRE/PROD contents not inspected",
+    "All 495 missing legacy sources require separate classification and fiscal evidence; no automatic import of 293 R",
+    "No bank evidence for 49 unassigned confirmed charges",
+    "No source PDF custody by actual byte-level hashes",
+    "No decision to change already issued historical records or fiscal numbering"
+  ],
+  "application_allowed": false,
+  "ready_for_import": false,
+  "production_authorized": false
+}
