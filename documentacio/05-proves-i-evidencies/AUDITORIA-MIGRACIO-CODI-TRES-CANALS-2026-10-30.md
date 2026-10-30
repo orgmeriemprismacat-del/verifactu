@@ -67,3 +67,8 @@ L'estat global continua **NO-GO** per a desplegament/activació. La inclusió de
 **La topologia Intranet ha quedat confirmada i reconciliada** amb la PR #1430 fusionada a `main@f5a6c36573026dafb2991957c5b0c7aef90c75f9`: DEV `intranet-pre.prisma.cat/intranet-dev/`, PRE `/intranet-pre/`. S'han corregit dos paths UC116 absoluts de l'overlay, i els constructors/verificadors exigeixen l'URL pública coneguda sense inventar FTP root ni cookies verificades. Evidència: [INTRA-DEV-SHARED-HOST-OVERLAY-2026-10-30](INTRA-DEV-SHARED-HOST-OVERLAY-2026-10-30.md).
 
 **Nota operacional:** la responsable ha pujat el SIF de `main` a PAY-DEV, sense SHA remot comprovat. No es tornarà a instal·lar en bloc; [delta i comprovacions pendents](../07-operacio-i-desplegaments/SIF-MAIN-PUJAT-PAY-DEV-RECONCILIACIO-2026-10-30.md). Resta NO-GO per a FTP addicional, activació, migracions SQL i E2E fins verificar el hosting, DB, sessions/rols, proves d'integració i ZIP real.
+
+
+## Nova addenda d'entorn — dominis DEV/PRE separats (30/10/2026)
+
+La responsable ha confirmat els dominis separats per igualar les URL d'arrel de producció. La política anterior de `intranet-pre.prisma.cat/intranet-dev/` i `/intranet-pre/` és **SUPERADA**. La PR [#1431](https://github.com/orgmeriemprismacat-del/verifactu/pull/1431) corregeix els retorns SIF, i la candidata de tres paquets #1426 consumeix el codi i revisa els manifestos INTRA. [Evidència revisada](INTRA-DEV-SEPARATE-ROOT-DOMAINS-2026-10-30.md). Els 166 fitxers UC090 continuen inclosos al manifest SIF amb SQL privats sense aplicar. NO-GO de desplegament, integració HTTP i migracions.
