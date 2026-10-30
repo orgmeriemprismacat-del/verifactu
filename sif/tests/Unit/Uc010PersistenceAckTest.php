@@ -10,6 +10,7 @@ use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\SifVersionActivationRepository;
 use Prisma\Sif\Repository\SifDeclarationRepository;
+use Prisma\Sif\Repository\BackupRestoreEvidenceRepository;
 use Prisma\Sif\Repository\SifVersionRepository;
 use Prisma\Sif\Tests\Support\Assert;
 
@@ -21,6 +22,7 @@ final class Uc010AckPdo extends PDO
     public ?array $persisted = null;
     public ?array $versionPersisted = null;
     public ?array $declarationPersisted = null;
+    public string $lastPreparedSql = '';
     public bool $transactionOpen = false;
     public int $commits = 0;
     public int $rollbacks = 0;
@@ -57,10 +59,12 @@ final class Uc010AckPdo extends PDO
 
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
+        $this->lastPreparedSql = $query;
         $type = match (true) {
             str_contains($query, 'FROM sif_version_activation WHERE IDEMPOTENCY_KEY') => 'lookup_activation',
             str_contains($query, 'FROM sif_version WHERE IDEMPOTENCY_KEY') => 'lookup_version',
             str_contains($query, 'INSERT INTO sif_version (') => 'insert_version',
+            str_contains($query, 'FROM backup_restore_evidence WHERE UUID_EVIDENCE') => 'lookup_backup',
             str_contains($query, 'FROM sif_declaration WHERE IDEMPOTENCY_KEY') => 'lookup_declaration',
             str_contains($query, 'FROM sif_declaration WHERE UUID_DECLARATION') => 'find_declaration',
             str_contains($query, 'FROM sif_declaration') => 'latest_declaration',
@@ -165,6 +169,10 @@ final class Uc010AckStatement extends PDOStatement
         int $cursorOrientation = PDO::FETCH_ORI_NEXT,
         int $cursorOffset = 0
     ): mixed {
+        if ($this->kind === 'lookup_backup') {
+            if (($this->db->options['fetch_error_kind'] ?? null) === 'lookup_backup') return false;
+            return ['UUID_EVIDENCE' => '11111111-1111-4111-8111-111111111111'];
+        }
         if ($this->kind === 'find_version') {
             if (($this->db->options['fetch_error_kind'] ?? null) === 'find_version') return false;
             if (($this->db->options['version_readback_missing'] ?? false) === true) return false;
@@ -406,6 +414,39 @@ final class Uc010PersistenceAckTest
             Assert::throws(SifException::class, fn () =>
                 (new SifVersionActivationRepository())->append($db, $this->activationInput()), 503);
         }
+    }
+
+    public function testBackupLookupCanLockTheSelectedEvidenceRow(): void
+    {
+        $db = new Uc010AckPdo();
+        $row = (new BackupRestoreEvidenceRepository())->findByUuid(
+            $db, '11111111-1111-4111-8111-111111111111', true
+        );
+        Assert::same('11111111-1111-4111-8111-111111111111', $row['UUID_EVIDENCE']);
+        Assert::same(true, str_contains($db->lastPreparedSql, 'FOR UPDATE'));
+    }
+
+    public function testBackupReadOutsideActivationRemainsNonLocking(): void
+    {
+        $db = new Uc010AckPdo();
+        (new BackupRestoreEvidenceRepository())->findByUuid(
+            $db, '11111111-1111-4111-8111-111111111111'
+        );
+        Assert::same(false, str_contains($db->lastPreparedSql, 'FOR UPDATE'));
+    }
+
+    public function testBackupLookupFailsClosedOnSilentReadError(): void
+    {
+        $db = new Uc010AckPdo(['execute_false' => 'lookup_backup']);
+        Assert::throws(SifException::class, static fn () =>
+            (new BackupRestoreEvidenceRepository())->findByUuid(
+                $db, '11111111-1111-4111-8111-111111111111', true
+            ), 503);
+        $db = new Uc010AckPdo(['fetch_error_kind' => 'lookup_backup', 'fetch_error_code' => '']);
+        Assert::throws(SifException::class, static fn () =>
+            (new BackupRestoreEvidenceRepository())->findByUuid(
+                $db, '11111111-1111-4111-8111-111111111111', true
+            ), 503);
     }
 
     public function testVersionActivationAcknowledgesAllThreeWrites(): void
