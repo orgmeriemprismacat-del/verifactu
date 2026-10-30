@@ -35,6 +35,23 @@
       "failed": 0,
       "reexecuted_locally": true,
       "repository_blob": "dac5141b9deb7890f04706b1e02225edd2c6acb1"
+    },
+    "mysql8_literal_enum_fixture": {
+      "git_blob": "186337c8290e97a164de88a10b94ae29e11d8854",
+      "four_cases_defined": true,
+      "added_cases": 4,
+      "executed": false,
+      "requires_isolated_mysql8_and_canonical_ddl": true
+    },
+    "static_source_shape_after_mysql_fixture": {
+      "passed": 10,
+      "failed": 0,
+      "executed": true,
+      "source_only": true,
+      "same_15_sql_groups": true,
+      "same_readiness": true,
+      "DDL_sha_unchanged": true,
+      "read_only_diagnostic_checks": 3
     }
   },
   "C25_transport": {
@@ -62,5 +79,12 @@
   "real_mysql8_executed": false,
   "fiscal_or_financial_writes": 0,
   "merge_to_main": false,
-  "ftp_or_deployment": false
+  "ftp_or_deployment": false,
+  "read_only_fiscal_literal_diagnostic": {
+    "path": "sif/database/diagnostics/2026_10_30_uc011_fiscal_literal_tokens_readonly.sql",
+    "git_blob": "7f77d97a4690be1ef46a9c32c606d9fd65e08827",
+    "SELECT_statements": 3,
+    "run_against_mysql8": false,
+    "no_PII_columns_or_row_dump": true
+  }
 }
