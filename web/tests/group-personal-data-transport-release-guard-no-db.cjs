@@ -42,4 +42,10 @@ mustReject('legacy newsletter GET in this page',s=>{
 mustReject('no initial CSRF issuance',s=>{
   s.initial=s.initial.replace('Uc118GroupFormTransport::issueToken()','false');
 },/INITIAL_GROUP_CSRF_TOKEN_NOT_ISSUED/);
+mustReject('newsletter backend accepts mutating GET',s=>{
+  s.mailing=s.mailing.replace("!== 'POST'", "!== 'GET'");
+},/GROUP_NEWSLETTER_POST_BACKEND_NOT_SUPPORTED/);
+mustReject('newsletter missing confirmation dependency guard',s=>{
+  s.mailing=s.mailing.replace('NewsletterSubmissionRequest::dependencyStatus()', '[]');
+},/GROUP_NEWSLETTER_UNAVAILABLE_CONFIRMATION_MUST_FAIL_BEFORE_WRITES/);
 console.log(JSON.stringify({ok:true,tests:checks,scope:'UC118_GROUP_PREVIEW_RELEASE_GATE_SYNTHETIC_NO_DB'}));

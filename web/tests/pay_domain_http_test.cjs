@@ -96,7 +96,10 @@ const request = (port, url, method='GET', body='', host='pay-test.prisma.cat') =
     let log='';child.stderr.on('data',c=>log+=c);child.stdout.on('data',c=>log+=c);
     child.on('error',e=>{log+=e.message;});
     let ready=false;
-    for(let i=0;i<50;i++){
+    // PHP may be launched through the local Docker wrapper; allow bounded
+    // process startup without relaxing any HTTP response assertions below.
+    for(let i=0;i<200;i++){
+        if(child.exitCode !== null) break;
         try{await request(port,'/missing');ready=true;break;}catch{await new Promise(r=>setTimeout(r,100));}
     }
     assert.ok(ready,log);

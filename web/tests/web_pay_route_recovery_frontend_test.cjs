@@ -110,6 +110,7 @@ for (const request of [
     {url: '/ajax/enviarInscripcio.php', type: 'POST'},
     {url: '/ajax/enviarInscripcioTaller.php', type: 'GET'},
     {url: '/ajax/mailingNou.php', type: 'GET'},
+    {url: '/ajax/mailingNou.php', type: 'POST'},
     {url: 'https://pay.prisma.cat' + endpoint, type: 'GET'},
     {url: endpoint, type: 'GET', dataType: 'script'},
     {url: endpoint, type: 'GET', dataType: 'jsonp'},

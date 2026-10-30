@@ -70,7 +70,7 @@ for (const file of ['mostrarRespostaOkPagamentAutomatic.min.js', 'mostrarRespost
     assert.match(source, /url:\s*window\.location\.origin\s*\+\s*["']\/ajax\//, file);
 }
 for (const file of ['respostaOkPagamentAutomatic.php', 'respostaKoPagamentAutomatic.php', 'respostaOkPagamentRegal.php', 'respostaKoPagamentRegal.php']) {
-    assert.match(read(file), /src="\/js1619773569\/mostrarResposta[^"?]+\?ver=pay-privacy-1"/, file);
+    assert.match(read(file), /src="\/js1619773569\/mostrarResposta[^"?]+\?ver=pay-privacy-1-web-flow-20261030"/, file);
 }
 
 // Execute real initiating bundles with a DOM/AJAX double; no network or user data.

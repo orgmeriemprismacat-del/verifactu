@@ -15,6 +15,7 @@ function check(name,mutate,pattern){
  const fixture=path.join(base,String(results.length));fs.mkdirSync(fixture);
  fs.copyFileSync(path.join(input,'manifest.json'),path.join(fixture,'manifest.json'));
  fs.copyFileSync(path.join(input,'web-public-assets-report.json'),path.join(fixture,'web-public-assets-report.json'));
+ fs.copyFileSync(path.join(input,'web-runtime-integrations-report.json'),path.join(fixture,'web-runtime-integrations-report.json'));
  fs.cpSync(path.join(input,'web-dev'),path.join(fixture,'web-dev'),{recursive:true});
  try{mutate(fixture);assert.throws(()=>verify(fixture),pattern);results.push({name,ok:true});}
  finally{fs.rmSync(fixture,{recursive:true,force:true});}
@@ -45,5 +46,8 @@ try{
  check('reject wrong clean source commit',p=>ledger(p,m=>{m.sourceCommit='0'.repeat(40);}),/current clean source commit/);
  check('reject forged literal-resource completeness claim',p=>ledger(p,m=>{m.webPublicAssetsComplete=!m.webPublicAssetsComplete;}),/Untrusted WEB public resource report/);
  check('reject modified public-resource report bytes',p=>fs.appendFileSync(path.join(p,'web-public-assets-report.json'),' '),/Untrusted WEB public resource report/);
+ check('reject forged newsletter integration source availability',p=>ledger(p,m=>{m.webIntegrationSourcesComplete=!m.webIntegrationSourcesComplete;}),/Untrusted WEB runtime integration source report/);
+ check('reject modified runtime integration source report',p=>fs.appendFileSync(path.join(p,'web-runtime-integrations-report.json'),' '),/Untrusted WEB runtime integration source report/);
+ check('reject inferred newsletter consent from source presence',p=>ledger(p,m=>{m.webNewsletterConfirmationSemanticsVerified=true;}),/Untrusted WEB runtime integration source report/);
  console.log(JSON.stringify({ok:true,scope:'REAL_WEB_STAGE_TAMPER_TESTS',passed:results.length,results,deploymentAuthorized:false}));
 }finally{fs.rmSync(base,{recursive:true,force:true});}

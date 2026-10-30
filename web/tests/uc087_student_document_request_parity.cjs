@@ -167,53 +167,57 @@ module.exports = async function runAcademicDocumentRequestParity(read, evaluate)
     'web/pagina_inscripcio_pack.php','web/pagina_inscripcio_taller.php']) {
     check(read(file).includes('?ver=pay-9-uc087-confirmation-ack'),file+' new canonical-preview cache version');
   }
-  // Run the production async upload acknowledgment/catch/redirect fragment with
-  // synthetic responses. The receipt is already committed before this block.
-  const uploadAt=course.indexOf('const uc111UploadResult = await $.ajax({');
-  const tryAt=course.lastIndexOf('try {',uploadAt);
-  const redirectAt=course.indexOf('window.location.replace(urlConf);',uploadAt);
-  check(uploadAt>0 && tryAt>0 && redirectAt>uploadAt,'real post-enrollment UC111 acknowledgment block exists');
-  const uploadCode=course.slice(tryAt,redirectAt+'window.location.replace(urlConf);'.length);
-  const acknowledgment=section(course,'respostaResguardRecentTitulatValida');
-  const documentAppend=course.match(/formData\.append\('documentacio',\s*[^;]+\);/);
-  check(!!documentAppend,'real recent-title document field binding exists');
-  const uploadFields={}, originalPayload={dni:'12 345.678 z',requestToken:'original-private-capability'};
-  evaluate('(function(){'+documentAppend[0]+'});',{
-    formData:{append:(key,value)=>{uploadFields[key]=value;}},
-    uc107Payload:originalPayload,documentacio:'CHANGED-AFTER-SUBMISSION'
-  })();
-  check(uploadFields.documentacio===originalPayload.dni,
-    'auxiliary proof uses original submitted raw document after page/global changes');
-  check(originalPayload.requestToken==='original-private-capability',
-    'binding auxiliary proof does not alter the receipt capability');
-  for (const [answer,allowed] of [
-    ['0',false], [0,false], ['',false], ['Error: unavailable',false],
-    ['<div>Error</div>',false], ['resguards/../escape.pdf',false],
-    ['resguards/nested/file.pdf',false], ['resguards/nested\\file.pdf',false],
-    ['resguards/.',false], ['resguards/..',false], ['resguards/',false],
-    ['resguards/file\u0000.pdf',false], ['resguards/file\u0085.pdf',false],
-    ['resguards/<b>proof</b>.pdf',false],
-    ['resguards/2026CURSMARÇ-AB1234.pdf',true],
-    ['resguards/2026CursMarç-Document acreditatiu.pdf',true],
-    ['resguards/2026COURSE10-12345678Z.pdf',true],
-    [' resguards/2026COURSE10-AB.CD-123.PDF\n',true]
+  // UC111 no longer uploads through an unauthenticated public legacy endpoint.
+  // Exercise the actual pending-handoff function and post-receipt branch; an
+  // enrollment receipt never claims documentary custody or redirects to PAY.
+  check(!course.includes('ajax/enviarImatgeSocRecentTitulat.php'), 'legacy public upload caller retired');
+  check(!course.includes("formData.append('documentacio'"), 'no document identifier sent to legacy uploader');
+  check(!course.includes("$('#resguard')"), 'WEB enrollment does not read an obsolete file chooser');
+  const handoff = section(course, 'mostrarJustificantNovellPendent');
+  const handoffAt = course.indexOf('mostrarJustificantNovellPendent();');
+  const branchAt = course.lastIndexOf("if (tipusCurs !== 'S' && socRecentTitulat === 'yes')", handoffAt);
+  const redirectAt = course.indexOf('window.location.replace(urlConf);', handoffAt);
+  check(branchAt > 0 && redirectAt > handoffAt, 'real post-receipt pending handoff precedes PAY navigation');
+  const branch = course.slice(branchAt, redirectAt + 'window.location.replace(urlConf);'.length);
+  for (const [recent, subsidized, rawUrl, expectedLink] of [
+    ['yes', false, 'https://campus-dev.example.test/intranet-alumnes/titulacio-docent-novell.php', true],
+    ['yes', false, '', false],
+    ['yes', false, 'https://campus.prisma.cat/intranet-alumnes/titulacio-docent-novell.php', false],
+    ['yes', false, 'javascript:alert(1)', false],
+    ['no', false, '', false],
+    ['yes', true, '', false],
   ]) {
-    const state={redirects:0,errors:[],uploads:0};
-    const payload={requestToken:'original-private-capability'};
-    const $=()=>({modal(){}});
-    $.ajax=()=>{state.uploads++;return Promise.resolve(answer);};
-    const action=evaluate(acknowledgment+'\n(async function(){if(true){'+uploadCode+'});',{
-      $,formData:{synthetic:true},PrismaPay:{webUrl:()=>'/'},
-      uc107Payload:payload,urlConf:'/confirmacio/#original-receipt',
-      mostrarModalError:message=>state.errors.push(message),
-      window:{location:{replace:()=>{state.redirects++;}}}
+    const state = {redirects:0, uploads:0, texts:{}, links:[], shown:[]};
+    const payload = {requestToken:'original-private-capability', dni:'ORIGINAL-RAW-DOCUMENT'};
+    const $ = selector => ({
+      modal(action) { if (action === 'show') state.shown.push(selector); },
+      text(value) { state.texts[selector] = value; },
     });
-    await action();
-    check(state.uploads===1 && state.redirects===(allowed?1:0),
-      'HTTP200 upload acknowledgment gates redirect: '+JSON.stringify(answer));
-    check(payload.requestToken==='original-private-capability'
-      && (allowed || (state.errors.length===1 && state.errors[0].includes('matrícula'))),
-      'failed auxiliary upload retains original private receipt and states enrollment already exists');
+    $.ajax = () => { state.uploads++; throw new Error('Unexpected public upload'); };
+    const target = {appendChild:link => state.links.push(link)};
+    const document = {
+      getElementById:id => id === 'cnt_input_resguard' ? {getAttribute:() => rawUrl} : target,
+      createElement:() => ({}),
+    };
+    const action = evaluate(handoff + '\n(function(){' + branch + '});', {
+      $,document,URL,PrismaPay:{webUrl:() => 'https://web-dev.prisma.cat/'},
+      tipusCurs:subsidized ? 'S' : 'O', socRecentTitulat:recent,
+      uc107Payload:payload, urlConf:'/confirmacio/#original-receipt',
+      window:{location:{replace:() => {state.redirects++;}}},
+    });
+    action();
+    const pending = recent === 'yes' && !subsidized;
+    check(state.uploads === 0 && state.redirects === (pending ? 0 : 1),
+      'UC111 pending proof does not upload or navigate to payment');
+    check(payload.requestToken === 'original-private-capability' && payload.dni === 'ORIGINAL-RAW-DOCUMENT',
+      'pending handoff preserves the original enrollment capability and document');
+    check(state.links.length === (expectedLink ? 1 : 0), 'only configured same-environment campus navigation offered');
+    if (pending) {
+      check(state.texts['#modalSuccessTitle'] === 'Justificant pendent de presentar'
+        && state.texts['#modalSuccessBody'].includes('La matrícula s’ha registrat.')
+        && state.texts['#modalSuccessBody'].includes('continua pendent'),
+        'receipt and pending documentary custody are stated separately');
+    }
   }
   return {checks, passed:true, execution:'isolated real JS with in-memory DOM/AJAX doubles; no PHP/HTTP/DB'};
 };

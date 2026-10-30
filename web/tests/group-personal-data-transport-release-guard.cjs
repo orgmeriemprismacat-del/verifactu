@@ -33,10 +33,15 @@ function audit(sources) {
     && /\bhash_equals\s*\(/.test(helper) && helper.includes('session_status()')
     && helper.includes('$_GET') && helper.includes('validPayload('),
     'GROUP_TRANSPORT_CSRF_OR_ORIGIN_CHECK_MISSING');
-  flag(mailing.includes("$method === 'POST'")
+  flag(mailing.includes("!== 'POST'")
     && mailing.includes('PublicWebMutationAuthorization::assertSameOriginAjax()')
-    && mailing.includes('$mailInput = $_POST'),
+    && mailing.includes('NewsletterSubmissionRequest::email($_POST, $_GET)'),
     'GROUP_NEWSLETTER_POST_BACKEND_NOT_SUPPORTED');
+  flag(mailing.includes('NewsletterSubmissionRequest::dependencyStatus()')
+    && mailing.includes("!$newsletterDependency['available']")
+    && mailing.indexOf('NewsletterSubmissionRequest::dependencyStatus()')
+      < mailing.indexOf("PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php')"),
+    'GROUP_NEWSLETTER_UNAVAILABLE_CONFIRMATION_MUST_FAIL_BEFORE_WRITES');
 
   for (const route of routes) {
     const block=requestBlock(js,route);
@@ -65,7 +70,7 @@ function audit(sources) {
     'GROUP_EMAIL_USED_AS_UNNECESSARY_GET_SENTINEL');
   return {ok:errors.length===0,errors,checkedRoutes:routes.length,
     scope:'OFFLINE_WEB_GROUP_PRIVACY_NOT_E2E',
-    legacyNewsletterGetStillSupportedOutsideGroup:true,
+    legacyNewsletterGetStillSupportedOutsideGroup:false,
     deploymentAuthorized:false,readyToActivate:false};
 }
 function canonicalSources() {

@@ -33,7 +33,11 @@ check('original requestToken reaches protected upload', () => assert.match(commi
 check('private upload before navigation', () => assert.ok(committed.indexOf('await uc116Uploader(') < committed.indexOf('window.location.replace(urlConf)')));
 check('failed proof keeps original tab', () => assert.match(committed, /Encara no pots pagar\.'\);\s*return;/));
 check('non-documentary route can still navigate', () => assert.match(committed, /window\.location\.replace\(urlConf\)/));
-check('UC111 independent of UC116', () => assert.match(committed, /enviarImatgeSocRecentTitulat\.php/));
+check('UC111 independent authenticated portal flow', () => {
+    assert.doesNotMatch(js, /enviarImatgeSocRecentTitulat\.php|formData\.append\('documentacio'/);
+    assert.match(committed, /socRecentTitulat === 'yes'[\s\S]*mostrarJustificantNovellPendent\(\);\s*return;/);
+    assert.match(js, /Justificant pendent de presentar/);
+});
 check('public upload returns unavailable', () => assert.match(retired, /http_response_code\(503\)/));
 check('public upload never writes file', () => assert.doesNotMatch(retired, /move_uploaded_file|MailSMTP/));
 check('old directory blocked by Apache', () => assert.match(apache, /Require all denied/));

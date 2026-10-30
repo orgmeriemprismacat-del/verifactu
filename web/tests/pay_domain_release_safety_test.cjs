@@ -49,6 +49,7 @@ function fixture(options, test) {
             ? options.builderTransform(builderBytes.toString('utf8')) : builderBytes);
         put('web/tools/audit-public-private-layout.cjs', fs.readFileSync(path.join(root, 'web/tools/audit-public-private-layout.cjs')));
         put('web/tools/inspect-public-assets.cjs', fs.readFileSync(path.join(root, 'web/tools/inspect-public-assets.cjs')));
+        put('web/tools/inspect-web-runtime-integrations.cjs', fs.readFileSync(path.join(root, 'web/tools/inspect-web-runtime-integrations.cjs')));
         put('sif/config/uc053-runtime-manifest.cjs', 'module.exports={extend:manifest=>manifest};');
         put('sif/config/uc091-runtime-manifest.cjs', 'module.exports={extend:manifest=>manifest};');
         put('sif/src/Fixture.php', '<?php // synthetic, never executed\n');
@@ -56,6 +57,11 @@ function fixture(options, test) {
             ? '<?php // synthetic, never executed\n?><link href="/css1619773569/required.css" rel="stylesheet">'
             : '<?php // synthetic, never executed\n');
         if (options.presentPublicAsset) put('web/css1619773569/required.css', '/* synthetic static resource */');
+        if (options.confirmationSource) {
+            const target=path.join(source,'web/public/mailing/subscripcio.php');
+            fs.mkdirSync(path.dirname(target),{recursive:true});
+            fs.writeFileSync(target,'<?php // synthetic existing external handler source; never executed\n');
+        }
         // Synthetic PAY-private CURS, GRUP and PACK returns: no PHP/JS is executed.
         const returnPaths = [
             'inc/PayCourseReturnContext.php',
@@ -116,6 +122,7 @@ function fixture(options, test) {
         const args = [path.join(source, 'sif/scripts/build-pay-dev-overlay.cjs'), output];
         if (options.complete) args.push('--require-complete');
         if (options.requirePublicAssets) args.push('--require-public-assets');
+        if (options.requireIntegrationSources) args.push('--require-integration-sources');
         const result = spawnSync(process.execPath, args, {encoding:'utf8', windowsHide:true,
             timeout:15000, env:{PATH:process.env.PATH || '', SystemRoot:process.env.SystemRoot || '',
                 PHP_BINARY:options.noInspector ? path.join(temp, 'absent-php') : process.execPath,
@@ -134,6 +141,30 @@ const incomplete = ({result, read}) => {
     assert.equal(read('manifest.json').codeDependenciesComplete, false);
     assert.equal(read('manifest.json').readyToActivate, false);
 };
+check('code candidate records missing newsletter source without inventing confirmation', () => fixture({}, ({result,output,read}) => {
+    assert.equal(result.status,0,result.stderr);
+    const manifest=read('manifest.json');
+    const report=read('web-runtime-integrations-report.json');
+    assert.equal(manifest.webIntegrationSourcesComplete,false);
+    assert.deepEqual(manifest.webMissingIntegrationSources,['public/mailing/subscripcio.php']);
+    assert.equal(manifest.webIntegrationSourcesReportSha256,
+        hash(fs.readFileSync(path.join(output,'web-runtime-integrations-report.json'))));
+    assert.equal(report.newsletterConfirmation.subscriptionConfirmed,false);
+    assert.equal(report.newsletterConfirmation.handlerSemanticsVerified,false);
+    assert.ok(!manifest.files.some(file=>file.destination.endsWith('/mailing/subscripcio.php')));
+}));
+check('strict integration source gate rejects missing confirmation before output', () =>
+    fixture({requireIntegrationSources:true},rejectsBeforeOutput));
+check('source presence never proves newsletter consent or hosting', () =>
+    fixture({requireIntegrationSources:true,confirmationSource:true},({result,read})=>{
+        assert.equal(result.status,0,result.stderr);
+        const manifest=read('manifest.json');
+        const report=read('web-runtime-integrations-report.json');
+        assert.equal(manifest.webIntegrationSourcesComplete,true);
+        assert.equal(manifest.webNewsletterConfirmationSemanticsVerified,false);
+        assert.equal(report.hostingVerified,false);
+        assert.equal(report.newsletterConfirmation.subscriptionConfirmed,false);
+    }));
 check('real source guide has no unresolved markers', () => {
     assert.doesNotMatch(guideBytes.toString('utf8'), /^(?:<{7,}|\|{7,}|={7,}|>{7,})(?:\s.*)?$/m);
 });
