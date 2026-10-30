@@ -5,7 +5,8 @@
  *   node web/tools/audit-public-private-layout.cjs
  *   node web/tools/audit-public-private-layout.cjs --json
  *
- * Targets are *proposals*, relative to a future WEB-DEV htdocs/; this script
+ * Targets reflect the approved intended WEB-DEV DocumentRoot and vendor/dompdf;
+ * paths remain NOT READY FOR FTP until includes/builders/Apache are tested. This script
  * never creates directories, moves files, rewrites includes, or deploys code.
  * Any HTTP entrypoint is review-required, even when a target is suggested.
  */
@@ -41,7 +42,7 @@ function classify(relativePath) {
       'Pack checkout support class; not a public route');
   }
   if (relativePath.startsWith('regal/dompdf/')) {
-    return result('PRIVATE_VENDOR', 'vendor/regal/dompdf/' +
+    return result('PRIVATE_VENDOR', 'vendor/dompdf/' +
       relativePath.slice('regal/dompdf/'.length), false,
       'Bundled Dompdf with its vendor/autoload subtree; audit loader callers');
   }
@@ -89,9 +90,13 @@ function classify(relativePath) {
       : result('UNCLASSIFIED', null, true,
           'Non-static file under asset directory needs explicit inspection');
   }
-  if (prefix === '.htaccess') {
+  if (relativePath === 'public/.htaccess') {
     return result('PUBLIC_SERVER_CONFIG_REVIEW', 'public/.htaccess', true,
-      'Apache rules currently assume the WEB DocumentRoot is legacy htdocs/');
+      'Future Apache policy for htdocs/public; requires HTTP/route verification');
+  }
+  if (prefix === '.htaccess') {
+    return result('REPOSITORY_ONLY', null, false,
+      'Legacy WEB htaccess retained as reference; public/.htaccess replaces it after QA');
   }
   if (/^index\.php$|^pagina(?:_[^/]+)?\.php$|^resposta[A-Za-z0-9_-]*\.php$|^realitzaPagament[A-Za-z0-9_-]*\.php$|^uc116-acceptar-oferta\.php$/.test(relativePath)) {
     return result('PUBLIC_HTTP_REVIEW', 'public/' + relativePath, true,
@@ -143,9 +148,11 @@ function inspect(root) {
   return {
     scope: 'WEB_DEV_LAYOUT_PROPOSAL_READ_ONLY',
     documentRootProposed: 'htdocs/public',
-    decisionApproved: false,
+    decisionApproved: true,
     deploymentAuthorized: false,
     runtimePathsAdapted: false,
+    webDocumentRoot: 'htdocs/public',
+    dompdfDirectory: 'htdocs/vendor/dompdf',
     totalFiles: records.length,
     reviewRequired: records.filter(x=>x.requiresReview).length,
     counts,
@@ -167,7 +174,7 @@ if (require.main === module) {
     console.log('Source files:', inventory.totalFiles);
     console.log('Manual review required:', inventory.reviewRequired);
     console.log('Kind counts:', JSON.stringify(inventory.counts));
-    console.log('Decision/Deployment authorized: false/false');
+    console.log('Architecture approved / deployment authorized: true/false');
   }
 }
 
