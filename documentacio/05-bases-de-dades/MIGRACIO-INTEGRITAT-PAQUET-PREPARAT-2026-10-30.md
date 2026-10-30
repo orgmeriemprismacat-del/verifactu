@@ -88,9 +88,14 @@ l'intent integral anterior fallit es distingeixen al dossier de proves.
 ## Consolidació i propietaris
 
 Els dos guards UC010 i la suite es conserven exactes del tall
-`43d38e35dda540f297057eb1ea0f1fffc7ac33ec`. La seva evidència té només
-l'enllaç al dossier propietari corregit a un URL immutable. Les proves
-C27 sobre guards anteriors no s'etiqueten com a resultats dels nous bytes.
+`43d38e35dda540f297057eb1ea0f1fffc7ac33ec`. El document d'evidències extern
+també es conserva amb els bytes exactes d'aquell tall. La referència corregida
+al [dossier UC011/46](https://github.com/orgmeriemprismacat-del/verifactu/blob/c143d07586f2b8a3ee6d124ba0cd1e3623356db6/documentacio/04-casos-us/UC-011/46-lectures-uc010-sqlstate-i-composicio-c26-2026-10-30.md)
+es publica en aquesta guia, sense modificar el document d'origen. Això evita
+el conflicte documental add/add amb #1410 detectat a la comprovació d'integració
+de només lectura; no executa cap merge ni canvia els inputs de les proves.
+Les proves C27 sobre guards anteriors no s'etiqueten com a resultats dels
+nous bytes.
 La promoció selectiva preserva la branca compartida de #1410; no incorpora
 automàticament els seus futurs canvis.
 

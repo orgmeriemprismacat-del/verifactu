@@ -20,4 +20,4 @@ Com a prova de no regressió del consumidor UC-011, s'han reexecutat les cinc su
 
 **Pendent i bloquejant:** executar les tres suites estructurals completes UC-010 afectades, la nova regressió reflectida, i MySQL8 aïllat amb fonts i destinació verificats. Mantenir DRAFT/NO-GO; no autoritzar DDL sobre DEV/PROD.
 
-[Traçabilitat completa al dossier UC-011 46](https://github.com/orgmeriemprismacat-del/verifactu/blob/c143d07586f2b8a3ee6d124ba0cd1e3623356db6/documentacio/04-casos-us/UC-011/46-lectures-uc010-sqlstate-i-composicio-c26-2026-10-30.md). Cap dada personal, secret, factura o canvi de registre fiscal publicat.
+[Traçabilitat completa al dossier UC-011 46](../../04-casos-us/UC-011/46-lectures-uc010-sqlstate-i-composicio-c26-2026-10-30.md). Cap dada personal, secret, factura o canvi de registre fiscal publicat.

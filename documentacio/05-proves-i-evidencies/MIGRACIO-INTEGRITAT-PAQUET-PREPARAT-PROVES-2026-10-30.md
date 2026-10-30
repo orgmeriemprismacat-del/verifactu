@@ -96,8 +96,10 @@ la regressió unitària separada usa el productor real amb entrades sintètiques
 ## Consolidació i límits de les proves
 
 El codi base és b231b004. Dos guards i una suite provenen exactament de
-43d38e35; la seva evidència només té un enllaç al dossier propietari
-corregit. Els sis assajos PHP han usat les classes completes, sense overlays
+43d38e35; el document d'evidències extern també en conserva els bytes exactes.
+La citació immutable corregida del dossier propietari figura a la guia C28,
+sense alterar aquella font o els inputs acreditats pels assajos.
+Els sis assajos PHP han usat les classes completes, sense overlays
 antics, amb UID 1000, xarxa desactivada, arrel i muntatges de lectura.
 El contenidor propi s'ha aturat i retirat; no s'ha modificat cap volum.
 
