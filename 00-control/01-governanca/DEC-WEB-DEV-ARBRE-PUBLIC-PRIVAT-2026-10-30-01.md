@@ -108,8 +108,8 @@ el compilador retirat.
 ## Estats independents
 
 - **DOCUMENTAT:** sí, en aquesta branca. No és font de veritat a `main` fins a fusió.
-- **IMPLEMENTAT:** parcial (inventari, nova política .htaccess en branca, contracte de destinació); encara no s'han adaptat totes les classes, AJAX ni el generador complet.
-- **PROVAT:** pendent de proves reals en checkout complet.
+- **IMPLEMENTAT:** migració física, includes, biblioteques, Apache i generador en aquesta candidata; recursos públics restants de #688 i validació de hosting separats.
+- **PROVAT:** suites locals i paquet real en checkout complet; resultats i SHA a les evidències versionades i al lliurable final. No equival a MySQL/hosting/E2E.
 - **VERIFICAT WEB-DEV:** no.
 - **DESPLEGAT:** no.
 - **GO/NO-GO:** NO-GO de FTP, canvi de vhost i activació fins que hi hagi paquet WEB complet i validat. No toca SIF-DEV ja configurat.
@@ -120,3 +120,21 @@ contingut de prototip queda preservat al mateix patch. Es manté l'ordre
 `php web/tests/real-public-entrypoint-no-db.php` com a alias de la suite canònica
 `public-runtime-paths-no-db.php` de 31 casos; no es recupera el compilador ni el
 bootstrap superats. Així es conserva el nou cridador sense una segona implementació.
+
+
+## Continuació del mateix encàrrec després de «continua» (30/10/2026)
+
+Es completa la revisió de recursos i de frontera UC088: tres TTF originals
+recuperats byte a byte de la cache revisada amb traça URL/hash; fonts CSS locals
+sense inventar OTF. Els tres consumidors de retorn/estat per receptor queden
+exclusius del checkout PAY privat, igual que CURS/GRUP/PACK; els serveis compartits
+necessaris per a WEB es conserven. No es canvien imports, fiscalitat, HMAC,
+idempotència, emissors SMTP ni flags.
+
+El builder canònic afegeix l'informe de literals públics i el gate optatiu
+`--require-public-assets`, que falla abans de crear sortida si falta un literal.
+El resultat complet dels includes continua sent una dimensió separada dels
+recursos. La verificació recalcula l'informe, el hash i les declaracions; cap
+informe positiu de literals acredita recursos dinàmics, hosting ni activació.
+La responsable situa els recursos originals restants al hosting de la WEB actual;
+l'entorn no té credencials FTP ni s'ha rebut encara la còpia dels recursos.

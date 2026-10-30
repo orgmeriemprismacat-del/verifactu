@@ -1,0 +1,40 @@
+{
+    "scope": "PHP-tokenizer-excludes-comments;complete-canonical-app-public-PHP",
+    "records": [
+        {
+            "source": "web/app/inc/PublicWebMutationAuthorization.php",
+            "line": 11,
+            "classification": "production-only-origin-allowlist-not-rendered",
+            "urls": [
+                "https://www.prisma.cat;https://prisma.cat"
+            ]
+        },
+        {
+            "source": "web/public/ajax/enviarImatgeSocRecentTitulat.php",
+            "line": 40,
+            "classification": "legacy-private-evidence-mail-link-custody-contract-not-changed",
+            "urls": [
+                "https://www.prisma.cat/ajax/carnets/"
+            ]
+        },
+        {
+            "source": "web/public/ajax/mailingNou.php",
+            "line": 79,
+            "classification": "legacy-newsletter-confirmation-endpoint-unresolved-authoritative-system",
+            "urls": [
+                "https://www.prisma.cat/mailing/subscripcio.php?mail="
+            ]
+        },
+        {
+            "source": "web/public/ajax/mailingNou.php",
+            "line": 80,
+            "classification": "legacy-newsletter-confirmation-endpoint-unresolved-authoritative-system",
+            "urls": [
+                "https://www.prisma.cat/mailing/subscripcio.php?mail="
+            ]
+        }
+    ],
+    "unclassified": [],
+    "newsletterNote": "/mailing/subscripcio.php has no canonical reviewed source in WEB;preservedproductionconfirmationpathpendingauthoritativecontract.NoSMTPsent.",
+    "custodyNote": "EvidenceuploadsareblockedfromdirectHTTP;nochange tolegacymailstorageauthorizationorSMTPidentity."
+}

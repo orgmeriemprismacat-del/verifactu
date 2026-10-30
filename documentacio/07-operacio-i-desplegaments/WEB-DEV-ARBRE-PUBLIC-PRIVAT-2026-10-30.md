@@ -117,13 +117,53 @@ les còpies WEB i PAY del paquet de prova, sense enviament ni connexió externa.
 La verificació final del paquet exigeix un commit net i rebutja fitxers aliens,
 classes/JSON/SQL públics, symlinks, bytes alterats i fonts reetiquetades.
 
+## Continuació de recursos i frontera PAY (30/10/2026)
+
+Després de l'ordre de continuar s'han recuperat les tres fonts TTF originals
+amb hash de l'URL original, família, blob Git i SHA-256; els bytes de vendor
+continuen intactes. CSS REGAL usa aquests TTF al WEB del mateix entorn, sense
+alternatives OTF inexistents. [Procedència](../05-proves-i-evidencies/WEB-DEV-2026-10-30/recovered-fonts.json).
+L'inventari vigent té **40 literals absents: 39 imatges i favicon**. Els sis
+pendents resolts són tres TTF recuperats i tres referències OTF alternatives
+retirades; no s'han inventat imatges ni formats de font.
+
+Els retorns/estat/JS de receptor UC088 es conserven exclusivament a PAY privat.
+Apache també els denega si es copia per error el source `public/` sencer.
+La prova real d'Apache/TLS amb xarxa desactivada arriba a **1.824 PASS**;
+les classes compartides de receptor continuen al paquet WEB.
+
+El mateix builder registra `webPublicAssetsComplete`, `webMissingPublicAssetPaths`,
+`webPublicAssetScope=STATIC_PUBLIC_LITERAL_ASSETS_ONLY` i
+`webDynamicAssetsVerified=false`. L'informe queda fora dels arbres del hosting.
+`node web/tools/inspect-public-assets.cjs --require-complete` audita els literals.
+Afegir `--require-public-assets` a `build-web-pay-ftp.cjs` exigeix que no en falti cap
+i rebutja la construcció abans de crear sortida. El mode candidata de codi continua
+construint amb el pendent explícit. L'informe està lligat per hash i es recalcula
+al verificador independent; recursos dinàmics i hosting sempre requereixen proves
+separades. No és un segon generador.
+
+La revisió d'orígens completa també 69 correccions a classes/templates/CSS:
+recursos i navegació WEB, signatures de correu i l'acció POST REGAL al PAY
+configurat. Conserva els camps, imports, identitats SMTP i guards de negoci.
+**52 renders DEV/PRE/PROD PASS**, **35 casos de recursos PASS**, **77 PAY PASS**;
+inspector de dependències amb 1.681 operacions i zero imports pendents.
+[Evidència de la continuació](../05-proves-i-evidencies/WEB-DEV-2026-10-30/continuation-validation.json).
+
+Dues integracions legacy es mantenen explícitament fora de la certificació global:
+la confirmació de butlletí apunta a un handler productiu del qual no hi ha font
+canònica revisada, i un correu d'evidència conserva el seu contracte antic pendent
+de custòdia privada. No es repunten ni es recuperen handlers insegurs per fingir
+compleció; els directoris d'evidència continuen bloquejats. La responsable ha
+confirmat que els originals d'imatges/favicon són al hosting de la WEB actual;
+cal rebre'n la còpia pública per completar els 40 literals restants.
+
 ## Límit real de recursos i hosting
 
-L'auditoria estàtica de #688 identifica **46 literals de recursos absents** del
-checkout: 39 imatges, 6 fonts i favicon, amb 83 CSS/JS literals presents.
-No hi ha fonts exactes d'aquests 46 als dos arbres legacy revisats; no s'han
+L'auditoria inicial de #688 identificava 46 literals absents. Després de la
+recuperació selectiva anterior en queden **40**: 39 imatges i favicon.
+No hi ha fonts exactes dels 40 restants als dos arbres legacy revisats; no s'han
 substituït per gràfics antics amb noms diferents. La llista és conservadora:
-inclou fonts condicionals/antigues i PAY, i no equival a 46 peticions fallides de
+inclou fonts condicionals/antigues i PAY, i no equival a 40 peticions fallides de
 cada pàgina. Els recursos externs i els noms d'imatge provinents de BD són una
 comprovació separada. Cal inventari de recursos existent al hosting i comparació
 de hashes per completar la WEB visual; no inventar-ne contingut ni copiar carpetes

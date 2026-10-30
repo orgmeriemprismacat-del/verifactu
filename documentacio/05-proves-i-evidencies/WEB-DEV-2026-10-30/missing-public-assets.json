@@ -1,967 +1,755 @@
 {
-  "scope": "Static source scan only; no HTTP, application, database or mail executed",
+  "scope": "STATIC_PUBLIC_LITERAL_ASSETS_ONLY",
   "limitations": [
-    "Conservative extraction of literal paths in known public asset namespaces; dynamic/database-derived paths require runtime/hosting inventory",
-    "External CDNs and third-party resources are not mirrored or verified",
-    "Reference attachments and identity documents are excluded from promotion; their filenames are not evidence of public resources",
-    "All canonical source files are scanned, including conditional/legacy and PAY-only sources; literal candidates are not claims that every asset is requested on every WEB page"
+    "Conservative source scan includes conditional, legacy and PAY sources.",
+    "Database/CMS images, runtime-generated resources and third-party resources require separate verification."
   ],
+  "initialAuditMissing": 46,
+  "resolved": {
+    "originalTrueTypeFonts": 3,
+    "unfulfilledOtfAlternativesRemoved": 3
+  },
   "summary": {
     "sourceFileCount": 577,
-    "literalPaths": 129,
-    "presentCanonical": 83,
-    "missingCanonical": 46,
+    "literalPaths": 126,
+    "presentCanonical": 86,
+    "missingCanonical": 40,
     "missingWithExactReferenceSource": 0,
     "dynamicOccurrences": 10,
-    "externalLiteralAssets": 25,
+    "externalLiteralAssets": 30,
     "missingByNamespace": {
       "favicon.ico": 1,
-      "fonts": 6,
       "img": 39
     }
   },
   "missingLiteralAssets": [
     {
       "path": "favicon.ico",
-      "presentCanonical": false,
+      "present": false,
+      "sha256": null,
       "references": [
         {
-          "source": "web/public/pagina_efectuar_pagament_automatic.php",
-          "line": 218,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/index.php",
+          "line": 62
         },
         {
-          "source": "web/public/respostaOkPagamentRegal.php",
-          "line": 27,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/js1619773569/mostrarBescanvia.min.js",
+          "line": 1543
         },
         {
-          "source": "web/public/respostaKoPagamentRegal.php",
-          "line": 27,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/js1619773569/mostrarConfirmacioBescanvia.min.js",
+          "line": 172
         },
         {
-          "source": "web/public/pagina_descompte_grup.php",
-          "line": 66,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js",
+          "line": 432
         },
         {
-          "source": "web/public/pagina_efectuar_pagament_taller_automatic.php",
-          "line": 59,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/js1619773569/mostrarConfirmacioInscripcioTastetAutomatic.min.js",
+          "line": 491
         },
         {
-          "source": "web/public/pagina_taller.php",
-          "line": 66,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js",
+          "line": 456
         },
         {
-          "source": "web/public/pagina_cursos.php",
-          "line": 66,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/js1619773569/mostrarConfirmacioRegal.min.js",
+          "line": 443
         },
         {
-          "source": "web/public/pagina_pack.php",
-          "line": 78,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/js1619773569/mostrarConfirmacioTallerAutomatic.min.js",
+          "line": 481
         },
         {
-          "source": "web/public/pagina_curs.php",
-          "line": 78,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/js1619773569/mostrarDescompteGrup.min.js",
+          "line": 2567
         },
         {
-          "source": "web/public/pagina_regal.php",
-          "line": 85,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/js1619773569/mostrarEfectuarPagamentRegal.min.js",
+          "line": 197
         },
         {
-          "source": "web/public/respostaOkPagamentAutomatic.php",
-          "line": 27,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/js1619773569/mostrarInscripcioPack.min.js",
+          "line": 1526
         },
         {
-          "source": "web/public/pagina_inscripcions.php",
-          "line": 67,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/js1619773569/mostrarInscripcioTaller.min.js",
+          "line": 1379
         },
         {
-          "source": "web/public/index.php",
-          "line": 62,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/js1619773569/mostrarInscripcions.min.js",
+          "line": 2732
         },
         {
-          "source": "web/public/pagina_efectuar_pagament_grup_automatic.php",
-          "line": 392,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/js1619773569/mostrarInscripcionsAfiliats.min.js",
+          "line": 1451
         },
         {
-          "source": "web/public/pagina_pagament_regal_automatic.php",
-          "line": 19,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/js1619773569/mostrarInscripcionsDescomptesUsoc.min.js",
+          "line": 2261
         },
         {
-          "source": "web/public/respostaKoPagamentAutomatic.php",
-          "line": 27,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/js1619773569/mostrarInscripcionsTastets.min.js",
+          "line": 964
         },
         {
-          "source": "web/public/pagina_packs.php",
-          "line": 66,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/js1619773569/mostrarPagamentAutomatic.min.js",
+          "line": 418
         },
         {
-          "source": "web/public/js1619773569/mostrarConfirmacioTallerAutomatic.min.js",
-          "line": 481,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/js1619773569/mostrarPagamentGrupAutomatic.min.js",
+          "line": 515
         },
         {
-          "source": "web/public/js1619773569/mostrarBescanvia.min.js",
-          "line": 1543,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/js1619773569/mostrarPagamentRegal.min.js",
+          "line": 438
         },
         {
-          "source": "web/public/js1619773569/mostrarConfirmacioInscripcioTastetAutomatic.min.js",
-          "line": 491,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/js1619773569/mostrarRegal.min.js",
+          "line": 1293
         },
         {
-          "source": "web/public/js1619773569/mostrarEfectuarPagamentRegal.min.js",
-          "line": 197,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/js1619773569/mostrarRespostaPagamentRegal.min.js",
+          "line": 155
         },
         {
-          "source": "web/public/js1619773569/mostrarDescompteGrup.min.js",
-          "line": 2567,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/pagina_curs.php",
+          "line": 78
         },
         {
-          "source": "web/public/js1619773569/mostrarPagamentRegal.min.js",
-          "line": 438,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/pagina_cursos.php",
+          "line": 66
         },
         {
-          "source": "web/public/js1619773569/mostrarInscripcioPack.min.js",
-          "line": 1526,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/pagina_descompte_grup.php",
+          "line": 66
         },
         {
-          "source": "web/public/js1619773569/mostrarRespostaPagamentRegal.min.js",
-          "line": 155,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/pagina_efectuar_pagament_automatic.php",
+          "line": 218
         },
         {
-          "source": "web/public/js1619773569/mostrarInscripcioTaller.min.js",
-          "line": 1379,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/pagina_efectuar_pagament_grup_automatic.php",
+          "line": 392
         },
         {
-          "source": "web/public/js1619773569/mostrarInscripcionsAfiliats.min.js",
-          "line": 1451,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/pagina_efectuar_pagament_taller_automatic.php",
+          "line": 59
         },
         {
-          "source": "web/public/js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js",
-          "line": 456,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/pagina_inscripcions.php",
+          "line": 67
         },
         {
-          "source": "web/public/js1619773569/mostrarInscripcionsTastets.min.js",
-          "line": 964,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/pagina_pack.php",
+          "line": 78
         },
         {
-          "source": "web/public/js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js",
-          "line": 432,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/pagina_packs.php",
+          "line": 66
         },
         {
-          "source": "web/public/js1619773569/mostrarConfirmacioBescanvia.min.js",
-          "line": 172,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/pagina_pagament_regal_automatic.php",
+          "line": 19
         },
         {
-          "source": "web/public/js1619773569/mostrarPagamentAutomatic.min.js",
-          "line": 418,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/pagina_regal.php",
+          "line": 85
         },
         {
-          "source": "web/public/js1619773569/mostrarInscripcionsDescomptesUsoc.min.js",
-          "line": 2261,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/pagina_taller.php",
+          "line": 66
         },
         {
-          "source": "web/public/js1619773569/mostrarRegal.min.js",
-          "line": 1293,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/respostaKoPagamentAutomatic.php",
+          "line": 27
         },
         {
-          "source": "web/public/js1619773569/mostrarConfirmacioRegal.min.js",
-          "line": 443,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/respostaKoPagamentRegal.php",
+          "line": 27
         },
         {
-          "source": "web/public/js1619773569/mostrarInscripcions.min.js",
-          "line": 2732,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/respostaOkPagamentAutomatic.php",
+          "line": 27
         },
         {
-          "source": "web/public/js1619773569/mostrarPagamentGrupAutomatic.min.js",
-          "line": 515,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/respostaOkPagamentRegal.php",
+          "line": 27
         }
-      ],
-      "exactReferenceSources": []
-    },
-    {
-      "path": "fonts/Gobold_Bold.otf",
-      "presentCanonical": false,
-      "references": [
-        {
-          "source": "web/public/css1619773569/regal.min.css",
-          "line": 1,
-          "origin": "www.prisma.cat"
-        },
-        {
-          "source": "web/public/css1619773569/regal.min.css",
-          "line": 1,
-          "origin": "www.prisma.cat"
-        }
-      ],
-      "exactReferenceSources": []
-    },
-    {
-      "path": "fonts/Gobold_Bold.ttf",
-      "presentCanonical": false,
-      "references": [
-        {
-          "source": "web/public/css1619773569/regal_targetes.min.css",
-          "line": 19,
-          "origin": "www.prisma.cat"
-        },
-        {
-          "source": "web/public/css1619773569/regal_targetes.min.css",
-          "line": 23,
-          "origin": "www.prisma.cat"
-        }
-      ],
-      "exactReferenceSources": []
-    },
-    {
-      "path": "fonts/Gobold_CUTS.otf",
-      "presentCanonical": false,
-      "references": [
-        {
-          "source": "web/public/css1619773569/regal.min.css",
-          "line": 1,
-          "origin": "www.prisma.cat"
-        },
-        {
-          "source": "web/public/css1619773569/regal.min.css",
-          "line": 1,
-          "origin": "www.prisma.cat"
-        }
-      ],
-      "exactReferenceSources": []
-    },
-    {
-      "path": "fonts/Gobold_CUTS.ttf",
-      "presentCanonical": false,
-      "references": [
-        {
-          "source": "web/public/css1619773569/regal_targetes.min.css",
-          "line": 3,
-          "origin": "www.prisma.cat"
-        },
-        {
-          "source": "web/public/css1619773569/regal_targetes.min.css",
-          "line": 7,
-          "origin": "www.prisma.cat"
-        }
-      ],
-      "exactReferenceSources": []
-    },
-    {
-      "path": "fonts/SignPainter-HouseScript-Regular.otf",
-      "presentCanonical": false,
-      "references": [
-        {
-          "source": "web/public/css1619773569/regal.min.css",
-          "line": 1,
-          "origin": "www.prisma.cat"
-        }
-      ],
-      "exactReferenceSources": []
-    },
-    {
-      "path": "fonts/SignPainter-HouseScript-Regular.ttf",
-      "presentCanonical": false,
-      "references": [
-        {
-          "source": "web/public/css1619773569/regal.min.css",
-          "line": 1,
-          "origin": "www.prisma.cat"
-        },
-        {
-          "source": "web/public/css1619773569/regal_targetes.min.css",
-          "line": 11,
-          "origin": "www.prisma.cat"
-        },
-        {
-          "source": "web/public/css1619773569/regal_targetes.min.css",
-          "line": 15,
-          "origin": "www.prisma.cat"
-        }
-      ],
-      "exactReferenceSources": []
+      ]
     },
     {
       "path": "img/banners/20_anys.png",
-      "presentCanonical": false,
+      "present": false,
+      "sha256": null,
       "references": [
         {
-          "source": "web/public/ajax/mostrar_home.php",
-          "line": 27,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/ajax/mostrar_home.php",
+          "line": 27
         },
         {
-          "source": "web/public/ajax/mostrar_home.php",
-          "line": 27,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/ajax/mostrar_home.php",
+          "line": 27
         }
-      ],
-      "exactReferenceSources": []
+      ]
     },
     {
       "path": "img/banners/competencia-digital-2025-2026.jpg",
-      "presentCanonical": false,
+      "present": false,
+      "sha256": null,
       "references": [
         {
-          "source": "web/public/ajax/mostrar_baner_cdd.php",
-          "line": 6,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/ajax/mostrar_baner_cdd.php",
+          "line": 6
         }
-      ],
-      "exactReferenceSources": []
+      ]
     },
     {
       "path": "img/banners/cursos-estiu.jpg",
-      "presentCanonical": false,
+      "present": false,
+      "sha256": null,
       "references": [
         {
-          "source": "web/public/ajax/mostrar_baner_cursos_estiu.php",
-          "line": 6,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/ajax/mostrar_baner_cursos_estiu.php",
+          "line": 6
         }
-      ],
-      "exactReferenceSources": []
+      ]
     },
     {
       "path": "img/banners/cursos-subvencionats.jpg",
-      "presentCanonical": false,
+      "present": false,
+      "sha256": null,
       "references": [
         {
-          "source": "web/public/ajax/mostrar_baner_subvencions.php",
-          "line": 6,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/ajax/mostrar_baner_subvencions.php",
+          "line": 6
         }
-      ],
-      "exactReferenceSources": []
+      ]
     },
     {
       "path": "img/banners/descomptes-grups-2025-2026.jpg",
-      "presentCanonical": false,
+      "present": false,
+      "sha256": null,
       "references": [
         {
-          "source": "web/public/ajax/mostrar_baner_descompte_grup.php",
-          "line": 6,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/ajax/mostrar_baner_descompte_grup.php",
+          "line": 6
         }
-      ],
-      "exactReferenceSources": []
+      ]
     },
     {
       "path": "img/banners/descomptes-socials-2025-2026.jpg",
-      "presentCanonical": false,
+      "present": false,
+      "sha256": null,
       "references": [
         {
-          "source": "web/public/ajax/mostrar_baner_descomptes_socials.php",
-          "line": 6,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/ajax/mostrar_baner_descomptes_socials.php",
+          "line": 6
         }
-      ],
-      "exactReferenceSources": []
+      ]
     },
     {
       "path": "img/banners/regala-curs-nadal-2025.jpg",
-      "presentCanonical": false,
+      "present": false,
+      "sha256": null,
       "references": [
         {
-          "source": "web/public/ajax/mostrar_baner_regala_curs.php",
-          "line": 5,
-          "origin": "www.prisma.cat"
+          "source": "public/ajax/mostrar_baner_regala_curs.php",
+          "line": 5
         }
-      ],
-      "exactReferenceSources": []
+      ]
     },
     {
       "path": "img/banners/regala-curs.jpg",
-      "presentCanonical": false,
+      "present": false,
+      "sha256": null,
       "references": [
         {
-          "source": "web/public/ajax/mostrar_baner_regala_curs.php",
-          "line": 11,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/ajax/mostrar_baner_regala_curs.php",
+          "line": 11
         }
-      ],
-      "exactReferenceSources": []
+      ]
     },
     {
       "path": "img/banners/taller-veu.jpg",
-      "presentCanonical": false,
+      "present": false,
+      "sha256": null,
       "references": [
         {
-          "source": "web/public/ajax/mostrar_baner_taller.php",
-          "line": 6,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/ajax/mostrar_baner_taller.php",
+          "line": 6
         }
-      ],
-      "exactReferenceSources": []
+      ]
     },
     {
       "path": "img/banners/trobades-online-2025-2026.jpg",
-      "presentCanonical": false,
+      "present": false,
+      "sha256": null,
       "references": [
         {
-          "source": "web/public/ajax/mostrar_baner_trobades.php",
-          "line": 6,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/ajax/mostrar_baner_trobades.php",
+          "line": 6
         }
-      ],
-      "exactReferenceSources": []
+      ]
     },
     {
       "path": "img/bonificat-formacio.jpg",
-      "presentCanonical": false,
+      "present": false,
+      "sha256": null,
       "references": [
         {
-          "source": "web/public/ajax/mostrar_pagines_externes.php",
-          "line": 9,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/ajax/mostrar_pagines_externes.php",
+          "line": 9
         }
-      ],
-      "exactReferenceSources": []
+      ]
     },
     {
       "path": "img/colaboradors-prisma.jpg",
-      "presentCanonical": false,
+      "present": false,
+      "sha256": null,
       "references": [
         {
-          "source": "web/public/ajax/mostrar_pagines_externes.php",
-          "line": 24,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/ajax/mostrar_pagines_externes.php",
+          "line": 24
         }
-      ],
-      "exactReferenceSources": []
+      ]
     },
     {
       "path": "img/descomptes-prisma.jpg",
-      "presentCanonical": false,
+      "present": false,
+      "sha256": null,
       "references": [
         {
-          "source": "web/public/ajax/mostrar_pagines_externes.php",
-          "line": 14,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/ajax/mostrar_pagines_externes.php",
+          "line": 14
         }
-      ],
-      "exactReferenceSources": []
+      ]
     },
     {
       "path": "img/educat-blog.jpg",
-      "presentCanonical": false,
+      "present": false,
+      "sha256": null,
       "references": [
         {
-          "source": "web/public/ajax/mostrar_pagines_externes.php",
-          "line": 19,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/ajax/mostrar_pagines_externes.php",
+          "line": 19
         }
-      ],
-      "exactReferenceSources": []
-    },
-    {
-      "path": "img/error-pagament.png",
-      "presentCanonical": false,
-      "references": [
-        {
-          "source": "web/public/respostaKoPagamentRegal.php",
-          "line": 39,
-          "origin": "same-origin-or-PrismaPayUrls"
-        },
-        {
-          "source": "web/app/Template.php",
-          "line": 387,
-          "origin": "www.prisma.cat"
-        },
-        {
-          "source": "web/app/templates/vistes/paginaPagamentError.php",
-          "line": 6,
-          "origin": "www.prisma.cat"
-        }
-      ],
-      "exactReferenceSources": []
+      ]
     },
     {
       "path": "img/error_404.png",
-      "presentCanonical": false,
+      "present": false,
+      "sha256": null,
       "references": [
         {
-          "source": "web/app/inc/missatgesError.php",
-          "line": 17,
-          "origin": "www.prisma.cat"
+          "source": "app/inc/missatgesError.php",
+          "line": 18
         },
         {
-          "source": "web/app/inc/missatgesError.php",
-          "line": 81,
-          "origin": "www.prisma.cat"
+          "source": "app/inc/missatgesError.php",
+          "line": 82
         },
         {
-          "source": "web/app/inc/missatgesError.php",
-          "line": 113,
-          "origin": "www.prisma.cat"
+          "source": "app/inc/missatgesError.php",
+          "line": 114
         }
-      ],
-      "exactReferenceSources": []
+      ]
+    },
+    {
+      "path": "img/error-pagament.png",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "public/respostaKoPagamentRegal.php",
+          "line": 39
+        },
+        {
+          "source": "app/Template.php",
+          "line": 387
+        },
+        {
+          "source": "app/templates/vistes/paginaPagamentError.php",
+          "line": 6
+        }
+      ]
     },
     {
       "path": "img/generalitat-catalunya.png",
-      "presentCanonical": false,
+      "present": false,
+      "sha256": null,
       "references": [
         {
-          "source": "web/app/InscripcioCurs.php",
-          "line": 658,
-          "origin": "www.prisma.cat"
+          "source": "app/InscripcioCurs.php",
+          "line": 658
         }
-      ],
-      "exactReferenceSources": []
+      ]
     },
     {
       "path": "img/logo-prisma-light.png",
-      "presentCanonical": false,
+      "present": false,
+      "sha256": null,
       "references": [
         {
-          "source": "web/public/ajax/mostrar_header_2.php",
-          "line": 71,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/ajax/mostrar_header_2.php",
+          "line": 71
         },
         {
-          "source": "web/public/ajax/mostrar_header_usoc.php",
-          "line": 70,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/ajax/mostrar_header_usoc.php",
+          "line": 70
         }
-      ],
-      "exactReferenceSources": []
+      ]
     },
     {
       "path": "img/next-generation.png",
-      "presentCanonical": false,
+      "present": false,
+      "sha256": null,
       "references": [
         {
-          "source": "web/app/Info.php",
-          "line": 2115,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "app/Info.php",
+          "line": 2115
         },
         {
-          "source": "web/app/InscripcioCurs.php",
-          "line": 663,
-          "origin": "www.prisma.cat"
+          "source": "app/InscripcioCurs.php",
+          "line": 663
         }
-      ],
-      "exactReferenceSources": []
+      ]
     },
     {
       "path": "img/portades/bescanvia-curs.jpg",
-      "presentCanonical": false,
+      "present": false,
+      "sha256": null,
       "references": [
         {
-          "source": "web/public/ajax/mostrar_confirmacio_bescanvia.php",
-          "line": 62,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/ajax/mostrar_confirmacio_bescanvia.php",
+          "line": 62
         },
         {
-          "source": "web/public/ajax/mostrar_confirmacio_bescanvia.php",
-          "line": 64,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/ajax/mostrar_confirmacio_bescanvia.php",
+          "line": 64
         },
         {
-          "source": "web/public/ajax/mostrar_confirmacio_bescanvia.php",
-          "line": 66,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/ajax/mostrar_confirmacio_bescanvia.php",
+          "line": 66
         },
         {
-          "source": "web/public/ajax/mostrar_confirmacio_bescanvia.php",
-          "line": 68,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/ajax/mostrar_confirmacio_bescanvia.php",
+          "line": 68
         },
         {
-          "source": "web/app/BescanviaRegal.php",
-          "line": 128,
-          "origin": "www.prisma.cat"
+          "source": "app/BescanviaRegal.php",
+          "line": 128
         }
-      ],
-      "exactReferenceSources": []
+      ]
     },
     {
       "path": "img/portades/bescanvia-curs.webp",
-      "presentCanonical": false,
+      "present": false,
+      "sha256": null,
       "references": [
         {
-          "source": "web/public/ajax/mostrar_confirmacio_bescanvia.php",
-          "line": 58,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/ajax/mostrar_confirmacio_bescanvia.php",
+          "line": 58
         },
         {
-          "source": "web/public/ajax/mostrar_confirmacio_bescanvia.php",
-          "line": 60,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "public/ajax/mostrar_confirmacio_bescanvia.php",
+          "line": 60
         }
-      ],
-      "exactReferenceSources": []
+      ]
     },
     {
       "path": "img/portades/descompte-grups.jpg",
-      "presentCanonical": false,
+      "present": false,
+      "sha256": null,
       "references": [
         {
-          "source": "web/app/DescompteGrup.php",
-          "line": 183,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "app/DescompteGrup.php",
+          "line": 183
         }
-      ],
-      "exactReferenceSources": []
+      ]
     },
     {
       "path": "img/portades/regala-curs-2025.jpg",
-      "presentCanonical": false,
+      "present": false,
+      "sha256": null,
       "references": [
         {
-          "source": "web/app/RegalCurs.php",
-          "line": 120,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "app/RegalCurs.php",
+          "line": 120
         }
-      ],
-      "exactReferenceSources": []
+      ]
     },
     {
       "path": "img/portades/regala-curs-nadal-2025.png",
-      "presentCanonical": false,
+      "present": false,
+      "sha256": null,
       "references": [
         {
-          "source": "web/app/RegalCurs.php",
-          "line": 121,
-          "origin": "www.prisma.cat"
+          "source": "app/RegalCurs.php",
+          "line": 121
         }
-      ],
-      "exactReferenceSources": []
+      ]
     },
     {
       "path": "img/slider/comptador-usuaris-home.jpg",
-      "presentCanonical": false,
+      "present": false,
+      "sha256": null,
       "references": [
         {
-          "source": "web/public/css1619773569/home.min.css",
-          "line": 731,
-          "origin": "www.prisma.cat"
+          "source": "public/css1619773569/home.min.css",
+          "line": 731
         }
-      ],
-      "exactReferenceSources": []
+      ]
     },
     {
       "path": "img/social/firma/facebook.png",
-      "presentCanonical": false,
+      "present": false,
+      "sha256": null,
       "references": [
         {
-          "source": "web/app/MailSMTPComvive.php",
-          "line": 77,
-          "origin": "www.prisma.cat"
+          "source": "app/Mail.php",
+          "line": 42
         },
         {
-          "source": "web/app/Mail.php",
-          "line": 42,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "app/MailSMTP.php",
+          "line": 46
         },
         {
-          "source": "web/app/MailSMTP.php",
-          "line": 46,
-          "origin": "www.prisma.cat"
+          "source": "app/MailSMTPComvive.php",
+          "line": 77
         },
         {
-          "source": "web/app/MailSMTPFile.php",
-          "line": 46,
-          "origin": "www.prisma.cat"
+          "source": "app/MailSMTPFile.php",
+          "line": 46
         }
-      ],
-      "exactReferenceSources": []
+      ]
     },
     {
       "path": "img/social/firma/instagram.png",
-      "presentCanonical": false,
+      "present": false,
+      "sha256": null,
       "references": [
         {
-          "source": "web/app/MailSMTPComvive.php",
-          "line": 73,
-          "origin": "www.prisma.cat"
+          "source": "app/Mail.php",
+          "line": 38
         },
         {
-          "source": "web/app/Mail.php",
-          "line": 38,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "app/MailSMTP.php",
+          "line": 42
         },
         {
-          "source": "web/app/MailSMTP.php",
-          "line": 42,
-          "origin": "www.prisma.cat"
+          "source": "app/MailSMTPComvive.php",
+          "line": 73
         },
         {
-          "source": "web/app/MailSMTPFile.php",
-          "line": 42,
-          "origin": "www.prisma.cat"
+          "source": "app/MailSMTPFile.php",
+          "line": 42
         }
-      ],
-      "exactReferenceSources": []
+      ]
     },
     {
       "path": "img/social/firma/tiktok.png",
-      "presentCanonical": false,
+      "present": false,
+      "sha256": null,
       "references": [
         {
-          "source": "web/app/MailSMTPComvive.php",
-          "line": 81,
-          "origin": "www.prisma.cat"
+          "source": "app/Mail.php",
+          "line": 46
         },
         {
-          "source": "web/app/Mail.php",
-          "line": 46,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "app/MailSMTP.php",
+          "line": 50
         },
         {
-          "source": "web/app/MailSMTP.php",
-          "line": 50,
-          "origin": "www.prisma.cat"
+          "source": "app/MailSMTPComvive.php",
+          "line": 81
         },
         {
-          "source": "web/app/MailSMTPFile.php",
-          "line": 50,
-          "origin": "www.prisma.cat"
+          "source": "app/MailSMTPFile.php",
+          "line": 50
         }
-      ],
-      "exactReferenceSources": []
+      ]
     },
     {
       "path": "img/social/firma/x.png",
-      "presentCanonical": false,
+      "present": false,
+      "sha256": null,
       "references": [
         {
-          "source": "web/app/MailSMTPComvive.php",
-          "line": 79,
-          "origin": "www.prisma.cat"
+          "source": "app/Mail.php",
+          "line": 44
         },
         {
-          "source": "web/app/Mail.php",
-          "line": 44,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "app/MailSMTP.php",
+          "line": 48
         },
         {
-          "source": "web/app/MailSMTP.php",
-          "line": 48,
-          "origin": "www.prisma.cat"
+          "source": "app/MailSMTPComvive.php",
+          "line": 79
         },
         {
-          "source": "web/app/MailSMTPFile.php",
-          "line": 48,
-          "origin": "www.prisma.cat"
+          "source": "app/MailSMTPFile.php",
+          "line": 48
         }
-      ],
-      "exactReferenceSources": []
+      ]
     },
     {
       "path": "img/social/firma/youtube.png",
-      "presentCanonical": false,
+      "present": false,
+      "sha256": null,
       "references": [
         {
-          "source": "web/app/MailSMTPComvive.php",
-          "line": 75,
-          "origin": "www.prisma.cat"
+          "source": "app/Mail.php",
+          "line": 40
         },
         {
-          "source": "web/app/Mail.php",
-          "line": 40,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "app/MailSMTP.php",
+          "line": 44
         },
         {
-          "source": "web/app/MailSMTP.php",
-          "line": 44,
-          "origin": "www.prisma.cat"
+          "source": "app/MailSMTPComvive.php",
+          "line": 75
         },
         {
-          "source": "web/app/MailSMTPFile.php",
-          "line": 44,
-          "origin": "www.prisma.cat"
+          "source": "app/MailSMTPFile.php",
+          "line": 44
         }
-      ],
-      "exactReferenceSources": []
+      ]
     },
     {
       "path": "img/social/share_facebook.jpg",
-      "presentCanonical": false,
+      "present": false,
+      "sha256": null,
       "references": [
         {
-          "source": "web/app/InfoPack.php",
-          "line": 1640,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "app/InfoPack.php",
+          "line": 1640
         },
         {
-          "source": "web/app/InfoPack.php",
-          "line": 1641,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "app/InfoPack.php",
+          "line": 1641
         },
         {
-          "source": "web/app/InfoPack.php",
-          "line": 1641,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "app/InfoPack.php",
+          "line": 1641
         }
-      ],
-      "exactReferenceSources": []
+      ]
     },
     {
       "path": "img/social/share_facebook.png",
-      "presentCanonical": false,
+      "present": false,
+      "sha256": null,
       "references": [
         {
-          "source": "web/app/Info.php",
-          "line": 1957,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "app/Info.php",
+          "line": 1957
         },
         {
-          "source": "web/app/InfoTaller.php",
-          "line": 688,
-          "origin": "www.prisma.cat"
+          "source": "app/InfoTaller.php",
+          "line": 688
         }
-      ],
-      "exactReferenceSources": []
+      ]
     },
     {
       "path": "img/social/share_facebook.webp",
-      "presentCanonical": false,
+      "present": false,
+      "sha256": null,
       "references": [
         {
-          "source": "web/app/InfoPack.php",
-          "line": 1639,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "app/InfoPack.php",
+          "line": 1639
         }
-      ],
-      "exactReferenceSources": []
+      ]
     },
     {
       "path": "img/social/share_twitter.jpg",
-      "presentCanonical": false,
+      "present": false,
+      "sha256": null,
       "references": [
         {
-          "source": "web/app/InfoPack.php",
-          "line": 1651,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "app/InfoPack.php",
+          "line": 1651
         },
         {
-          "source": "web/app/InfoPack.php",
-          "line": 1652,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "app/InfoPack.php",
+          "line": 1652
         },
         {
-          "source": "web/app/InfoPack.php",
-          "line": 1652,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "app/InfoPack.php",
+          "line": 1652
         }
-      ],
-      "exactReferenceSources": []
+      ]
     },
     {
       "path": "img/social/share_twitter.png",
-      "presentCanonical": false,
+      "present": false,
+      "sha256": null,
       "references": [
         {
-          "source": "web/app/Info.php",
-          "line": 1961,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "app/Info.php",
+          "line": 1961
         },
         {
-          "source": "web/app/InfoTaller.php",
-          "line": 692,
-          "origin": "www.prisma.cat"
+          "source": "app/InfoTaller.php",
+          "line": 692
         }
-      ],
-      "exactReferenceSources": []
+      ]
     },
     {
       "path": "img/social/share_twitter.webp",
-      "presentCanonical": false,
+      "present": false,
+      "sha256": null,
       "references": [
         {
-          "source": "web/app/InfoPack.php",
-          "line": 1650,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "app/InfoPack.php",
+          "line": 1650
         }
-      ],
-      "exactReferenceSources": []
+      ]
     },
     {
       "path": "img/social/share_whatsapp.jpg",
-      "presentCanonical": false,
+      "present": false,
+      "sha256": null,
       "references": [
         {
-          "source": "web/app/InfoPack.php",
-          "line": 1662,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "app/InfoPack.php",
+          "line": 1662
         },
         {
-          "source": "web/app/InfoPack.php",
-          "line": 1663,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "app/InfoPack.php",
+          "line": 1663
         },
         {
-          "source": "web/app/InfoPack.php",
-          "line": 1663,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "app/InfoPack.php",
+          "line": 1663
         }
-      ],
-      "exactReferenceSources": []
+      ]
     },
     {
       "path": "img/social/share_whatsapp.png",
-      "presentCanonical": false,
+      "present": false,
+      "sha256": null,
       "references": [
         {
-          "source": "web/app/Info.php",
-          "line": 1965,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "app/Info.php",
+          "line": 1965
         },
         {
-          "source": "web/app/InfoTaller.php",
-          "line": 696,
-          "origin": "www.prisma.cat"
+          "source": "app/InfoTaller.php",
+          "line": 696
         }
-      ],
-      "exactReferenceSources": []
+      ]
     },
     {
       "path": "img/social/share_whatsapp.webp",
-      "presentCanonical": false,
+      "present": false,
+      "sha256": null,
       "references": [
         {
-          "source": "web/app/InfoPack.php",
-          "line": 1661,
-          "origin": "same-origin-or-PrismaPayUrls"
+          "source": "app/InfoPack.php",
+          "line": 1661
         }
-      ],
-      "exactReferenceSources": []
+      ]
     }
   ]
 }

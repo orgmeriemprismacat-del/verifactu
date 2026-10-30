@@ -1,5 +1,11 @@
 ## 2026-10-30 · DEC-WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30-01 — DocumentRoot WEB-DEV i Dompdf privat
 
+**Continuació posterior «continua»:** es recuperen els tres TTF originals,
+s'aïllen també els consumidors PAY per receptor UC088 i el builder/verificador
+incorporen un informe de literals públics amb gate estricte optatiu. L'inventari
+actual passa de 46 pendents a 40 (imatges/favicon); la responsable els situa al
+hosting de la WEB actual, pendent de còpia. Sense merge, FTP, SQL, correus o flags.
+
 **Concreció posterior del mateix encàrrec:** la responsable exigeix les pàgines i
 els AJAX reals físicament a `web/public/`, classes i lògica a `web/app/` i
 biblioteques a `web/vendor/`. **SUPERADA PER aquesta instrucció** l'estratègia
