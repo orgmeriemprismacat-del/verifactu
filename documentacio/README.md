@@ -1,3 +1,5 @@
+> **Nova topologia Intranet DEV/PRE 30/10/2026:** dominis independents a l'arrel, amb el [contracte d'entorn actualitzat](../00-control/01-governanca/DEC-ENV-INTRANET-SEPARATE-ROOTS-2026-10-30-02.md). Substitueix la decisió anterior de subcarpetes al domini compartit. No implica desplegament ni verificació de les BD.
+
 # Documentació vigent del projecte VERI*FACTU / SIF
 
 **UC-007 · DESENVOLUPAMENT COMPLET A MAIN (28/10/2026):** [certificació del recorregut intern F01–F07/AL16–AL18 DEV/TEST, SHA i límits](04-casos-us/UC-007/2026-10-28-integracio-main.md). #1395 fusionada a `94a80d08f6ea42491c2eeb2452df22e2c1f03a6f`; 19/119/8 comprovacions de blobs/dependències i 69 paths d'integració verificats estàticament. **SUPERADES PARCIALMENT PER aquest tancament** les notes UC007 de candidata/main pendent següents, conservades com a antecedent. Proves prèvies vinculades als seus blobs, sense nova execució; entorn i #444/#1376/#696 ajornats, sense desplegament ni activació.

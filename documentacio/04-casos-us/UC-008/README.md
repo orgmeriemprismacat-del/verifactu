@@ -1,3 +1,5 @@
+> **Topologia actual — SUPERADA la nota del domini compartit:** el 30/10/2026 la responsable ha separat DEV i PRE en dominis propis. DEV `https://intranet-dev.prisma.cat/`, PRE `https://intranet-pre.prisma.cat/`, PROD `https://intranet.prisma.cat/`. El SIF valida host exacte + arrel sense subcarpeta, mentre es mantenen HMAC i bases de dades separades. [Decisió vigent](../../../00-control/01-governanca/DEC-ENV-INTRANET-SEPARATE-ROOTS-2026-10-30-02.md). El DocumentRoot físic, la sessió, els secrets i la verificació HTTP continuen pendents; cap desplegament o activació autoritzats.
+
 > **Aclariment d'entorns compartits 30/10/2026:** el retorn del panell UC-008 utilitza el mateix validador segur que UC-010 i respecta `https://intranet-pre.prisma.cat/intranet-dev` (DEV) versus `https://intranet-pre.prisma.cat/intranet-pre` (PRE). Els links es creen dins el prefix de l'aplicació i no al domini arrel. Gate d'UC-008/DEV/PRE i sessions sense activar per aquesta correcció. [Decisió](../../../00-control/01-governanca/DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01.md).
 
 # UC-008 — Gestionar incidència · auditoria i reconciliació 2026-10-09

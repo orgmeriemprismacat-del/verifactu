@@ -1,3 +1,5 @@
+> **Topologia actual — SUPERADA la nota del host compartit:** DEV `https://intranet-dev.prisma.cat/`, PRE `https://intranet-pre.prisma.cat/`, PROD `https://intranet.prisma.cat/`. [Decisió vigent](../../../00-control/01-governanca/DEC-ENV-INTRANET-SEPARATE-ROOTS-2026-10-30-02.md). Els panells SIF validen host HTTPS + arrel d'entorn exactes; la separació de cookies, secrets, DocumentRoot i retorn HTTP encara no està verificada al hosting. Sense merge ni FTP ni activació en aquesta revisió.
+
 # UC-010 — governança de configuració i versió del SIF
 
 > **Topologia real intranet DEV/PRE confirmada 30/10/2026:** `intranet-pre.prisma.cat/intranet-dev/` i `intranet-pre.prisma.cat/intranet-pre/` són dues instal·lacions separades sota el mateix host. El SIF valida host i path exactes i els recursos de la pantalla intranet són relatius al prefix; cap domini DEV inventat. [Decisió](../../../00-control/01-governanca/DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01.md). Els tests i la verificació del hosting/sessions romanen separats del deploy.
