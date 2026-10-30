@@ -84,6 +84,23 @@ if (process.argv.includes('--require-public-assets') && !webAssetReport.complete
 }
 const webAssetReportBytes = Buffer.from(JSON.stringify(webAssetReport,null,2)+'\n');
 const webAssetReportSha256 = crypto.createHash('sha256').update(webAssetReportBytes).digest('hex');
+// A closed PHP include graph does not supply the legacy newsletter confirmation
+// source. Record its absence independently; never create a fake handler.
+const webIntegrationReport = require('../../web/tools/inspect-web-runtime-integrations.cjs')
+    .inspect(path.join(root, 'web'));
+if (webIntegrationReport?.ok !== true
+    || webIntegrationReport.scope !== 'LOCAL_INTEGRATION_SOURCE_PRESENCE_ONLY'
+    || !Array.isArray(webIntegrationReport.missingSources)
+    || webIntegrationReport.complete !== (webIntegrationReport.missingSources.length === 0)
+    || webIntegrationReport.newsletterConfirmation?.handlerSemanticsVerified !== false
+    || webIntegrationReport.newsletterConfirmation?.subscriptionConfirmed !== false) {
+    throw new Error('Invalid WEB runtime integration source inspection');
+}
+if (process.argv.includes('--require-integration-sources') && !webIntegrationReport.complete) {
+    throw new Error('Missing WEB runtime integration source: ' + webIntegrationReport.missingSources.join(', '));
+}
+const webIntegrationReportBytes = Buffer.from(JSON.stringify(webIntegrationReport,null,2)+'\n');
+const webIntegrationReportSha256 = crypto.createHash('sha256').update(webIntegrationReportBytes).digest('hex');
 const revision = spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8',windowsHide:true});
 const sourceCommit = revision.status === 0 ? revision.stdout.trim() : null;
 const status = spawnSync('git',['status','--porcelain'],{cwd:root,encoding:'utf8',windowsHide:true});
@@ -244,6 +261,7 @@ const delivered = new Set(files.filter(file => file.destination.startsWith(payPr
 const missingRuntimeDependencies = dependencies.filter(file => !delivered.has(file));
 // Store the single inspected snapshot outside both host-transfer trees.
 fs.writeFileSync(path.join(output,'web-public-assets-report.json'),webAssetReportBytes);
+fs.writeFileSync(path.join(output,'web-runtime-integrations-report.json'),webIntegrationReportBytes);
 fs.writeFileSync(path.join(output,payPrefix,'release-manifest.json'),JSON.stringify({
     environment:'development',files:files.filter(file=>file.destination.startsWith(payPrefix))
         .map(file=>({path:file.destination.slice(payPrefix.length),sha256:file.sha256}))
@@ -294,6 +312,11 @@ fs.writeFileSync(path.join(output,'manifest.json'),JSON.stringify({
     webPublicAssetScope:webAssetReport.scope,
     webPublicAssetsReportSha256:webAssetReportSha256,
     webDynamicAssetsVerified:false,
+    webIntegrationSourcesComplete:webIntegrationReport.complete,
+    webMissingIntegrationSources:webIntegrationReport.missingSources,
+    webIntegrationSourceScope:webIntegrationReport.scope,
+    webIntegrationSourcesReportSha256:webIntegrationReportSha256,
+    webNewsletterConfirmationSemanticsVerified:false,
     dependencyInventoryScope:'minimum_files_only_not_transitive_or_server_validation',
     codeDependenciesComplete:missingRuntimeDependencies.length === 0
         && dependencyReport?.code_dependencies_complete === true && coreReport?.code_dependencies_complete === true,

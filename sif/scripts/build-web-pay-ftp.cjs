@@ -8,7 +8,8 @@ const output = path.resolve(process.argv[2] || path.join(root, '.codex-temp/web-
 const php = process.env.PHP_BINARY || 'php';
 execFileSync(process.execPath, [path.join(__dirname, 'build-pay-dev-overlay.cjs'), output,
     '--web-public-layout', '--require-complete',
-    ...(process.argv.includes('--require-public-assets') ? ['--require-public-assets'] : [])],
+    ...(process.argv.includes('--require-public-assets') ? ['--require-public-assets'] : []),
+    ...(process.argv.includes('--require-integration-sources') ? ['--require-integration-sources'] : [])],
     {stdio:'inherit', windowsHide:true});
 const manifest = JSON.parse(fs.readFileSync(path.join(output,'manifest.json')));
 const write = (name, value) => {

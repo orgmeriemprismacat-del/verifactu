@@ -11,6 +11,7 @@ const {spawnSync}=require('node:child_process');
 const root=path.resolve(__dirname,'../..');
 const {classify,sourcePath}=require('./audit-public-private-layout.cjs');
 const {inspect:inspectPublicAssets}=require('./inspect-public-assets.cjs');
+const {inspect:inspectRuntimeIntegrations}=require('./inspect-web-runtime-integrations.cjs');
 const manifest=JSON.parse(fs.readFileSync(
     path.join(root,'sif/config/pay-domain-deployment.json'),'utf8'));
 const sourcePaths=[...manifest.webFiles,...manifest.webRuntimeFiles];
@@ -75,6 +76,18 @@ function verify(output){
       release.webPublicAssetScope!=='STATIC_PUBLIC_LITERAL_ASSETS_ONLY' ||
       release.webDynamicAssetsVerified!==false || resources.dynamicAssetsVerified!==false)
     throw new Error('Untrusted WEB public resource report');
+  const integrationBytes=readSafe(dest,'web-runtime-integrations-report.json');
+  const integrations=JSON.parse(integrationBytes.toString('utf8'));
+  const actualIntegrations=inspectRuntimeIntegrations(path.join(root,'web'));
+  if(integrations.ok!==true || sha(integrationBytes)!==release.webIntegrationSourcesReportSha256 ||
+      JSON.stringify(integrations)!==JSON.stringify(actualIntegrations) ||
+      release.webIntegrationSourcesComplete!==integrations.complete ||
+      JSON.stringify(release.webMissingIntegrationSources)!==JSON.stringify(integrations.missingSources) ||
+      release.webIntegrationSourceScope!=='LOCAL_INTEGRATION_SOURCE_PRESENCE_ONLY' ||
+      release.webNewsletterConfirmationSemanticsVerified!==false ||
+      integrations.newsletterConfirmation?.handlerSemanticsVerified!==false ||
+      integrations.newsletterConfirmation?.subscriptionConfirmed!==false)
+    throw new Error('Untrusted WEB runtime integration source report');
   const copied=release.files;
   if(!Array.isArray(copied))throw new Error('Missing release file ledger');
   const prefix='web-dev/htdocs/';
@@ -151,6 +164,10 @@ function verify(output){
       webPublicAssetsComplete:resources.complete,
       webMissingPublicAssetPaths:resources.missingPaths,
       webPublicAssetScope:resources.scope,webDynamicAssetsVerified:false,
+      webIntegrationSourcesComplete:integrations.complete,
+      webMissingIntegrationSources:integrations.missingSources,
+      webIntegrationSourceScope:integrations.scope,
+      webNewsletterConfirmationSemanticsVerified:false,
       webDocumentRoot:'htdocs/public',deploymentAuthorized:false};
 }
 if(require.main===module){
