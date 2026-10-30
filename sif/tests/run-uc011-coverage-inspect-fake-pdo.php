@@ -115,7 +115,8 @@ $case = static function (
             || HistoricalInvoiceLegacyCoveragePreflight::readyForControlledImport($report) !== $expectedReady
             || ($report['production_authorized'] ?? null) !== false
             || ($expectedBlockedGroup !== null
-                && ($report['blocking_group_counts'][$expectedBlockedGroup] ?? null) !== 1)
+                && (($report['blocking_count'] ?? null) !== 1
+                    || ($report['blocking_group_counts'][$expectedBlockedGroup] ?? null) !== 1))
             || $pdo->reads < 4) {
             throw new RuntimeException('Unexpected UC011 preflight result');
         }
@@ -149,7 +150,7 @@ $case('duplicate-origin-relations', new Uc011CoveragePreflightFakePdo(
         true,true,$expectedHash,['HAVING COUNT(*) > 1' => 1]
     ), 'APPLIED', false, 'duplicate_relation_rows');
 $case('historical-line-source-mismatch-blocked', new Uc011CoveragePreflightFakePdo(
-        true,true,$expectedHash,['SELECT EXISTS (' => 1]
+        true,true,$expectedHash,['l.SOURCE_ID IS NULL OR l.SOURCE_ID <= 0' => 1]
     ), 'APPLIED', false, 'historical_line_source_mismatch_present');
 $case('orphan-historical-R-without-original-blocked', new Uc011CoveragePreflightFakePdo(
         true,true,$expectedHash,['AND r.TIPUS_SERIE = \'R\'' => 1]
