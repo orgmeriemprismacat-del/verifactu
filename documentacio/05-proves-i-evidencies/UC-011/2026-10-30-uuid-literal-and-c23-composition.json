@@ -10,12 +10,12 @@
   "owner_preflight_blob": "9fe81dfae107263e44e1bdaf4de581712b82bbd2",
   "integration_preflight_blob": "18b0821ec98180dcac9792a5bd9372508d49c766",
   "owner_fake_pdo_tests": {
-    "git_blob": "4af3580374a99592ac4ecd7571f2dbf51d7f5772",
+    "git_blob": "a194521d2cc7c265e8fe2d015c33963837af965c",
     "cases_defined": 37,
     "full_run_executed": false
   },
   "integration_fake_pdo_tests": {
-    "git_blob": "62d02e17e8988d545f0b35e41eb6046dc76ad1cb",
+    "git_blob": "84d0637d80e58ef7f5db285691e398ab6a86d41e",
     "cases_defined": 38,
     "full_run_executed": false
   },
@@ -62,5 +62,14 @@
     "integration_pr_mergeable_at_check": true,
     "integration_pr_head_at_check": "e932785f1d9d16b813143a320680491c125af26c",
     "mysql_executed": false
+  },
+  "fake_pdo_injection_mapping": {
+    "static_check_executed": true,
+    "exact_unique_matches": 5,
+    "mismatch_count": 0,
+    "original_defect": "legacy R SQL needle and wrong unclaimed-sources count injection",
+    "fixed_on_both_branches": true,
+    "full_php_runners_executed": false,
+    "mysql8_executed": false
   }
 }
