@@ -15,12 +15,18 @@ if (PHP_SAPI !== 'cli') {
 $ready = [
     'ok' => true, 'read_only' => true, 'schema_state' => 'APPLIED',
     'already_applied' => true, 'blocking_count' => 0,
-    'blocking_group_counts' => [
-        'duplicate_relation_rows' => 0,
-        'origin_multiple_invoices' => 0,
-        'unclaimed_legacy_sources' => 0,
-        'claim_relation_or_payload_mismatch' => 0,
-    ],
+    'blocking_group_counts' => array_fill_keys([
+        'invalid_source_id', 'invalid_relation_type',
+        'noncanonical_historical_relation_tokens',
+        'noncanonical_historical_line_tokens',
+        'historical_line_source_mismatch_present',
+        'historical_r_without_lineage_present',
+        'historical_r_lineage_inconsistent_present',
+        'nonhistorical_target', 'historic_invoice_missing_legacy_origin',
+        'duplicate_relation_rows', 'origin_multiple_invoices',
+        'invoice_multiple_origins', 'idempotency_multiple_origins',
+        'unclaimed_legacy_sources', 'claim_relation_or_payload_mismatch',
+    ], 0),
 ];
 $pass = 0; $failed = [];
 $check = static function (string $name, array $state, bool $expected) use (&$pass, &$failed): void {
@@ -32,6 +38,14 @@ $check = static function (string $name, array $state, bool $expected) use (&$pas
 };
 
 $check('applied-and-fully-matched', $ready, true);
+foreach (['historical_line_source_mismatch_present',
+    'historical_r_without_lineage_present',
+    'historical_r_lineage_inconsistent_present',
+    'claim_relation_or_payload_mismatch'] as $omitted) {
+    $incomplete = $ready;
+    unset($incomplete['blocking_group_counts'][$omitted]);
+    $check('missing-canonical-blocker-' . $omitted, $incomplete, false);
+}
 foreach ([
     ['schema_state' => 'PARTIAL_TABLE_WITHOUT_LEDGER'],
     ['schema_state' => 'NOT_APPLIED'],
@@ -57,4 +71,4 @@ echo json_encode([
     'passed'=>$pass,'failed'=>count($failed),'failures'=>$failed,
     'mysql'=>'NOT_EXECUTED','real_database_mutations'=>false,
 ], JSON_THROW_ON_ERROR), "\n";
-exit($failed === [] && $pass === 17 ? 0 : 1);
+exit($failed === [] && $pass === 21 ? 0 : 1);
