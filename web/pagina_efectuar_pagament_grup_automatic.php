@@ -343,7 +343,10 @@ $hasGroupIntent = is_array($validatedGroupIntent);
 // frozen, SIF-verified intent. The PAY origin/session check runs BEFORE any
 // bank form is generated; never use URLOK alone to mark a payment settled.
 $packReturnView = null;
-if ($hasPackIntent && $packBillingConfirmation !== null) {
+// PACK status lookup is optional: a disabled read-only return cannot
+// abort a valid checkout after its SIF intent has been created.
+if (getenv('SIF_REDSYS_PACK_RETURN_READ_ENABLED') === '1'
+    && $hasPackIntent && $packBillingConfirmation !== null) {
     require_once __DIR__ . '/inc/PayPackReturnContext.php';
     $packReturnView = PayPackReturnContext::remember(
         $intent, (int) $validatedPackCheckout['idpag']
