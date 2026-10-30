@@ -66,7 +66,8 @@ function identityFixture(bool $present=false, int $missing=0): array
         'blocking'=>0,'literal_mismatch'=>0,'claim_mismatch'=>0,
         'grants'=>[['GRANT_SCOPE'=>'GLOBAL','TABLE_NAME'=>null]],'partial_revokes'=>0,
         'fail_prepare'=>null,'fail_execute'=>null,'fail_query'=>null,'count_override'=>null,
-        'r_missing'=>0,'r_inconsistent'=>0,'line_mismatch'=>0,'read_sqlstate'=>'00000'];
+        'r_missing'=>0,'r_inconsistent'=>0,'line_mismatch'=>0,'read_sqlstate'=>'00000',
+        'read_sqlstate_target'=>null];
 }
 
 final class IdentityStatement extends PDOStatement
@@ -82,7 +83,12 @@ final class IdentityStatement extends PDOStatement
     }
     public function fetchAll(int $mode=PDO::FETCH_DEFAULT, mixed ...$args): array { return $this->rows; }
     public function fetchColumn(int $column=0): mixed { return $this->scalar; }
-    public function errorCode(): ?string { return $this->db->fixture['read_sqlstate']; }
+    public function errorCode(): ?string
+    {
+        $target = $this->db->fixture['read_sqlstate_target'] ?? null;
+        if ($target !== null && !str_contains($this->sql, $target)) return '00000';
+        return $this->db->fixture['read_sqlstate'];
+    }
 }
 
 final class IdentityPdo extends PDO
@@ -201,7 +207,21 @@ foreach (['r_missing'=>'R without original',
         static function(array &$f)use($key):void { $f[$key] = 1; },'blocking groups');
 }
 identityCase('coverage SQLSTATE failure cannot prove clean claims',false,0,
-    static function(array &$f):void{$f['read_sqlstate']='HY000';},'UC011_COVERAGE_SQL_READ_FAILED');
+    static function(array &$f):void{
+        $f['read_sqlstate']='HY000';
+        $f['read_sqlstate_target']='SELECT COUNT(*) FROM fact_rels WHERE SOURCE_TYPE';
+    },'UC011_COVERAGE_SQL_READ_FAILED');
+foreach ([
+    'SELECT CURRENT_USER()'=>'trigger account SQLSTATE',
+    'SELECT @@partial_revokes'=>'trigger partial-revokes SQLSTATE',
+    'information_schema.USER_PRIVILEGES'=>'trigger grant SQLSTATE',
+] as $target=>$label) {
+    identityCase($label.' cannot qualify schema',false,0,
+        static function(array &$f)use($target):void {
+            $f['read_sqlstate']='HY000';
+            $f['read_sqlstate_target']=$target;
+        },'MySQL trigger visibility');
+}
 identityCase('same source key different identity stays review',true,1,
     static function(array &$f):void{$f['claim_mismatch']=1;},'without overwrite');
 identityCase('absent table schema constraint collision rejected',false,0,
