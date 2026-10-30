@@ -65,7 +65,8 @@ function identityFixture(bool $present=false, int $missing=0): array
             'CREATE_OPTIONS'=>'','TABLE_COMMENT'=>'']],
         'blocking'=>0,'literal_mismatch'=>0,'claim_mismatch'=>0,
         'grants'=>[['GRANT_SCOPE'=>'GLOBAL','TABLE_NAME'=>null]],'partial_revokes'=>0,
-        'fail_prepare'=>null,'fail_execute'=>null,'fail_query'=>null,'count_override'=>null];
+        'fail_prepare'=>null,'fail_execute'=>null,'fail_query'=>null,'count_override'=>null,
+        'sqlstate_failure_target'=>null,'sqlstate_failure_value'=>'HY000'];
 }
 
 final class IdentityStatement extends PDOStatement
@@ -84,7 +85,14 @@ final class IdentityStatement extends PDOStatement
     // Simulated successful SELECTs must report a qualified driver status.
     // Without this override a native uninitialized PDOStatement throws Error
     // after the trigger-visibility guard began inspecting SQLSTATE.
-    public function errorCode(): ?string { return '00000'; }
+    public function errorCode(): ?string
+    {
+        $target = $this->db->fixture['sqlstate_failure_target'] ?? null;
+        if ($target !== null && str_contains($this->sql, $target)) {
+            return $this->db->fixture['sqlstate_failure_value'];
+        }
+        return '00000';
+    }
 }
 
 final class IdentityPdo extends PDO
@@ -226,6 +234,14 @@ identityCase('failed metadata prepare rejected',false,0,
     static function(array &$f):void{$f['fail_prepare']='TABLE_TYPE,ENGINE FROM';},'metadata query failed');
 identityCase('failed metadata execute rejected',false,0,
     static function(array &$f):void{$f['fail_execute']='TABLE_TYPE,ENGINE FROM';},'metadata query failed');
+identityCase('silent metadata HY000 blocks recovery',false,0,
+    static function(array &$f):void{$f['sqlstate_failure_target']='TABLE_TYPE,ENGINE FROM';},
+    'identity metadata SQLSTATE');
+identityCase('silent metadata 02000 blocks recovery',false,0,
+    static function(array &$f):void{
+        $f['sqlstate_failure_target']='TABLE_TYPE,ENGINE FROM';
+        $f['sqlstate_failure_value']='02000';
+    },'identity metadata SQLSTATE');
 identityCase('malformed count rejected',false,0,
     static function(array &$f):void{$f['count_override']=false;},'count is not qualified');
 if (!Guard::supports(Guard::MIGRATION) || Guard::supports('./'.Guard::MIGRATION)
