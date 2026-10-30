@@ -15,7 +15,9 @@ use Prisma\Sif\Service\HistoricalRectificationEvidence;
 
 final class Uc011SilentStatement extends PDOStatement
 {
-    public function __construct(private bool $successful) {}
+    public function __construct(private bool $successful, private ?string $sqlState = '00000') {}
+
+    public function errorCode(): ?string { return $this->sqlState; }
 
     public function execute(?array $params = null): bool
     {
@@ -38,7 +40,8 @@ final class Uc011SilentPdo extends PDO
 {
     public array $sql = [];
 
-    public function __construct(private string $failingTable, private bool $prepareFails = false) {}
+    public function __construct(private string $failingTable, private bool $prepareFails = false,
+        private ?string $sqlState = '00000') {}
 
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
@@ -46,7 +49,7 @@ final class Uc011SilentPdo extends PDO
         if ($this->prepareFails && str_contains($query, $this->failingTable)) {
             return false;
         }
-        return new Uc011SilentStatement(!str_contains($query, $this->failingTable));
+        return new Uc011SilentStatement(!str_contains($query, $this->failingTable), $this->sqlState);
     }
 }
 
@@ -158,9 +161,22 @@ foreach ([false,true] as $prepareFails) {
             $mustReject(static fn () => $preflight->assertSafe($db,$payload));
         });
 }
+// Successful execute() does not prove a valid read when ERRMODE_SILENT
+// reports HY000 or cannot provide SQLSTATE. Never treat a failed fetch as EOF.
+foreach (['HY000', null] as $state) {
+    foreach (['lookup', 'insert'] as $operation) {
+        $check('claim-sqlstate-' . $operation . '-' . ($state ?? 'NULL'),
+            static function () use ($claims, $mustReject, $operation, $state): void {
+                $db = new Uc011SilentPdo('unrelated-table', false, $state);
+                $mustReject(static fn () => $operation === 'lookup'
+                    ? $claims->findClaim($db, 9123)
+                    : $claims->claim($db, 9123, 'synthetic-uuid', 'synthetic-key'));
+            });
+    }
+}
 echo json_encode([
     'suite'=>'uc011-pdo-false-returns',
     'passed'=>$passed,'failed'=>count($failed),'failures'=>$failed,
     'real_mysql'=>'NOT_EXECUTED', 'fiscal_write'=>false,
 ], JSON_THROW_ON_ERROR), "\n";
-exit($passed === 16 && $failed === [] ? 0 : 1);
+exit($passed === 20 && $failed === [] ? 0 : 1);
