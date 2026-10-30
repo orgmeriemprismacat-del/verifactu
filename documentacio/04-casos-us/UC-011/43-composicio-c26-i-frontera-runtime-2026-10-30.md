@@ -36,3 +36,15 @@ En aquesta passada s'han reexecutat **16/16 proves PHP 8.4.24** de la classe rea
 5. Validar el destí, permisos i funcionalitat real del hosting abans d'autoritzar una aplicació; mantenir el ledger fiscal, numeració i historials originals inalterats fins a GO explícit.
 
 **No s'ha fet** cap DDL/DML a bases reals, cap factura ni CHARGE nou, cap remissió AEAT, desplegament, FTP ni merge a main. El treball és de codi/validació, no d'aplicació fiscal.
+
+## Auditoria independent de les 81 identitats — GESTIO original 28/10
+
+S'ha tornat a llegir **en mode només lectura** el dump original `gestio (2).sql` amb SHA-256 `291a0e8c7fb1611296e58cb126c40fc9c9660ca5fd72f1ddc8f6ae9e93a06e9f`. El parser SQL literal independent ha qualificat 1.182 INSERT, les 118.703 files i IDs únics de `gestio.inscripcions`. Ha reproduït **42.099 tokens/grups de subjecte** segons el format del lector propietari i les **81 identitats no qualificades** que C25 havia identificat, sense invocar l'aplicació ni cap BD.
+
+**Desglossament exacte, categories disjuntes:** 54 DNI literalment buits; 17 identificadors de quatre caràcters; un d'un sol caràcter; quatre amb un espai ASCII intern `U+0020`; i cinc amb un espai Unicode inseparable final `U+00A0`. No hi ha SQL NULL entre els 54 buits. **Les cinc U+00A0 coincideixen amb cinc dels sis casos del dossier anterior.** El sisè, amb un tabulador que el `trim` de PHP retira, no forma part dels 81 formats invàlids, però segueix requerint comprovació individual perquè una coincidència de DNI candidat no acredita una mateixa persona.
+
+S'ha creat una **llista privada de 81 IDs tècnics d'inscripció** i un codi de motiu per fila, totes amb estat `REVIEW_REQUIRED_NO_UPDATE`, fora del repositori, sense DNI, noms ni correus. SHA-256 del paquet privat: `259a688ac33a7d5a664534590808ea26a8bde03dfed8da85976b9c26592cca36`. **Cap ID de la llista no s'ha publicat a GitHub**. [Evidència agregada sanititzada](../../05-proves-i-evidencies/UC-011/2026-10-30-identity-81-source-audit.json).
+
+Aquesta verificació independent constata la població i els codis de format, **no** una execució del `SourcePreflight` PHP exactament pinat ni la titularitat, condició d'alumne, pagador o validesa fiscal. C26 pot preparar els cinc CSV i el manifest mantenint tots els valors originals; **no es pot normalitzar, fusionar, completar un DNI o assignar cobraments automàticament** per superar la revisió. Secretaria/gestió ha d'acreditar cada identitat que requereixi correspondència individual abans d'una decisió material.
+
+La còpia temporal del dump de GESTIO usada per a l'auditoria s'ha eliminat; la font original de la Biblioteca no s'ha alterat. Es conserva només la llista privada, els logs i l'evidència agregada.
