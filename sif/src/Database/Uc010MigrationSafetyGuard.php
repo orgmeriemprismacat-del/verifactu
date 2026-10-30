@@ -606,6 +606,8 @@ final class Uc010MigrationSafetyGuard
         $this->require($statement instanceof \PDOStatement && $statement->execute($params) === true,
             'First-block read-only query failed');
         $rows = $statement->fetchAll(\PDO::FETCH_ASSOC);
+        // SQLSTATE after fetch must be clean even when PDO returns plausible rows.
+        $this->require($statement->errorCode() === '00000', 'First-block SQLSTATE is not qualified');
         $this->require(is_array($rows) && array_is_list($rows), 'First-block query result is not qualified');
         foreach ($rows as $row) $this->require(is_array($row), 'First-block query row is not qualified');
         return $rows;
