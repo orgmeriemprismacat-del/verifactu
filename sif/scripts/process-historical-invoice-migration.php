@@ -9,6 +9,7 @@ use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\HistoricalInvoiceMigrationRepository;
 use Prisma\Sif\Service\HistoricalInvoiceMigrationService;
 use Prisma\Sif\Service\HistoricalInvoicePayloadBuilder;
+use Prisma\Sif\Service\HistoricalInvoicePrivateInputGuard;
 
 if (PHP_SAPI !== 'cli') {
     fwrite(STDERR, "This script can only run from CLI.\n");
@@ -93,23 +94,15 @@ function payloadFile(array $args, string $script): string
 
 function readPayloadFile(string $payloadFile): array
 {
-    $resolved = realpath($payloadFile);
-    $checkoutRoot = realpath(dirname(__DIR__, 2));
-    $publicRoot = realpath(dirname(__DIR__) . '/public');
-    if ($resolved === false || !is_file($resolved) || !is_readable($resolved)
-        || is_link($payloadFile) || filesize($resolved) === false
-        || filesize($resolved) > 8 * 1024 * 1024
-        || ($checkoutRoot !== false && str_starts_with($resolved, $checkoutRoot . DIRECTORY_SEPARATOR))
-        || ($publicRoot !== false && str_starts_with($resolved, $publicRoot . DIRECTORY_SEPARATOR))) {
+    try {
+        $json = HistoricalInvoicePrivateInputGuard::readBytes(
+            $payloadFile, dirname(__DIR__, 2), dirname(__DIR__) . '/public'
+        );
+    } catch (\InvalidArgumentException) {
         throw SifException::validation('UC011_PRIVATE_PAYLOAD_REQUIRED');
     }
-    $json = file_get_contents($resolved);
-    if ($json === false) {
-        throw SifException::validation('Could not read historical invoice migration payload file');
-    }
-
     $payload = json_decode($json, true);
-    if (!is_array($payload)) {
+    if (!is_array($payload) || array_is_list($payload)) {
         throw SifException::validation('Invalid historical invoice migration payload JSON');
     }
 

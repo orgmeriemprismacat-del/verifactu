@@ -1,0 +1,68 @@
+{
+  "uc": "UC-011",
+  "date": "2026-10-30",
+  "pr": 870,
+  "previous_head": "93d528e37832947597506baa1ce0c2f01a87aa53",
+  "environment": "PHP CLI 8.4.24, Python 3.13.5, no pdo_mysql, no database",
+  "sources": {
+    "guard": "94a97f8c3327d3b36b03c990e9025f2c354d05b4",
+    "unit_runner": "f81da779073ced86ca4a1102c85d8ca08bd2614d",
+    "preview_cli": "56be8e3820377270dc169c411f996b48e6ae7552",
+    "direct_cli": "529eb12ace74d50a3de92ac9c2479f3544a8370b",
+    "dev_trial_cli": "92dd352c2f69a515fc6009be5a067a52dd6b76ae",
+    "python_common_cli_runner": "e32fa82f9b02d217c667b7465e9f20775c0550ad",
+    "autoload": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "sif_exception": "666b776e462322f5112b52908a178e9a026cc979"
+  },
+  "checks": [
+    {
+      "type": "php_isolated",
+      "name": "run-uc011-private-input-paths-no-db.php",
+      "tests": 22,
+      "runs": 3,
+      "passed": 66,
+      "failed": 0,
+      "lint": "PASS",
+      "exact_git_blobs": true
+    },
+    {
+      "type": "python_plus_php",
+      "name": "test_uc011_private_input_common_cli.py",
+      "tests": 10,
+      "runs": 1,
+      "passed": 10,
+      "failed": 0,
+      "php_lint_preview": "PASS",
+      "php_lint_direct": "PASS",
+      "exact_git_blobs": true
+    },
+    {
+      "type": "python_versioned_only",
+      "name": "test_uc011_direct_cli_negative.py",
+      "executed": false
+    },
+    {
+      "type": "python_versioned_only",
+      "name": "test_uc011_trial_manifest_guard.py",
+      "executed": false
+    },
+    {
+      "type": "php_trial_versioned_only",
+      "name": "uc011-historical-dev-trial.php",
+      "executed": false,
+      "lint": "NOT_EXECUTED"
+    }
+  ],
+  "synthetic_only": true,
+  "private_originals_used": false,
+  "mysql8": "NOT_EXECUTED",
+  "claim_ledger": "NOT_EXECUTED",
+  "fiscal_review_complete": false,
+  "checkout_concurrency": "NOT_TESTED",
+  "sha_pin_policy": "explicit SHA; no automatic promotion",
+  "production_authorized": false,
+  "ddl_executed": false,
+  "fiscal_writes": false,
+  "merged": false,
+  "deployed": false
+}

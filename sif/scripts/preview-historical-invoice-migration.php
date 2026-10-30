@@ -5,6 +5,7 @@ require dirname(__DIR__) . '/src/autoload.php';
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\HistoricalInvoicePayloadBuilder;
 use Prisma\Sif\Service\HistoricalInvoicePreviewSummary;
+use Prisma\Sif\Service\HistoricalInvoicePrivateInputGuard;
 
 if (PHP_SAPI !== 'cli') {
     fwrite(STDERR, "This script can only run from CLI.\n");
@@ -65,19 +66,12 @@ function payloadFile(array $args, string $script): string
 
 function readPayloadFile(string $payloadFile): array
 {
-    $resolved = realpath($payloadFile);
-    $checkout = realpath(dirname(__DIR__, 2));
-    $public = realpath(dirname(__DIR__) . '/public');
-    if ($resolved === false || !is_file($resolved) || !is_readable($resolved)
-        || is_link($payloadFile) || filesize($resolved) === false
-        || filesize($resolved) > 8 * 1024 * 1024
-        || ($checkout !== false && str_starts_with($resolved, $checkout . DIRECTORY_SEPARATOR))
-        || ($public !== false && str_starts_with($resolved, $public . DIRECTORY_SEPARATOR))) {
+    try {
+        $json = HistoricalInvoicePrivateInputGuard::readBytes(
+            $payloadFile, dirname(__DIR__, 2), dirname(__DIR__) . '/public'
+        );
+    } catch (\InvalidArgumentException) {
         throw SifException::validation('Private historical preview source file required');
-    }
-    $json = file_get_contents($resolved);
-    if ($json === false) {
-        throw SifException::validation('Could not read historical preview source');
     }
     $payload = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
     if (!is_array($payload) || array_is_list($payload)) {

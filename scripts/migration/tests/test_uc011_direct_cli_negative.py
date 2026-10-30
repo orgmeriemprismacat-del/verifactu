@@ -34,7 +34,21 @@ class DirectCliSafetyTest(unittest.TestCase):
             folder.mkdir(parents=True, exist_ok=True)
         self.script = script_dir / SOURCE.name
         shutil.copyfile(SOURCE, self.script)
-        (src_dir / "autoload.php").write_text("<?php // No services available in refusal tests.\n", encoding="utf-8")
+        # Copy the real autoloader and the exact shared path guard: this
+        # exercises the same pre-connection privacy check as production.
+        shutil.copyfile(REPO / "sif/src/autoload.php", src_dir / "autoload.php")
+        guard_dir = src_dir / "Service"
+        guard_dir.mkdir()
+        shutil.copyfile(
+            REPO / "sif/src/Service/HistoricalInvoicePrivateInputGuard.php",
+            guard_dir / "HistoricalInvoicePrivateInputGuard.php",
+        )
+        exception_dir = src_dir / "Exception"
+        exception_dir.mkdir()
+        shutil.copyfile(
+            REPO / "sif/src/Exception/SifException.php",
+            exception_dir / "SifException.php",
+        )
         (config_dir / "sif.php").write_text(
             "<?php return ['env'=>getenv('UC011_MOCK_ENV') ?: 'local', "
             "'db'=>['dsn'=>getenv('UC011_MOCK_DSN') ?: 'mysql:dbname=factures']];\n",
@@ -43,7 +57,8 @@ class DirectCliSafetyTest(unittest.TestCase):
         self.public_input = public_dir / "bad.json"
         self.public_input.write_text('{"synthetic":true}\n', encoding="utf-8")
 
-    def refuse(self, env: str, dsn: str, argv: list[str], expected: str) -> None:
+    def refuse(self, env: str, dsn: str, argv: list[str], expected: str,
+               expected_status: int | None = None) -> None:
         # An unexpected success or a missing refusal marker is a hard failure.
         command = [self.php, str(self.script), *argv]
         result = subprocess.run(
@@ -57,6 +72,8 @@ class DirectCliSafetyTest(unittest.TestCase):
         combined = result.stdout + result.stderr
         self.assertNotEqual(result.returncode, 0, combined)
         self.assertIn(expected, combined)
+        if expected_status is not None:
+            self.assertIn(f'"status_code": {expected_status}', combined)
         self.assertNotIn("SQLSTATE", combined)
         self.assertNotIn("PDOException", combined)
 
@@ -106,6 +123,26 @@ class DirectCliSafetyTest(unittest.TestCase):
         self.refuse("development", GOOD_DSN,
                     [ACK, f"--payload-file={alias}"],
                     "UC011_IMPORT_REJECTED")
+
+    def test_symlinked_parent_outside_checkout_is_rejected(self) -> None:
+        # Neither the alias nor the real target belongs to the checkout.
+        with tempfile.TemporaryDirectory(prefix="uc011-privacy-source-") as external:
+            actual = Path(external) / "real"
+            actual.mkdir()
+            (actual / "reviewed.json").write_text('{"synthetic":true}', encoding="utf-8")
+            alias = Path(external) / "parent-alias"
+            alias.symlink_to(actual, target_is_directory=True)
+            self.refuse("development", GOOD_DSN,
+                        [ACK, f"--payload-file={alias / 'reviewed.json'}"],
+                        "UC011_IMPORT_REJECTED", expected_status=422)
+
+    def test_dotdot_source_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="uc011-privacy-source-") as external:
+            file = Path(external) / "payload.json"
+            file.write_text('{"synthetic":true}', encoding="utf-8")
+            self.refuse("development", GOOD_DSN,
+                        [ACK, f"--payload-file={external}/./payload.json"],
+                        "UC011_IMPORT_REJECTED", expected_status=422)
 
 
 if __name__ == "__main__":

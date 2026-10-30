@@ -25,6 +25,7 @@ use Prisma\Sif\Service\HistoricalInvoiceLegacyPayloadAdapter;
 use Prisma\Sif\Service\HistoricalInvoiceLegacyCoveragePreflight;
 use Prisma\Sif\Service\HistoricalInvoiceMigrationService;
 use Prisma\Sif\Service\HistoricalInvoicePayloadBuilder;
+use Prisma\Sif\Service\HistoricalInvoicePrivateInputGuard;
 
 const TRIAL_ACK = 'IMPORT_HISTORICAL_ONLY_TO_SIF_DEV';
 
@@ -58,21 +59,13 @@ try {
             throw new RuntimeException('INVALID_ARGUMENTS');
         }
     }
-    // A reviewed manifest may contain names, NIFs and billing evidence.
-    // Never accept it from the Git checkout, sif/public or any symlink.
-    // Validate the actual resolved file before opening a DB connection.
-    $checkoutRoot = realpath(dirname(__DIR__, 2));
-    $publicRoot = realpath(dirname(__DIR__) . '/public');
-    $resolvedManifest = is_string($manifestPath) ? realpath($manifestPath) : false;
-    if (!is_string($manifestPath) || $manifestPath === '' || is_link($manifestPath)
-        || $resolvedManifest === false || !is_file($resolvedManifest)
-        || !is_readable($resolvedManifest)
-        || ($checkoutRoot !== false
-            && str_starts_with($resolvedManifest, $checkoutRoot . DIRECTORY_SEPARATOR))
-        || ($publicRoot !== false
-            && str_starts_with($resolvedManifest, $publicRoot . DIRECTORY_SEPARATOR))
-        || filesize($resolvedManifest) === false
-        || filesize($resolvedManifest) > 8 * 1024 * 1024) {
+    // One UC-011 private source guard for preview, DEV trial and direct import.
+    // It rejects symlinked parents as well as the final file, outside any DB.
+    try {
+        $bytes = HistoricalInvoicePrivateInputGuard::readBytes(
+            (string) $manifestPath, dirname(__DIR__, 2), dirname(__DIR__) . '/public'
+        );
+    } catch (\InvalidArgumentException) {
         throw new RuntimeException('INVALID_PRIVATE_MANIFEST');
     }
     if ($execute && $ack !== TRIAL_ACK) {
@@ -96,10 +89,6 @@ try {
         throw new RuntimeException('WRONG_OR_MISSING_DATABASE_DSN');
     }
 
-    $bytes = file_get_contents($resolvedManifest);
-    if ($bytes === false) {
-        throw new RuntimeException('INVALID_PRIVATE_MANIFEST');
-    }
     $manifest = json_decode($bytes, true, 512, JSON_THROW_ON_ERROR);
     $items = $manifest['items'] ?? null;
     if (!is_array($items) || !array_is_list($items) || count($items) < 1 || count($items) > 10) {

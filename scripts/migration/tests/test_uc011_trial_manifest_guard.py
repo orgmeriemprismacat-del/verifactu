@@ -37,9 +37,12 @@ class UC011TrialManifestSafetyTest(unittest.TestCase):
             folder.mkdir(parents=True, exist_ok=True)
         self.script = script_folder / SCRIPT.name
         shutil.copyfile(SCRIPT, self.script)
-        (src_folder / "autoload.php").write_text(
-            "<?php // Deliberately no classes: DB must never be reached.\n",
-            encoding="utf-8",
+        shutil.copyfile(REPO / "sif/src/autoload.php", src_folder / "autoload.php")
+        guard_dir = src_folder / "Service"
+        guard_dir.mkdir()
+        shutil.copyfile(
+            REPO / "sif/src/Service/HistoricalInvoicePrivateInputGuard.php",
+            guard_dir / "HistoricalInvoicePrivateInputGuard.php",
         )
         # Explicit sentinel distinguishes a private path that passes the
         # manifest gate from a refusal before configuration/DB.
@@ -114,6 +117,20 @@ class UC011TrialManifestSafetyTest(unittest.TestCase):
     def test_preview_with_confirmation_rejected(self) -> None:
         self.run_trial([f"--manifest={self.private_file}", ACK],
                        "CONFIRMATION_ONLY_FOR_EXECUTION")
+
+    def test_symlinked_parent_manifest_rejected(self) -> None:
+        private = self.private_root / "real"
+        private.mkdir()
+        reviewed = private / "reviewed.json"
+        reviewed.write_text(self.private_file.read_text(), encoding="utf-8")
+        alias = self.private_root / "parent-link"
+        alias.symlink_to(private, target_is_directory=True)
+        self.run_trial([f"--manifest={alias / 'reviewed.json'}"],
+                       "INVALID_PRIVATE_MANIFEST")
+
+    def test_dotdot_alias_manifest_rejected(self) -> None:
+        self.run_trial([f"--manifest={self.private_root}/./reviewed.json"],
+                       "INVALID_PRIVATE_MANIFEST")
 
 
 if __name__ == "__main__":
