@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Source-only contract for the proposed WEB-DEV htdocs/public/.htaccess.
+ * Source-only contract for WEB-DEV htdocs/public/.htaccess.
  * Does NOT simulate Apache, imply a valid vhost, or authorize FTP/cutover.
  */
 const assert=require('node:assert/strict');
@@ -46,7 +46,7 @@ check(!has('Allow from all'), 'Remove Apache 2.2 allow directives');
 check(!has('Deny from 91.192.110.79'), 'Remove Apache 2.2 deny directives');
 check(has('Require all granted') && has('Require not ip 91.192.110.79'),
   'Keep the legacy IP deny in Apache 2.4 form');
-check(has('RewriteRule ^(?:app|inc|vendor|checkout-support|scripts|tools|config|private|database|tests|public)(?:/|$) - [R=404,END,NC]'),
+check(has('RewriteRule ^(?:app|inc|vendor|templates|checkout-support|scripts|tools|config|private|database|tests|public)(?:/|$) - [R=404,END,NC]'),
   'Public vhost must deny any misplaced runtime-private sibling');
 check(has('RewriteRule ^regal/dompdf(?:/|$) - [R=404,END,NC]'),
   'Never expose Dompdf at its old browser path');
@@ -56,6 +56,21 @@ check(has('RewriteRule (^|/)(?:\\.|private(?:/|$)|config(?:/|$)|database(?:/|$)|
   'Dotfiles and privacy barriers must be preserved');
 check(has('RewriteRule ^\\.well-known/acme-challenge/[A-Za-z0-9_-]+$ - [END]'),
   'ACME challenge behavior must remain available');
+
+check(has('RewriteRule ^app/reglets-cuisenaire/?$ /pagina.php [END]')
+  && has('RewriteCond %{REQUEST_URI} !^/app/reglets-cuisenaire/?$ [NC]')
+  && publicRules.indexOf('RewriteRule ^app/reglets-cuisenaire/?$') > publicRules.indexOf('RewriteCond %{HTTPS} !=on'),
+  'Exact historical app content URL must preserve HTTPS before its public rewrite');
+check(has('RewriteCond %{ENV:REDIRECT_STATUS} ^$')
+  && has(String.raw`RewriteRule ^pagina_descompte_grup\.php(?:/|$) - [R=404,END,NC]`),
+  'GRUP initial normalized request must deny encoded names and PATH_INFO');
+
+check(has(String.raw`RewriteRule ^(?:realitzaPagamentAutomatic|realitzaPagamentRegalAutomatic)\.php(?:/|$) - [R=503,END,NC]`)
+  && publicRules.indexOf('V1 callbacks') < publicRules.indexOf('# BEGIN PAY migration'),
+  'Retired mutating DEV callbacks must be blocked before redirects');
+
+check(has('RewriteRule ^ajax/(?:carnets|resguards)(?:/|$) - [R=403,END,NC]'),
+  'Discount/enrollment evidence must never be a direct download');
 
 check(!fs.existsSync(path.join(root,'public','vendor')),
   'No vendor tree should be checked into web/public');

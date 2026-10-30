@@ -6,7 +6,7 @@ declare(strict_types=1);
  * decrypting. This DOES NOT certify legacy IV authenticity, TTL or replay.
  * Run: php web/tests/pay_legacy_token_consumers_test.php
  */
-require_once dirname(__DIR__) . '/inc/LegacyPaymentToken.php';
+require_once dirname(__DIR__) . '/app/inc/LegacyPaymentToken.php';
 
 function checkPay(bool $ok, string $message): void {
     if (!$ok) throw new RuntimeException('FAILED: ' . $message);

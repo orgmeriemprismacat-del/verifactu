@@ -5,7 +5,7 @@ declare(strict_types=1);
  * PREPARED, NOT EXECUTED. Pure real-helper metadata/range tests and source
  * replay/effect ordering. No live DB/HTTP/SMTP, DDL or account creation.
  */
-require_once dirname(__DIR__) . '/inc/Uc087LegacyStudentAccount.php';
+require_once dirname(__DIR__) . '/app/inc/Uc087LegacyStudentAccount.php';
 
 $checks = 0;
 $check = static function (bool $condition, string $label) use (&$checks): void {

@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require dirname(__DIR__) . '/inc/LegacyPaymentToken.php';
+require dirname(__DIR__) . '/app/inc/LegacyPaymentToken.php';
 
 // Process-local fixtures only; no runtime configuration or network is changed.
 putenv('SIF_ENV=development');

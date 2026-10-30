@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
-require_once dirname(__DIR__) . '/inc/PublicSummerCatalogPage.php';
-require_once dirname(__DIR__) . '/inc/PublicContestsReadOnlyPage.php';
+require_once dirname(__DIR__) . '/app/inc/PublicSummerCatalogPage.php';
+require_once dirname(__DIR__) . '/app/inc/PublicContestsReadOnlyPage.php';
 function assertPage(bool $ok, string $label): void {
     if (!$ok) { fwrite(STDERR, "FAIL: $label\n"); exit(1); }
 }

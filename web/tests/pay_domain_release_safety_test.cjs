@@ -1,3 +1,5 @@
+const {sourcePath} = require('./support/source-tree.cjs');
+const {sourcePath: webSourcePath} = require('../tools/audit-public-private-layout.cjs');
 // Executes the real builder against an isolated synthetic source tree.
 // No application/DB/network/SMTP is executed; inspector doubles only exercise
 // process-result handling. This is NOT a complete WEB/PAY release acceptance.
@@ -9,7 +11,7 @@ const assert = require('node:assert/strict');
 const {spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '../..');
 // Optional original builder path allows the same regressions to prove failure.
-const builder = path.resolve(process.argv[2] || path.join(root, 'sif/scripts/build-pay-dev-overlay.cjs'));
+const builder = path.resolve(process.argv[2] || sourcePath(path.join(root, 'sif/scripts/build-pay-dev-overlay.cjs')));
 const guideRelative = 'documentacio/07-operacio-i-desplegaments/RELEASE-WEB-PAY-DEV-2026-10-12.md';
 const inspectedRoot = path.resolve(path.dirname(builder), '../..');
 const builderBytes = fs.readFileSync(builder);
@@ -25,6 +27,10 @@ function fixture(options, test) {
     const source = path.join(temp, 'source');
     const output = path.join(temp, 'output');
     const put = (name, contents) => {
+        if (name.startsWith('web/') && !name.startsWith('web/tools/')) {
+            const logical = name.slice(4);
+            if (logical !== '.env') name = 'web/' + webSourcePath(logical);
+        }
         const target = path.join(source, name);
         fs.mkdirSync(path.dirname(target), {recursive:true});
         fs.writeFileSync(target, contents);
@@ -41,6 +47,9 @@ function fixture(options, test) {
         }
         put('sif/scripts/build-pay-dev-overlay.cjs', options.builderTransform
             ? options.builderTransform(builderBytes.toString('utf8')) : builderBytes);
+        put('web/tools/audit-public-private-layout.cjs', fs.readFileSync(path.join(root, 'web/tools/audit-public-private-layout.cjs')));
+        put('sif/config/uc053-runtime-manifest.cjs', 'module.exports={extend:manifest=>manifest};');
+        put('sif/config/uc091-runtime-manifest.cjs', 'module.exports={extend:manifest=>manifest};');
         put('sif/src/Fixture.php', '<?php // synthetic, never executed\n');
         put('web/index.php', '<?php // synthetic, never executed\n');
         // Synthetic PAY-private CURS, GRUP and PACK returns: no PHP/JS is executed.
@@ -212,7 +221,8 @@ for (const [catalog, option, original, bypassed] of [
       '!privatePackReturnDependencies.has(file) && !privateGroupReturnDependencies.has(file)',
       '!privatePackReturnDependencies.has(file)'],
     ['webRuntimeFiles', 'extraWebRuntimeFiles',
-      '&& !privateGroupReturnDependencies.has(file)) {', ') {'],
+      'if (!privateCourseDependencies.has(file) && !privatePackReturnDependencies.has(file)\n        && !privateGroupReturnDependencies.has(file)) {',
+      'if (!privateCourseDependencies.has(file) && !privatePackReturnDependencies.has(file)) {'],
 ]) check('GRUP last-defense rejects a bypassed ' + catalog + ' filter', () =>
     fixture({
         [option]:groupReturnPrivatePaths,

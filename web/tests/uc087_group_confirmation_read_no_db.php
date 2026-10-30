@@ -67,7 +67,7 @@ class mysqli_stmt
     }
     public function close(): void { $this->closed = true; }
 }
-require_once __DIR__ . '/../inc/GroupEnrollmentConfirmation.php';
+require_once __DIR__ . '/../app/inc/GroupEnrollmentConfirmation.php';
 $token = base64_encode(str_repeat('A', 64));
 $checks = 0;
 $check = static function (bool $ok, string $label) use (&$checks): void {

@@ -1,10 +1,10 @@
 <?php
 /** Integration of the five real UC-108 classes with only native mysqli emulated. */
-require_once dirname(__DIR__) . '/Uc108Validation.php';
-require_once dirname(__DIR__) . '/Uc108AtomicEnrollment.php';
-require_once dirname(__DIR__) . '/Uc108LegacyRegistrationReadModel.php';
-require_once dirname(__DIR__) . '/Uc108EnrollmentReadCoordinator.php';
-require_once dirname(__DIR__) . '/Uc108StrictReadSession.php';
+require_once dirname(__DIR__) . '/app/Uc108Validation.php';
+require_once dirname(__DIR__) . '/app/Uc108AtomicEnrollment.php';
+require_once dirname(__DIR__) . '/app/Uc108LegacyRegistrationReadModel.php';
+require_once dirname(__DIR__) . '/app/Uc108EnrollmentReadCoordinator.php';
+require_once dirname(__DIR__) . '/app/Uc108StrictReadSession.php';
 
 final class Uc108ComposedNativeStmt
 {

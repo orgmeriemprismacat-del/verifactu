@@ -1,11 +1,12 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // UC106 contract-only regression. Run: node web/tests/uc106_verified_binding_contract_test.cjs
 // Static source checks; actual PHP/MySQL and Moodle authorization require other tests.
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '../..');
-const read = p => fs.readFileSync(path.join(root,p),'utf8');
+const read = p => fs.readFileSync(sourcePath(path.join(root,p)),'utf8');
 const a=read('web/inc/Uc106VerifiedCampusAccess.php');
 const session=read('intranet-alumne/inc/CampusPaymentSession.php');
 const courseShell=read('intranet-alumne/inc/Uc106StudentShellAuth.php');

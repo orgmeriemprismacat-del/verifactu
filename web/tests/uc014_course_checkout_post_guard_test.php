@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/CourseCheckoutToken.php';
-require_once dirname(__DIR__) . '/CourseCheckoutPostGuard.php';
+require_once dirname(__DIR__) . '/app/CourseCheckoutToken.php';
+require_once dirname(__DIR__) . '/app/CourseCheckoutPostGuard.php';
 
 $oldSecret = getenv('UC014_COURSE_CHECKOUT_HMAC_SECRET');
 putenv('UC014_COURSE_CHECKOUT_HMAC_SECRET=local-test-only-uc014-token-secret-strong-enough');

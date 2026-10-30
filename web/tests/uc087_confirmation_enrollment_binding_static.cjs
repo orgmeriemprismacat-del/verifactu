@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // Source contract + declared SQL-selection model only. No PHP parser/runtime,
 // SQL engine, network, SMTP or financial flow. Native fixture stays deferred.
 function policyFromSource(source) {
@@ -91,5 +92,5 @@ module.exports.policyFromSource=policyFromSource;
 if(typeof require!=='undefined'&&require.main===module) {
   const fs=require('node:fs'),path=require('node:path');
   const root=path.resolve(__dirname,'..','..');
-  console.log(JSON.stringify(module.exports(file=>fs.readFileSync(path.join(root,file),'utf8'))));
+  console.log(JSON.stringify(module.exports(file=>fs.readFileSync(sourcePath(path.join(root,file)),'utf8'))));
 }

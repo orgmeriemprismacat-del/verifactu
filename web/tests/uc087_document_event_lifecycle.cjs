@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // Execute the actual document-switching function with delegated-event doubles.
 // No HTTP/browser, PHP, database or native Node execution in the V8 evidence.
 // Native runner prepared only: node web/tests/uc087_document_event_lifecycle.cjs
@@ -164,6 +165,6 @@ module.exports.observeEnrollmentFailure=observeEnrollmentFailure;
 if (typeof require!=='undefined' && require.main===module) {
   const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
   const root=path.resolve(__dirname,'..','..');
-  console.log(JSON.stringify(module.exports(file=>fs.readFileSync(path.join(root,file),'utf8'),
+  console.log(JSON.stringify(module.exports(file=>fs.readFileSync(sourcePath(path.join(root,file)),'utf8'),
     (code,context)=>vm.runInNewContext(code,context))));
 }

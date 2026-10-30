@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__ . '/../inc/Uc107EnrollmentMutex.php';
+require_once __DIR__ . '/../app/inc/Uc107EnrollmentMutex.php';
 
 /** Deterministic two-request interleaving; NOT a MySQL concurrency test. */
 final class Uc107SharedFakeDatabase

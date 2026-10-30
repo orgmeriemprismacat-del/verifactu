@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 /**
  * UC-116: regression contract for the single shared registration JS.
  * Static/parse checks only; does not emulate HTTP, SQL or browser identity.
@@ -8,9 +9,9 @@ const {Script} = require('node:vm');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
-const js = fs.readFileSync(path.join(root, 'js1619773569/mostrarInscripcions.min.js'), 'utf8');
-const retired = fs.readFileSync(path.join(root, 'ajax/enviarImatgeCarnetInscripcio.php'), 'utf8');
-const apache = fs.readFileSync(path.join(root, 'ajax/carnets/.htaccess'), 'utf8');
+const js = fs.readFileSync(sourcePath(path.join(root, 'js1619773569/mostrarInscripcions.min.js')), 'utf8');
+const retired = fs.readFileSync(sourcePath(path.join(root, 'ajax/enviarImatgeCarnetInscripcio.php')), 'utf8');
+const apache = fs.readFileSync(sourcePath(path.join(root, 'ajax/carnets/.htaccess')), 'utf8');
 // uc107-request.js is canonically on main; compose this old branch with main before runtime.
 let checks = 0;
 function check(label, fn) { fn(); ++checks; }

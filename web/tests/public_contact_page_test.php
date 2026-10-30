@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require_once dirname(__DIR__) . '/inc/PublicContactPage.php';
+require_once dirname(__DIR__) . '/app/inc/PublicContactPage.php';
 function checkContact(bool $ok, string $name): void {
     if (!$ok) { fwrite(STDERR, "FAIL: $name\n"); exit(1); }
 }

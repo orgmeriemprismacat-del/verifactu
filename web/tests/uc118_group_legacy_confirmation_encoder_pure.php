@@ -2,7 +2,7 @@
 declare(strict_types=1);
 // Native PHP CLI pure test. No WEB database, HTTP, SMTP, Redsys or AEAT.
 if (PHP_SAPI !== 'cli') {http_response_code(404);exit(1);}
-require_once dirname(__DIR__) . '/inc/Uc118GroupLegacyConfirmationEncoder.php';
+require_once dirname(__DIR__) . '/app/inc/Uc118GroupLegacyConfirmationEncoder.php';
 $pass=0;$fail=[];
 $check=static function(string $name,bool $good) use (&$pass,&$fail):void {
     if ($good) ++$pass; else $fail[]=$name;

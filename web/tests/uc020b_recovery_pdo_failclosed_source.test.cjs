@@ -1,10 +1,11 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const root=path.resolve(__dirname,'..');
-const code=fs.readFileSync(path.join(root,'inc/UC020bPendingStageRecovery.php'),'utf8');
-const fake=fs.readFileSync(path.join(root,'tests/uc020b_pending_stage_recovery_fakepdo.php'),'utf8');
+const code=fs.readFileSync(sourcePath(path.join(root,'inc/UC020bPendingStageRecovery.php')),'utf8');
+const fake=fs.readFileSync(sourcePath(path.join(root,'tests/uc020b_pending_stage_recovery_fakepdo.php')),'utf8');
 const checks=[
  ['page SELECT fail-closed',code.includes("self::readRows($stmt, 'UC020B_RECOVERY_LIST_INVALID')")],
  ['engine metadata fail-closed',code.includes("self::readRows($stmt, 'UC020B_RECOVERY_METADATA_INVALID')")],

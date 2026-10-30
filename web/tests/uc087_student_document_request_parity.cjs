@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // Real browser functions with an in-memory DOM/AJAX double. No HTTP, PHP,
 // database, SMTP or native Node execution is required for the isolated V8 run.
 // Native execution remains deferred: node web/tests/uc087_student_document_request_parity.cjs
@@ -220,7 +221,7 @@ module.exports = async function runAcademicDocumentRequestParity(read, evaluate)
 if (typeof require !== 'undefined' && require.main === module) {
   const fs=require('node:fs'), path=require('node:path'), vm=require('node:vm');
   const root=path.resolve(__dirname,'..','..');
-  module.exports(file=>fs.readFileSync(path.join(root,file),'utf8'),
+  module.exports(file=>fs.readFileSync(sourcePath(path.join(root,file)),'utf8'),
     (code,context,parseOnly)=>parseOnly?new vm.Script(code):vm.runInNewContext(code,context))
     .then(result=>console.log(JSON.stringify(result)))
     .catch(error=>{console.error(error);process.exitCode=1;});

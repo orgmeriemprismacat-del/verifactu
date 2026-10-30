@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const {spawnSync}=require('node:child_process');
-const target=path.resolve(__dirname,'../pagina_tallers.php');
+const target=sourcePath(path.resolve(__dirname,'../pagina_tallers.php'));
 const cases=[
  ['development','web-dev.prisma.cat','0','GET','/tallers','WEB_WORKSHOPS_NOT_READY'],
  ['preproduction','web-pre.prisma.cat','1','GET','/tallers','WEB_WORKSHOPS_NOT_READY'],

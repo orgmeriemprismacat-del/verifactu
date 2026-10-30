@@ -1,12 +1,13 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // Exercise the exact production browser price application function with
 // synthetic DOM and cent arithmetic. No HTTP, browser, user data or payment.
 // PHP PriceGuard/ACUM authority is tested independently; the DOM is not.
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
-const source = fs.readFileSync(path.resolve(__dirname,
-  '../js1619773569/mostrarInscripcions.min.js'), 'utf8');
+const source = fs.readFileSync(sourcePath(path.resolve(__dirname,
+  '../js1619773569/mostrarInscripcions.min.js')), 'utf8');
 const start = source.indexOf('function aplicarPreuCodiPromocions(');
 const finish = source.indexOf('/* Busco el preu de la persona', start);
 assert.ok(start > 0 && finish > start, 'actual browser function must be found');

@@ -1,10 +1,11 @@
+const {sourcePath} = require('./support/source-tree.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const crypto = require('node:crypto');
 const root = path.resolve(__dirname, '../..');
-const read = p => fs.readFileSync(path.join(root,p),'utf8');
+const read = p => fs.readFileSync(sourcePath(path.join(root,p)),'utf8');
 const routes = read('sif/config/pay-web-routes.php');
 const pages = [...new Set([...routes.matchAll(/'((?:pagina_|resposta)[^']+\.php)'/g)].map(m=>m[1]))];
 assert.equal(pages.length,18);
@@ -58,7 +59,7 @@ const pinned = {
     'fontawesome-free-7.3.1.min.js':'bb7d01ab1d8886945432eeb8ca989ae679c2d35a',
 };
 for (const [name,blob] of Object.entries(pinned)) {
-    const bytes=fs.readFileSync(path.join(root,'web/js1619773569',name));
+    const bytes=fs.readFileSync(sourcePath(path.join(root,'web/js1619773569',name)));
     const header=Buffer.from('blob '+bytes.length+'\0');
     assert.equal(crypto.createHash('sha1').update(header).update(bytes).digest('hex'),blob,name+': exact upstream Git blob');
     assert.equal(vendors[name].git_blob_sha1,blob);

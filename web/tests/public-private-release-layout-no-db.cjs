@@ -1,87 +1,49 @@
 'use strict';
-/**
- * Inventory proof against the CANONICAL PAY/WEB source manifest. No FTP, DB,
- * PHP execution, downloads or copy into DocumentRoot.
- */
+/** Canonical source/manifest coverage. No DB, SMTP, PSP or deployment. */
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const root=path.resolve(__dirname,'../..');
 const web=path.join(root,'web');
 const m=JSON.parse(fs.readFileSync(path.join(root,'sif/config/pay-domain-deployment.json'),'utf8'));
-const {classify}=require('../tools/audit-public-private-layout.cjs');
-const builder=fs.readFileSync(path.join(root,'sif/scripts/build-pay-dev-overlay.cjs'),'utf8');
-const entry=fs.readFileSync(path.join(web,'public/_web-entrypoint.php'),'utf8');
-const docroot=fs.readFileSync(path.join(web,'public/.htaccess'),'utf8');
+const {classify,sourcePath}=require('../tools/audit-public-private-layout.cjs');
 const files=[...m.webFiles,...m.webRuntimeFiles];
-assert.equal(new Set(files).size,files.length,'Canonical WEB manifest contains duplicate source');
-assert.equal(m.webFiles.includes('.htaccess'),true);
+assert.equal(new Set(files).size,files.length,'Canonical manifest contains duplicate logical paths');
 let publicPhp=0,privatePhp=0,assets=0,vendor=0;
-const paths=new Map([['public/.htaccess','web/public/.htaccess']]);
-const unavailable=[
- 'inc/PayPackReturnContext.php','inc/PayPackStatusClient.php',
- 'ajax/consultar_estat_pagament_pack.php','js1619773569/pay-pack-return.js',
- 'respostaPagamentPack.php','inc/PayGroupReturnContext.php',
- 'inc/PayGroupStatusClient.php','ajax/consultar_estat_pagament_grup.php',
- 'js1619773569/pay-group-return.js',
-];
-for(const file of files) {
-  if(file==='.htaccess')continue;
-  assert.ok(fs.statSync(path.join(web,file)).isFile(),'Missing WEB source '+file);
-  const item=classify(file);
-  assert.notEqual(item.target,null,'Unclassified WEB source '+file);
-  assert.notEqual(item.kind,'REPOSITORY_ONLY','Repository-only file in WEB package: '+file);
-  assert.notEqual(item.kind,'UNCLASSIFIED','Unknown WEB destination: '+file);
-  assert.ok(!item.target.startsWith('public/vendor/'),'Published vendor '+file);
-  assert.ok(!item.target.startsWith('public/inc/'),'Published inc '+file);
-  assert.ok(!item.target.startsWith('public/app/'),'Published app '+file);
-  if (item.kind==='PUBLIC_HTTP_REVIEW') {
-    assert.ok(file.endsWith('.php'));
-    assert.equal(item.target,'public/'+file);
-    const privatePath='app/'+file;
-    assert.ok(!paths.has(privatePath),'Private duplicate '+file);
-    paths.set(privatePath,file);
+const paths=new Map();
+for(const logical of files){
+  if(logical==='.htaccess')continue; // retained only for the flat legacy build
+  const item=classify(logical);
+  assert.notEqual(item.target,null,'Unclassified WEB source '+logical);
+  assert.notEqual(item.kind,'REPOSITORY_ONLY','Repository-only file in WEB release '+logical);
+  assert.notEqual(item.kind,'UNCLASSIFIED','Unknown destination '+logical);
+  const source=sourcePath(logical);
+  assert.equal(source,item.target,'WEB release and repository must share the physical layout');
+  assert.equal(classify(source).target,source,'Canonical classification must be idempotent');
+  assert.ok(fs.statSync(path.join(web,source)).isFile(),'Missing canonical source '+source);
+  assert.ok(!paths.has(item.target),'Duplicate destination '+item.target);
+  paths.set(item.target,logical);
+  if(item.kind==='PUBLIC_HTTP_REVIEW'){
+    assert.ok(source.startsWith('public/')&&source.endsWith('.php'));
+    assert.ok(!fs.existsSync(path.join(web,'app',logical)),'Private duplicate of public implementation '+logical);
+    const bytes=fs.readFileSync(path.join(web,source),'utf8');
+    assert.ok(!bytes.includes('require $target'),'Public implementation must not be an entrypoint adapter');
     publicPhp++;
-  } else if (file.endsWith('.php')) {
-    assert.ok(!item.target.startsWith('public/'),
-      'Non-entrypoint PHP must never be under public: '+file);
+  }else if(item.kind==='PRIVATE_VENDOR')vendor++;
+  else if(logical.endsWith('.php')){
+    assert.ok(source.startsWith('app/'),'Internal PHP must stay in app '+logical);
     privatePhp++;
-  } else if (item.kind==='PUBLIC_ASSET' || item.kind==='PUBLIC_STATIC_REVIEW' ||
-      item.kind==='PUBLIC_SECURITY_CONFIG') assets++;
-  else if(item.kind==='PRIVATE_VENDOR') vendor++;
-  if(paths.has(item.target)) throw new Error('WEB destination collision '+item.target);
-  paths.set(item.target,file);
+  }else if(item.kind.startsWith('PUBLIC_'))assets++;
 }
-assert.ok(publicPhp>90,'Expected both root routes and AJAX entrypoints');
-assert.ok(privatePhp>90,'Expected private classes and templates');
-assert.ok(vendor>100,'Expected complete Dompdf vendor to remain private');
-assert.ok(assets>50,'Expected frontend assets');
-assert.ok(!entry.includes('$_GET['),'HTTP adapter cannot trust query input as file');
-assert.ok(!entry.includes('$_POST['),'HTTP adapter cannot trust post input as file');
-for(const piece of [
- 'DOCUMENT_ROOT','SCRIPT_FILENAME',"basename($publicRoot) !== 'public'",
- 'realpath(dirname($publicRoot) . \'/app\')','chdir(dirname($target))',
- 'set_include_path($privateRoot . PATH_SEPARATOR . get_include_path())',
- 'require $target',
-])assert.ok(entry.includes(piece),'Adapter contract missing '+piece);
-for(const piece of [
- "process.argv.includes('--web-public-layout')",
- "copy('web/public/.htaccess','web-dev/htdocs/public/.htaccess')",
- "copy('web/public/_web-entrypoint.php',",
- "'web-dev/htdocs/app/' + file",
- "webDocumentRoot:webPublicLayout ? 'web-dev/htdocs/public' : 'web-dev/htdocs'",
- "webLayoutHostingVerified:false",
-])assert.ok(builder.includes(piece),'Canonical builder migration missing '+piece);
-for(const file of unavailable) {
-  // Sensitive consumer endpoints remain a controlled PAY-only release boundary.
-  // The current builder explicitly filters these file names in its private sets.
-  assert.ok(builder.includes("'"+file+"'"),'PAY-only file not protected: '+file);
+assert.ok(publicPhp>90);assert.ok(privatePhp>90);assert.ok(vendor>100);assert.ok(assets>50);
+for(const logical of ['index.php','pagina.php','pagina_curs.php','pagina_inscripcions.php',
+  'ajax/enviarInscripcio.php','ajax/enviarInscripcioRegal.php']){
+  assert.ok(files.includes(logical),'Critical public page not declared '+logical);
+  assert.ok(sourcePath(logical).startsWith('public/'));
 }
-assert.ok(docroot.includes('https://pay-dev.prisma.cat%1'));
-assert.ok(docroot.includes('Require not ip 91.192.110.79'));
-assert.ok(docroot.includes('RewriteRule ^regal/dompdf(?:/|$)'));
-assert.ok(fs.existsSync(path.join(web,'regal/dompdf/vendor/autoload.php')),
-  'Dompdf vendor source missing');
-console.log('WEB-DEV split inventory PASS: '+files.length+' canonical sources, '+
-  publicPhp+' public HTTP adapters, '+privatePhp+' private PHP files, '+
-  vendor+' vendored files, '+assets+' public asset/security files; no files deployed.');
+assert.ok(m.webRuntimeFiles.includes('PrismaWebLayout.php'),'Layout helper must accompany both WEB and PAY');
+assert.ok(fs.existsSync(path.join(web,'vendor/dompdf/vendor/autoload.php')));
+assert.ok(fs.existsSync(path.join(web,'vendor/phpmailer/src/PHPMailer.php')));
+assert.ok(!fs.existsSync(path.join(web,'public/_web-entrypoint.php')),'Retire provisional adapter');
+console.log(JSON.stringify({ok:true,scope:'CANONICAL_WEB_PHYSICAL_LAYOUT',logicalSources:files.length,
+  publicPhp,privatePhp,vendor,assets,deploymentAuthorized:false}));

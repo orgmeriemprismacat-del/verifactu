@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require_once dirname(__DIR__) . '/inc/PublicCatalogReadOnlyPage.php';
+require_once dirname(__DIR__) . '/app/inc/PublicCatalogReadOnlyPage.php';
 function catalogAssert(bool $ok, string $msg): void {
     if (!$ok) { fwrite(STDERR, "FAIL: $msg\n"); exit(1); }
 }
