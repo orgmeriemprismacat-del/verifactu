@@ -305,7 +305,8 @@ final class VersionPanelUiContractTest
         Assert::same(true, is_int($firstLock) && is_int($write)
             && is_int($finalLock) && is_int($audit)
             && $firstLock < $write && $audit < $finalLock);
-        Assert::stringContainsString("$sql .= ' FOR UPDATE'", $repo);
+        Assert::stringContainsString('if ($forUpdate)', $repo);
+        Assert::stringContainsString('FOR UPDATE', $repo);
         Assert::stringContainsString('assertBackupUnchanged(', $guard);
         Assert::stringContainsString('assertBackupUnchanged(', $activation);
         Assert::stringContainsString('isAcceptable(', $activation);
