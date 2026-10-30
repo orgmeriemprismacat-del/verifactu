@@ -5,7 +5,7 @@ namespace Prisma\Sif\Tests\Unit;
 
 use Prisma\Sif\Tests\Support\Assert;
 
-require_once dirname(__DIR__, 3) . '/web/checkout-support/PayPackEditionSummary.php';
+require_once dirname(__DIR__, 3) . '/web/app/checkout-support/PayPackEditionSummary.php';
 
 final class PayPackEditionSummaryTest
 {

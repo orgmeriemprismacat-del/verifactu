@@ -70,8 +70,8 @@ try {
 
 $root = dirname(__DIR__, 2);
 foreach ([
-    'web/ajax/enviarInscripcio.php', 'web/ajax/enviarInscripcioAfiliat.php',
-    'web/ajax/enviarInscripcioTaller.php', 'web/ajax/enviarInscripcioPack.php',
+    'web/public/ajax/enviarInscripcio.php', 'web/public/ajax/enviarInscripcioAfiliat.php',
+    'web/public/ajax/enviarInscripcioTaller.php', 'web/public/ajax/enviarInscripcioPack.php',
 ] as $file) {
     $source = file_get_contents($root . '/' . $file);
     $proof = str_ends_with($file, 'Pack.php')
@@ -89,7 +89,7 @@ foreach ([
     $check(str_contains($source, 'UC087_LEGACY_STUDENT_ACCOUNT_OUT_OF_RANGE'),
         $file . ' safe validation response exists');
 }
-$source = file_get_contents($root . '/web/DescompteGrup.php');
+$source = file_get_contents($root . '/web/app/DescompteGrup.php');
 $replay = strpos($source, 'return $completedGroupToken;');
 $schema = strpos($source, 'Uc087LegacyStudentAccount::assertStorageReady($connexio->connexio);');
 $derive = strpos($source, '$uc087GroupAccounts[$uc087Index] = Uc087LegacyStudentAccount::fromDocument(');

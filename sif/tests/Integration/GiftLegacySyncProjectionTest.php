@@ -70,7 +70,7 @@ final class GiftLegacySyncProjectionTest
 
     public function testCanonicalPaymentPageReadsStructuredStateNotCodiDriveRegex(): void
     {
-        $page = file_get_contents(dirname(__DIR__, 3) . '/web/PagamentRegalAutomatic.php');
+        $page = file_get_contents(dirname(__DIR__, 3) . '/web/app/PagamentRegalAutomatic.php');
         if (!is_string($page)) Assert::fail('Missing canonical gift WEB page');
         Assert::stringContainsString('SifLegacySummaryReader::read(', $page);
         Assert::stringContainsString('SifLegacySummaryReader::paid(', $page);
@@ -80,7 +80,7 @@ final class GiftLegacySyncProjectionTest
 
     public function testCanonicalPaidPredicateNeverPromotesPartialOrRefunded(): void
     {
-        require_once dirname(__DIR__, 3) . '/web/inc/SifLegacySummaryReader.php';
+        require_once dirname(__DIR__, 3) . '/web/app/inc/SifLegacySummaryReader.php';
         foreach (['PAID', 'OVERPAID'] as $state) {
             Assert::same(true, \SifLegacySummaryReader::paid(['estat_cobrament' => $state]));
         }

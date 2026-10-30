@@ -45,7 +45,7 @@ checkPay(rejectsPay(makePayLegacy('0', $key), $key), 'zero ID');
 checkPay(rejectsPay(makePayLegacy('abc', $key), $key), 'nonnumeric ID');
 checkPay(rejectsPay($encoded, ''), 'missing key');
 
-$root = dirname(__DIR__) . '/ajax/';
+$root = dirname(__DIR__) . '/public/ajax/';
 $paths = [
     'mostrar_confirmacio_bescanvia.php',
     'mostrar_confirmacio_taller_automatic.php',
@@ -55,7 +55,12 @@ foreach ($paths as $path) {
     $source = file_get_contents($root . $path);
     checkPay(is_string($source), 'read ' . $path);
     checkPay(str_contains($source, 'PayBrowserAccess::token('), 'cookie access in ' . $path);
-    checkPay(str_contains($source, 'LegacyPaymentToken::decode('), 'authenticated decode in ' . $path);
+    // TALLER already migrated to the authenticated, scoped UC107 v2 token
+    // before this layout change; assert its exact decoder instead of the old one.
+    $decoder = $path === 'mostrar_confirmacio_taller_automatic.php'
+        ? "Uc107ConfirmationTokenV2::decode(\$encr, (string) \$keyEncr, 'TALLER')"
+        : 'LegacyPaymentToken::decode(';
+    checkPay(str_contains($source, $decoder), 'authenticated decode in ' . $path);
     checkPay(!str_contains($source, 'openssl_decrypt('), 'no decrypt-before-MAC in ' . $path);
     checkPay(!str_contains($source, 'base64_decode('), 'no permissive base64 in ' . $path);
 }
