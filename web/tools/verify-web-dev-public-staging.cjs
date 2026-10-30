@@ -21,7 +21,12 @@ const excluded=new Set([
   'inc/PayGroupReturnContext.php',
   'inc/PayGroupStatusClient.php',
   'ajax/consultar_estat_pagament_grup.php',
-  'js1619773569/pay-group-return.js'
+  'js1619773569/pay-group-return.js',
+  // Existing canonical PAY session/intent boundaries must never leak to WEB.
+  'CourseCheckoutToken.php',
+  'CourseCheckoutPostGuard.php',
+  'SifRedsysCourseIntentClient.php',
+  'inc/JasomNovicePaymentGate.php'
 ]);
 function sha(bytes){return crypto.createHash('sha256').update(bytes).digest('hex');}
 function readSafe(base, rel){
