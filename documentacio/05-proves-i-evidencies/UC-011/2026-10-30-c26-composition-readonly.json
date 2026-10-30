@@ -1,0 +1,96 @@
+{
+  "uc": "UC-011",
+  "date": "2026-10-30",
+  "evidence_kind": "CODE_MODE_C26_COMPOSITION_WITH_REAL_LOCAL_OFFLINE_TESTS",
+  "status": "DRAFT_NO_GO",
+  "github": {
+    "owner_pr": 870,
+    "structural_pr": 1410,
+    "integration_pr": 1432,
+    "structural_C26_head": "b97fea8cb561e1a74b7428770bc5e2fd6435fb1e",
+    "integration_merge_commit": "4344aa4ddc9cb465a436e6159c4afd1c881d2de1",
+    "integrated_into_candidate_branch": true,
+    "merged_into_main": false,
+    "changed_files_vs_C26": 7,
+    "behind_C26_commits": 0,
+    "mergeable_at_observation": true,
+    "pr_draft": true,
+    "owner_preflight_git_blob": "0940dd948a39f06f407c55c75b836b517ffca40a",
+    "integration_preflight_git_blob": "d8bbd6a582d354f4a93e0d39b7b5d4fed5adcd9d",
+    "ddl_git_blob": "60f5281411f27442afe8833560b9d01886fac6db",
+    "qualified_reader_git_blob": "d9b20a665972abf0f0ba0b160d9c262ec3226887"
+  },
+  "static_contract_checks": {
+    "passed": 7,
+    "failed": 0,
+    "owner_15_sql_predicates_byte_identical": true,
+    "owner_readiness_byte_identical": true,
+    "DDL_source_identical_to_C26": true,
+    "qualified_reader_identical_to_C26": true,
+    "direct_raw_PDO_query_in_candidate": false
+  },
+  "owner_handoff_pins": {
+    "count": 9,
+    "matched_on_owner_branch": 9,
+    "matched_in_integration_branch": 1,
+    "other_owner_files_not_yet_selectively_promoted": 8,
+    "complete_owner_runtime_deployable_from_candidate_alone": false,
+    "selection_requires_review": true
+  },
+  "reexecuted_local": {
+    "php_version": "8.4.24",
+    "claims_repository": {
+      "git_blob": "dac5141b9deb7890f04706b1e02225edd2c6acb1",
+      "runner_blob": "9e06008caa65ca04d77d0dc99674f6ce7bec88fd",
+      "passed": 16,
+      "failed": 0,
+      "exit_code": 0,
+      "pdo_doubles_only": true,
+      "real_mysql": false,
+      "log_sha256": "fa7cdacc299865354e9013e8b9e63107645ac351facd57a8731f61297eff1c2d"
+    },
+    "python_sqlite_identifiers": {
+      "cases": 15,
+      "passed": 15,
+      "failed": 0,
+      "log_sha256": "ab74e9d62409318345c45639169948aa8159fbf639ec2ddb6b755232090482e0"
+    },
+    "python_sqlite_rectification": {
+      "cases": 5,
+      "passed": 5,
+      "failed": 0,
+      "log_sha256": "4a9c82bc4e65cb667a10e855c16efc0ec505aa4dee7744636f43f2a00887ee71"
+    },
+    "claims_php_lint": {
+      "passed": true,
+      "log_sha256": "97e494b68b86bb67d7d62a5f8b20d9d0209945ed6e9755fc2e95ace29843f11c"
+    }
+  },
+  "unexecuted": {
+    "fake_PDO_owner_49": true,
+    "fake_PDO_integration_50": true,
+    "identity_recovery_no_db": true,
+    "isolated_mysql_8_0_40": true,
+    "db_restore_replay_postflight": true,
+    "full_owner_student_economic_reader": true,
+    "source_C26_current_target_verified": false,
+    "live_fiscal_import": false
+  },
+  "material_review": {
+    "rectifications_R": 293,
+    "ordinary_A_non_SL": 81,
+    "excluded_A_SL": 121,
+    "unattributed_SIF_charge_allocations": 49,
+    "date_conflicts": 5,
+    "aliases_to_preserve": 17,
+    "original_document_custody_verified": false
+  },
+  "state": {
+    "production_authorized": false,
+    "live_DB_writes": 0,
+    "fiscal_records_written": 0,
+    "main_merged": false,
+    "AEAT_submitted": false,
+    "FTP_deployed": false
+  }
+}
