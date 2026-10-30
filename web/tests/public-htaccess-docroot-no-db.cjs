@@ -72,6 +72,14 @@ check(has(String.raw`RewriteRule ^(?:realitzaPagamentAutomatic|realitzaPagamentR
 check(has('RewriteRule ^ajax/(?:carnets|resguards)(?:/|$) - [R=403,END,NC]'),
   'Discount/enrollment evidence must never be a direct download');
 
+check(has(String.raw`RewriteRule ^ajax/consultar_estat_pagament_(?:curs|grup|pack)\.php(?:/|$) - [R=404,END,NC]`),
+  'PAY-only course/group/pack status must never be served from WEB public');
+check(has(String.raw`RewriteRule ^respostaPagamentPack\.php(?:/|$) - [R=404,END,NC]`),
+  'PAY-only pack return handler must never be served from WEB public');
+check(has(String.raw`RewriteRule ^js1619773569/pay-(?:course|group|pack)-return\.js(?:/|$) - [R=404,END,NC]`),
+  'PAY-only return JavaScript must never be served from WEB public');
+
+
 check(!fs.existsSync(path.join(root,'public','vendor')),
   'No vendor tree should be checked into web/public');
 check(!fs.existsSync(path.join(root,'public','inc')),
