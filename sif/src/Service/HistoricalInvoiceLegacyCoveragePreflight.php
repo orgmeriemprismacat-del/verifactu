@@ -48,7 +48,7 @@ final class HistoricalInvoiceLegacyCoveragePreflight
             ),
             'invalid_relation_type' => $this->count($db,
                 "SELECT COUNT(*) FROM fact_rels WHERE SOURCE_TYPE = {$source}
-                 AND RELATION_TYPE <> 'HISTORIC_LINK'"
+                 AND COALESCE(RELATION_TYPE, '') <> 'HISTORIC_LINK'"
             ),
             // Historical origin strings participate in material idempotency.
             // Compare exact bytes even on case-insensitive MySQL collations:
@@ -58,6 +58,7 @@ final class HistoricalInvoiceLegacyCoveragePreflight
                 "SELECT COUNT(*) FROM fact_rels fr
                  WHERE UPPER(TRIM(fr.SOURCE_TYPE)) = {$source}
                    AND (CAST(fr.SOURCE_TYPE AS BINARY) <> CAST({$source} AS BINARY)
+                     OR fr.RELATION_TYPE IS NULL
                      OR CAST(fr.RELATION_TYPE AS BINARY) <> CAST('HISTORIC_LINK' AS BINARY))"
             ),
             'noncanonical_historical_line_tokens' => $this->count($db,
@@ -113,16 +114,16 @@ final class HistoricalInvoiceLegacyCoveragePreflight
                    LEFT JOIN factura original ON original.UUID_FACTURA = rr.UUID_FACTURA_RECTIFICADA
                    WHERE r.ESTAT_FACTURA = 'HISTORICAL'
                      AND r.SOURCE_CHANNEL = 'MIGRACIO'
-                     AND (r.ESTAT_AEAT <> 'NO_VERIFACTU'
-                       OR r.TIPUS_SERIE <> 'R'
-                       OR r.TIPUS_FACTURA NOT IN ('R1','R2','R3','R4','R5')
+                     AND (COALESCE(r.ESTAT_AEAT, '') <> 'NO_VERIFACTU'
+                       OR COALESCE(r.TIPUS_SERIE, '') <> 'R'
+                       OR COALESCE(r.TIPUS_FACTURA, '') NOT IN ('R1','R2','R3','R4','R5')
                        OR original.UUID_FACTURA IS NULL
                        OR COALESCE(original.ESTAT_FACTURA,'') <> 'HISTORICAL'
                        OR COALESCE(original.ESTAT_AEAT,'') <> 'NO_VERIFACTU'
                        OR COALESCE(original.SOURCE_CHANNEL,'') <> 'MIGRACIO'
                        OR COALESCE(original.TIPUS_SERIE,'') NOT IN ('A','D')
-                       OR rr.MODE_RECTIFICACIO NOT IN ('DIFERENCIES','SUBSTITUCIO')
-                       OR TRIM(rr.MOTIU) = ''
+                       OR COALESCE(rr.MODE_RECTIFICACIO, '') NOT IN ('DIFERENCIES','SUBSTITUCIO')
+                       OR TRIM(COALESCE(rr.MOTIU, '')) = ''
                        OR NOT EXISTS (
                          SELECT 1 FROM fact_rels fr
                          WHERE fr.UUID_FACTURA = original.UUID_FACTURA
@@ -137,8 +138,8 @@ final class HistoricalInvoiceLegacyCoveragePreflight
                 "SELECT COUNT(*) FROM fact_rels fr
                  LEFT JOIN factura f ON f.UUID_FACTURA = fr.UUID_FACTURA
                  WHERE fr.SOURCE_TYPE = {$source}
-                 AND (f.UUID_FACTURA IS NULL OR f.ESTAT_FACTURA <> 'HISTORICAL'
-                      OR f.SOURCE_CHANNEL <> 'MIGRACIO'
+                 AND (f.UUID_FACTURA IS NULL OR COALESCE(f.ESTAT_FACTURA, '') <> 'HISTORICAL'
+                      OR COALESCE(f.SOURCE_CHANNEL, '') <> 'MIGRACIO'
                       OR COALESCE(f.ESTAT_AEAT, '') <> 'NO_VERIFACTU')"
             ),
             'historic_invoice_missing_legacy_origin' => $this->count($db,
@@ -200,11 +201,14 @@ final class HistoricalInvoiceLegacyCoveragePreflight
                 "SELECT COUNT(*) FROM historical_invoice_legacy_coverage claims
                  LEFT JOIN factura f ON f.UUID_FACTURA = claims.UUID_FACTURA
                  WHERE f.UUID_FACTURA IS NULL
-                    OR claims.SOURCE_TYPE <> {$source}
+                    OR claims.SOURCE_TYPE IS NULL
+                    OR CAST(claims.SOURCE_TYPE AS BINARY) <> CAST({$source} AS BINARY)
                     OR claims.SOURCE_ID <= 0
-                    OR claims.IDEMPOTENCY_KEY <> f.IDEMPOTENCY_KEY
-                    OR f.ESTAT_FACTURA <> 'HISTORICAL'
-                    OR f.SOURCE_CHANNEL <> 'MIGRACIO'
+                    OR claims.IDEMPOTENCY_KEY IS NULL
+                    OR f.IDEMPOTENCY_KEY IS NULL
+                    OR CAST(claims.IDEMPOTENCY_KEY AS BINARY) <> CAST(f.IDEMPOTENCY_KEY AS BINARY)
+                    OR COALESCE(f.ESTAT_FACTURA, '') <> 'HISTORICAL'
+                    OR COALESCE(f.SOURCE_CHANNEL, '') <> 'MIGRACIO'
                     OR COALESCE(f.ESTAT_AEAT, '') <> 'NO_VERIFACTU'
                     OR NOT EXISTS (
                         SELECT 1 FROM fact_rels fr
