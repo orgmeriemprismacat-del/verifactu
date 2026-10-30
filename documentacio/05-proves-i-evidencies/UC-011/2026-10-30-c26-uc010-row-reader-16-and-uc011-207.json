@@ -1,0 +1,93 @@
+{
+  "UC": "UC-011",
+  "date": "2026-10-30",
+  "status": "C26_INTEGRATION_LOCAL_CHECKS_PASS_FISCAL_NO_GO",
+  "owner_pr": 870,
+  "structural_pr": 1410,
+  "integration_pr": 1432,
+  "git": {
+    "structural_head": "98798fd9af75214a7776e70ba97c00c134b4bc62",
+    "integration_head": "39e071962c7ace39f1f68918635db6601f792e73",
+    "integration_behind": 0,
+    "integration_files_vs_structural": 7,
+    "draft": true,
+    "merged_to_main": false,
+    "uc010_firstblock_reader_blob": "7a41ca40ca530dd42641973dd89783066a389e4b",
+    "uc010_governance_reader_blob": "bb9acf74a4e9d36a0f9ccd54ce2b08980e201fc8",
+    "new_uc010_test_blob": "be57d50cab532165f9314d6d5c730236be5bfc5a"
+  },
+  "local_php": {
+    "version": "8.4.24",
+    "UC011_full_readonly_suites": {
+      "executed": true,
+      "passed": 207,
+      "failed": 0,
+      "suites": [
+        {
+          "name": "readiness",
+          "passed": 32
+        },
+        {
+          "name": "fake_pdo",
+          "passed": 50
+        },
+        {
+          "name": "silent_read",
+          "passed": 56
+        },
+        {
+          "name": "recovery",
+          "passed": 56
+        },
+        {
+          "name": "trigger_visibility",
+          "passed": 13
+        }
+      ]
+    },
+    "UC010_two_method_extraction": {
+      "executed": true,
+      "passed": 16,
+      "failed": 0,
+      "scope": "Only firstBlockRows and governance rows; exact method bodies whitespace-normalized to Github source; NOT full PHP classes or official UC010 suites",
+      "method_fingerprints": {
+        "firstBlockRows": "FNV1a32 27e86c04 (611 chars normalized)",
+        "governance_rows": "FNV1a32 f8179e3e (455 chars normalized)"
+      },
+      "faults": [
+        "clean",
+        "HY000",
+        "02000",
+        "null",
+        "errorcode_exception",
+        "prepare_false",
+        "execute_false",
+        "fetch_exception"
+      ],
+      "sha256_log": "4fd51da8b8df58a855a6687b637cc7e2a4335aff59e93f36939cbb0761deb15d"
+    },
+    "official_new_uc010_reflection_runner": {
+      "defined_on_GitHub": true,
+      "executed_against_complete_class": false,
+      "defined_cases": 16
+    },
+    "all_official_uc010_full_suites": {
+      "executed": false
+    }
+  },
+  "artifact": {
+    "filename": "uc011_c26_cross_uc010_sqlstate_evidence_2026-10-30.zip",
+    "sha256": "8c1bcee73449c51bdd262e1dcb4680429309c0261b9693b348501c4055fee633",
+    "contains_private_dni_or_original_dumps": false
+  },
+  "limits": {
+    "pdo_mysql_available": false,
+    "mysql8_server_available": false,
+    "real_migration_ddl_executed": false,
+    "current_target_postflight_done": false,
+    "fiscal_review_completed": false,
+    "deploy": false,
+    "aeat": false,
+    "production_authorized": false
+  }
+}
