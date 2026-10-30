@@ -1,0 +1,96 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * UC-118: GRUP browser previews with personal data are POST-only.
+ * This helper never writes a registration, creates an IDPAG or opens a DB.
+ * The same session CSRF is carried into the final reviewed enrollment POST.
+ */
+final class Uc118GroupFormTransport
+{
+    public static function issueToken(): string
+    {
+        self::startSession();
+        $token = $_SESSION['group_enrollment_csrf'] ?? null;
+        if (!is_string($token) || preg_match('/^[a-f0-9]{64}$/D', $token) !== 1) {
+            $token = bin2hex(random_bytes(32));
+            $_SESSION['group_enrollment_csrf'] = $token;
+        }
+        return $token;
+    }
+
+    public static function authorizePreview(array $expectedFields): array
+    {
+        header('Cache-Control: private, no-store, max-age=0');
+        header('Pragma: no-cache');
+        header('Referrer-Policy: no-referrer');
+        header('X-Content-Type-Options: nosniff');
+        header('Content-Type: text/html; charset=utf-8');
+
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+            header('Allow: POST');
+            self::reject(405);
+        }
+
+        self::startSession();
+        require_once __DIR__ . '/PublicWebMutationAuthorization.php';
+        try {
+            PublicWebMutationAuthorization::assertSameOriginAjax();
+        } catch (Throwable) {
+            self::reject(403);
+        }
+
+        if (!self::validPayload($_POST, $_GET, $_SESSION, $expectedFields)) {
+            self::reject(403);
+        }
+        return $_POST;
+    }
+
+    /** Pure payload rule, used by the release tests; no session or network access. */
+    public static function validPayload(
+        array $post, array $get, array $session, array $expectedFields
+    ): bool {
+        if ($get !== [] || $expectedFields === [] ||
+            count($expectedFields) !== count(array_unique($expectedFields))) {
+            return false;
+        }
+        $expected = [...$expectedFields, 'csrf_token'];
+        sort($expected, SORT_STRING);
+        $actual = array_keys($post);
+        sort($actual, SORT_STRING);
+        if ($actual !== $expected) return false;
+        $token = $session['group_enrollment_csrf'] ?? null;
+        $given = $post['csrf_token'] ?? null;
+        if (!is_string($token) || !is_string($given) ||
+            preg_match('/^[a-f0-9]{64}$/D', $token) !== 1 ||
+            !hash_equals($token, $given)) return false;
+
+        $bytes = 0;
+        foreach ($post as $name => $value) {
+            if (!is_string($name) || !is_string($value) || strlen($value) > 2048) {
+                return false;
+            }
+            $bytes += strlen($name) + strlen($value);
+            if ($bytes > 10000) return false;
+        }
+        return true;
+    }
+
+    private static function startSession(): void
+    {
+        if (session_status() === PHP_SESSION_ACTIVE) return;
+        if (session_status() !== PHP_SESSION_NONE) self::reject(503);
+        ini_set('session.use_strict_mode', '1');
+        ini_set('session.use_only_cookies', '1');
+        ini_set('session.cookie_httponly', '1');
+        if (!session_start()) self::reject(503);
+    }
+
+    private static function reject(int $status): never
+    {
+        http_response_code($status);
+        header('Cache-Control: private, no-store, max-age=0');
+        header('Content-Type: text/plain; charset=utf-8');
+        exit('Sol·licitud de grup no disponible.');
+    }
+}
