@@ -45,3 +45,9 @@ Handoff verificat al comentari GitHub [#1410 / 6514230699](https://github.com/or
 - **NO EXECUTAT:** SQL de migració real, backfill, factures, CHARGE/REFUND, modificació de registres AEAT, FTP, hosting, activació, merge o desplegament. Cap resultat de les suites pures concedeix aprovació fiscal automàtica.
 
 **Continua NO-GO per aplicar la UC-011 a dades reals.** Cal mantenir `ready_for_import=false` fins a la validació material individual, el preflight complet i l'acceptació explícita.
+
+## Actualització de compatibilitat C21 (#1410, 30/10/2026)
+
+La PR estructural ha avançat a **#1410@cfe5eb3ac2688d1285f6f1ac0ca63c5290989ce6**. El seu resum ja indica **148 fonts, 58 migracions registrades i 90 pendents**, inclosa la reconciliació de CHECKs; el prefix 1–90 s'ha exercitat en laboratoris MySQL 8.0.40, no al hosting. Això **supera només** l'estat estructural anterior de 89 pendents C20.
+
+**Contrast nou de blob real:** #1410 C21 encara carrega `HistoricalInvoiceLegacyCoveragePreflight.php@220bbc054336b73483418617940f4cfccf70b803`, sense `historical_line_source_mismatch_present`, `historical_r_without_lineage_present` ni `historical_r_lineage_inconsistent_present`. La classe `HistoricalInvoiceIdentityMigrationRecoveryGuard.php@6c3b4fc7486606a69fa73487784f726710d2bf58` també continua invocant aquest preflight. **La necessitat d'integrar i tornar a provar la versió més estricta de #870 no s'ha resolt** per l'ampliació C21. Cap actuació automàtica de merge/DDL deriva d'aquesta verificació.
