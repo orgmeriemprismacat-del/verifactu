@@ -19,6 +19,18 @@ incorpora les dependències recuperades selectivament i el nucli SIF. La comprov
 de fitxers i sintaxi és local; configuració, dades i E2E DEV continuen pendents.
 Altres mòduls, campus i assets binaris requereixen el seu inventari propi.
 
+## WEB-DEV amb DocumentRoot `htdocs/public/` — branca #1439
+
+La responsable **ja ha canviat el DocumentRoot de `web-dev.prisma.cat`**. La distribució actual de `main/web` continua sent flat legacy: **no** serveix publicar-la íntegrament sota `htdocs/public/`, ja que exposaria `inc/`, classes i biblioteques. La implementació de compatibilitat està a la [PR #1439](https://github.com/orgmeriemprismacat-del/verifactu/pull/1439), en Draft; no es considera instal·lada ni validada al hosting.
+
+- Les classes originals, `inc/`, `ajax/` PHP, `templates/` i processos CLI WEB es projecten privadament a `htdocs/app/` **conservant els seus camins relatius** (arrel original `web/` ⇒ `app/`). Això evita renombrar o reescriure cegament tots els `require/include`.
+- El builder canònic `sif/scripts/build-pay-dev-overlay.cjs` accepta `--web-public-layout`: crea `htdocs/public/` amb wrappers únicament als endpoints HTML/AJAX del manifest, CSS/JS, `.htaccess` revisada i el 404, i deixa les implementacions PHP privades fora del webroot.
+- `web/PHPMailerAutoload.php` resol la biblioteca sota `htdocs/vendor/phpmailer/`; `web/ajax/enviarInscripcioRegal.php` resol `htdocs/vendor/dompdf/`. Manté fallback PAY/WEB antic en els casos on la release privada encara no s'ha migrat.
+- `web/ajax/carnets/.htaccess` de denegació total es conserva també al `public/ajax/carnets/` preparat.
+- `config/`, `tools/`, `database/`, `tests/` no són runtime publicable. Els secrets WEB no es carreguen automàticament des de `private/config/`: la configuració actual requereix les variables d'entorn `SIF_ENV`, `WEB_DB_*`, etc. del procés PHP.
+
+Guia detallada i proves: [WEB-DEV arbre públic/privat](../documentacio/07-operacio-i-desplegaments/WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30.md). El canvi de DocumentRoot ja ha estat comunicat per l'operadora, però **el desplegament de la nova distribució i la integració WEB→PAY continuen pendents**. No confondre el simple canvi de vhost amb un GO de compra o facturació.
+
 ## Dominis i origen del helper
 
 Confirmació de la responsable (11/10/2026): **WEB-DEV → PAY-DEV**, sense connectar
