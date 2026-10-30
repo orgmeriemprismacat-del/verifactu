@@ -170,6 +170,8 @@ def verify_release(directory: Path, commit: str) -> dict:
         or index.get("intraOverlayRequiresExistingLogin") is not True
         or index.get("webDocumentRootConfirmed") is not False
         or index.get("intranetDocumentRootConfirmed") is not False
+        or index.get("intranetPublicBaseUrl") != "https://intranet-pre.prisma.cat/intranet-dev/"
+        or index.get("intranetCookieIsolationVerified") is not False
         or index.get("deployableCodeValidatedOnHosting") is not False
         or proof.get("sourceCommit") != commit
         or proof.get("deploymentAuthorized") is not False
@@ -211,6 +213,11 @@ def verify_release(directory: Path, commit: str) -> dict:
         if (intra.get("sourceCommit") != commit or intra.get("deploymentAuthorized") is not False
             or intra.get("readyToActivate") is not False
             or intra.get("requiresExistingAuthenticatedIntranet") is not True
+            or intra.get("publicOrigin") != "https://intranet-pre.prisma.cat"
+            or intra.get("applicationPath") != "/intranet-dev/"
+            or intra.get("preproductionApplicationPath") != "/intranet-pre/"
+            or intra.get("expectedIntranetDatabase") != "intra_dev"
+            or intra.get("cookieIsolationVerified") is not False
             or intra.get("requiredStandaloneLoginIncluded") is not False
             or not isinstance(pins, list) or len(pins) != 8
             or len([n for n in names if n.startswith("intra-dev/htdocs/")]) != 35):
