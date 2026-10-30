@@ -43,11 +43,22 @@ def fixture():
                                     for p in POLICY["externalSourcePaths"]],
           "phpLinted":31,"jsChecked":4,"readyToActivate":False,
           "deploymentAuthorized":False,"documentRootConfirmed":False,
+          "publicOrigin":"https://intranet-pre.prisma.cat",
+          "applicationPath":"/intranet-dev/",
+          "preproductionApplicationPath":"/intranet-pre/",
+          "expectedIntranetDatabase":"intra_dev",
+          "cookieIsolationVerified":False,
           "requiresExistingAuthenticatedIntranet":True,
           "requiredStandaloneLoginIncluded":False,"databaseMigrationsApplied":False,
           "hostingValidated":False,"deployablePayloadPrefix":"intra-dev/htdocs/"}
  plan={"schemaVersion":1,"scope":"EXISTING_INTRANET_AUTHENTICATED_OVERLAY_ONLY",
-       "sourceCommit":SHA,"targetHost":None,"documentRoot":None,
+       "sourceCommit":SHA,"targetHost":"intranet-pre.prisma.cat",
+       "publicOrigin":"https://intranet-pre.prisma.cat",
+       "applicationPath":"/intranet-dev/",
+       "preproductionApplicationPath":"/intranet-pre/",
+       "expectedIntranetDatabase":"intra_dev",
+       "cookieIsolationVerified":False,
+       "documentRoot":None,
        "physicalHostConfirmed":False,"deploymentAuthorized":False,
        "activationAuthorized":False,"files":transfer}
  members["release-manifest.json"]=json.dumps(release).encode()
@@ -95,6 +106,24 @@ def main():
   plan["files"][0]["relativePathUnderIntranetDocumentRoot"]="other.php"
   changed["transfer-plan.json"]=json.dumps(plan).encode()
   expect(create(root/"redirected-ftp",changed),False);cases+=1
+
+  changed=dict(valid)
+  plan=json.loads(changed["transfer-plan.json"])
+  plan["applicationPath"]="/intranet-pre/"
+  changed["transfer-plan.json"]=json.dumps(plan).encode()
+  expect(create(root/"wrong-pre-path",changed),False);cases+=1
+
+  changed=dict(valid)
+  plan=json.loads(changed["transfer-plan.json"])
+  plan["targetHost"]="intranet-dev.prisma.cat"
+  changed["transfer-plan.json"]=json.dumps(plan).encode()
+  expect(create(root/"imaginary-dev-host",changed),False);cases+=1
+
+  changed=dict(valid)
+  release=json.loads(changed["release-manifest.json"])
+  release["cookieIsolationVerified"]=True
+  changed["release-manifest.json"]=json.dumps(release).encode()
+  expect(create(root/"faked-cookie-verification",changed),False);cases+=1
 
   changed=dict(valid)
   release=json.loads(changed["release-manifest.json"])
