@@ -42,3 +42,10 @@ El `main` actualitzat és `f5a6c36573026dafb2991957c5b0c7aef90c75f9`. La PR #143
 En paral·lel, #1426 continua proposant el bloqueig DEV de callbacks V1 a `sif/public/pay-web.php`. Com que l'operadora ha pujat un `main` de SHA no acreditat, aquests **tres fitxers són candidats de comparació**, no una ordre de transferència. Abans de desplegar res: identificar el SHA/bytes del SIF real a PAY-DEV i comparar amb `main` actual, mantenir `SIF_ENV=development`, `sif_dev`, HMAC i flags controlats. Cap migració es dedueix d'aquest canvi de rutes.
 
 El pagament no s'activa fins que el SIF real i els consumidors WEB/Intranet utilitzin els contractes correctes, i s'hagin verificat sessions/cookies separades a `/intranet-dev/` i `/intranet-pre/`. Documentació/inspecció de codi no són validació al hosting.
+
+
+## Nova topologia de dominis 30/10 — reparació amb delta, no repujada integral
+
+La responsable comunica que ha **separat** DEV `intranet-dev.prisma.cat/` de PRE `intranet-pre.prisma.cat/`. La decisió antiga del host únic queda superada. El SIF de `main` que ja es va pujar a PAY-DEV podria contenir el resolutor de retorn antic amb `/intranet-dev/`; no se n'ha comprovat el SHA remot. La PR específica [#1431](https://github.com/orgmeriemprismacat-del/verifactu/pull/1431) actualitza `sif/config/sif.php` i `sif/src/Http/IncidentIntranetUrl.php` per validar host + arrel URL. La PR #1426 té, a més, un delta possible `sif/public/pay-web.php` de bloqueig V1 DEV.
+
+**Frontera:** no copiar ni alterar tot `sif/`. Comparar els **tres** fitxers candidats amb els bytes del hosting i amb els commits aprovats, revisar `SIF_INTRANET_BASE_URL` del privat (si té el valor antic, el validador el rebutjarà), fer backup, confirmar DocumentRoot i aplicar només el delta tècnic quan hi hagi autorització. Aquesta acta no modifica cap secret ni acredita que PAY/HTTP ja funcionin.
