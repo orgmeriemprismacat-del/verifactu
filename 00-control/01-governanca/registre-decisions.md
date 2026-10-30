@@ -3929,3 +3929,12 @@ Reutilitza classificació, inspectors i productors; el preflight
 qualifica fonts/contractes abans de generar dades i el report es revalida
 després d’escriure. REVIEW no és aplicació. Cap parser o writer nou, canvi
 de perfil UC011, SQL real, ledger manual, activació, desplegament o merge.
+
+## 2026-10-30 · EXEC-MIGRACIO-INTEGRITAT-PAQUET-PREPARAT-2026-10-30-28
+
+[Continuació tècnica: integritat de tots els productes del paquet preparat](EXEC-MIGRACIO-INTEGRITAT-PAQUET-PREPARAT-2026-10-30-28.md).
+«Continua» després de b231b004. Completa el report i guard existents amb
+vinculació dels productes des del retorn de cada etapa; conserva els assajos
+RED i consolida selectivament els dos guards UC010 del tall43d. Mateixos
+148 SQL, MigrationRunner i ledger. Perfil UC011 seleccionat intacte;
+cap SQL real, importació, permisos, activació, desplegament o merge.

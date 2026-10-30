@@ -1,6 +1,8 @@
 # SIF PrisMa · Nucli executable
 
-**Continuació 27 vigent (30/10):** [preflight compartit i integritat del report](../documentacio/05-bases-de-dades/MIGRACIO-PREFLIGHT-COMPARTIT-I-INTEGRITAT-REPORT-2026-10-30.md). La CLI qualifica fonts, estructura i contractes abans de generar dades, i revalida el seu marcador final després de publicar-lo. Commits externs del guard preservats; mateix MigrationRunner, ledger i 148 SQL. Les revisions de dades continuen obertes; cap SQL real, activació o merge.
+**Continuació 28 vigent (30/10):** [integritat del paquet preparat](../documentacio/05-bases-de-dades/MIGRACIO-INTEGRITAT-PAQUET-PREPARAT-2026-10-30.md). El preparador vincula els productes de cada etapa i revalida el conjunt abans/després de publicar el report. Dos guards UC010 consolidats selectivament; mateix MigrationRunner, ledger i 148 SQL. Proves locals i dades en revisió; cap SQL real, activació o merge.
+
+**Antecedent27 (30/10; cobertura dels productes completada per C28):** [preflight compartit i integritat del report](../documentacio/05-bases-de-dades/MIGRACIO-PREFLIGHT-COMPARTIT-I-INTEGRITAT-REPORT-2026-10-30.md). La CLI qualifica fonts, estructura i contractes abans de generar dades, i revalida el seu marcador final després de publicar-lo. Commits externs del guard preservats; mateix MigrationRunner, ledger i 148 SQL. Les revisions de dades continuen obertes; cap SQL real, activació o merge.
 
 **Antecedent26 (30/10; preflight només de hashes superat parcialment per C27):** [preparació unificada del handoff UC011](../documentacio/05-bases-de-dades/MIGRACIO-PREPARACIO-UNIFICADA-I-HANDOFF-UC011-2026-10-30.md). El preparador general reutilitza el productor dels cinc CSV dins scope=all, amb pins i comprovació del paquet final. Es conserven els quatre CSV d’identitat, material i perfil seleccionat. Dades en revisió; cap importació habilitada, SQL real, canvi de ledger, activació o merge.
 

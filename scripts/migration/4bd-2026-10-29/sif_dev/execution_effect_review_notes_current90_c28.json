@@ -1,0 +1,518 @@
+{
+  "format": "PRISMA_SIF_EXECUTION_SOURCE_BINDING_DELTA_C28_V1",
+  "scope": "SOURCE_BINDING_ONLY_PRESERVE_C27_86_DOMAIN_4_TECHNICAL_SHARED_NO_NEW_AUTHORITY",
+  "reviewed_parent_notes": {
+    "path": "scripts/migration/4bd-2026-10-29/sif_dev/execution_effect_review_notes_current90_c27.json",
+    "sha256": "38106efb96cc115c7dec9f45650a616903016f3fd7cd8dd39c918b7f53ca7e42",
+    "policy": "IMMUTABLE_C27_NOTES_BINDINGS_ONLY_NO_ROUTING_CHANGE"
+  },
+  "preserved_structural_snapshot": {
+    "path": "documentacio/05-proves-i-evidencies/migracions-4bd-2026-10-29/matriu-efectes-sif-90-c23-2026-10-30.json",
+    "sha256": "e86db38236a82a660ea76e1c09d5ea929aa6033b8b0aa32195057fc3a0f6b09c",
+    "policy": "UNCHANGED_148_SQL_AND_90_FILE_SEMANTICS_NOT_CURRENT_BINDING_PROOF"
+  },
+  "evidence": {
+    "c28_governance_source_binding": {
+      "path": "00-control/01-governanca/EXEC-MIGRACIO-INTEGRITAT-PAQUET-PREPARAT-2026-10-30-28.md",
+      "lines": [
+        1,
+        109
+      ],
+      "anchor": "# EXEC-MIGRACIO-INTEGRITAT-PAQUET-PREPARAT-2026-10-30-28",
+      "expected_source_sha256": "75cbc71606b1e54fc443717f92b2715cb92a9b23f0251be085f30ae4adafa0e0"
+    }
+  },
+  "reviewed_source_updates": {
+    "general:c22_uc082_governance": {
+      "previous_reference": {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "lines": [
+          3403,
+          3430
+        ],
+        "anchor": "**DEC-UC082-IMPLEMENTACIO-2026-10-27-01",
+        "expected_source_sha256": "c970120fafa1ce8003567f364771e05024ee68d5a7917472d933f1c7b8e4c96c"
+      },
+      "previous_source_sha256": "c970120fafa1ce8003567f364771e05024ee68d5a7917472d933f1c7b8e4c96c",
+      "current_reference": {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "lines": [
+          3403,
+          3430
+        ],
+        "anchor": "**DEC-UC082-IMPLEMENTACIO-2026-10-27-01",
+        "expected_source_sha256": "3dca6dabc50c3aeb58b4091368f61c5d12b8202b351da7e3e1b37e7ada1c84e2"
+      },
+      "range_policy": "PRESERVE_EXACT_LINES",
+      "reason": "APPEND_EXEC28_PRESERVE_EXACT_EXISTING_DECISION_EXCERPTS_NO_AUTHORITY_CHANGE"
+    },
+    "general:c22_uc010_governance": {
+      "previous_reference": {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "lines": [
+          2620,
+          2622
+        ],
+        "anchor": "### Candidata única de migracions UC-010/UC-011 #320/#474",
+        "expected_source_sha256": "c970120fafa1ce8003567f364771e05024ee68d5a7917472d933f1c7b8e4c96c"
+      },
+      "previous_source_sha256": "c970120fafa1ce8003567f364771e05024ee68d5a7917472d933f1c7b8e4c96c",
+      "current_reference": {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "lines": [
+          2620,
+          2622
+        ],
+        "anchor": "### Candidata única de migracions UC-010/UC-011 #320/#474",
+        "expected_source_sha256": "3dca6dabc50c3aeb58b4091368f61c5d12b8202b351da7e3e1b37e7ada1c84e2"
+      },
+      "range_policy": "PRESERVE_EXACT_LINES",
+      "reason": "APPEND_EXEC28_PRESERVE_EXACT_EXISTING_DECISION_EXCERPTS_NO_AUTHORITY_CHANGE"
+    },
+    "general:c22r2_step6_governance_0": {
+      "previous_reference": {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "lines": [
+          2526,
+          2534
+        ],
+        "anchor": "## 2026-10-12 — DEC-PAY-DEUTE-ENLLAC-2026-10-12-01: distingir deute, autorització de cobrament i estat acadèmic",
+        "expected_source_sha256": "c970120fafa1ce8003567f364771e05024ee68d5a7917472d933f1c7b8e4c96c"
+      },
+      "previous_source_sha256": "c970120fafa1ce8003567f364771e05024ee68d5a7917472d933f1c7b8e4c96c",
+      "current_reference": {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "lines": [
+          2526,
+          2534
+        ],
+        "anchor": "## 2026-10-12 — DEC-PAY-DEUTE-ENLLAC-2026-10-12-01: distingir deute, autorització de cobrament i estat acadèmic",
+        "expected_source_sha256": "3dca6dabc50c3aeb58b4091368f61c5d12b8202b351da7e3e1b37e7ada1c84e2"
+      },
+      "range_policy": "PRESERVE_EXACT_LINES",
+      "reason": "APPEND_EXEC28_PRESERVE_EXACT_EXISTING_DECISION_EXCERPTS_NO_AUTHORITY_CHANGE"
+    },
+    "general:c22r2_step10_governance_0": {
+      "previous_reference": {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "lines": [
+          2526,
+          2534
+        ],
+        "anchor": "## 2026-10-12 — DEC-PAY-DEUTE-ENLLAC-2026-10-12-01: distingir deute, autorització de cobrament i estat acadèmic",
+        "expected_source_sha256": "c970120fafa1ce8003567f364771e05024ee68d5a7917472d933f1c7b8e4c96c"
+      },
+      "previous_source_sha256": "c970120fafa1ce8003567f364771e05024ee68d5a7917472d933f1c7b8e4c96c",
+      "current_reference": {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "lines": [
+          2526,
+          2534
+        ],
+        "anchor": "## 2026-10-12 — DEC-PAY-DEUTE-ENLLAC-2026-10-12-01: distingir deute, autorització de cobrament i estat acadèmic",
+        "expected_source_sha256": "3dca6dabc50c3aeb58b4091368f61c5d12b8202b351da7e3e1b37e7ada1c84e2"
+      },
+      "range_policy": "PRESERVE_EXACT_LINES",
+      "reason": "APPEND_EXEC28_PRESERVE_EXACT_EXISTING_DECISION_EXCERPTS_NO_AUTHORITY_CHANGE"
+    },
+    "general:guard_interruption": {
+      "previous_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          697
+        ],
+        "anchor": "interrupted migration",
+        "expected_source_sha256": "72ac8186f298612687b16f9cad40c2be0450fbf8016a43e2b6944cb3b57c9813"
+      },
+      "previous_source_sha256": "72ac8186f298612687b16f9cad40c2be0450fbf8016a43e2b6944cb3b57c9813",
+      "previous_source_evidence": {
+        "git_commit": "b231b004022c9f4733d79882191e079de47852bb",
+        "verification_result_sha256": "4f567a2f671def204d0ededc97b1b954cdc34da89aef9436c3e2738a69a026e8"
+      },
+      "current_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          699
+        ],
+        "anchor": "interrupted migration",
+        "expected_source_sha256": "81ee6741e0984c918e112d2f375a1867280a66a99e2e2260c0f0830c501cdacd"
+      },
+      "current_source_evidence": {
+        "git_commit": "43d38e35dda540f297057eb1ea0f1fffc7ac33ec",
+        "git_blob": "7a41ca40ca530dd42641973dd89783066a389e4b"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "EXTERNAL_STRICT_SQLSTATE_TWO_NAMED_GUARDS_ONLY_NO_AUTHORITY_CHANGE"
+    },
+    "general:uc010_dispatch": {
+      "previous_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          697
+        ],
+        "anchor": "switch ($migrationFile)",
+        "expected_source_sha256": "72ac8186f298612687b16f9cad40c2be0450fbf8016a43e2b6944cb3b57c9813"
+      },
+      "previous_source_sha256": "72ac8186f298612687b16f9cad40c2be0450fbf8016a43e2b6944cb3b57c9813",
+      "previous_source_evidence": {
+        "git_commit": "b231b004022c9f4733d79882191e079de47852bb",
+        "verification_result_sha256": "4f567a2f671def204d0ededc97b1b954cdc34da89aef9436c3e2738a69a026e8"
+      },
+      "current_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          699
+        ],
+        "anchor": "switch ($migrationFile)",
+        "expected_source_sha256": "81ee6741e0984c918e112d2f375a1867280a66a99e2e2260c0f0830c501cdacd"
+      },
+      "current_source_evidence": {
+        "git_commit": "43d38e35dda540f297057eb1ea0f1fffc7ac33ec",
+        "git_blob": "7a41ca40ca530dd42641973dd89783066a389e4b"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "EXTERNAL_STRICT_SQLSTATE_TWO_NAMED_GUARDS_ONLY_NO_AUTHORITY_CHANGE"
+    },
+    "general:first_block_recovery_contract": {
+      "previous_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          697
+        ],
+        "anchor": "public function firstBlockRecoverySql",
+        "expected_source_sha256": "72ac8186f298612687b16f9cad40c2be0450fbf8016a43e2b6944cb3b57c9813"
+      },
+      "previous_source_sha256": "72ac8186f298612687b16f9cad40c2be0450fbf8016a43e2b6944cb3b57c9813",
+      "previous_source_evidence": {
+        "git_commit": "b231b004022c9f4733d79882191e079de47852bb",
+        "verification_result_sha256": "4f567a2f671def204d0ededc97b1b954cdc34da89aef9436c3e2738a69a026e8"
+      },
+      "current_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          699
+        ],
+        "anchor": "public function firstBlockRecoverySql",
+        "expected_source_sha256": "81ee6741e0984c918e112d2f375a1867280a66a99e2e2260c0f0830c501cdacd"
+      },
+      "current_source_evidence": {
+        "git_commit": "43d38e35dda540f297057eb1ea0f1fffc7ac33ec",
+        "git_blob": "7a41ca40ca530dd42641973dd89783066a389e4b"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "EXTERNAL_STRICT_SQLSTATE_TWO_NAMED_GUARDS_ONLY_NO_AUTHORITY_CHANGE"
+    },
+    "file:2026_10_02_000033_allow_usoc_course_change_execution.sql:1": {
+      "previous_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          697
+        ],
+        "anchor": "USOC predecessor CHECK is missing",
+        "expected_source_sha256": "72ac8186f298612687b16f9cad40c2be0450fbf8016a43e2b6944cb3b57c9813"
+      },
+      "previous_source_sha256": "72ac8186f298612687b16f9cad40c2be0450fbf8016a43e2b6944cb3b57c9813",
+      "previous_source_evidence": {
+        "git_commit": "b231b004022c9f4733d79882191e079de47852bb",
+        "verification_result_sha256": "4f567a2f671def204d0ededc97b1b954cdc34da89aef9436c3e2738a69a026e8"
+      },
+      "current_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          699
+        ],
+        "anchor": "USOC predecessor CHECK is missing",
+        "expected_source_sha256": "81ee6741e0984c918e112d2f375a1867280a66a99e2e2260c0f0830c501cdacd"
+      },
+      "current_source_evidence": {
+        "git_commit": "43d38e35dda540f297057eb1ea0f1fffc7ac33ec",
+        "git_blob": "7a41ca40ca530dd42641973dd89783066a389e4b"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "EXTERNAL_STRICT_SQLSTATE_TWO_NAMED_GUARDS_ONLY_NO_AUTHORITY_CHANGE"
+    },
+    "file:2026_10_02_000033_allow_usoc_course_change_execution.sql:3": {
+      "previous_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          697
+        ],
+        "anchor": "public function firstBlockRecoverySql",
+        "expected_source_sha256": "72ac8186f298612687b16f9cad40c2be0450fbf8016a43e2b6944cb3b57c9813"
+      },
+      "previous_source_sha256": "72ac8186f298612687b16f9cad40c2be0450fbf8016a43e2b6944cb3b57c9813",
+      "previous_source_evidence": {
+        "git_commit": "b231b004022c9f4733d79882191e079de47852bb",
+        "verification_result_sha256": "4f567a2f671def204d0ededc97b1b954cdc34da89aef9436c3e2738a69a026e8"
+      },
+      "current_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          699
+        ],
+        "anchor": "public function firstBlockRecoverySql",
+        "expected_source_sha256": "81ee6741e0984c918e112d2f375a1867280a66a99e2e2260c0f0830c501cdacd"
+      },
+      "current_source_evidence": {
+        "git_commit": "43d38e35dda540f297057eb1ea0f1fffc7ac33ec",
+        "git_blob": "7a41ca40ca530dd42641973dd89783066a389e4b"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "EXTERNAL_STRICT_SQLSTATE_TWO_NAMED_GUARDS_ONLY_NO_AUTHORITY_CHANGE"
+    },
+    "file:2026_10_04_000001_harden_uc010_version_governance.sql:0": {
+      "previous_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          697
+        ],
+        "anchor": "ACTIVE unique guard already exists without migration ledger entry",
+        "expected_source_sha256": "72ac8186f298612687b16f9cad40c2be0450fbf8016a43e2b6944cb3b57c9813"
+      },
+      "previous_source_sha256": "72ac8186f298612687b16f9cad40c2be0450fbf8016a43e2b6944cb3b57c9813",
+      "previous_source_evidence": {
+        "git_commit": "b231b004022c9f4733d79882191e079de47852bb",
+        "verification_result_sha256": "4f567a2f671def204d0ededc97b1b954cdc34da89aef9436c3e2738a69a026e8"
+      },
+      "current_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          699
+        ],
+        "anchor": "ACTIVE unique guard already exists without migration ledger entry",
+        "expected_source_sha256": "81ee6741e0984c918e112d2f375a1867280a66a99e2e2260c0f0830c501cdacd"
+      },
+      "current_source_evidence": {
+        "git_commit": "43d38e35dda540f297057eb1ea0f1fffc7ac33ec",
+        "git_blob": "7a41ca40ca530dd42641973dd89783066a389e4b"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "EXTERNAL_STRICT_SQLSTATE_TWO_NAMED_GUARDS_ONLY_NO_AUTHORITY_CHANGE"
+    },
+    "file:2026_10_04_000001_harden_uc010_version_governance.sql:2": {
+      "previous_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          697
+        ],
+        "anchor": "public function firstBlockRecoverySql",
+        "expected_source_sha256": "72ac8186f298612687b16f9cad40c2be0450fbf8016a43e2b6944cb3b57c9813"
+      },
+      "previous_source_sha256": "72ac8186f298612687b16f9cad40c2be0450fbf8016a43e2b6944cb3b57c9813",
+      "previous_source_evidence": {
+        "git_commit": "b231b004022c9f4733d79882191e079de47852bb",
+        "verification_result_sha256": "4f567a2f671def204d0ededc97b1b954cdc34da89aef9436c3e2738a69a026e8"
+      },
+      "current_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          699
+        ],
+        "anchor": "public function firstBlockRecoverySql",
+        "expected_source_sha256": "81ee6741e0984c918e112d2f375a1867280a66a99e2e2260c0f0830c501cdacd"
+      },
+      "current_source_evidence": {
+        "git_commit": "43d38e35dda540f297057eb1ea0f1fffc7ac33ec",
+        "git_blob": "7a41ca40ca530dd42641973dd89783066a389e4b"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "EXTERNAL_STRICT_SQLSTATE_TWO_NAMED_GUARDS_ONLY_NO_AUTHORITY_CHANGE"
+    },
+    "file:2026_10_04_000002_harden_uc010_singleton_state.sql:1": {
+      "previous_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          697
+        ],
+        "anchor": "NULL to ACTIVE pointer adoption requires material reconciliation",
+        "expected_source_sha256": "72ac8186f298612687b16f9cad40c2be0450fbf8016a43e2b6944cb3b57c9813"
+      },
+      "previous_source_sha256": "72ac8186f298612687b16f9cad40c2be0450fbf8016a43e2b6944cb3b57c9813",
+      "previous_source_evidence": {
+        "git_commit": "b231b004022c9f4733d79882191e079de47852bb",
+        "verification_result_sha256": "4f567a2f671def204d0ededc97b1b954cdc34da89aef9436c3e2738a69a026e8"
+      },
+      "current_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          699
+        ],
+        "anchor": "NULL to ACTIVE pointer adoption requires material reconciliation",
+        "expected_source_sha256": "81ee6741e0984c918e112d2f375a1867280a66a99e2e2260c0f0830c501cdacd"
+      },
+      "current_source_evidence": {
+        "git_commit": "43d38e35dda540f297057eb1ea0f1fffc7ac33ec",
+        "git_blob": "7a41ca40ca530dd42641973dd89783066a389e4b"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "EXTERNAL_STRICT_SQLSTATE_TWO_NAMED_GUARDS_ONLY_NO_AUTHORITY_CHANGE"
+    },
+    "file:2026_10_04_000002_harden_uc010_singleton_state.sql:3": {
+      "previous_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          697
+        ],
+        "anchor": "public function firstBlockRecoverySql",
+        "expected_source_sha256": "72ac8186f298612687b16f9cad40c2be0450fbf8016a43e2b6944cb3b57c9813"
+      },
+      "previous_source_sha256": "72ac8186f298612687b16f9cad40c2be0450fbf8016a43e2b6944cb3b57c9813",
+      "previous_source_evidence": {
+        "git_commit": "b231b004022c9f4733d79882191e079de47852bb",
+        "verification_result_sha256": "4f567a2f671def204d0ededc97b1b954cdc34da89aef9436c3e2738a69a026e8"
+      },
+      "current_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          699
+        ],
+        "anchor": "public function firstBlockRecoverySql",
+        "expected_source_sha256": "81ee6741e0984c918e112d2f375a1867280a66a99e2e2260c0f0830c501cdacd"
+      },
+      "current_source_evidence": {
+        "git_commit": "43d38e35dda540f297057eb1ea0f1fffc7ac33ec",
+        "git_blob": "7a41ca40ca530dd42641973dd89783066a389e4b"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "EXTERNAL_STRICT_SQLSTATE_TWO_NAMED_GUARDS_ONLY_NO_AUTHORITY_CHANGE"
+    },
+    "file:2026_10_08_000002_harden_uc010_single_activation.sql:0": {
+      "previous_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          697
+        ],
+        "anchor": "Activation unique index already exists without migration ledger entry",
+        "expected_source_sha256": "72ac8186f298612687b16f9cad40c2be0450fbf8016a43e2b6944cb3b57c9813"
+      },
+      "previous_source_sha256": "72ac8186f298612687b16f9cad40c2be0450fbf8016a43e2b6944cb3b57c9813",
+      "previous_source_evidence": {
+        "git_commit": "b231b004022c9f4733d79882191e079de47852bb",
+        "verification_result_sha256": "4f567a2f671def204d0ededc97b1b954cdc34da89aef9436c3e2738a69a026e8"
+      },
+      "current_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          699
+        ],
+        "anchor": "Activation unique index already exists without migration ledger entry",
+        "expected_source_sha256": "81ee6741e0984c918e112d2f375a1867280a66a99e2e2260c0f0830c501cdacd"
+      },
+      "current_source_evidence": {
+        "git_commit": "43d38e35dda540f297057eb1ea0f1fffc7ac33ec",
+        "git_blob": "7a41ca40ca530dd42641973dd89783066a389e4b"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "EXTERNAL_STRICT_SQLSTATE_TWO_NAMED_GUARDS_ONLY_NO_AUTHORITY_CHANGE"
+    },
+    "file:2026_10_08_000008_add_seed_migration_ledger.sql:0": {
+      "previous_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          697
+        ],
+        "anchor": "Seed ledger table exists without migration ledger entry",
+        "expected_source_sha256": "72ac8186f298612687b16f9cad40c2be0450fbf8016a43e2b6944cb3b57c9813"
+      },
+      "previous_source_sha256": "72ac8186f298612687b16f9cad40c2be0450fbf8016a43e2b6944cb3b57c9813",
+      "previous_source_evidence": {
+        "git_commit": "b231b004022c9f4733d79882191e079de47852bb",
+        "verification_result_sha256": "4f567a2f671def204d0ededc97b1b954cdc34da89aef9436c3e2738a69a026e8"
+      },
+      "current_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          699
+        ],
+        "anchor": "Seed ledger table exists without migration ledger entry",
+        "expected_source_sha256": "81ee6741e0984c918e112d2f375a1867280a66a99e2e2260c0f0830c501cdacd"
+      },
+      "current_source_evidence": {
+        "git_commit": "43d38e35dda540f297057eb1ea0f1fffc7ac33ec",
+        "git_blob": "7a41ca40ca530dd42641973dd89783066a389e4b"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "EXTERNAL_STRICT_SQLSTATE_TWO_NAMED_GUARDS_ONLY_NO_AUTHORITY_CHANGE"
+    },
+    "general:governance_prefix_recovery_contract": {
+      "previous_reference": {
+        "path": "sif/src/Database/Uc010GovernancePrefixRecoveryGuard.php",
+        "lines": [
+          1,
+          706
+        ],
+        "anchor": "public function assertSelectedExtraTrigger"
+      },
+      "previous_source_sha256": "e620f664c09fa143340088956467cb6799989f94e828ef61c40dd8d3f52d90e4",
+      "previous_source_evidence": {
+        "git_commit": "b231b004022c9f4733d79882191e079de47852bb",
+        "verification_result_sha256": "4f567a2f671def204d0ededc97b1b954cdc34da89aef9436c3e2738a69a026e8"
+      },
+      "current_reference": {
+        "path": "sif/src/Database/Uc010GovernancePrefixRecoveryGuard.php",
+        "lines": [
+          1,
+          708
+        ],
+        "anchor": "public function assertSelectedExtraTrigger",
+        "expected_source_sha256": "565059a222d0b090b83d35cdeeb697308d8dcf43946ddc8500e647674964ff0c"
+      },
+      "current_source_evidence": {
+        "git_commit": "43d38e35dda540f297057eb1ea0f1fffc7ac33ec",
+        "git_blob": "bb9acf74a4e9d36a0f9ccd54ce2b08980e201fc8"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "EXTERNAL_STRICT_SQLSTATE_TWO_NAMED_GUARDS_ONLY_NO_AUTHORITY_CHANGE"
+    }
+  },
+  "classification_inherited": {
+    "domain_review_routed_files": 86,
+    "technical_shared_review_routed_files": 4,
+    "unreviewed_files": 0,
+    "unknown_review_routing_files": 0,
+    "functional_effect_approvals_granted": 0,
+    "semantic_effects_approved": false,
+    "application_allowed": false,
+    "ledger_adoption_allowed": false,
+    "new_domain_steps": [
+      6,
+      10
+    ],
+    "technical_shared_steps": [
+      25,
+      32,
+      43,
+      88
+    ]
+  },
+  "authority": {
+    "new_functional_routes": 0,
+    "source_observation_changed": false,
+    "sql_source_changes": 0,
+    "semantic_effects_approved": false,
+    "application_allowed": false,
+    "ledger_adoption_allowed": false
+  }
+}

@@ -164,24 +164,75 @@ print(json.dumps({'exit_code':code,'input_order':captured}))
         stack.enter_context(patch.object(pipeline.handoff_schema,'verify',return_value={'blocker_codes':[]}))
         stack.enter_context(patch.object(pipeline.handoff_schema,'inspect_ddl',return_value={}))
         stack.enter_context(patch.object(pipeline.handoff_schema,'check_contract',return_value={'blockers':[],'review':[],'checked':[]}))
-        stack.enter_context(patch.object(commercial,'build',return_value={'source_rows_by_table':{},'destination_rows_by_table':{},'by_table':{}}))
-        stack.enter_context(patch.object(pipeline,'prepare_administrative_history_review',return_value={'status':'REVIEW'}))
-        stack.enter_context(patch.object(pipeline,'prepare_reference_reports',return_value=({}, {}, {'counts':{}})))
-        old_csv=stack.enter_context(patch.object(pipeline,'export_uc011',return_value={'row_counts':{'legacy':1}}))
-        material=stack.enter_context(patch.object(pipeline.invoice_material,'prepare',return_value={
-            'owner_adapter':{'source_sha256':'a'*64,'owner_ref':pipeline.invoice_material.REVIEWED_PDO_R_OWNER_REF},
-            'owner_contract_status':'REVIEWED_SOURCE','owner_capabilities':{}}))
-        stack.enter_context(patch.object(pipeline,'prepare_rectification_review',return_value={'status':'OWNER_REVIEW'}))
-        stack.enter_context(patch.object(pipeline,'prepare_existing_lineage_review',return_value={'status':'OWNER_REVIEW'}))
-        stack.enter_context(patch.object(pipeline.commercial_history,'prepare',return_value={'status':'REVIEW'}))
-        stack.enter_context(patch.object(intra,'build',return_value={'rbac_handoff':{},'counts':{},'source_rows_by_table':{},'destination_rows_by_table':{}}))
-        stack.enter_context(patch.object(pipeline.current_rbac,'export_snapshot',return_value={}))
-        stack.enter_context(patch.object(pipeline,'prepare_divergence_review',return_value={'status':'REVIEW'}))
+        def write_json(path,value,ensure_ascii=False):
+            path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_text(json.dumps(value,ensure_ascii=ensure_ascii,indent=2)+'\n')
+        def commercial_stub(source,web,gestio,out,*args,**kwargs):
+            report={'source_rows_by_table':{},'destination_rows_by_table':{},'by_table':{},'sql_files_sha256':{}}
+            for name in ('web_dev','gestio_dev'):(out/name).mkdir(parents=True)
+            write_json(out/'delta_report.json',report);return report
+        stack.enter_context(patch.object(commercial,'build',side_effect=commercial_stub))
+        def admin(source,hashes,out):
+            data=b'';case={'file':pipeline.administrative_history.CASE_FILE,'sha256':batch.sha(data),'bytes':0,'records':0}
+            report={'status':'REVIEW','private_review_jsonl':case}
+            child=out/'administrative_invoice_history';child.mkdir();(child/case['file']).write_bytes(data)
+            write_json(child/pipeline.administrative_history.REPORT_FILE,report);return report
+        stack.enter_context(patch.object(pipeline,'prepare_administrative_history_review',side_effect=admin))
+        def references(source,hashes,out,generated=None):
+            report={};source_report={};bridge={'counts':{}}
+            target={'status':'TARGET_TECHNICAL_LINEAGE_NOT_FISCAL_ACCEPTANCE',
+                    'dump_sha256':{name:hashes[name] for name in ('web_dev','intra_dev')}}
+            for name,value in (('reference_diagnostics.json',report),('source_lineage.json',source_report),
+                               ('target_lineage.json',target),('existing_web_sif_bridges.json',bridge)):
+                ascii_json=name!='reference_diagnostics.json';write_json(out/name,value,ascii_json)
+                if generated is not None:generated.json(name,value,ensure_ascii=ascii_json)
+            if generated is not None:generated.verify()
+            return report,source_report,bridge
+        stack.enter_context(patch.object(pipeline,'prepare_reference_reports',side_effect=references))
+        def old_csv_stub(source,sif,out,**kwargs):
+            out.mkdir();files={}
+            for name in pipeline.UC011_COLUMNS:
+                path=out/(name+'.csv');path.write_text('synthetic-header\n');files[name]=commercial.sha256(path)
+            report={'row_counts':{'legacy':1},'files_sha256':files}
+            write_json(out/'handoff.json',report,True);return report
+        old_csv=stack.enter_context(patch.object(pipeline,'export_uc011',side_effect=old_csv_stub))
+        def material_stub(source,out,*args,**kwargs):
+            out.mkdir();manifest={'files':[]};text=pipeline.invoice_material.json_text(manifest)
+            (out/'manifest.json').write_text(text)
+            return {'manifest_sha256':batch.sha(text.encode()),'owner_adapter':{
+                'source_sha256':'a'*64,'owner_ref':pipeline.invoice_material.REVIEWED_PDO_R_OWNER_REF},
+                'owner_contract_status':'REVIEWED_SOURCE','owner_capabilities':{}}
+        material=stack.enter_context(patch.object(pipeline.invoice_material,'prepare',side_effect=material_stub))
+        stack.enter_context(patch.object(pipeline,'prepare_rectification_review',return_value={
+            'status':'NOT_PREPARED_REVIEWED_R_BUILDER_PROFILE_NOT_SELECTED'}))
+        def lineage(source,hashes,out):
+            report={'status':'OWNER_REVIEW','files_sha256':{},'files_bytes':{}}
+            write_json(out/'uc011_existing_lineage_projection/manifest.json',report);return report
+        stack.enter_context(patch.object(pipeline,'prepare_existing_lineage_review',side_effect=lineage))
+        def cohorts(source,out,**kwargs):
+            report={'status':'REVIEW','files_sha256':{}};write_json(out/'review_report.json',report);return report
+        stack.enter_context(patch.object(pipeline.commercial_history,'prepare',side_effect=cohorts))
+        def intra_stub(source,target,out,**kwargs):
+            report={'rbac_handoff':{},'counts':{},'source_rows_by_table':{},'destination_rows_by_table':{},'sql_files_sha256':{}}
+            write_json(out/'review_report.json',report);return report
+        stack.enter_context(patch.object(intra,'build',side_effect=intra_stub))
+        def rbac(source,out,expected,*,report_path):
+            snapshot={'schema':'intra_dev',**{name:[] for name in pipeline.current_rbac.TABLES}}
+            write_json(out,snapshot)
+            report={'snapshot_sha256':commercial.sha256(out)}
+            write_json(report_path,report);return report
+        stack.enter_context(patch.object(pipeline.current_rbac,'export_snapshot',side_effect=rbac))
+        stack.enter_context(patch.object(pipeline,'prepare_divergence_review',return_value={
+            'status':'NOT_GENERATED_NO_COPY_CONFLICTS'}))
         def batches(source,out,*args):
-            out.mkdir();(out/'manifest.json').write_text('{}\n');return {'rows':0}
+            out.mkdir();manifest={'format':'PRISMA_NONFISCAL_RESUMABLE_BATCHES_V1','status':'PREPARED_NOT_EXECUTED',
+                'source_file_sha256':{},'total_rows':0,'batch_size':args[-1],'batches':[],
+                'excluded_review_candidate_files':[],'unresolved_source_vs_dest_conflicts':{},
+                'uc011_data_migrated':False,'no_implicit_permissions':True}
+            write_json(out/'manifest.json',manifest,True);return {'batches':0,'rows':0,'targets':0}
         stack.enter_context(patch.object(batch,'prepare',side_effect=batches))
         def sif(repo,source,out):
-            report={'pending_migration_count':90,'files':[]};out.write_text(json.dumps(report));return report
+            report={'pending_migration_count':90,'files':[]};write_json(out,report);return report
         stack.enter_context(patch.dict(sys.modules,{'prepare_pending_migrations':SimpleNamespace(prepare=sif)}))
         return old_csv,material
 
@@ -194,7 +245,7 @@ print(json.dumps({'exit_code':code,'input_order':captured}))
                 path=root/(name+'.sql');path.write_text('-- synthetic\n');inputs[name]=path;hashes[name]=commercial.sha256(path)
             old_csv,material=self._minimal_pipeline(stack,inputs,hashes)
             out=root/'full-output';summary=pipeline.prepare(inputs,out,'all',uc011_owner_ref=pipeline.invoice_material.REVIEWED_PDO_R_OWNER_REF)
-            self.assertEqual((len(summary['implementation_sha256']),len(summary['contract_sha256'])),(56,40))
+            self.assertEqual((len(summary['implementation_sha256']),len(summary['contract_sha256'])),(56,41))
             self.assertTrue(summary['uc011_student_history_handoff']['ready_for_owner_source_preflight'])
             self.assertFalse(summary['full_package_certified_complete']);self.assertFalse(summary['application_allowed'])
             self.assertTrue(summary['student_payments_and_fiscal_records_excluded'])
@@ -245,6 +296,241 @@ print(json.dumps({'exit_code':code,'input_order':captured}))
             path=root/(name+'.sql');path.write_text('-- synthetic\n')
             inputs[name]=path;hashes[name]=commercial.sha256(path)
         return inputs,hashes
+
+    def test_generated_binding_content_inventory_has_no_persisted_filesystem_identities(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);(root/'empty').mkdir();(root/'data.json').write_text('{"REVIEW":true}\n')
+            bound=pipeline.GeneratedOutputBinding(root);bound.directory('empty')
+            bound.file('data.json',batch.sha((root/'data.json').read_bytes()))
+            bound.verify();report=bound.report()
+            self.assertEqual(report['directories'],['empty'])
+            self.assertEqual(set(report['files']['data.json']),{'sha256','bytes'})
+            self.assertNotIn('identity',json.dumps(report));self.assertFalse(report['application_allowed'])
+
+    def test_real_rectification_producer_file_excludes_only_known_parent_composition_status(self):
+        from test_uc011_rectification_handoff import prepared
+        with prepared() as (root,material,technical,owner,_):
+            material.rename(root/'uc011_material_handoff')
+            technical.rename(root/'uc011_review_csv')
+            report=pipeline.prepare_rectification_review(root,owner,pipeline.invoice_material.REVIEWED_PDO_R_OWNER_REF)
+            self.assertEqual(report['status'],'PREPARED_FOR_OWNER_R_BUILDER_REVIEW_ONLY')
+            generated=root/'binding-only';generated.mkdir()
+            (root/'uc011_rectification_handoff').rename(generated/'uc011_rectification_handoff')
+            report_path=generated/'uc011_rectification_handoff/handoff-report.json'
+            producer_report=json.loads(report_path.read_text())
+            self.assertNotIn('status',producer_report)
+            self.assertEqual(producer_report,{key:value for key,value in report.items() if key!='status'})
+            bound=pipeline.GeneratedOutputBinding(generated)
+            pipeline.capture_rectification_outputs(bound,report)
+            bound.verify()
+            self.assertIn('uc011_rectification_handoff/handoff-report.json',bound.report()['files'])
+            self.assertEqual(report['status'],'PREPARED_FOR_OWNER_R_BUILDER_REVIEW_ONLY')
+            with self.assertRaisesRegex(commercial.Stop,'RECTIFICATION_COMPOSITION_STATUS_CHANGED'):
+                pipeline.capture_rectification_outputs(pipeline.GeneratedOutputBinding(generated),{**report,'status':'UNKNOWN'})
+            producer_report['status']=report['status']
+            report_path.write_text(json.dumps(producer_report,ensure_ascii=False,indent=2)+'\n')
+            with self.assertRaisesRegex(commercial.Stop,'GENERATED_OUTPUT'):bound.verify()
+
+    def test_generated_binding_rejects_missing_extra_changed_replaced_or_linked_artifacts(self):
+        cases=('missing','extra_file','extra_directory','changed','replacement','symlink','hardlink','directory')
+        for case in cases:
+            with self.subTest(case=case),tempfile.TemporaryDirectory() as tmp:
+                base=Path(tmp);root=base/'package';root.mkdir();child=root/'child';child.mkdir()
+                path=child/'data';path.write_bytes(b'PRIVATE_SYNTHETIC_REVIEW\n')
+                bound=pipeline.GeneratedOutputBinding(root);bound.file('child/data',batch.sha(path.read_bytes()))
+                original=path.read_bytes();foreign=base/'foreign';foreign.write_bytes(b'FOREIGN')
+                if case=='missing':path.unlink()
+                elif case=='extra_file':(root/'unlisted.sql').write_text('-- never executed')
+                elif case=='extra_directory':(root/'unlisted').mkdir()
+                elif case=='changed':path.write_bytes(original+b'changed')
+                elif case=='replacement':
+                    path.rename(child/'prior');path.write_bytes(original);(child/'prior').unlink()
+                elif case=='symlink':path.unlink();path.symlink_to(foreign)
+                elif case=='hardlink':os.link(path,base/'external-alias')
+                else:
+                    child.rename(base/'prior-child');child.mkdir();(child/'data').write_bytes(original)
+                with self.assertRaises(commercial.Stop):bound.verify()
+                self.assertEqual(foreign.read_bytes(),b'FOREIGN')
+
+    def test_generated_binding_rejects_early_declared_hash_tamper_links_and_unsafe_paths(self):
+        for change in ('tamper','hardlink','symlink'):
+            with self.subTest(change=change),tempfile.TemporaryDirectory() as tmp:
+                base=Path(tmp);root=base/'package';root.mkdir();path=root/'payload';path.write_bytes(b'original')
+                expected=batch.sha(path.read_bytes());foreign=base/'foreign';foreign.write_bytes(b'original')
+                if change=='tamper':path.write_bytes(b'changed')
+                elif change=='hardlink':os.link(path,base/'external-alias')
+                else:path.unlink();path.symlink_to(foreign)
+                bound=pipeline.GeneratedOutputBinding(root)
+                with self.assertRaises(commercial.Stop):bound.file('payload',expected)
+                for name in ('../foreign','/absolute','child/../payload'):
+                    with self.assertRaises(commercial.Stop):bound.file(name,expected)
+
+    def test_actual_rbac_export_early_and_late_tamper_cannot_publish_full_success(self):
+        from test_uc011_student_history_handoff import fixture
+        from test_export_intra_rbac_snapshot import make_dump
+        real_export=pipeline.current_rbac.export_snapshot;real_inspect=pipeline.handoff_schema.inspect_ddl
+        real_publish=pipeline.publish_preparation_report
+        for when in ('before_capture','before_marker','after_marker'):
+            with self.subTest(when=when),fixture() as (root,g,s,_),ExitStack() as stack:
+                inputs,hashes=self._full_sources(root,g,s);make_dump(inputs['intra_dev'])
+                hashes['intra_dev']=commercial.sha256(inputs['intra_dev'])
+                self._minimal_pipeline(stack,inputs,hashes)
+                stack.enter_context(patch.object(pipeline.handoff_schema,'inspect_ddl',side_effect=real_inspect))
+                out=root/'prepared';observed={};real_link=pipeline.os.link
+                def mutate():
+                    path=out/'current_target_rbac_snapshot.json';payload=json.loads(path.read_text())
+                    payload['usuaris'][0]['ROLS']='2'
+                    path.write_text(json.dumps(payload,ensure_ascii=False,indent=2)+'\n')
+                    pipeline.current_rbac.rbac.load_snapshot(path)
+                    observed['tampered']=True
+                def export(*args,**kwargs):
+                    report=real_export(*args,**kwargs);observed['report']=report
+                    self.assertEqual(commercial.sha256(args[1]),report['snapshot_sha256'])
+                    if when=='before_capture':mutate()
+                    return report
+                def link(source,target,*args,**kwargs):
+                    result=real_link(source,target,*args,**kwargs)
+                    if target=='preparation_report.json' and when=='after_marker':mutate()
+                    return result
+                def publish(output,summary,guard):
+                    def checked_guard():
+                        if when=='before_marker' and not observed.get('tampered'):mutate()
+                        guard()
+                    return real_publish(output,summary,checked_guard)
+                stack.enter_context(patch.object(pipeline.current_rbac,'export_snapshot',side_effect=export))
+                stack.enter_context(patch.object(pipeline,'publish_preparation_report',side_effect=publish))
+                with patch.object(pipeline.os,'link',side_effect=link):
+                    with self.assertRaisesRegex(commercial.Stop,'GENERATED_OUTPUT'):
+                        pipeline.prepare(inputs,out)
+                self.assertTrue(observed['tampered'])
+                self.assertFalse((out/'preparation_report.json').exists())
+                self.assertNotEqual(observed['report']['snapshot_sha256'],commercial.sha256(out/'current_target_rbac_snapshot.json'))
+                self.assertFalse(observed['report']['authorization_applied'])
+                self.assertFalse(observed['report']['grant_sql_emitted'])
+
+    def _actual_bound_batches(self, base, *, empty=False, candidates=False):
+        from test_nonfiscal_batch_runner import TestBatches,PREFIX,row
+        fixture=TestBatches(methodName='runTest');fixture.setUp();self.addCleanup(fixture.doCleanups)
+        root=base/'package';root.mkdir();deltas=root/'deltas';deltas.mkdir()
+        commercial_dir=deltas/'commercial';commercial_dir.mkdir()
+        for name in ('web_dev','gestio_dev'):(commercial_dir/name).mkdir()
+        fixture.write(PREFIX+('' if empty else row('inscripcions',1,'SYNTHETIC_REVIEW'))+'COMMIT;\n')
+        source=fixture.src/'delta_missing_inscripcions.sql'
+        target=commercial_dir/source.name;target.write_bytes(source.read_bytes())
+        report=json.loads((fixture.src/'delta_report.json').read_text())
+        report['by_table']={}
+        if candidates:
+            candidate=commercial_dir/'z_CANDIDATE.sql';candidate.write_text('-- retained review only\n')
+            report['sql_files_sha256'][candidate.name]=commercial.sha256(candidate)
+        (commercial_dir/'delta_report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
+        bound=pipeline.GeneratedOutputBinding(root);bound.directory('deltas')
+        pipeline.capture_delta_outputs(bound,'deltas/commercial',report,'delta_report.json',commercial_stage=True)
+        reports={'commercial':report}
+        if candidates:
+            directory=deltas/'intra';directory.mkdir();candidate=directory/'a_CANDIDATE.sql'
+            candidate.write_text('-- retained INTRA review only\n')
+            pins=json.loads((fixture.root/'source_snapshots_2026_10_29.json').read_text())['sources']
+            intra_report={'counts':{},'source_sha256':pins['intranet_original']['sha256'],
+                'target_sha256':pins['intra_dev']['sha256'],
+                'sql_files_sha256':{candidate.name:commercial.sha256(candidate)}}
+            (directory/'review_report.json').write_text(json.dumps(intra_report,ensure_ascii=False,indent=2)+'\n')
+            pipeline.capture_delta_outputs(bound,'deltas/intra',intra_report,'review_report.json')
+            reports['intra']=intra_report
+        counts=batch.prepare(deltas,root/'batches',fixture.root,100)
+        return root,bound,reports,counts
+
+    def test_actual_batch_attestation_preserves_noop_candidate_order_and_review(self):
+        for empty,candidates in ((False,False),(True,False),(False,True)):
+            with self.subTest(empty=empty,candidates=candidates),tempfile.TemporaryDirectory() as tmp:
+                root,bound,reports,counts=self._actual_bound_batches(Path(tmp),empty=empty,candidates=candidates)
+                with patch.object(batch,'process',side_effect=AssertionError('offline guard cannot connect')):
+                    pipeline.capture_batch_outputs(bound,reports,counts,100)
+                self.assertEqual(counts['rows'],0 if empty else 1)
+                manifest=json.loads((root/'batches/manifest.json').read_text())
+                if candidates:self.assertEqual(manifest['excluded_review_candidate_files'],['z_CANDIDATE.sql','a_CANDIDATE.sql'])
+                if not empty:self.assertEqual(manifest['batches'][0]['kind'],'REVIEW')
+                bound.verify()
+
+    def test_actual_batch_attestation_rejects_early_rehashed_rows_and_wire_metadata(self):
+        for change in ('row','rehash','manifest','boolean','kind','authority'):
+            with self.subTest(change=change),tempfile.TemporaryDirectory() as tmp:
+                root,bound,reports,counts=self._actual_bound_batches(Path(tmp))
+                path=root/'batches/manifest.json';manifest=json.loads(path.read_text())
+                payload=root/'batches'/manifest['batches'][0]['file']
+                if change in ('row','rehash'):
+                    payload.write_text(payload.read_text().replace('SYNTHETIC_REVIEW','CHANGED_REVIEW'))
+                    if change=='rehash':manifest['batches'][0]['sha256']=commercial.sha256(payload)
+                elif change=='manifest':manifest['unlisted_field']=True
+                elif change=='boolean':manifest['batches'][0]['id']=True
+                elif change=='kind':manifest['batches'][0]['kind']='CORE'
+                else:manifest['unresolved_source_vs_dest_conflicts']={'web_dev.inscripcions':1}
+                path.write_text(json.dumps(manifest,indent=2)+'\n')
+                with self.assertRaises(commercial.Stop):
+                    pipeline.capture_batch_outputs(bound,reports,counts,100)
+
+    def test_actual_batch_mutations_before_and_after_marker_withdraw_only_owned_success(self):
+        for when in ('before_link','after_link'):
+            for change in ('jsonl','manifest'):
+                with self.subTest(when=when,change=change),tempfile.TemporaryDirectory() as tmp:
+                    root,bound,reports,counts=self._actual_bound_batches(Path(tmp))
+                    pipeline.capture_batch_outputs(bound,reports,counts,100)
+                    manifest=root/'batches/manifest.json';index=json.loads(manifest.read_text())
+                    leaf=root/'batches'/index['batches'][0]['file'];observed={};real_link=pipeline.os.link
+                    def mutate():
+                        path=leaf if change=='jsonl' else manifest
+                        with path.open('ab') as handle:handle.write(b'changed')
+                        observed['changed']=True
+                    def guard():
+                        if when=='before_link' and not observed.get('changed'):mutate()
+                        bound.verify(publication=True)
+                    def link(source,target,*args,**kwargs):
+                        result=real_link(source,target,*args,**kwargs)
+                        if target=='preparation_report.json' and when=='after_link':mutate()
+                        return result
+                    with patch.object(pipeline.os,'link',side_effect=link), \
+                         patch.object(batch,'process',side_effect=AssertionError('offline guard cannot connect')):
+                        with self.assertRaisesRegex(commercial.Stop,'GENERATED_OUTPUT'):
+                            pipeline.publish_preparation_report(root,{'generated_artifacts':bound.report()},guard)
+                    self.assertTrue(observed['changed'])
+                    self.assertFalse((root/'preparation_report.json').exists())
+                    self.assertTrue(leaf.exists())
+
+    def test_whole_preparation_rejects_late_nonstudent_family_changes(self):
+        from test_uc011_student_history_handoff import fixture
+        names=('table_migration_plan.json','current_target_rbac_provenance.json',
+               'uc011_review_csv/legacy.csv','uc011_material_handoff/manifest.json',
+               'uc011_existing_lineage_projection/manifest.json','commercial_history_source/review_report.json',
+               'administrative_invoice_history/'+pipeline.administrative_history.CASE_FILE,
+               'deltas/intra/review_report.json','batches/manifest.json','sif_pending_plan.json')
+        for name in names:
+            with self.subTest(name=name),fixture() as (root,g,s,_),ExitStack() as stack:
+                inputs,hashes=self._full_sources(root,g,s);self._minimal_pipeline(stack,inputs,hashes)
+                out=root/'late-change';real_link=pipeline.os.link
+                def link(source,target,*args,**kwargs):
+                    result=real_link(source,target,*args,**kwargs)
+                    if target=='preparation_report.json':
+                        with (out/name).open('ab') as handle:handle.write(b'changed')
+                    return result
+                with patch.object(pipeline.os,'link',side_effect=link):
+                    with self.assertRaisesRegex(commercial.Stop,'GENERATED_OUTPUT'):
+                        pipeline.prepare(inputs,out)
+                self.assertFalse((out/'preparation_report.json').exists())
+
+    def test_full_review_report_binds_all_outputs_without_overwrite(self):
+        from test_uc011_student_history_handoff import fixture,tables
+        data=tables();data['payments'][0]['IMPORT']='10.231'
+        with fixture(data) as (root,g,s,_),ExitStack() as stack:
+            inputs,hashes=self._full_sources(root,g,s);self._minimal_pipeline(stack,inputs,hashes)
+            out=root/'review';summary=pipeline.prepare(inputs,out)
+            self.assertIn('UC011_student_history_transport_review',summary['pending_phases'])
+            inventory=summary['generated_artifacts']
+            self.assertIn('uc011_student_history_handoff/payments.csv',inventory['files'])
+            self.assertNotIn('uc011_student_history_handoff/source-manifest.json',inventory['files'])
+            self.assertNotIn('preparation_report.json',inventory['files'])
+            self.assertFalse(summary['application_allowed'])
+            original=(out/'preparation_report.json').read_bytes()
+            with self.assertRaisesRegex(commercial.Stop,'PRIVATE_OUTPUT_ALREADY_EXISTS'):pipeline.prepare(inputs,out)
+            self.assertEqual((out/'preparation_report.json').read_bytes(),original)
 
     def test_shared_preflight_creates_no_outputs_and_reuses_expensive_checks_once(self):
         from test_uc011_student_history_handoff import fixture
@@ -374,7 +660,7 @@ print(json.dumps({'exit_code':code,'input_order':captured}))
             context=pipeline.source_preflight(inputs,'intra',uc011_owner_checkout=Path('/not-read'),uc011_owner_ref='ignored')
             self.assertIsNone(context['owner_contract']);self.assertIsNone(context['baseline_review'])
             self.assertEqual(set(context['hashes']),set(inputs))
-            self.assertEqual((len(context['implementation']),len(context['contracts'])),(56,40))
+            self.assertEqual((len(context['implementation']),len(context['contracts'])),(56,41))
 
     def test_classification_closure_re_resolves_consumer_only_paths_and_sql_inventory(self):
         with tempfile.TemporaryDirectory() as tmp:

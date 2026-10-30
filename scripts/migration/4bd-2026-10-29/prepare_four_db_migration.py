@@ -8,6 +8,7 @@ contract; this pipeline never creates an invoice, payment, UUID or fiscal hash.
 from __future__ import annotations
 import argparse
 import csv
+import hashlib
 import io
 import json
 import os
@@ -129,12 +130,13 @@ def schema_summary(path):
     return {'table_count':len(tables),'tables':sorted(tables),'ddl_statement_count':len(sql)}
 
 
-def prepare_reference_reports(inputs, hashes, output):
+def prepare_reference_reports(inputs, hashes, output, generated=None):
     """Compose existing readers once; preserve their previous aggregate artifacts."""
     originals={name:inputs[name] for name in reference_diagnostics.ORIGINALS}
     targets={name:inputs[name] for name in ('web_dev','intra_dev','sif_dev')}
     report=reference_diagnostics.reconcile(originals,targets,
         {name:hashes[name] for name in targets},output/'reference_diagnostics.json')
+    if generated is not None:generated.json('reference_diagnostics.json',report)
     reused=report['reused_aggregate_reports']
     source=reused['original_lineage']
     target=dict(reused['current_lineage'])
@@ -145,6 +147,8 @@ def prepare_reference_reports(inputs, hashes, output):
     for name,value in (('source_lineage.json',source),('target_lineage.json',target),
                        ('existing_web_sif_bridges.json',bridge)):
         private_io.write(output/name,json.dumps(value,indent=2)+'\n')
+        if generated is not None:generated.json(name,value,ensure_ascii=True)
+    if generated is not None:generated.verify()
     return report,source,bridge
 
 
@@ -487,6 +491,7 @@ def preparation_source_pins():
                     '../../../00-control/01-governanca/EXEC-MIGRACIO-COMPATIBILITAT-TRANSPORT-UC011-2026-10-30-25.md',
                     '../../../00-control/01-governanca/EXEC-MIGRACIO-PREPARACIO-UC011-UNIFICADA-2026-10-30-26.md',
                     '../../../00-control/01-governanca/EXEC-MIGRACIO-PREFLIGHT-COMPARTIT-I-REBUT-FINAL-2026-10-30-27.md',
+                    '../../../00-control/01-governanca/EXEC-MIGRACIO-INTEGRITAT-PAQUET-PREPARAT-2026-10-30-28.md',
                     *('../../../'+name for name in baseline_data.CONTRACTS
                       if (REPO/name).resolve() not in {path.resolve() for path in tracked}),
                     *(str(path.relative_to(HERE)) for path in sorted((HERE/'audit_components').glob('*.json'))))
@@ -604,6 +609,235 @@ def source_preflight_summary(context, scope):
             'application_allowed':False,'full_package_certified_complete':False}
 
 
+class GeneratedOutputBinding:
+    """Bind this preparation's declared outputs, never generate or interpret data.
+
+    Identities remain in memory; the report contains only relative names, bytes
+    and SHA256. Large private JSONL/SQL artifacts are hashed as streams.
+    """
+    def __init__(self, root):
+        self.root=Path(root);self.files={};self.directories={}
+        self.directory('')
+
+    def _path(self, relative):
+        if not isinstance(relative,str) or '\\' in relative:
+            raise commercial.Stop('UNSAFE_GENERATED_OUTPUT_PATH')
+        path=Path(relative)
+        if path.is_absolute() or any(part in ('.','..') for part in relative.split('/')):
+            if relative!='':raise commercial.Stop('UNSAFE_GENERATED_OUTPUT_PATH')
+        return self.root/path
+
+    def directory(self, relative):
+        path=self._path(relative)
+        try:
+            identity=student_history._identity(path,directory=True)
+        except (OSError,ValueError,student_history.Stop):
+            raise commercial.Stop('GENERATED_OUTPUT_DIRECTORY_CHANGED') from None
+        if relative in self.directories and self.directories[relative]!=identity:
+            raise commercial.Stop('GENERATED_OUTPUT_DIRECTORY_CHANGED')
+        self.directories[relative]=identity
+
+    def _inspect(self, relative, *, retain=False):
+        path=self._path(relative)
+        if not relative:raise commercial.Stop('GENERATED_OUTPUT_FILE_REQUIRED')
+        try:
+            parent=Path(relative).parent
+            for item in reversed([parent,*parent.parents]):
+                name='' if item==Path('.') else item.as_posix()
+                self.directory(name)
+            before=student_history._identity(path)
+            info=path.lstat()
+            if not stat.S_ISREG(info.st_mode) or info.st_nlink!=1:
+                raise commercial.Stop('GENERATED_OUTPUT_FILE_UNSAFE')
+            digest=hashlib.sha256();parts=[];size=0
+            fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)
+            with os.fdopen(fd,'rb') as handle:
+                opened=os.fstat(handle.fileno())
+                if (opened.st_dev,opened.st_ino)!=(info.st_dev,info.st_ino):
+                    raise commercial.Stop('GENERATED_OUTPUT_FILE_CHANGED')
+                for block in iter(lambda:handle.read(1024*1024),b''):
+                    digest.update(block);size+=len(block)
+                    if retain:parts.append(block)
+                after=os.fstat(handle.fileno())
+            if student_history._identity(path)!=before or after.st_nlink!=1 or \
+                    (after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns,after.st_ctime_ns)!=before:
+                raise commercial.Stop('GENERATED_OUTPUT_FILE_CHANGED')
+            return digest.hexdigest(),size,before,b''.join(parts) if retain else None
+        except (OSError,ValueError,student_history.Stop):
+            raise commercial.Stop('GENERATED_OUTPUT_FILE_CHANGED') from None
+
+    def file(self, relative, expected_sha256, expected_bytes=None):
+        if relative in self.files or not isinstance(expected_sha256,str) or \
+                re.fullmatch(r'[a-f0-9]{64}',expected_sha256) is None:
+            raise commercial.Stop('INVALID_GENERATED_OUTPUT_DECLARATION')
+        digest,size,identity,_=self._inspect(relative)
+        if digest!=expected_sha256 or (expected_bytes is not None and
+                (type(expected_bytes) is not int or expected_bytes!=size)):
+            raise commercial.Stop('GENERATED_OUTPUT_DECLARED_BYTES_DIFFER')
+        self.files[relative]={'sha256':digest,'bytes':size,'identity':identity}
+
+    def json(self, relative, value, *, ensure_ascii=False, compact=False):
+        options={'ensure_ascii':ensure_ascii}
+        options.update({'separators':(',',':')} if compact else {'indent':2})
+        data=(json.dumps(value,**options)+'\n').encode('utf8')
+        self.file(relative,batches.sha(data),len(data))
+
+    def read(self, relative):
+        if relative not in self.files:raise commercial.Stop('UNBOUND_GENERATED_OUTPUT')
+        digest,size,identity,data=self._inspect(relative,retain=True)
+        if {'sha256':digest,'bytes':size,'identity':identity}!=self.files[relative]:
+            raise commercial.Stop('GENERATED_OUTPUT_CHANGED')
+        return data
+
+    def verify(self, *, publication=False):
+        try:
+            actual_files=set();actual_directories={''}
+            for current,dirs,files in os.walk(self.root,followlinks=False):
+                for name in dirs:
+                    path=Path(current)/name;relative=path.relative_to(self.root).as_posix()
+                    if path.is_symlink():raise commercial.Stop('GENERATED_OUTPUT_DIRECTORY_CHANGED')
+                    actual_directories.add(relative)
+                for name in files:
+                    relative=(Path(current)/name).relative_to(self.root).as_posix()
+                    if publication and relative in ('.preparation-report.pending','preparation_report.json'):
+                        continue
+                    actual_files.add(relative)
+            if actual_files!=set(self.files) or actual_directories!=set(self.directories):
+                raise commercial.Stop('GENERATED_OUTPUT_SET_CHANGED')
+            for relative,identity in self.directories.items():
+                if student_history._identity(self._path(relative),directory=True)!=identity:
+                    raise commercial.Stop('GENERATED_OUTPUT_DIRECTORY_CHANGED')
+            for relative,expected in self.files.items():
+                digest,size,identity,_=self._inspect(relative)
+                if {'sha256':digest,'bytes':size,'identity':identity}!=expected:
+                    raise commercial.Stop('GENERATED_OUTPUT_CHANGED')
+        except (OSError,ValueError,student_history.Stop):
+            raise commercial.Stop('GENERATED_OUTPUT_CHANGED') from None
+
+    def report(self):
+        return {'files':{name:{key:item[key] for key in ('sha256','bytes')}
+                         for name,item in sorted(self.files.items())},
+                'directories':sorted(name for name in self.directories if name),
+                'scope':'ALL_GENERATED_OUTPUTS_EXCLUDING_THIS_FINAL_REPORT',
+                'application_allowed':False}
+
+
+def capture_hash_outputs(binding, directory, report, report_name, *, compact=False):
+    """Use an existing producer's declared file hashes and returned report."""
+    hashes=report.get('files_sha256');sizes=report.get('files_bytes',{})
+    if not isinstance(hashes,dict) or not isinstance(sizes,dict):
+        raise commercial.Stop('GENERATED_PRODUCER_FILE_DECLARATIONS_REQUIRED')
+    for name,digest in hashes.items():
+        binding.file(directory+'/'+name,digest,sizes.get(name))
+    binding.json(directory+'/'+report_name,report,compact=compact)
+    binding.verify()
+
+
+def capture_delta_outputs(binding, directory, report, report_name, *, commercial_stage=False):
+    hashes=report.get('sql_files_sha256')
+    if not isinstance(hashes,dict):raise commercial.Stop('GENERATED_DELTA_DECLARATIONS_REQUIRED')
+    binding.directory(directory)
+    if commercial_stage:
+        for name in ('web_dev','gestio_dev'):binding.directory(directory+'/'+name)
+    for name,digest in hashes.items():binding.file(directory+'/'+name,digest)
+    binding.json(directory+'/'+report_name,report)
+    binding.verify()
+
+
+def capture_material_outputs(binding, report):
+    directory='uc011_material_handoff'
+    binding.file(directory+'/manifest.json',report['manifest_sha256'])
+    manifest=json.loads(binding.read(directory+'/manifest.json'))
+    for item in manifest['files']:
+        binding.file(directory+'/'+item['file'],item['sha256'],item['bytes'])
+    binding.verify()
+
+
+def capture_rectification_outputs(binding, report):
+    """The parent status labels composition; it is not in the producer file."""
+    status=report.get('status')
+    if status=='NOT_PREPARED_REVIEWED_R_BUILDER_PROFILE_NOT_SELECTED':
+        if (binding.root/'uc011_rectification_handoff').exists():
+            raise commercial.Stop('UNEXPECTED_RECTIFICATION_OUTPUT')
+    elif status=='PREPARED_FOR_OWNER_R_BUILDER_REVIEW_ONLY':
+        producer_report={key:value for key,value in report.items() if key!='status'}
+        capture_hash_outputs(binding,'uc011_rectification_handoff',producer_report,'handoff-report.json')
+    else:
+        raise commercial.Stop('RECTIFICATION_COMPOSITION_STATUS_CHANGED')
+
+
+def capture_batch_outputs(binding, reports, counts, batch_size):
+    """Reuse the runner's pure SQL/token and selection readers, without a DB.
+
+    prepare() returns counts rather than a manifest digest. Compare the fresh
+    manifest/JSONL with the already-bound generator SQL before accepting it.
+    """
+    path=binding.root/'batches/manifest.json'
+    if path.is_symlink():raise commercial.Stop('GENERATED_BATCH_MANIFEST_UNSAFE')
+    raw=path.read_bytes();manifest=json.loads(raw)
+    if manifest.get('format')!='PRISMA_NONFISCAL_RESUMABLE_BATCHES_V1' or \
+            manifest.get('status')!='PREPARED_NOT_EXECUTED' or \
+            manifest.get('uc011_data_migrated') is not False or \
+            manifest.get('no_implicit_permissions') is not True or manifest.get('batch_size')!=batch_size:
+        raise commercial.Stop('GENERATED_BATCH_MANIFEST_CHANGED')
+    items=manifest.get('batches');batches.select_batches(items,None)
+    sources={};candidates=[];expected={};authority={}
+    for stage,directory in (('commercial','commercial'),('intra','intra')):
+        if stage not in reports:continue
+        report=reports[stage]
+        for name,digest in report['sql_files_sha256'].items():
+            relative=directory+'/'+name
+            if name.endswith('_CANDIDATE.sql'):candidates.append(relative);continue
+            sources[relative]=digest
+        if stage=='commercial':
+            for name,stats in report['by_table'].items():
+                count=stats.get('changed_existing',0)+stats.get('source_columns_absent_in_target_review',0)
+                if type(count) is not int or count<0:raise commercial.Stop('GENERATED_BATCH_AUTHORITY_INVALID')
+                if count:authority[name]=count
+        else:
+            for label,count in report['counts'].items():
+                if label.endswith(':existing_conflict_review') and count:
+                    if type(count) is not int or count<0:raise commercial.Stop('GENERATED_BATCH_AUTHORITY_INVALID')
+                    authority['intra_dev.'+label.split(':',1)[0]]=count
+    excluded=[Path(relative).name for relative in sorted(candidates)]
+    if manifest.get('source_file_sha256')!=sources or \
+            manifest.get('excluded_review_candidate_files')!=excluded or \
+            manifest.get('unresolved_source_vs_dest_conflicts')!=authority:
+        raise commercial.Stop('GENERATED_BATCH_PROVENANCE_CHANGED')
+    mapping=batches.key_map(HERE)
+    for relative in sorted(sources):
+        binding.read('deltas/'+relative)
+        for schema,table,columns,primary,values,_ in batches.source_records(binding.root/'deltas'/relative,mapping):
+            expected.setdefault((schema,table),[]).append({'columns':columns,'pk':primary,'values':values})
+    expected_items=[]
+    for (schema,table),rows in sorted(expected.items()):
+        for offset in range(0,len(rows),batch_size):
+            chunk=rows[offset:offset+batch_size]
+            payload=''.join(json.dumps(row,ensure_ascii=False,separators=(',',':'))+'\n' for row in chunk)
+            expected_items.append({'id':len(expected_items)+1,'schema':schema,'table':table,
+                'kind':'REVIEW' if (schema,table) in batches.SENSITIVE else 'CORE',
+                'file':f'{schema}/{table}/batch-{offset//batch_size+1:05}.jsonl',
+                'sha256':batches.sha(payload.encode('utf8')),'rows':len(chunk),
+                'unresolved_snapshot_conflicts':authority.get(schema+'.'+table,0)})
+    total=sum(len(rows) for rows in expected.values())
+    if not isinstance(counts,dict) or set(counts)!={'batches','rows','targets'} or \
+            any(type(value) is not int or value<0 for value in counts.values()) or \
+            items!=expected_items or manifest.get('total_rows')!=total or counts!={
+            'batches':len(items),'rows':total,'targets':len(expected)}:
+        raise commercial.Stop('GENERATED_BATCH_CONTENT_DIFFERS_FROM_SOURCE')
+    wanted={'format':'PRISMA_NONFISCAL_RESUMABLE_BATCHES_V1','status':'PREPARED_NOT_EXECUTED',
+        'source_file_sha256':{key:sources[key] for key in sorted(sources)},
+        'total_rows':total,'batch_size':batch_size,'batches':expected_items,
+        'excluded_review_candidate_files':excluded,
+        'unresolved_source_vs_dest_conflicts':authority,'uc011_data_migrated':False,'no_implicit_permissions':True}
+    if manifest!=wanted:raise commercial.Stop('GENERATED_BATCH_MANIFEST_CHANGED')
+    binding.json('batches/manifest.json',wanted,ensure_ascii=True)
+    for item in expected_items:
+        relative='batches/'+item['file']
+        binding.file(relative,item['sha256'])
+    binding.verify()
+
+
 def publish_preparation_report(output, summary, guard):
     """Publish a complete owned marker, then recheck source and child closure."""
     output=Path(output);identity=student_history._identity(output,directory=True)
@@ -667,52 +901,90 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
     hashes=context['hashes'];classification=context['classification'];schemas=context['schemas']
     baseline_review=context['baseline_review'];proof=context['handoff_proof']
     output=private_io.directory(output);deltas=private_io.directory(output/'deltas')
+    generated=GeneratedOutputBinding(output);generated.directory('deltas')
     private_io.write(output/'table_migration_plan.json',json.dumps(classification,indent=2,ensure_ascii=False)+'\n')
+    generated.json('table_migration_plan.json',classification)
     reports={}
     if baseline_review is not None:
         reports['registered_baseline_data']=baseline_review
         private_io.write(output/'sif_registered_baseline58_data_review.json',
             json.dumps(baseline_review,indent=2)+'\n')
+        generated.json('sif_registered_baseline58_data_review.json',baseline_review,ensure_ascii=True)
     reports['fk_requirements']=declared_fk_requirements(scope)
     private_io.write(output/'declared_fk_postflight_requirements.json',
         json.dumps(reports['fk_requirements'],indent=2)+'\n')
+    generated.json('declared_fk_postflight_requirements.json',reports['fk_requirements'],ensure_ascii=True)
     if scope=='all':
         reports['web_execution_sequence']=context['web_execution_sequence']
         private_io.write(output/'web_data_execution_sequence.json',
             json.dumps(reports['web_execution_sequence'],indent=2)+'\n')
+        generated.json('web_data_execution_sequence.json',reports['web_execution_sequence'],ensure_ascii=True)
     private_io.write(output/'uc011_handoff_schema_proof.json',json.dumps(proof,indent=2)+'\n')
+    generated.json('uc011_handoff_schema_proof.json',proof,ensure_ascii=True)
     if proof['blocker_codes']:raise commercial.Stop('HANDOFF_SCHEMA_CONTRACT_INCOMPATIBLE')
     if scope=='all':
         reports['commercial']=commercial.build(inputs['legacy_gestio'],inputs['web_dev'],inputs['gestio_dev'],
                                               deltas/'commercial',HERE/'verified_pk_map.json',allow_zero_dates=zero_date_policy=='preserve-legacy')
+        capture_delta_outputs(generated,'deltas/commercial',reports['commercial'],'delta_report.json',commercial_stage=True)
         reports['administrative_history']=prepare_administrative_history_review(inputs,hashes,output)
-        reports['references'],reports['lineage'],reports['bridges']=prepare_reference_reports(inputs,hashes,output)
+        admin=reports['administrative_history'];case=admin['private_review_jsonl']
+        generated.file('administrative_invoice_history/'+case['file'],case['sha256'],case['bytes'])
+        generated.json('administrative_invoice_history/'+administrative_history.REPORT_FILE,admin)
+        generated.verify()
+        reports['references'],reports['lineage'],reports['bridges']=prepare_reference_reports(inputs,hashes,output,generated)
         reports['uc011']=export_uc011(inputs['legacy_gestio'],inputs['sif_dev'],output/'uc011_review_csv',
             source_hashes={name:hashes[name] for name in ('legacy_gestio','sif_dev')})
+        for name,digest in reports['uc011']['files_sha256'].items():
+            generated.file('uc011_review_csv/'+name+'.csv',digest)
+        generated.json('uc011_review_csv/handoff.json',reports['uc011'],ensure_ascii=True)
+        generated.verify()
         reports['student_history_handoff']=prepare_student_history_handoff(inputs,hashes,output)
+        capture_hash_outputs(generated,'uc011_student_history_handoff',
+            reports['student_history_handoff']['producer_report'],'handoff-report.json',compact=True)
         reports['invoice_material']=invoice_material.prepare(inputs['legacy_gestio'],output/'uc011_material_handoff',batch_size,
             owner_checkout=uc011_owner_checkout,owner_ref=uc011_owner_ref)
+        capture_material_outputs(generated,reports['invoice_material'])
         reports['rectification_handoff']=prepare_rectification_review(output,uc011_owner_checkout,uc011_owner_ref)
+        capture_rectification_outputs(generated,reports['rectification_handoff'])
         reports['existing_lineage_projection']=prepare_existing_lineage_review(inputs,hashes,output)
+        capture_hash_outputs(generated,'uc011_existing_lineage_projection',reports['existing_lineage_projection'],'manifest.json')
         reports['commercial_history_source']=commercial_history.prepare(inputs['legacy_gestio'],output/'commercial_history_source')
+        capture_hash_outputs(generated,'commercial_history_source',reports['commercial_history_source'],'review_report.json')
         reports['commercial_history_target']=commercial_history.prepare(inputs['web_dev'],output/'commercial_history_target',snapshot_key='web_dev')
+        capture_hash_outputs(generated,'commercial_history_target',reports['commercial_history_target'],'review_report.json')
         sys.path.insert(0,str(HERE/'sif_dev'))
         from prepare_pending_migrations import prepare as prepare_sif
         reports['sif_plan']=prepare_sif(REPO,inputs['sif_dev'],output/'sif_pending_plan.json')
+        generated.json('sif_pending_plan.json',reports['sif_plan'])
+        generated.verify()
     reports['intra']=intra.build(inputs['intranet_original'],inputs['intra_dev'],deltas/'intra',allow_zero_dates=zero_date_policy=='preserve-legacy')
+    capture_delta_outputs(generated,'deltas/intra',reports['intra'],'review_report.json')
     reports['rbac_target']=current_rbac.export_snapshot(inputs['intra_dev'],output/'current_target_rbac_snapshot.json',
         hashes['intra_dev'],report_path=output/'current_target_rbac_provenance.json')
+    generated.file('current_target_rbac_snapshot.json',reports['rbac_target']['snapshot_sha256'])
+    generated.json('current_target_rbac_provenance.json',reports['rbac_target'])
+    generated.verify()
     reports['batches']=batches.prepare(deltas,output/'batches',HERE,batch_size)
+    capture_batch_outputs(generated,reports,reports['batches'],batch_size)
     if scope=='all':
         reports['divergence_dossier']=prepare_divergence_review(inputs,output)
+        dossier=reports['divergence_dossier']
+        if dossier['status']=='GENERATED_PRIVATE_OWNER_REVIEW_NOT_RESOLUTION':
+            generated.file('initial_divergence_review/'+dossier['data_file'],dossier['data_file_sha256'])
+            child_summary={key:value for key,value in dossier.items() if key!='status'}
+            generated.json('initial_divergence_review/dossier_summary.json',child_summary)
+        elif dossier['status']!='NOT_GENERATED_NO_COPY_CONFLICTS' or (output/'initial_divergence_review').exists():
+            raise commercial.Stop('UNEXPECTED_DIVERGENCE_OUTPUT')
         verify_student_history_handoff_binding(reports['student_history_handoff'],hashes,output)
+    generated.verify()
     verify_source_preflight(context,inputs,scope,uc011_owner_checkout,uc011_owner_ref)
     summary={'format':'PRISMA_FOUR_DB_PREPARATION_V1','scope':scope,
         'source_sha256':hashes,'physical_schema_inventory':schemas,'zero_date_policy':zero_date_policy,
         'implementation_sha256':implementation,
         'contract_sha256':contracts,
         'nonfiscal_batches':reports['batches'],
-        'batch_manifest_sha256':commercial.sha256(output/'batches/manifest.json'),
+        'batch_manifest_sha256':generated.files['batches/manifest.json']['sha256'],
+        'generated_artifacts':generated.report(),
         'table_classification_counts':classification['counts'],
         'classification_before_row_preparation':True,
         'full_package_certified_complete':False,
@@ -778,7 +1050,7 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
             'canonical_runner':'sif/src/Database/MigrationRunner.php',
             'canonical_entrypoint':'sif/scripts/apply-structure-migration-prefix.php',
             'reviewed_source_plan':'sif_pending_plan.json',
-            'reviewed_source_plan_sha256':commercial.sha256(output/'sif_pending_plan.json'),
+            'reviewed_source_plan_sha256':generated.files['sif_pending_plan.json']['sha256'],
             'source_plan_first_candidates':[
                 {'migration_file':row['migration_file'],'sha256':row['sha256']}
                 for row in reports['sif_plan']['files'][:90]],
@@ -836,6 +1108,7 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
         verify_source_preflight(context,inputs,scope,uc011_owner_checkout,uc011_owner_ref)
         if scope=='all':
             verify_student_history_handoff_binding(reports['student_history_handoff'],hashes,output)
+        generated.verify(publication=True)
     publish_preparation_report(output,summary,final_guard)
     return summary
 

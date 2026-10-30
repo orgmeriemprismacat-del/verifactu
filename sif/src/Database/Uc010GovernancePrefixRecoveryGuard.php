@@ -690,7 +690,9 @@ final class Uc010GovernancePrefixRecoveryGuard
     private function rows(\PDO $db,string $sql,array $params=[]): array
     {
         $q=$db->prepare($sql);$this->need($q instanceof \PDOStatement&&$q->execute($params)===true,'metadata query failed');
-        $rows=$q->fetchAll(\PDO::FETCH_ASSOC);$this->need(is_array($rows)&&array_is_list($rows),'metadata result is not qualified');
+        $rows=$q->fetchAll(\PDO::FETCH_ASSOC);
+        $this->need($q->errorCode()==='00000','metadata SQLSTATE is not qualified');
+        $this->need(is_array($rows)&&array_is_list($rows),'metadata result is not qualified');
         foreach ($rows as $row) $this->need(is_array($row),'metadata row is not qualified');return $rows;
     }
 
