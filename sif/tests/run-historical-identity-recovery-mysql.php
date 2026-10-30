@@ -163,6 +163,12 @@ try{
     identityCase('interruption after complete INSERT returns no-op',static function(PDO$db):void{
         global$raw;identityExec($db,$raw);
     });
+    // A case-insensitive FK may accept a folded claim UUID, but historical
+    // provenance must match the invoice's literal UUID bytes after recovery.
+    identityCase('case-variant UUID inside an existing claim stays review',static function(PDO$db):void{
+        identityCreate($db);
+        identityOldClaim($db,'AAAAAAAA-bbbb-4ccc-8ddd-eeeeeeeeeeee',101,'old-key-a');
+    },'blocking groups');
     identityCase('same source key different invoice stays review',static function(PDO$db):void{
         identityCreate($db);identityOldClaim($db,'bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeeee',101,'old-key-b');
     },'blocking groups');
