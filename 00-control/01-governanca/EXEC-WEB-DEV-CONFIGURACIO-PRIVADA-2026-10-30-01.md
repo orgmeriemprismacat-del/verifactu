@@ -20,7 +20,8 @@ privat només de WEB-DEV i INI germà. Es conserva el contracte `getenv()` de le
 aplicacions, sense afegir un autoload implícit a `PrismaWebLayout`, sense reutilitzar
 el carregador PAY i sense carregar fitxers privats d'altres entorns.
 
-Només s'importen set claus de configuració bàsica: `SIF_ENV`, `WEB_DB_HOST`,
+**Fotografia inicial del mínim de preflight, superada per l'ampliació següent:**
+només s'importaven set claus de configuració bàsica: `SIF_ENV`, `WEB_DB_HOST`,
 `WEB_DB_PORT`, `WEB_DB_NAME`, `WEB_DB_USER`, `WEB_DB_PASSWORD` i
 `WEB_DEV_PREFLIGHT_TOKEN`. El conjunt efectiu es valida abans d'importar-lo;
 variables ja configurades al procés tenen prioritat. El host, l'entorn i la BD
@@ -31,6 +32,28 @@ Aquesta concreció no aprova cap activació comercial, SMTP, Redsys, fiscalitat,
 AEAT o canvi de flags. No s'importen aquests camps del fitxer. No s'ha llegit
 l'INI del hosting ni s'ha executat el POST amb consultes SQL. La instal·lació
 efectiva per l'operadora i la validació al hosting continuen separades.
+
+## Ampliació de cobertura demanada posteriorment
+
+La responsable assenyala «vale pero falten parametres en el runtime».
+**SUPERADA la limitació inicial de set claus admeses**: aquesta era suficient
+per a l'arrencada/preflight, però no representava tota la configuració WEB.
+Es documenten i admeten les 117 claus trobades als 895 fitxers de release
+revisats, amb noms literals i lectures dinàmiques resoltes, sense importar
+automàticament namespaces sencers o els recursos nous sense revisar.
+
+Les set claus bàsiques continuen obligatòries. Les altres són opcionals: no
+s'exigeixen secrets de funcions inactives ni s'introdueixen defaults que alterin
+les decisions existents. En particular, les dues opcions que ja són ON a DEV
+quan estan absents continuen absents al model d'INI actiu. Les validacions de
+funcionalitat i les separacions HMAC existents es conserven. L'origen PAY i el
+gateway sandbox es documenten; el mode SMTP concret és mock. No s'activen
+compres, fiscalitat, SMTP real, AEAT, ingresses d'evidència o workers.
+
+El catàleg inclou paràmetres de codi compartit/CLI com a context de consum;
+això no afirma que `.user.ini` configuri altres hosts o PHP CLI. Es distingeixen
+les credencials SMTP passades pels constructors i el transport natiu `Mail`,
+que no són un nou conjunt universal de variables d'entorn.
 
 ## Alternatives i recursos nous
 

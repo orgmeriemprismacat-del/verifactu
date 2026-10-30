@@ -3,6 +3,11 @@
 Aquests són els **noms al repositori**, diferents dels noms finals al hosting.
 Els tres fitxers formen part de la PR #1442; encara no són a `main` fins a fusió.
 
+La plantilla completa documenta **117 paràmetres** consumits pel codi revisat.
+El bootstrap admet les mateixes 117 claus; només les set bàsiques continuen
+sent obligatòries. **Actualitzar primer el bootstrap i després l'INI**: el
+bootstrap antic, limitat a set claus, rebutja els paràmetres addicionals.
+
 | Fitxer del repositori | Destí al hosting |
 | --- | --- |
 | [web-dev-runtime-bootstrap.php](web-dev-runtime-bootstrap.php) | `htdocs/private/config/web-runtime-bootstrap.php` |
@@ -22,8 +27,23 @@ exemple, 64 caràcters alfanumèrics generats amb el gestor de contrasenyes.
 Conservar aquest valor fora del xat i de Git. Els marcadors de la plantilla
 es rebutgen: no serveixen com a configuració operativa.
 
-El ZIP preparat separadament té noms de desplegament i un token generat
-privadament. Aquesta diferència no s'aplica als fitxers font de GitHub.
+L'INI agrupa API WEB→PAY, HMAC de checkout, Redsys sandbox i compatibilitat,
+correu DEV, continguts, promocions, Carnet Jove, campus, recuperació i UC116.
+Els secrets i gates opcionals estan comentats; no cal emplenar-los tots ni
+descomentar-los per carregar la WEB. Les claus presents es validen abans
+d'importar-les i les absents no reben valors nous. Es conserven els defaults
+aprovats de preus autoritatius i preview de saldo simulat a DEV.
+
+`WEB_DEV_SMTP_MODE="mock"` afecta el wrapper SMTP que el consumeix; no configura
+un SMTP universal ni intercepta `Mail::sendMessage()`/`mb_send_mail()`.
+Les credencials dels wrappers existents provenen dels seus arguments/dades
+revisades. Els noms de SIF que només pertanyen al servidor PAY no s'importen
+indiscriminadament i aquest INI no configura el campus ni els workers CLI.
+
+El ZIP actual i les fonts GitHub són plantilles sense secrets ni token real.
+Les versions inicials que aportaven un token generat queden superades per
+aquest lliurable. El [catàleg de fonts i consumidors](web-dev-runtime-parameters.json)
+i l'inspector `web/tools/inspect-web-runtime-parameters.cjs` acrediten la cobertura.
 
 La carpeta privada absoluta confirmada és
 `/furanet/sites/web-dev.prisma.cat/web/htdocs/private/config/` i el DocumentRoot

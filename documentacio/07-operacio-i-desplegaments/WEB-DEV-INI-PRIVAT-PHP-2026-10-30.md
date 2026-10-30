@@ -23,11 +23,25 @@ també sota `ajax/`. Les aplicacions continuen llegint les seves variables amb
 variables de servidor o el runtime de PAY. Aquest és un canvi de configuració
 d'arrencada explícita del hosting, no un carregador implícit afegit a l'aplicació.
 
-El bootstrap només admet les set claus de
-`web/config/hosting/web-dev-runtime-secrets.example.ini`. Exigeix WEB-DEV,
-`development` i `web_dev`; valida el conjunt abans d'importar-lo i conserva la
-prioritat de les variables ja presents al procés PHP. No importa flags, SMTP,
-Redsys, AEAT o secrets d'altres aplicacions. No escriu fitxers ni consulta la BD.
+La limitació inicial a set claus queda **SUPERADA** per la correcció posterior
+«vale pero falten parametres en el runtime». El catàleg dels 895 fitxers revisats
+identifica 117 noms de configuració; la plantilla i la llista finita del
+bootstrap cobreixen exactament aquests noms, incloses les lectures dinàmiques.
+No es tracta d'un import genèric dels prefixos `SIF_*` o `WEB_*`.
+
+El bootstrap exigeix WEB-DEV, `development` i `web_dev`. Només les set claus
+bàsiques són globalment obligatòries; les opcionals absents queden absents,
+incloent els defaults aprovats ON a DEV de preus i saldo simulat. Valida tot el
+conjunt present abans d'importar-lo, conserva els bytes i la prioritat del procés
+existent, i no canvia els guards de cada consumidor. No escriu fitxers, consulta
+BD, envia correu o activa cap funcionalitat durant la càrrega.
+
+La plantilla afegeix orígens DEV de PAY, gateway sandbox i `WEB_DEV_SMTP_MODE=mock`
+com a configuració explícita bàsica. Els secrets d'API/HMAC, actors/rols i gates
+opcionals queden comentats fins a ús autoritzat. SMTP mock només afecta el
+wrapper que el consumeix; `Mail` usa `mb_send_mail` i les credencials dels altres
+wrappers arriben pels constructors/dades revisades, sense nous paràmetres SMTP
+universals inventats. El campus, PAY i els workers CLI mantenen la configuració pròpia.
 Els errors públics no inclouen valors privats. La capçalera
 `X-Prisma-Runtime-Error` conté només un codi constant de diagnòstic, sense paths
 ni credencials; el bootstrap no escriu logs o fitxers.
@@ -38,8 +52,8 @@ No reinstal·lar els paquets WEB/SIF ni substituir la configuració de PAY.
 
 Els [fitxers font i la taula de noms/destins](../../web/config/hosting/README.md)
 es poden descarregar directament de GitHub amb **Download raw file**.
-L'INI font no conté token real: cal generar-lo privadament. El token aportat
-pel ZIP preparat separadament només existeix en aquell ZIP, mai a Git.
+L'INI font i el ZIP actual no contenen token real: cal generar-lo privadament.
+Les versions inicials de ZIP amb token aportat queden superades.
 
 1. Guardar una còpia de l'INI WEB i de qualsevol `.user.ini` existent en una
    ubicació privada. Conservar els valors reals fora del repositori i del xat.
@@ -48,9 +62,11 @@ pel ZIP preparat separadament només existeix en aquell ZIP, mai a Git.
    `/furanet/sites/web-dev.prisma.cat/web/htdocs/private/config/`.
 3. Preparar `runtime-secrets.ini` en aquella mateixa carpeta a partir de
    l'exemple WEB, copiant les credencials WEB existents als seus camps correctes.
-   Només conté les set claus indicades. Les claus de PAY no configuren WEB.
-   El paquet de configuració aporta un token de preflight nou al seu exemple
-   privat; no cal enganxar-lo al xat ni posar-lo a l'URL.
+   Omplir les set claus bàsiques i només els grups opcionals que s'hagin de fer
+   servir, seguint-ne el contracte. No descomentar tots els gates ni copiar el
+   runtime complet de PAY. Generar el token de preflight privadament, sense
+   enganxar-lo al xat o a l'URL. El bootstrap complet s'ha de pujar abans de l'INI
+   ampliat; el bootstrap antic rebutjaria les noves claus.
 4. Donar permisos `0600` a l'INI i al bootstrap privat, amb lectura per a l'usuari
    PHP. Els directoris no poden tenir escriptura de grup/altres; el DocumentRoot
    ha de continuar sent `htdocs/public/`, sense symlinks al camí privat.
@@ -98,10 +114,13 @@ s'incorporen automàticament els 5.785 fitxers al manifest de release.
 ## Estats
 
 [Evidència local amb hashes](../05-proves-i-evidencies/WEB-DEV-2026-10-30/private-runtime-config-validation.json):
-455/455 comprovacions PHP i 117/117 PHP-CGI en 20 peticions, incloent descoberta
-real de `.user.ini`, arrel, AJAX i formulari real de preflight sense adaptador BD.
+912/912 comprovacions PHP i 249/249 PHP-CGI en 34 peticions, incloent descoberta
+real de `.user.ini`, plantilla completa, arrel, AJAX i formulari real de preflight
+sense adaptador BD. Les 77 comprovacions del catàleg contrasten les 117 claus
+amb les fonts revisades i la llista del bootstrap, sense faltants ni extres.
 La revisió independent repeteix les comprovacions i no detecta bloqueigs.
-Apache/TLS passa 3.403 assercions, amb 58 comprovacions estàtiques de les regles.
+Les regles Apache no canvien en aquesta ampliació: es conserva l'evidència
+anterior de 3.403 assercions i 58 comprovacions estàtiques, sobre els mateixos bytes.
 Els errors d'INI també es proven amb `display_errors` i `log_errors` activats,
 sense exposar els marcadors privats sintètics.
 
@@ -109,6 +128,8 @@ sense exposar els marcadors privats sintètics.
 php web/tests/web-dev-private-runtime-bootstrap-no-db.php
 PHP_CGI_BINARY=/usr/bin/php-cgi8.4 node web/tests/web-dev-private-runtime-bootstrap-cgi-no-db.cjs
 node web/tests/public-htaccess-docroot-no-db.cjs
+node web/tests/web-runtime-parameter-catalog-no-db.cjs
+node web/tools/inspect-web-runtime-parameters.cjs
 ```
 
 La prova CGI usa la imatge local de proves indicada al seu script amb Docker i

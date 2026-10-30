@@ -6,6 +6,10 @@ Es prepara l'arrencada PHP explícita amb bootstrap privat WEB i set claus
 validades, conservant el contracte `getenv()` i la separació de PAY.
 No s'importen flags, SMTP o Redsys, ni es desplega o executa SQL real.
 Es prepara també el bloqueig HTTP dels generadors mutadors acabats d'afegir.
+**Ampliació posterior:** «vale pero falten parametres en el runtime».
+**SUPERADA la limitació a set claus admeses** per un catàleg finit de 117 noms
+consumits pel codi WEB revisat; només set són obligatoris. Els paràmetres
+opcionals no activen funcionalitats ni sobreescriuen els defaults aprovats.
 [Abast tècnic, alternatives i estats](EXEC-WEB-DEV-CONFIGURACIO-PRIVADA-2026-10-30-01.md).
 
 ## 2026-10-30 · EXEC-WEB-DEV-INTEGRACIO-MAIN-2026-10-30-01 — fusió de #1439 autoritzada
