@@ -1,5 +1,7 @@
 # UC-011 — Integració del preflight fiscal estricte amb el MigrationRunner existent
 
+> **ESTAT VIGENT C23 (substitueix les fotografies intermèdies d'aquest document):** classe composada `0cfa371cbddd9b76a66a3215b01df2c5203a9cda`, lector estructural canònic `d9b20a665972abf0f0ba0b160d9c262ec3226887`, 15 controls SQL i readiness iguals a #870, fake-PDO 36 casos definits no executats (`66f0c8e859eb3e716ca7938abc85f79d54172dee`). Base #1410 C23 avançada; falta rebase, suites i MySQL8; **DRAFT, NO-GO**.
+
 **Data:** 30/10/2026. **Branca candidata:** `integration/uc011-strict-preflight-1410-20261030`. **Base immòbil inicial:** PR #1410 `cfe5eb3ac2688d1285f6f1ac0ca63c5290989ce6`. **Font funcional:** PR #870 `fix/uc011-audit-payload-boundaries-20261014`.
 
 ## Abast efectivament integrat
