@@ -41,6 +41,9 @@ $cases = [
     'pure_runner_sif_autoload_contract' => static function (): void {
         (new VersionPanelUiContractTest())->testPureChannelRunnerBootstrapsRealSifRepositories();
     },
+    'canonical_intranet_lint_contract' => static function (): void {
+        (new VersionPanelUiContractTest())->testUc010WorkflowLintsCanonicalIntranetConsumer();
+    },
     'panel_return_environment_contract' => static function (): void {
         (new VersionPanelUiContractTest())->testPanelReturnUsesExistingEnvironmentBoundIntranetOrigin();
     },
