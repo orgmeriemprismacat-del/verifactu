@@ -42,7 +42,10 @@ function testRun(string $public, string $script, array $expect): void
     fclose($pipes[1]);
     fclose($pipes[2]);
     $status = proc_close($process);
-    if ($status !== 0 || $output !== $expect['output'] || $error !== '') {
+    $expectedLog = $expect['error_log'] ?? null;
+    if ($status !== 0 || $output !== $expect['output']
+        || ($expectedLog === null && $error !== '')
+        || ($expectedLog !== null && !str_contains($error, $expectedLog))) {
         throw new RuntimeException('Adapter regression: unexpected output/exit');
     }
 }
@@ -66,15 +69,17 @@ try {
         '<?php require_once __DIR__ . "/inc/Test.php"; require "inc/More.php";');
     file_put_contents($app . '/ajax/enviarInscripcio.php',
         '<?php require_once dirname(__DIR__) . "/inc/Test.php"; include "../inc/More.php";');
+    file_put_contents($app . '/Number.php', '<?php echo WEB_LAYOUT_TEST;');
     file_put_contents($app . '/ajax/uc116-submeter-justificant.php',
-        '<?php require_once "Test.php"; include "More.php";');
+        '<?php require_once dirname(__DIR__) . "/inc/Test.php"; include "Number.php";');
     foreach (['index.php', 'pagina_curs.php',
         'ajax/enviarInscripcio.php', 'ajax/uc116-submeter-justificant.php'] as $file) {
         testRun($public, $public . '/' . $file, ['output' => 'OK']);
     }
     testRun($public, $public . '/forbidden.php', ['output' => 'Not found']);
     testRun($public, $public . '/ajax/missing.php',
-        ['output' => 'Service unavailable']);
+        ['output' => 'Service unavailable',
+         'error_log' => 'WEB_DEV_PRIVATE_ENTRYPOINT_UNAVAILABLE']);
     echo "WEB-DEV private app/public adapter: 6 fixture cases PASS (no DB/network)\n";
 } finally {
     testRemove($fixture);
