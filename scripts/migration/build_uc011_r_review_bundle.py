@@ -20,6 +20,10 @@ from build_uc011_target_review_bundle import (
     REPO_ROOT,
     digest,
     read_csv,
+    private_csv_source,
+    private_json_destination,
+    read_csv_pinned,
+    write_private_bundle,
 )
 
 LEGACY_FIELDS = ("id", "tipus", "entitat", "factura_relacionada", "num")
@@ -34,12 +38,6 @@ SIF_RECTIFICATION_FIELDS = (
 )
 
 
-def _private_path(value: Path) -> Path:
-    path = value.resolve(strict=True)
-    if not path.is_file() or value.is_symlink() or REPO_ROOT in path.parents:
-        raise ValueError("PRIVATE_SOURCE_NOT_ALLOWED")
-    return path
-
 
 def build(legacy_csv: Path, sif_csv: Path, output: Path,
           delimiter: str = ",", allow_empty_sif: bool = False,
@@ -47,22 +45,24 @@ def build(legacy_csv: Path, sif_csv: Path, output: Path,
     if delimiter not in (",", ";"):
         raise ValueError("INVALID_CSV_DELIMITER")
     source_paths = {
-        "invoices": _private_path(legacy_csv),
-        "sif_origins": _private_path(sif_csv),
+        "invoices": private_csv_source(legacy_csv, "PRIVATE_SOURCE_NOT_ALLOWED"),
+        "sif_origins": private_csv_source(sif_csv, "PRIVATE_SOURCE_NOT_ALLOWED"),
     }
     if rectification_csv is not None:
-        source_paths["sif_rectifications"] = _private_path(rectification_csv)
-    target = output.resolve()
-    if not target.parent.is_dir() or target == REPO_ROOT or REPO_ROOT in target.parents or target.exists():
-        raise ValueError("PRIVATE_OUTPUT_NOT_ALLOWED")
+        source_paths["sif_rectifications"] = private_csv_source(
+            rectification_csv, "PRIVATE_SOURCE_NOT_ALLOWED"
+        )
+    target = private_json_destination(output)
     if target in source_paths.values():
         raise ValueError("OUTPUT_EQUALS_SOURCE")
-    data = {
-        "invoices": read_csv(source_paths["invoices"], LEGACY_FIELDS, delimiter),
-        "sif_origins": read_csv(source_paths["sif_origins"], SIF_FIELDS, delimiter),
-    }
+    data: dict[str, list[dict[str, str]]] = {}
+    source_sha256: dict[str, str] = {}
+    for key, columns in (("invoices", LEGACY_FIELDS), ("sif_origins", SIF_FIELDS)):
+        data[key], source_sha256[key] = read_csv_pinned(
+            source_paths[key], columns, delimiter
+        )
     if "sif_rectifications" in source_paths:
-        data["sif_rectifications"] = read_csv(
+        data["sif_rectifications"], source_sha256["sif_rectifications"] = read_csv_pinned(
             source_paths["sif_rectifications"], SIF_RECTIFICATION_FIELDS, delimiter
         )
     if not data["invoices"]:
@@ -73,22 +73,15 @@ def build(legacy_csv: Path, sif_csv: Path, output: Path,
     # The PHP classifier is the only owner of R candidate statuses. These
     # original bytes are never converted to verified fiscal evidence.
     payload = (json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
-    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
-    fd = os.open(target, flags, 0o600)
-    try:
-        with os.fdopen(fd, "wb") as target_file:
-            target_file.write(payload)
-    except BaseException:
-        target.unlink(missing_ok=True)
-        raise
+    output_hash = write_private_bundle(target, payload)
     return {
         "ok": True,
         "read_only": True,
         "ready_for_import": False,
         "fiscal_mode_inferred": False,
         "payment_written": False,
-        "source_sha256": {key: digest(path) for key, path in source_paths.items()},
-        "bundle_sha256": digest(target),
+        "source_sha256": source_sha256,
+        "bundle_sha256": output_hash,
         "row_counts": {key: len(rows) for key, rows in data.items()},
     }
 

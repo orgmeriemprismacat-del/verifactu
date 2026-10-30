@@ -1,0 +1,46 @@
+{
+  "uc": "UC-011",
+  "date": "2026-10-30",
+  "source_ref": "112b9a7aea3566f758e0aa8f3b72e45d0b45a657",
+  "main_observed": "25d45eeb2ac412a3871e9df3c0c547c65ac31360",
+  "suite": "scripts/migration/tests/test_uc011_review_bundle_private_snapshot.py",
+  "python_version": "3.13.5",
+  "files": [
+    {
+      "path": "scripts/migration/build_uc011_target_review_bundle.py",
+      "git_blob_sha": "5566091502c00075277287cd51689d6bb2e20c2b"
+    },
+    {
+      "path": "scripts/migration/build_uc011_r_review_bundle.py",
+      "git_blob_sha": "d89cfd061be08b7572d330131a50571d5e024da0"
+    },
+    {
+      "path": "scripts/migration/tests/test_uc011_review_bundle_private_snapshot.py",
+      "git_blob_sha": "5f0905566913e6006c3d40bf996942246f76f47d"
+    }
+  ],
+  "git_blob_matches_executed": true,
+  "tests_run": 37,
+  "passed": 37,
+  "failed": 0,
+  "command": "python -m unittest discover -s scripts/migration/tests -p test_uc011_review_bundle_private_snapshot.py -q",
+  "compileall": "PASS",
+  "test_log_sha256": "27a3aaf82ed22a1a1382d9152bfb830e0891bd66ddd293ad208e2421896635bf",
+  "scenario_groups": [
+    "source/output parent symlink and checkout aliases",
+    "source SHA read-once and modified CSV guard",
+    "0600 exclusive output and private parent",
+    "original R multi-parent lineage, no financial inference",
+    "old module symbols preserved",
+    "direct CLI parser smoke, no PII"
+  ],
+  "snapshot_cross_database_atomicity": "NOT_PROVEN",
+  "mysql8": "NOT_EXECUTED",
+  "real_exports": "NOT_USED",
+  "fiscal_import": false,
+  "ready_for_import": false,
+  "ddl": false,
+  "aeat": false,
+  "merged": false,
+  "deployed": false
+}
