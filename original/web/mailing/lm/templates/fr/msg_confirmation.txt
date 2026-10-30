@@ -1,0 +1,12 @@
+﻿Bonjour,
+
+Merci pour votre inscription à notre liste de diffusion.
+
+Vous avez été inscrit à cette liste [LIST] avec l'adresse e-mail suivante: [EMAIL]
+
+Si vous souhaitez vous désinscrire par la suite, veuillez cliquer sur le lien suivant (ou copier/coller celui-ci dans votre navigateur internet):
+
+[UNSUBSCRIBE_URL]
+
+-- 
+[SIGNATURE]
