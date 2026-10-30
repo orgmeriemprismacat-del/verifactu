@@ -1,3 +1,5 @@
+> **Topologia intranet real (30/10/2026):** DEV = `https://intranet-pre.prisma.cat/intranet-dev/`, PRE = `https://intranet-pre.prisma.cat/intranet-pre/`, PROD al host `intranet.prisma.cat`. No existeix `intranet-dev.prisma.cat`. La pantalla `sif-verifactu.php` utilitza CSS/JS/AJAX relativament a la seva instal·lació. Verificar sessions/cookies i BD físiques de forma independent abans de QA/activació. [Contracte](../00-control/01-governanca/DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01.md).
+
 > **UC-007 · DESENVOLUPAMENT COMPLET A MAIN (28/10/2026):** consulta interna i entrada de matrícula F01–F07/AL16–AL18 DEV/TEST integrades per #1395 a `94a80d08f6ea42491c2eeb2452df22e2c1f03a6f`. [Certificació, dependències i límits](../documentacio/04-casos-us/UC-007/2026-10-28-integracio-main.md). **SUPERADA PARCIALMENT PER aquest tancament** la nota de candidata/main pendent següent. Codi comprovat estàticament al merge; proves prèvies no reexecutades. Configuració/hosting i #444/#1376/#696 continuen separats; sense desplegament ni activació.
 
 > **UC-007 · compleció del recorregut de consulta (28/10/2026, candidata #1395):**
