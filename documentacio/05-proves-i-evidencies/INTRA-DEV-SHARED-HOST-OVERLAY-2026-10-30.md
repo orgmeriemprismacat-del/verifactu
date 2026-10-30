@@ -30,3 +30,8 @@ La decisió [DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01](../../00-control/01-gov
 Només després de confirmar la carpeta física servida com `/intranet-dev/`, el login existent, còpia de seguretat i dret d'escriptura limitat: comparar SHA de cada membre del paquet amb el fitxer remot i proposar **delta dels 35 fitxers** sense eliminar els altres. No transferir a l'arrel del host ni a `/intranet-pre/`. Verificar rutes, denegació 401/403/503, cookies i connexions abans d'autoritzar activacions de proves amb dades sintètiques. El SIF ja pujat es reconcilia per versions, no es torna a instal·lar en bloc.
 
 **GO de construcció integral / FTP / activació:** NO. **SQL, Redsys, AEAT, SMTP o pagaments executats:** NO.
+
+
+## ESTAT HISTÒRIC SUPERAT — dominis independents (30/10/2026)
+
+Aquesta auditoria reflecteix els blobs de la candidata anterior, quan DEV/PRE compartien host i tenien prefixos diferents. La responsable ha creat dominis independents. **No usar aquestes rutes ni els pins antics per desplegar**. Referència vigent: [INTRA-DEV-SEPARATE-ROOT-DOMAINS-2026-10-30](INTRA-DEV-SEPARATE-ROOT-DOMAINS-2026-10-30.md), [decisió](../../00-control/01-governanca/DEC-ENV-INTRANET-SEPARATE-ROOTS-2026-10-30-02.md) i [PR #1431](https://github.com/orgmeriemprismacat-del/verifactu/pull/1431). Els resultats històrics no s'eliminen ni es reetiqueten com a proves del nou SHA.
