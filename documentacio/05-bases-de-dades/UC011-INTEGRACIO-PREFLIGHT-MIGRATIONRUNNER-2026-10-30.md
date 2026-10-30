@@ -84,3 +84,17 @@ El preflight propietari #870 i el consumidor #1432 han quedat **sincronitzats a 
 La capa de claims individual de #870 comprova ara SQLSTATE després de `INSERT` i `fetch` en `ERRMODE_SILENT` (blob `dac5141b9deb7890f04706b1e02225edd2c6acb1`). Un runner nou versionat en #870, `sif/tests/run-uc011-claims-sqlstate-no-db.php`, s'ha executat localment amb el blob exacte i `SifException`/autoload Git exactes: **16 PASS / 0 FAIL**, PHP 8.4.24, *PDO simulat*. No modifica el contracte de DDL o `MigrationRunner` de #1410.
 
 Dossier/registre sanititzat de l'owner: [UC-011 39](../../04-casos-us/UC-011/39-sql-null-i-claims-pdo-2026-10-30.md). **Segueixen DRAFT/NO-GO** fins a les proves de MySQL8 de la composició, revisió fiscal documental dels pendents, snapshots actuals, preservació de claims i autorització expressa. Cap base de dades ni ledger real modificat.
+
+## Rectificació de la fotografia anterior: integració del transport C23 de #1410
+
+L'owner estructural #1410 ha avançat fins a la continuació C23 (HEAD observat `0695418a536dcb4d5d6a40e72748f667c84e1b99`) i el seu `MigrationReadOnlyPdo` és el transport canònic per a `SELECT` i `COUNT`, amb SQLSTATE i resultats validats. **Això substitueix l'afirmació temporal anterior que la classe completa tenia el mateix blob en #870 i #1432.**
+
+La candidata #1432 incorpora exactament el blob canònic de la dependència C23 `sif/src/Database/MigrationReadOnlyPdo.php` (`d9b20a665972abf0f0ba0b160d9c262ec3226887`) i utilitza `MigrationReadOnlyPdo::rows()` per al SHA del ledger i `::count()` per a tots els recomptes i `SELECT EXISTS`. **Nou blob de classe integrat** `0cfa371cbddd9b76a66a3215b01df2c5203a9cda` (owner #870 conserva `4940b1a2cb303bee4cba3ddddd9443bda546af8a`). Comparació directa del codi recuperat de GitHub: **els 15 predicats de bloqueig i les funcions de decisió segueixen idèntics byte a byte** a l'owner #870. No s'ha duplicat cap SQL migrador, ledger ni reimplementat el servei de lectura.
+
+Les proves sintètiques de la integració s'han adaptat al lector canònic:
+- `run-uc011-coverage-inspect-fake-pdo.php`: **36 casos definits**, inclou rebutjar `COUNT='00'`, preparació obligatòria i `fetchAll(PDO::FETCH_ASSOC)` del ledger. Blob `3364a3e82c74c89fc68692fe3b4e515ded2519b1`.
+- `run-uc011-coverage-silent-read-no-db.php`: el runner oficial C23 inclòs al candidat s'ha ampliat per reconèixer els tres `SELECT EXISTS` i la taula `factura_rectificacio`; verifica 17/19 lectures qualificades segons hi hagi claims. Blob `786a7dfe234b99f7dd7b41d85613b359fca224d1`.
+
+**Limitació determinant:** els fitxers són de GitHub i se n'ha contrastat l'estructura/identitat, però no hi ha **PASS d'aquests runners nous ni MySQL8** amb els bytes actuals. El HEAD de la base #1410 ha avançat després de crear #1432; cal una revalidació/rebase efectiva contra C23 i registrar el resultat abans de moure-la de DRAFT. El nou helper ja és equivalent byte a byte al de la base; això no garanteix la resolució automàtica de conflictes ni aprova la migració. La classe de #870 continua el propietari funcional i **no adopta el helper C23 fora de la branca d'integració**.
+
+Cap DDL/DML, importació, ledger, AEAT, FTP, merge o desplegament real. **NO-GO fins a proves i aprovació fiscal individual.**
