@@ -28,7 +28,7 @@
     "requires_isolated_mysql_8_0_40": true
   },
   "read_only_audit_sql": {
-    "blob": "pending lookup",
+    "blob": "c61954e59145364273892e8c071f247562472bc3",
     "path": "sif/database/diagnostics/2026_10_30_uc011_rectification_uuid_literal_readonly.sql",
     "executed": false
   },
@@ -41,7 +41,10 @@
     "dni_whitespace_case_review": 1,
     "accepted_owner_manifest": false,
     "owner_invocation": false,
-    "migration_applied": false
+    "migration_applied": false,
+    "structural_integration_file_overlap": 0,
+    "C24_integrated_into_1432": false,
+    "reason_for_no_auto_application": "C24 contains a new review-only student-history handoff with 6 source-order issues; full MySQL and owner consumer remain unexecuted"
   },
   "real_sql_writes": 0,
   "ftp": false,
