@@ -45,5 +45,22 @@
   },
   "migrations_applied": false,
   "sql_writes_on_real_databases": false,
-  "ready_for_fiscal_import": false
+  "ready_for_fiscal_import": false,
+  "static_git_contract_checks": {
+    "executed": true,
+    "passed": 13,
+    "failed": 0,
+    "scope": "read-only byte comparisons and metadata, NOT PHP runtime or MySQL",
+    "owner_preflight_git_blob": "9fe81dfae107263e44e1bdaf4de581712b82bbd2",
+    "integration_preflight_git_blob": "18b0821ec98180dcac9792a5bd9372508d49c766",
+    "owner_integrated_predicates_byte_equal": true,
+    "blocking_group_names_exact_count": 15,
+    "readiness_decision_logic_byte_equal": true,
+    "qualified_read_helper_same_as_C23": true,
+    "canonical_DDL_git_blob_unchanged": "60f5281411f27442afe8833560b9d01886fac6db",
+    "integration_pr_draft": true,
+    "integration_pr_mergeable_at_check": true,
+    "integration_pr_head_at_check": "e932785f1d9d16b813143a320680491c125af26c",
+    "mysql_executed": false
+  }
 }
