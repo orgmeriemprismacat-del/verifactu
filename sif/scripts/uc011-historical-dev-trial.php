@@ -303,7 +303,16 @@ try {
 } catch (Throwable $error) {
     // Never echo original invoice/billing data, file content, SQL or secrets.
     $safe = $error instanceof RuntimeException ? $error->getMessage() : 'VALIDATION_OR_DATABASE_FAILURE';
-    if (!preg_match('/^[A-Z_]+$/D', $safe)) {
+    // Preserve privacy: only explicitly enumerated UC-011 technical codes may
+    // include digits. Unknown exception text never leaves the server.
+    $uc011Safe = [
+        'UC011_SQL_COUNT_UNAVAILABLE',
+        'UC011_SOURCE_READ_UNAVAILABLE',
+        'UC011_ORIGIN_READ_UNAVAILABLE',
+        'UC011_SOURCE_RELATIONS_UNAVAILABLE',
+        'UC011_POSTFLIGHT_STATUS_UNAVAILABLE',
+    ];
+    if (preg_match('/^[A-Z_]+$/D', $safe) !== 1 && !in_array($safe, $uc011Safe, true)) {
         $safe = 'VALIDATION_OR_DATABASE_FAILURE';
     }
     echo json_encode([

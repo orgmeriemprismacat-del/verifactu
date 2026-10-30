@@ -1,0 +1,70 @@
+{
+  "uc": "UC-011",
+  "date": "2026-10-30",
+  "repository_full_name": "orgmeriemprismacat-del/verifactu",
+  "scope": "DEV trial exact PHP CLI with disposable fake PDO/adapter/writer; no real DB",
+  "owner_head_before_fix": "d5bb2ba099a7b2f438c18ec516982e3cd8783722",
+  "trial_php_sha": "425bcc8c33aea6057e51b98167a0248174c7d3c9",
+  "trial_python_test_sha": "4f931d2eea5d17cffe0d51d9bebce2a44b784b50",
+  "strict_count_class_sha": "5be9e63b50c77a6c9370106f71966241fb75bfc5",
+  "strict_count_php_test_sha": "39f97f528149d48bb722a2262f14977a4645d177",
+  "autoload_sha": "90a706911186688d3ef137dddadbd8",
+  "php_version": "8.4.24",
+  "python_version": "3.13.5",
+  "suite_results": {
+    "simulated_trial_sql": {
+      "cases": 19,
+      "passed": 19,
+      "failed": 0
+    },
+    "trial_manifest_negative": {
+      "cases": 13,
+      "passed": 13,
+      "failed": 0
+    },
+    "direct_import_negative": {
+      "cases": 11,
+      "passed": 11,
+      "failed": 0
+    },
+    "preview_direct_entrypoint": {
+      "cases": 10,
+      "passed": 10,
+      "failed": 0
+    },
+    "total_python_subprocess": {
+      "cases": 53,
+      "passed": 53,
+      "failed": 0,
+      "log_sha256": "007b728754b8c2beef4a26df2cd400a20255d795b729ab7648ac9f191b3ce554"
+    },
+    "strict_count_php": {
+      "cases": 21,
+      "repeats": 3,
+      "passed": 63,
+      "failed": 0,
+      "log_sha256": "87d3e2428918cc27234c6af1086db3c53d86f51c8cc65d17a15e421e2f5c2186"
+    }
+  },
+  "php_lint_trial": "PASS",
+  "fail_closed_cases": [
+    "legacy COUNT execute false",
+    "legacy COUNT fetch false",
+    "SIF COUNT execute false",
+    "SIF COUNT fetch false",
+    "postflight fiscal registres fetch false",
+    "postflight fiscal queue fetch false",
+    "source invoice/relations/origin execute false",
+    "sanitized UC011 named errors"
+  ],
+  "simulated_writer_only": true,
+  "no_mysql_driver": true,
+  "mysql8": "NOT_EXECUTED",
+  "real_fiscal_import": false,
+  "real_invoice_generated": false,
+  "historic_document_custody": "NOT_VERIFIED",
+  "fiscal_approval": "NOT_VERIFIED",
+  "pr_1410_ledger_migration": "NOT_APPLIED",
+  "merge": false,
+  "deployment": false
+}
