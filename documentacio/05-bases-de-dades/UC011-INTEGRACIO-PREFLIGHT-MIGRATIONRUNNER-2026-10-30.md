@@ -1,3 +1,13 @@
+## Actualització 30/10 — 207 PHP i SQLSTATE en recuperació
+
+La candidata #1432 incorpora ara les dues correccions de #1410 als guards compartits: `DirectTriggerMetadataVisibility` (blob `90138723e70275938db8b43508291ec565868759`) i `HistoricalInvoiceIdentityMigrationRecoveryGuard` (blob `25ae8a19f36464bda91b9a0d252a5ffb917fd5ce`). Ambdues exigeixen `SQLSTATE='00000'` després de llegir metadades, prevenint falsos positius amb PDO silenciós. Es conserven els mateixos SQL i el mateix MigrationRunner.
+
+**Actual HEAD:** #1410 `0f7e10a99743b27567215b4638c6c358f2211268`; #1432 `ca48380b3df36713baac7a0ee0578b9c53030c6c`, merge real dos pares, **0 behind, set fitxers de diff, DRAFT**. En la prova negativa del guard de recuperació, el codi antic feia **52 PASS/1 FAIL** i el nou passa el mateix cas. La suite completa integrada de recuperació dona **56/56 PASS** (quatre escenaris afegits de SQLSTATE); la de triggers **13/13 PASS**. Amb les altres tres suites, total **207/207 PHP local** sobre blobs Git verificats, sense connexió a MySQL.
+
+La branca #1410 adapta quatre fixtures antigues per a `errorCode()`; **les suites UC010 no s'han executat íntegrament**. **NO-GO:** tests físics MySQL8 de DDL/claims/replay, destí actual, custòdia i revisió fiscal. [Dossier 45](../../04-casos-us/UC-011/45-sqlstate-recuperacio-claims-i-207-php-2026-10-30.md) · [rebut JSON](../05-proves-i-evidencies/UC-011/2026-10-30-php-207-recovery-sqlstate-evidence.json).
+
+---
+
 > **ESTAT VIGENT 30/10 — C26:** la PR #1432 incorpora **per merge amb dos pares** la branca de #1410 fins a `b97fea8cb561e1a74b7428770bc5e2fd6435fb1e`, commit [`4344aa4ddc9cb465a436e6159c4afd1c881d2de1`](https://github.com/orgmeriemprismacat-del/verifactu/commit/4344aa4ddc9cb465a436e6159c4afd1c881d2de1). GitHub informa zero commits de retard, `mergeable=true`, **DRAFT**, no fusionada a `main`. Els set fitxers funcionals propis de la PR continuen els únics del diff amb C26. **C24/C25/C26 estan INTEGRATS al codi**, però no executats a MySQL ni al hosting; les notes històriques que diuen que la base és C23 estan **SUPERADES per aquest apartat**.
 
 > **C25 de l'owner estructural, 30/10/2026:** #1410 ha avançat a C25 (`03d523a7705efe3dc6fbd2ac709fa2dcb978ac29`): transport del read-model UC-011 compatible amb els sis DNI observats, **sense normalitzar-los** ni autoritzar dades/fiscalitat. #1432 continua basada en C23 i no conté encara C24/C25. El preflight owner/integració incorpora nous `CAST(... AS BINARY)` per estats/canals/enum fiscals; 15 SQL i readiness idèntics, 49/50 casos fake-PDO definits però NO executats; MySQL8 NO-GO. [Dossier owner 42](../../04-casos-us/UC-011/42-estats-fiscals-literals-i-handoff-c25-2026-10-30.md).
