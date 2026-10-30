@@ -65,7 +65,8 @@ function identityFixture(bool $present=false, int $missing=0): array
             'CREATE_OPTIONS'=>'','TABLE_COMMENT'=>'']],
         'blocking'=>0,'literal_mismatch'=>0,'claim_mismatch'=>0,
         'grants'=>[['GRANT_SCOPE'=>'GLOBAL','TABLE_NAME'=>null]],'partial_revokes'=>0,
-        'fail_prepare'=>null,'fail_execute'=>null,'fail_query'=>null,'count_override'=>null];
+        'fail_prepare'=>null,'fail_execute'=>null,'fail_query'=>null,'count_override'=>null,
+        'r_missing'=>0,'r_inconsistent'=>0,'line_mismatch'=>0,'read_sqlstate'=>'00000'];
 }
 
 final class IdentityStatement extends PDOStatement
@@ -81,6 +82,7 @@ final class IdentityStatement extends PDOStatement
     }
     public function fetchAll(int $mode=PDO::FETCH_DEFAULT, mixed ...$args): array { return $this->rows; }
     public function fetchColumn(int $column=0): mixed { return $this->scalar; }
+    public function errorCode(): ?string { return $this->db->fixture['read_sqlstate']; }
 }
 
 final class IdentityPdo extends PDO
@@ -121,6 +123,15 @@ final class IdentityPdo extends PDO
         if (str_contains($sql,'information_schema.TABLE_CONSTRAINTS')) return [
             str_contains($sql,'CONSTRAINT_NAME IN')?$f['collisions']:$f['constraints'],null];
         if (str_contains($sql,'information_schema.KEY_COLUMN_USAGE')) return [$f['foreign'],null];
+        if (str_starts_with($sql,'SELECT EXISTS')) {
+            $value = match(true) {
+                str_contains($sql, 'rr.MODE_RECTIFICACIO') => $f['r_inconsistent'],
+                str_contains($sql, "AND r.TIPUS_SERIE = 'R'") => $f['r_missing'],
+                str_contains($sql, 'FROM factura_linia l') => $f['line_mismatch'],
+                default => 0,
+            };
+            return [[], $value];
+        }
         if (str_starts_with($sql,'SELECT COUNT(*)')) {
             $count = match(true) {
                 str_contains($sql,'UPPER(TRIM(fr.SOURCE_TYPE))=')=>$f['literal_mismatch'],
@@ -183,6 +194,14 @@ foreach ([false,true] as $present) {
     identityCase('side-effect trigger rejected '.(int)$present,$present,0,
         static function(array &$f):void{$f['triggers']=[['TRIGGER_NAME'=>'unexpected']];},'target has a trigger');
 }
+foreach (['r_missing'=>'R without original',
+          'r_inconsistent'=>'R original/fiscal lineage invalid',
+          'line_mismatch'=>'historical line source orphan'] as $key=>$label) {
+    identityCase($label.' fail-closed',false,0,
+        static function(array &$f)use($key):void { $f[$key] = 1; },'blocking groups');
+}
+identityCase('coverage SQLSTATE failure cannot prove clean claims',false,0,
+    static function(array &$f):void{$f['read_sqlstate']='HY000';},'UC011_COVERAGE_SQL_READ_FAILED');
 identityCase('same source key different identity stays review',true,1,
     static function(array &$f):void{$f['claim_mismatch']=1;},'without overwrite');
 identityCase('absent table schema constraint collision rejected',false,0,
