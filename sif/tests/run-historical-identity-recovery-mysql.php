@@ -223,6 +223,34 @@ try{
                 VALUES('cccccccc-bbbb-4ccc-8ddd-eeeeeeeeeeee',
                 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee','revisio','MODE_INVALID')");
         },'blocking groups');
+    // Collation-equal UUIDs must never satisfy reviewed R lineage without
+    // literal, byte-exact identity. MySQL8 lab only, no real invoice import.
+    foreach ([
+        'R rectifier UUID differs only by case' => [
+            'CCCCCCCC-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+            'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+        ],
+        'R original UUID differs only by case' => [
+            'cccccccc-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+            'AAAAAAAA-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+        ],
+    ] as $caseName => [$rrUuid, $originalUuid]) {
+        identityCase($caseName, static function(PDO $db) use ($rrUuid, $originalUuid): void {
+            identityExec($db,"INSERT INTO factura(UUID_FACTURA,IDEMPOTENCY_KEY,ESTAT_FACTURA,SOURCE_CHANNEL,
+                ESTAT_AEAT,TIPUS_SERIE,TIPUS_FACTURA)
+                VALUES('cccccccc-bbbb-4ccc-8ddd-eeeeeeeeeeee','r-key','HISTORICAL','MIGRACIO',
+                'NO_VERIFACTU','R','R4')");
+            identityExec($db,"INSERT INTO fact_rels VALUES
+                (44,'cccccccc-bbbb-4ccc-8ddd-eeeeeeeeeeee','HISTORIC_WEB_FACTURES',104,'HISTORIC_LINK')");
+            $insert = $db->prepare("INSERT INTO factura_rectificacio(
+                UUID_FACTURA_RECTIFICATIVA,UUID_FACTURA_RECTIFICADA,MOTIU,MODE_RECTIFICACIO)
+                VALUES(?,?,'revisio','DIFERENCIES')");
+            if (!$insert instanceof PDOStatement
+                || $insert->execute([$rrUuid, $originalUuid]) !== true) {
+                throw new RuntimeException('Could not stage synthetic R UUID fixture');
+            }
+        }, 'blocking groups');
+    }
     identityCase('canonical CREATE incompatible parent collation rejected',static function(PDO$db):void{
         identityExec($db,'ALTER TABLE factura MODIFY UUID_FACTURA CHAR(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL');
     },'source identity column');
