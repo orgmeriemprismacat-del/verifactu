@@ -42,13 +42,17 @@ L'entorn `sif_test` és exclusiu del SIF. Les BDs locals com `sif_legacy_test` i
 - PRE: `web-pre.prisma.cat` (BD `web_pre`) → `pay-pre.prisma.cat` (BD `sif_pre`).
 - PROD: `prisma.cat` (BD `gestio`) → `pay.prisma.cat` (BD `factures`).
 
-### INTRANET
+### INTRANET — domini compartit, instal·lacions separades (confirmat 30/10/2026)
 
-- DEV: BD `intra_dev` → PAY-DEV, BD `sif_dev`.
-- PRE: BD `intra_pre` → PAY-PRE, BD `sif_pre`.
-- PROD: BD `intranet_prisma` → PAY-PROD, BD `factures`.
+| Entorn | URL base real de la intranet | BD INTRA | Enllaç SIF |
+| --- | --- | --- | --- |
+| DEV | `https://intranet-pre.prisma.cat/intranet-dev/` | `intra_dev` | PAY-DEV, `sif_dev` |
+| PRE | `https://intranet-pre.prisma.cat/intranet-pre/` | `intra_pre` | PAY-PRE, `sif_pre` |
+| PROD | `https://intranet.prisma.cat/` | `intranet_prisma` | PAY-PROD, `factures` |
 
-La documentació prèvia descriu `intranet-pre.prisma.cat` amb selecció de rol DEV/PRE. Això és una **ruta/selecció funcional** i no determina automàticament quina de les BDs `intra_dev` o `intra_pre` obre el servidor: aquesta correspondència s'ha de verificar per configuració real abans de fer E2E o desplegar. La resolució de l'endpoint SIF s'ha de fer al servidor, mai a partir d'un valor lliure aportat pel navegador.
+**No existeix `intranet-dev.prisma.cat`.** El codi SIF de UC-008/010 ara valida host i *path de desplegament* exactes: el mateix origen PRE no autoritza a DEV a entrar al prefix de PRE. Els assets i endpoints de la pantalla `sif-verifactu.php` són relatius a la seva carpeta d'intranet.
+
+La separació real de cookies/sessions, credencials i destí de base de dades a cada instal·lació s'ha de contrastar al hosting abans de fer E2E. La resolució del SIF continua sent autoritativa del servidor i no deriva l'entorn del navegador ni del rol escollit. [Decisió](../../00-control/01-governanca/DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01.md).
 
 **Font detallada i estat d'inventari:** [Catàleg de BD i esquema](../../documentacio/05-bases-de-dades/CATALEG-DEV-TEST-PRE-2026-10-10.md).
 

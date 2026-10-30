@@ -57,6 +57,9 @@ on:
       - "sif/tests/run-uc010-channel-pure.php"
       - "sif/tests/uc010-version-panel-recovery.test.cjs"
       - "sif/src/Http/IncidentIntranetUrl.php"
+      - "sif/tests/Unit/IncidentIntranetUrlTest.php"
+      - "sif/tests/run-uc008-panel-mutations.cjs"
+      - "sif/tests/browser/incident-panel.cjs"
       - "intranet/sif-verifactu.php"
       - "intranet/js/sif-verifactu.js"
       - "intranet/ajax/sif/sifPanelLaunch.php"
@@ -124,6 +127,9 @@ on:
       - "sif/tests/run-uc010-channel-pure.php"
       - "sif/tests/uc010-version-panel-recovery.test.cjs"
       - "sif/src/Http/IncidentIntranetUrl.php"
+      - "sif/tests/Unit/IncidentIntranetUrlTest.php"
+      - "sif/tests/run-uc008-panel-mutations.cjs"
+      - "sif/tests/browser/incident-panel.cjs"
       - "intranet/sif-verifactu.php"
       - "intranet/js/sif-verifactu.js"
       - "intranet/ajax/sif/sifPanelLaunch.php"
@@ -204,6 +210,9 @@ jobs:
 
       - name: Recuperació del panell UC-010 (Node, sense BD)
         run: node --test sif/tests/uc010-version-panel-recovery.test.cjs
+
+      - name: Enllaços UC-008 al prefix de la intranet (Node, sense BD)
+        run: node sif/tests/run-uc008-panel-mutations.cjs
 
       - name: Canal canònic UC-010 (PHP, sense BD)
         run: php sif/tests/run-uc010-channel-pure.php
