@@ -1,3 +1,7 @@
+## 2026-10-30 · DEC-REL-UC090-CODI-INCLOS-2026-10-30-01 — UC-090 inclosa al paquet de codi DEV
+
+**ACORDADA expressament:** la UC-090 deixa d'estar exclosa del paquet PAY/SIF-DEV. La seva font de codi a `main` ja és integrada; el lliurable incorpora 118 classes, 22 endpoints i els 26 SQL privats **sense executar-los**. **SUPERADA** només l'antiga política de packaging d'exclusió. Flags, fiscalitat, dades reals, migracions i desplegament romanen NO-GO fins a proves i autorització separades. [Decisió](DEC-REL-UC090-CODI-INCLOS-2026-10-30-01.md).
+
 ## 2026-10-29 · DEC-REL-THREE-CHANNEL-DISCOUNTS-2026-10-29-01 — tres paquets DEV i validació de descomptes a Intranet
 
 **ACORDADA:** WEB, SIF i INTRA són tres lliurables separats; la validació UC019/UC116/UC020b s'inclou en la primera prova de compra. No esperar tota l'Intranet. [Decisió](DEC-REL-THREE-CHANNEL-DISCOUNTS-2026-10-29-01.md) · [Procediment i NO-GO](../../documentacio/07-operacio-i-desplegaments/PAQUET-INTRA-DEV-VALIDACIO-DESCOMPTES-2026-10-29.md). No FTP, DDL, secrets, pagaments, SMTP o AEAT.
