@@ -39,14 +39,15 @@ $manifest=['contract'=>'UC011-HISTORY-EXPORTS-V1','sha256'=>$sha,
     'gestio_source_sha256'=>str_repeat('a',64),'sif_source_sha256'=>str_repeat('b',64)];
 file_put_contents($src.'/manifest.json',json_encode($manifest,JSON_THROW_ON_ERROR));
 $runner=dirname(__DIR__).'/scripts/rebuild-uc011-student-economic-history.php';
-$invoke=static function(array $override=[],bool $secret=true)use($src,$root,$runner):array{
+$invoke=static function(array $override=[],bool|string $secret=true)use($src,$root,$runner):array{
     $args=['--inscriptions='.$src.'/inscriptions.csv','--invoices='.$src.'/invoices.csv',
         '--relations='.$src.'/relations.csv','--payments='.$src.'/payments.csv',
         '--allocations='.$src.'/allocations.csv','--manifest='.$src.'/manifest.json',
         '--batch-size=1'];
     $args=array_merge($args,$override);
     $cmd=array_merge([PHP_BINARY,'-d','memory_limit=512M',$runner],$args);
-    $env=array_merge($_ENV,['UC011_HISTORY_HMAC_KEY'=>$secret?str_repeat('Z',48):'']);
+    $env=array_merge($_ENV,['UC011_HISTORY_HMAC_KEY'=>is_string($secret)
+        ? $secret : ($secret ? str_repeat('Z',48) : '')]);
     $proc=proc_open($cmd,[0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes,null,$env);
     if(!is_resource($proc))throw new RuntimeException('CLI_START_FAILED');
     fclose($pipes[0]);$out=stream_get_contents($pipes[1]);$err=stream_get_contents($pipes[2]);
@@ -421,6 +422,40 @@ try{
                 [$code,$result]=$invoke(['--write-private='.$out]);
                 $assert($code===2&&$result['error_code']==='IMMUTABLE_BATCH_CONFLICT');
             }finally{
+                file_put_contents($manifestPath,$original);
+            }
+        });
+    $test('different-hmac-key-cannot-mix-disjoint-batch-windows',
+        static function()use($invoke,$root,$assert):void {
+            $out=$root.'/hmac-window-boundary';
+            [$firstCode,$first]=$invoke([
+                '--write-private='.$out,'--start-batch=1','--max-batches=1']);
+            $assert($firstCode===0 && ($first['counts']['batches_written']??0)===1);
+            $firstHash=hash_file('sha256',$out.'/batch-000001.jsonl');
+            [$nextCode,$next]=$invoke([
+                '--write-private='.$out,'--start-batch=2','--max-batches=1'],
+                str_repeat('Y',48));
+            $assert($nextCode===2 && ($next['error_code']??null)==='IMMUTABLE_BATCH_CONFLICT');
+            $assert(!file_exists($out.'/batch-000002.jsonl'));
+            $assert(hash_file('sha256',$out.'/batch-000001.jsonl')===$firstHash);
+        });
+    $test('different-source-manifest-cannot-mix-disjoint-batch-windows',
+        static function()use($invoke,$root,$src,$assert):void {
+            $out=$root.'/source-window-boundary';
+            [$firstCode,$first]=$invoke([
+                '--write-private='.$out,'--start-batch=1','--max-batches=1']);
+            $assert($firstCode===0 && ($first['counts']['batches_written']??0)===1);
+            $manifestPath=$src.'/manifest.json';
+            $original=file_get_contents($manifestPath);
+            try {
+                $changed=json_decode($original,true,512,JSON_THROW_ON_ERROR);
+                $changed['sif_source_sha256']=str_repeat('c',64);
+                file_put_contents($manifestPath,json_encode($changed,JSON_THROW_ON_ERROR));
+                [$code,$result]=$invoke([
+                    '--write-private='.$out,'--start-batch=2','--max-batches=1']);
+                $assert($code===2 && ($result['error_code']??null)==='IMMUTABLE_BATCH_CONFLICT');
+                $assert(!file_exists($out.'/batch-000002.manifest.json'));
+            } finally {
                 file_put_contents($manifestPath,$original);
             }
         });
