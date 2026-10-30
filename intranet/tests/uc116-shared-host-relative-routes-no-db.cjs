@@ -29,6 +29,7 @@ const expected=[
 let count=0;
 for(const route of expected){
   assert.ok(route.source.includes(route.literal),route.label+' must use the app-relative URL');
+  count++;
   for(const scenario of scenarios){
     const pageUrl=scenario.base+'uc116-justificants.php';
     const actual=new URL(route.target,pageUrl);
