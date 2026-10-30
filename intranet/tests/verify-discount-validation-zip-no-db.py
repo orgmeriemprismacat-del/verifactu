@@ -113,13 +113,13 @@ def main():
   plan=json.loads(changed["transfer-plan.json"])
   plan["applicationPath"]="/intranet-dev/"
   changed["transfer-plan.json"]=json.dumps(plan).encode()
-  expect(create(root/"wrong-pre-path",changed),False);cases+=1
+  expect(create(root/"old-shared-host-path",changed),False);cases+=1
 
   changed=dict(valid)
   plan=json.loads(changed["transfer-plan.json"])
   plan["targetHost"]="intranet-pre.prisma.cat"
   changed["transfer-plan.json"]=json.dumps(plan).encode()
-  expect(create(root/"imaginary-dev-host",changed),False);cases+=1
+  expect(create(root/"pre-host-in-dev-plan",changed),False);cases+=1
 
   changed=dict(valid)
   plan=json.loads(changed["transfer-plan.json"])
