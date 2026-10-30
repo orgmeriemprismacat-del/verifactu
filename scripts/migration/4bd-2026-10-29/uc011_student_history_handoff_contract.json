@@ -1,0 +1,205 @@
+{
+  "format": "PRISMA_UC011_STUDENT_HISTORY_HANDOFF_CONTRACT_V1",
+  "owner_pr": 870,
+  "owner_ref": "a44e77e602fb504f48c7b53840cecdf40a099a18",
+  "owner_state": "OPEN_DRAFT_UNMERGED_SNAPSHOT",
+  "owner_contract": "UC011-HISTORY-EXPORTS-V1",
+  "owner_reader": "sif/scripts/rebuild-uc011-student-economic-history.php",
+  "owner_sources": {
+    "sif/scripts/rebuild-uc011-student-economic-history.php": {
+      "git_blob": "062c3de00f2bd2ba1e5f7a490e490d5e8ed4f0e1",
+      "sha256": "c9a5c4c66882664f77ca75ec9cc898aeae9e3b61156b2da9f6ec70abbe1ed897"
+    },
+    "sif/src/Service/HistoricalStudentEconomicReconstructor.php": {
+      "git_blob": "485925c91f23a1950329cb011671edbc3479b1f8",
+      "sha256": "1937938eda48981ccd06dd8d35a991e08d806c3a9f3958490b785496c2095f61"
+    },
+    "sif/src/Service/HistoricalStudentHistorySourcePreflight.php": {
+      "git_blob": "9e4a0b9cd2cb136bdca6784432dc10acf4565112",
+      "sha256": "1500d851a7f5015bb360de92d93fea0abd6c1b9db2f5dddf789c2bf89c0f22b4"
+    },
+    "sif/src/Service/HistoricalStudentPrivateBatchPairPublisher.php": {
+      "git_blob": "d4e1fbff151e0eda90a9d065d894b173bf2a2e6d",
+      "sha256": "67111f01674429e04b8c7e51e860c2de5d987e79a5f237b15cd815a74b4014de"
+    },
+    "sif/src/autoload.php": {
+      "git_blob": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "sha256": "12d02df5522a96ab19dfb8ac4a0b30aa06e5fc2092a73122c242cd5f950ba110"
+    },
+    "gestio/database/diagnostics/2026_10_29_uc011_student_history_source_readonly.sql": {
+      "git_blob": "0fa76834182bacfdc94834d4b4b1bf1fea3ffde8",
+      "sha256": "b75ad45d2dfdf8da4c607d6842379f7718ebe3ed02879850847092cb9a9db903"
+    },
+    "sif/database/diagnostics/2026_10_29_uc011_student_history_sif_readonly.sql": {
+      "git_blob": "eeb645d1d965f6e747925f4843930f07d7c55803",
+      "sha256": "3f0f16dd38a765693a7ba315d57147280908e588527c6af8403a7762338ec1b2"
+    },
+    "00-control/01-governanca/EXEC-UC011-HISTORIC-ECONOMIC-2026-10-29-01.md": {
+      "git_blob": "8ad0732b56a08f6ef55793b1ce76df560739acd4",
+      "sha256": "5dd6f3e2742bb64364b815103ef4e0005b23bf3c142dc970023c521a776ea97e"
+    },
+    "documentacio/04-casos-us/UC-011/06-reconstruccio-historic-economic-alumne-2026-10-29.md": {
+      "git_blob": "04d316ab8459582de731e5f6ee9ad2b047fa3398",
+      "sha256": "9074d56beb2ff264ec2f9c4fd37b61ff40d817678dda583b7842216e9b3b4408"
+    }
+  },
+  "projections": {
+    "inscriptions": {
+      "source": "legacy_gestio",
+      "table": "inscripcions",
+      "columns": [
+        "ID",
+        "DNI",
+        "DATA_INSC",
+        "CURS",
+        "ANY",
+        "MES",
+        "TIPUS_INSC",
+        "A_PAGAR",
+        "PAGAMENT",
+        "DATA_PAG",
+        "FRACCIONAT",
+        "FRACCIO",
+        "IDPAG",
+        "FACTURA_RELACIONADA",
+        "DATA_BAIXA"
+      ],
+      "aliases": {
+        "DATA_PAG": "DATA PAG"
+      },
+      "sort_columns": [
+        "DNI",
+        "ID"
+      ],
+      "key": "ID",
+      "max_rows": 400000,
+      "money_columns": [
+        "A_PAGAR",
+        "PAGAMENT"
+      ]
+    },
+    "invoices": {
+      "source": "sif_dev",
+      "table": "factura",
+      "columns": [
+        "UUID_FACTURA",
+        "NUM_VISIBLE",
+        "TOTAL",
+        "ESTAT_FACTURA",
+        "ESTAT_AEAT",
+        "SOURCE_CHANNEL",
+        "DATA_EMISSIO"
+      ],
+      "aliases": {},
+      "sort_columns": [
+        "UUID_FACTURA"
+      ],
+      "key": "UUID_FACTURA",
+      "max_rows": 150000,
+      "money_columns": [
+        "TOTAL"
+      ]
+    },
+    "relations": {
+      "source": "sif_dev",
+      "table": "fact_rels",
+      "columns": [
+        "UUID_FACTURA",
+        "SOURCE_TYPE",
+        "SOURCE_ID",
+        "RELATION_TYPE",
+        "FACTURA_RELACIONADA"
+      ],
+      "aliases": {},
+      "sort_columns": [
+        "UUID_FACTURA",
+        "SOURCE_TYPE",
+        "SOURCE_ID",
+        "ID"
+      ],
+      "key": "ID",
+      "max_rows": 150000,
+      "where_source_type_in": [
+        "INSCRIPCIO",
+        "HISTORIC_WEB_FACTURES"
+      ],
+      "money_columns": []
+    },
+    "payments": {
+      "source": "sif_dev",
+      "table": "payment_transaction",
+      "columns": [
+        "UUID_PAYMENT",
+        "TIPUS_MOVIMENT",
+        "ESTAT",
+        "SOURCE_CHANNEL",
+        "IMPORT",
+        "DATA_MOVIMENT",
+        "IDPAG"
+      ],
+      "aliases": {},
+      "sort_columns": [
+        "UUID_PAYMENT"
+      ],
+      "key": "UUID_PAYMENT",
+      "max_rows": 150000,
+      "money_columns": [
+        "IMPORT"
+      ]
+    },
+    "allocations": {
+      "source": "sif_dev",
+      "table": "payment_allocation",
+      "columns": [
+        "ID",
+        "UUID_PAYMENT",
+        "UUID_FACTURA",
+        "IMPORT_ASSIGNAT",
+        "TIPUS_ASSIGNACIO"
+      ],
+      "aliases": {},
+      "sort_columns": [
+        "ID"
+      ],
+      "key": "ID",
+      "max_rows": 150000,
+      "money_columns": [
+        "IMPORT_ASSIGNAT"
+      ]
+    }
+  },
+  "manifest_fields": [
+    "contract",
+    "gestio_source_sha256",
+    "sif_source_sha256",
+    "sha256"
+  ],
+  "selected_126b_profile_changed": false,
+  "owner_code_adopted_or_invoked": false,
+  "default_source_policy": "Approved original GESTIO and approved original SIF SQL/ZIP pins; an explicit external current-SIF SHA labels only that file, without freshness/server/simultaneity certification.",
+  "csv_null_encoding": "EMPTY_STRING_WITH_DISTINCT_ORIGINAL_NULL_AND_EMPTY_SQL_LITERALS_IN_PRIVATE_JSONL",
+  "money_policy": "Existing Decimal decoder only, finite bounded exact cents; retain already compatible values, strip redundant fractional zeroes or expand a bounded numeric-column exponent only without changing the value. Fractional cents or malformed amounts stay unchanged in REVIEW with no accepted owner manifest. Original SQL literals always remain in private JSONL; no float or rounding.",
+  "date_policy": "Original values retained, including zero and partial dates; no conversion or inferred events.",
+  "sort_policy": "Deterministic PHP strtoupper(trim(DNI)) token bytes and numeric IDs, retaining every original DNI cell. The exact a44 owner SourcePreflight requires globally unique canonical IDs, contiguous subjects and increasing IDs within a subject; non-ASCII/malformed identity remains an INVALID_ID singleton for owner review. No MySQL UPPER/TRIM/collation equivalence is claimed. The two audited DNI observations do not block source transport; identity/material approval stays separate.",
+  "relations_filter_policy": "Exact ASCII protocol tokens only. Potential case/PADSPACE equivalents or non-ASCII are blocked instead of silently excluding a SQL-match row.",
+  "scope": "Private inputs for existing nonauthoritative UC011 economic read-model only; no payer/bank/material proof, fiscal payload, invoice, movement, balance, ledger, cache or DB.",
+  "gates": {
+    "consumer_selected": false,
+    "consumer_executed": false,
+    "ready_for_import": false,
+    "application_allowed": false,
+    "bank_payment_proven": false,
+    "historical_reconciliation_complete": false
+  },
+  "transport_qualification": {
+    "governance": "00-control/01-governanca/EXEC-MIGRACIO-COMPATIBILITAT-TRANSPORT-UC011-2026-10-30-25.md",
+    "owner_ref": "a44e77e602fb504f48c7b53840cecdf40a099a18",
+    "nonblocking_observation_codes": [
+      "DNI_NONASCII_SQL_ORDER_UNQUALIFIED",
+      "DNI_SQL_PHP_TRIM_DIFFERENCE"
+    ],
+    "qualification_scope": "Pure owner SourcePreflight and exact extracted CSV methods/group-token prefix; no owner CLI, HMAC or financial reconstruction. Identity observations remain visible; all other review codes still block the owner source manifest.",
+    "identity_material_or_fiscal_approval": false,
+    "producer_invokes_owner_preflight": false
+  }
+}

@@ -12,7 +12,10 @@ import os
 from pathlib import Path
 import sys
 from collections import Counter
+from datetime import datetime
+import re
 
+import generate_private_commercial_delta as dump
 from generate_private_commercial_delta import dump_rows, sha256, Stop, ZERO_DATE
 from nonfiscal_batch_runner import decode_sql, Stop as ScalarStop
 
@@ -34,6 +37,141 @@ TECHNICAL_FIELDS={
  'recent_titulat':('ID','ID_INSC'),
  'motiu_canvi':('ID','ID_INSC')
 }
+INTRA_ENTITY_FIELDS = {'entitats': ('ID', 'ID_RESP'),
+                       'entitats_resp': ('ID', 'ID_RESP', 'DATAI', 'DATAF')}
+DATETIME_LITERAL = re.compile(r'[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,6})?\Z')
+
+
+def _datetime_literal(value):
+    """A MySQL DATETIME literal, without a timezone or inferred conversion."""
+    if not isinstance(value, str) or not DATETIME_LITERAL.fullmatch(value):
+        raise Stop('INTRA_ENTITY_EXPLICIT_DATETIME_LITERAL_REQUIRED')
+    try:
+        result = datetime.fromisoformat(value)
+    except ValueError:
+        raise Stop('INTRA_ENTITY_INVALID_DATETIME_LITERAL') from None
+    if result.year < 1000:
+        raise Stop('INTRA_ENTITY_INVALID_DATETIME_LITERAL')
+    return result
+
+
+def intra_entity_temporal_diagnostics(path, as_of_literal):
+    """Aggregate the existing UC023 reader candidates, without repairing history.
+
+    ID_RESP identifies a group of preserved versions, not a unique physical row.
+    Both interval endpoints are inclusive, exactly as the canonical reader.
+    Invalid windows leave full-population counts unqualified (None); qualified
+    subsets are named separately and cannot silently turn unknown data into 0.
+    """
+    as_of = _datetime_literal(as_of_literal)
+    before = sha256(path)
+    directory = Path(__file__).resolve().parent
+    code = [Path(__file__), *[directory / name for name in
+        ('generate_private_commercial_delta.py', 'nonfiscal_batch_runner.py',
+         'private_io.py', 'sif_snapshot.py')]]
+    implementation = {item.name: sha256(item) for item in code}
+    rows = {name: [] for name in INTRA_ENTITY_FIELDS}
+    for table, row in dump.checked_dump_rows(path, set(INTRA_ENTITY_FIELDS), INTRA_ENTITY_FIELDS):
+        rows[table].append({field: row[field] for field in INTRA_ENTITY_FIELDS[table]})
+    entities = unique_id(rows['entitats'], 'ID', 'entitats')
+    versions = unique_id(rows['entitats_resp'], 'ID', 'entitats_resp')
+    counts = Counter({name: 0 for name in (
+        'entity_rows', 'responsible_version_rows', 'responsible_group_values',
+        'multiversion_group_values', 'entity_group_id_review_rows',
+        'responsible_group_id_review_rows', 'invalid_window_rows', 'reversed_window_rows',
+        'unqualified_window_group_values', 'entity_missing_group_rows',
+        'entity_unqualified_window_rows')})
+    groups, invalid_groups = {}, set()
+
+    def group_id(raw):
+        try:
+            value = positive_id(raw, 'entity_temporal.ID_RESP', nullable=True)
+        except Stop:
+            return None
+        return value if value is not None and 0 < value <= 2**31 - 1 else None
+
+    for row in versions.values():
+        counts['responsible_version_rows'] += 1
+        group = group_id(row['ID_RESP'])
+        if group is None:
+            counts['responsible_group_id_review_rows'] += 1
+        else:
+            groups.setdefault(group, [])
+        try:
+            start = _datetime_literal(decode_sql(row['DATAI']))
+            raw_end = decode_sql(row['DATAF'])
+            end = None if raw_end is None else _datetime_literal(raw_end)
+        except (Stop, ScalarStop):
+            counts['invalid_window_rows'] += 1
+            if group is not None:
+                invalid_groups.add(group)
+            continue
+        if end is not None and end < start:
+            counts['reversed_window_rows'] += 1
+            if group is not None:
+                invalid_groups.add(group)
+            continue
+        if group is not None:
+            groups[group].append((start, end))
+    group_versions = Counter(group_id(row['ID_RESP']) for row in versions.values())
+    counts['responsible_group_values'] = len(groups)
+    counts['multiversion_group_values'] = sum(n > 1 for group, n in group_versions.items() if group is not None)
+    counts['unqualified_window_group_values'] = len(invalid_groups)
+    qualified = {'entity_no_active_candidate_rows': 0, 'entity_one_active_candidate_rows': 0,
+                 'entity_multiple_active_candidate_rows': 0}
+    for row in entities.values():
+        counts['entity_rows'] += 1
+        group = group_id(row['ID_RESP'])
+        if group is None:
+            counts['entity_group_id_review_rows'] += 1
+            continue
+        if group not in groups:
+            counts['entity_missing_group_rows'] += 1
+        if group in invalid_groups:
+            counts['entity_unqualified_window_rows'] += 1
+            continue
+        active = sum(start <= as_of and (end is None or end >= as_of)
+                     for start, end in groups.get(group, []))
+        label = 'no' if active == 0 else 'one' if active == 1 else 'multiple'
+        qualified['entity_' + label + '_active_candidate_rows'] += 1
+    entity_complete = not (counts['entity_group_id_review_rows'] or counts['responsible_group_id_review_rows'] or
+                           counts['entity_unqualified_window_rows'])
+    full = dict(counts)
+    full.update({name: value if entity_complete else None for name, value in qualified.items()})
+    pairs = {'strict_overlap_pairs': 0, 'inclusive_boundary_touch_pairs': 0}
+    for intervals in groups.values():
+        for position, (start, end) in enumerate(intervals):
+            for other_start, other_end in intervals[position + 1:]:
+                low, high = max(start, other_start), min(end or datetime.max, other_end or datetime.max)
+                if low < high:
+                    pairs['strict_overlap_pairs'] += 1
+                elif low == high:
+                    pairs['inclusive_boundary_touch_pairs'] += 1
+    interval_complete = not (counts['invalid_window_rows'] or counts['reversed_window_rows'] or
+                             counts['responsible_group_id_review_rows'])
+    full.update({name: value if interval_complete else None for name, value in pairs.items()})
+    after = sha256(path)
+    if after != before:
+        raise Stop('INTRA_ENTITY_INPUT_CHANGED_DURING_DIAGNOSTIC')
+    if any(sha256(item) != implementation[item.name] for item in code):
+        raise Stop('INTRA_ENTITY_IMPLEMENTATION_CHANGED_DURING_DIAGNOSTIC')
+    anomalies = ('entity_group_id_review_rows', 'responsible_group_id_review_rows',
+                 'invalid_window_rows', 'reversed_window_rows', 'entity_missing_group_rows',
+                 'entity_unqualified_window_rows', 'entity_no_active_candidate_rows',
+                 'entity_multiple_active_candidate_rows', 'strict_overlap_pairs',
+                 'inclusive_boundary_touch_pairs')
+    return {'format': 'PRISMA_INTRA_ENTITY_TEMPORAL_CANDIDATES_V1',
+        'classification': 'PHP_REFERENCE_DIAGNOSTIC_NOT_PHYSICAL_FK',
+        'reference_evidence_id': 'billing_entity_temporal_responsible',
+        'as_of_literal': as_of_literal, 'timezone_authority': 'NOT_ASSERTED_DATETIME_LITERAL_COMPARISON',
+        'interval_endpoints': 'INCLUSIVE', 'source_sha256_before': before, 'source_sha256_after': after,
+        'implementation_sha256': implementation, 'counts': full,
+        'qualified_entity_active_candidate_counts': qualified,
+        'qualified_interval_pair_counts': pairs,
+        'entity_active_counts_complete': entity_complete, 'interval_pair_counts_complete': interval_complete,
+        'anomalies_observed': any(full.get(name) for name in anomalies) or not (entity_complete and interval_complete),
+        'review_required': True, 'history_writes_allowed': False, 'fiscal_entitlement_inferred': False,
+        'contains_personal_data': False, 'no_database_connection': True}
 def only_technical(table,row):
     # Never retain names, DNI, addresses, passwords or payment details.
     return {col:row.get(col) for col in TECHNICAL_FIELDS[table]}

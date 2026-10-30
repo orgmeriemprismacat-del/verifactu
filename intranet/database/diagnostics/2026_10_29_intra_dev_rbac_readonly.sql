@@ -22,6 +22,8 @@ UNION ALL SELECT 'notificacions_usuaris', COUNT(*) FROM intra_dev.notificacions_
 
 -- Role strings in legacy PHP are literal '|' separated tokens. Do not
 -- silently canonicalize unknown roles or grant additional permissions.
+-- Repeated known tokens are REVIEW, as in the canonical Python owner tool.
+-- Malformed/unknown tokens keep their own classification even when repeated.
 WITH RECURSIVE numbers(n) AS (
   SELECT 1 UNION ALL SELECT n+1 FROM numbers WHERE n < 51
 ), role_fields AS (
@@ -35,18 +37,27 @@ WITH RECURSIVE numbers(n) AS (
   SELECT rf.origin, rf.source_id,
          SUBSTRING_INDEX(SUBSTRING_INDEX(rf.role_list, '|', numbers.n), '|', -1) AS role_token
   FROM role_fields rf
-  JOIN numbers ON rf.role_list <> ''
+  JOIN numbers ON CHAR_LENGTH(rf.role_list) > 0
     AND numbers.n <= 1 + CHAR_LENGTH(rf.role_list)
                            - CHAR_LENGTH(REPLACE(rf.role_list, '|', ''))
+), token_counts AS (
+  -- Preserve literal tokens: PAD SPACE collation must not merge '1' and '1 '.
+  -- MIN keeps a textual value for REGEXP; each binary group is byte-identical.
+  SELECT origin, source_id, MIN(role_token) AS role_token, COUNT(*) AS occurrences
+  FROM tokens GROUP BY origin, source_id, CAST(role_token AS BINARY)
 ), classified AS (
-  SELECT t.origin, t.source_id, t.role_token,
-    CASE WHEN NOT REGEXP_LIKE(t.role_token, '^(0|[1-9][0-9]{0,9})$', 'c') THEN 'INVALID_TOKEN'
+  SELECT t.origin, t.source_id, t.role_token, t.occurrences,
+    CASE WHEN NOT REGEXP_LIKE(t.role_token, '^(0|[1-9][0-9]{0,9})$', 'c')
+               OR REGEXP_LIKE(t.role_token, '[^0-9]', 'c') THEN 'INVALID_TOKEN'
          WHEN r.ID IS NULL THEN 'UNKNOWN_ROLE_ID'
+         WHEN t.occurrences > 1 THEN 'REPEATED_TOKEN'
          ELSE 'VALID' END AS token_status
-  FROM tokens t LEFT JOIN intra_dev.rols r ON r.ID = CAST(t.role_token AS UNSIGNED)
+  FROM token_counts t LEFT JOIN intra_dev.rols r ON r.ID = CAST(t.role_token AS UNSIGNED)
 )
-SELECT origin, token_status, COUNT(*) AS token_count,
-       COUNT(DISTINCT source_id) AS affected_resources
+SELECT origin, token_status, SUM(occurrences) AS token_count,
+       COUNT(DISTINCT source_id) AS affected_resources,
+       SUM(CASE WHEN token_status='REPEATED_TOKEN' THEN occurrences-1 ELSE 0 END)
+         AS repeated_extra_tokens
 FROM classified GROUP BY origin, token_status ORDER BY origin, token_status;
 
 SELECT COUNT(*) AS duplicated_login_groups FROM (

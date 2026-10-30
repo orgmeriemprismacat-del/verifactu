@@ -3894,3 +3894,28 @@ SQL a BD reals, seed, grant, efecte fiscal, desplegament o merge.
 runner existents; desconegut no és0/absència. Conserva148SQL, històrics i
 separació del claim tècnic UC011 respecte l'importador. Cap autoritat
 funcional nova, reparació de dades, ampliació dels DROP, SQL real o activació.
+
+## 2026-10-30 · EXEC-MIGRACIO-CONTRACTES-HISTORICS-I-POSTFLIGHT-INTRA-2026-10-30-24
+
+[Continuació tècnica: referències temporals INTRA, postflight de permisos i contractes històrics existents](EXEC-MIGRACIO-CONTRACTES-HISTORICS-I-POSTFLIGHT-INTRA-2026-10-30-24.md).
+«Continua» després de 0695418. Reutilitza ETL, lectors i reconciliadors;
+els cinc CSV UC011 són un contracte separat, no un writer o perfil adoptat.
+No inventa història de responsables/regals, grants o consentiments UC125.
+Conserva 148 SQL, ledger i fronteres fiscals; cap SQL real, activació o merge.
+
+## 2026-10-30 · EXEC-MIGRACIO-COMPATIBILITAT-TRANSPORT-UC011-2026-10-30-25
+
+[Continuació tècnica: compatibilitat del transport dels cinc CSV amb el lector UC011 existent](EXEC-MIGRACIO-COMPATIBILITAT-TRANSPORT-UC011-2026-10-30-25.md).
+«Continua» després de fdf9a418. Separa observacions d'identitat de bloquejos
+del transport, acreditat amb el parser pur propietari. Supera només el
+bloqueig C24 per cinc DNI no ASCII i un trim; no corregeix valors ni aprova
+identitats, importacions o fiscalitat. Mateix exportador, 148 SQL i ledger;
+perfil 126b intacte. Cap SQL real, activació, desplegament o merge.
+
+## 2026-10-30 · EXEC-MIGRACIO-PREPARACIO-UC011-UNIFICADA-2026-10-30-26
+
+[Continuació tècnica: compondre els cinc CSV UC011 dins el preparador offline existent](EXEC-MIGRACIO-PREPARACIO-UC011-UNIFICADA-2026-10-30-26.md).
+«Continua» després de 03d523a7. Reutilitza el productor C25 sense canvis i
+conserva els contractes separats d’identitat/material/transport. Supera només
+la necessitat d’una altra comanda per als originals; cap lector/writer nou,
+canvi de perfil UC011, aprovació de dades, SQL real, activació o merge.
