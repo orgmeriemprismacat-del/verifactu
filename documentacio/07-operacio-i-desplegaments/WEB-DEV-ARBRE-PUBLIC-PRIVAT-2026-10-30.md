@@ -1,7 +1,8 @@
 # WEB-DEV · Classificació física de la WEB abans del primer desplegament
 
 **Data:** 30/10/2026  
-**Estat:** PROPOSTA / PENDENT VALIDACIÓ D'ARQUITECTURA / NO-GO de desplegament.  
+**Estat:** ARQUITECTURA ACORDADA / IMPLEMENTACIÓ PARCIAL EN BRANCA / NO-GO de desplegament.  
+**Decisió:** [DEC-WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30-01](../../00-control/01-governanca/DEC-WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30-01.md).  
 **Issue propietària:** [#1437](https://github.com/orgmeriemprismacat-del/verifactu/issues/1437).  
 **Nomenclatura `Uc*` diferida:** [#1438](https://github.com/orgmeriemprismacat-del/verifactu/issues/1438).  
 **Orígens revisats:** `main/web/`, `web/.htaccess`, `sif/scripts/build-pay-dev-overlay.cjs` i manifest `sif/config/pay-domain-deployment.json`.
@@ -10,12 +11,12 @@ La responsable **ja disposa de la còpia Git local** i fa `git pull` per actuali
 
 ## Proposta d'arbre per al vhost WEB-DEV
 
-> `htdocs/public/` serà DocumentRoot exclusivament si Comvive confirma la configuració física i les proves de rutes/seguretat passen. El codi actual i el builder encara publiquen els fitxers WEB directament a `web-dev/htdocs/`. Aquesta taula **no** autoritza traslladar fitxers manualment ni canviar ara el vhost.
+> **Decisió aprovada:** el DocumentRoot WEB-DEV serà `htdocs/public/` i Dompdf es desplegarà a `htdocs/vendor/dompdf/` sense `regal/`. L'efectivitat del DocumentRoot al hosting i el canvi físic continuen pendents fins que el runtime i el builder s'hagin adaptat i provat. El codi legacy i el builder actual encara publiquen WEB directament a `web-dev/htdocs/`. **No** moure fitxers ni canviar el vhost abans de completar la migració.
 
 ```text
 web-dev/htdocs/
 ├── public/                      # DocumentRoot futur, pendent
-│   ├── .htaccess                 # ADAPTAR les regles vigents, no copiar-les a cegues
+│   ├── .htaccess                 # Candidata versionada a web/public/.htaccess; requereix proves
 │   ├── index.php
 │   ├── pagina*.php               # Entrada HTTP, amb autorització/rutes revisades
 │   ├── resposta*.php             # Entrada HTTP, validació d'origen/metode
@@ -32,7 +33,7 @@ web-dev/htdocs/
 │   └── templates/               # Parcials de PHP/vistes; revisar recursos
 ├── vendor/
 │   ├── phpmailer/               # WEB; separat del PHPMailer de PAY/SIF
-│   └── regal/dompdf/            # autoload.inc.php + vendor/ intern intacte
+│   └── dompdf/                  # autoload.inc.php + vendor/ intern intacte
 ├── scripts/                     # Només CLI/diagnòstics aprovats i estrictament privats
 └── private/
     └── config/                  # Secrets WEB-DEV (fora de Git i del DocumentRoot)
@@ -44,7 +45,7 @@ web-dev/htdocs/
 |---|---|---|
 | `inc/` | `htdocs/app/inc/` | Classes PHP i `inc/uc087/`; **no** són destinacions HTTP. Revisar tots els `require/include` i els cridadors de PHP públic/CLI |
 | `errors/` | `htdocs/public/errors/` només per a `404.html` si s'usa | Conté només `404.html`. La `.htaccess` actual fa `ErrorDocument 404 /pagina.php`; no canviar-la per la pàgina estàtica sense revisar el comportament |
-| `regal/` (no `regak/`) | `htdocs/vendor/regal/dompdf/` per al subarbre `dompdf/` | Conté `autoload.inc.php` i `vendor/` amb Dompdf, Composer, masterminds i sabberworm. No publicar el PDF renderer com a asset |
+| `regal/` (no `regak/`) | `htdocs/vendor/dompdf/` per al subarbre `dompdf/` | Conté `autoload.inc.php` i `vendor/` amb Dompdf, Composer, masterminds i sabberworm. No publicar el PDF renderer com a asset |
 | `tools/` | **No desplegar** | Només codi de preparació/auditoria i probes UC108 PHP per operador, no HTTP |
 | `config/` | **No desplegar** | Tres JSON de decisions/diagnòstics de rutes i compatibilitat, no un fitxer runtime amb passwords. Els secrets reals WEB van a `htdocs/private/config/` o al mecanisme privat aprovat, mai a `web/config/` |
 | `checkout-support/` | `htdocs/app/checkout-support/` | Conté `PayPackEditionSummary.php`; dependència PHP de checkout, no endpoint públic |
@@ -64,22 +65,29 @@ No són necessàriament provisionals ni exposables. Exemples reals: `inc/Uc107Co
 5. **Builder/manifest:** `sif/scripts/build-pay-dev-overlay.cjs` actualment empra `web-dev/htdocs/<fitxer>`; si s'aprova aquest arbre cal canviar la projecció, el manifest i els verificadors, sense alterar el checkout privat PAY.
 6. **Host físic:** confirmar la ruta i el DocumentRoot efectius de `web-dev.prisma.cat` abans de modificar vhost ni transferir amb FileZilla. Mai aplicar aquests canvis a WEB-PRE o WWW sense proves independents.
 
+
+### `.htaccess` de DocumentRoot en branca
+
+El fitxer nou `web/public/.htaccess` es basa en `web/.htaccess` de `main` i corregeix dues directives `ErrorDocument 404` contradictòries (conserva `/pagina.php`, que era l'última directiva i la semàntica efectiva). Manté les redireccions condicionades cap a PAY per entorn, les rutes `/regal/*`, i la denegació per IP original amb sintaxi Apache 2.4 `Require not ip`. Afegeix un bloqueig preventiu d'accés directe a `app/`, `inc/`, `vendor/`, `checkout-support/`, `scripts/`, `tools/` i `regal/dompdf/` en cas de pujada accidental. **Només és un candidat de codi**: s'ha de contrastar amb Apache real i la configuració de Comvive abans de publicar-lo.
+
+L'antic `web/.htaccess` queda intacte; els builders actuals encara no recullen `web/public/.htaccess`. No activar el nou DocumentRoot fins a substituir les regles i les dependències en una release validada.
+
 ## Proves preparades, no desplegament
 
 - Planificador de només lectura: `node web/tools/audit-public-private-layout.cjs`
 - Inventari detallat JSON: `node web/tools/audit-public-private-layout.cjs --json`
 - Regressions sense BD: `node web/tests/audit-public-private-layout-no-db.cjs`
 
-El planificador proposa destins per a les classes i carpetes conegudes, marca les entrades HTTP com a **REVIEW REQUIRED**, mai mou fitxers, ni crea carpetes, ni genera ZIP, ni obre MySQL, ni fa FTP. Els resultats sempre porten `decisionApproved=false`, `deploymentAuthorized=false` i `runtimePathsAdapted=false`. Els tests en aquesta PR **s'han escrit però encara no s'ha aportat evidència d'execució Node sobre el checkout complet**.
+El planificador proposa destins per a les classes i carpetes conegudes, marca les entrades HTTP com a **REVIEW REQUIRED**, mai mou fitxers, ni crea carpetes, ni genera ZIP, ni obre MySQL, ni fa FTP. Els resultats porten `decisionApproved=true` (decisió aprovada), però **`deploymentAuthorized=false` i `runtimePathsAdapted=false`** fins a finalitzar els canvis i superar les proves. Els tests en aquesta PR **s'han escrit però encara no s'ha aportat evidència d'execució Node sobre el checkout complet**.
 
 ## Criteris de continuació
 
 - [ ] Executar inventari i suite local en un checkout net de la branca, arxivar-ne resultat i SHA.
 - [ ] Inventariar els cridadors reals de les sis carpetes, `legacy-root/`, `templates/`, HTTP/AJAX i assets.
-- [ ] Aprovar formalment o descartar el nou DocumentRoot físic. Registrar la decisió al registre canònic abans de l'adaptació.
+- [x] Aprovar el nou DocumentRoot físic i el destí de Dompdf. Decisió registrada en aquesta branca; pendent d'integrar a `main` amb revisió.
 - [ ] Implementar la reubicació **en una altra fase d'aquesta mateixa branca o en PR coordinades**, amb adaptació de PHP/Apache/builder. Cap renomenat UC innecessari.
 - [ ] Provar el `web-dev/htdocs/public/` generat, dependències, PHP `-l`, JS, regressions Apache/HTTP, preflight WEB-DEV, idempotència i WEB→PAY.
 - [ ] Reconciliar #688, #720, #1409 i #1426; distingir codi complet, proves locals, verificació al hosting, desplegament i activació.
 - [ ] Només després d'una autorització de DEV fer FTPS controlat, sense sobreescriure secrets, SQL, flags, SMTP, Redsys o AEAT.
 
-**NO-GO:** aquesta documentació és una proposta i **no** una ordre de canvi de DocumentRoot ni autorització d'executar `mv`, `git rm`, scripts de migració, DDL o reconfiguració Apache.
+**NO-GO de desplegament:** l'arquitectura està aprovada, però aquest document **no** és una ordre de canvi immediat del vhost ni autorització d'executar `mv`, `git rm`, scripts de migració, DDL, FTP o reconfiguració Apache fins que el paquet complet sigui verificat.
