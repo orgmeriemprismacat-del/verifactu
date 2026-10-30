@@ -16,6 +16,10 @@
     const activeMutations = new WeakSet();
     const pendingPayloads = new WeakMap();
     const confirmedWithoutRefresh = new WeakSet();
+    // A confirmed declaration may be unlocked only after its exact record
+    // is visible in a fresh read of the same version, not another version.
+    const confirmedDeclarationState = new WeakMap();
+    let lastViewedDeclarationId = null;
     let runtimeRequest = 0;
     let listRequest = 0;
     let refreshRequest = 0;
@@ -145,6 +149,12 @@
                 showAlert(message, 'success');
             } catch (_) {
                 confirmedWithoutRefresh.add(form);
+                if (payload.action === 'attach_declaration') {
+                    confirmedDeclarationState.set(form, {
+                        version: payload.uuid_version,
+                        declarationId: result.declaration.UUID_DECLARATION
+                    });
+                }
                 showAlert(message + ' La consulta posterior no s’ha pogut actualitzar; revisa l’estat abans de continuar.', 'success');
             }
         } catch (error) {
@@ -249,6 +259,7 @@
         const request = ++detailRequest;
         invalidatePreflight();
         currentVersion = null;
+        lastViewedDeclarationId = null;
         detail.classList.add('hidden');
         document.getElementById('detail-uuid').textContent = '';
         document.getElementById('detail-code').textContent = '';
@@ -269,6 +280,8 @@
         const d = response.declaration || null;
         const activations = response.activations;
         currentVersion = String(v.UUID_VERSION || uuid);
+        lastViewedDeclarationId = d && typeof d.UUID_DECLARATION === 'string'
+            ? d.UUID_DECLARATION : null;
 
         document.getElementById('detail-code').textContent = v.VERSION_CODE || '';
         document.getElementById('detail-uuid').textContent = currentVersion;
@@ -308,7 +321,15 @@
         const preflight = document.getElementById('preflight-result');
         if (preflight) preflight.textContent = '';
         detail.classList.remove('hidden');
-        if (canManage) confirmedWithoutRefresh.delete(document.getElementById('declaration-form'));
+        if (canManage) {
+            const form = document.getElementById('declaration-form');
+            const pending = confirmedDeclarationState.get(form);
+            if (pending && pending.version === currentVersion
+                && pending.declarationId === lastViewedDeclarationId) {
+                confirmedWithoutRefresh.delete(form);
+                confirmedDeclarationState.delete(form);
+            }
+        }
         detail.scrollIntoView({behavior: 'smooth', block: 'start'});
         return true;
     }
@@ -392,7 +413,9 @@
             }, response => response.reused ? 'Declaració ja vinculada.' :
                 'Declaració verificada i vinculada.', async () => {
                 if (currentVersion !== version) return false;
-                return loadDetail(version);
+                const refreshed = await loadDetail(version);
+                return refreshed === true
+                    && lastViewedDeclarationId === response.declaration.UUID_DECLARATION;
             });
         });
 

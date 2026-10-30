@@ -681,3 +681,41 @@ test('preflight cannot claim GO with missing runtime verification', async () => 
     await h.dispatch('preflight-form', 'submit');
     assert.match(h.node('preflight-result').textContent, /^NO-GO/);
 });
+
+
+test('viewing another version cannot unlock a confirmed declaration needing reconciliation',async()=>{
+    const h=await harness();
+    await h.select('version-A');
+    h.handlers.set('view',()=>response({ok:false,error:'temporary detail failure'},503));
+    await h.dispatch('declaration-form','submit');
+    assert.equal(h.requests.filter(r=>r.payload.action==='attach_declaration').length,1);
+    h.handlers.set('view',p=>response({ok:true,version:{UUID_VERSION:p.uuid_version},activations:[]}));
+    await h.select('version-B');
+    await h.dispatch('declaration-form','submit');
+    assert.equal(h.requests.filter(r=>r.payload.action==='attach_declaration').length,1);
+});
+
+test('confirmed declaration readback missing ACK remains locked despite successful HTTP view',async()=>{
+    const h=await harness();
+    await h.select('version-A');
+    // Default synthetic view returns no approved declaration even after ACK.
+    await h.dispatch('declaration-form','submit');
+    assert.match(h.node('alert').textContent,/consulta posterior/);
+    const first=h.requests.filter(r=>r.payload.action==='attach_declaration').length;
+    await h.dispatch('declaration-form','submit');
+    assert.equal(h.requests.filter(r=>r.payload.action==='attach_declaration').length,first);
+});
+
+test('only the same declared record from the same version unlocks confirmed declaration',async()=>{
+    const h=await harness();
+    await h.select('version-A');
+    h.handlers.set('view',()=>response({ok:false,error:'temporarily unavailable'},503));
+    await h.dispatch('declaration-form','submit');
+    h.handlers.set('view',p=>response({ok:true,
+        version:{UUID_VERSION:p.uuid_version,VERSION_CODE:p.uuid_version},
+        declaration:{UUID_DECLARATION:'synthetic-declaration-id',UUID_VERSION:p.uuid_version},
+        activations:[]}));
+    await h.select('version-A');
+    await h.dispatch('declaration-form','submit');
+    assert.equal(h.requests.filter(r=>r.payload.action==='attach_declaration').length,2);
+});
