@@ -50,6 +50,8 @@ check(has('RewriteRule ^(?:app|inc|vendor|checkout-support|scripts|tools|config|
   'Public vhost must deny any misplaced runtime-private sibling');
 check(has('RewriteRule ^regal/dompdf(?:/|$) - [R=404,END,NC]'),
   'Never expose Dompdf at its old browser path');
+check(has('RewriteRule ^_web-entrypoint\\.php$ - [R=404,END,NC]'),
+  'Reject the shared adapter source as a direct URL');
 check(has('RewriteRule (^|/)(?:\\.|private(?:/|$)|config(?:/|$)|database(?:/|$)|tests(?:/|$)) - [R=404,END,NC]'),
   'Dotfiles and privacy barriers must be preserved');
 check(has('RewriteRule ^\\.well-known/acme-challenge/[A-Za-z0-9_-]+$ - [END]'),
