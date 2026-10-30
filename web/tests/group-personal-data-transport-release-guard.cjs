@@ -29,7 +29,7 @@ function audit(sources) {
     && js.includes('grupFormCsrf'),
     'GROUP_BROWSER_SESSION_CSRF_NOT_CONSUMED');
   flag(helper.includes('PublicWebMutationAuthorization::assertSameOriginAjax()')
-    && helper.includes('hash_equals(') && helper.includes('session_status()')
+    && /\bhash_equals\s*\(/.test(helper) && helper.includes('session_status()')
     && helper.includes('$_GET') && helper.includes('validPayload('),
     'GROUP_TRANSPORT_CSRF_OR_ORIGIN_CHECK_MISSING');
   flag(mailing.includes("$method === 'POST'")
