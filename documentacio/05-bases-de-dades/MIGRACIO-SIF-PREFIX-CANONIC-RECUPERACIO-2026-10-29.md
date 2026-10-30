@@ -1,5 +1,7 @@
 # SIF: prefix canònic revisat i backfill tècnic al MigrationRunner
 
+**Continuació21 vigent (30/10):** [auditoria del baseline, reconciliació additiva i estat de dades](MIGRACIO-SIF-BASELINE-ESTRUCTURA-I-DADES-2026-10-30.md).148 fonts/58 inicials/90 pendents; mateix MigrationRunner i ledger. Els52 CHECKs absents del baseline es reconcilien amb una migració nova; els146 SQL originals es conserven. Només proves locals, cap SQL a DEV, seeds o activació. Les continuacions anteriors mantenen el seu abast històric.
+
 Desenvolupament de #1410 sota
 [EXEC-MIGRACIO-RECUPERACIO-CANONICA-ACOTADA-2026-10-29-15](../../00-control/01-governanca/EXEC-MIGRACIO-RECUPERACIO-CANONICA-ACOTADA-2026-10-29-15.md).
 Ampliació sota [EXEC-MIGRACIO-PREFIX-CANONIC-SENSE-DROP-2026-10-29-16](../../00-control/01-governanca/EXEC-MIGRACIO-PREFIX-CANONIC-SENSE-DROP-2026-10-29-16.md).
@@ -18,7 +20,7 @@ La modalitat delimitada forma part de
 lock d'esquema, inventari complet, validació del ledger i camí de registre.
 No s'ha executat sobre les quatre BD DEV o producció.
 
-**Continuació20, vigent:** [EXEC20](../../00-control/01-governanca/EXEC-MIGRACIO-TRANSICIONS-CHECK-LAB-2026-10-30-20.md)
+**Antecedent20:** [EXEC20](../../00-control/01-governanca/EXEC-MIGRACIO-TRANSICIONS-CHECK-LAB-2026-10-30-20.md)
 autoritza les set substitucions sobre dos CHECK només en laboratori. El mateix
 runner qualifica els88 pendents originals i una nova migració additiva UC090:
 prefix1–89, pla pending_current.json i147 fonts, sense canviar146 SHA previs.

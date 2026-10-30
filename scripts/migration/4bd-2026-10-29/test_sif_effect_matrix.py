@@ -26,20 +26,23 @@ class SourceComposition(unittest.TestCase):
     def clone_inputs(repo):
         folder = repo / matrix.STRUCTURE_REL
         folder.mkdir(parents=True)
-        for name in ('pending_baseline.json', 'pending_current.json', 'structure_manifest.json', 'snapshot_structure.json'):
+        for name in ('pending_baseline.json', 'pending_current.json', 'pending_current90.json',
+                     'structure_manifest.json', 'snapshot_structure.json'):
             shutil.copyfile(matrix.REPO / matrix.STRUCTURE_REL / name, folder / name)
         shutil.copytree(matrix.REPO / 'sif/database/migrations', repo / 'sif/database/migrations')
         note = repo / matrix.NOTES.relative_to(matrix.REPO)
         note.parent.mkdir(parents=True)
         shutil.copyfile(matrix.NOTES, note)
+        shutil.copyfile(matrix.NOTES.with_name('execution_effect_review_notes_current.json'),
+                        note.with_name('execution_effect_review_notes_current.json'))
         return folder, note
 
-    def test_all_original88_and_exact_capacity89_sources_are_bound(self):
+    def test_original88_capacity89_and_baseline_checks90_sources_are_bound(self):
         rows = self.report['files']
-        self.assertEqual(len(rows), 89)
-        self.assertEqual(self.report['all_canonical_source_files_checked'], 147)
+        self.assertEqual(len(rows), 90)
+        self.assertEqual(self.report['all_canonical_source_files_checked'], 148)
         self.assertFalse(self.report['actual_database_ledger_revalidated'])
-        self.assertEqual([x['step'] for x in rows], list(range(1, 90)))
+        self.assertEqual([x['step'] for x in rows], list(range(1, 91)))
         self.assertEqual([x['migration_file'] for x in rows], sorted(x['migration_file'] for x in rows))
         for previous, row in zip([None, *rows[:-1]], rows):
             self.assertEqual(row['runner_order_predecessor'], previous and previous['migration_file'])
@@ -54,7 +57,11 @@ class SourceComposition(unittest.TestCase):
         self.assertEqual(self.report['summary']['files_with_drop'], 21)
         self.assertEqual(self.report['summary']['files_with_persistent_data_writes'], 4)
         self.assertEqual(self.report['summary']['files_with_trigger_definitions'], 12)
-        self.assertEqual(self.report['summary']['files_with_dynamic_ddl'], 3)
+        self.assertEqual(self.report['summary']['files_with_dynamic_ddl'], 4)
+        self.assertEqual(self.report['original_88_summary'],{
+            'files_with_drop':21,'files_with_persistent_data_writes':4,
+            'files_with_trigger_definitions':12,'files_with_dynamic_ddl':3,
+            'files_without_accredited_review_routing':65})
         for row in self.report['files']:
             self.assertFalse(row['application_allowed'])
             self.assertFalse(row['ledger_adoption_allowed'])
@@ -62,17 +69,63 @@ class SourceComposition(unittest.TestCase):
             self.assertFalse(row['partial_failure_recovery']['rollback_or_replay_proven'])
 
     def test_capacity_extension_does_not_rewrite_original_effects_or_authorize_runtime(self):
-        row=self.report['files'][-1]
+        row=self.report['files'][88]
         self.assertEqual(row['step'],89)
         self.assertEqual(row['effects_from_existing_inventory']['persistent_data_write_targets'],[])
         self.assertEqual(row['effects_from_existing_inventory']['drop_operations'],0)
         self.assertFalse(row['application_allowed'])
         self.assertTrue(self.report['original_88_exports_preserved'])
-        self.assertEqual(self.report['bounded_recovery_mode']['maximum_supported_initial_prefix'],89)
+        self.assertEqual(self.report['bounded_recovery_mode']['maximum_supported_initial_prefix'],90)
         self.assertEqual(self.report['bounded_recovery_mode']['approved_check_replacement_steps'],[38,78,80,84,85,86,87])
         self.assertFalse(self.report['bounded_recovery_mode']['current_target_qualified'])
         self.assertFalse(self.report['bounded_recovery_mode']['application_allowed'])
         self.assertIn('UC090_EXISTING_CONSUMER_CAPACITY_REPAIR',[r.get('route') for r in row['review_owner_routing']])
+
+    def test_registered_baseline_checks_are_add_only_dynamic_metadata_not_ledger_adoption(self):
+        row=self.report['files'][89]
+        self.assertEqual(row['step'],90)
+        effects=row['effects_from_existing_inventory']
+        self.assertEqual(effects['direct_structure_objects'],[])
+        self.assertEqual(len(effects['literal_prepared_structure_objects']),53)
+        self.assertTrue(effects['dynamic_ddl'])
+        self.assertEqual(effects['persistent_data_write_targets'],[])
+        self.assertEqual(effects['trigger_definitions'],[])
+        self.assertEqual(effects['drop_operations'],0)
+        for obj in effects['literal_prepared_structure_objects']:
+            self.assertEqual(obj['kind'],'ALTER_TABLE')
+            self.assertEqual(len(obj['named_constraints']),1)
+            self.assertFalse(obj['contains_drop'])
+            self.assertFalse(obj['contains_modify'])
+            self.assertEqual(obj['declared_columns'],[])
+        self.assertTrue(self.report['prior_current89_plan_preserved'])
+        self.assertFalse(row['application_allowed'])
+        self.assertFalse(row['ledger_adoption_allowed'])
+        self.assertIn('REGISTERED_BASELINE_CHECK_RECONCILIATION_1410',
+                      [route.get('route') for route in row['review_owner_routing']])
+        self.assertTrue(self.report['bounded_recovery_mode']['baseline_check_reconciliation_add_only'])
+        self.assertTrue(self.report['bounded_recovery_mode']['registered_baseline_ledger_is_not_physical_check_equivalence'])
+
+    def test_previous89_plan_and_notes_cannot_be_relabelled_as_current90(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo=Path(temp);folder,note=self.clone_inputs(repo)
+            prior=folder/'pending_current.json';original=prior.read_bytes()
+            prior.write_bytes(original+b'\n')
+            with self.assertRaisesRegex(matrix.Stop,'PRIOR_CURRENT89_PLAN_NOT_PRESERVED'):
+                matrix.compose(repo)
+            prior.write_bytes(original)
+            prior_note=note.with_name('execution_effect_review_notes_current.json')
+            prior_note.write_bytes(prior_note.read_bytes()+b'\n')
+            with self.assertRaisesRegex(matrix.Stop,'PRIOR_CURRENT89_REVIEW_NOTES_NOT_PRESERVED'):
+                matrix.compose(repo)
+
+    def test_same_existing_exporter_preserves_all_original88_outputs_and_reads_new53_literals(self):
+        existing=matrix.exporter(matrix.REPO)
+        generated=existing.export(matrix.REPO)
+        for path,content in generated.items():
+            with self.subTest(path=path):
+                self.assertEqual((matrix.REPO/matrix.STRUCTURE_REL/path).read_bytes(),content.encode('utf8'))
+        source=matrix.REPO/'sif/database/migrations'/matrix.BASELINE_CHECK_EXTENSION
+        self.assertEqual(len(existing.literal_ddl_blocks(source.read_text())),53)
 
     def test_unknown_owner_is_not_guessed_from_a_uc_filename(self):
         # A UC090 filename is not sufficient to extend the dossier106–114 scope.
@@ -109,7 +162,7 @@ class SourceComposition(unittest.TestCase):
         self.assertEqual(historical['review_owner_routing'][0]['status'], 'UNKNOWN')
 
     def test_reviewed_plan_requires_explicit_exact_sha_and_baseline(self):
-        baseline = matrix.REPO / matrix.STRUCTURE_REL / 'pending_current.json'
+        baseline = matrix.REPO / matrix.STRUCTURE_REL / matrix.CURRENT_PLAN
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / 'plan.json'
             raw = baseline.read_bytes()

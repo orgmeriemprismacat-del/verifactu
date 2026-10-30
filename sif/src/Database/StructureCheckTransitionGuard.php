@@ -256,6 +256,10 @@ final class StructureCheckTransitionGuard
         $this->need(count($pending)===88,'original CHECK baseline count differs');
         $capacity=is_file($this->migration(self::CAPACITY));
         if($capacity){$this->source($this->migration(self::CAPACITY),self::CAPACITY_SHA);$pending[]=self::CAPACITY;}
+        $baselineExtension='2026_10_30_000002_reconcile_registered_baseline_checks.sql';
+        $baselinePath=$this->migration($baselineExtension);$hasBaseline=is_file($baselinePath);
+        if($hasBaseline){$this->need($capacity,'baseline reconciliation requires prior capacity extension');
+            $this->source($baselinePath,'56b70f3d9160944dfb18a65951ea32d6ffb3308057ce27a2f6d5f3a35e356987');$pending[]=$baselineExtension;}
         $this->need(array_is_list($selected)&&count($selected)>=38&&count($selected)<=count($pending)
             &&$selected===array_slice($pending,0,count($selected)),'CHECK selection is not an exact original bounded prefix');
         $identity=$this->rows($db,'SELECT DATABASE() AS CHECK_LAB_SCHEMA,VERSION() AS CHECK_LAB_VERSION');
@@ -265,7 +269,7 @@ final class StructureCheckTransitionGuard
         $canonical=[];$files=glob(dirname(__DIR__,2).'/database/migrations/*.sql')?:[];sort($files,SORT_STRING);
         foreach($files as $file){$this->need(!is_link($file),'canonical CHECK source is symlinked');$hash=hash_file('sha256',$file);
             $this->need(is_string($hash),'canonical CHECK source unreadable');$canonical[basename($file)]=$hash;}
-        $this->need(count($canonical)===($capacity?147:146),'canonical CHECK source inventory differs');
+        $this->need(count($canonical)===(146+($capacity?1:0)+($hasBaseline?1:0)),'canonical CHECK source inventory differs');
         foreach($plan['files'] as $item)$this->need(($canonical[$item['migration_file']]??null)===$item['sha256'],'original CHECK source changed');
         $baseline=array_diff_key($canonical,array_flip($pending));$this->need(count($baseline)===58,'CHECK ledger baseline differs');
         $rows=$this->rows($db,'SELECT MIGRATION_FILE,SHA256 FROM sif_schema_migration ORDER BY MIGRATION_FILE');$applied=[];

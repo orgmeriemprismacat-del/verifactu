@@ -184,7 +184,7 @@ try {
         Assert::same(true, $result['live_target_checked']);
         Assert::same(false, $result['application_allowed']);
         Assert::same([], $result['canonical_readiness']['errors']);
-        Assert::same(['STRUCTURE_ONLY_EXECUTION_NOT_IMPLEMENTED'], $result['blockers']);
+        Assert::same(['BOUNDED_STRUCTURE_REVIEW_REQUIRED'], $result['blockers']);
         Assert::same(false, $result['canonical_runtime_inspection']['all_reported_checks_pass']);
         Assert::same(0, $db->writeAttempts);
         Assert::same(true, count($db->queries) > 5);
@@ -253,7 +253,7 @@ try {
             rmdir($root);
         }
     });
-    $test('the historical146-file plan cannot authorize the current147-file inventory', static function (): void {
+    $test('the historical146-file plan cannot authorize the current148-file inventory', static function (): void {
         $root = dirname(__DIR__, 2);
         $file = $root . '/documentacio/05-proves-i-evidencies/migracions-4bd-2026-10-29/sif-pending-reviewed-2026-10-29.json';
         $reviewed = json_decode((string) file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
@@ -264,14 +264,14 @@ try {
             Assert::same('REVIEWED_SIF_PLAN_CANONICAL_INVENTORY_DRIFT', $error->getMessage());
         }
     });
-    $test('the regenerated current147-file plan preserves58baseline and89pending sources', static function (): void {
+    $test('the regenerated current148-file plan preserves58baseline and90pending sources', static function (): void {
         $root = dirname(__DIR__, 2);
-        $file = $root . '/scripts/migration/structure-2026-10-29/sif_dev/pending_current.json';
+        $file = $root . '/scripts/migration/structure-2026-10-29/sif_dev/pending_current90.json';
         $reviewed = json_decode((string) file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
         $result = (new StructureMigrationPlan(new MigrationRunner(dirname(__DIR__) . '/database')))->fromReviewedPlan($reviewed);
         Assert::same(58, $result['source_applied_count']);
-        Assert::same(89, $result['pending_count']);
-        Assert::same(147, count($result['canonical_files_sha256']));
+        Assert::same(90, $result['pending_count']);
+        Assert::same(148, count($result['canonical_files_sha256']));
         Assert::same(false, $result['application_allowed']);
     });
 } finally {

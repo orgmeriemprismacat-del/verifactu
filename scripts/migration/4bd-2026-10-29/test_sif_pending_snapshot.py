@@ -89,6 +89,48 @@ class SifPendingSnapshotTests(unittest.TestCase):
             with self.subTest(report=report),self.assertRaisesRegex(planner.Stop,'inventory drift'):
                 planner.validate_reviewed_inventory(Path('/unused'),report,pending)
 
+    def test_baseline_checks_append_requires_exact_capacity_predecessor_and_content(self):
+        pending=["original_%03d.sql" % number for number in range(88)]
+        names=list(planner.REVIEWED_EXTENSIONS)
+        self.assertEqual(names,[
+            '2026_10_30_000001_widen_uc090_reviewer_action_code.sql',
+            '2026_10_30_000002_reconcile_registered_baseline_checks.sql'])
+        with tempfile.TemporaryDirectory() as tmp:
+            checkout=Path(tmp);directory=checkout/'sif/database/migrations';directory.mkdir(parents=True)
+            for name in names:
+                source=Path(__file__).resolve().parents[3]/'sif/database/migrations'/name
+                (directory/name).write_bytes(source.read_bytes())
+            report={'applied_count':58,'canonical_count':148,
+                    'pending':[{'name':name} for name in [*pending,*names]]}
+            planner.validate_reviewed_inventory(checkout,report,pending)
+            skipped=copy.deepcopy(report);skipped['canonical_count']=147
+            skipped['pending']=[row for row in skipped['pending'] if row['name']!=names[0]]
+            with self.assertRaisesRegex(planner.Stop,'inventory drift'):
+                planner.validate_reviewed_inventory(checkout,skipped,pending)
+            extension=directory/names[1];original=extension.read_bytes()
+            extension.write_bytes(original+b'\n-- unreviewed baseline CHECK change\n')
+            with self.assertRaisesRegex(planner.Stop,'extension SHA256 drift'):
+                planner.validate_reviewed_inventory(checkout,report,pending)
+            extension.unlink()
+            with self.assertRaisesRegex(planner.Stop,'extension SHA256 drift'):
+                planner.validate_reviewed_inventory(checkout,report,pending)
+
+    def test_duplicate_pending_identity_and_symlinked_extension_are_rejected(self):
+        pending=["original_%03d.sql" % number for number in range(88)]
+        report={'applied_count':58,'canonical_count':146,
+                'pending':[{'name':name} for name in [*pending,pending[0]]]}
+        with self.assertRaisesRegex(planner.Stop,'inventory drift'):
+            planner.validate_reviewed_inventory(Path('/unused'),report,pending)
+        name=next(iter(planner.REVIEWED_EXTENSIONS))
+        source=Path(__file__).resolve().parents[3]/'sif/database/migrations'/name
+        with tempfile.TemporaryDirectory() as tmp:
+            checkout=Path(tmp);directory=checkout/'sif/database/migrations';directory.mkdir(parents=True)
+            (directory/name).symlink_to(source)
+            report={'applied_count':58,'canonical_count':147,
+                    'pending':[{'name':value} for value in [*pending,name]]}
+            with self.assertRaisesRegex(planner.Stop,'extension SHA256 drift'):
+                planner.validate_reviewed_inventory(checkout,report,pending)
+
     def test_unknown_delivery_stops_before_inventory_audit(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);snapshot=root/'sif.sql';snapshot.write_text('-- unknown source\n')

@@ -1,0 +1,1035 @@
+{
+  "format": "PRISMA_SIF_EXECUTION_REVIEW_NOTES_V1",
+  "scope": "Current148 source review metadata: preserve original88 effects and exact capacity89; append the closed ADD-only registered-baseline CHECK reconciliation90. No application, ledger adoption or business grant authority.",
+  "evidence": {
+    "runner_full_file": {
+      "path": "sif/src/Database/MigrationRunner.php",
+      "lines": [
+        1,
+        1139
+      ],
+      "anchor": "$this->recordCanonicalMigration($record, $name, $file);"
+    },
+    "guard_interruption": {
+      "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+      "lines": [
+        1,
+        697
+      ],
+      "anchor": "interrupted migration"
+    },
+    "uc010_dispatch": {
+      "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+      "lines": [
+        1,
+        697
+      ],
+      "anchor": "switch ($migrationFile)"
+    },
+    "uc011_dispatch": {
+      "path": "sif/src/Database/MigrationRunner.php",
+      "lines": [
+        1,
+        1139
+      ],
+      "anchor": "2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql"
+    },
+    "uc011_owner_scope": {
+      "path": "00-control/01-governanca/EXEC-MIGRACIO-CONSOLIDACIO-POSTAUDITORIA-2026-10-29-08.md",
+      "lines": [
+        26,
+        29
+      ],
+      "anchor": "implementació"
+    },
+    "uc090_late_scope": {
+      "path": "documentacio/04-casos-us/UC-090/41-tancament-codi-uc090-2026-10-28.md",
+      "lines": [
+        28,
+        28
+      ],
+      "anchor": "000106–000114"
+    },
+    "uc090_environment_owner": {
+      "path": "documentacio/04-casos-us/UC-090/42-integracio-main-2026-10-28.md",
+      "lines": [
+        31,
+        35
+      ],
+      "anchor": "#1403"
+    },
+    "external_writers": {
+      "path": "00-control/04-auditories/2026-10-13-pr-320-474-consolidacio-814.md",
+      "lines": [
+        18,
+        18
+      ],
+      "anchor": "writers externs"
+    },
+    "uc013_static_outbox_origin": {
+      "path": "documentacio/04-casos-us/UC-013/2026-10-26-desbloqueig-execucio.md",
+      "lines": [
+        7,
+        24
+      ],
+      "anchor": "2026_10_14_000000_prepare_web_invoice_relation_outbox.sql"
+    },
+    "bounded_prefix_executor": {
+      "path": "sif/src/Database/MigrationRunner.php",
+      "lines": [
+        1,
+        1139
+      ],
+      "anchor": "public function migrateStructurePrefix"
+    },
+    "first_block_recovery_contract": {
+      "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+      "lines": [
+        1,
+        697
+      ],
+      "anchor": "public function firstBlockRecoverySql"
+    },
+    "additive_prefix_recovery_contract": {
+      "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+      "lines": [
+        1,
+        959
+      ],
+      "anchor": "public function executionSql"
+    },
+    "technical_identity_backfill_contract": {
+      "path": "sif/src/Database/HistoricalInvoiceIdentityMigrationRecoveryGuard.php",
+      "lines": [
+        1,
+        321
+      ],
+      "anchor": "public function executionSql"
+    },
+    "governance_prefix_recovery_contract": {
+      "path": "sif/src/Database/Uc010GovernancePrefixRecoveryGuard.php",
+      "lines": [
+        1,
+        706
+      ],
+      "anchor": "public function assertSelectedExtraTrigger"
+    },
+    "dashboard_prefix_recovery_contract": {
+      "path": "sif/src/Database/SifUnregisteredDashboardSchemaGuard.php",
+      "lines": [
+        1,
+        574
+      ],
+      "anchor": "public function executionStatements"
+    },
+    "dashboard_reviewed_profile_binding": {
+      "path": "sif/src/Database/MigrationRunner.php",
+      "lines": [
+        1,
+        1139
+      ],
+      "anchor": "private function structureDashboardProfileBinding"
+    },
+    "check_transition_recovery_contract": {
+      "path": "sif/src/Database/StructureCheckTransitionGuard.php",
+      "lines": [
+        1,
+        419
+      ],
+      "anchor": "public function executionStatements"
+    },
+    "intermediate_prefix_recovery_contract": {
+      "path": "sif/src/Database/StructureIntermediatePrefixGuard.php",
+      "lines": [
+        1,
+        277
+      ],
+      "anchor": "public function executionSql"
+    },
+    "remaining_prefix_recovery_contract": {
+      "path": "sif/src/Database/StructureRemainingPrefixGuard.php",
+      "lines": [
+        1,
+        289
+      ],
+      "anchor": "public function executionSql"
+    },
+    "capacity_repair_contract": {
+      "path": "sif/src/Database/Uc090ReviewerActionCapacityMigrationGuard.php",
+      "lines": [
+        1,
+        83
+      ],
+      "anchor": "public function executionSql"
+    },
+    "capacity_repair_source": {
+      "path": "sif/database/migrations/2026_10_30_000001_widen_uc090_reviewer_action_code.sql",
+      "lines": [
+        1,
+        6
+      ],
+      "anchor": "VARCHAR(64)"
+    },
+    "check_transition_authorization": {
+      "path": "00-control/01-governanca/EXEC-MIGRACIO-TRANSICIONS-CHECK-LAB-2026-10-30-20.md",
+      "lines": [
+        1,
+        66
+      ],
+      "anchor": "doncs aplica i continua"
+    },
+    "baseline_check_reconciliation_contract": {
+      "path": "sif/src/Database/SifBaselineCheckReconciliationGuard.php",
+      "lines": [
+        1,
+        236
+      ],
+      "anchor": "public function executionStatements"
+    },
+    "baseline_check_reconciliation_source": {
+      "path": "sif/database/migrations/2026_10_30_000002_reconcile_registered_baseline_checks.sql",
+      "lines": [
+        1,
+        628
+      ],
+      "anchor": "Reconcile CHECKs physically absent"
+    },
+    "baseline_check_reconciliation_catalogue": {
+      "path": "sif/src/Database/sif-baseline-check-contracts.json",
+      "lines": [
+        1,
+        4297
+      ],
+      "anchor": "PRISMA_CLOSED_BASELINE_CHECK_RECONCILIATION_V1"
+    },
+    "baseline_check_reconciliation_decision": {
+      "path": "00-control/01-governanca/EXEC-MIGRACIO-RECONCILIACIO-BASELINE-CHECKS-LAB-2026-10-30-21.md",
+      "lines": [
+        1,
+        57
+      ],
+      "anchor": "Preparar una migració additiva nova"
+    }
+  },
+  "owner_routing": [
+    {
+      "route": "UC013_STATIC_OUTBOX_PRELUDE_ORIGIN",
+      "status": "CANONICAL_SOURCE_ORIGIN_ACCREDITED_NOT_EXECUTION_APPROVAL",
+      "evidence": [
+        "uc013_static_outbox_origin"
+      ],
+      "migration_files": [
+        "2026_10_14_000000_prepare_web_invoice_relation_outbox.sql"
+      ]
+    },
+    {
+      "route": "UC010_GUARD_DOMAIN",
+      "status": "TECHNICAL_REVIEW_ROUTING_ACCREDITED_NOT_FUNCTIONAL_APPROVAL",
+      "evidence": [
+        "uc010_dispatch"
+      ],
+      "migration_files": [
+        "2026_10_08_000001_harden_uc010_declaration_immutability.sql",
+        "2026_10_08_000002_harden_uc010_single_activation.sql",
+        "2026_10_08_000003_normalize_uc010_declaration_status.sql",
+        "2026_10_08_000004_harden_uc010_state_pointer.sql",
+        "2026_10_08_000005_harden_uc010_version_state_machine.sql",
+        "2026_10_08_000006_harden_uc010_authoritative_inserts.sql",
+        "2026_10_08_000007_harden_uc010_authoritative_clock.sql",
+        "2026_10_08_000008_add_seed_migration_ledger.sql",
+        "2026_10_08_000009_harden_uc010_state_lock_version.sql",
+        "2026_10_08_000010_harden_uc010_activation_chain.sql",
+        "2026_10_08_000011_normalize_uc010_legacy_active_lock.sql",
+        "2026_10_08_000012_harden_uc010_activation_trace_immutability.sql"
+      ]
+    },
+    {
+      "route": "UC011_PR870",
+      "status": "OWNER_HANDOFF_ACCREDITED_EXECUTION_STILL_BLOCKED",
+      "evidence": [
+        "uc011_dispatch",
+        "uc011_owner_scope"
+      ],
+      "migration_files": [
+        "2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql"
+      ]
+    },
+    {
+      "route": "UC090_ENVIRONMENT_VALIDATION_1403",
+      "status": "DOSSIER_ROUTING_ACCREDITED_NO_DDL_AUTHORIZATION",
+      "evidence": [
+        "uc090_late_scope",
+        "uc090_environment_owner"
+      ],
+      "migration_files": [
+        "2026_10_28_000106_uc090_family_contract_scope.sql",
+        "2026_10_28_000107_uc090_family_fiscal_allocation.sql",
+        "2026_10_28_000108_uc090_family_payer_allocation.sql",
+        "2026_10_28_000109_uc090_family_payer_lot_reservation.sql",
+        "2026_10_28_000110_uc090_family_payer_consent.sql",
+        "2026_10_28_000111_uc090_family_credit_settlement.sql",
+        "2026_10_28_000112_uc090_family_refund_attestation.sql",
+        "2026_10_28_000113_uc090_family_notification_contact.sql",
+        "2026_10_28_000114_uc090_family_notification_reconciliation.sql"
+      ]
+    },
+    {
+      "route": "UC090_EXISTING_CONSUMER_CAPACITY_REPAIR",
+      "status": "TECHNICAL_SOURCE_REPAIR_ROUTING_ACCREDITED_NOT_FUNCTIONAL_APPROVAL",
+      "evidence": [
+        "capacity_repair_source",
+        "capacity_repair_contract",
+        "check_transition_authorization"
+      ],
+      "migration_files": [
+        "2026_10_30_000001_widen_uc090_reviewer_action_code.sql"
+      ]
+    },
+    {
+      "route": "REGISTERED_BASELINE_CHECK_RECONCILIATION_1410",
+      "status": "TECHNICAL_EXISTING_SCHEMA_REPAIR_ROUTING_NOT_BUSINESS_OR_IMPORT_APPROVAL",
+      "evidence": [
+        "baseline_check_reconciliation_source",
+        "baseline_check_reconciliation_contract",
+        "baseline_check_reconciliation_catalogue",
+        "baseline_check_reconciliation_decision"
+      ],
+      "migration_files": [
+        "2026_10_30_000002_reconcile_registered_baseline_checks.sql"
+      ]
+    }
+  ],
+  "common_preconditions": [
+    "Review the whole canonical file and its exact SHA; full source coverage is not approval of all semantic effects.",
+    "Establish current selected-schema/server identity, ledger SHA, physical definitions and data compatibility with SELECT-only diagnostics before authorized execution.",
+    "Preserve canonical order; table/FK declarations below are an incomplete dependency graph, not permission to skip earlier files.",
+    "Require canonical guards, reviewed backup/restore and writer quiescence where applicable; an advisory migration lock does not quiesce external writers.",
+    "A pre-existing table/column does not prove equivalence or that the entire canonical file was completed.",
+    "Current task forbids DROP TABLE/TRUNCATE, real DEV/production SQL, fiscal activation/newfiscalrecords/payments andmanualledgerchanges. Exact laboratory-only exceptions: EXEC17fiveTRIGGERnames and EXEC20sevenreplacements oftwoCHECKnames; rawsource DROP isnotgeneralexecutionauthority.",
+    "The original58 ledger is source identity only: qualify final CHECK producers/clauses/enforcement and every pre-existing row before ADD. No adoption by name or restoration of a superseded historical clause."
+  ],
+  "common_recovery": [
+    "Stop on first error; retain private error output and the exact file/source SHA.",
+    "Capture SELECT-only state of all affected objects, row effects and migration/seed ledgers; MySQL DDL may already have committed.",
+    "Do not assume rollback, replay, IF NOT EXISTS adoption or successful earlier DDL implies file completion.",
+    "Have the accredited owner and canonical guard determine an additive recovery plan; do not silently repeat DROP/UPDATE/CREATE or repair the ledger.",
+    "Register only a complete canonical file through the canonical runner after its full effects and postconditions have been proven; no automatic action is supplied here.",
+    "Continuation19: CREATE-only27–37 is a technical recovery qualification, not functional approval or bank evidence; the ordinary source effect inventory/prohibitions and UNKNOWN functional-owner routing are not rewritten. Step38 DROP CHECK is outside EXEC17 and remains blocked.",
+    "The accredited existing enrollment_fund_movement parent may have Unicode or0900 table default, while its referenced UUID_MOVEMENT must remain explicitly utf8mb4_unicode_ci with the exact complete unique key. No parent conversion or relaxation for other parents/new child tables. Synthetic-only oracle initially missed this profile; full37 failure retained and corrected component tests rerun.",
+    "Continuation20 supersedes prior step38-blocked implementation status only for exact approved laboratory CHECK transitions and source-qualified1–89 mode. Historical ordinary source effects and UNKNOWN functional ownership are preserved. No current-target or native result is inferred from this source-only matrix.",
+    "For90 keep exact/enforced constraints, ADD only absent qualified final CHECKs, and leave divergence or incompatible data in review. No DROP, row repair, manual ledger change or new fiscal authority."
+  ],
+  "files": {
+    "2026_10_02_000033_allow_usoc_course_change_execution.sql": {
+      "review": [
+        "Replaces chk_usoc_lifecycle_operation by DROP CHECK plus ADD CHECK accepting CANCELLATION and COURSE_CHANGE; the replacement is prohibited under the current task.",
+        "This is the first pending file. A later pure-DDL file cannot be treated as a permitted prefix by skipping it.",
+        "The canonical first-block guard now requires the exact enforced predecessor CHECK and compatible operations. Missing or already upgraded CHECK remains blocked; qualification is manual review only, not recovery or permission.",
+        "Continuation15 adds a separate bounded mode INSIDE MigrationRunner: exact source-SHA-bound additive recovery for empty governance/initial singleton only, full postflight before natural ledger record, no DROP/UPDATE/seeds. Ordinary-mode predecessor checks and original prohibited effects remain unchanged; this does not qualify all88 files or current hosting.",
+        "Historical source review above is preserved. Current20 qualification and exact laboratory exceptions are separate; this note does not certify current hosting or authorize business effects."
+      ],
+      "evidence": [
+        {
+          "path": "sif/database/migrations/2026_10_02_000033_allow_usoc_course_change_execution.sql",
+          "lines": [
+            1,
+            4
+          ],
+          "anchor": "DROP CHECK chk_usoc_lifecycle_operation"
+        },
+        {
+          "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+          "lines": [
+            1,
+            697
+          ],
+          "anchor": "USOC predecessor CHECK is missing"
+        },
+        {
+          "path": "sif/src/Database/MigrationRunner.php",
+          "lines": [
+            1,
+            1139
+          ],
+          "anchor": "public function migrateStructurePrefix"
+        },
+        {
+          "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+          "lines": [
+            1,
+            697
+          ],
+          "anchor": "public function firstBlockRecoverySql"
+        }
+      ]
+    },
+    "2026_10_04_000001_harden_uc010_version_governance.sql": {
+      "review": [
+        "The canonical guard rejects pre-existing unregistered generated column, unique index, CHECK names or triggers and incompatible statuses. Schema-wide name visibility is qualified conservatively; no objects are adopted or replaced by the guard.",
+        "This qualification does not authorize the original DROP/CREATE or supply canonical recovery for the initial incompatible snapshot. Owner routing remains separately unaccredited.",
+        "Continuation15 adds a separate bounded mode INSIDE MigrationRunner: exact source-SHA-bound additive recovery for empty governance/initial singleton only, full postflight before natural ledger record, no DROP/UPDATE/seeds. Ordinary-mode predecessor checks and original prohibited effects remain unchanged; this does not qualify all88 files or current hosting.",
+        "Historical source review above is preserved. Current20 qualification and exact laboratory exceptions are separate; this note does not certify current hosting or authorize business effects."
+      ],
+      "evidence": [
+        {
+          "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+          "lines": [
+            1,
+            697
+          ],
+          "anchor": "ACTIVE unique guard already exists without migration ledger entry"
+        },
+        {
+          "path": "sif/src/Database/MigrationRunner.php",
+          "lines": [
+            1,
+            1139
+          ],
+          "anchor": "public function migrateStructurePrefix"
+        },
+        {
+          "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+          "lines": [
+            1,
+            697
+          ],
+          "anchor": "public function firstBlockRecoverySql"
+        }
+      ]
+    },
+    "2026_10_04_000002_harden_uc010_singleton_state.sql": {
+      "review": [
+        "Persistent UPDATE adopts the unique pre-existing ACTIVE version into an empty ID=1 state pointer. It then adds a singleton CHECK and replaces the no-delete trigger.",
+        "This is governance-state normalization, not a neutral structure-only operation or permission to activate a fiscal version. Review source state and partial UPDATE/DDL history.",
+        "The first-block guard now checks selected singleton, pointer, lock and journal prerequisites and blocks NULL-to-ACTIVE adoption pending material reconciliation; it never performs that UPDATE or reconstructs governance history.",
+        "Continuation15 adds a separate bounded mode INSIDE MigrationRunner: exact source-SHA-bound additive recovery for empty governance/initial singleton only, full postflight before natural ledger record, no DROP/UPDATE/seeds. Ordinary-mode predecessor checks and original prohibited effects remain unchanged; this does not qualify all88 files or current hosting.",
+        "Historical source review above is preserved. Current20 qualification and exact laboratory exceptions are separate; this note does not certify current hosting or authorize business effects."
+      ],
+      "evidence": [
+        {
+          "path": "sif/database/migrations/2026_10_04_000002_harden_uc010_singleton_state.sql",
+          "lines": [
+            9,
+            29
+          ],
+          "anchor": "SET state_row.ACTIVE_UUID_VERSION"
+        },
+        {
+          "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+          "lines": [
+            1,
+            697
+          ],
+          "anchor": "NULL to ACTIVE pointer adoption requires material reconciliation"
+        },
+        {
+          "path": "sif/src/Database/MigrationRunner.php",
+          "lines": [
+            1,
+            1139
+          ],
+          "anchor": "public function migrateStructurePrefix"
+        },
+        {
+          "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+          "lines": [
+            1,
+            697
+          ],
+          "anchor": "public function firstBlockRecoverySql"
+        }
+      ]
+    },
+    "2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql": {
+      "review": [
+        "CREATE coverage table and INSERT...SELECT from historical fact_rels/factura belong to one complete file; do not record the CREATE without the identity backfill.",
+        "Source comments intentionally retain duplicate/unbound identities so UNIQUE/NOT NULL/CHECK/FK fail instead of silently discarding rows. Reuse HistoricalInvoiceLegacyCoveragePreflight before any DDL.",
+        "Do not infer missing invoices from a number tuple or create historical invoices, CHARGE, AEAT records or new fiscal hashes here.",
+        "Historical source review above is preserved. Current20 qualification and exact laboratory exceptions are separate; this note does not certify current hosting or authorize business effects."
+      ],
+      "evidence": [
+        {
+          "path": "sif/database/migrations/2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql",
+          "lines": [
+            6,
+            50
+          ],
+          "anchor": "INSERT INTO historical_invoice_legacy_coverage"
+        }
+      ]
+    },
+    "2026_10_08_000002_harden_uc010_single_activation.sql": {
+      "review": [
+        "The canonical guard rejects an existing unregistered unique index and duplicate version activations. IF an interrupted DDL exists, it is not auto-adoptable.",
+        "Historical source review above is preserved. Current20 qualification and exact laboratory exceptions are separate; this note does not certify current hosting or authorize business effects."
+      ],
+      "evidence": [
+        {
+          "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+          "lines": [
+            1,
+            697
+          ],
+          "anchor": "Activation unique index already exists without migration ledger entry"
+        }
+      ]
+    },
+    "2026_10_08_000003_normalize_uc010_declaration_status.sql": {
+      "review": [
+        "Persistent UPDATE changes legacy declaration STATUS ACTIVE to APPROVED, between DROP of immutability triggers and their re-creation; ALTER also changes default and CHECK.",
+        "This is non-atomic DROP/UPDATE/ALTER/CREATE. Validate approvals and the canonical guard; do not restore or replay triggers blindly after an error.",
+        "Historical source review above is preserved. Current20 qualification and exact laboratory exceptions are separate; this note does not certify current hosting or authorize business effects."
+      ],
+      "evidence": [
+        {
+          "path": "sif/database/migrations/2026_10_08_000003_normalize_uc010_declaration_status.sql",
+          "lines": [
+            8,
+            30
+          ],
+          "anchor": "SET STATUS = 'APPROVED'"
+        }
+      ]
+    },
+    "2026_10_08_000008_add_seed_migration_ledger.sql": {
+      "review": [
+        "Creates the seed ledger. The canonical guard rejects a pre-existing seed ledger without a schema ledger entry; no manual seed/adoption ledger is permitted.",
+        "MigrationRunner.migrate invokes seed() after migrations; this matrix does not provide or approve a seed-free execution mode.",
+        "Historical source review above is preserved. Current20 qualification and exact laboratory exceptions are separate; this note does not certify current hosting or authorize business effects."
+      ],
+      "evidence": [
+        {
+          "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+          "lines": [
+            1,
+            697
+          ],
+          "anchor": "Seed ledger table exists without migration ledger entry"
+        }
+      ]
+    },
+    "2026_10_08_000011_normalize_uc010_legacy_active_lock.sql": {
+      "review": [
+        "Persistent UPDATE sets LOCK_VERSION=1 only for ID=1, zero lock, non-null pointer and empty activation journal, after DROP of pointer validation trigger.",
+        "Then CREATE restores stricter pointer semantics. Existing guard establishes the narrow legacy case; migration lock does not protect external writers and replay is not presumed safe.",
+        "Historical source review above is preserved. Current20 qualification and exact laboratory exceptions are separate; this note does not certify current hosting or authorize business effects."
+      ],
+      "evidence": [
+        {
+          "path": "sif/database/migrations/2026_10_08_000011_normalize_uc010_legacy_active_lock.sql",
+          "lines": [
+            10,
+            24
+          ],
+          "anchor": "SET state_row.LOCK_VERSION = 1"
+        }
+      ]
+    },
+    "2026_10_14_000000_prepare_web_invoice_relation_outbox.sql": {
+      "review": [
+        "Static prelude sorts before uuid_compat and hardcodes child invoice UUID utf8mb4_unicode_ci. This produced a conditional FK3780 code hazard before continuation14, not an observed hosting error.",
+        "Continuation14 reuses the existing guard before/after BOTH preludes and the historical000001 file. If any child is absent, this static prelude now requires a compatible unicode_ci parent before DDL; pre-existing children undergo the selected compatibility checks before the no-op/ledger entry.",
+        "Readiness and runtime inspectors reuse this guard only when a handled family file is the first pending file. Selected checks do not prove complete schema equivalence (CHECK/default/index prefix/trigger metadata are outside that guard); no automatic recovery, reordering, SQL rewrite or global execution approval.",
+        "Historical source review above is preserved. Current20 qualification and exact laboratory exceptions are separate; this note does not certify current hosting or authorize business effects."
+      ],
+      "evidence": [
+        {
+          "path": "sif/database/migrations/2026_10_14_000000_prepare_web_invoice_relation_outbox.sql",
+          "lines": [
+            8,
+            24
+          ],
+          "anchor": "UUID_FACTURA CHAR(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+        },
+        {
+          "path": "sif/src/Database/WebInvoiceRelationOutboxMigrationGuard.php",
+          "lines": [
+            1,
+            141
+          ],
+          "anchor": "prepare_web_invoice_relation_uuid_compat.sql"
+        }
+      ]
+    },
+    "2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql": {
+      "review": [
+        "Dynamic CREATE inherits the actual factura UUID charset/collation. The canonical guard checks parent and existing children before and after this file.",
+        "It still sorts after the immutable static prelude. Continuation14 dispatches that earlier file to the same guard too; this does not authorize skipping it or changing the order, SQL bytes or canonical ledger.",
+        "Historical source review above is preserved. Current20 qualification and exact laboratory exceptions are separate; this note does not certify current hosting or authorize business effects."
+      ],
+      "evidence": [
+        {
+          "path": "sif/database/migrations/2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql",
+          "lines": [
+            6,
+            22
+          ],
+          "anchor": "@sif_web_outbox_uuid_collation"
+        },
+        {
+          "path": "sif/src/Database/MigrationRunner.php",
+          "lines": [
+            1,
+            1139
+          ],
+          "anchor": "WebInvoiceRelationOutboxMigrationGuard::handles($name)"
+        }
+      ]
+    },
+    "2026_10_14_000001_add_web_invoice_relation_outbox.sql": {
+      "review": [
+        "Historical static CREATE uses ascii/ascii_bin UUID. Continuation14 also dispatches this family file to the same existing guard; a compatible ascii parent is required if any child is absent, while both-existing children undergo the selected compatibility checks before no-op/ledger entry.",
+        "This covers the file when it is first pending after recorded preludes; it does not assume earlier ledger entries prove current physical equivalence. No SQL bytes or hashes are changed, and complete schema equivalence or recovery remains unproven.",
+        "Historical source review above is preserved. Current20 qualification and exact laboratory exceptions are separate; this note does not certify current hosting or authorize business effects."
+      ],
+      "evidence": [
+        {
+          "path": "sif/database/migrations/2026_10_14_000001_add_web_invoice_relation_outbox.sql",
+          "lines": [
+            1,
+            10
+          ],
+          "anchor": "UUID_FACTURA CHAR(36) CHARACTER SET ascii COLLATE ascii_bin"
+        },
+        {
+          "path": "sif/src/Database/MigrationRunner.php",
+          "lines": [
+            1,
+            1139
+          ],
+          "anchor": "WebInvoiceRelationOutboxMigrationGuard::handles($name)"
+        }
+      ]
+    },
+    "2026_10_26_000001_scope_usoc_course_change_fund_transfers.sql": {
+      "review": [
+        "The canonical runner uses UsocFundScopeMigrationGuard.executionSql, preserving immutable source SHA while inheriting invoice UUID collation for two added columns.",
+        "Only the guard accepts an exactly completed ALTER after interruption as DO0. Partial UUID columns, constraint/index collisions or divergent metadata stay blocked; this is not a general ledger adoption rule.",
+        "Historical source review above is preserved. Current20 qualification and exact laboratory exceptions are separate; this note does not certify current hosting or authorize business effects."
+      ],
+      "evidence": [
+        {
+          "path": "sif/src/Database/UsocFundScopeMigrationGuard.php",
+          "lines": [
+            1,
+            232
+          ],
+          "anchor": "return 'DO 0';"
+        }
+      ]
+    },
+    "2026_10_26_000002_uc087_academic_participant_capacity.sql": {
+      "review": [
+        "Metadata-dependent widening of commercial_operation_party.NIF_CIF to at least30 preserves charset, collation, nullability, default and comment. Unsupported shapes or NO_BACKSLASH_ESCAPES fail PREPARE.",
+        "Review saved pre/post metadata and exact existing rows. Do not roll back by shrinking a column; this does not change fiscal runtime identity limits or historical invoices.",
+        "Historical source review above is preserved. Current20 qualification and exact laboratory exceptions are separate; this note does not certify current hosting or authorize business effects."
+      ],
+      "evidence": [
+        {
+          "path": "sif/database/migrations/2026_10_26_000002_uc087_academic_participant_capacity.sql",
+          "lines": [
+            19,
+            51
+          ],
+          "anchor": "GREATEST(30, @uc087_sif_party_length)"
+        }
+      ]
+    },
+    "2026_10_29_000001_reconcile_existing_dashboard_checks.sql": {
+      "review": [
+        "Eight named CHECKs are added only when no CHECK of that name exists. Name presence alone does not establish an equivalent expression or enforcement; compare actual constraint definitions and incompatible rows.",
+        "A collision with another constraint type fails. Do not sanitize existing data or infer successful prior file completion from the final diagnostic SELECT.",
+        "Historical source review above is preserved. Current20 qualification and exact laboratory exceptions are separate; this note does not certify current hosting or authorize business effects."
+      ],
+      "evidence": [
+        {
+          "path": "sif/database/migrations/2026_10_29_000001_reconcile_existing_dashboard_checks.sql",
+          "lines": [
+            9,
+            22
+          ],
+          "anchor": "CONSTRAINT_TYPE='CHECK'"
+        }
+      ]
+    },
+    "2026_10_11_000002_add_commercial_course_invoice_coverage.sql": {
+      "review": [
+        "Continuation19 qualifies this exact CREATE-only source through the same StructureAdditivePrefixGuard and canonical runner, not a separate executor. Absent=>original full CREATE; exact=>DO0; divergent=>REVIEW with no overwrite or business backfill.",
+        "Full columns/order/types/charset/defaults/generated, indexes, FK parents/rules, enforced CHECKs, constraint collisions and trigger visibility are qualified. Creating structure proves no historical coverage, verified ownership, charge, debt, revocation or grant.",
+        "Original selected prefix and source SHA remain bound; forecast of a missing earlier selected prerequisite is not execution authority. Canonical order/postflight/ledger must establish it before actual dependent CREATE.",
+        "Historical source review above is preserved. Current20 qualification and exact laboratory exceptions are separate; this note does not certify current hosting or authorize business effects."
+      ],
+      "evidence": [
+        {
+          "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+          "lines": [
+            1,
+            959
+          ],
+          "anchor": "private function commercialCreate"
+        },
+        {
+          "path": "sif/database/migrations/2026_10_11_000002_add_commercial_course_invoice_coverage.sql",
+          "lines": [
+            1,
+            29
+          ],
+          "anchor": "CREATE TABLE IF NOT EXISTS commercial_course_invoice_coverage ("
+        }
+      ]
+    },
+    "2026_10_11_000002_add_redsys_course_balance_lock.sql": {
+      "review": [
+        "Continuation19 qualifies this exact CREATE-only source through the same StructureAdditivePrefixGuard and canonical runner, not a separate executor. Absent=>original full CREATE; exact=>DO0; divergent=>REVIEW with no overwrite or business backfill.",
+        "Full columns/order/types/charset/defaults/generated, indexes, FK parents/rules, enforced CHECKs, constraint collisions and trigger visibility are qualified. Creating structure proves no historical coverage, verified ownership, charge, debt, revocation or grant.",
+        "Original selected prefix and source SHA remain bound; forecast of a missing earlier selected prerequisite is not execution authority. Canonical order/postflight/ledger must establish it before actual dependent CREATE.",
+        "Historical source review above is preserved. Current20 qualification and exact laboratory exceptions are separate; this note does not certify current hosting or authorize business effects."
+      ],
+      "evidence": [
+        {
+          "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+          "lines": [
+            1,
+            959
+          ],
+          "anchor": "private function commercialCreate"
+        },
+        {
+          "path": "sif/database/migrations/2026_10_11_000002_add_redsys_course_balance_lock.sql",
+          "lines": [
+            1,
+            10
+          ],
+          "anchor": "CREATE TABLE IF NOT EXISTS redsys_course_balance_lock ("
+        }
+      ]
+    },
+    "2026_10_11_000002_course_redsys_fiscal_links.sql": {
+      "review": [
+        "Continuation19 qualifies this exact CREATE-only source through the same StructureAdditivePrefixGuard and canonical runner, not a separate executor. Absent=>original full CREATE; exact=>DO0; divergent=>REVIEW with no overwrite or business backfill.",
+        "Full columns/order/types/charset/defaults/generated, indexes, FK parents/rules, enforced CHECKs, constraint collisions and trigger visibility are qualified. Creating structure proves no historical coverage, verified ownership, charge, debt, revocation or grant.",
+        "Original selected prefix and source SHA remain bound; forecast of a missing earlier selected prerequisite is not execution authority. Canonical order/postflight/ledger must establish it before actual dependent CREATE.",
+        "Historical source review above is preserved. Current20 qualification and exact laboratory exceptions are separate; this note does not certify current hosting or authorize business effects."
+      ],
+      "evidence": [
+        {
+          "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+          "lines": [
+            1,
+            959
+          ],
+          "anchor": "private function commercialCreate"
+        },
+        {
+          "path": "sif/database/migrations/2026_10_11_000002_course_redsys_fiscal_links.sql",
+          "lines": [
+            1,
+            29
+          ],
+          "anchor": "CREATE TABLE IF NOT EXISTS course_payment_fiscal_link ("
+        }
+      ]
+    },
+    "2026_10_11_000003_course_receipt_invoice_allocations.sql": {
+      "review": [
+        "Continuation19 qualifies this exact CREATE-only source through the same StructureAdditivePrefixGuard and canonical runner, not a separate executor. Absent=>original full CREATE; exact=>DO0; divergent=>REVIEW with no overwrite or business backfill.",
+        "Full columns/order/types/charset/defaults/generated, indexes, FK parents/rules, enforced CHECKs, constraint collisions and trigger visibility are qualified. Creating structure proves no historical coverage, verified ownership, charge, debt, revocation or grant.",
+        "Original selected prefix and source SHA remain bound; forecast of a missing earlier selected prerequisite is not execution authority. Canonical order/postflight/ledger must establish it before actual dependent CREATE.",
+        "Historical source review above is preserved. Current20 qualification and exact laboratory exceptions are separate; this note does not certify current hosting or authorize business effects."
+      ],
+      "evidence": [
+        {
+          "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+          "lines": [
+            1,
+            959
+          ],
+          "anchor": "private function commercialCreate"
+        },
+        {
+          "path": "sif/database/migrations/2026_10_11_000003_course_receipt_invoice_allocations.sql",
+          "lines": [
+            1,
+            17
+          ],
+          "anchor": "CREATE TABLE IF NOT EXISTS course_payment_fiscal_allocation ("
+        }
+      ]
+    },
+    "2026_10_12_000005_shared_receipt_fund_ownership.sql": {
+      "review": [
+        "Continuation19 qualifies this exact CREATE-only source through the same StructureAdditivePrefixGuard and canonical runner, not a separate executor. Absent=>original full CREATE; exact=>DO0; divergent=>REVIEW with no overwrite or business backfill.",
+        "Full columns/order/types/charset/defaults/generated, indexes, FK parents/rules, enforced CHECKs, constraint collisions and trigger visibility are qualified. Creating structure proves no historical coverage, verified ownership, charge, debt, revocation or grant.",
+        "Original selected prefix and source SHA remain bound; forecast of a missing earlier selected prerequisite is not execution authority. Canonical order/postflight/ledger must establish it before actual dependent CREATE.",
+        "Historical source review above is preserved. Current20 qualification and exact laboratory exceptions are separate; this note does not certify current hosting or authorize business effects."
+      ],
+      "evidence": [
+        {
+          "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+          "lines": [
+            1,
+            959
+          ],
+          "anchor": "private function commercialCreate"
+        },
+        {
+          "path": "sif/database/migrations/2026_10_12_000005_shared_receipt_fund_ownership.sql",
+          "lines": [
+            1,
+            43
+          ],
+          "anchor": "CREATE TABLE IF NOT EXISTS shared_receipt_fund_ownership ("
+        }
+      ]
+    },
+    "2026_10_12_000006_create_enrollment_payment_flow_lock.sql": {
+      "review": [
+        "Continuation19 qualifies this exact CREATE-only source through the same StructureAdditivePrefixGuard and canonical runner, not a separate executor. Absent=>original full CREATE; exact=>DO0; divergent=>REVIEW with no overwrite or business backfill.",
+        "Full columns/order/types/charset/defaults/generated, indexes, FK parents/rules, enforced CHECKs, constraint collisions and trigger visibility are qualified. Creating structure proves no historical coverage, verified ownership, charge, debt, revocation or grant.",
+        "Original selected prefix and source SHA remain bound; forecast of a missing earlier selected prerequisite is not execution authority. Canonical order/postflight/ledger must establish it before actual dependent CREATE.",
+        "Historical source review above is preserved. Current20 qualification and exact laboratory exceptions are separate; this note does not certify current hosting or authorize business effects."
+      ],
+      "evidence": [
+        {
+          "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+          "lines": [
+            1,
+            959
+          ],
+          "anchor": "private function commercialCreate"
+        },
+        {
+          "path": "sif/database/migrations/2026_10_12_000006_create_enrollment_payment_flow_lock.sql",
+          "lines": [
+            1,
+            8
+          ],
+          "anchor": "CREATE TABLE IF NOT EXISTS enrollment_payment_flow_lock ("
+        }
+      ]
+    },
+    "2026_10_12_000007_shared_verified_receipt_owner.sql": {
+      "review": [
+        "Continuation19 qualifies this exact CREATE-only source through the same StructureAdditivePrefixGuard and canonical runner, not a separate executor. Absent=>original full CREATE; exact=>DO0; divergent=>REVIEW with no overwrite or business backfill.",
+        "Full columns/order/types/charset/defaults/generated, indexes, FK parents/rules, enforced CHECKs, constraint collisions and trigger visibility are qualified. Creating structure proves no historical coverage, verified ownership, charge, debt, revocation or grant.",
+        "Original selected prefix and source SHA remain bound; forecast of a missing earlier selected prerequisite is not execution authority. Canonical order/postflight/ledger must establish it before actual dependent CREATE.",
+        "Historical source review above is preserved. Current20 qualification and exact laboratory exceptions are separate; this note does not certify current hosting or authorize business effects."
+      ],
+      "evidence": [
+        {
+          "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+          "lines": [
+            1,
+            959
+          ],
+          "anchor": "private function commercialCreate"
+        },
+        {
+          "path": "sif/database/migrations/2026_10_12_000007_shared_verified_receipt_owner.sql",
+          "lines": [
+            1,
+            37
+          ],
+          "anchor": "CREATE TABLE IF NOT EXISTS shared_receipt_verified_owner ("
+        }
+      ]
+    },
+    "2026_10_12_000008_manual_shared_receipt_payer_source.sql": {
+      "review": [
+        "Continuation19 qualifies this exact CREATE-only source through the same StructureAdditivePrefixGuard and canonical runner, not a separate executor. Absent=>original full CREATE; exact=>DO0; divergent=>REVIEW with no overwrite or business backfill.",
+        "Full columns/order/types/charset/defaults/generated, indexes, FK parents/rules, enforced CHECKs, constraint collisions and trigger visibility are qualified. Creating structure proves no historical coverage, verified ownership, charge, debt, revocation or grant.",
+        "Original selected prefix and source SHA remain bound; forecast of a missing earlier selected prerequisite is not execution authority. Canonical order/postflight/ledger must establish it before actual dependent CREATE.",
+        "Historical source review above is preserved. Current20 qualification and exact laboratory exceptions are separate; this note does not certify current hosting or authorize business effects."
+      ],
+      "evidence": [
+        {
+          "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+          "lines": [
+            1,
+            959
+          ],
+          "anchor": "private function commercialCreate"
+        },
+        {
+          "path": "sif/database/migrations/2026_10_12_000008_manual_shared_receipt_payer_source.sql",
+          "lines": [
+            1,
+            27
+          ],
+          "anchor": "CREATE TABLE IF NOT EXISTS manual_shared_receipt_payer_source ("
+        }
+      ]
+    },
+    "2026_10_12_000010_add_redsys_intent_revocation.sql": {
+      "review": [
+        "Continuation19 qualifies this exact CREATE-only source through the same StructureAdditivePrefixGuard and canonical runner, not a separate executor. Absent=>original full CREATE; exact=>DO0; divergent=>REVIEW with no overwrite or business backfill.",
+        "Full columns/order/types/charset/defaults/generated, indexes, FK parents/rules, enforced CHECKs, constraint collisions and trigger visibility are qualified. Creating structure proves no historical coverage, verified ownership, charge, debt, revocation or grant.",
+        "Original selected prefix and source SHA remain bound; forecast of a missing earlier selected prerequisite is not execution authority. Canonical order/postflight/ledger must establish it before actual dependent CREATE.",
+        "Historical source review above is preserved. Current20 qualification and exact laboratory exceptions are separate; this note does not certify current hosting or authorize business effects."
+      ],
+      "evidence": [
+        {
+          "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+          "lines": [
+            1,
+            959
+          ],
+          "anchor": "private function commercialCreate"
+        },
+        {
+          "path": "sif/database/migrations/2026_10_12_000010_add_redsys_intent_revocation.sql",
+          "lines": [
+            1,
+            19
+          ],
+          "anchor": "CREATE TABLE IF NOT EXISTS redsys_payment_intent_revocation ("
+        }
+      ]
+    },
+    "2026_10_12_000011_add_payment_link_source_block.sql": {
+      "review": [
+        "Continuation19 qualifies this exact CREATE-only source through the same StructureAdditivePrefixGuard and canonical runner, not a separate executor. Absent=>original full CREATE; exact=>DO0; divergent=>REVIEW with no overwrite or business backfill.",
+        "Full columns/order/types/charset/defaults/generated, indexes, FK parents/rules, enforced CHECKs, constraint collisions and trigger visibility are qualified. Creating structure proves no historical coverage, verified ownership, charge, debt, revocation or grant.",
+        "Original selected prefix and source SHA remain bound; forecast of a missing earlier selected prerequisite is not execution authority. Canonical order/postflight/ledger must establish it before actual dependent CREATE.",
+        "Historical source review above is preserved. Current20 qualification and exact laboratory exceptions are separate; this note does not certify current hosting or authorize business effects."
+      ],
+      "evidence": [
+        {
+          "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+          "lines": [
+            1,
+            959
+          ],
+          "anchor": "private function commercialCreate"
+        },
+        {
+          "path": "sif/database/migrations/2026_10_12_000011_add_payment_link_source_block.sql",
+          "lines": [
+            1,
+            19
+          ],
+          "anchor": "CREATE TABLE IF NOT EXISTS payment_link_source_block ("
+        }
+      ]
+    },
+    "2026_10_12_000012_add_withdrawn_course_debt_authorization.sql": {
+      "review": [
+        "Continuation19 qualifies this exact CREATE-only source through the same StructureAdditivePrefixGuard and canonical runner, not a separate executor. Absent=>original full CREATE; exact=>DO0; divergent=>REVIEW with no overwrite or business backfill.",
+        "Full columns/order/types/charset/defaults/generated, indexes, FK parents/rules, enforced CHECKs, constraint collisions and trigger visibility are qualified. Creating structure proves no historical coverage, verified ownership, charge, debt, revocation or grant.",
+        "Original selected prefix and source SHA remain bound; forecast of a missing earlier selected prerequisite is not execution authority. Canonical order/postflight/ledger must establish it before actual dependent CREATE.",
+        "Historical source review above is preserved. Current20 qualification and exact laboratory exceptions are separate; this note does not certify current hosting or authorize business effects."
+      ],
+      "evidence": [
+        {
+          "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+          "lines": [
+            1,
+            959
+          ],
+          "anchor": "private function commercialCreate"
+        },
+        {
+          "path": "sif/database/migrations/2026_10_12_000012_add_withdrawn_course_debt_authorization.sql",
+          "lines": [
+            1,
+            28
+          ],
+          "anchor": "CREATE TABLE IF NOT EXISTS withdrawn_course_debt_authorization ("
+        }
+      ]
+    },
+    "2026_10_30_000001_widen_uc090_reviewer_action_code.sql": {
+      "review": [
+        "Exact additive version after original88: enlarge only reviewer ACTION_CODE capacity30→64 with same charset/collation/nullability and complete physical contracts; preserve cells/PK/index/FK/CHECK. No grants, actor authorizations, charge, invoice or notification generated.",
+        "Four existing consumer codes separately restored in the existing authorizer; widening alone does not approve any actor or bypass a business gate."
+      ],
+      "evidence": [
+        {
+          "path": "sif/database/migrations/2026_10_30_000001_widen_uc090_reviewer_action_code.sql",
+          "lines": [
+            1,
+            6
+          ],
+          "anchor": "VARCHAR(64)"
+        },
+        {
+          "path": "sif/src/Database/Uc090ReviewerActionCapacityMigrationGuard.php",
+          "lines": [
+            1,
+            83
+          ],
+          "anchor": "public function executionSql"
+        }
+      ]
+    },
+    "2026_10_30_000002_reconcile_registered_baseline_checks.sql": {
+      "review": [
+        "Exact additive source90 after the preserved original88 and capacity89. The registered58 baseline declares68 CHECK occurrences across31 files; latest producers yield53 final constraints on19 tables. Ledger hashes alone do not prove their physical presence.",
+        "Source90 contains53 conditional ADD CHECK literals. The known continuation20 lab has one exact constraint supplied by pending1 and52 missing; another target requires its own complete preflight, not an assumed52 ADDs.",
+        "The shared canonical runner and closed SELECT-only guard qualify table/column metadata, final clause/ENFORCED state, schema-wide name collisions and all affected existing data before any ALTER. Absent and compatible: ADD; exact: no-op; divergent or NOT ENFORCED: REVIEW, with no DROP or row modification.",
+        "The original147 SQL,58 ledger rows,88 source-only exports and current89 plan/notes remain unchanged. This repair does not establish global data correctness, invoice/payment authority, bank proof, document custody, hosting verification or an import/deployment authorization.",
+        "CHECK metadata accepts only plain or one native quote-boundary serialization. A literal trailing backslash is divergent and cannot be erased into the canonical clause; current native regression proves refusal before any other ADD."
+      ],
+      "evidence": [
+        {
+          "path": "sif/database/migrations/2026_10_30_000002_reconcile_registered_baseline_checks.sql",
+          "lines": [
+            1,
+            628
+          ],
+          "anchor": "Reconcile CHECKs physically absent"
+        },
+        {
+          "path": "sif/src/Database/SifBaselineCheckReconciliationGuard.php",
+          "lines": [
+            1,
+            236
+          ],
+          "anchor": "public function executionStatements"
+        },
+        {
+          "path": "sif/src/Database/sif-baseline-check-contracts.json",
+          "lines": [
+            1,
+            4297
+          ],
+          "anchor": "PRISMA_CLOSED_BASELINE_CHECK_RECONCILIATION_V1"
+        },
+        {
+          "path": "00-control/01-governanca/EXEC-MIGRACIO-RECONCILIACIO-BASELINE-CHECKS-LAB-2026-10-30-21.md",
+          "lines": [
+            1,
+            57
+          ],
+          "anchor": "Preparar una migració additiva nova"
+        }
+      ]
+    }
+  },
+  "reviewed_canonical_source_inventory": {
+    "files": 148,
+    "sha256": "d328ca94db606a1cc6bddeb9ed93dea4052cf3c5b752612977d693d8f3c24c3e",
+    "scope": "CODE_SOURCE_INTEGRITY_ONLY_NOT_A_SECOND_MIGRATION_LEDGER_OR_DATABASE_ATTESTATION",
+    "original147_unchanged": true,
+    "append_file": "2026_10_30_000002_reconcile_registered_baseline_checks.sql",
+    "prior_capacity_extension_step": 89,
+    "reference_original146_code_commit": "76061595d66387fed6041427ac7b5bb67ebd7620",
+    "reference_prior147_sources_commit": "e772583e63c903dbe23d033b5497d5e587b194e3",
+    "append_source_binding": "Source89 is pinned by preserved current89; source90 is a new exact-SHA append. Neither is claimed to exist in the original146 reference commit."
+  },
+  "historical_original_notes": {
+    "path": "scripts/migration/4bd-2026-10-29/sif_dev/execution_effect_review_notes.json",
+    "sha256": "83c8040d08fc8902291d50fee2a77f991690349f6e02778b2f41361553771a90",
+    "reference_commit": "76061595d66387fed6041427ac7b5bb67ebd7620",
+    "original_effects_and_review_text_retained": true
+  },
+  "historical_prior89_notes": {
+    "path": "scripts/migration/4bd-2026-10-29/sif_dev/execution_effect_review_notes_current.json",
+    "sha256": "b77611f44377b2984a3692bd4e301d1ea2dbdd690b74d40a479fb5eb3752a084",
+    "scope": "PRESERVED_ORIGINAL_CONTINUATION20_SOURCE_REVIEW_NOT_RELABELLED_AS90"
+  },
+  "historical_prior89_plan": {
+    "path": "scripts/migration/structure-2026-10-29/sif_dev/pending_current.json",
+    "sha256": "c66df6308dc159dfe1baf1d8147794b1c6e2239829eccf12e1fa5dc6b6af97ea"
+  }
+}

@@ -39,9 +39,13 @@ final class Uc090ReviewerActionCapacityMigrationGuard
 
     private function state(\PDO $db, array $selected, bool $forExecution = false): array
     {
-        if (!array_is_list($selected) || count($selected) !== 89 || end($selected) !== self::MIGRATION) {
+        if (!array_is_list($selected) || !in_array(count($selected), [89,90], true)
+            || ($selected[88] ?? null) !== self::MIGRATION
+            || (count($selected) === 90
+                && ($selected[89] ?? null) !== SifBaselineCheckReconciliationGuard::MIGRATION)) {
             throw new \RuntimeException('PRISMA_UC090_CAPACITY_REVIEW_REQUIRED: complete selected prefix is required');
         }
+        Uc010GovernancePrefixRecoveryGuard::assertOriginalSelectedPrefix($selected);
         // The shared checker verifies the complete table, exact enforced CHECK,
         // parent/FK, indexes, triggers, existing data and contiguous canonical
         // ledger. A wider field alone never proves that the migration ran.
@@ -59,7 +63,9 @@ final class Uc090ReviewerActionCapacityMigrationGuard
         if (($state['present'] ?? null) !== true
             || ($state['action_count'] ?? null) !== 15
             || !in_array($state['action_width'] ?? null, [30, 64], true)
-            || !in_array($state['registered_prefix_count'] ?? null, [88, 89], true)) {
+            || !is_int($state['registered_prefix_count'] ?? null)
+            || $state['registered_prefix_count'] < 88
+            || $state['registered_prefix_count'] > count($selected)) {
             throw new \RuntimeException('PRISMA_UC090_CAPACITY_REVIEW_REQUIRED: incomplete canonical predecessor or divergent schema');
         }
         return $state;

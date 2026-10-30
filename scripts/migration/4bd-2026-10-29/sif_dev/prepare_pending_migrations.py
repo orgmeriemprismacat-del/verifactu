@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Prepare the reviewed SIF migration phase from canonical repository sources.
 
-The original snapshot has 58 registered / 88 pending sources. The single
-reviewed capacity extension is accepted only at its exact filename and SHA;
-other inventory changes still require a new review.
+The original snapshot has 58 registered / 88 pending sources. Reviewed
+extensions form one ordered, content-pinned append. A later extension cannot
+be selected without its predecessor; other inventory changes require review.
 
 No database connectivity, no DDL execution, no ledger writes, no fiscal data.
 The existing MigrationRunner and canonical SQL under sif/database/migrations
@@ -23,35 +23,40 @@ from sif_snapshot import matches_snapshot, sha256
 EXPECTED_BASELINE = Path(__file__).resolve().parents[1] / "source_snapshots_2026_10_29.json"
 
 # The source snapshot/ledger and the original 146 SQL are not rewritten when
-# adding this ordinary, versioned capacity repair. This is an inventory pin,
+# adding ordinary, versioned repairs. This is an inventory pin,
 # never permission to execute a migration or substitute a recorded SHA.
 REVIEWED_EXTENSIONS = {
     "2026_10_30_000001_widen_uc090_reviewer_action_code.sql":
         "e40fe65af1e689937f9ccf2dd93c77e8c92b82680276163fe5b6937564de7089",
+    "2026_10_30_000002_reconcile_registered_baseline_checks.sql":
+        "56b70f3d9160944dfb18a65951ea32d6ffb3308057ce27a2f6d5f3a35e356987",
 }
+BASELINE_CHECK_EXTENSION = "2026_10_30_000002_reconcile_registered_baseline_checks.sql"
 
 class Stop(Exception):
     pass
 
 def validate_reviewed_inventory(checkout, report, original_pending):
-    """Retain the snapshot gate while admitting one content-pinned append.
+    """Retain the snapshot gate while admitting a closed append-only prefix.
 
-    Both the original146 checkout and its exact147 extension remain useful
-    for reproducing historical reports. No caller-supplied allowlist, source
-    count adjustment, ledger edit or generic future migration is accepted.
+    Original146 and the prior exact147 extension remain reproducible. No
+    caller-supplied allowlist, source count adjustment, ledger edit or generic
+    future migration is accepted. Extension90 depends on extension89.
     """
     names = {record["name"] for record in report["pending"]}
     original = set(original_pending)
     appended = names - original
     if (report["applied_count"] != 58
+        or len(original_pending) != 88 or len(original) != 88
+        or len(report["pending"]) != len(names)
         or not original.issubset(names)
-        or not appended.issubset(REVIEWED_EXTENSIONS)
+        or appended != set(list(REVIEWED_EXTENSIONS)[:len(appended)])
         or report["canonical_count"] != 146 + len(appended)):
         raise Stop("Unexpected migration inventory drift: new review required")
     source_dir = Path(checkout) / "sif/database/migrations"
     for name in appended:
         path = source_dir / name
-        if not path.is_file() or sha256(path) != REVIEWED_EXTENSIONS[name]:
+        if path.is_symlink() or not path.is_file() or sha256(path) != REVIEWED_EXTENSIONS[name]:
             raise Stop("Reviewed migration extension SHA256 drift: " + name)
 
 def prepare(checkout, sif_zip, report_path, *, strict_baseline=True):
@@ -94,7 +99,8 @@ def prepare(checkout, sif_zip, report_path, *, strict_baseline=True):
                  or corresponding["already_present_added_columns"]
                  or corresponding["alter_targets_absent"]
                  or corresponding["contains_nonadditive_ddl"] or corresponding["contains_data_writes"]
-                 or corresponding["foreign_key_collation_issues"]),
+                 or corresponding["foreign_key_collation_issues"]
+                 or name == BASELINE_CHECK_EXTENSION),
         })
     blocked=[x["migration_file"] for x in manifest if x["requires_review"]]
     deliverable={

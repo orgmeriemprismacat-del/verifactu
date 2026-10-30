@@ -17,8 +17,13 @@ import sys
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
 STRUCTURE_REL = Path('scripts/migration/structure-2026-10-29/sif_dev')
-NOTES = HERE / 'execution_effect_review_notes_current.json'
-CURRENT_PLAN = 'pending_current.json'
+NOTES = HERE / 'execution_effect_review_notes_current90.json'
+CURRENT_PLAN = 'pending_current90.json'
+PRIOR_CURRENT_PLAN = 'pending_current.json'
+BASELINE_CHECK_EXTENSION = '2026_10_30_000002_reconcile_registered_baseline_checks.sql'
+ORIGINAL_BASELINE_SHA256 = 'c71011cdf859077aa965232a55d9999e8e6c08fd62cb87078dd1f1d7869a76f5'
+PRIOR_CURRENT89_SHA256 = 'c66df6308dc159dfe1baf1d8147794b1c6e2239829eccf12e1fa5dc6b6af97ea'
+PRIOR_NOTES89_SHA256 = 'b77611f44377b2984a3692bd4e301d1ea2dbdd690b74d40a479fb5eb3752a084'
 from prepare_pending_migrations import REVIEWED_EXTENSIONS
 FORMAT = 'PRISMA_SIF_EXECUTION_EFFECT_REVIEW_V1'
 
@@ -124,13 +129,76 @@ def reviewed_capacity_extension(existing, record, snapshot, repo):
         'extension_inventory_policy': 'EXACT_FILENAME_AND_SHA_ONLY_NOT_GENERIC_FUTURE_DDL'}
 
 
+def reviewed_baseline_check_extension(existing, record, snapshot, repo):
+    """Inventory the exact new conditional ADDs with the original exporter.
+
+    A recorded baseline migration is not physical CHECK evidence. This source
+    repairs only absent final constraints after canonical runtime qualification;
+    this offline composer neither executes its prepared statements nor adopts
+    historical checks by name. No original88 export or current89 artifact is
+    rewritten, and no second SQL parser or structural executor is introduced.
+    """
+    name = record['migration_file']
+    if (name != BASELINE_CHECK_EXTENSION or record['step'] != 90
+        or REVIEWED_EXTENSIONS.get(name) != record['sha256']):
+        raise Stop('UNREVIEWED_CURRENT_EXTENSION')
+    path = repo / record['canonical_path']
+    if path.is_symlink() or repo not in path.resolve().parents:
+        raise Stop('CANONICAL_SOURCE_OUTSIDE_CHECKOUT')
+    raw = path.read_bytes()
+    if sha(raw) != record['sha256']:
+        raise Stop('CANONICAL_SOURCE_CHANGED')
+    sql = raw.decode('utf8')
+    direct = [existing.describe(block, snapshot) for block in existing.ddl_blocks(sql)]
+    literal = [existing.describe(block, snapshot) for block in existing.literal_ddl_blocks(sql)]
+    if (direct or len(literal) != 53
+        or any(obj['kind'] != 'ALTER_TABLE' or not obj['table_in_snapshot']
+               or obj['declared_columns'] or obj['named_indexes'] or obj['has_primary_key']
+               or obj['references'] or obj['contains_modify'] or obj['contains_drop']
+               or len(obj['named_constraints']) != 1 for obj in literal)
+        or len({obj['named_constraints'][0] for obj in literal}) != 53
+        or 'PREPARE' not in existing.code_mask(sql).upper()
+        or record['data_write_targets'] or record['prohibited_in_current_task']
+        or record['requires_review'] is not True):
+        raise Stop('REVIEWED_BASELINE_CHECK_EXTENSION_EFFECTS_CHANGED')
+    return {**record,
+        'classification': 'CANONICAL_REGISTERED_BASELINE_CHECK_RECONCILIATION_REVIEW_REQUIRED',
+        'application_allowed': False, 'exported_sql': None,
+        'review_reasons': ['REGISTERED_LEDGER_DOES_NOT_PROVE_PHYSICAL_FINAL_CHECKS',
+                           'CURRENT_CLAUSE_ENFORCEMENT_COLLISION_AND_DATA_PREFLIGHT_REQUIRED'],
+        'direct_structure_objects': [], 'literal_prepared_structure_objects': literal,
+        'metadata_dependent_structure_change': {
+            'tables': sorted({obj['table'] for obj in literal}),
+            'operation': 'ADD_ONLY_ABSENT_REGISTERED_BASELINE_FINAL_CHECKS',
+            'final_check_contracts': 53,
+            'canonical_guard': 'sif/src/Database/SifBaselineCheckReconciliationGuard.php',
+            'existing_exact_enforced_check_is_noop': True,
+            'divergent_or_not_enforced_requires_review': True,
+            'current_target_qualified': False},
+        'trigger_definitions_referenced_only': [], 'drop_operations_omitted': 0,
+        'dynamic_ddl_requires_canonical_source_review': True,
+        'exported_sql_sha256': None,
+        'extension_inventory_policy': 'EXACT_FILENAME_AND_SHA_ORDERED_APPEND_ONLY_NOT_GENERIC_FUTURE_DDL'}
+
+
+def effect_counts(rows):
+    return {
+        'files_with_drop': sum(bool(row['effects_from_existing_inventory']['drop_operations']) for row in rows),
+        'files_with_persistent_data_writes': sum(bool(row['effects_from_existing_inventory']['persistent_data_write_targets']) for row in rows),
+        'files_with_trigger_definitions': sum(bool(row['effects_from_existing_inventory']['trigger_definitions']) for row in rows),
+        'files_with_dynamic_ddl': sum(bool(row['effects_from_existing_inventory']['dynamic_ddl']) for row in rows),
+        'files_without_accredited_review_routing': sum(row['review_owner_routing'][0].get('status') == 'UNKNOWN' for row in rows),
+    }
+
+
 def compose(repo, reviewed_plan=None, expected_plan_sha256=None):
     repo = Path(repo).resolve()
     structure_dir = repo / STRUCTURE_REL
     baseline_path = structure_dir / 'pending_baseline.json'
     baseline_raw = baseline_path.read_bytes()
     baseline = json.loads(baseline_raw)
-    if baseline != json.loads((REPO / STRUCTURE_REL / 'pending_baseline.json').read_text()):
+    if (sha(baseline_raw) != ORIGINAL_BASELINE_SHA256
+        or baseline != json.loads((REPO / STRUCTURE_REL / 'pending_baseline.json').read_text())):
         raise Stop('COMPARISON_BASELINE_NOT_REVIEWED')
     inventory_path = HERE / 'migration_ledger_gap_2026_10_28.json'
     inventory = json.loads(inventory_path.read_text())
@@ -145,11 +213,25 @@ def compose(repo, reviewed_plan=None, expected_plan_sha256=None):
     current = json.loads(current_raw)
     if (current != json.loads((REPO / STRUCTURE_REL / CURRENT_PLAN).read_bytes())
         or current['files'][:88] != baseline['files']
-        or current['pending_migration_count'] != 89
+        or current['pending_migration_count'] != 90
         or current['source_applied_count'] != baseline['source_applied_count']
         or current['source_sif_sha256'] != baseline['source_sif_sha256']
         or current['application_allowed'] is not False):
         raise Stop('CURRENT_PLAN_NOT_REVIEWED_APPEND')
+    prior_path = structure_dir / PRIOR_CURRENT_PLAN
+    prior_raw = prior_path.read_bytes()
+    prior = json.loads(prior_raw)
+    if (sha(prior_raw) != PRIOR_CURRENT89_SHA256
+        or prior != json.loads((REPO / STRUCTURE_REL / PRIOR_CURRENT_PLAN).read_bytes())
+        or prior['files'] != current['files'][:89]
+        or prior['pending_migration_count'] != 89
+        or prior['source_applied_count'] != current['source_applied_count']
+        or prior['source_sif_sha256'] != current['source_sif_sha256']
+        or prior['application_allowed'] is not False):
+        raise Stop('PRIOR_CURRENT89_PLAN_NOT_PRESERVED')
+    prior_notes_raw = (repo / NOTES.relative_to(REPO).with_name('execution_effect_review_notes_current.json')).read_bytes()
+    if sha(prior_notes_raw) != PRIOR_NOTES89_SHA256:
+        raise Stop('PRIOR_CURRENT89_REVIEW_NOTES_NOT_PRESERVED')
     if reviewed_plan is None:
         if expected_plan_sha256 is not None:
             raise Stop('EXPECTED_PLAN_SHA_REQUIRES_EXPLICIT_PLAN')
@@ -174,9 +256,11 @@ def compose(repo, reviewed_plan=None, expected_plan_sha256=None):
         raise Stop('COMPARISON_SNAPSHOT_NOT_REVIEWED')
     if snapshot['source_sha256'] != manifest['source_snapshot_sha256']:
         raise Stop('SNAPSHOT_SOURCE_PIN_CHANGED')
-    records = manifest['files'] + [reviewed_capacity_extension(existing, current['files'][-1], snapshot, repo)]
+    records = manifest['files'] + [
+        reviewed_capacity_extension(existing, current['files'][88], snapshot, repo),
+        reviewed_baseline_check_extension(existing, current['files'][89], snapshot, repo)]
     names = [x['migration_file'] for x in records]
-    if (len(records) != 89 or names != sorted(set(names)) or
+    if (len(records) != 90 or names != sorted(set(names)) or
             [x['step'] for x in records] != list(range(1, len(records) + 1)) or
             manifest['source_snapshot_sha256'] != reviewed['source_sif_sha256']
             or names != [record['migration_file'] for record in current['files']]):
@@ -282,7 +366,9 @@ def compose(repo, reviewed_plan=None, expected_plan_sha256=None):
     return {
         'format': FORMAT, 'mode': 'OFFLINE_SOURCE_REVIEW_ONLY',
         'original_pending_files': 88, 'reviewed_capacity_extension_step': 89,
+        'registered_baseline_check_extension_step': 90,
         'original_88_exports_preserved': True,
+        'prior_current89_plan_preserved': True,
         'offline_composer_does_not_execute_or_supply_native_results': True,
         'application_allowed': False, 'ledger_adoption_allowed': False,
         'source_file_coverage_complete': True, 'semantic_effects_approved': False,
@@ -301,32 +387,35 @@ def compose(repo, reviewed_plan=None, expected_plan_sha256=None):
                          'existing_ledger_name_inventory': sha(inventory_path.read_bytes()),
                          'existing_exporter': sha((REPO / STRUCTURE_REL / 'export_structure_sources.py').read_bytes()),
                          'versioned_current_plan': sha(current_raw),
+                         'preserved_prior_current89_plan': sha(prior_raw),
+                         'preserved_prior_current89_review_notes': sha(prior_notes_raw),
                          'immutable_original_baseline': sha(baseline_raw),
                          'reviewed_extension_inventory_source': sha((HERE / 'prepare_pending_migrations.py').read_bytes())},
-        'summary': {'files_with_drop': sum(bool(x['effects_from_existing_inventory']['drop_operations']) for x in rows),
-                    'files_with_persistent_data_writes': sum(bool(x['effects_from_existing_inventory']['persistent_data_write_targets']) for x in rows),
-                    'files_with_trigger_definitions': sum(bool(x['effects_from_existing_inventory']['trigger_definitions']) for x in rows),
-                    'files_with_dynamic_ddl': sum(bool(x['effects_from_existing_inventory']['dynamic_ddl']) for x in rows),
-                    'files_without_accredited_review_routing': sum(x['review_owner_routing'][0].get('status') == 'UNKNOWN' for x in rows)},
+        'summary': effect_counts(rows),
+        'original_88_summary': effect_counts(rows[:88]),
         'current_authorized_canonical_prefix': 0,
         'current_authorized_canonical_prefix_scope': 'REAL_ENVIRONMENT_APPLICATION_NOT_LAB_QUALIFICATION',
         'bounded_recovery_mode': {
             'canonical_runner_method': 'MigrationRunner::migrateStructurePrefix',
-            'maximum_supported_initial_prefix': 89,
+            'maximum_supported_initial_prefix': 90,
             'maximum_without_trigger_replacement': 14,
-            'scope': 'FIRST_EIGHTY_NINE_LAB_ONLY_EMPTY_GOVERNANCE_PREFIX',
+            'scope': 'FIRST_NINETY_LAB_ONLY_EMPTY_GOVERNANCE_PREFIX',
             'prefix_above14_isolated_lab_only': True,
             'source_evidence': [refs['bounded_prefix_executor'], refs['first_block_recovery_contract'],
                                 refs['additive_prefix_recovery_contract'], refs['technical_identity_backfill_contract'],
                                 refs['governance_prefix_recovery_contract'], refs['dashboard_prefix_recovery_contract'],
                                 refs['check_transition_recovery_contract'], refs['intermediate_prefix_recovery_contract'],
-                                refs['remaining_prefix_recovery_contract'], refs['capacity_repair_contract']],
+                                refs['remaining_prefix_recovery_contract'], refs['capacity_repair_contract'],
+                                refs['baseline_check_reconciliation_contract']],
             'ordinary_source_effects_and_prohibitions_unchanged': True,
             'current_target_qualified': False, 'all_pending_files_supported': True,
             'technical_qualification_is_not_business_or_import_authority': True,
             'check_transition_decision': 'EXEC-MIGRACIO-TRANSICIONS-CHECK-LAB-2026-10-30-20',
             'approved_check_replacement_steps': [38,78,80,84,85,86,87],
             'approved_check_names': ['chk_withdrawn_auth_state','chk_uc090_review_action'],
+            'baseline_check_reconciliation_decision': 'EXEC-MIGRACIO-RECONCILIACIO-BASELINE-CHECKS-LAB-2026-10-30-21',
+            'baseline_check_reconciliation_add_only': True,
+            'registered_baseline_ledger_is_not_physical_check_equivalence': True,
             'drop_table_or_truncate_allowed': False,
             'application_allowed': False},
         'first_execution_blocker': {'migration_file': first['migration_file'],
@@ -340,20 +429,24 @@ def compose(repo, reviewed_plan=None, expected_plan_sha256=None):
 def markdown(report):
     summary = report['summary']
     lines = ['# Matriu executiva SIF: fonts pendents i revisió per fitxer', '',
-             f"Inventari offline de {report['canonical_files']} fitxers:88 originals i una ampliació de capacitat versionada. "
+             f"Inventari offline de {report['canonical_files']} fitxers:88 originals, ampliació de capacitat89 i reconciliació additiva de CHECK90. "
              'Sense connexió, execució, seeds o ledger. Reutilitza el manifest estructural original i el seu inspector; '
-             'no exporta un SQL alternatiu del89.', '',
+             'conserva els artefactes88/89 i no exporta SQL alternatiu dels dos fitxers nous.', '',
              f"Snapshot inicial: {report['snapshot_tables']} taules i {report['snapshot_ledger_rows']} migracions al ledger. "
              f"Fitxers amb DROP: {summary['files_with_drop']}; DML persistent: {summary['files_with_persistent_data_writes']}; "
              f"triggers: {summary['files_with_trigger_definitions']}; DDL dinàmic: {summary['files_with_dynamic_ddl']}. "
              f"Routing de revisió encara no acreditat per a {summary['files_without_accredited_review_routing']} fitxers.", '',
              '**Aplicació real autoritzada per aquest inventari: cap.** El mateix MigrationRunner implementa '
-             'la qualificació tècnica1–89; per sobre14 només laboratoris aïllats, amb fonts i ledger canònics. '
+             'la qualificació tècnica1–90; per sobre14 només laboratoris aïllats, amb fonts i ledger canònics. '
              'EXEC17 limita les substitucions de cinc triggers; EXEC20 limita set substitucions de dos CHECK. '
              'Els efectes literals dels88 SQL originals continuen inventariats sense reclassificar-los. '
              'El25 pot conservar el dashboard legacy sense CHECK; el88 exigeix el resultat exacte dels vuit CHECK. '
              'El89 amplia ACTION_CODE de30 a64 sense concedir permisos o executar serveis UC090. '
+             'El90 afegeix només els CHECK finals absents dels58 fitxers registrats, segons EXEC21; '
+             'un ledger històric no acredita equivalència física. Les dades incompatibles queden en revisió. '
              'Aquest compositor no executa les proves natives ni acredita el destí actual.', '',
+             'Els88 originals mantenen21 fitxers amb DROP,4 amb DML,12 amb triggers i3 amb DDL dinàmic. '
+             'El90 afegeix un quart fitxer dinàmic al conjunt actual, sense nous DROP, DML o triggers.', '',
              'Presència inicial no acredita equivalència física, dependències completes o represa. '
              'El propietari funcional UNKNOWN requereix acreditació; el routing documentat tampoc autoritza aplicar.', '',
              '| Pas | Font canònica completa | Efectes inventariats | Routing acreditat | DDL prèviament declarat |',

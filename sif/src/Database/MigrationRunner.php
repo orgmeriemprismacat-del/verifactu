@@ -94,6 +94,7 @@ final class MigrationRunner
         '2026_10_28_000114_uc090_family_notification_reconciliation.sql',
         '2026_10_29_000001_reconcile_existing_dashboard_checks.sql',
         '2026_10_30_000001_widen_uc090_reviewer_action_code.sql',
+        '2026_10_30_000002_reconcile_registered_baseline_checks.sql',
     ];
 
     public function __construct(private string $databaseDir) {}
@@ -169,6 +170,9 @@ final class MigrationRunner
         foreach ($files as $file) {
             $name = basename($file);
             if (isset($applied[$name])) {
+                if (SifBaselineCheckReconciliationGuard::supports($name)) {
+                    (new SifBaselineCheckReconciliationGuard())->assertAfter($db, $file);
+                }
                 $messages[] = "Skipped {$name} (already applied)";
                 continue;
             }
@@ -207,6 +211,15 @@ final class MigrationRunner
                 $fundScope = new UsocFundScopeMigrationGuard();
                 $db->exec($fundScope->executionSql($db, $file));
                 $fundScope->assertAfter($db);
+            } elseif (SifBaselineCheckReconciliationGuard::supports($name)) {
+                $baselineChecks = new SifBaselineCheckReconciliationGuard();
+                foreach ($baselineChecks->executionStatements($db, $file) as $statement) {
+                    $remaining = $baselineChecks->executionStatements($db, $file);
+                    if (($remaining[0] ?? null) !== $statement) throw new \RuntimeException('BASELINE_RECONCILIATION_FRAGMENT_STATE_CHANGED');
+                    if ($db->exec($statement) === false) throw new \RuntimeException('BASELINE_RECONCILIATION_DDL_FAILED');
+                    $baselineChecks->inspect($db);
+                }
+                $baselineChecks->assertAfter($db, $file);
             } else {
                 $db->exec((string) file_get_contents($file));
             }
@@ -270,9 +283,15 @@ final class MigrationRunner
                 __DIR__.'/structure-remaining-prefix-contracts.json',
                 __DIR__.'/structure-intermediate-prefix-contracts.json',
                 __DIR__.'/structure-canonical-parent-contracts.json',
-                __DIR__.'/Uc090ReviewerActionCapacityMigrationGuard.php']),
+                __DIR__.'/Uc090ReviewerActionCapacityMigrationGuard.php',
+                __DIR__.'/SifBaselineCheckReconciliationGuard.php', __DIR__.'/sif-baseline-check-contracts.json']),
         ];
         $binding += $this->structureDashboardProfileBinding($db, $selected);
+        $baselineProgress=$this->structureBaselineProgress($db,$selected);
+        if($baselineProgress!==null) {
+            $binding['baseline90_check_floor']=$baselineProgress['check_count'];
+            $binding['baseline90_check_names']=$baselineProgress['present_names'];
+        }
         $files = [];
         foreach ($selected as $name) {
             $file = $this->databaseDir.'/migrations/'.$name;
@@ -307,6 +326,7 @@ final class MigrationRunner
             'application_allowed' => false, 'full_package_certified_complete' => false,
             'scope' => $this->structurePrefixScope($limit),
             'dashboard88_progress' => $this->structureDashboardProgress($db,$selected),
+            'baseline90_progress' => $this->structureBaselineProgress($db,$selected),
             'writers_quiescence_is_operator_declaration_not_a_lock_proof' => true];
     }
 
@@ -336,6 +356,8 @@ final class MigrationRunner
             $initiallyRegistered = array_column($fresh['files'], 'already_registered', 'migration_file');
             $maximumRemaining = $fresh['remaining_selected_count'];
             $minimumDashboardChecks = $fresh['dashboard88_progress']['check_count'] ?? null;
+            $minimumBaselineChecks = $fresh['baseline90_progress']['check_count'] ?? null;
+            $minimumBaselineNames = $fresh['baseline90_progress']['present_names'] ?? null;
             $record = null;
             $messages = [];
             foreach ($binding['selected_files'] as $name => $expectedHash) {
@@ -349,10 +371,11 @@ final class MigrationRunner
                 // ledger are checked again before each irreversible file.
                 $current = $this->planStructurePrefix($db, $reviewedPlanPath, $expectedPlanSha256,
                     $expectedSchema, $expectedServerUuid, $limit);
-                if (!$this->structureBindingMatches($binding, $current['review_binding'], $current['dashboard88_progress'] ?? null)) {
+                if (!$this->structureBindingMatches($binding, $current['review_binding'], $current['dashboard88_progress'] ?? null, $current['baseline90_progress'] ?? null)) {
                     throw new \RuntimeException('STRUCTURE_PREFIX_INPUT_CHANGED_BEFORE_FILE');
                 }
                 $this->assertDashboardCheckProgress($current['dashboard88_progress'] ?? null, $minimumDashboardChecks);
+                $this->assertBaselineCheckProgress($current['baseline90_progress'] ?? null, $minimumBaselineChecks, $minimumBaselineNames);
                 $this->assertStructurePrefixProgress($current['remaining_selected_count'], $maximumRemaining);
                 $applied = $this->structureLedger($db, $binding['canonical_files_sha256']);
                 $this->assertStructureLedgerPosition($applied, $binding['baseline_applied_sha256'], $selected);
@@ -376,10 +399,11 @@ final class MigrationRunner
                         // atomic; an interrupted absence remains review-only.
                         $beforeChunk = $this->planStructurePrefix($db, $reviewedPlanPath,
                             $expectedPlanSha256, $expectedSchema, $expectedServerUuid, $limit);
-                        if (!$this->structureBindingMatches($binding, $beforeChunk['review_binding'], $beforeChunk['dashboard88_progress'] ?? null)) {
+                        if (!$this->structureBindingMatches($binding, $beforeChunk['review_binding'], $beforeChunk['dashboard88_progress'] ?? null, $beforeChunk['baseline90_progress'] ?? null)) {
                             throw new \RuntimeException('STRUCTURE_PREFIX_INPUT_CHANGED_BEFORE_FRAGMENT');
                         }
                         $this->assertDashboardCheckProgress($beforeChunk['dashboard88_progress'] ?? null, $minimumDashboardChecks);
+                        $this->assertBaselineCheckProgress($beforeChunk['baseline90_progress'] ?? null, $minimumBaselineChecks, $minimumBaselineNames);
                 $this->assertStructurePrefixProgress($beforeChunk['remaining_selected_count'], $maximumRemaining);
                         $remaining = $fragmentGuard->executionStatements($db, $file, $selected);
                         if (($remaining[0] ?? null) !== $statement) {
@@ -388,10 +412,11 @@ final class MigrationRunner
                         if ($db->exec($statement) === false) throw new \RuntimeException('STRUCTURE_PREFIX_DDL_EXECUTION_FAILED');
                         $afterChunk = $this->planStructurePrefix($db, $reviewedPlanPath,
                             $expectedPlanSha256, $expectedSchema, $expectedServerUuid, $limit);
-                        if (!$this->structureBindingMatches($binding, $afterChunk['review_binding'], $afterChunk['dashboard88_progress'] ?? null)) {
+                        if (!$this->structureBindingMatches($binding, $afterChunk['review_binding'], $afterChunk['dashboard88_progress'] ?? null, $afterChunk['baseline90_progress'] ?? null)) {
                             throw new \RuntimeException('STRUCTURE_PREFIX_INPUT_CHANGED_AFTER_FRAGMENT');
                         }
                         $this->assertDashboardCheckProgress($afterChunk['dashboard88_progress'] ?? null, $minimumDashboardChecks);
+                        $this->assertBaselineCheckProgress($afterChunk['baseline90_progress'] ?? null, $minimumBaselineChecks, $minimumBaselineNames);
                 $this->assertStructurePrefixProgress($afterChunk['remaining_selected_count'], $maximumRemaining);
                     }
                 } elseif ($db->exec($sql) === false) {
@@ -402,10 +427,11 @@ final class MigrationRunner
                 // ledger. DDL may already be committed; retain for re-review.
                 $after = $this->planStructurePrefix($db, $reviewedPlanPath, $expectedPlanSha256,
                     $expectedSchema, $expectedServerUuid, $limit);
-                if (!$this->structureBindingMatches($binding, $after['review_binding'], $after['dashboard88_progress'] ?? null)) {
+                if (!$this->structureBindingMatches($binding, $after['review_binding'], $after['dashboard88_progress'] ?? null, $after['baseline90_progress'] ?? null)) {
                     throw new \RuntimeException('STRUCTURE_PREFIX_INPUT_CHANGED_AFTER_DDL');
                 }
                 $this->assertDashboardCheckProgress($after['dashboard88_progress'] ?? null, $minimumDashboardChecks);
+                $this->assertBaselineCheckProgress($after['baseline90_progress'] ?? null, $minimumBaselineChecks, $minimumBaselineNames);
                 $this->assertStructurePrefixProgress($after['remaining_selected_count'], $maximumRemaining);
                 $this->recordCanonicalMigration($record, $name, $file, $expectedHash);
                 --$maximumRemaining;
@@ -419,10 +445,11 @@ final class MigrationRunner
             }
             $postflight = $this->planStructurePrefix($db, $reviewedPlanPath, $expectedPlanSha256,
                 $expectedSchema, $expectedServerUuid, $limit);
-            if (!$this->structureBindingMatches($binding, $postflight['review_binding'], $postflight['dashboard88_progress'] ?? null)) {
+            if (!$this->structureBindingMatches($binding, $postflight['review_binding'], $postflight['dashboard88_progress'] ?? null, $postflight['baseline90_progress'] ?? null)) {
                 throw new \RuntimeException('STRUCTURE_PREFIX_INPUT_CHANGED_AFTER_POSTFLIGHT');
             }
             $this->assertDashboardCheckProgress($postflight['dashboard88_progress'] ?? null, $minimumDashboardChecks);
+            $this->assertBaselineCheckProgress($postflight['baseline90_progress'] ?? null, $minimumBaselineChecks, $minimumBaselineNames);
             if ($postflight['remaining_selected_count'] !== 0) {
                 throw new \RuntimeException('STRUCTURE_PREFIX_POSTFLIGHT_INCOMPLETE');
             }
@@ -443,7 +470,7 @@ final class MigrationRunner
     {
         foreach ([Uc010GovernancePrefixRecoveryGuard::class, SifUnregisteredDashboardSchemaGuard::class,
             StructureRemainingPrefixGuard::class, StructureCheckTransitionGuard::class,
-            StructureIntermediatePrefixGuard::class] as $class) {
+            StructureIntermediatePrefixGuard::class, SifBaselineCheckReconciliationGuard::class] as $class) {
             if ($class::supports($name)) return new $class();
         }
         return null;
@@ -474,11 +501,12 @@ final class MigrationRunner
 
     private function structurePrefixScope(int $limit): string
     {
-        return $limit > 37 ? 'FIRST_EIGHTY_NINE_LAB_ONLY_EMPTY_GOVERNANCE_PREFIX'
+        return $limit > 89 ? 'FIRST_NINETY_LAB_ONLY_EMPTY_GOVERNANCE_PREFIX'
+            : ($limit > 37 ? 'FIRST_EIGHTY_NINE_LAB_ONLY_EMPTY_GOVERNANCE_PREFIX'
             : ($limit > 26 ? 'FIRST_THIRTY_SEVEN_LAB_ONLY_EMPTY_GOVERNANCE_PREFIX'
             : ($limit > 20 ? 'FIRST_TWENTY_SIX_LAB_ONLY_EMPTY_GOVERNANCE_PREFIX'
             : ($limit > 14 ? 'FIRST_TWENTY_LAB_ONLY_EMPTY_GOVERNANCE_TRANSITIONS'
-                : 'FIRST_FOURTEEN_QUALIFIED_PREFIX_EMPTY_GOVERNANCE')));
+                : 'FIRST_FOURTEEN_QUALIFIED_PREFIX_EMPTY_GOVERNANCE'))));
     }
 
     private function structureTransitionAuthorization(int $limit): ?array
@@ -524,7 +552,8 @@ final class MigrationRunner
                 && !SifUnregisteredDashboardSchemaGuard::supports($name)
                 && !StructureCheckTransitionGuard::supports($name)
                 && !StructureRemainingPrefixGuard::supports($name)
-                && !Uc090ReviewerActionCapacityMigrationGuard::supports($name)) {
+                && !Uc090ReviewerActionCapacityMigrationGuard::supports($name)
+                && !SifBaselineCheckReconciliationGuard::supports($name)) {
                 throw new \RuntimeException('STRUCTURE_PREFIX_FILE_NOT_QUALIFIED');
             }
         }
@@ -553,7 +582,7 @@ final class MigrationRunner
             return (new SifUnregisteredDashboardSchemaGuard())->executionSql($db, $file, $selected);
         }
         foreach ([StructureRemainingPrefixGuard::class, StructureCheckTransitionGuard::class,
-            Uc090ReviewerActionCapacityMigrationGuard::class] as $class) {
+            Uc090ReviewerActionCapacityMigrationGuard::class, SifBaselineCheckReconciliationGuard::class] as $class) {
             if ($class::supports(basename($file))) return (new $class())->executionSql($db, $file, $selected);
         }
         throw new \RuntimeException('STRUCTURE_PREFIX_FILE_NOT_QUALIFIED');
@@ -583,7 +612,7 @@ final class MigrationRunner
             return;
         }
         foreach ([StructureRemainingPrefixGuard::class, StructureCheckTransitionGuard::class,
-            Uc090ReviewerActionCapacityMigrationGuard::class] as $class) {
+            Uc090ReviewerActionCapacityMigrationGuard::class, SifBaselineCheckReconciliationGuard::class] as $class) {
             if ($class::supports(basename($file))) {
                 (new $class())->assertAfter($db, $file, $selected);
                 return;
@@ -608,14 +637,25 @@ final class MigrationRunner
         if (($reviewed['format'] ?? null) !== $fresh['format']
             || !is_array($reviewed['review_binding'] ?? null)
             || ($reviewed['review_binding_sha256'] ?? null) !== $this->structureDigest($reviewed['review_binding'])
-            || !$this->structureBindingMatches($reviewed['review_binding'], $fresh['review_binding'], $fresh['dashboard88_progress'] ?? null)) {
+            || !$this->structureBindingMatches($reviewed['review_binding'], $fresh['review_binding'], $fresh['dashboard88_progress'] ?? null, $fresh['baseline90_progress'] ?? null)) {
             throw new \RuntimeException('REVIEWED_STRUCTURE_PREFIX_BINDING_CHANGED');
         }
     }
 
-    /** Only source88 may advance a reviewed legacy CHECK origin to complete. */
-    private function structureBindingMatches(array $expected,array $actual,?array $progress): bool
+    /** Closed ADD progress may advance reviewed floors; known CHECKs never regress. */
+    private function structureBindingMatches(array $expected,array $actual,?array $progress,?array $baselineProgress=null): bool
     {
+        $oldBaseline=$expected['baseline90_check_floor']??null;$newBaseline=$actual['baseline90_check_floor']??null;
+        $oldNames=$expected['baseline90_check_names']??null;$newNames=$actual['baseline90_check_names']??null;
+        if(array_key_exists('baseline90_check_floor',$expected)||array_key_exists('baseline90_check_floor',$actual)) {
+            if(!is_int($oldBaseline)||!is_int($newBaseline)||$oldBaseline<0||$oldBaseline>53||$newBaseline<0||$newBaseline>53
+                ||$newBaseline<$oldBaseline||($baselineProgress['check_count']??null)!==$newBaseline
+                ||!$this->baselineCheckNames($oldNames,$oldBaseline)||!$this->baselineCheckNames($newNames,$newBaseline)
+                ||($baselineProgress['present_names']??null)!==$newNames||array_diff($oldNames,$newNames)!==[]
+                ||($expected['selected_files'][SifBaselineCheckReconciliationGuard::MIGRATION]??null)!==SifBaselineCheckReconciliationGuard::SOURCE_SHA256) return false;
+            $actual['baseline90_check_floor']=$oldBaseline;
+            $actual['baseline90_check_names']=$oldNames;
+        } elseif($baselineProgress!==null||$oldNames!==null||$newNames!==null) return false;
         $oldFloor=$expected['dashboard88_check_floor']??null;
         $newFloor=$actual['dashboard88_check_floor']??null;
         if(array_key_exists('dashboard88_check_floor',$expected)||array_key_exists('dashboard88_check_floor',$actual)) {
@@ -649,6 +689,34 @@ final class MigrationRunner
             throw new \RuntimeException('STRUCTURE_PREFIX_DASHBOARD_CHECK_PROGRESS_REGRESSED');
         }
         $minimum=$count;
+    }
+
+    private function assertBaselineCheckProgress(?array $progress,?int &$minimum,?array &$minimumNames=null): void
+    {
+        if($progress===null) return;
+        $count=$progress['check_count']??null;
+        if(!is_int($count)||$count<0||$count>53||($minimum!==null&&$count<$minimum)
+            ||!$this->baselineCheckNames($progress['present_names']??null,$count)
+            ||($minimumNames!==null&&array_diff($minimumNames,$progress['present_names'])!==[])) {
+            throw new \RuntimeException('STRUCTURE_PREFIX_BASELINE_CHECK_PROGRESS_REGRESSED');
+        }
+        $minimum=$count;
+        $minimumNames=$progress['present_names'];
+    }
+
+    private function baselineCheckNames(mixed $names,int $count): bool
+    {
+        if(!is_array($names)||!array_is_list($names)||count($names)!==$count) return false;
+        foreach($names as$name) if(!is_string($name)||preg_match('/^chk_[A-Za-z0-9_]+$/D',$name)!==1) return false;
+        $sorted=$names;sort($sorted,SORT_STRING);
+        return $names===$sorted&&count(array_unique($names))===$count;
+    }
+
+    private function structureBaselineProgress(\PDO $db,array $selected): ?array
+    {
+        if(!in_array(SifBaselineCheckReconciliationGuard::MIGRATION,$selected,true)) return null;
+        $state=(new SifBaselineCheckReconciliationGuard())->inspect($db);
+        return ['check_count'=>$state['present_count'],'present_names'=>$state['present_names'],'expected_count'=>53];
     }
 
     private function structureDashboardProgress(\PDO $db,array $selected): ?array

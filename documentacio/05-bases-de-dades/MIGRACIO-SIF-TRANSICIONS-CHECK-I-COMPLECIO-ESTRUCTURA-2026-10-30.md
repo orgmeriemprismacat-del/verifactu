@@ -1,5 +1,9 @@
 # SIF — qualificació dels passos38–89 i transicions CHECK
 
+**Tall20 conservat com a antecedent.** La via vigent incorpora també la
+[reconciliació additiva del baseline al pas90](MIGRACIO-SIF-BASELINE-ESTRUCTURA-I-DADES-2026-10-30.md).
+Els resultats147/89 d'aquest document no s'han reetiquetat com a proves148/90.
+
 Continuació20 de #1410, namespace de paquet `4bd-2026-10-29`; treball i aprovació
 del 30/10/2026, Europe/Madrid. [EXEC20](../../00-control/01-governanca/EXEC-MIGRACIO-TRANSICIONS-CHECK-LAB-2026-10-30-20.md)
 registra «doncs aplica i continua» i l'excepció exacta dels dos noms de CHECK,

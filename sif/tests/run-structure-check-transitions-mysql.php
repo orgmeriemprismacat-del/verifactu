@@ -8,6 +8,7 @@ declare(strict_types=1);
  */
 require dirname(__DIR__).'/src/autoload.php';
 use Prisma\Sif\Database\StructureCheckTransitionGuard;
+use Prisma\Sif\Database\Uc090ReviewerActionCapacityMigrationGuard;
 
 $socket=getenv('MIGRATION_CHECK_LAB_SOCKET')?:'';$uuid=getenv('MIGRATION_CHECK_LAB_UUID')?:'';
 if($socket===''||!preg_match('/^[a-f0-9-]{36}$/D',$uuid))throw new RuntimeException('EXPLICIT_ISOLATED_LAB_SOCKET_UUID_REQUIRED');
@@ -18,6 +19,8 @@ if($identity!==['uuid'=>$uuid,'version'=>'8.0.40','isolated'=>1])throw new Runti
 $repo=dirname(__DIR__,2);$plan=json_decode(file_get_contents($repo.'/scripts/migration/structure-2026-10-29/sif_dev/pending_baseline.json'),true,512,JSON_THROW_ON_ERROR);
 $pending=array_column($plan['files'],'migration_file');$capacity='2026_10_30_000001_widen_uc090_reviewer_action_code.sql';
 if(is_file($repo.'/sif/database/migrations/'.$capacity))$pending[]=$capacity;
+$baselineChecks='2026_10_30_000002_reconcile_registered_baseline_checks.sql';
+if(is_file($repo.'/sif/database/migrations/'.$baselineChecks))$pending[]=$baselineChecks;
 $canonical=[];foreach(glob($repo.'/sif/database/migrations/*.sql')?:[]as$file)$canonical[basename($file)]=hash_file('sha256',$file);ksort($canonical);
 $baseline=array_diff_key($canonical,array_flip($pending));if(count($baseline)!==58)throw new RuntimeException('ORIGINAL58_SOURCE_CONTRACT_REQUIRED');
 
@@ -143,10 +146,17 @@ checkCase('UC090 capacity64 cannot arrive before88',static function()use($guard,
     $db=checkDb(87,'grant',static fn(string$s):string=>str_replace('ACTION_CODE VARCHAR(30)','ACTION_CODE VARCHAR(64)',grantSource(15)($s)));
     checkReview(static fn()=>$guard->assertUc090ReviewerTable($db,$pending));
 });
-if(count($pending)===89)checkCase('UC090 width64 firstpending89 and registered89 preserve exact15 CHECK',static function()use($guard,$pending):void{
+if(count($pending)>=89)checkCase('UC090 width64 firstpending89 and registered89 preserve exact15 CHECK',static function()use($guard,$pending):void{
     $db=checkDb(88,'grant',static fn(string$s):string=>str_replace('ACTION_CODE VARCHAR(30)','ACTION_CODE VARCHAR(64)',grantSource(15)($s)));
     $state=$guard->assertUc090ReviewerTable($db,$pending);checkProve($state['action_width']===64&&$state['action_count']===15,'Capacitysuccessor rejected');
     $db->registered=89;$guard->assertUc090ReviewerTable($db,$pending);
+});
+foreach([89,90]as$limit)if(count($pending)>=$limit)checkCase('capacity guard preserves selected'.$limit.' through canonical89 and registered'.$limit,static function()use($pending,$limit):void{
+    $db=checkDb(88,'grant',grantSource(15));$selected=array_slice($pending,0,$limit);$capacityGuard=new Uc090ReviewerActionCapacityMigrationGuard();$file=checkSource(89);
+    $writes=$db->writes;$chunks=$capacityGuard->executionStatements($db,$file,$selected);checkProve(count($chunks)===1&&$db->writes===$writes,'Capacity preparation not one readonly qualified ALTER');
+    $db->exec($chunks[0]);$capacityGuard->assertAfter($db,$file,$selected);$db->registered=89;$capacityGuard->assertAfter($db,$file,$selected);
+    checkProve($capacityGuard->executionStatements($db,$file,$selected)===[],'Registered89 replay hasDDL');
+    if($limit===90){$db->registered=90;$capacityGuard->assertAfter($db,$file,$selected);checkProve($capacityGuard->executionStatements($db,$file,$selected)===[],'Registered90 wrongly rejects earlier89 replay');}
 });
 checkCase('38 protected schema refused by guard before anyDDL',static function()use($guard,$pending,$admin):void{
     // information_schema is metadata only. No protected application connection.

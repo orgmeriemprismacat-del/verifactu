@@ -118,7 +118,7 @@ $identity=$db->query('SELECT VERSION() AS VERSION,@@server_uuid AS UUID,DATABASE
 zeroWorkProve(is_array($identity)&&$identity['VERSION']==='8.0.40'
     &&strcasecmp($identity['UUID'],$uuid)===0&&$identity['DB']===$schema,'ISOLATED_ZERO_WORK_IDENTITY_CHANGED');
 $runner=new MigrationRunner(dirname(__DIR__).'/database');
-$plan=dirname(__DIR__,2).'/scripts/migration/structure-2026-10-29/sif_dev/pending_current.json';
+$plan=dirname(__DIR__,2).'/scripts/migration/structure-2026-10-29/sif_dev/pending_current90.json';
 $args=[$db,$plan,hash_file('sha256',$plan),$schema,$uuid,(int)$limitRaw];
 $review=$runner->planStructurePrefix(...$args);
 zeroWorkProve($review['remaining_selected_count']===0,'ALREADY_COMPLETE_CANONICAL_PREFIX_REQUIRED');

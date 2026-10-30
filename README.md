@@ -1,6 +1,8 @@
 # VERI*FACTU / SIF PrisMa
 
-**Migracions, continuació20 (30/10):** [procediment consolidat](documentacio/05-bases-de-dades/MIGRACIO-PROCEDIMENT-CONSOLIDAT-2026-10-29.md) i [estructura SIF1–89, transicions CHECK, UC090 i dependències](documentacio/05-bases-de-dades/MIGRACIO-SIF-TRANSICIONS-CHECK-I-COMPLECIO-ESTRUCTURA-2026-10-30.md). Mateix MigrationRunner/ledger; 146 SQL conservats i una correcció additiva nova. Preparació i proves locals; per sobre14 només laboratori. Dades divergents, propietaris i aplicació posterior separats; cap migració real ni certificació del hosting.
+**Continuació21 vigent (30/10):** [auditoria del baseline, reconciliació additiva i estat de dades](documentacio/05-bases-de-dades/MIGRACIO-SIF-BASELINE-ESTRUCTURA-I-DADES-2026-10-30.md).148 fonts/58 inicials/90 pendents; mateix MigrationRunner i ledger. Els52 CHECKs absents del baseline es reconcilien amb una migració nova; els146 SQL originals es conserven. Només proves locals, cap SQL a DEV, seeds o activació. Les continuacions anteriors mantenen el seu abast històric.
+
+**Migracions, antecedent20 (30/10):** [procediment consolidat](documentacio/05-bases-de-dades/MIGRACIO-PROCEDIMENT-CONSOLIDAT-2026-10-29.md) i [estructura SIF1–89, transicions CHECK, UC090 i dependències](documentacio/05-bases-de-dades/MIGRACIO-SIF-TRANSICIONS-CHECK-I-COMPLECIO-ESTRUCTURA-2026-10-30.md). Mateix MigrationRunner/ledger; 146 SQL conservats i una correcció additiva nova. Preparació i proves locals; per sobre14 només laboratori. Dades divergents, propietaris i aplicació posterior separats; cap migració real ni certificació del hosting.
 
 **Antecedents superats com a via d'aplicació:** [quatre SQL autònoms](documentacio/05-bases-de-dades/MIGRACIO-NOMES-ESTRUCTURA-SQL-2026-10-29.md) i [paquets per BD](documentacio/05-bases-de-dades/MIGRACIO-ESTRUCTURA-PER-BD-2026-10-29.md). Es conserven per traçabilitat; el DDL SIF autònom no es coordina amb guards/ledger i no s'ha d'aplicar.
 

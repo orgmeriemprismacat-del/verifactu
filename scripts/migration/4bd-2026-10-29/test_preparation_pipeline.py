@@ -18,6 +18,54 @@ import private_io
 from test_private_delta_generators import dump
 
 class PreparationTests(unittest.TestCase):
+    def test_baseline_data_review_preserves_review_without_replaying_historical_dml(self):
+        inputs={'sif_dev':Path('/private/original-sif.sql')};hashes={'sif_dev':'c'*64}
+        report={'format':'PRISMA_BASELINE58_DATA_INVARIANTS_OFFLINE_V1',
+                'source_sha256_before':hashes['sif_dev'],'source_sha256_after':hashes['sif_dev'],
+                'contract_sources_sha256':{name:commercial.sha256(pipeline.REPO/name)
+                                           for name in pipeline.baseline_data.CONTRACTS},
+                'status':'REVIEW','source_table_counts':{name:0 for name in pipeline.baseline_data.FIELDS},
+                'uc004_before_payment_coverage':{'status':'REVIEW','missing':2},
+                'rectification_visibility':{'status':'PASS'},'uc010_singleton':{'status':'PASS'},
+                'rectification_read_graph':{'status':'PASS'},
+                'db_connections':0,'sql_executed':False,'source_or_target_rows_modified':False,
+                'invoice_payment_fiscal_services_invoked':False,
+                'row_ids_personal_fields_or_data_fingerprints_output':False}
+        with patch.object(pipeline.baseline_data,'audit',return_value=report) as reader:
+            self.assertIs(pipeline.prepare_registered_baseline_data_review(inputs,hashes),report)
+            reader.assert_called_once_with(inputs['sif_dev'],hashes['sif_dev'])
+        graph_review=copy.deepcopy(report)
+        graph_review['uc004_before_payment_coverage']['status']='PASS'
+        graph_review['rectification_read_graph']['status']='REVIEW'
+        with patch.object(pipeline.baseline_data,'audit',return_value=graph_review):
+            self.assertIs(pipeline.prepare_registered_baseline_data_review(inputs,hashes),graph_review)
+        variants=[None]
+        for key,value in [('source_sha256_before','d'*64),('source_sha256_after','d'*64),
+                          ('contract_sources_sha256',{}),('status','PASS'),('db_connections',1),
+                          ('sql_executed',True),('source_or_target_rows_modified',True),
+                          ('invoice_payment_fiscal_services_invoked',True),
+                          ('row_ids_personal_fields_or_data_fingerprints_output',True),
+                          ('source_table_counts',{'factura':True})]:
+            changed=copy.deepcopy(report);changed[key]=value;variants.append(changed)
+        for changed in variants:
+            with self.subTest(changed=changed),patch.object(pipeline.baseline_data,'audit',return_value=changed), \
+                    self.assertRaisesRegex(commercial.Stop,'REGISTERED_BASELINE_DATA_REVIEW_COMPOSITION_CHANGED'):
+                pipeline.prepare_registered_baseline_data_review(inputs,hashes)
+
+    def test_unavailable_baseline_data_audit_stops_before_output_and_row_preparation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output=Path(tmp)/'new-private-output';inputs={'sif_dev':Path('/private/pinned-sif.sql')}
+            with patch.object(pipeline,'validate_inputs',return_value={'sif_dev':'c'*64}), \
+                 patch.object(pipeline.table_plan,'build_from_inputs',return_value={'blocker_codes':[]}), \
+                 patch.object(pipeline,'schema_summary',return_value={'tables':{}}), \
+                 patch.object(pipeline.baseline_data,'audit',side_effect=ValueError('PINNED_SIF_SOURCE_SHA_MISMATCH')), \
+                 patch.object(pipeline.private_io,'directory') as directories, \
+                 patch.object(commercial,'build') as rows:
+                with self.assertRaisesRegex(ValueError,'PINNED_SIF_SOURCE_SHA_MISMATCH'):
+                    pipeline.prepare(inputs,output,'all')
+                directories.assert_not_called();rows.assert_not_called()
+            self.assertFalse(output.exists())
+
     def test_administrative_history_review_is_composed_without_fiscal_execution(self):
         inputs={'legacy_gestio':Path('/private/original.sql'),'gestio_dev':Path('/private/target.sql')}
         hashes={'legacy_gestio':'a'*64,'gestio_dev':'b'*64};out=Path('/private/new-output')

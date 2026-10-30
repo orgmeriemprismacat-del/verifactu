@@ -109,6 +109,7 @@ final class Uc010GovernancePrefixRecoveryGuard
         '2026_10_28_000114_uc090_family_notification_reconciliation.sql',
         '2026_10_29_000001_reconcile_existing_dashboard_checks.sql',
         '2026_10_30_000001_widen_uc090_reviewer_action_code.sql',
+        '2026_10_30_000002_reconcile_registered_baseline_checks.sql',
     ];
     private const BASE_SOURCES = [
         '2026_10_04_000001_harden_uc010_version_governance.sql'=>'600454d266ef322ee8b8f36e71a800c45d519e3d6e4ac39ca48d1859ad8c8b92',
@@ -251,7 +252,7 @@ final class Uc010GovernancePrefixRecoveryGuard
 
     private function selected(array $names): void
     {
-        $this->need(array_is_list($names)&&count($names)>=1&&count($names)<=89
+        $this->need(array_is_list($names)&&count($names)>=1&&count($names)<=90
             &&$names===array_slice(self::ORIGINAL_PREFIX,0,count($names)),
             'selected names are not an original bounded prefix');
     }
@@ -346,6 +347,14 @@ final class Uc010GovernancePrefixRecoveryGuard
                 (string)hash_file('sha256',$extensionPath)),'reviewed capacity extension changed');
             $pending[]=$extension;
         }
+        $checkExtension='2026_10_30_000002_reconcile_registered_baseline_checks.sql';
+        $checkPath=dirname(__DIR__,2).'/database/migrations/'.$checkExtension;
+        $hasCheckExtension=is_file($checkPath);
+        if($hasCheckExtension) {
+            $this->need($hasExtension&&!is_link($checkPath)&&hash_equals('56b70f3d9160944dfb18a65951ea32d6ffb3308057ce27a2f6d5f3a35e356987',
+                (string)hash_file('sha256',$checkPath)),'reviewed baseline reconciliation extension changed');
+            $pending[]=$checkExtension;
+        }
         $this->need(array_slice($pending,0,count($selected))===$selected,
             'transition selection differs from original plan');
         $canonical=[];$files=glob(dirname(__DIR__,2).'/database/migrations/*.sql')?:[];
@@ -355,7 +364,7 @@ final class Uc010GovernancePrefixRecoveryGuard
             $hash=hash_file('sha256',$file);$this->need(is_string($hash),'canonical source unreadable');
             $canonical[basename($file)]=$hash;
         }
-        $this->need(count($canonical)===($hasExtension?147:146),'canonical transition inventory changed');
+        $this->need(count($canonical)===(146+($hasExtension?1:0)+($hasCheckExtension?1:0)),'canonical transition inventory changed');
         foreach ($plan['files'] as $item) $this->need(($canonical[$item['migration_file']]??null)===$item['sha256'],
             'pending canonical transition source changed');
         $baseline=array_diff_key($canonical,array_flip($pending));

@@ -3870,3 +3870,11 @@ SUPERADA PARCIALMENT la prohibició de DROP només per aquests dos noms i passos
 No autoritza SQL a DEV/producció, altres DROP/TRUNCATE, seeds, ledger manual,
 permisos nous, circuits fiscals, cobrament, desplegament o merge.
 Continua la preparació dels passos pendents i les correccions de contracte UC090.
+
+
+## 2026-10-30 · EXEC-MIGRACIO-RECONCILIACIO-BASELINE-CHECKS-LAB-2026-10-30-21
+
+[Continuació tècnica: baseline58 físic i CHECK finals absents](EXEC-MIGRACIO-RECONCILIACIO-BASELINE-CHECKS-LAB-2026-10-30-21.md).
+Mateix encàrrec de compleció, nomésADD qualificat o no-op; divergència en revisió.
+Cap nova excepció deDROP, modificació deSHA/ledger històric, SQL real o activació.
+Els assajos20 mantenen el seu abast i no acrediten retroactivament aquesta reconciliació.

@@ -1,11 +1,13 @@
 # Procediment de migració consolidat després de l'auditoria
 
+**Continuació21 vigent (30/10):** [auditoria del baseline, reconciliació additiva i estat de dades](MIGRACIO-SIF-BASELINE-ESTRUCTURA-I-DADES-2026-10-30.md).148 fonts/58 inicials/90 pendents; mateix MigrationRunner i ledger. Els52 CHECKs absents del baseline es reconcilien amb una migració nova; els146 SQL originals es conserven. Només proves locals, cap SQL a DEV, seeds o activació. Les continuacions anteriors mantenen el seu abast històric.
+
 **Via vigent de preparació de #1410.** Aprovat reprendre-la amb «comença doncs»:
 [EXEC-MIGRACIO-CONSOLIDACIO-POSTAUDITORIA-2026-10-29-08](../../00-control/01-governanca/EXEC-MIGRACIO-CONSOLIDACIO-POSTAUDITORIA-2026-10-29-08.md).
 Reutilitza els instruments existents i en delimita la composició. No implica
 migració real, activació, desplegament, merge ni certificació del paquet global.
 
-**Actualització vigent20 (30/10):** el mateix MigrationRunner implementa el
+**Antecedent20 (30/10):** el mateix MigrationRunner implementa el
 prefix1–89: els88 pendents originals i una correcció additiva de capacitat UC090.
 [Contractes, ERD, diferències, proves i dependències](MIGRACIO-SIF-TRANSICIONS-CHECK-I-COMPLECIO-ESTRUCTURA-2026-10-30.md).
 Les set substitucions de CHECK sobre dos noms estan autoritzades per EXEC20

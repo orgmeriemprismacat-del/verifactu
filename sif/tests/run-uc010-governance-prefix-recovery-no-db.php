@@ -296,6 +296,7 @@ function govTransitionFixture(int$registered,int$partial=0,int$contextSize=20):a
     $f['schema']='migration_lab_pure_governance';$f['ledger']=[];$pending=array_column($baseline['files'],'migration_file');
     // The additive147th source is pending89, never a59th snapshot baseline row.
     if(is_file($source.'2026_10_30_000001_widen_uc090_reviewer_action_code.sql'))$pending[]='2026_10_30_000001_widen_uc090_reviewer_action_code.sql';
+    if(is_file($source.'2026_10_30_000002_reconcile_registered_baseline_checks.sql'))$pending[]='2026_10_30_000002_reconcile_registered_baseline_checks.sql';
     foreach(glob($source.'*.sql')as$file)if(!in_array(basename($file),$pending,true))$f['ledger'][]=['MIGRATION_FILE'=>basename($file),'SHA256'=>hash_file('sha256',$file)];
     if(count($f['ledger'])!==58)throw new LogicException('Synthetic original baseline must contain exactly58 records');
     foreach(array_slice($selected,0,$registered)as$name)$f['ledger'][]=['MIGRATION_FILE'=>$name,'SHA256'=>hash_file('sha256',$source.$name)];
@@ -419,12 +420,13 @@ foreach(['future-absent','first21partial','registered21','unknown','missing','no
         ++$passed;echo'PASS audit qualifier '.$kind."\n";
     }catch(Throwable$error){$failed[]='audit qualifier '.$kind.': '.$error->getMessage();}
 }
-foreach(['exact89','exact37','exact26','exact21','gap','empty','too-long']as$kind){
+foreach(['exact90','exact89','exact37','exact26','exact21','gap','empty','too-long']as$kind){
     try{$names=array_column(array_slice($baseline['files'],0,$kind==='exact21'?21:(in_array($kind,['too-long','exact37'],true)?37:26)),'migration_file');
         if($kind==='gap')array_shift($names);if($kind==='empty')$names=[];
-        if(in_array($kind,['exact89','too-long'],true)){
+        if(in_array($kind,['exact90','exact89','too-long'],true)){
             $names=array_column($baseline['files'],'migration_file');
             $names[]='2026_10_30_000001_widen_uc090_reviewer_action_code.sql';
+            if(in_array($kind,['exact90','too-long'],true))$names[]='2026_10_30_000002_reconcile_registered_baseline_checks.sql';
             if($kind==='too-long')$names[]='unknown_ninetieth_source.sql';
         }
         $caught=null;try{Guard::assertOriginalSelectedPrefix($names);}catch(RuntimeException$error){$caught=$error->getMessage();}

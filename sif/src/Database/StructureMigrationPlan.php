@@ -138,8 +138,8 @@ final class StructureMigrationPlan
             'canonical_seed_files_excluded' => $this->inventory($this->runner->seedFiles()),
             'bounded_structure_recovery' => [
                 'runner_method' => 'MigrationRunner::migrateStructurePrefix',
-                'maximum_supported_initial_prefix' => 89,
-                'scope' => 'FIRST_EIGHTY_NINE_LAB_ONLY_EMPTY_GOVERNANCE_PREFIX',
+                'maximum_supported_initial_prefix' => 90,
+                'scope' => 'FIRST_NINETY_LAB_ONLY_EMPTY_GOVERNANCE_PREFIX',
                 'maximum_prefix_with_only_exec17_transitions' => 20,
                 'maximum_prefix_without_trigger_replacement' => 14,
                 'transition_prefix_requires_isolated_lab' => true,
@@ -156,6 +156,7 @@ final class StructureMigrationPlan
                 'supports_all_pending_migrations' => true,
                 'check_transition_authorization' => 'EXEC-MIGRACIO-TRANSICIONS-CHECK-LAB-2026-10-30-20',
                 'original_pending_count' => 88, 'reviewed_capacity_extension_count' => 1,
+                'reviewed_baseline_check_reconciliation_count' => 1,
                 'seeds_executed' => false,
                 'requires_separate_live_prefix_review_and_explicit_confirmation' => true,
             ],
@@ -163,7 +164,7 @@ final class StructureMigrationPlan
             'pending_count' => count($records), 'next_pending' => $names[0] ?? null,
             'files' => array_values($records),
             'live_target_checked' => false,
-            'blockers' => ['LIVE_CANONICAL_READINESS_NOT_CHECKED', 'STRUCTURE_ONLY_EXECUTION_NOT_IMPLEMENTED'],
+            'blockers' => ['LIVE_CANONICAL_READINESS_NOT_CHECKED', 'BOUNDED_STRUCTURE_REVIEW_REQUIRED'],
             'application_allowed' => false, 'ledger_adoption_allowed' => false,
             'sql_writes_performed' => false, 'seeds_executed' => false,
             'note' => 'No alternate executor or ledger. Mixed-file effects must be complete before the canonical runner can record a migration.',
@@ -177,7 +178,7 @@ final class StructureMigrationPlan
         $readiness = (new Uc010MigrationReadinessInspector())->inspect(
             $db, $this->runner->files(), $expectedSchema, $expectedServerUuid
         );
-        $blockers = ['STRUCTURE_ONLY_EXECUTION_NOT_IMPLEMENTED'];
+        $blockers = ['BOUNDED_STRUCTURE_REVIEW_REQUIRED'];
         if ($readiness['errors'] !== []) {
             $blockers[] = 'CANONICAL_READINESS_GUARD_BLOCKED';
         }

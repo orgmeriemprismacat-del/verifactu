@@ -35,6 +35,7 @@ import collect_declared_fk_orphans as declared_fk
 import prepare_uc011_rectification_handoff as rectification_handoff
 import reconcile_administrative_invoice_history as administrative_history
 import prepare_uc011_existing_lineage_projection as existing_lineage
+from sif_dev import audit_baseline58_data as baseline_data
 
 HERE=Path(__file__).resolve().parent
 REPO=HERE.parents[2]
@@ -208,6 +209,39 @@ def prepare_existing_lineage_review(inputs, hashes, output):
     return report
 
 
+def prepare_registered_baseline_data_review(inputs, hashes):
+    """Inspect the original SIF snapshot before creating any private dataset.
+
+    REVIEW is an aggregate finding to retain, never permission to replay an
+    old INSERT/UPDATE or change an invoice. Invalid provenance or an unsafe
+    component result fails before the preparation output is created.
+    """
+    expected=hashes['sif_dev']
+    report=baseline_data.audit(inputs['sif_dev'],expected)
+    if not isinstance(report,dict):
+        raise commercial.Stop('REGISTERED_BASELINE_DATA_REVIEW_COMPOSITION_CHANGED')
+    components=('uc004_before_payment_coverage','rectification_visibility','uc010_singleton',
+                'rectification_read_graph')
+    pins={name:commercial.sha256(REPO/name) for name in baseline_data.CONTRACTS}
+    counts=report.get('source_table_counts')
+    if (report.get('format')!='PRISMA_BASELINE58_DATA_INVARIANTS_OFFLINE_V1'
+        or report.get('source_sha256_before')!=expected
+        or report.get('source_sha256_after')!=expected
+        or report.get('contract_sources_sha256')!=pins
+        or report.get('status') not in ('PASS','REVIEW')
+        or not all(isinstance(report.get(key),dict)
+                   and report[key].get('status') in ('PASS','REVIEW') for key in components)
+        or (report['status']=='PASS')!=all(report[key]['status']=='PASS' for key in components)
+        or not isinstance(counts,dict) or set(counts)!=set(baseline_data.FIELDS)
+        or not all(type(count) is int and count>=0 for count in counts.values())
+        or type(report.get('db_connections')) is not int or report['db_connections']!=0
+        or any(report.get(key) is not False for key in (
+            'sql_executed','source_or_target_rows_modified','invoice_payment_fiscal_services_invoked',
+            'row_ids_personal_fields_or_data_fingerprints_output'))):
+        raise commercial.Stop('REGISTERED_BASELINE_DATA_REVIEW_COMPOSITION_CHANGED')
+    return report
+
+
 def export_uc011(source,sif_zip,output,*,source_hashes=None):
     """Technical CSV inputs for the existing owner adapter, not a second comparator."""
     sources={'legacy_gestio':source,'sif_dev':sif_zip}
@@ -256,13 +290,15 @@ def export_uc011(source,sif_zip,output,*,source_hashes=None):
 def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*,
             uc011_owner_checkout=None,uc011_owner_ref=None):
     if zero_date_policy not in ('review','preserve-legacy'):raise commercial.Stop('UNAPPROVED_ZERO_DATE_POLICY')
-    # Pin the code actually consumed by this run. Documentation, tests and
-    # independent schema executors are not inputs to the offline data package.
+    # Pin the code and handoff contracts consumed by this run. Tests and
+    # independent schema executors are not inputs to the offline data package;
+    # the reviewed EXEC21 decision is an explicit authority contract below.
     implementation_names=('prepare_four_db_migration.py','generate_private_commercial_delta.py',
         'generate_private_intra_delta.py','nonfiscal_batch_runner.py','private_io.py','dump_schema.py',
         'audit_existing_bridges.py','verify_uc011_handoff_schema.py',
         'reconcile_nonfiscal_source_lineage.py','sif_snapshot.py',
         'sif_dev/prepare_pending_migrations.py','sif_dev/audit_dump_ledger.py',
+        'sif_dev/audit_baseline58_data.py',
         'build_table_migration_plan.py','additive_schema_runner.py',
         'prepare_commercial_history_review.py','prepare_uc011_material_handoff.py',
         'export_intra_rbac_snapshot.py','../prepare_intra_rbac_backfill.py',
@@ -288,6 +324,7 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
         '../../../sif/src/Database/StructureRemainingPrefixGuard.php',
         '../../../sif/src/Database/StructureCanonicalCreateContract.php',
         '../../../sif/src/Database/Uc090ReviewerActionCapacityMigrationGuard.php',
+        '../../../sif/src/Database/SifBaselineCheckReconciliationGuard.php',
         '../../../sif/src/Database/WebInvoiceRelationOutboxMigrationGuard.php',
         '../../../sif/src/Database/UsocFundScopeMigrationGuard.php',
         '../../../sif/src/Service/LateDiscountPostpaymentCaseAccess.php')
@@ -298,9 +335,14 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
                     'reference_relationship_evidence.json','02_declared_fk_orphan_queries_readonly.sql',
                     'sif_dev/migration_ledger_gap_2026_10_28.json',
                     '../structure-2026-10-29/sif_dev/pending_baseline.json',
+                    '../structure-2026-10-29/sif_dev/pending_current90.json',
                     '../../../sif/src/Database/structure-intermediate-prefix-contracts.json',
                     '../../../sif/src/Database/structure-remaining-prefix-contracts.json',
                     '../../../sif/src/Database/structure-canonical-parent-contracts.json',
+                    '../../../sif/src/Database/sif-baseline-check-contracts.json',
+                    '../../../00-control/01-governanca/EXEC-MIGRACIO-RECONCILIACIO-BASELINE-CHECKS-LAB-2026-10-30-21.md',
+                    *('../../../'+name for name in baseline_data.CONTRACTS
+                      if (REPO/name).resolve() not in {path.resolve() for path in tracked}),
                     *(str(path.relative_to(HERE)) for path in sorted((HERE/'audit_components').glob('*.json'))))
     contracts={name:commercial.sha256(HERE/name) for name in contract_names}
     hashes=validate_inputs(inputs,scope)
@@ -317,9 +359,14 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
     for key,prefix in (('legacy_gestio','gestio'),('intranet_original','intranet_prisma')):
         if key in schemas and any(prefix+'.'+table not in registered for table in schemas[key]['tables']):
             raise commercial.Stop('UNMAPPED_SOURCE_TABLE_REVIEW_REQUIRED')
+    baseline_review=prepare_registered_baseline_data_review(inputs,hashes) if scope=='all' else None
     output=private_io.directory(output);deltas=private_io.directory(output/'deltas')
     private_io.write(output/'table_migration_plan.json',json.dumps(classification,indent=2,ensure_ascii=False)+'\n')
     reports={}
+    if baseline_review is not None:
+        reports['registered_baseline_data']=baseline_review
+        private_io.write(output/'sif_registered_baseline58_data_review.json',
+            json.dumps(baseline_review,indent=2)+'\n')
     reports['fk_requirements']=declared_fk_requirements(scope)
     private_io.write(output/'declared_fk_postflight_requirements.json',
         json.dumps(reports['fk_requirements'],indent=2)+'\n')
@@ -396,6 +443,12 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
                           'UC011_existing_lineage_owner_consumer_review',
                           'UC011_owner_material_reconciliation']}
     if scope=='all':
+        summary['sif_registered_baseline58_data_review']=reports['registered_baseline_data']
+        summary['sif_registered_baseline58_data_input_phase']='PINNED_ORIGINAL_SIF_DUMP_NOT_CURRENT_LAB_OR_HOSTING'
+        summary['registered_baseline_data_review_before_private_output']=True
+        summary['registered_baseline_historical_dml_replayed']=False
+        if reports['registered_baseline_data']['status']=='REVIEW':
+            summary['pending_phases'].append('review_original_sif_registered_baseline_data_invariants')
         summary['web_data_execution_sequence']=reports['web_execution_sequence']
         summary['initial_divergence_dossier']=reports['divergence_dossier']
         summary['reference_diagnostics']=reports['references']
@@ -420,18 +473,25 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
             'reviewed_source_plan_sha256':commercial.sha256(output/'sif_pending_plan.json'),
             'source_plan_first_candidates':[
                 {'migration_file':row['migration_file'],'sha256':row['sha256']}
-                for row in reports['sif_plan']['files'][:89]],
-            'maximum_implemented_recovery_prefix':89,
+                for row in reports['sif_plan']['files'][:90]],
+            'maximum_implemented_recovery_prefix':90,
             'commercial_creations_qualification_decision':'EXEC-MIGRACIO-CREACIONS-COMERCIALS-LAB-2026-10-29-19',
             'commercial_create_tables':11,
             'commercial_backfill_or_payment_verification_performed':False,
             'unsupported_next_original_step':None,
-            'first_unsupported_requested_prefix':90,
+            'first_unsupported_requested_prefix':91,
             'original_pending_files':88,
             'reviewed_capacity_extension_step':89,
+            'registered_baseline_check_reconciliation_step':90,
+            'baseline_check_reconciliation_decision':'EXEC-MIGRACIO-RECONCILIACIO-BASELINE-CHECKS-LAB-2026-10-30-21',
+            'registered_baseline_ledger_is_not_physical_check_equivalence':True,
+            'baseline_check_reconciliation_add_only':True,
+            'baseline_check_reconciliation_does_not_certify_global_source_data':True,
+            'registered_baseline_data_review_status':reports['registered_baseline_data']['status'],
+            'registered_baseline_data_review_replays_historical_dml':False,
             'maximum_with_only_exec17_transitions':20,
             'maximum_without_trigger_replacement':14,
-            'implemented_scope':'FIRST_EIGHTY_NINE_LAB_ONLY_EMPTY_GOVERNANCE_PREFIX',
+            'implemented_scope':'FIRST_NINETY_LAB_ONLY_EMPTY_GOVERNANCE_PREFIX',
             'additive_dashboard_qualification_decision':'EXEC-MIGRACIO-ADDITIUS-I-DASHBOARD-LAB-2026-10-29-18',
             'legacy_dashboard25_noop_does_not_certify_eight_checks':True,
             'dashboard88_requires_closed_eight_check_postflight':True,
