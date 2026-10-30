@@ -31,7 +31,7 @@ web-dev/htdocs/
     inc/
     checkout-support/
     templates/
-    legacy-root/
+    [classes PHP d'arrel]
   vendor/
     phpmailer/
     dompdf/
@@ -47,6 +47,14 @@ web-dev/htdocs/
 - No es traslladen fitxers manualment ni es canvia el DocumentRoot en un servidor encara sense WEB compatible: en cas contrari trencaria `require/include` i l'encaminament. La confirmació de la disposició no és una ordre de publicació immediata.
 - `web/config/` conserva manifestos JSON del repositori i no és el lloc dels secrets. Les credencials efectives de WEB provenen actualment de `getenv()` i requereixen configuració separada; no inventar un autoload d'INI.
 - El `.htaccess` actual conté directives `ErrorDocument 404` duplicades; la proposta futura en conserva només la semàntica operativa vigent, fins que es revisi la política de la pàgina 404.
+
+## Estat d'execució posterior comunicat (30/10/2026)
+
+La responsable indica expressament que **ja ha canviat el DocumentRoot real al hosting** de WEB-DEV. Aquesta acció externa no acredita una WEB funcionant: encara resta adaptar i carregar la distribució de codi completa. La decisió d'arquitectura està aprovada; el canvi de vhost queda **COMUNICAT per la responsable, no VERIFICAT per lectura independent del hosting**.
+
+La continuació dins la PR #1439 conserva els fitxers PHP WEB originals dins de `htdocs/app/` amb les seves relacions de carpetes intactes, en lloc de reescriure sense control `__DIR__` i `../`. El builder existent rep l'opció `--web-public-layout` i prepara `htdocs/public/` amb només wrappers PHP als endpoints HTTP revisats i amb assets estàtics, `htdocs/app/` amb les classes i els AJAX originals, `htdocs/vendor/phpmailer/` i `htdocs/vendor/dompdf/`. El canal PAY conserva el layout preexistent. Les dues inclusions de Dompdf/PHPMailer tenen fallback per al checkout privat antic.
+
+El punt de control d'integració no canvia: cap pagament Redsys, migració de BD, SMTP, AEAT, activació de flags ni tall a PRE/PROD fins a comprovar efectivament la nova distribució i els fluxos. Si el nou vhost publica una carpeta `public/` encara buida, pot retornar 403/404; **no** traslladar classes o secrets dins de `public/` com a solució.
 
 ## Dependències obligatòries abans del desplegament
 
