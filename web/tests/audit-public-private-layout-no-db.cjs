@@ -11,9 +11,9 @@ const examples = [
   ['inc/uc087/SifException.php', 'PRIVATE_APP', 'app/inc/uc087/SifException.php'],
   ['checkout-support/PayPackEditionSummary.php', 'PRIVATE_APP',
     'app/checkout-support/PayPackEditionSummary.php'],
-  ['regal/dompdf/autoload.inc.php', 'PRIVATE_VENDOR', 'vendor/regal/dompdf/autoload.inc.php'],
+  ['regal/dompdf/autoload.inc.php', 'PRIVATE_VENDOR', 'vendor/dompdf/autoload.inc.php'],
   ['regal/dompdf/vendor/dompdf/dompdf/src/Dompdf.php', 'PRIVATE_VENDOR',
-    'vendor/regal/dompdf/vendor/dompdf/dompdf/src/Dompdf.php'],
+    'vendor/dompdf/vendor/dompdf/dompdf/src/Dompdf.php'],
   ['tools/uc108_schema_inventory.php', 'REPOSITORY_ONLY', null],
   ['config/full-web-route-dispositions.json', 'REPOSITORY_ONLY', null],
   ['database/migrations/example.sql', 'REPOSITORY_ONLY', null],
@@ -31,7 +31,8 @@ const examples = [
   ['respostaOkPagamentAutomatic.php', 'PUBLIC_HTTP_REVIEW', 'public/respostaOkPagamentAutomatic.php'],
   ['Uc108ConfirmationToken.php', 'PRIVATE_APP_REVIEW', 'app/legacy-root/Uc108ConfirmationToken.php'],
   ['Curs.php', 'PRIVATE_APP_REVIEW', 'app/legacy-root/Curs.php'],
-  ['.htaccess', 'PUBLIC_SERVER_CONFIG_REVIEW', 'public/.htaccess'],
+  ['.htaccess', 'REPOSITORY_ONLY', null],
+  ['public/.htaccess', 'PUBLIC_SERVER_CONFIG_REVIEW', 'public/.htaccess'],
   ['pay-redirects.htaccess', 'REPOSITORY_ONLY', null],
   ['regal/unknown.php', 'UNCLASSIFIED', null],
   ['sensitive-secret.ini', 'UNCLASSIFIED', null],
@@ -60,9 +61,11 @@ try {
   const report=inspect(tmp);
   assert.equal(report.totalFiles,5);
   assert.equal(report.deploymentAuthorized,false);
-  assert.equal(report.decisionApproved,false);
+  assert.equal(report.decisionApproved,true);
+  assert.equal(report.dompdfDirectory,'htdocs/vendor/dompdf');
   assert.equal(report.runtimePathsAdapted,false);
   assert.equal(report.documentRootProposed,'htdocs/public');
+  assert.equal(report.webDocumentRoot,'htdocs/public');
   assert.equal(report.records.length,5);
   assert.ok(report.records.some(x=>x.kind==='REPOSITORY_ONLY'));
   checks+=7;
@@ -72,6 +75,9 @@ try {
 const real=inspect(path.resolve(__dirname,'..'));
 assert.ok(real.totalFiles>=examples.length);
 assert.equal(real.deploymentAuthorized,false);
+assert.equal(real.decisionApproved,true);
+assert.ok(real.records.some(x=>x.source==='web/public/.htaccess'));
+checks+=2;
 assert.ok(real.records.some(x=>x.source==='web/inc/Uc107ConfirmationRecovery.php'));
 assert.ok(real.records.some(x=>x.source==='web/checkout-support/PayPackEditionSummary.php'));
 assert.ok(real.records.some(x=>x.source==='web/regal/dompdf/autoload.inc.php'));
