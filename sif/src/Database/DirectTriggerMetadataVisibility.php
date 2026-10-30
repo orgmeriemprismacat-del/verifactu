@@ -54,6 +54,11 @@ final class DirectTriggerMetadataVisibility
             throw new \RuntimeException('MySQL trigger visibility grant query failed');
         }
         $rows = $statement->fetchAll(\PDO::FETCH_ASSOC);
+        // Silent PDO may return plausible rows and still report a failed SELECT.
+        // Grant visibility is authority evidence: only a clean SQLSTATE qualifies.
+        if ($statement->errorCode() !== '00000') {
+            throw new \RuntimeException('MySQL trigger visibility grant SQLSTATE is not qualified');
+        }
         if (!is_array($rows) || !array_is_list($rows)) {
             throw new \RuntimeException('MySQL trigger visibility grant result is not qualified');
         }
@@ -85,6 +90,12 @@ final class DirectTriggerMetadataVisibility
         if (!$statement instanceof \PDOStatement) {
             throw new \RuntimeException('MySQL trigger visibility scalar query failed');
         }
-        return $statement->fetchColumn();
+        $value = $statement->fetchColumn();
+        // CURRENT_USER() and @@partial_revokes always return one scalar row.
+        // 02000 or silent HY000 cannot be used to qualify direct grants.
+        if ($statement->errorCode() !== '00000') {
+            throw new \RuntimeException('MySQL trigger visibility scalar SQLSTATE is not qualified');
+        }
+        return $value;
     }
 }
