@@ -1,6 +1,8 @@
 # Documentació vigent del projecte VERI*FACTU / SIF
 
-**Continuació 26 vigent (30/10):** [preparació unificada del handoff UC011](05-bases-de-dades/MIGRACIO-PREPARACIO-UNIFICADA-I-HANDOFF-UC011-2026-10-30.md). El preparador general reutilitza el productor dels cinc CSV dins scope=all, amb pins i comprovació del paquet final. Es conserven els quatre CSV d’identitat, material i perfil seleccionat. Dades en revisió; cap importació habilitada, SQL real, canvi de ledger, activació o merge.
+**Continuació 27 vigent (30/10):** [preflight compartit i integritat del report](05-bases-de-dades/MIGRACIO-PREFLIGHT-COMPARTIT-I-INTEGRITAT-REPORT-2026-10-30.md). La CLI qualifica fonts, estructura i contractes abans de generar dades, i revalida el seu marcador final després de publicar-lo. Commits externs del guard preservats; mateix MigrationRunner, ledger i 148 SQL. Les revisions de dades continuen obertes; cap SQL real, activació o merge.
+
+**Antecedent26 (30/10; preflight només de hashes superat parcialment per C27):** [preparació unificada del handoff UC011](05-bases-de-dades/MIGRACIO-PREPARACIO-UNIFICADA-I-HANDOFF-UC011-2026-10-30.md). El preparador general reutilitza el productor dels cinc CSV dins scope=all, amb pins i comprovació del paquet final. Es conserven els quatre CSV d’identitat, material i perfil seleccionat. Dades en revisió; cap importació habilitada, SQL real, canvi de ledger, activació o merge.
 
 **Antecedent25 (30/10; orquestració separada superada parcialment per C26):** [transport UC011 i revisió d’identitats](05-bases-de-dades/MIGRACIO-TRANSPORT-I-REVISIO-IDENTITAT-UC011-2026-10-30.md). El preparador emet els cinc CSV i el manifest compatibles amb el lector existent, amb tots els literals conservats. Les 81 identitats no qualificades continuen en revisió; cap importació habilitada. Mateix MigrationRunner, ledger i 148 SQL. Cap SQL real, activació o merge.
 

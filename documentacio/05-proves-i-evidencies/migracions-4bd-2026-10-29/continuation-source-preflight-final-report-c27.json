@@ -1,0 +1,216 @@
+{
+  "format": "PRISMA_C27_SOURCE_PREFLIGHT_FINAL_REPORT_PUBLIC_PROOF_V1",
+  "status": "PASS_SCOPED_OFFLINE_PREPARATION_DATA_AND_IDENTITY_REVIEW_REQUIRED",
+  "ready_for_publication": true,
+  "entire_migration_complete": false,
+  "scope": "Shared offline source preflight and guarded final preparation report on a controlled continuation of eight preserved external SQLSTATE and test commits",
+  "actual_source_preflight": {
+    "exit_code": 0,
+    "elapsed_seconds": 50.193,
+    "status": "SOURCE_PREFLIGHT_REVIEW",
+    "source_snapshots": 6,
+    "physical_tables_across_all_snapshots": 289,
+    "runtime_pins": 56,
+    "contract_pins": 40,
+    "review_codes": [
+      "TABLE_MODEL_REVIEW_REQUIRED",
+      "HANDOFF_SCHEMA_REVIEW_REQUIRED"
+    ],
+    "private_output_created": false,
+    "row_deltas_generated": false,
+    "baseline_technical_rows_may_be_read_internally": true,
+    "database_connections": 0,
+    "application_allowed": false
+  },
+  "actual_python_checks": {
+    "preparation_pipeline_passed": 44,
+    "pipeline_new_methods": 15,
+    "unchanged_producer_passed": 28,
+    "syntax_compilation_files": 4,
+    "diff_check_exit_code": 0,
+    "independent_preflight_and_publication_code_reviews": "NO_BLOCKING_FINDINGS_REUSED_ONLY_FOR_BYTE_IDENTICAL_OWNED_CODE",
+    "current_consolidated_dependency_and_governance_pins_tested": true,
+    "reviewers_did_not_rerun_tests": true
+  },
+  "actual_synthetic_php_checks": {
+    "php_version": "PHP 8.4.27",
+    "source_ref": "0f7e10a99743b27567215b4638c6c358f2211268",
+    "passed_by_suite": {
+      "run-trigger-visibility-silent-sqlstate-no-db.php": 13,
+      "run-uc010-first-block-no-db.php": 98,
+      "run-historical-identity-recovery-no-db.php": 47,
+      "run-uc010-first-block-recovery-no-db.php": 158,
+      "run-uc010-governance-prefix-recovery-no-db.php": 209
+    },
+    "lint_files": 7,
+    "current_source_files_exact_git_ref_and_stable": 15,
+    "external_files_preserved_without_edit": true,
+    "no_old_code_or_test_overlay_used": true,
+    "database_connections": 0,
+    "native_mysql_executed": false,
+    "current_owned_network_none_readonly_container_removed": true
+  },
+  "actual_sif_source_checks": {
+    "passed": 67,
+    "source_pins": 451,
+    "current_profile": "current90-c27",
+    "tests_by_profile_including_historical_compatibility": {
+      "c22_historical_compatibility": 27,
+      "c23_historical_compatibility": 8,
+      "c24_historical_compatibility": 8,
+      "c25_historical_compatibility": 8,
+      "c26_historical_compatibility": 8,
+      "c27_current": 8
+    },
+    "canonical_sif_sql": 148,
+    "sql_statements_executed": 0,
+    "database_connections": 0,
+    "sql_effects_and_review_routing_unchanged": true
+  },
+  "actual_full_prepare": {
+    "exit_code": 0,
+    "elapsed_seconds": 477.115,
+    "versioned_cli_executed": true,
+    "runtime_pins": 56,
+    "contract_pins": 40,
+    "classification_file_evidence": 83,
+    "repository_evidence_files": 81,
+    "retained_owner_evidence_files": 2,
+    "php_reference_pins": 15,
+    "canonical_sif_sql_pins": 148,
+    "selected_owner_profile_pins": 32,
+    "additional_source_context": {
+      "components": 5,
+      "evidence_references": 108,
+      "canonical_sql": 180,
+      "overlaps_other_inventories_not_an_additional_total": true
+    },
+    "all_before_after_closures_stable": true,
+    "post_run_context_verification": {
+      "scope": "CURRENT_RERESOLUTION_MATCHES_CAPTURED_BEFORE",
+      "persisted_in_memory_after_snapshot_claimed": false,
+      "both_context_snapshots_and_started_code_extra_before_receipts_bound_by_final_verifier": true
+    },
+    "own_final_report_published_after_guards": true,
+    "pending_marker_remaining": false,
+    "database_connections": 0,
+    "application_allowed": false
+  },
+  "final_publication_contract": {
+    "source_code_contract_evidence_owner_and_child_bindings_checked_before_and_after_publication": true,
+    "own_complete_marker_published_without_overwrite": true,
+    "exact_owned_marker_withdrawn_on_failure_even_after_directory_rename": true,
+    "foreign_replacement_files_symlinks_or_directories_preserved": true,
+    "partial_outputs_are_not_success_or_import_authority": true,
+    "valid_child_REVIEW_can_remain_within_prepared_parent": true
+  },
+  "preserved_attempt_history": {
+    "bb411_synthetic_late_child_mutation_gap_reproduced": true,
+    "red_probe_exit_zero_was_reproduction_not_guard_PASS": true,
+    "old_72_test_component_cut_had_independent_rename_cleanup_finding": true,
+    "current_held_descriptor_fix_and_strengthened_assertion_independently_reviewed": true,
+    "earlier_UID_and_missing_contract_mount_attempts_are_harness_failures": true,
+    "historical_fixture_base_failures": {
+      "first_block": 2,
+      "identity": 13
+    },
+    "historical_recovery_and_governance_base_suites_passed": true,
+    "pre_late_45_case_identity_and_local_four_adapter_cut_retained_as_historical": true,
+    "pre_late_component_preflight_SIF_and_full_cuts_not_current_dependency_proof": true,
+    "no_old_result_relabelled_as_current": true
+  },
+  "late_external_consolidation": {
+    "source_ref": "0f7e10a99743b27567215b4638c6c358f2211268",
+    "all_eight_external_commits_preserved_as_ancestry": true,
+    "six_late_commits_touched_five_paths": true,
+    "three_other_fake_overrides_equivalent_except_comments_and_spaces": true,
+    "external_identity_test_and_postfetch_guard_preserved": true,
+    "identity_two_new_cases_cover_nonempty_metadata_with_HY000_and_02000": true,
+    "empty_result_02000_not_claimed_as_explicit_new_coverage": true,
+    "controlled_continuation_isolated_from_later_pr1410_branch_moves": true
+  },
+  "history_handoff": {
+    "csv_rows": {
+      "inscriptions": 118703,
+      "invoices": 63977,
+      "relations": 77244,
+      "payments": 12056,
+      "allocations": 12056
+    },
+    "five_csv_rows_total": 284036,
+    "lossless_rows_including_146_excluded_relations": 284182,
+    "all_nine_child_artifacts_identical_to_c25_actual_export_and_pure_owner_probe": true,
+    "four_identity_csv_and_separate_material_package_contracts_retained": true,
+    "new_c27_owner_php_probe_executed": false,
+    "reused_c25_source_preflight": {
+      "unique_enrollment_ids": 118703,
+      "contiguous_subject_groups": 42099,
+      "reader_format_unqualified_identity_rows": 81,
+      "rows_preserved_nonfatal": true,
+      "groups_are_not_validated_people": true,
+      "negative_source_cases_rejected": 4
+    },
+    "source_contract_ref": "a44e77e602fb504f48c7b53840cecdf40a099a18",
+    "selected_invoice_runtime_ref": "126b54e3f1051af3ef550e44be46d2d2eb60da3c",
+    "selected_profile_changed": false,
+    "identity_and_material_review_required": true,
+    "ready_for_import": false
+  },
+  "nonfiscal_batches": {
+    "rows": 3075,
+    "batches": 60,
+    "targets": 37,
+    "bytes_unchanged_from_c12_c19_c20_c21_c22_c23_c24_c25_c26": true,
+    "no_sif_or_administrative_invoice_write_targets": true,
+    "payment_projections_do_not_authorize_nonfiscal_payment_writes": true
+  },
+  "remaining_reviews": {
+    "copy_divergent_rows": 976,
+    "differing_fields": 2790,
+    "integer_to_text_equivalences_already_separate": 411,
+    "configuration_cases_outside_copy_dossier": 3,
+    "administrative_missing_rows": 65,
+    "administrative_literal_divergent_rows": 31,
+    "source_tables_classified": 95,
+    "source_columns_classified": 903,
+    "missing_mappings": 0,
+    "classification_blocking_codes": 0,
+    "classification_review_codes": [
+      "NEW_MODEL_WITHOUT_CANONICAL_DDL:web_dev.subscriptors",
+      "TARGET_DDL_PENDING:gestio_dev.legacy_facts_rels_snapshot",
+      "TARGET_DDL_PENDING:sif_dev.historical_invoice_legacy_coverage"
+    ],
+    "model_review_detail": {
+      "web_dev.subscriptors": "Canonical new-model DDL not established",
+      "gestio_dev.legacy_facts_rels_snapshot": "Optional DDL exists; target absent from initial dump; empty source has no declared PK, so source-ID uniqueness is unproven",
+      "sif_dev.historical_invoice_legacy_coverage": "Canonical migration exists with DML and owner gates; initial target dump lacks the table"
+    },
+    "no_identity_or_preferred_value_or_consent_or_grant_inferred": true
+  },
+  "read_only_reference_audit": {
+    "main_snapshot": "3bca3eb9e82ad745ab1bc4af3a62ca0b53114161",
+    "main_unchanged_from_c26": true,
+    "observed_owner_snapshot": "de75f95b70b6ac9e6ef11c0450b1612498014121",
+    "owner_delta_from_c26_only_four_documentation_evidence_paths": true,
+    "nine_files_of_retained_transport_contract_unchanged": true,
+    "snapshot_not_perpetual_HEAD_claim": true,
+    "owner_head_adopted": false
+  },
+  "limits": {
+    "source_preflight_is_not_live_target_or_hosting_qualification": true,
+    "scope_intra_excludes_gestio_sif_history_owner_and_baseline_stages": true,
+    "no_new_c27_owner_php_or_native_mysql_or_fiscal_execution": true,
+    "no_real_database_SQL_or_manual_ledger_change": true,
+    "no_historical_invoice_reissue_payment_fiscal_hash_or_AEAT_generation": true,
+    "identity_material_and_fiscal_acceptance": false,
+    "import_activation_deployment_or_main_merge": false,
+    "overlapping_test_and_population_counts_not_added": true
+  },
+  "references": {
+    "guide": "../../05-bases-de-dades/MIGRACIO-PREFLIGHT-COMPARTIT-I-INTEGRITAT-REPORT-2026-10-30.md",
+    "governance": "../../../00-control/01-governanca/EXEC-MIGRACIO-PREFLIGHT-COMPARTIT-I-REBUT-FINAL-2026-10-30-27.md",
+    "c26_proof": "continuation-unified-uc011-preparation-c26.json",
+    "c25_owner_source_proof": "continuation-uc011-transport-identity-c25.json",
+    "sif_source_proof": "continuation27-sif-source-binding-verification.json"
+  }
+}

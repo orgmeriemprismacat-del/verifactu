@@ -156,7 +156,10 @@ print(json.dumps({'exit_code':code,'input_order':captured}))
         """Stub unrelated stages; leave real history producer/binding composed."""
         stack.enter_context(patch.object(pipeline,'validate_inputs',return_value=hashes))
         stack.enter_context(patch.object(pipeline.table_plan,'build_from_inputs',return_value={'blocker_codes':[],'counts':{}}))
-        stack.enter_context(patch.object(pipeline,'schema_summary',return_value={'tables':[]}))
+        stack.enter_context(patch.object(pipeline,'schema_summary',return_value={'tables':[],'table_count':0}))
+        stack.enter_context(patch.object(pipeline,'_classification_input_binding',return_value={}))
+        stack.enter_context(patch.object(pipeline.invoice_material,'owner_contract',return_value={
+            'adapter':{'owner_contract_status':'REVIEWED_SOURCE_PROFILE_MATCH'},'reviewed_owner_files':{}}))
         stack.enter_context(patch.object(pipeline,'prepare_registered_baseline_data_review',return_value={'status':'PASS'}))
         stack.enter_context(patch.object(pipeline.handoff_schema,'verify',return_value={'blocker_codes':[]}))
         stack.enter_context(patch.object(pipeline.handoff_schema,'inspect_ddl',return_value={}))
@@ -191,7 +194,7 @@ print(json.dumps({'exit_code':code,'input_order':captured}))
                 path=root/(name+'.sql');path.write_text('-- synthetic\n');inputs[name]=path;hashes[name]=commercial.sha256(path)
             old_csv,material=self._minimal_pipeline(stack,inputs,hashes)
             out=root/'full-output';summary=pipeline.prepare(inputs,out,'all',uc011_owner_ref=pipeline.invoice_material.REVIEWED_PDO_R_OWNER_REF)
-            self.assertEqual((len(summary['implementation_sha256']),len(summary['contract_sha256'])),(56,39))
+            self.assertEqual((len(summary['implementation_sha256']),len(summary['contract_sha256'])),(56,40))
             self.assertTrue(summary['uc011_student_history_handoff']['ready_for_owner_source_preflight'])
             self.assertFalse(summary['full_package_certified_complete']);self.assertFalse(summary['application_allowed'])
             self.assertTrue(summary['student_payments_and_fiscal_records_excluded'])
@@ -236,6 +239,270 @@ print(json.dumps({'exit_code':code,'input_order':captured}))
             summary=pipeline.prepare(inputs,root/'intra-output','intra')
             produce.assert_not_called();self.assertNotIn('uc011_student_history_handoff',summary)
 
+    def _full_sources(self, root, gestio, sif):
+        inputs,hashes=self._history_sources(gestio,sif)
+        for name in ('web_dev','gestio_dev','intranet_original','intra_dev'):
+            path=root/(name+'.sql');path.write_text('-- synthetic\n')
+            inputs[name]=path;hashes[name]=commercial.sha256(path)
+        return inputs,hashes
+
+    def test_shared_preflight_creates_no_outputs_and_reuses_expensive_checks_once(self):
+        from test_uc011_student_history_handoff import fixture
+        with fixture() as (root,g,s,_),ExitStack() as stack:
+            inputs,hashes=self._full_sources(root,g,s);self._minimal_pipeline(stack,inputs,hashes)
+            model=stack.enter_context(patch.object(pipeline.table_plan,'build_from_inputs',return_value={
+                'blocker_codes':[],'review_codes':['DOMAIN_REVIEW'],'counts':{}}))
+            baseline=stack.enter_context(patch.object(pipeline,'prepare_registered_baseline_data_review',return_value={'status':'REVIEW'}))
+            handoff=stack.enter_context(patch.object(pipeline.handoff_schema,'verify',return_value={'blocker_codes':[],'review_codes':[]}))
+            with patch.object(pipeline.private_io,'directory',side_effect=AssertionError('preflight cannot create output')), \
+                 patch.object(pipeline.student_history,'prepare',side_effect=AssertionError('preflight cannot produce CSV')), \
+                 patch.object(commercial,'build',side_effect=AssertionError('preflight cannot run ETL')), \
+                 patch.object(intra,'build',side_effect=AssertionError('preflight cannot run INTRA ETL')):
+                context=pipeline.source_preflight(inputs)
+                pipeline.verify_source_preflight(context,inputs,'all')
+                public=pipeline.source_preflight_summary(context,'all')
+            self.assertEqual(public['status'],'SOURCE_PREFLIGHT_REVIEW')
+            self.assertIn('REGISTERED_BASELINE_DATA_REVIEW_REQUIRED',public['review_codes'])
+            self.assertNotIn(str(root),json.dumps(public));self.assertFalse(public['application_allowed'])
+            self.assertEqual((model.call_count,baseline.call_count,handoff.call_count),(1,1,1))
+            model.reset_mock();baseline.reset_mock();handoff.reset_mock()
+            summary=pipeline.prepare(inputs,root/'prepared')
+            self.assertEqual((model.call_count,baseline.call_count,handoff.call_count),(1,1,1))
+            self.assertEqual(summary['sif_registered_baseline58_data_review']['status'],'REVIEW')
+
+    def test_preflight_cli_runs_shared_deep_context_without_output_or_data_output(self):
+        from test_uc011_student_history_handoff import fixture
+        with fixture() as (root,g,s,_),ExitStack() as stack:
+            inputs,hashes=self._full_sources(root,g,s);self._minimal_pipeline(stack,inputs,hashes)
+            pins=json.loads((pipeline.HERE/'source_snapshots_2026_10_29.json').read_text())['sources']
+            for name,path in inputs.items():
+                filename=pins[name]['filename']
+                if name=='sif_dev':filename=pins[name]['accepted_alternatives'][0]['filename']
+                (root/filename).write_bytes(path.read_bytes())
+            args=['prepare','--source-dir',str(root),'--out-private',str(root/'never-created'),'--mode','preflight']
+            actual=pipeline.source_preflight
+            with patch.object(sys,'argv',args),patch.object(pipeline,'source_preflight',wraps=actual) as preflight, \
+                 patch.object(pipeline,'prepare',side_effect=AssertionError('preflight cannot prepare')), \
+                 patch.object(pipeline.student_history,'prepare',side_effect=AssertionError('preflight cannot export')), \
+                 patch('sys.stdout',new_callable=io.StringIO) as stdout:
+                self.assertEqual(pipeline.main(),0)
+            preflight.assert_called_once();public=json.loads(stdout.getvalue())
+            self.assertEqual(public['status'],'SOURCE_PREFLIGHT_QUALIFIED')
+            self.assertFalse((root/'never-created').exists());self.assertNotIn(str(root),stdout.getvalue())
+            self.assertFalse(public['row_deltas_generated']);self.assertFalse(public['owner_code_invoked'])
+
+    def test_preflight_rejects_classification_handoff_and_contract_failures_before_output(self):
+        from test_uc011_student_history_handoff import fixture
+        cases=('classification','handoff','student_contract','web_contract')
+        for case in cases:
+            with self.subTest(case=case),fixture() as (root,g,s,_),ExitStack() as stack:
+                inputs,hashes=self._full_sources(root,g,s);self._minimal_pipeline(stack,inputs,hashes)
+                if case=='classification':stack.enter_context(patch.object(pipeline.table_plan,'build_from_inputs',return_value={'blocker_codes':['REQUIRED_EVIDENCE_MISSING']}))
+                elif case=='handoff':stack.enter_context(patch.object(pipeline.handoff_schema,'verify',return_value={'blocker_codes':['FIELD_MISSING']}))
+                elif case=='student_contract':stack.enter_context(patch.object(pipeline.student_history,'_contract',side_effect=ValueError('APPROVED_CONTRACT_CHANGED')))
+                else:stack.enter_context(patch.object(pipeline,'web_data_execution_sequence',side_effect=ValueError('CANONICAL_IDPAG_CHANGED')))
+                out=root/'no-output'
+                with patch.object(pipeline.private_io,'directory') as directories,patch.object(commercial,'build') as etl:
+                    with self.assertRaises(Exception):pipeline.prepare(inputs,out)
+                    directories.assert_not_called();etl.assert_not_called()
+                self.assertFalse(out.exists())
+
+    def test_preflight_checks_actual_sql_and_zip_insert_headers_without_decoding_rows(self):
+        from test_uc011_student_history_handoff import fixture
+        for zipped in (False,True):
+            with self.subTest(zipped=zipped),fixture() as (root,g,s,_),ExitStack() as stack:
+                inputs,hashes=self._full_sources(root,g,s);self._minimal_pipeline(stack,inputs,hashes)
+                bad='CREATE TABLE `declared` (\n `ID` int NOT NULL\n) ENGINE=InnoDB;\nINSERT INTO `undeclared` (`ID`) VALUES\n(1);\n'
+                path=root/('bad.zip' if zipped else 'bad.sql')
+                if zipped:
+                    with zipfile.ZipFile(path,'w') as archive:archive.writestr('snapshot.sql',bad)
+                else:path.write_text(bad)
+                inputs['web_dev']=path
+                with self.assertRaisesRegex(commercial.Stop,'INSERT_TABLE_WITHOUT_DDL'):
+                    pipeline.source_preflight(inputs)
+                self.assertFalse((root/'output').exists())
+
+    def test_preflight_requires_student_projection_columns_even_when_table_empty(self):
+        from test_uc011_student_history_handoff import fixture
+        with fixture() as (root,g,s,_),ExitStack() as stack:
+            inputs,hashes=self._full_sources(root,g,s);self._minimal_pipeline(stack,inputs,hashes)
+            s.write_text(s.read_text().replace('`BILLING_NIF_CIF`','`UNRELATED_FIELD`'))
+            # The invoice transport contract has no billing-identity requirement.
+            # Remove a genuine required declaration from an otherwise empty export.
+            s.write_text(s.read_text().replace('`IDPAG`','`MISSING_IDPAG`'))
+            with self.assertRaisesRegex(commercial.Stop,'DDL_COVERAGE_INCOMPLETE'):
+                pipeline.source_preflight(inputs)
+
+    def test_preflight_closure_detects_evidence_resolution_owner_code_and_source_changes(self):
+        from test_uc011_student_history_handoff import fixture
+        for change in ('evidence','owner','code','source'):
+            with self.subTest(change=change),fixture() as (root,g,s,_),ExitStack() as stack:
+                inputs,hashes=self._full_sources(root,g,s);self._minimal_pipeline(stack,inputs,hashes)
+                context=pipeline.source_preflight(inputs)
+                if change=='evidence':stack.enter_context(patch.object(pipeline,'_classification_input_binding',return_value={'new_authority':True}))
+                elif change=='owner':stack.enter_context(patch.object(pipeline.invoice_material,'owner_contract',return_value={'changed':True}))
+                elif change=='code':stack.enter_context(patch.object(pipeline,'preparation_source_pins',return_value=({},{})))
+                else:g.write_text(g.read_text()+'-- changed\n')
+                with self.assertRaises(commercial.Stop):pipeline.verify_source_preflight(context,inputs,'all')
+
+    def test_preflight_owner_contract_is_real_reviewed_source_binding_not_classifier_fallback(self):
+        import prepare_uc011_material_handoff as material
+        with tempfile.TemporaryDirectory() as tmp:
+            checkout=Path(tmp);relative=material.OWNER_ADAPTER_PATH
+            path=checkout/relative;path.parent.mkdir(parents=True);path.write_text('<?php // synthetic adapter')
+            digest=commercial.sha256(path);ref='a'*40
+            with patch.object(material,'REVIEWED_OWNER_PROFILES',{ref:{relative:digest}}):
+                known=material.owner_contract(checkout,ref)
+                self.assertEqual(known['adapter']['owner_contract_status'],'REVIEWED_SOURCE_PROFILE_MATCH')
+                unknown=material.owner_contract(checkout,'b'*40)
+                self.assertEqual(unknown['adapter']['owner_contract_status'],'UNKNOWN_OWNER_CONTRACT')
+                path.write_text('<?php // changed')
+                with self.assertRaisesRegex(material.Stop,'REVIEWED_OWNER_SOURCE_SHA_MISMATCH'):
+                    material.owner_contract(checkout,ref)
+            with self.assertRaisesRegex(material.Stop,'REQUIRES_EXPLICIT_CHECKOUT'):
+                material.owner_contract(None,ref)
+
+    def test_intra_preflight_omits_owner_baseline_student_and_web_domain_work(self):
+        with tempfile.TemporaryDirectory() as tmp,ExitStack() as stack:
+            root=Path(tmp);inputs={name:root/(name+'.sql') for name in ('intranet_original','intra_dev')}
+            for path in inputs.values():path.write_text('-- synthetic\n')
+            hashes={name:commercial.sha256(path) for name,path in inputs.items()}
+            self._minimal_pipeline(stack,inputs,hashes)
+            for obj,name in ((pipeline.invoice_material,'owner_contract'),(pipeline,'prepare_registered_baseline_data_review'),
+                             (pipeline.student_history,'_contract'),(pipeline,'web_data_execution_sequence')):
+                stack.enter_context(patch.object(obj,name,side_effect=AssertionError('exclusive all domain not read')))
+            context=pipeline.source_preflight(inputs,'intra',uc011_owner_checkout=Path('/not-read'),uc011_owner_ref='ignored')
+            self.assertIsNone(context['owner_contract']);self.assertIsNone(context['baseline_review'])
+            self.assertEqual(set(context['hashes']),set(inputs))
+            self.assertEqual((len(context['implementation']),len(context['contracts'])),(56,40))
+
+    def test_classification_closure_re_resolves_consumer_only_paths_and_sql_inventory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);here=root/'scripts/migration/4bd-2026-10-29';here.mkdir(parents=True)
+            (here/'audit_components').mkdir();owner=root/'owner';owner.mkdir()
+            relative='sif/consumer.php';fallback=owner/relative;fallback.parent.mkdir(parents=True);fallback.write_text('same bytes')
+            component={'consumer_code_sha256':{relative:commercial.sha256(fallback)}}
+            (here/'audit_components/intra.json').write_text(json.dumps(component))
+            canonical=root/'intra/schema.sql';canonical.parent.mkdir();canonical.write_text('CREATE TABLE example (id int);')
+            (here/'intra_schema_contract.json').write_text(json.dumps({'operations':[{'kind':'OTHER','source':'intra/schema.sql'}]}))
+            with patch.object(pipeline,'HERE',here),patch.object(pipeline,'REPO',root):
+                before=pipeline._classification_input_binding('intra',owner)
+                self.assertEqual(before['evidence'][relative]['authority'],'UC011_OWNER_CHECKOUT_CONTENT_HASHED')
+                self.assertIn('intra/schema.sql',before['canonical_sql'])
+                local=root/relative;local.parent.mkdir(parents=True);local.write_text('same bytes')
+                after=pipeline._classification_input_binding('intra',owner)
+                self.assertNotEqual(before,after)
+                self.assertEqual(after['evidence'][relative]['authority'],'CANDIDATE_REPOSITORY')
+                self.assertEqual(before['evidence'][relative]['sha256'],after['evidence'][relative]['sha256'])
+                (here/'web_schema_contract.json').write_text(json.dumps({'operations':[]}))
+                for name in pipeline.table_plan.COMPONENTS:
+                    if name!='intra.json':(here/'audit_components'/name).write_text('{}')
+                for directory in ('sif/database/migrations','gestio/database/migrations'):(root/directory).mkdir(parents=True)
+                first=pipeline._classification_input_binding('all',owner)
+                added=root/'sif/database/migrations/new.sql';added.write_text('CREATE TABLE new_table (id int);')
+                self.assertNotEqual(first,pipeline._classification_input_binding('all',owner))
+
+    def test_source_preflight_qualifies_real_owner_profile_or_blocks_before_private_output(self):
+        from test_uc011_student_history_handoff import fixture
+        real_owner=pipeline.invoice_material.owner_contract
+        with fixture() as (root,g,s,_),ExitStack() as stack:
+            inputs,hashes=self._full_sources(root,g,s);self._minimal_pipeline(stack,inputs,hashes)
+            stack.enter_context(patch.object(pipeline.invoice_material,'owner_contract',side_effect=real_owner))
+            out=root/'no-output'
+            with self.assertRaisesRegex(pipeline.invoice_material.Stop,'REQUIRES_EXPLICIT_CHECKOUT'):
+                pipeline.prepare(inputs,out,uc011_owner_ref='a'*40)
+            self.assertFalse(out.exists())
+            owner=root/'owner';path=owner/pipeline.invoice_material.OWNER_ADAPTER_PATH
+            path.parent.mkdir(parents=True);path.write_text('<?php // not executed')
+            ref='a'*40;profile={pipeline.invoice_material.OWNER_ADAPTER_PATH:commercial.sha256(path)}
+            with patch.object(pipeline.invoice_material,'REVIEWED_OWNER_PROFILES',{ref:profile}):
+                context=pipeline.source_preflight(inputs,uc011_owner_checkout=owner,uc011_owner_ref=ref)
+                self.assertEqual(context['owner_contract']['reviewed_owner_files'],profile)
+                self.assertNotIn('UC011_OWNER_SOURCE_PROFILE_REVIEW_REQUIRED',pipeline.source_preflight_summary(context,'all')['review_codes'])
+                unknown=pipeline.source_preflight(inputs,uc011_owner_checkout=owner,uc011_owner_ref='b'*40)
+                self.assertIn('UC011_OWNER_SOURCE_PROFILE_REVIEW_REQUIRED',pipeline.source_preflight_summary(unknown,'all')['review_codes'])
+                path.write_text('<?php // source drift')
+                with self.assertRaisesRegex(pipeline.invoice_material.Stop,'REVIEWED_OWNER_SOURCE_SHA_MISMATCH'):
+                    pipeline.prepare(inputs,out,uc011_owner_checkout=owner,uc011_owner_ref=ref)
+                self.assertFalse(out.exists())
+
+    def test_preflight_cli_blocks_privately_without_exposing_original_exception(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);pinned=json.loads((pipeline.HERE/'source_snapshots_2026_10_29.json').read_text())['sources']
+            for item in pinned.values():(root/item['filename']).write_text('-- synthetic\n')
+            args=['prepare','--source-dir',str(root),'--out-private',str(root/'output'),'--mode','preflight']
+            with patch.object(sys,'argv',args),patch.object(pipeline,'source_preflight',side_effect=ValueError(str(root)+'/PRIVATE_LITERAL')), \
+                 patch('sys.stdout',new_callable=io.StringIO) as stdout,patch('sys.stderr',new_callable=io.StringIO) as stderr:
+                self.assertEqual(pipeline.main(),2)
+            self.assertEqual(stdout.getvalue(),'')
+            self.assertEqual(json.loads(stderr.getvalue()),{'ok':False,'code':'PREPARATION_BLOCKED_REVIEW_PRIVATE_INPUTS'})
+            self.assertNotIn(str(root),stderr.getvalue());self.assertFalse((root/'output').exists())
+
+    def test_final_publication_rechecks_actual_child_binding_after_link_and_withdraws_own_report(self):
+        from test_uc011_student_history_handoff import fixture
+        with fixture() as (root,g,s,_),ExitStack() as stack:
+            inputs,hashes=self._full_sources(root,g,s);self._minimal_pipeline(stack,inputs,hashes)
+            out=root/'late-tamper';real_link=pipeline.os.link
+            def link(source,target,*args,**kwargs):
+                result=real_link(source,target,*args,**kwargs)
+                if target=='preparation_report.json':
+                    with (out/'uc011_student_history_handoff/relations.csv').open('a') as handle:handle.write('late change\n')
+                return result
+            with patch.object(pipeline.os,'link',side_effect=link):
+                with self.assertRaisesRegex(commercial.Stop,'UC011_STUDENT_HISTORY_COMPOSITION_CHANGED'):
+                    pipeline.prepare(inputs,out)
+            self.assertFalse((out/'preparation_report.json').exists())
+            self.assertTrue((out/'uc011_student_history_handoff/relations.csv').exists())
+
+    def test_final_publication_rechecks_source_code_and_evidence_after_link(self):
+        from test_uc011_student_history_handoff import fixture
+        for change in ('source','code','evidence'):
+            with self.subTest(change=change),fixture() as (root,g,s,_),ExitStack() as stack:
+                inputs,hashes=self._full_sources(root,g,s);self._minimal_pipeline(stack,inputs,hashes)
+                out=root/'late-change';real_link=pipeline.os.link
+                def link(source,target,*args,**kwargs):
+                    result=real_link(source,target,*args,**kwargs)
+                    if target=='preparation_report.json':
+                        if change=='source':g.write_text(g.read_text()+'-- late change\n')
+                        elif change=='code':stack.enter_context(patch.object(pipeline,'preparation_source_pins',return_value=({},{})))
+                        else:stack.enter_context(patch.object(pipeline,'_classification_input_binding',return_value={'changed':True}))
+                    return result
+                with patch.object(pipeline.os,'link',side_effect=link):
+                    with self.assertRaises(commercial.Stop):pipeline.prepare(inputs,out)
+                self.assertFalse((out/'preparation_report.json').exists())
+
+    def test_final_marker_integrity_rejects_tamper_replacement_symlink_and_directory_swap(self):
+        for change in ('tamper','replacement','symlink','directory'):
+            with self.subTest(change=change),tempfile.TemporaryDirectory() as tmp:
+                root=Path(tmp);out=root/'out';out.mkdir();foreign=root/'foreign';foreign.write_text('foreign')
+                real_link=pipeline.os.link
+                def link(source,target,*args,**kwargs):
+                    result=real_link(source,target,*args,**kwargs)
+                    marker=out/'preparation_report.json'
+                    if change=='tamper':marker.write_text('tampered')
+                    elif change=='replacement':marker.unlink();marker.write_text('replacement')
+                    elif change=='symlink':marker.unlink();marker.symlink_to(foreign)
+                    else:
+                        out.rename(root/'owned-renamed');out.mkdir();(out/'preparation_report.json').write_text('replacement directory')
+                    return result
+                with patch.object(pipeline.os,'link',side_effect=link):
+                    with self.assertRaises(Exception):pipeline.publish_preparation_report(out,{'ok':True},lambda:None)
+                self.assertEqual(foreign.read_text(),'foreign')
+                if change=='tamper':self.assertFalse((out/'preparation_report.json').exists())
+                elif change=='replacement':self.assertEqual((out/'preparation_report.json').read_text(),'replacement')
+                elif change=='symlink':self.assertTrue((out/'preparation_report.json').is_symlink())
+                else:
+                    self.assertEqual((out/'preparation_report.json').read_text(),'replacement directory')
+                    self.assertFalse((root/'owned-renamed/preparation_report.json').exists())
+                    self.assertTrue((root/'owned-renamed/.preparation-report.pending').is_file())
+
+    def test_final_marker_existing_or_pending_foreign_files_are_never_overwritten(self):
+        for name in ('preparation_report.json','.preparation-report.pending'):
+            with self.subTest(name=name),tempfile.TemporaryDirectory() as tmp:
+                out=Path(tmp);path=out/name;path.write_text('foreign')
+                with self.assertRaises(FileExistsError):pipeline.publish_preparation_report(out,{'ok':True},lambda:None)
+                self.assertEqual(path.read_text(),'foreign')
+
     def test_baseline_data_review_preserves_review_without_replaying_historical_dml(self):
         inputs={'sif_dev':Path('/private/original-sif.sql')};hashes={'sif_dev':'c'*64}
         report={'format':'PRISMA_BASELINE58_DATA_INVARIANTS_OFFLINE_V1',
@@ -276,6 +543,9 @@ print(json.dumps({'exit_code':code,'input_order':captured}))
             with patch.object(pipeline,'validate_inputs',return_value={'sif_dev':'c'*64}), \
                  patch.object(pipeline.table_plan,'build_from_inputs',return_value={'blocker_codes':[]}), \
                  patch.object(pipeline,'schema_summary',return_value={'tables':{}}), \
+                 patch.object(pipeline,'_source_identities',return_value={}), \
+                 patch.object(pipeline,'_classification_input_binding',return_value={}), \
+                 patch.object(commercial,'validate_dump_projection',return_value={'required_column_coverage':{}}), \
                  patch.object(pipeline.baseline_data,'audit',side_effect=ValueError('PINNED_SIF_SOURCE_SHA_MISMATCH')), \
                  patch.object(pipeline.private_io,'directory') as directories, \
                  patch.object(commercial,'build') as rows:

@@ -1,0 +1,176 @@
+{
+  "format": "PRISMA_SIF_C27_SOURCE_BINDING_VERIFICATION_V1",
+  "status": "PASS_SOURCE_ONLY",
+  "scope": "Closed documentary rebinding over C26 notes, preserving the four registry excerpts and explicitly qualifying one inherited unsigned identity-guard reference against exact old/new source hashes and full-file bounds. SIF SQL, functional routes and authority are unchanged.",
+  "current_profile": "current90-c27",
+  "notes": {
+    "path": "scripts/migration/4bd-2026-10-29/sif_dev/execution_effect_review_notes_current90_c27.json",
+    "sha256": "38106efb96cc115c7dec9f45650a616903016f3fd7cd8dd39c918b7f53ca7e42",
+    "bytes": 7149
+  },
+  "preserved_c26_notes": {
+    "path": "scripts/migration/4bd-2026-10-29/sif_dev/execution_effect_review_notes_current90_c26.json",
+    "sha256": "0c5bd6c94ed222c3ba2d64bec764cd2c8572fee26bbcf22be01435a413065115"
+  },
+  "preserved_c26_verification": {
+    "path": "documentacio/05-proves-i-evidencies/migracions-4bd-2026-10-29/continuation26-sif-source-binding-verification.json",
+    "sha256": "b941bd9ed674c6bfa63b97ab8d530e7a258d3d137ea7967b0923eda0ead57596",
+    "prior_result_not_relabelled_as_current27": true
+  },
+  "preserved_structural_snapshot": {
+    "path": "documentacio/05-proves-i-evidencies/migracions-4bd-2026-10-29/matriu-efectes-sif-90-c23-2026-10-30.json",
+    "sha256": "e86db38236a82a660ea76e1c09d5ea929aa6033b8b0aa32195057fc3a0f6b09c",
+    "current_source_bindings_accredited_by_that_old_snapshot": false
+  },
+  "closed_rebinding": {
+    "changed_paths": [
+      "00-control/01-governanca/registre-decisions.md",
+      "sif/src/Database/HistoricalInvoiceIdentityMigrationRecoveryGuard.php"
+    ],
+    "exact_reference_updates": 5,
+    "registry_reference_updates": 4,
+    "registry_ranges_and_anchors_preserved": true,
+    "previously_unhashed_identity_reference_updates": 1,
+    "identity_update": {
+      "previous_reference": {
+        "path": "sif/src/Database/HistoricalInvoiceIdentityMigrationRecoveryGuard.php",
+        "lines": [
+          1,
+          321
+        ],
+        "anchor": "public function executionSql"
+      },
+      "previous_source_sha256": "d8716d70c36bae804b6a9ef0b4a9295f0159ac6c6c9defae19e99cbbed4050d4",
+      "previous_source_evidence": {
+        "git_commit": "bb411d6b462fff480332adf0ad5e98d2a5ac6f74",
+        "verification_result_sha256": "562ba9394aedfebc3b5f60254a68fd79d936646be4118f8e92e949077c5c881f"
+      },
+      "current_reference": {
+        "path": "sif/src/Database/HistoricalInvoiceIdentityMigrationRecoveryGuard.php",
+        "lines": [
+          1,
+          324
+        ],
+        "anchor": "public function executionSql",
+        "expected_source_sha256": "fa8639c6b90319b954226b75e800daefe803e1e5edad2844968b0d3949670f91"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "EXTERNAL_STRICT_SQLSTATE_QUALIFICATION_PIN_ONE_PREVIOUSLY_UNHASHED_IDENTITY_GUARD_NO_AUTHORITY_CHANGE"
+    },
+    "generic_binding_validator_relaxed": false,
+    "new_governance_annexes": 1,
+    "new_functional_routes": 0,
+    "functional_route_source_observation_changes": 0,
+    "new_sql_sources": 0
+  },
+  "classification": {
+    "canonical_sql_files": 148,
+    "pending_files": 90,
+    "domain_review_routes": 86,
+    "technical_shared_review_routes": 4,
+    "unreviewed_files": 0,
+    "functional_effect_approvals_granted": 0
+  },
+  "actual_validation": {
+    "proof_kind": "ACTUAL_PYTHON_SOURCE_ONLY_TESTS_AND_BEFORE_AFTER_INPUT_CLOSURE",
+    "outer_exit_code": 0,
+    "tests_run": 67,
+    "tests_by_profile": {
+      "c22_historical_compatibility": 27,
+      "c23_historical_compatibility": 8,
+      "c24_historical_compatibility": 8,
+      "c25_historical_compatibility": 8,
+      "c26_historical_compatibility": 8,
+      "c27_current": 8
+    },
+    "unittest_seconds": 22.939,
+    "source_pins_before_after": 451,
+    "source_pins_unchanged": true,
+    "current_cli_output_and_existing_output_refusal_tested": true,
+    "both_rebound_and_unrevised_source_drift_tested": true,
+    "classification_scope_authority_tampering_rejected": true,
+    "all148_sql_and_historical_notes_matrices_exactbb411d6b": true,
+    "comparison_checkout_python_executed": false,
+    "shared_binding_validator_reused": true,
+    "c26_original_test_b97_preserved_sha256": "933d1556242413b346645ca8157af946f7a06bd8380041326394808df05505ae",
+    "historical_c26_test_harness": "Explicit current90-c26 profile with b97fea8c Git source data; no comparison Python executes. C22/C23/C24/C25 test source bytes unchanged.",
+    "external_direct_trigger_guard_is_matrix_input": false,
+    "python_compile_files": 7,
+    "git_diff_check_passed": true,
+    "actual_identity_guard_drift_rejected": true,
+    "other_unhashed_reference_and_range_expansion_tampering_rejected": true
+  },
+  "external_context": {
+    "base_commit": "bb411d6b462fff480332adf0ad5e98d2a5ac6f74",
+    "retained_external_commits": [
+      "e6a08db3aeb8d49632faa7913e5f30681d4b93c3",
+      "bb411d6b462fff480332adf0ad5e98d2a5ac6f74"
+    ],
+    "external_native_or_php_test_results_claimed_by_this_component": false,
+    "consolidated_source_commit": "0f7e10a99743b27567215b4638c6c358f2211268",
+    "latest_commits_automatically_adopted": false,
+    "all_five_changed_external_paths_equal_exact_consolidated_git_blobs": true,
+    "additional_external_commits_preserved": [
+      "a37ec1106c0b23532a445ca1615abd18f448310a",
+      "6071100acada13dd838636ed6609e52a12654043",
+      "0b1cbcbcc1942c8fcad639d6c59b76b849a5ffe6",
+      "b90766756f3caffcafdbba99b3bfedfc215a2962",
+      "1d7113448a395705c6408fc8440d9dad977f99b0",
+      "0f7e10a99743b27567215b4638c6c358f2211268"
+    ]
+  },
+  "current_owned_sources": {
+    "scripts/migration/4bd-2026-10-29/sif_dev/prepare_execution_effect_matrix.py": "5ddb5124f63085e282ee8af241c856b47c859d7dfece46f1bf3b7e536f0acd8c",
+    "scripts/migration/4bd-2026-10-29/sif_dev/execution_effect_review_notes_current90_c27.json": "38106efb96cc115c7dec9f45650a616903016f3fd7cd8dd39c918b7f53ca7e42",
+    "scripts/migration/4bd-2026-10-29/test_sif_effect_matrix_c26.py": "de45e18921464676a85de6da84f850651c59380dcfc0b0317479986e316b4f6d",
+    "scripts/migration/4bd-2026-10-29/test_sif_effect_matrix_c27.py": "57c433a8a6bdd281dd2c3a7d9cc5a7e32cbe2c41d0d3ba5f3425c2ed9a9184b7"
+  },
+  "actual_test_sources": {
+    "scripts/migration/4bd-2026-10-29/test_sif_effect_matrix.py": "fd8e7b8ef2822bd7ed1941bee035ee053775d3c55ebd6b61eb4813fb80f1f824",
+    "scripts/migration/4bd-2026-10-29/test_sif_effect_matrix_c23.py": "f10ff7fad00fbe3fe4f37e2976718f9da6483b78aa053d02e0e59f76146a7ba0",
+    "scripts/migration/4bd-2026-10-29/test_sif_effect_matrix_c24.py": "05515d686fa4555d116c46cd427e16ffafeefdc645e559a0bb2a149b8ebeb1c3",
+    "scripts/migration/4bd-2026-10-29/test_sif_effect_matrix_c25.py": "366e0275d2879c5264e373af40571bcd18f7dee151e6ee8ac145f4f12f215c5d",
+    "scripts/migration/4bd-2026-10-29/test_sif_effect_matrix_c26.py": "de45e18921464676a85de6da84f850651c59380dcfc0b0317479986e316b4f6d",
+    "scripts/migration/4bd-2026-10-29/test_sif_effect_matrix_c27.py": "57c433a8a6bdd281dd2c3a7d9cc5a7e32cbe2c41d0d3ba5f3425c2ed9a9184b7"
+  },
+  "actual_evidence": {
+    "private_result_sha256": "4f567a2f671def204d0ededc97b1b954cdc34da89aef9436c3e2738a69a026e8",
+    "test_log_sha256": "0bf7075b8ce172e7b9b1cc7ab1540cd9590f6d33fa046b947484e8e1f324834b",
+    "current_private_composed_report_sha256": "da25f96be0345aaeb83bec8555405e00479bfee865f64f8fd428988fa2208869"
+  },
+  "current_suite_failed_attempts": [],
+  "regenerate_current_metadata": {
+    "script": "scripts/migration/4bd-2026-10-29/sif_dev/prepare_execution_effect_matrix.py",
+    "review_profile": "current90-c27",
+    "out_report": "a new private output path; existing reports are refused",
+    "new_full_public_matrix_committed": false
+  },
+  "limits": {
+    "sql_statements_executed": 0,
+    "db_connections_opened": 0,
+    "native_runtime_qualification_supplied": false,
+    "uc011_owner_cli_executed_by_this_component": false,
+    "identity_or_financial_rules_approved": false,
+    "data_rows_migrated": 0,
+    "application_allowed": false,
+    "ledger_adoption_allowed": false,
+    "semantic_effects_approved": false,
+    "deployment_or_merge_authorized": false,
+    "full_package_certified_complete": false
+  },
+  "revision": "R2_CONSOLIDATED_0F7_WITH_EXACT_IDENTITY_REFERENCE_PIN",
+  "retained_prior_r1": {
+    "result_sha256": "562ba9394aedfebc3b5f60254a68fd79d936646be4118f8e92e949077c5c881f",
+    "public_verification_sha256": "54fefe547bf7cfe5c08579a4c1baf6362d75af1345a7ecbdc4702b7ee1bd1c39",
+    "owned_artifacts_archive_sha256": "da162823064da33d3c84e895f4750591626566a79b46c65adab58458af92f2a9",
+    "old_identity_guard_sha256": "d8716d70c36bae804b6a9ef0b4a9295f0159ac6c6c9defae19e99cbbed4050d4",
+    "not_relabelled_as_current_source_proof": true
+  },
+  "late_external_source_review": {
+    "audit_sha256": "4f2190cab45f85ebfbdbdf2c418bbf55b8464daeedb50d98e470bdb6ce5d2f9e",
+    "method_name_correction_sha256": "fec9538821c06cb304c7e255b23a17410751be3be5a1d9e90a6b67be25dcad0f",
+    "actual_method": "HistoricalInvoiceIdentityMigrationRecoveryGuard::rows",
+    "earlier_queryAll_label_corrected": true,
+    "binding_path_hash_and_range_findings_unchanged": true
+  }
+}

@@ -3919,3 +3919,13 @@ perfil 126b intacte. Cap SQL real, activació, desplegament o merge.
 conserva els contractes separats d’identitat/material/transport. Supera només
 la necessitat d’una altra comanda per als originals; cap lector/writer nou,
 canvi de perfil UC011, aprovació de dades, SQL real, activació o merge.
+
+## 2026-10-30 · EXEC-MIGRACIO-PREFLIGHT-COMPARTIT-I-REBUT-FINAL-2026-10-30-27
+
+[Continuació tècnica: preflight de fonts compartit i integritat del report final](EXEC-MIGRACIO-PREFLIGHT-COMPARTIT-I-REBUT-FINAL-2026-10-30-27.md).
+«Continua» després de b97fea8c, consolidat sobre 0f7e10a9 amb vuit commits
+externs preservats i branca de continuació controlada dependent de #1410.
+Reutilitza classificació, inspectors i productors; el preflight
+qualifica fonts/contractes abans de generar dades i el report es revalida
+després d’escriure. REVIEW no és aplicació. Cap parser o writer nou, canvi
+de perfil UC011, SQL real, ledger manual, activació, desplegament o merge.

@@ -13,6 +13,7 @@ import json
 import os
 from pathlib import Path
 import re
+import stat
 import sys
 import sif_snapshot
 
@@ -115,7 +116,11 @@ def validate_inputs(inputs,scope):
     return dict(sorted(hashes.items()))
 
 def schema_summary(path):
-    sql=dump_schema.extract(path)
+    if path.suffix.lower()=='.zip':
+        with sif_snapshot.open_sql(path) as stream:
+            sql=list(table_plan.ddl_statements_from_stream(stream))
+        if not sql:raise commercial.Stop('NO_DUMP_DDL_FOUND')
+    else:sql=dump_schema.extract(path)
     tables=[]
     for statement in sql:
         match=re.match(r'^CREATE TABLE (?:IF NOT EXISTS )?`?(\w+)',statement,re.I)
@@ -416,12 +421,11 @@ def export_uc011(source,sif_zip,output,*,source_hashes=None):
     private_io.write(output/'handoff.json',json.dumps(report,indent=2)+'\n')
     return report
 
-def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*,
-            uc011_owner_checkout=None,uc011_owner_ref=None):
-    if zero_date_policy not in ('review','preserve-legacy'):raise commercial.Stop('UNAPPROVED_ZERO_DATE_POLICY')
+def preparation_source_pins():
+    """Return the shared offline tool and authority contract SHA closures."""
     # Pin the code and handoff contracts consumed by this run. Tests and
     # independent schema executors are not inputs to the offline data package;
-    # the reviewed EXEC21/22/23/24/25/26 decisions are explicit authority contracts below.
+    # the reviewed EXEC21/22/23/24/25/26/27 decisions are explicit authority contracts below.
     implementation_names=('prepare_four_db_migration.py','generate_private_commercial_delta.py',
         'generate_private_intra_delta.py','nonfiscal_batch_runner.py','private_io.py','dump_schema.py',
         'audit_existing_bridges.py','verify_uc011_handoff_schema.py',
@@ -482,25 +486,186 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
                     '../../../00-control/01-governanca/EXEC-MIGRACIO-CONTRACTES-HISTORICS-I-POSTFLIGHT-INTRA-2026-10-30-24.md',
                     '../../../00-control/01-governanca/EXEC-MIGRACIO-COMPATIBILITAT-TRANSPORT-UC011-2026-10-30-25.md',
                     '../../../00-control/01-governanca/EXEC-MIGRACIO-PREPARACIO-UC011-UNIFICADA-2026-10-30-26.md',
+                    '../../../00-control/01-governanca/EXEC-MIGRACIO-PREFLIGHT-COMPARTIT-I-REBUT-FINAL-2026-10-30-27.md',
                     *('../../../'+name for name in baseline_data.CONTRACTS
                       if (REPO/name).resolve() not in {path.resolve() for path in tracked}),
                     *(str(path.relative_to(HERE)) for path in sorted((HERE/'audit_components').glob('*.json'))))
     contracts={name:commercial.sha256(HERE/name) for name in contract_names}
+    return implementation,contracts
+
+
+def _classification_input_binding(scope, owner_checkout):
+    """Re-resolve the classifier's actual inputs without rerunning its model."""
+    names=table_plan.COMPONENTS if scope=='all' else ('intra.json',)
+    components={};evidence={};canonical={}
+    checkout=Path(owner_checkout) if owner_checkout is not None else None
+    for name in names:
+        path=HERE/'audit_components'/name
+        components[name]=commercial.sha256(path)
+        component=json.loads(path.read_text())
+        references=set(table_plan.evidence_paths(component))|set(component.get('consumer_code_sha256',{}))
+        for reference in sorted(references):
+            clean,digest,authority=table_plan.resolve_evidence(reference,REPO,checkout)
+            evidence[reference]={'path':clean,'sha256':digest,'authority':authority}
+    for domain in ('intra',) if scope=='intra' else ('web','intra'):
+        contract=json.loads((HERE/(domain+'_schema_contract.json')).read_text())
+        for operation in contract['operations']:
+            name=operation['source'];canonical[name]=commercial.sha256(REPO/name)
+    if scope=='all':
+        for directory in ('sif/database/migrations','gestio/database/migrations'):
+            for path in sorted((REPO/directory).glob('*.sql')):
+                canonical[str(path.relative_to(REPO))]=commercial.sha256(path)
+    return {'components':components,'evidence':evidence,'canonical_sql':canonical}
+
+
+def _source_identities(inputs):
+    return {name:student_history._identity(path) for name,path in sorted(inputs.items())}
+
+
+def verify_source_preflight(context, inputs, scope, owner_checkout=None, owner_ref=None):
+    """Cheap closure rechecks; never repeat classification, baseline or ETL."""
+    if preparation_source_pins()!=(context['implementation'],context['contracts']):
+        raise commercial.Stop('PREPARATION_IMPLEMENTATION_CHANGED_DURING_RUN')
+    if validate_inputs(inputs,scope)!=context['hashes'] or _source_identities(inputs)!=context['source_identities']:
+        raise commercial.Stop('PREPARATION_SOURCE_CHANGED_DURING_RUN')
+    if _classification_input_binding(scope,owner_checkout)!=context['classification_inputs']:
+        raise commercial.Stop('PREPARATION_CLASSIFICATION_EVIDENCE_CHANGED')
+    if scope=='all' and invoice_material.owner_contract(owner_checkout,owner_ref)!=context['owner_contract']:
+        raise commercial.Stop('PREPARATION_OWNER_CONTRACT_CHANGED')
+
+
+def source_preflight(inputs, scope='all', *, uc011_owner_checkout=None, uc011_owner_ref=None):
+    """Qualify original offline sources once, before creating any private output.
+
+    The returned context is internal to this run. REVIEW remains a finding;
+    no owner financial classifier, PHP, fiscal service, CSV producer or SQL is executed.
+    """
+    if scope not in ('all','intra'):raise commercial.Stop('UNKNOWN_PREPARATION_SCOPE')
+    implementation,contracts=preparation_source_pins()
     hashes=validate_inputs(inputs,scope)
-    private_io.outside(output)
-    if output.exists():raise commercial.Stop('PRIVATE_OUTPUT_ALREADY_EXISTS')
-    # Decide where every source column belongs before preparing any row delta.
+    identities=_source_identities(inputs)
+    classification_inputs=_classification_input_binding(scope,uc011_owner_checkout)
     classification=table_plan.build_from_inputs(inputs,scope,owner_checkout=uc011_owner_checkout)
     if classification['blocker_codes']:
         raise commercial.Stop('TABLE_CLASSIFICATION_OR_FIELD_MAPPING_BLOCKED')
-    # Extract/validate every accessible physical schema before emitting any row data.
-    schemas={key:schema_summary(path) for key,path in inputs.items() if path.suffix.lower()=='.sql'}
+    schemas={key:schema_summary(path) for key,path in inputs.items()}
     transformations=json.loads((HERE/'data_transformations.json').read_text())
     registered={rule['source'] for rule in transformations['source_table_rules']}
     for key,prefix in (('legacy_gestio','gestio'),('intranet_original','intranet_prisma')):
         if key in schemas and any(prefix+'.'+table not in registered for table in schemas[key]['tables']):
             raise commercial.Stop('UNMAPPED_SOURCE_TABLE_REVIEW_REQUIRED')
+    requirements={}
+    if scope=='all':
+        history_contract=student_history._contract()
+        requirements={name:student_history._requirements(history_contract['projections'],name)
+                      for name in ('legacy_gestio','sif_dev')}
+    projections={name:commercial.validate_dump_projection(path,requirements.get(name))['required_column_coverage']
+                 for name,path in inputs.items()}
     baseline_review=prepare_registered_baseline_data_review(inputs,hashes) if scope=='all' else None
+    owner=None;sequence=None
+    if scope=='all':
+        sequence=web_data_execution_sequence()
+        owner=invoice_material.owner_contract(uc011_owner_checkout,uc011_owner_ref)
+        proof=handoff_schema.verify({'gestio':inputs['legacy_gestio'],'intranet_prisma':inputs['intranet_original'],
+                                    'web_dev':inputs['web_dev'],'intra_dev':inputs['intra_dev']})
+    else:
+        contract=json.loads((HERE/'uc011_handoff_nonfiscal_contract.json').read_text())
+        subset={'source_to_target':[r for r in contract['source_to_target'] if r['source'].startswith('intranet_prisma.')]}
+        inspected={'intranet_prisma':handoff_schema.inspect_ddl(inputs['intranet_original']),
+                   'intra_dev':handoff_schema.inspect_ddl(inputs['intra_dev'])}
+        checked=handoff_schema.check_contract(subset,inspected)
+        proof={'scope':'INTRA_SUBSET_ONLY','blocker_codes':checked['blockers'],'review_codes':checked['review'],
+               'relationships_checked':len(checked['checked']),'ready_for_economic_migration':False}
+    if proof['blocker_codes']:raise commercial.Stop('HANDOFF_SCHEMA_CONTRACT_INCOMPATIBLE')
+    context={'implementation':implementation,'contracts':contracts,'hashes':hashes,
+             'source_identities':identities,'classification_inputs':classification_inputs,
+             'classification':classification,'schemas':schemas,'projection_coverage':projections,
+             'baseline_review':baseline_review,'owner_contract':owner,'handoff_proof':proof,
+             'web_execution_sequence':sequence}
+    verify_source_preflight(context,inputs,scope,uc011_owner_checkout,uc011_owner_ref)
+    return context
+
+
+def source_preflight_summary(context, scope):
+    """Public CLI output contains fixed codes/counts, never input paths or data."""
+    reviews=[]
+    if context['classification'].get('review_codes'):reviews.append('TABLE_MODEL_REVIEW_REQUIRED')
+    if context['handoff_proof'].get('review_codes'):reviews.append('HANDOFF_SCHEMA_REVIEW_REQUIRED')
+    baseline=context['baseline_review'];owner=context['owner_contract']
+    if baseline is not None and baseline['status']=='REVIEW':reviews.append('REGISTERED_BASELINE_DATA_REVIEW_REQUIRED')
+    if owner is not None and owner['adapter']['owner_contract_status']!='REVIEWED_SOURCE_PROFILE_MATCH':
+        reviews.append('UC011_OWNER_SOURCE_PROFILE_REVIEW_REQUIRED')
+    return {'ok':True,'status':'SOURCE_PREFLIGHT_REVIEW' if reviews else 'SOURCE_PREFLIGHT_QUALIFIED',
+            'scope':scope,'source_count':len(context['hashes']),
+            'physical_table_count':sum(item['table_count'] for item in context['schemas'].values()),
+            'runtime_pin_count':len(context['implementation']),'contract_pin_count':len(context['contracts']),
+            'review_codes':reviews,'private_output_created':False,'row_deltas_generated':False,
+            'no_sql_executed':True,'no_connections_made':True,'owner_code_invoked':False,
+            'application_allowed':False,'full_package_certified_complete':False}
+
+
+def publish_preparation_report(output, summary, guard):
+    """Publish a complete owned marker, then recheck source and child closure."""
+    output=Path(output);identity=student_history._identity(output,directory=True)
+    directory_fd=os.open(output,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
+    pending='.preparation-report.pending';final='preparation_report.json'
+    data=(json.dumps(summary,indent=2,ensure_ascii=False)+'\n').encode('utf8')
+    owned=None;owned_fd=None;published=False
+    def directory_guard():
+        info=os.fstat(directory_fd)
+        if (info.st_dev,info.st_ino)!=identity or student_history._identity(output,directory=True)!=identity:
+            raise commercial.Stop('PREPARATION_OUTPUT_DIRECTORY_CHANGED')
+    def marker_guard(name):
+        directory_guard()
+        info=os.stat(name,dir_fd=directory_fd,follow_symlinks=False)
+        if not stat.S_ISREG(info.st_mode) or (info.st_dev,info.st_ino)!=owned:
+            raise commercial.Stop('PREPARATION_REPORT_IDENTITY_CHANGED')
+        fd=os.open(name,os.O_RDONLY|os.O_NOFOLLOW,dir_fd=directory_fd)
+        with os.fdopen(fd,'rb') as handle:
+            current=os.fstat(handle.fileno())
+            if (current.st_dev,current.st_ino)!=owned or handle.read()!=data:
+                raise commercial.Stop('PREPARATION_REPORT_CONTENT_CHANGED')
+    try:
+        directory_guard()
+        owned_fd=os.open(pending,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600,dir_fd=directory_fd)
+        with os.fdopen(os.dup(owned_fd),'wb') as handle:
+            info=os.fstat(handle.fileno());owned=(info.st_dev,info.st_ino)
+            handle.write(data)
+        marker_guard(pending);guard();marker_guard(pending)
+        os.link(pending,final,src_dir_fd=directory_fd,dst_dir_fd=directory_fd,follow_symlinks=False)
+        published=True
+        marker_guard(final)
+        os.unlink(pending,dir_fd=directory_fd)
+        guard();marker_guard(final)
+    except BaseException:
+        # The held descriptors retain the original directory and file inode
+        # even if their names are replaced. Withdraw only our exact marker;
+        # never follow the replacement path or unlink a foreign inode.
+        if published:
+            try:
+                directory_info=os.fstat(directory_fd)
+                if (directory_info.st_dev,directory_info.st_ino)!=identity:
+                    raise commercial.Stop('PREPARATION_OUTPUT_DIRECTORY_CHANGED')
+                info=os.stat(final,dir_fd=directory_fd,follow_symlinks=False)
+                if stat.S_ISREG(info.st_mode) and (info.st_dev,info.st_ino)==owned:
+                    os.unlink(final,dir_fd=directory_fd)
+            except (OSError,ValueError,commercial.Stop,student_history.Stop):pass
+        raise
+    finally:
+        if owned_fd is not None:os.close(owned_fd)
+        os.close(directory_fd)
+
+
+def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*,
+            uc011_owner_checkout=None,uc011_owner_ref=None):
+    if zero_date_policy not in ('review','preserve-legacy'):raise commercial.Stop('UNAPPROVED_ZERO_DATE_POLICY')
+    private_io.outside(output)
+    if output.exists():raise commercial.Stop('PRIVATE_OUTPUT_ALREADY_EXISTS')
+    context=source_preflight(inputs,scope,uc011_owner_checkout=uc011_owner_checkout,
+                             uc011_owner_ref=uc011_owner_ref)
+    implementation=context['implementation'];contracts=context['contracts']
+    hashes=context['hashes'];classification=context['classification'];schemas=context['schemas']
+    baseline_review=context['baseline_review'];proof=context['handoff_proof']
     output=private_io.directory(output);deltas=private_io.directory(output/'deltas')
     private_io.write(output/'table_migration_plan.json',json.dumps(classification,indent=2,ensure_ascii=False)+'\n')
     reports={}
@@ -512,19 +677,9 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
     private_io.write(output/'declared_fk_postflight_requirements.json',
         json.dumps(reports['fk_requirements'],indent=2)+'\n')
     if scope=='all':
-        reports['web_execution_sequence']=web_data_execution_sequence()
+        reports['web_execution_sequence']=context['web_execution_sequence']
         private_io.write(output/'web_data_execution_sequence.json',
             json.dumps(reports['web_execution_sequence'],indent=2)+'\n')
-        proof=handoff_schema.verify({'gestio':inputs['legacy_gestio'],'intranet_prisma':inputs['intranet_original'],
-                                    'web_dev':inputs['web_dev'],'intra_dev':inputs['intra_dev']})
-    else:
-        contract=json.loads((HERE/'uc011_handoff_nonfiscal_contract.json').read_text())
-        subset={'source_to_target':[r for r in contract['source_to_target'] if r['source'].startswith('intranet_prisma.')]}
-        inspected={'intranet_prisma':handoff_schema.inspect_ddl(inputs['intranet_original']),
-                   'intra_dev':handoff_schema.inspect_ddl(inputs['intra_dev'])}
-        checked=handoff_schema.check_contract(subset,inspected)
-        proof={'scope':'INTRA_SUBSET_ONLY','blocker_codes':checked['blockers'],'review_codes':checked['review'],
-               'relationships_checked':len(checked['checked']),'ready_for_economic_migration':False}
     private_io.write(output/'uc011_handoff_schema_proof.json',json.dumps(proof,indent=2)+'\n')
     if proof['blocker_codes']:raise commercial.Stop('HANDOFF_SCHEMA_CONTRACT_INCOMPATIBLE')
     if scope=='all':
@@ -551,10 +706,7 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
     if scope=='all':
         reports['divergence_dossier']=prepare_divergence_review(inputs,output)
         verify_student_history_handoff_binding(reports['student_history_handoff'],hashes,output)
-    if any(commercial.sha256(HERE/name)!=digest for name,digest in {**implementation,**contracts}.items()):
-        raise commercial.Stop('PREPARATION_IMPLEMENTATION_CHANGED_DURING_RUN')
-    if validate_inputs(inputs,scope)!=hashes:
-        raise commercial.Stop('PREPARATION_SOURCE_CHANGED_DURING_RUN')
+    verify_source_preflight(context,inputs,scope,uc011_owner_checkout,uc011_owner_ref)
     summary={'format':'PRISMA_FOUR_DB_PREPARATION_V1','scope':scope,
         'source_sha256':hashes,'physical_schema_inventory':schemas,'zero_date_policy':zero_date_policy,
         'implementation_sha256':implementation,
@@ -680,7 +832,11 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
             'reviewed_source_is_not_runtime_integration_proof':True,
             'material_conciliation_complete':False,
             'historical_import_executed':False}
-    private_io.write(output/'preparation_report.json',json.dumps(summary,indent=2,ensure_ascii=False)+'\n')
+    def final_guard():
+        verify_source_preflight(context,inputs,scope,uc011_owner_checkout,uc011_owner_ref)
+        if scope=='all':
+            verify_student_history_handoff_binding(reports['student_history_handoff'],hashes,output)
+    publish_preparation_report(output,summary,final_guard)
     return summary
 
 def main():
@@ -705,9 +861,9 @@ def main():
             if len(existing)>1:raise commercial.Stop('AMBIGUOUS_SOURCE_DELIVERY:'+name)
             inputs[name]=existing[0] if existing else candidates[0]
         if a.mode=='preflight':
-            status={name:('MISSING' if not path.is_file() else ('SHA_MATCH' if commercial.sha256(path) in {record['sha256'] for record in [pinned[name],*pinned[name].get('accepted_alternatives',[])]} else 'SHA_MISMATCH')) for name,path in sorted(inputs.items())}
-            ok=all(v=='SHA_MATCH' for v in status.values())
-            print(json.dumps({'ok':ok,'sources':status,'no_sql_executed':True}));return 0 if ok else 2
+            context=source_preflight(inputs,a.scope,uc011_owner_checkout=a.uc011_owner_checkout,
+                                     uc011_owner_ref=a.uc011_owner_ref)
+            print(json.dumps(source_preflight_summary(context,a.scope)));return 0
         report=prepare(inputs,a.out_private,a.scope,a.batch_size,a.zero_date_policy,
             uc011_owner_checkout=a.uc011_owner_checkout,uc011_owner_ref=a.uc011_owner_ref)
         print(json.dumps({'ok':True,'status':'PREPARED_NOT_APPLIED','scope':report['scope'],
