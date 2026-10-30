@@ -163,3 +163,8 @@ Inclou la crida real de `TransactionRunner::run()` contra PDO simulat: les falla
 **Anàlisi de compleció (separació obligatòria):** el subrecorregut de persistència i recuperació UC-010 té les defenses necessàries publicades en candidata. No es pot certificar `DESENVOLUPAMENT ACABAT` **a main**, segons `DEC-GOV-UC-DEV-2026-10-16-01`, fins que la PR sigui integrada i les dependències canòniques conciliades. Tampoc es pot certificar funcionalment rollback InnoDB, locks reals de MySQL8, HTTP i hosting només amb dobles PDO. Les proves del panell V8 tenen evidència separada 62/62 al tall anterior.
 
 **Frontera exacta:** #1410 governa migracions SIF i conserva el seu NO-GO per aplicació integral. El front UC-010 no autoritza `DROP`, migració DEV/PROD, activació, flags, FTP, AEAT o merge. La QA d'entorn no és el mateix que el criteri de desenvolupament, però la manca d'integració a main impedeix certificar aquest últim per a tota la UC.
+
+
+## Front de migració vigent al darrer contrast (30/10/2026)
+
+La PR #1410 ha progressat al head `76061595d66387fed6041427ac7b5bb67ebd7620` amb el prefix SIF **1–37 provat només en laboratori**, 51 fitxers posteriors per qualificar i el pas38 en **PENDENT DE DECISIÓ** per la substitució d'un CHECK. L'autorització EXEC17 limitada a cinc triggers no s'estén a aquest CHECK ni a entorns reals. Aquesta actualització **supera parcialment** els talls antics del dossier sobre 1–14, 1–20 i 1–26, sense reclassificar-los com a execució d'entorn. La PR UC-010 no modifica SQL, MigrationRunner ni decisions del front #1410.
