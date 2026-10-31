@@ -13,11 +13,16 @@ import os
 from pathlib import Path
 import re
 import sys
+from nonfiscal_batch_runner import decode_sql, Stop as ScalarStop
 
 HERE=Path(__file__).resolve().parent
 REPO=HERE.parents[2]
 CONTRACT=HERE/'web_schema_contract.json'
 IDENT=re.compile(r'^[A-Za-z_][A-Za-z0-9_]{0,63}$')
+REQUEST_LEDGER_SOURCE='web/database/schema-candidates/uc125_subscription_request_ledger_mysql8_candidate.sql'
+REQUEST_LEDGER_SOURCE_SHA256='8e9cb4b506d04cdb32d78731641cc3fbbacb706d76c5332aa5f10ffed6531a42'
+REQUEST_LEDGER_SELECTOR='UC125_REQUEST_LEDGER_V1'
+REQUEST_LEDGER_PREREQUISITE='UC125_EXISTING_MAILING_V1'
 class Stop(RuntimeError):pass
 
 def digest(value):
@@ -93,6 +98,28 @@ def source_sql(operation):
         raise Stop('CANONICAL_SOURCE_CHANGED')
     raw=re.sub(r'(?m)^USE `(?:web_dev|intra_dev|gestio_dev)`;[ \t]*$', '',path.read_text())
     sql=statements(raw)
+    selector=operation.get('source_literal_selector')
+    if selector is not None:
+        # The reviewed upstream candidate is the single DDL source. Select its
+        # one CREATE literal; never execute its SET/PREPARE/EXECUTE wrapper.
+        if selector!=REQUEST_LEDGER_SELECTOR or operation['source']!=REQUEST_LEDGER_SOURCE or \
+                operation['source_sha256']!=REQUEST_LEDGER_SOURCE_SHA256 or \
+                operation['kind']!='CREATE' or operation['table']!='subscriptors' or \
+                operation.get('id')!='create:subscriptors' or \
+                operation.get('prerequisite')!=REQUEST_LEDGER_PREREQUISITE or \
+                operation.get('requires_dba_review')is not True or \
+                operation.get('new_empty_model')is not True or \
+                operation.get('historical_data_write_allowed')is not False:
+            raise Stop('UNAPPROVED_CREATE_LITERAL_SELECTOR')
+        choices=[text for text in sql if text.startswith('SET @uc125_request_ledger_candidate_ddl = CASE')]
+        if len(choices)!=1:raise Stop('REQUEST_LEDGER_CANDIDATE_SELECTOR_CHANGED')
+        literals=re.findall(r"\bTHEN\s+('(?:[^'\\]|\\.|'')*')\s+ELSE\b",choices[0],re.S)
+        if len(literals)!=1:raise Stop('REQUEST_LEDGER_CREATE_LITERAL_AMBIGUOUS')
+        try:literal=decode_sql(literals[0])
+        except ScalarStop:raise Stop('REQUEST_LEDGER_CREATE_LITERAL_INVALID') from None
+        if not isinstance(literal,str) or not re.match(r'^CREATE TABLE `subscriptors`\s*\(',literal):
+            raise Stop('REQUEST_LEDGER_CREATE_LITERAL_INVALID')
+        sql=statements(literal+';')
     if operation.get('select_alter_table'):
         sql=[s for s in sql if re.match(r'^ALTER TABLE `?'+re.escape(operation['table'])+r'`?\s',s,re.I)]
         if len(sql)!=1:raise Stop('CANONICAL_ALTER_AMBIGUOUS')
@@ -102,6 +129,47 @@ def source_sql(operation):
         sql=[s for s in sql if re.match(pattern,s,re.I)]
         if len(sql)!=1:raise Stop('CANONICAL_CREATE_AMBIGUOUS')
     return sql
+
+def request_ledger_operation(expected):
+    """A new empty request ledger, never recovered original/history evidence."""
+    return {'id':'create:subscriptors','kind':'CREATE','table':'subscriptors',
+            'source':REQUEST_LEDGER_SOURCE,'source_sha256':REQUEST_LEDGER_SOURCE_SHA256,
+            'source_literal_selector':REQUEST_LEDGER_SELECTOR,
+            'prerequisite':REQUEST_LEDGER_PREREQUISITE,
+            'new_empty_model':True,'historical_data_write_allowed':False,
+            'requires_dba_review':True,'expected':expected,
+            'inherits_database_collation':False}
+
+def prerequisite_state(db,operation):
+    """Qualify the candidate's existing-mailing precondition, without row data."""
+    requirement=operation.get('prerequisite')
+    if requirement is None:return None
+    if requirement!=REQUEST_LEDGER_PREREQUISITE or \
+            operation.get('source_literal_selector')!=REQUEST_LEDGER_SELECTOR or \
+            operation.get('id')!='create:subscriptors':
+        raise Stop('UNAPPROVED_SCHEMA_PREREQUISITE')
+    table=rows(db,"SELECT TABLE_TYPE FROM information_schema.TABLES "
+                  "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=%s",('mailing',))
+    column=rows(db,"SELECT DATA_TYPE,CHARACTER_MAXIMUM_LENGTH,IS_NULLABLE,EXTRA "
+                   "FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() "
+                   "AND TABLE_NAME=%s AND COLUMN_NAME=%s",('mailing','mail'))
+    qualified=(len(table)==1 and table[0].get('TABLE_TYPE')=='BASE TABLE' and len(column)==1)
+    if qualified:
+        value=column[0];capacity=value.get('CHARACTER_MAXIMUM_LENGTH')
+        qualified=(value.get('DATA_TYPE')=='varchar' and type(capacity)is int and capacity>=100
+                   and value.get('IS_NULLABLE')=='NO' and value.get('EXTRA')=='')
+    # A table with extra triggers is not the empty-model CREATE we reviewed.
+    # No trigger body, subscriber row or mailbox value is returned.
+    mailing_compatible=bool(qualified)
+    triggers=rows(db,"SELECT TRIGGER_NAME FROM information_schema.TRIGGERS "
+                    "WHERE TRIGGER_SCHEMA=DATABASE() AND EVENT_OBJECT_TABLE=%s",
+                    (operation['table'],))
+    if triggers:qualified=False
+    return {'contract':requirement,'state':'SATISFIED' if qualified else 'REVIEW',
+            'mailing_base_and_mail_column_compatible':mailing_compatible,
+            'observed_target_trigger_count':len(triggers),
+            'target_trigger_visibility_certified':False,
+            'does_not_validate_consent_or_existing_rows':True}
 
 def load_contract(domain='web',include_optional=False):
     if domain not in ('web','intra'):raise Stop('UNKNOWN_SCHEMA_DOMAIN')
@@ -196,12 +264,16 @@ def plan(db,contract):
     for op in contract['operations']:
         actual=physical(db,op)
         status=state(op,actual)
+        prerequisite=prerequisite_state(db,op)
+        if prerequisite is not None and prerequisite['state']!='SATISFIED':status='REVIEW'
         collisions=constraint_collisions(op,owners)
         if collisions:status='REVIEW'
         if status=='PENDING' and op.get('inherits_database_collation') and environment['collation']!=op['expected']['table']['TABLE_COLLATION']:status='REVIEW'
         if status=='PENDING' and op['kind']=='TRIGGER' and (environment['sql_mode']!=op['expected']['SQL_MODE'] or environment['client_charset']!=op['expected']['CHARACTER_SET_CLIENT'] or environment['connection_collation']!=op['expected']['COLLATION_CONNECTION']):status='REVIEW'
-        result.append({'id':op['id'],'table':op['table'],'state':status,
-                       'physical_sha256':digest(actual),'constraint_collisions':collisions})
+        item={'id':op['id'],'table':op['table'],'state':status,
+              'physical_sha256':digest(actual),'constraint_collisions':collisions}
+        if prerequisite is not None:item['prerequisite']=prerequisite
+        result.append(item)
     body={'format':'PRISMA_ADDITIVE_SCHEMA_PLAN_V1','schema':schema,'contract_sha256':digest(contract),
           'operations':result,'review_required':any(x['state']=='REVIEW' for x in result)}
     return {**body,'plan_sha256':digest(body)}
@@ -220,6 +292,10 @@ def apply(db,contract,reviewed):
         for op,item in zip(contract['operations'],current['operations']):
             actual=physical(db,op)
             if digest(actual)!=known[object_key(op)]:raise Stop('SCHEMA_CHANGED_DURING_APPLY')
+            prerequisite=prerequisite_state(db,op)
+            if prerequisite!=item.get('prerequisite') or \
+                    (prerequisite is not None and prerequisite['state']!='SATISFIED'):
+                raise Stop('SCHEMA_PREREQUISITE_CHANGED_DURING_APPLY')
             if item['state']=='ALREADY_PRESENT':skipped+=1;continue
             for sql in source_sql(op):
                 with db.cursor() as cur:cur.execute(sql)

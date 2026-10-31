@@ -1,0 +1,22 @@
+{
+  "format": "PRISMA_C31_SIF_SOURCE_BINDING_PROOF_V1",
+  "status": "PASS_SOURCE_BINDING_ONLY",
+  "tests": 99,
+  "source_pins": 463,
+  "source_pins_unchanged": true,
+  "canonical_SIF_SQL_files": 148,
+  "routing_domain": 86,
+  "routing_technical_shared": 4,
+  "new_functional_approvals": 0,
+  "profile": "current90-c31",
+  "source_code_sha256": {
+    "scripts/migration/4bd-2026-10-29/sif_dev/prepare_execution_effect_matrix.py": "55a3f44d023bc2730c98c9e34f8fb167db82e41fa86e895a4ab7d888da46df28",
+    "scripts/migration/4bd-2026-10-29/sif_dev/execution_effect_review_notes_current90_c31.json": "1d8d35719d9d76293125956f481bea8435fe59121f613e72c95325f0d75fc78a",
+    "00-control/01-governanca/EXEC-MIGRACIO-TANCAMENT-PREPARACIO-I-LEDGER-WEB-2026-10-31-31.md": "31f932e45cbc5f1da9eb8020d0c167b17bc8cb9eb4edccc4d7bcd5f5d0f9c099"
+  },
+  "SQL_or_database_connections_executed_by_this_source_suite": false,
+  "scope_does_not_include_the_separate_real_MySQL_WEB_lab_assay": true,
+  "application_allowed": false,
+  "ledger_adoption_allowed": false,
+  "full_package_certified_complete": false
+}

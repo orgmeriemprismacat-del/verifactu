@@ -254,3 +254,23 @@ fases separades.
 [Contracte exhaustiu de 81 + 14 taules d'origen i descomposicions](../../scripts/migration/4bd-2026-10-29/data_transformations.json).
 [Procediment executable, resultats nous i límits](MIGRACIO-PREPARACIO-EXECUTABLE-2026-10-29.md).
 [Auditoria efectiva dels sis dumps i recomptes](MIGRACIO-AUDITORIA-SIS-DUMPS-2026-10-29.md).
+
+## C31: registre nou buit de peticions WEB
+
+El contracte `create:subscriptors` prepara aquesta estructura per al writer
+WEB revisat. `mailing` conserva el mestre existent. El dump històric no
+acredita peticions, dates de petició o consentiments per poblar el registre.
+El model no declara PK, UNIQUE, índex, FK o relació històrica amb `mailing`.
+
+```mermaid
+erDiagram
+    WEB_subscriptors {
+        varchar CORREU "100 caràcters; NOT NULL"
+        date DATA "NOT NULL; sense default"
+    }
+```
+
+El mateix runner additiu selecciona l'únic CREATE pinat del candidat
+existent; conserva la revisió DBA i el prerequisit físic `mailing.mail`.
+No executa el wrapper dinàmic del candidat, altera el mestre o migra files
+històriques. [Procediment vigent](MIGRACIO-PROCEDIMENT-CONSOLIDAT-2026-10-29.md).

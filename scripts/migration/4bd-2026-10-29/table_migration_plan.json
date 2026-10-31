@@ -13,7 +13,7 @@
     "economic.json": "d93f7a2b6c378792371a82ff5e0da82507fab276541f2904d4a10a974395c7a8",
     "gestio_admin.json": "f8433d77d59587ccaafb13e7ef70787c7bc7c911fc297b79ded3e1884de514d8",
     "intra.json": "44406f5799273068a3f4bea3e8d98cedbbe42a6886c645b1dc4b9ae5d9b63348",
-    "web_content.json": "278d837015060ec6225916fd8abd516435d4cbda62444aa93fd007ec645b2539"
+    "web_content.json": "996d3103c9dce7cbeeef2cef53438e0e887b9910107c3515ac21551e7083593f"
   },
   "evidence_files_sha256": {
     "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md": {
@@ -36,8 +36,12 @@
       "sha256": "9e356fbd0efdce97df17b7528f509a252543caf025a83bdc57e62e68021a459b",
       "authority": "CANDIDATE_REPOSITORY"
     },
+    "00-control/01-governanca/EXEC-MIGRACIO-TANCAMENT-PREPARACIO-I-LEDGER-WEB-2026-10-31-31.md": {
+      "sha256": "31f932e45cbc5f1da9eb8020d0c167b17bc8cb9eb4edccc4d7bcd5f5d0f9c099",
+      "authority": "CANDIDATE_REPOSITORY"
+    },
     "00-control/01-governanca/registre-decisions.md": {
-      "sha256": "aadd6d115942fdc2dac8fe4560bb07cbddb65bf5729a58dc447efd69ae0eb13d",
+      "sha256": "c238cd6b58748af2d4002aebf25d2ca78196e37f24bd1d814a8f4f74f57afa55",
       "authority": "CANDIDATE_REPOSITORY"
     },
     "codi-drive/intranet-collaboradors/tutors/calendari/calendari.php": {
@@ -165,7 +169,7 @@
       "authority": "CANDIDATE_REPOSITORY"
     },
     "scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py": {
-      "sha256": "ae8de5bf31ba987a3001890b38fc98c8230475ef82802817127a32f75ffe00c9",
+      "sha256": "7eff6cf5b9198db43bea9d47e610a73ee39d0bbd2b9010fac7ab36da52d8d61d",
       "authority": "CANDIDATE_REPOSITORY"
     },
     "scripts/migration/4bd-2026-10-29/prepare_uc011_material_handoff.py": {
@@ -174,6 +178,10 @@
     },
     "scripts/migration/4bd-2026-10-29/source_snapshots_2026_10_29.json": {
       "sha256": "6655e08e9cb666ef85a0d0a05cc23c364cda84be6e8b1add39f94a98c971f750",
+      "authority": "CANDIDATE_REPOSITORY"
+    },
+    "scripts/migration/4bd-2026-10-29/web_schema_contract.json": {
+      "sha256": "0d6b35f2b2662e0abc95e2e30ba2efe963bb907f7fad14f12b39230d19f655bf",
       "authority": "CANDIDATE_REPOSITORY"
     },
     "scripts/migration/prepare_intra_rbac_backfill.py": {
@@ -318,6 +326,14 @@
     },
     "web/ajax/mostrar_footer_2.php": {
       "sha256": "5ec9184335588bbaab7fb6b0c47163dcdd7c529959ea44abd2455018d3024cdd",
+      "authority": "CANDIDATE_REPOSITORY"
+    },
+    "web/database/diagnostics/UC125_NEWSLETTER_SCHEMA_PREFLIGHT_READ_ONLY.sql": {
+      "sha256": "685159418a124d74dd2ca081cd8521ccd4e1633993e55589394fa435a0f2fa20",
+      "authority": "CANDIDATE_REPOSITORY"
+    },
+    "web/database/schema-candidates/uc125_subscription_request_ledger_mysql8_candidate.sql": {
+      "sha256": "8e9cb4b506d04cdb32d78731641cc3fbbacb706d76c5332aa5f10ffed6531a42",
       "authority": "CANDIDATE_REPOSITORY"
     },
     "web/inc/CourseRegistrationPromotionGuard.php": {
@@ -53744,8 +53760,54 @@
     {
       "target": "web_dev.subscriptors",
       "history_policy": "REVIEW_NO_HISTORICAL_DERIVATION",
-      "reason": "Endpoint mailingNou inserta CORREU y CURRENT_DATE de una nueva solicitud; el dump mailing carece de prueba/fecha de solicitud y no hay DDL canónico de subscriptors. No crear o poblar por inferencia una tabla histórica desde mailing.",
+      "reason": "Nuevo registro vacío de peticiones preparado con el literal CREATE del candidato revisado; no es recuperación del DDL original. El writer aporta CORREU y CURRENT_DATE; mailing no acredita peticiones o consentimientos históricos y no genera filas en este modelo.",
+      "schema_model_status": "NEW_REQUEST_LEDGER_EMPTY_PREPARED",
+      "schema_contract": {
+        "path": "scripts/migration/4bd-2026-10-29/web_schema_contract.json",
+        "operation_id": "create:subscriptors",
+        "runner": "scripts/migration/4bd-2026-10-29/additive_schema_runner.py",
+        "absent_object": "EMPTY_CREATE_PENDING_REVIEWED_APPLY",
+        "matching_object": "NO_OP_PRESERVE_ALL_EXISTING_ROWS",
+        "different_partial_or_view_object": "REVIEW_NO_OVERWRITE",
+        "original_ddl_recovered": false,
+        "historical_data_write_allowed": false,
+        "mailing_remains_existing_master": true
+      },
+      "new_field_contract": [
+        {
+          "target_fields": [
+            "CORREU"
+          ],
+          "type": "VARCHAR(100) NOT NULL",
+          "future_writer_value": "Existing request writer supplies bounded email",
+          "historical_source_field": null,
+          "historical_action": "NO_BACKFILL_FROM_MAILING"
+        },
+        {
+          "target_fields": [
+            "DATA"
+          ],
+          "type": "DATE NOT NULL",
+          "future_writer_value": "Existing request writer supplies CURRENT_DATE",
+          "historical_source_field": null,
+          "historical_action": "NO_INFERRED_REQUEST_DATE"
+        }
+      ],
       "evidence": [
+        {
+          "path": "00-control/01-governanca/EXEC-MIGRACIO-TANCAMENT-PREPARACIO-I-LEDGER-WEB-2026-10-31-31.md",
+          "anchor_or_quote": "Contracte tècnic nou: registre buit de peticions WEB"
+        },
+        {
+          "path": "web/database/schema-candidates/uc125_subscription_request_ledger_mysql8_candidate.sql",
+          "source_ref": "92f6d7568dc2afb5711e8a94b2ddda0509c1c907",
+          "source_git_blob": "96f57861e7db5695203651b210149f10b5db163b"
+        },
+        {
+          "path": "web/database/diagnostics/UC125_NEWSLETTER_SCHEMA_PREFLIGHT_READ_ONLY.sql",
+          "source_ref": "92f6d7568dc2afb5711e8a94b2ddda0509c1c907",
+          "source_git_blob": "9eac49c80bd557f731a4b6ec7d5c43c823f734be"
+        },
         {
           "path": "web/ajax/mailingNou.php",
           "line": 24
@@ -53757,8 +53819,17 @@
       ],
       "component": "web_content.json",
       "target_kind": "TABLE",
-      "matched_objects": [],
-      "schema_state": "MISSING_NO_CANONICAL_DDL"
+      "matched_objects": [
+        {
+          "name": "web_dev.subscriptors",
+          "object_kind": "TABLE",
+          "schema_state": "DDL_PENDING",
+          "definition_sources": [
+            "web/database/schema-candidates/uc125_subscription_request_ledger_mysql8_candidate.sql"
+          ]
+        }
+      ],
+      "schema_state": "DDL_PENDING"
     }
   ],
   "column_aliases": [],
@@ -53777,7 +53848,6 @@
   },
   "blocker_codes": [],
   "review_codes": [
-    "NEW_MODEL_WITHOUT_CANONICAL_DDL:web_dev.subscriptors",
     "TARGET_DDL_PENDING:gestio_dev.legacy_facts_rels_snapshot",
     "TARGET_DDL_PENDING:sif_dev.historical_invoice_legacy_coverage"
   ],

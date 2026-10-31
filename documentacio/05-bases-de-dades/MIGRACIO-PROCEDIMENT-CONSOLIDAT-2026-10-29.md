@@ -1,3 +1,274 @@
+# Migració de quatre BDs: procediment vigent i límits d'aplicació
+
+**Entrada vigent C31 — 31/10/2026.** Aquesta és la guia única de preparació i
+d'aplicació controlada posterior de #1410 i la seva continuació #1441.
+Sota [EXEC31](../../00-control/01-governanca/EXEC-MIGRACIO-TANCAMENT-PREPARACIO-I-LEDGER-WEB-2026-10-31-31.md), els antecedents i les proves anteriors es conserven al final; els seus límits
+històrics no substitueixen l'ordre actual d'aquesta secció.
+
+**Estat de desenvolupament:** `PREPARACIO_TECNICA_TANCADA_DINS_ABAST_AUTORITZAT`.
+La preparació del codi i els SQL, les decisions materials, l'aplicació de
+migracions i la validació del hosting són quatre estats independents.
+Cap instrucció d'aquesta guia s'ha executat sobre WEB/GESTIO/INTRA/SIF DEV o
+producció en aquest encàrrec. Els exemples amb connexió són passos futurs,
+subjectes als gates indicats. No habiliten activació, cobrament, fiscalitat o merge.
+
+## Abast finit del desenvolupament
+
+La matriu executable cobreix **95 taules originals i 903 camps**: 82 COPY,
+tres COPY_AND_DERIVE, set EXCLUDE, un OWNER_HANDOFF i dos REVIEW. Les
+**31 polítiques de destins nous** cobreixen taules, patrons i columnes; no
+equivalen a 31 taules que s'hagin d'omplir. Les **20 regles entre serveis**
+inclouen preservació, còpia, derivació condicionada i exclusions; no són
+20 transformadors de dades pendents.
+
+La [matriu camp a camp](MIGRACIO-MATRIU-TAULES-CAMPS-2026-10-29.md), el
+[pla executable](../../scripts/migration/4bd-2026-10-29/table_migration_plan.json)
+i les [regles de transformació](../../scripts/migration/4bd-2026-10-29/data_transformations.json)
+conserven el detall complet de les fonts, exclusions i destins.
+
+| Obligació | Implementació única existent | Tancament del desenvolupament i límit |
+| --- | --- | --- |
+| Classificar cada font i camp | `build_table_migration_plan.py`, `audit_components/*.json`, `table_migration_plan.json` | Cap font o camp sense disposició; discrepàncies bloquegen. La classificació no aprova valors. |
+| Estructura WEB/INTRA | `additive_schema_runner.py`, contractes físics i SQL canònics | CREATE/ADD o no-op acreditat; objectes divergents en REVIEW. No repetir compilats SQL autònoms. |
+| Nou registre WEB de sol·licituds | Contracte C31 `subscriptors` dins el mateix runner additiu | Model nou buit explícit, amb prerequisit `mailing.mail` acreditat i revisió DBA. No reconstrucció del DDL original ni història o consentiment inferits de `mailing`. |
+| Estructura GESTIO | `prepare_gestio_estat_engine.py`; staging canònic opcional | `estat` conserva files/metadades; diagnòstic amb13 taules actives requerides, intranet retirada permesa i staging opcional. L'origen staging aportat és buit. |
+| Estructura SIF i ledger | `MigrationRunner`, inspectors i `apply-structure-migration-prefix.php` | 148 SQL/58 registrats/90 pendents. Mateix ledger i fonts; prefix superior a14 continua LAB-ONLY. |
+| Claims tècnics històrics SIF | Migració `2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql` i guard de recuperació del prefix8 | Estructura i reconciliació tècnica són de #1410. Només identitats existents acreditades; cap factura, UUID fiscal o hash nou. |
+| Còpia no fiscal i represa | `generate_private_commercial_delta.py`, `generate_private_intra_delta.py`, `nonfiscal_batch_runner.py` | PK originals, camps i IDPAG conservats; només absents. Conflictes no sobreescrits; dry-run/apply/verify i journal existents. |
+| Còpia INTRA inert | Mateix generador INTRA | Usuaris/configuració sense secrets importats; no pressuposa login usable ni configuració DEV resolta. |
+| Divisió RBAC | `export_intra_rbac_snapshot.py` → `prepare_intra_rbac_backfill.py` | Una sola derivació de rols, pàgines i funcions; snapshot postcòpia i significat dels permisos aprovats abans d'emetre SQL. |
+| Prerequisit i highwater IDPAG | `prepare_idpag_sequence_schema.py` → `finalize_web_data_migration.py` → `reconcile_idpag_highwater.py` | Estructura buida abans de copiar; comptador monòton després de verify complet. Cap ID reservat o allocator habilitat. |
+| Còpia administrativa de factures | `reconcile_administrative_invoice_history.py` | Compara els24 camps, conserva absències/divergències per al propietari; no escriu factures. |
+| Descomposició/importació fiscal | Eines UC011 de #870; exportadors de material, cinc CSV, rectificatives i lineage a #1410 | Contractes de handoff preparats; payloads, línies, documents i importació són del propietari #870. No segon writer. |
+| Coherència després de copiar | `prepare_four_db_migration.py --mode postflight` | Un mateix manifest extern de quatre exports; còpies, referències, administració i RBAC estricte. REVIEW no és acceptació del cutover. |
+| FK físiques | SQL SELECT-only i `collect_declared_fk_orphans.py` | Mecanisme preparat; recompte actual exigeix lectura autoritzada posterior. Desconegut no és zero. |
+
+El camp genèric `preparation_status=REVIEW` no és una llista de migradors
+absents. El classificador l'utilitza també quan hi ha una observació de
+consumidor, una dependència d'entorn o una política històrica explícita.
+Al tall C30 hi havia52 files amb aquest estat; no significava52 transformadors
+pendents. El detall vigent es consulta a la matriu executable.
+
+## Destins nous i regles de divisió
+
+| Família de destins | Política de dades històriques | Mecanisme o propietari |
+| --- | --- | --- |
+| `course_enrollment_pricing_snapshot`, `course_enrollment_temporal_snapshot`, `course_enrollment_stacked_coupon_snapshot`, `usoc_affiliate_enrollment_price_snapshot` | Sense backfill històric o preu sintètic. Absència de prova original no es corregeix amb catàleg actual. | DDL canònic i lector existent; cohorts a `prepare_commercial_history_review.py`. |
+| `usoc_enrollment_contract_quote`, `inscripcions.USOC_PAYMENT_MODEL`, `descomptes.USOC_*` | Contracte aprovat original o NULL històric; `TIPUS_DESC=4` no tria un model de pagament. | Propietaris USOC/comercial; copia original conservada. |
+| `uc130_*`, moviments de fons i resultats/consentiments UC090 | Cap reconstrucció d'operacions o consentiments antics a partir del grup o IDPAG compartit. | Operacions canòniques dels propietaris; no ETL històric paral·lel. |
+| `commercial_operation`, `commercial_entitlement`, `commercial_entitlement_event` de regals | Eina propietària existent amb efectes PAID/BILLABLE/ACTIVE; no autoritzada implícitament per copiar `regal`. | UC017/UC018; còpia legacy a WEB independent. |
+| `payment_transaction`, `payment_allocation`, intents i notificacions Redsys | Preservació d'existents i proves bancàries originals; cap CHARGE, callback o assignació inventats. | SIF/UC011 segons el seu contracte; `gestio.cobraments` és remuneració de tutors. |
+| `factura_registres` i circuit AEAT | Cap registre o hash fiscal històric nou. | Importació històrica no activa el circuit fiscal. |
+| `historical_invoice_legacy_coverage` | Claims tècnics canònics a partir de relacions/UUID/idempotència existents; duplicitat o absència en REVIEW. | #1410, guard/prefix8; importació de factures separada a #870. |
+| `commercial_course_invoice_coverage`, `factura_documents` | Només claim propietari condicional o bytes originals verificats; no dret deduït del grup. | Propietaris comercials/UC011/documentació. |
+| `intra_user_role`, `intra_apartat_permission`, `intra_role_permission` | Derivació revisada del destí postcòpia; READ de funcions requereix aprovació explícita. | Únic builder RBAC. |
+| `intra_sif_action_journal`, `notificacions`, `notificacions_usuaris` | No poblar amb història fabricada; només operacions, esdeveniments i audiència autoritzats. | Productors runtime existents. |
+| `subscriptors` | Registre nou buit de sol·licituds WEB; no còpia de `mailing` ni consentiment històric. | Contracte estructural C31 i consumidor WEB. |
+
+Les20 regles entre serveis queden cobertes per: una còpia d'identitat
+d'inscripcions, quatre prohibicions de síntesi de snapshots, una preservació
+de relacions SIF, una comparació administrativa de factures, cinc destins
+propietaris de factura, una custòdia documental, un pont de grup, tres
+divisions RBAC i tres destins propietaris de regals. Els31 destins detallats
+i els95 mapes camp a camp continuen a `table_migration_plan.json` i
+`data_transformations.json`; no s'inventa una correspondència que no hi figura.
+
+## Ordre per a una aplicació DEV posterior
+
+| Pas | Acció i resultat requerit | Gate abans de continuar |
+| --- | --- | --- |
+| 1 | Fixar checkout, contractes, originals aprovats i sortida privada nova. Inventariar canvis parcials i exclusions. | Cap reemplaçament de fonts o de IDs; `gestio.intranet` fora del circuit. |
+| 2 | Executar preflight i prepare offline; conservar reports, deltes, lots i handoffs. | Errors fatals bloquegen; REVIEW material és explícita i no s'aprova automàticament. |
+| 3 | Recollir metadades i exports actuals consistents de cada servidor, amb identitat i hashes externs revisats. | No deduir hosting, frescor o coherència temporal dels dumps inicials. |
+| 4 | Revisar plans de l'estructura WEB/INTRA, `estat` GESTIO i IDPAG. | Aprovar cada pla físic actual; objectes divergents no es reparen per sobrescriptura. |
+| 5 | Aplicar només l'estructura qualificada. Crear IDPAG buit si falta; crear `subscriptors` buit segons el contracte nou. | DDL revisat i escriptors aturats quan el runner ho exigeix; cap dades/consentiment importats en aquesta fase. |
+| 6 | Revisar el pla SIF canònic amb el ledger i els inspectors. | Per sobre14 només laboratori: aturar DEV fins autorització d'entorn específica que encara no està concedida. No canviar el nom del destí per esquivar-la. |
+| 7 | Resoldre les revisions de dades amb els propietaris o mantenir les taules afectades bloquejades. | Mateixa PK i contingut divergent continua REVIEW; ni la presència d'un dossier ni una acceptació genèrica autoritzen sobreescriure. |
+| 8 | Fer dry-run del paquet no fiscal seleccionat complet, amb els comptes i metadades revisats. | Motors/PK/columnes/triggers visibles, quiescència i zero conflictes no resolts dins l'àmbit seleccionat. |
+| 9 | Aplicar i reprendre els lots autoritzats amb el mateix journal. | Conservar payloads, manifest i IDs originals; verificació abans/després de cada lot. |
+| 10 | Fer verify complet de WEB/GESTIO/INTRA. | Sense límit de lots o selecció parcial presentada com a verificació global. |
+| 11 | Exportar el destí postcòpia i executar postflight unificat amb quatre exports i manifest extern. | Còpies, referències, administració i RBAC són àmbits diferents; cap zero parcial es converteix en GO. |
+| 12 | Recollir i revisar recomptes SELECT-only de FK físiques i les referències PHP. | Permisos insuficients, pares externs o conjunt desconegut continuen UNKNOWN. |
+| 13 | Preparar pla fresc de finalització WEB/highwater i aplicar-lo si es compleixen els gates. | Verify complet, identitat del servidor, escriptors IDPAG aturats i comptador només monòton; allocator encara desactivat. |
+| 14 | Reexportar RBAC del destí poblat i usar el builder únic, amb aprovació de semàntica i anomalies. | Cap grant inventat, conegut parcial implícit o validació de permisos basada en taules buides. |
+| 15 | Lliurar material, identitats, documents, R i lineage al propietari UC011 seleccionat. | Contracte revisat, conciliació material i autorització pròpia; no executar un HEAD nou només perquè existeixi. |
+| 16 | Validar els consumidors i hosting, i decidir cutover/activació en un encàrrec separat. | Preparació o aplicació de dades no equivalen a circuits funcionals/fiscals habilitats. |
+
+### Preparació offline executada en aquest encàrrec
+
+```sh
+python3 scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py \
+  --mode preflight --source-dir /privat/fonts-aprovades \
+  --out-private /privat/preflight-sense-sortides \
+  --zero-date-policy preserve-legacy \
+  --uc011-owner-checkout /privat/uc011-126b-revisat \
+  --uc011-owner-ref 126b54e3f1051af3ef550e44be46d2d2eb60da3c
+
+python3 scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py \
+  --mode prepare --source-dir /privat/fonts-aprovades \
+  --out-private /privat/paquet-nou \
+  --zero-date-policy preserve-legacy \
+  --uc011-owner-checkout /privat/uc011-126b-revisat \
+  --uc011-owner-ref 126b54e3f1051af3ef550e44be46d2d2eb60da3c
+```
+
+`preserve-legacy` és una política explícita de preservació; el default continua
+`review`. No corregir dates o executar imports per fer desaparèixer revisions.
+Les credencials només es configuren fora de Git per l'operador del pas futur.
+
+### Plans i dades dels passos futurs amb connexió
+
+No s'han executat aquests passos en aquest encàrrec. La CLI de pla de DDL
+també connecta i consulta la BD: necessita autorització posterior encara
+que no apliqui DDL.
+
+```sh
+python3 scripts/migration/4bd-2026-10-29/additive_schema_runner.py \
+  --mode plan --schema web_dev --domain web --private-plan /privat/web-plan-nou.json
+python3 scripts/migration/4bd-2026-10-29/additive_schema_runner.py \
+  --mode plan --schema intra_dev --domain intra --private-plan /privat/intra-plan-nou.json
+python3 scripts/migration/4bd-2026-10-29/prepare_gestio_estat_engine.py \
+  --mode plan --schema gestio_dev --private-plan /privat/estat-plan-nou.json
+python3 scripts/migration/4bd-2026-10-29/prepare_idpag_sequence_schema.py \
+  --mode plan --schema web_dev --private-plan /privat/idpag-estructura-plan-nou.json
+python3 scripts/migration/4bd-2026-10-29/nonfiscal_batch_runner.py \
+  --mode dry-run --bundle /privat/paquet-nou/batches
+python3 scripts/migration/4bd-2026-10-29/nonfiscal_batch_runner.py \
+  --mode verify --bundle /privat/paquet-nou/batches
+```
+
+Les variants `apply` són dels mateixos executors i exigeixen el pla revisat
+i les confirmacions existents. No hi ha una ordre global que converteixi
+la preparació en autorització per aplicar totes les fases. SIF continua
+utilitzant exclusivament MigrationRunner; cap SQL autònom o escriptura manual
+del ledger el substitueix. Les excepcions dels cinc triggers i dos noms de
+CHECK continuen restringides als laboratoris autoritzats; no s'amplien a DEV.
+
+### Aplicació explícita dels plans futurs
+
+Aquests arguments descriuen les interfícies existents; no concedeixen les
+aprovacions ni estableixen els flags automàticament.
+
+| Executor | Arguments d'aplicació després de revisar el seu pla | Gates existents |
+| --- | --- | --- |
+| `additive_schema_runner.py` | `--mode apply --schema <WEB_O_INTRA> --domain <web_o_intra> --private-plan <PLA> --confirm APPLY_REVIEWED_ADDITIVE_DDL` | `PRISMA_MIGRATION_DDL_APPROVED=YES` i, per operacions amb revisió DBA com `subscriptors`, `PRISMA_MIGRATION_DBA_APPROVED=YES`. |
+| `prepare_gestio_estat_engine.py` | `--mode apply --schema gestio_dev --private-plan <PLA> --confirm APPLY_REVIEWED_ESTAT_ENGINE` | DDL aprovat i `PRISMA_MIGRATION_ESTAT_WRITERS_QUIESCED=YES`. |
+| `prepare_idpag_sequence_schema.py` | `--mode apply --schema web_dev --private-plan <PLA> --confirm APPLY_REVIEWED_IDPAG_SCHEMA` per CREATE buit; `APPLY_REVIEWED_IDPAG_SINGLETON_CHECK` per l'ADD del CHECK | `PRISMA_MIGRATION_IDPAG_WRITERS_QUIESCED=YES`; l'acció exacta del pla ha de coincidir amb la confirmació. |
+| `nonfiscal_batch_runner.py` | `--mode apply --bundle <LOTS> --execute --confirm APPLY_REVIEWED_NONFISCAL_DEV_BATCHES` | `PRISMA_MIGRATION_DEV_APPROVED=YES`; dades sensibles requereixen també `PRISMA_MIGRATION_REVIEWED_DATA_APPROVED=YES`. Cap conflicte no resolt dins l'àmbit. |
+| `finalize_web_data_migration.py` | `--mode apply --schema web_dev --bundle <LOTS> --preparation-report <REPORT_PREPARACIO> --private-plan <PLA_NOU> --confirm APPLY_REVIEWED_WEB_DATA_HIGHWATER` | Escriptors IDPAG aturats, verify fresc complet i mateix manifest/servidor; no usar el report de postflight com a paquet. |
+
+La selecció `--only-table` o `--max-batches` és per a operacions acotades i
+represa; no s'ha de presentar una verificació parcial com a verificació de
+tot el paquet. La reconstrucció de conflictes amb `snapshot_conflict_resolution.py`
+prepara evidència privada; el runner encara comprova les files efectives.
+No permet acceptar manualment un contingut divergent.
+
+Per als permisos, després de copiar i verificar les taules base:
+
+```sh
+python3 scripts/migration/4bd-2026-10-29/export_intra_rbac_snapshot.py \
+  --current-target-dump /privat/exports-revisats/intra.sql \
+  --expected-sha256 '<SHA256_INTRA_REVISAT>' --source-schema intra_dev \
+  --out-private /privat/rbac-postcopia.json \
+  --private-report /privat/rbac-postcopia-procedencia.json
+python3 scripts/migration/prepare_intra_rbac_backfill.py \
+  --input /privat/rbac-postcopia.json --report /privat/rbac-preview-nou.json
+```
+
+L'emissió privada posterior usa `--emit-sql`, `--approve-sha256` amb el digest
+del preview canònic i `--approve-function-read`. Un subconjunt conegut requereix
+la decisió explícita i els dos flags de parcialitat; no s'activen per defecte.
+El SQL generat continua en ROLLBACK per defecte i no és un grant aprovat o executat.
+
+### Postflight offline amb exports revisats
+
+El manifest `PRISMA_CURRENT_TARGET_EXPORTS_V1` declara exactament WEB,
+GESTIO, INTRA i SIF amb paths relatius i SHA-256 externs, i la CLI exigeix
+també l'empremta externa del manifest. Ha de correspondre als exports del
+pas11, no als antics destins substituïts silenciosament.
+
+```sh
+python3 scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py \
+  --mode postflight --source-dir /privat/fonts-aprovades \
+  --current-targets-manifest /privat/exports-revisats/current-targets.json \
+  --current-targets-manifest-sha256 '<SHA256_EXTERN_REVISAT_DEL_MANIFEST>' \
+  --out-private /privat/postflight-nou --zero-date-policy preserve-legacy
+```
+
+Una execució vàlida publica `postflight_report.json` i retorna exit2 amb
+`ok=true` i revisió obligatòria. Una fallada fatal també retorna2, però
+sense marcador final qualificat. `--intra-as-of` és opcional i explícit;
+sense instant, l'àmbit temporal queda NOT_ASSESSED. Aquest format és
+rebutjat pel finalitzador WEB com a paquet executable.
+
+## Què manca d'entrada o autorització, sense inventar més codi
+
+| Tipus de pendent | Fet acreditat als snapshots aportats | Acció i propietari |
+| --- | --- | --- |
+| Dades copiables | 976 files divergents; 3.075 absències candidates | Revisió material de cada font/destí. No sobrescriure les divergències. |
+| Còpia administrativa | 65 absències i31 divergències de factures | Propietari de dades/UC011; no importació automàtica administrativa. |
+| Identitat i material històric | 81 identitats no qualificades i evidència propietària pendent | Revisió d'identitats, línies, imports, documents i relacions amb UC011. |
+| Configuració | Valors de configuració pendents i projeccions inerts | Valors DEV/secrets fora de Git; no restaurar secrets de producció. |
+| Permisos | Nou anomalies ACL originals; les set taules RBAC del destí aportat són buides | Nou snapshot postcòpia, revisió de rols/funcions i decisió sobre qualsevol subconjunt; no usar zeros com a validació. |
+| Referències i metadades actuals | FK físiques no recollides; snapshots no acrediten frescor o servidor | Recollida autoritzada posterior i revisió d'orfes/pares/visibilitat. |
+| Autorització SIF real | Prefix superior a14 continua LAB-ONLY abans de PDO | Autorització/qualificació d'entorn futura; no està concedida per preparar la migració. |
+| Consumidors, fiscalitat i activació | No verificats al hosting | Propietaris dels canals i UCs; validació separada, sense AEAT, cobrament o hashes nous en aquesta migració. |
+
+UC011 manté el perfil de runtime126b/32 pins i el contracte font a44
+separats. Un canvi del publicador/AtomicPublisher requereix el seu contracte
+complet i proves, no adopció del HEAD per nom. UC090, regals, consentiments,
+permisos i responsables conserven els seus propietaris i gates.
+
+## Proves i estat del lliurament actual
+
+`PENDENT_RESULTATS_REALS_C31`: completar només amb els rebuts executats i
+els seus hashes de codi/contracte exactes. Les proves C30 i anteriors mantenen
+el seu abast; no es reetiqueten com a proves dels inputs nous.
+
+El desenvolupament de preparació pot quedar tancat amb els mecanismes i
+exclusions anteriors implementats i provats. Això no declara resoltes les
+dades materials, preparada una autorització SIF DEV encara inexistent,
+executada la migració o completada la validació funcional del hosting.
+
+<details>
+<summary>Antecedents fins a C30, conservats per traçabilitat; no són l'ordre operatiu vigent</summary>
+
+
+## Qualificació actual i resultat C31
+
+La reconstrucció MySQL8.0.40 reprodueix les35 operacions WEB; les34 anteriors
+es conserven. Passen14 mètodes reals MySQL, inclosos increment sobre dades,
+replay/no-op, preservació de mailing i peticions existents, objectes divergents
+i prerequisits. Els10 casos purs WEB i10 del diagnòstic SQLite formen part de
+les299 proves pures actuals. Cinc escenaris MySQL executen els set SELECT
+GESTIO sobre esquemes locals exclusius; quatre Mermaid ERD són vàlids.
+Passen99 comprovacions de fonts SIF amb463 pins, sense nova autoritat fiscal.
+
+La CLI integral acaba amb exit0 en401,946s:95 taules/903 camps,782 fitxers/56
+directoris verificats i3.075 files candidates/60 lots/37 destinacions. El
+postflight acaba amb exit2 de revisió vàlida en145,212s,40 fitxers/sis directoris.
+Els lots, vuit artefactes de dades UC011 i quatre CSV d’identitat conserven els
+bytes C30. El novè artefacte UC011, el report, només actualitza la procedència
+del runner additiu; no s’ha reexecutat el consumidor propietari.
+
+Continuen en revisió976 divergències de còpia,65 absències/31 divergències
+administratives i81 identitats. La projecció privada que simula les1.896 files
+base INTRA identifica nou camps ACL ambigus sobre403 camps; l’analitzador
+estricte els bloqueja, sense grants ni aprovació parcial. El destí aportat
+encara té les set taules RBAC buides; cal l’export real postcòpia.
+
+Les dues alertes estructurals restants són objectes amb DDL i recuperació
+existents pendents de prova al destí: staging GESTIO opcional i coverage SIF.
+No són dos migradors per escriure. La preparació tècnica dins les prohibicions
+vigents queda tancada; aplicació DEV completa, qualificació d’entorn i
+conciliació material continuen separades. SIF per sobre14 segueix LAB-ONLY;
+aquesta guia no amplia l’autorització de DROP o habilita aquell recorregut DEV.
+
+[Proves C31 i abast](../05-proves-i-evidencies/MIGRACIO-TANCAMENT-PREPARACIO-PROVES-2026-10-31.md).
+
+<details>
+<summary>Antecedents fins a C30: fonts i límits històrics conservats</summary>
+
 # Procediment de migració consolidat després de l'auditoria
 
 **Continuació 27 vigent (30/10):** [preflight compartit i integritat del report](MIGRACIO-PREFLIGHT-COMPARTIT-I-INTEGRITAT-REPORT-2026-10-30.md). La CLI qualifica fonts, estructura i contractes abans de generar dades, i revalida el seu marcador final després de publicar-lo. Commits externs del guard preservats; mateix MigrationRunner, ledger i 148 SQL. Les revisions de dades continuen obertes; cap SQL real, activació o merge.
@@ -686,3 +957,5 @@ concrets de codi/DDL: quatre accions no admeses pel constructor i ACTION_CODE30
 insuficient per a l’acció de35caràcters. Cinc proves PHP reprodueixen el primer;
 no s’ha ampliat l’allowlist ni afegit una migració fora del ledger per amagar
 el segon. No són simples pendents de hosting. L’aplicació integral continua NO-GO.
+
+</details>

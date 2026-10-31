@@ -4182,6 +4182,51 @@
       "source": "web/database/migrations/2026_10_24_uc091_group_tier_lookup_index.sql",
       "source_sha256": "b121475f979880e41ad5ec6902a4ca0d17da3c215076f5218812405e66ba5e0b",
       "table": "descomptes_grup"
+    },
+    {
+      "expected": {
+        "checks": [],
+        "columns": [
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "CORREU",
+            "COLUMN_TYPE": "varchar(100)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          },
+          {
+            "CHARACTER_SET_NAME": null,
+            "COLLATION_NAME": null,
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "DATA",
+            "COLUMN_TYPE": "date",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "NO"
+          }
+        ],
+        "foreign_keys": [],
+        "indexes": [],
+        "table": {
+          "CREATE_OPTIONS": "",
+          "ENGINE": "InnoDB",
+          "TABLE_COLLATION": "utf8mb4_unicode_ci"
+        }
+      },
+      "historical_data_write_allowed": false,
+      "id": "create:subscriptors",
+      "inherits_database_collation": false,
+      "kind": "CREATE",
+      "new_empty_model": true,
+      "prerequisite": "UC125_EXISTING_MAILING_V1",
+      "requires_dba_review": true,
+      "source": "web/database/schema-candidates/uc125_subscription_request_ledger_mysql8_candidate.sql",
+      "source_literal_selector": "UC125_REQUEST_LEDGER_V1",
+      "source_sha256": "8e9cb4b506d04cdb32d78731641cc3fbbacb706d76c5332aa5f10ffed6531a42",
+      "table": "subscriptors"
     }
   ]
 }

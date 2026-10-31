@@ -3956,3 +3956,14 @@ originals aprovats separats dels destins amb manifest/SHA extern explícit.
 REVIEW conservada i marcador final propi; no acredita frescor, permisos o hosting.
 Mateixos 148 SQL, MigrationRunner i ledger; cap SQL real, writer fiscal,
 grant/seed, activació, desplegament o merge.
+
+## 2026-10-31 · EXEC-MIGRACIO-TANCAMENT-PREPARACIO-I-LEDGER-WEB-2026-10-31-31
+
+[Compleció finita de preparació: ledger WEB buit i diagnòstic GESTIO](EXEC-MIGRACIO-TANCAMENT-PREPARACIO-I-LEDGER-WEB-2026-10-31-31.md).
+«Continua fins a acabar la migracio» després de aff4883f. Reutilitza el candidat
+existent per preparar el contracte nou buit de sol·licituds WEB dins el mateix
+runner additiu; cap reconstrucció de peticions o consentiments històrics.
+Corregir l'staging GESTIO opcional i separar implementació, revisions de dades,
+propietaris i aplicació. Prefix SIF superior a14 continua LAB-ONLY; mateix
+MigrationRunner, ledger i 148 SQL SIF. Cap SQL real, grant/seed, writer fiscal,
+ampliació de DROP, activació, desplegament o merge.

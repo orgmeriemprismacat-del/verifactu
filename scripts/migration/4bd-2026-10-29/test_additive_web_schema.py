@@ -13,11 +13,12 @@ import additive_schema_runner as d
 BASELINE="""CREATE TABLE inscripcions (ID INT PRIMARY KEY,DNI VARCHAR(10) NOT NULL,ENTITAT INT,IDPAG BIGINT) ENGINE=InnoDB;
 CREATE TABLE descomptes (ID INT PRIMARY KEY,ID_PREU INT,TIPUS INT) ENGINE=InnoDB;
 CREATE TABLE descomptes_grup (ID INT PRIMARY KEY,ID_PREU INT,NUM_ALUMN_MIN INT,NUM_ALUMN_MAX INT,DATAI DATE,DATAF DATE) ENGINE=InnoDB;
-CREATE TABLE web_sif_integration_outbox (ID INT PRIMARY KEY) ENGINE=InnoDB;"""
+CREATE TABLE web_sif_integration_outbox (ID INT PRIMARY KEY) ENGINE=InnoDB;
+CREATE TABLE mailing (mail VARCHAR(100) NOT NULL) ENGINE=InnoDB;"""
 
 class Pure(unittest.TestCase):
     def test_all_canonical_sources_pinned(self):
-        c=d.load_contract();self.assertEqual(len(c['operations']),34)
+        c=d.load_contract();self.assertEqual(len(c['operations']),35)
         self.assertEqual(sum(x['kind']=='TRIGGER' for x in c['operations']),8)
     def test_sql_tokenizer_preserves_trigger_body_and_quoted_semicolon(self):
         sql="DELIMITER $$\nCREATE TRIGGER t BEFORE UPDATE ON a FOR EACH ROW BEGIN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='a; b'; END$$\nDELIMITER ;\nSELECT 'x; y';"
@@ -47,6 +48,53 @@ class Pure(unittest.TestCase):
         actual={'table':{'ENGINE':'InnoDB','TABLE_COLLATION':'utf8mb4_0900_ai_ci'},'columns':[op['expected']['columns'][0]],'indexes':[],'checks':[]}
         self.assertEqual(d.state(op,actual),'REVIEW')
 
+    def test_request_ledger_selects_only_the_existing_candidate_create_literal(self):
+        op=d.request_ledger_operation(None)
+        statements=d.source_sql(op)
+        self.assertEqual(len(statements),1)
+        self.assertRegex(statements[0],r'^CREATE TABLE `subscriptors` \(')
+        self.assertNotRegex(statements[0],r'\b(?:PREPARE|EXECUTE|DEALLOCATE|INSERT|UPDATE)\b')
+        self.assertTrue(op['new_empty_model']);self.assertFalse(op['historical_data_write_allowed'])
+        self.assertTrue(op['requires_dba_review'])
+
+    def test_request_ledger_source_and_safety_flags_cannot_be_silently_changed(self):
+        for name,value in (('source_sha256','0'*64),('source_literal_selector','OTHER'),
+                           ('prerequisite',None),('requires_dba_review',False),
+                           ('new_empty_model',False),('historical_data_write_allowed',True)):
+            with self.subTest(name=name):
+                op=d.request_ledger_operation(None);op[name]=value
+                with self.assertRaises(d.Stop):d.source_sql(op)
+
+    def test_request_ledger_requires_the_existing_mailing_writer_shape(self):
+        good_table=[{'TABLE_TYPE':'BASE TABLE'}]
+        good_column=[{'DATA_TYPE':'varchar','CHARACTER_MAXIMUM_LENGTH':100,
+                      'IS_NULLABLE':'NO','EXTRA':''}]
+        op=d.request_ledger_operation(None)
+        with patch.object(d,'rows',side_effect=[good_table,good_column,[]]):
+            result=d.prerequisite_state(None,op)
+        self.assertEqual(result['state'],'SATISFIED')
+        self.assertFalse(result['target_trigger_visibility_certified'])
+        bad=[([],good_column),(good_table,[]),([{'TABLE_TYPE':'VIEW'}],good_column)]
+        for field,value in (('DATA_TYPE','text'),('CHARACTER_MAXIMUM_LENGTH',99),
+                            ('IS_NULLABLE','YES'),('EXTRA','DEFAULT_GENERATED')):
+            columns=copy.deepcopy(good_column);columns[0][field]=value;bad.append((good_table,columns))
+        for tables,columns in bad:
+            with self.subTest(tables=tables,columns=columns):
+                with patch.object(d,'rows',side_effect=[tables,columns,[]]):
+                    self.assertEqual(d.prerequisite_state(None,op)['state'],'REVIEW')
+
+    def test_request_ledger_observed_trigger_or_metadata_failure_is_not_accepted(self):
+        op=d.request_ledger_operation(None)
+        with patch.object(d,'rows',side_effect=[
+                [{'TABLE_TYPE':'BASE TABLE'}],
+                [{'DATA_TYPE':'varchar','CHARACTER_MAXIMUM_LENGTH':100,'IS_NULLABLE':'NO','EXTRA':''}],
+                [{'TRIGGER_NAME':'existing_side_effect'}]]):
+            result=d.prerequisite_state(None,op)
+        self.assertEqual(result['state'],'REVIEW')
+        self.assertTrue(result['mailing_base_and_mail_column_compatible'])
+        with patch.object(d,'rows',side_effect=RuntimeError('metadata unavailable')):
+            with self.assertRaises(RuntimeError):d.prerequisite_state(None,op)
+
 @unittest.skipUnless(os.getenv('PRISMA_MIGRATION_DB_SOCKET'),'local isolated MySQL socket required')
 class RealMySQL(unittest.TestCase):
     def setUp(self):
@@ -64,7 +112,7 @@ class RealMySQL(unittest.TestCase):
         self.assertFalse(preview['review_required'])
         with patch.dict(os.environ,{'PRISMA_MIGRATION_DBA_APPROVED':'YES'}):
             result=d.apply(self.db,self.contract,preview)
-        self.assertEqual(result['applied'],34)
+        self.assertEqual(result['applied'],35)
         replay=d.plan(self.db,self.contract)
         self.assertTrue(all(x['state']=='ALREADY_PRESENT' for x in replay['operations']))
         self.assertEqual(d.apply(self.db,self.contract,replay)['applied'],0)
@@ -77,7 +125,7 @@ class RealMySQL(unittest.TestCase):
             cur.execute('ALTER TABLE inscripcions MODIFY DNI VARCHAR(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL')
         with patch.dict(os.environ,{'PRISMA_MIGRATION_DBA_APPROVED':'YES'}):
             result=d.apply(self.db,self.contract,d.plan(self.db,self.contract))
-        self.assertEqual(result['applied'],34)
+        self.assertEqual(result['applied'],35)
         columns=d.column_map(d.catalog(self.db,'inscripcions'))
         self.assertEqual((columns['DNI']['COLUMN_TYPE'],columns['DNI']['COLLATION_NAME']),('varchar(80)','utf8mb4_bin'))
         self.assertEqual(columns['USOC_PAYMENT_MODEL']['COLLATION_NAME'],'utf8mb4_unicode_ci')
@@ -141,6 +189,70 @@ class RealMySQL(unittest.TestCase):
         with self.db.cursor() as cur:cur.execute(d.source_sql(op)[0])
         preview=d.plan(self.db,self.contract)
         with patch.dict(os.environ,{'PRISMA_MIGRATION_DBA_APPROVED':'YES'}):result=d.apply(self.db,self.contract,preview)
-        self.assertEqual((result['applied'],result['already_present']),(33,1))
+        self.assertEqual((result['applied'],result['already_present']),(34,1))
+
+    def request_contract(self):
+        return {**self.contract,'operations':[next(op for op in self.contract['operations']
+                if op['id']=='create:subscriptors')]}
+
+    def test_request_ledger_is_empty_and_replay_preserves_master_and_existing_requests(self):
+        contract=self.request_contract()
+        with self.db.cursor() as cur:
+            cur.execute("INSERT INTO mailing VALUES ('kept@example.invalid'),('kept@example.invalid')")
+        before=d.rows(self.db,'SELECT mail FROM mailing ORDER BY mail',())
+        preview=d.plan(self.db,contract)
+        self.assertEqual(preview['operations'][0]['state'],'PENDING')
+        with patch.dict(os.environ,{'PRISMA_MIGRATION_DBA_APPROVED':'NO'}):
+            with self.assertRaisesRegex(d.Stop,'DBA_REVIEW_REQUIRED'):
+                d.apply(self.db,contract,preview)
+        self.assertIsNone(d.catalog(self.db,'subscriptors'))
+        with patch.dict(os.environ,{'PRISMA_MIGRATION_DBA_APPROVED':'YES'}):
+            self.assertEqual(d.apply(self.db,contract,preview)['applied'],1)
+        self.assertEqual(d.rows(self.db,'SELECT COUNT(*) AS n FROM subscriptors',()),[{'n':0}])
+        self.assertEqual(d.rows(self.db,'SELECT mail FROM mailing ORDER BY mail',()),before)
+        # A synthetic future request is unrelated to historical mailing rows.
+        with self.db.cursor() as cur:
+            cur.execute("INSERT INTO subscriptors VALUES ('future@example.invalid','2026-10-31')")
+        request=d.rows(self.db,'SELECT CORREU,DATA FROM subscriptors',())
+        replay=d.plan(self.db,contract)
+        self.assertEqual(replay['operations'][0]['state'],'ALREADY_PRESENT')
+        self.assertEqual(d.apply(self.db,contract,replay)['applied'],0)
+        self.assertEqual(d.rows(self.db,'SELECT CORREU,DATA FROM subscriptors',()),request)
+        self.assertEqual(d.rows(self.db,'SELECT mail FROM mailing ORDER BY mail',()),before)
+
+    def test_request_ledger_divergent_existing_table_is_not_rewritten(self):
+        with self.db.cursor() as cur:
+            cur.execute('CREATE TABLE subscriptors (CORREU VARCHAR(120) NOT NULL,DATA DATE NOT NULL) ENGINE=InnoDB')
+            cur.execute("INSERT INTO subscriptors VALUES ('existing@example.invalid','2026-10-30')")
+        shape=d.catalog(self.db,'subscriptors');rows=d.rows(self.db,'SELECT * FROM subscriptors',())
+        preview=d.plan(self.db,self.request_contract())
+        self.assertTrue(preview['review_required'])
+        with self.assertRaisesRegex(d.Stop,'DIVERGENT_OR_PARTIAL_SCHEMA'):
+            d.apply(self.db,self.request_contract(),preview)
+        self.assertEqual(d.catalog(self.db,'subscriptors'),shape)
+        self.assertEqual(d.rows(self.db,'SELECT * FROM subscriptors',()),rows)
+
+    def test_request_ledger_view_is_review_without_replacement(self):
+        with self.db.cursor() as cur:
+            cur.execute("CREATE VIEW subscriptors AS SELECT mail AS CORREU,CAST('2026-10-31' AS DATE) AS DATA FROM mailing")
+        preview=d.plan(self.db,self.request_contract())
+        self.assertTrue(preview['review_required'])
+        with self.assertRaises(d.Stop):d.apply(self.db,self.request_contract(),preview)
+        self.assertIsNone(d.catalog(self.db,'subscriptors')['table']['ENGINE'])
+
+    def test_request_ledger_incompatible_master_is_review_without_altering_it(self):
+        with self.db.cursor() as cur:cur.execute('ALTER TABLE mailing MODIFY mail VARCHAR(99) NULL')
+        before=d.catalog(self.db,'mailing');preview=d.plan(self.db,self.request_contract())
+        self.assertTrue(preview['review_required'])
+        with self.assertRaises(d.Stop):d.apply(self.db,self.request_contract(),preview)
+        self.assertEqual(d.catalog(self.db,'mailing'),before)
+        self.assertIsNone(d.catalog(self.db,'subscriptors'))
+
+    def test_request_ledger_master_drift_after_review_blocks_create(self):
+        preview=d.plan(self.db,self.request_contract())
+        with self.db.cursor() as cur:cur.execute('ALTER TABLE mailing MODIFY mail VARCHAR(99) NOT NULL')
+        with self.assertRaisesRegex(d.Stop,'REVIEWED_PLAN_CHANGED'):
+            d.apply(self.db,self.request_contract(),preview)
+        self.assertIsNone(d.catalog(self.db,'subscriptors'))
 
 if __name__=='__main__':unittest.main()

@@ -4382,8 +4382,50 @@
     {
       "target": "web_dev.subscriptors",
       "history_policy": "REVIEW_NO_HISTORICAL_DERIVATION",
-      "reason": "Endpoint mailingNou inserta CORREU y CURRENT_DATE de una nueva solicitud; el dump mailing carece de prueba/fecha de solicitud y no hay DDL canónico de subscriptors. No crear o poblar por inferencia una tabla histórica desde mailing.",
+      "reason": "Nuevo registro vacío de peticiones preparado con el literal CREATE del candidato revisado; no es recuperación del DDL original. El writer aporta CORREU y CURRENT_DATE; mailing no acredita peticiones o consentimientos históricos y no genera filas en este modelo.",
+      "schema_model_status": "NEW_REQUEST_LEDGER_EMPTY_PREPARED",
+      "schema_contract": {
+        "path": "scripts/migration/4bd-2026-10-29/web_schema_contract.json",
+        "operation_id": "create:subscriptors",
+        "runner": "scripts/migration/4bd-2026-10-29/additive_schema_runner.py",
+        "absent_object": "EMPTY_CREATE_PENDING_REVIEWED_APPLY",
+        "matching_object": "NO_OP_PRESERVE_ALL_EXISTING_ROWS",
+        "different_partial_or_view_object": "REVIEW_NO_OVERWRITE",
+        "original_ddl_recovered": false,
+        "historical_data_write_allowed": false,
+        "mailing_remains_existing_master": true
+      },
+      "new_field_contract": [
+        {
+          "target_fields": ["CORREU"],
+          "type": "VARCHAR(100) NOT NULL",
+          "future_writer_value": "Existing request writer supplies bounded email",
+          "historical_source_field": null,
+          "historical_action": "NO_BACKFILL_FROM_MAILING"
+        },
+        {
+          "target_fields": ["DATA"],
+          "type": "DATE NOT NULL",
+          "future_writer_value": "Existing request writer supplies CURRENT_DATE",
+          "historical_source_field": null,
+          "historical_action": "NO_INFERRED_REQUEST_DATE"
+        }
+      ],
       "evidence": [
+        {
+          "path": "00-control/01-governanca/EXEC-MIGRACIO-TANCAMENT-PREPARACIO-I-LEDGER-WEB-2026-10-31-31.md",
+          "anchor_or_quote": "Contracte tècnic nou: registre buit de peticions WEB"
+        },
+        {
+          "path": "web/database/schema-candidates/uc125_subscription_request_ledger_mysql8_candidate.sql",
+          "source_ref": "92f6d7568dc2afb5711e8a94b2ddda0509c1c907",
+          "source_git_blob": "96f57861e7db5695203651b210149f10b5db163b"
+        },
+        {
+          "path": "web/database/diagnostics/UC125_NEWSLETTER_SCHEMA_PREFLIGHT_READ_ONLY.sql",
+          "source_ref": "92f6d7568dc2afb5711e8a94b2ddda0509c1c907",
+          "source_git_blob": "9eac49c80bd557f731a4b6ec7d5c43c823f734be"
+        },
         {
           "path": "web/ajax/mailingNou.php",
           "line": 24

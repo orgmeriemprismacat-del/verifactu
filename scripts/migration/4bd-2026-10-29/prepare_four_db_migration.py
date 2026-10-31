@@ -435,7 +435,7 @@ def preparation_source_pins():
     """Return the shared offline tool and authority contract SHA closures."""
     # Pin the code and handoff contracts consumed by this run. Tests and
     # independent schema executors are not inputs to the offline data package;
-    # the reviewed EXEC21–30 decisions are explicit authority contracts below.
+    # the reviewed EXEC21–31 decisions are explicit authority contracts below.
     implementation_names=('prepare_four_db_migration.py','generate_private_commercial_delta.py',
         'generate_private_intra_delta.py','nonfiscal_batch_runner.py','private_io.py','dump_schema.py',
         'audit_existing_bridges.py','verify_uc011_handoff_schema.py',
@@ -500,6 +500,7 @@ def preparation_source_pins():
                     '../../../00-control/01-governanca/EXEC-MIGRACIO-INTEGRITAT-PAQUET-PREPARAT-2026-10-30-28.md',
                     '../../../00-control/01-governanca/EXEC-MIGRACIO-EQUIVALENCIA-TEMPORAL-CONCILIACIO-2026-10-30-29.md',
                     '../../../00-control/01-governanca/EXEC-MIGRACIO-POSTFLIGHT-OFFLINE-UNIFICAT-2026-10-31-30.md',
+                    '../../../00-control/01-governanca/EXEC-MIGRACIO-TANCAMENT-PREPARACIO-I-LEDGER-WEB-2026-10-31-31.md',
                     *('../../../'+name for name in baseline_data.CONTRACTS
                       if (REPO/name).resolve() not in {path.resolve() for path in tracked}),
                     *(str(path.relative_to(HERE)) for path in sorted((HERE/'audit_components').glob('*.json'))))

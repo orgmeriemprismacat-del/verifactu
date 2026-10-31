@@ -15,7 +15,50 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / 'sif_dev'))
 import prepare_execution_effect_matrix as matrix
 
-PREVIOUS = '92b3700dca433d470557dde932b74dde6c2dd21f'
+INSTALLED_REPO = matrix.REPO
+_COMPAT_TEMP = tempfile.TemporaryDirectory(prefix='prisma-c30-source-data-')
+COMPAT_REPO = Path(_COMPAT_TEMP.name)
+
+
+def historical_c30_source_data():
+    """Git92b3700d blobs are data; only the installed inspector executes."""
+    revision = 'aff4883f2a14df952b0a6f8d65fd4f5d488dd89d'
+    note_paths = [note.relative_to(INSTALLED_REPO) for note in
+                  (matrix.NOTES, matrix.C22_NOTES, matrix.C23_NOTES, matrix.C24_NOTES,
+                   matrix.C25_NOTES, matrix.C26_NOTES, matrix.C27_NOTES, matrix.C28_NOTES, matrix.C29_NOTES,
+                   matrix.C30_NOTES)]
+    raw_notes = [json.loads(subprocess.check_output(['git', 'show', revision + ':' + str(path)], cwd=INSTALLED_REPO))
+                 for path in note_paths]
+    parent = matrix.expand_c23_notes(raw_notes[1], raw_notes[2])
+    parent = matrix.expand_c24_notes(parent, raw_notes[3])
+    parent = matrix.expand_c25_notes(parent, raw_notes[4])
+    parent = matrix.expand_c26_notes(parent, raw_notes[5])
+    parent = matrix.expand_c27_notes(parent, raw_notes[6])
+    parent = matrix.expand_c28_notes(parent, raw_notes[7])
+    parent = matrix.expand_c29_notes(parent, raw_notes[8])
+    effective = matrix.expand_c30_notes(parent, raw_notes[9])
+    paths = {Path(ref['path']) for ref in matrix.c22_reference_inventory(effective).values()} | set(note_paths)
+    paths.add(matrix.NOTES.relative_to(INSTALLED_REPO).with_name('execution_effect_review_notes_current.json'))
+    paths |= {Path(path) for path in subprocess.check_output(['git', 'ls-tree', '-r', '--name-only',
+        revision, str(matrix.STRUCTURE_REL)], cwd=INSTALLED_REPO, text=True).splitlines()}
+    paths |= {path.relative_to(INSTALLED_REPO) for path in (INSTALLED_REPO / 'sif/database/migrations').glob('*.sql')}
+    paths |= {matrix.C22_MATRIX_REL, matrix.C23_MATRIX_REL}
+    paths.add(Path('documentacio/05-proves-i-evidencies/migracions-4bd-2026-10-29/continuation28-sif-source-binding-verification.json'))
+    for path in paths:
+        target = COMPAT_REPO / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(subprocess.check_output(['git', 'show', revision + ':' + str(path)], cwd=INSTALLED_REPO))
+
+
+historical_c30_source_data()
+
+
+def compose_c30(repo, *args, **kwargs):
+    kwargs.setdefault('review_profile', 'current90-c30')
+    return matrix.compose(repo, *args, **kwargs)
+
+
+FACE = '92b3700dca433d470557dde932b74dde6c2dd21f'
 HISTORICAL_NOTES = (matrix.NOTES, matrix.C22_NOTES, matrix.C23_NOTES,
                     matrix.C24_NOTES, matrix.C25_NOTES, matrix.C26_NOTES,
                     matrix.C27_NOTES, matrix.C28_NOTES, matrix.C29_NOTES)
@@ -25,28 +68,27 @@ class C30SourceBindings(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.delta = json.loads(matrix.C30_NOTES.read_bytes())
-        cls.parent = matrix.load_c30_parent(matrix.REPO)
-        cls.old_matrix = json.loads((matrix.REPO / matrix.C23_MATRIX_REL).read_bytes())
+        cls.parent = matrix.load_c30_parent(COMPAT_REPO)
+        cls.old_matrix = json.loads((COMPAT_REPO / matrix.C23_MATRIX_REL).read_bytes())
         with patch.object(socket, 'create_connection', side_effect=AssertionError('offline only')):
-            cls.report = matrix.compose(matrix.REPO)
+            cls.report = compose_c30(COMPAT_REPO)
 
     @classmethod
     def clone_source_inputs(cls, repo):
         effective = matrix.expand_c30_notes(cls.parent, cls.delta)
         paths = {Path(ref['path']) for ref in matrix.c22_reference_inventory(effective).values()}
-        paths |= {path.relative_to(matrix.REPO) for path in (matrix.REPO / matrix.STRUCTURE_REL).rglob('*')
+        paths |= {path.relative_to(COMPAT_REPO) for path in (COMPAT_REPO / matrix.STRUCTURE_REL).rglob('*')
                   if path.is_file() and '__pycache__' not in path.parts}
-        paths |= {path.relative_to(matrix.REPO) for path in (matrix.REPO / 'sif/database/migrations').glob('*.sql')}
-        paths |= {notes.relative_to(matrix.REPO) for notes in (*HISTORICAL_NOTES, matrix.C30_NOTES)}
-        paths |= {matrix.NOTES.relative_to(matrix.REPO).with_name('execution_effect_review_notes_current.json'),
+        paths |= {path.relative_to(COMPAT_REPO) for path in (COMPAT_REPO / 'sif/database/migrations').glob('*.sql')}
+        paths |= {notes.relative_to(INSTALLED_REPO) for notes in (*HISTORICAL_NOTES, matrix.C30_NOTES)}
+        paths |= {matrix.NOTES.relative_to(INSTALLED_REPO).with_name('execution_effect_review_notes_current.json'),
                   matrix.C22_MATRIX_REL, matrix.C23_MATRIX_REL}
         for path in paths:
             target = repo / path
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(matrix.REPO / path, target)
+            shutil.copyfile(COMPAT_REPO / path, target)
 
-    def test_current_default_preserves86_domain4_shared_and_grants_no_authority(self):
-        self.assertEqual(matrix.DEFAULT_REVIEW_PROFILE, 'current90-c30')
+    def test_historical_c30_preserves86_domain4_shared_and_grants_no_authority(self):
         self.assertEqual(self.report['routing_review']['profile'], 'current90-c30')
         self.assertEqual(self.report['summary'], self.old_matrix['summary'])
         self.assertEqual(self.report['summary']['files_with_domain_review_routing'], 86)
@@ -57,9 +99,9 @@ class C30SourceBindings(unittest.TestCase):
                     'full_package_certified_complete', 'actual_database_ledger_revalidated'):
             self.assertFalse(self.report[key])
         self.assertTrue(self.report['routing_review']['no_new_routing_or_functional_authority'])
-        self.assertEqual(self.report['input_sha256']['preserved_c29_review_notes'], matrix.C29_NOTES_SHA256)
-        self.assertEqual(self.report['routing_review']['reviewed_source_updates_c29'],
-                         self.parent['c29_reviewed_source_updates'])
+        self.assertEqual(self.report['input_sha256']['preserved_c28_review_notes'], matrix.C28_NOTES_SHA256)
+        self.assertEqual(self.report['routing_review']['reviewed_source_updates_c28'],
+                         self.parent['c28_reviewed_source_updates'])
 
     def test_148_sql90_effects_routes_classification_and_prior_source_observation_unchanged(self):
         self.assertEqual(self.report['all_canonical_source_files_checked'], 148)
@@ -69,7 +111,7 @@ class C30SourceBindings(unittest.TestCase):
                     'reviewed_runtime_evidence_updates', 'c23_reviewed_source_updates', 'c23_review',
                     'c24_reviewed_source_updates', 'c24_review', 'c25_reviewed_source_updates', 'c25_review',
                     'c26_reviewed_source_updates', 'c26_review', 'c27_reviewed_source_updates', 'c27_review',
-                    'c28_reviewed_source_updates', 'c28_review', 'c29_reviewed_source_updates', 'c29_review'):
+                    'c28_reviewed_source_updates', 'c28_review'):
             self.assertEqual(effective[key], self.parent[key])
         for old, new in zip(self.old_matrix['files'], self.report['files']):
             for key in ('step', 'migration_file', 'canonical_full_file', 'effects_from_existing_inventory',
@@ -89,21 +131,21 @@ class C30SourceBindings(unittest.TestCase):
             self.assertEqual(update['previous_reference'], old)
             self.assertEqual({k: v for k, v in new.items() if k != 'expected_source_sha256'},
                              {k: v for k, v in old.items() if k != 'expected_source_sha256'})
-            previous = subprocess.check_output(['git', 'show', PREVIOUS + ':' + old['path']], cwd=matrix.REPO)
-            current = (matrix.REPO / new['path']).read_bytes()
+            previous = subprocess.check_output(['git', 'show', FACE + ':' + old['path']], cwd=INSTALLED_REPO)
+            current = (COMPAT_REPO / new['path']).read_bytes()
             self.assertEqual(hashlib.sha256(previous).hexdigest(), update['previous_source_sha256'])
             self.assertEqual(hashlib.sha256(current).hexdigest(), new['expected_source_sha256'])
             self.assertTrue(current.startswith(previous))
             start, end = old['lines']
             self.assertEqual(previous.splitlines(keepends=True)[start - 1:end],
                              current.splitlines(keepends=True)[start - 1:end])
-            matrix.evidence(matrix.REPO, new)
+            matrix.evidence(COMPAT_REPO, new)
         annex = self.delta['evidence']['c30_governance_source_binding']
-        raw = (matrix.REPO / annex['path']).read_bytes()
+        raw = (COMPAT_REPO / annex['path']).read_bytes()
         self.assertEqual(annex['lines'], [1, 85])
         self.assertEqual(len(raw.splitlines()), 85)
         self.assertEqual(hashlib.sha256(raw).hexdigest(), matrix.C30_GOVERNANCE_SHA256)
-        matrix.evidence(matrix.REPO, annex)
+        matrix.evidence(COMPAT_REPO, annex)
 
     def test_closed_rebase_rejects_other_paths_ranges_hashes_annexes_or_authority(self):
         key = next(iter(self.delta['reviewed_source_updates']))
@@ -126,7 +168,7 @@ class C30SourceBindings(unittest.TestCase):
             lambda n: n['reviewed_source_updates'][key]['current_reference'].update(anchor='other'),
             lambda n: n['reviewed_source_updates'][key]['current_reference'].update(expected_source_sha256='0' * 64),
             lambda n: n['evidence']['c30_governance_source_binding'].update(expected_source_sha256='0' * 64),
-            lambda n: n['evidence']['c30_governance_source_binding'].update(lines=[1, 84]),
+            lambda n: n['evidence']['c30_governance_source_binding'].update(lines=[1, 79]),
             lambda n: n['evidence'].update(unreviewed=copy.deepcopy(n['evidence']['c30_governance_source_binding'])),
         ]
         for change in changes:
@@ -140,7 +182,7 @@ class C30SourceBindings(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             repo = Path(temp)
             self.clone_source_inputs(repo)
-            matrix.compose(repo)
+            compose_c30(repo)
             for path in ('00-control/01-governanca/registre-decisions.md', str(matrix.C30_GOVERNANCE_REL),
                          'sif/src/Database/Uc010MigrationSafetyGuard.php',
                          'sif/src/Database/Uc010GovernancePrefixRecoveryGuard.php',
@@ -149,37 +191,38 @@ class C30SourceBindings(unittest.TestCase):
                 before = target.read_bytes()
                 target.write_bytes(before + b'\nUnexpected drift outside the excerpt.\n')
                 with self.assertRaisesRegex(matrix.Stop, 'EVIDENCE_SOURCE_BYTES_CHANGED'):
-                    matrix.compose(repo)
+                    compose_c30(repo)
                 target.write_bytes(before)
-            target = repo / matrix.C29_NOTES.relative_to(matrix.REPO)
+            target = repo / matrix.C28_NOTES.relative_to(INSTALLED_REPO)
             target.write_bytes(target.read_bytes() + b'\n')
-            with self.assertRaisesRegex(matrix.Stop, 'PUBLISHED_C29_REVIEW_NOT_PRESERVED'):
-                matrix.compose(repo)
+            with self.assertRaisesRegex(matrix.Stop, 'PUBLISHED_C28_REVIEW_NOT_PRESERVED'):
+                compose_c30(repo)
 
-    def test_prior_notes_structural_artifacts_and_sql_remain_exact_previous_git_bytes(self):
-        paths = {notes.relative_to(matrix.REPO) for notes in HISTORICAL_NOTES}
+    def test_prior_notes_structural_artifacts_and_sql_remain_exact_face_git_bytes(self):
+        paths = {notes.relative_to(INSTALLED_REPO) for notes in HISTORICAL_NOTES}
         paths |= {matrix.C22_MATRIX_REL, matrix.C23_MATRIX_REL,
-                  Path('documentacio/05-proves-i-evidencies/migracions-4bd-2026-10-29/continuation29-sif-source-binding-verification.json')}
-        paths |= {path.relative_to(matrix.REPO) for path in (matrix.REPO / matrix.STRUCTURE_REL).rglob('*')
+                  Path('documentacio/05-proves-i-evidencies/migracions-4bd-2026-10-29/continuation28-sif-source-binding-verification.json')}
+        paths |= {path.relative_to(COMPAT_REPO) for path in (COMPAT_REPO / matrix.STRUCTURE_REL).rglob('*')
                   if path.is_file() and '__pycache__' not in path.parts}
-        paths |= {path.relative_to(matrix.REPO) for path in (matrix.REPO / 'sif/database/migrations').glob('*.sql')}
+        paths |= {path.relative_to(COMPAT_REPO) for path in (COMPAT_REPO / 'sif/database/migrations').glob('*.sql')}
         for path in paths:
-            old = subprocess.check_output(['git', 'show', PREVIOUS + ':' + str(path)], cwd=matrix.REPO)
-            self.assertEqual((matrix.REPO / path).read_bytes(), old, str(path))
-        self.assertEqual(hashlib.sha256(matrix.C29_NOTES.read_bytes()).hexdigest(), matrix.C29_NOTES_SHA256)
+            old = subprocess.check_output(['git', 'show', FACE + ':' + str(path)], cwd=INSTALLED_REPO)
+            self.assertEqual((COMPAT_REPO / path).read_bytes(), old, str(path))
+        self.assertEqual(hashlib.sha256(matrix.C28_NOTES.read_bytes()).hexdigest(), matrix.C28_NOTES_SHA256)
 
-    def test_historical_profiles_reject_current30_sources(self):
+    def test_historical_profiles_reject_current29_sources(self):
         for profile in ('current90-c22', 'current90-c23', 'current90-c24', 'current90-c25',
-                        'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29'):
+                        'current90-c26', 'current90-c27', 'current90-c28'):
             with self.subTest(profile=profile):
                 with self.assertRaisesRegex(matrix.Stop, 'EVIDENCE_SOURCE_BYTES_CHANGED'):
-                    matrix.compose(matrix.REPO, review_profile=profile)
+                    compose_c30(COMPAT_REPO, review_profile=profile)
 
-    def test_default_cli_emits_current30_proof_and_refuses_replacing_metadata(self):
+    def test_explicit_historical_cli_emits_c30_proof_and_refuses_replacing_metadata(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / 'c30-current-private.json'
             markdown = Path(temp) / 'c30-current-private.md'
             command = [sys.executable, str(matrix.HERE / 'prepare_execution_effect_matrix.py'),
+                       '--checkout', str(COMPAT_REPO), '--review-profile', 'current90-c30',
                        '--out-report', str(path), '--out-matrix', str(markdown)]
             result = subprocess.run(command, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -187,7 +230,7 @@ class C30SourceBindings(unittest.TestCase):
             self.assertEqual(emitted['routing_review']['profile'], 'current90-c30')
             self.assertEqual(emitted['summary'], self.old_matrix['summary'])
             self.assertEqual(markdown.read_text(), matrix.markdown(emitted))
-            self.assertIn('Continuació30', markdown.read_text())
+            self.assertIn('Continuació29', markdown.read_text())
             self.assertFalse(emitted['application_allowed'])
             before = path.read_bytes(), markdown.read_bytes()
             replay = subprocess.run(command, capture_output=True, text=True)

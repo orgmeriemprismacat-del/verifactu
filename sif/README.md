@@ -1,6 +1,8 @@
 # SIF PrisMa · Nucli executable
 
-**Continuació 30 vigent (31/10):** [postflight offline unificat](../documentacio/05-bases-de-dades/MIGRACIO-POSTFLIGHT-OFFLINE-UNIFICAT-2026-10-31.md). El preparador compon còpies, referències, factures administratives i RBAC estricte sobre quatre exports explícitament pinats. Report vàlid en REVIEW, sense autoritat d’aplicació; permisos postcòpia i dades materials pendents. Mateixos 148 SQL, MigrationRunner i ledger; cap SQL real, activació o merge.
+**Continuació 31 vigent (31/10):** [procediment únic, preparació tancada i gates](../documentacio/05-bases-de-dades/MIGRACIO-PROCEDIMENT-CONSOLIDAT-2026-10-29.md). Contracte WEB de35 operacions i diagnòstic GESTIO de 13 actives/opcionals qualificats.95 fonts/903 camps,31 polítiques i20 regles amb mecanisme o exclusió explícita; revisions materials i aplicació separades. SIF>14 continua LAB-ONLY; cap SQL real a DEV/producció o merge.
+
+**Antecedent30 (31/10):** [postflight offline unificat](../documentacio/05-bases-de-dades/MIGRACIO-POSTFLIGHT-OFFLINE-UNIFICAT-2026-10-31.md). El preparador compon còpies, referències, factures administratives i RBAC estricte sobre quatre exports explícitament pinats. Report vàlid en REVIEW, sense autoritat d’aplicació; permisos postcòpia i dades materials pendents. Mateixos 148 SQL, MigrationRunner i ledger; cap SQL real, activació o merge.
 
 **Antecedent29 (30/10; comparació temporal conservada per C30):** [equivalència temporal en la conciliació](../documentacio/05-bases-de-dades/MIGRACIO-CONCILIACIO-EQUIVALENCIA-TEMPORAL-2026-10-30.md). Els generadors i el dossier reutilitzen el comparador del runner també per a files preexistents. Preparació offline completa revalidada; 976 divergències reals continuen en revisió. Mateixos 148 SQL, MigrationRunner i ledger; cap SQL real, activació o merge.
 
