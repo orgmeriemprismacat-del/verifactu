@@ -21,6 +21,14 @@ import prepare_four_db_migration as pipeline
 import private_io
 from test_private_delta_generators import dump
 
+def synthetic_classification(scope='all'):
+    schemas=('intra_dev',) if scope=='intra' else sorted(pipeline.POSTFLIGHT_TARGETS)
+    catalogs={schema:{'tables':{'synthetic':{
+        'columns':{},'primary_key':[],'schema_state':'PHYSICAL','definition_sources':[]}}}
+        for schema in schemas}
+    return {'blocker_codes':[],'counts':{},
+        'target_table_coverage':pipeline.table_plan.target_table_inventory(catalogs,[],[])}
+
 class PreparationTests(unittest.TestCase):
     def test_cli_forwards_source_inputs_in_sorted_order_across_hash_seeds(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -155,7 +163,8 @@ print(json.dumps({'exit_code':code,'input_order':captured}))
     def _minimal_pipeline(self, stack, inputs, hashes):
         """Stub unrelated stages; leave real history producer/binding composed."""
         stack.enter_context(patch.object(pipeline,'validate_inputs',return_value=hashes))
-        stack.enter_context(patch.object(pipeline.table_plan,'build_from_inputs',return_value={'blocker_codes':[],'counts':{}}))
+        stack.enter_context(patch.object(pipeline.table_plan,'build_from_inputs',
+            side_effect=lambda inputs,scope,**kwargs:synthetic_classification(scope)))
         stack.enter_context(patch.object(pipeline,'schema_summary',return_value={'tables':[],'table_count':0}))
         stack.enter_context(patch.object(pipeline,'_classification_input_binding',return_value={}))
         stack.enter_context(patch.object(pipeline.invoice_material,'owner_contract',return_value={
@@ -245,7 +254,7 @@ print(json.dumps({'exit_code':code,'input_order':captured}))
                 path=root/(name+'.sql');path.write_text('-- synthetic\n');inputs[name]=path;hashes[name]=commercial.sha256(path)
             old_csv,material=self._minimal_pipeline(stack,inputs,hashes)
             out=root/'full-output';summary=pipeline.prepare(inputs,out,'all',uc011_owner_ref=pipeline.invoice_material.REVIEWED_PDO_R_OWNER_REF)
-            self.assertEqual((len(summary['implementation_sha256']),len(summary['contract_sha256'])),(57,44))
+            self.assertEqual((len(summary['implementation_sha256']),len(summary['contract_sha256'])),(57,45))
             self.assertTrue(summary['uc011_student_history_handoff']['ready_for_owner_source_preflight'])
             self.assertFalse(summary['full_package_certified_complete']);self.assertFalse(summary['application_allowed'])
             self.assertTrue(summary['student_payments_and_fiscal_records_excluded'])
@@ -537,7 +546,7 @@ print(json.dumps({'exit_code':code,'input_order':captured}))
         with fixture() as (root,g,s,_),ExitStack() as stack:
             inputs,hashes=self._full_sources(root,g,s);self._minimal_pipeline(stack,inputs,hashes)
             model=stack.enter_context(patch.object(pipeline.table_plan,'build_from_inputs',return_value={
-                'blocker_codes':[],'review_codes':['DOMAIN_REVIEW'],'counts':{}}))
+                **synthetic_classification(),'review_codes':['DOMAIN_REVIEW']}))
             baseline=stack.enter_context(patch.object(pipeline,'prepare_registered_baseline_data_review',return_value={'status':'REVIEW'}))
             handoff=stack.enter_context(patch.object(pipeline.handoff_schema,'verify',return_value={'blocker_codes':[],'review_codes':[]}))
             with patch.object(pipeline.private_io,'directory',side_effect=AssertionError('preflight cannot create output')), \
@@ -573,7 +582,8 @@ print(json.dumps({'exit_code':code,'input_order':captured}))
                  patch('sys.stdout',new_callable=io.StringIO) as stdout:
                 self.assertEqual(pipeline.main(),0)
             preflight.assert_called_once();public=json.loads(stdout.getvalue())
-            self.assertEqual(public['status'],'SOURCE_PREFLIGHT_QUALIFIED')
+            self.assertEqual(public['status'],'SOURCE_PREFLIGHT_REVIEW')
+            self.assertIn('TARGET_TABLE_POPULATION_POLICY_REVIEW_REQUIRED',public['review_codes'])
             self.assertFalse((root/'never-created').exists());self.assertNotIn(str(root),stdout.getvalue())
             self.assertFalse(public['row_deltas_generated']);self.assertFalse(public['owner_code_invoked'])
 
@@ -660,7 +670,7 @@ print(json.dumps({'exit_code':code,'input_order':captured}))
             context=pipeline.source_preflight(inputs,'intra',uc011_owner_checkout=Path('/not-read'),uc011_owner_ref='ignored')
             self.assertIsNone(context['owner_contract']);self.assertIsNone(context['baseline_review'])
             self.assertEqual(set(context['hashes']),set(inputs))
-            self.assertEqual((len(context['implementation']),len(context['contracts'])),(57,44))
+            self.assertEqual((len(context['implementation']),len(context['contracts'])),(57,45))
 
     def test_classification_closure_re_resolves_consumer_only_paths_and_sql_inventory(self):
         with tempfile.TemporaryDirectory() as tmp:

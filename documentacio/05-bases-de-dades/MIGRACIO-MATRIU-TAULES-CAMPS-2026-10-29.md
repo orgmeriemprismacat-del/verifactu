@@ -102,6 +102,315 @@ Taules: 95/95. Camps: 903/903.
 | intranet_prisma.usuaris | COPY_AND_DERIVE | intra_dev.usuaris, intra_dev.intra_user_role | 11/11 | REVIEW |
 | intranet_prisma.xarxes_dates | COPY | intra_dev.xarxes_dates | 6/6 | REVIEW |
 
+## Inventari complet dels destins planificats
+
+301/301 taules representades; 131 amb ruta d’origen o política de taula explícita i 170 pendents de disposició del propietari.
+És cobertura de metadades, no prova de dades migrades ni de l’estat actual del servidor. Una política de columna no classifica tota la taula. No cal omplir taules runtime amb història inventada.
+
+| Destí | Estat estructural | Cobertura de dades | Orígens | Política de taula |
+|---|---|---|---|---|
+| gestio_dev.aobservacions | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.aobservacions |  |
+| gestio_dev.bestretes | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.bestretes |  |
+| gestio_dev.calendaris | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.calendaris |  |
+| gestio_dev.cobraments | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.cobraments |  |
+| gestio_dev.dates_cobraments | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.dates_cobraments |  |
+| gestio_dev.estat | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.estat |  |
+| gestio_dev.factures | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.factures |  |
+| gestio_dev.informe_tutor | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.informe_tutor |  |
+| gestio_dev.intranet | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| gestio_dev.legacy_facts_rels_snapshot | DDL_PENDING | EXPLICIT_SOURCE_ROUTE | gestio.facts_rels |  |
+| gestio_dev.mailing_centres | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.mailing_centres |  |
+| gestio_dev.mailing_trobades | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.mailing_trobades |  |
+| gestio_dev.mesos | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.mesos |  |
+| gestio_dev.revisio_tutor | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.revisio_tutor |  |
+| gestio_dev.suspesos | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.suspesos |  |
+| intra_dev.apartats | PHYSICAL | EXPLICIT_SOURCE_ROUTE | intranet_prisma.apartats |  |
+| intra_dev.codis_errors_intranet | PHYSICAL | EXPLICIT_SOURCE_ROUTE | intranet_prisma.codis_errors_intranet |  |
+| intra_dev.entitats | PHYSICAL | EXPLICIT_SOURCE_ROUTE | intranet_prisma.entitats |  |
+| intra_dev.entitats_resp | PHYSICAL | EXPLICIT_SOURCE_ROUTE | intranet_prisma.entitats_resp |  |
+| intra_dev.funcionalitats | PHYSICAL | EXPLICIT_SOURCE_ROUTE | intranet_prisma.funcionalitats |  |
+| intra_dev.intra_apartat_permission | PHYSICAL | EXPLICIT_SOURCE_ROUTE_AND_TABLE_POLICY | intranet_prisma.apartats | DERIVE_REVIEWED_CURRENT_PAGE_PERMISSIONS |
+| intra_dev.intra_role_permission | PHYSICAL | EXPLICIT_SOURCE_ROUTE_AND_TABLE_POLICY | intranet_prisma.funcionalitats | DERIVE_ONLY_AFTER_FUNCTION_READ_APPROVAL |
+| intra_dev.intra_sif_action_journal | PHYSICAL | EXPLICIT_TABLE_POLICY |  | NO_LEGACY_BACKFILL_NEW_OPERATIONS_ONLY |
+| intra_dev.intra_user_role | PHYSICAL | EXPLICIT_SOURCE_ROUTE_AND_TABLE_POLICY | intranet_prisma.usuaris | DERIVE_REVIEWED_CURRENT_ROLE_RELATIONS |
+| intra_dev.motiu_canvi | PHYSICAL | EXPLICIT_SOURCE_ROUTE | intranet_prisma.motiu_canvi |  |
+| intra_dev.notificacions | PHYSICAL | EXPLICIT_TABLE_POLICY |  | NO_LEGACY_BACKFILL_AUTHORITATIVE_EVENT_SYNC_ONLY |
+| intra_dev.notificacions_usuaris | PHYSICAL | EXPLICIT_TABLE_POLICY |  | NO_LEGACY_BACKFILL_CONFIGURED_AUDIENCE_ONLY |
+| intra_dev.params | PHYSICAL | EXPLICIT_SOURCE_ROUTE | intranet_prisma.params |  |
+| intra_dev.pendents | PHYSICAL | EXPLICIT_SOURCE_ROUTE | intranet_prisma.pendents |  |
+| intra_dev.rols | PHYSICAL | EXPLICIT_SOURCE_ROUTE | intranet_prisma.rols |  |
+| intra_dev.uc130_audit_event | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NO_AUTOMATIC_GROUP_HISTORY_SPLIT |
+| intra_dev.uc130_commercial_draft | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NO_AUTOMATIC_GROUP_HISTORY_SPLIT |
+| intra_dev.uc130_commercial_group | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NO_AUTOMATIC_GROUP_HISTORY_SPLIT |
+| intra_dev.uc130_commercial_line | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NO_AUTOMATIC_GROUP_HISTORY_SPLIT |
+| intra_dev.uc130_confirmation_journal | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NO_AUTOMATIC_GROUP_HISTORY_SPLIT |
+| intra_dev.uc130_membership | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NO_AUTOMATIC_GROUP_HISTORY_SPLIT |
+| intra_dev.uc130_owner_checkout_request | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NO_AUTOMATIC_GROUP_HISTORY_SPLIT |
+| intra_dev.uc130_payment_handoff | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NO_AUTOMATIC_GROUP_HISTORY_SPLIT |
+| intra_dev.uc130_payment_handoff_request | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NO_AUTOMATIC_GROUP_HISTORY_SPLIT |
+| intra_dev.uc130_uc107_association | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NO_AUTOMATIC_GROUP_HISTORY_SPLIT |
+| intra_dev.usuaris | PHYSICAL | EXPLICIT_SOURCE_ROUTE | intranet_prisma.usuaris |  |
+| intra_dev.xarxes_dates | PHYSICAL | EXPLICIT_SOURCE_ROUTE | intranet_prisma.xarxes_dates |  |
+| sif_dev.academic_economic_state_event | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.academic_reconciliation_item | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.address_validation_case | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.aeat_submission_attempt | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.aeat_worker_state | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.backup_restore_evidence | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.billing_profile_history | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.capacity_reservation | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.commercial_course_invoice_coverage | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | CONDITIONAL_OWNER_CLAIM_NOT_GENERAL_ENROLLMENT_SPLIT |
+| sif_dev.commercial_entitlement | PHYSICAL | EXPLICIT_TABLE_POLICY |  | EXISTING_OWNER_TOOL_REVIEW_ONLY |
+| sif_dev.commercial_entitlement_event | PHYSICAL | EXPLICIT_TABLE_POLICY |  | EXISTING_OWNER_TOOL_REVIEW_ONLY |
+| sif_dev.commercial_operation | PHYSICAL | EXPLICIT_TABLE_POLICY |  | EXISTING_OWNER_TOOL_REVIEW_ONLY |
+| sif_dev.commercial_operation_line | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.commercial_operation_line_recipient | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.commercial_operation_party | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.communication_consent | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.communication_consent_event | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.course_change_economic_movement | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.course_change_enrollment_lock | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.course_change_event | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.course_change_event_legacy_20260915 | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.course_change_fiscal_effect | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.course_change_phase_event | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.course_payment_fiscal_allocation | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.course_payment_fiscal_link | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.credit_balance | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.debt_claim_case | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.debt_claim_event | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.discount_evidence | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.discount_evidence_access_grant | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.discount_evidence_hold | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.discount_evidence_work | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.discount_validation | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.document_job | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.edition_lifecycle_event | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.edition_operation_impact | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.electronic_invoice_delivery | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.enrollment_cancellation_case | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.enrollment_cancellation_case_revision | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.enrollment_cancellation_event | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.enrollment_fund_movement | PHYSICAL | EXPLICIT_TABLE_POLICY |  | NO_HISTORICAL_OPERATION_SYNTHESIS |
+| sif_dev.enrollment_fund_movement_provenance | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.enrollment_import_item | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.enrollment_import_run | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.enrollment_payment_flow_lock | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.errors_verifactu | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.external_identity_link | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.fact_relation_maintenance_command | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.fact_rels | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.facts_rels, gestio.factures |  |
+| sif_dev.fact_rels_context | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.factura | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.factures |  |
+| sif_dev.factura_documents | PHYSICAL | EXPLICIT_SOURCE_ROUTE_AND_TABLE_POLICY | gestio.factures | VERIFIED_ORIGINAL_BYTES_ONLY |
+| sif_dev.factura_linia | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.factures |  |
+| sif_dev.factura_rectificacio | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.factures |  |
+| sif_dev.factura_registre_control | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.factura_registres | PHYSICAL | EXPLICIT_TABLE_POLICY |  | NO_HISTORICAL_FISCAL_RECORD |
+| sif_dev.fiscal_audit_grant | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.fiscal_audit_grant_invoice | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.fiscal_chain_state | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.fiscal_document_access | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.fiscal_document_access_grant | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.fiscal_document_identity_binding | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.fiscal_export | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.fiscal_export_access | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.fiscal_queue | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.fiscal_sequence | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.group_school_payer_assumption | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.historical_invoice_legacy_coverage | DDL_PENDING | EXPLICIT_SOURCE_ROUTE_AND_TABLE_POLICY | gestio.factures | CANONICAL_OWNER_BACKFILL_ONLY_AFTER_EXACT_SOURCE_BINDING |
+| sif_dev.identity_conflict_case | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.internal_api_request | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.invoice_before_payment_coverage | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.legacy_reconciliation_command | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.manual_bank_human_review | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.manual_first_fraction_attested_receipt | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.manual_shared_receipt_payer_source | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.master_data_change_request | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.notification_delivery_attempt | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.notification_outbox | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.novice_promotion_application | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.novice_promotion_application_transfer | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.novice_promotion_code_outbox | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.novice_promotion_derived_application | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.novice_promotion_derived_balance | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.novice_promotion_email_challenge | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.novice_promotion_grant | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.novice_promotion_root_refund_recovery | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.novice_promotion_root_refund_review | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.novice_promotion_verified_recipient | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.novice_secretary_decision_journal | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.operation_line_invoice_link | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.operational_event | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.payment_action_event | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.payment_allocation | PHYSICAL | EXPLICIT_TABLE_POLICY |  | NO_AUTOMATIC_HISTORICAL_ALLOCATION |
+| sif_dev.payment_external_receipt_claim | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.payment_link | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.payment_link_source_block | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.payment_transaction | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_ONLY_NO_LEGACY_SYNTHESIS |
+| sif_dev.personal_data_change_request | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.reconciliation_item | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.reconciliation_run | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.redsys_callback_queue | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.redsys_course_balance_lock | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.redsys_notifications | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_SIGNED_NOTIFICATION_ONLY |
+| sif_dev.redsys_payment_intent | PHYSICAL | EXPLICIT_TABLE_POLICY |  | RUNTIME_PRE_TPV_NOT_IMPORT_FROM_LEGACY_ORDER |
+| sif_dev.redsys_payment_intent_revocation | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.redsys_signed_callback_evidence | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.redsys_verified_intent_retirement | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.shared_receipt_fund_ownership | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.shared_receipt_verified_owner | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.shared_recipient_payment_request | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.sif_audit_event | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.sif_dashboard_alert_rule | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.sif_dashboard_user_preference | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.sif_declaration | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.sif_incident_action | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.sif_incident_atomic_command | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.sif_incident_command_actor | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.sif_incident_command_binding | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.sif_legacy_summary_projection | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.sif_legacy_summary_projection_event | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.sif_legacy_summary_projection_item | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.sif_legacy_summary_revision | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.sif_panel_notification | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.sif_panel_notification_target | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.sif_panel_notification_user_state | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.sif_schema_migration | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.sif_seed_migration | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.sif_version | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.sif_version_activation | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.sif_version_state | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.uc020b_operation_request_grant | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.uc023_fiscal_approval | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.uc090_canonical_outcome | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NO_HISTORICAL_OPERATION_SYNTHESIS |
+| sif_dev.uc090_family_contract_scope | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.uc090_family_fiscal_allocation | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.uc090_family_notification_contact | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.uc090_family_notification_outbox | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.uc090_family_notification_reconciliation | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.uc090_family_payer_allocation | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NO_HISTORICAL_OPERATION_SYNTHESIS |
+| sif_dev.uc090_family_payer_case | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.uc090_family_payer_consent | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NO_HISTORICAL_OPERATION_SYNTHESIS |
+| sif_dev.uc090_family_payer_lot_reservation | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.uc090_family_refund_attestation | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.uc090_family_settlement_outcome | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.uc090_grant_intake_link | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.uc090_late_discount_choice | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.uc090_notification_outbox | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.uc090_payer_consent | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.uc090_payer_context | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.uc090_payer_mandate | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.uc090_postpayment_approved_price | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.uc090_postpayment_commercial_approval | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.uc090_postpayment_coverage | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.uc090_postpayment_price_authority | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.uc090_postpayment_proof_attachment | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.uc090_postpayment_proof_decision | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.uc090_postpayment_proof_upload | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.uc090_postpayment_request | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NO_HISTORICAL_OPERATION_SYNTHESIS |
+| sif_dev.uc090_postpayment_reviewed_proof | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.uc090_postpayment_reviewer_grant | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.uc090_postpayment_rule_registry | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.uc090_refund_attested_confirmation | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.usoc_financing_case | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.usoc_lifecycle_execution | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.usoc_validation_decision | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.web_invoice_relation_outbox | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.web_invoice_relation_projection_event | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.withdrawn_course_debt_authorization | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.withdrawn_course_debt_link_cancellation | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| web_dev.acredit_cdd | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.acredit_cdd |  |
+| web_dev.amigable | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.amigable |  |
+| web_dev.articles | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.articles |  |
+| web_dev.aula | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.aula |  |
+| web_dev.canonica | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.canonica |  |
+| web_dev.codis_errors_web | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.codis_errors_web |  |
+| web_dev.collaboradors | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.collaboradors |  |
+| web_dev.contacte | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.contacte |  |
+| web_dev.contingut | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.contingut |  |
+| web_dev.course_enrollment_attempt_journal | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| web_dev.course_enrollment_pricing_snapshot | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NO_HISTORICAL_BACKFILL |
+| web_dev.course_enrollment_stacked_coupon_snapshot | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NO_HISTORICAL_BACKFILL |
+| web_dev.course_enrollment_temporal_snapshot | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NO_SYNTHETIC_HISTORICAL_PRICE |
+| web_dev.curs | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.curs |  |
+| web_dev.cursives | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.cursives |  |
+| web_dev.cursos | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.cursos |  |
+| web_dev.descomptes | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.descomptes |  |
+| web_dev.descomptes_grup | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.descomptes_grup |  |
+| web_dev.discount_documentary_acceptance | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| web_dev.discount_documentary_projection | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| web_dev.estat | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| web_dev.events | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.events |  |
+| web_dev.fact_relation_maintenance_event | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| web_dev.fact_rels | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.facts_rels, gestio.factures |  |
+| web_dev.faq | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.faq |  |
+| web_dev.festius_dates | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.festius_dates |  |
+| web_dev.festius_text | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.festius_text |  |
+| web_dev.filtres | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.filtres |  |
+| web_dev.group_enrollment_attempts | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| web_dev.gtafs_subv | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.gtafs_subv |  |
+| web_dev.head | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.head |  |
+| web_dev.honoraris | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.honoraris |  |
+| web_dev.idpag_sequence | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| web_dev.imatges | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.imatges |  |
+| web_dev.info_pack | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.info_pack |  |
+| web_dev.info_taller | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.info_taller |  |
+| web_dev.informacio | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.informacio |  |
+| web_dev.inscripcions | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.inscripcions |  |
+| web_dev.inscripcions_reptes | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.inscripcions_reptes |  |
+| web_dev.jornades | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.jornades |  |
+| web_dev.keywords | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.keywords |  |
+| web_dev.mailing | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.mailing |  |
+| web_dev.meta | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.meta |  |
+| web_dev.nivells | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.nivells |  |
+| web_dev.og | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.og |  |
+| web_dev.packs | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.packs |  |
+| web_dev.pagina | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.pagina |  |
+| web_dev.params | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.params |  |
+| web_dev.perfils | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.perfils |  |
+| web_dev.perfils_list | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.perfils_list |  |
+| web_dev.personal | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.personal |  |
+| web_dev.poblacions | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.poblacions |  |
+| web_dev.poblacions_antic | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.poblacions_antic |  |
+| web_dev.poblacions_validar | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.poblacions_validar |  |
+| web_dev.preu | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.preu |  |
+| web_dev.promocions | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.promocions |  |
+| web_dev.provincies | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.provincies |  |
+| web_dev.recent_titulat | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.recent_titulat |  |
+| web_dev.regal | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.regal |  |
+| web_dev.rel_cuho | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.rel_cuho |  |
+| web_dev.reptes | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.reptes |  |
+| web_dev.reptes_enquestes | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.reptes_enquestes |  |
+| web_dev.respGrups | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.respGrups |  |
+| web_dev.sessions_sincrones | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.sessions_sincrones |  |
+| web_dev.sif_legacy_summary_history | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| web_dev.sif_legacy_summary_state | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| web_dev.sinonims | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.sinonims |  |
+| web_dev.slider | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.slider |  |
+| web_dev.sortejos | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.sortejos |  |
+| web_dev.subscriptors | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | REVIEW_NO_HISTORICAL_DERIVATION |
+| web_dev.temes | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.temes |  |
+| web_dev.textos | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.textos |  |
+| web_dev.tramitsDep | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.tramitsDep |  |
+| web_dev.trobades | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.trobades |  |
+| web_dev.twitter | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.twitter |  |
+| web_dev.uc002_payment_note_command | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| web_dev.uc002_payment_note_outbox | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| web_dev.uc020b_pending_enrollment_request | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| web_dev.uc020b_web_projection_receipt | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| web_dev.uc091_group_quote_snapshot | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| web_dev.uc107_confirmation_reissue_audit | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| web_dev.uc107_enrollment_receipt | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| web_dev.usoc_affiliate_enrollment_price_snapshot | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NO_HISTORICAL_BACKFILL |
+| web_dev.usoc_enrollment_contract_quote | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | OWNER_APPROVED_CONTRACT_PROOF_ONLY |
+| web_dev.usoc_enrollment_quote_revocation | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| web_dev.usoc_secretary_denial_offer | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| web_dev.vals | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.vals |  |
+| web_dev.videos | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.videos |  |
+| web_dev.web_sif_integration_outbox | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| web_dev.web_sif_resource_link | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+
 ## Ordre de treball
 
 1. **CLASSIFY_AND_VERIFY_EVIDENCE** — Classify every original table and column against approved decisions, physical schemas and canonical consumer code. Stop for any blocker.
@@ -118,7 +427,6 @@ Cap camp o taula d’origen sense classificació acreditada. Això no autoritza 
 
 ## Revisions i DDL pendent
 
-- `NEW_MODEL_WITHOUT_CANONICAL_DDL:web_dev.subscriptors`
 - `TARGET_DDL_PENDING:gestio_dev.legacy_facts_rels_snapshot`
 - `TARGET_DDL_PENDING:sif_dev.historical_invoice_legacy_coverage`
 

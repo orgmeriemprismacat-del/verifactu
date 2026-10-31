@@ -331,6 +331,81 @@ def omission_policy(column):
     return 'REQUIRED_EXTERNAL_INPUT_NOT_AUTOMATICALLY_INVENTED'
 
 
+def target_table_inventory(target_catalogs,table_rules,new_policies):
+    """Account for every planned target without inventing its data policy.
+
+    Source classification and target coverage are different obligations. A
+    target without an explicit source route or whole-table history policy
+    remains owner review, even when its name resembles an outbox or its DDL
+    has defaults. Column policies document only their columns. This metadata
+    report neither reads rows nor proves an empty/populated table is correct.
+    """
+    source_routes={};table_policies={};column_policies={}
+    for rule in sorted(table_rules,key=lambda item:item['source']):
+        for target in sorted(set(rule.get('targets',[]))):
+            indices=[number for number,item in enumerate(rule.get('field_rules',[]))
+                     if item.get('target')==target]
+            implementations=sorted({item['implementation'] for item in rule.get('field_rules',[])
+                                    if item.get('target')==target and item.get('implementation')})
+            source_routes.setdefault(target,[]).append({
+                'source':rule['source'],'classification':rule['classification'],
+                'preparation_status':rule.get('preparation_status','REVIEW'),
+                'historical_policy':rule.get('historical_policy'),
+                'field_rule_indices':indices,'implementations':implementations})
+    for number,policy in enumerate(new_policies):
+        reference={'policy_index':number,'target':policy.get('target'),
+                   'component':policy.get('component'),
+                   'history_policy':policy.get('history_policy'),
+                   'reason':policy.get('reason'),'evidence':copy.deepcopy(policy.get('evidence',[]))}
+        for obj in policy.get('matched_objects',[]):
+            if obj['object_kind']=='TABLE':
+                table_policies.setdefault(obj['name'],[]).append(copy.deepcopy(reference))
+            elif obj['object_kind']=='COLUMN':
+                target,column=obj['name'].rsplit('.',1)
+                column_policies.setdefault(target,[]).append({**copy.deepcopy(reference),'column':column})
+    tables=[];by_schema={}
+    for schema,catalog in sorted(target_catalogs.items()):
+        for name,definition in sorted(catalog['tables'].items()):
+            target=schema+'.'+name
+            routes=source_routes.get(target,[]);policies=table_policies.get(target,[])
+            known_source=any(route['classification'] in CLASSIFICATIONS-{'EXCLUDE'} for route in routes)
+            known_policy=any(isinstance(policy['history_policy'],str) and policy['history_policy'].strip()
+                             for policy in policies)
+            coverage_known=known_source or known_policy
+            status=('EXPLICIT_SOURCE_ROUTE_AND_TABLE_POLICY' if known_source and known_policy else
+                    'EXPLICIT_SOURCE_ROUTE' if known_source else
+                    'EXPLICIT_TABLE_POLICY' if known_policy else 'OWNER_DATA_REVIEW_REQUIRED')
+            definitions=set(definition.get('definition_sources',[]))
+            for column in definition['columns'].values():definitions.update(column.get('definition_sources',[]))
+            tables.append({'target':target,'schema_state':definition['schema_state'],
+                'definition_sources':sorted(definitions),
+                'column_count':len(definition['columns']),
+                'primary_key':copy.deepcopy(definition.get('primary_key',[])),
+                'source_routes':routes,'table_policies':policies,
+                'column_policies':column_policies.get(target,[]),
+                'coverage_status':status,'coverage_known':coverage_known,
+                'row_counts':None,'data_status':'NOT_ASSESSED_METADATA_ONLY',
+                'all_data_migrated':False,'historical_empty_state_inferred':False})
+            counts=by_schema.setdefault(schema,{'target_tables':0,'coverage_known':0,
+                                               'owner_data_review_required':0})
+            counts['target_tables']+=1
+            counts['coverage_known' if coverage_known else 'owner_data_review_required']+=1
+    unknown=[row['target'] for row in tables if not row['coverage_known']]
+    return {'format':'PRISMA_TARGET_TABLE_COVERAGE_V1',
+        'scope':'PLANNED_TARGET_CATALOGS_NOT_LIVE_PHYSICAL_ATTESTATION',
+        'rows':tables,'counts':{'target_tables_expected':sum(len(c['tables']) for c in target_catalogs.values()),
+            'target_tables_represented':len(tables),'coverage_known':len(tables)-len(unknown),
+            'owner_data_review_required':len(unknown),'by_schema':by_schema},
+        'complete_target_inventory':True,'complete_target_disposition':not unknown,
+        'owner_review_codes':['TARGET_TABLE_DATA_POLICY_REVIEW:'+name for name in unknown],
+        'unknown_target_policy':'OWNER_DATA_REVIEW_REQUIRED',
+        'column_policy_is_not_whole_table_coverage':True,
+        'nonempty_is_not_a_migration_completion_criterion':True,
+        'all_data_migrated':False,'row_counts_collected':False,
+        'no_database_connection':True,'no_historical_data_synthesis':True,
+        'application_allowed':False}
+
+
 def compile_plan(source_catalogs,target_catalogs,components,*,repo=REPO,owner_checkout=None,
                  sources_sha256=None,component_sha256=None):
     expected={schema+'.'+name for schema,inv in source_catalogs.items() for name in inv['tables']}
@@ -447,6 +522,7 @@ def compile_plan(source_catalogs,target_catalogs,components,*,repo=REPO,owner_ch
     return {'format':'PRISMA_TABLE_MIGRATION_PLAN_V1','sources_sha256':sources_sha256 or {},
       'component_sha256':component_sha256 or {},'evidence_files_sha256':dict(sorted(evidence.items())),
       'table_rules':sorted(rows,key=lambda x:x['source']),'new_tables_policy':new_policies,
+      'target_table_coverage':target_table_inventory(target_catalogs,rows,new_policies),
       'column_aliases':aliases,'counts':{'source_tables_expected':len(expected),'source_tables_classified':len(rows),
        'source_columns_expected':sum(len(t['columns']) for inv in source_catalogs.values() for t in inv['tables'].values()),
        'source_columns_classified':sum(r['source_fields_classified'] for r in rows),'by_classification':dict(sorted(counts.items()))},
@@ -499,6 +575,42 @@ def build(source_dir,components_dir=HERE/'audit_components',*,scope='all',repo=R
     return build_from_inputs(inputs,scope,components_dir,repo=repo,owner_checkout=owner_checkout)
 
 
+def render_target_counts_sql(plan,schema):
+    """Emit literal SELECT-only exact counts for an already-qualified schema.
+
+    Never query information_schema.TABLE_ROWS: its estimates cannot account
+    for records. A missing table must fail visibly, not be reported as zero.
+    This renderer cannot establish permissions, snapshot coherence or row
+    equivalence; its result is only one input to the later postflight.
+    """
+    if not isinstance(schema,str) or IDENT.fullmatch(schema) is None:
+        raise Stop('TARGET_COUNT_SCHEMA_IDENTIFIER_INVALID')
+    inventory=plan.get('target_table_coverage')
+    if not isinstance(inventory,dict) or inventory.get('format')!='PRISMA_TARGET_TABLE_COVERAGE_V1':
+        raise Stop('TARGET_COUNT_TABLE_INVENTORY_REQUIRED')
+    tables=[];seen=set();schemas=set()
+    for record in inventory['rows']:
+        qualified=record.get('target')
+        if not isinstance(qualified,str) or qualified.count('.')!=1:
+            raise Stop('TARGET_COUNT_TABLE_IDENTIFIER_INVALID')
+        domain,table=qualified.split('.')
+        if IDENT.fullmatch(domain) is None or IDENT.fullmatch(table) is None:
+            raise Stop('TARGET_COUNT_TABLE_IDENTIFIER_INVALID')
+        if qualified in seen:raise Stop('TARGET_COUNT_DUPLICATED_TABLE')
+        seen.add(qualified);schemas.add(domain)
+        if domain==schema:tables.append(table)
+    if schema not in schemas:raise Stop('TARGET_COUNT_SCHEMA_NOT_IN_INVENTORY')
+    lines=['-- SELECT-only exact row counts; generated from the reviewed planned target inventory.',
+        '-- Execute only AFTER all selected structure is applied and with separate environment authorization.',
+        '-- Requires a consistent snapshot and reviewed writer quiescence; this SQL does not establish either.',
+        '-- A missing table is an error, never zero. Counts alone do not prove all data migrated or reconciled.',
+        '-- Empty runtime/policy tables may be correct; do not create records just to make these counts positive.',
+        '-- No USE, DDL, DML, seeds, ledger writes or fiscal activation.', '']
+    selects=["SELECT '"+schema+'.'+table+"' AS target_table, COUNT(*) AS row_count FROM `"+schema+'`.`'+table+'`'
+             for table in sorted(tables)]
+    return '\n'.join(lines)+'\nUNION ALL\n'.join(selects)+';\n'
+
+
 def render_markdown(plan):
     lines=['# Pla de migració per taula i columna','',
       'Classificació segons decisions, codi consumidor i esquemes privats pinats. Preparació; cap SQL executat ni aplicació a DEV.',
@@ -506,6 +618,20 @@ def render_markdown(plan):
       '', '| Origen | Classe | Destins | Camps classificats | Estat |','|---|---|---|---:|---|']
     for row in plan['table_rules']:
         lines.append('| '+row['source']+' | '+row['classification']+' | '+', '.join(row.get('targets',[]))+' | '+str(row['source_fields_classified'])+'/'+str(row['source_field_count'])+' | '+row['preparation_status']+' |')
+    inventory=plan.get('target_table_coverage')
+    if inventory:
+        counts=inventory['counts']
+        lines+=['','## Inventari complet dels destins planificats','',
+            str(counts['target_tables_represented'])+'/'+str(counts['target_tables_expected'])+' taules representades; '+
+            str(counts['coverage_known'])+' amb ruta d’origen o política de taula explícita i '+
+            str(counts['owner_data_review_required'])+' pendents de disposició del propietari.',
+            'És cobertura de metadades, no prova de dades migrades ni de l’estat actual del servidor. Una política de columna no classifica tota la taula. No cal omplir taules runtime amb història inventada.',
+            '', '| Destí | Estat estructural | Cobertura de dades | Orígens | Política de taula |',
+            '|---|---|---|---|---|']
+        for row in inventory['rows']:
+            lines.append('| '+row['target']+' | '+row['schema_state']+' | '+row['coverage_status']+' | '+
+                ', '.join(route['source'] for route in row['source_routes'])+' | '+
+                ', '.join(str(policy['history_policy']) for policy in row['table_policies'])+' |')
     lines+=['','## Ordre de treball','']
     for phase in plan['ordered_phases']:lines.append(str(phase['order'])+'. **'+phase['id']+'** — '+phase['action'])
     lines+=['','## Bloquejos de classificació','']

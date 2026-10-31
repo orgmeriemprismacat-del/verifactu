@@ -1,6 +1,8 @@
 # Documentació vigent del projecte VERI*FACTU / SIF
 
-**Continuació 31 vigent (31/10):** [procediment únic, preparació tancada i gates](05-bases-de-dades/MIGRACIO-PROCEDIMENT-CONSOLIDAT-2026-10-29.md). Contracte WEB de35 operacions i diagnòstic GESTIO de 13 actives/opcionals qualificats.95 fonts/903 camps,31 polítiques i20 regles amb mecanisme o exclusió explícita; revisions materials i aplicació separades. SIF>14 continua LAB-ONLY; cap SQL real a DEV/producció o merge.
+**Continuació 32 vigent (31/10):** [inventari de tots els destins i instruccions completes](05-bases-de-dades/MIGRACIO-PROCEDIMENT-CONSOLIDAT-2026-10-29.md). El mateix planificador enumera 301 taules previstes; la cobertura de 95 fonts no acredita totes les dades de destí. El mateix runner de lots admet servidors diferents amb perfils complets per esquema i UUID esperat. Polítiques de població i revisions materials pendents explícites; cap migració real o activació.
+
+**Antecedent31 (31/10):** [procediment únic, preparació tancada i gates](05-bases-de-dades/MIGRACIO-PROCEDIMENT-CONSOLIDAT-2026-10-29.md). Contracte WEB de35 operacions i diagnòstic GESTIO de 13 actives/opcionals qualificats.95 fonts/903 camps,31 polítiques i20 regles amb mecanisme o exclusió explícita; revisions materials i aplicació separades. SIF>14 continua LAB-ONLY; cap SQL real a DEV/producció o merge.
 
 **Antecedent30 (31/10):** [postflight offline unificat](05-bases-de-dades/MIGRACIO-POSTFLIGHT-OFFLINE-UNIFICAT-2026-10-31.md). El preparador compon còpies, referències, factures administratives i RBAC estricte sobre quatre exports explícitament pinats. Report vàlid en REVIEW, sense autoritat d’aplicació; permisos postcòpia i dades materials pendents. Mateixos 148 SQL, MigrationRunner i ledger; cap SQL real, activació o merge.
 

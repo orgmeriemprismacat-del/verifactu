@@ -3967,3 +3967,14 @@ Corregir l'staging GESTIO opcional i separar implementació, revisions de dades,
 propietaris i aplicació. Prefix SIF superior a14 continua LAB-ONLY; mateix
 MigrationRunner, ledger i 148 SQL SIF. Cap SQL real, grant/seed, writer fiscal,
 ampliació de DROP, activació, desplegament o merge.
+
+## 2026-10-31 · EXEC-MIGRACIO-COBERTURA-DESTINS-I-CONNEXIONS-2026-10-31-32
+
+[Inventari exhaustiu dels destins i connexions per esquema](EXEC-MIGRACIO-COBERTURA-DESTINS-I-CONNEXIONS-2026-10-31-32.md).
+Instrucció de completar totes les dades i les instruccions després de58bd18dd.
+Completar el planificador i el mateix runner no fiscal: la cobertura de fonts
+no prova cobertura de destins ni un host únic acredita servidors separats.
+Recompte exacte SELECT-only, perfils complets amb UUID i mateixa represa;
+cap buit o contingut històric inferit. Revisions materials i propietaris
+conservats; mateix MigrationRunner, ledger i148 SQL. Cap SQL real, activació,
+writer fiscal, grant/seed, ampliació de DROP, desplegament o merge.

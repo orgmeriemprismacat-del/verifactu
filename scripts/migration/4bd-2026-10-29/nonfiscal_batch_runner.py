@@ -53,6 +53,12 @@ INSERT = re.compile(
 USE = re.compile(r'^USE \x60(?P<schema>[a-z_]+)\x60;$', re.MULTILINE)
 NUM = re.compile(r'^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[Ee][-+]?[0-9]+)?$')
 HEX = re.compile(r'^[0-9a-f]{64}$')
+SERVER_UUID = re.compile(r'[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\Z')
+SCHEMA_DB_PREFIXES = {
+    'web_dev': 'PRISMA_MIGRATION_WEB_DB_',
+    'gestio_dev': 'PRISMA_MIGRATION_GESTIO_DB_',
+    'intra_dev': 'PRISMA_MIGRATION_INTRA_DB_',
+}
 
 # Approved GESTIO administration, not student payment events. Refuse a
 # same-named table with another shape rather than classify by its name alone.
@@ -485,6 +491,72 @@ def load_conflict_review(bundle, path=None, expected_sha256=None):
         raise Stop('SNAPSHOT_CONFLICT_REVIEW_BLOCKED') from None
 
 
+def database_routes(schemas, *, lab_schema_map=None, environment=None):
+    """Resolve every selected endpoint before connecting; never publish profiles.
+
+    A scoped profile requires HOST, USER, PASSWORD and SERVER_UUID; PORT defaults
+    to3306. Any scoped prefix selects this mode for all selected schemas, with
+    no field or schema fallback to the legacy shared profile. The environment
+    is captured once so later batches keep the same reviewed route.
+    """
+    env = dict(os.environ if environment is None else environment)
+    selected = set(schemas)
+    if not selected or not selected.issubset(ALLOWED_SCHEMAS):
+        raise Stop('INVALID_SELECTED_DATABASE_SCHEMAS')
+    scoped = any(name.startswith(prefix) for name in env
+                 for prefix in SCHEMA_DB_PREFIXES.values())
+    socket = env.get('PRISMA_MIGRATION_DB_SOCKET')
+    if scoped and (socket or lab_schema_map is not None):
+        raise Stop('SCOPED_DATABASE_PROFILES_CANNOT_MIX_WITH_LAB_SOCKET')
+
+    def port(raw):
+        if not isinstance(raw, str) or re.fullmatch(r'[0-9]{1,5}', raw) is None or \
+                not 1 <= int(raw) <= 65535:
+            raise Stop('INVALID_PRIVATE_DB_PORT')
+        return int(raw)
+
+    if scoped:
+        supported = {'HOST', 'USER', 'PASSWORD', 'PORT', 'SERVER_UUID'}
+        if any(name[len(prefix):] not in supported for name in env
+               for prefix in SCHEMA_DB_PREFIXES.values() if name.startswith(prefix)):
+            raise Stop('SCOPED_DATABASE_PROFILE_FIELD_UNSUPPORTED')
+        routes = {}
+        for schema in sorted(selected):
+            prefix = SCHEMA_DB_PREFIXES[schema]
+            fields = {name: env.get(prefix + name) for name in ('HOST', 'USER', 'PASSWORD', 'SERVER_UUID')}
+            if any(not isinstance(value, str) or not value for value in fields.values()):
+                raise Stop('SCOPED_DATABASE_PROFILE_INCOMPLETE')
+            if SERVER_UUID.fullmatch(fields['SERVER_UUID']) is None:
+                raise Stop('SCOPED_DATABASE_SERVER_UUID_INVALID')
+            routes[schema] = {'host': fields['HOST'], 'user': fields['USER'],
+                              'password': fields['PASSWORD'],
+                              'port': port(env.get(prefix + 'PORT', '3306')),
+                              'expected_server_uuid': fields['SERVER_UUID'].lower()}
+        return routes
+
+    host = env.get('PRISMA_MIGRATION_DB_HOST', '')
+    user = env.get('PRISMA_MIGRATION_DB_USER', '')
+    password = env.get('PRISMA_MIGRATION_DB_PASSWORD', '')
+    if lab_schema_map is not None:
+        if not socket or not isinstance(lab_schema_map, dict) or not lab_schema_map or \
+                any(key not in ALLOWED_SCHEMAS or not isinstance(value, str) or
+                    re.fullmatch(r'migration_lab_[A-Za-z0-9_]+', value) is None
+                    for key, value in lab_schema_map.items()) or not selected.issubset(lab_schema_map):
+            raise Stop('INVALID_LOCAL_LAB_SCHEMA_MAP')
+        user = 'root'
+        password = ''
+    elif socket:
+        raise Stop('SOCKET_REQUIRES_EXPLICIT_LAB_SCHEMA_MAP')
+    elif not host or not user or not password:
+        raise Stop('MISSING_PRIVATE_DB_CREDENTIALS')
+    shared = {'host': host or 'localhost', 'user': user, 'password': password,
+              'port': port(env.get('PRISMA_MIGRATION_DB_PORT', '3306')),
+              'expected_server_uuid': None}
+    if lab_schema_map is not None:
+        shared['unix_socket'] = socket
+    return {schema: dict(shared) for schema in sorted(selected)}
+
+
 def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int, *,
             lab_schema_map=None, only_tables=None, conflict_review=None,
             expected_conflict_review_sha256=None):
@@ -526,20 +598,9 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
                 'selected_review_required':False,
                 'conflict_review':None if resolution is None else resolution.binding,
                 'unresolved_snapshot_conflict_rows':sum(authority_index.values()),**selection}
+    routes=database_routes({item['schema'] for item in selected},lab_schema_map=lab_schema_map)
     try:import pymysql
     except ImportError:raise Stop('PYMYSQL_REQUIRED_ONLY_FOR_MYSQL_MODE')
-    host=os.environ.get('PRISMA_MIGRATION_DB_HOST','')
-    user=os.environ.get('PRISMA_MIGRATION_DB_USER','')
-    password=os.environ.get('PRISMA_MIGRATION_DB_PASSWORD','')
-    socket=os.environ.get('PRISMA_MIGRATION_DB_SOCKET')
-    if lab_schema_map is not None:
-        if not socket or not isinstance(lab_schema_map,dict) or not lab_schema_map or \
-           any(k not in ALLOWED_SCHEMAS or not re.fullmatch(r'migration_lab_[A-Za-z0-9_]+',v)
-               for k,v in lab_schema_map.items()):raise Stop('INVALID_LOCAL_LAB_SCHEMA_MAP')
-        user='root';password=''
-    elif socket:raise Stop('SOCKET_REQUIRES_EXPLICIT_LAB_SCHEMA_MAP')
-    elif not host or not user or not password:
-        raise Stop('MISSING_PRIVATE_DB_CREDENTIALS')
     journal_path=bundle/'batch_execution_log.jsonl'
     done=0; inserted=0; skipped=0; new_batches=0; resumed=0; missing=0; divergent=0
     committed={}
@@ -591,16 +652,18 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
         if len(records)!=item['rows']:raise Stop('BATCH_ROW_COUNT_MISMATCH')
         target_schema=lab_schema_map.get(schema) if lab_schema_map is not None else schema
         if not target_schema:raise Stop('MISSING_LAB_SCHEMA_MAPPING')
-        db=None;lock_name='prisma:nf:'+hashlib.sha256((target_schema+'.'+table).encode()).hexdigest()[:30]
+        db=None;lock_acquired=False
+        lock_name='prisma:nf:'+hashlib.sha256((target_schema+'.'+table).encode()).hexdigest()[:30]
         try:
             # phpMyAdmin exports use SET time_zone='+00:00'. A same-session
             # readback alone cannot detect a TIMESTAMP shifted by a local zone.
+            route=routes[schema]
             connection_options={'init_command':"SET SESSION time_zone='+00:00'"}
             if lab_schema_map is not None:
-                connection_options.update(unix_socket=socket,
+                connection_options.update(unix_socket=route['unix_socket'],
                     init_command="SET SESSION sql_mode='STRICT_ALL_TABLES,NO_AUTO_VALUE_ON_ZERO', time_zone='+00:00'")
-            db=pymysql.connect(host=host or 'localhost',port=int(os.getenv('PRISMA_MIGRATION_DB_PORT','3306')),
-                user=user,password=password,database=target_schema,autocommit=False,
+            db=pymysql.connect(host=route['host'],port=route['port'],
+                user=route['user'],password=route['password'],database=target_schema,autocommit=False,
                 charset='utf8mb4',cursorclass=pymysql.cursors.DictCursor,
                 connect_timeout=8,read_timeout=30,write_timeout=30,**connection_options)
             with db.cursor() as cur:
@@ -612,15 +675,18 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
                     not {'STRICT_ALL_TABLES','NO_AUTO_VALUE_ON_ZERO'}.issubset(set(session['mode'].split(','))):
                     raise Stop('DATABASE_SESSION_GUARDS_MISSING')
                 server_uuid=session.get('server_uuid')
-                if not isinstance(server_uuid,str) or not re.fullmatch(
-                    r'[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}',server_uuid):
+                if not isinstance(server_uuid,str) or SERVER_UUID.fullmatch(server_uuid) is None:
                     raise Stop('TARGET_SERVER_IDENTITY_UNAVAILABLE')
+                if route['expected_server_uuid'] is not None and \
+                        server_uuid.lower()!=route['expected_server_uuid']:
+                    raise Stop('TARGET_SERVER_IDENTITY_DIFFERS_FROM_PROFILE')
                 identity={'schema':target_schema,'server_uuid':server_uuid.lower()}
                 if schema in target_identity and target_identity[schema]!=identity:
                     raise Stop('TARGET_SERVER_IDENTITY_CHANGED')
                 target_identity[schema]=identity
                 cur.execute('SELECT GET_LOCK(%s,0) AS locked',(lock_name,))
                 if cur.fetchone()['locked']!=1:raise Stop('CONCURRENT_MIGRATION_LOCKED')
+                lock_acquired=True
                 # Open the approved target in an explicit transaction before
                 # trusting metadata. Its MDL blocks concurrent ALTER/trigger DDL
                 # until COMMIT/ROLLBACK, including on an empty target table.
@@ -728,7 +794,8 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
         finally:
             if db is not None:
                 try:
-                    with db.cursor() as cur:cur.execute('SELECT RELEASE_LOCK(%s)',(lock_name,))
+                    if lock_acquired:
+                        with db.cursor() as cur:cur.execute('SELECT RELEASE_LOCK(%s)',(lock_name,))
                 finally:db.close()
     remaining={name:count-verified_conflicts.get(name,0) for name,count in authority_index.items()}
     selected_remaining=sum(remaining.get(name,0) for name in selection['selected_tables'])

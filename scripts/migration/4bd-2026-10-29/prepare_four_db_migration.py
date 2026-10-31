@@ -501,6 +501,7 @@ def preparation_source_pins():
                     '../../../00-control/01-governanca/EXEC-MIGRACIO-EQUIVALENCIA-TEMPORAL-CONCILIACIO-2026-10-30-29.md',
                     '../../../00-control/01-governanca/EXEC-MIGRACIO-POSTFLIGHT-OFFLINE-UNIFICAT-2026-10-31-30.md',
                     '../../../00-control/01-governanca/EXEC-MIGRACIO-TANCAMENT-PREPARACIO-I-LEDGER-WEB-2026-10-31-31.md',
+                    '../../../00-control/01-governanca/EXEC-MIGRACIO-COBERTURA-DESTINS-I-CONNEXIONS-2026-10-31-32.md',
                     *('../../../'+name for name in baseline_data.CONTRACTS
                       if (REPO/name).resolve() not in {path.resolve() for path in tracked}),
                     *(str(path.relative_to(HERE)) for path in sorted((HERE/'audit_components').glob('*.json'))))
@@ -603,6 +604,9 @@ def source_preflight(inputs, scope='all', *, uc011_owner_checkout=None, uc011_ow
 def source_preflight_summary(context, scope):
     """Public CLI output contains fixed codes/counts, never input paths or data."""
     reviews=[]
+    coverage=context['classification'].get('target_table_coverage')
+    if coverage and not coverage['complete_target_disposition']:
+        reviews.append('TARGET_TABLE_POPULATION_POLICY_REVIEW_REQUIRED')
     if context['classification'].get('review_codes'):reviews.append('TABLE_MODEL_REVIEW_REQUIRED')
     if context['handoff_proof'].get('review_codes'):reviews.append('HANDOFF_SCHEMA_REVIEW_REQUIRED')
     baseline=context['baseline_review'];owner=context['owner_contract']
@@ -613,6 +617,7 @@ def source_preflight_summary(context, scope):
             'scope':scope,'source_count':len(context['hashes']),
             'physical_table_count':sum(item['table_count'] for item in context['schemas'].values()),
             'runtime_pin_count':len(context['implementation']),'contract_pin_count':len(context['contracts']),
+            'target_table_coverage_counts':None if coverage is None else coverage['counts'],
             'review_codes':reviews,'private_output_created':False,'row_deltas_generated':False,
             'no_sql_executed':True,'no_connections_made':True,'owner_code_invoked':False,
             'application_allowed':False,'full_package_certified_complete':False}
@@ -904,6 +909,34 @@ def publish_preparation_report(output, summary, guard, *, publication_profile='p
         os.close(directory_fd)
 
 
+def capture_target_coverage(generated, classification, output):
+    """Bind the existing planner's complete metadata inventory and count SQL.
+
+    These are reviewed preparation artifacts. Never infer population or an
+    empty-state policy from the catalogue, and never execute the emitted SQL.
+    """
+    coverage=classification.get('target_table_coverage')
+    if not isinstance(coverage,dict) or coverage.get('format')!='PRISMA_TARGET_TABLE_COVERAGE_V1' or \
+            coverage.get('complete_target_inventory') is not True or \
+            any(coverage.get(key) is not False for key in
+                ('all_data_migrated','row_counts_collected','application_allowed')):
+        raise commercial.Stop('TARGET_TABLE_COVERAGE_CONTRACT_REQUIRED')
+    schemas=sorted(coverage['counts']['by_schema'])
+    if not schemas or not set(schemas).issubset(POSTFLIGHT_TARGETS):
+        raise commercial.Stop('TARGET_TABLE_COVERAGE_SCHEMA_OUT_OF_SCOPE')
+    rendered={schema:table_plan.render_target_counts_sql(classification,schema) for schema in schemas}
+    private_io.directory(output/'target_coverage');generated.directory('target_coverage')
+    name='target_coverage/target_table_coverage.json'
+    private_io.write(output/name,json.dumps(coverage,indent=2,ensure_ascii=False)+'\n')
+    generated.json(name,coverage)
+    for schema,sql in rendered.items():
+        name='target_coverage/'+schema+'_exact_counts_readonly.sql'
+        private_io.write(output/name,sql)
+        raw=sql.encode('utf8');generated.file(name,hashlib.sha256(raw).hexdigest(),len(raw))
+    generated.verify()
+    return coverage
+
+
 def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*,
             uc011_owner_checkout=None,uc011_owner_ref=None):
     if zero_date_policy not in ('review','preserve-legacy'):raise commercial.Stop('UNAPPROVED_ZERO_DATE_POLICY')
@@ -918,6 +951,7 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
     generated=GeneratedOutputBinding(output);generated.directory('deltas')
     private_io.write(output/'table_migration_plan.json',json.dumps(classification,indent=2,ensure_ascii=False)+'\n')
     generated.json('table_migration_plan.json',classification)
+    target_coverage=capture_target_coverage(generated,classification,output)
     reports={}
     if baseline_review is not None:
         reports['registered_baseline_data']=baseline_review
@@ -1000,6 +1034,10 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
         'batch_manifest_sha256':generated.files['batches/manifest.json']['sha256'],
         'generated_artifacts':generated.report(),
         'table_classification_counts':classification['counts'],
+        'target_table_coverage_counts':target_coverage['counts'],
+        'complete_target_inventory':target_coverage['complete_target_inventory'],
+        'complete_target_population_policy_coverage':target_coverage['complete_target_disposition'],
+        'all_target_data_migrated':False,
         'classification_before_row_preparation':True,
         'full_package_certified_complete':False,
         'scope_exclusions':['gestio.intranet'],

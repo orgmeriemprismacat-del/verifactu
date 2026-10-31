@@ -1,0 +1,145 @@
+{
+  "format": "PRISMA_C32_TARGET_COVERAGE_AND_ROUTING_PROOF_V1",
+  "parent_commit": "58bd18dd14bda8e295ec7baa065940a30b0f3cf9",
+  "status": "PREPARATION_EXTENDED_AND_OFFLINE_QUALIFIED_DATA_REVIEW_REQUIRED",
+  "source_tables": 95,
+  "source_fields": 903,
+  "target_table_inventory": {
+    "target_tables_expected": 301,
+    "target_tables_represented": 301,
+    "coverage_known": 131,
+    "owner_data_review_required": 170,
+    "by_schema": {
+      "gestio_dev": {
+        "target_tables": 15,
+        "coverage_known": 14,
+        "owner_data_review_required": 1
+      },
+      "intra_dev": {
+        "target_tables": 27,
+        "coverage_known": 27,
+        "owner_data_review_required": 0
+      },
+      "sif_dev": {
+        "target_tables": 169,
+        "coverage_known": 20,
+        "owner_data_review_required": 149
+      },
+      "web_dev": {
+        "target_tables": 90,
+        "coverage_known": 70,
+        "owner_data_review_required": 20
+      }
+    }
+  },
+  "individual_owner_review_annotations": {
+    "targets": 170,
+    "verified_code_references": 584,
+    "role_or_preservation_route_identified": 166,
+    "owner_role_unresolved": 4,
+    "approved_population_policies": false
+  },
+  "pure_tests": {
+    "methods": 352,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "compiled_python_sources": 111,
+    "pins_unchanged": true,
+    "log_sha256": "d3c45a1dc0ae240ef03431893c0754ac55609fe29888e3f94aa1cb50cafdb609"
+  },
+  "SIF_source_tests": {
+    "methods": 107,
+    "pins": 466,
+    "pins_unchanged": true,
+    "profile": "current90-c32",
+    "canonical_SQL_files": 148,
+    "log_sha256": "7c92b3ed728e993718714dde930dc23680cbba80d496f923b64948661cd742a2",
+    "new_functional_authority": false
+  },
+  "actual_offline_preparation": {
+    "exit_code": 0,
+    "seconds": 420.536,
+    "generated_files": 787,
+    "generated_directories": 57,
+    "batches": {
+      "batches": 60,
+      "rows": 3075,
+      "targets": 37
+    },
+    "runtime_pins": 57,
+    "contract_pins": 45,
+    "inputs_unchanged": true
+  },
+  "actual_offline_postflight": {
+    "exit_code": 2,
+    "status": "POSTFLIGHT_PREPARED_REVIEW_REQUIRED",
+    "seconds": 180.073,
+    "generated_files": 40,
+    "copy_totals": {
+      "source_rows": 497727,
+      "destination_rows": 494652,
+      "matching_rows": 493676,
+      "missing_rows": 3075,
+      "divergent_rows": 976,
+      "source_column_review_rows": 0,
+      "policy_review_rows": 0,
+      "unclassified_review_rows": 0,
+      "target_only_rows": 0
+    },
+    "administrative_totals": {
+      "matching_rows": 64376,
+      "divergent_rows": 31,
+      "missing_rows": 65,
+      "target_only_rows": 0,
+      "ambiguous_key_groups": 0,
+      "ambiguous_source_rows": 0,
+      "ambiguous_target_rows": 0,
+      "rows_with_only_decimal_equal_literal_differences": 0,
+      "rows_with_other_literal_differences_review": 31,
+      "source_rows": 64472,
+      "destination_rows": 64407,
+      "source_null_pk_rows": 0,
+      "target_null_pk_rows": 0,
+      "source_distinct_nonnull_raw_keys": 64472,
+      "target_distinct_nonnull_raw_keys": 64407,
+      "source_duplicate_key_groups": 0,
+      "target_duplicate_key_groups": 0,
+      "source_duplicate_extra_rows": 0,
+      "target_duplicate_extra_rows": 0
+    },
+    "references_have_anomalies": true,
+    "RBAC_status": "RBAC_STRICT_ANALYSIS_PREPARED_REVIEW_REQUIRED",
+    "temporal_references": "NOT_ASSESSED_EXPLICIT_AS_OF_REQUIRED",
+    "inputs_unchanged": true
+  },
+  "independent_generated_artifact_verification": {
+    "files": 827,
+    "all_paths_sizes_sha256_modes_and_links_checked": true,
+    "published_coverage_and_four_count_SQL_byte_identical_to_private_preparation": true,
+    "batch_payloads_eight_UC011_data_artifacts_four_identity_CSV_unchanged_from_C30": true,
+    "UC011_report_changes_existing_code_provenance_only": true,
+    "preparation_accepted_and_postflight_rejected_by_actual_WEB_finalizer": true
+  },
+  "new_count_SQL": {
+    "WEB": 90,
+    "GESTIO": 15,
+    "INTRA": 27,
+    "SIF": 169,
+    "SELECT_only_grammar_checked": true,
+    "executed": false
+  },
+  "real_multi_host_MySQL_qualification": false,
+  "historical_exports_are_not_fresh_hosting_exports": true,
+  "physical_FK_orphan_counts": null,
+  "RBAC_permissions_reviewed": false,
+  "historical_reconciliation_complete": false,
+  "all_target_data_migrated": false,
+  "full_DEV_application_ready": false,
+  "SIF_above14_lab_only": true,
+  "SQL_executed_on_real_databases": false,
+  "owner_importer_executed": false,
+  "new_fiscal_records_charges_or_hashes": false,
+  "manual_ledger_edits": false,
+  "activation_deployment_or_merge": false
+}
