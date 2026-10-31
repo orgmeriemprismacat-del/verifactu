@@ -1,0 +1,85 @@
+{
+  "format": "PRISMA_MIGRATION_OPERATOR_INPUTS_TEMPLATE_V1",
+  "documentation_only_not_loaded_by_migration_tools": true,
+  "contains_real_secrets": false,
+  "checkout_full_commit_sha": "",
+  "prepared_package": {
+    "private_directory": "",
+    "externally_reviewed_preparation_report_sha256": ""
+  },
+  "minimum_inputs": {
+    "original_dumps_location_private": "",
+    "selected_UC011_owner_checkout_private": "",
+    "selected_UC011_owner_ref": "126b54e3f1051af3ef550e44be46d2d2eb60da3c"
+  },
+  "runtime": {
+    "python_minimum": "3.11",
+    "dependency_file": "scripts/migration/4bd-2026-10-29/requirements.txt",
+    "qualified_PyMySQL_distribution": "1.1.2",
+    "database_family": "MySQL 8",
+    "SIF_php_cli_and_extensions": [
+      "pdo_mysql",
+      "mbstring"
+    ],
+    "full_reviewed_checkout_required": true,
+    "PHP_reference_workflow": ".github/workflows/sif-checks.yml"
+  },
+  "nonfiscal_batch_profiles": {
+    "WEB": {
+      "logical_schema": "web_dev",
+      "environment_variables_to_configure_privately": {
+        "PRISMA_MIGRATION_WEB_DB_HOST": "",
+        "PRISMA_MIGRATION_WEB_DB_PORT": "3306",
+        "PRISMA_MIGRATION_WEB_DB_USER": "",
+        "PRISMA_MIGRATION_WEB_DB_PASSWORD": "",
+        "PRISMA_MIGRATION_WEB_DB_SERVER_UUID": ""
+      }
+    },
+    "GESTIO": {
+      "logical_schema": "gestio_dev",
+      "environment_variables_to_configure_privately": {
+        "PRISMA_MIGRATION_GESTIO_DB_HOST": "",
+        "PRISMA_MIGRATION_GESTIO_DB_PORT": "3306",
+        "PRISMA_MIGRATION_GESTIO_DB_USER": "",
+        "PRISMA_MIGRATION_GESTIO_DB_PASSWORD": "",
+        "PRISMA_MIGRATION_GESTIO_DB_SERVER_UUID": ""
+      }
+    },
+    "INTRA": {
+      "logical_schema": "intra_dev",
+      "environment_variables_to_configure_privately": {
+        "PRISMA_MIGRATION_INTRA_DB_HOST": "",
+        "PRISMA_MIGRATION_INTRA_DB_PORT": "3306",
+        "PRISMA_MIGRATION_INTRA_DB_USER": "",
+        "PRISMA_MIGRATION_INTRA_DB_PASSWORD": "",
+        "PRISMA_MIGRATION_INTRA_DB_SERVER_UUID": ""
+      }
+    }
+  },
+  "other_DDL_and_FK_executors": {
+    "configuration": "PRISMA_MIGRATION_DB_HOST/PORT/USER/PASSWORD",
+    "one_reviewed_endpoint_per_invocation": true,
+    "WEB_finalizer_global_and_WEB_profile_must_match": true
+  },
+  "SIF_configuration": {
+    "SIF_ENV": "development",
+    "SIF_DB_DSN": "",
+    "SIF_DB_USER": "",
+    "SIF_DB_PASSWORD": "",
+    "expected_server_uuid": "",
+    "canonical_MigrationRunner_required": true,
+    "prefix_above14_lab_only": true
+  },
+  "reviewed_operation_inputs": {
+    "fresh_target_exports_manifest_private": "",
+    "fresh_target_exports_manifest_expected_sha256": "",
+    "physical_schema_plans_private": [],
+    "writers_quiescence_evidence_private": "",
+    "data_conflict_decisions_private": "",
+    "RBAC_reviewed_postcopy_snapshot_private": "",
+    "UC011_material_review_private": ""
+  },
+  "permissions_are_not_granted_by_this_template": true,
+  "application_allowed": false,
+  "all_data_migrated": false
+}

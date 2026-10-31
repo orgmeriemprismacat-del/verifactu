@@ -1,6 +1,8 @@
 # VERI*FACTU / SIF PrisMa
 
-**Continuació 32 vigent (31/10):** [inventari de tots els destins i instruccions completes](documentacio/05-bases-de-dades/MIGRACIO-PROCEDIMENT-CONSOLIDAT-2026-10-29.md). El mateix planificador enumera 301 taules previstes; la cobertura de 95 fonts no acredita totes les dades de destí. El mateix runner de lots admet servidors diferents amb perfils complets per esquema i UUID esperat. Polítiques de població i revisions materials pendents explícites; cap migració real o activació.
+**Continuació 33 vigent (01/11):** [preparació, materials i verificació del paquet complet](documentacio/05-bases-de-dades/MIGRACIO-PROCEDIMENT-CONSOLIDAT-2026-10-29.md). El mateix preparador verifica un paquet generat o transferit amb SHA extern, pins i tots els artefactes; sense connexió ni aplicació. Plantilla documental sense secrets i funcions de destins aclarides. L’encàrrec actual és preparar; dades i aplicació real continuen separades.
+
+**Antecedent32 (31/10):** [inventari de tots els destins i instruccions completes](documentacio/05-bases-de-dades/MIGRACIO-PROCEDIMENT-CONSOLIDAT-2026-10-29.md). El mateix planificador enumera 301 taules previstes; la cobertura de 95 fonts no acredita totes les dades de destí. El mateix runner de lots admet servidors diferents amb perfils complets per esquema i UUID esperat. Polítiques de població i revisions materials pendents explícites; cap migració real o activació.
 
 **Antecedent31 (31/10):** [procediment únic, preparació tancada i gates](documentacio/05-bases-de-dades/MIGRACIO-PROCEDIMENT-CONSOLIDAT-2026-10-29.md). Contracte WEB de35 operacions i diagnòstic GESTIO de 13 actives/opcionals qualificats.95 fonts/903 camps,31 polítiques i20 regles amb mecanisme o exclusió explícita; revisions materials i aplicació separades. SIF>14 continua LAB-ONLY; cap SQL real a DEV/producció o merge.
 

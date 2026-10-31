@@ -1,9 +1,14 @@
 # Migració de quatre BDs: procediment vigent i límits d'aplicació
 
-**Entrada vigent C32 — 31/10/2026.** Aquesta és la guia única de preparació i
+**Entrada vigent C33 — 01/11/2026.** Aquesta és la guia única de preparació i
 d'aplicació controlada posterior de #1410 i la seva continuació #1441.
-Sota [EXEC32](../../00-control/01-governanca/EXEC-MIGRACIO-COBERTURA-DESTINS-I-CONNEXIONS-2026-10-31-32.md), els antecedents i les proves anteriors es conserven al final; els seus límits
+Sota [EXEC33](../../00-control/01-governanca/EXEC-MIGRACIO-VERIFICACIO-PAQUET-PREPARAT-2026-11-01-33.md), els antecedents i les proves anteriors es conserven al final; els seus límits
 històrics no substitueixen l'ordre actual d'aquesta secció.
+
+L'encàrrec vigent és preparar tot el necessari; la responsable ha deixat
+l'aplicació i l'accés real per més endavant. La preparació offline no requereix
+credencials dels servidors ni autorització d'aplicació. El mode `verify-package`
+comprova un paquet complet abans/després del seu trasllat, sense obrir BD.
 
 **Estat del conjunt:** preparació ampliada amb inventari de destins i connexions
 per esquema; dades en revisió i migració real no executada.
@@ -48,14 +53,21 @@ Els camps `row_counts=null` i `all_data_migrated=false` són deliberats fins
 a obtenir proves de dades després de l'aplicació.
 
 La [revisió individual dels170 destins pendents](diagnostics/migracio_comptes_destins_2026_10_31/target_population_review.json)
-aporta584 referències de codi i decisions, contrastades amb els fitxers actuals.
+aporta590 referències de codi i decisions, contrastades amb els fitxers actuals.
 Revisa81 taules SIF del baseline existent,68 taules SIF noves i21 casos
-WEB/GESTIO; identifica166 funcions o rutes de preservació. Això prepara
+WEB/GESTIO; identifica169 funcions o rutes de preservació. Això prepara
 instruccions concretes per al propietari; no aprova les polítiques de població
-ni converteix els170 casos en migradors absents. Queden quatre funcions
-propietàries sense acreditar del tot: `sif_dev.discount_evidence_hold`,
-`web_dev.estat`, `web_dev.usoc_enrollment_quote_revocation` i
-`web_dev.web_sif_resource_link`. Cap es resol omplint la taula per defecte.
+ni converteix els170 casos en migradors absents. La funció operativa actual
+de `web_dev.estat` continua sense acreditar; es preserva sense crear un segon
+mestre administratiu. Les funcions de holds, revocacions USOC i referències
+genèriques WEB→SIF queden aclarides, però no es presenta cap productor
+administratiu pendent com si ja estigués implementat o autoritzat.
+
+Els holds no poden allargar la retenció documental aprovada; les revocacions
+no es reconstrueixen de baixes o descomptes; `web_sif_resource_link` no es
+confón amb `WEB.fact_rels`. Es preserven els registres existents i no s'inventa
+història per omplir aquests destins. La classificació executable131/170 i els
+flags de revisió es conserven.
 
 El paquet privat emet `target_coverage/target_table_coverage.json` i els
 quatre `target_coverage/<schema>_exact_counts_readonly.sql`, vinculats al
@@ -166,6 +178,52 @@ python3 scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py \
 `preserve-legacy` és una política explícita de preservació; el default continua
 `review`. No corregir dates o executar imports per fer desaparèixer revisions.
 Les credencials només es configuren fora de Git per l'operador del pas futur.
+
+### Materials que cal conservar i lliurar
+
+| Material | Preparació i ubicació |
+| --- | --- |
+| Codi executable | Checkout complet del commit revisat, amb els directoris canònics i dependències; els57 pins del preparador no són un paquet PHP autònom. |
+| Originals | Els sis dumps aprovats fora del repositori, sense modificar-los o substituir-los pels exports nous. |
+| Paquet privat | Directori generat sencer: report, matriu, deltes, lots, revisió de conflictes, diagnòstics i handoffs. No publicar-lo al GitHub o al DocumentRoot. |
+| Empremta externa | SHA-256 del `preparation_report.json` d'origen revisat, conservada separadament del paquet transferit. |
+| Prerequisits locals | Python3.11+; per a fases futures amb BD, la dependència pinada a [requirements.txt](../../scripts/migration/4bd-2026-10-29/requirements.txt). SIF requereix el PHP CLI i extensions del checkout revisat, incloent `pdo_mysql`; els consumidors UC011 tenen prerequisits propis. |
+| Entrades de l'operació futura | [Plantilla sense secrets](../../scripts/migration/4bd-2026-10-29/operator_inputs.example.json): paths privats, commit, empremtes, perfils i evidències pendents. És una checklist documental; els executors no carreguen aquest JSON. |
+
+El paquet conté dades personals. Si s'arxiva o es transfereix, conservar noms,
+bytes i permisos privats:0700 als directoris i0600 als fitxers; cap enllaç
+simbòlic o dur. No transferir-lo a carpetes públiques. Una nova ubicació no
+hereta les identitats físiques del directori anterior: s'ha de verificar.
+
+### Verificar el paquet complet sense accedir a cap BD
+
+Des del checkout revisat, amb el SHA d'origen acreditat independentment:
+
+```sh
+python3 scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py \
+  --mode verify-package --prepared-dir /privat/paquet-nou \
+  --expected-report-sha256 '<SHA_EXTERN_REVISAT_DEL_REPORT_ORIGEN>'
+```
+
+Repetir la mateixa ordre sobre el directori de destí després de transferir-lo.
+No calcular l'argument a partir d'un report de destí desconegut i donar-lo
+automàticament per revisat: això eliminaria l'ancoratge extern.
+
+El mode no necessita `--source-dir`, credencials, MySQL o PHP, no crea fitxers
+i no aplica deltes. Reutilitza els pins actuals i `GeneratedOutputBinding`
+per comprovar tots els artefactes, directoris, noms i bytes; comprova també
+el report i el manifest. Rebutja un paquet de postflight, un marcador pendent,
+JSON ambigu, elements absents o inesperats, permisos insegurs i codi divergent.
+Exit0 significa integritat del paquet respecte de l'empremta i el codi revisats;
+exit2 bloqueja l'ús d'aquell paquet. Cap resultat concedeix autorització ni
+declara dades migrades al servidor.
+
+Aquesta comprovació és per a un paquet **pristí, abans d'executar lots**.
+Els journals creats després per dry-run/apply/verify són elements nous i el
+verificador estricte els rebutja. No esborrar-los per aconseguir un resultat
+positiu: conservar l'original verificat i usar el mateix journal de treball
+amb les comprovacions del runner per a execució i represa. La verificació
+offline no substitueix el dry-run viu ni el postflight posterior.
 
 ### Credencials, servidors i custòdia dels resultats
 
@@ -584,7 +642,20 @@ separats. Un canvi del publicador/AtomicPublisher requereix el seu contracte
 complet i proves, no adopció del HEAD per nom. UC090, regals, consentiments,
 permisos i responsables conserven els seus propietaris i gates.
 
-## Qualificació dels canvis actuals i antecedent C31
+## Qualificació C33 i antecedents
+
+Passen388 proves locals, incloses36 proves noves del verificador de paquets,
+i115 comprovacions de fonts SIF amb469 pins estables. Es compilen113 fonts
+Python a la passada local. El control estàtic passa amb53 fonts revisades,
+148 SQL SIF i35 operacions WEB; els recomptes antics146/34 s'han corregit.
+Les ordres noves de verificació no obren connexions ni creen fitxers.
+La preparació actual acaba amb exit0 en400,722s i787 artefactes vinculats;
+el postflight acaba amb exit2 de revisió vàlida en170,752s. La nova CLI
+verifica els787 artefactes en2,159s i2,525s a les dues ubicacions privades
+assajades. Els [rebuts i límits C33](../05-proves-i-evidencies/MIGRACIO-VERIFICACIO-PAQUET-PREPARAT-PROVES-2026-11-01.md)
+distingeixen el trasllat assajat, la còpia sintètica i les dades pendents.
+
+### Resultats C32, conservats amb els seus inputs
 
 Passen352 proves locals, incloses14 proves d'encaminament amb tres connexions
 simulades,15 de cobertura de destins i cinc de vinculació dels artefactes.

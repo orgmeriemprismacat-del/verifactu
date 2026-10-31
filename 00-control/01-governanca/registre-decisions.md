@@ -3978,3 +3978,13 @@ Recompte exacte SELECT-only, perfils complets amb UUID i mateixa represa;
 cap buit o contingut històric inferit. Revisions materials i propietaris
 conservats; mateix MigrationRunner, ledger i148 SQL. Cap SQL real, activació,
 writer fiscal, grant/seed, ampliació de DROP, desplegament o merge.
+
+## 2026-11-01 · EXEC-MIGRACIO-VERIFICACIO-PAQUET-PREPARAT-2026-11-01-33
+
+[Preparació completa i verificació offline del paquet existent](EXEC-MIGRACIO-VERIFICACIO-PAQUET-PREPARAT-2026-11-01-33.md).
+La responsable deixa l'aplicació real per més endavant i demana preparar tot
+el necessari. El mateix preparador incorpora verify-package amb SHA extern,
+GeneratedOutputBinding i pins existents; cap connexió ni executor alternatiu.
+Trasllat i integritat del paquet no certifiquen dades migrades o autorització.
+Es conserven revisions materials, UC011, permisos i prefix SIF>14 de laboratori.
+Cap SQL a DEV/producció, síntesi històrica/fiscal, activació, desplegament o merge.

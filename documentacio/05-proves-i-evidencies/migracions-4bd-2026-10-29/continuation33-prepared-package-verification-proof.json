@@ -1,0 +1,181 @@
+{
+  "format": "PRISMA_C33_PREPARED_PACKAGE_VERIFICATION_PROOF_V1",
+  "parent_commit": "40a43b751c68c5d182147dbae1f797697f8e3091",
+  "status": "PREPARATION_PACKAGE_QUALIFIED_OFFLINE_NOT_APPLIED",
+  "scope": "PREPARATION_ONLY_APPLICATION_DEFERRED_BY_USER",
+  "tests": {
+    "pure_methods": 388,
+    "pure_failures": 0,
+    "pure_errors": 0,
+    "pure_skips": 0,
+    "new_verifier_tests": 36,
+    "Python_sources_compiled": 113,
+    "pure_pins_stable": true,
+    "SIF_source_methods": 115,
+    "SIF_source_pins": 469,
+    "SIF_pins_stable": true,
+    "SIF_profile": "current90-c33",
+    "canonical_SIF_SQL": 148
+  },
+  "static_gate": {
+    "exit_code": 0,
+    "Python_sources_checked": 53,
+    "old_146_and34_expectations_corrected_to148and35": true,
+    "workflow_parse": "PASS_PYYAML_PARSE",
+    "GitHub_CI_run_claimed": false
+  },
+  "actual_offline_preparation": {
+    "exit_code": 0,
+    "seconds": 400.722,
+    "generated_files": 787,
+    "generated_directories": 57,
+    "batches": {
+      "batches": 60,
+      "rows": 3075,
+      "targets": 37
+    },
+    "runtime_pins": 57,
+    "contract_pins": 46,
+    "pins_and_inputs_stable": true
+  },
+  "actual_offline_postflight": {
+    "exit_code": 2,
+    "status": "POSTFLIGHT_PREPARED_REVIEW_REQUIRED",
+    "seconds": 170.752,
+    "generated_files": 40,
+    "copy_totals": {
+      "source_rows": 497727,
+      "destination_rows": 494652,
+      "matching_rows": 493676,
+      "missing_rows": 3075,
+      "divergent_rows": 976,
+      "source_column_review_rows": 0,
+      "policy_review_rows": 0,
+      "unclassified_review_rows": 0,
+      "target_only_rows": 0
+    },
+    "administrative_totals": {
+      "matching_rows": 64376,
+      "divergent_rows": 31,
+      "missing_rows": 65,
+      "target_only_rows": 0,
+      "ambiguous_key_groups": 0,
+      "ambiguous_source_rows": 0,
+      "ambiguous_target_rows": 0,
+      "rows_with_only_decimal_equal_literal_differences": 0,
+      "rows_with_other_literal_differences_review": 31,
+      "source_rows": 64472,
+      "destination_rows": 64407,
+      "source_null_pk_rows": 0,
+      "target_null_pk_rows": 0,
+      "source_distinct_nonnull_raw_keys": 64472,
+      "target_distinct_nonnull_raw_keys": 64407,
+      "source_duplicate_key_groups": 0,
+      "target_duplicate_key_groups": 0,
+      "source_duplicate_extra_rows": 0,
+      "target_duplicate_extra_rows": 0
+    },
+    "RBAC": "RBAC_STRICT_ANALYSIS_PREPARED_REVIEW_REQUIRED",
+    "temporal_references": "NOT_ASSESSED_EXPLICIT_AS_OF_REQUIRED",
+    "actual_reference_anomalies": true
+  },
+  "actual_new_verifier_on_real_prepared_artifacts": {
+    "runs": [
+      {
+        "location_label": "ORIGINAL_PREPARED_LOCATION",
+        "actual_exit_code": 0,
+        "seconds": 2.159,
+        "output": {
+          "ok": true,
+          "status": "PREPARED_PACKAGE_VERIFIED_NOT_APPLIED",
+          "scope": "all",
+          "verified_files": 787,
+          "verified_directories": 57,
+          "batches": 60,
+          "rows": 3075,
+          "targets": 37,
+          "external_report_anchor_verified": true,
+          "current_runtime_pin_count": 57,
+          "current_contract_pin_count": 46,
+          "web_package_binding_checked": true,
+          "no_connections_made": true,
+          "no_files_written": true,
+          "owner_code_invoked": false,
+          "application_allowed": false,
+          "all_data_migrated": false,
+          "runtime_readiness_certified": false,
+          "full_package_certified_complete": false
+        }
+      },
+      {
+        "location_label": "RENAMED_PRIVATE_LOCATION_SAME_FILESYSTEM",
+        "actual_exit_code": 0,
+        "seconds": 2.525,
+        "output": {
+          "ok": true,
+          "status": "PREPARED_PACKAGE_VERIFIED_NOT_APPLIED",
+          "scope": "all",
+          "verified_files": 787,
+          "verified_directories": 57,
+          "batches": 60,
+          "rows": 3075,
+          "targets": 37,
+          "external_report_anchor_verified": true,
+          "current_runtime_pin_count": 57,
+          "current_contract_pin_count": 46,
+          "web_package_binding_checked": true,
+          "no_connections_made": true,
+          "no_files_written": true,
+          "owner_code_invoked": false,
+          "application_allowed": false,
+          "all_data_migrated": false,
+          "runtime_readiness_certified": false,
+          "full_package_certified_complete": false
+        }
+      }
+    ],
+    "both_exit_zero": true,
+    "relocation_kind": "DIRECTORY_RENAME_ON_SAME_FILESYSTEM_NOT_CROSS_SERVER_TRANSFER",
+    "original_location_restored": true,
+    "fresh_inode_copy_covered_in_synthetic_tests": true,
+    "bytes_not_changed": true,
+    "no_files_created_or_DB_connections": true
+  },
+  "actual_old_code_package_negative": {
+    "exit_code": 2,
+    "correctly_rejected": true,
+    "old_report_intact": true
+  },
+  "independent_artifact_verification": {
+    "files": 827,
+    "all_paths_bytes_modes_and_links_checked": true,
+    "same57runtime46contracts_current": true,
+    "batch_bytes_eight_UC011_data_artifacts_four_identity_CSV_preserved": true,
+    "WEB_preparation_binding_accepts_current_and_rejects_postflight": true
+  },
+  "role_annotations": {
+    "tables_reviewed": 170,
+    "code_references_checked": 590,
+    "functions_or_preservation_routes_identified": 169,
+    "informational_role_unresolved": 1,
+    "population_policy_approval_granted": false,
+    "executable_known_policy_count": 131,
+    "executable_owner_review_count": 170
+  },
+  "source_tables": 95,
+  "source_fields": 903,
+  "planned_targets": 301,
+  "template_is_documentation_only_and_has_no_credentials": true,
+  "material_decisions_and_future_application_separate": true,
+  "owner_importer_executed": false,
+  "physical_FK_counts": null,
+  "new_real_MySQL_qualification": false,
+  "historical_exports_are_not_fresh_hosting_exports": true,
+  "all_data_migrated": false,
+  "full_DEV_application_ready": false,
+  "SIF_above14_lab_only": true,
+  "SQL_executed_on_DEV_or_production": false,
+  "ledger_manually_changed": false,
+  "new_fiscal_records_charges_or_hashes": false,
+  "activation_deployment_or_merge": false
+}

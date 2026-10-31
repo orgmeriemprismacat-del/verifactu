@@ -502,6 +502,7 @@ def preparation_source_pins():
                     '../../../00-control/01-governanca/EXEC-MIGRACIO-POSTFLIGHT-OFFLINE-UNIFICAT-2026-10-31-30.md',
                     '../../../00-control/01-governanca/EXEC-MIGRACIO-TANCAMENT-PREPARACIO-I-LEDGER-WEB-2026-10-31-31.md',
                     '../../../00-control/01-governanca/EXEC-MIGRACIO-COBERTURA-DESTINS-I-CONNEXIONS-2026-10-31-32.md',
+                    '../../../00-control/01-governanca/EXEC-MIGRACIO-VERIFICACIO-PAQUET-PREPARAT-2026-11-01-33.md',
                     *('../../../'+name for name in baseline_data.CONTRACTS
                       if (REPO/name).resolve() not in {path.resolve() for path in tracked}),
                     *(str(path.relative_to(HERE)) for path in sorted((HERE/'audit_components').glob('*.json'))))
@@ -1397,13 +1398,181 @@ def postflight(originals,current_targets,expected_current_sha256,out_private,
     return report
 
 
-def main():
+def verify_prepared_package(prepared_dir, expected_report_sha256):
+    """Verify a pristine transferred preparation using its external report hash.
+
+    Reuse the generation-time artifact binder and batch readers. This reads no
+    original dumps, opens no DB, emits no files and grants no application or
+    historical-data authority. Journals created by later execution are not part
+    of this pristine package; the existing batch verifier owns that phase.
+    """
+    try:
+        return _verify_prepared_package(prepared_dir,expected_report_sha256)
+    except Exception:
+        # Underlying filesystem/parser exceptions may contain private paths or
+        # row content. The public API and CLI expose a fixed error only.
+        raise commercial.Stop('PREPARED_PACKAGE_VERIFICATION_BLOCKED') from None
+
+
+def _verify_prepared_package(prepared_dir, expected_report_sha256):
+    if not isinstance(expected_report_sha256,str) or batches.HEX.fullmatch(expected_report_sha256) is None:
+        raise commercial.Stop('PREPARED_PACKAGE_EXTERNAL_REPORT_HASH_REQUIRED')
+    raw_root=Path(prepared_dir).absolute()
+    student_history._identity(raw_root,directory=True)
+    root=private_io.outside(raw_root)
+    if stat.S_IMODE(root.stat().st_mode)!=0o700:
+        raise commercial.Stop('PREPARED_PACKAGE_PRIVATE_DIRECTORY_REQUIRED')
+    pending,marker=PUBLICATION_PROFILES['preparation']
+    def no_pending():
+        if os.path.lexists(root/pending):
+            raise commercial.Stop('PREPARED_PACKAGE_PENDING_PUBLICATION')
+    no_pending()
+    report_path=root/marker
+    info=report_path.lstat()
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink!=1 or \
+            stat.S_IMODE(info.st_mode)!=0o600 or info.st_size>16*1024*1024:
+        raise commercial.Stop('PREPARED_PACKAGE_PRIVATE_REPORT_REQUIRED')
+    binding=GeneratedOutputBinding(root)
+    digest,_,report_identity,raw=binding._inspect(marker,retain=True)
+    if digest!=expected_report_sha256:
+        raise commercial.Stop('PREPARED_PACKAGE_EXTERNAL_REPORT_HASH_DIFFERS')
+    def unique(pairs):
+        result={}
+        for key,value in pairs:
+            if key in result:raise commercial.Stop('PREPARED_PACKAGE_DUPLICATE_JSON_KEY')
+            result[key]=value
+        return result
+    report=json.loads(raw,object_pairs_hook=unique)
+    if not isinstance(report,dict) or report.get('format')!='PRISMA_FOUR_DB_PREPARATION_V1' or \
+            report.get('scope') not in ('all','intra') or \
+            report.get('application_allowed') is not False or \
+            report.get('no_connections_made') is not True or \
+            report.get('full_package_certified_complete') is not False:
+        raise commercial.Stop('PREPARED_PACKAGE_PREPARATION_REPORT_REQUIRED')
+    pins=preparation_source_pins()
+    if (report.get('implementation_sha256'),report.get('contract_sha256'))!=pins:
+        raise commercial.Stop('PREPARED_PACKAGE_CURRENT_SOURCE_PINS_DIFFER')
+    source_pins=json.loads((HERE/'source_snapshots_2026_10_29.json').read_text())['sources']
+    required=set(source_pins) if report['scope']=='all' else {'intranet_original','intra_dev'}
+    origins=report.get('source_sha256')
+    if not isinstance(origins,dict) or set(origins)!=required or any(
+            origins[name] not in {item['sha256'] for item in
+                (source_pins[name],*source_pins[name].get('accepted_alternatives',[]))}
+            for name in required):
+        raise commercial.Stop('PREPARED_PACKAGE_ORIGINAL_SOURCE_PINS_DIFFER')
+    declared=report.get('generated_artifacts')
+    if not isinstance(declared,dict) or set(declared)!={'files','directories','scope','application_allowed'} or \
+            declared['scope']!='ALL_GENERATED_OUTPUTS_EXCLUDING_THIS_FINAL_REPORT' or \
+            declared['application_allowed'] is not False or \
+            not isinstance(declared['files'],dict) or not declared['files'] or \
+            not isinstance(declared['directories'],list):
+        raise commercial.Stop('PREPARED_PACKAGE_ARTIFACT_INVENTORY_REQUIRED')
+    def relative_name(name):
+        path=binding._path(name)
+        if not name or Path(name).as_posix()!=name or name in PUBLICATION_PROFILES['preparation']:
+            raise commercial.Stop('PREPARED_PACKAGE_NONCANONICAL_PATH')
+        return path
+    directories=declared['directories']
+    if any(not isinstance(name,str) for name in directories) or len(directories)!=len(set(directories)):
+        raise commercial.Stop('PREPARED_PACKAGE_DUPLICATED_DIRECTORY')
+    for name in sorted(directories,key=lambda value:(value.count('/'),value)):
+        path=relative_name(name)
+        if stat.S_IMODE(path.lstat().st_mode)!=0o700:
+            raise commercial.Stop('PREPARED_PACKAGE_PRIVATE_DIRECTORY_REQUIRED')
+        binding.directory(name)
+    for name,item in sorted(declared['files'].items()):
+        path=relative_name(name)
+        if not isinstance(item,dict) or set(item)!={'sha256','bytes'} or \
+                type(item['bytes']) is not int or item['bytes']<0 or \
+                stat.S_IMODE(path.lstat().st_mode)!=0o600:
+            raise commercial.Stop('PREPARED_PACKAGE_PRIVATE_ARTIFACT_REQUIRED')
+        binding.file(name,item['sha256'],item['bytes'])
+    if binding.report()!=declared:
+        raise commercial.Stop('PREPARED_PACKAGE_DIRECTORY_INVENTORY_DIFFERS')
+    binding.verify(publication=True)
+    manifest_name='batches/manifest.json'
+    if manifest_name not in declared['files']:
+        raise commercial.Stop('PREPARED_PACKAGE_BATCH_MANIFEST_REQUIRED')
+    manifest_raw=binding.read(manifest_name)
+    manifest=json.loads(manifest_raw,object_pairs_hook=unique)
+    if not isinstance(manifest,dict) or manifest.get('format')!='PRISMA_NONFISCAL_RESUMABLE_BATCHES_V1' or \
+            manifest.get('status')!='PREPARED_NOT_EXECUTED' or \
+            manifest.get('uc011_data_migrated') is not False or \
+            manifest.get('no_implicit_permissions') is not True or \
+            batches.sha(manifest_raw)!=report.get('batch_manifest_sha256'):
+        raise commercial.Stop('PREPARED_PACKAGE_BATCH_MANIFEST_DIFFERS')
+    items=manifest.get('batches')
+    if not isinstance(items,list) or len(items)>10000:
+        raise commercial.Stop('PREPARED_PACKAGE_BATCH_INDEX_INVALID')
+    selected,selection=batches.select_batches(items,None)
+    mapping=batches.key_map(HERE)
+    for item in selected:
+        schema,table=item['schema'],item['table']
+        if type(item['id']) is not int or type(item['rows']) is not int or \
+                (schema,table) in batches.EXCLUDED or table not in mapping.get(schema,{}) or \
+                (report['scope']=='intra' and schema!='intra_dev') or \
+                item.get('kind')!=('REVIEW' if (schema,table) in batches.SENSITIVE else 'CORE'):
+            raise commercial.Stop('PREPARED_PACKAGE_BATCH_TARGET_OUT_OF_SCOPE')
+        name='batches/'+item['file']
+        relative_name(name)
+        if name not in declared['files'] or item.get('sha256')!=declared['files'][name]['sha256']:
+            raise commercial.Stop('PREPARED_PACKAGE_BATCH_BYTES_NOT_BOUND')
+        payload=binding.read(name).decode('utf8')
+        records=[json.loads(line,object_pairs_hook=unique) for line in payload.splitlines() if line.strip()]
+        if len(records)!=item['rows']:
+            raise commercial.Stop('PREPARED_PACKAGE_BATCH_ROW_COUNT_DIFFERS')
+        for row in records:
+            if not isinstance(row,dict) or set(row)!={'columns','pk','values'} or \
+                    not isinstance(row['columns'],list) or not isinstance(row['values'],list) or \
+                    len(row['columns'])!=len(row['values']) or len(row['columns'])!=len(set(row['columns'])) or \
+                    row['pk']!=mapping[schema][table] or not set(row['pk']).issubset(row['columns']):
+                raise commercial.Stop('PREPARED_PACKAGE_BATCH_RECORD_LAYOUT_DIFFERS')
+            for column in row['columns']:batches.safe_identifier(column)
+            if any(not isinstance(value,str) for value in row['values']) or any(
+                    row['values'][row['columns'].index(key)]=='NULL' for key in row['pk']):
+                raise commercial.Stop('PREPARED_PACKAGE_BATCH_SCALAR_LAYOUT_DIFFERS')
+    counts={'batches':len(items),'rows':selection['selected_row_count'],
+            'targets':len(selection['selected_tables'])}
+    reported_counts=report.get('nonfiscal_batches')
+    if not isinstance(reported_counts,dict) or set(reported_counts)!=set(counts) or \
+            any(type(value) is not int for value in reported_counts.values()) or reported_counts!=counts or \
+            type(manifest.get('total_rows')) is not int or manifest['total_rows']!=counts['rows']:
+        raise commercial.Stop('PREPARED_PACKAGE_BATCH_COUNTS_DIFFER')
+    web_binding_checked=False
+    if report['scope']=='all' and any(item['schema']=='web_dev' for item in items):
+        import finalize_web_data_migration as finalizer
+        finalizer.package_binding(root/'batches',report_path)
+        web_binding_checked=True
+    no_pending()
+    if preparation_source_pins()!=pins:
+        raise commercial.Stop('PREPARED_PACKAGE_SOURCE_CHANGED_DURING_VERIFICATION')
+    binding.verify(publication=True)
+    final_digest,_,final_identity,final_raw=binding._inspect(marker,retain=True)
+    if (final_digest,final_identity,final_raw)!=(digest,report_identity,raw) or \
+            stat.S_IMODE(report_path.stat().st_mode)!=0o600 or any(
+                stat.S_IMODE((root/name).stat().st_mode)!=0o700 for name in ('',*directories)):
+        raise commercial.Stop('PREPARED_PACKAGE_CHANGED_DURING_VERIFICATION')
+    no_pending()
+    return {'ok':True,'status':'PREPARED_PACKAGE_VERIFIED_NOT_APPLIED',
+        'scope':report['scope'],'verified_files':len(declared['files']),
+        'verified_directories':len(directories),'batches':counts['batches'],'rows':counts['rows'],
+        'targets':counts['targets'],'external_report_anchor_verified':True,
+        'current_runtime_pin_count':len(pins[0]),'current_contract_pin_count':len(pins[1]),
+        'web_package_binding_checked':web_binding_checked,
+        'no_connections_made':True,'no_files_written':True,'owner_code_invoked':False,
+        'application_allowed':False,'all_data_migrated':False,
+        'runtime_readiness_certified':False,'full_package_certified_complete':False}
+
+
+def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--source-dir',type=Path,required=True)
-    p.add_argument('--out-private',type=Path,required=True)
+    p.add_argument('--source-dir',type=Path)
+    p.add_argument('--out-private',type=Path)
     p.add_argument('--scope',choices=('all','intra'),default='all')
     p.add_argument('--batch-size',type=int,default=100)
-    p.add_argument('--mode',choices=('preflight','prepare','postflight'),default='prepare')
+    p.add_argument('--mode',choices=('preflight','prepare','postflight','verify-package'),default='prepare')
+    p.add_argument('--prepared-dir',type=Path)
+    p.add_argument('--expected-report-sha256')
     p.add_argument('--current-targets-manifest',type=Path)
     p.add_argument('--current-targets-manifest-sha256')
     p.add_argument('--intra-as-of',help='Explicit DATETIME literal; no current-time or timezone inference')
@@ -1411,8 +1580,18 @@ def main():
     p.add_argument('--uc011-owner-checkout',type=Path,
                    help='Reviewed PR #870 checkout for evidence files not yet in main; never executes owner code')
     p.add_argument('--uc011-owner-ref',help='Full reviewed owner commit SHA; unreviewed refs retain UNKNOWN capabilities')
-    a=p.parse_args()
+    cli=sys.argv[1:] if argv is None else list(argv)
+    a=p.parse_args(cli)
     try:
+        if a.mode=='verify-package':
+            allowed={'--mode','--prepared-dir','--expected-report-sha256'}
+            if any(token.startswith('--') and token.split('=',1)[0] not in allowed for token in cli) or \
+                    a.prepared_dir is None or a.expected_report_sha256 is None:
+                raise commercial.Stop('VERIFY_PACKAGE_REQUIRES_ONLY_PREPARED_INPUT_AND_EXTERNAL_HASH')
+            print(json.dumps(verify_prepared_package(a.prepared_dir,a.expected_report_sha256)));return 0
+        if a.source_dir is None or a.out_private is None or \
+                a.prepared_dir is not None or a.expected_report_sha256 is not None:
+            raise commercial.Stop('PREPARATION_SOURCE_OUTPUT_OR_MODE_ARGUMENTS_INVALID')
         if a.mode=='postflight' and (a.scope!='all' or a.current_targets_manifest is None or
                 a.current_targets_manifest_sha256 is None or a.uc011_owner_checkout is not None or
                 a.uc011_owner_ref is not None):
@@ -1447,7 +1626,8 @@ def main():
                           **report['nonfiscal_batches'],'full_package_certified_complete':False,
                           'ready_for_deployment':False}));return 0
     except Exception:
-        code=('POSTFLIGHT_BLOCKED_REVIEW_PRIVATE_INPUTS' if a.mode=='postflight' else
+        code=('PREPARED_PACKAGE_VERIFICATION_BLOCKED' if a.mode=='verify-package' else
+              'POSTFLIGHT_BLOCKED_REVIEW_PRIVATE_INPUTS' if a.mode=='postflight' else
               'PREPARATION_BLOCKED_REVIEW_PRIVATE_INPUTS')
         print(json.dumps({'ok':False,'code':code}),file=sys.stderr);return 2
 if __name__=='__main__':raise SystemExit(main())

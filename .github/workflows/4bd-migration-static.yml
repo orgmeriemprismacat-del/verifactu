@@ -40,6 +40,10 @@ jobs:
       - name: Offline preparation, fiscal boundary, provenance and existing bridge contracts
         run: |
           python3 scripts/migration/4bd-2026-10-29/test_preparation_pipeline.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_prepared_package_verification.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_target_table_coverage.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_target_coverage_artifacts.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_nonfiscal_schema_routing.py -v
           python3 scripts/migration/4bd-2026-10-29/test_existing_bridges.py -v
           python3 scripts/migration/4bd-2026-10-29/test_additive_web_schema.py Pure -v
           python3 scripts/migration/4bd-2026-10-29/test_temporal_migration.py TemporalComparison -v

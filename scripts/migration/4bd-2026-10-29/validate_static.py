@@ -57,6 +57,9 @@ python_files=[
  ROOT/"prepare_uc011_material_handoff.py",ROOT/"test_uc011_material_handoff.py",
  ROOT/"export_intra_rbac_snapshot.py",ROOT/"test_export_intra_rbac_snapshot.py",
  ROOT/"test_administrative_source_classification.py",
+ ROOT/"test_target_table_coverage.py",ROOT/"test_target_coverage_artifacts.py",
+ ROOT/"test_nonfiscal_schema_routing.py",ROOT/"test_prepared_package_verification.py",
+ ROOT/"sif_dev/prepare_execution_effect_matrix.py",ROOT/"test_sif_effect_matrix_c33.py",
 ]
 for path in python_files:
     need(path.exists(),"missing_python:"+str(path.relative_to(ROOT)))
@@ -112,7 +115,7 @@ for file in readonly:
 
 sif=REPO/"sif/database/migrations"
 migrations=sorted(sif.glob("*.sql"))
-need(len(migrations)==146,"expected_146_sif_migrations_branch")
+need(len(migrations)==148,"expected_148_sif_migrations_branch")
 fix=sif/"2026_10_29_000001_reconcile_existing_dashboard_checks.sql"
 need(fix.exists(),"missing_sif_dashboard_correction")
 if fix.exists():
@@ -138,7 +141,7 @@ for p in ROOT.glob("**/*.sql"):
     sql=p.read_text(encoding="utf-8")
     if re.search(r"(?mi)^\s*INSERT\s+INTO\s+`(?:usuaris|factures|factura|inscripcions|params)`",sql):
         ISSUES.append("possible_private_data:"+str(p.relative_to(ROOT)))
-for domain,expected in (('web',34),('intra',15)):
+for domain,expected in (('web',35),('intra',15)):
     path=ROOT/(domain+'_schema_contract.json')
     need(path.exists(),'missing_schema_contract:'+domain)
     if path.exists():

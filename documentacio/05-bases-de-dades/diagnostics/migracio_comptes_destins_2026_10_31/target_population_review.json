@@ -1019,12 +1019,13 @@
     {
       "target": "sif_dev.discount_evidence_hold",
       "physical_state_at_snapshot": "NEW_DDL_PENDING",
-      "proposed_disposition": "OWNER_HOLD_PROVISIONING_NOT_ESTABLISHED",
-      "owner_role_unresolved": true,
+      "proposed_disposition": "PRESERVE_OPTIONAL_HOLD_METADATA_NO_HISTORICAL_BACKFILL",
+      "owner_role_unresolved": false,
       "instructions": [
-        "Keep the hold table under explicit owner review: its schema and read-only integrity consumer do not establish a hold writer.",
-        "Do not invent hold actor, reason, dates or release history from discount flags.",
-        "The evidence owner must identify an authorized provisioning procedure and original hold records before any population can be prepared."
+        "Preserve existing optional hold metadata without placing, releasing or changing holds during migration; preserve exact UUID/evidence bindings.",
+        "The approved UC020b/UC116 -03 retention policy requires erasure at the three-month deadline even when an optional hold is present. Do not create holds to extend retention or run a purge as part of this migration.",
+        "The integrity consumer reads existing holds as follow-up evidence. Its presence does not require synthesizing hold actor, reason or dates from historical discount flags.",
+        "A future hold-administration writer has not been identified in the canonical code reviewed. That is a runtime/provisioning dependency, not evidence of an omitted historical migration source."
       ],
       "evidence": [
         {
@@ -1050,6 +1051,30 @@
           "line_start": 81,
           "line_end": 89,
           "sha256": "31f932e45cbc5f1da9eb8020d0c167b17bc8cb9eb4edccc4d7bcd5f5d0f9c099"
+        },
+        {
+          "path": "00-control/01-governanca/DEC-UC020B-VALIDACIO-SENSE-REACCEPTACIO-2026-10-26-03.md",
+          "line_start": 8,
+          "line_end": 21,
+          "sha256": "d140a8e6cc9c880ad5f92470a67ba2880a3f54597618e8b37600dd12ec51aad0"
+        },
+        {
+          "path": "sif/src/Service/DiscountEvidenceRetentionGate.php",
+          "line_start": 38,
+          "line_end": 47,
+          "sha256": "7a7dda13a90518a0a023c7b062283509c4e519ef16f14cc435b29bb704993657"
+        },
+        {
+          "path": "sif/src/Service/DiscountEvidencePurgeService.php",
+          "line_start": 27,
+          "line_end": 32,
+          "sha256": "4ef00bb0f13be422d7b928be6dce811b79c39ee2db02b4e5552d82ff6f7530c6"
+        },
+        {
+          "path": "sif/src/Service/DiscountEvidenceIntegrityInspector.php",
+          "line_start": 224,
+          "line_end": 228,
+          "sha256": "0fd1f1d28116b44344790e83dac39d4bb2e6559d0a45507a879abcdf937f7bc7"
         }
       ],
       "population_policy_approved": false,
@@ -1058,7 +1083,10 @@
       "data_reconciliation_complete": false,
       "approved_empty_state": false,
       "all_data_migrated": false,
-      "review_annotation_is_not_population_policy_or_execution_approval": true
+      "review_annotation_is_not_population_policy_or_execution_approval": true,
+      "informational_role_established": true,
+      "runtime_provisioning_writer_established": false,
+      "legacy_hold_source_evidence_supplied": false
     },
     {
       "target": "sif_dev.discount_evidence_work",
@@ -6278,7 +6306,10 @@
       "data_reconciliation_complete": false,
       "approved_empty_state": false,
       "all_data_migrated": false,
-      "review_annotation_is_not_population_policy_or_execution_approval": true
+      "review_annotation_is_not_population_policy_or_execution_approval": true,
+      "migration_preparation_disposition": "PRESERVE_OBSERVED_EXTRA_TABLE_DO_NOT_IMPORT_SECOND_ADMIN_MASTER",
+      "informational_role_established": false,
+      "retirement_or_removal_approved": false
     },
     {
       "target": "web_dev.fact_relation_maintenance_event",
@@ -6742,12 +6773,13 @@
     {
       "target": "web_dev.usoc_enrollment_quote_revocation",
       "physical_state_at_snapshot": "NEW_DDL_PENDING",
-      "proposed_disposition": "OWNER_APPROVED_CONTRACT_REVOCATION_PROOF_ONLY",
-      "owner_role_unresolved": true,
+      "proposed_disposition": "PRESERVE_EXACT_APPROVED_QUOTE_REVOCATIONS_NO_LEGACY_SYNTHESIS",
+      "owner_role_unresolved": false,
       "instructions": [
-        "Keep append-only quote revocations tied to the exact original approved quote and authorized administrative revocation evidence.",
-        "The canonical DDL describes a separate administrative writer, but a reviewed executable producer has not been identified in these canonical paths.",
-        "Do not fabricate revocation actor, reference or timestamp; retain owner review until the authorized procedure is evidenced."
+        "Preserve exact existing append-only revocations tied to the approved quote primary key. Never update approved amounts or synthesize revocation actor, reference or timestamp.",
+        "The contractual quote reader rejects a quote joined to a revocation. Creating the schema does not create agreements, approve prices or revoke historical enrollments.",
+        "The canonical DDL explicitly requires a separate authorized administrative writer and approved contractual evidence. Neither the ordinary historical copier nor the SIF reader is that writer.",
+        "Do not add a revocation backfill from TIPUS_DESC, VALID_DESC, BAIXA or course-change flags. Provisioning a new administrative operation remains owned by the USOC contract workflow."
       ],
       "evidence": [
         {
@@ -6773,6 +6805,18 @@
           "line_start": 35,
           "line_end": 45,
           "sha256": "8d865d82b5cb4008aa933fa1dde433ff398b9d2ea8186b00453fd361c58a44cf"
+        },
+        {
+          "path": "00-control/01-governanca/DEC-UC019-DESCOMPTE-CONVENI-2026-10-16-01.md",
+          "line_start": 26,
+          "line_end": 42,
+          "sha256": "53b4742fac058bfb431b32b715695bcc638c90113e872046a4e5fc74f0dedf3f"
+        },
+        {
+          "path": "sif/src/Repository/UsocApprovedContractQuoteReader.php",
+          "line_start": 65,
+          "line_end": 72,
+          "sha256": "8d865d82b5cb4008aa933fa1dde433ff398b9d2ea8186b00453fd361c58a44cf"
         }
       ],
       "population_policy_approved": false,
@@ -6781,7 +6825,17 @@
       "data_reconciliation_complete": false,
       "approved_empty_state": false,
       "all_data_migrated": false,
-      "review_annotation_is_not_population_policy_or_execution_approval": true
+      "review_annotation_is_not_population_policy_or_execution_approval": true,
+      "informational_role_established": true,
+      "runtime_provisioning_writer_established": false,
+      "legacy_revocation_source_evidence_supplied": false,
+      "related_PR_observation": {
+        "PR": 938,
+        "state": "closed",
+        "merged": true,
+        "head_sha": "099305954ab35dc9e659a0cb73fe16c02863f9d7",
+        "meaning": "The dated DRAFT status in the 16/10 decision is historical; merge does not establish a later administrative writer or runtime approval."
+      }
     },
     {
       "target": "web_dev.usoc_secretary_denial_offer",
@@ -6868,12 +6922,13 @@
     {
       "target": "web_dev.web_sif_resource_link",
       "physical_state_at_snapshot": "PHYSICAL_EXISTING",
-      "proposed_disposition": "PRESERVE_EXISTING_OWNER_RESOURCE_REFERENCES_REVIEW",
-      "owner_role_unresolved": true,
+      "proposed_disposition": "PRESERVE_GENERIC_RESOURCE_REFERENCES_NO_UNPROVEN_LEGACY_LINKS",
+      "owner_role_unresolved": false,
       "instructions": [
-        "Preserve existing canonical resource references and keep them outside generic direct-copy authority.",
-        "Do not infer resource UUID, resource type or WEB-to-SIF linkage from a shared legacy key.",
-        "Keep owner review until the canonical producer/authority and exact original resource lineage are evidenced."
+        "Preserve existing generic WEB-to-SIF resource reference rows exactly, including resource kind and UUID. Their architectural role is coverage/deduplication, not fiscal truth or proof of payment.",
+        "Keep this table outside generic direct-copy authority. A shared legacy key, IDPAG or invoice group cannot invent the resource kind or UUID.",
+        "Do not confuse this generic resource table with the specific WEB.fact_rels group-to-invoice projection whose initial migration has separate evidence.",
+        "No canonical runtime producer or verified historical source mapping has been established for this generic table in the paths reviewed. Retain that provisioning dependency without manufacturing historical links or approving an empty state."
       ],
       "evidence": [
         {
@@ -6907,13 +6962,16 @@
       "data_reconciliation_complete": false,
       "approved_empty_state": false,
       "all_data_migrated": false,
-      "review_annotation_is_not_population_policy_or_execution_approval": true
+      "review_annotation_is_not_population_policy_or_execution_approval": true,
+      "informational_role_established": true,
+      "runtime_provisioning_writer_established": false,
+      "legacy_resource_link_source_evidence_supplied": false
     }
   ],
   "counts": {
     "targets": 170,
-    "role_or_preservation_route_identified": 166,
-    "owner_role_unresolved": 4
+    "role_or_preservation_route_identified": 169,
+    "owner_role_unresolved": 1
   },
   "current_executable_coverage_unchanged": {
     "target_tables_expected": 301,
@@ -6934,5 +6992,13 @@
   "approved_empty_state": false,
   "all_data_migrated": false,
   "SQL_executed": false,
-  "db_connections_opened": false
+  "db_connections_opened": false,
+  "role_question_clarification": {
+    "source_scope": "Canonical code and recorded decisions, supplemented by current main excerpts and PR938 metadata; no database or historical row inspection.",
+    "three_information_roles_clarified_not_runtime_writers_approved": true,
+    "one_remaining_information_role_question": "web_dev.estat",
+    "population_policy_and_executable_coverage_unchanged": true,
+    "current_data_or_empty_state_not_approved": true,
+    "code_search_no_results_not_used_as_absence_proof": true
+  }
 }

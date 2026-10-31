@@ -1,0 +1,199 @@
+"""C33 closes four registry bindings and EXEC33, preserving all prior profiles as history."""
+import copy
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE / 'sif_dev'))
+import prepare_execution_effect_matrix as matrix
+
+PREVIOUS = '40a43b751c68c5d182147dbae1f797697f8e3091'
+HISTORICAL_NOTES = (matrix.NOTES, matrix.C22_NOTES, matrix.C23_NOTES,
+                    matrix.C24_NOTES, matrix.C25_NOTES, matrix.C26_NOTES,
+                    matrix.C27_NOTES, matrix.C28_NOTES, matrix.C29_NOTES, matrix.C30_NOTES, matrix.C31_NOTES, matrix.C32_NOTES)
+
+
+class C33SourceBindings(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.delta = json.loads(matrix.C33_NOTES.read_bytes())
+        cls.parent = matrix.load_c33_parent(matrix.REPO)
+        cls.old_matrix = json.loads((matrix.REPO / matrix.C23_MATRIX_REL).read_bytes())
+        with patch.object(socket, 'create_connection', side_effect=AssertionError('offline only')):
+            cls.report = matrix.compose(matrix.REPO)
+
+    @classmethod
+    def clone_source_inputs(cls, repo):
+        effective = matrix.expand_c33_notes(cls.parent, cls.delta)
+        paths = {Path(ref['path']) for ref in matrix.c22_reference_inventory(effective).values()}
+        paths |= {path.relative_to(matrix.REPO) for path in (matrix.REPO / matrix.STRUCTURE_REL).rglob('*')
+                  if path.is_file() and '__pycache__' not in path.parts}
+        paths |= {path.relative_to(matrix.REPO) for path in (matrix.REPO / 'sif/database/migrations').glob('*.sql')}
+        paths |= {notes.relative_to(matrix.REPO) for notes in (*HISTORICAL_NOTES, matrix.C33_NOTES)}
+        paths |= {matrix.NOTES.relative_to(matrix.REPO).with_name('execution_effect_review_notes_current.json'),
+                  matrix.C22_MATRIX_REL, matrix.C23_MATRIX_REL}
+        for path in paths:
+            target = repo / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(matrix.REPO / path, target)
+
+    def test_current_default_preserves86_domain4_shared_and_grants_no_authority(self):
+        self.assertEqual(matrix.DEFAULT_REVIEW_PROFILE, 'current90-c33')
+        self.assertEqual(self.report['routing_review']['profile'], 'current90-c33')
+        self.assertEqual(self.report['summary'], self.old_matrix['summary'])
+        self.assertEqual(self.report['summary']['files_with_domain_review_routing'], 86)
+        self.assertEqual(self.report['summary']['files_with_technical_shared_review_routing'], 4)
+        self.assertEqual(self.report['summary']['files_unreviewed'], 0)
+        self.assertEqual(self.report['summary']['functional_effect_approvals_granted'], 0)
+        for key in ('application_allowed', 'ledger_adoption_allowed', 'semantic_effects_approved',
+                    'full_package_certified_complete', 'actual_database_ledger_revalidated'):
+            self.assertFalse(self.report[key])
+        self.assertTrue(self.report['routing_review']['no_new_routing_or_functional_authority'])
+        self.assertEqual(self.report['input_sha256']['preserved_c32_review_notes'], matrix.C32_NOTES_SHA256)
+        self.assertEqual(self.report['routing_review']['reviewed_source_updates_c32'],
+                         self.parent['c32_reviewed_source_updates'])
+
+    def test_148_sql90_effects_routes_classification_and_prior_source_observation_unchanged(self):
+        self.assertEqual(self.report['all_canonical_source_files_checked'], 148)
+        self.assertEqual(self.report['canonical_source_inventory_sha256'], self.old_matrix['canonical_source_inventory_sha256'])
+        effective = matrix.expand_c33_notes(self.parent, self.delta)
+        for key in ('owner_routing', 'technical_shared_routing', 'reviewed_unknowns',
+                    'reviewed_runtime_evidence_updates', 'c23_reviewed_source_updates', 'c23_review',
+                    'c24_reviewed_source_updates', 'c24_review', 'c25_reviewed_source_updates', 'c25_review',
+                    'c26_reviewed_source_updates', 'c26_review', 'c27_reviewed_source_updates', 'c27_review',
+                    'c28_reviewed_source_updates', 'c28_review', 'c29_reviewed_source_updates', 'c29_review', 'c30_reviewed_source_updates', 'c30_review', 'c31_reviewed_source_updates', 'c31_review', 'c32_reviewed_source_updates', 'c32_review'):
+            self.assertEqual(effective[key], self.parent[key])
+        for old, new in zip(self.old_matrix['files'], self.report['files']):
+            for key in ('step', 'migration_file', 'canonical_full_file', 'effects_from_existing_inventory',
+                        'routing_classification', 'application_allowed', 'ledger_adoption_allowed', 'semantic_effects_approved'):
+                self.assertEqual(old[key], new[key])
+            for key in ('review_owner_routing', 'technical_shared_review_routing'):
+                clean = lambda rows: [{k: v for k, v in row.items() if k != 'evidence'} for row in rows]
+                self.assertEqual(clean(old[key]), clean(new[key]))
+
+    def test_exact_four_registry_references_preserve_git_excerpts_and_exact_annex58(self):
+        inventory = matrix.c22_reference_inventory(self.parent)
+        expected = {key for key, ref in inventory.items() if ref['path'] in matrix.C33_SOURCE_UPDATE_PATHS}
+        self.assertEqual(len(expected), 4)
+        self.assertEqual(set(self.delta['reviewed_source_updates']), expected)
+        for key, update in self.delta['reviewed_source_updates'].items():
+            old, new = inventory[key], update['current_reference']
+            self.assertEqual(update['previous_reference'], old)
+            self.assertEqual({k: v for k, v in new.items() if k != 'expected_source_sha256'},
+                             {k: v for k, v in old.items() if k != 'expected_source_sha256'})
+            previous = subprocess.check_output(['git', 'show', PREVIOUS + ':' + old['path']], cwd=matrix.REPO)
+            current = (matrix.REPO / new['path']).read_bytes()
+            self.assertEqual(hashlib.sha256(previous).hexdigest(), update['previous_source_sha256'])
+            self.assertEqual(hashlib.sha256(current).hexdigest(), new['expected_source_sha256'])
+            self.assertTrue(current.startswith(previous))
+            start, end = old['lines']
+            self.assertEqual(previous.splitlines(keepends=True)[start - 1:end],
+                             current.splitlines(keepends=True)[start - 1:end])
+            matrix.evidence(matrix.REPO, new)
+        annex = self.delta['evidence']['c33_governance_source_binding']
+        raw = (matrix.REPO / annex['path']).read_bytes()
+        self.assertEqual(annex['lines'], [1, 58])
+        self.assertEqual(len(raw.splitlines()), 58)
+        self.assertEqual(hashlib.sha256(raw).hexdigest(), matrix.C33_GOVERNANCE_SHA256)
+        matrix.evidence(matrix.REPO, annex)
+
+    def test_closed_rebase_rejects_other_paths_ranges_hashes_annexes_or_authority(self):
+        key = next(iter(self.delta['reviewed_source_updates']))
+        changes = [
+            lambda n: n.update(additional_domain_routes=[]),
+            lambda n: n['classification_inherited'].update(domain_review_routed_files=90),
+            lambda n: n['authority'].update(new_functional_routes=1),
+            lambda n: n['authority'].update(application_allowed=True),
+            lambda n: n['authority'].update(source_observation_changed=True),
+            lambda n: n['authority'].update(sql_source_changes=1),
+            lambda n: n['reviewed_parent_notes'].update(sha256='0' * 64),
+            lambda n: n['preserved_structural_snapshot'].update(sha256='0' * 64),
+            lambda n: n['reviewed_source_updates'].pop(key),
+            lambda n: n['reviewed_source_updates'].update({'general:another_registry': copy.deepcopy(n['reviewed_source_updates'][key])}),
+            lambda n: n['reviewed_source_updates'].update({'general:guard_interruption': copy.deepcopy(matrix.C28_FULL_SOURCE_UPDATES['general:guard_interruption'])}),
+            lambda n: n['reviewed_source_updates'][key].update(previous_source_sha256='0' * 64),
+            lambda n: n['reviewed_source_updates'][key].update(range_policy='EXPLICIT_FULL_CURRENT_FILE'),
+            lambda n: n['reviewed_source_updates'][key]['current_reference'].update(lines=[1, 3948]),
+            lambda n: n['reviewed_source_updates'][key]['current_reference'].update(path='sif/other.php'),
+            lambda n: n['reviewed_source_updates'][key]['current_reference'].update(anchor='other'),
+            lambda n: n['reviewed_source_updates'][key]['current_reference'].update(expected_source_sha256='0' * 64),
+            lambda n: n['evidence']['c33_governance_source_binding'].update(expected_source_sha256='0' * 64),
+            lambda n: n['evidence']['c33_governance_source_binding'].update(lines=[1, 84]),
+            lambda n: n['evidence'].update(unreviewed=copy.deepcopy(n['evidence']['c33_governance_source_binding'])),
+        ]
+        for change in changes:
+            with self.subTest(change=change):
+                changed = copy.deepcopy(self.delta)
+                change(changed)
+                with self.assertRaises(matrix.Stop):
+                    matrix.validate_c33_delta(self.parent, changed)
+
+    def test_actual_composition_blocks_registry_annex_guard_and_unrevised_runtime_drift(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp)
+            self.clone_source_inputs(repo)
+            matrix.compose(repo)
+            for path in ('00-control/01-governanca/registre-decisions.md', str(matrix.C33_GOVERNANCE_REL),
+                         'sif/src/Database/Uc010MigrationSafetyGuard.php',
+                         'sif/src/Database/Uc010GovernancePrefixRecoveryGuard.php',
+                         'sif/src/Database/MigrationRunner.php'):
+                target = repo / path
+                before = target.read_bytes()
+                target.write_bytes(before + b'\nUnexpected drift outside the excerpt.\n')
+                with self.assertRaisesRegex(matrix.Stop, 'EVIDENCE_SOURCE_BYTES_CHANGED'):
+                    matrix.compose(repo)
+                target.write_bytes(before)
+            target = repo / matrix.C32_NOTES.relative_to(matrix.REPO)
+            target.write_bytes(target.read_bytes() + b'\n')
+            with self.assertRaisesRegex(matrix.Stop, 'PUBLISHED_C32_REVIEW_NOT_PRESERVED'):
+                matrix.compose(repo)
+
+    def test_prior_notes_structural_artifacts_and_sql_remain_exact_previous_git_bytes(self):
+        paths = {notes.relative_to(matrix.REPO) for notes in HISTORICAL_NOTES}
+        paths |= {matrix.C22_MATRIX_REL, matrix.C23_MATRIX_REL,
+                  Path('documentacio/05-proves-i-evidencies/migracions-4bd-2026-10-29/continuation29-sif-source-binding-verification.json')}
+        paths |= {path.relative_to(matrix.REPO) for path in (matrix.REPO / matrix.STRUCTURE_REL).rglob('*')
+                  if path.is_file() and '__pycache__' not in path.parts}
+        paths |= {path.relative_to(matrix.REPO) for path in (matrix.REPO / 'sif/database/migrations').glob('*.sql')}
+        for path in paths:
+            old = subprocess.check_output(['git', 'show', PREVIOUS + ':' + str(path)], cwd=matrix.REPO)
+            self.assertEqual((matrix.REPO / path).read_bytes(), old, str(path))
+        self.assertEqual(hashlib.sha256(matrix.C32_NOTES.read_bytes()).hexdigest(), matrix.C32_NOTES_SHA256)
+
+    def test_historical_profiles_reject_current33_sources(self):
+        for profile in ('current90-c22', 'current90-c23', 'current90-c24', 'current90-c25',
+                        'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29', 'current90-c30', 'current90-c31', 'current90-c32'):
+            with self.subTest(profile=profile):
+                with self.assertRaisesRegex(matrix.Stop, 'EVIDENCE_SOURCE_BYTES_CHANGED'):
+                    matrix.compose(matrix.REPO, review_profile=profile)
+
+    def test_default_cli_emits_current33_proof_and_refuses_replacing_metadata(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / 'c33-current-private.json'
+            markdown = Path(temp) / 'c33-current-private.md'
+            command = [sys.executable, str(matrix.HERE / 'prepare_execution_effect_matrix.py'),
+                       '--out-report', str(path), '--out-matrix', str(markdown)]
+            result = subprocess.run(command, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            emitted = json.loads(path.read_bytes())
+            self.assertEqual(emitted['routing_review']['profile'], 'current90-c33')
+            self.assertEqual(emitted['summary'], self.old_matrix['summary'])
+            self.assertEqual(markdown.read_text(), matrix.markdown(emitted))
+            self.assertIn('Continuació33', markdown.read_text())
+            self.assertFalse(emitted['application_allowed'])
+            before = path.read_bytes(), markdown.read_bytes()
+            replay = subprocess.run(command, capture_output=True, text=True)
+            self.assertEqual(replay.returncode, 2)
+            self.assertEqual((path.read_bytes(), markdown.read_bytes()), before)
+
+
+if __name__ == '__main__':
+    unittest.main()
