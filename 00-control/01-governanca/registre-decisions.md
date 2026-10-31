@@ -12,6 +12,13 @@ consumits pel codi WEB revisat; només set són obligatoris. Els paràmetres
 opcionals no activen funcionalitats ni sobreescriuen els defaults aprovats.
 [Abast tècnic, alternatives i estats](EXEC-WEB-DEV-CONFIGURACIO-PRIVADA-2026-10-30-01.md).
 
+**31/10/2026, diagnòstic de configuració efectiva:** la directiva `.user.ini`
+confirmada no acredita que PHP l'apliqui. Es prepara una eina temporal GET de
+booleans i ajustos públics, sense carregar secrets ni consumir l'INI, per
+observar prepend/SAPI abans del preflight. No canvia l'arrencada, no es publica
+automàticament i s'ha de retirar després. Implementació i prova local separades
+de la resposta pendent del hosting; mateix encàrrec, cap activació.
+
 ## 2026-10-30 · EXEC-WEB-DEV-INTEGRACIO-MAIN-2026-10-30-01 — fusió de #1439 autoritzada
 
 **ACORDADA expressament:** «llavors fusiona amb el main». S'autoritza integrar

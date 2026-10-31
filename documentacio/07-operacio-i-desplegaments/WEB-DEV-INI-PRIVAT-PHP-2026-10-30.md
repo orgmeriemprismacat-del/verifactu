@@ -93,6 +93,51 @@ d'activar-la. Per revertir la directiva nova, recuperar la còpia prèvia de
 
 ## Comprovació posterior
 
+### Verificar que PHP aplica la directiva
+
+**Actualització 31/10/2026:** després de substituir el preflight que intentava
+incloure `htdocs/config/load-runtime-secrets.php`, el GET torna el `404 Not found`
+del guard d'entorn. La responsable confirma que `public/.user.ini` conté
+exactament la directiva `auto_prepend_file` indicada. La presència del text no
+acredita que el PHP del domini consumeixi aquest fitxer. El bootstrap revisat
+exigeix `SIF_ENV=development` o retorna 503 abans de l'aplicació; el 404 observat
+no acredita una càrrega correcta i no justifica canviar les credencials.
+
+Les proves CGI locals habiliten explícitament `user_ini.filename=.user.ini` i
+refresquen la cache. No acrediten aquests ajustos al hosting. Abans d'executar
+el preflight s'ha de comprovar el valor efectiu i el bootstrap observat.
+
+Per obtenir la informació sense accés SSH, descarregar
+[`web-dev-runtime-diagnostic.php`](../../web/config/hosting/web-dev-runtime-diagnostic.php)
+i pujar-lo temporalment, amb el nom `dev-runtime-status.php`, a:
+
+`/furanet/sites/web-dev.prisma.cat/web/htdocs/public/ajax/`
+
+Obrir `https://web-dev.prisma.cat/ajax/dev-runtime-status.php`. És GET, només
+WEB-DEV, sense necessitat de `SIF_ENV` o token perquè precisament es diagnostica
+la seva absència. El JSON mostra SAPI i ajustos públics/bounded de PHP, presència
+de fitxers i booleans de configuració; no mostra valors secrets, paths privats,
+continguts INI ni dades personals. No inclou codi d'aplicació, no llegeix l'INI,
+no força el bootstrap, no escriu fitxers ni fa SQL, correu o connexions externes.
+El bootstrap, si PHP ja el té efectiu, s'executa abans com en qualsevol petició.
+
+| Resultat | Interpretació i acció següent |
+| --- | --- |
+| `PREPEND_NOT_EFFECTIVE` | PHP no té el prepend efectiu en aquesta petició. Revisar `php_sapi`, `user_ini_enabled`, `user_ini_filename_is_default` i `ajax_user_ini_exists`; reconciliar el domini PHP o un override, sense canviar l'INI privat. |
+| `DIFFERENT_PREPEND_CONFIGURED` | Hi ha un prepend diferent. Cal identificar la configuració del domini que el fixa i preservar-ne qualsevol funció existent. |
+| `EXPECTED_PREPEND_NOT_OBSERVED` | La directiva efectiva coincideix, però el fitxer no consta inclòs. Revisar el handler PHP del hosting. |
+| `BOOTSTRAP_DID_NOT_INITIALIZE_ENV` | S'ha inclòs un fitxer amb el nom esperat, però no ha inicialitzat les variables. Contrastar `bootstrap_matches_reviewed_source`. |
+| `DOCUMENT_ROOT_MISMATCH` / `DIAGNOSTIC_LOCATION_MISMATCH` | Corregir l'ubicació o contrastar el DocumentRoot efectiu abans de seguir. |
+| `READY_FOR_PREFLIGHT` | El bootstrap està observat i les set variables bàsiques són presents amb entorn/BD esperats. Ja es pot obrir el preflight, sense inferir connexió BD o validació funcional. |
+
+Un 503 pot impedir executar el diagnòstic si el bootstrap ja està actiu i falla.
+En aquest cas el codi constant de `X-Prisma-Runtime-Error` és la informació útil;
+no compartir l'INI. El JSON del diagnòstic es pot compartir sense els secrets.
+Retirar `public/ajax/dev-runtime-status.php` quan es resolgui la càrrega.
+No és part de l'arrencada de l'aplicació ni s'afegeix al paquet automàtic WEB.
+
+### Executar el preflight amb les variables carregades
+
 Obrir `https://web-dev.prisma.cat/ajax/dev-course-preflight.php`. El GET correcte
 mostra el formulari sense consultar la BD. El POST amb el token privat executa
 només lectura: connectivitat, metadades i estat d'IDPAG; no reserva números ni
@@ -124,11 +169,21 @@ anterior de 3.403 assercions i 58 comprovacions estàtiques, sobre els mateixos 
 Els errors d'INI també es proven amb `display_errors` i `log_errors` activats,
 sense exposar els marcadors privats sintètics.
 
+El diagnòstic temporal afegit el 31/10 té
+[evidència separada](../05-proves-i-evidencies/WEB-DEV-2026-10-30/php-runtime-diagnostic-validation-2026-10-31.json):
+198 comprovacions correctes en 14 peticions PHP-CGI reals, amb xarxa desactivada.
+Inclou el `.user.ini` correcte però desactivat per PHP, nom d'INI diferent,
+override a `ajax/`, prepend aliè, stub buit, DocumentRoot incorrecte, permisos,
+guards HTTP i errors previs del bootstrap. S'executa amb errors visibles/log
+activats i no hi ha filtracions de marcadors sintètics, paths o avisos. Aquesta
+prova no atribueix encara un resultat al diagnòstic del hosting.
+
 ```sh
 php web/tests/web-dev-private-runtime-bootstrap-no-db.php
 PHP_CGI_BINARY=/usr/bin/php-cgi8.4 node web/tests/web-dev-private-runtime-bootstrap-cgi-no-db.cjs
 node web/tests/public-htaccess-docroot-no-db.cjs
 node web/tests/web-runtime-parameter-catalog-no-db.cjs
+node web/tests/web-dev-runtime-diagnostic-cgi-no-db.cjs
 node web/tools/inspect-web-runtime-parameters.cjs
 ```
 

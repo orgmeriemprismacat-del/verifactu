@@ -69,6 +69,24 @@ transformen en endpoints de diagnòstic. Fonts binaris i sitemaps XML es conserv
 
 ## Traçabilitat i estats
 
+### Diagnòstic de càrrega efectiva, 31/10/2026
+
+La responsable comunica el `Not found` del preflight i confirma la directiva
+exacta de `public/.user.ini`. El GET de només lectura reprodueix el guard 404;
+no es dona per aplicada la càrrega només per haver pujat els fitxers. Aquesta
+comprovació corregeix l'ordre operatiu: primer observar la configuració PHP
+efectiva i després executar el preflight. No canvia la via `auto_prepend_file`
+ni afegeix un carregador a `PrismaWebLayout` o a les pàgines WEB.
+
+Es prepara `web/config/hosting/web-dev-runtime-diagnostic.php`, de publicació
+temporal manual a `public/ajax/dev-runtime-status.php`. Admet únicament GET i
+host WEB-DEV, sense exigir l'entorn que s'està diagnosticant. Informa només de
+SAPI/ajustos públics i booleans; no publica secrets, valors de variables o paths
+privats, no consumeix l'INI ni força el bootstrap i no té efectes de negoci.
+El contracte de l'eina inclou retirar-la en resoldre la incidència i mantenir-la
+fora del paquet automàtic. Aquesta concreció de diagnòstic dins de l'encàrrec no
+autoritza ni executa FTP, SQL o activacions i no certifica el hosting.
+
 [Procediment i ubicacions exactes](../../documentacio/07-operacio-i-desplegaments/WEB-DEV-INI-PRIVAT-PHP-2026-10-30.md).
 Fonts i exemples: `web/config/hosting/`. Proves offline amb credencials sintètiques,
 PHP-CGI i Apache; resultats i hashes s'adjunten a l'evidència del mateix canvi.

@@ -1,7 +1,7 @@
 # Fitxers de configuració per a WEB-DEV
 
 Aquests són els **noms al repositori**, diferents dels noms finals al hosting.
-Els tres fitxers formen part de la PR #1442; encara no són a `main` fins a fusió.
+Els fitxers formen part de la PR #1442; encara no són a `main` fins a fusió.
 
 La plantilla completa documenta **117 paràmetres** consumits pel codi revisat.
 El bootstrap admet les mateixes 117 claus; només les set bàsiques continuen
@@ -14,6 +14,20 @@ bootstrap antic, limitat a set claus, rebutja els paràmetres addicionals.
 | [web-dev-runtime-secrets.example.ini](web-dev-runtime-secrets.example.ini) | Completar privadament i desar com `htdocs/private/config/runtime-secrets.ini` |
 | [web-dev.user.ini.example](web-dev.user.ini.example) | Integrar la directiva a `htdocs/public/.user.ini` al final |
 | [public/.htaccess](../../public/.htaccess) | `htdocs/public/.htaccess`, conservant una còpia de l'anterior |
+| [web-dev-runtime-diagnostic.php](web-dev-runtime-diagnostic.php) | Només diagnòstic temporal manual: `htdocs/public/ajax/dev-runtime-status.php` |
+
+Si la directiva de `.user.ini` és correcta però el preflight continua retornant
+`Not found`, primer cal verificar la configuració **efectiva** de PHP.
+El diagnòstic temporal funciona encara que no hi hagi `SIF_ENV`: informa del
+SAPI, ús de `.user.ini`, prepend efectiu, presència d'un `.user.ini` a `ajax/`,
+bootstrap observat i presència de les set variables bàsiques. Només retorna
+booleans i valors públics de PHP, sense secrets, continguts INI o paths privats.
+No carrega manualment el bootstrap, modifica configuració ni consulta la BD.
+La seva publicació és manual i s'ha de retirar quan es resolgui la incidència.
+
+Obrir `https://web-dev.prisma.cat/ajax/dev-runtime-status.php` i conservar el JSON
+del diagnòstic abans de continuar amb el preflight. `READY_FOR_PREFLIGHT` només
+acredita les comprovacions d'arrencada descrites, no la connexió amb la BD.
 
 Per descarregar un fitxer des de GitHub, obrir-lo i prémer **Download raw file**
 (icona de baixada). Si es desa amb el nom de plantilla, canviar-lo segons la

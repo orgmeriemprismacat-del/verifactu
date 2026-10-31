@@ -1,0 +1,71 @@
+{
+  "ok": true,
+  "scope": "TEMPORARY_WEB_DEV_EFFECTIVE_PHP_RUNTIME_DIAGNOSTIC",
+  "generatedAt": "2026-10-31T02:52:54.768358+00:00",
+  "baseCommit": "79f4c79a9b8e487c18238d3035badfb8ecb40598",
+  "userConfirmedDirectiveMatchesTemplate": true,
+  "hostingObservationBeforeDiagnostic": {
+    "httpStatus": 404,
+    "body": "Not found",
+    "bytes": 9,
+    "sha256": "e3ebaa16dd9d9b9fc107c42183fb6cf9d22927e1af03dbbdfa0ccc38e4e4ac31",
+    "preflightGuardHeadersMatched": true,
+    "effectivePhpSettingsKnown": false
+  },
+  "diagnostic": {
+    "source": "web/config/hosting/web-dev-runtime-diagnostic.php",
+    "manualTemporaryTarget": "htdocs/public/ajax/dev-runtime-status.php",
+    "requiresEnvironmentOrToken": false,
+    "requiresExactWebDevHost": true,
+    "method": "GET",
+    "publishesEnvironmentValues": false,
+    "publishesPrivatePaths": false,
+    "readsIniContents": false,
+    "loadsBootstrap": false,
+    "includesApplication": false,
+    "automaticPackageInclusion": false,
+    "removalRequiredAfterDiagnosis": true
+  },
+  "cgi": {
+    "command": "node web/tests/web-dev-runtime-diagnostic-cgi-no-db.cjs",
+    "checks": 198,
+    "requests": 14,
+    "failed": 0,
+    "image": "verifactu-apache-tests:20261030",
+    "actualPhpCgi": true,
+    "network": "none",
+    "coverage": [
+      "Actual reviewed bootstrap through .user.ini",
+      "Correct .user.ini with user_ini.filename disabled",
+      "Different PHP user_ini filename",
+      "Missing public .user.ini",
+      "Nested ajax override",
+      "Different prepend preserved",
+      "Empty bootstrap stub identified",
+      "Wrong DocumentRoot",
+      "Wrong host rejected",
+      "POST rejected",
+      "Query selectors ignored",
+      "Unreadable INI without parsing",
+      "Invalid INI blocks before diagnostic",
+      "Wrong existing process environment blocks before diagnostic"
+    ],
+    "displayErrorsAndLogErrorsEnabled": true,
+    "warningsOrSecretLeaks": false,
+    "onlySyntheticConfiguration": true
+  },
+  "sourceSha256": {
+    "web/config/hosting/web-dev-runtime-diagnostic.php": "6350462a65e6b10889a3b00a1011186408906c995a556770c1ec0f92b1cd7f14",
+    "web/tests/web-dev-runtime-diagnostic-cgi-no-db.cjs": "72a3f050063b7365a0d9ef50e23aee78ea714808b8c86bb3dadd706cdf6b548f",
+    "web/config/hosting/web-dev-runtime-bootstrap.php": "b193f557a099154feee7363d4b2b1087914953ecedfb41bea54ccb8780e540d2",
+    "web/config/hosting/web-dev-runtime-secrets.example.ini": "18daa0e85916ce432cb7e4ca080f6c72b6f70e314cae03a3f1a78e959a6fbc32"
+  },
+  "existingBootstrapIniApplicationPayCodeChanged": false,
+  "hostingDiagnosticUploadedOrExecuted": false,
+  "hostingVerified": false,
+  "mergedToMain": false,
+  "realSecretsRead": false,
+  "realDatabaseExecuted": false,
+  "smtpOrPaymentsExecuted": false,
+  "allRepositorySuitesOrCiClaimedGreen": false
+}
