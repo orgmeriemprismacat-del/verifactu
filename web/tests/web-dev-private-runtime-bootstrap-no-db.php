@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 /** Execute the actual hosting template with synthetic INI files, without I/O services. */
-$source=dirname(__DIR__).'/config/hosting/web-dev-runtime-bootstrap.php';
+$source=dirname(__DIR__).'/config/hosting/web-runtime-bootstrap.php';
 $required=['SIF_ENV','WEB_DB_HOST','WEB_DB_PORT','WEB_DB_NAME','WEB_DB_USER','WEB_DB_PASSWORD','WEB_DEV_PREFLIGHT_TOKEN'];
 // The inline finite catalog is the deployed contract; no private/runtime file
 // or generated catalog is needed to run this suite.

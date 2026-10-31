@@ -10,8 +10,8 @@ const crypto = require('node:crypto');
 const {spawnSync} = require('node:child_process');
 const repository = path.resolve(__dirname, '../..');
 const sources = 'web/config/hosting/';
-const diagnostic = fs.readFileSync(path.join(repository, sources, 'web-dev-runtime-diagnostic.php'), 'utf8');
-const bootstrap = fs.readFileSync(path.join(repository, sources, 'web-dev-runtime-bootstrap.php'));
+const diagnostic = fs.readFileSync(path.join(repository, sources, 'dev-runtime-status.php'), 'utf8');
+const bootstrap = fs.readFileSync(path.join(repository, sources, 'web-runtime-bootstrap.php'));
 const userIni = fs.readFileSync(path.join(repository, sources, 'web-dev.user.ini.example'), 'utf8');
 const prefix = '/furanet/sites/web-dev.prisma.cat/web/htdocs';
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'prisma-web-runtime-diagnostic-'));
@@ -33,7 +33,13 @@ const values = {SIF_ENV:'development', WEB_DB_HOST:'mysql.synthetic.invalid', WE
 const syntheticIni = Object.entries(values).map(([k,v]) => `${k}="${v}"`).join('\n') + '\n';
 const fixture = (name, options = {}) => {
   const local = path.join(temp, name, 'htdocs'), remote = `/fixture/${name}/htdocs`;
-  write(path.join(local, 'public/ajax/dev-runtime-status.php'), diagnostic.replaceAll(prefix, remote));
+  write(path.join(local, 'public/ajax/dev-runtime-status.php'), options.wrongPublicFile ? bootstrap : diagnostic.replaceAll(prefix, remote));
+  if (options.wrongPublicFile) {
+    write(path.join(local, 'public/ajax/dev-course-preflight.php'),
+      fs.readFileSync(path.join(repository, 'web/public/ajax/dev-course-preflight.php')));
+    write(path.join(local, 'app/PrismaWebLayout.php'),
+      fs.readFileSync(path.join(repository, 'web/app/PrismaWebLayout.php')));
+  }
   write(path.join(local, 'private/config/web-runtime-bootstrap.php'), options.stub ? '<?php /* empty stub */' : bootstrap);
   write(path.join(local, 'private/config/runtime-secrets.ini'), options.invalidIni ? 'SIF_ENV="unterminated\n' : syntheticIni, 0o600);
   if (!options.absentUserIni) write(path.join(local, 'public/.user.ini'), userIni.replaceAll(prefix, remote));
@@ -42,7 +48,7 @@ const fixture = (name, options = {}) => {
     write(path.join(local, 'private/other.php'), '<?php /* different prepend */');
     write(path.join(local, 'public/.user.ini'), `auto_prepend_file="${remote}/private/other.php"\n`);
   }
-  cases.push({name, remote, method:'GET', host:'web-dev.prisma.cat', filename:'.user.ini',
+  cases.push({name, remote, script:'dev-runtime-status.php', method:'GET', host:'web-dev.prisma.cat', filename:'.user.ini',
     documentRoot:remote + '/public', query:'', environment:{}, ...options});
 };
 let containerId, checks = 0;
@@ -62,18 +68,20 @@ try {
   fixture('unreadable-ini', {filename:'', unreadableIni:true});
   fixture('invalid-ini', {invalidIni:true});
   fixture('wrong-process-env', {environment:{SIF_ENV:'production'}});
+  fixture('bootstrap-as-diagnostic', {filename:'', wrongPublicFile:true});
+  cases.push({...cases.at(-1), name:'same-layout-preflight-without-env', script:'dev-course-preflight.php'});
   write(path.join(temp, 'cases.json'), JSON.stringify(cases));
   write(path.join(temp, 'driver.php'), `<?php
 $results = [];
 foreach (json_decode(file_get_contents('/fixture/cases.json'), true, 512, JSON_THROW_ON_ERROR) as $case) {
-    $file = $case['remote'] . '/public/ajax/dev-runtime-status.php';
+    $file = $case['remote'] . '/public/ajax/' . $case['script'];
     if (!empty($case['unreadableIni'])) chmod($case['remote'] . '/private/config/runtime-secrets.ini', 0);
     $env = ['PATH'=>'/usr/local/bin:/usr/bin:/bin', 'REDIRECT_STATUS'=>'1',
         'REQUEST_METHOD'=>$case['method'], 'SERVER_PROTOCOL'=>'HTTP/1.1', 'SERVER_NAME'=>$case['host'],
         'SERVER_PORT'=>'443', 'HTTPS'=>'on', 'GATEWAY_INTERFACE'=>'CGI/1.1',
         'HTTP_HOST'=>$case['host'], 'DOCUMENT_ROOT'=>$case['documentRoot'],
-        'SCRIPT_FILENAME'=>$file, 'SCRIPT_NAME'=>'/ajax/dev-runtime-status.php',
-        'REQUEST_URI'=>'/ajax/dev-runtime-status.php', 'QUERY_STRING'=>$case['query'], 'CONTENT_LENGTH'=>'0'];
+        'SCRIPT_FILENAME'=>$file, 'SCRIPT_NAME'=>'/ajax/' . $case['script'],
+        'REQUEST_URI'=>'/ajax/' . $case['script'], 'QUERY_STRING'=>$case['query'], 'CONTENT_LENGTH'=>'0'];
     foreach ($case['environment'] as $key=>$value) $env[$key] = $value;
     $command = [${JSON.stringify(phpCgi)}, '-d', 'cgi.force_redirect=0',
         '-d', 'user_ini.filename=' . $case['filename'], '-d', 'user_ini.cache_ttl=0',
@@ -107,6 +115,7 @@ echo json_encode($results, JSON_THROW_ON_ERROR);
     if (r.status === 200) {
       check(/Cache-Control: no-store, private, max-age=0/i.test(r.headers), `${r.name}: no cache`);
       const j=JSON.parse(r.body);
+      check(j.diagnostic_revision === 'WEB_DEV_RUNTIME_STATUS_V2', `${r.name}: identify the delivered diagnostic`);
       check(j.php_sapi === 'cgi-fcgi', `${r.name}: actual CGI SAPI`);
       check(Object.values(j.required_variables_present).every(v=>typeof v === 'boolean'), `${r.name}: presence only`);
       check(Object.values(j.diagnostic_effects).every(v=>v===false), `${r.name}: diagnostic does not activate anything`);
@@ -137,6 +146,12 @@ echo json_encode($results, JSON_THROW_ON_ERROR);
     check(responses.get(name).status === 503, `${name}: actual bootstrap fails before diagnostic`);
     check(/X-Prisma-Runtime-Error: WEB_RUNTIME_/i.test(responses.get(name).headers), `${name}: bounded existing diagnostic header`);
   }
+  check(responses.get('bootstrap-as-diagnostic').status === 503
+    && /X-Prisma-Runtime-Error: WEB_RUNTIME_LAYOUT_INVALID/i.test(responses.get('bootstrap-as-diagnostic').headers),
+    'Reproduce actual misdelivery: public bootstrap is rejected before opening the INI');
+  check(responses.get('same-layout-preflight-without-env').status === 404
+    && responses.get('same-layout-preflight-without-env').body === 'Not found',
+    'Public bootstrap LAYOUT_INVALID alongside preflight404 does not establish any active prepend');
   console.log(JSON.stringify({ok:true,scope:'ACTUAL_WEB_RUNTIME_DIAGNOSTIC_CGI_NO_DB',checks,requests:raw.length,
     diagnosticSha256:crypto.createHash('sha256').update(diagnostic).digest('hex'),
     bootstrapSha256:crypto.createHash('sha256').update(bootstrap).digest('hex'),

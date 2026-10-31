@@ -2,7 +2,8 @@
 declare(strict_types=1);
 
 /**
- * Temporary WEB-DEV diagnostic. Deploy manually as public/ajax/dev-runtime-status.php.
+ * WEB_DEV_RUNTIME_STATUS_V2 — Temporary WEB-DEV diagnostic.
+ * Deploy manually as public/ajax/dev-runtime-status.php; keep this filename.
  * Deliberately works without SIF_ENV. Reports booleans, never configuration values.
  * Does not load the bootstrap, read INI contents or include application code.
  * Remove the published file after diagnosing PHP configuration.
@@ -58,6 +59,7 @@ declare(strict_types=1);
     $sourceHash = @hash_file('sha256', $bootstrap);
     echo json_encode([
         'scope' => 'WEB_DEV_PHP_RUNTIME_DIAGNOSTIC_ONLY',
+        'diagnostic_revision' => 'WEB_DEV_RUNTIME_STATUS_V2',
         'state' => $state,
         'php_sapi' => PHP_SAPI,
         'php' => PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION,

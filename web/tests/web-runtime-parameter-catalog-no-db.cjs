@@ -12,7 +12,7 @@ const report=inspect();
 check(()=>assert.equal(report.ok,true));
 check(()=>assert.deepEqual(report.unresolvedDynamic,[]));
 const expected=report.parameters.map(p=>p.name).sort();
-const bootstrap=fs.readFileSync(path.join(root,'web/config/hosting/web-dev-runtime-bootstrap.php'),'utf8');
+const bootstrap=fs.readFileSync(path.join(root,'web/config/hosting/web-runtime-bootstrap.php'),'utf8');
 const block=bootstrap.match(/\$types\s*=\s*\[([\s\S]*?)\];/);
 check(()=>assert.ok(block,'Finite bootstrap ENV type map must be inspectable'));
 const entries=[...block[1].matchAll(/'([A-Z][A-Z0-9_]*)'\s*=>\s*'([^']+)'/g)];

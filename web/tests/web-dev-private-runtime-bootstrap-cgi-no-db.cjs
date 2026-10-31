@@ -12,7 +12,7 @@ const crypto = require('node:crypto');
 const {spawnSync} = require('node:child_process');
 
 const repository = path.resolve(__dirname, '../..');
-const bootstrapFile = path.join(repository, 'web/config/hosting/web-dev-runtime-bootstrap.php');
+const bootstrapFile = path.join(repository, 'web/config/hosting/web-runtime-bootstrap.php');
 const userIniFile = path.join(repository, 'web/config/hosting/web-dev.user.ini.example');
 const iniExampleFile = path.join(repository, 'web/config/hosting/web-dev-runtime-secrets.example.ini');
 const bootstrap = fs.readFileSync(bootstrapFile);

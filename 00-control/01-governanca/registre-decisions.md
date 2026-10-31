@@ -19,6 +19,14 @@ observar prepend/SAPI abans del preflight. No canvia l'arrencada, no es publica
 automàticament i s'ha de retirar després. Implementació i prova local separades
 de la resposta pendent del hosting; mateix encàrrec, cap activació.
 
+**Consolidació posterior del mateix dia:** es verifica que les fonts remotes
+de diagnòstic i bootstrap són diferents i es dona als dos fitxers el nom final
+del hosting, sense duplicar codi. Guia única a `web/config/hosting/README.md`,
+marcador `WEB_DEV_RUNTIME_STATUS_V2` i reproducció local del bootstrap públic
+amb `LAYOUT_INVALID` al costat del preflight404; això no prova un prepend actiu.
+El lliurament és a la mateixa #1442, amb comprovacions locals i resposta del
+hosting pendents separades, sense nova activació o modificació de secrets.
+
 ## 2026-10-30 · EXEC-WEB-DEV-INTEGRACIO-MAIN-2026-10-30-01 — fusió de #1439 autoritzada
 
 **ACORDADA expressament:** «llavors fusiona amb el main». S'autoritza integrar

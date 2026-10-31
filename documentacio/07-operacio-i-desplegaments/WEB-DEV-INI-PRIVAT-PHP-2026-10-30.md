@@ -57,8 +57,7 @@ Les versions inicials de ZIP amb token aportat queden superades.
 
 1. Guardar una còpia de l'INI WEB i de qualsevol `.user.ini` existent en una
    ubicació privada. Conservar els valors reals fora del repositori i del xat.
-2. Pujar `web-dev-runtime-bootstrap.php` amb el nom
-   `web-runtime-bootstrap.php` a
+2. Pujar `web-runtime-bootstrap.php`, conservant aquest nom, a
    `/furanet/sites/web-dev.prisma.cat/web/htdocs/private/config/`.
 3. Preparar `runtime-secrets.ini` en aquella mateixa carpeta a partir de
    l'exemple WEB, copiant les credencials WEB existents als seus camps correctes.
@@ -108,7 +107,7 @@ refresquen la cache. No acrediten aquests ajustos al hosting. Abans d'executar
 el preflight s'ha de comprovar el valor efectiu i el bootstrap observat.
 
 Per obtenir la informació sense accés SSH, descarregar
-[`web-dev-runtime-diagnostic.php`](../../web/config/hosting/web-dev-runtime-diagnostic.php)
+[`dev-runtime-status.php`](../../web/config/hosting/dev-runtime-status.php)
 i pujar-lo temporalment, amb el nom `dev-runtime-status.php`, a:
 
 `/furanet/sites/web-dev.prisma.cat/web/htdocs/public/ajax/`
@@ -135,6 +134,19 @@ En aquest cas el codi constant de `X-Prisma-Runtime-Error` és la informació ú
 no compartir l'INI. El JSON del diagnòstic es pot compartir sense els secrets.
 Retirar `public/ajax/dev-runtime-status.php` quan es resolgui la càrrega.
 No és part de l'arrencada de l'aplicació ni s'afegeix al paquet automàtic WEB.
+
+**Consolidació posterior del lliurament, 31/10:** la responsable confirma que
+el fitxer públic pujat té el comentari del bootstrap. El 503 d'aquella URL,
+amb `WEB_RUNTIME_LAYOUT_INVALID`, no acredita que PHP hagi aplicat el prepend:
+també es reprodueix executant directament el bootstrap amb un nom públic.
+El preflight continua amb el seu guard404. Es substitueix el fitxer públic
+pel diagnòstic verificat, sense deduir una causa de permisos o credencials.
+Les fonts passen a tenir els noms finals `web-runtime-bootstrap.php` i
+`dev-runtime-status.php`, sense còpies duplicades. El diagnòstic s'identifica
+amb `diagnostic_revision=WEB_DEV_RUNTIME_STATUS_V2`. La
+[guia única de lliurament i acceptació](../../web/config/hosting/README.md)
+recull l'ordre, destins i criteris; els informes anteriors es conserven com a
+fotografies dels noms i commits d'origen.
 
 ### Executar el preflight amb les variables carregades
 
@@ -177,6 +189,13 @@ override a `ajax/`, prepend aliè, stub buit, DocumentRoot incorrecte, permisos,
 guards HTTP i errors previs del bootstrap. S'executa amb errors visibles/log
 activats i no hi ha filtracions de marcadors sintètics, paths o avisos. Aquesta
 prova no atribueix encara un resultat al diagnòstic del hosting.
+
+El lliurament consolidat amb noms finals i marcador V2 es comprova de nou:
+228 assercions del diagnòstic en 16 peticions CGI (inclosa la reproducció del
+bootstrap pujat com a diagnòstic públic), 249 assercions del bootstrap en 34
+peticions CGI, 912 unitàries i 77 de cobertura de les 117 claus. Els bytes del
+bootstrap i de l'INI coincideixen amb els ja revisats. Fonts i resultats a
+[l'evidència del lliurament](../05-proves-i-evidencies/WEB-DEV-2026-10-30/runtime-hosting-delivery-validation-2026-10-31.json).
 
 ```sh
 php web/tests/web-dev-private-runtime-bootstrap-no-db.php

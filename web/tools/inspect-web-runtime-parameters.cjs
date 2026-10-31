@@ -198,7 +198,7 @@ function inspect(){
  const iniText=fs.existsSync(path.join(root,iniPath))?fs.readFileSync(path.join(root,iniPath),'utf8'):'';
  const iniKeys=[...iniText.matchAll(/^([A-Z][A-Z0-9_]*)\s*=/gm)].map(m=>m[1]);
  const documentedKeys=[...iniText.matchAll(/^\s*(?:[;#]\s*)?([A-Z][A-Z0-9_]*)\s*=/gm)].map(m=>m[1]);
- const bootstrapPath='web/config/hosting/web-dev-runtime-bootstrap.php';
+ const bootstrapPath='web/config/hosting/web-runtime-bootstrap.php';
  const bootstrapText=fs.existsSync(path.join(root,bootstrapPath))?fs.readFileSync(path.join(root,bootstrapPath),'utf8'):'';
  const typesBlock=bootstrapText.match(/\$types\s*=\s*\[([\s\S]*?)\];/);
  const bootstrapTypes=Object.fromEntries(typesBlock?[...typesBlock[1].matchAll(/'([A-Z][A-Z0-9_]*)'\s*=>\s*'([^']+)'/g)].map(m=>[m[1],m[2]]):[]);
