@@ -37,7 +37,7 @@
       "authority": "CANDIDATE_REPOSITORY"
     },
     "00-control/01-governanca/registre-decisions.md": {
-      "sha256": "9a4f47758a7aff48a68ffe72e27afc413d3125f07752e314c0fda59abf661761",
+      "sha256": "aadd6d115942fdc2dac8fe4560bb07cbddb65bf5729a58dc447efd69ae0eb13d",
       "authority": "CANDIDATE_REPOSITORY"
     },
     "codi-drive/intranet-collaboradors/tutors/calendari/calendari.php": {
@@ -165,7 +165,7 @@
       "authority": "CANDIDATE_REPOSITORY"
     },
     "scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py": {
-      "sha256": "2d515d19ba166ef5cf4bc5a529911ed8ca9bec1cb468a6e6a6e288926cb174be",
+      "sha256": "ae8de5bf31ba987a3001890b38fc98c8230475ef82802817127a32f75ffe00c9",
       "authority": "CANDIDATE_REPOSITORY"
     },
     "scripts/migration/4bd-2026-10-29/prepare_uc011_material_handoff.py": {

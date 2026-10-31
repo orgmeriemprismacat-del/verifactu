@@ -124,7 +124,7 @@ def _projection_coverage(paths):
 
 
 def reconcile(originals, current_targets, expected_target_sha256, out_private,
-              zero_date_policy='review'):
+              zero_date_policy='review', *, on_output=None):
     if zero_date_policy not in ('review', 'preserve-legacy'):
         raise Stop('UNAPPROVED_ZERO_DATE_POLICY')
     paths, hashes = _inputs(originals, current_targets, expected_target_sha256)
@@ -137,8 +137,12 @@ def reconcile(originals, current_targets, expected_target_sha256, out_private,
     preserve = zero_date_policy == 'preserve-legacy'
     commerce = commercial.build(paths['legacy_gestio'], paths['web_dev'], paths['gestio_dev'],
                                 output / 'commercial_diagnostic', PK_MAP, preserve)
+    if on_output is not None:
+        on_output('commercial', commerce)
     internal = intra.build(paths['intranet_original'], paths['intra_dev'],
                            output / 'intra_diagnostic', preserve)
+    if on_output is not None:
+        on_output('intra', internal)
     by_table, totals, blockers = _aggregate(commerce, internal, paths['intranet_original'], paths['intra_dev'])
     if any(commercial.sha256(path) != hashes[key] for key, path in paths.items()):
         raise Stop('COPY_RECONCILIATION_INPUT_CHANGED_DURING_RUN')
@@ -172,6 +176,8 @@ def reconcile(originals, current_targets, expected_target_sha256, out_private,
         'application_allowed': False, 'no_connections_made': True,
     }
     private_io.write(output / 'copy_reconciliation.json', json.dumps(report, indent=2) + '\n')
+    if on_output is not None:
+        on_output('report', report)
     return report
 
 

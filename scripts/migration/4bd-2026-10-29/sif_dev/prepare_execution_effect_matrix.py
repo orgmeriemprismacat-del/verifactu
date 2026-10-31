@@ -27,6 +27,7 @@ C26_NOTES = HERE / 'execution_effect_review_notes_current90_c26.json'
 C27_NOTES = HERE / 'execution_effect_review_notes_current90_c27.json'
 C28_NOTES = HERE / 'execution_effect_review_notes_current90_c28.json'
 C29_NOTES = HERE / 'execution_effect_review_notes_current90_c29.json'
+C30_NOTES = HERE / 'execution_effect_review_notes_current90_c30.json'
 CURRENT90_NOTES_SHA256 = '9bd46cb4ca49a5a245bb13d2116687f9bcc0a2aa1b2f997369536a0976bcb88a'
 C22_NOTES_SHA256 = '322a605fce4833892ea0093f566648bbc193f7a3e63d3932fa1592c7a00a0635'
 C22_MATRIX_REL = Path('documentacio/05-proves-i-evidencies/migracions-4bd-2026-10-29/matriu-efectes-sif-90-c22-2026-10-30.json')
@@ -39,7 +40,17 @@ C25_NOTES_SHA256 = '66bacb34b8228e50b4f65dc35d997803539763e7c9a0f3a7340147b22686
 C26_NOTES_SHA256 = '0c5bd6c94ed222c3ba2d64bec764cd2c8572fee26bbcf22be01435a413065115'
 C27_NOTES_SHA256 = '38106efb96cc115c7dec9f45650a616903016f3fd7cd8dd39c918b7f53ca7e42'
 C28_NOTES_SHA256 = '5ad5727df4d753f28df4ce6e6e061f50b2ce0ae8cfecd168af90c6d0c0ac8dff'
-DEFAULT_REVIEW_PROFILE = 'current90-c29'
+C29_NOTES_SHA256 = 'f026767555f7413c077aded32b2c50abff6f314548da28ddaaa733695bc6f495'
+DEFAULT_REVIEW_PROFILE = 'current90-c30'
+C30_SCOPE = 'SOURCE_BINDING_ONLY_PRESERVE_C29_86_DOMAIN_4_TECHNICAL_SHARED_NO_NEW_AUTHORITY'
+C30_GOVERNANCE_REL = Path('00-control/01-governanca/EXEC-MIGRACIO-POSTFLIGHT-OFFLINE-UNIFICAT-2026-10-31-30.md')
+C30_GOVERNANCE_SHA256 = 'bd861f3dc5457a079d571a5e5468401d09e47bab98381af8ffda22ac57412ccc'
+C30_SOURCE_UPDATE_PATHS = {
+    '00-control/01-governanca/registre-decisions.md': (
+        '9a4f47758a7aff48a68ffe72e27afc413d3125f07752e314c0fda59abf661761',
+        'aadd6d115942fdc2dac8fe4560bb07cbddb65bf5729a58dc447efd69ae0eb13d'),
+}
+C30_UPDATE_REASON = 'APPEND_EXEC30_PRESERVE_EXACT_EXISTING_DECISION_EXCERPTS_NO_AUTHORITY_CHANGE'
 C29_SCOPE = 'SOURCE_BINDING_ONLY_PRESERVE_C28_86_DOMAIN_4_TECHNICAL_SHARED_NO_NEW_AUTHORITY'
 C29_GOVERNANCE_REL = Path('00-control/01-governanca/EXEC-MIGRACIO-EQUIVALENCIA-TEMPORAL-CONCILIACIO-2026-10-30-29.md')
 C29_GOVERNANCE_SHA256 = '697c4d57297c22069ab32092aa8c63481f0e281784496b7237673aebc0e4b905'
@@ -342,7 +353,8 @@ def current_runtime_reference(ref, notes):
             break
     for layer in ('c23_reviewed_source_updates', 'c24_reviewed_source_updates',
                   'c25_reviewed_source_updates', 'c26_reviewed_source_updates', 'c27_reviewed_source_updates',
-                  'c28_reviewed_source_updates', 'c29_reviewed_source_updates'):
+                  'c28_reviewed_source_updates', 'c29_reviewed_source_updates',
+                  'c30_reviewed_source_updates'):
         for update in notes.get(layer, {}).values():
             if ref == update['previous_reference']:
                 ref = update['current_reference']
@@ -563,6 +575,13 @@ def validate_c29_delta(parent, delta):
         governance_lines=80, paths=C29_SOURCE_UPDATE_PATHS, reason=C29_UPDATE_REASON)
 
 
+def validate_c30_delta(parent, delta):
+    validate_source_binding_delta(parent, delta, edition=30, parent_edition=29,
+        parent_notes=C29_NOTES, parent_sha=C29_NOTES_SHA256, scope=C30_SCOPE,
+        governance=C30_GOVERNANCE_REL, governance_sha=C30_GOVERNANCE_SHA256,
+        governance_lines=85, paths=C30_SOURCE_UPDATE_PATHS, reason=C30_UPDATE_REASON)
+
+
 def expand_c24_notes(parent, delta):
     validate_c24_delta(parent, delta)
     notes = copy.deepcopy(parent)
@@ -647,6 +666,20 @@ def expand_c29_notes(parent, delta):
     return notes
 
 
+def expand_c30_notes(parent, delta):
+    validate_c30_delta(parent, delta)
+    notes = copy.deepcopy(parent)
+    notes['scope'] = delta['scope']
+    notes['evidence'].update(copy.deepcopy(delta['evidence']))
+    for key, update in delta['reviewed_source_updates'].items():
+        if key.startswith('general:'):
+            notes['evidence'][key[len('general:'):]] = copy.deepcopy(update['current_reference'])
+    notes['c30_reviewed_source_updates'] = copy.deepcopy(delta['reviewed_source_updates'])
+    notes['c30_review'] = {key: copy.deepcopy(delta[key]) for key in
+        ('reviewed_parent_notes', 'preserved_structural_snapshot', 'classification_inherited', 'authority')}
+    return notes
+
+
 def load_c24_parent(repo):
     # Historical C23 bindings are read as data before the closed C24 rebase.
     # Validating their old registry SHA against C24 bytes first would reject
@@ -665,7 +698,8 @@ def load_review_notes(repo, review_profile):
     profiles = {'current90': NOTES, 'current90-c22': C22_NOTES,
                 'current90-c23': C23_NOTES, 'current90-c24': C24_NOTES,
                 'current90-c25': C25_NOTES, 'current90-c26': C26_NOTES, 'current90-c27': C27_NOTES,
-                'current90-c28': C28_NOTES, 'current90-c29': C29_NOTES}
+                'current90-c28': C28_NOTES, 'current90-c29': C29_NOTES,
+                'current90-c30': C30_NOTES}
     if review_profile not in profiles:
         raise Stop('UNKNOWN_REVIEW_PROFILE')
     local = profiles[review_profile]
@@ -674,6 +708,13 @@ def load_review_notes(repo, review_profile):
     notes = json.loads(raw)
     if notes != json.loads(local.read_text()):
         raise Stop('COMPARISON_REVIEW_NOTES_NOT_REVIEWED')
+    if review_profile == 'current90-c30':
+        effective = expand_c30_notes(load_c30_parent(repo), notes)
+        for update in notes['reviewed_source_updates'].values():
+            evidence(repo, update['current_reference'])
+        for ref in notes['evidence'].values():
+            evidence(repo, ref)
+        return path, raw, effective
     if review_profile == 'current90-c29':
         effective = expand_c29_notes(load_c29_parent(repo), notes)
         for update in notes['reviewed_source_updates'].values():
@@ -793,6 +834,16 @@ def load_c29_parent(repo):
     if sha(raw) != C28_NOTES_SHA256:
         raise Stop('PUBLISHED_C28_REVIEW_NOT_PRESERVED')
     return expand_c28_notes(parent, json.loads(raw))
+
+
+def load_c30_parent(repo):
+    # C29 remains immutable data. All effective references are checked after
+    # applying this profile's exact four registry replacements.
+    parent = load_c29_parent(repo)
+    raw = (repo / C29_NOTES.relative_to(REPO)).read_bytes()
+    if sha(raw) != C29_NOTES_SHA256:
+        raise Stop('PUBLISHED_C29_REVIEW_NOT_PRESERVED')
+    return expand_c29_notes(parent, json.loads(raw))
 
 
 def prerequisites(record, snapshot, creators):
@@ -1113,7 +1164,7 @@ def compose(repo, reviewed_plan=None, expected_plan_sha256=None, *, review_profi
             'application_allowed': False,
             'ledger_adoption_allowed': False, 'semantic_effects_approved': False,
         }
-        if review_profile in ('current90-c23', 'current90-c24', 'current90-c25', 'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29'):
+        if review_profile in ('current90-c23', 'current90-c24', 'current90-c25', 'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29', 'current90-c30'):
             row['routing_classification'] = 'DOMAIN' if owners else 'TECHNICAL_SHARED' if shared else 'UNREVIEWED'
             row['technical_shared_review_routing'] = shared
             row['review_assignment_is_not_functional_approval'] = True
@@ -1202,7 +1253,7 @@ def compose(repo, reviewed_plan=None, expected_plan_sha256=None, *, review_profi
             'all_new_routes_have_governance_contract_and_consumer_evidence': True,
             'historical_pr_state_is_not_current_remote_verification': True,
             'unresolved_routing_is_not_automatically_missing_implementation': True}
-    elif review_profile in ('current90-c23', 'current90-c24', 'current90-c25', 'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29'):
+    elif review_profile in ('current90-c23', 'current90-c24', 'current90-c25', 'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29', 'current90-c30'):
         report['routing_review'] = {
             'profile': review_profile, 'notes_path': str(notes_path.relative_to(repo)),
             **notes['c23_review'], 'reviewed_source_updates': notes['c23_reviewed_source_updates'],
@@ -1213,7 +1264,7 @@ def compose(repo, reviewed_plan=None, expected_plan_sha256=None, *, review_profi
             'preserved_c22_matrix_sha256': C22_MATRIX_SHA256}
         report['input_sha256']['preserved_c22_review_notes'] = C22_NOTES_SHA256
         report['input_sha256']['preserved_c22_review_matrix'] = C22_MATRIX_SHA256
-        if review_profile in ('current90-c24', 'current90-c25', 'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29'):
+        if review_profile in ('current90-c24', 'current90-c25', 'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29', 'current90-c30'):
             report['routing_review']['c23_preserved_parent_notes'] = report['routing_review'].pop('reviewed_parent_notes')
             report['routing_review']['reviewed_source_updates_c23'] = report['routing_review'].pop('reviewed_source_updates')
             report['routing_review'].update(notes['c24_review'])
@@ -1221,36 +1272,42 @@ def compose(repo, reviewed_plan=None, expected_plan_sha256=None, *, review_profi
             report['routing_review']['no_new_routing_or_functional_authority'] = True
             report['input_sha256']['preserved_c23_review_notes'] = C23_NOTES_SHA256
             report['input_sha256']['preserved_c23_structural_snapshot'] = C23_MATRIX_SHA256
-            if review_profile in ('current90-c25', 'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29'):
+            if review_profile in ('current90-c25', 'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29', 'current90-c30'):
                 report['routing_review']['c24_preserved_parent_notes'] = report['routing_review'].pop('reviewed_parent_notes')
                 report['routing_review']['reviewed_source_updates_c24'] = report['routing_review'].pop('reviewed_source_updates')
                 report['routing_review'].update(notes['c25_review'])
                 report['routing_review']['reviewed_source_updates'] = notes['c25_reviewed_source_updates']
                 report['input_sha256']['preserved_c24_review_notes'] = C24_NOTES_SHA256
-                if review_profile in ('current90-c26', 'current90-c27', 'current90-c28', 'current90-c29'):
+                if review_profile in ('current90-c26', 'current90-c27', 'current90-c28', 'current90-c29', 'current90-c30'):
                     report['routing_review']['c25_preserved_parent_notes'] = report['routing_review'].pop('reviewed_parent_notes')
                     report['routing_review']['reviewed_source_updates_c25'] = report['routing_review'].pop('reviewed_source_updates')
                     report['routing_review'].update(notes['c26_review'])
                     report['routing_review']['reviewed_source_updates'] = notes['c26_reviewed_source_updates']
                     report['input_sha256']['preserved_c25_review_notes'] = C25_NOTES_SHA256
-                    if review_profile in ('current90-c27', 'current90-c28', 'current90-c29'):
+                    if review_profile in ('current90-c27', 'current90-c28', 'current90-c29', 'current90-c30'):
                         report['routing_review']['c26_preserved_parent_notes'] = report['routing_review'].pop('reviewed_parent_notes')
                         report['routing_review']['reviewed_source_updates_c26'] = report['routing_review'].pop('reviewed_source_updates')
                         report['routing_review'].update(notes['c27_review'])
                         report['routing_review']['reviewed_source_updates'] = notes['c27_reviewed_source_updates']
                         report['input_sha256']['preserved_c26_review_notes'] = C26_NOTES_SHA256
-                        if review_profile in ('current90-c28', 'current90-c29'):
+                        if review_profile in ('current90-c28', 'current90-c29', 'current90-c30'):
                             report['routing_review']['c27_preserved_parent_notes'] = report['routing_review'].pop('reviewed_parent_notes')
                             report['routing_review']['reviewed_source_updates_c27'] = report['routing_review'].pop('reviewed_source_updates')
                             report['routing_review'].update(notes['c28_review'])
                             report['routing_review']['reviewed_source_updates'] = notes['c28_reviewed_source_updates']
                             report['input_sha256']['preserved_c27_review_notes'] = C27_NOTES_SHA256
-                            if review_profile == 'current90-c29':
+                            if review_profile in ('current90-c29', 'current90-c30'):
                                 report['routing_review']['c28_preserved_parent_notes'] = report['routing_review'].pop('reviewed_parent_notes')
                                 report['routing_review']['reviewed_source_updates_c28'] = report['routing_review'].pop('reviewed_source_updates')
                                 report['routing_review'].update(notes['c29_review'])
                                 report['routing_review']['reviewed_source_updates'] = notes['c29_reviewed_source_updates']
                                 report['input_sha256']['preserved_c28_review_notes'] = C28_NOTES_SHA256
+                                if review_profile == 'current90-c30':
+                                    report['routing_review']['c29_preserved_parent_notes'] = report['routing_review'].pop('reviewed_parent_notes')
+                                    report['routing_review']['reviewed_source_updates_c29'] = report['routing_review'].pop('reviewed_source_updates')
+                                    report['routing_review'].update(notes['c30_review'])
+                                    report['routing_review']['reviewed_source_updates'] = notes['c30_reviewed_source_updates']
+                                    report['input_sha256']['preserved_c29_review_notes'] = C29_NOTES_SHA256
     return report
 
 
@@ -1288,43 +1345,49 @@ def markdown(report):
             'Les referències de PR són evidència datada del dossier; aquest procés no consulta GitHub. '
             'Tots 65 UNKNOWN inicials estan revisats:59 tenen ruta acreditada i6 conserven UNKNOWN '
             'amb evidència i responsabilitat tècnica separada; cap queda pendent de primera lectura.', '']
-    elif report.get('routing_review', {}).get('profile') in ('current90-c23', 'current90-c24', 'current90-c25', 'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29'):
+    elif report.get('routing_review', {}).get('profile') in ('current90-c23', 'current90-c24', 'current90-c25', 'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29', 'current90-c30'):
         lines[2:2] = ['Continuació23:86 fitxers amb ruta de revisió de domini i4 amb revisió tècnica compartida '
             '(25/88 dashboard,32 mutex i43 prelude dinàmic). Cap font queda sense revisar. '
             '**Això no són90 aprovacions funcionals.** Les quatre rutes tècniques tenen camp i mètrica separats; '
             'no s’inventa un propietari funcional exclusiu. Les notes/matrius22 i els seus sis UNKNOWN auditats '
             'es preserven. La font224 de reclamacions és canònica; conversió històrica140, activació i permisos '
             'continuen separats. El compositor només llegeix fonts, sense connexió, SQL o adopció de ledger.', '']
-        if report['routing_review']['profile'] in ('current90-c24', 'current90-c25', 'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29'):
+        if report['routing_review']['profile'] in ('current90-c24', 'current90-c25', 'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29', 'current90-c30'):
             lines[2:2] = ['Continuació24: bindings de governança actualitzats explícitament, amb els rangs i anchors '
                 'anteriors preservats. Classificació86/4, rutes, SQL i límits C23 inalterats. '
                 'La matriu C23 continua com a snapshot estructural; aquest report privat acredita els bindings actuals, '
                 'sense una nova aprovació funcional ni aplicació real.', '']
-            if report['routing_review']['profile'] in ('current90-c25', 'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29'):
+            if report['routing_review']['profile'] in ('current90-c25', 'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29', 'current90-c30'):
                 lines[2:2] = ['Continuació25: quatre referències del registre rebasades amb SHA explícits i un annex '
                     'EXEC25. L’ajust de transport UC011 no modifica la classificació SIF86/4 ni aprova identitats, '
                     'regles financeres, importació o aplicació real. Notes C24 i snapshot estructural C23 preservats.', '']
-                if report['routing_review']['profile'] in ('current90-c26', 'current90-c27', 'current90-c28', 'current90-c29'):
+                if report['routing_review']['profile'] in ('current90-c26', 'current90-c27', 'current90-c28', 'current90-c29', 'current90-c30'):
                     lines[2:2] = ['Continuació26: quatre referències del registre rebasades amb SHA explícits i un annex '
                         'EXEC26. La composició del preparador UC011 no modifica els148 SQL, les90 fonts o la classificació '
                         '86/4. Notes C25 i les evidències anteriors es conserven, sense autoritat econòmica o fiscal nova.', '']
-                    if report['routing_review']['profile'] in ('current90-c27', 'current90-c28', 'current90-c29'):
+                    if report['routing_review']['profile'] in ('current90-c27', 'current90-c28', 'current90-c29', 'current90-c30'):
                         lines[2:2] = ['Continuació27: quatre referències del registre rebasades amb SHA explícits i un annex '
                             'EXEC27; una única referència del guard d’identitat queda vinculada a la font externa exacta i '
                             'al fitxer complet324, amb prova anterior preservada. El preflight compartit i el rebut final '
                             'de preparació no alteren la classificació SIF86/4 '
                             'ni els148 SQL. Notes C26 i evidències anteriors preservades; cap aplicació real autoritzada.', '']
-                        if report['routing_review']['profile'] in ('current90-c28', 'current90-c29'):
+                        if report['routing_review']['profile'] in ('current90-c28', 'current90-c29', 'current90-c30'):
                             lines[2:2] = ['Continuació28: onze referències completes del guard del primer bloc i una del '
                                 'guard de governança vinculades als blobs Git exactes de la continuació externa, més quatre '
                                 'fragments preservats del registre i l’annex EXEC28. Notes C27,148 SQL,90 fonts i86/4 '
                                 'preservats. La qualificació SQLSTATE i la integritat del paquet preparat no concedeixen '
                                 'autoritat funcional, permisos, importació ni aplicació real.', '']
-                            if report['routing_review']['profile'] == 'current90-c29':
+                            if report['routing_review']['profile'] in ('current90-c29', 'current90-c30'):
                                 lines[2:2] = ['Continuació29: quatre referències del registre rebasades amb SHA explícits, '
                                     'rangs i anchors preservats, i l’annex EXEC29. L’equivalència temporal dels comparadors '
                                     'offline no altera els148 SQL, les90 fonts, la classificació86/4 o els guards heretats. '
                                     'Notes C28 i evidències anteriors preservades; cap autoritat funcional o aplicació real.', '']
+                                if report['routing_review']['profile'] == 'current90-c30':
+                                    lines[2:2] = ['Continuació30: quatre referències del registre rebasades amb SHA explícits, '
+                                        'rangs i anchors preservats, i l’annex EXEC30. El postflight offline unificat reutilitza '
+                                        'els reconciliadors existents i manté les revisions; no altera els148 SQL, les90 fonts '
+                                        'o la classificació86/4. Notes C29 i guards heretats preservats; cap SQL, permís, '
+                                        'importació fiscal o aplicació real autoritzada.', '']
     for row in report['files']:
         effects = row['effects_from_existing_inventory']
         tables = sorted({x['table'] for x in effects['direct_structure_objects'] + effects['literal_prepared_structure_objects']})
@@ -1371,7 +1434,7 @@ def markdown(report):
                       'Evidència: ' + '; '.join(
                           f"[{ref['path']}:{ref['lines'][0]}](../../{ref['path']})"
                           for ref in audit['evidence']) + '.', '']
-    elif report.get('routing_review', {}).get('profile') in ('current90-c23', 'current90-c24', 'current90-c25', 'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29'):
+    elif report.get('routing_review', {}).get('profile') in ('current90-c23', 'current90-c24', 'current90-c25', 'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29', 'current90-c30'):
         lines += ['## Contractes tècnics compartits', '',
             'Aquestes quatre files tenen revisió acreditada del contracte físic compartit. '
             'No es compten com a rutes de domini funcional ni concedeixen permisos o activen consumidors.', '']
@@ -1400,8 +1463,8 @@ def main():
     parser.add_argument('--checkout', type=Path, default=REPO)
     parser.add_argument('--reviewed-plan', type=Path)
     parser.add_argument('--expected-plan-sha256')
-    parser.add_argument('--review-profile', choices=('current90', 'current90-c22', 'current90-c23', 'current90-c24', 'current90-c25', 'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29'), default=DEFAULT_REVIEW_PROFILE,
-                        help='Default C29 source bindings preserve prior classification; historical profiles require compatible source checkouts.')
+    parser.add_argument('--review-profile', choices=('current90', 'current90-c22', 'current90-c23', 'current90-c24', 'current90-c25', 'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29', 'current90-c30'), default=DEFAULT_REVIEW_PROFILE,
+                        help='Default C30 source bindings preserve prior classification; historical profiles require compatible source checkouts.')
     parser.add_argument('--out-report', type=Path)
     parser.add_argument('--out-matrix', type=Path)
     args = parser.parse_args()

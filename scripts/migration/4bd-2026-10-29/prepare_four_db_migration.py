@@ -33,6 +33,7 @@ import export_intra_rbac_snapshot as current_rbac
 import prepare_idpag_sequence_schema as idpag_schema
 import prepare_private_divergence_dossier as divergence_dossier
 import reconcile_current_references as reference_diagnostics
+import reconcile_current_copy_targets as copy_diagnostics
 import collect_declared_fk_orphans as declared_fk
 import prepare_uc011_rectification_handoff as rectification_handoff
 import reconcile_administrative_invoice_history as administrative_history
@@ -42,6 +43,11 @@ from sif_dev import audit_baseline58_data as baseline_data
 
 HERE=Path(__file__).resolve().parent
 REPO=HERE.parents[2]
+POSTFLIGHT_PINS=HERE/'source_snapshots_2026_10_29.json'
+POSTFLIGHT_TARGETS=frozenset({'web_dev','gestio_dev','intra_dev','sif_dev'})
+PUBLICATION_PROFILES={
+    'preparation':('.preparation-report.pending','preparation_report.json'),
+    'postflight':('.postflight-report.pending','postflight_report.json')}
 UC011_COLUMNS={
  'legacy':('id','num','tipus','any','ordre'),
  'sif':('UUID_FACTURA','IDEMPOTENCY_KEY','NUM_VISIBLE','TIPUS_SERIE','ANY_FACT','NUM_SEQ',
@@ -429,7 +435,7 @@ def preparation_source_pins():
     """Return the shared offline tool and authority contract SHA closures."""
     # Pin the code and handoff contracts consumed by this run. Tests and
     # independent schema executors are not inputs to the offline data package;
-    # the reviewed EXEC21–29 decisions are explicit authority contracts below.
+    # the reviewed EXEC21–30 decisions are explicit authority contracts below.
     implementation_names=('prepare_four_db_migration.py','generate_private_commercial_delta.py',
         'generate_private_intra_delta.py','nonfiscal_batch_runner.py','private_io.py','dump_schema.py',
         'audit_existing_bridges.py','verify_uc011_handoff_schema.py',
@@ -442,7 +448,7 @@ def preparation_source_pins():
         'prepare_idpag_sequence_schema.py','reconcile_idpag_highwater.py',
         'idpag_allocator_contract.py','finalize_web_data_migration.py',
         'snapshot_conflict_resolution.py','prepare_private_divergence_dossier.py',
-        'reconcile_current_references.py','collect_declared_fk_orphans.py',
+        'reconcile_current_references.py','reconcile_current_copy_targets.py','collect_declared_fk_orphans.py',
         'prepare_uc011_rectification_handoff.py',
         'reconcile_administrative_invoice_history.py','prepare_uc011_existing_lineage_projection.py',
         'prepare_uc011_student_history_handoff.py',
@@ -493,6 +499,7 @@ def preparation_source_pins():
                     '../../../00-control/01-governanca/EXEC-MIGRACIO-PREFLIGHT-COMPARTIT-I-REBUT-FINAL-2026-10-30-27.md',
                     '../../../00-control/01-governanca/EXEC-MIGRACIO-INTEGRITAT-PAQUET-PREPARAT-2026-10-30-28.md',
                     '../../../00-control/01-governanca/EXEC-MIGRACIO-EQUIVALENCIA-TEMPORAL-CONCILIACIO-2026-10-30-29.md',
+                    '../../../00-control/01-governanca/EXEC-MIGRACIO-POSTFLIGHT-OFFLINE-UNIFICAT-2026-10-31-30.md',
                     *('../../../'+name for name in baseline_data.CONTRACTS
                       if (REPO/name).resolve() not in {path.resolve() for path in tracked}),
                     *(str(path.relative_to(HERE)) for path in sorted((HERE/'audit_components').glob('*.json'))))
@@ -616,7 +623,10 @@ class GeneratedOutputBinding:
     Identities remain in memory; the report contains only relative names, bytes
     and SHA256. Large private JSONL/SQL artifacts are hashed as streams.
     """
-    def __init__(self, root):
+    def __init__(self, root, *, publication_profile='preparation'):
+        if publication_profile not in PUBLICATION_PROFILES:
+            raise commercial.Stop('UNAPPROVED_PUBLICATION_PROFILE')
+        self.publication_profile=publication_profile
         self.root=Path(root);self.files={};self.directories={}
         self.directory('')
 
@@ -700,7 +710,7 @@ class GeneratedOutputBinding:
                     actual_directories.add(relative)
                 for name in files:
                     relative=(Path(current)/name).relative_to(self.root).as_posix()
-                    if publication and relative in ('.preparation-report.pending','preparation_report.json'):
+                    if publication and relative in PUBLICATION_PROFILES[self.publication_profile]:
                         continue
                     actual_files.add(relative)
             if actual_files!=set(self.files) or actual_directories!=set(self.directories):
@@ -839,11 +849,13 @@ def capture_batch_outputs(binding, reports, counts, batch_size):
     binding.verify()
 
 
-def publish_preparation_report(output, summary, guard):
+def publish_preparation_report(output, summary, guard, *, publication_profile='preparation'):
     """Publish a complete owned marker, then recheck source and child closure."""
+    if publication_profile not in PUBLICATION_PROFILES:
+        raise commercial.Stop('UNAPPROVED_PUBLICATION_PROFILE')
     output=Path(output);identity=student_history._identity(output,directory=True)
     directory_fd=os.open(output,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
-    pending='.preparation-report.pending';final='preparation_report.json'
+    pending,final=PUBLICATION_PROFILES[publication_profile]
     data=(json.dumps(summary,indent=2,ensure_ascii=False)+'\n').encode('utf8')
     owned=None;owned_fd=None;published=False
     def directory_guard():
@@ -1113,27 +1125,279 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
     publish_preparation_report(output,summary,final_guard)
     return summary
 
+def _postflight_file(path):
+    """Keep the approved input inode, including manifest files, outside Git."""
+    raw=Path(path).absolute()
+    if any(item.is_symlink() for item in (raw,*raw.parents)):
+        raise commercial.Stop('POSTFLIGHT_INPUT_LINK_REFUSED')
+    path=private_io.outside(raw)
+    info=path.lstat()
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink!=1:
+        raise commercial.Stop('POSTFLIGHT_REGULAR_SINGLE_LINK_INPUT_REQUIRED')
+    return path,student_history._identity(path)
+
+
+def _postflight_json(pairs):
+    result={}
+    for key,value in pairs:
+        if key in result:raise commercial.Stop('POSTFLIGHT_DUPLICATE_MANIFEST_KEY')
+        result[key]=value
+    return result
+
+
+def load_current_targets_manifest(path, expected_sha256):
+    """Read external current-export pins without adopting them as old snapshots."""
+    if not isinstance(expected_sha256,str) or re.fullmatch(r'[a-f0-9]{64}',expected_sha256) is None:
+        raise commercial.Stop('POSTFLIGHT_EXTERNAL_MANIFEST_SHA_REQUIRED')
+    path,identity=_postflight_file(path)
+    if path.stat().st_size>1024*1024:
+        raise commercial.Stop('POSTFLIGHT_MANIFEST_TOO_LARGE')
+    raw=path.read_bytes()
+    if batches.sha(raw)!=expected_sha256 or student_history._identity(path)!=identity:
+        raise commercial.Stop('POSTFLIGHT_MANIFEST_SHA_OR_IDENTITY_DIFFERS')
+    manifest=json.loads(raw,object_pairs_hook=_postflight_json)
+    if not isinstance(manifest,dict) or set(manifest)!={'format','targets'} or \
+            manifest['format']!='PRISMA_CURRENT_TARGET_EXPORTS_V1' or \
+            not isinstance(manifest['targets'],dict) or set(manifest['targets'])!=POSTFLIGHT_TARGETS:
+        raise commercial.Stop('POSTFLIGHT_CURRENT_TARGET_MANIFEST_INCOMPLETE')
+    targets={};hashes={};seen={identity[:2]}
+    for name,record in sorted(manifest['targets'].items()):
+        if not isinstance(record,dict) or set(record)!={'path','sha256'} or \
+                not isinstance(record['path'],str) or not record['path'] or '\\' in record['path']:
+            raise commercial.Stop('POSTFLIGHT_CURRENT_TARGET_RECORD_INVALID')
+        relative=Path(record['path'])
+        if relative.is_absolute() or any(part in ('','.','..') for part in record['path'].split('/')):
+            raise commercial.Stop('POSTFLIGHT_CURRENT_TARGET_PATH_INVALID')
+        target,target_identity=_postflight_file(path.parent/relative)
+        wanted=record['sha256']
+        if not isinstance(wanted,str) or re.fullmatch(r'[a-f0-9]{64}',wanted) is None or \
+                commercial.sha256(target)!=wanted or student_history._identity(target)!=target_identity:
+            raise commercial.Stop('POSTFLIGHT_CURRENT_TARGET_SHA_OR_IDENTITY_DIFFERS')
+        if target_identity[:2] in seen:
+            raise commercial.Stop('POSTFLIGHT_DISTINCT_INPUT_FILES_REQUIRED')
+        seen.add(target_identity[:2]);targets[name]=target;hashes[name]=wanted
+    return {'targets':targets,'hashes':hashes,'manifest_path':path,'manifest_sha256':expected_sha256}
+
+
+def _postflight_input_binding(originals, current_targets, expected_current_sha256,
+                              current_manifest, expected_manifest_sha256):
+    if set(originals)!=copy_diagnostics.ORIGINALS or set(current_targets)!=POSTFLIGHT_TARGETS or \
+            set(expected_current_sha256)!=POSTFLIGHT_TARGETS:
+        raise commercial.Stop('POSTFLIGHT_COMPLETE_FOUR_TARGET_SET_REQUIRED')
+    if current_manifest is None or expected_manifest_sha256 is None:
+        raise commercial.Stop('POSTFLIGHT_MANIFEST_PATH_AND_SHA_REQUIRED_TOGETHER')
+    paths={};identities={};hashes={}
+    original_pins=json.loads(POSTFLIGHT_PINS.read_text())['sources']
+    for name,raw in sorted({**originals,**current_targets}.items()):
+        path,identity=_postflight_file(raw)
+        actual=commercial.sha256(path)
+        accepted=({record['sha256'] for record in
+                   (original_pins[name],*original_pins[name].get('accepted_alternatives',[]))}
+                  if name in originals else {expected_current_sha256[name]})
+        if not all(isinstance(value,str) and re.fullmatch(r'[a-f0-9]{64}',value)
+                   for value in accepted) or actual not in accepted or student_history._identity(path)!=identity:
+            raise commercial.Stop('POSTFLIGHT_INPUT_SHA_OR_IDENTITY_DIFFERS')
+        paths[name]=path;identities[name]=identity;hashes[name]=actual
+    if current_manifest is not None:
+        manifest=load_current_targets_manifest(current_manifest,expected_manifest_sha256)
+        if manifest['targets']!={name:paths[name] for name in POSTFLIGHT_TARGETS} or \
+                manifest['hashes']!=dict(expected_current_sha256):
+            raise commercial.Stop('POSTFLIGHT_MANIFEST_AND_CURRENT_INPUTS_DIFFER')
+        paths['current_manifest'],identities['current_manifest']=_postflight_file(manifest['manifest_path'])
+        hashes['current_manifest']=manifest['manifest_sha256']
+    if len({identity[:2] for identity in identities.values()})!=len(identities):
+        raise commercial.Stop('POSTFLIGHT_DISTINCT_INPUT_FILES_REQUIRED')
+    return paths,hashes,identities
+
+
+def _postflight_rbac(snapshot, exported):
+    """Call only the existing strict analyzer; its exceptions may contain IDs."""
+    report={'format':'PRISMA_CURRENT_RBAC_POSTFLIGHT_V1',
+        'exported_rows':exported['rows_exported'],'analysis_mode':'STRICT',
+        'known_role_subset_or_partial_analysis_used':False,
+        'permission_meaning_review_required':True,'authorization_applied':False,
+        'grant_sql_emitted':False,'review_required':True,'application_allowed':False}
+    try:
+        data=current_rbac.rbac.load_snapshot(snapshot)
+        summary,missing,_=current_rbac.rbac.analyze(data)
+    except current_rbac.rbac.ReviewRequired:
+        report.update({'status':'RBAC_REVIEW_REQUIRED','summary':None,'missing_rows':None,
+                       'unknown_counts_are_not_zero':True})
+    else:
+        safe_keys=('source_rows','existing_rows','expected_rows','missing_rows','ambiguous_field_count')
+        report.update({'status':'RBAC_STRICT_ANALYSIS_PREPARED_REVIEW_REQUIRED',
+                       'summary':{key:summary[key] for key in safe_keys},
+                       'missing_rows':{name:len(rows) for name,rows in missing.items()},
+                       'unknown_counts_are_not_zero':False})
+    return report
+
+
+def postflight(originals,current_targets,expected_current_sha256,out_private,
+               zero_date_policy='review',*,intra_as_of=None,current_manifest=None,
+               expected_manifest_sha256=None):
+    """Compose existing offline postflights against one explicitly pinned set.
+
+    A successful publication is a complete REVIEW report, never acceptance of a
+    server, schema, permission, historical invoice or fiscal import.
+    """
+    if zero_date_policy not in ('review','preserve-legacy'):
+        raise commercial.Stop('UNAPPROVED_ZERO_DATE_POLICY')
+    paths,hashes,identities=_postflight_input_binding(originals,current_targets,
+        expected_current_sha256,current_manifest,expected_manifest_sha256)
+    originals={name:paths[name] for name in copy_diagnostics.ORIGINALS}
+    targets={name:paths[name] for name in POSTFLIGHT_TARGETS}
+    implementation,contracts=preparation_source_pins()
+    evidence=reference_diagnostics._source_evidence()
+    # Reuse physical projection checks before creating any private output.
+    copy_diagnostics._projection_coverage(paths)
+    for name in ('legacy_gestio','web_dev'):
+        reference_diagnostics._require_columns(paths[name],
+            {table:lineage.TECHNICAL_FIELDS[table] for table in lineage.TABLES_WEB})
+    for name in ('intranet_original','intra_dev'):
+        reference_diagnostics._require_columns(paths[name],{'motiu_canvi':lineage.TECHNICAL_FIELDS['motiu_canvi']})
+    reference_diagnostics._require_columns(paths['web_dev'],
+        {'fact_rels':('FACTURA_RELACIONADA','SIF_UUID_FACTURA')})
+    reference_diagnostics._require_columns(paths['sif_dev'],{
+        'factura':('UUID_FACTURA',),
+        'fact_rels':('UUID_FACTURA','FACTURA_RELACIONADA','SOURCE_TYPE','SOURCE_ID'),
+        'factura_linia':('UUID_FACTURA','SOURCE_TYPE','SOURCE_ID')})
+    columns,_=administrative_history._contract()
+    for name in ('legacy_gestio','gestio_dev'):
+        administrative_history._coverage(paths[name],columns,original=name=='legacy_gestio')
+    current_rbac.source_schema(paths['intra_dev'],'intra_dev')
+    current_rbac.verify_physical_shape(paths['intra_dev'])
+    if intra_as_of is not None:
+        lineage.intra_entity_temporal_diagnostics(paths['intra_dev'],intra_as_of)
+    output=Path(out_private).absolute()
+    if any(item.is_symlink() for item in (output,*output.parents)):
+        raise commercial.Stop('POSTFLIGHT_OUTPUT_LINK_REFUSED')
+    output=private_io.outside(output)
+    if output.exists():raise commercial.Stop('POSTFLIGHT_OUTPUT_MUST_BE_NEW')
+    def input_guard():
+        for name,path in paths.items():
+            checked,identity=_postflight_file(path)
+            if checked!=path or identity!=identities[name] or commercial.sha256(path)!=hashes[name]:
+                raise commercial.Stop('POSTFLIGHT_INPUT_CHANGED')
+        if preparation_source_pins()!=(implementation,contracts) or \
+                reference_diagnostics._source_evidence()!=evidence:
+            raise commercial.Stop('POSTFLIGHT_IMPLEMENTATION_OR_EVIDENCE_CHANGED')
+    input_guard()
+    output=private_io.directory(output)
+    generated=GeneratedOutputBinding(output,publication_profile='postflight')
+    def copied_output(stage,report):
+        generated.directory('copies')
+        if stage=='commercial':
+            capture_delta_outputs(generated,'copies/commercial_diagnostic',report,
+                                  'delta_report.json',commercial_stage=True)
+        elif stage=='intra':
+            capture_delta_outputs(generated,'copies/intra_diagnostic',report,'review_report.json')
+        elif stage=='report':
+            generated.json('copies/copy_reconciliation.json',report)
+            generated.verify()
+        else:raise commercial.Stop('POSTFLIGHT_UNKNOWN_COPY_OUTPUT')
+    copies=copy_diagnostics.reconcile(originals,
+        {name:targets[name] for name in copy_diagnostics.TARGETS},
+        {name:hashes[name] for name in copy_diagnostics.TARGETS},output/'copies',
+        zero_date_policy,on_output=copied_output)
+    input_guard();generated.verify()
+    references=reference_diagnostics.reconcile(originals,
+        {name:targets[name] for name in ('web_dev','intra_dev','sif_dev')},
+        {name:hashes[name] for name in ('web_dev','intra_dev','sif_dev')},
+        output/'references.json',intra_as_of=intra_as_of)
+    generated.json('references.json',references);input_guard();generated.verify()
+    administrative=administrative_history.reconcile(paths['legacy_gestio'],paths['gestio_dev'],
+        hashes['gestio_dev'],output/'administrative_history')
+    generated.directory('administrative_history')
+    cases=administrative['private_review_jsonl']
+    generated.file('administrative_history/'+cases['file'],cases['sha256'],cases['bytes'])
+    generated.json('administrative_history/'+administrative_history.REPORT_FILE,administrative)
+    input_guard();generated.verify()
+    exported=current_rbac.export_snapshot(paths['intra_dev'],output/'current_target_rbac_snapshot.json',
+        hashes['intra_dev'],report_path=output/'current_target_rbac_provenance.json')
+    generated.file('current_target_rbac_snapshot.json',exported['snapshot_sha256'])
+    generated.json('current_target_rbac_provenance.json',exported)
+    rbac=_postflight_rbac(output/'current_target_rbac_snapshot.json',exported)
+    private_io.write(output/'rbac_postflight.json',json.dumps(rbac,indent=2)+'\n')
+    generated.json('rbac_postflight.json',rbac)
+    fk=declared_fk_requirements('all')
+    private_io.write(output/'declared_fk_postflight_requirements.json',json.dumps(fk,indent=2)+'\n')
+    generated.json('declared_fk_postflight_requirements.json',fk)
+    input_guard();generated.verify()
+    if any(value.get('no_connections_made') is not True for value in
+            (copies,references,administrative)) or references.get('review_required') is not True or \
+            administrative.get('review_required') is not True or any(
+                value.get('application_allowed') is not False for value in (copies,references,administrative,rbac,fk)) or \
+            administrative.get('sql_deltas_created') is not False or \
+            administrative.get('owner_writer_or_allowlists_changed') is not False or \
+            exported.get('no_database_connection') is not True or \
+            exported.get('grant_sql_emitted') is not False or exported.get('authorization_applied') is not False:
+        raise commercial.Stop('POSTFLIGHT_CHILD_REVIEW_OR_EXECUTION_BOUNDARY_CHANGED')
+    report={'format':'PRISMA_CURRENT_FOUR_DB_POSTFLIGHT_V1','mode':'postflight','scope':'all',
+        'status':'POSTFLIGHT_PREPARED_REVIEW_REQUIRED','source_sha256':
+            {name:hashes[name] for name in sorted(originals)},
+        'current_target_sha256':{name:hashes[name] for name in sorted(POSTFLIGHT_TARGETS)},
+        'current_target_manifest_sha256':hashes.get('current_manifest'),
+        'implementation_sha256':implementation,'contract_sha256':contracts,
+        'relationship_evidence':evidence,'zero_date_policy':zero_date_policy,
+        'intra_as_of':intra_as_of,'copies':copies,'references':references,
+        'administrative_history':administrative,'rbac_export':exported,'rbac':rbac,
+        'declared_fk_postflight_requirements':fk,'generated_artifacts':generated.report(),
+        'review_required':True,'valid_review_is_not_cutover_acceptance':True,
+        'same_pinned_export_set_used_by_all_children':True,
+        'freshness_or_target_server_identity_verified':False,
+        'physical_fk_orphan_counts':None,'schema_readiness_certified':False,
+        'full_reference_orphan_postflight_complete':False,'rbac_permissions_reviewed':False,
+        'historical_reconciliation_complete':False,'fiscal_import_authorized':False,
+        'ready_for_cutover':False,'full_package_certified_complete':False,
+        'application_allowed':False,'no_connections_made':True,
+        'owner_code_invoked':False,'grant_sql_emitted':False,'scope_exclusions':['gestio.intranet'],
+        'copy_deltas_are_private_diagnostics_not_execution_authority':True}
+    def final_guard():
+        input_guard();generated.verify(publication=True)
+    publish_preparation_report(output,report,final_guard,publication_profile='postflight')
+    return report
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--source-dir',type=Path,required=True)
     p.add_argument('--out-private',type=Path,required=True)
     p.add_argument('--scope',choices=('all','intra'),default='all')
     p.add_argument('--batch-size',type=int,default=100)
-    p.add_argument('--mode',choices=('preflight','prepare'),default='prepare')
+    p.add_argument('--mode',choices=('preflight','prepare','postflight'),default='prepare')
+    p.add_argument('--current-targets-manifest',type=Path)
+    p.add_argument('--current-targets-manifest-sha256')
+    p.add_argument('--intra-as-of',help='Explicit DATETIME literal; no current-time or timezone inference')
     p.add_argument('--zero-date-policy',choices=('review','preserve-legacy'),default='review')
     p.add_argument('--uc011-owner-checkout',type=Path,
                    help='Reviewed PR #870 checkout for evidence files not yet in main; never executes owner code')
     p.add_argument('--uc011-owner-ref',help='Full reviewed owner commit SHA; unreviewed refs retain UNKNOWN capabilities')
     a=p.parse_args()
     try:
+        if a.mode=='postflight' and (a.scope!='all' or a.current_targets_manifest is None or
+                a.current_targets_manifest_sha256 is None or a.uc011_owner_checkout is not None or
+                a.uc011_owner_ref is not None):
+            raise commercial.Stop('POSTFLIGHT_REQUIRES_ALL_SCOPE_AND_EXTERNAL_MANIFEST_ONLY')
+        if a.mode!='postflight' and any(value is not None for value in
+                (a.current_targets_manifest,a.current_targets_manifest_sha256,a.intra_as_of)):
+            raise commercial.Stop('CURRENT_TARGET_ARGUMENTS_REQUIRE_POSTFLIGHT_MODE')
         pinned=json.loads((HERE/'source_snapshots_2026_10_29.json').read_text())['sources']
-        names=set(pinned) if a.scope=='all' else {'intranet_original','intra_dev'}
+        names=(copy_diagnostics.ORIGINALS if a.mode=='postflight' else
+               set(pinned) if a.scope=='all' else {'intranet_original','intra_dev'})
         inputs={}
         for name in sorted(names):
             candidates=[a.source_dir/record['filename'] for record in [pinned[name],*pinned[name].get('accepted_alternatives',[])]]
             existing=[path for path in candidates if path.is_file()]
             if len(existing)>1:raise commercial.Stop('AMBIGUOUS_SOURCE_DELIVERY:'+name)
             inputs[name]=existing[0] if existing else candidates[0]
+        if a.mode=='postflight':
+            current=load_current_targets_manifest(a.current_targets_manifest,a.current_targets_manifest_sha256)
+            report=postflight(inputs,current['targets'],current['hashes'],a.out_private,a.zero_date_policy,
+                intra_as_of=a.intra_as_of,current_manifest=current['manifest_path'],
+                expected_manifest_sha256=current['manifest_sha256'])
+            print(json.dumps({'ok':True,'status':report['status'],'scope':report['scope'],
+                              'review_required':True,'application_allowed':False,
+                              'ready_for_cutover':False}));return 2
         if a.mode=='preflight':
             context=source_preflight(inputs,a.scope,uc011_owner_checkout=a.uc011_owner_checkout,
                                      uc011_owner_ref=a.uc011_owner_ref)
@@ -1144,5 +1408,7 @@ def main():
                           **report['nonfiscal_batches'],'full_package_certified_complete':False,
                           'ready_for_deployment':False}));return 0
     except Exception:
-        print(json.dumps({'ok':False,'code':'PREPARATION_BLOCKED_REVIEW_PRIVATE_INPUTS'}),file=sys.stderr);return 2
+        code=('POSTFLIGHT_BLOCKED_REVIEW_PRIVATE_INPUTS' if a.mode=='postflight' else
+              'PREPARATION_BLOCKED_REVIEW_PRIVATE_INPUTS')
+        print(json.dumps({'ok':False,'code':code}),file=sys.stderr);return 2
 if __name__=='__main__':raise SystemExit(main())

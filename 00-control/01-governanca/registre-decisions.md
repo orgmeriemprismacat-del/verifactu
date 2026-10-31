@@ -3946,3 +3946,13 @@ cap SQL real, importació, permisos, activació, desplegament o merge.
 tipus i precisions declarats als dos extrems, també per a files preexistents.
 No normalitza text, perd microsegons o resol divergències reals. Mateixos
 148 SQL, MigrationRunner i ledger; cap SQL real, writer fiscal, activació o merge.
+
+## 2026-10-31 · EXEC-MIGRACIO-POSTFLIGHT-OFFLINE-UNIFICAT-2026-10-31-30
+
+[Continuació tècnica: postflight offline unificat sobre quatre exports pinats](EXEC-MIGRACIO-POSTFLIGHT-OFFLINE-UNIFICAT-2026-10-31-30.md).
+«Continua» després de 92b3700d. El preparador compon els reconciliadors de
+còpies, referències, factures administratives i el mateix analitzador RBAC;
+originals aprovats separats dels destins amb manifest/SHA extern explícit.
+REVIEW conservada i marcador final propi; no acredita frescor, permisos o hosting.
+Mateixos 148 SQL, MigrationRunner i ledger; cap SQL real, writer fiscal,
+grant/seed, activació, desplegament o merge.
