@@ -41,11 +41,11 @@ foreach ($files as $file => $expectedBlob) {
 $suites = [
     'run-uc011-student-source-preflight-no-db.php' => ['UC011_STUDENT_SOURCE_PREFLIGHT', 22],
     'run-uc011-private-atomic-publisher-no-db.php' => ['UC011_PRIVATE_ATOMIC_PUBLISHER', 8],
-    'run-uc011-student-economic-history-no-db.php' => ['UC011_STUDENT_ECONOMIC_HISTORY', null],
-    'run-uc011-student-economic-technical-match-no-db.php' => ['UC011_STUDENT_ECONOMIC_TECHNICAL_MATCH', null],
+    'run-uc011-student-economic-history-no-db.php' => ['UC011_STUDENT_ECONOMIC_HISTORY', 21],
+    'run-uc011-student-economic-technical-match-no-db.php' => ['UC011_STUDENT_ECONOMIC_TECHNICAL_MATCH', 14],
     'run-uc011-private-batch-pair-no-db.php' => ['UC011_PRIVATE_BATCH_PAIR', 44],
     'run-uc011-cross-batch-source-binding-no-db.php' => ['UC011_CROSS_BATCH_SOURCE_BINDING', 3],
-    'run-uc011-student-economic-batch-no-db.php' => ['UC011_STUDENT_ECONOMIC_BATCH', null],
+    'run-uc011-student-economic-batch-no-db.php' => ['UC011_STUDENT_ECONOMIC_BATCH', 34],
 ];
 $results = [];
 $passTotal = 0;
