@@ -1,3 +1,31 @@
+# SIF — export històric d'estructura i via vigent
+
+**Entrada vigent:** [procediment consolidat de les quatre BDs](../../../../documentacio/05-bases-de-dades/MIGRACIO-PROCEDIMENT-CONSOLIDAT-2026-10-29.md).
+El paquet actual conserva **148 SQL canònics, 58 migracions registrades al
+snapshot i 90 pendents**. Aquesta carpeta exporta el tall històric anterior
+de 146 SQL i 88 pendents; els seus manifests i fragments es conserven sense
+reescriure'ls com si fossin l'inventari actual.
+
+La integració estructural ja existeix al mateix
+[`MigrationRunner`](../../../../sif/src/Database/MigrationRunner.php), amb
+`planStructurePrefix()` i `migrateStructurePrefix()`. La CLI
+[`apply-structure-migration-prefix.php`](../../../../sif/scripts/apply-structure-migration-prefix.php)
+selecciona un prefix contigu d'1 a 90, conserva el ledger canònic i comprova
+les postcondicions; aquesta ruta no executa seeds. Els SQL exportats aquí
+continuen sent fonts de revisió i no s'han d'importar directament.
+
+**Límit d'aplicació:** els prefixos superiors a 14 continuen restringits als
+laboratoris `migration_lab_*`, d'acord amb les autoritzacions documentades.
+La preparació del codi no concedeix autorització per executar cap SQL a DEV
+o producció, completar revisions materials, importar factures o activar
+circuits fiscals. No s'ha executat aquesta ruta sobre bases reals en l'encàrrec.
+
+El comprovador offline descrit a continuació continua verificant l'export
+històric de 88 fitxers. El seu resultat no qualifica l'aplicació dels 90 actuals.
+
+<details>
+<summary>Lliurament estructural original de 88 pendents, conservat com a antecedent</summary>
+
 # SIF — fitxers d'estructura pendents
 
 Aquest lliurament mostra el SQL estructural que falta respecte del dump aportat:
@@ -69,3 +97,5 @@ amb totes les dades del servidor. Evidència:
 UC011/#870 conserva la propietat de la importació de factures històriques.
 UC090 conserva els seus prerequisits i revisions; crear taules no aprova ni
 activa decisions, concessions, cobraments, devolucions, notificacions o emissions.
+
+</details>

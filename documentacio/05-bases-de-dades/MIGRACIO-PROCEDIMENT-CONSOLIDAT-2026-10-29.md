@@ -221,20 +221,9 @@ permisos i responsables conserven els seus propietaris i gates.
 
 ## Proves i estat del lliurament actual
 
-`PENDENT_RESULTATS_REALS_C31`: completar només amb els rebuts executats i
-els seus hashes de codi/contracte exactes. Les proves C30 i anteriors mantenen
-el seu abast; no es reetiqueten com a proves dels inputs nous.
-
-El desenvolupament de preparació pot quedar tancat amb els mecanismes i
-exclusions anteriors implementats i provats. Això no declara resoltes les
-dades materials, preparada una autorització SIF DEV encara inexistent,
-executada la migració o completada la validació funcional del hosting.
-
-<details>
-<summary>Antecedents fins a C30, conservats per traçabilitat; no són l'ordre operatiu vigent</summary>
-
-
-## Qualificació actual i resultat C31
+Els resultats següents corresponen als rebuts C31 executats amb els seus
+inputs exactes. Les proves C30 i anteriors mantenen el seu abast; aquesta
+correcció de la guia no és una nova execució de les proves MySQL o de dades.
 
 La reconstrucció MySQL8.0.40 reprodueix les35 operacions WEB; les34 anteriors
 es conserven. Passen14 mètodes reals MySQL, inclosos increment sobre dades,
