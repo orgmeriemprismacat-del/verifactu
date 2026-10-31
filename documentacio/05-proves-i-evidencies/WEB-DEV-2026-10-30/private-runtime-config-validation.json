@@ -1,0 +1,268 @@
+{
+  "ok": true,
+  "scope": "COMPLETE_REVIEWED_WEB_DEV_RUNTIME_PARAMETER_CONFIGURATION",
+  "generatedAt": "2026-10-30T15:16:00.161399+01:00",
+  "previousMinimalConfigCommit": "63beecf16258a399f1b6dc65ef70a1bde47d4516",
+  "reviewedWebSources": 895,
+  "phpSourcesAnalyzed": 462,
+  "allowedParameterCount": 117,
+  "globallyRequiredParameterCount": 7,
+  "optionalParameterCount": 110,
+  "exampleActiveBaseKeys": 7,
+  "exampleActiveOptionalKeys": 7,
+  "exampleCommentedOptionalKeys": 103,
+  "unknownNamespaceImports": false,
+  "unresolvedDynamicGetenvCalls": 0,
+  "applicationAndPayCodeChanged": false,
+  "existingProcessEnvironmentPrecedence": true,
+  "missingOptionalParametersRemainUnset": true,
+  "featureConsumerValidationPreserved": true,
+  "defaultOnDevPricingAndSimulatedPreviewPreserved": true,
+  "activationPerformed": false,
+  "basePrivatePathAndPermissionsGuardsPreserved": true,
+  "unit": {
+    "scope": "ACTUAL_WEB_DEV_PRIVATE_RUNTIME_BOOTSTRAP_WITH_SYNTHETIC_INI",
+    "php": "8.4.27",
+    "catalogKeys": 117,
+    "sourceSha256": "b193f557a099154feee7363d4b2b1087914953ecedfb41bea54ccb8780e540d2",
+    "passed": 912,
+    "total": 912,
+    "failed": [],
+    "failureDetails": [],
+    "realSecretsRead": false,
+    "databaseExecuted": false,
+    "mailExecuted": false,
+    "networkExecuted": false
+  },
+  "cgi": {
+    "scope": "ACTUAL_PHP_CGI_USER_INI_AUTO_PREPEND_SYNTHETIC_PRIVATE_CONFIG",
+    "passed": 249,
+    "failed": 0,
+    "requests": 34,
+    "image": "verifactu-apache-tests:20261030",
+    "imageId": "sha256:52489eaa405383532f19b696a6a134158965674f7a2880dec895ab09359ddc20",
+    "bootstrapSha256": "b193f557a099154feee7363d4b2b1087914953ecedfb41bea54ccb8780e540d2",
+    "userIniTemplateSha256": "48b8b51fefd2cdf0e0c3d00df687511a2b8716bcea47c37eb063fe23c6f0c100",
+    "runtimeIniTemplateSha256": "18daa0e85916ce432cb7e4ca080f6c72b6f70e314cae03a3f1a78e959a6fbc32",
+    "testSha256": "adfeb1bdd316dcb9a5ca4c2ed6feaa644901cd30e319bbb8646f67346978c43e",
+    "actualUserIniMechanism": true,
+    "manualBootstrapRequire": false,
+    "fullTemplateRootAjaxAndPreflightGet": true,
+    "displayErrorsEnabled": true,
+    "logErrorsEnabled": true,
+    "errorLog": "captured CGI stderr",
+    "realDatabase": false,
+    "smtp": false,
+    "externalNetwork": false,
+    "hostingVerified": false,
+    "fixtureBoundary": "Only synthetic configuration, actual bootstrap, actual .user.ini/example templates, actual pure activation helper, actual PrismaWebLayout and preflight GET entrypoint enter a disposable network-none Docker container. No DB adapter or hosting configuration enters it."
+  },
+  "catalogCoverage": {
+    "ok": true,
+    "scope": "WEB_RUNTIME_CATALOG_VS_ACTUAL_REVIEWED_SOURCE_CLOSURE_NO_DB",
+    "checks": 77,
+    "sourceCommit": "63beecf16258a399f1b6dc65ef70a1bde47d4516",
+    "reviewedWebFiles": 895,
+    "phpSourcesScanned": 462,
+    "parameters": 117,
+    "literalParameters": 114,
+    "dynamicCallsites": 5,
+    "baseGloballyRequired": 7,
+    "bootstrapKeys": 117,
+    "exampleDeclarations": 117,
+    "hostingVerified": false,
+    "activationAuthorized": false
+  },
+  "independentReview": {
+    "schemaVersion": 2,
+    "reviewedAtUtc": "2026-10-30T14:06:03Z",
+    "reviewer": "/root/flows_review",
+    "baseCommit": "63beecf16",
+    "scope": "Independent review and actual CGI proof for the user-requested complete WEB-DEV private runtime parameter extension.",
+    "verdict": {
+      "blockingFindings": [],
+      "sourceAndOfflineScope": "READY_FOR_REVIEW",
+      "hostingReadinessAsserted": false
+    },
+    "sourceSha256": {
+      "web/config/hosting/web-dev-runtime-bootstrap.php": "b193f557a099154feee7363d4b2b1087914953ecedfb41bea54ccb8780e540d2",
+      "web/config/hosting/web-dev-runtime-secrets.example.ini": "18daa0e85916ce432cb7e4ca080f6c72b6f70e314cae03a3f1a78e959a6fbc32",
+      "web/config/hosting/web-dev.user.ini.example": "48b8b51fefd2cdf0e0c3d00df687511a2b8716bcea47c37eb063fe23c6f0c100",
+      "web/tests/web-dev-private-runtime-bootstrap-cgi-no-db.cjs": "adfeb1bdd316dcb9a5ca4c2ed6feaa644901cd30e319bbb8646f67346978c43e",
+      "web/tests/web-dev-private-runtime-bootstrap-no-db.php": "0fa49a500e65b2e5d65a54c94d8e237119a495e98e7914e8ede8de73cc7a3ba7"
+    },
+    "catalogReview": {
+      "source": "895 reviewed WEB release sources, not every file in the repository",
+      "finiteKeyCount": 117,
+      "compactCatalogSha256": "12652eae106acfa2ae246117bc836c910ed7a9a934bd6fc872cf7dc2e0187123",
+      "catalogSha256": "1930ecdce696f9c84771ab9ce9cec48c35110cf908d2bc41bb0003e312acf416",
+      "loaderAgainstCatalog": {
+        "missing": [],
+        "extra": [],
+        "duplicates": 0
+      },
+      "globallyRequiredKeys": [
+        "SIF_ENV",
+        "WEB_DB_HOST",
+        "WEB_DB_PORT",
+        "WEB_DB_NAME",
+        "WEB_DB_USER",
+        "WEB_DB_PASSWORD",
+        "WEB_DEV_PREFLIGHT_TOKEN"
+      ],
+      "prefixImport": false,
+      "payOnlyCourseCheckoutHmacExcluded": true,
+      "dynamicNamesCovered": [
+        "SIF_REDSYS_PAYMENT_URL",
+        "UC107_RECOVERY_PORTAL_HMAC_SECRET",
+        "UC107_RECOVERY_SECRETARY_HMAC_SECRET"
+      ],
+      "contexts": "Catalog includes source context for HTTP, CLI and legacy consumers; documentation does not make the HTTP .user.ini mechanism a CLI/portal/PAY configuration loader."
+    },
+    "contractReview": [
+      "The exact private bootstrap filename, canonical htdocs/private/config path and actual DocumentRoot htdocs/public checks are preserved. Same DEV host/environment and no-symlink/hardlink/unsafe-mode checks remain.",
+      "Only seven base keys are globally required. Missing optional keys stay absent, explicitly empty optional values stay empty, and feature bundles are not globally required for inactive paths.",
+      "Existing process values take precedence without changing their bytes; they never silently fall back to INI values. All effective provided values are validated before any import, with rollback only for initially absent variables on import failure.",
+      "Provided optional API origins, environment boundaries, sandbox gateway, key shapes, bounded strings, paths and serialized formats are validated; owning business guards remain in their existing consumers.",
+      "A trusted DEV API origin may contain explicit HTTPS port443 and a trailing slash. Strict bare campus-origin handling is separate. No development campus host is invented.",
+      "Only the three key-separation relations already present in UC107/UC111 are checked. Matching Gift primary/fallback aliases are permitted.",
+      "The actual complete template has seven active base fields and seven safe optional values; all other117-key catalog entries are commented. Authoritative pricing and credit-preview flags remain absent, preserving their approved DEV defaultON behavior.",
+      "SMTP mock is explicit in the full template. Filling API/HMAC fields does not execute transport, activate a worker or authorize any effect. WEB SMTP configuration is not presented as a guarantee for native newsletter mail().",
+      "Public failures are HTTP503 with a bounded diagnostic header and generic body. Source/CGI review finds no INI values or private paths in warnings, captured stderr or error responses."
+    ],
+    "findingsFixedDuringReview": [
+      {
+        "id": "empty-base-password",
+        "resolution": "Empty base password rejected without bypassing environment precedence."
+      },
+      {
+        "id": "example-placeholders",
+        "resolution": "Unfilled example markers rejected before import."
+      },
+      {
+        "id": "finite-complete-catalog",
+        "resolution": "Original seven-key allowlist extended to exactly117 reviewed WEB keys; no generic SIF namespace import or PAY-only CourseCheckoutToken key."
+      },
+      {
+        "id": "staff-role-case",
+        "resolution": "Validation accepts lowercase staff roles as the original consumer does, preserving stored bytes."
+      },
+      {
+        "id": "smtp-whitespace",
+        "resolution": "Syntax validation accepts the original consumer's trimmed/case-insensitive SMTP mode without normalizing the imported value."
+      }
+    ],
+    "independentlyExecutedValidation": {
+      "cgi": {
+        "scope": "ACTUAL_PHP_CGI_USER_INI_AUTO_PREPEND_SYNTHETIC_PRIVATE_CONFIG",
+        "passed": 249,
+        "failed": 0,
+        "requests": 34,
+        "image": "verifactu-apache-tests:20261030",
+        "imageId": "sha256:52489eaa405383532f19b696a6a134158965674f7a2880dec895ab09359ddc20",
+        "bootstrapSha256": "b193f557a099154feee7363d4b2b1087914953ecedfb41bea54ccb8780e540d2",
+        "userIniTemplateSha256": "48b8b51fefd2cdf0e0c3d00df687511a2b8716bcea47c37eb063fe23c6f0c100",
+        "runtimeIniTemplateSha256": "18daa0e85916ce432cb7e4ca080f6c72b6f70e314cae03a3f1a78e959a6fbc32",
+        "testSha256": "adfeb1bdd316dcb9a5ca4c2ed6feaa644901cd30e319bbb8646f67346978c43e",
+        "actualUserIniMechanism": true,
+        "manualBootstrapRequire": false,
+        "fullTemplateRootAjaxAndPreflightGet": true,
+        "displayErrorsEnabled": true,
+        "logErrorsEnabled": true,
+        "errorLog": "captured CGI stderr",
+        "realDatabase": false,
+        "smtp": false,
+        "externalNetwork": false,
+        "hostingVerified": false,
+        "fixtureBoundary": "Only synthetic configuration, actual bootstrap, actual .user.ini/example templates, actual pure activation helper, actual PrismaWebLayout and preflight GET entrypoint enter a disposable network-none Docker container. No DB adapter or hosting configuration enters it."
+      },
+      "unit": {
+        "command": "/workspace/cloud-setup/bin/php web/tests/web-dev-private-runtime-bootstrap-no-db.php",
+        "php": "8.4.27",
+        "catalogKeys": 117,
+        "passed": 912,
+        "total": 912,
+        "failed": [],
+        "realSecretsRead": false,
+        "databaseExecuted": false,
+        "mailExecuted": false,
+        "networkExecuted": false
+      },
+      "gitDiffCheck": "PASS",
+      "applicationSourceDiffAgainstBase": {
+        "webApp": [],
+        "webPublic": [],
+        "webVendor": [],
+        "paySecretLoader": []
+      }
+    },
+    "actualCgiCoverage": [
+      "Without .user.ini, the control process imports nothing. With the actual directive, root and nested ajax scripts receive the private configuration through CGI per-directory discovery.",
+      "The actual full template, with only mandatory placeholders replaced by synthetic values, works on root/ajax and reaches the real preflight GET token form.",
+      "Valid optional API/HMAC values import exactly, omitted selected optional keys stay absent, Gift aliases may match, and an existing optional empty process secret stays empty without fallback or a global inactive-feature requirement.",
+      "The actual pure activation helper confirms approved DEV pricing/credit-preview defaults remain ON when their optional flags are absent.",
+      "Wrong production API/PAY/gateway/origin, invalid SMTP recipient, nonempty weak HMAC, invalid required values, missing/malformed INI, wrong DocumentRoot and public-target symlink are denied before the synthetic handler.",
+      "Errors and logs are enabled during the CGI test; failure headers/body and captured stderr reveal no synthetic secret markers or private paths."
+    ],
+    "limitations": [
+      "Local CGI proof does not establish the hosting PHP/FPM user_ini configuration, cache refresh, private file ownership/permissions or live effective parameters.",
+      "Secrets and authorization credentials remain private inputs; examples contain no real values and do not prove live API, SMTP, Redsys, AEAT or database readiness.",
+      "Only the existing GET preflight form is executed offline. A real authenticated preflight POST still performs MySQL network connectivity and SELECT checks and was not invoked.",
+      "The bootstrap intentionally does not configure PAY, the Moodle/portal installation or CLI workers. Their own deployment/runtime contracts remain separate.",
+      "No hosting configuration file, live secret, database, external HTTP service, SMTP transport, payment, AEAT submission, deployment or flag mutation was accessed or executed."
+    ]
+  },
+  "previousApacheGuardEvidenceUnchanged": {
+    "ok": true,
+    "scope": "LOCAL_PUBLIC_GENERATOR_FONT_PHP_HTTP_QUARANTINE_ONLY",
+    "baseCommit": "92f6d7568dc2afb5711e8a94b2ddda0509c1c907",
+    "sourceWorkingTreeModified": true,
+    "modifiedOwnedFiles": [
+      "web/public/.htaccess",
+      "web/tests/public-htaccess-docroot-no-db.cjs",
+      "web/tests/public-htaccess-apache-no-db.cjs"
+    ],
+    "htaccessSha256": "6102389a6a8767d9b8d0bc43eea387d479f2932645a6d6e5ad080408d18aefd8",
+    "staticAssertions": 58,
+    "apache": {
+      "scope": "REAL_APACHE_2_4_TLS_ROUTE_FIXTURES_AND_ACTUAL_GROUP_GUARDS_NO_DB",
+      "passed": 3403,
+      "actualGuardAssertions": 33,
+      "publicProgramGuardAssertions": 1080,
+      "retainedPublicAssetAssertions": 154,
+      "failed": 0,
+      "hostingVerified": false,
+      "payOrDatabaseContacted": false
+    },
+    "apacheNetworkPolicy": "docker --network none",
+    "actualImportedGeneratorCodeExecuted": false,
+    "newAssetsAddedToManifest": 0,
+    "existingSitemapsAndFontAssetsPreserved": true,
+    "hostingTemplateClassification": "REPOSITORY_ONLY",
+    "hostingTemplatesAutomaticallyPublished": false,
+    "independentReadOnlyReview": "No pending actionable defect",
+    "hostingVerified": false,
+    "deployed": false,
+    "databaseOrMailOrFlagsTouched": false
+  },
+  "catalog": "web/config/hosting/web-dev-runtime-parameters.json",
+  "sourceSha256": {
+    "web/config/hosting/web-dev-runtime-bootstrap.php": "b193f557a099154feee7363d4b2b1087914953ecedfb41bea54ccb8780e540d2",
+    "web/config/hosting/web-dev-runtime-secrets.example.ini": "18daa0e85916ce432cb7e4ca080f6c72b6f70e314cae03a3f1a78e959a6fbc32",
+    "web/config/hosting/web-dev.user.ini.example": "48b8b51fefd2cdf0e0c3d00df687511a2b8716bcea47c37eb063fe23c6f0c100",
+    "web/config/hosting/web-dev-runtime-parameters.json": "ac0c457560524780a214e169a4d85d7034e9172bee8d72e7e77c45934b417f27",
+    "web/public/.htaccess": "6102389a6a8767d9b8d0bc43eea387d479f2932645a6d6e5ad080408d18aefd8",
+    "web/tests/web-dev-private-runtime-bootstrap-no-db.php": "0fa49a500e65b2e5d65a54c94d8e237119a495e98e7914e8ede8de73cc7a3ba7",
+    "web/tests/web-dev-private-runtime-bootstrap-cgi-no-db.cjs": "adfeb1bdd316dcb9a5ca4c2ed6feaa644901cd30e319bbb8646f67346978c43e",
+    "web/tools/inspect-web-runtime-parameters.cjs": "9ce24944ffdd0d1cd3a8d7b231596ba83d0ae8ed820fc239872d522917f5f5cb",
+    "web/tests/web-runtime-parameter-catalog-no-db.cjs": "a1b497d03304a5d5dcc8239862e43a9b926cce309aaaf99dfe7fb397062e5fe8"
+  },
+  "configurationOnlyNativeMailCaveat": "WEB_DEV_SMTP_MODE is read by Comvive; Mail::sendMessage uses mb_send_mail separately; no universal SMTP credentials invented.",
+  "realSecretsRead": false,
+  "realSqlOrDatabaseExecuted": false,
+  "realSmtpOrPaymentsExecuted": false,
+  "deployed": false,
+  "mergedToMain": false,
+  "hostingVerified": false,
+  "allRepositorySuitesClaimedGreen": false
+}

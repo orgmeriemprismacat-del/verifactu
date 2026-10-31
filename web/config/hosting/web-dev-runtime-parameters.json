@@ -1,0 +1,1825 @@
+{
+  "scope": "REVIEWED_WEB_RELEASE_RUNTIME_PARAMETER_SOURCE_INVENTORY_ONLY",
+  "sourceCommit": "63beecf16258a399f1b6dc65ef70a1bde47d4516",
+  "closure": {
+    "manifestLogicalSources": 907,
+    "uniqueManifestLogicalSources": 907,
+    "configuredPayOnlyExclusions": 16,
+    "declaredPayOnlyExclusions": [
+      "inc/PayPackReturnContext.php",
+      "inc/PayPackStatusClient.php",
+      "ajax/consultar_estat_pagament_pack.php",
+      "js1619773569/pay-pack-return.js",
+      "respostaPagamentPack.php",
+      "ajax/consultar_estat_pagament_receptor.php",
+      "respostaPagamentReceptor.php",
+      "js1619773569/pay-recipient-return.js",
+      "CourseCheckoutToken.php",
+      "CourseCheckoutPostGuard.php",
+      "SifRedsysCourseIntentClient.php",
+      "inc/JasomNovicePaymentGate.php"
+    ],
+    "reviewedWebFiles": 895,
+    "phpAppAndPublicFilesScanned": 462,
+    "privateVendorSourcesScanned": false,
+    "unreviewedPublicFilesAutomaticallyScanned": false,
+    "excludesOriginalDatasetsAndHostingPrivateFiles": true
+  },
+  "baseGloballyRequiredKeys": [
+    "SIF_ENV",
+    "WEB_DB_HOST",
+    "WEB_DB_PORT",
+    "WEB_DB_NAME",
+    "WEB_DB_USER",
+    "WEB_DB_PASSWORD",
+    "WEB_DEV_PREFLIGHT_TOKEN"
+  ],
+  "parameterCount": 117,
+  "parameters": [
+    {
+      "name": "GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT",
+      "globalRequired": false,
+      "family": "checkout_and_confirmation_capabilities",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/inc/GroupedPaymentLegacyCompatibility.php"
+      ]
+    },
+    {
+      "name": "GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT_UNTIL",
+      "globalRequired": false,
+      "family": "checkout_and_confirmation_capabilities",
+      "typeProposal": {
+        "kind": "date",
+        "format": "Y-m-d",
+        "timezone": "Europe/Madrid",
+        "calendarValid": true
+      },
+      "bootstrapType": "date",
+      "consumerFiles": [
+        "web/app/inc/GroupedPaymentLegacyCompatibility.php"
+      ]
+    },
+    {
+      "name": "GROUPED_PAYMENT_LEGACY_TOKEN_SHA256_ALLOWLIST",
+      "globalRequired": false,
+      "family": "checkout_and_confirmation_capabilities",
+      "typeProposal": {
+        "kind": "sha256_allowlist",
+        "private": true,
+        "consumerValidationRequired": true
+      },
+      "bootstrapType": "sha256_list",
+      "consumerFiles": [
+        "web/app/inc/GroupedPaymentLegacyCompatibility.php"
+      ]
+    },
+    {
+      "name": "PRISMA_CAMPUS_EXPECTED_ORIGIN",
+      "globalRequired": false,
+      "family": "campus_recovery_and_evidence",
+      "typeProposal": {
+        "kind": "origin",
+        "https": true,
+        "consumerValidationRequired": true
+      },
+      "bootstrapType": "campus_origin",
+      "consumerFiles": [
+        "web/app/inc/Uc111EvidencePortalHandoff.php"
+      ]
+    },
+    {
+      "name": "PRISMA_ENV",
+      "globalRequired": false,
+      "family": "legacy_environment_alias",
+      "typeProposal": {
+        "kind": "environment_alias",
+        "note": "Legacy fallback in selected SIF clients; SIF_ENV takes priority"
+      },
+      "bootstrapType": "dev_alias",
+      "consumerFiles": [
+        "web/app/inc/SifNoviceEnrollmentStageClient.php",
+        "web/app/inc/SifNovicePrivateEvidenceClient.php"
+      ]
+    },
+    {
+      "name": "REDSYS_GATEWAY_URL",
+      "globalRequired": false,
+      "family": "native_redsys_v1_compatibility",
+      "typeProposal": {
+        "kind": "url",
+        "developmentValue": "https://sis-t.redsys.es:25443/sis/realizarPago",
+        "note": "Native gateway compatibility check, not permission to enable V1"
+      },
+      "bootstrapType": "redsys_url",
+      "consumerFiles": [
+        "web/app/inc/CourseRedsysGatewayGuard.php",
+        "web/app/scripts/preflight-course-dev.php",
+        "web/public/pagina_deute_baixa_confirmar.php",
+        "web/public/pagina_efectuar_pagament_taller_automatic.php"
+      ]
+    },
+    {
+      "name": "REDSYS_MERCHANT_CODE",
+      "globalRequired": false,
+      "family": "native_redsys_v1_compatibility",
+      "typeProposal": {
+        "kind": "consumer_validated_string",
+        "consumerValidationRequired": true
+      },
+      "bootstrapType": "numeric_id",
+      "consumerFiles": [
+        "web/public/pagina_deute_baixa_confirmar.php",
+        "web/public/pagina_efectuar_pagament_automatic.php",
+        "web/public/pagina_efectuar_pagament_grup_automatic.php",
+        "web/public/pagina_efectuar_pagament_regal_automatic.php",
+        "web/public/pagina_efectuar_pagament_regal_sif.php",
+        "web/public/pagina_efectuar_pagament_taller_automatic.php",
+        "web/public/pagina_pagament_receptor.php",
+        "web/public/realitzaPagamentAutomatic.php",
+        "web/public/realitzaPagamentRegalAutomatic.php",
+        "web/public/realitzaPagamentTallerAutomatic.php"
+      ]
+    },
+    {
+      "name": "REDSYS_MERCHANT_KEY",
+      "globalRequired": false,
+      "family": "native_redsys_v1_compatibility",
+      "typeProposal": {
+        "kind": "secret",
+        "consumerValidationRequired": true,
+        "noPublicValue": true
+      },
+      "bootstrapType": "redsys_key",
+      "consumerFiles": [
+        "web/public/pagina_deute_baixa_confirmar.php",
+        "web/public/pagina_efectuar_pagament_automatic.php",
+        "web/public/pagina_efectuar_pagament_regal_automatic.php",
+        "web/public/pagina_efectuar_pagament_regal_sif.php",
+        "web/public/pagina_efectuar_pagament_taller_automatic.php",
+        "web/public/realitzaPagamentAutomatic.php",
+        "web/public/realitzaPagamentRegalAutomatic.php",
+        "web/public/realitzaPagamentTallerAutomatic.php"
+      ]
+    },
+    {
+      "name": "REDSYS_TERMINAL",
+      "globalRequired": false,
+      "family": "native_redsys_v1_compatibility",
+      "typeProposal": {
+        "kind": "consumer_validated_string",
+        "consumerValidationRequired": true
+      },
+      "bootstrapType": "numeric_id",
+      "consumerFiles": [
+        "web/public/pagina_deute_baixa_confirmar.php",
+        "web/public/pagina_efectuar_pagament_automatic.php",
+        "web/public/pagina_efectuar_pagament_grup_automatic.php",
+        "web/public/pagina_efectuar_pagament_regal_automatic.php",
+        "web/public/pagina_efectuar_pagament_regal_sif.php",
+        "web/public/pagina_efectuar_pagament_taller_automatic.php",
+        "web/public/pagina_pagament_receptor.php",
+        "web/public/realitzaPagamentAutomatic.php",
+        "web/public/realitzaPagamentRegalAutomatic.php",
+        "web/public/realitzaPagamentTallerAutomatic.php"
+      ]
+    },
+    {
+      "name": "SIF_AEAT_MODE",
+      "globalRequired": false,
+      "family": "diagnostic_only_aeat_guards",
+      "typeProposal": {
+        "kind": "diagnostic_mode",
+        "note": "WEB preflight only rejects production/prod; this is not a WEB AEAT transport setting"
+      },
+      "bootstrapType": "aeat_mode",
+      "consumerFiles": [
+        "web/app/scripts/preflight-course-dev.php"
+      ]
+    },
+    {
+      "name": "SIF_AEAT_PRODUCTION_ENABLED",
+      "globalRequired": false,
+      "family": "diagnostic_only_aeat_guards",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "production_disabled",
+      "consumerFiles": [
+        "web/app/scripts/preflight-course-dev.php"
+      ]
+    },
+    {
+      "name": "SIF_ENV",
+      "globalRequired": true,
+      "family": "base_web_and_preflight",
+      "typeProposal": {
+        "kind": "enum",
+        "values": [
+          "development"
+        ],
+        "scope": "WEB_DEV"
+      },
+      "bootstrapType": "base",
+      "consumerFiles": [
+        "web/app/MailSMTPComvive.php",
+        "web/app/SifWithdrawnDebtCheckoutClient.php",
+        "web/app/WithdrawnDebtPaySession.php",
+        "web/app/inc/CourseRedsysGatewayGuard.php",
+        "web/app/inc/CourseRegistrationDevActivation.php",
+        "web/app/inc/LegacyPaymentToken.php",
+        "web/app/inc/NewsletterConfirmationCapability.php",
+        "web/app/inc/PackPaymentGate.php",
+        "web/app/inc/PrismaPayUrls.php",
+        "web/app/inc/PublicAccreditationDetailPage.php",
+        "web/app/inc/PublicAuthorDetailPage.php",
+        "web/app/inc/PublicCatalogReadOnlyPage.php",
+        "web/app/inc/PublicContactPage.php",
+        "web/app/inc/PublicContestsReadOnlyPage.php",
+        "web/app/inc/PublicDiscountInformationPage.php",
+        "web/app/inc/PublicGenericContentPage.php",
+        "web/app/inc/PublicJornadesReadOnlyPage.php",
+        "web/app/inc/PublicMeetingsReadOnlyPage.php",
+        "web/app/inc/PublicPeopleListPage.php",
+        "web/app/inc/PublicProfilesReadOnlyPage.php",
+        "web/app/inc/PublicSummerCatalogPage.php",
+        "web/app/inc/PublicTastetsReadOnlyPage.php",
+        "web/app/inc/PublicTutorDetailPage.php",
+        "web/app/inc/PublicWorkshopsListPage.php",
+        "web/app/inc/RecipientScopedCheckout.php",
+        "web/app/inc/SifNoviceEnrollmentStageClient.php",
+        "web/app/inc/SifNovicePrivateEvidenceClient.php",
+        "web/app/inc/UC020bPendingEnrollmentWriter.php",
+        "web/app/inc/UC020bWebStageClient.php",
+        "web/app/inc/Uc019DeniedWebOfferGuard.php",
+        "web/app/inc/Uc106EnrollmentAttemptJournal.php",
+        "web/app/inc/Uc111EvidencePortalHandoff.php",
+        "web/app/inc/Uc111JasomStageBatchProcessor.php",
+        "web/app/inc/Uc111JasomStageDispatchCoordinator.php",
+        "web/app/inc/Uc111JasomStageRecoveryPreview.php",
+        "web/app/inc/Uc111PortalEvidencePrivateClient.php",
+        "web/app/inc/Uc116ReissuedReceiptGate.php",
+        "web/app/inc/Uc116SifDocumentClient.php",
+        "web/app/inc/WebDatabaseConfig.php",
+        "web/app/scripts/inspect-uc111-jasom-recovery.php",
+        "web/app/scripts/preflight-course-dev.php",
+        "web/app/scripts/process-uc111-jasom-stage.php",
+        "web/public/ajax/dev-course-preflight.php",
+        "web/public/ajax/enviarInscripcio.php",
+        "web/public/ajax/enviarInscripcioPack.php",
+        "web/public/ajax/requestSensitiveDiscountPendingEnrollment.php",
+        "web/public/ajax/uc116-acceptar-oferta.php",
+        "web/public/pagina_efectuar_pagament_automatic.php",
+        "web/public/pagina_efectuar_pagament_grup_automatic.php",
+        "web/public/pagina_efectuar_pagament_regal_automatic.php",
+        "web/public/pagina_efectuar_pagament_regal_sif.php",
+        "web/public/pagina_efectuar_pagament_taller_automatic.php",
+        "web/public/uc116-acceptar-oferta.php"
+      ]
+    },
+    {
+      "name": "SIF_GIFT_CHECKOUT_URL",
+      "globalRequired": false,
+      "family": "conditional_payment_feature",
+      "typeProposal": {
+        "kind": "url",
+        "consumerValidationRequired": true
+      },
+      "bootstrapType": "gift_url",
+      "consumerFiles": [
+        "web/app/PagamentRegalAutomatic.php"
+      ]
+    },
+    {
+      "name": "SIF_GIFT_REDEMPTION_ACTOR_ID",
+      "globalRequired": false,
+      "family": "web_to_canonical_pay_api",
+      "typeProposal": {
+        "kind": "actor",
+        "consumerValidationRequired": true
+      },
+      "bootstrapType": "actor",
+      "consumerFiles": [
+        "web/app/inc/SifGiftRedemptionClient.php"
+      ]
+    },
+    {
+      "name": "SIF_GIFT_REDEMPTION_ACTOR_ROLES",
+      "globalRequired": false,
+      "family": "web_to_canonical_pay_api",
+      "typeProposal": {
+        "kind": "role_list",
+        "consumerValidationRequired": true
+      },
+      "bootstrapType": "roles",
+      "consumerFiles": [
+        "web/app/inc/SifGiftRedemptionClient.php"
+      ]
+    },
+    {
+      "name": "SIF_GROUP_LEGACY_REDSYS_KEY",
+      "globalRequired": false,
+      "family": "native_redsys_v1_compatibility",
+      "typeProposal": {
+        "kind": "secret",
+        "consumerValidationRequired": true,
+        "noPublicValue": true
+      },
+      "bootstrapType": "redsys_key",
+      "consumerFiles": [
+        "web/public/realitzaPagamentGrupAutomatic.php"
+      ]
+    },
+    {
+      "name": "SIF_GROUP_LEGACY_REDSYS_MERCHANT_CODE",
+      "globalRequired": false,
+      "family": "native_redsys_v1_compatibility",
+      "typeProposal": {
+        "kind": "consumer_validated_string",
+        "consumerValidationRequired": true
+      },
+      "bootstrapType": "numeric_id",
+      "consumerFiles": [
+        "web/public/realitzaPagamentGrupAutomatic.php"
+      ]
+    },
+    {
+      "name": "SIF_GROUP_LEGACY_REDSYS_TERMINAL",
+      "globalRequired": false,
+      "family": "native_redsys_v1_compatibility",
+      "typeProposal": {
+        "kind": "consumer_validated_string",
+        "consumerValidationRequired": true
+      },
+      "bootstrapType": "numeric_id",
+      "consumerFiles": [
+        "web/public/realitzaPagamentGrupAutomatic.php"
+      ]
+    },
+    {
+      "name": "SIF_GROUP_LEGACY_REVIEW_DIR",
+      "globalRequired": false,
+      "family": "native_redsys_v1_compatibility",
+      "typeProposal": {
+        "kind": "private_directory",
+        "mustBeOutsideDocumentRoot": true,
+        "symlinksForbidden": true
+      },
+      "bootstrapType": "private_path",
+      "consumerFiles": [
+        "web/app/inc/GroupLegacyReviewInbox.php"
+      ]
+    },
+    {
+      "name": "SIF_GROUPED_PAYMENT_LINK_TTL_SECONDS",
+      "globalRequired": false,
+      "family": "checkout_and_confirmation_capabilities",
+      "typeProposal": {
+        "kind": "integer",
+        "min": 300,
+        "max": 2592000,
+        "consumerDefault": null,
+        "businessApprovalRequired": true
+      },
+      "bootstrapType": "ttl_group",
+      "consumerFiles": [
+        "web/app/inc/GroupedPaymentTokenPolicy.php"
+      ]
+    },
+    {
+      "name": "SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED",
+      "globalRequired": false,
+      "family": "checkout_and_confirmation_capabilities",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/inc/GroupedPaymentTokenPolicy.php"
+      ]
+    },
+    {
+      "name": "SIF_INTERNAL_API_ALLOW_HTTP",
+      "globalRequired": false,
+      "family": "web_to_canonical_pay_api",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/inc/SifGiftRedemptionClient.php",
+        "web/app/inc/SifGiftReservationNotificationClient.php",
+        "web/app/inc/SifPaymentIntentClient.php",
+        "web/app/inc/SifRecipientPaymentIntentClient.php",
+        "web/app/inc/SifRedsysGroupIntentClient.php",
+        "web/public/pagina_efectuar_pagament_grup_automatic.php"
+      ]
+    },
+    {
+      "name": "SIF_INTERNAL_API_BASE_URL",
+      "globalRequired": false,
+      "family": "web_to_canonical_pay_api",
+      "typeProposal": {
+        "kind": "origin",
+        "developmentValue": "https://pay-dev.prisma.cat"
+      },
+      "bootstrapType": "pay_origin",
+      "consumerFiles": [
+        "web/app/SifPaymentLinkStatusClient.php",
+        "web/app/SifRedsysGiftIntentClient.php",
+        "web/app/SifWithdrawnDebtCheckoutClient.php",
+        "web/app/inc/SifGiftRedemptionClient.php",
+        "web/app/inc/SifGiftReservationNotificationClient.php",
+        "web/app/inc/SifNoviceEnrollmentStageClient.php",
+        "web/app/inc/SifNovicePrivateEvidenceClient.php",
+        "web/app/inc/SifRecipientPaymentIntentClient.php",
+        "web/app/inc/SifRedsysGroupIntentClient.php",
+        "web/app/scripts/preflight-course-dev.php"
+      ]
+    },
+    {
+      "name": "SIF_INTERNAL_API_KEY_ID",
+      "globalRequired": false,
+      "family": "web_to_canonical_pay_api",
+      "typeProposal": {
+        "kind": "key_id",
+        "pattern": "^[A-Za-z0-9._-]{1,64}$",
+        "note": "Common API pattern is required by its strictest reviewed consumer"
+      },
+      "bootstrapType": "key_id",
+      "consumerFiles": [
+        "web/app/SifPaymentLinkStatusClient.php",
+        "web/app/SifRedsysGiftIntentClient.php",
+        "web/app/SifWithdrawnDebtCheckoutClient.php",
+        "web/app/inc/SifGiftRedemptionClient.php",
+        "web/app/inc/SifGiftReservationNotificationClient.php",
+        "web/app/inc/SifNoviceEnrollmentStageClient.php",
+        "web/app/inc/SifNovicePrivateEvidenceClient.php",
+        "web/app/inc/SifPaymentIntentClient.php",
+        "web/app/inc/SifRecipientPaymentIntentClient.php",
+        "web/app/inc/SifRedsysGroupIntentClient.php",
+        "web/app/inc/UC020bWebStageClient.php"
+      ]
+    },
+    {
+      "name": "SIF_INTERNAL_API_SECRET",
+      "globalRequired": false,
+      "family": "web_to_canonical_pay_api",
+      "typeProposal": {
+        "kind": "secret",
+        "minLength": 32
+      },
+      "bootstrapType": "hmac",
+      "consumerFiles": [
+        "web/app/SifPaymentLinkStatusClient.php",
+        "web/app/SifRedsysGiftIntentClient.php",
+        "web/app/SifWithdrawnDebtCheckoutClient.php",
+        "web/app/inc/SifGiftRedemptionClient.php",
+        "web/app/inc/SifGiftReservationNotificationClient.php",
+        "web/app/inc/SifNoviceEnrollmentStageClient.php",
+        "web/app/inc/SifNovicePrivateEvidenceClient.php",
+        "web/app/inc/SifPaymentIntentClient.php",
+        "web/app/inc/SifRecipientPaymentIntentClient.php",
+        "web/app/inc/SifRedsysGroupIntentClient.php",
+        "web/app/inc/UC020bWebStageClient.php",
+        "web/app/inc/Uc111PortalEvidenceSignedProtocol.php"
+      ]
+    },
+    {
+      "name": "SIF_INTERNAL_GIFT_REDEMPTION_NOTIFICATION_SIGNED_PATH",
+      "globalRequired": false,
+      "family": "web_to_canonical_pay_api",
+      "typeProposal": {
+        "kind": "signed_path",
+        "startsWith": "/",
+        "consumerValidationRequired": true
+      },
+      "bootstrapType": "signed_path",
+      "consumerFiles": [
+        "web/app/inc/SifGiftRedemptionClient.php"
+      ]
+    },
+    {
+      "name": "SIF_INTERNAL_GIFT_REDEMPTION_SIGNED_PATH",
+      "globalRequired": false,
+      "family": "web_to_canonical_pay_api",
+      "typeProposal": {
+        "kind": "signed_path",
+        "startsWith": "/",
+        "consumerValidationRequired": true
+      },
+      "bootstrapType": "signed_path",
+      "consumerFiles": [
+        "web/app/inc/SifGiftRedemptionClient.php"
+      ]
+    },
+    {
+      "name": "SIF_INTERNAL_GIFT_RESERVATION_NOTIFICATION_SIGNED_PATH",
+      "globalRequired": false,
+      "family": "web_to_canonical_pay_api",
+      "typeProposal": {
+        "kind": "signed_path",
+        "startsWith": "/",
+        "consumerValidationRequired": true
+      },
+      "bootstrapType": "signed_path",
+      "consumerFiles": [
+        "web/app/inc/SifGiftReservationNotificationClient.php"
+      ]
+    },
+    {
+      "name": "SIF_INTERNAL_REDSYS_INTENT_SIGNED_PATH",
+      "globalRequired": false,
+      "family": "web_to_canonical_pay_api",
+      "typeProposal": {
+        "kind": "signed_path",
+        "startsWith": "/",
+        "consumerValidationRequired": true
+      },
+      "bootstrapType": "signed_path",
+      "consumerFiles": [
+        "web/app/inc/SifPaymentIntentClient.php"
+      ]
+    },
+    {
+      "name": "SIF_NOVICE_ENROLLMENT_STAGE_ENABLED",
+      "globalRequired": false,
+      "family": "campus_recovery_and_evidence",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/inc/SifNoviceEnrollmentStageClient.php",
+        "web/app/inc/Uc111JasomStageBatchProcessor.php",
+        "web/app/inc/Uc111JasomStageDispatchCoordinator.php",
+        "web/app/scripts/process-uc111-jasom-stage.php"
+      ]
+    },
+    {
+      "name": "SIF_NOVICE_EVIDENCE_ALLOWED_MIME",
+      "globalRequired": false,
+      "family": "campus_recovery_and_evidence",
+      "typeProposal": {
+        "kind": "mime_list",
+        "allowed": [
+          "application/pdf",
+          "image/jpeg",
+          "image/png"
+        ]
+      },
+      "bootstrapType": "mime_list",
+      "consumerFiles": [
+        "web/app/inc/SifNovicePrivateEvidenceClient.php"
+      ]
+    },
+    {
+      "name": "SIF_NOVICE_EVIDENCE_INGRESS_ENABLED",
+      "globalRequired": false,
+      "family": "campus_recovery_and_evidence",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/inc/SifNovicePrivateEvidenceClient.php"
+      ]
+    },
+    {
+      "name": "SIF_NOVICE_EVIDENCE_MAX_BYTES",
+      "globalRequired": false,
+      "family": "campus_recovery_and_evidence",
+      "typeProposal": {
+        "kind": "integer",
+        "min": 1,
+        "max": 5242880
+      },
+      "bootstrapType": "max_bytes",
+      "consumerFiles": [
+        "web/app/inc/SifNovicePrivateEvidenceClient.php"
+      ]
+    },
+    {
+      "name": "SIF_NOVICE_STAGE_RECOVERY_ENABLED",
+      "globalRequired": false,
+      "family": "campus_recovery_and_evidence",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/inc/SifNoviceEnrollmentStageClient.php",
+        "web/app/inc/Uc111JasomStageRecoveryPreview.php",
+        "web/app/scripts/inspect-uc111-jasom-recovery.php"
+      ]
+    },
+    {
+      "name": "SIF_PAYMENT_LINK_REVOCATION_ENABLED",
+      "globalRequired": false,
+      "family": "conditional_payment_feature",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/PagamentCursAutomatic.php",
+        "web/app/SifPaymentLinkStatusClient.php",
+        "web/public/pagina_efectuar_pagament_automatic.php"
+      ]
+    },
+    {
+      "name": "SIF_REDSYS_CALLBACK_URL",
+      "globalRequired": false,
+      "family": "conditional_payment_feature",
+      "typeProposal": {
+        "kind": "url",
+        "developmentValue": "https://pay-dev.prisma.cat/api/redsys/callback.php"
+      },
+      "bootstrapType": "callback_url",
+      "consumerFiles": [
+        "web/public/pagina_deute_baixa_confirmar.php",
+        "web/public/pagina_efectuar_pagament_automatic.php",
+        "web/public/pagina_efectuar_pagament_grup_automatic.php",
+        "web/public/pagina_efectuar_pagament_regal_sif.php",
+        "web/public/pagina_pagament_receptor.php"
+      ]
+    },
+    {
+      "name": "SIF_REDSYS_COURSE_CUTOVER_ENABLED",
+      "globalRequired": false,
+      "family": "conditional_payment_feature",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/PagamentCursAutomatic.php",
+        "web/app/inc/Uc019DeniedWebOfferGuard.php",
+        "web/public/pagina_confirmar_facturacio_automatic.php",
+        "web/public/pagina_efectuar_pagament_automatic.php",
+        "web/public/realitzaPagamentAutomatic.php"
+      ]
+    },
+    {
+      "name": "SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED",
+      "globalRequired": false,
+      "family": "conditional_payment_feature",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/PagamentCursAutomatic.php",
+        "web/app/inc/Uc019DeniedWebOfferGuard.php",
+        "web/public/pagina_confirmar_facturacio_automatic.php",
+        "web/public/pagina_efectuar_pagament_automatic.php",
+        "web/public/realitzaPagamentAutomatic.php"
+      ]
+    },
+    {
+      "name": "SIF_REDSYS_EXPECTED_GATEWAY_HOST",
+      "globalRequired": false,
+      "family": "conditional_payment_feature",
+      "typeProposal": {
+        "kind": "host",
+        "developmentValue": "sis-t.redsys.es"
+      },
+      "bootstrapType": "redsys_host",
+      "consumerFiles": [
+        "web/app/inc/CourseRedsysGatewayGuard.php",
+        "web/public/pagina_deute_baixa_confirmar.php",
+        "web/public/pagina_efectuar_pagament_automatic.php",
+        "web/public/pagina_efectuar_pagament_taller_automatic.php"
+      ]
+    },
+    {
+      "name": "SIF_REDSYS_EXPECTED_PAY_HOST",
+      "globalRequired": false,
+      "family": "conditional_payment_feature",
+      "typeProposal": {
+        "kind": "host",
+        "developmentValue": "pay-dev.prisma.cat"
+      },
+      "bootstrapType": "pay_host",
+      "consumerFiles": [
+        "web/app/PagamentCursAutomatic.php",
+        "web/app/SifPaymentLinkStatusClient.php",
+        "web/app/SifRedsysGiftIntentClient.php",
+        "web/app/SifWithdrawnDebtCheckoutClient.php",
+        "web/app/WithdrawnDebtPaySession.php",
+        "web/app/inc/SifRecipientPaymentIntentClient.php",
+        "web/app/inc/SifRedsysGroupIntentClient.php",
+        "web/public/pagina_deute_baixa_confirmar.php",
+        "web/public/pagina_efectuar_pagament_automatic.php"
+      ]
+    },
+    {
+      "name": "SIF_REDSYS_GIFT_CUTOVER_ENABLED",
+      "globalRequired": false,
+      "family": "conditional_payment_feature",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/PagamentRegalAutomatic.php",
+        "web/app/RegalCurs.php",
+        "web/public/pagina_confirmar_facturacio_regal.php",
+        "web/public/pagina_efectuar_pagament_regal_automatic.php",
+        "web/public/pagina_efectuar_pagament_regal_sif.php",
+        "web/public/realitzaPagamentRegalAutomatic.php"
+      ]
+    },
+    {
+      "name": "SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED",
+      "globalRequired": false,
+      "family": "conditional_payment_feature",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/PagamentRegalAutomatic.php",
+        "web/public/pagina_confirmar_facturacio_regal.php",
+        "web/public/pagina_efectuar_pagament_regal_sif.php",
+        "web/public/realitzaPagamentRegalAutomatic.php"
+      ]
+    },
+    {
+      "name": "SIF_REDSYS_GROUP_CUTOVER_ENABLED",
+      "globalRequired": false,
+      "family": "conditional_payment_feature",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/PagamentGrupAutomatic.php",
+        "web/public/pagina_confirmar_facturacio_grup.php",
+        "web/public/pagina_efectuar_pagament_grup_automatic.php"
+      ]
+    },
+    {
+      "name": "SIF_REDSYS_INTENT_ACTOR_ID",
+      "globalRequired": false,
+      "family": "web_to_canonical_pay_api",
+      "typeProposal": {
+        "kind": "actor",
+        "consumerValidationRequired": true
+      },
+      "bootstrapType": "actor",
+      "consumerFiles": [
+        "web/app/inc/SifPaymentIntentClient.php"
+      ]
+    },
+    {
+      "name": "SIF_REDSYS_INTENT_ACTOR_ROLES",
+      "globalRequired": false,
+      "family": "web_to_canonical_pay_api",
+      "typeProposal": {
+        "kind": "role_list",
+        "consumerValidationRequired": true
+      },
+      "bootstrapType": "roles",
+      "consumerFiles": [
+        "web/app/inc/SifPaymentIntentClient.php"
+      ]
+    },
+    {
+      "name": "SIF_REDSYS_INTENT_API_URL",
+      "globalRequired": false,
+      "family": "web_to_canonical_pay_api",
+      "typeProposal": {
+        "kind": "url",
+        "consumerValidationRequired": true
+      },
+      "bootstrapType": "pay_url",
+      "consumerFiles": [
+        "web/app/inc/SifPaymentIntentClient.php"
+      ]
+    },
+    {
+      "name": "SIF_REDSYS_MERCHANT_KEY",
+      "globalRequired": false,
+      "family": "native_redsys_v1_compatibility",
+      "typeProposal": {
+        "kind": "secret",
+        "consumerValidationRequired": true,
+        "noPublicValue": true
+      },
+      "bootstrapType": "redsys_key",
+      "consumerFiles": [
+        "web/public/pagina_efectuar_pagament_grup_automatic.php",
+        "web/public/pagina_pagament_receptor.php"
+      ]
+    },
+    {
+      "name": "SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED",
+      "globalRequired": false,
+      "family": "conditional_payment_feature",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/PagamentGrupAutomatic.php",
+        "web/app/inc/PackPaymentGate.php",
+        "web/public/pagina_confirmar_facturacio_pack.php",
+        "web/public/pagina_efectuar_pagament_grup_automatic.php"
+      ]
+    },
+    {
+      "name": "SIF_REDSYS_PACK_FRACTION_CHECKOUT_ENABLED",
+      "globalRequired": false,
+      "family": "conditional_payment_feature",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/inc/PackPaymentGate.php"
+      ]
+    },
+    {
+      "name": "SIF_REDSYS_PAYMENT_URL",
+      "globalRequired": false,
+      "family": "conditional_payment_feature",
+      "typeProposal": {
+        "kind": "url",
+        "developmentValue": "https://sis-t.redsys.es:25443/sis/realizarPago",
+        "note": "Native gateway compatibility check, not permission to enable V1"
+      },
+      "bootstrapType": "redsys_url",
+      "consumerFiles": [
+        "web/app/inc/CourseRedsysGatewayGuard.php"
+      ]
+    },
+    {
+      "name": "SIF_REDSYS_TALLER_SANDBOX_ONLY",
+      "globalRequired": false,
+      "family": "conditional_payment_feature",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/public/pagina_efectuar_pagament_taller_automatic.php"
+      ]
+    },
+    {
+      "name": "SIF_SHARED_RECEIPT_ATOMIC_ENABLED",
+      "globalRequired": false,
+      "family": "conditional_payment_feature",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/inc/PackPaymentGate.php"
+      ]
+    },
+    {
+      "name": "SIF_TALLER_LEGACY_REVIEW_DIR",
+      "globalRequired": false,
+      "family": "native_redsys_v1_compatibility",
+      "typeProposal": {
+        "kind": "private_directory",
+        "mustBeOutsideDocumentRoot": true,
+        "symlinksForbidden": true
+      },
+      "bootstrapType": "private_path",
+      "consumerFiles": [
+        "web/app/inc/TallerLegacyReviewInbox.php"
+      ]
+    },
+    {
+      "name": "SIF_UC014_GROUP_CHECKOUT_HMAC_SECRET",
+      "globalRequired": false,
+      "family": "checkout_and_confirmation_capabilities",
+      "typeProposal": {
+        "kind": "secret",
+        "minLength": 32
+      },
+      "bootstrapType": "hmac",
+      "consumerFiles": [
+        "web/app/GroupCheckoutToken.php"
+      ]
+    },
+    {
+      "name": "SIF_UC015_PACK_CHECKOUT_HMAC_SECRET",
+      "globalRequired": false,
+      "family": "checkout_and_confirmation_capabilities",
+      "typeProposal": {
+        "kind": "secret",
+        "minLength": 32
+      },
+      "bootstrapType": "hmac",
+      "consumerFiles": [
+        "web/app/PackCheckoutToken.php"
+      ]
+    },
+    {
+      "name": "SIF_UC017_GIFT_CHECKOUT_HMAC_SECRET",
+      "globalRequired": false,
+      "family": "checkout_and_confirmation_capabilities",
+      "typeProposal": {
+        "kind": "secret",
+        "minLength": 32
+      },
+      "bootstrapType": "hmac",
+      "consumerFiles": [
+        "web/app/GiftCheckoutToken.php"
+      ]
+    },
+    {
+      "name": "SIF_UC019_PAYMENT_HANDOFF_SECRET",
+      "globalRequired": false,
+      "family": "checkout_and_confirmation_capabilities",
+      "typeProposal": {
+        "kind": "secret",
+        "minLength": 32
+      },
+      "bootstrapType": "hmac",
+      "consumerFiles": [
+        "web/app/inc/LegacyPaymentToken.php"
+      ]
+    },
+    {
+      "name": "SIF_UC019_SECRETARIA_DEV_ENABLED",
+      "globalRequired": false,
+      "family": "conditional_payment_feature",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/inc/LegacyPaymentToken.php",
+        "web/app/inc/Uc019DeniedWebOfferGuard.php"
+      ]
+    },
+    {
+      "name": "SIF_UC087_IDOTRO_ISSUANCE_ENABLED",
+      "globalRequired": false,
+      "family": "conditional_payment_feature",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/inc/uc087/FiscalRecipientIdentificationBoundary.php"
+      ]
+    },
+    {
+      "name": "SIF_UC088_RECIPIENT_PAYMENTS_ENABLED",
+      "globalRequired": false,
+      "family": "conditional_payment_feature",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/inc/RecipientScopedCheckout.php"
+      ]
+    },
+    {
+      "name": "SIF_WITHDRAWAL_DEBT_PUBLIC_ENABLED",
+      "globalRequired": false,
+      "family": "conditional_payment_feature",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/SifWithdrawnDebtCheckoutClient.php",
+        "web/app/WithdrawnDebtPaySession.php"
+      ]
+    },
+    {
+      "name": "UC017_GIFT_CHECKOUT_HMAC_SECRET",
+      "globalRequired": false,
+      "family": "checkout_and_confirmation_capabilities",
+      "typeProposal": {
+        "kind": "secret",
+        "minLength": 32
+      },
+      "bootstrapType": "hmac",
+      "consumerFiles": [
+        "web/app/GiftCheckoutToken.php"
+      ]
+    },
+    {
+      "name": "UC091_GROUP_QUOTE_HMAC_SECRET",
+      "globalRequired": false,
+      "family": "checkout_and_confirmation_capabilities",
+      "typeProposal": {
+        "kind": "secret",
+        "minLength": 32
+      },
+      "bootstrapType": "hmac",
+      "consumerFiles": [
+        "web/app/inc/Uc118Uc091GroupHandoff.php"
+      ]
+    },
+    {
+      "name": "UC107_CONFIRMATION_RECOVERY_ENABLED",
+      "globalRequired": false,
+      "family": "campus_recovery_and_evidence",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/inc/Uc107ConfirmationRecovery.php",
+        "web/app/inc/Uc107RecoveryPrivateClient.php",
+        "web/app/inc/Uc116ReissuedReceiptGate.php",
+        "web/public/ajax/uc107ConfirmationRecoveryInternal.php"
+      ]
+    },
+    {
+      "name": "UC107_CONFIRMATION_RECOVERY_STAFF_ROLES",
+      "globalRequired": false,
+      "family": "campus_recovery_and_evidence",
+      "typeProposal": {
+        "kind": "role_list",
+        "separator": ",",
+        "itemPattern": "^[A-Z0-9_-]{2,50}$",
+        "maxLength": 1024
+      },
+      "bootstrapType": "staff_roles",
+      "consumerFiles": [
+        "web/app/inc/Uc107ConfirmationRecovery.php",
+        "web/app/inc/Uc107RecoveryPrivateClient.php"
+      ]
+    },
+    {
+      "name": "UC107_RECOVERY_PORTAL_HMAC_SECRET",
+      "globalRequired": false,
+      "family": "campus_recovery_and_evidence",
+      "typeProposal": {
+        "kind": "secret",
+        "minLength": 32,
+        "maxLength": 4096,
+        "trimNonblank": true,
+        "distinctKeyConstraints": true
+      },
+      "bootstrapType": "hmac",
+      "consumerFiles": [
+        "web/app/inc/Uc107RecoveryPrivateClient.php",
+        "web/app/inc/Uc107RecoverySignedProtocol.php",
+        "web/app/inc/Uc111PortalEvidenceSignedProtocol.php"
+      ]
+    },
+    {
+      "name": "UC107_RECOVERY_SECRETARY_HMAC_SECRET",
+      "globalRequired": false,
+      "family": "campus_recovery_and_evidence",
+      "typeProposal": {
+        "kind": "secret",
+        "minLength": 32,
+        "maxLength": 4096,
+        "trimNonblank": true,
+        "distinctKeyConstraints": true
+      },
+      "bootstrapType": "hmac",
+      "consumerFiles": [
+        "web/app/inc/Uc107RecoveryPrivateClient.php",
+        "web/app/inc/Uc107RecoverySignedProtocol.php"
+      ]
+    },
+    {
+      "name": "UC111_EVIDENCE_WEB_BASE_URL",
+      "globalRequired": false,
+      "family": "campus_recovery_and_evidence",
+      "typeProposal": {
+        "kind": "origin",
+        "https": true,
+        "consumerValidationRequired": true
+      },
+      "bootstrapType": "web_origin",
+      "consumerFiles": [
+        "web/app/inc/Uc111PortalEvidencePrivateClient.php"
+      ]
+    },
+    {
+      "name": "UC111_PORTAL_EVIDENCE_ENABLED",
+      "globalRequired": false,
+      "family": "campus_recovery_and_evidence",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/inc/Uc111EvidencePortalHandoff.php",
+        "web/app/inc/Uc111PortalEvidencePrivateClient.php",
+        "web/public/ajax/uc111PortalEvidenceInternal.php"
+      ]
+    },
+    {
+      "name": "UC111_PORTAL_EVIDENCE_HMAC_SECRET",
+      "globalRequired": false,
+      "family": "campus_recovery_and_evidence",
+      "typeProposal": {
+        "kind": "secret",
+        "minLength": 32,
+        "maxLength": 4096,
+        "trimNonblank": true,
+        "distinctKeyConstraints": true
+      },
+      "bootstrapType": "hmac",
+      "consumerFiles": [
+        "web/app/inc/Uc111PortalEvidencePrivateClient.php",
+        "web/app/inc/Uc111PortalEvidenceSignedProtocol.php"
+      ]
+    },
+    {
+      "name": "UC111_STAGE_OUTBOX_DISPATCH_ENABLED",
+      "globalRequired": false,
+      "family": "campus_recovery_and_evidence",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/inc/Uc111JasomStageBatchProcessor.php",
+        "web/app/inc/Uc111JasomStageDispatchCoordinator.php",
+        "web/app/scripts/process-uc111-jasom-stage.php"
+      ]
+    },
+    {
+      "name": "WEB_ACCREDITATION_DETAIL_ENABLED",
+      "globalRequired": false,
+      "family": "gated_public_content",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/inc/PublicAccreditationDetailPage.php"
+      ]
+    },
+    {
+      "name": "WEB_ALLOWED_ORIGINS",
+      "globalRequired": false,
+      "family": "conditional_payment_feature",
+      "typeProposal": {
+        "kind": "origin_list",
+        "separator": "comma or semicolon",
+        "consumerDefault": "known request-host origins"
+      },
+      "bootstrapType": "origins",
+      "consumerFiles": [
+        "web/app/inc/PublicWebMutationAuthorization.php"
+      ]
+    },
+    {
+      "name": "WEB_AUTHOR_DETAIL_READ_ONLY_ENABLED",
+      "globalRequired": false,
+      "family": "gated_public_content",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/inc/PublicAuthorDetailPage.php"
+      ]
+    },
+    {
+      "name": "WEB_CARNET_JOVE_ENABLED",
+      "globalRequired": false,
+      "family": "carnet_jove",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/inc/CourseRegistrationPriceGuard.php",
+        "web/app/inc/buscarAlumneCarnetJove.php",
+        "web/public/ajax/calcularPreu.php"
+      ]
+    },
+    {
+      "name": "WEB_CARNET_JOVE_PASSWORD",
+      "globalRequired": false,
+      "family": "carnet_jove",
+      "typeProposal": {
+        "kind": "secret",
+        "consumerValidationRequired": true,
+        "noPublicValue": true
+      },
+      "bootstrapType": "opaque_secret",
+      "consumerFiles": [
+        "web/app/inc/CourseRegistrationPriceGuard.php",
+        "web/app/inc/buscarAlumneCarnetJove.php"
+      ]
+    },
+    {
+      "name": "WEB_CARNET_JOVE_USER",
+      "globalRequired": false,
+      "family": "carnet_jove",
+      "typeProposal": {
+        "kind": "consumer_validated_string",
+        "consumerValidationRequired": true
+      },
+      "bootstrapType": "text",
+      "consumerFiles": [
+        "web/app/inc/CourseRegistrationPriceGuard.php",
+        "web/app/inc/buscarAlumneCarnetJove.php"
+      ]
+    },
+    {
+      "name": "WEB_CARNET_JOVE_WSDL",
+      "globalRequired": false,
+      "family": "carnet_jove",
+      "typeProposal": {
+        "kind": "url",
+        "consumerValidationRequired": true
+      },
+      "bootstrapType": "text",
+      "consumerFiles": [
+        "web/app/inc/CourseRegistrationPriceGuard.php",
+        "web/app/inc/buscarAlumneCarnetJove.php"
+      ]
+    },
+    {
+      "name": "WEB_CATALOG_READ_ONLY_ENABLED",
+      "globalRequired": false,
+      "family": "gated_public_content",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/inc/PublicCatalogReadOnlyPage.php"
+      ]
+    },
+    {
+      "name": "WEB_CONTACT_READ_ONLY_ENABLED",
+      "globalRequired": false,
+      "family": "gated_public_content",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/inc/PublicContactPage.php"
+      ]
+    },
+    {
+      "name": "WEB_CONTESTS_READ_ONLY_ENABLED",
+      "globalRequired": false,
+      "family": "gated_public_content",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/inc/PublicContestsReadOnlyPage.php"
+      ]
+    },
+    {
+      "name": "WEB_COURSE_AUTHORITATIVE_PRICING_ENABLED",
+      "globalRequired": false,
+      "family": "authoritative_pricing_and_promotions",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": false,
+        "consumerDefault": "Enabled in development; authoritative pricing also requires web_dev. Explicit 0 disables.",
+        "source": "web/app/inc/CourseRegistrationDevActivation.php"
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/inc/CourseRegistrationDevActivation.php",
+        "web/app/scripts/preflight-course-dev.php"
+      ]
+    },
+    {
+      "name": "WEB_COURSE_PROMO_FISCAL_BRIDGE_CONFIRMED",
+      "globalRequired": false,
+      "family": "authoritative_pricing_and_promotions",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/scripts/preflight-course-dev.php",
+        "web/public/ajax/enviarInscripcio.php"
+      ]
+    },
+    {
+      "name": "WEB_COURSE_STACKED_PROMOTION_ENABLED",
+      "globalRequired": false,
+      "family": "authoritative_pricing_and_promotions",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/public/ajax/enviarInscripcio.php"
+      ]
+    },
+    {
+      "name": "WEB_COURSE_TEMPORAL_PROMOTION_ENABLED",
+      "globalRequired": false,
+      "family": "authoritative_pricing_and_promotions",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/public/ajax/enviarInscripcio.php"
+      ]
+    },
+    {
+      "name": "WEB_DB_HOST",
+      "globalRequired": true,
+      "family": "base_web_and_preflight",
+      "typeProposal": {
+        "kind": "database_host",
+        "requiredBy": "WEB database connection"
+      },
+      "bootstrapType": "base",
+      "consumerFiles": [
+        "web/app/inc/WebDatabaseConfig.php"
+      ]
+    },
+    {
+      "name": "WEB_DB_NAME",
+      "globalRequired": true,
+      "family": "base_web_and_preflight",
+      "typeProposal": {
+        "kind": "enum",
+        "values": [
+          "web_dev"
+        ],
+        "scope": "WEB_DEV"
+      },
+      "bootstrapType": "base",
+      "consumerFiles": [
+        "web/app/inc/CourseRegistrationDevActivation.php",
+        "web/app/inc/UC020bPendingEnrollmentWriter.php",
+        "web/app/inc/UC020bWebStageClient.php",
+        "web/app/inc/WebDatabaseConfig.php",
+        "web/app/scripts/preflight-course-dev.php",
+        "web/public/ajax/enviarInscripcio.php",
+        "web/public/ajax/requestSensitiveDiscountPendingEnrollment.php"
+      ]
+    },
+    {
+      "name": "WEB_DB_PASSWORD",
+      "globalRequired": true,
+      "family": "base_web_and_preflight",
+      "typeProposal": {
+        "kind": "secret",
+        "requiredBy": "WEB database connection",
+        "noPublicValue": true
+      },
+      "bootstrapType": "base",
+      "consumerFiles": [
+        "web/app/inc/WebDatabaseConfig.php",
+        "web/app/scripts/preflight-course-dev.php"
+      ]
+    },
+    {
+      "name": "WEB_DB_PORT",
+      "globalRequired": true,
+      "family": "base_web_and_preflight",
+      "typeProposal": {
+        "kind": "integer",
+        "min": 1,
+        "max": 65535,
+        "consumerDefault": "3306"
+      },
+      "bootstrapType": "base",
+      "consumerFiles": [
+        "web/app/inc/WebDatabaseConfig.php"
+      ]
+    },
+    {
+      "name": "WEB_DB_USER",
+      "globalRequired": true,
+      "family": "base_web_and_preflight",
+      "typeProposal": {
+        "kind": "database_user",
+        "requiredBy": "WEB database connection"
+      },
+      "bootstrapType": "base",
+      "consumerFiles": [
+        "web/app/inc/WebDatabaseConfig.php"
+      ]
+    },
+    {
+      "name": "WEB_DEV_PREFLIGHT_TOKEN",
+      "globalRequired": true,
+      "family": "base_web_and_preflight",
+      "typeProposal": {
+        "kind": "secret",
+        "minLength": 32,
+        "maxLength": 256,
+        "printableAscii": true
+      },
+      "bootstrapType": "base",
+      "consumerFiles": [
+        "web/app/scripts/preflight-course-dev.php",
+        "web/public/ajax/dev-course-preflight.php"
+      ]
+    },
+    {
+      "name": "WEB_DEV_SMTP_MODE",
+      "globalRequired": false,
+      "family": "development_mail_control",
+      "typeProposal": {
+        "kind": "enum",
+        "values": [
+          "mock",
+          "sink",
+          "redirect"
+        ],
+        "consumerDefault": null,
+        "note": "Required when the DEV Comvive mail wrapper is invoked"
+      },
+      "bootstrapType": "smtp_mode",
+      "consumerFiles": [
+        "web/app/MailSMTPComvive.php",
+        "web/app/inc/Uc106EnrollmentAttemptJournal.php",
+        "web/app/scripts/preflight-course-dev.php",
+        "web/public/ajax/enviarInscripcio.php",
+        "web/public/ajax/enviarInscripcioPack.php"
+      ]
+    },
+    {
+      "name": "WEB_DEV_SMTP_TEST_RECIPIENT",
+      "globalRequired": false,
+      "family": "development_mail_control",
+      "typeProposal": {
+        "kind": "email",
+        "noCrlf": true,
+        "requiredWhen": "WEB_DEV_SMTP_MODE=redirect"
+      },
+      "bootstrapType": "email",
+      "consumerFiles": [
+        "web/app/MailSMTPComvive.php",
+        "web/app/scripts/preflight-course-dev.php",
+        "web/public/ajax/enviarInscripcio.php"
+      ]
+    },
+    {
+      "name": "WEB_DISCOUNT_INFO_ENABLED",
+      "globalRequired": false,
+      "family": "gated_public_content",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/inc/PublicDiscountInformationPage.php"
+      ]
+    },
+    {
+      "name": "WEB_GENERIC_PAGES_ENABLED",
+      "globalRequired": false,
+      "family": "gated_public_content",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/inc/PublicGenericContentPage.php"
+      ]
+    },
+    {
+      "name": "WEB_JORNADES_READ_ONLY_ENABLED",
+      "globalRequired": false,
+      "family": "gated_public_content",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/inc/PublicJornadesReadOnlyPage.php"
+      ]
+    },
+    {
+      "name": "WEB_MEETINGS_READ_ONLY_ENABLED",
+      "globalRequired": false,
+      "family": "gated_public_content",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/inc/PublicMeetingsReadOnlyPage.php"
+      ]
+    },
+    {
+      "name": "WEB_PEOPLE_LIST_ENABLED",
+      "globalRequired": false,
+      "family": "gated_public_content",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/inc/PublicPeopleListPage.php"
+      ]
+    },
+    {
+      "name": "WEB_PROFILES_READ_ONLY_ENABLED",
+      "globalRequired": false,
+      "family": "gated_public_content",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/inc/PublicProfilesReadOnlyPage.php"
+      ]
+    },
+    {
+      "name": "WEB_SIF_CREDIT_CHECKOUT_UI_PREVIEW_ENABLED",
+      "globalRequired": false,
+      "family": "authoritative_pricing_and_promotions",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": false,
+        "consumerDefault": "Enabled in development; authoritative pricing also requires web_dev. Explicit 0 disables.",
+        "source": "web/app/inc/CourseRegistrationDevActivation.php"
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/inc/CourseRegistrationDevActivation.php",
+        "web/app/scripts/preflight-course-dev.php"
+      ]
+    },
+    {
+      "name": "WEB_SUMMER_CATALOG_READ_ONLY_ENABLED",
+      "globalRequired": false,
+      "family": "gated_public_content",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/inc/PublicSummerCatalogPage.php"
+      ]
+    },
+    {
+      "name": "WEB_TASTETS_READ_ONLY_ENABLED",
+      "globalRequired": false,
+      "family": "gated_public_content",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/inc/PublicTastetsReadOnlyPage.php"
+      ]
+    },
+    {
+      "name": "WEB_TUTOR_DETAIL_READ_ONLY_ENABLED",
+      "globalRequired": false,
+      "family": "gated_public_content",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/inc/PublicTutorDetailPage.php"
+      ]
+    },
+    {
+      "name": "WEB_UC020B_PENDING_CATALOG_JSON",
+      "globalRequired": false,
+      "family": "sensitive_discount_pending_enrollment",
+      "typeProposal": {
+        "kind": "json_document",
+        "consumerValidationRequired": true
+      },
+      "bootstrapType": "json_object",
+      "consumerFiles": [
+        "web/app/inc/UC020bPendingEnrollmentWriter.php"
+      ]
+    },
+    {
+      "name": "WEB_UC020B_PENDING_ENROLLMENT_DEV_ENABLED",
+      "globalRequired": false,
+      "family": "sensitive_discount_pending_enrollment",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/inc/UC020bPendingEnrollmentWriter.php",
+        "web/public/ajax/enviarInscripcio.php",
+        "web/public/ajax/requestSensitiveDiscountPendingEnrollment.php"
+      ]
+    },
+    {
+      "name": "WEB_UC020B_SIF_STAGE_ACTOR",
+      "globalRequired": false,
+      "family": "sensitive_discount_pending_enrollment",
+      "typeProposal": {
+        "kind": "actor",
+        "pattern": "^[A-Za-z0-9@._:-]{1,100}$"
+      },
+      "bootstrapType": "actor",
+      "consumerFiles": [
+        "web/app/inc/UC020bWebStageClient.php"
+      ]
+    },
+    {
+      "name": "WEB_UC020B_SIF_STAGE_DEV_ENABLED",
+      "globalRequired": false,
+      "family": "sensitive_discount_pending_enrollment",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/inc/UC020bWebStageClient.php",
+        "web/public/ajax/requestSensitiveDiscountPendingEnrollment.php"
+      ]
+    },
+    {
+      "name": "WEB_UC020B_SIF_STAGE_ROLES",
+      "globalRequired": false,
+      "family": "sensitive_discount_pending_enrollment",
+      "typeProposal": {
+        "kind": "role_list",
+        "itemPattern": "^[A-Z][A-Z0-9_.:-]{0,63}$"
+      },
+      "bootstrapType": "stage_roles",
+      "consumerFiles": [
+        "web/app/inc/UC020bWebStageClient.php"
+      ]
+    },
+    {
+      "name": "WEB_UC020B_SIF_STAGE_URL",
+      "globalRequired": false,
+      "family": "sensitive_discount_pending_enrollment",
+      "typeProposal": {
+        "kind": "url",
+        "developmentValue": "https://pay-dev.prisma.cat/api/discount-sensitive/stage-pending.php",
+        "optionalDefaultHttpsPort": true
+      },
+      "bootstrapType": "stage_url",
+      "consumerFiles": [
+        "web/app/inc/UC020bWebStageClient.php"
+      ]
+    },
+    {
+      "name": "WEB_UC116_ACCEPTANCE_ENABLED",
+      "globalRequired": false,
+      "family": "documentary_offer_acceptance",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/public/ajax/uc116-acceptar-oferta.php",
+        "web/public/uc116-acceptar-oferta.php"
+      ]
+    },
+    {
+      "name": "WEB_UC116_REISSUED_RECEIPT_ENABLED",
+      "globalRequired": false,
+      "family": "documentary_offer_acceptance",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/inc/Uc116ReissuedReceiptGate.php"
+      ]
+    },
+    {
+      "name": "WEB_UC116_REISSUED_RECEIPT_TTL_SECONDS",
+      "globalRequired": false,
+      "family": "documentary_offer_acceptance",
+      "typeProposal": {
+        "kind": "integer",
+        "min": 60,
+        "max": 900,
+        "consumerDefault": null
+      },
+      "bootstrapType": "ttl_receipt",
+      "consumerFiles": [
+        "web/app/inc/Uc116ReissuedReceiptGate.php"
+      ]
+    },
+    {
+      "name": "WEB_UC116_SIF_ACTOR",
+      "globalRequired": false,
+      "family": "documentary_offer_acceptance",
+      "typeProposal": {
+        "kind": "actor",
+        "pattern": "^[A-Za-z0-9@._:-]{1,100}$"
+      },
+      "bootstrapType": "actor",
+      "consumerFiles": [
+        "web/app/inc/Uc116SifDocumentClient.php"
+      ]
+    },
+    {
+      "name": "WEB_UC116_SIF_KEY_ID",
+      "globalRequired": false,
+      "family": "documentary_offer_acceptance",
+      "typeProposal": {
+        "kind": "key_id",
+        "pattern": "^[A-Za-z0-9._-]{1,64}$",
+        "note": "Common API pattern is required by its strictest reviewed consumer"
+      },
+      "bootstrapType": "key_id",
+      "consumerFiles": [
+        "web/app/inc/Uc116SifDocumentClient.php"
+      ]
+    },
+    {
+      "name": "WEB_UC116_SIF_ROLE",
+      "globalRequired": false,
+      "family": "documentary_offer_acceptance",
+      "typeProposal": {
+        "kind": "role",
+        "pattern": "^[A-Z0-9][A-Z0-9_.:-]{0,63}$"
+      },
+      "bootstrapType": "role",
+      "consumerFiles": [
+        "web/app/inc/Uc116SifDocumentClient.php"
+      ]
+    },
+    {
+      "name": "WEB_UC116_SIF_SECRET",
+      "globalRequired": false,
+      "family": "documentary_offer_acceptance",
+      "typeProposal": {
+        "kind": "secret",
+        "minLength": 32
+      },
+      "bootstrapType": "hmac",
+      "consumerFiles": [
+        "web/app/inc/Uc116SifDocumentClient.php"
+      ]
+    },
+    {
+      "name": "WEB_WORKSHOPS_READ_ONLY_ENABLED",
+      "globalRequired": false,
+      "family": "gated_public_content",
+      "typeProposal": {
+        "kind": "boolean_flag",
+        "absentDoesNotEnable": true
+      },
+      "bootstrapType": "bool",
+      "consumerFiles": [
+        "web/app/inc/PublicWorkshopsListPage.php"
+      ]
+    }
+  ]
+}

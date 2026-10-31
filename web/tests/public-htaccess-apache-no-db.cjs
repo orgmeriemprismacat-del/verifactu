@@ -43,6 +43,15 @@ for (const file of ['realitzaPagamentAutomatic.php','realitzaPagamentRegalAutoma
 }
 write(path.join(pub,'css1619773569/probe.css'),'body{color:#123456}');
 write(path.join(pub,'js1619773569/probe.js'),'window.probe=true;');
+write(path.join(pub,'sitemap-generator/run_all.php'),'<?php echo "MUST_NEVER_BE_SERVED";');
+write(path.join(pub,'sitemap-generator/static.css'),'MUST_NEVER_BE_SERVED');
+for(const file of ['Gobold_CUTS.php','nested/probe.php','probe.php.ttf',
+  ...['php3','php5','php8','php-s','pht','phtm','phtml','phar','phps','inc'].map(ext=>'probe.'+ext)]){
+  write(path.join(pub,'fonts',file),'<?php echo "MUST_NEVER_BE_SERVED";');
+}
+const retainedPublicAssets=['sitemaps/sitemap.xml',
+  ...['ttf','woff','woff2','otf','eot','svg'].map(ext=>'fonts/probe.'+ext)];
+for(const file of retainedPublicAssets)write(path.join(pub,file),'PUBLIC_STATIC_ASSET_FIXTURE');
 write(path.join(pub,'.well-known/acme-challenge/probe'),'acme-fixture');
 write(path.join(temp,'htdocs/app/Secret.php'),'MUST_NEVER_BE_SERVED');
 write(path.join(temp,'htdocs/vendor/secret.txt'),'MUST_NEVER_BE_SERVED');
@@ -187,6 +196,41 @@ ${vhost(true)}
     const r=await request(sslPort,true,host,'/'+file,method,method==='POST'?'a=1':'');
     eq(r.status,404,host+' '+method+' /'+file);eq(r.headers.location,undefined);noLeak(r);
   }
+  const publicPrograms=[
+    '/sitemap-generator','/sitemap-generator/','/sitemap-generator/run_all.php',
+    '/sitemap-generator/run_all.php/extra','/sitemap-generator/static.css',
+    '/%73itemap-generator/run_all.php','/sitemap-generator/run_all%2ephp',
+    '/sitemap-generator%2frun_all.php',
+    '/SITEMAP-GENERATOR/run_all.php','/fonts/Gobold_CUTS.php',
+    '/fonts/Gobold_CUTS.php/extra','/fonts/Gobold_CUTS%2ephp',
+    '/fonts/Gobold_CUTS.php%2fextra',
+    '/fonts/%47obold_CUTS.php','/%66onts/Gobold_CUTS.php','/FONTS/Gobold_CUTS.PHP',
+    '/fonts%2fGobold_CUTS.php',
+    '/fonts/nested/probe.php','/fonts/probe.php.ttf',
+    ...['php3','php5','php8','php-s','pht','phtm','phtml','phar','phps','inc'].map(ext=>'/fonts/probe.'+ext)];
+  let publicProgramGuardAssertions=0;
+  for(const host of hosts.map(x=>x[0]))for(const url of publicPrograms)for(const method of ['GET','HEAD','POST']){
+    const r=await request(sslPort,true,host,url,method,method==='POST'?'operation=blocked':'');
+    eq(r.status,404,host+' '+method+' '+url);eq(r.headers.location,undefined);noLeak(r);
+    publicProgramGuardAssertions+=3;
+  }
+  // A non-TLS request must be rejected before an HTTPS redirect can hide it.
+  for(const url of ['/sitemap-generator/run_all.php','/fonts/Gobold_CUTS.php',
+    '/%73itemap-generator/run_all.php','/fonts/Gobold_CUTS%2ephp'])for(const method of ['GET','HEAD','POST']){
+    const r=await request(port,false,'web-dev.prisma.cat',url,method,method==='POST'?'operation=blocked':'');
+    eq(r.status,404,method+' HTTP '+url);eq(r.headers.location,undefined);noLeak(r);
+    publicProgramGuardAssertions+=3;
+  }
+  let retainedPublicAssetAssertions=0;
+  for(const host of hosts.map(x=>x[0]))for(const file of retainedPublicAssets)for(const method of ['GET','HEAD']){
+    const before=assertions;
+    const r=await request(sslPort,true,host,'/'+file,method);
+    const canonicalRedirect=host==='prisma.cat';
+    eq(r.status,canonicalRedirect?301:200,host+' '+method+' /'+file);
+    eq(r.headers.location,canonicalRedirect?'https://www.prisma.cat/'+file:undefined);
+    if(!canonicalRedirect)eq(r.body,method==='HEAD'?'':'PUBLIC_STATIC_ASSET_FIXTURE',file+' unchanged static bytes');
+    retainedPublicAssetAssertions+=assertions-before;
+  }
   // Only the reviewed confirmation route is reachable in this namespace;
   // accidental copies of the original mailing application cannot expose data.
   for(const host of hosts.map(x=>x[0]))for(const url of [
@@ -301,7 +345,8 @@ ${vhost(true)}
   const badHost=await request(port,false,'unconfigured.web.example','/cursos/exemple');
   eq(badHost.status,400);eq(badHost.headers.location,undefined);
   console.log(JSON.stringify({scope:'REAL_APACHE_2_4_TLS_ROUTE_FIXTURES_AND_ACTUAL_GROUP_GUARDS_NO_DB',
-    passed:assertions,actualGuardAssertions,failed:0,hostingVerified:false,payOrDatabaseContacted:false}));
+    passed:assertions,actualGuardAssertions,publicProgramGuardAssertions,retainedPublicAssetAssertions,
+    failed:0,hostingVerified:false,payOrDatabaseContacted:false}));
 })().catch(error=>{
   console.error(error);console.error('Inspect Apache fixture: '+temp);process.exitCode=1;
 }).finally(async()=>{

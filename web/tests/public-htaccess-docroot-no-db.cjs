@@ -80,6 +80,13 @@ check(has(String.raw`RewriteRule ^js1619773569/pay-(?:course|group|pack|recipien
   'PAY-only return JavaScript must never be served from WEB public');
 check(has(String.raw`RewriteRule ^mailing(?:$|/(?!subscripcio\.php$)) - [R=404,END,NC]`),
   'Only the exact reviewed newsletter confirmation may be served under mailing');
+check(has('RewriteRule ^sitemap-generator(?:/|%2f|$) - [R=404,END,NC]'),
+  'Imported sitemap generators must never execute over HTTP');
+check(has(String.raw`RewriteRule ^fonts(?:/|%2f).*\.(?:php[0-9]*|php-s|phtml?|pht|phar|phps|inc)(?:[./]|%2f|$) - [R=404,END,NC]`),
+  'Font PHP metadata and executable aliases must never be served');
+check(publicRules.indexOf('RewriteRule ^sitemap-generator(?:/|%2f|$)') < publicRules.indexOf('RewriteCond %{HTTPS} !=on')
+  && publicRules.indexOf('RewriteRule ^fonts(?:/|%2f).*') < publicRules.indexOf('RewriteCond %{HTTPS} !=on'),
+  'Program denial must precede HTTPS and canonical-host redirects');
 
 
 check(!fs.existsSync(path.join(root,'public','vendor')),

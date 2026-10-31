@@ -1,0 +1,110 @@
+{
+  "ok": true,
+  "scope": "CONSOLIDATED_WEB_DEV_HOSTING_FILES_AND_ACCEPTANCE_INSTRUCTIONS",
+  "generatedAt": "2026-10-31T03:07:31.959482+00:00",
+  "baseCommit": "ff20ce73ee90003f4a02b62ade24e54efc6eea76",
+  "userRequest": "Revisar els fitxers, posar-los a GitHub i indicar les comprovacions de migració.",
+  "observations": {
+    "remoteGitHubDiagnosticAndBootstrapVerifiedDistinctAtBase": true,
+    "userConfirmedPublicDiagnosticContainsBootstrapComment": true,
+    "publicDiagnosticHttp503Code": "WEB_RUNTIME_LAYOUT_INVALID",
+    "preflightHttp404GuardObserved": true,
+    "theseResponsesDoNotProveAutoPrependIsActive": true
+  },
+  "delivery": {
+    "canonicalBootstrap": "web/config/hosting/web-runtime-bootstrap.php",
+    "canonicalDiagnostic": "web/config/hosting/dev-runtime-status.php",
+    "diagnosticRevision": "WEB_DEV_RUNTIME_STATUS_V2",
+    "duplicateRuntimeCopiesAdded": false,
+    "runtimeBootstrapBytesUnchanged": true,
+    "privateIniTemplateBytesUnchanged": true,
+    "runtimeApplicationPayOrOriginalChanged": false,
+    "guide": "web/config/hosting/README.md",
+    "requiredHostingResults": [
+      "Diagnostic V2 with READY_FOR_PREFLIGHT and expected bootstrap observed",
+      "Authenticated read-only preflight code/database/IDPAG gates",
+      "Reviewed browser navigation and essential assets"
+    ],
+    "fullEconomicFiscalMailE2ECertified": false
+  },
+  "validation": {
+    "diagnostic": {
+      "ok": true,
+      "scope": "ACTUAL_WEB_RUNTIME_DIAGNOSTIC_CGI_NO_DB",
+      "checks": 228,
+      "requests": 16,
+      "diagnosticSha256": "338b920d46d09e8f3bc6e688d2c066ccce57c7360f2181ffdf3c6730ccfd3739",
+      "bootstrapSha256": "b193f557a099154feee7363d4b2b1087914953ecedfb41bea54ccb8780e540d2",
+      "image": "verifactu-apache-tests:20261030",
+      "network": "none",
+      "hostingVerified": false,
+      "realSecretsRead": false,
+      "realDatabase": false,
+      "smtp": false
+    },
+    "bootstrap-cgi": {
+      "scope": "ACTUAL_PHP_CGI_USER_INI_AUTO_PREPEND_SYNTHETIC_PRIVATE_CONFIG",
+      "passed": 249,
+      "failed": 0,
+      "requests": 34,
+      "image": "verifactu-apache-tests:20261030",
+      "bootstrapSha256": "b193f557a099154feee7363d4b2b1087914953ecedfb41bea54ccb8780e540d2",
+      "userIniTemplateSha256": "48b8b51fefd2cdf0e0c3d00df687511a2b8716bcea47c37eb063fe23c6f0c100",
+      "runtimeIniTemplateSha256": "18daa0e85916ce432cb7e4ca080f6c72b6f70e314cae03a3f1a78e959a6fbc32",
+      "realDatabase": false,
+      "smtp": false,
+      "externalNetwork": false,
+      "hostingVerified": false
+    },
+    "bootstrap-unit": {
+      "scope": "ACTUAL_WEB_DEV_PRIVATE_RUNTIME_BOOTSTRAP_WITH_SYNTHETIC_INI",
+      "php": "8.4.27",
+      "catalogKeys": 117,
+      "sourceSha256": "b193f557a099154feee7363d4b2b1087914953ecedfb41bea54ccb8780e540d2",
+      "passed": 912,
+      "total": 912,
+      "failed": [],
+      "failureDetails": [],
+      "realSecretsRead": false,
+      "databaseExecuted": false,
+      "mailExecuted": false,
+      "networkExecuted": false
+    },
+    "catalog": {
+      "ok": true,
+      "scope": "WEB_RUNTIME_CATALOG_VS_ACTUAL_REVIEWED_SOURCE_CLOSURE_NO_DB",
+      "checks": 77,
+      "sourceCommit": "ff20ce73ee90003f4a02b62ade24e54efc6eea76",
+      "reviewedWebFiles": 895,
+      "phpSourcesScanned": 462,
+      "parameters": 117,
+      "literalParameters": 114,
+      "dynamicCallsites": 5,
+      "baseGloballyRequired": 7,
+      "bootstrapKeys": 117,
+      "exampleDeclarations": 117,
+      "hostingVerified": false,
+      "activationAuthorized": false
+    }
+  },
+  "sourceSha256": {
+    "web/config/hosting/web-runtime-bootstrap.php": "b193f557a099154feee7363d4b2b1087914953ecedfb41bea54ccb8780e540d2",
+    "web/config/hosting/dev-runtime-status.php": "338b920d46d09e8f3bc6e688d2c066ccce57c7360f2181ffdf3c6730ccfd3739",
+    "web/config/hosting/web-dev-runtime-secrets.example.ini": "18daa0e85916ce432cb7e4ca080f6c72b6f70e314cae03a3f1a78e959a6fbc32",
+    "web/config/hosting/web-dev.user.ini.example": "48b8b51fefd2cdf0e0c3d00df687511a2b8716bcea47c37eb063fe23c6f0c100",
+    "web/public/ajax/dev-course-preflight.php": "48c8e5c1b31779410a27394c728d7b5fb80024b0ec16b54bee2da913824bf5d7",
+    "web/config/hosting/README.md": "6f3d1c0f198810e9b46912d1b954b1517f0489c1c0223f4d39bd2630a8138573"
+  },
+  "sourceGitBlobSha": {
+    "web/config/hosting/web-runtime-bootstrap.php": "e14a9581ff8e790d917e31c894c424995eb965d2",
+    "web/config/hosting/dev-runtime-status.php": "5c6bffdc450a5b4795a10eab4f66c16b24fe6ee6"
+  },
+  "hostingFilesWritten": false,
+  "liveSecretsRead": false,
+  "realDatabaseExecuted": false,
+  "smtpOrPaymentsExecuted": false,
+  "mergedToMain": false,
+  "hostingMigrationAccepted": false,
+  "ciOrAllRepositorySuitesClaimedGreen": false,
+  "historicalEvidencePolicy": "Previous reports retain their original filenames, source hashes and commit contexts; renamed source files are mapped by this report."
+}

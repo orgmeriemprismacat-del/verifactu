@@ -1,3 +1,32 @@
+## 2026-10-30 · EXEC-WEB-DEV-CONFIGURACIO-PRIVADA-2026-10-30-01 — INI de WEB i arrencada PHP
+
+La responsable confirma WEB-DEV ja pujada, INI només copiat a `private/config/`
+i DocumentRoot `/furanet/sites/web-dev.prisma.cat/web/htdocs/public`.
+Es prepara l'arrencada PHP explícita amb bootstrap privat WEB i set claus
+validades, conservant el contracte `getenv()` i la separació de PAY.
+No s'importen flags, SMTP o Redsys, ni es desplega o executa SQL real.
+Es prepara també el bloqueig HTTP dels generadors mutadors acabats d'afegir.
+**Ampliació posterior:** «vale pero falten parametres en el runtime».
+**SUPERADA la limitació a set claus admeses** per un catàleg finit de 117 noms
+consumits pel codi WEB revisat; només set són obligatoris. Els paràmetres
+opcionals no activen funcionalitats ni sobreescriuen els defaults aprovats.
+[Abast tècnic, alternatives i estats](EXEC-WEB-DEV-CONFIGURACIO-PRIVADA-2026-10-30-01.md).
+
+**31/10/2026, diagnòstic de configuració efectiva:** la directiva `.user.ini`
+confirmada no acredita que PHP l'apliqui. Es prepara una eina temporal GET de
+booleans i ajustos públics, sense carregar secrets ni consumir l'INI, per
+observar prepend/SAPI abans del preflight. No canvia l'arrencada, no es publica
+automàticament i s'ha de retirar després. Implementació i prova local separades
+de la resposta pendent del hosting; mateix encàrrec, cap activació.
+
+**Consolidació posterior del mateix dia:** es verifica que les fonts remotes
+de diagnòstic i bootstrap són diferents i es dona als dos fitxers el nom final
+del hosting, sense duplicar codi. Guia única a `web/config/hosting/README.md`,
+marcador `WEB_DEV_RUNTIME_STATUS_V2` i reproducció local del bootstrap públic
+amb `LAYOUT_INVALID` al costat del preflight404; això no prova un prepend actiu.
+El lliurament és a la mateixa #1442, amb comprovacions locals i resposta del
+hosting pendents separades, sense nova activació o modificació de secrets.
+
 ## 2026-10-30 · EXEC-WEB-DEV-INTEGRACIO-MAIN-2026-10-30-01 — fusió de #1439 autoritzada
 
 **ACORDADA expressament:** «llavors fusiona amb el main». S'autoritza integrar
