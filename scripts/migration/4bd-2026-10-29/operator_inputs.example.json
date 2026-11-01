@@ -77,7 +77,9 @@
     "writers_quiescence_evidence_private": "",
     "data_conflict_decisions_private": "",
     "RBAC_reviewed_postcopy_snapshot_private": "",
-    "UC011_material_review_private": ""
+    "UC011_material_review_private": "",
+    "expected_DDL_server_identity_private": "",
+    "legacy_unbound_DDL_plans_require_regeneration": true
   },
   "permissions_are_not_granted_by_this_template": true,
   "application_allowed": false,

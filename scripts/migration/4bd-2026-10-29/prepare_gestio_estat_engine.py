@@ -70,7 +70,7 @@ def extra_metadata(db):
 def plan(db,zero_date_policy='review'):
     canonical_alter()
     if zero_date_policy not in ('review','preserve-legacy'):raise Stop('ESTAT_ZERO_DATE_POLICY_UNREVIEWED')
-    schema=ddl.rows(db,'SELECT DATABASE() AS name',())[0]['name']
+    identity=ddl.target_identity(db);schema=identity['schema']
     if schema!='gestio_dev' and not re.fullmatch(r'migration_lab_[A-Za-z0-9_]+',schema or ''):
         raise Stop('ESTAT_TARGET_SCHEMA_NOT_APPROVED')
     physical=ddl.catalog(db,'estat')
@@ -84,7 +84,7 @@ def plan(db,zero_date_policy='review'):
     if not issues:
         proof=row_proof(db);extra=extra_metadata(db)
         if proof['zero_dates'] and zero_date_policy!='preserve-legacy':issues.append('ESTAT_ZERO_DATES_NEED_EXPLICIT_PRESERVATION_POLICY')
-    body={'format':'PRISMA_GESTIO_ESTAT_ENGINE_PLAN_V1','schema':schema,
+    body={'format':'PRISMA_GESTIO_ESTAT_ENGINE_PLAN_V2','schema':schema,'target_identity':identity,
         'source_sha256':SOURCE_SHA256,'contract_sha256':hashlib.sha256(CONTRACT.read_bytes()).hexdigest(),
         'physical_sha256':ddl.digest(physical),'preserved_metadata_sha256':extra,
         **proof,'zero_date_policy':zero_date_policy,
@@ -95,10 +95,13 @@ def plan(db,zero_date_policy='review'):
 
 def apply(db,reviewed,*,writers_quiesced=False):
     if writers_quiesced is not True:raise Stop('ALL_ESTAT_WRITERS_MUST_BE_QUIESCED')
+    identity=ddl.reviewed_target_identity(db,reviewed,'PRISMA_GESTIO_ESTAT_ENGINE_PLAN_V2')
+    schema=identity['schema']
+    if schema!='gestio_dev' and not re.fullmatch(r'migration_lab_[A-Za-z0-9_]+',schema):
+        raise Stop('ESTAT_TARGET_SCHEMA_NOT_APPROVED')
     from pymysql.constants.SERVER_STATUS import SERVER_STATUS_IN_TRANS
     if ddl.rows(db,'SELECT @@SESSION.autocommit AS a',())[0]['a']!=1 or db.server_status & SERVER_STATUS_IN_TRANS:
         raise Stop('ESTAT_REQUIRES_DEDICATED_AUTOCOMMIT_SESSION')
-    schema=ddl.rows(db,'SELECT DATABASE() AS name',())[0]['name']
     lock='prisma:gestio-estat-engine:'+hashlib.sha256(str(schema).encode()).hexdigest()[:24]
     if ddl.rows(db,'SELECT GET_LOCK(%s,0) AS locked',(lock,))[0]['locked']!=1:raise Stop('ESTAT_ENGINE_LOCKED')
     try:
@@ -117,7 +120,7 @@ def apply(db,reviewed,*,writers_quiesced=False):
                     cur.execute("SET SESSION sql_mode='STRICT_ALL_TABLES,NO_AUTO_VALUE_ON_ZERO'")
                 cur.execute(canonical_alter())
             after=plan(db,current['zero_date_policy'])
-            if after['state']!='ALREADY_PRESENT' or any(after[k]!=current[k] for k in ('row_count','rows_sha256','preserved_metadata_sha256')):
+            if after['target_identity']!=identity or after['state']!='ALREADY_PRESENT' or any(after[k]!=current[k] for k in ('row_count','rows_sha256','preserved_metadata_sha256')):
                 raise Stop('ESTAT_ENGINE_POSTFLIGHT_REVIEW_REQUIRED')
             return {'applied':True,'postflight':after}
         finally:

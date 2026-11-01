@@ -68,7 +68,7 @@ def inspect_sequence(db):
 
 def plan(db):
     canonical_insert()
-    schema=ddl.rows(db,'SELECT DATABASE() AS name',())[0]['name']
+    identity=ddl.target_identity(db);schema=identity['schema']
     if schema!='web_dev' and not re.fullmatch(r'migration_lab_[A-Za-z0-9_]+',schema or ''):
         raise Stop('IDPAG_TARGET_SCHEMA_NOT_APPROVED')
     physical,counter,issues=inspect_sequence(db)
@@ -85,7 +85,7 @@ def plan(db):
     required=max([0,*maximums.values()]);target=max(counter or 0,required)
     if target>=PHP_INT_MAX:issues.append('IDPAG_ALLOCATOR_CAPACITY_REVIEW')
     state='REVIEW' if issues else ('PENDING' if counter is None or counter<required else 'ALREADY_AHEAD')
-    body={'format':'PRISMA_IDPAG_HIGHWATER_PLAN_V1','schema':schema,'canonical_source_sha256':SOURCE_SHA256,
+    body={'format':'PRISMA_IDPAG_HIGHWATER_PLAN_V2','schema':schema,'target_identity':identity,'canonical_source_sha256':SOURCE_SHA256,
           'row_counts':counts,'source_max_idpag':maximums,'sequence_current':counter,
           'minimum_highwater':required,'target_highwater':target,'state':state,
           'review_codes':sorted(set(issues)),'source_schema_sha256':sources,
@@ -95,6 +95,9 @@ def plan(db):
 
 def apply(db,reviewed,*,writers_quiesced=False):
     if writers_quiesced is not True:raise Stop('ALL_IDPAG_WRITERS_MUST_BE_QUIESCED')
+    identity=ddl.reviewed_target_identity(db,reviewed,'PRISMA_IDPAG_HIGHWATER_PLAN_V2')
+    if identity['schema']!='web_dev' and not re.fullmatch(r'migration_lab_[A-Za-z0-9_]+',identity['schema']):
+        raise Stop('IDPAG_TARGET_SCHEMA_NOT_APPROVED')
     from pymysql.constants.SERVER_STATUS import SERVER_STATUS_IN_TRANS
     session=ddl.rows(db,'SELECT @@SESSION.autocommit AS autocommit',())[0]
     if session['autocommit']!=1 or db.server_status & SERVER_STATUS_IN_TRANS:
@@ -109,7 +112,7 @@ def apply(db,reviewed,*,writers_quiesced=False):
             return {'updated':False,'no_id_reserved':True,'postflight':current}
         with db.cursor() as cur:cur.execute(canonical_insert())
         after=plan(db)
-        if after['state']!='ALREADY_AHEAD' or after['sequence_current']!=current['target_highwater'] or \
+        if after['target_identity']!=identity or after['state']!='ALREADY_AHEAD' or after['sequence_current']!=current['target_highwater'] or \
            after['row_counts']!=current['row_counts'] or after['source_max_idpag']!=current['source_max_idpag']:
             raise Stop('IDPAG_POSTFLIGHT_REVIEW_REQUIRED')
         return {'updated':True,'no_id_reserved':True,'postflight':after}

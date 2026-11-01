@@ -19,6 +19,8 @@ HERE=Path(__file__).resolve().parent
 REPO=HERE.parents[2]
 CONTRACT=HERE/'web_schema_contract.json'
 IDENT=re.compile(r'^[A-Za-z_][A-Za-z0-9_]{0,63}$')
+SERVER_UUID=re.compile(r'[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\Z')
+PLAN_FORMAT='PRISMA_ADDITIVE_SCHEMA_PLAN_V2'
 REQUEST_LEDGER_SOURCE='web/database/schema-candidates/uc125_subscription_request_ledger_mysql8_candidate.sql'
 REQUEST_LEDGER_SOURCE_SHA256='8e9cb4b506d04cdb32d78731641cc3fbbacb706d76c5332aa5f10ffed6531a42'
 REQUEST_LEDGER_SELECTOR='UC125_REQUEST_LEDGER_V1'
@@ -27,6 +29,33 @@ class Stop(RuntimeError):pass
 
 def digest(value):
     return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode()).hexdigest()
+
+def target_identity(db):
+    """Bind a plan to the actual MySQL server and schema, never credentials."""
+    observed=rows(db,'SELECT DATABASE() AS schema_name, @@server_uuid AS server_uuid',())
+    if not isinstance(observed,(list,tuple)) or len(observed)!=1 or \
+            not isinstance(observed[0],dict) or set(observed[0])!={'schema_name','server_uuid'}:
+        raise Stop('TARGET_SERVER_IDENTITY_UNAVAILABLE')
+    schema=observed[0]['schema_name'];server_uuid=observed[0]['server_uuid']
+    if not isinstance(schema,str) or IDENT.fullmatch(schema) is None or \
+            not isinstance(server_uuid,str) or SERVER_UUID.fullmatch(server_uuid) is None:
+        raise Stop('TARGET_SERVER_IDENTITY_UNAVAILABLE')
+    return {'schema':schema,'server_uuid':server_uuid.lower()}
+
+def reviewed_target_identity(db,reviewed,expected_format):
+    """Reject unbound historical plans or another endpoint before taking locks."""
+    if not isinstance(reviewed,dict) or reviewed.get('format')!=expected_format:
+        raise Stop('REVIEWED_TARGET_PLAN_REQUIRES_REPLAN')
+    expected=reviewed.get('target_identity')
+    if not isinstance(expected,dict) or set(expected)!={'schema','server_uuid'} or \
+            not isinstance(expected['schema'],str) or IDENT.fullmatch(expected['schema']) is None or \
+            expected['schema']!=reviewed.get('schema') or \
+            not isinstance(expected['server_uuid'],str) or SERVER_UUID.fullmatch(expected['server_uuid']) is None or \
+            expected['server_uuid']!=expected['server_uuid'].lower():
+        raise Stop('REVIEWED_TARGET_PLAN_REQUIRES_REPLAN')
+    current=target_identity(db)
+    if current!=expected:raise Stop('REVIEWED_TARGET_SERVER_IDENTITY_CHANGED')
+    return current
 
 def ident(value):
     if not IDENT.fullmatch(value):raise Stop('INVALID_IDENTIFIER')
@@ -255,7 +284,7 @@ def constraint_collisions(operation,owners):
             if (kind,name.casefold()) in owners and owners[(kind,name.casefold())]!=operation['table']]
 
 def plan(db,contract):
-    schema=rows(db,'SELECT DATABASE() AS name',())[0]['name']
+    identity=target_identity(db);schema=identity['schema']
     if schema!=contract['domain']+'_dev' and not re.fullmatch(r'migration_lab_[A-Za-z0-9_]+',schema or ''):
         raise Stop('TARGET_SCHEMA_NOT_APPROVED')
     environment=rows(db,'SELECT @@character_set_database AS charset,@@collation_database AS collation,@@SESSION.sql_mode AS sql_mode,@@character_set_client AS client_charset,@@collation_connection AS connection_collation',())[0]
@@ -274,12 +303,14 @@ def plan(db,contract):
               'physical_sha256':digest(actual),'constraint_collisions':collisions}
         if prerequisite is not None:item['prerequisite']=prerequisite
         result.append(item)
-    body={'format':'PRISMA_ADDITIVE_SCHEMA_PLAN_V1','schema':schema,'contract_sha256':digest(contract),
+    body={'format':PLAN_FORMAT,'schema':schema,'target_identity':identity,'contract_sha256':digest(contract),
           'operations':result,'review_required':any(x['state']=='REVIEW' for x in result)}
     return {**body,'plan_sha256':digest(body)}
 
 def apply(db,contract,reviewed):
-    schema=rows(db,'SELECT DATABASE() AS name',())[0]['name']
+    identity=reviewed_target_identity(db,reviewed,PLAN_FORMAT);schema=identity['schema']
+    if schema!=contract['domain']+'_dev' and not re.fullmatch(r'migration_lab_[A-Za-z0-9_]+',schema):
+        raise Stop('TARGET_SCHEMA_NOT_APPROVED')
     lock='prisma:'+contract['domain']+'-ddl:'+hashlib.sha256(str(schema).encode()).hexdigest()[:32]
     if rows(db,'SELECT GET_LOCK(%s,0) AS locked',(lock,))[0]['locked']!=1:raise Stop('DDL_LOCKED')
     try:
@@ -302,7 +333,11 @@ def apply(db,contract,reviewed):
             if state(op,physical(db,op))!='ALREADY_PRESENT':raise Stop('DDL_POSTFLIGHT_FAILED')
             known[object_key(op)]=digest(physical(db,op))
             applied+=1
-        return {'applied':applied,'already_present':skipped,'postflight':plan(db,contract)}
+        after=plan(db,contract)
+        if after['target_identity']!=identity:raise Stop('TARGET_SERVER_IDENTITY_CHANGED_DURING_APPLY')
+        if after['review_required'] or any(item['state']!='ALREADY_PRESENT' for item in after['operations']):
+            raise Stop('DDL_POSTFLIGHT_FAILED')
+        return {'applied':applied,'already_present':skipped,'postflight':after}
     finally:rows(db,'SELECT RELEASE_LOCK(%s) AS released',(lock,))
 
 def private_path(path):

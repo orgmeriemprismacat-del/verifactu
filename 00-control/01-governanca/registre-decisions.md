@@ -3988,3 +3988,13 @@ GeneratedOutputBinding i pins existents; cap connexió ni executor alternatiu.
 Trasllat i integritat del paquet no certifiquen dades migrades o autorització.
 Es conserven revisions materials, UC011, permisos i prefix SIF>14 de laboratori.
 Cap SQL a DEV/producció, síntesi històrica/fiscal, activació, desplegament o merge.
+
+## 2026-11-01 · EXEC-MIGRACIO-PLANS-ESTRUCTURALS-VINCULATS-SERVIDOR-2026-11-01-34
+
+[Plans revisats vinculats al servidor i transport privat](EXEC-MIGRACIO-PLANS-ESTRUCTURALS-VINCULATS-SERVIDOR-2026-11-01-34.md).
+Continuació de preparació: una prova simulada acredita que quatre plans
+acceptaven un altre servidor amb esquema idèntic. Lector compartit i UUID
+als plans dels executors existents, rebuig abans de locks/escriptures i
+plans antics regenerats i postflight additiu complet obligatori; cap SQL canònic o allowlist substituïts.
+Paquet requalificat, transport i sidecar privats separats de l'arbre pristí.
+Sense SQL real, efectes fiscals, activació, desplegament o merge.

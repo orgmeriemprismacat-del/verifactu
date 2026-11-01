@@ -1,8 +1,8 @@
 # Migració de quatre BDs: procediment vigent i límits d'aplicació
 
-**Entrada vigent C33 — 01/11/2026.** Aquesta és la guia única de preparació i
+**Entrada vigent C34 — 01/11/2026.** Aquesta és la guia única de preparació i
 d'aplicació controlada posterior de #1410 i la seva continuació #1441.
-Sota [EXEC33](../../00-control/01-governanca/EXEC-MIGRACIO-VERIFICACIO-PAQUET-PREPARAT-2026-11-01-33.md), els antecedents i les proves anteriors es conserven al final; els seus límits
+Sota [EXEC34](../../00-control/01-governanca/EXEC-MIGRACIO-PLANS-ESTRUCTURALS-VINCULATS-SERVIDOR-2026-11-01-34.md), els antecedents i les proves anteriors es conserven al final; els seus límits
 històrics no substitueixen l'ordre actual d'aquesta secció.
 
 L'encàrrec vigent és preparar tot el necessari; la responsable ha deixat
@@ -225,6 +225,28 @@ positiu: conservar l'original verificat i usar el mateix journal de treball
 amb les comprovacions del runner per a execució i represa. La verificació
 offline no substitueix el dry-run viu ni el postflight posterior.
 
+### Lliurament privat comprimit
+
+El paquet generat es conserva fora de Git també en format ZIP, amb el report
+final i tots els artefactes. No és una còpia completa del repositori ni un
+SQL únic per executar: conté deltes, lots i handoffs amb funcions diferents.
+No importar indiscriminadament els seus fitxers a phpMyAdmin.
+
+El comprovant privat separat identifica el commit de codi, el perfil UC011
+revisat, la mida i SHA-256 del ZIP i l'empremta externa del report. Conservar-lo
+fora del paquet pristí: afegir-lo a dins faria fallar el verificador estricte.
+L'empremta externa s'ha de contrastar amb la còpia revisada del comprovant,
+no calcular-la sobre un report desconegut per donar-lo per vàlid.
+
+Traslladar ZIP i comprovant per un canal privat. Extreure en un directori nou
+fora del checkout i del DocumentRoot, amb `umask 077`, fitxers 0600 i
+directoris 0700, preservant noms i contingut. Fixar el checkout al commit del
+comprovant i executar `verify-package` amb l'empremta externa abans de crear
+cap journal. Si falla, aturar-se i conservar el material per investigar.
+La verificació d'integritat no resol les revisions de dades ni aprova
+l'aplicació. Per treballar, preservar l'original i seguir els executors,
+gates i journals de represa d'aquesta guia.
+
 ### Credencials, servidors i custòdia dels resultats
 
 Preparar els comptes i secrets fora del checkout i del DocumentRoot, sense
@@ -268,6 +290,27 @@ existent `SIF_ENV` i `SIF_DB_DSN`, amb l'UUID explícit de la CLI.
 No s'han executat aquests passos en aquest encàrrec. La CLI de pla de DDL
 també connecta i consulta la BD: necessita autorització posterior encara
 que no apliqui DDL.
+
+Els plans dels quatre executors següents incorporen `target_identity`, amb
+BD i UUID normalitzat del servidor. Un nom de BD i una estructura idèntics
+no fan intercanviables dos servidors. Abans d'aprovar un pla, contrastar
+aquesta identitat amb el destí esperat de l'operació:
+
+| Executor | Format de pla vigent |
+| --- | --- |
+| Additiu WEB/INTRA | `PRISMA_ADDITIVE_SCHEMA_PLAN_V2` |
+| Engine GESTIO estat | `PRISMA_GESTIO_ESTAT_ENGINE_PLAN_V2` |
+| Estructura IDPAG | `PRISMA_IDPAG_SINGLETON_SCHEMA_PLAN_V3` |
+| Highwater IDPAG autònom | `PRISMA_IDPAG_HIGHWATER_PLAN_V2` |
+
+L'aplicació rebutja una identitat diferent abans de GET_LOCK i d'escriptures,
+i conserva la recomprovació del pla després del lock. Els plans antics sense
+identitat s'han de regenerar i revisar; no afegir-hi l'UUID a mà. Els noms
+de flags i les confirmacions de les ordres següents no canvien.
+
+El postflight additiu exigeix tots els objectes ALREADY_PRESENT i cap REVIEW.
+Un objecte que canvia després del seu check individual impedeix declarar
+èxit global; el lock s'allibera també quan aquesta comprovació bloqueja.
 
 ```sh
 python3 scripts/migration/4bd-2026-10-29/additive_schema_runner.py \
@@ -642,7 +685,32 @@ separats. Un canvi del publicador/AtomicPublisher requereix el seu contracte
 complet i proves, no adopció del HEAD per nom. UC090, regals, consentiments,
 permisos i responsables conserven els seus propietaris i gates.
 
-## Qualificació C33 i antecedents
+## Qualificació C34 i antecedents
+
+Passen 426 proves locals i 123 comprovacions de fonts SIF amb 472 pins estables;
+es compilen 115 fonts Python. Els 36 casos nous cobreixen identitat dels quatre
+plans i el bloqueig del postflight additiu global si queda REVIEW o PENDING.
+El control estàtic passa amb 55 fonts revisades i el workflow YAML és vàlid.
+La preparació integral final R2 acaba amb exit0 en 388,211 s, 787 artefactes/
+57 directoris i 60 lots per 3.075 candidates en 37 destins. El postflight acaba
+amb exit2 de revisió vàlida en 148,281 s i 40 artefactes; 827 artefactes revalidats,
+57 runtime/47 contractes estables. verify-package passa al directori original
+(1,919 s) i reanomenat (1,943 s), després restaurat.
+
+El ZIP privat conté 788 fitxers/58 directoris inclòs el report: noms, bytes,
+modes, CRC i SHA verificats, amb l'origen conservat. També s'ha extret realment
+en un directori privat nou TMPFS, amb tots els inodes nous, i verify-package
+hi passa amb exit0 en 1,906 s. És un assaig de transport entre emmagatzematges
+locals; no una prova entre servidors o del hosting. El comprovant extern es
+finalitza contra el commit real, fora del paquet pristí.
+
+Els [resultats i límits C34](../05-proves-i-evidencies/MIGRACIO-PLANS-SERVIDOR-I-TRANSPORT-PROVES-2026-11-01.md)
+distingeixen els casos simulats, el paquet real i el transport assajat.
+No s'ha pogut executar una prova nova amb dos MySQL reals: restriccions de
+namespace/chroot i capacitat de disc. No s'afirma validació al hosting o
+dades migrades. Les proves MySQL anteriors mantenen el seu abast original.
+
+### Resultats C33, conservats amb els seus inputs
 
 Passen388 proves locals, incloses36 proves noves del verificador de paquets,
 i115 comprovacions de fonts SIF amb469 pins estables. Es compilen113 fonts

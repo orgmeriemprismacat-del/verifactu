@@ -6415,7 +6415,7 @@
           "path": "scripts/migration/4bd-2026-10-29/reconcile_idpag_highwater.py",
           "line_start": 1,
           "line_end": 7,
-          "sha256": "8f7f1981586cdf272ff9701de1842309a1d2df872fa4029673bc753660f2e70c"
+          "sha256": "a9db3599d425bfd2cd0c4cf1386fa69673c54b9556f515b978e347760d8d4355"
         }
       ],
       "population_policy_approved": false,
@@ -7000,5 +7000,20 @@
     "population_policy_and_executable_coverage_unchanged": true,
     "current_data_or_empty_state_not_approved": true,
     "code_search_no_results_not_used_as_absence_proof": true
-  }
+  },
+  "reviewed_code_binding_updates_C34": [
+    {
+      "target": "web_dev.idpag_sequence",
+      "path": "scripts/migration/4bd-2026-10-29/reconcile_idpag_highwater.py",
+      "lines": [
+        1,
+        7
+      ],
+      "previous_sha256": "8f7f1981586cdf272ff9701de1842309a1d2df872fa4029673bc753660f2e70c",
+      "current_sha256": "a9db3599d425bfd2cd0c4cf1386fa69673c54b9556f515b978e347760d8d4355",
+      "previous_commit": "e8d9824441b4c9ac53584c875b0624ae9c76146c",
+      "exact_excerpt_preserved": true,
+      "reason": "Existing monotonic highwater role unchanged; executor now additionally binds server identity."
+    }
+  ]
 }

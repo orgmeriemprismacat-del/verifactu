@@ -77,7 +77,7 @@ def schema_issues(physical,triggers):
 
 def plan(db):
     canonical_alter();canonical_create()
-    schema=ddl.rows(db,'SELECT DATABASE() AS name',())[0]['name']
+    identity=ddl.target_identity(db);schema=identity['schema']
     if schema!='web_dev' and not re.fullmatch(r'migration_lab_[A-Za-z0-9_]+',schema or ''):
         raise Stop('IDPAG_TARGET_SCHEMA_NOT_APPROVED')
     physical=ddl.catalog(db,'idpag_sequence')
@@ -97,7 +97,7 @@ def plan(db):
     action=('CREATE_TABLE' if physical is None else
             ('NONE' if physical['checks'] else 'ADD_SINGLETON_CHECK'))
     state='REVIEW' if issues else ('ALREADY_PRESENT' if action=='NONE' else 'PENDING')
-    body={'format':'PRISMA_IDPAG_SINGLETON_SCHEMA_PLAN_V2','schema':schema,
+    body={'format':'PRISMA_IDPAG_SINGLETON_SCHEMA_PLAN_V3','schema':schema,'target_identity':identity,
         'source_sha256':SOURCE_SHA256,'physical_sha256':ddl.digest(physical),
         'create_source_sha256':CREATE_SOURCE_SHA256,'action':action,
         'row_count':len(data),'counter_rows_sha256':ddl.digest(data),'state':state,
@@ -108,6 +108,9 @@ def plan(db):
 
 def apply(db,reviewed,*,writers_quiesced=False):
     if writers_quiesced is not True:raise Stop('ALL_IDPAG_WRITERS_MUST_BE_QUIESCED')
+    identity=ddl.reviewed_target_identity(db,reviewed,'PRISMA_IDPAG_SINGLETON_SCHEMA_PLAN_V3')
+    if identity['schema']!='web_dev' and not re.fullmatch(r'migration_lab_[A-Za-z0-9_]+',identity['schema']):
+        raise Stop('IDPAG_TARGET_SCHEMA_NOT_APPROVED')
     from pymysql.constants.SERVER_STATUS import SERVER_STATUS_IN_TRANS
     if ddl.rows(db,'SELECT @@SESSION.autocommit AS a',())[0]['a']!=1 or db.server_status & SERVER_STATUS_IN_TRANS:
         raise Stop('IDPAG_REQUIRES_DEDICATED_AUTOCOMMIT_SESSION')
@@ -123,7 +126,7 @@ def apply(db,reviewed,*,writers_quiesced=False):
         statement=canonical_create() if current['action']=='CREATE_TABLE' else canonical_alter()
         with db.cursor() as cur:cur.execute(statement)
         after=plan(db)
-        if after['state']!='ALREADY_PRESENT' or after['counter_rows_sha256']!=current['counter_rows_sha256'] or \
+        if after['target_identity']!=identity or after['state']!='ALREADY_PRESENT' or after['counter_rows_sha256']!=current['counter_rows_sha256'] or \
            after['row_count']!=current['row_count']:
             raise Stop('IDPAG_SCHEMA_POSTFLIGHT_REVIEW_REQUIRED')
         return {'applied':True,'action':current['action'],'no_id_reserved':True,
