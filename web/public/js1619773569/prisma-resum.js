@@ -42,23 +42,25 @@
     }
 
     function setupModal(modal) {
-        if (modal.dataset.prismaSummaryReady === '1') return;
-        modal.dataset.prismaSummaryReady = '1';
+        if (modal.dataset.prismaSummaryReady !== '1') {
+            modal.dataset.prismaSummaryReady = '1';
+            var media = modal.querySelector('.summary-media');
+            if (media) {
+                initialMedia.set(media, Array.from(media.childNodes, function (node) {
+                    return node.cloneNode(true);
+                }));
+            }
+        }
         var $ = window.jQuery;
-        if ($ && $.fn && $.fn.modal) {
-            // Bootstrap 4 emits jQuery events; native event listeners miss them.
+        if ($ && $.fn && $.fn.modal && modal.dataset.prismaSummaryJQueryBound !== '1') {
+            modal.dataset.prismaSummaryJQueryBound = '1';
+            // Bootstrap 4 emits jQuery events, not native CustomEvents.
             $(modal).on('hide.bs.modal', function () { stopVideo(modal); });
             $(modal).on('hidden.bs.modal', function () {
                 stopVideo(modal);
                 restoreFocusToTrigger();
                 if (activeModal === modal) activeModal = null;
             });
-        }
-        var media = modal.querySelector('.summary-media');
-        if (media) {
-            initialMedia.set(media, Array.from(media.childNodes, function (node) {
-                return node.cloneNode(true);
-            }));
         }
     }
 
