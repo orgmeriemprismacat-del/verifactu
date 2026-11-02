@@ -70,7 +70,8 @@ summaryAssert(!str_contains($html, '<script'), 'description cannot inject script
 $pack = [
     'kind' => 'pack', 'title' => 'Pack <n>', 'url' => '/packs/pack-digital',
     'descriptionHtml' => '<p>Dos cursos</p>', 'image' => '', 'alt' => '',
-    'videoId' => '', 'hours' => '20 h · 30 h', 'levels' => [], 'profiles' => [], 'cdd' => ''
+    'videoId' => '', 'hours' => '20 h · 30 h', 'levels' => [], 'profiles' => [],
+    'items' => [['Educació digital', '20 h'], ['Atenció a la diversitat', '30 h']], 'cdd' => ''
 ];
 $packHtml = PublicPrismaSummary::renderHtml($pack, '123');
 summaryAssert(str_contains($packHtml, 'class="veure-tastet prisma-summary-modal modal fade"'),
@@ -78,6 +79,9 @@ summaryAssert(str_contains($packHtml, 'class="veure-tastet prisma-summary-modal 
 summaryAssert(str_contains($packHtml, 'data-summary-kind="pack"'), 'pack context');
 summaryAssert(str_contains($packHtml, 'href="/packs/pack-digital"'), 'pack link');
 summaryAssert(str_contains($packHtml, '20 h · 30 h'), 'pack duration');
+summaryAssert(str_contains($packHtml, 'Cursos inclosos'), 'pack contents section');
+summaryAssert(str_contains($packHtml, 'Educació digital'), 'included course name');
+summaryAssert(str_contains($packHtml, '(20 h)'), 'included course duration');
 summaryAssert(!str_contains($packHtml, 'data-summary-video='), 'no fake pack video');
 summaryAssert(!str_contains($packHtml, 'src="https://'), 'no cross-origin imagery');
 
