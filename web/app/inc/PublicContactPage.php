@@ -396,8 +396,9 @@ HTML;
 
     private static function phoneHref(string $phone): string
     {
-        $digits = preg_replace('/[^0-9+]/', '', $phone);
-        return 'tel:' . self::esc($digits);
+        $digits = preg_replace('/[^0-9]/', '', $phone);
+        if (strlen($digits) === 9) $digits = '34' . $digits;
+        return 'tel:+' . $digits;
     }
 
     private static function esc(string $value): string
