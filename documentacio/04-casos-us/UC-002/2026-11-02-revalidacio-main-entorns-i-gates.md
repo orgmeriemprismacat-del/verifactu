@@ -1,5 +1,8 @@
 # UC-002 — Revalidació de main, entorns Intranet DEV/PRE i gates pendents (02/11/2026)
 
+> **ACTUALITZACIÓ POSTERIOR AL CONTRAST (02/11): CONCILIACIÓ EXECUTADA A LA BRANCA.** El `main@dd9fb575890413e0dae155faa0a2c60c76aef890` ja s'ha incorporat a `docs/auditoria-uc002-2026-10-29` amb commit de merge **`dbfd8b2f754c0a621d79dee707aea6ffabdb054c`** (pares: capçalera anterior de la branca `2001fad14d40423a928a210d58ef0ac582ea68f9` i main `dd9fb575...`). El diff posterior a la conciliació era **behind=0, ahead=35, 11 fitxers documentals**, sense canvis funcionals. La informació d'«158 commits pendents», «branca divergent» i «conciliació prèvia al merge» dels apartats següents és **FOTOGRAFIA PRECONCILIACIÓ**, no el bloqueig actual. **No s'ha fusionat la PR #1420 a main**, ni s'han retirat els 503/410/403 o activat flags, entorns, SQL o SMTP. Encara cal revisió documental, comprovació de URLs/ACL i acceptació funcional ajornada a #1239.
+
+
 > **ESTAT: CONTRAST ESTÀTIC DOCUMENTAL, no implementació ni cutover.** Aquest document és una **nova fotografia** respecte de l'auditoria del 29/10 i no esborra el seu SHA de referència. **No s'han executat SQL, PHP/Node, proves HTTP, SMTP, AEAT, rebase, FTP ni merge.** Les assertions de GitHub només acrediten el que s'ha llegit del repositori.
 
 ## 1. Canvi de base i estat de la PR
