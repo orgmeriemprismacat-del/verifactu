@@ -65,29 +65,68 @@ final class PublicProfilesReadOnlyPage
         $db->connectarBD();
         $stmt = null;
         try {
-            $sql = 'SELECT DISTINCT p.curs_escolar, p.ID_PERFIL, pl.NOM, pl.NHORES, i.TITOL, a.URL ' .
-                'FROM perfils p INNER JOIN perfils_list pl ON pl.ID = p.ID_PERFIL ' .
-                'INNER JOIN informacio i ON i.CODI_CURS = p.codi ' .
-                'INNER JOIN amigable a ON a.ID = i.ID_AMIGABLE ' .
-                "WHERE p.curs_escolar IN (?, ?) AND i.ESTAT = 1 AND i.TIPUS_CURS = 'N' " .
-                'AND EXISTS (SELECT 1 FROM curs c WHERE c.CURS = p.codi ' .
-                "AND c.CURS_ESCOLAR = p.curs_escolar AND c.PUBLIC = 1 AND c.ESTAT = '1') " .
-                'ORDER BY p.curs_escolar DESC, pl.NOM ASC, i.TITOL ASC LIMIT 201';
+            // The page must work during the academic-year transition:
+            // confirmed rows and explicit ID_PERFILS_PENDENT for the current
+            // year are separate statuses. Prior-year approval is not copied.
+            $sql = "
+                SELECT DISTINCT p.curs_escolar AS school_year,
+                       p.ID_PERFIL AS profile_id, pl.NOM AS profile_name,
+                       pl.NHORES AS profile_hours, i.TITOL AS course_title,
+                       a.URL AS course_url, 'ACREDITAT' AS profile_status
+                  FROM perfils AS p
+                  INNER JOIN perfils_list AS pl ON pl.ID = p.ID_PERFIL
+                  INNER JOIN informacio AS i ON i.CODI_CURS = p.CODI
+                  INNER JOIN amigable AS a ON a.ID = i.ID_AMIGABLE
+                 WHERE p.CURS_ESCOLAR IN (?, ?)
+                   AND i.ESTAT = 1 AND i.TIPUS_CURS = 'N'
+                   AND EXISTS (
+                      SELECT 1 FROM curs AS c
+                       WHERE c.CURS = p.CODI
+                         AND c.CURS_ESCOLAR = p.CURS_ESCOLAR
+                         AND c.HORES = p.HORES
+                         AND c.GTAF = p.CODI_GTAF
+                         AND c.PUBLIC = 1 AND c.ESTAT = '1'
+                   )
+                UNION ALL
+                SELECT DISTINCT c.CURS_ESCOLAR AS school_year,
+                       pl.ID AS profile_id, pl.NOM AS profile_name,
+                       pl.NHORES AS profile_hours, i.TITOL AS course_title,
+                       a.URL AS course_url, 'PENDENT' AS profile_status
+                  FROM informacio AS i
+                  INNER JOIN curs AS c ON c.CURS = i.CODI_CURS
+                  INNER JOIN amigable AS a ON a.ID = i.ID_AMIGABLE
+                  INNER JOIN perfils_list AS pl
+                     ON FIND_IN_SET(CAST(pl.ID AS CHAR),
+                         REPLACE(COALESCE(i.ID_PERFILS_PENDENT, ''), '|', ',')) > 0
+                 WHERE c.CURS_ESCOLAR = ?
+                   AND c.PUBLIC = 1 AND c.ESTAT = '1'
+                   AND i.ESTAT = 1 AND i.TIPUS_CURS = 'N'
+                   AND NOT EXISTS (
+                      SELECT 1 FROM perfils AS conf
+                       WHERE conf.CODI = c.CURS
+                         AND conf.HORES = c.HORES
+                         AND conf.CURS_ESCOLAR = c.CURS_ESCOLAR
+                         AND conf.CODI_GTAF = c.GTAF
+                         AND conf.ID_PERFIL = pl.ID
+                   )
+                ORDER BY school_year DESC, profile_name, course_title, profile_status
+                LIMIT 201
+            ";
             $stmt = $db->prepare($sql);
             if (!$stmt) throw new RuntimeException('WEB_PROFILES_QUERY_NOT_PREPARED');
-            $stmt->bind_param('ss', $current, $prior);
+            $stmt->bind_param('sss', $current, $prior, $current);
             $stmt->execute();
             $stmt->store_result();
             if ($stmt->num_rows < 1 || $stmt->num_rows > 200) {
                 throw new RuntimeException('WEB_PROFILES_ROWS_MISSING_OR_EXCESSIVE');
             }
-            $stmt->bind_result($schoolYear, $profileId, $profileName, $hours, $courseTitle, $url);
+            $stmt->bind_result($schoolYear, $profileId, $profileName, $hours, $courseTitle, $url, $status);
             $rows = [];
             while ($stmt->fetch()) {
                 $rows[] = [
                     (string) $schoolYear, (int) $profileId,
                     (string) $profileName, (int) $hours,
-                    (string) $courseTitle, (string) $url
+                    (string) $courseTitle, (string) $url, (string) $status
                 ];
             }
             return $rows;
