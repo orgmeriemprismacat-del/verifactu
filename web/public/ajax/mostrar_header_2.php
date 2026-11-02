@@ -72,7 +72,7 @@ try {
 			</div>
 
 			<div id='sideNavPrisma' class='navbarPrisma'>
-			  <a id='boto-tancar' role='button' class='closebtn position-absolute' onclick='closeNav()'>&times;</a>
+			  <a id='boto-tancar' role='button' class='closebtn position-absolute' onclick='closeNav()' style='display:none'>&times;</a>
 			  <ul id='navBarPrisma' class='nav navbar-nav navbar-right ps2'>
 				<li class='dropdown li-white'>
 					<a href='" . PrismaPayUrls::webBase() . "/' class='px-1 px-lg-2 py-3' role='button' target='_self' title='P&agrave;gina principal de PrisMa'>Inici</a>
