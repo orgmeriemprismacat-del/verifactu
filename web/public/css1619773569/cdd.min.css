@@ -163,8 +163,8 @@ h2{line-height:2.33rem;margin-bottom:1.5rem;padding-top:0rem}.diversitat{color:v
  background:var(--bg-mes-info);
  overflow:hidden;
 }
-#contingut_perfils #accord button.panel-heading,
-#contingut_perfils #catalog-faq-slot button.panel-heading{
+#contingut_perfils #accord .cdd-faq-heading,
+#contingut_perfils #catalog-faq-slot .cdd-faq-heading{
  display:block;
  width:100%;
  border:0;
@@ -176,22 +176,22 @@ h2{line-height:2.33rem;margin-bottom:1.5rem;padding-top:0rem}.diversitat{color:v
  font:inherit;
  cursor:pointer;
 }
-#contingut_perfils #accord button.panel-heading.collapsed,
-#contingut_perfils #catalog-faq-slot button.panel-heading.collapsed{
+#contingut_perfils #accord .cdd-faq-heading.collapsed,
+#contingut_perfils #catalog-faq-slot .cdd-faq-heading.collapsed{
  background:var(--bg-mes-info);
  color:var(--text-body-gray);
 }
-#contingut_perfils #accord button.panel-heading.collapsed:hover,
-#contingut_perfils #catalog-faq-slot button.panel-heading.collapsed:hover{
+#contingut_perfils #accord .cdd-faq-heading.collapsed:hover,
+#contingut_perfils #catalog-faq-slot .cdd-faq-heading.collapsed:hover{
  background:var(--bg-capcalera-marcada);
 }
-#contingut_perfils #accord button.panel-heading:focus-visible,
-#contingut_perfils #catalog-faq-slot button.panel-heading:focus-visible{
+#contingut_perfils #accord .cdd-faq-heading:focus-visible,
+#contingut_perfils #catalog-faq-slot .cdd-faq-heading:focus-visible{
  outline:2px solid var(--text-blue-link);
  outline-offset:-2px;
 }
-#contingut_perfils #accord button.panel-heading .panel-title,
-#contingut_perfils #catalog-faq-slot button.panel-heading .panel-title{
+#contingut_perfils #accord .cdd-faq-heading .panel-title,
+#contingut_perfils #catalog-faq-slot .cdd-faq-heading .panel-title{
  font-size:1.13rem;
  font-weight:500;
  line-height:1.5rem;
