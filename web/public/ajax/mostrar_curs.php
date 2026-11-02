@@ -68,8 +68,13 @@ catch(Throwable $e) {
    // or a PHP stack trace in the public AJAX response.
    if (getenv('SIF_ENV') === 'development') {
       $message = preg_replace('/[\\x00-\\x1F\\x7F]+/', ' ', $e->getMessage());
+      $source = basename(str_replace('\\\\', '/', $e->getFile()));
+      $sqlState = $e instanceof mysqli_sql_exception ? $e->getSqlState() : '';
       error_log('WEB_COURSE_RENDER_FAILED ' . get_class($e)
-         . ' code=' . (int) $e->getCode() . ' detail=' . substr((string) $message, 0, 256));
+         . ' code=' . (int) $e->getCode()
+         . ' source=' . $source . ':' . (int) $e->getLine()
+         . ($sqlState !== '' ? ' sqlstate=' . $sqlState : '')
+         . ' detail=' . substr((string) $message, 0, 256));
    }
    if ($e->getCode()==404)
       echo mostrarPagina404();
