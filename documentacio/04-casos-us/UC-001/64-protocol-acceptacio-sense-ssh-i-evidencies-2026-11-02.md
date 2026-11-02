@@ -13,7 +13,7 @@ PrisMa treballa principalment amb **FTP i administració web**; l'operadora no d
 | PRE | `sif_pre` | `intra_pre` | Validació de prestacions, HTTP i fiscalització TEST/PRE autoritzada, sempre amb dades de prova |
 | PROD | `factures` | `intranet_prisma` | Fora de les proves destructives; només operació formalment aprovada |
 
-**Topologia Intranet real:** DEV = `https://intranet-pre.prisma.cat/intranet-dev/`; PRE = `https://intranet-pre.prisma.cat/intranet-pre/`; les dades de cada instal·lació/BD han d'estar segregades encara que comparteixin host. Les URL són de navegació, no credencials. [Decisió d'entorn](../../../00-control/01-governanca/DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01.md).
+**Topologia Intranet real:** DEV = `https://intranet-pre.prisma.cat/intranet-dev/`; PRE = `https://intranet-pre.prisma.cat/intranet-pre/`; les dades de cada instal·lació/BD han d'estar segregades encara que comparteixin host. Les URL són de navegació, no credencials. [Decisió d'entorn](https://github.com/orgmeriemprismacat-del/verifactu/blob/main/00-control/01-governanca/DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01.md).
 
 ## 2. Eines reals versionades: execució, efectes i requisits
 
