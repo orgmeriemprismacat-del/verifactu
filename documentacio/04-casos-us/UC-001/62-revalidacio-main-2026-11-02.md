@@ -93,6 +93,10 @@ La PR [#1410](https://github.com/orgmeriemprismacat-del/verifactu/pull/1410) es 
 
 La [ruta issue.php](../../../sif/public/api/factures/issue.php) fa `$payload = json_decode($rawBody, true)` i, si no és un array, llança `SifException::validation('Invalid JSON')`, que dóna **HTTP 422**. En canvi, la fallada física de `file_get_contents('php://input')` dóna **HTTP 400**. No utilitza `JsonResponse::fromInput()` per al cos d'aquesta ruta. La [fitxa API 54](54-contracte-api-issue-2026-10-29.md) s'ha precisat per distingir les dues classes d'error. Aquest canvi a la documentació no altera cap contracte del servidor.
 
+### Precisió sobre els gates d'acceptació de la mateixa data
+
+S'han reconstruït les categories executables a [64](64-protocol-acceptacio-sense-ssh-i-evidencies-2026-11-02.md) i els mètodes exactes ja escrits a [65](65-inventari-tests-exacts-i-buits-de-cobertura-2026-11-02.md). El preflight de factura és **CLI** i comprova existència de taules/flags/config, però **no tots els índexs ni el hash del ledger**. El verificador de factura és també **CLI** i només valida un UUID existent a TEST/PRE; reclama `proc_open` per llançar preflight. Les suites de MySQL del repositori són destructives en una BD de proves local `sif_test*`. Aquesta troballa no invalida la compatibilitat de blobs del nucli, però corregeix les expectatives de què es pot certificar només amb FTP.
+
 ## 5. Revalidació de gates i estat
 
 | Gate | Estat nou i evidència |
