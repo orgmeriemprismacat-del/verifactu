@@ -30,11 +30,13 @@ final class PrismaTastetModal
         $videoCode = (string) ($data['videoId'] ?? '');
         if (!preg_match('/^[A-Za-z0-9_-]{11}$/D', $videoCode)) $videoCode = '';
 
+        $mediaBadges = (string) ($data['mediaBadgesHtml'] ?? '');
         $media = '<div class="img-modal">';
         if ($videoCode !== '') {
             $media = '<div class="video-responsive video-tastet position-relative" data-video-id="' .
                 self::esc($videoCode) . '">';
         }
+        $media .= $mediaBadges;
         if ($poster !== '') {
             $media .= '<img role="img" class="w-100 position-relative" src="' . self::esc($poster) .
                 '" alt="' . $posterAlt . '">';
