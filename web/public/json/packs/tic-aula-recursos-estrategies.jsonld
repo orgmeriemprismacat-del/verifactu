@@ -1,0 +1,93 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "TIC Aplicades a l'Aula: Recursos i Estratègies Innovadors",
+  "url": "https://www.prisma.cat/packs/tic-aula-recursos-estrategies",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/tic-aula-recursos-estrategies.jpg",
+  "description": "Pack formatiu orientat a integrar les TIC en el procés educatiu i utilitzar recursos digitals per crear activitats més dinàmiques, participatives i innovadores. Permet desenvolupar la competència digital docent i aplicar eines tecnològiques amb criteri pedagògic per enriquir l'aprenentatge.",
+  "about": [
+    "Competència digital docent",
+    "Tecnologia educativa",
+    "Integració de les TIC a l'aula",
+    "Recursos digitals educatius",
+    "Innovació pedagògica digital",
+    "Metodologies actives amb TIC",
+    "Disseny d'activitats interactives",
+    "Transformació digital educativa"
+  ],
+  "teaches": [
+    "Integrar les TIC en el procés d'ensenyament-aprenentatge",
+    "Dissenyar activitats educatives innovadores amb recursos digitals",
+    "Aplicar bones pràctiques en seguretat digital i drets d'autor",
+    "Utilitzar eines TIC per fomentar la participació de l'alumnat",
+    "Crear activitats interactives i col·laboratives",
+    "Aplicar estratègies digitals per enriquir l'aprenentatge",
+    "Planificar recursos digitals per a l'aula",
+    "Desenvolupar la competència digital docent de manera pràctica"
+  ],
+  "educationalLevel": ["Infantil", "Primària", "Secundària"],
+  "learningResourceType": ["Pack de cursos", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": "teacher"
+  },
+  "courseWorkload": "PT80H",
+  "hasCourseInstance": [
+    {
+      "@type": "CourseInstance",
+      "courseMode": "online",
+      "timeRequired": "PT50H",
+      "name": "Les TIC al Servei de l'Aprenentatge: Eines i Estratègies per a l'Aula (Nivell A2 CDD)",
+      "url": "https://www.prisma.cat/cursos/tic-servei-aprenentatge-eines-estrategies-aula",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/tic-servei-aprenentatge-eines-estrategies-aula.jpg",
+      "description": "Curs per integrar les TIC a l'aula de manera conscient, segura i pedagògicament efectiva.",
+      "video": {
+        "@type": "VideoObject",
+        "name": "Presentació del curs Les TIC al Servei de l'Aprenentatge",
+        "description": "Presentació del curs sobre integració pedagògica de les TIC amb eines i estratègies digitals.",
+        "thumbnailUrl": "https://www.prisma.cat/img/covers/tic-servei-aprenentatge-eines-estrategies-aula.jpg",
+        "embedUrl": "https://www.youtube.com/embed/MOs2ebd543w",
+        "contentUrl": "https://www.youtube.com/watch?v=MOs2ebd543w",
+        "uploadDate": "2025-05-12T08:00:00+08:00"
+      }
+    },
+    {
+      "@type": "CourseInstance",
+      "courseMode": "online",
+      "timeRequired": "PT30H",
+      "name": "Ús i Aplicació de les TIC en l'Educació. Recursos i Estratègies per a l'Aula",
+      "url": "https://www.prisma.cat/cursos/us-aplicacio-tic-educacio-recursos-estrategies-aula",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/us-aplicacio-tic-educacio-recursos-estrategies-aula.jpg",
+      "description": "Curs pràctic per aplicar recursos i estratègies TIC en activitats educatives interactives i col·laboratives.",
+      "video": {
+        "@type": "VideoObject",
+        "name": "Presentació del curs Ús i Aplicació de les TIC en l'Educació",
+        "description": "Presentació del curs sobre ús pràctic de les TIC en l'educació amb recursos i estratègies digitals.",
+        "thumbnailUrl": "https://www.prisma.cat/img/covers/us-aplicacio-tic-educacio-recursos-estrategies-aula.jpg",
+        "embedUrl": "https://www.youtube.com/embed/pfELMYM2PAc",
+        "contentUrl": "https://www.youtube.com/watch?v=pfELMYM2PAc",
+        "uploadDate": "2019-09-16T08:00:00+08:00"
+      }
+    }
+  ],
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/packs/tic-aula-recursos-estrategies",
+    "priceCurrency": "EUR",
+    "price": "140",
+    "priceSpecification": {
+      "@type": "PriceSpecification",
+      "price": "190",
+      "priceCurrency": "EUR"
+    },
+    "availability": "https://schema.org/InStock",
+    "discount": "25%"
+  }
+}

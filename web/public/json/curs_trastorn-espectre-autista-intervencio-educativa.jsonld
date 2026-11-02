@@ -1,0 +1,46 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/cursos/PATHURL",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/PATHURL.jpg",
+	"name": "Trastorn de l'Espectre Autista: Intervenció Educativa",
+	"description": "Un dels objectius d'aquest curs consisteix a aportar la informació necessària per poder dissenyar els entorns educatius i estratègies metodològiques que més afavoreixin la participació escolar i social dels alumnes amb autisme.",
+	"courseCode": "TEA",
+	"video":  {
+		"@type": "VideoObject",
+		"name": "Presentació curs Trastorn de l'Espectre Autista: Intervenció Educativa per Carles room i Pat Sánchez",
+		"description": "Un dels objectius d'aquest curs consisteix a aportar la informació necessària per poder dissenyar els entorns educatius i estratègies metodològiques que més afavoreixin la participació escolar i social dels alumnes amb autisme.",
+		"thumbnailUrl": "https://www.prisma.cat/img/covers/PATHURL.jpg",
+		"embedUrl": "https://www.youtube.com/embed/IOQ28nX9b6Y",
+		"uploadDate": "2019-09-16T08:00:00+08:00"
+	},
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	},
+	"hasCourseInstance": [{
+	   "@type": "CourseInstance",
+	   "courseMode": "Online",
+	   "courseWorkload": "PT100H",
+	   "instructor": [{
+		    "@type" "Person",
+		    "name": "Carles Rom Rodríguez",
+		    "description": "Mestre especialitzat en autisme i en dificultats de regulació de la conducta",
+		    "image": "https://www.prisma.cat/img/docents/carles-rom-rodriguez-large.png"
+		 },
+		 {
+		    "@type" "Person",
+		    "name": "Pat Sánchez Nofre",
+		    "description": "Mestra, psicopedagoga i especialista en Tecnologia i Autisme",
+		    "image": "https://www.prisma.cat/img/docents/pat-sanchez-nofre-large.png"
+		 }]
+	}],
+	"offers": [{
+	   "@type": "Offer",
+	   "category": "Paid",
+	   "priceCurrency": "EUR",
+	   "price": 200
+	}]
+}

@@ -1,0 +1,94 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Eines Essencials: Tutoria i Cura de la Veu",
+  "url": "https://www.prisma.cat/packs/eines-essencials-tutoria-cura-veu",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/eines-essencials-tutoria-cura-veu.jpg",
+  "description": "Pack formatiu per desenvolupar habilitats essencials de tutoria i cura de la veu en l'àmbit educatiu. Proporciona eines pràctiques per gestionar el grup classe, millorar la comunicació amb les famílies, prevenir el desgast docent i mantenir una emissió vocal saludable per garantir una comunicació eficaç a l'aula.",
+  "about": [
+    "Acció tutorial",
+    "Gestió del grup classe",
+    "Comunicació família-escola",
+    "Clima d'aula positiu",
+    "Benestar docent",
+    "Salut vocal docent",
+    "Prevenció de disfonies",
+    "Tècniques de comunicació educativa"
+  ],
+  "teaches": [
+    "Aplicar estratègies de tutoria eficaces a l'aula",
+    "Millorar la gestió positiva i constructiva del grup classe",
+    "Potenciar la comunicació assertiva amb les famílies",
+    "Afavorir un clima d'aula participatiu i inclusiu",
+    "Prevenir el desgast professional docent",
+    "Comprendre el funcionament de la veu com a eina professional",
+    "Aplicar tècniques de respiració i projecció vocal",
+    "Prevenir trastorns de la veu i fatiga vocal",
+    "Adquirir hàbits saludables per a la cura de la veu"
+  ],
+  "educationalLevel": ["Infantil", "Primària", "Secundària"],
+  "learningResourceType": ["Pack de cursos", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": ["teacher", "educational professional", "tutor"]
+  },
+  "courseWorkload": "PT60H",
+  "hasCourseInstance": [
+    {
+      "@type": "CourseInstance",
+      "courseMode": "online",
+      "timeRequired": "PT30H",
+      "name": "La Veu: el Nostre Instrument",
+      "url": "https://www.prisma.cat/cursos/veu-nostre-instrument",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/veu-nostre-instrument.jpg",
+      "description": "Curs per comprendre el funcionament de la veu, millorar l'emissió vocal i prevenir trastorns derivats de l'ús professional docent.",
+      "video": {
+        "@type": "VideoObject",
+        "name": "Presentació del curs La Veu: el Nostre Instrument",
+        "description": "Introducció al curs sobre salut vocal docent i tècniques per millorar l'ús professional de la veu.",
+        "thumbnailUrl": "https://www.prisma.cat/img/covers/veu-nostre-instrument.jpg",
+        "embedUrl": "https://www.youtube.com/embed/rN3UwtfM2f8",
+        "contentUrl": "https://www.youtube.com/watch?v=rN3UwtfM2f8",
+        "uploadDate": "2019-09-16T08:00:00+08:00"
+      }
+    },
+    {
+      "@type": "CourseInstance",
+      "courseMode": "online",
+      "timeRequired": "PT30H",
+      "name": "Tutoria Eficaç: Tècniques i Recursos Pràctics",
+      "url": "https://www.prisma.cat/cursos/tutoria-eficac-tecniques-recursos-practics",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/tutoria-eficac-tecniques-recursos-practics.jpg",
+      "description": "Curs orientat a millorar l'acció tutorial, la gestió del grup classe i la comunicació educativa amb famílies i alumnat.",
+      "video": {
+        "@type": "VideoObject",
+        "name": "Presentació del curs Tutoria Eficaç: Tècniques i Recursos Pràctics",
+        "description": "Presentació del curs amb estratègies pràctiques per millorar la tasca tutorial i el clima d'aula.",
+        "thumbnailUrl": "https://www.prisma.cat/img/covers/tutoria-eficac-tecniques-recursos-practics.jpg",
+        "embedUrl": "https://www.youtube.com/embed/5HRtjFseWjA",
+        "contentUrl": "https://www.youtube.com/watch?v=5HRtjFseWjA",
+        "uploadDate": "2020-06-04T08:00:00+08:00"
+      }
+    }
+  ],
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/packs/eines-essencials-tutoria-cura-veu",
+    "priceCurrency": "EUR",
+    "price": "105",
+    "priceSpecification": {
+      "@type": "PriceSpecification",
+      "price": "140",
+      "priceCurrency": "EUR"
+    },
+    "availability": "https://schema.org/InStock",
+    "discount": "25%"
+  }
+}

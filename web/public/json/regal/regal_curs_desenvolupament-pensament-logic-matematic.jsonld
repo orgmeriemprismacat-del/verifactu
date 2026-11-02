@@ -1,0 +1,23 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/regal/desenvolupament-pensament-logic-matematic",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/desenvolupament-pensament-logic-matematic.jpg",
+	"name": "Desenvolupament del Pensament Lògic i Matemàtic a Educació Infantil",
+	"description": "En aquest curs, José Antonio Fernández Bravo ens submergirà en la finalitat dels aprenentatges matemàtics durant l'etapa d'Educació Infantil, que passa inevitablement per desenvolupar les capacitats de raonament i la facultat d'abstracció dels alumnes. El desenvolupament de l'observació, la intuïció, la creativitat i el raonament lògic, juntament amb l'acció de l'alumne, són els principis bàsics sobre els quals es construeix la tasca matemàtica.",
+	"courseCode": "MATINF",
+	"video":  {
+		"@type": "VideoObject",
+		"name": "Presentació curs Desenvolupament del Pensament Lògic i Matemàtic a Ed. Infantil per J.A. Fdez. Bravo",
+		"description": "El cervell de l'infant de zero a sis anys desplega una força de desenvolupament única i irrepetible. Això, juntament amb el gran impuls que tenen els nens per descobrir i assimilar, fa que la capacitat d'aprenentatge en aquestes edats sigui incalculable.",
+		"thumbnailUrl": "https://www.prisma.cat/img/covers/desenvolupament-pensament-logic-matematic.jpg",
+		"embedUrl": "https://www.youtube.com/embed/6VOhRcVjwxg",
+		"uploadDate": "2019-09-16T08:00:00+08:00"
+	},
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	}
+}

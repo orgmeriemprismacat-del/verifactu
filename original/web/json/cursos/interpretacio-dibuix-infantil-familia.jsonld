@@ -1,0 +1,58 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Interpretació del Dibuix Infantil: la Família",
+  "url": "https://www.prisma.cat/cursos/interpretacio-dibuix-infantil-familia",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/interpretacio-dibuix-infantil-familia.jpg",
+  "description": "Aprèn a analitzar i interpretar el dibuix de la família com a eina projectiva per comprendre les relacions interpersonals, els conflictes i l'adaptació familiar, amb tècniques de Louis Corman, Josep M. Lluís-Font i Renata Frank de Verthelyi.",
+  "about": [
+    "Dibuix de la família com a tècnica projectiva",
+    "Aplicació dels tests de Corman, Lluís-Font i família cinètica",
+    "Detecció d’indicadors emocionals i relacions interpersonals",
+    "Interpretació de conflictes i dinàmiques familiars",
+    "Estudi del context evolutiu i funcions de la família"
+  ],
+  "educationalCredentialAwarded": "Certificat de formació permanent per al professorat",
+  "educationalLevel": ["Infantil", "Primària", "Secundària", "EAP"],
+  "courseWorkload": "PT60H",
+  "learningResourceType": ["Curs en línia", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "provider": {
+      "@type": "Organization",
+      "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+      "sameAs": "https://www.prisma.cat/",
+      "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": ["teacher", "psychologist", "psychopedagogist", "educational professional"]
+  },
+  "teaches": [
+    "Reflexionar sobre la constitució de l'ésser humà dins del context familiar",
+    "Aplicació de tècniques projectives gràfiques en la interpretació del dibuix",
+    "Interpretació dels dibuixos segons Louis Corman i Josep M. Lluís-Font",
+    "Coneixement del Test de la família cinètica actual i prospectiva",
+    "Detecció d’indicadors emocionals i relacions familiars"
+  ],
+  "hasCourseInstance": {
+    "@type": "CourseInstance",
+    "courseMode": "Online",
+    "timeRequired": "PT60H",
+    "instructor": [
+      {
+        "@type": "Person",
+        "name": "Ivon Oviedo Oller",
+        "jobTitle": "Psicòloga i postgraduada en problemes psicopatològics de la infància",
+        "description": "Psicòloga amb experiència en adopció internacional i clínica infantil. Ofereix consulta privada i participa en la xarxa d'assistència 'psi' Umbral.",
+        "image": "https://www.prisma.cat/img/docents/ivon-oviedo-oller-large.png"
+      }
+    ]
+  },
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/cursos/interpretacio-dibuix-infantil-familia",
+    "priceCurrency": "EUR",
+    "price": "135",
+    "availability": "https://schema.org/InStock"
+  }
+}

@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require_once dirname(__DIR__) . '/inc/PublicPeopleListPage.php';
+require_once dirname(__DIR__) . '/app/inc/PublicPeopleListPage.php';
 function pAssert(bool $condition, string $message): void {
     if (!$condition) { fwrite(STDERR, "FAIL $message\n"); exit(1); }
 }

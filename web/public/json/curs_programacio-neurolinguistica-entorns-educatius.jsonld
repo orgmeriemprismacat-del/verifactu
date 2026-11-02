@@ -1,0 +1,56 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/cursos/programacio-neurolinguistica-entorns-educatius",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/programacio-neurolinguistica-entorns-educatius.jpg",
+	"name": "La Programació Neurolingüística en Entorns Educatius",
+	"description": "La Programació Neurolingüística (PNL) ens fa reflexionar sobre com actuem, com prenem les decisions a partir de les creences, com ens relacionem, com recollim la informació de l'entorn, etc. Les habilitats i competències que podem desenvolupar a partir de l'estudi de la PNL i de l'aplicació de les seves tècniques encaixen bé en un món que posa cada vegada més èmfasi en la qualitat de l'educació i en la responsabilitat de la tasca d'educar.",
+	"courseCode": "PNL",
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	},
+	"hasCourseInstance": [{
+	   "@type": "CourseInstance",
+	   "courseMode": "Online",
+		 "courseWorkload": "PT40H",
+	   "instructor": [{
+		    "@type" "Person",
+		    "name": "Anna Noguera Garcia",
+		    "description": "Mestra d'Educació Primària",
+		    "image": "https://www.prisma.cat/img/docents/anna-noguera-garcia-large.png"
+		 },
+		 {
+	      "@type" "Person",
+	      "name": "Laura Domingo Fontova",
+	      "description": "Logopeda, màster en Logopèdia Infantil i màster en Neurologopèdia",
+	      "image": "https://www.prisma.cat/img/docents/laura-domingo-fontova-large.png"
+	   },
+		 {
+	      "@type" "Person",
+	      "name": "Verònica Trujillo Camacho",
+	      "description": "Psicòloga clínica, practitioner en PNL, i postgraduada en Teràpia Breu i Estratègica",
+	      "image": "https://www.prisma.cat/img/docents/veronica-trujillo-camacho-large.png"
+	   },
+		 {
+		    "@type" "Person",
+		    "name": "Marta Rabasseda Sànchez",
+		    "description": "Logopeda i màster en PNL",
+		    "image": "https://www.prisma.cat/img/docents/marta-rabasseda-sanchez-large.png"
+		 },
+		 {
+		    "@type" "Person",
+		    "name": "Francesc Sedó Capdevila",
+		    "description": "Professor de Química, màster en Coaching i Lideratge, i practitioner en PNL",
+		    "image": "https://www.prisma.cat/img/docents/francesc-sedo-capdevila-large.png"
+		 }]
+	}],
+	"offers": [{
+	   "@type": "Offer",
+	   "category": "Paid",
+	   "priceCurrency": "EUR",
+	   "price": 90
+	}]
+}

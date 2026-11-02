@@ -1,0 +1,121 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Sinergies Educatives: Llenguatges Artístics i Neuroeducació",
+  "url": "https://www.prisma.cat/packs/sinergies-educatives-llenguatges-artistics-neuroeducacio",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/sinergies-educatives-llenguatges-artistics-neuroeducacio.jpg",
+  "description": "Aquest pack ofereix una mirada innovadora de l'educació combinant la integració dels llenguatges artístics i els processos creatius amb els fonaments de la neuroeducació. Proporciona eines per potenciar la creativitat, la comunicació i la inclusió a l'aula, alhora que aplica els coneixements sobre el funcionament del cervell per optimitzar els processos d'ensenyament-aprenentatge.",
+  "about": [
+    "Llenguatges artístics",
+    "Processos creatius",
+    "Educació artística",
+    "Aprenentatge significatiu",
+    "Neuroeducació",
+    "Neurociència aplicada a l'educació",
+    "Processos cognitius",
+    "Emocions i aprenentatge",
+    "Atenció i memòria",
+    "Educació inclusiva"
+  ],
+  "teaches": [
+    "Aplicar llenguatges artístics en els processos educatius",
+    "Fomentar la creativitat i la comunicació a l'aula",
+    "Integrar metodologies artístiques amb continguts curriculars",
+    "Comprendre com aprèn el cervell humà",
+    "Aplicar principis de neuroeducació a la pràctica docent",
+    "Utilitzar les emocions i la motivació com a motors d'aprenentatge",
+    "Millorar l'atenció i la memòria de l'alumnat",
+    "Integrar la música i els recursos creatius en l'aprenentatge",
+    "Dissenyar entorns d'aprenentatge inclusius i estimulants"
+  ],
+  "educationalLevel": ["Infantil", "Primària", "Secundària"],
+  "learningResourceType": ["Pack de cursos", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": "teacher"
+  },
+  "courseWorkload": "PT80H",
+  "hasCourseInstance": [
+    {
+      "@type": "CourseInstance",
+      "courseMode": "Online",
+      "timeRequired": "PT40H",
+      "name": "Aplicar els Llenguatges Artístics i Processos Creatius en l'Educació",
+      "url": "https://www.prisma.cat/cursos/aplicar-llenguatges-artistics-processos-creatius-educacio",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/aplicar-llenguatges-artistics-processos-creatius-educacio.jpg",
+      "description": "Introducció a l'aplicació dels llenguatges artístics i processos creatius a l'educació per facilitar aprenentatges significatius i transversals.",
+      "video": {
+        "@type": "VideoObject",
+        "name": "Aplicar els Llenguatges Artístics i Processos Creatius en l'Educació",
+        "description": "Presentació del curs i aplicació de processos creatius i llenguatges artístics a l'aula.",
+        "thumbnailUrl": "https://www.prisma.cat/img/covers/aplicar-llenguatges-artistics-processos-creatius-educacio.jpg",
+        "embedUrl": "https://www.youtube.com/embed/WYBqULRoQ8M",
+        "contentUrl": "https://www.youtube.com/watch?v=WYBqULRoQ8M",
+        "uploadDate": "2019-12-16T08:00:00+08:00"
+      },
+      "instructor": [
+        {
+          "@type": "Person",
+          "name": "Núria Banal Farré",
+          "jobTitle": "Llicenciada en Filosofia i Ciències de l'Educació i màster en Artteràpia",
+          "description": "Llicenciada en Filosofia i Ciències de l'Educació per la Universitat de Barcelona i màster en Artteràpia. Té una àmplia trajectòria en formació i dinamització d'activitats educatives i expressives per a docents i professionals de diversos àmbits.",
+          "image": "https://www.prisma.cat/img/docents/nuria-banal-farre-large.png"
+        }
+      ]
+    },
+    {
+      "@type": "CourseInstance",
+      "courseMode": "Online",
+      "timeRequired": "PT40H",
+      "name": "La Neuroeducació: Aprendre i Ensenyar des del Cervell",
+      "url": "https://www.prisma.cat/cursos/neuroeducacio-aprendre-ensenyar-cervell",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/neuroeducacio-aprendre-ensenyar-cervell.jpg",
+      "description": "Curs per comprendre com aprèn el cervell i aplicar els principis de la neuroeducació per millorar els processos d'ensenyament-aprenentatge.",
+      "video": {
+        "@type": "VideoObject",
+        "name": "Presentació del curs La Neuroeducació: Aprendre i Ensenyar des del Cervell",
+        "description": "Descobreix com funciona el cervell en l'aprenentatge i com aplicar aquests coneixements a l'educació.",
+        "thumbnailUrl": "https://www.prisma.cat/img/covers/neuroeducacio-aprendre-ensenyar-cervell.jpg",
+        "embedUrl": "https://www.youtube.com/embed/wzvGX77Mj2w",
+        "contentUrl": "https://www.youtube.com/watch?v=wzvGX77Mj2w",
+        "uploadDate": "2019-09-16T08:00:00+08:00"
+      },
+      "instructor": [
+        {
+          "@type": "Person",
+          "name": "Elisabet Carbonell Pujol",
+          "jobTitle": "Mestra i especialista en educació musical i dificultats d'aprenentatge",
+          "description": "Mestra de música especialitzada en neuroeducació i impacte de la música en l'aprenentatge. Assessora equips docents en innovació educativa.",
+          "image": "https://www.prisma.cat/img/docents/elisabet-carbonell-pujol-large.png"
+        },
+        {
+          "@type": "Person",
+          "name": "Tània Montoto Feliu",
+          "jobTitle": "Psicòloga i especialista en neurociència educativa",
+          "description": "Especialitzada en neurociència educativa i psicoteràpia contemplativa. Realitza assessorament a docents i tallers de benestar i creixement personal.",
+          "image": "https://www.prisma.cat/img/docents/tania-montoto-feliu-large.png"
+        }
+      ]
+    }
+  ],
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/packs/sinergies-educatives-llenguatges-artistics-neuroeducacio",
+    "priceCurrency": "EUR",
+    "price": "135",
+    "priceSpecification": {
+      "@type": "PriceSpecification",
+      "price": "180",
+      "priceCurrency": "EUR"
+    },
+    "availability": "https://schema.org/InStock",
+    "discount": "25%"
+  }
+}

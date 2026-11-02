@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 
 // UC-128: executable static contract for the PAY fiscal-confirmation
 // templates. No database, browser, payment, or protected credentials required.
@@ -17,7 +18,7 @@ const pages = [
 
 let passed = 0;
 for (const file of pages) {
-  const source = fs.readFileSync(path.join(root, file), 'utf8');
+  const source = fs.readFileSync(sourcePath(path.join(root, file)), 'utf8');
   const diagnostic = (detail) => `${file}: ${detail}`;
 
   assert.ok(
@@ -64,7 +65,7 @@ for (const file of pages) {
 // Opaque token/ID shapes remain denied before HMAC and DB. A malformed
 // confirmation ACTION, however, must reach the authenticated revocation
 // boundary instead of returning early and preserving the old payment nonce.
-const packSource = fs.readFileSync(path.join(root, 'pagina_confirmar_facturacio_pack.php'), 'utf8');
+const packSource = fs.readFileSync(sourcePath(path.join(root, 'pagina_confirmar_facturacio_pack.php')), 'utf8');
 const tokenTypeCheck = packSource.indexOf('!is_string($token) || !is_string($idpag)');
 const tokenVerify = packSource.indexOf('PackCheckoutToken::verify($token)');
 const firstDb = packSource.indexOf('new ConnexioBBDDSTMT()');
@@ -82,7 +83,7 @@ assert.ok(recovery > 0 && typedRecovery > recovery &&
   packSource.indexOf('$confirmationActionValid', recovery) > recovery,
   'PACK correctable 422 cannot reflect an array as visible payer text');
 
-const groupSource = fs.readFileSync(path.join(root, 'pagina_confirmar_facturacio_grup.php'), 'utf8');
+const groupSource = fs.readFileSync(sourcePath(path.join(root, 'pagina_confirmar_facturacio_grup.php')), 'utf8');
 assert.ok(groupSource.includes("array_key_exists('billing_csrf', $_POST)") &&
   groupSource.includes("array_key_exists('confirmar_facturacio_grup', $_POST)") &&
   groupSource.includes("$confirmationAttempt ? '1' : null"),
@@ -94,7 +95,7 @@ assert.ok(groupSource.indexOf('$billingInputRecoverable',
 // UC088's shared page reuses both product entry points but has its own
 // confirmed request and replay contract. This is source evidence, not a
 // rendered page, CSP browser result or executed PHP session regression.
-const recipientSource = fs.readFileSync(path.join(root, 'pagina_confirmar_facturacio_receptor.php'), 'utf8');
+const recipientSource = fs.readFileSync(sourcePath(path.join(root, 'pagina_confirmar_facturacio_receptor.php')), 'utf8');
 assert.ok(recipientSource.includes("Content-Security-Policy: default-src 'none'"));
 assert.doesNotMatch(recipientSource, /<script\b|\bon(?:input|change|load|submit)\s*=/i);
 assert.ok(recipientSource.includes('Província (obligatòria si el país és ES)') &&

@@ -1,0 +1,755 @@
+{
+  "scope": "STATIC_PUBLIC_LITERAL_ASSETS_ONLY",
+  "limitations": [
+    "Conservative source scan includes conditional, legacy and PAY sources.",
+    "Database/CMS images, runtime-generated resources and third-party resources require separate verification."
+  ],
+  "initialAuditMissing": 46,
+  "resolved": {
+    "originalTrueTypeFonts": 3,
+    "unfulfilledOtfAlternativesRemoved": 3
+  },
+  "summary": {
+    "sourceFileCount": 577,
+    "literalPaths": 126,
+    "presentCanonical": 86,
+    "missingCanonical": 40,
+    "missingWithExactReferenceSource": 0,
+    "dynamicOccurrences": 10,
+    "externalLiteralAssets": 30,
+    "missingByNamespace": {
+      "favicon.ico": 1,
+      "img": 39
+    }
+  },
+  "missingLiteralAssets": [
+    {
+      "path": "favicon.ico",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "public/index.php",
+          "line": 62
+        },
+        {
+          "source": "public/js1619773569/mostrarBescanvia.min.js",
+          "line": 1543
+        },
+        {
+          "source": "public/js1619773569/mostrarConfirmacioBescanvia.min.js",
+          "line": 172
+        },
+        {
+          "source": "public/js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js",
+          "line": 432
+        },
+        {
+          "source": "public/js1619773569/mostrarConfirmacioInscripcioTastetAutomatic.min.js",
+          "line": 491
+        },
+        {
+          "source": "public/js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js",
+          "line": 456
+        },
+        {
+          "source": "public/js1619773569/mostrarConfirmacioRegal.min.js",
+          "line": 443
+        },
+        {
+          "source": "public/js1619773569/mostrarConfirmacioTallerAutomatic.min.js",
+          "line": 481
+        },
+        {
+          "source": "public/js1619773569/mostrarDescompteGrup.min.js",
+          "line": 2567
+        },
+        {
+          "source": "public/js1619773569/mostrarEfectuarPagamentRegal.min.js",
+          "line": 197
+        },
+        {
+          "source": "public/js1619773569/mostrarInscripcioPack.min.js",
+          "line": 1526
+        },
+        {
+          "source": "public/js1619773569/mostrarInscripcioTaller.min.js",
+          "line": 1379
+        },
+        {
+          "source": "public/js1619773569/mostrarInscripcions.min.js",
+          "line": 2732
+        },
+        {
+          "source": "public/js1619773569/mostrarInscripcionsAfiliats.min.js",
+          "line": 1451
+        },
+        {
+          "source": "public/js1619773569/mostrarInscripcionsDescomptesUsoc.min.js",
+          "line": 2261
+        },
+        {
+          "source": "public/js1619773569/mostrarInscripcionsTastets.min.js",
+          "line": 964
+        },
+        {
+          "source": "public/js1619773569/mostrarPagamentAutomatic.min.js",
+          "line": 418
+        },
+        {
+          "source": "public/js1619773569/mostrarPagamentGrupAutomatic.min.js",
+          "line": 515
+        },
+        {
+          "source": "public/js1619773569/mostrarPagamentRegal.min.js",
+          "line": 438
+        },
+        {
+          "source": "public/js1619773569/mostrarRegal.min.js",
+          "line": 1293
+        },
+        {
+          "source": "public/js1619773569/mostrarRespostaPagamentRegal.min.js",
+          "line": 155
+        },
+        {
+          "source": "public/pagina_curs.php",
+          "line": 78
+        },
+        {
+          "source": "public/pagina_cursos.php",
+          "line": 66
+        },
+        {
+          "source": "public/pagina_descompte_grup.php",
+          "line": 66
+        },
+        {
+          "source": "public/pagina_efectuar_pagament_automatic.php",
+          "line": 218
+        },
+        {
+          "source": "public/pagina_efectuar_pagament_grup_automatic.php",
+          "line": 392
+        },
+        {
+          "source": "public/pagina_efectuar_pagament_taller_automatic.php",
+          "line": 59
+        },
+        {
+          "source": "public/pagina_inscripcions.php",
+          "line": 67
+        },
+        {
+          "source": "public/pagina_pack.php",
+          "line": 78
+        },
+        {
+          "source": "public/pagina_packs.php",
+          "line": 66
+        },
+        {
+          "source": "public/pagina_pagament_regal_automatic.php",
+          "line": 19
+        },
+        {
+          "source": "public/pagina_regal.php",
+          "line": 85
+        },
+        {
+          "source": "public/pagina_taller.php",
+          "line": 66
+        },
+        {
+          "source": "public/respostaKoPagamentAutomatic.php",
+          "line": 27
+        },
+        {
+          "source": "public/respostaKoPagamentRegal.php",
+          "line": 27
+        },
+        {
+          "source": "public/respostaOkPagamentAutomatic.php",
+          "line": 27
+        },
+        {
+          "source": "public/respostaOkPagamentRegal.php",
+          "line": 27
+        }
+      ]
+    },
+    {
+      "path": "img/banners/20_anys.png",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "public/ajax/mostrar_home.php",
+          "line": 27
+        },
+        {
+          "source": "public/ajax/mostrar_home.php",
+          "line": 27
+        }
+      ]
+    },
+    {
+      "path": "img/banners/competencia-digital-2025-2026.jpg",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "public/ajax/mostrar_baner_cdd.php",
+          "line": 6
+        }
+      ]
+    },
+    {
+      "path": "img/banners/cursos-estiu.jpg",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "public/ajax/mostrar_baner_cursos_estiu.php",
+          "line": 6
+        }
+      ]
+    },
+    {
+      "path": "img/banners/cursos-subvencionats.jpg",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "public/ajax/mostrar_baner_subvencions.php",
+          "line": 6
+        }
+      ]
+    },
+    {
+      "path": "img/banners/descomptes-grups-2025-2026.jpg",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "public/ajax/mostrar_baner_descompte_grup.php",
+          "line": 6
+        }
+      ]
+    },
+    {
+      "path": "img/banners/descomptes-socials-2025-2026.jpg",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "public/ajax/mostrar_baner_descomptes_socials.php",
+          "line": 6
+        }
+      ]
+    },
+    {
+      "path": "img/banners/regala-curs-nadal-2025.jpg",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "public/ajax/mostrar_baner_regala_curs.php",
+          "line": 5
+        }
+      ]
+    },
+    {
+      "path": "img/banners/regala-curs.jpg",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "public/ajax/mostrar_baner_regala_curs.php",
+          "line": 11
+        }
+      ]
+    },
+    {
+      "path": "img/banners/taller-veu.jpg",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "public/ajax/mostrar_baner_taller.php",
+          "line": 6
+        }
+      ]
+    },
+    {
+      "path": "img/banners/trobades-online-2025-2026.jpg",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "public/ajax/mostrar_baner_trobades.php",
+          "line": 6
+        }
+      ]
+    },
+    {
+      "path": "img/bonificat-formacio.jpg",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "public/ajax/mostrar_pagines_externes.php",
+          "line": 9
+        }
+      ]
+    },
+    {
+      "path": "img/colaboradors-prisma.jpg",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "public/ajax/mostrar_pagines_externes.php",
+          "line": 24
+        }
+      ]
+    },
+    {
+      "path": "img/descomptes-prisma.jpg",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "public/ajax/mostrar_pagines_externes.php",
+          "line": 14
+        }
+      ]
+    },
+    {
+      "path": "img/educat-blog.jpg",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "public/ajax/mostrar_pagines_externes.php",
+          "line": 19
+        }
+      ]
+    },
+    {
+      "path": "img/error_404.png",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "app/inc/missatgesError.php",
+          "line": 18
+        },
+        {
+          "source": "app/inc/missatgesError.php",
+          "line": 82
+        },
+        {
+          "source": "app/inc/missatgesError.php",
+          "line": 114
+        }
+      ]
+    },
+    {
+      "path": "img/error-pagament.png",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "public/respostaKoPagamentRegal.php",
+          "line": 39
+        },
+        {
+          "source": "app/Template.php",
+          "line": 387
+        },
+        {
+          "source": "app/templates/vistes/paginaPagamentError.php",
+          "line": 6
+        }
+      ]
+    },
+    {
+      "path": "img/generalitat-catalunya.png",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "app/InscripcioCurs.php",
+          "line": 658
+        }
+      ]
+    },
+    {
+      "path": "img/logo-prisma-light.png",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "public/ajax/mostrar_header_2.php",
+          "line": 71
+        },
+        {
+          "source": "public/ajax/mostrar_header_usoc.php",
+          "line": 70
+        }
+      ]
+    },
+    {
+      "path": "img/next-generation.png",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "app/Info.php",
+          "line": 2115
+        },
+        {
+          "source": "app/InscripcioCurs.php",
+          "line": 663
+        }
+      ]
+    },
+    {
+      "path": "img/portades/bescanvia-curs.jpg",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "public/ajax/mostrar_confirmacio_bescanvia.php",
+          "line": 62
+        },
+        {
+          "source": "public/ajax/mostrar_confirmacio_bescanvia.php",
+          "line": 64
+        },
+        {
+          "source": "public/ajax/mostrar_confirmacio_bescanvia.php",
+          "line": 66
+        },
+        {
+          "source": "public/ajax/mostrar_confirmacio_bescanvia.php",
+          "line": 68
+        },
+        {
+          "source": "app/BescanviaRegal.php",
+          "line": 128
+        }
+      ]
+    },
+    {
+      "path": "img/portades/bescanvia-curs.webp",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "public/ajax/mostrar_confirmacio_bescanvia.php",
+          "line": 58
+        },
+        {
+          "source": "public/ajax/mostrar_confirmacio_bescanvia.php",
+          "line": 60
+        }
+      ]
+    },
+    {
+      "path": "img/portades/descompte-grups.jpg",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "app/DescompteGrup.php",
+          "line": 183
+        }
+      ]
+    },
+    {
+      "path": "img/portades/regala-curs-2025.jpg",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "app/RegalCurs.php",
+          "line": 120
+        }
+      ]
+    },
+    {
+      "path": "img/portades/regala-curs-nadal-2025.png",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "app/RegalCurs.php",
+          "line": 121
+        }
+      ]
+    },
+    {
+      "path": "img/slider/comptador-usuaris-home.jpg",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "public/css1619773569/home.min.css",
+          "line": 731
+        }
+      ]
+    },
+    {
+      "path": "img/social/firma/facebook.png",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "app/Mail.php",
+          "line": 42
+        },
+        {
+          "source": "app/MailSMTP.php",
+          "line": 46
+        },
+        {
+          "source": "app/MailSMTPComvive.php",
+          "line": 77
+        },
+        {
+          "source": "app/MailSMTPFile.php",
+          "line": 46
+        }
+      ]
+    },
+    {
+      "path": "img/social/firma/instagram.png",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "app/Mail.php",
+          "line": 38
+        },
+        {
+          "source": "app/MailSMTP.php",
+          "line": 42
+        },
+        {
+          "source": "app/MailSMTPComvive.php",
+          "line": 73
+        },
+        {
+          "source": "app/MailSMTPFile.php",
+          "line": 42
+        }
+      ]
+    },
+    {
+      "path": "img/social/firma/tiktok.png",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "app/Mail.php",
+          "line": 46
+        },
+        {
+          "source": "app/MailSMTP.php",
+          "line": 50
+        },
+        {
+          "source": "app/MailSMTPComvive.php",
+          "line": 81
+        },
+        {
+          "source": "app/MailSMTPFile.php",
+          "line": 50
+        }
+      ]
+    },
+    {
+      "path": "img/social/firma/x.png",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "app/Mail.php",
+          "line": 44
+        },
+        {
+          "source": "app/MailSMTP.php",
+          "line": 48
+        },
+        {
+          "source": "app/MailSMTPComvive.php",
+          "line": 79
+        },
+        {
+          "source": "app/MailSMTPFile.php",
+          "line": 48
+        }
+      ]
+    },
+    {
+      "path": "img/social/firma/youtube.png",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "app/Mail.php",
+          "line": 40
+        },
+        {
+          "source": "app/MailSMTP.php",
+          "line": 44
+        },
+        {
+          "source": "app/MailSMTPComvive.php",
+          "line": 75
+        },
+        {
+          "source": "app/MailSMTPFile.php",
+          "line": 44
+        }
+      ]
+    },
+    {
+      "path": "img/social/share_facebook.jpg",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "app/InfoPack.php",
+          "line": 1640
+        },
+        {
+          "source": "app/InfoPack.php",
+          "line": 1641
+        },
+        {
+          "source": "app/InfoPack.php",
+          "line": 1641
+        }
+      ]
+    },
+    {
+      "path": "img/social/share_facebook.png",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "app/Info.php",
+          "line": 1957
+        },
+        {
+          "source": "app/InfoTaller.php",
+          "line": 688
+        }
+      ]
+    },
+    {
+      "path": "img/social/share_facebook.webp",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "app/InfoPack.php",
+          "line": 1639
+        }
+      ]
+    },
+    {
+      "path": "img/social/share_twitter.jpg",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "app/InfoPack.php",
+          "line": 1651
+        },
+        {
+          "source": "app/InfoPack.php",
+          "line": 1652
+        },
+        {
+          "source": "app/InfoPack.php",
+          "line": 1652
+        }
+      ]
+    },
+    {
+      "path": "img/social/share_twitter.png",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "app/Info.php",
+          "line": 1961
+        },
+        {
+          "source": "app/InfoTaller.php",
+          "line": 692
+        }
+      ]
+    },
+    {
+      "path": "img/social/share_twitter.webp",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "app/InfoPack.php",
+          "line": 1650
+        }
+      ]
+    },
+    {
+      "path": "img/social/share_whatsapp.jpg",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "app/InfoPack.php",
+          "line": 1662
+        },
+        {
+          "source": "app/InfoPack.php",
+          "line": 1663
+        },
+        {
+          "source": "app/InfoPack.php",
+          "line": 1663
+        }
+      ]
+    },
+    {
+      "path": "img/social/share_whatsapp.png",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "app/Info.php",
+          "line": 1965
+        },
+        {
+          "source": "app/InfoTaller.php",
+          "line": 696
+        }
+      ]
+    },
+    {
+      "path": "img/social/share_whatsapp.webp",
+      "present": false,
+      "sha256": null,
+      "references": [
+        {
+          "source": "app/InfoPack.php",
+          "line": 1661
+        }
+      ]
+    }
+  ]
+}

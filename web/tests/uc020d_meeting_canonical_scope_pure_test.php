@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 
-require dirname(__DIR__) . '/inc/CourseRegistrationPromotionGuard.php';
-require dirname(__DIR__) . '/inc/CoursePromotionMailDescription.php';
+require dirname(__DIR__) . '/app/inc/CourseRegistrationPromotionGuard.php';
+require dirname(__DIR__) . '/app/inc/CoursePromotionMailDescription.php';
 
 $checks = 0;
 $assert = static function (bool $ok, string $label) use (&$checks): void {

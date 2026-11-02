@@ -1,0 +1,91 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Acompanyar Infants i Adolescents en les Pèrdues i el Dol",
+  "url": "https://www.prisma.cat/cursos/acompanyar-infants-adolescents-perdues-dol",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/acompanyar-infants-adolescents-perdues-dol.jpg",
+  "description": "Curs en línia per reconèixer i adquirir eines i recursos per acompanyar infants i adolescents en els processos de dol derivats de pèrdues significatives, promovent el desenvolupament integral dins i fora de l'àmbit formal.",
+  "about": [
+    "Dol infantil i adolescent",
+    "Acompanyament emocional",
+    "Pedagogia de la mort",
+    "Acompanyament d'infants i adolescents",
+    "Processos de dol",
+    "Educació emocional",
+    "Suport emocional en context educatiu",
+    "Estratègies per a docents"
+  ],
+  "educationalCredentialAwarded": [
+    "Certificat de formació permanent per al professorat"
+  ],
+  "educationalLevel": ["Infantil", "Primària", "Secundària"],
+  "learningResourceType": ["Curs en línia", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": "teacher"
+  },
+  "teaches": [
+    "Gestió del dol i les pèrdues",
+    "Acompanyament emocional a infants i adolescents",
+    "Estratègies educatives i pedagògiques per al dol",
+    "Orientació a famílies i comunitat educativa",
+    "Pedagogia de la vida i la mort",
+    "Intervenció en context educatiu",
+    "Rituals i actes de comiat",
+    "Comprensió de les emocions en el dol",
+    "Reflexió sobre tabús i creences sobre la mort",
+    "Recursos pràctics per a docents i professionals"
+  ],
+  "courseWorkload": "PT40H",
+  "video": {
+    "@type": "VideoObject",
+    "name": "Presentació del curs Acompanyar Infants i Adolescents en les Pèrdues i el Dol",
+    "description": "El dol és un procés natural d'adaptació després de viure una pèrdua. Aquest curs ofereix eines i recursos per acompanyar infants i adolescents en els seus processos de dol.",
+    "thumbnailUrl": "https://www.prisma.cat/img/covers/acompanyar-infants-adolescents-perdues-dol.jpg",
+    "embedUrl": "https://www.youtube.com/embed/tY35wZyBi6g",
+    "contentUrl": "https://www.youtube.com/watch?v=tY35wZyBi6g",
+    "uploadDate": "2020-12-16T08:00:00+08:00"
+  },
+  "hasCourseInstance": {
+    "@type": "CourseInstance",
+    "courseMode": "Online",
+    "timeRequired": "PT40H",
+    "instructor": [
+      {
+        "@type": "Person",
+        "name": "Àngels Miret Rial",
+        "jobTitle": "Mestra, psicopedagoga i especialista en dol",
+        "image": "https://www.prisma.cat/img/docents/angels-miret-rial.jpg",
+        "description": "Psicopedagoga i mestra amb una llarga trajectòria en l'acompanyament de processos de dol infantil i adolescent. Formadora i assessora de centres educatius i autora del llibre 'El centre educatiu de dol'."
+      },
+      {
+        "@type": "Person",
+        "name": "Neus Ballesteros Ventura",
+        "jobTitle": "Pedagoga i professora universitària",
+        "image": "https://www.prisma.cat/img/docents/neus-ballesteros-ventura.jpg",
+        "description": "Llicenciada en Belles Arts i Pedagogia i professora associada a la UAB. Especialista en acompanyament familiar, supervisió d'equips professionals i processos de dol en contextos educatius."
+      },
+      {
+        "@type": "Person",
+        "name": "Glòria Iniesta Guirao",
+        "jobTitle": "Mestra d'Educació Primària i especialista en dol",
+        "description": "Mestra, psicopedagoga i especialista en dol. Formada en counseling, pedagogia de la vida i de la mort, i màster en conducta suïcida. Membre de l'APSAS.",
+        "image": "https://www.prisma.cat/img/docents/gloria-iniesta-guirao-large.png"
+      }
+    ],
+    "offers": {
+      "@type": "Offer",
+      "url": "https://www.prisma.cat/cursos/acompanyar-infants-adolescents-perdues-dol",
+      "price": "90",
+      "priceCurrency": "EUR",
+      "availability": "https://schema.org/InStock"
+    }
+  }
+}

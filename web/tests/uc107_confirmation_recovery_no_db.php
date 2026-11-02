@@ -3,8 +3,8 @@ declare(strict_types=1);
 // PENDENT FINAL. Pure PHP + synthetic mysqli; no MySQL, HTTP or real identities.
 if (extension_loaded('mysqli')) throw new RuntimeException('Run this model with php -n');
 require __DIR__.'/fixtures/uc107_confirmation_recovery_mysqli_model.php';
-require __DIR__.'/../inc/Uc107RecoveryPrivateClient.php';
-require __DIR__.'/../inc/Uc107ConfirmationRecovery.php';
+require __DIR__.'/../app/inc/Uc107RecoveryPrivateClient.php';
+require __DIR__.'/../app/inc/Uc107ConfirmationRecovery.php';
 
 putenv('SIF_ENV=development');
 putenv('UC107_CONFIRMATION_RECOVERY_ENABLED=1');

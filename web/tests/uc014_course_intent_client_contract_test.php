@@ -41,7 +41,7 @@ if (!function_exists('curl_init')) {
 set_error_handler(static function (int $level, string $message, string $file, int $line): never {
     throw new ErrorException($message, 0, $level, $file, $line);
 });
-require dirname(__DIR__) . '/SifRedsysCourseIntentClient.php';
+require dirname(__DIR__) . '/app/SifRedsysCourseIntentClient.php';
 
 function ensure(bool $condition, string $message): void
 {

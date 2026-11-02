@@ -1,0 +1,37 @@
+{
+  "scope": "HISTORICAL_SUITES_SEPARATE_FROM_CURRENT_REQUIRED_GATES",
+  "baseline": "2705537bcf1bfd779f16cb9e86947de7d8ed8d58",
+  "requiredCurrentGatesGreenNotAffected": true,
+  "baselineSuitesReexecuted": false,
+  "items": [
+    {
+      "test": "web/tests/pay_domain_release_test.cjs",
+      "failure": "gp2 missing hash manifest entry: pay-dev/htdocs/private/checkout-release/inc/GroupedPaymentAccessToken.php",
+      "reason": "Obsolete source ledger assertion requires web/inc instead of canonical web/app/inc.",
+      "baselineEvidence": [
+        "web/tests/pay_domain_release_test.cjs"
+      ],
+      "changedSinceBaseline": []
+    },
+    {
+      "test": "web/tests/release_protected_dependencies_test.cjs",
+      "failure": "GiftCheckoutToken.php",
+      "reason": "Historical byte equality to codi-drive predates reviewed SIF secret-loader hardening; current token runtime matches prior clean baseline.",
+      "baselineEvidence": [
+        "web/tests/release_protected_dependencies_test.cjs",
+        "web/app/GiftCheckoutToken.php"
+      ],
+      "changedSinceBaseline": []
+    },
+    {
+      "test": "web/tests/web_full_release_route_plan_test.cjs",
+      "failure": "no untracked code promotion",
+      "reason": "Historical plan expects retired PHP rewrite targets in old route inventory. Canonical public policy no longer exposes those retired targets; isolated route-coverage audit fixture passes.",
+      "baselineEvidence": [
+        "web/tests/web_full_release_route_plan_test.cjs",
+        "web/tests/web_release_route_coverage.cjs"
+      ],
+      "changedSinceBaseline": []
+    }
+  ]
+}

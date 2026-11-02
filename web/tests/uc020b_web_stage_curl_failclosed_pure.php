@@ -44,7 +44,7 @@ function curl_getinfo(object $curl, int $option): int {
 }
 function curl_close(object $curl): void { ++$GLOBALS['UC020B_CURL_FAKE']['closed']; }
 }
-require __DIR__ . '/../inc/UC020bWebStageClient.php';
+require __DIR__ . '/../app/inc/UC020bWebStageClient.php';
 
 putenv('SIF_ENV=development');
 putenv('WEB_DB_NAME=web_dev');

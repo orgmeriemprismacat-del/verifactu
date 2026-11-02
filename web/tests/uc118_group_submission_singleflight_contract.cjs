@@ -1,11 +1,12 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // Browser group POST single-flight, tested against the REAL handler body in a
 // tiny isolated VM. No DOM, HTTP, DB, SMTP, SIF, or browser session involved.
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
-const source = fs.readFileSync(path.join(__dirname, '..', 'js1619773569', 'mostrarDescompteGrup.min.js'), 'utf8');
+const source = fs.readFileSync(sourcePath(path.join(__dirname, '..', 'js1619773569', 'mostrarDescompteGrup.min.js')), 'utf8');
 const begin = source.indexOf('function enviarDades() {');
 const end = source.indexOf('//Mostra el modal d\'afegir alumne', begin);
 assert.ok(begin >= 0 && end > begin, 'real POST handler is present');

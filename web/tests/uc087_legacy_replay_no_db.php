@@ -3,8 +3,8 @@ declare(strict_types=1);
 // PREPARED, NOT EXECUTED: no mysqli/HTTP/SMTP. Exercises the real input
 // boundary, PACK fingerprints and extracted replay/composition read fragments.
 // Run only after authorization: php -n web/tests/uc087_legacy_replay_no_db.php
-require_once dirname(__DIR__) . '/inc/Uc087EnrollmentDocumentInput.php';
-require_once dirname(__DIR__) . '/inc/PackEnrollmentRequestFingerprint.php';
+require_once dirname(__DIR__) . '/app/inc/Uc087EnrollmentDocumentInput.php';
+require_once dirname(__DIR__) . '/app/inc/PackEnrollmentRequestFingerprint.php';
 
 $checks = 0;
 $check = static function (bool $ok, string $label) use (&$checks): void {
@@ -59,7 +59,7 @@ foreach ([
 
 // Load only the pure functions from the real route, without its includes,
 // database setup, response handlers, journal or email implementations.
-$source = file_get_contents(dirname(__DIR__) . '/ajax/enviarInscripcioPack.php');
+$source = file_get_contents(dirname(__DIR__) . '/public/ajax/enviarInscripcioPack.php');
 $start = is_string($source) ? strpos($source, 'function uc015PackRequestPayload(') : false;
 $end = is_string($source) ? strpos($source, 'function uc015PackConfirmationHash(') : false;
 if (!is_int($start) || !is_int($end) || $end <= $start) {
@@ -151,7 +151,7 @@ final class Uc087ProductReplayConnection
     }
 }
 
-$groupSource = file_get_contents(dirname(__DIR__) . '/DescompteGrup.php');
+$groupSource = file_get_contents(dirname(__DIR__) . '/app/DescompteGrup.php');
 $groupStart = is_string($groupSource) ? strpos($groupSource, 'private function groupEnrollmentCommittedToken(') : false;
 $groupEnd = is_string($groupSource) ? strpos($groupSource, "\n\t/**\n\t * Registre durable", $groupStart ?: 0) : false;
 if (!is_int($groupStart) || !is_int($groupEnd) || $groupEnd <= $groupStart) {

@@ -1,0 +1,38 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/cursos/gestio-emocional-moments-perdua-dol",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/gestio-emocional-moments-perdua-dol.jpg",
+	"name": "Gestió Emocional en Moments de Pèrdua i Dol",
+	"description": "Les pèrdues, la mort i el dol són realitats que de mica en mica es van fent més visibles en els contextos educatius, i és des d'aquest reconeixement que mestres, famílies i altres professionals de l'àmbit socioeducatiu podem començar a mirar-les i acompanyar-les.",
+	"courseCode": "GED",
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	},
+	"hasCourseInstance": [{
+	   "@type": "CourseInstance",
+	   "courseMode": "Online",
+	   "courseWorkload": "PT15H",
+	   "instructor": [{
+	      "@type" "Person",
+	      "name": "Àngels Miret Rial",
+	      "description": "Mestra, psicopedagoga i especialista en dol",
+	      "image": "https://www.prisma.cat/img/docents/angels-miret-rial-large.png"
+	   },
+		 {
+				"@type" "Person",
+				"name": "Neus Ballesteros Ventura",
+				"description": "Pedagoga i professora universitària",
+				"image": "https://www.prisma.cat/img/docents/neus-ballesteros-ventura-large.png"
+		 }]
+	}],
+	"offers": [{
+	   "@type": "Offer",
+	   "category": "Paid",
+	   "priceCurrency": "EUR",
+	   "price": 110
+	}]
+}

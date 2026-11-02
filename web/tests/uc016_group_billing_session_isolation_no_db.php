@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 /** UC-016: real GRUP billing confirmation session/CSRF with no DB/HTTP. */
-require dirname(__DIR__) . '/GroupCheckoutToken.php';
-require dirname(__DIR__) . '/inc/CourseBillingConfirmation.php';
-require dirname(__DIR__) . '/inc/GroupBillingConfirmation.php';
+require dirname(__DIR__) . '/app/GroupCheckoutToken.php';
+require dirname(__DIR__) . '/app/inc/CourseBillingConfirmation.php';
+require dirname(__DIR__) . '/app/inc/GroupBillingConfirmation.php';
 
 ob_start();
 $secretBefore = getenv('SIF_UC014_GROUP_CHECKOUT_HMAC_SECRET');

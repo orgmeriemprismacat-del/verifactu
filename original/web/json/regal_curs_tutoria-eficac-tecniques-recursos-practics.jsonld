@@ -1,0 +1,23 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/regal/tutoria-eficac-tecniques-recursos-practics",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/tutoria-eficac-tecniques-recursos-practics.jpg",
+	"name": "Tutoria Eficaç: Tècniques i Recursos Pràctics",
+	"description": "En aquest curs reflexionarem sobre els tres aspectes clau a tenir en compte per ser un tutor eficaç: el control del grup, la comunicació amb les famílies i l'evitació del desgast docent. També aprendrem un munt de tècniques pràctiques per ser més resolutius en el dia a dia a l'aula.",
+	"courseCode": "TUT",
+	"video":  {
+		"@type": "VideoObject",
+		"name": "Presentació del curs Tutoria Eficaç: Tècniques i Recursos Pràctics a càrrec de Jordi González",
+		"description": "Aprendrem un munt de tècniques pràctiques per ser més resolutius en el dia a dia i reflexionarem sobre la nostra feina amb l'objectiu de ser tutors més eficaços.",
+		"thumbnailUrl": "https://www.prisma.cat/img/covers/tutoria-eficac-tecniques-recursos-practics.jpg",
+		"embedUrl": "https://www.youtube.com/embed/5HRtjFseWjA",
+		"uploadDate": "2020-06-04T08:00:00+08:00"
+	},
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	}
+}

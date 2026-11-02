@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-require dirname(__DIR__) . '/inc/PackEnrollmentRequestFingerprint.php';
+require dirname(__DIR__) . '/app/inc/PackEnrollmentRequestFingerprint.php';
 
 $passes = 0;
 $check = static function (bool $ok, string $what) use (&$passes): void {

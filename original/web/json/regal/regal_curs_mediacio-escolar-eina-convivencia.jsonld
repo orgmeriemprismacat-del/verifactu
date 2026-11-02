@@ -1,0 +1,15 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/regal/mediacio-escolar-eina-convivencia",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/mediacio-escolar-eina-convivencia.jpg",
+	"name": "La Mediació Escolar com a Eina de Convivència",
+	"description": "El procés de mediació escolar consisteix a capacitar els alumnes per solucionar els conflictes per ells mateixos amb el recolzament d'una tercera persona neutral i independent: el mediador. Aquest curs permet aprendre a utilitzar el conflicte com a eina educativa i de creixement individual i col·lectiu.",
+	"courseCode": "MED",
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	}
+}

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/inc/PublicGenericContentPage.php';
+require_once dirname(__DIR__) . '/app/inc/PublicGenericContentPage.php';
 
 if (!class_exists(DOMDocument::class)) {
     fwrite(STDERR, "DOM extension required\n");

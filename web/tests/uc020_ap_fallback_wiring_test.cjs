@@ -1,10 +1,11 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.join(__dirname, '..');
-const read = rel => fs.readFileSync(path.join(root, rel), 'utf8');
+const read = rel => fs.readFileSync(sourcePath(path.join(root, rel)), 'utf8');
 
 const preview = read('ajax/calcularPreu.php');
 const api = read('inc/CourseRegistrationPriceGuard.php');

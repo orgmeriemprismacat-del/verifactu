@@ -1,0 +1,97 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Dificultats en Lectoescriptura i Comprensió: un Enfocament Pràctic",
+  "url": "https://www.prisma.cat/packs/dificultats-lectoescriptura-comprensio-enfocament-practic",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/dificultats-lectoescriptura-comprensio-enfocament-practic.jpg",
+  "description": "En un món cada cop més dependent de la lectura i l'escriptura, és essencial que tots els estudiants tinguin les habilitats necessàries per aprendre. Aquests dos cursos estan dissenyats per proporcionar a mestres, educadors i professionals de l'ensenyament les eines i estratègies per identificar i abordar les dificultats que poden presentar els alumnes en aquestes àrees clau. A través d’un enfocament integral explorarem les causes d’aquestes dificultats, així com tècniques pràctiques i recursos per millorar la lectoescriptura i la comprensió lectora. El curs Dificultats Específiques de la Lectoescriptura tracta els processos de baix nivell de la lectura i escriptura i les dificultats associades com la dislèxia i la disgrafia. El curs Dificultats en la Comprensió Lectora i l'Expressió Escrita aborda els processos d’alt nivell relacionats amb la construcció de significats, les inferències, la regulació lectora i la producció de textos escrits.",
+  "about": [
+    "Lectoescriptura",
+    "Comprensió lectora",
+    "Expressió escrita",
+    "Dificultats d'aprenentatge",
+    "Dislèxia",
+    "Disgrafia",
+    "Intervenció educativa",
+    "Processos cognitius de la lectura",
+    "Avaluació psicopedagògica",
+    "Estratègies pedagògiques"
+  ],
+  "teaches": [
+    "Identificar dificultats específiques de lectoescriptura",
+    "Detectar alteracions en els processos de lectura i escriptura",
+    "Aplicar estratègies d'intervenció educativa",
+    "Avaluar dificultats de comprensió lectora",
+    "Millorar els processos d'expressió escrita",
+    "Aplicar tècniques de suport a l'alumnat amb dislèxia",
+    "Aplicar tècniques de suport a l'alumnat amb disgrafia",
+    "Dissenyar activitats per reforçar la comprensió lectora",
+    "Utilitzar recursos pràctics per a la intervenció educativa",
+    "Comprendre els processos cognitius implicats en la lectura"
+  ],
+  "educationalLevel": ["Infantil", "Primària", "Secundària"],
+  "learningResourceType": ["Pack de cursos", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": "teacher"
+  },
+  "courseWorkload": "PT200H",
+  "hasCourseInstance": [
+    {
+      "@type": "CourseInstance",
+      "courseMode": "Online",
+      "timeRequired": "PT100H",
+      "name": "Dificultats en la Comprensió Lectora i l'Expressió Escrita",
+      "url": "https://www.prisma.cat/cursos/dificultats-comprensio-lectora-expressio-escrita",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/dificultats-comprensio-lectora-expressio-escrita.jpg",
+      "description": "Curs per analitzar els processos de comprensió i expressió escrita, identificar dificultats i oferir estratègies d'intervenció educativa per a l'alumnat de Primària i Secundària.",
+      "video": {
+        "@type": "VideoObject",
+        "name": "Dificultats en la Comprensió Lectora i l'Expressió Escrita",
+        "description": "Presentació del curs sobre comprensió lectora i expressió escrita, amb eines i recursos per a docents d'Educació Primària i Secundària.",
+        "thumbnailUrl": "https://www.prisma.cat/img/cursos/dificultats-comprensio-lectora-expressio-escrita.jpg",
+        "embedUrl": "https://www.youtube.com/embed/fOE8OJnozC0",
+        "contentUrl": "https://www.youtube.com/watch?v=fOE8OJnozC0",
+        "uploadDate": "2020-02-17T08:00:00+08:00"
+      }
+    },
+    {
+      "@type": "CourseInstance",
+      "courseMode": "Online",
+      "timeRequired": "PT100H",
+      "name": "Dificultats Específiques de la Lectoescriptura",
+      "url": "https://www.prisma.cat/cursos/dificultats-especifiques-lectoescriptura",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/dificultats-especifiques-lectoescriptura.jpg",
+      "description": "Aprèn a identificar i intervenir en les dificultats específiques de lectoescriptura.",
+      "video": {
+        "@type": "VideoObject",
+        "name": "Presentació del curs Dificultats Específiques de la Lectoescriptura",
+        "description": "Presentació del curs sobre detecció i intervenció en dificultats de lectoescriptura.",
+        "thumbnailUrl": "https://www.prisma.cat/img/covers/dificultats-especifiques-lectoescriptura.jpg",
+        "embedUrl": "https://www.youtube.com/embed/WxDTGOYDMDo",
+        "contentUrl": "https://www.youtube.com/watch?v=WxDTGOYDMDo",
+        "uploadDate": "2020-02-17T08:00:00+08:00"
+      }
+    }
+  ],
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/packs/dificultats-lectoescriptura-comprensio-enfocament-practic",
+    "priceCurrency": "EUR",
+    "price": "300",
+    "priceSpecification": {
+      "@type": "PriceSpecification",
+      "price": "400",
+      "priceCurrency": "EUR"
+    },
+    "availability": "https://schema.org/InStock",
+    "discount": "25%"
+  }
+}
