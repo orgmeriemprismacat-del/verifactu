@@ -1,0 +1,538 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/../PrismaWebLayout.php';
+
+/**
+ * Single, read-only summary model + renderer for WEB-DEV courses, CDD and packs.
+ * Legacy production remains on Curs::crearTastet / Pack::crearTastet.
+ * No price/discount/registration assertions without the transactional authority.
+ */
+final class PublicPrismaSummary
+{
+    public static function assertAllowed(): void
+    {
+        if (getenv('SIF_ENV') !== 'development'
+            || strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) !== 'web-dev.prisma.cat'
+            || getenv('WEB_CATALOG_READ_ONLY_ENABLED') !== '1') {
+            throw new RuntimeException('WEB_SUMMARY_NOT_READY', 503);
+        }
+    }
+
+    public static function request(): array
+    {
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
+            throw new RuntimeException('METHOD_NOT_ALLOWED', 405);
+        }
+        self::assertAllowed();
+        $code = $_GET['codi'] ?? null;
+        $type = $_GET['tipus'] ?? '0';
+        $scope = $_GET['scope'] ?? 'catalog';
+        if (!is_string($code) || !is_string($type) || !is_string($scope)
+            || !in_array($type, ['0', '1'], true)
+            || !in_array($scope, ['catalog', 'cdd'], true)
+            || preg_match('/^[a-zA-Z0-9_-]{1,32}$/D', $code) !== 1
+            || ($type === '1' && preg_match('/^[1-9][0-9]{0,9}$/D', $code) !== 1)
+            || ($scope === 'cdd' && $type !== '0')) {
+            throw new RuntimeException('WEB_SUMMARY_INVALID_REQUEST', 400);
+        }
+        $allowed = ['codi', 'tipus', 'scope', 'dispositiu'];
+        foreach (array_keys($_GET) as $parameter) {
+            if (!in_array($parameter, $allowed, true)) {
+                throw new RuntimeException('WEB_SUMMARY_INVALID_REQUEST', 400);
+            }
+        }
+        return [$type === '1' ? 'pack' : 'course', $code, $scope];
+    }
+
+    public static function respondHtml(): never
+    {
+        self::headers('text/html');
+        try {
+            [$kind, $code, $scope] = self::request();
+            $model = self::load($kind, $code, $scope);
+            echo self::renderHtml($model, $code);
+        } catch (Throwable $error) {
+            self::fail($error);
+        }
+        exit;
+    }
+
+    /** Compatibility for cached CDD JS: same model, never a second CDD query. */
+    public static function respondLegacyJson(): never
+    {
+        self::headers('application/json');
+        try {
+            self::assertAllowed();
+            if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
+                throw new RuntimeException('METHOD_NOT_ALLOWED', 405);
+            }
+            $code = $_GET['codi'] ?? null;
+            if (!is_string($code) || preg_match('/^[a-zA-Z0-9_-]{1,32}$/D', $code) !== 1
+                || count($_GET) !== 1) {
+                throw new RuntimeException('WEB_SUMMARY_INVALID_REQUEST', 400);
+            }
+            $model = self::load('course', $code, 'cdd');
+            echo json_encode([
+                'title' => $model['title'],
+                'description' => trim(strip_tags($model['descriptionHtml'])),
+                'videoId' => $model['videoId'],
+            ], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
+        } catch (Throwable $error) {
+            self::fail($error, true);
+        }
+        exit;
+    }
+
+    private static function headers(string $contentType): void
+    {
+        header('Content-Type: ' . $contentType . '; charset=UTF-8');
+        header('Cache-Control: private, no-store, max-age=0');
+        header('X-Content-Type-Options: nosniff');
+        header('X-Robots-Tag: noindex, nofollow, noarchive');
+        header('Referrer-Policy: no-referrer');
+    }
+
+    private static function fail(Throwable $e, bool $json = false): never
+    {
+        $status = in_array($e->getCode(), [400, 404, 405, 503], true)
+            ? $e->getCode() : 503;
+        error_log('WEB_SUMMARY_READ_FAILED: ' . get_class($e) . ' ' . $status);
+        http_response_code($status);
+        if ($status === 405) header('Allow: GET');
+        $message = $status === 503 ? 'WEB_SUMMARY_UNAVAILABLE' : $e->getMessage();
+        if ($json) {
+            echo json_encode(['error' => $message], JSON_THROW_ON_ERROR);
+        } else {
+            echo '<p role="alert">' . self::escape($message) . '</p>';
+        }
+        exit;
+    }
+
+    public static function load(string $kind, string $code, string $scope = 'catalog'): array
+    {
+        if (!in_array($kind, ['course', 'pack'], true)
+            || !in_array($scope, ['catalog', 'cdd'], true)
+            || ($kind === 'pack' && $scope === 'cdd')) {
+            throw new InvalidArgumentException('WEB_SUMMARY_KIND_INVALID');
+        }
+        require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
+        $db = new ConnexioBBDDSTMT();
+        $db->connectarBD();
+        try {
+            return $kind === 'course'
+                ? self::readCourse($db, $code, $scope)
+                : self::readPack($db, $code);
+        } finally {
+            $db->desconectarBD();
+        }
+    }
+
+    private static function years(): array
+    {
+        $now = new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid'));
+        $y = (int) $now->format('Y');
+        if ((int) $now->format('n') < 6) $y--;
+        return [$y . '/' . ($y + 1), ($y - 1) . '/' . $y];
+    }
+
+    /** Only publicly listed courses, never a record selected by code alone. */
+    private static function readCourse(ConnexioBBDDSTMT $db, string $code, string $scope): array
+    {
+        [$current, $previous] = self::years();
+        $filter = "EXISTS (SELECT 1 FROM curs c WHERE c.CURS=i.CODI_CURS AND c.PUBLIC=1 " .
+            "AND c.ESTAT='1'" .
+            ($scope === 'cdd' ? " AND c.CDD<>0 AND c.CURS_ESCOLAR IN (?,?)" : "") . ")";
+        $stmt = $db->prepare(
+            "SELECT i.ID, i.TITOL, COALESCE(i.SHORT_DESC,''), i.ID_VIDEO, a.URL," .
+            " COALESCE(NULLIF(imgLarge.URL,''), imgProfile.URL, '')," .
+            " COALESCE(NULLIF(imgLarge.ALT,''), imgProfile.ALT, '') " .
+            "FROM informacio i INNER JOIN amigable a ON a.ID=i.ID_AMIGABLE " .
+            "LEFT JOIN imatges imgLarge ON imgLarge.ID=i.ID_IMG_LARGE " .
+            "LEFT JOIN imatges imgProfile ON imgProfile.ID=i.ID_IMG_PERFIL " .
+            "WHERE i.CODI_CURS=? AND i.ESTAT=1 AND " . $filter . " LIMIT 2"
+        );
+        if (!$stmt) throw new RuntimeException('WEB_SUMMARY_QUERY_UNAVAILABLE');
+        try {
+            if ($scope === 'cdd') $stmt->bind_param('sss', $code, $current, $previous);
+            else $stmt->bind_param('s', $code);
+            $stmt->execute();
+            $stmt->store_result();
+            if ($stmt->num_rows !== 1) throw new RuntimeException('WEB_SUMMARY_NOT_FOUND', 404);
+            $stmt->bind_result($infoId, $title, $desc, $videoId, $url, $image, $alt);
+            if (!$stmt->fetch()) throw new RuntimeException('WEB_SUMMARY_NOT_FOUND', 404);
+        } finally {
+            $stmt->close();
+        }
+        $url = self::localLink((string) $url, 'course');
+        if ($url === null) throw new RuntimeException('WEB_SUMMARY_LINK_UNAVAILABLE', 404);
+        $model = self::emptyModel('course', (string) $title, (string) $desc, $url,
+            (string) $image, (string) $alt);
+        $model['code'] = $code;
+        $model['videoId'] = self::readVideo($db, $videoId);
+        $metrics = "SELECT MIN(c.HORES), MAX(c.HORES), MIN(c.CDD), MAX(c.CDD) FROM curs c " .
+            "WHERE c.CURS=? AND c.PUBLIC=1 AND c.ESTAT='1'" .
+            ($scope === 'cdd' ? " AND c.CDD<>0 AND c.CURS_ESCOLAR IN (?,?)" : "");
+        $stmt = $db->prepare($metrics);
+        if (!$stmt) throw new RuntimeException('WEB_SUMMARY_METRICS_UNAVAILABLE');
+        try {
+            if ($scope === 'cdd') $stmt->bind_param('sss', $code, $current, $previous);
+            else $stmt->bind_param('s', $code);
+            $stmt->execute();
+            $stmt->bind_result($hoursMin, $hoursMax, $cddMin, $cddMax);
+            if ($stmt->fetch()) {
+                $model['hours'] = self::duration($hoursMin, $hoursMax);
+                if ($cddMin !== null && (string) $cddMin === (string) $cddMax
+                    && (int) $cddMin > 0) {
+                    $model['cdd'] = self::optionalName($db,
+                        'SELECT NOM_CURT FROM acredit_cdd WHERE ID_CDD=? LIMIT 2',
+                        (string) $cddMin);
+                }
+            }
+        } finally {
+            $stmt->close();
+        }
+        $model['levels'] = self::readLevels($db, (int) $infoId);
+        $model['profiles'] = self::readProfiles($db, $code, $current, $previous);
+        return $model;
+    }
+
+    /** Packs use the same summary shape, but must have public constituent courses. */
+    private static function readPack(ConnexioBBDDSTMT $db, string $code): array
+    {
+        $stmt = $db->prepare(
+            "SELECT p.TITOL, COALESCE(p.SHORT_DESC,''), a.URL, " .
+            "COALESCE(im.URL,''), COALESCE(im.ALT,'') " .
+            "FROM info_pack p INNER JOIN amigable a ON a.ID=p.ID_URL " .
+            "LEFT JOIN imatges im ON im.ID=p.ID_IMG_LARGE " .
+            "WHERE p.ID_PACK=? AND p.ESTAT=1 AND EXISTS (" .
+            "SELECT 1 FROM packs k INNER JOIN curs c ON c.ID_CURS=k.ID_CURS " .
+            "WHERE k.ID_PACK=p.ID_PACK AND k.PUBLIC=1 AND c.PUBLIC=1 " .
+            "AND c.ESTAT!='0') LIMIT 2"
+        );
+        if (!$stmt) throw new RuntimeException('WEB_SUMMARY_PACK_QUERY_UNAVAILABLE');
+        try {
+            $stmt->bind_param('s', $code);
+            $stmt->execute();
+            $stmt->store_result();
+            if ($stmt->num_rows !== 1) throw new RuntimeException('WEB_SUMMARY_NOT_FOUND', 404);
+            $stmt->bind_result($title, $desc, $url, $image, $alt);
+            if (!$stmt->fetch()) throw new RuntimeException('WEB_SUMMARY_NOT_FOUND', 404);
+        } finally {
+            $stmt->close();
+        }
+        $url = self::localLink((string) $url, 'pack');
+        if ($url === null) throw new RuntimeException('WEB_SUMMARY_LINK_UNAVAILABLE', 404);
+        $model = self::emptyModel('pack', (string) $title, (string) $desc, $url,
+            (string) $image, (string) $alt);
+        $model['code'] = $code;
+        // The original pack has separate hours for each included course.
+        $stmt = $db->prepare(
+            "SELECT DISTINCT c.HORES FROM packs k INNER JOIN curs c " .
+            "ON c.ID_CURS=k.ID_CURS WHERE k.ID_PACK=? AND k.PUBLIC=1 AND " .
+            "c.PUBLIC=1 AND c.ESTAT!='0' ORDER BY c.HORES LIMIT 12"
+        );
+        if ($stmt) {
+            try {
+                $stmt->bind_param('s', $code);
+                $stmt->execute();
+                $stmt->bind_result($hours);
+                $parts = [];
+                while ($stmt->fetch()) {
+                    if (is_numeric($hours) && (float) $hours > 0 && (float) $hours <= 1000) {
+                        $parts[] = (string) (float) $hours . ' h';
+                    }
+                }
+                $model['hours'] = implode(' · ', $parts);
+            } finally {
+                $stmt->close();
+            }
+        }
+        return $model;
+    }
+
+    private static function emptyModel(
+        string $kind, string $title, string $rawDescription,
+        string $url, string $image, string $alt
+    ): array {
+        return [
+            'kind' => $kind,
+            'code' => '',
+            'title' => $title,
+            'descriptionHtml' => self::safeDescription($rawDescription),
+            'url' => $url,
+            'image' => self::localImage($image),
+            'alt' => $alt,
+            'videoId' => '',
+            'hours' => '',
+            'levels' => [],
+            'profiles' => [],
+            'cdd' => '',
+            // Price and enrollment require price/date/discount and PAY authority.
+            // Never synthesize them from a single legacy price column.
+        ];
+    }
+
+    private static function readVideo(ConnexioBBDDSTMT $db, mixed $id): string
+    {
+        if (!is_numeric($id) || (int) $id < 1) return '';
+        $stmt = null;
+        try {
+            $stmt = $db->prepare('SELECT CODI FROM videos WHERE ID=? LIMIT 2');
+            if (!$stmt) return '';
+            $id = (int) $id;
+            $stmt->bind_param('i', $id);
+            $stmt->execute();
+            $stmt->store_result();
+            if ($stmt->num_rows !== 1) return '';
+            $stmt->bind_result($code);
+            if (!$stmt->fetch()) return '';
+            return preg_match('/^[a-zA-Z0-9_-]{11}$/D', (string) $code) === 1
+                ? (string) $code : '';
+        } catch (Throwable $error) {
+            error_log('WEB_SUMMARY_VIDEO_UNAVAILABLE: ' . get_class($error));
+            return '';
+        } finally {
+            if ($stmt instanceof mysqli_stmt) $stmt->close();
+        }
+    }
+
+    /** Missing optional reference tables must not break a visible public course. */
+    private static function optionalName(ConnexioBBDDSTMT $db, string $sql, string $id): string
+    {
+        $stmt = null;
+        try {
+            $stmt = $db->prepare($sql);
+            if (!$stmt) return '';
+            $stmt->bind_param('s', $id);
+            $stmt->execute();
+            $stmt->store_result();
+            if ($stmt->num_rows !== 1) return '';
+            $stmt->bind_result($value);
+            if (!$stmt->fetch()) return '';
+            return strlen((string) $value) <= 180 ? trim((string) $value) : '';
+        } catch (Throwable $error) {
+            error_log('WEB_SUMMARY_OPTIONAL_NAME_UNAVAILABLE: ' . get_class($error));
+            return '';
+        } finally {
+            if ($stmt instanceof mysqli_stmt) $stmt->close();
+        }
+    }
+
+    private static function readLevels(ConnexioBBDDSTMT $db, int $infoId): array
+    {
+        $stmt = null;
+        try {
+            $stmt = $db->prepare('SELECT ID_NIVELL FROM filtres WHERE ID_INFO=? LIMIT 2');
+            if (!$stmt) return [];
+            $stmt->bind_param('i', $infoId);
+            $stmt->execute();
+            $stmt->store_result();
+            if ($stmt->num_rows !== 1) return [];
+            $stmt->bind_result($ids);
+            if (!$stmt->fetch()) return [];
+        } catch (Throwable $error) {
+            return [];
+        } finally {
+            if ($stmt instanceof mysqli_stmt) $stmt->close();
+        }
+        $ids = array_values(array_unique(array_filter(explode('|', (string) $ids),
+            static fn(string $id): bool => preg_match('/^[0-9]{1,8}$/D', $id) === 1)));
+        if (!$ids || count($ids) > 12) return [];
+        $levels = [];
+        foreach ($ids as $id) {
+            $name = self::optionalName($db,
+                'SELECT NOM FROM nivells WHERE ID=? LIMIT 2', $id);
+            if ($name !== '') $levels[] = $name;
+        }
+        return $levels;
+    }
+
+    private static function readProfiles(
+        ConnexioBBDDSTMT $db, string $code, string $current, string $previous
+    ): array {
+        $stmt = null;
+        $profiles = [];
+        try {
+            $stmt = $db->prepare(
+                "SELECT DISTINCT pl.NCURT FROM perfils p " .
+                "INNER JOIN perfils_list pl ON pl.ID=p.ID_PERFIL " .
+                "WHERE p.CODI=? AND p.CURS_ESCOLAR IN (?,?) LIMIT 13"
+            );
+            if (!$stmt) return [];
+            $stmt->bind_param('sss', $code, $current, $previous);
+            $stmt->execute();
+            $stmt->store_result();
+            if ($stmt->num_rows > 12) return [];
+            $stmt->bind_result($name);
+            while ($stmt->fetch()) {
+                if (trim((string) $name) !== '' && strlen((string) $name) <= 180) {
+                    $profiles[] = trim((string) $name);
+                }
+            }
+        } catch (Throwable $error) {
+            return [];
+        } finally {
+            if ($stmt instanceof mysqli_stmt) $stmt->close();
+        }
+        return $profiles;
+    }
+
+    private static function duration(mixed $min, mixed $max): string
+    {
+        if (!is_numeric($min) || !is_numeric($max)) return '';
+        $min = (float) $min;
+        $max = (float) $max;
+        if ($min <= 0 || $max < $min || $max > 1000) return '';
+        return ($min === $max ? (string) $min : $min . '–' . $max) . ' h';
+    }
+
+    public static function localImage(string $value): string
+    {
+        $value = trim($value);
+        $value = preg_replace('~^https?://(?:(?:www|web-dev|web-pre)\.)?prisma\.cat(?=/)~i',
+            '', $value, 1);
+        if (str_starts_with($value, 'img/') || str_starts_with($value, 'img_cursos/')) {
+            $value = '/' . $value;
+        }
+        return strlen($value) <= 350 && !str_contains($value, '..')
+            && preg_match('~^/(?:img|img_cursos)/[a-zA-Z0-9_./-]+\.(?:jpe?g|png|webp|gif|avif)$~iD',
+                $value) === 1 ? $value : '';
+    }
+
+    private static function localLink(string $value, string $kind): ?string
+    {
+        $value = trim($value);
+        $value = preg_replace('~^https?://(?:(?:www|web-dev|web-pre)\.)?prisma\.cat(?=/)~i',
+            '', $value, 1);
+        $prefix = $kind === 'pack' ? '/packs/' : '/cursos/';
+        return str_starts_with($value, $prefix)
+            && !str_contains($value, '..')
+            && preg_match('~^/[a-z0-9][a-z0-9/_-]{2,180}$~D', $value) === 1
+            ? $value : null;
+    }
+
+    /** Keep paragraphs, lists, headings and links instead of stripping every tag. */
+    public static function safeDescription(string $raw): string
+    {
+        if (strlen($raw) > 100000) throw new RuntimeException('WEB_SUMMARY_DESCRIPTION_TOO_LARGE');
+        if (!class_exists(DOMDocument::class)) {
+            // Fail safely if PHP DOM is not installed.
+            return '<p>' . nl2br(self::escape(strip_tags($raw))) . '</p>';
+        }
+        $dom = new DOMDocument('1.0', 'UTF-8');
+        $prior = libxml_use_internal_errors(true);
+        try {
+            $dom->loadHTML('<?xml encoding="UTF-8"?><div id="summary-fragment-root">' .
+                $raw . '</div>', LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($prior);
+        }
+        $root = $dom->getElementById('summary-fragment-root');
+        if (!$root) return '';
+        self::cleanDescriptionNode($root);
+        $out = '';
+        foreach ($root->childNodes as $node) $out .= $dom->saveHTML($node);
+        return $out;
+    }
+
+    private static function cleanDescriptionNode(DOMNode $parent): void
+    {
+        $allow = ['p', 'div', 'span', 'strong', 'em', 'b', 'i', 'small',
+            'br', 'ul', 'ol', 'li', 'h2', 'h3', 'h4', 'h5', 'a', 'blockquote'];
+        foreach (iterator_to_array($parent->childNodes) as $child) {
+            if (!$child instanceof DOMElement) {
+                if ($child instanceof DOMComment) $parent->removeChild($child);
+                continue;
+            }
+            $tag = strtolower($child->tagName);
+            if (!in_array($tag, $allow, true)) {
+                $parent->removeChild($child);
+                continue;
+            }
+            $href = $tag === 'a' ? (string) $child->getAttribute('href') : '';
+            foreach (iterator_to_array($child->attributes) as $attr) {
+                $child->removeAttribute($attr->name);
+            }
+            if ($tag === 'a') {
+                $href = trim($href);
+                if (preg_match('~^/(?!/)[a-zA-Z0-9/_#?&=.,+-]*$~D', $href) === 1
+                    && !str_contains($href, '..')) {
+                    $child->setAttribute('href', $href);
+                }
+            }
+            self::cleanDescriptionNode($child);
+        }
+    }
+
+    /** Pure, deterministic model -> one canonical modal markup for all contexts. */
+    public static function renderHtml(array $model, string $requestCode): string
+    {
+        if (!in_array($model['kind'] ?? null, ['course', 'pack'], true)
+            || preg_match('/^[a-zA-Z0-9_-]{1,32}$/D', $requestCode) !== 1) {
+            throw new RuntimeException('WEB_SUMMARY_MODEL_INVALID');
+        }
+        $kind = (string) $model['kind'];
+        $title = self::escape((string) ($model['title'] ?? ''));
+        $url = self::localLink((string) ($model['url'] ?? ''), $kind);
+        if ($url === null || trim($title) === '') {
+            throw new RuntimeException('WEB_SUMMARY_MODEL_INVALID');
+        }
+        $id = self::escape($requestCode);
+        $poster = self::localImage((string) ($model['image'] ?? ''));
+        $youtube = preg_match('/^[a-zA-Z0-9_-]{11}$/D',
+            (string) ($model['videoId'] ?? '')) === 1
+            ? (string) $model['videoId'] : '';
+        $html = '<div class="veure-tastet prisma-summary-modal modal fade" id="veure_tastet_' .
+            $id . '" data-summary-kind="' . $kind . '" tabindex="-1" role="dialog" ' .
+            'aria-modal="true" aria-labelledby="summary-heading-' . $id . '">' .
+            '<div class="modal-dialog modal-dialog-centered" role="document">' .
+            '<div class="modal-content border-0"><div class="modal-body">' .
+            '<button type="button" class="modal-close border-0 position-absolute" ' .
+            'data-dismiss="modal" aria-label="Tanca el resum">&times;</button>' .
+            '<div class="summary-media">';
+        if ($poster !== '') {
+            $html .= '<img class="summary-poster w-100" src="' . self::escape($poster) .
+                '" alt="' . self::escape((string) ($model['alt'] ?: 'Imatge del curs')) . '">';
+        }
+        if ($youtube !== '') {
+            $html .= '<button type="button" class="summary-play" data-summary-video="' .
+                self::escape($youtube) . '" aria-label="Reprodueix el vídeo del curs">' .
+                '<i class="fas fa-play" aria-hidden="true"></i>' .
+                '<span>Reprodueix el vídeo</span></button>';
+        }
+        $html .= '</div><div class="d-flex flex-column flex-md-row">' .
+            '<div class="col-12 col-md-8 summary-primary">' .
+            '<div class="modal-titol-curs border-0 font-weight-bold" id="summary-heading-' .
+            $id . '">';
+        $html .= '<span class="summary-label">' . ($kind === 'pack' ? 'PACK' : 'CURS') . '</span>';
+        if ((string) ($model['cdd'] ?? '') !== '') {
+            $html .= '<span class="summary-label summary-label-cdd">CDD ' .
+                self::escape((string) $model['cdd']) . '</span>';
+        }
+        $html .= $title . '</div><div class="modal-descripcio-curta summary-description">' .
+            (string) ($model['descriptionHtml'] ?? '') . '</div></div>' .
+            '<div class="col-12 col-md-4 summary-aside border-left">' .
+            '<a class="summary-course-link" href="' . self::escape($url) . '">' .
+            ($kind === 'pack' ? 'Informació del pack' : 'Informació del curs') . '</a>';
+        $details = [
+            ['far fa-clock', 'Durada', (string) ($model['hours'] ?? '')],
+            ['fas fa-signal', 'Nivells', implode(' | ', $model['levels'] ?? [])],
+            ['fas fa-tag', 'Perfils', implode(' | ', $model['profiles'] ?? [])],
+        ];
+        $html .= '<ul class="summary-facts">';
+        foreach ($details as [$icon, $label, $value]) {
+            if ($value === '') continue;
+            $html .= '<li><i class="' . $icon . '" aria-hidden="true"></i>' .
+                '<span class="summary-fact-label">' . $label . '</span>' .
+                '<span class="summary-fact-value">' . self::escape($value) . '</span></li>';
+        }
+        return $html . '</ul></div></div></div></div></div></div>';
+    }
+
+    private static function escape(string $raw): string
+    {
+        return htmlspecialchars($raw, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
+}
