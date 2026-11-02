@@ -1,0 +1,46 @@
+# WEB-DEV /contacte — correcció de paritat visual original
+
+**Data:** 02/11/2026  
+**Estat:** implementat en branca i comprovació estàtica; pendent PHP, HTTP, MySQL i navegador reals.  
+**Motiu:** després de la recuperació inicial #1446 i del CSP de Font Awesome #1448, la responsable comunica que la pàgina conté elements, textos i icones diferents dels originals i l'avís visible de proves no era acceptable.
+
+## Fonts originals de veritat
+
+- `codi-drive/web-actual/Contacte.php`: `mostrarIcones()`, `mostrarFormulari()`, `mostrarInput()`, modals i horaris.
+- `codi-drive/web-actual/pagina_contacte.php`, `ajax/mostrar_contacte.php` i `css1619773569/contacte.min.css`.
+- `web/public/ajax/mostrar_header_2.php` i `web/public/ajax/mostrar_footer_2.php`: navegació i peu reals.
+- Decisió vigent `DEC-WEB-CAPCALERA-COMPARTIDA-2026-11-02-01`: totes les pàgines usen `PublicPrismaShell` i no fabriquen capçaleres particulars.
+
+## Paritat restablerta
+
+- Text introductori original exacte: «Si tens qualsevol pregunta sobre els cursos o serveis de PrisMa, no dubtis a visitar-nos o a contactar amb nosaltres per telèfon o mitjançant el nostre formulari.»
+- Tres columnes originals «Horari / Telèfons / WhatsApp» i icones `fas fa-user-clock`, `fa fa-phone` girada 90°, `fab fa-whatsapp` amb mida i separació originals.
+- El mòbil a WhatsApp torna a mostrar el **número**, no la paraula «WhatsApp» com a text de l'enllaç. En escriptori, «Fix: ... / Mòbil: ...»; en mòbil els enllaços `tel:+34`.
+- Horari d'estiu només juny–setembre; avisos opcionals `festius_text`/`festius_dates` si les taules existeixen, sense bloquejar la pàgina si encara no estan migrades.
+- Formulari «Deixa'ns la teva consulta» amb camps Nom, Adreça electrònica, Telèfon i Missatge, el format visual i classes originals, etiquetes flotants, icones, errors i modals.
+- Eliminats el bloc afegit d'adreça/correu, el text introductori alterat, l'avís «L’enviament del formulari està pendent d’activació en aquest entorn de proves.», el paràgraf de privacitat redactat de nou i el menú/peu específics inventats.
+- El CSS original es conserva bit a bit. `contacte-recovery.css` ara és només una capa mínima d'ajust de les icones/telèfon, no un redisseny.
+- El header/peu són els compartits `PublicPrismaShell` amb les fonts locals del WEB i l'actual Font Awesome (CSS local, fonts externes originals); no s'ha canviat la política acordada.
+
+## Seguretat i paritat funcional: límit explícit
+
+L'antic `mostrarContacte.min.js` enviava dades personals a `ajax/enviarConsulta.php` per **GET** a `www.prisma.cat`; això **no** es reobre. La nova pàgina manté POST del mateix origen, CSRF/honeypot/validacions i el transport de correu DEV condicionat. Visualment el botó és l'original però continua `disabled` si `WEB_CONTACT_FORM_ENABLED` no està autoritzat, sense afegir cap avís al cos de la pàgina. No confondre paritat visual amb enviament validat.
+
+El nou `web/public/js1619773569/contacte-form.js` només tracta els camps i modals de contacte. El menú, les galetes, el butlletí i el peu es gestionen pel **mateix** `public-prisma-shell.js` existent, no per una segona implementació.
+
+## Fitxers i còpia selectiva a WEB-DEV
+
+- Substituir `web/app/inc/PublicContactPage.php` → `htdocs/app/inc/PublicContactPage.php`.
+- Substituir `web/public/css1619773569/contacte-recovery.css` → `htdocs/public/css1619773569/contacte-recovery.css`.
+- Afegir `web/public/js1619773569/contacte-form.js` → `htdocs/public/js1619773569/contacte-form.js`.
+- Comprovar dependències preexistents de `main`: `htdocs/app/inc/PublicPrismaShell.php`, `htdocs/public/js1619773569/public-prisma-shell.js`, `htdocs/public/ajax/mostrar_header_2.php`, `htdocs/public/ajax/mostrar_footer_2.php`, CSS original i Font Awesome. No cal substituir-les si ja són actuals.
+- `sif/config/pay-domain-deployment.json` només és el manifest de build/FTP, no un fitxer de runtime a `htdocs/`.
+
+## Evidència i proves pendents
+
+- **Comprovació estàtica PASS** amb blobs de fonts reals GitHub de branca i assercions originals/manifest/orígens Font Awesome. Parse JS `contacte-form.js` PASS a l'entorn V8.
+- **No executat encara:** `php -l web/app/inc/PublicContactPage.php`, `php web/tests/public_contact_page_test.php`, `node web/tests/public_contact_recovery_static_no_db.cjs` amb checkout complet, tests HTTP/DB de `web_dev`, navegadors desktop/mòbil i SMTP.
+- Abans de desplegar, provar que `PublicPrismaShell` és al servidor amb la mateixa versió de `main`, que `/ajax/mostrar_footer_2.php` retorna fragment vàlid i que els recursos retornen HTTP 200; `festius_*` poden no estar migrats.
+- Cap FTP, BD, SMTP real, flags, PRE/PROD o PAY/SIF afectats per aquest canvi.
+
+**Cal confirmar amb navegador abans de considerar tancada la paritat visual i el formulari.**
