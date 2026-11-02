@@ -54,3 +54,28 @@ La responsable confirma que `WEB_CONTACT_FORM_ENABLED=1` i `WEB_DEV_SMTP_MODE=mo
 **Correcció:** `Referrer-Policy: same-origin` només a la ruta `/contacte`. Això permet un `Origin` correcte en POST local, sense revelar `Referer` a altres dominis; `HTTP_ORIGIN`, `Sec-Fetch-Site`, `form-action 'self'`, CSRF de sessió, `SameSite=Strict`, honeypot, validació i modes `mock/sink/redirect` es mantenen exactament igual.
 
 **Prova de regressió:** `web/tests/public_contact_recovery_static_no_db.cjs` comprova la política de referència i la conservació de la validació estricta. Pendent E2E HTTP/Chrome. No es modifiquen flags ni credencials. En mode `mock`, l'enviament correcte no fa cap SMTP real.
+
+## Actualització AJAX POST sense recàrrega — 02/11/2026
+
+**Decisió autoritzada:** [DEC-WEB-CONTACTE-AJAX-POST-2026-11-02-01](../../00-control/01-governanca/DEC-WEB-CONTACTE-AJAX-POST-2026-11-02-01.md). La responsable confirma que el formulari original enviava per AJAX i mostrava un modal sense reobrir la pàgina. La primera restauració amb POST/303/GET era funcional com a alternativa, però no reproduïa la UX.
+
+**Nou flux en navegador amb JS:** l'event `submit` es cancel·la amb `preventDefault`; `fetch('/contacte', {method:'POST', credentials:'same-origin', headers:{Accept:'application/json', X-Requested-With:'XMLHttpRequest'}, body:URLSearchParams(FormData)})`. La resposta JSON es mostra als modals originals; no hi ha GET ni redirect associat a l'enviament. El formulari manté els valors si hi ha error, neteja els camps quan el POST té èxit, renova el CSRF des de la resposta i bloqueja dobles enviaments. En mode `mock` indica explícitament que **no s'ha enviat cap correu**.
+
+**Fallback sense JS:** POST tradicional, rotació CSRF i missatge flash, redirecció 303 a GET i modal després de tornar a mostrar HTML. Les dues vies fan servir la mateixa validació servidor i el mateix `PublicContactSubmission::dispatch()`, sense activar `ajax/enviarConsulta.php` ni dades personals a l'URL.
+
+**Proves disponibles al checkout complet:**
+
+```bash
+php -l web/app/inc/PublicContactPage.php
+php web/tests/public_contact_page_test.php
+node web/tests/public_contact_ajax_post_no_db.cjs
+node web/tests/public_contact_ajax_dom_no_db.cjs
+node web/tests/public_contact_recovery_static_no_db.cjs
+node web/tests/public_contact_gate_test.cjs
+```
+
+**Desplegament WEB-DEV, únicament dos fitxers de runtime:**
+- `web/app/inc/PublicContactPage.php` → `htdocs/app/inc/PublicContactPage.php` (substituir).
+- `web/public/js1619773569/contacte-form.js` → `htdocs/public/js1619773569/contacte-form.js` (substituir).
+
+La ruta CSS, les icones i els fitxers compartits no canvien. La URL de JS es versiona com `?ver=20261102ajax1` per invalidar la memòria cau. **Cap FTP, SMTP, SQL o activació de flags** derivada de la fusió. Acceptació HTTP/Chrome i tests PHP nadius pendents.
