@@ -49,7 +49,7 @@ checkContact(str_contains($html, '/css1619773569/contacte.min.css'), 'original C
 checkContact(str_contains($html, 'contacte-recovery.css?ver=20261102c'),
     'updated mobile icon CSS is cache-busted');
 checkContact(str_contains($html, '/js1619773569/contacte-form.js'), 'dedicated safe form interaction');
-checkContact(str_contains($html, '/js1619773569/contacte-form.js?ver=20261102errors1'),
+checkContact(str_contains($html, '/js1619773569/contacte-form.js?ver=20261102close1'),
     'original field validation frontend version invalidates old JS cache');
 $ajaxMethod = new ReflectionMethod(PublicContactPage::class, 'expectsAjax');
 $originalServer = $_SERVER;
