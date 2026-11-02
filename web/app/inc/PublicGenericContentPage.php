@@ -95,7 +95,7 @@ final class PublicGenericContentPage
         $html = '<!doctype html><html lang="ca"><head><meta charset="utf-8">' .
             '<meta name="viewport" content="width=device-width, initial-scale=1">' .
             '<meta name="robots" content="noindex,nofollow,noarchive">' .
-            '<title>' . $title . ' · PrisMa</title>' .
+            '<title>' . $title . '</title>' .
             '<link rel="stylesheet" href="/css1619773569/estructura.min.css">' .
             '<link rel="stylesheet" href="/css1619773569/pagina.min.css">' .
             '<link rel="stylesheet" href="' . $extraCss . '">' .
@@ -105,7 +105,7 @@ final class PublicGenericContentPage
             '<a href="/qui-som">Qui som</a> · ' .
             '<a href="/preguntes-frequents">Preguntes freqüents</a></nav></header>' .
             '<main id="pagina" class="prisma-container">' .
-            '<section class="container">' . $pageBody . '</section></main>' .
+            $pageBody . '</main>' .
             '<footer><p>PrisMa · <a href="/avis-legal">Avís legal</a> · ' .
             '<a href="/politica-privacitat">Privacitat</a> · ' .
             '<a href="/cookies">Cookies</a></p></footer></body></html>';
