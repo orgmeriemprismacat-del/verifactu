@@ -63,7 +63,14 @@ try {
 
    echo $mostrar;
 }
-catch(Exception $e) {
+catch(Throwable $e) {
+   // DEV-only diagnostics for the original failure; never expose SQL details
+   // or a PHP stack trace in the public AJAX response.
+   if (getenv('SIF_ENV') === 'development') {
+      $message = preg_replace('/[\\x00-\\x1F\\x7F]+/', ' ', $e->getMessage());
+      error_log('WEB_COURSE_RENDER_FAILED ' . get_class($e)
+         . ' code=' . (int) $e->getCode() . ' detail=' . substr((string) $message, 0, 256));
+   }
    if ($e->getCode()==404)
       echo mostrarPagina404();
    else if ($e->getCode()==710)
