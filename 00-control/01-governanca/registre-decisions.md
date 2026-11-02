@@ -1,3 +1,9 @@
+## 2026-11-02 · DEC-UC020B-CATALEG-UNIFICAT-CUSTODIA-2026-11-02-01 — Catàleg de tarifes i custòdia documental sense falses confirmacions
+
+**ACORDADA expressament:** s'unifica la font comercial dels descomptes documentals 5–8 en les tarifes vigents de WEB, sense catàlegs duplicats obligatoris; la via DEV provisional no sol·licita fitxers que no pot custodiar i informa que l'expedient i el justificant continuen pendents. Identitat WEB→SIF específica, amb HMAC i allowlist SIF explícits. La matrícula amb IDPAG, revisió manual, denegació AP/ordinària sense reacceptació i retenció de tres mesos segueixen les decisions anteriors. **Aquesta integració de codi no activa els flags, permisos o pagaments i no resol encara el pont segur d'ingrés UC116.**
+
+[Decisió i límits](DEC-UC020B-CATALEG-UNIFICAT-CUSTODIA-2026-11-02-01.md) · [Dossier tècnic i proves](../../documentacio/04-casos-us/UC-020b/67-cataleg-unificat-i-estat-custodia-2026-11-02.md).
+
 ## 2026-11-02 · DEC-WEB-PERFILS-ORIGINAL-MAIN-2026-11-02-01 — Integració selectiva de perfils professionals a main
 
 **ACORDADA expressament:** la responsable demana integrar a `main` la recuperació del disseny original de `/perfils-professionals`. La #1461 depèn de #1445 encara DRAFT; s'aplica només el delta específic de perfils i la consulta pendent necessària, sense integrar la resta de #1445. Es preserven el CMS, CSS, targetes i tastet genèric i el gate DEV. Les proves PHP/MySQL/HTTP/FTP continuen separades.
