@@ -445,7 +445,7 @@ final class PublicProfilesOriginalLayout
             $title = $row['title'];
             if ($year !== $lastYear) {
                 if ($lastYear !== null) $html .= '</section>';
-                $html .= '<section class="perfil-curs-escolar"><h2>Cursos de l’any escolar ' .
+                $html .= '<section class="perfil-curs-escolar"><h2>Cursos de l&#39;any escolar ' .
                     self::esc($year) . ' que compten per acreditar perfil</h2>';
                 $lastYear = $year;
                 $lastProfile = null;
