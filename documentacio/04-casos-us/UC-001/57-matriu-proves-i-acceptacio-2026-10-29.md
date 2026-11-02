@@ -47,6 +47,12 @@
 
 Els tests `InvoiceIssueSignedHttpTest` i `InvoiceIssueContentionTest` són exercicis amb **MySQL sintètic local / PHP loopback** segons el seu codi. Que existeixin no demostra que s'hagin executat al HEAD actual; no inventar PASS ni totals d'asserts.
 
+### Reconciliació posterior: inventari exacte i accés al servidor (02/11)
+
+Els resultats d'aquesta matriu són un **pla**, no execució. Per evitar interpretacions errònies, els controls s'han ampliat amb [65 — inventari de 89 mètodes `test*` en 11 fitxers](65-inventari-tests-exacts-i-buits-de-cobertura-2026-11-02.md), que distingeix test de lectura de font, HTTP loopback, MySQL sintètic i readback en PRE. L'operador de PrisMa sense SSH té el [64 — protocol de validació sense exposar CLI per HTTP](64-protocol-acceptacio-sense-ssh-i-evidencies-2026-11-02.md).
+
+**Alerta operativa:** el runner `--mysql` crida `TestDatabase::fresh()`, que pot executar migracions/seed i truncar dades d'un esquema **sintètic** `sif_test*` local: **no executar a DEV/PRE/PROD**. Els verificadors `preflight-invoice-issue.php` i `verify-invoice-issue-preproduction.php UUID_FACTURA` són **només CLI**, el segon limita entorns a TEST/PRE i necessita `proc_open` per al subprocess preflight. **La sintaxi i renderització dels 9 Mermaid es va verificar de debò**, segons [63](63-evidencia-render-mermaid-2026-11-02.md), però no tanca cap gate funcional.
+
 ## 3. Gates de publicació
 
 | Gate | Requisit | Resultat d'aquesta auditoria |
