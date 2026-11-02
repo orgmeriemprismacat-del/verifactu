@@ -1,0 +1,67 @@
+# UC-001 · Matriu de tancament documental i de validació — estat de treball
+
+**Data de contrast:** 02/11/2026. **Codi consultat:** `main@dd9fb575890413e0dae155faa0a2c60c76aef890`. **PR documental:** [#1414](https://github.com/orgmeriemprismacat-del/verifactu/pull/1414) (DRAFT, no integrada en aquesta consulta), iniciada sobre `main@6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7`. **Objectiu:** distingir inequívocament els blocs que es poden tancar per *revisió documental* dels que exigeixen **evidència executable, aprovació fiscal o desplegament real**. Aquest és l'índex de tancament de la passada documental, no un GO funcional.
+
+## 1. Jerarquia de fonts i decisions abans d'acceptar la PR
+
+1. [AGENTS.md](../../../AGENTS.md), [registre de decisions](../../../00-control/01-governanca/registre-decisions.md) i [protocol DEC-GOV-2026-10-11-01](../../../00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md) governen el control documental; els estats de desenvolupament, prova, verificació i desplegament són diferents.
+2. Decisions expressament aprovades i versionades: [DEC-UC001-FACTREL-COMPARTIDA-2026-10-18-02](../../../00-control/01-governanca/DEC-UC001-FACTREL-COMPARTIDA-2026-10-18-02.md), [DEC-FRAC-2026-10-11-01..06](../../../00-control/01-governanca/DECISIONS-FRACCIONAMENT-2026-10-11.md), [DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01](../../../00-control/01-governanca/DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01.md) i [DEC-WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30-01](../../../00-control/01-governanca/DEC-WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30-01.md).
+3. [`main` vigent](https://github.com/orgmeriemprismacat-del/verifactu/tree/main), no una PR pendent, determina el **codi integrat**. [62](62-revalidacio-main-2026-11-02.md) compara les fonts de UC-001 entre baselines i registra les decisions de topologia. L'informe inicial [51](51-auditoria-documental-main-2026-10-29.md) conserva la foto estricta anterior a la PR: **2/10** blocs de documentació completa al tall inicial, **no** un percentatge actualitzat de la branca.
+4. Declaració responsable, versió SIF, model AEAT, fiscalitat de productes i mode VERI*FACTU/NO VERI*FACTU són autoritat **global i jurídica**, no decisions que s'inventin en aquest dossier. [Índex de compliment](../../00-governanca-documental/02-compliment-fiscal.md).
+
+## 2. Recompte de blocs documentals — correspondència completa, sense percentatges enganyosos
+
+La regla inicial de [51, apartat 4](51-auditoria-documental-main-2026-10-29.md) defineix **deu blocs**. En aquesta branca tots tenen font/punt de seguiment; però una font escrita no és prova executada. Els estats següents són d'aquest **paquet documental PR #1414**, no de `main` ni de l'host.
+
+| Bloc de 51 | Documents / font contrastada | Estat de l'artefacte a la PR | Què falta per declarar-lo tancat o validat |
+|---|---|---|---|
+| 1. Governança/decisions | `AGENTS.md`, decisions aprovades, [51](51-auditoria-documental-main-2026-10-29.md), aquest 66 | **LOCALITZAT / DECISIONS VIGENTS** | Revisar que qualsevol nou canvi de criteri quedi aprovat; no hi ha decisió fiscal nova en aquesta PR |
+| 2. Model central | `issue.php`, `InvoiceService`, `InvoiceRepository`, [53](53-fitxa-funcional-vigent-2026-10-29.md), [58](58-arquitectura-tecnica-i-operacio-2026-10-29.md) | **DESCRIT I CONTRASTAT AMB BLOBS** | Aprovar formalment la coherència dels adaptadors productors, sense atribuir E2E |
+| 3. Fitxa funcional | [53](53-fitxa-funcional-vigent-2026-10-29.md) | **PREPARADA PER REVISIÓ** | Revisió funcional dels casos límit amb UC-002/003/004/023/088 |
+| 4. Contracte API | [54](54-contracte-api-issue-2026-10-29.md), HMAC/roles/idempotència/errors, [62](62-revalidacio-main-2026-11-02.md) | **PREPARAT I CONTRASTAT AMB CODI** | Aprovar la versió de contracte i confirmar-lo amb POST HTTP signat; **422 JSON invàlid, 400 error de lectura del cos** |
+| 5. BD/DDL i procedència | [56](56-uml-estats-i-dades-2026-10-29.md), [59](59-bd-migracions-i-traçabilitat-2026-10-29.md), [61](61-ordre-migracions-i-gates-outbox-2026-10-29.md) | **PARCIAL**, esquema focal SQL revisat | Revisar **totes** les migracions aplicables, índex/FK, ledger SHA i dades migrades realment; #1410 és un altre front |
+| 6. Matriu normativa | [55](55-matriu-fiscal-traçabilitat-2026-10-29.md), dossier de compliment global | **MATRIU REDACTADA**, conformitat NO CERTIFICADA | Revisió fiscal sobre text normatiu vigent, modalitat i declaració responsable de la **versió global** |
+| 7. UML | [52](52-uml-delta-main-2026-10-29.md), [56](56-uml-estats-i-dades-2026-10-29.md), [58](58-arquitectura-tecnica-i-operacio-2026-10-29.md), [63](63-evidencia-render-mermaid-2026-11-02.md) | **9/9 parser+render local PASS** (blobs indicats en 63) | Revisar **semàntica** amb model complet i render GitHub/CI, no repetir com a pendent el render local ja passat |
+| 8. Matriu de proves | [57](57-matriu-proves-i-acceptacio-2026-10-29.md), [65](65-inventari-tests-exacts-i-buits-de-cobertura-2026-11-02.md) | **PREPARADA**; 89 mètodes escrits en 11 fitxers inspeccionats | Assignar responsable i registrar el resultat d'execució exacta amb SHA; buits de 400/422 i commit incert a reconciliar |
+| 9. Evidència d'execució del codi / host | [63](63-evidencia-render-mermaid-2026-11-02.md) només acredita Mermaid; [64](64-protocol-acceptacio-sense-ssh-i-evidencies-2026-11-02.md) prescriu gates | **NO VERIFICAT EN ENTORN**; l'evidència Mermaid no és prova de facturació | Executar suites segures i fluxos HTTP/MySQL/AEAT/QR en entorn autoritzat; guardar logs sense secrets; no obrir CLI públic |
+| 10. Índex i estat vigent | [README](README.md), [60](60-validacio-estatica-i-gates-documentals-2026-10-29.md), [62](62-revalidacio-main-2026-11-02.md), [63](63-evidencia-render-mermaid-2026-11-02.md), aquest document | **PREPARAT EN BRANCA** | Peer review, conciliació de main i **merge autoritzat**; les notes 00–50 romanen històriques i no se n'esborra el contingut |
+
+**No s'ofereix un nou percentatge 10/10**: cal distingir **cobertura de referències** (les deu àrees ara tenen artefacte o gate documentat) de **completitud estricta** (la BD real, proves de facturació i conformitat jurídica no estan certificades). No transformar un NO VERIFICAT en PARCIAL de codi ni en un defecte hipotètic.
+
+## 3. Llista finita de tasques pendents, per propietari i evidència exigida
+
+| ID tancament | Pendència precisa | Propietari natural | Evidència mínima per donar-la per resolta |
+|---|---|---|---|
+| DOC-001 | Revisar el text de 53/54/55 i els contrastos amb `main` del moment de fusionar | Revisió funcional + propietari SIF | Acta o comentari de revisió amb SHA; sense conflictes amb decisions |
+| DOC-002 | Contrastar ER focal 52/56 amb totes les migracions finals i l'esquema resultant | Front migracions #1410 / UC-010 | Manifest de migracions/DDL, índexs/FK, schema revision i discrepàncies resoltes |
+| DOC-003 | Revisar cardinalitats i topologia després del canvi WEB/INTRA | Arquitectura/UC-007, UC-014/088 | Prova del model font, doc de decisions i resolució d'incompatibilitats |
+| DOC-004 | Integrar la PR #1414 en `main` **només després d'una revisió i autorització expressa** | Mantenidora/revisora del repo | ACK GitHub `merged=true` i SHA del merge; revalida les referències abans |
+| QA-001 | Execució de tests no-BD i unit a SHA fixat | QA local | Output sanejat, exit code, PHP/Node/Python i SHA |
+| QA-002 | Execució MySQL/concurrència **només en `sif_test*` local** | QA/dev | Tests, checks de seqüència/cadena, DB local i logs; no usar DEV/PRE |
+| QA-003 | Verificar POST HTTP HMAC, rol, anti-replay, error 400/422, retry divergent i commit ACK incert | QA seguretat/integració | Resultats per request sintètica, sense secrets; diferenciar precommit de commit ambigu |
+| QA-004 | Verificar preflight i readback CLI amb factura de prova existent | Operador hosting autoritzat | JSON sanejat + exit status + registre de condicions; si no hi ha CLI, BLOCKED i no exposar diagnòstic per HTTP |
+| QA-005 | Workers AEAT/PDF/QR i projecció WEB postcommit sense reemissió | UC-008/009/080 + WEB | Evidències de cues i custòdia/retries; ACK oficial quan pertoqui |
+| QA-006 | Relacions legacy i cutover d'Intranet al servidor | UC-001/007; issues #294/#444 | Diagnosi SQL read-only, navegador, sessió, rols i flags reals; no confondre decisió acordada amb prova |
+| FISC-001 | Qualificació de l'exempció i modalitat de compliment / declaració de versió | Fiscalitat i governança SIF global | Text oficial vigent, assessorament/validació fiscal aplicable i documentació de versió signada quan correspongui |
+| OPS-001 | Reconciliació definitiva dels entorns i permisos | Responsable del desplegament i hosting | Manifest servidor, SIF_ENV, BD efectiva, host/path DEV/PRE, aïllament de cookies i TLS |
+
+**Seguiment preexistent:** [issue #294](https://github.com/orgmeriemprismacat-del/verifactu/issues/294) conserva el gate HTTP/CSRF/concurrència/PRE; [#444](https://github.com/orgmeriemprismacat-del/verifactu/issues/444) conserva la verificació dels camps `FACTURA_RELACIONADA` i no reobre la decisió ja acordada; [PR #1410](https://github.com/orgmeriemprismacat-del/verifactu/pull/1410) és el front estructural migratori, **no integrat en aquesta auditoria**. No crear issues duplicades sense llegir l'estat actual dels seguiments.
+
+## 4. Criteri formal de tancament — dues decisions diferents
+
+### A. Tancar la **PR documental**
+
+Requisits: (i) tots els documents nous són enllaçables i coherents amb el `main` revisat; (ii) Mermaid local 9/9 i límits de semàntica documentats; (iii) no s'han introduït canvis de negoci o fiscals sense DEC; (iv) propietaris dels gates externs identificats; (v) els documents 00–50 continuen com a història datada; (vi) el diff final afecta exclusivament `documentacio/04-casos-us/UC-001/`; (vii) hi ha aprovació explícita de la fusió. **L'execució de MySQL/PRE no és una condició per redactar la matriu ni per guardar un protocol documental**, però si el projecte exigeix evidència final per qualificar el dossier de COMPLET, cal conservar-lo com a estat pendent i no amagar-lo amb el merge.
+
+### B. Tancar **UC-001 com a funcionalment validada/desplegable**
+
+Requisits addicionals: gates QA-001..QA-006 i OPS-001 amb evidència reproduïble, comprovació normativa global FISC-001, dependències crítiques d'altres UCs resoltes i GO/NO-GO per entorn. **No s'assoleix automàticament per la PR #1414, pel merge de codi anterior #939 ni pel render Mermaid.**
+
+## 5. Estat i límits d'aquesta passada
+
+- **DOCUMENTAT:** 10 blocs rastrejats a documents/decisions i 12 pendents atòmics identificats; el **paquet 51–66 és candidat de revisió**, no main.
+- **IMPLEMENTAT:** codi central d'emissió, rols, mapper, transaccions i replays identificat a `main`; els subfluxos i operació de workers tenen propietaris compartits i no es reclassifiquen automàticament.
+- **PROVAT LOCALMENT:** **només** parser/render Mermaid 9/9 sota les condicions del [63](63-evidencia-render-mermaid-2026-11-02.md), no tests de negoci executats en aquesta auditoria.
+- **VERIFICAT EN HOSTING / DESPLEGAT:** **NO ACREDITAT** a la UC-001 per aquesta feina documental.
+
+**Veredicte:** el *treball estrictament redaccional i de cartografia* de la UC-001 pot entrar a revisió amb els seus límits; la **validació funcional/fiscal i l'esquema instal·lat continuen oberts**. El dossier no ha de créixer indefinidament afegint nous informes si el proper requisit és una prova o aprovació externa.
