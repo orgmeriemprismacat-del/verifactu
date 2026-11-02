@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../PrismaWebLayout.php';
+require_once PrismaWebLayout::path('inc/PublicPrismaShell.php');
 
 require_once PrismaWebLayout::path('inc/PublicReadOnlyRouteUri.php');
 
@@ -30,12 +31,8 @@ final class PublicCatalogReadOnlyPage
         header('X-Frame-Options: DENY');
         header('Referrer-Policy: no-referrer');
         header('Content-Language: ca');
-        // Keep other staged catalogs unchanged. CDD needs local JS/CSS and same-origin
-        // read-only shell partials; no legacy production JS, GTM or checkout.
-        $csp = $kind === 'cdd'
-            ? "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://identitatcorporativa.gencat.cat; font-src 'self' https://cdnjs.cloudflare.com https://use.fontawesome.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
-            : "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
-        header('Content-Security-Policy: ' . $csp);
+        // Shared chrome is first-party only; no legacy trackers or checkout.
+        header('Content-Security-Policy: ' . PublicPrismaShell::csp());
         if (!isset(self::PATHS[$kind])) {
             self::fail(404, 'PAGE_NOT_FOUND');
         }
@@ -61,7 +58,14 @@ final class PublicCatalogReadOnlyPage
             error_log('WEB_CATALOG_READ_FAILED: ' . get_class($error));
             self::fail(503, 'WEB_CATALOG_UNAVAILABLE');
         }
-        if ($method !== 'HEAD') echo $html;
+        if ($method !== 'HEAD') {
+            try {
+                echo PublicPrismaShell::decorate($html);
+            } catch (Throwable $error) {
+                error_log('WEB_PUBLIC_SHELL_FAILED: ' . get_class($error));
+                self::fail(503, 'WEB_PUBLIC_SHELL_UNAVAILABLE');
+            }
+        }
     }
 
     /** For 2026-10: the current and immediately previous academic years. */

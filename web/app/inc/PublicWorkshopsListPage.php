@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../PrismaWebLayout.php';
+require_once PrismaWebLayout::path('inc/PublicPrismaShell.php');
 
 require_once PrismaWebLayout::path('inc/PublicReadOnlyRouteUri.php');
 
@@ -20,8 +21,8 @@ final class PublicWorkshopsListPage
         header('X-Content-Type-Options: nosniff');
         header('X-Frame-Options: DENY');
         header('Content-Language: ca');
-        header("Content-Security-Policy: default-src 'none'; script-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'");
 
+        header('Content-Security-Policy: ' . PublicPrismaShell::csp());
         $method = (string) ($_SERVER['REQUEST_METHOD'] ?? 'GET');
         if ($method !== 'GET' && $method !== 'HEAD') {
             header('Allow: GET, HEAD');
@@ -42,7 +43,14 @@ final class PublicWorkshopsListPage
             error_log('WEB_WORKSHOPS_READ_FAILED: ' . get_class($error));
             self::fail(503, 'WEB_WORKSHOPS_UNAVAILABLE');
         }
-        if ($method !== 'HEAD') echo $html;
+        if ($method !== 'HEAD') {
+            try {
+                echo PublicPrismaShell::decorate($html);
+            } catch (Throwable $error) {
+                error_log('WEB_PUBLIC_SHELL_FAILED: ' . get_class($error));
+                self::fail(503, 'WEB_PUBLIC_SHELL_UNAVAILABLE');
+            }
+        }
     }
 
     /** Candidate must not display unpublished or elapsed workshops. */

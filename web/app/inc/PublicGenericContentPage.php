@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../PrismaWebLayout.php';
+require_once PrismaWebLayout::path('inc/PublicPrismaShell.php');
 
 require_once PrismaWebLayout::path('inc/PublicReadOnlyRouteUri.php');
 
@@ -33,7 +34,7 @@ final class PublicGenericContentPage
         header('X-Content-Type-Options: nosniff');
         header('X-Frame-Options: DENY');
         header('Content-Language: ca');
-        header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+        header('Content-Security-Policy: ' . PublicPrismaShell::csp());
 
         if (!in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD'], true)) {
             header('Allow: GET, HEAD');
@@ -72,10 +73,9 @@ final class PublicGenericContentPage
                 require_once PrismaWebLayout::path('inc/PublicGenericContentSections.php');
                 $content .= PublicGenericContentSections::read($path);
             }
-            if (trim((string) $record['title']) === '') {
-                throw new RuntimeException('WEB_CMS_TITLE_EMPTY');
-            }
-            $title = self::esc((string) $record['title']);
+            // Legacy Page::getContent uses pagina.TITOL only with a banner.
+            // Ordinary CMS pages keep their full HTML without a new heading.
+            $title = self::documentTitle($record['link_title'], $record['link_name']);
             $banner = '';
             $image = (string) $record['image'];
             if ($image !== '' && preg_match('~^/img/[A-Za-z0-9_./-]+\\.(?:jpg|jpeg|png|webp)$~iD', $image)
@@ -83,6 +83,7 @@ final class PublicGenericContentPage
                 $banner = '<img class="w-100" src="' . self::esc($image) .
                     '" alt="' . self::esc((string) $record['alt']) . '">';
             }
+            $pageBody = self::contentMarkup($content, $banner, $record['title']);
         } catch (Throwable $error) {
             error_log('WEB_GENERIC_PAGE_READ_FAILED: ' . get_class($error));
             self::fail(503, 'WEB_GENERIC_PAGE_UNAVAILABLE');
@@ -91,10 +92,10 @@ final class PublicGenericContentPage
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'HEAD') return;
         $extraCss = $noFollow ? '/css1619773569/paginaNoFollow.min.css'
             : '/css1619773569/perfil.min.css';
-        echo '<!doctype html><html lang="ca"><head><meta charset="utf-8">' .
+        $html = '<!doctype html><html lang="ca"><head><meta charset="utf-8">' .
             '<meta name="viewport" content="width=device-width, initial-scale=1">' .
             '<meta name="robots" content="noindex,nofollow,noarchive">' .
-            '<title>' . $title . ' · PrisMa</title>' .
+            '<title>' . $title . '</title>' .
             '<link rel="stylesheet" href="/css1619773569/estructura.min.css">' .
             '<link rel="stylesheet" href="/css1619773569/pagina.min.css">' .
             '<link rel="stylesheet" href="' . $extraCss . '">' .
@@ -104,11 +105,16 @@ final class PublicGenericContentPage
             '<a href="/qui-som">Qui som</a> · ' .
             '<a href="/preguntes-frequents">Preguntes freqüents</a></nav></header>' .
             '<main id="pagina" class="prisma-container">' .
-            '<section class="container"><h1>' . $title . '</h1>' . $banner .
-            '<div id="cntPage">' . $content . '</div></section></main>' .
+            $pageBody . '</main>' .
             '<footer><p>PrisMa · <a href="/avis-legal">Avís legal</a> · ' .
             '<a href="/politica-privacitat">Privacitat</a> · ' .
             '<a href="/cookies">Cookies</a></p></footer></body></html>';
+        try {
+            echo PublicPrismaShell::decorate($html);
+        } catch (Throwable $error) {
+            error_log('WEB_PUBLIC_SHELL_FAILED: ' . get_class($error));
+            self::fail(503, 'WEB_PUBLIC_SHELL_UNAVAILABLE');
+        }
     }
 
     /**
@@ -122,7 +128,8 @@ final class PublicGenericContentPage
         $db->connectarBD();
         try {
             $stmt = $db->prepare(
-                'SELECT p.TITOL, c.CONTINGUT, COALESCE(i.URL, \'\'), COALESCE(i.ALT, \'\') ' .
+                'SELECT p.TITOL, c.CONTINGUT, COALESCE(i.URL, \'\'), COALESCE(i.ALT, \'\'), ' .
+                'a.TITLE, a.NAME ' .
                 'FROM amigable a INNER JOIN pagina p ON p.ID_URL = a.ID AND p.ESTAT = 1 ' .
                 'INNER JOIN contingut c ON c.ID = p.ID_CONTINGUT ' .
                 'LEFT JOIN imatges i ON i.ID = p.ID_IMG WHERE a.URL = ? LIMIT 2'
@@ -133,9 +140,10 @@ final class PublicGenericContentPage
             $count = $stmt->num_rows;
             if ($count > 1) throw new RuntimeException('WEB_CMS_PAGE_AMBIGUOUS');
             if ($count === 0) return null;
-            $stmt->bind_result($title, $html, $image, $alt);
+            $stmt->bind_result($title, $html, $image, $alt, $linkTitle, $linkName);
             if (!$stmt->fetch()) throw new RuntimeException('WEB_CMS_PAGE_READ_FAILED');
-            return compact('title', 'html', 'image', 'alt');
+            return ['title' => $title, 'html' => $html, 'image' => $image,
+                'alt' => $alt, 'link_title' => $linkTitle, 'link_name' => $linkName];
         } finally {
             if (isset($stmt)) $db->closeStmt();
             $db->desconectarBD();
@@ -208,6 +216,32 @@ final class PublicGenericContentPage
             }
             self::cleanNode($child);
         }
+    }
+
+    /**
+     * The original Page::getContent only builds the title/banner wrapper when
+     * the page has an image; otherwise the CMS HTML is its entire body.
+     */
+    private static function contentMarkup(string $content, string $banner, ?string $pageTitle): string
+    {
+        if ($banner === '') return $content;
+        $heading = trim((string) $pageTitle);
+        $titleMarkup = $heading === '' ? ''
+            : '<div class="titol my-4"><h1>' . self::esc($heading) . '</h1></div>';
+        return '<div class="container"><div class="row"><div class="col-12">' .
+            $titleMarkup . '<div class="info-banner mb-4">' . $banner . '</div>' .
+            '<div class="separacio-peu border border-radius-2 bg-white px-4 py-2">' .
+            '<div id="cntPage" class="cntPage">' . $content .
+            '</div></div></div></div></div>';
+    }
+
+    /** Temporary noindex metadata fallback; production SEO uses head/meta. */
+    private static function documentTitle(?string $linkTitle, ?string $linkName): string
+    {
+        $title = trim((string) $linkTitle);
+        if ($title === '') $title = trim((string) $linkName);
+        if ($title === '') return 'PrisMa';
+        return self::esc($title) . ' · PrisMa';
     }
 
     private static function esc(string $value): string
