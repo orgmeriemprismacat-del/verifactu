@@ -1,0 +1,92 @@
+/* Single PrisMa WEB-DEV summary layout for course, CDD and pack contexts.
+ * Inherits existing variables, typography, Bootstrap and modal styles.
+ */
+.prisma-summary-modal .modal-dialog{max-width:820px;width:calc(100% - 1.5rem)}
+.prisma-summary-modal .modal-content{background:var(--bg-white);border-radius:4px;overflow:hidden}
+.prisma-summary-modal .modal-body{padding:0}
+.prisma-summary-modal .modal-close{
+ background:var(--bg-white);color:var(--bg-button-close-modal);
+ border:0;border-radius:50%;font-size:1.55rem;line-height:1.15;
+ width:36px;height:36px;top:.65rem;right:.75rem;z-index:8;
+ cursor:pointer
+}
+.prisma-summary-modal .modal-close:focus-visible{outline:3px solid var(--text-blue-link)}
+.prisma-summary-modal .summary-media{
+ position:relative;background:var(--bg-body-destacat-color);
+ min-height:150px;display:flex;align-items:center;justify-content:center;
+ overflow:hidden
+}
+.prisma-summary-modal .summary-poster{
+ max-height:385px;min-height:165px;object-fit:cover;display:block
+}
+.prisma-summary-modal .summary-play{
+ position:absolute;bottom:1.15rem;left:50%;transform:translateX(-50%);
+ display:inline-flex;align-items:center;gap:.55rem;
+ border:1px solid var(--bg-black);border-radius:3px;
+ color:var(--bg-white);background:rgba(0,0,0,.88);
+ font-size:.93rem;line-height:1.4;padding:.65rem 1rem;z-index:2;
+ cursor:pointer;white-space:nowrap
+}
+.prisma-summary-modal .summary-play:hover,.prisma-summary-modal .summary-play:focus-visible{
+ color:var(--bg-white);background:var(--text-dark-gray);outline:2px solid var(--bg-white);
+ outline-offset:2px
+}
+.prisma-summary-modal .summary-video{display:block;aspect-ratio:16/9;min-height:250px}
+.prisma-summary-modal .summary-primary{padding:1.35rem 1.2rem}
+.prisma-summary-modal .modal-titol-curs{
+ font-size:1.27rem;font-weight:600;line-height:1.65rem;
+ margin:0 0 1rem;display:block
+}
+.prisma-summary-modal .summary-label{
+ background:var(--bg-body-destacat-color);color:var(--text-dark-gray);
+ display:inline-flex;align-items:center;margin:0 .45rem .3rem 0;
+ padding:.15rem .5rem;font-size:.8rem;line-height:1.4;
+ vertical-align:middle;border-radius:2px
+}
+.prisma-summary-modal .summary-label-cdd{background:var(--bg-cdd);color:var(--bg-white)}
+.prisma-summary-modal .summary-description{
+ color:var(--text-body-gray);line-height:1.56rem;font-size:.98rem
+}
+.prisma-summary-modal .summary-description p{margin:0 0 .8rem}
+.prisma-summary-modal .summary-description ul,.prisma-summary-modal .summary-description ol{
+ margin:.5rem 0 1rem;padding-left:1.5rem
+}
+.prisma-summary-modal .summary-description li{margin-bottom:.38rem}
+.prisma-summary-modal .summary-description h3,.prisma-summary-modal .summary-description h4{
+ font-size:1.05rem;line-height:1.4;margin:1rem 0 .5rem
+}
+.prisma-summary-modal .summary-aside{
+ padding:1.5rem 1.1rem;background:var(--bg-body-white);
+ display:flex;flex-direction:column;align-items:stretch;gap:1rem
+}
+.prisma-summary-modal .summary-course-link{
+ display:block;text-align:center;background:var(--text-blue-link);
+ border:1px solid var(--text-blue-link);border-radius:3px;
+ color:var(--bg-white);padding:.6rem .75rem;font-weight:600;
+ text-decoration:none;line-height:1.4
+}
+.prisma-summary-modal .summary-course-link:hover,.prisma-summary-modal .summary-course-link:focus{
+ background:var(--text-blue-active);color:var(--bg-white)
+}
+.prisma-summary-modal .summary-facts{list-style:none;margin:.4rem 0;padding:0}
+.prisma-summary-modal .summary-facts li{
+ display:grid;grid-template-columns:1.4rem 5rem 1fr;align-items:start;
+ gap:.35rem;padding:.55rem 0;border-bottom:1px solid var(--borders);
+ line-height:1.45
+}
+.prisma-summary-modal .summary-facts li:last-child{border:0}
+.prisma-summary-modal .summary-facts i{color:var(--text-blue-link);margin-top:.2rem}
+.prisma-summary-modal .summary-fact-label{font-size:.88rem;color:var(--text-gray)}
+.prisma-summary-modal .summary-fact-value{font-weight:500;font-size:.93rem;overflow-wrap:anywhere}
+.prisma-summary-feedback{
+ font-size:.9rem;color:var(--color-danger);margin:.55rem 0;
+ padding:.45rem .6rem;background:var(--bg-white);
+ border-left:3px solid var(--color-danger)
+}
+@media(max-width:767px){
+ .prisma-summary-modal .modal-dialog{max-width:calc(100vw - 1rem);margin:.5rem auto}
+ .prisma-summary-modal .summary-primary{padding:1rem}
+ .prisma-summary-modal .summary-aside{padding:1rem;border-left:0!important;border-top:1px solid var(--borders)}
+ .prisma-summary-modal .summary-play{white-space:normal;width:max-content;max-width:calc(100% - 1rem)}
+ .prisma-summary-modal .summary-video{min-height:180px}
+}
