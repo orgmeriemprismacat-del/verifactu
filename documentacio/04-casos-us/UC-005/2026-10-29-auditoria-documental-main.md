@@ -209,7 +209,7 @@ A la **API interna SIF** `rectify.php` també hi ha accions UC074 `propose_recip
 
 ### 8.4. Matriu de proves funcional documentada i gates que resten
 
-Els noms de fitxer són els de les proves, **no pas certificats d'execució nova**. La columna «27/10» es basa en [results.json](../../05-proves-i-evidencies/UC-005/2026-10-27-main-integration/results.json) i els logs corresponents.
+Els noms de fitxer són els de les proves, **no pas certificats d'execució nova**. El control AC13 s'ha incorporat en la reauditoria de 02/11; els dotze primers corresponen a l'inventari del tall anterior. La columna «27/10» es basa en [results.json](../../05-proves-i-evidencies/UC-005/2026-10-27-main-integration/results.json) i els logs corresponents.
 
 | Criteri | Test/evidència del repositori | Evidència 27/10 | Prova física o fiscal que resta |
 | --- | --- | --- | --- |
@@ -225,8 +225,9 @@ Els noms de fitxer són els de les proves, **no pas certificats d'execució nova
 | AC10 · API i proxy deneguen accés insegur | `intranet/tests/test-invoice-treatment-workflow-http.py`, `sif/tests/Integration/RectificationHttpEndpointTest.php` | HTTP local sintètic exit=0; test MySQL definit | HMAC/CSRF/sessió/origen/per-objecte real |
 | AC11 · R1/R3/R4 i packs/grups/USOC | `run-uc005-confirm-path-no-db.php` + dossier fiscal compartit | Parcial segons fixtures | Decisió fiscal per variant + MySQL/XML/AEAT, no declarar GO global |
 | AC12 · Declaració, versió, conservació | Declaració responsable global en esborrany i arquitectura documental compartida | No acredita versió signada | Declaració del SIF vigent, proves de conservació, exportació i traça |
+| AC13 · CLI excepcional en LOCAL/DEV/TEST | `sif/tests/run-uc005-cli-safety-pure.php` i `RectificationCliExecutionPolicy.php` | `exit=0`; log CLI **17 PASS / 0 FAIL**, amb PRE/PROD bloquejats i emissió sense opt-in rebutjada | Inspecció de configuració i permisos reals sense executar emissió; mai acreditar autorització UC074 a la via CLI |
 
-**Interpretació de l'acceptació:** la fitxa de proves està documentada, però els casos AC01–AC12 **no estan globalment ACCEPTATS** perquè falta execució real o validació fiscal. La suite `sif/tests/run-uc005-tests.php` s'ha localitzat a main però no s'ha executat en aquesta auditoria. Els 43 exit=0 són evidència històrica amb SQL modelat/SQLite, no el gate d'acceptació MySQL.
+**Interpretació de l'acceptació:** la fitxa de proves està documentada, però els casos AC01–AC13 **no estan globalment ACCEPTATS** perquè falta execució real o validació fiscal. La suite `sif/tests/run-uc005-tests.php` s'ha localitzat a main però no s'ha executat en aquesta auditoria. Els 43 exit=0 són evidència històrica amb SQL modelat/SQLite, no el gate d'acceptació MySQL.
 
 ### 8.5. Matriu breu d'errors HTTP per frontera
 
