@@ -56,7 +56,7 @@ assert(!tastet.includes('www.prisma.cat/ajax'), 'no legacy production AJAX');
 assert(!tastet.includes('/inscripcions/'), 'no purchase action in preview');
 assert(endpoint.includes("getenv('WEB_CATALOG_READ_ONLY_ENABLED') !== '1'"), 'preview shares CDD gate');
 assert(endpoint.includes("getenv('SIF_ENV') !== 'development'"), 'preview DEV-only');
-assert(endpoint.includes("c.CDD <> 0 AND c.PUBLIC = 1"), 'public CDD ownership gate');
+assert(endpoint.includes('FROM curs WHERE CDD <> 0 AND PUBLIC = 1'), 'public CDD ownership gate');
 assert(endpoint.includes('FROM videos v'), 'poster and video use original CDD course data');
 assert(endpoint.includes('PrismaTastetModal::render(['), 'CDD uses common HTML modal renderer');
 assert(endpoint.includes("'actions' => []"), 'CDD preview has no enrollment actions');
