@@ -48,3 +48,14 @@ node web/tests/public_prisma_shell_contract_test.cjs
 6. POST/CSRF de Contacte independent; no s'han de reactivar formularis legacy.
 
 Estat: codi en branca, E2E de navegador/FTP/SQL no realitzat.
+
+## Revisió del menú mòbil i la icona de telèfon (02/11/2026)
+
+La creu de tancar s'ha d'ocultar **per defecte en l'HTML canònic**, perquè la capçalera actual ja no executa l'antic script que la feia invisible després de carregar. Això corregeix totes les pàgines WEB que comparteixen la capçalera (inclosa CDD), no només `/contacte`.
+
+**Fitxers addicionals a substituir per FTP** des de `main`:
+- `web/public/ajax/mostrar_header_2.php` → `htdocs/public/ajax/mostrar_header_2.php`.
+- `web/app/inc/PublicContactPage.php` → `htdocs/app/inc/PublicContactPage.php`.
+- `web/public/css1619773569/contacte-recovery.css` → `htdocs/public/css1619773569/contacte-recovery.css`.
+
+**Acceptació mòbil:** abans d'obrir el menú no es veu la `×`; en prémer les barres el menú s'obre i la `×` apareix; en tancar es torna a ocultar. A `/contacte`, un sol glif de telèfon per cercle (sense dependre d'amagar-ne un segon per CSS) i enllaç `tel:` actiu. Revisar que la capçalera d'altres pàgines i de CDD continuï uniforme. Els tests de font no substitueixen la prova real HTTP/Chrome/FTP.

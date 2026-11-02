@@ -355,7 +355,7 @@ final class PublicContactPage
 <link rel="stylesheet" href="/css1619773569/header_mbl.min.css?ver=5.2" media="screen and (max-width:768px)">
 <link rel="stylesheet" href="/css1619773569/footer.min.css?ver=6.1">
 <link rel="stylesheet" href="/css1619773569/contacte.min.css?ver=3.0">
-<link rel="stylesheet" href="/css1619773569/contacte-recovery.css?ver=20261102c">
+<link rel="stylesheet" href="/css1619773569/contacte-recovery.css?ver=20261102d">
 <script defer src="/js1619773569/contacte-form.js?ver=20261102close1"></script>
 </head>
 <body class="index">
@@ -372,8 +372,8 @@ HTML;
             . '<h2 class="text-center">Horari</h2><p>' . self::safeText($hours) . '</p>'
             . $summerHtml . '</div>'
             . '<div class="col-12 col-md-4 text-center">'
-            . '<div class="icones"><i class="fa fa-phone contact-phone-icon" aria-hidden="true"></i>'
-            . '<a class="contact-phone-mobile-link" href="' . $phoneIconHref
+            // A single phone icon must work on every viewport without CSS hiding a duplicate.
+            . '<div class="icones"><a class="contact-phone-call-link" href="' . $phoneIconHref
             . '" aria-label="Truca a PrisMa">'
             . '<i class="fa fa-phone contact-phone-icon" aria-hidden="true"></i></a></div>'
             . '<h2 class="text-center">Telèfons</h2>'

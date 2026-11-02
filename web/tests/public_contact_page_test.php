@@ -22,14 +22,20 @@ checkContact(!str_contains($html, 'L’enviament del formulari'), 'staging banne
 checkContact(!str_contains($html, 'Les dades facilitades'), 'invented privacy paragraph removed');
 checkContact(str_contains($html, 'class="d-flex flex-column flex-md-row w-100"'), 'original three column layout');
 checkContact(str_contains($html, 'class="fas fa-user-clock"'), 'original time icon class');
-checkContact(str_contains($html, 'class="fa fa-phone contact-phone-icon"'), 'original rotated phone icon');
-checkContact(str_contains($html, 'class="contact-phone-mobile-link" href="tel:+34931234567"'),
-    'original mobile phone icon is a call link');
-checkContact(substr_count($html, 'class="fa fa-phone contact-phone-icon"') === 2,
-    'phone icon has one responsive instance per layout');
+checkContact(substr_count($html, 'class="fa fa-phone contact-phone-icon"') === 1,
+    'phone icon occurs once in the HTML on mobile and desktop');
+checkContact(str_contains($html, 'class="contact-phone-call-link" href="tel:+34931234567"'),
+    'single phone icon links to fixed number');
+checkContact(!str_contains($html, 'contact-phone-mobile-link'),
+    'no duplicate responsive phone icon');
 checkContact(substr_count($html, 'class="text-white" aria-hidden="true">&times;</span>') === 3,
     'original white close icon in all three contact modals');
 checkContact(str_contains($html, 'class="fab fa-whatsapp contact-whatsapp-icon"'), 'original WhatsApp icon');
+$mobileOnly = PublicContactPage::renderContent(array_replace($row, ['FIX' => '']));
+checkContact(str_contains($mobileOnly, 'class="contact-phone-call-link" href="tel:+34678123687"'),
+    'phone icon falls back to mobile when no fixed line is available');
+checkContact(substr_count($mobileOnly, 'class="fa fa-phone contact-phone-icon"') === 1,
+    'fallback still has exactly one icon');
 checkContact(str_contains($html, 'https://wa.me/34678123687'), 'original WhatsApp number href');
 checkContact(str_contains($html, '>678 12 36 87</a>'), 'WhatsApp displays phone, not invented text');
 checkContact(str_contains($html, 'Fix: 93 123 45 67<br>Mòbil: 678 12 36 87'), 'original desktop phone copy');
@@ -46,7 +52,7 @@ checkContact(str_contains($html, 'method="post"'), 'POST without PII in URL');
 checkContact(str_contains($html, 'name="comprovaSpam"'), 'legacy honeypot preserved');
 checkContact(str_contains($html, 'disabled aria-disabled="true"'), 'form disabled until separately authorized');
 checkContact(str_contains($html, '/css1619773569/contacte.min.css'), 'original CSS stylesheet');
-checkContact(str_contains($html, 'contacte-recovery.css?ver=20261102c'),
+checkContact(str_contains($html, 'contacte-recovery.css?ver=20261102d'),
     'updated mobile icon CSS is cache-busted');
 checkContact(str_contains($html, '/js1619773569/contacte-form.js'), 'dedicated safe form interaction');
 checkContact(str_contains($html, '/js1619773569/contacte-form.js?ver=20261102close1'),

@@ -85,6 +85,8 @@ $live = PublicPrismaShell::decorate($sample);
 must(str_contains($live, 'id=\'navBarPrisma\''), 'Real WEB PHP header source rendered');
 must(str_contains($live, '/img/logo-prisma-light.png'),
     'Original PrisMa logo comes from shared header');
+must(str_contains($live, "id='boto-tancar' role='button' class='closebtn position-absolute' onclick='closeNav()' style='display:none'"),
+    'Mobile menu close button initially hidden in canonical header');
 must(!str_contains($live, 'Un menú duplicat'), 'No local menu in actual header');
 
 echo "Public PrisMa shared shell: PASS (PHP only; no DB/network/FTP)" . PHP_EOL;

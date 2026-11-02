@@ -110,3 +110,13 @@ El canvi del CSS de paritat mòbil també actualitza l'URL de la capa de compati
 El JavaScript original `codi-drive/web-actual/js1619773569/mostrarContacte.min.js::mostrarModalSuccess()` netejava els valors en tancar el modal (`hide.bs.modal`), no abans de mostrar-lo. Ara l'AJAX POST manté els camps visibles fins que es tanca `#modalSuccess` i els buida tant amb Bootstrap (`hidden.bs.modal`) com amb el control alternatiu sense Bootstrap. El CSRF girat pel servidor es conserva després de `form.reset()`; mentre el modal de confirmació és pendent no es permet un altre POST. Els errors no buiden camps.
 
 Es versiona `contacte-form.js?ver=20261102close1` per invalidar la memòria cau. Test DOM simulat i assertions de font actualitzats. Execució real de Node/PHP, navegador, HTTP i SMTP/FTP encara pendent.
+
+## Correcció de dos errors confirmats amb captura de mòbil — 02/11/2026
+
+La responsable ha aportat una captura (amplada aproximada 372 px) on la creu `×` del menú apareix superposada al botó d'obrir-lo i les dues icones `fa-phone` comparteixen el mateix cercle.
+
+**Diagnòstic contrastat amb `main`:** `public/ajax/mostrar_header_2.php` generava `.closebtn` visible per defecte i l'antic `mostrarContacte.min.js` l'ocultava en carregar el header (`$('.closebtn').css('display', 'none')`), però el shell actual no feia aquesta inicialització. L'HTML de `PublicContactPage.php` conté dos glifs `fa-phone`, confiant a `contacte-recovery.css` la visibilitat exclusiva per breakpoint, fràgil davant CSS no carregat o desactualitzat.
+
+**Correcció:** el botó de tancament es genera ocult des de la **capçalera canònica compartida** amb `style='display:none'` (sense afegir una capçalera local); `public-prisma-shell.js` i `public-prisma-cdd-shell.js` el mostren/amaguen en obrir/tancar el menú. Contacte passa a generar una **sola** icona de telèfon enllaçada amb `tel:` per a tots els dispositius, amb preferència pel fix i alternativa al mòbil. No es modifica el CSS original de PrisMa ni el POST AJAX/CSRF/SMTP; només la capa `contacte-recovery.css`, que passa a `?ver=20261102d` per invalidar memòria cau. S'actualitzen les assercions de render i shell.
+
+**Estats:** implementació a GitHub; comprovar en navegadors mòbils abans de declarar-ho VERIFICAT i DESPLEGAT. Fitxers FTP actualitzats: `htdocs/public/ajax/mostrar_header_2.php`, `htdocs/app/inc/PublicContactPage.php`, `htdocs/public/css1619773569/contacte-recovery.css`.
