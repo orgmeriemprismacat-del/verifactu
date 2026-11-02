@@ -78,3 +78,18 @@ WHERE ip.ESTAT = 1 AND pk.PUBLIC = 1 AND c.PUBLIC = 1
   AND NULLIF(TRIM(COALESCE(i.ID_PERFILS_PENDENT, '')), '') IS NOT NULL
 ORDER BY pk.ID_PACK, i.CODI_CURS
 LIMIT 500;
+
+
+-- 6. PROFILE_PENDING_BY_ID: summarize actual explicit pending IDs and preserve
+-- their year-independent candidate status, even when some current-year
+-- accreditations already exist. Compare this output from gestio/web_dev.
+SELECT pl.ID AS ID_PERFIL, pl.NOM AS PERFIL,
+       COUNT(DISTINCT i.CODI_CURS) AS CURSOS_PENDENTS
+FROM perfils_list AS pl
+INNER JOIN informacio AS i ON i.ESTAT = 1
+    AND FIND_IN_SET(
+        CAST(pl.ID AS CHAR),
+        REPLACE(COALESCE(i.ID_PERFILS_PENDENT, ''), '|', ',')
+    ) > 0
+GROUP BY pl.ID, pl.NOM
+ORDER BY pl.ID;
