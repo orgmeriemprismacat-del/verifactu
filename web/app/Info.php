@@ -738,54 +738,35 @@ class Info extends Curs {
    * @return Mostra la imatge allargada d'un curs tal i com es mostra a la pestanya d'Informació d'un curs
    */
    public function mostrarImgLargeInfo() {
-      if ( (!$this->__isMobile()) || ($this->__isMobile() && $this->obtenirVideo()== null) ) {
-         $banderola = '';
-         if ( $this->cursEsMixt() )
-            $banderola = "<div class='noComencat'>
+      // A course cover takes priority over its optional video on mobile too.
+      // Keep the video fallback only for legacy courses without a cover.
+      if ($this->__isMobile() && $this->img_large === null && $this->obtenirVideo() !== null) {
+         return $this->obtenirVideo()->mostrarVideo();
+      }
+
+      $banderola = '';
+      if ($this->cursEsMixt()) {
+         $banderola = "<div class='noComencat'>
             <div class='border'></div>
             <div class='nom'>MIXT EN LÍNIA</div>
             </div>";
-        $banderola .= $this->__etiquetaNomesEstiu();
-
-         if (!$this->__isMobile())
-            $mostrar = "<div class='info-banner position-relative mb-4' id='img_llarga'>".$banderola."<picture>";
-         else
-            $mostrar = "<div class='info-banner mb-0' id='img_llarga'>".$this->__etiquetaNomesEstiu()."<picture>";
-
-         $altImg=$this->obtenirImgLarge()->obtenirAlt();
-         $versioImg = $this->obtenirImgLarge()->obtenirVersio();
-         $linkImg="" . PrismaPayUrls::webBase() . "".$this->obtenirImgLarge()->obtenirLink();
-         $linkImgWeb=substr($linkImg, 0, -4).".webp?ver=".$versioImg;
-
-         $linkImgOrig = substr($linkImg, 0, -4);
-         $linkImgWeb = $linkImgOrig.".webp?ver=".$versioImg;
-
-         $linkImg400JPG=$linkImgOrig."-400.jpg?ver=".$versioImg;
-         $linkImg700JPG=$linkImgOrig."-700.jpg?ver=".$versioImg;
-         $linkImg750JPG=$linkImgOrig."-750.jpg?ver=".$versioImg;
-         $linkImg400Webp=$linkImgOrig."-400.webp?ver=".$versioImg;
-         $linkImg700Webp=$linkImgOrig."-700.webp?ver=".$versioImg;
-         $linkImg750Webp=$linkImgOrig."-750.webp?ver=".$versioImg;
-
-         $mostrar = "<div class='info-banner mb-4 position-relative'>".$this->__etiquetaNomesEstiu()."<picture>
-      		<source media='(max-width: 576px)' type='image/webp' data-srcset='".$linkImg400Webp."' srcset='".$linkImg400Webp."'>
-      		<source media='(max-width: 576px)' type='image/jpeg' data-srcset='".$linkImg400JPG."' srcset='".$linkImg400JPG."'>
-      		<source media='(max-width: 768px)' type='image/webp' data-srcset='".$linkImg700Webp."' srcset='".$linkImg700Webp."'>
-      		<source media='(max-width: 768px)' type='image/jpeg' data-srcset='".$linkImg700JPG."' srcset='".$linkImg700JPG."'>
-      		<source media='(max-width: 1200px)' type='image/webp' data-srcset='".$linkImg750Webp."' srcset='".$linkImg750Webp."'>
-      		<source media='(max-width: 1200px)' type='image/jpeg' data-srcset='".$linkImg750JPG."' srcset='".$linkImg750JPG."'>
-      		<source media='(min-width: 1201px)' type='image/webp' data-srcset='".$linkImgWeb."' srcset='".$linkImgWeb."'>
-      		<source media='(min-width: 1201px)' type='image/jpeg' data-srcset='".$linkImg."' srcset='".$linkImg."'>
-      		<source type='image/webp' data-srcset='".$linkImgWeb."' alt=\"".$dscImg."\">
-      		<source type='image/jpeg' data-srcset='".$linkImg."' alt=\"".$dscImg."\">
-      		<img data-src='".$linkImg."' alt=\"".$dscImg."\" src='".$linkImg."'
-      			class='w-100 border-radius-2 lazyload'/>
-      	</picture></div>";
       }
-      else
-         //$mostrar = $this->obtenirVideo()->mostrarVideoInfoMbl();
-		 $mostrar = $this->obtenirVideo()->mostrarVideo();
-      return $mostrar;
+      $banderola .= $this->__etiquetaNomesEstiu();
+
+      $imatge = $this->obtenirImgLarge();
+      $linkImg = PrismaPayUrls::webBase() . $imatge->obtenirLink();
+      $separator = str_contains($linkImg, '?') ? '&' : '?';
+      $linkImg .= $separator . 'ver=' . rawurlencode((string) $imatge->obtenirVersio());
+      $src = htmlspecialchars($linkImg, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+      $alt = htmlspecialchars($imatge->obtenirAlt(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+
+      // Many /img/covers/ files have no -400/-700/-750 variants.
+      // A missing <source> never falls back to <img> on a 404, so use
+      // the existing original image instead of guessing derivative URLs.
+      return "<div class='info-banner mb-4 position-relative' id='img_llarga'>" .
+         $banderola .
+         "<img class='w-100 border-radius-2' src='" . $src .
+         "' alt='" . $alt . "' loading='eager' decoding='async'></div>";
    }
 
    /**
@@ -1008,9 +989,13 @@ class Info extends Curs {
 
       $contingutOrd = $contingutMov = "<h2>Presentació</h2>".$presentacio;
       if ($video != null) {
-         $contingutOrd .= $video->mostrarVideoInfo();
-         if ( !$this->__isMobile() ) {
+         if (!$this->__isMobile()) {
+            $contingutOrd .= $video->mostrarVideoInfo();
             $contingutMov .= $video->mostrarVideoInfo();
+         } elseif ($this->img_large !== null) {
+            // The presentation video remains available in the mobile accordion.
+            // When the cover is missing, the player is already shown at the top.
+            $contingutMov .= $video->mostrarVideo();
          }
       }
 
