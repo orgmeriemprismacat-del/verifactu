@@ -100,3 +100,7 @@ La ruta CSS, les icones i els fitxers compartits no canvien. La URL de JS es ver
 - Els tres modals recuperen el símbol blanc de tancament `text-white` sobre els colors originals. Es manté `data-contact-modal-close` sense duplicar els handlers de Bootstrap.
 - Amb `WEB_CONTACT_FORM_ENABLED=1`, `HEAD /contacte` podia retornar 503 perquè s'exigia un CSRF només creat a GET. Ara HEAD renderitza sense habilitar el formulari ni exigir sessió/token; GET i POST mantenen els controls.
 - Assercions de paritat afegides a les proves PHP del renderitzador i al control estàtic. **No executats** PHP/Node en un checkout íntegre, ni comprovació HTTP, navegador o FTP en aquesta intervenció.
+
+### Ajust de memòria cau dels estils
+
+El canvi del CSS de paritat mòbil també actualitza l'URL de la capa de compatibilitat a `contacte-recovery.css?ver=20261102c` per evitar que els navegadors continuïn utilitzant la versió antiga amb expiració llarga. El CSS original `contacte.min.css` i el JS AJAX conserven els seus fitxers i contractes. Prova de navegador encara pendent.
