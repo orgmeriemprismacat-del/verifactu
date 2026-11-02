@@ -58,9 +58,9 @@ La inspecció del contingut actual de la branca i del seu arbre Git ha donat:
 
 | Control estàtic | Resultat | Límits |
 | --- | --- | --- |
-| Fitxers Markdown UC-036 (inclosos quatre dossiers històrics i README) | **15** inspeccionats | No garanteix completitud funcional |
-| Enllaços Markdown relatius comprovats contra l'arbre Git | **84** enllaços, **0** rutes inexistents | No valida anchors ni URL externes |
-| Blocs de codi Markdown | Delimitadors equilibrats a tots 15 documents | No compila ni renderitza Mermaid |
+| Fitxers Markdown UC-036 (inclosos quatre dossiers històrics i README) | **16** inspeccionats (inclosa aquesta acta) | No garanteix completitud funcional |
+| Enllaços Markdown relatius comprovats contra l'arbre Git | **88** enllaços, **0** rutes inexistents | No valida anchors ni URL externes |
+| Blocs de codi Markdown | Delimitadors equilibrats a tots 16 documents | No compila ni renderitza Mermaid |
 | Mermaid dins tot el dossier | **10** blocs | 7 són al document UML 10; els altres són complementaris |
 | Casos QA a la matriu 12 | **F01–F36, 36 IDs consecutius i únics** | No acredita execució de proves |
 | Paths diferents de documentació en el diff PR vs main | **0** | No acredita desplegament |
@@ -72,7 +72,7 @@ Aquesta auditoria **sí** comprova rutes/estructura de documentació i identitat
 | Control | Evidència a la revisió 02/11 | Responsable | Estat |
 | --- | --- | --- | --- |
 | Codi documental integrat al nou `main` | Identitat de 55 blobs seleccionats + PR originals integrades | UC-036 / UC-078 / UC-080 | **ACREDITAT per a aquests paths**, no E2E |
-| Documentació UC-036 reconciliada amb nou `main` | PR #1415, 11 paths documentals, behind=0 | Revisió documental | **PREPARADA EN PR**, no integrada |
+| Documentació UC-036 reconciliada amb nou `main` | PR #1415, 12 paths documentals, behind=0 | Revisió documental | **PREPARADA EN PR**, no integrada |
 | Navegació documental i matriu QA | 84 rutes vàlides, 36 IDs, fences equilibrats | Revisió documental | **PASS ESTÀTIC** |
 | Posició QR multipàgina | Proves locals `qr_page=6/6`, `5/5`; renderer sense canvi | Productor UC-078 / governança | **BLOQUEIG DE CONFORMITAT PDF/QR**, #1423 |
 | Llegenda segons modalitat SIF | Builder retorn fix sense prova d'abast de tots els productors | UC-078 + emissió fiscal | **RISC CONDICIONAL**, validar |
@@ -85,3 +85,5 @@ Aquesta auditoria **sí** comprova rutes/estructura de documentació i identitat
 **Veredicte documental al 02/11:** `DOCUMENTACIÓ PREPARADA EN PR`, coherent per al circuit observat, amb desviacions materials identificades; **encara no COMPLETA A MAIN**. **Validació operativa:** NO VERIFICADA. **Compliment PDF/QR multipàgina:** bloquejat per la posició demostrada en mostres locals, no per falta de descodificació. El dossier [09](09-auditoria-especificacio-i-tracabilitat-2026-10-29.md) conserva el tall original; aquesta acta és l'actualització additiva, sense substituir ni esborrar les evidències antigues.
 
 **Pendents concrets:** (a) revisió visual Mermaid i enllaços d'àncores; (b) aprovar i resoldre #1423 al front UC-078; (c) examinar modalitat de tots els productors; (d) QA real TEST/PRE, worker/scheduler, configuració/DDL i declaració global; (e) revisió i eventual integració autoritzada de la PR #1415. No fer merge automàtic.
+
+**Postflight final del mateix torn (02/11/2026):** després de crear aquesta acta i enllaçar-la al README, `main...branca` retorna **12 paths documentals exclusius UC-036, 35 commits ahead / 0 behind**, i el control estàtic final registra **16 Markdown, 88 enllaços relatius resolts, 0 absents, 10 blocs Mermaid, fences equilibrades i F01–F36 sense duplicats**. És un control de navegació i estructura, no de render en GitHub ni QA de codi.
