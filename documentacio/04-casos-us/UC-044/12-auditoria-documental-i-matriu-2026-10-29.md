@@ -193,5 +193,5 @@ La decisió **[DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01](../../../00-control/0
 
 - **IMPLEMENTAT A MAIN:** es manté la conclusió per al nucli UC044 contrastat, sense reatribuir proves locals de 26/10 a la release de 02/11.
 - **DOCUMENTACIÓ EN PR #1412:** preparada i actualitzada per la nova topologia, encara no integrada.
-- **PENDENT D'INTEGRACIÓ:** la branca ha de reconciliar-se explícitament amb el `main` vigent abans del merge documental, preservant els canvis d'altres fronts i comprovant els SHA.
+- **RECONCILIACIÓ AMB MAIN REALITZADA:** el commit documental de conciliació [`85c43381cd8e`](https://github.com/orgmeriemprismacat-del/verifactu/commit/85c43381cd8ee0a78fee8df1be488b0d43df197c) incorpora com a segon pare el `main@dd9fb575` i preserva les nou rutes Markdown pròpies. Reconsulta GitHub: PR #1412 **35 ahead / 0 behind**, únicament 9 fitxers de `documentacio/04-casos-us/UC-044/`, sense canvi funcional ni merge a main. **PENDENT:** revisió i autorització final per integrar la PR a main.
 - **NO VERIFICABLE:** hosting efectiu, DDL/GRANT/triggers, navegador/sessions DEV-PRE, prova de recuperació entre hosts, CI del commit nou i declaració global signada. Els PASS de 26/10 segueixen referits exclusivament als seus fixtures, binaris i SHA.
