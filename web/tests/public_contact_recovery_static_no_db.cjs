@@ -97,7 +97,22 @@ assert.doesNotMatch(source, /https:\/\/www\.prisma\.cat|ajax\/enviarConsulta\.ph
 assert.doesNotMatch(formJs, /\/ajax\/enviarConsulta\.php|[?&]apartats=|gtag\(/);
 assert.doesNotMatch(sender, /(?:\$_GET\b|mb_send_mail|\bmail\()/);
 assert.match(formJs, /addEventListener\('submit', onSubmit\)/);
-assert.match(formJs, /Native browser POST only/);
+assert.match(formJs, /await fetch\(form\.action/);
+assert.match(formJs, /method: 'POST'/);
+assert.match(formJs, /'X-Requested-With': 'XMLHttpRequest'/);
+assert.match(formJs, /'Accept': 'application\/json'/);
+assert.match(formJs, /redirect: 'error'/);
+assert.match(formJs, /event\.preventDefault\(\)/);
+assert.match(formJs, /showSuccess\(result\)/);
+assert.match(formJs, /refreshCsrf\(form, result\)/);
+assert.doesNotMatch(formJs, /window\.location|location\.reload|form\.submit\(\)/);
+assert.match(source, /private static function expectsAjax\(\): bool/);
+assert.match(source, /self::respondJson\(200,/);
+assert.match(source, /session_write_close\(\)/);
+assert.match(source, /header\('Location: \/contacte', true, 303\)/);
+assert.match(source, /Content-Type: application\/json/);
+assert.match(source, /'csrf_token' => \$nextToken/);
+
 assert.ok(css.length < 1500, 'no visually divergent contact-only redesign');
 
 const remoteHosts = [...new Set([...fontAwesome.matchAll(
