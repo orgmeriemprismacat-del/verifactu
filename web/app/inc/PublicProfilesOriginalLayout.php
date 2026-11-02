@@ -507,7 +507,7 @@ final class PublicProfilesOriginalLayout
                     '<button type="button" class="prisma-perfil-tastet-trigger negreta500 border-radius-2"' .
                     ' data-codi="' . self::esc($code) . '" title="Tastet del curs ' .
                     self::esc($title) . '" aria-label="Mostra tastet ' . self::esc($title) .
-                    '">Mostra’n un tastet</button></div>';
+                    '">Mostra&#39;n un tastet</button></div>';
             }
             $html .= '</div></div>';
         }
