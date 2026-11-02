@@ -104,3 +104,9 @@ La ruta CSS, les icones i els fitxers compartits no canvien. La URL de JS es ver
 ### Ajust de memòria cau dels estils
 
 El canvi del CSS de paritat mòbil també actualitza l'URL de la capa de compatibilitat a `contacte-recovery.css?ver=20261102c` per evitar que els navegadors continuïn utilitzant la versió antiga amb expiració llarga. El CSS original `contacte.min.css` i el JS AJAX conserven els seus fitxers i contractes. Prova de navegador encara pendent.
+
+## Restabliment del moment de neteja del formulari (02/11/2026)
+
+El JavaScript original `codi-drive/web-actual/js1619773569/mostrarContacte.min.js::mostrarModalSuccess()` netejava els valors en tancar el modal (`hide.bs.modal`), no abans de mostrar-lo. Ara l'AJAX POST manté els camps visibles fins que es tanca `#modalSuccess` i els buida tant amb Bootstrap (`hidden.bs.modal`) com amb el control alternatiu sense Bootstrap. El CSRF girat pel servidor es conserva després de `form.reset()`; mentre el modal de confirmació és pendent no es permet un altre POST. Els errors no buiden camps.
+
+Es versiona `contacte-form.js?ver=20261102close1` per invalidar la memòria cau. Test DOM simulat i assertions de font actualitzats. Execució real de Node/PHP, navegador, HTTP i SMTP/FTP encara pendent.
