@@ -6,7 +6,9 @@ require_once PrismaWebLayout::path('inc/PublicReadOnlyRouteUri.php');
 
 /**
  * Read-only staged versions of historical CDD and subvencionats catalogs.
- * No legacy AJAX, GTM, payment or mutation. Disabled for all hosts except gated WEB-DEV.
+ * No legacy AJAX, GTM or payment writes. CDD's optional newsletter request
+ * uses the separately reviewed POST endpoint only after a user's explicit click.
+ * Disabled for all hosts except gated WEB-DEV.
  */
 final class PublicCatalogReadOnlyPage
 {
