@@ -99,7 +99,7 @@ ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
 
 La comparació entre el tall de codi del 29/10 i main@dd9fb575890413e0dae155faa0a2c60c76aef890 dona **blobs Git idèntics als components centrals** de generació/custòdia/worker/API, però **no** permet declarar desplegat el component de la versió SIF. El manifest PAY-DEV s'ha ampliat de **1337 a 1505 sifFiles** (blob nou aedc8aa4c8a82640c82a5ded48a330d4f5c9fe2f), amb **27/27** paths crítics seleccionats presents. L'actualització és de l'índex, no dels components fiscals seleccionats.
 
-L'entorn INTRANET s'ha precisat: DEV /intranet-dev/ i PRE /intranet-pre/ al mateix host intranet-pre.prisma.cat; comprovar path/rol/sessió abans de donar per satisfet l'ACL del consumidor documental. No modificar ni signar la declaració candidata 1.0.0 sense verificació real de versió, hosts, dependències i codi instal·lat. [Revalidació detallada](18-matriu-tracabilitat-i-compliment-2026-10-29.md#7-revalidació-davant-el-nou-main--02112026).
+L'entorn INTRANET s'ha precisat: DEV /intranet-dev/ i PRE /intranet-pre/ al mateix host intranet-pre.prisma.cat; comprovar path/rol/sessió abans de donar per satisfet l'ACL del consumidor documental. No modificar ni signar la declaració candidata 1.0.0 sense verificació real de versió, hosts, dependències i codi instal·lat. [Revalidació detallada](18-matriu-tracabilitat-i-compliment-2026-10-29.md).
 
 ## 5. Matriu de prerequisits per a la futura declaració/acta global
 
