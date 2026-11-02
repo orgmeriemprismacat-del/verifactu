@@ -71,3 +71,41 @@ No és necessari tornar a copiar el catàleg, les imatges, `app/`, `.htaccess` n
 **Prova sense BD preparada:** `node web/tests/public_pack_detail_availability_contract_test.cjs` valida guards dels dos camins opcionals, SQL SELECT, missatge de pack i `php -l` dels tres PHP. Encara cal executar-la en un checkout amb PHP i Node; no substituir les proves de dades reals i HTTP.
 
 **Acceptació pendent:** comprovar que el pack 10025 es renderitza si és públic i té dependències vàlides; que un pack relacionat tancat no oculta la fitxa; que una fila amb `ESTAT=0` no s'activa automàticament; i que el codi retornat és visible en DEV si la fitxa continua indisponible.
+
+
+## Seguiment 23:49 · Fatal `mysqli_stmt object is already closed` a la fitxa de pack
+
+**Error aportat pel hosting:** `web/app/InfoPack.php:1216`, cridat des de `InfoPack::__mostrarDates('1')` en el renderitzat de `public/ajax/mostrar_pack.php`. La traça arriba al segon `bind_param('ss', ...)` d'una consulta de `params` per a un curs inclòs al pack; no és un error de disponibilitat `2603/2624` ni un error del router de la PR #1463.
+
+**Causa de codi, reproduïble estructuralment:** `__mostrarDates()` preparava `$stmt` abans del bucle i cridava `$connexio->closeStmt()` dins de la primera iteració. El wrapper tanca l'objecte `mysqli_stmt` emmagatzemat a `$this->sentencia`; el següent `bind_param()` sobre l'objecte ja tancat provoca `Error` fatal. Si hi havia un curs no reconegut, el mètode també substituïa el mateix `$stmt` per una altra consulta (text), sobreescrivia la SQL reutilitzable i invocava `InfoPack::obtenirCodi()`, que no existeix en `Pack` / `InfoPack`. La connexió es creava novament per cada edició i només se'n desconnectava l'última.
+
+### Reparació acotada al mètode
+
+1. Una única `ConnexioBBDDSTMT` per renderitzar les dates; la consulta de festius té `mysqli_stmt` propi que es tanca explícitament.
+2. La consulta `curs-no-reconegut` es prepara i vincula una sola vegada, executant-la per cada curs; després de `store_result()`, llegeix `num_rows()`, allibera el resultat i només tanca l'`stmt` després del bucle.
+3. La consulta `text-curs-no-reconegut` és una altra variable (`$stmtText`), que es consulta i es tanca de forma independent. El modal existent es genera com a màxim una vegada, fins i tot amb múltiples cursos no reconeguts.
+4. L'input `curs` utilitza el **codi del curs inclòs** ja consultat i escapat amb `htmlspecialchars`, no el mètode inexistent `InfoPack::obtenirCodi()`. Això no activa el formulari, no canvia la seva política d'enviament, ni obre la llista d'espera.
+5. Inicialització de les cadenes acumulades de dates per evitar notices en PHP 8.
+
+**Fora d'abast:** `params`, dates, `info_pack`, filtres, `PUBLIC/ESTAT`, reconeixements oficials, preus, PAY/SIF, formularis ajornats, migracions SQL i activacions de nous cursos.
+
+### Proves
+
+```bash
+php -l web/app/InfoPack.php
+php web/tests/public_pack_dates_stmt_lifecycle_no_db.php
+node web/tests/public_pack_detail_availability_contract_test.cjs
+```
+
+
+El nou test PHP executa el codi real del mètode privat extret de `InfoPack.php` amb objectes `mysqli_stmt` simulats, sense BD, i cobreix dos cursos reconeguts, reconeixement mixt, dos no reconeguts i festius de març. Validar també `php -l` sobre el fitxer complet. Les comprovacions estructurals efectuades al connectar GitHub no equivalen a executar PHP ni al test E2E del hosting.
+
+### Pujada WEB-DEV
+
+Un sol fitxer PHP d'execució és necessari per aquest defecte:
+
+`web/app/InfoPack.php` → `htdocs/app/InfoPack.php`
+
+No tornar a pujar `.htaccess`, JS, capçalera, AJAX ni la BD per aquest canvi.
+
+Després del FTP: obrir `https://web-dev.prisma.cat/packs/activitats-competencials-microhabilitats-comunicatives`, confirmar que la petició `GET /ajax/mostrar_pack.php` retorna la fitxa i no un `Fatal error`, verificar totes les edicions, dates, preus i continguts originals, i provar un altre pack de diverses edicions. La lectura del codi i les proves offline no són evidència de `DESPLEGAT` / `VERIFICAT`.
