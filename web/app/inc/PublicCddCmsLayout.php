@@ -1,0 +1,282 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * WEB-DEV only: restore the CDD CMS layout without executing legacy HTML,
+ * forms, iframe, inline JavaScript or cross-origin image requests.
+ *
+ * The original CMS owns page containers and the #cdd/#accord placement.
+ * Dynamic sections are inserted server-side, with deterministic fallbacks.
+ */
+final class PublicCddCmsLayout
+{
+    public static function render(
+        string $rawCms,
+        string $heading,
+        string $coursesHtml,
+        string $faqHtml
+    ): string {
+        $cms = self::sanitize($rawCms);
+        [$dom, $root] = self::fragment($cms);
+        $xpath = new DOMXPath($dom);
+
+        if ($xpath->query('.//h1', $root)->length === 0) {
+            $wrapper = $dom->createElement('div');
+            $wrapper->setAttribute('class', 'container cdd-intro');
+            $h1 = $dom->createElement('h1');
+            $h1->setAttribute('class', 'prisma-main-title');
+            $h1->appendChild($dom->createTextNode($heading));
+            $wrapper->appendChild($h1);
+            $root->insertBefore($wrapper, $root->firstChild);
+        }
+
+        $courseSlot = self::uniqueSlot($xpath, $root, 'cdd');
+        if ($courseSlot !== null) {
+            self::appendTrustedHtml($dom, $courseSlot, $coursesHtml);
+        } else {
+            self::appendFallback($dom, $root, 'catalog-courses-slot', 'cdd-results', $coursesHtml);
+        }
+
+        if ($faqHtml !== '') {
+            $faqSlot = self::uniqueSlot($xpath, $root, 'accord');
+            if ($faqSlot !== null) {
+                // The CMS already owns the FAQ heading and accordion wrapper.
+                // Insert only the <details> entries to avoid duplicate titles.
+                [$faqDom, $faqRoot] = self::fragment($faqHtml);
+                $faqXpath = new DOMXPath($faqDom);
+                $items = $faqXpath->query('.//details', $faqRoot);
+                if ($items->length > 0) {
+                    foreach ($items as $item) {
+                        $faqSlot->appendChild($dom->importNode($item, true));
+                    }
+                } else {
+                    self::appendTrustedHtml($dom, $faqSlot, $faqHtml);
+                }
+            } else {
+                self::appendFallback($dom, $root, 'catalog-faq-slot', 'cdd-faq', $faqHtml);
+            }
+        }
+
+        $html = '';
+        foreach ($root->childNodes as $child) {
+            $html .= $dom->saveHTML($child);
+        }
+        return $html;
+    }
+
+    /** Strict DOM allowlist, preserving real CSS classes with hyphens. */
+    public static function sanitize(string $html): string
+    {
+        if (strlen($html) > 250000) {
+            throw new RuntimeException('WEB_CDD_CMS_CONTENT_TOO_LARGE');
+        }
+        [$dom, $root] = self::fragment($html);
+        self::cleanChildren($root);
+        $safe = '';
+        foreach ($root->childNodes as $child) {
+            $safe .= $dom->saveHTML($child);
+        }
+        return $safe;
+    }
+
+    private static function fragment(string $html): array
+    {
+        $dom = new DOMDocument('1.0', 'UTF-8');
+        $prev = libxml_use_internal_errors(true);
+        try {
+            $valid = $dom->loadHTML(
+                '<?xml encoding="UTF-8"?><div id="prisma-cdd-fragment-root">' .
+                $html . '</div>',
+                LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING
+            );
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($prev);
+        }
+        $root = $dom->getElementById('prisma-cdd-fragment-root');
+        if (!$valid || !$root instanceof DOMElement) {
+            throw new RuntimeException('WEB_CDD_CMS_CONTENT_INVALID');
+        }
+        return [$dom, $root];
+    }
+
+    private static function cleanChildren(DOMNode $node): void
+    {
+        $allowed = [
+            'p','div','span','section','article','main','figure','figcaption',
+            'h1','h2','h3','h4','h5','h6','ul','ol','li','a','strong','em','b',
+            'i','br','hr','blockquote','small','sup','sub','img','picture',
+            'table','thead','tbody','tr','td','th','details','summary'
+        ];
+        foreach (iterator_to_array($node->childNodes) as $child) {
+            if ($child instanceof DOMComment || $child instanceof DOMProcessingInstruction) {
+                $node->removeChild($child);
+                continue;
+            }
+            if (!$child instanceof DOMElement) continue;
+            $tag = strtolower($child->tagName);
+            if (!in_array($tag, $allowed, true)) {
+                // Do not unwrap script/form/iframe: none of its active descendants survives.
+                $node->removeChild($child);
+                continue;
+            }
+
+            $attrs = [];
+            foreach ($child->attributes as $attr) $attrs[$attr->name] = $attr->value;
+            foreach ($attrs as $key => $_) $child->removeAttribute($key);
+
+            if (isset($attrs['class'])
+                && strlen($attrs['class']) <= 500
+                && preg_match('/^[A-Za-z0-9_ -]+$/D', $attrs['class'])) {
+                $child->setAttribute('class', $attrs['class']);
+            }
+            if (isset($attrs['id'])
+                && preg_match('/^[A-Za-z][A-Za-z0-9_-]{0,119}$/D', $attrs['id'])) {
+                $child->setAttribute('id', $attrs['id']);
+            }
+            if (isset($attrs['title']) && strlen($attrs['title']) < 350) {
+                $child->setAttribute('title', $attrs['title']);
+            }
+            if (isset($attrs['style'])) {
+                $style = self::safeStyle($attrs['style']);
+                if ($style !== '') $child->setAttribute('style', $style);
+            }
+
+            if ($tag === 'a') {
+                $href = self::safeHref($attrs['href'] ?? '');
+                if ($href !== null) {
+                    $child->setAttribute('href', $href);
+                    if (str_starts_with($href, 'https://')) {
+                        $child->setAttribute('rel', 'noopener noreferrer');
+                        $child->setAttribute('target', '_blank');
+                    }
+                }
+            }
+            if ($tag === 'img') {
+                $src = self::safeImage($attrs['src'] ?? $attrs['data-src'] ?? '');
+                if ($src === null) {
+                    $node->removeChild($child);
+                    continue;
+                }
+                $child->setAttribute('src', $src);
+                $child->setAttribute('alt', (function_exists('mb_substr') ? mb_substr((string) ($attrs['alt'] ?? ''), 0, 350) : substr((string) ($attrs['alt'] ?? ''), 0, 350)));
+                $child->setAttribute('loading', 'lazy');
+                foreach (['width','height'] as $dimension) {
+                    $number = $attrs[$dimension] ?? '';
+                    if (ctype_digit((string) $number) && (int) $number > 0 && (int) $number <= 3000) {
+                        $child->setAttribute($dimension, (string) $number);
+                    }
+                }
+            }
+            self::cleanChildren($child);
+        }
+    }
+
+    private static function safeHref(string $raw): ?string
+    {
+        $value = trim($raw);
+        if ($value === '' || strlen($value) > 1200 || preg_match('/[\x00-\x1F\x7F\\\\]/', $value)) {
+            return null;
+        }
+        foreach (['https://www.prisma.cat', 'https://prisma.cat',
+            'https://web-dev.prisma.cat'] as $origin) {
+            if (str_starts_with($value, $origin . '/')) {
+                $value = substr($value, strlen($origin));
+                break;
+            }
+        }
+        if (preg_match('~^#[A-Za-z][A-Za-z0-9_-]{0,119}$~D', $value)) return $value;
+        if (str_starts_with($value, '/') && !str_starts_with($value, '//')
+            && !str_contains($value, '..')
+            && preg_match('~^/[A-Za-z0-9/_#?&=%+.,;:@-]*$~D', $value)) {
+            return $value;
+        }
+        if (str_starts_with($value, 'https://')
+            && filter_var($value, FILTER_VALIDATE_URL) !== false) {
+            $parts = parse_url($value);
+            if (is_array($parts) && empty($parts['user']) && empty($parts['pass'])
+                && empty($parts['port'])) {
+                return $value;
+            }
+        }
+        return null;
+    }
+
+    private static function safeImage(string $raw): ?string
+    {
+        $src = trim($raw);
+        foreach (['https://www.prisma.cat', 'https://prisma.cat',
+            'https://web-dev.prisma.cat'] as $origin) {
+            if (str_starts_with($src, $origin . '/')) {
+                $src = substr($src, strlen($origin));
+                break;
+            }
+        }
+        if (str_starts_with($src, 'img/') || str_starts_with($src, 'img_cursos/')) {
+            $src = '/' . $src;
+        }
+        if (strlen($src) > 500 || str_contains($src, '..')
+            || preg_match('~^/(?:img|img_cursos)/[A-Za-z0-9_./-]+\.(?:jpe?g|png|webp|gif)$~iD', $src) !== 1) {
+            return null;
+        }
+        return $src;
+    }
+
+    /** Only safe static layout declarations; no url(), expression() or scripts. */
+    private static function safeStyle(string $raw): string
+    {
+        if (strlen($raw) > 700) return '';
+        $properties = [
+            'margin','margin-top','margin-bottom','margin-left','margin-right',
+            'padding','padding-top','padding-bottom','padding-left','padding-right',
+            'text-align','max-width','min-width','width','height','max-height',
+            'min-height','color','background-color','border-radius','float'
+        ];
+        $declarations = [];
+        foreach (explode(';', $raw) as $segment) {
+            if (!str_contains($segment, ':')) continue;
+            [$property,$value] = array_map('trim', explode(':', $segment, 2));
+            $property = strtolower($property);
+            if (!in_array($property, $properties, true)) continue;
+            if (preg_match(
+                '/^(?:-?\d+(?:\.\d+)?(?:px|rem|em|%|vh|vw)?|auto|none|left|right|center|#[0-9a-f]{3,8}|var\(--[a-z0-9-]+\))$/iD',
+                $value
+            )) {
+                $declarations[] = $property . ':' . $value;
+            }
+        }
+        return implode(';', $declarations);
+    }
+
+    private static function uniqueSlot(DOMXPath $xpath, DOMNode $root, string $id): ?DOMElement
+    {
+        $matches = $xpath->query('.//*[@id="' . $id . '"]', $root);
+        if ($matches === false || $matches->length > 1) {
+            throw new RuntimeException('WEB_CDD_CMS_AMBIGUOUS_SLOT');
+        }
+        $node = $matches->item(0);
+        return $node instanceof DOMElement ? $node : null;
+    }
+
+    private static function appendFallback(
+        DOMDocument $dom,
+        DOMNode $root,
+        string $id,
+        string $class,
+        string $html
+    ): void {
+        $section = $dom->createElement('section');
+        $section->setAttribute('id', $id);
+        $section->setAttribute('class', 'container ' . $class);
+        self::appendTrustedHtml($dom, $section, $html);
+        $root->appendChild($section);
+    }
+
+    private static function appendTrustedHtml(DOMDocument $doc, DOMNode $target, string $html): void
+    {
+        [$fragmentDoc, $wrapper] = self::fragment($html);
+        foreach (iterator_to_array($wrapper->childNodes) as $child) {
+            $target->appendChild($doc->importNode($child, true));
+        }
+    }
+}
