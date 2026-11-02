@@ -74,6 +74,12 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 				pathNom = vectPath[2];
 		$.getJSON("/json/curs_"+pathNom+".jsonld",function(data){$("<script/>",{"type":"application/ld+json",html:JSON.stringify(data)}).appendTo("head");});
 	</script>
+<?php if (getenv('SIF_ENV') === 'development'
+    && strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) === 'web-dev.prisma.cat'
+    && getenv('WEB_CATALOG_READ_ONLY_ENABLED') === '1'): ?>
+<link rel="stylesheet" href="/css1619773569/prisma-resum.css?ver=1">
+<script defer src="/js1619773569/prisma-resum.js?ver=1"></script>
+<?php endif; ?>
 </head>
 <body class="index">
    <header></header>
