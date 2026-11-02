@@ -64,13 +64,43 @@
         showModal('modalErrors');
     }
 
-    function onSubmit(event) {
-        var form = event.currentTarget;
-        var disabled = form.querySelector('#form_enviar_dades[disabled]');
-        if (disabled) {
-            event.preventDefault();
-            return;
+    function showServerError(message) {
+        var body = document.getElementById('modalErrorsBody');
+        if (body) {
+            body.textContent = message;
         }
+        showModal('modalErrors');
+    }
+
+    function refreshCsrf(form, result) {
+        var field = form.querySelector('input[name="csrf_token"]');
+        if (field && result && typeof result.csrf_token === 'string'
+            && /^[a-f0-9]{64}$/.test(result.csrf_token)) {
+            field.value = result.csrf_token;
+        }
+    }
+
+    function showSuccess(result) {
+        var title = document.getElementById('modalSuccessTitle');
+        var body = document.getElementById('modalSuccessBody');
+        if (title) {
+            title.textContent = result.code === 'MOCK_NOT_SENT'
+                ? 'Validació de prova' : 'Consulta en proves';
+        }
+        if (body) {
+            body.textContent = result.message || 'La consulta s’ha tramitat.';
+        }
+        showModal('modalSuccess');
+    }
+
+    async function onSubmit(event) {
+        // A POST can return JSON and open the original modal without navigation.
+        // The PHP controller still supports native POST/Redirect/GET without JS.
+        event.preventDefault();
+        var form = event.currentTarget;
+        var submit = form.querySelector('#form_enviar_dades');
+        if (!submit || submit.disabled) return;
+
         var names = [
             ['name', 'Nom'],
             ['email', 'Correu electrònic'],
@@ -90,12 +120,69 @@
             control.setAttribute('aria-invalid', bad ? 'true' : 'false');
         });
         if (invalid.length) {
-            event.preventDefault();
             showErrors(invalid);
             return;
         }
-        // Native browser POST only, with CSRF and server-side validation.
-        // Do not disable named input fields or serialize a query string.
+
+        var csrf = form.querySelector('input[name="csrf_token"]');
+        if (!csrf || !/^[a-f0-9]{64}$/.test(csrf.value)) {
+            showServerError('La sessió de la consulta ha caducat. Actualitza la pàgina.');
+            return;
+        }
+
+        // One in-flight request at a time. Preserve native form layout.
+        submit.disabled = true;
+        form.setAttribute('aria-busy', 'true');
+        try {
+            var response = await fetch(form.action, {
+                method: 'POST',
+                mode: 'same-origin',
+                credentials: 'same-origin',
+                redirect: 'error',
+                cache: 'no-store',
+                referrerPolicy: 'same-origin',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'
+                },
+                body: new URLSearchParams(new FormData(form)).toString()
+            });
+            var contentType = response.headers.get('content-type') || '';
+            if (!contentType.toLowerCase().includes('application/json')) {
+                throw new Error('CONTACT_RESPONSE_NOT_JSON');
+            }
+            var result = await response.json();
+            if (!result || typeof result !== 'object') {
+                throw new Error('CONTACT_RESPONSE_INVALID');
+            }
+            if (!response.ok || result.ok !== true) {
+                refreshCsrf(form, result);
+                showServerError(typeof result.message === 'string' && result.message.length <= 250
+                    ? result.message
+                    : 'No s’ha pogut tramitar la consulta. Torna-ho a provar.');
+                return;
+            }
+
+            // The page never navigates; clear the inputs and use the freshly
+            // rotated token for a later request (subject to server rate limit).
+            form.reset();
+            form.querySelectorAll('.field-wrap label').forEach(function (label) {
+                label.classList.remove('active');
+            });
+            form.querySelectorAll('[aria-invalid]').forEach(function (field) {
+                field.removeAttribute('aria-invalid');
+            });
+            refreshCsrf(form, result);
+            showSuccess(result);
+        } catch (_) {
+            // No fallback to native POST after a network error: that could
+            // duplicate an SMTP send whose response was interrupted.
+            showServerError('No s’ha pogut confirmar la consulta. Torna-ho a provar més tard.');
+        } finally {
+            submit.disabled = false;
+            form.removeAttribute('aria-busy');
+        }
     }
 
     function start() {
