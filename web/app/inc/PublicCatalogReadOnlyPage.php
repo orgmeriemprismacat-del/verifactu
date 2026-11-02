@@ -252,10 +252,10 @@ final class PublicCatalogReadOnlyPage
                     $headingId = 'cdd-faq-heading-' . $index;
                     $collapseId = 'cdd-faq-collapse-' . $index;
                     $faqHtml .= '<div class="panel panel-default">' .
-                        '<button class="panel-heading collapsed" type="button" id="' . $headingId .
+                        '<div class="panel-heading collapsed cdd-faq-heading" role="button" tabindex="0" id="' . $headingId .
                         '" data-toggle="collapse" data-target="#' . $collapseId .
                         '" aria-expanded="false" aria-controls="' . $collapseId . '">' .
-                        '<h3 class="panel-title">' . self::esc($row[0]) . '</h3></button>' .
+                        '<h3 class="panel-title">' . self::esc($row[0]) . '</h3></div>' .
                         '<div class="panel-collapse collapse" id="' . $collapseId .
                         '" role="region" aria-labelledby="' . $headingId . '">' .
                         '<div class="panel-body">' . $answer . '</div></div></div>';
