@@ -209,9 +209,10 @@ class Filtres {
       $knownIds = array_fill_keys(array_map('intval', $this->perfils), true);
       while ($stmtPending->fetch()) {
          foreach (WebPendingProfiles::parseIds((string) $pendingIdsRaw) as $pendingId) {
+            // Mark pending independently of confirmed profiles for other courses.
+            $this->perfilsPendents[$pendingId] = true;
             if (!isset($knownIds[$pendingId])) {
                $this->perfils[] = $pendingId;
-               $this->perfilsPendents[$pendingId] = true;
                $knownIds[$pendingId] = true;
             }
          }
