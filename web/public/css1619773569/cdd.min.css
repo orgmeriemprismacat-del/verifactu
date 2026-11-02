@@ -207,44 +207,6 @@ h2{line-height:2.33rem;margin-bottom:1.5rem;padding-top:0rem}.diversitat{color:v
  margin:0;
  border-top:1px solid var(--border-capcalera);
 }
-#cdd-tastet-modal .modal-dialog{max-width:700px}
-#cdd-tastet-modal .modal-content{background:var(--bg-white)}
-#cdd-tastet-modal .modal-close{
- color:var(--bg-button-close-modal);
- background:var(--bg-white);
- border-radius:50%;
- right:.8rem;
- top:.7rem;
- font-size:1.6rem;
- width:2.1rem;
- height:2.1rem;
- line-height:1;
- z-index:6;
-}
-#cdd-tastet-modal .cdd-tastet-media{
- position:relative;
- background:var(--bg-body-destacat-color);
- margin:0;
- text-align:center;
-}
-#cdd-tastet-modal .cdd-tastet-media img{
- max-height:400px;
- object-fit:cover;
- display:block;
- margin:auto;
-}
-#cdd-tastet-modal .cdd-tastet-iframe{
- display:block;
- aspect-ratio:16/9;
- min-height:240px;
-}
-#cdd-tastet-modal .modal-titol-curs{
- margin:0 0 .8rem;
- font-size:1.25rem;
- line-height:1.65rem;
-}
-#cdd-tastet-modal .modal-descripcio-curta{line-height:1.6rem;white-space:pre-line}
-#cdd-tastet-modal .cdd-tastet-link{display:inline-block;margin-top:.5rem}
 @media(max-width:767px){
  #contingut_perfils .cdd-year-group{padding:.8rem .6rem .2rem}
  #contingut_perfils .cdd-card-media .prisma-cdd-middle{
@@ -255,5 +217,4 @@ h2{line-height:2.33rem;margin-bottom:1.5rem;padding-top:0rem}.diversitat{color:v
   opacity:1;
  }
  #contingut_perfils .cdd-card-media .cdd-tastet-trigger{background:rgba(0,0,0,.9)}
- #cdd-tastet-modal .cdd-tastet-iframe{min-height:190px}
 }
