@@ -170,6 +170,12 @@ final class PublicPrismaSummary
             (string) $image, (string) $alt);
         $model['code'] = $code;
         $model['videoId'] = self::readVideo($db, $videoId);
+        if ($model['videoId'] !== '') {
+            // The original Video::mostrarVideoTastet uses videos.CARATULA,
+            // which can differ from the large course image.
+            $poster = self::readVideoPoster($db, $videoId);
+            if ($poster !== '') $model['image'] = $poster;
+        }
         $metrics = "SELECT MIN(c.HORES), MAX(c.HORES), MIN(c.CDD), MAX(c.CDD) FROM curs c " .
             "WHERE c.CURS=? AND c.PUBLIC=1 AND c.ESTAT='1'" .
             ($scope === 'cdd' ? " AND c.CDD<>0 AND c.CURS_ESCOLAR IN (?,?)" : "");
@@ -321,6 +327,31 @@ final class PublicPrismaSummary
                 ? (string) $code : '';
         } catch (Throwable $error) {
             error_log('WEB_SUMMARY_VIDEO_UNAVAILABLE: ' . get_class($error));
+            return '';
+        } finally {
+            if ($stmt instanceof mysqli_stmt) $stmt->close();
+        }
+    }
+
+    private static function readVideoPoster(ConnexioBBDDSTMT $db, mixed $id): string
+    {
+        if (!is_numeric($id) || (int) $id < 1) return '';
+        $stmt = null;
+        try {
+            $stmt = $db->prepare(
+                "SELECT COALESCE(im.URL,'') FROM videos v " .
+                "LEFT JOIN imatges im ON im.ID=v.CARATULA WHERE v.ID=? LIMIT 2"
+            );
+            if (!$stmt) return '';
+            $id = (int) $id;
+            $stmt->bind_param('i', $id);
+            $stmt->execute();
+            $stmt->store_result();
+            if ($stmt->num_rows !== 1) return '';
+            $stmt->bind_result($path);
+            return $stmt->fetch() ? self::localImage((string) $path) : '';
+        } catch (Throwable $error) {
+            // The CARATULA column may be absent until the optional migration.
             return '';
         } finally {
             if ($stmt instanceof mysqli_stmt) $stmt->close();
