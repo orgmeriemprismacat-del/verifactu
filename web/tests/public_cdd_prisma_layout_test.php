@@ -16,9 +16,7 @@ $html = PublicCatalogReadOnlyPage::buildPage('cdd', $courses, [
 ], '');
 foreach ([
     'class="prisma-container"', 'id="contingut_perfils"',
-    '/css1619773569/header.min.css', '/css1619773569/cdd.min.css',
-    '/css1619773569/footer.min.css',
-    '/js1619773569/public-prisma-cdd-shell.js',
+    '/css1619773569/cdd.min.css',
     'id="catalog-courses-slot"', 'id="catalog-faq-slot"',
     '/cursos/curs-segur', 'Curs &lt;segur&gt;',
     'Imatge &quot;segura&quot;', '2025/2026', 'Pregunta &lt;segura&gt;',
@@ -40,6 +38,13 @@ foreach (['javascript:alert(1)', '//evil.tld/path', '/cursos/../../private'] as 
     }
 }
 
+$sampleHeader = '<div class="prisma-header"><nav id="navBarPrisma">Navegació comuna</nav></div>';
+$decorated = PublicPrismaShell::decorateWithHeader($html, $sampleHeader);
+cddLayoutAssert(str_contains($decorated, '/css1619773569/header.min.css'), 'shared CSS');
+cddLayoutAssert(str_contains($decorated, '/css1619773569/footer.min.css'), 'shared footer CSS');
+cddLayoutAssert(str_contains($decorated, '/js1619773569/public-prisma-shell.js'), 'shared JS');
+cddLayoutAssert(!str_contains($decorated, '/js1619773569/public-prisma-cdd-shell.js'), 'no duplicate CDD JS');
+cddLayoutAssert(substr_count($decorated, '<header>') === 1, 'one canonical header');
 $subv = PublicCatalogReadOnlyPage::buildPage('subvencionats', [
     ['Test', '/cursos/curs-segur', '2026/2027'],
 ], []);
