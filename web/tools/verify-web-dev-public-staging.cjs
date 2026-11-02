@@ -133,6 +133,11 @@ function verify(output){
   }
   for(const f of ['public/index.php','public/ajax/enviarInscripcio.php',
       'app/PrismaWebLayout.php','app/inc/PrismaPayUrls.php',
+      // Course pages must not ship without the private helpers used by
+      // the shared error handler, related packs and edition limit parser.
+      'app/inc/LegacyWebErrorLogger.php',
+      'app/inc/PublicCourseRelatedPack.php',
+      'app/inc/PublicCourseEditionLimit.php',
       'vendor/phpmailer/src/PHPMailer.php',
       'vendor/dompdf/autoload.inc.php','vendor/dompdf/vendor/autoload.php']){
     if(!got.has(prefix+f))throw new Error('Critical WEB file missing: '+f);
