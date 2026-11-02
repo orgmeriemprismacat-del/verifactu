@@ -1,3 +1,9 @@
+## 2026-11-02 · DEC-WEB-RESUM-COMPARTIT-2026-11-02-01 — Resum de curs/pack compartit a WEB-DEV
+
+**ACORDADA expressament:** la responsable demana reutilitzar el resum genèric original en lloc dels components específics introduïts per CDD i revisar-ne la creació. `PublicPrismaSummary` concentra dades, HTML i controls de només lectura; `prisma-resum.js` i CSS compartits serveixen les pantalles de cursos, packs i CDD. Adaptadors històrics només per a compatibilitat de cache; la producció no es modifica. **No s'autoritza** inferir preus finals ni reobrir inscripcions o regal des del modal sense el circuit WEB/PAY validat. Proves de PHP/HTTP/MySQL/FTP pendents.
+
+[Fitxa de decisió i traçabilitat](DEC-WEB-RESUM-COMPARTIT-2026-11-02-01.md).
+
 ## 2026-11-02 · DEC-WEB-CONTACTE-AJAX-POST-2026-11-02-01 — Enviament AJAX POST amb modal original a /contacte
 
 **ACORDADA expressament:** la responsable vol recuperar el comportament original del formulari de contacte: després de la petició, mostrar el modal sense recarregar la pàgina. L'enviament ha de ser AJAX per **POST**, sense dades personals per GET. `PublicContactPage` retorna JSON amb negociació explícita i conserva POST/303/GET com a alternativa sense JS, el CSRF/limitació/cookies/controls d'origen i els modes SMTP DEV. No autoritza correus reals, FTP ni PRE/PROD. [Decisió i proves](DEC-WEB-CONTACTE-AJAX-POST-2026-11-02-01.md).
