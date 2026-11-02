@@ -96,6 +96,21 @@ def csv_rows(out, name):
 
 
 class StudentHistoryHandoffTests(unittest.TestCase):
+    def test_current_reviewed_owner_contract_is_sha_pinned_and_private_schema_ready(self):
+        """C27: one owner-reviewed publisher, no stale SHA at the transport gate."""
+        contract = handoff._contract()
+        self.assertEqual(handoff.source.sha256(handoff.CONTRACT), handoff.CONTRACT_SHA256)
+        self.assertEqual(handoff.CONTRACT_SHA256,
+                         '9c25f611df62441d67cd5f27fe4b19dffc90d356aeb89105af0fc0e072cd7d9e')
+        self.assertEqual(contract['owner_ref'], 'afcda2321e1a1b2d790e2f6aedf0957366f70140')
+        expected = contract['owner_sources']['sif/src/Service/HistoricalStudentPrivateBatchPairPublisher.php']
+        self.assertEqual(expected['git_blob'], '9ee246b45c9692d484b02efa7879f087195d0b6c')
+        self.assertEqual(expected['sha256'], '983b006b2fedca37321320e69c3537bf642a634db210f322f03de5a00c74a7ad')
+        self.assertEqual(len(contract['owner_sources']), 9)
+        for gate in ('consumer_selected', 'consumer_executed', 'ready_for_import',
+                     'application_allowed', 'bank_payment_proven', 'historical_reconciliation_complete'):
+            self.assertIs(contract['gates'][gate], False)
+
     def test_exact_five_csv_owner_manifest_and_all_gates_closed(self):
         with fixture() as (_, g, s, out):
             report = prepare(g, s, out)
