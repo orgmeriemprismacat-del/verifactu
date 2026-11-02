@@ -44,3 +44,13 @@ El nou `web/public/js1619773569/contacte-form.js` només tracta els camps i moda
 - Cap FTP, BD, SMTP real, flags, PRE/PROD o PAY/SIF afectats per aquest canvi.
 
 **Cal confirmar amb navegador abans de considerar tancada la paritat visual i el formulari.**
+
+## Incidència de prova POST: WEB_CONTACT_ORIGIN_REJECTED (02/11/2026)
+
+La responsable confirma que `WEB_CONTACT_FORM_ENABLED=1` i `WEB_DEV_SMTP_MODE=mock` ja estaven configurats i que el navegador retornava `WEB_CONTACT_ORIGIN_REJECTED` en intentar enviar el formulari. El codi de `PublicContactPage::render()` emetia `Referrer-Policy: no-referrer` i, simultàniament, `submit()` exigia `HTTP_ORIGIN === https://web-dev.prisma.cat`.
+
+**Causa plausible basada en el comportament del navegador:** en POST de formulari HTML, `Referrer-Policy: no-referrer` provoca `Origin: null` segons MDN. Això viola l'allowlist exacta del POST encara que el formulari provingui de la mateixa pàgina. No s'han obtingut les capçaleres reals d'aquella petició, per tant aquesta explicació és una hipòtesi ben fonamentada, no un diagnòstic del trànsit real verificat.
+
+**Correcció:** `Referrer-Policy: same-origin` només a la ruta `/contacte`. Això permet un `Origin` correcte en POST local, sense revelar `Referer` a altres dominis; `HTTP_ORIGIN`, `Sec-Fetch-Site`, `form-action 'self'`, CSRF de sessió, `SameSite=Strict`, honeypot, validació i modes `mock/sink/redirect` es mantenen exactament igual.
+
+**Prova de regressió:** `web/tests/public_contact_recovery_static_no_db.cjs` comprova la política de referència i la conservació de la validació estricta. Pendent E2E HTTP/Chrome. No es modifiquen flags ni credencials. En mode `mock`, l'enviament correcte no fa cap SMTP real.

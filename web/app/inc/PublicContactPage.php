@@ -17,7 +17,10 @@ final class PublicContactPage
         header('Cache-Control: private, no-store, max-age=0');
         header('Content-Type: text/html; charset=UTF-8');
         header('X-Robots-Tag: noindex, nofollow, noarchive');
-        header('Referrer-Policy: no-referrer');
+        // Same-origin POST forms need a usable Origin header for the CSRF origin guard.
+        // no-referrer makes browsers send Origin: null; same-origin never discloses
+        // the referring URL to other sites, including outbound WhatsApp links.
+        header('Referrer-Policy: same-origin');
         header('X-Content-Type-Options: nosniff');
         header('X-Frame-Options: DENY');
         header('Content-Language: ca');
