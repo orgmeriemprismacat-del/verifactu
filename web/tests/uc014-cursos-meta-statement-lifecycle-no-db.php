@@ -7,16 +7,20 @@ declare(strict_types=1);
  * No HTTP, MySQL connection, writes to user data, payment, or SMTP.
  */
 $root = dirname(__DIR__);
-$source = $root . '/app/inc/buscarMetaTagsStmtCursos.php';
-if (!is_file($source)) {
-    fwrite(STDERR, "Missing actual course metadata source\n");
-    exit(1);
+$sourceNames = ['buscarMetaTagsStmtCursos.php', 'buscarMetaTagsStmt.php'];
+foreach ($sourceNames as $sourceName) {
+    if (!is_file($root . '/app/inc/' . $sourceName)) {
+        fwrite(STDERR, "Missing actual metadata source: " . $sourceName . "\n");
+        exit(1);
+    }
 }
 $base = sys_get_temp_dir() . '/prisma-course-metadata-' . bin2hex(random_bytes(8));
 $app = $base . '/app';
 $inc = $app . '/inc';
 mkdir($inc, 0700, true);
-copy($source, $inc . '/buscarMetaTagsStmtCursos.php');
+foreach ($sourceNames as $sourceName) {
+    copy($root . '/app/inc/' . $sourceName, $inc . '/' . $sourceName);
+}
 file_put_contents($app . '/PrismaWebLayout.php', <<<'LAYOUT'
 <?php
 final class PrismaWebLayout {
@@ -121,14 +125,17 @@ try {
         ['head-absent', false, false, false],
     ];
     $results = [];
-    foreach ($cases as [$name, $head, $canonical, $expectCanonical]) {
-        $result = evaluateMetaPage($inc . '/buscarMetaTagsStmtCursos.php', $head, $canonical);
-        $foundCanonical = str_contains((string) ($result['html'] ?? ''), "rel='canonical'");
-        $titlePresent = str_contains((string) ($result['html'] ?? ''), '<title>Test title</title>');
-        $ok = $result['ok'] && $foundCanonical === $expectCanonical
-            && $titlePresent === $head;
-        $results[$name] = $ok;
-        if (!$ok) fwrite(STDERR, $name . ': ' . ($result['error'] ?? 'unexpected metadata') . "\n");
+    foreach ($sourceNames as $sourceName) {
+        foreach ($cases as [$name, $head, $canonical, $expectCanonical]) {
+            $result = evaluateMetaPage($inc . '/' . $sourceName, $head, $canonical);
+            $foundCanonical = str_contains((string) ($result['html'] ?? ''), "rel='canonical'");
+            $titlePresent = str_contains((string) ($result['html'] ?? ''), '<title>Test title</title>');
+            $ok = $result['ok'] && $foundCanonical === $expectCanonical
+                && $titlePresent === $head;
+            $key = $sourceName . '::' . $name;
+            $results[$key] = $ok;
+            if (!$ok) fwrite(STDERR, $key . ': ' . ($result['error'] ?? 'unexpected metadata') . "\n");
+        }
     }
     $passed = count(array_filter($results));
     echo json_encode(['scope' => 'UC014_COURSE_META_NO_DB', 'passed' => $passed,
