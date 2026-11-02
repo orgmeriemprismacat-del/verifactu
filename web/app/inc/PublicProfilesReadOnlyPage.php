@@ -172,7 +172,8 @@ final class PublicProfilesReadOnlyPage
                 || !in_array($status, ['ACREDITAT', 'PENDENT'], true)) {
                 throw new RuntimeException('WEB_PROFILES_INVALID_ROW');
             }
-            $key = $year . ':' . $id . ':' . $url;
+            // A course can have accredited and pending editions in the same year.
+            $key = $year . ':' . $id . ':' . $url . ':' . $status;
             if (isset($seen[$key])) {
                 throw new RuntimeException('WEB_PROFILES_DUPLICATE_COURSE');
             }
