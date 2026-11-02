@@ -304,7 +304,7 @@ final class PublicCatalogReadOnlyPage
             '<li><a href="/metodologia">Metodologia</a></li></ul></div></div></div>' .
             '<div class="col-12 col-lg-6"><p class="seccio titol font-weight-bold">Butlletí electrònic</p>' .
             '<div class="form-footer d-flex align-items-start w-100">' .
-            '<label for="adreca-electronica">Adreça electrònica...</label>' .
+            '<label class="position-absolute" for="adreca-electronica">Adreça electrònica...</label>' .
             '<input id="adreca-electronica" type="email" class="form-control" autocomplete="email">' .
             '<button type="button" id="news" class="news border-0 align-self-end" aria-label="Sol·licita la subscripció">' .
             '<i class="fa fa-envelope" aria-hidden="true"></i></button>' .
