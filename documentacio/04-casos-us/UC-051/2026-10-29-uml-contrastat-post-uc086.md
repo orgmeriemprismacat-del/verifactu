@@ -256,7 +256,13 @@ erDiagram
 
 **No inferir DDL:** les dues darreres entitats (ERRORS_VERIFACTU, PAYMENT_ACTION_EVENT) són una **representació conceptual parcial**. A `payment_action_event` el DDL real defineix `RESULT` i `IS_TERMINAL` —**no** una columna `STATUS`— segons `sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql`; els tipus resumits del diagrama no substitueixen la migració. En particular, els enllaços de DS_ORDER, notificació, incidència i auditoria poden ser **correlacions aplicatives, sense FK SQL**; no crear cap migració ni índex a partir del dibuix. Consulteu els SQL reals dels repositoris i migracions. El model inclou la custòdia d'una ordre desconeguda que, per definició, pot no tenir una fila d'intenció compatible. Per això la correlació d'intenció a journal és opcional, la notificació canònica és com a màxim una per DS_ORDER i el job és com a màxim un per notificació; les cardinalitats són lògiques i s'han de contrastar contra els índexs reals abans d'usar-les com a model físic.
 
-## 7. Validació, dependències i límits documentals
+## 7. Validació de la sintaxi Mermaid (02/11/2026)
+
+**Execució real del parser Mermaid: 5/5 PASS** (activitat, seqüència, estats, components i ER). [Evidència JSON, checksum i tipus retornat](evidencia-mermaid-sintaxi-2026-11-02.json). Els blocs del Markdown es van comparar amb els parsejats mitjançant longitud UTF-16 i FNV32 del text exacte; el blob contrastat de l'UML és `bbecb5ec9a9cd1cc1d0c156ebb33963eb79bc59b`.
+
+**Defecte reproduït i corregit:** en la primera passada, el diagrama de seqüència fallava perquè el parser interpretava els punts i coma en missatges i notes com a separadors de sentències. Substituïts per comes, la segona passada retorna **5/5 PASS**. La validació s'ha executat amb l'API `mermaid.parse()` d'un paquet Mermaid inclòs a les dependències Gradio i un harness Node que substitueix la sanitització DOM només per fer parsing sense navegador. **No s'ha executat el render gràfic de GitHub ni una auditoria de seguretat del HTML**, i per tant no es marca cap comprovació visual com a PASS.
+
+## 8. Validació, dependències i límits documentals
 
 | Diagrama | Necessari | Estat a main en el tall | Acció |
 | --- | --- | --- | --- |
