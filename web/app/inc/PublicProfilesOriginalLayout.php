@@ -16,6 +16,7 @@ final class PublicProfilesOriginalLayout
         $db->connectarBD();
         try {
             $cms = self::readCms($db);
+            $cms['year_deadline'] = self::readPreviousYearDeadline($db);
             $faq = self::readFaq($db);
             $past = self::readPreviousCourses($db);
             $cards = self::readCourseCards($db, $rows);
@@ -46,10 +47,74 @@ final class PublicProfilesOriginalLayout
         }
     }
 
+    /**
+     * Original transition policy: after August show the previous academic year
+     * only until the active DATAF_MAX_PERFILS_ANY_ANTERIOR deadline.
+     */
+    private static function readPreviousYearDeadline(ConnexioBBDDSTMT $db): string
+    {
+        $stmt = $db->prepare(
+            'SELECT VALOR FROM params WHERE TIPUS=? ' .
+            'AND DATAI<=NOW() AND (DATAF IS NULL OR DATAF>=NOW()) ' .
+            'ORDER BY DATAI DESC LIMIT 1'
+        );
+        if (!$stmt) throw new RuntimeException('WEB_PROFILES_DEADLINE_PREPARE_FAILED');
+        try {
+            $name = 'DATAF_MAX_PERFILS_ANY_ANTERIOR';
+            $stmt->bind_param('s', $name);
+            $stmt->execute();
+            $stmt->bind_result($value);
+            return $stmt->fetch() ? (string) $value : '';
+        } finally {
+            $db->closeStmt();
+        }
+    }
+
+    /**
+     * Preserve the visible school-year transition of mostrar_tots_perfils.php.
+     * Explicit current-year pending rows count as current; old approvals do not
+     * become current-year accreditation.
+     */
+    public static function visibleYears(
+        array $rows, string $deadline,
+        ?DateTimeImmutable $today = null
+    ): array {
+        $today ??= new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid'));
+        $year = (int) $today->format('Y');
+        $month = (int) $today->format('n');
+        $current = ($month < 6 ? $year - 1 : $year) . '/' .
+            ($month < 6 ? $year : $year + 1);
+        $previous = ($month < 6 ? $year - 2 : $year - 1) . '/' .
+            ($month < 6 ? $year - 1 : $year);
+
+        $hasCurrent = false;
+        foreach ($rows as $row) {
+            if (is_array($row) && isset($row[0]) && $row[0] === $current) {
+                $hasCurrent = true;
+                break;
+            }
+        }
+        $showPrevious = !$hasCurrent;
+        if ($month >= 6 && $month <= 8) $showPrevious = true;
+        if ($month > 8 && $deadline !== '') {
+            try {
+                $expiry = new DateTimeImmutable($deadline, new DateTimeZone('Europe/Madrid'));
+                if ($expiry >= $today) $showPrevious = true;
+            } catch (Throwable $error) {
+                // Invalid legacy parameter never extends old-year accreditation.
+            }
+        }
+        $years = $hasCurrent ? [$current] : [];
+        if ($showPrevious) $years[] = $previous;
+        return array_values(array_filter($rows, static function ($row) use ($years): bool {
+            return is_array($row) && isset($row[0]) && in_array($row[0], $years, true);
+        }));
+    }
+
     private static function readFaq(ConnexioBBDDSTMT $db): array
     {
         $stmt = $db->prepare("SELECT ID, PREGUNTA, RESPOSTA FROM faq WHERE TIPUS = 3 " .
-            "AND (APARTAT IS NULL OR APARTAT = 0) AND CURS = 'TOTS' " .
+            "AND APARTAT IS NULL AND CURS = 'TOTS' " .
             'ORDER BY ORDRE, ID LIMIT 101');
         if (!$stmt) throw new RuntimeException('WEB_PROFILES_FAQ_PREPARE_FAILED');
         try {
@@ -233,6 +298,7 @@ final class PublicProfilesOriginalLayout
             throw new RuntimeException('WEB_PROFILES_CMS_INVALID');
         }
         $html = self::sanitizeCms($cms['content']);
+        $rows = self::visibleYears($rows, (string) ($cms['year_deadline'] ?? ''));
         $profiles = self::renderProfiles($rows, $images);
         $faqs = self::renderFaq($faq);
         $history = self::renderHistory($past);
@@ -468,10 +534,10 @@ final class PublicProfilesOriginalLayout
                 throw new RuntimeException('WEB_PROFILES_FAQ_INVALID');
             }
             $seen[$row[0]] = true;
-            $answer = PublicGenericContentPage::sanitize($row[2]);
+            $answer = self::sanitizeCms($row[2]);
             $heading = 'heading' . $row[0];
             $collapse = 'collapse' . $row[0];
-            $expanded = $index === 0;
+            $expanded = false; // All panels were collapsed in the original rendered markup.
             $html .= '<div class="panel panel-default"><div class="panel-heading' .
                 ($expanded ? '' : ' collapsed') . '" id="' . $heading . '" role="button" ' .
                 'tabindex="0" data-toggle="collapse" data-target="#' . $collapse . '" ' .
