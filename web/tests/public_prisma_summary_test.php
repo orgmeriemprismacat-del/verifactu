@@ -1,0 +1,130 @@
+<?php
+declare(strict_types=1);
+require_once dirname(__DIR__) . '/app/inc/PublicPrismaSummary.php';
+
+function summaryAssert(bool $ok, string $why): void
+{
+    if (!$ok) {
+        fwrite(STDERR, "WEB SUMMARY FAIL: " . $why . PHP_EOL);
+        exit(1);
+    }
+}
+$description = '<p>Una descripció <strong>amb format</strong>.</p>' .
+    '<ul><li>Primera línia</li><li><em>Segona línia</em></li></ul>' .
+    '<p><a href="https://www.prisma.cat/cursos/curs-exemple">Veure curs</a></p>' .
+    '<script>window.location="https://attacker.test";</script>' .
+    '<img src=x onerror=alert(1)>' .
+    '<a href="javascript:alert(1)">Enllaç insegur</a>';
+$safe = PublicPrismaSummary::safeDescription($description);
+summaryAssert(!str_contains($safe, 'attacker.test'), 'no script URL or body');
+summaryAssert(!str_contains($safe, 'onerror'), 'no event handlers');
+summaryAssert(!str_contains($safe, 'href="javascript:'), 'no JS URL');
+if (class_exists(DOMDocument::class)) {
+    summaryAssert(str_contains($safe, '<strong>amb format</strong>'), 'retain strong formatting');
+    summaryAssert(str_contains($safe, '<ul>'), 'retain lists');
+    summaryAssert(str_contains($safe, 'href="/cursos/curs-exemple"'), 'normalize WWW links locally');
+}
+summaryAssert(PublicPrismaSummary::localImage(
+    'https://www.prisma.cat/img/cursos/exemple.webp') === '/img/cursos/exemple.webp',
+    'normalize owned image');
+summaryAssert(PublicPrismaSummary::localImage('https://evil.example/track.png') === '',
+    'block remote image');
+summaryAssert(PublicPrismaSummary::localImage('/img/../private/test.jpg') === '',
+    'block directory traversal');
+
+$course = [
+    'kind' => 'course',
+    'code' => 'ABC',
+    'title' => 'Títol <amb injecció>',
+    'descriptionHtml' => $safe,
+    'url' => '/cursos/curs-exemple',
+    'image' => '/img/cursos/exemple.jpg',
+    'alt' => 'Fotografia del curs',
+    'videoId' => 'AbCdE_fGh12',
+    'hours' => '30 h',
+    'levels' => ['Inicial','Intermedi'],
+    'profiles' => ['Diversitat'],
+    'cdd' => 'A1',
+];
+$html = PublicPrismaSummary::renderHtml($course, 'abc');
+foreach ([
+    'class="veure-tastet prisma-summary-modal modal fade"',
+    'id="veure_tastet_abc"',
+    'data-summary-kind="course"',
+    'Títol &lt;amb injecció&gt;',
+    '<ul class="summary-facts">',
+    '30 h',
+    'Inicial | Intermedi',
+    'Diversitat',
+    'CDD A1',
+    'data-summary-video="AbCdE_fGh12"',
+    'href="/cursos/curs-exemple"',
+    'src="/img/cursos/exemple.jpg"',
+] as $needle) summaryAssert(str_contains($html, $needle), 'course markup: ' . $needle);
+summaryAssert(!str_contains($html, '<iframe'), 'video iframe is added only by explicit play');
+summaryAssert(!str_contains($html, '<form'), 'no unauthorized checkout in read-only modal');
+summaryAssert(!str_contains($html, '/inscripcions'), 'no unverified enrollment action');
+summaryAssert(!str_contains($html, 'onclick='), 'no legacy inline JS');
+summaryAssert(!str_contains($html, '<script'), 'description cannot inject script');
+
+$pack = [
+    'kind' => 'pack', 'title' => 'Pack <n>', 'url' => '/packs/pack-digital',
+    'descriptionHtml' => '<p>Dos cursos</p>', 'image' => '', 'alt' => '',
+    'videoId' => '', 'hours' => '20 h · 30 h', 'levels' => [], 'profiles' => [], 'cdd' => ''
+];
+$packHtml = PublicPrismaSummary::renderHtml($pack, '123');
+summaryAssert(str_contains($packHtml, 'class="veure-tastet prisma-summary-modal modal fade"'),
+    'course and pack use identical modal root');
+summaryAssert(str_contains($packHtml, 'data-summary-kind="pack"'), 'pack context');
+summaryAssert(str_contains($packHtml, 'href="/packs/pack-digital"'), 'pack link');
+summaryAssert(str_contains($packHtml, '20 h · 30 h'), 'pack duration');
+summaryAssert(!str_contains($packHtml, 'data-summary-video='), 'no fake pack video');
+summaryAssert(!str_contains($packHtml, 'src="https://'), 'no cross-origin imagery');
+
+$invalid = $course;
+$invalid['url'] = 'javascript:alert(1)';
+try {
+    PublicPrismaSummary::renderHtml($invalid, 'abc');
+    summaryAssert(false, 'must reject invalid course URLs');
+} catch (RuntimeException $e) {
+    summaryAssert($e->getMessage() === 'WEB_SUMMARY_MODEL_INVALID', 'typed model rejection');
+}
+putenv('SIF_ENV=development');
+putenv('WEB_CATALOG_READ_ONLY_ENABLED=1');
+$_SERVER['HTTP_HOST'] = 'web-dev.prisma.cat';
+$_SERVER['REQUEST_METHOD'] = 'GET';
+$_GET = ['codi' => 'ABC', 'tipus' => '0', 'scope' => 'cdd'];
+summaryAssert(PublicPrismaSummary::request() === ['course','ABC','cdd'], 'CDD request');
+$_GET = ['codi' => '123', 'tipus' => '1', 'dispositiu' => 'ordinador'];
+summaryAssert(PublicPrismaSummary::request() === ['pack','123','catalog'], 'pack request');
+foreach ([
+    ['codi' => 'ABC', 'tipus' => '1', 'scope' => 'cdd'],
+    ['codi' => '../private', 'tipus' => '0'],
+    ['codi' => 'ABC', 'tipus' => '12'],
+    ['codi' => 'ABC', 'tipus' => '0', 'query' => 'bad'],
+] as $bad) {
+    $_GET = $bad;
+    try {
+        PublicPrismaSummary::request();
+        summaryAssert(false, 'must reject invalid request');
+    } catch (RuntimeException $e) {
+        summaryAssert($e->getCode() === 400, 'invalid input returns 400');
+    }
+}
+$_SERVER['REQUEST_METHOD'] = 'POST';
+$_GET = ['codi' => 'ABC'];
+try {
+    PublicPrismaSummary::request();
+    summaryAssert(false, 'must reject POST');
+} catch (RuntimeException $e) {
+    summaryAssert($e->getCode() === 405, 'POST returns 405');
+}
+$_SERVER['REQUEST_METHOD'] = 'GET';
+$_SERVER['HTTP_HOST'] = 'www.prisma.cat';
+try {
+    PublicPrismaSummary::request();
+    summaryAssert(false, 'must not enable DEV on PROD');
+} catch (RuntimeException $e) {
+    summaryAssert($e->getCode() === 503, 'production host rejected');
+}
+echo "Shared WEB summary model/HTML/gates PASS (without database or HTTP)" . PHP_EOL;
