@@ -112,5 +112,38 @@
     "implementation": "SOURCE_PRESENT_IN_MAIN",
     "qa": "NOT_CERTIFIED",
     "deployment": "NOT_CERTIFIED"
+  },
+  "latest_same_day_check": {
+    "main_sha": "5586b5c7e4a22498408641fbe9a637043572d3d8",
+    "previous_main_sha": "dd9fb575890413e0dae155faa0a2c60c76aef890",
+    "new_commits": 10,
+    "changed_files": [
+      "sif/config/pay-domain-deployment.json",
+      "web/app/inc/PublicCatalogReadOnlyPage.php",
+      "web/public/css1619773569/cdd.min.css",
+      "web/public/js1619773569/public-prisma-cdd-shell.js",
+      "web/tests/public_cdd_prisma_layout_test.php",
+      "web/tests/public_cdd_prisma_release_test.cjs"
+    ],
+    "manifest_blob_sha": "b1d8812b860e58a3550bcf8e67053b6299e8331b",
+    "manifest_counts": {
+      "sifFiles": 1505,
+      "webFiles": 150,
+      "webRuntimeFiles": 762
+    },
+    "manifest_duplicates": {
+      "sifFiles": 0,
+      "webFiles": 0,
+      "webRuntimeFiles": 0
+    },
+    "uc051_required_paths_present": 4,
+    "unchanged_uc051_blobs": {
+      "callback": "07933f95ec31767e2db47a9ad97d2229d6b09546",
+      "callback_service": "49fa0c87b45ec30e387896a8bd90d35fc7fe364b",
+      "review_service": "3fefc01d207a359650ab041868b09325f4b11771"
+    },
+    "branch_merge_commit": "c928a5e715dcea6a5cc47fcbe9f4010db93885ef",
+    "status": "STATIC_CHECK_ONLY; NOT_EXECUTED_PHP_SQL_HTTP_DEPLOY",
+    "note": "Additional 10 main commits are unrelated to UC-051 runtime; manifest webRuntimeFiles count changed to 762, no UC-051 required path omitted."
   }
 }
