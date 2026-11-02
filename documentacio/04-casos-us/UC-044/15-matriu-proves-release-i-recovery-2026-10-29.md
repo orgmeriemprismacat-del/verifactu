@@ -34,6 +34,8 @@ La prova MySQL de `sif/tests/run-uc044-mysql.php` **només admet contenidor efí
 | T20 | E2E Intranet→PAY→WEB i reconsulta final per actor real | Dades de prova autoritzades segons protocol | Encara no hi ha acta d'entorn | **NO VERIFICABLE / PENDENT** |
 | T21 | Link WEB estructuralment incomplet (`FACTURA_RELACIONADA=NULL`) amb `MARK_REVIEW`: no s'ha de declarar quarantena aplicada | Cap; rebuig de `FactRelationMaintenancePolicy::link()` | Comportament constatat per inspecció de policy V2; prova focal dedicada no acreditada | **PENDENT de regressió específica**; no inventar PASS |
 | T22 | Mètode HTTP incorrecte o Content-Type erroni: separar codi HTTP del motiu públic redaccionat (`UC044_UNAVAILABLE`) | Cap | Inspecció de `sif/public/api/fact-relations/manage.php`; tests d'entry gates cobreixen denegació, no exhaustivament el motiu públic | **PENDENT de prova contractual explícita** |
+| T23 | Intranet DEV `/intranet-dev/` i PRE `/intranet-pre/` en el mateix host: JS, proxy AJAX i URL PAY es resolen al prefix i entorn correctes, sense salt a l'altra instància | Cap | [decisió d'entorns 30/10](../../../00-control/01-governanca/DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01.md), `intranet/facturacio-relacions.php`, `intranet/js/facturacio-relacions.js` | **PENDENT de prova d'integració als dos paths reals** |
+| T24 | Aïllament entre DEV i PRE de cookies/sessions/CSRF/rols, `sessionStorage` scoped i `SIF_UC044_API_URL`: una sessió DEV no habilita confirmacions PRE ni missatges cap a PAY-PRE i viceversa | Cap | `SifFactRelationAccess.php`, `SifInternalIncidentClient`, decisió `DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01` | **PENDENT de verificació de cookies i configuració al hosting** |
 
 ### Contrast específic del writer compartit de #838 (sense ampliar el nombre de tests exigits)
 
@@ -51,6 +53,7 @@ Aquest contrast forma part de T07 i dels casos de projecció documentats a [UML 
 - [ ] Comprovar que `fact_relation_maintenance_command` (SIF) i `fact_relation_maintenance_event` (WEB) existeixen només quan s'hagi aprovat i aplicat el DDL.
 - [ ] Comprovar per compte DBA (només lectura d'informació del diccionari) que triggers `uc044_history_no_update` / `uc044_history_no_delete` són presents al destí i que el compte UC044 no els pot modificar.
 - [ ] Verificar `SHOW GRANTS` del compte UC044 amb accés mínim: SIF consulta de factura/relacions i INSERT/SELECT de comandament+audit, UPDATE només `STATUS, RESULT_JSON, FINISHED_AT` al comandament; WEB SELECT a matrícula/link, UPDATE només `FACTURA_RELACIONADA, SYNC_STATE` al link, INSERT/SELECT historial.
+- [ ] Verificar en les dues instal·lacions sota `intranet-pre.prisma.cat` el prefix Apache real `/intranet-dev/` o `/intranet-pre/`, la configuració del destinatari `SIF_UC044_API_URL`, cookies/sessions i tokens CSRF sense contaminació DEV↔PRE. Un mateix domini no autoritza compartició de sessió.
 - [ ] Comprovar `SIF_ENV` i parella de BDs: DEV `sif_dev/web_dev`, PRE `sif_pre/web_pre`; **TEST WEB no definit**, PROD actual `factures/gestio`, sense salt d'entorn.
 - [ ] Confirmar HTTPS/HMAC, certificat i host PAY permès, URL del path exacte, anti-replay, ACL servidor, CSRF, rols només de prova i secrets privats.
 - [ ] Confirmar que `SIF_UC044_ENABLED` i `SIF_UC044_UI_ENABLED` continuen OFF fins al GO específic.
@@ -66,10 +69,10 @@ La consulta de dades de SIF/WEB separades no s'ha de presentar com un snapshot a
 
 1. Fixar **SHA de codi + migracions i ID de release**, entorn, hora, executor i permisos; registrar manifest de fitxers.
 2. Executar proves de components sense dades reals i conservar stdout/stderr, hash de logs i resultats **només de l'execució real**.
-3. Quan el destí estigui autoritzat, provar les variants T01–T22 amb fixtures/control d'incidències, capturar request/correlation/UUID_ITEM sense secrets i reconsultar històrics.
+3. Quan el destí estigui autoritzat, provar les variants T01–T24 amb fixtures/control d'incidències, capturar request/correlation/UUID_ITEM sense secrets i reconsultar històrics.
 4. Comprovar abans/després que les dades fiscals SIF, hash chain, cua AEAT, pagaments i accés individual continuen intactes. Separar les escriptures UC044 de les que puguin efectuar processos concurrents legítims.
 5. Qualsevol `REVIEW_REQUIRED` o `PREPARED` no resolt és incidència operativa: preservar el motiu, no corregir manualment amb UPDATE SQL directe. Les reparacions d'origen real o de facturació pertanyen als UC propietaris.
-6. Registrar resultat final **PASS / FAIL / BLOQUEJAT / NO EXECUTAT** per cas, amb enllaç a log i aprovació; no canviar a PASS perquè existeixi el fitxer de test. Els nous T21/T22 són casos de prova **proposats**, no implementats/ni executats en aquesta revisió documental.
+6. Registrar resultat final **PASS / FAIL / BLOQUEJAT / NO EXECUTAT** per cas, amb enllaç a log i aprovació; no canviar a PASS perquè existeixi el fitxer de test. Els T21/T22 i T23/T24 són casos de prova **proposats**, no implementats/ni executats en aquesta revisió documental.
 
 ## 6. Criteri de GO/NO-GO
 
@@ -87,7 +90,7 @@ La consulta de dades de SIF/WEB separades no s'ha de presentar com un snapshot a
 | Executor i autorització | PENDENT |
 | Migracions aplicades i verificades | PENDENT |
 | GRANT i triggers comprovats | PENDENT |
-| Tests T01–T22 amb log i estat | NO EXECUTATS EN AQUESTA PR |
+| Tests T01–T24 amb log i estat | NO EXECUTATS EN AQUESTA PR |
 | Incidències, recuperació i desviacions | PENDENT |
 | Aprovació de posada en marxa | NO ATORGADA |
 
