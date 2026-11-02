@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../PrismaWebLayout.php';
 require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
+require_once PrismaWebLayout::path('inc/LegacyWebErrorLogger.php');
 
 
 function obtenirUrlActualSenseQuery() {
@@ -37,22 +38,7 @@ function missatgeError( $codiError ) {
 		$mailError->sendMessage();
 	}
 
-	$csv_file = "error-log-web.txt";
-	$path_file = PrismaWebLayout::path('logsWeb/' . $csv_file);
-
-	$errors = $date->format('d/m/Y H:i:s')."; Error. ".$codiError."; ".$linkPage."\n";;
-
-	//Si el fitxer no existeix, generem el fitxer
-	if (!$handleError = fopen($path_file, "a+")) {
-		 echo "Cannot open file log-web.txt";
-		 exit;
-	}
-	//Omplim el fitxer
-	if (fwrite($handleError, utf8_decode($errors)) === FALSE) {
-		 echo "Cannot write to file";
-		 exit;
-	}
-	fclose($handleError);
+	LegacyWebErrorLogger::record('Error', (string) $codiError, $linkPage);
 
 	echo $error;
 }
@@ -89,22 +75,7 @@ function missatgeErrorNoDisponible($msgError, $msgVisit) {
 	$date = new DateTime();
 	$codiTime = $date->getTimestamp();
 
-	$csv_file = "error-log-web.txt";
-	$path_file = PrismaWebLayout::path('logsWeb/' . $csv_file);
-
-	$errors = $date->format('d/m/Y H:i:s')."; Warning. ".utf8_encode($msgError)."; ".$linkPage."\n";;
-
-	//Si el fitxer no existeix, generem el fitxer
-	if (!$handleError = fopen($path_file, "a+")) {
-		 echo "Cannot open file log-web.txt";
-		 exit;
-	}
-	//Omplim el fitxer
-	if (fwrite($handleError, utf8_decode($errors)) === FALSE) {
-		 echo "Cannot write to file";
-		 exit;
-	}
-	fclose($handleError);
+	LegacyWebErrorLogger::record('Warning', (string) $msgError, $linkPage);
 
 	return $error;
 }
@@ -121,22 +92,7 @@ function missatgeErrorPagament($msgError) {
 	$date = new DateTime();
 	$codiTime = $date->getTimestamp();
 
-	$csv_file = "error-log-web.txt";
-	$path_file = PrismaWebLayout::path('logsWeb/' . $csv_file);
-
-	$errors = $date->format('d/m/Y H:i:s')."; Error. ".utf8_encode($msgError)."; ".$linkPage."\n";;
-
-	//Si el fitxer no existeix, generem el fitxer
-	if (!$handleError = fopen($path_file, "a+")) {
-		 echo "Cannot open file log-web.txt";
-		 exit;
-	}
-	//Omplim el fitxer
-	if (fwrite($handleError, utf8_decode($errors)) === FALSE) {
-		 echo "Cannot write to file";
-		 exit;
-	}
-	fclose($handleError);
+	LegacyWebErrorLogger::record('Error', (string) $msgError, $linkPage);
 
 	return $error;
 }
@@ -178,22 +134,7 @@ function mostrarPagina404() {
 	$date = new DateTime();
 	$codiTime = $date->getTimestamp();
 
-	$csv_file = "error-log-web.txt";
-	$path_file = PrismaWebLayout::path('logsWeb/' . $csv_file);
-
-	$errors = $date->format('d/m/Y H:i:s')."; Error. 404; ".$linkPage."\n";
-
-	//Si el fitxer no existeix, generem el fitxer
-	if (!$handleError = fopen($path_file, "a+")) {
-		 echo "Cannot open file log-web.txt";
-		 exit;
-	}
-	//Omplim el fitxer
-	if (fwrite($handleError, utf8_decode($errors)) === FALSE) {
-		 echo "Cannot write to file";
-		 exit;
-	}
-	fclose($handleError);
+	LegacyWebErrorLogger::record('Error', '404', $linkPage);
 
 	return $cnt404;
 }
@@ -235,22 +176,7 @@ function mostrarPagina302() {
 	$date = new DateTime();
 	$codiTime = $date->getTimestamp();
 
-	$csv_file = "error-log-web.txt";
-	$path_file = PrismaWebLayout::path('logsWeb/' . $csv_file);
-
-	$errors = $date->format('d/m/Y H:i:s')."; Error. 302; ".$linkPage."\n";
-
-	//Si el fitxer no existeix, generem el fitxer
-	if (!$handleError = fopen($path_file, "a+")) {
-		 echo "Cannot open file log-web.txt";
-		 exit;
-	}
-	//Omplim el fitxer
-	if (fwrite($handleError, utf8_decode($errors)) === FALSE) {
-		 echo "Cannot write to file";
-		 exit;
-	}
-	fclose($handleError);
+	LegacyWebErrorLogger::record('Error', '302', $linkPage);
 
 	return $cnt302;
 }
