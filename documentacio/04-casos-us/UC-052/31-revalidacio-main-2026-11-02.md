@@ -1,5 +1,7 @@
 # UC-052 — revalidació documental del nou main (02/11/2026)
 
+> **RECONCILIACIÓ POSTERIOR DEL MATEIX DIA — 02/11/2026:** la branca documental de [PR #1418](https://github.com/orgmeriemprismacat-del/verifactu/pull/1418) ja ha incorporat el `main@5586b5c7e4a22498408641fbe9a637043572d3d8` mitjançant un **commit de conciliació només a la branca**, `d1471daa9cbfefd93a7810565a46a27f31625067`, amb dos pares: antic HEAD documental `89e48967765be9c67efb8477c92694821f6a8eb7` i `main@5586b5c7...`. S'ha construït l'arbre a partir del `main` actual i els vuit dossiers més README de la branca: el README de `main` era **blob idèntic** al del baseline inicial i cap dossier 24–31 existia a `main`. **Comparació posterior:** 0 commits darrere de `main`, 9 fitxers Markdown com a únic diff, PR OPEN/DRAFT, **NO merge de la PR ni canvis a `main`**. Les mencions més avall a «branca 158 commits enrere» són la **fotografia anterior, ara superada**. `main` pot avançar de nou després d'aquest tall.
+
 **Objectiu:** evitar que la PR documental #1418 citi el tall de 29/10 com si encara fos el `main` actual, sense destruir ni reescriure les evidències històriques. **Això no és una auditoria d'entorn ni cap autorització de merge.**
 
 | Identitat | Valor contrastat per GitHub |
