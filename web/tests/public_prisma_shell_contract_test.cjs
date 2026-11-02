@@ -31,7 +31,7 @@ const originalFlags = new Map([
     ['PublicCatalogReadOnlyPage.php','WEB_CATALOG_READ_ONLY_ENABLED'],
     ['PublicContactPage.php','WEB_CONTACT_READ_ONLY_ENABLED'],
     ['PublicContestsReadOnlyPage.php','WEB_CONTESTS_READ_ONLY_ENABLED'],
-    ['PublicDiscountInformationPage.php','WEB_DISCOUNTS_READ_ONLY_ENABLED'],
+    ['PublicDiscountInformationPage.php','WEB_DISCOUNT_INFO_ENABLED'],
     ['PublicGenericContentPage.php','WEB_GENERIC_PAGES_ENABLED'],
     ['PublicJornadesReadOnlyPage.php','WEB_JORNADES_READ_ONLY_ENABLED'],
     ['PublicMeetingsReadOnlyPage.php','WEB_MEETINGS_READ_ONLY_ENABLED'],
