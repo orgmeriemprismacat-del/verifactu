@@ -23,7 +23,8 @@ for(const [page,uri,flag,response] of [
   const run=spawnSync(process.env.PHP_BINARY||'php',['-d','display_errors=1','-r',
    '$_SERVER["REQUEST_METHOD"]=$argv[1];$_SERVER["HTTP_HOST"]=$argv[2];$_SERVER["REQUEST_URI"]=$argv[3];require $argv[4];',
    test.method,test.host,test.uri,sourcePath(path.join(root,page))],{
-    encoding:'utf8',timeout:7000,env:{...process.env,SIF_ENV:test.env,[flag]:test.value}});
+    encoding:'utf8',timeout:7000,env:{...process.env,SIF_ENV:test.env,[flag]:test.value,
+     WEB_PROFILES_READ_ONLY_ENABLED:'0'}});
   if(run.error)throw run.error;
   assert.equal(run.status,0,page+' exit');
   assert.equal(run.stderr.trim(),'','PHP warnings');
