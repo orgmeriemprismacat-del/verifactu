@@ -19,12 +19,13 @@ $cms = '<div class="container py-3 mb-4"><h1 class="prisma-main-title">Títol de
     '<div id="accord" class="panel-group"></div></section></div></div>';
 
 $courses = PublicCatalogReadOnlyPage::renderCddCourses([
-    ['Curs de prova','/cursos/exemple','2026/2027','/img/cursos/cdd.jpg','CDD','30','40'],
+    ['Curs de prova','/cursos/exemple','2026/2027','https://www.prisma.cat/img/cursos/cdd.jpg','CDD','30','40'],
     ['Imatge absent','/cursos/segon','2025/2026','https://external.invalid/image.png','No','15','15'],
 ]);
 cddStructAssert(str_contains($courses, '30–40 h'), 'real hour range');
 cddStructAssert(str_contains($courses, '15 h'), 'single duration');
 cddStructAssert(str_contains($courses, 'cdd-card-image-fallback'), 'preserve missing-image column');
+cddStructAssert(str_contains($courses, 'src="/img/cursos/cdd.jpg"'), 'normalize first-party card image');
 cddStructAssert(substr_count($courses, 'col-12 col-md-4') === 2, 'balanced column for every card');
 cddStructAssert(!str_contains($courses, 'external.invalid'), 'block external card images');
 
