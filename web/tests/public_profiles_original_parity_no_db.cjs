@@ -1,0 +1,44 @@
+#!/usr/bin/env node
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const root = path.resolve(__dirname, '../..');
+const read = p => fs.readFileSync(path.join(root, p), 'utf8');
+
+const originalCss = read('original/web/css1619773569/perfils.min.css');
+const restoredCss = read('web/public/css1619773569/perfils.min.css');
+assert.equal(restoredCss, originalCss, 'the original profile stylesheet is unchanged');
+
+const original = read('original/web/CursActual.php');
+const page = read('web/app/inc/PublicProfilesOriginalLayout.php');
+const gate = read('web/app/inc/PublicProfilesReadOnlyPage.php');
+const js = read('web/public/js1619773569/prisma-perfils.js');
+assert.ok(original.includes('function mostrarCursPerfil()'), 'original source exists');
+for (const className of ['curs-perfil-container', 'prisma-perfil-overlay',
+  'prisma-perfil-middle', 'titol-perfil', 'event-schedule', 'consulta-edicions']) {
+  assert.ok(original.includes(className), 'original card source: ' + className);
+  assert.ok(page.includes(className), 'new card retains original class: ' + className);
+}
+for (const name of ['perfils', 'accord', 'cursos-perfil-anteriors', 'modificacio']) {
+  assert.ok(page.includes(name), 'original CMS slot: ' + name);
+}
+assert.ok(page.includes('readPreviousYearDeadline') && page.includes('visibleYears'),
+  'original academic-year policy is restored');
+assert.ok(page.includes('readSubsidizedHistory'), 'profile 7 historical source');
+assert.ok(page.includes('i.ID_IMG_PERFIL') && page.includes('nivells') &&
+  page.includes('perfils_list'), 'original card metadata read from WEB');
+assert.ok(page.includes('sanitizeCms('), 'CMS kept and safely normalized');
+assert.ok(gate.includes("getenv('WEB_PROFILES_READ_ONLY_ENABLED') !== '1'"),
+  'environment protection retained');
+assert.ok(gate.includes('PublicPrismaShell::decorate('), 'single canonical header');
+assert.ok(gate.includes('frame-src https://www.youtube-nocookie.com'),
+  'privacy-enhanced video host allowed on this page');
+assert.ok(page.includes('prisma-resum.js') && page.includes('prisma-perfils.js'),
+  'shared modal and profile-specific binding included');
+new vm.Script(js, {filename: 'prisma-perfils.js'});
+assert.ok(js.includes('PrismaSummary.open(code,'), 'shared tastet used');
+assert.ok(js.includes("target.closest('#accord"), 'FAQ kept functional');
+assert.ok(!js.includes('www.prisma.cat'), 'no cross-env calls');
+console.log('WEB profiles original structural parity and JS syntax: PASS (no DB/HTTP)');
