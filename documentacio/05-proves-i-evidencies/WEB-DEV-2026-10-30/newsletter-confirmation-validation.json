@@ -1,0 +1,339 @@
+{
+  "date": "2026-10-30",
+  "scope": "REVIEWED_ORIGINAL_NEWSLETTER_CONFIRMATION_AND_CANONICAL_WEB_LAYOUT",
+  "previousCandidate": "2705537bcf1bfd779f16cb9e86947de7d8ed8d58",
+  "originalMainCommit": "c42655dd4c289b28ba9d05e82b7adbbe3f9135bf",
+  "originalSource": "original/web/mailing/subscripcio.php",
+  "originalUnmodified": true,
+  "confirmationImplemented": true,
+  "subscriptionMaster": "mailing",
+  "requestLedger": "subscriptors(CORREU, DATA)",
+  "newSubscriptionMasterCreated": false,
+  "security": {
+    "getDatabaseOrMailMutation": false,
+    "confirmationMethod": "POST",
+    "csrfRequired": true,
+    "tokenBytes": 32,
+    "tokenOnlyUrl": true,
+    "technicalLifetimeSeconds": 86400,
+    "singleCurrentGenerationPerNormalizedEmail": true,
+    "replayAfterUnsubscribeBlockedForOldCapabilities": true,
+    "privateStoreOutsideActualDocumentRoot": true,
+    "ambiguousInsertOutcomeReplaysFailClosed": true,
+    "notificationsAfterInsertionAndConsumption": true,
+    "senderIdentitiesKeptSeparate": true,
+    "cleanupCliOnlyNoSchedulerActivated": true
+  },
+  "actualTests": {
+    "confirmation": {
+      "scope": "ACTUAL_NEWSLETTER_CONFIRMATION_SOURCE_WITH_OFFLINE_DEPENDENCY_DOUBLES",
+      "php": "8.4.27",
+      "passed": 224,
+      "total": 224,
+      "failed": [],
+      "failureDetails": [],
+      "mysqlExecuted": false,
+      "smtpExecuted": false,
+      "actualHandlerExecuted": true,
+      "hostingVerified": false
+    },
+    "request": {
+      "scope": "ACTUAL_NEWSLETTER_REQUEST_SOURCE_WITH_OFFLINE_DEPENDENCY_DOUBLES",
+      "php": "8.4.27",
+      "passed": 44,
+      "total": 44,
+      "failed": [],
+      "mysqlExecuted": false,
+      "smtpExecuted": false,
+      "confirmationHandlerExecuted": false,
+      "realHostingConfirmationVerified": false
+    },
+    "frontend": {
+      "ok": true,
+      "scope": "ACTUAL_NEWSLETTER_HANDLER_VM_POST_NO_HTTP",
+      "bundles": 31,
+      "phpCacheCallers": 32,
+      "assertions": 1312,
+      "network": false,
+      "mail": false
+    },
+    "publicRuntime": {
+      "scope": "REAL_WEB_AND_PRIVATE_PAY_SOURCE_PATHS_NO_DB",
+      "php": "8.4.27",
+      "literalIncludesChecked": 1434,
+      "passed": 31,
+      "total": 31,
+      "failed": [],
+      "missing": [],
+      "realMysqlApacheRedsysSmtpTest": false
+    },
+    "apache": {
+      "scope": "REAL_APACHE_2_4_TLS_ROUTE_FIXTURES_AND_ACTUAL_GROUP_GUARDS_NO_DB",
+      "passed": 2169,
+      "actualGuardAssertions": 33,
+      "failed": 0,
+      "hostingVerified": false,
+      "payOrDatabaseContacted": false
+    },
+    "classifierChecks": 109,
+    "logicalManifestSources": 907,
+    "transportMutationGuard": 11,
+    "schemaPreparedAssetsStaticChecks": 31,
+    "canonicalReleaseSafety": {
+      "scope": "isolated_builder_regression_not_complete_release",
+      "node": "v24.19.0",
+      "builderSha256": "3e8f799682fe68e2dc045900f699b3852d7b624576efc4cdcb121a840bff8946",
+      "passed": 48,
+      "failed": 0,
+      "total": 48,
+      "results": [
+        {
+          "name": "code candidate records missing newsletter source without inventing confirmation",
+          "passed": true
+        },
+        {
+          "name": "strict integration source gate rejects missing confirmation before output",
+          "passed": true
+        },
+        {
+          "name": "source presence never proves newsletter consent or hosting",
+          "passed": true
+        },
+        {
+          "name": "real source guide has no unresolved markers",
+          "passed": true
+        },
+        {
+          "name": "clean guide copied byte-for-byte with provenance and hash",
+          "passed": true
+        },
+        {
+          "name": "reject guide marker: start",
+          "passed": true
+        },
+        {
+          "name": "reject guide marker: separator",
+          "passed": true
+        },
+        {
+          "name": "reject guide marker: end",
+          "passed": true
+        },
+        {
+          "name": "reject guide marker: diff3 ancestor",
+          "passed": true
+        },
+        {
+          "name": "reject guide marker: extended",
+          "passed": true
+        },
+        {
+          "name": "reject guide marker: CRLF",
+          "passed": true
+        },
+        {
+          "name": "reject guide marker: BOM",
+          "passed": true
+        },
+        {
+          "name": "reject guide marker: indented",
+          "passed": true
+        },
+        {
+          "name": "reject complete conflicted block",
+          "passed": true
+        },
+        {
+          "name": "reject missing guide before output",
+          "passed": true
+        },
+        {
+          "name": "reject empty guide before output",
+          "passed": true
+        },
+        {
+          "name": "reject non-UTF8 guide before output",
+          "passed": true
+        },
+        {
+          "name": "reject guide symlink before output",
+          "passed": true
+        },
+        {
+          "name": "reject guide directory escape before output",
+          "passed": true
+        },
+        {
+          "name": "inline marker quotation is not a conflict line",
+          "passed": true
+        },
+        {
+          "name": "PAY group returns remain outside public WEB and HTTP webroot",
+          "passed": true
+        },
+        {
+          "name": "GRUP return never leaks through broad webFiles",
+          "passed": true
+        },
+        {
+          "name": "GRUP return never leaks through broad webRuntimeFiles",
+          "passed": true
+        },
+        {
+          "name": "shared GRUP token helpers remain on WEB producer",
+          "passed": true
+        },
+        {
+          "name": "GRUP last-defense rejects a bypassed webFiles filter",
+          "passed": true
+        },
+        {
+          "name": "GRUP last-defense rejects a bypassed webRuntimeFiles filter",
+          "passed": true
+        },
+        {
+          "name": "PAY PACK return remains in private checkout, not WEB-DEV or HTTP",
+          "passed": true
+        },
+        {
+          "name": "PACK private return cannot leak through broad webFiles",
+          "passed": true
+        },
+        {
+          "name": "PACK private return cannot leak through broad webRuntimeFiles",
+          "passed": true
+        },
+        {
+          "name": "recipient receipt consumers stay private through extraWebFiles",
+          "passed": true
+        },
+        {
+          "name": "recipient receipt consumers stay private through extraWebRuntimeFiles",
+          "passed": true
+        },
+        {
+          "name": "missing literal resources are reported without claiming dynamic or hosting proof",
+          "passed": true
+        },
+        {
+          "name": "strict literal-resource gate rejects before creating output",
+          "passed": true
+        },
+        {
+          "name": "present declared resource passes strict gate without authorizing activation",
+          "passed": true
+        },
+        {
+          "name": "same canonical URL helper in two WEB manifests copies once",
+          "passed": true
+        },
+        {
+          "name": "existing output is never overwritten",
+          "passed": true
+        },
+        {
+          "name": "undeclared runtime is still rejected before output",
+          "passed": true
+        },
+        {
+          "name": "missing source is still rejected",
+          "passed": true
+        },
+        {
+          "name": "secret source is still rejected",
+          "passed": true
+        },
+        {
+          "name": "complete requires both successful inspector processes",
+          "passed": true
+        },
+        {
+          "name": "missing required dependency still prevents completeness",
+          "passed": true
+        },
+        {
+          "name": "invalid WEB JSON prevents completeness",
+          "passed": true
+        },
+        {
+          "name": "invalid SIF JSON prevents completeness",
+          "passed": true
+        },
+        {
+          "name": "string true is not boolean proof",
+          "passed": true
+        },
+        {
+          "name": "web JSON true with exit 7 cannot certify completeness",
+          "passed": true
+        },
+        {
+          "name": "sif JSON true with exit 7 cannot certify completeness",
+          "passed": true
+        },
+        {
+          "name": "terminated inspector cannot certify completeness",
+          "passed": true
+        },
+        {
+          "name": "unavailable PHP inspector cannot certify completeness",
+          "passed": true
+        }
+      ]
+    },
+    "dirtyTrialBoundary": {
+      "ok": true,
+      "scope": "REAL_CANONICAL_LEGACY_FLOW_PACKAGE_BOUNDARY_NO_DB",
+      "checks": 21,
+      "sourceWorkingTreeModified": true,
+      "cleanReleaseCertified": false,
+      "confirmationSemanticsVerified": false
+    },
+    "dirtyTrialPhpSyntax": {
+      "ok": true,
+      "phpVersion": "8.4.27",
+      "checkedPhpFiles": 2705,
+      "counts": {
+        "SIF": 1319,
+        "PAY_PRIVATE_WEB": 701,
+        "WEB": 685
+      },
+      "errors": [],
+      "scope": "TOKEN_PARSE_ONLY_NO_APPLICATION_EXECUTION_NO_SQL"
+    },
+    "realAutoloadMimePdfNoSend": "PASS; WEB source runtime"
+  },
+  "independentReview": "newsletter-independent-review.json",
+  "schemaReadiness": "newsletter-schema-review.json",
+  "historicalSuites": "historical-suite-results.json",
+  "allRepositorySuitesClaimedGreen": false,
+  "assets": {
+    "userUploadsDirectlyToHosting": true,
+    "localImageCopiesRequiredForCodeAdaptation": false,
+    "remainingLiteralPathsInLocalSource": 40,
+    "target": "htdocs/public/img/",
+    "favicon": "htdocs/public/favicon.ico"
+  },
+  "limitations": [
+    "Private capability flock serializes only callers sharing this store, not other hosts or legacy writers.",
+    "Checked-in mailing has no email UNIQUE index; no global database deduplication guarantee is claimed.",
+    "Actual subscriptors DDL, hosting permissions, MySQL and mail transport are not verified.",
+    "Bounded expiry cleanup is prepared as private CLI; no hosting scheduler has been activated.",
+    "Final clean double-build and ZIP evidence are exported with their exact source commit outside Git."
+  ],
+  "sourceSha256": {
+    "web/app/inc/NewsletterSubmissionRequest.php": "576b333083aea57504c847acba4c1c30c9c6ed26e8043a5d389da4cec0706c8c",
+    "web/app/inc/NewsletterConfirmationCapability.php": "d4f14177c96956cde6c0c9e2909eb2d31ab4c1beeac51481ed244c13b123005d",
+    "web/app/inc/NewsletterConfirmation.php": "522bf8720087449d9db1e90721a1259a8090e6704b2109e2064d8b8ad022c9ba",
+    "web/public/ajax/mailingNou.php": "e8c5defbf86fb4e80d0dbdc992b2611ff47cdd07459543fae4bfda6de24e8000",
+    "web/public/mailing/subscripcio.php": "ac3a10a06c6b08e211be912c4cd88da8eec7ca464ee06960c56245fa6a609cb8",
+    "web/app/scripts/prune-newsletter-confirmations.php": "49179f0c9aac8e8252e7fd1a1a84bd907dc3370624bcebdedf2c2f86c00c4f09",
+    "web/public/.htaccess": "37d117bf1e01dee5e29d9325704753b94bb3da6d8706f4eca046811ba1628eba",
+    "web/tests/newsletter-confirmation-no-db.php": "3f99da7cf762eff0e5ed77cdc17ae460652d08971675c881a087491447b5bdb5",
+    "web/tests/newsletter-request-no-db.php": "9d2339d24e9d4e1cef5568fb43d0591c80a8c1ac4b58243df8995dd96e97b37a",
+    "sif/config/pay-domain-deployment.json": "7a0772676b0d70c380275c05ba596661b3d9440fabb1a03f2a238a1f0a265881"
+  },
+  "realDatabaseMailPaymentsOrDeploymentPerformed": false,
+  "mergedIntoMain": false,
+  "hostingVerified": false
+}

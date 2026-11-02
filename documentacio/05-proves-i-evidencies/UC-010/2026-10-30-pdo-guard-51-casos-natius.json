@@ -1,0 +1,168 @@
+{
+  "schema": "prisma.uc010.native_php_persistence_regression.v3",
+  "date": "2026-10-30",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "git_head": "b3e9ea567b825ce03a10a4d6282b93e12a500478",
+  "source_files": [
+    {
+      "path": "sif/src/Repository/SifVersionRepository.php",
+      "blob_sha": "b2b9145afa954b65ceb2f4b7f4ae2a6dac2982aa"
+    },
+    {
+      "path": "sif/src/Repository/SifVersionActivationRepository.php",
+      "blob_sha": "216ee23be410c56183f26f211d38ed844a4bd6c0"
+    },
+    {
+      "path": "sif/src/Repository/SifDeclarationRepository.php",
+      "blob_sha": "2be83a4cb4712b2b24acd439690aa65ba414eb3c"
+    },
+    {
+      "path": "sif/src/Database/TransactionRunner.php",
+      "blob_sha": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9"
+    },
+    {
+      "path": "sif/src/Service/PayloadIdempotencyValidator.php",
+      "blob_sha": "6d2403e986e3e9e552bab898b6eaa24a7e13d109"
+    },
+    {
+      "path": "sif/src/Contract/PayloadIdempotencyValidatorInterface.php",
+      "blob_sha": "68412d61dc0ca9976fcfd825e4cb4067ccd0bc9a"
+    },
+    {
+      "path": "sif/src/Domain/UuidGenerator.php",
+      "blob_sha": "7576a02193023ac92b6385964a7a40986fac3d23"
+    },
+    {
+      "path": "sif/src/Service/Uc010EvidenceSnapshotGuard.php",
+      "blob_sha": "c6bf2c02e49b958c2f012109f158dc9b2a26c518"
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "blob_sha": "666b776e462322f5112b52908a178e9a026cc979"
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "blob_sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+    },
+    {
+      "path": "sif/tests/Support/Assert.php",
+      "blob_sha": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f"
+    },
+    {
+      "path": "sif/tests/Unit/Uc010PersistenceAckTest.php",
+      "blob_sha": "0b2a889129aa57cdea9096e9844dcf1e95d43ab8"
+    },
+    {
+      "path": "sif/tests/Unit/Uc010EvidenceSnapshotGuardTest.php",
+      "blob_sha": "ed4d5b001223a3768f8ddee032d44c22469117f4"
+    },
+    {
+      "path": "sif/tests/run-uc010-persistence-ack-no-db.php",
+      "blob_sha": "4dc7a6d5509bef7bc5626d6a194ad9cb5cc5af15"
+    },
+    {
+      "path": "sif/tests/run-uc010-evidence-snapshot-no-db.php",
+      "blob_sha": "6e55a957cc4fd6e89dcd73f30b48b31f61f44fd3"
+    }
+  ],
+  "executed_environment": "Isolated PHP 8.4.24 CLI; PDO extension present; no pdo_mysql or pdo_sqlite; no external database or network",
+  "commands": [
+    "php /tmp/uc010_ack/sif/tests/run-uc010-persistence-ack-no-db.php",
+    "php /tmp/uc010-native/sif/tests/run-uc010-evidence-snapshot-no-db.php",
+    "find /tmp/uc010_ack/sif /tmp/uc010-native/sif -name '*.php' -print0 | xargs -0 -n1 php -l"
+  ],
+  "results": {
+    "repository_pdo_ack": {
+      "passed": 38,
+      "failed": 0,
+      "test_methods": [
+        "testCandidateInsertReadbackMatchesEntireVersionIdentity",
+        "testCandidateSilentInsertIsNeverAccepted",
+        "testCandidateZeroAffectedRowsAreRejected",
+        "testCandidateMissingReadbackIsRejected",
+        "testCandidateReadbackCannotChangeAuthoritativeFields",
+        "testCandidateLookupSilentFetchErrorIsRejected",
+        "testDeclarationInsertReadbackMatchesImmutableEvidence",
+        "testDeclarationInsertExecuteFalseIsRejected",
+        "testDeclarationInsertZeroAffectedIsRejected",
+        "testDeclarationMissingReadbackIsRejected",
+        "testDeclarationReadbackDriftRejected",
+        "testDeclarationSilentLookupFetchErrorRejected",
+        "testDeclarationSilentReadbackFetchErrorRejected",
+        "testVersionActivationAcknowledgesAllThreeWrites",
+        "testSupersessionSilentFailureCannotProceed",
+        "testCandidateUpdateSilentFailureCannotProceed",
+        "testCandidateZeroAffectedRowsIsAConflict",
+        "testStateSilentFailureCannotSucceed",
+        "testStateZeroAffectedRowsIsAConflict",
+        "testStateMultipleAffectedRowsIsAConflict",
+        "testActivationJournalPersistsAndReadsBackOneRow",
+        "testActivationJournalSilentInsertFailureCannotSucceed",
+        "testActivationJournalZeroAffectedRowsCannotSucceed",
+        "testActivationJournalMissingReadbackCannotSucceed",
+        "testActivationJournalDifferentUuidCannotSucceed",
+        "testActivationJournalWrongStatusCannotSucceed",
+        "testActivationJournalWrongVersionCannotSucceed",
+        "testActivationJournalWrongPayloadHashCannotSucceed",
+        "testActivationJournalLookupSilentFailureCannotSucceed",
+        "testReadbackMustMatchAllAuthoritativeColumns",
+        "testReadbackCannotOmitAuthoritativeFields",
+        "testSuccessfulJournalPersistsAllSourceFields",
+        "testActivationJournalInsertPrepareFailureCannotSucceed",
+        "testFailedStateUpdateTriggersTransactionRollback",
+        "testFailedActivationJournalTriggersTransactionRollback",
+        "testActivationLookupFetchErrorIsNotTreatedAsNoRows",
+        "testVersionLookupFetchErrorIsNotTreatedAsNoRows",
+        "testConfirmedJournalCommitsSyntheticTransactionOnce"
+      ]
+    },
+    "runtime_document_guard": {
+      "passed": 13,
+      "failed": 0,
+      "test_methods": [
+        "testUnchangedRuntimeIsAccepted",
+        "testSchemaCheckVectorCannotDriftWhileRuntimeSummaryStaysTrue",
+        "testManifestVerificationCountCannotDriftWithSameArtifactHash",
+        "testMissingManifestOrSchemaCheckVectorCannotBeTreatedAsProof",
+        "testChangedMaterialRuntimeEvidenceIsRejected",
+        "testIncompleteOrUnverifiedRuntimeIsRejected",
+        "testMissingOrInvalidRuntimeFieldsAreRejected",
+        "testUnchangedDocumentSnapshotIsAccepted",
+        "testSameLengthDocumentMutationFailsByHash",
+        "testDifferentPathWithIdenticalContentIsRejected",
+        "testMissingOrCorruptDocumentSnapshotIsRejected",
+        "testApprovedDocumentHashAgreesWithCurrentPrivateBytes",
+        "testActivationBlocksChangedOrMissingApprovedDocumentHash"
+      ]
+    },
+    "total": {
+      "passed": 51,
+      "failed": 0
+    },
+    "php_lint": {
+      "checked_files": 18,
+      "failed": 0
+    }
+  },
+  "coverage": [
+    "candidate INSERT execute false / zero rows / missing or divergent returned row",
+    "declaration INSERT execute false / zero rows / missing or divergent returned row",
+    "activation journal all persisted provenance columns matched after INSERT",
+    "PDO silent fetch error discriminated from legitimate no-result",
+    "version state singleton UPDATE requires exactly one changed row",
+    "synthetic TransactionRunner rollback/commit call behavior",
+    "runtime schema_checks and release-manifest vector consistency during registration",
+    "private declaration content and approved hash consistency during activation"
+  ],
+  "limitations": [
+    "Unit tests executed against exact repository classes with synthetic PDO/PDOStatement; not a MySQL8 engine",
+    "Filesystem snapshots performed on synthetic local temporary files, not hosting",
+    "Does not prove physical rollback, lock contention, constraints, triggers or browser HTTP",
+    "Does not exercise the entire SifVersionService against a populated schema",
+    "Does not authorize modifying or deploying databases or merging PR"
+  ],
+  "main_promotion": false,
+  "environment_verified": false,
+  "deployed": false,
+  "production_authorized": false
+}

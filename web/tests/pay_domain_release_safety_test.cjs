@@ -1,3 +1,5 @@
+const {sourcePath} = require('./support/source-tree.cjs');
+const {sourcePath: webSourcePath} = require('../tools/audit-public-private-layout.cjs');
 // Executes the real builder against an isolated synthetic source tree.
 // No application/DB/network/SMTP is executed; inspector doubles only exercise
 // process-result handling. This is NOT a complete WEB/PAY release acceptance.
@@ -9,7 +11,7 @@ const assert = require('node:assert/strict');
 const {spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '../..');
 // Optional original builder path allows the same regressions to prove failure.
-const builder = path.resolve(process.argv[2] || path.join(root, 'sif/scripts/build-pay-dev-overlay.cjs'));
+const builder = path.resolve(process.argv[2] || sourcePath(path.join(root, 'sif/scripts/build-pay-dev-overlay.cjs')));
 const guideRelative = 'documentacio/07-operacio-i-desplegaments/RELEASE-WEB-PAY-DEV-2026-10-12.md';
 const inspectedRoot = path.resolve(path.dirname(builder), '../..');
 const builderBytes = fs.readFileSync(builder);
@@ -25,6 +27,10 @@ function fixture(options, test) {
     const source = path.join(temp, 'source');
     const output = path.join(temp, 'output');
     const put = (name, contents) => {
+        if (name.startsWith('web/') && !name.startsWith('web/tools/')) {
+            const logical = name.slice(4);
+            if (logical !== '.env') name = 'web/' + webSourcePath(logical);
+        }
         const target = path.join(source, name);
         fs.mkdirSync(path.dirname(target), {recursive:true});
         fs.writeFileSync(target, contents);
@@ -41,8 +47,21 @@ function fixture(options, test) {
         }
         put('sif/scripts/build-pay-dev-overlay.cjs', options.builderTransform
             ? options.builderTransform(builderBytes.toString('utf8')) : builderBytes);
+        put('web/tools/audit-public-private-layout.cjs', fs.readFileSync(path.join(root, 'web/tools/audit-public-private-layout.cjs')));
+        put('web/tools/inspect-public-assets.cjs', fs.readFileSync(path.join(root, 'web/tools/inspect-public-assets.cjs')));
+        put('web/tools/inspect-web-runtime-integrations.cjs', fs.readFileSync(path.join(root, 'web/tools/inspect-web-runtime-integrations.cjs')));
+        put('sif/config/uc053-runtime-manifest.cjs', 'module.exports={extend:manifest=>manifest};');
+        put('sif/config/uc091-runtime-manifest.cjs', 'module.exports={extend:manifest=>manifest};');
         put('sif/src/Fixture.php', '<?php // synthetic, never executed\n');
-        put('web/index.php', '<?php // synthetic, never executed\n');
+        put('web/index.php', options.missingPublicAsset
+            ? '<?php // synthetic, never executed\n?><link href="/css1619773569/required.css" rel="stylesheet">'
+            : '<?php // synthetic, never executed\n');
+        if (options.presentPublicAsset) put('web/css1619773569/required.css', '/* synthetic static resource */');
+        if (options.confirmationSource) {
+            const target=path.join(source,'web/public/mailing/subscripcio.php');
+            fs.mkdirSync(path.dirname(target),{recursive:true});
+            fs.writeFileSync(target,'<?php // synthetic existing external handler source; never executed\n');
+        }
         // Synthetic PAY-private CURS, GRUP and PACK returns: no PHP/JS is executed.
         const returnPaths = [
             'inc/PayCourseReturnContext.php',
@@ -102,6 +121,8 @@ function fixture(options, test) {
         }
         const args = [path.join(source, 'sif/scripts/build-pay-dev-overlay.cjs'), output];
         if (options.complete) args.push('--require-complete');
+        if (options.requirePublicAssets) args.push('--require-public-assets');
+        if (options.requireIntegrationSources) args.push('--require-integration-sources');
         const result = spawnSync(process.execPath, args, {encoding:'utf8', windowsHide:true,
             timeout:15000, env:{PATH:process.env.PATH || '', SystemRoot:process.env.SystemRoot || '',
                 PHP_BINARY:options.noInspector ? path.join(temp, 'absent-php') : process.execPath,
@@ -120,6 +141,30 @@ const incomplete = ({result, read}) => {
     assert.equal(read('manifest.json').codeDependenciesComplete, false);
     assert.equal(read('manifest.json').readyToActivate, false);
 };
+check('code candidate records missing newsletter source without inventing confirmation', () => fixture({}, ({result,output,read}) => {
+    assert.equal(result.status,0,result.stderr);
+    const manifest=read('manifest.json');
+    const report=read('web-runtime-integrations-report.json');
+    assert.equal(manifest.webIntegrationSourcesComplete,false);
+    assert.deepEqual(manifest.webMissingIntegrationSources,['public/mailing/subscripcio.php']);
+    assert.equal(manifest.webIntegrationSourcesReportSha256,
+        hash(fs.readFileSync(path.join(output,'web-runtime-integrations-report.json'))));
+    assert.equal(report.newsletterConfirmation.subscriptionConfirmed,false);
+    assert.equal(report.newsletterConfirmation.handlerSemanticsVerified,false);
+    assert.ok(!manifest.files.some(file=>file.destination.endsWith('/mailing/subscripcio.php')));
+}));
+check('strict integration source gate rejects missing confirmation before output', () =>
+    fixture({requireIntegrationSources:true},rejectsBeforeOutput));
+check('source presence never proves newsletter consent or hosting', () =>
+    fixture({requireIntegrationSources:true,confirmationSource:true},({result,read})=>{
+        assert.equal(result.status,0,result.stderr);
+        const manifest=read('manifest.json');
+        const report=read('web-runtime-integrations-report.json');
+        assert.equal(manifest.webIntegrationSourcesComplete,true);
+        assert.equal(manifest.webNewsletterConfirmationSemanticsVerified,false);
+        assert.equal(report.hostingVerified,false);
+        assert.equal(report.newsletterConfirmation.subscriptionConfirmed,false);
+    }));
 check('real source guide has no unresolved markers', () => {
     assert.doesNotMatch(guideBytes.toString('utf8'), /^(?:<{7,}|\|{7,}|={7,}|>{7,})(?:\s.*)?$/m);
 });
@@ -212,7 +257,8 @@ for (const [catalog, option, original, bypassed] of [
       '!privatePackReturnDependencies.has(file) && !privateGroupReturnDependencies.has(file)',
       '!privatePackReturnDependencies.has(file)'],
     ['webRuntimeFiles', 'extraWebRuntimeFiles',
-      '&& !privateGroupReturnDependencies.has(file)) {', ') {'],
+      'if (!privateCourseDependencies.has(file) && !privatePackReturnDependencies.has(file)\n        && !privateGroupReturnDependencies.has(file) && !privateRecipientReturnDependencies.has(file)) {',
+      'if (!privateCourseDependencies.has(file) && !privatePackReturnDependencies.has(file)\n        && !privateRecipientReturnDependencies.has(file)) {'],
 ]) check('GRUP last-defense rejects a bypassed ' + catalog + ' filter', () =>
     fixture({
         [option]:groupReturnPrivatePaths,
@@ -222,7 +268,7 @@ for (const [catalog, option, original, bypassed] of [
         },
     }, ({result}) => {
         assert.notEqual(result.status, 0, 'Modified builder must not produce an accepted release');
-        assert.match(result.stderr, /PAY GRUP return was copied outside private checkout/);
+        assert.match(result.stderr, /PAY return was copied outside private checkout/);
     })
 );
 check('PAY PACK return remains in private checkout, not WEB-DEV or HTTP', () => fixture({}, ({result, output}) => {
@@ -256,6 +302,53 @@ for (const [catalog, option] of [
         }
     })
 );
+const recipientReturnPrivatePaths = [
+    'ajax/consultar_estat_pagament_receptor.php',
+    'respostaPagamentReceptor.php',
+    'js1619773569/pay-recipient-return.js',
+];
+for (const option of ['extraWebFiles', 'extraWebRuntimeFiles']) {
+    check('recipient receipt consumers stay private through ' + option, () => fixture({
+        [option]:recipientReturnPrivatePaths,
+        fixtureExtraWebSources:recipientReturnPrivatePaths,
+    }, ({result, output}) => {
+        assert.equal(result.status, 0, result.stderr);
+        for (const file of recipientReturnPrivatePaths) {
+            assert.ok(fs.existsSync(path.join(output, 'pay-dev/htdocs/private/checkout-release', file)), file);
+            assert.equal(fs.existsSync(path.join(output, 'web-dev/htdocs', file)), false, file);
+            assert.equal(fs.existsSync(path.join(output, 'web-dev/htdocs/public', file)), false, file);
+        }
+    }));
+}
+check('missing literal resources are reported without claiming dynamic or hosting proof', () =>
+    fixture({missingPublicAsset:true,complete:true}, ({result, output, read}) => {
+        assert.equal(result.status, 0, result.stderr);
+        const manifest=read('manifest.json');
+        assert.equal(manifest.codeDependenciesComplete, true, 'Code gate remains separate');
+        assert.equal(manifest.webPublicAssetsComplete, false);
+        assert.equal(manifest.webDynamicAssetsVerified, false);
+        assert.equal(manifest.webLayoutHostingVerified, false);
+        assert.equal(manifest.readyToActivate, false);
+        assert.deepEqual(manifest.webMissingPublicAssetPaths, ['css1619773569/required.css']);
+        const bytes=fs.readFileSync(path.join(output,'web-public-assets-report.json'));
+        assert.equal(hash(bytes),manifest.webPublicAssetsReportSha256);
+        assert.equal(read('web-public-assets-report.json').scope,'STATIC_PUBLIC_LITERAL_ASSETS_ONLY');
+    }));
+check('strict literal-resource gate rejects before creating output', () =>
+    fixture({missingPublicAsset:true,requirePublicAssets:true}, data => {
+        rejectsBeforeOutput(data);
+        assert.match(data.result.stderr,/Missing literal WEB public resources/);
+    }));
+check('present declared resource passes strict gate without authorizing activation', () =>
+    fixture({missingPublicAsset:true,presentPublicAsset:true,requirePublicAssets:true,
+        extraWebFiles:['css1619773569/required.css']}, ({result, output, read}) => {
+        assert.equal(result.status,0,result.stderr);
+        const manifest=read('manifest.json');
+        assert.equal(manifest.webPublicAssetsComplete,true);
+        assert.equal(manifest.webDynamicAssetsVerified,false);
+        assert.equal(manifest.readyToActivate,false);
+        assert.ok(fs.existsSync(path.join(output,'web-dev/htdocs/css1619773569/required.css')));
+    }));
 check('same canonical URL helper in two WEB manifests copies once', () => fixture({
     extraWebFiles:['inc/PrismaPayUrls.php'],
     extraWebRuntimeFiles:['inc/PrismaPayUrls.php'],

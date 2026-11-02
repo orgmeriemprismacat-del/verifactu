@@ -1,0 +1,105 @@
+UC-010 — evidència local 14/10/2026
+Base: 78e6878c15b86092f80fc294c69df74a97a77d6c
+PHP 8.4.24; Node v22.16.0
+Sense BD/HTTP real/DDL/flags/SMTP. Resum extret de stdout/stderr executats.
+
+baseline-node-final.tap
+ok 1 - initial requests keep POST, same-origin and CSRF
+ok 2 - read-only actor has no mutation listeners
+not ok 3 - ambiguous missing ok response retains operation id and permits exact retry
+not ok 4 - ambiguous array response retains operation id and permits exact retry
+not ok 5 - ambiguous string response retains operation id and permits exact retry
+not ok 6 - ambiguous boolean response retains operation id and permits exact retry
+not ok 7 - ambiguous numeric ok response retains operation id and permits exact retry
+not ok 8 - ambiguous string ok response retains operation id and permits exact retry
+ok 9 - ambiguous null response retains operation id and permits exact retry
+ok 10 - network mutation outcome retains the same id
+ok 11 - invalid JSON mutation outcome retains the same id
+ok 12 - 503 mutation outcome retains the same id
+not ok 13 - unconfirmed 422 mutation outcome retains the same id
+ok 14 - explicit 422 rejection permits corrected input with a new id
+not ok 15 - attach_declaration does not discard its id on unconfirmed success
+not ok 16 - activate does not discard its id on unconfirmed success
+not ok 17 - failed preflight clears previous GO and reports the failure without rejecting the handler
+not ok 18 - string false is not a successful preflight
+not ok 19 - contradictory successful preflight with failures is not GO
+not ok 20 - preflight returned for a previous version cannot certify the newly selected version
+not ok 21 - newest preflight wins when replies arrive out of order
+not ok 22 - editing backup evidence invalidates a successful preflight
+not ok 23 - failed logout keeps the page and reports an unconfirmed session revocation
+ok 24 - confirmed logout still returns to the configured existing intranet destination
+ok 25 - confirmed declaration keeps its success message after detail refresh
+# tests 25
+# pass 9
+# fail 16
+# cancelled 0
+# skipped 0
+
+after-node.tap
+ok 1 - initial requests keep POST, same-origin and CSRF
+ok 2 - read-only actor has no mutation listeners
+ok 3 - ambiguous missing ok response retains operation id and permits exact retry
+ok 4 - ambiguous array response retains operation id and permits exact retry
+ok 5 - ambiguous string response retains operation id and permits exact retry
+ok 6 - ambiguous boolean response retains operation id and permits exact retry
+ok 7 - ambiguous numeric ok response retains operation id and permits exact retry
+ok 8 - ambiguous string ok response retains operation id and permits exact retry
+ok 9 - ambiguous null response retains operation id and permits exact retry
+ok 10 - network mutation outcome retains the same id
+ok 11 - invalid JSON mutation outcome retains the same id
+ok 12 - 503 mutation outcome retains the same id
+ok 13 - unconfirmed 422 mutation outcome retains the same id
+ok 14 - explicit 422 rejection permits corrected input with a new id
+ok 15 - attach_declaration does not discard its id on unconfirmed success
+ok 16 - activate does not discard its id on unconfirmed success
+ok 17 - failed preflight clears previous GO and reports the failure without rejecting the handler
+ok 18 - string false is not a successful preflight
+ok 19 - contradictory successful preflight with failures is not GO
+ok 20 - preflight returned for a previous version cannot certify the newly selected version
+ok 21 - newest preflight wins when replies arrive out of order
+ok 22 - editing backup evidence invalidates a successful preflight
+ok 23 - failed logout keeps the page and reports an unconfirmed session revocation
+ok 24 - confirmed logout still returns to the configured existing intranet destination
+ok 25 - confirmed declaration keeps its success message after detail refresh
+# tests 25
+# pass 25
+# fail 0
+# cancelled 0
+# skipped 0
+
+after-php.log
+[PASS] canonical_ui_contract
+[PASS] disabled_launcher_returns_503_before_session_bootstrap
+[PASS] versions_signature_binds_path_actor_and_normalized_roles
+[PASS] tokens_have_unique_uuid_v4_request_ids
+[PASS] dev_rejects_production_host
+[PASS] http_is_rejected
+[PASS] unsigned_url_components_are_rejected
+[PASS] signed_path_mismatch_is_rejected
+[PASS] weak_secret_is_rejected
+[PASS] empty_actor_is_rejected
+[PASS] empty_roles_are_rejected
+[PASS] unknown_environment_is_rejected
+UC-010 canonical channel: 12 passed, 0 failed; no DB/HTTP/DDL.
+
+php-literal-regression.log
+baseline: exit=255
+PHP Fatal error:  Uncaught RuntimeException: Undefined variable $args in Command line code:1
+Stack trace:
+#0 Command line code(1): {closure:Command line code:1}()
+#1 {main}
+  thrown in Command line code on line 1
+
+corrected: exit=0
+
+lint.log
+No syntax errors detected in ./sif/tests/Integration/VersionPanelUiContractTest.php
+No syntax errors detected in ./sif/tests/Support/Assert.php
+No syntax errors detected in ./sif/tests/run-uc010-channel-pure.php
+No syntax errors detected in ./intranet/sif-verifactu.php
+No syntax errors detected in ./intranet/SifPanelLaunchToken.php
+No syntax errors detected in ./intranet/ajax/sif/sifPanelLaunch.php
+No syntax errors detected in ./intranet/SifIncidentPanelRuntimeGate.php
+
+node --check: app.js, uc010-version-panel-recovery.test.cjs, intranet/js/sif-verifactu.js — exit 0
+El test complet PHP d’E2E, MySQL i hosting no executats.

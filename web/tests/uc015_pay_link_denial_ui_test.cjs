@@ -1,11 +1,12 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // UC-015/016: verify safe PAY access denial and browser recovery without DB, network or a real charge.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const root = path.resolve(__dirname, '../..');
-const read = p => fs.readFileSync(path.join(root, p), 'utf8');
+const read = p => fs.readFileSync(sourcePath(path.join(root, p)), 'utf8');
 const php = read('web/ajax/mostrar_pagina_pagament_grup_automatic.php');
 const ui = read('web/js1619773569/mostrarPagamentGrupAutomatic.min.js');
 

@@ -58,7 +58,7 @@ final class Uc111JasomEnrollmentFacts {
             ?str_repeat('b',64):str_repeat('a',64),'idpag'=>90];
     }
 }
-require dirname(__DIR__).'/inc/Uc111JasomStageDispatchCoordinator.php';
+require dirname(__DIR__).'/app/inc/Uc111JasomStageDispatchCoordinator.php';
 
 final class TrustedStageFixture implements Uc111JasomStageTrustedContextSource {
     public int $calls=0;

@@ -52,7 +52,7 @@ class mysqli_stmt
     }
     public function close(): bool {$this->closed=true;return true;}
 }
-require_once dirname(__DIR__).'/inc/Uc118GroupSmtpCredentialsReader.php';
+require_once dirname(__DIR__).'/app/inc/Uc118GroupSmtpCredentialsReader.php';
 $pass=0;$fail=[];
 $primary='autentificacioInscripcioCopiaInscripcions';
 $general='autentificacioInscripcio';

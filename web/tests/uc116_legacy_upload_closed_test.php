@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-$endpoint = __DIR__ . '/../ajax/enviarImatgeCarnetInscripcio.php';
-$denyFile = __DIR__ . '/../ajax/carnets/.htaccess';
+$endpoint = __DIR__ . '/../public/ajax/enviarImatgeCarnetInscripcio.php';
+$denyFile = __DIR__ . '/../public/ajax/carnets/.htaccess';
 $source = file_get_contents($endpoint);
 $deny = file_get_contents($denyFile);
 $checks = 0;

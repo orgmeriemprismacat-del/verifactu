@@ -1,11 +1,12 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // UC-015: pure browser-transport test. No network, database or payment effects.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const root = path.resolve(__dirname, '../..');
-const script = fs.readFileSync(path.join(root, 'web/js1619773569/pay-browser-privacy.js'), 'utf8');
+const script = fs.readFileSync(sourcePath(path.join(root, 'web/js1619773569/pay-browser-privacy.js')), 'utf8');
 
 function run(pathname, search = '', hash = '') {
     const submitted = [], replaced = [], forms = [];

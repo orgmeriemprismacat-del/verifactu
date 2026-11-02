@@ -1,0 +1,60 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Interpretació del Dibuix Infantil: Casa-Arbre-Persona",
+  "url": "https://www.prisma.cat/cursos/interpretacio-dibuix-infantil-casa-arbre-persona",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/interpretacio-dibuix-infantil-casa-arbre-persona.jpg",
+  "description": "Aprèn a analitzar i interpretar els dibuixos infantils com a eina de comunicació i diagnòstic, utilitzant tècniques com el Test Casa-Arbre-Persona (H-T-P) i els enfocaments de Koppitz, Lowenfeld i Luquet.",
+  "about": [
+    "Interpretació del dibuix infantil com a prova projectiva",
+    "Test Casa-Arbre-Persona (H-T-P) de Buck",
+    "Anàlisi de la Figura Humana segons Koppitz",
+    "Evolució del dibuix segons Lowenfeld i Luquet",
+    "Detecció d'indicadors de desenvolupament i estat emocional"
+  ],
+   "educationalCredentialAwarded": [
+     "Certificat de formació permanent per al professorat"
+   ],
+  "educationalLevel": ["Infantil", "Primària", "Secundària", "EAP"],
+  "learningResourceType": ["Curs en línia", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+   "provider": {
+       "@type": "Organization",
+       "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+       "sameAs": "https://www.prisma.cat/",
+       "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+   },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": ["teacher", "psychologist", "psychopedagogist", "educational professional"]
+  },
+  "teaches": [
+    "Identificació de les etapes gràfiques de l'infant",
+    "Anàlisi de la casa, arbre i persona en els dibuixos",
+    "Interpretació projectiva i madurativa dels dibuixos",
+    "Aplicació de normes de la tècnica H-T-P",
+    "Detecció d'indicadors significatius i derivació adequada"
+  ],
+  "courseWorkload": "PT100H",
+  "hasCourseInstance": {
+    "@type": "CourseInstance",
+    "courseMode": "Online",
+    "timeRequired": "PT100H",
+    "instructor": [
+      {
+        "@type": "Person",
+        "name": "Ivon Oviedo Oller",
+        "jobTitle": "Psicòloga i postgraduada en problemes psicopatològics de la infància",
+        "description": "Psicòloga amb experiència en adopció internacional i clínica infantil. Ofereix consulta privada i participa en la xarxa d'assistència 'psi' Umbral.",
+        "image": "https://www.prisma.cat/img/docents/ivon-oviedo-oller-large.png"
+      }
+    ]
+  },
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/cursos/interpretacio-dibuix-infantil-casa-arbre-persona",
+    "priceCurrency": "EUR",
+    "price": "200",
+    "availability": "https://schema.org/InStock"
+  }
+}

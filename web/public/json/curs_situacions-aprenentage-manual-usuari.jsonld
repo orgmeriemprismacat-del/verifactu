@@ -1,0 +1,32 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/cursos/situacions-aprenentage-manual-usuari",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/situacions-aprenentage-manual-usuari.jpg",
+	"name": "Situacions d'Aprenentatge: Manual d'Usuari",
+	"description": "Aquest curs pretén ajudar els docents, des d'infantil fins a secundària, a saber què és i què no és una situació d'aprenentatge; per què és un plantejament que es promou des de l'actual currículum educatiu; quina arquitectura de programació té; i, sobretot, com es poden crear situacions d'aprenentatge de forma senzilla, efectiva i que despleguin totes les seves potencialitats educatives.",
+	"courseCode": "SDA",
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	},
+	"hasCourseInstance": [{
+	   "@type": "CourseInstance",
+	   "courseMode": "Online",
+	   "courseWorkload": "PT15H",
+	   "instructor": [{
+	      "@type" "Person",
+	      "name": "Jordi González Lozano",
+	      "description": "Mestre i pedagog",
+	      "image": "https://www.prisma.cat/img/docents/jordi-gonzalez-lozano-large.png"
+	   }]
+	}],
+	"offers": [{
+	   "@type": "Offer",
+	   "category": "Paid",
+	   "priceCurrency": "EUR",
+	   "price": 110
+	}]
+}

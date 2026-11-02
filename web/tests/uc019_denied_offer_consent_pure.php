@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require_once dirname(__DIR__).'/inc/Uc019DeniedOfferConsentPolicy.php';
+require_once dirname(__DIR__).'/app/inc/Uc019DeniedOfferConsentPolicy.php';
 
 $checks=0;
 $eq=static function($expected,$got,$name) use (&$checks) : void {

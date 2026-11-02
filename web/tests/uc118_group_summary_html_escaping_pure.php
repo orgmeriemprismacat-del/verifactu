@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/../inc/Uc118GroupSummaryHtml.php';
+require_once __DIR__ . '/../app/inc/Uc118GroupSummaryHtml.php';
 
 $cases = [
     ['plain', 'Marta Garcia', 'Marta Garcia'],

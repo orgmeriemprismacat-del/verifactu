@@ -6,7 +6,11 @@ const {execFileSync} = require('node:child_process');
 const root = path.resolve(__dirname, '../..');
 const output = path.resolve(process.argv[2] || path.join(root, '.codex-temp/web-pay-ftp'));
 const php = process.env.PHP_BINARY || 'php';
-execFileSync(process.execPath, [path.join(__dirname, 'build-pay-dev-overlay.cjs'), output, '--require-complete'], {stdio:'inherit', windowsHide:true});
+execFileSync(process.execPath, [path.join(__dirname, 'build-pay-dev-overlay.cjs'), output,
+    '--web-public-layout', '--require-complete',
+    ...(process.argv.includes('--require-public-assets') ? ['--require-public-assets'] : []),
+    ...(process.argv.includes('--require-integration-sources') ? ['--require-integration-sources'] : [])],
+    {stdio:'inherit', windowsHide:true});
 const manifest = JSON.parse(fs.readFileSync(path.join(output,'manifest.json')));
 const write = (name, value) => {
     const target = path.join(output, name);
@@ -15,11 +19,11 @@ const write = (name, value) => {
 };
 const digest = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 // Configuration is generated only from checked-in examples, never local secrets.
-write('configuration/servidors-dev/pay-dev/htdocs/private/config/runtime-secrets.ini',
+write('configuration/servidors-dev/pay-dev/htdocs/private/config/runtime-secrets.example.ini',
     fs.readFileSync(path.join(root,'sif/config/environments/development.runtime-secrets.example.ini'),'utf8'));
 for (const host of ['web-dev','pay-dev']) {
-    write('configuration/servidors-dev/'+host+'/php-process.env',
-        fs.readFileSync(path.join(root,'web/inc/development-php-process.environment.example.txt'),'utf8'));
+    write('configuration/servidors-dev/'+host+'/php-process.environment.example.txt',
+        fs.readFileSync(path.join(root,'web/app/inc/development-php-process.environment.example.txt'),'utf8'));
 }
 write('configuration/servidors-dev/LLEGIU.txt',
     'Complete <placeholders> before use. Merge PAY INI into the existing private runtime file; preserve secrets and activation flags.\nPHP process files are settings for the hosting PHP handler, not automatically loaded files.\nDo not copy configuration/ into a DocumentRoot.\n');
@@ -30,8 +34,8 @@ const routes = JSON.parse(execFileSync(php,['-r','echo json_encode(require $argv
 write('inventory/routes.json', {
     payLegacy:routes,
     payPublicFiles:manifest.files.filter(f=>f.destination.startsWith('pay-dev/htdocs/public/')).map(f=>f.destination),
-    webRewriteRules:fs.readFileSync(path.join(root,'web/.htaccess'),'utf8').split(/\r?\n/).filter(l=>/^Rewrite(?:Rule|Cond)|^Redirect/.test(l)),
-    webPublicPhp:manifest.files.filter(f=>f.destination.startsWith('web-dev/') && f.destination.endsWith('.php')).map(f=>f.destination),
+    webRewriteRules:fs.readFileSync(path.join(root,'web/public/.htaccess'),'utf8').split(/\r?\n/).filter(l=>/^Rewrite(?:Rule|Cond)|^Redirect/.test(l)),
+    webPublicPhp:manifest.files.filter(f=>f.destination.startsWith('web-dev/htdocs/public/') && f.destination.endsWith('.php')).map(f=>f.destination),
     status:'static_source_inventory_not_http_verification'
 });
 const variables = {};
@@ -63,7 +67,7 @@ const webStage = JSON.parse(execFileSync(process.execPath,
     [path.join(root,'web/tools/prepare-full-web-staging-audit.cjs')],
     {encoding:'utf8',windowsHide:true}));
 if (webStage.staticInventoryOk !== true || webStage.candidates !== 24
-    || webStage.unimplementedTransactional !== 5 || webStage.readyToActivate !== false) {
+    || webStage.unimplementedTransactional !== 4 || webStage.readyToActivate !== false) {
     throw new Error('WEB_29_ROUTE_INVENTORY_UNSAFE');
 }
 write('inventory/full-web-staging.json',webStage);

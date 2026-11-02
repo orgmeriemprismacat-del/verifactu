@@ -1,0 +1,80 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Microhabilitats Comunicatives per a l'Èxit Escolar",
+  "url": "https://www.prisma.cat/cursos/microhabilitats-comunicatives-exit-escolar",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/microhabilitats-comunicatives-exit-escolar.jpg",
+  "description": "Curs per aprofundir en les microhabilitats comunicatives que intervenen en els processos de parlar, escoltar, llegir i escriure. A través de la reflexió pedagògica i de propostes pràctiques, el curs ofereix estratègies per treballar la competència comunicativa, la comprensió lectora, l'expressió oral i escrita i la metacognició a l'aula, amb l'objectiu de millorar el rendiment acadèmic de l'alumnat.",
+  "about": [
+     "Comunicació educativa",
+     "Habilitats comunicatives docents",
+     "Relació educativa amb l'alumnat",
+     "Clima d'aula",
+     "Gestió de la comunicació a l'aula"
+   ],
+   "educationalCredentialAwarded": [
+   "Certificat de formació permanent per al professorat"
+   ],
+  "educationalLevel": ["Primària", "Secundària"],
+  "learningResourceType": ["Curs en línia", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+   "provider": {
+       "@type": "Organization",
+       "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+       "sameAs": "https://www.prisma.cat/",
+       "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+   },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": "teacher"
+},
+  "teaches": [
+    "Competència comunicativa a l'aula",
+    "Microhabilitats comunicatives en els processos de parlar, escoltar, llegir i escriure",
+    "Comprensió lectora",
+    "Expressió oral",
+    "Escriptura acadèmica",
+    "Escolta activa",
+    "Metacognició aplicada a l'aprenentatge",
+    "Estratègies didàctiques per treballar la comunicació",
+    "Relació entre comunicació i èxit escolar"
+  ],
+  "courseWorkload": "PT30H",
+  "video": {
+     "@type": "VideoObject",
+     "name": "Presentació del curs Microhabilitats Comunicatives per a l'Èxit Escolar",
+     "description": "Curs per aprofundir en les microhabilitats comunicatives que intervenen en els processos de parlar, escoltar, llegir i escriure. A través de la reflexió pedagògica i de propostes pràctiques, el curs ofereix estratègies per treballar la competència comunicativa, la comprensió lectora, l'expressió oral i escrita i la metacognició a l'aula amb l'objectiu de millorar el rendiment acadèmic de l'alumnat.",
+     "thumbnailUrl": "https://www.prisma.cat/img/covers/microhabilitats-comunicatives-exit-escolar.jpg",
+     "embedUrl": "https://www.youtube.com/embed/YDEsD950hD0",
+     "uploadDate": "2019-09-16T08:00:00+08:00",
+     "contentUrl": "https://www.youtube.com/watch?v=YDEsD950hD0"
+   },
+  "hasCourseInstance": {
+     "@type": "CourseInstance",
+     "courseMode": "Online",
+     "timeRequired": "PT30H",
+     "instructor": [
+       {
+         "@type": "Person",
+         "name": "Jordi González Lozano",
+         "jobTitle": "Mestre i pedagog",
+         "image": "https://www.prisma.cat/img/docents/jordi-gonzalez-lozano-large.png",
+         "description": "Mestre i pedagog amb una àmplia experiència com a tutor a Primària i ESO. Especialitzat en competència lectora i didàctica de la lectoescriptura."
+       },
+       {
+         "@type": "Person",
+         "name": "Òscar Lorenzo Romero",
+         "jobTitle": "Psicòleg i orientador educatiu",
+         "image": "https://www.prisma.cat/img/docents/oscar-lorenzo-romero-large.png",
+         "description": "Llicenciat en Psicologia i màster en Psicologia Clínica i de la Salut. Ha treballat com a psicòleg, psicopedagog i orientador educatiu en centres de Primària i Secundària."
+       }
+     ],
+      "offers": {
+        "@type": "Offer",
+        "url": "https://www.prisma.cat/cursos/microhabilitats-comunicatives-exit-escolar",
+        "price": "70",
+        "priceCurrency": "EUR",
+        "availability": "https://schema.org/InStock"
+      }
+  }
+}

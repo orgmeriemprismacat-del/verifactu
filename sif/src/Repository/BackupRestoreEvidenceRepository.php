@@ -6,16 +6,25 @@ use Prisma\Sif\Exception\SifException;
 
 final class BackupRestoreEvidenceRepository
 {
-    public function findByUuid(\PDO $db, string $uuid): ?array
+    public function findByUuid(\PDO $db, string $uuid, bool $forUpdate = false): ?array
     {
         $uuid = strtolower(trim($uuid));
         if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/D', $uuid) !== 1) {
             throw SifException::validation('Invalid backup evidence UUID');
         }
 
-        $stmt = $db->prepare('SELECT * FROM backup_restore_evidence WHERE UUID_EVIDENCE = ? LIMIT 1');
-        $stmt->execute([$uuid]);
+        $sql = 'SELECT * FROM backup_restore_evidence WHERE UUID_EVIDENCE = ? LIMIT 1';
+        if ($forUpdate) {
+            $sql .= ' FOR UPDATE';
+        }
+        $stmt = $db->prepare($sql);
+        if ($stmt === false || $stmt->execute([$uuid]) !== true) {
+            throw SifException::unavailable('SIF backup evidence read was not confirmed');
+        }
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if ($row === false && !in_array((string) $stmt->errorCode(), ['00000', '02000'], true)) {
+            throw SifException::unavailable('SIF backup evidence fetch failed');
+        }
 
         return is_array($row) ? $row : null;
     }

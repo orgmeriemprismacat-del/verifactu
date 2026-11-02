@@ -1,0 +1,15 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/regal/dificultats-aprenentatge-matematiques",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/dificultats-aprenentatge-matematiques.jpg",
+	"name": "Dificultats d'Aprenentatge de les Matemàtiques",
+	"description": "Les dificultats d'aprenentatge de les matemàtiques constitueixen un dels trastorns de l'aprenentatge que ha suscitat més interès en el món de l'educació. Per tal de donar una resposta educativa a tots els alumnes que, per un motiu o altre, tenen dificultats en les matemàtiques, en aquest curs es proposa estudiar com es desenvolupen les habilitats per al càlcul i abordar el context en què es fan operatives: la resolució de problemes.",
+	"courseCode": "DAM",
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	}
+}

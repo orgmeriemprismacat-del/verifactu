@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../inc/RedsysGroupIntentSourceIdGuard.php';
+require_once __DIR__ . '/../app/inc/RedsysGroupIntentSourceIdGuard.php';
 
 $passed = 0;
 $failed = 0;

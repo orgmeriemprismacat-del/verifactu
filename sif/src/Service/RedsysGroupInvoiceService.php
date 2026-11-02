@@ -499,7 +499,7 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
 
         try {
             $cents = DecimalAmount::cents($value);
-        } catch (\\InvalidArgumentException) {
+        } catch (\InvalidArgumentException) {
             throw SifException::validation('Invalid Redsys group amount');
         }
         if ($cents <= 0) {

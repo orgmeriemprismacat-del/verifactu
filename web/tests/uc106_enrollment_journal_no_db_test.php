@@ -77,7 +77,7 @@ final class Uc106JournalStatement
     public function close(): void {}
 }
 
-require dirname(__DIR__) . '/inc/Uc107EnrollmentWriteScope.php';
+require dirname(__DIR__) . '/app/inc/Uc107EnrollmentWriteScope.php';
 
 final class Uc106JournalMutexFixture implements Uc107EnrollmentMutexStore
 {

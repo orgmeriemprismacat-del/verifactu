@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 
 // UC-016/118/091 static wiring, intended for the deferred native WEB gate.
 // This is NOT a MySQL/HTTP/Redsys test and never activates a payment.
@@ -7,7 +8,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..', '..');
-const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const read = file => fs.readFileSync(sourcePath(path.join(root, file)), 'utf8');
 const preview = read('web/ajax/mostrar_resum_dades_descompte_grup.php');
 const submit = read('web/ajax/enviaDades_DescompteGrup.php');
 const group = read('web/DescompteGrup.php');
@@ -70,7 +71,7 @@ for (const helper of ['Uc118GroupSummaryHtml','Uc118GroupPresentedQuoteGate',
   'Uc118Uc091GroupHandoff','Uc118GroupEditionDetailsReader']) {
   const file = 'inc/' + helper + '.php';
   check(manifest.webRuntimeFiles.includes(file) &&
-    fs.existsSync(path.join(root, 'web', file)),
+    fs.existsSync(sourcePath(path.join(root, 'web', file))),
     'WEB/PAY release omits accepted quote dependency ' + file);
 }
 const allWeb = [...manifest.webFiles, ...manifest.webRuntimeFiles];

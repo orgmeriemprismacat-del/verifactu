@@ -6,7 +6,7 @@ declare(strict_types=1);
  * This script does NOT use MySQL, Moodle, HTTP, payments, fiscal APIs or
  * the deferred UC107-FIN-01..17 full environment tests.
  */
-require_once dirname(__DIR__) . '/inc/Uc107ConfirmationTokenV2.php';
+require_once dirname(__DIR__) . '/app/inc/Uc107ConfirmationTokenV2.php';
 
 $count = 0;
 $check = static function (bool $condition, string $label) use (&$count): void {
