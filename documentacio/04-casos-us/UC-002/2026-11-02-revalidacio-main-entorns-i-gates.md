@@ -50,7 +50,9 @@ La petició [#1239](https://github.com/orgmeriemprismacat-del/verifactu/issues/1
 
 ## 4. Nova decisió d'entorns: host compartit, paths diferents
 
-La decisió **ACORDADA** [`DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01`](../../../00-control/01-governanca/DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01.md), blob `f7246dc7e06821fba2689306e49cb1574cac76e0`, i [`sif/config/ENVIRONMENTS.md`](../../../sif/config/ENVIRONMENTS.md), actualitzat a blob `87c828ae9582b7b2583996b95fe36ee37fec51fa`, concreten:
+**Enllaços al SHA nou de `main`:** la decisió de 30/10 encara **no existeix a l'arbre de la branca documental antiga**, que està darrere de main. Per això s'enllaça aquí directament al commit auditat `dd9fb575` (no a un path relatiu al HEAD de la PR); la documentació d'entorns també apunta al mateix commit per mostrar la revisió de 30/10 i no la versió anterior de la branca.
+
+La decisió **ACORDADA** [`DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01`](https://github.com/orgmeriemprismacat-del/verifactu/blob/dd9fb575890413e0dae155faa0a2c60c76aef890/00-control/01-governanca/DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01.md), blob `f7246dc7e06821fba2689306e49cb1574cac76e0`, i [`sif/config/ENVIRONMENTS.md`](https://github.com/orgmeriemprismacat-del/verifactu/blob/dd9fb575890413e0dae155faa0a2c60c76aef890/sif/config/ENVIRONMENTS.md), actualitzat a blob `87c828ae9582b7b2583996b95fe36ee37fec51fa`, concreten:
 
 | Entorn | URL real de la Intranet | BD Intranet | PAY/SIF |
 | --- | --- | --- | --- |
