@@ -33,7 +33,7 @@ function setup(responseHandler) {
     querySelector: () => ({focus() {}})
   });
   const elements = {
-    modalSuccess: modal(), modalErrors: modal(), modalCorreuValid: modal(),
+    modalSuccess: {...modal(), id: 'modalSuccess'}, modalErrors: modal(), modalCorreuValid: modal(),
     modalSuccessTitle: {textContent: ''},
     modalSuccessBody: {textContent: ''},
     modalErrorsBody: {textContent: ''}
@@ -52,10 +52,17 @@ function setup(responseHandler) {
     querySelectorAll() {return [];},
     reset() {this.resets++;}
   };
+  const closeSuccessButton = {
+    handlers: {},
+    addEventListener(type, handler) {this.handlers[type] = handler;},
+    closest() {return elements.modalSuccess;}
+  };
   const document = {
     readyState: 'complete',
     getElementById(key) {return key === 'contacte-form' ? form : (elements[key] || null);},
-    querySelectorAll() {return [];},
+    querySelectorAll(selector) {
+      return selector === '[data-contact-modal-close]' ? [closeSuccessButton] : [];
+    },
     addEventListener() {}
   };
   function FormDataStub() {
@@ -79,7 +86,8 @@ function setup(responseHandler) {
     await form.handlers.submit(event);
     assert.equal(event.prevented, true, 'XHR always prevents a full-page POST');
   };
-  return {send, requests, form, submit, csrf, controls, elements};
+  return {send, requests, form, submit, csrf, controls, elements,
+    closeSuccess() {closeSuccessButton.handlers.click();}};
 }
 function json(ok, body) {
   return {
@@ -108,8 +116,13 @@ function json(ok, body) {
   assert.equal(success.elements.modalSuccess.style.display, 'block');
   assert.equal(success.elements.modalSuccessTitle.textContent, 'Validació de prova');
   assert.match(success.elements.modalSuccessBody.textContent, /No s’ha enviat cap correu/);
-  assert.equal(success.form.resets, 1);
+  assert.equal(success.form.resets, 0, 'Original form remains filled until success modal closes');
   assert.equal(success.csrf.value, rotated);
+  await success.send();
+  assert.equal(success.requests.length, 1, 'Pending success modal blocks another POST');
+  success.closeSuccess();
+  assert.equal(success.form.resets, 1, 'Closing success modal resets fields');
+  assert.equal(success.csrf.value, rotated, 'Form reset preserves rotated CSRF');
   assert.equal(success.submit.disabled, false);
 
   const failure = setup(async () => json(false, {
