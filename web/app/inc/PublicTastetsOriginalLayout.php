@@ -165,7 +165,8 @@ final class PublicTastetsOriginalLayout
 
     private static function page(string $title, string $content, bool $detail): string
     {
-        $styles = '<link rel="stylesheet" href="/css1619773569/tastets.min.css">' .
+        $styles = '<link rel="stylesheet" href="/css1619773569/estructura.min.css?ver=6.3">' .
+            '<link rel="stylesheet" href="/css1619773569/tastets.min.css">' .
             '<link rel="stylesheet" href="/css1619773569/blocTastet.min.css">' .
             ($detail ? '<link rel="stylesheet" href="/css1619773569/tastet.min.css">' .
                 '<link rel="stylesheet" href="/css1619773569/bescanvia.min.css">' : '') .
