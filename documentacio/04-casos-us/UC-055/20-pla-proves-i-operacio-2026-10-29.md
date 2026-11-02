@@ -151,6 +151,69 @@ La URL i els hashes anteriors són **marcadors ficticis** i no han de donar PASS
 - Identificar `ERROR` terminal i incidència `DOCUMENT_JOB_EXHAUSTED` per correlació; no canviar `ERROR` a `PENDING` sense procediment autoritzat.
 - Verificar que no s'han publicat fitxers a `public/`, que el root privat existeix i que no hi ha symlinks cap a arrels externes.
 
+### Diagnòstic SQL reproduïble de la cua (només SELECT)
+
+> **Protocol, NO execució:** aplicar únicament amb operador autoritzat, connexió read-only i **BD/host explícits**. No publicar cap `UUID_FACTURA`, `UUID_JOB`, actor ni `LAST_ERROR` en captures o logs compartits. [Preflight mínim d'esquema](21-vinculacio-sif-declaracio-i-preflight-schema-2026-10-29.md) obligatori abans de consultar; especialment `errors_verifactu.IDEMPOTENCY_KEY` (migració `2026_09_29_000010_add_incident_lifecycle.sql`).
+
+```sql
+-- P0: identificar entorn i rellotge, sense modificar sessió ni dades.
+SELECT DATABASE() AS db_activa,
+       @@session.time_zone AS tz_sessio,
+       @@global.time_zone AS tz_global,
+       NOW(6) AS ara_bd;
+
+-- P1: distribució de la cua; els intents terminals depenen de MAX_ATTEMPTS
+-- persistit per fila (la migració només en defineix DEFAULT 5).
+SELECT DOCUMENT_TYPE, STATUS,
+       COUNT(*) AS nombre_jobs,
+       SUM(CASE WHEN ATTEMPTS >= MAX_ATTEMPTS THEN 1 ELSE 0 END) AS intents_esgotats
+FROM document_job
+GROUP BY DOCUMENT_TYPE, STATUS
+ORDER BY DOCUMENT_TYPE, STATUS;
+
+-- P2: metadades incoherents en jobs completats (resum, sense UUID/PII).
+-- Un PDF pot existir físicament i no ser llegible encara que el registre SQL
+-- coincideixi: aquest SELECT NO verifica el hash dels bytes físics.
+SELECT COUNT(*) AS jobs_completats_amb_incoherencia_sql
+FROM document_job AS j
+LEFT JOIN factura_documents AS d
+  ON d.ID = j.FACTURA_DOCUMENT_ID
+WHERE j.STATUS = 'COMPLETED'
+  AND (
+       j.FACTURA_DOCUMENT_ID IS NULL
+    OR d.ID IS NULL
+    OR d.UUID_FACTURA <> j.UUID_FACTURA
+    OR d.TIPUS <> j.DOCUMENT_TYPE
+    OR d.ESTAT NOT IN ('READY', 'ARCHIVED')
+    OR j.STORAGE_KEY IS NULL
+    OR j.OUTPUT_HASH IS NULL
+    OR LOWER(COALESCE(d.HASH_FITXER, '')) <> LOWER(COALESCE(j.OUTPUT_HASH, ''))
+  );
+
+-- P3: errors terminals encara sense incidència idempotent registrada.
+-- Requereix errors_verifactu.IDEMPOTENCY_KEY de la migració 2026_09_29.
+SELECT COUNT(*) AS errors_terminals_sense_incidencia
+FROM document_job AS j
+LEFT JOIN errors_verifactu AS e
+  ON e.IDEMPOTENCY_KEY = CONCAT('DOCUMENT_JOB_ERROR|', j.UUID_JOB)
+WHERE j.STATUS = 'ERROR' AND e.ID IS NULL;
+
+-- P4: observació de PROCESSING que excedeixen la finestra de lease
+-- de 900 segons del constructor per defecte; NO canvi d'estat.
+-- Només interpretable quan el rellotge BD i Europe/Madrid són coherents.
+SELECT DOCUMENT_TYPE,
+       COUNT(*) AS processing_stale_aparent
+FROM document_job
+WHERE STATUS = 'PROCESSING'
+  AND LOCKED_AT IS NOT NULL
+  AND LOCKED_AT < DATE_SUB(NOW(6), INTERVAL 900 SECOND)
+GROUP BY DOCUMENT_TYPE;
+```
+
+**Interpretació i límits:** `P2 > 0` requereix investigar el vincle job/document; `P3 > 0` assenyala incidències pendents d'alta o una migració incorrecta. Un `P4 > 0` **no autoritza** forçar la lease ni rearmer un `ERROR`: el processador ha de prioritzar la recuperació de bytes publicats en l'últim intent abans de terminalitzar. `LOCKED_AT` s'escriu des de PHP amb `Europe/Madrid`, mentre `NOW(6)` fa servir la zona horària MySQL de la sessió: sense verificar la diferència, l'edat aparent pot ser falsa. El valor 900 s'ha de substituir pel valor real del worker si s'ha personalitzat al constructor.
+
+**No inferir** que `jobs_completats_amb_incoherencia_sql = 0` acredita fitxers privats existents, QR llegible, permís del destinatari o conformitat VeriFactu. Aquests controls requereixen lectura autenticada i prova física separada. La sessió no ha d'executar `UPDATE`, `DELETE`, `ALTER`, `--apply`, `TRUNCATE` ni cap altre comandament de mutació.
+
 ### Casos de recuperació
 
 | Incident | Acció segura proposada | Mai fer |
