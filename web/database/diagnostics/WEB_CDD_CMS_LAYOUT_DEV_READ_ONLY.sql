@@ -46,3 +46,18 @@ SELECT TIPUS, COUNT(*) AS faq_rows,
 FROM faq WHERE TIPUS = 4
   AND (APARTAT = 0 OR APARTAT IS NULL) AND CURS = 'TOTS'
 GROUP BY TIPUS;
+
+
+-- Optional sources for full visual parity (preview and CDD-level badges).
+-- Missing optional tables do not prevent the catalog from being displayed.
+SELECT TABLE_NAME AS cdd_optional_content_table
+FROM information_schema.TABLES
+WHERE TABLE_SCHEMA = DATABASE()
+  AND TABLE_NAME IN ('videos', 'acredit_cdd', 'filtres', 'nivells', 'perfils', 'perfils_list')
+ORDER BY TABLE_NAME;
+
+-- Once videos is confirmed above, this separate query can identify missing
+-- preview data without exposing descriptions or personal information:
+-- SELECT COUNT(*) AS cdd_courses_with_video
+-- FROM informacio i JOIN videos v ON v.ID = i.ID_VIDEO
+-- WHERE i.ESTAT = 1 AND v.CODI REGEXP '^[A-Za-z0-9_-]{11}$';
