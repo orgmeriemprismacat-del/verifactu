@@ -749,164 +749,105 @@ class Curs {
    * @return  Mostra la informació breu d'un curs
    */
    public function crearTastet(){
-       /* $informacio = new Info($this->obtenirUrl()->obtenirLink(),$this->dispositiu);
-      	  $numero_edicions = count($informacio->__obtenirEdicions());
+      if ($this->dispositiu !== 'ordinador') return '';
+      require_once PrismaWebLayout::path('inc/PrismaTastetModal.php');
+      require_once PrismaWebLayout::path('inc/PrismaTastetPricing.php');
 
-         $comptadorPendents = 0;
-      */
+      $code = $this->obtenirCodi()->convertirMin();
+      $courseCode = $this->obtenirCodi()->obtenirText();
+      $title = $this->obtenirTitol()->obtenirText();
+      $url = (string) $this->obtenirUrl()->obtenirLink();
+      $slug = basename(rtrim(parse_url($url, PHP_URL_PATH) ?: '', '/'));
+      $hours = (int) $this->obtenirHores()->obtenirNumero();
+      $description = '';
+      try { $description = $this->obtenirShortDesc()->obtenirText(); } catch (Throwable $ignored) {}
 
-      $mostrar='';
-      if ($this->dispositiu=='ordinador') {
-         $codiCursMin=$this->obtenirCodi()->convertirMin();
-         $hores=$this->obtenirHores()->obtenirNumero();
-         $titolHTML=$this->obtenirTitol()->obtenirTextHTML();
-         $titol=$this->obtenirTitol()->obtenirText();
-         $shortDesc=$this->obtenirShortDesc()->obtenirText();
-
-         $linkCurs="" . PrismaPayUrls::webBase() . "".$this->obtenirUrl()->obtenirLink();
-         $elemLink=explode('/',$linkCurs);
-         $extUrl=$elemLink[count($elemLink)-1];
-
-         $urlInsc="" . PrismaPayUrls::webBase() . "/inscripcions/".$extUrl;
-         $urlReg="" . PrismaPayUrls::webBase() . "/regal/".$extUrl;
-         $urlPerfil="" . PrismaPayUrls::webBase() . "/perfils-professionals/".$extUrl;
-
-         $etiquetaNou=$this->__etiquetaCursNou();
-         $etiquetaTaller=$this->__etiquetaTaller();
-         $etiquetaDesc=$this->etiquetaCursAmbDescompte();
-         $etiquetaCDD=$this->__etiquetaCDD2();
-         $video=$this->obtenirVideo();
-
-         $botoClose="<button role='button'type='button' data-dismiss='modal' aria-label='Close' ";
-         $botoClose.="class='modal-close border-0 position-absolute'>×</button>";
-         if ($video != null)
-            $videoOimg=$botoClose.$video->mostrarVideoTastet();
-         else {
-            $linkImg = "" . PrismaPayUrls::webBase() . "".$this->obtenirImgLarge()->obtenirLink();
-            $linkImg .= "?ver=".$versioImg;
-
-            $videoOimg="<div class='img-modal'>".$botoClose."<img role='img' class='w-100' ";
-            $videoOimg.="src='".$linkImg."' ";
-            $videoOimg.="alt=\"".$this->obtenirImgLarge()->obtenirAlt()."\"></div>";
-         }
-
-         $mostrar = "<div class='veure-tastet modal fade' id='veure_tastet_".$codiCursMin."' ";
-         $mostrar .= "role='dialog'><div class='modal-dialog modal-dialog-centered'>";
-         $mostrar .= "<div class='modal-content border-0'><div class='modal-body'>".$videoOimg;
-         $mostrar .= "<div class='d-flex flex-row'><div class='col-md-8'><div class='modal-titol-curs ";
-         $mostrar .= "border-0 font-weight-bold'>".$etiquetaNou.$etiquetaTaller.$etiquetaDesc.$etiquetaCDD.$titolHTML."</div>";
-         $mostrar .= "<p class='modal-descripcio-curta'>".$shortDesc."</p></div>";
-         $mostrar .= "<div class='col-md-4 d-flex flex-column border-left my-2'>";
-
-         require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-         $connexio = new ConnexioBBDDSTMT();
-         $connexio->connectarBD();
-         $cnsParam = "SELECT ID FROM params WHERE TIPUS=? AND VALOR=? AND DATAI<=CURRENT_TIME AND (CURRENT_TIME<=DATAF OR DATAF IS NULL)";
-         $stmt = $connexio->prepare($cnsParam);
-         $stmt->bind_param("ss", $tipus, $codiCurs);
-         $tipus='curs-no-reconegut';
-         $codiCurs=$this->obtenirCodi()->obtenirText();
-         $stmt->execute();
-         $stmt->bind_result($idParam);
-         $stmt->store_result();
-         if ($stmt->num_rows > 0) $inscripcioOberta=false;
-         else $inscripcioOberta=true;
-         $connexio->closeStmt();
-         $connexio->desconectarBD();
-
-         if ($this->__teEdicionsReconegudes() == 0 && !$inscripcioOberta) {
-            $mostrar.="<a role='button' class='inscripcio border-0
-            border-radius-2 text-white position-relative text-center negreta500'
-            title=\"Inscripcions no disponibles\" style='display:none'></a>";
-         }
-         else {
-            $mostrar .= "<button role='button' class='inscripcio border-0
-            border-radius-2 text-white position-relative text-center negreta500 position-relative text-center border-0 text-white'
-            title=\"Inscriu-te al curs ".$titol."\" onclick=\"location.href='".$urlInsc."'\">
-            <i class='fas fa-edit'></i> Inscripció</button>";
-         }
-         if ( !$this->esCursSubvencionat() ) {
-           $mostrar .= "<button role='button' class='regala border-radius-2 position-relative text-center negreta500' ";
-           $mostrar .= "title=\"Regala el curs ".$titol."\" onclick=\"location.href='".$urlReg."'\">";
-           $mostrar .= "<i class='fas fa-gift'></i> Regala aquest curs</button>";
-         }
-           $mostrar .= "<ul>";
-           $mostrar .= "<li class='d-flex flex-row align-items-center'><i class='far fa-clock'></i><span class='text'>Durada</span>";
-           $mostrar .= "<span class='negreta500'>".$hores." hores</span></li>";
-
-           $cntNiv = 0;
-           if (count($this->nivells)==1) {
-              $mostrar .= "<li class='d-flex flex-row align-items-center'><i class='fas fa-signal'></i><span class='text'>Nivell</span> ";
-              $mostrar .= "<span class='negreta500'>".$this->obtenirNivell($cntNiv)->obtenirText()."</span> ";
-           }
-           else {
-              $mostrar .= "<li class='d-flex flex-row align-items-center nivells'><i class='fas fa-signal'></i>";
-              $mostrar .= "<span class='text'>Nivells</span><div class='d-flex flex-column'>";
-              while ($cntNiv < count($this->nivells)) {
-                 $niv=$this->obtenirNivell($cntNiv)->obtenirText();
-                 if ($cntNiv == 0)
-                    $mostrar .= "<span class='niv-apartat niv1 negreta500'>".$niv."</span>";
-                 else
-                    $mostrar .= "<span class='niv-apartat negreta500'>".$niv."</span>";
-                 $cntNiv++;
-              }
-              $mostrar .= "</div></li>";
-           }
-
-           require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-           $connexio = new ConnexioBBDDSTMT();
-           $connexio->connectarBD();
-
-           $consPreus = "SELECT IMPORT FROM preu WHERE ID=? AND DATAI <=CURRENT_DATE
-                         AND (DATAF IS NULL OR CURRENT_DATE<=DATAF)";
-           $stmtPreus = $connexio->prepare($consPreus);
-           $stmtPreus->bind_param("d", $idPreu);
-           $idPreu=$this->obtenirPreu()->obtenirNumero();
-           if ( $codiCurs == 'SUI' || $codiCurs == 'SDA' ) $idPreu = 17;
-           $stmtPreus->execute();
-           $stmtPreus->bind_result($preuCar);
-           $stmtPreus->fetch();
-           $connexio->closeStmt();
-
-           if ( !$this->esCursSubvencionat() ) {
-
-           $consDesc = "SELECT PREU FROM descomptes WHERE DATAI<=CURRENT_TIMESTAMP AND
-                       (CURRENT_TIMESTAMP<=DATAF OR DATAF IS NULL) AND ID_PREU=? AND
-                       TIPUS=? AND (CURS=? OR CURS=? OR CURS='TOTS') ORDER BY ORDRE";
-           $stmtDesc = $connexio->prepare($consDesc);
-           $stmtDesc->bind_param("ddsd", $idPreu, $tipus, $cursDesc, $horesDesc);
-           $tipus=1;
-           $cursDesc=$this->obtenirCodi()->obtenirText();
-           $horesDesc=$this->obtenirHores()->obtenirNumero();
-           $stmtDesc->execute();
-           $stmtDesc->bind_result($preuDesc);
-           $stmtDesc->fetch();
-           $connexio->closeStmt();
-
-           $objPreuDesc = new Numero($preuDesc);
-           $preuDescFormatCorrecte = $objPreuDesc->mostrarNumeroDecimalsSense0();
-
-           $objPreuCar = new Numero($preuCar);
-           $preuCarFormatCorrecte = $objPreuCar->mostrarNumeroDecimalsSense0();
-
-           $mostrar .= "<li class='d-flex flex-row align-items-center'><i class='far fa-credit-card'></i><span class='text'>Preu</span>";
-           $mostrar .= "<span class='negreta500'>".$preuDescFormatCorrecte."-".$preuCarFormatCorrecte." €</span>";
-         }
-         else {
-           $mostrar .= "<li class='d-flex flex-row align-items-center'><i class='far fa-credit-card'></i><span class='text'>Preu</span>";
-           $mostrar .= "<span class='negreta500'>Subvencionat</span></li>";
-         }
-
-         $mostrar .= $this->filaTaulaCursAmbPerfil();
-
-         $mostrar.="</ul></div><div class='clear-both'></div></div><div class='modal-footer border-0'>";
-         $mostrar.="<button class='mesinformacio position-relative border-radius-2 ";
-         $mostrar.="text-center w-100 border-0' target='".$this->obtenirUrl()->obtenirTarget()."' ";
-         $mostrar.="onclick =\"location.href='".$linkCurs."'\">";
-         $mostrar.="Més informació <i class='fas fa-long-arrow-alt-right'></i></button>";
-         $mostrar.="</div></div></div></div></div>";
+      $poster = '';
+      $posterAlt = $title;
+      try {
+         $image = $this->obtenirImgLarge();
+         $poster = (string) $image->obtenirLink();
+         $posterAlt = (string) $image->obtenirAlt();
+         $version = (string) $image->obtenirVersio();
+         if ($version !== '') $poster .= '?ver=' . rawurlencode($version);
+      } catch (Throwable $ignored) {
+         // The video or the rest of the course preview remains available.
       }
-      return $mostrar;
+      $videoId = '';
+      $video = $this->obtenirVideo();
+      if ($video !== null) {
+         $data = $video->dadesTastet();
+         $videoId = $data['videoId'];
+         if ($data['poster'] !== '') {
+            $poster = $data['poster'];
+            $posterAlt = $data['posterAlt'];
+         }
+      }
+
+      $levels = [];
+      foreach ((array) $this->nivells as $level) {
+         if ($level !== null) $levels[] = $level->obtenirText();
+      }
+      $metadata = [['label' => 'Durada', 'value' => $hours . ' hores']];
+      if ($levels) $metadata[] = [
+         'label' => count($levels) === 1 ? 'Nivell' : 'Nivells',
+         'value' => implode(' · ', $levels),
+      ];
+
+      $priceId = (int) $this->obtenirPreu()->obtenirNumero();
+      if ($courseCode === 'SUI' || $courseCode === 'SDA') $priceId = 17;
+      $subsidized = (bool) $this->esCursSubvencionat();
+      $price = $subsidized ? 'Subvencionat'
+         : PrismaTastetPricing::course($priceId, $courseCode, $hours);
+      if ($price !== '') $metadata[] = ['label' => 'Preu', 'value' => $price];
+
+      // Retain legacy course-specific eligibility but fail closed if its
+      // prerequisite table is unavailable; a preview is not a checkout gate.
+      $canEnroll = false;
+      $db = null; $stmt = null;
+      try {
+         require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
+         $db = new ConnexioBBDDSTMT();
+         $db->connectarBD();
+         $stmt = $db->prepare(
+            'SELECT ID FROM params WHERE TIPUS = ? AND VALOR = ? ' .
+            'AND DATAI <= CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME <= DATAF) LIMIT 1'
+         );
+         if (!$stmt) throw new RuntimeException('WEB_TASTET_ENROLLMENT_POLICY_UNAVAILABLE');
+         $policy = 'curs-no-reconegut';
+         $stmt->bind_param('ss', $policy, $courseCode);
+         $stmt->execute();
+         $stmt->store_result();
+         $restricted = $stmt->num_rows > 0;
+         $stmt->close();
+         $stmt = null;
+         $canEnroll = !$restricted || $this->__teEdicionsReconegudes() != 0;
+      } catch (Throwable $error) {
+         error_log('WEB_TASTET_ENROLLMENT_POLICY_UNAVAILABLE: ' . get_class($error));
+      } finally {
+         if ($stmt instanceof mysqli_stmt) $stmt->close();
+         if ($db instanceof ConnexioBBDDSTMT) {
+            try { $db->desconectarBD(); } catch (Throwable $ignored) {}
+         }
+      }
+      $actions = [];
+      if ($canEnroll && $slug !== '') {
+         $actions[] = ['type' => 'inscripcio', 'label' => 'Inscripció',
+            'url' => '/inscripcions/' . $slug];
+      }
+      if (!$subsidized && $slug !== '') {
+         $actions[] = ['type' => 'regala', 'label' => 'Regala aquest curs',
+            'url' => '/regal/' . $slug];
+      }
+
+      $badges = $this->__etiquetaCursNou() . $this->__etiquetaTaller() .
+         $this->etiquetaCursAmbDescompte() . $this->__etiquetaCDD2();
+      return PrismaTastetModal::render([
+         'code' => $code, 'title' => $title, 'description' => $description,
+         'poster' => $poster, 'posterAlt' => $posterAlt, 'videoId' => $videoId,
+         'badgesHtml' => $badges, 'moreUrl' => $url, 'metadata' => $metadata,
+         'actions' => $actions, 'extraHtml' => $this->filaTaulaCursAmbPerfil(),
+      ]);
    }
 
    /**
