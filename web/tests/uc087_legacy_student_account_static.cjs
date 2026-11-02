@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // Source-only security contract; no native PHP/Node, DB, HTTP or SMTP.
 // Native pure-helper fixture is uc087_legacy_student_account_no_db.php.
 function inspectLegacyStudentAccount(sources) {
@@ -139,11 +140,11 @@ function runLegacyStudentAccountRegression(sources) {
 }
 if (typeof module !== 'undefined') module.exports = {inspectLegacyStudentAccount,runLegacyStudentAccountRegression};
 if (typeof require !== 'undefined' && require.main === module) {
-  const fs=require('node:fs'),path=require('node:path'),root=path.resolve(__dirname,'..','..');
+  const fs=require('node:fs'),path=require('node:path'),root=sourcePath(path.resolve(__dirname,'..','..'));
   const files=['web/inc/Uc087LegacyStudentAccount.php','web/ajax/enviarInscripcio.php',
     'web/ajax/enviarInscripcioAfiliat.php','web/ajax/enviarInscripcioTaller.php',
     'web/ajax/enviarInscripcioPack.php','web/DescompteGrup.php','web/ajax/enviaDades_DescompteGrup.php'];
-  const sources=Object.fromEntries(files.map(file=>[file,fs.readFileSync(path.join(root,file),'utf8')]));
+  const sources=Object.fromEntries(files.map(file=>[file,fs.readFileSync(sourcePath(path.join(root,file)),'utf8')]));
   console.log(JSON.stringify(runLegacyStudentAccountRegression(sources)));
 }
 

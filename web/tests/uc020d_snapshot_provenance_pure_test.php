@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require dirname(__DIR__) . '/inc/CourseRegistrationPromotionGuard.php';
+require dirname(__DIR__) . '/app/inc/CourseRegistrationPromotionGuard.php';
 
 $count = 0;
 $assert = static function (bool $ok, string $name) use (&$count): void {

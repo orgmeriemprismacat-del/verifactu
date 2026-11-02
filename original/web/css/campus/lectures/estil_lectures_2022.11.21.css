@@ -1,0 +1,715 @@
+body {
+  font-family: 'Roboto', sans-serif;
+  font-size: 16px;
+  line-height: 2;
+  text-align: justify;
+}
+
+h2, h3, h4, h5, h6, .h2, .h3, .h4, .h5, .h6 {
+  color: #496baa;
+  line-height: 2;
+}
+
+h1 {
+  /*font-size: 2.3rem;*/
+  font-weight: 300;
+  text-align: center;
+  line-height: 1.3;
+}
+
+h2 {
+  font-size: 2rem;
+  margin-bottom: 0;
+}
+
+h3 {
+  font-size: 1.7rem;
+  line-height: 2.4rem;
+  /*margin-bottom: 0;*/
+  margin-top: 30px;
+  /* page-break-before: always; */
+}
+
+h4 {
+  font-size: 1.5rem;
+}
+
+@font-face {
+  font-family: 'Myriad Pro';
+  src: url('https://www.prisma.cat/fonts/MyriadPro-Regular.otf');
+  /* Para Internet Explorer */
+  src: local('Myriad Pro'),
+    /* Para el resto de navegadores */
+    url('https://www.prisma.cat/fonts/MyriadPro-Regular.otf') format('opentype');
+}
+
+/* ############### FONT AWESOME ############### */
+
+@font-face {
+  font-family: "Font Awesome 5 Free";
+  font-style: normal;
+  font-display: fallback;
+  src: url(https://use.fontawesome.com/releases/v5.7.0/webfonts/fa-solid-900.eot);
+  src: url(https://use.fontawesome.com/releases/v5.7.0/webfonts/fa-solid-900.eot?#iefix) format("embedded-opentype"), url(https://use.fontawesome.com/releases/v5.7.0/webfonts/fa-solid-900.woff2) format("woff2"), url(https://use.fontawesome.com/releases/v5.7.0/webfonts/fa-solid-900.woff) format("woff"), url(https://use.fontawesome.com/releases/v5.7.0/webfonts/fa-solid-900.ttf) format("truetype"), url(https://use.fontawesome.com/releases/v5.7.0/webfonts/fa-solid-900.svg#fontawesome) format("svg")
+}
+
+.fas {
+  font-family: "Font Awesome 5 Free";
+  font-weight: 500;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-font-smoothing: antialiased;
+  display: inline-block;
+  font-style: normal;
+  font-variant: normal;
+  text-rendering: auto;
+  line-height: 1
+}
+
+.fa-arrow-circle:before {
+  content: "\f0aa";
+  color: #496BAA;
+}
+
+/* ############### BOTÓ PUJAR ############### */
+
+.pujar {
+  font-size: 30px;
+  cursor: pointer;
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+}
+
+@media screen and (min-width: 768px) {
+  .pujar {
+    font-size: 50px;
+  }
+}
+
+/* ############### BOTÓ DESCARREGAR ############### */
+.descarregar-pdf,
+.descarregar-pdf-lectura,
+.descarregar-pdf-imatges {
+  right: 10px;
+  font-size: 1rem;
+  font-weight: bold;
+  color: #496BAA;
+  cursor: pointer;
+  top: 5px;
+  z-index: 20;
+}
+
+.descarregar-pdf,
+.descarregar-pdf-lectura:hover,
+.descarregar-pdf-imatges:hover {
+  color: #3D5A92;
+}
+
+.descarregar-pdf,
+.descarregar-pdf-lectura i,
+.descarregar-pdf-imatges i {
+  font-size: 1.3rem;
+}
+
+/*.descarregar-pdf-imatges {
+  top: 35px;
+}*/
+
+/* ############### PORTADA ############### */
+
+#eines .portada, #eines .portada-annex {
+  background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/portada_eines.jpg);
+}
+
+.portada, .portada-annex {
+ /* background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/portada_eines.jpg);*/
+  background-position: center bottom;
+  background-repeat: repeat;
+  background-size: auto 500px;
+  height: 100%;
+  position: relative;
+}
+
+.portada img, .portada-annex img {
+  max-width: 120px;
+  margin-bottom: 8px;
+}
+
+.portada>.titol-curs {
+  font-size: 1.25rem;
+}
+
+.portada>.titol-curs, .portada-annex >.titol-curs {
+    height: fit-content;
+    margin-top: 50px;
+    background-color: #bdd7ee;
+	 border-radius: 10px;
+  line-height: 1.65;
+}
+
+.portada>.titol-modul, .portada-annex>.titol-modul {
+  padding-top: 150px;
+  height: 100%;
+}
+
+@media screen and (max-width: 768px) {
+	.portada > img {
+		margin-top: 3rem !important;
+	}
+}
+
+@media screen and (min-width: 768px) {
+  .portada img {
+    margin-right: 40px;
+  }
+
+  .portada>.titol-curs {
+    height: 50px;
+  }
+
+  .titol-curs .curs-linia {
+    margin-right: 10px;
+  }
+}
+
+.autoria {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-top: 20px;
+}
+
+.cnt-index {
+font-size: 1.1rem;
+}
+
+.titol-modul {
+	max-width: 750px;
+}
+
+.portada-annex>.titol-curs {
+    height: 60px;
+    font-size: 1.4rem;
+    margin-top: 100px;
+}
+
+.portada-annex img {
+    margin-right: 40px;
+    max-width: 130px;
+}
+
+.portada-annex .curs-linia {
+    margin-right: 10px;
+}
+
+
+/* ############### ÍNDEX ############### */
+
+.img-html {
+	display: none;
+}
+
+#eines .cnt-img-bg {
+	background-image:url(https://www.prisma.cat/documents/img_cursos/eines/lectures/portada.jpg);
+}
+
+#recursos {
+	user-select: none;
+	-moz-user-select: none;
+}
+
+#recursos .cnt-img-bg {
+	background-image:url(https://www.prisma.cat/documents/img_cursos/comunes/portada-index-lectures.jpg);
+}
+
+.cnt-img-bg {
+/*	background-image:url(https://www.prisma.cat/documents/img_cursos/eines/lectures/portada.jpg);*/
+	background-size: 60px;
+	background-repeat: repeat-y;
+	width: 80px;
+}
+
+.index1 {
+  font-weight: 700;
+  margin-top: 1rem;
+}
+
+.index2 {
+  margin-left: 1.5rem !important;
+  margin-bottom: 0.4rem;
+  margin-top: 1rem;
+}
+
+.index3 {
+  font-weight: 300;
+  margin-left: 3rem !important;
+  margin-bottom: 0rem;
+}
+
+h2.index,
+index1,
+index3 {
+  margin-bottom: 15px !important;
+}
+
+.index a,
+.index1 a,
+.index2 a,
+.index3 a {
+  color: #212529;
+}
+
+/* ############### T´TIOLS ############### */
+
+.bgtitle {
+  background-color: #e2f4ff;
+  margin: 50px 0 20px 0;
+  padding: 15px;
+}
+
+/* ############### LLISTAT ############### */
+
+li {
+  margin-bottom: 10px;
+}
+
+ol ul>li:before,
+ul ul>li:before {
+  content: "-";
+  margin-left: -15px;
+  margin-right: 10px;
+}
+
+ol ul,
+ul ul {
+  list-style: none;
+}
+
+ol ul ul,
+ul ol ul,
+ol ol ul,
+ul ul ul {
+  list-style: circle;
+}
+
+/* ############### LLEGENDA ############### */
+
+.llegenda {
+  font-size: .85rem;
+  margin-bottom: 2rem !important;
+}
+
+.llegenda span {
+  font-weight: 700;
+}
+
+.icon-destacat,
+.icon-informacio,
+.icon-trucada {
+  max-width: 25px;
+}
+
+.destacat {
+  background: #e8ecf5 !important;
+  border: none
+}
+
+/* ############### LLISTAT ICONES ############### */
+
+.llistat-icones-meet li {
+  list-style: none;
+}
+
+.llistat-icones-meet li:before {
+  margin-bottom: -6px;
+}
+
+.llistat-icones-meet li ul li {
+  list-style: circle;
+}
+
+.llistat-icones-meet li.icon-pissarra:before,
+.llistat-icones-meet li.icon-canvia-disseny:before,
+.llistat-icones-meet li.icon-efectes-visuals:before,
+.llistat-icones-meet li.icon-subtitols:before {
+  content: '';
+  display: inline-block;
+  background-repeat: no-repeat;
+}
+
+.llistat-icones-meet li.icon-pissarra:before {
+  height: 33px;
+  width: 43px;
+  background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/m1/meet/img18.png);
+  background-size: 43px;
+  margin-left: -43px;
+}
+
+.llistat-icones-meet li.icon-canvia-disseny:before {
+  height: 33px;
+  width: 40px;
+  background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/m1/meet/img20.png);
+  background-size: 40px;
+  margin-left: -40px;
+}
+
+.llistat-icones-meet li.icon-efectes-visuals:before {
+  height: 33px;
+  width: 38px;
+  background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/m1/meet/img22.png);
+  background-size: 38px;
+  margin-left: -38px;
+}
+
+.llistat-icones-meet li.icon-subtitols:before {
+  height: 33px;
+  width: 43px;
+  background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/m1/meet/img24.png);
+  background-size: 46px;
+  margin-left: -43px;
+}
+
+.icon-titol {
+	margin-left: 15px;
+	width: 40px;
+}
+
+/* ############### IMATGE ############### */
+.imatge {
+  border-radius: 5px;
+  cursor: pointer;
+  transition: 0.3s;
+  box-shadow: 2px 2px 9px 1px rgb(0 0 0 / 20%);
+  margin-top: 2rem !important;
+  margin-bottom: 1rem;
+}
+
+.imatge:hover {
+  box-shadow: 0px 0px 17px 3px rgb(0 0 0 / 30%);
+}
+
+/* The Modal (background) */
+.modal {
+  display: none;
+  /* Hidden by default */
+  position: fixed;
+  /* Stay in place */
+  z-index: 1;
+  /* Sit on top */
+  /* padding-top: 100px; */
+  /* Location of the box */
+  left: 0;
+  top: 0;
+  width: 100%;
+  /* Full width */
+  height: 100%;
+  /* Full height */
+  overflow: auto;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  z-index: 9999;
+}
+
+/* Modal Content (image) */
+.modal-content {
+  margin: auto;
+  display: flex;
+  width: 80%;
+  /* max-width: 1024px; */
+  background: none;
+  border: none;
+  justify-content: center;
+  align-items: center;
+}
+
+.modal img {
+  border-radius: 5px;
+}
+
+.modal.fade.show {
+  display: flex !important;
+}
+
+/* Caption of Modal Image */
+#caption {
+  margin: auto;
+  display: block;
+  width: 80%;
+  max-width: 1024px;
+  text-align: center;
+  color: #ccc;
+  padding: 10px 0;
+  /* height: 150px; */
+}
+
+/* Add Animation */
+.modal-content, #caption {
+  -webkit-animation-name: zoom;
+  -webkit-animation-duration: 0.6s;
+  animation-name: zoom;
+  animation-duration: 0.6s;
+}
+
+@-webkit-keyframes zoom {
+  from {
+    -webkit-transform: scale(0)
+  }
+
+  to {
+    -webkit-transform: scale(1)
+  }
+}
+
+@keyframes zoom {
+  from {
+    transform: scale(0)
+  }
+
+  to {
+    transform: scale(1)
+  }
+}
+
+/* The Close Button */
+.close {
+  position: absolute;
+  top: -3px;
+  right: 6px;
+  color: #f1f1f1;
+  font-size: 40px;
+  font-weight: bold;
+  transition: 0.3s;
+}
+
+.close:hover,
+.close:focus {
+  color: #bbb;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* ############### MODAL IMATGE ############### */
+
+.modal-content {
+  margin: 0 auto;
+  max-width: 1900px;
+  width: 100%;
+}
+
+/* 100% Image Width on Smaller Screens */
+@media only screen and (max-width: 700px) {
+  .modal-content {
+    width: 100%;
+  }
+}
+
+/* ############### ENLLAÇOS ############### */
+
+.index1 a:hover,
+.index2 a:hover,
+.index3 a:hover {
+  color: #496BAA;
+}
+
+a {
+  color: #496BAA;
+}
+
+a:hover {
+  color: #3D5A92;
+}
+
+/* ############### VIDEO ############### */
+
+.embed-responsive {
+  margin-bottom: 30px !important;
+  margin-top: 30px !important;
+}
+
+.embed-responsive:hover i.youtube-btn-bg {
+  -moz-transition: fill .1s cubic-bezier(0, 0, .2, 1), fill-opacity .1s cubic-bezier(0, 0, .2, 1);
+  -webkit-transition: fill .1s cubic-bezier(0, 0, .2, 1), fill-opacity .1s cubic-bezier(0, 0, .2, 1);
+  transition: fill .1s cubic-bezier(0, 0, .2, 1), fill-opacity .1s cubic-bezier(0, 0, .2, 1);
+  color: #c94551;
+  opacity: 1;
+}
+
+.svg-btn-ytb {
+  overflow: hidden;
+  height: 100%;
+  width: 100%;
+}
+
+button.youtube-btn {
+  cursor: pinter;
+  /* height: 70px;
+    left: 50%;
+    margin-left: -34px;
+    margin-top: -24px;
+    top: 50%; */
+  -moz-transition: opacity .25s cubic-bezier(0, 0, .2, 1);
+  -webkit-transition: opacity .25s cubic-bezier(0, 0, .2, 1);
+  transition: opacity .25s cubic-bezier(0, 0, .2, 1);
+  /* width: 80px; */
+  z-index: 120;
+  padding: 0;
+}
+
+.youtube-btn {
+  background-color: transparent;
+  border: none;
+  color: inherit;
+  cursor: default;
+  font-family: inherit;
+  font-size: 100%;
+  line-height: inherit;
+  text-align: inherit;
+}
+
+i.youtube-btn-bg {
+  color: #212121;
+  opacity: 0.8;
+  font-size: 4.2rem;
+}
+
+i.youtube-btn-triangle {
+  color: white;
+  opacity: 1;
+  /* position: absolute;
+    top: 28%;
+    left: 38%; */
+  font-size: 2rem;
+  padding-left: 3px;
+}
+
+.svg-btn-ytb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+button.youtube-btn {
+  outline: none;
+}
+
+.box-shadow-embed {
+  -webkit-box-shadow: inset 0 0px 183px 29px #000000 !important;
+  box-shadow: inset 0 0px 183px 29px #000000 !important;
+  border: none;
+  outline: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: 100%;
+  /* background: white; */
+  z-index: 100;
+  cursor: pointer;
+}
+
+.embed-QR {
+  display: none;
+}
+
+.img-portada {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: 100%;
+  z-index: 100;
+  cursor: pointer;
+}
+
+.text-portada-video {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 120;
+  display: flex;
+  justify-content: end;
+  align-items: center;
+  color: white;
+  font-size: 1.6rem;
+  padding: 1rem;
+  text-align: center;
+  font-family: 'Roboto';
+  flex-direction: column;
+  font-weight: bold;
+}
+
+.button-ytb {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.descarregar-pdf {
+	display: flex !important;
+}
+
+/* ############### LLISTAT BIBLIOGRAFIA ############### */
+
+.url-biblio-print, .impresa, .annex-imatges {
+  display: none !important;
+}
+
+/* ############### CITACIONS ############### */
+
+.marc.citacio {
+  margin: 20px 10px 0 10px;
+  padding: 20px;
+}
+
+.marc.citacio-sense-autor {
+  margin: 20px 10px;
+  padding: 20px;
+}
+
+.marc.citacio-blava {
+  background-color: #f1f4f6;
+  padding: 20px 20px 20px 10px;
+}
+
+.marc.citacio-blava .linia-vertical {
+  border-left: 1px solid #b7cde2;
+}
+
+.marc .linia-vertical {
+  margin-left: 10px;
+  padding-left: 10px;
+}
+
+.marc.cita {
+  margin: 0 10px 20px 10px;
+  padding-top: 0 !important;
+  text-align: right;
+}
+
+.marc .cometes img {
+  width: 33px;
+}
+
+.marc.blau {
+  background-color: #f3faff;
+  border: 1px solid #d6e9ff;
+}
+
+.marc.quadre {
+  margin: 20px 10px;
+  padding: 20px;
+}
+
+.tipus2 {
+  width: fit-content;
+  width: -moz-fit-content;
+}
+
+.marc p:last-child {
+  margin-bottom: 0;
+}

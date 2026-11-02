@@ -1,0 +1,17 @@
+{
+  "scope": "TARGETED_RECOVERY_OF_EXISTING_PUBLIC_WEB_ASSETS",
+  "date": "2026-10-30",
+  "gitReachableObjectsInspected": 99565,
+  "workspaceFilesInspected": 65102,
+  "driveAccountsSearched": 2,
+  "driveExactRequestedFilenameMatches": [
+    0,
+    0
+  ],
+  "driveCandidateFoldersListed": 7,
+  "originalFontsRecovered": 3,
+  "remainingResourcesLocationReportedByOwner": "Hosting of the current WEB",
+  "hostingAccessVerified": false,
+  "resourceSnapshotReceived": false,
+  "note": "Only exact original public resources may be promoted; no substitution by another channel favicon or old unrelated image."
+}

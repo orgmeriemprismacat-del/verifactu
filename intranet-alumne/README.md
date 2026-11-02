@@ -73,11 +73,41 @@ El llistat mostra curs, edició i ID de matrícula, i indica «Sense import pend
 - `SIF_ENV`: el mateix entorn que WEB/PAY. No s'ha inventat un campus DEV o PRE; cal acreditar-ne la instància real.
 - `PRISMA_CAMPUS_CONFIG_FILE`: camí absolut del `config.php` del campus corresponent, fora del repositori. Ha de proporcionar la sessió Moodle actual, `$USER`, `$CFG`, `isloggedin()` i `isguestuser()`.
 - `PRISMA_CAMPUS_EXPECTED_ORIGIN`: origen HTTPS exacte, sense camí ni barra final; ha de coincidir amb `$CFG->wwwroot` i el host de la petició.
-- `PRISMA_COURSE_ACCESS_CODE_ROOT`: directori privat amb les quatre dependències canòniques: `CourseCheckoutToken.php`, `inc/ExistingCoursePaymentAccess.php`, `inc/PrismaPayUrls.php`, `inc/WebDatabaseConfig.php`. No cal copiar la WEB completa al campus. Les dependències poden ser fora del DocumentRoot i en un servidor diferent de PAY.
+- `PRISMA_COURSE_ACCESS_CODE_ROOT`: directori privat amb les dependències canòniques declarades a `config/uc106-channel-module.json`, inclòs `PrismaWebLayout.php` per als includes del codi reubicat. No cal copiar la WEB completa al campus. La còpia privada ha de ser localment llegible pel PHP del campus, fora del seu DocumentRoot; la seva configuració de BD pot apuntar al servidor WEB del mateix entorn.
 - `WEB_DB_HOST`, `WEB_DB_NAME`, `WEB_DB_USER`, `WEB_DB_PASSWORD`, `WEB_DB_PORT`: credencial de lectura WEB del mateix entorn. El codi només executa SELECT; verificar els grants reals separadament. PHP amb mysqli, ctype i hash/HMAC.
 - `UC014_COURSE_CHECKOUT_HMAC_SECRET`: secret existent del token de CURS, compartit de forma privada amb PAY; mínim 32 caràcters. No es copia cap secret al repositori ni se'n genera un d'operatiu.
 
 Sense configuració/dependències coherents es retorna 503 genèric. No s'han configurat valors ni activat flags.
+
+### Compatibilitat de la titulació UC111 amb el layout WEB privat (30/10/2026)
+
+`titulacio-docent-novell.php` i `ajax/cursos/enviarTitulacioNovell.php` reutilitzen
+`PrismaWebLayout` per resoldre els mateixos fitxers lògics del component privat,
+tant sota `app/` com en la projecció privada plana. Cada helper i classe es
+valida amb `realpath`; un fitxer que resolgui dins del portal, dins del
+`DOCUMENT_ROOT` efectiu o fora del component privat es rebutja abans d'obrir
+Moodle o la BD. En la petició AJAX, `PrismaPayUrls` es carrega abans de
+`CampusPaymentSession::principal()`, també en un procés PHP nou.
+
+El mínim UC111 privat és `PrismaWebLayout.php`, `CourseCheckoutToken.php` i
+`inc/{ExistingCoursePaymentAccess,Uc106VerifiedCampusAccess,PrismaPayUrls,
+WebDatabaseConfig,Uc111PortalEvidencePrivateClient,Uc111PortalEvidenceSignedProtocol}.php`.
+És un component petit amb els bytes canònics; no una segona WEB ni un segon router.
+El paquet WEB públic exclou expressament `CourseCheckoutToken.php`; per tant,
+el seu arbre generat **no** acredita aquest component privat del campus. La
+projecció PAY privada ja conté aquests fitxers, però no se n'ordena cap còpia o
+reinstal·lació al hosting. Les proves de layout canònic fan servir les fonts
+privades revisades, i no demostren un desplegament efectiu del component.
+
+La ruta instal·lada del portal conserva el prefix de navegació existent
+`/intranet-alumnes/`; el nom de carpeta Git continua sent `intranet-alumne/`.
+WEB només ofereix l'enllaç `titulacio-docent-novell.php` quan el flag UC111 ja
+està habilitat i l'origen de campus configurat és coherent amb l'entorn. Sense
+aquesta configuració es mostra la instrucció de contactar amb Secretaria,
+sense enviar el navegador de DEV/PRE al campus de producció.
+
+Les portes operatives de campus, WEB i PAY continuen OFF per defecte. La retirada
+de l'upload públic legacy no activa custòdia, elegibilitat, notificacions o drets.
 
 ## Contracte de pagament
 

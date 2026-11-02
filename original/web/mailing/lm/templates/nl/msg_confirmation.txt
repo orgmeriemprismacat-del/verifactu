@@ -1,0 +1,12 @@
+﻿Hallo,
+
+Dankjewel voor je inschrijving op onze nieuwsbrief.
+
+Je bent aangemeld voor de lijst(en) [LIST] met het emailadres: [EMAIL]
+
+Als je in de toekomst wilt afmelden, klik dan op de onderstaande link (of kopieer en plak hem in de adresbalk van je browser):
+
+[UNSUBSCRIBE_URL]
+
+-- 
+[SIGNATURE]

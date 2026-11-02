@@ -7,7 +7,7 @@ declare(strict_types=1);
  * Exercises actual disposition helper, no MySQL/PAY or HTTP.
  */
 require __DIR__ . '/uc111_jasom_stage_outbox_fake_mysqli.php';
-require dirname(__DIR__) . '/inc/Uc111JasomStageOutboxDelivery.php';
+require dirname(__DIR__) . '/app/inc/Uc111JasomStageOutboxDelivery.php';
 $beforeDelivery = $passed;
 
 // One committed JASOM, one pending recent_titulat, one matching UC107

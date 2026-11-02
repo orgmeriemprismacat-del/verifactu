@@ -54,7 +54,7 @@ foreach(['tfpdf','dompdf'] as $engineName) foreach(['F1','R1-I','R1-S','F1-MULTI
  $target=$issued['uuid_factura'];
  $stmt=$db->prepare('SELECT COUNT(*) FROM document_job WHERE UUID_FACTURA=? AND DOCUMENT_TYPE=\'PDF\'');$stmt->execute([$target]);
  if((int)$stmt->fetchColumn()!==1)throw new RuntimeException('Emission did not atomically create exactly one PDF job');
- $pdf=PdfEngineFactory::fromConfig(['pdf_engine'=>$engineName,'dompdf_autoload'=>dirname(__DIR__,2).'/web/regal/dompdf/autoload.inc.php']);
+ $pdf=PdfEngineFactory::fromConfig(['pdf_engine'=>$engineName,'dompdf_autoload'=>dirname(__DIR__,2).'/web/vendor/dompdf/autoload.inc.php']);
  $renderer=new VerifactuFiscalPdfRenderer($pdf,new PhpQrCodePngEncoder(dirname(__DIR__).'/vendor/phpqrcode/phpqrcode.php'),new AeatInvoiceQrUrlBuilder('https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR'),'G00000000','PROVA SINTÈTICA',35);
  $capture=new class($renderer) implements FiscalDocumentRendererInterface{
   public array $hashes=[];public function __construct(private FiscalDocumentRendererInterface $inner){}

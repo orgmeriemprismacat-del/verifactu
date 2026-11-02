@@ -7,8 +7,8 @@ if (!str_starts_with(basename(dirname(__DIR__, 2)), 'uc087-pay-correction-')
     throw new RuntimeException('UC087_PAY_FIXTURE_REQUIRES_ISOLATED_TREE');
 }
 ob_start();
-require dirname(__DIR__) . '/CourseCheckoutToken.php';
-require dirname(__DIR__) . '/inc/CourseBillingConfirmation.php';
+require dirname(__DIR__) . '/app/CourseCheckoutToken.php';
+require dirname(__DIR__) . '/app/inc/CourseBillingConfirmation.php';
 require dirname(__DIR__, 2) . '/sif/src/Service/CourseBillingConfirmationPolicy.php';
 putenv('SIF_ENV=development');
 putenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED=1'); // isolated screen fixture only
@@ -122,4 +122,4 @@ register_shutdown_function(static function () use ($originalApproved, $token, $p
     $result['session_open'] = session_status() === PHP_SESSION_ACTIVE;
     echo json_encode($result, JSON_THROW_ON_ERROR);
 });
-require dirname(__DIR__) . '/pagina_confirmar_facturacio_automatic.php';
+require dirname(__DIR__) . '/public/pagina_confirmar_facturacio_automatic.php';

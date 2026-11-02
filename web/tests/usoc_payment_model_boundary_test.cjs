@@ -1,11 +1,12 @@
+const {sourcePath} = require('./support/source-tree.cjs');
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
 
 const root = path.resolve(__dirname, '..');
-const differentiated = fs.readFileSync(path.join(root, 'ajax/enviarInscripcioAfiliat.php'), 'utf8');
-const normal = fs.readFileSync(path.join(root, 'ajax/enviarInscripcio.php'), 'utf8');
-const migration = fs.readFileSync(path.join(root, 'database/migrations/2026_10_15_usoc_payment_model.sql'), 'utf8');
+const differentiated = fs.readFileSync(sourcePath(path.join(root, 'ajax/enviarInscripcioAfiliat.php')), 'utf8');
+const normal = fs.readFileSync(sourcePath(path.join(root, 'ajax/enviarInscripcio.php')), 'utf8');
+const migration = fs.readFileSync(sourcePath(path.join(root, 'database/migrations/2026_10_15_usoc_payment_model.sql')), 'utf8');
 
 assert.match(differentiated, /\$entitatBD\s*=\s*'USOC'/);
 assert.match(differentiated, /\$usocPaymentModel\s*=\s*'ENTITY_FINANCING'/);

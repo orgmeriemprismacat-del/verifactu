@@ -12,7 +12,7 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 
-require dirname(__DIR__) . '/inc/JasomNovicePaymentGate.php';
+require dirname(__DIR__) . '/app/inc/JasomNovicePaymentGate.php';
 
 function uc106Enrollment(array $overrides = []): array
 {

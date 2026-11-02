@@ -11,10 +11,10 @@ final class IncidentIntranetUrlTest
     {
         foreach ([
             'production' => 'https://intranet.prisma.cat',
-            'preproduction' => 'https://intranet-pre.prisma.cat',
+            'preproduction' => 'https://intranet-pre.prisma.cat/intranet-pre',
             'test' => 'https://intranet-test.prisma.cat',
-            'development' => 'https://intranet-dev.prisma.cat',
-            'dev' => 'https://intranet-dev.prisma.cat',
+            'development' => 'https://intranet-pre.prisma.cat/intranet-dev',
+            'dev' => 'https://intranet-pre.prisma.cat/intranet-dev',
         ] as $environment => $url) {
             Assert::same($url, IncidentIntranetUrl::forEnvironment($environment, $url));
             Assert::same($url, IncidentIntranetUrl::forEnvironment($environment, $url . '/'));
@@ -74,9 +74,55 @@ final class IncidentIntranetUrlTest
     public function testExplicitHttpsDefaultPortCanonicalizesToOrigin(): void
     {
         Assert::same(
-            'https://intranet-pre.prisma.cat',
-            IncidentIntranetUrl::forEnvironment('preproduction', 'https://intranet-pre.prisma.cat:443/')
+            'https://intranet-pre.prisma.cat/intranet-pre',
+            IncidentIntranetUrl::forEnvironment('preproduction', 'https://intranet-pre.prisma.cat:443/intranet-pre/')
         );
+    }
+
+
+    public function testSharedHostnameCanNeverSwapDevelopmentAndPreproductionPaths(): void
+    {
+        foreach (['development', 'dev'] as $environment) {
+            foreach ([
+                'https://intranet-pre.prisma.cat/intranet-pre',
+                'https://intranet-pre.prisma.cat/intranet-pre/',
+                'https://intranet-dev.prisma.cat',
+                'https://intranet-pre.prisma.cat',
+                'https://intranet-pre.prisma.cat/intranet-dev/../intranet-pre',
+                'https://intranet-pre.prisma.cat/intranet-dev//',
+                'https://intranet-pre.prisma.cat/%69ntranet-dev',
+                'https://intranet-pre.prisma.cat/intranet-dev?q=1',
+                'https://intranet-pre.prisma.cat/intranet-dev#fragment',
+            ] as $url) {
+                Assert::throws(\RuntimeException::class, fn () =>
+                    IncidentIntranetUrl::forEnvironment($environment, $url)
+                );
+            }
+        }
+
+        foreach ([
+            'https://intranet-pre.prisma.cat/intranet-dev',
+            'https://intranet-pre.prisma.cat/intranet-dev/',
+            'https://intranet-pre.prisma.cat',
+            'https://intranet-pre.prisma.cat/intranet-pre//',
+            'https://intranet-pre.prisma.cat/intranet-pre/../intranet-dev',
+            'https://intranet-pre.prisma.cat/%69ntranet-pre',
+        ] as $url) {
+            Assert::throws(\RuntimeException::class, fn () =>
+                IncidentIntranetUrl::forEnvironment('preproduction', $url)
+            );
+        }
+    }
+
+    public function testBothSifPanelsUseTheSameExactEnvironmentPathGuard(): void
+    {
+        $root = dirname(__DIR__, 2);
+        foreach (['incidencies', 'versions'] as $panel) {
+            $page = file_get_contents($root . '/public/sif/' . $panel . '/index.php');
+            Assert::same(true, is_string($page));
+            Assert::stringContainsString('IncidentIntranetUrl::forEnvironment(', $page);
+            Assert::stringContainsString('$returnToIntranetUrl', $page);
+        }
     }
 
     public function testPanelLinkContractUsesResolverNotHardcodedProduction(): void

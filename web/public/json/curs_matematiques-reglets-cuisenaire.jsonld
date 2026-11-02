@@ -1,0 +1,23 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/cursos/matematiques-regletes-cuisenaire",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/matematiques-regletes-cuisenaire.jpg",
+	"name": "Matemàtiques amb Reglets Cuisenaire",
+	"description": "L'ús correcte dels reglets enriqueix els processos d'ensenyament-aprenentatge i augmenta el rendiment en la comprensió i aplicació dels conceptes matemàtics. En aquest curs aprendrem a dominar aquest material i, a través de l'experimentació, generalitzar intel·lectualment una dinàmica de relacions. Amb els reglets aportarem als alumnes un significat d'utilitat per a l'adquisició del coneixement matemàtic.",
+	"courseCode": "REG",
+	"video":  {
+		"@type": "VideoObject",
+		"name": "Presentació del curs Matemàtiques amb Reglets Cuisenaire, a càrrec de José Antonio Fernández Bravo",
+		"description": "La manipulació de les regletes de Cuisenaire aportarà un significat d’utilitat per a l’adquisició del coneixement matemàtic, ja que afavorirà la pràctica de la investigació i el descobriment, així com la consolidació i aplicació dels conceptes. Les matemàtiques no poden ser només una finalitat en si mateixes, sinó que a més han de ser un mitjà que permeti adquirir evidències lògiques elementals en el procés de raonament, desenvolupar el pensament, desenvolupar també l’objectivitat en el judici i l’autoconfiança, i contribuir a la construcció d’un model de valors.",
+		"thumbnailUrl": "https://www.prisma.cat/img/covers/matematiques-regletes-cuisenaire.jpg",
+		"embedUrl": "https://www.youtube.com/embed/Q8RK2GhfqHQ",
+		"uploadDate": "2019-09-16T08:00:00+08:00"
+	},
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	}
+}

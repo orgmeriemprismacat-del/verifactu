@@ -5,7 +5,7 @@ namespace Prisma\Sif\Tests\Unit;
 
 use Prisma\Sif\Tests\Support\Assert;
 
-require_once dirname(__DIR__, 3) . '/web/checkout-support/PayPackEditionSummary.php';
+require_once dirname(__DIR__, 3) . '/web/app/checkout-support/PayPackEditionSummary.php';
 
 final class PayPackEditionSummaryTest
 {
@@ -18,8 +18,17 @@ final class PayPackEditionSummaryTest
             '2026-10-05',
             '2026-10-27'
         );
-        $html = $summary->mostrarEdicioPagamentPack();
-        Assert::same(true, str_contains($html, 'https://www.prisma.cat/cursos/educacio-inclusiva'));
+        $previousEnvironment = getenv('SIF_ENV');
+        try {
+            foreach (['development' => 'web-dev.prisma.cat',
+                'preproduction' => 'web-pre.prisma.cat', 'production' => 'www.prisma.cat'] as $env => $host) {
+                putenv('SIF_ENV=' . $env);
+                $html = $summary->mostrarEdicioPagamentPack();
+                Assert::same(true, str_contains($html, 'https://' . $host . '/cursos/educacio-inclusiva'));
+            }
+        } finally {
+            putenv($previousEnvironment === false ? 'SIF_ENV' : 'SIF_ENV=' . $previousEnvironment);
+        }
         Assert::same(true, str_contains($html, 'Curs &lt;de prova&gt; &amp; docents'));
         Assert::same(false, str_contains($html, 'Curs <de prova>'));
         Assert::same(true, str_contains($html, '5 d\'octubre del 2026'));

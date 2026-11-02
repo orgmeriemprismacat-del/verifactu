@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
-require_once dirname(__DIR__) . '/inc/Uc091GroupTierQuotePolicy.php';
+require_once dirname(__DIR__) . '/app/inc/Uc091GroupTierQuotePolicy.php';
 
 $passed = 0; $failed = [];
 $test = static function (string $name, callable $body) use (&$passed, &$failed): void {

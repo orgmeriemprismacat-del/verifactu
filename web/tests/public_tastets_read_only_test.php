@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require_once dirname(__DIR__) . '/inc/PublicTastetsReadOnlyPage.php';
+require_once dirname(__DIR__) . '/app/inc/PublicTastetsReadOnlyPage.php';
 function ok(bool $v, string $msg): void {
     if (!$v) { fwrite(STDERR, "FAIL: $msg\n"); exit(1); }
 }

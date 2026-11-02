@@ -1,0 +1,3772 @@
+AWSTATS DATA FILE 6.7 (build 1.892)
+# If you remove this file, all statistics for date 200806 will be lost/reset.
+
+# Position (offset in bytes) in this file of beginning of each section for
+# direct I/O access. If you made changes somewhere in this file, you should
+# also remove completely the MAP section (AWStats will rewrite it at next
+# update).
+BEGIN_MAP 27
+POS_GENERAL 1864                
+POS_TIME 2554                
+POS_VISITOR 25408               
+POS_DAY 135137              
+POS_DOMAIN 3627                
+POS_LOGIN 4211                
+POS_ROBOT 4397                
+POS_WORMS 4881                
+POS_EMAILSENDER 5012                
+POS_EMAILRECEIVER 5155                
+POS_SESSION 135871              
+POS_SIDER 136091              
+POS_FILETYPES 5290                
+POS_OS 5721                
+POS_BROWSER 5956                
+POS_SCREENSIZE 6825                
+POS_UNKNOWNREFERER 6899                
+POS_UNKNOWNREFERERBROWSER 8400                
+POS_ORIGIN 8717                
+POS_SEREFERRALS 8876                
+POS_PAGEREFS 9105                
+POS_SEARCHWORDS 13808               
+POS_KEYWORDS 15422               
+POS_MISC 2215                
+POS_ERRORS 16361               
+POS_CLUSTER 4067                
+POS_SIDER_404 16532               
+END_MAP
+
+# LastLine    = Date of last record processed - Last record line number in last log - Last record offset in last log - Last record signature value
+# FirstTime   = Date of first visit for history file
+# LastTime    = Date of last visit for history file
+# LastUpdate  = Date of last update - Nb of parsed records - Nb of parsed old records - Nb of parsed new records - Nb of parsed corrupted - Nb of parsed dropped
+# TotalVisits = Number of visits
+# TotalUnique = Number of unique visitors
+# MonthHostsKnown   = Number of hosts known
+# MonthHostsUnKnown = Number of hosts unknown
+BEGIN_GENERAL 8
+LastLine 20080701000020 23945 5584911 56023681226
+FirstTime 20080611063256
+LastTime 20080630235938
+LastUpdate 20080701003002 17525 0 17524 0 0
+TotalVisits 4235                
+TotalUnique 2535                
+MonthHostsKnown 0                   
+MonthHostsUnknown 2700                
+END_GENERAL
+
+# Misc ID - Pages - Hits - Bandwidth
+BEGIN_MISC 10
+QuickTimeSupport 0 0 0
+JavaEnabled 0 0 0
+JavascriptDisabled 0 0 0
+PDFSupport 0 0 0
+WindowsMediaPlayerSupport 0 0 0
+AddToFavourites 0 1929 0
+RealPlayerSupport 0 0 0
+TotalMisc 0 0 0
+DirectorSupport 0 0 0
+FlashSupport 0 0 0
+END_MISC
+
+# Hour - Pages - Hits - Bandwidth - Not viewed Pages - Not viewed Hits - Not viewed Bandwidth
+BEGIN_TIME 24
+0 2499 7726 136581912 597 627 2545826
+1 835 2624 35654510 454 459 2700100
+2 451 1844 18862651 416 420 2701666
+3 74 264 2898318 365 368 2687009
+4 181 1099 14658075 315 333 2156859
+5 125 355 5061737 226 232 1501319
+6 223 697 16169877 404 407 3427287
+7 876 2737 35516324 396 396 2286250
+8 1965 6141 79032756 514 527 2506603
+9 5447 15808 269786746 857 870 2355153
+10 6539 18940 305323801 963 1024 3083327
+11 8205 22746 447828627 1317 1417 9101709
+12 8880 26206 407520276 1167 1286 8862481
+13 8307 24558 369180248 1160 1487 6001220
+14 5108 15950 227188149 1005 1104 16004123
+15 5258 18397 264793473 1050 1087 3185551
+16 7105 23252 360291149 1179 1233 9250519
+17 7114 24359 333070269 1125 1181 3914400
+18 7995 27193 401234938 1191 1252 3178315
+19 9064 31487 405252801 1351 1446 4662633
+20 7112 24347 380613272 1051 1106 4141082
+21 6903 23845 333951301 1117 1203 3156785
+22 6344 20453 321476432 1005 1106 2913915
+23 6186 21433 347445700 917 969 2625378
+END_TIME
+
+# Domain - Pages - Hits - Bandwidth
+# The 10 first Pages must be first (order not required for others)
+BEGIN_DOMAIN 24
+us 73277 241079 3589162544
+es 35827 109815 1719464898
+eu 3513 10987 202812105
+de 79 290 3527709
+gb 33 124 1115794
+jp 25 29 581172
+fr 9 28 724493
+au 6 32 426298
+ph 4 8 164763
+ch 4 14 361614
+ip 1 1 26402
+gr 1 1 26402
+ru 1 1 26402
+bh 1 1 26402
+ad 0 2 0
+at 1 1 26402
+th 1 1 26402
+br 1 1 26402
+it 4 26 251810
+za 1 1 26402
+nl 0 2 147974
+se 2 2 52788
+be 1 1 26402
+lu 4 14 361762
+END_DOMAIN
+
+# Cluster ID - Pages - Hits - Bandwidth
+BEGIN_CLUSTER 0
+END_CLUSTER
+
+# Login - Pages - Hits - Bandwidth - Last visit
+# The 10 first Pages must be first (order not required for others)
+BEGIN_LOGIN 1
+us 59 59 499270 20080611105723
+END_LOGIN
+
+# Robot ID - Hits - Bandwidth - Last visit - Hits on robots.txt
+# The 10 first Hits must be first (order not required for others)
+BEGIN_ROBOT 10
+googlebot 4227 56089197 20080630225532 0
+slurp 68 1237924 20080630144334 0
+myweb 53 841310 20080627143840 0
+ia_archiver 19 539328 20080627184252 0
+\wbot[\/\-] 9 75147 20080622182905 0
+robot 6 46280 20080627054733 0
+holmes 1 13477 20080619075539 0
+mj12bot 1 4463 20080629100342 0
+gigabot 1 13477 20080629194218 0
+msnbot\-media 1 13498 20080623060331 0
+END_ROBOT
+
+# Worm ID - Hits - Bandwidth - Last visit
+# The 5 first Hits must be first (order not required for others)
+BEGIN_WORMS 0
+END_WORMS
+
+# EMail - Hits - Bandwidth - Last visit
+# The 20 first Hits must be first (order not required for others)
+BEGIN_EMAILSENDER 0
+END_EMAILSENDER
+
+# EMail - Hits - Bandwidth - Last visit
+# The 20 first hits must be first (order not required for others)
+BEGIN_EMAILRECEIVER 0
+END_EMAILRECEIVER
+
+# Files type - Hits - Bandwidth - Bandwidth without compression - Bandwidth after compression
+BEGIN_FILETYPES 18
+css 11917 4388045 0 0
+wma 167 637009920 0 0
+php 98484 2466522221 0 0
+wmv 52 52710736 0 0
+html 10362 167721147 0 0
+jpg 44465 849904824 0 0
+doc 143 3923456 0 0
+png 6127 5257983 0 0
+pdf 2882 929086718 0 0
+pps 204 166931456 0 0
+htm 398 764172 0 0
+ppt 33 10678272 0 0
+cgi 1 1421 0 0
+swf 51 135516 0 0
+docx 7 74529 0 0
+js 46415 173876199 0 0
+Unknown 12 123855 0 0
+gif 140741 50282872 0 0
+END_FILETYPES
+
+# OS ID - Hits
+BEGIN_OS 16
+linuxmandr 13
+linuxsuse 181
+macintosh 28
+winxp 274798
+winlong 70186
+winnt 1
+win2000 12996
+win98 726
+linuxubuntu 215
+linux 406
+winme 52
+macosx 2037
+win95 2
+win2003 192
+linuxdebian 191
+Unknown 437
+END_OS
+
+# Browser ID - Hits
+BEGIN_BROWSER 45
+msie6.0 154616
+msie5.23 28
+microsoft\-webdav\-miniredir 54
+firefox1.5.0.12 2165
+firefox2.0.0.1 132
+epiphany 178
+firefox2.0.0.12 649
+firefox1.5.0.1 71
+firefox2.0.0.5 100
+firefox1.0.4 434
+firefox2.0.0.7 626
+firefox2.0.0.13 318
+firefox2.0.0.14 33980
+netscape7.0 13
+firefox2.0.0.9 110
+firefox2.0.0.3 188
+msie7.0 156242
+windows\-media\-player 12
+microsoft\sdata\saccess\sinternet\spublishing\sprovider\sprotocol\sdiscovery 32
+firefox1.5.0.4 54
+msie5.0 1
+firefox2.0.0.2 26
+firefox1.5 79
+Unknown 188
+firefox1.5.0.7 39
+msie5.01 757
+firefox2.0.0.8 78
+opera 219
+firefox3.0 3530
+nsplayer 88
+firefox2.0.0.6 37
+msie5.5 624
+firefox1.5.0.9 184
+msie5.00 58
+firefox2.0.0.11 571
+firefox1.0.7 26
+firefox1.5.0.6 63
+firefox1.0 41
+mozilla 1084
+netscape4.0 18
+firefox2.0 1707
+firefox2.0.0.4 833
+firefox1.0.3 12
+firefox1.0.6 1057
+safari 1139
+END_BROWSER
+
+# Screen size - Hits
+BEGIN_SCREENSIZE 0
+END_SCREENSIZE
+
+# Unknown referer OS - Last visit date
+BEGIN_UNKNOWNREFERER 30
+Microsoft_Windows_Network_Diagnostics 20080625153023
+NSPlayer/9.0.0.4503 20080630123354
+Microsoft-WebDAV-MiniRedir/6.0.6001 20080621192104
+contype 20080612103023
+Microsoft_Office_Existence_Discovery 20080630152241
+- 20080628093505
+Microsoft-WebDAV-MiniRedir/6.0.6000 20080630152240
+Windows-Media-Player/11.0.5721.5230 20080630192733
+Mozilla/2.0_(compatible;_MS_FrontPage_5.0) 20080617105824
+Windows-Media-Player/9.00.00.4503 20080630123354
+NSPlayer/11.00.6001.7000_WMFSDK/11.00.6001.7000 20080618002126
+Windows-Media-Player/11.0.5721.5212 20080628165111
+NSPlayer/10.0.0.4054_WMFSDK/10.0 20080613181545
+NSPlayer/9.0.0.3267_WMFSDK/9.0 20080613200118
+NSPlayer/11.00.6000.6324_WMFSDK/11.00.6000.6324 20080629120940
+Mozilla/4.0_(compatible;_MS_FrontPage_12.0) 20080629171447
+NSPlayer/10.0.0.3702_WMFSDK/10.0 20080626152712
+Mozilla/4.0 20080626091321
+Microsoft_Data_Access_Internet_Publishing_Provider_Protocol_Discovery 20080629171449
+NSPlayer/11.0.5721.5145 20080630192731
+NSPlayer/9.0.0.4503_WMFSDK/9.0 20080630123354
+NSPlayer/11.0.5721.5145_WMFSDK/11.0 20080630192732
+Protected 20080630103737
+NSPlayer/9.0.0.3250_WMFSDK/9.0 20080628230252
+NSPlayer/10.0.0.3646_WMFSDK/10.0 20080623092809
+Mozilla/4.0_(compatible;) 20080630134407
+NSPlayer/10.0.0.4357_WMFSDK/10.0 20080627214850
+Mozilla/4.0_(compatible;_MS_FrontPage_6.0) 20080616184406
+NSPlayer/9.0.0.3287 20080626121342
+NSPlayer/9.0.0.3355_WMFSDK/9.0 20080626121342
+END_UNKNOWNREFERER
+
+# Unknown referer Browser - Last visit date
+BEGIN_UNKNOWNREFERERBROWSER 6
+- 20080628093505
+Microsoft_Windows_Network_Diagnostics 20080625153023
+WIRE/0.17_(Linux;_i686;_CATerina_info@domini.cat) 20080624014242
+Protected 20080630103737
+contype 20080612103023
+Microsoft_Office_Existence_Discovery 20080630152241
+END_UNKNOWNREFERERBROWSER
+
+# Origin - Pages - Hits 
+BEGIN_ORIGIN 6
+From0 15127 18194
+From1 0 0
+From2 1055 1224
+From3 2784 5888
+From4 93830 337155
+From5 0 0
+END_ORIGIN
+
+# Search engine referers ID - Pages - Hits
+BEGIN_SEREFERRALS 6
+comettoolbar 1 1
+google 846 854
+search 1 1
+google_cache 11 98
+live 188 262
+yahoo 8 8
+END_SEREFERRALS
+
+# External page referers - Pages - Hits
+# The 10 first Pages must be first (order not required for others)
+BEGIN_PAGEREFS 98
+http://correu.xtec.cat:8800/iframe_lr.html 924 1554
+http://www.psicoprisma.com 463 463
+http://psicoprisma.es/course/view.php 155 447
+http://www.secretaria.cat/insc/insc_htp.htm 152 152
+http://www.secretaria.cat/insc/insc_edem.htm 98 98
+http://www.secretaria.cat/insc/insc_tdah.htm 95 95
+http://www.psicoprisma.es 82 370
+http://psicoprisma.es/my/ 80 171
+http://psicoprisma.es/message/discussion.php 67 67
+http://psicoprisma.es/mod/forum/view.php 63 245
+http://%20www.prisma.cat 3 8
+http://avg.urlseek.vmn.net/search.php 1 1
+http://es.mc265.mail.yahoo.com/mc/showMessage 0 2
+http://psicoprisma.es 39 242
+http://wwew.prisma.cat 3 6
+http://es.mc279.mail.yahoo.com/mc/showMessage 0 2
+http://www.secretaria.cat/insc/insc_med.htm 47 47
+http://es.mc258.mail.yahoo.com/mc/showMessage 2 3
+http://correo2.telefonica.net/cp/ps/Mail/ComposeMsg 0 5
+http://www.canalsolidari.org/web/directori_org/delegaciones/ 2 2
+http://psicoprisma.es/user/view.php 5 49
+http://www.centreprisma.com/castellano/grande.htm 4 4
+http://psicoprisma.es/mod/forum/post.php 57 400
+http://psicoprisma.es/mod/quiz/attempt.php 3 4
+http://www.hacesfalta.org/voluntario/ver_ong.asp 1 1
+http://correu.xtec.cat:8800/sample_lr.html 0 6
+http://cv.uoc.edu/UOC/a/cgi-bin/ma_viewMssgHead 8 30
+http://es.mg40.mail.yahoo.com/dc/launch 3 18
+http://www.psicoprisma.com/index.htm 3 3
+http://www.xtec.cat 1 2
+http://psicoprisma.es/message/send.php 2 2
+http://www.copc.org 4 22
+http://es.mc278.mail.yahoo.com/mc/showMessage 0 4
+http://psicoprisma.es/message/refresh.php 2 3
+http://psicoprisma.es/mod/forum/discuss.php 13 22
+http://psicoprisma.es/mod/resource/index.php 6 6
+http://cv.uoc.edu/UOC/js/fckeditor/editor/fckeditor.html 0 14
+http://www.psicoprisma.com 24 24
+http://psicoprisma.es/mod/quiz/review.php 1 5
+http://psicoprisma.es/message/index.php 14 67
+http://psicoprisma.es/message/user.php 3 91
+http://es.mg41.mail.yahoo.com/dc/launch 8 8
+http://psicoprisma.es/login/confirm.php 4 10
+http://psicoprisma.es/mod/forum/index.php 18 61
+http://us.mc257.mail.yahoo.com/mc/showMessage 1 1
+http://cv.uoc.edu/cgi-bin/ma_viewMssgHead 0 11
+http://psicoprisma.es/mod/forum/subscribe.php 0 5
+http://moodle.org/sites/index.php 4 4
+http://www.secretaria.cat/insc/baixa_form.htm 2 2
+http://www.s110-79.furanet.com/panel/mail.php 1 1
+http://psicoprisma.es/course/category.php 5 5
+http://uk.mc260.mail.yahoo.com/mc/showMessage 3 3
+http://cv.uoc.edu/UOC/b/cgi-bin/ma_mssgPreview 0 3
+http://correu.xtec.cat/uwc/auth 4 22
+http://psicoprisma.es/course/enrol.php 2 2
+http://65.55.183.7/att/GetAttachment.aspx 0 1
+http://web.orange.es/leermsj 0 10
+http://cv.uoc.edu/UOC/a/cgi-bin/ma_readAll 4 17
+http://psicoprisma.es/theme/formal_white/styles.php 0 40
+http://www.xtec.cat/ceipfarigola-seva/mestres/estiu.htm 1 1
+http://cv.uoc.edu/UOC/a/cgi-bin/ma_mssgPreview 41 98
+http://psicoprisma.es/course/ 2 7
+http://psicoprisma.es/my/index.php 20 24
+http://cv.uoc.edu/cgi-bin/ma_readAll 0 2
+http://%20www.prisma.cat. 3 13
+http://e1.mc542.mail.yahoo.com/mc/showMessage 2 2
+http://alumnes.udl.es/correu/src/read_body.php 1 1
+http://correo14.telefonica.net/cp/ps/Mail/IMsgDetailsShort 0 1
+http://psicoprisma.es/admin/user.php 3 3
+http://psicoprisma.es/mod/quiz/index.php 1 1
+http://www.nosolored.com/clientes-nosolored/list/allalpha/Clientes/9/all_items.html 1 1
+http://psicoprisma.es/admin/maintenance.php 7 21
+http://psicoprisma.es/admin/search.php 1 4
+http://psicoprisma.es/mod/resource/view.php 50 193
+http://www.centreprisma.com/alta.htm 33 33
+http://correo13.telefonica.net/cp/ps/Mail/IMsgDetailsShort 0 1
+http://moodle.org/sites/ 1 1
+http://www.centreprisma.com/catala/formacio.htm 37 37
+http://psicoprisma.es/file.php/1/RH.jpg 0 2
+http://psicoprisma.es/mod/assignment/view.php 0 6
+http://es.mc257.mail.yahoo.com/mc/showMessage 1 1
+http://correo6.telefonica.net/cp/ps/Mail/IMsgDetailsShort 0 1
+http://ww.prisma.cat 33 134
+http://psicoprisma.es/user/index.php 4 34
+http://www.psicoprisma.com/catala/formacio.htm 5 5
+http://es.mc275.mail.yahoo.com/mc/showMessage 1 1
+http://wwww.prisma.cat 5 15
+http://www.xtec.cat/crp-blanes/fullinformatiu/FI58.htm 1 1
+http://psicoprisma.es/course/index.php 3 3
+http://correo2.telefonica.net/cp/ps/Mail/IMsgDetailsShort 0 5
+http://psicoprisma.es/mod/quiz/view.php 3 3
+http://es.mg40.mail.yahoo.com/dc/blank.html 3 3
+http://webmail-beta.gestionar.info/message.html 6 6
+http://psicoprisma.es/message/history.php 1 33
+http://psicoprisma.es/login/index.php 14 35
+http://psicoprisma.es/user/editadvanced.php 2 7
+http://psicoprisma.es/login/signup.php 1 1
+http://cv.uoc.edu/cgi-bin/ma_mssgPreview 11 185
+END_PAGEREFS
+
+# Search keyphrases - Number of search
+# The 10 first number of search must be first (order not required for others)
+BEGIN_SEARCHWORDS 48
+psicoprisma 546
+www.prisma.cat 90
+prisma.cat 49
+www.psicoprisma.es 37
+www%2eprisma%2ecat 26
+psicoprisma.es 24
+www.prisma.cat. 13
+prisma%2ecat 6
+site+www.prisma.cat+www.prisma.cat 5
+www.prisma.cat/help.php%3fmodule%3dscorm%26file%3dbrowsemode.html+www.prisma.cat 4
+d%c3%a8ficit+d+atenci%c3%b3+amb+o+sense+hiperactivitat 1
+deficit+d+atenci%c3%93+amb+hiperactivitat 1
+associaci%c3%b3+prisma+girona 1
+trastorns+d+atenci%c3%b3+sense+hiperactivitat 2
+cursos+formacio+reconeguts+departament+prisma 1
+http+%2fpsicoprisma.es 1
+psicoprosma.es 1
+psico+prisma 1
+campus+estiu+hiperactivitat 1
+prisma+cursos+educaci%c3%b3+juliol+agost+i+setembre 1
+wisc-r+interpretaci%c3%b3 1
+cursos+on-line+reconeguts+per+el+departament+d+educaci%c3%b3+de+la+generalitat+de+catalunya 1
+www.prisma.cat/+www.psicoprisma.es 3
+www%2eprisma%2ecat%2e 1
+psicoprisme.com 1
+psicoprisma+girona 1
+cursos+reconeguts+pel+departament+d%e2%80%99educaci%c3%b3 1
+www.prisma.cat/+www.prisma.cat 4
+prisma+associaci%c3%b3 1
+wisc+r 1
+cursos+psicoprisma 1
+associaci%c3%b3+prisma 1
+deficit+d+atencio+amb+hiperactivitat 1
+www.psicprisma.es 1
+wisc 1
+www.psioprisma.es 1
+interpretaci%c3%b3+wisc-r 1
+psicoprisma.es+campus+virtual 1
+psicoprisma. 1
+psicoprisma+campus 1
+hiperactivitat 4
+cursos+reconeguts+departament+educacio 1
+campus+virtual 2
+psicoprsima.com 1
+cursos+reconeguts+generalitat+de+catalunya+departament+d+educacio 1
+www.psicopsima.es 1
+wisc-r+interpretaci%c3%93+i+aplicaci%c3%93 1
+campus+virtual+prisma 1
+END_SEARCHWORDS
+
+# Search keywords - Number of search
+# The 10 first number of search must be first (order not required for others)
+BEGIN_KEYWORDS 64
+psicoprisma 549
+www.prisma.cat 108
+prisma.cat 49
+www.psicoprisma.es 40
+www%2eprisma%2ecat 26
+psicoprisma.es 25
+www.prisma.cat. 13
+hiperactivitat 10
+d 7
+cursos 7
+setembre 1
+educaci%c3%b3 2
+d%e2%80%99educaci%c3%b3 1
+interpretaci%c3%b3 2
+deficit 2
+atenci%c3%b3 3
+www%2eprisma%2ecat%2e 1
+psicoprisme.com 1
+interpretaci%c3%93 1
+generalitat 2
+wisc-r 3
+psico 1
+la 1
+girona 2
+formacio 1
+www.psicprisma.es 1
+wisc 2
+www.psioprisma.es 1
+psicoprisma. 1
+prisma 7
+virtual 4
+d%c3%a8ficit 1
+site 5
+campus 6
+sense 3
+%2fpsicoprisma.es 1
+www.prisma.cat/help.php%3fmodule%3dscorm%26file%3dbrowsemode.html 4
+amb 3
+reconeguts 5
+departament 5
+http 1
+atenci%c3%93 1
+psicoprosma.es 1
+pel 1
+atencio 1
+per 1
+educacio 2
+www.prisma.cat/ 7
+de 3
+prisma%2ecat 6
+estiu 1
+r 1
+catalunya 2
+agost 1
+trastorns 2
+i 2
+juliol 1
+aplicaci%c3%93 1
+psicoprsima.com 1
+www.psicopsima.es 1
+associaci%c3%b3 3
+on-line 1
+el 1
+o 1
+END_KEYWORDS
+
+# Errors - Hits - Bandwidth
+BEGIN_ERRORS 7
+403 2 692
+401 3 2851
+302 8 1517
+206 216 38543709
+303 14514 3075636
+301 14 5120
+404 2397 4445884
+END_ERRORS
+
+# URL with 404 errors - Hits - Last URL referer
+BEGIN_SIDER_404 133
+/mod/resource/12%200%20obj%20<</Linearized%201/L%20312264/O%20114/E%2055407/N 17 -
+/mod/resource/3%200%20obj%20<</Linearized%201/L%2074470/O%2045/E%2030228/N%209/T%207 3 -
+/file.php/67/arbreP.gif 3 http://prisma.cat/mod/quiz/attempt.php
+/course/mod.php 2 http://prisma.cat/course/mod.php
+/COSES/imagenes/cursos_09.gif 20 http://prisma.cat/
+/user/view.php 63 http://prisma.cat/my/
+/file.php/63/casa3.gif 177 http://prisma.cat/mod/forum/discuss.php
+/mod/resource/3%200%20obj%20<</Linearized%201/L%20104771/O%2075/E%2031561/N%2019/T%2010 14 -
+/mod/resource/9%200%20obj%20%3C%3C/Linearized%201/L%2087819/O%2061/E%2030252/N%2013/T%208 1 -
+/course/imagenes/cursos_04-edem_over.gif 5 http://prisma.cat/course/editsection.php
+/course/imagenes/cursos_06-tdh_over.gif 5 http://prisma.cat/course/editsection.php
+/mod/resource/8%200%20obj%20<</Linearized%201/L%2077092/O%2030/E%2021280/N%206/T 1 -
+/mod/resource/0%20obj%20<</Linearized%201/L%2022012/O%208/E%2017937/N%201/T%2021846 11 -
+/mod/resource/3%200%20obj%20%3C%3C/Linearized%201/L%2074470/O%2045/E%2030228/N%209/T%207 2 -
+/mod/resource/9%200%20obj%20<</Linearized%201/L%2087819/O%2061/E%2030252/N%2013/T%208 4 -
+/file.php/65/hiperactividad_trastorno_moda.smi 6 -
+/COSES/imagenes/espacio.gif 20 http://prisma.cat/
+/COSES/imagenes/cursos_04.gif 20 http://prisma.cat/
+/_vti_bin/owssvr.dll 4 -
+/rrhh/tsocial 186 http://www.prisma.cat/
+/course/imagenes/cursos_07-med_over.gif 5 http://prisma.cat/course/editsection.php
+/course/loginas.php 2 http://prisma.cat/user/view.php
+/img/webplayer-default-album-CURRENT_VERSION.gif 1 http://prisma.cat/mod/resource/view.php
+/mod/resource/12%200%20obj%20%3C%3C/Linearized%201/L%20312264/O%20114/E%2055407/N 6 -
+/theme/formal_white/pix/t/switch_plus.gif' 1 http://www.prisma.cat/
+/mod/resource/8%200%20obj%20<</Linearized%201/L%20189748/O%2046/E%2054387/N%205/T 3 -
+/file.php/67/personaM.gif 3 http://prisma.cat/mod/quiz/attempt.php
+/mod/resource/5%200%20obj%20%3C%3C/Linearized%201/L%20151540/O%2087/E%2051039/N%2025/T%20149 3 -
+/mod/resource/0%200%20obj%20%3C%3C/Linearized%201/L%2080589/O%2052/E%2031612/N%2013/T%207 4 -
+/file.php/62/pingu_cec.smi 4 -
+/mod/resource/5%200%20obj%20<</Linearized%201/L%2096034/O%2077/E%2030841/N%2019/T%20944 4 -
+/mod/resource/0%20obj<</CropBox[0%200%20595.22%20842]/Parent%2065%200%20R/Co 9 -
+/mod/resource/0%20obj%20<</Linearized%201/L%2023121/O%208/E%2019050/N%201/T%2022955 8 -
+/file.php/67/ArbreA.gif 2 http://prisma.cat/mod/quiz/attempt.php
+/mod/resource/0%200%20obj%20<</Linearized%201/L%2080589/O%2052/E%2031612/N%2013/T%207 10 -
+/mod/resource/9%200%20obj%20<</Linearized%201/L%2051072/O%2061/E%209174/N%2016/T%2049 1 -
+/mod/questionnaire/index.php 1 -
+/file.php/67/casaA.gif 3 http://prisma.cat/mod/quiz/attempt.php
+/login/index.php 25 http://www.prisma.cat/
+/COSES/imagenes/htp.gif 20 http://prisma.cat/
+/redireccio/alta.htm 19 http://www.secretaria.cat/insc/prova.htm
+/mod/resource/16%200%20obj%20<</Linearized%201/L%20494747/O%20320/E%2080735/N%201 4 -
+/mod/resource/5%200%20obj%20%3C%3C/Linearized%201/L%2079702/O%2047/E%2032409/N%2011/T 10 -
+/COSES/imagenes/cursos_06.gif 20 http://prisma.cat/
+/mod/resource/7%200%20obj%20<</Linearized%201/L%2086017/O%2049/E%2027516/N%2012/T 12 -
+/rrhh/administratiu.htm 194 http://www.prisma.cat/
+http://prisma.cat/mod/resource/view.php 1 http://10.255.52.1/login
+/course/htt 1 http://prisma.cat/course/
+/mod/resource/25%200%20obj%20<</Linearized%201/L%20189718/O%20127/E%2044353/N 3 -
+/COSES/imagenes/cursos_07.gif 20 http://prisma.cat/
+/mod/chat/gui_header_js/jsupdate.php 1 -
+/mod/quiz/view.php 7 http://prisma.cat/course/user.php
+/mod/resource/16%200%20obj%20%3C%3C/Linearized%201/L%20494747/O%20320/E%2080735/N%201 2 -
+/robots.txt 231 -
+/COSES/imagenes/cursos_02.gif 20 http://prisma.cat/
+/mod/resource/35%200%20obj%20%3C%3C/Linearized%201/L%20146834/O%20137/E%2010582/N 3 -
+/mod/resource/0%20obj%20%3C%3C/Linearized%201/L%2022647/O%208/E%2018536/N%201/T%2022481 1 -
+/vsskqazpwxel.html 1 -
+/user/css/especial.css 1 http://prisma.cat/user/edit.php
+/imgs/back.gif 1 http://web.orange.es/leermsj
+/user/css/estilos.css 1 http://prisma.cat/user/edit.php
+/mod/resource/3%200%20obj%20%3C%3C/Linearized%201/L%20104771/O%2075/E%2031561/N%2019/T%2010 1 -
+/file.php/67/casaP.gif 3 http://prisma.cat/mod/quiz/attempt.php
+/mod/resource/8%200%20obj%20%3C%3C/Linearized%201/L%2025922/O%2020/E%2010275/N%205/ 2 -
+/cursos.htm 1 http://www.psicoprisma.es/cursos.htm
+/file.php/67/personaP.gif 3 http://prisma.cat/mod/quiz/attempt.php
+/arzbxnfqcwurcxb.html 1 -
+/mod/resource/0%20obj%20<</Linearized%201/L%2022647/O%208/E%2018536/N%201/T%2022481 5 -
+/mod/resource/8%200%20obj%20<</Linearized%201/L%20100204/O%2060/E%2030341/N%2012/T 2 -
+/cursos.htm%20 3 -
+/robots.rdf 1 -
+/mod/resource/1%200%20obj%20<</Linearized%201/L%2075119/O%2028/E%2051518/N%203/T 2 -
+/mod/resource/5%200%20obj%20<</Linearized%201/L%2079702/O%2047/E%2032409/N%2011/T 10 -
+/file.php/67/casaM.gif 3 http://prisma.cat/mod/quiz/attempt.php
+/mod/resource/7%200%20obj%20%3C%3C/Linearized%201/L%2083650/O%2049/E%2027450/N%2012/T 1 -
+/mod/resource/6%200%20obj%20<</Linearized%201/L%2075434/O%2023/E%2060869/N%202/ 3 -
+/ydcitzdrk.html 1 -
+/user/edit.php 1 http://prisma.cat/user/edit.php
+/mod/resource/1%200%20obj%20%3C%3C/Linearized%201/L%20114448/O%2054/E%204005/N%205/T%2011 1 -
+http://prisma.cat/mod/quiz/attempt.php 1 http://10.255.52.1/login
+/login/confirm.php 1 -
+/ssriyklqli.html 1 -
+/mod/resource/8%200%20obj%20<</Linearized%201/L%2025922/O%2020/E%2010275/N%205/ 2 -
+/redireccio/imatges/logo_small.jpg 3 http://www.prisma.cat/redirect/alta.htm
+/COSES/imagenes/cursos_08.gif 19 http://prisma.cat/
+/mod/resource/92%200%20obj%20<</Linearized%201/L%205117082/O%20194/E%20153686 3 -
+/mod/resource/5%200%20obj%20<</Linearized%201/L%20151540/O%2087/E%2051039/N%2025/T%20149 5 -
+/COSES/imagenes/edem.gif 20 http://prisma.cat/
+/mod/resource/1%200%20obj%20%3C%3C/Linearized%201/L%2075119/O%2028/E%2051518/N%203/T 1 -
+/mod/resource/0%200%20obj%20%3C%3C/Linearized%201/L%20118837/O%2062/E%2049902/N%2013/T%201 1 -
+/mod/questionnaire/ 1 -
+/file.php 30 -
+/mod/resource/7%200%20obj%20<</Linearized%201/L%2083650/O%2049/E%2027450/N%2012/T 5 -
+/user/www.agoraeducativa.com 1 http://prisma.cat/user/view.php
+/file.php/63/casaP.gif 56 http://psicoprisma.es/mod/quiz/attempt.php
+/mod/resource/25%200%20obj%20%3C%3C/Linearized%201/L%20189718/O%20127/E%2044353/N 5 -
+/file.php/67/arbreM.gif 3 http://prisma.cat/mod/quiz/attempt.php
+/mod/resource/0%20obj%20%3C%3C/Linearized%201/L%2023121/O%208/E%2019050/N%201/T%2022955 2 -
+/COSES/imagenes/cursos_10.gif 18 http://prisma.cat/
+/_vti_bin/shtml.exe/_vti_rpc 9 -
+/redireccio/baixa.htm 2 http://www.secretaria.cat/insc/baixa_form.htm
+/MSOffice/cltreq.asp 4 -
+/mod/resource/5%200%20obj%20<</Linearized%201/L%2028468/O%2017/E%2011529/N%204/ 8 -
+/mod/resource/0%200%20obj%20<</Linearized%201/L%20118837/O%2062/E%2049902/N%2013/T%201 3 -
+/mod/resource/5%200%20obj%20%3C%3C/Linearized%201/L%2096034/O%2077/E%2030841/N%2019/T%20944 1 -
+/files/index.php 1 http://prisma.cat/files/index.php
+/mod/resource/0%200%20obj%20<</Linearized%201/L%20101377/O%2062/E%2029595/N%2014/T%201 7 -
+/mod/resource/1%200%20obj%20<</Linearized%201/L%20114448/O%2054/E%204005/N%205/T%2011 2 -
+/yatsqbddzohjh.html 1 -
+/logopeda.htm 247 http://www.prisma.cat/
+/file.php/63/casaM.gif 74 http://psicoprisma.es/mod/quiz/attempt.php
+/login/forgot_password.php 10 http://correu.xtec.cat:8800/iframe_lr.html
+/COSES/imagenes/tdh.gif 20 http://prisma.cat/
+/mod/resource/7%200%20obj%20%3C%3C/Linearized%201/L%2086017/O%2049/E%2027516/N%2012/T 2 -
+/COSES/imagenes/cursos_12.gif 18 http://prisma.cat/
+/mod/forum/post.php 15 -
+/course/report/stats/graph.php 21 http://prisma.cat/course/user.php
+/file.php/63/casa3.jpg 1 -
+/mod/resource/0%20obj%20%3C%3C/Linearized%201/L%2022012/O%208/E%2017937/N%201/T%2021846 1 -
+/file.php/17/caballo.gif 10 http://prisma.cat/mod/forum/view.php
+/COSES/imagenes/med.gif 18 http://prisma.cat/
+/course/info.php 1 -
+/login/signup.php 444 http://psicoprisma.es/login/signup.php
+/mod/resource/0%20obj%3C%3C/CropBox[0%200%20595.22%20842]/Parent%2065%200%20R/Co 3 -
+/file.php/63/casa2.gif 6 http://prisma.cat/mod/forum/post.php
+/l 1 -
+/bpamygvjozn.html 1 -
+/theme/formal_white/pix/t/switch_minus.gif' 1 http://www.prisma.cat/
+/file.php/67/personaA.gif 3 http://prisma.cat/mod/quiz/attempt.php
+/mod/resource/35%200%20obj%20<</Linearized%201/L%20146834/O%20137/E%2010582/N 2 -
+/course/view.php 2 http://prisma.cat/mod/forum/view.php
+/xcmqgxbqvik.html 1 -
+/mod/resource/5%200%20obj%20%3C%3C/Linearized%201/L%2028468/O%2017/E%2011529/N%204/ 3 -
+END_SIDER_404
+
+# Host - Pages - Hits - Bandwidth - Last visit date - [Start date of last visit] - [Last page of last visit]
+# [Start date of last visit] and [Last page of last visit] are saved only if session is not finished
+# The 10 first Hits must be first (order not required for others)
+BEGIN_VISITOR 2700
+213.176.161.208 9421 28145 498998901 20080630130722
+88.14.80.97 6082 15506 225187602 20080630194239
+88.19.79.76 2918 2924 5310904 20080613170035
+213.96.42.122 1867 5247 74262608 20080630234733
+213.176.161.207 1286 1848 54793040 20080630143605
+83.60.107.3 1248 1521 43804942 20080622120302
+88.15.76.93 1113 4874 60155273 20080630233020
+83.60.25.148 913 3536 40708012 20080624101658
+213.176.161.200 888 1398 48122593 20080630135410
+85.59.38.112 809 1828 48705031 20080625185756
+85.84.40.136 4 13 360955 20080616105829
+88.17.143.79 34 113 1152121 20080619192341
+83.34.230.126 17 76 643884 20080611142941
+62.43.79.237 0 1 147974 
+88.18.186.162 7 26 422496 20080620193813
+85.50.123.189 2 5 81084 20080627004931
+83.45.14.216 89 278 2850011 20080627185610
+193.152.136.117 30 141 1406475 20080611214146
+88.15.213.212 4 14 361614 20080619211435
+83.53.217.22 4 14 361762 20080613154635
+83.39.196.197 14 71 443372 20080611195934
+81.37.134.89 28 112 1453524 20080621233630
+88.2.234.206 11 69 617541 20080618231456
+79.150.6.196 4 13 360955 20080619125024
+79.146.94.114 29 115 655027 20080615210834
+87.221.34.106 4 22 361762 20080614103805
+88.3.145.39 26 57 303375 20080628183337
+83.44.200.173 9 28 328480 20080623143239
+81.33.83.64 4 13 360955 20080617191443
+89.100.154.198 18 159 886477 20080614190346
+88.3.69.126 0 6 295948 
+88.3.160.89 0 2 147974 
+83.53.146.10 107 409 2968807 20080630214246
+90.163.17.20 11 45 532569 20080616204406
+88.3.159.132 0 1 147974 
+81.184.145.53 16 64 329607 20080618201622
+83.43.139.31 4 14 136096 20080622214209
+82.151.204.169 27 137 1132002 20080613131752
+89.129.190.246 3 15 164016 20080620192948
+87.221.58.88 37 140 1866151 20080630135840
+62.43.106.14 38 90 979440 20080611221334
+88.19.241.57 19 65 652222 20080611221422
+88.11.135.190 22 78 938915 20080612211334
+83.55.103.129 0 1 147974 
+150.70.84.45 18 22 434140 20080617191258
+62.57.8.162 0 1 147974 
+80.25.100.185 0 2 295948 
+85.59.78.6 779 2693 51423321 20080618211238
+88.19.54.201 7 20 156040 20080627141606
+79.144.183.166 4 14 361614 20080618081527
+89.129.71.29 9 39 402418 20080619154312
+83.76.158.208 0 2 0 
+213.148.200.193 8 21 415862 20080627151310
+89.129.166.242 35 96 11447484 20080617212617
+84.76.83.108 4 14 361762 20080615010055
+213.98.245.1 6 18 122565 20080626154654
+81.37.134.227 74 355 2055403 20080626125356
+88.2.25.92 4 14 361614 20080616071832
+89.131.47.6 4 14 361762 20080613202310
+213.96.34.87 7 28 433552 20080613131158
+66.199.232.18 1 1 26402 20080630134404
+213.98.81.83 4 14 361762 20080616125217
+83.45.186.113 5 17 391831 20080620124112
+79.152.33.144 0 1 147974 
+81.44.66.1 36 114 915904 20080625071632
+83.46.253.205 11 41 590521 20080614163811
+83.35.8.234 35 100 4010067 20080620005802
+80.102.115.116 4 14 361614 20080613123234
+80.82.172.230 1 1 26402 20080613173016
+87.219.176.13 4 14 361614 20080618194642
+80.32.16.150 145 661 4347817 20080616204716
+83.39.246.49 49 144 1683271 20080612160637
+88.3.33.84 4 14 361614 20080617094237
+83.33.116.100 0 1 1555 
+79.145.110.197 70 446 4045554 20080615230807
+80.103.58.28 2 3 79355 20080627163738
+81.33.88.166 37 137 1034562 20080630162612
+62.83.31.139 59 160 1907340 20080619201658
+85.58.12.60 4 14 361614 20080617163631
+83.35.197.198 4 13 360955 20080613182413
+88.11.132.4 31 64 1410819 20080630211422
+88.14.188.126 8 28 460763 20080620094446
+87.223.204.126 91 397 11904098 20080615205303
+89.131.49.143 238 680 8767604 20080625234628
+79.144.82.224 43 155 7401959 20080621023158
+88.17.164.230 24 85 503574 20080623152444
+83.41.177.70 4 13 360955 20080617094446
+89.6.10.194 4 13 360976 20080613190643
+88.19.76.254 20 84 846508 20080616164148
+88.15.77.78 10 42 453999 20080614162136
+83.45.217.111 23 82 679033 20080616131704
+83.53.139.128 4 12 165097 20080611095717
+217.126.236.222 459 1378 29475429 20080630121349
+83.39.35.193 15 66 353073 20080612112426
+83.54.120.111 14 19 300181 20080618132833
+88.25.211.51 21 69 1204518 20080616142423
+87.223.132.117 63 145 3071646 20080626213042
+80.24.21.140 4 14 361614 20080620110723
+83.36.107.211 19 77 476972 20080620144649
+81.43.78.19 4 14 361611 20080613084103
+81.35.124.82 149 426 25655805 20080625141115
+80.24.22.100 10 97 623868 20080621140655
+88.24.32.213 31 101 1058025 20080626133600
+83.49.213.178 11 38 474573 20080613112634
+83.42.126.61 11 39 397193 20080627230645
+77.210.88.123 10 24 144009 20080620123741
+80.33.120.221 13 89 646173 20080613161352
+81.184.145.66 46 140 1196588 20080616221907
+83.49.106.75 59 293 3051884 20080624201716
+123.236.125.159 1 1 26402 20080620084144
+87.221.69.79 0 1 147974 
+88.7.160.28 9 49 142636 20080619191141
+88.23.12.24 5 17 392641 20080617013009
+213.97.42.245 4 14 361762 20080614112623
+88.2.209.197 8 27 722569 20080625163556
+193.153.11.225 4 14 361762 20080615114317
+80.32.26.49 4 14 361614 20080616201930
+83.58.185.100 33 142 1721862 20080630115203
+89.131.102.50 109 393 4392927 20080630191727
+81.36.250.195 4 14 99001 20080629122635
+89.129.62.186 12 44 438056 20080630171027
+194.63.235.148 1 1 26402 20080620084222
+88.11.165.61 691 2538 44745801 20080626224453
+82.151.206.249 134 441 7052044 20080623092321
+213.96.60.154 49 178 1935485 20080625121836
+83.58.41.228 0 1 147974 
+213.176.184.205 4 14 361611 20080613084438
+85.50.157.161 14 35 503153 20080614190829
+88.0.147.153 14 42 280975 20080625160102
+79.144.84.14 0 2 147974 
+81.33.207.252 28 42 762287 20080617163138
+80.34.46.63 6 19 405744 20080625134804
+83.50.196.181 8 21 127296 20080619211331
+79.145.20.153 7 24 231035 20080625233528
+80.35.71.12 4 14 361614 20080613180513
+90.163.21.218 4 14 361762 20080618154202
+85.58.226.181 0 1 147974 
+84.79.153.91 5 9 227376 20080625205521
+87.111.148.206 56 125 3136290 20080630193105
+83.40.161.119 91 200 2577167 20080620203559
+81.44.149.13 4 14 361614 20080615124631
+83.34.107.80 48 162 2120594 20080630155031
+62.57.233.186 4 14 361762 20080615234723
+83.35.235.207 23 83 686541 20080619084822
+88.1.136.54 0 1 147974 
+77.210.3.107 12 20 454952 20080617191415
+82.151.221.25 5 25 124668 20080619095408
+85.59.114.86 4 14 361762 20080627231615
+87.219.61.57 61 198 2262741 20080626102808
+62.57.28.126 4 14 361614 20080616224314
+83.35.9.117 12 45 260914 20080622104309
+79.147.253.125 39 62 777393 20080616154837
+89.129.53.204 12 77 511382 20080613184008
+81.37.132.247 17 48 521200 20080620133204
+80.31.206.246 4 7 159996 20080626102152
+88.11.133.236 11 35 467685 20080619175509
+81.184.56.206 4 14 361762 20080622190855
+81.38.167.14 5 23 375112 20080617223124
+77.210.40.94 19 100 467922 20080612172851
+88.22.251.168 4 14 361614 20080614110454
+88.7.164.12 147 455 6857388 20080623103934
+83.41.158.244 55 478 1603734 20080616163645
+213.98.194.171 4 14 361762 20080617132552
+80.34.169.46 4 14 361762 20080618175815
+83.53.146.145 13 65 435890 20080612124740
+88.19.95.19 383 1026 24471714 20080624202154
+80.32.236.23 4 14 361762 20080614114759
+81.184.144.188 21 75 696400 20080625185602
+80.33.140.31 0 2 147974 
+85.58.78.152 4 14 361762 20080613145042
+79.144.227.62 4 19 236552 20080612164152
+81.184.77.164 4 13 360976 20080618204402
+88.8.199.121 4 14 361759 20080613081835
+88.6.173.24 4 14 361614 20080616102352
+88.26.171.33 6 24 114439 20080615134926
+89.122.29.105 1 1 13498 20080618212020
+87.221.107.37 4 13 360976 20080625122141
+80.224.233.78 2 2 78784 20080611081111
+89.129.134.129 23 103 736188 20080617081443
+87.219.239.146 33 46 500476 20080617124814
+88.27.128.250 4 6 106657 20080616185537
+88.31.103.5 8 44 320423 20080611221148
+193.152.210.150 13 64 433154 20080611110704
+88.18.122.123 30 121 865140 20080618224752
+83.38.114.172 21 51 512166 20080624153341
+80.102.137.117 15 32 585305 20080623182102
+84.78.244.222 4 14 361614 20080616114509
+83.59.84.191 8 37 457247 20080614010521
+88.19.79.245 8 27 418206 20080630100727
+79.153.228.13 25 82 711733 20080619192626
+88.19.142.130 7 33 131555 20080629202548
+83.58.141.196 5 18 412658 20080615123044
+87.221.42.10 56 238 1505285 20080630185606
+83.34.245.145 4 13 360955 20080618213053
+88.17.33.109 4 11 170814 20080624204414
+83.45.163.9 13 39 418930 20080620005318
+193.153.30.59 4 14 361614 20080615211025
+83.37.23.4 4 21 247483 20080611082201
+81.32.16.173 13 165 755934 20080619210759
+217.125.108.221 0 1 147974 
+212.73.44.169 31 88 1688145 20080617123440
+83.33.182.133 0 1 147974 
+213.176.161.197 17 131 1067469 20080623110545
+88.24.234.164 5 14 374474 20080613214654
+83.40.184.78 0 1 147974 
+88.19.78.85 7 26 187755 20080614170040
+83.44.162.67 116 196 2860450 20080625210651
+88.6.173.121 0 1 147974 
+83.44.253.40 11 54 388249 20080618213222
+83.44.154.47 4 13 360955 20080613184224
+87.235.17.72 4 14 361762 20080616065410
+88.0.22.12 17 44 255330 20080619215852
+83.53.19.78 651 2501 27138874 20080630180702
+81.42.170.174 45 93 852303 20080616213040
+85.48.254.18 4 14 361614 20080616101423
+83.42.36.141 12 44 489815 20080615134902
+80.58.205.50 22 89 1917720 20080616111959
+85.60.55.253 12 56 344561 20080612225410
+213.229.149.34 0 3 151049 
+81.44.154.21 70 180 3898656 20080615234847
+81.39.185.1 14 116 365816 20080615190540
+77.210.58.5 7 23 143941 20080622201425
+81.36.137.148 31 119 1517321 20080626092253
+83.33.81.205 4 13 360976 20080613203320
+81.34.150.123 81 298 2929335 20080616170110
+89.131.75.243 4 14 361762 20080617145910
+81.38.109.113 83 219 2730588 20080612213504
+81.37.234.139 156 624 7329675 20080617190156
+83.43.166.165 20 105 1912957 20080624112519
+80.102.174.154 17 95 719424 20080618201948
+80.35.9.83 6 29 409566 20080614210158
+193.145.201.52 3 5 147505 20080613085656
+84.78.242.249 31 114 830152 20080615104734
+62.37.164.82 0 1 147974 
+83.58.157.145 4 12 86334 20080627164845
+88.18.185.253 6 27 290184 20080611210609
+62.57.253.101 8 21 269709 20080624192124
+83.50.183.170 11 43 660639 20080625151000
+88.27.153.119 0 1 147974 
+79.152.41.152 9 46 262032 20080611190903
+83.33.3.140 72 266 2765741 20080620213659
+85.58.223.249 4 14 361614 20080614125235
+83.60.67.40 240 924 13175424 20080630234516
+83.53.222.178 4 14 99001 20080630201550
+89.131.105.198 270 677 12080345 20080630235938
+83.46.33.248 584 2048 21290113 20080619180934
+85.58.239.219 10 31 436617 20080617213938
+88.8.57.254 4 14 361614 20080613204257
+80.102.216.117 7 26 161088 20080617200318
+83.53.212.47 11 46 305618 20080621135530
+80.30.209.130 29 64 698294 20080616202953
+81.184.192.218 624 1846 32334689 20080630180742
+83.36.107.27 7 33 204735 20080615135756
+83.32.237.178 35 113 965578 20080628100351
+77.210.42.231 159 750 6567308 20080611201124
+79.146.102.114 12 34 512439 20080626112215
+81.37.45.236 4 13 360955 20080616191958
+77.225.84.30 90 591 2101346 20080626101459
+83.40.190.8 12 43 512725 20080612090706
+82.98.139.94 2 2 26996 20080615221041
+85.52.253.63 4 13 360976 20080620114928
+80.30.238.141 39 349 1584664 20080612235650
+79.153.173.132 0 1 147974 
+79.144.59.207 75 189 3093870 20080622145131
+80.174.170.217 16 126 783843 20080620170346
+81.203.225.190 5 20 365294 20080615130652
+77.210.1.65 13 41 234404 20080620230544
+83.39.35.226 12 26 574084 20080624224157
+81.35.46.183 4 13 360976 20080615091435
+80.58.205.54 9 39 436416 20080614124548
+83.57.131.145 144 381 5425666 20080630171417
+81.39.200.126 23 78 662689 20080629174203
+87.219.118.148 4 14 361762 20080614191420
+87.219.38.201 4 14 361762 20080616133018
+83.44.160.87 0 1 147974 
+83.37.77.9 50 136 3414189 20080626115518
+74.52.245.146 1 1 13498 20080622160125
+83.33.178.91 4 14 361762 20080616212350
+83.58.45.90 59 209 1701816 20080630000813
+80.39.231.25 0 1 147974 
+83.50.205.114 86 400 2386030 20080625203732
+83.40.70.37 213 453 8347161 20080617074728
+81.184.185.191 15 148 786981 20080629095108
+88.12.17.174 4 13 360976 20080613200249
+194.179.126.153 4 14 361614 20080617180533
+88.3.163.92 4 14 361762 20080621142513
+85.58.29.252 4 22 250360 20080612111514
+77.210.174.74 13 40 274096 20080630145708
+80.34.163.121 9 18 428466 20080613191435
+62.57.147.143 4 14 361614 20080614111606
+80.58.205.45 4 13 360955 20080614095848
+79.144.205.120 34 122 1545700 20080615205930
+213.98.80.76 4 14 361614 20080613194821
+79.155.152.5 5 21 365662 20080613182650
+88.24.33.178 4 14 361614 20080613152919
+88.11.108.37 16 55 1028001 20080618153941
+88.11.179.73 4 14 361614 20080613173723
+82.151.205.173 11 53 592689 20080613113505
+85.52.255.210 4 14 361614 20080613182436
+81.36.191.103 10 31 158410 20080625220141
+88.1.142.173 55 153 2264219 20080620101705
+212.170.18.170 4 14 361762 20080616215601
+82.151.199.229 7 36 333719 20080611082853
+81.184.6.116 1 1 13498 20080624014242
+83.49.152.109 68 157 2245731 20080615193004
+83.50.210.177 4 14 361762 20080627105129
+88.9.117.86 131 421 4229458 20080628201102
+81.38.179.151 4 14 361762 20080628110206
+88.24.111.132 4 14 361762 20080617010744
+88.24.179.197 4 14 361762 20080613160636
+88.25.182.203 44 127 1145662 20080616175906
+83.230.179.37 10 49 177485 20080622153617
+81.42.248.32 53 173 2243418 20080626202150
+83.231.22.216 5 15 363538 20080615004313
+79.153.90.158 5 16 388099 20080613131123
+87.219.200.6 66 185 2306487 20080626180012
+62.57.19.191 6 32 388758 20080618125320
+77.224.74.45 13 76 662311 20080625202130
+83.63.140.106 31 141 1249008 20080614213552
+80.58.205.36 132 294 5134082 20080611161512
+85.58.250.126 22 85 882878 20080612193702
+85.50.126.196 4 14 361614 20080616191247
+88.24.157.202 3 11 92270 20080626172514
+80.33.92.69 64 204 2745238 20080627172110
+83.36.9.225 29 73 1145092 20080627204857
+213.98.140.49 4 13 360955 20080625233608
+81.184.147.143 8 34 405758 20080615111243
+87.217.225.253 4 14 361762 20080615113701
+77.210.104.204 17 47 597811 20080617113314
+81.33.229.125 48 78 1701289 20080613201537
+83.33.142.156 11 83 482415 20080625204458
+80.30.210.180 39 130 949957 20080619214012
+83.63.172.92 0 2 295948 
+88.19.245.34 7 20 122993 20080618113610
+81.42.248.242 11 35 168389 20080630201313
+83.32.62.129 35 142 1186336 20080613103609
+83.55.7.117 27 120 419089 20080615124007
+79.147.136.31 8 59 561765 20080613191213
+83.43.226.141 28 109 10029415 20080628110845
+81.44.228.190 34 118 966295 20080623162514
+88.2.171.202 4 14 361614 20080622080409
+88.24.33.122 4 14 361762 20080614150140
+193.144.12.226 468 774 20093125 20080613184154
+88.8.113.130 24 166 1018746 20080611190310
+193.144.16.48 17 43 990100 20080625102310
+81.184.83.78 108 238 3256609 20080617184423
+88.11.176.15 4 8 92304 20080615010506
+88.19.21.102 4 14 361614 20080613234822
+79.146.96.238 22 95 890210 20080619171246
+87.221.14.19 4 14 361762 20080615222910
+83.40.57.64 0 1 147974 
+79.152.191.114 82 330 2064240 20080611222102
+83.247.136.51 25 138 1453180 20080630105532
+193.152.136.199 135 313 7166455 20080622173119
+79.147.186.88 26 115 1123711 20080612234830
+88.18.109.81 6 18 126090 20080625195900
+82.151.218.77 10 39 560997 20080620124136
+213.96.54.69 11 41 635993 20080625114758
+83.43.137.250 17 53 636061 20080617161810
+82.151.200.81 43 172 1270464 20080612125250
+83.58.44.122 9 44 466829 20080620084718
+81.34.48.233 5 23 375260 20080616224746
+88.15.51.44 75 122 7487339 20080619202621
+87.221.59.120 64 244 2269208 20080619202709
+83.45.186.159 5 17 107163 20080627160243
+80.24.138.89 32 112 777917 20080624123734
+81.184.10.156 0 1 147974 
+81.37.135.176 18 55 879714 20080623122332
+83.34.106.170 55 295 2140381 20080619184656
+88.11.133.111 24 66 983680 20080625205632
+83.44.201.252 11 32 602495 20080620144149
+80.102.176.81 4 14 361762 20080615232717
+89.128.233.200 8 28 723524 20080615163302
+85.50.89.105 4 14 99001 20080619203054
+89.149.227.193 2 2 39900 20080616102400
+81.184.144.116 11 71 381449 20080618161849
+81.184.137.186 4 14 361762 20080624151935
+81.33.47.136 11 24 548438 20080613203204
+88.8.113.194 38 145 8715211 20080616093703
+80.31.103.229 5 20 365476 20080628072823
+213.98.243.29 48 181 2027756 20080612174343
+83.33.0.101 1 1 17080 20080611193643
+90.163.206.146 174 466 5943025 20080620072824
+88.15.169.44 4 14 361762 20080613120315
+79.153.241.184 100 227 4572037 20080630040020
+85.58.239.34 4 14 361762 20080618224245
+88.7.189.97 55 290 2200125 20080623145952
+88.17.17.245 19 85 926926 20080619122643
+88.23.2.129 32 200 1400342 20080611212557
+83.34.124.66 4 14 361762 20080613183839
+80.102.112.72 150 410 6279291 20080622155407
+83.44.203.60 4 12 94194 20080616115021
+83.58.7.118 80 275 3313411 20080619230609
+79.146.55.26 6 16 180462 20080622191525
+87.219.104.9 3 4 95558 20080617082450
+79.153.195.241 4 22 250360 20080611144910
+88.18.203.26 44 76 1104319 20080621203130
+89.129.39.58 10 43 450823 20080618202403
+80.32.136.180 4 14 361762 20080617191658
+79.144.82.60 10 50 405022 20080611163918
+89.129.75.211 16 73 266924 20080612212304
+212.145.171.179 5 17 411884 20080618204911
+88.3.131.98 4 14 361614 20080613145504
+80.32.28.239 4 13 360955 20080617193033
+81.184.21.174 6 24 114423 20080619153142
+87.219.206.90 4 14 99001 20080624132646
+83.35.17.109 4 14 361762 20080614113525
+89.6.131.248 4 14 361614 20080624214824
+81.44.59.152 4 14 361762 20080629184559
+79.150.83.44 44 123 1416814 20080622214306
+85.50.65.25 4 14 361762 20080615234619
+80.34.26.202 0 2 295948 
+84.127.78.163 0 1 147974 
+83.36.174.146 25 39 569204 20080620133411
+88.26.176.205 171 427 23078463 20080629124142
+88.14.95.240 4 13 360976 20080616193826
+83.56.176.51 4 14 361762 20080626190233
+83.34.247.254 5 23 375260 20080627193155
+87.219.121.232 144 571 5372175 20080630190244
+213.176.187.73 4 20 237753 20080611134611
+212.163.168.30 4 14 361614 20080616133402
+82.151.199.169 41 183 1502485 20080612122039
+88.25.182.233 45 154 1195997 20080627203324
+212.15.224.102 43 199 2255937 20080619132242
+88.17.49.173 6 18 401281 20080617154339
+81.39.158.56 26 76 723731 20080624211610
+80.102.216.45 114 295 3010726 20080616113247
+85.58.38.138 4 14 361762 20080614195302
+85.58.228.46 4 20 105768 20080617235019
+87.111.82.14 126 293 3936914 20080613003347
+85.58.25.188 4 28 378903 20080615212320
+83.39.173.182 0 1 0 
+82.151.211.45 3 11 84171 20080620112035
+193.144.16.49 17 41 540454 20080625102310
+85.50.33.240 67 230 4400990 20080624231431
+88.18.126.16 4 14 361762 20080613204555
+81.35.126.235 14 49 470953 20080626180625
+82.151.204.189 31 115 1660870 20080620123532
+81.184.145.220 190 584 6384107 20080612163203
+83.33.4.184 16 55 522310 20080611141607
+83.58.187.155 22 126 1020896 20080617171732
+88.6.85.187 4 14 361762 20080623002000
+83.53.146.188 11 50 480885 20080630100313
+88.18.111.100 4 14 361762 20080614122217
+83.58.139.159 4 14 361762 20080614125502
+83.63.142.11 16 47 573853 20080619193115
+81.36.136.141 26 92 431548 20080626093721
+87.221.82.159 29 147 775066 20080630125955
+81.33.4.249 7 28 433682 20080625102313
+88.6.169.169 5 15 229705 20080612210837
+88.7.120.170 10 35 431891 20080627082339
+89.129.65.166 7 41 302132 20080612165833
+195.77.200.139 4 15 509588 20080614154222
+85.53.94.97 21 78 786209 20080612185551
+88.9.83.5 122 522 4018336 20080628141823
+80.39.30.252 49 477 1071261 20080617164019
+83.39.152.160 10 33 165542 20080629231840
+79.144.27.195 4 13 360976 20080616145353
+81.42.170.95 4 13 360955 20080628124941
+83.33.5.163 30 92 969042 20080629135839
+87.118.96.162 1 1 26402 20080611234746
+83.33.137.137 4 14 99001 20080621090845
+88.22.250.67 32 263 1244842 20080615212019
+83.39.240.135 14 57 448642 20080612190656
+83.45.146.202 4 13 360976 20080614155122
+80.58.205.40 162 575 8127712 20080626134330
+85.50.159.98 59 166 2209663 20080616131931
+84.88.133.185 23 86 1901794 20080630201740
+82.151.197.81 33 66 2023363 20080611132548
+81.32.48.30 12 19 257682 20080629193317
+88.8.46.49 4 14 361614 20080619200535
+89.131.78.73 456 999 59518110 20080625235928
+88.17.52.231 107 190 4280789 20080617181902
+77.226.9.103 0 1 147974 
+83.191.86.80 13 25 228564 20080617224002
+81.43.48.142 4 14 361614 20080618201903
+90.163.204.57 4 14 361614 20080614165103
+88.0.80.54 20 123 818949 20080620152448
+88.1.161.135 116 639 16819368 20080614234727
+89.129.160.232 11 39 553033 20080619162022
+81.38.62.206 0 1 147974 
+84.88.128.145 10 43 359505 20080612123517
+88.22.250.245 3 8 82463 20080611180805
+88.25.86.110 46 228 3273307 20080612221758
+83.38.114.106 12 76 353362 20080616124657
+80.30.209.83 49 143 2957006 20080617205105
+85.50.33.160 4 14 361762 20080615122622
+88.3.157.180 79 263 1458690 20080629134027
+62.43.131.146 0 1 147974 
+83.45.147.117 16 70 647382 20080613224318
+83.32.68.155 76 262 2402621 20080624132951
+83.32.134.79 22 102 533313 20080619173011
+87.223.199.104 4 14 361762 20080616122902
+83.38.67.164 4 14 361762 20080628230220
+80.224.233.27 104 162 3899583 20080623173339
+213.97.51.220 41 291 1697438 20080625104018
+89.131.77.85 71 204 1345180 20080614184537
+83.177.49.123 7 16 453246 20080615133858
+88.8.102.252 19 40 878210 20080623132532
+213.98.140.189 4 14 361614 20080623123910
+79.152.170.88 15 85 430311 20080616184247
+83.42.69.125 23 94 859721 20080614114935
+80.39.29.55 4 14 361762 20080630220738
+79.144.111.76 4 10 143047 20080616213406
+81.44.95.123 4 14 361762 20080616195820
+83.59.143.92 18 94 714612 20080625094450
+82.151.209.177 4 9 177546 20080620112235
+81.36.91.56 20 70 277926 20080630130922
+89.129.35.102 4 13 360955 20080630155423
+83.36.234.162 4 13 360955 20080613124012
+77.226.21.227 4 14 361614 20080614212646
+88.6.228.35 4 14 361614 20080613133846
+87.235.213.231 43 243 1542677 20080630193901
+89.7.90.159 284 1070 10739025 20080627200649
+88.17.49.11 3 3 83532 20080614010704
+158.109.197.32 4 14 361614 20080616092220
+81.43.32.84 44 199 2991481 20080616203032
+88.17.206.108 11 40 519450 20080613100100
+89.129.54.116 20 82 1232090 20080626185106
+88.0.23.187 18 190 608615 20080611215525
+83.53.4.97 4 14 361614 20080615111330
+83.53.151.164 7 17 453884 20080614102506
+77.210.103.228 4 14 361614 20080614232940
+79.147.90.236 15 134 691335 20080612132808
+88.9.55.78 33 185 1413429 20080621111609
+80.25.203.84 12 40 894517 20080627121921
+193.152.184.36 30 93 1162705 20080628182758
+81.43.78.233 4 14 361614 20080616184612
+193.153.30.39 17 93 489613 20080620170022
+83.60.46.79 34 120 1306868 20080623164432
+161.116.162.38 4 14 361614 20080614101602
+87.219.239.76 23 26 319908 20080627181928
+88.18.132.37 59 207 7846145 20080628231959
+88.6.165.161 5 15 375260 20080622201504
+88.23.14.181 5 7 164472 20080612180126
+84.88.150.201 16 51 564633 20080625194341
+83.50.189.189 0 2 295948 
+87.219.86.159 8 21 504458 20080615130649
+83.32.133.77 4 12 92312 20080618194106
+81.32.178.57 2 6 63269 20080611185246
+62.83.30.168 41 118 1621347 20080625190404
+195.55.90.27 4 14 361762 20080613221922
+84.88.150.203 4 14 361614 20080616205849
+90.163.60.250 80 208 2858994 20080611194108
+89.129.71.182 4 27 252469 20080612220539
+79.153.240.50 24 59 937831 20080616203421
+88.2.168.150 4 14 361762 20080616132247
+81.184.71.47 4 14 361762 20080615195619
+195.5.89.174 0 1 147974 
+89.129.41.202 67 215 10737215 20080624223548
+87.219.176.111 6 27 407402 20080626171709
+82.151.197.221 88 165 2203574 20080612135754
+83.39.198.221 194 803 6571473 20080613185014
+90.163.31.170 29 72 2404167 20080614120234
+88.18.185.157 5 14 374432 20080613163423
+88.3.232.30 11 40 358847 20080616125110
+90.163.18.129 4 14 361762 20080613220602
+83.46.27.139 4 14 361614 20080621125625
+79.144.145.244 34 297 1013048 20080630233529
+83.247.136.70 15 150 789583 20080627143255
+193.153.170.219 45 212 1817710 20080626193458
+79.154.71.191 4 14 361762 20080629121347
+83.46.133.69 26 131 1280904 20080619210340
+88.25.161.190 146 1325 4816467 20080619235426
+80.102.140.66 45 137 1618707 20080619233823
+87.219.216.96 4 14 361762 20080613223509
+77.210.8.226 9 36 309131 20080613092915
+88.3.162.1 44 168 1354120 20080615190321
+81.45.205.88 18 153 872372 20080615191746
+81.184.39.153 4 14 361762 20080616065308
+80.32.114.104 78 188 2434485 20080625123841
+79.145.156.102 15 45 606513 20080623164116
+84.127.120.59 8 32 440939 20080629191626
+83.43.165.148 34 317 2075402 20080613155925
+79.144.181.141 22 84 1049655 20080613205303
+79.148.48.123 0 2 147974 
+81.184.113.230 2 5 82395 20080614135433
+193.152.137.20 4 14 361762 20080613145428
+81.32.163.229 49 160 1304847 20080625182545
+89.128.198.81 5 15 365442 20080615110044
+88.18.164.126 34 130 897378 20080614204938
+83.58.143.251 4 11 170053 20080614155304
+158.109.185.114 4 13 360955 20080613162414
+79.145.20.63 22 57 675779 20080613203859
+90.163.202.224 0 1 0 
+80.58.205.49 9 37 737016 20080617145821
+83.37.16.18 5 14 374474 20080613174104
+90.163.38.242 46 65 842749 20080619212529
+84.78.221.105 29 71 987634 20080611231559
+82.151.212.193 15 53 510268 20080620120242
+83.45.129.93 4 22 361762 20080614191747
+212.73.55.55 186 705 30650589 20080612201717
+83.44.162.155 25 65 925820 20080619205756
+83.33.119.188 34 102 801344 20080625210347
+88.19.161.200 14 47 485460 20080620100514
+83.53.151.158 4 15 136125 20080619121549
+88.14.232.107 9 36 431620 20080623170123
+80.39.141.161 22 111 800481 20080617171045
+88.3.133.167 6 18 405365 20080630180853
+83.37.77.153 28 69 1503081 20080627142657
+85.58.10.27 14 60 370870 20080626154233
+81.36.109.145 23 62 1962390 20080625195621
+88.7.113.228 4 14 361762 20080620190636
+83.44.248.251 67 219 2180527 20080611123957
+80.103.167.180 260 984 5793830 20080626085000
+77.210.32.63 14 41 232936 20080625163705
+83.33.4.138 4 13 99001 20080624131822
+83.32.56.199 0 1 147974 
+77.210.108.173 6 19 113183 20080630115505
+83.53.18.228 7 25 454032 20080615210324
+87.235.25.249 0 2 147974 
+90.163.38.5 18 88 704448 20080612201324
+83.43.26.75 62 161 2560550 20080620203934
+88.2.208.50 24 74 953112 20080619140734
+88.6.93.110 31 64 2095450 20080625231703
+88.19.78.238 14 71 536650 20080624205410
+88.9.55.224 62 180 13323881 20080630170815
+80.58.205.101 8 30 461512 20080617213537
+90.45.159.94 4 13 360955 20080613213142
+90.163.196.20 29 117 1061930 20080611182727
+83.33.132.55 7 62 556886 20080613235436
+193.188.105.230 1 1 26402 20080623162256
+88.7.107.222 36 83 1093406 20080630222351
+83.53.208.109 4 14 361762 20080622110427
+79.152.138.166 368 1526 31514986 20080629152402
+62.43.106.4 118 317 4296066 20080614225955
+79.155.133.196 0 2 295948 
+81.184.74.161 4 14 361762 20080613202622
+83.41.181.245 28 88 970706 20080630143019
+89.129.133.68 47 241 2328084 20080617183252
+88.14.78.78 8 28 460615 20080617182711
+83.42.90.159 13 41 234233 20080630135948
+83.230.179.85 147 483 4861591 20080625193224
+82.151.200.225 8 34 455968 20080613114717
+217.130.74.125 4 22 250212 20080611134723
+83.38.249.18 4 14 361762 20080615164632
+83.50.67.123 4 13 360955 20080613185514
+77.210.144.227 16 45 515068 20080616195323
+85.50.107.55 7 38 551830 20080613093453
+77.210.70.46 16 38 514436 20080617221528
+88.17.175.186 4 14 361614 20080626180603
+212.170.169.41 0 1 147974 
+88.22.12.178 37 141 1019068 20080616131942
+83.59.213.35 2 4 80708 20080613092111
+79.148.153.207 85 179 4736449 20080630192028
+88.17.170.58 4 14 361614 20080615190133
+80.102.114.239 71 217 3365008 20080623173250
+80.32.87.207 8 23 450185 20080616075448
+83.44.201.109 4 14 361614 20080613110734
+81.38.205.179 8 27 457354 20080621220316
+213.176.161.201 556 956 28828858 20080630095505
+89.129.37.207 75 278 2244451 20080617233432
+83.54.197.178 5 8 112457 20080620144504
+88.23.226.37 45 143 1596165 20080612162518
+82.151.193.237 2 4 80327 20080613111831
+88.9.118.22 8 37 416999 20080624121514
+83.46.25.218 78 360 4818464 20080615125904
+85.58.10.207 111 313 1285644 20080630231807
+77.210.19.188 29 150 754800 20080617182145
+88.3.162.249 36 168 1520526 20080617192524
+88.18.207.251 22 63 754653 20080617211924
+83.45.144.255 11 39 545508 20080619141516
+83.37.200.104 5 16 365514 20080616111402
+87.221.83.122 8 56 323379 20080612174825
+77.210.105.210 13 43 203365 20080627162845
+77.210.117.37 8 25 146597 20080621213650
+87.219.57.89 113 652 7190117 20080614175922
+88.7.123.28 4 14 361762 20080629215947
+213.97.240.189 87 253 2153201 20080620075624
+83.56.189.34 4 14 99001 20080619192816
+81.42.168.17 26 85 1067858 20080619233744
+87.219.200.122 137 431 4415936 20080620203521
+83.58.2.113 15 56 808154 20080620174702
+88.24.154.58 54 205 12078959 20080630232738
+81.44.27.254 44 158 1249581 20080630133802
+213.73.36.88 4 14 361614 20080613120919
+79.145.22.211 4 14 178860 20080630161934
+79.150.117.103 301 1133 22518440 20080627232707
+77.75.183.112 4 14 361762 20080615204717
+84.127.59.244 0 1 147974 
+85.58.76.145 0 2 295948 
+80.224.43.11 15 87 521627 20080620123342
+81.35.129.17 4 13 360976 20080618202419
+81.202.72.249 453 1469 33849914 20080629205728
+213.96.45.25 4 7 160933 20080612114614
+85.58.32.110 4 12 212978 20080613083242
+193.152.239.38 149 674 4357536 20080623153732
+83.34.149.95 8 26 459977 20080620195119
+88.1.161.55 7 25 243100 20080630174437
+83.56.191.197 14 34 577076 20080628113939
+213.151.124.19 4 14 361614 20080617161339
+88.19.42.10 5 14 374432 20080628130713
+88.1.143.202 4 14 361762 20080613200106
+88.17.161.87 25 57 1241414 20080614154727
+79.145.111.118 4 14 361614 20080613141233
+79.147.12.242 4 14 361614 20080616155316
+81.32.166.63 20 64 264839 20080630231615
+81.39.31.43 31 98 1192697 20080624104324
+88.8.243.216 68 284 3299595 20080620234617
+88.19.79.252 504 1977 19719422 20080621140429
+85.50.107.148 26 76 643304 20080626202722
+83.39.231.45 23 74 759745 20080619122639
+81.44.171.180 12 50 427328 20080615132252
+80.58.205.98 4 14 361614 20080626100727
+83.34.149.208 1 1 13498 20080625171905
+82.151.200.61 73 178 11617238 20080612134354
+87.217.244.114 4 14 361614 20080616165217
+88.11.178.57 22 79 663837 20080623114800
+85.58.241.25 5 14 374432 20080622094027
+83.39.157.32 4 14 361614 20080613152831
+89.131.75.180 4 14 361614 20080621125313
+83.60.71.136 12 37 483192 20080623175316
+77.210.43.244 68 226 2158765 20080617141402
+87.219.105.169 4 12 357688 20080617080948
+81.184.70.171 4 14 361762 20080628080140
+79.150.47.73 6 24 377184 20080625200401
+82.151.206.113 28 115 1175564 20080619104418
+88.3.67.93 4 14 361614 20080623143526
+83.40.157.247 231 411 6700157 20080611221601
+79.145.16.249 22 73 750745 20080624225628
+83.33.116.143 3 11 92270 20080630201901
+79.152.226.4 13 39 558059 20080618082531
+83.43.138.151 30 133 806488 20080624212946
+213.97.217.224 4 14 361762 20080616164004
+82.151.218.85 23 54 2221895 20080620112424
+81.33.216.58 22 70 874717 20080630100129
+84.77.102.213 0 1 147974 
+83.58.154.147 37 73 971567 20080615233439
+88.9.54.164 4 14 361614 20080623180345
+62.57.158.197 115 360 2413658 20080618171508
+81.184.87.137 393 761 15874659 20080630201238
+84.76.89.184 388 1662 15379309 20080627233545
+88.8.198.207 3 3 92270 20080626110506
+88.1.23.81 13 30 309917 20080614002736
+89.128.195.224 497 1411 16902115 20080627201148
+83.34.245.192 23 91 822962 20080612174613
+88.18.58.47 4 13 360976 20080630210323
+83.177.42.15 13 30 477250 20080629195341
+81.44.93.31 9 39 155057 20080618093631
+83.55.112.187 201 651 16314422 20080630182601
+79.145.199.53 104 190 2721253 20080629202728
+80.30.254.229 4 14 361762 20080615102057
+83.49.157.51 3 11 92270 20080627130651
+193.152.192.106 78 264 3102185 20080624235251
+83.33.2.99 2 4 78772 20080626221053
+81.37.192.42 0 1 147974 
+88.5.43.51 29 111 1376271 20080615215203
+83.60.105.140 27 116 837953 20080626171352
+91.121.200.220 1 1 26402 20080614223047
+83.50.184.12 4 14 361762 20080621084118
+80.32.57.107 21 55 932713 20080615154042
+89.128.226.156 4 14 361762 20080616221603
+62.43.176.52 191 370 7345385 20080624112213
+88.19.201.194 4 14 361614 20080614123217
+88.26.17.129 8 28 269817 20080620170401
+83.53.147.129 4 14 361762 20080614221322
+87.219.200.187 76 238 3372898 20080619210447
+88.14.177.22 8 28 723524 20080618205316
+83.49.214.174 4 14 361614 20080613212404
+83.35.12.180 4 9 142695 20080626153600
+85.53.70.103 5 21 365514 20080613185930
+88.19.206.29 83 658 3291549 20080625072539
+80.102.163.205 26 111 1168390 20080630181145
+80.31.19.199 0 1 147974 
+85.58.69.173 32 97 775837 20080614182543
+83.191.11.50 14 30 531507 20080614123241
+79.148.81.129 4 13 360976 20080614123740
+80.102.244.112 90 335 1942742 20080627132947
+83.32.56.99 57 194 3518012 20080622214633
+83.61.201.167 40 171 1085067 20080628135106
+80.58.205.42 4 13 360976 20080617155557
+83.36.108.108 4 13 360955 20080613110124
+83.45.191.226 4 14 361762 20080615183104
+83.37.76.161 42 162 1726553 20080620221736
+80.102.216.125 46 159 801836 20080616134705
+88.6.92.234 38 151 1337098 20080615200056
+90.163.29.251 182 447 25281112 20080627230804
+88.24.124.36 4 14 361614 20080626000042
+88.19.203.150 22 96 841174 20080611174258
+80.30.228.175 86 273 2269467 20080614102048
+83.32.238.7 38 76 1378357 20080615121737
+80.37.93.166 169 411 5793344 20080630220318
+87.219.40.100 4 13 360955 20080614112228
+83.55.92.171 9 45 455512 20080620161132
+217.126.101.143 319 1045 10228973 20080630154337
+83.45.216.253 7 33 129846 20080614001248
+89.130.22.228 4 14 361762 20080616143725
+83.33.82.1 21 61 630516 20080629210034
+80.102.244.70 60 194 1395496 20080625123649
+213.98.213.70 52 489 1631204 20080618212749
+82.151.194.173 10 45 449203 20080612094138
+84.78.207.109 4 13 360955 20080615003441
+213.98.245.241 36 97 977946 20080612221414
+89.128.54.38 4 14 361614 20080617190014
+81.34.164.78 29 82 848063 20080611220643
+203.158.221.227 1 1 26402 20080620042136
+213.176.184.21 1 1 13498 20080613123500
+87.111.34.138 287 571 16216312 20080630082913
+83.57.10.163 26 101 431809 20080625144307
+62.57.19.232 215 617 8657053 20080616143358
+90.163.18.20 138 255 10480041 20080620235511
+62.14.104.46 36 70 1074898 20080627112545
+89.131.20.33 4 9 142887 20080620195740
+83.35.197.190 36 117 3248595 20080622080454
+79.154.228.16 0 1 147974 
+83.36.104.124 3 11 92270 20080615202633
+79.154.1.198 11 48 455445 20080614141900
+83.45.189.140 42 195 1319287 20080629233033
+80.33.92.79 39 295 1310691 20080615202447
+62.43.104.67 29 83 1398230 20080621113443
+83.34.187.27 40 298 1662638 20080620154153
+80.39.170.71 17 70 609789 20080613121806
+129.35.231.16 4 14 361614 20080616180636
+88.19.53.122 5 23 375112 20080616184805
+81.184.7.50 4 14 361614 20080613144317
+81.44.173.76 23 86 1009289 20080613163637
+213.96.24.38 18 101 1324407 20080617105450
+83.45.9.249 156 428 5559249 20080611180005
+80.174.145.99 18 50 619412 20080623212721
+83.53.210.229 4 16 136483 20080623230342
+90.163.57.196 6 19 118273 20080625180125
+83.43.13.187 12 53 606139 20080627205804
+85.60.36.3 4 14 361614 20080615230245
+83.34.224.247 49 155 1207164 20080619201849
+83.40.162.181 5 15 377096 20080623102450
+87.219.33.221 4 14 361614 20080614004632
+83.35.57.137 8 26 419417 20080613230930
+84.78.187.194 31 45 857566 20080627142143
+88.22.158.145 95 160 7738036 20080626224259
+87.235.18.230 234 987 28963274 20080619222107
+79.144.176.27 27 80 1009478 20080629203729
+89.128.233.159 4 14 361762 20080615114914
+82.151.204.233 4 14 361614 20080613125859
+83.41.156.102 14 56 782723 20080623192504
+81.32.182.154 96 855 3979578 20080613235830
+213.96.40.111 4 14 361762 20080616124707
+83.40.69.118 4 14 361762 20080616213829
+81.203.38.119 4 14 361762 20080623160610
+83.33.79.220 3 3 92279 20080619211139
+88.14.81.171 4 14 361762 20080613173601
+83.58.44.127 21 60 6890982 20080615120842
+77.210.13.150 6 16 103772 20080616212705
+85.58.92.234 5 9 145919 20080630021919
+90.163.53.47 4 14 361762 20080617225040
+88.9.136.120 6 26 289986 20080611234119
+80.35.10.58 117 224 4740247 20080627201949
+77.225.93.52 4 14 361614 20080613225932
+83.49.213.59 25 40 6077513 20080619232320
+80.254.146.36 4 14 361614 20080613123055
+12.150.97.253 1 1 26402 20080622064114
+79.147.139.26 44 110 1937127 20080626222310
+88.11.28.150 4 14 361614 20080620120114
+88.3.70.239 0 1 1555 
+62.57.13.221 21 55 1277746 20080627060308
+83.34.12.137 4 14 361614 20080616100256
+83.45.162.180 8 32 436252 20080623012753
+88.8.35.64 0 3 147974 
+88.6.89.178 26 82 740513 20080613164045
+88.2.4.217 4 16 509736 20080613151434
+77.224.58.59 153 648 5514102 20080627111908
+81.36.163.54 4 14 361762 20080625150757
+82.151.200.105 4 13 360976 20080613131729
+83.46.27.203 8 70 567434 20080624164822
+83.60.119.55 0 1 147974 
+213.99.150.243 28 109 1008868 20080619094855
+88.17.128.140 4 14 361762 20080616122657
+83.52.19.175 6 18 405263 20080617173917
+88.16.143.250 9 17 184266 20080615111606
+79.144.177.142 8 26 721910 20080615204143
+90.163.254.48 1 1 13498 20080623184745
+88.1.161.143 19 34 510004 20080625183700
+193.152.169.226 11 50 1067254 20080624103519
+83.42.5.214 45 147 1202560 20080611225157
+80.31.21.107 4 15 361762 20080619144021
+80.32.29.131 4 14 361614 20080623103848
+81.33.74.177 16 142 507848 20080618200546
+88.11.165.193 4 14 361762 20080613211625
+88.2.20.137 4 14 361614 20080621171146
+81.184.25.109 12 34 307426 20080618120139
+83.34.49.173 8 30 295920 20080615214550
+83.53.22.128 51 150 1562762 20080611203437
+212.145.243.12 4 14 361762 20080616164103
+83.41.176.162 17 121 687940 20080622172324
+80.123.245.123 1 1 26402 20080630103737
+194.103.241.229 1 1 26402 20080621151650
+81.184.116.169 4 13 360955 20080625195923
+88.11.98.5 9 28 440382 20080615113427
+83.60.24.219 6 17 441320 20080614110131
+81.184.35.150 0 1 0 
+80.30.213.1 5 16 365662 20080614120424
+79.147.139.233 22 146 375879 20080630210930
+83.58.143.26 10 32 673014 20080627100158
+85.50.76.189 0 2 295948 
+82.151.200.69 57 235 2061602 20080611132917
+79.148.76.202 47 161 1328834 20080615121043
+83.45.52.14 36 107 838638 20080617180437
+88.15.76.71 9 33 280119 20080622123005
+81.184.39.42 23 88 719803 20080618191022
+81.184.83.145 4 14 361622 20080615072117
+83.42.30.101 4 13 360955 20080613133805
+91.187.77.41 16 16 1026971 20080611202211
+80.59.116.139 4 14 361762 20080626154432
+83.45.213.197 13 33 1136133 20080618212556
+217.149.152.76 65 154 1530448 20080627102852
+79.155.141.85 4 14 361762 20080629194604
+200.229.0.164 1 1 26402 20080627001228
+80.35.126.220 24 82 2176451 20080630111945
+88.9.218.106 4 14 361762 20080625094659
+81.184.138.203 31 135 949100 20080625185114
+88.24.33.164 4 14 361614 20080624135238
+79.152.40.156 7 27 463064 20080619173851
+81.39.143.130 117 356 4178706 20080627004435
+88.1.134.149 4 12 86340 20080625215248
+213.98.135.217 4 14 361762 20080615172656
+83.56.189.185 140 459 4257946 20080625141311
+80.30.208.251 4 13 360955 20080614151746
+79.155.103.228 4 9 142827 20080620152013
+82.151.206.57 27 97 1299641 20080612132115
+83.58.154.149 4 14 361762 20080614173210
+80.102.244.174 13 37 384649 20080627094051
+88.18.56.78 397 1519 40077514 20080630172336
+83.34.177.50 8 32 212866 20080618203809
+213.97.33.114 0 1 147974 
+88.18.24.194 50 120 2202115 20080625003719
+88.18.200.5 36 46 959658 20080630120910
+89.129.165.164 0 1 147974 
+87.111.7.28 10 19 492381 20080618123516
+62.57.202.35 4 14 361762 20080613210310
+88.9.67.44 5 15 370308 20080616212644
+83.33.6.112 17 75 500044 20080622202028
+85.58.250.58 12 77 695529 20080614152932
+83.39.245.11 20 150 765739 20080612171027
+213.98.130.221 176 459 5806924 20080630194225
+80.58.205.46 21 47 561608 20080627184235
+81.44.153.18 39 145 942184 20080619014552
+217.126.232.142 4 14 361762 20080613123609
+83.43.136.3 12 61 486464 20080620203036
+212.73.55.211 25 86 1192067 20080616191921
+87.219.238.228 9 28 433549 20080630191951
+88.8.58.228 2 4 80708 20080611184015
+77.210.157.33 13 38 523419 20080628180921
+85.60.50.96 34 106 3264996 20080611230333
+80.102.244.85 18 91 1702156 20080611143734
+83.37.21.85 4 14 361762 20080617080105
+77.210.104.49 5 13 173731 20080616204012
+80.58.205.53 18 104 1162894 20080620135434
+88.3.178.48 11 15 313971 20080628134858
+83.45.145.87 2 4 80641 20080621233034
+83.33.33.13 4 9 142788 20080615211925
+81.38.164.154 4 12 171289 20080613183357
+81.39.168.202 32 151 723154 20080611124057
+82.151.195.13 4 13 360976 20080613112809
+88.19.206.53 19 93 539534 20080625204135
+89.129.71.84 56 97 2360295 20080630191200
+83.60.47.103 23 79 383066 20080611190411
+83.45.15.215 149 434 6276488 20080612205510
+88.3.144.97 4 13 360976 20080613191145
+88.19.200.225 34 198 2366476 20080618124827
+79.144.57.73 10 21 228234 20080620212716
+81.35.125.212 59 172 2428354 20080629231702
+88.22.157.192 4 14 115340 20080618233722
+213.98.243.138 4 13 360955 20080625204204
+85.50.35.79 4 13 360976 20080613180218
+77.210.10.55 11 26 222999 20080625163937
+88.7.125.20 53 146 1774094 20080624200844
+88.17.51.42 4 14 361762 20080618203958
+80.25.97.149 27 59 695106 20080626162400
+193.153.49.151 4 14 361614 20080616000342
+85.94.163.111 67 252 2280920 20080615164709
+88.3.199.176 57 266 2260421 20080611101208
+88.3.134.129 4 14 99001 20080617194434
+193.153.157.53 51 202 1586012 20080624191915
+83.191.15.106 4 14 361762 20080629120018
+85.58.130.247 4 14 361762 20080615183016
+79.146.98.153 0 1 147974 
+80.58.205.37 45 148 1766506 20080629022619
+89.129.139.51 42 183 2734401 20080630081536
+83.32.229.181 0 2 295948 
+85.54.250.144 4 8 142046 20080615141251
+85.50.132.109 4 14 361762 20080614095102
+83.39.230.70 17 47 490865 20080625180705
+81.184.42.106 8 23 514111 20080626114104
+88.31.101.122 46 197 1452131 20080615214402
+84.76.90.254 0 3 295948 
+88.15.150.138 82 354 6419400 20080621193022
+88.3.198.97 65 177 2586546 20080619205510
+83.36.113.127 15 80 635337 20080625021026
+82.151.193.57 4 39 312485 20080612131851
+81.44.153.215 204 857 9958426 20080622221139
+83.54.67.202 0 2 295948 
+80.30.91.197 12 46 429224 20080614094017
+217.126.97.102 8 28 723524 20080613151909
+83.56.185.143 117 348 2726529 20080626005206
+81.38.163.107 11 35 173176 20080623134509
+62.57.45.167 4 14 361762 20080616014708
+62.57.211.132 15 61 513041 20080611214153
+79.145.21.253 9 23 444174 20080614105354
+79.155.172.130 4 14 361762 20080613210116
+83.60.255.85 64 282 8417526 20080625154505
+146.219.19.160 0 1 147974 
+217.126.49.116 20 60 724486 20080616130439
+193.110.85.247 4 14 361614 20080617085253
+213.98.171.234 4 14 361614 20080617183333
+88.26.171.145 13 86 728785 20080617185707
+90.163.39.166 73 119 1611807 20080619200558
+83.35.72.42 4 14 361614 20080617191010
+88.6.186.25 14 55 479932 20080616151646
+85.50.71.78 9 34 468928 20080616173507
+87.221.106.58 18 38 572261 20080626115316
+213.96.16.56 33 119 1240253 20080627135224
+88.19.48.77 26 36 945950 20080613180630
+80.102.167.0 50 137 1105103 20080618214512
+81.44.229.108 19 57 718624 20080619205634
+88.8.43.14 403 1420 17994597 20080620194836
+83.50.198.79 0 1 147974 
+83.50.66.134 4 14 361762 20080620215955
+83.38.102.75 4 14 361762 20080615151049
+88.87.218.112 4 14 361762 20080630124903
+83.36.9.9 22 121 1347037 20080628114149
+88.6.90.141 24 139 823674 20080615123735
+62.43.105.241 125 320 4729366 20080624225922
+81.44.129.72 4 14 361614 20080614154851
+89.129.153.198 44 224 1828546 20080615095807
+89.129.67.56 5 17 375260 20080624215402
+89.131.71.3 4 13 360976 20080617231218
+87.221.15.166 4 14 99001 20080621234931
+90.163.29.245 8 21 127527 20080617155455
+88.19.95.107 23 93 806797 20080619223603
+88.16.140.123 8 21 422256 20080620182909
+88.15.73.106 4 14 361759 20080613100511
+88.25.182.133 79 322 2876429 20080627165540
+81.34.194.89 0 1 147974 
+88.25.115.7 24 38 599092 20080624110431
+88.8.197.143 41 153 1991023 20080625211950
+83.180.194.18 46 174 1692609 20080619184559
+88.25.182.99 183 729 4079595 20080630123915
+193.152.160.19 4 22 250360 20080611171709
+80.38.62.195 316 858 12677877 20080628203200
+79.155.155.205 0 1 147974 
+83.39.245.112 16 79 375220 20080630124709
+62.83.27.107 26 129 1287575 20080614102510
+90.163.33.238 21 103 817337 20080614170505
+83.55.196.74 4 14 361762 20080617155204
+213.176.187.25 21 103 1251763 20080612144027
+193.145.201.53 1 9 214106 20080613085657
+81.44.26.99 4 14 361614 20080616224225
+87.223.216.177 66 246 3039967 20080629120622
+83.39.33.143 110 924 4279239 20080617193615
+83.44.164.154 96 128 1104905 20080618215146
+83.42.75.156 13 52 432983 20080619192058
+88.1.131.149 1 1 3933 20080614003338
+88.25.115.174 23 38 690699 20080614142605
+88.8.245.61 71 259 2112619 20080629170449
+88.14.78.80 40 168 2179625 20080623091130
+88.16.136.80 257 838 6180078 20080619211232
+79.152.249.203 6 18 395687 20080614141107
+83.63.221.218 6 35 333424 20080612193033
+83.42.74.21 8 22 430665 20080614192017
+81.39.206.3 0 1 0 
+85.58.221.19 4 14 361762 20080616194640
+83.61.139.186 30 106 962398 20080624190932
+83.44.141.170 14 54 748154 20080613090511
+88.15.51.74 8 12 169438 20080614140557
+87.222.59.26 4 14 361762 20080615133535
+87.223.141.78 23 58 685929 20080614200342
+83.52.18.102 44 95 2113632 20080619135230
+80.102.128.125 27 31 743931 20080619233726
+88.17.68.129 4 13 360955 20080613181413
+83.46.24.14 0 3 207 
+83.32.61.146 3 11 92270 20080626141533
+83.230.179.71 10 59 303016 20080616174159
+194.224.6.164 154 871 4944601 20080627093656
+81.35.148.251 4 14 99009 20080617185846
+83.63.173.84 14 30 393145 20080627121724
+79.144.180.254 31 69 1039832 20080627191713
+90.163.57.251 4 14 361614 20080616192037
+83.43.224.21 4 13 95592 20080624211033
+79.147.13.65 9 37 471207 20080617133552
+81.32.61.3 4 13 360955 20080613135237
+81.184.178.31 84 357 3313169 20080625180625
+81.36.169.72 4 22 361762 20080615122721
+79.145.134.13 4 14 361762 20080617224224
+80.30.131.78 11 33 250662 20080614183327
+85.60.73.164 16 153 848118 20080629124308
+77.210.25.196 21 102 618758 20080630105709
+83.39.161.183 18 24 441830 20080629203528
+193.172.19.20 0 2 147974 
+83.34.80.78 46 162 1259135 20080621131245
+62.43.106.140 95 187 2957325 20080617185950
+88.24.120.220 4 14 361762 20080616212049
+81.39.25.127 17 92 776847 20080613223630
+88.19.204.190 30 99 1069367 20080613205440
+80.39.30.105 17 61 627285 20080618221431
+88.14.93.107 47 183 1159855 20080613001213
+83.57.78.230 7 20 410823 20080624123654
+83.36.234.7 4 14 281561 20080617170039
+85.50.32.97 4 13 360955 20080628144614
+83.58.142.113 8 20 575600 20080611151706
+81.38.204.32 4 14 361762 20080616223547
+88.25.115.29 21 159 921393 20080616175801
+88.19.205.131 145 222 11021892 20080616210752
+84.88.226.250 83 179 3334556 20080630185748
+88.6.88.253 30 105 14027473 20080613182430
+89.131.113.50 9 34 727017 20080628151117
+88.14.72.32 4 13 360976 20080613182123
+203.177.74.136 1 1 26402 20080617013801
+83.39.245.85 18 125 705222 20080624114000
+77.210.168.164 7 25 454032 20080628101347
+88.27.197.191 4 14 361762 20080613134036
+88.14.244.172 4 14 361614 20080624135410
+193.152.198.22 88 202 2991606 20080623122328
+62.93.181.174 4 14 361614 20080627154609
+81.37.117.125 8 26 721910 20080613230737
+83.34.149.164 18 55 817472 20080626231917
+80.38.25.43 2 5 80871 20080612165559
+79.154.2.225 89 174 1544034 20080626193919
+88.27.250.246 242 982 16555304 20080618151627
+81.32.167.41 21 71 465912 20080619094352
+88.17.19.137 5 19 436255 20080630153446
+88.27.196.13 20 60 787956 20080627170748
+88.24.104.176 14 126 473549 20080628194831
+158.109.226.100 0 1 147974 
+158.109.1.15 7 25 454032 20080626181103
+62.43.107.225 9 39 542101 20080628133353
+81.39.220.54 7 19 412861 20080623170924
+83.45.53.49 36 99 817433 20080630164448
+150.70.84.153 6 6 120630 20080622230025
+88.3.37.73 4 13 360955 20080615161638
+88.3.233.68 4 13 360976 20080613144156
+81.202.181.154 9 29 697760 20080618112654
+80.24.131.209 5 14 374432 20080621121620
+193.153.87.202 22 103 1063070 20080622231431
+79.155.67.145 0 1 147974 
+80.31.246.254 35 118 683900 20080630194952
+85.58.29.75 23 145 1118606 20080615180009
+79.154.44.142 12 47 569175 20080617152811
+79.148.189.206 49 201 2024246 20080620181430
+83.41.70.161 4 14 361762 20080629193327
+88.24.112.58 54 89 1487847 20080619184101
+80.39.105.91 6 27 410167 20080622093324
+62.57.102.103 4 13 360955 20080617164338
+83.42.35.134 30 106 810603 20080615225838
+83.63.142.52 18 49 913713 20080628203300
+82.151.194.105 2 3 80327 20080611120006
+80.37.235.207 5 15 375112 20080627134800
+80.102.244.98 10 16 264247 20080626103206
+88.19.243.38 16 54 602182 20080629020319
+81.38.160.166 22 58 1206806 20080625184216
+83.41.177.8 199 682 16431925 20080626000130
+85.58.245.148 4 14 361762 20080614173652
+83.33.3.139 40 187 1544135 20080615171823
+83.34.233.160 8 39 134186 20080613132615
+85.58.69.35 4 14 361762 20080615214601
+85.48.250.33 6 27 410167 20080618185637
+79.144.80.242 5 23 375112 20080617164510
+88.6.194.24 135 464 4439594 20080615222514
+87.221.42.8 30 165 1109055 20080620230515
+88.0.22.50 40 147 1559384 20080614224251
+83.76.161.123 0 3 295948 
+80.38.240.102 4 14 361762 20080616063403
+80.37.8.253 4 14 361762 20080614165711
+79.144.82.155 4 14 361762 20080620162315
+83.39.229.67 6 18 123121 20080621110350
+83.45.213.179 18 57 593250 20080623092208
+217.148.68.113 0 2 147974 
+83.230.176.188 4 14 361614 20080614190632
+83.34.124.93 31 99 922661 20080627234442
+80.30.212.252 4 27 252617 20080612175525
+82.151.198.213 4 14 361762 20080619125712
+81.37.34.240 11 32 602505 20080617205114
+82.151.196.33 7 19 416991 20080620115815
+213.98.245.44 11 37 309822 20080629231721
+83.50.190.202 8 27 722717 20080614103658
+84.76.83.23 5 14 374432 20080628155233
+83.46.43.217 4 14 361762 20080616161212
+88.27.198.149 21 112 526095 20080630133905
+81.35.128.30 14 56 939596 20080617174247
+83.247.129.3 15 18 708924 20080625151720
+70.91.230.201 1 1 26402 20080612230203
+83.36.58.10 127 172 11168863 20080630220843
+85.58.212.217 143 625 4458964 20080621123835
+88.22.155.61 28 124 1081642 20080616114346
+79.150.44.223 13 17 215006 20080630095222
+81.42.194.115 8 34 392458 20080623152827
+193.152.238.148 83 258 13157764 20080624224604
+88.17.28.105 18 25 645897 20080627220550
+81.36.156.209 42 119 843933 20080620104901
+83.60.65.24 23 82 868654 20080615210638
+87.221.143.147 6 16 388758 20080624224752
+82.151.201.5 7 23 453246 20080613125657
+83.49.50.100 7 38 430697 20080616092020
+77.224.42.66 8 17 414968 20080617055255
+81.37.235.67 67 313 3256114 20080623215736
+83.52.192.229 4 14 361762 20080614201939
+81.33.4.133 11 25 543113 20080625204510
+85.60.111.122 65 190 2930375 20080622232213
+84.78.255.41 4 13 360976 20080617153531
+161.116.15.13 32 73 2589677 20080630123500
+83.42.91.82 15 38 622989 20080627150048
+83.61.18.211 0 1 147974 
+83.41.68.138 10 32 454005 20080614150224
+88.11.132.185 26 88 819551 20080627080522
+212.64.228.99 11 69 649865 20080617140554
+83.61.143.209 5 5 111721 20080627142657
+87.219.150.127 4 13 360955 20080615065403
+88.11.179.173 13 43 375811 20080621014820
+88.3.144.64 31 122 1322279 20080618194211
+83.77.130.16 0 1 0 
+88.0.149.133 8 40 325228 20080611203717
+89.129.143.186 13 39 345215 20080613074256
+88.6.90.14 4 14 361762 20080615175130
+81.33.75.120 0 1 147974 
+83.49.1.167 4 14 361614 20080624215937
+80.31.137.190 54 209 2280174 20080622201022
+89.128.193.133 8 34 467530 20080620211907
+80.35.146.228 4 14 361762 20080613175020
+62.43.106.3 72 146 2787663 20080627185828
+88.5.192.238 4 14 361623 20080627141429
+85.50.200.197 4 14 361614 20080615230330
+82.151.199.193 13 52 447454 20080617133100
+83.34.176.29 99 418 4529724 20080620234044
+82.151.200.233 40 103 1322151 20080620123800
+213.96.60.54 0 1 147974 
+62.37.125.13 4 14 361762 20080615214730
+83.56.138.183 4 13 360976 20080616092656
+62.83.26.29 4 14 361614 20080623101921
+79.154.14.235 8 34 392606 20080614093321
+84.78.218.129 9 27 735450 20080626073043
+83.42.124.174 21 69 648926 20080613133716
+83.45.215.82 13 37 425211 20080628221022
+85.58.11.17 70 326 2236865 20080615123402
+83.52.16.102 8 28 460763 20080614202014
+89.6.49.207 267 620 28473739 20080626093644
+88.23.15.248 73 172 3311350 20080614104906
+212.31.41.237 4 14 361762 20080616092232
+89.129.139.206 64 231 2517546 20080615234838
+84.88.133.172 4 14 361614 20080616143645
+83.33.178.127 43 137 8410601 20080628230252
+89.6.53.143 27 85 1003410 20080617113656
+81.36.91.224 4 14 361614 20080615224339
+88.3.144.138 4 14 361762 20080625211645
+213.176.184.117 8 37 325187 20080612130027
+82.151.223.217 11 29 320035 20080620112231
+88.31.103.141 26 131 1135503 20080623203724
+83.45.10.150 226 1079 11964099 20080618224147
+83.44.249.127 52 214 1352742 20080612122443
+62.57.181.130 51 203 1886107 20080615120845
+87.219.84.117 4 13 360976 20080615215442
+79.155.67.202 17 99 601444 20080617210008
+83.53.140.208 9 30 444377 20080622230011
+83.61.123.59 15 42 525774 20080630021614
+80.102.244.136 51 172 1708843 20080613194459
+88.14.72.100 4 9 142816 20080619154420
+217.126.232.137 34 148 1276722 20080619200538
+81.38.181.17 13 54 561826 20080630140940
+62.175.103.41 4 14 361759 20080613104255
+87.217.244.54 48 265 1967123 20080614213236
+83.60.38.17 143 435 5863662 20080630090500
+83.58.46.53 117 406 12763998 20080626002703
+87.221.106.31 4 13 360976 20080616110628
+81.32.32.45 31 41 544072 20080615221554
+85.58.58.140 0 1 147974 
+194.158.85.125 0 2 0 
+89.129.48.7 4 14 361614 20080630092100
+77.210.163.69 11 34 270746 20080630113905
+88.18.24.5 6 7 118330 20080617092946
+87.221.9.167 0 4 27185 
+62.57.101.88 4 14 361614 20080617181426
+83.45.152.228 86 261 2858799 20080630184228
+82.151.222.233 4 14 361762 20080620124854
+83.231.124.245 0 1 147974 
+83.42.5.149 13 39 308643 20080616221249
+193.145.96.11 4 14 361614 20080616104408
+88.14.246.56 11 14 382355 20080613113903
+89.131.74.70 77 166 2258302 20080629202007
+81.42.152.86 9 20 143862 20080625121114
+158.109.197.31 4 14 361614 20080627123337
+62.57.249.237 9 27 492095 20080615111648
+65.160.238.180 15 15 368337 20080626091321
+85.58.240.242 4 14 361614 20080614174657
+87.219.38.155 4 14 361614 20080613205135
+83.39.152.240 32 149 957893 20080611091940
+83.191.19.158 22 22 250189 20080630161814
+82.144.14.210 19 87 779528 20080612141740
+88.23.6.169 110 547 5806688 20080616223333
+88.23.244.183 222 794 6390698 20080622120456
+83.40.219.135 116 222 11277039 20080628115930
+193.153.238.105 16 54 1256131 20080625140344
+88.22.156.3 9 41 309818 20080611174913
+79.154.70.172 14 86 664843 20080616234823
+83.60.114.117 17 39 353887 20080623150411
+87.235.31.112 9 27 480880 20080614144023
+72.14.193.3 12 25 557675 20080619175429
+88.19.192.238 54 57 860004 20080617222123
+213.176.185.29 4 13 360976 20080613112539
+79.148.77.33 50 99 1012449 20080630202710
+83.42.4.189 12 31 298224 20080623212435
+80.32.48.100 30 116 799157 20080624145557
+83.36.97.207 10 40 645464 20080619202509
+90.163.54.9 74 309 2990140 20080615190835
+79.153.108.84 29 107 594556 20080622185535
+84.77.96.184 0 1 147974 
+84.78.230.31 340 861 13488922 20080630163355
+83.39.35.158 3 5 96975 20080612185727
+81.184.80.77 37 177 1305651 20080616175942
+79.152.43.8 36 104 1453634 20080630065539
+85.50.72.244 3 11 92270 20080618214350
+83.55.86.149 38 474 803700 20080629215330
+88.3.232.112 4 14 361762 20080627215725
+62.14.149.34 4 13 360976 20080614113145
+88.6.89.80 0 1 147974 
+88.19.146.141 4 14 361762 20080616202135
+90.163.35.32 4 14 361614 20080617154240
+88.3.66.155 13 99 7601056 20080612220421
+213.98.222.241 28 88 658919 20080630184945
+89.129.185.102 54 241 1845064 20080612155014
+81.34.53.127 48 136 1359148 20080613164047
+79.153.96.144 28 101 741836 20080629161335
+88.25.214.126 7 22 432300 20080613235223
+88.3.41.199 8 37 430845 20080613221054
+79.154.230.175 74 162 2188648 20080625224829
+84.77.105.154 4 14 361762 20080620215112
+89.128.239.21 18 50 636610 20080626163355
+81.32.113.123 92 302 19711084 20080625185847
+83.41.156.181 9 34 468941 20080630222209
+88.27.135.149 4 14 296256 20080625214842
+88.14.77.99 76 200 2241147 20080627073217
+62.57.183.118 31 91 741438 20080628113933
+88.1.190.71 11 51 509083 20080613170301
+88.25.166.172 4 14 361614 20080615210940
+193.153.157.46 3 7 92270 20080617162255
+88.24.244.233 4 14 99001 20080620161605
+82.151.204.113 3 5 110422 20080611092450
+195.55.52.102 72 261 3326756 20080630083043
+193.153.14.175 0 1 147974 
+83.34.246.13 7 28 430697 20080618171817
+80.103.34.96 23 52 721913 20080624124646
+88.1.129.48 11 43 567994 20080625214658
+80.39.177.182 4 13 360955 20080613153114
+72.36.182.226 1 1 26402 20080613202948
+81.184.12.117 4 14 361762 20080616132840
+87.111.82.28 4 9 134781 20080611164300
+80.33.152.148 17 134 1150946 20080616120604
+83.177.61.141 15 45 533512 20080614134629
+87.221.69.236 0 2 0 
+213.96.11.68 9 29 725448 20080630213636
+193.153.51.252 4 14 361762 20080616224518
+85.58.212.134 4 14 361614 20080617175247
+88.16.140.187 17 38 502982 20080622215557
+83.36.221.217 0 1 147974 
+82.151.203.245 4 14 361614 20080620124712
+88.24.246.44 0 2 147974 
+193.152.168.181 8 30 272195 20080621224615
+80.36.59.53 4 13 360976 20080622095234
+83.44.200.237 4 14 361614 20080614133321
+87.221.34.215 4 14 361762 20080618202239
+89.7.108.170 32 124 2883894 20080620143952
+83.34.151.57 7 36 439654 20080613221300
+89.6.27.147 288 1065 12870006 20080620204152
+81.202.176.205 4 14 361614 20080627211227
+83.35.198.33 6 21 369122 20080617180001
+79.146.94.186 4 14 361614 20080618151236
+193.152.226.19 31 122 855531 20080624193148
+219.77.91.171 6 32 426298 20080613094801
+77.210.172.134 4 13 360955 20080618155839
+89.7.119.233 4 13 360976 20080617231524
+193.152.187.8 0 2 147974 
+80.34.162.47 26 67 678990 20080617112857
+81.34.64.125 65 168 2612117 20080624192807
+85.94.165.223 4 14 361614 20080613223132
+87.219.158.102 41 68 1274504 20080618155539
+217.125.233.95 150 474 9956490 20080619233246
+212.145.157.41 27 98 657086 20080619181333
+83.58.46.31 31 65 1177872 20080614002205
+83.34.172.134 31 107 2303112 20080623163137
+87.219.238.189 10 17 208497 20080618193927
+62.57.72.113 4 14 361614 20080621115525
+87.223.200.148 40 93 731635 20080623094425
+62.43.163.106 0 1 0 
+88.3.131.186 6 18 405266 20080618182405
+83.60.117.53 4 22 250212 20080611194540
+81.184.209.77 4 14 99001 20080630202236
+90.163.36.115 9 12 150268 20080620210724
+85.60.64.221 69 253 2186104 20080611150835
+88.23.13.202 11 32 240192 20080611090511
+85.58.236.252 4 14 361762 20080614201030
+83.50.71.172 26 125 1217600 20080625202437
+88.23.133.153 4 22 250360 20080611215113
+88.14.239.162 3 3 86306 20080612182656
+83.45.214.146 20 79 575406 20080618014826
+81.184.134.220 57 219 1428555 20080620212251
+83.46.17.27 4 13 360976 20080628131928
+195.77.63.6 0 1 147974 
+88.27.35.43 4 17 509736 20080615214015
+88.27.22.193 4 14 361762 20080613182530
+193.153.34.238 4 13 360976 20080618183816
+81.33.230.214 31 118 911276 20080619232822
+79.144.131.112 8 41 491340 20080611105625
+77.210.129.100 14 40 792049 20080613121915
+203.177.74.141 3 7 138361 20080630134407
+62.57.237.184 8 63 602402 20080626225039
+158.109.135.126 0 1 147974 
+83.10.78.130 4 14 361762 20080613125823
+77.228.157.77 4 14 361762 20080618193615
+87.223.129.67 9 27 432831 20080627165523
+87.219.206.123 4 14 361614 20080620220951
+88.24.153.104 16 50 630709 20080626184248
+79.147.137.139 165 303 6514571 20080626153640
+89.129.142.19 9 94 713598 20080618121604
+83.36.233.217 12 51 484328 20080630161941
+83.33.116.233 4 14 361762 20080616211319
+90.163.40.239 5 16 365662 20080613234103
+88.7.162.251 0 1 147974 
+83.37.79.199 157 543 6439087 20080627213356
+62.57.136.102 9 75 577944 20080614114141
+88.25.183.61 10 30 253733 20080629101312
+88.11.255.128 4 14 361762 20080630234227
+83.37.4.190 30 91 1369175 20080611113949
+83.52.72.201 56 144 1141457 20080627111452
+81.184.146.3 24 81 445885 20080611195410
+83.34.116.47 0 2 1541 
+83.46.253.36 4 14 361614 20080613161315
+88.11.109.177 22 88 1081648 20080613230950
+83.180.216.132 17 87 808146 20080625082906
+62.57.177.18 150 724 9350097 20080626183245
+217.217.66.55 4 22 250212 20080611194221
+83.46.230.215 0 2 147974 
+83.39.229.105 102 425 4890365 20080628103505
+80.224.43.34 27 117 2246009 20080630155022
+80.38.184.179 5 15 363538 20080618123420
+79.148.115.248 8 26 721910 20080627082757
+83.43.227.119 6 32 148390 20080611173711
+88.27.82.179 4 14 361762 20080630141506
+62.57.0.174 205 537 4441549 20080624210454
+88.8.46.144 37 127 475993 20080625164116
+88.24.2.79 4 13 360976 20080617004946
+88.27.21.114 3 3 92270 20080619200559
+88.17.37.197 10 34 543397 20080626174053
+83.53.139.90 4 14 361614 20080614140418
+83.32.238.18 39 162 721336 20080624140949
+85.50.94.186 5 14 374432 20080617170012
+80.24.163.88 8 26 721952 20080618012449
+85.50.93.129 4 14 99001 20080618161016
+83.56.239.174 36 100 7525151 20080621190100
+193.153.227.190 9 43 439514 20080617234009
+88.23.15.227 27 96 848548 20080613154909
+80.24.26.206 237 891 6414714 20080628125551
+88.25.131.126 60 230 1958975 20080614193937
+88.3.65.67 14 23 274295 20080628094432
+88.0.173.89 4 14 361762 20080613104752
+83.54.75.68 4 14 361762 20080615231605
+81.35.148.231 84 115 1773285 20080621172106
+80.32.83.212 0 3 443922 
+83.50.199.27 37 209 8185614 20080614092251
+83.45.55.112 55 171 2417609 20080616122239
+82.151.220.33 4 13 360976 20080623092333
+83.49.0.147 4 14 99001 20080617120214
+88.3.220.64 34 45 7817718 20080618164647
+83.58.41.47 5 26 393904 20080616120556
+88.19.137.136 59 422 1807650 20080627192611
+88.8.101.122 4 14 361614 20080627003657
+88.18.132.244 8 28 218796 20080623145727
+88.25.131.7 112 195 11000687 20080621213031
+88.3.44.69 27 83 617983 20080616141901
+79.154.230.250 4 14 334176 20080615190523
+88.12.237.48 6 18 413808 20080618212210
+88.14.90.102 95 382 4645992 20080612223222
+83.34.46.94 145 361 3870539 20080630233600
+83.42.72.110 4 14 361762 20080614141834
+213.68.144.90 67 220 2851442 20080626094115
+83.45.199.252 2 4 80526 20080612173705
+85.50.106.22 27 100 1362697 20080628235238
+88.17.50.101 8 20 416511 20080625114610
+83.50.186.186 4 13 360955 20080615180447
+62.82.156.114 4 14 361614 20080628131719
+83.57.94.195 4 13 360976 20080628023546
+79.145.199.96 243 448 8923733 20080627233430
+89.129.75.43 0 1 147974 
+88.19.205.239 4 14 361762 20080618123507
+88.9.80.101 4 14 361614 20080621190828
+88.1.133.12 9 16 207118 20080626215622
+88.24.28.224 3 5 92270 20080614022121
+80.26.53.128 4 14 361762 20080616163617
+79.146.30.77 20 60 300738 20080618214057
+80.25.203.46 0 4 147974 
+88.14.181.248 56 231 2065685 20080626225113
+80.58.205.52 0 1 147974 
+83.41.76.68 24 83 588037 20080613182229
+83.59.212.211 10 42 472669 20080621194044
+81.38.168.153 4 13 360955 20080614090236
+88.19.204.135 6 18 121292 20080625170201
+88.11.178.246 9 27 283507 20080614005811
+81.184.147.107 323 1086 37773337 20080630184645
+83.53.237.167 4 14 361614 20080615212159
+79.144.225.50 14 47 678794 20080626165034
+80.32.79.105 34 81 1595305 20080630174516
+83.41.74.175 5 16 112257 20080618192746
+83.34.245.14 21 58 926423 20080623215409
+89.129.180.180 4 14 361614 20080613132901
+80.174.169.153 93 275 5451616 20080612004553
+80.58.205.102 0 1 147974 
+88.3.235.253 30 101 882842 20080616192806
+81.184.144.154 52 93 1458515 20080625211022
+88.19.78.116 5 18 394052 20080616212910
+80.32.145.97 4 14 361614 20080617133532
+81.37.132.61 19 56 282160 20080630182834
+83.53.151.144 22 63 1617755 20080626161106
+77.210.67.53 16 57 498179 20080616121430
+91.187.65.247 10 20 362929 20080628133824
+88.14.241.52 26 29 666189 20080630185100
+83.34.247.53 4 14 361614 20080627120520
+88.3.149.201 40 433 1325417 20080616202832
+88.17.173.154 21 99 824187 20080620145510
+89.130.24.142 68 307 2060414 20080621111655
+77.210.88.58 25 89 535923 20080617201513
+83.35.18.21 0 1 0 
+83.50.206.165 0 1 1754 
+79.148.81.42 4 14 361614 20080617161804
+88.19.207.153 9 9 1514289 20080614204610
+79.144.58.145 47 200 1194931 20080617232135
+83.56.190.215 52 181 844453 20080614193943
+80.34.234.81 5 15 363538 20080630135710
+79.150.99.225 7 20 421656 20080629001458
+85.59.79.32 13 86 390848 20080612224439
+87.221.123.15 12 54 573150 20080617122229
+213.9.144.3 0 1 147974 
+82.151.193.173 5 22 266654 20080612092730
+81.184.208.40 4 14 361762 20080629145538
+81.33.17.110 4 14 361614 20080614191416
+78.157.143.216 1 1 26402 20080624025548
+83.32.56.2 3 8 92270 20080623162845
+80.31.93.14 6 24 396689 20080613222854
+83.50.211.253 4 14 361762 20080616200134
+87.219.178.134 10 99 623245 20080615084550
+89.6.8.218 13 78 728785 20080617235341
+213.98.161.106 5 15 375260 20080616140354
+83.35.62.143 22 83 579020 20080625194733
+83.56.148.75 12 51 565825 20080615200032
+83.56.137.81 8 26 721910 20080615194812
+80.58.205.38 4 15 361614 20080616103823
+88.11.159.88 4 14 361762 20080615095401
+85.50.123.178 56 143 2280046 20080628111931
+62.57.134.254 4 13 360976 20080615152041
+79.155.246.156 5 16 365662 20080613200404
+83.40.202.5 26 106 660942 20080613231700
+88.31.115.156 22 89 847202 20080624191839
+77.210.166.226 21 168 830088 20080613104930
+88.25.66.20 4 14 361762 20080628185733
+84.127.123.233 0 2 147974 
+80.58.205.56 4 13 360976 20080613150637
+79.109.214.81 4 13 360955 20080619184601
+88.24.130.16 12 51 295288 20080626202847
+90.163.59.3 4 14 361762 20080615222429
+83.37.22.79 155 255 4048836 20080611174639
+80.34.226.207 65 150 2926925 20080630110325
+80.38.71.101 72 185 1346187 20080617123051
+83.40.152.54 20 26 359066 20080629142229
+213.98.192.67 4 13 360955 20080623111615
+83.52.78.240 4 14 361762 20080622202810
+81.38.210.184 4 14 99007 20080622000950
+88.9.67.132 27 86 18893766 20080616202449
+84.77.98.115 4 14 361762 20080613132228
+90.163.193.208 0 1 147974 
+88.0.4.99 23 83 865410 20080617112434
+83.58.140.172 4 13 360976 20080621231827
+83.50.202.111 73 191 2554406 20080615134845
+85.58.24.29 4 14 361614 20080614120548
+217.125.97.141 45 120 1537671 20080617110241
+62.57.17.20 126 190 3696257 20080630020839
+83.35.8.127 47 159 2001462 20080615180554
+89.131.88.64 11 32 776051 20080630175630
+87.219.238.131 10 23 449329 20080616183457
+193.153.27.217 47 241 2070735 20080611182654
+88.7.120.114 6 19 360208 20080622130052
+87.217.255.234 4 14 361762 20080629210651
+81.44.154.172 8 23 428604 20080625151207
+83.37.20.162 16 48 349320 20080615094100
+80.30.130.63 4 13 360976 20080616140720
+213.97.24.226 15 38 910345 20080627112927
+213.162.200.18 18 64 629218 20080630094328
+81.37.234.191 19 56 743532 20080627104703
+83.52.37.145 9 30 149382 20080625134630
+79.154.132.192 100 357 4033401 20080630184037
+80.102.167.173 136 516 3867583 20080616210450
+83.44.245.246 18 50 605163 20080614235635
+213.97.37.150 337 1051 11632379 20080630123023
+89.131.97.228 8 28 460763 20080625142713
+83.32.68.47 4 14 361762 20080614211620
+88.17.130.192 8 26 721910 20080614214020
+83.35.12.213 7 16 453246 20080630121314
+85.60.22.245 4 14 361762 20080617152031
+88.24.207.116 21 60 694805 20080615155632
+83.33.38.149 7 28 428080 20080617175016
+87.219.56.177 66 184 7181244 20080612160253
+85.50.113.229 19 55 289441 20080630165029
+88.14.95.105 4 14 361762 20080613201657
+85.58.17.235 17 48 470837 20080618170751
+80.224.33.55 4 21 247335 20080611084555
+88.7.165.2 19 41 233890 20080623073809
+87.223.200.249 0 5 147974 
+85.58.219.3 0 1 147974 
+88.19.112.220 36 144 696021 20080617203701
+62.57.183.186 4 14 361762 20080613181015
+62.57.241.52 5 27 380494 20080613172548
+81.38.62.247 22 55 1062722 20080617050329
+85.50.38.242 4 14 361614 20080617215136
+81.44.229.159 166 302 3759734 20080611154829
+87.221.9.43 4 13 360976 20080617223447
+88.17.161.220 22 65 972387 20080624093737
+88.23.226.176 31 77 631801 20080615204009
+89.128.53.78 4 14 361614 20080622191209
+81.35.119.146 89 872 2444924 20080611173715
+217.126.51.168 11 79 601729 20080613150956
+88.6.175.95 2 4 80708 20080611235453
+88.11.247.99 69 309 1931279 20080628122654
+87.219.175.236 44 125 775896 20080619220802
+87.223.185.223 97 359 9640289 20080627115148
+83.40.203.84 36 181 1662335 20080617221038
+213.98.171.204 8 28 723228 20080617122813
+83.50.195.243 23 57 1816570 20080620191320
+88.27.90.175 9 65 607408 20080619011601
+83.42.93.239 4 14 361762 20080618002504
+83.43.227.251 8 48 329198 20080612185156
+62.147.209.206 5 14 362879 20080615220344
+81.47.192.162 4 14 361614 20080616091316
+62.43.103.96 8 66 608041 20080628000344
+88.23.211.232 18 90 574101 20080630212308
+85.58.214.166 4 22 250360 20080611221215
+87.221.129.223 4 22 250360 20080612104013
+81.42.152.149 7 21 433703 20080625100954
+83.32.132.90 31 58 628670 20080622213909
+88.18.187.216 31 78 440291 20080620113937
+213.97.31.245 4 30 361762 20080616100323
+62.57.17.180 4 14 361762 20080616152752
+88.18.206.28 4 14 361614 20080614155530
+87.223.215.198 12 59 1071872 20080611192247
+79.145.20.205 7 27 267906 20080612163312
+83.39.229.59 20 43 2400127 20080626223910
+83.57.7.180 0 1 147974 
+81.37.45.52 0 1 0 
+62.57.204.236 4 14 361762 20080622192311
+77.210.63.156 4 9 92304 20080619141417
+85.59.95.199 4 14 361619 20080625144232
+88.15.144.203 44 126 1775623 20080620014328
+85.50.37.132 29 152 803201 20080617155815
+81.44.26.158 4 14 361614 20080616144125
+195.55.166.154 11 39 553033 20080625130619
+62.43.106.192 4 13 360955 20080618081352
+83.56.233.35 22 86 4888488 20080622223436
+83.44.200.38 4 14 361614 20080614202128
+77.210.171.131 4 14 361762 20080616171759
+88.25.160.71 31 285 1061304 20080625001356
+85.60.72.255 54 147 940019 20080623152025
+81.38.24.101 8 16 252732 20080614134633
+206.165.101.124 0 1 147974 
+88.8.241.209 14 88 628705 20080616222944
+89.129.130.179 0 2 147974 
+81.38.106.241 0 1 147974 
+85.94.182.105 8 13 187157 20080626083210
+80.59.126.94 137 350 4150163 20080612230359
+88.6.91.244 29 56 1976325 20080616172607
+212.166.247.26 6 19 113183 20080624115626
+88.23.160.65 20 58 586900 20080630193855
+87.219.34.192 4 26 251810 20080612184826
+88.7.124.32 7 21 128023 20080627163824
+83.43.11.156 5 23 375260 20080615131826
+83.54.48.216 10 45 527592 20080614163140
+83.34.142.234 37 191 545868 20080619194304
+81.34.225.233 4 14 361614 20080615212026
+77.210.156.104 29 54 1014595 20080624114400
+62.57.207.66 0 1 147974 
+89.129.137.168 4 14 361762 20080616074124
+83.41.36.81 23 81 1210171 20080620210349
+81.43.76.232 27 69 698137 20080629223338
+213.201.25.90 219 612 13620432 20080619162235
+88.6.199.197 4 14 361762 20080615201545
+83.57.9.154 391 1799 14066490 20080613120116
+88.14.81.250 4 20 99796 20080616164634
+83.247.136.80 141 458 17437511 20080626153835
+83.39.198.40 2 7 84247 20080629105058
+83.43.25.164 65 249 2452437 20080624211009
+81.36.60.171 81 200 2265846 20080630174603
+88.27.171.179 12 25 558167 20080613141520
+79.152.171.49 63 576 2266464 20080611172535
+81.44.233.59 12 32 463039 20080628193042
+87.219.60.239 4 13 360976 20080614204904
+216.254.101.250 4 14 361614 20080614225318
+88.14.90.67 62 170 1840920 20080616231344
+193.153.186.180 4 14 361762 20080616201810
+88.24.110.195 115 248 16040684 20080626195439
+62.57.175.43 4 13 347899 20080616093812
+79.150.89.50 19 33 667445 20080625193857
+83.45.210.28 5 14 374474 20080616141752
+62.57.141.130 128 397 4603996 20080625212637
+83.34.164.163 4 14 361762 20080613142523
+90.163.16.149 13 16 359439 20080617203306
+77.210.122.114 5 15 100925 20080622234854
+84.77.100.188 790 2001 31665169 20080629220527
+83.247.136.43 15 68 872158 20080618130910
+88.23.211.131 9 28 736215 20080613135632
+88.24.0.241 5 23 112499 20080616093256
+88.7.105.91 16 42 1676129 20080625144531
+88.16.66.191 21 86 671180 20080614201636
+83.57.9.191 17 82 730110 20080618145556
+81.184.216.43 8 29 533250 20080622214244
+79.152.70.70 15 58 210768 20080630160038
+88.15.77.180 17 70 598675 20080621204505
+88.18.23.9 25 229 624884 20080625213551
+85.58.240.229 226 703 5436670 20080617204825
+82.151.205.33 4 14 361611 20080613094457
+79.153.150.88 0 1 147974 
+88.6.95.248 20 56 916107 20080611130906
+89.100.243.230 4 14 361762 20080614205245
+87.235.19.21 0 1 147974 
+88.6.249.12 23 147 831273 20080618211146
+82.151.205.197 66 263 4789730 20080611104155
+83.53.166.73 9 42 227279 20080617214100
+88.27.243.197 26 30 645996 20080620145459
+88.14.76.48 70 244 2987889 20080630171824
+90.163.34.249 12 36 507375 20080625204140
+83.53.213.199 95 395 9626366 20080613191121
+89.129.51.102 0 1 0 
+77.224.72.96 0 1 147974 
+83.55.81.209 7 33 219957 20080618213901
+79.154.226.105 4 13 360955 20080617212522
+88.24.170.15 4 14 361614 20080613145006
+83.34.245.35 14 16 188579 20080615210348
+83.49.198.121 4 14 361614 20080617185349
+79.146.98.80 4 14 361762 20080614095333
+83.53.31.131 4 14 361762 20080617213208
+83.60.253.24 77 297 5418186 20080623155817
+88.1.23.203 52 175 1895421 20080628220454
+80.102.216.140 23 121 643462 20080618181311
+89.7.98.29 251 739 19773224 20080623120110
+62.97.99.180 13 49 608618 20080617175143
+83.53.6.82 16 57 571140 20080629220846
+88.3.32.175 9 29 474261 20080617204947
+88.31.100.207 4 14 361762 20080615185102
+84.120.125.201 4 8 142041 20080615084903
+62.57.29.140 4 13 360955 20080614233804
+88.0.148.171 4 14 361614 20080613125626
+81.38.63.93 10 37 737991 20080614130033
+83.56.156.194 4 14 361614 20080622213433
+80.59.139.61 8 28 521104 20080630171210
+80.102.128.193 136 384 4136000 20080628230620
+88.24.101.157 3 3 92279 20080618194232
+83.45.9.134 11 35 302224 20080619211246
+88.24.100.79 3 11 92279 20080615011721
+89.7.195.183 30 104 783781 20080630170847
+88.1.16.211 43 63 803711 20080628001539
+90.163.27.123 0 1 147974 
+83.38.115.98 68 163 1551232 20080626003111
+87.219.61.36 18 46 455796 20080626112508
+213.97.240.187 4 14 361614 20080614111836
+83.36.104.190 7 25 191271 20080626003952
+81.184.31.164 4 14 361614 20080616083551
+83.35.62.235 4 13 360976 20080615163744
+213.97.37.230 4 14 361614 20080613131512
+85.53.98.207 0 1 147974 
+88.14.92.46 36 98 558228 20080630195909
+62.57.155.63 4 14 361762 20080616201324
+83.57.9.45 9 12 225704 20080615162742
+62.57.34.246 4 14 361614 20080614141309
+87.223.224.126 198 875 6155019 20080625012900
+83.42.23.49 21 81 375136 20080611095044
+83.33.2.244 4 13 360955 20080618190825
+88.0.22.196 16 82 551585 20080620134435
+88.19.113.110 8 26 721910 20080615140933
+85.58.87.124 4 14 361762 20080613182252
+81.43.48.197 37 119 2510337 20080623191241
+83.33.117.63 15 82 792472 20080623005431
+87.219.56.116 66 410 2605192 20080615074429
+87.221.82.161 35 100 1664151 20080629140138
+88.19.238.178 27 68 881318 20080615135234
+81.38.228.217 23 50 579882 20080629232235
+87.111.34.33 11 39 804244 20080623145255
+87.217.235.22 4 14 361762 20080622111817
+62.43.160.87 4 13 360955 20080614063705
+88.18.123.157 5 14 374432 20080615221614
+88.12.147.189 28 99 800634 20080629193347
+80.32.235.187 4 14 361614 20080616095407
+62.37.84.157 4 13 360973 20080613093538
+81.38.217.251 9 28 416220 20080628190847
+81.38.106.206 12 55 984627 20080611132152
+83.34.176.136 0 3 4167 
+217.126.11.95 1 1 67963 20080614180952
+83.49.196.121 70 367 11284909 20080619183637
+77.226.12.219 4 14 361614 20080626091321
+62.174.210.56 8 28 460763 20080630140245
+83.38.115.177 137 668 18362792 20080612223542
+85.50.88.217 45 221 2091596 20080628131716
+83.42.7.23 14 63 637821 20080611182756
+89.129.41.127 4 14 361762 20080623072041
+88.19.151.1 166 614 6079088 20080630202944
+87.219.239.132 10 38 166138 20080625144415
+83.63.142.40 20 59 904181 20080621212649
+85.50.118.51 4 13 360955 20080629181302
+88.26.17.93 34 249 2110595 20080614000642
+85.58.23.6 41 169 1301022 20080624212449
+90.163.31.235 6 10 124969 20080621165401
+87.223.135.125 32 66 670365 20080620070529
+83.52.72.152 4 14 361762 20080615114038
+80.25.189.187 4 14 361611 20080613081413
+88.5.40.3 12 17 167693 20080621161337
+85.49.6.14 14 47 531566 20080611223651
+88.15.77.136 8 26 417451 20080616085849
+85.50.69.153 4 14 361614 20080615205055
+83.44.201.159 53 138 679904 20080629194200
+81.39.160.88 0 1 147974 
+79.155.154.198 35 391 1569416 20080627235754
+83.34.126.198 4 27 252469 20080612193314
+87.221.8.71 10 67 696900 20080616124639
+81.34.135.28 8 38 435813 20080611202851
+85.50.92.70 4 5 105726 20080618153926
+83.50.9.73 15 45 493582 20080620154925
+62.57.50.38 4 13 360976 20080614110723
+83.34.244.221 4 12 105768 20080621103607
+83.42.125.70 6 18 123534 20080623171547
+83.191.67.205 9 22 508831 20080615214128
+80.39.117.162 72 119 1932731 20080617120032
+83.58.27.175 60 144 1842256 20080618181733
+213.97.223.76 11 61 370845 20080611233506
+88.18.132.134 6 6 72442 20080615212511
+62.57.76.120 149 232 4501477 20080630005010
+213.201.84.254 16 118 549446 20080612154446
+83.40.56.65 31 92 641553 20080620185006
+82.159.176.3 0 1 147974 
+83.39.33.76 4 13 360976 20080616180327
+83.33.6.132 4 13 360955 20080630172835
+83.36.123.5 27 100 1069086 20080627155926
+87.219.156.29 4 13 360976 20080614101029
+88.1.224.113 20 64 675622 20080628193138
+80.58.205.32 62 161 1678279 20080630230311
+83.40.158.31 4 14 361762 20080616180416
+80.102.115.104 599 838 20900253 20080616173314
+87.219.192.5 4 14 361614 20080621120505
+81.33.111.56 136 641 4674109 20080619003249
+81.42.142.221 4 14 361614 20080627091657
+79.154.64.152 26 60 762100 20080624000355
+85.58.24.196 33 172 1045480 20080619162959
+83.53.30.22 4 26 251810 20080612203319
+83.38.66.220 3 11 92270 20080630193119
+88.18.171.68 20 75 370505 20080625224117
+81.32.201.99 4 14 361762 20080614175052
+88.12.202.169 15 29 268707 20080627124221
+88.8.243.80 4 14 99001 20080623082237
+81.38.210.162 18 176 838167 20080615003238
+83.58.41.125 122 292 3596770 20080616214637
+79.150.6.222 4 14 361622 20080624175050
+83.41.183.73 23 95 1297234 20080629090307
+83.34.172.59 5 23 375112 20080624220640
+80.38.77.77 39 109 4686583 20080625153532
+212.36.72.131 4 14 361762 20080613130739
+88.25.141.37 0 1 147974 
+83.50.204.82 37 115 1359456 20080625214900
+158.109.1.9 4 13 360955 20080616121224
+79.146.100.142 77 215 2749150 20080617131004
+88.7.192.246 7 16 401428 20080626214810
+89.131.66.110 4 14 361762 20080617162239
+79.152.170.110 9 31 369245 20080618234518
+85.58.247.189 4 13 173191 20080619202034
+213.98.81.251 38 163 2397085 20080625123015
+88.24.157.186 136 690 7244701 20080613004222
+84.78.222.149 39 177 2044837 20080620154428
+77.210.47.221 72 251 14827420 20080623103724
+80.58.205.47 69 187 10171818 20080625185417
+83.33.216.106 121 445 5162899 20080617213044
+83.58.248.11 26 58 762811 20080615124410
+80.25.202.65 4 14 361762 20080617085504
+88.17.163.56 4 14 361762 20080624211542
+79.147.73.250 230 1219 16380285 20080616231953
+81.184.146.72 4 14 361762 20080613160510
+90.163.208.72 188 646 5486243 20080625073944
+88.9.138.122 7 13 324531 20080615221722
+79.146.90.16 11 24 571038 20080618224840
+83.45.145.222 17 126 766970 20080612223256
+64.211.93.45 2 2 26996 20080613125828
+88.3.152.110 15 48 486993 20080620213311
+83.36.233.184 4 13 360976 20080619175908
+83.58.153.137 4 14 361762 20080628095552
+83.35.245.54 59 131 731807 20080611121339
+81.36.42.97 0 1 147974 
+85.58.89.232 35 126 1055376 20080611191837
+88.18.168.12 106 255 3572298 20080622133006
+87.219.250.208 4 13 360976 20080614180543
+83.61.128.211 4 13 360955 20080623092045
+89.128.53.84 4 14 361762 20080614164659
+88.23.226.54 33 84 940087 20080623202634
+80.37.219.163 4 14 361762 20080618184930
+81.184.82.192 14 53 398726 20080630231516
+85.58.66.145 4 14 361614 20080616194956
+80.102.138.97 15 45 577305 20080630201525
+87.219.238.219 13 22 273563 20080629142418
+81.44.170.162 4 14 361614 20080629165030
+212.121.235.163 4 14 361614 20080613165426
+90.163.224.247 1 2 161472 20080626181918
+195.76.106.233 16 51 1022438 20080616142250
+79.148.76.121 4 14 361614 20080618192723
+75.101.223.206 1 1 17080 20080611161237
+83.43.167.128 17 56 455028 20080630180551
+81.34.15.78 4 13 360976 20080613134405
+88.18.184.250 10 29 567672 20080617100730
+84.88.145.22 12 40 520298 20080617172218
+85.58.179.62 5 23 375112 20080617220125
+193.147.222.242 4 14 361762 20080614173458
+83.230.179.109 16 47 612117 20080615192433
+193.153.114.156 4 13 360955 20080613120402
+83.58.7.124 4 14 361762 20080618202146
+85.50.138.167 7 33 454032 20080630173645
+80.34.23.149 22 71 991246 20080617154458
+81.32.175.111 7 29 455406 20080613125715
+213.176.186.157 28 69 704724 20080611141834
+83.53.190.158 15 70 735274 20080614201155
+80.102.216.31 15 46 2382381 20080616195336
+82.151.204.93 40 126 5364117 20080627091007
+83.53.214.142 12 19 350070 20080615212226
+79.148.132.102 16 85 708647 20080616141902
+83.60.61.86 5 17 393266 20080615203552
+88.3.159.58 4 13 360955 20080613201341
+79.148.64.6 45 212 1258110 20080612201723
+83.230.179.90 135 488 4933857 20080620212038
+193.153.8.46 4 14 361762 20080629165800
+83.50.196.223 0 1 1754 
+88.26.107.50 25 43 769021 20080614121757
+88.27.197.8 26 57 1359733 20080626204412
+88.5.196.116 0 1 147974 
+81.37.132.67 4 14 361614 20080614121612
+89.129.139.250 17 44 515162 20080618153827
+80.39.77.168 4 13 360976 20080616212901
+89.131.89.8 61 273 3487383 20080628102615
+83.33.0.29 21 63 448047 20080629163748
+80.102.163.32 58 316 2074651 20080616150245
+83.58.145.28 8 29 457099 20080614170739
+83.53.23.241 4 13 360976 20080616150142
+81.32.166.26 129 510 12984411 20080616173505
+193.153.14.194 36 105 2054055 20080616205918
+88.16.143.15 4 14 361614 20080616150347
+84.78.237.129 359 1158 28253429 20080627135054
+90.163.28.118 4 14 361614 20080613114535
+80.224.233.109 7 19 409654 20080628092741
+83.33.117.206 232 725 18398553 20080630125322
+79.155.66.139 35 102 979810 20080619173841
+213.97.213.34 6 18 395687 20080613134227
+85.58.24.45 139 494 5341495 20080612210400
+85.49.21.157 20 71 550414 20080616193512
+88.12.184.199 28 187 609383 20080616204748
+88.19.89.244 4 14 246975 20080615181258
+88.19.201.196 29 141 1415811 20080612181951
+88.26.72.244 0 2 147974 
+83.53.234.96 18 75 805752 20080622231721
+88.26.98.159 21 98 895626 20080630152754
+85.58.245.139 4 14 361762 20080618183611
+88.24.112.114 28 43 2059441 20080617164839
+77.224.71.141 47 199 1570427 20080630234748
+88.26.72.106 4 14 361762 20080614123914
+88.24.155.163 57 191 9339913 20080615233012
+88.18.201.150 4 14 361762 20080625170337
+193.144.12.132 30 114 1381186 20080625210046
+88.9.65.5 25 82 630455 20080621130510
+81.32.61.116 4 14 361614 20080613190218
+79.153.22.188 4 13 360976 20080616154004
+80.38.56.253 0 2 295948 
+213.98.244.60 32 142 1710801 20080613204724
+80.102.244.69 40 46 551133 20080612105914
+87.221.4.183 0 1 147974 
+83.54.120.90 72 115 1868993 20080625135625
+79.146.94.138 72 178 4641174 20080612163829
+193.153.245.64 0 1 1541 
+81.38.221.40 10 42 290344 20080616203849
+83.34.233.128 31 59 560627 20080626145452
+80.102.216.11 8 19 467530 20080617172203
+81.33.47.133 4 13 360955 20080616124844
+217.130.56.173 4 14 361614 20080615203631
+62.82.173.161 4 14 361762 20080616170356
+83.32.61.75 264 562 29014748 20080618222918
+88.1.131.203 4 20 246697 20080611095814
+80.24.9.114 35 116 1736240 20080625123125
+83.53.5.219 14 121 383216 20080613203935
+83.36.125.31 26 262 1153506 20080611181821
+88.22.15.149 4 13 360955 20080613143520
+80.102.244.168 24 62 487866 20080621110430
+88.1.17.247 9 45 462282 20080625203115
+79.144.58.120 23 74 741994 20080612230347
+87.221.87.153 4 14 361762 20080615224659
+80.25.175.82 11 68 762659 20080616152618
+83.34.176.64 28 104 765617 20080626210838
+88.17.142.70 66 211 1710224 20080620162123
+80.58.205.39 31 295 1252551 20080613154350
+80.174.251.28 223 714 23387844 20080621120018
+88.23.12.212 29 134 929571 20080627171811
+81.36.157.154 4 14 361762 20080616060406
+83.53.144.141 6 25 439291 20080613130804
+88.11.179.196 3 7 92270 20080615203847
+62.57.141.68 421 1651 30693278 20080628175459
+83.55.80.99 4 13 360955 20080616204755
+89.131.127.156 4 14 361762 20080617001215
+83.40.153.253 6 16 390526 20080615182147
+77.210.5.208 9 32 412455 20080619191146
+83.46.250.217 5 18 412658 20080620073613
+88.27.129.4 4 13 360976 20080614142550
+83.58.142.114 11 42 529846 20080625200510
+83.43.141.58 4 14 361762 20080625221225
+81.203.234.17 8 30 463089 20080613202704
+81.38.162.246 20 61 736050 20080622095030
+89.129.130.251 73 293 2205387 20080615132022
+85.58.29.93 50 233 1726717 20080630190914
+81.34.184.110 29 32 785080 20080622124225
+88.15.141.163 4 14 361614 20080613120347
+88.23.140.6 65 205 3596645 20080620165938
+85.53.78.87 4 14 361762 20080621205749
+193.153.250.184 34 165 1562550 20080621000559
+87.219.184.173 8 29 435626 20080614122026
+213.98.203.78 145 345 12166928 20080630191751
+88.27.249.107 397 2210 32810276 20080630235824
+83.42.5.163 60 155 2611549 20080613110937
+83.54.69.108 0 2 147974 
+81.33.129.66 19 63 465543 20080626233634
+83.53.151.149 11 38 444132 20080623232121
+88.22.57.83 3 13 350474 20080621160956
+81.44.29.1 0 1 147974 
+83.57.9.3 14 46 555591 20080611183418
+89.129.47.106 56 117 1333669 20080616183218
+85.50.148.229 4 14 361762 20080625091347
+88.11.104.8 61 298 2547170 20080616200006
+212.170.72.243 8 23 446865 20080622165348
+85.62.56.37 4 14 361614 20080613135025
+85.58.231.67 6 18 395687 20080615000001
+79.146.66.53 52 192 14943917 20080617190822
+88.0.146.186 5 15 364876 20080613235821
+196.25.255.194 1 1 26402 20080624163258
+158.169.9.14 4 14 361762 20080618163131
+88.6.195.193 7 20 417405 20080621231132
+79.148.25.51 68 198 2203223 20080617190829
+83.49.103.163 4 14 361614 20080625092920
+79.144.25.60 199 914 6730403 20080615161826
+88.11.30.3 7 18 453884 20080617184153
+80.31.52.99 28 85 918269 20080623142313
+83.35.95.172 10 36 546302 20080616114520
+85.50.35.114 103 202 3433958 20080628123420
+88.17.52.171 4 13 360976 20080626201117
+88.7.118.201 15 38 611966 20080629150442
+88.15.144.85 17 99 485042 20080625214425
+213.96.49.16 11 29 814222 20080616110215
+210.194.244.197 1 1 26402 20080615142211
+80.58.205.43 36 202 1768259 20080626091049
+81.39.161.147 299 1114 6365717 20080625160310
+83.32.134.60 19 61 706194 20080613143341
+81.37.235.199 14 51 345725 20080625113523
+83.56.236.161 4 14 361614 20080626222340
+88.11.107.165 4 13 360955 20080614203417
+62.57.74.41 4 14 361614 20080614110923
+213.176.174.208 9 28 311817 20080611103622
+83.55.33.118 9 36 164079 20080623175306
+87.221.34.122 4 14 361762 20080613174826
+83.36.122.173 4 13 360955 20080626211345
+83.32.123.82 0 1 147974 
+87.223.168.228 5 15 364876 20080613112841
+161.116.142.18 4 14 361614 20080613114129
+88.25.182.28 12 38 247305 20080623152454
+88.7.109.33 0 1 147974 
+81.39.30.253 35 100 1536538 20080625165156
+80.224.215.9 4 13 360976 20080618220044
+88.23.60.238 78 359 2086180 20080627192143
+83.45.193.202 4 14 361762 20080615204625
+213.97.37.93 8 28 723228 20080617093611
+77.210.28.2 4 14 361614 20080619191425
+81.184.12.11 5 23 375112 20080626122847
+79.147.54.14 12 38 620566 20080613182458
+83.43.226.224 23 30 590719 20080619205742
+83.55.93.225 20 89 961906 20080630134602
+82.151.192.241 2 3 79086 20080612084808
+212.170.206.61 0 1 147974 
+83.56.232.75 7 43 339089 20080612215405
+85.50.95.216 44 105 1911601 20080630235813
+89.131.6.219 4 13 360976 20080616154358
+87.219.56.2 130 633 8311313 20080614005051
+83.54.77.212 35 87 895118 20080626204347
+83.42.37.203 0 2 147974 
+88.19.237.161 38 83 847223 20080616171507
+62.57.129.73 4 14 361614 20080614175555
+80.103.167.42 91 377 2794701 20080619232240
+77.210.98.71 24 67 504966 20080618102142
+83.33.136.177 4 14 361762 20080614122854
+87.219.31.2 4 14 361759 20080613081533
+88.25.113.124 22 62 1902422 20080630214535
+83.55.87.138 14 57 233727 20080622121916
+81.35.127.167 4 14 361762 20080613170940
+88.27.197.185 4 9 152645 20080629192559
+79.147.74.163 317 1244 17912204 20080615132430
+81.36.251.228 3 11 92270 20080618153408
+83.46.110.13 16 75 779028 20080619212107
+83.43.12.179 25 86 936773 20080614123525
+213.99.155.22 4 14 361773 20080627131900
+83.46.254.66 4 13 360976 20080619170638
+80.102.244.21 19 122 1699065 20080612185107
+83.63.195.125 4 14 361762 20080629190005
+79.154.226.13 7 20 454032 20080613165743
+87.98.136.154 2 2 52804 20080616043943
+87.111.82.115 143 344 7143214 20080625172529
+83.49.157.28 10 38 341738 20080614102623
+88.1.132.64 4 13 360976 20080614180911
+88.17.203.235 8 28 460615 20080616180918
+81.44.29.205 20 99 759226 20080630193623
+87.221.9.55 4 13 360976 20080619223413
+88.23.142.53 222 535 7860602 20080621194458
+83.56.183.207 39 167 1226461 20080612161019
+87.219.57.158 25 181 832272 20080613165646
+80.36.230.92 4 13 360976 20080618132612
+62.57.99.233 0 1 147974 
+212.170.230.26 4 10 162005 20080624214706
+88.18.108.80 100 287 8991088 20080629232940
+87.111.43.27 56 152 1296438 20080614202645
+88.17.165.164 23 64 782898 20080628181816
+80.35.5.96 243 814 7017929 20080629172129
+91.187.65.244 4 13 360955 20080615121848
+88.19.21.161 22 77 2231929 20080616175527
+213.98.243.163 21 60 10712390 20080629162449
+89.129.142.245 11 25 443295 20080614171819
+79.150.80.40 4 12 171437 20080626015411
+88.14.244.80 7 20 430059 20080616220600
+82.246.251.27 2 5 82315 20080611195311
+79.146.93.96 4 14 361762 20080629223010
+90.163.198.219 8 26 455808 20080617010806
+83.55.93.38 4 13 360955 20080613182651
+79.146.67.20 4 14 361614 20080614165446
+83.58.5.172 4 14 361614 20080613230640
+85.58.245.18 5 14 374474 20080623225005
+85.58.245.242 2 2 24307 20080615214831
+85.58.222.133 329 1116 19938499 20080616072539
+88.3.161.25 4 13 360955 20080624200914
+79.155.53.252 7 20 429902 20080623195940
+88.15.22.186 17 117 799244 20080615012908
+87.111.130.150 7 19 402110 20080614110706
+83.44.94.162 35 83 848096 20080616210252
+83.63.251.78 0 1 147974 
+83.43.24.112 4 14 361762 20080624222213
+213.73.39.165 4 15 361614 20080617132119
+83.53.19.155 4 14 361762 20080616091906
+212.170.204.16 0 1 147974 
+82.151.214.189 23 97 735306 20080620125248
+83.60.46.120 8 28 460763 20080616232641
+88.16.137.15 39 172 1218904 20080612192043
+89.129.172.93 17 55 664295 20080611210707
+193.144.6.107 10 33 769016 20080616102522
+83.43.229.96 28 106 1007436 20080612124503
+83.42.5.190 21 66 759500 20080620103556
+83.45.11.248 41 83 971463 20080624230344
+83.58.45.20 4 14 361614 20080619180716
+87.219.198.248 9 23 464342 20080614214511
+88.9.219.2 5 20 93866 20080626172041
+79.146.88.29 68 224 1671786 20080612205122
+85.94.189.151 4 14 361611 20080613095151
+80.35.121.111 0 1 147974 
+83.33.117.92 20 83 872752 20080615173154
+83.45.155.4 65 161 2188387 20080616215916
+85.50.207.211 13 76 738842 20080613172313
+83.33.143.6 4 13 360955 20080613112553
+83.49.208.159 13 30 7410792 20080615140926
+82.151.194.97 63 230 1914979 20080612145921
+88.15.150.12 5 15 377096 20080621202738
+84.126.91.83 7 25 191271 20080616213923
+83.44.142.160 25 64 2216033 20080614213909
+88.27.196.4 4 14 361762 20080617173755
+89.129.164.32 17 57 612884 20080624133147
+81.44.91.122 4 14 361762 20080614103821
+79.145.203.136 13 80 681789 20080615110015
+82.151.217.29 1 5 100614 20080619092946
+88.14.232.251 54 129 2110721 20080611125328
+213.97.223.167 0 1 147974 
+80.102.175.210 20 90 535923 20080619015841
+81.36.60.226 72 267 2420765 20080626060058
+213.96.34.47 165 724 7851086 20080627115202
+83.39.34.153 42 455 1948460 20080612202252
+88.19.49.52 4 14 361614 20080615010917
+83.58.159.4 7 20 124187 20080621163557
+79.154.65.189 6 22 184540 20080625182940
+83.60.32.240 46 142 1199742 20080624195431
+88.17.143.136 4 11 170159 20080620182205
+88.7.112.173 14 41 284483 20080629123344
+217.126.56.155 23 95 610793 20080625180905
+87.219.238.182 30 32 473520 20080619181833
+83.49.110.160 4 14 361762 20080618205615
+87.221.97.150 4 14 361762 20080615191122
+80.31.142.104 10 35 520678 20080619191439
+195.238.0.19 1 1 26402 20080618000155
+213.151.114.133 4 14 361762 20080613114041
+85.50.35.231 4 14 361762 20080625165003
+80.59.120.47 4 14 361614 20080620133917
+80.31.143.177 25 29 540328 20080615144104
+88.6.233.217 0 1 0 
+88.0.147.65 4 14 144879 20080616222246
+83.43.25.137 166 781 6416479 20080630225807
+80.58.205.51 4 14 361614 20080627214224
+80.33.10.178 4 14 361762 20080618105218
+87.219.184.154 9 32 160730 20080617193500
+83.43.227.73 12 77 537907 20080613134833
+80.24.129.36 10 23 522329 20080630102842
+85.50.105.217 17 56 531248 20080615144504
+85.50.35.136 56 295 3327327 20080612222158
+88.14.251.79 3 11 92270 20080613213515
+81.25.123.133 69 289 3537416 20080617221020
+85.50.115.202 4 13 360955 20080614222829
+88.11.7.86 4 14 361614 20080619060732
+88.14.85.90 13 42 469569 20080614130353
+213.96.18.190 4 14 361762 20080613142032
+87.219.207.137 4 14 99001 20080627210905
+212.170.20.87 13 82 616630 20080611161040
+80.174.174.85 17 67 543887 20080623132756
+83.56.232.118 30 60 1185110 20080628215056
+87.219.251.128 4 14 361762 20080618220809
+88.17.143.22 13 38 523267 20080613194454
+213.176.176.69 4 13 95713 20080625081542
+83.34.106.164 8 28 709023 20080616205324
+83.36.167.158 28 114 706090 20080612102326
+79.148.133.242 8 23 443570 20080619185445
+83.46.116.117 27 80 635637 20080621075129
+88.2.249.20 4 14 361762 20080613152749
+82.151.201.237 4 14 361614 20080613121711
+83.53.245.129 12 47 504230 20080621122945
+89.131.74.4 4 14 361614 20080616183419
+62.57.185.158 106 303 4661075 20080630223234
+83.41.176.129 0 1 147974 
+83.40.154.251 43 88 1399268 20080627192149
+87.219.84.105 4 14 361762 20080617165040
+87.223.132.93 3 13 163224 20080625161323
+87.219.35.151 2 5 80313 20080614204110
+88.0.23.84 21 68 721961 20080622202939
+83.55.223.9 4 14 361614 20080617120948
+81.184.83.207 15 48 666846 20080622214529
+85.58.73.166 23 63 1287134 20080617175902
+83.44.250.110 32 108 794660 20080630233128
+83.46.220.248 4 14 101618 20080616105538
+77.210.161.5 39 73 571570 20080630115618
+81.38.179.32 4 14 361762 20080613114137
+88.6.80.82 17 49 690708 20080614092758
+88.17.28.56 26 93 1135402 20080615203326
+88.14.93.185 4 14 361759 20080613103418
+83.56.178.150 4 14 361614 20080616140320
+90.163.37.55 4 13 360955 20080616160703
+81.184.122.1 37 111 1613458 20080616215733
+83.57.92.150 15 84 691757 20080618165320
+83.45.163.135 70 116 2233675 20080613130605
+85.59.125.14 9 43 516228 20080611182318
+79.153.195.6 50 152 986622 20080629095753
+88.14.80.138 18 61 736092 20080616114952
+85.94.166.130 4 14 361611 20080613083712
+83.36.8.7 125 749 9585554 20080624081406
+85.52.225.195 231 1032 9631457 20080630130538
+83.59.214.135 203 854 8008820 20080629134623
+83.58.139.73 164 440 6116199 20080615121354
+82.151.205.13 34 140 1096324 20080612130437
+88.15.77.227 4 13 360976 20080613185723
+83.33.227.5 4 14 361762 20080615115001
+90.163.41.153 104 501 12656663 20080616205315
+83.46.252.106 21 102 996437 20080626193703
+79.146.67.2 43 101 1330918 20080611085745
+83.53.137.152 10 73 601179 20080616002228
+87.219.239.121 7 10 126718 20080620185017
+85.58.68.235 49 86 8643844 20080630194333
+88.2.212.100 0 1 147974 
+81.36.208.37 47 452 1417060 20080627134148
+89.149.226.207 1 1 26402 20080630220442
+83.57.250.179 89 298 1918174 20080615213942
+88.24.104.123 6 19 406005 20080623170252
+83.40.57.23 66 190 4226418 20080618185428
+89.129.41.211 1 1 13498 20080614015915
+88.3.163.186 4 13 360955 20080617130848
+85.50.113.184 4 14 361614 20080616153449
+81.184.81.4 127 477 4610835 20080614024744
+81.39.27.114 13 35 489229 20080618135238
+88.14.240.177 14 17 331034 20080617191803
+79.154.165.76 44 238 1195344 20080613222546
+80.224.237.58 60 74 4570682 20080625211835
+83.59.81.25 4 14 361762 20080613163354
+83.43.254.215 20 77 771604 20080625111219
+82.151.193.21 8 28 723225 20080613125412
+80.34.234.199 4 11 170026 20080613215921
+195.76.106.154 0 1 147974 
+80.32.44.206 42 228 2152967 20080620183912
+80.224.233.179 57 103 2257162 20080615181151
+80.30.194.9 2 2 81461 20080615180325
+85.58.228.94 12 29 492259 20080614111614
+213.98.243.57 47 240 3569828 20080614004213
+88.3.94.25 21 50 919226 20080625114018
+79.144.142.101 7 21 133935 20080625224208
+85.59.42.60 5 23 375254 20080613081025
+79.155.244.59 5 15 375112 20080627002713
+83.43.129.241 4 14 361762 20080619213343
+88.15.23.0 6 24 396541 20080613205649
+85.54.249.237 8 33 421655 20080625141240
+83.53.144.236 12 71 443663 20080616175457
+84.88.65.1 13 45 2624458 20080630124145
+88.24.28.175 24 108 376732 20080619205737
+88.19.114.163 5 16 365662 20080614131848
+83.247.136.48 56 152 3004142 20080625143257
+81.33.82.71 23 79 678482 20080616224851
+83.63.195.132 4 14 99008 20080627175118
+89.131.14.184 55 198 1701179 20080623194228
+83.45.199.22 154 551 7570121 20080625122628
+88.27.152.226 92 302 2706405 20080620170036
+84.120.156.47 5 15 365294 20080622192558
+81.43.40.88 4 13 360976 20080614165801
+85.50.98.224 99 373 2923229 20080624223445
+80.102.193.58 4 13 360976 20080613205851
+83.230.138.87 109 266 4815779 20080630104121
+79.144.56.18 28 85 959227 20080611232313
+81.32.49.149 4 13 360976 20080613133913
+84.79.36.202 39 322 1787641 20080617193503
+83.45.198.217 0 1 147974 
+88.27.134.124 10 43 544246 20080627212614
+88.7.189.242 4 14 361614 20080616143508
+87.221.52.210 4 14 361614 20080620152008
+81.34.148.25 0 1 0 
+81.33.113.133 4 10 143047 20080616011949
+161.116.5.63 6 24 402212 20080613131954
+83.58.139.198 45 234 1518848 20080611172505
+88.26.8.89 8 29 675798 20080616205320
+81.36.136.201 16 57 638724 20080616095032
+83.58.5.154 0 3 147974 
+213.96.32.22 0 1 147974 
+88.22.157.219 4 10 142899 20080615001616
+213.176.188.77 2 5 82263 20080612105657
+83.36.123.238 47 121 1562992 20080628150749
+87.219.185.127 4 14 101618 20080617191757
+87.101.244.8 1 1 26402 20080627222033
+193.152.160.64 4 14 361614 20080618183436
+83.42.85.141 22 61 228719 20080617204521
+83.59.212.235 139 442 4629006 20080622020039
+85.94.184.247 20 66 640701 20080614191103
+83.45.40.154 20 234 977736 20080613040437
+88.25.161.141 7 33 130079 20080615204617
+85.50.118.220 7 11 134319 20080627201626
+83.46.32.34 6 27 407550 20080614221818
+83.44.255.111 33 97 3004662 20080611193606
+88.18.185.136 4 14 361614 20080613181755
+80.32.131.31 0 3 147974 
+88.3.133.0 6 18 405500 20080626153816
+83.46.216.37 0 1 147974 
+80.35.239.120 4 9 142711 20080628115616
+88.27.129.119 20 80 807136 20080614104740
+85.50.159.75 22 127 820371 20080620213656
+84.77.64.29 16 48 535882 20080627230946
+88.22.158.139 14 79 774633 20080625214850
+212.145.175.234 12 43 866690 20080618142018
+81.184.51.52 20 66 566269 20080615200334
+81.184.81.114 24 70 1863649 20080630115503
+88.16.141.166 184 522 3003384 20080630172402
+88.7.189.138 8 23 425528 20080630144201
+88.18.133.87 17 48 530868 20080628113854
+88.3.90.14 73 155 1633679 20080615162233
+83.56.239.214 137 495 4014180 20080625232940
+88.23.0.73 44 192 2373959 20080622122300
+90.163.24.151 235 854 10133208 20080615133731
+217.126.68.100 4 17 805684 20080613130838
+88.24.206.218 0 1 0 
+88.1.23.153 4 14 361762 20080618094635
+83.37.5.67 4 14 361614 20080621135843
+88.11.134.26 118 503 3704221 20080614153831
+90.163.41.147 49 118 1195843 20080619132237
+83.32.58.108 70 233 3226902 20080630203422
+212.145.38.202 3 5 106623 20080624153031
+83.50.139.137 20 86 634803 20080630234032
+88.3.34.154 22 315 739109 20080615112516
+195.77.28.142 8 28 460763 20080619124424
+88.8.34.26 7 20 417645 20080630204106
+88.19.50.145 12 43 543344 20080620212101
+80.102.135.45 26 82 676102 20080625212422
+87.219.57.112 77 419 2209366 20080613105835
+83.37.201.7 76 255 2730706 20080611172503
+83.45.9.191 25 59 633486 20080622223636
+81.42.168.110 4 14 361614 20080617110652
+79.148.28.249 4 13 360976 20080616093334
+88.16.137.94 25 81 463011 20080629235054
+88.0.146.106 19 69 521607 20080616010804
+212.31.41.235 4 14 361762 20080617105314
+79.153.108.233 4 13 246975 20080617174637
+88.7.117.253 16 57 231069 20080630180622
+81.36.109.169 8 26 507936 20080626143600
+88.8.114.227 7 23 263686 20080617104151
+81.44.90.197 27 90 2649173 20080630214643
+83.52.77.205 30 76 1032911 20080625183600
+91.187.78.231 126 336 5104759 20080615220616
+88.3.146.19 7 21 418469 20080623190808
+79.155.222.65 4 14 361614 20080614173248
+83.53.214.222 113 379 3216767 20080622182808
+217.169.46.98 3 3 92249 20080618163130
+192.36.163.70 1 1 26386 20080618190630
+89.129.145.85 0 1 147974 
+88.23.140.171 82 154 2422221 20080625185816
+83.60.115.8 35 67 1514579 20080630174013
+83.41.179.25 53 132 1874407 20080615200417
+83.49.1.24 56 218 773044 20080616141709
+83.35.235.144 25 32 817064 20080611165802
+83.57.11.59 4 14 361762 20080617120919
+89.129.152.224 9 36 531558 20080613105627
+83.36.187.0 30 98 975182 20080621222728
+79.148.111.207 100 273 2311384 20080630170302
+213.96.34.25 73 522 6472867 20080615023753
+88.8.170.228 16 73 726974 20080630085127
+88.17.29.234 16 81 791047 20080626230342
+80.58.205.99 28 167 1135758 20080630105223
+88.25.130.87 11 33 1351155 20080616181829
+83.56.194.200 156 661 9626243 20080630131017
+88.14.234.86 3 8 86305 20080626082804
+77.210.68.202 25 90 643513 20080625123130
+85.58.90.115 4 14 361762 20080616210235
+89.122.213.8 1 1 13498 20080617180045
+217.126.99.202 19 118 812680 20080625122319
+81.44.151.86 24 63 424437 20080630141413
+87.221.107.2 13 36 478108 20080629111229
+88.14.235.198 102 420 3542384 20080630162736
+88.11.160.91 93 119 2220272 20080613174630
+213.73.35.115 7 25 453884 20080616185629
+85.58.31.253 60 371 1461523 20080625165301
+83.45.212.127 9 28 376292 20080630215846
+80.36.123.233 13 72 731655 20080611102330
+79.144.139.192 0 1 147974 
+88.15.153.184 4 13 360955 20080622030903
+88.8.56.222 23 49 985630 20080628132657
+83.37.78.255 9 29 276810 20080630073505
+201.248.250.64 4 22 250212 20080611205043
+83.42.209.95 30 127 5418287 20080626210025
+87.219.165.85 29 91 1140085 20080628123751
+84.77.76.82 5 13 174074 20080616205801
+88.16.65.22 6 18 405567 20080627155051
+213.96.41.253 5 14 374474 20080617222339
+83.41.180.16 3 11 94887 20080614132019
+88.80.205.219 4 14 361762 20080613182251
+80.58.205.35 78 246 2042665 20080625135638
+212.118.50.207 1 1 26402 20080619183214
+80.174.246.186 33 51 861707 20080630074922
+80.37.183.39 88 171 2954710 20080626204625
+88.19.203.112 42 121 1089814 20080624164507
+158.109.195.63 14 51 600010 20080612123417
+79.144.83.46 68 214 12048083 20080629235103
+88.9.86.172 9 51 235475 20080626143957
+87.221.123.41 7 16 453246 20080620110353
+88.1.143.179 14 48 233691 20080616153513
+85.50.102.46 7 25 453884 20080617221614
+88.19.41.93 32 103 1434803 20080622103354
+87.219.56.145 6 31 188254 20080625205246
+89.129.57.231 12 86 599881 20080621191819
+83.52.77.115 34 188 1467880 20080619234416
+88.1.143.108 5 20 375112 20080613202145
+83.42.57.194 4 14 361762 20080616121602
+87.111.148.146 69 270 2136462 20080629211043
+88.7.208.17 4 13 99001 20080626231229
+87.219.217.171 4 14 361762 20080625163106
+77.210.142.153 27 76 354615 20080619113312
+89.129.189.248 11 41 537182 20080615204857
+79.154.70.36 13 49 232921 20080623180251
+89.129.65.40 8 45 570946 20080612230223
+80.25.107.89 4 13 360976 20080614154951
+88.19.202.163 16 39 372659 20080630004912
+83.58.142.126 4 14 99001 20080622202757
+81.36.189.48 26 101 1550299 20080630230908
+83.247.136.63 4 13 359191 20080617151054
+89.129.111.53 4 13 360976 20080630162713
+88.14.156.98 3 11 92270 20080617143701
+80.102.244.4 24 51 244883 20080627134444
+88.17.38.81 20 71 694099 20080614164526
+88.19.206.228 120 319 4196487 20080629212918
+88.6.92.171 25 73 805244 20080630234119
+83.57.141.43 0 1 0 
+83.42.126.246 8 30 183697 20080615112059
+83.43.136.226 31 118 1635743 20080618200535
+85.58.13.221 16 47 369389 20080622221751
+85.58.9.38 11 47 235577 20080619144331
+81.36.250.232 35 145 1115487 20080627094930
+77.210.35.126 12 34 247537 20080624104800
+79.153.211.0 4 14 361762 20080616114045
+88.17.48.238 18 128 1023386 20080616204630
+88.11.111.187 12 24 563458 20080613174806
+81.36.251.83 13 43 308135 20080620205658
+213.96.3.250 79 249 3650336 20080625104522
+90.163.31.47 61 165 1500010 20080614093747
+88.14.94.250 6 20 434701 20080622171651
+83.52.75.123 19 90 762982 20080616173031
+88.19.190.231 7 29 155024 20080615185150
+85.58.85.149 12 39 508002 20080615103759
+87.219.221.219 7 28 430845 20080616205030
+80.31.246.173 4 14 99001 20080629204840
+81.39.14.135 6 18 137580 20080613163612
+88.17.174.20 20 64 999628 20080627074448
+88.9.114.83 25 104 768235 20080612192017
+88.6.93.179 9 35 452472 20080616085053
+85.58.248.174 170 565 15795709 20080630200105
+83.41.75.111 219 393 13222880 20080619193517
+83.41.179.195 110 399 5686786 20080626133718
+85.58.241.77 202 485 8007018 20080612073100
+85.58.62.56 1 2 161472 20080622212404
+88.12.185.245 12 37 365486 20080611065456
+89.129.140.68 52 157 2076855 20080616075300
+88.8.59.168 68 228 2077437 20080623005500
+83.36.120.248 4 14 361762 20080616201411
+195.44.193.66 22 100 607683 20080616112320
+88.6.197.223 4 14 361762 20080614111046
+83.58.154.182 18 115 918906 20080612172230
+88.25.67.174 68 189 1545015 20080617143641
+217.124.94.87 9 32 676692 20080616194810
+88.14.82.59 205 779 8618031 20080625194526
+88.25.67.64 5 16 365662 20080613174245
+81.44.36.220 4 13 360955 20080616202857
+83.57.131.59 4 14 361762 20080630185658
+79.144.182.184 46 198 3660157 20080629155032
+217.126.125.189 4 14 361762 20080616153250
+80.36.13.83 0 1 147974 
+82.151.205.129 20 62 560489 20080611111240
+88.27.18.55 4 13 360955 20080620143909
+79.155.111.13 4 14 99009 20080626205650
+89.129.138.235 19 55 633630 20080623091101
+85.58.212.251 106 336 4371744 20080630222129
+88.27.152.197 42 190 1606511 20080613092924
+89.6.23.158 4 14 361614 20080616153213
+83.58.158.180 9 37 477083 20080617134316
+81.184.47.165 4 14 361614 20080616144950
+88.19.201.197 9 35 452474 20080613075926
+88.25.167.244 4 14 361762 20080620210758
+83.32.134.181 145 372 3130801 20080617161115
+213.176.184.201 25 69 2048404 20080613111055
+88.11.106.125 24 124 1130220 20080611164519
+79.154.92.29 40 122 1532007 20080613143700
+87.223.210.60 18 70 342717 20080626190832
+82.151.203.33 0 1 1754 
+80.102.244.191 39 189 1451284 20080616095421
+83.50.189.156 29 106 1235681 20080619172603
+88.23.215.81 15 111 405128 20080611142316
+83.54.123.118 15 20 216659 20080627164720
+83.43.230.115 17 56 722671 20080622133700
+62.57.33.127 316 1093 9309900 20080630213444
+88.27.38.3 0 1 147974 
+92.48.106.160 1 1 26402 20080611182412
+88.19.200.141 184 246 15720356 20080630232341
+88.14.246.89 3 8 92277 20080630224614
+62.43.106.176 38 118 1266689 20080619174440
+88.9.113.39 23 40 7716608 20080628120910
+83.34.151.59 40 150 1144634 20080618191455
+82.151.192.177 30 74 608635 20080620122152
+195.235.199.101 12 42 1084842 20080617090923
+88.31.100.199 4 14 361762 20080623000816
+77.210.145.4 11 29 154367 20080618111030
+88.19.116.11 85 180 2264178 20080627154535
+62.83.25.61 41 151 1552334 20080623191547
+83.46.156.54 28 74 699951 20080625191922
+87.219.201.141 44 178 1524732 20080611163217
+83.33.217.65 25 78 462328 20080617150303
+89.129.133.4 21 67 1077769 20080627075623
+80.30.210.174 37 129 1374703 20080615171926
+88.15.77.127 19 42 129990 20080614155836
+79.150.115.239 0 4 6164 
+88.27.131.19 4 13 360955 20080616121742
+217.125.219.173 6 32 388758 20080613225053
+90.163.202.251 4 14 361762 20080623175645
+80.30.125.120 4 14 361762 20080627131606
+80.102.225.200 4 14 361614 20080626101422
+89.131.140.28 39 60 487117 20080621010826
+81.44.28.253 9 27 735450 20080620110405
+83.34.46.176 99 382 13310250 20080622115648
+198.36.87.81 0 1 147974 
+88.1.139.243 2 18 26996 20080616200456
+83.61.224.244 12 49 463660 20080616192716
+88.24.143.4 8 28 460615 20080614145645
+212.49.191.202 4 14 361762 20080616115317
+83.53.149.254 11 33 790857 20080614214907
+80.102.244.221 34 134 478875 20080612192118
+83.60.33.112 23 74 694415 20080628120936
+77.225.168.119 27 82 620660 20080614123610
+80.37.93.217 0 3 443922 
+88.9.146.143 4 14 361762 20080615230253
+85.60.46.217 15 45 477237 20080628193018
+88.14.93.178 5 26 393904 20080630175002
+88.19.186.86 11 40 219399 20080629220110
+83.57.184.48 8 34 422252 20080630190519
+88.15.79.3 13 103 529430 20080612132849
+83.45.214.224 10 31 207551 20080628110108
+79.147.139.74 4 22 250360 20080611183709
+90.163.36.160 51 108 1634021 20080626231542
+80.174.251.123 70 230 1816045 20080616204412
+89.6.146.22 30 63 1025791 20080616215541
+77.210.148.37 4 14 361614 20080614234018
+80.39.105.224 196 641 5819480 20080627155636
+88.2.200.54 8 71 570384 20080613153049
+88.3.221.99 5 15 198491 20080616142433
+87.217.225.213 4 14 361762 20080620142427
+85.52.226.38 4 13 360955 20080614105507
+83.42.218.109 12 42 559616 20080630222839
+88.18.182.223 32 139 1124022 20080619223024
+62.83.30.22 49 146 1595252 20080628120916
+83.42.126.248 100 475 4732085 20080624101757
+83.43.10.149 39 119 1307057 20080624211112
+77.210.131.17 7 28 430697 20080628123418
+83.40.163.21 4 14 174759 20080626203854
+88.14.87.90 24 47 327697 20080630164529
+81.44.58.178 9 23 460693 20080619123301
+83.63.143.70 213 890 8245670 20080625192208
+83.57.9.174 216 584 9563510 20080612000952
+80.58.205.44 139 495 6368715 20080627175414
+82.151.216.53 10 48 377621 20080612110132
+83.53.18.41 17 64 378629 20080611174505
+89.129.187.104 8 63 564264 20080617232748
+79.145.23.72 101 383 4421120 20080616180335
+83.33.3.158 18 36 846259 20080623190253
+62.57.103.216 2 9 78772 20080625081533
+88.19.16.171 24 78 789375 20080625164745
+83.230.179.30 20 91 1259610 20080611214238
+83.44.143.28 11 33 478447 20080614103154
+87.219.119.60 7 25 454032 20080617215520
+79.147.55.107 0 1 147974 
+88.3.156.140 11 137 677961 20080625231706
+83.45.192.181 4 14 361614 20080614135207
+77.210.67.230 18 92 788645 20080617180926
+193.152.226.42 4 22 250212 20080612075548
+88.6.92.135 8 20 305872 20080623212320
+81.37.25.170 4 13 360976 20080616142457
+87.223.206.12 4 14 361762 20080616152221
+88.19.78.47 4 13 360976 20080623135026
+83.40.155.198 10 11 181508 20080630122621
+80.224.215.26 18 91 912544 20080616174028
+80.31.206.77 70 85 2292069 20080611072342
+81.38.210.143 4 13 360976 20080614214417
+88.1.161.33 15 65 472737 20080618122457
+89.131.12.204 32 116 1012751 20080623091451
+83.35.95.233 11 43 750617 20080616184721
+79.154.164.120 8 34 542066 20080619193125
+62.97.100.210 4 14 361614 20080613105953
+80.25.173.131 0 2 147974 
+88.15.51.162 15 34 400971 20080630192525
+83.33.188.173 4 14 361762 20080615131755
+83.46.250.55 197 991 7103547 20080617190719
+90.163.35.99 169 385 31883336 20080630234002
+90.163.201.236 4 13 360955 20080623101205
+83.49.154.93 11 46 634938 20080619163559
+88.17.168.186 4 14 361614 20080616102417
+91.121.207.27 1 1 26402 20080625065246
+89.129.156.83 18 74 600871 20080612080759
+80.64.33.4 0 13 0 
+83.45.54.126 39 108 1264617 20080618143411
+88.14.92.96 26 63 1620159 20080626100102
+151.55.61.129 4 26 251810 20080612162531
+87.223.220.251 23 59 561369 20080630143719
+217.125.161.20 612 1324 24299713 20080626155029
+83.38.120.201 32 62 968200 20080622182912
+88.9.139.71 1 3 12678 20080616210741
+90.163.19.231 0 3 443922 
+212.145.194.135 419 1614 13992714 20080627124329
+83.36.234.37 5 18 125403 20080624202157
+83.53.209.99 4 14 361762 20080624214341
+77.226.3.152 66 176 1022632 20080615114536
+83.35.227.239 8 28 723524 20080626122224
+82.151.216.33 4 14 361614 20080618161954
+158.109.197.38 4 14 361614 20080627123353
+88.9.82.180 89 361 6225135 20080630224546
+87.219.200.13 37 112 1571400 20080627182142
+62.57.171.240 6 24 377036 20080630003514
+80.224.233.21 32 70 1210292 20080612212129
+81.38.209.32 0 1 1389 
+83.45.11.191 55 122 1225288 20080620232014
+83.56.176.47 6 16 189989 20080611160544
+88.7.119.100 53 248 6183644 20080611130934
+88.25.62.19 3 11 92278 20080618161624
+91.187.71.242 12 43 497943 20080613093258
+83.58.31.18 56 158 1465186 20080616191709
+88.3.68.8 4 14 361762 20080624185755
+83.41.68.197 63 204 4220251 20080616194531
+79.146.97.170 26 81 817487 20080615141448
+83.38.229.112 31 35 1742164 20080628103349
+193.153.48.202 23 59 589565 20080624203016
+83.60.67.190 5 23 375260 20080619213315
+81.44.91.100 8 27 246296 20080619144551
+88.24.2.206 4 14 361762 20080614144653
+83.49.152.10 8 28 723524 20080628182534
+79.144.11.95 4 14 361762 20080630152020
+85.53.86.50 12 52 1799201 20080630191120
+81.44.229.81 76 237 1614917 20080623161624
+88.14.78.54 70 184 2896477 20080616162526
+88.19.55.220 66 164 3953093 20080622210710
+77.210.122.35 6 18 251602 20080614122907
+88.17.163.180 14 51 721949 20080613165421
+83.38.114.102 25 99 1828838 20080627005021
+81.43.48.109 4 13 358205 20080622104449
+83.37.36.16 4 14 361614 20080615215425
+83.43.197.55 7 25 454032 20080617004113
+213.176.189.41 23 60 652577 20080613104444
+79.153.231.153 4 13 360955 20080615193658
+87.219.174.155 16 43 362117 20080614005236
+213.96.18.57 4 14 361614 20080613145126
+83.53.24.209 49 271 1180198 20080613211114
+88.15.151.216 49 266 1567510 20080612221258
+85.50.35.65 14 30 474807 20080613190539
+80.102.114.223 308 518 16406218 20080630181706
+212.49.191.204 12 44 510723 20080626114530
+83.55.82.116 0 1 147974 
+79.145.152.30 0 1 147974 
+213.98.171.105 24 65 818373 20080626174128
+80.38.149.219 28 115 6141702 20080618230743
+80.39.142.132 4 14 361614 20080616161345
+89.122.29.122 1 1 13498 20080613162018
+89.129.167.57 77 251 3506883 20080627195049
+83.42.4.132 14 49 339442 20080613201011
+79.146.59.252 4 14 361762 20080614185132
+END_VISITOR
+
+# Date - Pages - Hits - Bandwidth - Visits
+BEGIN_DAY 20
+20080611 8377 29800 335666477 243
+20080612 7242 25981 384998159 195
+20080613 9766 27411 375541615 396
+20080614 4550 15950 234505588 266
+20080615 6262 21104 286484253 280
+20080616 8436 29550 443916759 382
+20080617 6716 21673 338950712 287
+20080618 5266 17891 287935578 228
+20080619 5409 17280 223197078 215
+20080620 5077 15614 228451208 212
+20080621 2818 8086 134629986 101
+20080622 3478 10470 174167722 130
+20080623 3993 11067 228626578 144
+20080624 3835 12196 184844646 143
+20080625 7696 26047 402430016 226
+20080626 5105 15081 262491594 177
+20080627 5594 16470 296091233 164
+20080628 2439 7743 132804141 108
+20080629 2896 9090 157196384 113
+20080630 7841 23957 406463615 225
+END_DAY
+
+# Session range - Number of visits
+BEGIN_SESSION 7
+1h+ 334
+5mn-15mn 642
+0s-30s 1456
+30s-2mn 501
+2mn-5mn 509
+15mn-30mn 397
+30mn-1h 396
+END_SESSION
+
+# URL - Pages - Bandwidth - Entry - Exit
+# The 10 first Pages must be first (order not required for others)
+BEGIN_SIDER 328
+/calendar/overlib.cfg.php 11777 2744041 3 449
+/theme/standard/styles.php 10998 747340115 113 97
+/theme/formal_white/styles.php 10884 117642605 42 365
+/mod/forum/view.php 10008 464728762 24 328
+/ 7034 104071232 3465 784
+/course/view.php 6937 224060283 17 11
+/mod/forum/discuss.php 5507 164423399 6 106
+/lib/javascript-mod.php 5158 178398 7 1050
+/mod/forum/post.php 3446 70807357 27 17
+/my/ 3173 59546066 7 10
+/file.php/62/moddata/assignment/43/1507/curset.doc 2 40960 0 1
+/file.php/63/QPA_Queestionari_de_Personalitat_per_Adolescents_.pdf 63 247129512 0 6
+/mod/quiz/attempt.php 1571 33322127 4 51
+/course/mod.php 21 336904 0 0
+/file.php/47/moddata/assignment/46/920/responses/garit_sanchez_tdah.pdf 1 102463 0 0
+/mod/questionnaire/view.php 7 177389 0 0
+/file.php/27/Modul1.pdf 1 189718 0 0
+/webmail/src/search.php 15 1840137 0 0
+/grade/index.php 25 503945 0 0
+/file.php/65/Modul_4_intervencio_escolar.pdf 80 15704960 0 2
+/file.php/50/Modul1.pdf 1 189718 0 0
+/file.php/50/moddata/assignment/53/828/responses/serra_padrisa_edem.pdf 2 207496 0 1
+/file.php/27/Modul3.pdf 1 261021 0 0
+/file.php/63/evolucio_dibuix_infantil.pdf 90 2562120 0 7
+/lib/editor/htmlarea/coursefiles.php 24 923169 0 0
+/file.php/54/Modul_1_historia_conceptes.pdf 3 239106 0 0
+/file.php/50/moddata/assignment/53/1131/responses/mateo_diez_edem.pdf 2 203022 0 1
+/cgi/webmail.cgi/topframe 1 551 0 0
+/file.php/54/moddata/assignment/52/1110/responses/rodriguez_montolio_tdah.pdf 1 103917 0 0
+/admin/roles/assign.php 1015 19373479 0 4
+/cgi/webmail.cgi/maillist 6 112008 0 0
+/file.php/44/moddata/assignment/49/196/responses/soy_rey_htp.pdf 1 118198 0 1
+/file.php/62/moddata/assignment/43/1233/He_apr_s_.doc 1 19968 0 0
+/webmail/src/compose.php 2 25743 0 0
+/dbadmin/main.php 1 5644 0 0
+/file.php/62/moddata/assignment/43/1195/Frases.doc 2 50176 0 0
+/calendar/export.php 19 314972 0 1
+/mod/choice/view.php 10 187413 0 0
+/file.php/39/moddata/assignment/48/552/responses/plana_soles_htp.pdf 1 119325 0 1
+/course/loginas.php 14 246988 0 0
+/file.php/62/moddata/assignment/43/1234/modul_4.doc 1 24576 0 0
+/file.php/51/moddata/assignment/51/1208/responses/albalate_safont_htp.pdf 2 230242 0 0
+/grade/exceptions.php 1 17651 0 0
+/mod/glossary/index.php 1 18581 0 0
+/file.php/62/moddata/assignment/43/1189/Alexandra_martinl.doc 1 20992 0 0
+/lib/editor/htmlarea/popups/dlg_ins_smile.php 80 457976 2 0
+/file.php/50/moddata/assignment/53/1159/responses/francisca_lopez_sillero_edem.pdf 2 198168 0 1
+/dbadmin/index.php 1 2265 0 0
+/mod/quiz/review.php 497 18481703 0 13
+/file.php/50/moddata/assignment/53/1139/responses/barreiros_sarri_edem.pdf 5 519550 0 1
+/mod/survey/view.php 5 121448 0 1
+/file.php/63/Modul4.pdf 57 4768050 0 3
+/user/index.php 955 37853301 1 31
+/file.php/42/moddata/assignment/42/833/responses/sara_planas_tdah.pdf 2 521162 0 1
+/calendar/event.php 26 371170 0 0
+/lib/editor/htmlarea/lang/en.php 1791 4725363 0 76
+/webmail/src/webmail.php 2 1461 0 0
+/file.php/54/moddata/assignment/52/1065/responses/huguet_arenas_tdah.pdf 2 205052 0 0
+/file.php/51/moddata/assignment/51/1174/responses/roldan_estrada_htp.pdf 1 115139 0 0
+/file.php/66/Instruccions2.pps 8 10833920 0 0
+/file.php/64/M3.pdf 58 4319260 0 4
+/user/messageselect.php 15 122208 0 1
+/file.php/64/moddata/forum/683/11208/conflicte.doc 9 230400 0 0
+/mod/survey/save.php 1 6058 0 0
+/file.php/54/moddata/assignment/52/1122/responses/gonzalez_castellon_tdah.pdf 2 205388 0 2
+/file.php/64/El_arte_de_la_mediacion.pdf 139 10441541 0 3
+/file.php/27/Modul2.pdf 1 151540 0 0
+/file.php/50/moddata/assignment/53/1133/responses/hernandez_gascon_edem_maig.pdf 1 101494 0 1
+/file.php/53/Convivencia_i_mediacio_escolar_EDU.pps 1 200192 0 0
+/course/import.php 4 58776 0 0
+/file.php/62/Modul1.pdf 112 21248416 0 13
+/file.php/27/test_d_intel.ligencia_emocional_10_anys.pdf 1 25922 0 0
+/file.php/64/moddata/forum/683/12380/conflicte.doc 1 28160 0 0
+/file.php/50/moddata/assignment/53/1178/responses/bo_jane_edem.pdf 1 101485 0 0
+/file.php/42/moddata/assignment/42/841/responses/elizabeth_rodriguez_tdah.pdf 3 326022 0 0
+/lib/form/editorhelp.php 9 33930 0 0
+/file.php/32/moddata/assignment/12/364/Valoracio_del_curs.doc 1 27648 0 0
+/file.php/62/Modul2.pdf 168 25458720 0 11
+/file.php/53/M4.pdf 23 2304692 0 5
+/file.php/65/Annexos_M4.pdf 59 5666006 0 1
+/mod/chat/gui_header_js/jsupdate.php 3040 5059363 0 2
+/course/enrol.php 355 1709715 2 22
+/file.php/65/Modul_2_deteccio_diagnostic_tractament.pdf 175 54646200 0 12
+/mod/survey/report.php 4 94716 0 0
+/file.php/62/Modul4.pdf 84 41558748 0 8
+/mod/survey/download.php 1 4608 0 0
+/file.php/51/moddata/assignment/51/1210/responses/sais_bohe_htp.pdf 1 115093 0 1
+/file.php/64/M4.pdf 26 2605304 0 2
+/admin/auth.php 1 31544 0 0
+/file.php/50/moddata/assignment/53/1141/responses/burgos_garcia_edem_.pdf 2 207830 0 0
+/my/index.php 1784 32428070 6 10
+/file.php/51/moddata/assignment/51/1143/responses/perez_sanchez_htp.pdf 1 115139 0 1
+/mod/forum/search.php 31 1001583 0 1
+/file.php/54/moddata/assignment/52/1128/responses/martinez_bosch_tdah.pdf 2 205396 0 0
+/mod/quiz/edit.php 4 44652 0 0
+/file.php/43/moddata/assignment/45/833/responses/planas_gibart_edem.pdf 2 195294 0 0
+/course/report/log/index.php 1 109652 0 0
+/file.php/64/Modul1m.pdf 106 12596722 0 5
+/file.php/46/moddata/assignment/47/773/responses/vila_collado_mediacio.pdf 3 355659 0 0
+/file.php/62/QPA_Queestionari_de_Personalitat_per_Adolescents_.pdf 63 272337528 0 4
+/file.php/54/moddata/assignment/52/1140/responses/justicia_martienz_tdah.pdf 5 507510 0 0
+/mod/chat/gui_header_js/index.php 10 12290 0 0
+/mod/chat/report.php 2 32641 0 0
+/message/user.php 329 1362988 0 0
+/user/edit.php 1042 47833192 4 44
+/file.php/64/moddata/forum/683/11014/DESCRIPCI_DEL_CONFLICTE.doc 7 157696 0 0
+/course/modedit.php 42 1636957 0 0
+/mod/resource/view.php 2754 20086908 12 62
+/file.php/47/Modul_1_historia_conceptes.pdf 2 159404 0 0
+/login/ 12 91206 8 0
+/mod/forum/index.php 1076 35729920 3 13
+/file.php/46/moddata/assignment/47/711/responses/villatoro_pardo_mediacio.pdf 1 119797 0 0
+/file.php/50/moddata/assignment/33/1091/avaluaci_m_dul_4_Eva_Gilabert_Rofes.doc 1 32256 0 0
+/mod/resource/index.php 12 353116 0 0
+http://prisma.cat/theme/formal_white/styles.php 2 21618 0 0
+/file.php/14/Modul3_general.pdf 1 135378 0 0
+/file.php/53/Mediadores_en_los_conflictos_cotidianos.pdf 10 754340 0 1
+/file.php/64/moddata/forum/683/10984/DESCRIPCI_DEL_CONFLICTE_ex.doc 12 251904 0 0
+/file.php/50/moddata/assignment/53/839/responses/salmeron_salas_edem.pdf 3 296613 0 0
+http://prisma.cat/theme/standard/styles.php 2 135926 1 0
+/file.php/50/moddata/assignment/53/1091/responses/gilabert_rofes_edem.pdf 1 103917 0 0
+/file.php/63/interrogatori_anna.pdf 2 61548 0 0
+/file.php/51/moddata/assignment/51/1131/responses/mateo_diez_htp.pdf 2 230260 0 0
+/admin/filters.php 4 112320 0 0
+/dbadmin/tbl_change.php 11 55296 0 0
+/files/index.php 97 2601708 0 0
+/file.php/46/moddata/assignment/47/174/responses/rodriguez_vazquez_mediacio.pdf 2 229832 0 1
+/file.php/53/Modul1m.pdf 1 118837 0 0
+/file.php/51/moddata/assignment/51/1135/responses/jove_gusi_htp.pdf 1 114926 0 1
+/file.php/63/arbre_anna.pdf 92 2127132 0 5
+/dbadmin/sql.php 9 52635 0 0
+/mod/chat/gui_header_js/chatmsg.php 3 564 0 0
+/file.php/62/moddata/assignment/43/1249/He_apr_s.doc 3 61440 0 0
+/mod/forum/subscribe.php 120 387497 1 0
+/file.php/27/Modul4.pdf 1 494747 0 0
+/file.php/53/M3.pdf 15 1117050 0 0
+/message/index.php 540 5078470 0 15
+/mod/quiz/report.php 27 1239928 0 0
+/file.php/62/moddata/forum/655/10590/Presentaci_.doc 2 44032 0 0
+/course/editsection.php 18 259879 2 0
+/file.php/64/moddata/forum/683/10831/conflicte.doc 11 236544 0 0
+/file.php/64/M2.pdf 117 14811147 0 7
+/file.php/50/moddata/assignment/53/1095/responses/junca_mir_edem.pdf 1 102524 0 0
+/file.php/63/moddata/forum/668/11304/Doc9.doc 1 615424 0 0
+/file.php/54/Annexos_M4.pdf 2 192068 0 0
+/file.php/62/moddata/assignment/43/1397/Avaluaci_m_dul_4.doc 1 26624 0 0
+/file.php/67/Instruccions1_HTP_I_WISC.pps 21 25127424 0 2
+/file.php/65/Modul_3_dificultats_aprenentatge.pdf 122 9831858 0 10
+/lib/editor/htmlarea/popups/dlg_ins_char.php 2 11750 0 0
+/lib/editor/htmlarea/htmlarea.php 1452 147362841 0 2
+/file.php/27/QPA_Queestionari_de_Personalitat_per_Adolescents_.pdf 1 5117082 0 0
+/lib/editor/htmlarea/popups/select_color.php 21 597828 0 0
+/user/view.php 1839 32789418 5 50
+/file.php/50/moddata/assignment/53/1089/responses/yesares_dominguez_edem.pdf 1 103915 0 0
+/lib/editor/htmlarea/popups/link_std.php 2 10499 0 0
+/message/messages.php 324 105624 0 0
+/file.php/64/Mediacio2.ppt 30 9707520 0 2
+/course/unenrol.php 11 63426 0 0
+/cgi/webmail.cgi/leftframe 1 2378 0 0
+/dbadmin/db_structure.php 6 118474 0 0
+/file.php/39/MODUL1.pdf 2 692960 0 0
+/file.php/54/moddata/assignment/52/1173/responses/matarin_mariano_tdah.pdf 2 207844 0 0
+/dbadmin/tbl_replace.php 10 79901 0 0
+/file.php/54/moddata/assignment/52/1084/responses/comas_alegri_tdah.pdf 2 207794 0 0
+/file.php/54/moddata/assignment/52/1106/responses/rincon_figuerola_tdah.pdf 1 102732 0 0
+/file.php/54/moddata/assignment/52/1174/responses/roldan_estrada_tdah.pdf 1 103910 0 1
+/file.php/64/moddata/forum/683/10742/El_meu_conflicte_s_.doc 13 292864 0 0
+/admin/settings.php 23 803192 0 0
+/admin/stickyblocks.php 1 23977 0 0
+/file.php/42/moddata/assignment/42/773/responses/sonia_vila_tdah.pdf 9 988866 1 3
+/dbadmin/navigation.php 3 22076 0 0
+/message/send.php 423 526475 0 15
+/file.php/64/moddata/forum/683/12249/Conflicte.doc 3 64512 0 0
+/mod/chat/empty.php 11 2145 0 0
+/file.php/41/Modul1.pdf 2 379436 0 1
+/file.php/50/moddata/assignment/53/238/responses/codina_molero_edem.pdf 1 97829 0 1
+/file.php/63/interrogatori_anna_persona.pdf 49 1109703 0 0
+/webmail/src/right_main.php 19 292914 0 0
+/file.php/53/M2.pdf 2 253182 0 0
+/file.php/46/moddata/assignment/47/732/responses/oliveras_sala_mediacio.pdf 2 241998 0 0
+/file.php/63/Instruccions1_HTP_I_WISC.pps 21 25127424 0 2
+/file.php/54/moddata/assignment/52/784/responses/garcia_rasche_tdah.pdf 1 102723 0 0
+/course/user.php 601 15739563 0 24
+/file.php/62/evolucio_dibuix_infantil.pdf 9 256212 0 1
+/mod/assignment/upload.php 18 356084 0 0
+/file.php/54/moddata/assignment/52/1092/responses/avila_marine_tdah.pdf 1 103750 0 0
+/dbadmin/phpmyadmin.css.php 3 45268 0 0
+/file.php/64/Mediadores_en_los_conflictos_cotidianos.pdf 51 3847134 0 1
+/file.php/65/Modul_1_historia_conceptes.pdf 124 9883048 0 4
+/file.php/69/Instruccions2.pps 12 16250880 0 1
+/file.php/62/moddata/assignment/43/1208/AVALUACI_M_DUL_4.doc 2 51200 0 0
+/file.php/50/moddata/assignment/53/111/responses/pascual_cardona_edem.pdf 1 99060 0 0
+/mod/forum/user.php 306 3481921 0 13
+/webmail/src/left_main.php 5 11873 0 0
+/calendar/export_execute.php 18 16247 0 1
+/file.php/46/moddata/assignment/47/911/responses/guerrero_casamian_mediacio.pdf 3 337542 0 1
+/webmail/src/login.php 1 2045 0 0
+/mod/assignment/submissions.php 190 2325123 0 0
+/admin/user.php 1152 53814900 27 38
+/mod/questionnaire/report.php 2 19924 0 0
+/file.php/50/moddata/assignment/33/1159/curs.doc 1 22016 0 0
+/file.php/44/moddata/assignment/49/945/responses/godo_freixes_htp.pdf 5 569440 0 0
+/file.php/62/test_d_intel.ligencia_emocional_10_anys.pdf 76 1970072 0 1
+/file.php/64/Convivencia_i_mediacio_escolar_EDU.pps 88 17616896 0 2
+/course/category.php 521 10570503 5 28
+/file.php/51/moddata/assignment/51/1175/responses/sicilia_garcia_htp.pdf 3 341718 0 1
+/pix/i/one 1 173 0 0
+/login/index.php 2219 16711948 270 66
+/file.php/65/Instruccions2.pps 11 14896640 0 1
+/file.php/41/moddata/assignment/41/791/responses/francina_brull_edem.pdf 1 107381 0 0
+/webmail/src/read_body.php 9 69423 0 0
+/file.php/50/moddata/assignment/53/1194/responses/marco_matute_edem.pdf 1 103897 0 1
+/file.php/53/El_arte_de_la_mediacion.pdf 6 450714 0 1
+/file.php/46/Mediacio2.ppt 1 323584 0 1
+/file.php/53/Instruccions2.pps 1 1354240 0 0
+/admin/modules.php 9 307376 0 0
+/mod/questionnaire/print.php 1 5209 0 0
+/file.php/54/Modul_4_intervencio_escolar.pdf 3 588936 0 1
+/cgi/webmail.cgi/ 3 2091 0 0
+/file.php/64/Instruccions2.pps 26 35210240 0 3
+/file.php/64/moddata/forum/683/10992/descripcio_conflicte.doc 11 242176 0 0
+/calendar/view.php 269 5242542 0 0
+/message/refresh.php 1639 2384933 1 19
+/mod/questionnaire/manage_survey.php 7 83677 0 0
+/message/history.php 29 162630 0 0
+/file.php/62/queestionari_educacio_infantil.pdf 73 8354704 0 2
+/file.php/53/Mediacio2.ppt 2 647168 0 0
+/file.php/54/moddata/assignment/52/1123/responses/domenech_martienz_tdah.pdf 1 101498 0 0
+/mod/quiz/view.php 1776 39360198 10 45
+/course/index.php 255 9450365 3 7
+/admin/search.php 1 21997 0 0
+/file.php/39/moddata/assignment/48/888/responses/escola_mir_htp.pdf 1 118300 0 0
+/file.php/41/moddata/assignment/41/773/responses/sonia_vila_edem.pdf 7 775467 0 0
+/lib/editor/htmlarea/popups/insert_image.php 23 277886 0 0
+/file.php/51/moddata/assignment/51/1145/responses/perez_tirado_htp.pdf 2 230216 0 0
+/file.php/64/moddata/forum/683/11639/EL_MEU_CONFLICTE.doc 5 128000 0 0
+/file.php/48/WModul2_Informacio.pdf 6 462552 0 0
+/course/search.php 34 223669 0 2
+/message/discussion.php 327 349544 0 0
+/file.php/64/moddata/forum/683/11083/Conflicte_personal.doc 9 225792 0 0
+/redirect/baixa.htm 2 3812 0 0
+/file.php/64/moddata/forum/683/11066/conflicte.docx 7 74529 0 1
+/file.php/31/Modul_2_deteccio_diagnostic_tractament.pdf 2 624528 0 0
+/file.php/64/La_mediacion.pdf 103 19544044 0 4
+/file.php/51/moddata/assignment/51/926/responses/cegarra_zamora_htp.pdf 2 232350 0 1
+http://prisma.cat/mod/forum/view.php 1 58611 0 1
+/help.php 210 1609035 25 5
+/file.php/50/moddata/assignment/53/1151/responses/rovira_reventos_edem.pdf 3 303954 0 0
+http://prisma.cat/my/index.php 1 0 0 0
+/_vti_inf.html 9 15786 0 0
+/admin/index.php 21 457078 0 0
+/file.php/51/moddata/assignment/51/1178/responses/bo_jane_htp.pdf 2 220482 0 0
+/file.php/64/moddata/forum/683/11653/conflicte.doc 5 128000 1 0
+/lib/mp3player/mp3player.swf 51 135516 0 0
+/mod/chat/gui_header_js/chatinput.php 10 47860 0 0
+/file.php/50/moddata/assignment/53/1175/responses/sicilia_garcia_edem.pdf 3 308106 0 0
+/file.php/54/moddata/assignment/52/1208/responses/albalate_safont_tdah.pdf 1 101221 0 0
+/file.php/62/pingu_cec.wmv 52 52710736 0 3
+/admin/maintenance.php 7 123210 0 0
+/mod/assignment/view.php 257 6020521 0 9
+/file.php/50/moddata/assignment/53/1108/responses/diaz_sanchez_edem.pdf 1 102713 0 1
+/backup/backup.php 19 352416 0 0
+/user/editadvanced.php 59 3680259 0 0
+/file.php/44/moddata/assignment/49/670/responses/marin_pujola_htp.pdf 1 120686 0 1
+/lib/editor/htmlarea/popups/fullscreen.php 5 29680 0 0
+/file.php/53/La_mediacion.pdf 4 758992 0 0
+/question/question2.php 2 53646 0 0
+/lib/editor/htmlarea/popups/insert_table.php 2 9692 0 0
+/login/change_password.php 51 490907 0 0
+/login/confirm.php 171 642245 40 3
+/file.php/54/moddata/assignment/52/1071/responses/pintor_miro_tdah.pdf 2 207838 0 0
+/file.php/63/Modul3.pdf 69 9351501 0 2
+/course/report/log/graph.php 91 589217 0 3
+/course/scales.php 1 7503 0 0
+/file.php/42/moddata/assignment/42/751/responses/veronica_arias_tdah.pdf 4 410372 0 1
+http://prisma.cat/login/index.php 1 7068 0 0
+/mod/choice/report.php 2 55318 0 0
+/webmail/src/options.php 1 6412 0 0
+/file.php/54/moddata/assignment/52/1204/responses/rico_corral_tdah.pdf 1 102698 0 0
+/file.php/54/moddata/assignment/52/1096/responses/franco_machon_tdah.pdf 1 102714 0 0
+/admin/blocks.php 9 325418 0 0
+/lib/editor/htmlarea/popups/preview.php 23 7862 0 0
+/calendar/preferences.php 4 61833 0 0
+/file.php/63/htpinter.pdf 111 2443332 0 3
+/dbadmin/db_search.php 14 132320 0 0
+/file.php/44/moddata/assignment/49/578/responses/garcia_agullo_htp.pdf 1 123157 0 0
+/cgi/webmail.cgi/mailread 3 8745 0 0
+/backup/restore.php 8 167043 0 0
+/admin/cron.php 1 7609168 0 0
+/course/ 130 3992285 1 9
+/dbadmin/tbl_select.php 1 3494 0 0
+/file.php/63/MODUL2.pdf 94 8085598 0 3
+/file.php/64/moddata/forum/683/11033/DESCRIPCI_DEL_CONFLICTE.doc 9 244224 0 0
+/file.php/48/us_professional_dels_tests.pdf 5 255360 0 1
+/file.php/64/moddata/forum/683/10699/Descripci_conflicte.doc 12 258048 0 1
+/file.php/64/moddata/forum/683/11005/Descripci_del_conflicte.doc 7 182784 0 0
+/cgi/webmail.cgi 1 1421 1 0
+/login/forgot_password.php 433 2627322 15 4
+/file.php/65/hiperactividad_trastorno_moda.wma 167 637009920 1 11
+/file.php/62/Instruccions2.pps 13 17605120 1 0
+/reemplazar-dominio.php 3 946 0 0
+/mod/quiz/index.php 174 3667075 0 2
+/redirect/alta.htm 396 760360 7 19
+/mod/chat/view.php 64 1383930 0 2
+/mod/assignment/index.php 24 505316 0 1
+/file.php/54/moddata/assignment/52/1137/responses/martinez_bosch_tdah.pdf 3 308094 0 0
+/file.php/63/MODUL1.pdf 155 53704400 0 9
+/file.php/64/moddata/forum/683/11215/El_meu_conflicte.doc 10 215040 0 1
+/course/report/stats/graph.php 1 5414 0 0
+/mod/chat/gui_basic/index.php 3 12219 0 0
+/file.php/41/test_d_intel.ligencia_emocional_10_anys.pdf 2 51844 0 0
+/file.php/68/Instruccions2.pps 2 2708480 0 0
+/file.php/50/moddata/assignment/53/185/responses/risque_sanchez_edem.pdf 2 205376 0 0
+/file.php/50/moddata/assignment/53/1102/responses/caminal_aguera_edem.pdf 1 102707 0 0
+/mod/chat/gui_header_js/users.php 10 45109 0 0
+/file.php/54/moddata/assignment/52/1073/responses/martin_varas_tdah.pdf 1 101488 0 0
+/course/info.php 118 454162 27 17
+/file.php/62/Modul3.pdf 122 31844562 0 6
+/file.php/51/moddata/assignment/51/156/responses/lucas_bizarro_htp.pdf 1 113911 0 0
+/login/signup.php 746 17810626 35 56
+/user/action_redir.php 6 80064 0 0
+/mod/chat/gui_header_js/insert.php 1 315 0 0
+/file.php/38/moddata/assignment/39/319/responses/moruno_codina_mediacio.pdf 1 122129 0 1
+/course/report.php 2 43806 0 0
+/index.php 173 3225017 2 21
+/mod/glossary/view.php 44 1335179 0 0
+/file.php/46/moddata/assignment/47/987/responses/clavaguera_gurt_mediacio.pdf 2 234720 0 1
+/dbadmin/ 1 2481 0 0
+END_SIDER

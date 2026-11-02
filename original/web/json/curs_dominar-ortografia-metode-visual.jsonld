@@ -1,0 +1,55 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/cursos/dominar-ortografia-metode-visual",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/dominar-ortografia-metode-visual.jpg",
+	"name": "Dominar l'Ortografia: el Mètode Visual",
+	"description": "Per què algunes persones fan tantes faltes d'ortografia? Quin és el procés mental que segueixen les persones amb bona ortografia? Com podem ajudar el alumnes que tenen dificultats en aquest camp? Amb el material elaborat per Daniel Gabarró farem que el treball ortogràfic habitual sigui útil per als nostres alumnes i reduirem les seves faltes ortogràfiques entre un 50 i un 80%.",
+	"courseCode": "ORT",
+	"video":  {
+		"@type": "VideoObject",
+		"name": "Presentació del curs Dominar l'Ortografia: El Mètode Visual a càrrec de Daniel Gabarró",
+		"description": "Per què algunes persones fan tantes faltes d’ortografia? Com s'aprèn a escriure sense cometre errades? Quin és el procés mental que segueixen les persones amb bona ortografia? Com s'ensenya? Per què hi ha alumnes que tenen dificultats en aquest camp i com els podem ajudar? De quina manera podem reduir les faltes ortogràfiques del nostre alumnat entre un 50 i un 80%? Com podem fer que el treball ortogràfic habitual sigui útil per als nostres alumnes?",
+		"thumbnailUrl": "https://www.prisma.cat/img/covers/dominar-ortografia-metode-visual.jpg",
+		"embedUrl": "https://www.youtube.com/embed/YmVi0HHMOCk",
+		"uploadDate": "2020-03-18T08:00:00+08:00"
+	},
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	},
+	"hasCourseInstance": [{
+	   "@type": "CourseInstance",
+	   "courseMode": "Online",
+	   "courseWorkload": "PT40H",
+	   "instructor": [{
+	      "@type" "Person",
+	      "name": "Marta Rabasseda Sànchez",
+	      "description": "Logopeda i màster en PNL",
+	      "image": "https://www.prisma.cat/img/docents/marta-rabasseda-sanchez-large.png"
+	   },{
+		    "@type" "Person",
+		    "name": "Laura Domingo Fontova",
+		    "description": "Logopeda, màster en Logopèdia Infantil i màster en Neurologopèdia",
+		    "image": "https://www.prisma.cat/img/docents/laura-domingo-fontova-large.png"
+		 },{
+	      "@type" "Person",
+	      "name": "Judith Moliner Planes",
+	      "description": "Logopeda, mestra en educació especial i especialista en dificultats específiques del llenguatge",
+	      "image": "https://www.prisma.cat/img/docents/judith-moliner-planes-large.png"
+	   },{
+	      "@type" "Person",
+	      "name": "Daniel Gabarró Berbegal",
+	      "description": "Mestre, psicopedagog, professor universitari i expert en PNL",
+	      "image": "https://www.prisma.cat/img/docents/daniel-gabarro-berbegal-large.png"
+	   }]
+	}],
+	"offers": [{
+	   "@type": "Offer",
+	   "category": "Paid",
+	   "priceCurrency": "EUR",
+	   "price": 90
+	}]
+}

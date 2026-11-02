@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/inc/apiRedsys.php';
-require_once dirname(__DIR__) . '/inc/GroupLegacyCallbackVerifier.php';
-require_once dirname(__DIR__) . '/inc/GroupLegacyReviewInbox.php';
+require_once dirname(__DIR__) . '/app/inc/apiRedsys.php';
+require_once dirname(__DIR__) . '/app/inc/GroupLegacyCallbackVerifier.php';
+require_once dirname(__DIR__) . '/app/inc/GroupLegacyReviewInbox.php';
 
 function expect(bool $ok, string $message): void {
     if (!$ok) throw new RuntimeException('TEST_FAILED: ' . $message);

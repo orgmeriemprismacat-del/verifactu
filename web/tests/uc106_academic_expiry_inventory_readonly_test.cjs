@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 
 // Contracte pur: l'inventari UC-106 no ha d'executar DDL, DML ni procediments.
 // No invoca MySQL, PHP, cron, SMTP, Redsys, AEAT ni cap entorn.
@@ -7,8 +8,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const source = fs.readFileSync(
-  path.join(__dirname, '..', 'database', 'diagnostics',
-    'UC106_ACADEMIC_EXPIRY_INVENTORY_READ_ONLY.sql'),
+  sourcePath(path.join(__dirname, '..', 'database', 'diagnostics',
+    'UC106_ACADEMIC_EXPIRY_INVENTORY_READ_ONLY.sql')),
   'utf8'
 );
 const sql = source.replace(/^\s*--[^\n]*(?:\n|$)/gm, '\n');

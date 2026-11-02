@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // Exact academic lookup functions with in-memory fields only. No PHP, native
 // Node/browser, HTTP, SQL, payment, fiscal validation or enrollment executes.
 module.exports = function runAcademicPayLookup(read, evaluate) {
@@ -192,7 +193,7 @@ module.exports = function runAcademicPayLookup(read, evaluate) {
 if (typeof require !== 'undefined' && require.main === module) {
   const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
   const root = path.resolve(__dirname, '../..');
-  const result = module.exports(file => fs.readFileSync(path.join(root, file), 'utf8'),
+  const result = module.exports(file => fs.readFileSync(sourcePath(path.join(root, file)), 'utf8'),
     (code, context, parseOnly) => parseOnly ? new vm.Script(code) : vm.runInNewContext(code, context));
   console.log(JSON.stringify(result));
 }

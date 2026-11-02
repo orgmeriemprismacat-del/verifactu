@@ -28,7 +28,7 @@ class mysqli {
     }
 }
 }
-require dirname(__DIR__) . '/inc/Uc111JasomStageSessionGuard.php';
+require dirname(__DIR__) . '/app/inc/Uc111JasomStageSessionGuard.php';
 $pass=0;
 function yes(bool $ok,string $name):void {global $pass;if(!$ok)throw new RuntimeException('FAIL '.$name);++$pass;}
 function blocked(mysqli $db,string $name):void {

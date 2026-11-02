@@ -1,0 +1,40 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/cursos/encanteris-literaris-despertar-gust-lectura",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/encanteris-literaris-despertar-gust-lectura.jpg",
+	"name": "Encanteris Literaris per Despertar el Gust per la Lectura",
+	"description": "Desperta el gust per la lectura amb estratègies i recursos per crear un vincle lector en infants i joves. Una formació per emocionar i transformar!",
+	"courseCode": "GUST",
+	"video":  {
+		"@type": "VideoObject",
+		"name": "Presentació curs Encanteris Literaris per Despertar el Gust per la Lectura a càrrec d'Albert Periche",
+		"description": "És una formació per emocionar-nos, reflexionar i actuar. Una invitació a fer que els nostres cors i els dels nostres alumnes s'accelerin davant dels llibres.",
+		"thumbnailUrl": "https://www.prisma.cat/img/covers/encanteris-literaris-despertar-gust-lectura.jpg",
+		"embedUrl": "https://www.youtube.com/embed/rwOShHBT2yw",
+		"uploadDate": "2025-05-07T08:00:00+08:00"
+	},
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	},
+	"hasCourseInstance": [{
+	   "@type": "CourseInstance",
+	   "courseMode": "Online",
+	   "courseWorkload": "PT40H",
+	   "instructor": [{
+		    "@type" "Person",
+		    "name": "Albert Periche Verdiell",
+		    "description": "Mediador literari",
+		    "image": "https://www.prisma.cat/img/docents/albert-periche-verdiell-large.png"
+		 }]
+	}],
+	"offers": [{
+	   "@type": "Offer",
+	   "category": "Paid",
+	   "priceCurrency": "EUR",
+	   "price": 90
+	}]
+}

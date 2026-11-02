@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require_once dirname(__DIR__) . '/inc/Uc087StudentDocument.php';
+require_once dirname(__DIR__) . '/app/inc/Uc087StudentDocument.php';
 function uc087Assert(bool $ok, string $label): void {
     if (!$ok) throw new RuntimeException('FAIL: ' . $label);
     echo 'PASS: ' . $label . PHP_EOL;

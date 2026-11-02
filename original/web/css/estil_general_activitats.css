@@ -1,0 +1,70 @@
+@charset "utf-8";
+/* CSS Document */
+
+@font-face {
+  font-family: 'Myriad Pro';
+    src: url('https://www.prisma.cat/fonts/MyriadPro-Regular.otf'); /* Para Internet Explorer */
+    src: local('Myriad Pro'), /* Para el resto de navegadores */
+         url('https://www.prisma.cat/fonts/MyriadPro-Regular.otf') format('opentype');
+}
+
+body {
+	background-image:url(https://www.prisma.cat/documents/imatges/fons/activitats.png);
+	font-family: Myriad Pro,Helvetica,Arial,sans-serif  !important;
+	font-size: 13px;
+}
+
+table {
+	font-family: Myriad Pro,Helvetica,Arial,sans-serif  !important;
+	font-size: 13px !important;
+}
+
+textarea {
+	font-family: Myriad Pro,Helvetica,Arial,sans-serif  !important;
+}
+
+label {
+	 font-weight: normal !important;
+}
+
+body,
+p
+{
+	font-size: 13px;
+	text-align:justify;
+	color:#343846;
+	font-weight:normal;
+}
+
+input[type=checkbox], input[type=radio] 
+{
+	margin: 6px !important;
+    margin-top: 0px !important;
+}
+
+.marc_activitat {
+	width: 80%; 
+	background-color: rgba(255,255,255,1); 
+	border: 1px solid #CCCCCC; 
+	margin:0 auto; 
+	padding:5px 10px;
+}
+
+.table>thead>tr>th {
+	vertical-align: middle !important;
+}
+
+.boto
+{
+	background-color:#5a7cb8; 
+	padding:5px 10px 5px 10px; 
+	font-size:12px; 
+	color:#FFFFFF; 
+	font-weight:bold; 
+	border:solid 1px #003399;
+}
+
+.activitats td
+{
+	height:20px;
+}

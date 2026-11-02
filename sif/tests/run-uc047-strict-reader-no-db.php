@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require dirname(__DIR__, 2) . '/web/inc/SifLegacySummaryReader.php';
+require dirname(__DIR__, 2) . '/web/app/inc/SifLegacySummaryReader.php';
 final class FakeConnection {
     public string $fail = '';
     public function __construct(public array $rows) {}

@@ -1,0 +1,42 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/cursos/cercant-felicitat-aula-eines-docents",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/cercant-felicitat-aula-eines-docents.jpg",
+	"name": "Cercant la Felicitat a l'Aula: Eines per a Docents",
+	"description": "Aquest curs ofereix noves perspectives i recursos per vincular-nos de forma sana i lliure i fer més passos en el nostre avenç personal i professional, mantenint relacions harmonioses al marge de la conducta dels altres; nosaltres som qui decidim com volem relacionar-nos-hi.",
+	"courseCode": "EIDOC",
+	"video":  {
+		"@type": "VideoObject",
+		"name": "Presentació del curs Cercant la Felicitat a l’Aula: Eines per a Docents | Daniel Gabarró",
+		"description": "El propòsit del curs Cercant la Felicitat a l’Aula: Eines per a Docents és ampliar els continguts treballats en el curs Cercant la Felicitat a l’Aula: Autoconeixement per a Docents oferint noves perspectives per vincular-nos als
+			altres de forma sana i lliure i fer més passos en el nostre avenç personal i professional. També hi trobarem recursos concrets perquè puguem seguir mantenint relacions harmonioses al marge de la conducta de les persones del nostre entorn; nosaltres
+			som qui decidim com volem relacionar-nos-hi.",
+		"thumbnailUrl": "https://www.prisma.cat/img/covers/cercant-felicitat-aula-eines-docents.jpg",
+		"embedUrl": "https://www.youtube.com/embed/IdgVRUclfRI",
+		"uploadDate": "2020-06-05T08:00:00+08:00"
+	},
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	},
+	"hasCourseInstance": [{
+	   "@type": "CourseInstance",
+	   "courseMode": "Online",
+	   "courseWorkload": "PT30H",
+	   "instructor": [{
+	      "@type" "Person",
+	      "name": "Daniel Gabarró Berbegal",
+	      "description": "Mestre, psicopedagog, professor universitari i expert en PNL",
+	      "image": "https://www.prisma.cat/img/docents/daniel-gabarro-berbegal-large.png"
+	   }]
+	}],
+	"offers": [{
+	   "@type": "Offer",
+	   "category": "Paid",
+	   "priceCurrency": "EUR",
+	   "price": 70
+	}]
+}
