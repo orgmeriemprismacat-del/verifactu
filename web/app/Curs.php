@@ -325,8 +325,9 @@ class Curs {
             }
          }
          else {
+            // All edition-price branches already closed their last statement.
+            // A course with no open edition must not close that statement twice.
             $this->estat=0;
-            $connexio->closeStmt();
          }
       }
       else {
