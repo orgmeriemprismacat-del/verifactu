@@ -1,3 +1,8 @@
+## 2026-11-02 · DEC-WEB-PERFILS-ORIGINAL-MAIN-2026-11-02-01 — Integració selectiva de perfils professionals a main
+
+**ACORDADA expressament:** la responsable demana integrar a `main` la recuperació del disseny original de `/perfils-professionals`. La #1461 depèn de #1445 encara DRAFT; s'aplica només el delta específic de perfils i la consulta pendent necessària, sense integrar la resta de #1445. Es preserven el CMS, CSS, targetes i tastet genèric i el gate DEV. Les proves PHP/MySQL/HTTP/FTP continuen separades.
+[Decisió, abast i límits](DEC-WEB-PERFILS-ORIGINAL-MAIN-2026-11-02-01.md).
+
 ## 2026-11-02 · DEC-WEB-RESUM-COMPARTIT-2026-11-02-01 — Resum de curs/pack compartit a WEB-DEV
 
 **ACORDADA expressament:** la responsable demana reutilitzar el resum genèric original en lloc dels components específics introduïts per CDD i revisar-ne la creació. `PublicPrismaSummary` concentra dades, HTML i controls de només lectura; `prisma-resum.js` i CSS compartits serveixen les pantalles de cursos, packs i CDD. Adaptadors històrics només per a compatibilitat de cache; la producció no es modifica. **No s'autoritza** inferir preus finals ni reobrir inscripcions o regal des del modal sense el circuit WEB/PAY validat. Proves de PHP/HTTP/MySQL/FTP pendents.

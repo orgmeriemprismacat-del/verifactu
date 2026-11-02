@@ -1,3 +1,14 @@
+## WEB-DEV · Perfils professionals amb maquetació original (02/11/2026)
+
+La pàgina `/perfils-professionals` conserva el contingut del CMS, el CSS i les
+targetes originals, el canvi d'any escolar, les preguntes freqüents i l'històric.
+El botó «Mostra'n un tastet» reutilitza `PublicPrismaSummary` i
+`prisma-resum.js`; el menú continua sent `PublicPrismaShell`.
+S'integra selectivament el lector de perfils acreditats i pendents procedent
+de #1445, **sense** integrar els altres canvis del catàleg d'aquella PR.
+Aquesta integració és de codi: no acredita dades, execució PHP/MySQL ni FTP.
+[Procediment i validacions](../documentacio/07-operacio-i-desplegaments/WEB-DEV-PERFILS-PROFESSIONALS-2026-11-02.md).
+
 ## WEB-DEV · Recuperació de Tastets originals (02/11/2026)
 
 El llistat /tastets i la fitxa /tastets/{slug} recuperen el disseny basat en Tastets/Tastet originals: titular gratuït, banner, text, blocs amb foto i curs relacionat. La classe de dades és app/inc/PublicTastetsReadOnlyPage.php i el renderer visual és app/inc/PublicTastetsOriginalLayout.php. Cal copiar els tres CSS restaurats de public/css1619773569/. La presentació continua estrictament **read-only**: UC-108 no habilita inscripcions ni mailing. Proves d'entorn i FTP pendents. [Traçabilitat, dades i FTP](../documentacio/07-operacio-i-desplegaments/WEB-DEV-TASTETS-PARITAT-2026-11-02.md).

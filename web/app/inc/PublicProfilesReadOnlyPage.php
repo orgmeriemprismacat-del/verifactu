@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../PrismaWebLayout.php';
-require_once PrismaWebLayout::path('inc/PublicPrismaShell.php');
 
 require_once PrismaWebLayout::path('inc/PublicReadOnlyRouteUri.php');
+require_once PrismaWebLayout::path('inc/PublicPrismaShell.php');
 
 /**
  * Defensive read-only candidate for /perfils-professionals.
@@ -21,8 +21,9 @@ final class PublicProfilesReadOnlyPage
         header('X-Content-Type-Options: nosniff');
         header('X-Frame-Options: DENY');
         header('Content-Language: ca');
+        header('Content-Security-Policy: ' . PublicPrismaShell::csp() .
+            '; frame-src https://www.youtube-nocookie.com');
 
-        header('Content-Security-Policy: ' . PublicPrismaShell::csp());
         $method = (string) ($_SERVER['REQUEST_METHOD'] ?? 'GET');
         if ($method !== 'GET' && $method !== 'HEAD') {
             header('Allow: GET, HEAD');
@@ -40,18 +41,19 @@ final class PublicProfilesReadOnlyPage
 
         try {
             $rows = self::fetchReadOnly();
-            $html = self::renderContent($rows);
+            require_once PrismaWebLayout::path('inc/PublicProfilesOriginalLayout.php');
+            [$cms, $faq, $history, $images] = PublicProfilesOriginalLayout::read($rows);
+            $html = PublicProfilesOriginalLayout::compose($cms, $rows, $faq, $history, $images);
         } catch (Throwable $error) {
             error_log('WEB_PROFILES_READ_FAILED: ' . get_class($error));
             self::fail(503, 'WEB_PROFILES_UNAVAILABLE');
         }
-        if ($method !== 'HEAD') {
-            try {
-                echo PublicPrismaShell::decorate($html);
-            } catch (Throwable $error) {
-                error_log('WEB_PUBLIC_SHELL_FAILED: ' . get_class($error));
-                self::fail(503, 'WEB_PUBLIC_SHELL_UNAVAILABLE');
-            }
+        if ($method === 'HEAD') return;
+        try {
+            echo PublicPrismaShell::decorate($html);
+        } catch (Throwable $error) {
+            error_log('WEB_PROFILES_SHELL_FAILED: ' . get_class($error));
+            self::fail(503, 'WEB_PROFILES_SHELL_UNAVAILABLE');
         }
     }
 
@@ -73,29 +75,68 @@ final class PublicProfilesReadOnlyPage
         $db->connectarBD();
         $stmt = null;
         try {
-            $sql = 'SELECT DISTINCT p.curs_escolar, p.ID_PERFIL, pl.NOM, pl.NHORES, i.TITOL, a.URL ' .
-                'FROM perfils p INNER JOIN perfils_list pl ON pl.ID = p.ID_PERFIL ' .
-                'INNER JOIN informacio i ON i.CODI_CURS = p.codi ' .
-                'INNER JOIN amigable a ON a.ID = i.ID_AMIGABLE ' .
-                "WHERE p.curs_escolar IN (?, ?) AND i.ESTAT = 1 AND i.TIPUS_CURS = 'N' " .
-                'AND EXISTS (SELECT 1 FROM curs c WHERE c.CURS = p.codi ' .
-                "AND c.CURS_ESCOLAR = p.curs_escolar AND c.PUBLIC = 1 AND c.ESTAT = '1') " .
-                'ORDER BY p.curs_escolar DESC, pl.NOM ASC, i.TITOL ASC LIMIT 201';
+            // The page must work during the academic-year transition:
+            // confirmed rows and explicit ID_PERFILS_PENDENT for the current
+            // year are separate statuses. Prior-year approval is not copied.
+            $sql = "
+                SELECT DISTINCT p.curs_escolar AS school_year,
+                       p.ID_PERFIL AS profile_id, pl.NOM AS profile_name,
+                       pl.NHORES AS profile_hours, i.TITOL AS course_title,
+                       a.URL AS course_url, 'ACREDITAT' AS profile_status
+                  FROM perfils AS p
+                  INNER JOIN perfils_list AS pl ON pl.ID = p.ID_PERFIL
+                  INNER JOIN informacio AS i ON i.CODI_CURS = p.CODI
+                  INNER JOIN amigable AS a ON a.ID = i.ID_AMIGABLE
+                 WHERE p.CURS_ESCOLAR IN (?, ?)
+                   AND i.ESTAT = 1 AND i.TIPUS_CURS = 'N'
+                   AND EXISTS (
+                      SELECT 1 FROM curs AS c
+                       WHERE c.CURS = p.CODI
+                         AND c.CURS_ESCOLAR = p.CURS_ESCOLAR
+                         AND c.HORES = p.HORES
+                         AND c.GTAF = p.CODI_GTAF
+                         AND c.PUBLIC = 1 AND c.ESTAT = '1'
+                   )
+                UNION ALL
+                SELECT DISTINCT c.CURS_ESCOLAR AS school_year,
+                       pl.ID AS profile_id, pl.NOM AS profile_name,
+                       pl.NHORES AS profile_hours, i.TITOL AS course_title,
+                       a.URL AS course_url, 'PENDENT' AS profile_status
+                  FROM informacio AS i
+                  INNER JOIN curs AS c ON c.CURS = i.CODI_CURS
+                  INNER JOIN amigable AS a ON a.ID = i.ID_AMIGABLE
+                  INNER JOIN perfils_list AS pl
+                     ON FIND_IN_SET(CAST(pl.ID AS CHAR),
+                         REPLACE(COALESCE(i.ID_PERFILS_PENDENT, ''), '|', ',')) > 0
+                 WHERE c.CURS_ESCOLAR = ?
+                   AND c.PUBLIC = 1 AND c.ESTAT = '1'
+                   AND i.ESTAT = 1 AND i.TIPUS_CURS = 'N'
+                   AND NOT EXISTS (
+                      SELECT 1 FROM perfils AS conf
+                       WHERE conf.CODI = c.CURS
+                         AND conf.HORES = c.HORES
+                         AND conf.CURS_ESCOLAR = c.CURS_ESCOLAR
+                         AND conf.CODI_GTAF = c.GTAF
+                         AND conf.ID_PERFIL = pl.ID
+                   )
+                ORDER BY school_year DESC, profile_name, course_title, profile_status
+                LIMIT 201
+            ";
             $stmt = $db->prepare($sql);
             if (!$stmt) throw new RuntimeException('WEB_PROFILES_QUERY_NOT_PREPARED');
-            $stmt->bind_param('ss', $current, $prior);
+            $stmt->bind_param('sss', $current, $prior, $current);
             $stmt->execute();
             $stmt->store_result();
             if ($stmt->num_rows < 1 || $stmt->num_rows > 200) {
                 throw new RuntimeException('WEB_PROFILES_ROWS_MISSING_OR_EXCESSIVE');
             }
-            $stmt->bind_result($schoolYear, $profileId, $profileName, $hours, $courseTitle, $url);
+            $stmt->bind_result($schoolYear, $profileId, $profileName, $hours, $courseTitle, $url, $status);
             $rows = [];
             while ($stmt->fetch()) {
                 $rows[] = [
                     (string) $schoolYear, (int) $profileId,
                     (string) $profileName, (int) $hours,
-                    (string) $courseTitle, (string) $url
+                    (string) $courseTitle, (string) $url, (string) $status
                 ];
             }
             return $rows;
@@ -124,21 +165,25 @@ final class PublicProfilesReadOnlyPage
         $lastProfile = null;
         $seen = [];
         foreach ($rows as $row) {
-            if (!is_array($row) || count($row) !== 6
+            if (!is_array($row) || !in_array(count($row), [6, 7], true)
                 || !is_string($row[0]) || !is_int($row[1])
                 || !is_string($row[2]) || !is_int($row[3])
-                || !is_string($row[4]) || !is_string($row[5])) {
+                || !is_string($row[4]) || !is_string($row[5])
+                || (count($row) === 7 && !is_string($row[6]))) {
                 throw new RuntimeException('WEB_PROFILES_INVALID_ROW');
             }
             [$year, $id, $name, $hours, $course, $url] = $row;
+            $status = $row[6] ?? 'ACREDITAT';
             if (!preg_match('~^[0-9]{4}/[0-9]{4}$~D', $year)
                 || $id < 1 || $hours < 0 || $hours > 5000
                 || trim($name) === '' || strlen($name) > 180
                 || trim($course) === '' || strlen($course) > 400
-                || !preg_match('~^/cursos/[a-z0-9][a-z0-9/_-]{1,144}$~D', $url)) {
+                || !preg_match('~^/cursos/[a-z0-9][a-z0-9/_-]{1,144}$~D', $url)
+                || !in_array($status, ['ACREDITAT', 'PENDENT'], true)) {
                 throw new RuntimeException('WEB_PROFILES_INVALID_ROW');
             }
-            $key = $year . ':' . $id . ':' . $url;
+            // A course can have accredited and pending editions in the same year.
+            $key = $year . ':' . $id . ':' . $url . ':' . $status;
             if (isset($seen[$key])) {
                 throw new RuntimeException('WEB_PROFILES_DUPLICATE_COURSE');
             }
@@ -157,7 +202,9 @@ final class PublicProfilesReadOnlyPage
                 $lastProfile = $id;
             }
             $html .= '<li><a href="' . self::esc($url) . '">' .
-                self::esc($course) . '</a></li>';
+                self::esc($course) . '</a>' .
+                ($status === 'PENDENT' ? ' — <strong>Pendent d’acreditació</strong>' : '') .
+                '</li>';
         }
         $html .= '</ul></section></section></main>' .
             '<footer><a href="/avis-legal">Avís legal</a></footer></body></html>';
