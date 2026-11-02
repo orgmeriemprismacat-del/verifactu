@@ -2,6 +2,17 @@
 
 **Data d'execució:** 02/11/2026. **Tipus de prova:** execució local d'un **parser i renderitzador Mermaid real** dins de Chromium headless. **Branca de fonts:** `docs/uc-001-auditoria-2026-10-29`; **main vigent contrastat:** `70b0a5a558ba578db980a7b6a59277e11cfc337d`. **Estat:** VALIDAT quant a sintaxi/parser/render local; **no** valida semàntica del SQL final instal·lat, ni render de la UI GitHub, ni E2E funcional.
 
+## Addenda — revisió de l'UML 58 posterior al render original (02/11/2026)
+
+**MOLT IMPORTANT: el PASS històric de 9/9 SVG de la taula següent no s'aplica automàticament al HEAD actual de la PR**, perquè s'ha modificat posteriorment **l'únic bloc Mermaid de [58 — arquitectura](58-arquitectura-tecnica-i-operacio-2026-10-29.md)** per corregir una semàntica errònia: el reús no genera una nova ALTA ni reserva una altra seqüència/cua AEAT. Els altres **8 blocs** (4 a 52 i 4 a 56) conserven els blobs de la taula i el seu render local original.
+
+- **Nou blob Git 58:** `e41d30a646c0b36a8e9babbdbf777d2192f673a3`; anterior blob de la taula: `2eb7189b7e9eb8b34202978f57b3bd6384628986`.
+- **Identificació de l'entrada Mermaid nova:** 1 bloc `flowchart TD`, **1.028 caràcters Unicode, 21 línies, suma Unicode 82.634**; tripleta contrastada amb el bloc del nou blob llegit directament a GitHub.
+- **Comprovació dirigida real de parse:** `Mermaid.parse()` del motor empaquetat local `mermaid.core-nQedeAL4.js` en Node.js 22, retornant `{diagramType: 'flowchart-v2', config: {}}` i exit 0. Per carregar el motor en **Node sense DOM**, el harness substitueix únicament el *sanitizer* dependent del navegador per una funció neutra de test; per tant, aquesta prova valida la **gramàtica Mermaid**, però **no** la sanitització/visualització que faria Chromium o GitHub amb la biblioteca sense adaptar. El codi de diagrama i el parser de flowchart no s'han reescrit.
+- **No executat per al nou blob:** `mermaid.render()`, output SVG, inspecció de layout ni CI de GitHub. La prova SVG antiga continua sent evidència dels 8 diagrames no modificats i de la **versió anterior** del 58, no del seu nou codi.
+
+**Estat efectiu sobre la PR actual:** **9/9 blocs amb anàlisi sintàctica a l'abast dels blobs corresponents** (vuit ja renderitzats, un de nou parsejat), però **només 8/9 amb render SVG vigent documentat**. Cal un **nou render local o GitHub del bloc 58 actual** per tornar a qualificar el gate de render de la PR actual com a 9/9. La verificació de cardinalitats contra la BD desplegada segueix pendent i és independent del parser.
+
 ## 1. Com es va fer la comprovació
 
 1. Es van recuperar directament de GitHub els blocs `~~~mermaid` dels [52 — UML delta](52-uml-delta-main-2026-10-29.md), [56 — ER i estats](56-uml-estats-i-dades-2026-10-29.md) i [58 — arquitectura](58-arquitectura-tecnica-i-operacio-2026-10-29.md), a la branca de la PR #1414.
