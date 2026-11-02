@@ -38,4 +38,32 @@ final class LegacyWebErrorLogger
             error_log($message);
         }
     }
+
+    /**
+     * Keep the diagnostic for an original PHP Throwable on a private path.
+     * The public response must never expose SQL or runtime stack traces.
+     */
+    public static function recordThrowable(
+        string $scope,
+        Throwable $error,
+        string $url,
+        ?string $fileOverride = null,
+        ?callable $fallback = null
+    ): void {
+        try {
+            $source = basename(str_replace('\\', '/', $error->getFile()));
+            $sqlstate = $error instanceof mysqli_sql_exception
+                ? ' sqlstate=' . $error->getSqlState() : '';
+            $detail = $scope
+                . ' class=' . get_class($error)
+                . ' code=' . (int) $error->getCode()
+                . ' source=' . $source . ':' . (int) $error->getLine()
+                . $sqlstate
+                . ' message=' . substr($error->getMessage(), 0, 180);
+            self::record('Exception', $detail, $url, $fileOverride, $fallback);
+        } catch (Throwable $loggingFailure) {
+            // A logging problem must not replace the original exception.
+            error_log('WEB_THROWABLE_DIAGNOSTICS_UNAVAILABLE');
+        }
+    }
 }
