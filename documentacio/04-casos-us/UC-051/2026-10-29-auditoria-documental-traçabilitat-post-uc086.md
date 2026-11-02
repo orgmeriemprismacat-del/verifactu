@@ -1,5 +1,8 @@
 # UC-051 — Auditoria documental i matriu de traçabilitat post-UC-086
 
+> **PRECEDÈNCIA 02/11/2026:** aquest dossier audita `main@6a92f061...` (29/10). El [nou contrast sobre `main@dd9fb575...`](2026-11-02-revalidacio-main-manifest-i-gates.md) verifica que els blobs principals del receptor no han canviat, però el **manifest PAY sí**: ara 1.505 SIF / 150 WEB / 760 WEB-runtime. Utilitzar el nou contrast per a l'estat de release; conservar els 963/124/673 només com a fotografia històrica.
+
+
 **Data de tall:** 29/10/2026. **Main auditat:** [6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7](https://github.com/orgmeriemprismacat-del/verifactu/commit/6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7).
 **Estat:** DOCUMENTACIÓ PARCIAL a main; aquest document és una proposta documental pendent de merge. **Cap afirmació de QA d'entorn o desplegament.**
 **Propietat:** UC-051, recepció/qualificació de callback Redsys anòmal. UC-003/052 són propietàries de cua i worker; UC-086, de l'auditoria d'accions de pagament.
