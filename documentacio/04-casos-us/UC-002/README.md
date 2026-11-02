@@ -1,5 +1,8 @@
 # UC-002 — Estat de consolidació i auditoria documental
 
+> **ACTUALITZACIÓ FINAL DE L'AUDITORIA · 02/11/2026:** s'ha incorporat a la branca documental `main@befc1c18e5e1120c3b4804986b54f874eb9cdacf` (merge de branca `56f5f7af59cc658ba40b32ecec2eb118e6545660`), **sense fusionar la PR #1420 a main**. La branca conté la [matriu de 12 gates amb responsables](2026-11-02-matriu-tancament-responsables-evidencies.md), sis diagrames Mermaid i els annexos funcionals/fiscals. Les observacions històriques sobre 158 o 47 commits pendents queden superades pels merges de branca documentats; el recompte de commits pot variar si main torna a avançar. **NO-GO funcional**: proves ajornades #1239, SAVE_SEND #1237, comprovacions de BD i rutes DEV/PRE; 503/410/403 i flags OFF. Aquesta conciliació només acredita correspondència Git, no validació de hosting.
+
+
 > **SEGONA CONCILIACIÓ · 02/11/2026, després del nou main:** la [PR #1420](https://github.com/orgmeriemprismacat-del/verifactu/pull/1420) incorpora també `main@0654d87f1fc8b04aba96ddbe10086393998ee27f` mitjançant el commit **`602c0ae5ed4a11cb4b25be0c5f2eada2aacec7a1` a la branca documental**. La comprovació GitHub immediata dóna **behind=0**, **12 fitxers exclusivament documentals**, PR `DRAFT`, `merged=false`. La [matriu de tancament G-01..G-12](2026-11-02-matriu-tancament-responsables-evidencies.md) diferencia revisió de documents i GO econòmic/operatiu; **#1237, #1239, 503/410/403 i flags OFF continuen intactes**. Les notes següents de 29/10 i del primer tall 02/11 són fotografies històriques, no un estat vigent de distància de branca. No s'ha fet merge a main, DDL ni desplegament.
 
 
