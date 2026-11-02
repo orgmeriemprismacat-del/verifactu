@@ -1,0 +1,78 @@
+{
+  "date": "2026-11-02",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "source": {
+    "path": "documentacio/04-casos-us/UC-051/2026-10-29-uml-contrastat-post-uc086.md",
+    "blob_sha": "bbecb5ec9a9cd1cc1d0c156ebb33963eb79bc59b",
+    "branch": "docs/uc051-auditoria-20261029-post-uc086"
+  },
+  "parser_environment": {
+    "node": "v22.16.0",
+    "implementation": "Mermaid core JS ESM bundled with installed Gradio assets",
+    "api": "mermaid.parse(source)",
+    "isolation": "Node harness with minimal browser globals; DOMPurify sanitizer substituted by a no-op for non-rendering syntax parsing",
+    "network_used": false,
+    "html_rendered": false
+  },
+  "method": "Extract exact five ~~~mermaid code blocks; verify UTF-16 length/FNV32 against the source blob; parse each using Mermaid core parse API. Compare parser diagramType and record errors. No visual render, layout, CSS, browser UI or XSS/sanitization check.",
+  "checks": {
+    "original_before_correction": "4/5 parser PASS; sequenceDiagram failed on unescaped semicolon in message text; four semicolons in message/note text replaced with commas",
+    "after_fix": "5/5 parser PASS",
+    "passed": 5,
+    "failed": 0
+  },
+  "diagrams": [
+    {
+      "number": 1,
+      "name": "Activitat",
+      "diagramType": "flowchart-v2",
+      "lineCount": 38,
+      "lengthUtf16": 1747,
+      "fnv32Utf16": "c32f0da7",
+      "result": "PASS_PARSER"
+    },
+    {
+      "number": 2,
+      "name": "Seqüència",
+      "diagramType": "sequence",
+      "lineCount": 57,
+      "lengthUtf16": 2465,
+      "fnv32Utf16": "c53506a6",
+      "result": "PASS_PARSER"
+    },
+    {
+      "number": 3,
+      "name": "Estats",
+      "diagramType": "stateDiagram",
+      "lineCount": 17,
+      "lengthUtf16": 769,
+      "fnv32Utf16": "797e738d",
+      "result": "PASS_PARSER"
+    },
+    {
+      "number": 4,
+      "name": "Components",
+      "diagramType": "flowchart-v2",
+      "lineCount": 34,
+      "lengthUtf16": 1397,
+      "fnv32Utf16": "810cafad",
+      "result": "PASS_PARSER"
+    },
+    {
+      "number": 5,
+      "name": "ER lògic",
+      "diagramType": "er",
+      "lineCount": 51,
+      "lengthUtf16": 1551,
+      "fnv32Utf16": "346e107f",
+      "result": "PASS_PARSER"
+    }
+  ],
+  "reproduction_constraints": "Harness relies on preinstalled Gradio-vendored Mermaid JS and replaces browser-only sanitizer hooks for parser-only testing; it must not be treated as equivalent to complete GitHub Mermaid rendering or security validation.",
+  "not_executed": [
+    "GitHub Mermaid browser rendering/visual inspection",
+    "PHP/MySQL/Redsys",
+    "Database schema applied in PRE/PROD",
+    "PAY overlay build or deployment"
+  ]
+}
