@@ -840,13 +840,23 @@ class Curs {
             'url' => '/regal/' . $slug];
       }
 
+      $extra = '';
+      if ((!empty($this->perfil) || !empty($this->perfil_pendent))
+          && preg_match('/^[a-z0-9_-]{1,100}$/D', $slug)) {
+         $extra = '<li class="d-flex flex-row align-items-center">' .
+            '<i class="fas fa-tag" aria-hidden="true"></i>' .
+            '<span class="text">Edicions amb perfil</span>' .
+            '<a class="mesinfo position-relative negreta500" href="/perfils-professionals/' .
+            htmlspecialchars($slug, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') .
+            '">+ info</a></li>';
+      }
       $badges = $this->__etiquetaCursNou() . $this->__etiquetaTaller() .
          $this->etiquetaCursAmbDescompte() . $this->__etiquetaCDD2();
       return PrismaTastetModal::render([
          'code' => $code, 'title' => $title, 'description' => $description,
          'poster' => $poster, 'posterAlt' => $posterAlt, 'videoId' => $videoId,
          'badgesHtml' => $badges, 'moreUrl' => $url, 'metadata' => $metadata,
-         'actions' => $actions, 'extraHtml' => $this->filaTaulaCursAmbPerfil(),
+         'actions' => $actions, 'extraHtml' => $extra,
       ]);
    }
 
