@@ -3,7 +3,7 @@
 > **ACTUALITZACIÓ POSTERIOR AL CONTRAST (02/11): CONCILIACIÓ EXECUTADA A LA BRANCA.** El `main@dd9fb575890413e0dae155faa0a2c60c76aef890` ja s'ha incorporat a `docs/auditoria-uc002-2026-10-29` amb commit de merge **`dbfd8b2f754c0a621d79dee707aea6ffabdb054c`** (pares: capçalera anterior de la branca `2001fad14d40423a928a210d58ef0ac582ea68f9` i main `dd9fb575...`). El diff posterior a la conciliació era **behind=0, ahead=35, 11 fitxers documentals**, sense canvis funcionals. La informació d'«158 commits pendents», «branca divergent» i «conciliació prèvia al merge» dels apartats següents és **FOTOGRAFIA PRECONCILIACIÓ**, no el bloqueig actual. **No s'ha fusionat la PR #1420 a main**, ni s'han retirat els 503/410/403 o activat flags, entorns, SQL o SMTP. Encara cal revisió documental, comprovació de URLs/ACL i acceptació funcional ajornada a #1239.
 
 
-> **ESTAT: CONTRAST ESTÀTIC DOCUMENTAL, no implementació ni cutover.** Aquest document és una **nova fotografia** respecte de l'auditoria del 29/10 i no esborra el seu SHA de referència. **No s'han executat SQL, PHP/Node, proves HTTP, SMTP, AEAT, rebase, FTP ni merge.** Les assertions de GitHub només acrediten el que s'ha llegit del repositori.
+> **ESTAT: CONTRAST ESTÀTIC DOCUMENTAL, no implementació ni cutover.** Aquest document és una **nova fotografia** respecte de l'auditoria del 29/10 i no esborra el seu SHA de referència. **No s'han executat SQL, PHP/Node, proves HTTP, SMTP, AEAT ni FTP.** La fotografia inicial va precedir el merge **de main cap a la branca documental** descrit a l'actualització posterior; no s'ha fusionat la PR cap a main. Les assertions de GitHub només acrediten el que s'ha llegit del repositori.
 
 ## 1. Canvi de base i estat de la PR
 
@@ -88,7 +88,7 @@ La decisió **ACORDADA** [`DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01`](https://
 
 ## 5. Altres dependències i conclusions de release
 
-- La [PR #1420](https://github.com/orgmeriemprismacat-del/verifactu/pull/1420) continua **DRAFT**, no merged, i s'ha de conciliar amb els 158 commits de `main` que la separaven en aquesta lectura. **Cap relació de prefix nou reescriu el passat del SHA 29/10.**
+- La [PR #1420](https://github.com/orgmeriemprismacat-del/verifactu/pull/1420) continua **DRAFT**, no merged. En la **lectura anterior** estava 158 commits darrere de main; aquest pas s'ha **RESOLT després a la branca**, com acredita la nota de capçalera. **Cap relació de prefix nou reescriu el passat del SHA 29/10.**
 - [#1218](https://github.com/orgmeriemprismacat-del/verifactu/pull/1218), [#1243](https://github.com/orgmeriemprismacat-del/verifactu/pull/1243), [#1235](https://github.com/orgmeriemprismacat-del/verifactu/pull/1235) i [#1261](https://github.com/orgmeriemprismacat-del/verifactu/pull/1261) continuen **obertes**; #946 i #1331 estan **MERGED**. Ni una PR oberta acredita una funcionalitat absent, ni la presència d'un blob n'acredita la fusió total.
 - [#1237](https://github.com/orgmeriemprismacat-del/verifactu/issues/1237) continua **OPEN**: notes `SAVE_SEND` amb dos correus obligatoris (alumne i Secretaria via `getauthSecretaria()`), però autorització HTTP `403` sota `503` i DDL `HOLD_POLICY` no desplegada/acreditada.
 - El README històric [d'UC-047](../UC-047/README.md) continua dient que #946 no és a main, tot i estar fusionada; no corregir l'arxiu d'un altre front sense coordinar el seu propietari.
@@ -99,6 +99,6 @@ La decisió **ACORDADA** [`DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01`](https://
 - **CODI UC-002 CONSULTAT:** els blobs crucials i les 24 suites no han canviat; això és continuïtat de font, no comprovació d'entorn.
 - **NOVA DEPENDÈNCIA:** base URL i aïllament DEV/PRE de la Intranet compartida, pendent de contrast amb Apache i sessió.
 - **GATES OPERATIUS:** `503/410/403`, pilot OFF, acceptació ajornada #1239, SAVE_SEND #1237, entorn no acreditat.
-- **ACCIÓ PRÈVIA A MERGE:** rebase/conciliació selectiva del README i de la documentació sobre el `main` vigent, sense alterar codi funcional ni establir GO.
+- **CONCILIACIÓ DE BRANCA: REALITZADA**, amb commit `dbfd8b2f754c0a621d79dee707aea6ffabdb054c` i diff només documental. **PR A MAIN: NO FUSIONADA**; encara cal revisió documental, gates funcionals i autorització de publicació; cap GO d'entorn.
 
 Aquest annex no crea una decisió nova: incorpora la **DEC d'entorn ja aprovada** i constata una necessitat de verificació de rutes abans del cutover.
