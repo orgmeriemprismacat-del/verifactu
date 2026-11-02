@@ -155,18 +155,21 @@ final class PublicProfilesReadOnlyPage
         $lastProfile = null;
         $seen = [];
         foreach ($rows as $row) {
-            if (!is_array($row) || count($row) !== 6
+            if (!is_array($row) || !in_array(count($row), [6, 7], true)
                 || !is_string($row[0]) || !is_int($row[1])
                 || !is_string($row[2]) || !is_int($row[3])
-                || !is_string($row[4]) || !is_string($row[5])) {
+                || !is_string($row[4]) || !is_string($row[5])
+                || (count($row) === 7 && !is_string($row[6]))) {
                 throw new RuntimeException('WEB_PROFILES_INVALID_ROW');
             }
             [$year, $id, $name, $hours, $course, $url] = $row;
+            $status = $row[6] ?? 'ACREDITAT';
             if (!preg_match('~^[0-9]{4}/[0-9]{4}$~D', $year)
                 || $id < 1 || $hours < 0 || $hours > 5000
                 || trim($name) === '' || strlen($name) > 180
                 || trim($course) === '' || strlen($course) > 400
-                || !preg_match('~^/cursos/[a-z0-9][a-z0-9/_-]{1,144}$~D', $url)) {
+                || !preg_match('~^/cursos/[a-z0-9][a-z0-9/_-]{1,144}$~D', $url)
+                || !in_array($status, ['ACREDITAT', 'PENDENT'], true)) {
                 throw new RuntimeException('WEB_PROFILES_INVALID_ROW');
             }
             $key = $year . ':' . $id . ':' . $url;
@@ -188,7 +191,9 @@ final class PublicProfilesReadOnlyPage
                 $lastProfile = $id;
             }
             $html .= '<li><a href="' . self::esc($url) . '">' .
-                self::esc($course) . '</a></li>';
+                self::esc($course) . '</a>' .
+                ($status === 'PENDENT' ? ' — <strong>Pendent d’acreditació</strong>' : '') .
+                '</li>';
         }
         $html .= '</ul></section></section></main>' .
             '<footer><a href="/avis-legal">Avís legal</a></footer></body></html>';
