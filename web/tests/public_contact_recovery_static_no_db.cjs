@@ -121,6 +121,8 @@ for (const copy of ['Camp obligatori', 'Correu electrònic no vàlid',
   assert.ok(formJs.includes(copy), 'Missing historical reason ' + copy);
 }
 assert.match(source, /contacte-form\.js\?ver=20261102errors1/);
+assert.match(source, /contacte-recovery\.css\?ver=20261102c/,
+    'mobile contact CSS must invalidate earlier browser cache');
 
 assert.match(formJs, /refreshCsrf\(form, result\)/);
 assert.doesNotMatch(formJs, /window\.location|location\.reload|form\.submit\(\)/);
