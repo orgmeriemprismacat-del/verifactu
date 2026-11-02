@@ -133,7 +133,7 @@ sequenceDiagram
 
 ## 4. Estats — tres dominis diferents
 
-Per què cal: la fase del canal, els resultats dels esdeveniments de l'auditoria i el `STATUS` de la cua fiscal **no comparteixen columna ni autòmat**. El diagrama presenta tres models de lectura; les fletxes entre resultats d'auditoria representen una **seqüència d'esdeveniments** i no un UPDATE del mateix registre.
+Per què cal: la fase del canal, els resultats dels esdeveniments de l'auditoria i el `STATUS` de la cua fiscal **no comparteixen columna ni autòmat**. El diagrama presenta tres models de lectura; les fletxes entre resultats d'auditoria representen una **seqüència d'esdeveniments separats** i no un UPDATE del mateix registre. Un error anterior al primer `REQUESTED` pot no deixar aquest esdeveniment; la persistència de `FAILED` és best effort.
 
 ```mermaid
 stateDiagram-v2
@@ -150,8 +150,9 @@ stateDiagram-v2
   }
   state "Auditoria SIF: esdeveniments RECTIFICATION_CONFIRM" as AUDIT {
     [*] --> REQUESTED
-    REQUESTED --> SUCCEEDED: emissió confirmada
-    REQUESTED --> REUSED: idempotència confirmada
+    REQUESTED --> SUCCEEDED: audit terminal dins commit
+    REQUESTED --> REUSED: audit terminal dins commit
+    REQUESTED --> FAILED: audit d'error best effort
   }
   state "Cua SIF: fiscal_queue.STATUS" as QUEUE {
     [*] --> PENDING
@@ -164,7 +165,7 @@ stateDiagram-v2
   }
 ```
 
-**Valors reals i límits:** `InvoiceTreatmentWorkflow.php` usa `NONE`, `PROPOSED`, `APPROVED`, `EXPIRED`, `PREVIEWED`, `UNKNOWN` i `COMMITTED` al canal. `RectificationCommandService.php` persisteix resultats d'auditoria `REQUESTED`, `SUCCEEDED` o `REUSED`. `FiscalQueueRepository.php` gestiona `PENDING`, `PROCESSING`, `RETRY`, `REVIEW`, `SENT` i `DEAD_LETTER`. `ACCEPTED`, `ACCEPTED_WITH_ERRORS` i `REJECTED` són **estats de resposta/registre AEAT**, no substituts de `fiscal_queue.STATUS`. S'ometen transicions administratives i de recuperació que no són necessàries per entendre aquest flux; no és una màquina d'estats exhaustiva.
+**Valors reals i límits:** `InvoiceTreatmentWorkflow.php` usa `NONE`, `PROPOSED`, `APPROVED`, `EXPIRED`, `PREVIEWED`, `UNKNOWN` i `COMMITTED` al canal. `RectificationCommandService.php` prova de persistir un esdeveniment `REQUESTED` abans d'invocar l'emissor, genera un **altre esdeveniment** terminal `SUCCEEDED` o `REUSED` dins del callback transaccional i, si l'emissió falla, intenta deixar un esdeveniment `FAILED` **best effort** fora del commit fallit. Si aquest últim registre falla, es conserva l'excepció principal; no es pot garantir un `FAILED` persistent per cada fallada. `FiscalQueueRepository.php` gestiona `PENDING`, `PROCESSING`, `RETRY`, `REVIEW`, `SENT` i `DEAD_LETTER`. `ACCEPTED`, `ACCEPTED_WITH_ERRORS` i `REJECTED` són **estats de resposta/registre AEAT**, no substituts de `fiscal_queue.STATUS`. S'ometen transicions administratives i de recuperació que no són necessàries per entendre aquest flux; no és una màquina d'estats exhaustiva.
 
 ## 5. Components i responsabilitats
 
