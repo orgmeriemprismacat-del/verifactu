@@ -151,12 +151,38 @@ final class PublicContactPage
             }
             $stmt->bind_result($address, $postal, $town, $fixed, $mobile, $email, $hours, $summer);
             if (!$stmt->fetch()) throw new RuntimeException('WEB_CONTACT_FETCH_FAILED');
-            return [
+            $record = [
                 'ADRECA' => (string) $address, 'CP' => (string) $postal,
                 'POBLE' => (string) $town, 'FIX' => (string) $fixed,
                 'MBL' => (string) $mobile, 'EMAIL' => (string) $email,
-                'HORARI' => (string) $hours, 'HESTIU' => (string) $summer
+                'HORARI' => (string) $hours, 'HESTIU' => (string) $summer,
+                'ATENCIO' => ''
             ];
+            $db->closeStmt();
+            $stmt = null;
+
+            // The legacy page also displays time-limited service notices.
+            // This extra data is optional until festius_* has migrated to web_dev.
+            try {
+                $attentionStmt = $db->prepare(
+                    'SELECT ft.ATENCIO FROM festius_text ft ' .
+                    'INNER JOIN festius_dates fd ON fd.ID_FESTIU = ft.ID ' .
+                    'WHERE fd.DATAI <= DATE_ADD(CURRENT_DATE(), INTERVAL 3 DAY) ' .
+                    'AND (fd.DATAF >= CURRENT_DATE() OR fd.DATAF IS NULL ' .
+                    "OR CAST(fd.DATAF AS CHAR) LIKE '0000-00-00%') " .
+                    'ORDER BY fd.DATAI DESC LIMIT 1'
+                );
+                if ($attentionStmt && $attentionStmt->execute()) {
+                    $attentionStmt->bind_result($notice);
+                    if ($attentionStmt->fetch()) $record['ATENCIO'] = (string) $notice;
+                }
+            } catch (Throwable $ignored) {
+                // No unrelated page failure if the legacy optional table is missing.
+                error_log('WEB_CONTACT_OPTIONAL_ATTENTION_NOT_AVAILABLE');
+            } finally {
+                if (isset($attentionStmt) && $attentionStmt) $db->closeStmt();
+            }
+            return $record;
         } finally {
             if (isset($stmt)) $db->closeStmt();
             $db->desconectarBD();
@@ -270,6 +296,11 @@ HTML;
             . '<div class="icones"><i class="fab fa-whatsapp contact-whatsapp-icon" aria-hidden="true"></i></div>'
             . '<h2 class="text-center">WhatsApp</h2><p>' . $whatsapp . '</p>'
             . '</div></div>';
+        $attention = trim((string) ($row['ATENCIO'] ?? ''));
+        if ($attention !== '' && strlen($attention) <= 4000) {
+            $content .= '<div class="col-12 horari-atencio text-center">' .
+                self::safeText($attention) . '</div>';
+        }
 
         $content .= '<form id="contacte-form" class="prisma-contact border-radius-2 p-4 mt-4" '
             . 'method="post" action="/contacte" accept-charset="UTF-8">'
