@@ -47,6 +47,14 @@ La regla inicial de [51, apartat 4](51-auditoria-documental-main-2026-10-29.md) 
 
 **Seguiment preexistent:** [issue #294](https://github.com/orgmeriemprismacat-del/verifactu/issues/294) conserva el gate HTTP/CSRF/concurrència/PRE; [#444](https://github.com/orgmeriemprismacat-del/verifactu/issues/444) conserva la verificació dels camps `FACTURA_RELACIONADA` i no reobre la decisió ja acordada; [PR #1410](https://github.com/orgmeriemprismacat-del/verifactu/pull/1410) és el front estructural migratori, **no integrat en aquesta auditoria**. No crear issues duplicades sense llegir l'estat actual dels seguiments.
 
+### Evidència addicional i atribució dels tests (mateix tall)
+
+La consulta de GitHub Actions ha localitzat [el run 41404049642 de la PR #1414](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/41404049642) amb estat **`failure`**, job `isolated-php-checks` sense passos `[]`, logs inexistents (`404 BlobNotFound`) i cap artefacte. **No** convertir aquest resultat ni en PASS ni en «regressió PHP»; el diagnòstic és **CI fallida, causa no determinable amb evidència accessible**.
+
+A [65 — addenda de proves compartides](65-inventari-tests-exacts-i-buits-de-cobertura-2026-11-02.md) consten proves específiques d'ACK en UC-020b, protecció postcommit en UC-002 i reconciliació UC-086. Per tant, **QA-003 no parteix de zero**: s'han d'aprofitar aquestes proves i determinar la cobertura que manca al **punt exacte** `TransactionRunner + InvoiceService + POST HMAC` de UC-001. Les proves estan **escrites, però no executades** per aquesta auditoria.
+
+**Criteri de tancament de CI:** obtenir job amb runner/pasos i logs o artefactes verificables per SHA, i només després atribuir el resultat a test, infraestructura o configuració. El merge documental, per si mateix, no pot declarar CI verda.
+
 ## 4. Criteri formal de tancament — dues decisions diferents
 
 ### A. Tancar la **PR documental**
