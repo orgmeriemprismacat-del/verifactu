@@ -63,6 +63,31 @@ Aquesta correspondència **no** significa que els tests s'hagin executat ni que 
 
 **No es tracta automàticament de bugs del codi.** El qualificatiu correcte és **buit de prova dins del conjunt inspeccionat / verificació pendent**. No crear issues o targetes duplicades sense contrast amb #294, #444 i les proves compartides que tenen altres branques.
 
+### Revisió del supòsit «ACK incert sense proves» — cobertura compartida confirmada
+
+La llista inicial d'onze fitxers **no era una cerca exhaustiva de tot el repositori**. La revisió de les suites compartides a `main@dd9fb575890413e0dae155faa0a2c60c76aef890` ha localitzat aquests **tests addicionals escrits**, que **no modifiquen el recompte d'89 mètodes dels onze fitxers**:
+
+| Font compartida real | Comportament específic inspeccionat | Límit d'atribució |
+|---|---|---|
+| [`run-uc020b-commit-acknowledgement-offline.php`](../../../sif/tests/run-uc020b-commit-acknowledgement-offline.php) | Un doble PDO prova `success`, `false`, excepció *before commit*, excepció *after commit* (que podria haver deixat efecte durable), i garanteix una sola crida a `commit()`; també prova rollback best-effort | Cobreix `SensitiveDiscountCommitAcknowledgement` de **UC-020b**, **no** el `TransactionRunner` de UC-001 ni un HTTP HMAC amb resposta perduda |
+| [`run-uc002-postcommit-ack-guard-offline.php`](../../../sif/tests/run-uc002-postcommit-ack-guard-offline.php) | Rebutja `recovery_required=true`, `HTTP 202`, `204`, `502`, replay que muta i respostes contradictòries | Cobreix `Uc002PostcommitAckGuard`, **no** el commit físic de `issueInvoice` |
+| [`PaymentActionGatewayTransactionTest.php`](../../../sif/tests/Unit/PaymentActionGatewayTransactionTest.php) | Rollback si fallen el negoci o terminal d'auditoria, terminal `REUSED` en replay i petició `REQUESTED` abans de la mutació | És una prova amb PDO en memòria, no la prova d'ACK ambigu de MySQL/UC-001 |
+| [`PaymentActionReconciliationTest.php`](../../../sif/tests/Integration/PaymentActionReconciliationTest.php) | Esdeveniments `REQUESTED` orfes, conciliació, detecció de `MISSING_TERMINAL`, `AMBIGUOUS` i incidència idempotent | MySQL sintètic UC-086; no certifica que un reintent de factura UC-001 després d'ACK perdut no dupliqui efectes al hosting |
+| [`TransactionRunner.php`](../../../sif/src/Database/TransactionRunner.php) | El codi de producció emet `503` quan `commit()` torna `false`, sense repetir automàticament el callback | **Codi implementat**, no resulta en un PASS de prova sense execució |
+
+**Conclusió corregida:** no falta cobertura de l'**idea** de l'ACK ambigu a tot el repositori; hi ha proves parcials en UC-002/020b/086. El que encara **no ha quedat acreditat en els fitxers inspeccionats** és la prova específica de `TransactionRunner` + `InvoiceService::issueInvoice` amb commit possiblement durable i resposta incerta, nou nonce HMAC i **mateixa clau fiscal**, comprovant absència de duplicat fiscal/pagament al final. Atribuir aquest gap a UC-001/QA-003 sense crear una suite duplicada que ignori les proves compartides.
+
+### CI real de la PR documental: fallada no atribuïble a un test
+
+[GitHub Actions — Developed channels checks, run 41404049642](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/41404049642), workflow `.github/workflows/developed-channels-checks.yml`, associat al HEAD `4d77c26c460985ffa8ffd91f085563cc24902327` de PR #1414:
+
+- Workflow: `completed / failure` a GitHub.
+- Job `isolated-php-checks` (ID `125141960466`): `completed / failure`, resposta de passos **`[]`**.
+- Logs del job: **404 BlobNotFound**; artefactes de l'execució **`[]`**.
+- Estats combinats GitHub per aquell SHA: sense registres útils, **0**; no s'ha obtingut output d'assertions.
+
+Per tant, **CI no verda**, però **no hi ha evidència per concloure que el PHP del codi hagi fallat**. Classificar `FAILURE_SENSE_PASSOS_NI_LOGS` o `BLOCKED-INFRA/INDETERMINAT` com a diagnosi del gate; conservar el `failure` del servidor GitHub. No rerun automàtic, no desactivar checks ni atribuir PASS o defecte a tests sense logs.
+
 ## 4. Estat i tancament
 
 | Eix | Veredicte |
