@@ -1,0 +1,109 @@
+#!/usr/bin/env node
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.resolve(__dirname, '..');
+const {sourcePath} = require('./support/source-tree.cjs');
+function read(p) { return fs.readFileSync(sourcePath(path.join(root,p)), 'utf8'); }
+const sharedJS = read('public/js1619773569/prisma-resum.js');
+const sharedCSS = read('public/css1619773569/prisma-resum.css');
+const provider = read('app/inc/PublicPrismaSummary.php');
+const legacyEndpoint = read('public/ajax/mostrar_tastet.php');
+const cddAdapter = read('public/ajax/mostrar_tastet_cdd.php');
+const cddPage = read('app/inc/PublicCatalogReadOnlyPage.php');
+const oldCddScript = read('public/js1619773569/cdd-tastet.js');
+const manifest = JSON.parse(fs.readFileSync(path.join(root,'../sif/config/pay-domain-deployment.json'), 'utf8'));
+
+new Function(sharedJS);
+new Function(oldCddScript);
+for(const file of ['inc/PublicPrismaSummary.php','css1619773569/prisma-resum.css',
+ 'js1619773569/prisma-resum.js','ajax/mostrar_tastet.php','ajax/mostrar_tastet_cdd.php']) {
+ assert(manifest.webRuntimeFiles.includes(file), 'release needs '+file);
+}
+
+assert(legacyEndpoint.includes('PublicPrismaSummary::respondHtml()'),
+    'DEV existing generic endpoint uses shared provider');
+assert(legacyEndpoint.includes('$curs->crearTastet()'),
+    'historical production fallback is retained');
+assert(cddAdapter.includes('PublicPrismaSummary::respondLegacyJson()'),
+    'old CDD JSON URL is only a compatibility wrapper');
+assert(!cddAdapter.includes('SELECT'), 'CDD adapter has no duplicate data queries');
+assert(cddPage.includes('prisma-resum.js?ver=1'), 'CDD loads common JS');
+assert(cddPage.includes('prisma-resum.css?ver=1'), 'CDD loads common CSS');
+assert(!cddPage.includes('cdd-tastet.js?ver='), 'CDD specific JS is not loaded');
+assert(oldCddScript.includes('/js1619773569/prisma-resum.js'),
+    'stale cached CDD pages redirect to the common controller');
+assert(!oldCddScript.includes('async function openPreview'),
+    'no second client modal master');
+assert(provider.includes('public static function readPack') ||
+       provider.includes('private static function readPack'),
+       'one pack model');
+assert(provider.includes('private static function readCourse'),
+       'one course model');
+assert(provider.includes('public static function renderHtml'),
+       'one HTML renderer');
+assert(provider.includes('public static function safeDescription'),
+       'safe rich-text summary formatting');
+assert(provider.includes('htmlspecialchars('),
+       'escaped metadata');
+assert(provider.includes('LIBXML_NONET'),
+       'DOM sanitizer does not retrieve remote resources');
+assert(provider.includes('SELECT CODI FROM videos'),
+       'video reference validated against source DB');
+assert(provider.includes("videoId"), 'video data normalized');
+assert(!provider.includes('INSERT INTO') && !provider.includes('UPDATE ')
+       && !provider.includes('DELETE FROM'), 'summary is read-only');
+assert(provider.includes("getenv('SIF_ENV') !== 'development'"),
+       'DEV gate retained');
+assert(provider.includes("getenv('WEB_CATALOG_READ_ONLY_ENABLED') !== '1'"),
+       'existing catalog gate required');
+assert(sharedJS.includes('youtube-nocookie.com/embed/'), 'one controlled video');
+assert(sharedJS.includes("media.querySelectorAll('iframe')"), 'video stopped on modal close');
+assert(sharedJS.includes("$(modal).on('hide.bs.modal'"), 'Bootstrap 4 hide event');
+assert(sharedJS.includes('event.stopPropagation()'), 'no duplicate close delegation');
+assert(sharedJS.includes("scope === 'cdd'"), 'same modal supports CDD scope');
+assert(sharedCSS.includes('.prisma-summary-modal .summary-description'), 'rich text styling');
+assert(sharedCSS.includes('.prisma-summary-modal .summary-facts'), 'shared facts styling');
+
+const entrypoints = [
+ 'public/index.php', 'public/pagina_cursos.php', 'public/pagina_packs.php',
+ 'public/pagina_curs.php', 'public/pagina_pack.php', 'public/pagina_taller.php'
+];
+const scripts = [
+ 'public/js1619773569/mostrarHomePostLoad.min.js',
+ 'public/js1619773569/mostrarCursosPostLoad.min.js',
+ 'public/js1619773569/mostrarPacksPostLoad.min.js',
+ 'public/js1619773569/mostrarCursPostLoad.min.js',
+ 'public/js1619773569/mostrarPackPostLoad.min.js',
+ 'public/js1619773569/mostrarTallerPostLoad.min.js'
+];
+for(const file of entrypoints) {
+ const page=read(file);
+ assert(page.includes("getenv('SIF_ENV') === 'development'"), file+' DEV-only');
+ assert(page.includes("WEB_CATALOG_READ_ONLY_ENABLED"), file+' catalog gate');
+ assert(page.includes('prisma-resum.js?ver=1'), file+' shared script');
+ assert(page.includes('prisma-resum.css?ver=1'), file+' shared style');
+}
+for(const file of scripts) {
+ const code=read(file);
+ new Function(code);
+ assert(code.includes('window.PrismaSummary.open'), file+' delegates in DEV');
+ assert(code.includes('window.PrismaSummary.enabled()'), file+' host gating');
+ assert(code.includes('/ajax/mostrar_tastet.php'), file+' preserves old fallback');
+}
+(async function() {
+ const registered={};
+ const mockWindow={location:{hostname:'web-dev.prisma.cat'}};
+ const mockDoc={addEventListener(name,fn){registered[name]=fn;}};
+ new Function('window','document','Element',sharedJS)(mockWindow,mockDoc,class Element {});
+ assert(mockWindow.PrismaSummary.enabled(), 'DEV controller enabled');
+ assert.equal(await mockWindow.PrismaSummary.open('../not-safe','0','cdd'),false,
+     'reject traversal before requesting');
+ mockWindow.location.hostname='www.prisma.cat';
+ assert.equal(mockWindow.PrismaSummary.enabled(),false,'production host disabled');
+ assert.equal(await mockWindow.PrismaSummary.open('ABC','0','catalog'),false,
+     'do not take over legacy prod script');
+ assert(registered.click && registered.keydown, 'one delegated set of modal controls');
+ console.log('WEB shared summary source, scripts, guards PASS (no DB / E2E)');
+})().catch(error=>{console.error(error);process.exit(1);});
