@@ -226,8 +226,9 @@ Els noms de fitxer són els de les proves, **no pas certificats d'execució nova
 | AC11 · R1/R3/R4 i packs/grups/USOC | `run-uc005-confirm-path-no-db.php` + dossier fiscal compartit | Parcial segons fixtures | Decisió fiscal per variant + MySQL/XML/AEAT, no declarar GO global |
 | AC12 · Declaració, versió, conservació | Declaració responsable global en esborrany i arquitectura documental compartida | No acredita versió signada | Declaració del SIF vigent, proves de conservació, exportació i traça |
 | AC13 · CLI excepcional en LOCAL/DEV/TEST | `sif/tests/run-uc005-cli-safety-pure.php` i `RectificationCliExecutionPolicy.php` | `exit=0`; log CLI **17 PASS / 0 FAIL**, amb PRE/PROD bloquejats i emissió sense opt-in rebutjada | Inspecció de configuració i permisos reals sense executar emissió; mai acreditar autorització UC074 a la via CLI |
+| AC14 · Cicle de vida d'auditoria REQUESTED/terminal/FAILED | `RectificationCommandService.php` i `sif/tests/Integration/RectificationCommandServiceTest.php` | Prova de `REQUESTED` definida; runner local de confirm cobreix audit terminal i rollback amb BD simulada | Verificar amb MySQL transaccional: REQUESTED previ, SUCCEEDED/REUSED dins commit, FAILED best effort, fallada del mateix auditor i fallades anteriors a REQUESTED |
 
-**Interpretació de l'acceptació:** la fitxa de proves està documentada, però els casos AC01–AC13 **no estan globalment ACCEPTATS** perquè falta execució real o validació fiscal. La suite `sif/tests/run-uc005-tests.php` s'ha localitzat a main però no s'ha executat en aquesta auditoria. Els 43 exit=0 són evidència històrica amb SQL modelat/SQLite, no el gate d'acceptació MySQL.
+**Interpretació de l'acceptació:** la fitxa de proves està documentada, però els casos AC01–AC14 **no estan globalment ACCEPTATS** perquè falta execució real o validació fiscal. La suite `sif/tests/run-uc005-tests.php` s'ha localitzat a main però no s'ha executat en aquesta auditoria. Els 43 exit=0 són evidència històrica amb SQL modelat/SQLite, no el gate d'acceptació MySQL.
 
 ### 8.5. Matriu breu d'errors HTTP per frontera
 
@@ -313,3 +314,25 @@ La política CLI comprova `config['env']` i l'opt-in. Aquesta revisió estàtica
 **Traçabilitat:** `sif/src/Service/RectificationCliExecutionPolicy.php`, `sif/scripts/preview-manual-rectification.php`, `sif/scripts/process-manual-rectification.php`, `sif/src/Service/ManualRectificationPayloadBuilder.php`, `sif/src/Service/RectificationCommandService.php`, `sif/tests/run-uc005-cli-safety-pure.php`. `results.json` de 27/10 conserva `exit=0` del test CLI; no s'ha reexecutat ni s'ha provat amb MySQL/hosting.
 
 **Estat:** frontera i codi **VERIFICATS ESTÀTICAMENT**, proves locals històriques, verificació d'entorn **PENDENT**. Cap canvi funcional, flag, DDL o enviament AEAT.
+
+### 10.5. Auditoria no és un sol estat persistent: REQUESTED, terminals i FAILED
+
+**Codi contrastat a `main@0654d87f1fc8b04aba96ddbe10086393998ee27f`:** `sif/src/Service/RectificationCommandService.php`, especialment `confirm()` (aprox. línies 74–278) i `appendFailureAudit()` (aprox. línies 453–475), més `intranet/InvoiceTreatmentWorkflow.php`. Els seus blobs inspeccionats continuen idèntics als del tall del 29/10. El `REQUESTED` s'intenta afegir abans d'entrar al bloc `try` d'emissió. El resultat terminal de la factura `SUCCEEDED` o `REUSED` es desa com **un altre esdeveniment** de `sif_audit_event` dins del callback `beforeCommit`. El `FAILED` es procura registrar després d'una excepció de l'emissor, però aquest registre d'error és **best effort** i una segona excepció d'auditoria es captura silenciosament per preservar l'excepció inicial.
+
+| Moment | Registre/event | Límits i interpretació |
+| --- | --- | --- |
+| Validació prèvia de fingerprint/actor/source | Pot haver-hi un rebuig **abans** de `REQUESTED` | No exigir sempre un `REQUESTED` quan la petició es rebutja en la preparació |
+| Després de preparar confirm i abans de l'emissió | `RECTIFICATION_CONFIRM / REQUESTED` sobre UUID original | És evidència de petició, **no** de nova R fiscal ni de commit |
+| Dins del callback transaccional de l'emissor | `RECTIFICATION_CONFIRM / SUCCEEDED` o `REUSED` sobre UUID rectificativa | El resultat és coherent amb el commit quan la transacció acaba; no confondre amb ACCEPTED AEAT, PDF READY ni REFUND |
+| Excepció durant l'emissió | S'intenta `RECTIFICATION_CONFIRM / FAILED` sobre UUID original | Pot no existir si també falla la inserció de l'auditoria; no certificar per defecte un `FAILED` durable |
+| Resposta HTTP perduda després de commit | UI `UNKNOWN`; consulta de l'ACK terminal correlacionat | Un error/timeout del canal no demostra rollback; no repetir confirm a cegues |
+
+**Incoherència documental corregida:** el diagrama d'estats UC005 anterior a aquesta revisió mostrava només `REQUESTED`, `SUCCEEDED` i `REUSED`, ometia `FAILED` i podia suggerir una transició d'estat de fila. S'ha corregit a [UML runtime 29/10](2026-10-29-uml-runtime-main.md) i el control **AC14** exigeix verificar el camí d'error en MySQL i les fallades d'auditoria.
+
+**Evidència existent i gap:** `sif/tests/Integration/RectificationCommandServiceTest.php` inclou comprovació del registre `REQUESTED`; `sif/tests/run-uc005-confirm-path-no-db.php` cobreix el resultat terminal i rollback en memòria (log 27/10: 183 PASS, no MySQL). **No s'ha executat una nova prova** i no s'ha acreditat en aquesta revisió una suite específica completa de `FAILED` best effort en MySQL/concurrència. No afegir una afirmació «auditoria d'error sempre garantida» al dossier, al diagrama o als criteris d'acceptació.
+
+### 10.6. Control de vigència (02/11/2026)
+
+`main@0654d87f1fc8b04aba96ddbe10086393998ee27f` és un nou SHA posterior al tall `dd9fb575`. S'han rellegit al nou SHA **10 fitxers** de nucli UC005 i dependències directes (comanda, emissor, cua AEAT, repositori de rectificatives, proves, workflow, política CLI i índex), amb els **mateixos blobs** documentats en el tall anterior per aquests fitxers. Això no vol dir que tot el repositori ni tots els 36 blobs de #1358 s'hagin comparat de nou al nou SHA, ni és una execució funcional. No s'ha modificat cap executable en aquesta PR.
+
+**Veredicte persistent:** documentació de #1416 preparada per revisió, documentació de `main` encara parcial mentre la PR no estigui fusionada, validació de l'AEAT/hosting i fiscalitat real pendents.
