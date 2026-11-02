@@ -1,5 +1,8 @@
 # UC-051 — Índex documental candidat i precedència de fonts
 
+> **ACTUALITZACIÓ 02/11/2026 — NOU MAIN:** [revalidació del SHA `dd9fb575`, manifest PAY 1.505/150/760, 16 comprovacions estàtiques i gates](2026-11-02-revalidacio-main-manifest-i-gates.md) · [evidència JSON del nou tall](evidencia-uc051-revalidacio-main-2026-11-02.json). Les xifres del 18 i 29 d'octubre són històriques. #1421 continua DRAFT, sense fusió a main ni proves bancàries.
+
+
 **Data:** 29/10/2026 · **main de comparació:** `6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7` · **Estat:** únicament a [PR #1421](https://github.com/orgmeriemprismacat-del/verifactu/pull/1421) fins a fusió autoritzada. **No substitueix automàticament [README.md](README.md)**, que està afectat per una altra PR oberta (#1158).
 
 ## 1. Ruta de lectura de la documentació UC-051
