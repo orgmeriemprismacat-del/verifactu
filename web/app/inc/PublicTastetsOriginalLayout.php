@@ -34,7 +34,7 @@ final class PublicTastetsOriginalLayout
         $subtitle = $course !== '' ? 'Tastet del curs ' . $course : 'Tastet gratuït de PrisMa';
         $back = '<a class="mesinfo ml-0 ml-sm-2 border-radius-2 text-center position-relative ' .
             'flex-shrink-1 py-1 px-2 negreta500" href="/tastets">' .
-            '<i class="fas fa-long-arrow-alt-left mr-2" aria-hidden="true"></i>Tastets</a>';
+            '<i class="fas fa-long-arrow-alt-left mr-2" aria-hidden="true"></i>Veure tots els tastets</a>';
         $heading = '<div class="titol my-4">' .
             '<div class="d-flex flex-column flex-sm-row align-items-start align-items-sm-end py-2">' .
             '<h1 class="m-0">' . $title . '</h1></div>' .
