@@ -30,6 +30,7 @@ class FakePackStmt {
     private string $kind;
     private array $bound = [];
     private array $results = [];
+    private array $boundResults = [];
 
     public function __construct(string $sql) {
         $this->kind = str_contains($sql, 'festius_dates') ? 'holiday'
