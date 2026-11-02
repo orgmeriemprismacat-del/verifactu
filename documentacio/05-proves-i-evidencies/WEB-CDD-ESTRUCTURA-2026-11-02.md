@@ -1,57 +1,35 @@
-# WEB-DEV · Auditoria i revisió estructural de /competencia-digital
+# WEB-DEV · CDD: conciliació d'estructura amb la capçalera compartida
 
-**Data:** 02/11/2026 · **Estat:** implementat en branca, QA PHP/HTTP/hosting pendent · **Abast:** CDD informativa WEB-DEV.
+**Revisió:** 02/11/2026 · **Base principal:** main@cab9d5ff8bccc44352155915f6d6fe8be704a15a · **PR:** #1449 (esborrany).
 
-## Fonts contrastades
+## Conflicte posterior detectat
 
-Fonts originals: original/web/pagina_cdd.php, mostrarCDD.min.js, mostrar_pagina_cdd.php, mostrar_tots_cdd.php, mostrar_preguntes_frequents_cdd.php i CursActualSubvencio::mostrarCursCDD(). Fonts vigents: web/app/inc/PublicCatalogReadOnlyPage.php, web/public/ajax/mostrar_header_2.php i mostrar_footer_2.php.
+La PR #1450, integrada a main, va introduir PublicPrismaShell.php i public-prisma-shell.js com a única capçalera/peu interactius de les quinze pàgines informatives. La PR #1449 partia del main antic i incloïa un header/footer local i un JS CDD que carregava fragments i delegava clics per duplicat. Aquesta versió és SUPERADA pel contracte compartit, DEC-WEB-CAPCALERA-COMPARTIDA-2026-11-02-01.
 
-No ha estat possible consultar la pàgina publicada des d'aquesta sessió per limitacions d'accés HTTP extern. És una auditoria de codi i preparació de correccions; no una certificació visual del hosting.
+## Canvis vigents de #1449
 
-## Defectes confirmats a la font
+- Es parteix del codi exacte nou de main: es conserven PublicPrismaShell::csp() i ::decorate() al catàleg. No es canvien el header canònic, el peu comú ni el JS compartit.
+- CDD només genera contingut segur: PublicCddCmsLayout conserva les classes HTML de PrisMa amb guions, normalitza recursos locals i elimina scripts/formularis/iframes i atributs executables.
+- Les seccions s'insereixen des del servidor als blocs #cdd i #accord únics del CMS; no es tornen a moure per JavaScript.
+- L'H1 original es conserva; només s'afegeix un H1 de reserva quan el CMS no en té.
+- Les targetes mostren codi d'hores real MIN/MAX, maquetació 8/4, imatges del mateix host o alternativa accessible. No s'inventen nivells d'acreditació ni etiquetes de descompte.
+- Només s'afegeixen CSS CDD i la dependència privada PublicCddCmsLayout al manifest ja actualitzat.
+- L'HTML CDD no carrega public-prisma-cdd-shell.js ni crea un segon formulari de butlletí; PublicPrismaShell inserirà public-prisma-shell.js, que carrega el peu canònic i el POST explícit de newsletter.
 
-1. El sanititzador CMS genèric només permetia classes/ids amb el patró de lletres, dígits, espais i guió baix; eliminava classes com prisma-main-title, col-12 i cursos-cdd. Els URLs absoluts originals d'imatges i enllaços també quedaven eliminats.
-2. buildCddPage afegia h1, .container i noves seccions encara que el CMS ja tingués els seus propis contenidors.
-3. placeCmsSections reubicava seccions al navegador després de DOMContentLoaded, amb risc de disposició inestable, espais buits o duplicacions.
-4. Les targetes no mostraven les hores i perdien la columna d'imatge si aquesta no passava el patró restrictiu.
-5. La shell no carregava explícitament Roboto/Nunito i no inicialitzava adequadament les classes responsive, panells mòbils i labels dels inputs.
-6. Si l'AJAX del peu fallava, el fallback anterior no tenia formulari del butlletí ni la maquetació habitual.
+## Comprovacions
 
-## Correcció en la branca
+Tests PHP en branca: web/tests/public_cdd_cms_structural_test.php, web/tests/public_cdd_prisma_layout_test.php i regressions public_catalog_page_test.php; tests Node web/tests/public_cdd_prisma_release_test.cjs i public_prisma_shell_contract_test.cjs.
 
-- Helper privat PublicCddCmsLayout.php: sanitització DOM específica de CDD que preserva classes/ids amb guions, imatges/enllaços locals i estils simples segurs; continua eliminant scripts, formularis, iframes, atributs executables i imatges externes. No relaxa la política de cap altra pàgina.
-- Inserció server-side del catàleg a #cdd i les FAQ a #accord quan aquests IDs són únics; seccions fallback quan no existeixen. No duplica h1 del CMS ni encapsula l'HTML original en una segona .container.
-- Hores reals MIN/MAX(c.HORES) per curs/any escolar; maquetació 8/4 i alternativa visual en cas d'imatge no disponible.
-- Enllaços CSS a les fonts originals i CSP restringida; Font Awesome compartit. Sense scripts de PROD, GTM ni autorització de JavaScript inline.
-- Shell JS amb estats responsive, panells de peu, navegació, cookies i POST de newsletter només activat per acció explícita. No mou els continguts del CMS.
-- Fallback visual del header i footer quan l'AJAX falla, sense inventar activitats d'agenda.
-- Manifest de release: només s'hi afegeix la dependència privada nova; no es modifiquen .htaccess, dades, flags, facturació ni PAY.
+Inspecció GitHub i comprovació de sintaxi JS en V8: correctes en font. **Pendent** de php -l, proves PHP/Node CLI, MySQL, Apache, navegador i FTP. Cap modificació de dades ni dels gates SIF_ENV/WEB_CATALOG_READ_ONLY_ENABLED.
 
-## Proves i operació
+Diagnòstic MySQL no destructiu: web/database/diagnostics/WEB_CDD_CMS_LAYOUT_DEV_READ_ONLY.sql. No executar en una BD diferent de web_dev.
 
-Proves preparades, sense afirmar execució real de PHP/MySQL/HTTP en aquesta sessió:
+## Fitxers WEB a publicar només un cop validat i fusionat
 
-- php web/tests/public_cdd_cms_structural_test.php
-- php web/tests/public_cdd_prisma_layout_test.php
-- php web/tests/public_catalog_page_test.php
-- node web/tests/public_cdd_prisma_release_test.cjs
-- node web/tests/public_catalog_gate_test.cjs
+- web/app/inc/PublicCatalogReadOnlyPage.php → htdocs/app/inc/PublicCatalogReadOnlyPage.php
+- web/app/inc/PublicCddCmsLayout.php → htdocs/app/inc/PublicCddCmsLayout.php
+- web/public/css1619773569/cdd.min.css → htdocs/public/css1619773569/cdd.min.css
 
-Preflight opcional de només lectura en web_dev: web/database/diagnostics/WEB_CDD_CMS_LAYOUT_DEV_READ_ONLY.sql.
+La PR #1450 té un desplegament independent: PublicPrismaShell.php, public-prisma-shell.js i els seus consumidors, incloent PublicCatalogReadOnlyPage.php. Si no s'ha publicat la #1450 a WEB-DEV, cal publicar també **les dependències compartides exactes de main**, no les versions obsoletes de #1449. No pujar codi/fitxers de sif/config ni tests al DocumentRoot.
 
-Validació al hosting pendent: desktop/mòbil, Network/CSP, continguts CMS, imatges, FAQ, fonts, menú i butlletí en canal de proves.
-
-## Fitxers WEB per transferir quan hi hagi fusió i autorització
-
-| Font GitHub | Destí WEB-DEV |
-| --- | --- |
-| web/app/inc/PublicCatalogReadOnlyPage.php | htdocs/app/inc/PublicCatalogReadOnlyPage.php |
-| web/app/inc/PublicCddCmsLayout.php | htdocs/app/inc/PublicCddCmsLayout.php |
-| web/public/css1619773569/cdd.min.css | htdocs/public/css1619773569/cdd.min.css |
-| web/public/js1619773569/public-prisma-cdd-shell.js | htdocs/public/js1619773569/public-prisma-cdd-shell.js |
-
-Manifest, SQL i tests són només codi/referències del repositori, fora del FTP de WEB.
-
-## Límits
-
-No s'acredita encara paritat completa dels nivells CDD (taula acredit_cdd), etiquetes comercials NOU/COMPLET, períodes configurables ni modal tastet: requereixen contrast amb dades migrades i fonts revisades. No s'inventen nivells ni etiquetes. L'activació segueix exigint SIF_ENV=development, host WEB-DEV i WEB_CATALOG_READ_ONLY_ENABLED=1. El detall CDD conserva el seu gate independent. /contacte, altres pàgines i PAY no es modifiquen. La PR no autoritza per si sola merge ni desplegament.
+**Límits:** nivells CDD/acredit_cdd, NOU/COMPLET, modals tastet, períodes configurables i paritat visual encara pendents; no es prometen fins validar dades i navegador.

@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../PrismaWebLayout.php';
+require_once PrismaWebLayout::path('inc/PublicPrismaShell.php');
 
 require_once PrismaWebLayout::path('inc/PublicReadOnlyRouteUri.php');
 
@@ -20,7 +21,8 @@ final class PublicTutorDetailPage
         header('X-Content-Type-Options: nosniff');
         header('X-Frame-Options: DENY');
         header('Content-Language: ca');
-        header("Content-Security-Policy: default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+
+        header('Content-Security-Policy: ' . PublicPrismaShell::csp());
         $method = (string) ($_SERVER['REQUEST_METHOD'] ?? 'GET');
         if ($method !== 'GET' && $method !== 'HEAD') {
             header('Allow: GET, HEAD');
@@ -41,7 +43,14 @@ final class PublicTutorDetailPage
             error_log('WEB_TUTOR_DETAIL_READ_FAILED: ' . get_class($error));
             self::fail(503, 'WEB_TUTOR_DETAIL_UNAVAILABLE');
         }
-        if ($method !== 'HEAD') echo $html;
+        if ($method !== 'HEAD') {
+            try {
+                echo PublicPrismaShell::decorate($html);
+            } catch (Throwable $error) {
+                error_log('WEB_PUBLIC_SHELL_FAILED: ' . get_class($error));
+                self::fail(503, 'WEB_PUBLIC_SHELL_UNAVAILABLE');
+            }
+        }
     }
 
     private static function fetchReadOnly(string $uri): array

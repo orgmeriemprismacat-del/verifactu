@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../PrismaWebLayout.php';
+require_once PrismaWebLayout::path('inc/PublicPrismaShell.php');
 
 require_once PrismaWebLayout::path('inc/PublicReadOnlyRouteUri.php');
 
@@ -30,12 +31,8 @@ final class PublicCatalogReadOnlyPage
         header('X-Frame-Options: DENY');
         header('Referrer-Policy: no-referrer');
         header('Content-Language: ca');
-        // Keep other staged catalogs unchanged. CDD needs local JS/CSS and same-origin
-        // read-only shell partials; no legacy production JS, GTM or checkout.
-        $csp = $kind === 'cdd'
-            ? "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https://identitatcorporativa.gencat.cat; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com https://use.fontawesome.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
-            : "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
-        header('Content-Security-Policy: ' . $csp);
+        // Shared chrome is first-party only; no legacy trackers or checkout.
+        header('Content-Security-Policy: ' . PublicPrismaShell::csp());
         if (!isset(self::PATHS[$kind])) {
             self::fail(404, 'PAGE_NOT_FOUND');
         }
@@ -61,7 +58,14 @@ final class PublicCatalogReadOnlyPage
             error_log('WEB_CATALOG_READ_FAILED: ' . get_class($error));
             self::fail(503, 'WEB_CATALOG_UNAVAILABLE');
         }
-        if ($method !== 'HEAD') echo $html;
+        if ($method !== 'HEAD') {
+            try {
+                echo PublicPrismaShell::decorate($html);
+            } catch (Throwable $error) {
+                error_log('WEB_PUBLIC_SHELL_FAILED: ' . get_class($error));
+                self::fail(503, 'WEB_PUBLIC_SHELL_UNAVAILABLE');
+            }
+        }
     }
 
     /** For 2026-10: the current and immediately previous academic years. */
@@ -259,62 +263,25 @@ final class PublicCatalogReadOnlyPage
     }
 
 
-    /** Reuse the original CMS layout and the site's shared header/footer shell. */
+    /** Render only CDD content; the shared shell from main owns all page chrome. */
     private static function buildCddPage(array $courses, string $faqHtml, string $cmsRaw): string
     {
         require_once PrismaWebLayout::path('inc/PublicCddCmsLayout.php');
         $heading = self::TITLES['cdd'];
-        $main = PublicCddCmsLayout::render($cmsRaw, $heading, self::renderCddCourses($courses), $faqHtml);
-
+        $main = PublicCddCmsLayout::render(
+            $cmsRaw, $heading, self::renderCddCourses($courses), $faqHtml
+        );
         return '<!doctype html><html lang="ca"><head><meta charset="utf-8">' .
             '<meta name="viewport" content="width=device-width, initial-scale=1">' .
             '<meta name="robots" content="noindex,nofollow,noarchive">' .
             '<title>' . self::esc($heading) . ' · PrisMa</title>' .
-            '<link rel="stylesheet" href="/css1619773569/estructura.min.css?ver=6.4">' .
-            '<link rel="stylesheet" href="/css1619773569/header.min.css?ver=5.2">' .
-            '<link rel="stylesheet" media="screen and (min-width:769px)" href="/css1619773569/header_wind.min.css?ver=5.0">' .
-            '<link rel="stylesheet" media="screen and (max-width:768px)" href="/css1619773569/header_mbl.min.css?ver=5.2">' .
-            '<link rel="stylesheet" href="/css1619773569/footer.min.css?ver=6.1">' .
-            '<link rel="stylesheet" href="/css1619773569/font-awesome-prisma.min.css?ver=1.2">' .
             '<link rel="stylesheet" href="/css1619773569/pagina.min.css?ver=7.0">' .
-            '<link rel="stylesheet" href="/css1619773569/cdd.min.css?ver=7.2-web-dev-2">' .
-            '<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:100,300,400,500,700|Nunito+Sans:400,700&display=swap">' .
-            '<script defer src="/js1619773569/jquery-3.5.1.min.js"></script>' .
-            '<script defer src="/js1619773569/bootstrap-4.5.0.min.js"></script>' .
-            '<script defer src="/js1619773569/public-prisma-cdd-shell.js?ver=2"></script>' .
+            '<link rel="stylesheet" href="/css1619773569/cdd.min.css?ver=7.2-web-dev-3">' .
             '</head><body class="index">' .
-            // Styled, usable fallback if the read-only shared partials fail.
-            '<header><div class="prisma-header"><nav class="navbar prisma-nav w-100 background-prisma" aria-label="Navegació principal">' .
-            '<div class="container d-flex align-items-center">' .
-            '<a class="navbar-brand prisma-brand" href="/"><img src="/img/logo-prisma-light.png" alt="PrisMa" width="139" height="46"></a>' .
-            '<a class="color-white ml-auto mr-3" href="/cursos">Cursos</a>' .
-            '<a class="color-white" href="/contacte">Contacte</a></div></nav></div></header>' .
+            '<header><nav aria-label="Navegació principal"><a href="/">Inici</a></nav></header>' .
             '<main id="contingut_perfils" class="prisma-container" role="main">' .
             $main . '</main>' .
-            '<footer class="prisma-footer"><div class="prisma-footer-content color-footer">' .
-            '<div class="container"><div class="recon text-center w-100">' .
-            'Cursos reconeguts com a formació permanent del professorat pel Departament d’Educació</div>' .
-            '<div class="cnt-footer d-flex flex-column flex-lg-row align-items-start px-3 w-100">' .
-            '<div class="col-12 col-lg-6"><div class="row">' .
-            '<div class="col-12 col-sm-6"><p class="seccio titol font-weight-bold">Cursos en línia</p>' .
-            '<ul><li><a href="/cursos">Tots els cursos</a></li><li><a href="/packs">Packs</a></li>' .
-            '<li><a href="/tastets">Tastets</a></li></ul></div>' .
-            '<div class="col-12 col-sm-6"><p class="seccio titol font-weight-bold">Nosaltres</p>' .
-            '<ul><li><a href="/qui-som">Qui som</a></li><li><a href="/docents">Docents</a></li>' .
-            '<li><a href="/metodologia">Metodologia</a></li></ul></div></div></div>' .
-            '<div class="col-12 col-lg-6"><p class="seccio titol font-weight-bold">Butlletí electrònic</p>' .
-            '<div class="form-footer d-flex align-items-start w-100">' .
-            '<label class="position-absolute" for="adreca-electronica">Adreça electrònica...</label>' .
-            '<input id="adreca-electronica" type="email" class="form-control" autocomplete="email">' .
-            '<button type="button" id="news" class="news border-0 align-self-end" aria-label="Sol·licita la subscripció">' .
-            '<i class="fa fa-envelope" aria-hidden="true"></i></button>' .
-            '<input type="text" id="butlletiSpam" class="d-none" tabindex="-1" autocomplete="off" aria-hidden="true">' .
-            '</div><p class="seccio titol associacio font-weight-bold">Associació PrisMa</p>' .
-            '<p>972 21 75 65 · <a href="/contacte">Contacte</a></p>' .
-            '</div></div><div class="footer-info text-center px-3 pb-3">' .
-            '<a href="/avis-legal">Avís legal</a> · ' .
-            '<a href="/politica-privacitat">Privacitat</a> · ' .
-            '<a href="/cookies">Cookies</a></div></div></div></footer>' .
+            '<footer class="prisma-footer"><a href="/avis-legal">Avís legal</a></footer>' .
             '</body></html>';
     }
 

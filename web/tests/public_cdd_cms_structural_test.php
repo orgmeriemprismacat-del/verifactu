@@ -83,10 +83,14 @@ try {
 $page = PublicCatalogReadOnlyPage::buildPage('cdd', [
     ['Curs de prova','/cursos/exemple','2026/2027','/img/cursos/cdd.jpg','CDD','30','30'],
 ], [], $cms);
-cddStructAssert(str_contains($page, 'https://fonts.googleapis.com/'), 'original fonts restored');
-cddStructAssert(str_contains($page, 'id="news"'), 'newsletter fallback present');
-cddStructAssert(str_contains($page, 'class="prisma-header"'), 'header fallback styled');
-cddStructAssert(str_contains($page, 'class="prisma-footer"'), 'footer fallback styled');
-cddStructAssert(!str_contains($page, 'mostrarCDD.min.js'), 'no legacy unsafe JavaScript');
+$canonical = '<div class="prisma-header"><nav id="navBarPrisma">Navegació comuna</nav></div>';
+$decorated = PublicPrismaShell::decorateWithHeader($page, $canonical);
+cddStructAssert(str_contains($decorated, 'fonts.googleapis.com'), 'shared fonts');
+cddStructAssert(str_contains($decorated, '/js1619773569/public-prisma-shell.js'), 'shared JS');
+cddStructAssert(str_contains($decorated, 'id="navBarPrisma"'), 'canonical nav');
+cddStructAssert(str_contains($decorated, 'class="prisma-footer"'), 'canonical footer');
+cddStructAssert(!str_contains($page, 'id="news"'), 'no duplicate footer newsletter');
+cddStructAssert(!str_contains($page, 'public-prisma-cdd-shell.js'), 'no legacy CDD shell');
+cddStructAssert(!str_contains($page, 'mostrarCDD.min.js'), 'no old WWW code');
 
 echo "CDD CMS/layout pure regressions PASS (no DB, network or SMTP)\n";
