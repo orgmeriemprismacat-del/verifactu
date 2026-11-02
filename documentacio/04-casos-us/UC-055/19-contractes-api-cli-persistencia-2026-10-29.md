@@ -76,6 +76,30 @@ No registrar l'acció `status` com a funcional al servidor ni provar HMAC/ACL en
 
 **Estats:** `document_job`: PENDING, PROCESSING, RETRY, COMPLETED, ERROR. `factura_documents`: CREATED, READY, ARCHIVED, distingits dels estats del job. `CREATED` no és disponibilitat de bytes; `ARCHIVED` pot permetre lectura històrica sota els mateixos controls de seguretat. Veure diagrama d'estats a UC-055/17.
 
+### 4.1. Identitat versionada del job i representació vigent
+
+**Clau idempotent real:** `DocumentJobRepository::idempotencyKey` calcula `DOCUMENT|<TIPUS>|sha256(uuid_factura + '|' + generator_version)` (conservant el separador literal al material resumit). En conseqüència, la unicitat efectiva és **per factura + tipus de document + versió de generador**, no una promesa global de «un únic PDF per factura per sempre». Repetir exactament la mateixa identitat reutilitza el job existent, fins i tot si el seu estat és `ERROR` terminal; no el rearma. En canvi, una versió nova pot crear un **nou job** per a la mateixa factura quan el productor autoritzat invoca `ensurePending` amb aquella versió.
+
+**Clau de custòdia:** `FiscalDocumentJobProcessor::storageKey` incorpora UUID de factura, tipus, **els primers 16 hex del SHA-256 de GENERATOR_VERSION** i UUID del job. Així dues versions/jobs diferents no comparteixen obligatòriament un path físic; això **no** permet reescriure bytes de la versió antiga ni emetre una factura de nou.
+
+**Quin PDF és l'actual per UC-004?** `InvoiceReadRepository::findDocumentMetadata` i `findDocumentJobs` proporcionen les files ordenades ascendentment per data i ID. `InvoiceBeforePaymentDocumentProjectionService` pren **el darrer PDF/job** d'aquestes llistes, no «qualsevol PDF anterior disponible»:
+
+| Escenari | `project()` (contracte UC-004) | Conseqüència |
+| --- | --- | --- |
+| Últim job `COMPLETED` vinculat a PDF `READY` o `ARCHIVED` | `document_status=READY`, `download_available=true`, ID vinculat al job | L'estat `ARCHIVED` s'**homogeneïtza a READY** en aquesta projecció, però el fitxer continua `ARCHIVED` a SQL |
+| Últim job `PENDING` o `RETRY`, tot i existir un PDF `READY` anterior | Torna l'estat del job i `download_available=false`, sense ID descarregable | No promociona una representació antiga com si fos l'actual |
+| Sense cap job, amb últim PDF `READY` o `ARCHIVED` | Fallback `READY`, amb ID i disponibilitat | Excepció de compatibilitat només si **no hi ha job** |
+| Sense cap job, últim PDF `CREATED` i anterior `READY` | `CREATED`, sense descàrrega; el document més nou substitueix l'antic en la projecció | No es busca cap PDF antic per fer-lo passar per actual |
+| Últim job `COMPLETED` però enllaç nul, absent, amb TIPUS no PDF o ESTAT no READY/ARCHIVED | `ERROR`, sense descàrrega | No declarar complet un document únicament per l'estat del job |
+
+`assertCurrentDownload()` exigeix que l'ID sol·licitat coincideixi amb aquest **ID actual** i, si no, falla amb conflicte 409. **IMPORTANT:** aquesta restricció és part del camí intern de la **ruta UC-004 actualment inabastable per `503+return`**. No atribuir-la a `POST /api/documents/download.php` (UC-080), que autoritza el `document_id` aportat segons **scope de factura, tipus PDF, `READY|ARCHIVED`, hash i auditoria**, sense executar `assertCurrentDownload`. Per tant, la política de representació vigent **no equival** a una prohibició global de llegir un PDF històric autoritzat.
+
+**Dos read models amb fallback no idèntic:** `InvoiceReadRepository::latestPdfStatus()` retorna l'últim `document_job.STATUS` i, **si no hi ha job**, només fa fallback SQL amb `factura_documents.ESTAT='READY'`; en canvi `InvoiceBeforePaymentDocumentProjectionService::project()` accepta també el fallback **`ARCHIVED`**. Aquesta asimetria és de **codi constatat**, no d'HTTP verificat ni defecte automàtic. Documentar quin lector usa cada pantalla i acceptar explícitament la diferència o corregir-la en una tasca funcional separada.
+
+**Backfill conservador:** `InvoicePdfJobRecoveryService` exclou de l'alta de jobs de recuperació les factures que ja tenen **qualsevol job PDF, independentment de `GENERATOR_VERSION`**. L'actualització de versió documental, si s'autoritza, s'ha de governar a nivell de productor/versió i **no** inferir-la d'un `recover-missing-pdf-jobs.php --apply` que només repara l'absència total del job.
+
+**Proves de referència:** `sif/tests/run-uc055-document-availability-no-db.php` ja comprova `PENDING` nou davant `READY` vell, `CREATED` nou davant `READY` vell i `ARCHIVED` sense job; aquests són casos **no-DB** de la projecció, no d'un endpoint HTTP habilitat. Completar la matriu UC-055/18 amb la política transversal i la diferència amb UC-080.
+
 ## 5. Model de dades i migracions
 
 | Taula | Camps rellevants / restricció | Migració canònica inicial |
