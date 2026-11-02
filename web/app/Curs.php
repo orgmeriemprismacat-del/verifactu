@@ -756,9 +756,13 @@ class Curs {
       $code = $this->obtenirCodi()->convertirMin();
       $courseCode = $this->obtenirCodi()->obtenirText();
       $title = $this->obtenirTitol()->obtenirText();
-      $url = (string) $this->obtenirUrl()->obtenirLink();
+      $url = '';
+      try { $url = (string) $this->obtenirUrl()->obtenirLink(); }
+      catch (Throwable $ignored) { error_log('WEB_TASTET_COURSE_URL_UNAVAILABLE'); }
       $slug = basename(rtrim(parse_url($url, PHP_URL_PATH) ?: '', '/'));
-      $hours = (int) $this->obtenirHores()->obtenirNumero();
+      $hours = 0;
+      try { $hours = (int) $this->obtenirHores()->obtenirNumero(); }
+      catch (Throwable $ignored) { error_log('WEB_TASTET_COURSE_HOURS_UNAVAILABLE'); }
       $description = '';
       try { $description = $this->obtenirShortDesc()->obtenirText(); } catch (Throwable $ignored) {}
 
@@ -788,13 +792,16 @@ class Curs {
       foreach ((array) $this->nivells as $level) {
          if ($level !== null) $levels[] = $level->obtenirText();
       }
-      $metadata = [['label' => 'Durada', 'value' => $hours . ' hores']];
+      $metadata = [];
+      if ($hours > 0) $metadata[] = ['label' => 'Durada', 'value' => $hours . ' hores'];
       if ($levels) $metadata[] = [
          'label' => count($levels) === 1 ? 'Nivell' : 'Nivells',
          'value' => implode(' · ', $levels),
       ];
 
-      $priceId = (int) $this->obtenirPreu()->obtenirNumero();
+      $priceId = 0;
+      try { $priceId = (int) $this->obtenirPreu()->obtenirNumero(); }
+      catch (Throwable $ignored) { error_log('WEB_TASTET_COURSE_PRICE_UNAVAILABLE'); }
       if (in_array(strtoupper($courseCode), ['SUI', 'SDA'], true)) $priceId = 17;
       $subsidized = (bool) $this->esCursSubvencionat();
       $price = $subsidized ? 'Subvencionat'
@@ -850,8 +857,12 @@ class Curs {
             htmlspecialchars($slug, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') .
             '">+ info</a></li>';
       }
-      $badges = $this->__etiquetaCursNou() . $this->__etiquetaTaller() .
-         $this->etiquetaCursAmbDescompte() . $this->__etiquetaCDD2();
+      $badges = '';
+      foreach (['__etiquetaCursNou', '__etiquetaTaller',
+         'etiquetaCursAmbDescompte', '__etiquetaCDD2'] as $badge) {
+         try { $badges .= $this->{$badge}(); }
+         catch (Throwable $ignored) { error_log('WEB_TASTET_COURSE_BADGE_UNAVAILABLE'); }
+      }
       return PrismaTastetModal::render([
          'code' => $code, 'title' => $title, 'description' => $description,
          'poster' => $poster, 'posterAlt' => $posterAlt, 'videoId' => $videoId,
