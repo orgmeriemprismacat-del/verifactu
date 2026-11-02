@@ -207,9 +207,9 @@ h2{line-height:2.33rem;margin-bottom:1.5rem;padding-top:0rem}.diversitat{color:v
  margin:0;
  border-top:1px solid var(--border-capcalera);
 }
-#cdd-tastet-modal .modal-dialog{max-width:700px}
-#cdd-tastet-modal .modal-content{background:var(--bg-white)}
-#cdd-tastet-modal .modal-close{
+.prisma-tastet-modal .modal-dialog{max-width:700px}
+.prisma-tastet-modal .modal-content{background:var(--bg-white)}
+.prisma-tastet-modal .modal-close{
  color:var(--bg-button-close-modal);
  background:var(--bg-white);
  border-radius:50%;
@@ -221,30 +221,50 @@ h2{line-height:2.33rem;margin-bottom:1.5rem;padding-top:0rem}.diversitat{color:v
  line-height:1;
  z-index:6;
 }
-#cdd-tastet-modal .cdd-tastet-media{
+.prisma-tastet-modal .img-modal,
+.prisma-tastet-modal .video-tastet{
  position:relative;
  background:var(--bg-body-destacat-color);
  margin:0;
  text-align:center;
+ overflow:hidden;
 }
-#cdd-tastet-modal .cdd-tastet-media img{
+.prisma-tastet-modal .img-modal img{
  max-height:400px;
  object-fit:cover;
  display:block;
  margin:auto;
 }
-#cdd-tastet-modal .cdd-tastet-iframe{
- display:block;
+.prisma-tastet-modal .video-tastet{
  aspect-ratio:16/9;
  min-height:240px;
 }
-#cdd-tastet-modal .modal-titol-curs{
+.prisma-tastet-modal .video-tastet img{
+ display:block;
+ width:100%;
+ height:100%;
+ object-fit:cover;
+}
+.prisma-tastet-modal .video-tastet iframe{
+ display:block;
+ width:100%;
+ height:100%;
+ left:0;
+ top:0;
+}
+.prisma-tastet-modal .video-tastet .youtube-btn{
+ top:50%;
+ left:50%;
+ transform:translate(-50%,-50%);
+ z-index:2;
+}
+.prisma-tastet-modal .modal-titol-curs{
  margin:0 0 .8rem;
  font-size:1.25rem;
  line-height:1.65rem;
 }
-#cdd-tastet-modal .modal-descripcio-curta{line-height:1.6rem;white-space:pre-line}
-#cdd-tastet-modal .cdd-tastet-link{display:inline-block;margin-top:.5rem}
+.prisma-tastet-modal .modal-descripcio-curta{line-height:1.6rem;white-space:pre-line}
+.prisma-tastet-modal .modal-footer .mesinformacio{display:block}
 @media(max-width:767px){
  #contingut_perfils .cdd-year-group{padding:.8rem .6rem .2rem}
  #contingut_perfils .cdd-card-media .prisma-cdd-middle{
@@ -255,5 +275,5 @@ h2{line-height:2.33rem;margin-bottom:1.5rem;padding-top:0rem}.diversitat{color:v
   opacity:1;
  }
  #contingut_perfils .cdd-card-media .cdd-tastet-trigger{background:rgba(0,0,0,.9)}
- #cdd-tastet-modal .cdd-tastet-iframe{min-height:190px}
+ .prisma-tastet-modal .video-tastet{min-height:190px}
 }
