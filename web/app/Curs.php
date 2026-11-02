@@ -2719,8 +2719,11 @@ class Curs {
       $tipus='limit-editions';
       $orderBy='DATAI';
       $stmtParam->execute();
+      $limitEd = null;
       $stmtParam->bind_result($limitEd);
       $stmtParam->fetch();
+      require_once PrismaWebLayout::path('inc/PublicCourseEditionLimit.php');
+      $editionLimit = PublicCourseEditionLimit::parse($limitEd);
       $tipus='dies-inscriu-cursos';
       $orderBy='VALOR';
       $codiCurs=$this->obtenirCodi()->obtenirText();
@@ -2746,7 +2749,8 @@ class Curs {
          (DATEDIFF(DATAI + ?,CURRENT_DATE)>0) AND ESTAT!='0'
          ORDER BY ANY, MES LIMIT ?";
       $stmtEdRec = $connexio->prepare($consultaEdRec);
-      $stmtEdRec->bind_param("sdd", $codiCurs, $diesObets, $limitEd);
+      // LIMIT accepts an integer bind; binding it as "d" causes MySQL 1210.
+      $stmtEdRec->bind_param("sdi", $codiCurs, $diesObets, $editionLimit);
       $stmtEdRec->execute();
       $stmtEdRec->bind_result($dataResol);
       while ( $stmtEdRec->fetch() ){
