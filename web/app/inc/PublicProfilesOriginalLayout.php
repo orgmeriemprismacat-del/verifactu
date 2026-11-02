@@ -236,7 +236,7 @@ final class PublicProfilesOriginalLayout
             "AND c.PUBLIC=1 AND c.ESTAT='1' " .
             'AND c.CURS_ESCOLAR IN (' . $yearHolders . ') ' .
             'AND a.URL IN (' . $urlHolders . ') ' .
-            'ORDER BY a.URL, c.CURS_ESCOLAR, c.DATAI, c.ID_CURS LIMIT 3001'
+            'ORDER BY a.URL, c.CURS_ESCOLAR, c.ANY, c.MES, c.ID_CURS LIMIT 3001'
         );
         if (!$stmt) throw new RuntimeException('WEB_PROFILES_CARDS_PREPARE_FAILED');
         try {
@@ -559,7 +559,8 @@ final class PublicProfilesOriginalLayout
 
     private static function profileClass(string $short): string
     {
-        $ascii = @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $short);
+        $ascii = function_exists('iconv')
+            ? @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $short) : $short;
         if (!is_string($ascii)) return '';
         return trim((string) preg_replace('/[^a-z0-9]+/', '_', strtolower($ascii)), '_');
     }
