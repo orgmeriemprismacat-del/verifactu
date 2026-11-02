@@ -126,6 +126,9 @@ final class PrismaTastetModal
 
     private static function image(string $url): string
     {
+        if (str_starts_with($url, 'img/') || str_starts_with($url, 'img_cursos/')) {
+            $url = '/' . $url;
+        }
         $url = self::href($url);
         if ($url === '' || !preg_match(
             '~^/[a-zA-Z0-9_./-]+\.(?:jpe?g|png|webp|gif)(?:\?ver=[a-zA-Z0-9_.-]+)?$~D',
