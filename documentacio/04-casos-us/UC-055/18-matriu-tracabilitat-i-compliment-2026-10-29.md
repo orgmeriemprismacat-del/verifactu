@@ -54,6 +54,7 @@
 | UC55-R19 Representació PDF actual UC-004 no és qualsevol document anterior READY | 19 §4.1; 17 §2 | Projecció descrita a 19 §4.1 | `InvoiceBeforePaymentDocumentProjectionService::project/assertCurrentDownload` | runner 19/19 no-DB històric cobreix PENDING nou i CREATED nou; endpoint UC-004 503 | PROJECCIÓ IMPLEMENTADA; API INACTIVA |
 | UC55-R20 Diferenciar la restricció UC-004 actual del dret de lectura UC-080 | 19 §§2–4.1 | 17 §4.3 | `InvoiceDocumentAccessService::download`; `ResolvedDocumentAuthorizationPolicy`; projector UC-004 | revisió de codi; no HTTP ACL entre hosts | DEPENDÈNCIA D'AUTORITZACIÓ PENDENT DE PROVA |
 | UC55-R21 Fallback de lectura READY i ARCHIVED sense job segons cada read model | 19 §4.1; UC-007 i UC-004 | No requereix nou UML | `InvoiceReadRepository::latestPdfStatus`; `InvoiceBeforePaymentDocumentProjectionService::project` | inspecció i runner projector; divergència funcional de consumidors no validada | COMPORTAMENT CONEGUT; ACCEPTACIÓ TRANSVERSAL PENDENT |
+| UC55-R22 Migració d'incidències necessària per al worker | 19 §5; 21 §4; 20 §5 | Seqüència d'incidència 17 §4.2 | `DocumentJobRepository::findTerminalErrorsWithoutIncident`; `IncidentRepository`; DDL `2026_09_29_000010_add_incident_lifecycle.sql` | Comparació DDL inicial/evolutiva 02/11; migració física NO verificada | BLOQUEIG CONDICIONAL D'ESQUEMA, NO-GO SI FALTA IDEMPOTENCY_KEY |
 
 ## 3. Proves funcionals/criteris d'acceptació (falta execució d'entorn)
 
@@ -84,6 +85,7 @@
 | AC-55-23 | PDF antic READY i job PDF nou PENDING, o bé PDF nou CREATED sense job | La projecció UC-004 deixa `download_available=false` i no publica l'ID anterior com a representació actual | Runner projector 19/19 històric cobreix els dos casos; ruta UC-004 503 |
 | AC-55-24 | Una API UC-080 rep l'ID d'un PDF antic READY/ARCHIVED, però UC-004 projecta un altre actual | UC-080 continua aplicant scope, ACL, hash, format i auditoria **per document sol·licitat**; no confondre amb `assertCurrentDownload` d'UC-004 inactiva | Comparació estàtica de serveis; proves HTTP i política d'accés documental històric pendents |
 | AC-55-25 | Sense job PDF, document històric ARCHIVED | Projector UC-004 retorna READY descarregable; `latestPdfStatus()` del lector transversal només reconeix fallback SQL READY. Exigir criteri acordat al consumidor sense assumir comportament igual | Codi revisat i prova no-DB només del projector; integració del lector/host pendent |
+| AC-55-26 | El servidor té `document_job`, però falta `errors_verifactu.IDEMPOTENCY_KEY` | Preflight SELECT de `information_schema` detecta la columna/índex absent; no executar worker ni donar GO fins a migració d'incidències aprovada i validada | Codi i dos DDL contrastats; SQL servidor NO EXECUTAT |
 
 **No executar** scripts d'emissió, SQL destructiu, `--apply` ni proves crash en BD compartida. Per evidències reals: registrar commit, MySQL schema, PHP/CLI, env, dades sintètiques, ordre d'execució, fitxers/bytes SHA-256, QR òptic, transicions de job, permisos/ACL, sortida i retorn, amb dades personals anonimitzades.
 
@@ -134,6 +136,8 @@ La documentació de projecte no pot donar per satisfetes obligacions de **regist
 
 **Validació obligatòria de modalitat abans de declarar conformitat:** `AeatInvoiceQrUrlBuilder::build()` retorna `verifactu_legend='VERI*FACTU'` sense ramificació per modalitat, i `VerifactuFiscalPdfRenderer::html()` la incorpora sense comprovar un camp `mode` en aquest component. L'art. 20.1.b de l'Ordre HAC/1177/2024 exigeix la llegenda quan s'emet mitjançant un SIF VERI*FACTU. **Això no acredita una incidència en el flux real** si només es crida aquest renderer per factures elegibles, però **no està acreditat aquí** que tots els productors/canals mantinguin aquest guard. Afegir prova per modalitat efectiva i control del canal abans de fer GO; no inferir compatibilitat NO VERI*FACTU del nom o de la configuració. [Contracte i QA](20-pla-proves-i-operacio-2026-10-29.md).
 
+**Risc DDL d'incidències (02/11):** el worker consulta incidents `ERROR` mitjançant `errors_verifactu.IDEMPOTENCY_KEY`. La migració inicial només crea `errors_verifactu` sense aquesta columna; el DDL `2026_09_29_000010_add_incident_lifecycle.sql` l'afegeix amb UNIQUE. **No s'ha comprovat la BD real**, de manera que la preparació del manifest i del worker no basta per assegurar que pot executar-se. `R22`/`AC-55-26` exigeixen preflight d'esquema i tractament NO-GO sense migració. [SQL de lectura](21-vinculacio-sif-declaracio-i-preflight-schema-2026-10-29.md), [mètriques i diagnòstic](20-pla-proves-i-operacio-2026-10-29.md).
+
 ## 5. Riscos, decisions i dependències
 
 1. **HTTP UC-004 inactiu:** el `503` inicial és una discrepància material amb una lectura superficial del codi posterior; no és un defecte reparat per aquesta PR documental.
@@ -171,6 +175,8 @@ La documentació de projecte no pot donar per satisfetes obligacions de **regist
 - **Tancament global de proves/operació:** NO VERIFICAT; #1087 obert, #696 ajornat, no deploy ni canvi de flag.
 - **Per a COMPLETA documental:** revisar i integrar el **conjunt de documents UC-055/17–21**, garantir enllaços des del README, revalidar coherència amb `main` al SHA del merge, preservar referències compartides i corregir qualsevol desfasament detectat. La verificació funcional i la signatura del SIF són portes **independents**.
 
+
+**Ampliació de diagnòstic estàtic (02/11, tall posterior):** [UC-055/20](20-pla-proves-i-operacio-2026-10-29.md) incorpora quatre SELECTs per observar estat/attempts, coherència SQL de jobs COMPLETED, incidents ERROR sense idempotència i leases aparentment expirades. És un **protocol no executat**, amb control de zona horària (PHP Europe/Madrid versus MySQL `NOW(6)`). La matriu conté ara R22/AC-55-26, sense declarar PASS addicional.
 
 ## 7. Revalidació davant el nou main — 02/11/2026
 
