@@ -50,4 +50,13 @@ assert(!jsonAdapter.includes('SELECT'),'no CDD-specific SQL remaining');
 assert(legacyCDD.includes('prisma-resum.js'),'cached clients use shared summary');
 assert(css.includes('cdd-year-group'),'year background retained');
 assert(css.includes('.cdd-tastet-trigger'),'preview trigger retained');
+assert(cms.includes('hasContainerAncestor'), 'do not nest Bootstrap containers');
+assert(cms.includes('cdd-catalog-container'), 'restore original AJAX container if CMS slot is full width');
+assert(page.includes('enrichCddCardDetails($db, $courses)'), 'CDD gets its own historical card metadata');
+assert(page.includes('cdd-card-levels'), 'educational levels visible on course cards');
+assert(page.includes('cdd-card-profiles'), 'professional profiles visible on course cards');
+assert(page.includes('/css1619773569/cdd.min.css?ver=7.2-web-dev-6'), 'CSS cache invalidation');
+assert(css.includes('.cdd-year-group .curs-cdd-container'), 'scoped two-column cards');
+assert(css.includes('.cdd-year-group .cdd-card-media'), 'responsive image column');
+
 console.log('CDD page + shared modal contracts PASS (no MySQL or browser E2E)');
