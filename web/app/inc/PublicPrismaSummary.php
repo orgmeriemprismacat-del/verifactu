@@ -417,7 +417,11 @@ final class PublicPrismaSummary
     {
         if (strlen($raw) > 100000) throw new RuntimeException('WEB_SUMMARY_DESCRIPTION_TOO_LARGE');
         if (!class_exists(DOMDocument::class)) {
-            // Fail safely if PHP DOM is not installed.
+            // No executable content should leak even as text in this fallback.
+            $raw = (string) preg_replace(
+                '~<(script|style|iframe|form|object|template)\b[^>]*>.*?</\1\s*>~is',
+                '', $raw
+            );
             return '<p>' . nl2br(self::escape(strip_tags($raw))) . '</p>';
         }
         $dom = new DOMDocument('1.0', 'UTF-8');
