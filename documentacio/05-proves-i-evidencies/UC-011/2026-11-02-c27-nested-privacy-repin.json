@@ -1,0 +1,120 @@
+{
+  "UC": "UC-011",
+  "date": "2026-11-02",
+  "status": "CODE_COMPOSED_PINS_VERIFIED_RUNTIME_PARTIAL_NO_GO",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "roles": {
+    "functional_owner_pr": 870,
+    "structural_owner_pr": 1410,
+    "fiscal_preflight_pr": 1432,
+    "readmodel_integrator_pr": 1440
+  },
+  "owner_snapshot": "afcda2321e1a1b2d790e2f6aedf0957366f70140",
+  "structural_contract": {
+    "path": "scripts/migration/4bd-2026-10-29/uc011_student_history_handoff_contract.json",
+    "blob": "4cf2e5da18291307959927b0a4da6585db88b168",
+    "owner_source_pins": 9,
+    "owner_matching": 9,
+    "readmodel_staging_matching": 9,
+    "schema_format": "PRISMA_UC011_STUDENT_HISTORY_HANDOFF_CONTRACT_V1",
+    "consumer_invoked": false
+  },
+  "private_publisher": {
+    "path": "sif/src/Service/HistoricalStudentPrivateBatchPairPublisher.php",
+    "obsolete_C26_blob": "d4e1fbff151e0eda90a9d065d894b173bf2a2e6d",
+    "owner_and_integrated_blob": "9ee246b45c9692d484b02efa7879f087195d0b6c",
+    "new_sha256": "983b006b2fedca37321320e69c3537bf642a634db210f322f03de5a00c74a7ad",
+    "byte_identical_to_owner": true,
+    "nested_schema_checked": true
+  },
+  "owner_test": {
+    "path": "sif/tests/run-uc011-private-batch-pair-no-db.php",
+    "obsolete_blob": "ede8981adca6c9bea3d874857f661fa4b7ee8c6c",
+    "owner_and_integrated_blob": "d9795bc55a6d507f9b10fdfaa60ad1af5afa7f34",
+    "original_cases": 37,
+    "new_negative_cases": 6,
+    "new_positive_cases": 1,
+    "current_cases_defined": 44,
+    "current_full_PHP_executed": false
+  },
+  "integrated_suite": {
+    "path": "sif/tests/run-uc011-student-readmodel-owner-suite-c26-no-db.php",
+    "git_blob": "6cfeb8f79cd8d6754740b1f4ba00af975ae63878",
+    "expected_suite_counts": [
+      22,
+      8,
+      21,
+      14,
+      44,
+      3,
+      34
+    ],
+    "expected_total": 146,
+    "pinned_files": 13,
+    "github_SHA_matches": 13,
+    "runner_executed": false
+  },
+  "verified_previous_offline_execution": {
+    "current_unchanged_owner_tests": {
+      "student_source_preflight": {
+        "passed": 22,
+        "failed": 0
+      },
+      "atomic_publisher": {
+        "passed": 8,
+        "failed": 0
+      }
+    },
+    "combined_current_exact_version_executed": 30,
+    "new_integrated_total_not_executed": 116,
+    "older_owner_evidence": [
+      {
+        "file": "documentacio/05-proves-i-evidencies/UC-011/2026-10-30-95-verified-php-and-cross-batch-concurrency.json",
+        "tested_old_publisher": "d4e1fbff151e0eda90a9d065d894b173bf2a2e6d",
+        "historical_suites": [
+          {
+            "name": "history",
+            "pass": 21
+          },
+          {
+            "name": "batch",
+            "pass": 34
+          },
+          {
+            "name": "pair",
+            "pass": 37
+          },
+          {
+            "name": "cross_batch",
+            "pass": 3
+          }
+        ],
+        "not_relabelled_as_current_stack": true
+      },
+      {
+        "file": "documentacio/05-proves-i-evidencies/UC-011/2026-10-30-nested-projection-schema-static.json",
+        "status": "5 static source checks PASS, 44 owner cases defined, full PHP not executed"
+      }
+    ]
+  },
+  "limits": {
+    "php_current_pair_suite_executed": false,
+    "php_full_readmodel_executed": false,
+    "mysql8_physical_replay": false,
+    "live_Db_ddl_dml": 0,
+    "ledger_or_invoice_writes": 0,
+    "AEAT": false,
+    "FTP_or_deploy": false,
+    "main_merge": false,
+    "fiscal_material_approved": false,
+    "bank_attribution_proven": false
+  },
+  "material_review": {
+    "historical_rectifications_R_unlinked": 293,
+    "historical_A_non_SL_pending": 81,
+    "unattributed_charge_allocations": 49,
+    "dates_to_review": 5,
+    "student_invalid_identity_rows": 81,
+    "excluded_A_SL": 121
+  }
+}
