@@ -1085,6 +1085,8 @@ class Info extends Curs {
    * @return Mostra la frase de "Les edicions de l'any YYYY/YYYY estan acollides al perfil XXXX. Per més informació...
    */
    private function __mostrarPerfilEdicions($perfilEd, $curs_escolar) {
+      $mostrar = '';
+      $textsPerfil = '';
       $cnt = 0;
       $numPerfils = count($perfilEd);
 
@@ -1123,6 +1125,8 @@ class Info extends Curs {
    * @return Mostra la frase de "Les edicions de l'any YYYY/YYYY estan acollides al perfil XXXX. Per més informació...
    */
    private function __mostrarPerfilPendentsEdicions($perfilEd, $curs_escolar) {
+      $mostrar = '';
+      $textsPerfil = '';
       $cnt = 0;
       $numPerfils = count($perfilEd);
 
@@ -1455,13 +1459,15 @@ class Info extends Curs {
              $stmtPerf->bind_param("s", $codi);
              $codi = $this->obtenirCodi()->obtenirText();
              $stmtPerf->execute();
+             $idPerfilPendent = null;
              $stmtPerf->bind_result($idPerfilPendent);
              $stmtPerf->fetch();
              $connexio->closeStmt();
 
              //comprovem si algun dels possibles perfils pendents que pot tenir el curs, existeixen com a perfil en el curs a la taula perfils_list
-             $idPerfilsPendentsComprovar = explode('|',$idPerfilPendent);
-             // print_r($idPerfilsPendentsComprovar);
+             $idPerfilsPendentsComprovar = $idPerfilPendent === null || trim((string) $idPerfilPendent) === ''
+                 ? [] : explode('|', (string) $idPerfilPendent);
+             // Explicit source IDs only; prior-year accreditation is not automatic approval.
              if ( $idPerfilPendent == null or $idPerfilPendent == '' )
                 $numPerfilsPendents = 0;
              else
@@ -1472,13 +1478,14 @@ class Info extends Curs {
                  $numPerfils = count($perfilEd2);
 
              $cntPerfilPendEd2=0;
+             $perfilsPendentsEd2 = [];
              for ($i=0; $i<$numPerfilsPendents; $i++) {
                 // echo $codi." PERFIL PENDENT: ".$idPerfilsPendentsComprovar[$i]."<br />";
                 $trobat = false;
                 $j = 0;
                 while ( $j < $numPerfils && !$trobat ) {
                    // echo $codi." PERFIL: ".$idPerfils[$i]."<br />";
-                   if ( $idPerfilsPendentsComprovar[$i] == $perfilEd2[$j] )
+                   if ( (int) $idPerfilsPendentsComprovar[$i] === (int) $perfilEd2[$j]->obtenirIdPerfil() )
                       $trobat = true;
                    else
                       $j++;
