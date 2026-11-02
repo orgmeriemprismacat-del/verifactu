@@ -25,6 +25,14 @@ foreach ([2615, 2616, 2617, 2702, 404, 0, 1212] as $code) {
     }
 }
 
+$infrastructure = new RuntimeException('infrastructure failure', 2624);
+try {
+    PublicCourseRelatedPack::load(fn() => throw $infrastructure);
+    throw new RuntimeException('Unexpectedly ignored infrastructure error');
+} catch (RuntimeException $error) {
+    check($error === $infrastructure, '2624 infrastructure failure not suppressed');
+}
+
 $typeError = new TypeError('underlying type error');
 try {
     PublicCourseRelatedPack::load(fn() => throw $typeError);
