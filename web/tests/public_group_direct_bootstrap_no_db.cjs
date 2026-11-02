@@ -29,6 +29,8 @@ assert.match(page1, /const issuedToken = \$\('#contingut #grup-form-preview-csrf
 assert.ok(page1.indexOf('const issuedToken = ') < page1.indexOf('paginaInicialDesti === 2'),
   'the group token is required before advancing to course selection');
 assert.match(page2, /paginaInicialDesti === 3[\s\S]*pagina = 3;[\s\S]*mostrarPagina\(\)/);
+assert.match(page1, /requestPagina1\.fail\([\s\S]*mostrarErrorCarregaGrup\(\)/,
+  'a failed initial AJAX must show an accessible fallback');
 assert.match(initial, /array_keys\(\$_GET\) !== \['dispositiu'\]/);
 assert.match(initial, /Uc118GroupFormTransport::issueToken\(\)/);
 assert.match(formTransport, /\$_SESSION\['group_enrollment_csrf'\]/);
