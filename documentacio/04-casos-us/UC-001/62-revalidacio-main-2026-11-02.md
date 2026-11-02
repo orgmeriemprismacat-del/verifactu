@@ -60,12 +60,12 @@ Les lectures a GitHub del 02/11 han retornat el **mateix blob SHA** en la base a
 
 Els blobs **sí canvien** a `sif/config/sif.php` (antic `21c83b79d4e78f3528efea65b050b96cf3510232`, nou `cf5abb0fbb7b6ab3363060f257ac61b65d2fcff9`) i `sif/config/ENVIRONMENTS.md` (antic `fb5967509abdd37b9bb6e362d5d724fcdc63d53e`, nou `87c828ae9582b7b2583996b95fe36ee37fec51fa`).
 
-La diferència concreta de `sif.php` és el fallback de `intranet_base_url`, que passa de l'antic host DEV inexistent / PRE sense subcarpeta a les rutes:
+La diferència concreta de `sif.php` és el fallback de `intranet_base_url`, que passa de l'antic host DEV inexistent / PRE sense subcarpeta als **valors canònics sense barra final** següents (la navegació pública pot representar-los amb `/` final):
 
 | Entorn | Intranet autoritativa | PAY/SIF | Bases |
 |---|---|---|---|
-| DEV | `https://intranet-pre.prisma.cat/intranet-dev/` | `https://pay-dev.prisma.cat` | `intra_dev` + `sif_dev` |
-| PRE | `https://intranet-pre.prisma.cat/intranet-pre/` | `https://pay-pre.prisma.cat` | `intra_pre` + `sif_pre` |
+| DEV | `https://intranet-pre.prisma.cat/intranet-dev` | `https://pay-dev.prisma.cat` | `intra_dev` + `sif_dev` |
+| PRE | `https://intranet-pre.prisma.cat/intranet-pre` | `https://pay-pre.prisma.cat` | `intra_pre` + `sif_pre` |
 | PROD | `https://intranet.prisma.cat/` | `https://pay.prisma.cat` | `intranet_prisma` + `factures` |
 
 Font autoritzada: [DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01](../../../00-control/01-governanca/DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01.md). Les dues instal·lacions de DEV i PRE comparteixen **host** però són **prefixos i configuracions separats**, no un selector de rols dins de la mateixa sessió. **No existeix** `intranet-dev.prisma.cat`. El fet que aquests defaults constin al codi no demostra la separació real de cookies, sessions, bases de dades ni permisos a Apache.
