@@ -16,7 +16,8 @@ $html = PublicCatalogReadOnlyPage::buildPage('cdd', $courses, [
 ], '');
 foreach ([
     'class="prisma-container"', 'id="contingut_perfils"',
-    '/css1619773569/cdd.min.css', '/js1619773569/cdd-tastet.js',
+    '/css1619773569/cdd.min.css', '/css1619773569/prisma-resum.css',
+    '/js1619773569/prisma-resum.js',
     'id="catalog-courses-slot"', 'id="catalog-faq-slot"',
     'class="cdd-year-group"', 'class="panel-group"',
     'data-toggle="collapse"', 'class="panel-body"',
@@ -30,6 +31,7 @@ cddLayoutAssert(!str_contains($html, 'www.prisma.cat'), 'no PROD asset origin');
 cddLayoutAssert(!str_contains($html, 'invalid.example'), 'reject external course images');
 cddLayoutAssert(!str_contains($html, 'googletagmanager'), 'no tracking');
 cddLayoutAssert(!str_contains($html, 'mostrarCDD.min.js'), 'no legacy JS');
+cddLayoutAssert(!str_contains($html, '/js1619773569/cdd-tastet.js'), 'no CDD-only modal JS');
 cddLayoutAssert(!str_contains($html, '<details>'), 'no native FAQ replacement');
 cddLayoutAssert(!str_contains($html, 'onclick='), 'no inline legacy tastet actions');
 foreach (['javascript:alert(1)', '//evil.tld/path', '/cursos/../../private'] as $bad) {
