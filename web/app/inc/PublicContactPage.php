@@ -86,6 +86,7 @@ final class PublicContactPage
     {
         $ajax = self::expectsAjax();
         if (!PublicContactSubmission::available()) {
+            header('Allow: GET, HEAD');
             self::postError($ajax, 405, 'METHOD_NOT_ALLOWED',
                 'El formulari no està disponible en aquest moment.');
         }
@@ -352,7 +353,7 @@ final class PublicContactPage
 <link rel="stylesheet" href="/css1619773569/footer.min.css?ver=6.1">
 <link rel="stylesheet" href="/css1619773569/contacte.min.css?ver=3.0">
 <link rel="stylesheet" href="/css1619773569/contacte-recovery.css?ver=20261102b">
-<script defer src="/js1619773569/contacte-form.js?ver=20261102b"></script>
+<script defer src="/js1619773569/contacte-form.js?ver=20261102ajax1"></script>
 </head>
 <body class="index">
 <header></header>
