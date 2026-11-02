@@ -50,7 +50,11 @@ function setup(responseHandler) {
       return key.startsWith('#') ? (controls[key.slice(1)] || null) : null;
     },
     querySelectorAll() {return [];},
-    reset() {this.resets++;}
+    reset() {
+      this.resets++;
+      csrf.value = token;
+      Object.values(controls).forEach(control => {control.value = '';});
+    }
   };
   const closeSuccessButton = {
     handlers: {},
