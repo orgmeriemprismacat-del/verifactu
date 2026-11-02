@@ -67,6 +67,10 @@ Els resultats d'aquesta matriu són un **pla**, no execució. Per evitar interpr
 
 Un gate verificador de preproducció **només lectura** no substitueix la prova d'emissió real de test ni el transport AEAT. Seguretat HMAC, disponibilitat de workers i permisos de dades s'han de provar en el canal desplegat.
 
+### Addenda de cobertura compartida i CI contrastada (02/11)
+
+La taula de T001-18/19 i el pla de validació d'ACK han estat contextualitzats al [65](65-inventari-tests-exacts-i-buits-de-cobertura-2026-11-02.md): els scripts `run-uc020b-commit-acknowledgement-offline.php`, `run-uc002-postcommit-ack-guard-offline.php` i `PaymentActionReconciliationTest.php` aporten cobertura **parcial** de l'ACK incert/conciliació, però **no** substitueixen el test de `issueInvoice` després de pèrdua d'ACK. La PR #1414 té un workflow amb `failure` ([run 41404049642](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/41404049642)), `steps=[]`, logs 404 i cap artefacte. **No atribuir la fallada al PHP ni donar-la per superada.** La prova de facturació i un CI verificable resten pendents.
+
 ## 4. Plantilla per registrar evidències reproduïbles
 
 Per a cada test o conjunt de proves, versionar en `documentacio/05-proves-i-evidencies/` o carpeta d'evidències acceptada pel repo un registre **sanejat** que contingui:
