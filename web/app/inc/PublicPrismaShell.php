@@ -44,9 +44,9 @@ final class PublicPrismaShell
         }
 
         $canonicalHeader = '<header>' . $headerHtml . '</header>';
-        $html = preg_replace(
+        $html = preg_replace_callback(
             '~<header\b[^>]*>.*?</header>~is',
-            $canonicalHeader,
+            static fn(): string => $canonicalHeader,
             $html,
             1,
             $headerCount
