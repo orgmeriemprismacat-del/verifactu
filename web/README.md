@@ -1,3 +1,7 @@
+## WEB-DEV · Recuperació de Tastets originals (02/11/2026)
+
+El llistat /tastets i la fitxa /tastets/{slug} recuperen el disseny basat en Tastets/Tastet originals: titular gratuït, banner, text, blocs amb foto i curs relacionat. La classe de dades és app/inc/PublicTastetsReadOnlyPage.php i el renderer visual és app/inc/PublicTastetsOriginalLayout.php. Cal copiar els tres CSS restaurats de public/css1619773569/. La presentació continua estrictament **read-only**: UC-108 no habilita inscripcions ni mailing. Proves d'entorn i FTP pendents. [Traçabilitat, dades i FTP](../documentacio/07-operacio-i-desplegaments/WEB-DEV-TASTETS-PARITAT-2026-11-02.md).
+
 ## WEB-DEV · Resum de cursos/packs/CDD compartit (02/11/2026)
 
 El resum públic torna a tenir una única implementació de dades, HTML i modal per a cursos, packs i CDD: `app/inc/PublicPrismaSummary.php`, `public/js1619773569/prisma-resum.js` i `public/css1619773569/prisma-resum.css`. L'endpoint canònic continua sent `public/ajax/mostrar_tastet.php`; la ruta CDD anterior és només de compatibilitat. La resta de pantalles WEB-DEV reutilitzen el mateix mòdul sense modificar la lògica de producció.
