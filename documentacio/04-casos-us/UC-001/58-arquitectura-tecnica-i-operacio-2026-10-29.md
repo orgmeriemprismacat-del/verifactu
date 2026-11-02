@@ -29,20 +29,29 @@
 
 ~~~mermaid
 flowchart TD
-    A[Entrada HTTP HMAC] --> N[Reclamacio durable anti-replay]
-    N --> P[Scope i policy d'emissio]
-    P --> V[Validar payload fiscal i monetari]
-    V --> T[BEGIN SIF]
-    T --> K[Locks matricules / cobertura / key / seq / cadena]
-    K --> I[Crear o reutilitzar factura]
-    I --> G[Registre ALTA i control, hash i cadena]
-    G --> Q[Cua AEAT, relacions i job PDF]
-    Q --> R[Payment inicial / auditoria / beforeCommit si aplica]
-    R --> C{COMMIT confirmat?}
-    C -->|si| ACK[Resposta amb UUID i estats]
-    C -->|no o incert| REC[Conciliar amb key original]
-    ACK --> WP[Workers postcommit: AEAT PDF WEB]
+    A[Entrada HTTP HMAC] --> N[Nonce anti-replay durable]
+    N --> P[Scope i policy del caller]
+    P --> V[Validacio fiscal i monetaria]
+    V --> T[BEGIN transaccio SIF]
+    T --> K[Locks d'origen i cerca de key FOR UPDATE]
+    K --> E{Clau fiscal existent?}
+    E -->|Si| R[Comparar hash del payload original i payment]
+    R --> RP[Recuperar UUID, estats, auditoria i PDF job si aplica]
+    E -->|No| COV[Comprovar cobertura comercial i fiscal]
+    COV --> SEQ[Reservar any, numero i cadena fiscal]
+    SEQ --> G[Crear factura, linies, ALTA, control i hash]
+    G --> Q[Crear cua AEAT i relacions de factura]
+    Q --> PAY[Crear payment inicial si aplica]
+    PAY --> DOC[Crear PDF job i auditories de factura]
+    RP --> BC[beforeCommit i terminal UC086 si aplica]
+    DOC --> BC
+    BC --> CM{ACK del COMMIT confirmat?}
+    CM -->|Si| ACK[Resposta amb UUID i estats]
+    CM -->|No o incert| REC[Conciliar per idempotency_key i graf persistent]
+    ACK --> WP[Workers postcommit si existeixen feines pendents]
 ~~~
+
+**Diferència de branques revalidada contra `InvoiceService::createOrReuseInvoice()` i `reuseInvoiceAfterDuplicateKey()` a `main@0654d87f1fc8b04aba96ddbe10086393998ee27f` (02/11/2026):** el camí de **reutilització** no crida `createInvoiceGraph`, no reserva nova numeració, no crea un altre ALTA ni una nova cua fiscal. Verifica el hash d'idempotència, el payment original i la cobertura, registra la traça del reús i pot consultar/assegurar el PDF job existent. Només el camí de **factura nova** reserva seqüència i cadena, persisteix el graf fiscal, el pagament inicial quan pertoca i els jobs/outboxes. Les dues branques poden executar el callback `beforeCommit` dins la transacció; el `REQUESTED` del gateway UC-086, si n'hi ha, precedeix aquest `BEGIN`. L'ACK del COMMIT incert exigeix conciliació i mai una segona emissió per defecte. El diagrama anterior connectava erròniament «crear o reutilitzar» amb «crear ALTA» sense cap bifurcació; aquest gràfic **el substitueix**, sense canvis de runtime.
 
 La reclamació anti-replay HMAC ocorre **abans** del begin fiscal. Quan es presenta `payment`, l'endpoint registra/inicia el context de `PaymentActionGateway` abans del `scope` i la `policy`; les denegacions poden deixar evidència de seguretat/auditoria sense `factura`. Un `ROLLBACK` fiscal no desfà necessàriament aquest nonce.
 
