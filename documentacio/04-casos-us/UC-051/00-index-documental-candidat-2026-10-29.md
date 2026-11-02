@@ -14,7 +14,8 @@
 | 3 | [Criteris d'acceptació i matriu de proves](2026-10-29-criteris-acceptacio-matriu-proves.md) | 24 criteris, fonts de tests, evidències històriques i gates NO EXECUTAT |
 | 4 | [Runbook d'observabilitat i recuperació](2026-10-29-runbook-observabilitat-i-recuperacio.md) | Consultes només de lectura, correlació d'incidències i prohibicions de replay/settlement manual |
 | 5 | [Encaix Veri*Factu/SIF](2026-10-29-encaix-verifactu-sif-i-control-documental.md) | Impacte fiscal indirecte, obligacions legals globals i controls tècnics interns |
-| 6 | [Auditoria, inventari i matriu traçabilitat](2026-10-29-auditoria-documental-traçabilitat-post-uc086.md) | SHA, font de veritat, dependències, contradiccions, cobertura i accions pendents |
+| 6 | [Diccionari de persistència, claus i transaccions](2026-11-02-diccionari-persistencia-i-fronteres-transaccionals.md) | Model físic contrastat, restriccions reals, correlacions i COMMIT independents |
+| 7 | [Auditoria, inventari i matriu traçabilitat](2026-10-29-auditoria-documental-traçabilitat-post-uc086.md) | SHA, font de veritat, dependències, contradiccions, cobertura i accions pendents |
 
 **Històric integrat a main:** [estat postmerge de 18/10](2026-10-18-estat-postmerge-main.md), [composició/manifest](2026-10-18-composicio-receptor-manifest-main.md), [120 PASS en vuit runners al tall 17/10](evidencia-php-8-runners-2026-10-17.json), [contracte Redsys de caducitat i primera autorització REVIEW](../../03-contractes-i-integracions/REDSYS-CALLBACKS-CADUCATS-2026-10-12.md).
 
