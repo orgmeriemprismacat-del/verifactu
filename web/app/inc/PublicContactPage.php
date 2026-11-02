@@ -355,7 +355,7 @@ final class PublicContactPage
 <link rel="stylesheet" href="/css1619773569/header_mbl.min.css?ver=5.2" media="screen and (max-width:768px)">
 <link rel="stylesheet" href="/css1619773569/footer.min.css?ver=6.1">
 <link rel="stylesheet" href="/css1619773569/contacte.min.css?ver=3.0">
-<link rel="stylesheet" href="/css1619773569/contacte-recovery.css?ver=20261102b">
+<link rel="stylesheet" href="/css1619773569/contacte-recovery.css?ver=20261102c">
 <script defer src="/js1619773569/contacte-form.js?ver=20261102errors1"></script>
 </head>
 <body class="index">
