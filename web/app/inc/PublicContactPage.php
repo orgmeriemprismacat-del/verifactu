@@ -20,7 +20,9 @@ final class PublicContactPage
         header('X-Content-Type-Options: nosniff');
         header('X-Frame-Options: DENY');
         header('Content-Language: ca');
-        header("Content-Security-Policy: default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+        // The local Font Awesome stylesheet references legacy v4/v5 font files on these two origins.
+        // Keep the default/script policy closed; allow fonts only from the stylesheet's exact hosts.
+        header("Content-Security-Policy: default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self' https://cdnjs.cloudflare.com https://use.fontawesome.com; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
 
         $method = (string) ($_SERVER['REQUEST_METHOD'] ?? 'GET');
         if (!in_array($method, ['GET', 'HEAD', 'POST'], true)) {
