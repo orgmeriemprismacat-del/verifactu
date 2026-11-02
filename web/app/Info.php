@@ -301,6 +301,10 @@ class Info extends Curs {
             $cnt_nivells++;
          }
          $connexio->closeStmt();
+         // Missing referenced levels are a data-integrity error, not a PHP TypeError.
+         if (!isset($ordre_nivells) || $ordre_nivells === []) {
+            throw new Exception('', 712);
+         }
          // Ordenem l'array per la clau, de manera que, obtenim els nivells ordenats per ORDRE
          ksort($ordre_nivells);
          // Construïm els nivells amb els valors del nom dels nivells
@@ -467,6 +471,7 @@ class Info extends Curs {
          $stmtDoc->execute();
          $stmtDoc->bind_result($dniTutor);
          $cntDoc = 0;
+         $ordreDoc = [];
          while ( $stmtDoc->fetch() ) {
             $ordreDoc[$cntDoc] = $dniTutor;
             $cntDoc++;
@@ -1089,7 +1094,7 @@ class Info extends Curs {
    */
    private function __mostrarPerfilEdicions($perfilEd, $curs_escolar) {
       $cnt = 0;
-      $numPerfils = count($perfilEd);
+      $numPerfils = count($perfilEd ?? []);
 
       while ($cnt < $numPerfils) {
          $nom_perfil_curt = $perfilEd[$cnt]->obtenirNomCurt()->obtenirText();
@@ -1118,7 +1123,7 @@ class Info extends Curs {
          $mostrar.="acreditació de perfils professionals</a></strong>.</p>";
       }
 
-      return $mostrar;
+      return $mostrar ?? '';
    }
 
    /*
@@ -1127,7 +1132,7 @@ class Info extends Curs {
    */
    private function __mostrarPerfilPendentsEdicions($perfilEd, $curs_escolar) {
       $cnt = 0;
-      $numPerfils = count($perfilEd);
+      $numPerfils = count($perfilEd ?? []);
 
       while ($cnt < $numPerfils) {
          $nom_perfil_curt = $perfilEd[$cnt]->obtenirNomCurt()->obtenirText();
@@ -1156,7 +1161,7 @@ class Info extends Curs {
          $mostrar.="acreditació de perfils professionals</a></strong>.</p>";
       }
 
-      return $mostrar;
+      return $mostrar ?? '';
    }
 
    /*
@@ -1427,11 +1432,11 @@ class Info extends Curs {
 
          $equals = true;
 
-         if (count($perfilEd1)!=count($perfilEd2))
+         if (count($perfilEd1 ?? [])!=count($perfilEd2 ?? []))
              $equals = false;
          else {
              $cntNumPerfils=0;
-             while ($cntNumPerfils < count($perfilEd2) && $equals) {
+             while ($cntNumPerfils < count($perfilEd2 ?? []) && $equals) {
                $nom_perfil_curt1=$perfilEd1[$cntNumPerfils]->obtenirNomCurt()->convertirMin();
                $nom_perfil_curt2=$perfilEd2[$cntNumPerfils]->obtenirNomCurt()->convertirMin();
 

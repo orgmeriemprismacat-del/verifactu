@@ -385,7 +385,7 @@ class Pack {
                if ( $stmt = $connexio->prepare($cnsUrlDoc)) {
                   $stmt->bind_param("s", $dniDoc);
                   $cntDoc = 0;
-                  while ($cntDoc < count($ordreDoc)) {
+                  while ($cntDoc < count($ordreDoc ?? [])) {
                      $dniDoc = $ordreDoc[$cntDoc];
                      $stmt->execute();
                      $stmt->bind_result($idUrlDoc);
@@ -475,7 +475,7 @@ class Pack {
    * @return Si el curs té un hora i la posicio existeix a la llista de hores, retorna l'hora del curs. Altrament, null.
    */
    protected function obtenirHora($posicio) {
-      if ($this->hores == null and count($this->hores)==0)
+      if (empty($this->hores))
          return null;
       else if ($posicio>=0 && $posicio < count($this->hores))
          return $this->hores[$posicio];

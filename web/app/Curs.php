@@ -262,6 +262,9 @@ class Curs {
                $cnt_nivells++;
             }
             $connexio->closeStmt();
+            if (!isset($ordre_nivells) || $ordre_nivells === []) {
+               throw new Exception('', 611);
+            }
             ksort($ordre_nivells);
             $i = 0;
             foreach($ordre_nivells as $clau => $valor){
@@ -284,6 +287,9 @@ class Curs {
                $cntTemes++;
             }
             $connexio->closeStmt();
+            if (!isset($ordre_temes) || $ordre_temes === []) {
+               throw new Exception('', 612);
+            }
             ksort($ordre_temes);
             $i = 0;
             foreach($ordre_temes as $clau => $valor){
@@ -465,7 +471,7 @@ class Curs {
    * @return Si el curs té un perfil i la posicio existeix a la llista de perfils, retorna el perfil del curs. Altrament, null.
    */
    public function obtenirPerfil($posicio) {
-      if ($this->perfil == null and count($this->perfil)==0)
+      if (empty($this->perfil))
          return null;
       else if ($posicio>=0 && $posicio < count($this->perfil))
          return $this->perfil[$posicio];
@@ -479,7 +485,7 @@ class Curs {
    * @return Si el curs té un  pendent i la posicio existeix a la llista de perfils, retorna el perfil del curs. Altrament, null.
    */
    public function obtenirPerfilPendent($posicio) {
-      if ($this->perfil_pendent == null and count($this->perfil_pendent)==0)
+      if (empty($this->perfil_pendent))
          return null;
       else if ($posicio>=0 && $posicio < count($this->perfil_pendent))
          return $this->perfil_pendent[$posicio];
@@ -511,7 +517,7 @@ class Curs {
    * @return Si el curs té un nivell i la posicio existeix a la llista de nivells, retorna el perfil del curs. Altrament, null.
    */
    public function obtenirNivell($posicio) {
-      if ($this->nivells == null and count($this->nivells)==0)
+      if (empty($this->nivells))
          return null;
       else if ($posicio>=0 && $posicio < count($this->nivells))
          return $this->nivells[$posicio];
