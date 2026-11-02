@@ -8,7 +8,7 @@
 - Referència visual i funcional immutable: `original/web/pagina_perfil.php` + `original/web/ajax/mostrar_pagina_un_perfil.php` + `original/web/js1619773569/mostrarPerfil.min.js`. **No s'han promogut** l'AJAX ni el JS originals: carregaven `www.prisma.cat` i incloïen altres fluxos fora de l'abast.
 - Presentació recuperada: capçalera i peu comuns `PublicPrismaShell`; titular i text informatiu, enllaç al curs, agrupació per perfil, nom del Departament, desplegables per curs escolar, taula de títol de l'activitat/hores/mes/any/codi GTAF, codis subvencionats del perfil 7 quan existeixen i retorn al catàleg.
 - CSS existent: `web/public/css1619773569/perfil.min.css`, a més de `estructura.min.css` i `pagina.min.css`. L'accordion es basa en Bootstrap del shell, sense nou JS.
-- Les consultes són `SELECT` preparats sobre `informacio`, `amigable`, `perfils`, `perfils_list`, `curs`, `aula` i `gtafs_subv`, amb filtres de publicació per a cada edició. No es migren ni s'escriuen dades. Es conserven les edicions històriques publicades encara que ja no estiguin obertes a inscripció.
+- Les consultes són `SELECT` preparats sobre `informacio`, `amigable`, `perfils`, `perfils_list`, `curs`, `aula` i `gtafs_subv`, amb filtres de publicació per a cada edició. L'enllaç acreditat exigeix sempre coincidència exacta `perfils.CODI_GTAF` amb `curs.GTAF` (font del llistat restaurat a `main`) o amb `aula.GTAF_AULA` (font original), sense traspassar acreditacions entre cursos escolars. No es migren ni s'escriuen dades. Es conserven les edicions històriques publicades encara que ja no estiguin obertes a inscripció.
 
 ## Gates i aïllament
 
