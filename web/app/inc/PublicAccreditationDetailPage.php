@@ -41,11 +41,20 @@ final class PublicAccreditationDetailPage
         }
         if (getenv('SIF_ENV') !== 'development'
             || strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) !== 'web-dev.prisma.cat'
-            || getenv('WEB_ACCREDITATION_DETAIL_ENABLED') !== '1') {
+            || (getenv('WEB_ACCREDITATION_DETAIL_ENABLED') !== '1'
+                && ($kind !== 'profile' || getenv('WEB_PROFILES_READ_ONLY_ENABLED') !== '1'))) {
             self::fail(503, 'WEB_ACCREDITATION_DETAIL_NOT_READY');
         }
         try {
-            $html = self::renderContent($kind, self::fetchReadOnly($kind, '/cursos/' . $parts[1]));
+            if ($kind === 'profile') {
+                // The original profile page is NOT an abbreviated CDD/course list.
+                // It groups official activities by professional profile and school year.
+                [$courseTitle, $courseUrl, $activities] =
+                    self::fetchOriginalProfile('/cursos/' . $parts[1]);
+                $html = self::renderOriginalProfileContent($courseTitle, $courseUrl, $activities);
+            } else {
+                $html = self::renderContent($kind, self::fetchReadOnly($kind, '/cursos/' . $parts[1]));
+            }
         } catch (Throwable $error) {
             error_log('WEB_ACCREDITATION_DETAIL_READ_FAILED: ' . get_class($error));
             self::fail(503, 'WEB_ACCREDITATION_DETAIL_UNAVAILABLE');
@@ -163,6 +172,232 @@ final class PublicAccreditationDetailPage
             '<section><h2>' . self::esc($label) . '</h2><ul>' . $items . '</ul></section>' .
             '<p><a href="' . $back . '">Tornar al catàleg</a></p></main>' .
             '<footer><a href="/avis-legal">Avís legal</a></footer></body></html>';
+    }
+
+
+    /**
+     * Rebuild the original /perfils-professionals/:slug read-model.
+     * Source: original/web/ajax/mostrar_pagina_un_perfil.php.
+     * Both queries are read-only; historical published editions (T/I included)
+     * are not lost simply because the course is no longer open for enrollment.
+     * Each statement is closed before preparing another (no closed-stmt reuse).
+     *
+     * @return array{string,string,array<int,array<int,mixed>>}
+     */
+    private static function fetchOriginalProfile(string $courseUrl): array
+    {
+        require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
+        $db = new ConnexioBBDDSTMT();
+        $db->connectarBD();
+        $stmt = null;
+        try {
+            $stmt = $db->prepare(
+                'SELECT DISTINCT i.CODI_CURS, i.TITOL FROM informacio i ' .
+                'INNER JOIN amigable a ON a.ID = i.ID_AMIGABLE ' .
+                "WHERE a.URL = ? AND i.ESTAT = 1 AND i.TIPUS_CURS = 'N' LIMIT 2"
+            );
+            if (!$stmt) throw new RuntimeException('WEB_PROFILE_INFO_QUERY_NOT_PREPARED');
+            $stmt->bind_param('s', $courseUrl);
+            $stmt->execute();
+            $stmt->store_result();
+            if ($stmt->num_rows !== 1) throw new RuntimeException('WEB_PROFILE_INFO_AMBIGUOUS_OR_MISSING');
+            $stmt->bind_result($courseCode, $title);
+            if (!$stmt->fetch()) throw new RuntimeException('WEB_PROFILE_INFO_NOT_FETCHED');
+            $courseCode = (string) $courseCode;
+            $title = (string) $title;
+            $stmt->close();
+            $stmt = null;
+
+            // Original joins the accreditation GTAF to its published classroom.
+            // Distinct & renderer-side deduplication prevent repeated joined rows.
+            $stmt = $db->prepare(
+                'SELECT DISTINCT p.ID_PERFIL, pl.NOM, pl.NDEPT, pl.NCURT, ' .
+                'p.CURS_ESCOLAR, c.NOM_CURS, c.HORES, c.MES, c.ANY, p.CODI_GTAF ' .
+                'FROM perfils p ' .
+                'INNER JOIN perfils_list pl ON pl.ID = p.ID_PERFIL ' .
+                'INNER JOIN curs c ON c.CURS = p.CODI AND c.HORES = p.HORES ' .
+                'AND c.CURS_ESCOLAR = p.CURS_ESCOLAR ' .
+                'INNER JOIN aula a ON a.ID_AULA = c.ID_AULA AND a.GTAF_AULA = p.CODI_GTAF ' .
+                "WHERE p.CODI = ? AND c.PUBLIC = 1 AND c.ESTAT NOT IN ('0','P') " .
+                'ORDER BY p.ID_PERFIL ASC, p.CURS_ESCOLAR DESC, c.ANY DESC, c.MES DESC LIMIT 501'
+            );
+            if (!$stmt) throw new RuntimeException('WEB_PROFILE_EDITIONS_QUERY_NOT_PREPARED');
+            $stmt->bind_param('s', $courseCode);
+            $stmt->execute();
+            $stmt->store_result();
+            if ($stmt->num_rows > 500) throw new RuntimeException('WEB_PROFILE_TOO_MANY_EDITIONS');
+            $stmt->bind_result($profileId, $profileName, $department, $shortName,
+                $schoolYear, $editionTitle, $hours, $month, $year, $activityCode);
+            $activities = [];
+            while ($stmt->fetch()) {
+                $activities[] = [(int) $profileId, (string) $profileName,
+                    (string) $department, (string) $shortName, (string) $schoolYear,
+                    (string) $editionTitle, (int) $hours, (string) $month,
+                    (int) $year, (string) $activityCode];
+            }
+            $stmt->close();
+            $stmt = null;
+
+            // Legacy adds subsidised GTAF activities for profile 7, including
+            // courses without an ordinary profile entry.
+            $stmt = $db->prepare(
+                'SELECT DISTINCT pl.ID, pl.NOM, pl.NDEPT, pl.NCURT, ' .
+                'c.CURS_ESCOLAR, c.NOM_CURS, c.HORES, g.MES, g.ANY, g.GTAF ' .
+                'FROM gtafs_subv g ' .
+                'INNER JOIN curs c ON c.CURS = g.CURS AND c.ANY = g.ANY AND c.MES = g.MES ' .
+                'INNER JOIN perfils_list pl ON pl.ID = 7 ' .
+                "WHERE g.CURS = ? AND c.PUBLIC = 1 AND c.ESTAT NOT IN ('0','P') " .
+                "AND EXISTS (SELECT 1 FROM informacio si WHERE si.CODI_CURS = g.CURS AND si.TIPUS_CURS = 'S') " .
+                'ORDER BY c.CURS_ESCOLAR DESC, g.ANY DESC, g.MES DESC LIMIT 501'
+            );
+            if (!$stmt) throw new RuntimeException('WEB_PROFILE_SUBSIDY_QUERY_NOT_PREPARED');
+            $stmt->bind_param('s', $courseCode);
+            $stmt->execute();
+            $stmt->store_result();
+            if ($stmt->num_rows > 500) throw new RuntimeException('WEB_PROFILE_TOO_MANY_SUBSIDIES');
+            $stmt->bind_result($profileId, $profileName, $department, $shortName,
+                $schoolYear, $editionTitle, $hours, $month, $year, $activityCode);
+            while ($stmt->fetch()) {
+                $activities[] = [(int) $profileId, (string) $profileName,
+                    (string) $department, (string) $shortName, (string) $schoolYear,
+                    (string) $editionTitle, (int) $hours, (string) $month,
+                    (int) $year, (string) $activityCode];
+            }
+            $stmt->close();
+            $stmt = null;
+            return [$title, $courseUrl, $activities];
+        } finally {
+            if ($stmt instanceof mysqli_stmt) $stmt->close();
+            $db->desconectarBD();
+        }
+    }
+
+    /**
+     * Exact visual structure of the original profile detail: headings, profile
+     * labels, accordion for every school year, GTAF table and back navigation.
+     * Data comes from the validated read model only, never from raw CMS HTML.
+     * Public for isolated no-DB tests.
+     */
+    public static function renderOriginalProfileContent(
+        string $title,
+        string $courseUrl,
+        array $rows,
+        ?int $calendarYear = null
+    ): string {
+        if (trim($title) === '' || strlen($title) > 400
+            || !preg_match('~^/cursos/[a-z0-9][a-z0-9-]{1,99}$~D', $courseUrl)
+            || count($rows) > 1000) {
+            throw new RuntimeException('WEB_PROFILE_INVALID_INFO');
+        }
+        $groups = [];
+        $seen = [];
+        foreach ($rows as $row) {
+            if (!is_array($row) || count($row) !== 10
+                || !is_int($row[0]) || !is_string($row[1])
+                || !is_string($row[2]) || !is_string($row[3]) || !is_string($row[4])
+                || !is_string($row[5]) || !is_int($row[6]) || !is_string($row[7])
+                || !is_int($row[8]) || !is_string($row[9])) {
+                throw new RuntimeException('WEB_PROFILE_INVALID_EDITION');
+            }
+            [$id, $name, $department, $short, $schoolYear,
+                $edition, $hours, $month, $year, $gtaf] = $row;
+            if ($id < 1 || trim($name) === '' || strlen($name) > 200
+                || strlen($department) > 200 || strlen($short) > 40
+                || !preg_match('~^[0-9]{4}/[0-9]{4}$~D', $schoolYear)
+                || trim($edition) === '' || strlen($edition) > 400
+                || $hours < 0 || $hours > 5000
+                || !preg_match('~^(?:0?[1-9]|1[0-2])$~D', $month)
+                || $year < 2000 || $year > 2100 || strlen($gtaf) > 40) {
+                throw new RuntimeException('WEB_PROFILE_INVALID_EDITION');
+            }
+            $key = $id . ':' . $schoolYear . ':' .
+                ($gtaf !== '' ? $gtaf : $year . '-' . $month . '-' . $edition);
+            if (isset($seen[$key])) continue;
+            $seen[$key] = true;
+            if (!isset($groups[$id])) {
+                $groups[$id] = ['name' => $name, 'department' => $department,
+                    'short' => $short, 'years' => []];
+            } elseif ($groups[$id]['name'] !== $name || $groups[$id]['department'] !== $department) {
+                throw new RuntimeException('WEB_PROFILE_INCONSISTENT_NAME');
+            }
+            $groups[$id]['years'][$schoolYear][] = [$edition, $hours, $month, $year, $gtaf];
+        }
+        ksort($groups, SORT_NUMERIC);
+        $yearNow = $calendarYear ?? (int) (new DateTimeImmutable('now',
+            new DateTimeZone('Europe/Madrid')))->format('Y');
+        $body = '';
+        foreach ($groups as $id => $profile) {
+            $short = (string) $profile['short'];
+            $className = preg_match('~^[a-z][a-z0-9_]{0,39}$~D', $short) ? $short : '';
+            $body .= '<h2 class="' . self::esc($className) . ' pt-1">Perfil: ' .
+                self::esc($profile['name']) . '</h2>';
+            if ($profile['department'] !== '') {
+                $body .= '<h3>' . self::esc($profile['department']) . '</h3>';
+            }
+            $body .= '<div class="panel-group" id="accordion' . $id . '">';
+            $years = $profile['years'];
+            krsort($years, SORT_STRING);
+            $index = 0;
+            foreach ($years as $schoolYear => $entries) {
+                usort($entries, static fn(array $a, array $b): int =>
+                    ($b[3] <=> $a[3]) ?: ((int) $b[2] <=> (int) $a[2]));
+                $index++;
+                $domId = 'perfil-' . $id . '-' . $index;
+                $open = in_array((string) $yearNow, explode('/', $schoolYear), true);
+                $expanded = $open ? 'true' : 'false';
+                $body .= '<div class="panel panel-default"><div class="panel-heading">' .
+                    '<button type="button" class="panel-title w-100 text-left ' .
+                    ($open ? '' : 'collapsed') . '" data-toggle="collapse" ' .
+                    'data-target="#collapse-' . $domId . '" aria-expanded="' . $expanded .
+                    '" aria-controls="collapse-' . $domId . '" id="heading-' . $domId . '">' .
+                    'Curs de l&#39;activitat: ' . self::esc($schoolYear) . '</button></div>' .
+                    '<div id="collapse-' . $domId . '" class="panel-collapse collapse ' .
+                    ($open ? 'show' : '') . '" role="region" aria-labelledby="heading-' .
+                    $domId . '"><div class="panel-body p-0"><div class="table-responsive">' .
+                    '<table class="table table-striped table-hover w-100"><thead><tr>' .
+                    '<th scope="col">Títol activitat</th><th scope="col">Hores</th>' .
+                    '<th scope="col">Mes</th><th scope="col">Any</th>' .
+                    '<th scope="col">Codi activitat</th></tr></thead><tbody>';
+                foreach ($entries as [$edition, $hours, $month, $year, $gtaf]) {
+                    $body .= '<tr><td>' . self::esc($edition) . '</td><td>' . $hours .
+                        '</td><td>' . self::esc($month) . '</td><td>' . $year .
+                        '</td><td>' . self::esc($gtaf !== '' ? $gtaf : '—') . '</td></tr>';
+                }
+                $body .= '</tbody></table></div></div></div></div>';
+            }
+            $body .= '</div>';
+        }
+        if ($body === '') {
+            $body = '<p>No hi ha edicions acreditades publicades d’aquest curs disponibles en aquest entorn.</p>';
+        }
+        $safeTitle = self::esc($title);
+        $safeCourseUrl = self::esc($courseUrl);
+        return '<!doctype html><html lang="ca"><head><meta charset="utf-8">' .
+            '<meta name="viewport" content="width=device-width, initial-scale=1">' .
+            '<meta name="robots" content="noindex,nofollow,noarchive">' .
+            '<title>' . $safeTitle . ' · Perfils professionals · PrisMa</title>' .
+            '<link rel="stylesheet" href="/css1619773569/estructura.min.css">' .
+            '<link rel="stylesheet" href="/css1619773569/pagina.min.css">' .
+            '<link rel="stylesheet" href="/css1619773569/perfil.min.css?ver=2.2">' .
+            '</head><body class="index"><header></header>' .
+            '<main id="pagina" class="prisma-container"><div class="container separacio-peu">' .
+            '<h1 class="prisma-main-title">' . $safeTitle . '</h1>' .
+            '<p>A continuació trobareu les edicions del curs <strong><a href="' .
+            $safeCourseUrl . '" title="Informació del curs ' . $safeTitle . '">' .
+            $safeTitle . '</a></strong> que compten o han comptat per acreditar els diferents perfils. ' .
+            'Recordeu que cada edició del curs té un codi diferent.</p>' .
+            '<p>Podeu comprovar que aquest curs compta per acreditar el perfil cercant-lo ' .
+            'per codi i curs escolar a la pàgina <a class="font-weight-bold" ' .
+            'href="https://aplicacions.ensenyament.gencat.cat/pls/apex/f?p=2017002:35" ' .
+            'target="_blank" rel="noopener noreferrer">Consulta d’activitats formatives i ' .
+            'd’innovació acollides als perfils professionals</a> del Departament d’Educació.</p>' .
+            $body .
+            '</div><div class="mostrar-perfils-professionals mt-2">' .
+            '<a class="mostrar-tots" href="/perfils-professionals/" ' .
+            'title="Visualitzar tots els cursos que acrediten algun perfil professional">' .
+            '<i class="fas fa-long-arrow-alt-left" aria-hidden="true"></i> ' .
+            'Mostra tots els cursos de PrisMa que acrediten algun perfil professional' .
+            '</a></div></main><footer></footer></body></html>';
     }
 
     private static function esc(string $value): string
