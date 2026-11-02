@@ -1,6 +1,14 @@
 <?php
 require_once (is_file(__DIR__ . '/../../app/PrismaWebLayout.php') ? __DIR__ . '/../../app/PrismaWebLayout.php' : __DIR__ . '/../PrismaWebLayout.php');
 
+// WEB-DEV uses one audited summary for courses, CDD and packs. The legacy
+// HTML constructor remains unchanged for the production/PRE channels.
+if (strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) === 'web-dev.prisma.cat') {
+    require_once PrismaWebLayout::path('inc/PublicPrismaSummary.php');
+    PublicPrismaSummary::respondHtml();
+}
+
+
 
 // Connection configuration is resolved by the WEB DB adapter.
 include PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
