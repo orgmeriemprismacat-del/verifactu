@@ -55,6 +55,15 @@
 .prisma-summary-modal .summary-description h3,.prisma-summary-modal .summary-description h4{
  font-size:1.05rem;line-height:1.4;margin:1rem 0 .5rem
 }
+.prisma-summary-modal .summary-included-courses{margin:.8rem 0 0}
+.prisma-summary-modal .summary-included-courses h3{
+ font-size:1.02rem;margin:0 0 .5rem;font-weight:600
+}
+.prisma-summary-modal .summary-included-courses ul{
+ padding-left:1.35rem;margin:0 0 .8rem
+}
+.prisma-summary-modal .summary-included-courses li{margin:.2rem 0;line-height:1.45}
+.prisma-summary-modal .summary-included-courses small{color:var(--text-gray)}
 .prisma-summary-modal .summary-aside{
  padding:1.5rem 1.1rem;background:var(--bg-body-white);
  display:flex;flex-direction:column;align-items:stretch;gap:1rem
