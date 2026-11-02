@@ -39,7 +39,7 @@ checkProfiles(str_contains($html, 'Curs &lt;prova&gt;'), 'course title escaping'
 checkProfiles(str_contains($html, 'Perfil &amp; formació'), 'profile escaping');
 checkProfiles(str_contains($html, 'Acreditat i pendent segons l’edició'), 'mixed edition status');
 checkProfiles(str_contains($html, 'Pendent d’acreditació'), 'pending profile');
-checkProfiles(substr_count($html, 'Curs &lt;prova&gt;') === 1, 'mixed statuses one card');
+checkProfiles(substr_count($html, 'class="curs-perfil-container') === 2, 'mixed statuses one card');
 checkProfiles(str_contains($html, '/img/cursos/prova.jpg'), 'same-origin original cover');
 checkProfiles(str_contains($html, '40 h') && str_contains($html, 'Infantil') &&
     str_contains($html, 'Primària'), 'real edition hours and levels');
