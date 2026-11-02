@@ -40,7 +40,7 @@ final class PublicContactSubmission
         $email = strtolower(trim($post['email']));
         $phone = trim($post['telf']);
         $message = trim($post['message']);
-        if ($name === '' || strlen($name) > 240 || mb_strlen($name, 'UTF-8') > 120
+        if ($name === '' || strlen($name) > 240 || preg_match('/\A.{1,120}\z/us', $name) !== 1
             || preg_match('/[\x00-\x1f\x7f<>]/u', $name)
             || $email === '' || strlen($email) > 190
             || filter_var($email, FILTER_VALIDATE_EMAIL) === false
@@ -48,7 +48,7 @@ final class PublicContactSubmission
             || strlen($phone) > 30 || !preg_match('/^\+?[0-9 ()\-.]{7,30}$/D', $phone)
             || !preg_match('/^\+?[0-9]{7,15}$/D', preg_replace('/[ ()\-.]/', '', $phone))
             || $message === '' || strlen($message) > 8000
-            || mb_strlen($message, 'UTF-8') > 4000
+            || preg_match('/\A.{1,4000}\z/us', $message) !== 1
             || str_contains($message, "\0")) {
             throw new InvalidArgumentException('WEB_CONTACT_INVALID_REQUEST');
         }
