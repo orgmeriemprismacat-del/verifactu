@@ -32,6 +32,10 @@ cddStructAssert(!str_contains($courses, 'external.invalid'), 'block external car
 $previewCards = PublicCatalogReadOnlyPage::renderCddCourses([
     ['Curs de prova','/cursos/exemple','2026/2027','/img/cursos/cdd.jpg','CDD','30','30','ACRE'],
 ]);
+$labelledCard = PublicCatalogReadOnlyPage::renderCddCourses([
+    ['Curs de prova','/cursos/exemple','2026/2027','/img/cursos/cdd.jpg','CDD','30','30','ACRE','1','A1'],
+]);
+cddStructAssert(str_contains($labelledCard, '>A1</span>'), 'real CDD level badge appears when catalog has migrated labels');
 cddStructAssert(str_contains($previewCards, 'data-codi="ACRE"'), 'safe course ID stored on preview trigger');
 cddStructAssert(str_contains($previewCards, 'Mostra’n un tastet'), 'original preview button restored');
 cddStructAssert(str_contains($previewCards, 'href="/competencia-digital/exemple"'), 'original accreditation editions link');
