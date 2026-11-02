@@ -76,6 +76,7 @@ try {
         'idInsc'=>$result['id_insc'],'sifOperationStaged'=>$sifOperationStaged,
         'message'=>'Sol·licitud de matrícula pendent de verificació. No s’ha reservat plaça ni generat cap pagament.',
         'paymentEnabled'=>false,'placeReserved'=>false,'sifCaseCreated'=>false,
+        'evidenceStored'=>false,'reviewCaseCreated'=>false,
         'notificationSent'=>false],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
 } catch (Throwable $error) {
     $code=(int)$error->getCode();

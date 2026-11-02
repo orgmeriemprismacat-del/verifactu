@@ -545,6 +545,21 @@ class InscripcioCurs {
          <input class='checksNoAccum mr-2' type='checkbox' name='victima_violencia' id='victima_violencia'
          value='Víctima de violència de gènere'><font id='victima_violencia'>Sóc víctima de violència de gènere</font>
       </div>";
+      // The provisional UC020b enrollment is deliberately not a document
+      // ingress. Do not collect a sensitive file that will not be transmitted.
+      $uc020bPending = getenv('SIF_ENV') === 'development'
+          && getenv('WEB_DB_NAME') === 'web_dev'
+          && getenv('WEB_UC020B_PENDING_ENROLLMENT_DEV_ENABLED') === '1';
+      if ($uc020bPending) {
+          $checkCarnetFile = "<div id='cnt_input_carnet' data-uc020b-pending='1'
+              class='form-group field-wrap position-relative d-none'>
+              <p class='mt-2'>La sol·licitud quedarà pendent de revisió.
+              Encara no es poden enviar justificants des d'aquest formulari.
+              Contacta amb Secretaria per rebre instruccions sobre el canal segur de presentació.
+              No es generarà cap cobrament mentre la verificació sigui pendent.</p>
+              <span id='carnet_erroni'></span>
+          </div>";
+      } else {
       $checkCarnetFile = "<div id='cnt_input_carnet' class='form-group field-wrap position-relative d-none'>
          <font id='text_carnet'>Adjunta la foto del carnet:</font> <input class='mr-2' type='file' name='carnet' id='carnet'>
          <span id='carnet_erroni'></span>
@@ -552,6 +567,7 @@ class InscripcioCurs {
          Les dades de les acreditacions es mantindran exclusivament per verificar el descompte corresponent i seran eliminades un cop finalitzat aquest procés, garantint la seva confidencialitat.
          </p>
       </div>";
+      }
       $checkFraccio = "<div class='form-group field-wrap position-relative'>
          <input type='checkbox' name='fraccionat' id='pagament_fraccionat' class='mr-1'
          value='Pagament fraccionat'><font id='text_fraccionat'>
