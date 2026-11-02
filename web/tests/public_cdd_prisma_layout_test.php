@@ -16,7 +16,7 @@ $html = PublicCatalogReadOnlyPage::buildPage('cdd', $courses, [
 ], '');
 foreach ([
     'class="prisma-container"', 'id="contingut_perfils"',
-    '/css1619773569/cdd.min.css', '/js1619773569/cdd-tastet.js',
+    '/css1619773569/cdd.min.css', '/js1619773569/prisma-tastet.js',
     'id="catalog-courses-slot"', 'id="catalog-faq-slot"',
     'class="cdd-year-group"', 'class="panel-group"',
     'data-toggle="collapse"', 'class="panel-body"',
