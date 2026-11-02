@@ -55,6 +55,10 @@ La PR #1158 modifica `documentacio/04-casos-us/UC-051/README.md`, a més del seu
 
 **Regla de tancament:** DOCUMENTACIÓ PREPARADA no és DOCUMENTACIÓ COMPLETA A MAIN; cap prova nova s'infereix dels diagrames o de la presència d'un runner. Cap merge, migració, flag, FTP o canvi funcional es produeix per aquest índex.
 
-## 4. Evidència tècnica de l'auditoria documental
+## 4. Evidència de sintaxi Mermaid validada el 02/11
+
+- [Resultats Mermaid 5/5 del parser real](evidencia-mermaid-sintaxi-2026-11-02.json) i [cinc blocs de font](2026-10-29-uml-contrastat-post-uc086.md). La sintaxi s'ha comprovat amb `mermaid.parse` i checksum per bloc; **el render visual GitHub continua pendent**.
+
+## 5. Evidència tècnica de l'auditoria documental
 
 - [JSON de comprovacions estàtiques i SHA dels documents](evidencia-auditoria-documental-estatica-2026-10-29.json): enllaços locals, destinacions del repositori, blocs Mermaid i límits explícits. **No s'ha executat un renderer Mermaid, PHPUnit/MySQL ni Redsys en aquesta comprovació.**
