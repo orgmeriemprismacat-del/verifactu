@@ -75,10 +75,14 @@ assert.match(source, /no dubtis a visitar-nos o a contactar amb nosaltres per te
 assert.match(source, /o mitjançant el nostre formulari/);
 assert.match(source, /Deixa&#39;ns la teva consulta/);
 assert.match(source, /class="fas fa-user-clock"/);
-assert.match(source, /class="fa fa-phone contact-phone-icon"/);
-assert.match(source, /contact-phone-mobile-link/);
-assert.match(css, /contact-phone-mobile-link\s*\{\s*display:\s*none/);
-assert.match(css, /contact-phone-mobile-link\s*\{\s*display:\s*block/);
+assert.equal((source.match(/fa fa-phone contact-phone-icon/g) || []).length, 1,
+    'render one phone glyph, never one hidden by responsive CSS');
+assert.match(source, /contact-phone-call-link/);
+assert.match(css, /contact-phone-call-link\s*\{\s*display:\s*block/);
+assert.doesNotMatch(css, /contact-phone-mobile-link|\.icones > \.contact-phone-icon/,
+    'do not hide a second icon using CSS');
+assert.match(originalHeader, /class='closebtn position-absolute'[^>]*style='display:none'/,
+    'shared mobile header must hide its close icon before any script runs');
 assert.match(source, /\$renderFormEnabled = \$enabled && \$method === 'GET'/,
     'HEAD must not inherit GET-only CSRF requirement');
 assert.match(source, /renderContent\(\$record, \$renderFormEnabled, \$csrf, \$flash\)/);
@@ -124,7 +128,7 @@ for (const copy of ['Camp obligatori', 'Correu electrònic no vàlid',
   assert.ok(formJs.includes(copy), 'Missing historical reason ' + copy);
 }
 assert.match(source, /contacte-form\.js\?ver=20261102close1/);
-assert.match(source, /contacte-recovery\.css\?ver=20261102c/,
+assert.match(source, /contacte-recovery\.css\?ver=20261102d/,
     'mobile contact CSS must invalidate earlier browser cache');
 
 assert.match(formJs, /refreshCsrf\(form, result\)/);
