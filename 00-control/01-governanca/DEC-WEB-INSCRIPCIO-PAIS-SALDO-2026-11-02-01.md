@@ -9,7 +9,8 @@
 
 El país emissor del document apareixia sol a una fila, amb una etiqueta llarga sense ancoratge de posició. El mòdul de saldo de demostració mostrava el checkbox i l'etiqueta de l'import desplaçats: les regles generals ` .prisma-container label ` utilitzen posicionament absolut per als inputs flotants i afectaven controls que no són inputs flotants.
 
-* **Escriptori (a partir de md):** la fila comparteix tipus de document (3/12), número (3/12), telèfon (4/12) i país emissor (2/12).
+* **Escriptori (a partir de md):** la fila comparteix tipus de document (3/12), número (3/12), país emissor (2/12) i telèfon (4/12).
+* **Precisió aprovada 03/11/2026:** per DNI/NIF o NIE, país emissor `ES` automàtic i de només lectura; per passaport o document estranger, el país es fa editable i es buida l'`ES` inicial si cal. Els quatre scripts WEB ja mantenen aquest comportament, i s'afegeix la seva regressió a les proves de presentació.
 * **Mòbil:** cada camp ocupa l'amplada completa, en ordre accessible. L'etiqueta abreujada «País emissor» té el detall del format al `title`; conserva el `id`, el catàleg de països i l'estat `readonly` d'ES per DNI/NIE.
 * **Saldo:** l'antic fieldset decoratiu es substitueix per una secció accessible amb títol, simulació identificada, saldo, checkbox clicable, quantitat visible només quan se selecciona, resum i advertiment. CSS restringit a `#credit_saldo_bloc` restitueix etiquetes en flux normal i alinea imports i caixa.
 * Cap canvi de JavaScript, valors, dades fiscals, API, enviament, selecció de descomptes ni càlculs de crèdit. Es conserven IDs dels selectors de `mostrarInscripcions.min.js` i el gate `CourseRegistrationDevActivation::previewFromEnvironment()`.

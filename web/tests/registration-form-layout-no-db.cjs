@@ -15,13 +15,41 @@ for (const file of [
 ]) {
   const php = read(file);
   assert.match(php, /col-md-4[^\n]*mostrarInput\("telf"/, file + ': 4-column phone');
-  assert.match(php, /col-md-2[^\n]*\n[^\n]*prisma-issuer-field/, file + ': issuer next to phone');
+  assert.match(php, /col-md-2[^\n]*\n[^\n]*prisma-issuer-field/, file + ': issuer in same document group');
   assert.match(php, /label class='active' for='pais_emissor_document'/, file + ': active label for preset ES');
   assert.match(php, /data-uc087-issuer-countries='"/, file + ': issuer catalog retained');
   assert.match(php, /id='pais_emissor_document'[^>]*required readonly/, file + ': spanish default unchanged');
   assert.equal((php.match(/id='pais_emissor_document'/g) || []).length, 1, file + ': one issuer field');
-  assert.ok(php.indexOf('mostrarInput("telf"') < php.indexOf("id='pais_emissor_document'"), file + ': visual/tab order');
+  assert.ok(php.indexOf("id='doc'") < php.indexOf('mostrarInput("nif"') && php.indexOf('mostrarInput("nif"') < php.indexOf("id='pais_emissor_document'") && php.indexOf("id='pais_emissor_document'") < php.indexOf('mostrarInput("telf"'), file + ': document type, number, issuer, phone in visual/tab order');
 }
+
+function issuerSelection(code, type, value) {
+  const begin = code.indexOf("const spanish = id === 'doc-dni' || id === 'doc-nie';");
+  assert.ok(begin > -1, 'document type mapping available');
+  const end = code.indexOf('var nomCamp', begin);
+  assert.ok(end > begin, 'document type mapping delimited');
+  const mock = {value, readOnly:false};
+  const field = {
+    val(next) { if (arguments.length === 0) return mock.value; mock.value = next; return this; },
+    prop(name, next) { assert.equal(name, 'readOnly'); mock.readOnly = next; return this; }
+  };
+  const dollar = selector => { assert.equal(selector, '#pais_emissor_document'); return field; };
+  new Function('id', '$', code.slice(begin, end))(type, dollar);
+  return mock;
+}
+for (const script of [
+  'js1619773569/mostrarInscripcions.min.js',
+  'js1619773569/mostrarInscripcionsAfiliats.min.js',
+  'js1619773569/mostrarInscripcioPack.min.js',
+  'js1619773569/mostrarInscripcioTaller.min.js'
+]) {
+  const code = read(script);
+  assert.deepEqual(issuerSelection(code, 'doc-dni', 'FR'), {value:'ES', readOnly:true}, script + ': DNI/NIF defaults to ES');
+  assert.deepEqual(issuerSelection(code, 'doc-nie', 'FR'), {value:'ES', readOnly:true}, script + ': NIE defaults to ES');
+  assert.deepEqual(issuerSelection(code, 'doc-passaport', 'ES'), {value:'', readOnly:false}, script + ': passport allows foreign issuer');
+  assert.deepEqual(issuerSelection(code, 'doc-estranger', 'FR'), {value:'FR', readOnly:false}, script + ': foreign document keeps editable issuer');
+}
+
 const css = read('css1619773569/inscripcio.min.css');
 assert.match(css, /\.prisma-container #credit_saldo_bloc label\{position:static/, 'credit labels override absolute generic rule');
 assert.match(css, /#aplicar_saldo_credit\{position:static/, 'checkbox stays aligned with label');
