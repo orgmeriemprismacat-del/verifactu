@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/PublicPrismaSummary.php';
 
 /**
  * Presentació de tastets fidel a original/web/Tastets.php i Tastet.php.
@@ -47,7 +48,7 @@ final class PublicTastetsOriginalLayout
         if ($row['intro']) {
             $intro = '<h2>Presentació</h2>';
             foreach ($row['intro'] as $text) {
-                $intro .= '<p class="text-justify mb-2">' . self::esc($text) . '</p>';
+                $intro .= '<p class="text-justify mb-2">' . self::safeEditorial($text) . '</p>';
             }
             $intro .= '<p>Com tots els tastets, és <strong>completament gratuït</strong> ' .
                 'i es pot fer de manera autònoma.</p>';
@@ -88,7 +89,7 @@ final class PublicTastetsOriginalLayout
         }
         $desc = '';
         foreach ($row['short'] as $line) {
-            $desc .= '<p class="desc-curta mt-4">' . self::esc($line) . '</p>';
+            $desc .= '<p class="desc-curta mt-4">' . self::safeEditorial($line) . '</p>';
         }
         $related = self::courseLink($row);
         if ($related !== '') {
@@ -186,6 +187,12 @@ final class PublicTastetsOriginalLayout
             '<main id="contingut" class="prisma-container" role="main">' .
             '<div class="container"><div class="row"><div class="col-12">' . $content .
             '</div></div></div></main><footer class="prisma-footer"></footer></body></html>';
+    }
+
+    /** Same HTML allowlist as the shared course/pack summary; no second parser. */
+    private static function safeEditorial(string $value): string
+    {
+        return PublicPrismaSummary::safeDescription($value);
     }
 
     private static function esc(string $value): string
