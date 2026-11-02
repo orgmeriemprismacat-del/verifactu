@@ -198,6 +198,8 @@ WEB i INTRANET són canals de negoci i consultes d'altres UC, **no participants 
 
 ## 6. Diagrama ER lògic de les taules implicades
 
+Per als camps físics, claus SQL i cardinalitats, consultar el [Diccionari de persistència, claus i transaccions](2026-11-02-diccionari-persistencia-i-fronteres-transaccionals.md); aquest ER és deliberadament conceptual.
+
 ~~~mermaid
 erDiagram
     REDSYS_PAYMENT_INTENT {
