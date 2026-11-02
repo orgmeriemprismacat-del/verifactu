@@ -29,6 +29,7 @@
         modal.removeAttribute('data-contact-modal-open');
         modal.setAttribute('aria-hidden', 'true');
         modal.style.display = 'none';
+        if (modal.id === 'modalSuccess') resetAfterSuccess();
     }
 
     function bindFloatingLabels(form) {
@@ -56,6 +57,7 @@
         {id: 'message', label: 'Missatge', errorId: 'message_erroni'}
     ];
     var providerWarningShown = false;
+    var resetAfterSuccessPending = false;
 
     function validationReason(id, control) {
         var value = control.value.trim();
@@ -196,6 +198,24 @@
         }
     }
 
+    function resetAfterSuccess() {
+        if (!resetAfterSuccessPending) return;
+        resetAfterSuccessPending = false;
+        var form = document.getElementById('contacte-form');
+        if (!form) return;
+        var csrf = form.querySelector('input[name="csrf_token"]');
+        var currentToken = csrf ? csrf.value : '';
+        form.reset();
+        if (csrf) csrf.value = currentToken;
+        form.querySelectorAll('.field-wrap label').forEach(function (label) {
+            label.classList.remove('active');
+        });
+        contactFields.forEach(function (definition) {
+            clearFieldError(form, definition);
+        });
+        providerWarningShown = false;
+    }
+
     function showSuccess(result) {
         var title = document.getElementById('modalSuccessTitle');
         var body = document.getElementById('modalSuccessBody');
@@ -206,6 +226,10 @@
         if (body) {
             body.textContent = result.message || 'La consulta s’ha tramitat.';
         }
+        var modal = document.getElementById('modalSuccess');
+        if (modal && window.jQuery && window.jQuery.fn && window.jQuery.fn.modal) {
+            window.jQuery(modal).one('hidden.bs.modal', resetAfterSuccess);
+        }
         showModal('modalSuccess');
     }
 
@@ -213,6 +237,7 @@
         // A POST can return JSON and open the original modal without navigation.
         // The PHP controller still supports native POST/Redirect/GET without JS.
         event.preventDefault();
+        if (resetAfterSuccessPending) return;
         var form = event.currentTarget;
         var submit = form.querySelector('#form_enviar_dades');
         if (!submit || submit.disabled) return;
@@ -268,14 +293,10 @@
 
             // The page never navigates; clear the inputs and use the freshly
             // rotated token for a later request (subject to server rate limit).
-            form.reset();
-            form.querySelectorAll('.field-wrap label').forEach(function (label) {
-                label.classList.remove('active');
-            });
-            contactFields.forEach(function (definition) {
-                clearFieldError(form, definition);
-            });
+            // Match the original: keep values visible until the confirmation
+            // modal closes. Rotated CSRF survives the later native form.reset().
             refreshCsrf(form, result);
+            resetAfterSuccessPending = true;
             showSuccess(result);
         } catch (_) {
             // No fallback to native POST after a network error: that could
