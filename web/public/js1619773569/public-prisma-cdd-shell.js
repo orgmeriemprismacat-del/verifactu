@@ -10,9 +10,11 @@
         });
         var close = document.querySelector('.prisma-header .closebtn');
         if (close) {
-            close.style.display = 'none';
+            var nav = document.querySelector('.prisma-header .navbarPrisma');
+            var isOpen = !!(nav && nav.style.width === '270px');
+            close.style.display = isOpen ? 'block' : 'none';
             close.setAttribute('aria-label', 'Tanca el menú');
-            close.setAttribute('tabindex', '0');
+            close.setAttribute('tabindex', isOpen ? '0' : '-1');
         }
         var toggle = document.querySelector('.prisma-header .navbar-toggle');
         if (toggle) toggle.setAttribute('aria-expanded', 'false');
@@ -202,7 +204,7 @@
 
     document.addEventListener('keydown', function (event) {
         if (event.key === 'Escape') toggleNav(false);
-        if (event.key === 'Enter' && event.target && event.target.classList &&
+        if ((event.key === 'Enter' || event.key === ' ') && event.target && event.target.classList &&
             event.target.classList.contains('closebtn')) {
             event.preventDefault(); toggleNav(false);
         }
