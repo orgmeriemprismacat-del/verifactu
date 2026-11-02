@@ -147,13 +147,13 @@ Les dades entre `<...>` **són marcadors descriptius**, no resultats retornats p
 | Codi | Origen típic verificat al codi | Acció del consumidor |
 |---|---|---|
 | 200 | Factura emesa o reusada | Conservar UUID/número i estats; treballs AEAT/PDF poden seguir pendents |
-| 400 | No s'ha pogut llegir el cos cru HTTP | Corregir transport, no canviar arbitràriament clau |
+| 400 | `php://input` retorna error de lectura del cos cru HTTP (abans de descodificar JSON) | Corregir transport; no canviar arbitràriament la clau |
 | 401 | HMAC, key-id, timestamp, request-id, actor, rols o signatura invàlids | Arreglar autenticació; no emetre per una ruta alternativa |
 | 403 | Rol d'emissió no autoritzat / restricció fiscal específica | Denegar i revisar autorització |
 | 404 | Referència d'operació comercial inexistent quan s'exigeix | Revisar l'origen, no crear una factura òrfena |
 | 405 | Mètode diferent de POST | Usar contracte POST |
 | 409 | Nonce HMAC repetit; clau idempotent amb payload divergent; doble cobertura comercial; replay amb payment incoherent | No canviar la clau per forçar duplicació; conciliació |
-| 422 | JSON no vàlid, F3/R*/REDSYS/UC004 genèrics, destinatari, IVA, cèntims, camps o any invàlids | Corregir upstream dins el circuit autoritzat |
+| 422 | JSON sintàcticament invàlid o arrel no-objecte segons el `json_decode` d'`issue.php`; F3/R*/REDSYS/UC004 genèrics, destinatari, IVA, cèntims, camps o any invàlids | Corregir el JSON o l'origen autoritzat; no reemetre per altra via |
 | 503 | Transacció no iniciada, commit no confirmat, anti-replay journal no disponible | **Conciliar abans de repetir**: mateixa clau de negoci, nou UUID HMAC |
 | 500 | Fallada inesperada capturada per endpoint | Resposta genèrica sense detall; obrir incidència i conciliar |
 
@@ -166,6 +166,8 @@ Les dades entre `<...>` **són marcadors descriptius**, no resultats retornats p
 [PayloadIdempotencyValidator](../../../sif/src/Service/PayloadIdempotencyValidator.php) calcula SHA-256 d'un JSON canònic (claus d'objecte ordenades; l'ordre de llistes es conserva), després d'excloure **exactament** `request_id`, `correlation_id`, `actor_role` i `actor_type` del payload. **No exclou `created_by`**, el pagament, el destinatari, els totals ni la resta de camps comercials. Per tant, reintentar amb una nova signatura/nonce, però el mateix actor i el mateix negoci, no invalida el hash fiscal. Canviar l'actor autenticat, el destinatari o el cobrament podria donar **409** encara que el client cregui que és «la mateixa factura». Això és un comportament **implementat**, no una recomanació de canviar arbitràriament el payload. La reclamació de nonce HMAC continua separada a [InternalApiRequestRepository](../../../sif/src/Repository/InternalApiRequestRepository.php).
 
 Quan el JSON conté `payment`, [PaymentActionAttempt::begin](../../../sif/src/Service/PaymentActionAttempt.php) escriu un esdeveniment **REQUESTED** autocommit, i [PaymentActionGateway::runStartedWithCommitHook](../../../sif/src/Service/PaymentActionGateway.php) col·loca l'esdeveniment terminal dins la transacció d'emissió. Una denegació primerenca pot conservar una traça de petició i eventual rebuig sense factura; davant commit ambigu no s'ha d'inventar un terminal `FAILED` segur. La conciliació d'aquesta traça és responsabilitat de la composició UC-086.
+
+**Precisió d'errors contrastada a `main@70b0a5a558ba578db980a7b6a59277e11cfc337d` (02/11/2026):** la ruta no utilitza `JsonResponse::fromInput()`, sinó `json_decode($rawBody, true)` i una excepció `SifException::validation('Invalid JSON')`. Per això un JSON invàlid que s'ha pogut llegir retorna **422**, no 400. El codi **400** queda reservat al cas en què `file_get_contents('php://input')` retorna `false`. La porta HTTP i `InvoicePayloadValidator` tenen el mateix blob que al tall 29/10; aquesta nota documenta una distinció existent, no un canvi del runtime.
 
 ## 6. Transaccions, persistència i dependències
 
