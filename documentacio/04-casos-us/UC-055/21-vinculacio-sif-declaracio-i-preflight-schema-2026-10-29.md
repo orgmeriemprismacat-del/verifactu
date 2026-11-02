@@ -68,7 +68,8 @@ WHERE TABLE_SCHEMA = DATABASE()
   AND TABLE_NAME IN (
     'factura', 'factura_registres',
     'factura_documents', 'document_job', 'fiscal_document_access',
-    'sif_version', 'sif_declaration', 'sif_version_activation'
+    'sif_version', 'sif_declaration', 'sif_version_activation',
+    'errors_verifactu'
   )
 ORDER BY TABLE_NAME, ORDINAL_POSITION;
 
@@ -90,6 +91,29 @@ WHERE TABLE_SCHEMA = DATABASE()
   AND REFERENCED_TABLE_NAME IS NOT NULL
 ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
 ```
+
+**Precondició nova — migració d'incidències:** `DocumentJobRepository::findTerminalErrorsWithoutIncident()` fa `LEFT JOIN errors_verifactu` per `IDEMPOTENCY_KEY`, i `IncidentRepository` reutilitza aquesta clau per mantenir l'incident terminal idempotent. La taula `errors_verifactu` **no conté aquesta columna en el DDL inicial** `2026_06_02_000001_create_sif_core.sql`; la migració `2026_09_29_000010_add_incident_lifecycle.sql` introdueix `IDEMPOTENCY_KEY VARCHAR(140) NULL`, índex `UNIQUE` `uq_errors_verifactu_idempotency` i camps de procedència. **Sense aquest DDL real, el worker pot fallar en el control d'incidències** encara que les migracions de `document_job` i `factura_documents` siguin presents. La seva existència a Git **no** prova aplicació al servidor.
+
+Comprovació de presència exacta (només lectura, executar un cop confirmada BD i usuari autoritzat):
+
+```sql
+SELECT r.table_name, r.column_name,
+       CASE WHEN c.COLUMN_NAME IS NULL THEN 'MISSING' ELSE 'PRESENT' END AS estat
+FROM (
+    SELECT 'factura_documents' AS table_name, 'STORAGE_REF' AS column_name
+    UNION ALL SELECT 'document_job', 'IDEMPOTENCY_KEY'
+    UNION ALL SELECT 'document_job', 'MAX_ATTEMPTS'
+    UNION ALL SELECT 'document_job', 'FACTURA_DOCUMENT_ID'
+    UNION ALL SELECT 'errors_verifactu', 'IDEMPOTENCY_KEY'
+) AS r
+LEFT JOIN information_schema.COLUMNS AS c
+  ON c.TABLE_SCHEMA = DATABASE()
+ AND c.TABLE_NAME = r.table_name
+ AND c.COLUMN_NAME = r.column_name
+ORDER BY r.table_name, r.column_name;
+```
+
+**NO-GO de worker/descàrrega** si falta algun dels cinc camps obligatoris per als fluxos auditat; revisar també la unicitat efectiva a `information_schema.STATISTICS`. Aquest SELECT no escriu ni completa les migracions.
 
 **Checklist de comparació SQL:** confirmar `document_job.UUID_JOB` UNIQUE, `IDEMPOTENCY_KEY` UNIQUE, FK de factura/job/document, `factura_documents.STORAGE_REF` i `DOCUMENT_VERSION` nullables + `QR_URL`, `QR_DATA_HASH`, `VERIFACTU_TEXT` de la migració 09/16. `DocumentAccessRepository::findById()` SELECTa `STORAGE_REF`, mentre que `DocumentRepository::registerDocument()` **no escriu** aquests camps ampliats. Si manca `STORAGE_REF`, la descàrrega pot fallar amb SQL; no tractar un error de columna com a error de hash del PDF. Si els camps existeixen, no deduir que estan emplenats: cal política/consulta específica aprovada.
 
