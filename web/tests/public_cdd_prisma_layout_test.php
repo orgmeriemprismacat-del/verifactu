@@ -8,7 +8,7 @@ function cddLayoutAssert(bool $ok, string $message): void
 }
 
 $courses = [
-    ['Curs <segur>', '/cursos/curs-segur', '2026/2027', '/img/cursos/cdd.jpg', 'Imatge "segura"'],
+    ['Curs <segur>', '/cursos/curs-segur', '2026/2027', '/img/cursos/cdd.jpg', 'Imatge "segura"', '30', '30', 'ACRE'],
     ['Curs anterior', '/cursos/curs-anterior', '2025/2026', 'https://invalid.example/image.jpg', 'No'],
 ];
 $html = PublicCatalogReadOnlyPage::buildPage('cdd', $courses, [
@@ -16,8 +16,11 @@ $html = PublicCatalogReadOnlyPage::buildPage('cdd', $courses, [
 ], '');
 foreach ([
     'class="prisma-container"', 'id="contingut_perfils"',
-    '/css1619773569/cdd.min.css',
+    '/css1619773569/cdd.min.css', '/js1619773569/cdd-tastet.js',
     'id="catalog-courses-slot"', 'id="catalog-faq-slot"',
+    'class="cdd-year-group"', 'class="panel-group"',
+    'data-toggle="collapse"', 'class="panel-body"',
+    'Mostra’n un tastet', 'data-codi="ACRE"',
     '/cursos/curs-segur', 'Curs &lt;segur&gt;',
     'Imatge &quot;segura&quot;', '2025/2026', 'Pregunta &lt;segura&gt;',
 ] as $needle) {
@@ -27,6 +30,8 @@ cddLayoutAssert(!str_contains($html, 'www.prisma.cat'), 'no PROD asset origin');
 cddLayoutAssert(!str_contains($html, 'invalid.example'), 'reject external course images');
 cddLayoutAssert(!str_contains($html, 'googletagmanager'), 'no tracking');
 cddLayoutAssert(!str_contains($html, 'mostrarCDD.min.js'), 'no legacy JS');
+cddLayoutAssert(!str_contains($html, '<details>'), 'no native FAQ replacement');
+cddLayoutAssert(!str_contains($html, 'onclick='), 'no inline legacy tastet actions');
 foreach (['javascript:alert(1)', '//evil.tld/path', '/cursos/../../private'] as $bad) {
     try {
         PublicCatalogReadOnlyPage::renderCddCourses([
