@@ -70,6 +70,14 @@
 - **Error:** `RETRY/ERROR` i diagnòstic/incidència, sense declarar document descarregable; conservar factura, hash fiscal i pagaments.
 - **Accés:** la disponibilitat per metadata no substitueix ni el control d'actor ni la verificació dels bytes de UC-080.
 
+### 2.1. Representació vigent i versió del generador
+
+La clau idempotent de `document_job` depèn de **UUID_FACTURA + DOCUMENT_TYPE + GENERATOR_VERSION**. Un replay amb aquesta mateixa identitat reutilitza el job, inclòs l'ERROR terminal; una **versió de generador nova**, si l'ordena un productor autoritzat, pot originar un altre job sense reemetre factura fiscal. La clau física de custòdia incorpora hash de versió i UUID_JOB. El backfill `recover-missing-pdf-jobs.php` **no és l'eina per migrar versions**, perquè exigeix que no existeixi cap job PDF de qualsevol versió.
+
+El projector de disponibilitat d'UC-004 pren l'últim job PDF; un **nou PENDING/RETRY bloqueja el READY anterior** com a representació actual. Sense job, el darrer document PDF `CREATED` impedeix el fallback a un PDF READY més antic. `assertCurrentDownload` verifica l'ID de la representació actual en el **codi de la ruta UC-004 que avui és inabastable (503 inicial)**.
+
+**No confondre amb UC-080:** `InvoiceDocumentAccessService::download` resol el document específic per ID i comprova permisos, PDF, `READY/ARCHIVED`, hash, path i auditoria; **no crida** `assertCurrentDownload`. Un document anterior encara pot ser llegible per un actor legítim sota UC-080. També existeix una asimetria de lectura sense job: el projector UC-004 accepta `ARCHIVED` com a fallback READY, mentre `InvoiceReadRepository::latestPdfStatus` només fa fallback a un document SQL `READY`. Acreditar la política de cada consumidor abans de publicar UI; la comparació estàtica és a [UC-055/19 §4.1](19-contractes-api-cli-persistencia-2026-10-29.md).
+
 ## 3. Responsabilitats, contractes i límits
 
 | Component/contracte real | Responsabilitat |
