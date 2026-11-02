@@ -452,6 +452,12 @@ final class PublicPrismaSummary
                 continue;
             }
             $href = $tag === 'a' ? (string) $child->getAttribute('href') : '';
+            if ($tag === 'a' && $href !== '') {
+                $href = (string) preg_replace(
+                    '~^https?://(?:(?:www|web-dev|web-pre)\.)?prisma\.cat(?=/)~i',
+                    '', $href, 1
+                );
+            }
             foreach (iterator_to_array($child->attributes) as $attr) {
                 $child->removeAttribute($attr->name);
             }
@@ -494,7 +500,7 @@ final class PublicPrismaSummary
             '<div class="summary-media">';
         if ($poster !== '') {
             $html .= '<img class="summary-poster w-100" src="' . self::escape($poster) .
-                '" alt="' . self::escape((string) ($model['alt'] ?: 'Imatge del curs')) . '">';
+                '" alt="' . self::escape((string) (($model['alt'] ?? '') ?: 'Imatge del curs')) . '">';
         }
         if ($youtube !== '') {
             $html .= '<button type="button" class="summary-play" data-summary-video="' .
@@ -512,7 +518,7 @@ final class PublicPrismaSummary
                 self::escape((string) $model['cdd']) . '</span>';
         }
         $html .= $title . '</div><div class="modal-descripcio-curta summary-description">' .
-            (string) ($model['descriptionHtml'] ?? '') . '</div></div>' .
+            self::safeDescription((string) ($model['descriptionHtml'] ?? '')) . '</div></div>' .
             '<div class="col-12 col-md-4 summary-aside border-left">' .
             '<a class="summary-course-link" href="' . self::escape($url) . '">' .
             ($kind === 'pack' ? 'Informació del pack' : 'Informació del curs') . '</a>';
