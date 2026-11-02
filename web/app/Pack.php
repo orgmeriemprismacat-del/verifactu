@@ -1111,9 +1111,16 @@ class Pack {
       $allIds = array_unique(array_merge(array_keys($metadata), $this->perfilPendentIds));
       foreach ($allIds as $id) {
          if ((int) $id <= 0) continue;
-         $perfilEd = new Perfil((int) $id);
-         $shortname = $perfilEd->obtenirNomCurt()->obtenirText();
-         $longname = $perfilEd->obtenirNomLlarg()->obtenirText();
+         try {
+            $perfilEd = new Perfil((int) $id);
+            $shortname = $perfilEd->obtenirNomCurt()->obtenirText();
+            $longname = $perfilEd->obtenirNomLlarg()->obtenirText();
+         } catch (Exception $error) {
+            // A dictionary row missing from WEB-DEV is a migration REVIEW.
+            // Do not fabricate or display an unverified professional profile.
+            error_log('WEB_PACK_PROFILE_DICTIONARY_REVIEW');
+            continue;
+         }
          $textClass = new Text($shortname);
          $textClass->obtenirNomCurt();
          $classPerfil = $textClass->obtenirText();
