@@ -41,8 +41,7 @@ final class PublicAccreditationDetailPage
         }
         if (getenv('SIF_ENV') !== 'development'
             || strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) !== 'web-dev.prisma.cat'
-            || (getenv('WEB_ACCREDITATION_DETAIL_ENABLED') !== '1'
-                && ($kind !== 'profile' || getenv('WEB_PROFILES_READ_ONLY_ENABLED') !== '1'))) {
+            || getenv('WEB_ACCREDITATION_DETAIL_ENABLED') !== '1') {
             self::fail(503, 'WEB_ACCREDITATION_DETAIL_NOT_READY');
         }
         try {
