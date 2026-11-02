@@ -1119,9 +1119,13 @@ class InfoPack extends Pack {
 
       $edicions = $this->__obtenirEdicions();
 
-      $contEd.="<ul class='llistes'>";
+      $contEd = "<ul class='llistes'>";
 
       $numero_edicions = count($edicions);
+      $nomCursPendent = '';
+      require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
+      $connexio = new ConnexioBBDDSTMT();
+      $connexio->connectarBD();
 
       $cnt = 0; $mesPendent='';
       while ($cnt < $numero_edicions) {
@@ -1154,9 +1158,6 @@ class InfoPack extends Pack {
              $ultimaEdicio=$edicioActual;
          }
 
-         require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-         $connexio = new ConnexioBBDDSTMT();
-         $connexio->connectarBD();
          if (($mesEdicioActual=='03' || $mesEdicioActual=='04') && !$trobatSS) {
             //Buscar les dates d'inici i de fi de setmana santa
             $consultaDataIF = "SELECT DATAI, DATAF FROM festius_dates WHERE
@@ -1171,7 +1172,7 @@ class InfoPack extends Pack {
                $trobatSS = true;
             $stmtDataIF->bind_result($datai, $dataf);
             $stmtDataIF->fetch();
-            $connexio->closeStmt();
+            $stmtDataIF->close();
          }
 
          if ((($mesEdicioActual=='11' && $horesEdicioActual==100) || $mesEdicioActual=='12') && !$trobatN)
@@ -1208,28 +1209,36 @@ class InfoPack extends Pack {
          del curs ".$nomCursPendent." al Departament d'Ensenyament. Les edicions anteriors tenen data de resoluci&oacute;
          i per tant, ja estan reconegudes com a Formaci&oacute; Permanent del Professorat.</p>";
 
-      $cursReconegut=true;
-      $exCursReconegut=0;
-      $cns = "SELECT valor FROM params WHERE TIPUS=? AND VALOR=? AND DATAI<=CURRENT_TIME AND (CURRENT_TIME<=DATAF OR DATAF IS NULL)";
-      $stmt = $connexio->prepare($cns);
+      $exCursReconegut = 0;
+      $avisNoReconegutMostrat = false;
+      $cnsReconegut = "SELECT VALOR FROM params WHERE TIPUS=? AND VALOR=? AND DATAI<=CURRENT_TIME AND (CURRENT_TIME<=DATAF OR DATAF IS NULL)";
+      $stmtReconegut = $connexio->prepare($cnsReconegut);
+      if (!$stmtReconegut) throw new RuntimeException('WEB_PACK_RECOGNITION_QUERY_UNAVAILABLE');
+      $tipus = 'curs-no-reconegut';
+      $valor = '';
+      // Bind references once. Close only after ALL included editions.
+      $stmtReconegut->bind_param('ss', $tipus, $valor);
       for ($i=0; $i<$numero_edicions; $i++) {
-         $stmt->bind_param("ss", $tipus, $valor);
-         $tipus = 'curs-no-reconegut';
          $valor = $edicions[$i]->obtenirCurs()->obtenirCodi()->obtenirText();
-         $stmt->execute();
-         $stmt->bind_result($valorParam);
-         $stmt->store_result();
-         if ( $stmt->num_rows() > 0 ) $cursReconegut=false;
-         $connexio->closeStmt();
-         if (!$cursReconegut) { //no hi ha cap curs reconegut
-            $cns = "SELECT valor FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIME AND (CURRENT_TIME<=DATAF OR DATAF IS NULL)";
-            $stmt = $connexio->prepare($cns);
-            $stmt->bind_param("s", $tipus);
-            $tipus = 'text-curs-no-reconegut';
-            $stmt->execute();
-            $stmt->bind_result($valorParam);
-            $stmt->fetch();
-            $connexio->closeStmt();
+         $stmtReconegut->execute();
+         $stmtReconegut->store_result();
+         $edicioNoReconeguda = $stmtReconegut->num_rows() > 0;
+         $stmtReconegut->free_result();
+
+         // Render one legacy notice at most; the text query must not replace
+         // the active statement for subsequent editions.
+         if ($edicioNoReconeguda && !$avisNoReconegutMostrat) {
+            $avisNoReconegutMostrat = true;
+            $cnsText = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIME AND (CURRENT_TIME<=DATAF OR DATAF IS NULL)";
+            $stmtText = $connexio->prepare($cnsText);
+            if (!$stmtText) throw new RuntimeException('WEB_PACK_RECOGNITION_TEXT_UNAVAILABLE');
+            $tipusText = 'text-curs-no-reconegut';
+            $valorParam = '';
+            $stmtText->bind_param('s', $tipusText);
+            $stmtText->execute();
+            $stmtText->bind_result($valorParam);
+            $stmtText->fetch();
+            $stmtText->close();
 
             $contEd.="<p>".$valorParam." <span role='button' class='llista-espera font-weight-bold'
             data-toggle='modal' data-target='#modalTextNoReconegut'>
@@ -1270,7 +1279,7 @@ class InfoPack extends Pack {
             $contEd .= "</div>";
             $contEd .= "<label for='comprovaSpam-no-rec' class='comprovaSpam'>Si veus això, no omplis el camp!</label>";
             $contEd .= "<input id='comprovaSpam-no-rec' class='comprovaSpam' value=''>";
-            $contEd .= "<input id='curs' name='curs' class='comprovaSpam' value='".$this->obtenirCodi()->obtenirText()."'>";
+            $contEd .= "<input id='curs' name='curs' class='comprovaSpam' value='".htmlspecialchars($valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."'>";
             $contEd .= "</div>
                <div id='loading-wrapper' style='display: none'>
                   <div id='loading-text'>Enviant...</div>
@@ -1286,10 +1295,11 @@ class InfoPack extends Pack {
             $contEd .= "Envia</button>";
             $contEd .= "</div></div></div></div>";
          }
-         else {
+         if (!$edicioNoReconeguda) {
             $exCursReconegut = 1;
          }
       }
+      $stmtReconegut->close();
       $connexio->desconectarBD();
 
       if ( $exCursReconegut ) {
