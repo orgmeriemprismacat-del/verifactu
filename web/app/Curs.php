@@ -795,7 +795,7 @@ class Curs {
       ];
 
       $priceId = (int) $this->obtenirPreu()->obtenirNumero();
-      if ($courseCode === 'SUI' || $courseCode === 'SDA') $priceId = 17;
+      if (in_array(strtoupper($courseCode), ['SUI', 'SDA'], true)) $priceId = 17;
       $subsidized = (bool) $this->esCursSubvencionat();
       $price = $subsidized ? 'Subvencionat'
          : PrismaTastetPricing::course($priceId, $courseCode, $hours);
