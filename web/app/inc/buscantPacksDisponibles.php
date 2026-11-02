@@ -302,6 +302,60 @@ $connexio->closeStmt();
 
 
 /* =========================================================
+ * 6B. PERFILS PENDENTS EXPLÍCITS DELS COMPONENTS
+ *
+ * ETIQ_PERFIL is commercial display metadata, not accreditation evidence.
+ * Only informacio.ID_PERFILS_PENDENT produces pending statuses. For every
+ * component we discard IDs already confirmed for its own edition in perfils.
+ * Read-only, one bulk query (no per-pack extra DB calls).
+ * ========================================================= */
+
+$perfilsPendentsPerPack = [];
+if (!empty($packsCandidats)) {
+    require_once PrismaWebLayout::path('inc/WebPendingProfiles.php');
+
+    $sqlPendents = "
+        SELECT pk.ID_PACK, pk.ID_CURS, i.ID_PERFILS_PENDENT, cert.ID_PERFIL
+        FROM packs AS pk
+        INNER JOIN curs AS c ON c.ID_CURS = pk.ID_CURS
+        INNER JOIN informacio AS i ON i.CODI_CURS = c.CURS
+        LEFT JOIN perfils AS cert
+            ON cert.CODI = c.CURS
+            AND cert.HORES = c.HORES
+            AND cert.CURS_ESCOLAR = c.CURS_ESCOLAR
+            AND cert.CODI_GTAF = c.GTAF
+        WHERE pk.PUBLIC = 1
+            AND c.PUBLIC = 1
+            AND c.ESTAT NOT IN ('0', 'T')
+            AND i.ESTAT = 1
+            AND i.ID_PERFILS_PENDENT IS NOT NULL
+            AND i.ID_PERFILS_PENDENT <> ''
+    ";
+    $stmtPendents = $connexio->prepare($sqlPendents);
+    if (!$stmtPendents) {
+        throw new RuntimeException('WEB_PACK_PENDING_PROFILES_QUERY_NOT_PREPARED');
+    }
+    $stmtPendents->execute();
+    $stmtPendents->bind_result($pendentPackId, $pendentComponentId, $pendentRawIds, $perfilAcreditatId);
+
+    $pendingRows = [];
+    while ($stmtPendents->fetch()) {
+        $packId = (string) $pendentPackId;
+        if (!isset($packsCandidats[$packId])) {
+            continue;
+        }
+        $pendingRows[] = [
+            'pack' => $packId,
+            'component' => (string) $pendentComponentId,
+            'pending' => $pendentRawIds !== null ? (string) $pendentRawIds : null,
+            'confirmed' => $perfilAcreditatId !== null ? (int) $perfilAcreditatId : null,
+        ];
+    }
+    $connexio->closeStmt();
+    $perfilsPendentsPerPack = WebPendingProfiles::groupPendingByPack($pendingRows);
+}
+
+/* =========================================================
  * 7. NIVELLS DELS PACKS
  * ========================================================= */
 
@@ -472,6 +526,7 @@ if (!empty($perfilsFiltres)) {
         $etiquetes = $dadesPack['etiquetaPerfil'];
 
         if ($etiquetes === null || $etiquetes === '') {
+            $perfilsPerPack[$idPack] = array_map('strval', $perfilsPendentsPerPack[$idPack] ?? []);
             continue;
         }
 
@@ -487,7 +542,10 @@ if (!empty($perfilsFiltres)) {
         }
 
         $perfilsPerPack[$idPack] = array_values(
-            array_unique($perfilsPerPack[$idPack])
+            array_unique(array_merge(
+                $perfilsPerPack[$idPack],
+                array_map('strval', $perfilsPendentsPerPack[$idPack] ?? [])
+            ))
         );
     }
 }
@@ -919,7 +977,7 @@ foreach ($packsCandidats as $idPack => $dadesPack) {
     ) {
         $llistatCursosPacks[] = new Pack(
             $idPack,
-            $dispositiu, true
+            $dispositiu, true, $perfilsPendentsPerPack[$idPack] ?? []
         );
     }
 }
