@@ -93,3 +93,10 @@ La ruta CSS, les icones i els fitxers compartits no canvien. La URL de JS es ver
 **Canvis de runtime:** només \`web/public/js1619773569/contacte-form.js\` i la query de versió del fitxer \`web/app/inc/PublicContactPage.php\` (\`?ver=20261102errors1\`). Ni CSS ni PHP de validació del servidor canvien.
 
 **Proves:** \`web/tests/public_contact_original_errors_no_db.cjs\` cobreix errors per tipus, amplades, focus/blur/change, modal d'avís, resum d'errors i POST AJAX. Es mantenen \`public_contact_ajax_dom_no_db.cjs\` i \`public_contact_recovery_static_no_db.cjs\`, ampliades per la recuperació original. Les proves de navegador i el desplegament FTP continuen pendents.
+
+## Correcció addicional de paritat mòbil i HEAD (02/11/2026)
+
+- La font històrica `Contacte.php::mostrarIcones()` fa que en mòbil **la icona** del telèfon també sigui un enllaç `tel:` (mentre que en escriptori és estàtica). El WEB recupera la distinció sense modificar el full CSS original; si falta el fix, usa el mòbil existent.
+- Els tres modals recuperen el símbol blanc de tancament `text-white` sobre els colors originals. Es manté `data-contact-modal-close` sense duplicar els handlers de Bootstrap.
+- Amb `WEB_CONTACT_FORM_ENABLED=1`, `HEAD /contacte` podia retornar 503 perquè s'exigia un CSRF només creat a GET. Ara HEAD renderitza sense habilitar el formulari ni exigir sessió/token; GET i POST mantenen els controls.
+- Assercions de paritat afegides a les proves PHP del renderitzador i al control estàtic. **No executats** PHP/Node en un checkout íntegre, ni comprovació HTTP, navegador o FTP en aquesta intervenció.

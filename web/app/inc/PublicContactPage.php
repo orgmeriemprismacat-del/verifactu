@@ -53,7 +53,9 @@ final class PublicContactPage
             $enabled = PublicContactSubmission::available();
             $csrf = '';
             $flash = '';
-            if ($method === 'GET' && $enabled) {
+            // HEAD must not require a GET-only session/CSRF token.
+            $renderFormEnabled = $enabled && $method === 'GET';
+            if ($renderFormEnabled) {
                 self::startContactSession();
                 if (!isset($_SESSION['prisma_contact_csrf'])) {
                     $_SESSION['prisma_contact_csrf'] = bin2hex(random_bytes(32));
@@ -62,7 +64,7 @@ final class PublicContactPage
                 $flash = (string) ($_SESSION['prisma_contact_flash'] ?? '');
                 unset($_SESSION['prisma_contact_flash']);
             }
-            $html = self::renderContent($record, $enabled, $csrf, $flash);
+            $html = self::renderContent($record, $renderFormEnabled, $csrf, $flash);
         } catch (Throwable $error) {
             error_log('WEB_CONTACT_READ_FAILED: ' . get_class($error));
             self::fail(503, 'WEB_CONTACT_UNAVAILABLE');
@@ -316,6 +318,7 @@ final class PublicContactPage
         $phoneMobile = self::esc($phones['MBL']);
         $phoneLinkFixed = self::phoneHref($phones['FIX']);
         $phoneLinkMobile = self::phoneHref($phones['MBL']);
+        $phoneIconHref = $phones['FIX'] !== '' ? $phoneLinkFixed : $phoneLinkMobile;
         $whatsappDigits = preg_replace('/[^0-9]/', '', $phones['MBL']);
         if (strlen($whatsappDigits) === 9) $whatsappDigits = '34' . $whatsappDigits;
         $whatsapp = strlen($whatsappDigits) >= 10 && strlen($whatsappDigits) <= 15
@@ -369,7 +372,10 @@ HTML;
             . '<h2 class="text-center">Horari</h2><p>' . self::safeText($hours) . '</p>'
             . $summerHtml . '</div>'
             . '<div class="col-12 col-md-4 text-center">'
-            . '<div class="icones"><i class="fa fa-phone contact-phone-icon" aria-hidden="true"></i></div>'
+            . '<div class="icones"><i class="fa fa-phone contact-phone-icon" aria-hidden="true"></i>'
+            . '<a class="contact-phone-mobile-link" href="' . $phoneIconHref
+            . '" aria-label="Truca a PrisMa">'
+            . '<i class="fa fa-phone contact-phone-icon" aria-hidden="true"></i></a></div>'
             . '<h2 class="text-center">Telèfons</h2>'
             . '<p class="contact-phone-desktop">Fix: ' . $phoneFixed
             . '<br>Mòbil: ' . $phoneMobile . '</p>'
@@ -416,7 +422,7 @@ HTML;
     <div class="modal-content border-0">
       <div class="modal-header bg-warning justify-content-center">
         <p class="modal-title font-weight-bold m-0" id="modalCorreuValidTitle">Avís</p>
-        <button type="button" class="close" data-contact-modal-close aria-label="Tanca">&times;</button>
+        <button type="button" class="close" data-contact-modal-close aria-label="Tanca"><span class="text-white" aria-hidden="true">&times;</span></button>
       </div>
       <div class="modal-body text-center" id="modalCorreuValidBody"></div>
       <div class="modal-footer justify-content-center text-center border-0 pt-0 mb-2">
@@ -430,7 +436,7 @@ HTML;
     <div class="modal-content w-100">
       <div class="modal-header border-0 text-white">
         <p class="modal-title modal-title-danger text-white" id="modalErrorsTitle">Errors</p>
-        <button type="button" class="close" data-contact-modal-close aria-label="Tanca">&times;</button>
+        <button type="button" class="close" data-contact-modal-close aria-label="Tanca"><span class="text-white" aria-hidden="true">&times;</span></button>
       </div>
       <div class="modal-body" id="modalErrorsBody"></div>
       <div class="modal-footer justify-content-center">
@@ -444,7 +450,7 @@ HTML;
     <div class="modal-content">
       <div class="modal-header border-0 background-prisma text-white">
         <p class="modal-title modal-title-success text-white" id="modalSuccessTitle">Consulta enviada</p>
-        <button type="button" class="close" data-contact-modal-close aria-label="Tanca">&times;</button>
+        <button type="button" class="close" data-contact-modal-close aria-label="Tanca"><span class="text-white" aria-hidden="true">&times;</span></button>
       </div>
       <div class="modal-body" id="modalSuccessBody"></div>
       <div class="modal-footer justify-content-center text-center">

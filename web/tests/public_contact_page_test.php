@@ -23,6 +23,12 @@ checkContact(!str_contains($html, 'Les dades facilitades'), 'invented privacy pa
 checkContact(str_contains($html, 'class="d-flex flex-column flex-md-row w-100"'), 'original three column layout');
 checkContact(str_contains($html, 'class="fas fa-user-clock"'), 'original time icon class');
 checkContact(str_contains($html, 'class="fa fa-phone contact-phone-icon"'), 'original rotated phone icon');
+checkContact(str_contains($html, 'class="contact-phone-mobile-link" href="tel:+34931234567"'),
+    'original mobile phone icon is a call link');
+checkContact(substr_count($html, 'class="fa fa-phone contact-phone-icon"') === 2,
+    'phone icon has one responsive instance per layout');
+checkContact(substr_count($html, 'class="text-white" aria-hidden="true">&times;</span>') === 3,
+    'original white close icon in all three contact modals');
 checkContact(str_contains($html, 'class="fab fa-whatsapp contact-whatsapp-icon"'), 'original WhatsApp icon');
 checkContact(str_contains($html, 'https://wa.me/34678123687'), 'original WhatsApp number href');
 checkContact(str_contains($html, '>678 12 36 87</a>'), 'WhatsApp displays phone, not invented text');

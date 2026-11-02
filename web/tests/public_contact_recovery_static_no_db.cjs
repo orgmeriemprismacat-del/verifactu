@@ -76,6 +76,12 @@ assert.match(source, /o mitjançant el nostre formulari/);
 assert.match(source, /Deixa&#39;ns la teva consulta/);
 assert.match(source, /class="fas fa-user-clock"/);
 assert.match(source, /class="fa fa-phone contact-phone-icon"/);
+assert.match(source, /contact-phone-mobile-link/);
+assert.match(css, /contact-phone-mobile-link\s*\{\s*display:\s*none/);
+assert.match(css, /contact-phone-mobile-link\s*\{\s*display:\s*block/);
+assert.match(source, /\$renderFormEnabled = \$enabled && \$method === 'GET'/,
+    'HEAD must not inherit GET-only CSRF requirement');
+assert.match(source, /renderContent\(\$record, \$renderFormEnabled, \$csrf, \$flash\)/);
 assert.match(source, /class="fab fa-whatsapp contact-whatsapp-icon"/);
 assert.match(css, /contact-phone-icon\s*\{\s*transform:\s*rotate\(90deg\)/);
 assert.match(css, /contact-whatsapp-icon\s*\{\s*font-size:\s*4\.3rem;\s*margin-top:\s*13px;/);
