@@ -20,7 +20,7 @@ for (const item of [
    '$_SERVER["REQUEST_METHOD"]=$argv[1];$_SERVER["HTTP_HOST"]=$argv[2];$_SERVER["REQUEST_URI"]=$argv[3];require $argv[4];',
    item.method,item.host,item.uri,entry],{
    encoding:'utf8',timeout:7000,
-   env:{...process.env,SIF_ENV:item.env,WEB_CONTACT_READ_ONLY_ENABLED:item.flag}
+   env:{...process.env,SIF_ENV:item.env,WEB_CONTACT_READ_ONLY_ENABLED:item.flag,WEB_CONTACT_FORM_ENABLED:'0'}
  });
  if(run.error) throw run.error;
  assert.equal(run.status,0,'PHP process exit');
