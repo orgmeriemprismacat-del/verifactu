@@ -90,7 +90,7 @@ sequenceDiagram
     V-->>API: DS_ORDER, MAC validada i identitat
     API->>Lock: acquire(DS_ORDER)
     API->>J: archiveVerified(payload, retiredKey)
-    J->>DB: BEGIN; INSERT/lectura 1062; COMMIT
+    J->>DB: BEGIN, INSERT/lectura 1062, COMMIT
     J-->>API: CAPTURED o REVIEW_REQUIRED
     alt Clau retirada o evidència ja en REVIEW
         API->>R: quarantine(ordre, hash, motiu)
@@ -124,9 +124,9 @@ sequenceDiagram
     end
     API->>Lock: release
     API-->>Redsys: Un únic JSON o error sanejat
-    Note over Q,Worker: Notificació VALIDATED pot generar job QUEUED; el worker el consumeix separadament
+    Note over Q,Worker: Notificació VALIDATED pot generar job QUEUED, el worker el consumeix separadament
     Worker->>DB: assertWorkerMaySettle: revisió/revocació UC-013
-    Note over Worker,DB: CHARGE, factura, AEAT i PDF pertanyen a altres UC; no verificats aquí
+    Note over Worker,DB: CHARGE, factura, AEAT i PDF pertanyen a altres UC, no verificats aquí
 ~~~
 
 **Precisió:** el canvi a UC-086 del 26/10 afecta callback.php, RedsysCallbackService i RedsysSignedCallbackReviewService. El journal signat conserva el commit separat encara que la segona fase falli. El diagrama mostra el camí conceptual del worker, no un test E2E observat.
