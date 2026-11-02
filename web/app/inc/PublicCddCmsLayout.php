@@ -40,14 +40,17 @@ final class PublicCddCmsLayout
         if ($faqHtml !== '') {
             $faqSlot = self::uniqueSlot($xpath, $root, 'accord');
             if ($faqSlot !== null) {
-                // The CMS already owns the FAQ heading and accordion wrapper.
-                // Insert only the <details> entries to avoid duplicate titles.
+                // The historical CMS already owns the #accord/heading wrapper.
+                // Import only Bootstrap panel children, not an extra FAQ heading.
                 [$faqDom, $faqRoot] = self::fragment($faqHtml);
                 $faqXpath = new DOMXPath($faqDom);
-                $items = $faqXpath->query('.//details', $faqRoot);
-                if ($items->length > 0) {
-                    foreach ($items as $item) {
-                        $faqSlot->appendChild($dom->importNode($item, true));
+                $panels = $faqXpath->query(
+                    './/div[contains(concat(" ", normalize-space(@class), " "), " panel-default ")]',
+                    $faqRoot
+                );
+                if ($panels !== false && $panels->length > 0) {
+                    foreach ($panels as $panel) {
+                        $faqSlot->appendChild($dom->importNode($panel, true));
                     }
                 } else {
                     self::appendTrustedHtml($dom, $faqSlot, $faqHtml);
