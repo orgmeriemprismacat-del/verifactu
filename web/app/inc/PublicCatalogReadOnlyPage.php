@@ -334,7 +334,7 @@ final class PublicCatalogReadOnlyPage
             '<title>' . self::esc($heading) . ' · PrisMa</title>' .
             '<link rel="stylesheet" href="/css1619773569/pagina.min.css?ver=7.0">' .
             '<link rel="stylesheet" href="/css1619773569/cdd.min.css?ver=7.2-web-dev-4">' .
-            '<script defer src="/js1619773569/cdd-tastet.js?ver=1"></script>' .
+            '<script defer src="/js1619773569/prisma-tastet.js?ver=1"></script>' .
             '</head><body class="index">' .
             '<header><nav aria-label="Navegació principal"><a href="/">Inici</a></nav></header>' .
             '<main id="contingut_perfils" class="prisma-container" role="main">' .
