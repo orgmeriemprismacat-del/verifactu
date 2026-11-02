@@ -32,7 +32,8 @@ final class PublicCatalogReadOnlyPage
         header('Referrer-Policy: no-referrer');
         header('Content-Language: ca');
         // Shared chrome is first-party only; no legacy trackers or checkout.
-        header('Content-Security-Policy: ' . PublicPrismaShell::csp());
+        header('Content-Security-Policy: ' . PublicPrismaShell::csp() .
+            ($kind === 'cdd' ? '; frame-src https://www.youtube-nocookie.com' : ''));
         if (!isset(self::PATHS[$kind])) {
             self::fail(404, 'PAGE_NOT_FOUND');
         }
@@ -103,7 +104,7 @@ final class PublicCatalogReadOnlyPage
             $filter = $kind === 'cdd' ? 'c.CDD <> 0' : "i.TIPUS_CURS = 'S'";
             $withImages = $kind === 'cdd';
             $query = 'SELECT i.TITOL, a.URL, c.CURS_ESCOLAR' .
-                ($withImages ? ", COALESCE(im.URL, ''), COALESCE(im.ALT, ''), MIN(c.HORES), MAX(c.HORES)" : '') .
+                ($withImages ? ", COALESCE(im.URL, ''), COALESCE(im.ALT, ''), MIN(c.HORES), MAX(c.HORES), i.CODI_CURS" : '') .
                 ' FROM curs c INNER JOIN informacio i ON i.CODI_CURS = c.CURS ' .
                 'INNER JOIN amigable a ON a.ID = i.ID_AMIGABLE ' .
                 ($withImages ? 'LEFT JOIN imatges im ON im.ID = i.ID_IMG_PERFIL ' : '') .
@@ -122,10 +123,11 @@ final class PublicCatalogReadOnlyPage
             }
             $courses = [];
             if ($withImages) {
-                $stmt->bind_result($title, $url, $schoolYear, $imageUrl, $imageAlt, $hoursMin, $hoursMax);
+                $stmt->bind_result($title, $url, $schoolYear, $imageUrl, $imageAlt, $hoursMin, $hoursMax, $courseCode);
                 while ($stmt->fetch()) {
                     $courses[] = [(string) $title, (string) $url, (string) $schoolYear,
-                        (string) $imageUrl, (string) $imageAlt, (string) $hoursMin, (string) $hoursMax];
+                        (string) $imageUrl, (string) $imageAlt, (string) $hoursMin,
+                        (string) $hoursMax, (string) $courseCode];
                 }
             } else {
                 $stmt->bind_result($title, $url, $schoolYear);
@@ -225,9 +227,15 @@ final class PublicCatalogReadOnlyPage
         $faqHtml = '';
         if ($faq) {
             require_once PrismaWebLayout::path('inc/PublicGenericContentPage.php');
-            if ($kind === 'cdd') require_once PrismaWebLayout::path('inc/PublicCddCmsLayout.php');
-            $faqHtml = '<section aria-label="Preguntes freqüents"><h2>Preguntes freqüents</h2>';
-            foreach ($faq as $row) {
+            if ($kind === 'cdd') {
+                require_once PrismaWebLayout::path('inc/PublicCddCmsLayout.php');
+                $faqHtml = '<section aria-label="Preguntes freqüents">' .
+                    '<h2>Preguntes freqüents</h2>' .
+                    '<div class="panel-group" id="accordion" role="tablist" aria-multiselectable="true">';
+            } else {
+                $faqHtml = '<section aria-label="Preguntes freqüents"><h2>Preguntes freqüents</h2>';
+            }
+            foreach ($faq as $index => $row) {
                 if (!is_array($row) || count($row) !== 2
                     || !is_string($row[0]) || !is_string($row[1])
                     || trim($row[0]) === '' || trim($row[1]) === '') {
@@ -239,10 +247,24 @@ final class PublicCatalogReadOnlyPage
                 if (trim(strip_tags($answer)) === '') {
                     throw new RuntimeException('WEB_CATALOG_FAQ_ROW_INVALID');
                 }
-                $faqHtml .= '<details><summary>' . self::esc($row[0]) .
-                    '</summary>' . $answer . '</details>';
+                if ($kind === 'cdd') {
+                    // Same panel classes and Bootstrap collapse behavior as the old page.
+                    $headingId = 'cdd-faq-heading-' . $index;
+                    $collapseId = 'cdd-faq-collapse-' . $index;
+                    $faqHtml .= '<div class="panel panel-default">' .
+                        '<button class="panel-heading collapsed" type="button" id="' . $headingId .
+                        '" data-toggle="collapse" data-target="#' . $collapseId .
+                        '" aria-expanded="false" aria-controls="' . $collapseId . '">' .
+                        '<h3 class="panel-title">' . self::esc($row[0]) . '</h3></button>' .
+                        '<div class="panel-collapse collapse" id="' . $collapseId .
+                        '" role="region" aria-labelledby="' . $headingId . '">' .
+                        '<div class="panel-body">' . $answer . '</div></div></div>';
+                } else {
+                    $faqHtml .= '<details><summary>' . self::esc($row[0]) .
+                        '</summary>' . $answer . '</details>';
+                }
             }
-            $faqHtml .= '</section>';
+            $faqHtml .= $kind === 'cdd' ? '</div></section>' : '</section>';
         }
         if ($kind === 'cdd') {
             return self::buildCddPage($courses, $faqHtml, $cms);
@@ -276,7 +298,8 @@ final class PublicCatalogReadOnlyPage
             '<meta name="robots" content="noindex,nofollow,noarchive">' .
             '<title>' . self::esc($heading) . ' · PrisMa</title>' .
             '<link rel="stylesheet" href="/css1619773569/pagina.min.css?ver=7.0">' .
-            '<link rel="stylesheet" href="/css1619773569/cdd.min.css?ver=7.2-web-dev-3">' .
+            '<link rel="stylesheet" href="/css1619773569/cdd.min.css?ver=7.2-web-dev-4">' .
+            '<script defer src="/js1619773569/cdd-tastet.js?ver=1"></script>' .
             '</head><body class="index">' .
             '<header><nav aria-label="Navegació principal"><a href="/">Inici</a></nav></header>' .
             '<main id="contingut_perfils" class="prisma-container" role="main">' .
@@ -285,7 +308,7 @@ final class PublicCatalogReadOnlyPage
             '</body></html>';
     }
 
-    /** Original CDD grid: retain columns even when a course image is missing. */
+    /** CDD cards use the original badges, year background, grid and hover preview. */
     public static function renderCddCourses(array $courses): string
     {
         if (!$courses || count($courses) > 100) {
@@ -295,7 +318,7 @@ final class PublicCatalogReadOnlyPage
         $year = null;
         $seen = [];
         foreach ($courses as $row) {
-            if (!is_array($row) || !in_array(count($row), [5, 7], true)) {
+            if (!is_array($row) || !in_array(count($row), [5, 7, 8], true)) {
                 throw new RuntimeException('WEB_CATALOG_ROW_INVALID');
             }
             foreach ($row as $field) {
@@ -310,36 +333,48 @@ final class PublicCatalogReadOnlyPage
             }
             $seen[$url . ':' . $schoolYear] = true;
             if ($schoolYear !== $year) {
-                if ($year !== null) $html .= '</div>';
+                if ($year !== null) $html .= '</div></section>';
                 $year = $schoolYear;
-                $html .= '<h2>Cursos de l’any escolar ' . self::esc($year) .
-                    ' que compten per acreditar la CDD</h2><div class="cursos-cdd">';
+                $html .= '<section class="cdd-year-group" aria-label="Cursos CDD ' .
+                    self::esc($year) . '"><h2>Cursos de l’any escolar ' .
+                    self::esc($year) . ' que compten per acreditar la CDD</h2>' .
+                    '<div class="cursos-cdd">';
             }
 
             $hours = '';
-            if (count($row) === 7) {
+            if (count($row) >= 7) {
                 $min = filter_var($row[5], FILTER_VALIDATE_INT);
                 $max = filter_var($row[6], FILTER_VALIDATE_INT);
                 if ($min !== false && $max !== false && $min > 0 && $max >= $min && $max <= 1000) {
                     $hours = $min === $max ? $min . ' h' : $min . '–' . $max . ' h';
                 }
             }
+            $code = count($row) === 8 ? $row[7] : '';
+            if ($code !== '' && preg_match('/^[A-Za-z0-9_-]{1,24}$/D', $code) !== 1) {
+                throw new RuntimeException('WEB_CATALOG_ROW_INVALID');
+            }
 
             $href = self::esc($url);
             $escapedTitle = self::esc($title);
+            $slug = substr($url, strrpos($url, '/') + 1);
+            $editionsUrl = '/competencia-digital/' . $slug;
             $html .= '<article class="curs-cdd-container d-flex flex-column flex-md-row border-radius-2 mb-4">' .
                 '<div class="col-12 col-md-8 curs-cdd pt-2 pr-2 pb-1 pl-3">' .
-                '<div class="cdd-card-badges mb-2 mt-1"><span class="nou cdd text-white">CDD</span></div>' .
-                '<a class="color-text" href="' . $href . '" title="Informació del curs">' .
-                '<h4 class="font-weight-bold my-1">' . $escapedTitle . '</h4></a>' .
-                '<div class="event-schedule d-flex flex-wrap my-2">';
+                '<div class="mb-2 mt-1 cdd-card-header">' .
+                '<div class="cdd-card-badges"><span class="nou cdd text-white float-left">CDD</span></div>' .
+                '<a class="color-text" href="' . $href . '" title="Informació del curs ' . $escapedTitle . '">' .
+                '<h4 class="font-weight-bold my-0">' . $escapedTitle . '</h4></a></div>' .
+                '<div class="event-schedule d-flex flex-wrap mb-2">';
             if ($hours !== '') {
-                $html .= '<span class="element mr-3"><i class="far fa-clock mr-2" aria-hidden="true"></i>' .
-                    self::esc($hours) . '</span>';
+                $html .= '<div class="element mr-3"><i class="far fa-clock mr-2" aria-hidden="true"></i>' .
+                    '<span>' . self::esc($hours) . '</span></div>';
             }
-            $html .= '<span class="element">' . self::esc($schoolYear) . '</span></div>' .
-                '<a class="consulta-edicions font-weight-normal" href="' . $href .
-                '">Informació del curs</a></div>';
+            $html .= '<div class="element mr-3"><i class="fas fa-certificate mr-2" aria-hidden="true"></i>' .
+                '<span>Competència digital docent</span></div>' .
+                '<a class="consulta-edicions font-weight-normal" href="' .
+                self::esc($editionsUrl) .
+                '" title="Totes les edicions CDD de ' . $escapedTitle .
+                '">Consulta les edicions</a></div></div>';
 
             $imagePath = $image;
             foreach (['https://www.prisma.cat', 'https://prisma.cat',
@@ -352,20 +387,29 @@ final class PublicCatalogReadOnlyPage
             if (str_starts_with($imagePath, 'img/') || str_starts_with($imagePath, 'img_cursos/')) {
                 $imagePath = '/' . $imagePath;
             }
-            $html .= '<div class="col-12 col-md-4 prisma-cdd-overlay cdd-card-media p-0">';
-            if (str_starts_with($imagePath, '/')
+            $hasImage = str_starts_with($imagePath, '/')
                 && !str_contains($imagePath, '..')
-                && preg_match('~^/(?:img|img_cursos)/[a-zA-Z0-9_./-]+\.(?:png|jpe?g|webp|gif)$~iD', $imagePath)) {
-                $html .= '<a href="' . $href . '" aria-label="Veure el curs ' . $escapedTitle .
-                    '"><img loading="lazy" class="h-100 w-100" src="' . self::esc($imagePath) .
-                    '" alt="' . self::esc($alt) . '"></a>';
+                && preg_match('~^/(?:img|img_cursos)/[a-zA-Z0-9_./-]+\.(?:png|jpe?g|webp|gif)$~iD', $imagePath);
+            $html .= '<div class="col-12 col-md-4 prisma-cdd-overlay cdd-card-media p-0">';
+            if ($hasImage) {
+                $html .= '<a class="cdd-card-photo" href="' . $href . '" aria-label="Informació del curs ' .
+                    $escapedTitle . '"><img loading="lazy" class="h-100 w-100" src="' .
+                    self::esc($imagePath) . '" alt="' . self::esc($alt) . '"></a>';
             } else {
                 $html .= '<a class="cdd-card-image-fallback" href="' . $href .
-                    '" aria-label="Veure el curs ' . $escapedTitle . '"><span>CDD</span></a>';
+                    '" aria-label="Informació del curs ' . $escapedTitle . '"><span>CDD</span></a>';
+            }
+            if ($code !== '') {
+                // A reviewed, read-only endpoint supplies the preview after a click.
+                $html .= '<div class="prisma-cdd-middle position-absolute">' .
+                    '<button type="button" class="negreta500 border-radius-2 cdd-tastet-trigger"' .
+                    ' data-codi="' . self::esc($code) . '" aria-label="Mostra tastet ' .
+                    $escapedTitle . '" title="Tastet del curs ' . $escapedTitle .
+                    '">Mostra’n un tastet</button></div>';
             }
             $html .= '</div></article>';
         }
-        return $html . '</div>';
+        return $html . '</div></section>';
     }
 
     private static function esc(string $value): string
