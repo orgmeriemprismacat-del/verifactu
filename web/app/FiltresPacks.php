@@ -147,6 +147,8 @@ class Filtres {
 
       $cnt = 0;
       // reviso si existeix algun curs amb aquest perfil
+      // No eligible edition must not produce invalid SQL: AND ().
+      $editionsPredicate = $filtreEdicionsPerfils !== '' ? $filtreEdicionsPerfils : '1=0';
       $cnsRevisarPerfil = "SELECT DISTINCT p.codi FROM perfils p
       WHERE p.curs_escolar = ? AND p.id_perfil = ? AND EXISTS (
          SELECT 1 FROM informacio i
@@ -156,7 +158,7 @@ class Filtres {
            AND f.DATAI <= NOW() AND (f.DATAF IS NULL OR NOW() <= f.DATAF)
            AND i.ESTAT = 1 AND c.PUBLIC = 1
            AND c.ESTAT NOT IN ('0', 'T') AND i.TIPUS_CURS NOT IN ('T', 'C')
-           AND (".$filtreEdicionsPerfils.")
+           AND (".$editionsPredicate.")
       )";
 
       $stmt = $connexio->prepare($cnsRevisarPerfil);
@@ -568,6 +570,7 @@ class Filtres {
    * @return Mostra els filtres de perfils
    */
    private function __mostrarFiltresPerfils() {
+      $mostrar = '';
       $connexio = new ConnexioBBDDSTMT();
    	$connexio->connectarBD();
       for ($i=0; $i<count($this->perfils); $i++) {
