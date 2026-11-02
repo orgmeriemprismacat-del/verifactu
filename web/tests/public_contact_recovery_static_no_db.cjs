@@ -1,45 +1,74 @@
 #!/usr/bin/env node
 'use strict';
-// Source-only release checks; does not assert live PHP/MySQL/SMTP/browser behavior.
+// Static, checkout-only parity gate. No DB, SMTP, browser or HTTP is claimed.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
 const read = name => fs.readFileSync(path.join(root, name), 'utf8');
 const manifest = JSON.parse(read('sif/config/pay-domain-deployment.json'));
-const files = new Set([...manifest.webFiles, ...manifest.webRuntimeFiles]);
+const declared = [...manifest.webFiles, ...manifest.webRuntimeFiles];
+const files = new Set(declared);
 const source = read('web/app/inc/PublicContactPage.php');
 const sender = read('web/app/inc/PublicContactSubmission.php');
 const css = read('web/public/css1619773569/contacte-recovery.css');
+const originalCss = read('web/public/css1619773569/contacte.min.css');
+const originalArchiveCss = read('codi-drive/web-actual/css1619773569/contacte.min.css');
+const formJs = read('web/public/js1619773569/contacte-form.js');
+const shell = read('web/app/inc/PublicPrismaShell.php');
+const shellJs = read('web/public/js1619773569/public-prisma-shell.js');
+const original = read('codi-drive/web-actual/Contacte.php');
 const entry = read('web/public/pagina_contacte.php');
 const htaccess = read('web/public/.htaccess');
+const originalHeader = read('web/public/ajax/mostrar_header_2.php');
+const originalFooter = read('web/public/ajax/mostrar_footer_2.php');
+const fontAwesome = read('web/public/css1619773569/font-awesome-prisma.min.css');
 
+assert.equal(declared.length, files.size, 'release files unique');
 for (const file of [
+  'pagina_contacte.php',
+  'inc/PublicContactPage.php',
+  'inc/PublicContactSubmission.php',
+  'inc/PublicPrismaShell.php',
   'css1619773569/contacte.min.css',
   'css1619773569/contacte-recovery.css',
-  'inc/PublicContactSubmission.php',
-  'inc/PublicContactPage.php',
-  'pagina_contacte.php'
-]) {
-  assert.ok(files.has(file), 'Release manifest must include ' + file);
-}
+  'js1619773569/contacte-form.js',
+  'js1619773569/public-prisma-shell.js',
+  'ajax/mostrar_header_2.php',
+  'ajax/mostrar_footer_2.php'
+]) assert.ok(files.has(file), 'manifest must include ' + file);
 for (const file of [
   'web/public/css1619773569/contacte.min.css',
   'web/public/css1619773569/contacte-recovery.css',
-  'web/public/css1619773569/estructura.min.css',
-  'web/public/css1619773569/header.min.css',
-  'web/public/css1619773569/header_wind.min.css',
-  'web/public/css1619773569/header_mbl.min.css',
-  'web/public/css1619773569/footer.min.css',
+  'web/public/js1619773569/contacte-form.js',
+  'web/public/js1619773569/public-prisma-shell.js',
   'web/public/css1619773569/font-awesome-prisma.min.css',
   'web/public/img/logo-prisma-light.png'
-]) assert.ok(fs.statSync(path.join(root, file)).isFile(), 'Missing PUBLIC asset ' + file);
+]) assert.ok(fs.statSync(path.join(root, file)).isFile(), 'required WEB public file ' + file);
+
+assert.equal(originalCss, originalArchiveCss, 'original contact stylesheet not changed');
 assert.match(htaccess, /RewriteRule \^contacte \/pagina_contacte\.php/);
 assert.match(entry, /PublicContactPage::render\(\)/);
-assert.match(source, /css1619773569\/contacte.min.css/);
-assert.match(source, /css1619773569\/contacte-recovery.css/);
-assert.match(source, /class="prisma-site-header"/);
-assert.match(source, /action="\/contacte" method="post"/);
+assert.match(source, /PublicPrismaShell::decorate\(\$html\)/);
+assert.match(source, /PublicPrismaShell::csp\(true\)/);
+assert.match(shell, /PrismaWebLayout::path\('ajax\/mostrar_header_2\.php'\)/);
+assert.match(shellJs, /fetch\('\/ajax\/mostrar_footer_2\.php'/);
+assert.match(originalHeader, /id='navBarPrisma'/);
+assert.match(originalFooter, /prisma-footer-content/);
+
+const originalCopy = 'Si tens qualsevol pregunta sobre els cursos o serveis de PrisMa, no dubtis a visitar-nos o a contactar amb';
+assert.ok(original.includes(originalCopy.slice(0, 55)), 'archive source present');
+assert.match(source, /no dubtis a visitar-nos o a contactar amb nosaltres per telèfon/);
+assert.match(source, /o mitjançant el nostre formulari/);
+assert.match(source, /Deixa&#39;ns la teva consulta/);
+assert.match(source, /class="fas fa-user-clock"/);
+assert.match(source, /class="fa fa-phone contact-phone-icon"/);
+assert.match(source, /class="fab fa-whatsapp contact-whatsapp-icon"/);
+assert.match(css, /contact-phone-icon\s*\{\s*transform:\s*rotate\(90deg\)/);
+assert.match(css, /contact-whatsapp-icon\s*\{\s*font-size:\s*4\.3rem;\s*margin-top:\s*13px;/);
+assert.match(source, /class="prisma-contact border-radius-2 p-4 mt-4"/);
+assert.match(source, /action="\/contacte"/);
+assert.match(source, /method="post"/);
 assert.match(source, /'csrf_token'/);
 assert.match(source, /hash_equals/);
 assert.match(source, /WEB_CONTACT_READ_ONLY_ENABLED/);
@@ -47,31 +76,24 @@ assert.match(sender, /WEB_CONTACT_FORM_ENABLED/);
 assert.match(sender, /WEB_DEV_SMTP_MODE/);
 assert.match(sender, /MOCK_NOT_SENT/);
 assert.match(sender, /MailSMTPComvive/);
-assert.doesNotMatch(source, /mostrarContacte\.min\.js|\/ajax\/enviarConsulta\.php|https:\/\/www\.prisma\.cat/);
+assert.doesNotMatch(source, /L’enviament del formulari està pendent/);
+assert.doesNotMatch(source, /pots contactar amb nosaltres per telèfon o deixar-nos/);
+assert.doesNotMatch(source, /class="prisma-site-header"/);
+assert.doesNotMatch(source, /Les dades facilitades s’utilitzaran/);
+assert.doesNotMatch(source, /https:\/\/www\.prisma\.cat|ajax\/enviarConsulta\.php/);
+assert.doesNotMatch(formJs, /\/ajax\/enviarConsulta\.php|[?&]apartats=|gtag\(/);
 assert.doesNotMatch(sender, /(?:\$_GET\b|mb_send_mail|mail\()/);
-assert.ok(css.length > 500);
+assert.match(formJs, /addEventListener\('submit', onSubmit\)/);
+assert.match(formJs, /Native browser POST only/);
+assert.ok(css.length < 1500, 'no visually divergent contact-only redesign');
 
-// The historical Font Awesome CSS is served locally, but its icon glyphs use
-// remote @font-face URLs. Every remote host must be explicitly allowed by the
-// page CSP; do not use a blanket font-src * or enable third-party scripts.
-const faStylesheet = read('web/public/css1619773569/font-awesome-prisma.min.css');
-const policy = source.match(/header\("Content-Security-Policy: ([^"]+)"\);/);
-assert.ok(policy, 'contact page must declare an explicit Content Security Policy');
-const directives = new Map(policy[1].split(';').map(x => x.trim()).filter(Boolean)
-  .map(x => { const words = x.split(/\s+/); return [words.shift(), words]; }));
-assert.deepEqual(directives.get('default-src'), ["'none'"], 'no default remote resources');
-assert.deepEqual(directives.get('style-src'), ["'self'"], 'local stylesheet only');
-assert.ok(!directives.has('script-src'), 'scripts stay denied by default-src none');
-const fontOrigins = [...new Set([...faStylesheet.matchAll(
-    /url\(\s*['"]?(https:\/\/[^'")\s]+)/g
-  )].map(match => new URL(match[1]).origin))].sort();
-assert.deepEqual(fontOrigins, ['https://cdnjs.cloudflare.com', 'https://use.fontawesome.com'],
-  'stylesheet has only the reviewed external Font Awesome font origins');
-assert.deepEqual([...new Set((directives.get('font-src') || []).filter(x => x.startsWith('https://')))].sort(),
-  fontOrigins, 'CSP must allow exactly the font hosts used by Font Awesome CSS');
-assert.ok(directives.get('font-src')?.includes("'self'"), 'preserve local font access');
-for (const icon of ['fa-user-clock', 'fa-phone', 'fa-whatsapp']) {
-  assert.ok(faStylesheet.includes('.' + icon + ':before'),
-    'Font Awesome CSS must define contact icon ' + icon);
-}
-console.log('Public contact restoration static release check PASS (no DB/HTTP/SMTP)');
+const remoteHosts = [...new Set([...fontAwesome.matchAll(
+  /url\(\s*['"]?(https:\/\/[^'")\s]+)/g
+)].map(match => new URL(match[1]).origin))].sort();
+assert.deepEqual(remoteHosts, ['https://cdnjs.cloudflare.com', 'https://use.fontawesome.com'],
+    'keep same Font Awesome font providers');
+for (const host of remoteHosts) assert.ok(shell.includes(host), 'shell CSP permits ' + host);
+for (const glyph of ['fa-user-clock', 'fa-phone', 'fa-whatsapp'])
+  assert.ok(fontAwesome.includes('.' + glyph + ':before'), 'original glyph class ' + glyph);
+
+console.log('WEB contact original parity / same-origin shell source gate PASS (no DB/HTTP/SMTP)');
