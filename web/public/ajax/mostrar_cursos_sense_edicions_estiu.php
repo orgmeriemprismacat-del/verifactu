@@ -37,7 +37,7 @@ try {
 
    $objLlistatCursos = new LlistatCursos($llistatCursos);
    $objLlistatCursosPacks = new LlistatCursos($llistatCursosPacks);
-	$list .= "<div class='sticky-body'><div class='theiaStickySidebar w-100'><div class='row'>";
+	$list = "<div class='sticky-body'><div class='theiaStickySidebar w-100'><div class='row'>";
    if ( $random == "1" ) {
       //s'ha triat l'opció mostra aleatoriament
       $objLlistatCursos->ordenaAleatoriament($dispositiu);
