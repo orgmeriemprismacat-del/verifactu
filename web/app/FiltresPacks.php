@@ -143,8 +143,6 @@ class Filtres {
          $cntProv++;
       }
       $connexio->closeStmt();
-      $this->perfilsConfirmats = array_fill_keys(array_map('intval', $this->perfils), true);
-
       $cnt = 0;
       // reviso si existeix algun curs amb aquest perfil
       // No eligible edition must not produce invalid SQL: AND ().
@@ -176,6 +174,7 @@ class Filtres {
          }
       }
       $connexio->closeStmt();
+      $this->perfilsConfirmats = array_fill_keys(array_map('intval', $this->perfils), true);
 
       // A profile explicitly pending on a published pack component remains
       // discoverable even if current-year accreditation has not yet arrived.
