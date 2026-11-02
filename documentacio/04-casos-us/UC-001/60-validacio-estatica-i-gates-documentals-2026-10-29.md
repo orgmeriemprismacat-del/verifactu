@@ -88,7 +88,7 @@ La revisió posterior incorpora [64 — protocol d'acceptació sense SSH](64-pro
 
 Després d'incorporar les decisions noves de 30/10 per **URLs a `main`** (i no pas enllaços relatius inexistents a la base antiga de la PR), s'han extret **116 ocurrències i 55 destins relatius únics** dels documents **60–66**. Els destins s'han agrupat en **14 directoris** i confrontat per nom amb el llistat de fitxers GitHub de la branca; **cap fitxer absent** entre els destins relatius verificats. Això se suma a la verificació del 29/10 de 51–59 (71 destins). Les URLs absolutes a `main` no formen part dels 55 destins i són deliberades per consultar decisions canòniques posteriors a la base. La navegació correcta no certifica la vigència del contingut extern, cap BD ni cap desplegament.
 
-**Evidència executable incorporada posteriorment:** [65](65-inventari-tests-exacts-i-buits-de-cobertura-2026-11-02.md) registra **11/11 proves unitàries del `TransactionRunner` PASS**, amb PHP 8.4.24 i blobs Git verificats. Els gels de MySQL/HTTP/PRE es mantenen pendents; el bloc de validació executable inicial d'aquest informe continua com a foto del 29/10.
+**Evidència executable incorporada posteriorment:** [65](65-inventari-tests-exacts-i-buits-de-cobertura-2026-11-02.md) registra **19/19 proves unitàries PASS** (11 transaccions, 5 idempotència i 3 rols), amb PHP 8.4.24 i blobs Git verificats. Els gates de MySQL/HTTP/PRE es mantenen pendents; el bloc de validació executable inicial d'aquest informe continua com a foto del 29/10.
 
 ## 5. Veredicte i no-conformitats restants
 
