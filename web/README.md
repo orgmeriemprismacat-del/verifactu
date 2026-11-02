@@ -1,3 +1,9 @@
+## WEB-DEV · Resum de cursos/packs/CDD compartit (02/11/2026)
+
+El resum públic torna a tenir una única implementació de dades, HTML i modal per a cursos, packs i CDD: `app/inc/PublicPrismaSummary.php`, `public/js1619773569/prisma-resum.js` i `public/css1619773569/prisma-resum.css`. L'endpoint canònic continua sent `public/ajax/mostrar_tastet.php`; la ruta CDD anterior és només de compatibilitat. La resta de pantalles WEB-DEV reutilitzen el mateix mòdul sense modificar la lògica de producció.
+
+[Decisió](../00-control/01-governanca/DEC-WEB-RESUM-COMPARTIT-2026-11-02-01.md) · [Errors revisats, dependències, QA i FTP](../documentacio/05-proves-i-evidencies/WEB-RESUM-COMPARTIT-2026-11-02.md).
+
 ## Compatibilitat de fotografies CMS — «Qui som» (02/11/2026)
 
 El lector `app/inc/PublicGenericContentPage.php` recupera les imatges de `contingut.CONTINGUT` amb `src`, `data-src`, `srcset` i `data-srcset`, incloses les URL antigues de WWW, reescrites exclusivament a rutes d'imatges locals de WEB. No cal modificar el contingut migrat. Les fotografies del CMS han d'existir físicament a `public/img/` al servidor; el builder de codi no garanteix la còpia dels recursos originals. [Diagnòstic, verificació i proves](../documentacio/07-operacio-i-desplegaments/WEB-DEV-IMATGES-CMS-2026-11-02.md).
