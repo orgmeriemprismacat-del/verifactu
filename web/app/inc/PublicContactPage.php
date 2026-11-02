@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../PrismaWebLayout.php';
+require_once PrismaWebLayout::path('inc/PublicPrismaShell.php');
 require_once PrismaWebLayout::path('inc/PublicReadOnlyRouteUri.php');
 require_once PrismaWebLayout::path('inc/PublicContactSubmission.php');
 
@@ -22,8 +23,8 @@ final class PublicContactPage
         header('Content-Language: ca');
         // The local Font Awesome stylesheet references legacy v4/v5 font files on these two origins.
         // Keep the default/script policy closed; allow fonts only from the stylesheet's exact hosts.
-        header("Content-Security-Policy: default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self' https://cdnjs.cloudflare.com https://use.fontawesome.com; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
 
+        header('Content-Security-Policy: ' . PublicPrismaShell::csp(true));
         $method = (string) ($_SERVER['REQUEST_METHOD'] ?? 'GET');
         if (!in_array($method, ['GET', 'HEAD', 'POST'], true)) {
             header('Allow: GET, HEAD, POST');
@@ -63,7 +64,14 @@ final class PublicContactPage
             error_log('WEB_CONTACT_READ_FAILED: ' . get_class($error));
             self::fail(503, 'WEB_CONTACT_UNAVAILABLE');
         }
-        if ($method !== 'HEAD') echo $html;
+        if ($method !== 'HEAD') {
+            try {
+                echo PublicPrismaShell::decorate($html);
+            } catch (Throwable $error) {
+                error_log('WEB_PUBLIC_SHELL_FAILED: ' . get_class($error));
+                self::fail(503, 'WEB_PUBLIC_SHELL_UNAVAILABLE');
+            }
+        }
     }
 
     /** POST stays on /contacte; no legacy GET carrying name, email or message. */
@@ -143,19 +151,50 @@ final class PublicContactPage
             }
             $stmt->bind_result($address, $postal, $town, $fixed, $mobile, $email, $hours, $summer);
             if (!$stmt->fetch()) throw new RuntimeException('WEB_CONTACT_FETCH_FAILED');
-            return [
+            $record = [
                 'ADRECA' => (string) $address, 'CP' => (string) $postal,
                 'POBLE' => (string) $town, 'FIX' => (string) $fixed,
                 'MBL' => (string) $mobile, 'EMAIL' => (string) $email,
-                'HORARI' => (string) $hours, 'HESTIU' => (string) $summer
+                'HORARI' => (string) $hours, 'HESTIU' => (string) $summer,
+                'ATENCIO' => ''
             ];
+            $db->closeStmt();
+            $stmt = null;
+
+            // The legacy page also displays time-limited service notices.
+            // This extra data is optional until festius_* has migrated to web_dev.
+            try {
+                $attentionStmt = $db->prepare(
+                    'SELECT ft.ATENCIO FROM festius_text ft ' .
+                    'INNER JOIN festius_dates fd ON fd.ID_FESTIU = ft.ID ' .
+                    'WHERE fd.DATAI <= DATE_ADD(CURRENT_DATE(), INTERVAL 3 DAY) ' .
+                    'AND (fd.DATAF >= CURRENT_DATE() OR fd.DATAF IS NULL ' .
+                    "OR CAST(fd.DATAF AS CHAR) LIKE '0000-00-00%') " .
+                    'ORDER BY fd.DATAI DESC LIMIT 1'
+                );
+                if ($attentionStmt && $attentionStmt->execute()) {
+                    $attentionStmt->bind_result($notice);
+                    if ($attentionStmt->fetch()) $record['ATENCIO'] = (string) $notice;
+                }
+            } catch (Throwable $ignored) {
+                // No unrelated page failure if the legacy optional table is missing.
+                error_log('WEB_CONTACT_OPTIONAL_ATTENTION_NOT_AVAILABLE');
+            } finally {
+                if (isset($attentionStmt) && $attentionStmt) $db->closeStmt();
+            }
+            return $record;
         } finally {
             if (isset($stmt)) $db->closeStmt();
             $db->desconectarBD();
         }
     }
 
-    /** Pure HTML renderer, independent of MySQL, sessions and SMTP. */
+    /**
+     * Render the historical Contacte.php structure and exact visible copy.
+     * The common header/footer are loaded from their existing same-origin WEB
+     * fragments; never invent a separate contact-only site navigation.
+     * The historical form GET handler is NOT reactivated.
+     */
     public static function renderContent(array $row, bool $formEnabled = false,
         string $csrf = '', string $flash = ''): string
     {
@@ -175,74 +214,53 @@ final class PublicContactPage
             || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             throw new RuntimeException('WEB_CONTACT_INVALID_ROW');
         }
-        $postal = str_pad($postal, 5, '0', STR_PAD_LEFT);
         $phones = [];
-        foreach (['FIX' => 'Fix', 'MBL' => 'Mòbil'] as $key => $label) {
-            $phone = trim($row[$key]);
-            if ($phone === '') continue;
-            if (!preg_match('/^\+?[0-9 () .-]{6,30}$/D', $phone)) {
+        foreach (['FIX', 'MBL'] as $field) {
+            $phone = trim($row[$field]);
+            if ($phone !== '' && !preg_match('/^\+?[0-9 () .-]{6,30}$/D', $phone)) {
                 throw new RuntimeException('WEB_CONTACT_INVALID_ROW');
             }
-            $href = preg_replace('/[ () .-]/', '', $phone);
-            $phones[] = '<p>' . self::esc($label) . ': <a href="tel:'
-                . self::esc($href) . '">' . self::esc($phone) . '</a></p>';
+            $phones[$field] = $phone;
         }
-        if ($phones === []) throw new RuntimeException('WEB_CONTACT_INVALID_ROW');
-        $phoneHtml = implode('', $phones);
-        $mobile = trim($row['MBL']);
-        $wa = preg_replace('/[^0-9]/', '', $mobile);
-        if (strlen($wa) === 9) $wa = '34' . $wa;
-        $whatsapp = strlen($wa) >= 10 && strlen($wa) <= 15
-            ? '<a href="https://wa.me/' . self::esc($wa)
-                . '" rel="noopener noreferrer" target="_blank">WhatsApp</a>'
-            : '<a href="mailto:' . self::esc($email) . '">Correu electrònic</a>';
-        $summer = trim($row['HESTIU']);
-        $summerHtml = $summer === '' ? '' : '<p>Horari d’estiu: '
-            . nl2br(self::esc($summer), false) . '</p>';
-        $status = $flash === '' ? '' : '<div role="status" class="contact-status">'
-            . self::esc($flash) . '</div>';
+        if ($phones['FIX'] === '' && $phones['MBL'] === '') {
+            throw new RuntimeException('WEB_CONTACT_INVALID_ROW');
+        }
         if ($formEnabled && preg_match('/^[a-f0-9]{64}$/D', $csrf) !== 1) {
             throw new RuntimeException('WEB_CONTACT_CSRF_NOT_AVAILABLE');
         }
+
+        $phoneFixed = self::esc($phones['FIX']);
+        $phoneMobile = self::esc($phones['MBL']);
+        $phoneLinkFixed = self::phoneHref($phones['FIX']);
+        $phoneLinkMobile = self::phoneHref($phones['MBL']);
+        $whatsappDigits = preg_replace('/[^0-9]/', '', $phones['MBL']);
+        if (strlen($whatsappDigits) === 9) $whatsappDigits = '34' . $whatsappDigits;
+        $whatsapp = strlen($whatsappDigits) >= 10 && strlen($whatsappDigits) <= 15
+            ? '<a href="https://wa.me/' . $whatsappDigits
+                . '" target="_blank" rel="noopener noreferrer">' . $phoneMobile . '</a>'
+            : $phoneMobile;
+        $mobilePhone = $phones['MBL'] !== ''
+            ? '<p>Mòbil: <a href="' . $phoneLinkMobile . '">' . $phoneMobile . '</a></p>' : '';
+        $fixedPhone = $phones['FIX'] !== ''
+            ? '<p>Fix: <a href="' . $phoneLinkFixed . '">' . $phoneFixed . '</a></p>' : '';
+        $summer = trim($row['HESTIU']);
+        $month = (int) (new DateTimeImmutable('now',
+            new DateTimeZone('Europe/Madrid')))->format('n');
+        $summerHtml = $summer !== '' && $month >= 6 && $month <= 9
+            ? '<p>' . self::safeText($summer) . '</p>' : '';
         $disabled = $formEnabled ? '' : ' disabled aria-disabled="true"';
-        $formNotice = $formEnabled ? '' :
-            '<p class="contact-unavailable" role="status">L’enviament del formulari '
-            . 'està pendent d’activació en aquest entorn de proves.</p>';
-        $header = <<<'HTML'
-<header class="prisma-site-header">
-  <div id="top-menu" class="top-menu py-1">
-    <div class="container contact-top-inner">
-      <p>Formació permanent del professorat i de professionals del desenvolupament infantil</p>
-      <p><a href="/preguntes-frequents">FAQ</a> · 972 21 75 65</p>
-    </div>
-  </div>
-  <div class="prisma-header">
-    <nav id="nav-header" class="navbar prisma-nav w-100 background-prisma" aria-label="Navegació principal">
-      <div class="container contact-brand-inner">
-        <a href="/" class="navbar-brand prisma-brand contact-brand" aria-label="PrisMa · Inici">
-          <img src="/img/logo-prisma-light.png" width="139" height="46" alt="PrisMa">
-        </a>
-        <ul class="contact-nav-links">
-          <li><a href="/">Inici</a></li>
-          <li><a href="/cursos">Cursos</a></li>
-          <li><a href="/packs">Packs</a></li>
-          <li><a href="/perfils-professionals">Perfils professionals</a></li>
-          <li><a href="/qui-som">Qui som</a></li>
-          <li><a href="/contacte" aria-current="page">Contacte</a></li>
-        </ul>
-      </div>
-    </nav>
-  </div>
-</header>
-HTML;
+        $result = $flash === '' ? '' : '<div id="contacte-result" hidden data-message="'
+            . self::esc($flash) . '"></div>';
+
         $head = <<<'HTML'
 <!doctype html>
 <html lang="ca">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="theme-color" content="#496BAA">
+<meta name="robots" content="noindex,nofollow,noarchive">
 <title>Contacte · PrisMa</title>
 <link rel="stylesheet" href="/css1619773569/estructura.min.css?ver=6.3">
 <link rel="stylesheet" href="/css1619773569/font-awesome-prisma.min.css?ver=1.2">
@@ -251,66 +269,136 @@ HTML;
 <link rel="stylesheet" href="/css1619773569/header_mbl.min.css?ver=5.2" media="screen and (max-width:768px)">
 <link rel="stylesheet" href="/css1619773569/footer.min.css?ver=6.1">
 <link rel="stylesheet" href="/css1619773569/contacte.min.css?ver=3.0">
-<link rel="stylesheet" href="/css1619773569/contacte-recovery.css?ver=20261102">
+<link rel="stylesheet" href="/css1619773569/contacte-recovery.css?ver=20261102b">
+<script defer src="/js1619773569/contacte-form.js?ver=20261102b"></script>
 </head>
 <body class="index">
+<header></header>
+<div id="pagina" class="prisma-container container separacio-peu" role="main">
 HTML;
-        $privacy = <<<'HTML'
-<p class="contact-privacy">Les dades facilitades s’utilitzaran per atendre la consulta.
-Consulta la <a href="/politica-privacitat">política de privacitat</a>.</p>
-HTML;
-        $footer = <<<'HTML'
-<footer class="prisma-footer contact-site-footer">
-  <div class="container">
-    <p>Associació per al Desenvolupament Infantil i Familiar PrisMa</p>
-    <p><a href="/avis-legal">Avís legal</a> · <a href="/politica-privacitat">Privacitat</a> · <a href="/cookies">Cookies</a></p>
-  </div>
-</footer>
-</body>
-</html>
-HTML;
-        return $head . $header
-            . '<main id="contacte-page" class="prisma-container container separacio-peu" role="main">'
-            . '<h1>Contacte</h1>'
-            . '<p class="contact-intro">Si tens qualsevol pregunta sobre els cursos o serveis de '
-            . 'PrisMa, pots contactar amb nosaltres per telèfon o deixar-nos la teva consulta.</p>'
-            . '<div class="contact-info-cards">'
-            . '<section class="contact-info-card"><div class="icones"><i class="fas fa-user-clock" aria-hidden="true"></i></div>'
-            . '<h2>Horari</h2><p>' . nl2br(self::esc($hours), false) . '</p>'
-            . $summerHtml . '</section>'
-            . '<section class="contact-info-card"><div class="icones"><i class="fas fa-phone" aria-hidden="true"></i></div>'
-            . '<h2>Telèfons</h2>' . $phoneHtml . '</section>'
-            . '<section class="contact-info-card"><div class="icones"><i class="fab fa-whatsapp" aria-hidden="true"></i></div>'
-            . '<h2>WhatsApp</h2><p>' . $whatsapp . '</p></section></div>'
-            . '<address class="contact-address"><p>' . self::esc($address) . ', '
-            . self::esc($postal) . ' ' . self::esc($town) . '</p>'
-            . '<p>Correu: <a href="mailto:' . self::esc($email) . '">'
-            . self::esc($email) . '</a></p></address>'
-            . $status
-            . '<form id="contacte-form" class="prisma-contact border-radius-2" '
-            . 'action="/contacte" method="post" accept-charset="UTF-8">'
-            . '<h2 class="titol text-center">Deixa’ns la teva consulta</h2>'
-            . $formNotice . '<div class="contact-fields">'
-            . self::input('name', 'Nom', 'text', 120)
-            . self::input('email', 'Adreça electrònica', 'email', 190)
-            . self::input('telf', 'Telèfon', 'tel', 30)
-            . '</div><div class="contact-field"><label for="message">Missatge <span class="req">*</span></label>'
-            . '<textarea id="message" name="message" class="form-control" maxlength="4000" required></textarea></div>'
-            . '<div class="contact-trap" aria-hidden="true"><label for="comprovaSpam">Deixa aquest camp buit</label>'
-            . '<input id="comprovaSpam" type="text" name="comprovaSpam" value="" tabindex="-1" autocomplete="off"></div>'
+        $content = '<h1>Contacte</h1>'
+            . '<p class="text-justify">Si tens qualsevol pregunta sobre els cursos o serveis de PrisMa, '
+            . 'no dubtis a visitar-nos o a contactar amb nosaltres per telèfon '
+            . 'o mitjançant el nostre formulari.</p>'
+            . '<div class="d-flex flex-column flex-md-row w-100">'
+            . '<div class="col-12 col-md-4 text-center">'
+            . '<div class="icones"><i class="fas fa-user-clock" aria-hidden="true"></i></div>'
+            . '<h2 class="text-center">Horari</h2><p>' . self::safeText($hours) . '</p>'
+            . $summerHtml . '</div>'
+            . '<div class="col-12 col-md-4 text-center">'
+            . '<div class="icones"><i class="fa fa-phone contact-phone-icon" aria-hidden="true"></i></div>'
+            . '<h2 class="text-center">Telèfons</h2>'
+            . '<p class="contact-phone-desktop">Fix: ' . $phoneFixed
+            . '<br>Mòbil: ' . $phoneMobile . '</p>'
+            . '<div class="contact-phone-mobile">' . $fixedPhone . $mobilePhone . '</div>'
+            . '</div>'
+            . '<div class="col-12 col-md-4 text-center">'
+            . '<div class="icones"><i class="fab fa-whatsapp contact-whatsapp-icon" aria-hidden="true"></i></div>'
+            . '<h2 class="text-center">WhatsApp</h2><p>' . $whatsapp . '</p>'
+            . '</div></div>';
+        $attention = trim((string) ($row['ATENCIO'] ?? ''));
+        if ($attention !== '' && strlen($attention) <= 4000) {
+            $content .= '<div class="col-12 horari-atencio text-center">' .
+                self::safeText($attention) . '</div>';
+        }
+
+        $content .= '<form id="contacte-form" class="prisma-contact border-radius-2 p-4 mt-4" '
+            . 'method="post" action="/contacte" accept-charset="UTF-8">'
+            . '<h2 class="titol text-center">Deixa&#39;ns la teva consulta</h2>'
+            . '<div class="d-flex flex-column flex-md-row">'
+            . '<div class="col-12 col-md-4">'
+            . self::input('name', 'Nom', 'text', 120, 'nom_erroni')
+            . '</div><div class="col-12 col-md-4">'
+            . self::input('email', 'Adreça electrònica', 'email', 190, 'correu_erroni')
+            . '</div><div class="col-12 col-md-4">'
+            . self::input('telf', 'Telèfon', 'tel', 30, 'telf_erroni')
+            . '</div></div>'
+            . '<div class="col-12"><div class="form-group field-wrap position-relative">'
+            . '<label for="message"><span class="camp">Missatge</span><span class="req">*</span></label>'
+            . '<textarea class="form-control" id="message" name="message" '
+            . 'maxlength="4000" aria-required="true" required></textarea>'
+            . '<span id="message_erroni"></span></div></div>'
+            . '<label for="comprovaSpam" class="comprovaSpam d-none">Si veus això, no omplis el camp!</label>'
+            . '<input type="text" id="comprovaSpam" name="comprovaSpam" '
+            . 'class="comprovaSpam d-none" value="" tabindex="-1" autocomplete="off">'
             . '<input type="hidden" name="csrf_token" value="' . self::esc($csrf) . '">'
-            . $privacy
-            . '<div class="text-center"><button type="submit" class="contact-submit"' . $disabled
-            . '>Envia</button></div></form></main>' . $footer;
+            . '<div class="col-12 text-center cnt_enviar_dades">'
+            . '<button type="submit" id="form_enviar_dades" class="boto-blau enviar-consulta '
+            . 'border-0 border-radius-2 text-center text-white"' . $disabled
+            . '>Envia</button></div></form>';
+
+        $modal = <<<'HTML'
+<div class="modal fade" id="modalCorreuValid" tabindex="-1" role="dialog" aria-hidden="true" aria-labelledby="modalCorreuValidTitle">
+  <div class="modal-dialog modal-dialog-centered modal-notify modal-warning" role="document">
+    <div class="modal-content border-0">
+      <div class="modal-header bg-warning justify-content-center">
+        <p class="modal-title font-weight-bold m-0" id="modalCorreuValidTitle">Avís</p>
+        <button type="button" class="close" data-contact-modal-close aria-label="Tanca">&times;</button>
+      </div>
+      <div class="modal-body text-center" id="modalCorreuValidBody"></div>
+      <div class="modal-footer justify-content-center text-center border-0 pt-0 mb-2">
+        <button type="button" class="btn btn-warning" data-contact-modal-close>D'acord</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal fade" id="modalErrors" tabindex="-1" role="dialog" aria-hidden="true" aria-labelledby="modalErrorsTitle">
+  <div class="modal-dialog modal-dialog-centered modal-notify modal-danger" role="document">
+    <div class="modal-content w-100">
+      <div class="modal-header border-0 text-white">
+        <p class="modal-title modal-title-danger text-white" id="modalErrorsTitle">Errors</p>
+        <button type="button" class="close" data-contact-modal-close aria-label="Tanca">&times;</button>
+      </div>
+      <div class="modal-body" id="modalErrorsBody"></div>
+      <div class="modal-footer justify-content-center">
+        <button type="button" class="btn btn-danger" data-contact-modal-close>Tanca</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal fade" id="modalSuccess" tabindex="-1" role="dialog" aria-hidden="true" aria-labelledby="modalSuccessTitle">
+  <div class="modal-dialog modal-dialog-centered modal-notify modal-success" role="document">
+    <div class="modal-content">
+      <div class="modal-header border-0 background-prisma text-white">
+        <p class="modal-title modal-title-success text-white" id="modalSuccessTitle">Consulta enviada</p>
+        <button type="button" class="close" data-contact-modal-close aria-label="Tanca">&times;</button>
+      </div>
+      <div class="modal-body" id="modalSuccessBody"></div>
+      <div class="modal-footer justify-content-center text-center">
+        <button type="button" class="btn boto-blau text-white" data-contact-modal-close>Tanca</button>
+      </div>
+    </div>
+  </div>
+</div>
+HTML;
+        return $head . $content . $modal . $result
+            . '</div><footer class="prisma-footer"></footer></body></html>';
     }
 
-    private static function input(string $id, string $label, string $type, int $max): string
+    private static function input(string $id, string $label, string $type,
+        int $max, string $errorId): string
     {
-        return '<div class="contact-field"><label for="' . $id . '">'
-            . self::esc($label) . ' <span class="req">*</span></label>'
-            . '<input id="' . $id . '" name="' . $id . '" type="' . $type
-            . '" class="form-control" maxlength="' . $max
-            . '" autocomplete="on" required></div>';
+        return '<div class="form-group field-wrap position-relative">'
+            . '<label for="' . $id . '"><span class="camp">' . self::esc($label)
+            . '</span><span class="req">*</span></label>'
+            . '<input type="' . $type . '" class="form-control" id="' . $id
+            . '" name="' . $id . '" maxlength="' . $max
+            . '" aria-required="true" required>'
+            . '<span id="' . $errorId . '"></span></div>';
+    }
+
+    /** Database text is escaped, preserving only harmless line break tags. */
+    private static function safeText(string $value): string
+    {
+        $escaped = nl2br(self::esc($value), false);
+        return preg_replace('~&lt;br\s*/?&gt;~i', '<br>', $escaped) ?? $escaped;
+    }
+
+    private static function phoneHref(string $phone): string
+    {
+        $digits = preg_replace('/[^0-9]/', '', $phone);
+        if (strlen($digits) === 9) $digits = '34' . $digits;
+        return 'tel:+' . $digits;
     }
 
     private static function esc(string $value): string
