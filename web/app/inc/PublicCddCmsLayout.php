@@ -159,7 +159,7 @@ final class PublicCddCmsLayout
                     continue;
                 }
                 $child->setAttribute('src', $src);
-                $child->setAttribute('alt', mb_substr((string) ($attrs['alt'] ?? ''), 0, 350));
+                $child->setAttribute('alt', (function_exists('mb_substr') ? mb_substr((string) ($attrs['alt'] ?? ''), 0, 350) : substr((string) ($attrs['alt'] ?? ''), 0, 350)));
                 $child->setAttribute('loading', 'lazy');
                 foreach (['width','height'] as $dimension) {
                     $number = $attrs[$dimension] ?? '';
