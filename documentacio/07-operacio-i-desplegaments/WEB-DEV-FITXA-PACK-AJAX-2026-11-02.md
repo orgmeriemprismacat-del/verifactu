@@ -27,6 +27,8 @@ node web/tests/public_pack_detail_ajax_route_no_db.cjs
 
 Aquests tests són *offline*: no validen MySQL, l'Apache de hosting ni la visualització real a navegador.
 
+**Comprovació realitzada sobre el blob `d7dd875acd85b3e7f505f0ad187f8dced58a0f07`:** parseig JavaScript i simulació V8 amb stubs de jQuery, `window.location.pathname` i `PrismaPay.webUrl` — PASS: 3 peticions AJAX identificades, URL absoluta del pack, GET i dades correctes, HTML de pàgina rebutjat i fragment de pack correcte inserit sense alteracions. **No equival** a l'execució del runner Node sobre un checkout complet ni a una prova HTTP/navegador.
+
 ## Fitxers a pujar per FTP (només WEB-DEV)
 
 | Origen del repositori | Destí al hosting |
@@ -44,4 +46,4 @@ No és necessari tornar a copiar el catàleg, les imatges, `app/`, `.htaccess` n
 - Comprovar una sola capçalera `body > header` i un sol `#nav-header`; no ha d'aparèixer el catàleg `#cursos` ni `.cnt-bloc-filtres` dins de `#contingut_curs`.
 - Si el fragment correcte retorna un error de dades (p. ex. per `info_pack` o relacions encara no migrades), registrar-lo com a incidència **separada**: aquest canvi només corregeix el client AJAX i la duplicació accidental.
 
-**Estat:** codi preparat a la branca de correcció; proves d'entorn, FTP i verificació visual no executades per aquesta documentació. No marcar DESPLEGAT ni VERIFICAT sense evidència.
+**Estat:** codi implementat i comprovació V8 offline PASS a la branca de correcció; prova Node completa, proves d'entorn, FTP i verificació visual pendents. No marcar DESPLEGAT ni VERIFICAT sense evidència. No marcar DESPLEGAT ni VERIFICAT sense evidència.
