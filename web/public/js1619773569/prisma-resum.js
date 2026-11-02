@@ -224,7 +224,9 @@
         var trigger = target.closest('.cdd-tastet-trigger');
         if (trigger) {
             event.preventDefault();
-            open(trigger.getAttribute('data-codi'), '0', 'cdd', trigger);
+            // The course is already validated as public CDD by the server-rendered
+            // catalog. Reuse the exact same summary request as the generic lists.
+            open(trigger.getAttribute('data-codi'), '0', 'catalog', trigger);
             return;
         }
         // Preserve legacy desktop behaviour: clicking the CDD cover opens
@@ -235,7 +237,7 @@
             var codeTrigger = card && card.querySelector('.cdd-tastet-trigger');
             if (codeTrigger) {
                 event.preventDefault();
-                open(codeTrigger.getAttribute('data-codi'), '0', 'cdd', photo);
+                open(codeTrigger.getAttribute('data-codi'), '0', 'catalog', photo);
             }
         }
     });
