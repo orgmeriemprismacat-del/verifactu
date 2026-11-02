@@ -36,3 +36,18 @@ WHERE c.CURS_ESCOLAR='2026/2027' AND c.PUBLIC=1 AND c.ESTAT='1';
 -- Course-profile cover images available from the migrated dictionary.
 SELECT COUNT(*) AS CURSOS_ACTIUS_AMB_IMATGE_PERFIL
 FROM informacio i JOIN imatges m ON m.ID=i.ID_IMG_PERFIL WHERE i.ESTAT=1;
+
+
+-- The exact original year transition parameter, if present and effective.
+SELECT TIPUS, VALOR, DATAI, DATAF
+FROM params WHERE TIPUS='DATAF_MAX_PERFILS_ANY_ANTERIOR'
+ORDER BY DATAI DESC LIMIT 10;
+
+-- Classification metadata used by the original card (read-only).
+SELECT COUNT(*) AS INFORMACIO_AMB_FILTRES_ACTIUS
+FROM informacio i INNER JOIN filtres f ON f.ID_INFO=i.ID AND f.TIPUS=1
+WHERE i.ESTAT=1 AND i.TIPUS_CURS='N';
+SELECT ID, NOM, ORDRE FROM nivells ORDER BY ORDRE, ID;
+
+-- Profile 7's extra historical source from the original page.
+SELECT COUNT(*) AS REGISTRES_GTAFS_SUBV FROM gtafs_subv;
