@@ -154,10 +154,10 @@
             open(trigger.getAttribute('data-codi'), 0, 'cdd', trigger);
             return;
         }
-        var player = event.target.closest('.prisma-tastet-modal .video-tastet .youtube-btn');
-        if (player) {
+        var player = event.target.closest('.prisma-tastet-modal .video-tastet');
+        if (player && !event.target.closest('a')) {
             event.preventDefault();
-            play(player.closest('.video-tastet'));
+            play(player);
             return;
         }
         var closeButton = event.target.closest('.prisma-tastet-modal .modal-close');
