@@ -175,6 +175,27 @@ La creació d'aquests annexos prepara la **completitud descriptiva**, no modific
 
 **Conclusió exacta:** els **12 fitxers executables/SQL/tests llistats** no han canviat en bytes entre ambdós talls; no s'afirma que s'hagin inspeccionat totes les altres dependències o els 158 commits. Els annexos 12–17 i les addendes dels dossiers 00/01 continuen sent **només de la branca documental**.
 
+### Manifest de blobs GitHub del tall auditat (font immutable)
+
+Els hashes següents són **Git blob SHA-1** (identificadors de fitxer GitHub, **no** SHA-256 de contingut ni firma de compliment). Comprovats amb el ref immutable `dd9fb575890413e0dae155faa0a2c60c76aef890`, coincidents amb el tall original `6a92f061ab17`; serveixen per detectar canvis materials abans d'una futura revisió documental.
+
+| Fitxer a main | Git blob SHA |
+|---|---|
+| [`sif/src/Service/FactRelationMaintenancePolicy.php`](../../../sif/src/Service/FactRelationMaintenancePolicy.php) | `8c763127fbf2c5c4d0329ed660aa1adf1e6fe00a` |
+| [`sif/src/Service/FactRelationMaintenanceService.php`](../../../sif/src/Service/FactRelationMaintenanceService.php) | `6168e3c5e17093463986317b806c31dc63e7ae74` |
+| [`sif/src/Repository/PdoFactRelationMaintenanceStore.php`](../../../sif/src/Repository/PdoFactRelationMaintenanceStore.php) | `b01eea0c2c8cdc5f7108023f48f13cbd04c4eda6` |
+| [`sif/src/Service/WebSifInvoiceBridgePlanner.php`](../../../sif/src/Service/WebSifInvoiceBridgePlanner.php) | `f60a7fa78344d6527075dab07c352c47f3ec4174` |
+| [`sif/src/Service/WebInvoiceRelationWriter.php`](../../../sif/src/Service/WebInvoiceRelationWriter.php) | `a4ab7ac4f00ad2caf1fa4a15f59306298d207fbf` |
+| [`sif/public/api/fact-relations/manage.php`](../../../sif/public/api/fact-relations/manage.php) | `b39469ec66a16f84e984e19949c370671dc96de2` |
+| [`intranet/SifFactRelationAccess.php`](../../../intranet/SifFactRelationAccess.php) | `3f38fc4a0c25f531ef68694b7d32d1dba3471588` |
+| [`intranet/ajax/sif/sifFactRelations.php`](../../../intranet/ajax/sif/sifFactRelations.php) | `3272cb028e10220209a251c4a30a4271cb12f4ea` |
+| [`intranet/js/facturacio-relacions.js`](../../../intranet/js/facturacio-relacions.js) | `eaa0038683c644af75d0b0156d31d7ed49615b10` |
+| [`sif/database/migrations/2026_10_16_000044_add_fact_relation_maintenance_commands.sql`](../../../sif/database/migrations/2026_10_16_000044_add_fact_relation_maintenance_commands.sql) | `ae77ba8453faba5ae76089ae0974c6dfd521d254` |
+| [`web/database/migrations/2026_10_16_000044_add_fact_relation_maintenance_history.sql`](../../../web/database/migrations/2026_10_16_000044_add_fact_relation_maintenance_history.sql) | `84a29c2bff71de96c26fb13acc94fa1fdbfaeb8f` |
+| [`sif/tests/run-uc044-mysql.php`](../../../sif/tests/run-uc044-mysql.php) | `5533d77757cb32698ae99657ef6a6ec090f67957` |
+
+El manifest fixa la **procedència del codi comparat**. No diu res per si mateix de l'estat de desplegament, l'aplicació de SQL, les dades reals, els permisos ni la signatura de la declaració responsable.
+
 ### Nova decisió transversal d'entorns
 
 La decisió **[DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01](../../../00-control/01-governanca/DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01.md)**, integrada al registre d'entorns general, fixa dues **instal·lacions diferents al mateix host**, no un únic entorn:
