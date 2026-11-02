@@ -70,13 +70,13 @@ La diferència concreta de `sif.php` és el fallback de `intranet_base_url`, que
 | PRE | `https://intranet-pre.prisma.cat/intranet-pre` | `https://pay-pre.prisma.cat` | `intra_pre` + `sif_pre` |
 | PROD | `https://intranet.prisma.cat/` | `https://pay.prisma.cat` | `intranet_prisma` + `factures` |
 
-Font autoritzada: [DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01](../../../00-control/01-governanca/DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01.md). Les dues instal·lacions de DEV i PRE comparteixen **host** però són **prefixos i configuracions separats**, no un selector de rols dins de la mateixa sessió. **No existeix** `intranet-dev.prisma.cat`. El fet que aquests defaults constin al codi no demostra la separació real de cookies, sessions, bases de dades ni permisos a Apache.
+Font autoritzada: [DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01](https://github.com/orgmeriemprismacat-del/verifactu/blob/main/00-control/01-governanca/DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01.md). Les dues instal·lacions de DEV i PRE comparteixen **host** però són **prefixos i configuracions separats**, no un selector de rols dins de la mateixa sessió. **No existeix** `intranet-dev.prisma.cat`. El fet que aquests defaults constin al codi no demostra la separació real de cookies, sessions, bases de dades ni permisos a Apache.
 
 **Implicació UC-001:** els preflights/URL de consulta, retorns de panell, manifestos, sessions i enllaços del seu canal INTRANET han de prendre l'**entorn real i path** del servidor, sense inferir-los del navegador. El SIF continua essent l'autoritat de numeració, i aquesta decisió d'URL **no modifica cap regla fiscal**.
 
 ### 3.2 WEB ha passat a public/app/vendor a main, però sense prova de hosting
 
-La [decisió de layout WEB](../../../00-control/01-governanca/DEC-WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30-01.md) i el [registre explícit del merge](../../../00-control/01-governanca/EXEC-WEB-DEV-INTEGRACIO-MAIN-2026-10-30-01.md) acrediten que la PR #1439 **sí** ha arribat a `main`. El mapa actual [separació WEB/PAY](../../01-arquitectura-i-context/SEPARACIO-WWW-PAY-2026-10-11.md) declara:
+La [decisió de layout WEB](https://github.com/orgmeriemprismacat-del/verifactu/blob/main/00-control/01-governanca/DEC-WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30-01.md) i el [registre explícit del merge](https://github.com/orgmeriemprismacat-del/verifactu/blob/main/00-control/01-governanca/EXEC-WEB-DEV-INTEGRACIO-MAIN-2026-10-30-01.md) acrediten que la PR #1439 **sí** ha arribat a `main`. El mapa actual [separació WEB/PAY](https://github.com/orgmeriemprismacat-del/verifactu/blob/main/documentacio/01-arquitectura-i-context/SEPARACIO-WWW-PAY-2026-10-11.md) declara:
 
 - WEB HTTP i assets: `web/public/`, publicat com a DocumentRoot.
 - Classes, includes i fluxos privats: `web/app/`.
