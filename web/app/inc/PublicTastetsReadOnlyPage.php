@@ -4,6 +4,7 @@ require_once __DIR__ . '/../PrismaWebLayout.php';
 require_once PrismaWebLayout::path('inc/PublicPrismaShell.php');
 
 require_once PrismaWebLayout::path('inc/PublicReadOnlyRouteUri.php');
+require_once PrismaWebLayout::path('inc/PublicTastetsOriginalLayout.php');
 
 /**
  * Public "tastets" (reptes) read-only candidate.
@@ -45,7 +46,7 @@ final class PublicTastetsReadOnlyPage
         try {
             $html = $detail
                 ? self::renderDetail(self::fetchReadOnlyDetail(rtrim($uri, '/')))
-                : self::renderList(self::fetchReadOnlyList());
+                : self::renderList(self::fetchReadOnlyList(), self::fetchBanner());
         } catch (Throwable $error) {
             error_log('WEB_TASTETS_READ_FAILED: ' . get_class($error));
             self::fail(503, 'WEB_TASTETS_UNAVAILABLE');
@@ -62,24 +63,78 @@ final class PublicTastetsReadOnlyPage
 
     private static function fetchReadOnlyList(): array
     {
+        return self::fetchRows(null);
+    }
+
+    private static function fetchReadOnlyDetail(string $path): array
+    {
+        $rows = self::fetchRows($path);
+        if (count($rows) !== 1) {
+            throw new RuntimeException('WEB_TASTET_DETAIL_MISSING_OR_AMBIGUOUS');
+        }
+        return $rows[0];
+    }
+
+    /**
+     * Dades originals de reptes, imatges i del curs relacionat. La consulta no
+     * modifica la base i preserva els IDs de textos (resolts després via textos).
+     */
+    private static function fetchRows(?string $path): array
+    {
         require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
         $db = new ConnexioBBDDSTMT();
         $db->connectarBD();
         $stmt = null;
         try {
-            $stmt = $db->prepare(
-                'SELECT r.TITOL, a.URL FROM reptes r INNER JOIN amigable a ON a.ID = r.ID_URL ' .
-                'WHERE r.ESTAT = 1 ORDER BY r.TITOL LIMIT 101'
-            );
+            $sql = 'SELECT r.TITOL, a.URL, r.SHORT_DESC, r.PRESENTACIO, r.CURS_ORIG, ' .
+                'small.URL, small.ALT, small.VERSIO, largeimg.URL, largeimg.ALT, largeimg.VERSIO, ' .
+                'i.TITOL, ca.URL, ci.URL, ci.ALT, ci.VERSIO ' .
+                'FROM reptes r INNER JOIN amigable a ON a.ID = r.ID_URL ' .
+                'LEFT JOIN imatges small ON small.ID = r.ID_IMG_SMALL ' .
+                'LEFT JOIN imatges largeimg ON largeimg.ID = r.ID_IMG_LARGE ' .
+                'LEFT JOIN informacio i ON i.CODI_CURS = r.CURS_ORIG AND i.ESTAT = 1 ' .
+                'LEFT JOIN amigable ca ON ca.ID = i.ID_AMIGABLE ' .
+                'LEFT JOIN imatges ci ON ci.ID = i.ID_IMG_SMALL ' .
+                'WHERE r.ESTAT = 1 ';
+            $sql .= $path === null ? 'ORDER BY r.TITOL LIMIT 101' : 'AND a.URL = ? LIMIT 2';
+            $stmt = $db->prepare($sql);
             if (!$stmt) throw new RuntimeException('WEB_TASTETS_QUERY_NOT_PREPARED');
+            if ($path !== null) {
+                $stmt->bind_param('s', $path);
+            }
             $stmt->execute();
             $stmt->store_result();
-            if ($stmt->num_rows < 1 || $stmt->num_rows > 100) {
-                throw new RuntimeException('WEB_TASTETS_ROWS_MISSING_OR_EXCESSIVE');
+            if ($stmt->num_rows > ($path === null ? 100 : 1)) {
+                throw new RuntimeException('WEB_TASTETS_ROWS_EXCESSIVE');
             }
-            $stmt->bind_result($title, $url);
+            $stmt->bind_result(
+                $title, $url, $short, $intro, $courseCode,
+                $smallUrl, $smallAlt, $smallVersion,
+                $largeUrl, $largeAlt, $largeVersion,
+                $courseTitle, $courseUrl, $courseImageUrl, $courseImageAlt, $courseImageVersion
+            );
             $rows = [];
-            while ($stmt->fetch()) $rows[] = [(string) $title, (string) $url];
+            while ($stmt->fetch()) {
+                $rows[] = [
+                    (string) $title, (string) $url, (string) $short, (string) $intro,
+                    (string) $courseCode,
+                    (string) $smallUrl, (string) $smallAlt, (string) $smallVersion,
+                    (string) $largeUrl, (string) $largeAlt, (string) $largeVersion,
+                    (string) $courseTitle, (string) $courseUrl,
+                    (string) $courseImageUrl, (string) $courseImageAlt, (string) $courseImageVersion,
+                ];
+            }
+            $stmt->close();
+            $stmt = null;
+            if (!$rows) throw new RuntimeException('WEB_TASTETS_ROWS_MISSING');
+            // Per mantenir la pàgina original no s'han de mostrar els tokens
+            // SHORT_DESC/PRESENTACIO com si fossin contingut editorial.
+            foreach ($rows as &$row) {
+                $row[2] = self::resolveTextIds($db, $row[2]);
+                $row[3] = self::resolveTextIds($db, $row[3]);
+                $row[16] = self::readLevels($db, $row[4]);
+            }
+            unset($row);
             return $rows;
         } finally {
             if ($stmt !== null) $stmt->close();
@@ -87,7 +142,8 @@ final class PublicTastetsReadOnlyPage
         }
     }
 
-    private static function fetchReadOnlyDetail(string $url): array
+    /** El banner és el paràmetre original id-img-tastets, no un títol CMS inventat. */
+    private static function fetchBanner(): ?array
     {
         require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
         $db = new ConnexioBBDDSTMT();
@@ -95,77 +151,166 @@ final class PublicTastetsReadOnlyPage
         $stmt = null;
         try {
             $stmt = $db->prepare(
-                'SELECT r.TITOL, a.URL FROM reptes r INNER JOIN amigable a ON a.ID = r.ID_URL ' .
-                'WHERE r.ESTAT = 1 AND a.URL = ? LIMIT 2'
+                "SELECT i.URL, i.ALT, i.VERSIO FROM params p " .
+                "INNER JOIN imatges i ON i.ID = p.VALOR " .
+                "WHERE p.TIPUS = 'id-img-tastets' " .
+                "AND p.DATAI <= CURRENT_TIMESTAMP AND (p.DATAF IS NULL OR CURRENT_TIMESTAMP <= p.DATAF) " .
+                "ORDER BY p.DATAI DESC LIMIT 1"
             );
-            if (!$stmt) throw new RuntimeException('WEB_TASTET_DETAIL_QUERY_NOT_PREPARED');
-            $stmt->bind_param('s', $url);
+            if (!$stmt) return null;
             $stmt->execute();
-            $stmt->store_result();
-            if ($stmt->num_rows !== 1) throw new RuntimeException('WEB_TASTET_DETAIL_MISSING_OR_AMBIGUOUS');
-            $stmt->bind_result($title, $outUrl);
-            if (!$stmt->fetch()) throw new RuntimeException('WEB_TASTET_DETAIL_READ_FAILED');
-            return [(string) $title, (string) $outUrl];
+            $stmt->bind_result($url, $alt, $version);
+            return $stmt->fetch() ? [(string) $url, (string) $alt, (string) $version] : null;
+        } catch (Throwable $error) {
+            error_log('WEB_TASTETS_BANNER_READ_FAILED: ' . get_class($error));
+            return null;
         } finally {
             if ($stmt !== null) $stmt->close();
             $db->desconectarBD();
         }
     }
 
-    private static function validatedRow(array $row): array
+    private static function resolveTextIds(ConnexioBBDDSTMT $db, string $refs): array
     {
-        if (count($row) !== 2 || !is_string($row[0]) || !is_string($row[1])
-            || trim($row[0]) === '' || strlen($row[0]) > 400
-            || !preg_match('~^/tastets/[a-z0-9][a-z0-9-]{1,99}$~D', $row[1])) {
-            throw new RuntimeException('WEB_TASTETS_INVALID_ROW');
+        if ($refs === '' || strlen($refs) > 2000) return [];
+        static $cache = [];
+        $values = [];
+        foreach (array_slice(explode('|', $refs), 0, 12) as $reference) {
+            $reference = trim($reference);
+            if ($reference === '' || strlen($reference) > 160) continue;
+            if (array_key_exists($reference, $cache)) {
+                if ($cache[$reference] !== '') $values[] = $cache[$reference];
+                continue;
+            }
+            $stmt = null;
+            try {
+                $stmt = $db->prepare(
+                    'SELECT DESCRIPCIO FROM textos WHERE NOM = ? ' .
+                    'AND DATAI <= CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME <= DATAF) ' .
+                    'ORDER BY DATAI LIMIT 1'
+                );
+                if (!$stmt) continue;
+                $stmt->bind_param('s', $reference);
+                $stmt->execute();
+                $stmt->bind_result($description);
+                $cache[$reference] = '';
+                if ($stmt->fetch() && trim((string) $description) !== '') {
+                    $cache[$reference] = mb_substr((string) $description, 0, 4500, 'UTF-8');
+                    $values[] = $cache[$reference];
+                }
+            } catch (Throwable $error) {
+                // Degradació només dels textos durant la migració; no filtrar IDs en cru.
+                error_log('WEB_TASTETS_TEXT_READ_FAILED: ' . get_class($error));
+                return $values;
+            } finally {
+                if ($stmt !== null) $stmt->close();
+            }
         }
-        return $row;
+        return $values;
     }
 
-    public static function renderList(array $rows): string
+    /** El camp filtrat ID_NIVELL porta IDs separats per | en el model original. */
+    private static function readLevels(ConnexioBBDDSTMT $db, string $courseCode): array
+    {
+        if ($courseCode === '' || strlen($courseCode) > 80) return [];
+        static $cache = [];
+        if (array_key_exists($courseCode, $cache)) return $cache[$courseCode];
+        $stmt = null;
+        try {
+            $stmt = $db->prepare(
+                'SELECT f.ID_NIVELL FROM informacio i INNER JOIN filtres f ON f.ID_INFO = i.ID ' .
+                'WHERE i.CODI_CURS = ? AND i.ESTAT = 1 ' .
+                'AND f.DATAI <= CURRENT_TIME AND (f.DATAF IS NULL OR CURRENT_TIME <= f.DATAF) ' .
+                'ORDER BY f.DATAI DESC LIMIT 1'
+            );
+            if (!$stmt) return [];
+            $stmt->bind_param('s', $courseCode);
+            $stmt->execute();
+            $stmt->bind_result($ids);
+            $found = $stmt->fetch();
+            $stmt->close();
+            $stmt = null;
+            if (!$found) return [];
+            $values = [];
+            foreach (array_slice(explode('|', (string) $ids), 0, 6) as $id) {
+                if (!preg_match('~^[0-9]{1,9}$~D', trim($id))) continue;
+                $level = $db->prepare('SELECT NOM_INFO FROM nivells WHERE ID = ? LIMIT 1');
+                if (!$level) continue;
+                try {
+                    $id = (int) trim($id);
+                    $level->bind_param('i', $id);
+                    $level->execute();
+                    $level->bind_result($label);
+                    if ($level->fetch() && trim((string) $label) !== '') {
+                        $values[] = (string) $label;
+                    }
+                } finally {
+                    $level->close();
+                }
+            }
+            return $cache[$courseCode] = $values;
+        } catch (Throwable $error) {
+            // La font de nivells és opcional durant la migració de filtres:
+            // no impedir la renderització de la fitxa i les imatges.
+            error_log('WEB_TASTETS_LEVEL_READ_FAILED: ' . get_class($error));
+            return [];
+        } finally {
+            if ($stmt !== null) $stmt->close();
+        }
+    }
+
+    private static function validatedRow(array $row): array
+    {
+        if (!in_array(count($row), [2, 17], true)
+            || !is_string($row[0]) || !is_string($row[1])
+            || trim($row[0]) === '' || strlen($row[0]) > 400
+            || preg_match('~^/tastets/[a-z0-9][a-z0-9-]{1,99}$~D', $row[1]) !== 1) {
+            throw new RuntimeException('WEB_TASTETS_INVALID_ROW');
+        }
+        $out = [
+            'title' => $row[0], 'url' => $row[1],
+            'short' => [], 'intro' => [], 'levels' => [],
+            'small_image' => null, 'large_image' => null,
+            'course_title' => '', 'course_url' => '',
+        ];
+        if (count($row) === 17) {
+            foreach ([2 => 'short', 3 => 'intro', 16 => 'levels'] as $index => $key) {
+                if (!is_array($row[$index]) || count($row[$index]) > 12) {
+                    throw new RuntimeException('WEB_TASTETS_INVALID_TEXT');
+                }
+                foreach ($row[$index] as $text) {
+                    if (!is_string($text) || strlen($text) > 18000) {
+                        throw new RuntimeException('WEB_TASTETS_INVALID_TEXT');
+                    }
+                }
+                $out[$key] = $row[$index];
+            }
+            $out['small_image'] = [(string) $row[5], (string) $row[6], (string) $row[7]];
+            $out['large_image'] = [(string) $row[8], (string) $row[9], (string) $row[10]];
+            $out['course_title'] = (string) $row[11];
+            $out['course_url'] = (string) $row[12];
+        }
+        return $out;
+    }
+
+    public static function renderList(array $rows, ?array $banner = null): string
     {
         if (!$rows || count($rows) > 100) throw new RuntimeException('WEB_TASTETS_INVALID_LIST');
-        $items = '';
         $seen = [];
+        $normalized = [];
         foreach ($rows as $row) {
             if (!is_array($row)) throw new RuntimeException('WEB_TASTETS_INVALID_ROW');
-            [$title, $url] = self::validatedRow($row);
-            if (isset($seen[$url])) throw new RuntimeException('WEB_TASTETS_DUPLICATE_URL');
-            $seen[$url] = true;
-            $items .= '<li><a href="' . self::esc($url) . '">' . self::esc($title) . '</a></li>';
+            $item = self::validatedRow($row);
+            if (isset($seen[$item['url']])) throw new RuntimeException('WEB_TASTETS_DUPLICATE_URL');
+            $seen[$item['url']] = true;
+            $normalized[] = $item;
         }
-        return self::header('Tastets') . '<ul aria-label="Tastets públics">' .
-            $items . '</ul>' . self::footer();
+        return PublicTastetsOriginalLayout::listing($normalized, $banner);
     }
 
     public static function renderDetail(array $row): string
     {
-        [$title] = self::validatedRow($row);
-        return self::header($title) .
-            '<p><a href="/tastets">Veure tots els tastets</a></p>' . self::footer();
-    }
-
-    private static function header(string $title): string
-    {
-        $title = self::esc($title);
-        return '<!doctype html><html lang="ca"><head><meta charset="utf-8">' .
-            '<meta name="viewport" content="width=device-width, initial-scale=1">' .
-            '<meta name="robots" content="noindex,nofollow,noarchive">' .
-            '<title>' . $title . ' · PrisMa</title>' .
-            '<link rel="stylesheet" href="/css1619773569/estructura.min.css">' .
-            '</head><body><header><nav aria-label="Navegació principal">' .
-            '<a href="/">Inici</a> · <a href="/cursos">Cursos</a></nav></header>' .
-            '<main class="container"><h1>' . $title . '</h1>';
-    }
-
-    private static function footer(): string
-    {
-        return '</main><footer><a href="/avis-legal">Avís legal</a></footer></body></html>';
-    }
-
-    private static function esc(string $value): string
-    {
-        return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        return PublicTastetsOriginalLayout::detail(self::validatedRow($row));
     }
 
     private static function fail(int $status, string $reason): never
