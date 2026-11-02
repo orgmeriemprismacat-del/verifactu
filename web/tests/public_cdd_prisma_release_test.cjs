@@ -26,7 +26,7 @@ assert(shell.includes('Sol·licitud registrada'), 'never claim active subscripti
 assert(!shell.includes('www.prisma.cat'), 'no PROD XHR');
 assert(!shell.includes('googletagmanager'), 'no external tracking');
 assert(page.includes("getenv('WEB_CATALOG_READ_ONLY_ENABLED') !== '1'"));
-assert(page.includes('form-action \\'none\\''), 'no automatic form submits');
+assert(page.includes("form-action 'none'"), 'no automatic form submits');
 assert(page.includes("script-src 'self'"));
 assert(css.includes('.curs-cdd-container'));
 console.log('CDD release/static shell checks PASS (no DB or browser E2E)');
