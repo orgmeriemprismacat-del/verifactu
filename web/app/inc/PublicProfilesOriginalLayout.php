@@ -579,12 +579,21 @@ final class PublicProfilesOriginalLayout
         return $html;
     }
 
+    /** Match Text::convertirDataLlarga() from the original CMS. */
     private static function modifiedDate(string $date): string
     {
+        if (!preg_match('/^20[0-9]{2}-[0-9]{2}-[0-9]{2}(?: [0-9]{2}:[0-9]{2}:[0-9]{2})?$/D', $date)) {
+            return '';
+        }
         try {
             $d = new DateTimeImmutable($date, new DateTimeZone('Europe/Madrid'));
-            return 'Darrera actualització: ' . self::esc($d->format('d/m/Y'));
-        } catch (Throwable $e) {
+            $months = [1 => 'gener', 'febrer', 'març', 'abril', 'maig', 'juny',
+                'juliol', 'agost', 'setembre', 'octubre', 'novembre', 'desembre'];
+            $month = (int) $d->format('n');
+            $preposition = in_array($month, [4, 8, 10], true) ? "d'" : 'de ';
+            return 'Darrera actualització: ' . (int) $d->format('j') . ' ' .
+                $preposition . $months[$month] . ' del ' . $d->format('Y');
+        } catch (Throwable $error) {
             return '';
         }
     }
