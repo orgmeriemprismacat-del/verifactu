@@ -94,7 +94,7 @@ sequenceDiagram
     J-->>API: CAPTURED o REVIEW_REQUIRED
     alt Clau retirada o evidència ja en REVIEW
         API->>R: quarantine(ordre, hash, motiu)
-        R->>DB: BEGIN; markReview; COMMIT propi
+        R->>DB: BEGIN, markReview, COMMIT propi
         R->>GW: Registre audit d'intent i resultat
         GW->>DB: Incident canònic o reparació idempotent + terminal
         R-->>API: REVIEW sense cua
