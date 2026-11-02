@@ -1,5 +1,8 @@
 # UC-051 — Índex documental candidat i precedència de fonts
 
+> **Última reconsulta 02/11 — main `5586b5c7`:** la branca documental ja incorpora els 10 commits nous al merge de branca `c928a5e715dcea6a5cc47fcbe9f4010db93885ef`. Manifest PAY actual: **1.505 SIF / 150 WEB / 762 WEB-runtime** (0 duplicats, 4/4 rutes UC-051 declarades). El [JSON d'evidència](evidencia-uc051-revalidacio-main-2026-11-02.json) conté el tall de les dues reconsultes d'avui. El 1.505/150/760 de la revisió anterior queda com a fotografia intermèdia.
+
+
 > **ACTUALITZACIÓ 02/11/2026 — NOU MAIN:** [revalidació del SHA `dd9fb575`, manifest PAY 1.505/150/760, 16 comprovacions estàtiques i gates](2026-11-02-revalidacio-main-manifest-i-gates.md) · [evidència JSON del nou tall](evidencia-uc051-revalidacio-main-2026-11-02.json). Les xifres del 18 i 29 d'octubre són històriques. #1421 continua DRAFT, sense fusió a main ni proves bancàries.
 
 
