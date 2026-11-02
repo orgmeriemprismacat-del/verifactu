@@ -9,6 +9,7 @@ class Filtres {
 
    private $perfils; /**< Array Perfils disponibles dels cursos */
    private array $perfilsPendents = []; /**< IDs pendents explícits dels components de packs */
+   private array $perfilsConfirmats = [];
    private $temes; /**< Array Temàtiques disponibles dels cursos */
    private $nivells; /**< Array Nivells disponibles dels cursos */
    private $edicions; /**< Array Edicions disponibles dels cursos */
@@ -142,6 +143,7 @@ class Filtres {
          $cntProv++;
       }
       $connexio->closeStmt();
+      $this->perfilsConfirmats = array_fill_keys(array_map('intval', $perfilsProvisionals), true);
 
       $cnt = 0;
       // reviso si existeix algun curs amb aquest perfil
@@ -177,11 +179,16 @@ class Filtres {
       // discoverable even if current-year accreditation has not yet arrived.
       require_once PrismaWebLayout::path('inc/WebPendingProfiles.php');
       $stmtPending = $connexio->prepare("
-         SELECT DISTINCT i.ID_PERFILS_PENDENT
+         SELECT pk.ID_PACK, pk.ID_CURS,
+                i.ID_PERFILS_PENDENT, cert.ID_PERFIL
          FROM packs AS pk
          INNER JOIN info_pack AS ip ON ip.ID_PACK = pk.ID_PACK
          INNER JOIN curs AS c ON c.ID_CURS = pk.ID_CURS
          INNER JOIN informacio AS i ON i.CODI_CURS = c.CURS
+         LEFT JOIN perfils AS cert
+           ON cert.CODI = c.CURS AND cert.HORES = c.HORES
+          AND cert.CURS_ESCOLAR = c.CURS_ESCOLAR
+          AND cert.CODI_GTAF = c.GTAF
          WHERE ip.ESTAT = 1 AND pk.PUBLIC = 1 AND c.PUBLIC = 1
            AND c.ESTAT NOT IN ('0', 'T') AND i.ESTAT = 1
            AND i.ID_PERFILS_PENDENT IS NOT NULL
@@ -191,11 +198,23 @@ class Filtres {
          throw new RuntimeException('WEB_PACK_PROFILE_FILTER_PENDING_QUERY_NOT_PREPARED');
       }
       $stmtPending->execute();
-      $stmtPending->bind_result($pendingIdsRaw);
-      $knownIds = array_fill_keys(array_map('intval', $this->perfils), true);
+      $stmtPending->bind_result($pendingPack, $pendingComponent, $pendingIdsRaw, $confirmedId);
+      $pendingRows = [];
       while ($stmtPending->fetch()) {
-         foreach (WebPendingProfiles::parseIds((string) $pendingIdsRaw) as $pendingId) {
-            // Mark pending independently of confirmed profiles for other courses.
+         $pendingRows[] = [
+            'pack' => (string) $pendingPack,
+            'component' => (string) $pendingComponent,
+            'pending' => $pendingIdsRaw !== null ? (string) $pendingIdsRaw : null,
+            'confirmed' => $confirmedId !== null ? (int) $confirmedId : null,
+         ];
+      }
+      $connexio->closeStmt();
+
+      // Match the actual pack catalogue's pending classification, even when
+      // other profiles are already confirmed in the current school year.
+      $knownIds = array_fill_keys(array_map('intval', $this->perfils), true);
+      foreach (WebPendingProfiles::groupPendingByPack($pendingRows) as $ids) {
+         foreach ($ids as $pendingId) {
             $this->perfilsPendents[$pendingId] = true;
             if (!isset($knownIds[$pendingId])) {
                $this->perfils[] = $pendingId;
@@ -203,7 +222,6 @@ class Filtres {
             }
          }
       }
-      $connexio->closeStmt();
       $connexio->desconectarBD();
    }
 
@@ -574,7 +592,9 @@ class Filtres {
          $textPerfil = new Text($nomPerfilLlarg);
          $nomPerfil = $textPerfil->obtenirTextHTML();
 
-         $pendent = isset($this->perfilsPendents[(int) $idPerfilActual]) ? ' (pendent)' : '';
+         $pendent = isset($this->perfilsPendents[(int) $idPerfilActual])
+            ? (isset($this->perfilsConfirmats[(int) $idPerfilActual])
+               ? ' (acreditat i pendent segons el curs)' : ' (pendent)') : '';
          $mostrar .= "<label>
          <input type='checkbox' class='perfils' id='perfil_".$perfilNCurt."' value='".$idPerfilActual."|".$perfilNCurt."'>
          <span class='checkmark border'></span>
