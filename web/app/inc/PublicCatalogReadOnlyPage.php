@@ -375,6 +375,13 @@ final class PublicCatalogReadOnlyPage
                 '">Informació del curs</a></div>';
 
             $imagePath = $image;
+            foreach (['https://www.prisma.cat', 'https://prisma.cat',
+                'https://web-dev.prisma.cat'] as $imageOrigin) {
+                if (str_starts_with($imagePath, $imageOrigin . '/')) {
+                    $imagePath = substr($imagePath, strlen($imageOrigin));
+                    break;
+                }
+            }
             if (str_starts_with($imagePath, 'img/') || str_starts_with($imagePath, 'img_cursos/')) {
                 $imagePath = '/' . $imagePath;
             }
