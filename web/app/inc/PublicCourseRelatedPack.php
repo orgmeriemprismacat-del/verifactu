@@ -18,7 +18,11 @@ final class PublicCourseRelatedPack
         try {
             return $factory();
         } catch (Exception $exception) {
-            if ((int) $exception->getCode() !== 2624) {
+            // Only the legacy domain exception; never disguise a MySQL or
+            // other infrastructure exception that happens to have code 2624.
+            if (get_class($exception) !== Exception::class
+                || (int) $exception->getCode() !== 2624
+                || $exception->getMessage() !== '') {
                 throw $exception;
             }
             return null;
