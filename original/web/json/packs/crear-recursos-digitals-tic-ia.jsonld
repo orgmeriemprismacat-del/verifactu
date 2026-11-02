@@ -1,0 +1,93 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Creació de Recursos Digitals amb TIC i Intel·ligència Artificial",
+  "url": "https://www.prisma.cat/packs/crear-recursos-digitals-tic-ia",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/crear-recursos-digitals-tic-ia.jpg",
+  "description": "Pack formatiu orientat a integrar les TIC i la Intel·ligència Artificial en la pràctica docent per crear materials pedagògics innovadors i activitats educatives més efectives. Reforça la competència digital docent i ofereix eines per aplicar la tecnologia educativa amb criteri pedagògic, creativitat i eficiència.",
+  "about": [
+    "Competència digital docent",
+    "Tecnologia educativa",
+    "Integració de les TIC a l'aula",
+    "Intel·ligència Artificial aplicada a l'educació",
+    "Creació de recursos educatius digitals",
+    "Innovació pedagògica digital",
+    "Disseny de materials didàctics",
+    "Transformació digital educativa"
+  ],
+  "teaches": [
+    "Integrar les TIC en la planificació pedagògica",
+    "Dissenyar activitats educatives amb eines digitals",
+    "Aplicar criteris de seguretat digital i drets d'autor",
+    "Utilitzar eines d'Intel·ligència Artificial per crear materials didàctics",
+    "Generar recursos educatius personalitzats amb IA",
+    "Configurar assistents d'IA per a ús docent",
+    "Organitzar bancs de recursos digitals per a l'aula",
+    "Aplicar la tecnologia educativa amb criteri pedagògic"
+  ],
+  "educationalLevel": ["Infantil", "Primària", "Secundària"],
+  "learningResourceType": ["Pack de cursos", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": "teacher"
+  },
+  "courseWorkload": "PT80H",
+  "hasCourseInstance": [
+    {
+      "@type": "CourseInstance",
+      "courseMode": "online",
+      "timeRequired": "PT50H",
+      "name": "Les TIC al Servei de l'Aprenentatge: Eines i Estratègies per a l'Aula (Nivell A2 CDD)",
+      "url": "https://www.prisma.cat/cursos/tic-servei-aprenentatge-eines-estrategies-aula",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/tic-servei-aprenentatge-eines-estrategies-aula.jpg",
+      "description": "Curs per integrar les TIC a l'aula de manera conscient, segura i pedagògicament efectiva.",
+      "video": {
+        "@type": "VideoObject",
+        "name": "Presentació del curs Les TIC al Servei de l'Aprenentatge",
+        "description": "Presentació del curs sobre integració pedagògica de les TIC amb eines i estratègies digitals.",
+        "thumbnailUrl": "https://www.prisma.cat/img/covers/tic-servei-aprenentatge-eines-estrategies-aula.jpg",
+        "embedUrl": "https://www.youtube.com/embed/MOs2ebd543w",
+        "contentUrl": "https://www.youtube.com/watch?v=MOs2ebd543w",
+        "uploadDate": "2025-05-12T08:00:00+08:00"
+      }
+    },
+    {
+      "@type": "CourseInstance",
+      "courseMode": "online",
+      "timeRequired": "PT30H",
+      "name": "Creació de Materials Pedagògics amb Intel·ligència Artificial",
+      "url": "https://www.prisma.cat/cursos/creacio-materials-pedagogics-inteligencia-artificial",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/creacio-materials-pedagogics-inteligencia-artificial.jpg",
+      "description": "Curs pràctic per aplicar la Intel·ligència Artificial en la creació de materials didàctics personalitzats.",
+      "video": {
+        "@type": "VideoObject",
+        "name": "Presentació del curs Creació de Materials Pedagògics amb Intel·ligència Artificial",
+        "description": "Presentació del curs sobre aplicació pedagògica de la IA per generar materials educatius.",
+        "thumbnailUrl": "https://www.prisma.cat/img/covers/creacio-materials-pedagogics-inteligencia-artificial.jpg",
+        "embedUrl": "https://www.youtube.com/embed/yksd_fX8paU",
+        "contentUrl": "https://www.youtube.com/watch?v=yksd_fX8paU",
+        "uploadDate": "2025-06-16T08:00:00+08:00"
+      }
+    }
+  ],
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/packs/crear-recursos-digitals-tic-ia",
+    "priceCurrency": "EUR",
+    "price": "140",
+    "priceSpecification": {
+      "@type": "PriceSpecification",
+      "price": "190",
+      "priceCurrency": "EUR"
+    },
+    "availability": "https://schema.org/InStock",
+    "discount": "25%"
+  }
+}

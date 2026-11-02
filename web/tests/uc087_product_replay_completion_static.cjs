@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // Source inspection plus an explicit replay cursor model. Neither runs PHP,
 // mysqli, SQL, HTTP, SMTP or enrollment effects. Native fixtures stay deferred.
 module.exports = function productReplayCompletion(read) {
@@ -118,6 +119,6 @@ module.exports = function productReplayCompletion(read) {
     execution:'PHP source checks and explicit cursor model only; no PHP/SQL/SMTP execution',models};
 };
 if(typeof require!=='undefined'&&require.main===module) {
-  const fs=require('node:fs'),path=require('node:path'),root=path.resolve(__dirname,'..','..');
-  console.log(JSON.stringify(module.exports(file=>fs.readFileSync(path.join(root,file),'utf8'))));
+  const fs=require('node:fs'),path=require('node:path'),root=sourcePath(path.resolve(__dirname,'..','..'));
+  console.log(JSON.stringify(module.exports(file=>fs.readFileSync(sourcePath(path.join(root,file)),'utf8'))));
 }

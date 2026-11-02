@@ -29,7 +29,7 @@ on:
       - "web/ajax/dev-course-preflight.php"
       - "sif/public/api/dev-course-preflight.php"
       - "sif/scripts/process-course-notification-outbox.php"
-      - "web/MailSMTPComvive.php"
+      - "web/app/MailSMTPComvive.php"
       - "web/pagina_efectuar_pagament_automatic.php"
       - "web/inc/CourseRedsysGatewayGuard.php"
       - "web/scripts/preflight-course-dev.php"
@@ -77,7 +77,7 @@ on:
       - "web/ajax/dev-course-preflight.php"
       - "sif/public/api/dev-course-preflight.php"
       - "sif/scripts/process-course-notification-outbox.php"
-      - "web/MailSMTPComvive.php"
+      - "web/app/MailSMTPComvive.php"
       - "web/pagina_efectuar_pagament_automatic.php"
       - "web/inc/CourseRedsysGatewayGuard.php"
       - "web/scripts/preflight-course-dev.php"
@@ -155,7 +155,7 @@ jobs:
           php -l web/inc/CourseRegistrationPromotionGuard.php
           php -l web/ajax/enviarInscripcio.php
           php -l web/InscripcioCurs.php
-          php -l web/MailSMTPComvive.php
+          php -l web/app/MailSMTPComvive.php
           php -l web/pagina_efectuar_pagament_automatic.php
           php -l web/inc/CourseRedsysGatewayGuard.php
           php -l web/scripts/preflight-course-dev.php

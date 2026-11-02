@@ -1,0 +1,23 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/regal/dificultats-especifiques-lectoescriptura",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/dificultats-especifiques-lectoescriptura.jpg",
+	"name": "Dificultats Específiques de la Lectoescriptura",
+	"description": "Quins són els mecanismes que intervenen en el procés lectoescriptor? Com aprenen a llegir i escriure els nens? I com evolucionen fins a assolir una lectura competent? Aquest curs facilita als professionals implicats en el desenvolupament infantil les eines necessàries per entendre i copsar les alteracions que poden sorgir en l'aprenentatge de la lectoescriptura, imprescindibles per donar la veu d'alarma i elaborar, posteriorment, una intervenció acurada.",
+	"courseCode": "TEL",
+	"video":  {
+		"@type": "VideoObject",
+		"name": "Presentació del curs Dificultats Específiques de la Lectoescriptura a càrrec de Marta Rabasseda",
+		"description": "La lectoescriptura és un dels llenguatges que ofereixen a l'ésser humà la capacitat de poder-se comunicar. Permet l'accés a la cultura i la socialització de les persones, i dins l'àmbit escolar esdevé l'eina vehicular en el desenvolupament acadèmic dels alumnes, de manera que és la que estructura gairebé la major part dels aprenentatges.",
+		"thumbnailUrl": "https://www.prisma.cat/img/covers/dificultats-especifiques-lectoescriptura.jpg",
+		"embedUrl": "https://www.youtube.com/embed/WxDTGOYDMDo",
+		"uploadDate": "2020-02-17T08:00:00+08:00"
+	},
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	}
+}

@@ -1,0 +1,15 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/regal/alteracions-greus-conducta-entorns-educatius",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/alteracions-greus-conducta-entorns-educatius.jpg",
+	"name": "Alteracions Greus de la Conducta en Entorns Educatius",
+	"description": "Les alteracions greus de la conducta constitueixen un repte global: educatiu, social i sanitari. El nombre creixent d'infants i adolescents amb aquesta problemàtica planteja una sèrie de qüestions sobre la missió educativa d'avui dia i sobre la visió de models vigents o de referents assistencials. En aquest curs serem partícips del patiment dels alumnes que viuen i conviuen amb aquest malestar i començarem a generar les condicions pedagògiques i socials necessàries per acompanyar-los.",
+	"courseCode": "AGC",
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	}
+}

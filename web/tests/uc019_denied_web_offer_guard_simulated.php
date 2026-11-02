@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 if(!class_exists('mysqli')){class mysqli {}}
-require_once dirname(__DIR__).'/inc/Uc019DeniedWebOfferGuard.php';
+require_once dirname(__DIR__).'/app/inc/Uc019DeniedWebOfferGuard.php';
 
 final class DeniedFakeDb extends mysqli {
  public array $queries=[];public array $arguments=[];

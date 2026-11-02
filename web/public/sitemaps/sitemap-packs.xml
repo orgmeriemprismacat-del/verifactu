@@ -1,0 +1,634 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset 
+xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" 
+xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"
+xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
+<url>
+<loc>https://www.prisma.cat/packs/tic-ia-noves-fronteres-educatives</loc>
+<priority>0.7</priority>
+<image:image>
+<image:loc>https://www.prisma.cat/img/portades/tic-ia-noves-fronteres-educatives.jpg</image:loc>
+<image:title>TIC i IA: Noves Fronteres Educatives</image:title>
+</image:image>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/us-aplicacio-tic-educacio-recursos-estrategies-aula.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs Ús i Aplicació de les TIC en l'Educació. Recursos i Estratègies per a l'Aula</video:title>
+<video:description>El &lt;em&gt;pack&lt;/em&gt; TIC i IA: Noves Fronteres Educatives ofereix als docents les eines i els coneixements necessaris per integrar aquestes innovacions en el seu dia a dia.</video:description>
+<video:player_loc>https://www.youtube.com/embed/pfELMYM2PAc</video:player_loc>
+<video:duration>124</video:duration>
+</video:video>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/inteligencia-artificial-aplicacio-aules.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs Introducció a la Intel·ligència Artificial: Com Podem Aplicar-la a l'Aula?</video:title>
+<video:description>El &lt;em&gt;pack&lt;/em&gt; TIC i IA: Noves Fronteres Educatives ofereix als docents les eines i els coneixements necessaris per integrar aquestes innovacions en el seu dia a dia.</video:description>
+<video:player_loc>https://www.youtube.com/embed/SF93pV0vV7U</video:player_loc>
+<video:duration>45</video:duration>
+</video:video>
+</url>
+<url>
+<loc>https://www.prisma.cat/packs/catala-diversitat-linguistica-enfocament-inclusiu</loc>
+<priority>0.7</priority>
+<image:image>
+<image:loc>https://www.prisma.cat/img/portades/catala-diversitat-linguistica-enfocament-inclusiu.jpg</image:loc>
+<image:title>Català i Diversitat Lingüística: un Enfocament Inclusiu</image:title>
+</image:image>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/diversitat-linguistica-aula-adquisicio-catala-castella.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs Diversitat Lingüística a l’Aula i Adquisició del Català i del Castellà</video:title>
+<video:description>En el &lt;em&gt;pack&lt;/em&gt; Català i Diversitat Lingüística: un Enfocament Inclusiu podreu enriquir la vostra pràctica educativa contribuint a un entorn més inclusiu i estimulant, on cada alumne pugui desenvolupar les seves habilitats lingüístiques amb èxit.</video:description>
+<video:player_loc>https://www.youtube.com/embed/Vi9NWkyH2Fg</video:player_loc>
+<video:duration>188</video:duration>
+</video:video>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/catala-aules-educacio-linguistica-docents-alumnes.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs El Català a les Aules: Educació Lingüística per a Docents i Alumnes</video:title>
+<video:description>En el &lt;em&gt;pack&lt;/em&gt; Català i Diversitat Lingüística: un Enfocament Inclusiu podreu enriquir la vostra pràctica educativa contribuint a un entorn més inclusiu i estimulant, on cada alumne pugui desenvolupar les seves habilitats lingüístiques amb èxit.</video:description>
+<video:player_loc>https://www.youtube.com/embed/a2R325SPj9U</video:player_loc>
+<video:duration>148</video:duration>
+</video:video>
+</url>
+<url>
+<loc>https://www.prisma.cat/packs/mestres-novells-integrant-treball-projectes-aula</loc>
+<priority>0.7</priority>
+<image:image>
+<image:loc>https://www.prisma.cat/img/portades/mestres-novells-integrant-treball-projectes-aula.jpg</image:loc>
+<image:title>Mestres Novells: Integrant el Treball per Projectes a l'Aula</image:title>
+</image:image>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/treball-projectes-aprendre-manera-global-significativa.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs El Treball per Projectes: Aprendre de Manera Global i Significativa</video:title>
+<video:description>Amb aquest &lt;em&gt;pack&lt;/em&gt;, volem ensenyar com identificar, millorar i crear activitats competencials, aplicant-les al treball per projectes que presentin reptes i situacions reals a l’alumnat. Amb un enfocament pràctic i orientat a l'acció, els cursos proporcionen recursos, eines i exemples perquè els educadors integri aquestes metodologies en la seva pràctica diària.</video:description>
+<video:player_loc>https://www.youtube.com/embed/KBwhwwim2FA</video:player_loc>
+<video:duration>121</video:duration>
+</video:video>
+</url>
+<url>
+<loc>https://www.prisma.cat/packs/novell-essencial-impulsant-catala-aules</loc>
+<priority>0.7</priority>
+<image:image>
+<image:loc>https://www.prisma.cat/img/portades/novell-essencial-impulsant-catala-aules.jpg</image:loc>
+<image:title>Novell Essencial: Impulsant el Català a les Aules</image:title>
+</image:image>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/catala-aules-educacio-linguistica-docents-alumnes.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs El Català a les Aules: Educació Lingüística per a Docents i Alumnes</video:title>
+<video:description>Si comences en el món de l'educació i vols millorar el teu català per oferir un bon model lingüístic als teus alumnes, et proposem un &lt;em&gt;pack&lt;/em&gt; de 70 hores dirigit a docents novells. La clau per a l'excel·lència educativa és una bona preparació i un compromís amb l'aprenentatge continu. Aquest &lt;em&gt;pack&lt;/em&gt; t'ajudarà a afrontar els reptes de l'aula amb confiança i efectivitat.</video:description>
+<video:player_loc>https://www.youtube.com/embed/a2R325SPj9U</video:player_loc>
+<video:duration>148</video:duration>
+</video:video>
+</url>
+<url>
+<loc>https://www.prisma.cat/packs/sinergies-educatives-llenguatges-artistics-neuroeducacio</loc>
+<priority>0.7</priority>
+<image:image>
+<image:loc>https://www.prisma.cat/img/portades/sinergies-educatives-llenguatges-artistics-neuroeducacio.jpg</image:loc>
+<image:title>Sinergies Educatives: Llenguatges Artístics i Neuroeducació</image:title>
+</image:image>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/aplicar-llenguatges-artistics-processos-creatius-educacio.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs Aplicar els Llenguatges Artístics i Processos Creatius en l'Educació</video:title>
+<video:description>En un món en constant canvi, l'educació ha de reinventar-se per adaptar-se a les necessitats de cada alumne. Aquest &lt;em&gt;pack&lt;/em&gt; de cursos ofereix dues perspectives clau: la integració dels llenguatges artístics i els processos creatius, i l'aplicació de la neuroeducació. Ambdues són essencials per a professionals que busquen innovar i crear entorns d'aprenentatge inclusius i estimulants.</video:description>
+<video:player_loc>https://www.youtube.com/embed/WYBqULRoQ8M</video:player_loc>
+<video:duration>240</video:duration>
+</video:video>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/neuroeducacio-aprendre-ensenyar-cervell.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs La Neuroeducació: Aprendre i Ensenyar des del Cervell</video:title>
+<video:description>En un món en constant canvi, l'educació ha de reinventar-se per adaptar-se a les necessitats de cada alumne. Aquest &lt;em&gt;pack&lt;/em&gt; de cursos ofereix dues perspectives clau: la integració dels llenguatges artístics i els processos creatius, i l'aplicació de la neuroeducació. Ambdues són essencials per a professionals que busquen innovar i crear entorns d'aprenentatge inclusius i estimulants.</video:description>
+<video:player_loc>https://www.youtube.com/embed/wzvGX77Mj2w</video:player_loc>
+<video:duration>222</video:duration>
+</video:video>
+</url>
+<url>
+<loc>https://www.prisma.cat/packs/activitats-competencials-treball-projectes-estrategies-educacio-integral</loc>
+<priority>0.7</priority>
+<image:image>
+<image:loc>https://www.prisma.cat/img/portades/activitats-competencials-treball-projectes-estrategies-educacio-integral.jpg</image:loc>
+<image:title>Activitats Competencials i Treball per Projectes: Estratègies per a una Educació Integral</image:title>
+</image:image>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/activitats-competencials-fonamentacio-analisi-disseny.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs Activitats Competencials: Fonamentació, Anàlisi i Disseny</video:title>
+<video:description>Amb aquest &lt;em&gt;pack&lt;/em&gt;, volem ensenyar com identificar, millorar i crear activitats competencials, aplicant-les al treball per projectes que presentin reptes i situacions reals a l’alumnat. Amb un enfocament pràctic i orientat a l'acció, els cursos proporcionen recursos, eines i exemples perquè els educadors integri aquestes metodologies en la seva pràctica diària.</video:description>
+<video:player_loc>https://www.youtube.com/embed/n_jGMfOi_Tw</video:player_loc>
+<video:duration>50</video:duration>
+</video:video>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/treball-projectes-aprendre-manera-global-significativa.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs El Treball per Projectes: Aprendre de Manera Global i Significativa</video:title>
+<video:description>Amb aquest &lt;em&gt;pack&lt;/em&gt;, volem ensenyar com identificar, millorar i crear activitats competencials, aplicant-les al treball per projectes que presentin reptes i situacions reals a l’alumnat. Amb un enfocament pràctic i orientat a l'acció, els cursos proporcionen recursos, eines i exemples perquè els educadors integri aquestes metodologies en la seva pràctica diària.</video:description>
+<video:player_loc>https://www.youtube.com/embed/KBwhwwim2FA</video:player_loc>
+<video:duration>121</video:duration>
+</video:video>
+</url>
+<url>
+<loc>https://www.prisma.cat/packs/tecniques-projectives-interpretacio-dibuix-infantil</loc>
+<priority>0.7</priority>
+<image:image>
+<image:loc>https://www.prisma.cat/img/portades/tecniques-projectives-interpretacio-dibuix-infantil.jpg</image:loc>
+<image:title>Tècniques Projectives: Interpretació del Dibuix Infantil</image:title>
+</image:image>
+</url>
+<url>
+<loc>https://www.prisma.cat/packs/educant-diversitat</loc>
+<priority>0.7</priority>
+<image:image>
+<image:loc>https://www.prisma.cat/img/portades/educant-diversitat.jpg</image:loc>
+<image:title>Educant en la Diversitat</image:title>
+</image:image>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/alumnat-altes-capacitats.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs Alumnat amb Altes Capacitats: Resposta Educativa</video:title>
+<video:description>Els educadors es troben amb una gran varietat de situacions i necessitats que demanen un enfocament adaptat i comprensiu. Aquest &lt;em&gt;pack&lt;/em&gt; ofereix una oportunitat per explorar dues realitats que sovint coexisteixen en els centres educatius, permetent als professionals millorar les seves estratègies d'ensenyament i adaptació a la diversitat dels alumnes.</video:description>
+<video:player_loc>https://www.youtube.com/embed/x0wqBJG1w9c</video:player_loc>
+<video:duration>209</video:duration>
+</video:video>
+</url>
+<url>
+<loc>https://www.prisma.cat/packs/neuroeducacio-altes-capacitats-estrategies-aprenentatge-efectiu</loc>
+<priority>0.7</priority>
+<image:image>
+<image:loc>https://www.prisma.cat/img/portades/neuroeducacio-altes-capacitats-estrategies-aprenentatge-efectiu.jpg</image:loc>
+<image:title>Neuroeducació i Altes Capacitats: Estratègies per a un Aprenentatge Efectiu</image:title>
+</image:image>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/alumnat-altes-capacitats.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs Alumnat amb Altes Capacitats: Resposta Educativa</video:title>
+<video:description>En un entorn educatiu canviant, comprendre com funciona el cervell i les necessitats dels alumnes és clau per a un ensenyament efectiu. Aquest &lt;em&gt;pack&lt;/em&gt; de cursos ofereix dues formacions que aprofundeixen en la neuroeducació i en l'atenció a alumnes amb altes capacitats, fomentant un sistema educatiu més inclusiu i adaptat a tots.</video:description>
+<video:player_loc>https://www.youtube.com/embed/x0wqBJG1w9c</video:player_loc>
+<video:duration>209</video:duration>
+</video:video>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/neuroeducacio-aprendre-ensenyar-cervell.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs La Neuroeducació: Aprendre i Ensenyar des del Cervell</video:title>
+<video:description>En un entorn educatiu canviant, comprendre com funciona el cervell i les necessitats dels alumnes és clau per a un ensenyament efectiu. Aquest &lt;em&gt;pack&lt;/em&gt; de cursos ofereix dues formacions que aprofundeixen en la neuroeducació i en l'atenció a alumnes amb altes capacitats, fomentant un sistema educatiu més inclusiu i adaptat a tots.</video:description>
+<video:player_loc>https://www.youtube.com/embed/wzvGX77Mj2w</video:player_loc>
+<video:duration>222</video:duration>
+</video:video>
+</url>
+<url>
+<loc>https://www.prisma.cat/packs/gestio-conducta-estrategies-neuroeducatives</loc>
+<priority>0.7</priority>
+<image:image>
+<image:loc>https://www.prisma.cat/img/portades/gestio-conducta-estrategies-neuroeducatives.jpg</image:loc>
+<image:title>Gestió de Conducta i Estratègies Neuroeducatives</image:title>
+</image:image>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/neuroeducacio-aprendre-ensenyar-cervell.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs La Neuroeducació: Aprendre i Ensenyar des del Cervell</video:title>
+<video:description>En l'educació actual, entendre i gestionar les alteracions greus de conducta és essencial per crear un ambient d'aprenentatge inclusiu i efectiu. Alhora, la neuroeducació aporta una nova perspectiva que uneix coneixements sobre el cervell amb metodologies d'ensenyament. Aquest &lt;em&gt;pack&lt;/em&gt;  combina ambdues dimensions, proporcionant als educadors les eines i estratègies per atendre la diversitat dels alumnes.</video:description>
+<video:player_loc>https://www.youtube.com/embed/wzvGX77Mj2w</video:player_loc>
+<video:duration>222</video:duration>
+</video:video>
+</url>
+<url>
+<loc>https://www.prisma.cat/packs/gestio-emocional-aula-estrategies-docents-moments-conflicte</loc>
+<priority>0.7</priority>
+<image:image>
+<image:loc>https://www.prisma.cat/img/portades/gestio-emocional-aula-estrategies-docents-moments-conflicte.jpg</image:loc>
+<image:title>Gestió Emocional a l'Aula: Estratègies per a Docents en Moments de Conflicte</image:title>
+</image:image>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/conflicte-emocions-manual-instruccions-docent.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs Conflicte i Emocions. Manual d’Instruccions per al Docent</video:title>
+<video:description>Els conflictes i les emocions són part del dia a dia escolar, tant per a alumnes com per a docents. Comprendre i gestionar aquests factors és clau per crear un clima d'aprenentatge positiu i efectiu. Aquest &lt;em&gt;pack&lt;/em&gt; ofereix una visió integral sobre com tractar les emocions i els conflictes a l'aula, proporcionant eines pràctiques i teòriques per a professionals de l'educació.</video:description>
+<video:player_loc>https://www.youtube.com/embed/rPJVmaxa8Uw</video:player_loc>
+<video:duration>149</video:duration>
+</video:video>
+</url>
+<url>
+<loc>https://www.prisma.cat/packs/gestionant-conflictes-quotidians-alteracions-conducta</loc>
+<priority>0.7</priority>
+<image:image>
+<image:loc>https://www.prisma.cat/img/portades/gestinant-conflictes-quotidians-alteracions-conducta.jpg</image:loc>
+<image:title>Gestionant Conflictes Quotidians i Alteracions de la Conducta</image:title>
+</image:image>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/conflicte-emocions-manual-instruccions-docent.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs Conflicte i Emocions. Manual d’Instruccions per al Docent</video:title>
+<video:description>En l'àmbit educatiu, gestionar emocions i conflictes és clau per al benestar i aprenentatge dels alumnes, tant en situacions quotidianes com en problemes de conducta més greus. Aquest &lt;em&gt;pack&lt;/em&gt; ofereix als educadors eines i estratègies per afrontar aquestes situacions de manera efectiva. Les formacions es complementen, proporcionant una visió integral sobre la conducta i les emocions, i dotant els educadors de les competències necessàries per fer front als reptes diaris a l'aula.</video:description>
+<video:player_loc>https://www.youtube.com/embed/rPJVmaxa8Uw</video:player_loc>
+<video:duration>149</video:duration>
+</video:video>
+</url>
+<url>
+<loc>https://www.prisma.cat/packs/tutoria-situacions-aprenentatge-acompanyament-educatiu</loc>
+<priority>0.7</priority>
+<image:image>
+<image:loc>https://www.prisma.cat/img/portades/tutoria-situacions-aprenentatge-acompanyament-educatiu.jpg</image:loc>
+<image:title>Tutoria i Situacions d’Aprenentatge. Acompanyament Educatiu</image:title>
+</image:image>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/tutoria-eficac-tecniques-recursos-practics.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs Tutoria Eficaç: tècniques i recursos pràctics</video:title>
+<video:description>L'educació va més enllà de transmetre coneixements; implica construir relacions significatives entre mestres, alumnes i famílies. Aquest &lt;em&gt;pack&lt;/em&gt; està dissenyat per ajudar els educadors a millorar les seves habilitats clau, ressaltant la importància de la tutoria i la creació de situacions d'aprenentatge efectives en la seva pràctica diària.</video:description>
+<video:player_loc>https://www.youtube.com/embed/5HRtjFseWjA</video:player_loc>
+<video:duration>220</video:duration>
+</video:video>
+</url>
+<url>
+<loc>https://www.prisma.cat/packs/tutoria-problemes-greus-conducta</loc>
+<priority>0.7</priority>
+<image:image>
+<image:loc>https://www.prisma.cat/img/portades/tutoria-problemes-greus-conducta.jpg</image:loc>
+<image:title>Tutoria i Problemes Greus de Conducta</image:title>
+</image:image>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/tutoria-eficac-tecniques-recursos-practics.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs Tutoria Eficaç: tècniques i recursos pràctics</video:title>
+<video:description>En l'educació, és crucial saber gestionar les necessitats dels alumnes per establir un ambient d'aprenentatge positiu i inclusiu. Aquest &lt;em&gt;pack&lt;/em&gt; ofereix als tutors les eines i coneixements imprescindibles per afrontar els diversos reptes que poden aparèixer a l'aula, ajudant-los a millorar la seva pràctica educativa diària i a donar suport als seus alumnes.</video:description>
+<video:player_loc>https://www.youtube.com/embed/5HRtjFseWjA</video:player_loc>
+<video:duration>220</video:duration>
+</video:video>
+</url>
+<url>
+<loc>https://www.prisma.cat/packs/microhabilitats-comunicatives-situacions-aprenentatge</loc>
+<priority>0.7</priority>
+<image:image>
+<image:loc>https://www.prisma.cat/img/portades/microhabilitats-comunicatives-situacions-aprenentatge.jpg</image:loc>
+<image:title>Microhabilitats Comunicatives i Situacions d’Aprenentatge</image:title>
+</image:image>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/microhabilitats-comunicatives-exit-escolar.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs Microhabilitats Comunicatives per a l'Èxit Escolar</video:title>
+<video:description>En un entorn educatiu cada vegada més dinàmic i divers, les competències comunicatives són essencials per al desenvolupament integral dels alumnes. Aquest &lt;em&gt;pack&lt;/em&gt; està dissenyat per oferir als educadors les eines necessàries per crear situacions d'aprenentatge i fomentar la participació activa dels seus alumnes, tenint en compte les diverses microhabilitats implicades en els processos comunicatius bàsics: parlar, escoltar, llegir i escriure.</video:description>
+<video:player_loc>https://www.youtube.com/embed/YDEsD950hD0</video:player_loc>
+<video:duration>169</video:duration>
+</video:video>
+</url>
+<url>
+<loc>https://www.prisma.cat/packs/activitats-competencials-microhabilitats-comunicatives</loc>
+<priority>0.7</priority>
+<image:image>
+<image:loc>https://www.prisma.cat/img/portades/activitats-competencials-microhabilitats-comunicatives.jpg</image:loc>
+<image:title>Activitats Competencials i Microhabilitats Comunicatives</image:title>
+</image:image>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/activitats-competencials-fonamentacio-analisi-disseny.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs Activitats Competencials: Fonamentació, Anàlisi i Disseny</video:title>
+<video:description>La comunicació efectiva és fonamental per aconseguir l'èxit tant escolar com personal dels alumnes. Aquest &lt;em&gt;pack&lt;/em&gt; proporciona als docents les eines indispensables per desenvolupar les competències comunicatives dels seus alumnes i per crear activitats d'aprenentatge competencials adaptades a les seves necessitats.</video:description>
+<video:player_loc>https://www.youtube.com/embed/n_jGMfOi_Tw</video:player_loc>
+<video:duration>50</video:duration>
+</video:video>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/microhabilitats-comunicatives-exit-escolar.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs Microhabilitats Comunicatives per a l'Èxit Escolar</video:title>
+<video:description>La comunicació efectiva és fonamental per aconseguir l'èxit tant escolar com personal dels alumnes. Aquest &lt;em&gt;pack&lt;/em&gt; proporciona als docents les eines indispensables per desenvolupar les competències comunicatives dels seus alumnes i per crear activitats d'aprenentatge competencials adaptades a les seves necessitats.</video:description>
+<video:player_loc>https://www.youtube.com/embed/YDEsD950hD0</video:player_loc>
+<video:duration>169</video:duration>
+</video:video>
+</url>
+<url>
+<loc>https://www.prisma.cat/packs/eines-essencials-catala-aules-salut-veu</loc>
+<priority>0.7</priority>
+<image:image>
+<image:loc>https://www.prisma.cat/img/portades/eines-essencials-catala-aules-salut-veu.jpg</image:loc>
+<image:title>Eines Essencials: El Català a les Aules i la Salut de la Veu</image:title>
+</image:image>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/catala-aules-educacio-linguistica-docents-alumnes.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs El Català a les Aules: Educació Lingüística per a Docents i Alumnes</video:title>
+<video:description>Els centres educatius són clau per a l'aprenentatge del català, treballant-se implícitament en totes les assignatures. Alhora, entre el 40 i el 50 % dels docents presenta problemes vocals, que poden ser causats per diversos factors, no només estructurals. Aquest &lt;em&gt;pack&lt;/em&gt; ofereix eines essencials per a la tasca diària dels docents, ajudant-los en la seva pràctica educativa.</video:description>
+<video:player_loc>https://www.youtube.com/embed/a2R325SPj9U</video:player_loc>
+<video:duration>148</video:duration>
+</video:video>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/veu-nostre-instrument.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs La Veu: el Nostre Instrument</video:title>
+<video:description>Els centres educatius són clau per a l'aprenentatge del català, treballant-se implícitament en totes les assignatures. Alhora, entre el 40 i el 50 % dels docents presenta problemes vocals, que poden ser causats per diversos factors, no només estructurals. Aquest &lt;em&gt;pack&lt;/em&gt; ofereix eines essencials per a la tasca diària dels docents, ajudant-los en la seva pràctica educativa.</video:description>
+<video:player_loc>https://www.youtube.com/embed/rN3UwtfM2f8</video:player_loc>
+<video:duration>58</video:duration>
+</video:video>
+</url>
+<url>
+<loc>https://www.prisma.cat/packs/eines-essencials-tutoria-cura-veu</loc>
+<priority>0.7</priority>
+<image:image>
+<image:loc>https://www.prisma.cat/img/portades/eines-essencials-tutoria-cura-veu.jpg</image:loc>
+<image:title>Eines Essencials: Tutoria i Cura de la Veu</image:title>
+</image:image>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/veu-nostre-instrument.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs La Veu: el Nostre Instrument</video:title>
+<video:description>La gestió de les necessitats dels alumnes és clau per crear un ambient d'aprenentatge positiu. Aquest &lt;em&gt;pack&lt;/em&gt; ofereix a tutors i a tutores les eines per afrontar reptes a l'aula, mentre cuiden la seva veu per prevenir trastorns com la disfonia, que pot afectar la qualitat de vida i la comunicació.</video:description>
+<video:player_loc>https://www.youtube.com/embed/rN3UwtfM2f8</video:player_loc>
+<video:duration>58</video:duration>
+</video:video>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/tutoria-eficac-tecniques-recursos-practics.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs Tutoria Eficaç: tècniques i recursos pràctics</video:title>
+<video:description>La gestió de les necessitats dels alumnes és clau per crear un ambient d'aprenentatge positiu. Aquest &lt;em&gt;pack&lt;/em&gt; ofereix a tutors i a tutores les eines per afrontar reptes a l'aula, mentre cuiden la seva veu per prevenir trastorns com la disfonia, que pot afectar la qualitat de vida i la comunicació.</video:description>
+<video:player_loc>https://www.youtube.com/embed/5HRtjFseWjA</video:player_loc>
+<video:duration>220</video:duration>
+</video:video>
+</url>
+<url>
+<loc>https://www.prisma.cat/packs/dificultats-lectoescriptura-comprensio-enfocament-practic</loc>
+<priority>0.7</priority>
+<image:image>
+<image:loc>https://www.prisma.cat/img/portades/dificultats-lectoescriptura-comprensio-enfocament-practic.jpg</image:loc>
+<image:title>Dificultats en Lectoescriptura i Comprensió: un Enfocament Pràctic</image:title>
+</image:image>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/dificultats-especifiques-lectoescriptura.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs Dificultats Específiques de la Lectoescriptura</video:title>
+<video:description>En un món on la lectura i l'escriptura són cada cop més importants, és vital que tots els estudiants desenvolupin les habilitats necessàries per aprendre. Aquests cursos ofereixen a mestres i educadors estratègies per identificar i afrontar les dificultats que poden presentar els alumnes. Explorarem causes i tècniques pràctiques, a més d'un mòdul final amb recursos per millorar la lectoescriptura i la comprensió lectora.</video:description>
+<video:player_loc>https://www.youtube.com/embed/WxDTGOYDMDo</video:player_loc>
+<video:duration>186</video:duration>
+</video:video>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/dificultats-comprensio-lectora-expressio-escrita.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs Dificultats en la Comprensió Lectora i en l'Expressió Escrita</video:title>
+<video:description>En un món on la lectura i l'escriptura són cada cop més importants, és vital que tots els estudiants desenvolupin les habilitats necessàries per aprendre. Aquests cursos ofereixen a mestres i educadors estratègies per identificar i afrontar les dificultats que poden presentar els alumnes. Explorarem causes i tècniques pràctiques, a més d'un mòdul final amb recursos per millorar la lectoescriptura i la comprensió lectora.</video:description>
+<video:player_loc>https://www.youtube.com/embed/fOE8OJnozC0</video:player_loc>
+<video:duration>203</video:duration>
+</video:video>
+</url>
+<url>
+<loc>https://www.prisma.cat/packs/acompanyament-dol-eines-aula-recursos-personals</loc>
+<priority>0.7</priority>
+<image:image>
+<image:loc>https://www.prisma.cat/img/portades/acompanyament-dol-eines-aula-recursos-personals.jpg</image:loc>
+<image:title>Acompanyament al Dol: Eines d’Aula i Recursos Personals</image:title>
+</image:image>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/acompanyar-infants-adolescents-perdues-dol.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs Acompanyar Infants i Adolescents en les Pèrdues i el Dol</video:title>
+<video:description>En el context educatiu, és fonamental acollir i acompanyar els processos vitals. Aquest &lt;em&gt;pack&lt;/em&gt; se centra a oferir perspectives, eines i recursos per afrontar moments de pèrdua i dol. És essencial que els referents educatius reconeguin les situacions doloroses i les pèrdues quotidianes de la comunitat per aconseguir una educació integral.</video:description>
+<video:player_loc>https://www.youtube.com/embed/tY35wZyBi6g</video:player_loc>
+<video:duration>131</video:duration>
+</video:video>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/gestio-emocional-moments-perdua-dol.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs Gestió Emocional en Moments de Pèrdua i Dol</video:title>
+<video:description>En el context educatiu, és fonamental acollir i acompanyar els processos vitals. Aquest &lt;em&gt;pack&lt;/em&gt; se centra a oferir perspectives, eines i recursos per afrontar moments de pèrdua i dol. És essencial que els referents educatius reconeguin les situacions doloroses i les pèrdues quotidianes de la comunitat per aconseguir una educació integral.</video:description>
+<video:player_loc>https://www.youtube.com/embed/kKeuK5OXRJc</video:player_loc>
+<video:duration>72</video:duration>
+</video:video>
+</url>
+<url>
+<loc>https://www.prisma.cat/packs/comunicacio-no-verbal-tutoria</loc>
+<priority>0.7</priority>
+<image:image>
+<image:loc>https://www.prisma.cat/img/portades/comunicacio-no-verbal-tutoria.jpg</image:loc>
+<image:title>Comunicació No Verbal i Tutoria</image:title>
+</image:image>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/comunicacio-no-verbal-analisi-estrategies.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs Quan el Cos Parla. Anàlisi i Estratègies de Comunicació No Verbal</video:title>
+<video:description>La tasca tutorial requereix una bona comunicació amb alumnes, famílies i companys per fomentar el respecte i la complicitat. És important saber analitzar la comunicació no verbal (expressions, gestos, postura, etc.) per millorar la relació. Aquest pack ofereix eines pràctiques per ajudar els tutors a fer la seva tasca amb més confiança.</video:description>
+<video:player_loc>https://www.youtube.com/embed/aRr8_ORJYgc</video:player_loc>
+<video:duration>180</video:duration>
+</video:video>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/tutoria-eficac-tecniques-recursos-practics.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs Tutoria Eficaç: tècniques i recursos pràctics</video:title>
+<video:description>La tasca tutorial requereix una bona comunicació amb alumnes, famílies i companys per fomentar el respecte i la complicitat. És important saber analitzar la comunicació no verbal (expressions, gestos, postura, etc.) per millorar la relació. Aquest pack ofereix eines pràctiques per ajudar els tutors a fer la seva tasca amb més confiança.</video:description>
+<video:player_loc>https://www.youtube.com/embed/5HRtjFseWjA</video:player_loc>
+<video:duration>220</video:duration>
+</video:video>
+</url>
+<url>
+<loc>https://www.prisma.cat/packs/mestres-novells-entrada-aula-tutoria</loc>
+<priority>0.7</priority>
+<image:image>
+<image:loc>https://www.prisma.cat/img/portades/mestres-novells-entrada-aula-tutoria.jpg</image:loc>
+<image:title>Mestres Novells: l’Entrada a l’Aula i la Tutoria</image:title>
+</image:image>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/tutoria-eficac-tecniques-recursos-practics.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs Tutoria Eficaç: tècniques i recursos pràctics</video:title>
+<video:description>Transforma els teus primers passos com a docent en una experiència d’èxit! Aquest &lt;em&gt;pack&lt;/em&gt; de cursos, dissenyat per a novells i tutors, t’ajudarà a gestionar els reptes inicials amb seguretat. Amb contingut pràctic i orientat al dia a dia de l’aula, milloraràs la relació amb alumnes, companys i famílies.</video:description>
+<video:player_loc>https://www.youtube.com/embed/5HRtjFseWjA</video:player_loc>
+<video:duration>220</video:duration>
+</video:video>
+</url>
+<url>
+<loc>https://www.prisma.cat/packs/crear-recursos-digitals-tic-ia</loc>
+<priority>0.7</priority>
+<image:image>
+<image:loc>https://www.prisma.cat/img/portades/crear-recursos-digitals-tic-ia.jpg</image:loc>
+<image:title>Creació de Recursos Digitals amb TIC i Intel·ligència Artificial</image:title>
+</image:image>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/tic-servei-aprenentatge-eines-estrategies-aula.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs Les TIC al Servei de l'Aprenentatge: Eines i Estratègies per a l'Aula (Nivell A</video:title>
+<video:description>Combina les TIC amb la Intel·ligència Artificial per dissenyar activitats educatives innovadores i materials pedagògics adaptats a l’aula. Aquest pack permet potenciar la competència digital docent, millorar l’aprenentatge dels alumnes, i aplicar la tecnologia amb estratègia i eficàcia.</video:description>
+<video:player_loc>https://www.youtube.com/embed/MOs2ebd543w</video:player_loc>
+<video:duration>131</video:duration>
+</video:video>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/creacio-materials-pedagogics-inteligencia-artificial.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs Creació de Materials Pedagògics amb Intel·ligència Artificial</video:title>
+<video:description>Combina les TIC amb la Intel·ligència Artificial per dissenyar activitats educatives innovadores i materials pedagògics adaptats a l’aula. Aquest pack permet potenciar la competència digital docent, millorar l’aprenentatge dels alumnes, i aplicar la tecnologia amb estratègia i eficàcia.</video:description>
+<video:player_loc>https://www.youtube.com/embed/yksd_fX8paU</video:player_loc>
+<video:duration>95</video:duration>
+</video:video>
+</url>
+<url>
+<loc>https://www.prisma.cat/packs/competencia-digital-ia</loc>
+<priority>0.7</priority>
+<image:image>
+<image:loc>https://www.prisma.cat/img/portades/competencia-digital-ia.jpg</image:loc>
+<image:title>Competència Digital i Intel·ligència Artificial per a Docents</image:title>
+</image:image>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/tic-servei-aprenentatge-eines-estrategies-aula.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs Les TIC al Servei de l'Aprenentatge: Eines i Estratègies per a l'Aula (Nivell A</video:title>
+<video:description>Desenvolupa la teva competència digital docent combinant les TIC i la Intel·ligència Artificial. Aprendràs a integrar eines digitals i recursos innovadors a l’aula, a aplicar la IA amb criteri pedagògic, i a explorar les seves aplicacions pràctiques per potenciar l’aprenentatge dels alumnes.</video:description>
+<video:player_loc>https://www.youtube.com/embed/MOs2ebd543w</video:player_loc>
+<video:duration>131</video:duration>
+</video:video>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/inteligencia-artificial-aplicacio-aules.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs Introducció a la Intel·ligència Artificial: Com Podem Aplicar-la a l'Aula?</video:title>
+<video:description>Desenvolupa la teva competència digital docent combinant les TIC i la Intel·ligència Artificial. Aprendràs a integrar eines digitals i recursos innovadors a l’aula, a aplicar la IA amb criteri pedagògic, i a explorar les seves aplicacions pràctiques per potenciar l’aprenentatge dels alumnes.</video:description>
+<video:player_loc>https://www.youtube.com/embed/SF93pV0vV7U</video:player_loc>
+<video:duration>45</video:duration>
+</video:video>
+</url>
+<url>
+<loc>https://www.prisma.cat/packs/tic-aula-recursos-estrategies</loc>
+<priority>0.7</priority>
+<image:image>
+<image:loc>https://www.prisma.cat/img/portades/tic-aula-recursos-estrategies.jpg</image:loc>
+<image:title>TIC Aplicades a l’Aula: Recursos i Estratègies Innovadors</image:title>
+</image:image>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/tic-servei-aprenentatge-eines-estrategies-aula.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs Les TIC al Servei de l'Aprenentatge: Eines i Estratègies per a l'Aula (Nivell A</video:title>
+<video:description>Aprèn a integrar les TIC en el procés educatiu i a utilitzar recursos digitals per crear activitats interactives i col·laboratives. Aquest pack permet als docents desenvolupar la competència digital, fomentar la participació activa de l’alumnat, i aplicar les tecnologies amb valor pedagògic i eficàcia.</video:description>
+<video:player_loc>https://www.youtube.com/embed/MOs2ebd543w</video:player_loc>
+<video:duration>131</video:duration>
+</video:video>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/us-aplicacio-tic-educacio-recursos-estrategies-aula.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs Ús i Aplicació de les TIC en l'Educació. Recursos i Estratègies per a l'Aula</video:title>
+<video:description>Aprèn a integrar les TIC en el procés educatiu i a utilitzar recursos digitals per crear activitats interactives i col·laboratives. Aquest pack permet als docents desenvolupar la competència digital, fomentar la participació activa de l’alumnat, i aplicar les tecnologies amb valor pedagògic i eficàcia.</video:description>
+<video:player_loc>https://www.youtube.com/embed/pfELMYM2PAc</video:player_loc>
+<video:duration>124</video:duration>
+</video:video>
+</url>
+<url>
+<loc>https://www.prisma.cat/packs/ia-aprenentatge-innovacio-servei-docent</loc>
+<priority>0.7</priority>
+<image:image>
+<image:loc>https://www.prisma.cat/img/portades/ia-aprenentatge-innovacio-servei-docent.jpg</image:loc>
+<image:title>Aprenentatge i Innovació: IA al Servei del Docent</image:title>
+</image:image>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/inteligencia-artificial-aplicacio-aules.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs Introducció a la Intel·ligència Artificial: Com Podem Aplicar-la a l'Aula?</video:title>
+<video:description>Descobreix com la Intel·ligència Artificial pot transformar la teva aula i com crear materials pedagògics personalitzats adaptats a cada situació i alumne. Aquest pack combina teoria i pràctica per optimitzar processos, fomentar la creativitat, i aplicar la IA amb criteri pedagògic i ètic.</video:description>
+<video:player_loc>https://www.youtube.com/embed/SF93pV0vV7U</video:player_loc>
+<video:duration>45</video:duration>
+</video:video>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/creacio-materials-pedagogics-inteligencia-artificial.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs Creació de Materials Pedagògics amb Intel·ligència Artificial</video:title>
+<video:description>Descobreix com la Intel·ligència Artificial pot transformar la teva aula i com crear materials pedagògics personalitzats adaptats a cada situació i alumne. Aquest pack combina teoria i pràctica per optimitzar processos, fomentar la creativitat, i aplicar la IA amb criteri pedagògic i ètic.</video:description>
+<video:player_loc>https://www.youtube.com/embed/yksd_fX8paU</video:player_loc>
+<video:duration>95</video:duration>
+</video:video>
+</url>
+<url>
+<loc>https://www.prisma.cat/packs/veu-llibres-gust-lectura</loc>
+<priority>0.7</priority>
+<image:image>
+<image:loc>https://www.prisma.cat/img/portades/veu-llibres-gust-lectura.jpg</image:loc>
+<image:title>Veu i Encanteris Literaris: Fes que els Llibres Parlin als Alumnes</image:title>
+</image:image>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/veu-nostre-instrument.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs La Veu: el Nostre Instrument</video:title>
+<video:description>Descobreix com la veu i la literatura poden convertir-se en eines màgiques per despertar el gust per la lectura. Aquest pack combina tècniques d’expressió vocal amb estratègies literàries per inspirar, motivar i fomentar la participació activa dels alumnes a l’aula.</video:description>
+<video:player_loc>https://www.youtube.com/embed/rN3UwtfM2f8</video:player_loc>
+<video:duration>58</video:duration>
+</video:video>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/encanteris-literaris-despertar-gust-lectura.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs Encanteris Literaris per Despertar el Gust per la Lectura</video:title>
+<video:description>Descobreix com la veu i la literatura poden convertir-se en eines màgiques per despertar el gust per la lectura. Aquest pack combina tècniques d’expressió vocal amb estratègies literàries per inspirar, motivar i fomentar la participació activa dels alumnes a l’aula.</video:description>
+<video:player_loc>https://www.youtube.com/embed/rwOShHBT2yw</video:player_loc>
+<video:duration>166</video:duration>
+</video:video>
+</url>
+<url>
+<loc>https://www.prisma.cat/packs/comprensio-lectora-gust-lectura</loc>
+<priority>0.7</priority>
+<image:image>
+<image:loc>https://www.prisma.cat/img/portades/comprensio-lectora-gust-lectura.jpg</image:loc>
+<image:title>Millora la Comprensió Lectora i Desperta el Gust per la Lectura</image:title>
+</image:image>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/encanteris-literaris-despertar-gust-lectura.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs Encanteris Literaris per Despertar el Gust per la Lectura</video:title>
+<video:description>Millora la comprensió lectora i desperta el gust per la lectura a través d’estratègies pedagògiques i recursos inspiradors. Aquest pack ofereix eines per identificar dificultats, dissenyar activitats motivadores i fomentar experiències lectores significatives que impliquin activament els alumnes.</video:description>
+<video:player_loc>https://www.youtube.com/embed/rwOShHBT2yw</video:player_loc>
+<video:duration>166</video:duration>
+</video:video>
+</url>
+<url>
+<loc>https://www.prisma.cat/packs/tutoria-catala-aprenentatge-aula</loc>
+<priority>0.7</priority>
+<image:image>
+<image:loc>https://www.prisma.cat/img/portades/tutoria-catala-aprenentatge-aula.jpg</image:loc>
+<image:title>Tutoria i Català: Eines per Aules Eficaces</image:title>
+</image:image>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/catala-aules-educacio-linguistica-docents-alumnes.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs El Català a les Aules: Educació Lingüística per a Docents i Alumnes</video:title>
+<video:description>Descobreix com la tutoria eficaç i el domini del català a les aules poden transformar la pràctica docent. Hi aprendràs a gestionar el grup classe, a potenciar la comunicació amb famílies i companys, i a aplicar estratègies per millorar la competència lingüística dels alumnes, de manera que crearàs una experiència educativa més rica i positiva.</video:description>
+<video:player_loc>https://www.youtube.com/embed/a2R325SPj9U</video:player_loc>
+<video:duration>148</video:duration>
+</video:video>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/tutoria-eficac-tecniques-recursos-practics.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs Tutoria Eficaç: tècniques i recursos pràctics</video:title>
+<video:description>Descobreix com la tutoria eficaç i el domini del català a les aules poden transformar la pràctica docent. Hi aprendràs a gestionar el grup classe, a potenciar la comunicació amb famílies i companys, i a aplicar estratègies per millorar la competència lingüística dels alumnes, de manera que crearàs una experiència educativa més rica i positiva.</video:description>
+<video:player_loc>https://www.youtube.com/embed/5HRtjFseWjA</video:player_loc>
+<video:duration>220</video:duration>
+</video:video>
+</url>
+<url>
+<loc>https://www.prisma.cat/packs/gust-lectura-album-ilustrat-educacio-literaria</loc>
+<priority>0.7</priority>
+<image:image>
+<image:loc>https://www.prisma.cat/img/portades/gust-lectura-album-ilustrat-educacio-literaria.jpg</image:loc>
+<image:title>Del Gust per la Lectura a l’Àlbum Il·lustrat</image:title>
+</image:image>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/encanteris-literaris-despertar-gust-lectura.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs Encanteris Literaris per Despertar el Gust per la Lectura</video:title>
+<video:description>Itinerari de mediació lectora que combina el desenvolupament del gust per la lectura amb el treball de l’àlbum il·lustrat com a eina d’educació literària. Ofereix estratègies pràctiques per crear cultura lectora, seleccionar llibres amb criteri i dinamitzar la lectura a l’aula i a la biblioteca escolar.</video:description>
+<video:player_loc>https://www.youtube.com/embed/rwOShHBT2yw</video:player_loc>
+<video:duration>166</video:duration>
+</video:video>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/album-ilustrat-secrets-educacio-literaria.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs L'Àlbum Il·lustrat i els Secrets de l'Educació Literària</video:title>
+<video:description>Itinerari de mediació lectora que combina el desenvolupament del gust per la lectura amb el treball de l’àlbum il·lustrat com a eina d’educació literària. Ofereix estratègies pràctiques per crear cultura lectora, seleccionar llibres amb criteri i dinamitzar la lectura a l’aula i a la biblioteca escolar.</video:description>
+<video:player_loc>https://www.youtube.com/embed/8HNThuhEZrw</video:player_loc>
+<video:duration>127</video:duration>
+</video:video>
+</url>
+<url>
+<loc>https://www.prisma.cat/packs/bullying-alteracions-conducta</loc>
+<priority>0.7</priority>
+<image:image>
+<image:loc>https://www.prisma.cat/img/portades/bullying-alteracions-conducta.jpg</image:loc>
+<image:title>Educació Segura: Bullying i Alteracions Greus de la Conducta</image:title>
+</image:image>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/estrategies-prevenir-afrontar-bullying-escoles-segures.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs Escoles Segures: Estratègies per Prevenir i Afrontar el Bullying </video:title>
+<video:description>Aquest &lt;em&gt;pack&lt;/em&gt; combina dos cursos per oferir eines concretes en la prevenció del &lt;em&gt;bullying&lt;/em&gt; i la gestió d’alteracions greus de conducta a l’aula. Amb estratègies pràctiques i contrastades, aprendràs a intervenir en situacions d’assetjament, a millorar la convivència, i a crear entorns escolars segurs i respectuosos.</video:description>
+<video:player_loc>https://www.youtube.com/embed/XCt29q9Ofrw</video:player_loc>
+<video:duration>106</video:duration>
+</video:video>
+</url>
+<url>
+<loc>https://www.prisma.cat/packs/convivencia-escolar-bullying-conflictes-benestar-emocional</loc>
+<priority>0.7</priority>
+<image:image>
+<image:loc>https://www.prisma.cat/img/portades/convivencia-escolar-bullying-conflictes-benestar-emocional.jpg</image:loc>
+<image:title>Convivència Escolar: Bullying, Conflictes i Benestar Emocional</image:title>
+</image:image>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/estrategies-prevenir-afrontar-bullying-escoles-segures.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs Escoles Segures: Estratègies per Prevenir i Afrontar el Bullying </video:title>
+<video:description>Aquest &lt;em&gt;pack&lt;/em&gt; de dos cursos combina la prevenció del &lt;em&gt;bullying&lt;/em&gt; amb la gestió emocional dels conflictes. Aprèn a detectar situacions de maltractament, a aplicar estratègies efectives i a desenvolupar habilitats per regular emocions com la ràbia i la frustració per tal de crear aules més segures, pacífiques i respectuoses.</video:description>
+<video:player_loc>https://www.youtube.com/embed/XCt29q9Ofrw</video:player_loc>
+<video:duration>106</video:duration>
+</video:video>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/conflicte-emocions-manual-instruccions-docent.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs Conflicte i Emocions. Manual d’Instruccions per al Docent</video:title>
+<video:description>Aquest &lt;em&gt;pack&lt;/em&gt; de dos cursos combina la prevenció del &lt;em&gt;bullying&lt;/em&gt; amb la gestió emocional dels conflictes. Aprèn a detectar situacions de maltractament, a aplicar estratègies efectives i a desenvolupar habilitats per regular emocions com la ràbia i la frustració per tal de crear aules més segures, pacífiques i respectuoses.</video:description>
+<video:player_loc>https://www.youtube.com/embed/rPJVmaxa8Uw</video:player_loc>
+<video:duration>149</video:duration>
+</video:video>
+</url>
+<url>
+<loc>https://www.prisma.cat/packs/tutoria-microhabilitats-comunicatives</loc>
+<priority>0.7</priority>
+<image:image>
+<image:loc>https://www.prisma.cat/img/portades/tutoria-microhabilitats-comunicatives.jpg</image:loc>
+<image:title>Potencia la Tutoria i les Microhabilitats Comunicatives a l’Aula</image:title>
+</image:image>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/microhabilitats-comunicatives-exit-escolar.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs Microhabilitats Comunicatives per a l'Èxit Escolar</video:title>
+<video:description>Millora la &lt;strong&gt;tutoria&lt;/strong&gt;, la &lt;strong&gt;comunicació amb les famílies&lt;/strong&gt; i les &lt;strong&gt;microhabilitats comunicatives&lt;/strong&gt; dels alumnes. Aquest &lt;em&gt;pack&lt;/em&gt; combina &lt;strong&gt;estratègies pràctiques&lt;/strong&gt; per al control del grup, la gestió de conflictes i la dinamització de l'aprenentatge, dotant els docents d'eines per potenciar l'&lt;strong&gt;èxit escolar&lt;/strong&gt; i el &lt;strong&gt;clima positiu a l'aula&lt;/strong&gt;.</video:description>
+<video:player_loc>https://www.youtube.com/embed/YDEsD950hD0</video:player_loc>
+<video:duration>169</video:duration>
+</video:video>
+<video:video>
+<video:thumbnail_loc>https://www.prisma.cat/img/covers/tutoria-eficac-tecniques-recursos-practics.jpg</video:thumbnail_loc>
+<video:title>Presentació del curs Tutoria Eficaç: tècniques i recursos pràctics</video:title>
+<video:description>Millora la &lt;strong&gt;tutoria&lt;/strong&gt;, la &lt;strong&gt;comunicació amb les famílies&lt;/strong&gt; i les &lt;strong&gt;microhabilitats comunicatives&lt;/strong&gt; dels alumnes. Aquest &lt;em&gt;pack&lt;/em&gt; combina &lt;strong&gt;estratègies pràctiques&lt;/strong&gt; per al control del grup, la gestió de conflictes i la dinamització de l'aprenentatge, dotant els docents d'eines per potenciar l'&lt;strong&gt;èxit escolar&lt;/strong&gt; i el &lt;strong&gt;clima positiu a l'aula&lt;/strong&gt;.</video:description>
+<video:player_loc>https://www.youtube.com/embed/5HRtjFseWjA</video:player_loc>
+<video:duration>220</video:duration>
+</video:video>
+</url>
+</urlset>

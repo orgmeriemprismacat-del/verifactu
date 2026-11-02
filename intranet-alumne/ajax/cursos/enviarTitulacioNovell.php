@@ -13,6 +13,42 @@ if (getenv('UC111_PORTAL_EVIDENCE_ENABLED') !== '1') {
     http_response_code(503); echo '{"ok":false}'; return;
 }
 try {
+    $configured=getenv('PRISMA_COURSE_ACCESS_CODE_ROOT');
+    $codeRoot=is_string($configured)?realpath($configured):false;
+    $portalRoot=realpath(dirname(__DIR__,2));
+    $documentRootRaw=$_SERVER['DOCUMENT_ROOT']??'';
+    $documentRoot=is_string($documentRootRaw)&&$documentRootRaw!=='' ? realpath($documentRootRaw) : null;
+    if ($codeRoot===false || !str_starts_with($codeRoot,'/') || $portalRoot===false
+        || $documentRoot===false
+        || $codeRoot===$portalRoot || str_starts_with($codeRoot,$portalRoot.'/')) {
+        throw new RuntimeException('UC111_EVIDENCE_UNAVAILABLE',503);
+    }
+    $privateRoot=realpath(is_file($codeRoot.'/app/PrismaWebLayout.php') ? $codeRoot.'/app' : $codeRoot);
+    $layout=$privateRoot===false ? false : realpath($privateRoot.'/PrismaWebLayout.php');
+    if ($privateRoot===false || $layout===false || !is_file($layout) || !is_readable($layout)
+        || !str_starts_with($layout,$privateRoot.'/')
+        || $privateRoot===$portalRoot || str_starts_with($privateRoot,$portalRoot.'/')
+        || str_starts_with($layout,$portalRoot.'/')
+        || (is_string($documentRoot) && ($privateRoot===$documentRoot
+            || str_starts_with($privateRoot,$documentRoot.'/')))) {
+        throw new RuntimeException('UC111_EVIDENCE_UNAVAILABLE',503);
+    }
+    require_once $layout;
+    $paths=[];
+    foreach (['inc/Uc106VerifiedCampusAccess.php','inc/ExistingCoursePaymentAccess.php',
+              'inc/Uc111PortalEvidencePrivateClient.php','inc/Uc111PortalEvidenceSignedProtocol.php',
+              'inc/WebDatabaseConfig.php','inc/PrismaPayUrls.php','CourseCheckoutToken.php'] as $file) {
+        $target=realpath(PrismaWebLayout::path($file));
+        if ($target===false || !is_file($target) || !is_readable($target)
+            || !str_starts_with($target,$privateRoot.'/')
+            || str_starts_with($target,$portalRoot.'/')) {
+            throw new RuntimeException('UC111_EVIDENCE_UNAVAILABLE',503);
+        }
+        $paths[$file]=$target;
+    }
+    // CampusPaymentSession validates the environment through this class before
+    // it opens Moodle. It must be available in a fresh PHP request as well.
+    require_once $paths['inc/PrismaPayUrls.php'];
     require_once dirname(__DIR__,2) . '/inc/CampusPaymentSession.php';
     $principal=CampusPaymentSession::principal();
     if (($fetchSite=$_SERVER['HTTP_SEC_FETCH_SITE']??null)!==null && $fetchSite!=='same-origin') {
@@ -30,20 +66,8 @@ try {
         || filter_var($id,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])===false) {
         throw new RuntimeException('UC111_EVIDENCE_INVALID',422);
     }
-    $root=getenv('PRISMA_COURSE_ACCESS_CODE_ROOT');
-    $codeRoot=is_string($root)?realpath($root):false;
-    if ($codeRoot===false || !str_starts_with($codeRoot,'/')) {
-        throw new RuntimeException('UC111_EVIDENCE_UNAVAILABLE',503);
-    }
-    foreach (['inc/Uc106VerifiedCampusAccess.php','inc/ExistingCoursePaymentAccess.php',
-              'inc/Uc111PortalEvidencePrivateClient.php','inc/Uc111PortalEvidenceSignedProtocol.php',
-              'inc/WebDatabaseConfig.php','inc/PrismaPayUrls.php','CourseCheckoutToken.php'] as $file) {
-        if (!is_file($codeRoot.'/'.$file)||!is_readable($codeRoot.'/'.$file)) {
-            throw new RuntimeException('UC111_EVIDENCE_UNAVAILABLE',503);
-        }
-    }
-    require_once $codeRoot . '/inc/Uc106VerifiedCampusAccess.php';
-    require_once $codeRoot . '/inc/Uc111PortalEvidencePrivateClient.php';
+    require_once $paths['inc/Uc106VerifiedCampusAccess.php'];
+    require_once $paths['inc/Uc111PortalEvidencePrivateClient.php'];
     $db=ExistingCoursePaymentAccess::connect();
     try { Uc106VerifiedCampusAccess::assertBoundEnrollment($db,$principal,$id); }
     finally { $db->close(); }

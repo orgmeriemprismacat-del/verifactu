@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // PHP source tripwires and an explicit cursor model only. No PHP/SQL, native
 // Node/browser, HTTP, SMTP, enrollment, payment or deployment is executed.
 module.exports = function runPackCompositionReadContract(read) {
@@ -106,5 +107,5 @@ module.exports = function runPackCompositionReadContract(read) {
 if(typeof require!=='undefined'&&require.main===module){
   const fs=require('node:fs'),path=require('node:path');
   const root=path.resolve(__dirname,'..','..');
-  console.log(JSON.stringify(module.exports(file=>fs.readFileSync(path.join(root,file),'utf8'))));
+  console.log(JSON.stringify(module.exports(file=>fs.readFileSync(sourcePath(path.join(root,file)),'utf8'))));
 }

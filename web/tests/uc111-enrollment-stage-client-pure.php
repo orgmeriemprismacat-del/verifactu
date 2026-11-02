@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-require dirname(__DIR__) . '/inc/SifNoviceEnrollmentStageClient.php';
+require dirname(__DIR__) . '/app/inc/SifNoviceEnrollmentStageClient.php';
 
 $good = [
     'development' => 'https://pay-dev.prisma.cat',

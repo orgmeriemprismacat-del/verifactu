@@ -1,3 +1,12 @@
+> **Actualització de layout WEB-DEV · PR #1439 (30/10/2026):** les instruccions
+> antigues de copiar WEB directament a `htdocs/` queden **SUPERADES** per la
+> [migració física public/app/vendor](WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30.md). El builder FTP canònic
+> selecciona `htdocs/public/` com a DocumentRoot WEB; les fonts reals viuen a
+> `web/public/`, `web/app/` i `web/vendor/`. El checkout PAY privat conserva el seu
+> contracte. SIF ja està instal·lat: no se'n demana reinstal·lació ni nova pujada.
+> La validació local de codi no resol els recursos absents de #688 ni acredita
+> hosting/E2E; els recomptes i pendents datats següents són històrics.
+
 # Paquet FTP WEB/PAY DEV i verificació física
 
 **Procediment per a la responsable (12/10/2026): NOMÉS FTPS + navegador + panell de hosting/phpMyAdmin, sense SSH ni Bash.** Les ordres Node/PHP d'aquesta guia són exclusivament per a qui prepara i verifica el paquet **fora del servidor**; no són passos que hagi d'executar la responsable. La prova de preflight UC-014 temporal es detalla a [la fitxa E2E FTPS](../04-casos-us/UC-014/09-verificacio-e2e-checkout-pay-2026-10-12.md). No considerar PASS cap prova CLI que no s'hagi executat.

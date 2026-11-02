@@ -1,0 +1,47 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/cursos/conducta-suicida-adolescencia-comprendre-prevenir",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/conducta-suicida-adolescencia-comprendre-prevenir",
+	"name": "La Conducta Suïcida en l'Adolescència: Comprendre per Prevenir",¡
+	"description": "Aquest curs ofereix coneixements, estratègies i recursos relacionats amb la conducta suïcida en l'àmbit educatiu.",
+	"courseCode": "SUI",
+	"offers": {
+		"@type": "Offer",
+		"category": "Paid",
+		"url": "https://www.prisma.cat/cursos/conducta-suicida-adolescencia-comprendre-prevenir",
+		"priceCurrency": "EUR",
+		"price": 100,
+		"availability": "https://schema.org/InStock"
+	},
+	"video": {
+		"@type": "VideoObject",
+		"name": "Presentació del curs La Conducta Suïcida en l'Adolescència: Comprendre per Prevenir per Glòria Iniesta",
+		"description": "El suïcidi és un problema de salut pública arreu del món. Aprendre a reconèixer els senyals d'alerta, els factors de risc i els factors protectors de suïcidi, entre altres coses, és essencial per dur a terme dinàmiques actives per prevenir-lo.",
+		"thumbnailUrl": "https://www.prisma.cat/img/covers/conducta-suicida-adolescencia-comprendre-prevenir.jpg",
+		"embedUrl": "https://www.youtube.com/embed/1kIKqYzsaLc",
+		"uploadDate": "2023-12-18T08:00:00+08:00"
+	},
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	},
+	"hasCourseInstance": [{
+	   "@type": "CourseInstance",
+	   "courseMode": "Online",
+		 "courseWorkload": "PT15H",
+	   "instructor": [{
+	      "@type" "Person",
+	      "name": "Glòria Iniesta Guirao",
+	      "description": "Mestra d'Educació Primària i especialista en dol",
+	      "image": "https://www.prisma.cat/img/docents/gloria-iniesta-guirao-large.png"
+	   },{
+	      "@type" "Person",
+	      "name": "Sandra Ferri i Llinares",
+	      "description": "Psicòloga sanitària, orientadora i membre de l'APSAS",
+	      "image": "https://www.prisma.cat/img/docents/sandra-ferri-llinares-large.png"
+	   }]
+	}]
+}

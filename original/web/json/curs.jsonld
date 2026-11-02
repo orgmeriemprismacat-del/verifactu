@@ -1,0 +1,23 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/cursos/NOM_AMIGABLE_URL",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/NOM_AMIGABLE_URL.jpg",
+	"name": "NOM_CURS",
+	"description": "DESCRIPCIO_CURS",
+	"courseCode": "CODI_CURS",
+	"video":  {
+		"@type": "VideoObject",
+		"name": "NOM_VIDEO_YOUTUBE",
+		"description": "DESCRIPCIO_VIDEO",
+		"thumbnailUrl": "https://www.prisma.cat/img/covers/NOM_AMIGABLE_URL.jpg",
+		"embedUrl": "https://www.youtube.com/embed/CODI_VIDEO",
+		"uploadDate": "YYYY-MM-DDTHH:MM:SS+08:00"
+	},
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	}
+}

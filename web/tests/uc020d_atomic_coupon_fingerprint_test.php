@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require dirname(__DIR__) . '/inc/CoursePromotionClaimFingerprint.php';
+require dirname(__DIR__) . '/app/inc/CoursePromotionClaimFingerprint.php';
 
 $base = [
     'ID'=>5, 'CODI_DESCOMPTE'=>'PROMO10', 'DNI'=>'00000000T', 'MES'=>'10',

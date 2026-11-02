@@ -3,8 +3,8 @@
 declare(strict_types=1);
 /** Run the exact inspect CLI. No DB/cURL extension is available to the child. */
 if(extension_loaded('mysqli')||extension_loaded('curl')){fwrite(STDERR,"Requires php -n\n");exit(2);}
-$script=dirname(__DIR__).'/scripts/inspect-uc111-jasom-recovery.php';
-$missingClient=!is_file(dirname(__DIR__).'/inc/SifNoviceEnrollmentStageClient.php');
+$script=dirname(__DIR__).'/app/scripts/inspect-uc111-jasom-recovery.php';
+$missingClient=!is_file(dirname(__DIR__).'/app/inc/SifNoviceEnrollmentStageClient.php');
 $dependencyError=$missingClient?'UC111_RECOVERY_CLI_DEPENDENCIES_UNAVAILABLE':'UC111_RECOVERY_CLI_UNAVAILABLE';
 $cases=[
     [[],[],3,'UC111_RECOVERY_CLI_DISABLED'],

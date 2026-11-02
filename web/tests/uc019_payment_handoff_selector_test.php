@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require dirname(__DIR__) . '/inc/LegacyPaymentToken.php';
+require dirname(__DIR__) . '/app/inc/LegacyPaymentToken.php';
 
 // Run the real selector script in an isolated filesystem with fake DB/renderers.
 // There is no mysqli connection, HTTP server, SMTP, Redsys or fiscal operation.
@@ -8,8 +8,8 @@ putenv('SIF_ENV=development');putenv('SIF_UC019_SECRETARIA_DEV_ENABLED=1');
 putenv('SIF_UC019_PAYMENT_HANDOFF_SECRET=' . str_repeat('test-only-', 8));
 $root = sys_get_temp_dir() . '/uc019-selector-' . bin2hex(random_bytes(8));
 mkdir($root . '/ajax', 0700, true);mkdir($root . '/inc', 0700);
-copy(dirname(__DIR__) . '/ajax/mostrar_pagina_pagament_automatic.php', $root . '/ajax/selector.php');
-copy(dirname(__DIR__) . '/inc/LegacyPaymentToken.php', $root . '/inc/LegacyPaymentToken.php');
+copy(dirname(__DIR__) . '/public/ajax/mostrar_pagina_pagament_automatic.php', $root . '/ajax/selector.php');
+copy(dirname(__DIR__) . '/app/inc/LegacyPaymentToken.php', $root . '/inc/LegacyPaymentToken.php');
 file_put_contents($root . '/inc/PayBrowserAccess.php', '<?php final class PayBrowserAccess { public static function token(string $endpoint): string { return getenv("UC019_TEST_TOKEN"); }}');
 file_put_contents($root . '/inc/buscarPaginaStmt.php', '<?php function mostrarPagina404(){ return "ERROR404"; }');
 file_put_contents($root . '/inc/missatgesError.php', '<?php function missatgeError($code){ return "ERROR".$code; }');

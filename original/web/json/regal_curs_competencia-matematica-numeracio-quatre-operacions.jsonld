@@ -1,0 +1,25 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/regal/competencia-matematica-numeracio-quatre-operacions",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/competencia-matematica-numeracio-quatre-operacions.jpg",
+	"name": "Competència Matemàtica a l'Educació Primària. La Numeració i les Quatre Operacions",
+	"description": "Les facultats matemàtiques es troben impreses genèticament en el nostre cervell; per tant, en l'ensenyament de les matemàtiques s'aconsella incloure el desenvolupament del raonament intuïtiu, la manipulació dels materials, i activitats de caràcter lúdic. En aquest curs pràctic seguirem les aportacions teòriques del professor José Antonio Fernández Bravo i simularem realitats didàctiques per aplicar els procediments a la intervenció educativa.",
+	"courseCode": "PRIMAT",
+	"video":  {
+		"@type": "VideoObject",
+		"name": "Presentació curs Competència Matemàtica a Ed. Primària. Numeració i Operacions per J. A. Fdez. Bravo",
+		"description": "En l'educació matemàtica, l'èmfasi excessiu en els conceptes abstractes i la memorització rutinària impedeixen que els nens desenvolupin el substrat numèric instintiu i el suport intuïtiu per a l'adquisició de conceptes nous. Això
+			explica en bona part el fracàs escolar en l'aprenentatge de les matemàtiques. Plantegem aquest curs en línia des de la perspectiva de l'ensenyament de les matemàtiques no com una finalitat en si mateixa, sinó com un mitjà per desenvolupar el
+			pensament i l'aprenentatge de les matemàtiques.",
+		"thumbnailUrl": "https://www.prisma.cat/img/covers/competencia-matematica-numeracio-quatre-operacions.jpg",
+		"embedUrl": "https://www.youtube.com/embed/0-DDq1juWl4",
+		"uploadDate": "2019-09-16T08:00:00+08:00"
+	},
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	}
+}

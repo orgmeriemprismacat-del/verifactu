@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 
 // UC-107 · PENDENT FINAL. Structural contract ONLY, no PHP execution/DB/network.
 // Execute alongside the deferred PHP/MySQL/E2E suite at the end of development.
@@ -7,7 +8,7 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 
 const root = path.resolve(__dirname, '..');
-const get = (relative) => fs.readFileSync(path.join(root, relative), 'utf8');
+const get = (relative) => fs.readFileSync(sourcePath(path.join(root, relative)), 'utf8');
 const receipt = get('inc/Uc107EnrollmentReceipt.php');
 const batch = get('inc/Uc107EnrollmentBatchScope.php');
 let checked = 0;

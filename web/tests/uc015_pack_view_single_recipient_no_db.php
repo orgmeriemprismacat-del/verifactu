@@ -8,7 +8,7 @@ if (PHP_SAPI !== 'cli') {
     exit(2);
 }
 
-require_once dirname(__DIR__) . '/PagamentGrupAutomatic.php';
+require_once dirname(__DIR__) . '/app/PagamentGrupAutomatic.php';
 
 $reference = new ReflectionMethod(PagamentGrupAutomatic::class, 'packIdFromLegacyObservations');
 $balance = new ReflectionMethod(PagamentGrupAutomatic::class, 'assertDisplayBalance');
@@ -59,7 +59,7 @@ foreach ([
 
 // This is a source-contract regression, not a MySQL execution test.
 // An incomplete amount or a member with unknown type must fail closed.
-$viewSource = file_get_contents(dirname(__DIR__) . '/PagamentGrupAutomatic.php');
+$viewSource = file_get_contents(dirname(__DIR__) . '/app/PagamentGrupAutomatic.php');
 $check(is_string($viewSource)
     && str_contains($viewSource, 'COUNT(*) = COUNT(p.A_PAGAR)')
     && str_contains($viewSource, 'mixed.TIPUS_INSC IS NULL OR mixed.TIPUS_INSC'),

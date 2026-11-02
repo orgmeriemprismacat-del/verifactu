@@ -1,11 +1,12 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // UC-118/UC-087/UC-091 source-level regression. Does not replace native PHP,
 // MySQL8, HTTP/CSRF or PAY/SIF functional tests.
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '..', '..');
-const read = f => fs.readFileSync(path.join(root, f), 'utf8');
+const read = f => fs.readFileSync(sourcePath(path.join(root, f)), 'utf8');
 
 const group = read('web/DescompteGrup.php');
 const js = read('web/js1619773569/mostrarDescompteGrup.min.js');

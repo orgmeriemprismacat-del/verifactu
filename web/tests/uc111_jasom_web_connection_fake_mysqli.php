@@ -27,7 +27,7 @@ class mysqli {
     public function close():void {$this->closed=true;if(self::$plan['close_throw']??false)throw new RuntimeException('private close');}
 }
 }
-require dirname(__DIR__).'/inc/Uc111JasomStageWebConnection.php';
+require dirname(__DIR__).'/app/inc/Uc111JasomStageWebConnection.php';
 $pass=0;
 function connectionCheck(bool $ok):void {global $pass;if(!$ok)throw new RuntimeException('FAIL connection');++$pass;}
 $config=['host'=>'offline.invalid','port'=>3306,'name'=>'web_dev','user'=>'synthetic',

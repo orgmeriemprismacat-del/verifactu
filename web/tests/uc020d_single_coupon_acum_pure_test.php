@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require dirname(__DIR__) . '/inc/CourseRegistrationPromotionGuard.php';
+require dirname(__DIR__) . '/app/inc/CourseRegistrationPromotionGuard.php';
 
 // DEC-UC020C-2026-10-17-02: an ACUM=1 coupon is legitimate on its own.
 // Composing with ANY existing discount is a different, still-blocked path.

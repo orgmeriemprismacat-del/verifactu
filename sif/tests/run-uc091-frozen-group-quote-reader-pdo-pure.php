@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__ . '/../../web/inc/Uc091GroupTierQuotePolicy.php';
-require_once __DIR__ . '/../../web/inc/Uc091GroupTierQuoteSeal.php';
-require_once __DIR__ . '/../../web/inc/Uc091GroupQuoteAcceptance.php';
+require_once __DIR__ . '/../../web/app/inc/Uc091GroupTierQuotePolicy.php';
+require_once __DIR__ . '/../../web/app/inc/Uc091GroupTierQuoteSeal.php';
+require_once __DIR__ . '/../../web/app/inc/Uc091GroupQuoteAcceptance.php';
 require_once __DIR__ . '/../src/Service/Uc091FrozenGroupQuoteContract.php';
 require_once __DIR__ . '/../src/Repository/Uc091FrozenGroupQuoteReader.php';
 

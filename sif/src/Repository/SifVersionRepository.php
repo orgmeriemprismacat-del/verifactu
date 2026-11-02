@@ -64,12 +64,13 @@ final class SifVersionRepository
         $uuid = $this->uuidGenerator->generate();
 
         try {
-            $db->prepare(
+            $insert = $db->prepare(
                 'INSERT INTO sif_version (
                     UUID_VERSION, VERSION_CODE, GIT_REVISION, ARTIFACT_HASH, CONFIG_HASH,
                     DATABASE_VERSION, STATUS, CREATED_BY, IDEMPOTENCY_KEY, IDEMPOTENCY_PAYLOAD_HASH
                  ) VALUES (?, ?, ?, ?, ?, ?, \'DRAFT\', ?, ?, ?)'
-            )->execute([
+            );
+            if ($insert === false || $insert->execute([
                 $uuid,
                 $versionCode,
                 $gitRevision,
@@ -79,7 +80,9 @@ final class SifVersionRepository
                 $createdBy,
                 $idempotencyKey,
                 $payloadHash,
-            ]);
+            ]) !== true || $insert->rowCount() !== 1) {
+                throw SifException::unavailable('SIF version candidate INSERT was not confirmed');
+            }
         } catch (\PDOException $exception) {
             if ((string) $exception->getCode() === '23000') {
                 $existing = $this->findByIdempotencyKey($db, $idempotencyKey, true);
@@ -92,10 +95,27 @@ final class SifVersionRepository
             throw $exception;
         }
 
-        return [
-            'reused' => false,
-            'version' => $this->findByUuid($db, $uuid) ?? throw new \RuntimeException('Created SIF version not found'),
-        ];
+        $created = $this->findByUuid($db, $uuid);
+        if ($created === null) {
+            throw SifException::unavailable('SIF version candidate readback missing');
+        }
+        foreach ([
+            'UUID_VERSION' => $uuid,
+            'VERSION_CODE' => $versionCode,
+            'GIT_REVISION' => $gitRevision,
+            'ARTIFACT_HASH' => $artifactHash,
+            'CONFIG_HASH' => $configHash,
+            'DATABASE_VERSION' => $databaseVersion,
+            'STATUS' => 'DRAFT',
+            'CREATED_BY' => $createdBy,
+            'IDEMPOTENCY_KEY' => $idempotencyKey,
+            'IDEMPOTENCY_PAYLOAD_HASH' => $payloadHash,
+        ] as $field => $expected) {
+            if (($created[$field] ?? null) !== $expected) {
+                throw SifException::unavailable('SIF version candidate readback mismatch: ' . $field);
+            }
+        }
+        return ['reused' => false, 'version' => $created];
     }
 
     public function assertReplay(array $existing, array $input): void
@@ -128,8 +148,13 @@ final class SifVersionRepository
             $sql .= ' FOR UPDATE';
         }
         $stmt = $db->prepare($sql);
-        $stmt->execute([$uuid]);
+        if ($stmt === false || $stmt->execute([$uuid]) !== true) {
+            throw SifException::unavailable('SIF version lookup failed');
+        }
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if ($row === false && !in_array((string) $stmt->errorCode(), ['00000', '02000'], true)) {
+            throw SifException::unavailable('SIF version lookup fetch failed');
+        }
 
         return is_array($row) ? $row : null;
     }
@@ -185,27 +210,38 @@ final class SifVersionRepository
             throw SifException::conflict('Only a DRAFT SIF version can be activated');
         }
 
-        $db->prepare(
+        $supersede = $db->prepare(
             "UPDATE sif_version
              SET STATUS = 'SUPERSEDED'
              WHERE STATUS = 'ACTIVE' AND UUID_VERSION <> ?"
-        )->execute([$uuid]);
+        );
+        if ($supersede === false || $supersede->execute([$uuid]) !== true) {
+            throw SifException::unavailable('Previous SIF version supersession was not confirmed');
+        }
 
         $stmt = $db->prepare(
             "UPDATE sif_version
              SET STATUS = 'ACTIVE', ACTIVATED_AT = NOW(6)
              WHERE UUID_VERSION = ? AND STATUS = 'DRAFT'"
         );
-        $stmt->execute([$uuid]);
+        if ($stmt === false || $stmt->execute([$uuid]) !== true) {
+            throw SifException::unavailable('SIF version activation UPDATE was not confirmed');
+        }
         if ($stmt->rowCount() !== 1) {
             throw SifException::conflict('SIF version candidate changed before activation');
         }
 
-        $db->prepare(
+        $stateUpdate = $db->prepare(
             'UPDATE sif_version_state
              SET ACTIVE_UUID_VERSION = ?, LOCK_VERSION = LOCK_VERSION + 1
              WHERE ID = 1'
-        )->execute([$uuid]);
+        );
+        if ($stateUpdate === false || $stateUpdate->execute([$uuid]) !== true) {
+            throw SifException::unavailable('SIF active version pointer update was not confirmed');
+        }
+        if ($stateUpdate->rowCount() !== 1) {
+            throw SifException::conflict('SIF active version pointer was not updated exactly once');
+        }
     }
 
     public function findByIdempotencyKey(\PDO $db, string $key, bool $forUpdate = false): ?array
@@ -215,8 +251,13 @@ final class SifVersionRepository
             $sql .= ' FOR UPDATE';
         }
         $stmt = $db->prepare($sql);
-        $stmt->execute([$key]);
+        if ($stmt === false || $stmt->execute([$key]) !== true) {
+            throw SifException::unavailable('SIF version idempotency lookup failed');
+        }
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if ($row === false && !in_array((string) $stmt->errorCode(), ['00000', '02000'], true)) {
+            throw SifException::unavailable('SIF version idempotency fetch failed');
+        }
 
         return is_array($row) ? $row : null;
     }

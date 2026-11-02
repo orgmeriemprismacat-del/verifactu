@@ -1,0 +1,43 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/cursos/PATHURL",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/PATHURL.jpg",
+	"name": "Planificar i Dissenyar la Docència en Línia des de la Inclusió Digital i el Pensament Crític",
+	"description": "Aquest curs ofereix coneixements, estratègies i recursos relacionats amb la planificació i disseny de la docència en línia des del marc del pensament crític i de la inclusió digital",
+	"courseCode": "TICS",
+	"video":  {
+		"@type": "VideoObject",
+		"name": "Presentació curs Planificar i Dissenyar la Docència en Línia des de la Inclusió Digital i el Pensament Crític per Cristina Peinado",
+		"description": "Aquest curs de nivell A2 de la Competència Digital Docent (CDD), emmarcat en els eixos temàtics estratègics del pensament crític i de la inclusió digital de l'alumnat, ofereix coneixements, estratègies, metodologies i recursos per planificar i implantar una nova manera d'ensenyar, aprendre i comunicar-se a partir de les modalitats de formació b-learning (semipresencial) i e-learning (en línia).",
+		"thumbnailUrl": "https://www.prisma.cat/img/covers/PATHURL.jpg",
+		"embedUrl": "https://www.youtube.com/embed/IOQ28nX9b6Y",
+		"uploadDate": "2019-09-16T08:00:00+08:00"
+	},
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	},
+	"hasCourseInstance": [{
+	   "@type": "CourseInstance",
+	   "courseMode": "Online",
+	   "courseWorkload": "PT50H",
+	   "instructor": [{
+		    "@type" "Person",
+		    "name": "Cristina Carbonell Valls",
+		    "description": "Professora, consultora pedagògica i autora de cristic.com",
+		    "image": "https://www.prisma.cat/img/docents/cristina-carbonell-valls-large.png"
+		 },
+		 {
+		    "name": "Daniel Guirado Salvans",
+		    "description": "Mestre de Primària i formador digital",
+		    "image": "https://www.prisma.cat/img/docents/daniel-guirado-salvans-large.png"
+		 }]
+	}],
+	"offers": [{
+	   "@type": "Offer",
+	   "category": "Free",
+	}]
+}

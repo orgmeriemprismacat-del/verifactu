@@ -1,0 +1,76 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "La Conducta Suïcida en l'Adolescència: Comprendre per Prevenir",
+  "url": "https://www.prisma.cat/cursos/conducta-suicida-adolescencia-comprendre-prevenir",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/conducta-suicida-adolescencia-comprendre-prevenir.jpg",
+  "description": "Aprèn a reconèixer la conducta suïcida en adolescents, els factors de risc i protectors, i com actuar en l’àmbit educatiu per prevenir-la i acompanyar el dol.",
+  "about": [
+    "Epidemiologia i abast del suïcidi en adolescents",
+    "Mites i tabús relacionats amb el suïcidi",
+    "Factors de risc i protectors",
+    "Identificació de senyals d'alerta",
+    "Prevenció universal, selectiva i indicada",
+    "Acompanyament del dol per suïcidi en context educatiu"
+  ],
+  "educationalCredentialAwarded": "Certificat de formació permanent per al professorat",
+  "educationalLevel": "Secundària",
+  "learningResourceType": ["Curs en línia", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": ["teacher", "psychologist", "psychopedagogist", "educational professional"]
+  },
+  "teaches": [
+    "Comprendre l’abast del suïcidi i la seva epidemiologia",
+    "Reconèixer mites i tabús sobre el suïcidi",
+    "Identificar factors de risc i senyals d’alerta en adolescents",
+    "Aplicar mesures de prevenció en context educatiu",
+    "Acompanyar adolescents en processos de dol per suïcidi",
+    "Desenvolupar protocols d’intervenció i acció en xarxa"
+  ],
+  "courseWorkload": "PT15H",
+  "video": {
+    "@type": "VideoObject",
+    "name": "Presentació del curs La Conducta Suïcida en l'Adolescència: Comprendre per Prevenir",
+    "description": "El suïcidi és un problema de salut pública arreu del món i un tema sovint tabú. Aquest vídeo introdueix la importància de conèixer, reconèixer i prevenir la conducta suïcida entre adolescents, i els senyals d'alerta que tots els docents i professionals han de saber.",
+    "thumbnailUrl": "https://www.prisma.cat/img/covers/conducta-suicida-adolescencia-comprendre-prevenir.jpg",
+    "embedUrl": "https://www.youtube.com/embed/1kIKqYzsaLc",
+    "contentUrl": "https://www.youtube.com/watch?v=1kIKqYzsaLc",
+    "uploadDate": "2023-12-18T08:00:00+08:00"
+  },
+  "hasCourseInstance": {
+    "@type": "CourseInstance",
+    "courseMode": "Hybrid",
+    "timeRequired": "PT15H",
+    "instructor": [
+      {
+        "@type": "Person",
+        "name": "Glòria Iniesta Guirao",
+        "jobTitle": "Mestra d'Educació Primària i especialista en dol",
+        "description": "Mestra, psicopedagoga i especialista en dol. Formada en counseling, pedagogia de la vida i de la mort, i màster en conducta suïcida. Membre de l'APSAS.",
+        "image": "https://www.prisma.cat/img/docents/gloria-iniesta-guirao-large.png"
+      },
+      {
+        "@type": "Person",
+        "name": "Sandra Ferri i Llinares",
+        "jobTitle": "Psicòloga sanitària, orientadora i membre de l'APSAS",
+        "description": "Psicòloga general sanitària amb experiència en salut mental i educació, orientadora en secundària i membre actiu de l'APSAS.",
+        "image": "https://www.prisma.cat/img/docents/sandra-ferri-llinares-large.png"
+      }
+    ]
+  },
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/cursos/conducta-suicida-adolescencia-comprendre-prevenir",
+    "priceCurrency": "EUR",
+    "price": "110",
+    "availability": "https://schema.org/InStock"
+  }
+}

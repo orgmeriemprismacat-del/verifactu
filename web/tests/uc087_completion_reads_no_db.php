@@ -78,8 +78,8 @@ final class ConnexioBBDDSTMT
         if (self::$closeThrows) throw new RuntimeException('SYNTHETIC_CONNECTION_CLOSE_FAILURE');
     }
 }
-require_once dirname(__DIR__) . '/inc/Uc107EnrollmentReceipt.php';
-require_once dirname(__DIR__) . '/inc/Uc087LegacyStudentAccount.php';
+require_once dirname(__DIR__) . '/app/inc/Uc107EnrollmentReceipt.php';
+require_once dirname(__DIR__) . '/app/inc/Uc087LegacyStudentAccount.php';
 $checks = 0;
 $check = static function (bool $ok, string $label) use (&$checks): void {
     if (!$ok) throw new RuntimeException('FAIL '.$label);

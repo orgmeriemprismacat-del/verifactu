@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // PHP source contract and a labeled model of the mysqli true/null/false API.
 // No PHP execution or live driver/database is represented by the model.
 module.exports = function runFetchCompletionContract(read) {
@@ -77,5 +78,5 @@ module.exports = function runFetchCompletionContract(read) {
 if (typeof require !== 'undefined' && require.main === module) {
   const fs=require('node:fs'),path=require('node:path');
   const root=path.resolve(__dirname,'..','..');
-  console.log(JSON.stringify(module.exports(file=>fs.readFileSync(path.join(root,file),'utf8'))));
+  console.log(JSON.stringify(module.exports(file=>fs.readFileSync(sourcePath(path.join(root,file)),'utf8'))));
 }

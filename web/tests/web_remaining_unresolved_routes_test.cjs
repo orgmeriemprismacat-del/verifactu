@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const root=path.resolve(__dirname,'../..');
-const blocked=JSON.parse(fs.readFileSync(path.join(root,'web/config/full-web-remaining-route-blockers.json'),'utf8'));
-const routes=JSON.parse(fs.readFileSync(path.join(root,'web/config/full-web-route-dispositions.json'),'utf8'));
-const manifest=JSON.parse(fs.readFileSync(path.join(root,'sif/config/pay-domain-deployment.json'),'utf8'));
-const rules=fs.readFileSync(path.join(root,'web/.htaccess'),'utf8');
+const blocked=JSON.parse(fs.readFileSync(sourcePath(path.join(root,'web/config/full-web-remaining-route-blockers.json')),'utf8'));
+const routes=JSON.parse(fs.readFileSync(sourcePath(path.join(root,'web/config/full-web-route-dispositions.json')),'utf8'));
+const manifest=JSON.parse(fs.readFileSync(sourcePath(path.join(root,'sif/config/pay-domain-deployment.json')),'utf8'));
+const rules=fs.readFileSync(sourcePath(path.join(root,'web/.htaccess')),'utf8');
 const expected=[
  'pagina_confirmacio_inscripcio.php','pagina_pagament.php',
  'pagina_efectuar_pagament.php','pagina_descompte_amic.php','pagina_descompte_grup.php'
@@ -27,7 +28,7 @@ for(const group of blocked.groupings){
   const record=routes.routes.find(x=>x.file===file);
   assert.ok(record,'missing route disposition: '+file);
   assert.equal(record.action,group.disposition,'action mismatch: '+file);
-  assert.ok(!fs.existsSync(path.join(root,'web',file)),'unreviewed PHP present: '+file);
+  assert.ok(!fs.existsSync(sourcePath(path.join(root,'web',file))),'unreviewed PHP present: '+file);
   assert.ok(!manifest.webFiles.includes(file),'unreviewed PHP published in release: '+file);
   assert.ok(rules.includes('/' + file),'route must remain inventoried: '+file);
  }
