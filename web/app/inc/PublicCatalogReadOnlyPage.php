@@ -211,7 +211,7 @@ final class PublicCatalogReadOnlyPage
             $stmt->bind_result($id, $name);
             while ($stmt->fetch()) {
                 $name = trim((string) $name);
-                if ($name !== '' && mb_strlen($name, 'UTF-8') <= 80) {
+                if ($name !== '' && strlen($name) <= 200) {
                     $labels[(string) $id] = $name;
                 }
             }
