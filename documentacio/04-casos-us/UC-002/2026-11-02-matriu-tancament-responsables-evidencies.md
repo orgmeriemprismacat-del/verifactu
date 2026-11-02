@@ -35,7 +35,7 @@ Els resultats dels subfluxos de primera F1 pertanyen als serveis fiscals i UC-02
 
 ## 4. Regles per fer merge de #1420 separades del GO funcional
 
-**Potencia documentalment la revisió de #1420:** confirmar que `main` segueix igual o sincronitzar només aquesta branca, comprovar els 12 gates (estatus, no executar-los), inspeccionar que el diff Git només toca `documentacio/04-casos-us/UC-002/` i que els enllaços resolen. Si és aprovat, fer el merge documental amb ordre explícita de la responsable. **Un merge de documents no retira el 503 ni habilita diners o correus**.
+**Per preparar la revisió documental de #1420:** confirmar que `main` segueix igual o sincronitzar només aquesta branca, comprovar els 12 gates (estatus, no executar-los), inspeccionar que el diff Git només toca `documentacio/04-casos-us/UC-002/` i que els enllaços resolen. Si és aprovat, fer el merge documental amb ordre explícita de la responsable. **Un merge de documents no retira el 503 ni habilita diners o correus**.
 
 **No activar o certificar UC-002 global** fins a acceptació conjunta de UC-002/023/047/058 amb evidències G-02..G-11 i decisió operativa; el mateix passa per `SAVE_SEND`. Proves o DDL reals no s'executen com a conseqüència d'aquest document.
 
