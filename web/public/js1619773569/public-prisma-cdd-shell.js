@@ -2,14 +2,36 @@
 (function () {
     'use strict';
 
-    function placeCmsSections() {
-        [['cdd', 'catalog-courses-slot'], ['accord', 'catalog-faq-slot']].forEach(function (pair) {
-            var placeholder = document.getElementById(pair[0]);
-            var section = document.getElementById(pair[1]);
-            if (placeholder && section && !section.contains(placeholder) && !placeholder.contains(section)) {
-                placeholder.appendChild(section);
-            }
+    function initializeHeader() {
+        var mobile = window.matchMedia('(max-width:768px)').matches;
+        document.querySelectorAll('.prisma-header .navbar-nav > li').forEach(function (item) {
+            item.classList.toggle('mobile', mobile);
+            item.classList.toggle('computer', !mobile);
         });
+        var close = document.querySelector('.prisma-header .closebtn');
+        if (close) {
+            close.style.display = 'none';
+            close.setAttribute('aria-label', 'Tanca el menú');
+            close.setAttribute('tabindex', '0');
+        }
+        var toggle = document.querySelector('.prisma-header .navbar-toggle');
+        if (toggle) toggle.setAttribute('aria-expanded', 'false');
+    }
+
+    function initializeFooter() {
+        var mobile = window.matchMedia('(max-width:575px)').matches;
+        document.querySelectorAll('.prisma-footer .accordion-footer').forEach(function (button) {
+            var panel = button.nextElementSibling;
+            if (!panel || !panel.classList.contains('panel')) return;
+            if (!mobile) {
+                panel.hidden = false;
+                button.classList.remove('active');
+            } else if (!button.classList.contains('active')) {
+                panel.hidden = true;
+            }
+            button.setAttribute('aria-expanded', String(!panel.hidden));
+        });
+        hideCookieNotice();
     }
 
     function cookieAccepted() {
@@ -35,6 +57,9 @@
         if (nav) nav.style.width = open ? '270px' : '0';
         if (close) close.style.display = open ? 'block' : 'none';
         document.body.style.overflowY = open ? 'hidden' : '';
+        var toggle = document.querySelector('.prisma-header .navbar-toggle');
+        if (toggle) toggle.setAttribute('aria-expanded', String(open));
+        if (close) close.setAttribute('tabindex', open ? '0' : '-1');
     }
 
     function reportNewsletter(success, message) {
@@ -111,7 +136,8 @@
             // The partial is owned by this WEB host. Its historical inline
             // event handlers are blocked by CSP; actions below are delegated.
             element.innerHTML = html;
-            if (selector === 'footer') hideCookieNotice();
+            if (selector === 'header') initializeHeader();
+            if (selector === 'footer') initializeFooter();
         } catch (_) {
             // Preserve the server-rendered fallback links, never show a blank page.
             element.setAttribute('data-shell-fallback', 'true');
@@ -133,12 +159,14 @@
         if (target.closest('.closebtn')) {
             event.preventDefault(); toggleNav(false); return;
         }
-        var heading = target.closest('.accordion-footer');
+        var heading = target.closest('.prisma-footer .accordion-footer');
         if (heading && window.matchMedia('(max-width:575px)').matches) {
+            event.preventDefault();
             var panel = heading.nextElementSibling;
-            if (panel) {
+            if (panel && panel.classList.contains('panel')) {
                 panel.hidden = !panel.hidden;
                 heading.classList.toggle('active', !panel.hidden);
+                heading.setAttribute('aria-expanded', String(!panel.hidden));
             }
         }
     });
@@ -149,10 +177,44 @@
         }
     });
 
+    document.addEventListener('focusin', function (event) {
+        var target = event.target;
+        if (target && target.matches && target.matches('.form-footer #adreca-electronica')) {
+            var label = document.querySelector('.form-footer label[for="adreca-electronica"]');
+            if (label) label.classList.add('active');
+        }
+        if (target && target.matches && target.matches('.prisma-header .md-form .form-control')) {
+            var label = target.parentElement && target.parentElement.querySelector('label');
+            if (label) label.classList.add('active');
+        }
+    });
+    document.addEventListener('focusout', function (event) {
+        var target = event.target;
+        if (target && target.matches && target.matches('.form-footer #adreca-electronica') && !target.value.trim()) {
+            var label = document.querySelector('.form-footer label[for="adreca-electronica"]');
+            if (label) label.classList.remove('active');
+        }
+        if (target && target.matches && target.matches('.prisma-header .md-form .form-control') && !target.value.trim()) {
+            var label = target.parentElement && target.parentElement.querySelector('label');
+            if (label) label.classList.remove('active');
+        }
+    });
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') toggleNav(false);
+        if (event.key === 'Enter' && event.target && event.target.classList &&
+            event.target.classList.contains('closebtn')) {
+            event.preventDefault(); toggleNav(false);
+        }
+    });
+
     function start() {
-        placeCmsSections();
         loadPart('header', '/ajax/mostrar_header_2.php', 'prisma-header');
         loadPart('footer', '/ajax/mostrar_footer_2.php', 'prisma-footer-content');
+        window.addEventListener('resize', function () {
+            initializeHeader();
+            initializeFooter();
+        }, {passive:true});
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
     else start();
