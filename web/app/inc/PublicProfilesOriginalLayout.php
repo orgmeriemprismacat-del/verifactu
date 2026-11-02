@@ -537,7 +537,7 @@ final class PublicProfilesOriginalLayout
                 self::esc($title) . '»">Consulta les edicions</a>' .
                 '</div></div><div class="col-12 col-md-4 prisma-perfil-overlay position-relative p-0">';
             if ($img !== null) {
-                $html .= '<a class="prisma-perfil-cover-link" href="' . self::esc($url) . '"' .
+                $html .= '<a class="prisma-perfil-cover-link d-block w-100 h-100" href="' . self::esc($url) . '"' .
                     ($validCode ? ' data-codi="' . self::esc($code) . '"' : '') .
                     ' aria-label="Informació del curs «' . self::esc($title) . '»">' .
                     '<img role="img" src="' . self::esc($img) . '" alt="' . self::esc($alt) .
