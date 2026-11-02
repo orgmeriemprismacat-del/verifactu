@@ -82,7 +82,6 @@ function assertGenericRequest(raw, why) {
     assert.equal(requests[0], requests[2], 'CDD and standard course use identical URLs');
 
     window.location.hostname = 'www.prisma.cat';
-    click /* no request must reach production */ ;
     assert.equal(await window.PrismaSummary.open('ACRE', '0', 'catalog'), false,
         'shared controller remains disabled outside WEB-DEV');
     assert.equal(requests.length, 3, 'no AJAX dispatched on the production host');
