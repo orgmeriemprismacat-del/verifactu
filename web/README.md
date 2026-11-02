@@ -35,9 +35,10 @@ el checkout Git sencer ni reconstruir o reinstal·lar el SIF ja instal·lat.
 El builder canònic `sif/scripts/build-pay-dev-overlay.cjs --web-public-layout`
 prepara `web-dev/htdocs/{public,app,vendor}`; el verificador independent és
 `web/tools/verify-web-dev-public-staging.cjs`. `config/`, `tools/`, `database/`
-i `tests/` del repositori no es publiquen. Els secrets WEB continuen requerint
-la configuració del procés PHP (`SIF_ENV`, `WEB_DB_*`, etc.); no s'afegeix cap
-càrrega automàtica de secrets ni es canvia cap flag.
+i `tests/` del repositori no es publiquen. Els secrets WEB poden configurar-se al procés PHP o carregar-se del fitxer privat
+`htdocs/private/config/runtime-secrets.ini` mitjançant `app/PrismaWebLayout.php`.
+No s'executa l'INI com a PHP ni es publica cap secret; cap flag s'activa automàticament.
+El checkout privat PAY manté el carregador SIF independent.
 
 [Guia, proves i límits de la migració](../documentacio/07-operacio-i-desplegaments/WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30.md).
 El DocumentRoot canviat és una operació comunicada per la responsable; la
@@ -108,3 +109,42 @@ contracte separat de consentiment. La política i els límits de la reconciliaci
 #666/#678 es documenten a [PAY privadesa](../00-control/01-governanca/PAY-ANALITICA-I-PRIVACITAT-2026-10-12.md)
 i [reconciliació de branques](../00-control/01-governanca/PAY-PRIVACITAT-RECONCILIACIO-666-678-2026-10-12.md).
 El transport legacy no demostra expiració i no està autoritzat per desplegar.
+
+
+## Configuració privada WEB-DEV per FTP (02/11/2026)
+
+Si el servidor no proporciona les variables d'entorn al procés PHP, el bootstrap
+`web/app/PrismaWebLayout.php` carrega ara `web/app/inc/WebRuntimeSecrets.php` i llegeix
+`htdocs/private/config/runtime-secrets.ini` (el directori és germà de `public/`).
+L'INI és text de configuració, no codi executable. Cap secret es puja a GitHub.
+Cal transferir **tots dos PHP** actualitzats a `htdocs/app/` i `htdocs/app/inc/`;
+no cal modificar `htdocs/public/ajax/dev-course-preflight.php`.
+
+Exemple de claus (els placeholders no són valors vàlids):
+
+```ini
+SIF_ENV="development"
+WEB_DB_HOST="<host-mysql>"
+WEB_DB_PORT="3306"
+WEB_DB_NAME="web_dev"
+WEB_DB_USER="<web-dev-user>"
+WEB_DB_PASSWORD="<secret-privat>"
+WEB_DEV_PREFLIGHT_TOKEN="<token-aleatori-de-32-caracters-o-mes>"
+WEB_DEV_SMTP_MODE="mock"
+SIF_INTERNAL_API_BASE_URL="https://pay-dev.prisma.cat"
+WEB_COURSE_PROMO_FISCAL_BRIDGE_CONFIRMED="0"
+SIF_AEAT_PRODUCTION_ENABLED="0"
+```
+
+El carregador importa només claus amb prefix `WEB_`, `SIF_`, `REDSYS_`
+o `GROUPED_PAYMENT_`, exclou les credencials de BD privades de SIF,
+manté prioritat del procés PHP quan ja defineix un valor i rebutja una
+identitat d'entorn o BD contradictòria. Un INI aliassat cap a `public/`
+també es rebutja. Un error de parsing no mostra la ruta ni el valor secret.
+
+Primer obrir `https://web-dev.prisma.cat/ajax/dev-course-preflight.php`.
+Si l'INI s'ha llegit amb `SIF_ENV=development` i token vàlid,
+ha d'aparèixer el formulari de token. El POST autenticat només llegeix
+configuració i metadades; no autoritza inscripcions, SQL, Redsys, AEAT o SMTP.
+Retirar l'endpoint temporal després de l'acceptació. La validació del servidor
+real i la configuració de PHP/host/credencials encara són independents.
