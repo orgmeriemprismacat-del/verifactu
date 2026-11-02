@@ -101,6 +101,9 @@
     function start() {
         var form = document.getElementById('contacte-form');
         if (!form) return;
+        // The original page uses its own modal for invalid fields. Prevent
+        // native browser bubbles from suppressing the submit handler.
+        form.noValidate = true;
         bindFloatingLabels(form);
         form.addEventListener('submit', onSubmit);
 
