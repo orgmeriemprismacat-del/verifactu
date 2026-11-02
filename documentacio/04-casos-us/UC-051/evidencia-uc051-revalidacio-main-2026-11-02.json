@@ -166,5 +166,20 @@
     },
     "summary": "New main commits concerned shared WEB header/CMS and PAY runtime manifest only among examined UC-051 files; no UC-051 receiver blobs changed. The earlier 1,505/150/762 count is now historical.",
     "scope": "STATIC_SOURCE_CHECK_ONLY; no deploy/build executed"
+  },
+  "final_known_main_check": {
+    "date": "2026-11-02",
+    "main_sha": "befc1c18e5e1120c3b4804986b54f874eb9cdacf",
+    "prior": "0654d87f1fc8b04aba96ddbe10086393998ee27f",
+    "new_commits": 15,
+    "observed_changes": "Web contact page, WEB tests/docs and PAY manifest; no UC-051 paths in commit delta",
+    "manifest_blob": "5c070b1f525664c3d47eff2e65bf24aafba7329e",
+    "manifest_counts": {
+      "sifFiles": 1505,
+      "webFiles": 150,
+      "webRuntimeFiles": 765
+    },
+    "manifest_duplicates": 0,
+    "note": "Snapshot as observed; future main commits may alter counts. No live build or deployment."
   }
 }
