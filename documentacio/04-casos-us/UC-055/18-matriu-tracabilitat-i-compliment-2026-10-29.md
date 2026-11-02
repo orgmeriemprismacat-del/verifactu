@@ -218,3 +218,13 @@ Després de la reconciliació inicial amb `main@dd9fb575890413e0dae155faa0a2c60c
 El manifest PAY-DEV canvia de blob a **`b1d8812b860e58a3550bcf8e67053b6299e8331b`**, però manté **1505 `sifFiles`**, **cap duplicat de path** i **27/27 paths crítics UC-055 seleccionats presents**. Aquest recompte és de Git, no de FTP ni de codi desplegat.
 
 **Conclusió:** l'annex funcional UC-055/17 i els contractes UC-055/19 continuen basats en blobs de codi centrals coincidents amb el tall revisat; els nous criteris **R18–R21 i AC-55-22–25** expliciten la identitat del job per versió, la representació vigent UC-004 i la diferència amb UC-080. Les proves HTTP/host, MySQL8, òptiques i de versions **encara no estan acreditades**. Aquesta revalidació no autoritza merge, deploy, alteració de versionat ni activació de cap ruta.
+
+### 7.6. Revalidació incremental de main a les 11 h — 02/11/2026
+
+La branca documental estava sincronitzada amb `main@5586b5c7e4a22498408641fbe9a637043572d3d8`. El nou tall comprovat és **`main@0654d87f1fc8b04aba96ddbe10086393998ee27f`**; diferència **37 commits i 29 paths**, concentrats en WEB, evidències de WEB, una decisió de capçalera compartida, el registre canònic de decisions i el manifest PAY. No apareixen canvis directes als fitxers centrals de job, worker, custòdia, renderer, projecció, descàrrega o migracions UC-055 del període. S'han tornat a contrastar blobs concrets del nucli i de la migració `2026_09_16...`, **sense divergències**.
+
+El manifest PAY-DEV passa a blob **`f43c0b717b32255d05f45b12cbb8cdcb5c3d7190`** i manté **1505/1505 paths `sifFiles` únics**, sense altes ni baixes en aquesta llista respecte del tall precedent; la diferència afecta el paquet WEB runtime. La presència dels 27 paths UC-055 seleccionats es manté dins la llista SIF, però no verifica fitxers FTP instal·lats ni permisos.
+
+**Nova dependència d'operació comprovada:** el codi de consulta d'incidents `DocumentJobRepository::findTerminalErrorsWithoutIncident` usa `errors_verifactu.IDEMPOTENCY_KEY`, que només incorpora `2026_09_29_000010_add_incident_lifecycle.sql` (índex `uq_errors_verifactu_idempotency`), no la migració base de `errors_verifactu`. El preflight SQL del dossier 21 i els diagnòstics del 20 són **documentats però NO EXECUTATS**. La cobertura documental passa a **22 requisits i 26 criteris d'acceptació** en aquesta PR, no a 22 comprovacions operatives satisfetes.
+
+**Estat:** codi revisat estàticament i documentació actualitzada; **cap MySQL real, execució de worker, prova HTTP/HMAC, lectura QR, FTP ni declaració responsable aprovada**. La PR segueix sense autorització de merge.
