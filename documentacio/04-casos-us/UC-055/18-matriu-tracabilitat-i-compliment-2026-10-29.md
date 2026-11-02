@@ -50,6 +50,10 @@
 | UC55-R15 Separar backfill de PDF SIF i custòdia històrica UC-011 | 19 §6.1; UC-011 històric com a dependència | Diagrama UC-055/17, frontera de productor i job | `InvoicePdfJobRecoveryService`; `HistoricalInvoiceDocumentCustodyService` | Inspecció de guards; TEST/MIGRACIÓ no executat | IMPLEMENTAT EN CODI, VALIDACIÓ PENDENT |
 | UC55-R16 Esquema evolutiu de metadades necessari per a la lectura | 19 §5; 21 §4 | ER UC-055/17 §4.6 | Migració `2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql`; `DocumentAccessRepository::findById` consulta `STORAGE_REF` | SQL read-only proposat a 21; **no executat** contra BD física | DEPENDÈNCIA DE MIGRACIÓ IDENTIFICADA; ENTORNS NO VERIFICATS |
 | UC55-R17 Segregació INTRANET DEV/PRE amb host compartit i prefix de ruta | 18 §7; ENVIRONMENTS; 20 §3 | Topologia compartida, no UML duplicat | sif/config/sif.php; INTRANET SifInternalDocumentClient | Confirmació textual 02/11; HTTP i sessions no executats | DOCUMENTAT; QA HOST/PATH/SESSION PENDENT |
+| UC55-R18 Idempotència estricta per factura, tipus i versió de generador | 19 §4.1; 17 §2–4 | 17 §4.3, §4.6 | `DocumentJobRepository::idempotencyKey/ensurePending`; `FiscalDocumentJobProcessor::storageKey` | inspecció del SHA del 02/11; manca prova integrada de canvi de versió | IMPLEMENTAT EN CODI; GOVERNANÇA DE NOVA VERSIÓ PENDENT |
+| UC55-R19 Representació PDF actual UC-004 no és qualsevol document anterior READY | 19 §4.1; 17 §2 | Projecció descrita a 19 §4.1 | `InvoiceBeforePaymentDocumentProjectionService::project/assertCurrentDownload` | runner 19/19 no-DB històric cobreix PENDING nou i CREATED nou; endpoint UC-004 503 | PROJECCIÓ IMPLEMENTADA; API INACTIVA |
+| UC55-R20 Diferenciar la restricció UC-004 actual del dret de lectura UC-080 | 19 §§2–4.1 | 17 §4.3 | `InvoiceDocumentAccessService::download`; `ResolvedDocumentAuthorizationPolicy`; projector UC-004 | revisió de codi; no HTTP ACL entre hosts | DEPENDÈNCIA D'AUTORITZACIÓ PENDENT DE PROVA |
+| UC55-R21 Fallback de lectura READY i ARCHIVED sense job segons cada read model | 19 §4.1; UC-007 i UC-004 | No requereix nou UML | `InvoiceReadRepository::latestPdfStatus`; `InvoiceBeforePaymentDocumentProjectionService::project` | inspecció i runner projector; divergència funcional de consumidors no validada | COMPORTAMENT CONEGUT; ACCEPTACIÓ TRANSVERSAL PENDENT |
 
 ## 3. Proves funcionals/criteris d'acceptació (falta execució d'entorn)
 
@@ -76,6 +80,10 @@
 | AC-55-19 | Una factura `HISTORICAL/NO_VERIFACTU` o procedent de `MIGRACIO` apareix al preflight de backfill | El servei ordinari no encola un PDF fiscal nou; custòdia de l'original sota UC-011 amb `ARCHIVED/STORAGE_REF`, sense fals `READY` | Guards de codi inspeccionats; TEST real no executat |
 | AC-55-20 | La BD del canal té la taula base `factura_documents`, però encara no ha rebut la migració evolutiva | Preflight detecta falta de `STORAGE_REF` i marca NO-GO de descàrrega; **no** atribueix l'error a un hash del PDF ni aplica DDL implícit | Consulta `information_schema` preparada a UC-055/21; host **no verificat** |
 | AC-55-21 | INTRANET DEV/PRE comparteixen domini amb prefixos diferents | DEV /intranet-dev/ només PAY-DEV i PRE /intranet-pre/ només PAY-PRE; sessió i rol sense accés creuat | Topologia i configuració contrastades a main 02/11; cap prova HTTP executada |
+| AC-55-22 | Canvia la `GENERATOR_VERSION` sense canviar la factura fiscal | La mateixa factura/tipus/versió reutilitza un job; una versió nova, si el productor l'ordena, pot encolar-ne un de diferent amb `storageKey` diferent sense recrear ALTA | Clau del job i storage inspeccionats; prova MySQL/versions no executada |
+| AC-55-23 | PDF antic READY i job PDF nou PENDING, o bé PDF nou CREATED sense job | La projecció UC-004 deixa `download_available=false` i no publica l'ID anterior com a representació actual | Runner projector 19/19 històric cobreix els dos casos; ruta UC-004 503 |
+| AC-55-24 | Una API UC-080 rep l'ID d'un PDF antic READY/ARCHIVED, però UC-004 projecta un altre actual | UC-080 continua aplicant scope, ACL, hash, format i auditoria **per document sol·licitat**; no confondre amb `assertCurrentDownload` d'UC-004 inactiva | Comparació estàtica de serveis; proves HTTP i política d'accés documental històric pendents |
+| AC-55-25 | Sense job PDF, document històric ARCHIVED | Projector UC-004 retorna READY descarregable; `latestPdfStatus()` del lector transversal només reconeix fallback SQL READY. Exigir criteri acordat al consumidor sense assumir comportament igual | Codi revisat i prova no-DB només del projector; integració del lector/host pendent |
 
 **No executar** scripts d'emissió, SQL destructiu, `--apply` ni proves crash en BD compartida. Per evidències reals: registrar commit, MySQL schema, PHP/CLI, env, dades sintètiques, ordre d'execució, fitxers/bytes SHA-256, QR òptic, transicions de job, permisos/ACL, sortida i retorn, amb dades personals anonimitzades.
 
@@ -165,6 +173,10 @@ La documentació de projecte no pot donar per satisfetes obligacions de **regist
 
 
 ## 7. Revalidació davant el nou main — 02/11/2026
+
+**Nova precisió de lectura i versió (02/11):** [contracte UC-055/19 §4.1](19-contractes-api-cli-persistencia-2026-10-29.md) diferencia idempotència de job per factura+tipus+versió (no un job únic global per factura), projecció UC-004 de l'última representació i autorització UC-080 per document. El projector bloqueja un PDF READY anterior quan hi ha job més recent PENDING, o document més recent CREATED; en canvi el download intern UC-080 no crida `assertCurrentDownload`. Detectada diferència de fallback `ARCHIVED` entre projector i `InvoiceReadRepository::latestPdfStatus`. Aquests comportaments són **codi verificat estàticament** sobre blobs no canviats del nou main, no validació HTTP. `AC-55-22…25` registren els escenaris pendents.
+
+
 
 **Tall actual contrastat:** main@dd9fb575890413e0dae155faa0a2c60c76aef890, davant main@6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7. En la consulta, main havia avançat **158 commits**. La comparació directa de **32 paths seleccionats** dona **28 blobs Git idèntics i 4 modificats**. No és auditoria de tots els fitxers del repositori.
 
