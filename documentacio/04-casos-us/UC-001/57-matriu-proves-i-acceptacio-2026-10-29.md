@@ -71,6 +71,10 @@ Un gate verificador de preproducció **només lectura** no substitueix la prova 
 
 La taula de T001-18/19 i el pla de validació d'ACK han estat contextualitzats al [65](65-inventari-tests-exacts-i-buits-de-cobertura-2026-11-02.md): els scripts `run-uc020b-commit-acknowledgement-offline.php`, `run-uc002-postcommit-ack-guard-offline.php` i `PaymentActionReconciliationTest.php` aporten cobertura **parcial** de l'ACK incert/conciliació, però **no** substitueixen el test de `issueInvoice` després de pèrdua d'ACK. La PR #1414 té un workflow amb `failure` ([run 41404049642](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/41404049642)), `steps=[]`, logs 404 i cap artefacte. **No atribuir la fallada al PHP ni donar-la per superada.** La prova de facturació i un CI verificable resten pendents.
 
+### Evidència dirigida executada el 02/11 — TransactionRunner
+
+El [document 65](65-inventari-tests-exacts-i-buits-de-cobertura-2026-11-02.md) incorpora l'execució **real** dels tests originals `TransactionRunnerFailureTest.php` (**5/5 PASS**) i `TransactionRunnerTest.php` (**6/6 PASS**), amb **PHP 8.4.24**, exit 0 i `git hash-object` coincident amb cinc blobs GitHub de `main@dd9fb575890413e0dae155faa0a2c60c76aef890`. Els onze casos cobreixen begin/commit fallits, excepció després de durabilitat possible, rollback i cap segon callback. La prova usa **dobles de PDO, cap BD**. Els gates de la taula següent són els del **runner de conjunt** i de l'entorn, que **no** s'han executat: aquest PASS és una evidència unitària dirigida independent, no un PASS de G2/G3 o E2E.
+
 ## 4. Plantilla per registrar evidències reproduïbles
 
 Per a cada test o conjunt de proves, versionar en `documentacio/05-proves-i-evidencies/` o carpeta d'evidències acceptada pel repo un registre **sanejat** que contingui:
