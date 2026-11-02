@@ -24,13 +24,25 @@ $courses = PublicCatalogReadOnlyPage::renderCddCourses([
 ]);
 cddStructAssert(str_contains($courses, '30–40 h'), 'real hour range');
 cddStructAssert(str_contains($courses, '15 h'), 'single duration');
+cddStructAssert(str_contains($courses, 'cdd-year-group'), 'gray academic-year section wrapper');
 cddStructAssert(str_contains($courses, 'cdd-card-image-fallback'), 'preserve missing-image column');
 cddStructAssert(str_contains($courses, 'src="/img/cursos/cdd.jpg"'), 'normalize first-party card image');
 cddStructAssert(substr_count($courses, 'col-12 col-md-4') === 2, 'balanced column for every card');
 cddStructAssert(!str_contains($courses, 'external.invalid'), 'block external card images');
+$previewCards = PublicCatalogReadOnlyPage::renderCddCourses([
+    ['Curs de prova','/cursos/exemple','2026/2027','/img/cursos/cdd.jpg','CDD','30','30','ACRE'],
+]);
+cddStructAssert(str_contains($previewCards, 'data-codi="ACRE"'), 'safe course ID stored on preview trigger');
+cddStructAssert(str_contains($previewCards, 'Mostra’n un tastet'), 'original preview button restored');
+cddStructAssert(str_contains($previewCards, 'href="/competencia-digital/exemple"'), 'original accreditation editions link');
+cddStructAssert(!str_contains($previewCards, 'onclick='), 'no legacy inline JS required');
 
-$faq = '<section><h2>Preguntes freqüents</h2><details><summary>Una pregunta</summary>' .
-    '<p>La resposta.</p></details></section>';
+$faq = '<section><h2>Preguntes freqüents</h2><div class="panel-group" id="accordion">' .
+    '<div class="panel panel-default"><button class="panel-heading collapsed" type="button"' .
+    ' data-toggle="collapse" data-target="#cdd-faq-collapse-0" aria-expanded="false">' .
+    '<h3 class="panel-title">Una pregunta</h3></button>' .
+    '<div id="cdd-faq-collapse-0" class="panel-collapse collapse" role="region">' .
+    '<div class="panel-body"><p>La resposta.</p></div></div></div></div></section>';
 $fragment = PublicCddCmsLayout::render($cms, 'Títol de reserva', $courses, $faq);
 cddStructAssert(substr_count($fragment, '<h1') === 1, 'do not duplicate CMS H1');
 cddStructAssert(str_contains($fragment, 'class="container py-3 mb-4"'), 'preserve hyphenated layout classes');
@@ -49,7 +61,8 @@ $accordion = $dom->getElementById('accord');
 cddStructAssert($cdd instanceof DOMElement, 'CMS courses slot');
 cddStructAssert($accordion instanceof DOMElement, 'CMS FAQ slot');
 cddStructAssert($cdd->getElementsByTagName('article')->length === 2, 'courses inserted server-side in CMS');
-cddStructAssert($accordion->getElementsByTagName('details')->length === 1, 'FAQ inserted in CMS');
+cddStructAssert($accordion->getElementsByTagName('button')->length === 1, 'Bootstrap FAQ inserted in CMS');
+cddStructAssert($accordion->getElementsByTagName('details')->length === 0, 'no native details replacing original FAQ');
 cddStructAssert(!str_contains($fragment, 'catalog-courses-slot'), 'no extra course wrapper');
 cddStructAssert(!str_contains($fragment, 'catalog-faq-slot'), 'no extra FAQ wrapper');
 
