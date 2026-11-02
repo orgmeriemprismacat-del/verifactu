@@ -41,8 +41,8 @@ checkContact(str_contains($html, 'name="comprovaSpam"'), 'legacy honeypot preser
 checkContact(str_contains($html, 'disabled aria-disabled="true"'), 'form disabled until separately authorized');
 checkContact(str_contains($html, '/css1619773569/contacte.min.css'), 'original CSS stylesheet');
 checkContact(str_contains($html, '/js1619773569/contacte-form.js'), 'dedicated safe form interaction');
-checkContact(str_contains($html, '/js1619773569/contacte-form.js?ver=20261102ajax1'),
-    'AJAX frontend version busts stale HTML form JS');
+checkContact(str_contains($html, '/js1619773569/contacte-form.js?ver=20261102errors1'),
+    'original field validation frontend version invalidates old JS cache');
 $ajaxMethod = new ReflectionMethod(PublicContactPage::class, 'expectsAjax');
 $originalServer = $_SERVER;
 $_SERVER['HTTP_X_REQUESTED_WITH'] = 'XMLHttpRequest';

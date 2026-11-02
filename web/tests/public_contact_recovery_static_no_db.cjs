@@ -104,6 +104,18 @@ assert.match(formJs, /'Accept': 'application\/json'/);
 assert.match(formJs, /redirect: 'error'/);
 assert.match(formJs, /event\.preventDefault\(\)/);
 assert.match(formJs, /showSuccess\(result\)/);
+assert.match(formJs, /function bindFieldValidations\(form\)/);
+assert.match(formJs, /control\.addEventListener\('blur'/);
+assert.match(formJs, /control\.addEventListener\('change'/);
+assert.match(formJs, /control\.addEventListener\('focus'/);
+assert.match(formJs, /message\.textContent = reason\.message/);
+assert.match(formJs, /message\.classList\.add\('erroni', 'text-center', 'text-white'\)/);
+for (const copy of ['Camp obligatori', 'Correu electrònic no vàlid',
+    'Llargada incorrecta', 'Caràcters no permesos']) {
+  assert.ok(formJs.includes(copy), 'Missing historical reason ' + copy);
+}
+assert.match(source, /contacte-form\.js\?ver=20261102errors1/);
+
 assert.match(formJs, /refreshCsrf\(form, result\)/);
 assert.doesNotMatch(formJs, /window\.location|location\.reload|form\.submit\(\)/);
 assert.match(source, /private static function expectsAjax\(\): bool/);
