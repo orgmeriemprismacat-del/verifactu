@@ -434,15 +434,13 @@ class InscripcioCurs {
                </div>
             </div>
             <div class='col-12 col-md-3 pl-0 pr-0 pr-md-2' id='input_doc'>".$this->mostrarInput("nif", "DNI amb lletra", "text", "dni_erroni", "1")."</div>
-            <div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>".$this->mostrarInput("telf", "Telèfon de contacte", "tel", "telf_erroni", "1")."</div>
-         </div>
-         <div class='d-flex flex-column flex-md-row align-items-center'>
-            <div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
-               <div class='form-group field-wrap'>
-                  <label for='pais_emissor_document'>País emissor del document (codi de dues lletres) <span class='req'>*</span></label>
-                  <input type='text' class='form-control' id='pais_emissor_document' name='pais_emissor_document' data-uc087-issuer-countries='".$documentIssuerCountries."' value='ES' maxlength='2' required readonly>
+            <div class='col-12 col-md-2 pl-0 pr-0 pr-md-2'>
+               <div class='form-group field-wrap position-relative prisma-issuer-field'>
+                  <label class='active' for='pais_emissor_document'><span class='fons'></span><span class='camp'>País emissor</span><span class='req'>*</span></label>
+                  <input type='text' class='form-control' id='pais_emissor_document' name='pais_emissor_document' data-uc087-issuer-countries='".$documentIssuerCountries."' value='ES' maxlength='2' title='Codi de dues lletres del país emissor del document' required readonly>
                </div>
             </div>
+            <div class='col-12 col-md-4 pl-0 pr-0 pr-md-2'>".$this->mostrarInput("telf", "Telèfon de contacte", "tel", "telf_erroni", "1")."</div>
          </div>".$this->__modalCorreuValid()."
          <div class='d-flex flex-column flex-md-row algin-items-center justify-content-center'>
             <div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>".$this->mostrarInput("email", "Correu electrònic", "email", "correu_erroni", "1")."</div>
@@ -622,54 +620,59 @@ class InscripcioCurs {
         // holder identifier or UUID is ever rendered into public HTML.
         require_once PrismaWebLayout::path('inc/CourseRegistrationDevActivation.php');
         if (CourseRegistrationDevActivation::previewFromEnvironment()) {
-          $mostrar .= "<fieldset class='form-group border rounded p-3 mt-3'
+          $mostrar .= "<section class='credit-saldo-card mt-3'
                      id='credit_saldo_bloc' data-credit-preview-cents='3500'
-                     data-credit-source='simulation' aria-describedby='saldo_credit_info'>
-             <legend class='h6 px-2 w-auto'>Utilitzar el meu saldo
-                <span class='badge badge-secondary'>Simulació DEV</span></legend>
-             <div class='d-flex justify-content-between align-items-center mb-3'>
+                     data-credit-source='simulation' aria-labelledby='credit_saldo_titol'
+                     aria-describedby='saldo_credit_info'>
+             <div class='credit-saldo-header'>
+               <h4 id='credit_saldo_titol' class='credit-saldo-title'>Utilitzar el meu saldo</h4>
+               <span class='credit-saldo-badge'>Simulació DEV</span>
+             </div>
+             <div class='credit-saldo-available'>
                <span>Saldo disponible d'exemple</span>
                <strong id='credit_saldo_disponible'>35,00 € ficticis</strong>
              </div>
-             <div class='form-check mb-3'>
-               <input class='form-check-input' type='checkbox' id='aplicar_saldo_credit'>
-               <label class='form-check-label' for='aplicar_saldo_credit'>Vull utilitzar el meu saldo</label>
+             <div class='credit-saldo-toggle'>
+               <label class='credit-saldo-check' for='aplicar_saldo_credit'>
+                 <input type='checkbox' id='aplicar_saldo_credit'>
+                 <span>Vull utilitzar el meu saldo</span>
+               </label>
              </div>
-             <div id='credit_saldo_import_container' class='form-group d-none'>
-               <label for='import_saldo_credit'>Quantitat que vull utilitzar</label>
-               <div class='input-group'>
+             <div id='credit_saldo_import_container' class='credit-saldo-amount d-none'>
+               <label class='credit-saldo-amount-label' for='import_saldo_credit'>Quantitat que vull utilitzar</label>
+               <div class='credit-saldo-amount-entry'>
                  <input type='number' class='form-control' id='import_saldo_credit'
                         min='0.01' max='35.00' step='0.01' inputmode='decimal'
                         value='20.00' aria-describedby='credit_saldo_ajuda'>
-                 <div class='input-group-append'><span class='input-group-text'>€</span></div>
+                 <span aria-hidden='true'>€</span>
                </div>
                <small id='credit_saldo_ajuda' class='form-text text-muted'>
                  Pots simular l'ús total o parcial del saldo. No es consumirà cap crèdit.
                </small>
                <div class='text-danger small' id='credit_saldo_error' role='alert'></div>
              </div>
-             <div id='credit_saldo_resum' class='border-top pt-3' aria-live='polite'>
-               <div class='d-flex justify-content-between mb-2'>
+             <div id='credit_saldo_resum' class='credit-saldo-summary' aria-live='polite'>
+               <div class='credit-saldo-summary-row'>
                  <span>Preu original del curs</span><span id='credit_preu_original'>—</span>
                </div>
-               <div class='d-flex justify-content-between mb-2'>
+               <div class='credit-saldo-summary-row'>
                  <span>Preu després dels descomptes</span><strong id='credit_preu_total'>—</strong>
                </div>
-               <div class='d-flex justify-content-between mb-2'>
+               <div class='credit-saldo-summary-row'>
                  <span>Saldo d'exemple aplicat</span><span id='credit_import_aplicat'>0,00 €</span>
                </div>
-               <div class='d-flex justify-content-between border-top pt-2'>
+               <div class='credit-saldo-summary-row credit-saldo-summary-total'>
                  <strong>Pendent amb targeta (simulació)</strong>
                  <strong id='credit_pendent_targeta'>—</strong>
                </div>
              </div>
              <input type='hidden' id='saldo_credit_uuid' value=''>
-             <p class='small text-muted mt-3 mb-0' id='saldo_credit_info'>
+             <p class='credit-saldo-notice' id='saldo_credit_info'>
                Exemple fictici només per revisar el formulari a DEV.
                No consulta el saldo real ni autoritza pagaments o compensacions.
                Per inscriure't, desmarca aquesta simulació: el saldo encara no es pot aplicar.
              </p>
-           </fieldset>";
+           </section>";
         }
       }
       if ( $this->cursEsSubvencionat() ) {
