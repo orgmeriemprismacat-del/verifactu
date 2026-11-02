@@ -69,7 +69,7 @@ S'ha inspeccionat [MigrationRunner](../../../sif/src/Database/MigrationRunner.ph
 - [x] Arquitectura 58 i migracions 59 referenciades als propietaris.
 - [x] Comprovació de **rutes relatives** dels nou documents 51–59, 71 destins, sense absències identificades.
 - [x] Fonts JSON 3/3 sintàcticament vàlides; nou contingut sense secrets o dades reals aparents.
-- [ ] **Render Mermaid** dels diagrames 52/56/58 i comprovació de semàntica.
+- [x] **Parser i render Mermaid locals superats 9/9** segons [63](63-evidencia-render-mermaid-2026-11-02.md). **Continuen pendents** el render específic al GitHub/CI i la comprovació semàntica contra l'esquema instal·lat.
 - [ ] Reconciliar diagrames físics amb totes les migracions finals / schéma instal·lat.
 - [ ] Revalidar els enllaços externs de normativa i versions AEAT immediatament abans del release.
 - [ ] Reconciliar estat actual d'issues i PR dependents abans de tancar afirmacions de validació.
@@ -90,8 +90,14 @@ Després d'incorporar les decisions noves de 30/10 per **URLs a `main`** (i no p
 
 **Evidència executable incorporada posteriorment:** [65](65-inventari-tests-exacts-i-buits-de-cobertura-2026-11-02.md) registra **19/19 proves unitàries PASS** (11 transaccions, 5 idempotència i 3 rols), amb PHP 8.4.24 i blobs Git verificats. Els gates de MySQL/HTTP/PRE es mantenen pendents; el bloc de validació executable inicial d'aquest informe continua com a foto del 29/10.
 
+### Revisió de consistència i navegació del paquet (02/11/2026)
+
+En una nova extracció dels enllaços Markdown dels **16 documents 51–66 i el README**, la branca conté **366 ocurrències relatives i 150 destins únics** classificats en **32 directoris**. Els 32 directoris s'han consultat per nom a l'arbre de GitHub i no s'han detectat rutes absents en els conjunts de destins comprovats. **Limitació de l'auditoria:** l'API de GitHub ha retornat intermitentment un JSON incomplet per al directori històric de UC-001 quan es consulta conjuntament amb altres fitxers; per això **no** s'afirma una validació exhaustiva i automàtica del 100% de tots els destins de l'històric. La presència d'un fitxer tampoc no valida que el seu contingut continuï vigent.
+
+La [matriu fiscal 55](55-matriu-fiscal-traçabilitat-2026-10-29.md) inclou una precisió normativa important revalidada el 02/11: els terminis **SIF/VERI*FACTU del RD 1007/2023** i el calendari de **factura electrònica B2B del RD 238/2026 / Ordre HAC/1028/2026** no són intercanviables. La data B2B de 2028 no prova un ajornament del SIF; no es fa cap interpretació fiscal no aprovada.
+
 ## 5. Veredicte i no-conformitats restants
 
-**Estat del paquet:** **DOCUMENTACIÓ PREPARADA EN PR**, amb revisions estàtiques de navegació i coherència; **DOCUMENTACIÓ COMPLETA: encara NO**. La cobertura estricta inicial 2/10 = 20% del [document 51](51-auditoria-documental-main-2026-10-29.md) és la fotografia *abans* de la PR i **no es reemplaça amb un percentatge inventat**. No assignar nous PASS a les proves ni a la modalitat reglamentària fins a tenir evidencia de runtime i versió.
+**Estat del paquet:** **DOCUMENTACIÓ PREPARADA EN PR**, amb revisions estàtiques de navegació i coherència; **DOCUMENTACIÓ COMPLETA: encara NO**. La cobertura estricta inicial 2/10 = 20% del [document 51](51-auditoria-documental-main-2026-10-29.md) és la fotografia *abans* de la PR i **no es reemplaça amb un percentatge inventat**. Les evidències dirigides vàlides són Mermaid **9/9** i PHP pur **19/19**, cadascuna en el seu àmbit; **no** assignar PASS a MySQL/HTTP/PRE/AEAT, ni a la modalitat reglamentària, sense execució i versió verificades.
 
-**Pendents materials:** render de diagrames; comprovació de tots els canvis SQL i estat instal·lat; evidència de proves per SHA/host; tancament documentat dels condicionants de #294 i #444; declaració responsable global d'una versió realment aprovada. En aquest front no es modifica codi, SQL, secrets, flags, hosting, factures reals ni remissions AEAT.
+**Pendents materials actualitzats el 02/11:** **no** el render Mermaid local, que és PASS 9/9, sinó el render/visualització en GitHub/CI i la **semàntica** de les relacions amb esquema instal·lat; conciliació completa de migracions i dades; execució de les suites globals i proves HTTP/MySQL/PRE/AEAT/PDF; tancament verificable de #294/#444; declaració responsable global de la versió del SIF. Hi ha **19 proves unitàries dirigides PASS** a [65](65-inventari-tests-exacts-i-buits-de-cobertura-2026-11-02.md), sense convertir-ho en un GO funcional. En aquest front no es modifica codi, SQL, secrets, flags, hosting, factures reals ni remissions AEAT.
