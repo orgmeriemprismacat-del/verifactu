@@ -1,3 +1,7 @@
+## 2026-11-02 · DEC-WEB-INSCRIPCIO-PAIS-SALDO-2026-11-02-01 — formulari: país al costat del telèfon i saldo DEV alineat
+
+**ACORDADA per revisió visual:** reagrupar país emissor amb document i telèfon a la mateixa fila en escriptori (amb apilament mòbil), i aïllar els controls de la simulació DEV de les etiquetes absolutes generals. Es conserven la validació del document, el bloqueig de consum real de saldo i els IDs dels controls. Només presentació; sense permisos de pagament, desplegament ni canvis SIF. [Decisió i límits](DEC-WEB-INSCRIPCIO-PAIS-SALDO-2026-11-02-01.md).
+
 ## 2026-11-02 · DEC-WEB-PERFILS-ORIGINAL-MAIN-2026-11-02-01 — Integració selectiva de perfils professionals a main
 
 **ACORDADA expressament:** la responsable demana integrar a `main` la recuperació del disseny original de `/perfils-professionals`. La #1461 depèn de #1445 encara DRAFT; s'aplica només el delta específic de perfils i la consulta pendent necessària, sense integrar la resta de #1445. Es preserven el CMS, CSS, targetes i tastet genèric i el gate DEV. Les proves PHP/MySQL/HTTP/FTP continuen separades.

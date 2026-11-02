@@ -228,13 +228,11 @@ class InscripcioPack{
                </div>
             </div>
             <div class='col-12 col-md-3 pl-0 pr-0 pr-md-2' id='input_doc'>".$this->mostrarInput("nif", "DNI amb lletra", "text", "dni_erroni", "1")."</div>
-            <div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>".$this->mostrarInput("telf", "Telèfon de contacte", "tel", "telf_erroni", "1")."</div>
-         </div>
-         <div class='d-flex flex-column flex-md-row align-items-center'>
-            <div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
-               <div class='form-group field-wrap'>
-                  <label for='pais_emissor_document'>País emissor del document (codi de dues lletres) <span class='req'>*</span></label>
-                  <input type='text' class='form-control' id='pais_emissor_document' name='pais_emissor_document' data-uc087-issuer-countries='".$documentIssuerCountries."' value='ES' maxlength='2' required readonly>
+            <div class='col-12 col-md-4 pl-0 pr-0 pr-md-2'>".$this->mostrarInput("telf", "Telèfon de contacte", "tel", "telf_erroni", "1")."</div>
+            <div class='col-12 col-md-2 pl-0 pr-0 pr-md-2'>
+               <div class='form-group field-wrap position-relative prisma-issuer-field'>
+                  <label class='active' for='pais_emissor_document'><span class='fons'></span><span class='camp'>País emissor</span><span class='req'>*</span></label>
+                  <input type='text' class='form-control' id='pais_emissor_document' name='pais_emissor_document' data-uc087-issuer-countries='".$documentIssuerCountries."' value='ES' maxlength='2' title='Codi de dues lletres del país emissor del document' required readonly>
                </div>
             </div>
          </div>".$this->modalCorreuValid()."
