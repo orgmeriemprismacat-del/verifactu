@@ -1690,12 +1690,9 @@ class Curs {
    * @return Mostra la informació d'un curs (cas 4 en una fila i bloc perfils professionals )
    */
    public function mostrarCursBlocPerfils() {
-      $linkImg="" . PrismaPayUrls::webBase() . "".$this->obtenirImgSmall()->obtenirLink();
-      $dscImg=$this->obtenirImgSmall()->obtenirAlt();
-		$versioImg = $this->obtenirImgSmall()->obtenirVersio();
-
-		$linkImg .= "?ver=".$versioImg;
-		$linkImgWebP .= "?ver=".$versioImg;
+      $imagePath = $this->obtenirImgSmall()->obtenirLink();
+      $dscImg = $this->obtenirImgSmall()->obtenirAlt();
+      $versioImg = (string) $this->obtenirImgSmall()->obtenirVersio();
 
       $codiMin=$this->obtenirCodi()->convertirMin();
       $idtastet="veure_tastet_".$codiMin;
@@ -1720,38 +1717,14 @@ class Curs {
 
       $etiquetes = $etiquetaNou.$etiquetaDes.$etiquetaSubv.$etiquetaCDD;
 
-      $linkImgOrig = substr($linkImg, 0, -4);
-      $linkImgWeb = $linkImgOrig.".webp";
-
-      $linkImg540JPG=$linkImgOrig."-345.jpg";
-      $linkImg345JPG=$linkImgOrig."-345.jpg";
-      $linkImg210JPG=$linkImgOrig."-210.jpg";
-      $linkImg260JPG=$linkImgOrig."-260.jpg";
-      $linkImg540Webp=$linkImgOrig."-345.webp";
-      $linkImg345Webp=$linkImgOrig."-345.webp";
-      $linkImg210Webp=$linkImgOrig."-210.webp";
-      $linkImg260Webp=$linkImgOrig."-260.webp";
+      // Only present variants are advertised by renderCoursePicture().
 
       if ($this->dispositiu=='ordinador')
          $onclick = " onclick=\"mostrarTaset('".$codiMin."',0)\"";
       else
          $onclick = "onclick=\"location.href='" . PrismaPayUrls::webBase() . "".$linkUrl."'\"";
 
-      $mostrar .= "<picture>
-      <source media='(max-width: 576px)' type='image/webp' data-srcset='".$linkImg540Webp."' srcset='".$linkImg540Webp."'>
-      <source media='(max-width: 576px)' type='image/jpeg' data-srcset='".$linkImg540JPG."' srcset='".$linkImg540JPG."'>
-      <source media='(max-width: 990px)' type='image/webp' data-srcset='".$linkImg345Webp."' srcset='".$linkImg345Webp."'>
-      <source media='(max-width: 990px)' type='image/jpeg' data-srcset='".$linkImg345JPG."' srcset='".$linkImg345JPG."'>
-      <source media='(max-width: 1199px)' type='image/webp' data-srcset='".$linkImg210Webp."' srcset='".$linkImg210Webp."'>
-      <source media='(max-width: 1199px)' type='image/jpeg' data-srcset='".$linkImg210JPG."' srcset='".$linkImg210JPG."'>
-      <source media='(min-width: 1200px)' type='image/webp' data-srcset='".$linkImg260Webp."' srcset='".$linkImg260Webp."'>
-      <source media='(min-width: 1200px)' type='image/jpeg' data-srcset='".$linkImg260JPG."' srcset='".$linkImg260JPG."'>
-
-      <source type='image/webp' data-srcset='".$linkImgWeb."' alt=\"".$dscImg."\">
-      <source type='image/jpeg' data-srcset='".$linkImg."' alt=\"".$dscImg."\">
-      <img data-src='".$linkImg."' alt=\"".$dscImg."\"
-         class='prisma-related-course-image w-100 lazyload' ".$onclick." />
-      </picture>";
+      $mostrar .= self::renderCoursePicture($imagePath, $dscImg, $versioImg, $onclick);
 
       if ($this->dispositiu=='ordinador') {
          $mostrar .= "<div class='prisma-course-middle position-absolute'>
