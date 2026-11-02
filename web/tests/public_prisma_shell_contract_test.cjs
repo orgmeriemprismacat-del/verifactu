@@ -67,6 +67,14 @@ assert.ok(script.includes("fetch('/ajax/mostrar_footer_2.php'"), 'Original foote
 assert.ok(script.includes("credentials: 'same-origin'"), 'Same-origin footer');
 assert.ok(script.includes("method: 'POST'"), 'Newsletter requires user click');
 assert.ok(script.includes("document.addEventListener('click'"), 'Event delegation');
+const headerSource = fs.readFileSync(path.join(root, 'public/ajax/mostrar_header_2.php'), 'utf8');
+assert.match(headerSource, /id='boto-tancar'[^>]*class='closebtn position-absolute'[^>]*style='display:none'/,
+    'canonical close button is initially hidden before JS runs');
+assert.match(script, /close\.style\.display = open \? 'block' : 'none'/,
+    'shared shell toggles close button only on menu open');
+const cddScript = fs.readFileSync(path.join(root, 'public/js1619773569/public-prisma-cdd-shell.js'), 'utf8');
+assert.match(cddScript, /close\.style\.display = open \? 'block' : 'none'/,
+    'CDD also uses the canonical mobile close state');
 assert.doesNotMatch(script, /https:\/\/www\.prisma\.cat\/ajax/, 'No production AJAX');
 const manifest = require('../../sif/config/pay-domain-deployment.json');
 assert.ok(manifest.webRuntimeFiles.includes('inc/PublicPrismaShell.php'));
