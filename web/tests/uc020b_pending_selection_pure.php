@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit(1); }
-require __DIR__ . '/../inc/UC020bPendingSelectionGuard.php';
+require __DIR__ . '/../app/inc/UC020bPendingSelectionGuard.php';
 
 $passed = 0; $failed = 0;
 function check(bool $good, string $label): void {

@@ -1,0 +1,10 @@
+﻿Salve,
+
+A seguito della tua richiesta, l'indirizzo email [EMAIL] è stato cancellato dalla lista/e [LIST].
+
+Se in futuro vorrai reiscriverti, fai clic sul link seguente (oppure copialo ed incollalo in un browser):
+
+[SUBSCRIBE_URL]
+
+-- 
+[SIGNATURE]

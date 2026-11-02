@@ -1,0 +1,51 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/cursos/dificultats-comprensio-lectora-expressio-escrita",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/dificultats-comprensio-lectora-expressio-escrita.jpg",
+	"name": "Dificultats en la Comprensió Lectora i l'Expressió Escrita",
+	"description": "El domini dels processos de comprensió i redacció d'un text és imprescindible per a l'èxit escolar i personal. En aquest curs es faciliten les eines necessàries per detectar dificultats derivades de la comprensió i expressió textual i elaborar una intervenció adequada per a l'alumnat que en presenti.",
+	"courseCode": "CLEE",
+	"video":  {
+		"@type": "VideoObject",
+		"name": "Presentació del curs Dificultats en la Comprensió Lectora i en l'Expressió Escrita | Marta Rabasseda",
+		"description": "El llenguatge escrit és, sens dubte, l’eina de referència que permet accedir als coneixements i que possibilita la comunicació. El domini dels processos de comprensió o redacció d’un text és imprescindible per a l’èxit escolar i personal. Es tracta de processos complexos que cal conèixer amb exactitud per tal que ens plantegem com oferir una resposta educativa de qualitat tant en l’ensenyament com en l’aprenentatge.",
+		"thumbnailUrl": "https://www.prisma.cat/img/covers/dificultats-comprensio-lectora-expressio-escrita.jpg",
+		"embedUrl": "https://www.youtube.com/embed/fOE8OJnozC0",
+		"uploadDate": "2020-02-17T08:00:00+08:00"
+	},
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	},
+	"hasCourseInstance": [{
+	   "@type": "CourseInstance",
+	   "courseMode": "Online",
+		 "courseWorkload": "PT100H",
+	   "instructor": [{
+		    "@type" "Person",
+		    "name": "Laura Domingo Fontova",
+		    "description": "Logopeda, màster en Logopèdia Infantil i màster en Neurologopèdia",
+		    "image": "https://www.prisma.cat/img/docents/laura-domingo-fontova-large.png"
+		 },
+		 {
+		    "@type" "Person",
+		    "name": "Marta Rabasseda Sànchez",
+		    "description": "Logopeda i màster en PNL",
+		    "image": "https://www.prisma.cat/img/docents/marta-rabasseda-sanchez-large.png"
+		 },{
+		    "@type" "Person",
+		    "name": "Judith Moliner Planes",
+		    "description": "Logopeda, mestra en educació especial i especialista en dificultats específiques del llenguatge",
+		    "image": "https://www.prisma.cat/img/docents/judith-moliner-planes-large.png"
+		 }]
+	}],
+	"offers": [{
+	   "@type": "Offer",
+	   "category": "Paid",
+	   "priceCurrency": "EUR",
+	   "price": 200
+	}]
+}

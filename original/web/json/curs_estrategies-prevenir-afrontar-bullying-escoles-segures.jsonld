@@ -1,0 +1,45 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/cursos/estrategies-prevenir-afrontar-bullying-escoles-segures",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/estrategies-prevenir-afrontar-bullying-escoles-segures.jpg",
+	"name": "Escoles Segures: Estratègies per Prevenir i Afrontar el Bullying",
+	"description": "Des de l'Educació Primària fins al Batxillerat, un 25% dels alumnes són víctimes de violència i assetjament escolar. En aquest curs oferim recursos i eines útils i concrets per treballar el bon tracte a l'escola, a l'aula i individualment. Sensibilitzar els professionals de l'educació és el primer pas de cara a instaurar una política de tolerància zero envers el bullying i posar en funcionament accions per detectar i fer visibles les situacions d'assetjament.",
+	"courseCode": "BULL",
+	"video":  {
+		"@type": "VideoObject",
+		"name": "Presentació curs Escoles Segures: Estratègies per Prevenir i Afrontar el Bullying per Daniel Gabarró",
+		"description": "Un 25% dels alumnes, des de l'Educació Primària fins al Batxillerat, són víctimes de violència i assetjament escolar. No ens enganyem: el mal tracte no és una realitat marginal ni tampoc apareix de forma puntual. Es tracta d'un problema real i sistemàtic que no només afecta la integritat física i psíquica de l'alumnat, sinó també la de les persones que formen part de la comunitat educativa. Davant d'aquesta realitat, és evident que l'escola té un paper crucial com a agent de socialització.",
+		"thumbnailUrl": "https://www.prisma.cat/img/covers/estrategies-prevenir-afrontar-bullying-escoles-segures.jpg",
+		"embedUrl": "https://www.youtube.com/embed/XCt29q9Ofrw",
+		"uploadDate": "2019-09-16T08:00:00+08:00"
+	},
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	},
+	"hasCourseInstance": [{
+	   "@type": "CourseInstance",
+	   "courseMode": "Online",
+	   "courseWorkload": "PT40H",
+	   "instructor": [{
+	      "@type" "Person",
+	      "name": "Daniel Gabarró Berbegal",
+	      "description": "Mestre, psicopedagog, professor universitari i expert en PNL",
+	      "image": "https://www.prisma.cat/img/docents/daniel-gabarro-berbegal-large.png"
+	   },{
+	      "@type" "Person",
+	      "name": "Òscar Lorenzo Romero",
+	      "description": "Llicenciat en Psicologia i màster en Psicologia Clínica i de la Salut",
+	      "image": "https://www.prisma.cat/img/docents/oscar-lorenzo-romero-large.png"
+	   }]
+	}],
+	"offers": [{
+	   "@type": "Offer",
+	   "category": "Paid",
+	   "priceCurrency": "EUR",
+	   "price": 90
+	}]
+}

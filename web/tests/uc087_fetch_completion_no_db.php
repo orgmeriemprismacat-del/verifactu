@@ -47,8 +47,8 @@ if (class_exists('mysqli', false) || class_exists('mysqli_stmt', false)) {
     }
 }
 
-require_once dirname(__DIR__) . '/inc/Uc107MysqliEnrollmentMutexStore.php';
-require_once dirname(__DIR__) . '/inc/Uc087EnrollmentSchemaGuard.php';
+require_once dirname(__DIR__) . '/app/inc/Uc107MysqliEnrollmentMutexStore.php';
+require_once dirname(__DIR__) . '/app/inc/Uc087EnrollmentSchemaGuard.php';
 $checks = 0;
 $check = static function (bool $ok, string $label) use (&$checks): void {
     if (!$ok) throw new RuntimeException('FAIL ' . $label);

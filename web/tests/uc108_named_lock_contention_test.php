@@ -1,5 +1,5 @@
 <?php
-require_once dirname(__DIR__) . '/Uc108StrictReadSession.php';
+require_once dirname(__DIR__) . '/app/Uc108StrictReadSession.php';
 final class Uc108LockOutcomeFakeStatement
 {
     private array $refs = [];

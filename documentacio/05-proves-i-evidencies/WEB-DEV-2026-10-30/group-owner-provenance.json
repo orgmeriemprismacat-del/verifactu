@@ -1,0 +1,66 @@
+{
+  "sourceRef": "origin/feature/three-channel-dev-code-packages-20261029",
+  "sourceCommit": "60b900fd6b1cea69e49a1e2ccf4fabb590f2a439",
+  "files": [
+    {
+      "source": "web/ajax/mostrar_formulari_inscripcions_grup.php",
+      "canonicalSource": "web/public/ajax/mostrar_formulari_inscripcions_grup.php",
+      "gitBlob": "7ef81c0c5b4e35bce29857fefbb2799519724392",
+      "sha256": "fcb049907b4b414f3bcdb90d6876c06d4258a73ebed0d4714f54e29d5e73b7a2"
+    },
+    {
+      "source": "web/ajax/mostrar_formulari_dades_contacte.php",
+      "canonicalSource": "web/public/ajax/mostrar_formulari_dades_contacte.php",
+      "gitBlob": "e264ab77829afde8632b6fcf741b467f99092ec8",
+      "sha256": "b56fa40796034f0fc3d4baee305dd490598794049ec5b350d1c39cda099e9abf"
+    },
+    {
+      "source": "web/ajax/mostra_dades_curs_i_grup.php",
+      "canonicalSource": "web/public/ajax/mostra_dades_curs_i_grup.php",
+      "gitBlob": "9f915e48bd1e80e5d67639930c75cc54ab8afb57",
+      "sha256": "cf8a91534a13b84fceb917fb3a55eb1b7138132fd87d3b7305622364290beb0d"
+    },
+    {
+      "source": "web/ajax/mostrar_pagina_descompte_grup.php",
+      "canonicalSource": "web/public/ajax/mostrar_pagina_descompte_grup.php",
+      "gitBlob": "980481660256c4b2683123b320ceb42320c9fdb1",
+      "sha256": "ad4eee0c11e87b892389ca3b5f53667925e048d33f472cd7a75e49e7bda1292a"
+    },
+    {
+      "source": "web/ajax/mailingNou.php",
+      "canonicalSource": "web/public/ajax/mailingNou.php",
+      "gitBlob": "e56fe40aab859fcb9419e566bd659a7de40ea39c",
+      "sha256": "1dd526bfb8145718e3b9179258dc4f563c3506aaa48b9312a5a69cdc4e898167"
+    },
+    {
+      "source": "web/inc/Uc118GroupFormTransport.php",
+      "canonicalSource": "web/app/inc/Uc118GroupFormTransport.php",
+      "gitBlob": "188918f64b1bc2598ac500c3c2ca88328bfd32a1",
+      "sha256": "43dccef29204fb4969d48f71718709f3f1990d7c0bec2d9ab631a53dc954b87a"
+    },
+    {
+      "source": "web/js1619773569/mostrarDescompteGrup.min.js",
+      "canonicalSource": "web/public/js1619773569/mostrarDescompteGrup.min.js",
+      "gitBlob": "a8a2bdb09a405f2124cb0c6dbd937aa3d6463847",
+      "sha256": "ded24d01a48a00287de2022f6a322db00e3af89e0e104ef1358d2f9445c0824c"
+    },
+    {
+      "source": "web/tests/group-personal-data-transport-release-guard.cjs",
+      "canonicalSource": "web/tests/group-personal-data-transport-release-guard.cjs",
+      "gitBlob": "0928636f9ac5a15fa2f6bafbd07b3e28c739d60a",
+      "sha256": "9d63194a89efd2fe02b344db091d3c877601a0a8945afa4d5a78121fef84a077"
+    },
+    {
+      "source": "web/tests/group-personal-data-transport-release-guard-no-db.cjs",
+      "canonicalSource": "web/tests/group-personal-data-transport-release-guard-no-db.cjs",
+      "gitBlob": "7d883b94e0305e3c7bd4bcdb9cea991941ad8859",
+      "sha256": "551391e9241a6951a043bf361b9c19c053b16d593831a0f1cbea6635a15b1ab2"
+    },
+    {
+      "source": "web/tests/uc118-group-form-transport-no-db.php",
+      "canonicalSource": "web/tests/uc118-group-form-transport-no-db.php",
+      "gitBlob": "cd4ff73027d54bc47c659e8d31ed9f32821eff1a",
+      "sha256": "72865e544f01b717fac6c7780ddc1a0787ef51d8fd9722fde5edecce54f354bf"
+    }
+  ]
+}

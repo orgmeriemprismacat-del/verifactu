@@ -1,0 +1,23 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/cursos/marqueting-escoles",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/marqueting-escoles.jpg",
+	"name": "Màrqueting per a Escoles",
+	"description": "Tot i que la majoria d'escoles treballen molt bé, sovint tenen veritables problemes per emplenar la matrícula del centre perquè no s'han guanyat la confiança de les famílies o del barri. Això significa que els costa “vendre” la seva oferta educativa, els costa fer arribar la seva bona forma de treballar. El curs Màrqueting per a Escoles us donarà eines per incrementar la matrícula en el vostre centre educatiu i per oferir la imatge que voleu donar.",
+	"courseCode": "MKT",
+	"video":  {
+		"@type": "VideoObject",
+		"name": "Presentació del curs Màrqueting per a Escoles a càrrec de Daniel Gabarró",
+		"description": "Tot i que la majoria d'escoles treballen molt bé, sovint tenen veritables problemes per emplenar la matrícula del centre perquè no s'han guanyat la confiança de les famílies o del barri. Això significa que els costa “vendre” la seva oferta educativa, els costa fer arribar la seva bona forma de treballar. Les escoles no són empreses, però cal que es guanyin la confiança de les famílies i del barri per funcionar bé i per “guanyar” alumnat.",
+		"thumbnailUrl": "https://www.prisma.cat/img/covers/marqueting-escoles.jpg",
+		"embedUrl": "https://www.youtube.com/embed/HiNzZeuLLUI",
+		"uploadDate": "2019-09-16T08:00:00+08:00"
+	},
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	}
+}

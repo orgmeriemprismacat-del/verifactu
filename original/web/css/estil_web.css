@@ -1,0 +1,537 @@
+/* ************************** MENU PRINCIPAL  ****************************** */
+body
+{
+	background-color:#BDCAE3;
+	font-family:Arial, Verdana, Helvetica, sans-serif;
+	font-size:12px;	
+	font-weight:normal;	
+	margin:0;
+  	padding:0;
+}
+
+#tot
+{
+	background-color:#FFFFFF;
+	background-image:url(../img/fons.png);
+	background-repeat:repeat-y;
+	width:1024px;
+	height:830px;
+	margin:0px auto;
+	padding:0px;
+}
+
+#cap
+{
+	width:860px;
+	height:115px;
+	background-image:url(../img/capcalera.jpg);
+	background-repeat:no-repeat;
+	margin:0px 82px;
+}
+
+#cos
+{
+	width:860px;
+	min-height:600px;
+	height:600px;
+	margin:10px 82px 0px 82px;
+}
+
+#peu
+{
+	width:100%;
+	height:130px;
+	background-color:#5A7BB8;
+	margin-top:0;
+	padding-top:15px;
+	color:#FFFFFF;	
+}
+
+li
+{
+	list-style:square;
+	font-size:12px;	
+}
+
+a
+{
+	text-decoration:none;
+	color:#000000;
+	font-weight:bold;
+}
+
+a:hover
+{
+	text-decoration:none;
+	color:#ca6811;
+	font-weight:bold;
+}
+
+div.linia
+{
+	border-bottom:1px dotted rgb(154,154,154);
+	width:625px;
+	padding:-3px;
+}
+
+div.linia p 
+{
+	padding:10px;
+}
+
+
+/* ************************** MENU PRINCIPAL  ****************************** */
+/* ************************** UNEIX-TE  ****************************** */
+#uneixte
+{
+	width:205px;
+	height:87px;
+	background-image:url(../img/uneixte.jpg);
+	background-position:bottom;
+	background-repeat:no-repeat;
+	display:block;
+	float:left;
+}
+
+#uneixte a
+{
+	width:205px;
+	height:87px;
+	background-image:url(../img/uneixte.jpg);
+	background-position:top;
+	background-repeat:no-repeat;
+	display:block;
+}
+
+#uneixte a:hover
+{
+	width:205px;
+	height:87px;
+	background-image:url(../img/uneixte.jpg);
+	background-position:center;
+	background-repeat:no-repeat;
+	display:block;
+}
+
+/* ************************** AMBITS  ****************************** */
+
+#ambits
+{
+	width:215px;
+	height:87px;
+	background-image:url(../img/ambits.jpg);
+	background-position:bottom;
+	background-repeat:no-repeat;
+	display:block;
+	float:left;
+}
+
+#ambits a
+{
+	width:215px;
+	height:87px;
+	background-image:url(../img/ambits.jpg);
+	background-position:top;
+	background-repeat:no-repeat;
+	display:block;
+}
+
+#ambits a:hover
+{
+	width:215px;
+	height:87px;
+	background-image:url(../img/ambits.jpg);
+	background-position:bottom;
+	background-repeat:no-repeat;
+	display:block;
+}
+
+/* ************************** FORMULARI  ****************************** */
+
+#tot_formulari
+{
+	background-color:#FFFFFF;
+	background-image:url(../img/fons.png);
+	background-repeat:repeat-y;
+	width:1024px;
+	height:800px;
+	min-height:800px;
+	margin:0px auto;
+	padding:0px;
+	position:relative;
+}
+
+#cos_formulari
+{
+	width:860px;
+	height:750px;
+	min-height:750px;
+	margin:10px 82px 0px 82px;
+	position:relative;
+}
+
+#formulari
+{
+	width:215px;
+	height:87px;
+	background-image:url(../img/formulari.jpg);
+	background-position:bottom;
+	background-repeat:no-repeat;
+	display:block;
+	float:left;	
+}
+
+#formulari a
+{
+	width:215px;
+	height:87px;
+	background-image:url(../img/formulari.jpg);
+	background-position:top;
+	background-repeat:no-repeat;
+	display:block;
+}
+
+#formulari a:hover
+{
+	width:215px;
+	height:87px;
+	background-image:url(../img/formulari.jpg);
+	background-position:center;
+	background-repeat:no-repeat;
+	display:block;
+}
+
+/* ************************** OFERTES  ****************************** */
+
+#ofertes
+{
+	width:225px;
+	height:87px;
+	float:left;	
+	background-image:url(../img/ofertes.jpg);
+	background-repeat:no-repeat;
+}
+
+#ofertes_vigents
+{
+	width:225px;
+	height:87px;
+	float:left;	
+}
+
+#ofertes_cos
+{
+	width:225px;
+	height:87px;
+	background-image:url(../img/bg_ofertes.jpg);
+	background-repeat:repeat-y;
+}
+
+#ofertes_cos ul
+{
+	width:175px;
+	padding:0 20px 0px 30px;
+	margin-top:0;
+}
+
+#ofertes_cos ul li
+{
+	list-style:none;
+	width:175px;
+	padding:0;
+}
+
+#ofertes_peu
+{
+	width:225px;
+	height:87px;
+	background-image:url(../img/fi_ofertes.jpg);
+	background-repeat:no-repeat;
+}
+
+/* ************************** TEXT COS PAGINA  ****************************** */
+
+#text
+{
+	width:635px;
+	min-height:400px;	
+	margin-left:0px;	
+	float:left;	
+}
+
+#text p
+{
+	font-family: Arial, Verdana, Helvetica, sans-serif;
+	font-weight: normal;
+	text-align:justify;
+	line-height:1.4;
+	padding-right:10px;
+}
+
+ul.paragrafs li
+{
+	font-family: Arial, Verdana, Helvetica, sans-serif;
+	font-weight: normal;
+	text-align:justify;
+	font-size:12px;
+	line-height:1.4;
+	padding-right:10px;
+}
+
+
+/* ************************** SUBMENU AMBITS   ****************************** */
+
+h2
+{
+	padding-top:20px;
+	font-size:12px;
+	font-weight:bold;
+	color:#ca6811;
+}
+
+/* ************************** TUTORIES  ****************************** */
+
+#tot_tutories
+{
+	background-color:#FFFFFF;
+	background-image:url(../img/fons.png);
+	background-repeat:repeat-y;
+	width:1024px;
+	height:1550px;
+	margin:0px auto;
+	padding:0px;
+}
+
+#cos_tutories
+{
+	width:860px;
+	height:1300px;
+	margin:10px 82px 0px 82px;
+}
+
+#tutories
+{
+	width:205px;
+	height:40px;
+	background-image:url(../img/tutories.jpg);
+	background-position:bottom;
+	background-repeat:no-repeat;
+	display:block;
+	float:left;
+}
+
+#tutories a
+{
+	width:205px;
+	height:40px;
+	background-image:url(../img/tutories.jpg);
+	background-position:top;
+	background-repeat:no-repeat;
+	display:block;
+}
+
+#tutories a:hover
+{
+	width:205px;
+	height:40px;
+	background-image:url(../img/tutories.jpg);
+	background-position:center;
+	background-repeat:no-repeat;
+	display:block;
+}
+
+/* ************************** CENTRE  ****************************** */
+
+#tot_centre
+{
+	background-color:#FFFFFF;
+	background-image:url(../img/fons.png);
+	background-repeat:repeat-y;
+	width:1024px;
+	height:1150px;
+	margin:0px auto;
+	padding:0px;
+}
+
+#cos_centre
+{
+	width:860px;
+	height:900px;
+	margin:10px 82px 0px 82px;
+}
+
+#centre
+{
+	width:215px;
+	height:40px;
+	background-image:url(../img/centre.jpg);
+	background-position:bottom;
+	background-repeat:no-repeat;
+	display:block;
+	float:left;
+}
+
+#centre a
+{
+	width:215px;
+	height:40px;
+	background-image:url(../img/centre.jpg);
+	background-position:top;
+	background-repeat:no-repeat;
+	display:block;
+}
+
+#centre a:hover
+{
+	width:215px;
+	height:40px;
+	background-image:url(../img/centre.jpg);
+	background-position:center;
+	background-repeat:no-repeat;
+	display:block;
+}
+
+/* ************************** GESTIO  ****************************** */
+
+#gestio
+{
+	width:215px;
+	height:40px;
+	background-image:url(../img/gestio.jpg);
+	background-position:bottom;
+	background-repeat:no-repeat;
+	display:block;
+	float:left;	
+}
+
+#gestio a
+{
+	width:215px;
+	height:40px;
+	background-image:url(../img/gestio.jpg);
+	background-position:top;
+	background-repeat:no-repeat;
+	display:block;
+}
+
+#gestio a:hover
+{
+	width:215px;
+	height:40px;
+	background-image:url(../img/gestio.jpg);
+	background-position:center;
+	background-repeat:no-repeat;
+	display:block;
+}
+
+/* ************************** SUBMENU TUTORIES   ****************************** */
+/* ************************** TUTORIES  ****************************** */
+#tutories_sub
+{
+	width:205px;
+	height:80px;
+	float:left;
+}
+
+#tutories_sub ul
+{
+	margin-top:0px;
+	margin-left:-25px;
+	line-height:1.4;
+}
+
+#tutories_sub ul li.actual
+{
+	list-style-image:url(../img/quadrat_taronja.jpg);
+	font-size:11px;	
+}
+
+#tutories_sub ul li
+{
+	list-style-image:url(../img/quadrat_blau.jpg);
+}
+
+#tutories_sub ul li a
+{
+	text-decoration:none;
+	color:#000000;
+	font-size:11px;
+}
+
+#tutories_sub ul li a:hover
+{
+	text-decoration:none;
+	color:#ca6811;
+	font-size:11px;
+}
+
+/* ************************** CENTRE  ****************************** */
+
+#centre_sub
+{
+	width:215px;
+	height:80px;
+	float:left;
+}
+
+#centre_sub ul
+{
+	margin-top:0px;
+	margin-left:-15px;
+	line-height:1.4;
+}
+
+#centre_sub ul li.actual
+{
+	list-style-image:url(../img/quadrat_taronja.jpg);
+}
+
+#centre_sub ul li
+{
+	list-style-image:url(../img/quadrat_blau.jpg);
+}
+
+#centre_sub ul li a
+{
+	text-decoration:none;
+	color:#000000;
+}
+
+#centre_sub ul li a:hover
+{
+	text-decoration:none;
+	color:#ca6811;
+}
+
+/* ************************** GESTIO  ****************************** */
+
+#gestio_sub
+{
+	width:215px;
+	height:80px;
+	float:left;
+}
+
+#gestio_sub ul
+{
+	margin-top:0px;
+	margin-left:-15px;
+	line-height:1.4;
+}
+
+#gestio_sub ul li.actual
+{
+	list-style-image:url(../img/quadrat_taronja.jpg);
+}
+
+#gestio_sub ul li a
+{
+	text-decoration:none;
+	color:#000000;
+}
+
+#gestio_sub ul li a:hover
+{
+	text-decoration:none;
+	color:#ca6811;
+}

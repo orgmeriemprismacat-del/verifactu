@@ -67,7 +67,7 @@ class mysqli
 }
 }
 
-require dirname(__DIR__) . '/inc/Uc111JasomEnrollmentLink.php';
+require dirname(__DIR__) . '/app/inc/Uc111JasomEnrollmentLink.php';
 $passed = 0;
 function uc111Check(bool $ok): void
 {

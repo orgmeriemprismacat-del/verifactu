@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // Exact active GRUP callbacks/handler with memory-only DOM/AJAX. Native deferred.
 module.exports = function runGroupStaging(read, evaluate) {
   const source = read('web/js1619773569/mostrarDescompteGrup.min.js');
@@ -125,5 +126,5 @@ module.exports = function runGroupStaging(read, evaluate) {
 if (typeof require !== 'undefined' && require.main === module) {
   const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
   const root = path.resolve(__dirname, '../..');
-  console.log(JSON.stringify(module.exports(file => fs.readFileSync(path.join(root, file), 'utf8'), (code, context) => vm.runInNewContext(code, context))));
+  console.log(JSON.stringify(module.exports(file => fs.readFileSync(sourcePath(path.join(root, file)), 'utf8'), (code, context) => vm.runInNewContext(code, context))));
 }

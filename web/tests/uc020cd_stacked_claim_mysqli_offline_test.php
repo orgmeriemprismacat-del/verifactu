@@ -93,7 +93,7 @@ class mysqli_stmt
     public function close(): bool { return true; }
 }
 
-require_once dirname(__DIR__).'/inc/CourseRegistrationPromotionGuard.php';
+require_once dirname(__DIR__).'/app/inc/CourseRegistrationPromotionGuard.php';
 $count=0;
 $check=static function(bool $pass,string $reason)use(&$count):void {
     if (!$pass) throw new LogicException('FAIL '.$reason);

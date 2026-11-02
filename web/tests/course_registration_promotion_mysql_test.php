@@ -11,8 +11,8 @@ if (PHP_SAPI !== 'cli' || getenv('SIF_ENV') !== 'test'
     fwrite(STDERR, "REFUSED: isolated test environment required.\n");
     exit(2);
 }
-require dirname(__DIR__) . '/inc/CourseRegistrationPriceGuard.php';
-require dirname(__DIR__) . '/inc/CourseRegistrationPromotionGuard.php';
+require dirname(__DIR__) . '/app/inc/CourseRegistrationPriceGuard.php';
+require dirname(__DIR__) . '/app/inc/CourseRegistrationPromotionGuard.php';
 require dirname(__DIR__, 2) . '/sif/src/autoload.php';
 $db = new mysqli(
     (string) getenv('WEB_DB_HOST'),

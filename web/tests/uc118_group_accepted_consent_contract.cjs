@@ -1,11 +1,12 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // Native Node source checks on the actual controller, handoff and consent gate.
 // These are source contracts, NOT HTTP, SQL-lock or SMTP execution tests.
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '..', '..');
-const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const read = file => fs.readFileSync(sourcePath(path.join(root, file)), 'utf8');
 const post = read('web/ajax/enviaDades_DescompteGrup.php');
 const preview = read('web/ajax/mostrar_resum_dades_descompte_grup.php');
 const html = read('web/inc/Uc118GroupSummaryHtml.php');

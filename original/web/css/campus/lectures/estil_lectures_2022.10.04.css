@@ -1,0 +1,1050 @@
+body {
+  font-family: 'Roboto', sans-serif;
+  font-size: 16px;
+  line-height: 2;
+  text-align: justify;
+}
+
+h2, h3, h4, h5, h6, .h2, .h3, .h4, .h5, .h6 {
+  color: #496baa;
+  line-height: 2;
+}
+
+h1 {
+  /*font-size: 2.3rem;*/
+  font-weight: 300;
+  text-align: center;
+  line-height: 1.3;
+}
+
+h2 {
+  font-size: 2rem;
+  margin-bottom: 0;
+}
+
+h3 {
+  font-size: 1.7rem;
+  line-height: 2.4rem;
+  /*margin-bottom: 0;*/
+  margin-top: 30px;
+  /* page-break-before: always; */
+}
+
+h4 {
+  font-size: 1.5rem;
+}
+
+@font-face {
+  font-family: 'Myriad Pro';
+  src: url('https://www.prisma.cat/fonts/MyriadPro-Regular.otf');
+  /* Para Internet Explorer */
+  src: local('Myriad Pro'),
+    /* Para el resto de navegadores */
+    url('https://www.prisma.cat/fonts/MyriadPro-Regular.otf') format('opentype');
+}
+
+/* ############### FONT AWESOME ############### */
+
+@font-face {
+  font-family: "Font Awesome 5 Free";
+  font-style: normal;
+  font-display: fallback;
+  src: url(https://use.fontawesome.com/releases/v5.7.0/webfonts/fa-solid-900.eot);
+  src: url(https://use.fontawesome.com/releases/v5.7.0/webfonts/fa-solid-900.eot?#iefix) format("embedded-opentype"), url(https://use.fontawesome.com/releases/v5.7.0/webfonts/fa-solid-900.woff2) format("woff2"), url(https://use.fontawesome.com/releases/v5.7.0/webfonts/fa-solid-900.woff) format("woff"), url(https://use.fontawesome.com/releases/v5.7.0/webfonts/fa-solid-900.ttf) format("truetype"), url(https://use.fontawesome.com/releases/v5.7.0/webfonts/fa-solid-900.svg#fontawesome) format("svg")
+}
+
+.fas {
+  font-family: "Font Awesome 5 Free";
+  font-weight: 500;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-font-smoothing: antialiased;
+  display: inline-block;
+  font-style: normal;
+  font-variant: normal;
+  text-rendering: auto;
+  line-height: 1
+}
+
+.fa-arrow-circle:before {
+  content: "\f0aa";
+  color: #496BAA;
+}
+
+/* ############### BOTÓ PUJAR ############### */
+
+.pujar {
+  font-size: 30px;
+  cursor: pointer;
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+}
+
+@media screen and (min-width: 768px) {
+  .pujar {
+    font-size: 50px;
+  }
+}
+
+/* ############### BOTÓ DESCARREGAR ############### */
+.descarregar-pdf,
+.descarregar-pdf-lectura,
+.descarregar-pdf-imatges {
+  right: 10px;
+  font-size: 1rem;
+  font-weight: bold;
+  color: #496BAA;
+  cursor: pointer;
+  top: 5px;
+  z-index: 20;
+}
+
+.descarregar-pdf,
+.descarregar-pdf-lectura:hover,
+.descarregar-pdf-imatges:hover {
+  color: #3D5A92;
+}
+
+.descarregar-pdf,
+.descarregar-pdf-lectura i,
+.descarregar-pdf-imatges i {
+  font-size: 1.3rem;
+}
+
+/*.descarregar-pdf-imatges {
+  top: 35px;
+}*/
+
+/* ############### PORTADA ############### */
+
+#eines .portada, #eines .portada-annex {
+  background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/portada_eines.jpg);
+}
+
+.portada, .portada-annex {
+ /* background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/portada_eines.jpg);*/
+  background-position: center bottom;
+  background-repeat: repeat;
+  background-size: auto 500px;
+  height: 100%;
+  position: relative;
+}
+
+.portada img, .portada-annex img {
+  max-width: 120px;
+  margin-bottom: 8px;
+}
+
+.portada>.titol-curs {
+  font-size: 1.25rem;
+}
+
+.portada>.titol-curs, .portada-annex >.titol-curs {
+    height: fit-content;
+    margin-top: 50px;
+    background-color: #bdd7ee;
+	 border-radius: 10px;
+  line-height: 1.65;
+}
+
+.portada>.titol-modul, .portada-annex>.titol-modul {
+  padding-top: 150px;
+  height: 100%;
+}
+
+@media screen and (max-width: 768px) {
+	.portada > img {
+		margin-top: 3rem !important;
+	}
+}
+
+@media screen and (min-width: 768px) {
+  .portada img {
+    margin-right: 40px;
+  }
+
+  .portada>.titol-curs {
+    height: 50px;
+  }
+
+  .titol-curs .curs-linia {
+    margin-right: 10px;
+  }
+}
+
+.autoria {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-top: 20px;
+}
+
+.cnt-index {
+font-size: 1.1rem;
+}
+
+.titol-modul {
+	max-width: 750px;
+}
+
+.portada-annex>.titol-curs {
+    height: 60px;
+    font-size: 1.4rem;
+    margin-top: 100px;
+}
+
+.portada-annex img {
+    margin-right: 40px;
+    max-width: 130px;
+}
+
+.portada-annex .curs-linia {
+    margin-right: 10px;
+}
+
+
+/* ############### ÍNDEX ############### */
+
+.img-html {
+	display: none;
+}
+
+#eines .cnt-img-bg {
+	background-image:url(https://www.prisma.cat/documents/img_cursos/eines/lectures/portada.jpg);
+}
+
+#recursos {
+	user-select: none;
+	-moz-user-select: none;
+}
+
+#recursos .cnt-img-bg {
+	background-image:url(https://www.prisma.cat/documents/img_cursos/comunes/portada-index-lectures.jpg);
+}
+
+.cnt-img-bg {
+/*	background-image:url(https://www.prisma.cat/documents/img_cursos/eines/lectures/portada.jpg);*/
+	background-size: 60px;
+	background-repeat: repeat-y;
+	width: 80px;
+}
+
+.index1 {
+  font-weight: 700;
+  margin-top: 1rem;
+}
+
+.index2 {
+  margin-left: 1.5rem !important;
+  margin-bottom: 0.4rem;
+  margin-top: 1rem;
+}
+
+.index3 {
+  font-weight: 300;
+  margin-left: 3rem !important;
+  margin-bottom: 0rem;
+}
+
+h2.index,
+index1,
+index3 {
+  margin-bottom: 15px !important;
+}
+
+.index a,
+.index1 a,
+.index2 a,
+.index3 a {
+  color: #212529;
+}
+
+/* ############### T´TIOLS ############### */
+
+.bgtitle {
+  background-color: #e2f4ff;
+  margin: 50px 0 20px 0;
+  padding: 15px;
+}
+
+/* ############### LLISTAT ############### */
+
+li {
+  margin-bottom: 10px;
+}
+
+ol ul>li:before,
+ul ul>li:before {
+  content: "-";
+  margin-left: -15px;
+  margin-right: 10px;
+}
+
+ol ul,
+ul ul {
+  list-style: none;
+}
+
+ol ul ul,
+ul ol ul,
+ol ol ul,
+ul ul ul {
+  list-style: circle;
+}
+
+/* ############### LLEGENDA ############### */
+
+.llegenda {
+  font-size: .85rem;
+  margin-bottom: 2rem !important;
+}
+
+.llegenda span {
+  font-weight: 700;
+}
+
+.icon-destacat,
+.icon-informacio,
+.icon-trucada {
+  max-width: 25px;
+}
+
+.destacat {
+  background: #e8ecf5 !important;
+  border: none
+}
+
+/* ############### LLISTAT ICONES ############### */
+
+.llistat-icones li {
+  list-style: none;
+}
+
+.llistat-icones li:before {
+  margin-bottom: -6px;
+}
+
+/*.llistat-icones li.icon-assistencia:before,
+.llistat-icones li.icon-bbdd:before,
+.llistat-icones li.icon-bbb:before,
+.llistat-icones li.icon-certificat:before,
+.llistat-icones li.icon-checklist:before,
+.llistat-icones li.icon-consulta:before,
+.llistat-icones li.icon-glossari:before,
+.llistat-icones li.icon-retroaccio:before {
+  content: '';
+  display: inline-block;
+  background-repeat: no-repeat;
+}
+
+.llistat-icones li.icon-eina-externa:before,
+.llistat-icones li.icon-enquesta:before,
+.llistat-icones li.icon-forum:before,
+.llistat-icones li.icon-h5p:before,
+.llistat-icones li.icon-llico:before,
+.llistat-icones li.icon-scorm:before,
+.llistat-icones li.icon-questionari:before,
+.llistat-icones li.icon-taller:before,
+.llistat-icones li.icon-tasca:before,
+.llistat-icones li.icon-wiki:before,
+.llistat-icones li.icon-xat:before {
+  content: '';
+  display: inline-block;
+  background-repeat: no-repeat;
+  height: 29px;
+  width: 33px;
+  background-size: 28px;
+  margin-left: -33px;
+}
+
+.llistat-icones li.icon-carpeta:before,
+.llistat-icones li.icon-etiqueta:before,
+.llistat-icones li.icon-ims:before {
+  content: '';
+  display: inline-block;
+  background-repeat: no-repeat;
+  height: 29px;
+  width: 37px;
+  background-size: 32px;
+  margin-left: -37px;
+}
+
+.llistat-icones li.icon-fitxer:before,
+.llistat-icones li.icon-llibre:before,
+.llistat-icones li.icon-pagina:before,
+.llistat-icones li.icon-url:before {
+  content: '';
+  display: inline-block;
+  background-repeat: no-repeat;
+  height: 31px;
+  width: 31px;
+  background-size: 25px;
+  margin-left: -31px;
+}
+
+.llistat-icones li.icon-assistencia:before {
+  height: 30px;
+  width: 43px;
+  background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/icons/assistencia.png);
+  background-size: 39px;
+  margin-left: -43px;
+}
+
+.llistat-icones li.icon-bbdd:before {
+  height: 30px;
+  width: 35px;
+  background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/icons/bbdd.png);
+  background-size: 27px;
+  margin-left: -35px;
+  margin-bottom: -9px;
+}
+
+.llistat-icones li.icon-bbb:before {
+  height: 31px;
+  width: 39px;
+  background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/icons/bbb.png);
+  background-size: 36px;
+  margin-left: -39px;
+  margin-bottom: -9px;
+}
+
+.llistat-icones li.icon-certificat:before {
+  height: 27px;
+  width: 39px;
+  background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/icons/certificat.png);
+  background-size: 34px;
+  margin-left: -39px;
+}
+
+.llistat-icones li.icon-checklist:before {
+  height: 27px;
+  width: 39px;
+  background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/icons/checklist.png);
+  background-size: 34px;
+  margin-left: -39px;
+}
+
+.llistat-icones li.icon-consulta:before {
+  height: 35px;
+  width: 33px;
+  background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/icons/consulta.png);
+  background-size: 26px;
+  margin-left: -33px;
+  margin-bottom: -9px;
+}
+
+.llistat-icones li.icon-eina-externa:before {
+  background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/icons/eina-externa.png);
+}
+
+.llistat-icones li.icon-enquesta:before {
+  background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/icons/enquesta.png);
+}
+
+.llistat-icones li.icon-forum:before {
+  background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/icons/forum.png);
+}
+
+.llistat-icones li.icon-glossari:before {
+  height: 30px;
+  width: 31px;
+  background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/icons/glossari.png);
+  background-size: 26px;
+  margin-left: -31px;
+}
+.llistat-icones li.icon-h5p:before {
+  background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/icons/h5p.png);
+}
+
+.llistat-icones li.icon-llico:before {
+  background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/icons/llico.png);
+}
+
+.llistat-icones li.icon-scorm:before {
+  background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/icons/scorm.png);
+  margin-bottom: -8px;
+}
+
+.llistat-icones li.icon-questionari:before {
+  background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/icons/questionari.png);
+}
+
+.llistat-icones li.icon-retroaccio:before {
+  height: 25px;
+  width: 33px;
+  background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/icons/retroaccio.png);
+  background-size: 29px;
+  margin-left: -33px;
+}
+
+.llistat-icones li.icon-taller:before {
+  background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/icons/taller.png);
+}
+
+.llistat-icones li.icon-tasca:before {
+  background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/icons/tasca.png);
+}
+
+.llistat-icones li.icon-wiki:before {
+  background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/icons/wiki.png);
+}
+
+.llistat-icones li.icon-xat:before {
+  background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/icons/xat.png);
+}
+
+.llistat-icones li.icon-carpeta:before {
+  background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/icons/carpeta.png);
+}
+
+.llistat-icones li.icon-etiqueta:before {
+  background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/icons/etiqueta.png);
+}
+
+.llistat-icones li.icon-fitxer:before {
+  background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/icons/fitxer.png);
+}
+
+.llistat-icones li.icon-llibre:before {
+  background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/icons/llibre.png);
+  margin-bottom: -9px;
+}
+
+.llistat-icones li.icon-ims:before {
+  background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/icons/ims.png);
+}
+
+.llistat-icones li.icon-pagina:before {
+  background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/icons/pagina.png);
+}
+
+.llistat-icones li.icon-url:before {
+  background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/icons/url.png);
+  margin-bottom: -9px;
+
+}
+*/
+.llistat-icones-meet li {
+  list-style: none;
+}
+
+.llistat-icones-meet li:before {
+  margin-bottom: -6px;
+}
+
+.llistat-icones-meet li ul li {
+  list-style: circle;
+}
+
+.llistat-icones-meet li.icon-pissarra:before,
+.llistat-icones-meet li.icon-canvia-disseny:before,
+.llistat-icones-meet li.icon-efectes-visuals:before,
+.llistat-icones-meet li.icon-subtitols:before {
+  content: '';
+  display: inline-block;
+  background-repeat: no-repeat;
+}
+
+.llistat-icones-meet li.icon-pissarra:before {
+  height: 33px;
+  width: 43px;
+  background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/m1/meet/img18.png);
+  background-size: 43px;
+  margin-left: -43px;
+}
+
+.llistat-icones-meet li.icon-canvia-disseny:before {
+  height: 33px;
+  width: 40px;
+  background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/m1/meet/img20.png);
+  background-size: 40px;
+  margin-left: -40px;
+}
+
+.llistat-icones-meet li.icon-efectes-visuals:before {
+  height: 33px;
+  width: 38px;
+  background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/m1/meet/img22.png);
+  background-size: 38px;
+  margin-left: -38px;
+}
+
+.llistat-icones-meet li.icon-subtitols:before {
+  height: 33px;
+  width: 43px;
+  background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/m1/meet/img24.png);
+  background-size: 46px;
+  margin-left: -43px;
+}
+
+.icon-titol {
+	margin-left: 15px;
+	width: 40px;
+}
+
+/*.llistat-icones-m3 li {
+  list-style: none;
+}
+
+.llistat-icones-m3 li:before {
+  margin-bottom: -8px;
+}*/
+
+.llistat-icones-m3 li.icon-cortar:before,
+.llistat-icones-m3 li.icon-cortar:before,
+.llistat-icones-m3 li.icon-copiar:before,
+.llistat-icones-m3 li.icon-eliminar:before,
+.llistat-icones-m3 li.icon-bloquear:before,
+.llistat-icones-m3 li.icon-ordenar:before,
+.llistat-icones-m3 li.icon-posicionar:before,
+.llistat-icones-m3 li.icon-opacidad:before,
+.llistat-icones-m3 li.icon-mascaras:before,
+.llistat-icones-m3 li.icon-editar:before,
+.llistat-icones-m3 li.icon-arrastrar:before,
+.llistat-icones-m3 li.icon-interactividad:before,
+.llistat-icones-m3 li.icon-animacion:before,
+.llistat-icones-m3 li.icon-reemplazar:before/*,
+.llistat-icones-m3 li.icon-fons:before,
+.llistat-icones-m3 li.icon-aleatori:before,
+.llistat-icones-m3 li.icon-daus:before,
+.llistat-icones-m3 li.sonor-cortar:before,
+.llistat-icones-m3 li.icon-comunicacio:before,
+.llistat-icones-m3 li.icon-qr:before,
+.llistat-icones-m3 li.icon-dibuix:before,
+.llistat-icones-m3 li.icon-text:before,
+.llistat-icones-m3 li.icon-simbols:before,
+.llistat-icones-m3 li.icon-semafor:before,
+.llistat-icones-m3 li.icon-temporitzador:before,
+.llistat-icones-m3 li.icon-cronometre:before,
+.llistat-icones-m3 li.icon-rellotge:before,
+.llistat-icones-m3 li.icon-sonor:before,
+.llistat-icones-m3 li.icon-calendari:before */{
+    content: '';
+	display: inline-block;
+	background-repeat: no-repeat;
+	height: 38px;
+	width: 38px;
+	background-size: 35px;
+	margin-left: -44px;
+	margin-right: 6px;
+}
+
+.llistat-icones-m3 li.icon-cortar:before {
+	background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/m3/genially/cortar.png);
+}
+
+.llistat-icones-m3 li.icon-copiar:before {
+	background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/m3/genially/copiar.png);
+}
+
+.llistat-icones-m3 li.icon-eliminar:before {
+	background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/m3/genially/eliminar.png);
+}
+
+.llistat-icones-m3 li.icon-bloquear:before {
+	background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/m3/genially/bloquear.png);
+}
+
+.llistat-icones-m3 li.icon-ordenar:before {
+	background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/m3/genially/ordenar.png);
+}
+
+.llistat-icones-m3 li.icon-posicionar:before {
+	background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/m3/genially/posicionar.png);
+}
+
+.llistat-icones-m3 li.icon-opacidad:before {
+	background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/m3/genially/opacidad.png);
+}
+
+.llistat-icones-m3 li.icon-mascaras:before {
+	background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/m3/genially/mascaras.png);
+	height: 26px;
+}
+
+.llistat-icones-m3 li.icon-editar:before {
+	background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/m3/genially/editar.png);
+}
+
+.llistat-icones-m3 li.icon-arrastrar:before {
+	background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/m3/genially/arrastrar.png);
+}
+
+.llistat-icones-m3 li.icon-interactividad:before {
+	background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/m3/genially/interactividad.png);
+	height: 31px;
+}
+
+.llistat-icones-m3 li.icon-animacion:before {
+	background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/m3/genially/animacion.png);
+	height: 34px;
+}
+
+.llistat-icones-m3 li.icon-reemplazar:before {
+	background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/m3/genially/reemplazar.png);
+	background-size: 31px;
+}
+
+/*.llistat-icones-m3 li.icon-fons:before {
+	background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/m3/cscreen/fons.png);
+  margin-bottom: 17px;
+}
+
+.llistat-icones-m3 li.icon-aleatori:before {
+	background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/m3/cscreen/aleatori.png);
+  margin-bottom: -14px;
+}
+
+.llistat-icones-m3 li.icon-daus:before {
+	background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/m3/cscreen/daus.png);
+  margin-bottom: -13px;
+}
+
+.llistat-icones-m3 li.sonor-cortar:before {
+	background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/m3/cscreen/cortar.png);
+}
+
+.llistat-icones-m3 li.icon-comunicacio:before {
+  margin-bottom: -15px;
+	background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/m3/cscreen/comunicacio.png);
+}
+
+.llistat-icones-m3 li.icon-qr:before {
+  margin-bottom: -14px;
+	background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/m3/cscreen/qr.png);
+}
+
+.llistat-icones-m3 li.icon-dibuix:before {
+	background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/m3/cscreen/dibuix.png);
+  height: 48px;
+  margin-bottom: -18px;
+}
+
+.llistat-icones-m3 li.icon-text:before {
+	background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/m3/cscreen/text.png);
+  margin-bottom: -15px;
+}
+
+.llistat-icones-m3 li.icon-simbols:before {
+  margin-bottom: -15px;
+	background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/m3/cscreen/simbols.png);
+}
+
+.llistat-icones-m3 li.icon-semafor:before {
+  margin-bottom: -40px;
+  height: 68px;
+	background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/m3/cscreen/semafor.png);
+}
+
+.llistat-icones-m3 li.icon-temporitzador:before {
+  margin-left: -40px;
+  margin-right: 2px;
+	background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/m3/cscreen/temporitzador.png);
+  background-size: 30px;
+  margin-bottom: -20px;
+  height: 41px;
+}
+
+.llistat-icones-m3 li.icon-cronometre:before {
+	background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/m3/cscreen/cronometre.png);
+}
+
+.llistat-icones-m3 li.icon-rellotge:before {
+	background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/m3/cscreen/rellotge.png);
+  margin-bottom: -15px;
+}
+
+.llistat-icones-m3 li.icon-calendari:before {
+	background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/m3/cscreen/calendari.png);
+  margin-bottom: -13px;
+}
+.llistat-icones-m3 li.icon-sonor:before {
+	background-image: url(https://www.prisma.cat/documents/img_cursos/eines/lectures/m3/cscreen/sonor.png);
+  margin-bottom: -12px;
+}
+*/
+
+/* ############### IMATGE ############### */
+.imatge {
+  border-radius: 5px;
+  cursor: pointer;
+  transition: 0.3s;
+  box-shadow: 2px 2px 9px 1px rgb(0 0 0 / 20%);
+  margin-top: 2rem !important;
+  margin-bottom: 1rem;
+}
+
+.imatge:hover {
+  box-shadow: 0px 0px 17px 3px rgb(0 0 0 / 30%);
+}
+
+/* The Modal (background) */
+.modal {
+  display: none;
+  /* Hidden by default */
+  position: fixed;
+  /* Stay in place */
+  z-index: 1;
+  /* Sit on top */
+  /* padding-top: 100px; */
+  /* Location of the box */
+  left: 0;
+  top: 0;
+  width: 100%;
+  /* Full width */
+  height: 100%;
+  /* Full height */
+  overflow: auto;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  z-index: 9999;
+}
+
+/* Modal Content (image) */
+.modal-content {
+  margin: auto;
+  display: flex;
+  width: 80%;
+  /* max-width: 1024px; */
+  background: none;
+  border: none;
+  justify-content: center;
+  align-items: center;
+}
+
+.modal img {
+  border-radius: 5px;
+}
+
+.modal.fade.show {
+  display: flex !important;
+}
+
+/* Caption of Modal Image */
+#caption {
+  margin: auto;
+  display: block;
+  width: 80%;
+  max-width: 1024px;
+  text-align: center;
+  color: #ccc;
+  padding: 10px 0;
+  /* height: 150px; */
+}
+
+/* Add Animation */
+.modal-content, #caption {
+  -webkit-animation-name: zoom;
+  -webkit-animation-duration: 0.6s;
+  animation-name: zoom;
+  animation-duration: 0.6s;
+}
+
+@-webkit-keyframes zoom {
+  from {
+    -webkit-transform: scale(0)
+  }
+
+  to {
+    -webkit-transform: scale(1)
+  }
+}
+
+@keyframes zoom {
+  from {
+    transform: scale(0)
+  }
+
+  to {
+    transform: scale(1)
+  }
+}
+
+/* The Close Button */
+.close {
+  position: absolute;
+  top: -3px;
+  right: 6px;
+  color: #f1f1f1;
+  font-size: 40px;
+  font-weight: bold;
+  transition: 0.3s;
+}
+
+.close:hover,
+.close:focus {
+  color: #bbb;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* ############### MODAL IMATGE ############### */
+
+.modal-content {
+  margin: 0 auto;
+  max-width: 1900px;
+  width: 100%;
+}
+
+/* 100% Image Width on Smaller Screens */
+@media only screen and (max-width: 700px) {
+  .modal-content {
+    width: 100%;
+  }
+}
+
+/* ############### ENLLAÇOS ############### */
+
+.index1 a:hover,
+.index2 a:hover,
+.index3 a:hover {
+  color: #496BAA;
+}
+
+a {
+  color: #496BAA;
+}
+
+a:hover {
+  color: #3D5A92;
+}
+
+/* ############### VIDEO ############### */
+
+.embed-responsive {
+  margin-bottom: 30px !important;
+  margin-top: 30px !important;
+}
+
+.embed-responsive:hover i.youtube-btn-bg {
+  -moz-transition: fill .1s cubic-bezier(0, 0, .2, 1), fill-opacity .1s cubic-bezier(0, 0, .2, 1);
+  -webkit-transition: fill .1s cubic-bezier(0, 0, .2, 1), fill-opacity .1s cubic-bezier(0, 0, .2, 1);
+  transition: fill .1s cubic-bezier(0, 0, .2, 1), fill-opacity .1s cubic-bezier(0, 0, .2, 1);
+  color: #c94551;
+  opacity: 1;
+}
+
+.svg-btn-ytb {
+  overflow: hidden;
+  height: 100%;
+  width: 100%;
+}
+
+button.youtube-btn {
+  cursor: pinter;
+  /* height: 70px;
+    left: 50%;
+    margin-left: -34px;
+    margin-top: -24px;
+    top: 50%; */
+  -moz-transition: opacity .25s cubic-bezier(0, 0, .2, 1);
+  -webkit-transition: opacity .25s cubic-bezier(0, 0, .2, 1);
+  transition: opacity .25s cubic-bezier(0, 0, .2, 1);
+  /* width: 80px; */
+  z-index: 120;
+  padding: 0;
+}
+
+.youtube-btn {
+  background-color: transparent;
+  border: none;
+  color: inherit;
+  cursor: default;
+  font-family: inherit;
+  font-size: 100%;
+  line-height: inherit;
+  text-align: inherit;
+}
+
+i.youtube-btn-bg {
+  color: #212121;
+  opacity: 0.8;
+  font-size: 4.2rem;
+}
+
+i.youtube-btn-triangle {
+  color: white;
+  opacity: 1;
+  /* position: absolute;
+    top: 28%;
+    left: 38%; */
+  font-size: 2rem;
+  padding-left: 3px;
+}
+
+.svg-btn-ytb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+button.youtube-btn {
+  outline: none;
+}
+
+.box-shadow-embed {
+  -webkit-box-shadow: inset 0 0px 183px 29px #000000 !important;
+  box-shadow: inset 0 0px 183px 29px #000000 !important;
+  border: none;
+  outline: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: 100%;
+  /* background: white; */
+  z-index: 100;
+  cursor: pointer;
+}
+
+.embed-QR {
+  display: none;
+}
+
+.img-portada {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: 100%;
+  z-index: 100;
+  cursor: pointer;
+}
+
+.text-portada-video {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 120;
+  display: flex;
+  justify-content: end;
+  align-items: center;
+  color: white;
+  font-size: 1.6rem;
+  padding: 1rem;
+  text-align: center;
+  font-family: 'Roboto';
+  flex-direction: column;
+  font-weight: bold;
+}
+
+.button-ytb {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.descarregar-pdf {
+	display: flex !important;
+}
+
+/* ############### LLISTAT BIBLIOGRAFIA ############### */
+
+.url-biblio-print, .impresa, .annex-imatges {
+  display: none !important;
+}

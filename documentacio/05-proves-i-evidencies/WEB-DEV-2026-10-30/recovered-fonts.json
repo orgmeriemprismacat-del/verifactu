@@ -1,0 +1,54 @@
+{
+  "scope": "Selective recovery of existing WEB TrueType files from reviewed Dompdf cache; no new font or format conversion",
+  "algorithmSource": "web/vendor/dompdf/vendor/dompdf/dompdf/src/FontMetrics.php:184-199",
+  "algorithm": "md5(original URL) is the cache file suffix; embedded family metadata and original/web copy also match",
+  "fonts": [
+    {
+      "originalPublicUrl": "https://www.prisma.cat/fonts/Gobold_Bold.ttf",
+      "originalPublicUrlMd5": "fbe5634b08a8575f11a91df2dca603c2",
+      "source": "web/vendor/dompdf/vendor/dompdf/dompdf/lib/fonts/gobold_bold_normal_fbe5634b08a8575f11a91df2dca603c2.ttf",
+      "target": "web/public/fonts/Gobold_Bold.ttf",
+      "sourceReference": "original/web/regal/dompdf/vendor/dompdf/dompdf/lib/fonts/gobold_bold_normal_fbe5634b08a8575f11a91df2dca603c2.ttf",
+      "sourceGitBlob": "bd914d4d701cd954d3299d27bf0ec85096a74922",
+      "sha256": "70a1676a7f22dd08e1f7de4373119288d3f6765d721b1c943cfcf8364258f422",
+      "bytes": 20104,
+      "copiedByteForByte": true,
+      "originalVendorAndEmbeddedNoticesUnchanged": true,
+      "embeddedFamily": "Gobold Bold",
+      "verifiedFormat": "TrueType sfnt00010000",
+      "formatConversionPerformed": false
+    },
+    {
+      "originalPublicUrl": "https://www.prisma.cat/fonts/Gobold_CUTS.ttf",
+      "originalPublicUrlMd5": "843c35ea3623b39650cdbf98f2cd3fd1",
+      "source": "web/vendor/dompdf/vendor/dompdf/dompdf/lib/fonts/gobold_cuts_normal_843c35ea3623b39650cdbf98f2cd3fd1.ttf",
+      "target": "web/public/fonts/Gobold_CUTS.ttf",
+      "sourceReference": "original/web/regal/dompdf/vendor/dompdf/dompdf/lib/fonts/gobold_cuts_normal_843c35ea3623b39650cdbf98f2cd3fd1.ttf",
+      "sourceGitBlob": "e8f76c86cb2d4a3f1b741ab2641835aea162e163",
+      "sha256": "a8b07415870cb3b606c5a2b3e58793faa43dc306288e62b38da21ea2bc31e57f",
+      "bytes": 51212,
+      "copiedByteForByte": true,
+      "originalVendorAndEmbeddedNoticesUnchanged": true,
+      "embeddedFamily": "Gobold CUTS",
+      "verifiedFormat": "TrueType sfnt00010000",
+      "formatConversionPerformed": false
+    },
+    {
+      "originalPublicUrl": "https://www.prisma.cat/fonts/SignPainter-HouseScript-Regular.ttf",
+      "originalPublicUrlMd5": "805df126d8b3bb008bdbd3aae5aeab6f",
+      "source": "web/vendor/dompdf/vendor/dompdf/dompdf/lib/fonts/signpainter_normal_805df126d8b3bb008bdbd3aae5aeab6f.ttf",
+      "target": "web/public/fonts/SignPainter-HouseScript-Regular.ttf",
+      "sourceReference": "original/web/regal/dompdf/vendor/dompdf/dompdf/lib/fonts/signpainter_normal_805df126d8b3bb008bdbd3aae5aeab6f.ttf",
+      "sourceGitBlob": "86ee383412b1c3bb03252dfa1f6f335375f0e3e0",
+      "sha256": "9ce447d20ffcc2b27feafcaa13dcb20f61cf7388ef6b4e4900ada4d06d1a50e0",
+      "bytes": 140800,
+      "copiedByteForByte": true,
+      "originalVendorAndEmbeddedNoticesUnchanged": true,
+      "embeddedFamily": "SignPainter HouseScript",
+      "verifiedFormat": "TrueType sfnt00010000",
+      "formatConversionPerformed": false
+    }
+  ],
+  "otfFilesRecovered": false,
+  "cssPolicy": "Use recovered original TrueType URLs on the same WEB origin; no invented OTF copies"
+}

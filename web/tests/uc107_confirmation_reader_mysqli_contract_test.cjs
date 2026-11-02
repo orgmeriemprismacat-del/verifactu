@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 
 // UC-107: narrow, driver-free regression for legacy enrollment confirmations.
 // It does not execute SQL, use secrets, call HTTP or run final E2E tests.
@@ -13,7 +14,7 @@ const variants = [
 ];
 let assertions = 0;
 for (const [file, consumer] of variants) {
-  const source = fs.readFileSync(path.join(root, file), 'utf8');
+  const source = fs.readFileSync(sourcePath(path.join(root, file)), 'utf8');
   assert.match(source, /Uc107ConfirmationTokenV2::decode\(/); assertions++;
   assert.match(source, /Uc107ConfirmationTokenV2\.php/); assertions++;
   assert.doesNotMatch(source, /LegacyPaymentToken::decode\(/); assertions++;

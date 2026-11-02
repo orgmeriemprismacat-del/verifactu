@@ -26,6 +26,7 @@
     "js/uc106-course-payment-navigation.js"
   ],
   "private_shared_web_files": [
+    "PrismaWebLayout.php",
     "CourseCheckoutToken.php",
     "inc/ExistingCoursePaymentAccess.php",
     "inc/PrismaPayUrls.php",
@@ -318,5 +319,35 @@
     "native_filesystem_test": "intranet/tests/uc106-secretary-preflight-filesystem-no-db.php",
     "cannot_approve_real_verified_bindings": true,
     "no_operational_acceptance": true
+  },
+  "uc111_private_evidence_layout": {
+    "status": "SOURCE_COMPATIBILITY_IMPLEMENTED_NOT_HOST_VERIFIED",
+    "portal_public_files": [
+      "titulacio-docent-novell.php",
+      "ajax/cursos/enviarTitulacioNovell.php",
+      "js/uc111-novice-evidence.js"
+    ],
+    "private_shared_web_files": [
+      "PrismaWebLayout.php",
+      "CourseCheckoutToken.php",
+      "inc/ExistingCoursePaymentAccess.php",
+      "inc/Uc106VerifiedCampusAccess.php",
+      "inc/PrismaPayUrls.php",
+      "inc/WebDatabaseConfig.php",
+      "inc/Uc111PortalEvidencePrivateClient.php",
+      "inc/Uc111PortalEvidenceSignedProtocol.php"
+    ],
+    "canonical_sources": "web/app/<logical-path>",
+    "supported_private_layouts": [
+      "app/ canonical private source component",
+      "flat private PAY projection"
+    ],
+    "generated_web_runtime_is_complete_portal_component": false,
+    "full_web_copy_required": false,
+    "private_file_realpath_guard": "OUTSIDE_CALLER_PORTAL_AND_DOCUMENT_ROOT_WITHIN_PRIVATE_COMPONENT",
+    "operational_flags_changed": false,
+    "runtime_test": "intranet-alumne/tests/uc111_evidence_source_layout_no_db.php",
+    "source_layout_runtime_cases": 23,
+    "hosting_verified": false
   }
 }

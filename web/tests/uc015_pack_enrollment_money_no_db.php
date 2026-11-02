@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /** php web/tests/uc015_pack_enrollment_money_no_db.php (offline, no side effects) */
-require dirname(__DIR__) . '/inc/PackEnrollmentMoneyAllocator.php';
+require dirname(__DIR__) . '/app/inc/PackEnrollmentMoneyAllocator.php';
 
 $passed = 0;
 $check = static function (bool $condition, string $label) use (&$passed): void {

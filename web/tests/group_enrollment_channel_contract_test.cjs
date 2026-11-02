@@ -1,9 +1,10 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
-const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const read = file => fs.readFileSync(sourcePath(path.join(root, file)), 'utf8');
 const page = read('web/pagina_descompte_grup.php');
 const js = read('web/js1619773569/mostrarDescompteGrup.min.js');
 const css = read('web/css1619773569/descompte-grup.min.css');

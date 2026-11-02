@@ -82,7 +82,7 @@ final class Uc111JasomStageDispatchCoordinator
         return $result;
     }
 }
-require dirname(__DIR__) . '/inc/Uc111JasomStageBatchProcessor.php';
+require dirname(__DIR__) . '/app/inc/Uc111JasomStageBatchProcessor.php';
 $passed = 0;
 function ok(bool $value, string $name): void
 {

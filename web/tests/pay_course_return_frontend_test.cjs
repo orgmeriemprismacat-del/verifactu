@@ -1,10 +1,11 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const source = fs.readFileSync(path.join(__dirname,'../js1619773569/pay-course-return.js'),'utf8');
-const privacy = fs.readFileSync(path.join(__dirname,'../js1619773569/pay-browser-privacy.js'),'utf8');
+const source = fs.readFileSync(sourcePath(path.join(__dirname,'../js1619773569/pay-course-return.js')),'utf8');
+const privacy = fs.readFileSync(sourcePath(path.join(__dirname,'../js1619773569/pay-browser-privacy.js')),'utf8');
 const view = '0123456789abcdef0123456789abcdef';
 let cases=0;
 class Element {

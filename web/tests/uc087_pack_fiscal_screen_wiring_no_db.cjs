@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 
 /**
  * UC087/015 — static, no-DB PACK fiscal confirmation wiring.
@@ -8,7 +9,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '../..');
-const read = p => fs.readFileSync(path.join(root, p), 'utf8');
+const read = p => fs.readFileSync(sourcePath(path.join(root, p)), 'utf8');
 const page = read('web/pagina_confirmar_facturacio_pack.php');
 const confirmation = read('web/inc/PackBillingConfirmation.php');
 const course = read('web/inc/CourseBillingConfirmation.php');

@@ -75,7 +75,7 @@ final class Uc111JasomStageSessionGuard {
             throw new RuntimeException('UC111_STAGE_WEB_SESSION_UNTRUSTED',503);
     }
 }
-require dirname(__DIR__) . '/inc/Uc111JasomStageRecoveryPreview.php';
+require dirname(__DIR__) . '/app/inc/Uc111JasomStageRecoveryPreview.php';
 $passed = 0;
 function check(bool $condition, string $case): void
 {

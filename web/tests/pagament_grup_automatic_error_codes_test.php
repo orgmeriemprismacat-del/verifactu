@@ -7,7 +7,7 @@ declare(strict_types=1);
  *
  * Run: php web/tests/pagament_grup_automatic_error_codes_test.php
  */
-require_once dirname(__DIR__) . '/PagamentGrupAutomatic.php';
+require_once dirname(__DIR__) . '/app/PagamentGrupAutomatic.php';
 
 $subject = (new ReflectionClass(PagamentGrupAutomatic::class))->newInstanceWithoutConstructor();
 $cases = [

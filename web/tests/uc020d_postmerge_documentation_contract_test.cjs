@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // UC-020d: regression of the post-merge documentation against actual WEB/PAY source.
 // STATIC CONTRACT ONLY. No HTTP, DB, locks, SMTP, Redsys, AEAT or feature activation.
 // Run at repository root: node web/tests/uc020d_postmerge_documentation_contract_test.cjs
@@ -7,7 +8,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '../..');
-const read = (name) => fs.readFileSync(path.join(root, name), 'utf8');
+const read = (name) => fs.readFileSync(sourcePath(path.join(root, name)), 'utf8');
 const dir = 'documentacio/04-casos-us/UC-020/';
 const specName = 'uc-020d-fitxa-funcional-vigent-2026-10-17.md';
 const umlName = 'uc-020d-uml-integrat-main-2026-10-17.md';

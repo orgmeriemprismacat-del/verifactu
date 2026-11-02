@@ -2,8 +2,8 @@
 declare(strict_types=1);
 
 require dirname(__DIR__, 2) . '/sif/src/autoload.php';
-require dirname(__DIR__) . '/CourseCheckoutToken.php';
-require dirname(__DIR__) . '/inc/CourseBillingConfirmation.php';
+require dirname(__DIR__) . '/app/CourseCheckoutToken.php';
+require dirname(__DIR__) . '/app/inc/CourseBillingConfirmation.php';
 
 use Prisma\Sif\Service\CourseBillingConfirmationPolicy as SifPolicy;
 use Prisma\Sif\Service\RedsysCoursePaymentIntentService;
