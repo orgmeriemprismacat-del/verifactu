@@ -397,9 +397,11 @@ class Info extends Curs {
          $idsRel = explode('|',$idRel);
          require_once PrismaWebLayout::path('Curs.php');
          require_once PrismaWebLayout::path('Pack.php');
+         require_once PrismaWebLayout::path('inc/PublicCourseRelatedPack.php');
          /*Es busca els cursos relacionats de la info */
          $cntRel = 0;
          $cntRelReals = 0;
+         $cursosRel = [];
          while ( $cntRel < count($idsRel) ) {
             $idInfo = $idsRel[$cntRel];
             if ( intval($idInfo) < intval($limitFiltrePacks) ) {
@@ -423,9 +425,9 @@ class Info extends Curs {
             }
             else {
                // Es tracta d'un pack
-               $pack = new Pack($idInfo, $this->dispositiu);
+               $pack = PublicCourseRelatedPack::load(fn() => new Pack($idInfo, $this->dispositiu));
 
-               if ($pack->obtenirEstat()==1) {
+               if ($pack !== null && $pack->obtenirEstat()==1) {
                   $cursosRel[$cntRelReals] = $pack;
                   $cntRelReals++;
                }
@@ -442,11 +444,12 @@ class Info extends Curs {
             $idsPacksRel = explode('|',$idPackRel);
             $cntPackRel = 0;
             $cntPackRelReals = 0;
+            $packsRel = [];
             while ( $cntPackRel < count($idsPacksRel) ) {
                $idInfo = $idsPacksRel[$cntPackRel];
                // Es tracta d'un pack
-               $pack = new Pack($idInfo, $this->dispositiu);
-               if ($pack->obtenirEstat()==1) {
+               $pack = PublicCourseRelatedPack::load(fn() => new Pack($idInfo, $this->dispositiu));
+               if ($pack !== null && $pack->obtenirEstat()==1) {
                   $packsRel[$cntPackRelReals] = $pack;
                   $cntPackRelReals++;
                }
