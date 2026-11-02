@@ -1,5 +1,8 @@
 # UC-051 — Revalidació de main, manifest PAY i gates documentals (02/11/2026)
 
+> **Últim tall contrastat el 02/11:** [main@0654d87f1fc8b04aba96ddbe10086393998ee27f](https://github.com/orgmeriemprismacat-del/verifactu/commit/0654d87f1fc8b04aba96ddbe10086393998ee27f), 37 commits posteriors a `5586b5c7`. El manifest PAY és ara `f43c0b717b32255d05f45b12cbb8cdcb5c3d7190`, **1.505 SIF / 150 WEB / 764 WEB-runtime**, sense duplicats. Els blobs del callback/classificador/REVIEW segueixen intactes. [Evidència de la revisió](evidencia-uc051-revalidacio-main-2026-11-02.json). Paral·lelament, [Mermaid 5/5 PASS de sintaxi](evidencia-mermaid-sintaxi-2026-11-02.json) amb resultat de parser real, però **no de renderització visual**. Les fotografies de 1.505/150/760 i 1.505/150/762 d'aquest document són intermèdies i queden superades.
+
+
 > **ADDENDA DEL MATEIX 02/11, PREVAL SOBRE ELS RECOMPTES INFERIORS:** reconsulta de [main@5586b5c7e4a22498408641fbe9a637043572d3d8](https://github.com/orgmeriemprismacat-del/verifactu/commit/5586b5c7e4a22498408641fbe9a637043572d3d8) i reconciliació de la branca a `c928a5e715dcea6a5cc47fcbe9f4010db93885ef`. **Manifest PAY blob `b1d8812b860e58a3550bcf8e67053b6299e8331b`, 1.505 SIF / 150 WEB / 762 WEB-runtime** (zero duplicats), 4/4 paths UC-051 encara declarats. Els 10 commits nous afecten el manifest i WEB de competència digital, no els blobs principals del receptor. El recompte `1.505/150/760` d'aquest mateix dossier és una fotografia anterior del dia; **no** és el recompte actual. Contrast exclusivament estàtic; no build ni desplegament.
 
 
