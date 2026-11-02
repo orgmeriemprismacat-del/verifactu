@@ -75,11 +75,11 @@ La llista inicial d'onze fitxers **no era una cerca exhaustiva de tot el reposit
 | [`PaymentActionReconciliationTest.php`](../../../sif/tests/Integration/PaymentActionReconciliationTest.php) | Esdeveniments `REQUESTED` orfes, conciliació, detecció de `MISSING_TERMINAL`, `AMBIGUOUS` i incidència idempotent | MySQL sintètic UC-086; no certifica que un reintent de factura UC-001 després d'ACK perdut no dupliqui efectes al hosting |
 | [`TransactionRunner.php`](../../../sif/src/Database/TransactionRunner.php) | El codi de producció emet `503` quan `commit()` torna `false`, sense repetir automàticament el callback | **Codi implementat**, no resulta en un PASS de prova sense execució |
 
-**Conclusió actualitzada amb la prova local posterior:** la gestió d'ACK incert de `TransactionRunner` **sí està provada a nivell unitari (11/11 PASS)**, a més de les proves parcials UC-002/020b/086. No s'ha acreditat encara el recorregut conjunt `InvoiceService::issueInvoice` + `TransactionRunner` + HTTP HMAC amb `commit` possiblement durable, ACK perdut, nou nonce i **mateixa clau fiscal**, verificant que no es dupliquen factura, registre, cua ni pagament. Aquest és el gap QA-003 que es conserva.
+**Conclusió actualitzada amb la prova local posterior:** la gestió d'ACK incert de `TransactionRunner` **sí està provada a nivell unitari (11/11 PASS)** i la prova dirigida completa inclou també **8/8 PASS d'idempotència i rols** (**19/19 PASS**), a més de les proves parcials UC-002/020b/086. No s'ha acreditat encara el recorregut conjunt `InvoiceService::issueInvoice` + `TransactionRunner` + HTTP HMAC amb `commit` possiblement durable, ACK perdut, nou nonce i **mateixa clau fiscal**, verificant que no es dupliquen factura, registre, cua ni pagament. Aquest és el gap QA-003 que es conserva.
 
-### Execució local real del nucli de transaccions (02/11/2026)
+### Execució local real dirigida: transaccions, idempotència i rols (02/11/2026)
 
-**IMPORTANT: a diferència de l'inventari inicial, aquesta és una execució real i delimitada.** S'han recuperat exactament cinc fitxers de `main@dd9fb575890413e0dae155faa0a2c60c76aef890`, en còpies temporals **fora del repo i sense secrets**, i s'ha comprovat `git hash-object` de cadascuna abans d'invocar per reflexió els mètodes `test*` amb **PHP CLI 8.4.24**:
+**IMPORTANT: a diferència de l'inventari inicial, aquesta és una execució real i delimitada.** S'han recuperat exactament deu fitxers de `main@dd9fb575890413e0dae155faa0a2c60c76aef890`, en còpies temporals **fora del repo i sense secrets**, i s'ha comprovat `git hash-object` de cadascuna abans d'invocar per reflexió els mètodes `test*` amb **PHP CLI 8.4.24**:
 
 | Font exacta GitHub | Git blob SHA-1 contrastat |
 |---|---|
@@ -88,13 +88,20 @@ La llista inicial d'onze fitxers **no era una cerca exhaustiva de tot el reposit
 | [`Assert.php`](../../../sif/tests/Support/Assert.php) | `d0d2e652fd7129cc9009d9fd1091e0ef1230721f` |
 | [`TransactionRunnerFailureTest.php`](../../../sif/tests/Unit/TransactionRunnerFailureTest.php) | `bf78767bfe7b6b050f7bf694e358bb16a972e0e8` |
 | [`TransactionRunnerTest.php`](../../../sif/tests/Unit/TransactionRunnerTest.php) | `695cb6be558393cbdd466f9c8e8f83cb815e304c` |
+| [`PayloadIdempotencyValidatorInterface.php`](../../../sif/src/Contract/PayloadIdempotencyValidatorInterface.php) | `68412d61dc0ca9976fcfd825e4cb4067ccd0bc9a` |
+| [`PayloadIdempotencyValidator.php`](../../../sif/src/Service/PayloadIdempotencyValidator.php) | `6d2403e986e3e9e552bab898b6eaa24a7e13d109` |
+| [`PayloadIdempotencyValidatorTest.php`](../../../sif/tests/Unit/PayloadIdempotencyValidatorTest.php) | `d2d4c2cec2ae7a2b1e3e896f57dd3cdc81bdb09f` |
+| [`InternalInvoiceIssueScopeResolver.php`](../../../sif/src/Service/InternalInvoiceIssueScopeResolver.php) | `e004513caaf54a3dc49c11ce5d609d09e00471be` |
+| [`InternalInvoiceIssueScopeResolverTest.php`](../../../sif/tests/Unit/InternalInvoiceIssueScopeResolverTest.php) | `dbe39af64d1eaf07aa29bc4314ba459e3d0a9acf` |
 
-**Resultat efectiu:** `TransactionRunnerFailureTest` **5/5 PASS**, `TransactionRunnerTest` **6/6 PASS**, **11 PASS / 0 FAIL**, procés PHP amb **exit 0**. Casos executats:
+**Resultat efectiu:** `TransactionRunnerFailureTest` **5/5 PASS**, `TransactionRunnerTest` **6/6 PASS**, `PayloadIdempotencyValidatorTest` **5/5 PASS** i `InternalInvoiceIssueScopeResolverTest` **3/3 PASS**; en total **19 PASS / 0 FAIL**, procés PHP amb **exit 0**. Casos executats:
 
 - **FailureTest:** `testFalseBeginNeverInvokesTheWriter`, `testFalseCommitCannotReturnFiscalSuccess`, `testRollbackExceptionNeverHidesTheCommitFailure`, `testRollbackExceptionNeverHidesTheCallbackFailure`, `testCommitExceptionAfterDurabilityNeverRetriesTheCallback`.
 - **TransactionRunnerTest:** `testRollbackFailurePreservesOriginalErrorAndUncertainState`, `testConnectionLossDuringStateCheckPreservesOriginalError`, `testSilentBeginFailureNeverRunsCallback`, `testSilentCommitFailureRollsBackAndCannotReturnSuccess`, `testRunCommitsSuccessfulCallback`, `testRunRollsBackWhenCallbackThrows`.
+- **PayloadIdempotencyValidatorTest:** `testCanonicalAssociativeKeysHaveSameHash`, `testTraceMetadataDoesNotChangeBusinessIdempotencyHash`, `testChangingMoneyOrListOrderIsConflict`, `testRejectsMissingHashAndMalformedPayload`, `testLiteralLegacyBytesHaveDifferentMeaningFromCanonicalArray`.
+- **InternalInvoiceIssueScopeResolverTest:** `testAllowsConfiguredWriteRole`, `testRejectsActorWithoutWriteRole`, `testFailsClosedWhenWriteRolesAreNotConfigured`.
 
-**Entorn i abast:** tests unitaris que usen dobles de `PDO`; **sense obrir MySQL**, sense `TestDatabase::fresh()`, sense HTTP, cap emissió, cap AEAT/PDF/FTP. L'harness temporal de la sessió només ha fet `require` dels cinc blobs exactes i ha invocat per reflexió les 11 funcions, sense alterar el seu contingut. **No s'ha executat el runner canònic global `run-uc001-reviewed-tests.php --unit`** (en aquest runtime falta `mbstring`), ni els 89 mètodes inventariats en els onze fitxers de la secció 1. Aquest PASS no resol la CI remota sense logs descrita a continuació, ni acredita el commit fiscal complet en SIF.
+**Entorn i abast:** tests unitaris que usen dobles de `PDO`; **sense obrir MySQL**, sense `TestDatabase::fresh()`, sense HTTP, cap emissió, cap AEAT/PDF/FTP. L'harness temporal de la sessió només ha fet `require` dels **deu blobs exactes** i ha invocat per reflexió les **19 funcions**, sense alterar el seu contingut. **No s'ha executat el runner canònic global `run-uc001-reviewed-tests.php --unit`** (en aquest runtime falta `mbstring`), i, dels **89 mètodes dels onze fitxers de la secció 1**, n'ha executat **8** (idempotència 5 i rols 3), mentre que **81** continuen no executats. Aquest PASS no resol la CI remota sense logs descrita a continuació, ni acredita el commit fiscal complet en SIF.
 
 ### CI real de la PR documental: fallada no atribuïble a un test
 
@@ -112,9 +119,9 @@ Per tant, **CI no verda**, però **no hi ha evidència per concloure que el PHP 
 | Eix | Veredicte |
 |---|---|
 | Tests escrits i inventariats per nom | **89 mètodes en 11 fitxers localitzats** |
-| Tests executats en aquesta continuació | **11/11 PASS** en els dos fitxers `TransactionRunner*Test.php`, amb còpies de blobs verificats byte a byte; els **89 mètodes inicialment inventariats** i les suites MySQL/HTTP **no s'han executat** |
+| Tests executats en aquesta continuació | **19/19 PASS** en 4 suites: 11 tests de `TransactionRunner` i 8 tests d'idempotència/rols que formen part dels 89 de l'inventari inicial; en resten 81 sense executar, així com MySQL/HTTP |
 | G-DOC Mermaid | **9/9 render real PASS**, segons [63](63-evidencia-render-mermaid-2026-11-02.md) |
-| G-UNIT, G-MYSQL, G-HTTP | **PARCIAL**: únicament 11 tests unitaris dirigits de `TransactionRunner` PASS; runner global UC-001, MySQL, HTTP i hosting **NO EXECUTATS** |
+| G-UNIT, G-MYSQL, G-HTTP | **PARCIAL**: 19 tests unitaris dirigits PASS amb blobs exactes; runner global UC-001, MySQL, HTTP i hosting **NO EXECUTATS** |
 | G-READBACK TEST/PRE, AEAT, PDF/QR, hosting | **NO VERIFICAT** |
 | GO de release | **NO ACREDITAT** |
 
