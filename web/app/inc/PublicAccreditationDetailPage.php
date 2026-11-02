@@ -207,7 +207,9 @@ final class PublicAccreditationDetailPage
             $stmt->close();
             $stmt = null;
 
-            // Original joins the accreditation GTAF to its published classroom.
+            // Historical records use aula.GTAF_AULA, while the approved new
+            // profiles catalogue matches curs.GTAF. Both must equal the exact
+            // accredited p.CODI_GTAF: never infer new accreditation from year.
             // Distinct & renderer-side deduplication prevent repeated joined rows.
             $stmt = $db->prepare(
                 'SELECT DISTINCT p.ID_PERFIL, pl.NOM, pl.NDEPT, pl.NCURT, ' .
@@ -216,8 +218,9 @@ final class PublicAccreditationDetailPage
                 'INNER JOIN perfils_list pl ON pl.ID = p.ID_PERFIL ' .
                 'INNER JOIN curs c ON c.CURS = p.CODI AND c.HORES = p.HORES ' .
                 'AND c.CURS_ESCOLAR = p.CURS_ESCOLAR ' .
-                'INNER JOIN aula a ON a.ID_AULA = c.ID_AULA AND a.GTAF_AULA = p.CODI_GTAF ' .
+                'LEFT JOIN aula a ON a.ID_AULA = c.ID_AULA ' .
                 "WHERE p.CODI = ? AND c.PUBLIC = 1 AND c.ESTAT NOT IN ('0','P') " .
+                'AND (c.GTAF = p.CODI_GTAF OR a.GTAF_AULA = p.CODI_GTAF) ' .
                 'ORDER BY p.ID_PERFIL ASC, p.CURS_ESCOLAR DESC, c.ANY DESC, c.MES DESC LIMIT 501'
             );
             if (!$stmt) throw new RuntimeException('WEB_PROFILE_EDITIONS_QUERY_NOT_PREPARED');
