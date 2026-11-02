@@ -292,8 +292,26 @@ final class PublicCatalogReadOnlyPage
             '<main id="contingut_perfils" class="prisma-container" role="main">' .
             $main . '</main>' .
             '<footer class="prisma-footer"><div class="prisma-footer-content color-footer">' .
-            '<div class="container"><div class="recon text-center w-100">Associació PrisMa</div>' .
-            '<div class="footer-info text-center px-3 pb-3">' .
+            '<div class="container"><div class="recon text-center w-100">' .
+            'Cursos reconeguts com a formació permanent del professorat pel Departament d’Educació</div>' .
+            '<div class="cnt-footer d-flex flex-column flex-lg-row align-items-start px-3 w-100">' .
+            '<div class="col-12 col-lg-6"><div class="row">' .
+            '<div class="col-12 col-sm-6"><p class="seccio titol font-weight-bold">Cursos en línia</p>' .
+            '<ul><li><a href="/cursos">Tots els cursos</a></li><li><a href="/packs">Packs</a></li>' .
+            '<li><a href="/tastets">Tastets</a></li></ul></div>' .
+            '<div class="col-12 col-sm-6"><p class="seccio titol font-weight-bold">Nosaltres</p>' .
+            '<ul><li><a href="/qui-som">Qui som</a></li><li><a href="/docents">Docents</a></li>' .
+            '<li><a href="/metodologia">Metodologia</a></li></ul></div></div></div>' .
+            '<div class="col-12 col-lg-6"><p class="seccio titol font-weight-bold">Butlletí electrònic</p>' .
+            '<div class="form-footer d-flex align-items-start w-100">' .
+            '<label for="adreca-electronica">Adreça electrònica...</label>' .
+            '<input id="adreca-electronica" type="email" class="form-control" autocomplete="email">' .
+            '<button type="button" id="news" class="news border-0 align-self-end" aria-label="Sol·licita la subscripció">' .
+            '<i class="fa fa-envelope" aria-hidden="true"></i></button>' .
+            '<input type="text" id="butlletiSpam" class="d-none" tabindex="-1" autocomplete="off" aria-hidden="true">' .
+            '</div><p class="seccio titol associacio font-weight-bold">Associació PrisMa</p>' .
+            '<p>972 21 75 65 · <a href="/contacte">Contacte</a></p>' .
+            '</div></div><div class="footer-info text-center px-3 pb-3">' .
             '<a href="/avis-legal">Avís legal</a> · ' .
             '<a href="/politica-privacitat">Privacitat</a> · ' .
             '<a href="/cookies">Cookies</a></div></div></div></footer>' .
