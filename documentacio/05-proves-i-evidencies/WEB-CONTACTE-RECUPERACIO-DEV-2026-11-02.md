@@ -1,3 +1,5 @@
+> **ACTUALITZACIÓ 02/11/2026 — PARITAT ORIGINAL:** la descripció visual d'aquesta primera recuperació (#1446) ha quedat **SUPERADA** per la correcció documentada a [WEB-CONTACTE-PARITAT-ORIGINAL-2026-11-02.md](WEB-CONTACTE-PARITAT-ORIGINAL-2026-11-02.md). Ja no hi ha capçalera/peu particulars, bloc d'adreça/correu ni avís d'activació a la vista; s'utilitza `PublicPrismaShell` compartit segons `DEC-WEB-CAPCALERA-COMPARTIDA-2026-11-02-01`. El POST segur i els flags d'activació continuen vigents. Conservar l'acta inicial com a històric, no com a instruccions actuals de desplegament.
+
 # Recuperació WEB-DEV /contacte — 02/11/2026
 
 ## Incident i origen
