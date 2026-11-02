@@ -74,6 +74,10 @@ L'idempotency fingerprint fiscal exclou quatre camps de traça (`request_id`, `c
 
 **Protecció de dades:** no pujar HMAC, NIF/DNI reals, PDF amb dades personals, paths privats o payloads fiscals no sanejats a GitHub. Als exemples, usar identificadors sintètics i referències al log restringit.
 
+### Addenda de topologia vigent a 02/11/2026
+
+Després de la revalidació [62](62-revalidacio-main-2026-11-02.md), s'ha de llegir aquest document juntament amb les decisions de 30/10: [INTRANET-DEV/PRE al mateix host](../../../00-control/01-governanca/DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01.md) i [WEB-DEV public/app/vendor](../../../00-control/01-governanca/DEC-WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30-01.md). La configuració actual de SIF apunta DEV a `https://intranet-pre.prisma.cat/intranet-dev/` i PRE a `https://intranet-pre.prisma.cat/intranet-pre/`; el host `intranet-dev.prisma.cat` **no existeix**. `web/public/` és ara la frontera HTTP de WEB, `web/app/` és privat i `web/vendor/` allotja les biblioteques; la PR #1439 està fusionada a main. El SIF manté l'autoritat fiscal a PAY, sense canviar la seva regla de numeració. **Les rutes defaults i les decisions no són prova d'aïllament de sessions ni de funcionament real de hosting.** Les declaracions de layout WEB antigues d'aquest dossier es consideren superades si contradiguessin aquests documents.
+
 ## 4. Configuració, entorns i migracions
 
 - Fonts de configuració: [sif/config/sif.php](../../../sif/config/sif.php), [sif/config/ENVIRONMENTS.md](../../../sif/config/ENVIRONMENTS.md); secrets i claus segregats per entorn. **No** donar per validat el valor d'una flag al servidor per la seva existència a una plantilla.
