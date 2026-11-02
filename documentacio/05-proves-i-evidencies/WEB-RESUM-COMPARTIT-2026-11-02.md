@@ -63,3 +63,24 @@ php web/tests/public_cdd_prisma_layout_test.php
 Al navegador, provar el mateix resum des de CDD, inici, llistat de cursos, llistat de packs, fitxa de curs, fitxa de pack i taller. Confirmar 200 HTTP, format del text, imatges, durada, nivells, courses packs, video absent/present, modal/tancament/teclat i cap activació de checkout, PAY ni SMTP. Verificar també el retorn visual fora de WEB-DEV, on s'ha conservat l'antic.
 
 **Pendent real:** php -l/execució PHP amb entorn complet, MySQL de web_dev, preflight de dependències, proves HTTP/Chromium i FTP. No declarar-ho VERIFICAT o DESPLEGAT sense evidències.
+
+
+## Ajust de regressió CDD — modal genèric (02/11/2026, revisió posterior)
+
+**Incidència:** la responsable confirma que el resum funciona als llistats i les fitxes generals, però no s'obre correctament des de la pàgina /competencia-digital.
+
+**Diferència de font confirmada:** les sis pantalles històriques que fan servir PrismaSummary.open passen scope=catalog; els dos disparadors CDD (botó «Mostra’n un tastet» i imatge d'escriptori) passaven scope=cdd i per això activaven una consulta de dades diferent a PublicPrismaSummary::readCourse. La causa HTTP exacta no es pot certificar sense accés al navegador o MySQL del hosting.
+
+**Correcció mínima:**
+- A web/public/js1619773569/prisma-resum.js, tots dos disparadors CDD passen scope=catalog i criden el mateix GET /ajax/mostrar_tastet.php que la resta de cursos. Les validacions c.PUBLIC=1, c.ESTAT='1' i i.ESTAT=1 del model compartit es mantenen; el llistat CDD ja filtra edicions públiques CDD en renderitzar els botons.
+- El scope=cdd i l'adaptador JSON anterior continuen disponibles per compatibilitat amb clients en memòria cau. No hi ha endpoint nou ni duplicació de modal.
+- Es passa la versió de script de CDD de ?ver=1 a ?ver=2 per evitar que el navegador mantingui el comportament antic.
+- Test nou web/tests/public_cdd_summary_dispatch_test.cjs: comprova els clics del botó i la imatge, la paritat de la URL amb la pantalla genèrica i el bloqueig fora de WEB-DEV. Actualitzats els contractes estàtics de CDD.
+
+**Validació executada durant la revisió:** parsing JavaScript correcte i simulació del dispatch de clics amb un DOM reduït (sense HTTP real); tres peticions simulades idèntiques, amb scope=catalog. **No verificat**: resposta de l'endpoint amb web_dev, visualització real al navegador, CSS sobre WEB-DEV, ni desplegament.
+
+**FTP exclusiu d'aquesta correcció (sobre el release de la PR #1460):**
+- web/public/js1619773569/prisma-resum.js → htdocs/public/js1619773569/prisma-resum.js
+- web/app/inc/PublicCatalogReadOnlyPage.php → htdocs/app/inc/PublicCatalogReadOnlyPage.php
+
+Després de publicar, forçar recàrrega de /competencia-digital, clicar el botó i la portada d'un curs i comprovar que Network registra un GET /ajax/mostrar_tastet.php amb codi, tipus=0 i scope=catalog; la resposta ha de ser 200 i contenir .prisma-summary-modal. Validar també la reproducció/tancament del vídeo, un curs sense vídeo i el llistat general. Si falla igualment, cal registrar el codi HTTP, el codi del curs i l'error WEB_SUMMARY_* al log de WEB-DEV; no inferir una migració SQL sense aquestes dades.
