@@ -133,7 +133,7 @@ final class PublicProfilesOriginalLayout
     private static function readPreviousCourses(ConnexioBBDDSTMT $db): array
     {
         // Do not infer current approvals from history or ID_PERFILS_PENDENT.
-        $stmt = $db->prepare('SELECT p.ID_PERFIL, pl.NOM, pl.NHORES, i.TITOL, a.URL, ' .
+        $stmt = $db->prepare('SELECT p.ID_PERFIL, pl.NOM, pl.NHORES, c.NOM_CURS, a.URL, ' .
             'p.HORES, COUNT(DISTINCT c.ID_CURS) ' .
             'FROM perfils p JOIN perfils_list pl ON pl.ID = p.ID_PERFIL ' .
             'JOIN curs c ON c.CURS = p.CODI AND c.CURS_ESCOLAR = p.CURS_ESCOLAR ' .
@@ -141,7 +141,7 @@ final class PublicProfilesOriginalLayout
             'JOIN informacio i ON i.CODI_CURS = p.CODI AND i.ESTAT = 1 ' .
             'JOIN amigable a ON a.ID = i.ID_AMIGABLE ' .
             "WHERE c.PUBLIC = 1 AND c.ESTAT NOT IN ('0','P') " .
-            'GROUP BY p.ID_PERFIL, pl.NOM, pl.NHORES, i.CODI_CURS, i.TITOL, a.URL, p.HORES ' .
+            'GROUP BY p.ID_PERFIL, pl.NOM, pl.NHORES, i.CODI_CURS, c.NOM_CURS, a.URL, p.HORES ' .
             'ORDER BY p.ID_PERFIL DESC, i.TITOL LIMIT 501');
         if (!$stmt) throw new RuntimeException('WEB_PROFILES_HISTORY_PREPARE_FAILED');
         try {
@@ -301,7 +301,7 @@ final class PublicProfilesOriginalLayout
         $rows = self::visibleYears($rows, (string) ($cms['year_deadline'] ?? ''));
         $profiles = self::renderProfiles($rows, $images);
         $faqs = self::renderFaq($faq);
-        $history = self::renderHistory($past);
+        $history = self::renderHistory($past, $images['__profile_short_names'] ?? []);
         $date = self::modifiedDate((string) ($cms['modified'] ?? ''));
         $slots = ['perfils' => $profiles, 'accord' => $faqs,
             'cursos-perfil-anteriors' => $history, 'modificacio' => $date];
@@ -550,7 +550,7 @@ final class PublicProfilesOriginalLayout
         return $html . '</div>';
     }
 
-    public static function renderHistory(array $rows): string
+    public static function renderHistory(array $rows, array $shortNames = []): string
     {
         $html = '';
         $previousId = null;
@@ -563,7 +563,10 @@ final class PublicProfilesOriginalLayout
             [$id, $name, $needed, $title, $url, $hours, $editions] = $row;
             if ($previousId !== $id) {
                 if ($previousId !== null) $html .= '</ul>';
-                $html .= '<h4 class="requisits"><strong>' . self::esc($name) .
+                $class = self::profileClass((string) ($shortNames[$id] ?? $name));
+                $html .= '<h4 class="requisits"><strong' .
+                    ($class !== '' ? ' class="' . self::esc($class) . '"' : '') .
+                    '>' . self::esc($name) .
                     '</strong> (cal acreditar ' . $needed . ' hores de formació permanent' .
                     ($id === 7 ? ' i experiència' : '') . ')</h4><ul class="llistes nivell1 fi">';
                 $previousId = $id;
