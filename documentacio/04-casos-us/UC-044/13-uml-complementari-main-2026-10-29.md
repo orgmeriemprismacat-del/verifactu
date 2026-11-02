@@ -2,6 +2,10 @@
 
 **Tall verificat:** `main@6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7`; integració funcional per [#1329](https://github.com/orgmeriemprismacat-del/verifactu/pull/1329), merge `76261957de7c39f780273b360e017fcf69965779`. Aquest fitxer complementa els tres diagrames existents de [01 — Implementació del manteniment WEB](01-manteniment-mapping-web-2026-10-16.md), sense duplicar-los. Estat documental: en branca fins al merge de la PR documental.
 
+> **Validació sintàctica complementària (02/11/2026):** les 4 fonts Mermaid d'aquest annex i les 3 del dossier 01 han passat un parser local de Mermaid 11.12.2, **7/7 PASS**, després de corregir un separador de sentències al diagrama de seqüència de 01. Vegeu [18 — evidència exacta, empremtes i límits](18-validacio-sintactica-mermaid-2026-11-02.md). **No** s'ha verificat el render SVG/visual de GitHub ni una execució E2E.
+
+**Precisió de notació:** el bloc de casos d'ús és un **flowchart funcional d'actors i funcions**, no un diagrama UML de casos d'ús formal; l'`erDiagram` és un **model ER lògic**, no UML ni un esquema de claus foranes físiques. Les notacions de classes, seqüència i estats són les aproximacions UML Mermaid presents als dossiers 01/13. Aquesta distinció evita comptar set blocs Mermaid com set UML formals.
+
 ## Abast i criteri de selecció
 
 - **Necessaris, reutilitzats del dossier 01:** activitat (aprovació/alternatives/error/reintent), seqüència (Intranet→SIF→WEB, dues transaccions i rebut), classes/components (policy/service/store). Tot i que la capçalera antiga del dossier 01 es refereix a #930, els components PHP d'aquestes representacions es troben a `main` via #1329.
