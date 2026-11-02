@@ -50,4 +50,28 @@ assert.match(sender, /MailSMTPComvive/);
 assert.doesNotMatch(source, /mostrarContacte\.min\.js|\/ajax\/enviarConsulta\.php|https:\/\/www\.prisma\.cat/);
 assert.doesNotMatch(sender, /(?:\$_GET\b|mb_send_mail|mail\()/);
 assert.ok(css.length > 500);
+
+// The historical Font Awesome CSS is served locally, but its icon glyphs use
+// remote @font-face URLs. Every remote host must be explicitly allowed by the
+// page CSP; do not use a blanket font-src * or enable third-party scripts.
+const faStylesheet = read('web/public/css1619773569/font-awesome-prisma.min.css');
+const policy = source.match(/header\("Content-Security-Policy: ([^"]+)"\);/);
+assert.ok(policy, 'contact page must declare an explicit Content Security Policy');
+const directives = new Map(policy[1].split(';').map(x => x.trim()).filter(Boolean)
+  .map(x => { const words = x.split(/\s+/); return [words.shift(), words]; }));
+assert.deepEqual(directives.get('default-src'), ["'none'"], 'no default remote resources');
+assert.deepEqual(directives.get('style-src'), ["'self'"], 'local stylesheet only');
+assert.ok(!directives.has('script-src'), 'scripts stay denied by default-src none');
+const fontOrigins = [...new Set([...faStylesheet.matchAll(
+    /url\(\s*['"]?(https:\/\/[^'")\s]+)/g
+  )].map(match => new URL(match[1]).origin))].sort();
+assert.deepEqual(fontOrigins, ['https://cdnjs.cloudflare.com', 'https://use.fontawesome.com'],
+  'stylesheet has only the reviewed external Font Awesome font origins');
+assert.deepEqual([...new Set((directives.get('font-src') || []).filter(x => x.startsWith('https://')))].sort(),
+  fontOrigins, 'CSP must allow exactly the font hosts used by Font Awesome CSS');
+assert.ok(directives.get('font-src')?.includes("'self'"), 'preserve local font access');
+for (const icon of ['fa-user-clock', 'fa-phone', 'fa-whatsapp']) {
+  assert.ok(faStylesheet.includes('.' + icon + ':before'),
+    'Font Awesome CSS must define contact icon ' + icon);
+}
 console.log('Public contact restoration static release check PASS (no DB/HTTP/SMTP)');
