@@ -47,6 +47,14 @@ A `main@6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7`, `sif/config/pay-domain-deploy
 
 L'endpoint `public/api/factures/before-payment-document.php` figura al manifest, però el seu **503 incondicional continua actiu**; la inclusió al manifest no el converteix en servei disponible. Aquest recompte **no és una auditoria de totes les dependències de 1337 fitxers**, no comprova bytes físics del FTP ni les variables, extensions, SQL, flags o ACL del host. El punt P2 conserva el gate d'**inventari real per entorn** i no permet un GO basat només en la llista de paths.
 
+### Revalidació al 02/11: manifest i rutes INTRANET
+
+El manifest PAY-DEV del nou main@dd9fb575890413e0dae155faa0a2c60c76aef890 inclou **1505 sifFiles** (blob aedc8aa4c8a82640c82a5ded48a330d4f5c9fe2f); els 27 paths crítics seleccionats del control 29/10 mantenen **27/27 presència**. El recompte 1337 de l'apartat anterior és **històric**, no la versió vigent. Cap verificació FTP, DB o permís real.
+
+Per als escenaris P2 i P6 (AC-55-21), l'INTRANET DEV usa https://intranet-pre.prisma.cat/intranet-dev/ amb intra_dev/PAY-DEV, i PRE usa https://intranet-pre.prisma.cat/intranet-pre/ amb intra_pre/PAY-PRE. Són dues instal·lacions sota un mateix host. La prova ha d'incloure path/prefix, credencials, sessió/cookies, rol i HMAC per confirmar que no hi ha accés creuat. No deduir l'entorn del nom del host, ni reactivar el domini intranet-dev.prisma.cat. Font: [revalidació documental 02/11](18-matriu-tracabilitat-i-compliment-2026-10-29.md#7-revalidació-davant-el-nou-main--02112026).
+
+**NO EXECUTAT:** no s'ha verificat cap canal al servidor ni reexecutat runners per aquesta actualització.
+
 ## 3. Seqüència de verificació proposada (no executada)
 
 | Fase | Permís / requisit | Accions | Evidència exigible | GO / NO-GO |
