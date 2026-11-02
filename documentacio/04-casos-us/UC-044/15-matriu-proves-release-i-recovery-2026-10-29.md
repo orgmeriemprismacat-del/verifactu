@@ -63,6 +63,118 @@ Aquest contrast forma part de T07 i dels casos de projecció documentats a [UML 
 
 Una revisió autoritzada del DBA o responsable de hosting haurà de documentar: versió MySQL, nom de BD actual, engine de cada taula del [store](../../../sif/src/Repository/PdoFactRelationMaintenanceStore.php), existència de claus/índexs, triggers, GRANT per columna, recompte d'intents `PREPARED`, `REVIEW_REQUIRED`, `APPLIED`, `NO_CHANGE`, i recompte de rebuts WEB orfes/múltiples. **No s'ha verificat aquí cap resultat real.**
 
+### 4.1. SQL de preflight estructural — BD SIF (només lectura, NO EXECUTAT)
+
+**Execució eventual:** exclusivament en una sessió de consulta autoritzada, amb la **BD SIF de l'entorn seleccionada explícitament a phpMyAdmin**, comprovant primer el nom físic que torna \`DATABASE()\`. No inclou \`USE\`, \`CREATE\`, \`ALTER\`, \`UPDATE\`, \`DELETE\`, \`GRANT\` ni cap instrucció que alteri dades. Les consultes \`information_schema\` no pressuposen que les migracions s'hagin aplicat.
+
+\`\`\`sql
+-- SIF: abans de consultar dades, confirmar BD i versió.
+SELECT DATABASE() AS db_actual, VERSION() AS mysql_version, CURRENT_USER() AS usuari_connexio;
+
+-- Taules requerides pel codi UC044; absència => bloqueig de release.
+SELECT TABLE_NAME, ENGINE
+FROM information_schema.TABLES
+WHERE TABLE_SCHEMA = DATABASE()
+  AND TABLE_NAME IN (
+    'fact_relation_maintenance_command',
+    'sif_audit_event', 'operational_event',
+    'factura', 'fact_rels', 'factura_linia', 'factura_rectificacio'
+  )
+ORDER BY TABLE_NAME;
+
+-- Verificar columnes i tipus del comandament, sense llegir INTENT_JSON.
+SELECT COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE, COLUMN_DEFAULT
+FROM information_schema.COLUMNS
+WHERE TABLE_SCHEMA = DATABASE()
+  AND TABLE_NAME = 'fact_relation_maintenance_command'
+ORDER BY ORDINAL_POSITION;
+
+-- Índexs de PK, UUID_RUN, KEY_HASH i (UUID_FACTURA, CREATED_AT).
+SELECT INDEX_NAME, NON_UNIQUE,
+       GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX SEPARATOR ',') AS columnes
+FROM information_schema.STATISTICS
+WHERE TABLE_SCHEMA = DATABASE()
+  AND TABLE_NAME = 'fact_relation_maintenance_command'
+GROUP BY INDEX_NAME, NON_UNIQUE
+ORDER BY INDEX_NAME;
+
+-- Mostra privilegis del compte connectat, NO necessàriament el compte UC044.
+SHOW GRANTS;
+\`\`\`
+
+**Només quan la primera consulta acredita que \`fact_relation_maintenance_command\` existeix**, i amb accés autoritzat de només lectura, es pot executar separadament:
+
+\`\`\`sql
+-- SIF: recompte agregat d'estats; sense exposar intents, UUID ni dades personals.
+SELECT STATUS, COUNT(*) AS nombre
+FROM fact_relation_maintenance_command
+GROUP BY STATUS
+ORDER BY STATUS;
+
+-- Inconsistències a investigar, sense mutar ni 'reparar' files.
+SELECT COUNT(*) AS terminals_sense_data_final
+FROM fact_relation_maintenance_command
+WHERE STATUS IN ('APPLIED', 'NO_CHANGE', 'REVIEW_REQUIRED')
+  AND FINISHED_AT IS NULL;
+\`\`\`
+
+Cal comprovar a part, amb DBA, els **privilegis del compte real UC044**: el \`SHOW GRANTS\` anterior només prova els de la sessió connectada. No deduir-los del nom del compte ni compartir-los públicament.
+
+### 4.2. SQL de preflight estructural — BD WEB (només lectura, NO EXECUTAT)
+
+**Execució eventual:** en una sessió **diferent**, amb la BD WEB de l'entorn correcte (DEV \`web_dev\`, PRE \`web_pre\`, PROD actual \`gestio\` mentre no hi hagi cutover autoritzat). No confondre-la amb la BD SIF ni fer JOIN entre servidors. L'absència de files de triggers **no és prova suficient que no existeixin** si el compte no té visibilitat de \`TRIGGER\` a \`information_schema\`; demanar verificació al DBA.
+
+\`\`\`sql
+-- WEB: comprovar BD/versió/usuari real abans d'interpretar la resta.
+SELECT DATABASE() AS db_actual, VERSION() AS mysql_version, CURRENT_USER() AS usuari_connexio;
+
+-- Existència i ENGINE de les tres taules necessàries.
+SELECT TABLE_NAME, ENGINE
+FROM information_schema.TABLES
+WHERE TABLE_SCHEMA = DATABASE()
+  AND TABLE_NAME IN ('fact_rels', 'inscripcions', 'fact_relation_maintenance_event')
+ORDER BY TABLE_NAME;
+
+-- Columns i índexs de l'historial immutable.
+SELECT COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE
+FROM information_schema.COLUMNS
+WHERE TABLE_SCHEMA = DATABASE()
+  AND TABLE_NAME = 'fact_relation_maintenance_event'
+ORDER BY ORDINAL_POSITION;
+
+SELECT INDEX_NAME, NON_UNIQUE,
+       GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX SEPARATOR ',') AS columnes
+FROM information_schema.STATISTICS
+WHERE TABLE_SCHEMA = DATABASE()
+  AND TABLE_NAME = 'fact_relation_maintenance_event'
+GROUP BY INDEX_NAME, NON_UNIQUE
+ORDER BY INDEX_NAME;
+
+-- Existència dels dos triggers de custòdia, visible segons privilegis DBA.
+SELECT TRIGGER_NAME, ACTION_TIMING, EVENT_MANIPULATION, EVENT_OBJECT_TABLE
+FROM information_schema.TRIGGERS
+WHERE TRIGGER_SCHEMA = DATABASE()
+  AND TRIGGER_NAME IN ('uc044_history_no_update', 'uc044_history_no_delete')
+ORDER BY TRIGGER_NAME;
+
+-- Només els privilegis del compte que ha obert aquesta sessió.
+SHOW GRANTS;
+\`\`\`
+
+**Només si \`fact_relation_maintenance_event\` consta present**, consulta agregada opcional:
+
+\`\`\`sql
+SELECT COUNT(*) AS rebuts_uc044
+FROM fact_relation_maintenance_event;
+\`\`\`
+
+**No fer un JOIN SIF↔WEB ni interpretar recomptes com a conciliació:** \`fact_relation_maintenance_command\` i \`fact_relation_maintenance_event\` poden residir en hosts diferents i el SIF pot conservar \`REVIEW_REQUIRED\` terminals sense rebut WEB. Per a comprovacions per \`UUID_ITEM\` cal un procediment d'extracció autoritzat, amb minimització de dades i finestra temporal, que distingeixi rebuts recuperables d'incidències; no s'inclou aquí cap query de dades personals.
+
+### 4.3. Acta d'evidència mínima per al preflight
+
+Registrar, **sense secrets**, l'entorn, la BD efectiva \`DATABASE()\`, versió MySQL, compte/tipus de rol utilitzat (sense credencials), SHA de migracions comprovat, recompte de taules/índexs/triggers, estat dels privilegis per columna, data de comprovació i incidències. La falta de permisos de lectura a \`information_schema\` o d'un compte DBA autoritzat és **NO VERIFICABLE**, no \`PASS\`. No modificar un esquema per poder completar el preflight documental.
+
+
 La consulta de dades de SIF/WEB separades no s'ha de presentar com un snapshot atòmic entre hosts. Qualsevol comparació posterior ha de fixar finestres temporals, evitar secrets i reduir identificadors personals als necessaris. No emetre comandes fictícies contra producció.
 
 ## 5. Protocol de proves futures i incidències
