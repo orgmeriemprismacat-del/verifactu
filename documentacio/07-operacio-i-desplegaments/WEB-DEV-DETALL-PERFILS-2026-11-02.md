@@ -13,16 +13,17 @@
 ## Gates i aïllament
 
 - `SIF_ENV=development`, `HTTP_HOST=web-dev.prisma.cat`, mètode GET/HEAD i slug validat són obligatoris.
-- Per al detall de perfils es respecta l'activació existent del catàleg `WEB_PROFILES_READ_ONLY_ENABLED=1`; també s'accepta `WEB_ACCREDITATION_DETAIL_ENABLED=1` per compatibilitat del controlador. **CDD continua requerint** `WEB_ACCREDITATION_DETAIL_ENABLED=1`; no s'ha activat cap altre canal ni modificat cap valor efectiu de l'entorn.
+- Els detalls de perfils i de CDD continuen exigint **`WEB_ACCREDITATION_DETAIL_ENABLED=1`**. El llistat de perfils continua amb el seu propi gate **`WEB_PROFILES_READ_ONLY_ENABLED=1`**. No s'han unit aquests flags ni modificat cap valor efectiu del hosting. Contracte aprovat: `DEC-WEB-PERFILS-ORIGINAL-MAIN-2026-11-02-01`.
 - La resposta és de només lectura i manté `noindex`, `no-store`, CSP i controls d'origen. En absència de dades de perfil, s'informa sense inventar acreditacions.
 - No reobre inscripcions, pagaments, Redsys, correus, formularis ni endpoints mutables.
 
 ## Comprovacions i desplegament
 
 1. Sense BD ni xarxa, executar `php -l web/app/inc/PublicAccreditationDetailPage.php`, `php web/tests/public_profile_original_detail_test.php`, `php web/tests/public_accreditation_tutor_test.php`, `node web/tests/public_accreditation_tutor_gate_test.cjs`, `node web/tests/public_prisma_shell_contract_test.cjs`. **No donar-les per passades si no s'han executat**.
-2. A l'entorn amb `WEB_PROFILES_READ_ONLY_ENABLED=1`, provar la URL indicada; verificar que les edicions tenen codis GTAF i que els panels s'obren/tanquen en ordinador i mòbil. Comprovar que `/competencia-digital/{slug}` no canvia.
-3. Confirmar que `web_dev` té migrades les taules d'aquest lector, especialment `perfils`, `perfils_list`, `aula.GTAF_AULA`, `curs` i `gtafs_subv`; les dades originals han de tenir GTAF coherents. Si no hi ha dades, no inventar-les ni llegir de la producció.
-4. Copiar a WEB-DEV només **`web/app/inc/PublicAccreditationDetailPage.php`** a **`htdocs/app/inc/PublicAccreditationDetailPage.php`** (i verificar el CSS preexistent a **`htdocs/public/css1619773569/perfil.min.css`**). `web/public/pagina_perfil.php` i `PublicPrismaShell` no s'han de sobreescriure si ja són la versió canònica; no copiar `original/`, la BD, SIF o PAY.
-5. No existeix càrrega automàtica d'un fitxer d'entorn: els flags han de ser variables efectives del procés PHP. Verificar-les en el hosting. Després del desplegament, repetir comprovació HTTP i navegador.
+2. A l'entorn amb `WEB_ACCREDITATION_DETAIL_ENABLED=1` (i el llistat amb `WEB_PROFILES_READ_ONLY_ENABLED=1`), provar la URL indicada; verificar que les edicions tenen codis GTAF i que els panels s'obren/tanquen en ordinador i mòbil. Comprovar que `/competencia-digital/{slug}` no canvia.
+3. Si el detall continua retornant `WEB_ACCREDITATION_DETAIL_NOT_READY`, verificar que el flag **separat** és efectiu al procés PHP de WEB-DEV; activar-lo és una operació de configuració del hosting i no queda feta amb un commit.
+4. Confirmar que `web_dev` té migrades les taules d'aquest lector, especialment `perfils`, `perfils_list`, `aula.GTAF_AULA`, `curs` i `gtafs_subv`; les dades originals han de tenir GTAF coherents. Si no hi ha dades, no inventar-les ni llegir de la producció.
+5. Copiar a WEB-DEV només **`web/app/inc/PublicAccreditationDetailPage.php`** a **`htdocs/app/inc/PublicAccreditationDetailPage.php`** (i verificar el CSS preexistent a **`htdocs/public/css1619773569/perfil.min.css`**). `web/public/pagina_perfil.php` i `PublicPrismaShell` no s'han de sobreescriure si ja són la versió canònica; no copiar `original/`, la BD, SIF o PAY.
+6. No existeix càrrega automàtica d'un fitxer d'entorn: els flags han de ser variables efectives del procés PHP. Verificar-les en el hosting. Després del desplegament, repetir comprovació HTTP i navegador.
 
-**Estats independents:** implementat en branca; proves de PHP/HTTP/BD i desplegament FTP encara no acreditats. La fusió a `main` tampoc acredita desplegament.
+**Estats independents:** implementat en branca a partir del `main` revisat; proves de PHP/HTTP/BD i desplegament FTP encara no acreditats. La fusió a `main` tampoc acredita desplegament.
