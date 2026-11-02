@@ -11,7 +11,7 @@ function assertTastet(bool $value, string $message): void
 }
 $row = [
     'Tastet d\'educació digital', '/tastets/tastet-educacio-digital',
-    ['Descripció de prova amb <script>alert(1)</script>'],
+    ['Descripció de prova amb <script>alert(1)</script> i <strong>format</strong>'],
     ['Aquesta és la presentació del tastet'],
     'CURS-123',
     'https://www.prisma.cat/img_cursos/tastet-educacio.jpg', 'Imatge del tastet', '3',
@@ -31,6 +31,19 @@ foreach (['Càpsules d’aprenentatge', 'GRATUÏT', 'cnt-tastets', 'cnt-tastet',
     assertTastet(str_contains($html, $expected), "original missing: {$expected}");
 }
 assertTastet(!str_contains($html, '<script>'), 'HTML from textos may not execute');
+if (class_exists(DOMDocument::class)) {
+    assertTastet(str_contains($html, '<strong>format</strong>'), 'preserve allowed editorial formatting');
+}
+foreach (['tastets.min.css', 'blocTastet.min.css', 'tastet.min.css'] as $sheet) {
+    $current = dirname(__DIR__) . '/public/css1619773569/' . $sheet;
+    $original = dirname(__DIR__, 2) . '/original/web/css1619773569/' . $sheet;
+    assertTastet(is_file($current), 'missing original CSS in WEB package: ' . $sheet);
+    if (is_file($original)) {
+        assertTastet(hash_file('sha256', $current) === hash_file('sha256', $original),
+            'CSS must match the original: ' . $sheet);
+    }
+}
+
 assertTastet(!str_contains($html, 'https://www.prisma.cat'), 'no WWW resource URLs');
 assertTastet(!str_contains($html, '<form'), 'no unapproved enrollment/mailing forms');
 assertTastet(substr_count($html, '<header>') === 1, 'single shared shell header slot');
