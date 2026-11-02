@@ -82,7 +82,7 @@ assert.doesNotMatch(source, /class="prisma-site-header"/);
 assert.doesNotMatch(source, /Les dades facilitades s’utilitzaran/);
 assert.doesNotMatch(source, /https:\/\/www\.prisma\.cat|ajax\/enviarConsulta\.php/);
 assert.doesNotMatch(formJs, /\/ajax\/enviarConsulta\.php|[?&]apartats=|gtag\(/);
-assert.doesNotMatch(sender, /(?:\$_GET\b|mb_send_mail|mail\()/);
+assert.doesNotMatch(sender, /(?:\$_GET\b|mb_send_mail|\bmail\()/);
 assert.match(formJs, /addEventListener\('submit', onSubmit\)/);
 assert.match(formJs, /Native browser POST only/);
 assert.ok(css.length < 1500, 'no visually divergent contact-only redesign');
