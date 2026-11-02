@@ -356,7 +356,7 @@ final class PublicContactPage
 <link rel="stylesheet" href="/css1619773569/footer.min.css?ver=6.1">
 <link rel="stylesheet" href="/css1619773569/contacte.min.css?ver=3.0">
 <link rel="stylesheet" href="/css1619773569/contacte-recovery.css?ver=20261102c">
-<script defer src="/js1619773569/contacte-form.js?ver=20261102errors1"></script>
+<script defer src="/js1619773569/contacte-form.js?ver=20261102close1"></script>
 </head>
 <body class="index">
 <header></header>
