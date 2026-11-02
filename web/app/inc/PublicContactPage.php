@@ -77,53 +77,132 @@ final class PublicContactPage
         }
     }
 
-    /** POST stays on /contacte; no legacy GET carrying name, email or message. */
+    /**
+     * Submit contact details to this same-origin route via either XHR or a
+     * traditional HTML form. Only the XHR path returns JSON; the HTML fallback
+     * retains POST/Redirect/GET. Personal information is never placed in a URL.
+     */
     private static function submit(): void
     {
+        $ajax = self::expectsAjax();
         if (!PublicContactSubmission::available()) {
-            header('Allow: GET, HEAD');
-            self::fail(405, 'METHOD_NOT_ALLOWED');
+            self::postError($ajax, 405, 'METHOD_NOT_ALLOWED',
+                'El formulari no està disponible en aquest moment.');
         }
         $length = (string) ($_SERVER['CONTENT_LENGTH'] ?? '0');
         $type = strtolower(trim(explode(';', (string) ($_SERVER['CONTENT_TYPE'] ?? ''))[0]));
         if ($type !== 'application/x-www-form-urlencoded'
             || !ctype_digit($length) || (int) $length > 10000
             || $_GET !== []) {
-            self::fail(400, 'WEB_CONTACT_INVALID_REQUEST');
+            self::postError($ajax, 400, 'WEB_CONTACT_INVALID_REQUEST',
+                'La consulta no és vàlida. Revisa els camps i torna-ho a provar.');
         }
         if (isset($_SERVER['HTTP_ORIGIN'])
             && $_SERVER['HTTP_ORIGIN'] !== 'https://web-dev.prisma.cat') {
-            self::fail(403, 'WEB_CONTACT_ORIGIN_REJECTED');
+            self::postError($ajax, 403, 'WEB_CONTACT_ORIGIN_REJECTED',
+                'No s’ha pogut validar l’origen de la consulta. Actualitza la pàgina.');
         }
         if (isset($_SERVER['HTTP_SEC_FETCH_SITE'])
             && !in_array($_SERVER['HTTP_SEC_FETCH_SITE'], ['same-origin', 'none'], true)) {
-            self::fail(403, 'WEB_CONTACT_ORIGIN_REJECTED');
+            self::postError($ajax, 403, 'WEB_CONTACT_ORIGIN_REJECTED',
+                'No s’ha pogut validar l’origen de la consulta. Actualitza la pàgina.');
         }
-        self::startContactSession();
+
+        try {
+            self::startContactSession();
+        } catch (Throwable $error) {
+            error_log('WEB_CONTACT_SESSION_FAILED: ' . get_class($error));
+            self::postError($ajax, 503, 'WEB_CONTACT_SEND_UNAVAILABLE',
+                'No s’ha pogut tramitar la consulta. Torna-ho a provar més tard.');
+        }
         try {
             $data = PublicContactSubmission::validate($_POST);
             $expected = $_SESSION['prisma_contact_csrf'] ?? null;
             if (!is_string($expected) || !hash_equals($expected, (string) $_POST['csrf_token'])) {
-                self::fail(403, 'WEB_CONTACT_CSRF_REJECTED');
+                self::postError($ajax, 403, 'WEB_CONTACT_CSRF_REJECTED',
+                    'La sessió de la consulta ha caducat. Actualitza la pàgina.');
             }
             $previous = $_SESSION['prisma_contact_last_submit'] ?? 0;
             if (is_int($previous) && time() - $previous < 30) {
-                self::fail(429, 'WEB_CONTACT_RATE_LIMITED');
+                self::postError($ajax, 429, 'WEB_CONTACT_RATE_LIMITED',
+                    'Ja has tramitat una consulta fa poc. Espera uns segons.');
             }
-            // Rotate and rate-limit BEFORE any transport request to prevent replay.
+
+            // Consume the CSRF token and record the attempt before dispatch.
+            // Retries never re-send using an already consumed token.
             unset($_SESSION['prisma_contact_csrf']);
             $_SESSION['prisma_contact_last_submit'] = time();
             $outcome = PublicContactSubmission::dispatch($data);
-            $_SESSION['prisma_contact_flash'] = $outcome === 'MOCK_NOT_SENT'
+            $message = $outcome === 'MOCK_NOT_SENT'
                 ? 'Validació de prova correcta. No s’ha enviat cap correu (mode mock).'
                 : 'Consulta acceptada pel transport de proves DEV. No s’ha enviat a destinataris reals.';
+
+            if ($ajax) {
+                // The form stays on screen, so provide its next one-use CSRF
+                // token instead of relying on a full GET to recreate one.
+                $nextToken = bin2hex(random_bytes(32));
+                $_SESSION['prisma_contact_csrf'] = $nextToken;
+                session_write_close();
+                self::respondJson(200, [
+                    'ok' => true, 'code' => $outcome, 'message' => $message,
+                    'csrf_token' => $nextToken
+                ]);
+            }
+
+            $_SESSION['prisma_contact_flash'] = $message;
         } catch (InvalidArgumentException $error) {
-            self::fail(422, 'WEB_CONTACT_INVALID_REQUEST');
+            self::postError($ajax, 422, 'WEB_CONTACT_INVALID_REQUEST',
+                'Revisa les dades del formulari abans d’enviar la consulta.');
         } catch (Throwable $error) {
             error_log('WEB_CONTACT_SEND_FAILED: ' . get_class($error));
+            if ($ajax) {
+                // A failed transport can happen after the token is consumed;
+                // issue another for the form without weakening rate limiting.
+                $nextToken = bin2hex(random_bytes(32));
+                $_SESSION['prisma_contact_csrf'] = $nextToken;
+                session_write_close();
+                self::respondJson(503, [
+                    'ok' => false, 'code' => 'WEB_CONTACT_SEND_UNAVAILABLE',
+                    'message' => 'No s’ha pogut tramitar la consulta. Torna-ho a provar més tard.',
+                    'csrf_token' => $nextToken
+                ]);
+            }
             self::fail(503, 'WEB_CONTACT_SEND_UNAVAILABLE');
         }
+
+        // Progressive enhancement: this redirect only runs without AJAX.
         header('Location: /contacte', true, 303);
+    }
+
+    /** Explicit XHR opt-in. An ordinary form POST keeps the existing fallback. */
+    private static function expectsAjax(): bool
+    {
+        $requestedWith = strtolower(trim((string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')));
+        $accept = strtolower((string) ($_SERVER['HTTP_ACCEPT'] ?? ''));
+        return $requestedWith === 'xmlhttprequest'
+            && str_contains($accept, 'application/json');
+    }
+
+    private static function postError(bool $ajax, int $status,
+        string $code, string $message): never
+    {
+        if ($ajax) {
+            self::respondJson($status, [
+                'ok' => false, 'code' => $code, 'message' => $message
+            ]);
+        }
+        self::fail($status, $code);
+    }
+
+    private static function respondJson(int $status, array $payload): never
+    {
+        http_response_code($status);
+        header('Content-Type: application/json; charset=UTF-8');
+        header('Cache-Control: private, no-store, max-age=0');
+        header('X-Content-Type-Options: nosniff');
+        echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+            | JSON_THROW_ON_ERROR);
+        exit;
     }
 
     private static function startContactSession(): void
