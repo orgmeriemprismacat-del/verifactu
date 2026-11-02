@@ -1,0 +1,45 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/cursos/microhabilitats-comunicatives-exit-escolar",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/microhabilitats-comunicatives-exit-escolar.jpg",
+	"name": "Microhabilitats Comunicatives per a l'Èxit Escolar",
+	"description": "Aquest curs ofereix coneixements, estratègies i recursos relacionats amb les microhabilitats comunicatives i la competència en comunicació lingüística.",
+	"courseCode": "MICRO",
+	"video":  {
+		"@type": "VideoObject",
+		"name": "Presentació del curs Microhabilitats Comunicatives per a l'Èxit Escolar a càrrec de Jordi González",
+		"description": "En aquest curs analitzarem quines són les microhabilitats que fan possible que els alumnes es comuniquin d'una forma eficaç i què podem fer, com a docents, per potenciar-les",
+		"thumbnailUrl": "https://www.prisma.cat/img/covers/microhabilitats-comunicatives-exit-escolar.jpg",
+		"embedUrl": "https://www.youtube.com/embed/YDEsD950hD0",
+		"uploadDate": "2023-03-21T08:00:00+08:00"
+	},
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	},
+	"hasCourseInstance": [{
+	   "@type": "CourseInstance",
+	   "courseMode": "Online",
+	   "courseWorkload": "PT30H",
+	   "instructor": [{
+	      "@type" "Person",
+	      "name": "Jordi González Lozano",
+	      "description": "Mestre i pedagog",
+	      "image": "https://www.prisma.cat/img/docents/jordi-gonzalez-lozano-large.png"
+	   },{
+	      "@type" "Person",
+	      "name": "Òscar Lorenzo Romero",
+	      "description": "Llicenciat en Psicologia i màster en Psicologia Clínica i de la Salut",
+	      "image": "https://www.prisma.cat/img/docents/oscar-lorenzo-romero-large.png"
+	   }]
+	}],
+	"offers": [{
+	   "@type": "Offer",
+	   "category": "Paid",
+	   "priceCurrency": "EUR",
+	   "price": 70
+	}]
+}

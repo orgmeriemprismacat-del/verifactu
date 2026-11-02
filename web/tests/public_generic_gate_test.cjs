@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const {spawnSync} = require('node:child_process');
 
 const root = path.resolve(__dirname, '../..');
 const php = process.env.PHP_BINARY || 'php';
-const entry = path.join(root, 'web/pagina.php');
+const entry = sourcePath(path.join(root, 'web/pagina.php'));
 const cases = [
   {name:'DEV flag off',env:'development',host:'web-dev.prisma.cat',enabled:'0',method:'GET',uri:'/qui-som',expected:'WEB_GENERIC_PAGE_NOT_READY'},
   {name:'PRE never enabled',env:'preproduction',host:'web-pre.prisma.cat',enabled:'1',method:'GET',uri:'/qui-som',expected:'WEB_GENERIC_PAGE_NOT_READY'},

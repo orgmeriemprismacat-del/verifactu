@@ -41,11 +41,16 @@ $checks['course_intent_endpoint_present'] = is_file($root . '/public/api/redsys/
 $checks['course_callback_endpoint_present'] = is_file($root . '/public/api/redsys/callback.php');
 $checks['callback_worker_present'] = is_file($root . '/scripts/process-redsys-callback-queue.php');
 $checks['course_outbox_consumer_present'] = is_file($root . '/scripts/process-course-notification-outbox.php');
+// Report each deployed PHPMailer dependency separately. Never disclose a
+// physical path: the FTP operator can verify the canonical htdocs/vendor layout.
 $phpMailer = $root . '/vendor/phpmailer/src';
+$checks['sif_course_mailer_exception_php_present'] = is_file($phpMailer . '/Exception.php');
+$checks['sif_course_mailer_phpmailer_php_present'] = is_file($phpMailer . '/PHPMailer.php');
+$checks['sif_course_mailer_smtp_php_present'] = is_file($phpMailer . '/SMTP.php');
 $checks['sif_course_mailer_ftp_dependencies_present'] =
-    is_file($phpMailer . '/Exception.php')
-    && is_file($phpMailer . '/PHPMailer.php')
-    && is_file($phpMailer . '/SMTP.php');
+    $checks['sif_course_mailer_exception_php_present']
+    && $checks['sif_course_mailer_phpmailer_php_present']
+    && $checks['sif_course_mailer_smtp_php_present'];
 
 
 $dsn = trim((string) getenv('SIF_DB_DSN'));
@@ -93,8 +98,20 @@ $checks['sif_dev_mail_transport_configured'] =
 $checks['browser_preflight_token_configured'] =
     strlen((string) getenv('SIF_DEV_PREFLIGHT_TOKEN')) >= 32;
 
-$gateway = trim((string) getenv('REDSYS_GATEWAY_URL'));
-$checks['redsys_sandbox_only'] = $gateway === 'https://sis-t.redsys.es:25443/sis/realizarPago';
+// The WEB/PAY checkout guard accepts both legacy process-level
+// REDSYS_GATEWAY_URL and private SIF_REDSYS_PAYMENT_URL. Require at least one
+// explicit value and reject ANY conflicting gateway (including LIVE in DEV).
+// Never claim an actual Redsys payment or callback test from this config check.
+$gatewayUrls = array_values(array_filter([
+    trim((string) getenv('REDSYS_GATEWAY_URL')),
+    trim((string) getenv('SIF_REDSYS_PAYMENT_URL')),
+], static fn (string $url): bool => $url !== ''));
+$checks['redsys_sandbox_only'] = $gatewayUrls !== []
+    && count(array_filter(
+        $gatewayUrls,
+        static fn (string $url): bool =>
+            $url === 'https://sis-t.redsys.es:25443/sis/realizarPago'
+    )) === count($gatewayUrls);
 $checks['gateway_expected_host'] = strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_GATEWAY_HOST'))) === 'sis-t.redsys.es';
 
 $callbackUrl = trim((string) getenv('SIF_REDSYS_CALLBACK_URL'));

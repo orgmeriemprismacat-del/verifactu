@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<JClicInstall title="Cons_fon" folder="cons_fon">
+ <file src="cons_fon.jclic.zip" />
+ <shortcut project="cons_fon.jclic.zip" text="Cons_fon" />
+</JClicInstall>
+

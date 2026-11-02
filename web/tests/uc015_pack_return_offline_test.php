@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-require dirname(__DIR__) . '/inc/PayPackReturnContext.php';
-require dirname(__DIR__) . '/inc/PayPackStatusClient.php';
+require dirname(__DIR__) . '/app/inc/PayPackReturnContext.php';
+require dirname(__DIR__) . '/app/inc/PayPackStatusClient.php';
 
 putenv('SIF_ENV=development');
 putenv('SIF_INTERNAL_API_BASE_URL=https://pay-dev.prisma.cat');

@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // Loopback PHP with real checkout/return/status controllers and real PHP sessions.
 // Canonical financial services and cURL are synthetic. Never contact a bank/DB/SMTP.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
@@ -7,7 +8,7 @@ const {spawn}=require('node:child_process');
 const root=path.resolve(__dirname,'../..'),temp=fs.mkdtempSync(path.join(os.tmpdir(),'pay-return-http-'));
 let server,cases=0;
 function write(name,text){fs.mkdirSync(path.dirname(path.join(temp,name)),{recursive:true});fs.writeFileSync(path.join(temp,name),text);}
-function copy(from,to){write(to,fs.readFileSync(path.join(root,from)));}
+function copy(from,to){write(to,fs.readFileSync(sourcePath(path.join(root,from))));}
 async function port(){const s=net.createServer();await new Promise(r=>s.listen(0,'127.0.0.1',r));const p=s.address().port;await new Promise(r=>s.close(r));return p;}
 function request(port,url,method='GET',body='',cookie='',extra={}){return new Promise((resolve,reject)=>{
  const req=http.request({hostname:'127.0.0.1',port,path:url,method,headers:{Host:'pay-dev.prisma.cat',Origin:'https://pay-dev.prisma.cat','X-Requested-With':'XMLHttpRequest','Content-Type':'application/x-www-form-urlencoded','Content-Length':Buffer.byteLength(body),Cookie:cookie,...extra},timeout:3000},res=>{let body='';res.setEncoding('utf8');res.on('data',c=>body+=c);res.on('end',()=>resolve({code:res.statusCode,headers:res.headers,body}));});

@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 
 /**
  * UC-117: protect canonical WEB and PAY release manifests from restoration
@@ -21,7 +22,7 @@ const CHANNELS = Object.freeze(['sifFiles', 'webFiles', 'webRuntimeFiles']);
 
 function check(root) {
   const errors = [];
-  const webRoot = path.join(root, 'web');
+  const webRoot = sourcePath(path.join(root, 'web'));
   for (const rel of RETIRED) {
     if (fs.existsSync(path.join(webRoot, rel))) {
       errors.push(`RETIRED_ENDPOINT_RESTORED web/${rel}`);
@@ -29,7 +30,7 @@ function check(root) {
   }
   let manifest;
   try {
-    manifest = JSON.parse(fs.readFileSync(path.join(root, MANIFEST_PATH), 'utf8'));
+    manifest = JSON.parse(fs.readFileSync(sourcePath(path.join(root, MANIFEST_PATH)), 'utf8'));
   } catch (error) {
     return [...errors, `MANIFEST_UNREADABLE ${error.code || error.name}`];
   }
@@ -59,7 +60,7 @@ function selfTest() {
     assert.ok(condition, description);
     passed++;
   }
-  const manifestFile = path.join(root, MANIFEST_PATH);
+  const manifestFile = sourcePath(path.join(root, MANIFEST_PATH));
   const baseline = {
     sifFiles: ['src/Service/InvoiceService.php'],
     webFiles: ['ajax/obtenirDadesPromo.php'],
@@ -68,11 +69,11 @@ function selfTest() {
   function manifest(data) { fs.writeFileSync(manifestFile, JSON.stringify(data)); }
   try {
     fs.mkdirSync(path.dirname(manifestFile), { recursive: true });
-    fs.mkdirSync(path.join(root, 'web/ajax'), { recursive: true });
+    fs.mkdirSync(sourcePath(path.join(root, 'web/ajax')), { recursive: true });
     manifest(baseline);
     ok(check(root).length === 0, 'normal canonical release passes');
     for (const endpoint of RETIRED) {
-      const physical = path.join(root, 'web', endpoint);
+      const physical = sourcePath(path.join(root, 'web', endpoint));
       fs.writeFileSync(physical, '<?php // retired historical endpoint');
       ok(check(root).some(v => v.includes(`RETIRED_ENDPOINT_RESTORED web/${endpoint}`)),
         `reintroduced WEB endpoint is blocked: ${endpoint}`);
@@ -94,8 +95,8 @@ function selfTest() {
     ok(check(root).some(v => v.includes('MANIFEST_INVALID_ARRAY')),
       'manifest must retain typed arrays');
     manifest(baseline);
-    fs.mkdirSync(path.join(root, 'original/web/ajax'), { recursive: true });
-    fs.writeFileSync(path.join(root, 'original/web/ajax/obtenirDadesPromo.php'), 'history');
+    fs.mkdirSync(sourcePath(path.join(root, 'original/web/ajax')), { recursive: true });
+    fs.writeFileSync(sourcePath(path.join(root, 'original/web/ajax/obtenirDadesPromo.php')), 'history');
     ok(check(root).length === 0, 'historical originals can remain preserved');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
@@ -107,7 +108,7 @@ if (require.main === module) {
   if (process.argv[2] === '--self-test') {
     selfTest();
   } else {
-    const root = path.resolve(process.argv[2] || path.join(__dirname, '../..'));
+    const root = path.resolve(process.argv[2] || sourcePath(path.join(__dirname, '../..')));
     const errors = check(root);
     if (errors.length) {
       for (const error of errors) console.error(error);

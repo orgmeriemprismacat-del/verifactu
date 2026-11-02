@@ -1,0 +1,123 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Comunicació No Verbal i Tutoria",
+  "url": "https://www.prisma.cat/packs/comunicacio-no-verbal-tutoria",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/comunicacio-no-verbal-tutoria.jpg",
+  "description": "La tasca tutorial requereix una bona capacitat comunicativa amb alumnes, famílies i equips docents per aconseguir un tracte fluid, complicitat i respecte mutu. Aquest pack ofereix eines pràctiques per interpretar la comunicació no verbal i aplicar tècniques de tutoria eficaces per millorar el clima d’aula, la convivència i la relació família-escola.",
+  "about": [
+    "Comunicació no verbal",
+    "Acció tutorial",
+    "Relació educativa",
+    "Clima d’aula",
+    "Comunicació interpersonal",
+    "Gestió de grup classe",
+    "Relació família-escola",
+    "Benestar docent"
+  ],
+  "teaches": [
+    "Interpretar els principals canals de la comunicació no verbal",
+    "Analitzar expressions facials, gestos i postura en contextos educatius",
+    "Detectar incongruències entre discurs verbal i conducta no verbal",
+    "Aplicar estratègies de comunicació no verbal a l’aula",
+    "Millorar la comunicació amb alumnat, famílies i equips docents",
+    "Aplicar tècniques per al control positiu del grup classe",
+    "Fomentar un clima d’aula participatiu i respectuós",
+    "Prevenir el desgast professional docent"
+  ],
+  "educationalLevel": ["Infantil", "Primària", "Secundària"],
+  "learningResourceType": ["Pack de cursos", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "courseWorkload": "PT70H",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": "teacher"
+  },
+  "hasCourseInstance": [
+    {
+      "@type": "CourseInstance",
+      "courseMode": "Online",
+      "timeRequired": "PT40H",
+      "name": "Quan el Cos Parla. Anàlisi i Estratègies de Comunicació No Verbal",
+      "url": "https://www.prisma.cat/cursos/comunicacio-no-verbal-analisi-estrategies",
+      "description": "Curs adreçat a professionals de l’educació que volen comprendre i aplicar estratègies de comunicació no verbal en entorns educatius.",
+      "video": {
+        "@type": "VideoObject",
+        "name": "Quan el Cos Parla. Anàlisi i Estratègies de Comunicació No Verbal",
+        "description": "Curs sobre interpretació i aplicació de la comunicació no verbal en entorns educatius.",
+        "thumbnailUrl": "https://www.prisma.cat/img/covers/comunicacio-no-verbal-analisi-estrategies.jpg",
+        "embedUrl": "https://www.youtube.com/watch?v=aRr8_ORJYgc",
+        "contentUrl": "https://www.youtube.com/watch?v=aRr8_ORJYgc",
+        "uploadDate": "2019-09-16T08:00:00+08:00"
+      },
+      "instructor": [
+        {
+          "@type": "Person",
+          "name": "Jordi Sedó Yerro",
+          "jobTitle": "Mestre d'educació especial i especialista en conducta no verbal",
+          "description": "Mestre d'Educació Especial amb màster en Anàlisi de Conducta No Verbal i Detecció de Mentides. Especialista en intervenció educativa i formació docent.",
+          "image": "https://www.prisma.cat/img/docents/jordi-sedo-yerro-large.png"
+        },
+        {
+          "@type": "Person",
+          "name": "Marta Treig Escalé",
+          "jobTitle": "Especialista en comunicació no verbal i persuasió",
+          "description": "Màster en Comunicació No Verbal Científica i formadora en comunicació interpersonal i persuasió en àmbits educatius i sanitaris.",
+          "image": "https://www.prisma.cat/img/docents/marta-treig-escale-large.png"
+        }
+      ]
+    },
+    {
+      "@type": "CourseInstance",
+      "courseMode": "Online",
+      "timeRequired": "PT30H",
+      "name": "Tutoria Eficaç: Tècniques i Recursos Pràctics",
+      "url": "https://www.prisma.cat/cursos/tutoria-eficac-tecniques-recursos-practics",
+      "description": "Curs orientat a millorar l'acció tutorial mitjançant tècniques i recursos pràctics aplicables a les diferents etapes educatives.",
+      "video": {
+        "@type": "VideoObject",
+        "name": "Presentació del curs Tutoria Eficaç: Tècniques i Recursos Pràctics",
+        "description": "Estratègies pràctiques per millorar la tasca tutorial i el clima de l'aula.",
+        "thumbnailUrl": "https://www.prisma.cat/img/covers/tutoria-eficac-tecniques-recursos-practics.jpg",
+        "embedUrl": "https://www.youtube.com/embed/5HRtjFseWjA",
+        "contentUrl": "https://www.youtube.com/watch?v=5HRtjFseWjA",
+        "uploadDate": "2020-06-04T08:00:00+08:00"
+      },
+      "instructor": [
+        {
+          "@type": "Person",
+          "name": "Jordi González Lozano",
+          "jobTitle": "Mestre i pedagog",
+          "description": "Mestre i pedagog amb àmplia experiència com a tutor i especialista en competència lectora i didàctica.",
+          "image": "https://www.prisma.cat/img/docents/jordi-gonzalez-lozano-large.png"
+        },
+        {
+          "@type": "Person",
+          "name": "Òscar Lorenzo Romero",
+          "jobTitle": "Psicòleg i orientador educatiu",
+          "description": "Psicòleg i orientador educatiu amb experiència en intervenció psicopedagògica en centres educatius.",
+          "image": "https://www.prisma.cat/img/docents/oscar-lorenzo-romero-large.png"
+        }
+      ]
+    }
+  ],
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/packs/comunicacio-no-verbal-tutoria",
+    "priceCurrency": "EUR",
+    "price": "120",
+    "priceSpecification": {
+      "@type": "PriceSpecification",
+      "price": "160",
+      "priceCurrency": "EUR"
+    },
+    "availability": "https://schema.org/InStock",
+    "discount": "25%"
+  }
+}

@@ -5,7 +5,7 @@ declare(strict_types=1);
 // PREPARED ONLY for this UC087 compatibility change; native PHP remains deferred.
 
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit(2); }
-require dirname(__DIR__).'/inc/UC020bPendingSchemaReadiness.php';
+require dirname(__DIR__).'/app/inc/UC020bPendingSchemaReadiness.php';
 
 final class Uc020bSchemaFakeDb extends PDO
 {

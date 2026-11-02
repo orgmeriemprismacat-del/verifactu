@@ -1,8 +1,9 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
-const script = fs.readFileSync(require('node:path').join(__dirname, '../js1619773569/pay-pack-return.js'), 'utf8');
+const script = fs.readFileSync(sourcePath(require('node:path')).join(__dirname, '../js1619773569/pay-pack-return.js'), 'utf8');
 let checks = 0;
 async function run({search='?view='+ 'a'.repeat(32), result={ok:true,payment:{status:'CONFIRMED',document_status:'NOT_CHECKED'}}, http=200, fetcher=null}={}) {
   const nodes = {};

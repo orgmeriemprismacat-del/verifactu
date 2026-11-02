@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { http_response_code(404);exit; }
-require_once dirname(__DIR__).'/inc/Uc091GroupTierQuotePolicy.php';
-require_once dirname(__DIR__).'/inc/Uc091GroupTierQuoteSeal.php';
+require_once dirname(__DIR__).'/app/inc/Uc091GroupTierQuotePolicy.php';
+require_once dirname(__DIR__).'/app/inc/Uc091GroupTierQuoteSeal.php';
 $rows=[['ID_PREU'=>33,'NUM_ALUMN_MIN'=>3,'NUM_ALUMN_MAX'=>4,
  'PREU'=>'100.00','DATAI'=>'2026-01-01','DATAF'=>null]];
 $quote=static fn(int $count=3,array $r=null):array => array_merge(

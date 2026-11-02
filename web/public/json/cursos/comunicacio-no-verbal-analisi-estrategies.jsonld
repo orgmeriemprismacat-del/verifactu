@@ -1,0 +1,87 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Quan el Cos Parla. Anàlisi i Estratègies de Comunicació No Verbal",
+  "url": "https://www.prisma.cat/cursos/comunicacio-no-verbal-analisi-estrategies",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/comunicacio-no-verbal-analisi-estrategies.jpg",
+  "description": "Curs adreçat a professionals de l’educació que volen comprendre i aplicar estratègies de comunicació no verbal en entorns educatius. A través de l’anàlisi de l’expressió facial, els gestos, la postura, la prosòdia emocional, la proxèmica o la mirada, els participants aprendran a interpretar millor les emocions i actituds de l’alumnat i a millorar la seva pròpia comunicació educativa.",
+  "about": [
+    "Comunicació no verbal",
+    "Expressió emocional",
+    "Relació educativa",
+    "Interpretació de la conducta",
+    "Comunicació interpersonal"
+  ],
+  "educationalCredentialAwarded": "Certificat de formació permanent per al professorat",
+  "educationalLevel": [
+    "Infantil",
+    "Primària",
+    "Secundària"
+  ],
+  "courseWorkload": "PT40H",
+  "learningResourceType": [
+    "Curs en línia",
+    "Formació per a professionals de l’educació"
+  ],
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": [
+      "teacher",
+      "educational professional",
+      "psychologist",
+      "psychopedagogue",
+      "social educator"
+    ]
+  },
+  "teaches": [
+    "Comprendre els principals canals de la comunicació no verbal",
+    "Interpretar expressions facials i emocions en contextos educatius",
+    "Analitzar gestos, postura i proxèmica en les interaccions",
+    "Detectar incongruències entre discurs verbal i conducta no verbal",
+    "Aplicar estratègies de comunicació no verbal a l’aula",
+    "Millorar la comunicació interpersonal amb alumnat, famílies i equips docents"
+  ],
+  "video": {
+    "@type": "VideoObject",
+    "name": "Quan el Cos Parla. Anàlisi i Estratègies de Comunicació No Verbal",
+    "description": "Les escoles i els seus entorns són espais eminentment comunicatius, i l’anàlisi de la conducta no verbal —expressió facial, gestos, postura, prosòdia emocional, proxèmica, tacte o mirada— permet comprendre millor les emocions i actituds de les persones. Aquest curs ofereix eines per interpretar aquests senyals i aplicar estratègies de comunicació no verbal en entorns educatius.",
+    "thumbnailUrl": "https://www.prisma.cat/img/covers/comunicacio-no-verbal-analisi-estrategies.jpg",
+    "embedUrl": "https://www.youtube.com/watch?v=aRr8_ORJYgc",
+     "contentUrl": "https://www.youtube.com/watch?v=aRr8_ORJYgc",
+     "uploadDate": "2019-09-16T08:00:00+08:00"
+  },
+  "hasCourseInstance": {
+    "@type": "CourseInstance",
+    "courseMode": "online",
+    "timeRequired": "PT40H",
+    "instructor": [
+      {
+        "@type": "Person",
+        "name": "Jordi Sedó Yerro",
+        "jobTitle": "estre d'educació especial i màster en Anàlisi de Conducta No Verbal i Detecció de Mentides",
+        "description": "Mestre d'Educació Especial amb màster en Anàlisi de Conducta No Verbal i Detecció de Mentides. Té una àmplia experiència en intervenció educativa amb alumnat amb trastorns de conducta i desenvolupament, així com en formació de docents.",
+        "image": "https://www.prisma.cat/img/docents/jordi-sedo-yerro-large.png"
+      },
+      {
+        "@type": "Person",
+        "name": "Marta Treig Escalé",
+        "jobTitle": "Màster en Comunicació no Verbal Científica, especialista en temes de persuasió",
+        "description": "Màster en Comunicació no Verbal Científica i formadora en temes de persuasió i comunicació interpersonal. Imparteix formacions per a empreses, universitats i organitzacions, especialment en àmbits educatius i sanitaris.",
+        "image": "https://www.prisma.cat/img/docents/marta-treig-escale-large.png"
+      }
+    ]
+  },
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/cursos/comunicacio-no-verbal-analisi-estrategies",
+    "priceCurrency": "EUR",
+    "price": "90",
+    "availability": "https://schema.org/InStock"
+  }
+}

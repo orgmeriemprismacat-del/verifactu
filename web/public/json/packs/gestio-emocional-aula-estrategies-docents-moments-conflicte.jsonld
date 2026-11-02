@@ -1,0 +1,117 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Gestió Emocional a l'Aula: Estratègies per a Docents en Moments de Conflicte",
+  "url": "https://www.prisma.cat/packs/gestio-emocional-aula-estrategies-docents-moments-conflicte",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/gestio-emocional-aula-estrategies-docents-moments-conflicte.jpg",
+  "description": "Pack formatiu per ajudar els docents a comprendre i gestionar les emocions i els conflictes dins l’aula. Ofereix eines pràctiques i estratègies educatives per millorar el clima socioemocional, fomentar la resolució assertiva de conflictes i integrar l’educació emocional dins el currículum escolar.",
+  "about": [
+    "Gestió emocional",
+    "Resolució de conflictes escolars",
+    "Educació emocional",
+    "Clima socioemocional",
+    "Competències emocionals",
+    "Convivència escolar",
+    "Assertivitat",
+    "Benestar docent"
+  ],
+  "teaches": [
+    "Aplicar estratègies de resolució creativa de conflictes",
+    "Gestionar emocionalment situacions de tensió a l’aula",
+    "Fomentar la comunicació assertiva entre l’alumnat",
+    "Integrar l’educació emocional al currículum escolar",
+    "Desenvolupar competències emocionals en infants i joves",
+    "Aplicar dinàmiques de rol i modelatge educatiu",
+    "Millorar la convivència i el respecte mutu",
+    "Aplicar estratègies d’educació emocional a l’aula"
+  ],
+  "educationalLevel": ["Infantil", "Primària", "Secundària"],
+  "learningResourceType": ["Pack de cursos", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": "teacher"
+  },
+  "courseWorkload": "PT100H",
+  "hasCourseInstance": [
+    {
+      "@type": "CourseInstance",
+      "courseMode": "Online",
+      "timeRequired": "PT40H",
+      "name": "Conflicte i Emocions. Manual d'Instruccions per al Docent",
+      "url": "https://www.prisma.cat/cursos/conflicte-emocions-manual-instruccions-docent",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/conflicte-emocions-manual-instruccions-docent.jpg",
+      "description": "Curs en línia per ajudar els docents a canalitzar conflictes a l'aula i gestionar les emocions associades, millorant el clima socioemocional i la capacitat de resolució assertiva dels alumnes.",
+      "video": {
+        "@type": "VideoObject",
+        "name": "Presentació del curs Conflicte i Emocions. Manual d'Instruccions per al Docent",
+        "description": "Presentació del curs sobre gestió emocional i resolució de conflictes a l’aula.",
+        "thumbnailUrl": "https://www.prisma.cat/img/covers/conflicte-emocions-manual-instruccions-docent.jpg",
+        "embedUrl": "https://www.youtube.com/embed/rPJVmaxa8Uw",
+        "contentUrl": "https://www.youtube.com/watch?v=rPJVmaxa8Uw",
+        "uploadDate": "2019-09-16T08:00:00+08:00"
+      },
+      "instructor": [
+        {
+          "@type": "Person",
+          "name": "Marta Fernández de la Reguera Alemany",
+          "jobTitle": "Psicòloga i formadora",
+          "image": "https://www.prisma.cat/img/docents/marta-fernandez-reguera-alemany-large.png",
+          "description": "Psicòloga general sanitària i formadora de docents especialitzada en psicoteràpia."
+        },
+        {
+          "@type": "Person",
+          "name": "Núria Banal Farré",
+          "jobTitle": "Llicenciada en Filosofia i Ciències de l'Educació i màster en Artteràpia",
+          "image": "https://www.prisma.cat/img/docents/nuria-banal-farre-large.png",
+          "description": "Especialista en educació emocional, expressió artística i formació de professionals de l’educació."
+        }
+      ]
+    },
+    {
+      "@type": "CourseInstance",
+      "courseMode": "Online",
+      "timeRequired": "PT60H",
+      "name": "L’Educació Emocional dins el Currículum Escolar",
+      "url": "https://www.prisma.cat/cursos/educacio-emocional-curriculum-escolar",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/educacio-emocional-curriculum-escolar.jpg",
+      "description": "Curs per oferir eines i estratègies als professionals de l’educació per formar ciutadans emocionalment competents.",
+      "instructor": [
+        {
+          "@type": "Person",
+          "name": "Núria Banal Farré",
+          "jobTitle": "Llicenciada en Filosofia i Ciències de l'Educació i màster en Artteràpia",
+          "image": "https://www.prisma.cat/img/docents/nuria-banal-farre-large.png",
+          "description": "Especialista en educació emocional i dinamització d’activitats educatives expressives."
+        },
+        {
+          "@type": "Person",
+          "name": "Cristina Carbonell Valls",
+          "jobTitle": "Mestra i consultora pedagògica",
+          "image": "https://www.prisma.cat/img/docents/cristina-carbonell-valls-large.png",
+          "description": "Especialista en intel·ligència emocional, TIC educatives i assessorament pedagògic."
+        }
+      ]
+    }
+  ],
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/packs/gestio-emocional-aula-estrategies-docents-moments-conflicte",
+    "priceCurrency": "EUR",
+    "price": "170",
+     "priceSpecification": {
+       "@type": "PriceSpecification",
+       "price": "220",
+       "priceCurrency": "EUR"
+     },
+    "availability": "https://schema.org/InStock",
+    "itemCondition": "https://schema.org/NewCondition",
+    "discount": "25%"
+  }
+}

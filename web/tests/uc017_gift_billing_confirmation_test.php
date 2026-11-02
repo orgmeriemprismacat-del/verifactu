@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-require dirname(__DIR__) . '/GiftCheckoutToken.php';
-require dirname(__DIR__) . '/inc/CourseBillingConfirmation.php';
-require dirname(__DIR__) . '/inc/GiftBillingConfirmation.php';
-require dirname(__DIR__) . '/inc/GiftBillingScopeReader.php';
+require dirname(__DIR__) . '/app/GiftCheckoutToken.php';
+require dirname(__DIR__) . '/app/inc/CourseBillingConfirmation.php';
+require dirname(__DIR__) . '/app/inc/GiftBillingConfirmation.php';
+require dirname(__DIR__) . '/app/inc/GiftBillingScopeReader.php';
 
 ob_start();
 $old = getenv('SIF_UC017_GIFT_CHECKOUT_HMAC_SECRET');

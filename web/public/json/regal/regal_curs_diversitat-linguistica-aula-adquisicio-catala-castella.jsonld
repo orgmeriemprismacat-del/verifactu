@@ -1,0 +1,23 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/regal/diversitat-linguistica-aula-adquisicio-catala-castella",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/diversitat-linguistica-aula-adquisicio-catala-castella.jpg",
+	"name": "Diversitat Lingüística a l'Aula i Adquisició del Català i del Castellà",
+	"description": "Aquest curs té com a objectiu ajudar els docents, sigui quina sigui la seva especialitat, a entendre els processos d'adquisició de les llengües i a gestionar la diversitat lingüística present a les aules. Conèixer quina llengua parlen els alumnes (i com és, a grans trets) ens permetrà entendre per què els costa adquirir determinades característiques del català o del castellà.",
+	"courseCode": "LING",
+	"video":  {
+		"@type": "VideoObject",
+		"name": "Presentació Diversitat Lingüística a l’Aula i Adquisició del Català i del Castellà | Carla Ferrerós",
+		"description": "Aquest curs té com a objectiu ajudar els docents a entendre els processos d'adquisició de les llengües i a gestionar la diversitat lingüística present a les aules. D'una banda, no sempre és evident quines llengües parlen els nostres alumnes: sovint les llengües minoritzades als països d’origen resten ocultes per llengües dominants. De l’altra, el procés d’adquisició del català o del castellà no és igual per a tots, i conèixer quina és la llengua materna dels nostres alumnes (i com és, a grans trets) pot ajudar-nos a descobrir d’on provenen els problemes d’aprenentatge en l’adquisició de les llengües de l’escola.",
+		"thumbnailUrl": "https://www.prisma.cat/img/covers/diversitat-linguistica-aula-adquisicio-catala-castella.jpg",
+		"embedUrl": "https://www.youtube.com/embed/Vi9NWkyH2Fg",
+		"uploadDate": "2019-09-16T08:00:00+08:00"
+	},
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	}
+}

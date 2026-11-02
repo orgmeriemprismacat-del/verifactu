@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /** Pure policy tests, plus the live writer's ordering contract; no DB/SMTP. */
-require dirname(__DIR__) . '/inc/Uc111JasomEnrollmentLink.php';
+require dirname(__DIR__) . '/app/inc/Uc111JasomEnrollmentLink.php';
 
 $passed = 0;
 function uc111Equal(mixed $expected, mixed $actual): void
@@ -52,7 +52,7 @@ foreach ([[], [0, 0], [1, 2], [null], [false], [true], [1.0], ['00'], ['1junk'],
     uc111Denied(static fn () => Uc111JasomEnrollmentLink::assertReplayStates($states), 'UC111_JASOM_REPLAY_REVIEW_REQUIRED');
 }
 
-$writer = file_get_contents(dirname(__DIR__) . '/ajax/enviarInscripcio.php');
+$writer = file_get_contents(dirname(__DIR__) . '/public/ajax/enviarInscripcio.php');
 if (!is_string($writer)) throw new RuntimeException('UC111 writer not readable');
 $position = static function (string $needle) use ($writer): int {
     $pos = strpos($writer, $needle);
@@ -73,7 +73,7 @@ uc111Equal(1, substr_count($writer, 'Uc111JasomEnrollmentLink::insertPending('))
 uc111Equal(0, substr_count($writer, 'INSERT INTO recent_titulat'));
 $replay = $position('Uc111JasomEnrollmentLink::assertReplayLink(');
 uc111Equal(true, $receiptBegin < $replay && $replay < $position('$uc107Scope->confirmPersisted($uc107Attempt->enrollmentId());'));
-$helper = file_get_contents(dirname(__DIR__) . '/inc/Uc111JasomEnrollmentLink.php');
+$helper = file_get_contents(dirname(__DIR__) . '/app/inc/Uc111JasomEnrollmentLink.php');
 if (!is_string($helper)) throw new RuntimeException('UC111 helper not readable');
 uc111Equal(true, str_contains($helper, 'INSERT INTO recent_titulat (ID_INSC, VALIDAT) VALUES (?, 0)'));
 uc111Equal(true, str_contains($helper, "bind_param('i', \$enrollmentId)"));

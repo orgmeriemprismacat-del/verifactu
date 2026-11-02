@@ -16,7 +16,7 @@ function curl_exec(object $h):bool {
 }
 function curl_getinfo(object $h,int $option):int {return $GLOBALS['transport_plan']['status']??200;}
 function curl_close(object $h):void {$h->closed=true;}
-require dirname(__DIR__).'/inc/Uc111PortalEvidencePrivateClient.php';
+require dirname(__DIR__).'/app/inc/Uc111PortalEvidencePrivateClient.php';
 putenv('SIF_ENV=development');putenv('UC111_EVIDENCE_WEB_BASE_URL=https://web-dev.prisma.cat');
 putenv('UC111_PORTAL_EVIDENCE_HMAC_SECRET='.str_repeat('q',48));
 $method=(new ReflectionClass(Uc111PortalEvidencePrivateClient::class))->getMethod('postValidatedBody');

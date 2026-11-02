@@ -67,9 +67,9 @@ try {
     $_SERVER['REQUEST_METHOD'] = 'POST';
     $_SERVER['HTTP_SEC_FETCH_SITE'] = 'same-origin';
 
-    require_once dirname(__DIR__) . '/SifRedsysCourseIntentClient.php';
-    require_once dirname(__DIR__) . '/inc/PayCourseReturnContext.php';
-    require_once dirname(__DIR__) . '/inc/PayCourseStatusClient.php';
+    require_once dirname(__DIR__) . '/app/SifRedsysCourseIntentClient.php';
+    require_once dirname(__DIR__) . '/app/inc/PayCourseReturnContext.php';
+    require_once dirname(__DIR__) . '/app/inc/PayCourseStatusClient.php';
     $setupOk = true;
     $GLOBALS['candidate_intent_calls'] = [];
     $intent = ['ds_order' => '1234TEST0001', 'idpag' => '12', 'amount' => '100.00',

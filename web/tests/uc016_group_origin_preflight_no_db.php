@@ -7,8 +7,8 @@ declare(strict_types=1);
  * No DB, browser, secrets, DNS lookup, bank charge or external HTTP calls.
  */
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
-require_once dirname(__DIR__) . '/inc/PrismaPayUrls.php';
-require_once dirname(__DIR__) . '/inc/CourseRedsysGatewayGuard.php';
+require_once dirname(__DIR__) . '/app/inc/PrismaPayUrls.php';
+require_once dirname(__DIR__) . '/app/inc/CourseRedsysGatewayGuard.php';
 
 $keys = [
     'SIF_ENV', 'SIF_REDSYS_CALLBACK_URL', 'REDSYS_GATEWAY_URL',

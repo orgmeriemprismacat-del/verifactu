@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 // UC-047 regression: legacy fallback is valid only before ANY structured
 // history exists. Native-shaped mysqli_stmt doubles; no DB, secrets or flags.
-require dirname(__DIR__, 3) . '/web/inc/SifLegacySummaryReader.php';
+require dirname(__DIR__, 3) . '/web/app/inc/SifLegacySummaryReader.php';
 
 final class Uc047OrphanHistoryStatement
 {

@@ -88,7 +88,7 @@ final class FakeGroupStmt
     public function close(): bool { $this->closed = true; return true; }
 }
 
-require_once dirname(__DIR__) . '/inc/GroupBillingScopeReader.php';
+require_once dirname(__DIR__) . '/app/inc/GroupBillingScopeReader.php';
 $pass = 0; $fail = 0;
 $test = static function (string $name, callable $fn) use (&$pass, &$fail): void {
     try { $fn(); ++$pass; }

@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require dirname(__DIR__) . '/inc/CourseRedsysGatewayGuard.php';
+require dirname(__DIR__) . '/app/inc/CourseRedsysGatewayGuard.php';
 
 $accepted = [
     ['development', 'https://sis-t.redsys.es:25443/sis/realizarPago', 'sis-t.redsys.es'],

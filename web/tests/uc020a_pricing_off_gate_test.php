@@ -5,7 +5,7 @@ declare(strict_types=1);
  * UC-020a: pure POST-pricing gate cases; does not connect to DB or SOAP.
  * Run with: php -n web/tests/uc020a_pricing_off_gate_test.php
  */
-require_once dirname(__DIR__) . '/inc/CourseRegistrationDevActivation.php';
+require_once dirname(__DIR__) . '/app/inc/CourseRegistrationDevActivation.php';
 
 $checks = 0;
 $check = static function (bool $condition, string $description) use (&$checks): void {

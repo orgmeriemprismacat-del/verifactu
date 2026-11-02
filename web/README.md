@@ -19,6 +19,40 @@ incorpora les dependències recuperades selectivament i el nucli SIF. La comprov
 de fitxers i sintaxi és local; configuració, dades i E2E DEV continuen pendents.
 Altres mòduls, campus i assets binaris requereixen el seu inventari propi.
 
+## WEB-DEV amb DocumentRoot `htdocs/public/` — branca #1439
+
+El codi canònic queda separat físicament: `public/` conté les pàgines i els AJAX
+reals i els assets; `app/` conté classes, `inc/`, `checkout-support/`, templates i
+scripts PHP privats; `vendor/` conté Dompdf i PHPMailer. Els adaptadors provisionals
+`_web-entrypoint.php` queden retirats per instrucció expressa de la responsable.
+
+Els includes resolen fitxers amb `app/PrismaWebLayout.php`, sense canviar el CWD,
+`include_path` ni variables de servidor. L'única compatibilitat de layout és la
+projecció plana del checkout privat PAY: el builder existent copia els mateixos
+bytes canònics amb els IDs lògics que el router SIF ja espera. No s'ha de pujar
+el checkout Git sencer ni reconstruir o reinstal·lar el SIF ja instal·lat.
+
+El builder canònic `sif/scripts/build-pay-dev-overlay.cjs --web-public-layout`
+prepara `web-dev/htdocs/{public,app,vendor}`; el verificador independent és
+`web/tools/verify-web-dev-public-staging.cjs`. `config/`, `tools/`, `database/`
+i `tests/` del repositori no es publiquen. Els secrets WEB continuen requerint
+la configuració del procés PHP (`SIF_ENV`, `WEB_DB_*`, etc.); no s'afegeix cap
+càrrega automàtica de secrets ni es canvia cap flag.
+
+[Guia, proves i límits de la migració](../documentacio/07-operacio-i-desplegaments/WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30.md).
+El DocumentRoot canviat és una operació comunicada per la responsable; la
+verificació independent al hosting i els fluxos amb dades continuen separats.
+La PR #1439 conserva les restriccions de rutes antigues i el seguiment #688.
+
+La font `original/web/mailing/subscripcio.php` aportada posteriorment es promociona
+selectivament a `public/mailing/subscripcio.php`, amb lògica a `app/inc/`: enllaç
+d'un sol ús i confirmació POST explícita, conservant `mailing` com a únic master.
+L'estat temporal requereix `private/newsletter-confirmations/<SIF_ENV>/` fora del
+DocumentRoot, amb permisos 0700/0600 i neteja CLI documentada al runbook. La resta
+de `original/web/mailing/` no és una dependència ni un paquet per publicar.
+La responsable pujarà `img/` directament a `htdocs/public/img/` i favicon a
+`htdocs/public/favicon.ico`; no cal rebre les imatges per completar el codi.
+
 ## Dominis i origen del helper
 
 Confirmació de la responsable (11/10/2026): **WEB-DEV → PAY-DEV**, sense connectar

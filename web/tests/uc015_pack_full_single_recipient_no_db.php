@@ -5,7 +5,7 @@ declare(strict_types=1);
  * UC-015, single fiscal recipient, one full charge. No DB, bank or mail.
  * This is the settled legacy one-recipient subset, not split payments.
  */
-require dirname(__DIR__) . '/inc/PackPaymentGate.php';
+require dirname(__DIR__) . '/app/inc/PackPaymentGate.php';
 
 $flags = [
     'SIF_REDSYS_PACK_FRACTION_CHECKOUT_ENABLED',
