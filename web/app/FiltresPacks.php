@@ -143,7 +143,7 @@ class Filtres {
          $cntProv++;
       }
       $connexio->closeStmt();
-      $this->perfilsConfirmats = array_fill_keys(array_map('intval', $perfilsProvisionals), true);
+      $this->perfilsConfirmats = array_fill_keys(array_map('intval', $this->perfils), true);
 
       $cnt = 0;
       // reviso si existeix algun curs amb aquest perfil
