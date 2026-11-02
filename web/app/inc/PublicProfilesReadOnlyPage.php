@@ -21,7 +21,8 @@ final class PublicProfilesReadOnlyPage
         header('X-Content-Type-Options: nosniff');
         header('X-Frame-Options: DENY');
         header('Content-Language: ca');
-        header('Content-Security-Policy: ' . PublicPrismaShell::csp());
+        header('Content-Security-Policy: ' . PublicPrismaShell::csp() .
+            '; frame-src https://www.youtube-nocookie.com');
 
         $method = (string) ($_SERVER['REQUEST_METHOD'] ?? 'GET');
         if ($method !== 'GET' && $method !== 'HEAD') {
