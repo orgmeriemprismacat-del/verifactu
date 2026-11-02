@@ -157,8 +157,15 @@
     });
 
     document.addEventListener('keydown', function (event) {
-        if (event.key === 'Escape' && modal && modal.classList.contains('show')) closeModal();
-        // Bootstrap's click delegation controls collapse for mouse/touch; button
-        // triggers are natively keyboard-accessible (Enter and Space).
+        if (!(event.target instanceof Element)) return;
+        if (event.key === 'Escape' && modal && modal.classList.contains('show')) {
+            closeModal();
+            return;
+        }
+        var heading = event.target.closest('.cdd-faq-heading[role="button"]');
+        if (heading && (event.key === 'Enter' || event.key === ' ')) {
+            event.preventDefault();
+            heading.click(); // Bootstrap handles collapsed class / aria-expanded.
+        }
     });
 }());
