@@ -74,7 +74,7 @@ requireCover($videoOnly === 'VIDEO_FALLBACK', 'video-only legacy mobile fallback
 $source = (string) file_get_contents(__DIR__ . '/../app/Info.php');
 requireCover(str_contains($source, '$contingutMov .= $video->mostrarVideo();'),
     'mobile presentation video remains in description');
-requireCover(str_contains($source, "elseif ($this->img_large !== null)"),
+requireCover(str_contains($source, 'elseif ($this->img_large !== null)'),
     'avoid duplicate presentation video when banner fallback is active');
 
 echo "WEB mobile course cover and description video: OK\n";
