@@ -1,0 +1,129 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Eines Essencials: el Català a les Aules i la Salut de la Veu",
+  "url": "https://www.prisma.cat/packs/eines-essencials-catala-aules-salut-veu",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/eines-essencials-catala-aules-salut-veu.jpg",
+  "description": "Els centres educatius són l'entorn principal d'aprenentatge de la llengua catalana, que actua com l'àrea educativa transversal per antonomàsia. Paral·lelament, una part important dels docents pateixen problemes vocals derivats de l’ús professional de la veu. Aquest pack ofereix eines imprescindibles per a la tasca docent diària combinant educació lingüística i salut vocal. Inclou recursos per perfeccionar el domini del català a l’aula i estratègies pràctiques per prevenir disfonies i millorar una emissió vocal sana i eficient.",
+  "about": [
+    "Educació lingüística",
+    "Català a l’aula",
+    "Competència lingüística docent",
+    "Salut vocal del professorat",
+    "Prevenció de disfonies",
+    "Higiene vocal",
+    "Eines per a la docència",
+    "Immersió lingüística"
+  ],
+  "teaches": [
+    "Millorar el domini del català com a model lingüístic docent",
+    "Aplicar estratègies per ensenyar llengua de manera transversal",
+    "Fomentar el gust per la lectura i l’escriptura",
+    "Prioritzar i aplicar correccions lingüístiques efectives",
+    "Comprendre el funcionament de l’aparell fonador",
+    "Treballar la respiració per millorar la projecció vocal",
+    "Aplicar tècniques per prevenir la fatiga vocal",
+    "Adquirir hàbits saludables per a la cura de la veu"
+  ],
+  "educationalLevel": ["Infantil", "Primària", "Secundària"],
+  "learningResourceType": ["Pack de cursos", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "courseWorkload": "PT70H",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": "teacher"
+  },
+  "hasCourseInstance": [
+    {
+      "@type": "CourseInstance",
+      "courseMode": "Online",
+      "timeRequired": "PT40H",
+      "name": "El Català a les Aules: Educació Lingüística per a Docents i Alumnes",
+      "url": "https://www.prisma.cat/cursos/catala-aules-educacio-linguistica-docents-alumnes",
+      "description": "Millora el teu domini del català i aprèn estratègies per ensenyar la llengua als alumnes, fomentant la consciència lingüística i la transmissió d’hàbits d’escriptura i lectura correctes a l’aula.",
+      "video": {
+        "@type": "VideoObject",
+        "name": "Presentació del curs El Català a les Aules",
+        "description": "Descobreix com millorar el teu domini del català i aplicar estratègies lingüístiques a l’aula amb aquest curs dissenyat per docents i professionals de l’educació.",
+        "thumbnailUrl": "https://www.prisma.cat/img/covers/catala-aules-educacio-linguistica-docents-alumnes.jpg",
+        "embedUrl": "https://www.youtube.com/embed/a2R325SPj9U",
+        "contentUrl": "https://www.youtube.com/watch?v=a2R325SPj9U",
+        "uploadDate": "2019-09-16T08:00:00+08:00"
+      },
+      "instructor": [
+        {
+          "@type": "Person",
+          "name": "Jordi Català Llufriu",
+          "jobTitle": "Llicenciat en Filologia Catalana",
+          "description": "Corrector, traductor i assessor lingüístic."
+        },
+        {
+          "@type": "Person",
+          "name": "Ariadna Puig Balcells",
+          "jobTitle": "Mestra i correctora en català",
+          "image": "https://www.prisma.cat/img/docents/ariadna-puig-balcells-large.png",
+          "description": "Graduada en Educació Primària i té un postgrau en Assessorament Lingüístic i Serveis Editorials. Ha treballat com a mestra, professora de català per a estrangers, correctora i editora de materials educatius."
+        }
+      ]
+    },
+    {
+      "@type": "CourseInstance",
+      "courseMode": "Online",
+      "timeRequired": "PT30H",
+      "name": "La Veu: el Nostre Instrument",
+      "url": "https://www.prisma.cat/cursos/veu-nostre-instrument",
+      "description": "Curs sobre la veu com a eina professional per als docents.",
+      "video": {
+        "@type": "VideoObject",
+        "name": "Presentació del curs La Veu: el Nostre Instrument",
+        "description": "Introducció al curs sobre la veu com a eina fonamental per als docents.",
+        "thumbnailUrl": "https://www.prisma.cat/img/covers/veu-nostre-instrument.jpg",
+        "embedUrl": "https://www.youtube.com/embed/rN3UwtfM2f8",
+        "contentUrl": "https://www.youtube.com/watch?v=rN3UwtfM2f8",
+        "uploadDate": "2019-09-16T08:00:00+08:00"
+      },
+      "instructor": [
+        {
+          "@type": "Person",
+          "name": "Alba Badell Pons",
+          "jobTitle": "Logopeda, Neurologopeda i diplomada en teràpia psicocorporal",
+          "description": "Graduada en Logopèdia per la Universitat Ramon Llull i màster en Neurologopèdia. Treballa en l'àmbit sanitari amb pacients amb trastorns de la veu i és formadora de professionals.",
+          "image": "https://www.prisma.cat/img/docents/alba-badell-pons-large.png"
+        },
+        {
+          "@type": "Person",
+          "name": "Jana Rosell Buchaca",
+          "jobTitle": "Logopeda especialista en veu",
+          "description": "Especialista en rehabilitació de patologies de la veu amb experiència en diagnòstic i tractament de trastorns del llenguatge, parla i veu.",
+          "image": "https://www.prisma.cat/img/docents/jana-rosell-buchaca-large.png"
+        },
+        {
+          "@type": "Person",
+          "name": "Berta Calzada Cubí",
+          "jobTitle": "Logopeda i lingüista",
+          "description": "Graduada en Lingüística i Logopèdia, especialitzada en dificultats del llenguatge i la comunicació en l’àmbit educatiu.",
+          "image": "https://www.prisma.cat/img/docents/berta-calzada-cubi-large.png"
+        }
+      ]
+    }
+  ],
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/packs/eines-essencials-catala-aules-salut-veu",
+    "priceCurrency": "EUR",
+    "price": "120",
+    "priceSpecification": {
+      "@type": "PriceSpecification",
+      "price": "160",
+      "priceCurrency": "EUR"
+    },
+    "availability": "https://schema.org/InStock",
+    "discount": "25%"
+  }
+}

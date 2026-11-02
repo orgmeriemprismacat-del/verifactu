@@ -1,0 +1,88 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Microhabilitats Comunicatives i Situacions d’Aprenentatge",
+  "url": "https://www.prisma.cat/packs/microhabilitats-comunicatives-situacions-aprenentatge",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/microhabilitats-comunicatives-situacions-aprenentatge.jpg",
+  "description": "En un entorn educatiu cada cop més dinàmic i divers, les competències comunicatives són fonamentals per al desenvolupament integral dels alumnes. Aquest pack proporciona eines per elaborar situacions d’aprenentatge i potenciar la participació activa de l’alumnat tenint en compte les microhabilitats que intervenen en els processos comunicatius bàsics: parlar, escoltar, llegir i escriure. El curs Microhabilitats Comunicatives per a l'Èxit Escolar aprofundeix en les habilitats que permeten una comunicació eficaç i ofereix estratègies per potenciar-les a l’aula. El curs Situacions d'Aprenentatge: Manual d'Usuari ajuda a comprendre què són les situacions d'aprenentatge, com programar-les de manera senzilla i efectiva i com integrar-les en el currículum educatiu actual.",
+  "about": [
+    "Competència comunicativa",
+    "Microhabilitats comunicatives",
+    "Situacions d'aprenentatge",
+    "Programació didàctica",
+    "Comprensió lectora",
+    "Expressió oral",
+    "Expressió escrita",
+    "Metacognició",
+    "Disseny d'activitats competencials",
+    "Innovació educativa"
+  ],
+  "teaches": [
+    "Potenciar la competència comunicativa de l'alumnat",
+    "Treballar les microhabilitats de parlar, escoltar, llegir i escriure",
+    "Aplicar estratègies de comunicació eficaç a l'aula",
+    "Millorar la comprensió lectora",
+    "Fomentar l'expressió oral i escrita",
+    "Aplicar estratègies de metacognició en l'aprenentatge",
+    "Dissenyar situacions d'aprenentatge competencials",
+    "Programar activitats alineades amb el currículum",
+    "Adaptar situacions d'aprenentatge a la diversitat de l'aula",
+    "Optimitzar el temps i els recursos docents"
+  ],
+  "educationalLevel": ["Infantil", "Primària", "Secundària"],
+  "learningResourceType": ["Pack de cursos", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": "teacher"
+  },
+  "courseWorkload": "PT45H",
+  "hasCourseInstance": [
+    {
+      "@type": "CourseInstance",
+      "courseMode": "Online",
+      "timeRequired": "PT30H",
+      "name": "Microhabilitats Comunicatives per a l'Èxit Escolar",
+      "url": "https://www.prisma.cat/cursos/microhabilitats-comunicatives-exit-escolar",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/microhabilitats-comunicatives-exit-escolar.jpg",
+      "description": "Curs per aprofundir en les microhabilitats comunicatives que intervenen en parlar, escoltar, llegir i escriure i millorar el rendiment acadèmic de l'alumnat.",
+      "video": {
+        "@type": "VideoObject",
+        "name": "Presentació del curs Microhabilitats Comunicatives per a l'Èxit Escolar",
+        "description": "Presentació del curs sobre microhabilitats comunicatives i estratègies didàctiques per millorar la competència comunicativa.",
+        "thumbnailUrl": "https://www.prisma.cat/img/covers/microhabilitats-comunicatives-exit-escolar.jpg",
+        "embedUrl": "https://www.youtube.com/embed/YDEsD950hD0",
+        "contentUrl": "https://www.youtube.com/watch?v=YDEsD950hD0",
+        "uploadDate": "2019-09-16T08:00:00+08:00"
+      }
+    },
+    {
+      "@type": "CourseInstance",
+      "courseMode": "Hybrid",
+      "timeRequired": "PT15H",
+      "name": "Situacions d'Aprenentatge: Manual d'Usuari",
+      "url": "https://www.prisma.cat/cursos/situacions-aprenentage-manual-usuari",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/situacions-aprenentage-manual-usuari.jpg",
+      "description": "Curs per aprendre què són les situacions d'aprenentatge i com programar-les de manera senzilla i efectiva."
+    }
+  ],
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/packs/microhabilitats-comunicatives-situacions-aprenentatge",
+    "priceCurrency": "EUR",
+    "price": "135",
+    "priceSpecification": {
+      "@type": "PriceSpecification",
+      "price": "180",
+      "priceCurrency": "EUR"
+    },
+    "availability": "https://schema.org/InStock",
+    "discount": "25%"
+  }
+}
