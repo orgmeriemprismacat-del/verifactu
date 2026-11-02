@@ -63,6 +63,10 @@ No proposar: un `verify.php` o `preflight.php` afegit a `public/`, un endpoint t
 
 **Privacitat:** `preflight-invoice-issue.php` pot incloure `errors.sif_database` de l'excepció; **no publicar el JSON brut** sense revisar-lo. El verificador aplica una rutina `sanitizeEvidence` per eliminar camps amb noms de secrets/NIF/email/billing, però **la sortida encara pot contenir UUID, número, ordre fiscal i correlació** i s'ha de limitar a l'entorn de QA. El SIF no necessita cap NIF real ni cap PDF amb dades personals a GitHub per acreditar aquest flux.
 
+### Registre de compliment parcial real del G-UNIT (02/11)
+
+S'han executat **11/11 PASS** de les dues suites unitàries originals `TransactionRunnerFailureTest.php` i `TransactionRunnerTest.php` en un directori efímer local, amb `PHP 8.4.24` i exactament els blobs GitHub de les fonts i els dos tests, verificats mitjançant `git hash-object`; evidència detallada a [65](65-inventari-tests-exacts-i-buits-de-cobertura-2026-11-02.md). És una excepció concreta a l'afirmació històrica «G-UNIT no executat» d'aquesta fotografia inicial: **G-UNIT PARCIAL**, perquè el runner global UC-001 (que exigeix `mb_strlen`/mbstring, absent al runtime d'aquesta execució) **no** s'ha executat. La suite MySQL/destructiva continua NO EXECUTADA; no s'ha tocat cap BD ni cap entorn remot.
+
 ## 6. Estat real d'aquesta auditoria i criteri de finalització
 
 - **Documentació del procediment:** PREPARADA, basada en scripts existents i en els controls de la base `main@dd9fb575890413e0dae155faa0a2c60c76aef890`.
