@@ -5,9 +5,9 @@
 
 > **ESTAT DOCUMENTAL VERIFICAT — 29/10/2026 · [main@6a92f061](https://github.com/orgmeriemprismacat-del/verifactu/commit/6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7):** [Auditoria completa, matriu de requisits i riscos](2026-10-29-auditoria-documental-main.md) · [UML operativa del codi real i de les barreres](2026-10-29-uml-operativa-main.md). **DOCUMENTACIÓ PARCIAL**, i no hi ha acceptació funcional ni desplegament acreditats. **PR #1331 fusionada a main el 27/10/2026**, amb el postcommit ordinari i la recuperació UC-002; en conseqüència, les descripcions antigues «candidata #1331», «EN BRANCA» i «fora de main» de les addendes 26/10 **són històriques i han quedat superades per aquesta nota**. La PR **#1218 continua OPEN/DRAFT**: no confondre la seva recuperació de família UC-023 amb el recuperador ordinari UC-002 ja a main. **#1243 segueix OPEN/DRAFT; #1261 OPEN.** El pilot i la projecció són opt-in OFF; els controladors Intranet continuen HTTP 503, els GET econòmics antics HTTP 410 i SAVE_SEND 403/HOLD. Els tests conjunts PHP/Node/MySQL/HTTP segueixen pendents a [#1239](https://github.com/orgmeriemprismacat-del/verifactu/issues/1239).
 
-## Documentació vigent preparada a la PR #1420 (29/10/2026)
+## Documentació preparada i revalidada a la PR #1420 (29/10–02/11/2026)
 
-Aquests fitxers **complementen** les decisions i l'històric, però **no substitueixen** proves funcionals ni la documentació fiscal global. Tots es basen en el mateix SHA fixat a la [auditoria](2026-10-29-auditoria-documental-main.md):
+Aquests fitxers **complementen** les decisions i l'històric, però **no substitueixen** proves funcionals ni la documentació fiscal global. Els fitxers del 29/10 es basen en el SHA de l'[auditoria inicial](2026-10-29-auditoria-documental-main.md); les addendes de 02/11 incorporen les decisions i els contrastos posteriors:
 
 | Funció | Document canònic d'aquesta consolidació | Estat |
 | --- | --- | --- |
@@ -19,7 +19,8 @@ Aquests fitxers **complementen** les decisions i l'històric, però **no substit
 | Compliment fiscal | [Matriu obligació normativa vs. decisió tècnica, SIF/AEAT, declaració global](2026-10-29-traçabilitat-fiscal-sif-verifactu.md) | **PREPARAT EN PR**, conformitat global no acreditada |
 | Modal i notes | [Consulta SIF read-only, controls de notes i frontera SAVE_SEND](2026-10-29-consulta-modal-notes-save-send.md) | **PREPARAT EN PR**, HTTP 503 / SAVE_SEND 403 |
 | Conciliació amb altres UC | [PR verificades i blobs reals UC-023/047/058; contradiccions documentals](2026-10-29-contrastos-transversals-i-procedencia.md) | **PREPARAT EN PR**, sense tocar fronts propietaris |
-| **Revalidació 02/11** | [Main nou, 24 suites invariants, entorns Intranet compartits i preflight de rutes](2026-11-02-revalidacio-main-entorns-i-gates.md) | **PREPARAT EN PR**, rebase/HTTP pendents |
+| **Revalidació 02/11** | [Main nou, 24 suites invariants, entorns Intranet compartits i preflight de rutes](2026-11-02-revalidacio-main-entorns-i-gates.md) | **PREPARAT EN PR**, reconciliació inicial feta, HTTP pendent |
+| **Portes de tancament** | [12 gates amb propietaris, evidències, criteris de GO/NO-GO i límits del merge documental](2026-11-02-matriu-tancament-responsables-evidencies.md) | **PREPARAT EN PR**, acceptació funcional NO-GO |
 | UML operativa | [6 diagrames Mermaid, inclòs el de casos d'ús, i barreres actives](2026-10-29-uml-operativa-main.md) | **PREPARAT EN PR**, no verificada en entorn |
 
 **Punts de tancament encara oberts:** [#1237](https://github.com/orgmeriemprismacat-del/verifactu/issues/1237) per notes/SAVE_SEND i [#1239](https://github.com/orgmeriemprismacat-del/verifactu/issues/1239) per acceptació d'entorn, a més dels fronts UC-023/047/058. La PR #1331 es va fusionar; #1218 segueix OPEN/DRAFT. No retirar `503/410/403` ni activar flags/DDL/SMTP amb aquesta consolidació documental.
