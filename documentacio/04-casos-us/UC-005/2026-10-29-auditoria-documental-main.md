@@ -262,3 +262,35 @@ La base auditada de **8/15 (53,3%)** mesurava els documents integrats a main **a
 - **Acció documental següent:** revisar el README amb avís additiu de #1416, conciliar els futurs canvis de #880/#1322, verificar enllaços i integració documental amb autorització separada; després, validació per evidències reals sense modificar el codi funcional.
 
 **Veredicte d'aquest tall:** **PARCIAL**. Aquesta PR aporta una nova auditoria i models versionables, **no** autoritza un canvi d'estat funcional ni el tancament legal del SIF.
+
+## 10. Revalidació posterior — 02/11/2026 (sense execució de tests)
+
+**Tall nou del repositori:** `main@dd9fb575890413e0dae155faa0a2c60c76aef890` (merge #1448 de 02/11). Aquest SHA és posterior al SHA **immutable** `6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7` auditat als apartats 0–9; no es reescriu retrospectivament l'evidència de 29/10. El nou main és 158 commits per davant del tall fixat. La PR #1416 segueix amb base de 29/10, en esborrany i sense merge; cal reconciliar qualsevol nova modificació del mateix perímetre abans d'integrar-la.
+
+### 10.1. Contrast de blobs i límit del que acredita
+
+S'ha rellegit el manifest canònic [selected-sources.json](../../05-proves-i-evidencies/UC-005/2026-10-27-main-integration/selected-sources.json) i s'han comparat individualment les **36 rutes** amb `main@dd9fb575`:
+
+- **35/36 blobs coincidents** amb les fonts seleccionades per #1358, sense noves divergències en aquestes rutes respecte de la revisió de 29/10.
+- **1/36 diferent**: `sif/src/Service/FiscalCorrectionCaseSource.php`, blob esperat `3bf0b6ddc73e58d792ca929a63e88b7def5c7bbb` i blob de main `c792227dd2688ef5881c936403c216b4853925fd`. És el delta compartit de **UC-076** sobre la derivació de `subsanation_kind`, no una prova de regressió o de PASS.
+- Contrastats fora del manifest i **immutables respecte del 29/10**: `ManualRectificationService.php`, `InvoiceService.php`, `RectificationRepository.php`, `FiscalQueueProcessor.php`, `RectificationSourceAeatSendGuard.php`, `FiscalQueueRepository.php`, `InvoiceTreatmentWorkflow.php`, `sif/tests/run-uc005-tests.php` i els dos documents anteriors `UC-005/README.md` i `2026-10-27-integracio-main.md` a main.
+- Dues modificacions d'INTRANET detectades fora del manifest (`intranet/sif-verifactu.php` i `intranet/js/sif-verifactu.js`) passen de rutes absolutes a **rutes relatives** de panell; la inspecció de les diferències no les situa com a punts d'entrada de confirmació d'UC005.
+
+**Límit:** el compare global de main inclou 158 commits i l'API pot limitar el llistat de fitxers comparats. Aquest contrast **no és una auditoria exhaustiva de tots els fitxers modificats** ni certifica que totes les dependències del SIF continuïn sense alteracions. Acredita únicament els blobs/fitxers efectivament inspeccionats. L'estat desplegat continua NO VERIFICABLE.
+
+### 10.2. Normativa oficial verificada de nou el 02/11
+
+- [BOE — RD 1007/2023, consolidat](https://www.boe.es/buscar/act.php?id=BOE-A-2023-24840): el portal mostra com a **última actualització publicada el 03/12/2025**. La disposició final quarta continua indicant **01/01/2027** per al col·lectiu de l'art. 3.1.a) i **01/07/2027** per a la resta de l'art. 3.1. No presentar una proposta d'ajornament a 2028 com a modificació normativa vigent sense BOE posterior.
+- [AEAT — FAQ procediments de facturació](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/preguntas-frecuentes/procedimientos-facturacion.html): actualitzada a **21/10/2026**; diferencia R1–R5 i modalitats I/S, data d'operació original i la identificació opcional de factures rectificades **al registre** dels supòsits descrits. L'enllaç obligatori propi de PrisMa no s'ha de confondre amb una obligació general d'un camp XML.
+- [AEAT — FAQ declaració responsable](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/preguntas-frecuentes/certificacion-sistemas-informaticos-declaracion-responsable.html): la responsabilitat és del productor del **SIF** i correspon a **cada versió**, no a cada UC; es requereix incorporació al producte i conservació de les declaracions exigibles. El document global de PrisMa segueix en estat de **BORRADOR / NO SUSCRIBIR**, sense certificat de desplegament.
+
+Aquestes fonts no resolen per si soles l'elegibilitat dels supòsits fiscals reals d'UC005: **PENDENT VALIDACIÓ FISCAL**. No s'ha tramès res a l'AEAT.
+
+### 10.3. Cobertura documental i decisió de tancament
+
+- **A main:** la línia base del 29/10 segueix en **8/15 = 53,3 %** de controls documentals estrictament complets en aquell tall; la PR #1416 encara **no** és a main.
+- **A la candidata #1416:** els **15/15 punts tenen un apartat o una referència** amb el contracte, les alternatives, el seu estat i/o l'evidència. Aquesta és una **cobertura de presència i navegació, no un 100 % de completitud verificada**: queden pendents revisió editorial de les interdependències, acceptació del paquet, integració a main i evidències reals d'entorn/fiscalitat per a diversos supòsits.
+- **UML:** els sis diagrames Mermaid nous són a la PR, no a main; no es dupliquen els històrics ni es crea un desplegament específic d'UC005.
+- **Proves:** no s'ha executat PHP, MySQL, navegador real, AEAT, PDF/QR o HTTP en aquesta revalidació. Els 43 `exit=0` del 27/10 romanen evidència local acotada a la composició d'aleshores.
+
+**Veredicte:** DOCUMENTACIÓ PARCIAL A MAIN / PAQUET DOCUMENTAL PREPARAT A LA PR #1416, **sense GO funcional, fiscal ni de desplegament**. Les divergències entre dates no s'han de resoldre reescrivint captures històriques; qualsevol actualització posterior s'ha de fixar al seu SHA.
