@@ -173,10 +173,15 @@ final class PublicTastetsReadOnlyPage
     private static function resolveTextIds(ConnexioBBDDSTMT $db, string $refs): array
     {
         if ($refs === '' || strlen($refs) > 2000) return [];
+        static $cache = [];
         $values = [];
         foreach (array_slice(explode('|', $refs), 0, 12) as $reference) {
             $reference = trim($reference);
             if ($reference === '' || strlen($reference) > 160) continue;
+            if (array_key_exists($reference, $cache)) {
+                if ($cache[$reference] !== '') $values[] = $cache[$reference];
+                continue;
+            }
             $stmt = null;
             try {
                 $stmt = $db->prepare(
@@ -188,9 +193,15 @@ final class PublicTastetsReadOnlyPage
                 $stmt->bind_param('s', $reference);
                 $stmt->execute();
                 $stmt->bind_result($description);
+                $cache[$reference] = '';
                 if ($stmt->fetch() && trim((string) $description) !== '') {
-                    $values[] = mb_substr((string) $description, 0, 4500, 'UTF-8');
+                    $cache[$reference] = mb_substr((string) $description, 0, 4500, 'UTF-8');
+                    $values[] = $cache[$reference];
                 }
+            } catch (Throwable $error) {
+                // Degradació només dels textos durant la migració; no filtrar IDs en cru.
+                error_log('WEB_TASTETS_TEXT_READ_FAILED: ' . get_class($error));
+                return $values;
             } finally {
                 if ($stmt !== null) $stmt->close();
             }
@@ -202,6 +213,8 @@ final class PublicTastetsReadOnlyPage
     private static function readLevels(ConnexioBBDDSTMT $db, string $courseCode): array
     {
         if ($courseCode === '' || strlen($courseCode) > 80) return [];
+        static $cache = [];
+        if (array_key_exists($courseCode, $cache)) return $cache[$courseCode];
         $stmt = null;
         try {
             $stmt = $db->prepare(
@@ -235,7 +248,7 @@ final class PublicTastetsReadOnlyPage
                     $level->close();
                 }
             }
-            return $values;
+            return $cache[$courseCode] = $values;
         } catch (Throwable $error) {
             // La font de nivells és opcional durant la migració de filtres:
             // no impedir la renderització de la fitxa i les imatges.
