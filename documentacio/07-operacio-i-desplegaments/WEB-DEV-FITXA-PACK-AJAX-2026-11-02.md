@@ -47,3 +47,27 @@ No és necessari tornar a copiar el catàleg, les imatges, `app/`, `.htaccess` n
 - Si el fragment correcte retorna un error de dades (p. ex. per `info_pack` o relacions encara no migrades), registrar-lo com a incidència **separada**: aquest canvi només corregeix el client AJAX i la duplicació accidental.
 
 **Estat:** codi implementat i comprovació V8 offline PASS a la branca de correcció; prova Node completa, proves d'entorn, FTP i verificació visual pendents. No marcar DESPLEGAT ni VERIFICAT sense evidència. No marcar DESPLEGAT ni VERIFICAT sense evidència.
+
+
+## Seguiment 21:53 · El curs no està disponible actualment!
+
+**Nova observació de la responsable:** després d'aplicar el canvi anterior, la fitxa de `/packs/activitats-competencials-microhabilitats-comunicatives` ja no encasta els filtres, però mostra «El curs no està disponible actualment!».
+
+**Revisió del codi:**
+- `public/ajax/mostrar_pack.php` utilitzava `missatgeErrorCursNoDisponbile()` per als errors `2603 / 2605 / 2606 / 2624`, tot i ser una fitxa de pack. No és una evidència que sigui un curs.
+- `InfoPack::__construct()` emet `2603` quan `info_pack.ESTAT=0` per a `ID_URL` de la ruta; `2604` si manca el registre. No s'ha comprovat el valor real de WEB-DEV al hosting.
+- `Pack::__construct()` emet `2624` si alguna edició pròpia ha deixat d'admetre inscripcions. Quan `InfoPack` construeix un **pack relacionat opcional**, pot propagar aquesta excepció i impedir mostrar la fitxa principal. En canvi, la comprovació pròpia de `InfoPack` fa `inscripcioOberta(...) < 0`, mentre `EdicioPack::inscripcioOberta()` retorna 0 o 1: és un deute preexistent diferenciat, **no** s'ha canviat aquí.
+- Les dades analitzades prèviament del pack `10025` incloïen set components, dos de públics. No es pot afirmar a partir d'aquesta dada que `info_pack.ESTAT` sigui 0 ni que el motiu concret sigui 2624.
+
+**Correcció de codi acotada:** `InfoPack.php` inicialitza els arrays relacionats a buit i ignora únicament el codi `2624` al construir packs opcionals, preservant els errors d'integritat diferents. `missatgesError.php` afegeix text «El pack no està disponible actualment!» i enllaç al catàleg de packs. `mostrar_pack.php` indica clarament el codi numèric en DEV i manté les condicions de la pàgina.
+
+**Diagnòstic de dades necessari:** executar `web/database/diagnostics/WEB_DEV_PACK_10025_DETAIL_READ_ONLY.sql` sobre `web_dev` (sense mutacions), inspeccionant `amigable → info_pack`, set components `packs → curs → informacio`, `filtres` i `params`. Si hi ha divergència, repetir només consulta en `gestio` i resoldre la font d'autoritat a la migració versionada; **no** forçar `ESTAT=1`, `PUBLIC=1`, preus ni dates.
+
+**Fitxers nous a pujar per aquesta correcció a WEB-DEV (a més dels dos de la PR #1463, ja indicats abans):**
+- `web/app/InfoPack.php` → `htdocs/app/InfoPack.php`
+- `web/app/inc/missatgesError.php` → `htdocs/app/inc/missatgesError.php`
+- `web/public/ajax/mostrar_pack.php` → `htdocs/public/ajax/mostrar_pack.php`
+
+**Prova sense BD preparada:** `node web/tests/public_pack_detail_availability_contract_test.cjs` valida guards dels dos camins opcionals, SQL SELECT, missatge de pack i `php -l` dels tres PHP. Encara cal executar-la en un checkout amb PHP i Node; no substituir les proves de dades reals i HTTP.
+
+**Acceptació pendent:** comprovar que el pack 10025 es renderitza si és públic i té dependències vàlides; que un pack relacionat tancat no oculta la fitxa; que una fila amb `ESTAT=0` no s'activa automàticament; i que el codi retornat és visible en DEV si la fitxa continua indisponible.

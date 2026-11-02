@@ -318,6 +318,7 @@ class InfoPack extends Pack {
          /*Es busca els cursos relacionats de la info */
          $cntRel = 0;
          $cntRelReals = 0;
+         $cursosRel = [];
          while ( $cntRel < count($idsRel) ) {
             $idInfo = $idsRel[$cntRel];
             if ( intval($idInfo) < intval($limitFiltrePacks) ) {
@@ -341,8 +342,14 @@ class InfoPack extends Pack {
             }
             else {
                // Es tracta d'un pack
-               $pack = new Pack($idInfo, $this->dispositiu);
-               if ($pack->obtenirEstat()==1) {
+               $pack = null;
+               try {
+                  $pack = new Pack($idInfo, $this->dispositiu);
+               } catch (Exception $exception) {
+                  // A closed optional related pack cannot invalidate this pack's detail.
+                  if ((int) $exception->getCode() !== 2624) throw $exception;
+               }
+               if ($pack !== null && $pack->obtenirEstat()==1) {
                   $cursosRel[$cntRelReals] = $pack;
                   $cntRelReals++;
                }
@@ -359,11 +366,18 @@ class InfoPack extends Pack {
             $idsPacksRel = explode('|',$idPackRel);
             $cntPackRel = 0;
             $cntPackRelReals = 0;
+            $packsRel = [];
             while ( $cntPackRel < count($idsPacksRel) ) {
                $idInfo = $idsPacksRel[$cntPackRel];
                // Es tracta d'un pack
-               $pack = new Pack($idInfo, $this->dispositiu);
-               if ($pack->obtenirEstat()==1) {
+               $pack = null;
+               try {
+                  $pack = new Pack($idInfo, $this->dispositiu);
+               } catch (Exception $exception) {
+                  // Closed packs in related recommendations are optional content.
+                  if ((int) $exception->getCode() !== 2624) throw $exception;
+               }
+               if ($pack !== null && $pack->obtenirEstat()==1) {
                   $packsRel[$cntPackRelReals] = $pack;
                   $cntPackRelReals++;
                }

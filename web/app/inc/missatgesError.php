@@ -49,6 +49,12 @@ function missatgeErrorCursNoDisponbile() {
 	echo missatgeErrorNoDisponible($msgError, $msgVisit);
 }
 
+function missatgeErrorPackNoDisponible() {
+	$msgError = "El pack no està disponible actualment!";
+	$msgVisit = "Visita la pàgina dels <a href='" . PrismaPayUrls::webBase() . "/packs' title='Packs de cursos que ofereix PrisMa'>packs de cursos</a> per consultar els packs disponibles.";
+	echo missatgeErrorNoDisponible($msgError, $msgVisit);
+}
+
 function missatgeErrorTallerNoDisponbile() {
 	$msgError = "El taller no està disponible actualment!";
 	$msgVisit = "Si t'interessa quan tornarà a estar disponible,

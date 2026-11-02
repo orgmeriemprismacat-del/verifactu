@@ -68,11 +68,17 @@ catch(Exception $e) {
    if ($e->getCode()==404)
       echo mostrarPagina404();
    else if ($e->getCode()==2603 OR $e->getCode()==2605 OR $e->getCode()==2606 OR $e->getCode()==2624)
-      echo missatgeErrorCursNoDisponbile();
+      missatgeErrorPackNoDisponible();
    else
-      echo missatgeError($e->getCode());
+      missatgeError($e->getCode());
 
-    echo $e->getCode();
+   // The original numerical error code is preserved; DEV also labels it clearly.
+   if (getenv('SIF_ENV') === 'development'
+      && strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) === 'web-dev.prisma.cat') {
+      echo "<p class='text-center'>Codi diagnòstic del pack: " . (int) $e->getCode() . "</p>";
+   } else {
+      echo (int) $e->getCode();
+   }
 }
 
 ?>
