@@ -46,6 +46,8 @@ foreach (['tastets.min.css', 'blocTastet.min.css', 'tastet.min.css'] as $sheet) 
 
 assertTastet(!str_contains($html, 'https://www.prisma.cat'), 'no WWW resource URLs');
 assertTastet(!str_contains($html, '<form'), 'no unapproved enrollment/mailing forms');
+assertTastet(strpos($html, '/css1619773569/estructura.min.css') < strpos($html, '/css1619773569/tastets.min.css'),
+    'shared structure CSS must load before original page CSS');
 assertTastet(substr_count($html, '<header>') === 1, 'single shared shell header slot');
 assertTastet(substr_count($html, '<footer') === 1, 'single footer slot');
 $detail = PublicTastetsReadOnlyPage::renderDetail($row);
