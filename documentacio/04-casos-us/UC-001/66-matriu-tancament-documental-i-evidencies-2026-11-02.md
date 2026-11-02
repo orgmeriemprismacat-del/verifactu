@@ -55,6 +55,12 @@ A [65 — proves compartides i execució del nucli](65-inventari-tests-exacts-i-
 
 **Criteri de tancament de CI:** obtenir job amb runner/pasos i logs o artefactes verificables per SHA, i només després atribuir el resultat a test, infraestructura o configuració. El merge documental, per si mateix, no pot declarar CI verda.
 
+### Distinció normativa revalidada el 02/11/2026
+
+El [dossier fiscal 55](55-matriu-fiscal-traçabilitat-2026-10-29.md) identifica **dues obligacions diferents** que no es poden fusionar en un sol cronograma: (1) el **RRSIF/VERI*FACTU** del RD 1007/2023, amb terminis publicats al BOE abans de **01/01/2027** o **01/07/2027** segons el subjecte obligat i amb una **previsió** d'ampliació publicada a l'AEAT el 05/10/2026, que encara no equival a modificació normativa publicada; (2) la **factura electrònica B2B** desenvolupada pel RD 238/2026 i l'Ordre HAC/1028/2026, amb obligacions escalonades que inclouen el **06/10/2028** per al grup que correspongui. [BOE RRSIF](https://www.boe.es/buscar/act.php?id=BOE-A-2023-24840#df-4) · [AEAT SIF](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu.html) · [AEAT calendari B2B del 29/10](https://sede.agenciatributaria.gob.es/Sede/informacion-institucional/puede-interesar/analisis/2026/octubre/29/facturacion-electronica-solucion-publica-facturacion-atras.html).
+
+**FISC-001 no està tancat**: cal verificar aplicabilitat jurídica exacta, versió del SIF i formalització global de la declaració responsable. No es pot donar per implementada la interoperabilitat B2B amb un PDF/QR o registre ALTA del SIF, ni ajornar tècnicament tot el SIF basant-se en la data de 2028 d'un règim diferent.
+
 ## 4. Criteri formal de tancament — dues decisions diferents
 
 ### A. Tancar la **PR documental**
