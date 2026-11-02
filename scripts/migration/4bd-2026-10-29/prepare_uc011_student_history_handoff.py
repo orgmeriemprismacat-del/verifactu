@@ -27,7 +27,7 @@ import sif_snapshot
 HERE = Path(__file__).resolve().parent
 PINS = HERE / 'source_snapshots_2026_10_29.json'
 CONTRACT = HERE / 'uc011_student_history_handoff_contract.json'
-CONTRACT_SHA256 = 'd798fffe43271a53ce2e512b2ede09c664fec15ccd67df636224a1684f01e14d'
+CONTRACT_SHA256 = '9c25f611df62441d67cd5f27fe4b19dffc90d356aeb89105af0fc0e072cd7d9e'
 FORMAT = 'PRISMA_UC011_STUDENT_HISTORY_HANDOFF_V1'
 MAX_BYTES = 100 * 1024 * 1024
 MAX_LITERAL_BYTES = 256 * 1024 * 1024
