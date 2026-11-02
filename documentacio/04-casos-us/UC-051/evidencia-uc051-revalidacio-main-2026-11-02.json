@@ -1,0 +1,116 @@
+{
+  "date": "2026-11-02",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "audited_main_sha": "dd9fb575890413e0dae155faa0a2c60c76aef890",
+  "branch_reconciliation_commit": "deb5c361b10ed2b39c00c0f6b696a62d69cf3508",
+  "method": "GitHub source/contents comparison, no execution of application tests or deployment",
+  "manifest": {
+    "path": "sif/config/pay-domain-deployment.json",
+    "blob_sha": "aedc8aa4c8a82640c82a5ded48a330d4f5c9fe2f",
+    "sifFiles": 1505,
+    "webFiles": 150,
+    "webRuntimeFiles": 760,
+    "duplicate_entries": 0,
+    "required_uc051_paths_present": true,
+    "full_build_executed": false
+  },
+  "source_blobs": {
+    "sif/public/api/redsys/callback.php": "07933f95ec31767e2db47a9ad97d2229d6b09546",
+    "sif/src/Service/RedsysSignedCallbackReviewService.php": "3fefc01d207a359650ab041868b09325f4b11771",
+    "sif/src/Service/RedsysCallbackService.php": "49fa0c87b45ec30e387896a8bd90d35fc7fe364b",
+    "sif/src/Repository/RedsysSignedCallbackEvidenceRepository.php": "34f7ce049eb23759a123c869aa7c7bc5a98ddb6b",
+    "sif/src/Repository/RedsysCallbackQueueRepository.php": "2d46056012135c5a491ce6d4b0ce82dbe69f9042",
+    "sif/database/migrations/2026_06_19_000002_create_redsys_payment_intent.sql": "3f8dafc33169ead2bc64bb09292e93f2f4465f60",
+    "sif/database/migrations/2026_06_19_000003_create_redsys_callback_queue.sql": "354a08d9fba851483d2ec576871b4a2492514b4f",
+    "sif/database/migrations/2026_10_14_000001_add_redsys_signed_callback_evidence.sql": "b59279a6fcbd1b6864ec89a0ba721a6e0b3ba3cd",
+    "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql": "7853919c63bbe39d712ffb715c89f1283badbdd9",
+    "documentacio/04-casos-us/UC-051/README.md": "7b1ad123f55411a1ddce2db2bef8f11f402fd0dc"
+  },
+  "static_assertions": [
+    {
+      "id": "sif_manifest_no_duplicates",
+      "result": "PASS_STATIC"
+    },
+    {
+      "id": "web_manifest_no_duplicates",
+      "result": "PASS_STATIC"
+    },
+    {
+      "id": "web_runtime_no_duplicates",
+      "result": "PASS_STATIC"
+    },
+    {
+      "id": "required_receiver_and_guard_paths",
+      "result": "PASS_STATIC"
+    },
+    {
+      "id": "signed_capture_before_canonical",
+      "result": "PASS_STATIC"
+    },
+    {
+      "id": "quarantine_review_own_transaction",
+      "result": "PASS_STATIC"
+    },
+    {
+      "id": "review_no_manual_settlement",
+      "result": "PASS_STATIC"
+    },
+    {
+      "id": "callback_uses_uc086_audit_gateway",
+      "result": "PASS_STATIC"
+    },
+    {
+      "id": "callback_requires_lock_by_order",
+      "result": "PASS_STATIC"
+    },
+    {
+      "id": "callback_uses_type_guard_and_size_limit",
+      "result": "PASS_STATIC"
+    },
+    {
+      "id": "notification_validated_queued",
+      "result": "PASS_STATIC"
+    },
+    {
+      "id": "intent_unique_ds_order",
+      "result": "PASS_STATIC"
+    },
+    {
+      "id": "queue_unique_notification",
+      "result": "PASS_STATIC"
+    },
+    {
+      "id": "evidence_unique_order_hash",
+      "result": "PASS_STATIC"
+    },
+    {
+      "id": "audit_result_is_terminal",
+      "result": "PASS_STATIC"
+    },
+    {
+      "id": "worker_guards_review_and_revocation",
+      "result": "PASS_STATIC"
+    }
+  ],
+  "static_pass": 16,
+  "static_fail": 0,
+  "pr_status": {
+    "1158": "OPEN_DRAFT_NOT_MERGED",
+    "1421": "OPEN_DRAFT_NOT_MERGED"
+  },
+  "not_executed": [
+    "PHP 8.2/8.4 suite on latest SHA",
+    "MySQL 8 two sessions and migrations applied",
+    "Redsys sandbox HTTP/TLS",
+    "AEAT/PDF/QR/SMTP",
+    "Full PAY overlay build --require-complete",
+    "Mermaid rendering engine",
+    "PRE/PROD deployment"
+  ],
+  "classification": {
+    "documentation": "PREPARED_IN_DRAFT_PR",
+    "implementation": "SOURCE_PRESENT_IN_MAIN",
+    "qa": "NOT_CERTIFIED",
+    "deployment": "NOT_CERTIFIED"
+  }
+}
