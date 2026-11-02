@@ -1,5 +1,8 @@
 # UC-051 — Índex documental candidat i precedència de fonts
 
+> **Última revisió del 02/11:** cinc diagrames Mermaid **5/5 PASS de parsing real** (l'activitat, la seqüència, els estats, els components i l'ER); el parser ha reproduït un defecte de punts i coma al diagrama de seqüència, corregit. [Evidència amb comprovació exacta dels cinc blocs](evidencia-mermaid-sintaxi-2026-11-02.json). Render gràfic GitHub encara **NO VERIFICAT**. Reconsulta de `main@0654d87f`: manifest PAY **1.505 SIF / 150 WEB / 764 WEB-runtime**; recomptes anteriors del 02/11 històrics.
+
+
 > **Última reconsulta 02/11 — main `5586b5c7`:** la branca documental ja incorpora els 10 commits nous al merge de branca `c928a5e715dcea6a5cc47fcbe9f4010db93885ef`. Manifest PAY actual: **1.505 SIF / 150 WEB / 762 WEB-runtime** (0 duplicats, 4/4 rutes UC-051 declarades). El [JSON d'evidència](evidencia-uc051-revalidacio-main-2026-11-02.json) conté el tall de les dues reconsultes d'avui. El 1.505/150/760 de la revisió anterior queda com a fotografia intermèdia.
 
 
