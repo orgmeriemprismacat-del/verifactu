@@ -46,6 +46,13 @@ class Curs {
       $this->codi = new Text($codi);
       $this->dispositiu = $dispositiu;
       $this->estat = 0; // A course without a usable edition remains inactive.
+      // Optional course classifications are lists, even when no rows exist.
+      $this->perfil = [];
+      $this->perfil_pendent = [];
+      $this->nivells = [];
+      $this->idNivells = [];
+      $this->tematiques = [];
+      $this->idTemes = [];
 	  $this->edicionsReconegudes = 0;
 
       /* Fem la connexió a la BD */
@@ -219,7 +226,7 @@ class Curs {
             $stmtPerfil->bind_result($idPerfil);
             $cntPerfils=0;
             require_once PrismaWebLayout::path('Perfil.php');
-            $idPerfils = null;
+            $idPerfils = [];
             while ($stmtPerfil->fetch()) {
                $idPerfils[] = $idPerfil;
                $this->perfil[$cntPerfils] = new Perfil($idPerfil);
@@ -249,6 +256,7 @@ class Curs {
             $connexio->closeStmt();
 
             $ids_nivells = explode('|',$idNivell);
+            $ordre_nivells = [];
             $this->idNivells = $ids_nivells;
             $cnt_nivells = 0;
 			   $consultaNivell = "SELECT ID_NIVELL, NOM_INFO, ORDRE FROM nivells WHERE ID=?";
@@ -273,6 +281,7 @@ class Curs {
             }
 
             $idTemes = explode('|',$idTema);
+            $ordre_temes = [];
             $this->idTemes = $idTemes;
             $cntTemes = 0;
             $consultaTema = "SELECT NOM, ORDRE FROM temes WHERE ID=?";
@@ -469,12 +478,10 @@ class Curs {
    * @return Si el curs té un perfil i la posicio existeix a la llista de perfils, retorna el perfil del curs. Altrament, null.
    */
    public function obtenirPerfil($posicio) {
-      if ($this->perfil == null and count($this->perfil)==0)
+      // A course may have no active profiles; don't count a null collection.
+      if (!is_array($this->perfil) || $posicio < 0)
          return null;
-      else if ($posicio>=0 && $posicio < count($this->perfil))
-         return $this->perfil[$posicio];
-      else
-         return null;
+      return $this->perfil[$posicio] ?? null;
    }
 
    /*
@@ -483,12 +490,9 @@ class Curs {
    * @return Si el curs té un  pendent i la posicio existeix a la llista de perfils, retorna el perfil del curs. Altrament, null.
    */
    public function obtenirPerfilPendent($posicio) {
-      if ($this->perfil_pendent == null and count($this->perfil_pendent)==0)
+      if (!is_array($this->perfil_pendent) || $posicio < 0)
          return null;
-      else if ($posicio>=0 && $posicio < count($this->perfil_pendent))
-         return $this->perfil_pendent[$posicio];
-      else
-         return null;
+      return $this->perfil_pendent[$posicio] ?? null;
    }
 
    /*
@@ -515,12 +519,9 @@ class Curs {
    * @return Si el curs té un nivell i la posicio existeix a la llista de nivells, retorna el perfil del curs. Altrament, null.
    */
    public function obtenirNivell($posicio) {
-      if ($this->nivells == null and count($this->nivells)==0)
+      if (!is_array($this->nivells) || $posicio < 0)
          return null;
-      else if ($posicio>=0 && $posicio < count($this->nivells))
-         return $this->nivells[$posicio];
-      else
-         return null;
+      return $this->nivells[$posicio] ?? null;
    }
 
    /*
@@ -2431,6 +2432,7 @@ class Curs {
       // $stmtEd->bind_param("sdd", $codiCurs, $diesObets, $limitEd);
       $stmtEd->execute();
       $stmtEd->bind_result($mesDesc, $dataResol);
+      $edicions = [];
       $cntEd = 0;
       while ( $stmtEd->fetch() && $cntEd < $limitEd ){
          $edicions[$cntEd] = $mesDesc;
@@ -2476,7 +2478,7 @@ class Curs {
                $cntVectDesc=0;
                $exDecVect=false;
                //Miro si existeix el descompte a la taula descomptes
-               while ($cntVectDesc<=count($descomptes) && !$exDecVect) {
+               while ($cntVectDesc<count($descomptes) && !$exDecVect) {
                   if ($descomptes[$cntVectDesc][2]==$percentatge and $descomptes[$cntVectDesc][3]==$preu)
                      $exDecVect=true;
                   else
@@ -2542,6 +2544,7 @@ class Curs {
    * @return Si el curs té algun perfil actiu, mostra la etiqueta del perfil
    */
    protected function etiquetaCursAmbPerfil() {
+      $mostrar = '';
       $cntPerf=0;
       while ($this->obtenirPerfil($cntPerf)!=null) {
          $perfilEd = $this->obtenirPerfil($cntPerf);
@@ -2569,6 +2572,7 @@ class Curs {
    * @return Si el curs té algun perfil pendent, mostra la etiqueta del perfil
    */
    protected function etiquetaCursAmbPerfilPendent() {
+      $mostrar = '';
       $cntPerf=0;
       while ($this->obtenirPerfilPendent($cntPerf)!=null) {
          $perfilEd = $this->obtenirPerfilPendent($cntPerf);
