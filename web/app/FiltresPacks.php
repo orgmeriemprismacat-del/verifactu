@@ -594,13 +594,12 @@ class Filtres {
          $textPerfil = new Text($nomPerfilLlarg);
          $nomPerfil = $textPerfil->obtenirTextHTML();
 
-         $pendent = isset($this->perfilsPendents[(int) $idPerfilActual])
-            ? (isset($this->perfilsConfirmats[(int) $idPerfilActual])
-               ? ' (acreditat i pendent segons el curs)' : ' (pendent)') : '';
+         // La llista de filtres mostra només el nom; l'estat pendent
+         // determina la inclusió del pack, però no modifica l'etiqueta.
          $mostrar .= "<label>
          <input type='checkbox' class='perfils' id='perfil_".$perfilNCurt."' value='".$idPerfilActual."|".$perfilNCurt."'>
          <span class='checkmark border'></span>
-         <span>".$nomPerfil.$pendent."</span>
+         <span>".$nomPerfil."</span>
          </label>";
       }
       $connexio->desconectarBD();
