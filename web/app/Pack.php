@@ -748,7 +748,9 @@ class Pack {
       // Use the same normalized code as the card's mostrarTaset() call.
       $code = $this->obtenirIdPack()->convertirMin();
       $title = $this->obtenirTitol()->obtenirText();
-      $url = (string) $this->obtenirUrl()->obtenirLink();
+      $url = '';
+      try { $url = (string) $this->obtenirUrl()->obtenirLink(); }
+      catch (Throwable $ignored) { error_log('WEB_TASTET_PACK_URL_UNAVAILABLE'); }
       $slug = basename(rtrim(parse_url($url, PHP_URL_PATH) ?: '', '/'));
       $description = '';
       try { $description = $this->obtenirShortDesc()->obtenirText(); } catch (Throwable $ignored) {}
@@ -767,19 +769,25 @@ class Pack {
          if ($level !== null) $levels[] = $level->obtenirText();
       }
       $hours = []; $editionPriceIds = [];
-      foreach ((array) $this->obtenirEdicions() as $edition) {
-         $edition->setInfo();
-         $amount = (int) $edition->obtenirHores()->obtenirNumero();
-         if ($amount > 0) $hours[] = $amount . ' hores';
-         $editionPriceIds[] = (int) $edition->obtenirIdPreu()->obtenirNumero();
+      try {
+         foreach ((array) $this->obtenirEdicions() as $edition) {
+            $edition->setInfo();
+            $amount = (int) $edition->obtenirHores()->obtenirNumero();
+            if ($amount > 0) $hours[] = $amount . ' hores';
+            $editionPriceIds[] = (int) $edition->obtenirIdPreu()->obtenirNumero();
+         }
+      } catch (Throwable $ignored) {
+         $editionPriceIds = []; // Never display an incomplete comparison.
+         error_log('WEB_TASTET_PACK_EDITIONS_UNAVAILABLE');
       }
       $metadata = [];
       if ($hours) $metadata[] = ['label' => 'Durada', 'value' => implode(' · ', $hours)];
       if ($levels) $metadata[] = ['label' => count($levels) === 1 ? 'Nivell' : 'Nivells',
          'value' => implode(' · ', $levels)];
-      $price = PrismaTastetPricing::pack(
-         (int) $this->obtenirPreu()->obtenirNumero(), $editionPriceIds
-      );
+      $priceId = 0;
+      try { $priceId = (int) $this->obtenirPreu()->obtenirNumero(); }
+      catch (Throwable $ignored) { error_log('WEB_TASTET_PACK_PRICE_UNAVAILABLE'); }
+      $price = PrismaTastetPricing::pack($priceId, $editionPriceIds);
       if ($price !== '') $metadata[] = ['label' => 'Preu', 'value' => $price];
 
       return PrismaTastetModal::render([
