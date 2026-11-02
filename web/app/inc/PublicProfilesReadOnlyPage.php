@@ -41,7 +41,7 @@ final class PublicProfilesReadOnlyPage
         try {
             $rows = self::fetchReadOnly();
             require_once PrismaWebLayout::path('inc/PublicProfilesOriginalLayout.php');
-            [$cms, $faq, $history, $images] = PublicProfilesOriginalLayout::read();
+            [$cms, $faq, $history, $images] = PublicProfilesOriginalLayout::read($rows);
             $html = PublicProfilesOriginalLayout::compose($cms, $rows, $faq, $history, $images);
         } catch (Throwable $error) {
             error_log('WEB_PROFILES_READ_FAILED: ' . get_class($error));
