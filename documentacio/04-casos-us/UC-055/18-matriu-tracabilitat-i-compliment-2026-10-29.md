@@ -49,6 +49,7 @@
 | UC55-R14 Entorns i secrets independents | 17 §3; ENVIRONMENTS | despl. compartit | `config/sif.php`, worker, manifest | #1087, sense lectura del servidor real | DOCUMENTAT; NO VERIFICAT |
 | UC55-R15 Separar backfill de PDF SIF i custòdia històrica UC-011 | 19 §6.1; UC-011 històric com a dependència | Diagrama UC-055/17, frontera de productor i job | `InvoicePdfJobRecoveryService`; `HistoricalInvoiceDocumentCustodyService` | Inspecció de guards; TEST/MIGRACIÓ no executat | IMPLEMENTAT EN CODI, VALIDACIÓ PENDENT |
 | UC55-R16 Esquema evolutiu de metadades necessari per a la lectura | 19 §5; 21 §4 | ER UC-055/17 §4.6 | Migració `2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql`; `DocumentAccessRepository::findById` consulta `STORAGE_REF` | SQL read-only proposat a 21; **no executat** contra BD física | DEPENDÈNCIA DE MIGRACIÓ IDENTIFICADA; ENTORNS NO VERIFICATS |
+| UC55-R17 Segregació INTRANET DEV/PRE amb host compartit i prefix de ruta | 18 §7; ENVIRONMENTS; 20 §3 | Topologia compartida, no UML duplicat | sif/config/sif.php; INTRANET SifInternalDocumentClient | Confirmació textual 02/11; HTTP i sessions no executats | DOCUMENTAT; QA HOST/PATH/SESSION PENDENT |
 
 ## 3. Proves funcionals/criteris d'acceptació (falta execució d'entorn)
 
@@ -74,6 +75,7 @@
 | AC-55-18 | Error en commit `READY/COMPLETED` després de publicar bytes | Rollback documental SQL, bytes immutables originals preservats i recuperables; cap nova ALTA ni cobrament | Codi inspeccionat; interrupció real no executada |
 | AC-55-19 | Una factura `HISTORICAL/NO_VERIFACTU` o procedent de `MIGRACIO` apareix al preflight de backfill | El servei ordinari no encola un PDF fiscal nou; custòdia de l'original sota UC-011 amb `ARCHIVED/STORAGE_REF`, sense fals `READY` | Guards de codi inspeccionats; TEST real no executat |
 | AC-55-20 | La BD del canal té la taula base `factura_documents`, però encara no ha rebut la migració evolutiva | Preflight detecta falta de `STORAGE_REF` i marca NO-GO de descàrrega; **no** atribueix l'error a un hash del PDF ni aplica DDL implícit | Consulta `information_schema` preparada a UC-055/21; host **no verificat** |
+| AC-55-21 | INTRANET DEV/PRE comparteixen domini amb prefixos diferents | DEV /intranet-dev/ només PAY-DEV i PRE /intranet-pre/ només PAY-PRE; sessió i rol sense accés creuat | Topologia i configuració contrastades a main 02/11; cap prova HTTP executada |
 
 **No executar** scripts d'emissió, SQL destructiu, `--apply` ni proves crash en BD compartida. Per evidències reals: registrar commit, MySQL schema, PHP/CLI, env, dades sintètiques, ordre d'execució, fitxers/bytes SHA-256, QR òptic, transicions de job, permisos/ACL, sortida i retorn, amb dades personals anonimitzades.
 
@@ -160,3 +162,32 @@ La documentació de projecte no pot donar per satisfetes obligacions de **regist
 - **Documentació preparada en aquesta branca:** fitxa funcional i UML (17), matriu de traçabilitat i fiscalitat (18), contractes API/CLI (19), runbook de QA i operació (20) i inventari de components per a declaració global + preflight d'esquema (21). **PENDENT D'INTEGRACIÓ I REVISIÓ**. No s'ha reexecutat cap suite ni aplicat DDL.
 - **Tancament global de proves/operació:** NO VERIFICAT; #1087 obert, #696 ajornat, no deploy ni canvi de flag.
 - **Per a COMPLETA documental:** revisar i integrar el **conjunt de documents UC-055/17–21**, garantir enllaços des del README, revalidar coherència amb `main` al SHA del merge, preservar referències compartides i corregir qualsevol desfasament detectat. La verificació funcional i la signatura del SIF són portes **independents**.
+
+
+## 7. Revalidació davant el nou main — 02/11/2026
+
+**Tall actual contrastat:** main@dd9fb575890413e0dae155faa0a2c60c76aef890, davant main@6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7. En la consulta, main havia avançat **158 commits**. La comparació directa de **32 paths seleccionats** dona **28 blobs Git idèntics i 4 modificats**. No és auditoria de tots els fitxers del repositori.
+
+| Família | Resultat observat |
+| --- | --- |
+| Nucli UC-055: InvoiceService, DocumentJobRepository, FiscalDocumentJobProcessor, renderer PDF, custòdia, repositoris de documents/snapshot, API interna de descàrrega, ruta de factura prèvia, recovery, scripts, migracions documentals i proves no-DB seleccionades | **Blobs idèntics** entre els dos SHA; el 503 inicial d'UC-004 persisteix |
+| AGENTS.md, README UC-055, auditoria postmerge/16, índex global de compliment i esborrany de declaració responsable | **Blobs idèntics** |
+| Registre canònic de decisions | Modificat per decisions d'altres treballs; consultar-ne sempre l'estat vigent |
+| sif/config/ENVIRONMENTS.md i sif/config/sif.php | Modificats: INTRANET DEV/PRE comparteixen host però tenen prefixos de ruta i destins independents |
+| sif/config/pay-domain-deployment.json | Modificat: **1505** entrades a sifFiles (abans 1337), sense duplicats textuals; **27/27 paths crítics UC-055 seleccionats encara inclosos** |
+
+**Topologia INTRANET documentada al nou main:**
+
+| Entorn | Base URL | BD INTRA | Destí PAY |
+| --- | --- | --- | --- |
+| DEV | https://intranet-pre.prisma.cat/intranet-dev/ | intra_dev | PAY-DEV / sif_dev |
+| PRE | https://intranet-pre.prisma.cat/intranet-pre/ | intra_pre | PAY-PRE / sif_pre |
+| PROD | https://intranet.prisma.cat/ | intranet_prisma | PAY-PROD / factures |
+
+El domini intranet-dev.prisma.cat **no és el destí documentat**. Un mateix host no equival a un mateix entorn: la prova HMAC/ACL d'UC-080 ha d'incloure prefix de ruta, rol, cookies/sessió, origen servidor i absència d'accés creuat. La segregació real al hosting no s'ha provat. Font: [decisió INTRANET 30/10](../../../00-control/01-governanca/DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01.md).
+
+**Manifest actual:** blob aedc8aa4c8a82640c82a5ded48a330d4f5c9fe2f; environment=development; kind=complete_dev_code_release_requires_server_configuration. La ruta before-payment-document.php hi figura però **continua tornant 503** per codi. El recompte 1337 del dossier 20 és històric del 29/10. No s'han verificat bytes al FTP, DDL aplicada ni flags.
+
+**Fonts legals revisades 02/11:** [BOE RD 1007/2023](https://www.boe.es/eli/es/rd/2023/12/05/1007/con) mostra darrera actualització publicada el **03/12/2025**; les comunicacions d'octubre de 2026 són previsió, no una reforma del text consolidat. Els requisits del QR continuen als arts. 20–21 de l'[Ordre HAC/1177/2024](https://www.boe.es/buscar/act.php?id=BOE-A-2024-22138). Revalidar norma abans de signar/activar.
+
+**Estat de prova:** aquesta comprovació és de blobs i text, no de PHP/MySQL8, HMAC HTTP, QR òptic, custòdia física ni desplegament. L'issue #1087 continua oberta. Els resultats del 29/10 es conserven com a evidència històrica.
