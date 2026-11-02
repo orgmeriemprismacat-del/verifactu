@@ -1,5 +1,8 @@
 # UC-051 — Índex documental candidat i precedència de fonts
 
+> **Tall GitHub final contrastat el 02/11:** `main@befc1c18e5e1120c3b4804986b54f874eb9cdacf`, manifest PAY `5c070b1f525664c3d47eff2e65bf24aafba7329e`: **1.505 SIF / 150 WEB / 765 WEB-runtime**, sense duplicats. Els canvis de l'últim delta són de WEB contacte i manifest; no hi ha ruta UC-051 en aquest delta. [Evidència amb el tall](evidencia-uc051-revalidacio-main-2026-11-02.json). Els números 760/762/764 del mateix dia representen talls successius, no configuració vigent.
+
+
 > **Última revisió del 02/11:** cinc diagrames Mermaid **5/5 PASS de parsing real** (l'activitat, la seqüència, els estats, els components i l'ER); el parser ha reproduït un defecte de punts i coma al diagrama de seqüència, corregit. [Evidència amb comprovació exacta dels cinc blocs](evidencia-mermaid-sintaxi-2026-11-02.json). Render gràfic GitHub encara **NO VERIFICAT**. Reconsulta de `main@0654d87f`: manifest PAY **1.505 SIF / 150 WEB / 764 WEB-runtime**; recomptes anteriors del 02/11 històrics.
 
 
