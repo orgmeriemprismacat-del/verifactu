@@ -29,7 +29,7 @@ assert(legacyEndpoint.includes('$curs->crearTastet()'),
 assert(cddAdapter.includes('PublicPrismaSummary::respondLegacyJson()'),
     'old CDD JSON URL is only a compatibility wrapper');
 assert(!cddAdapter.includes('SELECT'), 'CDD adapter has no duplicate data queries');
-assert(cddPage.includes('prisma-resum.js?ver=1'), 'CDD loads common JS');
+assert(cddPage.includes('prisma-resum.js?ver=2'), 'CDD loads common JS');
 assert(cddPage.includes('prisma-resum.css?ver=1'), 'CDD loads common CSS');
 assert(!cddPage.includes('cdd-tastet.js?ver='), 'CDD specific JS is not loaded');
 assert(oldCddScript.includes('/js1619773569/prisma-resum.js'),
