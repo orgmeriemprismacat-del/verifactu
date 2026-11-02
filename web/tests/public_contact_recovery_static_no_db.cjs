@@ -51,6 +51,19 @@ assert.match(htaccess, /RewriteRule \^contacte \/pagina_contacte\.php/);
 assert.match(entry, /PublicContactPage::render\(\)/);
 assert.match(source, /PublicPrismaShell::decorate\(\$html\)/);
 assert.match(source, /PublicPrismaShell::csp\(true\)/);
+// Referrer-Policy:no-referrer transforms HTML form POST Origin into "null" in
+// modern browsers, which the intentionally strict same-origin guard rejects.
+// The same-origin policy preserves the origin for local forms while keeping
+// outbound WhatsApp and other external sites free of Referer information.
+assert.match(source, /header\('Referrer-Policy: same-origin'\)/,
+    'native POST must retain a non-null same-origin Origin header');
+assert.doesNotMatch(source, /header\('Referrer-Policy: no-referrer'\)/,
+    'do not reintroduce Origin:null on HTML form POST');
+assert.match(source, /\$_SERVER\['HTTP_ORIGIN'\]\s*!==\s*'https:\/\/web-dev\.prisma\.cat'/,
+    'retain exact WEB-DEV same-origin validation');
+assert.match(source, /\$_SERVER\['HTTP_SEC_FETCH_SITE'\]/,
+    'retain browser fetch metadata validation');
+
 assert.match(shell, /PrismaWebLayout::path\('ajax\/mostrar_header_2\.php'\)/);
 assert.match(shellJs, /fetch\('\/ajax\/mostrar_footer_2\.php'/);
 assert.match(originalHeader, /id='navBarPrisma'/);
