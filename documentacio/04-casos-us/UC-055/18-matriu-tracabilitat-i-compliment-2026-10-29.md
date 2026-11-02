@@ -203,3 +203,12 @@ El domini intranet-dev.prisma.cat **no és el destí documentat**. Un mateix hos
 **Fonts legals revisades 02/11:** [BOE RD 1007/2023](https://www.boe.es/eli/es/rd/2023/12/05/1007/con) mostra darrera actualització publicada el **03/12/2025**; les comunicacions d'octubre de 2026 són previsió, no una reforma del text consolidat. Els requisits del QR continuen als arts. 20–21 de l'[Ordre HAC/1177/2024](https://www.boe.es/buscar/act.php?id=BOE-A-2024-22138). Revalidar norma abans de signar/activar.
 
 **Estat de prova:** aquesta comprovació és de blobs i text, no de PHP/MySQL8, HMAC HTTP, QR òptic, custòdia física ni desplegament. L'issue #1087 continua oberta. Els resultats del 29/10 es conserven com a evidència històrica.
+
+
+### 7.5. Segon avanç de main el 02/11/2026: deu commits més
+
+Després de la reconciliació inicial amb `main@dd9fb575890413e0dae155faa0a2c60c76aef890`, el nou tall és **`main@5586b5c7e4a22498408641fbe9a637043572d3d8`**. La comparació de commits entre els dos talls dona **10 commits nous i 6 paths afectats**: `sif/config/pay-domain-deployment.json` i cinc fitxers de la pàgina WEB de competència digital (`PublicCatalogReadOnlyPage.php`, dos assets i dues proves WEB). No hi consta cap canvi al nucli PHP/SQL documental UC-055 entre aquests dos talls.
+
+El manifest PAY-DEV canvia de blob a **`b1d8812b860e58a3550bcf8e67053b6299e8331b`**, però manté **1505 `sifFiles`**, **cap duplicat de path** i **27/27 paths crítics UC-055 seleccionats presents**. Aquest recompte és de Git, no de FTP ni de codi desplegat.
+
+**Conclusió:** l'annex funcional UC-055/17 i els contractes UC-055/19 continuen basats en blobs de codi centrals coincidents amb el tall revisat; els nous criteris **R18–R21 i AC-55-22–25** expliciten la identitat del job per versió, la representació vigent UC-004 i la diferència amb UC-080. Les proves HTTP/host, MySQL8, òptiques i de versions **encara no estan acreditades**. Aquesta revalidació no autoritza merge, deploy, alteració de versionat ni activació de cap ruta.
