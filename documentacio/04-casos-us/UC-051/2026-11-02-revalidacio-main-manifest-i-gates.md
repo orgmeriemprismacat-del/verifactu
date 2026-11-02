@@ -1,5 +1,8 @@
 # UC-051 — Revalidació de main, manifest PAY i gates documentals (02/11/2026)
 
+> **ADDENDA DEL MATEIX 02/11, PREVAL SOBRE ELS RECOMPTES INFERIORS:** reconsulta de [main@5586b5c7e4a22498408641fbe9a637043572d3d8](https://github.com/orgmeriemprismacat-del/verifactu/commit/5586b5c7e4a22498408641fbe9a637043572d3d8) i reconciliació de la branca a `c928a5e715dcea6a5cc47fcbe9f4010db93885ef`. **Manifest PAY blob `b1d8812b860e58a3550bcf8e67053b6299e8331b`, 1.505 SIF / 150 WEB / 762 WEB-runtime** (zero duplicats), 4/4 paths UC-051 encara declarats. Els 10 commits nous afecten el manifest i WEB de competència digital, no els blobs principals del receptor. El recompte `1.505/150/760` d'aquest mateix dossier és una fotografia anterior del dia; **no** és el recompte actual. Contrast exclusivament estàtic; no build ni desplegament.
+
+
 **Tall auditat:** [main@dd9fb575890413e0dae155faa0a2c60c76aef890](https://github.com/orgmeriemprismacat-del/verifactu/commit/dd9fb575890413e0dae155faa0a2c60c76aef890), reconsulta del 02/11/2026. **PR documental:** [#1421](https://github.com/orgmeriemprismacat-del/verifactu/pull/1421), **oberta en esborrany**. El seu contingut s'ha reconciliat amb el nou main mitjançant el commit de branca `deb5c361b10ed2b39c00c0f6b696a62d69cf3508` (dos pares: HEAD anterior de la branca i el main indicat). **No és un merge a main** ni una validació funcional.
 
 **Evidència reproduïble d'aquesta revisió:** [JSON d'assertions i SHA](evidencia-uc051-revalidacio-main-2026-11-02.json). El [dossier inicial del 29/10](2026-10-29-auditoria-documental-traçabilitat-post-uc086.md) continua sent una fotografia del SHA anterior, i aquest document n'actualitza només els punts efectivament contrastats.
