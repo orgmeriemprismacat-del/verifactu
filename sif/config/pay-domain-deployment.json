@@ -1875,6 +1875,7 @@
     "inc/PublicAccreditationDetailPage.php",
     "inc/PublicAuthorDetailPage.php",
     "inc/PublicCatalogReadOnlyPage.php",
+    "inc/PublicCddCmsLayout.php",
     "inc/PublicContactPage.php",
     "inc/PublicContactSubmission.php",
     "inc/PublicContestsReadOnlyPage.php",
