@@ -79,5 +79,49 @@ assert.doesNotMatch(script, /https:\/\/www\.prisma\.cat\/ajax/, 'No production A
 const manifest = require('../../sif/config/pay-domain-deployment.json');
 assert.ok(manifest.webRuntimeFiles.includes('inc/PublicPrismaShell.php'));
 assert.ok(manifest.webRuntimeFiles.includes('js1619773569/public-prisma-shell.js'));
+// Runtime-style DOM check: the close control starts hidden, becomes visible
+// only after opening the menu, then disappears after closing it. No browser.
+function verifyMobileMenu(js, label) {
+    class Target {
+        constructor(selector) { this.selector = selector; }
+        closest(selector) { return selector === this.selector ? this : null; }
+    }
+    const handlers = {};
+    const nav = {style: {width: '0'}};
+    const close = {style: {display: 'none'}};
+    const toggle = {setAttribute() {}};
+    const documentStub = {
+        readyState: 'loading',
+        body: {style: {}},
+        addEventListener(name, callback) { handlers[name] = callback; },
+        querySelector(selector) {
+            if (selector === '.navbarPrisma') return nav;
+            if (selector === '.closebtn') return close;
+            if (selector === '.navbar-toggle') return toggle;
+            return null;
+        }
+    };
+    require('node:vm').runInNewContext(js, {
+        window: {}, document: documentStub, Element: Target
+    });
+    assert.ok(handlers.click, label + ': delegated clicks exist');
+    function click(selector) {
+        let prevented = false;
+        handlers.click({
+            target: new Target(selector), preventDefault() {prevented = true;}
+        });
+        assert.ok(prevented, label + ': click prevented ' + selector);
+    }
+    assert.equal(close.style.display, 'none', label + ': hidden before any click');
+    click('.navbar-toggle');
+    assert.equal(nav.style.width, '270px', label + ': menu opens');
+    assert.equal(close.style.display, 'block', label + ': close appears when open');
+    click('.closebtn');
+    assert.equal(nav.style.width, '0', label + ': menu closes');
+    assert.equal(close.style.display, 'none', label + ': close hides again');
+}
+verifyMobileMenu(script, 'shared header');
+verifyMobileMenu(cddScript, 'CDD shared header');
+
 console.log('WEB public shared shell source contracts: ' + count +
     ' controllers PASS (no DB, no network, no FTP)');
