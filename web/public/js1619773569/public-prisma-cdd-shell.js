@@ -151,7 +151,9 @@
 
     function start() {
         placeCmsSections();
-        loadPart('header', '/ajax/mostrar_header_2.php', 'prisma-header');
+        if (!document.querySelector('header .prisma-header')) {
+            loadPart('header', '/ajax/mostrar_header_2.php', 'prisma-header');
+        }
         loadPart('footer', '/ajax/mostrar_footer_2.php', 'prisma-footer-content');
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);

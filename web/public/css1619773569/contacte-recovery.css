@@ -1,50 +1,14 @@
-/* DEV contact route: restore PrisMa's visual language without legacy AJAX/GET PII. */
-.prisma-site-header .top-menu { padding: .45rem 0; }
-.prisma-site-header .contact-top-inner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.prisma-site-header .contact-top-inner p { margin: 0; }
-.prisma-site-header .contact-top-inner a { text-decoration: underline; }
-.prisma-site-header #nav-header { position: relative; margin: 0; background: #496baa; border: 0; }
-.prisma-site-header .contact-brand-inner { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .8rem 1.5rem; padding: .6rem 1rem; }
-.prisma-site-header .contact-brand { display: flex; align-items: center; margin: 0; }
-.prisma-site-header .contact-brand img { display: block; width: 139px; height: auto; max-height: 49px; }
-.prisma-site-header .contact-nav-links { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .6rem; list-style: none; padding: 0; margin: 0; }
-.prisma-site-header .contact-nav-links a { color: #fff; display: block; font-weight: 500; padding: .65rem .55rem; text-decoration: none; }
-.prisma-site-header .contact-nav-links a:hover, .prisma-site-header .contact-nav-links a:focus-visible { text-decoration: underline; outline-color: #fff; }
-.prisma-site-header .contact-nav-links [aria-current="page"] { text-decoration: underline; }
-#contacte-page { padding-top: 2rem; padding-bottom: 4rem; }
-#contacte-page h1 { margin: .5rem 0 1rem; }
-#contacte-page .contact-intro { max-width: 60rem; }
-#contacte-page .contact-info-cards { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1.5rem; margin: 1.5rem 0; }
-#contacte-page .contact-info-card { padding: 1rem; min-width: 0; text-align: center; }
-#contacte-page .contact-info-card p { overflow-wrap: anywhere; }
-#contacte-page .contact-info-card .icones { display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem; }
-#contacte-page .contact-info-card .icones i { margin: 0; }
-#contacte-page .contact-address { font-style: normal; margin-bottom: 2rem; text-align: center; }
-#contacte-page .contact-address p { margin-bottom: .35rem; }
-#contacte-page .prisma-contact { padding: 1.5rem; }
-#contacte-page .prisma-contact h2 { margin-bottom: .7rem; }
-#contacte-page .contact-fields { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1rem; }
-#contacte-page .contact-field { position: relative; margin-bottom: 1rem; min-width: 0; }
-#contacte-page .contact-field label { display: block; position: static; margin: 0 0 .35rem; padding: 0; pointer-events: auto; color: #343a40; font-weight: 500; transform: none; }
-#contacte-page .contact-field .req { color: #c94551; }
-#contacte-page .contact-field .form-control { display: block; box-sizing: border-box; width: 100%; min-width: 0; padding: .6rem .75rem; border: 1px solid #9ba7b7; border-radius: 3px; background-color: #fff; }
-#contacte-page .contact-field textarea { min-height: 9rem; resize: vertical; }
-#contacte-page .contact-privacy { font-size: .9rem; margin: .4rem 0 1rem; }
-#contacte-page .contact-submit { border: 0; background: #496baa; border-radius: 3px; color: white; cursor: pointer; font-weight: 600; padding: .75rem 2.5rem; }
-#contacte-page .contact-submit:hover, #contacte-page .contact-submit:focus-visible { background: #354f80; }
-#contacte-page .contact-submit:disabled { opacity: .65; cursor: not-allowed; }
-#contacte-page .contact-status { padding: 1rem; background: #e8ecf5; border-left: 4px solid #496baa; margin: 1rem 0; }
-#contacte-page .contact-unavailable { margin: 1rem 0; font-size: .92rem; }
-#contacte-page .contact-trap { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.prisma-footer.contact-site-footer { padding: 1.3rem 0; color: #fff; background: #375b91; }
-.prisma-footer.contact-site-footer a { color: #fff; text-decoration: underline; }
-.prisma-footer.contact-site-footer .container { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem 1rem; }
-.prisma-footer.contact-site-footer p { margin: 0; }
-@media (max-width: 768px) {
-  .prisma-site-header .contact-top-inner { flex-direction: column; align-items: flex-start; }
-  .prisma-site-header .contact-brand-inner { align-items: flex-start; }
-  .prisma-site-header .contact-nav-links { width: 100%; }
-  .prisma-site-header .contact-nav-links a { padding: .35rem .45rem; }
-  #contacte-page .contact-info-cards { grid-template-columns: 1fr; gap: .4rem; }
-  #contacte-page .contact-fields { grid-template-columns: 1fr; gap: 0; }
+/* Only small compatibility rules. All typography, layout, fields, palette,
+   100px icon circles and responsive grid come from the ORIGINAL PrisMa CSS. */
+#pagina .contact-phone-icon { transform: rotate(90deg); }
+#pagina .contact-whatsapp-icon { font-size: 4.3rem; margin-top: 13px; }
+#pagina .contact-phone-mobile { display: none; }
+#pagina .comprovaSpam { display: none !important; }
+#pagina .prisma-contact [aria-invalid="true"] { border-color: var(--bg-danger); }
+#pagina .prisma-contact button:disabled { cursor: not-allowed; }
+@media (max-width: 767px) {
+  #pagina .contact-phone-desktop { display: none; }
+  #pagina .contact-phone-mobile { display: block; }
 }
+/* Form error and confirmation modals retain the historical selectors. */
+#pagina .modal[data-contact-modal-open] { display: block; }

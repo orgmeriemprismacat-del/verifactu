@@ -1,3 +1,7 @@
+## 2026-11-02 · DEC-WEB-CAPCALERA-COMPARTIDA-2026-11-02-01 — capçalera WEB pública única
+
+**ACORDADA expressament:** la capçalera s'ha d'unificar per a totes les pantalles de la WEB PrisMa. La font canònica del menú continua sent public/ajax/mostrar_header_2.php; els quinze controladors informatius consumeixen PublicPrismaShell, que manté els seus gates DEV, el títol opcional amb bàner i la frontera PAY/SIF. La integració és de codi; FTP i E2E de navegador resten pendents. [Decisió i proves](DEC-WEB-CAPCALERA-COMPARTIDA-2026-11-02-01.md) · [Pujada WEB-DEV](../../documentacio/07-operacio-i-desplegaments/WEB-DEV-CAPCALERA-COMPARTIDA-2026-11-02.md).
+
 ## 2026-10-30 · EXEC-WEB-DEV-INTEGRACIO-MAIN-2026-10-30-01 — fusió de #1439 autoritzada
 
 **ACORDADA expressament:** «llavors fusiona amb el main». S'autoritza integrar
