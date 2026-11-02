@@ -142,6 +142,8 @@ class Curs {
             $this->estat = 1;
          }
          else {
+            // No edition was selected: close its statement before replacing it.
+            $connexio->closeStmt();
             $cnsHoresLastEd="SELECT HORES
             FROM curs WHERE CURS LIKE ? AND PUBLIC=1
             AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
