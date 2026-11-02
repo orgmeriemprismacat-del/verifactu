@@ -48,7 +48,7 @@ final class PublicTastetsOriginalLayout
         if ($row['intro']) {
             $intro = '<h2>Presentació</h2>';
             foreach ($row['intro'] as $text) {
-                $intro .= '<p class="text-justify mb-2">' . self::safeEditorial($text) . '</p>';
+                $intro .= '<div class="text-justify mb-2">' . self::safeEditorial($text) . '</div>';
             }
             $intro .= '<p>Com tots els tastets, és <strong>completament gratuït</strong> ' .
                 'i es pot fer de manera autònoma.</p>';
@@ -89,7 +89,7 @@ final class PublicTastetsOriginalLayout
         }
         $desc = '';
         foreach ($row['short'] as $line) {
-            $desc .= '<p class="desc-curta mt-4">' . self::safeEditorial($line) . '</p>';
+            $desc .= '<div class="desc-curta mt-4 mb-3">' . self::safeEditorial($line) . '</div>';
         }
         $related = self::courseLink($row);
         if ($related !== '') {
