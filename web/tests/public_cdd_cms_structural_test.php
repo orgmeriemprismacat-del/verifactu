@@ -38,9 +38,9 @@ cddStructAssert(str_contains($previewCards, 'href="/competencia-digital/exemple"
 cddStructAssert(!str_contains($previewCards, 'onclick='), 'no legacy inline JS required');
 
 $faq = '<section><h2>Preguntes freqüents</h2><div class="panel-group" id="accordion">' .
-    '<div class="panel panel-default"><button class="panel-heading collapsed" type="button"' .
+    '<div class="panel panel-default"><div class="panel-heading collapsed cdd-faq-heading" role="button" tabindex="0"' .
     ' data-toggle="collapse" data-target="#cdd-faq-collapse-0" aria-expanded="false">' .
-    '<h3 class="panel-title">Una pregunta</h3></button>' .
+    '<h3 class="panel-title">Una pregunta</h3></div>' .
     '<div id="cdd-faq-collapse-0" class="panel-collapse collapse" role="region">' .
     '<div class="panel-body"><p>La resposta.</p></div></div></div></div></section>';
 $fragment = PublicCddCmsLayout::render($cms, 'Títol de reserva', $courses, $faq);
@@ -61,7 +61,9 @@ $accordion = $dom->getElementById('accord');
 cddStructAssert($cdd instanceof DOMElement, 'CMS courses slot');
 cddStructAssert($accordion instanceof DOMElement, 'CMS FAQ slot');
 cddStructAssert($cdd->getElementsByTagName('article')->length === 2, 'courses inserted server-side in CMS');
-cddStructAssert($accordion->getElementsByTagName('button')->length === 1, 'Bootstrap FAQ inserted in CMS');
+cddStructAssert($accordion->getElementsByTagName('h3')->length === 1, 'original FAQ H3 heading inserted in CMS');
+cddStructAssert(str_contains($fragment, 'cdd-faq-heading'), 'Bootstrap accordion trigger retained');
+cddStructAssert(str_contains($fragment, 'data-toggle="collapse"'), 'Bootstrap collapse behavior');
 cddStructAssert($accordion->getElementsByTagName('details')->length === 0, 'no native details replacing original FAQ');
 cddStructAssert(!str_contains($fragment, 'catalog-courses-slot'), 'no extra course wrapper');
 cddStructAssert(!str_contains($fragment, 'catalog-faq-slot'), 'no extra FAQ wrapper');
