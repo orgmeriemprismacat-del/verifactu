@@ -9,12 +9,15 @@ require_once PrismaWebLayout::path('inc/CourseRegistrationPriceGuard.php');
 require_once PrismaWebLayout::path('inc/UC020bPendingSelectionGuard.php');
 require_once PrismaWebLayout::path('inc/Uc087EnrollmentDocumentInput.php');
 require_once PrismaWebLayout::path('inc/Uc087EnrollmentSchemaGuard.php');
+require_once PrismaWebLayout::path('inc/UC020bPendingCatalogPolicy.php');
 
 /**
  * UC-020b dedicated WEB pending enrollment writer (NEVER a checkout).
- * Only callable with an explicitly authorized documentary category/course
- * policy from trusted WEB server configuration; no category is enabled by
- * default. A canonical IDPAG is reserved; no fiscal/payment intent, SMTP, capacity claim or Moodle
+ * Only callable under the explicit DEV admission switch. The requestable
+ * categories 5–8 reuse the original WEB tariff scope (TOTS) by default; a
+ * narrower private catalog may override it, but every request must still
+ * pass the unique active price lookup. A canonical IDPAG is reserved;
+ * no fiscal/payment intent, SMTP, capacity claim or Moodle
  * entitlement is ever created. The resulting WEB row must be staged in SIF
  * separately before a per-case document may be requested or reviewed.
  */
@@ -52,12 +55,7 @@ final class UC020bPendingEnrollmentWriter
             || getenv('WEB_UC020B_PENDING_ENROLLMENT_DEV_ENABLED') !== '1') {
             throw new RuntimeException('UC020B_PENDING_NOT_ENABLED',503);
         }
-        $raw = getenv('WEB_UC020B_PENDING_CATALOG_JSON');
-        $config = is_string($raw) ? json_decode($raw,true,8) : null;
-        if (!is_array($config) || array_is_list($config)) {
-            throw new RuntimeException('UC020B_PENDING_CATALOG_NOT_CONFIGURED',503);
-        }
-        return new self($db,$config,static function():int {
+        return new self($db,UC020bPendingCatalogPolicy::fromEnvironment(),static function():int {
             require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
             return (new ConnexioBBDDSTMT())->reserveIdPag();
         });

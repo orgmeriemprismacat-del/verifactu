@@ -2371,6 +2371,7 @@
     "inc/SifRecipientPaymentIntentClient.php",
     "pagina_confirmar_facturacio_receptor.php",
     "ajax/requestSensitiveDiscountPendingEnrollment.php",
+    "inc/UC020bPendingCatalogPolicy.php",
     "inc/UC020bPendingEnrollmentWriter.php",
     "inc/UC020bPendingSchemaReadiness.php",
     "inc/UC020bPendingSelectionGuard.php",
