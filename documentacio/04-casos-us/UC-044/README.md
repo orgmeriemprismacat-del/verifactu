@@ -4,7 +4,7 @@
 
 ## Revalidació sobre el main del 02/11/2026
 
-La [revisió incremental al dossier 12, secció 11](12-auditoria-documental-i-matriu-2026-10-29.md) contrasta els components UC044 amb `main@dd9fb575890413e0dae155faa0a2c60c76aef890`: política, servei, store, planner/writer, API, proxy, JavaScript, dues migracions i runner MySQL conserven els blobs del tall 29/10. **No** és una reexecució de proves ni una revisió exhaustiva dels 158 commits nous.
+La [revisió incremental i manifest de 12 blobs al dossier 12, secció 11](12-auditoria-documental-i-matriu-2026-10-29.md) contrasta els components UC044 amb `main@dd9fb575890413e0dae155faa0a2c60c76aef890`: política, servei, store, planner/writer, API, proxy, JavaScript, dues migracions i runner MySQL conserven els blobs del tall 29/10. **No** és una reexecució de proves ni una revisió exhaustiva dels 158 commits nous.
 
 **Dependència transversal nova:** [DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01](../../../00-control/01-governanca/DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01.md) estableix `intranet-pre.prisma.cat/intranet-dev/` per DEV i `intranet-pre.prisma.cat/intranet-pre/` per PRE; el [contracte API 14](14-contracte-api-seguretat-2026-10-29.md) i la [matriu QA 15](15-matriu-proves-release-i-recovery-2026-10-29.md) incorporen els riscos de paths, sessions/cookies i destí PAY. Els casos **T23–T24** són **PENDENTS**, no PASS.
 
@@ -20,7 +20,7 @@ Aquest índex distingeix la implementació UC044 **ja integrada a `main` per #13
 | Casos d'ús, estats i ER | [13 — UML complementari](13-uml-complementari-main-2026-10-29.md) | Redactat en PR; reutilitza 01 |
 | Activitat, seqüència i classes | [01 — manteniment WEB](01-manteniment-mapping-web-2026-10-16.md) | Diagrames existents; referència històrica a #930 superada per merge #1329 |
 | Contractes de pantalla, proxy, endpoint, seguretat i errors | [14 — API i seguretat](14-contracte-api-seguretat-2026-10-29.md) | Redactat en PR; contrast estàtic amb codi |
-| Matriu T01–T24, evidències, instal·lació i GO/NO-GO | [15 — QA i release](15-matriu-proves-release-i-recovery-2026-10-29.md) | Redactat en PR; no executa proves d'host |
+| Matriu T01–T24, SQL de preflight read-only per BD SIF/WEB i GO/NO-GO | [15 — QA i release](15-matriu-proves-release-i-recovery-2026-10-29.md) | Consultes documentades **NO EXECUTADES**; verificació de hosting pendent |
 | Normativa, modalitat, declaració per versió i estat de comprovació | [16 — vinculació SIF global](16-vinculacio-sif-legal-versio-2026-10-29.md) | Redactat en PR; declaració signada no acreditada |
 | Operativa per rol, quarantena, recuperació i escalat d'incidències | [17 — guia d'operador i incidències](17-guia-operador-i-incidencies-2026-10-29.md) | Redactat en PR; ús real pendent de validació |
 | Evidències de fusió i regressions locals històriques | [11 — autorització i contrast](11-autoritzacio-fusio-main-2026-10-26.md) | Evidència local versionada, no PASS global |
