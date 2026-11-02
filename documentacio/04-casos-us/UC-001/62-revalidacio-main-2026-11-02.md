@@ -1,3 +1,5 @@
+> **RESULTAT COMPLEMENTARI DEL MATEIX 02/11/2026:** [63 · comprovació real de sintaxi i render de Mermaid](63-evidencia-render-mermaid-2026-11-02.md) documenta **9/9 parser PASS + 9/9 SVG render PASS** sobre les tres fonts `52`, `56`, `58`. Qualsevol línia posterior de la fotografia inicial d'aquest document que digui «render Mermaid NO EXECUTAT» es considera **superada** pel resultat posterior de 63, i no s'ha de llegir com a estat actual. El contrast semàntic amb BD real i l'E2E continuen pendents.
+
 # UC-001 · Revalidació del dossier sobre el nou main (02/11/2026)
 
 **Estat:** comprovació **documental per blobs GitHub**, preparada dins la [PR #1414](https://github.com/orgmeriemprismacat-del/verifactu/pull/1414); **NO MERGED**. Aquesta addenda és la referència de vigència més recent per al dossier 51–61. **No substitueix** les fitxes normatives, la validació funcional ni un nou inventari complet de tots els fitxers del repositori. **Sense desplegament, SQL, PHP, proves HTTP/AEAT ni proves en hosting.**
