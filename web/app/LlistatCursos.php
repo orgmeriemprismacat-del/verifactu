@@ -17,7 +17,8 @@ class LlistatCursos {
    * @return El LlistatCursos amb el llistat de cursos $llista
    */
    public function __construct($llista) {
-      $this->llista = $llista;
+      // No records is a valid catalogue result; always keep a countable list.
+      $this->llista = $llista ?? [];
       $this->nElements = count($this->llista);
 
    }
@@ -34,7 +35,7 @@ class LlistatCursos {
    * @return Si el curs té un curs i la posicio existeix a la llista de cursos, retorna el curs del llistat. Altrament, null.
    */
    public function obtenirCurs($posicio) {
-      if ($this->llista == null and count($this->llista)==0)
+      if ($this->nElements === 0)
          return null;
       else if ($posicio>=0 && $posicio < count($this->llista))
          return $this->llista[$posicio];
@@ -112,6 +113,8 @@ class LlistatCursos {
    * @return Ordena els cursos aleatoriament
    */
    public function ordenaAleatoriament($dispositiu) {
+      // A zero-result catalogue must never count an undefined copy.
+      $copiaLlista = [];
       /* Creo una llista a partir de la llista actual */
       for ( $i = 0; $i < $this->nElements; $i++ ) {
          $copiaLlista[$i] = $this->llista[$i];
@@ -139,6 +142,10 @@ class LlistatCursos {
    * @return Buscar els cursos per ordre de data de creació
    */
    public function ordenaMesVisitats($dispositiu) {
+      if ($this->nElements === 0) {
+         return [];
+      }
+      $llistatOrdre = [];
       $connexio = new ConnexioBBDDSTMT();
       $connexio->connectarBD();
       $cnsDI = "SELECT DATAI FROM curs WHERE CURS=? AND PUBLIC=1 AND GTAF IS NOT NULL AND GTAF!='' ORDER BY DATAI LIMIT 1";

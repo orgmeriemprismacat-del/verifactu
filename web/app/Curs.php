@@ -45,6 +45,14 @@ class Curs {
       require_once PrismaWebLayout::path('Text.php');
       $this->codi = new Text($codi);
       $this->dispositiu = $dispositiu;
+      $this->estat = 0; // A course without a usable edition remains inactive.
+      // Optional course classifications are lists, even when no rows exist.
+      $this->perfil = [];
+      $this->perfil_pendent = [];
+      $this->nivells = [];
+      $this->idNivells = [];
+      $this->tematiques = [];
+      $this->idTemes = [];
 	  $this->edicionsReconegudes = 0;
 
       /* Fem la connexió a la BD */
@@ -141,6 +149,8 @@ class Curs {
             $this->estat = 1;
          }
          else {
+            // No edition was selected: close its statement before replacing it.
+            $connexio->closeStmt();
             $cnsHoresLastEd="SELECT HORES
             FROM curs WHERE CURS LIKE ? AND PUBLIC=1
             AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
@@ -216,7 +226,7 @@ class Curs {
             $stmtPerfil->bind_result($idPerfil);
             $cntPerfils=0;
             require_once PrismaWebLayout::path('Perfil.php');
-            $idPerfils = null;
+            $idPerfils = [];
             while ($stmtPerfil->fetch()) {
                $idPerfils[] = $idPerfil;
                $this->perfil[$cntPerfils] = new Perfil($idPerfil);
@@ -246,6 +256,7 @@ class Curs {
             $connexio->closeStmt();
 
             $ids_nivells = explode('|',$idNivell);
+            $ordre_nivells = [];
             $this->idNivells = $ids_nivells;
             $cnt_nivells = 0;
 			   $consultaNivell = "SELECT ID_NIVELL, NOM_INFO, ORDRE FROM nivells WHERE ID=?";
@@ -270,6 +281,7 @@ class Curs {
             }
 
             $idTemes = explode('|',$idTema);
+            $ordre_temes = [];
             $this->idTemes = $idTemes;
             $cntTemes = 0;
             $consultaTema = "SELECT NOM, ORDRE FROM temes WHERE ID=?";
@@ -325,8 +337,9 @@ class Curs {
             }
          }
          else {
+            // All edition-price branches already closed their last statement.
+            // A course with no open edition must not close that statement twice.
             $this->estat=0;
-            $connexio->closeStmt();
          }
       }
       else {
@@ -465,12 +478,10 @@ class Curs {
    * @return Si el curs té un perfil i la posicio existeix a la llista de perfils, retorna el perfil del curs. Altrament, null.
    */
    public function obtenirPerfil($posicio) {
-      if ($this->perfil == null and count($this->perfil)==0)
+      // A course may have no active profiles; don't count a null collection.
+      if (!is_array($this->perfil) || $posicio < 0)
          return null;
-      else if ($posicio>=0 && $posicio < count($this->perfil))
-         return $this->perfil[$posicio];
-      else
-         return null;
+      return $this->perfil[$posicio] ?? null;
    }
 
    /*
@@ -479,12 +490,9 @@ class Curs {
    * @return Si el curs té un  pendent i la posicio existeix a la llista de perfils, retorna el perfil del curs. Altrament, null.
    */
    public function obtenirPerfilPendent($posicio) {
-      if ($this->perfil_pendent == null and count($this->perfil_pendent)==0)
+      if (!is_array($this->perfil_pendent) || $posicio < 0)
          return null;
-      else if ($posicio>=0 && $posicio < count($this->perfil_pendent))
-         return $this->perfil_pendent[$posicio];
-      else
-         return null;
+      return $this->perfil_pendent[$posicio] ?? null;
    }
 
    /*
@@ -511,12 +519,9 @@ class Curs {
    * @return Si el curs té un nivell i la posicio existeix a la llista de nivells, retorna el perfil del curs. Altrament, null.
    */
    public function obtenirNivell($posicio) {
-      if ($this->nivells == null and count($this->nivells)==0)
+      if (!is_array($this->nivells) || $posicio < 0)
          return null;
-      else if ($posicio>=0 && $posicio < count($this->nivells))
-         return $this->nivells[$posicio];
-      else
-         return null;
+      return $this->nivells[$posicio] ?? null;
    }
 
    /*
@@ -1685,12 +1690,9 @@ class Curs {
    * @return Mostra la informació d'un curs (cas 4 en una fila i bloc perfils professionals )
    */
    public function mostrarCursBlocPerfils() {
-      $linkImg="" . PrismaPayUrls::webBase() . "".$this->obtenirImgSmall()->obtenirLink();
-      $dscImg=$this->obtenirImgSmall()->obtenirAlt();
-		$versioImg = $this->obtenirImgSmall()->obtenirVersio();
-
-		$linkImg .= "?ver=".$versioImg;
-		$linkImgWebP .= "?ver=".$versioImg;
+      $imagePath = $this->obtenirImgSmall()->obtenirLink();
+      $dscImg = $this->obtenirImgSmall()->obtenirAlt();
+      $versioImg = (string) $this->obtenirImgSmall()->obtenirVersio();
 
       $codiMin=$this->obtenirCodi()->convertirMin();
       $idtastet="veure_tastet_".$codiMin;
@@ -1715,38 +1717,14 @@ class Curs {
 
       $etiquetes = $etiquetaNou.$etiquetaDes.$etiquetaSubv.$etiquetaCDD;
 
-      $linkImgOrig = substr($linkImg, 0, -4);
-      $linkImgWeb = $linkImgOrig.".webp";
-
-      $linkImg540JPG=$linkImgOrig."-345.jpg";
-      $linkImg345JPG=$linkImgOrig."-345.jpg";
-      $linkImg210JPG=$linkImgOrig."-210.jpg";
-      $linkImg260JPG=$linkImgOrig."-260.jpg";
-      $linkImg540Webp=$linkImgOrig."-345.webp";
-      $linkImg345Webp=$linkImgOrig."-345.webp";
-      $linkImg210Webp=$linkImgOrig."-210.webp";
-      $linkImg260Webp=$linkImgOrig."-260.webp";
+      // Only present variants are advertised by renderCoursePicture().
 
       if ($this->dispositiu=='ordinador')
          $onclick = " onclick=\"mostrarTaset('".$codiMin."',0)\"";
       else
          $onclick = "onclick=\"location.href='" . PrismaPayUrls::webBase() . "".$linkUrl."'\"";
 
-      $mostrar .= "<picture>
-      <source media='(max-width: 576px)' type='image/webp' data-srcset='".$linkImg540Webp."' srcset='".$linkImg540Webp."'>
-      <source media='(max-width: 576px)' type='image/jpeg' data-srcset='".$linkImg540JPG."' srcset='".$linkImg540JPG."'>
-      <source media='(max-width: 990px)' type='image/webp' data-srcset='".$linkImg345Webp."' srcset='".$linkImg345Webp."'>
-      <source media='(max-width: 990px)' type='image/jpeg' data-srcset='".$linkImg345JPG."' srcset='".$linkImg345JPG."'>
-      <source media='(max-width: 1199px)' type='image/webp' data-srcset='".$linkImg210Webp."' srcset='".$linkImg210Webp."'>
-      <source media='(max-width: 1199px)' type='image/jpeg' data-srcset='".$linkImg210JPG."' srcset='".$linkImg210JPG."'>
-      <source media='(min-width: 1200px)' type='image/webp' data-srcset='".$linkImg260Webp."' srcset='".$linkImg260Webp."'>
-      <source media='(min-width: 1200px)' type='image/jpeg' data-srcset='".$linkImg260JPG."' srcset='".$linkImg260JPG."'>
-
-      <source type='image/webp' data-srcset='".$linkImgWeb."' alt=\"".$dscImg."\">
-      <source type='image/jpeg' data-srcset='".$linkImg."' alt=\"".$dscImg."\">
-      <img data-src='".$linkImg."' alt=\"".$dscImg."\"
-         class='prisma-related-course-image w-100 lazyload' ".$onclick." />
-      </picture>";
+      $mostrar .= self::renderCoursePicture($imagePath, $dscImg, $versioImg, $onclick);
 
       if ($this->dispositiu=='ordinador') {
          $mostrar .= "<div class='prisma-course-middle position-absolute'>
@@ -1871,13 +1849,46 @@ class Curs {
    * @brief Mostra la informació d'un curs
    * @return Mostra la informació d'un curs
    */
-   private function __mostrarCurs($tagTitol) {
-      $linkImg="" . PrismaPayUrls::webBase() . "".$this->obtenirImgSmall()->obtenirLink();
-      $dscImg=$this->obtenirImgSmall()->obtenirAlt();
-		$versioImg = $this->obtenirImgSmall()->obtenirVersio();
+   /**
+    * WEB course picture: retain the actual original as <img src>.
+    * Only advertise resized sources that exist under WEB public/img.
+    */
+   private static function renderCoursePicture(string $imagePath, string $alt, string $version, string $onclick = ''): string {
+      $webOrigin = PrismaPayUrls::webBase();
+      $query = '?ver=' . rawurlencode($version);
+      $html = '<picture>';
+      if (basename(__DIR__) === 'app'
+          && preg_match('~^/img/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_.-]+\.(?:jpe?g|png)$~iD', $imagePath) === 1) {
+         $publicRoot = dirname(__DIR__) . '/public';
+         $base = substr($imagePath, 0, strrpos($imagePath, '.'));
+         foreach ([['(max-width: 576px)', '540'], ['(max-width: 990px)', '345'],
+                   ['(max-width: 1199px)', '210'], ['(min-width: 1200px)', '260']] as [$media, $size]) {
+            foreach (['webp' => 'image/webp', 'jpg' => 'image/jpeg'] as $ext => $mime) {
+               $candidate = $base . '-' . $size . '.' . $ext;
+               if (is_file($publicRoot . $candidate)) {
+                  $url = htmlspecialchars($webOrigin . $candidate . $query, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                  $html .= '<source media="' . $media . '" type="' . $mime . '" srcset="' . $url . '">';
+               }
+            }
+         }
+         $webp = $base . '.webp';
+         if (is_file($publicRoot . $webp)) {
+            $url = htmlspecialchars($webOrigin . $webp . $query, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $html .= '<source type="image/webp" srcset="' . $url . '">';
+         }
+      }
+      $original = htmlspecialchars($webOrigin . $imagePath . $query, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+      $altEscaped = htmlspecialchars($alt, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+      return $html . '<img src="' . $original . '" data-src="' . $original
+          . '" alt="' . $altEscaped . '" loading="lazy"'
+          . ' class="prisma-related-course-image w-100 lazyload"'
+          . $onclick . '></picture>';
+   }
 
-		$linkImg .= "?ver=".$versioImg;
-		$linkImgWebP .= "?ver=".$versioImg;
+   private function __mostrarCurs($tagTitol) {
+      $imagePath = $this->obtenirImgSmall()->obtenirLink();
+      $dscImg = $this->obtenirImgSmall()->obtenirAlt();
+      $versioImg = (string) $this->obtenirImgSmall()->obtenirVersio();
 
       $codiMin=$this->obtenirCodi()->convertirMin();
       $idtastet="veure_tastet_".$codiMin;
@@ -1904,38 +1915,14 @@ class Curs {
 
       $etiquetes = $etiquetaNou.$etiquetaTaller.$etiquetaDesc.$etiquetaSubv.$etiquetaCDD.$etiquetaMixt;
 
-      $linkImgOrig = substr($linkImg, 0, -4);
-      $linkImgWeb = $linkImgOrig.".webp";
-
-      $linkImg540JPG=$linkImgOrig."-345.jpg";
-      $linkImg345JPG=$linkImgOrig."-345.jpg";
-      $linkImg210JPG=$linkImgOrig."-210.jpg";
-      $linkImg260JPG=$linkImgOrig."-260.jpg";
-      $linkImg540Webp=$linkImgOrig."-345.webp";
-      $linkImg345Webp=$linkImgOrig."-345.webp";
-      $linkImg210Webp=$linkImgOrig."-210.webp";
-      $linkImg260Webp=$linkImgOrig."-260.webp";
+      // Source variants are checked against actual WEB public files.
 
       if ($this->dispositiu=='ordinador')
          $onclick = " onclick=\"mostrarTaset('".$codiMin."',0)\"";
       else
          $onclick = "onclick=\"location.href='" . PrismaPayUrls::webBase() . "".$linkUrl."'\"";
 
-      $mostrar .= "<picture>
-      <source media='(max-width: 576px)' type='image/webp' data-srcset='".$linkImg540Webp."' srcset='".$linkImg540Webp."'>
-      <source media='(max-width: 576px)' type='image/jpeg' data-srcset='".$linkImg540JPG."' srcset='".$linkImg540JPG."'>
-      <source media='(max-width: 990px)' type='image/webp' data-srcset='".$linkImg345Webp."' srcset='".$linkImg345Webp."'>
-      <source media='(max-width: 990px)' type='image/jpeg' data-srcset='".$linkImg345JPG."' srcset='".$linkImg345JPG."'>
-      <source media='(max-width: 1199px)' type='image/webp' data-srcset='".$linkImg210Webp."' srcset='".$linkImg210Webp."'>
-      <source media='(max-width: 1199px)' type='image/jpeg' data-srcset='".$linkImg210JPG."' srcset='".$linkImg210JPG."'>
-      <source media='(min-width: 1200px)' type='image/webp' data-srcset='".$linkImg260Webp."' srcset='".$linkImg260Webp."'>
-      <source media='(min-width: 1200px)' type='image/jpeg' data-srcset='".$linkImg260JPG."' srcset='".$linkImg260JPG."'>
-
-      <source type='image/webp' data-srcset='".$linkImgWeb."' alt=\"".$dscImg."\">
-      <source type='image/jpeg' data-srcset='".$linkImg."' alt=\"".$dscImg."\">
-      <img data-src='".$linkImg."' alt=\"".$dscImg."\"
-         class='prisma-related-course-image w-100 lazyload' ".$onclick." />
-      </picture>";
+      $mostrar .= self::renderCoursePicture($imagePath, $dscImg, $versioImg, $onclick);
 
       if ($this->dispositiu=='ordinador') {
          $mostrar .= "<div class='prisma-course-middle position-absolute'>
@@ -2427,6 +2414,7 @@ class Curs {
       // $stmtEd->bind_param("sdd", $codiCurs, $diesObets, $limitEd);
       $stmtEd->execute();
       $stmtEd->bind_result($mesDesc, $dataResol);
+      $edicions = [];
       $cntEd = 0;
       while ( $stmtEd->fetch() && $cntEd < $limitEd ){
          $edicions[$cntEd] = $mesDesc;
@@ -2472,7 +2460,7 @@ class Curs {
                $cntVectDesc=0;
                $exDecVect=false;
                //Miro si existeix el descompte a la taula descomptes
-               while ($cntVectDesc<=count($descomptes) && !$exDecVect) {
+               while ($cntVectDesc<count($descomptes) && !$exDecVect) {
                   if ($descomptes[$cntVectDesc][2]==$percentatge and $descomptes[$cntVectDesc][3]==$preu)
                      $exDecVect=true;
                   else
@@ -2538,6 +2526,7 @@ class Curs {
    * @return Si el curs té algun perfil actiu, mostra la etiqueta del perfil
    */
    protected function etiquetaCursAmbPerfil() {
+      $mostrar = '';
       $cntPerf=0;
       while ($this->obtenirPerfil($cntPerf)!=null) {
          $perfilEd = $this->obtenirPerfil($cntPerf);
@@ -2565,6 +2554,7 @@ class Curs {
    * @return Si el curs té algun perfil pendent, mostra la etiqueta del perfil
    */
    protected function etiquetaCursAmbPerfilPendent() {
+      $mostrar = '';
       $cntPerf=0;
       while ($this->obtenirPerfilPendent($cntPerf)!=null) {
          $perfilEd = $this->obtenirPerfilPendent($cntPerf);

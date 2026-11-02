@@ -20,7 +20,7 @@ class EdicioPack {
    private $url; /**< Url La url de la info del curs de l'edició */
    private $codiCurs; /**< String El codi del curs de l'edició */
    private $hores; /**< Numero Les hores del curs de l'edició */
-   private $perfils; /**< Array Els perfils que estan associats a l'edició */
+   private $perfils = []; /**< Array Els perfils associats; [] quan no hi ha acreditació */
    private $estat; /**< Array L'estat de l'edició del curs */
 
    /*********************************** FUNCIONS CONSTRUCTORS ***********************************/
@@ -244,10 +244,8 @@ class EdicioPack {
       * @return Si el curs té un llista de perfils, retorna la llista de perfil de la edicio. Altrament, null.
    */
    public function obtenirPerfils() {
-      if ($this->perfils==null and count($this->perfils)==0)
-         return null;
-      else
-         return $this->perfils;
+      // An edition without confirmed accreditation has zero profiles, not null.
+      return $this->perfils;
    }
 
    /*
@@ -256,12 +254,11 @@ class EdicioPack {
       * @return Si el curs té un perfil i la posicio existeix a la llista de perfils, retorna el perfil del curs. Altrament, null.
    */
    public function obtenirPerfil($posicio) {
-      if ($this->obtenirPerfils() == null and count($this->obtenirPerfils())==0)
+      if (!is_int($posicio) && (!is_string($posicio) || !ctype_digit($posicio))) {
          return null;
-      else if ($posicio>=0 && $posicio < count($this->obtenirPerfils()))
-         return $this->perfils[$posicio];
-      else
-         return null;
+      }
+      $index = (int) $posicio;
+      return $this->perfils[$index] ?? null;
    }
 
    /**

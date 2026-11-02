@@ -12,6 +12,8 @@ class ConnexioBBDDSTMT {
    public $numRows;
    public $port;
    private $transactionActive = false;
+   // closeStmt() is idempotent until the next prepare(). Never mask other mysqli errors.
+   private bool $statementClosed = false;
    public $password; /**< string Contrasenyaa de l'usuari */
 
    public $connexio; /**< string La connexio a la base de dades. Ex: $connexio = mysqli_connect('localhost',$usuari,$pw,$bbdd);  */
@@ -65,6 +67,7 @@ class ConnexioBBDDSTMT {
    function prepare($sentenciaSQL)
    {
       $this->sentencia =$this->connexio->prepare($sentenciaSQL);
+      $this->statementClosed = false;
       return $this->sentencia;
    }
 
@@ -271,7 +274,12 @@ class ConnexioBBDDSTMT {
    */
    function closeStmt()
    {
+      if ($this->statementClosed) {
+         return;
+      }
+      // On failure retain the original exception, never report a false close.
       $this->sentencia->close();
+      $this->statementClosed = true;
    }
 
    /*

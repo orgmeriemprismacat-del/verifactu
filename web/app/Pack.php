@@ -31,6 +31,7 @@ class Pack {
    protected $imgPerfil; /**< Imatge La imatge rectangular del curs. Si no n'hi ha, valdrà null */
    protected $perfil; /**< Perfil El perfil del curs de les pròximes edicions */
    protected $perfil_pendent; /**< Perfil El perfil del curs de les pròximes edicions */
+   protected array $perfilPendentIds = []; /**< IDs explicitly pending, never auto-accredited */
    protected $cursos; /**< Perfil El perfil del curs de les pròximes edicions */
    protected $edicionsReconegudes; /**< Numero Les edicions del curs disponibles amb reconeixement */
 
@@ -40,8 +41,10 @@ class Pack {
    * @param $url URL que correspon a la informació del pack
    * @return Crees un Pack
    */
-   public function __construct($idPack, $dispositiu, $modeLlistat = false) {
+   public function __construct($idPack, $dispositiu, $modeLlistat = false, array $pendingProfileIds = []) {
 
+      // The lightweight listing gets classified pending IDs from the bulk reader.
+      $this->perfilPendentIds = array_values(array_unique(array_map('intval', $pendingProfileIds)));
       $this->idPack = new Text($idPack);
       $this->dispositiu = $dispositiu;
       $this->estat=1;
@@ -192,6 +195,11 @@ class Pack {
 
                         $this->cursos[$i][0] = $this->edicions[$i]->obtenirCurs()->obtenirPerfils();
                         $this->cursos[$i][1] = $this->edicions[$i]->obtenirCurs()->obtenirPerfilsPendents();
+                        // Full pack pages also retain explicit pending child profiles.
+                        foreach ($this->cursos[$i][1] ?? [] as $pendentPerfil) {
+                           $this->perfilPendentIds[] = (int) $pendentPerfil->obtenirIdPerfil();
+                        }
+                        $this->perfilPendentIds = array_values(array_unique($this->perfilPendentIds));
 
                         /* Recullo les ids de ls infos per consultar els docents */
                         if ( $textConsId != "" ) $textConsId .= " OR ";
@@ -1074,77 +1082,74 @@ class Pack {
    * @return Si el curs té algun perfil actiu, mostra la etiqueta del perfil
    */
    protected function etiquetaCursAmbPerfil() {
-     //Separem els diferents perfils que hi pot haver
-     require_once PrismaWebLayout::path('Perfil.php');
-     if ( $this->perfils != null ) {
-       $perfils = explode('|', $this->perfils);
-       for ( $cntPerf = 0; $cntPerf < count($perfils); $cntPerf++) {
-         $vectPerfil = explode('_', $perfils[$cntPerf]);
-         $numHoresRecPerfil = $vectPerfil[0];
-         $idPerfil = $vectPerfil[1];
-
-         $perfilEd = new Perfil($idPerfil);
-
-         $shortnamePerfil = $perfilEd->obtenirNomCurt()->obtenirText();
-
-         require_once PrismaWebLayout::path('Text.php');
-         $textClassPerfil = new Text($shortnamePerfil);
-         $textClassPerfil->obtenirNomCurt();
-         $classPerfil = $textClassPerfil->obtenirText();
-
-         $p = "";
-         if ( count($perfils) > 1 ) {
-           $p = "font-size: 0.85rem";
-           if ( $cntPerf < count($perfils) - 1 ) $classPerfil .= " mr-1";
-         }
-
-         $mostrar .= "<div role='button' title=\"Mostra totes les edicions dels
-         cursos que acrediten el perfil «".$perfilEd->obtenirNomLlarg()->obtenirText()."»\"  style='".$p."'
-         class='perfil-curs text-center ".$classPerfil." border-radius-2 d-flex align-items-center justify-content-between p-0 ml-0 mb-2'
-         onclick=\"location.href='" . PrismaPayUrls::webBase() . "/perfils-professionals'\">";
-         $mostrar .= "<span class='px-2'>".$numHoresRecPerfil." h ".$perfilEd->obtenirNomCurt()->obtenirText()."</span></div>";
-       }
-     }
-     return $mostrar;
+      return $this->renderPerfilPackBadges(false);
    }
 
    /**
-   * @brief Mostra la etiqueta del curs amb els perfils del curs
-   * @return Si el curs té algun perfil actiu, mostra la etiqueta del perfil
-   */
+    * Alternate compact badge container used by the pack detail/template.
+    * Pending is an explicit status, not an approved current-year accreditation.
+    */
    protected function etiquetaCursAmbPerfil2() {
-     //Separem els diferents perfils que hi pot haver
-     if ( $this->perfils != null ) {
-       $perfils = explode('|', $this->perfils);
-       for ( $cntPerf = 0; $cntPerf < count($perfils); $cntPerf++) {
-         $vectPerfil = explode('_', $perfils[$cntPerf]);
-         $numHoresRecPerfil = $vectPerfil[0];
-         $idPerfil = $vectPerfil[1];
+      return $this->renderPerfilPackBadges(true);
+   }
 
-         $perfilEd = new Perfil($idPerfil);
+   private function renderPerfilPackBadges(bool $compact): string {
+      require_once PrismaWebLayout::path('Perfil.php');
+      require_once PrismaWebLayout::path('Text.php');
+      $mostrar = '';
+      $metadata = [];
+      // Commercial metadata: hours_profileId. It alone does NOT prove approval.
+      if (is_string($this->perfils) && trim($this->perfils) !== '') {
+         foreach (explode('|', $this->perfils) as $token) {
+            if (preg_match('/^([0-9]+)_([1-9][0-9]*)$/D', trim($token), $parts) === 1) {
+               $metadata[(int) $parts[2]] = $parts[1];
+            }
+         }
+      }
 
-         $shortnamePerfil = $perfilEd->obtenirNomCurt()->obtenirText();
-
-         require_once PrismaWebLayout::path('Text.php');
-         $textClassPerfil = new Text($shortnamePerfil);
-         $textClassPerfil->obtenirNomCurt();
-         $classPerfil = $textClassPerfil->obtenirText();
-
-         $mostrar .= "<div role='button' title=\"Mostra totes les edicions dels
-         cursos que acrediten el perfil «".$perfilEd->obtenirNomLlarg()->obtenirText()."»\"
-         class='perfil-curs text-center ".$classPerfil." border-radius-2 d-flex align-items-center justify-content-between p-0 ml-0 mt-0'
-         onclick=\"location.href='" . PrismaPayUrls::webBase() . "/perfils-professionals'\">";
-         $mostrar .= "<span class='px-2'>".$numHoresRecPerfil." h ".$perfilEd->obtenirNomCurt()->obtenirText()."</span></div>";
-       }
-     }
-     return $mostrar;
+      $pending = array_fill_keys($this->perfilPendentIds, true);
+      $allIds = array_unique(array_merge(array_keys($metadata), $this->perfilPendentIds));
+      foreach ($allIds as $id) {
+         if ((int) $id <= 0) continue;
+         try {
+            $perfilEd = new Perfil((int) $id);
+            $shortname = $perfilEd->obtenirNomCurt()->obtenirText();
+            $longname = $perfilEd->obtenirNomLlarg()->obtenirText();
+         } catch (Exception $error) {
+            // A dictionary row missing from WEB-DEV is a migration REVIEW.
+            // Do not fabricate or display an unverified professional profile.
+            error_log('WEB_PACK_PROFILE_DICTIONARY_REVIEW');
+            continue;
+         }
+         $textClass = new Text($shortname);
+         $textClass->obtenirNomCurt();
+         $classPerfil = $textClass->obtenirText();
+         $isPending = isset($pending[(int) $id]);
+         $hours = $metadata[(int) $id] ?? '';
+         $label = ($hours !== '' ? $hours . ' h ' : '') . $shortname .
+            ($isPending ? ' · Pendent' : '');
+         $title = ($isPending
+            ? 'Perfil pendent d’acreditació: '
+            : 'Formació vinculada al perfil professional: ') . $longname;
+         $badgeClass = 'perfil-curs text-center ' . $classPerfil .
+            ' border-radius-2 d-flex align-items-center justify-content-between p-0 ml-0 ' .
+            ($compact ? 'mt-0' : 'mb-2');
+         $mostrar .= '<div role="button" title="' .
+            htmlspecialchars($title, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') .
+            '" class="' . htmlspecialchars($badgeClass, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') .
+            '" onclick="location.href=\'' . PrismaPayUrls::webBase() . '/perfils-professionals\'">' .
+            '<span class="px-2">' .
+            htmlspecialchars($label, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') .
+            '</span></div>';
+      }
+      return $mostrar;
    }
 
    /**
-   * @brief Mostra la etiqueta en format etiqueta NOU
-   * @return Si el curs te CDD, mostra la etiqueta de «CDD» en format  etiqueta NOU
-   */
-   protected function __etiquetaCDD2() {
+    * @brief Mostra la etiqueta en format etiqueta NOU
+    * @return Si el curs te CDD, mostra la etiqueta de «CDD» en format etiqueta NOU
+    */
+ protected function __etiquetaCDD2() {
       $etiqueta = '';
       if ( $this->cdd != null || $this->cdd != '' ) {
          $objTxt = new Text("CDD");

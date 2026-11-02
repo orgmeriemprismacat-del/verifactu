@@ -1,6 +1,9 @@
 <?php
 
 $edicions=''; $hores=''; $temes=''; $nivells=''; $altres='';
+// Empty selections and empty SQL results are valid; never count null in PHP 8.
+$temesFiltres = []; $nivellsFiltres = []; $altresFiltres = [];
+$llistatCursos = []; $llistatCursosPacks = [];
 
 $i=0; $qualsevolEdicio=false;
 while ($i<count($filtres[0]) && !$qualsevolEdicio) {
@@ -45,7 +48,7 @@ for($i=0; $i<count($filtres[5]); $i++) {
 	$n=explode('|',$filtres[5][$i]);
 	$altresFiltres[$i]=$n[0];
 }
-if ( $altresFiltres[0] == 0 )
+if ( ($altresFiltres[0] ?? 0) == 0 )
 	$inclouCursosEstiu = 0;
 else
 	$inclouCursosEstiu = 1;

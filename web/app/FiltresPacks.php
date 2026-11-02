@@ -8,6 +8,8 @@ require_once __DIR__ . '/PrismaWebLayout.php';
 class Filtres {
 
    private $perfils; /**< Array Perfils disponibles dels cursos */
+   private array $perfilsPendents = []; /**< IDs pendents explícits dels components de packs */
+   private array $perfilsConfirmats = [];
    private $temes; /**< Array Temàtiques disponibles dels cursos */
    private $nivells; /**< Array Nivells disponibles dels cursos */
    private $edicions; /**< Array Edicions disponibles dels cursos */
@@ -20,6 +22,7 @@ class Filtres {
    */
    public function __construct() {
       $this->perfils=[];
+      $this->perfilsPendents=[];
       $this->temes=[];
       $this->nivells=[];
       $this->edicions=[];
@@ -131,32 +134,19 @@ class Filtres {
       $stmt->bind_param("s", $cursEscolar);
       $stmt->execute();
       $stmt->store_result();
+      // Keep current-year confirmations. The previous year alone cannot
+      // prove a current accreditation or an explicit pending status.
       $cntProv = 0;
-      if ($stmt->num_rows() > 0) {
-         $stmt->bind_result($idPerfil);
-         while ($stmt->fetch()) {
-            $perfilsProvisionals[$cntProv] = $idPerfil;
-            $cntProv++;
-         }
-      }
-      else {
-         $connexio->closeStmt();
-         // si no n'hi ha cap, consulto els perfils que tenim disponibles el curs escolar anterior.
-         $cursEscolar = $any_anterior."/".date("Y");
-         $cntProv = 0;
-         $stmt = $connexio->prepare($cnsPerfils);
-         $stmt->bind_param("s", $cursEscolar);
-         $stmt->execute();
-         $stmt->bind_result($idPerfil);
-         while ($stmt->fetch()) {
-            $perfilsProvisionals[$cntProv] = $idPerfil;
-            $cntProv++;
-         }
+      $stmt->bind_result($idPerfil);
+      while ($stmt->fetch()) {
+         $perfilsProvisionals[$cntProv] = $idPerfil;
+         $cntProv++;
       }
       $connexio->closeStmt();
-
       $cnt = 0;
       // reviso si existeix algun curs amb aquest perfil
+      // No eligible edition must not produce invalid SQL: AND ().
+      $editionsPredicate = $filtreEdicionsPerfils !== '' ? $filtreEdicionsPerfils : '1=0';
       $cnsRevisarPerfil = "SELECT DISTINCT p.codi FROM perfils p
       WHERE p.curs_escolar = ? AND p.id_perfil = ? AND EXISTS (
          SELECT 1 FROM informacio i
@@ -166,7 +156,7 @@ class Filtres {
            AND f.DATAI <= NOW() AND (f.DATAF IS NULL OR NOW() <= f.DATAF)
            AND i.ESTAT = 1 AND c.PUBLIC = 1
            AND c.ESTAT NOT IN ('0', 'T') AND i.TIPUS_CURS NOT IN ('T', 'C')
-           AND (".$filtreEdicionsPerfils.")
+           AND (".$editionsPredicate.")
       )";
 
       $stmt = $connexio->prepare($cnsRevisarPerfil);
@@ -184,6 +174,55 @@ class Filtres {
          }
       }
       $connexio->closeStmt();
+      $this->perfilsConfirmats = array_fill_keys(array_map('intval', $this->perfils), true);
+
+      // A profile explicitly pending on a published pack component remains
+      // discoverable even if current-year accreditation has not yet arrived.
+      require_once PrismaWebLayout::path('inc/WebPendingProfiles.php');
+      $stmtPending = $connexio->prepare("
+         SELECT pk.ID_PACK, pk.ID_CURS,
+                i.ID_PERFILS_PENDENT, cert.ID_PERFIL
+         FROM packs AS pk
+         INNER JOIN info_pack AS ip ON ip.ID_PACK = pk.ID_PACK
+         INNER JOIN curs AS c ON c.ID_CURS = pk.ID_CURS
+         INNER JOIN informacio AS i ON i.CODI_CURS = c.CURS
+         LEFT JOIN perfils AS cert
+           ON cert.CODI = c.CURS AND cert.HORES = c.HORES
+          AND cert.CURS_ESCOLAR = c.CURS_ESCOLAR
+          AND cert.CODI_GTAF = c.GTAF
+         WHERE ip.ESTAT = 1 AND pk.PUBLIC = 1 AND c.PUBLIC = 1
+           AND c.ESTAT NOT IN ('0', 'T') AND i.ESTAT = 1
+           AND i.ID_PERFILS_PENDENT IS NOT NULL
+           AND i.ID_PERFILS_PENDENT <> ''
+      ");
+      if (!$stmtPending) {
+         throw new RuntimeException('WEB_PACK_PROFILE_FILTER_PENDING_QUERY_NOT_PREPARED');
+      }
+      $stmtPending->execute();
+      $stmtPending->bind_result($pendingPack, $pendingComponent, $pendingIdsRaw, $confirmedId);
+      $pendingRows = [];
+      while ($stmtPending->fetch()) {
+         $pendingRows[] = [
+            'pack' => (string) $pendingPack,
+            'component' => (string) $pendingComponent,
+            'pending' => $pendingIdsRaw !== null ? (string) $pendingIdsRaw : null,
+            'confirmed' => $confirmedId !== null ? (int) $confirmedId : null,
+         ];
+      }
+      $connexio->closeStmt();
+
+      // Match the actual pack catalogue's pending classification, even when
+      // other profiles are already confirmed in the current school year.
+      $knownIds = array_fill_keys(array_map('intval', $this->perfils), true);
+      foreach (WebPendingProfiles::groupPendingByPack($pendingRows) as $ids) {
+         foreach ($ids as $pendingId) {
+            $this->perfilsPendents[$pendingId] = true;
+            if (!isset($knownIds[$pendingId])) {
+               $this->perfils[] = $pendingId;
+               $knownIds[$pendingId] = true;
+            }
+         }
+      }
       $connexio->desconectarBD();
    }
 
@@ -530,6 +569,7 @@ class Filtres {
    * @return Mostra els filtres de perfils
    */
    private function __mostrarFiltresPerfils() {
+      $mostrar = '';
       $connexio = new ConnexioBBDDSTMT();
    	$connexio->connectarBD();
       for ($i=0; $i<count($this->perfils); $i++) {
@@ -540,8 +580,12 @@ class Filtres {
          $stmt->bind_param("d", $idPerfilActual);
          $stmt->execute();
          $stmt->bind_result($nomPerfilLlarg, $nomPerfilCurt);
-         $stmt->fetch();
+         $profileFound = $stmt->fetch();
          $connexio->closeStmt();
+         if (!$profileFound) {
+            // The profile dictionary is incomplete; don't show a made-up label.
+            continue;
+         }
 
          $textPerfilCurt = new Text($nomPerfilCurt);
          $textPerfilCurt->obtenirNomCurt();
@@ -550,6 +594,8 @@ class Filtres {
          $textPerfil = new Text($nomPerfilLlarg);
          $nomPerfil = $textPerfil->obtenirTextHTML();
 
+         // La llista de filtres mostra només el nom; l'estat pendent
+         // determina la inclusió del pack, però no modifica l'etiqueta.
          $mostrar .= "<label>
          <input type='checkbox' class='perfils' id='perfil_".$perfilNCurt."' value='".$idPerfilActual."|".$perfilNCurt."'>
          <span class='checkmark border'></span>
