@@ -212,12 +212,27 @@ final class PublicProfilesOriginalLayout
         }
     }
 
+    /**
+     * Reuse the reviewed CMS sanitizer that preserves original editorial
+     * links, safe spacing, images and CSS classes. A legacy branch checkout
+     * can still render through the narrower generic sanitizer.
+     */
+    private static function sanitizeCms(string $content): string
+    {
+        $path = PrismaWebLayout::path('inc/PublicCddCmsLayout.php');
+        if (is_file($path)) {
+            require_once $path;
+            return PublicCddCmsLayout::sanitize($content);
+        }
+        return PublicGenericContentPage::sanitize($content);
+    }
+
     public static function compose(array $cms, array $rows, array $faq, array $past, array $images): string
     {
         if (!isset($cms['content']) || !is_string($cms['content'])) {
             throw new RuntimeException('WEB_PROFILES_CMS_INVALID');
         }
-        $html = PublicGenericContentPage::sanitize($cms['content']);
+        $html = self::sanitizeCms($cms['content']);
         $profiles = self::renderProfiles($rows, $images);
         $faqs = self::renderFaq($faq);
         $history = self::renderHistory($past);
@@ -237,10 +252,12 @@ final class PublicProfilesOriginalLayout
             foreach ($slots as $id => $fragment) {
                 $target = $xpath->query('//*[@id="' . $id . '"]')->item(0);
                 if (!$target instanceof DOMElement) {
-                    // CMS migrations may omit an old placeholder. Keep the data visible.
-                    $target = $dom->createElement('section');
-                    $target->setAttribute('id', $id);
-                    $root->appendChild($target);
+                    // The CMS owns the layout. Never append artificial sections:
+                    // the result would not resemble the original page.
+                    if ($id === 'perfils') {
+                        throw new RuntimeException('WEB_PROFILES_CMS_COURSE_SLOT_MISSING');
+                    }
+                    continue;
                 }
                 while ($target->firstChild) $target->removeChild($target->firstChild);
                 if ($fragment === '') continue;
@@ -261,7 +278,9 @@ final class PublicProfilesOriginalLayout
                 '<title>' . self::esc(trim((string) (($cms['title'] ?? '') ?: ($cms['name'] ?? 'Perfils professionals')))) . ' · PrisMa</title>' .
                 '<link rel="stylesheet" href="/css1619773569/estructura.min.css">' .
                 '<link rel="stylesheet" href="/css1619773569/pagina.min.css">' .
-                '<link rel="stylesheet" href="/css1619773569/perfils.min.css">' .
+                '<link rel="stylesheet" href="/css1619773569/perfils.min.css?ver=7.1">' .
+                '<script defer src="/js1619773569/prisma-resum.js?ver=2"></script>' .
+                '<script defer src="/js1619773569/prisma-perfils.js?ver=1"></script>' .
                 '</head><body class="index"><header><nav>PrisMa</nav></header>' .
                 '<main id="contingut_perfils" class="prisma-container">' . $content . '</main>' .
                 '<footer class="prisma-footer"><a href="/avis-legal">Avís legal</a></footer></body></html>';
@@ -271,12 +290,11 @@ final class PublicProfilesOriginalLayout
         }
     }
 
-    public static function renderProfiles(array $rows, array $images = []): string
+    /** Match original/web/CursActual.php::mostrarCursPerfil() card DOM. */
+    public static function renderProfiles(array $rows, array $cards = []): string
     {
-        $html = '<div class="container py-3 mb-4 cursos-perfil">';
-        $previousYear = null;
-        $previousId = null;
-        $seen = [];
+        $grouped = [];
+        $courseProfiles = [];
         foreach ($rows as $row) {
             if (!is_array($row) || !in_array(count($row), [6, 7], true)) {
                 throw new RuntimeException('WEB_PROFILES_ROW_INVALID');
@@ -290,46 +308,153 @@ final class PublicProfilesOriginalLayout
                 || !in_array($status, ['ACREDITAT','PENDENT'], true)) {
                 throw new RuntimeException('WEB_PROFILES_ROW_INVALID');
             }
-            $key = $year . ':' . $id . ':' . $url . ':' . $status;
-            if (isset($seen[$key])) continue;
-            $seen[$key] = true;
-            if ($year !== $previousYear) {
-                if ($previousId !== null) $html .= '</section>';
-                if ($previousYear !== null) $html .= '</section>';
-                $html .= '<section><h2>Cursos de l’any escolar ' . self::esc($year) .
-                    ' que compten per acreditar perfil</h2>';
-                $previousYear = $year;
-                $previousId = null;
+            // The same course may have approved and pending editions in a year.
+            // Show one card, not two misleading duplicates.
+            $key = $year . '|' . $id . '|' . $url;
+            if (!isset($grouped[$key])) {
+                $grouped[$key] = [
+                    'year' => $year, 'id' => $id, 'name' => $name,
+                    'required' => $requiredHours, 'title' => $title, 'url' => $url,
+                    'approved' => false, 'pending' => false,
+                ];
             }
-            if ($previousId !== $id) {
-                if ($previousId !== null) $html .= '</section>';
-                $html .= '<section><h3 class="titol-perfil font-weight-normal mt-2">' .
-                    '<i class="fas fa-square titol" aria-hidden="true"></i> <strong>' .
-                    self::esc($name) . '</strong> (cal acreditar ' . $requiredHours .
-                    ' hores de formació permanent' . ($id === 7 ? ' i experiència' : '') . ')</h3>';
-                $previousId = $id;
-            }
-            $image = $images[$url] ?? null;
-            $html .= '<article class="curs-perfil-container d-flex flex-column flex-md-row border-radius-2 mb-4">' .
-                '<div class="col-12 col-md-8 curs-perfil pt-2 pr-2 pb-1 pl-3">' .
-                '<a class="color-text" href="' . self::esc($url) . '"><h4 class="font-weight-bold my-0">' .
-                self::esc($title) . '</h4></a><div class="event-schedule d-flex flex-wrap mb-2">' .
-                '<span class="element mr-3"><i class="far fa-clock" aria-hidden="true"></i> ' .
-                'Requisit del perfil: ' . $requiredHours . ' h</span><span class="element mr-3">' .
-                ($status === 'PENDENT' ? '<strong>Pendent d’acreditació</strong>' :
-                    'Acreditat per al curs escolar ' . self::esc($year)) . '</span></div>' .
-                '<p><a href="' . self::esc($url) . '">Més informació del curs</a></p></div>';
-            if (is_array($image) && isset($image[0], $image[1])) {
-                $html .= '<div class="col-12 col-md-4 prisma-perfil-overlay position-relative p-0">' .
-                    '<a href="' . self::esc($url) . '"><img class="h-100 w-100" loading="lazy" ' .
-                    'src="' . self::esc($image[0]) . '" alt="' . self::esc($image[1]) . '"></a></div>';
-            }
-            $html .= '</article>';
+            $grouped[$key][$status === 'PENDENT' ? 'pending' : 'approved'] = true;
+            $courseProfiles[$year . '|' . $url][$id][$status] = true;
         }
-        if ($previousId !== null) $html .= '</section>';
-        if ($previousYear !== null) $html .= '</section>';
-        if ($previousYear === null) $html .= '<p>Encara no hi ha cursos amb perfil acreditat publicats per a aquest any.</p>';
+        $grouped = array_values($grouped);
+        usort($grouped, static function (array $a, array $b): int {
+            return strcmp($b['year'], $a['year'])
+                ?: ($b['id'] <=> $a['id'])
+                ?: strcmp($a['title'], $b['title']);
+        });
+        $shortNames = $cards['__profile_short_names'] ?? [];
+        $html = '<div class="container py-3 mb-4">';
+        $lastYear = null;
+        $lastProfile = null;
+        foreach ($grouped as $row) {
+            $year = $row['year'];
+            $id = $row['id'];
+            $url = $row['url'];
+            $title = $row['title'];
+            if ($year !== $lastYear) {
+                if ($lastYear !== null) $html .= '</section>';
+                $html .= '<section class="perfil-curs-escolar"><h2>Cursos de l’any escolar ' .
+                    self::esc($year) . ' que compten per acreditar perfil</h2>';
+                $lastYear = $year;
+                $lastProfile = null;
+            }
+            if ($id !== $lastProfile) {
+                $short = (string) ($shortNames[$id] ?? $row['name']);
+                $cssName = self::profileClass($short);
+                $html .= '<h3 class="titol-perfil font-weight-normal mt-2">' .
+                    '<div class="cnt-icona-titol"><i class="fas fa-square titol float-left" aria-hidden="true"></i></div>' .
+                    '<strong' . ($cssName !== '' ? ' class="' . self::esc($cssName) . '"' : '') .
+                    '>' . self::esc($row['name']) . '</strong> (cal acreditar ' .
+                    $row['required'] . ' hores de formació permanent' .
+                    ($id === 7 ? ' i experiència' : '') . ')</h3>';
+                $lastProfile = $id;
+            }
+
+            $card = $cards[$year . '|' . $url] ?? [];
+            // Historical fixture support: optional image map from the first candidate.
+            if (isset($cards[$url]) && is_array($cards[$url]) &&
+                isset($cards[$url][0], $cards[$url][1]) && !isset($card['image'])) {
+                $card['image'] = $cards[$url][0];
+                $card['alt'] = $cards[$url][1];
+            }
+            $code = (string) ($card['code'] ?? '');
+            $validCode = preg_match('/^[A-Za-z0-9_-]{1,32}$/D', $code) === 1;
+            $img = self::imagePath((string) ($card['image'] ?? ''));
+            $alt = (string) ($card['alt'] ?? '');
+            $hours = $card['hours'] ?? null;
+            $hours = is_numeric($hours) && (int) $hours > 0 && (int) $hours < 1000
+                ? (int) $hours : null;
+            $levels = $card['levels'] ?? [];
+            if (!is_array($levels)) $levels = [];
+            $approval = $row['approved'] && $row['pending']
+                ? 'Acreditat i pendent segons l’edició'
+                : ($row['pending'] ? 'Pendent d’acreditació' : '');
+            $detailUrl = '/perfils-professionals/' . basename($url);
+            $allNames = [];
+            foreach ($courseProfiles[$year . '|' . $url] ?? [] as $profileId => $statuses) {
+                $short = (string) ($shortNames[$profileId] ?? '');
+                if ($short === '') {
+                    foreach ($grouped as $candidate) {
+                        if ($candidate['year'] === $year && $candidate['url'] === $url
+                            && $candidate['id'] === $profileId) {
+                            $short = $candidate['name'];
+                            break;
+                        }
+                    }
+                }
+                if ($short !== '') {
+                    $allNames[] = '<span class="espai">' . self::esc($short) .
+                        (isset($statuses['PENDENT']) && !isset($statuses['ACREDITAT'])
+                        ? ' (pendent)' : '') . '</span>';
+                }
+            }
+            $html .= '<div class="curs-perfil-container d-flex flex-column flex-md-row border-radius-2 mb-4">' .
+                '<div class="col-12 col-md-8 curs-perfil pt-2 pr-2 pb-1 pl-3">' .
+                '<div class="mb-2 mt-1">' .
+                (!empty($card['cdd']) ? '<div class="nou cdd text-white float-left">CDD</div>' : '') .
+                '<a role="link" target="_self" class="color-text" href="' . self::esc($url) .
+                '" title="Informació del curs de PrisMa «' . self::esc($title) . '»">' .
+                '<h4 class="font-weight-bold my-0">' . self::esc($title) . '</h4></a></div>' .
+                '<div class="event-schedule d-flex flex-wrap mb-2">';
+            if ($hours !== null) {
+                $html .= '<div class="element mr-3"><i class="far fa-clock mr-2" aria-hidden="true"></i>' .
+                    '<span>' . $hours . ' h</span></div>';
+            }
+            if ($levels) {
+                $safeLevels = [];
+                foreach ($levels as $level) {
+                    if (is_string($level) && trim($level) !== '') {
+                        $safeLevels[] = '<span class="espai">' . self::esc($level) . '</span>';
+                    }
+                }
+                if ($safeLevels) {
+                    $html .= '<div class="element mr-3"><i class="fas fa-signal font-size-small mr-2" ' .
+                        'aria-hidden="true"></i>' . implode(' | ', $safeLevels) . '</div>';
+                }
+            }
+            if ($allNames) {
+                $html .= '<div class="element mr-3"><i class="fas fa-tag mr-2" aria-hidden="true"></i>' .
+                    implode(' | ', $allNames) . '</div>';
+            }
+            if ($approval !== '') {
+                $html .= '<span class="element mr-3 perfil-pendent-status">' .
+                    self::esc($approval) . '</span>';
+            }
+            $html .= '<a class="consulta-edicions font-weight-normal" href="' .
+                self::esc($detailUrl) . '" title="Totes les edicions del curs «' .
+                self::esc($title) . '»">Consulta les edicions</a>' .
+                '</div></div><div class="col-12 col-md-4 prisma-perfil-overlay position-relative p-0">';
+            if ($img !== null) {
+                $html .= '<a class="prisma-perfil-cover-link" href="' . self::esc($url) . '"' .
+                    ($validCode ? ' data-codi="' . self::esc($code) . '"' : '') .
+                    ' aria-label="Informació del curs «' . self::esc($title) . '»">' .
+                    '<img role="img" src="' . self::esc($img) . '" alt="' . self::esc($alt) .
+                    '" class="h-100 w-100" loading="lazy" decoding="async"></a>';
+            }
+            if ($validCode) {
+                $html .= '<div class="prisma-perfil-middle position-absolute">' .
+                    '<button type="button" class="prisma-perfil-tastet-trigger negreta500 border-radius-2"' .
+                    ' data-codi="' . self::esc($code) . '" title="Tastet del curs ' .
+                    self::esc($title) . '" aria-label="Mostra tastet ' . self::esc($title) .
+                    '">Mostra’n un tastet</button></div>';
+            }
+            $html .= '</div></div>';
+        }
+        if ($lastYear !== null) $html .= '</section>';
+        else $html .= '<p>No hi ha cursos publicats amb perfils acreditats o pendents.</p>';
         return $html . '</div>';
+    }
+
+    private static function profileClass(string $short): string
+    {
+        $ascii = @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $short);
+        if (!is_string($ascii)) return '';
+        return trim((string) preg_replace('/[^a-z0-9]+/', '_', strtolower($ascii)), '_');
     }
 
     public static function renderFaq(array $rows): string
