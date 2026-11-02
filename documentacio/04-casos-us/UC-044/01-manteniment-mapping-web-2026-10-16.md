@@ -92,7 +92,7 @@ sequenceDiagram
     S->>S: Commit resultat i audit
     S-->>I: APPLIED o NO_CHANGE
   else Error o resposta perduda
-    S-->>I: Error; reintentar mateixa clau
+    S-->>I: Error, reintentar mateixa clau
     I->>S: Nova petició signada, mateixa ordre
     S->>W: Recupera rebut o revalida abans d'aplicar
   end
