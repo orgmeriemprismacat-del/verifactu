@@ -156,3 +156,42 @@ La creació d'aquests annexos prepara la **completitud descriptiva**, no modific
 **Resultat:** el contracte funcional i els annexos preparats no mostren contradiccions materials sense registrar **dins el perímetre estàtic revisat**, però les dues regressions T21/T22, el render UML, la signatura/versió SIF i totes les comprovacions d'entorn encara necessiten evidència independent. **No promocionar a «documentació completa a main» abans de fusionar i verificar la PR.**
 
 **Precisions d'origen normatiu:** [RD 1007/2023, art. 13](https://www.boe.es/buscar/act.php?id=BOE-A-2023-24840), [Orden HAC/1177/2024, art. 15.1–4](https://www.boe.es/buscar/act.php?id=BOE-A-2024-22138) i [FAQ AEAT — registre d'esdeveniments](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/preguntas-frecuentes/caracteristicas-requisitos-sif-registro-eventos_.html), consultats el 29/10/2026. La declaració és per versió del SIF, i l'Orden 15.4 conté una regla específica de components de productors diferents; això no equival a crear-ne una per cada UC interna.
+
+## 11. Reauditoria incremental davant el nou main — 02/11/2026
+
+**Nou SHA de referència:** [`main@dd9fb575890413e0dae155faa0a2c60c76aef890`](https://github.com/orgmeriemprismacat-del/verifactu/commit/dd9fb575890413e0dae155faa0a2c60c76aef890). **Tall original mantingut:** `6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7`. La branca de la PR documental #1412 tenia **30 commits per davant / 158 per darrere** en iniciar aquest contrast. GitHub informava que era fusionable, però això **no** equival a haver incorporat el nou main ni a una revisió formal dels 158 commits.
+
+### Revisió per hash de blob a GitHub (no simple comparació de textos)
+
+| Àmbit | Fitxers exactes comparats a ambdós commits | Resultat |
+|---|---|---|
+| Política i coordinador | `sif/src/Service/FactRelationMaintenancePolicy.php`, `sif/src/Service/FactRelationMaintenanceService.php` | **IDÈNTICS** |
+| Repositori, concurrència i recuperació | `sif/src/Repository/PdoFactRelationMaintenanceStore.php` | **IDÈNTIC** |
+| Planner i writer compartits | `sif/src/Service/WebSifInvoiceBridgePlanner.php`, `sif/src/Service/WebInvoiceRelationWriter.php` | **IDÈNTICS** |
+| API i pantalla | `sif/public/api/fact-relations/manage.php`, `intranet/SifFactRelationAccess.php`, `intranet/ajax/sif/sifFactRelations.php`, `intranet/js/facturacio-relacions.js` | **IDÈNTICS** |
+| DDL i prova nativa | `sif/database/migrations/2026_10_16_000044_add_fact_relation_maintenance_commands.sql`, `web/database/migrations/2026_10_16_000044_add_fact_relation_maintenance_history.sql`, `sif/tests/run-uc044-mysql.php` | **IDÈNTICS** |
+| Dossier històric i governança estructural | `documentacio/04-casos-us/UC-044/README.md`, dossiers `00` i `01`, `AGENTS.md` i `documentacio/README.md` | **IDÈNTICS** a main entre ambdós talls |
+| Entorns compartits | `sif/config/ENVIRONMENTS.md` | **MODIFICAT**: nova precisió de domini/prefix Intranet DEV/PRE |
+
+**Conclusió exacta:** els **12 fitxers executables/SQL/tests llistats** no han canviat en bytes entre ambdós talls; no s'afirma que s'hagin inspeccionat totes les altres dependències o els 158 commits. Els annexos 12–17 i les addendes dels dossiers 00/01 continuen sent **només de la branca documental**.
+
+### Nova decisió transversal d'entorns
+
+La decisió **[DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01](../../../00-control/01-governanca/DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01.md)**, integrada al registre d'entorns general, fixa dues **instal·lacions diferents al mateix host**, no un únic entorn:
+
+| Instància real | URL base | BD Intranet | Destí PAY/SIF |
+|---|---|---|---|
+| DEV | `https://intranet-pre.prisma.cat/intranet-dev/` | `intra_dev` | `https://pay-dev.prisma.cat` / `sif_dev` |
+| PRE | `https://intranet-pre.prisma.cat/intranet-pre/` | `intra_pre` | `https://pay-pre.prisma.cat` / `sif_pre` |
+| PROD | `https://intranet.prisma.cat/` | `intranet_prisma` | `https://pay.prisma.cat` / `factures` |
+
+**Aplicació a UC044 (sense codi nou):** la pàgina `facturacio-relacions.php` fa servir ruta JS relativa `js/facturacio-relacions.js` i el navegador crida el proxy relatiu `ajax/sif/sifFactRelations.php`, però s'ha de **comprovar a cada instal·lació** que el servidor, les redireccions, sessions, cookies, CSRF, rols i `SIF_UC044_API_URL` no traspassin l'àmbit DEV/PRE. El hash `sessionStorage` s'aïlla per actor, entorn i destí PAY segons el codi; això **no certifica** l'aïllament de cookies/sessió quan el domini HTTPS és compartit. No existeix `intranet-dev.prisma.cat`. `IncidentIntranetUrl` i el seu retorn de UC008/010 **no** substitueixen ni proven automàticament la configuració d'UC044.
+
+**Proves noves proposades, no executades:** [T23–T24 al dossier de QA](15-matriu-proves-release-i-recovery-2026-10-29.md): prefix/host efectiu i no contaminació de sessions, tokens, rols o URL SIF entre `/intranet-dev/` i `/intranet-pre/`.
+
+### Estat i decisió de tancament després d'aquesta reauditoria
+
+- **IMPLEMENTAT A MAIN:** es manté la conclusió per al nucli UC044 contrastat, sense reatribuir proves locals de 26/10 a la release de 02/11.
+- **DOCUMENTACIÓ EN PR #1412:** preparada i actualitzada per la nova topologia, encara no integrada.
+- **PENDENT D'INTEGRACIÓ:** la branca ha de reconciliar-se explícitament amb el `main` vigent abans del merge documental, preservant els canvis d'altres fronts i comprovant els SHA.
+- **NO VERIFICABLE:** hosting efectiu, DDL/GRANT/triggers, navegador/sessions DEV-PRE, prova de recuperació entre hosts, CI del commit nou i declaració global signada. Els PASS de 26/10 segueixen referits exclusivament als seus fixtures, binaris i SHA.
