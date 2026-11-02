@@ -23,7 +23,8 @@ function setup(responseHandler) {
     ['telf', '678 123 687'],
     ['message', 'Consulta de prova']
   ].map(([id, value]) => [id, {
-    value, checkValidity: () => true,
+    value, checkValidity: () => true, handlers: {},
+    addEventListener(type, cb) { this.handlers[type] = cb; },
     setAttribute() {}, removeAttribute() {}
   }]));
   const modal = () => ({
