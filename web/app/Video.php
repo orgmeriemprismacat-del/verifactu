@@ -72,6 +72,31 @@ class Video {
       return $this->caratula;
    }
 
+   /**
+    * The shared public modal builds an iframe only after an explicit play click.
+    * Never return the legacy eager iframe markup from this method.
+    */
+   public function dadesTastet(): array {
+      $result = ['videoId' => '', 'poster' => '', 'posterAlt' => ''];
+      try {
+         $code = (string) $this->__obtenirCodi()->obtenirText();
+         if (!preg_match('/^[A-Za-z0-9_-]{11}$/D', $code)) return $result;
+         $result['videoId'] = $code;
+      } catch (Throwable $ignored) {
+         return $result;
+      }
+      try {
+         $image = $this->__obtenirCaratula();
+         $result['poster'] = (string) $image->obtenirLink();
+         $result['posterAlt'] = (string) $image->obtenirAlt();
+         $version = (string) $image->obtenirVersio();
+         if ($version !== '') $result['poster'] .= '?ver=' . rawurlencode($version);
+      } catch (Throwable $ignored) {
+         // No cover means the player still has a play button.
+      }
+      return $result;
+   }
+
    /*********************************** FUNCIONS MODIFICAR ATRIBUTS ***********************************/
    /*
       * @brief Mostra la informació d'un vídeo a la pestanya Descripció d'un curs
