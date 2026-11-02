@@ -263,8 +263,8 @@ final class PublicGenericContentPage
     {
         $url = trim($url);
         if ($url === '' || strlen($url) > 255) return null;
-        if (preg_match('~^https?://(?:www\.)?prisma\.cat(?=/)~i', $url) === 1) {
-            $url = preg_replace('~^https?://(?:www\.)?prisma\.cat~i', '', $url, 1);
+        if (preg_match('~^https?://(?:(?:www|web-dev|web-pre)\.)?prisma\.cat(?=/)~i', $url) === 1) {
+            $url = preg_replace('~^https?://(?:(?:www|web-dev|web-pre)\.)?prisma\.cat~i', '', $url, 1);
         }
         if (str_starts_with($url, 'img/')) $url = '/' . $url;
         if (str_starts_with($url, 'img_cursos/')) $url = '/' . $url;
