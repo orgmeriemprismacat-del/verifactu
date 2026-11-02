@@ -133,27 +133,13 @@ class Filtres {
       $stmt->bind_param("s", $cursEscolar);
       $stmt->execute();
       $stmt->store_result();
+      // Keep current-year confirmations. The previous year alone cannot
+      // prove a current accreditation or an explicit pending status.
       $cntProv = 0;
-      if ($stmt->num_rows() > 0) {
-         $stmt->bind_result($idPerfil);
-         while ($stmt->fetch()) {
-            $perfilsProvisionals[$cntProv] = $idPerfil;
-            $cntProv++;
-         }
-      }
-      else {
-         $connexio->closeStmt();
-         // si no n'hi ha cap, consulto els perfils que tenim disponibles el curs escolar anterior.
-         $cursEscolar = $any_anterior."/".date("Y");
-         $cntProv = 0;
-         $stmt = $connexio->prepare($cnsPerfils);
-         $stmt->bind_param("s", $cursEscolar);
-         $stmt->execute();
-         $stmt->bind_result($idPerfil);
-         while ($stmt->fetch()) {
-            $perfilsProvisionals[$cntProv] = $idPerfil;
-            $cntProv++;
-         }
+      $stmt->bind_result($idPerfil);
+      while ($stmt->fetch()) {
+         $perfilsProvisionals[$cntProv] = $idPerfil;
+         $cntProv++;
       }
       $connexio->closeStmt();
 
