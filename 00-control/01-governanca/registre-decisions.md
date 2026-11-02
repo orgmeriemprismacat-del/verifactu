@@ -1,3 +1,7 @@
+## 2026-11-02 · DEC-WEB-CONTACTE-AJAX-POST-2026-11-02-01 — Enviament AJAX POST amb modal original a /contacte
+
+**ACORDADA expressament:** la responsable vol recuperar el comportament original del formulari de contacte: després de la petició, mostrar el modal sense recarregar la pàgina. L'enviament ha de ser AJAX per **POST**, sense dades personals per GET. `PublicContactPage` retorna JSON amb negociació explícita i conserva POST/303/GET com a alternativa sense JS, el CSRF/limitació/cookies/controls d'origen i els modes SMTP DEV. No autoritza correus reals, FTP ni PRE/PROD. [Decisió i proves](DEC-WEB-CONTACTE-AJAX-POST-2026-11-02-01.md).
+
 ## 2026-11-02 · DEC-WEB-CAPCALERA-COMPARTIDA-2026-11-02-01 — capçalera WEB pública única
 
 **ACORDADA expressament:** la capçalera s'ha d'unificar per a totes les pantalles de la WEB PrisMa. La font canònica del menú continua sent public/ajax/mostrar_header_2.php; els quinze controladors informatius consumeixen PublicPrismaShell, que manté els seus gates DEV, el títol opcional amb bàner i la frontera PAY/SIF. La integració és de codi; FTP i E2E de navegador resten pendents. [Decisió i proves](DEC-WEB-CAPCALERA-COMPARTIDA-2026-11-02-01.md) · [Pujada WEB-DEV](../../documentacio/07-operacio-i-desplegaments/WEB-DEV-CAPCALERA-COMPARTIDA-2026-11-02.md).
