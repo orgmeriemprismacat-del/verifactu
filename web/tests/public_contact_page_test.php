@@ -57,6 +57,13 @@ checkContact(str_contains($decorated, '/js1619773569/public-prisma-shell.js'),
 checkContact(str_contains($decorated, '<footer class="prisma-footer"'), 'footer fallback included');
 checkContact(str_contains($decorated, 'no dubtis a visitar-nos'), 'page body preserved by shell');
 
+$attentionHtml = PublicContactPage::renderContent(array_replace($row,
+    ['ATENCIO' => 'Atenció especial <script>alert(1)</script>']));
+checkContact(str_contains($attentionHtml, 'class="col-12 horari-atencio text-center"'),
+    'original optional service attention block');
+checkContact(!str_contains($attentionHtml, '<script>alert(1)</script>'),
+    'service attention escapes executable markup');
+
 $token = str_repeat('a', 64);
 $active = PublicContactPage::renderContent($row, true, $token, 'Prova correcta');
 checkContact(str_contains($active, 'name="csrf_token" value="' . $token . '"'), 'CSRF input');
