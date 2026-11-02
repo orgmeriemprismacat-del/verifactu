@@ -74,10 +74,16 @@ final class PrismaTastetModal
                 'Preu' => 'far fa-credit-card',
                 default => 'fas fa-info-circle',
             };
+            $formattedValue = '<span class="negreta500">' . self::esc($value) . '</span>';
+            if ($label === 'Preu' && str_contains($value, ' € / ')) {
+                [$oldPrice, $packPrice] = explode(' / ', $value, 2);
+                $formattedValue = '<span class="negreta500 px-2 py-1 text-danger tatxat pr-2">' .
+                    self::esc($oldPrice) . '</span><span class="negreta500">' .
+                    self::esc($packPrice) . '</span>';
+            }
             $metadata .= '<li class="d-flex flex-row align-items-center"><i class="' .
                 $icon . '" aria-hidden="true"></i><span class="text">' .
-                self::esc($label) . '</span><span class="negreta500">' .
-                self::esc($value) . '</span></li>';
+                self::esc($label) . '</span>' . $formattedValue . '</li>';
         }
         // Only trusted, internally rendered badges/legacy profile rows may use HTML.
         $badges = (string) ($data['badgesHtml'] ?? '');
