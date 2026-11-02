@@ -41,6 +41,16 @@ checkContact(str_contains($html, 'name="comprovaSpam"'), 'legacy honeypot preser
 checkContact(str_contains($html, 'disabled aria-disabled="true"'), 'form disabled until separately authorized');
 checkContact(str_contains($html, '/css1619773569/contacte.min.css'), 'original CSS stylesheet');
 checkContact(str_contains($html, '/js1619773569/contacte-form.js'), 'dedicated safe form interaction');
+checkContact(str_contains($html, '/js1619773569/contacte-form.js?ver=20261102ajax1'),
+    'AJAX frontend version busts stale HTML form JS');
+$ajaxMethod = new ReflectionMethod(PublicContactPage::class, 'expectsAjax');
+$originalServer = $_SERVER;
+$_SERVER['HTTP_X_REQUESTED_WITH'] = 'XMLHttpRequest';
+$_SERVER['HTTP_ACCEPT'] = 'application/json';
+checkContact($ajaxMethod->invoke(null) === true, 'XHR JSON negotiates modal response');
+$_SERVER['HTTP_X_REQUESTED_WITH'] = '';
+checkContact($ajaxMethod->invoke(null) === false, 'Native POST retains PRG fallback');
+$_SERVER = $originalServer;
 checkContact(!str_contains($html, 'https://www.prisma.cat') && !str_contains($html, 'gtag('),
     'no cross-environment resources or unreviewed trackers');
 checkContact(!str_contains($html, 'ajax/enviarConsulta.php'), 'unsafe legacy GET mail flow absent');
