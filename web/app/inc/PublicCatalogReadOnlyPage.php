@@ -335,7 +335,7 @@ final class PublicCatalogReadOnlyPage
             '<link rel="stylesheet" href="/css1619773569/pagina.min.css?ver=7.0">' .
             '<link rel="stylesheet" href="/css1619773569/cdd.min.css?ver=7.2-web-dev-5">' .
             '<link rel="stylesheet" href="/css1619773569/prisma-resum.css?ver=1">' .
-            '<script defer src="/js1619773569/prisma-resum.js?ver=1"></script>' .
+            '<script defer src="/js1619773569/prisma-resum.js?ver=2"></script>' .
             '</head><body class="index">' .
             '<header><nav aria-label="Navegació principal"><a href="/">Inici</a></nav></header>' .
             '<main id="contingut_perfils" class="prisma-container" role="main">' .
