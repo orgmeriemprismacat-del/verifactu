@@ -248,6 +248,35 @@ final class PublicPrismaSummary
                 $stmt->close();
             }
         }
+        // Keep pack contents visible without assuming any price or checkout state.
+        $stmt = null;
+        try {
+            $stmt = $db->prepare(
+                "SELECT DISTINCT i.TITOL, c.HORES FROM packs k " .
+                "INNER JOIN curs c ON c.ID_CURS=k.ID_CURS " .
+                "INNER JOIN informacio i ON i.CODI_CURS=c.CURS AND i.ESTAT=1 " .
+                "WHERE k.ID_PACK=? AND k.PUBLIC=1 AND c.PUBLIC=1 " .
+                "AND c.ESTAT!='0' ORDER BY i.TITOL LIMIT 31"
+            );
+            if ($stmt) {
+                $stmt->bind_param('s', $code);
+                $stmt->execute();
+                $stmt->store_result();
+                if ($stmt->num_rows <= 30) {
+                    $stmt->bind_result($name, $hours);
+                    while ($stmt->fetch()) {
+                        $name = trim((string) $name);
+                        if ($name !== '' && strlen($name) <= 400) {
+                            $model['items'][] = [$name, self::duration($hours, $hours)];
+                        }
+                    }
+                }
+            }
+        } catch (Throwable $error) {
+            error_log('WEB_SUMMARY_PACK_ITEMS_UNAVAILABLE: ' . get_class($error));
+        } finally {
+            if ($stmt instanceof mysqli_stmt) $stmt->close();
+        }
         return $model;
     }
 
@@ -267,6 +296,7 @@ final class PublicPrismaSummary
             'hours' => '',
             'levels' => [],
             'profiles' => [],
+            'items' => [],
             'cdd' => '',
             // Price and enrollment require price/date/discount and PAY authority.
             // Never synthesize them from a single legacy price column.
@@ -522,8 +552,19 @@ final class PublicPrismaSummary
                 self::escape((string) $model['cdd']) . '</span>';
         }
         $html .= $title . '</div><div class="modal-descripcio-curta summary-description">' .
-            self::safeDescription((string) ($model['descriptionHtml'] ?? '')) . '</div></div>' .
-            '<div class="col-12 col-md-4 summary-aside border-left">' .
+            self::safeDescription((string) ($model['descriptionHtml'] ?? '')) . '</div>';
+        if ($kind === 'pack' && !empty($model['items'])) {
+            $html .= '<section class="summary-included-courses"><h3>Cursos inclosos</h3><ul>';
+            foreach ($model['items'] as $item) {
+                if (!is_array($item) || count($item) !== 2) continue;
+                $html .= '<li><span>' . self::escape((string) $item[0]) .
+                    '</span>' . ((string) $item[1] !== ''
+                        ? ' <small>(' . self::escape((string) $item[1]) . ')</small>'
+                        : '') . '</li>';
+            }
+            $html .= '</ul></section>';
+        }
+        $html .= '</div><div class="col-12 col-md-4 summary-aside border-left">' .
             '<a class="summary-course-link" href="' . self::escape($url) . '">' .
             ($kind === 'pack' ? 'Informació del pack' : 'Informació del curs') . '</a>';
         $details = [
