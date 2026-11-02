@@ -139,6 +139,7 @@ final class PublicCatalogReadOnlyPage
             $stmt = null;
             if ($withImages) {
                 self::enrichCddLabels($db, $courses);
+                self::enrichCddCardDetails($db, $courses);
             }
 
             $faqType = $kind === 'cdd' ? 4 : 5;
@@ -204,10 +205,10 @@ final class PublicCatalogReadOnlyPage
         $stmt = null;
         try {
             $stmt = $db->prepare('SELECT ID_CDD, NOM_CURT FROM acredit_cdd LIMIT 201');
-            if (!$stmt) return;
+            if (!$stmt) throw new RuntimeException('WEB_CDD_LABELS_QUERY_NOT_PREPARED');
             $stmt->execute();
             $stmt->store_result();
-            if ($stmt->num_rows > 200) return;
+            if ($stmt->num_rows > 200) throw new RuntimeException('WEB_CDD_LABELS_EXCESSIVE');
             $stmt->bind_result($id, $name);
             while ($stmt->fetch()) {
                 $name = trim((string) $name);
@@ -222,6 +223,134 @@ final class PublicCatalogReadOnlyPage
         }
         foreach ($courses as &$row) {
             $row[] = $labels[$row[8] ?? ''] ?? '';
+        }
+        unset($row);
+    }
+
+    /**
+     * The original CursActual::mostrarCursCDD showed educational levels and
+     * professional profiles on each card, not just hours. These optional
+     * descriptive tables may still be in migration on WEB-DEV: missing
+     * metadata must never make the public CDD catalog unavailable.
+     *
+     * This read-only method reuses prepared statements and caches shared
+     * identifiers. Each catalog has at most 100 course-year rows.
+     */
+    private static function enrichCddCardDetails(ConnexioBBDDSTMT $db, array &$courses): void
+    {
+        $levelsByCode = [];
+        $levelNames = [];
+        $filterStmt = null;
+        $levelStmt = null;
+        $profilesStmt = null;
+        try {
+            $filterStmt = $db->prepare(
+                'SELECT f.ID_NIVELL FROM filtres f ' .
+                'INNER JOIN informacio i ON i.ID = f.ID_INFO ' .
+                'WHERE i.CODI_CURS = ? AND i.ESTAT = 1 LIMIT 1'
+            );
+            $levelStmt = $db->prepare('SELECT NOM FROM nivells WHERE ID = ? LIMIT 1');
+            if ($filterStmt && $levelStmt) {
+                $courseCode = '';
+                $levelId = 0;
+                $filterStmt->bind_param('s', $courseCode);
+                $levelStmt->bind_param('i', $levelId);
+                foreach ($courses as $row) {
+                    $courseCode = (string) ($row[7] ?? '');
+                    if ($courseCode === '' || array_key_exists($courseCode, $levelsByCode)) continue;
+                    $levelsByCode[$courseCode] = '';
+                    $rawIds = '';
+                    $filterStmt->execute();
+                    try {
+                        $filterStmt->store_result();
+                        $filterStmt->bind_result($rawIds);
+                        if (!$filterStmt->fetch()) continue;
+                    } finally {
+                        $filterStmt->free_result();
+                    }
+                    $ids = array_values(array_unique(array_filter(
+                        explode('|', (string) $rawIds),
+                        static fn(string $id): bool =>
+                            preg_match('/^[0-9]{1,8}$/D', trim($id)) === 1
+                    )));
+                    if (!$ids || count($ids) > 12) continue;
+                    $names = [];
+                    foreach ($ids as $rawId) {
+                        $levelId = (int) trim($rawId);
+                        if (!array_key_exists($levelId, $levelNames)) {
+                            $levelNames[$levelId] = '';
+                            $levelStmt->execute();
+                            try {
+                                $levelStmt->store_result();
+                                $levelStmt->bind_result($name);
+                                if ($levelStmt->fetch()) {
+                                    $name = trim((string) $name);
+                                    if ($name !== '' && strlen($name) <= 160) {
+                                        $levelNames[$levelId] = $name;
+                                    }
+                                }
+                            } finally {
+                                $levelStmt->free_result();
+                            }
+                        }
+                        if ($levelNames[$levelId] !== '') $names[] = $levelNames[$levelId];
+                    }
+                    $levelsByCode[$courseCode] = implode(' | ', array_unique($names));
+                }
+            }
+        } catch (Throwable $error) {
+            error_log('WEB_CDD_CARD_LEVELS_UNAVAILABLE: ' . get_class($error));
+        } finally {
+            if ($filterStmt instanceof mysqli_stmt) $filterStmt->close();
+            if ($levelStmt instanceof mysqli_stmt) $levelStmt->close();
+        }
+
+        $profilesByYear = [];
+        try {
+            $profilesStmt = $db->prepare(
+                'SELECT DISTINCT pl.NCURT FROM perfils p ' .
+                'INNER JOIN perfils_list pl ON pl.ID = p.ID_PERFIL ' .
+                'WHERE p.CODI = ? AND p.CURS_ESCOLAR = ? ORDER BY pl.NCURT LIMIT 13'
+            );
+            if ($profilesStmt) {
+                $courseCode = '';
+                $schoolYear = '';
+                $profilesStmt->bind_param('ss', $courseCode, $schoolYear);
+                foreach ($courses as $row) {
+                    $courseCode = (string) ($row[7] ?? '');
+                    $schoolYear = (string) ($row[2] ?? '');
+                    $key = $courseCode . ':' . $schoolYear;
+                    if ($courseCode === '' || array_key_exists($key, $profilesByYear)) continue;
+                    $profilesByYear[$key] = '';
+                    $profilesStmt->execute();
+                    try {
+                        $profilesStmt->store_result();
+                        if ($profilesStmt->num_rows > 12) continue;
+                        $profilesStmt->bind_result($name);
+                        $names = [];
+                        while ($profilesStmt->fetch()) {
+                            $name = trim((string) $name);
+                            if ($name !== '' && strlen($name) <= 160) $names[] = $name;
+                        }
+                        $profilesByYear[$key] = implode(' | ', array_unique($names));
+                    } finally {
+                        $profilesStmt->free_result();
+                    }
+                }
+            }
+        } catch (Throwable $error) {
+            error_log('WEB_CDD_CARD_PROFILES_UNAVAILABLE: ' . get_class($error));
+        } finally {
+            if ($profilesStmt instanceof mysqli_stmt) $profilesStmt->close();
+        }
+
+        // Preserve the existing tuple positions: [9] is the CDD badge label.
+        // [10] and [11] are optional plain text, never trusted HTML.
+        foreach ($courses as &$row) {
+            $code = (string) ($row[7] ?? '');
+            $key = $code . ':' . (string) ($row[2] ?? '');
+            $row[] = $levelsByCode[$code] ?? '';
+            $row[] = $profilesByYear[$key] ?? '';
         }
         unset($row);
     }
