@@ -46,6 +46,8 @@ checkContact(str_contains($html, 'method="post"'), 'POST without PII in URL');
 checkContact(str_contains($html, 'name="comprovaSpam"'), 'legacy honeypot preserved');
 checkContact(str_contains($html, 'disabled aria-disabled="true"'), 'form disabled until separately authorized');
 checkContact(str_contains($html, '/css1619773569/contacte.min.css'), 'original CSS stylesheet');
+checkContact(str_contains($html, 'contacte-recovery.css?ver=20261102c'),
+    'updated mobile icon CSS is cache-busted');
 checkContact(str_contains($html, '/js1619773569/contacte-form.js'), 'dedicated safe form interaction');
 checkContact(str_contains($html, '/js1619773569/contacte-form.js?ver=20261102errors1'),
     'original field validation frontend version invalidates old JS cache');
