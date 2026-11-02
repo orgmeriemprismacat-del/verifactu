@@ -79,3 +79,17 @@ node web/tests/public_contact_gate_test.cjs
 - `web/public/js1619773569/contacte-form.js` → `htdocs/public/js1619773569/contacte-form.js` (substituir).
 
 La ruta CSS, les icones i els fitxers compartits no canvien. La URL de JS es versiona com `?ver=20261102ajax1` per invalidar la memòria cau. **Cap FTP, SMTP, SQL o activació de flags** derivada de la fusió. Acceptació HTTP/Chrome i tests PHP nadius pendents.
+
+## Restauració de les validacions originals per camp (02/11/2026)
+
+**Incidència reportada:** la responsable mostra el formulari amb etiquetes vermelles «Camp obligatori» i explica que els errors no concreten el motiu com feia la implementació original. La visualització «Camp obligatori» és correcta per a camps realment buits, però en el JS recuperat a #1455 faltava el càlcul dels errors específics i els handlers de validació per camp.
+
+**Font canònica de comparació:** \`codi-drive/web-actual/js1619773569/mostrarContacte.min.js\`, funcions \`afegirValidacions\`, \`validacioTelefon\`, \`validacioCorreu\`, \`correuAdvert\`, \`validacioCampBuit\`, \`mostrarError\` i \`eliminarError\`. El CSS vermell \`.erroni\` i els spans \`nom_erroni\`, \`correu_erroni\`, \`telf_erroni\` i \`message_erroni\` ja existien; no crear una maquetació nova.
+
+**Errors i amplades originals:** camp buit → «Camp obligatori» (115px), correu mal format → «Correu electrònic no vàlid» (180px), símbols prohibits → «Caràcters no permesos» (170px en correu; 160px en telèfon), telèfon amb longitud incorrecta → «Llargada incorrecta» (130px). Per compatibilitat amb la validació del backend també s'admet el prefix \`+34\`. L'antic formulari avisava dels dominis Hotmail, Outlook, Live, MSN i Yahoo; es recupera l'avís del \`modalCorreuValid\`, sense reactivar cap enviament per GET.
+
+**Interacció:** en \`focus\` l'error d'aquell camp s'esborra; en \`change\` i \`blur\` es valida de nou. En prémer Envia es validen tots els camps, es mostren els errors individuals amb text concret i també el resum original del modal \`modalErrors\` (llista dels camps). Si el POST AJAX és correcte, es netegen els errors, es gira el token CSRF i es mostra \`modalSuccess\` sense recarregar. Els textos s'assignen amb \`textContent\`, no amb \`innerHTML\`.
+
+**Canvis de runtime:** només \`web/public/js1619773569/contacte-form.js\` i la query de versió del fitxer \`web/app/inc/PublicContactPage.php\` (\`?ver=20261102errors1\`). Ni CSS ni PHP de validació del servidor canvien.
+
+**Proves:** \`web/tests/public_contact_original_errors_no_db.cjs\` cobreix errors per tipus, amplades, focus/blur/change, modal d'avís, resum d'errors i POST AJAX. Es mantenen \`public_contact_ajax_dom_no_db.cjs\` i \`public_contact_recovery_static_no_db.cjs\`, ampliades per la recuperació original. Les proves de navegador i el desplegament FTP continuen pendents.
