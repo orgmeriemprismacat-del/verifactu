@@ -104,7 +104,7 @@ final class PublicCatalogReadOnlyPage
             $filter = $kind === 'cdd' ? 'c.CDD <> 0' : "i.TIPUS_CURS = 'S'";
             $withImages = $kind === 'cdd';
             $query = 'SELECT i.TITOL, a.URL, c.CURS_ESCOLAR' .
-                ($withImages ? ", COALESCE(im.URL, ''), COALESCE(im.ALT, ''), MIN(c.HORES), MAX(c.HORES), i.CODI_CURS" : '') .
+                ($withImages ? ", COALESCE(im.URL, ''), COALESCE(im.ALT, ''), MIN(c.HORES), MAX(c.HORES), i.CODI_CURS, MIN(c.CDD)" : '') .
                 ' FROM curs c INNER JOIN informacio i ON i.CODI_CURS = c.CURS ' .
                 'INNER JOIN amigable a ON a.ID = i.ID_AMIGABLE ' .
                 ($withImages ? 'LEFT JOIN imatges im ON im.ID = i.ID_IMG_PERFIL ' : '') .
@@ -123,11 +123,11 @@ final class PublicCatalogReadOnlyPage
             }
             $courses = [];
             if ($withImages) {
-                $stmt->bind_result($title, $url, $schoolYear, $imageUrl, $imageAlt, $hoursMin, $hoursMax, $courseCode);
+                $stmt->bind_result($title, $url, $schoolYear, $imageUrl, $imageAlt, $hoursMin, $hoursMax, $courseCode, $cddId);
                 while ($stmt->fetch()) {
                     $courses[] = [(string) $title, (string) $url, (string) $schoolYear,
                         (string) $imageUrl, (string) $imageAlt, (string) $hoursMin,
-                        (string) $hoursMax, (string) $courseCode];
+                        (string) $hoursMax, (string) $courseCode, (string) $cddId];
                 }
             } else {
                 $stmt->bind_result($title, $url, $schoolYear);
@@ -137,6 +137,9 @@ final class PublicCatalogReadOnlyPage
             }
             $stmt->close();
             $stmt = null;
+            if ($withImages) {
+                self::enrichCddLabels($db, $courses);
+            }
 
             $faqType = $kind === 'cdd' ? 4 : 5;
             $faqStmt = $db->prepare(
@@ -189,6 +192,38 @@ final class PublicCatalogReadOnlyPage
             if ($cmsStmt !== null) $cmsStmt->close();
             $db->desconectarBD();
         }
+    }
+
+    /**
+     * Legacy CDD level labels come from acredit_cdd. Its data may not have
+     * migrated to web_dev yet: optional labels never block the public catalog.
+     */
+    private static function enrichCddLabels(ConnexioBBDDSTMT $db, array &$courses): void
+    {
+        $labels = [];
+        $stmt = null;
+        try {
+            $stmt = $db->prepare('SELECT ID_CDD, NOM_CURT FROM acredit_cdd LIMIT 201');
+            if (!$stmt) return;
+            $stmt->execute();
+            $stmt->store_result();
+            if ($stmt->num_rows > 200) return;
+            $stmt->bind_result($id, $name);
+            while ($stmt->fetch()) {
+                $name = trim((string) $name);
+                if ($name !== '' && mb_strlen($name, 'UTF-8') <= 80) {
+                    $labels[(string) $id] = $name;
+                }
+            }
+        } catch (Throwable $error) {
+            error_log('WEB_CDD_LEVEL_LABELS_UNAVAILABLE: ' . get_class($error));
+        } finally {
+            if ($stmt instanceof mysqli_stmt) $stmt->close();
+        }
+        foreach ($courses as &$row) {
+            $row[] = $labels[$row[8] ?? ''] ?? '';
+        }
+        unset($row);
     }
 
     /** Pure catalog cards: values are escaped; URLs cannot leave first-party catalog. */
@@ -318,7 +353,7 @@ final class PublicCatalogReadOnlyPage
         $year = null;
         $seen = [];
         foreach ($courses as $row) {
-            if (!is_array($row) || !in_array(count($row), [5, 7, 8], true)) {
+            if (!is_array($row) || !in_array(count($row), [5, 7, 8, 9, 10], true)) {
                 throw new RuntimeException('WEB_CATALOG_ROW_INVALID');
             }
             foreach ($row as $field) {
@@ -349,7 +384,7 @@ final class PublicCatalogReadOnlyPage
                     $hours = $min === $max ? $min . ' h' : $min . '–' . $max . ' h';
                 }
             }
-            $code = count($row) === 8 ? $row[7] : '';
+            $code = count($row) >= 8 ? $row[7] : '';
             if ($code !== '' && preg_match('/^[A-Za-z0-9_-]{1,24}$/D', $code) !== 1) {
                 throw new RuntimeException('WEB_CATALOG_ROW_INVALID');
             }
@@ -361,7 +396,10 @@ final class PublicCatalogReadOnlyPage
             $html .= '<article class="curs-cdd-container d-flex flex-column flex-md-row border-radius-2 mb-4">' .
                 '<div class="col-12 col-md-8 curs-cdd pt-2 pr-2 pb-1 pl-3">' .
                 '<div class="mb-2 mt-1 cdd-card-header">' .
-                '<div class="cdd-card-badges"><span class="nou cdd text-white float-left">CDD</span></div>' .
+                '<div class="cdd-card-badges"><span class="nou cdd text-white float-left">CDD</span>' .
+                (isset($row[9]) && trim($row[9]) !== ''
+                    ? '<span class="nou cdd text-white float-left">' . self::esc($row[9]) . '</span>'
+                    : '') . '</div>' .
                 '<a class="color-text" href="' . $href . '" title="Informació del curs ' . $escapedTitle . '">' .
                 '<h4 class="font-weight-bold my-0">' . $escapedTitle . '</h4></a></div>' .
                 '<div class="event-schedule d-flex flex-wrap mb-2">';
@@ -369,9 +407,7 @@ final class PublicCatalogReadOnlyPage
                 $html .= '<div class="element mr-3"><i class="far fa-clock mr-2" aria-hidden="true"></i>' .
                     '<span>' . self::esc($hours) . '</span></div>';
             }
-            $html .= '<div class="element mr-3"><i class="fas fa-certificate mr-2" aria-hidden="true"></i>' .
-                '<span>Competència digital docent</span></div>' .
-                '<a class="consulta-edicions font-weight-normal" href="' .
+            $html .= '<a class="consulta-edicions font-weight-normal" href="' .
                 self::esc($editionsUrl) .
                 '" title="Totes les edicions CDD de ' . $escapedTitle .
                 '">Consulta les edicions</a></div></div>';
