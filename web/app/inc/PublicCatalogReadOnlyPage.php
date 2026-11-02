@@ -483,7 +483,7 @@ final class PublicCatalogReadOnlyPage
         $year = null;
         $seen = [];
         foreach ($courses as $row) {
-            if (!is_array($row) || !in_array(count($row), [5, 7, 8, 9, 10], true)) {
+            if (!is_array($row) || !in_array(count($row), [5, 7, 8, 9, 10, 11, 12], true)) {
                 throw new RuntimeException('WEB_CATALOG_ROW_INVALID');
             }
             foreach ($row as $field) {
@@ -536,6 +536,18 @@ final class PublicCatalogReadOnlyPage
             if ($hours !== '') {
                 $html .= '<div class="element mr-3"><i class="far fa-clock mr-2" aria-hidden="true"></i>' .
                     '<span>' . self::esc($hours) . '</span></div>';
+            }
+            // Match the original CDD cards: duration, education level and
+            // the professional profiles available for that school year.
+            if (isset($row[10]) && trim($row[10]) !== '') {
+                $html .= '<div class="element mr-3 cdd-card-levels">' .
+                    '<i class="fas fa-signal font-size-small mr-2" aria-hidden="true"></i>' .
+                    '<span>' . self::esc($row[10]) . '</span></div>';
+            }
+            if (isset($row[11]) && trim($row[11]) !== '') {
+                $html .= '<div class="element mr-3 cdd-card-profiles">' .
+                    '<i class="fas fa-tag mr-2" aria-hidden="true"></i>' .
+                    '<span>' . self::esc($row[11]) . '</span></div>';
             }
             $html .= '<a class="consulta-edicions font-weight-normal" href="' .
                 self::esc($editionsUrl) .
