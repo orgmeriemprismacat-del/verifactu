@@ -741,142 +741,57 @@ class Pack {
    * @return  Mostra la informació breu d'un curs
    */
    public function crearTastet(){
-      $mostrar='';
-      if ($this->dispositiu=='ordinador') {
-         $codiCursMin=$this->obtenirIdPack()->obtenirTextHTML();
-         // $hores=$this->obtenirHores()->obtenirNumero();
-         $titolHTML=$this->obtenirTitol()->obtenirTextHTML();
-         $titol=$this->obtenirTitol()->obtenirText();
-         $shortDesc=$this->obtenirShortDesc()->obtenirText();
+      if ($this->dispositiu !== 'ordinador') return '';
+      require_once PrismaWebLayout::path('inc/PrismaTastetModal.php');
+      require_once PrismaWebLayout::path('inc/PrismaTastetPricing.php');
 
-         $linkCurs="" . PrismaPayUrls::webBase() . "".$this->obtenirUrl()->obtenirLink();
-         $elemLink=explode('/',$linkCurs);
-         $extUrl=$elemLink[count($elemLink)-1];
+      // Use the same normalized code as the card's mostrarTaset() call.
+      $code = $this->obtenirIdPack()->convertirMin();
+      $title = $this->obtenirTitol()->obtenirText();
+      $url = (string) $this->obtenirUrl()->obtenirLink();
+      $slug = basename(rtrim(parse_url($url, PHP_URL_PATH) ?: '', '/'));
+      $description = '';
+      try { $description = $this->obtenirShortDesc()->obtenirText(); } catch (Throwable $ignored) {}
+      $poster = '';
+      $posterAlt = $title;
+      try {
+         $image = $this->obtenirImgLarge();
+         $poster = (string) $image->obtenirLink();
+         $posterAlt = (string) $image->obtenirAlt();
+         $version = (string) $image->obtenirVersio();
+         if ($version !== '') $poster .= '?ver=' . rawurlencode($version);
+      } catch (Throwable $ignored) {}
 
-         $urlInsc="" . PrismaPayUrls::webBase() . "/inscripcions/packs/".$extUrl;
-         // $urlPerfil="https://www.prisma.cat/perfils-professionals/".$extUrl;
-
-         //$etiquetaNou=$this->__etiquetaCursNou();
-         $etiquetaPack=$this->__etiquetaPacks();
-
-         $botoClose="<button role='button'type='button' data-dismiss='modal' aria-label='Close' ";
-         $botoClose.="class='modal-close border-0 position-absolute'>×</button>";
-
-         $linkImg = "" . PrismaPayUrls::webBase() . "".$this->obtenirImgLarge()->obtenirLink();
-         $versioImg = $this->obtenirImgLarge()->obtenirVersio();
-         $linkImg .= "?ver=".$versioImg;
-
-         $videoOimg=$etiquetaPack."<div class='img-modal'>".$botoClose."<img role='img' class='w-100' ";
-         $videoOimg.="src='".$linkImg."' ";
-         $videoOimg.="alt=\"".$this->obtenirImgLarge()->obtenirAlt()."\"></div>";
-
-         $mostrar = "<div class='veure-tastet modal fade' id='veure_tastet_".$codiCursMin."' ";
-         $mostrar .= "role='dialog'><div class='modal-dialog modal-dialog-centered'>";
-         $mostrar .= "<div class='modal-content border-0'><div class='modal-body'>".$videoOimg;
-         $mostrar .= "<div class='d-flex flex-row'><div class='col-md-8'><div class='modal-titol-curs ";
-         $mostrar .= "border-0 font-weight-bold'>".$etiquetaNou.$titolHTML."</div>";
-         $mostrar .= "<p class='modal-descripcio-curta'>".$shortDesc."</p></div>";
-         $mostrar .= "<div class='col-md-4 d-flex flex-column border-left my-2'>";
-
-         $mostrar .= "<button role='button' class='inscripcio border-0
-         border-radius-2 text-white position-relative text-center negreta500 position-relative text-center border-0 text-white'
-         title=\"Inscriu-te al curs ".$titol."\" onclick=\"location.href='".$urlInsc."'\">
-         <i class='fas fa-edit'></i> Inscripció</button>
-         <ul>";
-
-         $textHores = "<li class='d-flex flex-row align-items-center'>
-         <i class='far fa-clock'></i><span class='text'>Durada</span>
-         <div class='d-flex flex-column'>";
-         $textNivells = "<li class='d-flex flex-row align-items-center'>
-         <i class='fas fa-signal'></i><span class='text'>Nivell</span>
-         <div class='d-flex flex-column'>";
-         $cntEd = 0;
-         while ($cntEd < count($this->obtenirEdicions())) {
-            $edicio = $this->obtenirEdicions()[$cntEd];
-
-            /* Text hores */
-            if ($cntEd == 0) $niv1 = "niv1";
-            else $niv1 = "";
-
-            $textHores .= "<span class='niv-apartat ".$niv1." negreta500 text-right'>".$edicio->obtenirHores()->obtenirNumero()." hores</span>";
-
-            $cntEd++;
-         }
-         /* Text nivells */
-         $cntNiv = 0;
-         while ($cntNiv < count($this->obtenirNivells())) {
-            if ($cntEd == 0) $niv1 = "niv1";
-            else $niv1 = "";
-
-            $textNivells .= "<span class='niv-apartat niv1 negreta500 text-right'>".$this->obtenirNivells()[$cntNiv]->obtenirText()."</span>";
-
-            $cntNiv++;
-         }
-
-         $textHores .= "</div></li>";
-         $textNivells .= "</div></li>";
-
-         $mostrar .= $textHores.$textNivells;
-
-         require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-         $connexio = new ConnexioBBDDSTMT();
-         $connexio->connectarBD();
-
-         $cnsPreus = "SELECT IMPORT FROM preu WHERE ID=? AND DATAI <=CURRENT_DATE
-                       AND (DATAF IS NULL OR CURRENT_DATE<=DATAF)";
-         if ( $stmt = $connexio->prepare($cnsPreus) ) {
-            $stmt->bind_param("d", $idPreu);
-
-            $preuOrig = 0;
-
-            for ($i=0; $i < count($this->obtenirEdicions()); $i++) {
-               $edicio = $this->obtenirEdicions()[$i];
-               $edicio->setInfo();
-               $idPreu = $edicio->obtenirIdPreu()->obtenirNumero();
-
-               $stmt->execute();
-               $stmt->bind_result($import);
-               $stmt->fetch();
-
-               $preuOrig = floatval($import) + $preuOrig;
-            }
-
-            $objImp = new Numero($preuOrig);
-            $importOrigFormCorrecteOK = $objImp->mostrarNumeroDecimalsSense0();
-
-            $idPreu=$this->obtenirPreu()->obtenirNumero();
-
-            $stmt->execute();
-            $stmt->store_result();
-            if ($stmt->num_rows() > 0) {
-               $stmt->bind_result($import);
-               $stmt->fetch();
-               $objImp = new Numero($import);
-               $importFormatCorrecte = $objImp->mostrarNumeroDecimalsSense0();
-               $textPreu.="
-               <li class='d-flex flex-row align-items-center'><i class='far fa-credit-card'></i><span class='text'>Preu</span>
-                  <span class='negreta500 px-2 py-1 text-danger tatxat pr-2'>".$importOrigFormCorrecteOK." €</span>
-                  <span class='negreta500'>".$importFormatCorrecte." €</span></li>";
-            }
-            $connexio->closeStmt();
-
-         }
-         else {
-            throw new Exception('',2723);
-         }
-
-         $mostrar .= $textPreu;
-
-         // $mostrar .= $this->filaTaulaCursAmbPerfil();
-
-         $mostrar.="</ul></div><div class='clear-both'></div></div><div class='modal-footer border-0'>";
-         $mostrar.="<button class='mesinformacio position-relative border-radius-2 ";
-         $mostrar.="text-center w-100 border-0' target='".$this->obtenirUrl()->obtenirTarget()."' ";
-         $mostrar.="onclick =\"location.href='".$linkCurs."'\">";
-         $mostrar.="Més informació <i class='fas fa-long-arrow-alt-right'></i></button>";
-         $mostrar.="</div></div></div></div></div>";
+      $levels = [];
+      foreach ((array) $this->obtenirNivells() as $level) {
+         if ($level !== null) $levels[] = $level->obtenirText();
       }
-      return $mostrar;
+      $hours = []; $editionPriceIds = [];
+      foreach ((array) $this->obtenirEdicions() as $edition) {
+         $edition->setInfo();
+         $amount = (int) $edition->obtenirHores()->obtenirNumero();
+         if ($amount > 0) $hours[] = $amount . ' hores';
+         $editionPriceIds[] = (int) $edition->obtenirIdPreu()->obtenirNumero();
+      }
+      $metadata = [];
+      if ($hours) $metadata[] = ['label' => 'Durada', 'value' => implode(' · ', $hours)];
+      if ($levels) $metadata[] = ['label' => count($levels) === 1 ? 'Nivell' : 'Nivells',
+         'value' => implode(' · ', $levels)];
+      $price = PrismaTastetPricing::pack(
+         (int) $this->obtenirPreu()->obtenirNumero(), $editionPriceIds
+      );
+      if ($price !== '') $metadata[] = ['label' => 'Preu', 'value' => $price];
+
+      return PrismaTastetModal::render([
+         'code' => $code, 'title' => $title, 'description' => $description,
+         'poster' => $poster, 'posterAlt' => $posterAlt, 'videoId' => '',
+         'mediaBadgesHtml' => $this->__etiquetaPacks(),
+         'moreUrl' => $url, 'metadata' => $metadata,
+         'actions' => $slug !== '' ? [[
+            'type' => 'inscripcio', 'label' => 'Inscripció',
+            'url' => '/inscripcions/packs/' . $slug,
+         ]] : [],
+      ]);
    }
 
    /**
