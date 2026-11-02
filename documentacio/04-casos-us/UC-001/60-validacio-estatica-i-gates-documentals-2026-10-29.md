@@ -74,6 +74,10 @@ S'ha inspeccionat [MigrationRunner](../../../sif/src/Database/MigrationRunner.ph
 - [ ] Executar proves sobre SHA de `main` i registrar resultats reproduïbles (només quan es vulgui certificar funcionalitat i entorn).
 - [ ] Revisió de PR #1414 i integració expressament autoritzada (no fer merge en aquest front).
 
+### Addenda posterior al tall de 29/10 — 02/11/2026
+
+Aquesta verificació dels documents 51–59 és una **fotografia històrica de 29/10**. El repositori ha avançat fins a `main@70b0a5a558ba578db980a7b6a59277e11cfc337d`, i la PR #1414 es troba 141 commits per darrere del seu nou main. L'[addenda 62](62-revalidacio-main-2026-11-02.md) compara directament els blobs de les fonts del nucli i registra els canvis confirmats d'Intranet, de WEB i l'estat de #1410/#1439. **No actualitzar automàticament el veredicte de proves amb aquests SHA**: no hi ha MySQL/HTTP/AEAT executats en aquesta passada. La revisió de 29/10 no substitueix una revisió d'integració de la PR sobre el HEAD de main en el moment del merge.
+
 ## 5. Veredicte i no-conformitats restants
 
 **Estat del paquet:** **DOCUMENTACIÓ PREPARADA EN PR**, amb revisions estàtiques de navegació i coherència; **DOCUMENTACIÓ COMPLETA: encara NO**. La cobertura estricta inicial 2/10 = 20% del [document 51](51-auditoria-documental-main-2026-10-29.md) és la fotografia *abans* de la PR i **no es reemplaça amb un percentatge inventat**. No assignar nous PASS a les proves ni a la modalitat reglamentària fins a tenir evidencia de runtime i versió.
