@@ -294,3 +294,21 @@ Aquestes fonts no resolen per si soles l'elegibilitat dels supòsits fiscals rea
 - **Proves:** no s'ha executat PHP, MySQL, navegador real, AEAT, PDF/QR o HTTP en aquesta revalidació. Els 43 `exit=0` del 27/10 romanen evidència local acotada a la composició d'aleshores.
 
 **Veredicte:** DOCUMENTACIÓ PARCIAL A MAIN / PAQUET DOCUMENTAL PREPARAT A LA PR #1416, **sense GO funcional, fiscal ni de desplegament**. Les divergències entre dates no s'han de resoldre reescrivint captures històriques; qualsevol actualització posterior s'ha de fixar al seu SHA.
+
+### 10.4. Frontera CLI de desenvolupament — no confondre amb aprovació UC074
+
+Els scripts **legacy** `sif/scripts/preview-manual-rectification.php` i `sif/scripts/process-manual-rectification.php` no utilitzen la mateixa frontera d'aprovació humana que l'API UC005. Abans de carregar la connexió de BD invoquen `RectificationCliExecutionPolicy::assertAllowed()`. Contracte inspeccionat a `main@dd9fb575890413e0dae155faa0a2c60c76aef890`:
+
+| Punt d'entrada | Autorització/classificació | Entorns i tipus | Evidència i limitació |
+| --- | --- | --- | --- |
+| HTTP INTRANET → SIF `rectify.php` | Sessió/CSRF i autorització per objecte al canal; HMAC/replay/rol UC005 al SIF; aprovació persistent UC074 amb fingerprint sota lock | Flags UC005/UC074 i tipus/mode decidits pel servidor | Flux canònic UC005; proves locals, sense E2E amb entorn real |
+| CLI `preview-manual-rectification.php` | Política de CLI, **sense aprovació humana UC074** | Només `LOCAL/DEV/TEST`; tipus `R1/R3/R4`, motiu, mode i referència explícits | Dry-run de desenvolupament; no acredita classificació fiscal |
+| CLI `process-manual-rectification.php` | Mateixa política prèvia a connexió; invoca `ManualRectificationService` directament, **sense `RectificationCommandService::confirm`** | Només `LOCAL/DEV/TEST`, més `SIF_UNCLASSIFIED_RECTIFICATION_CLI_ENABLED=1` per emetre; **PRE/PROD rebutjats fins i tot amb opt-in** | Excepció de desenvolupament, no canal operatiu de facturació |
+
+`ManualRectificationPayloadBuilder::forOriginalInvoice()` manté el default intern `R1` quan el caller no aporta tipus. **No equival a permetre R1 implícit a l'API:** `RectificationCommandService::prepare()` retira el tipus del caller i imposa el de la decisió UC074, mentre que `RectificationCliExecutionPolicy` exigeix tipus explícit abans d'invocar el builder. El default del component de baix nivell **no és una aprovació de negoci**.
+
+La política CLI comprova `config['env']` i l'opt-in. Aquesta revisió estàtica **no certifica** configuració real del hosting, absència d'accés a dades reals a DEV ni impossibilitat d'ús indegut fora del SIF versionat. Cal una verificació **sense emissió** de configuracions i desplegament, mantenint els scripts restringits.
+
+**Traçabilitat:** `sif/src/Service/RectificationCliExecutionPolicy.php`, `sif/scripts/preview-manual-rectification.php`, `sif/scripts/process-manual-rectification.php`, `sif/src/Service/ManualRectificationPayloadBuilder.php`, `sif/src/Service/RectificationCommandService.php`, `sif/tests/run-uc005-cli-safety-pure.php`. `results.json` de 27/10 conserva `exit=0` del test CLI; no s'ha reexecutat ni s'ha provat amb MySQL/hosting.
+
+**Estat:** frontera i codi **VERIFICATS ESTÀTICAMENT**, proves locals històriques, verificació d'entorn **PENDENT**. Cap canvi funcional, flag, DDL o enviament AEAT.
