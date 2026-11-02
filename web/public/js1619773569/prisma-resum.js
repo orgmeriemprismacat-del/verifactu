@@ -44,14 +44,16 @@
     function setupModal(modal) {
         if (modal.dataset.prismaSummaryReady === '1') return;
         modal.dataset.prismaSummaryReady = '1';
-        modal.addEventListener('hide.bs.modal', function () {
-            stopVideo(modal);
-        });
-        modal.addEventListener('hidden.bs.modal', function () {
-            stopVideo(modal);
-            restoreFocusToTrigger();
-            if (activeModal === modal) activeModal = null;
-        });
+        var $ = window.jQuery;
+        if ($ && $.fn && $.fn.modal) {
+            // Bootstrap 4 emits jQuery events; native event listeners miss them.
+            $(modal).on('hide.bs.modal', function () { stopVideo(modal); });
+            $(modal).on('hidden.bs.modal', function () {
+                stopVideo(modal);
+                restoreFocusToTrigger();
+                if (activeModal === modal) activeModal = null;
+            });
+        }
         var media = modal.querySelector('.summary-media');
         if (media) {
             initialMedia.set(media, Array.from(media.childNodes, function (node) {
@@ -136,8 +138,16 @@
         var token = ++requestVersion;
         // Old HTML used "veure_tastet_CODE", retained for legacy selectors.
         var modal = document.getElementById(entryId(code));
+        var requestedKind = idType === '1' ? 'pack' : 'course';
         if (modal && modal.classList.contains('prisma-summary-modal') &&
-            modal.dataset.summaryKind === (idType === '1' ? 'pack' : 'course')) {
+            modal.dataset.summaryKind !== requestedKind) {
+            // Course and pack can theoretically have the same short identifier.
+            if (activeModal === modal) close(modal);
+            modal.remove();
+            modal = null;
+        }
+        if (modal && modal.classList.contains('prisma-summary-modal') &&
+            modal.dataset.summaryKind === requestedKind) {
             show(modal, trigger);
             return true;
         }
@@ -201,6 +211,7 @@
         var closeButton = target.closest('.prisma-summary-modal .modal-close');
         if (closeButton) {
             event.preventDefault();
+            event.stopPropagation();
             close(closeButton.closest('.prisma-summary-modal'));
             return;
         }
