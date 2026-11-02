@@ -1,7 +1,7 @@
 {
   "format": "PRISMA_UC011_STUDENT_HISTORY_HANDOFF_CONTRACT_V1",
   "owner_pr": 870,
-  "owner_ref": "a44e77e602fb504f48c7b53840cecdf40a099a18",
+  "owner_ref": "afcda2321e1a1b2d790e2f6aedf0957366f70140",
   "owner_state": "OPEN_DRAFT_UNMERGED_SNAPSHOT",
   "owner_contract": "UC011-HISTORY-EXPORTS-V1",
   "owner_reader": "sif/scripts/rebuild-uc011-student-economic-history.php",
@@ -19,8 +19,8 @@
       "sha256": "1500d851a7f5015bb360de92d93fea0abd6c1b9db2f5dddf789c2bf89c0f22b4"
     },
     "sif/src/Service/HistoricalStudentPrivateBatchPairPublisher.php": {
-      "git_blob": "d4e1fbff151e0eda90a9d065d894b173bf2a2e6d",
-      "sha256": "67111f01674429e04b8c7e51e860c2de5d987e79a5f237b15cd815a74b4014de"
+      "git_blob": "9ee246b45c9692d484b02efa7879f087195d0b6c",
+      "sha256": "983b006b2fedca37321320e69c3537bf642a634db210f322f03de5a00c74a7ad"
     },
     "sif/src/autoload.php": {
       "git_blob": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
