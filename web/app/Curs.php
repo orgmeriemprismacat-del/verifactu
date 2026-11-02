@@ -45,6 +45,7 @@ class Curs {
       require_once PrismaWebLayout::path('Text.php');
       $this->codi = new Text($codi);
       $this->dispositiu = $dispositiu;
+      $this->estat = 0; // A course without a usable edition remains inactive.
 	  $this->edicionsReconegudes = 0;
 
       /* Fem la connexió a la BD */
