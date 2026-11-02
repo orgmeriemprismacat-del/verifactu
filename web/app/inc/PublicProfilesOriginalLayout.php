@@ -9,7 +9,7 @@ require_once __DIR__ . '/PublicGenericContentPage.php';
  */
 final class PublicProfilesOriginalLayout
 {
-    public static function read(): array
+    public static function read(array $rows): array
     {
         require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
         $db = new ConnexioBBDDSTMT();
@@ -18,8 +18,8 @@ final class PublicProfilesOriginalLayout
             $cms = self::readCms($db);
             $faq = self::readFaq($db);
             $past = self::readPreviousCourses($db);
-            $images = self::readCourseImages($db);
-            return [$cms, $faq, $past, $images];
+            $cards = self::readCourseCards($db, $rows);
+            return [$cms, $faq, $past, $cards];
         } finally {
             $db->desconectarBD();
         }
@@ -93,23 +93,120 @@ final class PublicProfilesOriginalLayout
         }
     }
 
-    private static function readCourseImages(ConnexioBBDDSTMT $db): array
+    /**
+     * Read the real edition metadata required by the original CursActual card.
+     * The page's accredited/pending rows remain the authority for eligibility:
+     * this lookup must never promote an older profile into a new year.
+     */
+    private static function readCourseCards(ConnexioBBDDSTMT $db, array $rows): array
     {
-        $stmt = $db->prepare('SELECT DISTINCT a.URL, m.URL, m.ALT ' .
-            'FROM informacio i JOIN amigable a ON a.ID = i.ID_AMIGABLE ' .
-            'JOIN imatges m ON m.ID = i.ID_IMG_PERFIL WHERE i.ESTAT = 1 LIMIT 501');
-        if (!$stmt) throw new RuntimeException('WEB_PROFILES_IMAGES_PREPARE_FAILED');
+        $urls = [];
+        $years = [];
+        foreach ($rows as $row) {
+            if (!isset($row[0], $row[5]) || !is_string($row[0]) ||
+                !is_string($row[5]) || !self::courseUrl($row[5]) ||
+                !preg_match('~^20[0-9]{2}/20[0-9]{2}$~D', $row[0])) {
+                throw new RuntimeException('WEB_PROFILES_CARD_SOURCE_INVALID');
+            }
+            $urls[$row[5]] = true;
+            $years[$row[0]] = true;
+        }
+        if (!$urls || count($urls) > 200 || !$years || count($years) > 2) {
+            throw new RuntimeException('WEB_PROFILES_CARD_SOURCE_EXCESSIVE');
+        }
+        $values = array_merge(array_keys($years), array_keys($urls));
+        $yearHolders = implode(',', array_fill(0, count($years), '?'));
+        $urlHolders = implode(',', array_fill(0, count($urls), '?'));
+        $stmt = $db->prepare(
+            'SELECT a.URL, c.CURS_ESCOLAR, i.CODI_CURS, c.HORES, c.CDD, ' .
+            "COALESCE(m.URL,''), COALESCE(m.ALT,''), " .
+            "COALESCE((SELECT f.ID_NIVELL FROM filtres f " .
+            "WHERE f.ID_INFO=i.ID AND f.TIPUS=1 ORDER BY f.ID DESC LIMIT 1), '') " .
+            'FROM informacio i ' .
+            'JOIN amigable a ON a.ID=i.ID_AMIGABLE ' .
+            'JOIN curs c ON c.CURS=i.CODI_CURS ' .
+            'LEFT JOIN imatges m ON m.ID=i.ID_IMG_PERFIL ' .
+            "WHERE i.ESTAT=1 AND i.TIPUS_CURS='N' " .
+            "AND c.PUBLIC=1 AND c.ESTAT='1' " .
+            'AND c.CURS_ESCOLAR IN (' . $yearHolders . ') ' .
+            'AND a.URL IN (' . $urlHolders . ') ' .
+            'ORDER BY a.URL, c.CURS_ESCOLAR, c.DATAI, c.ID_CURS LIMIT 3001'
+        );
+        if (!$stmt) throw new RuntimeException('WEB_PROFILES_CARDS_PREPARE_FAILED');
+        try {
+            $stmt->bind_param(str_repeat('s', count($values)), ...$values);
+            $stmt->execute();
+            $stmt->store_result();
+            if ($stmt->num_rows > 3000) throw new RuntimeException('WEB_PROFILES_CARDS_EXCESSIVE');
+            $stmt->bind_result($url, $schoolYear, $code, $hours, $cdd, $image, $alt, $levelIds);
+            $cards = [];
+            while ($stmt->fetch()) {
+                $key = (string) $schoolYear . '|' . (string) $url;
+                if (isset($cards[$key])) continue; // earliest published active edition
+                $cards[$key] = [
+                    'code' => (string) $code,
+                    'hours' => is_numeric($hours) ? (int) $hours : null,
+                    'cdd' => (int) $cdd > 0,
+                    'image' => self::imagePath((string) $image),
+                    'alt' => (string) $alt,
+                    'level_ids' => (string) $levelIds,
+                    'levels' => [],
+                ];
+            }
+        } finally {
+            $db->closeStmt();
+        }
+
+        $levels = self::readLevelDictionary($db);
+        foreach ($cards as &$card) {
+            $pairs = [];
+            foreach (explode('|', $card['level_ids']) as $id) {
+                $id = trim($id);
+                if (ctype_digit($id) && isset($levels[(int) $id])) {
+                    [$order, $label] = $levels[(int) $id];
+                    $pairs[$order . ':' . (int) $id] = $label;
+                }
+            }
+            uksort($pairs, static function (string $a, string $b): int {
+                return (int) explode(':', $a)[0] <=> (int) explode(':', $b)[0];
+            });
+            $card['levels'] = array_values($pairs);
+            unset($card['level_ids']);
+        }
+        unset($card);
+        $cards['__profile_short_names'] = self::readShortProfileNames($db);
+        return $cards;
+    }
+
+    private static function readLevelDictionary(ConnexioBBDDSTMT $db): array
+    {
+        $stmt = $db->prepare('SELECT ID, NOM, ORDRE FROM nivells ORDER BY ORDRE, ID LIMIT 101');
+        if (!$stmt) throw new RuntimeException('WEB_PROFILES_LEVELS_PREPARE_FAILED');
         try {
             $stmt->execute();
             $stmt->store_result();
-            if ($stmt->num_rows > 500) throw new RuntimeException('WEB_PROFILES_IMAGES_EXCESSIVE');
-            $stmt->bind_result($url, $image, $alt);
-            $images = [];
-            while ($stmt->fetch()) {
-                $path = self::imagePath((string) $image);
-                if ($path !== null) $images[(string) $url] = [$path, (string) $alt];
-            }
-            return $images;
+            if ($stmt->num_rows > 100) throw new RuntimeException('WEB_PROFILES_LEVELS_EXCESSIVE');
+            $stmt->bind_result($id, $name, $order);
+            $levels = [];
+            while ($stmt->fetch()) $levels[(int) $id] = [(int) $order, (string) $name];
+            return $levels;
+        } finally {
+            $db->closeStmt();
+        }
+    }
+
+    private static function readShortProfileNames(ConnexioBBDDSTMT $db): array
+    {
+        $stmt = $db->prepare('SELECT ID, NCURT FROM perfils_list ORDER BY ID LIMIT 101');
+        if (!$stmt) throw new RuntimeException('WEB_PROFILES_SHORT_NAMES_PREPARE_FAILED');
+        try {
+            $stmt->execute();
+            $stmt->store_result();
+            if ($stmt->num_rows > 100) throw new RuntimeException('WEB_PROFILES_SHORT_NAMES_EXCESSIVE');
+            $stmt->bind_result($id, $short);
+            $names = [];
+            while ($stmt->fetch()) $names[(int) $id] = (string) $short;
+            return $names;
         } finally {
             $db->closeStmt();
         }
