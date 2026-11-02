@@ -206,7 +206,7 @@ class Edicio {
       * @return Si el curs té un llista de perfils, retorna la llista de perfil de la edicio. Altrament, null.
    */
    public function obtenirPerfils() {
-      if ($this->perfils==null and count($this->perfils)==0)
+      if (empty($this->perfils))
          return null;
       else
          return $this->perfils;
@@ -218,7 +218,7 @@ class Edicio {
       * @return Si el curs té un perfil i la posicio existeix a la llista de perfils, retorna el perfil del curs. Altrament, null.
    */
    public function obtenirPerfil($posicio) {
-      if ($this->obtenirPerfils() == null and count($this->obtenirPerfils())==0)
+      if (empty($this->perfils))
          return null;
       else if ($posicio>=0 && $posicio < count($this->obtenirPerfils()))
          return $this->perfils[$posicio];
