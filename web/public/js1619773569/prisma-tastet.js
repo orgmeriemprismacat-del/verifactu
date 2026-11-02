@@ -53,8 +53,12 @@
         if (!presentation) return;
         var frame = presentation.querySelector('iframe');
         if (frame) {
-            // Destroy the active player rather than repeatedly assigning its src.
-            frame.removeAttribute('src');
+            // Reset autoplay but keep the original presentation player usable.
+            var src = frame.getAttribute('src') || '';
+            if (/^https:\/\/www\.youtube\.com\/embed\/[A-Za-z0-9_-]{11}/.test(src) ||
+                /^https:\/\/www\.youtube-nocookie\.com\/embed\/[A-Za-z0-9_-]{11}/.test(src)) {
+                frame.setAttribute('src', src.replace(/autoplay=1/, 'autoplay=0'));
+            }
         }
         presentation.querySelector('img')?.classList.remove('d-none');
         presentation.querySelector('.youtube-btn')?.classList.remove('d-none');
@@ -64,6 +68,7 @@
         var $ = window.jQuery;
         if ($ && $.fn && typeof $.fn.modal === 'function') {
             $(node).on('show.bs.modal', pausePresentationVideo);
+            $(node).on('hide.bs.modal', function () { stopVideo(node); });
             $(node).on('hidden.bs.modal', function () {
                 stopVideo(node);
                 if (lastTrigger && lastTrigger.isConnected) lastTrigger.focus();
@@ -73,6 +78,7 @@
 
     async function open(code, type, context, trigger) {
         code = String(code || '');
+        if (context !== 'cdd') code = code.toLowerCase();
         if (!/^[A-Za-z0-9_-]{1,40}$/.test(code)) return false;
         if (context !== 'cdd' && !(type === 0 || type === 1)) return false;
         var id = modalId(code, context);
