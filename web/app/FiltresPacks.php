@@ -8,6 +8,7 @@ require_once __DIR__ . '/PrismaWebLayout.php';
 class Filtres {
 
    private $perfils; /**< Array Perfils disponibles dels cursos */
+   private array $perfilsPendents = []; /**< IDs pendents explícits dels components de packs */
    private $temes; /**< Array Temàtiques disponibles dels cursos */
    private $nivells; /**< Array Nivells disponibles dels cursos */
    private $edicions; /**< Array Edicions disponibles dels cursos */
@@ -20,6 +21,7 @@ class Filtres {
    */
    public function __construct() {
       $this->perfils=[];
+      $this->perfilsPendents=[];
       $this->temes=[];
       $this->nivells=[];
       $this->edicions=[];
@@ -181,6 +183,37 @@ class Filtres {
             // si existeix algun curs, el guardo a la llista
             $this->perfils[$cnt] = $idPerfil;
             $cnt++;
+         }
+      }
+      $connexio->closeStmt();
+
+      // A profile explicitly pending on a published pack component remains
+      // discoverable even if current-year accreditation has not yet arrived.
+      require_once PrismaWebLayout::path('inc/WebPendingProfiles.php');
+      $stmtPending = $connexio->prepare("
+         SELECT DISTINCT i.ID_PERFILS_PENDENT
+         FROM packs AS pk
+         INNER JOIN info_pack AS ip ON ip.ID_PACK = pk.ID_PACK
+         INNER JOIN curs AS c ON c.ID_CURS = pk.ID_CURS
+         INNER JOIN informacio AS i ON i.CODI_CURS = c.CURS
+         WHERE ip.ESTAT = 1 AND pk.PUBLIC = 1 AND c.PUBLIC = 1
+           AND c.ESTAT NOT IN ('0', 'T') AND i.ESTAT = 1
+           AND i.ID_PERFILS_PENDENT IS NOT NULL
+           AND i.ID_PERFILS_PENDENT <> ''
+      ");
+      if (!$stmtPending) {
+         throw new RuntimeException('WEB_PACK_PROFILE_FILTER_PENDING_QUERY_NOT_PREPARED');
+      }
+      $stmtPending->execute();
+      $stmtPending->bind_result($pendingIdsRaw);
+      $knownIds = array_fill_keys(array_map('intval', $this->perfils), true);
+      while ($stmtPending->fetch()) {
+         foreach (WebPendingProfiles::parseIds((string) $pendingIdsRaw) as $pendingId) {
+            if (!isset($knownIds[$pendingId])) {
+               $this->perfils[] = $pendingId;
+               $this->perfilsPendents[$pendingId] = true;
+               $knownIds[$pendingId] = true;
+            }
          }
       }
       $connexio->closeStmt();
@@ -540,8 +573,12 @@ class Filtres {
          $stmt->bind_param("d", $idPerfilActual);
          $stmt->execute();
          $stmt->bind_result($nomPerfilLlarg, $nomPerfilCurt);
-         $stmt->fetch();
+         $profileFound = $stmt->fetch();
          $connexio->closeStmt();
+         if (!$profileFound) {
+            // The profile dictionary is incomplete; don't show a made-up label.
+            continue;
+         }
 
          $textPerfilCurt = new Text($nomPerfilCurt);
          $textPerfilCurt->obtenirNomCurt();
@@ -550,10 +587,11 @@ class Filtres {
          $textPerfil = new Text($nomPerfilLlarg);
          $nomPerfil = $textPerfil->obtenirTextHTML();
 
+         $pendent = isset($this->perfilsPendents[(int) $idPerfilActual]) ? ' (pendent)' : '';
          $mostrar .= "<label>
          <input type='checkbox' class='perfils' id='perfil_".$perfilNCurt."' value='".$idPerfilActual."|".$perfilNCurt."'>
          <span class='checkmark border'></span>
-         <span>".$nomPerfil."</span>
+         <span>".$nomPerfil.$pendent."</span>
          </label>";
       }
       $connexio->desconectarBD();
