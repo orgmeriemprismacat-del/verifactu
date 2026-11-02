@@ -23,6 +23,7 @@ Aquest índex distingeix la implementació UC044 **ja integrada a `main` per #13
 | Matriu T01–T24, SQL de preflight read-only per BD SIF/WEB i GO/NO-GO | [15 — QA i release](15-matriu-proves-release-i-recovery-2026-10-29.md) | Consultes documentades **NO EXECUTADES**; verificació de hosting pendent |
 | Normativa, modalitat, declaració per versió i estat de comprovació | [16 — vinculació SIF global](16-vinculacio-sif-legal-versio-2026-10-29.md) | Redactat en PR; declaració signada no acreditada |
 | Operativa per rol, quarantena, recuperació i escalat d'incidències | [17 — guia d'operador i incidències](17-guia-operador-i-incidencies-2026-10-29.md) | Redactat en PR; ús real pendent de validació |
+| Validació sintàctica real dels 7 blocs Mermaid i reproducció d'un defecte | [18 — evidència de parseig Mermaid](18-validacio-sintactica-mermaid-2026-11-02.md) | **7/7 PASS parser local Mermaid 11.12.2**; visualització GitHub pendent |
 | Evidències de fusió i regressions locals històriques | [11 — autorització i contrast](11-autoritzacio-fusio-main-2026-10-26.md) | Evidència local versionada, no PASS global |
 
 **Control de vigència històrica:** els dossiers [00](00-auditoria-consolidacio-2026-10-15.md) i [01](01-manteniment-mapping-web-2026-10-16.md) ja incorporen una nota que identifica les afirmacions premerge com a antecedents i fixa el merge real de #1329. El cos històric i les evidències de cada tall es conserven.
