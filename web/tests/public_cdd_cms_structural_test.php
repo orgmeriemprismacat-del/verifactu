@@ -41,6 +41,26 @@ cddStructAssert(str_contains($previewCards, 'Mostra’n un tastet'), 'original p
 cddStructAssert(str_contains($previewCards, 'href="/competencia-digital/exemple"'), 'original accreditation editions link');
 cddStructAssert(!str_contains($previewCards, 'onclick='), 'no legacy inline JS required');
 
+// Match CursActual::mostrarCursCDD: migrated levels and profiles belong to the
+// card, not only inside the modal. Every value must be escaped as text.
+$richCard = PublicCatalogReadOnlyPage::renderCddCourses([
+    ['Curs de prova','/cursos/exemple','2026/2027','/img/cursos/cdd.jpg','CDD',
+     '30','30','ACRE','2','A2','Inicial | Intermedi','Infantil | Primària'],
+]);
+cddStructAssert(str_contains($richCard, 'cdd-card-levels'), 'educational levels visible');
+cddStructAssert(str_contains($richCard, 'fa-signal'), 'original level icon');
+cddStructAssert(str_contains($richCard, 'Inicial | Intermedi'), 'actual levels in card');
+cddStructAssert(str_contains($richCard, 'cdd-card-profiles'), 'professional profiles visible');
+cddStructAssert(str_contains($richCard, 'fa-tag'), 'original profile icon');
+cddStructAssert(str_contains($richCard, 'Infantil | Primària'), 'actual profiles in card');
+$escapedDetail = PublicCatalogReadOnlyPage::renderCddCourses([
+    ['Curs de prova','/cursos/exemple','2026/2027','','','30','30',
+     'ACRE','2','A2','<script>alert(1)</script>','<img src=x>'],
+]);
+cddStructAssert(!str_contains($escapedDetail, '<script>'), 'escape metadata markup');
+cddStructAssert(!str_contains($escapedDetail, '<img src=x>'), 'escape profile markup');
+
+
 $faq = '<section><h2>Preguntes freqüents</h2><div class="panel-group" id="accordion">' .
     '<div class="panel panel-default"><div class="panel-heading collapsed cdd-faq-heading" role="button" tabindex="0"' .
     ' data-toggle="collapse" data-target="#cdd-faq-collapse-0" aria-expanded="false">' .
@@ -71,6 +91,35 @@ cddStructAssert(str_contains($fragment, 'data-toggle="collapse"'), 'Bootstrap co
 cddStructAssert($accordion->getElementsByTagName('details')->length === 0, 'no native details replacing original FAQ');
 cddStructAssert(!str_contains($fragment, 'catalog-courses-slot'), 'no extra course wrapper');
 cddStructAssert(!str_contains($fragment, 'catalog-faq-slot'), 'no extra FAQ wrapper');
+
+// The real historic CMS can put #cdd *outside* the introduction's container.
+// The original AJAX supplied a .container for those courses; without it the
+// heading and two-column cards stretch to the full viewport (reported screenshot).
+$outsideCms = '<div class="container py-3 mb-4">' .
+    '<h1 class="prisma-main-title">Introducció CDD</h1><p>Text del CMS.</p></div>' .
+    '<div id="cdd" class="cursos-cdd"></div><div id="accord"></div>';
+$outside = PublicCddCmsLayout::render($outsideCms, 'CDD', $courses, '');
+$outerDom = new DOMDocument('1.0', 'UTF-8');
+$previous = libxml_use_internal_errors(true);
+$outerDom->loadHTML('<?xml encoding="UTF-8"?><main>' . $outside . '</main>', LIBXML_NONET);
+libxml_clear_errors();
+libxml_use_internal_errors($previous);
+$outerSlot = $outerDom->getElementById('cdd');
+cddStructAssert($outerSlot instanceof DOMElement, 'external CMS slot exists');
+$outerXPath = new DOMXPath($outerDom);
+$innerContainer = $outerXPath->query(
+    './div[contains(concat(" ", normalize-space(@class), " "), " cdd-catalog-container ")]',
+    $outerSlot
+);
+cddStructAssert($innerContainer !== false && $innerContainer->length === 1,
+    'external CDD slot has one original-style Bootstrap container');
+cddStructAssert($outerSlot->getElementsByTagName('article')->length === 2,
+    'every year-card remains inside the centered container');
+cddStructAssert(substr_count($outside, 'cdd-catalog-container') === 1,
+    'no duplicate course containers');
+cddStructAssert(!str_contains($fragment, 'cdd-catalog-container'),
+    'CMS slot already nested in .container must not be double-wrapped');
+
 
 $empty = PublicCddCmsLayout::render('', 'Competència Digital Docent', $courses, $faq);
 cddStructAssert(str_contains($empty, 'id="catalog-courses-slot"'), 'missing CMS fallback course placement');

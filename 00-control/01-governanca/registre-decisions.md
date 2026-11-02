@@ -1,3 +1,9 @@
+## 2026-11-02 · DEC-UC020B-CATALEG-UNIFICAT-CUSTODIA-2026-11-02-01 — Catàleg de tarifes i custòdia documental sense falses confirmacions
+
+**ACORDADA expressament:** s'unifica la font comercial dels descomptes documentals 5–8 en les tarifes vigents de WEB, sense catàlegs duplicats obligatoris; la via DEV provisional no sol·licita fitxers que no pot custodiar i informa que l'expedient i el justificant continuen pendents. Identitat WEB→SIF específica, amb HMAC i allowlist SIF explícits. La matrícula amb IDPAG, revisió manual, denegació AP/ordinària sense reacceptació i retenció de tres mesos segueixen les decisions anteriors. **Aquesta integració de codi no activa els flags, permisos o pagaments i no resol encara el pont segur d'ingrés UC116.**
+
+[Decisió i límits](DEC-UC020B-CATALEG-UNIFICAT-CUSTODIA-2026-11-02-01.md) · [Dossier tècnic i proves](../../documentacio/04-casos-us/UC-020b/67-cataleg-unificat-i-estat-custodia-2026-11-02.md).
+
 ## 2026-11-02 · DEC-WEB-INSCRIPCIO-PAIS-SALDO-2026-11-02-01 — formulari: país al costat del telèfon i saldo DEV alineat
 
 **ACORDADA per revisió visual:** reagrupar país emissor amb document i telèfon a la mateixa fila en escriptori (amb apilament mòbil), i aïllar els controls de la simulació DEV de les etiquetes absolutes generals. Es conserven la validació del document, el bloqueig de consum real de saldo i els IDs dels controls. Només presentació; sense permisos de pagament, desplegament ni canvis SIF. [Decisió i límits](DEC-WEB-INSCRIPCIO-PAIS-SALDO-2026-11-02-01.md).

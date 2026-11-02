@@ -32,7 +32,18 @@ final class PublicCddCmsLayout
 
         $courseSlot = self::uniqueSlot($xpath, $root, 'cdd');
         if ($courseSlot !== null) {
-            self::appendTrustedHtml($dom, $courseSlot, $coursesHtml);
+            // The original mostrar_tots_cdd.php returned its own Bootstrap
+            // container. On live CMS pages #cdd can be outside the intro's
+            // container; inserting bare year cards makes them viewport-wide.
+            // Do not nest another container if the CMS already supplies one.
+            if (self::hasContainerAncestor($courseSlot, $root)) {
+                self::appendTrustedHtml($dom, $courseSlot, $coursesHtml);
+            } else {
+                $catalogContainer = $dom->createElement('div');
+                $catalogContainer->setAttribute('class', 'container py-3 mb-4 cdd-catalog-container');
+                self::appendTrustedHtml($dom, $catalogContainer, $coursesHtml);
+                $courseSlot->appendChild($catalogContainer);
+            }
         } else {
             self::appendFallback($dom, $root, 'catalog-courses-slot', 'cdd-results', $coursesHtml);
         }
@@ -249,6 +260,18 @@ final class PublicCddCmsLayout
             }
         }
         return implode(';', $declarations);
+    }
+
+    /** Bootstrap .container, not .prisma-container (which is the full-width page). */
+    private static function hasContainerAncestor(DOMElement $slot, DOMNode $root): bool
+    {
+        for ($element = $slot; $element instanceof DOMElement && $element !== $root;
+             $element = $element->parentNode) {
+            if (preg_match('/(?:^|\\s)container(?:\\s|$)/D', $element->getAttribute('class')) === 1) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static function uniqueSlot(DOMXPath $xpath, DOMNode $root, string $id): ?DOMElement

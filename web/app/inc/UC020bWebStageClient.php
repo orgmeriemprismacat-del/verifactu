@@ -5,6 +5,8 @@ declare(strict_types=1);
 final class UC020bWebStageClient
 {
     private const PATH='/api/discount-sensitive/stage-pending.php';
+    private const WEB_STAGE_ACTOR='web-uc020b';
+    private const WEB_STAGE_ROLE='WEB_PENDING_OPERATOR';
 
     public function __construct(
         private string $url,private string $keyId,private string $secret,
@@ -36,8 +38,8 @@ final class UC020bWebStageClient
             (string)(getenv('WEB_UC020B_SIF_STAGE_URL')?:''),
             (string)(getenv('SIF_INTERNAL_API_KEY_ID')?:''),
             (string)(getenv('SIF_INTERNAL_API_SECRET')?:''),
-            (string)(getenv('WEB_UC020B_SIF_STAGE_ACTOR')?:''),
-            explode(',',(string)(getenv('WEB_UC020B_SIF_STAGE_ROLES')?:''))
+            self::WEB_STAGE_ACTOR,
+            [self::WEB_STAGE_ROLE]
         );
     }
 
