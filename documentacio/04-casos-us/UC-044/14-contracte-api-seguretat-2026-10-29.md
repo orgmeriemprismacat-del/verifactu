@@ -104,6 +104,14 @@ El fingerprint d'aquest exemple és **fictici**; el servidor el rebutjaria si no
 
 La funció `assertPair()` del store permet: `development=sif_dev/web_dev`, `preproduction=sif_pre/web_pre`, `production=factures/gestio`. El SIF general també descriu `test`, però UC044 **no** admet una parella `test` integrada, perquè no existeix WEB TEST oficial configurada. Després del cutover PROD `gestio→web`, la parella del codi actual haurà de revisar-se abans d'activar UC044.
 
-## 6. Evidència i estat del contracte
+## 6. Àmbits DEV/PRE d'Intranet amb host HTTPS compartit (revalidat 02/11/2026)
+
+La [decisió transversal aprovada el 30/10](../../../00-control/01-governanca/DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01.md) i [ENVIRONMENTS](../../../sif/config/ENVIRONMENTS.md) confirmen les instal·lacions `https://intranet-pre.prisma.cat/intranet-dev/` (DEV) i `https://intranet-pre.prisma.cat/intranet-pre/` (PRE), no pas `intranet-dev.prisma.cat`. El destí del primer és `https://pay-dev.prisma.cat`; el del segon, `https://pay-pre.prisma.cat`.
+
+La pàgina UC044 carrega `js/facturacio-relacions.js` relativament a la seva carpeta i el JavaScript invoca `ajax/sif/sifFactRelations.php` relativament a la mateixa instal·lació; **cal verificar-ho als dos paths físics**, incloent reescriptures Apache, cookies de sessió, tokens CSRF i rols separats. Un host compartit no acredita aïllament per `Path`, `SameSite`, nom de cookie ni magatzem de sessions. `storageScopeHash()` segrega reintents per actor, entorn declarat i URL PAY, però no és una prova d'aïllament de sessions entre instal·lacions.
+
+**Contracte de release:** no exposar `SIF_UC044_API_URL` del PAY-PRE des de `/intranet-dev/` ni a la inversa; no confondre Same Origin amb separació de paths. Aquesta comprovació es registra com a T23/T24 a [15 — QA](15-matriu-proves-release-i-recovery-2026-10-29.md), **NO EXECUTADA**. Les regles `IncidentIntranetUrl` aprovades per UC008/010 són una dependència d'arquitectura compartida, però no constitueixen evidència que la pantalla UC044 estigui desplegada o provada.
+
+## 7. Evidència i estat del contracte
 
 Runners rellevants: `intranet/tests/uc044-access.php`, `intranet/tests/uc044-ui-state.test.cjs`, `sif/tests/run-uc044-entry-gates-no-db.php`, `sif/tests/run-uc044-maintenance-no-db.php`, `sif/tests/run-uc044-mysql.php`. La [PR #1329](https://github.com/orgmeriemprismacat-del/verifactu/pull/1329) acredita execucions locals en fixtures; la [comparació global](../../05-proves-i-evidencies/UC-044/2026-10-26-merge-main/comparison.json) no és PASS global. **Aquest document no reexecuta proves ni comprova disponibilitat HTTP/hosting.** Vegeu [15 — gates d'acceptació](15-matriu-proves-release-i-recovery-2026-10-29.md).
