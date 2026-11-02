@@ -152,9 +152,50 @@ final class PublicProfilesOriginalLayout
             $rows = [];
             while ($stmt->fetch()) $rows[] = [(int) $id, (string) $name, (int) $requiredHours,
                 (string) $title, (string) $url, (int) $hours, (int) $editions];
-            return $rows;
         } finally {
             $db->closeStmt();
+        }
+        // Profile 7 has a second historical source in the original page.
+        // Missing optional migration of gtafs_subv must not hide the base history.
+        $rows = array_merge($rows, self::readSubsidizedHistory($db));
+        usort($rows, static function (array $a, array $b): int {
+            return ($b[0] <=> $a[0]) ?: strcmp($a[3], $b[3]);
+        });
+        return $rows;
+    }
+
+    private static function readSubsidizedHistory(ConnexioBBDDSTMT $db): array
+    {
+        $stmt = null;
+        try {
+            $stmt = $db->prepare(
+                'SELECT pl.NOM, pl.NHORES, c.NOM_CURS, a.URL, c.HORES, ' .
+                'COUNT(DISTINCT c.ID_CURS) FROM gtafs_subv g ' .
+                'JOIN curs c ON c.ANY=g.ANY AND c.MES=g.MES AND c.CURS=g.CURS ' .
+                'JOIN informacio i ON i.CODI_CURS=c.CURS AND i.ESTAT=1 ' .
+                'JOIN amigable a ON a.ID=i.ID_AMIGABLE ' .
+                'JOIN perfils_list pl ON pl.ID=7 ' .
+                "WHERE c.PUBLIC=1 AND c.ESTAT NOT IN ('0','P') " .
+                'GROUP BY pl.NOM, pl.NHORES, c.CURS, c.NOM_CURS, a.URL, c.HORES ' .
+                'ORDER BY c.NOM_CURS LIMIT 101'
+            );
+            if (!$stmt) return [];
+            $stmt->execute();
+            $stmt->store_result();
+            if ($stmt->num_rows > 100) throw new RuntimeException('WEB_PROFILES_SUBV_HISTORY_EXCESSIVE');
+            $stmt->bind_result($name, $required, $title, $url, $hours, $editions);
+            $rows = [];
+            while ($stmt->fetch()) {
+                if (!self::courseUrl((string) $url)) continue;
+                $rows[] = [7, (string) $name, (int) $required, (string) $title,
+                    (string) $url, (int) $hours, (int) $editions];
+            }
+            return $rows;
+        } catch (Throwable $error) {
+            error_log('WEB_PROFILES_SUBV_HISTORY_UNAVAILABLE: ' . get_class($error));
+            return [];
+        } finally {
+            if ($stmt !== null) $db->closeStmt();
         }
     }
 
