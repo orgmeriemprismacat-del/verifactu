@@ -47,6 +47,122 @@
         });
     }
 
+    // The original Contacte form shows a specific inline label on change/blur.
+    // Keep its IDs and its red .erroni classes from contacte.min.css.
+    var contactFields = [
+        {id: 'name', label: 'Nom', errorId: 'nom_erroni'},
+        {id: 'email', label: 'Correu electrònic', errorId: 'correu_erroni'},
+        {id: 'telf', label: 'Telèfon', errorId: 'telf_erroni'},
+        {id: 'message', label: 'Missatge', errorId: 'message_erroni'}
+    ];
+    var providerWarningShown = false;
+
+    function validationReason(id, control) {
+        var value = control.value.trim();
+        if (!value) {
+            return {message: 'Camp obligatori', width: '115px'};
+        }
+        if (id === 'name') {
+            if (/[<>\u0000-\u001f\u007f]/.test(value) || value.length > 120) {
+                return {message: 'Caràcters no permesos', width: '160px'};
+            }
+        } else if (id === 'email') {
+            var illegal = ['(', ')', '<', '>', ',', ';', ':', '\\', '"', '[', ']'];
+            if (illegal.some(function (char) { return value.includes(char); })) {
+                return {message: 'Caràcters no permesos', width: '170px'};
+            }
+            if (value.length > 190 || !control.checkValidity()
+                || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)) {
+                return {message: 'Correu electrònic no vàlid', width: '180px'};
+            }
+            // This warning is present in the historical PrisMa contact form.
+            var domain = value.split('@')[1].toLowerCase();
+            if ([
+                'hotmail.com', 'hotmail.es', 'hotmail.co.uk',
+                'outlook.com', 'outlook.es', 'live.com', 'live.es',
+                'msn.com', 'yahoo.com', 'yahoo.es', 'yahoo.fr'
+            ].includes(domain)) {
+                return {
+                    message: 'Correu electrònic no vàlid',
+                    width: '180px',
+                    providerWarning: true
+                };
+            }
+        } else if (id === 'telf') {
+            // Original: strip separators, check 9 digits, then check letters.
+            // Also accept +34 followed by 9 digits (supported by WEB backend).
+            var stripped = value.replace(/[().\-\s]/g, '');
+            if (stripped.startsWith('+34')) stripped = stripped.slice(3);
+            if (stripped.length !== 9) {
+                return {message: 'Llargada incorrecta', width: '130px'};
+            }
+            if (!/^\d{9}$/.test(stripped)) {
+                return {message: 'Caràcters no permesos', width: '160px'};
+            }
+        } else if (id === 'message' && value.length > 4000) {
+            return {message: 'Llargada incorrecta', width: '130px'};
+        }
+        return null;
+    }
+
+    function clearFieldError(form, definition) {
+        var control = form.querySelector('#' + definition.id);
+        var message = document.getElementById(definition.errorId);
+        if (message) {
+            message.textContent = '';
+            message.classList.remove('erroni', 'text-center', 'text-white');
+            message.style.width = '';
+        }
+        if (control) control.removeAttribute('aria-invalid');
+    }
+
+    function showProviderWarning() {
+        if (providerWarningShown) return;
+        providerWarningShown = true;
+        var message = document.getElementById('modalCorreuValidBody');
+        if (message) {
+            message.textContent = 'Per assegurar-nos que rebràs tota la informació del teu curs sense cap inconvenient, et demanem que no utilitzis un correu dels comptes Yahoo!, Hotmail, Outlook, Live i Msn.';
+        }
+        showModal('modalCorreuValid');
+    }
+
+    function validateField(form, definition, warnProvider) {
+        var control = form.querySelector('#' + definition.id);
+        if (!control) return null;
+        var reason = validationReason(definition.id, control);
+        var message = document.getElementById(definition.errorId);
+        if (reason) {
+            if (message) {
+                message.textContent = reason.message;
+                message.style.width = reason.width;
+                message.classList.add('erroni', 'text-center', 'text-white');
+            }
+            control.setAttribute('aria-invalid', 'true');
+            control.setAttribute('aria-describedby', definition.errorId);
+            if (reason.providerWarning && warnProvider) showProviderWarning();
+        } else {
+            clearFieldError(form, definition);
+        }
+        return reason;
+    }
+
+    function bindFieldValidations(form) {
+        contactFields.forEach(function (definition) {
+            var control = form.querySelector('#' + definition.id);
+            if (!control) return;
+            control.addEventListener('focus', function () {
+                clearFieldError(form, definition);
+                if (definition.id === 'email') providerWarningShown = false;
+            });
+            control.addEventListener('change', function () {
+                validateField(form, definition, true);
+            });
+            control.addEventListener('blur', function () {
+                validateField(form, definition, true);
+            });
+        });
+    }
+
     function showErrors(fields) {
         var target = document.getElementById('modalErrorsBody');
         if (!target) return;
@@ -101,23 +217,9 @@
         var submit = form.querySelector('#form_enviar_dades');
         if (!submit || submit.disabled) return;
 
-        var names = [
-            ['name', 'Nom'],
-            ['email', 'Correu electrònic'],
-            ['telf', 'Telèfon'],
-            ['message', 'Missatge']
-        ];
         var invalid = [];
-        names.forEach(function (pair) {
-            var control = form.querySelector('#' + pair[0]);
-            if (!control) return;
-            var value = control.value.trim();
-            var bad = value === '' || !control.checkValidity();
-            if (pair[0] === 'telf' && !/^\+?[0-9 ()\-.]{7,30}$/.test(value)) {
-                bad = true;
-            }
-            if (bad) invalid.push(pair[1]);
-            control.setAttribute('aria-invalid', bad ? 'true' : 'false');
+        contactFields.forEach(function (definition) {
+            if (validateField(form, definition, false)) invalid.push(definition.label);
         });
         if (invalid.length) {
             showErrors(invalid);
@@ -170,8 +272,8 @@
             form.querySelectorAll('.field-wrap label').forEach(function (label) {
                 label.classList.remove('active');
             });
-            form.querySelectorAll('[aria-invalid]').forEach(function (field) {
-                field.removeAttribute('aria-invalid');
+            contactFields.forEach(function (definition) {
+                clearFieldError(form, definition);
             });
             refreshCsrf(form, result);
             showSuccess(result);
@@ -192,6 +294,7 @@
         // native browser bubbles from suppressing the submit handler.
         form.noValidate = true;
         bindFloatingLabels(form);
+        bindFieldValidations(form);
         form.addEventListener('submit', onSubmit);
 
         document.querySelectorAll('[data-contact-modal-close]').forEach(function (button) {
