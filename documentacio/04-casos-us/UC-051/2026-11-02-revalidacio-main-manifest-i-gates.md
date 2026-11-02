@@ -41,6 +41,8 @@ El manifest `sif/config/pay-domain-deployment.json` de main ha passat a **Git bl
 
 **No s'ha construït el paquet PAY**, ni executat `build-pay-dev-overlay.cjs --require-complete` ni verificat un directori FTP. La xifra 1.505/150/760 representa **el JSON versionat**, no els fitxers efectivament instal·lats, presents al hosting ni una prova de disponibilitat de totes les dependències. Els recomptes 963/124/673 dels documents de 18/10 no són erronis per a aquell tall: **deixen de ser vigents per al main del 02/11**.
 
+**Ampliació de documentació tècnica:** [Diccionari de persistència, claus i transaccions](2026-11-02-diccionari-persistencia-i-fronteres-transaccionals.md), sense crear ni executar migracions.
+
 ## 3. Comprovacions estàtiques contrastades el 02/11
 
 El JSON adjunt registra **16/16 assertions estàtiques PASS** en els blobs exactes de main/branques reconciliades: tres llistes sense duplicats, quatre rutes obligades incloses, custòdia abans del processament canònic, marca REVIEW en transacció pròpia, cap settlement automàtic en quarantena, auditoria UC-086, lock per DS_ORDER, defenses de forma/mida, estats VALIDATED i QUEUED diferenciats, unicitat de `DS_ORDER`, notificació→job i `DS_ORDER+PAYLOAD_HASH`, camps `RESULT/IS_TERMINAL` i guard de revocació del worker.
