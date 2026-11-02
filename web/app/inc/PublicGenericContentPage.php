@@ -77,9 +77,10 @@ final class PublicGenericContentPage
             // Ordinary CMS pages keep their full HTML without a new heading.
             $title = self::documentTitle($record['link_title'], $record['link_name']);
             $banner = '';
-            $image = (string) $record['image'];
-            if ($image !== '' && preg_match('~^/img/[A-Za-z0-9_./-]+\\.(?:jpg|jpeg|png|webp)$~iD', $image)
-                && !str_contains($image, '..')) {
+            // A migrated image may still carry the historical WWW asset URL.
+            // Normalize only allowlisted first-party images to this WEB host.
+            $image = self::normalizeImageUrl((string) $record['image']);
+            if ($image !== null) {
                 $banner = '<img class="w-100" src="' . self::esc($image) .
                     '" alt="' . self::esc((string) $record['alt']) . '">';
             }
@@ -176,11 +177,17 @@ final class PublicGenericContentPage
         return $out;
     }
 
+    /**
+     * Conservative legacy CMS HTML scrubber. Old pages may use picture/source,
+     * full WWW image URLs and lazysizes data-src/data-srcset attributes.
+     * Render safe images with native src/srcset on the current WEB host, without
+     * running the legacy scripts or trusting third-party image URLs.
+     */
     private static function cleanNode(DOMNode $node): void
     {
         $allowed = ['p', 'div', 'span', 'section', 'details', 'summary', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li',
             'a', 'strong', 'em', 'b', 'i', 'br', 'hr', 'blockquote', 'small', 'sup', 'sub',
-            'img', 'table', 'thead', 'tbody', 'tr', 'td', 'th'];
+            'img', 'picture', 'source', 'figure', 'figcaption', 'table', 'thead', 'tbody', 'tr', 'td', 'th'];
         $children = [];
         foreach ($node->childNodes as $child) $children[] = $child;
         foreach ($children as $child) {
@@ -194,6 +201,24 @@ final class PublicGenericContentPage
                 $node->removeChild($child);
                 continue;
             }
+
+            $source = null;
+            $srcset = null;
+            if ($tag === 'img') {
+                $source = self::normalizeImageUrl($child->getAttribute('data-src'));
+                if ($source === null) $source = self::normalizeImageUrl($child->getAttribute('data-lazy-src'));
+                if ($source === null) $source = self::normalizeImageUrl($child->getAttribute('src'));
+            }
+            if ($tag === 'img' || $tag === 'source') {
+                $srcset = self::normalizeImageSrcset($child->getAttribute('data-srcset'));
+                if ($srcset === null) $srcset = self::normalizeImageSrcset($child->getAttribute('srcset'));
+            }
+            // An image with only responsive sources still needs a safe fallback.
+            if ($tag === 'img' && $source === null && $srcset !== null) {
+                $first = explode(',', $srcset, 2)[0];
+                $source = explode(' ', trim($first), 2)[0];
+            }
+
             $attrs = [];
             foreach ($child->attributes as $attribute) $attrs[] = $attribute->name;
             foreach ($attrs as $attribute) {
@@ -204,18 +229,69 @@ final class PublicGenericContentPage
                     $keep = (bool) preg_match('~^/(?!/)[a-zA-Z0-9_./%?=&#+-]*$~D', $value)
                         && !str_contains($value, '..') && !str_contains($value, '%');
                 }
-                if ($attribute === 'src' && $tag === 'img') {
-                    $keep = (bool) preg_match('~^/img/[a-zA-Z0-9_./-]+\\.(?:png|jpg|jpeg|webp)$~iD', $value)
-                        && !str_contains($value, '..');
-                }
                 if ($attribute === 'alt' && $tag === 'img') $keep = true;
+                if (($attribute === 'width' || $attribute === 'height') && $tag === 'img') {
+                    $keep = ctype_digit($value) && (int) $value > 0 && (int) $value <= 5000;
+                }
+                if ($attribute === 'type' && $tag === 'source') {
+                    $keep = in_array($value, ['image/webp', 'image/jpeg', 'image/png', 'image/avif'], true);
+                }
+                if ($attribute === 'media' && $tag === 'source') {
+                    $keep = preg_match('/^\((?:min|max)-width:\s*[0-9]{2,4}px\)$/D', $value) === 1;
+                }
                 if (!$keep) $child->removeAttribute($attribute);
+            }
+            if ($tag === 'img') {
+                if ($source !== null) {
+                    $child->setAttribute('src', $source);
+                    $child->setAttribute('loading', 'lazy');
+                    $child->setAttribute('decoding', 'async');
+                }
+                if ($srcset !== null) $child->setAttribute('srcset', $srcset);
+            } elseif ($tag === 'source' && $srcset !== null) {
+                $child->setAttribute('srcset', $srcset);
             }
             if ($tag === 'a' && !$child->hasAttribute('href')) {
                 $child->setAttribute('aria-disabled', 'true');
             }
             self::cleanNode($child);
         }
+    }
+
+    /** Exact WEB asset paths only; historical WWW hosts are mapped locally. */
+    private static function normalizeImageUrl(string $url): ?string
+    {
+        $url = trim($url);
+        if ($url === '' || strlen($url) > 255) return null;
+        if (preg_match('~^https?://(?:(?:www|web-dev|web-pre)\.)?prisma\.cat(?=/)~i', $url) === 1) {
+            $url = preg_replace('~^https?://(?:(?:www|web-dev|web-pre)\.)?prisma\.cat~i', '', $url, 1);
+        }
+        if (str_starts_with($url, 'img/')) $url = '/' . $url;
+        if (str_starts_with($url, 'img_cursos/')) $url = '/' . $url;
+        if (str_contains($url, '..')
+            || preg_match('~^/(?:img|img_cursos)/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_.-]+\.(?:png|jpe?g|webp|gif|avif)$~iD', $url) !== 1) {
+            return null;
+        }
+        return $url;
+    }
+
+    /** A srcset is accepted only when every candidate resolves to a safe local image. */
+    private static function normalizeImageSrcset(string $value): ?string
+    {
+        $value = trim($value);
+        if ($value === '' || strlen($value) > 3000) return null;
+        $parts = explode(',', $value);
+        if (!$parts || count($parts) > 12) return null;
+        $safe = [];
+        foreach ($parts as $part) {
+            if (preg_match('~^(\S+)(?:\s+([1-9][0-9]{0,4}w|[1-4](?:\.[0-9])?x))?$~D', trim($part), $match) !== 1) {
+                return null;
+            }
+            $url = self::normalizeImageUrl($match[1]);
+            if ($url === null) return null;
+            $safe[] = $url . (isset($match[2]) ? ' ' . $match[2] : '');
+        }
+        return implode(', ', $safe);
     }
 
     /**

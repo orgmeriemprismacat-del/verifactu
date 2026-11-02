@@ -1,3 +1,7 @@
+## Compatibilitat de fotografies CMS — «Qui som» (02/11/2026)
+
+El lector `app/inc/PublicGenericContentPage.php` recupera les imatges de `contingut.CONTINGUT` amb `src`, `data-src`, `srcset` i `data-srcset`, incloses les URL antigues de WWW, reescrites exclusivament a rutes d'imatges locals de WEB. No cal modificar el contingut migrat. Les fotografies del CMS han d'existir físicament a `public/img/` al servidor; el builder de codi no garanteix la còpia dels recursos originals. [Diagnòstic, verificació i proves](../documentacio/07-operacio-i-desplegaments/WEB-DEV-IMATGES-CMS-2026-11-02.md).
+
 ## Capçalera uniforme de PrisMa · 02/11/2026
 
 La font única del menú públic és public/ajax/mostrar_header_2.php. Les quinze pàgines públiques staged Public*Page.php usen app/inc/PublicPrismaShell.php i public/js1619773569/public-prisma-shell.js en comptes de navegacions diferents. CDD reutilitza el mateix header; les pàgines legacy ja l'obtenen del mateix endpoint. Les fonts s'han afegit al manifest de la release WEB. La migració no toca PAY/SIF, dades ni gates. [Pujada i proves](../documentacio/07-operacio-i-desplegaments/WEB-DEV-CAPCALERA-COMPARTIDA-2026-11-02.md).
