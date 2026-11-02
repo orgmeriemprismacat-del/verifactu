@@ -47,7 +47,8 @@ checkProfiles(str_contains($html, 'perfil-curs') && str_contains($html, 'curs-pe
     str_contains($html, 'prisma-perfil-overlay') &&
     str_contains($html, 'cnt-icona-titol'), 'original visual classes');
 checkProfiles(str_contains($html, 'class="diversitat"'), 'profile color');
-checkProfiles(str_contains($html, 'Mostra&#39;n un tastet') &&
+checkProfiles((str_contains($html, 'Mostra&#39;n un tastet') ||
+    str_contains($html, "Mostra'n un tastet")) &&
     str_contains($html, 'data-codi="PROVA"'), 'shared tastet trigger');
 checkProfiles(str_contains($html, '/js1619773569/prisma-resum.js') &&
     str_contains($html, '/js1619773569/prisma-perfils.js'), 'script dependencies');
