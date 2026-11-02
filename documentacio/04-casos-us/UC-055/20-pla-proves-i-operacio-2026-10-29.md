@@ -101,6 +101,17 @@ Abans d'acceptar `AC-55-10`, verificar la **modalitat real d'emissió** de la fa
 
 La prova òptica continua essent independent de la inspecció del codi HTML i de la descodificació del PNG previ: llegir el PDF final i comparar la URL descodificada exactament amb el snapshot SIF.
 
+### P4/P6 — Versions de PDF, representació actual i autorització històrica
+
+Els casos **AC-55-22 a AC-55-25** de [UC-055/18](18-matriu-tracabilitat-i-compliment-2026-10-29.md) són criteris addicionals, no proves executades d'aquesta PR:
+
+- **Mateixa versió:** `ensurePending(uuidFactura, PDF, generatorVersion)` repetit conserva `UUID_JOB`, clau idempotent i un sol job. `ERROR` es reutilitza com a terminal; no es reinicia automàticament. **Nova versió autoritzada:** comprovar que el productor pot crear un altre job i `storageKey` diferent sense alterar número, ALTA ni hash fiscal. No utilitzar el CLI de backfill com a mecanisme de canvi de versió.
+- **Job més recent pendent:** amb un PDF vell READY i job nou PENDING/RETRY, `InvoiceBeforePaymentDocumentProjectionService::project` no ofereix l'ID anterior com a PDF actual. Amb **cap job** i nou document CREATED, tampoc reutilitza el vell READY.
+- **Scope de descàrrega:** comparar el projector d'UC-004 amb `InvoiceDocumentAccessService::download` d'UC-080. Aquesta API d'accés per document **no executa `assertCurrentDownload`**, encara que segueix exigint FULL, PDF, READY/ARCHIVED, SHA i auditoria; no assumir que UC-004 i UC-080 tenen el mateix contracte. La ruta específica UC-004 continua retornant **503** abans del seu codi `status/download`.
+- **Fallback ARCHIVED:** sense job, UC-004 tracta ARCHIVED com a READY a la projecció, mentre `InvoiceReadRepository::latestPdfStatus` només busca READY per al fallback. Contrastar l'expectativa funcional del consumidor abans de donar per coherent una UI transversal.
+
+**Proves existents:** `run-uc055-document-availability-no-db.php` ja cobreix 19 escenaris purs incloent PENDING nou, CREATED nou i ARCHIVED sense job, però **no** fa una E2E entre les dues APIs ni valida el canvi real de versió en MySQL. La prova completa exigeix TEST exclusiva, flags/ACL autoritzats i evidència de hash, UUID, permisos, estats i codi HTTP. La divergència de política s'ha de **resoldre funcionalment per les UC propietàries**, no corregir implícitament dins aquesta PR de documentació.
+
 ## 4. Evidència QR del PDF final: contracte reproduïble
 
 Després de P3/P6, amb bytes sintètics descarregats legítimament i metadades consultades de manera autenticada al SIF, crear **localment** un manifest conforme a `sif/scripts/verify-custodied-pdf-qr.php`. **Exemple de forma, no resultat ni URL real:**
