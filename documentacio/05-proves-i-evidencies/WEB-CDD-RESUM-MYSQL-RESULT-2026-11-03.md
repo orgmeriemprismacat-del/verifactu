@@ -27,6 +27,7 @@ El HTML de CDD passa a carregar `prisma-resum.js?ver=4`, per invalidar els recur
 - Parsing del JavaScript compartit: correcte.
 - Simulació Node del botó i de la imatge CDD: PASS.
 - Simulacions d'HTTP 503 amb capçalera tipada, HTML 200 inesperat i error de xarxa: PASS, amb missatges diferenciats.
+- Simulació del camí correcte HTTP 200 amb modal HTML vàlid: PASS; obre el modal, elimina l'avís de càrrega, tanca amb Escape i restaura el focus a l'element inicial.
 - Proves de contracte del resum i del catàleg CDD: actualitzades (resultat MySQL alliberat abans de la consulta opcional i versió JS nova).
 - **Pendent:** `php -l` i PHP amb MySQLi real, proves HTTP/browser de WEB-DEV i confirmació de la resposta del curs exacte. La sessió local no té el mòdul PHP `mysqli` ni DOM i no pot consultar el servidor; cap prova real de base de dades s'ha executat.
 
