@@ -1,3 +1,30 @@
+### 03/11/2026 — prova de completesa del paquet privat abans del dry-run
+
+Comprovació addicional implementada al mateix preparador/repositori, sense
+crear un runner alternatiu: [`verify_nonfiscal_batch_bundle.py`](../../../scripts/migration/4bd-2026-10-29/verify_nonfiscal_batch_bundle.py).
+Després de `prepare_four_db_migration.py --mode prepare` i abans de
+`nonfiscal_batch_runner.py --mode dry-run`, verificar **el paquet sencer**
+de dades no fiscals, no només un chunk seleccionat:
+
+```sh
+python3 scripts/migration/4bd-2026-10-29/verify_nonfiscal_batch_bundle.py \
+  --bundle /privat/preparacio-nova/batches
+```
+
+Opcionalment passar `--expected-manifest-sha256` extret del report
+privat de la mateixa preparació per fixar la identitat exacta. L'eina
+refusa lots omesos/renumerats, SHA manipulats, PK repetides, rangs de
+recompte inconsistents, destinacions SIF/UC011, canvis de categoria
+REVIEW i inconsistència dels conflictes existents. Només retorna
+recomptes i codis tècnics; **sempre** `application_allowed=false`.
+Codi 0 = integritat offline, **no** GO a MySQL.
+
+[Contracte i proves](../../../documentacio/05-bases-de-dades/MIGRACIO-VERIFICACIO-COMPLETESA-LOTS-NOFISCALS-2026-11-03.md).
+S'han executat 10 casos sintètics locals PASS amb helpers simulats
+del runner; execució de la suite sobre tot el repo i CI pendent de
+confirmació independent. L'aplicació a MySQL 8 descartable i
+els bloquejos d'UC011/propietaris continuen pendents.
+
 **Continuació 26 vigent (30/10):** [preparació unificada del handoff UC011](../../../documentacio/05-bases-de-dades/MIGRACIO-PREPARACIO-UNIFICADA-I-HANDOFF-UC011-2026-10-30.md). El preparador general reutilitza el productor dels cinc CSV dins scope=all, amb pins i comprovació del paquet final. Es conserven els quatre CSV d’identitat, material i perfil seleccionat. Dades en revisió; cap importació habilitada, SQL real, canvi de ledger, activació o merge.
 
 **Antecedent25 (30/10; orquestració separada superada parcialment per C26):** [transport UC011 i revisió d’identitats](../../../documentacio/05-bases-de-dades/MIGRACIO-TRANSPORT-I-REVISIO-IDENTITAT-UC011-2026-10-30.md). El preparador emet els cinc CSV i el manifest compatibles amb el lector existent, amb tots els literals conservats. Les 81 identitats no qualificades continuen en revisió; cap importació habilitada. Mateix MigrationRunner, ledger i 148 SQL. Cap SQL real, activació o merge.
