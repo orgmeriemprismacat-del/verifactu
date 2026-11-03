@@ -29,7 +29,7 @@ assert(legacyEndpoint.includes('$curs->crearTastet()'),
 assert(cddAdapter.includes('PublicPrismaSummary::respondLegacyJson()'),
     'old CDD JSON URL is only a compatibility wrapper');
 assert(!cddAdapter.includes('SELECT'), 'CDD adapter has no duplicate data queries');
-assert(cddPage.includes('prisma-resum.js?ver=3'), 'CDD loads common JS');
+assert(cddPage.includes('prisma-resum.js?ver=4'), 'CDD loads common JS');
 assert(cddPage.includes('prisma-resum.css?ver=1'), 'CDD loads common CSS');
 assert(!cddPage.includes('cdd-tastet.js?ver='), 'CDD specific JS is not loaded');
 assert(oldCddScript.includes('/js1619773569/prisma-resum.js'),
@@ -65,6 +65,21 @@ assert(sharedJS.includes('event.stopPropagation()'), 'no duplicate close delegat
 assert(sharedJS.includes("scope === 'cdd'"), 'same modal supports CDD scope');
 assert(provider.includes('ORDER BY i.ID DESC LIMIT 1'),
        'deterministic current course info when archived duplicates are active');
+const courseStart = provider.indexOf('private static function readCourse(');
+const packStart = provider.indexOf('private static function readPack(', courseStart);
+const courseReader = provider.slice(courseStart, packStart);
+const metricIndex = courseReader.indexOf('$metrics =');
+const metricReader = courseReader.slice(metricIndex);
+assert(metricReader.includes('$stmt->store_result();'),
+       'course metrics are buffered before any optional query');
+assert(metricReader.indexOf('$stmt->close();') <
+       metricReader.indexOf("self::optionalName($db"),
+       'metrics statement closes before CDD label lookup');
+assert(sharedJS.includes('SUMMARY_MARKUP_INVALID') &&
+       sharedJS.includes('HTML inesperat'), 'malformed HTML error is visible');
+assert(sharedJS.includes('X-Prisma-Summary-Diagnostic'),
+       'safe typed server diagnostic is propagated to WEB-DEV');
+
 assert(sharedJS.includes('clearFeedback(trigger)'),
        'remove CDD loading status when modal is loaded');
 
