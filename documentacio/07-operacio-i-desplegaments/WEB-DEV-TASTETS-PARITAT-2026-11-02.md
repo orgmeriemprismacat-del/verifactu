@@ -77,3 +77,39 @@ Solució: el renderitzador de tastets ara resol els textos editorials amb un san
 **FTP de l'incident:** després d'integrar el fix a main, pujar **només** web/app/inc/PublicTastetsOriginalLayout.php a htdocs/app/inc/PublicTastetsOriginalLayout.php per corregir el fatal de tastets. No és necessari PublicPrismaSummary per al renderitzador de tastets, però continua sent una dependència d'altres pàgines (cursos, packs, CDD i perfils) i caldrà assegurar-ne la presència en el seu release.
 
 Prova de regressió: web/tests/public_tastets_original_parity_test.php comprova que instanciar les classes de tastets no carrega PublicPrismaSummary. No donar per validada la ruta HTTP fins a provar-la amb el MySQL i el PHP del servidor. S'ha verificat la sintaxi PHP i el fallback de sanitització de manera aïllada en PHP 8.4 CLI sense DOM; no és una prova d'execució de la pàgina completa.
+
+## Revisió funcional de tastets (03/11/2026)
+
+**Origen:** incidència visual comunicada amb captura de la fitxa d'un tastet. L'original tenia el bloc sencer clicable i el curs relacionat en fitxa horitzontal. No és un canvi de les regles aprovades d'UC-108.
+
+### Correccions incorporades en aquesta branca
+
+- Les targetes de /tastets tornen a ser clicables a tota la superfície amb un enllaç absolut de superposició, accessible amb teclat i sense onclick. Els enllaços al curs relacionat continuen navegant al curs.
+- La fitxa de /tastets/{slug} recupera la presentació horitzontal de Curs::mostrarCursBescanviaInscripcio: secció de títol, hores quan consten a curs, nivells, descripció curta del curs i imatge pròpia procedent d'informacio.ID_IMG_SMALL. És un component informatiu, sense duplicar el resum modal de cursos, preus, tutors ni inscripció al curs; no afirmar paritat funcional completa amb el mètode original.
+- El CSS del botó d'alta es limita al propi element i no a tota la pàgina. L'enllaç recupera la navegació original GET a /inscripcions/tastets/{slug}, sense prometre alta completa: el POST de web/public/ajax/enviarInscripcioTastet.php continua expressament en 503 UC108_BACKEND_NOT_RELEASED. El text de DEV ho indica; no registrar dades personals o confirmacions falses.
+- Imatges: l'etiqueta IMG usa únicament rutes locals sanejades; si retorna un error 404 es prova la imatge del curs, la imatge gran del tastet i /img/tastets.png (recurs estàtic versionat), fins a mostrar un placeholder accessible. El JS informa del recurs original que falla a la consola amb WEB_TASTETS_IMAGE_NOT_FOUND. Això evita imatges trencades, però **no crea el binari absent**.
+- El manifest webRuntimeFiles de sif/config/pay-domain-deployment.json ara inclou les dependències originals omeses a la fusió anterior i els dos recursos nous. La capçalera única PublicPrismaShell i les restriccions DEV-only es mantenen.
+
+### Localitzar la fotografia que realment falta
+
+No es pot identificar el nom concret a partir de la captura de la fitxa: la fotografia problemàtica és al llistat, fora de la captura. Comprovar /tastets al navegador, pestanya Network (Img) o els missatges WEB_TASTETS_IMAGE_NOT_FOUND de la consola. La consulta SQL no mutadora és web/database/diagnostics/WEB_DEV_TASTETS_IMAGES_READ_ONLY_2026_11_03.sql i relaciona r.TITOL, r.ID_IMG_SMALL, r.ID_IMG_LARGE i informacio.ID_IMG_SMALL amb els imatges.URL. Comparar els URLs amb htdocs/public/img/ o htdocs/public/img_cursos/ respectant majúscules/minúscules. Els fitxers d'img_cursos no estan versionats íntegrament a GitHub i s'han de copiar específicament al servidor si no hi són.
+
+### Arxius de la revisió per FTP després de fusionar
+
+| GitHub main | WEB-DEV |
+|---|---|
+| web/app/inc/PublicTastetsReadOnlyPage.php | htdocs/app/inc/PublicTastetsReadOnlyPage.php |
+| web/app/inc/PublicTastetsOriginalLayout.php | htdocs/app/inc/PublicTastetsOriginalLayout.php |
+| web/public/css1619773569/tastets-compat.css | htdocs/public/css1619773569/tastets-compat.css |
+| web/public/js1619773569/tastets-images.js | htdocs/public/js1619773569/tastets-images.js |
+
+Els tres CSS originals tastets.min.css, tastet.min.css i blocTastet.min.css ja formen part del release anterior, però el manifest ara els declara expressament. PublicPrismaSummary **no és un include requerit** pel renderitzador de tastets.
+
+### Proves i límits
+
+- PHP: executar php -l dels dos PHP, web/tests/public_tastets_read_only_test.php i web/tests/public_tastets_original_parity_test.php.
+- Node: executar node web/tests/public_tastets_images_contract_test.cjs i web/tests/public_tastets_gate_test.cjs.
+- Navegador WEB-DEV: provar clic al fons/text/imatge de diverses targetes, navegació independent del link al curs, Tab/Enter i focus, hover del botó sense efectes externs, imatge fallida amb fallback i fitxa horitzontal en mòbil.
+- Comprovar el formulari GET sense afirmar que es pot completar l'alta: abans d'activar el writer UC-108, validar schema MySQL real, idempotència, outbox, identificació i Moodle/Secretaria. El POST 503 s'ha mantingut.
+
+**Estats diferenciats:** el codi i els tests són fitxers preparats a GitHub; HTML real, MySQL i desplegament FTP no han estat comprovats des d'aquesta sessió. No activar UC-108 al servidor amb aquesta revisió.
