@@ -1,6 +1,8 @@
 # VERI*FACTU / SIF PrisMa
 
-**Continuació 36 vigent (03/11):** [revisió final i perfil global vinculat al servidor](documentacio/05-bases-de-dades/MIGRACIO-PROCEDIMENT-CONSOLIDAT-2026-10-29.md). El runner exigeix també UUID al perfil global; la intranet GESTIO retirada queda preservada/exclosa segons EXEC04. Guia amb fases INTRA i diagnòstic ACL complet. Quatre proves amb dos MySQL8.0.40 reals, només laboratoris sintètics; cap aplicació DEV.
+**Continuació 37 vigent (03/11):** [actualitzar les còpies no fiscals amb els originals aportats](documentacio/05-bases-de-dades/MIGRACIO-ACTUALITZACIO-NOFISCAL-DES-DELS-ARXIUS-2026-11-03.md). Autoritat expressa C37; abans/després privat, mateix runner i guards, PK/IDPAG preservats i tercer estat en revisió. UPDATE separat dels INSERT; factures, configuració i permisos protegits. Preparació per a aplicació posterior.
+
+**Antecedent36 (03/11):** [revisió final i perfil global vinculat al servidor](documentacio/05-bases-de-dades/MIGRACIO-PROCEDIMENT-CONSOLIDAT-2026-10-29.md). El runner exigeix també UUID al perfil global; la intranet GESTIO retirada queda preservada/exclosa segons EXEC04. Guia amb fases INTRA i diagnòstic ACL complet. Quatre proves amb dos MySQL8.0.40 reals, només laboratoris sintètics; cap aplicació DEV.
 
 **Antecedent35 (03/11):** [contracte UC011 consolidat i paquet requalificat](documentacio/05-bases-de-dades/MIGRACIO-PROCEDIMENT-CONSOLIDAT-2026-10-29.md). Tres fitxers exactes de #1410 actualitzen el contracte de nou fonts afcda, separat del perfil de factures126b/32 pins. Suite propietària existent:146/146 proves natives amb fixtures sintètics. Mateix preparador, MigrationRunner i ledger; dades i aplicació real pendents.
 

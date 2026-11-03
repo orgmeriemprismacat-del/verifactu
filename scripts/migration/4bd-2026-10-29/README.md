@@ -1,4 +1,6 @@
-**Continuació 36 vigent (03/11):** [revisió final i perfil global vinculat al servidor](../../../documentacio/05-bases-de-dades/MIGRACIO-PROCEDIMENT-CONSOLIDAT-2026-10-29.md). El runner exigeix també UUID al perfil global; la intranet GESTIO retirada queda preservada/exclosa segons EXEC04. Guia amb fases INTRA i diagnòstic ACL complet. Quatre proves amb dos MySQL8.0.40 reals, només laboratoris sintètics; cap aplicació DEV.
+**Antecedent36 (03/11):** [revisió final i perfil global vinculat al servidor](../../../documentacio/05-bases-de-dades/MIGRACIO-PROCEDIMENT-CONSOLIDAT-2026-10-29.md). El runner exigeix també UUID al perfil global; la intranet GESTIO retirada queda preservada/exclosa segons EXEC04. Guia amb fases INTRA i diagnòstic ACL complet. Quatre proves amb dos MySQL8.0.40 reals, només laboratoris sintètics; cap aplicació DEV.
+
+**Continuació 37 vigent (03/11):** [actualitzar les còpies no fiscals amb els originals aportats](../../../documentacio/05-bases-de-dades/MIGRACIO-ACTUALITZACIO-NOFISCAL-DES-DELS-ARXIUS-2026-11-03.md). Autoritat expressa C37; abans/després privat, mateix runner i guards, PK/IDPAG preservats i tercer estat en revisió. UPDATE separat dels INSERT; factures, configuració i permisos protegits. Preparació per a aplicació posterior.
 
 **Antecedent35 (03/11):** [contracte UC011 consolidat i paquet requalificat](../../../documentacio/05-bases-de-dades/MIGRACIO-PROCEDIMENT-CONSOLIDAT-2026-10-29.md). Tres fitxers exactes de #1410 actualitzen el contracte de nou fonts afcda, separat del perfil de factures126b/32 pins. Suite propietària existent:146/146 proves natives amb fixtures sintètics. Mateix preparador, MigrationRunner i ledger; dades i aplicació real pendents.
 
@@ -287,3 +289,37 @@ al runner no fiscal, sense eliminar conflictes del manifest. El SIF conserva SQL
 immutable i usa el guard UUID del seu MigrationRunner; no hi ha ledger manual.
 Assaig privat reproduïble: `test_private_four_db_mysql.py` amb variables documentades
 al dossier. Dumps i deltes de treball fora de Git. No hi ha migració real ni merge.
+
+
+<details>
+<summary>Aportació concurrent de #1410, 2dfad43b: estat de les proves al seu origen</summary>
+
+### 03/11/2026 — prova de completesa del paquet privat abans del dry-run
+
+Comprovació addicional implementada al mateix preparador/repositori, sense
+crear un runner alternatiu: [`verify_nonfiscal_batch_bundle.py`](../../../scripts/migration/4bd-2026-10-29/verify_nonfiscal_batch_bundle.py).
+Després de `prepare_four_db_migration.py --mode prepare` i abans de
+`nonfiscal_batch_runner.py --mode dry-run`, verificar **el paquet sencer**
+de dades no fiscals, no només un chunk seleccionat:
+
+```sh
+python3 scripts/migration/4bd-2026-10-29/verify_nonfiscal_batch_bundle.py \
+  --bundle /privat/preparacio-nova/batches
+```
+
+Opcionalment passar `--expected-manifest-sha256` extret del report
+privat de la mateixa preparació per fixar la identitat exacta. L'eina
+refusa lots omesos/renumerats, SHA manipulats, PK repetides, rangs de
+recompte inconsistents, destinacions SIF/UC011, canvis de categoria
+REVIEW i inconsistència dels conflictes existents. Només retorna
+recomptes i codis tècnics; **sempre** `application_allowed=false`.
+Codi 0 = integritat offline, **no** GO a MySQL.
+
+[Contracte i proves](../../../documentacio/05-bases-de-dades/MIGRACIO-VERIFICACIO-COMPLETESA-LOTS-NOFISCALS-2026-11-03.md).
+S'han executat 11 casos sintètics locals PASS amb helpers simulats
+del runner; execució de la suite sobre tot el repo i CI pendent de
+confirmació independent. L'aplicació a MySQL 8 descartable i
+els bloquejos d'UC011/propietaris continuen pendents.
+
+
+</details>

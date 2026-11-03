@@ -4018,3 +4018,15 @@ Conservar perfils per esquema, LAB, journal i represa; fases INTRA i
 confirmació IDPAG documentades sense activació implícita. Qualificació
 local sintètica, paquet regenerat, mateix MigrationRunner/ledger i148 SQL.
 Sense SQL DEV/producció, writer fiscal nou, sobreescriptura o merge a main.
+
+## 2026-11-03 · EXEC-MIGRACIO-PREVALENCA-ARXIUS-I-ACTUALITZACIO-NOFISCAL-2026-11-03-37
+
+[Prevalença expressa dels arxius i actualització no fiscal guardada](EXEC-MIGRACIO-PREVALENCA-ARXIUS-I-ACTUALITZACIO-NOFISCAL-2026-11-03-37.md).
+La responsable fixa que prevalen els originals aportats en la pregunta
+expressament acotada a dades no fiscals. SUPERADA PARCIALMENT la regla
+de preservar divergències, només per als camps de còpia aprovats de les18
+taules del dossier inicial. Extensió del mateix runner de lots amb abans/
+després, SHA extern, transacció, control de canvis posteriors i represa;
+mateix MigrationRunner i ledger. Factures històriques, configuració,
+permisos i fiscalitat continuen protegits. Preparació i proves locals,
+cap SQL DEV/producció, activació, desplegament o merge a main.
