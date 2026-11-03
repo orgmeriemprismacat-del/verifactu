@@ -31,7 +31,7 @@ assert.match(group, /return \$pagina \. \$this->groupParticipantCountMarker\('in
 assert.match(js, /recompteParticipantsGrup\(page, 'initialized'\) !== 0/);
 assert.match(js, /requestPagina2.fail\(function\(jqXHR\) \{\s*mostrarErrorInicialitzarGrup\(jqXHR\);/);
 assert.match(js, /if \(paginaInicialDesti === 3\)/);
-assert.match(page, /mostrarDescompteGrup\.min\.js\?ver=uc118-step2-diagnostics-20261103/);
+assert.match(page, /mostrarDescompteGrup\.min\.js\?ver=uc118-step2-typed-20261103/);
 
 // Numeric addition to a DATE is not calendar-day addition; it can invalidate
 // the late-October/early-November 8-day enrollment window.
