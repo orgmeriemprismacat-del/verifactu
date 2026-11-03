@@ -1,3 +1,7 @@
+## WEB-DEV · Fitxes de curs: títol mòbil i vídeo després del clic (03/11/2026)
+
+El curs conserva el comportament original: al mòbil, vídeo primer si existeix i imatge del curs si no; a escriptori, banner i vídeo a «Descripció». La caràtula es mostra abans de l'iframe i la seva càrrega només s'inicia en fer clic a la fitxa de curs (PACK/TASTET sense canvis). A amplades petites, el títol i «Curs en línia» tenen una jerarquia més moderada; la barra inferior conserva intactes les seves zones tàctils, amb espai per al desplaçament. El reproductor diferit requereix un nou JS i l'actualització dels controladors de vídeo existents. **No és un desplegament FTP ni una prova HTTP.** [Decisió](../00-control/01-governanca/DEC-WEB-CURS-MOBIL-UX-2026-11-03-02.md) · [Fitxers, proves i desplegament](../documentacio/07-operacio-i-desplegaments/WEB-DEV-CURS-MOBIL-UX-VIDEO-DIFERIT-2026-11-03.md).
+
 ## WEB-DEV · Perfils professionals amb maquetació original (02/11/2026)
 
 La pàgina `/perfils-professionals` conserva el contingut del CMS, el CSS i les
