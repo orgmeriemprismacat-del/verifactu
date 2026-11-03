@@ -2,3 +2,16 @@
 
 /* Course detail mobile: original video-first layout, stable 16:9 cover. */
 .video-responsive.video-portada-mobil{height:0;padding:56.25% 0 0;margin:0;background:var(--bg-black,#111)}.video-responsive.video-portada-mobil img{object-fit:cover}
+
+/* Mobile course info: clearer hierarchy, without shrinking accreditation badges or CTAs. */
+@media screen and (max-width:576px){
+#prisma-curs .info-titol h1{font-size:clamp(1.65rem,6.5vw,1.85rem);line-height:1.2;margin:8px 0 10px}
+#prisma-curs .info-titol>.d-flex{column-gap:.4rem;row-gap:.3rem}
+#prisma-curs .info-titol .curs-linia{font-size:1.125rem;line-height:1.35;padding-right:0;margin:0 .15rem 0 0}
+#prisma-curs .info-titol .cnt-hores,#prisma-curs .info-titol .cnt-niv{line-height:1.5;margin-right:.35rem}
+#contingut_curs{padding-bottom:calc(6.5rem + env(safe-area-inset-bottom,0px))}
+}
+/* Deferred presentation player: keyboard focus and a local-only missing-cover state. */
+.video-info[data-prisma-lazy-video] .youtube-btn:focus-visible{outline:3px solid #fff;outline-offset:4px;box-shadow:0 0 0 6px rgba(0,0,0,.65)}
+.video-info[data-prisma-lazy-video]>.prisma-video-poster-fallback{inset:0;display:flex;align-items:center;justify-content:center;padding:1rem 1rem 4.5rem;background:linear-gradient(135deg,#34578e,#496baa);font-size:1.2rem;font-weight:600;color:#fff;text-align:center}
+.video-info[data-prisma-lazy-video].player>.youtube-btn,.video-info[data-prisma-lazy-video].player>.prisma-video-poster-fallback{display:none}

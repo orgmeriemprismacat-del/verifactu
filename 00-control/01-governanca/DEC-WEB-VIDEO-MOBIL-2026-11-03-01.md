@@ -34,3 +34,7 @@ A la vista mòbil original, `Info::mostrarImgLargeInfo()` triava el reproductor 
 - **DOCUMENTAT:** sí, en aquesta PR; **IMPLEMENTAT:** sí, en branca. **PROVAT:** codi equivalent de resolució de caràtula en un fixture PHP aïllat; prova real del repositori no executada. **VERIFICAT** amb navegació/HTTP/BD: pendent. **DESPLEGAT**: no.
 
 Aquesta decisió no autoritza un desplegament a producció ni substitueix les validacions HTTP/FTP posteriors.
+
+## Ampliació confirmada el 03/11/2026
+
+La responsable ha aprovat posteriorment la [DEC-WEB-CURS-MOBIL-UX-2026-11-03-02](DEC-WEB-CURS-MOBIL-UX-2026-11-03-02.md): el reproductor de la **fitxa de curs** no incorpora iframe ni miniatura externa fins al clic. El fallback `i.ytimg.com` documentat més amunt queda **SUPERAT només en mode diferit** i substituït per placeholder local quan no hi ha cap portada pròpia; el fallback del reproductor històric de PACK no canvia. La menció «millora futura/no implementada» de l'alternativa anterior és històrica i no s'ha de considerar estat vigent. La barra de CTA no es compacta, per accessibilitat; ajustos de títol mòbil i espai final documentats a la decisió 02. Les dues decisions són compatibles respecte a l'ordre original vídeo > imatge.
