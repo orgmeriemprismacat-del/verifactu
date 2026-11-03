@@ -1,5 +1,20 @@
 # WEB CSS — consolidació i validació estàtica (03/11/2026)
 
+## Auditoria crítica posterior — 03/11/2026: NO APROVAR ENCARA
+
+En resposta a la revisió de coherència posterior, s'han identificat incidències i riscos que fan que les comprovacions estàtiques anteriors **NO** s'hagin d'interpretar com a garantia de paritat visual o preparació de PRODUCCIÓ.
+
+1. **Variables CSS absents (confirmació reproduïble de lectura):** a la capa CSS real del WEB, `--white` (home/cursos/packs, selector de filtres), `--text-footer-modal` (`prisma-estructura.css`), `--text-footer-frase` (`footer.min.css`), `--bg-alert-erroni` i `--border-color-nou` (`info.min.css`) apareixen a `var(...)` sense definició en el CSS actiu. S'han comprovat també els fitxers CSS històrics equivalents de **main**, on ja faltaven aquestes cinc variables: no atribuir-les a la PR. Si una propietat depèn d'una variable no definida i no té fallback, aquella declaració no s'aplica com s'esperava. El Bootstrap **oficial de preview** sí que introdueix `--white`, de manera que activar-lo podria alterar el color dels filtres. **No corregir amb valors inventats sense una comparació de l'estètica original; registrar cada alias i validar-lo visualment.**
+2. **GitHub Actions:** s'han inspeccionat els workflows associats a `a12cc8d199fe1750e87eacf556c77a9c7d854723`. Les comprovacions `isolated-php-checks`, `uc088-mysql`, `channel-scope`, `decisions-only`, `uc111-tests`, `pay-domain` i `uc088-contracts` consten amb resultat **failure**, iniciades i finalitzades en 2–3 segons aproximadament. Els passos consultats eren buits i no s'han pogut descarregar logs (404 BlobNotFound). No és possible concloure si és un error de billing/runner o del codi. **No afirmar que la CI ha passat.** Revisar els detalls de GitHub Actions abans de fusionar.
+3. **Comportament responsive a tablets:** abans, algunes plantilles originals seleccionaven `header_mbl.min.css` amb una detecció de User-Agent (incloent iPad) fins i tot en pantalles amples. Amb la nova càrrega, el CSS mòbil s'aplica només amb media query `max-width:768px`; un iPad de viewport superior pot rebre el CSS d'escriptori. Això és una **diferència real de criteri**, amb resultat visual encara no comprovat. Comparar iPad/Android landscape i desktop amb la versió original.
+4. **Cobertura incompleta de la web:** per exemple `web/public/pagina_descompte_grup.php` i `pagina_regal.php` continuen utilitzant l'entrada CSS històrica i la injecció de capçalera/peu amb JS; no és una fallada introduïda pel bundle, però sí una optimització **no universal**. No retirar `estructura.min.css` ni el fork legacy.
+5. **Sense prova WEB-DEV:** la portada, la fitxa de curs i l'URL del bundle no han estat accessibles per a les eines d'inspecció web. Sense HTTP 200 del CSS, screenshots, computed-style, proves d'interacció i Lighthouse, no es pot garantir absència de regressions.
+
+### Decisió de QA
+
+**PR #1489: mantenir en DRAFT.** No fer merge a `main` ni desplegament PROD. La integritat del bundle i el pin del vendor continuen verificats estàticament, però les cinc qüestions anteriors són gates de QA. Si es decideix corregir les variables CSS, fer-ho amb valors aprovat/contrastat i test visual, perquè representen un **canvi visual nou**, no part de l'extracció sense alteracions.
+
+
 **Branca:** `refactor/web-css-bootstrap4-separacio-20261103` · **PR:** #1489  
 **SHA merge intern amb main:** `4d844dc689d55a56298ca7b9cc3a1b8b42dd01ef`  
 **Main incorporat:** `b15ac4346d0d2decf946454bcbb537510b9dc9fc`  
