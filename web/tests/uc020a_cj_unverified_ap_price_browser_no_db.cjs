@@ -124,11 +124,46 @@ const cjError = {
 }
 {
   const s = scenario();
-  s.requests[0].resolve('1|90.00|Alumne PrisMa|Modal AP');
-  assert.equal(s.requests.length, 1, 'definitive CJ denial resolved by PHP/AP first call');
+  s.requests[0].resolve('1|90.00|Alumne PrisMa|Modal AP|CJ_NOT_ASSOCIATED');
+  assert.equal(s.requests.length, 1, 'definitive CJ denial was resolved by PHP/AP');
   assert.equal(s.state.valid, true);
   assert.equal(s.sandbox.tipusPreuAplicat, 1);
-  assert.doesNotMatch(s.state.rendered.priceHtml, /no s'ha pogut verificar/);
+  assert.equal(s.sandbox.preuInscripcio, 90);
+  assert.equal(s.state.checked, false, 'CJ checkbox cleared, AP discount remains');
+  assert.match(s.state.rendered.priceHtml,
+    /Alumne PrisMa; no hem pogut verificar que el teu NIF\/NIE estigui associat a un Carnet Jove/i);
+  assert.match(s.state.rendered.modalHtml,
+    /<strong>No hem pogut verificar que el teu NIF\/NIE estigui associat a un Carnet Jove<\/strong>/);
+  assert.match(s.state.rendered.modalHtml,
+    /aplicat el descompte d’Alumnes PrisMa/);
+  assert.equal(s.state.rendered.showModal, true);
+}
+{
+  const s = scenario();
+  s.requests[0].resolve('0|0|0|0|CJ_NOT_ASSOCIATED');
+  assert.equal(s.requests.length, 1, 'real CJ denial, AP not eligible');
+  assert.equal(s.state.valid, true);
+  assert.equal(s.sandbox.tipusPreuAplicat, 0);
+  assert.equal(s.sandbox.preuInscripcio, 120);
+  assert.equal(s.state.checked, false);
+  assert.match(s.state.rendered.priceHtml,
+    /120 euros.*no hem pogut verificar que el teu NIF\/NIE estigui associat a un Carnet Jove/i);
+  assert.match(s.state.rendered.modalHtml, /No s’ha aplicat el descompte del Carnet Jove/);
+  assert.equal(s.state.rendered.showModal, true);
+}
+{
+  const s = scenario({selectedCJ: 0});
+  s.requests[0].resolve('1|90.00|Alumne PrisMa|Modal AP');
+  assert.equal(s.state.valid, true, 'AP without requesting CJ is unchanged');
+  assert.equal(s.sandbox.tipusPreuAplicat, 1);
+  assert.doesNotMatch(s.state.rendered.priceHtml, /Carnet Jove/i);
+}
+{
+  const s = scenario();
+  s.requests[0].resolve('2|80.00|Carnet Jove|Modal CJ|CJ_NOT_ASSOCIATED');
+  assert.equal(s.state.valid, false, 'contradictory provider denial cannot grant CJ');
+  assert.equal(s.state.rendered, null);
+  assert.equal(s.state.errors.length, 1);
 }
 {
   const s = scenario();
@@ -160,4 +195,4 @@ const cjError = {
   assert.equal(s.requests.length, 1, 'outdated error never issues a fallback quote');
   assert.equal(s.state.valid, null);
 }
-console.log('UC-020a CJ unavailable -> AP/ordinary: 8 isolated browser scenarios PASS (no HTTP/E2E)');
+console.log('UC-020a CJ unavailable -> AP/ordinary: 11 isolated browser scenarios PASS (no HTTP/E2E)');
