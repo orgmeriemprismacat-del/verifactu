@@ -27,6 +27,14 @@ foreach ([
 ] as $needle) {
     cddLayoutAssert(str_contains($html, $needle), 'expected SSR fragment: ' . $needle);
 }
+$cssBase = '/css1619773569/estructura.min.css?ver=6.3';
+$cssPage = '/css1619773569/pagina.min.css?ver=7.0';
+$cssCdd = '/css1619773569/cdd.min.css?ver=7.2-web-dev-9';
+cddLayoutAssert(str_contains($html, $cssBase), 'load original Bootstrap/Prisma base explicitly');
+cddLayoutAssert(strpos($html, $cssBase) < strpos($html, $cssPage),
+    'core stylesheet must come before page CSS');
+cddLayoutAssert(strpos($html, $cssPage) < strpos($html, $cssCdd),
+    'CDD-specific stylesheet must come last in page CSS cascade');
 cddLayoutAssert(!str_contains($html, 'www.prisma.cat'), 'no PROD asset origin');
 cddLayoutAssert(!str_contains($html, 'invalid.example'), 'reject external course images');
 cddLayoutAssert(!str_contains($html, 'googletagmanager'), 'no tracking');
@@ -48,6 +56,8 @@ foreach (['javascript:alert(1)', '//evil.tld/path', '/cursos/../../private'] as 
 $sampleHeader = '<div class="prisma-header"><nav id="navBarPrisma">Navegació comuna</nav></div>';
 $decorated = PublicPrismaShell::decorateWithHeader($html, $sampleHeader);
 cddLayoutAssert(str_contains($decorated, '/css1619773569/header.min.css'), 'shared CSS');
+cddLayoutAssert(substr_count($decorated, '/css1619773569/estructura.min.css') === 1,
+    'shared shell must not duplicate core CSS when CDD already loads it');
 cddLayoutAssert(str_contains($decorated, '/css1619773569/footer.min.css'), 'shared footer CSS');
 cddLayoutAssert(str_contains($decorated, '/js1619773569/public-prisma-shell.js'), 'shared JS');
 cddLayoutAssert(!str_contains($decorated, '/js1619773569/public-prisma-cdd-shell.js'), 'no duplicate CDD JS');
