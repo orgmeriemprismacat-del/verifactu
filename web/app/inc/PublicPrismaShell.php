@@ -73,7 +73,7 @@ final class PublicPrismaShell
 
         $assets = [
             '/css1619773569/estructura.min.css' =>
-                '<link rel="stylesheet" href="/css1619773569/estructura.min.css?ver=6.3">',
+                '<link rel="stylesheet" href="/css1619773569/estructura.min.css?ver=6.4">',
             '/css1619773569/header.min.css' =>
                 '<link rel="stylesheet" href="/css1619773569/header.min.css?ver=5.2">',
             '/css1619773569/header_wind.min.css' =>
