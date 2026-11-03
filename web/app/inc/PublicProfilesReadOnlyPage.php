@@ -39,13 +39,22 @@ final class PublicProfilesReadOnlyPage
             self::fail(503, 'WEB_PROFILES_NOT_READY');
         }
 
+        $stage = 'profiles';
         try {
             $rows = self::fetchReadOnly();
+            $stage = 'cms';
             require_once PrismaWebLayout::path('inc/PublicProfilesOriginalLayout.php');
             [$cms, $faq, $history, $images] = PublicProfilesOriginalLayout::read($rows);
+            $stage = 'html';
             $html = PublicProfilesOriginalLayout::compose($cms, $rows, $faq, $history, $images);
         } catch (Throwable $error) {
-            error_log('WEB_PROFILES_READ_FAILED: ' . get_class($error));
+            // Never expose SQL, filesystem paths, or server details to visitors.
+            $message = $error->getMessage();
+            $reason = preg_match('/^WEB_[A-Z0-9_]{3,80}$/D', $message) === 1
+                ? $message : 'UNCLASSIFIED';
+            error_log('WEB_PROFILES_READ_FAILED stage=' . $stage .
+                ' class=' . get_class($error) . ' code=' .
+                (int) $error->getCode() . ' reason=' . $reason);
             self::fail(503, 'WEB_PROFILES_UNAVAILABLE');
         }
         if ($method === 'HEAD') return;
