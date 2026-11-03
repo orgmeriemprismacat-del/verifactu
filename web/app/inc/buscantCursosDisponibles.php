@@ -33,6 +33,11 @@ if ($hores!='') $hores='AND ('.$hores.')';
 $objOrd = explode('|',$filtres[4]);
 $ordre = $objOrd[1]." ".$objOrd[2];
 
+// Els filtres opcionals buits són arrays, també sense cap checkbox marcada (PHP 8.4).
+$temesFiltres = [];
+$nivellsFiltres = [];
+$altresFiltres = [];
+
 for($i=0; $i<count($filtres[2]); $i++) {
 	$t=explode('|',$filtres[2][$i]);
 	$temesFiltres[$i]=$t[0];
