@@ -70,6 +70,13 @@ try {
 
 	echo $mostrar;
 }
+catch (InvalidArgumentException $e) {
+    // Never serialize a guessed document to the enrollment session.
+    http_response_code(422);
+    header('Cache-Control: private, no-store, max-age=0');
+    header('X-Prisma-Group-Error: UC118_CONTACT_DOCUMENT_INVALID');
+    echo 'Revisa el tipus, el número i el país emissor del document de contacte.';
+}
 catch(Throwable $e) {
 	if ($e->getCode()==404)
       echo mostrarPagina404();
