@@ -89,7 +89,7 @@ S'han afegit dos arxius CSS compilats (font modular intacta):
 - `web/public/css1619773569/prisma-core-bootstrap45-preview.bundle.css`: Bootstrap 4.5 oficial → variables → overrides → estructura. **Sense imports**, i **encara no validat visualment**. ~201,4 mil caràcters.
 - `web/tools/build-prisma-css.mjs`: generador determinista **sense dependències npm**, amb `--write` per regenerar i mode per defecte de comprovació; preparat per executar des del checkout i guardar el resultat versionat. No requereix Node ni CI al hosting (FTP només copia estàtics).
 
-**Cap PHP s'ha redirigit al bundle en aquest treball**. No s'afirma haver executat Node ni proves browser amb aquests fitxers.
+**Actualització després d'aprovar l'optimització:** els PHP de les cinc entrades principals i els renderitzadors públics auditats **ja enllacen el bundle legacy** a la PR #1489. Vegeu [decisió de rendiment](../../00-control/01-governanca/DEC-WEB-CSS-RENDIMENT-SEO-2026-11-03-03.md) i [runbook de desplegament](../07-operacio-i-desplegaments/WEB-CSS-RENDIMENT-SEO-2026-11-03.md). No s'ha executat Node ni proves browser/hosting; això no acredita desplegament.
 
 ## 6. Prioritats i criteris d'acceptació
 
