@@ -58,19 +58,17 @@ final class PublicTastetsOriginalLayout
             }
             $intro .= '<p>Som-hi, doncs! Esperem que gaudiu de l’experiència!</p>';
         }
-        // La UC-108 no disposa encara de writer d'alta verificat. Es manté
-        // el botó original per paritat visual, però sense acció ni POST.
-        $enrol = '<button type="button" class="inscripcio border-0 border-radius-2 text-white ' .
-            'negreta500" disabled aria-disabled="true" ' .
-            'title="Inscripcions no disponibles en aquest entorn de proves">' .
-            '<i class="fas fa-edit" aria-hidden="true"></i> Inscripció gratuïta al tastet</button>';
-        $related = '';
-        if ($course !== '') {
-            $related = '<div class="separacio-peu d-flex flex-column">' .
-                '<h2 class="h1">Curs original del tastet</h2>' .
-                '<div class="row"><div class="col-12"><div class="prisma-related-course border-radius-2 bg-white">' .
-                '<div class="related-course-content p-3">' . $course . '</div></div></div></div></div>';
-        }
+        // Recupera la navegació original al formulari. El POST de UC-108 continua
+        // retornant 503: en DEV no prometem una alta que no podem persistir.
+        $slug = substr((string) $row['url'], strlen('/tastets/'));
+        $registration = '/inscripcions/tastets/' . rawurlencode($slug);
+        $enrol = '<a class="inscripcio tastet-enrol-link border-0 border-radius-2 text-white ' .
+            'position-relative text-center negreta500" href="' . self::esc($registration) . '" ' .
+            'aria-label="Obre el formulari d’inscripció gratuïta al tastet">' .
+            '<i class="fas fa-edit" aria-hidden="true"></i> Inscripció gratuïta al tastet</a>' .
+            '<p class="tastet-dev-enrollment-note" role="status">' .
+            'Entorn de proves: el formulari d’alta encara no registra inscripcions.</p>';
+        $related = self::relatedCourse($row);
         return self::page($row['title'], $heading . $banner .
             '<div id="cntPage" class="border border-radius-2 bg-white px-4 py-2">' .
             $intro . $enrol . '</div>' . $related, true);
@@ -95,12 +93,18 @@ final class PublicTastetsOriginalLayout
             $desc .= '<p>Aquest curs està relacionat amb el curs <strong>' .
                 $related . '</strong>.</p>';
         }
-        $image = self::image($row['small_image'], $row['title'], 'w-100 h-100');
+        $image = self::image($row['small_image'], $row['title'], 'w-100 h-100',
+            [$row['course_image'], $row['large_image']]);
         $media = '<a class="img-overlay h-100 d-block position-relative" href="' . $url .
             '" aria-label="Més informació de ' . $title . '">' . $image .
             '<span class="cnt-text-overlay position-absolute"><span class="tastet-overlay-label">' .
             'Més informació</span></span></a>';
-        return '<article class="cnt-tastet d-flex flex-column flex-md-row border-radius-2 mb-4">' .
+        // Un únic enllaç superposat fa clicable tot el bloc sense HTML aniuat
+        // ni handlers onclick; els enllaços explícits queden per sobre.
+        $hit = '<a class="tastet-card-hit-area" href="' . $url .
+            '" aria-label="Obre el tastet ' . $title . '"></a>';
+        return '<article class="cnt-tastet d-flex flex-column flex-md-row border-radius-2 mb-4 position-relative">' .
+            $hit .
             '<div class="col-12 col-md-7 seccio1">' .
             '<div class="d-flex flex-column flex-sm-row w-100">' .
             '<div class="cnt-titol-info mt-2 mt-sm-0"><div class="d-flex flex-column flex-sm-row ' .
@@ -121,6 +125,48 @@ final class PublicTastetsOriginalLayout
         return '<a href="' . self::esc($url) . '">' . self::esc($title) . '</a>';
     }
 
+    /** Fitxa horitzontal de Curs::mostrarCursBescanviaInscripcio, en mode informatiu. */
+    private static function relatedCourse(array $row): string
+    {
+        $course = self::courseLink($row);
+        if ($course === '') return '';
+        $hours = trim((string) ($row['course_hours'] ?? ''));
+        $hoursHtml = is_numeric($hours) && (float) $hours > 0 && (float) $hours <= 1000
+            ? '<span><i class="far fa-clock mr-1" aria-hidden="true"></i>' .
+                self::esc((string) (float) $hours) . ' h</span>' : '';
+        $levels = $row['levels'] ?? [];
+        $levelsHtml = $levels
+            ? '<span><i class="fas fa-signal mr-1 ml-2" aria-hidden="true"></i>' .
+                self::esc(implode(' | ', $levels)) . '</span>' : '';
+        $description = trim((string) ($row['course_description'] ?? ''));
+        $body = $description !== ''
+            ? '<div class="descripcio-curta mt-3">' . self::safeEditorial($description) . '</div>' : '';
+        $image = self::image(
+            $row['course_image'] ?? null, (string) $row['course_title'],
+            'prisma-related-bescanvia-image w-100',
+            [$row['small_image'] ?? null, $row['large_image'] ?? null]
+        );
+        return '<section class="separacio-peu d-flex flex-column tastet-related-course">' .
+            '<h2 class="h1">Curs original del tastet</h2><div class="row">' .
+            '<div class="col-12 pl-0 pr-0 mb-4">' .
+            '<article class="curs-bescanvia d-flex flex-column flex-md-row border rounded">' .
+            '<div class="curs-bescanvia-titol col-12 col-md-8 pr-0 pl-0 bg-white">' .
+            '<div class="espai-titol-etiqueta d-flex flex-column pr-3 pl-3 pt-3">' .
+            '<div class="titol flex-grow-1 font-weight-bold mb-2">' . $course . '</div>' .
+            '<div class="d-flex flex-wrap align-items-center tastet-course-facts">' .
+            $hoursHtml . $levelsHtml . '</div>' .
+            $body .
+            '<a class="mesinfo tastet-course-info-link font-weight-bold border-radius-2 ' .
+                'd-inline-block mt-3 mb-3 py-2 px-3" href="' . self::esc($row['course_url']) . '">' .
+            'Informació del curs <i class="fas fa-long-arrow-alt-right" aria-hidden="true"></i></a>' .
+            '</div></div>' .
+            '<div class="curs-bescanvia-overlay col-12 col-md-4 pr-0 pl-0 position-relative">' .
+            '<a class="tastet-course-image-link d-block h-100" href="' .
+                self::esc($row['course_url']) . '" aria-label="Informació del curs ' .
+                self::esc($row['course_title']) . '">' . $image . '</a>' .
+            '</div></article></div></div></section>';
+    }
+
     private static function banner(?array $image, bool $free = false): string
     {
         if (!$image || self::imagePath((string) ($image[0] ?? '')) === null) return '';
@@ -130,18 +176,31 @@ final class PublicTastetsOriginalLayout
             $tag . self::image($image, 'Tastets de PrisMa', 'w-100 border-radius-2 banner-img') . '</div>';
     }
 
-    private static function image(?array $image, string $fallbackAlt, string $class): string
-    {
-        $url = self::imagePath((string) ($image[0] ?? ''));
-        if ($url === null) return '';
+    /**
+     * Els recursos de img_cursos es publiquen per FTP, no necessàriament a Git.
+     * Si falta una fotografia al WEB-DEV, provar una alternativa local coneguda.
+     */
+    private static function image(
+        ?array $image, string $fallbackAlt, string $class, array $fallbackImages = []
+    ): string {
+        $candidates = [];
+        foreach (array_merge([$image], $fallbackImages, [['/img/tastets.png', '', '']]) as $entry) {
+            if (!is_array($entry)) continue;
+            $path = self::imagePath((string) ($entry[0] ?? ''));
+            if ($path === null) continue;
+            $version = trim((string) ($entry[2] ?? ''));
+            if ($version !== '' && preg_match('~^[0-9]{1,12}$~D', $version)) {
+                $path .= '?ver=' . $version;
+            }
+            if (!in_array($path, $candidates, true)) $candidates[] = $path;
+        }
+        if (!$candidates) return '';
         $alt = trim((string) ($image[1] ?? ''));
         if ($alt === '') $alt = $fallbackAlt;
-        $version = trim((string) ($image[2] ?? ''));
-        if ($version !== '' && preg_match('~^[0-9]{1,12}$~D', $version)) {
-            $url .= '?ver=' . $version;
-        }
-        return '<picture><img src="' . self::esc($url) . '" alt="' . self::esc($alt) .
-            '" class="' . self::esc($class) . '" loading="lazy" decoding="async"></picture>';
+        $src = array_shift($candidates);
+        return '<picture><img src="' . self::esc($src) . '" alt="' . self::esc($alt) .
+            '" class="' . self::esc($class) . '" loading="lazy" decoding="async" ' .
+            'data-tastet-fallbacks="' . self::esc(implode('|', $candidates)) . '"></picture>';
     }
 
     /** Igual que el normalitzador de contingut CMS: no carregar imatges de WWW. */
@@ -167,6 +226,7 @@ final class PublicTastetsOriginalLayout
         $styles = '<link rel="stylesheet" href="/css1619773569/estructura.min.css?ver=6.3">' .
             '<link rel="stylesheet" href="/css1619773569/tastets.min.css">' .
             '<link rel="stylesheet" href="/css1619773569/blocTastet.min.css">' .
+            '<link rel="stylesheet" href="/css1619773569/tastets-compat.css?ver=1">' .
             ($detail ? '<link rel="stylesheet" href="/css1619773569/tastet.min.css">' .
                 '<link rel="stylesheet" href="/css1619773569/bescanvia.min.css">' : '') .
             '<style>.cnt-tastet .img-overlay{width:100%}' .
@@ -177,16 +237,16 @@ final class PublicTastetsOriginalLayout
             'color:var(--bg-white);font-weight:500;opacity:.9;padding:2px 11px}' .
             '.cnt-tastet .img-overlay:focus-visible .cnt-text-overlay{opacity:1}' .
             '.cnt-tastet .img-overlay img{display:block;width:100%}' .
-            '#cntPage .inscripcio:disabled{cursor:not-allowed;opacity:.65}' .
             '</style>';
         return '<!doctype html><html lang="ca"><head><meta charset="utf-8">' .
             '<meta name="viewport" content="width=device-width,initial-scale=1">' .
             '<meta name="robots" content="noindex,nofollow,noarchive">' .
             '<title>' . self::esc($title) . ' · PrisMa</title>' . $styles .
             '</head><body class="index"><header></header>' .
-            '<main id="contingut" class="prisma-container" role="main">' .
+            '<main id="contingut" class="prisma-container tastets-page" role="main">' .
             '<div class="container"><div class="row"><div class="col-12">' . $content .
-            '</div></div></div></main><footer class="prisma-footer"></footer></body></html>';
+            '</div></div></div></main><footer class="prisma-footer"></footer>' .
+            '<script defer src="/js1619773569/tastets-images.js?ver=1"></script></body></html>';
     }
 
     /**
