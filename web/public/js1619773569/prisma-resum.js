@@ -25,12 +25,12 @@
         return 'veure_tastet_' + code;
     }
 
-    // A CDD course card is a clipped two-column flex row. Displaying an
-    // error *inside* it creates an invisible third column. Keep feedback after
-    // the card, so a failed request is never mistaken for a dead button.
+    // CDD and profile cards are clipped two-column flex rows. Feedback inside
+    // their overlay pushes the centered button over the image. Keep one
+    // feedback element after the card, not inside its image or text columns.
     function feedbackNode(trigger, create) {
         if (!(trigger instanceof Element)) return null;
-        var card = trigger.closest('.curs-cdd-container');
+        var card = trigger.closest('.curs-cdd-container,.curs-perfil-container');
         if (card) {
             var next = card.nextElementSibling;
             if (next && next.classList.contains('prisma-summary-feedback')) return next;
@@ -158,14 +158,16 @@
         if (!enabled()) return false;
         code = String(code || '');
         var idType = typeValue(type);
-        scope = scope === 'cdd' ? 'cdd' : 'catalog';
+        scope = scope === 'cdd' ? 'cdd' : (scope === 'profile' ? 'profile' : 'catalog');
         if (!validCode(code) || (idType === '1' && !/^[1-9][0-9]{0,9}$/.test(code))
-            || (scope === 'cdd' && idType !== '0')) {
+            || ((scope === 'cdd' || scope === 'profile') && idType !== '0')) {
             createFeedback(trigger, 'No es pot obrir el resum: codi de curs no vàlid.');
             return false;
         }
         var isCddCard = trigger instanceof Element &&
             !!trigger.closest('.curs-cdd-container');
+        var isProfileCard = trigger instanceof Element &&
+            !!trigger.closest('.curs-perfil-container');
         var token = ++requestVersion;
         // Old HTML used "veure_tastet_CODE", retained for legacy selectors.
         var modal = document.getElementById(entryId(code));
@@ -183,7 +185,8 @@
             show(modal, trigger);
             return true;
         }
-        if (isCddCard) createFeedback(trigger, 'Carregant el resum del curs…');
+        if (isCddCard || isProfileCard) createFeedback(trigger, 'Carregant el resum del curs…');
+        var diagnostic = '';
         try {
             var params = new URLSearchParams({codi: code, tipus: idType, scope: scope});
             var response = await fetch('/ajax/mostrar_tastet.php?' + params.toString(), {
@@ -192,7 +195,15 @@
                 redirect: 'error',
                 headers: {'Accept': 'text/html'}
             });
-            if (!response.ok) throw new Error('SUMMARY_HTTP_' + response.status);
+            if (!response.ok) {
+                // Profile-mode DEV may show only an allowlisted diagnostic code.
+                // Never expose raw PHP responses, paths or SQL to visitors.
+                if (scope === 'profile') {
+                    var reason = response.headers.get('X-Prisma-Summary-Diagnostic') || '';
+                    if (/^WEB_SUMMARY_[A-Z0-9_]{2,90}$/.test(reason)) diagnostic = reason;
+                }
+                throw new Error('SUMMARY_HTTP_' + response.status);
+            }
             var html = await response.text();
             if (token !== requestVersion) return false;
             var parsed = new DOMParser().parseFromString(html, 'text/html');
@@ -215,7 +226,11 @@
                 // Only disclose the HTTP status in DEV; never echo raw PHP
                 // response bodies or internal exception messages into HTML.
                 var match = /^SUMMARY_HTTP_([0-9]{3})$/.exec(String(error && error.message || ''));
-                var detail = match ? ' (HTTP ' + match[1] + ')' : '';
+                var detail = match ? ' (HTTP ' + match[1] +
+                    (diagnostic ? ' · ' + diagnostic : '') + ')' : '';
+                if (scope === 'profile' && error && error.message === 'SUMMARY_MARKUP_INVALID') {
+                    detail = ' (format de resposta incompatible)';
+                }
                 createFeedback(trigger, 'No s’ha pogut carregar el resum' + detail +
                     '. Pots obrir la fitxa del curs.');
             }
