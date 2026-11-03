@@ -225,6 +225,7 @@ class Composition(FixtureMixin, unittest.TestCase):
             cursors=types.SimpleNamespace(DictCursor=object))
         env = {'PRISMA_MIGRATION_DB_SOCKET': '', 'PRISMA_MIGRATION_DB_HOST': 'synthetic',
                'PRISMA_MIGRATION_DB_USER': 'synthetic', 'PRISMA_MIGRATION_DB_PASSWORD': 'fixture',
+               'PRISMA_MIGRATION_DB_SERVER_UUID': SERVER_UUID,
                'PRISMA_MIGRATION_DEV_APPROVED': 'YES',
                'PRISMA_MIGRATION_REVIEWED_DATA_APPROVED': 'YES'}
         with patch.dict(sys.modules, {'pymysql': driver}), patch.dict(os.environ, env):
@@ -389,6 +390,8 @@ class Composition(FixtureMixin, unittest.TestCase):
         with self.fake_mysql(current_rows(with_batch=True)) as state, \
                 self.finalizer_context(state) as (db, writer):
             state.uuid = '00000000-0000-4000-8000-000000000222'
+            # The verifier's reviewed endpoint is B; the finalizer DB stays A.
+            os.environ['PRISMA_MIGRATION_DB_SERVER_UUID'] = state.uuid
             with self.assertRaisesRegex(finalizer.Stop, 'TARGET_DIFFER'):
                 finalizer.plan(db, self.bundle, writers_quiesced=True, **self.proof_options())
             writer.assert_not_called()

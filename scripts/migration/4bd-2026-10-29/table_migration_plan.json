@@ -11,7 +11,7 @@
   "component_sha256": {
     "academic.json": "bf58c1e41d9f9623616e090b520c327fa6648bcd85e75109c218536adee4c176",
     "economic.json": "d93f7a2b6c378792371a82ff5e0da82507fab276541f2904d4a10a974395c7a8",
-    "gestio_admin.json": "f8433d77d59587ccaafb13e7ef70787c7bc7c911fc297b79ded3e1884de514d8",
+    "gestio_admin.json": "83f42a35ab3a0a480cd37647fb989a97a5114f7b9341bc2b7d7da1585297db53",
     "intra.json": "44406f5799273068a3f4bea3e8d98cedbbe42a6886c645b1dc4b9ae5d9b63348",
     "web_content.json": "996d3103c9dce7cbeeef2cef53438e0e887b9910107c3515ac21551e7083593f"
   },
@@ -41,7 +41,7 @@
       "authority": "CANDIDATE_REPOSITORY"
     },
     "00-control/01-governanca/registre-decisions.md": {
-      "sha256": "cc20a068b33132dda842d813c6dd11f16a631643f0d55fa03736344e96da6220",
+      "sha256": "bca49f6273e16526f6be8d688b0ff371306f51a2555aaaa435cbc552f13ce0ba",
       "authority": "CANDIDATE_REPOSITORY"
     },
     "codi-drive/intranet-collaboradors/tutors/calendari/calendari.php": {
@@ -169,7 +169,7 @@
       "authority": "CANDIDATE_REPOSITORY"
     },
     "scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py": {
-      "sha256": "6b6e15c0b38e3ae33cf2d513c60c1b759254e4a6dde0b81426473b81ac33c4ac",
+      "sha256": "4b1bb1da41b516fc9094bdea0e9b90eac9535bc4487f44003dad6af2a87734e4",
       "authority": "CANDIDATE_REPOSITORY"
     },
     "scripts/migration/4bd-2026-10-29/prepare_uc011_material_handoff.py": {
@@ -53630,6 +53630,29 @@
       "schema_state": "PHYSICAL"
     },
     {
+      "target": "gestio_dev.intranet",
+      "history_policy": "PRESERVE_EXISTING_ONLY_NO_LEGACY_SYNTHESIS",
+      "reason": "Retired separate intranet outside WEB/GESTIO/INTRA/SIF migration. Preserve any existing destination rows untouched; no copy, backfill, credential/RBAC derivation, table creation or approved empty state is inferred.",
+      "evidence": [
+        {
+          "path": "00-control/01-governanca/EXEC-MIGRACIO-INTRANET-ANTIGA-FORA-CIRCUIT-2026-10-29-04.md",
+          "line_start": 12,
+          "line_end": 21
+        }
+      ],
+      "component": "gestio_admin.json",
+      "target_kind": "TABLE",
+      "matched_objects": [
+        {
+          "name": "gestio_dev.intranet",
+          "object_kind": "TABLE",
+          "schema_state": "PHYSICAL",
+          "definition_sources": []
+        }
+      ],
+      "schema_state": "PHYSICAL"
+    },
+    {
       "target": "intra_dev.intra_user_role",
       "history_policy": "DERIVE_REVIEWED_CURRENT_ROLE_RELATIONS",
       "reason": "Derived only from actual copied user+role rows; no fabricated historical assignment timestamp.",
@@ -54169,10 +54192,25 @@
           "id"
         ],
         "source_routes": [],
-        "table_policies": [],
+        "table_policies": [
+          {
+            "policy_index": 24,
+            "target": "gestio_dev.intranet",
+            "component": "gestio_admin.json",
+            "history_policy": "PRESERVE_EXISTING_ONLY_NO_LEGACY_SYNTHESIS",
+            "reason": "Retired separate intranet outside WEB/GESTIO/INTRA/SIF migration. Preserve any existing destination rows untouched; no copy, backfill, credential/RBAC derivation, table creation or approved empty state is inferred.",
+            "evidence": [
+              {
+                "path": "00-control/01-governanca/EXEC-MIGRACIO-INTRANET-ANTIGA-FORA-CIRCUIT-2026-10-29-04.md",
+                "line_start": 12,
+                "line_end": 21
+              }
+            ]
+          }
+        ],
         "column_policies": [],
-        "coverage_status": "OWNER_DATA_REVIEW_REQUIRED",
-        "coverage_known": false,
+        "coverage_status": "EXPLICIT_TABLE_POLICY",
+        "coverage_known": true,
         "row_counts": null,
         "data_status": "NOT_ASSESSED_METADATA_ONLY",
         "all_data_migrated": false,
@@ -54619,7 +54657,7 @@
         ],
         "table_policies": [
           {
-            "policy_index": 25,
+            "policy_index": 26,
             "target": "intra_dev.intra_apartat_permission",
             "component": "intra.json",
             "history_policy": "DERIVE_REVIEWED_CURRENT_PAGE_PERMISSIONS",
@@ -54668,7 +54706,7 @@
         ],
         "table_policies": [
           {
-            "policy_index": 26,
+            "policy_index": 27,
             "target": "intra_dev.intra_role_permission",
             "component": "intra.json",
             "history_policy": "DERIVE_ONLY_AFTER_FUNCTION_READ_APPROVAL",
@@ -54699,7 +54737,7 @@
         "source_routes": [],
         "table_policies": [
           {
-            "policy_index": 27,
+            "policy_index": 28,
             "target": "intra_dev.intra_sif_action_journal",
             "component": "intra.json",
             "history_policy": "NO_LEGACY_BACKFILL_NEW_OPERATIONS_ONLY",
@@ -54745,7 +54783,7 @@
         ],
         "table_policies": [
           {
-            "policy_index": 24,
+            "policy_index": 25,
             "target": "intra_dev.intra_user_role",
             "component": "intra.json",
             "history_policy": "DERIVE_REVIEWED_CURRENT_ROLE_RELATIONS",
@@ -54821,7 +54859,7 @@
         "source_routes": [],
         "table_policies": [
           {
-            "policy_index": 28,
+            "policy_index": 29,
             "target": "intra_dev.notificacions",
             "component": "intra.json",
             "history_policy": "NO_LEGACY_BACKFILL_AUTHORITATIVE_EVENT_SYNC_ONLY",
@@ -54852,7 +54890,7 @@
         "source_routes": [],
         "table_policies": [
           {
-            "policy_index": 29,
+            "policy_index": 30,
             "target": "intra_dev.notificacions_usuaris",
             "component": "intra.json",
             "history_policy": "NO_LEGACY_BACKFILL_CONFIGURED_AUDIENCE_ONLY",
@@ -61083,7 +61121,7 @@
         "source_routes": [],
         "table_policies": [
           {
-            "policy_index": 30,
+            "policy_index": 31,
             "target": "web_dev.subscriptors",
             "component": "web_content.json",
             "history_policy": "REVIEW_NO_HISTORICAL_DERIVATION",
@@ -61624,13 +61662,13 @@
     "counts": {
       "target_tables_expected": 301,
       "target_tables_represented": 301,
-      "coverage_known": 131,
-      "owner_data_review_required": 170,
+      "coverage_known": 132,
+      "owner_data_review_required": 169,
       "by_schema": {
         "gestio_dev": {
           "target_tables": 15,
-          "coverage_known": 14,
-          "owner_data_review_required": 1
+          "coverage_known": 15,
+          "owner_data_review_required": 0
         },
         "intra_dev": {
           "target_tables": 27,
@@ -61652,7 +61690,6 @@
     "complete_target_inventory": true,
     "complete_target_disposition": false,
     "owner_review_codes": [
-      "TARGET_TABLE_DATA_POLICY_REVIEW:gestio_dev.intranet",
       "TARGET_TABLE_DATA_POLICY_REVIEW:sif_dev.academic_economic_state_event",
       "TARGET_TABLE_DATA_POLICY_REVIEW:sif_dev.academic_reconciliation_item",
       "TARGET_TABLE_DATA_POLICY_REVIEW:sif_dev.address_validation_case",

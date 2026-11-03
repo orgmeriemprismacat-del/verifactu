@@ -46,6 +46,7 @@ jobs:
           python3 scripts/migration/4bd-2026-10-29/test_target_table_coverage.py -v
           python3 scripts/migration/4bd-2026-10-29/test_target_coverage_artifacts.py -v
           python3 scripts/migration/4bd-2026-10-29/test_nonfiscal_schema_routing.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_nonfiscal_global_identity.py -v
           python3 scripts/migration/4bd-2026-10-29/test_existing_bridges.py -v
           python3 scripts/migration/4bd-2026-10-29/test_additive_web_schema.py Pure -v
           python3 scripts/migration/4bd-2026-10-29/test_temporal_migration.py TemporalComparison -v

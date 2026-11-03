@@ -1,6 +1,7 @@
 """Pure target-inventory/count-SQL checks; no rows, SQL or DB connections."""
 from pathlib import Path
 import copy
+import json
 import re
 import tempfile
 import unittest
@@ -107,6 +108,43 @@ class TargetTableInventory(unittest.TestCase):
         self.assertTrue(row['coverage_known'])
         self.assertEqual(row['source_routes'][0]['preparation_status'],'OWNER_CONTROLLED_REVIEW')
         self.assertFalse(row['all_data_migrated'])
+
+    def test_retired_intranet_has_exact_preservation_policy_without_copy_or_empty_inference(self):
+        configured=json.loads((plan.HERE/'audit_components/gestio_admin.json').read_text())
+        policies=[item for item in configured['new_tables_policy']
+                  if item['target']=='gestio_dev.intranet']
+        self.assertEqual(len(policies),1)
+        excluded=[item for item in configured['source_rules'] if item['source']=='gestio.intranet']
+        self.assertEqual(len(excluded),1)
+        self.assertEqual((excluded[0]['classification'],excluded[0]['targets']),('EXCLUDE',[]))
+        self.assertEqual(policies[0]['history_policy'],'PRESERVE_EXISTING_ONLY_NO_LEGACY_SYNTHESIS')
+        decision='00-control/01-governanca/EXEC-MIGRACIO-INTRANET-ANTIGA-FORA-CIRCUIT-2026-10-29-04.md'
+        self.assertEqual([item['path'] for item in policies[0]['evidence']],[decision])
+        evidence=self.repo/decision;evidence.parent.mkdir(parents=True)
+        evidence.write_bytes((plan.REPO/decision).read_bytes())
+        self.targets['gestio_dev']={'tables':{'intranet':table('intranet'),
+                                            'other':table('other')}}
+        self.targets['intra_dev']={'tables':{'intranet':table('intranet')}}
+        before=self.compile()
+        self.component['new_tables_policy']=copy.deepcopy(policies)
+        after=self.compile()
+        self.assertEqual(before['counts'],after['counts'])
+        old={row['target']:row for row in before['target_table_coverage']['rows']}
+        new={row['target']:row for row in after['target_table_coverage']['rows']}
+        self.assertEqual(set(old),set(new))
+        self.assertEqual([name for name in old if old[name]!=new[name]],['gestio_dev.intranet'])
+        self.assertEqual(old['gestio_dev.intranet']['coverage_status'],'OWNER_DATA_REVIEW_REQUIRED')
+        row=new['gestio_dev.intranet']
+        self.assertEqual(row['coverage_status'],'EXPLICIT_TABLE_POLICY')
+        self.assertTrue(row['coverage_known'])
+        self.assertEqual(row['source_routes'],[])
+        self.assertEqual(row['schema_state'],'PHYSICAL')
+        self.assertIsNone(row['row_counts'])
+        self.assertEqual(row['data_status'],'NOT_ASSESSED_METADATA_ONLY')
+        self.assertFalse(row['historical_empty_state_inferred'])
+        self.assertFalse(row['all_data_migrated'])
+        self.assertFalse(after['application_allowed'])
+        self.assertFalse(after['target_table_coverage']['complete_target_disposition'])
 
     def test_new_target_cannot_disappear_behind_complete_source_classification(self):
         before=self.compile()

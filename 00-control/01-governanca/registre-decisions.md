@@ -4008,3 +4008,13 @@ regressió; perfil de factures126b/32 pins separat i preservat. Qualificar
 la suite propietària amb fixtures sintètics i regenerar el paquet privat.
 Mateix preparador, MigrationRunner, ledger i148 SQL; revisions materials
 obertes, sense SQL real, nous writers, fiscalitat, activació o merge a main.
+
+## 2026-11-03 · EXEC-MIGRACIO-PERFIL-GLOBAL-I-EXCLUSIO-REVISADA-2026-11-03-36
+
+[Perfil global vinculat al servidor i exclusió ja aprovada](EXEC-MIGRACIO-PERFIL-GLOBAL-I-EXCLUSIO-REVISADA-2026-11-03-36.md).
+Revisió final després de d9569aec: corregir l'UUID global ignorat al runner
+de lots i reflectir EXEC04 per a gestio_dev.intranet al catàleg existent.
+Conservar perfils per esquema, LAB, journal i represa; fases INTRA i
+confirmació IDPAG documentades sense activació implícita. Qualificació
+local sintètica, paquet regenerat, mateix MigrationRunner/ledger i148 SQL.
+Sense SQL DEV/producció, writer fiscal nou, sobreescriptura o merge a main.

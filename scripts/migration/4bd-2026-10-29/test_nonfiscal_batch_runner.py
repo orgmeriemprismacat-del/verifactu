@@ -14,6 +14,8 @@ from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).parent))
 import nonfiscal_batch_runner as m
 
+FAKE_SERVER_UUID='00000000-0000-4000-8000-000000000001'
+
 PREFIX='USE \x60web_dev\x60;\nSET NAMES utf8mb4;\nSTART TRANSACTION;\n'
 def row(table,i,value):
     return (f'INSERT INTO \x60{table}\x60 (\x60ID\x60, \x60NOM\x60)\n'
@@ -89,7 +91,7 @@ class TestBatches(unittest.TestCase):
             list(m.source_records(path,mapping))
 
 class FakeDB:
-    def __init__(self,store,schema,server_uuid='00000000-0000-4000-8000-000000000001'):
+    def __init__(self,store,schema,server_uuid=FAKE_SERVER_UUID):
         self.store=store;self.schema=schema;self.server_uuid=server_uuid;self.pending={}
     def cursor(self):return FakeCursor(self)
     def begin(self):self.pending={}
@@ -153,7 +155,7 @@ class TestLiveResume(unittest.TestCase):
                 cursors=types.SimpleNamespace(DictCursor=object))
             env={'PRISMA_MIGRATION_DB_SOCKET':'','PRISMA_MIGRATION_DEV_APPROVED':'YES','PRISMA_MIGRATION_REVIEWED_DATA_APPROVED':'YES',
                  'PRISMA_MIGRATION_DB_HOST':'fake','PRISMA_MIGRATION_DB_USER':'test',
-                 'PRISMA_MIGRATION_DB_PASSWORD':'fixture'}
+                 'PRISMA_MIGRATION_DB_PASSWORD':'fixture','PRISMA_MIGRATION_DB_SERVER_UUID':FAKE_SERVER_UUID}
             with patch.dict(os.environ,env),patch.dict(sys.modules,{'pymysql':fake}), \
                 patch.object(m,'key_map',return_value={'web_dev':{'inscripcions':['ID']}}):
                 preview=m.process(package,'dry-run',None,0)
@@ -206,7 +208,7 @@ class TestRollbackAndTamper(unittest.TestCase):
                  'PRISMA_MIGRATION_REVIEWED_DATA_APPROVED':'YES',
                  'PRISMA_MIGRATION_DB_HOST':'fake',
                  'PRISMA_MIGRATION_DB_USER':'test',
-                 'PRISMA_MIGRATION_DB_PASSWORD':'fixture'}
+                 'PRISMA_MIGRATION_DB_PASSWORD':'fixture','PRISMA_MIGRATION_DB_SERVER_UUID':FAKE_SERVER_UUID}
             with patch.dict(os.environ,env),patch.dict(sys.modules,{'pymysql':fake}), \
                 patch.object(m,'key_map',return_value={'web_dev':{'inscripcions':['ID']}}):
                 with self.assertRaisesRegex(m.Stop,'BATCH_FAILED_REVIEW_PRIVATE_LOG'):
@@ -234,7 +236,7 @@ class TestRollbackAndTamper(unittest.TestCase):
             env={'PRISMA_MIGRATION_DB_SOCKET':'','PRISMA_MIGRATION_DEV_APPROVED':'YES',
                  'PRISMA_MIGRATION_REVIEWED_DATA_APPROVED':'YES',
                  'PRISMA_MIGRATION_DB_HOST':'fake','PRISMA_MIGRATION_DB_USER':'test',
-                 'PRISMA_MIGRATION_DB_PASSWORD':'fixture'}
+                 'PRISMA_MIGRATION_DB_PASSWORD':'fixture','PRISMA_MIGRATION_DB_SERVER_UUID':FAKE_SERVER_UUID}
             with patch.dict(os.environ,env),patch.dict(sys.modules,{'pymysql':fake}), \
                  patch.object(m,'key_map',return_value={'web_dev':{'inscripcions':['ID']}}):
                 with self.assertRaisesRegex(m.Stop,'BATCH_FAILED_REVIEW_PRIVATE_LOG'):
@@ -282,7 +284,7 @@ class TestRollbackAndTamper(unittest.TestCase):
             fake=types.SimpleNamespace(connect=connect,cursors=types.SimpleNamespace(DictCursor=object))
             env={'PRISMA_MIGRATION_DB_SOCKET':'','PRISMA_MIGRATION_DEV_APPROVED':'YES',
                  'PRISMA_MIGRATION_REVIEWED_DATA_APPROVED':'YES','PRISMA_MIGRATION_DB_HOST':'fake',
-                 'PRISMA_MIGRATION_DB_USER':'test','PRISMA_MIGRATION_DB_PASSWORD':'fixture'}
+                 'PRISMA_MIGRATION_DB_USER':'test','PRISMA_MIGRATION_DB_PASSWORD':'fixture','PRISMA_MIGRATION_DB_SERVER_UUID':FAKE_SERVER_UUID}
             with patch.dict(os.environ,env),patch.dict(sys.modules,{'pymysql':fake}), \
                  patch.object(m,'key_map',return_value={'web_dev':{'inscripcions':['ID'],'other':['ID']}}):
                 result=m.process(package,'apply','APPLY_REVIEWED_NONFISCAL_DEV_BATCHES',0,
@@ -339,7 +341,7 @@ class TestRollbackAndTamper(unittest.TestCase):
                  'PRISMA_MIGRATION_REVIEWED_DATA_APPROVED':'YES',
                  'PRISMA_MIGRATION_DB_HOST':'fake',
                  'PRISMA_MIGRATION_DB_USER':'test',
-                 'PRISMA_MIGRATION_DB_PASSWORD':'fixture'}
+                 'PRISMA_MIGRATION_DB_PASSWORD':'fixture','PRISMA_MIGRATION_DB_SERVER_UUID':FAKE_SERVER_UUID}
             with patch.dict(os.environ,env),patch.dict(sys.modules,{'pymysql':fake}):
                 with self.assertRaisesRegex(m.Stop,'UNRESOLVED_TABLE_AUTHORITY_CONFLICTS'):
                     m.process(package,'apply','APPLY_REVIEWED_NONFISCAL_DEV_BATCHES',0)
@@ -380,7 +382,7 @@ class TestExecutionInertValues(unittest.TestCase):
                         fake=types.SimpleNamespace(connect=lambda **kw:connections.append(kw),
                             cursors=types.SimpleNamespace(DictCursor=object))
                         env={'PRISMA_MIGRATION_DB_SOCKET':'','PRISMA_MIGRATION_DB_HOST':'fake',
-                             'PRISMA_MIGRATION_DB_USER':'test','PRISMA_MIGRATION_DB_PASSWORD':'fixture',
+                             'PRISMA_MIGRATION_DB_USER':'test','PRISMA_MIGRATION_DB_PASSWORD':'fixture','PRISMA_MIGRATION_DB_SERVER_UUID':FAKE_SERVER_UUID,
                              'PRISMA_MIGRATION_DEV_APPROVED':'YES',
                              'PRISMA_MIGRATION_REVIEWED_DATA_APPROVED':'YES'}
                         with patch.dict(os.environ,env),patch.dict(sys.modules,{'pymysql':fake}), \
@@ -405,7 +407,7 @@ class TestExecutionInertValues(unittest.TestCase):
                 fake=types.SimpleNamespace(connect=lambda **kw:FakeDB(storage,kw['database']),
                         cursors=types.SimpleNamespace(DictCursor=object))
                 env={'PRISMA_MIGRATION_DB_SOCKET':'','PRISMA_MIGRATION_DB_HOST':'fake','PRISMA_MIGRATION_DB_USER':'test',
-                     'PRISMA_MIGRATION_DB_PASSWORD':'fixture'}
+                     'PRISMA_MIGRATION_DB_PASSWORD':'fixture','PRISMA_MIGRATION_DB_SERVER_UUID':FAKE_SERVER_UUID}
                 with patch.dict(os.environ,env),patch.dict(sys.modules,{'pymysql':fake}), \
                      patch.object(m,'key_map',return_value={schema:{table:['ID']}}):
                     with self.assertRaisesRegex(m.Stop,'BATCH_FAILED_REVIEW_PRIVATE_LOG'):

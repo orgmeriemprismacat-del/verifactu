@@ -1,8 +1,8 @@
 # Migració de quatre BDs: procediment vigent i límits d'aplicació
 
-**Entrada vigent C35 — 03/11/2026.** Aquesta és la guia única de preparació i
+**Entrada vigent C36 — 03/11/2026.** Aquesta és la guia única de preparació i
 d'aplicació controlada posterior de #1410 i la seva continuació #1441.
-Sota [EXEC35](../../00-control/01-governanca/EXEC-MIGRACIO-CONSOLIDACIO-CONTRACTE-UC011-2026-11-03-35.md), els antecedents i les proves anteriors es conserven al final; els seus límits
+Sota [EXEC36](../../00-control/01-governanca/EXEC-MIGRACIO-PERFIL-GLOBAL-I-EXCLUSIO-REVISADA-2026-11-03-36.md), els antecedents i les proves anteriors es conserven al final; els seus límits
 històrics no substitueixen l'ordre actual d'aquesta secció.
 
 L'encàrrec vigent és preparar tot el necessari; la responsable ha deixat
@@ -25,8 +25,9 @@ subjectes als gates indicats. No habiliten activació, cobrament, fiscalitat o m
 
 La matriu executable cobreix **95 taules originals i 903 camps**: 82 COPY,
 tres COPY_AND_DERIVE, set EXCLUDE, un OWNER_HANDOFF i dos REVIEW. Les
-**31 polítiques de destins nous** cobreixen taules, patrons i columnes; no
-equivalen a 31 taules que s'hagin d'omplir. Les **20 regles entre serveis**
+**32 polítiques de destí** cobreixen taules, patrons i columnes: les31
+prèvies més l’exclusió/preservació de la intranet GESTIO ja aprovada a EXEC04.
+No equivalen a32 taules que s’hagin d’omplir. Les **20 regles entre serveis**
 inclouen preservació, còpia, derivació condicionada i exclusions; no són
 20 transformadors de dades pendents.
 
@@ -52,7 +53,7 @@ no es converteixen automàticament en taules runtime ni en buits acceptats.
 Els camps `row_counts=null` i `all_data_migrated=false` són deliberats fins
 a obtenir proves de dades després de l'aplicació.
 
-La [revisió individual dels170 destins pendents](diagnostics/migracio_comptes_destins_2026_10_31/target_population_review.json)
+Les [170 anotacions històriques de revisió](diagnostics/migracio_comptes_destins_2026_10_31/target_population_review.json)
 aporta590 referències de codi i decisions, contrastades amb els fitxers actuals.
 Revisa81 taules SIF del baseline existent,68 taules SIF noves i21 casos
 WEB/GESTIO; identifica169 funcions o rutes de preservació. Això prepara
@@ -66,8 +67,9 @@ administratiu pendent com si ja estigués implementat o autoritzat.
 Els holds no poden allargar la retenció documental aprovada; les revocacions
 no es reconstrueixen de baixes o descomptes; `web_sif_resource_link` no es
 confón amb `WEB.fact_rels`. Es preserven els registres existents i no s'inventa
-història per omplir aquests destins. La classificació executable131/170 i els
-flags de revisió es conserven.
+història per omplir aquests destins. C36 reflecteix l’exclusió ja aprovada de `gestio_dev.intranet`:132 rutes
+o polítiques conegudes i169 revisions pendents. L’anotació històrica es
+conserva; no s’ha aprovat poblar, crear o buidar aquesta taula.
 
 El paquet privat emet `target_coverage/target_table_coverage.json` i els
 quatre `target_coverage/<schema>_exact_counts_readonly.sql`, vinculats al
@@ -132,7 +134,7 @@ Les20 regles entre serveis queden cobertes per: una còpia d'identitat
 d'inscripcions, quatre prohibicions de síntesi de snapshots, una preservació
 de relacions SIF, una comparació administrativa de factures, cinc destins
 propietaris de factura, una custòdia documental, un pont de grup, tres
-divisions RBAC i tres destins propietaris de regals. Els31 destins detallats
+divisions RBAC i tres destins propietaris de regals. Les32 polítiques de destí detallades
 i els95 mapes camp a camp continuen a `table_migration_plan.json` i
 `data_transformations.json`; no s'inventa una correspondència que no hi figura.
 
@@ -271,10 +273,18 @@ coincidir amb l'esperat abans dels locks i les escriptures. Els perfils no
 es publiquen al journal. El socket de laboratori exigeix el mapatge explícit
 existent i no es barreja amb perfils de hosting.
 
-El perfil global anterior `PRISMA_MIGRATION_DB_HOST/USER/PASSWORD/PORT`
-continua disponible al runner quan no hi ha perfils per esquema. Només és
-adequat per a un paquet global si el mateix servidor/compte serveix tots els
-esquemes seleccionats. No suposar que això és cert al hosting.
+El perfil global del runner de lots requereix `PRISMA_MIGRATION_DB_HOST`,
+`PRISMA_MIGRATION_DB_USER`, `PRISMA_MIGRATION_DB_PASSWORD` i ara també
+`PRISMA_MIGRATION_DB_SERVER_UUID`; PORT és opcional. Només serveix quan el
+mateix servidor/compte cobreix tots els esquemes seleccionats i no hi ha
+perfils per esquema. L’UUID absent o invàlid bloqueja abans de connectar;
+una identitat efectiva diferent bloqueja abans de GET_LOCK o INSERT.
+Recollir i contrastar l’UUID en les metadades revisades del servidor; el
+primer SELECT del diagnòstic FK existent també l’exposa. No copiar una
+identitat desconeguda del mateix error per donar-la automàticament per bona.
+Els sockets de laboratori continuen exigint el mapa explícit migration_lab_*.
+La represa conserva el journal i rellegeix cada fila dels lots registrats;
+no fa skip cec ni autoritza un altre destí pel fet de tenir les mateixes PK.
 
 Els executors DDL WEB/INTRA, `estat`, IDPAG i el col·lector FK continuen
 usant el perfil **global per invocació**: carregar-hi les credencials del
@@ -323,6 +333,29 @@ python3 scripts/migration/4bd-2026-10-29/prepare_gestio_estat_engine.py \
 python3 scripts/migration/4bd-2026-10-29/prepare_idpag_sequence_schema.py \
   --mode plan --schema web_dev --private-plan /privat/idpag-estructura-plan-nou.json
 ```
+
+La comanda INTRA anterior cobreix la **fase bàsica de17 taules previstes**
+(les cinc operacions bàsiques i els objectes base). Les deu taules candidates
+UC130 són opcionals i necessiten revisió del propietari/DBA. Després d’aquella
+revisió, generar un pla separat i conservar `--include-optional` també en apply:
+
+```sh
+python3 scripts/migration/4bd-2026-10-29/additive_schema_runner.py \
+  --mode plan --schema intra_dev --domain intra --include-optional \
+  --private-plan /privat/intra-opcional-plan-nou.json
+python3 scripts/migration/4bd-2026-10-29/additive_schema_runner.py \
+  --mode apply --schema intra_dev --domain intra --include-optional \
+  --private-plan /privat/intra-opcional-plan-nou.json \
+  --confirm APPLY_REVIEWED_ADDITIVE_DDL
+```
+
+El flag selecciona el contracte candidat, no aprova el seu contingut ni activa
+UC130. Es mantenen els gates DDL/DBA i els prerequisits del pla. No presentar
+la fase bàsica com si hagués creat les27 taules: el SELECT de recompte INTRA
+complet requereix també aquestes deu taules. Si encara no estan aprovades o
+presents, deixar explícit aquest àmbit pendent; no comptar absències com zero.
+El mateix criteri val per taules retirades o staging opcional GESTIO: la seva
+absència admesa no obliga a crear-les per fer passar un recompte de catàleg.
 
 `preserve-legacy` només correspon a una revisió explícita de dates zero;
 el default de `estat` és `review`. L'aplicació reutilitza la política
@@ -398,7 +431,7 @@ aprovacions ni estableixen els flags automàticament.
 | --- | --- | --- |
 | `additive_schema_runner.py` | `--mode apply --schema <WEB_O_INTRA> --domain <web_o_intra> --private-plan <PLA> --confirm APPLY_REVIEWED_ADDITIVE_DDL` | `PRISMA_MIGRATION_DDL_APPROVED=YES` i, per operacions amb revisió DBA com `subscriptors`, `PRISMA_MIGRATION_DBA_APPROVED=YES`. |
 | `prepare_gestio_estat_engine.py` | `--mode apply --schema gestio_dev --private-plan <PLA> --confirm APPLY_REVIEWED_ESTAT_ENGINE` | DDL aprovat i `PRISMA_MIGRATION_ESTAT_WRITERS_QUIESCED=YES`. |
-| `prepare_idpag_sequence_schema.py` | `--mode apply --schema web_dev --private-plan <PLA> --confirm APPLY_REVIEWED_IDPAG_SCHEMA` per CREATE buit; `APPLY_REVIEWED_IDPAG_SINGLETON_CHECK` per l'ADD del CHECK | `PRISMA_MIGRATION_IDPAG_WRITERS_QUIESCED=YES`; l'acció exacta del pla ha de coincidir amb la confirmació. |
+| `prepare_idpag_sequence_schema.py` | `--mode apply --schema web_dev --private-plan <PLA> --confirm APPLY_REVIEWED_IDPAG_SCHEMA` per CREATE buit; `APPLY_REVIEWED_IDPAG_SINGLETON_CHECK` per l'ADD del CHECK | `PRISMA_MIGRATION_IDPAG_WRITERS_QUIESCED=YES`; CREATE exigeix SCHEMA; per ADD del CHECK, usar la confirmació específica CHECK (l'alias genèric és compatible). |
 | `nonfiscal_batch_runner.py` | `--mode apply --bundle <LOTS> --execute --confirm APPLY_REVIEWED_NONFISCAL_DEV_BATCHES` | `PRISMA_MIGRATION_DEV_APPROVED=YES`; dades sensibles requereixen també `PRISMA_MIGRATION_REVIEWED_DATA_APPROVED=YES`. Cap conflicte no resolt dins l'àmbit. |
 | `finalize_web_data_migration.py` | `--mode apply --schema web_dev --bundle <LOTS> --preparation-report <REPORT_PREPARACIO> --private-plan <PLA_NOU> --confirm APPLY_REVIEWED_WEB_DATA_HIGHWATER` | Escriptors IDPAG aturats, verify fresc complet i mateix manifest/servidor; no usar el report de postflight com a paquet. |
 
@@ -422,8 +455,10 @@ python3 scripts/migration/4bd-2026-10-29/prepare_idpag_sequence_schema.py \
   --confirm APPLY_REVIEWED_IDPAG_SCHEMA
 ```
 
-L'última confirmació només és per l'acció `CREATE_TABLE`; si el pla qualifica
-`ADD_SINGLETON_CHECK`, usar `APPLY_REVIEWED_IDPAG_SINGLETON_CHECK`.
+La comanda anterior usa la confirmació de `CREATE_TABLE`. Si el pla qualifica
+`ADD_SINGLETON_CHECK`, usar `APPLY_REVIEWED_IDPAG_SINGLETON_CHECK`. El CLI també
+admet la confirmació genèrica SCHEMA per compatibilitat en aquest segon cas;
+això no substitueix el pla, l’UUID, la quiescència o la prova de files.
 Un pla `NONE` no és un CREATE pendent. Qualsevol canvi parcial de metadades
 obliga a generar un pla nou i revisar-lo abans de continuar.
 
@@ -534,12 +569,21 @@ python3 scripts/migration/4bd-2026-10-29/export_intra_rbac_snapshot.py \
   --out-private /privat/rbac-postcopia.json \
   --private-report /privat/rbac-postcopia-procedencia.json
 python3 scripts/migration/prepare_intra_rbac_backfill.py \
+  --input /privat/rbac-postcopia.json --partial-known-only \
+  --report /privat/rbac-diagnostic-complet-nou.json
+python3 scripts/migration/prepare_intra_rbac_backfill.py \
   --input /privat/rbac-postcopia.json --report /privat/rbac-preview-nou.json
 python3 scripts/migration/prepare_intra_rbac_backfill.py \
   --input /privat/rbac-postcopia.json --report /privat/rbac-emissio-nova.json \
   --emit-sql /privat/rbac-revisat.sql \
   --approve-sha256 DIGEST_CANONIC_DEL_PREVIEW --approve-function-read
 ```
+
+El diagnòstic amb `--partial-known-only` i sense `--emit-sql` mostra totes
+les anomalies `ambiguous_field_review`, incloses les nou observades. És
+només una revisió privada; no modifica ACL ni genera permisos. El preview
+estricte següent continua bloquejant fins resolució dels casos. Un diagnòstic
+parcial correcte no autoritza un subconjunt de permisos ni l’emissió de SQL.
 
 L'última ordre només és vàlida després d'un preview estricte qualificat i la
 revisió del significat READ de funcions. `--approve-sha256` és el valor
@@ -688,7 +732,53 @@ ni autoritza importar factures o reconstruir dades personals amb HMAC reals.
 UC090, regals, consentiments, permisos i responsables conserven els seus
 propietaris i gates. Un HEAD nou es revisa; no s'adopta només pel nom.
 
-## Qualificació C35 i antecedents
+## Qualificació C36 i antecedents
+
+La revisió final corregeix l’UUID global ignorat i aplica al catàleg
+l’exclusió de gestio_dev.intranet ja aprovada a EXEC04. Passen **437 proves
+locals** (incloses nou regressions globals noves) i **139 comprovacions de
+fonts SIF**, amb 478 pins estables. La passada compila 118 fonts; el test
+natiu afegit després es compila i executa separadament. El control estàtic
+passa amb 59 fonts i YAML vàlid; no s’atribueix GitHub Actions PASS.
+
+S’han executat **quatre casos reals amb dos MySQL 8.0.40** sense xarxa,
+UUID diferents i el mateix nom de laboratori en cada servidor: els quatre
+executors rebutgen pla A al servidor B amb només el SELECT d’identitat abans
+de locks/escriptures; apply, postflight i replay al servidor A preserven
+mailing, estat, comptador i IDPAG. La prova portada al repositori també
+passa 4/4. No s’han simulat resultats SQL o catàlegs. No és una prova dels
+90 pendents SIF ni del hosting, i no s’amplia el gate SIF>14 LAB-ONLY.
+Els dos processos propis s’han aturat preservant els rebuts.
+
+El [test natiu versionat](../../scripts/migration/4bd-2026-10-29/test_mysql_server_identity.py)
+és opt-in: necessita dues instàncies privades 8.0.40 amb skip_networking i
+sockets propis en directoris 0700. No prepara un servidor ni usa credencials
+DEV; crea només esquemes aleatoris migration_lab_* i no executa DROP/TRUNCATE.
+La suite PHP146 de C35 es reté únicament pels 13+9 inputs comprovats
+immutables; no es presenta com una nova execució C36.
+
+La preparació final acaba amb exit0 en 498,732 s: 787 artefactes/57 directoris,
+60 lots per 3.075 absències candidates en 37 destins. El postflight dels exports
+històrics acaba amb exit2 de revisió vàlida en 188,786 s i 40 artefactes.
+Els 827 artefactes es rehashen independentment ; 57 runtime/49 contractes
+estables. Vuit fitxers UC011 conserven els bytes C35, inclòs el descriptor;
+només el report actualitza la procedència d’implementació. Lots i quatre CSV
+d’identitat conserven bytes. Cap canvi de registres o importació històrica.
+
+verify-package passa original (2,619 s), reanomenat i restaurat (2,572 s), i
+sobre una extracció real nova del ZIP amb inodes diferents (3,084 s).
+El ZIP conté 788 fitxers/58 directoris incloent report, amb noms, bytes,
+modes, CRC i SHA comprovats; comprovant extern separat lligat al commit real.
+El paquet C35 es conserva, però no es pot combinar amb els pins del codi nou.
+
+Els [resultats C36 i la matriu de correccions](../05-proves-i-evidencies/MIGRACIO-REVISIO-FINAL-I-PERFIL-GLOBAL-PROVES-2026-11-03.md)
+conserven els límits: 95 fonts/903 camps/301 destins, 132 coberts i 169 amb
+política pendent. Les 976 divergències, 65 absències/31 divergències de factures,
+nou anomalies ACL, FK desconegudes i conciliació material continuen en revisió.
+Cap SQL a DEV/producció, factura modificada/reemesa, cobrament, ledger manual,
+registre/hash fiscal, AEAT, activació, desplegament o merge a main.
+
+### Resultats C35, conservats amb els seus inputs
 
 C35 incorpora exactament els tres fitxers del tall fcb701398 de #1410:
 contracte de nou fonts afcda, digest del productor i regressió de pins.
