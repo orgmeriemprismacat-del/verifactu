@@ -47,7 +47,6 @@ try {
         exit('No es pot recuperar la sessió de la inscripció. Torna al primer pas.');
     }
 
-	// $descompteGrup = new DescompteGrup($dispositiu);
 	$mostrar = $descompteGrup->mostraFormulariDadesContacte($codi, $tipusInsc, $nomCentre,
 					$nom, $cognoms, $dni, $telefon, $email, $adreca, $cp, $poblacio);
 
