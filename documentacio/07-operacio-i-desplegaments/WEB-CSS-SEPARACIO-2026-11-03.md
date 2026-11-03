@@ -50,6 +50,8 @@ L'`@import` manté la compatibilitat amb tots els punts d'entrada que ja carregu
 
 Restaurar les versions anteriors d'`estructura.min.css`, `variables.min.css` i els tres PHP de caché; invalidar novament la caché. L'arxiu nou no interfereix si deixa de ser importat. No fer canvis a bases de dades.
 
+**Comparació amb el framework oficial ja feta:** [informe de 4.3.1, 4.4.1, 4.5.0, 4.5.3 i 4.6.2](../05-proves-i-evidencies/WEB-CSS-COMPARATIVA-BOOTSTRAP4-OFICIAL-2026-11-03.md). La versió més semblant és 4.5.0; hi ha canvis substancials en tipografia, formularis, modals i utilitats. El pas següent és extreure els overrides i provar paritat, no substituir ara el CSS de compatibilitat.
+
 ## Següent pas (separat d'aquesta PR)
 
 Auditar les regles exclusives de PrisMa encara intercalades dins el fork de Bootstrap 4 i moure-les a sobreescriptures explícites; comparar amb el CSS oficial 4.5 abans de substituir el fork i avaluar una migració independent a 5.3/6 amb JS/markup i regressió visual.
