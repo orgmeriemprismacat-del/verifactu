@@ -1,3 +1,9 @@
+## 2026-11-03 · DEC-WEB-CSS-RENDIMENT-SEO-2026-11-03-03 — Optimització del CSS del WEB sense migrar Bootstrap
+
+**ACORDADA expressament:** aplicar millores de rendiment i SEO tècnic a la càrrega dels CSS, mantenint els fitxers font oficials de Bootstrap 4.5.0 i les personalitzacions PrisMa separats per a la migració posterior. El CSS estable del WEB ara està preparat en un únic bundle legacy sense `@import`, amb URL de caché comuna entre les entrades PHP auditades, header/footer CSS al `<head>` via media queries, sense preload de CSS 404 en pàgines ordinàries. Les 5 entrades principals (home, llistat curs/pack i detall curs/pack) i el shell/CMS/contacte/acreditacions han rebut els canvis. La candidata de Bootstrap oficial continua sense activar. **Implementat en branca, no provat funcionalment ni visualment en WEB-DEV, no desplegat i sense evidència de millora LCP/SEO encara.**
+
+[Decisió](DEC-WEB-CSS-RENDIMENT-SEO-2026-11-03-03.md) · [FTP, proves i rollback](../../documentacio/07-operacio-i-desplegaments/WEB-CSS-RENDIMENT-SEO-2026-11-03.md).
+
 ## 2026-11-03 · DEC-WEB-CSS-BOOTSTRAP45-OFICIAL-2026-11-03-02 — Bootstrap oficial separat, CSS PrisMa propi i preview sense activació
 
 **ACORDADA expressament:** abans de migrar a 5.3/6 cal disposar del Bootstrap 4.5.0 oficial **intacte**, les seves adaptacions en fitxer de PrisMa i els estils estructurals propis independents. La branca aporta l'arxiu oficial amb llicència MIT, `prisma-bootstrap-4.5-overrides.css`, `prisma-estructura.css`, una candidata de comparació `estructura-bootstrap45-preview.css` i un comprovador de coherència. **La versió estable encara manté el fork de compatibilitat**, que reprodueix el CSS original; no activem la candidata oficial ni eliminem el fork fins a validar captures/computed styles, components JS i mòbil. Implementació candidata i auditoria estàtica; QA i FTP pendents.
