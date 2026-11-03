@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/PrismaWebLayout.php';
+require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
 
 /**
    * @class Video
@@ -104,11 +105,17 @@ class Video {
       * @brief Mostra la informació d'un vídeo a la pestanya Descripció d'un curs
       * @return El codi per mostrar el vídeo amb el format que tenim a la pestanya Descripció d'un curs
    */
-   public function mostrarVideoInfo() {
-      $mostrar = "<div id='video-presentacio' class='video-responsive video-info position-relative w-100'>";
-      $mostrar .= "<img class='position-absolute w-100' src='".$this->__obtenirCaratula()->obtenirLink()."?ver=".$this->__obtenirCaratula()->obtenirVersio()."' ";
-      $mostrar .= "alt=\"".$this->__obtenirCaratula()->obtenirAlt()."\">";
-      $mostrar .= "<button class='youtube-btn position-absolute' aria-label='Botó de reproducció'>";
+   public function mostrarVideoInfo($imatgeAlternativa = null, bool $portadaMobil = false) {
+      // The poster must appear BEFORE the iframe, even with a course video.
+      // Prefer videos.CARATULA, then informacio.ID_IMG_LARGE, then YouTube's thumbnail.
+      $poster = $this->__resoldreCaratula($imatgeAlternativa);
+      $classeMobil = $portadaMobil ? ' video-portada-mobil' : '';
+      $mostrar = "<div id='video-presentacio' class='video-responsive video-info position-relative w-100" . $classeMobil . "'>";
+      $mostrar .= "<img class='position-absolute w-100' src='" .
+         htmlspecialchars($poster['src'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') .
+         "' alt='" . htmlspecialchars($poster['alt'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') .
+         "' loading='" . ($portadaMobil ? 'eager' : 'lazy') . "' decoding='async'>";
+      $mostrar .= "<button type='button' class='youtube-btn position-absolute' aria-label='Reprodueix el vídeo de presentació'>";
       $mostrar .= "<svg class='svg-btn-ytb' version='1.1' viewBox='0 0 68 48'><path class='youtube-btn-bg' ";
       $mostrar .= "d='M66.52,7.74c-0.78-2.93-2.49-5.41-5.42-6.19C55.79,.13,34,0,34,0S12.21,.13,6.9,";
       $mostrar .= "1.55 C3.97,2.33,2.27,4.81,1.48,7.74C0.06,13.05,0,24,0,24s0.06,10.95,1.48,16.26c0.78,";
@@ -119,6 +126,60 @@ class Video {
       $mostrar .= "</div>";
 
       return $mostrar;
+   }
+
+   /**
+    * Resolve an available cover on the current WEB host, never a fixed WWW URL.
+    * Avoid broken images when a migrated videos.CARATULA points to an absent file.
+    */
+   private function __resoldreCaratula($imatgeAlternativa): array {
+      foreach ([$this->caratula, $imatgeAlternativa] as $imatge) {
+         if ($imatge === null) continue;
+         try {
+            $ruta = trim((string) $imatge->obtenirLink());
+         } catch (Throwable $e) {
+            continue;
+         }
+
+         // Historical www.prisma.cat assets are owned by the current WEB env.
+         if (preg_match('~^https?://(?:(?:www|web-dev|web-pre)\.)?prisma\.cat(?=/)~i', $ruta) === 1) {
+            $ruta = (string) preg_replace(
+               '~^https?://(?:(?:www|web-dev|web-pre)\.)?prisma\.cat~i', '', $ruta, 1
+            );
+         }
+         if (str_starts_with($ruta, 'img/') || str_starts_with($ruta, 'img_cursos/')) {
+            $ruta = '/' . $ruta;
+         }
+         if (preg_match('~^/(?:img|img_cursos)/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_.-]+\.(?:png|jpe?g|webp|gif|avif)$~iD', $ruta) !== 1) {
+            continue;
+         }
+         if (!is_file(PrismaWebLayout::path(ltrim($ruta, '/')))) {
+            continue;
+         }
+
+         $alt = 'Caràtula del vídeo de presentació';
+         try {
+            $textAlt = trim((string) $imatge->obtenirAlt());
+            if ($textAlt !== '') $alt = $textAlt;
+         } catch (Throwable $e) {
+            // A missing ALT must not hide a valid picture.
+         }
+
+         $url = PrismaPayUrls::webBase() . $ruta;
+         try {
+            $versio = trim((string) $imatge->obtenirVersio());
+            if ($versio !== '') $url .= '?ver=' . rawurlencode($versio);
+         } catch (Throwable $e) {
+            // Historical images may not have a version.
+         }
+         return ['src' => $url, 'alt' => $alt];
+      }
+
+      return [
+         'src' => 'https://i.ytimg.com/vi/' .
+            rawurlencode($this->__obtenirCodi()->obtenirText()) . '/hqdefault.jpg',
+         'alt' => 'Caràtula del vídeo de presentació',
+      ];
    }
 
    /*
