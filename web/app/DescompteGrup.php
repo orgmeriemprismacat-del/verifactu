@@ -1722,6 +1722,22 @@ class DescompteGrup {
 		if ($numAlumnes > 500) {
 			throw new InvalidArgumentException('UC118_GROUP_MEMBER_LIMIT_EXCEEDED');
 		}
+        // A contact identity must be typed before the first enrollment,
+        // invoice workflow, IDPAG reservation or SMTP. Historic positions 0-8
+        // are preserved; positions 9-10 are document type and issuer.
+        require_once PrismaWebLayout::path('inc/Uc118GroupContactDocument.php');
+        $contactRow = $this->dadesContacte[0] ?? null;
+        if (!is_array($contactRow) || count($contactRow) !== 11) {
+            throw new DomainException('UC118_CONTACT_DOCUMENT_REQUIRED');
+        }
+        $contactIdentity = Uc118GroupContactDocument::fromRequest(
+            (string) $tipusInsc, $contactRow[3], $contactRow[9], $contactRow[10]
+        );
+        if ($contactIdentity['number'] !== $contactRow[3]
+            || $contactIdentity['type'] !== $contactRow[9]
+            || $contactIdentity['country'] !== $contactRow[10]) {
+            throw new DomainException('UC118_CONTACT_DOCUMENT_CHANGED');
+        }
 		// La composicio ha de coincidir amb la vista confirmada. Es
 		// captura abans de les normalitzacions Text del legacy.
 		$quoteFingerprintAtEntry = $this->groupQuoteFingerprint();
@@ -1821,6 +1837,8 @@ class DescompteGrup {
 		// UC087 is already on main. New enrollments require typed academic
 		// documents and the actual WEB schema, all before reserveIdPag/SMTP.
 		// Historical completed replay was read above without rewriting evidence.
+        require_once PrismaWebLayout::path('inc/Uc118GroupContactSchemaGuard.php');
+        Uc118GroupContactSchemaGuard::assertReady($connexio->connexio);
 		$uc087GroupDocuments = Uc087GroupStudentDocument::map($this->dadesGrup);
 		Uc087EnrollmentSchemaGuard::assertReady($connexio->connexio);
 		Uc087LegacyStudentAccount::assertStorageReady($connexio->connexio);
@@ -2244,15 +2262,18 @@ class DescompteGrup {
 			} finally {
 				$requestStmt->close();
 			}
-			$insertRespGrup = "INSERT INTO respGrups (NOM, COGNOMS, DNI, TELEFON, CORREU,
-						 ADRECA, CODI_POSTAL, POBLACIO, IDPAG)
-						 VALUES (?,?,?,?,?,?,?,?,?)";
+			$insertRespGrup = "INSERT INTO respGrups (NOM, COGNOMS, DNI,
+                         TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT,
+                         TELEFON, CORREU, ADRECA, CODI_POSTAL, POBLACIO, IDPAG)
+                         VALUES (?,?,?,?,?,?,?,?,?,?,?)";
 			$stmt = $connexio->prepare($insertRespGrup);
 			if (!$stmt) {
 				throw new RuntimeException('No es pot preparar el responsable GRUP');
 			}
-			$stmt->bind_param("sssdssssd", $nomPersonaContacte, $cogPersonaContacte,
-				$dniPersonaContacte, $telefonPersonaContacte, $emailPersonaContacte,
+            // This is contact provenance, not fiscal/payee classification.
+			$stmt->bind_param("sssssdssssd", $nomPersonaContacte, $cogPersonaContacte,
+                $dniPersonaContacte, $contactIdentity['type'], $contactIdentity['country'],
+                $telefonPersonaContacte, $emailPersonaContacte,
 				$adrecaPersonaContacte, $cpPersonaContacte, $poblacioPersonaContacte, $idPag);
 			if (!$stmt->execute() || $stmt->affected_rows !== 1) {
 				throw new RuntimeException('No es pot registrar el responsable GRUP');
