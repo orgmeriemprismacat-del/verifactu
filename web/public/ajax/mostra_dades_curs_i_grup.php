@@ -3,8 +3,9 @@ require_once (is_file(__DIR__ . '/../../app/PrismaWebLayout.php') ? __DIR__ . '/
 
 require_once PrismaWebLayout::path('inc/Uc118GroupFormTransport.php');
 $preview = Uc118GroupFormTransport::authorizePreview([
-    'codi', 'numAlumnes', 'nomCentre', 'nom', 'cognoms',
-    'dni', 'telefon', 'email', 'adreca', 'cp', 'poblacio'
+    'codi', 'numAlumnes', 'tipusInsc', 'nomCentre', 'nom', 'cognoms',
+    'dni', 'tipus_document', 'pais_emissor_document',
+    'telefon', 'email', 'adreca', 'cp', 'poblacio'
 ]);
 include PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
 include PrismaWebLayout::path('Text.php');
@@ -28,7 +29,18 @@ try {
 	$cp = $preview['cp'];
 	$poblacio = $preview['poblacio'];
 
-	$dadesContacte[0] = [$nomCentre, $nom, $cognoms, $dni, $telefon, $email, $adreca, $cp, $poblacio];
+    require_once PrismaWebLayout::path('inc/Uc118GroupContactDocument.php');
+    $contactIdentity = Uc118GroupContactDocument::fromRequest(
+        $preview['tipusInsc'], $dni,
+        $preview['tipus_document'], $preview['pais_emissor_document']
+    );
+    // Preserve the nine legacy positions; append typed provenance only.
+    // Contact identity is not inferred as payer or invoice recipient.
+    $dadesContacte[0] = [
+        $nomCentre, $nom, $cognoms, $contactIdentity['number'], $telefon,
+        $email, $adreca, $cp, $poblacio,
+        $contactIdentity['type'], $contactIdentity['country']
+    ];
 
     // The CSRF token was already checked by authorizePreview; do not
     // recreate a missing group from client fields or overwrite participant data.
