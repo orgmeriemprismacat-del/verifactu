@@ -47,7 +47,8 @@ expectMail($messages['internal']['fromEmail'] === 'secretaria@prisma.cat'
     && $messages['internal']['toEmail'] === 'secretaria@prisma.cat',
     'safe internal From with historical visitor Reply-To');
 expectMail(str_contains($messages['confirmation']['pre'], 'Nou tiquet')
-    && str_contains($messages['confirmation']['html'], 'La teva consulta:')
+    && str_contains($messages['confirmation']['pre'], 'La teva consulta:')
+    && !str_contains($messages['confirmation']['html'], 'La teva consulta:')
     && str_contains($messages['confirmation']['post'], '24-48 hores laborables'),
     'historical ticket and 24-48h confirmation copy');
 expectMail(!str_contains($messages['internal']['html'], '<script>')
