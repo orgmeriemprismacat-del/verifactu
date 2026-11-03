@@ -278,7 +278,7 @@ final class PublicTastetsOriginalLayout
         $styles = '<link rel="stylesheet" href="/css1619773569/estructura.min.css?ver=6.3">' .
             '<link rel="stylesheet" href="/css1619773569/tastets.min.css">' .
             '<link rel="stylesheet" href="/css1619773569/blocTastet.min.css">' .
-            '<link rel="stylesheet" href="/css1619773569/tastets-compat.css?ver=1">' .
+            '<link rel="stylesheet" href="/css1619773569/tastets-compat.css?ver=2">' .
             ($detail ? '<link rel="stylesheet" href="/css1619773569/tastet.min.css">' .
                 '<link rel="stylesheet" href="/css1619773569/bescanvia.min.css">' .
                 '<link rel="stylesheet" href="/css1619773569/prisma-resum.css?ver=1">' : '') .
@@ -300,7 +300,7 @@ final class PublicTastetsOriginalLayout
             '<div class="container"><div class="row"><div class="col-12">' . $content .
             '</div></div></div></main><footer class="prisma-footer"></footer>' .
             '<script defer src="/js1619773569/tastets-images.js?ver=1"></script>' .
-            ($detail ? '<script defer src="/js1619773569/prisma-resum.js?ver=3"></script>' : '') .
+            ($detail ? '<script defer src="/js1619773569/prisma-resum.js?ver=4"></script>' : '') .
             '</body></html>';
     }
 
