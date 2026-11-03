@@ -26,7 +26,7 @@ final class Uc118GroupContactDocument
             // not an invented personal document of its contact person.
             $canonical = strtoupper((string) preg_replace('/[\s.\-]+/u', '', trim($number)));
             if ($type !== 'CIF' || strtoupper(trim($issuer)) !== 'ES'
-                || preg_match('/^[A-Z0-9]{9}$/D', $canonical) !== 1) {
+                || preg_match('/^[A-Z][0-9]{7}[A-Z0-9]$/D', $canonical) !== 1) {
                 throw new InvalidArgumentException('UC118_CONTACT_CIF_INVALID');
             }
             return ['number'=>$canonical, 'type'=>'CIF', 'country'=>'ES'];
