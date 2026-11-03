@@ -67,3 +67,13 @@ php web/tests/public_prisma_shell_test.php
 Després, provar /tastets i un /tastets/{slug} en navegador d'escriptori i mòbil, comprovar les dues imatges (HTTP 200), tipografia, marges, targetes, textos resolts, curs relacionat i shell sense capçalera duplicada; verificar també l'absència de POST i de redireccions cap al WWW.
 
 **Evidència encara pendent:** php -l, tests del repositori, MySQL real, navegació i FTP. El codi a GitHub no equival a DESPLEGAT.
+
+## Correcció posterior — Fatal require de PublicPrismaSummary (03/11/2026)
+
+Incidència real al WEB-DEV: l'arxiu privat app/inc/PublicPrismaSummary.php no s'havia pujat per FTP i el nou PublicTastetsOriginalLayout.php l'importava al principi amb require_once, provocant Fatal error abans de començar a renderitzar /tastets. La llista FTP original ometia aquesta dependència: error del paquet de desplegament.
+
+Solució: el renderitzador de tastets ara resol els textos editorials amb un sanititzador local i no fa cap require de PublicPrismaSummary. Conserva l'allowlist de format segur (en entorns amb DOM) i un fallback d'escapat en entorns sense DOM. Això no canvia les regles de la UC-108 ni els flags.
+
+**FTP de l'incident:** després d'integrar el fix a main, pujar **només** web/app/inc/PublicTastetsOriginalLayout.php a htdocs/app/inc/PublicTastetsOriginalLayout.php per corregir el fatal de tastets. No és necessari PublicPrismaSummary per al renderitzador de tastets, però continua sent una dependència d'altres pàgines (cursos, packs, CDD i perfils) i caldrà assegurar-ne la presència en el seu release.
+
+Prova de regressió: web/tests/public_tastets_original_parity_test.php comprova que instanciar les classes de tastets no carrega PublicPrismaSummary. No donar per validada la ruta HTTP fins a provar-la amb el MySQL i el PHP del servidor. S'ha verificat la sintaxi PHP i el fallback de sanitització de manera aïllada en PHP 8.4 CLI sense DOM; no és una prova d'execució de la pàgina completa.

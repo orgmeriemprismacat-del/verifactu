@@ -1,6 +1,10 @@
 <?php
 declare(strict_types=1);
 require_once dirname(__DIR__) . '/app/inc/PublicTastetsReadOnlyPage.php';
+if (class_exists('PublicPrismaSummary', false)) {
+    fwrite(STDERR, "FAIL: tastets must not load PublicPrismaSummary.php\n");
+    exit(1);
+}
 
 function assertTastet(bool $value, string $message): void
 {
@@ -31,6 +35,7 @@ foreach (['Càpsules d’aprenentatge', 'GRATUÏT', 'cnt-tastets', 'cnt-tastet',
     assertTastet(str_contains($html, $expected), "original missing: {$expected}");
 }
 assertTastet(!str_contains($html, '<script>'), 'HTML from textos may not execute');
+assertTastet(!str_contains($html, 'alert(1)'), 'script body excluded from editorial HTML');
 if (class_exists(DOMDocument::class)) {
     assertTastet(str_contains($html, '<strong>format</strong>'), 'preserve allowed editorial formatting');
 }
