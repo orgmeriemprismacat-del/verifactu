@@ -27,7 +27,7 @@ try {
 	$stmt->execute();
 	$stmt->store_result();
 
-	if ($stmt->num_rows() != 1) {
+	if ($stmt->num_rows !== 1) {
 		$connexio->closeStmt();
 		$connexio->desconectarBD();
 		throw new Exception('',404);

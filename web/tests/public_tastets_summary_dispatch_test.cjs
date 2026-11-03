@@ -15,7 +15,7 @@ for (const expected of [
   'tastet-course-preview-trigger',
   'El ',
   ' tutoritzar:',
-  '/js1619773569/prisma-resum.js?ver=4'
+  '/js1619773569/prisma-resum.js?ver=5'
 ]) assert(layout.includes(expected), 'missing original course block: ' + expected);
 assert(!layout.includes('Entorn de proves: el formulari'), 'not an original public message');
 assert(!layout.includes('tastet-course-info-link'), 'invented course link removed');
@@ -83,7 +83,7 @@ const tick = () => new Promise(done => setImmediate(done));
   assert.equal(query.pathname, '/ajax/mostrar_tastet.php');
   assert.equal(query.searchParams.get('codi'), 'COURSE108');
   assert.equal(query.searchParams.get('tipus'), '0');
-  assert.equal(query.searchParams.get('scope'), 'catalog');
+  assert.equal(query.searchParams.get('scope'), 'tastet');
   assert.match(feedback[0].textContent, /HTTP 503/);
   assert.equal(feedback[0].attrs.role, 'status');
 
