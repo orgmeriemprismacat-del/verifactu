@@ -1,5 +1,7 @@
 # WEB-DEV · Vídeo de presentació i caràtula al mòbil — 03/11/2026
 
+> **AMPLIACIÓ DEL 03/11/2026:** la responsable aprova el títol mòbil més llegible i la càrrega de YouTube només en fer clic; manté intacta la mida de la barra fixa. El nou paquet i els **7 fitxers FTP actualitzats** consten al [runbook vigent](WEB-DEV-CURS-MOBIL-UX-VIDEO-DIFERIT-2026-11-03.md). La menció «millora opcional no inclosa» del final d'aquest document queda superada per aquesta ampliació. No desplegar la llista antiga de quatre fitxers com si fos la darrera versió.
+
 ## Decisió funcional confirmada
 
 **Origen:** correcció explícita de la responsable el 03/11/2026, després de

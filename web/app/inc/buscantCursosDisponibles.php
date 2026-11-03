@@ -55,6 +55,7 @@ $filtres = "(".$edicions.") ".$hores;
 if ($filtres!='') $filtres=$filtres." AND ";
 
 $posicio=0;
+$llistatCursos = [];
 
 $connexio = new ConnexioBBDDSTMT();
 $connexio->connectarBD();
@@ -185,7 +186,18 @@ if ( $stmt = $connexio->prepare($cnsPack) ) {
 	$stmt->execute();
 	$stmt->bind_result($idPack);
 	while ($stmt->fetch()) {
-		$pack = new Pack($idPack, $dispositiu);
+		// Un pack amb alguna edició tancada no és visible al catàleg,
+		// però no ha d'impedir mostrar els altres cursos. No relaxem el checkout.
+		try {
+			$pack = new Pack($idPack, $dispositiu);
+		} catch (Exception $exception) {
+			if (get_class($exception) === Exception::class
+				&& (int) $exception->getCode() === 2624
+				&& $exception->getMessage() === '') {
+				continue;
+			}
+			throw $exception;
+		}
 
 		if ( $pack->obtenirEstat()==1 && ( $qualsevolEdicio || (!$qualsevolEdicio && $pack->inscripcionsObertes($ed[2], $ed[1])) ) ) {
 			$nivells = $pack->obtenirIdNivells();

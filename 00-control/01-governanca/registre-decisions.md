@@ -1,3 +1,9 @@
+## 2026-11-03 · DEC-WEB-CURS-MOBIL-UX-2026-11-03-02 — Títol i reproducció diferida dels cursos
+
+**ACORDADA expressament (03/11/2026):** a la fitxa de curs, reduir només al mòbil la mida del títol i de «Curs en línia» sense empetitir les acreditacions, i **no compactar** els quatre botons de la barra fixa per accessibilitat (afegir només espai de desplaçament). Carregar l'iframe de YouTube **únicament després de clicar** la caràtula o el botó amb teclat, aturant el reproductor en canviar de pestanya o obrir un tastet. El vídeo continua primer si n'hi ha; la imatge del curs, només si no hi ha vídeo. Si no queda cap caràtula local, el mode diferit mostra un placeholder local, no `i.ytimg.com` abans del clic. El mode diferit és **exclusiu de la fitxa de curs** per no afectar packs/tastets. No es canvien PAY/SIF, facturació ni inscripcions. Proves en navegador real, FTP i MySQL pendents.
+
+[Fitxa de decisió, abast i alternatives](DEC-WEB-CURS-MOBIL-UX-2026-11-03-02.md) · [QA i FTP](../../documentacio/07-operacio-i-desplegaments/WEB-DEV-CURS-MOBIL-UX-VIDEO-DIFERIT-2026-11-03.md).
+
 ## 2026-11-03 · DEC-WEB-CREDIT-BALANCE-MODES-2026-11-03-01 — Selector de saldo al formulari WEB
 
 **ACORDADA:** un sol mode `off | simulation | real`, prioritat de `WEB_CREDIT_BALANCE_MODE` i compatibilitat amb el flag legacy quan la variable nova no existeix. `simulation` només funciona a DEV; `real` queda **NO-GO** fins a un lector SIF autenticat i settlement atòmic: no es renderitza cap saldo real encara. Cap canvi d'AEAT, pagaments, SQL o permisos. [Decisió, implementació i proves](DEC-WEB-CREDIT-BALANCE-MODES-2026-11-03-01.md).

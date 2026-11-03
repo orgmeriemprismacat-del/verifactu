@@ -105,16 +105,32 @@ class Video {
       * @brief Mostra la informació d'un vídeo a la pestanya Descripció d'un curs
       * @return El codi per mostrar el vídeo amb el format que tenim a la pestanya Descripció d'un curs
    */
-   public function mostrarVideoInfo($imatgeAlternativa = null, bool $portadaMobil = false) {
+   public function mostrarVideoInfo($imatgeAlternativa = null, bool $portadaMobil = false, bool $carregaAlClic = false) {
       // The poster must appear BEFORE the iframe, even with a course video.
       // Prefer videos.CARATULA, then informacio.ID_IMG_LARGE, then YouTube's thumbnail.
       $poster = $this->__resoldreCaratula($imatgeAlternativa);
       $classeMobil = $portadaMobil ? ' video-portada-mobil' : '';
-      $mostrar = "<div id='video-presentacio' class='video-responsive video-info position-relative w-100" . $classeMobil . "'>";
-      $mostrar .= "<img class='position-absolute w-100' src='" .
-         htmlspecialchars($poster['src'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') .
-         "' alt='" . htmlspecialchars($poster['alt'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') .
-         "' loading='" . ($portadaMobil ? 'eager' : 'lazy') . "' decoding='async'>";
+      $atributsLazy = '';
+      if ($carregaAlClic) {
+         $videoId = $this->__obtenirCodi()->obtenirText();
+         if (preg_match('/^[A-Za-z0-9_-]{11}$/D', $videoId) !== 1) {
+            throw new UnexpectedValueException('VIDEO_YOUTUBE_ID_INVALID', 902);
+         }
+         $atributsLazy = " data-prisma-lazy-video='1' data-youtube-id='" . $videoId . "'";
+      }
+      $mostrar = "<div id='video-presentacio' class='video-responsive video-info position-relative w-100" .
+         $classeMobil . "'" . $atributsLazy . ">";
+
+      // Keep YouTube completely unloaded until click, including the thumbnail.
+      // If both local covers are unavailable, show a local text placeholder.
+      if ($carregaAlClic && str_starts_with($poster['src'], 'https://i.ytimg.com/')) {
+         $mostrar .= "<span class='prisma-video-poster-fallback position-absolute'>Vídeo de presentació</span>";
+      } else {
+         $mostrar .= "<img class='position-absolute w-100' src='" .
+            htmlspecialchars($poster['src'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') .
+            "' alt='" . htmlspecialchars($poster['alt'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') .
+            "' loading='" . ($portadaMobil ? 'eager' : 'lazy') . "' decoding='async'>";
+      }
       $mostrar .= "<button type='button' class='youtube-btn position-absolute' aria-label='Reprodueix el vídeo de presentació'>";
       $mostrar .= "<svg class='svg-btn-ytb' version='1.1' viewBox='0 0 68 48'><path class='youtube-btn-bg' ";
       $mostrar .= "d='M66.52,7.74c-0.78-2.93-2.49-5.41-5.42-6.19C55.79,.13,34,0,34,0S12.21,.13,6.9,";
@@ -122,7 +138,9 @@ class Video {
       $mostrar .= "2.93,2.49,5.41,5.42,6.19 C12.21,47.87,34,48,34,48s21.79-0.13,27.1-1.55c2.93-0.78,";
       $mostrar .= "4.64-3.26,5.42-6.19C67.94,34.95,68,24,68,24S67.94,13.05,66.52,7.74z'></path>";
       $mostrar .= "<path class='youtube-btn-triangle' d='M 45,24 27,14 27,34'></path></svg></button>";
-      $mostrar .= $this->__mostrarVideoIframe();
+      if (!$carregaAlClic) {
+         $mostrar .= $this->__mostrarVideoIframe();
+      }
       $mostrar .= "</div>";
 
       return $mostrar;
