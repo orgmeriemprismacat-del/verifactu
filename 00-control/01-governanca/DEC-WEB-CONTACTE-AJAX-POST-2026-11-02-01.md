@@ -34,6 +34,10 @@ Es conserven `SIF_ENV=development`, host exacte, `WEB_CONTACT_READ_ONLY_ENABLED`
 
 **Estat de lliurament:** DOCUMENTAT i IMPLEMENTAT a branca; el JS ha passat simulació V8 de modal, CSRF, gestió d'errors, no navegació i doble enviament; les proves PHP nadiues, HTTP/Apache, MySQL, SMTP, navegadors desktop/mòbil i FTP queden pendents de verificació. No confondre un merge a `main` amb desplegament.
 
+## Actualització del transport (03/11/2026)
+
+**SUPERADA PARCIALMENT PER [DEC-WEB-CONTACTE-MAIL-NATIU-2026-11-03-02](DEC-WEB-CONTACTE-MAIL-NATIU-2026-11-03-02.md)** exclusivament la referència a sink/SMTP al formulari de Contacte. La ruta POST/CSRF, modals, política de seguretat i modes mock/redirect de proves es conserven; el transport concret de Contacte torna a ser `Mail.php` i `mb_send_mail()`.
+
 ## Alternatives
 
 Descartat continuar enviant dades per GET (exposició a URL, historial i registres). Descartat fer un segon GET després del POST només per mostrar el modal. Descartat eliminar el PRG de navegadors sense JavaScript, perquè preserva la compatibilitat sense reactivar l'endpoint antic.
