@@ -72,11 +72,14 @@ try {
         $publicMessage = 'No es pot iniciar el formulari del grup en aquest moment.';
     }
     $traceId = bin2hex(random_bytes(6));
-    error_log('UC118 group step 2 trace=' . $traceId
-        . ' class=' . get_class($e)
-        . ' code=' . (string) $e->getCode()
-        . ' source=' . basename($e->getFile()) . ':' . $e->getLine()
-        . ' reason=' . substr($reason, 0, 300));
+    // Reuse the WEB private logger (with PHP error_log fallback). A trace
+    // remains useful over FTP even where the PHP global error log is hidden.
+    require_once PrismaWebLayout::path('inc/LegacyWebErrorLogger.php');
+    LegacyWebErrorLogger::recordThrowable(
+        'UC118_GROUP_STEP2_TRACE=' . $traceId,
+        $e,
+        '/ajax/mostrar_formulari_inscripcions_grup.php'
+    );
     http_response_code($status);
     header('Cache-Control: private, no-store, max-age=0');
     header('X-Prisma-Group-Error: ' . $publicCode);
