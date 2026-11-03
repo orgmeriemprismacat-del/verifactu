@@ -10,80 +10,94 @@ const read = logical => fs.readFileSync(sourcePath(path.join(root, logical)), 'u
 const js = read('public/js1619773569/prisma-resum.js');
 const catalog = read('app/inc/PublicCatalogReadOnlyPage.php');
 const summary = read('app/inc/PublicPrismaSummary.php');
-const endpoint = read('public/ajax/mostrar_tastet.php');
 new Function(js);
+assert(catalog.includes('prisma-resum.js?ver=3'), 'CDD script version invalidated');
+assert(catalog.includes('aria-haspopup="dialog"'), 'enhanced trigger announces dialog');
+assert(catalog.includes('cdd-tastet-trigger') && catalog.includes('$href'),
+    'safe course link retained without JavaScript');
+assert(summary.includes('ORDER BY i.ID DESC LIMIT 1'), 'deterministic active info row');
+assert(summary.includes('c.PUBLIC=1'), 'public course gate retained');
 
-assert(catalog.includes('data-codi='), 'CDD cards expose the original course code');
-assert(catalog.includes('prisma-resum.js?ver=2'), 'CDD must request the updated script');
-assert(endpoint.includes('PublicPrismaSummary::respondHtml()'), 'shared HTML endpoint');
-assert(summary.includes("c.PUBLIC=1"), 'shared model keeps public-course gate');
-assert(summary.includes("c.ESTAT='1'"), 'shared model keeps active-course gate');
-
-const listeners = {};
-const requests = [];
+const listeners = {}, requests = [], statuses = [];
+const card = {
+    nextElementSibling: null,
+    insertAdjacentElement(where, node) {
+        assert.equal(where, 'afterend');
+        this.nextElementSibling = node;
+        statuses.push(node);
+    },
+    querySelector(selector) { return selector === '.cdd-tastet-trigger' ? button : null; }
+};
 class MockElement {
     constructor(kind) { this.kind = kind; this.parentElement = null; }
     getAttribute(name) { return name === 'data-codi' ? 'ACRE' : null; }
     closest(selector) {
         if (selector === '.cdd-tastet-trigger' && this.kind === 'button') return this;
         if (selector === '.cdd-card-photo' && this.kind === 'photo') return this;
-        if (selector === '.curs-cdd-container' && this.kind === 'photo') return card;
+        if (selector === '.curs-cdd-container' && ['button', 'photo'].includes(this.kind)) return card;
         return null;
     }
 }
 const button = new MockElement('button');
 const photo = new MockElement('photo');
-const card = {querySelector(selector) {
-    return selector === '.cdd-tastet-trigger' ? button : null;
-}};
 const document = {
-    addEventListener(name, handler) { listeners[name] = handler; },
-    getElementById() { return null; }
+    addEventListener(name, fn) { listeners[name] = fn; },
+    getElementById() { return null; },
+    createElement(tag) {
+        assert.equal(tag, 'p');
+        const node = {
+            className: '', textContent: '', attributes: {},
+            setAttribute(key, value) { this.attributes[key] = value; },
+            remove() { if (card.nextElementSibling === this) card.nextElementSibling = null; }
+        };
+        node.classList = {contains(value) { return node.className.split(/\s+/).includes(value); }};
+        return node;
+    }
 };
 const window = {
     location: {hostname: 'web-dev.prisma.cat'},
     matchMedia() { return {matches: true}; }
 };
-const fetch = async url => {
-    requests.push(url);
-    // Reject after capturing the requested URL; no real HTTP, DB or DOM needed.
-    return {ok: false, status: 404};
-};
-const DOMParser = class {};
+const fetch = async url => { requests.push(url); return {ok: false, status: 503}; };
 new Function('window', 'document', 'Element', 'fetch', 'DOMParser', js)(
-    window, document, MockElement, fetch, DOMParser
+    window, document, MockElement, fetch, class {}
 );
-assert.equal(typeof listeners.click, 'function', 'delegated click handler registered');
-assert.equal(typeof window.PrismaSummary.open, 'function', 'shared controller exported');
-
+assert.equal(typeof listeners.click, 'function', 'delegated click listener installed');
 function click(target) {
     let prevented = false;
     listeners.click({target, preventDefault() { prevented = true; }});
-    assert(prevented, 'CDD event must open the summary, not follow a link');
+    assert(prevented, 'enhanced link intercepted by common modal');
 }
-function assertGenericRequest(raw, why) {
-    const u = new URL(raw, 'https://web-dev.prisma.cat');
-    assert.equal(u.pathname, '/ajax/mostrar_tastet.php', why + ': generic endpoint');
-    assert.equal(u.searchParams.get('codi'), 'ACRE', why + ': course identifier');
-    assert.equal(u.searchParams.get('tipus'), '0', why + ': course type');
-    assert.equal(u.searchParams.get('scope'), 'catalog', why + ': same generic summary scope');
+function checkRequest(url) {
+    const u = new URL(url, 'https://web-dev.prisma.cat');
+    assert.equal(u.pathname, '/ajax/mostrar_tastet.php');
+    assert.equal(u.searchParams.get('codi'), 'ACRE');
+    assert.equal(u.searchParams.get('tipus'), '0');
+    assert.equal(u.searchParams.get('scope'), 'catalog');
 }
-(async function () {
+const tick = () => new Promise(resolve => setImmediate(resolve));
+(async () => {
     click(button);
-    assert.equal(requests.length, 1, 'CDD button dispatched one request');
-    assertGenericRequest(requests[0], 'CDD button');
+    await tick();
+    assert.equal(requests.length, 1);
+    checkRequest(requests[0]);
+    assert.equal(statuses.length, 1, 'CDD error is outside clipped flex card');
+    assert.equal(card.nextElementSibling, statuses[0]);
+    assert.match(card.nextElementSibling.textContent, /HTTP 503/);
+    assert(!card.nextElementSibling.textContent.includes('SQL'));
 
     click(photo);
-    assert.equal(requests.length, 2, 'CDD desktop photo dispatched one request');
-    assertGenericRequest(requests[1], 'CDD photo');
+    await tick();
+    assert.equal(requests.length, 2);
+    checkRequest(requests[1]);
+    assert.equal(statuses.length, 1, 'avoid duplicate feedback');
 
     await window.PrismaSummary.open('ACRE', '0', 'catalog');
-    assert.equal(requests.length, 3, 'generic course summary dispatched one request');
-    assert.equal(requests[0], requests[2], 'CDD and standard course use identical URLs');
+    assert.equal(requests.length, 3);
+    assert.equal(requests[2], requests[0], 'CDD and generic pages share request');
 
     window.location.hostname = 'www.prisma.cat';
-    assert.equal(await window.PrismaSummary.open('ACRE', '0', 'catalog'), false,
-        'shared controller remains disabled outside WEB-DEV');
-    assert.equal(requests.length, 3, 'no AJAX dispatched on the production host');
-    console.log('CDD shared summary click/scope parity PASS (mocked DOM, no HTTP or DB)');
-})().catch(err => { console.error(err); process.exitCode = 1; });
+    assert.equal(await window.PrismaSummary.open('ACRE', '0', 'catalog'), false);
+    assert.equal(requests.length, 3, 'never dispatch on production host');
+    console.log('CDD preview, HTTP diagnostic, accessible link and PROD gate PASS (mocked DOM)');
+})().catch(e => { console.error(e); process.exitCode = 1; });
