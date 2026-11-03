@@ -117,6 +117,45 @@ cddStructAssert($outerSlot->getElementsByTagName('article')->length === 2,
     'every year-card remains inside the centered container');
 cddStructAssert(substr_count($outside, 'cdd-catalog-container') === 1,
     'no duplicate course containers');
+
+
+// The original CDD page showed pagina.MODIFICAT beside the introduction.
+// It must not be hard-coded to a screenshot date, and must not render twice.
+cddStructAssert(
+    PublicCddCmsLayout::modificationLabel('2026-08-03 12:30:00')
+        === "Darrera actualització: 3 d'agost del 2026",
+    'Catalan original last-modified date'
+);
+cddStructAssert(
+    PublicCddCmsLayout::modificationLabel('2026-04-01')
+        === "Darrera actualització: 1 d'abril del 2026",
+    'Catalan month elision'
+);
+cddStructAssert(
+    PublicCddCmsLayout::modificationLabel('2026-02-30') === '',
+    'impossible date must not be shown'
+);
+cddStructAssert(
+    PublicCddCmsLayout::modificationLabel('') === '',
+    'missing modification date must not be invented'
+);
+$withDate = PublicCddCmsLayout::render(
+    $outsideCms, 'CDD', $courses, '', '2026-08-03 12:30:00'
+);
+cddStructAssert(substr_count($withDate, 'Darrera actualització') === 1,
+    'single factual CMS modification date');
+cddStructAssert(
+    strpos($withDate, 'Darrera actualització') < strpos($withDate, 'id="cdd"'),
+    'date must be before the full-width course band'
+);
+$withPlaceholder = PublicCddCmsLayout::render(
+    '<div class="container"><h1>CDD</h1><div id="modificacio"></div></div>' .
+    '<div id="cdd"></div>',
+    'CDD', $courses, '', '2026-08-03'
+);
+cddStructAssert(substr_count($withPlaceholder, 'Darrera actualització') === 1,
+    'original #modificacio placeholder reused exactly once');
+
 cddStructAssert(!str_contains($fragment, 'cdd-catalog-container'),
     'CMS slot already nested in .container must not be double-wrapped');
 
