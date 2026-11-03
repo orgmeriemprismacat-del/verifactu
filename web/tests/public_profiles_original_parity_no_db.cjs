@@ -15,6 +15,14 @@ const original = read('original/web/CursActual.php');
 const page = read('web/app/inc/PublicProfilesOriginalLayout.php');
 const gate = read('web/app/inc/PublicProfilesReadOnlyPage.php');
 const js = read('web/public/js1619773569/prisma-perfils.js');
+const layout = read('web/app/inc/PublicProfilesOriginalLayout.php');
+assert.ok(layout.includes('ORDER BY p.ID_PERFIL DESC, c.NOM_CURS LIMIT 501'),
+  'historical query uses grouped column, compatible with ONLY_FULL_GROUP_BY');
+assert.ok(!layout.includes('ORDER BY p.ID_PERFIL DESC, i.TITOL LIMIT 501'),
+  'un-grouped historical ORDER BY eliminated');
+assert.ok(layout.includes("'history', static fn(): array => self::readPreviousCourses($db), []"),
+  'optional history failures do not crash the whole page');
+assert.ok(layout.includes('WEB_PROFILES_READ_STAGE_FAILED'), 'section diagnostics logged safely');
 assert.ok(original.includes('function mostrarCursPerfil()'), 'original source exists');
 for (const className of ['curs-perfil-container', 'prisma-perfil-overlay',
   'prisma-perfil-middle', 'titol-perfil', 'event-schedule', 'consulta-edicions']) {

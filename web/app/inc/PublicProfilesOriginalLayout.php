@@ -15,14 +15,48 @@ final class PublicProfilesOriginalLayout
         $db = new ConnexioBBDDSTMT();
         $db->connectarBD();
         try {
-            $cms = self::readCms($db);
-            $cms['year_deadline'] = self::readPreviousYearDeadline($db);
-            $faq = self::readFaq($db);
-            $past = self::readPreviousCourses($db);
-            $cards = self::readCourseCards($db, $rows);
+            // The CMS is authoritative: without it we cannot reproduce the
+            // original page. Supplemental sections are independent and must
+            // never turn a readable CMS into HTTP 503 if migration is partial.
+            try {
+                $cms = self::readCms($db);
+            } catch (Throwable $error) {
+                self::logReadFailure('cms', $error);
+                throw $error;
+            }
+            $cms['year_deadline'] = self::readOptional(
+                'deadline', static fn(): string => self::readPreviousYearDeadline($db), ''
+            );
+            $faq = self::readOptional(
+                'faq', static fn(): array => self::readFaq($db), []
+            );
+            $past = self::readOptional(
+                'history', static fn(): array => self::readPreviousCourses($db), []
+            );
+            $cards = self::readOptional(
+                'cards', static fn(): array => self::readCourseCards($db, $rows),
+                ['__profile_short_names' => []]
+            );
             return [$cms, $faq, $past, $cards];
         } finally {
             $db->desconectarBD();
+        }
+    }
+
+    /** Log only section, exception class, and error number (no SQL or PII). */
+    private static function logReadFailure(string $section, Throwable $error): void
+    {
+        error_log('WEB_PROFILES_READ_STAGE_FAILED section=' . $section .
+            ' class=' . get_class($error) . ' code=' . (int) $error->getCode());
+    }
+
+    private static function readOptional(string $section, callable $reader, mixed $fallback): mixed
+    {
+        try {
+            return $reader();
+        } catch (Throwable $error) {
+            self::logReadFailure($section, $error);
+            return $fallback;
         }
     }
 
@@ -114,7 +148,7 @@ final class PublicProfilesOriginalLayout
     private static function readFaq(ConnexioBBDDSTMT $db): array
     {
         $stmt = $db->prepare("SELECT ID, PREGUNTA, RESPOSTA FROM faq WHERE TIPUS = 3 " .
-            "AND APARTAT IS NULL AND CURS = 'TOTS' " .
+            "AND (APARTAT IS NULL OR APARTAT = 0) AND CURS = 'TOTS' " .
             'ORDER BY ORDRE, ID LIMIT 101');
         if (!$stmt) throw new RuntimeException('WEB_PROFILES_FAQ_PREPARE_FAILED');
         try {
@@ -142,7 +176,7 @@ final class PublicProfilesOriginalLayout
             'JOIN amigable a ON a.ID = i.ID_AMIGABLE ' .
             "WHERE c.PUBLIC = 1 AND c.ESTAT NOT IN ('0','P') " .
             'GROUP BY p.ID_PERFIL, pl.NOM, pl.NHORES, i.CODI_CURS, c.NOM_CURS, a.URL, p.HORES ' .
-            'ORDER BY p.ID_PERFIL DESC, i.TITOL LIMIT 501');
+            'ORDER BY p.ID_PERFIL DESC, c.NOM_CURS LIMIT 501');
         if (!$stmt) throw new RuntimeException('WEB_PROFILES_HISTORY_PREPARE_FAILED');
         try {
             $stmt->execute();

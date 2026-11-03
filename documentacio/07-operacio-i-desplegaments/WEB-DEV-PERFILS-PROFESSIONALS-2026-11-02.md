@@ -1,3 +1,9 @@
+## 03/11/2026 — Reparació de WEB_PROFILES_UNAVAILABLE
+
+En WEB-DEV s'ha observat HTTP 503 `WEB_PROFILES_UNAVAILABLE`, que és l'error genèric de la càrrega de perfils (no la porta d'activació). Un defecte de codi confirmat és l'ús de `ORDER BY i.TITOL` en una consulta d'històric amb `GROUP BY c.NOM_CURS`, que pot fallar amb MySQL 8 `ONLY_FULL_GROUP_BY`. Es corregeix l'ordenació per una columna agrupada. Les seccions auxiliars FAQ, històric, params i metadades de targetes són independents; una fallada de lectura d'una secció queda registrada i no impedeix mostrar el CMS i els cursos, mentre que el CMS i la consulta principal continuen sent obligatoris. No es fabrica contingut si falta la font.
+
+Es registren només marcadors `WEB_PROFILES_READ_FAILED stage=...` i `WEB_PROFILES_READ_STAGE_FAILED section=...`, classe i codi numèric de l'error. **No es registren dades personals ni les consultes SQL**. Si persisteix el 503, comprovar aquests marcadors al log PHP; `stage=profiles` indica la consulta principal, `stage=cms` el CMS i `stage=html` el render. No s'ha verificat encara la resposta HTTP real ni s'han fet canvis de base de dades.
+
 # WEB-DEV — Recuperació de perfils professionals (02/11/2026)
 
 **Aprovació funcional i d'integració:** DEC-WEB-PERFILS-ORIGINAL-MAIN-2026-11-02-01.
