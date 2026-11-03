@@ -27,6 +27,12 @@ assert.ok(layout.includes('tastet-card-hit-area'), 'PHP surface link');
 assert.ok(layout.includes('/inscripcions/tastets/'), 'original GET enrollment navigation');
 assert.ok(layout.includes('curs-bescanvia d-flex'), 'PHP original course card');
 assert.ok(layout.includes('tastet-enrol-link'), 'scoped CTA');
+const readModel = fs.readFileSync(path.join(root, 'app/inc/PublicTastetsReadOnlyPage.php'), 'utf8');
+assert.ok(readModel.includes('[], // index 16: nivells calculats'), 'stable model: levels at index 16');
+assert.ok(readModel.includes('(string) $courseShortDescription, (string) $courseHours'),
+  'stable model: course data after levels');
+assert.ok(readModel.includes('count($row), [2, 17, 19]'), 'read-model accepts expanded 19-column rows');
+
 
 
 let placeholder = null;
