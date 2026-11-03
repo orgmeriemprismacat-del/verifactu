@@ -130,6 +130,7 @@ const cjError = {
   assert.equal(s.sandbox.tipusPreuAplicat, 1);
   assert.equal(s.sandbox.preuInscripcio, 90);
   assert.equal(s.state.checked, false, 'CJ checkbox cleared, AP discount remains');
+  assert.equal(s.state.disabled, false, 'all discount checkboxes can be selected again');
   assert.match(s.state.rendered.priceHtml,
     /Alumne PrisMa; no hem pogut verificar que el teu NIF\/NIE estigui associat a un Carnet Jove/i);
   assert.match(s.state.rendered.modalHtml,
@@ -146,6 +147,7 @@ const cjError = {
   assert.equal(s.sandbox.tipusPreuAplicat, 0);
   assert.equal(s.sandbox.preuInscripcio, 120);
   assert.equal(s.state.checked, false);
+  assert.equal(s.state.disabled, false, 'other discounts enabled even on base price');
   assert.match(s.state.rendered.priceHtml,
     /120 euros.*no hem pogut verificar que el teu NIF\/NIE estigui associat a un Carnet Jove/i);
   assert.match(s.state.rendered.modalHtml, /No s’ha aplicat el descompte del Carnet Jove/);
