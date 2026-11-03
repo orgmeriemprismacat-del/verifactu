@@ -30,6 +30,36 @@ del tipus i país emissor. No habilita cap pagament ni reconeixement fiscal.
    classificació AEAT `IDOtro` ni s'ha de donar per verificat el titular
    de la targeta Redsys.
 
+## Incidència phpMyAdmin: #1109 a information_schema (03/11/2026)
+
+La consulta antiga de recompte de responsables acabava amb
+`FROM respGrups` sense qualificar l'esquema. Si la pestanya SQL de
+phpMyAdmin continuava amb `information_schema` com a base activa,
+MySQL retornava `#1109 - Unknown table 'RESPGRUPS' in information_schema`.
+
+Això **no demostra l'absència de la taula a WEB-DEV**. El diagnòstic
+s'ha corregit perquè les consultes inspeccionin `web_dev` i el
+recompte faci `FROM `web_dev`.`respGrups``. Com a comprovació
+mínima de només lectura, executar:
+
+```sql
+SELECT DATABASE() AS bd_activa;
+SELECT TABLE_SCHEMA, TABLE_NAME, ENGINE
+FROM information_schema.TABLES
+WHERE TABLE_SCHEMA='web_dev' AND LOWER(TABLE_NAME)='respgrups';
+SELECT COUNT(*) AS responsables_existents,
+       MAX(CHAR_LENGTH(DNI)) AS amplada_maxima_actual
+FROM `web_dev`.`respGrups`;
+```
+
+Si la consulta a `web_dev` dona un altre error, revisar primer el
+nom físic exacte que torni `information_schema.TABLES` i els
+privilegis de connexió. No executar l'ALTER de migració fins que
+l'existència, el motor InnoDB i la forma de les columnes s'hagin
+verificat. El script de migració conserva el seu guard
+`DATABASE() IN (...)`, de manera que requereix seleccionar
+expressament la BD WEB abans de preparar DDL.
+
 ## Preflight i migració d'esquema
 
 Fitxer preparat, **NO EXECUTAT**:
