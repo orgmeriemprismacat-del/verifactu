@@ -58,7 +58,7 @@ foreach ($cases as $label => $link) {
     expectCss(countCss($twice, $bundle) === 1, $label . ': shell not idempotent');
 }
 $root = dirname(__DIR__);
-foreach (['index.php','pagina_curs.php','pagina_pack.php'] as $name) {
+foreach (['index.php','pagina_curs.php','pagina_pack.php','pagina_cursos.php','pagina_packs.php'] as $name) {
     $source = (string) file_get_contents($root . '/public/' . $name);
     expectCss(countCss($source, 'prisma-core-legacy.bundle.css?ver=20261103a') === 1,
         $name . ': core version mismatch');
@@ -68,6 +68,11 @@ foreach (['index.php','pagina_curs.php','pagina_pack.php'] as $name) {
         $name . ': 404 CSS unnecessarily preloaded');
     expectCss(!str_contains($source, 'estructura.min.css'),
         $name . ': old @import entrypoint still linked');
+    expectCss(countCss($source, '/css1619773569/curs.min.css?ver=9.3') === 1,
+        $name . ': inconsistent course CSS cache key');
+    expectCss(countCss($source, '/css1619773569/font-awesome-prisma.min.css?ver=1.2') >= 1,
+        $name . ': inconsistent Font Awesome CSS version');
+
     expectCss(countCss($source, 'header_wind.min.css') === 1
         && countCss($source, 'header_mbl.min.css') === 1,
         $name . ': missing or duplicated header media CSS');
