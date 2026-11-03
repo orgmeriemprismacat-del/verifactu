@@ -124,6 +124,14 @@ class IntegrityTests(unittest.TestCase):
             with self.assertRaisesRegex(v.PackageError, 'EXPECTED_MANIFEST_SHA_MISMATCH'):
                 v.verify(bundle, root, '0'*64)
 
+    def test_extra_unlisted_chunk_refused(self):
+        with TemporaryDirectory() as d:
+            root = Path(d)
+            bundle, manifest = fixture(root)
+            (bundle / 'web_dev' / 'inscripcions' / 'batch-99999.jsonl').write_text('{}\n')
+            with self.assertRaisesRegex(v.PackageError, 'UNLISTED_PRIVATE_JSONL_FILE'):
+                v.verify(bundle, root)
+
     def test_uc011_flag_must_be_false(self):
         with TemporaryDirectory() as d:
             root = Path(d)
