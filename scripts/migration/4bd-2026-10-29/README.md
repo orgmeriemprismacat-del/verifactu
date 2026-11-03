@@ -20,7 +20,7 @@ recomptes i codis tècnics; **sempre** `application_allowed=false`.
 Codi 0 = integritat offline, **no** GO a MySQL.
 
 [Contracte i proves](../../../documentacio/05-bases-de-dades/MIGRACIO-VERIFICACIO-COMPLETESA-LOTS-NOFISCALS-2026-11-03.md).
-S'han executat 10 casos sintètics locals PASS amb helpers simulats
+S'han executat 11 casos sintètics locals PASS amb helpers simulats
 del runner; execució de la suite sobre tot el repo i CI pendent de
 confirmació independent. L'aplicació a MySQL 8 descartable i
 els bloquejos d'UC011/propietaris continuen pendents.
