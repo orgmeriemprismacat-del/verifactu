@@ -65,20 +65,47 @@ final class PublicProfilesOriginalLayout
         $url = '/perfils-professionals';
         $stmt = $db->prepare('SELECT c.CONTINGUT, p.MODIFICAT, a.TITLE, a.NAME ' .
             'FROM amigable a JOIN pagina p ON p.ID_URL = a.ID AND p.ESTAT = 1 ' .
-            'JOIN contingut c ON c.ID = p.ID_CONTINGUT WHERE a.URL = ? LIMIT 2');
+            'JOIN contingut c ON c.ID = p.ID_CONTINGUT ' .
+            'WHERE a.URL = ? ORDER BY p.MODIFICAT DESC, p.ID DESC LIMIT 2');
         if (!$stmt) throw new RuntimeException('WEB_PROFILES_CMS_PREPARE_FAILED');
         try {
             $stmt->bind_param('s', $url);
             $stmt->execute();
             $stmt->store_result();
-            if ($stmt->num_rows !== 1) throw new RuntimeException('WEB_PROFILES_CMS_MISSING_OR_AMBIGUOUS');
+            if ($stmt->num_rows === 0) {
+                // The migrated CMS record is missing: show only a clearly
+                // incomplete WEB-DEV shell and real available academic sections.
+                error_log('WEB_PROFILES_CMS_MISSING');
+                return self::missingCms();
+            }
+            if ($stmt->num_rows > 1) {
+                error_log('WEB_PROFILES_CMS_DUPLICATE_ACTIVE');
+            }
             $stmt->bind_result($content, $modified, $title, $name);
             if (!$stmt->fetch()) throw new RuntimeException('WEB_PROFILES_CMS_READ_FAILED');
+            if (trim((string) $content) === '') {
+                error_log('WEB_PROFILES_CMS_EMPTY');
+                return self::missingCms();
+            }
             return ['content' => (string) $content, 'modified' => (string) $modified,
                 'title' => (string) $title, 'name' => (string) $name];
         } finally {
             $db->closeStmt();
         }
+    }
+
+    /** Never present this fallback as recovered editorial content. */
+    private static function missingCms(): array
+    {
+        return [
+            'content' => '<div class="container py-3 mb-4">' .
+                '<h1>Perfils professionals</h1>' .
+                '<p role="status">El contingut informatiu original encara no està disponible en aquest entorn de proves.</p>' .
+                '<div id="perfils"></div><div id="accord"></div>' .
+                '<div id="cursos-perfil-anteriors"></div><p id="modificacio"></p></div>',
+            'modified' => '', 'title' => 'Perfils professionals',
+            'name' => 'Perfils professionals',
+        ];
     }
 
     /**
@@ -371,9 +398,25 @@ final class PublicProfilesOriginalLayout
         }
         $html = self::sanitizeCms($cms['content']);
         $rows = self::visibleYears($rows, (string) ($cms['year_deadline'] ?? ''));
-        $profiles = self::renderProfiles($rows, $images);
-        $faqs = self::renderFaq($faq);
-        $history = self::renderHistory($past, $images['__profile_short_names'] ?? []);
+        try {
+            $profiles = self::renderProfiles($rows, $images);
+        } catch (Throwable $error) {
+            self::logReadFailure('render_profiles', $error);
+            $profiles = '<div class="container py-3 mb-4">' .
+                '<p role="status">No es pot verificar el llistat de cursos en aquest entorn de proves.</p></div>';
+        }
+        try {
+            $faqs = self::renderFaq($faq);
+        } catch (Throwable $error) {
+            self::logReadFailure('render_faq', $error);
+            $faqs = '';
+        }
+        try {
+            $history = self::renderHistory($past, $images['__profile_short_names'] ?? []);
+        } catch (Throwable $error) {
+            self::logReadFailure('render_history', $error);
+            $history = '';
+        }
         $date = self::modifiedDate((string) ($cms['modified'] ?? ''));
         $slots = ['perfils' => $profiles, 'accord' => $faqs,
             'cursos-perfil-anteriors' => $history, 'modificacio' => $date];
@@ -390,12 +433,13 @@ final class PublicProfilesOriginalLayout
             foreach ($slots as $id => $fragment) {
                 $target = $xpath->query('//*[@id="' . $id . '"]')->item(0);
                 if (!$target instanceof DOMElement) {
-                    // The CMS owns the layout. Never append artificial sections:
-                    // the result would not resemble the original page.
-                    if ($id === 'perfils') {
-                        throw new RuntimeException('WEB_PROFILES_CMS_COURSE_SLOT_MISSING');
-                    }
-                    continue;
+                    if ($id !== 'perfils') continue;
+                    // An incomplete migrated CMS may omit the original target.
+                    // Append the authentic card renderer, not fabricated courses.
+                    error_log('WEB_PROFILES_CMS_COURSE_SLOT_MISSING');
+                    $target = $dom->createElement('section');
+                    $target->setAttribute('id', 'perfils');
+                    $root->appendChild($target);
                 }
                 while ($target->firstChild) $target->removeChild($target->firstChild);
                 if ($fragment === '') continue;
@@ -585,7 +629,7 @@ final class PublicProfilesOriginalLayout
             $html .= '</div></div>';
         }
         if ($lastYear !== null) $html .= '</section>';
-        else $html .= '<p>No hi ha cursos publicats amb perfils acreditats o pendents.</p>';
+        else $html .= '<p role="status">El llistat de cursos per perfil encara no està verificat en aquest entorn de proves.</p>';
         return $html . '</div>';
     }
 
