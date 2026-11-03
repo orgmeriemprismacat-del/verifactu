@@ -453,6 +453,7 @@ class InscripcioCurs {
                <div class='form-group field-wrap position-relative prisma-issuer-field'>
                   <label class='active' for='pais_emissor_document'><span class='fons'></span><span class='camp'>País emissor</span><span class='req'>*</span></label>
                   <input type='text' class='form-control' id='pais_emissor_document' name='pais_emissor_document' data-uc087-issuer-countries='".$documentIssuerCountries."' value='ES' maxlength='2' title='Codi de dues lletres del país emissor del document' required readonly>
+                   <small id='pais_emissor_erroni' class='prisma-issuer-error' role='status' aria-live='polite'></small>
                </div>
             </div>
             <div class='col-12 col-md-4 pl-0 pr-0 pr-md-2'>".$this->mostrarInput("telf", "Telèfon de contacte", "tel", "telf_erroni", "1")."</div>
