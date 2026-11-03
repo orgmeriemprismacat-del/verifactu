@@ -442,7 +442,7 @@ class DescompteGrup {
 		require_once PrismaWebLayout::path('Curs.php');
 
 		$cnsExsiteixCurs = "SELECT CURS FROM curs WHERE
-       DATAI+?>CURRENT_DATE AND PUBLIC=1 AND HORES=?
+       DATE_ADD(DATAI, INTERVAL ? DAY)>CURRENT_DATE AND PUBLIC=1 AND HORES=?
        AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
        GROUP BY CURS ORDER BY NOM_CURS";
       $stmtEx=$connexio->prepare($cnsExsiteixCurs);
@@ -490,7 +490,7 @@ class DescompteGrup {
 		if (intval($codi)==0) {
 
          $consultaHoresPreu = "SELECT HORES, NOM_CURS, ID_PREU FROM curs WHERE
-            DATAI+8>CURRENT_DATE AND CURS LIKE ? AND PUBLIC=1
+            DATE_ADD(DATAI, INTERVAL 8 DAY)>CURRENT_DATE AND CURS LIKE ? AND PUBLIC=1
             AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
             ORDER BY ANY, MES LIMIT 1";
          $stmtHoresPreu=$connexio->prepare($consultaHoresPreu);
@@ -537,7 +537,7 @@ class DescompteGrup {
              // echo "diesOB:".$diesObets;
 
              $consultaHoresPreu = "SELECT HORES, NOM_CURS, ID_PREU FROM curs WHERE
-                DATAI+?>CURRENT_DATE AND CURS LIKE ? AND PUBLIC=1
+                DATE_ADD(DATAI, INTERVAL ? DAY)>CURRENT_DATE AND CURS LIKE ? AND PUBLIC=1
                 AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
                 ORDER BY ANY, MES LIMIT 1";
              $stmtHoresPreu=$connexio->prepare($consultaHoresPreu);
@@ -569,7 +569,7 @@ class DescompteGrup {
          $connexio->closeStmt();
 
          $cnsExsiteixCurs = "SELECT NOM_CURS, ID_PREU FROM curs WHERE
-           DATAI+?>CURRENT_DATE AND PUBLIC=1 AND HORES=?
+           DATE_ADD(DATAI, INTERVAL ? DAY)>CURRENT_DATE AND PUBLIC=1 AND HORES=?
            AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
            ORDER BY ANY, MES LIMIT 1";
          $stmtEx=$connexio->prepare($cnsExsiteixCurs);
@@ -1268,7 +1268,7 @@ class DescompteGrup {
          c.ID_AULA=a.ID_AULA INNER JOIN rel_cuho AS r ON r.ID_CUHO=a.ID_CUHO
          INNER JOIN honoraris AS h ON r.ID_HONO=h.ID WHERE c.CURS=? AND PUBLIC=1
          AND c.CURS!='PROVA' AND c.CURS NOT LIKE '%0%' AND c.ESTAT!='0' AND r.ACTIU=1 AND
-         (DATEDIFF(DATAI + ?,CURRENT_DATE)>0) AND c.CURS NOT LIKE '%JOR%' AND
+         (DATEDIFF(DATE_ADD(c.DATAI, INTERVAL ? DAY),CURRENT_DATE)>0) AND c.CURS NOT LIKE '%JOR%' AND
          (a.ID_CUHO=17 OR a.ID_CUHO=13 OR (a.ID_CUHO!=17 AND h.DNI_TUTOR='GENERIC')
          OR (a.ID_CUHO!=17 AND  h.DNI_TUTOR!='GENERIC' AND AULA='A' AND perfil='tutor'
          AND ORDRE_TUTOR is not NULL)) GROUP BY ANY, MES ORDER BY ANY, MES LIMIT 6";
