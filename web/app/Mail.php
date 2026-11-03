@@ -161,12 +161,21 @@ class Mail {
       * @brief Envia el correu
       * @return Envia el correu
    */
-   public function sendMessage() {
+   /**
+    * Conserva el transport original mb_send_mail per als consumidors legacy.
+    * El resultat s'exposa perquè Contacte no mostri un èxit si mail() falla.
+    * El callback opcional és exclusivament una substitució in-process per
+    * provar la composició dels missatges sense obrir cap transport.
+    */
+   public function sendMessage(?callable $delivery = null): bool {
       $to = $this->to->obtenirText();
       $headers = $this->headers->obtenirText();
       $subject = $this->assumpte->obtenirText();
       $missatge = $this->missatge->obtenirText();
-      mb_send_mail($to, $subject, $missatge, $headers);
+      if ($delivery !== null) {
+         return $delivery($to, $subject, $missatge, $headers) === true;
+      }
+      return mb_send_mail($to, $subject, $missatge, $headers);
    }
 
 }
