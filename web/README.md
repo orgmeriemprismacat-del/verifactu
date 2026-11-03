@@ -1,3 +1,10 @@
+## WEB-DEV · Separació del CSS Bootstrap 4 de PrisMa (03/11/2026)
+
+S'extreu el Bootstrap 4 històric personalitzat d'`estructura.min.css` a `public/css1619773569/bootstrap4-prisma-legacy.min.css`. Es preserva el CSS propi de PrisMa i l'ordre de càrrega mitjançant `@import`; `variables.min.css` incorpora 19 tokens semàntics `--prisma-*` i àlies compatibles. Això **no** equival a adoptar Bootstrap 4 oficial sense personalitzacions, ni a migrar a 5.3/6. La paritat estructural està contrastada estàticament; QA visual, HTTP, FTP i publicació segueixen pendents.
+
+[Decisió](../00-control/01-governanca/DEC-WEB-CSS-BOOTSTRAP4-SEPARACIO-2026-11-03-01.md) · [Ordre FTP, proves i rollback](../documentacio/07-operacio-i-desplegaments/WEB-CSS-SEPARACIO-2026-11-03.md).
+
+
 ## WEB-DEV · Perfils professionals amb maquetació original (02/11/2026)
 
 La pàgina `/perfils-professionals` conserva el contingut del CMS, el CSS i les
