@@ -2,6 +2,7 @@
 
 **Data:** 2026-11-03  
 **Estat:** ACORDADA per instrucció explícita de la responsable («no pot anar per variables el correu emissor ... revisa el codi original» i posterior «fes»).  
+**Estat actual del transport:** **SUPERADA PARCIALMENT PER [DEC-WEB-CONTACTE-MAIL-NATIU-2026-11-03-02](DEC-WEB-CONTACTE-MAIL-NATIU-2026-11-03-02.md)**. A Contacte no s'utilitza PHPMailer/SMTP autenticat ni les seves credencials. Queden vigents la separació d'identitats i l'ús segur de Reply-To. El mode sink tampoc no és aplicable amb Mail.php; no interpretar les indicacions històriques següents com a configuració vigent.  
 **Àmbit de codi d'aquesta implementació:** només formulari públic `/contacte` a WEB-DEV; servei SMTP compartit i altres pantalles WEB/SIF/PAY no es refactoritzen en bloc.
 
 ## Evidència i decisió
