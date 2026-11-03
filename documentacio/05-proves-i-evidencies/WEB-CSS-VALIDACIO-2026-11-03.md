@@ -1,5 +1,35 @@
 # WEB CSS — consolidació i validació estàtica (03/11/2026)
 
+## Verificació ampliada abans de qualsevol integració — 03/11/2026
+
+**DECISIÓ DE GATE: NO APROVAT, mantenir PR #1489 DRAFT.** Les verificacions següents no autoritzen merge, FTP a producció ni activació del Bootstrap oficial.
+
+### Resultats comprovats
+
+1. **Bootstrap i bundles — PASS estàtic.** El blob CSS oficial de Bootstrap 4.5.0 continua intacte (SHA `7d2a868f578fb6f9d8febb6b2d3f3ff84a1b1086`). Els bundles `prisma-core-legacy.bundle.css` i `prisma-core-bootstrap45-preview.bundle.css` coincideixen exactament amb la concatenació versionada de les fonts corresponents, sense `@import`. El bundle legacy és el que enllacen els PHP revisats; la candidata oficial no està activada.
+2. **Variables pròpies — PASS de compatibilitat estàtica.** `variables.min.css` passa de 151 a 170 variables (`19` tokens nous), sense noms duplicats ni referències circulars o internes desconegudes; les **151 variables històriques** resolen al mateix valor original.
+3. **Cinc entrades WEB principals — comparació textual amb main.** Els canvis de `index.php`, `pagina_curs.php`, `pagina_pack.php`, `pagina_cursos.php` i `pagina_packs.php` es concentren en posició/versions/enllaços de CSS, els imports de fonts i l'eliminació de la injecció de header/footer amb jQuery. La fitxa de curs conserva el JS nou de vídeo diferit i `info.min.css?ver=8.7` incorporats del darrer `main`.
+4. **Caché de pack — defecte localitzat i corregit a la branca.** `pagina_pack.php` referenciava `info.min.css?ver=8.6` tot i ser la mateixa font actualitzada a `?ver=8.7` a la fitxa de curs. S'ha unificat a `8.7` al commit `474a2d36157b3860031f1a22c0d686f36db21713`, i s'ha afegit un assert a `web/tests/css-loading-contract.php` (commit `7e6b7c986a3f3cf779270ce591860f49148a9516`). El test PHP **no s'ha pogut executar des del checkout** aquí.
+
+### Incidències addicionals que impedeixen declarar paritat
+
+5. **Errors CSS originals preservats:** `bootstrap4-prisma-legacy.min.css` i el bundle històric contenen `.img-fluid{...height.:auto}` (nom de propietat incorrecte) i `.alert-warning{...background-color:var(--bg-white)3cd}` (valor CSS incorrecte). Són **preexistents al CSS d'original/main**; no són conseqüència de l'extracció. Les dues declaracions han quedat també copiades a `prisma-bootstrap-4.5-overrides.css`; el Bootstrap oficial intacte proporciona valors vàlids en tots dos casos i **podria modificar la presentació**, especialment el fons d'alerta. No activar la candidata oficial sense normalització contrastada i QA real.
+6. **Vuit variables referenciades però no definides al CSS legacy**: les cinc ja descrites al primer informe (`--white`, `--text-footer-modal`, `--text-footer-frase`, `--bg-alert-erroni`, `--border-color-nou`) i tres errors tipogràfics de regal (`--regal-estil-1-nomcurss`, `--regal-estil-2-nomcurss`, `--regal-estil-3-nomcurss`), mentre que els tokens disponibles es diuen `--regal-estil-N-nomcurs`. Les tres errades també existien a `main`; no imputar-les a aquesta PR. La capa Bootstrap oficial de prova defineix `--white` i, per tant, podria alterar el color dels filtres quan s'activi.
+7. **Cobertura parcial confirmada**: les cinc entrades generals i els renderitzadors revisats reutilitzen un core cacheable, però les entrades de regal, taller, inscripcions, pagaments i confirmacions continuen carregant `estructura.min.css` i/o estils injectats via JS. Conservar el wrapper legacy, no publicitar optimització global, i no editar els fluxos econòmics sense prova específica.
+8. **Responsive no idèntic**: l'antiga selecció de `header_mbl.min.css` per User-Agent incloïa iPad independentment de viewport; els links nous usen `max-width:768px`. Falta comparar iPad i altres tauletes en landscape.
+9. **CI i navegador**: set checks GitHub Actions figuren `failure` (no disponibles els logs per determinar causa). Els requests a `https://web-dev.prisma.cat/`, fitxa de curs i CSS principal han fallat en les eines externes de lectura, i el runtime de proves no resol DNS al domini. No hi ha prova HTTP 200 real, captures, tests PHP/Node complets, Lighthouse, LCP/CLS ni verificació de la càrrega del CSS al hosting.
+
+### Condicions de promoció (NO completades)
+
+- Executar `php -l` sobre tots els PHP modificats, `php web/tests/css-loading-contract.php` i els dos comprovadors Node en un checkout exacte de la PR, corregint errors fins a PASS.
+- Diagnosticar i resoldre els checks de CI, o deixar evidència d'execució local equivalent de cada gate aplicable; no inferir que els `failure` siguin de facturació del compte.
+- Provar a WEB-DEV HTTP 200/text/css i el fallback sense CSS duplicat, comprovar Caché/Compression i fer captures abans/després per a portada, cursos, packs, CDD, perfils, tastets, formularis i menú iPad/landscape.
+- Verificar la paritat del bundle històric; fer QA **independent** per al CSS amb Bootstrap oficial abans d'activar-lo.
+- Mantenir el PR draft fins que els resultats estiguin documentats i revisats.
+
+---
+
+
 ## Auditoria crítica posterior — 03/11/2026: NO APROVAR ENCARA
 
 En resposta a la revisió de coherència posterior, s'han identificat incidències i riscos que fan que les comprovacions estàtiques anteriors **NO** s'hagin d'interpretar com a garantia de paritat visual o preparació de PRODUCCIÓ.
