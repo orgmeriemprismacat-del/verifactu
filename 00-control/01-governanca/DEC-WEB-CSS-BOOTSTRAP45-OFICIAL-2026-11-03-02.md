@@ -1,5 +1,8 @@
 # DEC-WEB-CSS-BOOTSTRAP45-OFICIAL-2026-11-03-02
 
+> **Actualització DEC-WEB-CSS-RENDIMENT-SEO-2026-11-03-03:** el carregador `estructura.min.css` continua disponible com a fallback (variables → fork legacy → estructura), però les entrades WEB principals i el shell auditats ja apunten al **bundle legacy compilat**, sense `@import`. L'opció oficial `prisma-core-bootstrap45-preview.bundle.css` continua sense activar. Aquesta actualització **supera** els textos inferiors que descriuen `estructura.min.css` com a únic runtime per defecte; les proves d'entorn segueixen pendents. [Decisió de rendiment](DEC-WEB-CSS-RENDIMENT-SEO-2026-11-03-03.md).
+
+
 **Data:** 2026-11-03  
 **Estat decisió:** ACORDADA expressament — separar primer Bootstrap 4 oficial intacte del CSS propi de PrisMa; només després considerar la migració a Bootstrap 5.3 o 6.  
 **Estat implementació:** candidat de comparació, **NO ACTIVAT** al carregador estable i no verificat visualment.
