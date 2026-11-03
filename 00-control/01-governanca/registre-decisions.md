@@ -1,3 +1,7 @@
+## 2026-11-03 · DEC-WEB-CREDIT-BALANCE-MODES-2026-11-03-01 — Selector de saldo al formulari WEB
+
+**ACORDADA:** un sol mode `off | simulation | real`, prioritat de `WEB_CREDIT_BALANCE_MODE` i compatibilitat amb el flag legacy quan la variable nova no existeix. `simulation` només funciona a DEV; `real` queda **NO-GO** fins a un lector SIF autenticat i settlement atòmic: no es renderitza cap saldo real encara. Cap canvi d'AEAT, pagaments, SQL o permisos. [Decisió, implementació i proves](DEC-WEB-CREDIT-BALANCE-MODES-2026-11-03-01.md).
+
 ## 2026-11-03 · DEC-WEB-VIDEO-MOBIL-2026-11-03-01 — Fitxa de curs: vídeo abans de la imatge al mòbil
 
 **ACORDADA expressament (03/11/2026, aclariment de la responsable):** el comportament original de les fitxes de cursos de PrisMa és **vídeo de presentació com a primer element al mòbil quan n'hi ha**, amb la seva caràtula personalitzada abans de reproduir-lo; només es mostra la imatge de portada del curs com a element inicial si no té vídeo. L'escriptori manté el banner del curs abans de la informació, amb vídeo a la pestanya «Descripció». La interpretació contrària introduïda per #1475 queda **SUPERADA**. La correcció reutilitza el component `Video` existent i les imatges locals del WEB, amb fallback si falta `videos.CARATULA`; no duplica el reproductor a l'acordió mòbil. L'ajust 16:9 és de presentació; no activa scripts de compra, integracions PAY/SIF ni es considera una aprovació de canvis al checkout. Proves d'entorn, MySQL, FTP i navegador pendents.

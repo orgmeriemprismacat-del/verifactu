@@ -37,6 +37,55 @@ final class CourseRegistrationDevActivation
     }
 
     /**
+     * Select one presentation policy. The legacy DEV preview flag is only
+     * consulted when WEB_CREDIT_BALANCE_MODE is genuinely absent.
+     *
+     * "real" intentionally does not render through the simulated preview:
+     * WEB needs a verified identity and a signed, narrowly scoped SIF reader
+     * before the real balance presentation can become operational.
+     */
+    public static function creditBalanceMode(
+        string $environment,
+        string|false $newMode,
+        string|false $legacyPreviewFlag
+    ): string {
+        if ($newMode !== false) {
+            if ($newMode === 'off') {
+                return 'off';
+            }
+            if ($newMode === 'simulation') {
+                return $environment === 'development' ? 'simulation' : 'off';
+            }
+            if ($newMode === 'real') {
+                return in_array(
+                    $environment,
+                    ['development', 'preproduction', 'production'],
+                    true
+                ) ? 'real' : 'off';
+            }
+            // Explicit empty, whitespace or unrecognized values are OFF.
+            // Do not implicitly fall back to fake credit.
+            return 'off';
+        }
+
+        // Existing DEV setups keep their old behavior until the new setting
+        // is explicitly configured; PRE/PROD never inherit a fake balance.
+        return self::simulatedCreditPreview(
+            $environment,
+            $legacyPreviewFlag
+        ) ? 'simulation' : 'off';
+    }
+
+    public static function creditBalanceModeFromEnvironment(): string
+    {
+        return self::creditBalanceMode(
+            (string) getenv('SIF_ENV'),
+            getenv('WEB_CREDIT_BALANCE_MODE'),
+            getenv('WEB_SIF_CREDIT_CHECKOUT_UI_PREVIEW_ENABLED')
+        );
+    }
+
+    /**
      * UC-020a: an explicit Carnet Jove claim always requires server-side
      * entitlement and exact-price validation, even if the general pricing
      * cutover is disabled. Other discounts retain the existing rollout policy.
@@ -79,9 +128,6 @@ final class CourseRegistrationDevActivation
 
     public static function previewFromEnvironment(): bool
     {
-        return self::simulatedCreditPreview(
-            (string) getenv('SIF_ENV'),
-            getenv('WEB_SIF_CREDIT_CHECKOUT_UI_PREVIEW_ENABLED')
-        );
+        return self::creditBalanceModeFromEnvironment() === 'simulation';
     }
 }
