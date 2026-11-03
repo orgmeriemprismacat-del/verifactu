@@ -40,4 +40,4 @@ El transport pot llegir credencials, host, TLS i política de proves de configur
 - Referència immutable: `codi-drive/web-actual/ajax/enviarConsulta.php`, `codi-drive/web-actual/Mail.php`.
 - Test de transport sense xarxa: `web/tests/public_contact_smtp_identity_no_db.php`; proves preexistents de POST, guard, formulari i `mock`.
 - Decisió prèvia compatible: `DEC-WEB-CONTACTE-AJAX-POST-2026-11-02-01` (no superada).
-- **DOCUMENTAT / IMPLEMENTAT** a PR de correcció; proves d'entorn/SMTP autenticat real, SPF/DKIM/DMARC, lliurament extern i FTP **PENDENTS**. No significa desplegament ni producció.
+- **DOCUMENTAT / IMPLEMENTAT A MAIN** amb PR [#1512](https://github.com/orgmeriemprismacat-del/verifactu/pull/1512), merge `68746b0361a7ac7a959ed17b089bf305afd75ef1`; les comprovacions de font són estàtiques, i les proves PHP nadiues, d'entorn/SMTP autenticat real, SPF/DKIM/DMARC, lliurament extern i FTP **PENDENTS**. No significa desplegament ni producció.
