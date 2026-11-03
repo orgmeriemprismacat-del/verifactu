@@ -55,6 +55,8 @@ on:
       - "sif/tests/run-uc010-guard-unit.php"
       - "sif/tests/run-uc010-tests.php"
       - "sif/tests/run-uc010-channel-pure.php"
+      - "sif/tools/uc010-dev-readiness.php"
+      - "sif/tests/run-uc010-dev-readiness-no-db.php"
       - "sif/tests/uc010-version-panel-recovery.test.cjs"
       - "sif/src/Http/IncidentIntranetUrl.php"
       - "sif/tests/Unit/IncidentIntranetUrlTest.php"
@@ -125,6 +127,8 @@ on:
       - "sif/tests/run-uc010-guard-unit.php"
       - "sif/tests/run-uc010-tests.php"
       - "sif/tests/run-uc010-channel-pure.php"
+      - "sif/tools/uc010-dev-readiness.php"
+      - "sif/tests/run-uc010-dev-readiness-no-db.php"
       - "sif/tests/uc010-version-panel-recovery.test.cjs"
       - "sif/src/Http/IncidentIntranetUrl.php"
       - "sif/tests/Unit/IncidentIntranetUrlTest.php"
@@ -216,6 +220,9 @@ jobs:
 
       - name: Canal canònic UC-010 (PHP, sense BD)
         run: php sif/tests/run-uc010-channel-pure.php
+
+      - name: Diagnòstic temporal PAY-DEV UC-010 (PHP sintètic, sense BD)
+        run: php sif/tests/run-uc010-dev-readiness-no-db.php
 
       - name: Regressions snapshots UC-010 (PHP CLI, sense BD)
         run: php sif/tests/run-uc010-evidence-snapshot-no-db.php
