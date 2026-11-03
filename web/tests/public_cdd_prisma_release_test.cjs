@@ -62,11 +62,17 @@ assert(cms.includes('cdd-catalog-container'), 'restore original AJAX container i
 assert(page.includes('enrichCddCardDetails($db, $courses)'), 'CDD gets its own historical card metadata');
 assert(page.includes('cdd-card-levels'), 'educational levels visible on course cards');
 assert(page.includes('cdd-card-profiles'), 'professional profiles visible on course cards');
-assert(page.includes('/css1619773569/cdd.min.css?ver=7.2-web-dev-8'), 'CSS cache invalidation');
+assert(page.includes('/css1619773569/cdd.min.css?ver=7.2-web-dev-9'), 'CSS cache invalidation');
 assert(css.includes('.cdd-year-group .curs-cdd-container'), 'scoped two-column cards');
 assert(css.includes('.cdd-year-group .cdd-card-media'), 'responsive image column');
 
 assert(css.startsWith(originalCss), 'original CDD styles are preserved as the immutable baseline');
+assert(css.includes('WEB_CDD_STYLES_20261103_V9'), 'CSS release marker is present for FTP verification');
+assert(page.includes('/css1619773569/estructura.min.css?ver=6.3'), 'CDD explicitly loads the base CSS');
+assert(page.indexOf('/css1619773569/estructura.min.css?ver=6.3') < page.indexOf('/css1619773569/pagina.min.css?ver=7.0'), 'base CSS precedes page CSS');
+assert(page.indexOf('/css1619773569/pagina.min.css?ver=7.0') < page.indexOf('/css1619773569/cdd.min.css?ver=7.2-web-dev-9'), 'page CSS precedes CDD CSS');
+assert(chrome.includes('if (!str_contains($html, $key))'), 'shared shell deduplicates explicitly loaded base CSS');
+
 assert(css.includes('#contingut_perfils #cdd::before'), 'original full-width background band');
 assert(css.includes('width:100vw'), 'background extends to viewport rather than year boxes');
 assert(css.includes('isolation:isolate'), 'background is scoped under the catalog content');
