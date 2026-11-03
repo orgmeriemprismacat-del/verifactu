@@ -25,9 +25,8 @@
         return 'veure_tastet_' + code;
     }
 
-    // CDD and profile cards are clipped two-column flex rows. Feedback inside
-    // their overlay pushes the centered button over the image. Keep one
-    // feedback element after the card, not inside its image or text columns.
+    // CDD and profile cards are clipped two-column flex rows. Feedback belongs
+    // AFTER the card so it cannot shift the centered image overlay button.
     function feedbackNode(trigger, create) {
         if (!(trigger instanceof Element)) return null;
         var card = trigger.closest('.curs-cdd-container,.curs-perfil-container');
@@ -186,7 +185,7 @@
             return true;
         }
         if (isCddCard || isProfileCard) createFeedback(trigger, 'Carregant el resum del curs…');
-        var diagnostic = '';
+        var serverDiagnostic = '';
         try {
             var params = new URLSearchParams({codi: code, tipus: idType, scope: scope});
             var response = await fetch('/ajax/mostrar_tastet.php?' + params.toString(), {
@@ -196,11 +195,13 @@
                 headers: {'Accept': 'text/html'}
             });
             if (!response.ok) {
-                // Profile-mode DEV may show only an allowlisted diagnostic code.
-                // Never expose raw PHP responses, paths or SQL to visitors.
-                if (scope === 'profile') {
-                    var reason = response.headers.get('X-Prisma-Summary-Diagnostic') || '';
-                    if (/^WEB_SUMMARY_[A-Z0-9_]{2,90}$/.test(reason)) diagnostic = reason;
+                // The PHP endpoint exposes only typed, non-sensitive error
+                // codes in WEB-DEV. Never render response text or SQL details.
+                var responseDiagnostic = response.headers &&
+                    typeof response.headers.get === 'function'
+                    ? response.headers.get('X-Prisma-Summary-Diagnostic') : '';
+                if (/^WEB_SUMMARY_[A-Z0-9_]{2,90}$/.test(responseDiagnostic || '')) {
+                    serverDiagnostic = responseDiagnostic;
                 }
                 throw new Error('SUMMARY_HTTP_' + response.status);
             }
@@ -223,13 +224,22 @@
             return true;
         } catch (error) {
             if (token === requestVersion) {
-                // Only disclose the HTTP status in DEV; never echo raw PHP
-                // response bodies or internal exception messages into HTML.
-                var match = /^SUMMARY_HTTP_([0-9]{3})$/.exec(String(error && error.message || ''));
-                var detail = match ? ' (HTTP ' + match[1] +
-                    (diagnostic ? ' · ' + diagnostic : '') + ')' : '';
-                if (scope === 'profile' && error && error.message === 'SUMMARY_MARKUP_INVALID') {
-                    detail = ' (format de resposta incompatible)';
+                // Every failure now has an actionable category, not just the
+                // HTTP errors. Do not expose arbitrary exceptions or PHP body.
+                var reason = String(error && error.message || '');
+                var match = /^SUMMARY_HTTP_([0-9]{3})$/.exec(reason);
+                var detail = '';
+                if (match) {
+                    detail = ' (HTTP ' + match[1] +
+                        (serverDiagnostic ? ', ' + serverDiagnostic : '') + ')';
+                } else if (reason === 'SUMMARY_MARKUP_INVALID') {
+                    detail = ' (el servidor ha retornat un HTML inesperat)';
+                } else if (reason === 'SUMMARY_ID_COLLISION') {
+                    detail = ' (conflicte amb un altre modal)';
+                } else if (error instanceof TypeError) {
+                    detail = ' (error de connexió o de JavaScript)';
+                } else {
+                    detail = ' (error de visualització)';
                 }
                 createFeedback(trigger, 'No s’ha pogut carregar el resum' + detail +
                     '. Pots obrir la fitxa del curs.');

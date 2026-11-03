@@ -68,7 +68,7 @@ new Function('window', 'document', 'Element', 'fetch', common)(
     assert.equal(requests.length, 1);
     assert(requests[0].includes('scope=profile'), 'correct eligibility scope');
     assert.equal(targetCard.inserted, 1, 'one error node after the card');
-    assert(targetCard.nextElementSibling.textContent.includes('HTTP 503 · WEB_SUMMARY_NOT_READY'),
+    assert(targetCard.nextElementSibling.textContent.includes('HTTP 503, WEB_SUMMARY_NOT_READY'),
         'the exact safe diagnostic is visible in DEV');
     assert(events.click && events.keydown, 'shared modal listeners still wired');
     console.log('WEB profiles summary scope and feedback placement PASS (no HTTP/MySQL)');
