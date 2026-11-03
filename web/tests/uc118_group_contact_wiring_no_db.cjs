@@ -15,6 +15,8 @@ const schema=read('web/app/inc/Uc118GroupContactSchemaGuard.php');
 const migration=read('web/database/migrations/2026_11_03_uc118_group_contact_document.sql');
 const web=read('web/public/pagina_descompte_grup.php');
 const css=read('web/public/css1619773569/descompte-grup.min.css');
+const payFiscal=read('web/app/inc/FiscalRecipientIdentification.php');
+const payGroup=read('web/app/inc/GroupBillingConfirmation.php');
 
 for(const id of ['doc-dni','doc-nie','doc-passaport','doc-estranger','doc-altre']){
   assert.ok(php.includes("id='"+id+"'"),'missing document type: '+id);
@@ -56,6 +58,10 @@ assert.match(migration,/PAIS_EMISSOR_DOCUMENT/);
 // PAY has its own explicit fiscal recipient confirmation; do not inject contact
 // type or issuer into a trusted/confirmed fiscal snapshot.
 assert.match(php,/Aquest document no determina automàticament qui paga/);
+assert.match(payFiscal,/billing_id_type/);
+assert.match(payFiscal,/billing_id_country/);
+assert.match(payGroup,/CourseBillingConfirmation::normalize\(\$billing\)/);
+assert.match(payGroup,/normalizePayer\(/);
 assert.match(web,/descompte-grup\.min\.css\?ver=uc118-contact-typed-20261103/);
 assert.match(web,/mostrarDescompteGrup\.min\.js\?ver=uc118-contact-typed-20261103/);
 console.log('UC118 typed group contact source: PASS; no DB, HTTP or fiscal effects.');
