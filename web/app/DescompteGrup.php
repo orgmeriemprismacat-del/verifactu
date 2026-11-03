@@ -600,8 +600,13 @@ class DescompteGrup {
 		$stmtPreu->bind_param("d", $idPreu);
 		$stmtPreu->execute();
 		$stmtPreu->bind_result($preu);
-		$stmtPreu->fetch();
+		$basePriceFound = ($stmtPreu->fetch() === true);
 		$connexio->closeStmt();
+		// A missing / expired base tariff used to reach Numero(null), producing
+		// an opaque error 1010 instead of a meaningful, safe step-2 diagnosis.
+		if (!$basePriceFound || $preu === null || $preu === '') {
+			throw new RuntimeException('UC118_GROUP_BASE_PRICE_NOT_AVAILABLE');
+		}
 
 		$objPreu = new Numero($preu);
 		$preuFormatCorrecte = $objPreu->mostrarNumeroDecimalsSense0();
