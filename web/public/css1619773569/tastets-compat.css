@@ -37,16 +37,12 @@
 .tastets-page .tastet-enrol-link:focus-visible {
     outline: 3px solid var(--text-blue-link); outline-offset: 3px;
 }
-.tastets-page .tastet-dev-enrollment-note {
-    color: var(--text-gray); font-size: .87rem; margin: .25rem 0 .55rem;
-}
-
 /* Curs original: disseny de dues columnes de la fitxa bescanvia antiga. */
 .tastets-page .tastet-related-course .curs-bescanvia {
     background: var(--bg-white); overflow: hidden;
 }
 .tastets-page .tastet-related-course .curs-bescanvia-titol .titol {
-    font-size: 1.25rem; line-height: 1.45;
+    font-size: 1.3rem; line-height: 1.45;
 }
 .tastets-page .tastet-related-course .tastet-course-facts {
     gap: .35rem .65rem; color: var(--text-gray); font-size: .96rem;
@@ -55,9 +51,31 @@
     font-size: 1rem; line-height: 1.52; color: var(--text-dark-gray);
 }
 .tastets-page .tastet-related-course .descripcio-curta p { margin-bottom: .65rem; }
-.tastets-page .tastet-related-course .tastet-course-info-link {
-    align-self: flex-start; text-decoration: none; white-space: normal;
+.tastets-page .tastet-related-course .altres-tutoritzacio {
+    line-height: 1.5; margin: .4rem 0 .8rem;
 }
+.tastets-page .tastet-related-course .tastet-course-facts {
+    gap: .15rem .35rem; flex-wrap: wrap;
+}
+.tastets-page .tastet-related-course .curs-regal-boto-tastet {
+    z-index: 4; opacity: 0; pointer-events: none; transition: opacity .3s ease;
+}
+.tastets-page .tastet-related-course .curs-bescanvia-overlay:hover .curs-regal-boto-tastet,
+.tastets-page .tastet-related-course .curs-bescanvia-overlay:focus-within .curs-regal-boto-tastet {
+    opacity: 1; pointer-events: auto;
+}
+.tastets-page .tastet-related-course .curs-regal-text-tastet {
+    display: inline-block; color: var(--bg-white); text-decoration: none;
+    cursor: pointer;
+}
+.tastets-page .tastet-related-course .curs-regal-text-tastet:hover,
+.tastets-page .tastet-related-course .curs-regal-text-tastet:focus-visible {
+    color: var(--bg-white); text-decoration: underline;
+}
+.tastets-page .tastet-related-course .tastet-course-image-link {
+    cursor: pointer;
+}
+
 .tastets-page .tastet-related-course .curs-bescanvia-overlay {
     min-height: 210px; background: var(--bg-white);
 }
@@ -80,6 +98,7 @@
 .tastets-page .info-banner .tastet-image-placeholder { min-height: 230px; }
 
 @media (max-width: 767px) {
+    .tastets-page .tastet-related-course .curs-regal-boto-tastet { display: none; }
     .tastets-page .tastet-related-course .curs-bescanvia-overlay { min-height: 170px; }
     .tastets-page .tastet-related-course .prisma-related-bescanvia-image {
         min-height: 170px; max-height: 300px;
