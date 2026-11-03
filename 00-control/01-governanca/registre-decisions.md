@@ -4,6 +4,25 @@
 
 [Fitxa de decisió, abast i alternatives](DEC-WEB-CURS-MOBIL-UX-2026-11-03-02.md) · [QA i FTP](../../documentacio/07-operacio-i-desplegaments/WEB-DEV-CURS-MOBIL-UX-VIDEO-DIFERIT-2026-11-03.md).
 
+## 2026-11-03 · DEC-WEB-CSS-RENDIMENT-SEO-2026-11-03-03 — Optimització del CSS del WEB sense migrar Bootstrap
+
+**ACORDADA expressament:** aplicar millores de rendiment i SEO tècnic a la càrrega dels CSS, mantenint els fitxers font oficials de Bootstrap 4.5.0 i les personalitzacions PrisMa separats per a la migració posterior. El CSS estable del WEB ara està preparat en un únic bundle legacy sense `@import`, amb URL de caché comuna entre les entrades PHP auditades, header/footer CSS al `<head>` via media queries, sense preload de CSS 404 en pàgines ordinàries. Les 5 entrades principals (home, llistat curs/pack i detall curs/pack) i el shell/CMS/contacte/acreditacions han rebut els canvis. La candidata de Bootstrap oficial continua sense activar. **Implementat en branca, no provat funcionalment ni visualment en WEB-DEV, no desplegat i sense evidència de millora LCP/SEO encara.**
+
+[Decisió](DEC-WEB-CSS-RENDIMENT-SEO-2026-11-03-03.md) · [FTP, proves i rollback](../../documentacio/07-operacio-i-desplegaments/WEB-CSS-RENDIMENT-SEO-2026-11-03.md).
+
+## 2026-11-03 · DEC-WEB-CSS-BOOTSTRAP45-OFICIAL-2026-11-03-02 — Bootstrap oficial separat, CSS PrisMa propi i preview sense activació
+
+**ACORDADA expressament:** abans de migrar a 5.3/6 cal disposar del Bootstrap 4.5.0 oficial **intacte**, les seves adaptacions en fitxer de PrisMa i els estils estructurals propis independents. La branca aporta l'arxiu oficial amb llicència MIT, `prisma-bootstrap-4.5-overrides.css`, `prisma-estructura.css`, una candidata de comparació `estructura-bootstrap45-preview.css` i un comprovador de coherència. **La versió estable encara manté el fork de compatibilitat**, que reprodueix el CSS original; no activem la candidata oficial ni eliminem el fork fins a validar captures/computed styles, components JS i mòbil. Implementació candidata i auditoria estàtica; QA i FTP pendents.
+
+[Decisió](DEC-WEB-CSS-BOOTSTRAP45-OFICIAL-2026-11-03-02.md) · [Procediment WEB-DEV](../../documentacio/07-operacio-i-desplegaments/WEB-CSS-BOOTSTRAP45-OFICIAL-PREVIEW-2026-11-03.md).
+
+## 2026-11-03 · DEC-WEB-CSS-BOOTSTRAP4-SEPARACIO-2026-11-03-01 — separar CSS de Bootstrap 4 i PrisMa
+
+**ACORDADA expressament:** extreure la capa Bootstrap 4 històrica (personalitzada) del fitxer `estructura.min.css`, conservar les regles pròpies de PrisMa i centralitzar tokens `--prisma-*` amb àlies compatibles. Es mantenen els imports i l'ordre de cascada per evitar regressions; no es migra a Bootstrap 5.3/6 ni es modifica JavaScript. Implementació i comprovacions estàtiques en branca; navegador, hosting, FTP i acceptació visual pendents.
+
+[Decisió i abast](DEC-WEB-CSS-BOOTSTRAP4-SEPARACIO-2026-11-03-01.md) · [Desplegament, QA i rollback](../../documentacio/07-operacio-i-desplegaments/WEB-CSS-SEPARACIO-2026-11-03.md).
+
+
 ## 2026-11-03 · DEC-WEB-VIDEO-MOBIL-2026-11-03-01 — Fitxa de curs: vídeo abans de la imatge al mòbil
 
 **ACORDADA expressament (03/11/2026, aclariment de la responsable):** el comportament original de les fitxes de cursos de PrisMa és **vídeo de presentació com a primer element al mòbil quan n'hi ha**, amb la seva caràtula personalitzada abans de reproduir-lo; només es mostra la imatge de portada del curs com a element inicial si no té vídeo. L'escriptori manté el banner del curs abans de la informació, amb vídeo a la pestanya «Descripció». La interpretació contrària introduïda per #1475 queda **SUPERADA**. La correcció reutilitza el component `Video` existent i les imatges locals del WEB, amb fallback si falta `videos.CARATULA`; no duplica el reproductor a l'acordió mòbil. L'ajust 16:9 és de presentació; no activa scripts de compra, integracions PAY/SIF ni es considera una aprovació de canvis al checkout. Proves d'entorn, MySQL, FTP i navegador pendents.

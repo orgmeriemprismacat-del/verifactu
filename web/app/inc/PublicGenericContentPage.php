@@ -97,7 +97,7 @@ final class PublicGenericContentPage
             '<meta name="viewport" content="width=device-width, initial-scale=1">' .
             '<meta name="robots" content="noindex,nofollow,noarchive">' .
             '<title>' . $title . '</title>' .
-            '<link rel="stylesheet" href="/css1619773569/estructura.min.css">' .
+            '<link rel="stylesheet" href="/css1619773569/prisma-core-legacy.bundle.css?ver=20261103a">' .
             '<link rel="stylesheet" href="/css1619773569/pagina.min.css">' .
             '<link rel="stylesheet" href="' . $extraCss . '">' .
             '</head><body class="index">' .

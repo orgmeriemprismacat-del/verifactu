@@ -2,6 +2,37 @@
 
 El curs conserva el comportament original: al mòbil, vídeo primer si existeix i imatge del curs si no; a escriptori, banner i vídeo a «Descripció». La caràtula es mostra abans de l'iframe i la seva càrrega només s'inicia en fer clic a la fitxa de curs (PACK/TASTET sense canvis). A amplades petites, el títol i «Curs en línia» tenen una jerarquia més moderada; la barra inferior conserva intactes les seves zones tàctils, amb espai per al desplaçament. El reproductor diferit requereix un nou JS i l'actualització dels controladors de vídeo existents. **No és un desplegament FTP ni una prova HTTP.** [Decisió](../00-control/01-governanca/DEC-WEB-CURS-MOBIL-UX-2026-11-03-02.md) · [Fitxers, proves i desplegament](../documentacio/07-operacio-i-desplegaments/WEB-DEV-CURS-MOBIL-UX-VIDEO-DIFERIT-2026-11-03.md).
 
+## WEB-DEV · CSS optimitzat en les entrades WEB principals (03/11/2026)
+
+**Actualització que substitueix l'estat «bundles no activats» de l'auditoria inicial:** el codi de la PR #1489 ara enllaça `prisma-core-legacy.bundle.css?ver=20261103a` a portada, llistat de cursos, llistat de packs, detall de curs, detall de pack, shell compartit, contacte i renderitzadors CMS/acreditació auditats. El core no conté `@import` i manté les regles legacy en el mateix ordre. Header, media responsive, footer i CSS de pàgina s'han declarat al `<head>` a les cinc entrades principals; s'ha eliminat el preload de `404.min.css` en aquestes pàgines i s'han unificat versions d'assets compartits.
+
+**Això no activa el Bootstrap 4.5.0 oficial:** el seu CSS intacte, els overrides i el bundle candidat continuen preparats per a A/B. El wrapper `estructura.min.css` es manté de compatibilitat per les plantilles no revisades. Codi verificat estàticament, amb tests PHP/Node afegits però execució des de checkout, navegador/HTTP, FTP i comparativa Lighthouse pendents. No afirmar paritat mòbil ni millora SEO mesurada.
+
+[Decisió](../00-control/01-governanca/DEC-WEB-CSS-RENDIMENT-SEO-2026-11-03-03.md) · [Pla de validació/FTP/rollback](../documentacio/07-operacio-i-desplegaments/WEB-CSS-RENDIMENT-SEO-2026-11-03.md).
+
+## WEB-DEV · Auditoria de rendiment CSS i SEO (03/11/2026)
+
+La separació de Bootstrap i estils propis **no exigeix** descarregar cada font CSS per separat: el navegador pot rebre un bundle de core cacheable, i cada pàgina només els seus CSS específics. L'auditoria de les plantilles ha detectat el wrapper d'`@import`, injectat tardà de capçalera/peu mitjançant JS, precarrega de CSS 404 en pàgines normals i versions de caché divergents (`?ver=6.4`, `6.3`, `5.5`, sense versió). `.htaccess` declara un mes de caché i DEFLATE per CSS, però el hosting no ha estat verificat.
+
+La versió **legacy compilada ja està referenciada al codi PHP de la PR** (`public/css1619773569/prisma-core-legacy.bundle.css?ver=20261103a`), però no fusionada ni desplegada. La versió **Bootstrap oficial** continua exclusivament com a candidata A/B (`prisma-core-bootstrap45-preview.bundle.css`). Es regeneren amb `node web/tools/build-prisma-css.mjs --write` al checkout local/Codex; el hosting FTP només rep fitxers estàtics. Integritat estàtica contrastada; **sense mesures HTTP/Lighthouse ni proves visuals**.
+
+[Auditoria, estimacions i priorització](../documentacio/05-proves-i-evidencies/WEB-CSS-CARREGA-SEO-2026-11-03.md).
+
+## WEB-DEV · Bootstrap 4.5.0 oficial separat dels estils de PrisMa — candidata de QA (03/11/2026)
+
+La branca de la PR #1489 incorpora `public/css1619773569/vendor/bootstrap-4.5.0.min.css` (upstream intacte + llicència), `prisma-bootstrap-4.5-overrides.css` (diferències pròpies), `prisma-estructura.css` (7.075 caràcters originals) i la candidata `estructura-bootstrap45-preview.css`. `estructura.min.css` es manté com a carregador **estable** del fork històric més el CSS propi: és una separació segura, però encara NO una migració de runtime al vendor oficial. L'equivalència d'aquest segon camí exigeix QA visual i funcional abans de substituir l'entrada estable.
+
+Comprovador incorporat (pendent d'execució des d'un checkout): `node web/tools/check-bootstrap45-css-split.mjs`.
+
+[Decisió](../00-control/01-governanca/DEC-WEB-CSS-BOOTSTRAP45-OFICIAL-2026-11-03-02.md) · [Protocol de prova a WEB-DEV](../documentacio/07-operacio-i-desplegaments/WEB-CSS-BOOTSTRAP45-OFICIAL-PREVIEW-2026-11-03.md).
+
+## WEB-DEV · Separació del CSS Bootstrap 4 de PrisMa (03/11/2026)
+
+S'extreu el Bootstrap 4 històric personalitzat d'`estructura.min.css` a `public/css1619773569/bootstrap4-prisma-legacy.min.css`. Es preserva el CSS propi de PrisMa i l'ordre de càrrega mitjançant `@import`; `variables.min.css` incorpora 19 tokens semàntics `--prisma-*` i àlies compatibles. Això **no** equival a adoptar Bootstrap 4 oficial sense personalitzacions, ni a migrar a 5.3/6. La paritat estructural està contrastada estàticament; QA visual, HTTP, FTP i publicació segueixen pendents.
+
+[Decisió](../00-control/01-governanca/DEC-WEB-CSS-BOOTSTRAP4-SEPARACIO-2026-11-03-01.md) · [Ordre FTP, proves i rollback](../documentacio/07-operacio-i-desplegaments/WEB-CSS-SEPARACIO-2026-11-03.md) · [Comparació oficial Bootstrap 4.3.1–4.6.2, canvis de PrisMa i riscos](../documentacio/05-proves-i-evidencies/WEB-CSS-COMPARATIVA-BOOTSTRAP4-OFICIAL-2026-11-03.md).
+
+
 ## WEB-DEV · Perfils professionals amb maquetació original (02/11/2026)
 
 La pàgina `/perfils-professionals` conserva el contingut del CMS, el CSS i les

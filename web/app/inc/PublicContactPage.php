@@ -348,7 +348,7 @@ final class PublicContactPage
 <meta name="theme-color" content="#496BAA">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <title>Contacte · PrisMa</title>
-<link rel="stylesheet" href="/css1619773569/estructura.min.css?ver=6.3">
+<link rel="stylesheet" href="/css1619773569/prisma-core-legacy.bundle.css?ver=20261103a">
 <link rel="stylesheet" href="/css1619773569/font-awesome-prisma.min.css?ver=1.2">
 <link rel="stylesheet" href="/css1619773569/header.min.css?ver=5.2">
 <link rel="stylesheet" href="/css1619773569/header_wind.min.css?ver=5.0" media="screen and (min-width:769px)">
