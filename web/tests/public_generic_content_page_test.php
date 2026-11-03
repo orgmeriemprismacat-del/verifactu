@@ -34,6 +34,65 @@ expect(str_contains($result, 'src="/img/local.jpg"'), 'local safe image permitte
 expect(str_contains($result, 'src="/img/prod.jpg"'), 'historical WWW image is mapped to local WEB asset');
 expect(!str_contains($result, 'onerror'), 'legacy image event handler removed');
 
+// Original methodology/recognition pages use Bootstrap 4 .panel-heading/.collapse.
+$accordion = $method->invoke(null,
+    '<div id="accordion-metodologia">' .
+    '<div id="heading-proces" class="panel-heading collapsed" role="button" tabindex="0" ' .
+    'data-toggle="collapse" data-target="#collapse-proces" data-parent="#accordion-metodologia" ' .
+    'aria-expanded="false" aria-controls="collapse-proces">' .
+    '<h2 class="panel-title">Procés d’aprenentatge</h2></div>' .
+    '<div id="collapse-proces" class="panel-collapse collapse" data-parent="#accordion-metodologia" ' .
+    'aria-labelledby="heading-proces" role="region"><div class="panel-body">Resposta</div></div>' .
+    '<h3><a href="#collapse-aval" data-toggle="collapse" aria-controls="collapse-aval">' .
+    'Avaluació</a></h3><div id="collapse-aval" class="panel-collapse collapse">Criteris</div>' .
+    '<button type="button" data-toggle="collapse" data-target="#collapse-certificat" ' .
+    'onclick="alert(1)">Certificats</button>' .
+    '<div id="collapse-certificat" class="panel-collapse collapse">Descarregar</div>' .
+    '</div>');
+expect(substr_count($accordion, 'data-toggle="collapse"') === 3,
+    'safe div, anchor and button triggers are retained');
+expect(str_contains($accordion, 'data-target="#collapse-proces"'),
+    'Bootstrap collapse data-target retained');
+expect(str_contains($accordion, 'href="#collapse-aval"'),
+    'same-page accordion fragment href retained');
+expect(str_contains($accordion, 'data-parent="#accordion-metodologia"'),
+    'accordion group restricted to CMS ancestor retained');
+expect(str_contains($accordion, 'aria-controls="collapse-proces"')
+    && str_contains($accordion, 'aria-expanded="false"'),
+    'aria state retained for valid accordion controls');
+expect(str_contains($accordion, '<button') && str_contains($accordion, 'type="button"'),
+    'safe original button trigger retained');
+expect(str_contains($accordion, 'role="region"')
+    && str_contains($accordion, 'aria-labelledby="heading-proces"'),
+    'accordion panel accessibility retained');
+expect(!str_contains($accordion, 'onclick='), 'inline JS still removed from valid buttons');
+
+$unsafeAccordion = $method->invoke(null,
+    '<div data-toggle="collapse" data-target="#top-menu" aria-expanded="false">No chrome</div>' .
+    '<div data-toggle="collapse" data-target="#missing" aria-controls="missing">No panel</div>' .
+    '<button data-toggle="modal" data-target="#modalOK">No modal</button>' .
+    '<div id="not-a-panel" class="panel-heading"></div>' .
+    '<a data-toggle="collapse" href="#not-a-panel">No invalid target</a>' .
+    '<div class="panel-collapse collapse" id="collapse-safe" data-parent="#outside">' .
+    'Panell</div>' .
+    '<a href="javascript:alert(1)" data-toggle="collapse" data-target="#collapse-safe" ' .
+    'onmouseover="alert(1)">Segur</a>' .
+    '<script>alert(1)</script>');
+expect(!str_contains($unsafeAccordion, 'data-target="#top-menu"')
+    && !str_contains($unsafeAccordion, 'data-target="#missing"'),
+    'arbitrary page chrome and nonexistent collapse targets rejected');
+expect(!str_contains($unsafeAccordion, 'data-toggle="modal"')
+    && !str_contains($unsafeAccordion, 'No modal'),
+    'unrelated Bootstrap widgets and unsafe CMS buttons rejected');
+expect(!str_contains($unsafeAccordion, 'href="#not-a-panel"'),
+    'non-collapse fragment cannot be used as a trigger');
+expect(!str_contains($unsafeAccordion, 'data-parent="#outside"'),
+    'out-of-scope accordion group rejected');
+expect(!str_contains($unsafeAccordion, 'javascript:')
+    && !str_contains($unsafeAccordion, 'onmouseover')
+    && !str_contains($unsafeAccordion, '<script'),
+    'executable attributes, URLs and elements remain blocked');
+
 $images = '<figure class="imatges-qui-som"><picture>' .
     '<source type="image/webp" data-srcset="https://www.prisma.cat/img/qui-som-gestio.webp">' .
     '<source type="image/jpeg" data-srcset="/img/qui-som-gestio.jpg">' .
