@@ -1,5 +1,5 @@
 <?php
-declare(strict_types=1);
+// El codi original del catàleg utilitza coerció escalar PHP (filtres[5] conté 0 numèric).
 
 // Exercita el bloc real de normalitzacio dels filtres, sense connexions MySQL.
 set_error_handler(static function (int $severity, string $message): never {
