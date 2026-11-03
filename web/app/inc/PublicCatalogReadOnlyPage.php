@@ -440,7 +440,7 @@ final class PublicCatalogReadOnlyPage
             '<meta name="viewport" content="width=device-width, initial-scale=1">' .
             '<meta name="robots" content="noindex,nofollow,noarchive">' .
             '<title>' . $heading . ' · PrisMa</title>' .
-            '<link rel="stylesheet" href="/css1619773569/estructura.min.css">' .
+            '<link rel="stylesheet" href="/css1619773569/prisma-core-legacy.bundle.css?ver=20261103a">' .
             '<link rel="stylesheet" href="/css1619773569/pagina.min.css">' .
             '</head><body><header><nav aria-label="Navegació principal">' .
             '<a href="/">Inici</a> · <a href="/cursos">Cursos</a></nav></header>' .
