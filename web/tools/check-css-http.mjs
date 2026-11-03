@@ -1,0 +1,60 @@
+#!/usr/bin/env node
+/**
+ * WEB-DEV CSS HTTP smoke — no npm dependencies, no credentials or write requests.
+ *
+ * Run on a machine with access to WEB-DEV AFTER uploading the CSS bundle
+ * and the HTML/PHP entrypoints:
+ *   node web/tools/check-css-http.mjs https://web-dev.prisma.cat
+ *
+ * Optional: append route paths to narrow or extend the check. The shell and
+ * the course/packs CMS routes may be gated; their HTTP errors are reported.
+ *
+ * Not a replacement for Lighthouse, screenshots, computed-style or UX QA.
+ */
+const base = process.argv[2] || 'https://web-dev.prisma.cat';
+const url = new URL(base);
+if (!['https:'].includes(url.protocol) ||
+    !['web-dev.prisma.cat', 'web-pre.prisma.cat', 'www.prisma.cat'].includes(url.hostname) ||
+    url.username || url.password || url.port || url.pathname !== '/' || url.search || url.hash) {
+  throw new Error('Only the canonical Prisma WEB HTTPS hosts are supported');
+}
+const routes = process.argv.length > 3
+  ? process.argv.slice(3)
+  : ['/', '/cursos', '/packs', '/cursos/diversitat-linguistica-aula-adquisicio-catala-castella', '/contacte'];
+for (const route of routes) {
+  if (!route.startsWith('/') || route.startsWith('//') || route.includes('..') || route.includes('?') ||
+      route.includes('#') || route.includes('\\')) {
+    throw new Error('Route must be a clean local path: ' + route);
+  }
+}
+const core = '/css1619773569/prisma-core-legacy.bundle.css?ver=20261103a';
+const expect = (condition, message) => { if (!condition) throw new Error(message); };
+async function get(path) {
+  const u = new URL(path, url);
+  expect(u.origin === url.origin, 'Cross-origin redirect requested');
+  const res = await fetch(u, { signal: AbortSignal.timeout(15000), redirect: 'manual' });
+  return { status: res.status, headers: Object.fromEntries(['content-type','cache-control','content-encoding','etag','last-modified'].map(k=>[k,res.headers.get(k)])), content: await res.text() };
+}
+const css = await get(core);
+expect(css.status === 200, 'Core bundle did not return HTTP 200: ' + css.status);
+expect((css.headers['content-type'] || '').includes('text/css'), 'Unexpected core MIME type: ' + css.headers['content-type']);
+expect(css.content.includes('.container{'), 'Core bundle appears empty or is an HTML error page');
+expect(!/@import\s+(?:url\s*\(|["'])/i.test(css.content), 'Bundle still has stylesheet @import');
+console.log(JSON.stringify({type: 'core_css', path: core, status: css.status, chars: css.content.length, headers: css.headers}));
+let failed = 0;
+for (const route of routes) {
+  try {
+    const html = await get(route);
+    const count = html.content.split(core).length - 1;
+    const note = {
+      type: 'page', route, status: html.status,
+      coreReferences: count, hasLateCssInjector: /(?:headerCSS|footerCSS)/.test(html.content),
+      oldCoreReferences: html.content.includes('/css1619773569/estructura.min.css'),
+      headers: html.headers
+    };
+    console.log(JSON.stringify(note));
+    if (html.status !== 200 || count !== 1 || note.hasLateCssInjector || note.oldCoreReferences) failed++;
+  } catch(error) { failed++; console.error(JSON.stringify({route,error:String(error)})); }
+}
+expect(failed === 0, failed + ' page(s) failed the CSS smoke contract');
+console.log('PASS HTTP smoke. Visual, Bootstrap JS and Lighthouse checks remain required.');
