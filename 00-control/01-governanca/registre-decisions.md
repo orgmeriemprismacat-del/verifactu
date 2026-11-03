@@ -1,3 +1,9 @@
+## 2026-11-03 · DEC-WEB-CSS-BOOTSTRAP45-OFICIAL-2026-11-03-02 — Bootstrap oficial separat, CSS PrisMa propi i preview sense activació
+
+**ACORDADA expressament:** abans de migrar a 5.3/6 cal disposar del Bootstrap 4.5.0 oficial **intacte**, les seves adaptacions en fitxer de PrisMa i els estils estructurals propis independents. La branca aporta l'arxiu oficial amb llicència MIT, `prisma-bootstrap-4.5-overrides.css`, `prisma-estructura.css`, una candidata de comparació `estructura-bootstrap45-preview.css` i un comprovador de coherència. **La versió estable encara manté el fork de compatibilitat**, que reprodueix el CSS original; no activem la candidata oficial ni eliminem el fork fins a validar captures/computed styles, components JS i mòbil. Implementació candidata i auditoria estàtica; QA i FTP pendents.
+
+[Decisió](DEC-WEB-CSS-BOOTSTRAP45-OFICIAL-2026-11-03-02.md) · [Procediment WEB-DEV](../../documentacio/07-operacio-i-desplegaments/WEB-CSS-BOOTSTRAP45-OFICIAL-PREVIEW-2026-11-03.md).
+
 ## 2026-11-03 · DEC-WEB-CSS-BOOTSTRAP4-SEPARACIO-2026-11-03-01 — separar CSS de Bootstrap 4 i PrisMa
 
 **ACORDADA expressament:** extreure la capa Bootstrap 4 històrica (personalitzada) del fitxer `estructura.min.css`, conservar les regles pròpies de PrisMa i centralitzar tokens `--prisma-*` amb àlies compatibles. Es mantenen els imports i l'ordre de cascada per evitar regressions; no es migra a Bootstrap 5.3/6 ni es modifica JavaScript. Implementació i comprovacions estàtiques en branca; navegador, hosting, FTP i acceptació visual pendents.
