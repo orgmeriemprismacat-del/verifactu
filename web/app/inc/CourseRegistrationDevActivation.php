@@ -26,11 +26,32 @@ final class CourseRegistrationDevActivation
         return $flag === '1';
     }
 
+    /**
+     * Never expose the synthetic amount outside the canonical WEB-DEV
+     * environment, database and public virtual host. HTTP_HOST is only
+     * an extra presentation gate, not an authentication mechanism.
+     */
+    public static function trustedCreditSimulationContext(
+        string $environment,
+        string $dbName,
+        string $requestHost
+    ): bool {
+        return $environment === 'development'
+            && $dbName === 'web_dev'
+            && strtolower(trim($requestHost)) === 'web-dev.prisma.cat';
+    }
+
     public static function simulatedCreditPreview(
         string $environment,
-        string|false $flag
+        string|false $flag,
+        string $dbName = '',
+        string $requestHost = ''
     ): bool {
-        if ($environment !== 'development') {
+        if (!self::trustedCreditSimulationContext(
+            $environment,
+            $dbName,
+            $requestHost
+        )) {
             return false;
         }
         return $flag === false || $flag === '' || $flag === '1';
@@ -47,14 +68,20 @@ final class CourseRegistrationDevActivation
     public static function creditBalanceMode(
         string $environment,
         string|false $newMode,
-        string|false $legacyPreviewFlag
+        string|false $legacyPreviewFlag,
+        string $dbName = '',
+        string $requestHost = ''
     ): string {
         if ($newMode !== false) {
             if ($newMode === 'off') {
                 return 'off';
             }
             if ($newMode === 'simulation') {
-                return $environment === 'development' ? 'simulation' : 'off';
+                return self::trustedCreditSimulationContext(
+                    $environment,
+                    $dbName,
+                    $requestHost
+                ) ? 'simulation' : 'off';
             }
             if ($newMode === 'real') {
                 return in_array(
@@ -72,7 +99,9 @@ final class CourseRegistrationDevActivation
         // is explicitly configured; PRE/PROD never inherit a fake balance.
         return self::simulatedCreditPreview(
             $environment,
-            $legacyPreviewFlag
+            $legacyPreviewFlag,
+            $dbName,
+            $requestHost
         ) ? 'simulation' : 'off';
     }
 
@@ -81,7 +110,9 @@ final class CourseRegistrationDevActivation
         return self::creditBalanceMode(
             (string) getenv('SIF_ENV'),
             getenv('WEB_CREDIT_BALANCE_MODE'),
-            getenv('WEB_SIF_CREDIT_CHECKOUT_UI_PREVIEW_ENABLED')
+            getenv('WEB_SIF_CREDIT_CHECKOUT_UI_PREVIEW_ENABLED'),
+            (string) getenv('WEB_DB_NAME'),
+            (string) ($_SERVER['HTTP_HOST'] ?? '')
         );
     }
 

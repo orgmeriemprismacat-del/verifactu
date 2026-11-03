@@ -14,7 +14,7 @@
 La variable privada `WEB_CREDIT_BALANCE_MODE` admet `off | simulation | real`:
 
 - `off`: targeta no visible.
-- `simulation`: targeta **fictícia** només si `SIF_ENV=development`. El guard del checkout continua impedint-ne el consum.
+- `simulation`: targeta **fictícia** només si coincideixen `SIF_ENV=development`, `WEB_DB_NAME=web_dev` i `HTTP_HOST=web-dev.prisma.cat`. Si falta qualsevol condició es retorna `off`; la validació del host és una restricció visual, no una credencial ni una autenticació. El guard del checkout continua impedint-ne el consum.
 - `real`: selecciona la futura via de lectura però, sense identitat verificada/autoritzada i API de consulta WEB→SIF segura, és **NO OPERATIU / NO-GO**: no retorna ni renderitza imports.
 
 La variable nova té prioritat sobre `WEB_SIF_CREDIT_CHECKOUT_UI_PREVIEW_ENABLED`. Si la nova no existeix, es conserva l'antic comportament a DEV (amb `0` com a rollback); valor nou buit o desconegut = `off`. `simulation` està prohibida a PRE/PROD. Mode desconegut/entorn desconegut falla tancat. `real` només és etiqueta de política; no és cap autorització d'ús.
@@ -41,3 +41,7 @@ Dos booleans independents `SHOW_SIMULATION` i `LOOKUP_REAL`: poden entrar en con
 - Consumidor: `web/app/InscripcioCurs.php` manté `previewFromEnvironment()`, que ara només és true per a `simulation`.
 - Configuració d'exemple: `web/config/credit-balance-modes.example.ini`.
 - Tests: `web/tests/course_dev_activation_policy_test.php` i `web/tests/course_credit_preview_test.cjs`; proves real/PAY pendents.
+
+## Enduriment acordat el 03/11/2026
+
+La responsable demana verificar els límits d'entorn abans de la integració. El mode `simulation`, inclòs el fallback de la variable antiga, exigeix també la base física `web_dev` i el host WEB-DEV exacte, a més de `development`. Els tests cobreixen host PRE, PROD, absent, host semblant maliciós i BD equivocada, amb i sense variable nova. `real` continua no operatiu i sense activació econòmica.

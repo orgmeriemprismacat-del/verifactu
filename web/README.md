@@ -3,10 +3,12 @@
 La variable privada del procés PHP `WEB_CREDIT_BALANCE_MODE` admet exclusivament
 `off`, `simulation` o `real`. En absència de la variable nova, el gate
 històric `WEB_SIF_CREDIT_CHECKOUT_UI_PREVIEW_ENABLED` conserva el comportament
-anterior a DEV. Una cadena buida o valor desconegut explícit falla tancat.
+anterior a DEV **només amb el host i la BD WEB-DEV vàlids**. Una cadena buida o valor desconegut explícit falla tancat.
 
 * `off`: cap mòdul de saldo.
-* `simulation`: mostra només a DEV els 35,00 € **ficticis** de previsualització.
+* `simulation`: mostra només a WEB-DEV els 35,00 € **ficticis** de previsualització
+  quan `SIF_ENV=development`, `WEB_DB_NAME=web_dev` i
+  `HTTP_HOST=web-dev.prisma.cat` coincideixen exactament.
   Mai a PRE/PROD, ni consumeix crèdit, ni activa pagaments.
 * `real`: mode de preparació, **encara sense consulta operativa**. El mòdul
   fictici no es mostra. La consulta d'una persona requereix identitat
