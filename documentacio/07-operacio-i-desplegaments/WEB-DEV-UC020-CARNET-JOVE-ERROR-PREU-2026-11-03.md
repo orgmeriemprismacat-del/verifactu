@@ -68,3 +68,13 @@ ORDER BY ID_PREU, CURS, MES;
 Per al curs de la incidència cal contrastar els valors amb `curs.ID_PREU`, el codi i l'edició 11/2026 abans de declarar la tarifa disponible.
 
 **Evidència nova:** `web/tests/uc020a_dev_preflight_safe_config_test.cjs`, 26 comprovacions de font **PASS a V8 amb adaptadors de Node**, sense PHP/DB/HTTP. Les proves reals del preflight al hosting, l'extensió SOAP i el servei segueixen pendents. Esborrany de consulta tècnica a l'ACJ preparat a Gmail, **no enviat**.
+
+## Continuació 03/11/2026: validacions i consulta oficial
+
+- Consulta tècnica **ENVIADA** el 03/11/2026 a `alta.carnetjove@gencat.cat` amb còpia a `carnetjove@gencat.cat`, sol·licitant WSDL HTTPS vigent, mètode `usuariExistent`, credencials rotades, IP autoritzada i identitats sintètiques de prova. Sense contrasenyes ni DNI. No donar per rebuda una resposta fins que consti.
+- El contacte de col·laboradors `alta.carnetjove@gencat.cat` apareix al web oficial, però l'accés directe al portal `carnetjove.cat` redirigeix avui a una pàgina de manteniment extraordinari. **No s'ha comprovat que l'API SOAP funcioni**.
+- El WSDL HTTPS de compatibilitat derivat de l'URL històrica no ha pogut confirmar-se per GET extern; no s'ha fet cap petició amb identificació personal, credencials ni POST al servei.
+- Proves executades amb el codi exactament versionat sobre `main` vigent: **29 assercions V8** dels modals i **26 assercions V8** del preflight. La sintaxi del nou bloc PHP també s'ha provat aïlladament amb PHP CLI 8.4.24, amb quatre combinacions de configuració sintètica (OFF, URL HTTP rebutjada, URL HTTPS acceptada com a format, URL HTTPS amb credencials incorporades rebutjada). El bloc testat per separat no constitueix ni lint de l'arxiu PHP íntegre ni prova de SOAP/DB/HTTP.
+- Sense accés autenticat FTP/Comvive ni al token de preflight de WEB-DEV, no s'ha pujat cap fitxer al hosting ni es pot demostrar el resultat del diagnòstic PHP real. Una integració de codi a GitHub és independent del desplegament.
+
+**Nota d'entorn:** els valors del preflight són evidència de configuració *quan s'executa realment a WEB-DEV*. El booleà `GO_CARNET_JOVE_LIVE_VALIDATION` roman `false` per disseny; no s'ha concedit cap descompte.
