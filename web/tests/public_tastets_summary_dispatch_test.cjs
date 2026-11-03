@@ -83,7 +83,7 @@ const tick = () => new Promise(done => setImmediate(done));
   assert.equal(query.pathname, '/ajax/mostrar_tastet.php');
   assert.equal(query.searchParams.get('codi'), 'COURSE108');
   assert.equal(query.searchParams.get('tipus'), '0');
-  assert.equal(query.searchParams.get('scope'), 'catalog');
+  assert.equal(query.searchParams.get('scope'), 'tastet');
   assert.match(feedback[0].textContent, /HTTP 503/);
   assert.equal(feedback[0].attrs.role, 'status');
 
