@@ -1,3 +1,11 @@
+## WEB-DEV · CSS optimitzat en les entrades WEB principals (03/11/2026)
+
+**Actualització que substitueix l'estat «bundles no activats» de l'auditoria inicial:** el codi de la PR #1489 ara enllaça `prisma-core-legacy.bundle.css?ver=20261103a` a portada, llistat de cursos, llistat de packs, detall de curs, detall de pack, shell compartit, contacte i renderitzadors CMS/acreditació auditats. El core no conté `@import` i manté les regles legacy en el mateix ordre. Header, media responsive, footer i CSS de pàgina s'han declarat al `<head>` a les cinc entrades principals; s'ha eliminat el preload de `404.min.css` en aquestes pàgines i s'han unificat versions d'assets compartits.
+
+**Això no activa el Bootstrap 4.5.0 oficial:** el seu CSS intacte, els overrides i el bundle candidat continuen preparats per a A/B. El wrapper `estructura.min.css` es manté de compatibilitat per les plantilles no revisades. Codi verificat estàticament, amb tests PHP/Node afegits però execució des de checkout, navegador/HTTP, FTP i comparativa Lighthouse pendents. No afirmar paritat mòbil ni millora SEO mesurada.
+
+[Decisió](../00-control/01-governanca/DEC-WEB-CSS-RENDIMENT-SEO-2026-11-03-03.md) · [Pla de validació/FTP/rollback](../documentacio/07-operacio-i-desplegaments/WEB-CSS-RENDIMENT-SEO-2026-11-03.md).
+
 ## WEB-DEV · Auditoria de rendiment CSS i SEO (03/11/2026)
 
 La separació de Bootstrap i estils propis **no exigeix** descarregar cada font CSS per separat: el navegador pot rebre un bundle de core cacheable, i cada pàgina només els seus CSS específics. L'auditoria de les plantilles ha detectat el wrapper d'`@import`, injectat tardà de capçalera/peu mitjançant JS, precarrega de CSS 404 en pàgines normals i versions de caché divergents (`?ver=6.4`, `6.3`, `5.5`, sense versió). `.htaccess` declara un mes de caché i DEFLATE per CSS, però el hosting no ha estat verificat.
