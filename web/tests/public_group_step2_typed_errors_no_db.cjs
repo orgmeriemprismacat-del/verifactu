@@ -38,6 +38,13 @@ assert.match(handler,/X-Prisma-Group-Error/);
 assert.match(handler,/X-Prisma-Group-Trace/);
 assert.match(handler,/LegacyWebErrorLogger::recordThrowable\(/);
 assert.match(handler,/htmlspecialchars\(\$publicMessage, ENT_QUOTES, 'UTF-8'\)/);
+assert.ok(handler.indexOf('ob_start();') < handler.indexOf("include PrismaWebLayout::path('DescompteGrup.php')"),
+  'legacy includes must be buffered before any stray output');
+assert.ok(handler.indexOf('try {') < handler.indexOf("include PrismaWebLayout::path('DescompteGrup.php')"),
+  'missing dependencies must be caught by the same classified handler');
+assert.equal((handler.match(/while \(ob_get_level\(\) > \$groupObLevel\)/g)||[]).length,2,
+  'success and failure both drain legacy include output');
+
 assert.doesNotMatch(handler,/echo (?:\$e->getMessage\(\)|\$reason)/);
 assert.match(page,/mostrarDescompteGrup\.min\.js\?ver=uc118-step2-typed-20261103/);
 
@@ -62,7 +69,7 @@ function render(code,status,trace) {
 assert.match(render('UC118_GROUP_BASE_PRICE_NOT_AVAILABLE',409,'012345abcdef'),/preu base vigent/);
 assert.match(render('UC118_GROUP_WEB_DB_TABLE_MISSING',503,'012345abcdef'),/Falta una taula/);
 assert.match(render('UC118_GROUP_WEB_DB_COLUMN_MISSING',503,'012345abcdef'),/Falta una columna/);
-assert.match(render('UC118_GROUP_PHP_RUNTIME_FAILURE',503,'012345abcdef'),/dependència PHP/);
+assert.match(render('UC118_GROUP_PHP_RUNTIME_FAILURE',503,'012345abcdef'),/error d’execució PHP/);
 assert.match(render('UC118_GROUP_PREVIEW_FAILED',503,'012345abcdef'),/Referència: 012345abcdef/);
 assert.doesNotMatch(render('UC118_GROUP_PREVIEW_FAILED',503,'<script>'),/Referència:/);
 assert.match(render(null,200,''),/HTTP 200 sense el marcador/);
