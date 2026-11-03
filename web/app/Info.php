@@ -988,13 +988,11 @@ class Info extends Curs {
       $article = $this->obtenirArticle();
 
       $contingutOrd = $contingutMov = "<h2>Presentació</h2>".$presentacio;
-      if ($video != null) {
-         // The mobile header already shows the presentation player; avoid a duplicate.
-         // Desktop keeps the original presentation video in Descripció.
+      if ($video != null && !$this->__isMobile()) {
+         // On mobile the only player (and poster) already appears above the title.
+         // Do not render a second hidden iframe or a duplicate #video-presentacio.
          $contingutOrd .= $video->mostrarVideoInfo();
-         if (!$this->__isMobile()) {
-            $contingutMov .= $video->mostrarVideoInfo();
-         }
+         $contingutMov .= $video->mostrarVideoInfo();
       }
 
       if ($autoria != null)
