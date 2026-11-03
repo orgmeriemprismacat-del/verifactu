@@ -38,7 +38,7 @@ class InscripcioTastet {
       $stm->execute();
       $stm->store_result();
 
-      if ( $stm->num_rows() > 0 ) {
+      if ( $stm->num_rows > 0 ) {
          $stm->bind_result($codi, $titol);
          $stm->fetch();
 
