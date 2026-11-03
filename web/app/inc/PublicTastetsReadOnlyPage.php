@@ -25,7 +25,10 @@ final class PublicTastetsReadOnlyPage
         header('X-Frame-Options: DENY');
         header('Content-Language: ca');
 
-        header('Content-Security-Policy: ' . PublicPrismaShell::csp());
+        // El resum de curs comparteix el vídeo consentit per clic amb la CDD.
+        // La font del fotograma només s'autoritza a la pàgina individual.
+        header('Content-Security-Policy: ' . PublicPrismaShell::csp() .
+            ($detail ? '; frame-src https://www.youtube-nocookie.com' : ''));
         $method = (string) ($_SERVER['REQUEST_METHOD'] ?? 'GET');
         if ($method !== 'GET' && $method !== 'HEAD') {
             header('Allow: GET, HEAD');
