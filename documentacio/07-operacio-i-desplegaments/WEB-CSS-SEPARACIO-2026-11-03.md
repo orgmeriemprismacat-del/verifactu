@@ -1,12 +1,12 @@
 # WEB-DEV — separació CSS Bootstrap 4 / PrisMa (03/11/2026)
 
-> **Actualització de fase 2 (03/11/2026):** `estrutura.min.css` (correcció: `estructura.min.css`) és ara només el carregador estable d'imports. Els estils estructurals de PrisMa són al fitxer propi `prisma-estructura.css` sense alterar-ne el contingut. També hi ha Bootstrap 4.5.0 oficial **intacte**, overrides de PrisMa i un CSS candidat no activat. Per a l'inventari vigent, la pujada FTP i l'A/B al navegador, seguir el [protocol de la fase 2](WEB-CSS-BOOTSTRAP45-OFICIAL-PREVIEW-2026-11-03.md), que supera l'inventari de fitxers de la fase 1.
+> **Actualització de fase 2 (03/11/2026):** `estructura.min.css` és ara només el carregador estable d'imports. Els estils estructurals de PrisMa són al fitxer propi `prisma-estructura.css` sense alterar-ne el contingut. També hi ha Bootstrap 4.5.0 oficial **intacte**, overrides de PrisMa i un CSS candidat no activat. Per a l'inventari vigent, la pujada FTP i l'A/B al navegador, seguir el [protocol de la fase 2](WEB-CSS-BOOTSTRAP45-OFICIAL-PREVIEW-2026-11-03.md), que supera l'inventari de fitxers de la fase 1.
 
 
 ## Inventari del canvi
 
 - **Nou:** `web/public/css1619773569/bootstrap4-prisma-legacy.min.css` (108.490 caràcters, CSS Bootstrap 4 històric modificat).
-- **Actualitzat:** `web/public/css1619773569/estructura.min.css` (import de variables i Bootstrap legacy, després 7.075 caràcters de CSS PrisMa; versió URL `6.4`).
+- **Actualitzat:** `web/public/css1619773569/estructura.min.css` (import de variables i Bootstrap legacy, import de `prisma-estructura.css` amb 7.075 caràcters de CSS PrisMa en fitxer propi; versió URL `6.4`).
 - **Actualitzat:** `web/public/css1619773569/variables.min.css` (19 tokens propis `--prisma-*`, 13 àlies compatibles; import `2.5`).
 - **Actualitzats per caché:** `web/app/inc/PublicPrismaShell.php`, `web/public/index.php`, `web/public/pagina_curs.php`.
 - **No modificats:** JavaScript Bootstrap 4.5, continguts, altres CSS funcionals i el framework actiu. No s'introdueix Bootstrap 5.3/6.
@@ -17,7 +17,7 @@
 /* web/public/css1619773569/estructura.min.css */
 @import url(variables.min.css?ver=2.5);
 @import url(bootstrap4-prisma-legacy.min.css?ver=1.0);
-/* Segueixen les regles específiques de PrisMa. */
+@import url(prisma-estructura.css?ver=1.0);
 ```
 
 L'`@import` manté la compatibilitat amb tots els punts d'entrada que ja carreguen `estructura.min.css`. En la fase posterior, un inventari de templates permetrà moure els imports a `<link>` explícits (millor paral·lelització de càrrega). El CSS legacy conté **sobreescriptures integrades**; no substituir-lo per Bootstrap 4 oficial sense refactor i regressió.
