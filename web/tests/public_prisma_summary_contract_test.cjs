@@ -29,7 +29,7 @@ assert(legacyEndpoint.includes('$curs->crearTastet()'),
 assert(cddAdapter.includes('PublicPrismaSummary::respondLegacyJson()'),
     'old CDD JSON URL is only a compatibility wrapper');
 assert(!cddAdapter.includes('SELECT'), 'CDD adapter has no duplicate data queries');
-assert(cddPage.includes('prisma-resum.js?ver=2'), 'CDD loads common JS');
+assert(cddPage.includes('prisma-resum.js?ver=3'), 'CDD loads common JS');
 assert(cddPage.includes('prisma-resum.css?ver=1'), 'CDD loads common CSS');
 assert(!cddPage.includes('cdd-tastet.js?ver='), 'CDD specific JS is not loaded');
 assert(oldCddScript.includes('/js1619773569/prisma-resum.js'),
@@ -63,6 +63,11 @@ assert(sharedJS.includes("media.querySelectorAll('iframe')"), 'video stopped on 
 assert(sharedJS.includes("$(modal).on('hide.bs.modal'"), 'Bootstrap 4 hide event');
 assert(sharedJS.includes('event.stopPropagation()'), 'no duplicate close delegation');
 assert(sharedJS.includes("scope === 'cdd'"), 'same modal supports CDD scope');
+assert(provider.includes('ORDER BY i.ID DESC LIMIT 1'),
+       'deterministic current course info when archived duplicates are active');
+assert(sharedJS.includes('clearFeedback(trigger)'),
+       'remove CDD loading status when modal is loaded');
+
 assert(sharedCSS.includes('.prisma-summary-modal .summary-description'), 'rich text styling');
 assert(sharedCSS.includes('.prisma-summary-modal .summary-facts'), 'shared facts styling');
 
