@@ -80,3 +80,28 @@ rols/consentiments/retorns propietaris i validació MySQL
 **Qualificació:** codi i proves versionats, assaig sintètic
 local; cap SQL real, importació de factures UC011, modificació
 de bases o fusió de la PR.
+
+
+## Contrast de sis dumps originals encara disponibles
+
+El 03/11/2026 s'han rellegit els sis fitxers originals disponibles al
+contenidor de treball d'aquesta conversa, sense extreure'n PII ni
+executar SQL. **6/6 SHA256 coincideixen** amb
+`scripts/migration/4bd-2026-10-29/source_snapshots_2026_10_29.json`:
+
+| Font congelada | Bytes | SHA fixat |
+| --- | ---: | --- |
+| gestio (2).sql | 169.476.482 | Coincideix |
+| web_dev (5).sql | 127.730.808 | Coincideix |
+| gestio_dev (5).sql | 72.962.530 | Coincideix |
+| intra_dev (2).sql | 20.876 | Coincideix |
+| intranet_prisma (3).sql | 882.203 | Coincideix |
+| sif_dev (5).zip | 152.561.977 | Coincideix |
+
+Això comprova **el tall històric** fixat al manifest, no l'estat viu
+de les BDs actuals ni la compatibilitat dels valors amb MySQL 8.
+Per aplicar a DEV cal reexportar i comparar un tall actual autoritzat.
+Les proves sintètiques locals actualitzades del verificador són
+**11/11 PASS**, amb helpers equivalents simulats; CI del checkout
+íntegre pendent. El cas nou rebutja JSONL no llistats al manifest,
+preservant `batch_execution_log.jsonl` com a journal legítim.
