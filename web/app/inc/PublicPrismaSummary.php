@@ -10,11 +10,16 @@ require_once __DIR__ . '/../PrismaWebLayout.php';
  */
 final class PublicPrismaSummary
 {
-    public static function assertAllowed(): void
+    public static function assertAllowed(string $scope = 'catalog'): void
     {
+        // Els tastets actius tenen el seu gate WEB independent del catàleg.
+        // No autoritzar un curs privat ni obrir PRE/PROD amb un flag de DEV.
+        $gate = $scope === 'tastet'
+            ? 'WEB_TASTETS_READ_ONLY_ENABLED'
+            : 'WEB_CATALOG_READ_ONLY_ENABLED';
         if (getenv('SIF_ENV') !== 'development'
             || strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) !== 'web-dev.prisma.cat'
-            || getenv('WEB_CATALOG_READ_ONLY_ENABLED') !== '1') {
+            || getenv($gate) !== '1') {
             throw new RuntimeException('WEB_SUMMARY_NOT_READY', 503);
         }
     }
@@ -24,16 +29,15 @@ final class PublicPrismaSummary
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
             throw new RuntimeException('METHOD_NOT_ALLOWED', 405);
         }
-        self::assertAllowed();
         $code = $_GET['codi'] ?? null;
         $type = $_GET['tipus'] ?? '0';
         $scope = $_GET['scope'] ?? 'catalog';
         if (!is_string($code) || !is_string($type) || !is_string($scope)
             || !in_array($type, ['0', '1'], true)
-            || !in_array($scope, ['catalog', 'cdd'], true)
+            || !in_array($scope, ['catalog', 'cdd', 'tastet'], true)
             || preg_match('/^[a-zA-Z0-9_-]{1,32}$/D', $code) !== 1
             || ($type === '1' && preg_match('/^[1-9][0-9]{0,9}$/D', $code) !== 1)
-            || ($scope === 'cdd' && $type !== '0')) {
+            || ($scope !== 'catalog' && $type !== '0')) {
             throw new RuntimeException('WEB_SUMMARY_INVALID_REQUEST', 400);
         }
         $allowed = ['codi', 'tipus', 'scope', 'dispositiu'];
@@ -42,6 +46,7 @@ final class PublicPrismaSummary
                 throw new RuntimeException('WEB_SUMMARY_INVALID_REQUEST', 400);
             }
         }
+        self::assertAllowed($scope);
         return [$type === '1' ? 'pack' : 'course', $code, $scope];
     }
 
@@ -119,8 +124,8 @@ final class PublicPrismaSummary
     public static function load(string $kind, string $code, string $scope = 'catalog'): array
     {
         if (!in_array($kind, ['course', 'pack'], true)
-            || !in_array($scope, ['catalog', 'cdd'], true)
-            || ($kind === 'pack' && $scope === 'cdd')) {
+            || !in_array($scope, ['catalog', 'cdd', 'tastet'], true)
+            || ($kind === 'pack' && $scope !== 'catalog')) {
             throw new InvalidArgumentException('WEB_SUMMARY_KIND_INVALID');
         }
         require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
@@ -147,9 +152,19 @@ final class PublicPrismaSummary
     private static function readCourse(ConnexioBBDDSTMT $db, string $code, string $scope): array
     {
         [$current, $previous] = self::years();
-        $filter = "EXISTS (SELECT 1 FROM curs c WHERE c.CURS=i.CODI_CURS AND c.PUBLIC=1 " .
-            "AND c.ESTAT='1'" .
-            ($scope === 'cdd' ? " AND c.CDD<>0 AND c.CURS_ESCOLAR IN (?,?)" : "") . ")";
+        if ($scope === 'tastet') {
+            // Una fitxa de tastet activa pot referir un curs d'edicions passades.
+            // El catàleg exigeix ESTAT='1'; aquí s'exigeix l'enllaç públic
+            // explícit al tastet i almenys una edició pública no anul·lada.
+            $filter = "EXISTS (SELECT 1 FROM reptes r " .
+                "WHERE r.CURS_ORIG=i.CODI_CURS AND r.ESTAT=1) " .
+                "AND EXISTS (SELECT 1 FROM curs c " .
+                "WHERE c.CURS=i.CODI_CURS AND c.PUBLIC=1 AND c.ESTAT!='0')";
+        } else {
+            $filter = "EXISTS (SELECT 1 FROM curs c WHERE c.CURS=i.CODI_CURS AND c.PUBLIC=1 " .
+                "AND c.ESTAT='1'" .
+                ($scope === 'cdd' ? " AND c.CDD<>0 AND c.CURS_ESCOLAR IN (?,?)" : "") . ")";
+        }
         $stmt = $db->prepare(
             "SELECT i.ID, i.TITOL, COALESCE(i.SHORT_DESC,''), i.ID_VIDEO, a.URL," .
             " COALESCE(NULLIF(imgLarge.URL,''), imgProfile.URL, '')," .
@@ -189,7 +204,8 @@ final class PublicPrismaSummary
             if ($poster !== '') $model['image'] = $poster;
         }
         $metrics = "SELECT MIN(c.HORES), MAX(c.HORES), MIN(c.CDD), MAX(c.CDD) FROM curs c " .
-            "WHERE c.CURS=? AND c.PUBLIC=1 AND c.ESTAT='1'" .
+            "WHERE c.CURS=? AND c.PUBLIC=1 AND c.ESTAT" .
+            ($scope === 'tastet' ? "!='0'" : "='1'") .
             ($scope === 'cdd' ? " AND c.CDD<>0 AND c.CURS_ESCOLAR IN (?,?)" : "");
         $stmt = $db->prepare($metrics);
         if (!$stmt) throw new RuntimeException('WEB_SUMMARY_METRICS_UNAVAILABLE');
