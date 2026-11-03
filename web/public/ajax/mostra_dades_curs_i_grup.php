@@ -49,7 +49,6 @@ try {
         exit('No es pot recuperar la sessió de la inscripció. Torna al primer pas.');
     }
 
-	// $descompteGrup = new DescompteGrup($dispositiu);
 	$mostrar = $descompteGrup->mostraFormulariDadesCursIGrup($codi, $numAlumnes, $dadesContacte);
     // The token was already issued in step 1 and verified for this POST.
     $mostrar .= "<input type='hidden' id='grup-inscripcio-csrf' value='" .
