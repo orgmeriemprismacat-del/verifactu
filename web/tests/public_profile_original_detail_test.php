@@ -45,6 +45,24 @@ profileDetailAssert(substr_count($html, 'GTAF-2026-A') === 1, 'duplicate GTAF re
 profileDetailAssert(substr_count($html, 'Curs de l&#39;activitat:') === 3, 'year accordions');
 profileDetailAssert(str_contains($html, 'class="panel-collapse collapse show"'), 'current year open');
 profileDetailAssert(str_contains($html, 'data-toggle="collapse"'), 'interactive Bootstrap accordion');
+
+profileDetailAssert(str_contains($html, '<button type="button" class="panel-heading collapsed"'),
+    'the original collapsed state belongs to the heading trigger');
+profileDetailAssert(str_contains($html, 'class="panel-heading " data-toggle="collapse"'),
+    'expanded heading receives the same original CSS state');
+profileDetailAssert(!str_contains($html, 'class="panel-title w-100 text-left collapsed"'),
+    'old nested-state mismatch is not present');
+profileDetailAssert(str_contains($html, '<span class="panel-title">'),
+    'original title typography retained with semantic button');
+profileDetailAssert(str_contains($html, 'prisma-container prisma-perfil-detall'),
+    'detail styles scoped without changing CDD or global chrome');
+profileDetailAssert(str_contains($html, 'class="table-responsive" tabindex="0"'),
+    'wide table remains keyboard-scrollable on mobile');
+profileDetailAssert(str_contains($html, '/css1619773569/perfil.min.css?ver=2.3'),
+    'scoped visual fix receives fresh cache version');
+profileDetailAssert(str_contains($html, '<div class="mostrar-perfils-professionals mt-4">'),
+    'return navigation aligned inside content container');
+
 profileDetailAssert(str_contains($html, '/css1619773569/perfil.min.css'), 'original profile stylesheet');
 profileDetailAssert(str_contains($html, '/perfils-professionals/'), 'back link to profiles');
 profileDetailAssert(str_contains($html, '/cursos/creacio-materials-pedagogics-inteligencia-artificial'), 'course stays local');
