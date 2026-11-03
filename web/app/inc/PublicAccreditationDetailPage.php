@@ -347,15 +347,21 @@ final class PublicAccreditationDetailPage
                 $domId = 'perfil-' . $id . '-' . $index;
                 $open = in_array((string) $yearNow, explode('/', $schoolYear), true);
                 $expanded = $open ? 'true' : 'false';
-                $body .= '<div class="panel panel-default"><div class="panel-heading">' .
-                    '<button type="button" class="panel-title w-100 text-left ' .
+                $body .= '<div class="panel panel-default">' .
+                    // Bootstrap toggles "collapsed" on its trigger: the ORIGINAL
+                    // CSS expects it on .panel-heading, not a nested .panel-title.
+                    '<button type="button" class="panel-heading ' .
                     ($open ? '' : 'collapsed') . '" data-toggle="collapse" ' .
                     'data-target="#collapse-' . $domId . '" aria-expanded="' . $expanded .
                     '" aria-controls="collapse-' . $domId . '" id="heading-' . $domId . '">' .
-                    'Curs de l&#39;activitat: ' . self::esc($schoolYear) . '</button></div>' .
+                    '<span class="panel-title">Curs de l&#39;activitat: ' .
+                    self::esc($schoolYear) . '</span></button>' .
                     '<div id="collapse-' . $domId . '" class="panel-collapse collapse ' .
                     ($open ? 'show' : '') . '" role="region" aria-labelledby="heading-' .
-                    $domId . '"><div class="panel-body p-0"><div class="table-responsive">' .
+                    $domId . '"><div class="panel-body p-0">' .
+                    '<div class="table-responsive" tabindex="0" ' .
+                    'aria-label="Taula d&#39;activitats acreditades del curs ' .
+                    self::esc($schoolYear) . '">' .
                     '<table class="table table-striped table-hover w-100"><thead><tr>' .
                     '<th scope="col">Títol activitat</th><th scope="col">Hores</th>' .
                     '<th scope="col">Mes</th><th scope="col">Any</th>' .
@@ -380,9 +386,10 @@ final class PublicAccreditationDetailPage
             '<title>' . $safeTitle . ' · Perfils professionals · PrisMa</title>' .
             '<link rel="stylesheet" href="/css1619773569/estructura.min.css">' .
             '<link rel="stylesheet" href="/css1619773569/pagina.min.css">' .
-            '<link rel="stylesheet" href="/css1619773569/perfil.min.css?ver=2.2">' .
+            '<link rel="stylesheet" href="/css1619773569/perfil.min.css?ver=2.3">' .
             '</head><body class="index"><header></header>' .
-            '<main id="pagina" class="prisma-container"><div class="container separacio-peu">' .
+            '<main id="pagina" class="prisma-container prisma-perfil-detall">' .
+            '<div class="container separacio-peu">' .
             '<h1 class="prisma-main-title">' . $safeTitle . '</h1>' .
             '<p>A continuació trobareu les edicions del curs <strong><a href="' .
             $safeCourseUrl . '" title="Informació del curs ' . $safeTitle . '">' .
@@ -394,12 +401,12 @@ final class PublicAccreditationDetailPage
             'target="_blank" rel="noopener noreferrer">Consulta d’activitats formatives i ' .
             'd’innovació acollides als perfils professionals</a> del Departament d’Educació.</p>' .
             $body .
-            '</div><div class="mostrar-perfils-professionals mt-2">' .
+            '<div class="mostrar-perfils-professionals mt-4">' .
             '<a class="mostrar-tots" href="/perfils-professionals/" ' .
             'title="Visualitzar tots els cursos que acrediten algun perfil professional">' .
             '<i class="fas fa-long-arrow-alt-left" aria-hidden="true"></i> ' .
             'Mostra tots els cursos de PrisMa que acrediten algun perfil professional' .
-            '</a></div></main><footer></footer></body></html>';
+            '</a></div></div></main><footer></footer></body></html>';
     }
 
     private static function esc(string $value): string
