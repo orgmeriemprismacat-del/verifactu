@@ -1,3 +1,11 @@
+## Contacte · SMTP amb identitats per missatge (03/11/2026)
+
+El controlador `app/inc/PublicContactSubmission.php` prepara **dues capçaleres diferents** segons el contracte original de `codi-drive/web-actual/ajax/enviarConsulta.php`: confirmació des de `no-reply@prisma.cat` a l'usuari (Reply-To Secretaria) i notificació a Secretaria des de `secretaria@prisma.cat` (Reply-To visitant; no falsejar el From extern). Les variables `WEB_SMTP_FROM_EMAIL`, `WEB_SMTP_FROM_NAME` i `WEB_CONTACT_TO_EMAIL` **no governen cap d'aquests missatges**. `WEB_SMTP_USERNAME`/`WEB_SMTP_PASSWORD` són només del transport; la credencial SMTP ha de tenir autorització per usar els From configurats a la funcionalitat. `WEB_DEV_SMTP_MODE=mock` no envia; `sink` només loopback; `redirect` redirigeix tots dos a `WEB_DEV_SMTP_TEST_RECIPIENT` sense enviament als destinataris reals.
+
+[Decisió](../00-control/01-governanca/DEC-WEB-CONTACTE-IDENTITATS-SMTP-2026-11-03-01.md) · Prova offline: `php web/tests/public_contact_smtp_identity_no_db.php`. Cap configuració SMTP, FTP ni PRE/PROD activada; prova real d'autenticació, SPF/DKIM/DMARC i lliurament pendent.
+
+---
+
 ## WEB-DEV · Paginació del catàleg de portada sense sessió (03/11/2026)
 
 A `/ajax/mostrar_bloc_cursos.php`, el llistat es reconstrueix en cada petició a partir dels mateixos filtres; abans, a partir de la pàgina 2, `unserialize($_SESSION['llistatCursos'])` podia retornar `false` i causar un fatal. Ara cap pàgina depèn d'un objecte serialitzat en `PHPSESSID`. L'ordre aleatori de cada visita es calcula de manera estable a partir d'una llavor sense dades personals enviada per `mostrarHome.min.js`; els navegadors amb JS anterior reben un ordre fix de compatibilitat. L'ordenació alfabètica, l'elecció de filtres i els criteris d'inscripció es conserven. Els índexs de pàgina fora de rang es limiten a pàgines vàlides. No canvia cap taula ni el flux PAY/SIF.
