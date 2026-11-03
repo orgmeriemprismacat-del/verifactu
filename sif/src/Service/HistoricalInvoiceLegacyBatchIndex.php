@@ -166,7 +166,7 @@ final class HistoricalInvoiceLegacyBatchIndex
         if (!is_int($value) && !(is_string($value) && ctype_digit($value))) {
             return null;
         }
-        $validated = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $validated = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 2147483647]]);
         return $validated === false ? null : (int) $validated;
     }
 }

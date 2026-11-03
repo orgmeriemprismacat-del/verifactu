@@ -22,8 +22,11 @@ use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\HistoricalInvoiceMigrationRepository;
 use Prisma\Sif\Service\HistoricalInvoiceLegacyPayloadAdapter;
+use Prisma\Sif\Service\HistoricalInvoiceLegacyCoveragePreflight;
 use Prisma\Sif\Service\HistoricalInvoiceMigrationService;
 use Prisma\Sif\Service\HistoricalInvoicePayloadBuilder;
+use Prisma\Sif\Service\HistoricalInvoiceStrictCount;
+use Prisma\Sif\Service\HistoricalInvoicePrivateInputGuard;
 
 const TRIAL_ACK = 'IMPORT_HISTORICAL_ONLY_TO_SIF_DEV';
 
@@ -44,15 +47,26 @@ try {
             }
             $manifestPath = substr($argument, 11);
         } elseif ($argument === '--execute-dev') {
+            if ($execute) {
+                throw new RuntimeException('DUPLICATE_EXECUTION_FLAG');
+            }
             $execute = true;
         } elseif (str_starts_with($argument, '--confirm=')) {
+            if ($ack !== null) {
+                throw new RuntimeException('DUPLICATE_CONFIRMATION');
+            }
             $ack = substr($argument, 10);
         } else {
             throw new RuntimeException('INVALID_ARGUMENTS');
         }
     }
-    if (!is_string($manifestPath) || $manifestPath === '' || !is_file($manifestPath)
-        || !is_readable($manifestPath) || is_link($manifestPath)) {
+    // One UC-011 private source guard for preview, DEV trial and direct import.
+    // It rejects symlinked parents as well as the final file, outside any DB.
+    try {
+        $bytes = HistoricalInvoicePrivateInputGuard::readBytes(
+            (string) $manifestPath, dirname(__DIR__, 2), dirname(__DIR__) . '/public'
+        );
+    } catch (\InvalidArgumentException) {
         throw new RuntimeException('INVALID_PRIVATE_MANIFEST');
     }
     if ($execute && $ack !== TRIAL_ACK) {
@@ -76,7 +90,7 @@ try {
         throw new RuntimeException('WRONG_OR_MISSING_DATABASE_DSN');
     }
 
-    $manifest = json_decode((string) file_get_contents($manifestPath), true, 512, JSON_THROW_ON_ERROR);
+    $manifest = json_decode($bytes, true, 512, JSON_THROW_ON_ERROR);
     $items = $manifest['items'] ?? null;
     if (!is_array($items) || !array_is_list($items) || count($items) < 1 || count($items) > 10) {
         throw new RuntimeException('MANIFEST_REQUIRES_1_TO_10_ITEMS');
@@ -105,6 +119,15 @@ try {
     $legacySchema = strtolower((string) $legacy->query('SELECT DATABASE()')->fetchColumn());
     if ($legacySchema === '' || in_array($legacySchema, ['sif_dev', 'sif_test', 'sif_pre', 'factures'], true)) {
         throw new RuntimeException('LEGACY_SOURCE_MUST_BE_DIFFERENT_FROM_SIF');
+    }
+
+    // The standalone four-DB structure SQL may CREATE the claim table but
+    // has no canonical UC011 backfill/ledger entry. A partial table can never
+    // be treated as "ready" merely because information_schema sees it.
+    $coverage = (new HistoricalInvoiceLegacyCoveragePreflight())->inspect($sif);
+    $coverageReady = HistoricalInvoiceLegacyCoveragePreflight::readyForControlledImport($coverage);
+    if ($execute && !$coverageReady) {
+        throw new RuntimeException('UC011_LEGACY_COVERAGE_NOT_READY');
     }
 
     // The entire source phase is non-mutating. Grant the legacy DB account
@@ -138,24 +161,68 @@ try {
     $summary = [];
     foreach ($items as $item) {
         $id = $item['legacy_id'];
-        $sourceInvoice->execute([$id]);
+        if (!$sourceInvoice instanceof \PDOStatement || $sourceInvoice->execute([$id]) !== true) {
+            throw new RuntimeException('UC011_SOURCE_READ_UNAVAILABLE');
+        }
         $invoice = $sourceInvoice->fetch(PDO::FETCH_ASSOC);
         if (!is_array($invoice)) {
             throw new RuntimeException('LEGACY_INVOICE_NOT_FOUND');
         }
 
-        $sourceRelations->execute([
+        // An approved D-archive alias may have a different visible number.
+        // SOURCE_ID + UUID is the identity: never pass a previously imported
+        // document through the canonical issuer for a second time.
+        $existingByOrigin = $sif->prepare(
+            "SELECT f.UUID_FACTURA, f.ESTAT_FACTURA, f.ESTAT_AEAT, f.SOURCE_CHANNEL
+             FROM fact_rels r INNER JOIN factura f ON f.UUID_FACTURA = r.UUID_FACTURA
+             WHERE r.SOURCE_TYPE = 'HISTORIC_WEB_FACTURES'
+               AND r.RELATION_TYPE = 'HISTORIC_LINK' AND r.SOURCE_ID = ?"
+        );
+        if (!$existingByOrigin instanceof \PDOStatement
+            || $existingByOrigin->execute([$id]) !== true) {
+            throw new RuntimeException('UC011_ORIGIN_READ_UNAVAILABLE');
+        }
+        $originMatches = $existingByOrigin->fetchAll(PDO::FETCH_ASSOC);
+        if (!is_array($originMatches)) {
+            throw new RuntimeException('UC011_ORIGIN_READ_UNAVAILABLE');
+        }
+        if (count($originMatches) > 1) {
+            throw new RuntimeException('AMBIGUOUS_HISTORICAL_SOURCE_UUID');
+        }
+        if ($originMatches !== []) {
+            $row = $originMatches[0];
+            if (($row['ESTAT_FACTURA'] ?? null) !== 'HISTORICAL'
+                || ($row['ESTAT_AEAT'] ?? null) !== 'NO_VERIFACTU'
+                || ($row['SOURCE_CHANNEL'] ?? null) !== 'MIGRACIO') {
+                throw new RuntimeException('EXISTING_ORIGIN_HAS_UNEXPECTED_STATE');
+            }
+            $summary[] = [
+                'legacy_invoice_id' => $id,
+                'classification' => 'ALREADY_LINKED_BY_SOURCE_ID_UUID_REVIEW',
+                'sif_existing_candidate' => true,
+                'requires_review' => true,
+                'import_executed' => false,
+            ];
+            continue;
+        }
+
+        if (!$sourceRelations instanceof \PDOStatement || $sourceRelations->execute([
             $invoice['tipus'], $invoice['any'],
             $invoice['ordre'], $invoice['entitat'],
-        ]);
+        ]) !== true) {
+            throw new RuntimeException('UC011_SOURCE_RELATIONS_UNAVAILABLE');
+        }
         $links = $sourceRelations->fetchAll(PDO::FETCH_ASSOC);
+        if (!is_array($links)) {
+            throw new RuntimeException('UC011_SOURCE_RELATIONS_UNAVAILABLE');
+        }
 
         // A copied invoice that shares a visible number or legacy series
         // with another source record is not safe to import without review.
-        $conflictingLegacy->execute([
+        // A failed SELECT COUNT(*) is UNKNOWN, never a clean zero.
+        if (HistoricalInvoiceStrictCount::query($conflictingLegacy, [
             $id, $invoice['num'], $invoice['tipus'], $invoice['any'], $invoice['ordre'],
-        ]);
-        if ((int) $conflictingLegacy->fetchColumn() !== 0) {
+        ]) !== 0) {
             throw new RuntimeException('AMBIGUOUS_LEGACY_NUMBER');
         }
 
@@ -174,11 +241,10 @@ try {
             'SELECT COUNT(*) FROM factura WHERE IDEMPOTENCY_KEY = ? '
             . 'OR NUM_VISIBLE = ? OR (TIPUS_SERIE = ? AND ANY_FACT = ? AND NUM_SEQ = ?)'
         );
-        $present->execute([
+        $alreadyPresent = HistoricalInvoiceStrictCount::query($present, [
             $payload['idempotency_key'], $payload['num_visible'],
             $payload['series'], $payload['year'], $payload['num_seq'],
-        ]);
-        $alreadyPresent = (int) $present->fetchColumn() > 0;
+        ]) > 0;
 
         $status = [
             'legacy_invoice_id' => $id,
@@ -197,7 +263,9 @@ try {
                 'SELECT ESTAT_FACTURA, ESTAT_AEAT, SOURCE_CHANNEL '
                 . 'FROM factura WHERE UUID_FACTURA = ?'
             );
-            $check->execute([$uuid]);
+            if (!$check instanceof \PDOStatement || $check->execute([$uuid]) !== true) {
+                throw new RuntimeException('UC011_POSTFLIGHT_STATUS_UNAVAILABLE');
+            }
             $stored = $check->fetch(PDO::FETCH_ASSOC);
             if (!is_array($stored) || ($stored['ESTAT_FACTURA'] ?? null) !== 'HISTORICAL'
                 || ($stored['ESTAT_AEAT'] ?? null) !== 'NO_VERIFACTU'
@@ -207,8 +275,7 @@ try {
 
             foreach (['factura_registres', 'fiscal_queue'] as $table) {
                 $q = $sif->prepare("SELECT COUNT(*) FROM {$table} WHERE UUID_FACTURA = ?");
-                $q->execute([$uuid]);
-                if ((int) $q->fetchColumn() !== 0) {
+                if (HistoricalInvoiceStrictCount::query($q, [$uuid]) !== 0) {
                     throw new RuntimeException('POSTFLIGHT_UNEXPECTED_FISCAL_ACTIVITY');
                 }
             }
@@ -225,6 +292,9 @@ try {
         'environment' => 'sif_dev',
         'mode' => $execute ? 'EXECUTED_CONTROLLED_DEV_TRIAL' : 'DRY_RUN',
         'source_reads_only' => true,
+        'claim_schema_state' => $coverage['schema_state'] ?? 'UNKNOWN',
+        'claim_blocking_count' => (int) ($coverage['blocking_count'] ?? -1),
+        'claim_import_prerequisites_met' => $coverageReady,
         'production_cutover' => false,
         'web_fact_rels_updated' => false,
         'invoices' => $summary,
@@ -233,7 +303,16 @@ try {
 } catch (Throwable $error) {
     // Never echo original invoice/billing data, file content, SQL or secrets.
     $safe = $error instanceof RuntimeException ? $error->getMessage() : 'VALIDATION_OR_DATABASE_FAILURE';
-    if (!preg_match('/^[A-Z_]+$/D', $safe)) {
+    // Preserve privacy: only explicitly enumerated UC-011 technical codes may
+    // include digits. Unknown exception text never leaves the server.
+    $uc011Safe = [
+        'UC011_SQL_COUNT_UNAVAILABLE',
+        'UC011_SOURCE_READ_UNAVAILABLE',
+        'UC011_ORIGIN_READ_UNAVAILABLE',
+        'UC011_SOURCE_RELATIONS_UNAVAILABLE',
+        'UC011_POSTFLIGHT_STATUS_UNAVAILABLE',
+    ];
+    if (preg_match('/^[A-Z_]+$/D', $safe) !== 1 && !in_array($safe, $uc011Safe, true)) {
         $safe = 'VALIDATION_OR_DATABASE_FAILURE';
     }
     echo json_encode([

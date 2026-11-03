@@ -47,6 +47,15 @@ final class HistoricalInvoicePayloadBuilder
             $this->optionalString($input, ['payment_status', 'estat_cobrament'], 'UNKNOWN')
         );
         $this->assertPaymentStatus($payload['payment_status']);
+        // MIGRACIO is the provenance of the historical invoice, not proof
+        // of a bank payment or allocation. The only safe initial collection
+        // state is UNKNOWN; verified financial movements are reconciled by
+        // the canonical payment workflow, not fabricated here.
+        if ($payload['payment_status'] !== 'UNKNOWN') {
+            throw SifException::validation(
+                'Historical import cannot assert paid, pending, refunded or partial financial status without payment reconciliation'
+            );
+        }
         $payload['legacy_e_fact'] = $this->optionalFlag(
             $input,
             ['legacy_e_fact', 'e_fact', 'E_FACT'],
@@ -112,11 +121,10 @@ final class HistoricalInvoicePayloadBuilder
             throw SifException::validation('Invalid historical invoice visible number');
         }
 
-        $year = (int) $matches[2];
-        $numSeq = (int) $matches[3];
-        if ($year <= 0 || $numSeq <= 0) {
-            throw SifException::validation('Invalid historical invoice year or sequence');
-        }
+        // Inferred components must obey the same persistence limits as
+        // explicitly supplied year/num_seq. Never truncate an oversized number.
+        $year = $this->positiveInteger($matches[2], 'historical invoice year', 9999);
+        $numSeq = $this->positiveInteger($matches[3], 'historical invoice sequence', 2147483647);
 
         return [
             'series' => $matches[1],
@@ -171,10 +179,17 @@ final class HistoricalInvoicePayloadBuilder
             }
             foreach (['discount_pct', 'discount_amount', 'iva_pct', 'iva_import'] as $field) {
                 if (array_key_exists($field, $line) && $line[$field] !== null && $line[$field] !== '') {
-                    $this->assertNumeric($line[$field], "historical invoice line {$index} {$field}");
+                    $this->assertNumeric(
+                        $line[$field], "historical invoice line {$index} {$field}",
+                        in_array($field, ['discount_pct', 'iva_pct'], true) ? 3 : 10
+                    );
                 }
             }
 
+            if (array_key_exists('base', $line)
+                && $line['base'] !== null && $line['base'] !== '') {
+                $this->assertNumeric($line['base'], "historical invoice line {$index} base");
+            }
             $base = $line['import_base'] ?? $line['base'] ?? null;
             $taxableBase = $line['taxable_base'] ?? $line['base'] ?? null;
             $this->assertNumeric($base, "historical invoice line {$index} import base");
@@ -233,7 +248,10 @@ final class HistoricalInvoicePayloadBuilder
 
         foreach (['discount', 'iva_pct', 'iva_import'] as $field) {
             if (array_key_exists($field, $totals) && $totals[$field] !== null && $totals[$field] !== '') {
-                $this->assertNumeric($totals[$field], "historical invoice total {$field}");
+                $this->assertNumeric(
+                    $totals[$field], "historical invoice total {$field}",
+                    $field === 'iva_pct' ? 3 : 10
+                );
             }
         }
 
@@ -303,7 +321,10 @@ final class HistoricalInvoicePayloadBuilder
         ] as $canonical => $keys) {
             $value = $this->optional($block, $keys);
             if ($value !== null && $value !== '') {
-                $this->assertNumeric($value, "historical invoice {$canonical}");
+                $this->assertNumeric(
+                    $value, "historical invoice {$canonical}",
+                    $canonical === 'rec_equivalence_pct' ? 3 : 10
+                );
                 $block[$canonical] = $value;
             } else {
                 $block[$canonical] = null;
@@ -320,10 +341,12 @@ final class HistoricalInvoicePayloadBuilder
         }
     }
 
-    private function assertNumeric(mixed $value, string $label): void
+    private function assertNumeric(mixed $value, string $label, int $integerDigits = 10): void
     {
-        if ($value === null || $value === '' || !is_numeric($value)) {
-            throw SifException::validation("Invalid {$label}");
+        try {
+            HistoricalInvoiceDecimal::canonical($value, $integerDigits);
+        } catch (SifException $exception) {
+            throw SifException::validation("Invalid {$label}: value exceeds persisted decimal precision or scale");
         }
     }
 
@@ -398,11 +421,8 @@ final class HistoricalInvoicePayloadBuilder
 
     private function toCents(mixed $value): int
     {
-        if (!is_numeric($value)) {
-            throw SifException::validation('Invalid historical invoice monetary value');
-        }
-
-        return (int) round((float) $value * 100, 0, PHP_ROUND_HALF_UP);
+        // Never round an unsupported fractional digit into a different invoice.
+        return HistoricalInvoiceDecimal::cents($value);
     }
 
     private function assertInvoiceType(string $type): void
@@ -466,10 +486,12 @@ final class HistoricalInvoicePayloadBuilder
                         $relationType = 'HISTORIC_LINK';
                     }
                 }
-                $visible = $this->optionalInt($relation, ['visible_alumne']) ?? 0;
-                if (!in_array($visible, [0, 1], true)) {
-                    throw SifException::validation("Invalid historical invoice relation {$index} visibility");
-                }
+                $visible = $this->optionalFlag(
+                    $relation,
+                    ['visible_alumne'],
+                    0,
+                    "historical invoice relation {$index} visibility"
+                );
 
                 $relations[$index]['source_type'] = $sourceType;
                 $relations[$index]['relation_type'] = $relationType;
@@ -490,7 +512,12 @@ final class HistoricalInvoicePayloadBuilder
             'source_id' => $this->optionalPositiveInt($input, ['legacy_id', 'source_id', 'id_factura_web']),
             'relation_type' => 'HISTORIC_LINK',
             'factura_relacionada' => $this->optionalPositiveInt($input, ['factura_relacionada']),
-            'visible_alumne' => $this->optionalInt($input, ['visible_alumne']) ?? 0,
+            'visible_alumne' => $this->optionalFlag(
+                $input,
+                ['visible_alumne'],
+                0,
+                'historical invoice relation visibility'
+            ),
         ]];
     }
 
@@ -586,7 +613,15 @@ final class HistoricalInvoicePayloadBuilder
         if (is_int($value)) {
             $integer = $value;
         } elseif (is_string($value) && preg_match('/^\d+$/D', $value) === 1) {
-            $integer = (int) $value;
+            // Check the decimal string before casting, also on 32-bit PHP.
+            $digits = ltrim($value, '0');
+            $limit = (string) $max;
+            if ($digits === '' || strlen($digits) > strlen($limit)
+                || (strlen($digits) === strlen($limit) && strcmp($digits, $limit) > 0)
+            ) {
+                throw SifException::validation("Invalid {$label}");
+            }
+            $integer = (int) $digits;
         } else {
             throw SifException::validation("Invalid {$label}");
         }
@@ -606,20 +641,6 @@ final class HistoricalInvoicePayloadBuilder
         }
 
         return $this->positiveInteger($value, 'historical relation value', 2147483647);
-    }
-
-    private function optionalInt(array $data, array $keys): ?int
-    {
-        $value = $this->optional($data, $keys);
-        if ($value === null || $value === '') {
-            return null;
-        }
-
-        if (!is_numeric($value)) {
-            throw SifException::validation('Invalid historical relation value');
-        }
-
-        return (int) $value;
     }
 
     private function optional(array $data, array $keys): mixed

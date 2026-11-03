@@ -5,6 +5,9 @@ namespace Prisma\Sif\Repository;
 use Prisma\Sif\Contract\PayloadIdempotencyValidatorInterface;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Service\PayloadIdempotencyValidator;
+use Prisma\Sif\Service\HistoricalInvoiceDecimal;
+use Prisma\Sif\Service\HistoricalRectificationEvidence;
+use Prisma\Sif\Exception\SifException;
 
 final class HistoricalInvoiceMigrationRepository
 {
@@ -19,10 +22,44 @@ final class HistoricalInvoiceMigrationRepository
 
     public function importHistoricalInvoice(\PDO $db, array $payload): array
     {
+        // A path and 64-hex digest are NOT proof that immutable PDF/XML bytes
+        // exist. Archive only through HistoricalInvoiceDocumentCustodyService
+        // after it verifies source bytes, private storage and SHA-256.
+        if (isset($payload['document'])) {
+            throw SifException::validation(
+                'Historical document metadata cannot be archived by invoice import; use verified custody service'
+            );
+        }
+        // Defence in depth for callers bypassing HistoricalInvoiceMigrationService.
+        // The review reference, original identity and fiscal mode are material
+        // to R idempotency and must be structurally verified before SQL.
+        if (($payload['series'] ?? null) === 'R') {
+            HistoricalRectificationEvidence::assertPrepared(
+                $payload['rectification'] ?? null, (int) ($payload['legacy_id'] ?? 0)
+            );
+        } elseif (isset($payload['rectification'])) {
+            throw SifException::validation('Ordinary historical invoice cannot contain R evidence');
+        }
+        if (($payload['payment_status'] ?? null) !== 'UNKNOWN') {
+            throw SifException::validation(
+                'Historical invoice repository requires UNKNOWN until independent payment reconciliation'
+            );
+        }
+        if (($payload['invoice_status'] ?? null) !== 'HISTORICAL'
+            || ($payload['aeat_status'] ?? null) !== 'NO_VERIFACTU'
+            || ($payload['source_channel'] ?? null) !== 'MIGRACIO'
+            || ($payload['source_type'] ?? null) !== 'HISTORIC_WEB_FACTURES') {
+            throw SifException::validation(
+                'Historical invoice repository requires canonical non-VeriFactu migration provenance'
+            );
+        }
+        // Validate exact material decimals *before* the first SQL operation.
+        // Invalid source digits must not reach a reused key or INSERT.
+        $material = $this->idempotencyPayload($payload);
         $existing = $this->findByIdempotencyKey($db, $payload['idempotency_key'], true);
         if ($existing !== null) {
             $this->idempotency->assertMatches(
-                $this->idempotencyPayload($payload),
+                $material,
                 (string) ($existing['IDEMPOTENCY_PAYLOAD_HASH'] ?? '')
             );
 
@@ -30,13 +67,9 @@ final class HistoricalInvoiceMigrationRepository
         }
 
         $uuid = $this->uuidGenerator->generate();
-        $this->insertInvoice($db, $payload, $uuid);
+        $this->insertInvoice($db, $payload, $uuid, $material);
         $this->insertLines($db, $payload, $uuid);
         $this->insertRelations($db, $payload, $uuid);
-
-        if (isset($payload['document']) && is_array($payload['document'])) {
-            $this->insertDocument($db, $payload, $uuid);
-        }
 
         return [
             'ok' => true,
@@ -55,13 +88,15 @@ final class HistoricalInvoiceMigrationRepository
         }
 
         $stmt = $db->prepare($sql);
-        $stmt->execute([$key]);
+        if (!$stmt instanceof \PDOStatement || $stmt->execute([$key]) !== true) {
+            throw SifException::unavailable('Historical idempotency lookup failed');
+        }
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
 
         return $row ?: null;
     }
 
-    private function insertInvoice(\PDO $db, array $payload, string $uuid): void
+    private function insertInvoice(\PDO $db, array $payload, string $uuid, array $material): void
     {
         $issuer = is_array($payload['issuer'] ?? null) ? $payload['issuer'] : [];
         $totals = $payload['totals'];
@@ -91,10 +126,13 @@ final class HistoricalInvoiceMigrationRepository
             )'
         );
 
-        $stmt->execute([
+        if (!$stmt instanceof \PDOStatement) {
+            throw SifException::unavailable('Historical invoice INSERT preparation failed');
+        }
+        if ($stmt->execute([
             'uuid' => $uuid,
             'idempotency_key' => $payload['idempotency_key'],
-            'idempotency_payload_hash' => $this->idempotency->calculateHash($this->idempotencyPayload($payload)),
+            'idempotency_payload_hash' => $this->idempotency->calculateHash($material),
             'series' => $payload['series'],
             'year' => $payload['year'],
             'num_seq' => $payload['num_seq'],
@@ -132,7 +170,9 @@ final class HistoricalInvoiceMigrationRepository
             'total' => $totals['total'],
             'source_channel' => $payload['source_channel'],
             'created_by' => $payload['created_by'],
-        ]);
+        ]) !== true) {
+            throw SifException::unavailable('Historical invoice INSERT failed');
+        }
     }
 
     private function insertLines(\PDO $db, array $payload, string $uuid): void
@@ -156,8 +196,11 @@ final class HistoricalInvoiceMigrationRepository
             )'
         );
 
+        if (!$stmt instanceof \PDOStatement) {
+            throw SifException::unavailable('Historical invoice lines preparation failed');
+        }
         foreach ($payload['lines'] as $index => $line) {
-            $stmt->execute([
+            if ($stmt->execute([
                 'uuid' => $uuid,
                 'ordre' => $index + 1,
                 'concept' => $line['concept'],
@@ -184,7 +227,9 @@ final class HistoricalInvoiceMigrationRepository
                 'total' => $line['total'],
                 'source_type' => $line['source_type'] ?? null,
                 'source_id' => $line['source_id'] ?? null,
-            ]);
+            ]) !== true) {
+                throw SifException::unavailable('Historical invoice line INSERT failed');
+            }
         }
     }
 
@@ -197,8 +242,11 @@ final class HistoricalInvoiceMigrationRepository
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
         );
 
+        if (!$stmt instanceof \PDOStatement) {
+            throw SifException::unavailable('Historical origin relations preparation failed');
+        }
         foreach ($payload['relations'] as $rel) {
-            $stmt->execute([
+            if ($stmt->execute([
                 $uuid,
                 $rel['factura_relacionada'] ?? null,
                 $rel['source_type'],
@@ -207,23 +255,10 @@ final class HistoricalInvoiceMigrationRepository
                 $rel['idpag'] ?? null,
                 $rel['ds_order'] ?? null,
                 $rel['visible_alumne'] ?? 0,
-            ]);
+            ]) !== true) {
+                throw SifException::unavailable('Historical origin relation INSERT failed');
+            }
         }
-    }
-
-    private function insertDocument(\PDO $db, array $payload, string $uuid): void
-    {
-        $document = $payload['document'];
-        $db->prepare(
-            'INSERT INTO factura_documents (UUID_FACTURA, TIPUS, PATH_FITXER, HASH_FITXER, ESTAT)
-             VALUES (?, ?, ?, ?, ?)'
-        )->execute([
-            $uuid,
-            $document['type'],
-            $document['path'],
-            $document['hash'],
-            $document['status'],
-        ]);
     }
 
     private function idempotencyPayload(array $payload): array
@@ -231,6 +266,15 @@ final class HistoricalInvoiceMigrationRepository
         $issuer = is_array($payload['issuer'] ?? null) ? $payload['issuer'] : [];
         $billing = $payload['billing'];
         $totals = $payload['totals'];
+
+        // Validate every submitted legacy base even if explicit import_base
+        // overrides it. No unrepresentable raw values can be silently ignored.
+        foreach ($payload['lines'] as $line) {
+            if (array_key_exists('base', $line)
+                && $line['base'] !== null && $line['base'] !== '') {
+                HistoricalInvoiceDecimal::canonical($line['base']);
+            }
+        }
 
         $relations = array_map(
             static fn (array $rel): array => [
@@ -261,7 +305,7 @@ final class HistoricalInvoiceMigrationRepository
             ];
         }
 
-        return [
+        $identity = [
             'num_visible' => $payload['num_visible'],
             'series' => $payload['series'],
             'year' => $payload['year'],
@@ -295,11 +339,11 @@ final class HistoricalInvoiceMigrationRepository
                 'discount' => $this->decimalValue($totals['discount'] ?? '0.00'),
                 'taxable_base' => $this->decimalValue($totals['taxable_base']),
                 'iva_regim' => $totals['iva_regim'] ?? 'EXEMPT',
-                'iva_pct' => $this->decimalValue($totals['iva_pct'] ?? '0.00'),
+                'iva_pct' => $this->decimalValue($totals['iva_pct'] ?? '0.00', 3),
                 'iva_import' => $this->decimalValue($totals['iva_import'] ?? '0.00'),
                 'inversion_subjecte_passiu' => $totals['inversion_subjecte_passiu'] ?? 0,
                 'exemption_reason' => $totals['exemption_reason'] ?? null,
-                'rec_equivalence_pct' => $this->decimalValue($totals['rec_equivalence_pct'] ?? null),
+                'rec_equivalence_pct' => $this->decimalValue($totals['rec_equivalence_pct'] ?? null, 3),
                 'rec_equivalence_import' => $this->decimalValue($totals['rec_equivalence_import'] ?? null),
                 'total' => $this->decimalValue($totals['total']),
             ],
@@ -313,17 +357,17 @@ final class HistoricalInvoiceMigrationRepository
                 'discount_mode' => $line['discount_mode'] ?? null,
                 'discount_id' => $line['discount_id'] ?? null,
                 'discount_code' => $line['discount_code'] ?? null,
-                'discount_pct' => $this->decimalValue($line['discount_pct'] ?? null),
+                'discount_pct' => $this->decimalValue($line['discount_pct'] ?? null, 3),
                 'discount_amount' => $this->decimalValue($line['discount_amount'] ?? '0.00'),
                 'discount_text' => $line['discount_text'] ?? null,
                 'discount_internal_reason' => $line['discount_internal_reason'] ?? null,
                 'taxable_base' => $this->decimalValue($line['taxable_base'] ?? $line['base']),
                 'iva_regim' => $line['iva_regim'] ?? 'EXEMPT',
-                'iva_pct' => $this->decimalValue($line['iva_pct'] ?? '0.00'),
+                'iva_pct' => $this->decimalValue($line['iva_pct'] ?? '0.00', 3),
                 'iva_import' => $this->decimalValue($line['iva_import'] ?? '0.00'),
                 'inversion_subjecte_passiu' => $line['inversion_subjecte_passiu'] ?? 0,
                 'exemption_reason' => $line['exemption_reason'] ?? null,
-                'rec_equivalence_pct' => $this->decimalValue($line['rec_equivalence_pct'] ?? null),
+                'rec_equivalence_pct' => $this->decimalValue($line['rec_equivalence_pct'] ?? null, 3),
                 'rec_equivalence_import' => $this->decimalValue($line['rec_equivalence_import'] ?? null),
                 'total' => $this->decimalValue($line['total']),
                 'source_type' => $line['source_type'] ?? null,
@@ -332,15 +376,23 @@ final class HistoricalInvoiceMigrationRepository
             'relations' => $relations,
             'document' => $document,
         ];
+        // Keep the existing A-series hash unchanged; new R migrations
+        // must include the reviewed original/mode/reason in material identity.
+        if (($payload['series'] ?? null) === 'R') {
+            $identity['rectification'] = $payload['rectification'] ?? null;
+        }
+        return $identity;
     }
 
-    private function decimalValue(mixed $value): ?string
+    private function decimalValue(mixed $value, int $integerDigits = 10): ?string
     {
         if ($value === null || $value === '') {
             return null;
         }
 
-        return number_format((float) $value, 2, '.', '');
+        // Canonical scale remains "0.00" for valid data, preserving
+        // material hashes; excess digits now raise 422 instead of colliding.
+        return HistoricalInvoiceDecimal::canonical($value, $integerDigits);
     }
 
     private function existingResult(array $existing): array
