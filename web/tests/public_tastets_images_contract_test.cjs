@@ -27,11 +27,26 @@ assert.ok(layout.includes('tastet-card-hit-area'), 'PHP surface link');
 assert.ok(layout.includes('/inscripcions/tastets/'), 'original GET enrollment navigation');
 assert.ok(layout.includes('curs-bescanvia d-flex'), 'PHP original course card');
 assert.ok(layout.includes('tastet-enrol-link'), 'scoped CTA');
+assert.ok(!layout.includes('Entorn de proves: el formulari'), 'no invented warning under CTA');
+assert.ok(!layout.includes('tastet-course-info-link'), 'no invented course-info button');
+assert.ok(layout.includes('Mostra’n un resum'), 'original preview overlay');
+assert.ok(layout.includes('curs-regal-boto-tastet'), 'original overlay class');
+assert.ok(layout.includes('El ') && layout.includes(' tutoritzar: '),
+  'original course tutor label');
+assert.ok(layout.includes('prisma-resum.js?ver=4'), 'shared summary script reused');
+const sharedSummary = fs.readFileSync(path.join(root, 'public/js1619773569/prisma-resum.js'), 'utf8');
+assert.ok(sharedSummary.includes("target.closest('.tastet-course-preview-trigger')"),
+  'shared controller handles tastets without a second modal');
+assert.ok(sharedSummary.includes("open(courseCode, '0', 'catalog', tastetPreview)"),
+  'shared summary uses the same course scope');
+
 const readModel = fs.readFileSync(path.join(root, 'app/inc/PublicTastetsReadOnlyPage.php'), 'utf8');
 assert.ok(readModel.includes('[], // index 16: nivells calculats'), 'stable model: levels at index 16');
 assert.ok(readModel.includes('(string) $courseShortDescription, (string) $courseHours'),
   'stable model: course data after levels');
-assert.ok(readModel.includes('count($row), [2, 17, 19]'), 'read-model accepts expanded 19-column rows');
+assert.ok(readModel.includes('count($row), [2, 17, 19, 20]'),
+  'read-model accepts course rows with optional tutors');
+assert.ok(readModel.includes('readCourseTutors('), 'detail reads the original tutor list');
 
 
 

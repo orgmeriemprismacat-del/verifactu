@@ -113,3 +113,30 @@ Els tres CSS originals tastets.min.css, tastet.min.css i blocTastet.min.css ja f
 - Comprovar el formulari GET sense afirmar que es pot completar l'alta: abans d'activar el writer UC-108, validar schema MySQL real, idempotència, outbox, identificació i Moodle/Secretaria. El POST 503 s'ha mantingut.
 
 **Estats diferenciats:** el codi i els tests són fitxers preparats a GitHub; HTML real, MySQL i desplegament FTP no han estat comprovats des d'aquesta sessió. No activar UC-108 al servidor amb aquesta revisió.
+
+## Revisió posterior — estructura original del curs i retirada de l'avís (03/11/2026)
+
+**Origen:** la responsable indica que la fitxa del curs relacionat a WEB-DEV no té l'estètica original i que el text d'«Entorn de proves» no existia a la pàgina.
+
+**Causa:** #1498 va reproduir una fitxa de dues columnes simplificada amb un enllaç nou «Informació del curs» i sense el text de tutors ni l'overlay «Mostra’n un resum» que tenia original/web/Curs.php::mostrarCursBescanviaInscripcio(1200). El missatge sota el CTA era una advertència introduïda pel desenvolupament sobre l'alta UC-108 no habilitada, no contingut del CMS.
+
+**Correcció:** es retira el missatge i el CSS corresponent, sense modificar l'enllaç GET al formulari. Es recuperen l'ordre i els elements de Curs::mostrarCursBescanviaInscripcio(1200): títol, hores, nivells, descripció curta, «El pot/poden tutoritzar» quan els registres de honoraris/personal ho acrediten, fotografia i overlay «Mostra’n un resum». Els tutors són opcionals i es consulten només en el detall; no s'inventen. En escriptori, el botó i la fotografia obren el resum genèric de cursos (mateix mòdul que CDD); en mòbil la fotografia continua enllaçant al curs. Els enllaços són locals i funcionen com a fallback sense JS. Es manté el shell i CSP acotada.
+
+**Límits:** la pàgina de tastets no torna a importar per PHP PublicPrismaSummary, per evitar el fatal del FTP anterior. El resum s'obre via AJAX només després del clic. No s'han restaurat badges de preus, promocions o acreditacions sense dades verificades, ni es crida el constructor de curs legacy amb dependències econòmiques.
+
+**Inscripcions:** web/public/ajax/enviarInscripcioTastet.php conserva 503 UC108_BACKEND_NOT_RELEASED. Ocultar l'avís de la fitxa no habilita el POST ni una inscripció efectiva. La reactivació real depèn de UC-108 amb MySQL, idempotència, notificacions i campus validats.
+
+### FTP d'aquesta correcció
+
+| Repositori GitHub | Destí WEB-DEV |
+|---|---|
+| web/app/inc/PublicTastetsOriginalLayout.php | htdocs/app/inc/PublicTastetsOriginalLayout.php |
+| web/app/inc/PublicTastetsReadOnlyPage.php | htdocs/app/inc/PublicTastetsReadOnlyPage.php |
+| web/public/css1619773569/tastets-compat.css | htdocs/public/css1619773569/tastets-compat.css |
+| web/public/js1619773569/prisma-resum.js | htdocs/public/js1619773569/prisma-resum.js |
+
+Dependències per a la previsualització que ja han de formar part del release WEB: app/inc/PublicPrismaSummary.php, public/css1619773569/prisma-resum.css, public/ajax/mostrar_tastet.php. Si en falta alguna, desplegar la versió concordant de main; no és un include requerit per obrir el llistat o la fitxa de tastets.
+
+### QA pendent en WEB-DEV
+
+Comprovar php -l i el test pure renderer; regressions Node del modal compartit i tastets; navegador real amb hover de fotografia, modal, tecla Enter, tancament, reproducció diferida, vista mòbil, tutors existents/inexistents i no presència de l'avís. Inscripció final i execució HTTP/MySQL no verificades. Aquest canvi és de maquetació i lectura, no de negoci fiscal ni cutover UC-108.
