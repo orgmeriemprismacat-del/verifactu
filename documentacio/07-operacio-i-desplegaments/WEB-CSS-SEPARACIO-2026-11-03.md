@@ -1,5 +1,8 @@
 # WEB-DEV — separació CSS Bootstrap 4 / PrisMa (03/11/2026)
 
+> **Actualització de fase 2 (03/11/2026):** `estrutura.min.css` (correcció: `estructura.min.css`) és ara només el carregador estable d'imports. Els estils estructurals de PrisMa són al fitxer propi `prisma-estructura.css` sense alterar-ne el contingut. També hi ha Bootstrap 4.5.0 oficial **intacte**, overrides de PrisMa i un CSS candidat no activat. Per a l'inventari vigent, la pujada FTP i l'A/B al navegador, seguir el [protocol de la fase 2](WEB-CSS-BOOTSTRAP45-OFICIAL-PREVIEW-2026-11-03.md), que supera l'inventari de fitxers de la fase 1.
+
+
 ## Inventari del canvi
 
 - **Nou:** `web/public/css1619773569/bootstrap4-prisma-legacy.min.css` (108.490 caràcters, CSS Bootstrap 4 històric modificat).
