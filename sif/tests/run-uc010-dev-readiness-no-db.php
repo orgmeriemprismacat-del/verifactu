@@ -34,8 +34,47 @@ class Uc010MigrationReadinessInspector {
     }
 }
 class FakeDb {
-    public function query(string $sql): FakeStatement { return new FakeStatement($sql); }
-    public function prepare(string $sql): FakeStatement { return new FakeStatement($sql); }
+    public static bool $readOnlyStarted = false;
+    public static bool $rolledBack = false;
+    public static bool $unexpectedSqlWrite = false;
+    private bool $nextReadOnly = false;
+    private bool $active = false;
+    public function exec(string $sql): int|false {
+        if ($sql !== 'SET TRANSACTION READ ONLY') {
+            self::$unexpectedSqlWrite = true;
+            throw new \RuntimeException('Unexpected SQL execution by read-only diagnostic');
+        }
+        if (getenv('UC010_DENY_READONLY_TX') === '1') {
+            return false;
+        }
+        $this->nextReadOnly = true;
+        return 0;
+    }
+    public function beginTransaction(): bool {
+        if (!$this->nextReadOnly) {
+            throw new \RuntimeException('Read-only isolation was not requested');
+        }
+        $this->active = true;
+        self::$readOnlyStarted = true;
+        return true;
+    }
+    public function inTransaction(): bool { return $this->active; }
+    public function rollBack(): bool {
+        if (!$this->active) {
+            throw new \RuntimeException('Unexpected rollback without transaction');
+        }
+        $this->active = false;
+        self::$rolledBack = true;
+        return true;
+    }
+    public function query(string $sql): FakeStatement {
+        if (!$this->active) { throw new \RuntimeException('Query outside read-only transaction'); }
+        return new FakeStatement($sql);
+    }
+    public function prepare(string $sql): FakeStatement {
+        if (!$this->active) { throw new \RuntimeException('Prepare outside read-only transaction'); }
+        return new FakeStatement($sql);
+    }
 }
 class FakeStatement {
     private string $sql;
@@ -63,16 +102,22 @@ $writeConfig = static function (array $input) use ($root): void {
 };
 $writeConfig($settings);
 
-$run = static function (string $method, bool $https, string $host, mixed $provided = null, bool $secretsLoaded = true, string $expectedServerUuid = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee') use ($public): array {
+$run = static function (string $method, bool $https, string $host, mixed $provided = null, bool $secretsLoaded = true, string $expectedServerUuid = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', bool $denyReadonly = false) use ($public): array {
     $server = ['REQUEST_METHOD' => $method, 'HTTPS' => $https ? 'on' : 'off',
         'SERVER_PORT' => $https ? '443' : '80', 'HTTP_HOST' => $host];
     $code = 'putenv(' . var_export('SIF_UC010_DEV_EXPECTED_SERVER_UUID=' . $expectedServerUuid, true) . ');'
         . '$_SERVER = ' . var_export($server, true) . ';'
         . '$_POST = ' . var_export($provided === null ? [] : ['token' => $provided], true) . ';'
         . "putenv('SIF_RUNTIME_SECRETS_LOADED=" . ($secretsLoaded ? '1' : '0') . "');"
+        . "putenv('UC010_DENY_READONLY_TX=" . ($denyReadonly ? '1' : '0') . "');"
         . 'ob_start(); include ' . var_export($public . '/uc010-dev-readiness.php', true) . ';'
-        . '$body = ob_get_clean(); echo json_encode(['
-        . "'status' => http_response_code(), 'body' => \$body], JSON_THROW_ON_ERROR);";
+        . '$body = ob_get_clean();'
+        . '$dbProbe = class_exists(\Prisma\Sif\Database\FakeDb::class, false) ? ['
+        . "'readonly_started' => \Prisma\Sif\Database\FakeDb::\$readOnlyStarted,"
+        . "'rolled_back' => \Prisma\Sif\Database\FakeDb::\$rolledBack,"
+        . "'unexpected_sql_write' => \Prisma\Sif\Database\FakeDb::\$unexpectedSqlWrite"
+        . '] : null; echo json_encode(['
+        . "'status' => http_response_code(), 'body' => \$body, 'db_probe' => \$dbProbe], JSON_THROW_ON_ERROR);";
     $pipes = [];
     $process = proc_open([PHP_BINARY, '-r', $code],
         [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
@@ -146,6 +191,27 @@ $cases = [
             && !str_contains($result['body'], $token)
             && !str_contains($result['body'], 'mysql:')
             && !str_contains($result['body'], '/private/');
+    },
+    'enforce_readonly_transaction_and_rollback' => static function () use ($run, $token): bool {
+        $result = $run('POST', true, 'pay-dev.prisma.cat', $token);
+        return ($result['status'] ?? null) === 200
+            && ($result['db_probe']['readonly_started'] ?? false) === true
+            && ($result['db_probe']['rolled_back'] ?? false) === true
+            && ($result['db_probe']['unexpected_sql_write'] ?? true) === false;
+    },
+    'rollback_readonly_on_identity_failure' => static function () use ($run, $token): bool {
+        $result = $run('POST', true, 'pay-dev.prisma.cat', $token, true,
+            'ffffffff-bbbb-cccc-dddd-eeeeeeeeeeee');
+        return ($result['status'] ?? null) === 422
+            && ($result['db_probe']['readonly_started'] ?? false) === true
+            && ($result['db_probe']['rolled_back'] ?? false) === true;
+    },
+    'deny_if_readonly_transaction_unavailable' => static function () use ($run, $token): bool {
+        $result = $run('POST', true, 'pay-dev.prisma.cat', $token, true,
+            'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', true);
+        return ($result['status'] ?? null) === 500
+            && str_contains($result['body'], 'READONLY_INSPECTION_FAILED')
+            && ($result['db_probe']['readonly_started'] ?? true) === false;
     },
     'read_only_summary_blocks_missing_secrets' => static function () use ($run, $token): bool {
         $result = $run('POST', true, 'pay-dev.prisma.cat', $token, false);
