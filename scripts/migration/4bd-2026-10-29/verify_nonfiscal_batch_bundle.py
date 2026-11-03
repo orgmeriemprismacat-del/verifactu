@@ -169,6 +169,10 @@ def verify(bundle: Path, contract_dir: Path | None = None,
         total += record_count
     if total != expected_rows:
         raise PackageError('INCOMPLETE_OR_EXTRA_BATCH_COVERAGE')
+    for extra in bundle.rglob('*.jsonl'):
+        name = extra.relative_to(bundle).as_posix()
+        if name != 'batch_execution_log.jsonl' and name not in seen_paths:
+            raise PackageError('UNLISTED_PRIVATE_JSONL_FILE')
     if manifest_path.read_bytes() != manifest_bytes:
         raise PackageError('MANIFEST_CHANGED_DURING_VERIFICATION')
     return {
