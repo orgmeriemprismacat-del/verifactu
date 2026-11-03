@@ -18,6 +18,7 @@ let cardStatus = null, appendedModal = null, lastRequest = '', restored = false;
 class MockElement {
     constructor(type) {
         this.type = type;
+        this.isConnected = true;
         this.dataset = type === 'modal' ? {summaryKind: 'course'} : {};
         this.id = type === 'modal' ? 'veure_tastet_ACRE' : '';
         this.style = {};
