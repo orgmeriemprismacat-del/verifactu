@@ -82,6 +82,7 @@ mustHave(!str_contains($desktop, 'video-portada-mobil'), 'no mobile player on de
 $infoSource = (string) file_get_contents(__DIR__ . '/../app/Info.php');
 mustHave(str_contains($infoSource, 'mostrarVideoInfo($this->img_large, true)'), 'video-first branch retained');
 mustHave(!str_contains($infoSource, '$contingutMov .= $video->mostrarVideo();'), 'no mobile duplicate inside Descripció');
+mustHave(str_contains($infoSource, 'if ($video != null && !$this->__isMobile())'), 'mobile does not render a second hidden player');
 
 $page = (string) file_get_contents(__DIR__ . '/../public/pagina_curs.php');
 $css = (string) file_get_contents(__DIR__ . '/../public/css1619773569/info.min.css');
