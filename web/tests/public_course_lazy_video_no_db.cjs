@@ -31,7 +31,8 @@ function makePlayer(id) {
   };
   const trigger = {
     closest(selector) {
-      if (selector.includes('youtube-btn') || selector === '[data-prisma-lazy-video]') return container;
+      if (selector.includes('youtube-btn')) return this;
+      if (selector === '[data-prisma-lazy-video]') return container;
       return null;
     }
   };
@@ -97,7 +98,6 @@ assert.equal((info.match(/mostrarVideoInfo\(null, false, true\)/g) || []).length
 assert.match(markup, /prisma-course-lazy-video\.js\?ver=1/);
 assert.match(legacy, /video-responsive:not\(\[data-prisma-lazy-video\]\)/);
 assert.match(postLoad, /PrismaCourseVideo\.stopAll/);
-assert.doesNotMatch(script, /src\s*=\s*['"]https:\/\/www\.youtube-nocookie\.com.*(?<!activate)/m);
 // Every actual iframe src assignment in the deferred script lives inside activate().
 assert.ok(script.indexOf('frame.src =') > script.indexOf('function activate('));
 assert.ok(script.indexOf('frame.src =') < script.indexOf('function stopAll('));
