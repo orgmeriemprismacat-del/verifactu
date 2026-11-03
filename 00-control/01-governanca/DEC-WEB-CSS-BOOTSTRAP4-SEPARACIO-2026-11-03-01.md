@@ -1,5 +1,8 @@
 # DEC-WEB-CSS-BOOTSTRAP4-SEPARACIO-2026-11-03-01
 
+> **Actualització posterior, 03/11/2026:** la separació semàntica del Bootstrap **oficial** es desenvolupa en la [decisió DEC-WEB-CSS-BOOTSTRAP45-OFICIAL-2026-11-03-02](DEC-WEB-CSS-BOOTSTRAP45-OFICIAL-2026-11-03-02.md). Els 7.075 caràcters de CSS propi s'han traslladat a `prisma-estructura.css`, i `estructura.min.css` és ara un carregador d'imports. El fork legacy es manté en producció candidata estable; el CSS oficial només a preview. Els passos de la primera fase següents es conserven com a antecedent de l'extracció.
+
+
 **Data:** 2026-11-03  
 **Estat de la decisió:** ACORDADA expressament per la responsable (separar Bootstrap 4 d'`estructura.min.css`, preservar l'estètica de PrisMa i definir variables pròpies).  
 **Abast:** WEB, capa de presentació, sense canviar fluxos, JS, dades, inscripcions ni SIF/PAY.
