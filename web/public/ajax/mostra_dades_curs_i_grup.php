@@ -38,7 +38,11 @@ try {
         header('X-Prisma-Group-Error: UC118_GROUP_SESSION_MISSING');
         exit('La sessió de la inscripció ha caducat. Torna al primer pas.');
     }
-    $descompteGrup = @unserialize($groupState, ['allowed_classes' => true]);
+    try {
+        $descompteGrup = @unserialize($groupState, ['allowed_classes' => true]);
+    } catch (Throwable $restoreError) {
+        $descompteGrup = null;
+    }
     if (!$descompteGrup instanceof DescompteGrup) {
         http_response_code(409);
         header('X-Prisma-Group-Error: UC118_GROUP_SESSION_INVALID');
