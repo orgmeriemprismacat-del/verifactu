@@ -159,7 +159,9 @@ final class PublicPrismaSummary
         ConnexioBBDDSTMT $db, string $code, string $current, string $previous
     ): void {
         $stmt = $db->prepare(
-            'SELECT 1 FROM perfils p WHERE p.CODI=? AND ' .
+            'SELECT 1 FROM perfils p ' .
+            'JOIN perfils_list pl ON pl.ID=p.ID_PERFIL ' .
+            'WHERE p.CODI=? AND ' .
             'p.CURS_ESCOLAR IN (?,?) LIMIT 1'
         );
         if (!$stmt) throw new RuntimeException('WEB_SUMMARY_PROFILE_PREPARE_FAILED');
@@ -179,7 +181,7 @@ final class PublicPrismaSummary
             'JOIN curs c ON c.CURS=i.CODI_CURS ' .
             'JOIN perfils_list pl ON FIND_IN_SET(CAST(pl.ID AS CHAR), ' .
             "REPLACE(COALESCE(i.ID_PERFILS_PENDENT,''), '|', ',')) > 0 " .
-            'WHERE i.CODI_CURS=? AND i.ESTAT=1 AND i.TIPUS_CURS=' . "'N'" .
+            "WHERE i.CODI_CURS=? AND i.ESTAT=1 AND i.TIPUS_CURS='N' " .
             " AND c.CURS_ESCOLAR=? AND c.PUBLIC=1 AND c.ESTAT NOT IN ('0','P') " .
             'AND NOT EXISTS (SELECT 1 FROM perfils p ' .
             'WHERE p.CODI=c.CURS AND p.HORES=c.HORES ' .
