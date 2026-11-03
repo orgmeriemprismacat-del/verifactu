@@ -101,6 +101,38 @@ $_GET = ['codi' => 'ABC', 'tipus' => '0', 'scope' => 'cdd'];
 summaryAssert(PublicPrismaSummary::request() === ['course','ABC','cdd'], 'CDD request');
 $_GET = ['codi' => '123', 'tipus' => '1', 'dispositiu' => 'ordinador'];
 summaryAssert(PublicPrismaSummary::request() === ['pack','123','catalog'], 'pack request');
+
+// The professional-profiles page can be active before the full catalog.
+putenv('WEB_PROFILES_READ_ONLY_ENABLED=1');
+putenv('WEB_CATALOG_READ_ONLY_ENABLED=0');
+$_GET = ['codi' => 'ABC', 'tipus' => '0', 'scope' => 'profile'];
+summaryAssert(PublicPrismaSummary::request() === ['course','ABC','profile'],
+    'profile preview uses the independent DEV profiles gate');
+$_GET = ['codi' => '123', 'tipus' => '1', 'scope' => 'profile'];
+try {
+    PublicPrismaSummary::request();
+    summaryAssert(false, 'pack cannot use profile scope');
+} catch (RuntimeException $e) {
+    summaryAssert($e->getCode() === 400, 'profile mode rejects packs');
+}
+putenv('WEB_PROFILES_READ_ONLY_ENABLED=0');
+$_GET = ['codi' => 'ABC', 'tipus' => '0', 'scope' => 'profile'];
+try {
+    PublicPrismaSummary::request();
+    summaryAssert(false, 'disabled profile page cannot open profile modal');
+} catch (RuntimeException $e) {
+    summaryAssert($e->getCode() === 503, 'profile preview retains DEV gate');
+}
+$_GET = ['codi' => 'ABC', 'tipus' => '0', 'scope' => 'catalog'];
+try {
+    PublicPrismaSummary::request();
+    summaryAssert(false, 'catalog remains independently disabled');
+} catch (RuntimeException $e) {
+    summaryAssert($e->getCode() === 503, 'catalog rollout is unchanged');
+}
+putenv('WEB_PROFILES_READ_ONLY_ENABLED=1');
+putenv('WEB_CATALOG_READ_ONLY_ENABLED=1');
+
 foreach ([
     ['codi' => 'ABC', 'tipus' => '1', 'scope' => 'cdd'],
     ['codi' => '../private', 'tipus' => '0'],

@@ -5,14 +5,14 @@
     function feedback(trigger, message) {
         var card = trigger.closest('.curs-perfil-container');
         if (!card) return;
-        var text = card.querySelector('.prisma-perfil-feedback');
+        var text = card.nextElementSibling;
+        if (text && !text.classList.contains('prisma-summary-feedback')) text = null;
         if (!text) {
             text = document.createElement('p');
-            text.className = 'prisma-perfil-feedback';
+            text.className = 'prisma-summary-feedback';
             text.setAttribute('role', 'status');
             text.setAttribute('aria-live', 'polite');
-            var content = card.querySelector('.curs-perfil') || card;
-            content.appendChild(text);
+            card.insertAdjacentElement('afterend', text);
         }
         text.textContent = message;
     }
@@ -24,10 +24,10 @@
             feedback(trigger, 'El tastet no està disponible. Pots consultar la fitxa del curs.');
             return;
         }
-        Promise.resolve(window.PrismaSummary.open(code, '0', 'catalog', trigger))
-            .then(function (ok) {
-                if (!ok) feedback(trigger, 'El tastet no està disponible. Pots consultar la fitxa del curs.');
-            }).catch(function () {
+        // The shared modal controller owns loading and failure messages.
+        // Never add a second failure when it already resolved false.
+        Promise.resolve(window.PrismaSummary.open(code, '0', 'profile', trigger))
+            .catch(function () {
                 feedback(trigger, 'El tastet no està disponible. Pots consultar la fitxa del curs.');
             });
     }

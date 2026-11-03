@@ -10,11 +10,18 @@ require_once __DIR__ . '/../PrismaWebLayout.php';
  */
 final class PublicPrismaSummary
 {
-    public static function assertAllowed(): void
+    public static function assertAllowed(string $scope = 'catalog'): void
     {
+        if (!in_array($scope, ['catalog', 'cdd', 'profile'], true)) {
+            throw new RuntimeException('WEB_SUMMARY_INVALID_SCOPE', 400);
+        }
+        // Profile previews are gated by the same DEV-only flag as their
+        // listing; they do not require activating the separate catalog.
+        $flag = $scope === 'profile'
+            ? 'WEB_PROFILES_READ_ONLY_ENABLED' : 'WEB_CATALOG_READ_ONLY_ENABLED';
         if (getenv('SIF_ENV') !== 'development'
             || strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) !== 'web-dev.prisma.cat'
-            || getenv('WEB_CATALOG_READ_ONLY_ENABLED') !== '1') {
+            || getenv($flag) !== '1') {
             throw new RuntimeException('WEB_SUMMARY_NOT_READY', 503);
         }
     }
@@ -24,16 +31,15 @@ final class PublicPrismaSummary
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
             throw new RuntimeException('METHOD_NOT_ALLOWED', 405);
         }
-        self::assertAllowed();
         $code = $_GET['codi'] ?? null;
         $type = $_GET['tipus'] ?? '0';
         $scope = $_GET['scope'] ?? 'catalog';
         if (!is_string($code) || !is_string($type) || !is_string($scope)
             || !in_array($type, ['0', '1'], true)
-            || !in_array($scope, ['catalog', 'cdd'], true)
+            || !in_array($scope, ['catalog', 'cdd', 'profile'], true)
             || preg_match('/^[a-zA-Z0-9_-]{1,32}$/D', $code) !== 1
             || ($type === '1' && preg_match('/^[1-9][0-9]{0,9}$/D', $code) !== 1)
-            || ($scope === 'cdd' && $type !== '0')) {
+            || (in_array($scope, ['cdd', 'profile'], true) && $type !== '0')) {
             throw new RuntimeException('WEB_SUMMARY_INVALID_REQUEST', 400);
         }
         $allowed = ['codi', 'tipus', 'scope', 'dispositiu'];
@@ -42,6 +48,7 @@ final class PublicPrismaSummary
                 throw new RuntimeException('WEB_SUMMARY_INVALID_REQUEST', 400);
             }
         }
+        self::assertAllowed($scope);
         return [$type === '1' ? 'pack' : 'course', $code, $scope];
     }
 
@@ -119,8 +126,8 @@ final class PublicPrismaSummary
     public static function load(string $kind, string $code, string $scope = 'catalog'): array
     {
         if (!in_array($kind, ['course', 'pack'], true)
-            || !in_array($scope, ['catalog', 'cdd'], true)
-            || ($kind === 'pack' && $scope === 'cdd')) {
+            || !in_array($scope, ['catalog', 'cdd', 'profile'], true)
+            || ($kind === 'pack' && $scope !== 'catalog')) {
             throw new InvalidArgumentException('WEB_SUMMARY_KIND_INVALID');
         }
         require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
@@ -143,13 +150,68 @@ final class PublicPrismaSummary
         return [$y . '/' . ($y + 1), ($y - 1) . '/' . $y];
     }
 
+    /**
+     * The original professional-profiles listing is not limited to a currently
+     * open edition. Validate the exact approved or explicitly pending source
+     * before looking up a read-only course summary.
+     */
+    private static function assertProfileEligibility(
+        ConnexioBBDDSTMT $db, string $code, string $current, string $previous
+    ): void {
+        $stmt = $db->prepare(
+            'SELECT 1 FROM perfils p ' .
+            'JOIN perfils_list pl ON pl.ID=p.ID_PERFIL ' .
+            'WHERE p.CODI=? AND ' .
+            'p.CURS_ESCOLAR IN (?,?) LIMIT 1'
+        );
+        if (!$stmt) throw new RuntimeException('WEB_SUMMARY_PROFILE_PREPARE_FAILED');
+        try {
+            $stmt->bind_param('sss', $code, $current, $previous);
+            $stmt->execute();
+            $stmt->store_result();
+            if ($stmt->num_rows > 0) return;
+        } finally {
+            $stmt->close();
+        }
+
+        // A pending profile must correspond to a real published current-year
+        // edition and a registered pending profile ID; never synthesize approval.
+        $stmt = $db->prepare(
+            'SELECT 1 FROM informacio i ' .
+            'JOIN curs c ON c.CURS=i.CODI_CURS ' .
+            'JOIN perfils_list pl ON FIND_IN_SET(CAST(pl.ID AS CHAR), ' .
+            "REPLACE(COALESCE(i.ID_PERFILS_PENDENT,''), '|', ',')) > 0 " .
+            "WHERE i.CODI_CURS=? AND i.ESTAT=1 AND i.TIPUS_CURS='N' " .
+            " AND c.CURS_ESCOLAR=? AND c.PUBLIC=1 AND c.ESTAT NOT IN ('0','P') " .
+            'AND NOT EXISTS (SELECT 1 FROM perfils p ' .
+            'WHERE p.CODI=c.CURS AND p.HORES=c.HORES ' .
+            'AND p.CURS_ESCOLAR=c.CURS_ESCOLAR AND p.CODI_GTAF=c.GTAF ' .
+            'AND p.ID_PERFIL=pl.ID) LIMIT 1'
+        );
+        if (!$stmt) throw new RuntimeException('WEB_SUMMARY_PROFILE_PENDING_PREPARE_FAILED');
+        try {
+            $stmt->bind_param('ss', $code, $current);
+            $stmt->execute();
+            $stmt->store_result();
+            if ($stmt->num_rows > 0) return;
+        } finally {
+            $stmt->close();
+        }
+        throw new RuntimeException('WEB_SUMMARY_NOT_FOUND', 404);
+    }
+
     /** Only publicly listed courses, never a record selected by code alone. */
     private static function readCourse(ConnexioBBDDSTMT $db, string $code, string $scope): array
     {
         [$current, $previous] = self::years();
-        $filter = "EXISTS (SELECT 1 FROM curs c WHERE c.CURS=i.CODI_CURS AND c.PUBLIC=1 " .
-            "AND c.ESTAT='1'" .
-            ($scope === 'cdd' ? " AND c.CDD<>0 AND c.CURS_ESCOLAR IN (?,?)" : "") . ")";
+        if ($scope === 'profile') {
+            self::assertProfileEligibility($db, $code, $current, $previous);
+        }
+        $filter = $scope === 'profile'
+            ? "i.TIPUS_CURS='N'"
+            : "EXISTS (SELECT 1 FROM curs c WHERE c.CURS=i.CODI_CURS AND c.PUBLIC=1 " .
+                "AND c.ESTAT='1'" .
+                ($scope === 'cdd' ? " AND c.CDD<>0 AND c.CURS_ESCOLAR IN (?,?)" : "") . ")";
         $stmt = $db->prepare(
             "SELECT i.ID, i.TITOL, COALESCE(i.SHORT_DESC,''), i.ID_VIDEO, a.URL," .
             " COALESCE(NULLIF(imgLarge.URL,''), imgProfile.URL, '')," .
@@ -189,13 +251,16 @@ final class PublicPrismaSummary
             if ($poster !== '') $model['image'] = $poster;
         }
         $metrics = "SELECT MIN(c.HORES), MAX(c.HORES), MIN(c.CDD), MAX(c.CDD) FROM curs c " .
-            "WHERE c.CURS=? AND c.PUBLIC=1 AND c.ESTAT='1'" .
-            ($scope === 'cdd' ? " AND c.CDD<>0 AND c.CURS_ESCOLAR IN (?,?)" : "");
+            "WHERE c.CURS=? AND c.PUBLIC=1 " .
+            ($scope === 'profile'
+                ? "AND c.ESTAT NOT IN ('0','P') AND c.CURS_ESCOLAR IN (?,?)"
+                : "AND c.ESTAT='1'" .
+                    ($scope === 'cdd' ? " AND c.CDD<>0 AND c.CURS_ESCOLAR IN (?,?)" : ""));
         $stmt = $db->prepare($metrics);
         if (!$stmt) throw new RuntimeException('WEB_SUMMARY_METRICS_UNAVAILABLE');
         $cddLookupId = null;
         try {
-            if ($scope === 'cdd') $stmt->bind_param('sss', $code, $current, $previous);
+            if ($scope === 'cdd' || $scope === 'profile') $stmt->bind_param('sss', $code, $current, $previous);
             else $stmt->bind_param('s', $code);
             $stmt->execute();
             $stmt->store_result();

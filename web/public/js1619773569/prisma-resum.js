@@ -25,12 +25,11 @@
         return 'veure_tastet_' + code;
     }
 
-    // A CDD course card is a clipped two-column flex row. Displaying an
-    // error *inside* it creates an invisible third column. Keep feedback after
-    // the card, so a failed request is never mistaken for a dead button.
+    // CDD and profile cards are clipped two-column flex rows. Feedback belongs
+    // AFTER the card so it cannot shift the centered image overlay button.
     function feedbackNode(trigger, create) {
         if (!(trigger instanceof Element)) return null;
-        var card = trigger.closest('.curs-cdd-container');
+        var card = trigger.closest('.curs-cdd-container,.curs-perfil-container');
         if (card) {
             var next = card.nextElementSibling;
             if (next && next.classList.contains('prisma-summary-feedback')) return next;
@@ -158,14 +157,16 @@
         if (!enabled()) return false;
         code = String(code || '');
         var idType = typeValue(type);
-        scope = scope === 'cdd' ? 'cdd' : 'catalog';
+        scope = scope === 'cdd' ? 'cdd' : (scope === 'profile' ? 'profile' : 'catalog');
         if (!validCode(code) || (idType === '1' && !/^[1-9][0-9]{0,9}$/.test(code))
-            || (scope === 'cdd' && idType !== '0')) {
+            || ((scope === 'cdd' || scope === 'profile') && idType !== '0')) {
             createFeedback(trigger, 'No es pot obrir el resum: codi de curs no vàlid.');
             return false;
         }
         var isCddCard = trigger instanceof Element &&
             !!trigger.closest('.curs-cdd-container');
+        var isProfileCard = trigger instanceof Element &&
+            !!trigger.closest('.curs-perfil-container');
         var token = ++requestVersion;
         // Old HTML used "veure_tastet_CODE", retained for legacy selectors.
         var modal = document.getElementById(entryId(code));
@@ -183,7 +184,7 @@
             show(modal, trigger);
             return true;
         }
-        if (isCddCard) createFeedback(trigger, 'Carregant el resum del curs…');
+        if (isCddCard || isProfileCard) createFeedback(trigger, 'Carregant el resum del curs…');
         var serverDiagnostic = '';
         try {
             var params = new URLSearchParams({codi: code, tipus: idType, scope: scope});

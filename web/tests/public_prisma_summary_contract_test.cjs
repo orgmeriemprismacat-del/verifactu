@@ -56,13 +56,25 @@ assert(!provider.includes('INSERT INTO') && !provider.includes('UPDATE ')
        && !provider.includes('DELETE FROM'), 'summary is read-only');
 assert(provider.includes("getenv('SIF_ENV') !== 'development'"),
        'DEV gate retained');
-assert(provider.includes("getenv('WEB_CATALOG_READ_ONLY_ENABLED') !== '1'"),
-       'existing catalog gate required');
+assert(provider.includes("'WEB_CATALOG_READ_ONLY_ENABLED'") &&
+       provider.includes("getenv($flag) !== '1'"),
+       'existing catalog gate remains enforced by scope');
 assert(sharedJS.includes('youtube-nocookie.com/embed/'), 'one controlled video');
 assert(sharedJS.includes("media.querySelectorAll('iframe')"), 'video stopped on modal close');
 assert(sharedJS.includes("$(modal).on('hide.bs.modal'"), 'Bootstrap 4 hide event');
 assert(sharedJS.includes('event.stopPropagation()'), 'no duplicate close delegation');
 assert(sharedJS.includes("scope === 'cdd'"), 'same modal supports CDD scope');
+assert(sharedJS.includes("scope === 'profile'"), 'shared modal supports profiles scope');
+assert(sharedJS.includes(".curs-cdd-container,.curs-perfil-container"),
+    'profile loading errors appear after the card, never inside the image');
+assert(provider.includes("assertProfileEligibility("), 'profile summary has a source-specific eligibility check');
+assert(provider.includes("'WEB_PROFILES_READ_ONLY_ENABLED'"),
+    'profile scope has independent DEV-only flag');
+assert(provider.includes("p.CURS_ESCOLAR IN (?,?) LIMIT 1"),
+    'profile summary only exposes same-year or previous-year approved courses');
+assert(provider.includes("c.ESTAT NOT IN ('0','P')"),
+    'published but closed profile editions can have a read-only preview');
+
 assert(provider.includes('ORDER BY i.ID DESC LIMIT 1'),
        'deterministic current course info when archived duplicates are active');
 const courseStart = provider.indexOf('private static function readCourse(');
