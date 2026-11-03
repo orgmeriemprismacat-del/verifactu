@@ -12,13 +12,12 @@ include PrismaWebLayout::path('Pack.php');
 include PrismaWebLayout::path('LlistatCursos.php');
 include PrismaWebLayout::path('inc/buscarPaginaStmt.php');
 include PrismaWebLayout::path('inc/missatgesError.php');
-session_start();
 
 try {
    $filtres = json_decode($_GET['filtres']);
    $midaPantalla = $_GET['midaPantalla'];
-   $pagina = $_GET['pagina'];
-   $paginaAnt = $_GET['paginaAnt'];
+   $pagina = max(1, (int) ($_GET['pagina'] ?? 1));
+   // La pàgina anterior no determina si el catàleg es pot carregar.
    $dispositiu = $_GET['dispositiu'];
    $packs = $_GET['packs'];
    $cdd = $_GET['cdd'];
@@ -34,9 +33,11 @@ try {
    if ($midaPantalla >= $midaMin4)  $elementsPerPagina=9;
    else if ($midaPantalla <= $midaMin4 && $midaPantalla >= $midaMin2 ) $elementsPerPagina=6;
    else $elementsPerPagina=6;
-   $inicPagina = ($pagina-1)*$elementsPerPagina;
    $elementsTotals = count($llistatCursos) + count($llistatCursosPacks);
-   $numPagines = ceil($elementsTotals/$elementsPerPagina);
+   $numPagines = (int) ceil($elementsTotals/$elementsPerPagina);
+   // Pàgina fora de rang: mostra la darrera pàgina real, mai índexs invàlids.
+   $pagina = min($pagina, max(1, $numPagines));
+   $inicPagina = ($pagina-1)*$elementsPerPagina;
 
    if ($midaPantalla<$midaMin4)
       $pagVis = 3;
@@ -81,13 +82,17 @@ try {
       $mostrant = "";
    }
 
-   if ( $pagina == 1 && $paginaAnt == 1 ) {
       $objLlistatCursos = new LlistatCursos($llistatCursos);
       $objLlistatCursosPacks = new LlistatCursos($llistatCursosPacks);
       if ( $random == "1" ) {
-         //s'ha triat l'opció mostra aleatoriament
-         $objLlistatCursos->ordenaAleatoriament($dispositiu);
-         $objLlistatCursosPacks->ordenaAleatoriament($dispositiu);
+         // Ordre pseudoaleatori estable durant la visita, independent de PHPSESSID.
+         // Els clients amb JS antic sense llavor també tenen un ordre estable.
+         $ordreSeed = $_GET['ordreSeed'] ?? null;
+         if (!is_string($ordreSeed) || preg_match('/^[a-z0-9]{8,40}$/D', $ordreSeed) !== 1) {
+            $ordreSeed = 'cataloglegacy';
+         }
+         $objLlistatCursos->ordenaAleatoriamentEstable($ordreSeed);
+         $objLlistatCursosPacks->ordenaAleatoriamentEstable($ordreSeed);
       }
       else if ($ordre=="ANY,MES ASC") {
          $objLlistatCursos->ordenaMesVisitats($dispositiu);
@@ -109,13 +114,7 @@ try {
        }
        $objLlistat = new LlistatCursos($llistaTotal);
 
-      $_SESSION['llistatCursos'] = serialize($objLlistat);
-   }
-   else {
-      $objLlistat = unserialize($_SESSION['llistatCursos']);
-      $_SESSION['llistatCursos'] = serialize($objLlistat);
-   }
-
+   $list = '';
 	$list .= "<div class='sticky-body'><div class='theiaStickySidebar w-100'><div class='row'>";
    $list .= $objLlistat->mostrarLlistatCursosFiltres($inicPagina,$elementsPerPagina, "h3");
    $list .= $mostrant;
