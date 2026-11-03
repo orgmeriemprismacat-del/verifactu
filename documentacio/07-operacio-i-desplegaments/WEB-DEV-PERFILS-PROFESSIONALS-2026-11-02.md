@@ -1,3 +1,19 @@
+## 03/11/2026 — Tastet de perfils professionals
+
+Una captura real de `/perfils-professionals` mostra que «Mostra'n un tastet» no obre el resum, i els missatges d'error es reparteixen entre l'àrea de text i la caràtula, desplaçant el botó.
+
+**Causa de codi comprovada:** el catàleg de perfils havia recuperat el contracte original (`perfils + informacio`, sense edició necessàriament oberta), però el controlador de resum `PublicPrismaSummary` només acceptava `curs.ESTAT='1'` i exigia `WEB_CATALOG_READ_ONLY_ENABLED`. Aquestes portes no coincideixen amb les del llistat de perfils. No hi ha accés HTTP directe al servidor per acreditar quin error exacte retornava.
+
+**Solució:** mode explícit `scope=profile` dins el mateix `PublicPrismaSummary`. Conserva `SIF_ENV=development`, host `web-dev.prisma.cat` i exigeix `WEB_PROFILES_READ_ONLY_ENABLED=1`, sense activar ni alterar el catàleg. Abans de mostrar dades confirma que el codi apareix com a acreditat a `perfils` de l'any actual/anterior o com a pendent explícit a `informacio.ID_PERFILS_PENDENT` d'una edició publicada i no anul·lada/pendent. Cap curs privat, cap promoció d'acreditacions d'un any antic, cap preu/facturació ni inscripció. La maquetació segueix a càrrec del modal compartit.
+
+`prisma-resum.js` ara col·loca el missatge d'error **fora** de `.curs-perfil-container`, evita una tercera columna dins de la caràtula i pot indicar HTTP + motiu predefinit procedent del header de DEV. `prisma-perfils.js` ja no duplica l'error del controlador compartit. La pàgina carrega les versions `prisma-resum.js?ver=4` i `prisma-perfils.js?ver=2` per invalidar la cache antiga. **No es modifica el CSS original.**
+
+**Fitxers PHP per desplegar:** `web/app/inc/PublicPrismaSummary.php`, `web/app/inc/PublicProfilesOriginalLayout.php`.
+**Fitxers JS per desplegar:** `web/public/js1619773569/prisma-resum.js`, `web/public/js1619773569/prisma-perfils.js`.
+**Prerequisit:** `web/public/ajax/mostrar_tastet.php` ja ha d'encaminar WEB-DEV a `PublicPrismaSummary::respondHtml()` (es conserva); `WEB_PROFILES_READ_ONLY_ENABLED=1` ja està habilitat si es veu la pàgina. No cal activar `WEB_CATALOG_READ_ONLY_ENABLED`.
+
+**Validacions:** `php -l` dels dos PHP; `php web/tests/public_prisma_summary_test.php`; `node web/tests/public_prisma_summary_contract_test.cjs`; `node web/tests/public_profiles_summary_feedback_test.cjs`; comprovació visual de botó/imatge i modal a 390/768/1440 px; GET a `/ajax/mostrar_tastet.php?codi=CODI_REAL&tipus=0&scope=profile`. Sense accés a MySQL/HTTP del hosting en aquesta sessió; no atribuir PASS a un desplegament només per la fusió GitHub.
+
 ## 03/11/2026 — Llistat buit després de recuperar el CMS
 
 Incidència comunicada: «El llistat de cursos per perfil encara no està verificat en aquest entorn de proves». El controlador anterior retornava `[]` tant si la consulta de `UNION ALL` no trobava res com si MySQL llançava `mysqli_sql_exception`. La consulta també exigia una edició `curs.ESTAT = '1'` vinculada per hores/GTAF, condició addicional que el llistat original `mostrar_tots_perfils.php` no tenia i que podia eliminar tots els perfils acreditats.

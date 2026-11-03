@@ -5,10 +5,11 @@
     function feedback(trigger, message) {
         var card = trigger.closest('.curs-perfil-container');
         if (!card) return;
-        var text = card.querySelector('.prisma-perfil-feedback');
+        var text = card.nextElementSibling;
+        if (text && !text.classList.contains('prisma-summary-feedback')) text = null;
         if (!text) {
             text = document.createElement('p');
-            text.className = 'prisma-perfil-feedback';
+            text.className = 'prisma-summary-feedback';
             text.setAttribute('role', 'status');
             text.setAttribute('aria-live', 'polite');
             card.insertAdjacentElement('afterend', text);

@@ -25,6 +25,11 @@ assert.ok(gate.includes('WEB_PROFILES_PENDING_QUERY_FAILED'), 'pending SQL failu
 assert.ok(!gate.includes('WEB_PROFILES_ACADEMIC_QUERY_FAILED'),
   'SQL errors must no longer masquerade as an empty course list');
 const js = read('web/public/js1619773569/prisma-perfils.js');
+assert.ok(page.includes('prisma-resum.js?ver=4') &&
+  page.includes('prisma-perfils.js?ver=2'), 'profile page busts old cached modal scripts');
+assert.ok(js.includes("PrismaSummary.open(code, '0', 'profile', trigger)"),
+  'profile card requests a validated profile summary, not catalog eligibility');
+assert.ok(!js.includes('.then(function (ok)'), 'only shared controller reports expected failures');
 const layout = read('web/app/inc/PublicProfilesOriginalLayout.php');
 assert.ok(layout.includes('ORDER BY p.ID_PERFIL DESC, c.NOM_CURS LIMIT 501'),
   'historical query uses grouped column, compatible with ONLY_FULL_GROUP_BY');

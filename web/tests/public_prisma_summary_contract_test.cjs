@@ -63,6 +63,16 @@ assert(sharedJS.includes("media.querySelectorAll('iframe')"), 'video stopped on 
 assert(sharedJS.includes("$(modal).on('hide.bs.modal'"), 'Bootstrap 4 hide event');
 assert(sharedJS.includes('event.stopPropagation()'), 'no duplicate close delegation');
 assert(sharedJS.includes("scope === 'cdd'"), 'same modal supports CDD scope');
+assert(sharedJS.includes("scope === 'profile'"), 'shared modal supports profiles scope');
+assert(sharedJS.includes(".curs-cdd-container,.curs-perfil-container"),
+    'profile loading errors appear after the card, never inside the image');
+assert(provider.includes("assertProfileEligibility("), 'profile summary has a source-specific eligibility check');
+assert(provider.includes("'WEB_PROFILES_READ_ONLY_ENABLED'"),
+    'profile scope has independent DEV-only flag');
+assert(provider.includes("p.CURS_ESCOLAR IN (?,?) LIMIT 1"),
+    'profile summary only exposes same-year or previous-year approved courses');
+assert(provider.includes("c.ESTAT NOT IN ('0','P')"),
+    'published but closed profile editions can have a read-only preview');
 assert(provider.includes('ORDER BY i.ID DESC LIMIT 1'),
        'deterministic current course info when archived duplicates are active');
 assert(sharedJS.includes('clearFeedback(trigger)'),
