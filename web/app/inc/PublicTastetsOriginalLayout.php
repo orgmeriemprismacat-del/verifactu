@@ -1,6 +1,5 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__ . '/PublicPrismaSummary.php';
 
 /**
  * Presentació de tastets fidel a original/web/Tastets.php i Tastet.php.
@@ -190,10 +189,77 @@ final class PublicTastetsOriginalLayout
             '</div></div></div></main><footer class="prisma-footer"></footer></body></html>';
     }
 
-    /** Same HTML allowlist as the shared course/pack summary; no second parser. */
+    /**
+     * Tastets uses this read-only sanitizer without a hard dependency on the
+     * course/pack summary module. WEB-DEV deploys individual PHP files by FTP.
+     * Unknown HTML and external links are never trusted as editorial markup.
+     */
     private static function safeEditorial(string $value): string
     {
-        return PublicPrismaSummary::safeDescription($value);
+        if (strlen($value) > 100000) return '';
+
+        if (!class_exists(DOMDocument::class)) {
+            $value = (string) preg_replace(
+                '~<(script|style|iframe|form|object|template)\\b[^>]*>.*?</\\1\\s*>~is',
+                '',
+                $value
+            );
+            return '<p>' . nl2br(self::esc(strip_tags($value))) . '</p>';
+        }
+
+        $dom = new DOMDocument('1.0', 'UTF-8');
+        $prior = libxml_use_internal_errors(true);
+        try {
+            $ok = $dom->loadHTML(
+                '<?xml encoding="UTF-8"?><div id="tastet-editorial-root">' . $value . '</div>',
+                LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING
+            );
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($prior);
+        }
+        if (!$ok) return '';
+        $root = $dom->getElementById('tastet-editorial-root');
+        if (!$root) return '';
+        self::cleanEditorialNode($root);
+        $html = '';
+        foreach ($root->childNodes as $child) $html .= $dom->saveHTML($child);
+        return $html;
+    }
+
+    private static function cleanEditorialNode(DOMNode $parent): void
+    {
+        $allowed = ['p', 'div', 'span', 'strong', 'em', 'b', 'i', 'small',
+            'br', 'ul', 'ol', 'li', 'h2', 'h3', 'h4', 'h5', 'a', 'blockquote'];
+        foreach (iterator_to_array($parent->childNodes) as $child) {
+            if ($child instanceof DOMComment) {
+                $parent->removeChild($child);
+                continue;
+            }
+            if (!$child instanceof DOMElement) continue;
+            $tag = strtolower($child->tagName);
+            if (!in_array($tag, $allowed, true)) {
+                $parent->removeChild($child);
+                continue;
+            }
+            $href = $tag === 'a' ? (string) $child->getAttribute('href') : '';
+            if ($tag === 'a' && $href !== '') {
+                $href = (string) preg_replace(
+                    '~^https?://(?:(?:www|web-dev|web-pre)\\.)?prisma\\.cat(?=/)~i',
+                    '', $href, 1
+                );
+            }
+            foreach (iterator_to_array($child->attributes) as $attribute) {
+                $child->removeAttribute($attribute->name);
+            }
+            $href = trim($href);
+            if ($tag === 'a' && strlen($href) <= 350 &&
+                preg_match('~^/(?!/)[a-zA-Z0-9/_#?&=.,+-]*$~D', $href) === 1 &&
+                !str_contains($href, '..')) {
+                $child->setAttribute('href', $href);
+            }
+            self::cleanEditorialNode($child);
+        }
     }
 
     private static function esc(string $value): string
