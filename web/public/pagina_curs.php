@@ -89,7 +89,7 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 <link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/header_mbl.min.css?ver=5.2" media="screen and (max-width:768px)">
 <link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/footer.min.css?ver=6.1">
 <link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/curs.min.css?ver=9.3">
-<link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/info.min.css?ver=8.6">
+<link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/info.min.css?ver=8.7">
 <link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/font-awesome-prisma.min.css?ver=1.2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -102,8 +102,9 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
    <div id="contingut_curs" class="prisma-container" role="main"></div>
    <footer class="prisma-footer"></footer>
    <script>var divAlerta;</script>
-   <script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/mostrarCurs.min.js?ver=9.0"></script>
-   <script defer src="<?= PrismaPayUrls::webBase() ?>/js1619773569/mostrarCursPostLoad.min.js?ver=uc115-paused-20261025-web-flow-20261030"></script>
+   <script defer src="<?= PrismaPayUrls::webBase() ?>/js1619773569/prisma-course-lazy-video.js?ver=1"></script>
+      <script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/mostrarCurs.min.js?ver=9.1"></script>
+   <script defer src="<?= PrismaPayUrls::webBase() ?>/js1619773569/mostrarCursPostLoad.min.js?ver=web-course-lazy-20261103"></script>
    <script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/obrirTancar.min.js?ver=1.0"></script>
    <script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/lazysizes.min.js?ver=1.0"></script>
    <script async src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js"></script>
