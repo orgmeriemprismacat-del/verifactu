@@ -88,7 +88,8 @@ final class PublicTastetsReadOnlyPage
         try {
             $sql = 'SELECT r.TITOL, a.URL, r.SHORT_DESC, r.PRESENTACIO, r.CURS_ORIG, ' .
                 'small.URL, small.ALT, small.VERSIO, largeimg.URL, largeimg.ALT, largeimg.VERSIO, ' .
-                'i.TITOL, ca.URL, ci.URL, ci.ALT, ci.VERSIO ' .
+                'i.TITOL, ca.URL, ci.URL, ci.ALT, ci.VERSIO, COALESCE(i.SHORT_DESC, \'\'), ' .
+                '(SELECT MAX(c.HORES) FROM curs c WHERE c.CURS = r.CURS_ORIG AND c.PUBLIC = 1) ' .
                 'FROM reptes r INNER JOIN amigable a ON a.ID = r.ID_URL ' .
                 'LEFT JOIN imatges small ON small.ID = r.ID_IMG_SMALL ' .
                 'LEFT JOIN imatges largeimg ON largeimg.ID = r.ID_IMG_LARGE ' .
@@ -111,7 +112,8 @@ final class PublicTastetsReadOnlyPage
                 $title, $url, $short, $intro, $courseCode,
                 $smallUrl, $smallAlt, $smallVersion,
                 $largeUrl, $largeAlt, $largeVersion,
-                $courseTitle, $courseUrl, $courseImageUrl, $courseImageAlt, $courseImageVersion
+                $courseTitle, $courseUrl, $courseImageUrl, $courseImageAlt, $courseImageVersion,
+                $courseShortDescription, $courseHours
             );
             $rows = [];
             while ($stmt->fetch()) {
@@ -122,6 +124,7 @@ final class PublicTastetsReadOnlyPage
                     (string) $largeUrl, (string) $largeAlt, (string) $largeVersion,
                     (string) $courseTitle, (string) $courseUrl,
                     (string) $courseImageUrl, (string) $courseImageAlt, (string) $courseImageVersion,
+                    (string) $courseShortDescription, (string) $courseHours,
                 ];
             }
             $stmt->close();
@@ -261,7 +264,7 @@ final class PublicTastetsReadOnlyPage
 
     private static function validatedRow(array $row): array
     {
-        if (!in_array(count($row), [2, 17], true)
+        if (!in_array(count($row), [2, 17, 19], true)
             || !is_string($row[0]) || !is_string($row[1])
             || trim($row[0]) === '' || strlen($row[0]) > 400
             || preg_match('~^/tastets/[a-z0-9][a-z0-9-]{1,99}$~D', $row[1]) !== 1) {
@@ -272,8 +275,9 @@ final class PublicTastetsReadOnlyPage
             'short' => [], 'intro' => [], 'levels' => [],
             'small_image' => null, 'large_image' => null,
             'course_title' => '', 'course_url' => '',
+            'course_image' => null, 'course_description' => '', 'course_hours' => '',
         ];
-        if (count($row) === 17) {
+        if (count($row) >= 17) {
             foreach ([2 => 'short', 3 => 'intro', 16 => 'levels'] as $index => $key) {
                 if (!is_array($row[$index]) || count($row[$index]) > 12) {
                     throw new RuntimeException('WEB_TASTETS_INVALID_TEXT');
@@ -289,6 +293,14 @@ final class PublicTastetsReadOnlyPage
             $out['large_image'] = [(string) $row[8], (string) $row[9], (string) $row[10]];
             $out['course_title'] = (string) $row[11];
             $out['course_url'] = (string) $row[12];
+            $out['course_image'] = [(string) $row[13], (string) $row[14], (string) $row[15]];
+            if (count($row) === 19) {
+                if (!is_string($row[17]) || !is_string($row[18]) || strlen($row[17]) > 100000) {
+                    throw new RuntimeException('WEB_TASTETS_INVALID_COURSE_DATA');
+                }
+                $out['course_description'] = $row[17];
+                $out['course_hours'] = $row[18];
+            }
         }
         return $out;
     }
