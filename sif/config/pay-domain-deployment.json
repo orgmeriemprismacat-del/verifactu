@@ -1903,6 +1903,7 @@
     "inc/PublicReadOnlyRouteUri.php",
     "inc/PublicSummerCatalogPage.php",
     "inc/PublicTastetsOriginalLayout.php",
+    "inc/PublicTastetSignupMeta.php",
     "inc/PublicTastetsReadOnlyPage.php",
     "inc/PublicTutorDetailPage.php",
     "inc/PublicWorkshopsListPage.php",
