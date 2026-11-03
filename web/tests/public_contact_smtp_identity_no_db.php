@@ -161,4 +161,24 @@ try {
         && PHPMailer::$outbox === [], 'no partial SMTP when QA recipient missing');
 }
 
+
+putenv('WEB_DEV_SMTP_TEST_RECIPIENT=not-an-email');
+try {
+    PublicContactSubmission::dispatch($data);
+    checkIdentity(false, 'invalid QA recipient must fail closed');
+} catch (RuntimeException $e) {
+    checkIdentity($e->getMessage() === 'WEB_CONTACT_MAIL_CONFIGURATION_INVALID'
+        && PHPMailer::$outbox === [], 'invalid QA recipient denied before SMTP');
+}
+
+putenv('WEB_DEV_SMTP_TEST_RECIPIENT=qa@example.test');
+putenv('WEB_SMTP_PASSWORD');
+try {
+    PublicContactSubmission::dispatch($data);
+    checkIdentity(false, 'missing SMTP password must fail closed');
+} catch (RuntimeException $e) {
+    checkIdentity($e->getMessage() === 'WEB_CONTACT_MAIL_CONFIGURATION_INVALID'
+        && PHPMailer::$outbox === [], 'missing SMTP credentials denied before SMTP');
+}
+
 echo "Contact SMTP per-message identities: PASS (offline, no network)\n";
