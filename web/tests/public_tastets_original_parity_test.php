@@ -86,6 +86,6 @@ assertTastet(!str_contains($bad, 'evil.example'), 'external image rejected');
 assertTastet(!str_contains($bad, 'javascript:'), 'script URL rejected');
 
 rejected(static fn()=>PublicTastetsReadOnlyPage::renderDetail(
-    array_merge(array_slice($richRow, 0, 17), ['X', '<script>alert(1)</script>'])
+    array_merge(array_slice($richRow, 0, 17), [[], '30'])
 ));
 echo "Original tastets layout and read-only navigation PASS (pure render, no DB)\n";
