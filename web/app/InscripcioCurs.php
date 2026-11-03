@@ -549,13 +549,30 @@ class InscripcioCurs {
       $uc020bPending = getenv('SIF_ENV') === 'development'
           && getenv('WEB_DB_NAME') === 'web_dev'
           && getenv('WEB_UC020B_PENDING_ENROLLMENT_DEV_ENABLED') === '1';
-      if ($uc020bPending) {
+      $uc020bEvidenceEnabled = $uc020bPending
+          && getenv('WEB_UC020B_SIF_STAGE_DEV_ENABLED') === '1'
+          && getenv('WEB_UC020B_EVIDENCE_UPLOAD_DEV_ENABLED') === '1';
+      if ($uc020bPending && $uc020bEvidenceEnabled) {
           $checkCarnetFile = "<div id='cnt_input_carnet' data-uc020b-pending='1'
+              data-uc020b-evidence-upload='1'
+              class='form-group field-wrap position-relative d-none'>
+              <label id='text_carnet' for='carnet'>Document per acreditar el descompte</label>
+              <input class='form-control-file' type='file' name='carnet' id='carnet'
+                  accept='.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png'>
+              <span id='carnet_erroni'></span>
+              <p class='mt-2'>Adjunta el document acreditatiu (PDF, JPG o PNG, màxim 2 MB).
+              Només es desarà a la custòdia privada de PrisMa després de confirmar
+              la matrícula pendent. Secretaria en revisarà la validesa i, fins llavors,
+              no es generarà cap cobrament.</p>
+          </div>";
+      } elseif ($uc020bPending) {
+          $checkCarnetFile = "<div id='cnt_input_carnet' data-uc020b-pending='1'
+              data-uc020b-evidence-upload='0'
               class='form-group field-wrap position-relative d-none'>
               <p class='mt-2'>La sol·licitud quedarà pendent de revisió.
-              Encara no es poden enviar justificants des d'aquest formulari.
-              Contacta amb Secretaria per rebre instruccions sobre el canal segur de presentació.
-              No es generarà cap cobrament mentre la verificació sigui pendent.</p>
+              Encara no es poden enviar documents per acreditar el descompte
+              des d'aquest formulari. Contacta amb Secretaria per rebre
+              instruccions sobre el canal segur de presentació.</p>
               <span id='carnet_erroni'></span>
           </div>";
       } else {
