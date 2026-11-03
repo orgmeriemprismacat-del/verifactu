@@ -34,7 +34,7 @@ assert.match(page1, /requestPagina1\.fail\([\s\S]*mostrarErrorCarregaGrup\(\)/,
 assert.match(initial, /array_keys\(\$_GET\) !== \['dispositiu'\]/);
 assert.match(initial, /Uc118GroupFormTransport::issueToken\(\)/);
 assert.match(formTransport, /\$_SESSION\['group_enrollment_csrf'\]/);
-assert.match(page, /mostrarDescompteGrup\.min\.js\?ver=uc118-step2-diagnostics-20261103/);
+assert.match(page, /mostrarDescompteGrup\.min\.js\?ver=uc118-step2-typed-20261103/);
 assert.match(page, /S'està carregant la pàgina de descomptes per a grups/);
 
 const route = block('function mostrarErrorCarregaGrup() {', '//Mostra els cursos de X hores');
