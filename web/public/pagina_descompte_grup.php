@@ -97,7 +97,7 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
       $('head').append(footerCSS);
    </script>
    <link rel='stylesheet' href='/css1619773569/descompte-grup.min.css?ver=5.1' />
-   <script async src="/js1619773569/mostrarDescompteGrup.min.js?ver=uc118-direct-bootstrap-20261102"></script>
+   <script async src="/js1619773569/mostrarDescompteGrup.min.js?ver=uc118-step2-diagnostics-20261103"></script>
    <script async src="/js1619773569/obrirTancar.min.js?ver=1.0"></script>
    <script async src="/js1619773569/lazysizes.min.js?ver=1.0"></script>
    <script async src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js"></script>
