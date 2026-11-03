@@ -50,8 +50,18 @@ final class PublicCddCmsLayout
                     './/*[contains(concat(" ", normalize-space(@class), " "), " container ")][.//h1]',
                     $root
                 )->item(0);
-                if ($intro instanceof DOMElement) {
+                $courseBefore = self::uniqueSlot($xpath, $root, 'cdd');
+                if ($intro instanceof DOMElement
+                    && $courseBefore instanceof DOMElement
+                    && $xpath->query('.//*[@id="cdd"]', $intro)->length === 1) {
+                    // When the CMS nests #cdd in the intro's container,
+                    // place the date immediately before the catalog, not
+                    // after the whole catalog or the FAQ.
+                    $courseBefore->parentNode->insertBefore($dateSlot, $courseBefore);
+                } elseif ($intro instanceof DOMElement) {
                     $intro->appendChild($dateSlot);
+                } elseif ($courseBefore instanceof DOMElement) {
+                    $courseBefore->parentNode->insertBefore($dateSlot, $courseBefore);
                 } else {
                     $root->appendChild($dateSlot);
                 }
