@@ -92,6 +92,8 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 <link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/info.min.css?ver=8.6">
 <link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/pack.min.css?ver=7.1">
 <link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/font-awesome-prisma.min.css?ver=1.2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" href="https://fonts.googleapis.com/css?family=Roboto:100,100i,300,400,400i,500,500i,700,700i|Nunito+Sans&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:100,100i,300,400,400i,500,500i,700,700i|Nunito+Sans&display=swap"></noscript>
 </head>
