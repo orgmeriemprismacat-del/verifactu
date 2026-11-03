@@ -3,7 +3,7 @@
 ### 03/11/2026 — prova de completesa del paquet privat abans del dry-run
 
 Comprovació addicional implementada al mateix preparador/repositori, sense
-crear un runner alternatiu: [`verify_nonfiscal_batch_bundle.py`](../../../scripts/migration/4bd-2026-10-29/verify_nonfiscal_batch_bundle.py).
+crear un runner alternatiu: [`verify_nonfiscal_batch_bundle.py`](../../scripts/migration/4bd-2026-10-29/verify_nonfiscal_batch_bundle.py).
 Després de `prepare_four_db_migration.py --mode prepare` i abans de
 `nonfiscal_batch_runner.py --mode dry-run`, verificar **el paquet sencer**
 de dades no fiscals, no només un chunk seleccionat:
@@ -21,7 +21,7 @@ REVIEW i inconsistència dels conflictes existents. Només retorna
 recomptes i codis tècnics; **sempre** `application_allowed=false`.
 Codi 0 = integritat offline, **no** GO a MySQL.
 
-[Contracte i proves](../../../documentacio/05-bases-de-dades/MIGRACIO-VERIFICACIO-COMPLETESA-LOTS-NOFISCALS-2026-11-03.md).
+[Contracte i proves](MIGRACIO-VERIFICACIO-COMPLETESA-LOTS-NOFISCALS-2026-11-03.md).
 S'han executat 10 casos sintètics locals PASS amb helpers simulats
 del runner; execució de la suite sobre tot el repo i CI pendent de
 confirmació independent. L'aplicació a MySQL 8 descartable i
