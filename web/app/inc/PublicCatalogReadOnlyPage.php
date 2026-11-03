@@ -53,8 +53,8 @@ final class PublicCatalogReadOnlyPage
             self::fail(503, 'WEB_CATALOG_NOT_READY');
         }
         try {
-            [$courses, $faq, $cms] = self::fetchReadOnly($kind);
-            $html = self::buildPage($kind, $courses, $faq, $cms);
+            [$courses, $faq, $cms, $modified] = self::fetchReadOnly($kind);
+            $html = self::buildPage($kind, $courses, $faq, $cms, $modified);
         } catch (Throwable $error) {
             error_log('WEB_CATALOG_READ_FAILED: ' . get_class($error));
             self::fail(503, 'WEB_CATALOG_UNAVAILABLE');
@@ -163,9 +163,10 @@ final class PublicCatalogReadOnlyPage
             // The original CDD page's introductory content is stored in
             // pagina/contingut. Restore that source instead of inventing prose.
             $cms = '';
+            $modified = '';
             if ($kind === 'cdd') {
                 $cmsStmt = $db->prepare(
-                    'SELECT co.CONTINGUT FROM amigable a ' .
+                    'SELECT co.CONTINGUT, p.MODIFICAT FROM amigable a ' .
                     'INNER JOIN pagina p ON p.ID_URL = a.ID AND p.ESTAT = 1 ' .
                     'INNER JOIN contingut co ON co.ID = p.ID_CONTINGUT ' .
                     'WHERE a.URL = ? LIMIT 2'
@@ -179,14 +180,15 @@ final class PublicCatalogReadOnlyPage
                     throw new RuntimeException('WEB_CATALOG_CMS_AMBIGUOUS');
                 }
                 if ($cmsStmt->num_rows === 1) {
-                    $cmsStmt->bind_result($cmsRaw);
+                    $cmsStmt->bind_result($cmsRaw, $modifiedRaw);
                     if (!$cmsStmt->fetch()) {
                         throw new RuntimeException('WEB_CATALOG_CMS_READ_FAILED');
                     }
                     $cms = (string) $cmsRaw;
+                    $modified = (string) $modifiedRaw;
                 }
             }
-            return [$courses, $faq, $cms];
+            return [$courses, $faq, $cms, $modified];
         } finally {
             if ($stmt !== null) $stmt->close();
             if ($faqStmt !== null) $faqStmt->close();
@@ -383,7 +385,7 @@ final class PublicCatalogReadOnlyPage
         return $html . '</ul></section>';
     }
 
-    public static function buildPage(string $kind, array $courses, array $faq, string $cms = ''): string
+    public static function buildPage(string $kind, array $courses, array $faq, string $cms = '', string $modified = ''): string
     {
         if (!isset(self::TITLES[$kind]) || count($faq) > 50) {
             throw new RuntimeException('WEB_CATALOG_KIND_OR_FAQ_INVALID');
@@ -431,7 +433,7 @@ final class PublicCatalogReadOnlyPage
             $faqHtml .= $kind === 'cdd' ? '</div></section>' : '</section>';
         }
         if ($kind === 'cdd') {
-            return self::buildCddPage($courses, $faqHtml, $cms);
+            return self::buildCddPage($courses, $faqHtml, $cms, $modified);
         }
         $heading = self::esc(self::TITLES[$kind]);
         return '<!doctype html><html lang="ca"><head><meta charset="utf-8">' .
@@ -450,19 +452,19 @@ final class PublicCatalogReadOnlyPage
 
 
     /** Render only CDD content; the shared shell from main owns all page chrome. */
-    private static function buildCddPage(array $courses, string $faqHtml, string $cmsRaw): string
+    private static function buildCddPage(array $courses, string $faqHtml, string $cmsRaw, string $modified): string
     {
         require_once PrismaWebLayout::path('inc/PublicCddCmsLayout.php');
         $heading = self::TITLES['cdd'];
         $main = PublicCddCmsLayout::render(
-            $cmsRaw, $heading, self::renderCddCourses($courses), $faqHtml
+            $cmsRaw, $heading, self::renderCddCourses($courses), $faqHtml, $modified
         );
         return '<!doctype html><html lang="ca"><head><meta charset="utf-8">' .
             '<meta name="viewport" content="width=device-width, initial-scale=1">' .
             '<meta name="robots" content="noindex,nofollow,noarchive">' .
             '<title>' . self::esc($heading) . ' · PrisMa</title>' .
             '<link rel="stylesheet" href="/css1619773569/pagina.min.css?ver=7.0">' .
-            '<link rel="stylesheet" href="/css1619773569/cdd.min.css?ver=7.2-web-dev-6">' .
+            '<link rel="stylesheet" href="/css1619773569/cdd.min.css?ver=7.2-web-dev-7">' .
             '<link rel="stylesheet" href="/css1619773569/prisma-resum.css?ver=1">' .
             '<script defer src="/js1619773569/prisma-resum.js?ver=2"></script>' .
             '</head><body class="index">' .
