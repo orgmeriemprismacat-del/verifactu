@@ -16,7 +16,7 @@ const home = read('public/js1619773569/mostrarHome.min.js');
 const index = read('public/index.php');
 
 new vm.Script(home, { filename: 'mostrarHome.min.js' });
-assert.match(index, /mostrarHome\.min\.js\?ver=20\.6\b/,
+assert.match(index, /mostrarHome\.min\.js\?ver=20\.7\b/,
     'new bundle must invalidate the browser cache');
 
 for (const host of ['web-dev.prisma.cat', 'web-pre.prisma.cat', 'www.prisma.cat']) {
@@ -62,6 +62,16 @@ for (const host of ['web-dev.prisma.cat', 'web-pre.prisma.cat', 'www.prisma.cat'
         assert.equal(request.method, 'GET');
         assert.ok(request.data.filtres, 'filters must be passed to the original endpoint');
     }
+    const first = requests.find(request => String(request.url).endsWith('/ajax/mostrar_bloc_cursos.php'));
+    assert.match(first.data.ordreSeed, /^[a-z0-9]{8,40}$/, 'view-specific seed must be valid');
+    context.pagina = 2;
+    context.paginaAnt = 1;
+    context.mostrarBlocCursos();
+    const pageTwo = requests.filter(request =>
+        String(request.url).endsWith('/ajax/mostrar_bloc_cursos.php')).at(-1);
+    assert.equal(pageTwo.data.pagina, 2, 'page two must be requested');
+    assert.equal(pageTwo.data.ordreSeed, first.data.ordreSeed,
+        'page navigation must preserve stable random ordering without a PHP session');
 }
 
 console.log('WEB home courses: correct same-environment GET URLs and cache busting PASS');
