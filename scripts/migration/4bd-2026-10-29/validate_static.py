@@ -24,6 +24,8 @@ python_files=[
  ROOT/"test_private_delta_generators.py",
  ROOT/"nonfiscal_batch_runner.py",
  ROOT/"test_nonfiscal_batch_runner.py",
+ ROOT/"verify_nonfiscal_batch_bundle.py",
+ ROOT/"test_verify_nonfiscal_batch_bundle.py",
  ROOT/"reconcile_nonfiscal_source_lineage.py",
  ROOT/"test_reconcile_nonfiscal_source_lineage.py",
  ROOT/"verify_uc011_handoff_schema.py",
