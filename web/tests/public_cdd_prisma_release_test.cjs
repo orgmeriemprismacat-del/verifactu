@@ -9,6 +9,7 @@ const read=p=>fs.readFileSync(sourcePath(path.join(root,p)),'utf8');
 const page=read('app/inc/PublicCatalogReadOnlyPage.php');
 const cms=read('app/inc/PublicCddCmsLayout.php');
 const css=read('public/css1619773569/cdd.min.css');
+const originalCss=fs.readFileSync(path.join(root,'../original/web/css1619773569/cdd.min.css'),'utf8').trim();
 const shared=read('public/js1619773569/public-prisma-shell.js');
 const summary=read('public/js1619773569/prisma-resum.js');
 const legacyCDD=read('public/js1619773569/cdd-tastet.js');
@@ -48,15 +49,32 @@ assert(htmlEndpoint.includes('PublicPrismaSummary::respondHtml()'),'legacy gener
 assert(jsonAdapter.includes('PublicPrismaSummary::respondLegacyJson()'),'CDD JSON adapter delegates data ownership');
 assert(!jsonAdapter.includes('SELECT'),'no CDD-specific SQL remaining');
 assert(legacyCDD.includes('prisma-resum.js'),'cached clients use shared summary');
-assert(css.includes('cdd-year-group'),'year background retained');
+assert(css.includes('cdd-year-group'),'year wrappers retained');
 assert(css.includes('.cdd-tastet-trigger'),'preview trigger retained');
 assert(cms.includes('hasContainerAncestor'), 'do not nest Bootstrap containers');
 assert(cms.includes('cdd-catalog-container'), 'restore original AJAX container if CMS slot is full width');
 assert(page.includes('enrichCddCardDetails($db, $courses)'), 'CDD gets its own historical card metadata');
 assert(page.includes('cdd-card-levels'), 'educational levels visible on course cards');
 assert(page.includes('cdd-card-profiles'), 'professional profiles visible on course cards');
-assert(page.includes('/css1619773569/cdd.min.css?ver=7.2-web-dev-6'), 'CSS cache invalidation');
+assert(page.includes('/css1619773569/cdd.min.css?ver=7.2-web-dev-7'), 'CSS cache invalidation');
 assert(css.includes('.cdd-year-group .curs-cdd-container'), 'scoped two-column cards');
 assert(css.includes('.cdd-year-group .cdd-card-media'), 'responsive image column');
+
+assert(css.startsWith(originalCss), 'original CDD styles are preserved as the immutable baseline');
+assert(css.includes('#contingut_perfils #cdd::before'), 'original full-width background band');
+assert(css.includes('width:100vw'), 'background extends to viewport rather than year boxes');
+assert(css.includes('isolation:isolate'), 'background is scoped under the catalog content');
+assert(css.includes('.cdd-year-group+.cdd-year-group'), 'single band contains separated academic years');
+assert(css.includes('min-height:120px'), 'restore original compact desktop course card');
+assert(css.includes('flex:0 0 66.666667%'), 'original 8-column information layout');
+assert(css.includes('flex:0 0 33.333333%'), 'original 4-column image layout');
+assert(css.includes('.consulta-edicions{'), 'inline original editions link');
+assert(css.includes('margin:0;') && css.includes('flex:0 0 auto'),
+    'the editions link is not forced onto another row');
+assert(css.includes('object-fit:cover'), 'image is proportionally cropped');
+assert(page.includes('p.MODIFICAT'), 'last-modified date from original pagina table');
+assert(cms.includes('modificationLabel'), 'last-modified date displayed without AJAX');
+assert(cms.includes('cdd-last-update'), 'original right-aligned date has a layout hook');
+
 
 console.log('CDD page + shared modal contracts PASS (no MySQL or browser E2E)');
