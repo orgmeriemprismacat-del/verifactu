@@ -98,9 +98,22 @@ assert.match(source, /WEB_CONTACT_READ_ONLY_ENABLED/);
 assert.match(sender, /WEB_CONTACT_FORM_ENABLED/);
 assert.match(sender, /WEB_DEV_SMTP_MODE/);
 assert.match(sender, /MOCK_NOT_SENT/);
-assert.match(sender, /MailSMTPComvive/);
-assert.match(sender, /foreach \(self::mailMessages\(\$data, \$ticket\) as \$kind => \$message\)/,
-    'every contact email gets its own SMTP envelope');
+assert.match(sender, /PrismaWebLayout::path\('Mail\\.php'\)/,
+    'contact dispatch loads legacy Mail.php');
+assert.match(sender, /new Mail\(\)/,
+    'contact messages use original Mail class');
+assert.match(sender, /->addHeaders\(/,
+    'each message retains its own legacy headers');
+assert.match(sender, /->addMissatgeTiquet\(/,
+    'legacy ticket wrapper and signature preserved');
+assert.match(sender, /->sendMessage\(\$delivery\)/,
+    'native Mail.php sends or uses offline stub in tests');
+assert.doesNotMatch(sender, /MailSMTPComvive|PHPMailer|WEB_SMTP_USERNAME|WEB_SMTP_PASSWORD|autentificacioInscripcio/,
+    'contact has no PHPMailer, SMTP credentials or params dependency');
+assert.match(sender, /\['mock', 'redirect'\]/,
+    'only mock or explicit QA redirect supported with native sendmail');
+assert.doesNotMatch(sender, /\['mock', 'sink', 'redirect'\]/,
+    'legacy PHP mail must not masquerade as a local SMTP sink');
 assert.match(sender, /'fromEmail' => 'no-reply@prisma\.cat'/,
     'visitor confirmation retains original no-reply From');
 assert.match(sender, /'fromEmail' => 'secretaria@prisma\.cat'/,
@@ -111,6 +124,9 @@ assert.doesNotMatch(sender, /getenv\('WEB_SMTP_FROM_EMAIL'\)|getenv\('WEB_SMTP_F
     'contact identity must not use a site-wide From/To setting');
 assert.match(sender, /getenv\('WEB_DEV_SMTP_TEST_RECIPIENT'\)/,
     'redirect still requires a QA recipient');
+const originalMail = read('web/app/Mail.php');
+assert.match(originalMail, /return mb_send_mail\(\$to, \$subject, \$missatge, \$headers\)/,
+    'native Mail.php preserves original PHP mail transport and returns result');
 assert.doesNotMatch(source, /L’enviament del formulari està pendent/);
 assert.doesNotMatch(source, /pots contactar amb nosaltres per telèfon o deixar-nos/);
 assert.doesNotMatch(source, /class="prisma-site-header"/);
