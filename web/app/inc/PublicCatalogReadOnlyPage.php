@@ -463,8 +463,13 @@ final class PublicCatalogReadOnlyPage
             '<meta name="viewport" content="width=device-width, initial-scale=1">' .
             '<meta name="robots" content="noindex,nofollow,noarchive">' .
             '<title>' . self::esc($heading) . ' · PrisMa</title>' .
+            // Match the original: load the foundational Bootstrap + PrisMa
+            // variables/structure BEFORE the page and CDD styles. The shared
+            // shell deduplicates this exact asset instead of appending it
+            // after cdd.min.css, which reversed the original cascade.
+            '<link rel="stylesheet" href="/css1619773569/estructura.min.css?ver=6.3">' .
             '<link rel="stylesheet" href="/css1619773569/pagina.min.css?ver=7.0">' .
-            '<link rel="stylesheet" href="/css1619773569/cdd.min.css?ver=7.2-web-dev-8">' .
+            '<link rel="stylesheet" href="/css1619773569/cdd.min.css?ver=7.2-web-dev-9">' .
             '<link rel="stylesheet" href="/css1619773569/prisma-resum.css?ver=1">' .
             '<script defer src="/js1619773569/prisma-resum.js?ver=3"></script>' .
             '</head><body class="index">' .
