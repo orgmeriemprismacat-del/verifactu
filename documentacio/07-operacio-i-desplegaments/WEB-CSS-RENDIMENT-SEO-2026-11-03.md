@@ -55,6 +55,18 @@ Fins a tenir execució d'aquesta llista en checkout i proves WEB-DEV, la validac
 
 Provar viewport mòbil 360/390 px, tablet 768 px, desktop 992 i 1280 px, incloent orientació horitzontal i Safari/iOS quan sigui possible. S'ha eliminat el sniffing de User-Agent per a l'elecció de CSS de header: la media query es basa en el viewport, i pot canviar el comportament d'algunes tauletes en landscape. Aquesta és una regressió visual que cal validar, no una garantia de compatibilitat.
 
+## Comprovació HTTP automatitzada després de l'FTP
+
+Executar des d'un ordinador que tingui accés a WEB-DEV, **sense SSH ni cap paquet npm**:
+
+```bash
+node web/tools/check-css-http.mjs https://web-dev.prisma.cat
+```
+
+El script comprova HTTP 200 i tipus MIME del CSS principal, absència d'imports CSS al bundle, una única referència al bundle per pàgina, absència de CSS injectat tard i versions antigues. És una prova de fum HTTP, **no una captura visual ni una mesura de Lighthouse**. Si alguna ruta requereix permisos o redirigeix, s'ha de revisar explícitament el motiu i no marcar-la com a validada.
+
+[Registre de validació estàtica i bloquejos reals](../05-proves-i-evidencies/WEB-CSS-VALIDACIO-2026-11-03.md).
+
 ## Network i SEO
 
 Comparar amb el baseline l'anàlisi Lighthouse (mòbil/escriptori) i Chrome DevTools Network:
