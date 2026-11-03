@@ -1,5 +1,14 @@
 # WEB-DEV · Portada de la fitxa de curs al mòbil — 02/11/2026
 
+> **RECTIFICAT EL 03/11/2026.** Aquest document conserva el diagnòstic
+> i el canvi de la PR #1475 com a històric, però **la prioritat portada >
+> vídeo era incorrecta**. La responsable ha confirmat el comportament
+> original: a la fitxa mòbil, **vídeo a dalt si existeix, imatge del curs
+> només si no hi ha vídeo**. La caràtula visible correspon al vídeo.
+> L'estat vigent i la nova verificació consten a
+> [WEB-DEV-VIDEO-PORTADA-MOBIL-2026-11-03.md](WEB-DEV-VIDEO-PORTADA-MOBIL-2026-11-03.md).
+> No utilitzar els passos d'acceptació d'aquesta versió per al codi actual.
+
 ## Incidència i causa
 
 URL de referència:

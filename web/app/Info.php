@@ -738,10 +738,10 @@ class Info extends Curs {
    * @return Mostra la imatge allargada d'un curs tal i com es mostra a la pestanya d'Informació d'un curs
    */
    public function mostrarImgLargeInfo() {
-      // A course cover takes priority over its optional video on mobile too.
-      // Keep the video fallback only for legacy courses without a cover.
-      if ($this->__isMobile() && $this->img_large === null && $this->obtenirVideo() !== null) {
-         return $this->obtenirVideo()->mostrarVideo();
+      // Original PrisMa order: on mobile, video first when present;
+      // only use the course image if there is no presentation video.
+      if ($this->__isMobile() && $this->obtenirVideo() !== null) {
+         return $this->obtenirVideo()->mostrarVideoInfo($this->img_large, true);
       }
 
       $banderola = '';
@@ -988,15 +988,11 @@ class Info extends Curs {
       $article = $this->obtenirArticle();
 
       $contingutOrd = $contingutMov = "<h2>Presentació</h2>".$presentacio;
-      if ($video != null) {
-         if (!$this->__isMobile()) {
-            $contingutOrd .= $video->mostrarVideoInfo();
-            $contingutMov .= $video->mostrarVideoInfo();
-         } elseif ($this->img_large !== null) {
-            // The presentation video remains available in the mobile accordion.
-            // When the cover is missing, the player is already shown at the top.
-            $contingutMov .= $video->mostrarVideo();
-         }
+      if ($video != null && !$this->__isMobile()) {
+         // On mobile the only player (and poster) already appears above the title.
+         // Do not render a second hidden iframe or a duplicate #video-presentacio.
+         $contingutOrd .= $video->mostrarVideoInfo();
+         $contingutMov .= $video->mostrarVideoInfo();
       }
 
       if ($autoria != null)

@@ -106,7 +106,7 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 	   var divAlerta;
    </script>
    <link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/curs.min.css?ver=8.1' />
-   <link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/info.min.css?ver=8.5' />
+   <link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/info.min.css?ver=8.6' />
 
    <script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/mostrarCurs.min.js?ver=9.0"></script>
    <script defer src="<?= PrismaPayUrls::webBase() ?>/js1619773569/mostrarCursPostLoad.min.js?ver=uc115-paused-20261025-web-flow-20261030"></script>
