@@ -909,7 +909,9 @@ class DescompteGrup {
 
 
 		$pagina = "<h2>Dades de contacte</h2>
-		<p>Emplena el formulari amb les dades de la persona de contacte.</p>".$formulari;
+        <p>Emplena el formulari amb les dades de la persona de contacte.
+        El pagador i el destinatari fiscal de la factura es confirmaran
+        independentment abans de tramitar el pagament.</p>".$formulari;
 
 		return $pagina;
 	}
@@ -1373,6 +1375,26 @@ class DescompteGrup {
 		$this->groupQuotedSnapshotHash = $this->groupQuoteFingerprint();
 		// Escapem únicament la representació HTML: la sessió i el hash es mantenen originals.
 		require_once PrismaWebLayout::path('inc/Uc118GroupSummaryHtml.php');
+        require_once PrismaWebLayout::path('inc/Uc118GroupContactDocument.php');
+        $contactInfo = $this->dadesContacte[0] ?? null;
+        if (!is_array($contactInfo) || count($contactInfo) !== 11) {
+            throw new DomainException('UC118_CONTACT_DOCUMENT_REQUIRED');
+        }
+        $contactDocument = Uc118GroupContactDocument::fromRequest(
+            $tipusInsc, $contactInfo[3], $contactInfo[9], $contactInfo[10]
+        );
+        if ($contactDocument['number'] !== $contactInfo[3]
+            || $contactDocument['type'] !== $contactInfo[9]
+            || $contactDocument['country'] !== $contactInfo[10]) {
+            throw new DomainException('UC118_CONTACT_DOCUMENT_CHANGED');
+        }
+        $contactLabels = ['DNI'=>'DNI / NIF', 'NIE'=>'NIE', 'PASSAPORT'=>'Passaport',
+            'DOC_ID_ESTRANGER'=>"Document d'identitat estranger",
+            'ALTRE_ACREDITATIU'=>'Altre document acreditatiu', 'CIF'=>'CIF'];
+        $contactDocumentLabel = Uc118GroupSummaryHtml::escape(
+            ($contactLabels[$contactDocument['type']] ?? '') .
+            ' · País emissor: ' . $contactDocument['country']
+        );
 		$contacteVisuals = array_map([Uc118GroupSummaryHtml::class, 'escape'], $this->dadesContacte[0]);
 		$nomCursVisual = Uc118GroupSummaryHtml::escape($this->obtenirNomCurs()->obtenirText());
 
@@ -1460,7 +1482,7 @@ class DescompteGrup {
 			$dadesInici = $dadesNomCognoms.$dadesDniTel;
 
 
-		$dadesContacte = "<h3>Dades de contacte</h3>
+		$dadesContacte = "<h3>Dades de contacte</h3><p>Document de contacte: <strong>".$contactDocumentLabel."</strong>. Aquest document no determina automàticament qui paga ni a nom de qui s’emet la factura.</p>"
 		<div class='d-flex flex-column align-items-center justify-content-center'>
 			".$dadesInici."
 			<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>
