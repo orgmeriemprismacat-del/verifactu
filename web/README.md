@@ -1,3 +1,11 @@
+## WEB-DEV · Auditoria de rendiment CSS i SEO (03/11/2026)
+
+La separació de Bootstrap i estils propis **no exigeix** descarregar cada font CSS per separat: el navegador pot rebre un bundle de core cacheable, i cada pàgina només els seus CSS específics. L'auditoria de les plantilles ha detectat el wrapper d'`@import`, injectat tardà de capçalera/peu mitjançant JS, precarrega de CSS 404 en pàgines normals i versions de caché divergents (`?ver=6.4`, `6.3`, `5.5`, sense versió). `.htaccess` declara un mes de caché i DEFLATE per CSS, però el hosting no ha estat verificat.
+
+Hi ha dues candidates **no activades**: `public/css1619773569/prisma-core-legacy.bundle.css` (core actual sense imports) i `public/css1619773569/prisma-core-bootstrap45-preview.bundle.css` (vendor oficial+overrides). Es regeneren amb `node web/tools/build-prisma-css.mjs --write` al checkout local/Codex; el servidor FTP només necessita fitxers estàtics. La integritat estàtica dels paquets s'ha contrastat, **sense mesures HTTP/Lighthouse ni proves visuals**.
+
+[Auditoria, estimacions i priorització](../documentacio/05-proves-i-evidencies/WEB-CSS-CARREGA-SEO-2026-11-03.md).
+
 ## WEB-DEV · Bootstrap 4.5.0 oficial separat dels estils de PrisMa — candidata de QA (03/11/2026)
 
 La branca de la PR #1489 incorpora `public/css1619773569/vendor/bootstrap-4.5.0.min.css` (upstream intacte + llicència), `prisma-bootstrap-4.5-overrides.css` (diferències pròpies), `prisma-estructura.css` (7.075 caràcters originals) i la candidata `estructura-bootstrap45-preview.css`. `estructura.min.css` es manté com a carregador **estable** del fork històric més el CSS propi: és una separació segura, però encara NO una migració de runtime al vendor oficial. L'equivalència d'aquest segon camí exigeix QA visual i funcional abans de substituir l'entrada estable.
