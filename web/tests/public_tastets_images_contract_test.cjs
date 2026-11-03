@@ -1,0 +1,59 @@
+#!/usr/bin/env node
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const root = path.resolve(__dirname, '..');
+const source = fs.readFileSync(path.join(root, 'public/js1619773569/tastets-images.js'), 'utf8');
+const css = fs.readFileSync(path.join(root, 'public/css1619773569/tastets-compat.css'), 'utf8');
+assert.ok(css.includes('.tastets-page .tastet-card-hit-area'), 'whole-card clickable area');
+assert.ok(css.includes('.tastets-page .tastet-enrol-link::before'), 'hover bounded to enrollment CTA');
+assert.ok(css.includes('.tastets-page .tastet-related-course .curs-bescanvia'),
+  'original related course layout');
+
+let placeholder = null;
+const warnings = [];
+const listeners = {};
+class FakeImage {
+  constructor() {
+    this.attributes = {
+      src: '/img_cursos/missing.jpg',
+      'data-tastet-fallbacks': 'https://evil.test/a.jpg|/img/recovered.jpg|/img/tastets.png'
+    };
+    this.src = this.attributes.src;
+    this.currentSrc = this.src;
+    this.alt = 'Tastet d’exemple';
+    this.complete = true;
+    this.naturalWidth = 0;
+    this.dataset = {};
+  }
+  matches(selector) { return selector === 'img[data-tastet-fallbacks]'; }
+  getAttribute(name) { return this.attributes[name] || ''; }
+  setAttribute(name, value) { this.attributes[name] = value; if (name === 'src') this.src = value; }
+  closest(tag) {
+    return tag === 'picture' ? { replaceWith(node) { placeholder = node; } } : null;
+  }
+}
+const image = new FakeImage();
+const document = {
+  readyState: 'complete',
+  querySelectorAll(sel) { return sel === 'img[data-tastet-fallbacks]' ? [image] : []; },
+  addEventListener(name, fn) { listeners[name] = fn; },
+  createElement(tag) {
+    assert.equal(tag, 'span');
+    return {attributes: {}, setAttribute(name,value) { this.attributes[name] = value; }};
+  }
+};
+vm.runInNewContext(source, {document, window: {console: {warn: (...x) => warnings.push(x)}},
+  HTMLImageElement: FakeImage, Number, parseInt});
+assert.equal(image.src, '/img/recovered.jpg', 'first safe local fallback');
+listeners.error({target:image});
+assert.equal(image.src, '/img/tastets.png', 'last local fallback');
+listeners.error({target:image});
+assert.equal(placeholder.attributes.role, 'img', 'accessible missing-image placeholder');
+assert.equal(placeholder.attributes['aria-label'], 'Tastet d’exemple');
+assert.equal(placeholder.textContent, 'Imatge no disponible');
+assert.equal(warnings.length, 3, 'missing resources identifiable in browser');
+assert.ok(!source.includes('fetch(') && !source.includes('XMLHttpRequest'), 'no network writing');
+console.log('Tastets image fallback and layout contracts PASS (Node VM)');
