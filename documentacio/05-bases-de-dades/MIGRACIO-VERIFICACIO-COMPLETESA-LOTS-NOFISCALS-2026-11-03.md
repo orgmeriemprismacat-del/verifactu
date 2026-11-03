@@ -57,13 +57,13 @@ No es conserven errors de fila ni literals en logs públics.
 
 ## Proves i límits
 
-`test_verify_nonfiscal_batch_bundle.py`: 10 casos sintètics amb
+`test_verify_nonfiscal_batch_bundle.py`: 11 casos sintètics amb
 origen mínim, incloent omissions centrals/finals, hash manipulat,
-PK repetida malgrat recalcular hash, canvi de schema a SIF,
+PK repetida malgrat recalcular hash, fitxer JSONL no llistat, canvi de schema a SIF,
 downgrade de REVIEW, conflictes desalineats, JSON amb clau
 duplicada i manifest SHA extern.
 
-**Resultat local d'aquest tall:** 10/10 tests PASS amb una versió
+**Resultat local d'aquest tall:** 11/11 tests PASS amb una versió
 compatible/simulada de les funcions bàsiques del runner; s'han
 versionat els tests que importen el runner real del repositori.
 Aquesta prova local no substitueix reexecutar la suite sobre
