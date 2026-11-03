@@ -98,7 +98,7 @@ assert.match(source, /WEB_CONTACT_READ_ONLY_ENABLED/);
 assert.match(sender, /WEB_CONTACT_FORM_ENABLED/);
 assert.match(sender, /WEB_DEV_SMTP_MODE/);
 assert.match(sender, /MOCK_NOT_SENT/);
-assert.match(sender, /PrismaWebLayout::path\('Mail\\.php'\)/,
+assert.match(sender, /PrismaWebLayout::path\('Mail\.php'\)/,
     'contact dispatch loads legacy Mail.php');
 assert.match(sender, /new Mail\(\)/,
     'contact messages use original Mail class');
