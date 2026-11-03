@@ -31,7 +31,9 @@ foreach (['Càpsules d’aprenentatge', 'GRATUÏT', 'cnt-tastets', 'cnt-tastet',
     'seccio1', 'seccio2', 'info-banner', 'Més informació',
     '/css1619773569/tastets.min.css', '/css1619773569/blocTastet.min.css',
     '/img_cursos/tastet-educacio.jpg?ver=3', '/img/tastets.jpg?ver=12',
-    'Infantil | Primària', '/cursos/educacio-digital'] as $expected) {
+    'Infantil | Primària', '/cursos/educacio-digital',
+    'tastet-card-hit-area', 'data-tastet-fallbacks',
+    '/js1619773569/tastets-images.js', '/css1619773569/tastets-compat.css'] as $expected) {
     assertTastet(str_contains($html, $expected), "original missing: {$expected}");
 }
 assertTastet(!str_contains($html, '<script>'), 'HTML from textos may not execute');
@@ -57,12 +59,25 @@ assertTastet(substr_count($html, '<header>') === 1, 'single shared shell header 
 assertTastet(substr_count($html, '<footer') === 1, 'single footer slot');
 $detail = PublicTastetsReadOnlyPage::renderDetail($row);
 foreach (['Presentació', 'GRATUÏT!', 'Veure tots els tastets',
-    'Inscripció gratuïta al tastet', 'disabled', 'Curs original del tastet',
+    'Inscripció gratuïta al tastet', 'href="/inscripcions/tastets/tastet-educacio-digital"',
+    'Entorn de proves:', 'Curs original del tastet',
     '/css1619773569/tastet.min.css'] as $expected) {
     assertTastet(str_contains($detail, $expected), "detail missing: {$expected}");
 }
 assertTastet(!str_contains($detail, 'https://www.prisma.cat'), 'detail stays on WEB host');
 assertTastet(!str_contains($detail, '<form'), 'no active enrollment form');
+assertTastet(!str_contains($detail, '<button type="submit"'), 'tastets must not enable POST');
+$richRow = $row;
+$richRow[] = '<p>Curs original <strong>amb resum</strong></p>';
+$richRow[] = '30';
+$rich = PublicTastetsReadOnlyPage::renderDetail($richRow);
+foreach (['curs-bescanvia d-flex', 'curs-bescanvia-titol', 'curs-bescanvia-overlay',
+    'prisma-related-bescanvia-image', '30 h', 'Informació del curs',
+    'amb resum', '/img_cursos/tastet-educacio.jpg'] as $expected) {
+    assertTastet(str_contains($rich, $expected), "rich original course: {$expected}");
+}
+assertTastet(!str_contains($rich, 'disabled aria-disabled'), 'original CTA must not be inert');
+assertTastet(!str_contains($rich, 'onclick='), 'no inline onclick on cards or buttons');
 $unsafe = $row;
 $unsafe[5] = 'https://evil.example/hack.jpg';
 $unsafe[8] = 'javascript:alert(1)';
@@ -70,4 +85,7 @@ $bad = PublicTastetsReadOnlyPage::renderList([$unsafe]);
 assertTastet(!str_contains($bad, 'evil.example'), 'external image rejected');
 assertTastet(!str_contains($bad, 'javascript:'), 'script URL rejected');
 
-echo "Original tastets layout and read-only safety PASS (pure render, no DB)\n";
+rejected(static fn()=>PublicTastetsReadOnlyPage::renderDetail(
+    array_merge(array_slice($richRow, 0, 17), [[], '30'])
+));
+echo "Original tastets layout and read-only navigation PASS (pure render, no DB)\n";
