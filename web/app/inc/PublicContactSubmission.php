@@ -135,12 +135,13 @@ final class PublicContactSubmission
         $safeEmail = self::esc($data['email']);
         $safePhone = self::esc($data['telf']);
         $safeMessage = nl2br(self::esc($data['message']), false);
-        $confirmation = '<p>La teva consulta:</p><p>' . $safeMessage . '</p>';
+        $confirmation = $safeMessage;
         $internal = '<p><strong>Nom:</strong> ' . $safeName . '</p>'
             . '<p><strong>Adreça electrònica:</strong> ' . $safeEmail . '</p>'
             . '<p><strong>Telèfon:</strong> ' . $safePhone . '</p>'
             . '<p><strong>Missatge:</strong></p><p>' . $safeMessage . '</p>';
-        $confirmationPre = '<p>Nou tiquet (' . $ticket . ') enviat correctament.</p>';
+        $confirmationPre = '<p>Nou tiquet (' . $ticket . ') enviat correctament.</p>'
+            . '<p>La teva consulta:</p>';
         $confirmationPost = '<p>En 24-48 hores laborables ens posarem en contacte '
             . 'amb tu a través d’aquest correu electrònic.</p>'
             . '<p>Gràcies per contactar amb PrisMa.</p>';
