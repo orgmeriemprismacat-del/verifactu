@@ -193,22 +193,28 @@ final class PublicPrismaSummary
             ($scope === 'cdd' ? " AND c.CDD<>0 AND c.CURS_ESCOLAR IN (?,?)" : "");
         $stmt = $db->prepare($metrics);
         if (!$stmt) throw new RuntimeException('WEB_SUMMARY_METRICS_UNAVAILABLE');
+        $cddLookupId = null;
         try {
             if ($scope === 'cdd') $stmt->bind_param('sss', $code, $current, $previous);
             else $stmt->bind_param('s', $code);
             $stmt->execute();
+            $stmt->store_result();
             $stmt->bind_result($hoursMin, $hoursMax, $cddMin, $cddMax);
             if ($stmt->fetch()) {
                 $model['hours'] = self::duration($hoursMin, $hoursMax);
                 if ($cddMin !== null && (string) $cddMin === (string) $cddMax
                     && (int) $cddMin > 0) {
-                    $model['cdd'] = self::optionalName($db,
-                        'SELECT NOM_CURT FROM acredit_cdd WHERE ID_CDD=? LIMIT 2',
-                        (string) $cddMin);
+                    $cddLookupId = (string) $cddMin;
                 }
             }
         } finally {
+            // Never run an optional query against an unconsumed mysqli result.
             $stmt->close();
+        }
+        if ($cddLookupId !== null) {
+            $model['cdd'] = self::optionalName($db,
+                'SELECT NOM_CURT FROM acredit_cdd WHERE ID_CDD=? LIMIT 2',
+                $cddLookupId);
         }
         $model['levels'] = self::readLevels($db, (int) $infoId);
         $model['profiles'] = self::readProfiles($db, $code, $current, $previous);

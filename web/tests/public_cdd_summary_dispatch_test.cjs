@@ -11,7 +11,7 @@ const js = read('public/js1619773569/prisma-resum.js');
 const catalog = read('app/inc/PublicCatalogReadOnlyPage.php');
 const summary = read('app/inc/PublicPrismaSummary.php');
 new Function(js);
-assert(catalog.includes('prisma-resum.js?ver=3'), 'CDD script version invalidated');
+assert(catalog.includes('prisma-resum.js?ver=4'), 'CDD script version invalidated');
 assert(catalog.includes('aria-haspopup="dialog"'), 'enhanced trigger announces dialog');
 assert(catalog.includes('cdd-tastet-trigger') && catalog.includes('$href'),
     'safe course link retained without JavaScript');
@@ -58,9 +58,25 @@ const window = {
     location: {hostname: 'web-dev.prisma.cat'},
     matchMedia() { return {matches: true}; }
 };
-const fetch = async url => { requests.push(url); return {ok: false, status: 503}; };
+let responseMode = 'http';
+const fetch = async url => {
+    requests.push(url);
+    if (responseMode === 'network') throw new TypeError('Failed to fetch');
+    if (responseMode === 'html') return {
+        ok: true, status: 200, text: async () => '<p>Unexpected HTML response</p>'
+    };
+    return {
+        ok: false, status: 503,
+        headers: {get(name) {
+            return name === 'X-Prisma-Summary-Diagnostic'
+                ? 'WEB_SUMMARY_METRICS_UNAVAILABLE' : null;
+        }}
+    };
+};
 new Function('window', 'document', 'Element', 'fetch', 'DOMParser', js)(
-    window, document, MockElement, fetch, class {}
+    window, document, MockElement, fetch, class {
+        parseFromString() { return {querySelector() { return null; }}; }
+    }
 );
 assert.equal(typeof listeners.click, 'function', 'delegated click listener installed');
 function click(target) {
@@ -84,6 +100,8 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
     assert.equal(statuses.length, 1, 'CDD error is outside clipped flex card');
     assert.equal(card.nextElementSibling, statuses[0]);
     assert.match(card.nextElementSibling.textContent, /HTTP 503/);
+    assert.match(card.nextElementSibling.textContent,
+        /WEB_SUMMARY_METRICS_UNAVAILABLE/, 'safe PHP diagnostic is surfaced');
     assert(!card.nextElementSibling.textContent.includes('SQL'));
 
     click(photo);
@@ -96,8 +114,18 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
     assert.equal(requests.length, 3);
     assert.equal(requests[2], requests[0], 'CDD and generic pages share request');
 
+    // HTTP 200 is not enough: invalid server markup needs a different,
+    // visible diagnostic instead of the previous unhelpful generic failure.
+    responseMode = 'html';
+    await window.PrismaSummary.open('ACRE', '0', 'catalog', button);
+    assert.match(card.nextElementSibling.textContent, /HTML inesperat/);
+
+    responseMode = 'network';
+    await window.PrismaSummary.open('ACRE', '0', 'catalog', button);
+    assert.match(card.nextElementSibling.textContent, /error de connexió/);
+
     window.location.hostname = 'www.prisma.cat';
     assert.equal(await window.PrismaSummary.open('ACRE', '0', 'catalog'), false);
-    assert.equal(requests.length, 3, 'never dispatch on production host');
-    console.log('CDD preview, HTTP diagnostic, accessible link and PROD gate PASS (mocked DOM)');
+    assert.equal(requests.length, 5, 'never dispatch on production host');
+    console.log('CDD preview HTTP/HTML/network diagnostics and PROD gate PASS (mocked DOM)');
 })().catch(e => { console.error(e); process.exitCode = 1; });
