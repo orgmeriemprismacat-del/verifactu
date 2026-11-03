@@ -184,6 +184,7 @@
             return true;
         }
         if (isCddCard) createFeedback(trigger, 'Carregant el resum del curs…');
+        var serverDiagnostic = '';
         try {
             var params = new URLSearchParams({codi: code, tipus: idType, scope: scope});
             var response = await fetch('/ajax/mostrar_tastet.php?' + params.toString(), {
@@ -192,7 +193,17 @@
                 redirect: 'error',
                 headers: {'Accept': 'text/html'}
             });
-            if (!response.ok) throw new Error('SUMMARY_HTTP_' + response.status);
+            if (!response.ok) {
+                // The PHP endpoint exposes only typed, non-sensitive error
+                // codes in WEB-DEV. Never render response text or SQL details.
+                var responseDiagnostic = response.headers &&
+                    typeof response.headers.get === 'function'
+                    ? response.headers.get('X-Prisma-Summary-Diagnostic') : '';
+                if (/^WEB_SUMMARY_[A-Z0-9_]{2,90}$/.test(responseDiagnostic || '')) {
+                    serverDiagnostic = responseDiagnostic;
+                }
+                throw new Error('SUMMARY_HTTP_' + response.status);
+            }
             var html = await response.text();
             if (token !== requestVersion) return false;
             var parsed = new DOMParser().parseFromString(html, 'text/html');
@@ -212,10 +223,23 @@
             return true;
         } catch (error) {
             if (token === requestVersion) {
-                // Only disclose the HTTP status in DEV; never echo raw PHP
-                // response bodies or internal exception messages into HTML.
-                var match = /^SUMMARY_HTTP_([0-9]{3})$/.exec(String(error && error.message || ''));
-                var detail = match ? ' (HTTP ' + match[1] + ')' : '';
+                // Every failure now has an actionable category, not just the
+                // HTTP errors. Do not expose arbitrary exceptions or PHP body.
+                var reason = String(error && error.message || '');
+                var match = /^SUMMARY_HTTP_([0-9]{3})$/.exec(reason);
+                var detail = '';
+                if (match) {
+                    detail = ' (HTTP ' + match[1] +
+                        (serverDiagnostic ? ', ' + serverDiagnostic : '') + ')';
+                } else if (reason === 'SUMMARY_MARKUP_INVALID') {
+                    detail = ' (el servidor ha retornat un HTML inesperat)';
+                } else if (reason === 'SUMMARY_ID_COLLISION') {
+                    detail = ' (conflicte amb un altre modal)';
+                } else if (error instanceof TypeError) {
+                    detail = ' (error de connexió o de JavaScript)';
+                } else {
+                    detail = ' (error de visualització)';
+                }
                 createFeedback(trigger, 'No s’ha pogut carregar el resum' + detail +
                     '. Pots obrir la fitxa del curs.');
             }
