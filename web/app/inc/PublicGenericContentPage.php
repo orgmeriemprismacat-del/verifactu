@@ -186,7 +186,7 @@ final class PublicGenericContentPage
     private static function cleanNode(DOMNode $node): void
     {
         $allowed = ['p', 'div', 'span', 'section', 'details', 'summary', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li',
-            'a', 'strong', 'em', 'b', 'i', 'br', 'hr', 'blockquote', 'small', 'sup', 'sub',
+            'a', 'button', 'strong', 'em', 'b', 'i', 'br', 'hr', 'blockquote', 'small', 'sup', 'sub',
             'img', 'picture', 'source', 'figure', 'figcaption', 'table', 'thead', 'tbody', 'tr', 'td', 'th'];
         $children = [];
         foreach ($node->childNodes as $child) $children[] = $child;
@@ -197,7 +197,10 @@ final class PublicGenericContentPage
             }
             if (!$child instanceof DOMElement) continue;
             $tag = strtolower($child->tagName);
-            if (!in_array($tag, $allowed, true)) {
+            // Buttons in CMS are only rendered when they target an actual
+            // first-party accordion panel; never restore general CMS actions.
+            if (!in_array($tag, $allowed, true)
+                || ($tag === 'button' && self::cmsCollapseTargetId($child) === null)) {
                 $node->removeChild($child);
                 continue;
             }
@@ -219,6 +222,12 @@ final class PublicGenericContentPage
                 $source = explode(' ', trim($first), 2)[0];
             }
 
+            // Bootstrap 4 collapse is loaded by PublicPrismaShell, but the
+            // legacy accordion's data attributes must survive sanitization.
+            // Resolve only real panels inside this isolated CMS document.
+            $collapseId = self::cmsCollapseTargetId($child);
+            $isCollapsePanel = preg_match('~(?:^|\\s)collapse(?:\\s|$)~',
+                $child->getAttribute('class')) === 1;
             $attrs = [];
             foreach ($child->attributes as $attribute) $attrs[] = $attribute->name;
             foreach ($attrs as $attribute) {
@@ -229,6 +238,37 @@ final class PublicGenericContentPage
                     $keep = (bool) preg_match('~^/(?!/)[a-zA-Z0-9_./%?=&#+-]*$~D', $value)
                         && !str_contains($value, '..') && !str_contains($value, '%');
                 }
+                // Do not admit arbitrary Bootstrap widgets or selectors.
+                // Only a trigger bound to a CMS .collapse panel may retain
+                // the exact fragment, toggle and its accessible state.
+                if ($attribute === 'href' && $tag === 'a' && $collapseId !== null
+                    && $value === '#' . $collapseId) $keep = true;
+                if ($attribute === 'data-toggle') {
+                    $keep = $collapseId !== null && $value === 'collapse';
+                }
+                if ($attribute === 'data-target') {
+                    $keep = $collapseId !== null && $value === '#' . $collapseId;
+                }
+                if ($attribute === 'data-parent') {
+                    $keep = ($isCollapsePanel || $collapseId !== null)
+                        && self::cmsAccordionParentExists($child, $value);
+                }
+                if ($attribute === 'aria-expanded') {
+                    $keep = $collapseId !== null && in_array($value, ['true', 'false'], true);
+                }
+                if ($attribute === 'aria-controls') {
+                    $keep = $collapseId !== null && $value === $collapseId;
+                }
+                if ($attribute === 'aria-labelledby' && $isCollapsePanel
+                    && preg_match('/^[A-Za-z][A-Za-z0-9_-]{0,119}$/D', $value) === 1) {
+                    $keep = $child->ownerDocument?->getElementById($value) instanceof DOMElement;
+                }
+                if ($attribute === 'role') {
+                    $keep = ($collapseId !== null && in_array($value, ['button', 'tab'], true))
+                        || ($isCollapsePanel && in_array($value, ['region', 'tabpanel'], true));
+                }
+                if ($attribute === 'tabindex') $keep = $collapseId !== null && $value === '0';
+                if ($attribute === 'type' && $tag === 'button') $keep = $value === 'button';
                 if ($attribute === 'alt' && $tag === 'img') $keep = true;
                 if (($attribute === 'width' || $attribute === 'height') && $tag === 'img') {
                     $keep = ctype_digit($value) && (int) $value > 0 && (int) $value <= 5000;
@@ -256,6 +296,47 @@ final class PublicGenericContentPage
             }
             self::cleanNode($child);
         }
+    }
+
+    /**
+     * Limit a historical Bootstrap 4 collapse trigger to a real, safe CMS panel.
+     * Never let CMS HTML target the shared navbar, modals or other page chrome.
+     */
+    private static function cmsCollapseTargetId(DOMElement $trigger): ?string
+    {
+        if (!in_array(strtolower($trigger->tagName),
+            ['a', 'button', 'div', 'span', 'h2', 'h3', 'h4', 'p'], true)
+            || $trigger->getAttribute('data-toggle') !== 'collapse') {
+            return null;
+        }
+        $selector = $trigger->getAttribute('data-target');
+        if ($selector === '') $selector = $trigger->getAttribute('href');
+        if (preg_match('~^#([A-Za-z][A-Za-z0-9_-]{0,119})$~D', $selector, $match) !== 1) {
+            return null;
+        }
+        $panel = $trigger->ownerDocument?->getElementById($match[1]);
+        if (!$panel instanceof DOMElement
+            || !in_array(strtolower($panel->tagName), ['div', 'section', 'ul'], true)
+            || preg_match('/^[A-Za-z0-9_ -]{1,180}$/D',
+                $panel->getAttribute('class')) !== 1
+            || preg_match('~(?:^|\\s)collapse(?:\\s|$)~',
+                $panel->getAttribute('class')) !== 1) {
+            return null;
+        }
+        return $match[1];
+    }
+
+    /** A Bootstrap accordion group must be an ancestor within the CMS HTML. */
+    private static function cmsAccordionParentExists(DOMElement $element, string $selector): bool
+    {
+        if (preg_match('~^#([A-Za-z][A-Za-z0-9_-]{0,119})$~D', $selector, $match) !== 1) {
+            return false;
+        }
+        for ($ancestor = $element->parentNode; $ancestor instanceof DOMElement;
+            $ancestor = $ancestor->parentNode) {
+            if ($ancestor->getAttribute('id') === $match[1]) return true;
+        }
+        return false;
     }
 
     /** Exact WEB asset paths only; historical WWW hosts are mapped locally. */
