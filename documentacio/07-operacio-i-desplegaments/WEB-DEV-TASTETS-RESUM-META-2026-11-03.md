@@ -15,7 +15,7 @@
 2. pagina_inscripcions_tastets.php: fa servir el meta segur només a SIF_ENV=development i web-dev.prisma.cat; fora de DEV manté la branca existent per minimitzar regressions.
 3. InscripcioTastet.php i ajax/obtenirCodiTastet.php: num_rows com a propietat.
 4. PublicPrismaSummary.php: accepta scope=tastet exclusivament per course, amb gate de tastets i consulta vinculada a reptes actius + edició pública no anul·lada. Els scopes catalog i cdd i el renderer del modal continuen sent els únics existents per als altres contextos.
-5. prisma-resum.js: obre l'únic modal compartit amb scope=tastet; conserva scope=catalog a CDD. En fallada diferencia HTTP, HTML no reconegut o connexió, i emet WEB_SUMMARY_PREVIEW_FAILED a la consola sense mostrar SQL ni dades privades.
+5. prisma-resum.js: obre l'únic modal compartit amb scope=tastet; conserva scope=catalog a CDD. En fallada diferencia HTTP, HTML no reconegut o connexió, i conserva els diagnòstics HTTP/HTML/connexió del resum compartit i la capçalera segura X-Prisma-Summary-Diagnostic, sense exposar SQL ni dades privades.
 6. PublicTastetsOriginalLayout.php: invalidació de memòria cau a prisma-resum.js?ver=5. La resta de la composició original no canvia.
 7. Manifest de release WEB amb inc/PublicTastetSignupMeta.php.
 
