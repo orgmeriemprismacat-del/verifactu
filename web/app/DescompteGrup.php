@@ -1482,7 +1482,7 @@ class DescompteGrup {
 			$dadesInici = $dadesNomCognoms.$dadesDniTel;
 
 
-		$dadesContacte = "<h3>Dades de contacte</h3><p>Document de contacte: <strong>".$contactDocumentLabel."</strong>. Aquest document no determina automàticament qui paga ni a nom de qui s’emet la factura.</p>"
+		$dadesContacte = "<h3>Dades de contacte</h3><p>Document de contacte: <strong>".$contactDocumentLabel."</strong>. Aquest document no determina automàticament qui paga ni a nom de qui s’emet la factura.</p>
 		<div class='d-flex flex-column align-items-center justify-content-center'>
 			".$dadesInici."
 			<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>
