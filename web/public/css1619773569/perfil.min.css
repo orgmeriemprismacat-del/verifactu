@@ -79,3 +79,78 @@ thead tr {
 .table>thead:first-child>tr:first-child>th {
 	border-top: 0
 }
+
+/* Professional accreditation detail: keep original palette and heading states.
+ * Bootstrap toggles .collapsed on the button.panel-heading itself. */
+.prisma-perfil-detall .panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .8rem;
+  width: 100%;
+  border: 0;
+  border-radius: 3px 3px 0 0;
+  text-align: left;
+  color: inherit;
+  appearance: none;
+}
+.prisma-perfil-detall .panel-heading.collapsed {
+  background: var(--bg-mes-info);
+  color: var(--text-dark-gray);
+}
+.prisma-perfil-detall .panel-heading:not(.collapsed) {
+  background: var(--bg-accord);
+  color: var(--text-capcalera-marcada);
+}
+.prisma-perfil-detall .panel-heading .panel-title {
+  display: block;
+  flex: 1;
+  line-height: 1.4;
+}
+.prisma-perfil-detall .panel-heading::after {
+  content: "";
+  width: .65rem;
+  height: .65rem;
+  flex: 0 0 .65rem;
+  margin-right: .25rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(225deg);
+  transition: transform .16s ease;
+}
+.prisma-perfil-detall .panel-heading.collapsed::after {
+  transform: rotate(45deg);
+}
+.prisma-perfil-detall .panel-heading:focus-visible,
+.prisma-perfil-detall .table-responsive:focus-visible {
+  outline: 3px solid var(--text-blue-link);
+  outline-offset: 2px;
+}
+.prisma-perfil-detall .panel-group {
+  margin-bottom: 1.4rem;
+}
+.prisma-perfil-detall .panel-group + h2 {
+  margin-top: 1.75rem;
+}
+.prisma-perfil-detall .table-responsive {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+.prisma-perfil-detall .table {
+  min-width: 560px;
+  margin-bottom: 0;
+}
+.prisma-perfil-detall .mostrar-perfils-professionals {
+  border-top: 1px solid var(--border-separacio-apartats);
+  padding-top: 1rem;
+}
+@media (max-width: 575px) {
+  .prisma-perfil-detall .panel-heading {
+    padding: .8rem .85rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .prisma-perfil-detall .panel-heading::after {
+    transition: none;
+  }
+}
