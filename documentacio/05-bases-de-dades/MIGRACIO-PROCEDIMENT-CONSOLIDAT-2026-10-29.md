@@ -1,8 +1,8 @@
 # Migració de quatre BDs: procediment vigent i límits d'aplicació
 
-**Entrada vigent C34 — 01/11/2026.** Aquesta és la guia única de preparació i
+**Entrada vigent C35 — 03/11/2026.** Aquesta és la guia única de preparació i
 d'aplicació controlada posterior de #1410 i la seva continuació #1441.
-Sota [EXEC34](../../00-control/01-governanca/EXEC-MIGRACIO-PLANS-ESTRUCTURALS-VINCULATS-SERVIDOR-2026-11-01-34.md), els antecedents i les proves anteriors es conserven al final; els seus límits
+Sota [EXEC35](../../00-control/01-governanca/EXEC-MIGRACIO-CONSOLIDACIO-CONTRACTE-UC011-2026-11-03-35.md), els antecedents i les proves anteriors es conserven al final; els seus límits
 històrics no substitueixen l'ordre actual d'aquesta secció.
 
 L'encàrrec vigent és preparar tot el necessari; la responsable ha deixat
@@ -680,12 +680,54 @@ pendent d'aplicació i conciliació completa**, encara que el codi estigui prepa
 | Autorització SIF real | Prefix superior a14 continua LAB-ONLY abans de PDO | Autorització/qualificació d'entorn futura; no està concedida per preparar la migració. |
 | Consumidors, fiscalitat i activació | No verificats al hosting | Propietaris dels canals i UCs; validació separada, sense AEAT, cobrament o hashes nous en aquesta migració. |
 
-UC011 manté el perfil de runtime126b/32 pins i el contracte font a44
-separats. Un canvi del publicador/AtomicPublisher requereix el seu contracte
-complet i proves, no adopció del HEAD per nom. UC090, regals, consentiments,
-permisos i responsables conserven els seus propietaris i gates.
+UC011 manté separat el perfil de factures126b/32 pins del contracte dels
+cinc CSV: nou fonts de l'snapshot afcda, incorporades exactament de #1410.
+La suite propietària de #1440 e466 acredita146/146 casos sintètics amb els
+13 pins i les nou fonts contrastats. Això no selecciona un consumidor nou
+ni autoritza importar factures o reconstruir dades personals amb HMAC reals.
+UC090, regals, consentiments, permisos i responsables conserven els seus
+propietaris i gates. Un HEAD nou es revisa; no s'adopta només pel nom.
 
-## Qualificació C34 i antecedents
+## Qualificació C35 i antecedents
+
+C35 incorpora exactament els tres fitxers del tall fcb701398 de #1410:
+contracte de nou fonts afcda, digest del productor i regressió de pins.
+No substitueix la resta de la continuació ni incorpora cap writer UC011.
+Passen **427 proves locals**, 116 compilacions i **131 comprovacions SIF**
+amb 475 pins estables. El control estàtic passa amb 56 fonts i YAML vàlid;
+no s'afirma una execució de GitHub Actions.
+
+La suite propietària existent de #1440 e466 s'ha executat amb PHP 8.4.24:
+**146/146 casos correctes**, 14 lint, 13 pins de suite i nou fonts de contracte
+verificats abans/després. Són fixtures i HMAC exclusivament sintètics, sense
+BD ni dades personals reals. Això tanca els 116 casos d'execució integrada que
+el dossier 49 del 02/11 encara declarava pendents per a aquest conjunt exacte
+de fonts. No acredita MySQL, conciliació material, hosting o fiscalitat.
+
+La preparació integral actual acaba amb exit0 en 463,055 s, 787 artefactes/
+57 directoris i 60 lots per 3.075 absències candidates en 37 destins.
+El postflight sobre els exports històrics aportats acaba amb exit2 de revisió
+vàlida en 243,193 s i 40 artefactes; 827 artefactes rehashats independentment.
+Els mateixos 57 pins de runtime i 48 de contractes concorden amb el codi final.
+Els lots i quatre CSV d'identitat conserven bytes; del handoff UC011 es
+conserven els set fitxers de dades, inclòs el manifest. Només dos fitxers de
+metadades actualitzen owner_ref, les fonts revisades i la procedència de codi.
+Cap identitat, IDPAG, import o contingut històric reconstruït per aquest canvi.
+
+verify-package passa al paquet original (2,770 s), reanomenat i restaurat
+(2,679 s), i després d'extreure realment el ZIP en un directori privat nou
+amb tots els inodes diferents (2,433 s). El ZIP conté 788 fitxers/58 directoris
+inclòs el report, amb bytes, noms, modes, CRC i SHA comprovats. El paquet C34
+es conserva, però el codi actual el rebutja pels pins diferents: no barrejar
+reports antics i checkout nou ni editar els hashes per fer-los passar.
+
+Els [resultats C35 i la matriu de consolidació](../05-proves-i-evidencies/MIGRACIO-CONSOLIDACIO-UC011-I-PAQUET-PROVES-2026-11-03.md)
+distingeixen proves locals, suite propietària, integritat del paquet i dades
+pendents. El perfil de factures 126b/32 pins, MigrationRunner, ledger i 148 SQL
+es conserven. Les revisions materials i SIF>14 LAB-ONLY continuen explícites;
+cap aplicació a DEV/producció, activació, desplegament o merge a main.
+
+### Resultats C34, conservats amb els seus inputs
 
 Passen 426 proves locals i 123 comprovacions de fonts SIF amb 472 pins estables;
 es compilen 115 fonts Python. Els 36 casos nous cobreixen identitat dels quatre

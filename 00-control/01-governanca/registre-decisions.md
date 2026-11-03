@@ -3998,3 +3998,13 @@ als plans dels executors existents, rebuig abans de locks/escriptures i
 plans antics regenerats i postflight additiu complet obligatori; cap SQL canònic o allowlist substituïts.
 Paquet requalificat, transport i sidecar privats separats de l'arbre pristí.
 Sense SQL real, efectes fiscals, activació, desplegament o merge.
+
+## 2026-11-03 · EXEC-MIGRACIO-CONSOLIDACIO-CONTRACTE-UC011-2026-11-03-35
+
+[Consolidació del contracte UC011 i requalificació del paquet](EXEC-MIGRACIO-CONSOLIDACIO-CONTRACTE-UC011-2026-11-03-35.md).
+Continuació de preparació després de la revisió de C34: incorporar els tres
+fitxers exactes de fcb701398, amb el contracte de nou fonts afcda i la seva
+regressió; perfil de factures126b/32 pins separat i preservat. Qualificar
+la suite propietària amb fixtures sintètics i regenerar el paquet privat.
+Mateix preparador, MigrationRunner, ledger i148 SQL; revisions materials
+obertes, sense SQL real, nous writers, fiscalitat, activació o merge a main.

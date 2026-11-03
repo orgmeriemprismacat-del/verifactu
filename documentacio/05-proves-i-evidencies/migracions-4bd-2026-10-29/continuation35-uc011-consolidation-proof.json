@@ -1,0 +1,230 @@
+{
+  "format": "PRISMA_C35_UC011_CONSOLIDATION_AND_PACKAGE_PROOF_V1",
+  "parent_commit": "faf691b0c2203765cf8f3cf5e633cd23b5faab49",
+  "principal_source_commit": "fcb701398d9341a3ff64986e6f7f5c84413efc62",
+  "status": "PREPARATION_CONSOLIDATED_AND_PRIVATE_TRANSPORT_QUALIFIED_OFFLINE_NOT_APPLIED",
+  "scope": "PREPARATION_ONLY_APPLICATION_DEFERRED_BY_USER",
+  "exact_source_consolidation": {
+    "source_files": [
+      "scripts/migration/4bd-2026-10-29/prepare_uc011_student_history_handoff.py",
+      "scripts/migration/4bd-2026-10-29/test_uc011_student_history_handoff.py",
+      "scripts/migration/4bd-2026-10-29/uc011_student_history_handoff_contract.json"
+    ],
+    "source_files_byte_exact": true,
+    "branch_merge_performed": false,
+    "history_source_contract_ref": "afcda2321e1a1b2d790e2f6aedf0957366f70140",
+    "history_source_contract_files": 9,
+    "nested_privacy_publisher_pin_changed": true,
+    "other_eight_source_contract_pins_preserved": true,
+    "invoice_runtime_ref": "126b54e3f1051af3ef550e44be46d2d2eb60da3c",
+    "invoice_runtime_pins": 32,
+    "invoice_runtime_selection_changed": false,
+    "second_importer_or_publisher_created": false
+  },
+  "tests": {
+    "consolidated_pure_methods": 427,
+    "pure_failures": 0,
+    "pure_errors": 0,
+    "pure_skips": 0,
+    "Python_sources_compiled": 116,
+    "SIF_source_methods_separate": 131,
+    "SIF_source_pins": 475,
+    "SIF_pins_stable": true,
+    "SIF_profile": "current90-c35",
+    "canonical_SIF_SQL": 148,
+    "review_routing": {
+      "domain": 86,
+      "technical_shared": 4
+    },
+    "synthetic_methods_are_not_a_combined_unique_total": true,
+    "new_real_MySQL_or_hosting_execution": false
+  },
+  "native_owner_suite": {
+    "owner_checkout_commit": "e46618f71d5f64cbaffa79a56ef93c38385618e6",
+    "PHP_version": "8.4.24",
+    "existing_runner_reused": true,
+    "actual_exit_code": 0,
+    "actual_seconds": 3.062,
+    "passed_total": 146,
+    "failed_suites": 0,
+    "suites": [
+      {
+        "test": "run-uc011-student-source-preflight-no-db.php",
+        "passed": 22,
+        "failed": 0,
+        "exit_code": 0
+      },
+      {
+        "test": "run-uc011-private-atomic-publisher-no-db.php",
+        "passed": 8,
+        "failed": 0,
+        "exit_code": 0
+      },
+      {
+        "test": "run-uc011-student-economic-history-no-db.php",
+        "passed": 21,
+        "failed": 0,
+        "exit_code": 0
+      },
+      {
+        "test": "run-uc011-student-economic-technical-match-no-db.php",
+        "passed": 14,
+        "failed": 0,
+        "exit_code": 0
+      },
+      {
+        "test": "run-uc011-private-batch-pair-no-db.php",
+        "passed": 44,
+        "failed": 0,
+        "exit_code": 0
+      },
+      {
+        "test": "run-uc011-cross-batch-source-binding-no-db.php",
+        "passed": 3,
+        "failed": 0,
+        "exit_code": 0
+      },
+      {
+        "test": "run-uc011-student-economic-batch-no-db.php",
+        "passed": 34,
+        "failed": 0,
+        "exit_code": 0
+      }
+    ],
+    "suite_source_pins": 13,
+    "history_contract_source_pins": 9,
+    "PHP_lint_files": 14,
+    "all14_source_files_unchanged": true,
+    "previous116_unexecuted_cases_closed_for_exact_synthetic_composition": true,
+    "fixtures_and_HMAC_exclusively_synthetic": true,
+    "synthetic_reconstructor_CLI_subprocess_tests_invoked": true,
+    "real_reconstructor_CLI_invoked": false,
+    "real_HMAC_secret_or_personal_dump_used": false,
+    "MySQL_or_real_fiscal_effects": false,
+    "full_migration_or_hosting_qualified": false
+  },
+  "static_gate": {
+    "exit_code": 0,
+    "Python_sources_checked": 56,
+    "workflow_YAML_parse": true,
+    "history_contract_regression_in_workflow": true,
+    "GitHub_Actions_run_claimed": false
+  },
+  "actual_offline_preparation": {
+    "revision": "C35_R1_EXACT_FCB_SOURCE_CONSOLIDATION",
+    "exit_code": 0,
+    "seconds": 463.055,
+    "generated_files": 787,
+    "generated_directories": 57,
+    "batches": {
+      "batches": 60,
+      "rows": 3075,
+      "targets": 37
+    },
+    "runtime_pins": 57,
+    "contract_pins": 48,
+    "pins_and_inputs_stable": true
+  },
+  "actual_offline_postflight": {
+    "exit_code": 2,
+    "status": "POSTFLIGHT_PREPARED_REVIEW_REQUIRED",
+    "seconds": 243.193,
+    "generated_files": 40,
+    "generated_directories": 6,
+    "copy_totals": {
+      "source_rows": 497727,
+      "destination_rows": 494652,
+      "matching_rows": 493676,
+      "missing_rows": 3075,
+      "divergent_rows": 976,
+      "target_only_rows": 0
+    },
+    "administrative_totals": {
+      "source_rows": 64472,
+      "destination_rows": 64407,
+      "matching_rows": 64376,
+      "missing_rows": 65,
+      "divergent_rows": 31,
+      "target_only_rows": 0
+    },
+    "RBAC": "RBAC_STRICT_ANALYSIS_PREPARED_REVIEW_REQUIRED",
+    "temporal_references": "NOT_ASSESSED_EXPLICIT_AS_OF_REQUIRED",
+    "historical_supplied_exports_not_fresh_hosting_export": true
+  },
+  "independent_artifact_verification": {
+    "generated_files": 827,
+    "runtime_pins": 57,
+    "contract_pins": 48,
+    "paths_bytes_modes_links_rehashed": true,
+    "batches_and_four_identity_CSV_preserved_C30": true,
+    "seven_UC011_data_files_preserved_C34": true,
+    "two_UC011_metadata_files_update_owner_reference_and_code_provenance_only": true,
+    "offline_preparation_invoked_owner_code_or_PHP": false
+  },
+  "whole_prepared_package_verifier": {
+    "actual_runs": 2,
+    "both_exit_zero": true,
+    "verified_generated_files_per_run": 787,
+    "verified_directories_per_run": 57,
+    "external_report_anchor_verified": true,
+    "location_change": "DIRECTORY_RENAME_SAME_FILESYSTEM",
+    "original_location_restored": true,
+    "original_location_seconds": 2.77,
+    "renamed_location_seconds": 2.679,
+    "files_written_or_connections_made": false,
+    "old_C34_package_rejected_by_new_code": true,
+    "old_C34_report_kept_unchanged": true
+  },
+  "private_transport_build": {
+    "status": "VERIFIED_BUILD_ONLY",
+    "generated_artifacts": 787,
+    "all_files_including_report": 788,
+    "directories_including_root": 58,
+    "paths_bytes_modes_CRC_SHA_checked": true,
+    "source_kept_unchanged": true,
+    "contains_personal_data_private_only": true,
+    "original_dumps_or_code_checkout_included": false,
+    "sidecar_finalized": false,
+    "commit_bound_sidecar_is_subsequent_step": true,
+    "archive_data_hash_or_private_location_published": false
+  },
+  "actual_private_ZIP_roundtrip": {
+    "status": "PASS_ACTUAL_EXTRACTION_AND_CURRENT_CLI_VERIFICATION",
+    "local_TMPFS_extraction_with_all_new_inodes": true,
+    "all_members_paths_bytes_modes_CRC_SHA_checked": true,
+    "all_files_including_report": 788,
+    "directories_including_root": 58,
+    "current_verifier_exit_code": 0,
+    "current_verifier_seconds": 2.433,
+    "verified_generated_files": 787,
+    "verified_directories": 57,
+    "external_report_anchor_verified": true,
+    "source_and_extraction_kept_unchanged": true,
+    "connections_SQL_or_fiscal_execution": false,
+    "cross_server_transfer_claimed": false
+  },
+  "coverage_and_remaining_reviews": {
+    "source_tables": 95,
+    "source_fields": 903,
+    "planned_targets": 301,
+    "known_routes_or_table_policies": 131,
+    "owner_population_reviews": 170,
+    "role_code_references_verified": 590,
+    "ACL_owner_review_count": 9,
+    "copy_missing_candidates": 3075,
+    "copy_divergent": 976,
+    "administrative_missing": 65,
+    "administrative_divergent": 31,
+    "physical_FK_counts": null,
+    "temporal_as_of_not_assessed": true,
+    "gestio_intranet_excluded": true,
+    "UC011_UC090_and_INTRA_ownership_preserved": true,
+    "SIF_above14_lab_only": true
+  },
+  "all_data_migrated": false,
+  "full_DEV_application_ready": false,
+  "SQL_executed_on_DEV_or_production": false,
+  "new_fiscal_records_charges_or_hashes": false,
+  "manual_ledger_changes": false,
+  "activation_deployment_or_merge": false
+}
