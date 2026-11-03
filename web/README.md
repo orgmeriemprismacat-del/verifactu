@@ -2,6 +2,36 @@
 
 El curs conserva el comportament original: al mòbil, vídeo primer si existeix i imatge del curs si no; a escriptori, banner i vídeo a «Descripció». La caràtula es mostra abans de l'iframe i la seva càrrega només s'inicia en fer clic a la fitxa de curs (PACK/TASTET sense canvis). A amplades petites, el títol i «Curs en línia» tenen una jerarquia més moderada; la barra inferior conserva intactes les seves zones tàctils, amb espai per al desplaçament. El reproductor diferit requereix un nou JS i l'actualització dels controladors de vídeo existents. **No és un desplegament FTP ni una prova HTTP.** [Decisió](../00-control/01-governanca/DEC-WEB-CURS-MOBIL-UX-2026-11-03-02.md) · [Fitxers, proves i desplegament](../documentacio/07-operacio-i-desplegaments/WEB-DEV-CURS-MOBIL-UX-VIDEO-DIFERIT-2026-11-03.md).
 
+## WEB · Modes del saldo al formulari de curs (03/11/2026)
+
+La variable privada del procés PHP `WEB_CREDIT_BALANCE_MODE` admet exclusivament
+`off`, `simulation` o `real`. En absència de la variable nova, el gate
+històric `WEB_SIF_CREDIT_CHECKOUT_UI_PREVIEW_ENABLED` conserva el comportament
+anterior a DEV **només amb el host i la BD WEB-DEV vàlids**. Una cadena buida o valor desconegut explícit falla tancat.
+
+* `off`: cap mòdul de saldo.
+* `simulation`: mostra només a WEB-DEV els 35,00 € **ficticis** de previsualització
+  quan `SIF_ENV=development`, `WEB_DB_NAME=web_dev` i
+  `HTTP_HOST=web-dev.prisma.cat` coincideixen exactament.
+  Mai a PRE/PROD, ni consumeix crèdit, ni activa pagaments.
+* `real`: mode de preparació, **encara sense consulta operativa**. El mòdul
+  fictici no es mostra. La consulta d'una persona requereix identitat
+  autenticada/autoritzada, un lector SIF acotat i un contracte de saldo
+  aplicable; no és permès exposar `api/students/economics.php` al públic,
+  ni fer una consulta només amb el DNI introduït, ni sumar crèdit monetari
+  i promocional com si tinguessin el mateix règim. Fins al GO, no hi ha
+  visibilitat ni consum real, encara que `real` estigui configurat.
+
+Per a WEB-DEV: `WEB_CREDIT_BALANCE_MODE=simulation` per revisar estètica,
+`off` per amagar, `real` només per provar la política *fail closed*.
+Per PRE/PROD: `off` fins que l'accés autentificat i el settlement SIF siguin
+desenvolupats, provats, aprovats i desplegats. La modalitat `real` no fa
+cap consulta fins que hi hagi el connector corresponent i no modifica
+`COURSE_CREDIT_CHECKOUT_NOT_AVAILABLE`.
+
+Plantilla sense secrets: `config/credit-balance-modes.example.ini`.
+[Decisió de modes, riscos i traçabilitat](../00-control/01-governanca/DEC-WEB-CREDIT-BALANCE-MODES-2026-11-03-01.md).
+
 ## WEB-DEV · Perfils professionals amb maquetació original (02/11/2026)
 
 La pàgina `/perfils-professionals` conserva el contingut del CMS, el CSS i les

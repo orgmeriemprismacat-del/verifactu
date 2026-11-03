@@ -26,14 +26,94 @@ final class CourseRegistrationDevActivation
         return $flag === '1';
     }
 
+    /**
+     * Never expose the synthetic amount outside the canonical WEB-DEV
+     * environment, database and public virtual host. HTTP_HOST is only
+     * an extra presentation gate, not an authentication mechanism.
+     */
+    public static function trustedCreditSimulationContext(
+        string $environment,
+        string $dbName,
+        string $requestHost
+    ): bool {
+        return $environment === 'development'
+            && $dbName === 'web_dev'
+            && strtolower(trim($requestHost)) === 'web-dev.prisma.cat';
+    }
+
     public static function simulatedCreditPreview(
         string $environment,
-        string|false $flag
+        string|false $flag,
+        string $dbName = '',
+        string $requestHost = ''
     ): bool {
-        if ($environment !== 'development') {
+        if (!self::trustedCreditSimulationContext(
+            $environment,
+            $dbName,
+            $requestHost
+        )) {
             return false;
         }
         return $flag === false || $flag === '' || $flag === '1';
+    }
+
+    /**
+     * Select one presentation policy. The legacy DEV preview flag is only
+     * consulted when WEB_CREDIT_BALANCE_MODE is genuinely absent.
+     *
+     * "real" intentionally does not render through the simulated preview:
+     * WEB needs a verified identity and a signed, narrowly scoped SIF reader
+     * before the real balance presentation can become operational.
+     */
+    public static function creditBalanceMode(
+        string $environment,
+        string|false $newMode,
+        string|false $legacyPreviewFlag,
+        string $dbName = '',
+        string $requestHost = ''
+    ): string {
+        if ($newMode !== false) {
+            if ($newMode === 'off') {
+                return 'off';
+            }
+            if ($newMode === 'simulation') {
+                return self::trustedCreditSimulationContext(
+                    $environment,
+                    $dbName,
+                    $requestHost
+                ) ? 'simulation' : 'off';
+            }
+            if ($newMode === 'real') {
+                return in_array(
+                    $environment,
+                    ['development', 'preproduction', 'production'],
+                    true
+                ) ? 'real' : 'off';
+            }
+            // Explicit empty, whitespace or unrecognized values are OFF.
+            // Do not implicitly fall back to fake credit.
+            return 'off';
+        }
+
+        // Existing DEV setups keep their old behavior until the new setting
+        // is explicitly configured; PRE/PROD never inherit a fake balance.
+        return self::simulatedCreditPreview(
+            $environment,
+            $legacyPreviewFlag,
+            $dbName,
+            $requestHost
+        ) ? 'simulation' : 'off';
+    }
+
+    public static function creditBalanceModeFromEnvironment(): string
+    {
+        return self::creditBalanceMode(
+            (string) getenv('SIF_ENV'),
+            getenv('WEB_CREDIT_BALANCE_MODE'),
+            getenv('WEB_SIF_CREDIT_CHECKOUT_UI_PREVIEW_ENABLED'),
+            (string) getenv('WEB_DB_NAME'),
+            (string) ($_SERVER['HTTP_HOST'] ?? '')
+        );
     }
 
     /**
@@ -79,9 +159,6 @@ final class CourseRegistrationDevActivation
 
     public static function previewFromEnvironment(): bool
     {
-        return self::simulatedCreditPreview(
-            (string) getenv('SIF_ENV'),
-            getenv('WEB_SIF_CREDIT_CHECKOUT_UI_PREVIEW_ENABLED')
-        );
+        return self::creditBalanceModeFromEnvironment() === 'simulation';
     }
 }
