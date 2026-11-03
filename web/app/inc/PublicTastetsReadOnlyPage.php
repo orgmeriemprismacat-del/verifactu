@@ -137,6 +137,11 @@ final class PublicTastetsReadOnlyPage
                 $row[2] = self::resolveTextIds($db, $row[2]);
                 $row[3] = self::resolveTextIds($db, $row[3]);
                 $row[16] = self::readLevels($db, $row[4]);
+                if ($path !== null) {
+                    // El bloc original del curs mostrava els tutors públics.
+                    // Només es consulta a la fitxa individual, mai al llistat.
+                    $row[19] = self::readCourseTutors($db, $row[4]);
+                }
             }
             unset($row);
             return $rows;
@@ -263,9 +268,54 @@ final class PublicTastetsReadOnlyPage
         }
     }
 
+    /**
+     * Reprodueix el selector de tutors d'original/web/Curs.php sense fer
+     * consultes per cada targeta i sense dependències PHP addicionals.
+     */
+    private static function readCourseTutors(ConnexioBBDDSTMT $db, string $code): array
+    {
+        if ($code === '' || strlen($code) > 80) return [];
+        $stmt = null;
+        try {
+            $stmt = $db->prepare(
+                "SELECT p.NOM, p.COGNOMS, COALESCE(a.URL, '') " .
+                'FROM honoraris h INNER JOIN personal p ON p.DNI = h.DNI_TUTOR ' .
+                'LEFT JOIN amigable a ON a.ID = p.ID_URL ' .
+                "WHERE h.CURS = ? AND h.ESTAT = 1 AND h.PERFIL = 'tutor' " .
+                'AND h.DNI_TUTOR REGEXP ? ORDER BY h.ORDRE_TUTOR LIMIT 9'
+            );
+            if (!$stmt) return [];
+            $allowed = '^[0123456789XYZ]';
+            $stmt->bind_param('ss', $code, $allowed);
+            $stmt->execute();
+            $stmt->store_result();
+            if ($stmt->num_rows > 8) return [];
+            $stmt->bind_result($first, $surname, $url);
+            $result = [];
+            $seen = [];
+            while ($stmt->fetch()) {
+                $name = trim((string) $first . ' ' . (string) $surname);
+                if ($name === '' || strlen($name) > 240 || isset($seen[$name])) continue;
+                $seen[$name] = true;
+                $localUrl = trim((string) $url);
+                if (preg_match('~^/[a-z0-9][a-z0-9/_-]{0,180}$~iD', $localUrl) !== 1
+                    || str_contains($localUrl, '..')) {
+                    $localUrl = '';
+                }
+                $result[] = [$name, $localUrl];
+            }
+            return $result;
+        } catch (Throwable $error) {
+            error_log('WEB_TASTETS_TUTORS_READ_FAILED: ' . get_class($error));
+            return [];
+        } finally {
+            if ($stmt !== null) $stmt->close();
+        }
+    }
+
     private static function validatedRow(array $row): array
     {
-        if (!in_array(count($row), [2, 17, 19], true)
+        if (!in_array(count($row), [2, 17, 19, 20], true)
             || !is_string($row[0]) || !is_string($row[1])
             || trim($row[0]) === '' || strlen($row[0]) > 400
             || preg_match('~^/tastets/[a-z0-9][a-z0-9-]{1,99}$~D', $row[1]) !== 1) {
@@ -277,6 +327,7 @@ final class PublicTastetsReadOnlyPage
             'small_image' => null, 'large_image' => null,
             'course_title' => '', 'course_url' => '',
             'course_image' => null, 'course_description' => '', 'course_hours' => '',
+            'course_code' => '', 'course_tutors' => [],
         ];
         if (count($row) >= 17) {
             foreach ([2 => 'short', 3 => 'intro', 16 => 'levels'] as $index => $key) {
@@ -295,12 +346,26 @@ final class PublicTastetsReadOnlyPage
             $out['course_title'] = (string) $row[11];
             $out['course_url'] = (string) $row[12];
             $out['course_image'] = [(string) $row[13], (string) $row[14], (string) $row[15]];
-            if (count($row) === 19) {
+            $out['course_code'] = (string) $row[4];
+            if (count($row) >= 19) {
                 if (!is_string($row[17]) || !is_string($row[18]) || strlen($row[17]) > 100000) {
                     throw new RuntimeException('WEB_TASTETS_INVALID_COURSE_DATA');
                 }
                 $out['course_description'] = $row[17];
                 $out['course_hours'] = $row[18];
+            }
+            if (count($row) === 20) {
+                if (!is_array($row[19]) || count($row[19]) > 8) {
+                    throw new RuntimeException('WEB_TASTETS_INVALID_TUTORS');
+                }
+                foreach ($row[19] as $tutor) {
+                    if (!is_array($tutor) || count($tutor) !== 2 ||
+                        !is_string($tutor[0]) || !is_string($tutor[1]) ||
+                        strlen($tutor[0]) > 240 || strlen($tutor[1]) > 220) {
+                        throw new RuntimeException('WEB_TASTETS_INVALID_TUTOR');
+                    }
+                    $out['course_tutors'][] = ['name' => $tutor[0], 'url' => $tutor[1]];
+                }
             }
         }
         return $out;
