@@ -74,7 +74,7 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 <link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/header_mbl.min.css?ver=5.2" media="screen and (max-width:768px)">
 <link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/footer.min.css?ver=6.1">
 <link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/home.min.css?ver=20.0">
-<link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/curs.min.css?ver=8.4">
+<link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/curs.min.css?ver=9.3">
 <link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/font-awesome-prisma.min.css?ver=1.2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
