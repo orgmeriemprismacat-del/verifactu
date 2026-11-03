@@ -347,7 +347,7 @@ class DescompteGrup {
 			//primera columna
 			$trTrams .= "<td>";
 			if ( $numeroParticipants[$i][1] == null or $numeroParticipants[$i][1] == '' ) {
-				$trTrams .= ">".$numeroParticipants[$i][0];
+				$trTrams .= "&ge; ".$numeroParticipants[$i][0];
 			}
 			else {
 				$trTrams .= "".$numeroParticipants[$i][0]."-".$numeroParticipants[$i][1];
@@ -644,7 +644,7 @@ class DescompteGrup {
 			$minim = $tram[0];
 			$maxim = $tram[1];
 			$preuGrup = $tram[2];
-			$interval = $maxim === null ? ">".$minim : $minim."-".$maxim;
+			$interval = $maxim === null ? "&ge; ".$minim : $minim."-".$maxim;
 			$objPreu = new Numero($preuGrup);
 			$preuFormatCorrecte = $objPreu->mostrarNumeroDecimalsSense0();
 			$trTrams .= "<tr><td>".$interval." persones</td><td>".$preuFormatCorrecte." €</td></tr>";
