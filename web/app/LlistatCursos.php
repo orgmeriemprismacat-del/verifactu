@@ -134,11 +134,40 @@ class LlistatCursos {
       }
    }
 
+   /**
+    * Ordenació pseudoaleatòria estable entre pàgines sense objectes en sessió.
+    * Identificador estable de curs/pack, independent de l'ordre de consulta SQL.
+    */
+   public function ordenaAleatoriamentEstable(string $seed): void {
+      $ordenats = [];
+      foreach ($this->llista as $element) {
+         if ($element instanceof Curs) {
+            $identificador = 'CURS:' . $element->obtenirCodi()->obtenirText();
+         } elseif ($element instanceof Pack) {
+            $identificador = 'PACK:' . $element->obtenirIdPack()->obtenirText();
+         } else {
+            throw new UnexpectedValueException('WEB_CATALOG_UNEXPECTED_ITEM');
+         }
+         $ordenats[] = [
+            'element' => $element,
+            'identificador' => $identificador,
+            'hash' => hash('sha256', $seed . ':' . $identificador),
+         ];
+      }
+      usort($ordenats, static function (array $a, array $b): int {
+         $compare = strcmp($a['hash'], $b['hash']);
+         return $compare !== 0 ? $compare
+            : strcmp($a['identificador'], $b['identificador']);
+      });
+      $this->llista = array_column($ordenats, 'element');
+   }
+
    /*
    * @brief Buscar els cursos per ordre de data de creació
    * @return Buscar els cursos per ordre de data de creació
    */
    public function ordenaMesVisitats($dispositiu) {
+      if ($this->nElements === 0) return [];
       $connexio = new ConnexioBBDDSTMT();
       $connexio->connectarBD();
       $cnsDI = "SELECT DATAI FROM curs WHERE CURS=? AND PUBLIC=1 AND GTAF IS NOT NULL AND GTAF!='' ORDER BY DATAI LIMIT 1";
