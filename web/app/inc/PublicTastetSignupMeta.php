@@ -58,7 +58,8 @@ final class PublicTastetSignupMeta
     public static function tags(?string $title): string
     {
         $title = trim((string) $title);
-        if ($title === '' || mb_strlen($title, 'UTF-8') > 400) {
+        if ($title === '' || strlen($title) > 1600 ||
+            (function_exists('mb_strlen') && mb_strlen($title, 'UTF-8') > 400)) {
             $heading = 'Inscripció gratuïta a un tastet';
         } else {
             $heading = 'Inscripció gratuïta al tastet ' . $title;
