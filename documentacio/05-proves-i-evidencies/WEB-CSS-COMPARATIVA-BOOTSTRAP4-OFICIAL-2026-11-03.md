@@ -1,5 +1,8 @@
 # WEB · Comparativa del CSS de PrisMa amb Bootstrap 4 oficial (03/11/2026)
 
+> **Actualització posterior de la mateixa PR:** ja s'ha fet el pas de preparació del vendor oficial i overrides, sense activació a la WEB. [Arquitectura candidata i limitacions](../../00-control/01-governanca/DEC-WEB-CSS-BOOTSTRAP45-OFICIAL-2026-11-03-02.md). Un comprovador estàtic addicional ha contrastat que els overrides cobreixen **590 diferències efectives** de declaracions del fork respecte de Bootstrap 4.5.0 oficial; zero no cobertes en aquest comparador. Això no resol les regles noves de l'oficial ni equival a QA visual.
+
+
 ## Estat i fonts
 
 **Tipus de verificació:** anàlisi **estàtica** del contingut CSS; **NO** és una prova visual ni una certificació d'equivalència de cascada en navegador.
