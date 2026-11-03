@@ -99,6 +99,18 @@ assert.match(sender, /WEB_CONTACT_FORM_ENABLED/);
 assert.match(sender, /WEB_DEV_SMTP_MODE/);
 assert.match(sender, /MOCK_NOT_SENT/);
 assert.match(sender, /MailSMTPComvive/);
+assert.match(sender, /foreach \(self::mailMessages\(\$data, \$ticket\) as \$kind => \$message\)/,
+    'every contact email gets its own SMTP envelope');
+assert.match(sender, /'fromEmail' => 'no-reply@prisma\.cat'/,
+    'visitor confirmation retains original no-reply From');
+assert.match(sender, /'fromEmail' => 'secretaria@prisma\.cat'/,
+    'internal notice gets own authenticated PrisMa From');
+assert.match(sender, /'replyEmail' => \$data\['email'\]/,
+    'visitor address belongs in Reply-To, not authenticated From');
+assert.doesNotMatch(sender, /getenv\('WEB_SMTP_FROM_EMAIL'\)|getenv\('WEB_SMTP_FROM_NAME'\)|getenv\('WEB_CONTACT_TO_EMAIL'\)/,
+    'contact identity must not use a site-wide From/To setting');
+assert.match(sender, /getenv\('WEB_DEV_SMTP_TEST_RECIPIENT'\)/,
+    'redirect still requires a QA recipient');
 assert.doesNotMatch(source, /L’enviament del formulari està pendent/);
 assert.doesNotMatch(source, /pots contactar amb nosaltres per telèfon o deixar-nos/);
 assert.doesNotMatch(source, /class="prisma-site-header"/);
