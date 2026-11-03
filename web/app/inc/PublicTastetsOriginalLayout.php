@@ -211,10 +211,11 @@ final class PublicTastetsOriginalLayout
             $people[] = '<strong>' . $nameHtml . '</strong>';
         }
         if (!$people) return '';
+        $single = count($people) === 1;
         $last = array_pop($people);
         $names = $people ? implode(', ', $people) . ' i ' . $last : $last;
         return '<p class="altres-tutoritzacio p-0">El ' .
-            (count($tutors) === 1 ? 'pot' : 'poden') .
+            ($single ? 'pot' : 'poden') .
             ' tutoritzar: ' . $names . '</p>';
     }
 
