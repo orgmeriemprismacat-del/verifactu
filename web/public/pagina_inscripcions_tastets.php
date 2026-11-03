@@ -60,7 +60,18 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 		<meta charset="utf-8">
 		<meta http-equiv="X-UA-Compatible" content="IE=edge">
 		<meta name="viewport" content="width=device-width, initial-scale=1">
-		<?php include PrismaWebLayout::path('inc/buscarMetaTags.php');flush(); ?>
+		<?php
+        // A WEB-DEV una fila head sense ID_OG no pot fer caure el formulari.
+        // Fora de WEB-DEV es preserva el render de metadades existent.
+        if (getenv('SIF_ENV') === 'development'
+            && strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) === 'web-dev.prisma.cat') {
+            require_once PrismaWebLayout::path('inc/PublicTastetSignupMeta.php');
+            echo PublicTastetSignupMeta::render((string) ($_SERVER['REQUEST_URI'] ?? ''));
+        } else {
+            include PrismaWebLayout::path('inc/buscarMetaTags.php');
+        }
+        flush();
+        ?>
 		<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/estructura.min.css?ver=6.0' />
 		<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
 	</head>

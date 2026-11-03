@@ -157,9 +157,9 @@
         if (!enabled()) return false;
         code = String(code || '');
         var idType = typeValue(type);
-        scope = scope === 'cdd' ? 'cdd' : (scope === 'profile' ? 'profile' : 'catalog');
+        scope = scope === 'cdd' ? 'cdd' : (scope === 'profile' ? 'profile' : (scope === 'tastet' ? 'tastet' : 'catalog'));
         if (!validCode(code) || (idType === '1' && !/^[1-9][0-9]{0,9}$/.test(code))
-            || ((scope === 'cdd' || scope === 'profile') && idType !== '0')) {
+            || ((scope === 'cdd' || scope === 'profile' || scope === 'tastet') && idType !== '0')) {
             createFeedback(trigger, 'No es pot obrir el resum: codi de curs no vàlid.');
             return false;
         }
@@ -292,7 +292,7 @@
             var courseCode = tastetPreview.getAttribute('data-codi');
             if (validCode(courseCode)) {
                 event.preventDefault();
-                open(courseCode, '0', 'catalog', tastetPreview);
+                open(courseCode, '0', 'tastet', tastetPreview);
             }
             return;
         }
