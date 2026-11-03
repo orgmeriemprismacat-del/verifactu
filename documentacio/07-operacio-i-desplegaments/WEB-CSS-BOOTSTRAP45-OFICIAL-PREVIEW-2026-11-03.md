@@ -1,5 +1,8 @@
 # WEB-DEV · Validació del Bootstrap 4.5.0 oficial + CSS PrisMa (03/11/2026)
 
+> **Actualització de rendiment (03/11/2026):** les entrades principals han passat a enllaçar `prisma-core-legacy.bundle.css` per evitar imports, i `estructura.min.css` resta de fallback. La candidata de Bootstrap oficial continua **NO ACTIVADA**. Aquest procediment A/B és complementari al [nou runbook de desplegament del bundle legacy](WEB-CSS-RENDIMENT-SEO-2026-11-03.md), que preval per a l'FTP WEB-DEV.
+
+
 ## Què està preparat (NO activat per defecte)
 
 El CSS compartit de PrisMa està separat en:
