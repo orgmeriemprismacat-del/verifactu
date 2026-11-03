@@ -97,8 +97,15 @@ final class PublicPrismaSummary
     {
         $status = in_array($e->getCode(), [400, 404, 405, 503], true)
             ? $e->getCode() : 503;
-        error_log('WEB_SUMMARY_READ_FAILED: ' . get_class($e) . ' ' . $status);
+        // Make WEB-DEV failures diagnosable without disclosing SQL messages,
+        // stack traces, host paths or any personal information to the browser.
+        $reason = preg_match('/^WEB_SUMMARY_[A-Z0-9_]{2,90}$/D', $e->getMessage()) === 1
+            ? $e->getMessage() : 'WEB_SUMMARY_UNAVAILABLE';
+        error_log('WEB_SUMMARY_READ_FAILED: ' . $reason . ' ' . get_class($e) . ' ' . $status);
         http_response_code($status);
+        if (strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) === 'web-dev.prisma.cat') {
+            header('X-Prisma-Summary-Diagnostic: ' . $reason);
+        }
         if ($status === 405) header('Allow: GET');
         $message = $status === 503 ? 'WEB_SUMMARY_UNAVAILABLE' : $e->getMessage();
         if ($json) {
