@@ -220,11 +220,11 @@ try {
     $assert($ok['prisma_lookups'] === 0, 'CJ granted: no AP lookup');
 
     $ap = executePreview($root, (object) ['return' => false], true);
-    $assert($ap['body'] === '1|90.00|Alumne PrisMa|Modal Alumne PrisMa', 'CJ denied: fallback to AP');
+    $assert($ap['body'] === '1|90.00|Alumne PrisMa|Modal Alumne PrisMa|CJ_NOT_ASSOCIATED', 'CJ denied: AP price plus explicit CJ denial');
     $assert($ap['status'] === 200 && $ap['prisma_lookups'] === 1, 'CJ denied: AP checked once');
 
     $ordinary = executePreview($root, (object) ['return' => 'false'], false);
-    $assert($ordinary['body'] === '0|0|0|0', 'CJ and AP denied: ordinary offer marker');
+    $assert($ordinary['body'] === '0|0|0|0|CJ_NOT_ASSOCIATED', 'CJ and AP denied: ordinary offer plus explicit CJ denial');
     $assert($ordinary['prisma_lookups'] === 1, 'ordinary fallback: AP was checked');
 
     $cjString = executePreview($root, ['return' => 'true'], false);
@@ -236,11 +236,13 @@ try {
         $assert($invalid['status'] === 503, 'unknown SOAP reply returns 503');
         $assert($invalid['prisma_lookups'] === 0, 'unknown SOAP reply never triggers AP');
         $assert(!str_contains($invalid['body'], '80.00')
-            && !str_contains($invalid['body'], '90.00'), 'unknown SOAP reply never returns discount');
+            && !str_contains($invalid['body'], '90.00')
+            && !str_contains($invalid['body'], 'CJ_NOT_ASSOCIATED'), 'unknown SOAP reply never returns discount or CJ denial');
     }
 
     $failed = executePreview($root, new SoapFault('SYNTHETIC_SOAP_ERROR'), true);
-    $assert($failed['status'] === 503 && $failed['prisma_lookups'] === 0,
+    $assert($failed['status'] === 503 && $failed['prisma_lookups'] === 0
+        && !str_contains($failed['body'], 'CJ_NOT_ASSOCIATED'),
         'transport fault is not interpreted as denial');
 
     $disabled = executePreview($root, (object) ['return' => false], true, false);
