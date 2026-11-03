@@ -300,7 +300,7 @@ final class PublicTastetsOriginalLayout
             '<div class="container"><div class="row"><div class="col-12">' . $content .
             '</div></div></div></main><footer class="prisma-footer"></footer>' .
             '<script defer src="/js1619773569/tastets-images.js?ver=1"></script>' .
-            ($detail ? '<script defer src="/js1619773569/prisma-resum.js?ver=4"></script>' : '') .
+            ($detail ? '<script defer src="/js1619773569/prisma-resum.js?ver=5"></script>' : '') .
             '</body></html>';
     }
 
