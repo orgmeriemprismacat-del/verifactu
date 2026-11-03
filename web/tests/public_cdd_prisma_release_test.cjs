@@ -62,7 +62,7 @@ assert(cms.includes('cdd-catalog-container'), 'restore original AJAX container i
 assert(page.includes('enrichCddCardDetails($db, $courses)'), 'CDD gets its own historical card metadata');
 assert(page.includes('cdd-card-levels'), 'educational levels visible on course cards');
 assert(page.includes('cdd-card-profiles'), 'professional profiles visible on course cards');
-assert(page.includes('/css1619773569/cdd.min.css?ver=7.2-web-dev-7'), 'CSS cache invalidation');
+assert(page.includes('/css1619773569/cdd.min.css?ver=7.2-web-dev-8'), 'CSS cache invalidation');
 assert(css.includes('.cdd-year-group .curs-cdd-container'), 'scoped two-column cards');
 assert(css.includes('.cdd-year-group .cdd-card-media'), 'responsive image column');
 
