@@ -76,6 +76,10 @@ foreach (['index.php','pagina_curs.php','pagina_pack.php','pagina_cursos.php','p
         $name . ': inconsistent course CSS cache key');
     expectCss(countCss($source, '/css1619773569/font-awesome-prisma.min.css?ver=1.2') >= 1,
         $name . ': inconsistent Font Awesome CSS version');
+    if (in_array($name, ['pagina_curs.php', 'pagina_pack.php'], true)) {
+        expectCss(countCss($source, '/css1619773569/info.min.css?ver=8.7') === 1,
+            $name . ': info CSS cache version must be aligned to the current main');
+    }
 
     expectCss(countCss($source, 'header_wind.min.css') === 1
         && countCss($source, 'header_mbl.min.css') === 1,
