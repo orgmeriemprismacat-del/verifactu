@@ -1,3 +1,11 @@
+## 03/11/2026 — Llistat buit després de recuperar el CMS
+
+Incidència comunicada: «El llistat de cursos per perfil encara no està verificat en aquest entorn de proves». El controlador anterior retornava `[]` tant si la consulta de `UNION ALL` no trobava res com si MySQL llançava `mysqli_sql_exception`. La consulta també exigia una edició `curs.ESTAT = '1'` vinculada per hores/GTAF, condició addicional que el llistat original `mostrar_tots_perfils.php` no tenia i que podia eliminar tots els perfils acreditats.
+
+Reparació: lectura **obligatòria** d'acreditacions confirmades de `perfils + perfils_list + informacio + amigable` per any escolar, segons el criteri original. L'error SQL ja no es converteix en llistat buit. Lectura **separada** dels pendents explícits amb edició publicada de l'any vigent, que no pot fer desaparèixer els confirmats si encara falla la seva migració. L'error dels pendents es registra amb `WEB_PROFILES_PENDING_QUERY_FAILED` i s'avisa visualment de la cobertura parcial. Zero registres de les consultes resoltes produeix un missatge diferent: «No consten cursos amb perfils registrats...».
+
+Cap dada fiscal ni acreditació inferida. No s'ha canviat cap BD ni flag. S'han afegit comprovacions estructurals i SQL SELECT-only per comparar els registres de `perfils` amb el subconjunt filtrat abans per edicions. **Pendent** executar els SELECT a `web_dev` i validar PHP/MySQL/HTTP/visual al hosting; fins llavors no s'afirma que els cursos hagin reaparegut en línia.
+
 ## 03/11/2026 — Segona revisió del 503 persistent
 
 La pàgina continua mostrant WEB_PROFILES_UNAVAILABLE en WEB-DEV, de manera que la reparació prèvia de l'ORDER BY no ha demostrat resoldre el problema. S'ha identificat que la consulta acadèmica rebutja **zero resultats** amb 503 i que el CMS rebutja els casos de **zero o diversos registres actius**. També es llançava una excepció si faltava el placeholder `#perfils` o si una fila històrica tenia un URL invàlid.

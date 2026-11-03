@@ -93,7 +93,11 @@ checkProfiles(str_contains($recovered, 'id="perfils"')
     && str_contains($recovered, 'curs-perfil-container'),
     'missing CMS slot keeps safe original course cards visible');
 $empty = PublicProfilesOriginalLayout::compose($cms, [], $faq, $past, []);
-checkProfiles(str_contains($empty, 'encara no està verificat'),
+checkProfiles(str_contains($empty, 'No consten cursos amb perfils registrats'),
     'empty academic feed never invents accredited courses');
+
+$pendingUnverified = PublicProfilesOriginalLayout::compose($cms, $rows, $faq, $past, $cards, true);
+checkProfiles(str_contains($pendingUnverified, 'Les acreditacions pendents no s’han pogut verificar'),
+    'pending migration error is distinguished from no courses');
 
 echo "WEB profiles original CMS/cards/FAQ/year policy fixtures PASS (no DB/network)\n";

@@ -51,3 +51,31 @@ SELECT ID, NOM, ORDRE FROM nivells ORDER BY ORDRE, ID;
 
 -- Profile 7's extra historical source from the original page.
 SELECT COUNT(*) AS REGISTRES_GTAFS_SUBV FROM gtafs_subv;
+
+
+-- 03/11/2026: Which stage really has records? Read-only counts.
+-- Confirmed accreditation exactly as the original public profile list.
+SELECT p.CURS_ESCOLAR, COUNT(DISTINCT CONCAT(p.ID_PERFIL, ':', p.CODI)) AS PERFILS_CONFIRMATS
+FROM perfils p
+JOIN perfils_list pl ON pl.ID=p.ID_PERFIL
+JOIN informacio i ON i.CODI_CURS=p.CODI AND i.ESTAT=1 AND i.TIPUS_CURS='N'
+JOIN amigable a ON a.ID=i.ID_AMIGABLE
+WHERE p.CURS_ESCOLAR IN ('2025/2026', '2026/2027')
+GROUP BY p.CURS_ESCOLAR ORDER BY p.CURS_ESCOLAR DESC;
+
+-- Compare with the additional edition constraint previously hiding confirmed rows.
+SELECT p.CURS_ESCOLAR, COUNT(DISTINCT CONCAT(p.ID_PERFIL, ':', p.CODI)) AS PERFILS_AMB_EDICIO_ACTIVA
+FROM perfils p
+JOIN informacio i ON i.CODI_CURS=p.CODI AND i.ESTAT=1 AND i.TIPUS_CURS='N'
+WHERE p.CURS_ESCOLAR IN ('2025/2026','2026/2027')
+AND EXISTS (
+ SELECT 1 FROM curs c WHERE c.CURS=p.CODI AND c.CURS_ESCOLAR=p.CURS_ESCOLAR
+ AND c.HORES=p.HORES AND c.GTAF=p.CODI_GTAF
+ AND c.PUBLIC=1 AND c.ESTAT='1'
+)
+GROUP BY p.CURS_ESCOLAR;
+
+-- Whether pending migration can be queried independently.
+SELECT COUNT(*) AS EDICIONS_ANY_ACTUAL
+FROM curs WHERE CURS_ESCOLAR='2026/2027' AND PUBLIC=1
+AND ESTAT NOT IN ('0','P');
