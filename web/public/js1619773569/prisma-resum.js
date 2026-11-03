@@ -25,21 +25,45 @@
         return 'veure_tastet_' + code;
     }
 
-    function createFeedback(trigger, message) {
-        if (!(trigger instanceof Element)) return;
-        var parent = trigger.closest('.curs-cdd-container,.prisma-related-course,.prisma-course');
-        if (!parent) parent = trigger.parentElement;
-        if (!parent) return;
-        var old = parent.querySelector('.prisma-summary-feedback');
-        if (!old) {
-            old = document.createElement('p');
-            old.className = 'prisma-summary-feedback';
-            old.setAttribute('role', 'status');
-            old.setAttribute('aria-live', 'polite');
-            parent.appendChild(old);
+    // A CDD course card is a clipped two-column flex row. Displaying an
+    // error *inside* it creates an invisible third column. Keep feedback after
+    // the card, so a failed request is never mistaken for a dead button.
+    function feedbackNode(trigger, create) {
+        if (!(trigger instanceof Element)) return null;
+        var card = trigger.closest('.curs-cdd-container');
+        if (card) {
+            var next = card.nextElementSibling;
+            if (next && next.classList.contains('prisma-summary-feedback')) return next;
+            if (!create) return null;
+            var status = document.createElement('p');
+            status.className = 'prisma-summary-feedback';
+            status.setAttribute('role', 'status');
+            status.setAttribute('aria-live', 'polite');
+            card.insertAdjacentElement('afterend', status);
+            return status;
         }
-        old.textContent = message;
+        var parent = trigger.closest('.prisma-related-course,.prisma-course') || trigger.parentElement;
+        if (!parent) return null;
+        var existing = parent.querySelector('.prisma-summary-feedback');
+        if (existing || !create) return existing;
+        var node = document.createElement('p');
+        node.className = 'prisma-summary-feedback';
+        node.setAttribute('role', 'status');
+        node.setAttribute('aria-live', 'polite');
+        parent.appendChild(node);
+        return node;
     }
+
+    function createFeedback(trigger, message) {
+        var node = feedbackNode(trigger, true);
+        if (node) node.textContent = message;
+    }
+
+    function clearFeedback(trigger) {
+        var node = feedbackNode(trigger, false);
+        if (node) node.remove();
+    }
+
 
     function setupModal(modal) {
         if (modal.dataset.prismaSummaryReady !== '1') {
@@ -136,7 +160,12 @@
         var idType = typeValue(type);
         scope = scope === 'cdd' ? 'cdd' : 'catalog';
         if (!validCode(code) || (idType === '1' && !/^[1-9][0-9]{0,9}$/.test(code))
-            || (scope === 'cdd' && idType !== '0')) return false;
+            || (scope === 'cdd' && idType !== '0')) {
+            createFeedback(trigger, 'No es pot obrir el resum: codi de curs no vàlid.');
+            return false;
+        }
+        var isCddCard = trigger instanceof Element &&
+            !!trigger.closest('.curs-cdd-container');
         var token = ++requestVersion;
         // Old HTML used "veure_tastet_CODE", retained for legacy selectors.
         var modal = document.getElementById(entryId(code));
@@ -150,9 +179,11 @@
         }
         if (modal && modal.classList.contains('prisma-summary-modal') &&
             modal.dataset.summaryKind === requestedKind) {
+            clearFeedback(trigger);
             show(modal, trigger);
             return true;
         }
+        if (isCddCard) createFeedback(trigger, 'Carregant el resum del curs…');
         try {
             var params = new URLSearchParams({codi: code, tipus: idType, scope: scope});
             var response = await fetch('/ajax/mostrar_tastet.php?' + params.toString(), {
@@ -161,7 +192,7 @@
                 redirect: 'error',
                 headers: {'Accept': 'text/html'}
             });
-            if (!response.ok) throw new Error('SUMMARY_UNAVAILABLE');
+            if (!response.ok) throw new Error('SUMMARY_HTTP_' + response.status);
             var html = await response.text();
             if (token !== requestVersion) return false;
             var parsed = new DOMParser().parseFromString(html, 'text/html');
@@ -176,11 +207,17 @@
             }
             modal = document.importNode(imported, true);
             document.body.appendChild(modal);
+            clearFeedback(trigger);
             show(modal, trigger);
             return true;
-        } catch (_) {
+        } catch (error) {
             if (token === requestVersion) {
-                createFeedback(trigger, 'No s’ha pogut carregar el resum. Pots obrir la fitxa del curs.');
+                // Only disclose the HTTP status in DEV; never echo raw PHP
+                // response bodies or internal exception messages into HTML.
+                var match = /^SUMMARY_HTTP_([0-9]{3})$/.exec(String(error && error.message || ''));
+                var detail = match ? ' (HTTP ' + match[1] + ')' : '';
+                createFeedback(trigger, 'No s’ha pogut carregar el resum' + detail +
+                    '. Pots obrir la fitxa del curs.');
             }
             return false;
         }

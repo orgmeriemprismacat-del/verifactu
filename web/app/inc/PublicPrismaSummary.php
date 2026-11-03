@@ -97,8 +97,15 @@ final class PublicPrismaSummary
     {
         $status = in_array($e->getCode(), [400, 404, 405, 503], true)
             ? $e->getCode() : 503;
-        error_log('WEB_SUMMARY_READ_FAILED: ' . get_class($e) . ' ' . $status);
+        // Make WEB-DEV failures diagnosable without disclosing SQL messages,
+        // stack traces, host paths or any personal information to the browser.
+        $reason = preg_match('/^WEB_SUMMARY_[A-Z0-9_]{2,90}$/D', $e->getMessage()) === 1
+            ? $e->getMessage() : 'WEB_SUMMARY_UNAVAILABLE';
+        error_log('WEB_SUMMARY_READ_FAILED: ' . $reason . ' ' . get_class($e) . ' ' . $status);
         http_response_code($status);
+        if (strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) === 'web-dev.prisma.cat') {
+            header('X-Prisma-Summary-Diagnostic: ' . $reason);
+        }
         if ($status === 405) header('Allow: GET');
         $message = $status === 503 ? 'WEB_SUMMARY_UNAVAILABLE' : $e->getMessage();
         if ($json) {
@@ -150,7 +157,12 @@ final class PublicPrismaSummary
             "FROM informacio i INNER JOIN amigable a ON a.ID=i.ID_AMIGABLE " .
             "LEFT JOIN imatges imgLarge ON imgLarge.ID=i.ID_IMG_LARGE " .
             "LEFT JOIN imatges imgProfile ON imgProfile.ID=i.ID_IMG_PERFIL " .
-            "WHERE i.CODI_CURS=? AND i.ESTAT=1 AND " . $filter . " LIMIT 2"
+            // Some migrated historical courses can have more than one
+            // active information row for the same code. The public catalog
+            // already groups these by course; the preview must select one
+            // deterministically rather than returning a misleading 404.
+            "WHERE i.CODI_CURS=? AND i.ESTAT=1 AND " . $filter .
+            " ORDER BY i.ID DESC LIMIT 1"
         );
         if (!$stmt) throw new RuntimeException('WEB_SUMMARY_QUERY_UNAVAILABLE');
         try {

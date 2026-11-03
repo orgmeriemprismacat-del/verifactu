@@ -320,3 +320,39 @@ h2{line-height:2.33rem;margin-bottom:1.5rem;padding-top:0rem}.diversitat{color:v
 @media(hover:none){
   #contingut_perfils .cdd-card-media .prisma-cdd-middle{opacity:1}
 }
+
+
+/* CDD accessibility and the original gap between the course band and FAQ.
+ * The tastet is an enhanced link: native navigation survives a failed JS load. */
+#contingut_perfils .cdd-card-media .prisma-cdd-middle .cdd-tastet-trigger{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  pointer-events:auto;
+  text-align:center;
+  text-decoration:none;
+  line-height:1.5;
+  white-space:normal;
+}
+#contingut_perfils .cdd-card-media .prisma-cdd-middle .cdd-tastet-trigger:hover,
+#contingut_perfils .cdd-card-media .prisma-cdd-middle .cdd-tastet-trigger:focus-visible{
+  color:var(--bg-white);
+  text-decoration:none;
+}
+#contingut_perfils #accord,
+#contingut_perfils #catalog-faq-slot{
+  margin-top:1.75rem!important;
+}
+#contingut_perfils .cdd-year-group .prisma-summary-feedback{
+  display:block;
+  width:100%;
+  max-width:100%;
+  margin:.45rem 0 1rem;
+  clear:both;
+}
+@media(max-width:767px){
+  #contingut_perfils #accord,
+  #contingut_perfils #catalog-faq-slot{
+    margin-top:1.25rem!important;
+  }
+}
