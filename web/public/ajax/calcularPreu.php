@@ -82,6 +82,10 @@ try {
    }
    $connexio->closeStmt();
 
+   // UI-only provenance: a definitive SOAP false must remain visible even
+   // if the independently checked Alumne PrisMa offer wins the price.
+   // Never set this on a timeout, configuration error or unknown response.
+   $carnetJoveNoAssociat = false;
    $trobat=false; $pos=0; $posApl=0;
    while ($pos<$i && !$trobat) {
       if ( $descomptes[$pos][0]>10 && $descomptes[$pos][0] != 15 ) {
@@ -156,6 +160,8 @@ try {
                $trobat=true;
             }
             else {
+               // Only an explicit provider "false" reaches this branch.
+               $carnetJoveNoAssociat = true;
                $descomptes[$pos][1] = $vectMissInsc[1];
                $descomptes[$pos][2] = $vectMissInscModal[1];
                // UC-020: el Carnet Jove denegat no tanca la cerca.
@@ -190,6 +196,10 @@ try {
       $mostrar .= $descomptes[$posApl][1]."|";
       $mostrar .= $descomptes[$posApl][2];
    }
+
+   // Fifth field is optional and carries no document or other sensitive data.
+   // The first four pricing fields retain their legacy meaning and amounts.
+   if ($carnetJoveNoAssociat) $mostrar .= '|CJ_NOT_ASSOCIATED';
 
    echo $mostrar;
 
