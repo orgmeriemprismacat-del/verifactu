@@ -157,10 +157,6 @@ class Mail {
       $this->missatge->afegirFinal($this->firma->obtenirText());
    }
 
-   /*
-      * @brief Envia el correu
-      * @return Envia el correu
-   */
    /**
     * Conserva el transport original mb_send_mail per als consumidors legacy.
     * El resultat s'exposa perquè Contacte no mostri un èxit si mail() falla.
