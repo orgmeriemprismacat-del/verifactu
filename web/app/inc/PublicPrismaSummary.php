@@ -12,13 +12,15 @@ final class PublicPrismaSummary
 {
     public static function assertAllowed(string $scope = 'catalog'): void
     {
-        if (!in_array($scope, ['catalog', 'cdd', 'profile'], true)) {
+        if (!in_array($scope, ['catalog', 'cdd', 'profile', 'tastet'], true)) {
             throw new RuntimeException('WEB_SUMMARY_INVALID_SCOPE', 400);
         }
         // Profile previews are gated by the same DEV-only flag as their
         // listing; they do not require activating the separate catalog.
         $flag = $scope === 'profile'
-            ? 'WEB_PROFILES_READ_ONLY_ENABLED' : 'WEB_CATALOG_READ_ONLY_ENABLED';
+            ? 'WEB_PROFILES_READ_ONLY_ENABLED'
+            : ($scope === 'tastet' ? 'WEB_TASTETS_READ_ONLY_ENABLED'
+                : 'WEB_CATALOG_READ_ONLY_ENABLED');
         if (getenv('SIF_ENV') !== 'development'
             || strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) !== 'web-dev.prisma.cat'
             || getenv($flag) !== '1') {
@@ -36,10 +38,10 @@ final class PublicPrismaSummary
         $scope = $_GET['scope'] ?? 'catalog';
         if (!is_string($code) || !is_string($type) || !is_string($scope)
             || !in_array($type, ['0', '1'], true)
-            || !in_array($scope, ['catalog', 'cdd', 'profile'], true)
+            || !in_array($scope, ['catalog', 'cdd', 'profile', 'tastet'], true)
             || preg_match('/^[a-zA-Z0-9_-]{1,32}$/D', $code) !== 1
             || ($type === '1' && preg_match('/^[1-9][0-9]{0,9}$/D', $code) !== 1)
-            || (in_array($scope, ['cdd', 'profile'], true) && $type !== '0')) {
+            || (in_array($scope, ['cdd', 'profile', 'tastet'], true) && $type !== '0')) {
             throw new RuntimeException('WEB_SUMMARY_INVALID_REQUEST', 400);
         }
         $allowed = ['codi', 'tipus', 'scope', 'dispositiu'];
@@ -126,7 +128,7 @@ final class PublicPrismaSummary
     public static function load(string $kind, string $code, string $scope = 'catalog'): array
     {
         if (!in_array($kind, ['course', 'pack'], true)
-            || !in_array($scope, ['catalog', 'cdd', 'profile'], true)
+            || !in_array($scope, ['catalog', 'cdd', 'profile', 'tastet'], true)
             || ($kind === 'pack' && $scope !== 'catalog')) {
             throw new InvalidArgumentException('WEB_SUMMARY_KIND_INVALID');
         }
@@ -207,11 +209,19 @@ final class PublicPrismaSummary
         if ($scope === 'profile') {
             self::assertProfileEligibility($db, $code, $current, $previous);
         }
-        $filter = $scope === 'profile'
-            ? "i.TIPUS_CURS='N'"
-            : "EXISTS (SELECT 1 FROM curs c WHERE c.CURS=i.CODI_CURS AND c.PUBLIC=1 " .
+        if ($scope === 'tastet') {
+            // Tastet actiu que identifica explícitament aquest curs públic.
+            $filter = "EXISTS (SELECT 1 FROM reptes r " .
+                "WHERE r.CURS_ORIG=i.CODI_CURS AND r.ESTAT=1) " .
+                "AND EXISTS (SELECT 1 FROM curs c " .
+                "WHERE c.CURS=i.CODI_CURS AND c.PUBLIC=1 AND c.ESTAT!='0')";
+        } elseif ($scope === 'profile') {
+            $filter = "i.TIPUS_CURS='N'";
+        } else {
+            $filter = "EXISTS (SELECT 1 FROM curs c WHERE c.CURS=i.CODI_CURS AND c.PUBLIC=1 " .
                 "AND c.ESTAT='1'" .
                 ($scope === 'cdd' ? " AND c.CDD<>0 AND c.CURS_ESCOLAR IN (?,?)" : "") . ")";
+        }
         $stmt = $db->prepare(
             "SELECT i.ID, i.TITOL, COALESCE(i.SHORT_DESC,''), i.ID_VIDEO, a.URL," .
             " COALESCE(NULLIF(imgLarge.URL,''), imgProfile.URL, '')," .
@@ -254,8 +264,9 @@ final class PublicPrismaSummary
             "WHERE c.CURS=? AND c.PUBLIC=1 " .
             ($scope === 'profile'
                 ? "AND c.ESTAT NOT IN ('0','P') AND c.CURS_ESCOLAR IN (?,?)"
-                : "AND c.ESTAT='1'" .
-                    ($scope === 'cdd' ? " AND c.CDD<>0 AND c.CURS_ESCOLAR IN (?,?)" : ""));
+                : ($scope === 'tastet' ? "AND c.ESTAT!='0'"
+                    : "AND c.ESTAT='1'" .
+                        ($scope === 'cdd' ? " AND c.CDD<>0 AND c.CURS_ESCOLAR IN (?,?)" : "")));
         $stmt = $db->prepare($metrics);
         if (!$stmt) throw new RuntimeException('WEB_SUMMARY_METRICS_UNAVAILABLE');
         $cddLookupId = null;

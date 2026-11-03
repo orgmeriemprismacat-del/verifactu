@@ -133,6 +133,31 @@ try {
 putenv('WEB_PROFILES_READ_ONLY_ENABLED=1');
 putenv('WEB_CATALOG_READ_ONLY_ENABLED=1');
 
+putenv('WEB_CATALOG_READ_ONLY_ENABLED=0');
+putenv('WEB_TASTETS_READ_ONLY_ENABLED=1');
+$_GET = ['codi' => 'MED', 'tipus' => '0', 'scope' => 'tastet'];
+summaryAssert(PublicPrismaSummary::request() === ['course','MED','tastet'],
+    'active tastet uses own read-only gate independent of the catalog');
+$_GET = ['codi' => 'MED', 'tipus' => '1', 'scope' => 'tastet'];
+try {
+    PublicPrismaSummary::request();
+    summaryAssert(false, 'pack must not use tastet scope');
+} catch (RuntimeException $e) {
+    summaryAssert($e->getCode() === 400, 'tastet rejects pack request');
+}
+putenv('WEB_TASTETS_READ_ONLY_ENABLED=0');
+$_GET = ['codi' => 'MED', 'tipus' => '0', 'scope' => 'tastet'];
+try {
+    PublicPrismaSummary::request();
+    summaryAssert(false, 'tastet preview gated when disabled');
+} catch (RuntimeException $e) {
+    summaryAssert($e->getCode() === 503, 'tastet gate required');
+}
+putenv('WEB_CATALOG_READ_ONLY_ENABLED=1');
+putenv('WEB_TASTETS_READ_ONLY_ENABLED=1');
+
+
+
 foreach ([
     ['codi' => 'ABC', 'tipus' => '1', 'scope' => 'cdd'],
     ['codi' => '../private', 'tipus' => '0'],
