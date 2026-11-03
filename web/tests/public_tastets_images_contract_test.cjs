@@ -33,7 +33,7 @@ assert.ok(layout.includes('Mostra’n un resum'), 'original preview overlay');
 assert.ok(layout.includes('curs-regal-boto-tastet'), 'original overlay class');
 assert.ok(layout.includes('El ') && layout.includes(' tutoritzar: '),
   'original course tutor label');
-assert.ok(layout.includes('prisma-resum.js?ver=3'), 'shared summary script reused');
+assert.ok(layout.includes('prisma-resum.js?ver=4'), 'shared summary script reused');
 const sharedSummary = fs.readFileSync(path.join(root, 'public/js1619773569/prisma-resum.js'), 'utf8');
 assert.ok(sharedSummary.includes("target.closest('.tastet-course-preview-trigger')"),
   'shared controller handles tastets without a second modal');
