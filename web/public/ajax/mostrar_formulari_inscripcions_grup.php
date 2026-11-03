@@ -3,16 +3,20 @@ require_once (is_file(__DIR__ . '/../../app/PrismaWebLayout.php') ? __DIR__ . '/
 
 require_once PrismaWebLayout::path('inc/Uc118GroupFormTransport.php');
 $preview = Uc118GroupFormTransport::authorizePreview(['codi', 'tipusInsc']);
-include PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-include PrismaWebLayout::path('Text.php');
-include PrismaWebLayout::path('Url.php');
-include PrismaWebLayout::path('Numero.php');
-include PrismaWebLayout::path('Edicio.php');
-include PrismaWebLayout::path('DescompteGrup.php');
-include PrismaWebLayout::path('inc/buscarPaginaStmt.php');
-include PrismaWebLayout::path('inc/missatgesError.php');
-
+// Buffer legacy includes and renderer output. PHP closing tags or warnings
+// must not make HTTP headers impossible to set on a classified failure.
+$groupObLevel = ob_get_level();
+ob_start();
 try {
+    include PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
+    include PrismaWebLayout::path('Text.php');
+    include PrismaWebLayout::path('Url.php');
+    include PrismaWebLayout::path('Numero.php');
+    include PrismaWebLayout::path('Edicio.php');
+    include PrismaWebLayout::path('DescompteGrup.php');
+    include PrismaWebLayout::path('inc/buscarPaginaStmt.php');
+    include PrismaWebLayout::path('inc/missatgesError.php');
+
     $codi = $preview['codi'];
     $tipusInsc = $preview['tipusInsc'];
 
@@ -22,8 +26,14 @@ try {
     $descompteGrup = new DescompteGrup('ordinador');
     $mostrar = $descompteGrup->mostraFormulariInscripcionsGrup($codi, $tipusInsc);
     $_SESSION['descompteGrup'] = serialize($descompteGrup);
+    while (ob_get_level() > $groupObLevel) {
+        ob_end_clean();
+    }
     echo $mostrar;
 } catch (Throwable $e) {
+    while (ob_get_level() > $groupObLevel) {
+        ob_end_clean();
+    }
     // Do not return an error fragment as HTTP 200: the client requires exactly
     // one 'initialized' participant-count marker to advance to step 3.
     // Keep MySQL details and exception messages out of the public response.
@@ -66,7 +76,7 @@ try {
     } elseif ($e instanceof Error) {
         $status = 503;
         $publicCode = 'UC118_GROUP_PHP_RUNTIME_FAILURE';
-        $publicMessage = 'El servidor no ha pogut executar una dependència del formulari.';
+        $publicMessage = 'El formulari ha trobat un error d’execució PHP.';
     } else {
         $status = 503;
         $publicMessage = 'No es pot iniciar el formulari del grup en aquest moment.';
@@ -74,12 +84,17 @@ try {
     $traceId = bin2hex(random_bytes(6));
     // Reuse the WEB private logger (with PHP error_log fallback). A trace
     // remains useful over FTP even where the PHP global error log is hidden.
-    require_once PrismaWebLayout::path('inc/LegacyWebErrorLogger.php');
-    LegacyWebErrorLogger::recordThrowable(
-        'UC118_GROUP_STEP2_TRACE=' . $traceId,
-        $e,
-        '/ajax/mostrar_formulari_inscripcions_grup.php'
-    );
+    try {
+        require_once PrismaWebLayout::path('inc/LegacyWebErrorLogger.php');
+        LegacyWebErrorLogger::recordThrowable(
+            'UC118_GROUP_STEP2_TRACE=' . $traceId,
+            $e,
+            '/ajax/mostrar_formulari_inscripcions_grup.php'
+        );
+    } catch (Throwable $loggingFailure) {
+        // The logger is never allowed to replace the original HTTP error.
+        error_log('UC118_GROUP_STEP2_LOGGING_FAILED trace=' . $traceId);
+    }
     http_response_code($status);
     header('Cache-Control: private, no-store, max-age=0');
     header('X-Prisma-Group-Error: ' . $publicCode);
