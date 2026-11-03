@@ -1,3 +1,11 @@
+## 03/11/2026 — Segona revisió del 503 persistent
+
+La pàgina continua mostrant WEB_PROFILES_UNAVAILABLE en WEB-DEV, de manera que la reparació prèvia de l'ORDER BY no ha demostrat resoldre el problema. S'ha identificat que la consulta acadèmica rebutja **zero resultats** amb 503 i que el CMS rebutja els casos de **zero o diversos registres actius**. També es llançava una excepció si faltava el placeholder `#perfils` o si una fila històrica tenia un URL invàlid.
+
+La reparació és conservadora: si el conjunt acadèmic és buit o la consulta acadèmica falla, no s'inventen acreditacions i es conserva el CMS amb un missatge d'estat al lloc del llistat. Si falta el registre CMS, es renderitza exclusivament un esquelet explícitament marcat com a incomplet (mai presentat com a contingut editorial migrat). Amb diversos registres CMS es llegeix l'últim modificat i es registra l'anomalia, pendent de conciliació. Un bloc de FAQ/històric o una fila de render incorrecta ja no es converteix en un 503 global. Els errors bloquejants mantenen HTTP 503 però indiquen una fase fixa de desenvolupament `WEB_PROFILES_UNAVAILABLE_PROFILES`, `_CMS` o `_HTML`, sense dades SQL ni dades personals.
+
+**Pendent per verificar:** la font real de dades i CMS de `web_dev`; PHP runtime, MySQL/HTTP i visual de la pàgina després del FTP. No es modifica cap BD, cap flag, ni PAY/SIF.
+
 ## 03/11/2026 — Reparació de WEB_PROFILES_UNAVAILABLE
 
 En WEB-DEV s'ha observat HTTP 503 `WEB_PROFILES_UNAVAILABLE`, que és l'error genèric de la càrrega de perfils (no la porta d'activació). Un defecte de codi confirmat és l'ús de `ORDER BY i.TITOL` en una consulta d'històric amb `GROUP BY c.NOM_CURS`, que pot fallar amb MySQL 8 `ONLY_FULL_GROUP_BY`. Es corregeix l'ordenació per una columna agrupada. Les seccions auxiliars FAQ, històric, params i metadades de targetes són independents; una fallada de lectura d'una secció queda registrada i no impedeix mostrar el CMS i els cursos, mentre que el CMS i la consulta principal continuen sent obligatoris. No es fabrica contingut si falta la font.

@@ -88,9 +88,12 @@ checkProfiles($failed, 'external course URLs rejected');
 
 $noSlot = $cms;
 $noSlot['content'] = '<div id="accord"></div>';
-$failed = false;
-try { PublicProfilesOriginalLayout::compose($noSlot, $rows, $faq, $past, $cards); }
-catch (RuntimeException $e) { $failed = true; }
-checkProfiles($failed, 'missing original course slot does not produce fake layout');
+$recovered = PublicProfilesOriginalLayout::compose($noSlot, $rows, $faq, $past, $cards);
+checkProfiles(str_contains($recovered, 'id="perfils"')
+    && str_contains($recovered, 'curs-perfil-container'),
+    'missing CMS slot keeps safe original course cards visible');
+$empty = PublicProfilesOriginalLayout::compose($cms, [], $faq, $past, []);
+checkProfiles(str_contains($empty, 'encara no està verificat'),
+    'empty academic feed never invents accredited courses');
 
 echo "WEB profiles original CMS/cards/FAQ/year policy fixtures PASS (no DB/network)\n";

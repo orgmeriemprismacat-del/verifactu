@@ -23,6 +23,11 @@ assert.ok(!layout.includes('ORDER BY p.ID_PERFIL DESC, i.TITOL LIMIT 501'),
 assert.ok(layout.includes("'history', static fn(): array => self::readPreviousCourses($db), []"),
   'optional history failures do not crash the whole page');
 assert.ok(layout.includes('WEB_PROFILES_READ_STAGE_FAILED'), 'section diagnostics logged safely');
+assert.ok(layout.includes('WEB_PROFILES_CMS_MISSING') && layout.includes('WEB_PROFILES_CMS_DUPLICATE_ACTIVE'),
+  'missing/duplicated CMS can be diagnosed without a blanket 503');
+assert.ok(layout.includes('render_profiles') && layout.includes('render_history'),
+  'optional render sections cannot crash CMS');
+assert.ok(gate.includes('WEB_PROFILES_UNAVAILABLE_'), 'remaining DEV 503 exposes only a safe phase code');
 assert.ok(original.includes('function mostrarCursPerfil()'), 'original source exists');
 for (const className of ['curs-perfil-container', 'prisma-perfil-overlay',
   'prisma-perfil-middle', 'titol-perfil', 'event-schedule', 'consulta-edicions']) {

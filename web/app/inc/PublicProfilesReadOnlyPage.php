@@ -55,7 +55,10 @@ final class PublicProfilesReadOnlyPage
             error_log('WEB_PROFILES_READ_FAILED stage=' . $stage .
                 ' class=' . get_class($error) . ' code=' .
                 (int) $error->getCode() . ' reason=' . $reason);
-            self::fail(503, 'WEB_PROFILES_UNAVAILABLE');
+            // This page is DEV-only. A fixed phase code is safe to surface
+            // and avoids endless generic-503 troubleshooting without server logs.
+            $phase = ['profiles' => 'PROFILES', 'cms' => 'CMS', 'html' => 'HTML'];
+            self::fail(503, 'WEB_PROFILES_UNAVAILABLE_' . ($phase[$stage] ?? 'UNKNOWN'));
         }
         if ($method === 'HEAD') return;
         try {
@@ -136,8 +139,14 @@ final class PublicProfilesReadOnlyPage
             $stmt->bind_param('sss', $current, $prior, $current);
             $stmt->execute();
             $stmt->store_result();
-            if ($stmt->num_rows < 1 || $stmt->num_rows > 200) {
-                throw new RuntimeException('WEB_PROFILES_ROWS_MISSING_OR_EXCESSIVE');
+            if ($stmt->num_rows > 200) {
+                throw new RuntimeException('WEB_PROFILES_ROWS_EXCESSIVE');
+            }
+            if ($stmt->num_rows === 0) {
+                // Incomplete WEB-DEV migrations must not take down the CMS page.
+                // No accreditation is invented from older school years.
+                error_log('WEB_PROFILES_NO_MATCHING_PUBLIC_EDITIONS');
+                return [];
             }
             $stmt->bind_result($schoolYear, $profileId, $profileName, $hours, $courseTitle, $url, $status);
             $rows = [];
@@ -149,6 +158,11 @@ final class PublicProfilesReadOnlyPage
                 ];
             }
             return $rows;
+        } catch (mysqli_sql_exception $error) {
+            // Keep the original CMS readable while the WEB-DEV academic data
+            // or joins are reconciled. Never present unverified accreditation.
+            error_log('WEB_PROFILES_ACADEMIC_QUERY_FAILED code=' . (int) $error->getCode());
+            return [];
         } finally {
             if ($stmt !== null) $stmt->close();
             $db->desconectarBD();
