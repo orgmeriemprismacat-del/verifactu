@@ -39,7 +39,7 @@ MySQL retornava `#1109 - Unknown table 'RESPGRUPS' in information_schema`.
 
 Això **no demostra l'absència de la taula a WEB-DEV**. El diagnòstic
 s'ha corregit perquè les consultes inspeccionin `web_dev` i el
-recompte faci `FROM `web_dev`.`respGrups``. Com a comprovació
+recompte faci `FROM web_dev.respGrups`. Com a comprovació
 mínima de només lectura, executar:
 
 ```sql
