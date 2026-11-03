@@ -741,7 +741,7 @@ class Info extends Curs {
       // Original PrisMa order: on mobile, video first when present;
       // only use the course image if there is no presentation video.
       if ($this->__isMobile() && $this->obtenirVideo() !== null) {
-         return $this->obtenirVideo()->mostrarVideoInfo($this->img_large, true);
+         return $this->obtenirVideo()->mostrarVideoInfo($this->img_large, true, true);
       }
 
       $banderola = '';
@@ -991,8 +991,8 @@ class Info extends Curs {
       if ($video != null && !$this->__isMobile()) {
          // On mobile the only player (and poster) already appears above the title.
          // Do not render a second hidden iframe or a duplicate #video-presentacio.
-         $contingutOrd .= $video->mostrarVideoInfo();
-         $contingutMov .= $video->mostrarVideoInfo();
+         $contingutOrd .= $video->mostrarVideoInfo(null, false, true);
+         $contingutMov .= $video->mostrarVideoInfo(null, false, true);
       }
 
       if ($autoria != null)
