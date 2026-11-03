@@ -5,9 +5,11 @@
 A PAY-DEV de PrisMa l'accés d'operació és per FTP, sense SSH/CLI. Les eines canòniques `sif/scripts/preflight-version-governance.php` i `sif/scripts/preflight-uc010-migration-readiness.php` són CLI-only. Aquesta continuació aporta **només una comprovació temporal protegida**, sense crear una segona via d'activació de versions.
 
 - Font versionada: `sif/tools/uc010-dev-readiness.php`. **No** està sota `sif/public/`; no s'instal·la amb la publicació ordinària.
-- Executable en proves: `php sif/tests/run-uc010-dev-readiness-no-db.php`.
+- Executable en proves: `php sif/tests/run-uc010-dev-readiness-no-db.php` (17 casos sintètics definits, incloent transacció `READ ONLY`/`ROLLBACK` i denegació de transacció; només les 14 proves del tall anterior tenen evidència d'execució publicada).
 - Desenvolupament: branca `feat/uc010-paydev-readonly-check-20261103`; es prepara com a PR draft. No implica merge.
 - Guardes: HTTPS, host literal `pay-dev.prisma.cat`, POST amb token aleatori privat de 32–256 caràcters i antiguitat màxima d'una hora; `SIF_ENV=development`, DSN `dbname=sif_dev`, schema connectat `sif_dev`, servidor MySQL lligat per `@@server_uuid`.
+- Aïllament SQL addicional: després d'obrir la connexió, l'inspector exigeix `SET TRANSACTION READ ONLY` i `beginTransaction()`. Totes les consultes de diagnòstic comparteixen aquesta transacció; `finally` invoca `ROLLBACK` també en errors o denegacions. Si MySQL rebutja l'aïllament, es retorna un error genèric 500 sense efectuar cap inspecció.
+- Aquest control és una protecció en profunditat, **no** un substitut del compte MySQL de lectura amb privilegis mínims. L'ordre `SET NAMES utf8mb4` de `ConnectionFactory` continua sent configuració de sessió, no DML.
 - Comprovacions: fitxer privat de secrets carregat; activació de versions desactivada; presència de les 7 taules de governança/ledgers; primer pas de migració pendent via `Uc010MigrationReadinessInspector`; manifest, SHA/revision i esquema via `RuntimeVersionInspector`.
 - Sortida: resum sense credencials, DSN, rutes de secrets, UUID de servidor ni contingut de declaracions, amb `sql_writes_executed=false` i `activation_authorized=false`. `ok=true` significa que la diagnosi ha pogut executar-se, **no** que el runtime estigui preparat. `runtime_readiness=BLOCKED` recull els impediments. `READY_FOR_MANUAL_REVIEW` tampoc és una autorització de DDL.
 
