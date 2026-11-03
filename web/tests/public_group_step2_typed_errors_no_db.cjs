@@ -46,7 +46,7 @@ assert.equal((handler.match(/while \(ob_get_level\(\) > \$groupObLevel\)/g)||[])
   'success and failure both drain legacy include output');
 
 assert.doesNotMatch(handler,/echo (?:\$e->getMessage\(\)|\$reason)/);
-assert.match(page,/mostrarDescompteGrup\.min\.js\?ver=uc118-step2-typed-20261103/);
+assert.match(page,/mostrarDescompteGrup\.min\.js\?ver=uc118-session-race-20261103/);
 
 const first=js.indexOf('function mostrarErrorInicialitzarGrup(jqXHR) {');
 const last=js.indexOf('function errorAfegirAlumneGrup(revisar) {',first);

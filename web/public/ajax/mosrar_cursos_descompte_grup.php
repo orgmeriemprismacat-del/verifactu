@@ -8,7 +8,6 @@ include PrismaWebLayout::path('Url.php');
 include PrismaWebLayout::path('DescompteGrup.php');
 include PrismaWebLayout::path('inc/buscarPaginaStmt.php');
 include PrismaWebLayout::path('inc/missatgesError.php');
-if (session_status() !== PHP_SESSION_ACTIVE) { session_start(); }
 
 try {
 	$hores = $_GET['hores'];
@@ -17,7 +16,8 @@ try {
 	$descompteGrup = new DescompteGrup($dispositiu);
 	$mostrar = $descompteGrup->mostraCursos($hores);
 
-	$_SESSION['descompteGrup'] = serialize($descompteGrup);
+    // This catalog GET is read-only: never replace the in-progress group
+    // persisted by mostrar_formulari_inscripcions_grup.php.
 
 	echo $mostrar;
 }

@@ -26,6 +26,11 @@ try {
     $descompteGrup = new DescompteGrup('ordinador');
     $mostrar = $descompteGrup->mostraFormulariInscripcionsGrup($codi, $tipusInsc);
     $_SESSION['descompteGrup'] = serialize($descompteGrup);
+    // Make the prepared group durable BEFORE returning the initialized
+    // marker: the next AJAX POST is allowed to use this same session.
+    if (session_status() !== PHP_SESSION_ACTIVE || !session_write_close()) {
+        throw new RuntimeException('UC118_GROUP_SESSION_SAVE_FAILED');
+    }
     while (ob_get_level() > $groupObLevel) {
         ob_end_clean();
     }
@@ -47,6 +52,7 @@ try {
         'UC118_GROUP_TIER_BOUND_INVALID' => [409, 'No es pot verificar la configuració de les tarifes del grup.'],
         'UC118_GROUP_MONEY_INVALID' => [409, 'No es pot verificar el preu del grup.'],
         'UC118_GROUP_PRICE_READ_FAILED' => [503, 'No es poden consultar els preus del grup en aquest moment.'],
+        'UC118_GROUP_SESSION_SAVE_FAILED' => [503, 'No s’ha pogut conservar la sessió del grup. Recarrega la pàgina i torna a començar.'],
     ];
     // Source-specific diagnosis, without disclosing SQL, paths or values.
     // The exact exception is recorded only in the PHP server log, correlated

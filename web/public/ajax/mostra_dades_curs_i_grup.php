@@ -30,14 +30,25 @@ try {
 
 	$dadesContacte[0] = [$nomCentre, $nom, $cognoms, $dni, $telefon, $email, $adreca, $cp, $poblacio];
 
-	$descompteGrup = unserialize($_SESSION['descompteGrup'] ?? 'N;', ['allowed_classes' => true]);
-
-	if (!$descompteGrup instanceof DescompteGrup) {
+    // The CSRF token was already checked by authorizePreview; do not
+    // recreate a missing group from client fields or overwrite participant data.
+    $groupState = $_SESSION['descompteGrup'] ?? null;
+    if (!is_string($groupState) || $groupState === '') {
         http_response_code(409);
-        exit('Sessió de grup no disponible.');
+        header('X-Prisma-Group-Error: UC118_GROUP_SESSION_MISSING');
+        exit('La sessió de la inscripció ha caducat. Torna al primer pas.');
+    }
+    try {
+        $descompteGrup = @unserialize($groupState, ['allowed_classes' => true]);
+    } catch (Throwable $restoreError) {
+        $descompteGrup = null;
+    }
+    if (!$descompteGrup instanceof DescompteGrup) {
+        http_response_code(409);
+        header('X-Prisma-Group-Error: UC118_GROUP_SESSION_INVALID');
+        exit('No es pot recuperar la sessió de la inscripció. Torna al primer pas.');
     }
 
-	// $descompteGrup = new DescompteGrup($dispositiu);
 	$mostrar = $descompteGrup->mostraFormulariDadesCursIGrup($codi, $numAlumnes, $dadesContacte);
     // The token was already issued in step 1 and verified for this POST.
     $mostrar .= "<input type='hidden' id='grup-inscripcio-csrf' value='" .
