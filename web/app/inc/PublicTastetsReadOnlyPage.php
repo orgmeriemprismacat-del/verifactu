@@ -124,6 +124,7 @@ final class PublicTastetsReadOnlyPage
                     (string) $largeUrl, (string) $largeAlt, (string) $largeVersion,
                     (string) $courseTitle, (string) $courseUrl,
                     (string) $courseImageUrl, (string) $courseImageAlt, (string) $courseImageVersion,
+                    [], // index 16: nivells calculats amb readLevels()
                     (string) $courseShortDescription, (string) $courseHours,
                 ];
             }
