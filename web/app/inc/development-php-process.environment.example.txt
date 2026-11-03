@@ -9,6 +9,18 @@ WEB_DB_NAME=web_dev
 WEB_DB_USER=<web-dev-runtime-user>
 WEB_DB_PASSWORD=<password-for-web_dev-only>
 
+# UC-020a Carnet Jove: optional external verification, independently OFF.
+# This is NOT an automatically loaded env file. Store real secrets only in
+# private WEB-DEV process configuration; never upload WSDL credentials to Git.
+# Obtain a current, authorized HTTPS WSDL and rotate historical credentials
+# with the ACJ before enabling real verification.
+# WEB_CARNET_JOVE_ENABLED=0
+# WEB_CARNET_JOVE_WSDL=https://<provider-authorized-endpoint>?wsdl
+# WEB_CARNET_JOVE_USER=<private-account-name>
+# WEB_CARNET_JOVE_PASSWORD=<private-secret>
+# The existing /ajax/dev-course-preflight.php requires a strong private token.
+# WEB_DEV_PREFLIGHT_TOKEN=<private-random-32-plus-character-token>
+
 # UC-020c automatic temporal promotions: explicit independent OFF defaults.
 # Do not activate before the WEB snapshot + immutability trigger migrations,
 # the database privileges review, a matching PAY reader and DEV E2E.
