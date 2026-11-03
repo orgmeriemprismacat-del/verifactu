@@ -45,8 +45,10 @@ def int_count(value, *, allow_zero=True):
 
 def verify(bundle: Path, contract_dir: Path | None = None,
            expected_manifest_sha256: str | None = None) -> dict:
+    if bundle.is_symlink():
+        raise PackageError('PRIVATE_BUNDLE_SYMLINK_REFUSED')
     bundle = bundle.resolve()
-    if not bundle.is_dir() or bundle.is_symlink():
+    if not bundle.is_dir():
         raise PackageError('PRIVATE_BUNDLE_DIRECTORY_REQUIRED')
     if contract_dir is None:
         contract_dir = Path(__file__).resolve().parent
