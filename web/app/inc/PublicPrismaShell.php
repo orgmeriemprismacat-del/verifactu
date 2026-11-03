@@ -99,6 +99,22 @@ final class PublicPrismaShell
         if (!is_string($headStart)) {
             throw new RuntimeException('WEB_SHELL_CSS_REWRITE_FAILED');
         }
+        if (!$seenCore) {
+            // Insert the base CSS before any route-specific stylesheet.
+            // Appending it at </head> would reverse the cascade on CDD/CMS
+            // routes that deliberately omit the legacy core link.
+            $coreLink = '<link rel="stylesheet" href="' . $coreCss . '">';
+            if (preg_match(
+                '~<link\\b(?=[^>]*\\brel\\s*=\\s*(["\\x27])stylesheet\\1)[^>]*>~i',
+                $headStart,
+                $firstStyle,
+                PREG_OFFSET_CAPTURE
+            )) {
+                $headStart = substr_replace($headStart, $coreLink, $firstStyle[0][1], 0);
+            } else {
+                $headStart .= $coreLink;
+            }
+        }
         $html = $headStart . substr($html, $headEnd);
 
         $assets = [
