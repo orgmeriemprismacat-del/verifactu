@@ -41,12 +41,15 @@ final class PublicProfilesReadOnlyPage
 
         $stage = 'profiles';
         try {
-            $rows = self::fetchReadOnly();
+            $academic = self::fetchReadOnly();
+            $rows = $academic['rows'];
             $stage = 'cms';
             require_once PrismaWebLayout::path('inc/PublicProfilesOriginalLayout.php');
             [$cms, $faq, $history, $images] = PublicProfilesOriginalLayout::read($rows);
             $stage = 'html';
-            $html = PublicProfilesOriginalLayout::compose($cms, $rows, $faq, $history, $images);
+            $html = PublicProfilesOriginalLayout::compose(
+                $cms, $rows, $faq, $history, $images, !$academic['pending_available']
+            );
         } catch (Throwable $error) {
             // Never expose SQL, filesystem paths, or server details to visitors.
             $message = $error->getMessage();
@@ -75,6 +78,14 @@ final class PublicProfilesReadOnlyPage
      * A public, active edition is additionally required to avoid showing
      * unpublished courses. Year-selection parity remains unverified.
      */
+    /**
+     * Confirmed profile accreditations are sourced from the authoritative
+     * perfils records, exactly as in the original public list. Pending
+     * accreditation is queried separately, so an optional migration error
+     * cannot make confirmed rows disappear.
+     *
+     * @return array{rows: array, pending_available: bool}
+     */
     private static function fetchReadOnly(): array
     {
         require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
@@ -83,89 +94,117 @@ final class PublicProfilesReadOnlyPage
         if ((int) $now->format('n') < 6) $start--;
         $current = $start . '/' . ($start + 1);
         $prior = ($start - 1) . '/' . $start;
+
         $db = new ConnexioBBDDSTMT();
         $db->connectarBD();
-        $stmt = null;
         try {
-            // The page must work during the academic-year transition:
-            // confirmed rows and explicit ID_PERFILS_PENDENT for the current
-            // year are separate statuses. Prior-year approval is not copied.
-            $sql = "
-                SELECT DISTINCT p.curs_escolar AS school_year,
-                       p.ID_PERFIL AS profile_id, pl.NOM AS profile_name,
-                       pl.NHORES AS profile_hours, i.TITOL AS course_title,
-                       a.URL AS course_url, 'ACREDITAT' AS profile_status
-                  FROM perfils AS p
-                  INNER JOIN perfils_list AS pl ON pl.ID = p.ID_PERFIL
-                  INNER JOIN informacio AS i ON i.CODI_CURS = p.CODI
-                  INNER JOIN amigable AS a ON a.ID = i.ID_AMIGABLE
-                 WHERE p.CURS_ESCOLAR IN (?, ?)
-                   AND i.ESTAT = 1 AND i.TIPUS_CURS = 'N'
-                   AND EXISTS (
-                      SELECT 1 FROM curs AS c
-                       WHERE c.CURS = p.CODI
-                         AND c.CURS_ESCOLAR = p.CURS_ESCOLAR
-                         AND c.HORES = p.HORES
-                         AND c.GTAF = p.CODI_GTAF
-                         AND c.PUBLIC = 1 AND c.ESTAT = '1'
-                   )
-                UNION ALL
-                SELECT DISTINCT c.CURS_ESCOLAR AS school_year,
-                       pl.ID AS profile_id, pl.NOM AS profile_name,
-                       pl.NHORES AS profile_hours, i.TITOL AS course_title,
-                       a.URL AS course_url, 'PENDENT' AS profile_status
-                  FROM informacio AS i
-                  INNER JOIN curs AS c ON c.CURS = i.CODI_CURS
-                  INNER JOIN amigable AS a ON a.ID = i.ID_AMIGABLE
-                  INNER JOIN perfils_list AS pl
-                     ON FIND_IN_SET(CAST(pl.ID AS CHAR),
-                         REPLACE(COALESCE(i.ID_PERFILS_PENDENT, ''), '|', ',')) > 0
-                 WHERE c.CURS_ESCOLAR = ?
-                   AND c.PUBLIC = 1 AND c.ESTAT = '1'
-                   AND i.ESTAT = 1 AND i.TIPUS_CURS = 'N'
-                   AND NOT EXISTS (
-                      SELECT 1 FROM perfils AS conf
-                       WHERE conf.CODI = c.CURS
-                         AND conf.HORES = c.HORES
-                         AND conf.CURS_ESCOLAR = c.CURS_ESCOLAR
-                         AND conf.CODI_GTAF = c.GTAF
-                         AND conf.ID_PERFIL = pl.ID
-                   )
-                ORDER BY school_year DESC, profile_name, course_title, profile_status
-                LIMIT 201
-            ";
-            $stmt = $db->prepare($sql);
-            if (!$stmt) throw new RuntimeException('WEB_PROFILES_QUERY_NOT_PREPARED');
-            $stmt->bind_param('sss', $current, $prior, $current);
+            // Mandatory: failures in the confirmed source must remain errors.
+            $approved = self::readApprovedProfiles($db, $current, $prior);
+            $pending = [];
+            $pendingAvailable = true;
+            try {
+                $pending = self::readPendingProfiles($db, $current);
+            } catch (Throwable $error) {
+                // Keep confirmed results visible when an optional migration
+                // of pending-profile data is not yet operational.
+                $pendingAvailable = false;
+                error_log('WEB_PROFILES_PENDING_QUERY_FAILED class=' .
+                    get_class($error) . ' code=' . (int) $error->getCode());
+            }
+        } finally {
+            $db->desconectarBD();
+        }
+        $rows = array_merge($approved, $pending);
+        if (count($rows) > 200) {
+            throw new RuntimeException('WEB_PROFILES_ROWS_EXCESSIVE');
+        }
+        usort($rows, static function (array $a, array $b): int {
+            return strcmp($b[0], $a[0]) ?: ($b[1] <=> $a[1])
+                ?: strcmp($a[4], $b[4]) ?: strcmp($a[6], $b[6]);
+        });
+        if (!$rows) {
+            error_log('WEB_PROFILES_ACADEMIC_EMPTY approved=' . count($approved) .
+                ' pending=' . count($pending) .
+                ' pending_available=' . ($pendingAvailable ? '1' : '0'));
+        }
+        return ['rows' => $rows, 'pending_available' => $pendingAvailable];
+    }
+
+    /**
+     * Matches original/ajax/mostrar_tots_perfils.php. The academic-year
+     * accreditation belongs to perfils; a currently open curs edition is
+     * not an additional condition for this approved listing.
+     */
+    private static function readApprovedProfiles(
+        ConnexioBBDDSTMT $db, string $current, string $prior
+    ): array {
+        $sql = "SELECT DISTINCT p.CURS_ESCOLAR, p.ID_PERFIL, pl.NOM, pl.NHORES, " .
+            "i.TITOL, a.URL, 'ACREDITAT' AS profile_status " .
+            "FROM perfils p " .
+            "INNER JOIN perfils_list pl ON pl.ID=p.ID_PERFIL " .
+            "INNER JOIN informacio i ON i.CODI_CURS=p.CODI " .
+            "INNER JOIN amigable a ON a.ID=i.ID_AMIGABLE " .
+            "WHERE p.CURS_ESCOLAR IN (?, ?) AND i.ESTAT=1 " .
+            "AND i.TIPUS_CURS='N' " .
+            "ORDER BY p.CURS_ESCOLAR DESC, p.ID_PERFIL DESC, i.TITOL LIMIT 201";
+        $stmt = $db->prepare($sql);
+        if (!$stmt) throw new RuntimeException('WEB_PROFILES_APPROVED_PREPARE_FAILED');
+        try {
+            $stmt->bind_param('ss', $current, $prior);
             $stmt->execute();
             $stmt->store_result();
             if ($stmt->num_rows > 200) {
-                throw new RuntimeException('WEB_PROFILES_ROWS_EXCESSIVE');
+                throw new RuntimeException('WEB_PROFILES_APPROVED_ROWS_EXCESSIVE');
             }
-            if ($stmt->num_rows === 0) {
-                // Incomplete WEB-DEV migrations must not take down the CMS page.
-                // No accreditation is invented from older school years.
-                error_log('WEB_PROFILES_NO_MATCHING_PUBLIC_EDITIONS');
-                return [];
-            }
-            $stmt->bind_result($schoolYear, $profileId, $profileName, $hours, $courseTitle, $url, $status);
+            $stmt->bind_result($year, $id, $name, $hours, $title, $url, $status);
             $rows = [];
             while ($stmt->fetch()) {
-                $rows[] = [
-                    (string) $schoolYear, (int) $profileId,
-                    (string) $profileName, (int) $hours,
-                    (string) $courseTitle, (string) $url, (string) $status
-                ];
+                $rows[] = [(string) $year, (int) $id, (string) $name,
+                    (int) $hours, (string) $title, (string) $url, (string) $status];
             }
             return $rows;
-        } catch (mysqli_sql_exception $error) {
-            // Keep the original CMS readable while the WEB-DEV academic data
-            // or joins are reconciled. Never present unverified accreditation.
-            error_log('WEB_PROFILES_ACADEMIC_QUERY_FAILED code=' . (int) $error->getCode());
-            return [];
         } finally {
-            if ($stmt !== null) $stmt->close();
-            $db->desconectarBD();
+            $stmt->close();
+        }
+    }
+
+    /** Pending status requires a real same-year, published course edition. */
+    private static function readPendingProfiles(ConnexioBBDDSTMT $db, string $current): array
+    {
+        $sql = "SELECT DISTINCT c.CURS_ESCOLAR, pl.ID, pl.NOM, pl.NHORES, " .
+            "i.TITOL, a.URL, 'PENDENT' AS profile_status " .
+            "FROM informacio i " .
+            "INNER JOIN curs c ON c.CURS=i.CODI_CURS " .
+            "INNER JOIN amigable a ON a.ID=i.ID_AMIGABLE " .
+            "INNER JOIN perfils_list pl ON " .
+            "FIND_IN_SET(CAST(pl.ID AS CHAR), " .
+            "REPLACE(COALESCE(i.ID_PERFILS_PENDENT,''), '|', ',')) > 0 " .
+            "WHERE c.CURS_ESCOLAR=? AND c.PUBLIC=1 " .
+            "AND c.ESTAT NOT IN ('0','P') " .
+            "AND i.ESTAT=1 AND i.TIPUS_CURS='N' " .
+            "AND NOT EXISTS (SELECT 1 FROM perfils conf " .
+            "WHERE conf.CODI=c.CURS AND conf.HORES=c.HORES " .
+            "AND conf.CURS_ESCOLAR=c.CURS_ESCOLAR " .
+            "AND conf.CODI_GTAF=c.GTAF AND conf.ID_PERFIL=pl.ID) " .
+            "ORDER BY pl.ID DESC, i.TITOL LIMIT 201";
+        $stmt = $db->prepare($sql);
+        if (!$stmt) throw new RuntimeException('WEB_PROFILES_PENDING_PREPARE_FAILED');
+        try {
+            $stmt->bind_param('s', $current);
+            $stmt->execute();
+            $stmt->store_result();
+            if ($stmt->num_rows > 200) {
+                throw new RuntimeException('WEB_PROFILES_PENDING_ROWS_EXCESSIVE');
+            }
+            $stmt->bind_result($year, $id, $name, $hours, $title, $url, $status);
+            $rows = [];
+            while ($stmt->fetch()) {
+                $rows[] = [(string) $year, (int) $id, (string) $name,
+                    (int) $hours, (string) $title, (string) $url, (string) $status];
+            }
+            return $rows;
+        } finally {
+            $stmt->close();
         }
     }
 

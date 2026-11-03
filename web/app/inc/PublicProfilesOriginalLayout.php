@@ -391,7 +391,10 @@ final class PublicProfilesOriginalLayout
         return PublicCddCmsLayout::sanitize($content);
     }
 
-    public static function compose(array $cms, array $rows, array $faq, array $past, array $images): string
+    public static function compose(
+        array $cms, array $rows, array $faq, array $past,
+        array $images, bool $pendingUnavailable = false
+    ): string
     {
         if (!isset($cms['content']) || !is_string($cms['content'])) {
             throw new RuntimeException('WEB_PROFILES_CMS_INVALID');
@@ -454,6 +457,11 @@ final class PublicProfilesOriginalLayout
             }
             $content = '';
             foreach ($root->childNodes as $child) $content .= $dom->saveHTML($child);
+            if ($pendingUnavailable) {
+                $content = '<p role="status" class="container py-2">' .
+                    'Les acreditacions pendents no s’han pogut verificar. ' .
+                    'Només es mostren els perfils confirmats disponibles.</p>' . $content;
+            }
             return '<!doctype html><html lang="ca"><head><meta charset="utf-8">' .
                 '<meta name="viewport" content="width=device-width, initial-scale=1">' .
                 '<meta name="robots" content="noindex,nofollow,noarchive">' .
@@ -629,7 +637,7 @@ final class PublicProfilesOriginalLayout
             $html .= '</div></div>';
         }
         if ($lastYear !== null) $html .= '</section>';
-        else $html .= '<p role="status">El llistat de cursos per perfil encara no està verificat en aquest entorn de proves.</p>';
+        else $html .= '<p role="status">No consten cursos amb perfils registrats per als anys escolars consultats a WEB-DEV.</p>';
         return $html . '</div>';
     }
 

@@ -14,6 +14,16 @@ assert.equal(restoredCss, originalCss, 'the original profile stylesheet is uncha
 const original = read('original/web/CursActual.php');
 const page = read('web/app/inc/PublicProfilesOriginalLayout.php');
 const gate = read('web/app/inc/PublicProfilesReadOnlyPage.php');
+const approvedStart = gate.indexOf('private static function readApprovedProfiles(');
+const pendingStart = gate.indexOf('private static function readPendingProfiles(');
+assert.ok(approvedStart >= 0 && pendingStart > approvedStart, 'independent confirmed and pending queries');
+const approvedSource = gate.slice(approvedStart, pendingStart);
+assert.ok(approvedSource.includes('FROM perfils p'), 'confirmed source follows the original');
+assert.ok(!approvedSource.includes('JOIN curs') && !approvedSource.includes('EXISTS ('),
+  'current open edition must not remove approved profiles');
+assert.ok(gate.includes('WEB_PROFILES_PENDING_QUERY_FAILED'), 'pending SQL failure logged separately');
+assert.ok(!gate.includes('WEB_PROFILES_ACADEMIC_QUERY_FAILED'),
+  'SQL errors must no longer masquerade as an empty course list');
 const js = read('web/public/js1619773569/prisma-perfils.js');
 const layout = read('web/app/inc/PublicProfilesOriginalLayout.php');
 assert.ok(layout.includes('ORDER BY p.ID_PERFIL DESC, c.NOM_CURS LIMIT 501'),
