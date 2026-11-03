@@ -60,7 +60,7 @@ final class PublicContactSubmission
 
     /**
      * Original Contacte delivery: Mail.php composes each ticket and delegates
-     * to PHP mb_send_mail. No PHPMailer, SMTP credentials or params lookup.
+     * to PHP mb_send_mail. No SMTP credentials or params lookup.
      *
      * DEV never sends to historical recipients: mock sends nothing, redirect
      * replaces BOTH To and Reply-To with a verified QA mailbox.
