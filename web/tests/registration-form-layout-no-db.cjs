@@ -15,7 +15,7 @@ for (const file of [
 ]) {
   const php = read(file);
   assert.match(php, /col-md-4[^\n]*mostrarInput\("telf"/, file + ': 4-column phone');
-  assert.match(php, /col-md-2[^\n]*\n[^\n]*prisma-issuer-field/, file + ': issuer in same document group');
+  assert.match(php, /col-md-2 prisma-issuer-column[^\n]*\n[^\n]*prisma-issuer-field/, file + ': issuer has scoped responsive column');
   assert.match(php, /label class='active' for='pais_emissor_document'/, file + ': active label for preset ES');
   assert.match(php, /data-uc087-issuer-countries='"/, file + ': issuer catalog retained');
   assert.match(php, /id='pais_emissor_document'[^>]*required readonly/, file + ': spanish default unchanged');
@@ -57,13 +57,19 @@ assert.match(css, /credit-saldo-summary-row\{display:grid/, 'summary has coheren
 assert.match(css, /@media\(max-width:575\.98px\)/, 'mobile summary is stacked');
 assert.match(css, /\.prisma-issuer-field label\.active/, 'issuer label is constrained and visible');
 
+const frameworkCss = read('css1619773569/estructura.min.css');
+assert.ok(!frameworkCss.includes('.col-md-2{'), 'legacy Bootstrap subset lacks .col-md-2');
+assert.match(css, /@media\s*\(min-width:768px\)\s*\{\s*\.prisma-container \.form-dades \.prisma-issuer-column\s*\{/, 'issuer has breakpoint-specific width');
+assert.match(css, /\.prisma-issuer-column\s*\{[^}]*flex:0 0 16\.666667%;[^}]*max-width:16\.666667%/s, 'issuer width is 2 of 12 columns');
+
+
 for (const page of [
   'pagina_inscripcions.php',
   'pagina_inscripcio_afiliats.php',
   'pagina_inscripcio_pack.php',
   'pagina_inscripcio_taller.php'
 ]) {
-  assert.match(read(page), /inscripcio\.min\.css\?ver=20261102-form-layout-1/, page + ': browser reloads updated CSS');
+  assert.match(read(page), /inscripcio\.min\.css\?ver=20261103-issuer-column-2/, page + ': browser reloads updated CSS');
 }
 const course = read('InscripcioCurs.php');
 for (const id of [

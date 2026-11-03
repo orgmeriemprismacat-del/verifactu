@@ -10,6 +10,8 @@
 
 **Precisió aprovada el 03/11/2026:** l'ordre és **tipus de document → número → país emissor → telèfon**. El JavaScript existent estableix `ES` i només lectura per DNI/NIF i NIE; documents estrangers permeten país editable. Proves de regressió afegides a la mateixa PR #1476.
 
+**Correcció de presentació del 03/11/2026:** WEB-DEV mostra desbordament horitzontal perquè el CSS `estructura.min.css` no defineix `col-md-2`. Es manté la mateixa distribució 3/3/2/4 amb `prisma-issuer-column` scoped a `min-width:768px`; en mòbil els camps ocupen el 100%. Només CSS i classe de markup, no afecta fiscalitat ni el gate de saldo fictici.
+
 ## 2026-11-02 · DEC-WEB-PERFILS-ORIGINAL-MAIN-2026-11-02-01 — Integració selectiva de perfils professionals a main
 
 **ACORDADA expressament:** la responsable demana integrar a `main` la recuperació del disseny original de `/perfils-professionals`. La #1461 depèn de #1445 encara DRAFT; s'aplica només el delta específic de perfils i la consulta pendent necessària, sense integrar la resta de #1445. Es preserven el CMS, CSS, targetes i tastet genèric i el gate DEV. Les proves PHP/MySQL/HTTP/FTP continuen separades.

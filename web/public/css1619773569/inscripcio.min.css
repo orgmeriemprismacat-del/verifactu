@@ -27,3 +27,13 @@ h2,.h2{font-size:1.71rem;line-height:2.33rem}h2 .nom-curs{color:var(--text-gray)
 .prisma-container #credit_saldo_bloc .credit-saldo-summary-total{margin-top:7px;padding-top:13px;border-top:1px solid var(--border-table-prices,#DBE4F2);color:var(--text-blue-link,#496BAA)}
 .prisma-container #credit_saldo_bloc .credit-saldo-notice{font-size:.86rem;line-height:1.55;margin:16px 0 0;padding:10px 12px;border-left:3px solid var(--border-separacio-apartats-fixos,#C3CADB);background:var(--bg-blue-extra-light,#F4F5F8);color:var(--text-dark-gray,#505050)}
 @media(max-width:575.98px){.prisma-container #credit_saldo_bloc{padding:16px}.prisma-container #credit_saldo_bloc .credit-saldo-summary-row{grid-template-columns:1fr;gap:2px}.prisma-container #credit_saldo_bloc .credit-saldo-summary-row>:last-child{justify-self:end}}
+/* The site's selective Bootstrap build has no .col-md-2 rule.
+   Correct the issuer width only in the enrollment layouts, not globally. */
+@media (min-width:768px){
+  .prisma-container .form-dades .prisma-issuer-column{
+    -ms-flex:0 0 16.666667%;
+    flex:0 0 16.666667%;
+    max-width:16.666667%;
+    min-width:0
+  }
+}
