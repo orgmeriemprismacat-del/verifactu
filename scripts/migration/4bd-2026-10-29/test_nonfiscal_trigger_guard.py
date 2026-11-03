@@ -214,6 +214,7 @@ class BatchSideEffectGate(unittest.TestCase):
         self.environment = patch.dict(os.environ, {
             'PRISMA_MIGRATION_DB_SOCKET': '', 'PRISMA_MIGRATION_DB_HOST': 'synthetic',
             'PRISMA_MIGRATION_DB_USER': 'synthetic', 'PRISMA_MIGRATION_DB_PASSWORD': 'fixture',
+            'PRISMA_MIGRATION_DB_SERVER_UUID': '00000000-0000-4000-8000-000000000001',
             'PRISMA_MIGRATION_DEV_APPROVED': 'YES',
             'PRISMA_MIGRATION_REVIEWED_DATA_APPROVED': 'YES'})
         for context in (self.environment, patch.dict(sys.modules, {'pymysql': driver}),

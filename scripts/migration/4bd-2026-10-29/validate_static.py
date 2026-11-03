@@ -62,6 +62,8 @@ python_files=[
  ROOT/"sif_dev/prepare_execution_effect_matrix.py",ROOT/"test_sif_effect_matrix_c33.py",
  ROOT/"test_ddl_target_identity.py",ROOT/"test_sif_effect_matrix_c34.py",
  ROOT/"test_sif_effect_matrix_c35.py",
+ ROOT/"test_sif_effect_matrix_c36.py",ROOT/"test_nonfiscal_global_identity.py",
+ ROOT/"test_mysql_server_identity.py",
 ]
 for path in python_files:
     need(path.exists(),"missing_python:"+str(path.relative_to(ROOT)))

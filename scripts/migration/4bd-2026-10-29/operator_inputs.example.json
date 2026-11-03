@@ -83,5 +83,16 @@
   },
   "permissions_are_not_granted_by_this_template": true,
   "application_allowed": false,
-  "all_data_migrated": false
+  "all_data_migrated": false,
+  "nonfiscal_global_fallback_profile": {
+    "only_when_no_scoped_profiles_and_one_reviewed_server_for_all_selected_schemas": true,
+    "environment_variables_to_configure_privately": {
+      "PRISMA_MIGRATION_DB_HOST": "",
+      "PRISMA_MIGRATION_DB_USER": "",
+      "PRISMA_MIGRATION_DB_PASSWORD": "",
+      "PRISMA_MIGRATION_DB_SERVER_UUID": ""
+    },
+    "PRISMA_MIGRATION_DB_PORT_default": "3306",
+    "missing_or_invalid_UUID_blocks_before_connection": true
+  }
 }

@@ -1916,7 +1916,20 @@
       ]
     }
   ],
-  "new_tables_policy": [],
+  "new_tables_policy": [
+    {
+      "target": "gestio_dev.intranet",
+      "history_policy": "PRESERVE_EXISTING_ONLY_NO_LEGACY_SYNTHESIS",
+      "reason": "Retired separate intranet outside WEB/GESTIO/INTRA/SIF migration. Preserve any existing destination rows untouched; no copy, backfill, credential/RBAC derivation, table creation or approved empty state is inferred.",
+      "evidence": [
+        {
+          "path": "00-control/01-governanca/EXEC-MIGRACIO-INTRANET-ANTIGA-FORA-CIRCUIT-2026-10-29-04.md",
+          "line_start": 12,
+          "line_end": 21
+        }
+      ]
+    }
+  ],
   "cross_domain_contracts": [
     {
       "id": "GESTIO_WEB_ADMIN_LOOKUPS",

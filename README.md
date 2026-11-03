@@ -1,6 +1,8 @@
 # VERI*FACTU / SIF PrisMa
 
-**Continuació 35 vigent (03/11):** [contracte UC011 consolidat i paquet requalificat](documentacio/05-bases-de-dades/MIGRACIO-PROCEDIMENT-CONSOLIDAT-2026-10-29.md). Tres fitxers exactes de #1410 actualitzen el contracte de nou fonts afcda, separat del perfil de factures126b/32 pins. Suite propietària existent:146/146 proves natives amb fixtures sintètics. Mateix preparador, MigrationRunner i ledger; dades i aplicació real pendents.
+**Continuació 36 vigent (03/11):** [revisió final i perfil global vinculat al servidor](documentacio/05-bases-de-dades/MIGRACIO-PROCEDIMENT-CONSOLIDAT-2026-10-29.md). El runner exigeix també UUID al perfil global; la intranet GESTIO retirada queda preservada/exclosa segons EXEC04. Guia amb fases INTRA i diagnòstic ACL complet. Quatre proves amb dos MySQL8.0.40 reals, només laboratoris sintètics; cap aplicació DEV.
+
+**Antecedent35 (03/11):** [contracte UC011 consolidat i paquet requalificat](documentacio/05-bases-de-dades/MIGRACIO-PROCEDIMENT-CONSOLIDAT-2026-10-29.md). Tres fitxers exactes de #1410 actualitzen el contracte de nou fonts afcda, separat del perfil de factures126b/32 pins. Suite propietària existent:146/146 proves natives amb fixtures sintètics. Mateix preparador, MigrationRunner i ledger; dades i aplicació real pendents.
 
 **Antecedent34 (01/11):** [plans vinculats al servidor i transport del paquet preparat](documentacio/05-bases-de-dades/MIGRACIO-PROCEDIMENT-CONSOLIDAT-2026-10-29.md). Quatre executors existents incorporen BD/UUID al pla revisat i rebutgen un altre servidor abans del lock. Plans antics regenerats i postflight additiu complet obligatori; SQL canònics i política de dades conservats. Preparació i transport privats, sense aplicació real.
 

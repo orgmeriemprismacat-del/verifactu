@@ -104,7 +104,7 @@ Taules: 95/95. Camps: 903/903.
 
 ## Inventari complet dels destins planificats
 
-301/301 taules representades; 131 amb ruta d’origen o política de taula explícita i 170 pendents de disposició del propietari.
+301/301 taules representades; 132 amb ruta d’origen o política de taula explícita i 169 pendents de disposició del propietari.
 És cobertura de metadades, no prova de dades migrades ni de l’estat actual del servidor. Una política de columna no classifica tota la taula. No cal omplir taules runtime amb història inventada.
 
 | Destí | Estat estructural | Cobertura de dades | Orígens | Política de taula |
@@ -117,7 +117,7 @@ Taules: 95/95. Camps: 903/903.
 | gestio_dev.estat | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.estat |  |
 | gestio_dev.factures | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.factures |  |
 | gestio_dev.informe_tutor | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.informe_tutor |  |
-| gestio_dev.intranet | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| gestio_dev.intranet | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_ONLY_NO_LEGACY_SYNTHESIS |
 | gestio_dev.legacy_facts_rels_snapshot | DDL_PENDING | EXPLICIT_SOURCE_ROUTE | gestio.facts_rels |  |
 | gestio_dev.mailing_centres | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.mailing_centres |  |
 | gestio_dev.mailing_trobades | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.mailing_trobades |  |

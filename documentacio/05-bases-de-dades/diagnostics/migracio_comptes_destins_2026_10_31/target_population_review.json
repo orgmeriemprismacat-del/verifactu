@@ -32,7 +32,16 @@
       "data_reconciliation_complete": false,
       "approved_empty_state": false,
       "all_data_migrated": false,
-      "review_annotation_is_not_population_policy_or_execution_approval": true
+      "review_annotation_is_not_population_policy_or_execution_approval": true,
+      "current_catalog_disposition_C36": {
+        "coverage_status": "EXPLICIT_TABLE_POLICY",
+        "owner_population_review_pending": false,
+        "existing_authority": "EXEC-MIGRACIO-INTRANET-ANTIGA-FORA-CIRCUIT-2026-10-29-04",
+        "new_population_approval": false,
+        "copy_backfill_or_creation_authorized": false,
+        "existing_rows_to_preserve": true,
+        "missing_table_to_create": false
+      }
     },
     {
       "target": "sif_dev.academic_economic_state_event",
@@ -6908,7 +6917,7 @@
           "path": "scripts/migration/4bd-2026-10-29/nonfiscal_batch_runner.py",
           "line_start": 21,
           "line_end": 31,
-          "sha256": "7c134d63d6eb13912b219c0da81fee93b4597540e69365731d55207c05dacec1"
+          "sha256": "ea1e2a6577eabc55ec845ad509a7f742c353787a91f72a77091f64ab32ec0504"
         }
       ],
       "population_policy_approved": false,
@@ -6947,7 +6956,7 @@
           "path": "scripts/migration/4bd-2026-10-29/nonfiscal_batch_runner.py",
           "line_start": 21,
           "line_end": 31,
-          "sha256": "7c134d63d6eb13912b219c0da81fee93b4597540e69365731d55207c05dacec1"
+          "sha256": "ea1e2a6577eabc55ec845ad509a7f742c353787a91f72a77091f64ab32ec0504"
         },
         {
           "path": "documentacio/05-bases-de-dades/MAPA-RELACIONS-4-BD-DEV-2026-10-11.md",
@@ -6971,16 +6980,14 @@
   "counts": {
     "targets": 170,
     "role_or_preservation_route_identified": 169,
-    "owner_role_unresolved": 1
-  },
-  "current_executable_coverage_unchanged": {
-    "target_tables_expected": 301,
-    "coverage_known": 131,
-    "owner_data_review_required": 170
+    "owner_role_unresolved": 1,
+    "historical_annotations": 170,
+    "current_owner_population_review_required": 169,
+    "resolved_by_existing_exclusion_policy": 1
   },
   "all_170_are_missing_migrators": false,
   "no_column_policy_promoted_to_whole_table_authority": true,
-  "source_scope": "Previously unclassified target tables in the existing planned-catalog inventory; this is a code/decision review, not target data validation.",
+  "source_scope": "Historical annotations for170 previously unclassified targets. C36 applies the already approved retirement exclusion to gestio_dev.intranet;169 targets remain policy review. This is code/decision review, not target data validation.",
   "limitations": [
     "Producer presence proves a canonical route exists, not historical execution authority, original evidence or successful population.",
     "Existing physical rows must be preserved and reconciled; an old empty snapshot does not establish a required empty current table.",
@@ -7014,6 +7021,44 @@
       "previous_commit": "e8d9824441b4c9ac53584c875b0624ae9c76146c",
       "exact_excerpt_preserved": true,
       "reason": "Existing monotonic highwater role unchanged; executor now additionally binds server identity."
+    }
+  ],
+  "executable_coverage_before_C36": {
+    "target_tables_expected": 301,
+    "coverage_known": 131,
+    "owner_data_review_required": 170
+  },
+  "current_executable_coverage": {
+    "target_tables_expected": 301,
+    "coverage_known": 132,
+    "owner_data_review_required": 169
+  },
+  "reviewed_code_binding_updates_C36": [
+    {
+      "target": "web_dev.web_sif_integration_outbox",
+      "path": "scripts/migration/4bd-2026-10-29/nonfiscal_batch_runner.py",
+      "lines": [
+        21,
+        31
+      ],
+      "previous_sha256": "7c134d63d6eb13912b219c0da81fee93b4597540e69365731d55207c05dacec1",
+      "current_sha256": "ea1e2a6577eabc55ec845ad509a7f742c353787a91f72a77091f64ab32ec0504",
+      "previous_commit": "d9569aec6a55040c76071cd455077a066e2a0d34",
+      "exact_excerpt_preserved": true,
+      "reason": "Existing outbox/resource-link scope unchanged; hosting global route now additionally requires reviewed UUID."
+    },
+    {
+      "target": "web_dev.web_sif_resource_link",
+      "path": "scripts/migration/4bd-2026-10-29/nonfiscal_batch_runner.py",
+      "lines": [
+        21,
+        31
+      ],
+      "previous_sha256": "7c134d63d6eb13912b219c0da81fee93b4597540e69365731d55207c05dacec1",
+      "current_sha256": "ea1e2a6577eabc55ec845ad509a7f742c353787a91f72a77091f64ab32ec0504",
+      "previous_commit": "d9569aec6a55040c76071cd455077a066e2a0d34",
+      "exact_excerpt_preserved": true,
+      "reason": "Existing outbox/resource-link scope unchanged; hosting global route now additionally requires reviewed UUID."
     }
   ]
 }

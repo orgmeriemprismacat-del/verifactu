@@ -494,8 +494,8 @@ def load_conflict_review(bundle, path=None, expected_sha256=None):
 def database_routes(schemas, *, lab_schema_map=None, environment=None):
     """Resolve every selected endpoint before connecting; never publish profiles.
 
-    A scoped profile requires HOST, USER, PASSWORD and SERVER_UUID; PORT defaults
-    to3306. Any scoped prefix selects this mode for all selected schemas, with
+    Both hosting profile forms require HOST, USER, PASSWORD and SERVER_UUID;
+    PORT defaults to3306. Any scoped prefix selects this mode for all schemas, with
     no field or schema fallback to the legacy shared profile. The environment
     is captured once so later batches keep the same reviewed route.
     """
@@ -549,9 +549,17 @@ def database_routes(schemas, *, lab_schema_map=None, environment=None):
         raise Stop('SOCKET_REQUIRES_EXPLICIT_LAB_SCHEMA_MAP')
     elif not host or not user or not password:
         raise Stop('MISSING_PRIVATE_DB_CREDENTIALS')
+    expected_server_uuid = None
+    if lab_schema_map is None:
+        server_uuid = env.get('PRISMA_MIGRATION_DB_SERVER_UUID')
+        if not isinstance(server_uuid, str) or not server_uuid:
+            raise Stop('GLOBAL_DATABASE_SERVER_UUID_REQUIRED')
+        if SERVER_UUID.fullmatch(server_uuid) is None:
+            raise Stop('GLOBAL_DATABASE_SERVER_UUID_INVALID')
+        expected_server_uuid = server_uuid.lower()
     shared = {'host': host or 'localhost', 'user': user, 'password': password,
               'port': port(env.get('PRISMA_MIGRATION_DB_PORT', '3306')),
-              'expected_server_uuid': None}
+              'expected_server_uuid': expected_server_uuid}
     if lab_schema_map is not None:
         shared['unix_socket'] = socket
     return {schema: dict(shared) for schema in sorted(selected)}
@@ -677,12 +685,12 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
                 server_uuid=session.get('server_uuid')
                 if not isinstance(server_uuid,str) or SERVER_UUID.fullmatch(server_uuid) is None:
                     raise Stop('TARGET_SERVER_IDENTITY_UNAVAILABLE')
-                if route['expected_server_uuid'] is not None and \
-                        server_uuid.lower()!=route['expected_server_uuid']:
-                    raise Stop('TARGET_SERVER_IDENTITY_DIFFERS_FROM_PROFILE')
                 identity={'schema':target_schema,'server_uuid':server_uuid.lower()}
                 if schema in target_identity and target_identity[schema]!=identity:
                     raise Stop('TARGET_SERVER_IDENTITY_CHANGED')
+                if route['expected_server_uuid'] is not None and \
+                        server_uuid.lower()!=route['expected_server_uuid']:
+                    raise Stop('TARGET_SERVER_IDENTITY_DIFFERS_FROM_PROFILE')
                 target_identity[schema]=identity
                 cur.execute('SELECT GET_LOCK(%s,0) AS locked',(lock_name,))
                 if cur.fetchone()['locked']!=1:raise Stop('CONCURRENT_MIGRATION_LOCKED')

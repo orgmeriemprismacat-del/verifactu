@@ -210,7 +210,9 @@ class TestSchemaRouting(unittest.TestCase):
         self.env = {'PRISMA_MIGRATION_DB_HOST': 'shared-synthetic.invalid',
                     'PRISMA_MIGRATION_DB_USER': 'shared-user',
                     'PRISMA_MIGRATION_DB_PASSWORD': 'shared-password',
-                    'PRISMA_MIGRATION_DB_PORT': '3309'}
+                    'PRISMA_MIGRATION_DB_PORT': '3309',
+                    'PRISMA_MIGRATION_DB_SERVER_UUID': UUIDS['web_dev']}
+        self.uuid_override = {schema: UUIDS['web_dev'] for schema in SCHEMAS}
         result = self.run_process()
         self.assertTrue(result['all_batches_visited'])
         self.assertEqual({c['host'] for c in self.connections}, {'shared-synthetic.invalid'})
@@ -220,7 +222,8 @@ class TestSchemaRouting(unittest.TestCase):
         self.env = {'PRISMA_MIGRATION_DB_HOST': 'shared-synthetic.invalid',
                     'PRISMA_MIGRATION_DB_USER': 'shared-user',
                     'PRISMA_MIGRATION_DB_PASSWORD': 'shared-password',
-                    'PRISMA_MIGRATION_DB_PORT': '65536'}
+                    'PRISMA_MIGRATION_DB_PORT': '65536',
+                    'PRISMA_MIGRATION_DB_SERVER_UUID': UUIDS['web_dev']}
         with self.assertRaisesRegex(batches.Stop, 'INVALID_PRIVATE_DB_PORT'):
             self.run_process()
         self.assertEqual(self.connections, [])
