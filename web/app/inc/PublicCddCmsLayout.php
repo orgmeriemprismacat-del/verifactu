@@ -14,7 +14,8 @@ final class PublicCddCmsLayout
         string $rawCms,
         string $heading,
         string $coursesHtml,
-        string $faqHtml
+        string $faqHtml,
+        string $modified = ''
     ): string {
         $cms = self::sanitize($rawCms);
         [$dom, $root] = self::fragment($cms);
@@ -28,6 +29,33 @@ final class PublicCddCmsLayout
             $h1->appendChild($dom->createTextNode($heading));
             $wrapper->appendChild($h1);
             $root->insertBefore($wrapper, $root->firstChild);
+        }
+
+        // The original page displayed pagina.MODIFICAT using the AJAX
+        // "mostrar_data_actualitzacio_pagina.php" call. Restore it using the
+        // same already-authorized CMS read; no extra HTTP or SQL write.
+        $modifiedLabel = self::modificationLabel($modified);
+        if ($modifiedLabel !== '' && !str_contains($cms, 'Darrera actualització')) {
+            $dateSlot = self::uniqueSlot($xpath, $root, 'modificacio');
+            if ($dateSlot !== null) {
+                $dateSlot->appendChild($dom->createTextNode($modifiedLabel));
+                $dateSlot->setAttribute('class', trim(
+                    $dateSlot->getAttribute('class') . ' cdd-last-update'
+                ));
+            } else {
+                $dateSlot = $dom->createElement('p');
+                $dateSlot->setAttribute('class', 'cdd-last-update');
+                $dateSlot->appendChild($dom->createTextNode($modifiedLabel));
+                $intro = $xpath->query(
+                    './/*[contains(concat(" ", normalize-space(@class), " "), " container ")][.//h1]',
+                    $root
+                )->item(0);
+                if ($intro instanceof DOMElement) {
+                    $intro->appendChild($dateSlot);
+                } else {
+                    $root->appendChild($dateSlot);
+                }
+            }
         }
 
         $courseSlot = self::uniqueSlot($xpath, $root, 'cdd');
@@ -76,6 +104,28 @@ final class PublicCddCmsLayout
             $html .= $dom->saveHTML($child);
         }
         return $html;
+    }
+
+    /** Pure rendering of pagina.MODIFICAT, with no guessed dates. */
+    public static function modificationLabel(string $modified): string
+    {
+        $modified = trim($modified);
+        if (preg_match('/^(\\d{4})-(\\d{2})-(\\d{2})(?:[ T].*)?$/D', $modified, $matches) !== 1) {
+            return '';
+        }
+        $year = (int) $matches[1];
+        $month = (int) $matches[2];
+        $day = (int) $matches[3];
+        if ($year < 2000 || $year > 2100 || !checkdate($month, $day, $year)) {
+            return '';
+        }
+        $months = [
+            1 => 'gener', 2 => 'febrer', 3 => 'març', 4 => 'abril',
+            5 => 'maig', 6 => 'juny', 7 => 'juliol', 8 => 'agost',
+            9 => 'setembre', 10 => 'octubre', 11 => 'novembre', 12 => 'desembre',
+        ];
+        $article = in_array($month, [4, 8, 10], true) ? "d'" : 'de ';
+        return 'Darrera actualització: ' . $day . ' ' . $article . $months[$month] . ' del ' . $year;
     }
 
     /** Strict DOM allowlist, preserving real CSS classes with hyphens. */
