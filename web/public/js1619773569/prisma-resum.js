@@ -42,7 +42,7 @@
             card.insertAdjacentElement('afterend', status);
             return status;
         }
-        var parent = trigger.closest('.prisma-related-course,.prisma-course') || trigger.parentElement;
+        var parent = trigger.closest('.prisma-related-course,.prisma-course,.tastet-related-course') || trigger.parentElement;
         if (!parent) return null;
         var existing = parent.querySelector('.prisma-summary-feedback');
         if (existing || !create) return existing;
@@ -256,6 +256,19 @@
         }
         if (nativeFallback && activeModal && target === activeModal) {
             close(activeModal);
+            return;
+        }
+        // El tastet reutilitza el resum genèric de cursos. Els enllaços
+        // mantenen la navegació normal si no es carrega el JS.
+        var tastetPreview = target.closest('.tastet-course-preview-trigger');
+        if (tastetPreview) {
+            var isImage = tastetPreview.classList.contains('tastet-course-image-link');
+            if (isImage && !window.matchMedia('(min-width:768px)').matches) return;
+            var courseCode = tastetPreview.getAttribute('data-codi');
+            if (validCode(courseCode)) {
+                event.preventDefault();
+                open(courseCode, '0', 'catalog', tastetPreview);
+            }
             return;
         }
         var trigger = target.closest('.cdd-tastet-trigger');
