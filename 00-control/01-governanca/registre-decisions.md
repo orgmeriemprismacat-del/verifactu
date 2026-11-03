@@ -1,3 +1,10 @@
+## 2026-11-03 · DEC-WEB-CSS-BOOTSTRAP4-SEPARACIO-2026-11-03-01 — separar CSS de Bootstrap 4 i PrisMa
+
+**ACORDADA expressament:** extreure la capa Bootstrap 4 històrica (personalitzada) del fitxer `estructura.min.css`, conservar les regles pròpies de PrisMa i centralitzar tokens `--prisma-*` amb àlies compatibles. Es mantenen els imports i l'ordre de cascada per evitar regressions; no es migra a Bootstrap 5.3/6 ni es modifica JavaScript. Implementació i comprovacions estàtiques en branca; navegador, hosting, FTP i acceptació visual pendents.
+
+[Decisió i abast](DEC-WEB-CSS-BOOTSTRAP4-SEPARACIO-2026-11-03-01.md) · [Desplegament, QA i rollback](../../documentacio/07-operacio-i-desplegaments/WEB-CSS-SEPARACIO-2026-11-03.md).
+
+
 ## 2026-11-03 · DEC-WEB-VIDEO-MOBIL-2026-11-03-01 — Fitxa de curs: vídeo abans de la imatge al mòbil
 
 **ACORDADA expressament (03/11/2026, aclariment de la responsable):** el comportament original de les fitxes de cursos de PrisMa és **vídeo de presentació com a primer element al mòbil quan n'hi ha**, amb la seva caràtula personalitzada abans de reproduir-lo; només es mostra la imatge de portada del curs com a element inicial si no té vídeo. L'escriptori manté el banner del curs abans de la informació, amb vídeo a la pestanya «Descripció». La interpretació contrària introduïda per #1475 queda **SUPERADA**. La correcció reutilitza el component `Video` existent i les imatges locals del WEB, amb fallback si falta `videos.CARATULA`; no duplica el reproductor a l'acordió mòbil. L'ajust 16:9 és de presentació; no activa scripts de compra, integracions PAY/SIF ni es considera una aprovació de canvis al checkout. Proves d'entorn, MySQL, FTP i navegador pendents.
