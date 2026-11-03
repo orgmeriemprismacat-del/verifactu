@@ -65,9 +65,7 @@ final class PublicTastetsOriginalLayout
         $enrol = '<a class="inscripcio tastet-enrol-link border-0 border-radius-2 text-white ' .
             'position-relative text-center negreta500" href="' . self::esc($registration) . '" ' .
             'aria-label="Obre el formulari d’inscripció gratuïta al tastet">' .
-            '<i class="fas fa-edit" aria-hidden="true"></i> Inscripció gratuïta al tastet</a>' .
-            '<p class="tastet-dev-enrollment-note" role="status">' .
-            'Entorn de proves: el formulari d’alta encara no registra inscripcions.</p>';
+            '<i class="fas fa-edit" aria-hidden="true"></i> Inscripció gratuïta al tastet</a>';
         $related = self::relatedCourse($row);
         return self::page($row['title'], $heading . $banner .
             '<div id="cntPage" class="border border-radius-2 bg-white px-4 py-2">' .
@@ -125,46 +123,99 @@ final class PublicTastetsOriginalLayout
         return '<a href="' . self::esc($url) . '">' . self::esc($title) . '</a>';
     }
 
-    /** Fitxa horitzontal de Curs::mostrarCursBescanviaInscripcio, en mode informatiu. */
+    /**
+     * Restitució de l'estructura de Curs::mostrarCursBescanviaInscripcio(1200):
+     * títol, dades acadèmiques, descripció, tutors i portada amb el resum comú.
+     * Les dades es mostren només si existeixen; no s'inventen acreditacions.
+     */
     private static function relatedCourse(array $row): string
     {
         $course = self::courseLink($row);
         if ($course === '') return '';
+        $url = self::esc((string) $row['course_url']);
+        $title = self::esc((string) $row['course_title']);
+        $code = trim((string) ($row['course_code'] ?? ''));
+        $preview = preg_match('~^[A-Za-z0-9_-]{1,32}$~D', $code) === 1;
+        $previewData = $preview ? ' data-codi="' . self::esc($code) . '"' : '';
+
         $hours = trim((string) ($row['course_hours'] ?? ''));
         $hoursHtml = is_numeric($hours) && (float) $hours > 0 && (float) $hours <= 1000
-            ? '<span><i class="far fa-clock mr-1" aria-hidden="true"></i>' .
-                self::esc((string) (float) $hours) . ' h</span>' : '';
-        $levels = $row['levels'] ?? [];
-        $levelsHtml = $levels
-            ? '<span><i class="fas fa-signal mr-1 ml-2" aria-hidden="true"></i>' .
-                self::esc(implode(' | ', $levels)) . '</span>' : '';
+            ? '<i class="far fa-clock mr-1" aria-hidden="true"></i>' .
+                '<span>' . self::esc((string) (float) $hours) . ' h</span>' : '';
+
+        $levelsHtml = '';
+        if (!empty($row['levels'])) {
+            $levelsHtml = '<i class="fas fa-signal mr-1 ml-2" aria-hidden="true"></i>';
+            $levelsHtml .= '<span>' . self::esc(implode(' | ', $row['levels'])) . '</span>';
+        }
+
         $description = trim((string) ($row['course_description'] ?? ''));
-        $body = $description !== ''
-            ? '<div class="descripcio-curta mt-3">' . self::safeEditorial($description) . '</div>' : '';
+        $descriptionHtml = $description !== ''
+            ? '<div class="descripcio-curta">' . self::safeEditorial($description) . '</div>' : '';
+        $tutorsHtml = self::courseTutors($row['course_tutors'] ?? []);
+
         $image = self::image(
             $row['course_image'] ?? null, (string) $row['course_title'],
             'prisma-related-bescanvia-image w-100',
             [$row['small_image'] ?? null, $row['large_image'] ?? null]
         );
-        return '<section class="separacio-peu d-flex flex-column tastet-related-course">' .
-            '<h2 class="h1">Curs original del tastet</h2><div class="row">' .
+        $photo = '<a href="' . $url . '" class="tastet-course-image-link d-block h-100' .
+            ($preview ? ' tastet-course-preview-trigger' : '') . '"' .
+            $previewData . ' aria-label="Mostra el curs ' . $title . '">' .
+            $image . '</a>';
+        $overlay = '';
+        if ($preview) {
+            $overlay = '<div class="curs-regal-boto-tastet position-absolute">' .
+                '<a class="curs-regal-text-tastet tastet-course-preview-trigger ' .
+                    'border-radius-2 bg-dark border-0 py-1 px-2" href="' . $url . '"' .
+                    $previewData . ' aria-haspopup="dialog" ' .
+                    'aria-label="Mostra un resum del curs ' . $title . '">' .
+                    'Mostra’n un resum</a></div>';
+        }
+
+        return '<div class="separacio-peu d-flex flex-column tastet-related-course">' .
+            '<h2 class="h1">Curs original del tastet</h2>' .
+            '<div class="row"><div class="d-flex flex-row flex-wrap mx-3 w-100">' .
             '<div class="col-12 pl-0 pr-0 mb-4">' .
-            '<article class="curs-bescanvia d-flex flex-column flex-md-row border rounded">' .
+            '<div class="curs-bescanvia d-flex flex-column flex-md-row border rounded">' .
             '<div class="curs-bescanvia-titol col-12 col-md-8 pr-0 pl-0 bg-white">' .
             '<div class="espai-titol-etiqueta d-flex flex-column pr-3 pl-3 pt-3">' .
-            '<div class="titol flex-grow-1 font-weight-bold mb-2">' . $course . '</div>' .
+            '<div class="titol flex-grow-1">' .
+                '<a class="color-text" href="' . $url .
+                    '" title="Mostra la informació del curs ' . $title . '">' .
+                    '<div class="font-weight-bold mb-2">' . $title . '</div></a></div>' .
             '<div class="d-flex flex-wrap align-items-center tastet-course-facts">' .
-            $hoursHtml . $levelsHtml . '</div>' .
-            $body .
-            '<a class="mesinfo tastet-course-info-link font-weight-bold border-radius-2 ' .
-                'd-inline-block mt-3 mb-3 py-2 px-3" href="' . self::esc($row['course_url']) . '">' .
-            'Informació del curs <i class="fas fa-long-arrow-alt-right" aria-hidden="true"></i></a>' .
+                $hoursHtml . $levelsHtml . '</div>' .
+            '<div class="d-flex flex-column w-100 mt-2">' .
+                $descriptionHtml . $tutorsHtml . '</div>' .
             '</div></div>' .
             '<div class="curs-bescanvia-overlay col-12 col-md-4 pr-0 pl-0 position-relative">' .
-            '<a class="tastet-course-image-link d-block h-100" href="' .
-                self::esc($row['course_url']) . '" aria-label="Informació del curs ' .
-                self::esc($row['course_title']) . '">' . $image . '</a>' .
-            '</div></article></div></div></section>';
+                $photo . $overlay . '</div>' .
+            '</div></div></div></div></div>';
+    }
+
+    /** L'original mostrava «El pot/poden tutoritzar» en la part textual. */
+    private static function courseTutors(array $tutors): string
+    {
+        $people = [];
+        foreach ($tutors as $person) {
+            if (!is_array($person)) continue;
+            $name = trim((string) ($person['name'] ?? ''));
+            if ($name === '') continue;
+            $nameHtml = self::esc($name);
+            $url = (string) ($person['url'] ?? '');
+            if (preg_match('~^/[a-z0-9][a-z0-9/_-]{0,180}$~iD', $url) === 1
+                && !str_contains($url, '..')) {
+                $nameHtml = '<a href="' . self::esc($url) . '">' . $nameHtml . '</a>';
+            }
+            $people[] = '<strong>' . $nameHtml . '</strong>';
+        }
+        if (!$people) return '';
+        $last = array_pop($people);
+        $names = $people ? implode(', ', $people) . ' i ' . $last : $last;
+        return '<p class="altres-tutoritzacio p-0">El ' .
+            (count($tutors) === 1 ? 'pot' : 'poden') .
+            ' tutoritzar: ' . $names . '</p>';
     }
 
     private static function banner(?array $image, bool $free = false): string
@@ -228,7 +279,8 @@ final class PublicTastetsOriginalLayout
             '<link rel="stylesheet" href="/css1619773569/blocTastet.min.css">' .
             '<link rel="stylesheet" href="/css1619773569/tastets-compat.css?ver=1">' .
             ($detail ? '<link rel="stylesheet" href="/css1619773569/tastet.min.css">' .
-                '<link rel="stylesheet" href="/css1619773569/bescanvia.min.css">' : '') .
+                '<link rel="stylesheet" href="/css1619773569/bescanvia.min.css">' .
+                '<link rel="stylesheet" href="/css1619773569/prisma-resum.css?ver=1">' : '') .
             '<style>.cnt-tastet .img-overlay{width:100%}' .
             '.cnt-tastet h3 a{color:inherit;text-decoration:none}' .
             '.cnt-tastet h3 a:hover,.cnt-tastet h3 a:focus{text-decoration:underline}' .
@@ -246,7 +298,9 @@ final class PublicTastetsOriginalLayout
             '<main id="contingut" class="prisma-container tastets-page" role="main">' .
             '<div class="container"><div class="row"><div class="col-12">' . $content .
             '</div></div></div></main><footer class="prisma-footer"></footer>' .
-            '<script defer src="/js1619773569/tastets-images.js?ver=1"></script></body></html>';
+            '<script defer src="/js1619773569/tastets-images.js?ver=1"></script>' .
+            ($detail ? '<script defer src="/js1619773569/prisma-resum.js?ver=3"></script>' : '') .
+            '</body></html>';
     }
 
     /**
