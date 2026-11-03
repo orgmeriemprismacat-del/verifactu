@@ -56,6 +56,8 @@ jobs:
         run: python3 scripts/migration/4bd-2026-10-29/test_nonfiscal_batch_runner.py -v
       - name: Synthetic academic lineage checks
         run: python3 scripts/migration/4bd-2026-10-29/test_reconcile_nonfiscal_source_lineage.py -v
+      - name: Verify private nonfiscal batch package integrity using synthetic inputs
+        run: python3 scripts/migration/4bd-2026-10-29/test_verify_nonfiscal_batch_bundle.py -v
       - name: Handoff source schema proof synthetic tests
         run: python3 scripts/migration/4bd-2026-10-29/test_verify_uc011_handoff_schema.py -v
       - name: Explicit no-execution boundary
