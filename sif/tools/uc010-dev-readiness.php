@@ -153,7 +153,8 @@ try {
             'runtime_readiness' => $failed === [] ? 'TECHNICALLY_COMPLETE_REQUIRES_QA' : 'BLOCKED',
             'activation_authorized' => false,
             'sql_writes_executed' => false,
-        ]);    } finally {
+        ]);
+    } finally {
         // MySQL must never retain an open transaction after a diagnostic.
         if ($db->inTransaction()) {
             $db->rollBack();
