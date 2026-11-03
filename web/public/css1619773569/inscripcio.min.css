@@ -4,6 +4,10 @@ h2,.h2{font-size:1.71rem;line-height:2.33rem}h2 .nom-curs{color:var(--text-gray)
 .prisma-container .prisma-issuer-field label.active{max-width:calc(100% - 12px);white-space:nowrap;z-index:1}
 .prisma-container .prisma-issuer-field label.active .req{display:inline}
 .prisma-container .prisma-issuer-field #pais_emissor_document[readonly]{background:var(--bg-blue-extra-light,#F4F5F8)}
+/* UC087: issuer feedback belongs to issuer field, not a floating passport tooltip. */
+.prisma-container .prisma-issuer-field .prisma-issuer-error{display:none}
+.prisma-container .prisma-issuer-field .prisma-issuer-error.erroni{display:block;position:static;top:auto;right:auto;margin-top:6px;padding:6px 8px;line-height:1.35;font-size:.77rem;white-space:normal;text-align:left!important}
+.prisma-container .prisma-issuer-field .prisma-issuer-error.erroni:after{display:none}
 .prisma-container #credit_saldo_bloc{border:1px solid var(--border-table-prices,#DBE4F2);border-radius:8px;background:var(--bg-white,#fff);padding:20px 22px;color:var(--text-dark-gray,#505050)}
 .prisma-container #credit_saldo_bloc label{position:static;left:auto;margin:0;padding:0;pointer-events:auto;transform:none;transition:none;background:none}
 .prisma-container #credit_saldo_bloc .credit-saldo-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;border-bottom:1px solid var(--border-table-prices,#DBE4F2);padding-bottom:14px}
