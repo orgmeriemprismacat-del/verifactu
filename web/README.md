@@ -10,7 +10,7 @@
 
 La separació de Bootstrap i estils propis **no exigeix** descarregar cada font CSS per separat: el navegador pot rebre un bundle de core cacheable, i cada pàgina només els seus CSS específics. L'auditoria de les plantilles ha detectat el wrapper d'`@import`, injectat tardà de capçalera/peu mitjançant JS, precarrega de CSS 404 en pàgines normals i versions de caché divergents (`?ver=6.4`, `6.3`, `5.5`, sense versió). `.htaccess` declara un mes de caché i DEFLATE per CSS, però el hosting no ha estat verificat.
 
-Hi ha dues candidates **no activades**: `public/css1619773569/prisma-core-legacy.bundle.css` (core actual sense imports) i `public/css1619773569/prisma-core-bootstrap45-preview.bundle.css` (vendor oficial+overrides). Es regeneren amb `node web/tools/build-prisma-css.mjs --write` al checkout local/Codex; el servidor FTP només necessita fitxers estàtics. La integritat estàtica dels paquets s'ha contrastat, **sense mesures HTTP/Lighthouse ni proves visuals**.
+La versió **legacy compilada ja està referenciada al codi PHP de la PR** (`public/css1619773569/prisma-core-legacy.bundle.css?ver=20261103a`), però no fusionada ni desplegada. La versió **Bootstrap oficial** continua exclusivament com a candidata A/B (`prisma-core-bootstrap45-preview.bundle.css`). Es regeneren amb `node web/tools/build-prisma-css.mjs --write` al checkout local/Codex; el hosting FTP només rep fitxers estàtics. Integritat estàtica contrastada; **sense mesures HTTP/Lighthouse ni proves visuals**.
 
 [Auditoria, estimacions i priorització](../documentacio/05-proves-i-evidencies/WEB-CSS-CARREGA-SEO-2026-11-03.md).
 
