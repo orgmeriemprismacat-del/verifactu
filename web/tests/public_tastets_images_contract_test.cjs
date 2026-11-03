@@ -11,6 +11,23 @@ assert.ok(css.includes('.tastets-page .tastet-card-hit-area'), 'whole-card click
 assert.ok(css.includes('.tastets-page .tastet-enrol-link::before'), 'hover bounded to enrollment CTA');
 assert.ok(css.includes('.tastets-page .tastet-related-course .curs-bescanvia'),
   'original related course layout');
+const manifest = JSON.parse(fs.readFileSync(path.resolve(root, '../sif/config/pay-domain-deployment.json'), 'utf8'));
+for (const file of [
+  'inc/PublicTastetsOriginalLayout.php',
+  'css1619773569/blocTastet.min.css',
+  'css1619773569/tastet.min.css',
+  'css1619773569/tastets.min.css',
+  'css1619773569/tastets-compat.css',
+  'js1619773569/tastets-images.js'
+]) {
+  assert.ok(manifest.webRuntimeFiles.includes(file), 'missing FTP manifest dependency: ' + file);
+}
+const layout = fs.readFileSync(path.join(root, 'app/inc/PublicTastetsOriginalLayout.php'), 'utf8');
+assert.ok(layout.includes('tastet-card-hit-area'), 'PHP surface link');
+assert.ok(layout.includes('/inscripcions/tastets/'), 'original GET enrollment navigation');
+assert.ok(layout.includes('curs-bescanvia d-flex'), 'PHP original course card');
+assert.ok(layout.includes('tastet-enrol-link'), 'scoped CTA');
+
 
 let placeholder = null;
 const warnings = [];
