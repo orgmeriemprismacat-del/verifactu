@@ -76,7 +76,7 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 	<link rel="manifest" href="<?= PrismaPayUrls::webBase() ?>/manifest.json">
 	<link rel="apple-touch-icon" href="<?= PrismaPayUrls::webBase() ?>/apple-touch-icon-120x120.png">
 	<link rel='shortcut icon' type='image/x-icon' href='<?= PrismaPayUrls::webBase() ?>/favicon.ico'/>
-	<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/estructura.min.css?ver=6.4' />
+	<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/prisma-core-legacy.bundle.css?ver=20261103a' />
 	<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
 <?php if (getenv('SIF_ENV') === 'development'
     && strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) === 'web-dev.prisma.cat'
@@ -84,41 +84,27 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 <link rel="stylesheet" href="/css1619773569/prisma-resum.css?ver=1">
 <script defer src="/js1619773569/prisma-resum.js?ver=1"></script>
 <?php endif; ?>
+<link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/header.min.css?ver=5.2">
+<link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/header_wind.min.css?ver=5.0" media="screen and (min-width:769px)">
+<link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/header_mbl.min.css?ver=5.2" media="screen and (max-width:768px)">
+<link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/footer.min.css?ver=6.1">
+<link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/curs.min.css?ver=8.4">
+<link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/info.min.css?ver=8.6">
+<link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/font-awesome-prisma.min.css?ver=1.2">
+<link rel="preload" href="https://fonts.googleapis.com/css?family=Roboto:100,100i,300,400,400i,500,500i,700,700i|Nunito+Sans&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
+   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:100,100i,300,400,400i,500,500i,700,700i|Nunito+Sans&display=swap"></noscript>
 </head>
 <body class="index">
    <header></header>
 
    <div id="contingut_curs" class="prisma-container" role="main"></div>
    <footer class="prisma-footer"></footer>
-   <script async>
-      var headerCSS = "<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/header.min.css?ver=5.1' />";
-      if(/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
-         headerCSS += "<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/header_mbl.min.css?ver=5.2' />";
-      }
-      else {
-         headerCSS += "<link rel='stylesheet' media='screen and (min-width: 769px)' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/header_wind.min.css?ver=5.0' />";
-         headerCSS += "<link rel='stylesheet' media='screen and (max-width: 768px)' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/header_mbl.min.css?ver=5.2' />";
-      }
-      var footerCSS = "<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/footer.min.css?ver=6.1' />";
-      $('head').append(headerCSS);
-      $('head').append(footerCSS);
-
-	   var divAlerta;
-   </script>
-   <link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/curs.min.css?ver=8.1' />
-   <link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/info.min.css?ver=8.6' />
-
+   <script>var divAlerta;</script>
    <script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/mostrarCurs.min.js?ver=9.0"></script>
    <script defer src="<?= PrismaPayUrls::webBase() ?>/js1619773569/mostrarCursPostLoad.min.js?ver=uc115-paused-20261025-web-flow-20261030"></script>
    <script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/obrirTancar.min.js?ver=1.0"></script>
    <script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/lazysizes.min.js?ver=1.0"></script>
    <script async src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js"></script>
-
-   <link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/font-awesome-prisma.min.css?ver=1.0' />
-   <link rel="preload" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/404.min.css?ver=2.0" as="style" onload="this.onload=null;this.rel='stylesheet'">
-   <noscript><link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/404.min.css?ver=2.0"></noscript>
-   <link rel="preload" href="https://fonts.googleapis.com/css?family=Roboto:100,100i,300,400,400i,500,500i,700,700i|Nunito+Sans&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
-   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:100,100i,300,400,400i,500,500i,700,700i|Nunito+Sans&display=swap"></noscript>
 
 </body>
 </html>
