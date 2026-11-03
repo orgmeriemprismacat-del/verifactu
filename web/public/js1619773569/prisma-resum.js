@@ -158,9 +158,9 @@
         if (!enabled()) return false;
         code = String(code || '');
         var idType = typeValue(type);
-        scope = scope === 'cdd' ? 'cdd' : 'catalog';
+        scope = scope === 'cdd' ? 'cdd' : (scope === 'tastet' ? 'tastet' : 'catalog');
         if (!validCode(code) || (idType === '1' && !/^[1-9][0-9]{0,9}$/.test(code))
-            || (scope === 'cdd' && idType !== '0')) {
+            || (scope !== 'catalog' && idType !== '0')) {
             createFeedback(trigger, 'No es pot obrir el resum: codi de curs no vàlid.');
             return false;
         }
@@ -214,8 +214,20 @@
             if (token === requestVersion) {
                 // Only disclose the HTTP status in DEV; never echo raw PHP
                 // response bodies or internal exception messages into HTML.
-                var match = /^SUMMARY_HTTP_([0-9]{3})$/.exec(String(error && error.message || ''));
-                var detail = match ? ' (HTTP ' + match[1] + ')' : '';
+                var reason = String(error && error.message || '');
+                var match = /^SUMMARY_HTTP_([0-9]{3})$/.exec(reason);
+                var detail = match ? ' (HTTP ' + match[1] + ')' :
+                    reason === 'SUMMARY_MARKUP_INVALID' ? ' (resposta HTML inesperada)' :
+                    reason === 'SUMMARY_ID_COLLISION' ? ' (conflicte de modal)' :
+                    ' (error de connexió o càrrega)';
+                // Diagnòstic sense exposar HTML, missatges SQL ni secrets.
+                if (window.console && window.console.warn) {
+                    window.console.warn('WEB_SUMMARY_PREVIEW_FAILED', {
+                        scope: scope, reason: match ? 'HTTP_' + match[1] :
+                            (reason === 'SUMMARY_MARKUP_INVALID' || reason === 'SUMMARY_ID_COLLISION'
+                                ? reason : 'NETWORK_OR_CLIENT')
+                    });
+                }
                 createFeedback(trigger, 'No s’ha pogut carregar el resum' + detail +
                     '. Pots obrir la fitxa del curs.');
             }
@@ -267,7 +279,7 @@
             var courseCode = tastetPreview.getAttribute('data-codi');
             if (validCode(courseCode)) {
                 event.preventDefault();
-                open(courseCode, '0', 'catalog', tastetPreview);
+                open(courseCode, '0', 'tastet', tastetPreview);
             }
             return;
         }
