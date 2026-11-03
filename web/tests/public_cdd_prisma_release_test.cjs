@@ -9,6 +9,7 @@ const read=p=>fs.readFileSync(sourcePath(path.join(root,p)),'utf8');
 const page=read('app/inc/PublicCatalogReadOnlyPage.php');
 const cms=read('app/inc/PublicCddCmsLayout.php');
 const css=read('public/css1619773569/cdd.min.css');
+const originalCss=fs.readFileSync(path.join(root,'../original/web/css1619773569/cdd.min.css'),'utf8').trim();
 const shared=read('public/js1619773569/public-prisma-shell.js');
 const summary=read('public/js1619773569/prisma-resum.js');
 const legacyCDD=read('public/js1619773569/cdd-tastet.js');
@@ -59,6 +60,7 @@ assert(page.includes('/css1619773569/cdd.min.css?ver=7.2-web-dev-7'), 'CSS cache
 assert(css.includes('.cdd-year-group .curs-cdd-container'), 'scoped two-column cards');
 assert(css.includes('.cdd-year-group .cdd-card-media'), 'responsive image column');
 
+assert(css.startsWith(originalCss), 'original CDD styles are preserved as the immutable baseline');
 assert(css.includes('#contingut_perfils #cdd::before'), 'original full-width background band');
 assert(css.includes('width:100vw'), 'background extends to viewport rather than year boxes');
 assert(css.includes('isolation:isolate'), 'background is scoped under the catalog content');
