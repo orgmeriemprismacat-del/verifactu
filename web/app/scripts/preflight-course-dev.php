@@ -30,6 +30,36 @@ unset($webDbPassword);
 $checks['php_8_2_plus'] = PHP_VERSION_ID >= 80200;
 $checks['mysqli_extension_available'] = extension_loaded('mysqli');
 $checks['openssl_extension_available'] = extension_loaded('openssl');
+
+// UC-020a: read-only Carnet Jove readiness. Do NOT call the SOAP provider,
+// submit a document or include URL/credentials in the authenticated output.
+// These booleans show config prerequisites, not actual eligibility or uptime.
+$cjEnabled = filter_var(getenv('WEB_CARNET_JOVE_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN);
+$cjWsdl = trim((string) getenv('WEB_CARNET_JOVE_WSDL'));
+$cjWsdlParts = parse_url($cjWsdl);
+$cjUser = trim((string) getenv('WEB_CARNET_JOVE_USER'));
+$cjPassword = getenv('WEB_CARNET_JOVE_PASSWORD');
+$checks['carnet_jove_enabled'] = $cjEnabled;
+$checks['carnet_jove_soap_extension_available'] = extension_loaded('soap') && class_exists('SoapClient', false);
+$checks['carnet_jove_wsdl_https_configured'] = is_array($cjWsdlParts)
+    && ($cjWsdlParts['scheme'] ?? '') === 'https'
+    && is_string($cjWsdlParts['host'] ?? null)
+    && $cjWsdlParts['host'] !== ''
+    && !isset($cjWsdlParts['user']) && !isset($cjWsdlParts['pass'])
+    && !isset($cjWsdlParts['fragment']);
+$checks['carnet_jove_user_configured'] = $cjUser !== '';
+$checks['carnet_jove_password_configured'] = is_string($cjPassword) && $cjPassword !== '';
+$checks['carnet_jove_preview_adapter_exists'] = is_file(PrismaWebLayout::path('inc/buscarAlumneCarnetJove.php'));
+$checks['carnet_jove_post_guard_exists'] = is_file(PrismaWebLayout::path('inc/CourseRegistrationPriceGuard.php'));
+$checks['carnet_jove_configuration_present_not_verified'] =
+    $checks['carnet_jove_enabled']
+    && $checks['carnet_jove_soap_extension_available']
+    && $checks['carnet_jove_wsdl_https_configured']
+    && $checks['carnet_jove_user_configured']
+    && $checks['carnet_jove_password_configured']
+    && $checks['carnet_jove_preview_adapter_exists']
+    && $checks['carnet_jove_post_guard_exists'];
+unset($cjEnabled, $cjWsdl, $cjWsdlParts, $cjUser, $cjPassword);
 $checks['configuration_class_exists'] = is_file(PrismaWebLayout::path('inc/WebDatabaseConfig.php'));
 $checks['persistent_idpag_allocator_exists'] = is_file(PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php'));
 $checks['price_guard_exists'] = is_file(PrismaWebLayout::path('inc/CourseRegistrationPriceGuard.php'));
@@ -133,6 +163,25 @@ if ($db instanceof mysqli && $checks['table_idpag_sequence']) {
     }
 }
 
+// Read-only catalog check: this only proves some active Carnet Jove (type 2)
+// tariff exists. Course/edition-specific eligibility still needs a separate
+// DB check and a real provider response. Do not return students or amounts.
+$checks['carnet_jove_active_tariff_any_course'] = false;
+if ($db instanceof mysqli && isset($tables['descomptes'])) {
+    try {
+        $cjTariffResult = $db->query(
+            "SELECT 1 FROM descomptes
+              WHERE TIPUS = 2 AND DATAI <= CURRENT_TIMESTAMP
+              AND (DATAF IS NULL OR CURRENT_TIMESTAMP <= DATAF) LIMIT 1"
+        );
+        $checks['carnet_jove_active_tariff_any_course'] =
+            $cjTariffResult instanceof mysqli_result && $cjTariffResult->num_rows > 0;
+        if ($cjTariffResult instanceof mysqli_result) $cjTariffResult->free();
+    } catch (Throwable) {
+        $warnings[] = 'Could not verify presence of an active Carnet Jove tariff.';
+    }
+}
+
 $checks['promo_web_tables_innodb'] =
     ($tables['inscripcions'] ?? '') === 'INNODB'
     && ($tables['promocions'] ?? '') === 'INNODB'
@@ -185,6 +234,10 @@ $answer = [
         'GO_REDSYS_SANDBOX_CONFIGURATION_ONLY' => $allTrue($enrollmentChecks)
             && $checks['redsys_sandbox_host_configured']
             && $checks['sif_dev_url_configured'],
+        // A valid configuration is not a successful HTTPS/WSDL/SOAP probe.
+        // Keep NO-GO until the provider confirms its interface and authorized
+        // tests prove both preview and checkout with consented test identities.
+        'GO_CARNET_JOVE_LIVE_VALIDATION' => false,
         'GO_REAL_CREDIT_SPENDING' => false,
         'GO_PRODUCTION' => false,
     ],
@@ -194,6 +247,7 @@ $answer = [
         'Normal-enrollment gate does not authorize real Redsys, SMTP to users, AEAT or fiscal issuance.',
         'Promo gate only permits a controlled test after verifying the WEB/SIF fiscal snapshot reader.',
         'Flags do not activate automatically. Never set the fiscal bridge flag without SIF evidence.',
+        'Carnet Jove checks only report presence of configuration; no DNS, WSDL, SOAP, DNI or provider call occurs.',
     ],
 ];
 echo json_encode($answer, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . PHP_EOL;
