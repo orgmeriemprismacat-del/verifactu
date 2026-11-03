@@ -60,7 +60,7 @@ assertTastet(substr_count($html, '<footer') === 1, 'single footer slot');
 $detail = PublicTastetsReadOnlyPage::renderDetail($row);
 foreach (['Presentació', 'GRATUÏT!', 'Veure tots els tastets',
     'Inscripció gratuïta al tastet', 'href="/inscripcions/tastets/tastet-educacio-digital"',
-    'Entorn de proves:', 'Curs original del tastet',
+    'Curs original del tastet',
     '/css1619773569/tastet.min.css'] as $expected) {
     assertTastet(str_contains($detail, $expected), "detail missing: {$expected}");
 }
@@ -72,12 +72,32 @@ $richRow[] = '<p>Curs original <strong>amb resum</strong></p>';
 $richRow[] = '30';
 $rich = PublicTastetsReadOnlyPage::renderDetail($richRow);
 foreach (['curs-bescanvia d-flex', 'curs-bescanvia-titol', 'curs-bescanvia-overlay',
-    'prisma-related-bescanvia-image', '30 h', 'Informació del curs',
-    'amb resum', '/img_cursos/tastet-educacio.jpg'] as $expected) {
+    'prisma-related-bescanvia-image', '30 h',
+    'Mostra’n un resum', 'tastet-course-preview-trigger',
+    'amb resum', '/img_cursos/tastet-educacio.jpg',
+    '/css1619773569/prisma-resum.css', '/js1619773569/prisma-resum.js'] as $expected) {
     assertTastet(str_contains($rich, $expected), "rich original course: {$expected}");
 }
 assertTastet(!str_contains($rich, 'disabled aria-disabled'), 'original CTA must not be inert');
+assertTastet(!str_contains($rich, 'Entorn de proves:'), 'remove invented test warning');
+assertTastet(!str_contains($rich, 'tastet-course-info-link'), 'remove invented course-info button');
 assertTastet(!str_contains($rich, 'onclick='), 'no inline onclick on cards or buttons');
+$withTutors = $richRow;
+$withTutors[] = [
+    ['Maria Exemple', '/tutors/maria-exemple'],
+    ['Pere Mostra', '/tutors/pere-mostra']
+];
+$original = PublicTastetsReadOnlyPage::renderDetail($withTutors);
+foreach (['El poden tutoritzar:', 'Maria Exemple', 'Pere Mostra',
+    'href="/tutors/maria-exemple"', 'href="/tutors/pere-mostra"'] as $value) {
+    assertTastet(str_contains($original, $value), 'original tutor formatting: ' . $value);
+}
+$oneTutor = $richRow;
+$oneTutor[] = [['Maria Exemple', '/tutors/maria-exemple']];
+$single = PublicTastetsReadOnlyPage::renderDetail($oneTutor);
+assertTastet(str_contains($single, 'El pot tutoritzar:'), 'singular tutor');
+assertTastet(!str_contains($original, 'https://www.prisma.cat'), 'tutors stay same-origin');
+
 $unsafe = $row;
 $unsafe[5] = 'https://evil.example/hack.jpg';
 $unsafe[8] = 'javascript:alert(1)';
