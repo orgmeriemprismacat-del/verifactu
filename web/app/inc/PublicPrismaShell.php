@@ -71,9 +71,39 @@ final class PublicPrismaShell
             throw new RuntimeException('WEB_SHELL_FOOTER_MISSING');
         }
 
+        // Normalize legacy core links already emitted by individual CMS routes.
+        // Otherwise appending a new CSS core would load both bundles and break
+        // caching, cascade order and render performance. Preserve the link
+        // position relative to each route's page-specific styles.
+        $coreCss = '/css1619773569/prisma-core-legacy.bundle.css?ver=20261103a';
+        $headEnd = stripos($html, '</head>');
+        $headStart = substr($html, 0, $headEnd);
+        $seenCore = false;
+        $headStart = preg_replace_callback(
+            '~<link\b[^>]*>~i',
+            static function (array $match) use ($coreCss, &$seenCore): string {
+                $link = $match[0];
+                if (!preg_match('~\brel\s*=\s*(["\x27])stylesheet\1~i', $link)
+                    || !preg_match('~\bhref\s*=\s*(["\x27])([^"\x27]+)\1~i', $link, $href)) {
+                    return $link;
+                }
+                if (!preg_match('~(?:^|/)css1619773569/(?:estructura\.min\.css|prisma-core-legacy\.bundle\.css)(?:\?[^#]*)?$~i', $href[2])) {
+                    return $link;
+                }
+                if ($seenCore) return '';
+                $seenCore = true;
+                return str_replace($href[2], $coreCss, $link);
+            },
+            $headStart
+        );
+        if (!is_string($headStart)) {
+            throw new RuntimeException('WEB_SHELL_CSS_REWRITE_FAILED');
+        }
+        $html = $headStart . substr($html, $headEnd);
+
         $assets = [
-            '/css1619773569/estructura.min.css' =>
-                '<link rel="stylesheet" href="/css1619773569/estructura.min.css?ver=6.4">',
+            '/css1619773569/prisma-core-legacy.bundle.css' =>
+                '<link rel="stylesheet" href="/css1619773569/prisma-core-legacy.bundle.css?ver=20261103a">',
             '/css1619773569/header.min.css' =>
                 '<link rel="stylesheet" href="/css1619773569/header.min.css?ver=5.2">',
             '/css1619773569/header_wind.min.css' =>
