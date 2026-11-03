@@ -464,7 +464,7 @@ final class PublicCatalogReadOnlyPage
             '<meta name="robots" content="noindex,nofollow,noarchive">' .
             '<title>' . self::esc($heading) . ' · PrisMa</title>' .
             '<link rel="stylesheet" href="/css1619773569/pagina.min.css?ver=7.0">' .
-            '<link rel="stylesheet" href="/css1619773569/cdd.min.css?ver=7.2-web-dev-7">' .
+            '<link rel="stylesheet" href="/css1619773569/cdd.min.css?ver=7.2-web-dev-8">' .
             '<link rel="stylesheet" href="/css1619773569/prisma-resum.css?ver=1">' .
             '<script defer src="/js1619773569/prisma-resum.js?ver=3"></script>' .
             '</head><body class="index">' .
