@@ -150,7 +150,12 @@ final class PublicPrismaSummary
             "FROM informacio i INNER JOIN amigable a ON a.ID=i.ID_AMIGABLE " .
             "LEFT JOIN imatges imgLarge ON imgLarge.ID=i.ID_IMG_LARGE " .
             "LEFT JOIN imatges imgProfile ON imgProfile.ID=i.ID_IMG_PERFIL " .
-            "WHERE i.CODI_CURS=? AND i.ESTAT=1 AND " . $filter . " LIMIT 2"
+            // Some migrated historical courses can have more than one
+            // active information row for the same code. The public catalog
+            // already groups these by course; the preview must select one
+            // deterministically rather than returning a misleading 404.
+            "WHERE i.CODI_CURS=? AND i.ESTAT=1 AND " . $filter .
+            " ORDER BY i.ID DESC LIMIT 1"
         );
         if (!$stmt) throw new RuntimeException('WEB_SUMMARY_QUERY_UNAVAILABLE');
         try {
