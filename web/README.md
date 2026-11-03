@@ -1,3 +1,11 @@
+## WEB-DEV · Bootstrap 4.5.0 oficial separat dels estils de PrisMa — candidata de QA (03/11/2026)
+
+La branca de la PR #1489 incorpora `public/css1619773569/vendor/bootstrap-4.5.0.min.css` (upstream intacte + llicència), `prisma-bootstrap-4.5-overrides.css` (diferències pròpies), `prisma-estructura.css` (7.075 caràcters originals) i la candidata `estructura-bootstrap45-preview.css`. `estructura.min.css` es manté com a carregador **estable** del fork històric més el CSS propi: és una separació segura, però encara NO una migració de runtime al vendor oficial. L'equivalència d'aquest segon camí exigeix QA visual i funcional abans de substituir l'entrada estable.
+
+Comprovador incorporat (pendent d'execució des d'un checkout): `node web/tools/check-bootstrap45-css-split.mjs`.
+
+[Decisió](../00-control/01-governanca/DEC-WEB-CSS-BOOTSTRAP45-OFICIAL-2026-11-03-02.md) · [Protocol de prova a WEB-DEV](../documentacio/07-operacio-i-desplegaments/WEB-CSS-BOOTSTRAP45-OFICIAL-PREVIEW-2026-11-03.md).
+
 ## WEB-DEV · Separació del CSS Bootstrap 4 de PrisMa (03/11/2026)
 
 S'extreu el Bootstrap 4 històric personalitzat d'`estructura.min.css` a `public/css1619773569/bootstrap4-prisma-legacy.min.css`. Es preserva el CSS propi de PrisMa i l'ordre de càrrega mitjançant `@import`; `variables.min.css` incorpora 19 tokens semàntics `--prisma-*` i àlies compatibles. Això **no** equival a adoptar Bootstrap 4 oficial sense personalitzacions, ni a migrar a 5.3/6. La paritat estructural està contrastada estàticament; QA visual, HTTP, FTP i publicació segueixen pendents.
