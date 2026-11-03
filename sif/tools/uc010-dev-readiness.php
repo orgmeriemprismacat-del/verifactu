@@ -97,57 +97,69 @@ try {
         'version_activation_disabled' => ($config['version_governance']['activation_enabled'] ?? null) === false,
     ];
     $db = \Prisma\Sif\Database\ConnectionFactory::make($config);
-    $schema = trim((string) $db->query('SELECT DATABASE()')->fetchColumn());
-    if ($schema !== 'sif_dev') {
-        $respond(403, ['ok' => false, 'error' => 'DB_SCHEMA_MISMATCH']);
-        return;
+    // Enforce read-only at MySQL level, not merely by convention in inspectors.
+    // SET TRANSACTION applies to the next transaction on this connection.
+    if ($db->exec('SET TRANSACTION READ ONLY') === false || !$db->beginTransaction()) {
+        throw new \RuntimeException('Cannot open the read-only diagnostic transaction');
     }
-    $checks['connected_schema_is_sif_dev'] = true;
-
-    $statement = $db->prepare('SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?');
-    foreach (['sif_schema_migration', 'sif_seed_migration', 'sif_version',
-        'sif_declaration', 'sif_version_state', 'sif_version_activation',
-        'backup_restore_evidence'] as $table) {
-        $statement->execute([$table]);
-        $checks['table_' . $table] = (int) $statement->fetchColumn() === 1;
-    }
-
-    $runner = new \Prisma\Sif\Database\MigrationRunner($root . '/database');
     try {
-        // Canonical UC-010 read-only inspector binds this report to MySQL @@server_uuid
-        // and checks the first pending migration without applying any SQL.
-        $migration = (new \Prisma\Sif\Database\Uc010MigrationReadinessInspector())->inspect(
-            $db, $runner->files(), 'sif_dev', $expectedServerUuid
-        );
-    } catch (\Throwable) {
-        $respond(422, ['ok' => false, 'error' => 'MIGRATION_IDENTITY_OR_PREFLIGHT_FAILED']);
-        return;
+        $schema = trim((string) $db->query('SELECT DATABASE()')->fetchColumn());
+        if ($schema !== 'sif_dev') {
+            $respond(403, ['ok' => false, 'error' => 'DB_SCHEMA_MISMATCH']);
+            return;
+        }
+        $checks['connected_schema_is_sif_dev'] = true;
+
+        $statement = $db->prepare('SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?');
+        foreach (['sif_schema_migration', 'sif_seed_migration', 'sif_version',
+            'sif_declaration', 'sif_version_state', 'sif_version_activation',
+            'backup_restore_evidence'] as $table) {
+            $statement->execute([$table]);
+            $checks['table_' . $table] = (int) $statement->fetchColumn() === 1;
+        }
+
+        $runner = new \Prisma\Sif\Database\MigrationRunner($root . '/database');
+        try {
+            // Canonical UC-010 read-only inspector binds this report to MySQL @@server_uuid
+            // and checks the first pending migration without applying any SQL.
+            $migration = (new \Prisma\Sif\Database\Uc010MigrationReadinessInspector())->inspect(
+                $db, $runner->files(), 'sif_dev', $expectedServerUuid
+            );
+        } catch (\Throwable) {
+            $respond(422, ['ok' => false, 'error' => 'MIGRATION_IDENTITY_OR_PREFLIGHT_FAILED']);
+            return;
+        }
+        $checks['server_identity_and_migration_preflight_verified'] = ($migration['ok'] ?? false) === true;
+
+        $runtime = (new \Prisma\Sif\Service\RuntimeVersionInspector(
+            $root, $runner
+        ))->inspect($db, $config);
+        $checks['release_manifest_verified'] = ($runtime['manifest']['ok'] ?? false) === true;
+        $checks['runtime_revision_matches_manifest'] = ($runtime['git_revision'] ?? null) !== null;
+        $checks['database_migrations_and_schema_verified'] = ($runtime['schema_verified'] ?? false) === true;
+        $checks['runtime_complete'] = ($runtime['complete'] ?? false) === true;
+
+        $failed = array_keys(array_filter($checks, static fn ($value): bool => $value !== true));
+        $pending = (int) ($migration['pending_count'] ?? 0);
+        $respond(200, [
+            'ok' => true,
+            'scope' => 'uc010-pay-dev-readonly-diagnostic',
+            'environment' => 'development',
+            'checks' => $checks,
+            'blocking_checks' => $failed,
+            'pending_migration_count' => $pending,
+            'migration_status' => (string) ($migration['status'] ?? 'BLOCKED'),
+            'next_pending_migration' => $migration['next_pending'] ?? null,
+            'runtime_readiness' => $failed === [] ? 'TECHNICALLY_COMPLETE_REQUIRES_QA' : 'BLOCKED',
+            'activation_authorized' => false,
+            'sql_writes_executed' => false,
+        ]);    } finally {
+        // MySQL must never retain an open transaction after a diagnostic.
+        if ($db->inTransaction()) {
+            $db->rollBack();
+        }
     }
-    $checks['server_identity_and_migration_preflight_verified'] = ($migration['ok'] ?? false) === true;
 
-    $runtime = (new \Prisma\Sif\Service\RuntimeVersionInspector(
-        $root, $runner
-    ))->inspect($db, $config);
-    $checks['release_manifest_verified'] = ($runtime['manifest']['ok'] ?? false) === true;
-    $checks['runtime_revision_matches_manifest'] = ($runtime['git_revision'] ?? null) !== null;
-    $checks['database_migrations_and_schema_verified'] = ($runtime['schema_verified'] ?? false) === true;
-    $checks['runtime_complete'] = ($runtime['complete'] ?? false) === true;
-
-    $failed = array_keys(array_filter($checks, static fn ($value): bool => $value !== true));
-    $pending = (int) ($migration['pending_count'] ?? 0);
-    $respond(200, [
-        'ok' => true,
-        'scope' => 'uc010-pay-dev-readonly-diagnostic',
-        'environment' => 'development',
-        'checks' => $checks,
-        'blocking_checks' => $failed,
-        'pending_migration_count' => $pending,
-        'migration_status' => (string) ($migration['status'] ?? 'BLOCKED'),
-        'next_pending_migration' => $migration['next_pending'] ?? null,
-        'runtime_readiness' => $failed === [] ? 'TECHNICALLY_COMPLETE_REQUIRES_QA' : 'BLOCKED',
-        'activation_authorized' => false,
-        'sql_writes_executed' => false,
-    ]);
 } catch (\Throwable) {
     // Never return DSNs, credentials, SQL diagnostics or private paths.
     $respond(500, ['ok' => false, 'error' => 'READONLY_INSPECTION_FAILED']);
