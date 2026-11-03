@@ -12,6 +12,7 @@ use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Service\DiscountEvidenceEnrollmentStager;
 use Prisma\Sif\Service\DiscountEvidenceEnrollmentWebConnection;
 use Prisma\Sif\Service\InternalApiAuthenticator;
+use Prisma\Sif\Service\Uc020bEnrollmentEvidenceBridge;
 
 header('Cache-Control: private, no-store, max-age=0');
 header('X-Content-Type-Options: nosniff');
@@ -51,19 +52,48 @@ try {
     }
     try { $payload = json_decode($raw, true, 8, JSON_THROW_ON_ERROR); }
     catch (JsonException $error) { throw SifException::validation('UC116 request JSON invalid.'); }
-    if (!is_array($payload) || array_keys($payload) !== ['action', 'id_insc', 'idpag']
-        || ($payload['action'] ?? null) !== 'create_pending') {
-        throw SifException::validation('UC116 enrollment request contract invalid.');
+    if (!is_array($payload) || array_is_list($payload)) {
+        throw SifException::validation('UC116 enrollment request must be an object.');
     }
-    foreach (['id_insc', 'idpag'] as $key) {
-        if ((!is_int($payload[$key]) && !is_string($payload[$key]))
-            || !preg_match('/^[1-9][0-9]{0,9}$/D', (string) $payload[$key])
-            || (int) $payload[$key] < 1) throw SifException::validation('UC116 enrollment identifier invalid.');
+    $action = $payload['action'] ?? null;
+    if ($action === 'create_pending_uc020b') {
+        // Separate, explicitly gated DEV path; never construct UC116_DOC.
+        if (getenv('SIF_ENV') !== 'development'
+            || getenv('SIF_UC020B_ENROLLMENT_EVIDENCE_DEV_ENABLED') !== '1'
+            || getenv('SIF_UC020B_INTAKE_DEV_ENABLED') !== '1') {
+            throw SifException::unavailable('UC020b enrollment document intake disabled.');
+        }
+        if (array_keys($payload) !== ['action','id_insc','idpag','request_hash']
+            || !is_int($payload['id_insc']) || !is_int($payload['idpag'])
+            || $payload['id_insc'] < 1 || $payload['id_insc'] > 2147483647
+            || $payload['idpag'] < 1 || $payload['idpag'] > 2147483647
+            || !is_string($payload['request_hash'])
+            || preg_match('/^[a-f0-9]{64}$/D', $payload['request_hash']) !== 1) {
+            throw SifException::validation('UC020b signed enrollment proof contract invalid.');
+        }
+        $policy = require dirname(__DIR__, 3) . '/config/uc020b-intake.php';
+        $webDb = ConnectionFactory::makeLegacy($config); // read-only WEB account
+        $result = (new Uc020bEnrollmentEvidenceBridge($policy))->stage(
+            $db, $webDb, $payload['id_insc'], $payload['idpag'],
+            $payload['request_hash'], $actorId, $expectedRole, (int)$ttlRaw
+        );
+    } else {
+        if (array_keys($payload) !== ['action', 'id_insc', 'idpag']
+            || $action !== 'create_pending') {
+            throw SifException::validation('UC116 enrollment request contract invalid.');
+        }
+        foreach (['id_insc', 'idpag'] as $key) {
+            if ((!is_int($payload[$key]) && !is_string($payload[$key]))
+                || !preg_match('/^[1-9][0-9]{0,9}$/D', (string) $payload[$key])
+                || (int) $payload[$key] < 1) {
+                throw SifException::validation('UC116 enrollment identifier invalid.');
+            }
+        }
+        $webDb = DiscountEvidenceEnrollmentWebConnection::make();
+        $result = (new DiscountEvidenceEnrollmentStager(new UuidGenerator()))->stage(
+            $db, $webDb, (int) $payload['id_insc'], (int) $payload['idpag'], $actorId, (int) $ttlRaw
+        );
     }
-    $webDb = DiscountEvidenceEnrollmentWebConnection::make();
-    $result = (new DiscountEvidenceEnrollmentStager(new UuidGenerator()))->stage(
-        $db, $webDb, (int) $payload['id_insc'], (int) $payload['idpag'], $actorId, (int) $ttlRaw
-    );
     JsonResponse::send(['ok' => true, 'result' => $result]);
 } catch (Throwable $error) {
     // Never expose SQL, private actor IDs or enrollment details to clients.
