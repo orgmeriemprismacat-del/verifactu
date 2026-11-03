@@ -46,6 +46,10 @@ foreach ($cases as $label => $link) {
     expectCss(!str_contains($html, $legacy), $label . ': legacy import wrapper still present');
     expectCss(countCss($html, '/css1619773569/contacte.min.css') === 1,
         $label . ': page CSS lost');
+    expectCss(
+        strpos($html, $bundle) < strpos($html, '/css1619773569/contacte.min.css'),
+        $label . ': the base bundle must precede page-specific CSS'
+    );
     expectCss(countCss($html, '/css1619773569/header_mbl.min.css') === 1,
         $label . ': responsive header missing/duplicated');
     expectCss(str_contains($html, 'media="screen and (max-width:768px)"'),
