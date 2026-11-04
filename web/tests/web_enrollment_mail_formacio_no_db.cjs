@@ -21,11 +21,14 @@ for (const file of writers) {
   check(!s.includes('resguard.secretaria@prisma.cat'), file + ': no legacy archive destination');
   check(s.includes('inscripcions@formacio.prisma.cat'), file + ': new enrollment identity');
   check(s.includes('resguard.secretaria@formacio.prisma.cat'), file + ': new resguard destination');
-  check(!s.includes('autentificacioInscripcioCopiaInscripcions'), file + ': no obsolete SMTP credential parameter');
-  check(!/\$usernameInsc\b|\$passwordInsc\b/.test(s), file + ': no obsolete SMTP credentials');
-  check(s.includes("'autentificacioInscripcio'"), file + ': uses existing Secretaria credentials');
-  check(/new MailSMTPComvive\(\s*\$username\s*,\s*\$password/.test(s),
-    file + ': sends with Secretaria credentials');
+  check(s.includes("'autentificacioInscripcioCopiaInscripcions'"),
+    file + ': preserve original dedicated enrollment credentials');
+  check(s.includes('$usernameInsc') && s.includes('$passwordInsc'),
+    file + ': preserve original enrollment SMTP variables');
+  check(s.includes("'autentificacioInscripcio'"),
+    file + ': keep separate Secretaria credentials for other messages');
+  check(/new MailSMTPComvive\(\s*\$usernameInsc\s*,\s*\$passwordInsc/.test(s),
+    file + ': short mail still uses original enrollment credential');
   check(s.includes('secretaria@prisma.cat'), file + ': existing Secretariat identity retained');
 }
 const transport = fs.readFileSync(
