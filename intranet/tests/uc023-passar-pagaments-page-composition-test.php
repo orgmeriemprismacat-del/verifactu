@@ -29,7 +29,7 @@ $read = static function (string $file) use ($root): string {
 };
 $page = $read('alumnes-pagaments.php');
 $integration = $read('Uc023PassarPagamentsPageIntegration.php');
-$js = $read('js/uc023-passar-pagaments-page-mount.js');
+$js = $read('public/js/uc023-passar-pagaments-page-mount.js');
 $fragment = $read('templates/inscripcions/pagaments/uc023-passar-pagaments-form.fragment.html');
 $at503 = strpos($page, 'http_response_code(503);');
 $atReturn = strpos($page, "return;\n\nrequire_once");
