@@ -1,3 +1,7 @@
+## 2026-11-04 · DEC-INTRA-ACCESS-MANAGER-2026-11-04-01 — Gestió d'accessos amb rol exclusiu
+
+**ACORDADA expressament:** crear `GESTOR_ACCESSOS`, separat d'`ADMIN`, exclusivament per als usuaris `77922662l` i `meriem_developer`, validant al backend identitat i rol revalidat de BD. Panell per gestionar rols permesos i contrasenyes temporals, auditoria i protecció dels comptes titulars. Codi i SQL preparats en branca; migració, proves HTTP/MySQL i desplegament pendents. [Decisió i procediment](DEC-INTRA-ACCESS-MANAGER-2026-11-04-01.md).
+
 ## 2026-11-03 · DEC-UC118-CONTACTE-DOCUMENT-TIPAT-2026-11-03-02 — document de contacte tipat a GRUP
 
 **ACORDADA expressament:** després de contrastar el formulari de grup amb el de cursos i confirmar que la identitat documental és necessària per al recorregut d'inscripció/pagament, la responsable indica «fes». La WEB GRUP admet DNI/NIF, NIE, passaport, document estranger i altre document acreditatiu amb emissor ISO; per centres, CIF/ES. El servidor conserva número/tipus/país del **contacte** a `respGrups`, sense atribuir automàticament al contacte els rols de pagador o destinatari fiscal. PAY conserva la confirmació independent del pagador i receptor de factura. Migració additive de schema preparada, NO executada; registre fail-closed quan no sigui aplicada; sense activar SMTP, TPV, SIF ni AEAT. [Decisió i abast](DEC-UC118-CONTACTE-DOCUMENT-TIPAT-2026-11-03-02.md). Proves de MySQL8/HTTP/FTP pendents.
