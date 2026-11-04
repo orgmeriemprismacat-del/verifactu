@@ -36,7 +36,7 @@ final class CreditCreationClient
         $signedPath = getenv('SIF_INTERNAL_CREDIT_CREATION_SIGNED_PATH');
         $prepared = false;
         if (in_array(getenv('SIF_ENV'), ['preproduction', 'production'], true)) {
-            require_once dirname(__DIR__) . '/IntranetIdentityEnvironment.php';
+            require_once __DIR__ . '/IntranetIdentityEnvironment.php';
             IntranetIdentityEnvironment::assertPrepared();
             $expected = getenv('SIF_ENV') === 'preproduction' ? 'pay-pre.prisma.cat' : 'pay.prisma.cat';
             $prepared = $scheme === 'https' && $host === $expected && (!isset($parts['port']) || $parts['port'] === 443);

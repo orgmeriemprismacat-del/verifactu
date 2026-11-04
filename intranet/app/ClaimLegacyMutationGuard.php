@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/LegacyInvoiceMutationAuthorization.php';
-require_once dirname(__DIR__) . '/IntranetMutationCsrf.php';
+require_once __DIR__ . '/LegacyInvoiceMutationAuthorization.php';
+require_once __DIR__ . '/IntranetMutationCsrf.php';
 
 /**
  * UC-012: reusable, inert server-side guard for legacy debt-claim mutations.
