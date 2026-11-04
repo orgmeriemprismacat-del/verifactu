@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const source = fs.readFileSync(path.resolve(__dirname, '../js/alumnes-pagaments.js'), 'utf8');
+const source = fs.readFileSync(path.resolve(__dirname, '../public/js/alumnes-pagaments.js'), 'utf8');
 new vm.Script(source, {filename: 'alumnes-pagaments.js'});
 
 function functionSource(name, following) {
@@ -162,7 +162,7 @@ function deliverPaymentResult(response) {
     let html = '';
     const stub = {
         ...sandbox,
-        path: '/ajax/',
+        path: '/intranet-dev/ajax/',
         sifShowSuccess: text => {++success; successText = text;},
         sifShowError: () => {throw Error('Unexpected validation error');},
         loadWorkspace: () => {++refreshed;},
@@ -244,7 +244,7 @@ check('complete script bootstraps its own page without legacy dispatcher/network
     const surface = {bind() {return this;}, on(event, selector) {handlers.push([event, selector]); return this;}};
     const jquery = arg => {if (typeof arg === 'function') {arg();} return surface;};
     jquery.ajax = () => {++requests; throw Error('Unexpected bootstrap network');};
-    vm.runInNewContext(source, {window: {location: {pathname: '/alumnes/pagaments/'}}, document: {}, $: jquery});
+    vm.runInNewContext(source, {window: {location: {pathname: '/intranet-dev/alumnes/pagaments/'}}, document: {}, $: jquery});
     assert.equal(requests, 0);
     assert.ok(handlers.some(([event, selector]) => event === 'click' && selector === '#cercar-pagament'));
     assert.ok(handlers.some(([event, selector]) => event === 'submit' && selector === '.sif-payment-form'));

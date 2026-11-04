@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const source = fs.readFileSync(path.join(__dirname, '../js/uc002-legacy-note-editor.js'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, '../public/js/uc002-legacy-note-editor.js'), 'utf8');
 class Element {
     constructor(tag) {
         this.tag = tag; this.id = ''; this.children = []; this.listeners = {};
@@ -109,7 +109,7 @@ function fixture(id, responseMode = 'OK', sharedJournal = null) {
         f.section.querySelector('#uc002-notes-comfraccio').disabled);
     await f.preview.listeners.click();
     check('PREVIEW POST exact id', f.requests.length === 1 &&
-        f.requests[0].url === '/ajax/alumnes/uc002ObservacionsPagament.php' &&
+        f.requests[0].url === '/intranet-dev/ajax/alumnes/uc002ObservacionsPagament.php' &&
         f.requests[0].body.action === 'PREVIEW' && f.requests[0].body.id_insc === 42);
     check('preview cannot edit money', f.requests[0].options.method === 'POST' &&
         !Object.keys(f.requests[0].body).includes('amount'));

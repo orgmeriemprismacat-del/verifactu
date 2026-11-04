@@ -9,8 +9,8 @@ const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
 const guard = fs.readFileSync(path.join(root, 'public/js/uc002-legacy-modal-guard.js'), 'utf8');
 const consumer = fs.readFileSync(path.join(root, 'public/js/uc002-legacy-modal-consumer.js'), 'utf8');
-const page = fs.readFileSync(path.join(root, 'alumnes-mostrar-alumne.php'), 'utf8');
-const endpoint = fs.readFileSync(path.join(root, 'ajax/alumnes/uc002ModalConsulta.php'), 'utf8');
+const page = fs.readFileSync(path.join(root, 'app/pages/alumnes-mostrar-alumne.php'), 'utf8');
+const endpoint = fs.readFileSync(path.join(root, 'app/ajax/alumnes/uc002ModalConsulta.php'), 'utf8');
 
 class Element {
     constructor(tag) {
@@ -87,7 +87,7 @@ class Element {
     const link = panel.children.find(x => x.tag === 'a');
     const button = form.children.find(x => x.tag === 'button');
     assert.equal(form.children[0].textContent, 'Matrícula 12');
-    assert.equal(link.href, '/alumnes/pagaments/');
+    assert.equal(link.href, '/intranet-dev/alumnes/pagaments/');
     assert.equal(button.disabled, false);
     listeners['shown.bs.modal'][0].fn({target: modal});
     assert.equal(body.children.length, 1, 'modal reopen must be idempotent');
@@ -97,7 +97,7 @@ class Element {
     for (let i = 0; i < 8; i++) await Promise.resolve();
     assert.equal(prevented, true);
     assert.equal(requests.length, 1);
-    assert.equal(requests[0].url, '/ajax/alumnes/uc002ModalConsulta.php');
+    assert.equal(requests[0].url, '/intranet-dev/ajax/alumnes/uc002ModalConsulta.php');
     assert.equal(requests[0].options.method, 'POST');
     assert.equal(requests[0].options.headers['X-CSRF-Token'], 'a'.repeat(64));
     assert.equal(requests[0].options.body, '{"id_insc":12}');
@@ -117,7 +117,7 @@ class Element {
     assert.ok(event.prevented && event.stopped && event.immediate);
     assert.equal(requests.length, 1, 'legacy action cannot transport money');
     const notice = body.children.find(x => x.attributes['data-uc002-legacy-guard'] === '1');
-    assert.equal(notice.children.find(x => x.tag === 'a').href, '/alumnes/pagaments/');
+    assert.equal(notice.children.find(x => x.tag === 'a').href, '/intranet-dev/alumnes/pagaments/');
 
     // Reopening the same legacy modal for another enrollment must never keep
     // the previous form closure, even if an old asynchronous read completes.
@@ -143,7 +143,7 @@ class Element {
     assert.equal(status().textContent, '', 'obsolete response cannot overwrite current modal status');
     assert.equal(body.children.filter(x => x.id === 'uc002-legacy-modal-panel').length, 1);
 
-    assert.match(page, /src="\/js\/alumnes-mostrar-alumne\.js\?ver=2\.1"/);
+    assert.match(page, /src="\/intranet-dev\/js\/alumnes-mostrar-alumne\.js\?ver=2\.1"/);
     assert.ok(page.indexOf('uc002-legacy-modal-guard.js') <
         page.indexOf('Uc002LegacyModalPageTag::render()'));
     assert.ok(endpoint.indexOf('http_response_code(503);') <
