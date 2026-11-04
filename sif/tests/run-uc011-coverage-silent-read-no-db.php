@@ -121,7 +121,7 @@ final class Uc011CoverageSilentPdo extends \PDO
         $scope = match (true) {
             str_contains($query, 'information_schema.TABLES') => 'table',
             str_contains($query, 'SELECT SHA256 FROM sif_schema_migration') => 'ledger',
-            preg_match('/^\s*SELECT\s+COUNT\(\*\)\s+FROM\b/i', $query) === 1 => 'count',
+            preg_match('/^\s*SELECT\s+(?:COUNT\(\*\)|EXISTS\s*\()/i', $query) === 1 => 'count',
             default => throw new \LogicException('Unexpected prepared read'),
         };
         $fault = $this->faultFor($scope);
@@ -152,7 +152,7 @@ final class Uc011CoverageSilentPdo extends \PDO
     public function query(string $query, ?int $fetchMode = null, mixed ...$fetchModeArgs): \PDOStatement|false
     {
         $this->readOnly($query, 'query');
-        if (preg_match('/^\s*SELECT\s+COUNT\(\*\)\s+FROM\b/i', $query) !== 1) {
+        if (preg_match('/^\s*SELECT\s+(?:COUNT\(\*\)|EXISTS\s*\()/i', $query) !== 1) {
             throw new \LogicException('Unexpected aggregate-query protocol');
         }
         $fault = $this->faultFor('count');
@@ -185,7 +185,7 @@ final class Uc011CoverageSilentPdo extends \PDO
         foreach ($matches[1] as $table) {
             if (!in_array(strtolower($table), [
                 'information_schema.tables', 'sif_schema_migration', 'fact_rels',
-                'factura', 'factura_linia', 'historical_invoice_legacy_coverage',
+                'factura', 'factura_linia', 'factura_rectificacio', 'historical_invoice_legacy_coverage',
             ], true)) {
                 throw new \LogicException('Read escaped the closed table inventory');
             }
@@ -339,7 +339,7 @@ foreach ($cases as $name => $case) {
                 && $report['blocking_count'] === $case['blocking']
                 && $report['ready_for_schema_migration'] === ($case['state'] === 'NOT_APPLIED' && $case['blocking'] === 0)
                 && $report['already_applied'] === ($case['state'] === 'APPLIED');
-            $valid = $valid && count($pdo->reads) === (($case['config']['coverage_exists'] ?? false) ? 16 : 14);
+            $valid = $valid && count($pdo->reads) === (($case['config']['coverage_exists'] ?? false) ? 19 : 17);
         }
         foreach ($pdo->statements as $statement) {
             if ($statement->scope === 'ledger') {
