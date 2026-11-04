@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/app/IntranetPrivateFilePaths.php';
 require_once __DIR__ . '/IntranetProva.php';
 require_once __DIR__ . '/LegacyConnexioWeb.php';
 
@@ -2479,7 +2480,7 @@ class Intranet
 
 					$trobat = false;
 					$csv_file = "valoracions-ensenyament-".$any."-".$mes.".txt";
-					$path_file = "../fitxers/".$csv_file;
+					$path_file = IntranetPrivateFilePaths::file($csv_file);
 
 					if ( file_exists($path_file) ) {
 						if (!$handle = fopen($path_file, "r")) {
@@ -2719,7 +2720,7 @@ class Intranet
 					}
 
 					$csv_file = "valoracions-fiss-".$any."-".$mes.".txt";
-					$path_file = "../fitxers/".$csv_file;
+					$path_file = IntranetPrivateFilePaths::file($csv_file);
 
 					$trobat = false;
 					if ( file_exists($path_file) ) {
@@ -2991,7 +2992,7 @@ class Intranet
    */
 	public function generatFitxerValoracionsEnse($any, $mes, $idCurs) {
 		$csv_file = "valoracions-ensenyament-".$any."-".$mes.".txt";
-		$path_file = "../../fitxers/".$csv_file;
+		$path_file = IntranetPrivateFilePaths::file($csv_file);
 
 		$csv = $idCurs."|";
 		echo $path_file;
@@ -3021,7 +3022,7 @@ class Intranet
    */
 	public function generatFitxerValoracionsFISS($any, $mes, $idCurs) {
 		$csv_file = "valoracions-fiss-".$any."-".$mes.".txt";
-		$path_file = "../../fitxers/".$csv_file;
+		$path_file = IntranetPrivateFilePaths::file($csv_file);
 
 		$csv.= $idCurs."|";
 
@@ -3497,7 +3498,7 @@ class Intranet
 		$dataHora = $fecha->format('d-m-Y_H:i:s');
 
 		$csv_file = "pujada-ao-".$dataHora.".csv";
-		$path_file = "../../fitxers/".$csv_file;
+		$path_file = IntranetPrivateFilePaths::file($csv_file);
 
 		//Posem la capçalera de ¡l fitxer de les aules obertes
 		$csv="username;password;firstname;lastname;email;city;lang;course1;autosubscribe;maildisplay";
@@ -3549,7 +3550,7 @@ class Intranet
 		$csv_end = "";
 		$csv_sep = ";";
 		$csv_file = $fitxer;
-		$path_file = "../../fitxers/".$csv_file;
+		$path_file = IntranetPrivateFilePaths::file($csv_file);
 		$csv.= "
 		".$usuari.$csv_sep."".$csv_sep.$nom.$csv_sep.$cognoms.$csv_sep;
 		$csv.= $email.$csv_sep.$poblacio.$csv_sep."ca".$csv_sep.$curs.$csv_sep."0".$csv_sep."2".$csv_end;
@@ -4133,7 +4134,7 @@ class Intranet
 		$dataHora = $fecha->format('d-m-Y_H:i:s');
 
 		$csv_file = "pujada-inscripcions-".$dataHora.".csv";
-		$path_file = "../../fitxers/".$csv_file;
+		$path_file = IntranetPrivateFilePaths::file($csv_file);
 
 		//Posem la capçalera del fitxer de la puajda de les inscripcions
 		$csv="username;password;firstname;lastname;email;city;lang;course1;autosubscribe;maildisplay";
@@ -4186,7 +4187,7 @@ class Intranet
 		$csv_end = "";
 		$csv_sep = ";";
 		$csv_file = $fitxer;
-		$path_file = "../../fitxers/".$csv_file;
+		$path_file = IntranetPrivateFilePaths::file($csv_file);
 		$csv.= "
 		".$usuari.$csv_sep."".$csv_sep.$nom.$csv_sep.$cognoms.$csv_sep;
 		$csv.= $email.$csv_sep.$poblacio.$csv_sep."ca".$csv_sep.$idCurs.$csv_sep."0".$csv_sep."2".$csv_end;
@@ -10810,7 +10811,7 @@ class Intranet
 		$dataAnalitzarFitxer = "";
 
 		$csv_file = "analisis-fitxer.txt";
-		$path_file = "../fitxers/".$csv_file;
+		$path_file = IntranetPrivateFilePaths::file($csv_file);
 
 		if ( file_exists($path_file) ) {
 			if (!$handle = fopen($path_file, "r")) {
@@ -19326,9 +19327,9 @@ class Intranet
 		$client = new Google_Client();
 		$client->setApplicationName('CalendarCursosNous');
 		$client->setScopes(Google_Service_Calendar::CALENDAR_READONLY);
-		$client->setAuthConfig('../fitxers/auth/client_secret_1012851982408-eljcsv49bs1hfl5l64s3inah23pg7caf.apps.googleusercontent.com.json');
+		$client->setAuthConfig(IntranetPrivateFilePaths::googleClientConfig());
 
-		$tokenPath = '../auth/token-'.$this->usuari->getUsuari()->get().'.json';
+		$tokenPath = IntranetPrivateFilePaths::googleToken((string) $this->usuari->getUsuari()->get());
 		if (file_exists($tokenPath)) {
 			 $accessToken = json_decode(file_get_contents($tokenPath), true);
 			 $client->setAccessToken($accessToken);
@@ -20845,7 +20846,7 @@ class Intranet
 						}
 
 						$csv_file = "observacions-cursos-pendents-".$any."-".$mes."-".$codiCursActual.".txt";
-						$path_file = "../fitxers/".$csv_file;
+						$path_file = IntranetPrivateFilePaths::file($csv_file);
 						$obsCSV = '';
 
 						if ( file_exists($path_file) ) {
@@ -21008,7 +21009,7 @@ class Intranet
 		$csvFitxer = $idInsc."_###_".$observacio."_||_";
 
 		$csv_file = "observacions-cursos-pendents-".$any."-".$mes."-".$curs.".txt";
-		$path_file = "../../fitxers/".$csv_file;
+		$path_file = IntranetPrivateFilePaths::file($csv_file);
 
 		//Si el fitxer no existeix, generem el fitxer
 		if (!$handle = fopen($path_file, "a+")) {
@@ -22246,7 +22247,7 @@ class Intranet
 
 		if ( $pagament == 0 && ( $entitat == null || $entitat == '' ) ) {
 		   $csv_file = "observacions-cursos-pendents-".$any."-".$mes."-".$curs.".txt";
-		   $path_file = "../../fitxers/".$csv_file;
+		   $path_file = IntranetPrivateFilePaths::file($csv_file);
 		   $obsCSV = '';
 			 if ( file_exists($path_file) ) {
 					if (!$handle = fopen($path_file, "r")) {
