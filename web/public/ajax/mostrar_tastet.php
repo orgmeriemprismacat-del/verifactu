@@ -1,9 +1,24 @@
 <?php
 require_once (is_file(__DIR__ . '/../../app/PrismaWebLayout.php') ? __DIR__ . '/../../app/PrismaWebLayout.php' : __DIR__ . '/../PrismaWebLayout.php');
 
-// WEB-DEV uses one audited summary for courses, CDD and packs. The legacy
-// HTML constructor remains unchanged for the production/PRE channels.
-if (strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) === 'web-dev.prisma.cat') {
+// The shared read-only summary is the ONLY renderer for scoped DEV
+// requests (catalog, CDD, professional profiles and tastets).
+// Older callers on the homepage passed "dispositiu=ordinador" to the legacy
+// Curs::crearTastet() path; profile requests do not, so accidentally taking
+// that path returned an empty HTTP 200 instead of a modal.
+//
+// Route a typed scope from a development environment to the common provider
+// even if the virtual-host header is misconfigured. Its own assertAllowed()
+// still requires SIF_ENV=development, the exact WEB-DEV host and scope flag.
+// Production and PRE requests keep their original legacy behavior.
+$scope = $_GET['scope'] ?? null;
+$devScopedRequest = getenv('SIF_ENV') === 'development'
+    && is_string($scope)
+    && in_array($scope, ['catalog', 'cdd', 'profile', 'tastet'], true);
+$webDevHost = strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) === 'web-dev.prisma.cat';
+if ($webDevHost || $devScopedRequest) {
+    // Lets us confirm from the Network tab that the correct FTP file runs.
+    header('X-Prisma-Summary-Dispatch: shared');
     require_once PrismaWebLayout::path('inc/PublicPrismaSummary.php');
     PublicPrismaSummary::respondHtml();
 }

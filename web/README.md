@@ -1,3 +1,15 @@
+## Contacte · Mail.php natiu per als dos tiquets (03/11/2026)
+
+**Canvi aprovat 04/11/2026:** l'emissor actual de confirmació és `no-reply@formacio.prisma.cat`, no el de l'arxiu original `no-reply@prisma.cat`. [Decisió](../00-control/01-governanca/DEC-WEB-CONTACTE-FROM-FORMACIO-2026-11-04-01.md).
+
+La responsable ha confirmat el transport original del formulari: `codi-drive/web-actual/ajax/enviarConsulta.php` empra **`Mail.php` i `mb_send_mail()`**, no PHPMailer ni autenticació llegida de `params`. `app/inc/PublicContactSubmission.php` ara prepara dos missatges amb `Mail::addHeaders()`, `addSubject()`, `addTo()` i `addMissatgeTiquet()`, i `Mail::sendMessage()` retorna un booleà. Confirmació: From `no-reply@formacio.prisma.cat`, Reply-To Secretaria; avís intern: From Secretaria, Reply-To visitant (sense suplantar el domini extern). El cos reprodueix el tiquet i les 24–48 hores del sistema anterior, amb text HTML escapat.
+
+A **WEB-DEV** es manté `WEB_DEV_SMTP_MODE` com a nom compatible, però Contacte admet **només** `mock` (sense enviar) o `redirect` (enviament per PHP mail a `WEB_DEV_SMTP_TEST_RECIPIENT`, tant To com Reply-To). `sink` queda deshabilitat **només per Contacte** perquè PHP mail no ofereix el sink SMTP loopback; la resta de pantalles SMTP segueixen intactes. Contacte **no llegeix** `WEB_SMTP_USERNAME`, `WEB_SMTP_PASSWORD`, `WEB_SMTP_FROM_EMAIL`, `WEB_SMTP_FROM_NAME` ni `WEB_CONTACT_TO_EMAIL` i no consulta `params`. El lliurament en `redirect` depèn de la configuració real del servei de correu del hosting i no està acreditat.
+
+[Decisió](../00-control/01-governanca/DEC-WEB-CONTACTE-MAIL-NATIU-2026-11-03-02.md) · Proves offline: `php web/tests/public_contact_mail_identity_no_db.php`. Només pujar `web/app/inc/PublicContactSubmission.php` i `web/app/Mail.php` quan es desplegui; HTTP/FTP i enviament real a QA pendents. **SUPERADA la indicació de transport de l'apartat següent sobre Contacte SMTP**, que es conserva com a antecedent documental.
+
+---
+
 ## Contacte · SMTP amb identitats per missatge (03/11/2026)
 
 El controlador `app/inc/PublicContactSubmission.php` prepara **dues capçaleres diferents** segons el contracte original de `codi-drive/web-actual/ajax/enviarConsulta.php`: confirmació des de `no-reply@prisma.cat` a l'usuari (Reply-To Secretaria) i notificació a Secretaria des de `secretaria@prisma.cat` (Reply-To visitant; no falsejar el From extern). Les variables `WEB_SMTP_FROM_EMAIL`, `WEB_SMTP_FROM_NAME` i `WEB_CONTACT_TO_EMAIL` **no governen cap d'aquests missatges**. `WEB_SMTP_USERNAME`/`WEB_SMTP_PASSWORD` són només del transport; la credencial SMTP ha de tenir autorització per usar els From configurats a la funcionalitat. `WEB_DEV_SMTP_MODE=mock` no envia; `sink` només loopback; `redirect` redirigeix tots dos a `WEB_DEV_SMTP_TEST_RECIPIENT` sense enviament als destinataris reals.

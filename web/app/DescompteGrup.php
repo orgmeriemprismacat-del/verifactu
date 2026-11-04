@@ -784,42 +784,47 @@ class DescompteGrup {
 			</div>";
 		}
 		else {
+            require_once PrismaWebLayout::path('inc/Uc087StudentDocument.php');
+            $documentIssuerCountries = self::groupHtml(implode(' ', Uc087StudentDocument::issuerCountries()));
 			$formSelectDniTel = "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>
-				<div class='col-12 col-md-3 pl-0 pr-0 pr-md-2'>
-					<div class='form-group field-wrap position-relative'>
-						<div id='doc' class='select d-flex flex-column justify-content-center w-100 position-relative m-0'>
-							<span class='element-selected font-weight-normal w-100'>NIF/NIE</span>
-							<ul class='select-list position-absolute ' style='display: none;'>
-								<li class='border-bottom m-0' id='doc-dni'><a href='#'>NIF/NIE</a></li>
-								<li class='border-bottom m-0' id='doc-passaport'><a href='#'>Altres</a></li>
-							</ul>
-							<i class='fa triangle-inferior fa-angle-down position-absolute'></i>
-						</div>
-					</div>
-				</div>
-				<div class='col-12 col-md-3 pl-0 pr-0 pr-md-2' id='input_doc'>
-					<div class='form-group field-wrap position-relative'>
-						<label class='position-absolute mb-0 ".$classDniActive."'>
-							<span class='camp'>DNI amb lletra</span>
-							<span class='req font-weight-bold'>*</span>
-						</label>
-						<input type='text' class='form-control' id='nif' name='nif' value=\"".$dni."\">
-						<span id='dni_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>
-					</div>
-				</div>
-				<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
-					<div class='form-group field-wrap position-relative'>
-						<label class='position-absolute mb-0 ".$classTelActive."'>
-							<span class='camp'>Telèfon de contacte</span>
-							<span class='req font-weight-bold'>*</span>
-						</label>
-						<input type='tel' class='form-control' id='telf' name='telf' pattern='[6-9]{1}[0-9]{8}' maxlength='9'  value=\"".$telefon."\">
-						<span id='telf_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>
-					</div>
-				</div>
-			</div>";
-
-		}
+                <div class='col-12 col-md-3 pl-0 pr-0 pr-md-2'>
+                    <div class='form-group field-wrap position-relative'>
+                        <div id='doc' class='select d-flex flex-column justify-content-center w-100 position-relative m-0'>
+                            <span class='element-selected font-weight-normal w-100'>DNI / NIF</span>
+                            <ul class='select-list position-absolute' style='display: none;'>
+                                <li class='border-bottom m-0' id='doc-dni'><a href='#'>DNI / NIF</a></li>
+                                <li class='border-bottom m-0' id='doc-nie'><a href='#'>NIE</a></li>
+                                <li class='border-bottom m-0' id='doc-passaport'><a href='#'>Passaport</a></li>
+                                <li class='border-bottom m-0' id='doc-estranger'><a href='#'>Document d'identitat estranger</a></li>
+                                <li class='border-bottom m-0' id='doc-altre'><a href='#'>Altre document acreditatiu</a></li>
+                            </ul><i class='fa triangle-inferior fa-angle-down position-absolute'></i>
+                        </div>
+                    </div>
+                </div>
+                <div class='col-12 col-md-3 pl-0 pr-0 pr-md-2' id='input_doc'>
+                    <div class='form-group field-wrap position-relative'>
+                        <label class='position-absolute mb-0 ".$classDniActive."'><span class='camp'>DNI amb lletra</span><span class='req font-weight-bold'>*</span></label>
+                        <input type='text' class='form-control' id='nif' name='nif' maxlength='30' value=\"".$dni."\">
+                        <span id='dni_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>
+                    </div>
+                </div>
+                <div class='col-12 prisma-grup-issuer-column pl-0 pr-0 pr-md-2'>
+                    <div class='form-group field-wrap position-relative'>
+                        <label class='active' for='contact-issuer-country'><span class='camp'>País emissor</span><span class='req font-weight-bold'>*</span></label>
+                        <input type='text' id='contact-issuer-country' name='pais_emissor_document' class='form-control'
+                           value='ES' maxlength='2' data-uc087-issuer-countries='".$documentIssuerCountries."' required readonly>
+                        <small id='contact-issuer-error' role='status' aria-live='polite'></small>
+                    </div>
+                </div>
+                <div class='col-12 col-md-4 pl-0 pr-0 pr-md-2'>
+                    <div class='form-group field-wrap position-relative'>
+                        <label class='position-absolute mb-0 ".$classTelActive."'><span class='camp'>Telèfon de contacte</span><span class='req font-weight-bold'>*</span></label>
+                        <input type='tel' class='form-control' id='telf' name='telf' pattern='[6-9]{1}[0-9]{8}' maxlength='9' value=\"".$telefon."\">
+                        <span id='telf_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>
+                    </div>
+                </div>
+            </div>";
+        }
 
 		$formCorreus = "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>
 			<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
@@ -904,7 +909,9 @@ class DescompteGrup {
 
 
 		$pagina = "<h2>Dades de contacte</h2>
-		<p>Emplena el formulari amb les dades de la persona de contacte.</p>".$formulari;
+        <p>Emplena el formulari amb les dades de la persona de contacte.
+        El pagador i el destinatari fiscal de la factura es confirmaran
+        independentment abans de tramitar el pagament.</p>".$formulari;
 
 		return $pagina;
 	}
@@ -1368,6 +1375,26 @@ class DescompteGrup {
 		$this->groupQuotedSnapshotHash = $this->groupQuoteFingerprint();
 		// Escapem únicament la representació HTML: la sessió i el hash es mantenen originals.
 		require_once PrismaWebLayout::path('inc/Uc118GroupSummaryHtml.php');
+        require_once PrismaWebLayout::path('inc/Uc118GroupContactDocument.php');
+        $contactInfo = $this->dadesContacte[0] ?? null;
+        if (!is_array($contactInfo) || count($contactInfo) !== 11) {
+            throw new DomainException('UC118_CONTACT_DOCUMENT_REQUIRED');
+        }
+        $contactDocument = Uc118GroupContactDocument::fromRequest(
+            $tipusInsc, $contactInfo[3], $contactInfo[9], $contactInfo[10]
+        );
+        if ($contactDocument['number'] !== $contactInfo[3]
+            || $contactDocument['type'] !== $contactInfo[9]
+            || $contactDocument['country'] !== $contactInfo[10]) {
+            throw new DomainException('UC118_CONTACT_DOCUMENT_CHANGED');
+        }
+        $contactLabels = ['DNI'=>'DNI / NIF', 'NIE'=>'NIE', 'PASSAPORT'=>'Passaport',
+            'DOC_ID_ESTRANGER'=>"Document d'identitat estranger",
+            'ALTRE_ACREDITATIU'=>'Altre document acreditatiu', 'CIF'=>'CIF'];
+        $contactDocumentLabel = Uc118GroupSummaryHtml::escape(
+            ($contactLabels[$contactDocument['type']] ?? '') .
+            ' · País emissor: ' . $contactDocument['country']
+        );
 		$contacteVisuals = array_map([Uc118GroupSummaryHtml::class, 'escape'], $this->dadesContacte[0]);
 		$nomCursVisual = Uc118GroupSummaryHtml::escape($this->obtenirNomCurs()->obtenirText());
 
@@ -1455,7 +1482,7 @@ class DescompteGrup {
 			$dadesInici = $dadesNomCognoms.$dadesDniTel;
 
 
-		$dadesContacte = "<h3>Dades de contacte</h3>
+		$dadesContacte = "<h3>Dades de contacte</h3><p>Document de contacte: <strong>".$contactDocumentLabel."</strong>. Aquest document no determina automàticament qui paga ni a nom de qui s’emet la factura.</p>
 		<div class='d-flex flex-column align-items-center justify-content-center'>
 			".$dadesInici."
 			<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>
@@ -1717,6 +1744,22 @@ class DescompteGrup {
 		if ($numAlumnes > 500) {
 			throw new InvalidArgumentException('UC118_GROUP_MEMBER_LIMIT_EXCEEDED');
 		}
+        // A contact identity must be typed before the first enrollment,
+        // invoice workflow, IDPAG reservation or SMTP. Historic positions 0-8
+        // are preserved; positions 9-10 are document type and issuer.
+        require_once PrismaWebLayout::path('inc/Uc118GroupContactDocument.php');
+        $contactRow = $this->dadesContacte[0] ?? null;
+        if (!is_array($contactRow) || count($contactRow) !== 11) {
+            throw new DomainException('UC118_CONTACT_DOCUMENT_REQUIRED');
+        }
+        $contactIdentity = Uc118GroupContactDocument::fromRequest(
+            (string) $tipusInsc, $contactRow[3], $contactRow[9], $contactRow[10]
+        );
+        if ($contactIdentity['number'] !== $contactRow[3]
+            || $contactIdentity['type'] !== $contactRow[9]
+            || $contactIdentity['country'] !== $contactRow[10]) {
+            throw new DomainException('UC118_CONTACT_DOCUMENT_CHANGED');
+        }
 		// La composicio ha de coincidir amb la vista confirmada. Es
 		// captura abans de les normalitzacions Text del legacy.
 		$quoteFingerprintAtEntry = $this->groupQuoteFingerprint();
@@ -1816,6 +1859,8 @@ class DescompteGrup {
 		// UC087 is already on main. New enrollments require typed academic
 		// documents and the actual WEB schema, all before reserveIdPag/SMTP.
 		// Historical completed replay was read above without rewriting evidence.
+        require_once PrismaWebLayout::path('inc/Uc118GroupContactSchemaGuard.php');
+        Uc118GroupContactSchemaGuard::assertReady($connexio->connexio);
 		$uc087GroupDocuments = Uc087GroupStudentDocument::map($this->dadesGrup);
 		Uc087EnrollmentSchemaGuard::assertReady($connexio->connexio);
 		Uc087LegacyStudentAccount::assertStorageReady($connexio->connexio);
@@ -2239,15 +2284,18 @@ class DescompteGrup {
 			} finally {
 				$requestStmt->close();
 			}
-			$insertRespGrup = "INSERT INTO respGrups (NOM, COGNOMS, DNI, TELEFON, CORREU,
-						 ADRECA, CODI_POSTAL, POBLACIO, IDPAG)
-						 VALUES (?,?,?,?,?,?,?,?,?)";
+			$insertRespGrup = "INSERT INTO respGrups (NOM, COGNOMS, DNI,
+                         TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT,
+                         TELEFON, CORREU, ADRECA, CODI_POSTAL, POBLACIO, IDPAG)
+                         VALUES (?,?,?,?,?,?,?,?,?,?,?)";
 			$stmt = $connexio->prepare($insertRespGrup);
 			if (!$stmt) {
 				throw new RuntimeException('No es pot preparar el responsable GRUP');
 			}
-			$stmt->bind_param("sssdssssd", $nomPersonaContacte, $cogPersonaContacte,
-				$dniPersonaContacte, $telefonPersonaContacte, $emailPersonaContacte,
+            // This is contact provenance, not fiscal/payee classification.
+			$stmt->bind_param("sssssdssssd", $nomPersonaContacte, $cogPersonaContacte,
+                $dniPersonaContacte, $contactIdentity['type'], $contactIdentity['country'],
+                $telefonPersonaContacte, $emailPersonaContacte,
 				$adrecaPersonaContacte, $cpPersonaContacte, $poblacioPersonaContacte, $idPag);
 			if (!$stmt->execute() || $stmt->affected_rows !== 1) {
 				throw new RuntimeException('No es pot registrar el responsable GRUP');
@@ -3032,44 +3080,50 @@ class DescompteGrup {
 				</div>
 			</div>
 		</div>";
-		$formSelectDniTel = "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>
-			<div class='col-12 col-md-3 pl-0 pr-0 pr-md-2'>
-				<div class='form-group field-wrap position-relative'>
-                    <label for='group-student-type'>Tipus de document de l’alumne</label>
-                    <select id='group-student-type' class='form-control'>
+        // UC087: these four document/contact fields share one responsive row.
+        // Scoped labels are placed above controls to prevent legacy floating
+        // labels from covering the select, number or issuer inputs.
+        $issuerCountries = htmlspecialchars(
+            implode(' ', Uc087StudentDocument::issuerCountries()),
+            ENT_QUOTES, 'UTF-8'
+        );
+        $formSelectDniTel = "<div class='uc118-group-student-document-row d-flex flex-column flex-md-row align-items-stretch justify-content-center w-100'>
+            <div class='col-12 col-md-3 pl-0 pr-0 pr-md-2'>
+                <div class='form-group field-wrap position-relative'>
+                    <label for='group-student-type'>Tipus de document <span class='req font-weight-bold'>*</span></label>
+                    <select id='group-student-type' class='form-control' required aria-label='Tipus de document de l’alumne'>
                         <option value='DNI'>DNI/NIF espanyol</option><option value='NIE'>NIE</option>
                         <option value='PASSAPORT'>Passaport</option>
                         <option value='DOC_ID_ESTRANGER'>Document d’identitat estranger</option>
                         <option value='ALTRE_ACREDITATIU'>Altre document acreditatiu</option>
                     </select>
-				</div>
-			</div>
-			<div class='col-12 col-md-3 pl-0 pr-0 pr-md-2' id='input_doc'>
-				<div class='form-group field-wrap position-relative'>
-					<label class='position-absolute mb-0'>
-						<span class='camp'>Número de document de l’alumne</span>
-						<span class='req font-weight-bold'>*</span>
-					</label>
-					<input type='text' class='form-control' id='nif' name='nif' maxlength='30' value=\"".$dni."\">
-					<span id='dni_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>
-				</div>
-			</div>
-			<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
-				<div class='form-group field-wrap position-relative'>
-					<label class='position-absolute mb-0'>
-						<span class='camp'>Telèfon de contacte</span>
-						<span class='req font-weight-bold'>*</span>
-					</label>
-					<input type='tel' class='form-control' id='telf' name='telf' pattern='[6-9]{1}[0-9]{8}' maxlength='9'  value=\"".$telefon."\">
-					<span id='telf_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>
-				</div>
-			</div>
-		</div>";
-
-        $issuerCountries = htmlspecialchars(implode(' ', Uc087StudentDocument::issuerCountries()), ENT_QUOTES, 'UTF-8');
-        $formSelectDniTel .= "<div class='form-group'><label for='group-student-issuer'>País emissor del document (codi de dues lletres)</label>
-            <input id='group-student-issuer' class='form-control' value='ES' maxlength='2' required readonly
-                data-uc087-issuer-countries='".$issuerCountries."'></div>";
+                </div>
+            </div>
+            <div class='col-12 col-md-3 pl-0 pr-0 pr-md-2' id='input_doc'>
+                <div class='form-group field-wrap position-relative'>
+                    <label for='nif'>Número de document <span class='req font-weight-bold'>*</span></label>
+                    <input type='text' class='form-control' id='nif' name='nif' maxlength='30'
+                        aria-label='Número de document de l’alumne' value=\"".$dni."\">
+                    <small id='dni_erroni' class='uc118-student-document-error' role='status' aria-live='polite'></small>
+                </div>
+            </div>
+            <div class='col-12 uc118-group-student-issuer-column pl-0 pr-0 pr-md-2'>
+                <div class='form-group field-wrap position-relative'>
+                    <label for='group-student-issuer'>País emissor <span class='req font-weight-bold'>*</span></label>
+                    <input id='group-student-issuer' class='form-control' name='group-student-issuer'
+                        title='Codi de dues lletres del país emissor del document' value='ES'
+                        maxlength='2' required readonly data-uc087-issuer-countries='".$issuerCountries."'>
+                </div>
+            </div>
+            <div class='col-12 col-md-4 pl-0 pr-0 pr-md-2'>
+                <div class='form-group field-wrap position-relative'>
+                    <label for='telf'>Telèfon de contacte <span class='req font-weight-bold'>*</span></label>
+                    <input type='tel' class='form-control' id='telf' name='telf'
+                        pattern='[6-9]{1}[0-9]{8}' maxlength='9' value=\"".$telefon."\">
+                    <span id='telf_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>
+                </div>
+            </div>
+        </div>";
 		$formCorreus = "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>
 			<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
 				<div class='form-group field-wrap position-relative'>

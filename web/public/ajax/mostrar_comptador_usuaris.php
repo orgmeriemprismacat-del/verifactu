@@ -44,10 +44,13 @@ try {
 		$inscTot += $numUserCurs[$i]*$i;
 	}
 
-	$confianca = round(floatval( (($inscTot - $numUserCurs[1])*100)/$inscTot ));
+	// Sense inscripcions no es pot dividir per zero (PHP 8); el valor real amb dades es conserva.
+	$confianca = $inscTot > 0
+		? round(floatval((($inscTot - ($numUserCurs[1] ?? 0))*100)/$inscTot))
+		: 0;
 
-	$mes_actual = date(m);
-	$any_actual = date(Y);
+	$mes_actual = date('m');
+	$any_actual = date('Y');
 
 	$cns = "SELECT DATAI FROM curs WHERE PUBLIC='1' and estat!='0' AND MES='".$mes_actual."' AND ANY=".$any_actual." LIMIT 1";
 	$stmt=$connexio->prepare($cns);

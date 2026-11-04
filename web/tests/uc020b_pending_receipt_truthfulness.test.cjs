@@ -15,7 +15,9 @@ const stagePolicy = fs.readFileSync(path.join(web, '../sif/config/uc020b-stage.p
 
 assert.match(form, /data-uc020b-pending='1'/);
 assert.match(form, /WEB_UC020B_PENDING_ENROLLMENT_DEV_ENABLED/);
-assert.match(form, /Encara no es poden enviar justificants/);
+assert.match(form, /Encara no es poden enviar documents/);
+assert.match(form, /data-uc020b-evidence-upload='1'/);
+assert.match(form, /WEB_UC020B_EVIDENCE_UPLOAD_DEV_ENABLED/);
 assert.match(js, /function uc020bEnrollmentIsPending\(\)/);
 assert.match(js, /!uc020bEnrollmentIsPending\(\)/);
 assert.match(js, /if \(uc020bEnrollmentIsPending\(\)\) \{/);
@@ -23,7 +25,9 @@ assert.match(route, /'evidenceStored'=>false/);
 assert.match(route, /'reviewCaseCreated'=>false/);
 assert.match(js, /pendingResponse\.evidenceStored === false/);
 assert.match(js, /pendingResponse\.reviewCaseCreated === false/);
-assert.match(js, /justificant no s\\'ha enviat ni desat/);
+assert.match(js, /document acreditatiu encara no s\\'ha enviat ni desat/);
+assert.match(js, /Document rebut per revisar/);
+assert.match(js, /await uc020bUploader\(/);
 assert.match(js, /\$\('#modalSuccessBody'\)\.text\(/);
 assert.ok(js.indexOf("pendingResponse.evidenceStored === false") < js.indexOf('await uc116Uploader('),
     'A provisional receipt must not trigger the UC116 ordinary upload');
@@ -40,4 +44,4 @@ assert.match(stagePolicy, /\$typeProducts=!is_string\(\$productsRaw\)/,
 assert.match(route, /'paymentEnabled'=>false,'placeReserved'=>false,'sifCaseCreated'=>false/);
 assert.match(route, /WEB_UC020B_SIF_STAGE_DEV_ENABLED/);
 assert.match(js, /await uc116Uploader\(/, 'normal UC116 upload must remain present');
-console.log('UC020b provisional receipt/custody boundary: 24 PASS (static contracts, no HTTP)');
+console.log('UC020b provisional receipt/custody boundary: 28 PASS (static contracts, no HTTP)');

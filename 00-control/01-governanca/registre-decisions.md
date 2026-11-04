@@ -1,6 +1,16 @@
+## 2026-11-03 · DEC-UC118-CONTACTE-DOCUMENT-TIPAT-2026-11-03-02 — document de contacte tipat a GRUP
+
+**ACORDADA expressament:** després de contrastar el formulari de grup amb el de cursos i confirmar que la identitat documental és necessària per al recorregut d'inscripció/pagament, la responsable indica «fes». La WEB GRUP admet DNI/NIF, NIE, passaport, document estranger i altre document acreditatiu amb emissor ISO; per centres, CIF/ES. El servidor conserva número/tipus/país del **contacte** a `respGrups`, sense atribuir automàticament al contacte els rols de pagador o destinatari fiscal. PAY conserva la confirmació independent del pagador i receptor de factura. Migració additive de schema preparada, NO executada; registre fail-closed quan no sigui aplicada; sense activar SMTP, TPV, SIF ni AEAT. [Decisió i abast](DEC-UC118-CONTACTE-DOCUMENT-TIPAT-2026-11-03-02.md). Proves de MySQL8/HTTP/FTP pendents.
+
 ## 2026-11-03 · DEC-UC118-PRESENTACIO-INTERVAL-OBERT-2026-11-03-01 — trams de grup sense màxim amb mínim inclusiu
 
 **ACORDADA expressament per la responsable el 03/11/2026:** els trams oberts de `descomptes_grup` s'han de presentar com **«≥ N persones»**, on N és `NUM_ALUMN_MIN` inclusiu, tant a la taula general de descomptes per grup com al formulari de cada curs. La responsable comunica que ja ha corregit la dada de `web_dev` perquè la fila final de DOL/ID_PREU=4 comenci en 10; aquest canvi físic **no s'ha comprovat independentment**. Només s'autoritza modificar la presentació PHP; no s'escriu a la BD ni s'altera el càlcul, la tarifa o els controls de solapament UC-118/UC-091. [Decisió, procedència i límits](DEC-UC118-PRESENTACIO-INTERVAL-OBERT-2026-11-03-01.md). Proves de hosting, FTP i checkout pendents.
+
+## 2026-11-03 · DEC-UC020B-PROVA-DOCUMENTAL-MATRICULA-2026-11-03-01 — Document acreditatiu amb la matrícula UC020b original
+
+**ACORDADA per a implementació de codi:** l'alumne pot aportar la documentació acreditativa dels descomptes 5–8 al formulari quan el circuit privat estigui verificat i habilitat. WEB conserva el rebut IDPAG, SIF reutilitza l'operació comercial `INSCRIPCIO` i crea/recupera l'expedient PENDING; no crea una segona `UC116_DOC`. La custòdia UC116 exigeix hash/MIME, idempotència i grant temporal **només** `SUBMIT_EVIDENCE`; la revisió, permisos de Secretaria i cobrament segueixen protegits i subjectes a autorització/revocació. Carnet Jove (2) continua amb SOAP, sense document. **No es concedeixen permisos operatius ni s'activen flags, DDL o desplegament amb aquest codi.**
+
+[Decisió detallada](DEC-UC020B-PROVA-DOCUMENTAL-MATRICULA-2026-11-03-01.md) · [dossier tècnic](../../documentacio/04-casos-us/UC-020b/68-ingres-documental-segur-matricula-2026-11-03.md).
 
 ## 2026-11-03 · DEC-WEB-CURS-MOBIL-UX-2026-11-03-02 — Títol i reproducció diferida dels cursos
 
@@ -3757,3 +3767,11 @@ GitHub confirma PR #1390 **MERGED** a `main@fdd153e718d26932e68f174e4d3a111dc6ae
 ## 2026-11-03 · DEC-WEB-CONTACTE-IDENTITATS-SMTP-2026-11-03-01 — From/Reply-To/To per missatge
 
 **ACORDADA EXPRESSAMENT** («no pot anar per variables el correu emissor ... revisa el codi original» i «fes»). Contacte té dues identitats de missatge, no un `WEB_SMTP_FROM_EMAIL` global: confirmació des de `no-reply@prisma.cat` a la persona i avís a Secretaria des de `secretaria@prisma.cat` amb Reply-To del visitant (excepció segura davant el From de visitant de l'antic `Mail.php`). Credencials de transport separades, modes DEV `mock/sink/redirect` preservats, cap enviament real activat. [Decisió, referències, límits i proves](DEC-WEB-CONTACTE-IDENTITATS-SMTP-2026-11-03-01.md). **IMPLEMENTAT A MAIN (PR #1512, merge `68746b0361a7ac7a959ed17b089bf305afd75ef1`), PHP NATIU/HTTP/SMTP/FTP PENDENTS**, sense canvi a les altres pantalles ni a SIF/PAY.
+
+## 2026-11-03 · DEC-WEB-CONTACTE-MAIL-NATIU-2026-11-03-02 — transport original Mail.php a Contacte
+
+**ACORDADA EXPRESSAMENT** per la responsable: «si aqui l'original anava nomes amb mail.php doncs fem aixo». Es recupera `Mail.php`/`mb_send_mail()` només per `/contacte`, amb plantilla original de tiquets i dues identitats separades. `mock` no envia; `redirect` substitueix tant To com Reply-To per la bústia QA; `sink` queda deshabilitat per a Contacte (no imposable via PHP mail), sense consultar `params` ni necessitar credencials SMTP. `Mail::sendMessage()` conserva el comportament i exposa el resultat booleà. **SUPERADA PARCIALMENT** la DEC-WEB-CONTACTE-IDENTITATS-SMTP-2026-11-03-01 en el transport, **ACTUALITZADA PARCIALMENT** la DEC-WEB-CONTACTE-AJAX-POST-2026-11-02-01 en la compatibilitat sink; la separació d'identitats, AJAX/CSRF i seguretat resten vigents. [Decisió i proves](DEC-WEB-CONTACTE-MAIL-NATIU-2026-11-03-02.md). **IMPLEMENTAT EN BRANCA, tests PHP/hosting i FTP pendents**; no activar PRE/PROD.
+
+## 2026-11-04 · DEC-WEB-CONTACTE-FROM-FORMACIO-2026-11-04-01 — From de confirmació Contacte
+
+**ACORDADA EXPRESSAMENT:** canviar només l'emissor del missatge de confirmació de `/contacte` de `no-reply@prisma.cat` a `no-reply@formacio.prisma.cat`. El `Reply-To` de Secretaria, el destinatari lògic, el From de la notificació interna, les plantilles, `Mail.php`/`mb_send_mail()` i els modes de prova DEV es mantenen. [Decisió i límits](DEC-WEB-CONTACTE-FROM-FORMACIO-2026-11-04-01.md). **SUPERADA PARCIALMENT** la DEC-WEB-CONTACTE-MAIL-NATIU-2026-11-03-02 i l'historial de la DEC-WEB-CONTACTE-IDENTITATS-SMTP-2026-11-03-01 exclusivament en l'emissor de confirmació. **IMPLEMENTAT EN BRANCA, tests PHP/hosting/FTP pendents**; no prova d'enviament real ni canvi DNS.

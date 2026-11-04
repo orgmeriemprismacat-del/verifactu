@@ -67,9 +67,12 @@ final class PublicTastetsOriginalLayout
             'aria-label="Obre el formulari d’inscripció gratuïta al tastet">' .
             '<i class="fas fa-edit" aria-hidden="true"></i> Inscripció gratuïta al tastet</a>';
         $related = self::relatedCourse($row);
+        // Reuse the canonical summary renderer with data already read for this
+        // tastet: no second AJAX roundtrip or legacy markup response required.
+        $inlineSummary = self::inlineRelatedCourseSummary($row);
         return self::page($row['title'], $heading . $banner .
             '<div id="cntPage" class="border border-radius-2 bg-white px-4 py-2">' .
-            $intro . $enrol . '</div>' . $related, true);
+            $intro . $enrol . '</div>' . $related, true, $inlineSummary);
     }
 
     private static function card(array $row): string
@@ -194,6 +197,73 @@ final class PublicTastetsOriginalLayout
             '</div></div></div></div></div>';
     }
 
+    /**
+     * Tastets already loads the original course, including public title,
+     * description, image and hours. Render the SAME shared summary markup
+     * inline so the common JS can open it without an AJAX response that may
+     * still be backed by legacy PHP on a partially deployed FTP host.
+     *
+     * The dependency remains optional to avoid repeating the earlier fatal
+     * error when PublicPrismaSummary.php was missing from an FTP release.
+     * Without it, the existing shared JS keeps its normal AJAX fallback.
+     */
+    private static function inlineRelatedCourseSummary(array $row): string
+    {
+        $code = trim((string) ($row['course_code'] ?? ''));
+        $title = trim((string) ($row['course_title'] ?? ''));
+        $url = trim((string) ($row['course_url'] ?? ''));
+        if ($title === '' || $code === '' ||
+            preg_match('~^[A-Za-z0-9_-]{1,32}$~D', $code) !== 1 ||
+            preg_match('~^/cursos/[a-z0-9][a-z0-9-]{1,150}/?$~D', $url) !== 1) {
+            return '';
+        }
+
+        $rendererFile = __DIR__ . '/PublicPrismaSummary.php';
+        if (!is_file($rendererFile)) {
+            error_log('WEB_TASTETS_SUMMARY_RENDERER_MISSING');
+            return '';
+        }
+        try {
+            require_once $rendererFile;
+            if (!class_exists('PublicPrismaSummary', false)) return '';
+
+            $image = '';
+            $alt = $title;
+            foreach ([$row['course_image'] ?? null, $row['small_image'] ?? null,
+                     $row['large_image'] ?? null] as $candidate) {
+                if (!is_array($candidate)) continue;
+                $path = self::imagePath((string) ($candidate[0] ?? ''));
+                if ($path === null) continue;
+                $image = $path;
+                $alt = trim((string) ($candidate[1] ?? '')) ?: $title;
+                break;
+            }
+
+            $hours = trim((string) ($row['course_hours'] ?? ''));
+            $hours = is_numeric($hours) && (float) $hours > 0 && (float) $hours <= 1000
+                ? (string) (float) $hours . ' h' : '';
+            $levels = is_array($row['levels'] ?? null) ? $row['levels'] : [];
+            $model = [
+                'kind' => 'course',
+                'code' => $code,
+                'title' => $title,
+                'descriptionHtml' => (string) ($row['course_description'] ?? ''),
+                'url' => $url,
+                'image' => $image,
+                'alt' => $alt,
+                'videoId' => '',
+                'hours' => $hours,
+                'levels' => $levels,
+                'profiles' => [],
+                'cdd' => '',
+            ];
+            return PublicPrismaSummary::renderHtml($model, $code);
+        } catch (Throwable $error) {
+            error_log('WEB_TASTETS_INLINE_SUMMARY_FAILED: ' . get_class($error));
+            return '';
+        }
+    }
+
     /** L'original mostrava «El pot/poden tutoritzar» en la part textual. */
     private static function courseTutors(array $tutors): string
     {
@@ -273,7 +343,9 @@ final class PublicTastetsOriginalLayout
         return $url;
     }
 
-    private static function page(string $title, string $content, bool $detail): string
+    private static function page(
+        string $title, string $content, bool $detail, string $inlineSummary = ''
+    ): string
     {
         $styles = '<link rel="stylesheet" href="/css1619773569/estructura.min.css?ver=6.3">' .
             '<link rel="stylesheet" href="/css1619773569/tastets.min.css">' .
@@ -298,7 +370,8 @@ final class PublicTastetsOriginalLayout
             '</head><body class="index"><header></header>' .
             '<main id="contingut" class="prisma-container tastets-page" role="main">' .
             '<div class="container"><div class="row"><div class="col-12">' . $content .
-            '</div></div></div></main><footer class="prisma-footer"></footer>' .
+            '</div></div></div></main>' . $inlineSummary .
+            '<footer class="prisma-footer"></footer>' .
             '<script defer src="/js1619773569/tastets-images.js?ver=1"></script>' .
             ($detail ? '<script defer src="/js1619773569/prisma-resum.js?ver=5"></script>' : '') .
             '</body></html>';
