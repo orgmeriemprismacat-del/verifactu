@@ -55,6 +55,14 @@ check(section('sendInscr.fail(function(', 'function validacioCampBuit(')
 check(source.includes('if (jqXHRMailing.status === 422)'),
   'only safe, pre-DB validation rejection lets user amend inputs');
 check(page.includes('-safe-retry-20261104'), 'cache-busted script will reach browsers');
+const confirmed = section('sendInscr.done(function( msg ) {', 'sendInscr.fail(function(');
+check(confirmed.includes("PrismaPay.url('/packs/confirmacio/') + '#'") &&
+      confirmed.includes('encodeURIComponent(msg.trim())'),
+  'successful PACK navigation uses the same URL fragment pattern as CURS/TALLER');
+check(confirmed.includes('window.location.replace(urlConf)') &&
+      !confirmed.includes('formConfirmacio.submit()'),
+  'confirmation URL visibly receives its hash, not a tokenless form POST');
+
 
 // Execute the real isolated mailing function with controlled jQuery/AJAX.
 const requests = [];
