@@ -42,7 +42,7 @@ $html = IntranetProfileReadPage::render([
     'roles' => [['id' => '2', 'label' => '<img src=x onerror=alert(1)>']],
 ]);
 $assert(str_contains($html, 'DADES DEL PERFIL'), 'original heading');
-$assert(str_contains($html, 'DADES DE L&#039;USUARI'), 'original data labels escape');
+$assert(str_contains($html, "DADES DE L'USUARI"), 'original data labels escape');
 $assert(str_contains($html, 'DEPARTAMENT'), 'original department');
 $assert(str_contains($html, 'ROLS'), 'original roles');
 $assert(str_contains($html, 'rol-2'), 'original role colour class');
