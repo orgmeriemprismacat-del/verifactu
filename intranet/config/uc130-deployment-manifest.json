@@ -28,14 +28,14 @@
     },
     {
       "source": "intranet/public/js/uc130-groups.js",
-      "destination": "public-intranet/public/js/uc130-groups.js",
+      "destination": "public-intranet/js/uc130-groups.js",
       "category": "public-intranet",
       "role": "runtime",
       "owner": "INTRANET"
     },
     {
       "source": "intranet/public/css/uc130-groups.css",
-      "destination": "public-intranet/public/css/uc130-groups.css",
+      "destination": "public-intranet/css/uc130-groups.css",
       "category": "public-intranet",
       "role": "runtime",
       "owner": "INTRANET"
