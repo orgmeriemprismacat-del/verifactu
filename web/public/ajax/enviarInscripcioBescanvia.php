@@ -382,15 +382,7 @@ try {
 	$stmt=$connexio->prepare($cnsParam);
 	$stmt->bind_param("s", $tipusParam);
 
-	$tipusParam = 'autentificacioInscripcioCopiaInscripcions';
-	$stmt->execute();
-	$stmt->bind_result($valor);
-	$stmt->fetch();
-	$autentificacioInscripcio = explode('|',$valor);
-	$usernameInsc = $autentificacioInscripcio[0];
-	$passwordInsc = $autentificacioInscripcio[1];
-	$nameUserInsc = $autentificacioInscripcio[2];
-
+	// Només credencials SMTP de Secretaria; el From d'inscripcions és una identitat autoritzada separada.
 	$tipusParam = 'autentificacioInscripcio';
 	$stmt->execute();
 	$stmt->bind_result($valor);
@@ -689,18 +681,18 @@ try {
 	$sendGovernedGiftMail(
 		'GIFT_REDEEM_INTERNAL_DETAIL_PRIMARY',
 		static function() use (
-			$usernameInsc, $passwordInsc, $nomCognoms, $email,
+			$username, $password, $nomCognoms, $email,
 			$subjectMailInsc, $msgInsc
 		) {
 			return new MailSMTPComvive(
-				$usernameInsc,
-				$passwordInsc,
+				$username,
+				$password,
 				'Secretaria PrisMa',
-				'inscripcions@prisma.cat',
+				'inscripcions@formacio.prisma.cat',
 				$nomCognoms,
 				$email,
 				'Secretaria PrisMa',
-				'inscripcions@prisma.cat',
+				'inscripcions@formacio.prisma.cat',
 				$subjectMailInsc,
 				$msgInsc
 			);
@@ -720,7 +712,7 @@ try {
 				$nomCognoms,
 				$email,
 				'PrisMa Secretaria',
-				'resguard.secretaria@prisma.cat',
+				'resguard.secretaria@formacio.prisma.cat',
 				$subject2,
 				$missatge
 			);
@@ -740,7 +732,7 @@ try {
 				$nomCognoms,
 				$email,
 				'Secretaria PrisMa',
-				'inscripcions@prisma.cat',
+				'inscripcions@formacio.prisma.cat',
 				$subject,
 				$missatge
 			);
@@ -835,7 +827,7 @@ try {
 				$nomCognoms,
 				$email,
 				'PrisMa Secretaria',
-				'resguard.secretaria@prisma.cat',
+				'resguard.secretaria@formacio.prisma.cat',
 				$subject2,
 				$missatge
 			);
