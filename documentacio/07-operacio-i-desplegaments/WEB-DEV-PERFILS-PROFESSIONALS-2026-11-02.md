@@ -1,3 +1,15 @@
+## 04/11/2026 — HTTP 200 buit a `/ajax/mostrar_tastet.php` en perfils professionals
+
+Diagnòstic real aportat per la responsable al navegador: per al curs **AGC** `http=200`, `modalHTML=false`, `jsCarregat=true`. Posteriorment informa que el cos de la resposta és buit. Al codi de GitHub, `PublicPrismaSummary::respondHtml()` sempre emet el modal o un error tipificat, de manera que un 200 amb cos buit no coincideix amb el seu contracte.
+
+**Discrepància comprovada:** la ruta de compatibilitat `Curs::crearTastet()` és condicionada per `dispositiu=ordinador`. La portada té fallback que envia aquest paràmetre; el controlador JS de perfils demana `scope=profile` però no `dispositiu`. Si el servidor executa el camí legacy, pot retornar exactament HTTP 200 amb cos buit. Falta comprovar en el servidor si és un fitxer antic/OPcache, un `HTTP_HOST` imprevist o un altre problema de desplegament.
+
+**Correcció:** `web/public/ajax/mostrar_tastet.php` continua sent l'únic punt d'entrada i `PublicPrismaSummary` l'únic generador del modal en DEV. Les peticions amb un `scope` reconegut i `SIF_ENV=development` es deriven obligatòriament al controlador únic, fins i tot si el `HTTP_HOST` difereix: el mateix `PublicPrismaSummary::assertAllowed()` manté les restriccions exactes d'host i bandera i retornarà un error si no s'aproven. S'emet el marcador **`X-Prisma-Summary-Dispatch: shared`** en la resposta. El fallback legacy de producció/PRE i els seus requisits històrics es conserven.
+
+**Desplegament únic obligatori per a aquesta reparació:** `web/public/ajax/mostrar_tastet.php` → `htdocs/public/ajax/mostrar_tastet.php`. Confirmar que al Network inspector la petició `?codi=AGC&tipus=0&scope=profile` retorna `X-Prisma-Summary-Dispatch: shared` i conté `div.prisma-summary-modal`, o que informa un error HTTP/diagnòstic tipificat. Si continua HTTP 200 buit **sense la capçalera**, el servidor no està executant aquesta versió del punt d'entrada (verificar ruta FTP, còpies i OPcache). No indicar que el problema és de dades sense aquesta comprovació.
+
+Sense modificació de la BD, CSS, flags o altres rutes PAY/SIF. Proves de PHP/MySQL/HTTP al hosting pendents.
+
 ## 03/11/2026 — Tastet de perfils professionals
 
 Una captura real de `/perfils-professionals` mostra que «Mostra'n un tastet» no obre el resum, i els missatges d'error es reparteixen entre l'àrea de text i la caràtula, desplaçant el botó.
