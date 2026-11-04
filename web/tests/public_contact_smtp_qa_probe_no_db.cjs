@@ -19,6 +19,9 @@ assert.match(source, /fopen\(\$marker, 'x'\)/);
 assert.match(source, /contacte_smtp_qa_probe_result\.json/);
 assert.doesNotMatch(source, /mb_send_mail\(|\bmail\(/);
 assert.doesNotMatch(source, /\bputenv\('WEB_DEV_SMTP_MODE/);
+// Never launch the actual probe from an integration checkout on the DEV host.
+// The negative runtime test is valid only outside the WEB-DEV physical tree.
+if (!script.replaceAll('\\', '/').includes('/web-dev.prisma.cat/')) {
 for (const arg of ['--check', '--send-qa']) {
     const run = spawnSync('php', [script, arg], {encoding:'utf8', timeout:6000});
     assert.equal(run.status, 1, 'non WEB-DEV physical root must fail closed');
@@ -26,5 +29,6 @@ for (const arg of ['--check', '--send-qa']) {
     assert.equal(result.send_attempted, false);
     assert.equal(result.code, 'PRIVATE_OUTPUT_UNAVAILABLE');
     assert.equal(result.status, 'NOT_READY_NO_SEND');
+}
 }
 console.log('Contacte QA CLI safety PASS (wrong-root denial; no DB/SMTP)');
