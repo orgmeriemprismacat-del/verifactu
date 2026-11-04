@@ -7,7 +7,7 @@ header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 header('Content-Type: application/json; charset=utf-8');
 
-require_once dirname(__DIR__, 2) . '/Uc001HistoricalDocumentRuntime.php';
+require_once dirname(__DIR__, 3) . '/Uc001HistoricalDocumentRuntime.php';
 try {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
         header('Allow: POST');

@@ -1,6 +1,6 @@
 <?php
 
-$root = dirname(__DIR__, 2);
+$root = dirname(__DIR__, 3);
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
