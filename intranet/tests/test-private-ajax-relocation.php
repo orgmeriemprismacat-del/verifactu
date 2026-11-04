@@ -13,6 +13,15 @@ $blobs = [
     'alumnes/efectuarPagament.php' => ['sha' => '53f33abbaad228a314784f9623ef79434beee384', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
     'alumnes/generaFacturaElectronica_Factures.php' => ['sha' => '1c8f0754fd43758623cba1c7c53ff522844f22b7', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
     'alumnes/guardarDadesFactura_Factures.php' => ['sha' => '20548601e3e226e056567daea0d6f6125ac2d7e2', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
+    'alumnes/guardarDadesPagament_ConsultaInformacio.php' => ['sha' => '2baa1dd17eef3a195bd03bd4cc4998771526647d', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
+    'alumnes/guardarEnviarDadesPagament_ConsultaInformacio.php' => ['sha' => '2baa1dd17eef3a195bd03bd4cc4998771526647d', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
+    'alumnes/manageSensitiveDiscountEvidence.php' => ['sha' => 'd7d4004f52fd562311571b6bccbf8211f8b8921d', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
+    'alumnes/manageSensitiveDiscountGrants.php' => ['sha' => '4732ae5f1ac5289541fb3e1ad0f464e4e6cefe0d', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
+    'alumnes/mostraModalConsultaInformacio_Factures.php' => ['sha' => '1bdc0c66f3f6bdb874a35879311fe929285a157a', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
+    'alumnes/mostraModalPrevFactura_Factures.php' => ['sha' => 'b78d75f6b28a14a960c741db5f52db6785b8a262', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
+    'alumnes/mostrarInformacioInscripcio_generaFactura.php' => ['sha' => 'eeafb7ab3908d43524b74a450d2100766b109de0', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
+    'alumnes/mostrarModalInfoPag.php' => ['sha' => '316632fc55c05ac82bb048852020965520786405', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
+    'alumnes/mostrarTaulaUsuaris2.php' => ['sha' => 'eea97a0357afa213d7572b1748a8e6acc6c01a2e', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
 ];
 foreach ($blobs as $relative => $info) {
     $source = $root . '/app/ajax/' . $relative;
