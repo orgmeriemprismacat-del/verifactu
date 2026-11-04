@@ -126,6 +126,7 @@ try {
             'UC118_GROUP_SESSION_CONTEXT_INVALID',
         'UC118_UC091_COMMERCIAL_MISMATCH',
         'UC118_GROUP_OFFER_STALE',
+        'UC118_GROUP_QUOTE_CHANGED',
         'UC118_GROUP_TIER_SCOPE_MISMATCH',
         'Missing or ambiguous effective group tier',
         'Group base tariff is not effective',
@@ -144,6 +145,14 @@ try {
     http_response_code(409);
     header('X-Prisma-Group-Error: ' . $publicCode);
     header('X-Prisma-Group-Trace: ' . $trace);
+    // Safe, allowlisted checkpoint: no exception text, PII, SQL or secrets.
+    $publicStages = [
+        'REQUEST_FIELDS', 'GROUP_SESSION', 'UC118_PRICE_AND_CONTACT',
+        'COMMERCIAL_CONTEXT', 'UC091_AUTHORITATIVE_QUOTE',
+        'ACADEMIC_EDITION', 'ACADEMIC_SUMMARY_HTML', 'GET_QUOTE_TOKENS',
+    ];
+    header('X-Prisma-Group-Stage: ' .
+        (in_array($summaryStage, $publicStages, true) ? $summaryStage : 'UNKNOWN'));
     echo '<p>No s\'ha pogut confirmar el resum del grup. Els alumnes no han estat inscrits ni s\'ha creat cap cobrament. Revisa la selecció i torna a confirmar.</p>';
 } catch (InvalidArgumentException $error) {
     while (ob_get_level() > $summaryOutputLevel) {
