@@ -3,7 +3,7 @@ header('Cache-Control: private, no-store, max-age=0');
 header('Referrer-Policy: no-referrer');
 header('X-Content-Type-Options: nosniff');
 
-include("inc/comprovarSessio.php");
+include(__DIR__ . '/app/inc/comprovarSessio.php');
 
 if (!$configOk) {
 	?>

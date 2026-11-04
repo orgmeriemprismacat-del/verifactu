@@ -6,7 +6,7 @@ header('Cache-Control: private, no-store, max-age=0');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
 try {
-    require __DIR__ . '/inc/comprovarSessio.php';
+    require __DIR__ . '/app/inc/comprovarSessio.php';
     require_once __DIR__ . '/UC116DiscountSummaryAccess.php';
     UC116DiscountSummaryAccess::actor((bool) ($configOk ?? false));
     $csrf = UC116DiscountSummaryAccess::csrfToken();

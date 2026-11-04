@@ -13,7 +13,7 @@ try {
         || getenv('SIF_UC116_GRANT_ADMIN_ENABLED')!=='1') {
         throw new RuntimeException('UC020b grant administration unavailable.',503);
     }
-    require __DIR__.'/inc/comprovarSessio.php';
+    require __DIR__.'/app/inc/comprovarSessio.php';
     require_once __DIR__.'/SifAuthenticatedActor.php';
     if(!($configOk??false) || session_status()!==PHP_SESSION_ACTIVE
         || !is_string($_SESSION['usuari']??null)
