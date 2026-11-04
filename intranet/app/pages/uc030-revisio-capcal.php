@@ -35,10 +35,10 @@ $escape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOT
 <link rel="stylesheet" href="/intranet-dev/css/invoice-treatment-review.css">
 <script src="/intranet-dev/js/uc030-revisio-capcal.js" defer></script></head>
 <body><main id="uc030-head-review" class="invoice-treatment-review" data-csrf="<?= $escape($csrf) ?>" data-actor-context="<?= $escape($actorContext) ?>">
-<a href="/alumnes/factura/">← Consulta de factures</a>
+<a href="/intranet-dev/alumnes/factura/">← Consulta de factures</a>
 <h1>Revisar la continuació d’un capçal rebutjat</h1>
 <p>Aquesta acció registra una revisió humana separada de l’aprovació fiscal. L’anul·lació successora ha d’estar creada i aprovada amb la modalitat de rebuig previ.</p>
-<p><a href="/uc075-registre-anullacio.php">Preparar o consultar el registre d’anul·lació</a></p>
+<p><a href="/intranet-dev/uc075-registre-anullacio.php">Preparar o consultar el registre d’anul·lació</a></p>
 <p>El registre rebutjat i la seva incidència es conserven. Registrar la revisió no envia res a l’AEAT ni allibera un HOLD global.</p>
 <p id="uc030-status" role="status" aria-live="polite"></p>
 <button id="uc030-discover" type="button">Localitza i previsualitza</button>

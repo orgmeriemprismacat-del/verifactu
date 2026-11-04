@@ -59,9 +59,9 @@ $csrf = htmlspecialchars($_SESSION['sif_aeat_csrf'], ENT_QUOTES, 'UTF-8');
 <body class="sif-aeat-page">
 <div class="contingut">
     <nav class="sidebar bg-white" aria-label="Navegació SIF">
-        <a href="/">Inici de la intranet</a>
-        <a href="/sif-verifactu.php">Incidències SIF</a>
-        <a href="/sif-registres-aeat.php" aria-current="page">Registres AEAT</a>
+        <a href="/intranet-dev/">Inici de la intranet</a>
+        <a href="/intranet-dev/sif-verifactu.php">Incidències SIF</a>
+        <a href="/intranet-dev/sif-registres-aeat.php" aria-current="page">Registres AEAT</a>
     </nav>
     <main class="mainpanel position-relative" data-csrf="<?= $csrf ?>">
         <div class="p-3">
@@ -82,7 +82,7 @@ $csrf = htmlspecialchars($_SESSION['sif_aeat_csrf'], ENT_QUOTES, 'UTF-8');
                     <p class="text-muted mb-0">Cua fiscal, resultat del registre, intents i incidències.</p>
                 </div>
                 <div class="d-flex gap-2">
-                    <a href="/sif-verifactu.php" class="btn btn-outline-secondary btn-sm">
+                    <a href="/intranet-dev/sif-verifactu.php" class="btn btn-outline-secondary btn-sm">
                         VERI*FACTU
                     </a>
                     <button id="sif-aeat-preflight" class="btn btn-outline-secondary btn-sm" type="button">

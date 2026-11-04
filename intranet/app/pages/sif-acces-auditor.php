@@ -39,7 +39,7 @@ header('Content-Type: text/html; charset=utf-8');
 <title>Accessos temporals d’auditoria | Intranet</title><link rel="stylesheet" href="/intranet-dev/css/sif-registre-fiscal.css">
 <script src="/intranet-dev/js/sif-auditor-grants.js" defer></script></head><body>
 <main id="uc035-grants" class="fiscal-audit" data-csrf="<?= htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8') ?>">
-    <nav aria-label="Navegació de facturació"><a href="/sif-registre-fiscal.php">Consulta del registre fiscal</a> · <a href="/sif-registres-aeat.php">Consultes fiscals</a></nav>
+    <nav aria-label="Navegació de facturació"><a href="/intranet-dev/sif-registre-fiscal.php">Consulta del registre fiscal</a> · <a href="/intranet-dev/sif-registres-aeat.php">Consultes fiscals</a></nav>
     <h1>Accessos temporals d’auditoria</h1>
     <p>Concedeix lectura a un compte existent i a una selecció explícita de factures. L’exportació és un permís separat. Les concessions, revocacions i consultes queden auditades.</p>
     <section class="panel" aria-labelledby="uc035-grant-create-heading"><h2 id="uc035-grant-create-heading">Crear una concessió</h2>

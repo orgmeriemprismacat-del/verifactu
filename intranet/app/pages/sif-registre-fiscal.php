@@ -54,7 +54,7 @@ header('Content-Type: text/html; charset=utf-8');
 </head>
 <body>
 <main id="uc035-app" class="fiscal-audit" data-csrf="<?= htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8') ?>">
-    <nav aria-label="Navegació de facturació"><a href="/sif-registres-aeat.php">Consultes fiscals</a><?php if ($context['can_manage']): ?> · <a href="/sif-acces-auditor.php">Gestionar accessos temporals</a><?php endif; ?></nav>
+    <nav aria-label="Navegació de facturació"><a href="/intranet-dev/sif-registres-aeat.php">Consultes fiscals</a><?php if ($context['can_manage']): ?> · <a href="/intranet-dev/sif-acces-auditor.php">Gestionar accessos temporals</a><?php endif; ?></nav>
     <header>
         <p class="eyebrow">Consulta de només lectura</p>
         <h1>Registre fiscal, cadena i estat AEAT</h1>
