@@ -53,7 +53,7 @@ foreach ($expectedAssets as $relative => $blobs) {
         $digest = $gitBlob($file);
         if ($digest !== null) {
             $index = array_search($digest, $blobs, true);
-            $state = $index === false ? 'PRESENT_UNRECOGNIZED' : ($index === 0 ? 'MATCH_REVIEWED' : 'MATCH_ALTERNATE');
+            $state = $index === false ? 'PRESENT_UNRECOGNIZED' : 'MATCH_ARCHIVED_VARIANT_' . ($index + 1);
         }
     }
     $assets[$relative] = $state;
@@ -117,6 +117,6 @@ $report = ['audit'=>'INTRA_DEV_STATIC_PROBE_V1', 'scope'=>'CLI_STATIC_ONLY',
     'safe_to_deploy'=>false, 'php_cli'=>PHP_SAPI === 'cli', 'php_version'=>PHP_VERSION,
     'missing_extensions'=>$missingExtensions, 'browser_assets'=>$assets, 'access_manifest'=>$manifest,
     'pending'=>['HTTP_PHP_FPM_PARITY','APACHE_DOCUMENTROOT','AUTH_SESSIONS_ROLES_CSRF','DB_READ_ONLY','MUTATION_GATES','LATEST_SERVER_BYTES'],
-    'limits'=>'Does not read credentials values, call DB/HTTP, change files, approve a manifest, or authorize deployment'];
+    'limits'=>'Matches archived code bytes, not approval; checks V2 file pins only (not account metadata); does not read credential values, call DB/HTTP, change files, approve a manifest, or authorize deployment'];
 echo json_encode($report, JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR), "\n";
 exit($ok ? 0 : 2);
