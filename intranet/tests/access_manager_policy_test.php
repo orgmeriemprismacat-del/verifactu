@@ -8,12 +8,12 @@ function check(bool $condition, string $test): void {
         exit(1);
     }
 }
-putenv('INTRANET_ACCESS_MANAGER_ALLOWED_ROLES=SECRETARIA,CONSULTA,ADMIN,GESTOR_ACCESSOS,ROOT');
+putenv('INTRANET_ACCESS_MANAGER_ALLOWED_ROLES=SECRETARIA,CONSULTA,ADMIN,SUPERADMIN_INFORMATIC,ROOT');
 check(!IntranetAccessManagerPolicy::allowed('meriem_developer', ['ADMIN']), 'ADMIN alone rejected');
-check(IntranetAccessManagerPolicy::allowed('meriem_developer', ['GESTOR_ACCESSOS']), 'developer accepted');
-check(IntranetAccessManagerPolicy::allowed('77922662L', ['GESTOR_ACCESSOS']), 'DNI account case insensitive');
-check(!IntranetAccessManagerPolicy::allowed('another', ['GESTOR_ACCESSOS']), 'non owner rejected');
-check(!IntranetAccessManagerPolicy::allowed('meriem_developerX', ['GESTOR_ACCESSOS']), 'identity must be exact');
+check(IntranetAccessManagerPolicy::allowed('meriem_developer', ['SUPERADMIN_INFORMATIC']), 'developer accepted');
+check(IntranetAccessManagerPolicy::allowed('77922662L', ['SUPERADMIN_INFORMATIC']), 'DNI account case insensitive');
+check(!IntranetAccessManagerPolicy::allowed('another', ['SUPERADMIN_INFORMATIC']), 'non owner rejected');
+check(!IntranetAccessManagerPolicy::allowed('meriem_developerX', ['SUPERADMIN_INFORMATIC']), 'identity must be exact');
 check(IntranetAccessManagerPolicy::protectedAccount('MERIEM_DEVELOPER'), 'owner protected');
 check(IntranetAccessManagerPolicy::protectedAccount('77922662l'), 'DNI protected');
 check(IntranetAccessManagerPolicy::availableRoleNames() === ['SECRETARIA','CONSULTA'], 'privileged roles excluded');
