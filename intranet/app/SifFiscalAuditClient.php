@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/SifFiscalAuditRuntimeGate.php';
-require_once dirname(__DIR__) . '/SifInternalAeatClient.php';
-require_once dirname(__DIR__) . '/SifFiscalAuditGrantSession.php';
+require_once __DIR__ . '/SifFiscalAuditRuntimeGate.php';
+require_once __DIR__ . '/SifInternalAeatClient.php';
+require_once __DIR__ . '/SifFiscalAuditGrantSession.php';
 
 /** Read-only UC-035 adapter; no browser action, URL or actor is forwarded. */
 final class SifFiscalAuditClient

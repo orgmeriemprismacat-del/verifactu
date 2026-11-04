@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/SifFiscalAuditRuntimeGate.php';
-require_once dirname(__DIR__) . '/LegacyInvoiceReadContext.php';
-require_once dirname(__DIR__) . '/SifAuthenticatedActor.php';
+require_once __DIR__ . '/SifFiscalAuditRuntimeGate.php';
+require_once __DIR__ . '/LegacyInvoiceReadContext.php';
+require_once __DIR__ . '/SifAuthenticatedActor.php';
 
 /** UC035-specific policy over the unchanged canonical Intranet identity/menu guard. */
 final class SifFiscalAuditAccess

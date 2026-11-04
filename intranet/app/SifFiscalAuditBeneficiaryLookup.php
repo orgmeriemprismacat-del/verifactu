@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/ConnexioIntranet.php';
-require_once dirname(__DIR__) . '/SifFiscalAuditAccess.php';
+require_once __DIR__ . '/ConnexioIntranet.php';
+require_once __DIR__ . '/SifFiscalAuditAccess.php';
 
 /** Minimal canonical account attestation; no password, contact or menu data is read. */
 final class SifFiscalAuditBeneficiaryLookup

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/SifFiscalAuditRuntimeGate.php';
-require_once dirname(__DIR__) . '/SifFiscalAuditGrantSession.php';
-require_once dirname(__DIR__) . '/SifInternalAeatClient.php';
+require_once __DIR__ . '/SifFiscalAuditRuntimeGate.php';
+require_once __DIR__ . '/SifFiscalAuditGrantSession.php';
+require_once __DIR__ . '/SifInternalAeatClient.php';
 
 /** Closed management grammar; beneficiary attestation is supplied only by the server lookup. */
 final class SifFiscalAuditGrantClient

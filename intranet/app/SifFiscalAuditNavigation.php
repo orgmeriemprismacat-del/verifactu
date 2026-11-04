@@ -15,9 +15,9 @@ final class SifFiscalAuditNavigation
         $context = null;
         $failure = null;
         try {
-            require_once dirname(__DIR__) . '/SifFiscalAuditRuntimeGate.php';
+            require_once __DIR__ . '/SifFiscalAuditRuntimeGate.php';
             SifFiscalAuditRuntimeGate::assertEnabled();
-            require_once dirname(__DIR__) . '/SifFiscalAuditAccess.php';
+            require_once __DIR__ . '/SifFiscalAuditAccess.php';
             $context = SifFiscalAuditAccess::open();
         } catch (Throwable $error) {
             $failure = $error;
