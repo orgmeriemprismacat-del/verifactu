@@ -20,7 +20,7 @@ try {
     $uc116Authorized = false;
     $csrfUc116DiscountSummary = '';
     try {
-        require_once dirname(__DIR__, 2) . '/UC116DiscountSummaryAccess.php';
+        require_once dirname(__DIR__, 2) . '/app/UC116DiscountSummaryAccess.php';
         UC116DiscountSummaryAccess::actor((bool) ($configOk ?? false));
         $csrfUc116DiscountSummary = UC116DiscountSummaryAccess::csrfToken();
         $uc116Authorized = true;
@@ -31,7 +31,7 @@ try {
     $csrfToken = '';
     $actorScope = '';
     try {
-        require_once dirname(__DIR__, 2) . '/UC019SecretaryAccess.php';
+        require_once dirname(__DIR__, 2) . '/app/UC019SecretaryAccess.php';
         UC019SecretaryAccess::assertEnabled();
         [$actorId] = UC019SecretaryAccess::actor((bool) ($configOk ?? false));
         if (!isset($_SESSION['csrf_validar_descomptes'])

@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
-require_once dirname(__DIR__, 2) . '/CreditCreationAccess.php';
+require_once dirname(__DIR__, 2) . '/app/CreditCreationAccess.php';
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');

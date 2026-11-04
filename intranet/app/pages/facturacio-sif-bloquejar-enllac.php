@@ -33,10 +33,10 @@ try {
     ) {
         throw new RuntimeException('Sessió no autoritzada', 401);
     }
-    require_once $root . '/Usuari.php';
+    require_once $root . '/app/Usuari.php';
     require_once $root . '/app/Intranet.php';
-    require_once $root . '/LegacyInvoiceMutationAuthorization.php';
-    require_once $root . '/SifAuthenticatedActor.php';
+    require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
+    require_once $root . '/app/SifAuthenticatedActor.php';
 
     $user = is_object($_SESSION['usuari'])
         ? $_SESSION['usuari'] : unserialize((string) $_SESSION['usuari']);

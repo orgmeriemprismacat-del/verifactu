@@ -6,7 +6,7 @@ header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
 header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
-require_once dirname(__DIR__, 2) . '/InvoiceTreatmentReviewRuntime.php';
+require_once dirname(__DIR__, 2) . '/app/InvoiceTreatmentReviewRuntime.php';
 $workflow = ['enabled' => false, 'csrf' => ''];
 try {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
@@ -26,7 +26,7 @@ try {
                 throw new RuntimeException('Fiscal workflow dependency unavailable', 503);
             }
         }
-        require_once dirname(__DIR__, 2) . '/InvoiceFiscalCaseAccess.php';
+        require_once dirname(__DIR__, 2) . '/app/InvoiceFiscalCaseAccess.php';
         $workflow = InvoiceFiscalCaseAccess::bootstrap($identity);
     }
     $uc076Entry = getenv('SIF_UC076_INTRANET_ENABLED') === '1';
@@ -35,7 +35,7 @@ try {
         foreach (['IntranetMutationCsrf.php', 'js/uc076-invoice-selection.js'] as $file) {
             if (!is_file(dirname(__DIR__, 2) . '/' . (str_starts_with($file, 'js/') || str_starts_with($file, 'css/') ? 'public/' . $file : $file))) throw new RuntimeException('UC076 entry dependency unavailable', 503);
         }
-        require_once dirname(__DIR__, 2) . '/IntranetMutationCsrf.php';
+        require_once dirname(__DIR__, 2) . '/app/IntranetMutationCsrf.php';
         $uc076Csrf = IntranetMutationCsrf::token('uc076_entry');
     }
 } catch (Throwable $error) {

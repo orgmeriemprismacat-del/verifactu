@@ -14,7 +14,7 @@ try {
     // The source modal is /alumnes/mostrar-alumne/, not a new fiscal role.
     // Authenticate and check its existing permission before loading the
     // private WEB checkout bridge. No new Secretary role is introduced.
-    $sessionHelper = dirname(__DIR__, 2) . '/LegacyInvoiceReadContext.php';
+    $sessionHelper = dirname(__DIR__, 2) . '/app/LegacyInvoiceReadContext.php';
     if (!is_file($sessionHelper) || !is_readable($sessionHelper)) {
         throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
     }

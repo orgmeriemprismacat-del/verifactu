@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require_once dirname(__DIR__, 2).'/SifFactRelationAccess.php';
+require_once dirname(__DIR__, 2).'/app/SifFactRelationAccess.php';
 header('Cache-Control: private, no-store, max-age=0');
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: SAMEORIGIN');
@@ -9,9 +9,9 @@ $user=null;$intranet=null;
 try {
     if (!SifFactRelationAccess::enabled()) throw new RuntimeException('Servei no disponible',503);
     if (($_SERVER['REQUEST_METHOD']??'')!=='GET') throw new RuntimeException('Mètode no permès',405);
-    require_once dirname(__DIR__, 2).'/LegacyInvoiceReadContext.php';
-    require_once dirname(__DIR__, 2).'/LegacyInvoiceMutationAuthorization.php';
-    require_once dirname(__DIR__, 2).'/SifAuthenticatedActor.php';
+    require_once dirname(__DIR__, 2).'/app/LegacyInvoiceReadContext.php';
+    require_once dirname(__DIR__, 2).'/app/LegacyInvoiceMutationAuthorization.php';
+    require_once dirname(__DIR__, 2).'/app/SifAuthenticatedActor.php';
     [$user,$intranet]=LegacyInvoiceReadContext::open();
     $actor=SifFactRelationAccess::resolve($user,$intranet);
     $csrf=SifFactRelationAccess::token();
