@@ -29,7 +29,7 @@ for (const [name, source] of [
   ['bootstrap4-prisma-legacy.min.css', legacy],
   ['prisma-estructura.css', prisma],
 ]) {
-  assert.doesNotMatch(source, /url\\s*\\(/i,
+  assert.doesNotMatch(source, /url\s*\(/i,
     name + ': relative asset URLs must be reconciled before this concatenation is safe');
 }
 
