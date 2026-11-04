@@ -9,7 +9,7 @@ try {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
         throw new RuntimeException('Petició POST requerida', 405);
     }
-    $root = dirname(__DIR__, 2);
+    $root = dirname(__DIR__, 3);
     require_once $root . '/SifSchoolPayerAdminAccess.php';
     require_once $root . '/SifPaymentLinkAdminService.php';
     $user = SifSchoolPayerAdminAccess::open();

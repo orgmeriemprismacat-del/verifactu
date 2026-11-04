@@ -6,7 +6,7 @@ declare(strict_types=1);
  * Feature flag OFF per defecte fins a permisos + desplegament DEV validats.
  * Requereix overlay runtime de la intranet (inc/comprovarSessio.php, ConnexioIntranet.php).
  */
-$root = dirname(__DIR__);
+$root = dirname(__DIR__, 2);
 if (!filter_var(getenv('INTRA_NOTIFICACIONS_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
     http_response_code(404);
     exit;
@@ -32,7 +32,7 @@ if (!chdir($root)) {
 }
 
 ob_start();
-require_once $root . '/inc/comprovarSessio.php';
+require_once $root . '/app/inc/comprovarSessio.php';
 ob_end_clean();
 
 if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'])) {

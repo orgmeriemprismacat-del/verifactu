@@ -23,7 +23,7 @@ if (getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED') !== '1'
     return;
 }
 
-$root = dirname(__DIR__, 2);
+$root = dirname(__DIR__, 3);
 chdir($root);
 $sessionUser = null;
 $sessionIntranet = null;
@@ -32,7 +32,7 @@ try {
     // Existing Intranet controls, shared with SIF course-change preview.
     ob_start();
     try {
-        require_once $root . '/inc/comprovarSessio.php';
+        require_once $root . '/app/inc/comprovarSessio.php';
     } finally {
         ob_end_clean();
     }

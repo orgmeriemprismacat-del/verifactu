@@ -7,12 +7,12 @@ header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 
-$root = dirname(__DIR__);
+$root = dirname(__DIR__, 2);
 require_once $root . '/Uc001ReadChannelGate.php';
 require_once $root . '/Uc001InvoicePageView.php';
 require_once $root . '/SifInvoiceReadContext.php';
 require_once $root . '/LegacyInvoiceMutationAuthorization.php';
-require_once $root . '/inc/missatgesError.php';
+require_once $root . '/app/inc/missatgesError.php';
 
 try {
     Uc001ReadChannelGate::assertReady('SIF_UC001_INVOICE_PAGE_ENABLED');
