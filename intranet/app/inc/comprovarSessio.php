@@ -10,6 +10,19 @@ try {
         ini_set('session.use_strict_mode', '1');
         ini_set('session.use_only_cookies', '1');
         ini_set('session.cookie_httponly', '1');
+        // The DEV shell and its private AJAX/pages must read the same
+        // isolated cookie. PRE on the shared host is not affected.
+        $host = $_SERVER['HTTP_HOST'] ?? '';
+        $uri = $_SERVER['REQUEST_URI'] ?? '';
+        $path = is_string($uri) ? parse_url($uri, PHP_URL_PATH) : false;
+        if (in_array($host, ['intranet-pre.prisma.cat', 'intranet-pre.prisma.cat:443'], true)
+            && is_string($path) && str_starts_with($path, '/intranet-dev/')) {
+            session_name('PRISMA_INTRA_DEV_SESSION');
+            session_set_cookie_params([
+                'lifetime' => 0, 'path' => '/intranet-dev/',
+                'secure' => true, 'httponly' => true, 'samesite' => 'Strict',
+            ]);
+        }
         if (!session_start()) return;
     }
 

@@ -28,6 +28,15 @@ final class IntranetDevEnvironmentCheck
         $public = realpath(dirname(__DIR__) . '/public');
         $rawDocument = $_SERVER['DOCUMENT_ROOT'] ?? null;
         $document = is_string($rawDocument) && $rawDocument !== '' ? realpath($rawDocument) : false;
+        $root = realpath(dirname(__DIR__));
+        $script = realpath($_SERVER['SCRIPT_FILENAME'] ?? '');
+        if ($root === false || $public === false || $document === false
+            || $script !== $public . '/comprovar-entorn-dev.php'
+            || ($document !== $public
+                && ($document === $root || str_starts_with($root, rtrim($document, '/') . '/')
+                    || str_starts_with($document, $root . '/')))) {
+            throw new RuntimeException('CHECK_PUBLIC_BOUNDARY_MISMATCH');
+        }
         if ($path === false || !is_file($path) || !is_readable($path)
             || !is_int($size = @filesize($path)) || $size > 16384) {
             throw new RuntimeException('CHECK_PRIVATE_ACCESS_FILE_MISSING');
@@ -92,7 +101,7 @@ final class IntranetDevEnvironmentCheck
             . '<title>Comprovar INTRA DEV</title><body><main><h1>Comprovar INTRA DEV</h1>'
             . '<p>Aquest accés temporal comprova la configuració. El login de la intranet es prepara per separat.</p>';
         if ($incorrect) echo '<p role="alert">Accés incorrecte. Utilitza l’usuari i la clau temporal del LLEGEIX_PRIMER.txt d’aquest paquet.</p>';
-        echo '<form method="post" action="/comprovar-entorn-dev.php" autocomplete="off">'
+        echo '<form method="post" action="/intranet-dev/comprovar-entorn-dev.php" autocomplete="off">'
             . '<p><label>Usuari temporal <input name="check_user" value="intra-dev-check" required maxlength="64" autocomplete="username"></label></p>'
             . '<p><label>Clau temporal <input type="password" name="check_key" required maxlength="1024" autocomplete="off"></label></p>'
             . '<button type="submit">Comprovar configuració</button></form>'
@@ -162,8 +171,13 @@ final class IntranetDevEnvironmentCheck
     public static function serve(): never
     {
         try {
-            if (!in_array($_SERVER['HTTP_HOST'] ?? '', ['intranet-dev.prisma.cat', 'intranet-dev.prisma.cat:443'], true)) {
+            if (!in_array($_SERVER['HTTP_HOST'] ?? '', ['intranet-pre.prisma.cat', 'intranet-pre.prisma.cat:443'], true)) {
                 self::respond(404, ['status' => 'CHECK_DEV_HOST_ONLY']);
+            }
+            $uri = $_SERVER['REQUEST_URI'] ?? null;
+            $path = is_string($uri) ? parse_url($uri, PHP_URL_PATH) : false;
+            if ($path !== '/intranet-dev/comprovar-entorn-dev.php') {
+                self::respond(404, ['status' => 'CHECK_DEV_PATH_ONLY']);
             }
             if (!in_array(strtolower((string) ($_SERVER['HTTPS'] ?? '')), ['on', '1'], true)
                 && (string) ($_SERVER['SERVER_PORT'] ?? '') !== '443') {
@@ -179,7 +193,7 @@ final class IntranetDevEnvironmentCheck
                     self::respond(415, ['status' => 'CHECK_FORM_CONTENT_TYPE_REQUIRED']);
                 }
                 $origin = $_SERVER['HTTP_ORIGIN'] ?? null;
-                if ($origin !== null && !in_array($origin, ['https://intranet-dev.prisma.cat', 'https://intranet-dev.prisma.cat:443'], true)) {
+                if ($origin !== null && !in_array($origin, ['https://intranet-pre.prisma.cat', 'https://intranet-pre.prisma.cat:443'], true)) {
                     self::respond(403, ['status' => 'CHECK_FORM_ORIGIN_REJECTED']);
                 }
             }

@@ -7,6 +7,26 @@ require_once __DIR__ . '/IntranetRuntimeEnvironment.php';
  */
 final class IntranetDevAccess
 {
+    private const BASE_PATH = '/intranet-dev/';
+
+    /** Exact approved DEV host and path; PRE uses another application prefix. */
+    private static function assertDevLocation(string $route): void
+    {
+        if (!in_array($_SERVER['HTTP_HOST'] ?? '', ['intranet-pre.prisma.cat', 'intranet-pre.prisma.cat:443'], true)) {
+            self::fail('DEV_ACCESS_HOST_ONLY', 404);
+        }
+        $uri = $_SERVER['REQUEST_URI'] ?? null;
+        $path = is_string($uri) ? parse_url($uri, PHP_URL_PATH) : false;
+        $allowed = match ($route) {
+            'login' => [self::BASE_PATH, self::BASE_PATH . 'index.php'],
+            'setup' => [self::BASE_PATH . 'preparar-acces-dev.php'],
+            'avatar' => [self::BASE_PATH . 'foto-perfil.php'],
+            default => [],
+        };
+        if (!is_string($path) || !in_array($path, $allowed, true)) {
+            self::fail('DEV_ACCESS_PATH_ONLY', 404);
+        }
+    }
     private static function fail(string $code, int $status = 503): never
     {
         http_response_code($status);header('Content-Type: application/json; charset=utf-8');
@@ -17,10 +37,21 @@ final class IntranetDevAccess
     {
         clearstatcache(true);
         $path = realpath(dirname(__DIR__) . '/private/config/intra-dev-access.json');
-        $root = realpath(dirname(__DIR__));$document = realpath($_SERVER['DOCUMENT_ROOT'] ?? '');
+        $root = realpath(dirname(__DIR__));
+        $document = realpath($_SERVER['DOCUMENT_ROOT'] ?? '');
+        $public = $root === false ? false : realpath($root . '/public');
+        $script = realpath($_SERVER['SCRIPT_FILENAME'] ?? '');
         if ($path === false || $root === false || $document === false || !is_file($path) || !is_readable($path)
             || filesize($path) > 32768) throw new RuntimeException('DEV_ACCESS_PRIVATE_CONFIGURATION_MISSING');
-        if ($document !== realpath($root . '/public')) throw new RuntimeException('DEV_ACCESS_DOCUMENTROOT_MISMATCH');
+        // With Apache Alias, DOCUMENT_ROOT may be a *separate* webroot,
+        // but it may never contain this application or its private siblings.
+        // SCRIPT_FILENAME must resolve to a PHP file inside the canonical public tree.
+        if ($public === false || $script === false || !str_starts_with($script, $public . '/')
+            || ($document !== $public
+                && ($document === $root || str_starts_with($root, rtrim($document, '/') . '/')
+                    || str_starts_with($document, $root . '/')))) {
+            throw new RuntimeException('DEV_ACCESS_PUBLIC_BOUNDARY_MISMATCH');
+        }
         if ($path === $document || str_starts_with($path, $document . '/')) {
             throw new RuntimeException('DEV_ACCESS_CONFIGURATION_MUST_BE_PRIVATE');
         }
@@ -58,7 +89,7 @@ final class IntranetDevAccess
         if (session_status() !== PHP_SESSION_NONE) throw new RuntimeException('DEV_ACCESS_SESSION_ALREADY_STARTED');
         ini_set('session.use_strict_mode', '1');ini_set('session.use_only_cookies', '1');
         session_name('PRISMA_INTRA_DEV_SESSION');
-        session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'secure' => true, 'httponly' => true, 'samesite' => 'Strict']);
+        session_set_cookie_params(['lifetime' => 0, 'path' => self::BASE_PATH, 'secure' => true, 'httponly' => true, 'samesite' => 'Strict']);
         if (!session_start()) throw new RuntimeException('DEV_ACCESS_SESSION_UNAVAILABLE');
         if (!is_string($_SESSION['dev_csrf'] ?? null)) $_SESSION['dev_csrf'] = bin2hex(random_bytes(32));
     }
@@ -74,10 +105,10 @@ final class IntranetDevAccess
         $cssVersion = substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/intra-dev-access.css'), 0, 12);
         echo '<!doctype html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             . '<title>' . ($portal ? 'Inici | Intranet DEV' : 'Accés | Intranet DEV') . '</title>'
-            . '<link rel="stylesheet" href="/assets/vendor/bootstrap.min.css"><link rel="stylesheet" href="/assets/css/general.min.css">'
-            . '<link rel="stylesheet" href="/assets/css/general_v5.min.css"><link rel="stylesheet" href="/assets/css/inici.min.css">'
-            . ($portal ? '' : '<link rel="stylesheet" href="/assets/css/access.css">')
-            . '<link rel="stylesheet" href="/css/intra-dev-access.css?v=' . $cssVersion . '"><script defer src="/js/intra-dev-shell.js"></script></head>'
+            . '<link rel="stylesheet" href="/intranet-dev/assets/vendor/bootstrap.min.css"><link rel="stylesheet" href="/intranet-dev/assets/css/general.min.css">'
+            . '<link rel="stylesheet" href="/intranet-dev/assets/css/general_v5.min.css"><link rel="stylesheet" href="/intranet-dev/assets/css/inici.min.css">'
+            . ($portal ? '' : '<link rel="stylesheet" href="/intranet-dev/assets/css/access.css">')
+            . '<link rel="stylesheet" href="/intranet-dev/css/intra-dev-access.css?v=' . $cssVersion . '"><script defer src="/intranet-dev/js/intra-dev-shell.js"></script></head>'
             . '<body class="' . ($portal ? 'portal-page' : 'auth-page') . '">';
         if ($portal) echo $body;
         else echo '<div class="contingut auth-frame"><main class="card auth-card"><header class="card-header"><p class="title fw-bold mb-0">ACCÉS A LA INTRANET <i class="material-icons" aria-hidden="true">login</i></p></header><div class="card-body">' . $body . '</div></main></div>';
@@ -141,12 +172,12 @@ final class IntranetDevAccess
                 $status = (new IntranetDevCredentialWriter())->initialize($scope, $encoded);
                 self::page('<h1>Accés DEV</h1><p class="success">' . ($status === 'PREPARED_DEV_ACCOUNT'
                     ? 'Contrasenya configurada per a meriem_developer.' : 'Aquest compte ja té una contrasenya configurada. No s’ha substituït.')
-                    . '</p><p>Els rols i permisos es conserven.</p><a class="button" href="/">Entrar a INTRA DEV</a>');
+                    . '</p><p>Els rols i permisos es conserven.</p><a class="button" href="/intranet-dev/">Entrar a INTRA DEV</a>');
             }
         }
         self::page('<h1>Prepara el primer accés</h1><p>Compte existent: <strong>meriem_developer</strong>.</p>'
             . '<p>Aquesta operació només assigna una contrasenya al compte si encara és buida. Conserva els rols i permisos.</p>' . $message
-            . '<form method="post" action="/preparar-acces-dev.php" autocomplete="off">' . self::csrfField()
+            . '<form method="post" action="/intranet-dev/preparar-acces-dev.php" autocomplete="off">' . self::csrfField()
             . '<label>Clau de preparació del LLEGEIX_PRIMER<input type="password" name="operator_key" required autocomplete="off" maxlength="64"></label>'
             . '<label>Nova contrasenya DEV<input type="password" name="new_password" required autocomplete="new-password" minlength="12" maxlength="64"></label>'
             . '<label>Repeteix la contrasenya<input type="password" name="confirm_password" required autocomplete="new-password" minlength="12" maxlength="64"></label>'
@@ -159,7 +190,7 @@ final class IntranetDevAccess
         $error = '';
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (($_POST['action'] ?? '') === 'logout') {
-                $_SESSION = [];session_regenerate_id(true);header('Location: /', true, 303);exit;
+                $_SESSION = [];session_regenerate_id(true);header('Location: ' . self::BASE_PATH, true, 303);exit;
             }
             $username = $_POST['username'] ?? null;$password = $_POST['password'] ?? null;
             $now = time();$attempt = $_SESSION['dev_login_attempt'] ?? ['count' => 0, 'start' => $now];
@@ -180,7 +211,7 @@ final class IntranetDevAccess
                                 $user = new Usuari();$user->setUsuari($actualUsername);$user->setHashPass($credential);
                                 $_SESSION['usuari'] = serialize($user);$_SESSION['dev_seen_at'] = $now;
                                 $_SESSION['dev_csrf'] = bin2hex(random_bytes(32));unset($_SESSION['dev_login_attempt']);
-                                header('Location: /', true, 303);exit;
+                                header('Location: ' . self::BASE_PATH, true, 303);exit;
                             }
                         }
                     }
@@ -219,7 +250,7 @@ final class IntranetDevAccess
             self::page($body, true);
         }
         unset($_SESSION['usuari']);
-        self::page('<h1>INTRA DEV</h1>' . $error . '<form method="post" action="/">' . self::csrfField()
+        self::page('<h1>INTRA DEV</h1>' . $error . '<form method="post" action="/intranet-dev/">' . self::csrfField()
             . '<label>Usuari<input name="username" value="meriem_developer" autocomplete="username" required maxlength="102"></label>'
             . '<label>Contrasenya<input type="password" name="password" autocomplete="current-password" required maxlength="64"></label>'
             . '<button>Entrar</button></form>');
@@ -230,7 +261,7 @@ final class IntranetDevAccess
         header('Cache-Control: no-store');header('X-Content-Type-Options: nosniff');header('Referrer-Policy: same-origin');
         header("Content-Security-Policy: default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; script-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
         try {
-            if (!in_array($_SERVER['HTTP_HOST'] ?? '', ['intranet-dev.prisma.cat','intranet-dev.prisma.cat:443'], true)) self::fail('DEV_ACCESS_HOST_ONLY', 404);
+            self::assertDevLocation($setup ? 'setup' : 'login');
             if (!in_array(strtolower((string) ($_SERVER['HTTPS'] ?? '')), ['on','1'], true) && (string) ($_SERVER['SERVER_PORT'] ?? '') !== '443') self::fail('DEV_ACCESS_HTTPS_REQUIRED', 426);
             $method = $_SERVER['REQUEST_METHOD'] ?? '';
             if (!in_array($method, ['GET','POST'], true)) { header('Allow: GET, POST');self::fail('DEV_ACCESS_METHOD_NOT_ALLOWED', 405); }
@@ -238,7 +269,7 @@ final class IntranetDevAccess
                 if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 8192) self::fail('DEV_ACCESS_FORM_TOO_LARGE', 413);
                 if (strtolower(trim(explode(';', (string) ($_SERVER['CONTENT_TYPE'] ?? ''))[0])) !== 'application/x-www-form-urlencoded') self::fail('DEV_ACCESS_FORM_CONTENT_TYPE_REQUIRED', 415);
                 $origin = $_SERVER['HTTP_ORIGIN'] ?? null;
-                if ($origin !== null && !in_array($origin, ['https://intranet-dev.prisma.cat','https://intranet-dev.prisma.cat:443'], true)) self::fail('DEV_ACCESS_ORIGIN_REJECTED', 403);
+                if ($origin !== null && !in_array($origin, ['https://intranet-pre.prisma.cat','https://intranet-pre.prisma.cat:443'], true)) self::fail('DEV_ACCESS_ORIGIN_REJECTED', 403);
             }
             $scope = self::scope();mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);self::session();
             if ($method === 'POST') {
@@ -260,9 +291,7 @@ final class IntranetDevAccess
         header('X-Content-Type-Options: nosniff');
         header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
         try {
-            if (!in_array($_SERVER['HTTP_HOST'] ?? '', ['intranet-dev.prisma.cat', 'intranet-dev.prisma.cat:443'], true)) {
-                self::fail('DEV_ACCESS_HOST_ONLY', 404);
-            }
+            self::assertDevLocation('avatar');
             if (!in_array(strtolower((string) ($_SERVER['HTTPS'] ?? '')), ['on', '1'], true)
                 && (string) ($_SERVER['SERVER_PORT'] ?? '') !== '443') self::fail('DEV_ACCESS_HTTPS_REQUIRED', 426);
             if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
