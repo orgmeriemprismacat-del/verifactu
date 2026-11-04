@@ -76,6 +76,15 @@ $blobs = [
     'sif/sifFiscalAuditGrant.php' => ['sha' => 'ad82d47d0494a7a689de6817e334e002986f8e09', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/sif\')'],
     'sif/sifIncidents.php' => ['sha' => 'f9d09ae67f3551374b9cebe0dc442b7c7d04b56a', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/sif\')'],
     'sif/sifPanelLaunch.php' => ['sha' => 'cb0408b3bfdc539adaa8c8582eecd283e6ce84c4', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/sif\')'],
+    'syncSifNotificacions.php' => ['sha' => '0b6a050136d563a883488176a66de95eb4141ad9', 'expr' => '(dirname(__DIR__, 2) . \'/ajax\')'],
+    'uc090-aprovar-descompte.php' => ['sha' => 'e5137200b518155a662987b7e11beb5b2c586c91', 'expr' => '(dirname(__DIR__, 2) . \'/ajax\')'],
+    'uc090-autoritzar-pagador.php' => ['sha' => 'd5a782365a6202e51d8a216c4718b2bcbf5398c8', 'expr' => '(dirname(__DIR__, 2) . \'/ajax\')'],
+    'uc090-autoritzar-preu.php' => ['sha' => 'fa5ecc0bfa71f55e05fa461b8477a991baf01e6e', 'expr' => '(dirname(__DIR__, 2) . \'/ajax\')'],
+    'uc090-correccio-fiscal.php' => ['sha' => '46fb1818ba17c142cb91f2a30c9e07f1cd3cb0ed', 'expr' => '(dirname(__DIR__, 2) . \'/ajax\')'],
+    'uc090-descompte-tarda.php' => ['sha' => '3f243be77d3884a4cb9d319579cae6d883071d95', 'expr' => '(dirname(__DIR__, 2) . \'/ajax\')'],
+    'uc090-justificant.php' => ['sha' => 'c809532aa3ba14ea34efe848e9b1970e9848542f', 'expr' => '(dirname(__DIR__, 2) . \'/ajax\')'],
+    'uc090-liquidacio-devolucio.php' => ['sha' => 'a39f6fcdeb4f60f453659ba40f0769db285aaa06', 'expr' => '(dirname(__DIR__, 2) . \'/ajax\')'],
+    'uc090-liquidacio-saldo.php' => ['sha' => 'b4e13ff8adec94d1ef9f55484d9e562d2e9881e5', 'expr' => '(dirname(__DIR__, 2) . \'/ajax\')'],
 ];
 foreach ($blobs as $relative => $info) {
     $source = $root . '/app/ajax/' . $relative;
