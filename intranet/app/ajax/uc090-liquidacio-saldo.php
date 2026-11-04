@@ -11,9 +11,9 @@ if (($_SERVER['REQUEST_METHOD']??'')!=='POST') {
     echo '{"ok":false,"status":"UNAVAILABLE"}'; return;
 }
 try {
-    require_once dirname((dirname(__DIR__, 2) . '/ajax')).'/UC090SecretaryCreditAccess.php';
+    require_once dirname(__DIR__, 2).'/UC090SecretaryCreditAccess.php';
     UC090SecretaryCreditAccess::assertEnabled();
-    require dirname((dirname(__DIR__, 2) . '/ajax')).'/inc/comprovarSessio.php';
+    require dirname(__DIR__, 2).'/app/inc/comprovarSessio.php';
     [$actor,$roles]=UC090SecretaryCreditAccess::actor((bool)($configOk??false));
     UC090SecretaryCreditAccess::assertCsrf($_POST['csrf']??null);
     $action=$_POST['action']??null;
@@ -63,7 +63,7 @@ try {
         }
         $p['request_id']=$request;
     }
-    require_once dirname((dirname(__DIR__, 2) . '/ajax')).'/SifInternalLateDiscountCreditClient.php';
+    require_once dirname(__DIR__, 2).'/SifInternalLateDiscountCreditClient.php';
     $result=(new SifInternalLateDiscountCreditClient(
         (string)(getenv('SIF_INTERNAL_API_KEY_ID')?:''),
         (string)(getenv('SIF_INTERNAL_API_SECRET')?:'')
