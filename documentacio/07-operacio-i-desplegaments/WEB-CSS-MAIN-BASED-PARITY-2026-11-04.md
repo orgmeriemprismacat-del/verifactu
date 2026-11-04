@@ -18,6 +18,14 @@ La PR #1489 havia quedat més de 160 commits darrere de `main` i alterava simult
 - L'original `estructura.min.css` i els CSS originals de pàgina no es reescriuen en aquesta fase. S'evita deliberadament activar alhora transformació responsive, moviment de CSS del `body` al `head` o canvi de versions dels CSS secundaris.
 - Aquesta fase elimina la dependència del `@import` del core en els cinc punts d'entrada, però **NO optimitza totes les rutes** ni elimina el CSS heretat d'inscripcions, pagaments o CMS.
 
+## Abast real del guany de càrrega
+
+Comparant aquesta branca amb el `main` actual, l'antic CSS principal requereix **`estructura.min.css` més una petició `@import variables.min.css`** si no existeix caché (dues peticions CSS). El bundle redueix aquest **core de 2 a 1 petició**, no de 4 a 1; la xifra 4 a 1 de l'auditoria de la PR #1489 feia referència a un wrapper experimental de tres imports, **no** al monòlit de `main`. El header/footer i els CSS específics de cada pàgina no es modifiquen en aquesta fase.
+
+Cap de les tres fonts CSS concatenades (`variables.min.css`, `bootstrap4-prisma-legacy.min.css`, `prisma-estructura.css`) conté `url(...)` ni `@import` interns, de manera que la concatenació no canvia rutes relatives d'imatges o fonts. La prova `css-core-main-parity.mjs` impedeix introduir-les sense una revisió futura.
+
+Aquestes són equivalències i estimacions estàtiques, no mètriques LCP ni transferències comprimides reals.
+
 ## Evidències estàtiques de la creació
 
 - `estructura.min.css` de `main` tenia SHA `6b9812f0785d123245a6e8d75fb8dff4cd4960b4`, i el seu cos després de l'únic import coincideix exactament amb `bootstrap4-prisma-legacy.min.css + prisma-estructura.css`.
