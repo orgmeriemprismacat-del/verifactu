@@ -91,7 +91,7 @@ final class PublicGenericContentSections
             $seen[$row[0]] = true;
             $heading = 'heading' . $row[0];
             $collapse = 'collapse' . $row[0];
-            $answer = PublicGenericContentPage::sanitize($row[2]);
+            $answer = PublicGenericContentPage::sanitize($row[2], true);
             if (trim(strip_tags($answer)) === '') throw new RuntimeException('WEB_FAQ_ANSWER_EMPTY');
             $out .= '<div class="panel panel-default">' .
                 '<div id="' . $heading . '" class="panel-heading collapsed" role="button" tabindex="0" ' .
