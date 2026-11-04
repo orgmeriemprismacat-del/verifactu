@@ -130,7 +130,7 @@ try {
     $uc007MissingEntry = 0;
     foreach (['alumnes-mostrar-alumne.php', 'Uc007InvoiceEntryPageTag.php',
         'js/uc007-invoice-entry.js'] as $uc007Relative) {
-        $uc007File = __DIR__ . '/' . $uc007Relative;
+        $uc007File = __DIR__ . '/' . (str_starts_with($uc007Relative, 'js/') ? 'public/' . $uc007Relative : $uc007Relative);
         if (!is_file($uc007File) || !is_readable($uc007File) || filesize($uc007File) < 1) {
             ++$uc007MissingEntry;
         }
@@ -143,7 +143,7 @@ try {
     // 46 required files and optional rectification contract; never execute them.
     $uc007MissingComposition = 0;
     foreach (['SifRectificationAccess.php', 'Uc049InvoiceMailPageConfig.php'] as $uc007Relative) {
-        $uc007File = __DIR__ . '/' . $uc007Relative;
+        $uc007File = __DIR__ . '/' . (str_starts_with($uc007Relative, 'js/') ? 'public/' . $uc007Relative : $uc007Relative);
         if (!is_file($uc007File) || !is_readable($uc007File) || filesize($uc007File) < 1) {
             ++$uc007MissingComposition;
         }

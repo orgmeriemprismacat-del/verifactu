@@ -42,7 +42,7 @@ foreach ([
     'alumnes-usoc-financament.php', 'js/alumnes-mostrar-alumne-usoc.js',
     'js/alumnes-usoc-financament.js', 'js/alumnes-usoc-canvi-curs.js', 'js/alumnes-usoc-canvi-curs-fiscal.js', 'js/alumnes-usoc-cancellation.js',
 ] as $file) {
-    $checks['file:' . $file] = is_file(__DIR__ . '/' . $file);
+    $checks['file:' . $file] = is_file(__DIR__ . '/' . (str_starts_with($file, 'js/') ? 'public/' . $file : $file));
 }
 $failed = array_keys(array_filter($checks, static fn (bool $ok): bool => !$ok));
 echo json_encode([
