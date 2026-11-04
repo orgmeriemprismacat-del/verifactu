@@ -40,7 +40,7 @@ final class RefundRegistrationClient
             && $scheme === 'http' && in_array($host, ['127.0.0.1', 'localhost', '[::1]'], true);
         $prepared = false;
         if (in_array(getenv('SIF_ENV'), ['preproduction', 'production'], true)) {
-            require_once dirname(__DIR__) . '/IntranetIdentityEnvironment.php';
+            require_once __DIR__ . '/IntranetIdentityEnvironment.php';
             IntranetIdentityEnvironment::assertPrepared();
             $expected = getenv('SIF_ENV') === 'preproduction' ? 'pay-pre.prisma.cat' : 'pay.prisma.cat';
             $prepared = $scheme === 'https' && $host === $expected

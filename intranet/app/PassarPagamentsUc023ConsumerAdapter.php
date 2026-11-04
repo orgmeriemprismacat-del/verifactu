@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/PassarPagamentsUc023FormPolicy.php';
-require_once dirname(__DIR__) . '/SifUc023HumanBankReviewClient.php';
+require_once __DIR__ . '/PassarPagamentsUc023FormPolicy.php';
+require_once __DIR__ . '/SifUc023HumanBankReviewClient.php';
 
 /**
  * The staged UC023 adapter for the original Passar pagaments workflow.
