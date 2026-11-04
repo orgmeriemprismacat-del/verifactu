@@ -13,7 +13,7 @@ echo json_encode(['ok'=>false,'status'=>'UNAVAILABLE','read_only'=>true,
 return;
 
 // Unreachable staging below the release fence.
-$root = dirname(__DIR__, 2);
+$root = dirname(__DIR__, 3);
 require_once $root . '/Uc002PaymentAccess.php';
 require_once $root . '/IntranetMutationCsrf.php';
 require_once $root . '/LegacyInvoiceMutationAuthorization.php';

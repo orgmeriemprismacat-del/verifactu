@@ -19,7 +19,7 @@ echo json_encode([
 return;
 
 // Staged, UNREACHABLE server contract below this line.
-$root = dirname(__DIR__, 2);
+$root = dirname(__DIR__, 3);
 chdir($root);
 require_once $root . '/Uc002PaymentAccess.php';
 require_once $root . '/IntranetMutationCsrf.php';
