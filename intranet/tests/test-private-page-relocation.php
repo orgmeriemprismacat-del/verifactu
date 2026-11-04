@@ -1,0 +1,31 @@
+<?php
+declare(strict_types=1);
+/** Reversible page source/path audit, no request/session/DB side effects. */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit(2); }
+$root = dirname(__DIR__);
+$blobs = ['alumnes-usoc-financament.php' => '5ffe077e6cd3b2a136fe396c27436ff2ca1c2a8f', 'validar-descomptes-sensibles.php' => '488e4981d8a76e182c59bcb8f546bb5c55f57a2d', 'administrar-descomptes-sensibles.php' => '11a638de72d9e46fd50446db9d3993428b4b171f', 'uc090-repartiment-pagadors.php' => '380cc6891d54ce5b06e07c26e4caa49631722af6', 'uc090-rectificatives-familia.php' => '9e61d8210265eabca9aa6bca84e2fda451f4e542', 'uc090-liquidacio-saldo-familia.php' => '92583dca8677ada6c7035ec5b1a3742ea53f170e', 'uc090-repartiment-fiscal.php' => 'ee04fd7d2fc88a7e4a7bb91a22a4adf7d4e341e0', 'uc090-mandat-pagador-familia.php' => '4492536067db2a7d63f0bb5df3e3f63fb697428d', 'uc090-liquidacio-devolucio-familia.php' => 'cb461d4ea13701e1a9390740788ea8bcf24f37ad', 'alumnes-factura.php' => 'a50039169448553325c18afea0ec7200aa9f04e3'];
+foreach ($blobs as $name => $sha) {
+    $canonical = $root . '/app/pages/' . $name;
+    $bridge = $root . '/' . $name;
+    $gateway = $root . '/public/' . $name;
+    if (!is_file($canonical) || !is_file($bridge) || !is_file($gateway) ||
+        is_link($canonical) || is_link($bridge) || is_link($gateway)) {
+        fwrite(STDERR, "INTRANET_PAGE_RELOCATION_MISSING:" . $name . "\n"); exit(2);
+    }
+    $body = file_get_contents($canonical);
+    if (!is_string($body) || str_contains($body, '__FILE__')) {
+        fwrite(STDERR, "INTRANET_PAGE_SOURCE_INVALID:" . $name . "\n"); exit(2);
+    }
+    $original = str_replace('dirname(__DIR__, 2)', '__DIR__', $body);
+    $gitBlob = sha1('blob ' . strlen($original) . "\0" . $original);
+    if (!hash_equals($sha, $gitBlob)) {
+        fwrite(STDERR, "INTRANET_PAGE_SOURCE_CHANGED:" . $name . "\n"); exit(2);
+    }
+    $expected = "<?php\n// Private compatibility bridge. The public gateway continues to enforce the legacy route.\nreturn require __DIR__ . '/app/pages/" . $name . "';\n";
+    if (file_get_contents($bridge) !== $expected) {
+        fwrite(STDERR, "INTRANET_PAGE_BRIDGE_INVALID:" . $name . "\n"); exit(2);
+    }
+}
+echo json_encode(['test' => 'INTRANET_PRIVATE_PAGE_RELOCATION_V1',
+    'status' => 'PASS', 'checked' => count($blobs), 'safe_to_deploy' => false],
+    JSON_THROW_ON_ERROR) . "\n";
