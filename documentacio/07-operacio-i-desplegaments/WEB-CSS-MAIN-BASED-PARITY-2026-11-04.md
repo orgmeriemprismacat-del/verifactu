@@ -29,7 +29,7 @@ Aquestes són equivalències i estimacions estàtiques, no mètriques LCP ni tra
 ## Evidències estàtiques de la creació
 
 - `estructura.min.css` de `main` tenia SHA `6b9812f0785d123245a6e8d75fb8dff4cd4960b4`, i el seu cos després de l'únic import coincideix exactament amb `bootstrap4-prisma-legacy.min.css + prisma-estructura.css`.
-- `variables.min.css` de `main` tenia SHA `3f005e3d619c1e3f4487f9e5046b27e2476b973e`, i les 151 variables tenen valors semàntics idèntics després de l'addició de 19 tokens.
+- `variables.min.css` de `main` tenia SHA `3f005e3d619c1e3f4487f9e5046b27e2476b973e`, i les 151 variables tenen valors semàntics idèntics després de l'addició de 19 tokens. L'original està custodiat a `web/tests/fixtures/css-variables-prisma-before-tokens.css`; el comprovador compara automàticament **els 151 valors resolts** amb el fixture en cada execució.
 - Bootstrap oficial tag `v4.5.0`: SHA `7d2a868f578fb6f9d8febb6b2d3f3ff84a1b1086`.
 - Cada HTML/PHP nou és exactament el de `main` amb **una sola substitució de URL**. No es traslladen les implementacions obsoletes de CDD de la PR #1489.
 - `web/tests/css-core-main-parity.mjs` (Node >=18, sense dependències) comprova concatenació, hash del bundle, vendor intacte, variables i cinc punts d'entrada. Aquest test s'ha afegit al repo, però **l'execució CLI en checkout complet queda pendent**.
