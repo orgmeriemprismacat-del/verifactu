@@ -40,6 +40,15 @@ $blobs = [
     'alumnes/sifFacturaAbansPagarToken.php' => ['sha' => '0d19c2d6bef9a42c34ffac65868b279225404701', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
     'alumnes/sifFactures.php' => ['sha' => '86dadb110e299b81d4159a293e6238c17d1b9824', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
     'alumnes/sifRectificarFactura.php' => ['sha' => '57aa8b2a38938f0920d91536792174d1a2b8fe02', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
+    'alumnes/sifRecuperacioPagamentV1.php' => ['sha' => '6c2b904fb69c0b9176f4fc896ab5286c594e8473', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
+    'alumnes/sifRefundRegistration.php' => ['sha' => '2925e7244db22779db85b297e460f600f257a8f6', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
+    'alumnes/sifTractamentFactura.php' => ['sha' => 'fbff3e8fab33593fedade4b00875153d64609b29', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
+    'alumnes/sifTractamentFacturaAccio.php' => ['sha' => '45698b9a3bedb0f13892d7cd767914ff6b57d95d', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
+    'alumnes/sifUc049InvoiceCancel.php' => ['sha' => 'f4f26326d45cf4a7338df797d3fdc910cb463fbb', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
+    'alumnes/sifUc049InvoicePreview.php' => ['sha' => '1ee0aead431415c94d88e5ae78fb788a459ea71b', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
+    'alumnes/sifUc049InvoiceSend.php' => ['sha' => '6d267150e49c153188206509213fdfcea56837d8', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
+    'alumnes/sifUc049InvoiceStatus.php' => ['sha' => '9bd0d25d34915d54b95828f1962de4e2bb69b1a7', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
+    'alumnes/sifUc049QaCancel.php' => ['sha' => '3c637ff9acd84af5595ce89bc65456ba3588d288', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
 ];
 foreach ($blobs as $relative => $info) {
     $source = $root . '/app/ajax/' . $relative;
