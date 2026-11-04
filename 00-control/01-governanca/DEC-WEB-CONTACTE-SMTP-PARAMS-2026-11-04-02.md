@@ -15,9 +15,11 @@ La lectura es fa únicament a la taula `params` de la BD WEB, per `TIPUS = 'auth
 | Missatge | From | Reply-To lògic | To lògic |
 |---|---|---|---|
 | Confirmació al visitant | `no-reply@formacio.prisma.cat` | `secretaria@prisma.cat` | visitant |
-| Avís intern a Secretaria | `secretaria@prisma.cat` | visitant | `secretaria@prisma.cat` |
+| Avís intern a Secretaria | `no-reply@formacio.prisma.cat` | visitant | `secretaria@prisma.cat` |
 
-Els dos missatges es transmeten amb l'únic compte SMTP confirmat, sense assumir que el servidor Comvive hagi concedit l'autorització **send-as** de `secretaria@prisma.cat`. Aquesta autorització s'ha de verificar amb la bústia de QA abans de l'activació efectiva; si no és permesa, cal una decisió explícita sobre el compte SMTP de Secretaria o l'emissor de l'avís intern. No canviar les identitats silenciosament.
+**Aclariment exprés de la responsable (04/11/2026):** `authNoReplyFormacio` autentica el compte SMTP `no-reply@formacio.prisma.cat` i aquest és **el From de TOTS DOS missatges**. `secretaria@prisma.cat` és el destinatari de l'avís intern i el Reply-To de la confirmació; **no** es fa servir com a From, ni cal autorització `send-as` per a Secretaria. Es preserven els destinataris, les respostes i els continguts separats. El requisit anterior de send-as queda **SUPERAT** per aquest aclariment.
+
+El nom del paràmetre ha estat confirmat, però encara no s'ha verificat que la fila activa existeixi realment a WEB-DEV ni s'han llegit les seves credencials; el lector està preparat per fer-ho en executar el formulari amb el mode apropiat.
 
 El cos manté el tiquet de `Mail::addMissatgeTiquet()` (introducció, requadre, missatge i epíleg), el text de resposta 24–48 hores, l'escapat HTML de dades, i la signatura PrisMa que ja adjunta `MailSMTPComvive`. No alterar POST AJAX, CSRF, honeypot, rate limit, rutes o CSS.
 
@@ -35,8 +37,8 @@ El cos manté el tiquet de `Mail::addMissatgeTiquet()` (introducció, requadre, 
 - `web/app/inc/PublicContactSmtpCredentials.php`: lectura preparada, acotada i sense secrets hardcoded.
 - `sif/config/pay-domain-deployment.json`: inclou el nou lector privat al manifest WEB.
 - Proves sense BD ni SMTP real: `public_contact_mail_identity_no_db.php`, `public_contact_smtp_transport_no_db.php`, `public_contact_submission_no_db.php`, i gate `public_contact_recovery_static_no_db.cjs`.
-- Pendents: proves nadiues completes de checkout, consulta real `params` a WEB-DEV, lliurament només a QA, send-as del segon remitent, HTML real, configuració DNS SPF/DKIM/DMARC, FTP i comprovació funcional.
+- Pendents: proves nadiues completes de checkout, consulta real `params` a WEB-DEV, lliurament només a QA, autenticació SMTP, HTML real, configuració DNS SPF/DKIM/DMARC, FTP i comprovació funcional.
 
-**SUPERADA PARCIALMENT:** `DEC-WEB-CONTACTE-MAIL-NATIU-2026-11-03-02` en el transport, el mode sink i la lectura de credencials. **VIGENT:** separat per missatge, `DEC-WEB-CONTACTE-FROM-FORMACIO-2026-11-04-01`, AJAX POST/CSRF i prohibició d'enviaments a destinataris reals des de DEV.
+**SUPERADA PARCIALMENT:** `DEC-WEB-CONTACTE-MAIL-NATIU-2026-11-03-02` en el transport, el mode sink i la lectura de credencials. **VIGENT:** identitats To/Reply-To per missatge i From SMTP compartit, `DEC-WEB-CONTACTE-FROM-FORMACIO-2026-11-04-01`, AJAX POST/CSRF i prohibició d'enviaments a destinataris reals des de DEV.
 
 **Lliurament:** DOCUMENTAT i IMPLEMENTAT en branca; PROVAT només en les comprovacions que s'executin efectivament; VERIFICAT EN HOSTING NO; DESPLEGAT NO. No activar SMTP real a PRE/PROD.
