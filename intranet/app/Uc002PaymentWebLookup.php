@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/ConnexioWeb.php';
-require_once dirname(__DIR__) . '/Uc002PaymentSearch.php';
+require_once __DIR__ . '/ConnexioWeb.php';
+require_once __DIR__ . '/Uc002PaymentSearch.php';
 
 /** SELECT-only WEB lookup. Connection limits and environment policy stay canonical. */
 final class Uc002PaymentWebLookup
