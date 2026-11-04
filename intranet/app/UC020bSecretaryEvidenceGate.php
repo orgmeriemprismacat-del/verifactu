@@ -54,9 +54,9 @@ final class UC020bSecretaryEvidenceGate
             || strlen($_SESSION['usuari'])>65536) {
             throw new RuntimeException('UC020b secretary session is not verified.',401);
         }
-        require_once dirname(__DIR__).'/Text.php';
-        require_once dirname(__DIR__).'/Usuari.php';
-        require_once dirname(__DIR__).'/SifAuthenticatedActor.php';
+        require_once __DIR__ . '/Text.php';
+        require_once __DIR__ . '/Usuari.php';
+        require_once __DIR__ . '/SifAuthenticatedActor.php';
         $user=@unserialize($_SESSION['usuari'],[
             'allowed_classes'=>[Usuari::class,Text::class],'max_depth'=>64,
         ]);
