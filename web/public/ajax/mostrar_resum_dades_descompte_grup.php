@@ -189,7 +189,40 @@ try {
         http_response_code(409);
         echo '<p>El curs o l\'edició ja no està disponible. Torna a seleccionar el curs.</p>';
     } else {
-        error_log('UC118 group preview failed; type=' . get_class($error));
+        // Log/return only fixed diagnostic identifiers; never return the
+        // exception text, SQL, contact details, session IDs or signing keys.
+        $runtimeCode = match ($error->getMessage()) {
+            'UC091_GROUP_HMAC_CONFIG_UNAVAILABLE' => 'UC118_UC091_HMAC_CONFIG_MISSING',
+            'UC-091 authoritative database clock unavailable',
+            'UC-091 database clock read failed',
+            'UC-091 database clock binding failed',
+            'UC-091 database clock missing',
+            'UC-091 database clock result incomplete' => 'UC118_UC091_DB_CLOCK_FAILED',
+            'UC-091 course price query unavailable',
+            'UC-091 course price read failed',
+            'UC-091 course price binding failed',
+            'UC-091 course price result incomplete' => 'UC118_UC091_BASE_QUERY_FAILED',
+            'UC-091 group tier query unavailable',
+            'UC-091 group tier read failed',
+            'UC-091 group tier binding failed',
+            'UC-091 group tier result incomplete' => 'UC118_UC091_TIER_QUERY_FAILED',
+            'UC118_GROUP_EDITION_DETAILS_INVALID' => 'UC118_GROUP_EDITION_DETAILS_INVALID',
+            default => 'UC118_GROUP_RUNTIME_FAILURE',
+        };
+        $trace = bin2hex(random_bytes(6));
+        $publicStages = [
+            'REQUEST_FIELDS', 'GROUP_SESSION', 'UC118_PRICE_AND_CONTACT',
+            'COMMERCIAL_CONTEXT', 'UC091_AUTHORITATIVE_QUOTE',
+            'ACADEMIC_EDITION', 'ACADEMIC_SUMMARY_HTML', 'GET_QUOTE_TOKENS',
+        ];
+        $publicStage = in_array($summaryStage, $publicStages, true)
+            ? $summaryStage : 'UNKNOWN';
+        error_log('UC118_GROUP_SUMMARY_RUNTIME trace=' . $trace .
+            ' stage=' . $publicStage . ' code=' . $runtimeCode .
+            ' exception=' . $error::class);
+        header('X-Prisma-Group-Error: ' . $runtimeCode);
+        header('X-Prisma-Group-Stage: ' . $publicStage);
+        header('X-Prisma-Group-Trace: ' . $trace);
         http_response_code(503);
         echo '<p>No es pot carregar el resum del grup. Contacta amb Secretaria si el problema continua.</p>';
     }
