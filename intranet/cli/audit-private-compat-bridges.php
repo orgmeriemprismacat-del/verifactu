@@ -22,6 +22,18 @@ foreach (glob($root . '/*.php') ?: [] as $path) {
         'runtime_references' => [], 'test_references' => [],
     ];
 }
+// AJAX and inc/ private bridges are also transitional and block a clean tree.
+$ajaxBridgeCount = 0;
+if (is_dir($root . '/ajax')) {
+    foreach (new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($root . '/ajax', FilesystemIterator::SKIP_DOTS)
+    ) as $item) {
+        if ($item->isFile() && !$item->isLink() && $item->getExtension() === 'php') {
+            ++$ajaxBridgeCount;
+        }
+    }
+}
+$incBridgeCount = count(glob($root . '/inc/*.php') ?: []);
 $files = [];
 foreach (['app', 'cli', 'templates', 'scripts', 'uc130', 'tests', 'tools', 'public'] as $directory) {
     $dir = $root . '/' . $directory;
@@ -82,9 +94,11 @@ $dynamicIncludes = array_values(array_unique($dynamicIncludes));
 sort($dynamicIncludes, SORT_STRING);
 echo json_encode([
     'audit' => 'INTRA_PRIVATE_COMPAT_BRIDGES_V1',
-    'status' => count($bridges) === 0 && !$unresolved && !$dynamicIncludes
+    'status' => count($bridges) === 0 && $ajaxBridgeCount === 0 && $incBridgeCount === 0 && !$unresolved && !$dynamicIncludes
         ? 'NO_ROOT_BRIDGES_STATIC_CHECK_ONLY' : 'NO_GO_LEGACY_CONSUMERS',
     'root_php_bridges' => count($bridges),
+    'legacy_ajax_bridges' => $ajaxBridgeCount,
+    'legacy_inc_bridges' => $incBridgeCount,
     'files_scanned' => $filesChecked,
     'bridges_used_by_runtime' => $runtimeUsed,
     'bridges_used_by_tests_only' => $testOnly,
