@@ -71,7 +71,12 @@ final class PublicGenericContentPage
             if (in_array($path, ['/preguntes-frequents',
                 '/activitats-formacio-interes-serveis-socials'], true)) {
                 require_once PrismaWebLayout::path('inc/PublicGenericContentSections.php');
-                $content .= PublicGenericContentSections::read($path);
+                $section = PublicGenericContentSections::read($path);
+                // The legacy FAQ AJAX filled this exact CMS slot. Appending it
+                // after the CMS body changed the original page layout.
+                $content = $path === '/preguntes-frequents'
+                    ? self::fillCmsSlot($content, 'accord-llistat-preguntes', $section)
+                    : $content . $section;
             }
             // Legacy Page::getContent uses pagina.TITOL only with a banner.
             // Ordinary CMS pages keep their full HTML without a new heading.
@@ -116,6 +121,57 @@ final class PublicGenericContentPage
             error_log('WEB_PUBLIC_SHELL_FAILED: ' . get_class($error));
             self::fail(503, 'WEB_PUBLIC_SHELL_UNAVAILABLE');
         }
+    }
+
+    /**
+     * Replace the original empty AJAX placeholder without changing the order
+     * of its surrounding CMS content. Both inputs have been sanitized, and
+     * these fragments are never evaluated as scripts.
+     */
+    private static function fillCmsSlot(string $content, string $slotId, string $section): string
+    {
+        if (strlen($content) + strlen($section) > 1800000) {
+            throw new RuntimeException('WEB_CMS_SECTION_TOO_LARGE');
+        }
+        $document = new DOMDocument('1.0', 'UTF-8');
+        $source = new DOMDocument('1.0', 'UTF-8');
+        $previous = libxml_use_internal_errors(true);
+        try {
+            $flags = LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING;
+            $validDocument = $document->loadHTML(
+                '<?xml encoding="UTF-8"?><div id="cms-slot-root">' . $content . '</div>',
+                $flags
+            );
+            $validSource = $source->loadHTML(
+                '<?xml encoding="UTF-8"?><div id="cms-source-root">' . $section . '</div>',
+                $flags
+            );
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previous);
+        }
+        if (!$validDocument || !$validSource) {
+            throw new RuntimeException('WEB_CMS_SLOT_INVALID');
+        }
+        $root = $document->getElementById('cms-slot-root');
+        $insertion = $source->getElementById('cms-source-root');
+        if (!$root instanceof DOMElement || !$insertion instanceof DOMElement) {
+            throw new RuntimeException('WEB_CMS_SLOT_INVALID');
+        }
+        $slot = $document->getElementById($slotId);
+        if (!$slot instanceof DOMElement) {
+            // Continue to serve the questions if migrated CMS data lacks the
+            // original placeholder, but report the missing layout component.
+            error_log('WEB_CMS_SLOT_MISSING: ' . $slotId);
+            return $content . $section;
+        }
+        while ($slot->firstChild) $slot->removeChild($slot->firstChild);
+        foreach ($insertion->childNodes as $child) {
+            $slot->appendChild($document->importNode($child, true));
+        }
+        $output = '';
+        foreach ($root->childNodes as $child) $output .= $document->saveHTML($child);
+        return $output;
     }
 
     /**
