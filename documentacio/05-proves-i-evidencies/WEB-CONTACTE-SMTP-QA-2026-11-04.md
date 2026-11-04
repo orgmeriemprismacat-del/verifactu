@@ -48,7 +48,8 @@ El JSON inclou codis d'error en llista tancada, booleans de preflight, quantitat
 ## Evidència real executada en aquesta sessió
 
 - **PHP 8.4.24**: `php -l` del probe **PASS**.
-- **Node 22**: test estàtic + execució negativa fora de l'arbre WEB-DEV **PASS**, sense SMTP/BD. La font executada en local té Git blob SHA `7dc0d3d958a60ec14cdc9b795b22f6065e3f8b4a`, idèntic al versionat.
+- **Node 22**: test estàtic + execució negativa fora de l'arbre WEB-DEV **PASS**, sense SMTP/BD. La font executada en local té Git blob SHA `9d768612b7a9654ca617781c5ef6dd1aa34f0282`, idèntic al versionat; el probe interromp l'operació si no pot deixar constància privada de l'intent **abans** de connectar a SMTP.
+- **Entorn sintètic amb arbre físic WEB-DEV i configuració de producció:** tant `--check` com `--send-qa` retornen `WEB_CONTACT_QA_PREFLIGHT_FAILED`, `send_attempted=false`, zero SMTP acceptats i cap fitxer de bloqueig. El JSON es desa exclusivament sota `private/diagnostics/`. No s'ha obert cap connexió externa.
 - **HTTP, MySQL8 real, autenticació TLS, SMTP, dos correus QA, entrega/recepció a QA, FTP i cron a Comvive:** NO EXECUTATS / NO VERIFICATS. No modificar-los ni donar GO sense el resultat real.
 
 Referència: [DEC-WEB-CONTACTE-SMTP-PARAMS-2026-11-04-02](../../00-control/01-governanca/DEC-WEB-CONTACTE-SMTP-PARAMS-2026-11-04-02.md), PR #1545.
