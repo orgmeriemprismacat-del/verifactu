@@ -83,6 +83,9 @@ assert.match(endpoint,/UC118_GROUP_EDITION_SELECTION_INVALID/);
 assert.match(endpoint,/UC118_GROUP_ACADEMIC_CONFLICT/);
 assert.match(endpoint,/stage=' \. \$summaryStage/);
 assert.match(endpoint,/error_log\('UC118_GROUP_SUMMARY_REJECTED/);
+assert.match(endpoint,/ob_start\(\)/);
+assert.match(endpoint,/ob_end_clean\(\)/);
+assert.match(endpoint,/ob_end_flush\(\)/);
 assert.doesNotMatch(endpoint,/echo \$error->getMessage\(\)/);
 const activeSql=diagnostics.replace(/--[^\n]*/g,'');
 for(const stmt of activeSql.split(';').map(x=>x.trim()).filter(Boolean)){
