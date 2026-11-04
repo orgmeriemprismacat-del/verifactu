@@ -28,7 +28,7 @@ class PackageBoundaryTest(unittest.TestCase):
         self.write("intranet/public/js/uc130-groups.js", "'use strict';\n")
         self.write("sif/src/Service/Uc130ReceiptFence.php", "<?php // synthetic fixture\n")
         self.entries = [
-            self.entry("intranet/public/js/uc130-groups.js", "public-intranet/public/js/uc130-groups.js", "public-intranet"),
+            self.entry("intranet/public/js/uc130-groups.js", "public-intranet/js/uc130-groups.js", "public-intranet"),
             self.entry("sif/src/Service/Uc130ReceiptFence.php", "private-sif/src/Service/Uc130ReceiptFence.php", "private-sif"),
             self.entry(MANIFEST, "review-config/uc130-deployment-manifest.json", "review-config"),
         ]
