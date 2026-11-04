@@ -32,9 +32,9 @@ if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'])) {
     echo json_encode(['ok' => false, 'error' => 'Unauthorized']);
     exit;
 }
-require_once $root . '/LegacyInvoiceMutationAuthorization.php';
-require_once $root . '/NotificationAudienceResolver.php';
-require_once $root . '/SifIncidentSyncApplication.php';
+require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
+require_once $root . '/app/NotificationAudienceResolver.php';
+require_once $root . '/app/SifIncidentSyncApplication.php';
 
 $user = null;
 $connection = null;

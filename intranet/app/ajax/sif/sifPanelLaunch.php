@@ -1,7 +1,7 @@
 <?php
 
 $root = dirname(__DIR__, 3);
-require_once $root . '/SifIncidentPanelRuntimeGate.php';
+require_once $root . '/app/SifIncidentPanelRuntimeGate.php';
 if (!SifIncidentPanelRuntimeGate::allowRequest($root)) {
     return;
 }
@@ -28,7 +28,7 @@ if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'])) {
     return;
 }
 
-require_once $root . '/SifPanelLaunchToken.php';
+require_once $root . '/app/SifPanelLaunchToken.php';
 
 $usuariObject = null;
 

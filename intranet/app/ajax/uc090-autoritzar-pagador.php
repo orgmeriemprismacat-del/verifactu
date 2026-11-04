@@ -10,7 +10,7 @@ try {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
         throw new RuntimeException('UC090_METHOD_NOT_ALLOWED',405);
     }
-    require_once dirname(__DIR__, 2) . '/UC090SecretaryPayerAccess.php';
+    require_once dirname(__DIR__, 2) . '/app/UC090SecretaryPayerAccess.php';
     UC090SecretaryPayerAccess::enabled();
     require dirname(__DIR__, 2) . '/app/inc/comprovarSessio.php';
     [$actor,$roles]=UC090SecretaryPayerAccess::actor((bool)($configOk ?? false));
@@ -66,7 +66,7 @@ try {
         throw new RuntimeException('UC090_EXPLICIT_REVOCATION_REQUIRED',422);
     }
 
-    require_once dirname(__DIR__, 2) . '/SifInternalLateDiscountPayerAdminClient.php';
+    require_once dirname(__DIR__, 2) . '/app/SifInternalLateDiscountPayerAdminClient.php';
     $result=(new SifInternalLateDiscountPayerAdminClient(
         (string)(getenv('SIF_INTERNAL_API_KEY_ID') ?: ''),
         (string)(getenv('SIF_INTERNAL_API_SECRET') ?: '')

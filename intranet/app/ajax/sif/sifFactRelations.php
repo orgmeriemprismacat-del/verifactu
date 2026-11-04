@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 $root=dirname(__DIR__, 3);
-require_once $root.'/SifFactRelationAccess.php';
+require_once $root.'/app/SifFactRelationAccess.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: private, no-store, max-age=0');
 header('X-Content-Type-Options: nosniff');
@@ -9,10 +9,10 @@ $user=null;$intranet=null;
 try {
     if (!SifFactRelationAccess::enabled()) throw new RuntimeException('UC044_DISABLED',503);
     if (($_SERVER['REQUEST_METHOD']??'')!=='POST') throw new RuntimeException('UC044_POST_REQUIRED',405);
-    require_once $root.'/LegacyInvoiceReadContext.php';
-    require_once $root.'/LegacyInvoiceMutationAuthorization.php';
-    require_once $root.'/SifAuthenticatedActor.php';
-    require_once $root.'/SifInternalIncidentClient.php';
+    require_once $root.'/app/LegacyInvoiceReadContext.php';
+    require_once $root.'/app/LegacyInvoiceMutationAuthorization.php';
+    require_once $root.'/app/SifAuthenticatedActor.php';
+    require_once $root.'/app/SifInternalIncidentClient.php';
     LegacyInvoiceMutationAuthorization::assertSameOrigin();
     [$user,$intranet]=LegacyInvoiceReadContext::open();
     SifFactRelationAccess::assertCsrf($_SERVER);

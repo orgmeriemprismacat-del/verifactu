@@ -41,9 +41,9 @@ if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'])) {
     exit;
 }
 
-require_once $root . '/NotificacionsService.php';
-require_once $root . '/NotificationAudienceResolver.php';
-require_once $root . '/LegacyInvoiceMutationAuthorization.php';
+require_once $root . '/app/NotificacionsService.php';
+require_once $root . '/app/NotificationAudienceResolver.php';
+require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
 
 $user = null;
 $connection = null;
