@@ -238,3 +238,9 @@ ha d'aparèixer el formulari de token. El POST autenticat només llegeix
 configuració i metadades; no autoritza inscripcions, SQL, Redsys, AEAT o SMTP.
 Retirar l'endpoint temporal després de l'acceptació. La validació del servidor
 real i la configuració de PHP/host/credencials encara són independents.
+
+## WEB-DEV · Contacte: SMTP des de `params` (04/11/2026)
+
+L'endpoint POST `/contacte` conserva CSRF, limitació d'intents i els dos tiquets originals, però ara utilitza `MailSMTPComvive`/PHPMailer. La credencial s'obté de la taula **WEB** `params` amb tipus `authNoReplyFormacio`, valor legacy `username|password|display-name`, fila única vigent; no s'han d'afegir secrets al repositori. `mock` no llegeix BD ni envia, `redirect` envia els dos tiquets només a `WEB_DEV_SMTP_TEST_RECIPIENT`, i `sink` usa el capturador local `127.0.0.1:1025`. L'antic `Mail.php` es manté intacte per als altres consumidors.
+
+El From de confirmació és `no-reply@formacio.prisma.cat` i el de l'avís intern és `secretaria@prisma.cat`; els dos utilitzen l'autenticació confirmada. **Cal validar que Comvive permet `send-as` de Secretaria**, abans d'activar l'enviament. No inferir desplegament o enviament real de la PR. Proves: `php web/tests/public_contact_mail_identity_no_db.php`, `php web/tests/public_contact_smtp_transport_no_db.php`, `php web/tests/public_contact_submission_no_db.php`, `node web/tests/public_contact_recovery_static_no_db.cjs`. [Decisió](../00-control/01-governanca/DEC-WEB-CONTACTE-SMTP-PARAMS-2026-11-04-02.md).
