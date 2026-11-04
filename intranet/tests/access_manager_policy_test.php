@@ -27,4 +27,26 @@ foreach (['SUPERADMIN','0','03','-1','999'] as $invalid) {
         check(false, 'invalid role ID must throw');
     } catch (InvalidArgumentException) {}
 }
+
+check(IntranetAccessManagerPolicy::setAclRole('1|3', '7', true) === '1|3|7',
+    'add role ID to apartats ACL');
+check(IntranetAccessManagerPolicy::setAclRole('1|3|7', '7', true) === '1|3|7',
+    'repeat granting does not duplicate role');
+check(IntranetAccessManagerPolicy::setAclRole('1|3|7', '3', false) === '1|7',
+    'revoke only selected role');
+check(IntranetAccessManagerPolicy::setAclRole('', '7', true) === '7',
+    'empty ACL can be populated');
+check(IntranetAccessManagerPolicy::setAclRole('2|7', '7', false) === '2',
+    'other role IDs preserved');
+foreach (['foo','1||2','|3','1|','0'] as $invalidAcl) {
+    try {
+        IntranetAccessManagerPolicy::setAclRole($invalidAcl, '7', true);
+        check(false, 'invalid legacy ACL must fail closed');
+    } catch (InvalidArgumentException) {}
+}
+try {
+    IntranetAccessManagerPolicy::setAclRole('1|2', 'ADMIN', true);
+    check(false, 'non-numeric identifier rejected');
+} catch (InvalidArgumentException) {}
+
 echo "PASS numeric SUPERADMIN access policy\n";
