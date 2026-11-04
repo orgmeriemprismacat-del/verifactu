@@ -5,9 +5,14 @@
 ## Distribució
 - `public/*.php`: 53 passarel·les de pàgina i el shell recuperat del servidor (`index.php`, `preparar-acces-dev.php`, `comprovar-entorn-dev.php`, `foto-perfil.php`).
 - `public/ajax/**`: 83 passarel·les amb destins fixos a `intranet/ajax/**` privat, amb directori de treball compatible i sense dispatch dinàmic de rutes.
-- `public/css`, `public/js`: CSS/JS públics canònics, inclòs el shell. Els originals `intranet/css` i `intranet/js` es conserven provisionalment per a proves i mòduls legacy: **NO** són el DocumentRoot.
+- `public/css`, `public/js`: localització canònica dels CSS/JS del navegador, inclòs el shell. S'han eliminat 23 CSS i 62 JS duplicats de `intranet/css/` i `intranet/js/` després de comparar-ne els SHA. Les URL HTTP continuen essent `/css/...` i `/js/...`; les comprovacions de fitxers han d'apuntar a `intranet/public/`.
 - `public/assets`: recursos revisats del ZIP d'INTRANET-DEV, Bootstrap, fonts i llicències; les imatges de perfils són expressament excloses.
 - `app/`: classes privades del shell i autorització; `app/inc/comprovarSessio.php` és el bootstrap canònic. Els 7 fitxers homònims de l'arrel són ponts `require_once`, i `inc/comprovarSessio.php` és un pont `require` repetible per compatibilitat d'altres UCs.
+
+## Conciliació de recursos pendents
+- Les còpies canòniques consolidades són idèntiques a les antigues, però el checkout Git encara no inclou tots els assets que referencien les pantalles llegades (p. ex., `alumnes-mostrar-alumne.php` demana `/js/general_v5.js`, `/js/alumnes-mostrar-alumne.js` i `/css/alumnes-mostrar-alumne.css`; `alumnes-genera-factura-abans-pagar.php` demana `/js/general.js`). La còpia de `codi-drive/intranet-actual/` és històrica: no es promociona ni es considera una versió vigent verificada.
+- `/assets/css/general_v5.min.css` existeix al shell del ZIP; no es pot assumir que qualsevol `/css/general_v5.min.css` històric sigui idèntic. Verificar els recursos del servidor actual abans del desplegament.
+- Els tests i els preflights que comprovaven el sistema de fitxers fan servir `public/` per als CSS/JS; les rutes dels controladors PHP es mantenen privades. Cal revisar els tests de navegador/HTTP i les URL que encara apunten a assets absents.
 
 ## Contractes i seguretat
 - El shell privat recuperat es basa en l'export parcial `public.zip`, NO en una captura de l'entorn actual.
