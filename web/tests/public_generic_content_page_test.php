@@ -143,4 +143,31 @@ try {
 } catch (RuntimeException $e) {
     expect($e->getMessage() === 'WEB_CMS_CONTENT_TOO_LARGE', 'oversized content code');
 }
+// The legacy CMS holds an empty FAQ slot between the introduction and footer
+// copy. The migrated renderer must fill it, not append another section.
+$slot = new ReflectionMethod(PublicGenericContentPage::class, 'fillCmsSlot');
+$cms = '<div class="container"><p id="intro">Text inicial</p>' .
+    '<div id="accord-llistat-preguntes" class="faq-slot"></div>' .
+    '<p id="after">Text final</p></div>';
+$rendered = $slot->invoke(null, $cms, 'accord-llistat-preguntes',
+    '<div id="accordion" class="panel-group"><div class="panel panel-default">Resposta</div></div>');
+expect(substr_count($rendered, 'id="accordion"') === 1,
+    'FAQ accordion appears once in the original CMS slot');
+expect(strpos($rendered, 'id="intro"') < strpos($rendered, 'id="accordion"')
+    && strpos($rendered, 'id="accordion"') < strpos($rendered, 'id="after"'),
+    'FAQ appears between original CMS content sections');
+expect(str_contains($rendered, 'id="accord-llistat-preguntes"'),
+    'original placeholder retained');
+$fallback = $slot->invoke(null, '<p>Sense contenidor</p>',
+    'accord-llistat-preguntes', '<div id="accordion">FAQ</div>');
+expect(str_contains($fallback, 'id="accordion"'), 'missing migrated slot retains FAQ');
+try {
+    $slot->invoke(null, str_repeat('a', 1800001),
+        'accord-llistat-preguntes', '<div>FAQ</div>');
+    expect(false, 'oversized HTML must reject');
+} catch (RuntimeException $e) {
+    expect($e->getMessage() === 'WEB_CMS_SECTION_TOO_LARGE',
+        'oversized FAQ section code');
+}
+
 echo "Public generic content sanitizer: PASS (offline, no DB)\n";
