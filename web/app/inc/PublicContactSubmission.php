@@ -151,7 +151,7 @@ final class PublicContactSubmission
             // Legacy confirmation: no-reply From, Secretaria Reply-To.
             'confirmation' => [
                 'fromName' => 'Secretaria PrisMa',
-                'fromEmail' => 'no-reply@prisma.cat',
+                'fromEmail' => 'no-reply@formacio.prisma.cat',
                 'replyName' => 'Secretaria PrisMa',
                 'replyEmail' => 'secretaria@prisma.cat',
                 'toName' => $name,
