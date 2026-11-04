@@ -54,3 +54,6 @@ estigui operatiu. No hi ha canvi normatiu ni fiscal.
 
 ## Aclariment de rols aprovat el 2026-11-04
 El nom de l'autorització tècnica és `SUPERADMIN_INFORMATIC`, reservada als dos comptes titulars. El rol `ADMIN` conserva la funció d'administrador de negoci que permet visualitzar els apartats ordinaris de la intranet, però no la superadministració informàtica ni les futures funcions explícitament reservades. La visibilitat del menú és només una capa d'interfície; tots els endpoints reservats han de validar al servidor tant el rol especial com la identitat permesa. Un usuari amb `ADMIN` no hereta `SUPERADMIN_INFORMATIC`.
+
+## Aclariment de presentació (04/11/2026)
+El codi de rol `SUPERADMIN_INFORMATIC` és estrictament intern i no ha de mostrar-se a altres usuaris, menús ni pàgines. L'apartat es presenta com a **Configuració del sistema**, visible només per les dues identitats autoritzades. `ADMIN` segueix essent l'administrador funcional de les seccions ordinàries, sense heretar aquest accés privat. Cap ocultació visual substitueix la comprovació de servidor.
