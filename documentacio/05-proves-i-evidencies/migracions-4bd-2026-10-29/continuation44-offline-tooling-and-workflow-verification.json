@@ -1,0 +1,58 @@
+{
+  "format": "PRISMA_C44_OFFLINE_TOOLING_AND_CI_WIRING_PUBLIC_V1",
+  "status": "SCOPED_LOCAL_TESTS_QUALIFIED_NO_REMOTE_CI_PASS_CLAIM",
+  "tool_profiles": {
+    "packager": {
+      "focused_synthetic_cases": 17,
+      "passed": 17,
+      "source_sha256": "cf8dfec89052d0aa25742d25548a015a547f47a4f7b61efab34ee0d4d098b4de"
+    },
+    "launcher": {
+      "focused_synthetic_cases": 21,
+      "passed": 21,
+      "source_sha256": "5f6b958151f76a354a0475f77e8724baa28a11b9a14683d84f4a3ef5838b0247"
+    },
+    "preparation_comparator": {
+      "focused_synthetic_cases": 25,
+      "passed": 25,
+      "source_sha256": "82081a5542aaa8f93807e32f22a79866720d5ddb651a3280e97492ee52f6654c"
+    },
+    "reviewed_supplements": {
+      "scoped_actual_fixture_cases": 18,
+      "passed": 18,
+      "PHP": "8.4.27",
+      "current_eight_R_material_and_payload_cases": 8,
+      "Python_source_sha256": "aba783977b710b4ccb123fbec6449110f7eb44c1a0977957216ef3afbae3f103",
+      "PHP_source_sha256": "13d72e30e8b6c562ea1cedd28005779f3da5a033f013541bce0b1ae90315d3c2",
+      "earlier_harness_environment_failure_retained": true,
+      "retry_corrected_only_documented_dynamic_library_environment": true,
+      "source_changed_for_retry": false
+    }
+  },
+  "workflow": {
+    "path": ".github/workflows/4bd-migration-static.yml",
+    "source_sha256": "848b2fd2a0e36fa7997363663b1c827997c48424467543a70faf8619670d87b0",
+    "previous_canonical_workflow_sha256": "22acbe1d49eb6be15a38ef6a9aeda84b2d03e17b9f46ee8d944a5221eae20901",
+    "old_Python_PHP_run_commands_preserved": 76,
+    "focused_unit_commands_added": 3,
+    "syntax_commands_added": 2,
+    "total_Python_PHP_run_commands": 81,
+    "new_pull_request_path_patterns": 7,
+    "new_jobs": 0,
+    "MySQL_job_changed": false,
+    "all_old_source_bytes_preserved_when_addition_blocks_removed": true,
+    "three_new_unit_commands_actually_run": true,
+    "unique_fixture_test_cases_across_three_commands": 63,
+    "Python_AST_and_compile_files": 7,
+    "PHP_companion_lint_executed": true,
+    "full_81_command_run_performed": false,
+    "remote_CI_green_claimed": false,
+    "execution_wiring_receipt_sha256": "5c47613751c893fcebc10355b2ceffbb98e6f94eb17a40b131e97b28ebc280ec"
+  },
+  "original_C43_self_comparison_control_not_independent_reproduction": true,
+  "new_independent_preparation_and_postflight_results_recorded_separately": true,
+  "SQL_executed": false,
+  "application_allowed": false,
+  "all_data_migrated": false,
+  "private_test_fixtures_or_user_source_data_added_to_Git": false
+}

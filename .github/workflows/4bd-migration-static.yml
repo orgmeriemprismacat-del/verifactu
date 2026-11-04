@@ -7,6 +7,13 @@ on:
       - 'scripts/migration/prepare_intra_rbac_backfill.py'
       - 'scripts/migration/tests/test_prepare_intra_rbac_backfill.py'
       - 'scripts/migration/tests/test_uc011_direct_cli_negative.py'
+      - 'scripts/migration/package_4bd_reproduction.py'
+      - 'scripts/migration/test_package_4bd_reproduction.py'
+      - 'scripts/migration/reproduce_4bd_release.py'
+      - 'scripts/migration/test_reproduce_4bd_release.py'
+      - 'scripts/migration/compare_4bd_reproduction.py'
+      - 'scripts/migration/tests/test_compare_4bd_reproduction.py'
+      - 'scripts/migration/verify_4bd_reviewed_supplements.*'
       - 'intranet/database/migrations/**'
       - 'sif/database/migrations/**'
       - 'sif/src/Database/**'
@@ -144,6 +151,31 @@ jobs:
           php sif/tests/run-uc011-strict-count-no-db.php
       - name: Historical CLI copied-source refusals before configuration or connection
         run: python3 scripts/migration/tests/test_uc011_direct_cli_negative.py -v
+      - name: C44 reproduction kit, offline launcher and bounded comparison fixtures
+        run: |
+          python3 -m unittest discover -s scripts/migration -p test_package_4bd_reproduction.py
+          python3 -m unittest discover -s scripts/migration -p test_reproduce_4bd_release.py
+          python3 -m unittest discover -s scripts/migration/tests -p test_compare_4bd_reproduction.py
+      - name: C44 Python syntax and pure supplemental PHP syntax
+        run: |
+          python3 - <<'PY'
+          import ast
+          from pathlib import Path
+          for name in (
+              'scripts/migration/package_4bd_reproduction.py',
+              'scripts/migration/test_package_4bd_reproduction.py',
+              'scripts/migration/reproduce_4bd_release.py',
+              'scripts/migration/test_reproduce_4bd_release.py',
+              'scripts/migration/compare_4bd_reproduction.py',
+              'scripts/migration/tests/test_compare_4bd_reproduction.py',
+              'scripts/migration/verify_4bd_reviewed_supplements.py',
+          ):
+              path = Path(name)
+              source = path.read_text(encoding='utf-8')
+              ast.parse(source, filename=name)
+              compile(source, name, 'exec', dont_inherit=True)
+          PY
+          php -l scripts/migration/verify_4bd_reviewed_supplements.php
       - name: Explicit no-execution boundary
         run: echo 'OFFLINE ONLY - no DEV credentials, MySQL, fiscal import or deployment.'
 

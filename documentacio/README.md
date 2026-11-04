@@ -1,5 +1,7 @@
 # Documentació vigent del projecte VERI*FACTU / SIF
 
+[Kit de reproducció C44](07-operacio-i-desplegaments/MIGRACIO-KIT-REPRODUCCIO-C44-2026-11-04.md): inputs privats complets, eines canòniques i distinció entre reproducció offline i traspàs real. [Encàrrec i límits](../00-control/01-governanca/EXEC-MIGRACIO-EMPAQUETAT-REPRODUCCIO-OFFLINE-2026-11-04-44.md).
+
 **Continuació 43 vigent (04/11):** [traspàs ordenat i límits](07-operacio-i-desplegaments/MIGRACIO-TRASPAS-CONTROLAT-C43-2026-11-04.md). Paquet privat verificat, DDL149 i bloqueig concurrent qualificats; assaig real de65 factures acotades i7 R per la via ordinària, amb replay i preservació. [Contracte documental WEB/UC011](05-bases-de-dades/MIGRACIO-CONTRACTE-PONT-DOCUMENTAL-HISTORIC-UC011-2026-11-04.md) preparat; writer històric,302 revisions materials i tall definitiu continuen oberts. Cap aplicació DEV o validació del hosting.
 
 **Antecedent C41 (preparació, 04/11):** [cobertura històrica i assaig complet](05-bases-de-dades/MIGRACIO-COBERTURA-HISTORICA-I-ASSAIG-COMPLET-2026-11-04.md). Mateixa preparació UC011 ampliada als 495 buits d'identitat; exclusió expressa de les 121 SL de 2015, només a GESTIO-DEV. El lot C40 és parcial. Assaig complet EN CURS; dades, revisions materials i validació del hosting continuen separades.

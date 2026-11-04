@@ -1,0 +1,47 @@
+{
+  "format": "PRISMA_C44_PRIVATE_REPRODUCTION_TRANSPORT_PUBLIC_V1",
+  "status": "ACTUAL_FULL_ARCHIVE_REASSEMBLY_VERIFIED_LOCAL_PRIVATE_DRIVE_HANDOFF_METADATA_VERIFIED",
+  "actual_full_transport": {
+    "format": "PRISMA_C44_ACTUAL_FULL_SIZE_TRANSPORT_REASSEMBLY_V1",
+    "status": "PASS_ACTUAL_FIVE_PART_FULL_ARCHIVE_REASSEMBLY_AND_REPLAY",
+    "archive_bytes": 440967613,
+    "archive_sha256": "7286e84821b697bf04b43fac287a1e2334830966e65bf3aac8784f91a55eb2d4",
+    "transport_manifest_sha256": "4af5206a42283a550164440d070c700bed33664c52bc75774bd61780f252c660",
+    "parts": 5,
+    "all_piece_hashes_verified": true,
+    "python_helper_sha256": "8094687032dbecd74efa0f0ea5a076480b06ac6a159ff053d1a0cc13befa8334",
+    "python_actual_create_exit_code": 0,
+    "python_actual_replay_exit_code": 0,
+    "shell_actual_existing_archive_replay_exit_code": 0,
+    "all_stderr_empty": true,
+    "all_commands_run_from_another_working_directory": true,
+    "joined_zip_file_members": 1254,
+    "joined_zip_directory_members": 153,
+    "source_archive_and_inputs_unchanged": true,
+    "remote_download_or_digest_readback_performed": false,
+    "powershell_executed": false,
+    "seconds": 14.145,
+    "max_child_RSS_KiB": 13548,
+    "SQL_executed": false,
+    "application_allowed": false
+  },
+  "synthetic_helper_guard_tests": {
+    "cases": 10,
+    "passed": 10,
+    "manifest_tamper_same_size_part_corruption_no_overwrite_and_Python_optimization_covered": true
+  },
+  "private_drive_delivery": {
+    "source_archive_parts": 5,
+    "helper_and_manifest_files": 6,
+    "all_transport_file_sizes_parent_and_owner_only_permissions_verified": true,
+    "remote_content_digest_readback_available": false,
+    "source_user_dumps_split_by_user": false,
+    "scratch_slices_reconstructible_from_unchanged_archive": true,
+    "location_reference": "PRIVATE_CHAT_AND_PRIVATE_HANDOFF_RECORD_ONLY"
+  },
+  "PowerShell_execution_claimed": false,
+  "real_database_application_authorized": false,
+  "SQL_executed": false,
+  "application_allowed": false,
+  "all_data_migrated": false
+}
