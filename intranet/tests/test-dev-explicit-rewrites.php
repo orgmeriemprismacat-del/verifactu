@@ -9,6 +9,7 @@ $rules = is_file($file) ? file_get_contents($file) : false;
 $login = is_file($controller) ? file_get_contents($controller) : false;
 $required = [
     'RewriteBase /intranet-dev/',
+    'RewriteRule ^(?:app|inc|templates|config|private|database|cli|tests|tools|scripts|integration|legacy-idpag|prototypes|uc130)(?:/|$) - [R=404,END,NC]',
     'RewriteRule ^home/?$ index.php [END,QSA]',
     'RewriteRule ^perfil/mostra-perfil/?$ index.php?vista=perfil [END,QSA]',
     'RewriteRule ^alumnes/mostrar-alumne/?$ alumnes-mostrar-alumne.php [END,QSA]',
