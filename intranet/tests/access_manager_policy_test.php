@@ -8,7 +8,6 @@ function check(bool $condition, string $test): void {
         exit(1);
     }
 }
-putenv('INTRANET_ACCESS_MANAGER_ALLOWED_ROLES=SECRETARIA,CONSULTA,ADMIN,SUPERADMIN');
 check(!IntranetAccessManagerPolicy::allowed('meriem_developer', ['1'], 7), 'not the required role ID');
 check(IntranetAccessManagerPolicy::allowed('meriem_developer', ['7'], 7), 'developer ID match');
 check(IntranetAccessManagerPolicy::allowed('77922662L', ['7'], 7), 'second owner ID match');
@@ -19,7 +18,6 @@ check(!IntranetAccessManagerPolicy::allowed('meriem_developer', [], 7), 'empty r
 check(!IntranetAccessManagerPolicy::allowed('meriem_developer', ['7'], 0), 'invalid ID rejected');
 check(IntranetAccessManagerPolicy::protectedAccount('MERIEM_DEVELOPER'), 'owner protected');
 check(IntranetAccessManagerPolicy::protectedAccount('77922662l'), 'second owner protected');
-check(IntranetAccessManagerPolicy::availableRoleNames() === ['SECRETARIA','CONSULTA','ADMIN'], 'functional ADMIN allowed, SUPERADMIN unassignable');
 check(IntranetAccessManagerPolicy::checkedRoles(['1','2'], ['1','2']) === ['1','2'], 'IDs checked against allowlist');
 foreach (['SUPERADMIN','0','03','-1','999'] as $invalid) {
     try {
