@@ -31,7 +31,8 @@ async function scenario(name, shouldPass) {
     const link = '<link rel="stylesheet" href="' + href + '">';
     const head = name === 'duplicate' ? link + link :
       name === 'preload-only' ? '<link rel="preload" href="' + core + '" as="style">' : link;
-    return new Response('<!doctype html><html><head>' + head + '</head><body><main>OK</main></body></html>', {
+    const legacyHeader = name === 'legacy-header' ? '<script>var headerCSS="legacy";var footerCSS="legacy";</script>' : '';
+    return new Response('<!doctype html><html><head>' + head + '</head><body><main>OK</main>' + legacyHeader + '</body></html>', {
       status: 200, headers: {'Content-Type':'text/html; charset=utf-8'}
     });
   };
@@ -63,6 +64,7 @@ async function scenario(name, shouldPass) {
   if (name === 'preload-only') assert.ok(combined.includes('"coreStylesheetsInHead":0'));
   if (name === 'external-redirect') assert.ok(combined.includes('Cross-origin or non-HTTPS redirect blocked'));
   if (name === 'wrong-host') assert.ok(combined.includes('"coreFromCurrentHost":false'));
+  if (name === 'legacy-header') assert.ok(combined.includes('"hasLateCssInjector":true'));
   reports.push(name + ': PASS');
 }
 await scenario('redirect', true);
@@ -70,4 +72,5 @@ await scenario('duplicate', false);
 await scenario('preload-only', false);
 await scenario('external-redirect', false);
 await scenario('wrong-host', false);
+await scenario('legacy-header', true);
 console.log(reports.join('\n'));
