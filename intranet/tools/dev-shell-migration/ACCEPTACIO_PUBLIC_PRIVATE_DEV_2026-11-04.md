@@ -1,0 +1,97 @@
+# INTRANET-DEV · Acceptació de la separació pública/privada (04/11/2026)
+
+**Estat:** DRAFT / NO-GO. Pla d'acceptació i evidència de codi, no certificat
+d'Apache, Comvive, MySQL, sessió o desplegament. Afecta només INTRANET-DEV.
+Font d'arquitectura: `DEC-INTRA-PUBLIC-2026-11-04-01`; host i prefix aprovats:
+`DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01`.
+
+## Arbre candidat
+
+- `intranet/public/`: quatre entrades shell (index, preparar accés, comprovació d'entorn i
+  avatar), 53 gateways de pàgines i 83 gateways AJAX que passen directament a
+  `app/pages/` i `app/ajax/`; només CSS, JS, assets, imatges públiques i .htaccess.
+- `intranet/app/`: pàgines, controladors, classes, serveis i sessió privada; `templates/`,
+  `config/`, `database/`, `cli/`, `tests/` fora del DocumentRoot.
+- `intranet/*.php`, `intranet/ajax/` i `intranet/inc/`: ponts privats
+  **encara existents** per consumidors interns/QA, mai publicables ni eliminables
+  en bloc fins a proves de dependències completes.
+
+## Ruta de servidor obligatòria
+
+DEV = `https://intranet-pre.prisma.cat/intranet-dev/`; PRE =
+`https://intranet-pre.prisma.cat/intranet-pre/`. No es pot apuntar el
+DocumentRoot HTTP del host compartit al pare `intranet/` ni a cap ubicació
+que contingui `app/`, `templates/`, `private/`, configuració, proves o SQL.
+El mapatge Apache/Alias del prefix DEV a **només** `intranet/public/`
+i l'aïllament equivalent PRE s'han de confirmar amb Comvive.
+No és una garantia que es pugui obtenir canviant només `.htaccess`.
+El codi limita host/URL, cookies DEV `Path=/intranet-dev/`,
+`SCRIPT_FILENAME` sota public i rebutja un DocumentRoot ancestre del
+codi privat; l'efectivitat real del servidor continua sense demostrar.
+
+## Proves estructurals en checkout complet (PHP 8.4 CLI)
+
+```sh
+php intranet/tests/test-direct-public-page-gateways.php
+php intranet/tests/test-direct-public-ajax-gateways.php
+php intranet/tests/test-physical-private-root.php
+php intranet/tests/test-dev-explicit-rewrites.php
+php intranet/tests/test-private-page-relocation.php
+php intranet/tests/test-dev-url-boundary.php
+php intranet/cli/preflight-shared-intranet-host.php
+php intranet/cli/audit-private-compat-bridges.php
+php intranet/tools/audit-browser-assets.php
+python3 intranet/tests/intra_dev_login_http_smoke.py --self-test
+```
+
+**Criteris:** inventari i passarel·les sense destins absents/symlinks,
+transformacions reversibles de pàgines, sintaxi PHP 8.4 a tot el checkout,
+cap PHP privat sota `public/`, cap URL DEV que escapi al prefix.
+Les auditoríes de recursos i ponts poden retornar **exit 2 / NO-GO**
+mentre hi hagi absències; aquest resultat no s'ha d'ocultar ni considerar PASS.
+No s'han executat aquí els tests sobre un checkout complet.
+
+## Blocadors comprovats per inventari del Git candidat
+
+Sis JS referenciats en pàgines però absents de `public/js/`:
+`general.js`, `general_v5.js`,
+`alumnes-mostrar-alumne.js`,
+`alumnes-mostrar-alumne-economica-sif.js`,
+`alumnes-canvi-curs-sif.js` i
+`alumnes-mostrar-alumne-uc111.js`.
+Els tres últims estan condicionats per flags, però no equivalen a un
+paquet funcional validat. Les còpies històriques de
+`codi-drive/intranet-actual` no es promocionen sense comparar els bytes
+vigents al servidor: algunes criden URLs de producció o endpoints absents.
+
+La llista completa dels consumidors de ponts privats i de rutes dinàmiques
+s'ha de produir executant `cli/audit-private-compat-bridges.php`. Aquest
+auditor té sortida **NO-GO** fins que `intranet/*.php`,
+`intranet/ajax/` i `intranet/inc/` deixin de ser necessaris; no
+esborra automàticament fitxers ni substitueix un audit HTTP.
+
+## Acceptació d'entorn abans del cutover
+
+1. Confirmar per escrit el mapatge de prefix i les regles Apache efectives,
+   incloent `AllowOverride`/RewriteBase i protecció sense descàrrega
+   d'`app/`, `inc/`, `config/`, `private/`, `templates/`,
+   `tests/`, SQL, backups i secrets; comprovar PRE separat.
+2. Conciliar els JS/actius del servidor amb SHA i dependències; completar
+   només els assets verificats, sense reintroduir GET mutadors.
+3. Reconciliar manualment el manifest privat `PRISMA_INTRA_DEV_ACCESS_V2`
+   (48 pins) amb els fitxers exactes de l'host. No generar-lo ni
+   regenerar-lo a cegues; mantenir `DEV_ACCESS_PACKAGE_HASH_MISMATCH`
+   fail-closed i cap secret dins Git.
+4. Amb compte DEV autoritzat, demostrar GET login 200/CSRF/cookie amb
+   `Path=/intranet-dev/`, POST login 303/rotació SID, GET home 200,
+   POST logout 303/CSRF i retorn al formulari. Revisar cookies
+   separades de PRE sense imprimir contrasenyes.
+5. Provar negativament ACL de consulta/escriptura, CSRF, mètodes, AJAX
+   503 de UCs OFF, rutes retirades i URL directa a fitxers privats.
+   Registrar resultats HTTP reals sense dades personals o fiscals.
+6. Preparar backup/rollback i només llavors plantejar integració a
+   `main` i desplegament supervisat. Cap flag SIF, SQL, SMTP ni
+   pagament no s'activa per aquesta migració física.
+
+**L'estat es manté NO-GO fins que totes les evidències obligatòries
+siguin reals i revisades.**
