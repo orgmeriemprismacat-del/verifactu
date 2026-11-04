@@ -49,8 +49,8 @@ header('Content-Type: text/html; charset=utf-8');
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Consulta del registre fiscal | Intranet</title>
-    <link rel="stylesheet" href="/css/sif-registre-fiscal.css">
-    <script src="/js/sif-fiscal-workspace.js" defer></script>
+    <link rel="stylesheet" href="/intranet-dev/css/sif-registre-fiscal.css">
+    <script src="/intranet-dev/js/sif-fiscal-workspace.js" defer></script>
 </head>
 <body>
 <main id="uc035-app" class="fiscal-audit" data-csrf="<?= htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8') ?>">

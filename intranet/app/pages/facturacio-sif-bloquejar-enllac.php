@@ -89,8 +89,8 @@ if (!$authorized) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bloquejar enllaç de pagament · Intranet PrisMa</title>
-<link rel="stylesheet" href="/css/sif-payment-link-admin.css">
-<script defer src="/js/sif-payment-link-admin.js"></script>
+<link rel="stylesheet" href="/intranet-dev/css/sif-payment-link-admin.css">
+<script defer src="/intranet-dev/js/sif-payment-link-admin.js"></script>
 </head>
 <body>
 <main id="payment-link-admin"

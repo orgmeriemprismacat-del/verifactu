@@ -33,8 +33,8 @@ header('Content-Type: text/html; charset=utf-8');
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Documents de factures històriques · PrisMa</title>
-    <link rel="stylesheet" href="/css/uc001-historical-documents.css">
-    <script src="/js/uc001-historical-documents.js" defer></script>
+    <link rel="stylesheet" href="/intranet-dev/css/uc001-historical-documents.css">
+    <script src="/intranet-dev/js/uc001-historical-documents.js" defer></script>
 </head>
 <body><main>
     <a href="/alumnes/factura/">← Consulta de factures</a>
