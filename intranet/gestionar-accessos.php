@@ -81,11 +81,49 @@ try {
 } catch (Throwable) {
     accessManagerError(401);
 }
-if (!IntranetAccessManagerPolicy::allowed($actor, $roles)) {
+if (!IntranetAccessManagerPolicy::isOwner($actor)) {
     accessManagerError(403);
 }
-$allowed = IntranetAccessManagerPolicy::availableRoleNames();
-if (!$allowed) {
+
+// SUPERADMIN is stored as a numeric role ID in usuaris.ROLS.
+try {
+    $db = accessManagerDb();
+    $stmt = $db->prepare('SELECT ID FROM rols WHERE UPPER(ROL) = ?');
+    $requiredName = IntranetAccessManagerPolicy::ROLE;
+    $stmt->bind_param('s', $requiredName);
+    $stmt->execute();
+    $stmt->store_result();
+    if ($stmt->num_rows !== 1) {
+        throw new RuntimeException('Role mapping unavailable');
+    }
+    $stmt->bind_result($superadminRoleId);
+    $stmt->fetch();
+    $stmt->close();
+    $superadminRoleId = (int)$superadminRoleId;
+    if (!IntranetAccessManagerPolicy::allowed($actor, $roles, $superadminRoleId)) {
+        accessManagerError(403);
+    }
+    $allowedNames = IntranetAccessManagerPolicy::availableRoleNames();
+    if ($allowedNames === []) {
+        throw new RuntimeException('Role allowlist not configured');
+    }
+    $allowedLabels = [];
+    $roleQuery = $db->query('SELECT ID, ROL FROM rols ORDER BY ID');
+    while ($row = $roleQuery->fetch_assoc()) {
+        $roleId = (string)$row['ID'];
+        $roleName = strtoupper(trim((string)$row['ROL']));
+        if ((int)$row['ID'] > 0
+            && (int)$row['ID'] !== $superadminRoleId
+            && in_array($roleName, $allowedNames, true)) {
+            $allowedLabels[$roleId] = (string)$row['ROL'];
+        }
+    }
+    if ($allowedLabels === []) {
+        throw new RuntimeException('No assignable roles found');
+    }
+    $allowed = array_keys($allowedLabels);
+} catch (Throwable $exception) {
+    error_log('Intranet access manager role lookup failed: ' . get_class($exception));
     accessManagerError(503);
 }
 if (!isset($_SESSION['csrf_access_manager'])
@@ -98,7 +136,6 @@ $message = '';
 $oneTimePassword = '';
 $users = [];
 try {
-    $db = accessManagerDb();
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $token = $_POST['csrf'] ?? null;
         if (!is_string($token) || !hash_equals($csrf, $token)) {
@@ -116,13 +153,18 @@ try {
             $stmt = $db->prepare('SELECT USUARI, ROLS FROM usuaris WHERE USUARI = ? FOR UPDATE');
             $stmt->bind_param('s', $target);
             $stmt->execute();
+            $stmt->store_result();
+            if ($stmt->num_rows !== 1) {
+                throw new RuntimeException('Usuari no únic o inexistent');
+            }
             $stmt->bind_result($dbTarget, $existing);
             if (!$stmt->fetch()) {
                 throw new RuntimeException('Usuari no trobat');
             }
             $stmt->close();
-            if (IntranetAccessManagerPolicy::protectedAccount((string)$dbTarget)) {
-                throw new RuntimeException('Compte protegit');
+            if (IntranetAccessManagerPolicy::protectedAccount((string)$dbTarget)
+                || in_array((string)$superadminRoleId, explode('|', (string)$existing), true)) {
+                throw new RuntimeException('Compte protegit o rol reservat');
             }
             if ($action === 'roles') {
                 $selected = $_POST['roles'] ?? [];
@@ -194,7 +236,7 @@ button{background:#174d83;color:white;border:0;cursor:pointer;margin:.4rem}
 code{word-break:break-all}small{color:#516277}
 </style></head><body><main>
 <h1>Superadministració informàtica</h1>
-<p>Rol tècnic exclusiu <strong>SUPERADMIN_INFORMATIC</strong>, diferent de l'administrador funcional (ADMIN). Permet gestionar usuaris i accessos, però no concedeix automàticament autoritzacions fiscals.</p>
+<p>Rol tècnic exclusiu <strong>SUPERADMIN</strong>, diferent de l'administrador funcional (ADMIN). Permet gestionar usuaris i accessos, però no concedeix automàticament autoritzacions fiscals.</p>
 <?php if ($message !== ''): ?><p class="notice" role="status"><?= accessManagerEsc($message) ?></p><?php endif; ?>
 <?php if ($oneTimePassword !== ''): ?>
 <p class="notice"><strong>Contrasenya nova (visible una única vegada):</strong> <code><?= accessManagerEsc($oneTimePassword) ?></code></p>
@@ -211,8 +253,8 @@ code{word-break:break-all}small{color:#516277}
 </fieldset>
 <fieldset><legend>Permisos assignables</legend>
 <p><small>Només rols inclosos expressament a INTRANET_ACCESS_MANAGER_ALLOWED_ROLES. Les altres autoritzacions existents es conserven.</small></p>
-<?php foreach ($allowed as $role): ?>
-<label><input type="checkbox" name="roles[]" value="<?= accessManagerEsc($role) ?>"> <?= accessManagerEsc($role) ?></label>
+<?php foreach ($allowedLabels as $roleId => $roleName): ?>
+<label><input type="checkbox" name="roles[]" value="<?= accessManagerEsc((string)$roleId) ?>"> <?= accessManagerEsc($roleName) ?></label>
 <?php endforeach; ?>
 <p><small>Selecciona els permisos del compte i prem «Desar permisos». Els permisos no seleccionats d'aquesta llista se'n retiraran.</small></p>
 <button name="action" value="roles" type="submit">Desar permisos</button>
