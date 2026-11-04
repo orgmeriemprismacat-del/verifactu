@@ -34,6 +34,7 @@ codi privat; l'efectivitat real del servidor continua sense demostrar.
 ```sh
 php intranet/tests/test-direct-public-page-gateways.php
 php intranet/tests/test-direct-public-ajax-gateways.php
+php intranet/tests/test-private-canonical-includes.php
 php intranet/tests/test-physical-private-root.php
 php intranet/tests/test-dev-explicit-rewrites.php
 php intranet/tests/test-private-page-relocation.php
@@ -95,3 +96,11 @@ esborra automàticament fitxers ni substitueix un audit HTTP.
 
 **L'estat es manté NO-GO fins que totes les evidències obligatòries
 siguin reals i revisades.**
+
+## Prova addicional i comparació del ZIP (passada posterior)
+
+- S'ha incorporat `tests/test-private-canonical-includes.php`, validat sintàcticament amb PHP CLI com a fitxer aïllat. Està **pendent d'execució en un checkout complet** i no constitueix prova d'inici de sessió, Apache, permisos o CSRF.
+- La comparació de **13 fitxers representatius** del `public.zip` amb els Git blobs de la branca confirma que els 13 tenen destí canònic; 3 recursos estàtics tenen contingut idèntic, els 10 restants presenten diferències. No s'ha de substituir el shell actual pels bytes antics perquè les modificacions de host, prefix i proteccions s'han de revisar i provar funcionalment.
+- Les dependències literals de classes dels controladors/pàgines canònics s'han adaptat a `app/`; mantindre els ponts `intranet/*.php`, `ajax/` i `inc/` fins a evidència real d'absència de consumidors.
+
+**Aquest document continua sent un NO-GO.**
