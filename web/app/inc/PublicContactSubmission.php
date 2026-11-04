@@ -201,11 +201,12 @@ final class PublicContactSubmission
                 'html' => $confirmation,
                 'post' => $confirmationPost,
             ],
-            // Avoid spoofing the visitor's external domain. Keep their
-            // address as the logical Reply-To outside DEV.
+            // Both messages authenticate and send as the confirmed no-reply
+            // account. Secretaria receives this notice; the visitor stays
+            // Reply-To so staff can answer without spoofing a visitor From.
             'internal' => [
                 'fromName' => 'Secretaria PrisMa',
-                'fromEmail' => 'secretaria@prisma.cat',
+                'fromEmail' => 'no-reply@formacio.prisma.cat',
                 'replyName' => $name,
                 'replyEmail' => $data['email'],
                 'toName' => 'PrisMa Secretaria',
