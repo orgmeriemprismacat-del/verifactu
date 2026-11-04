@@ -14,9 +14,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     return;
 }
 try {
-    require_once dirname(__DIR__) . '/UC090SecretaryRequestAccess.php';
+    require_once dirname(__DIR__, 2) . '/UC090SecretaryRequestAccess.php';
     UC090SecretaryRequestAccess::assertEnabled();
-    require dirname(__DIR__) . '/inc/comprovarSessio.php';
+    require dirname(__DIR__, 2) . '/inc/comprovarSessio.php';
     [$actor, $roles] = UC090SecretaryRequestAccess::actor((bool)($configOk ?? false));
     UC090SecretaryRequestAccess::assertCsrf($_POST['csrf'] ?? null);
     $action = $_POST['action'] ?? null;
@@ -41,7 +41,7 @@ try {
         $payload['uuid_payment']=strtolower($payment);
         $payload['requested_discount_type']=(int)$type;
     }
-    require_once dirname(__DIR__) . '/SifInternalLateDiscountRequestClient.php';
+    require_once dirname(__DIR__, 2) . '/SifInternalLateDiscountRequestClient.php';
     $result=(new SifInternalLateDiscountRequestClient(
         (string)(getenv('SIF_INTERNAL_API_KEY_ID') ?: ''),
         (string)(getenv('SIF_INTERNAL_API_SECRET') ?: '')
