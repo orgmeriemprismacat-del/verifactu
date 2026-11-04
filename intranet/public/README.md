@@ -5,7 +5,7 @@
 ## Distribució
 - `public/*.php`: 53 passarel·les de pàgina amb destí directe `app/pages/`, comprovació de fitxer i denegació de symlink; a més, el shell recuperat del servidor (`index.php`, `preparar-acces-dev.php`, `comprovar-entorn-dev.php`, `foto-perfil.php`).
 - `public/ajax/**`: 83 passarel·les amb destins fixos a `intranet/app/ajax/**` privat, amb directori de treball compatible i sense dispatch dinàmic de rutes.
-- `public/css`, `public/js`: localització canònica dels CSS/JS del navegador, inclòs el shell. S'han eliminat 23 CSS i 62 JS duplicats de `intranet/css/` i `intranet/js/` després de comparar-ne els SHA. Les URL HTTP continuen essent `/css/...` i `/js/...`; les comprovacions de fitxers han d'apuntar a `intranet/public/`.
+- `public/css`, `public/js`: localització canònica dels CSS/JS del navegador, inclòs el shell. S'han eliminat 23 CSS i 62 JS duplicats de `intranet/css/` i `intranet/js/` després de comparar-ne els SHA. Les URL HTTP DEV són `/intranet-dev/css/...` i `/intranet-dev/js/...`; les comprovacions de fitxers han d'apuntar a `intranet/public/`.
 - `public/assets`: recursos revisats del ZIP d'INTRANET-DEV, Bootstrap, fonts i llicències; les imatges de perfils són expressament excloses.
 - `app/`: classes privades del shell i autorització; `app/inc/comprovarSessio.php` és el bootstrap canònic. Els fitxers homònims de l'arrel i els de `intranet/ajax/` continuen com a ponts PHP **privats i temporals**, pendents de reconciliar, i `inc/comprovarSessio.php` és un pont `require` repetible per compatibilitat d'altres UCs.
 
@@ -28,20 +28,35 @@
 - `php intranet/tests/test-browser-asset-audit.php`: 6 casos de prova amb fixtures aïllades (sense BD, sessió ni HTTP). PASS local PHP 8.4. Encara falta executar l'auditoria sobre el checkout íntegre i validar les peticions HTTP al servidor.
 - Cobertura limitada: URLs construïdes dinàmicament al PHP/JS, versions efectives a Comvive, permisos, CSP i comportament visual no es poden certificar amb aquesta comprovació.
 
-## Blocatge explícit de la topologia DEV (30/10 vs 04/11)
-La decisió `DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01` fixa DEV a
-`https://intranet-pre.prisma.cat/intranet-dev/` i PRE a
-`https://intranet-pre.prisma.cat/intranet-pre/`. La preparació del shell
-a `app/IntranetDevAccess.php` i `app/IntranetDevEnvironmentCheck.php`
-encara exigeix el host fictici `intranet-dev.prisma.cat` i genera URLs
-d'arrel (/assets, /js, /css, /); el model d'igualtat estricta amb
-`DOCUMENT_ROOT=.../intranet/public` també exigeix contrastar Apache/Alias
-per a una aplicació muntada sota un prefix compartit.
+## Topologia DEV reconciliada al codi (04/11, no desplegada)
+La decisió aprovada `DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01` fixa
+DEV a `https://intranet-pre.prisma.cat/intranet-dev/` i PRE sota
+`/intranet-pre/`. La branca #1554 ja aplica el host real, el prefix
+del formulari/login/home, cookies amb `Path=/intranet-dev/`, comprovació
+del `SCRIPT_FILENAME` sota el `public/` canònic i protecció contra
+`DocumentRoot` que contingui codi privat. Les referències literals
+de JS/CSS, AJAX i enllaços interns de les pàgines ja són sota
+`/intranet-dev/` per a l'instal·lació DEV.
 
-Aquests contractes **no estan conciliats**: no s'autoritza substituir el host,
-permetre un DocumentRoot pare sense auditar l'exposició de codi privat, regenerar
-pins del manifest V2, activar sessions compartides, ni desplegar a cegues.
-El preflight només documenta aquests errors; no canvia autenticació ni entorns.
+Aquest és un **canvi de codi, no una prova del mapatge Apache**:
+cal validar `Alias`/DocumentRoot, `AllowOverride`, HTTPS, sessions,
+autenticació, pinning V2 i que `/app/`, `/templates/`, `/private/`,
+`/config/` i SQL no es puguin descarregar. No fer el desplegament fins
+que aquestes comprovacions siguin positives.
+
+## Recursos i ponts pendents
+La revisió de les 53 fonts de pàgina identifica JavaScript citat però
+absent al repositori: `general.js`, `general_v5.js`,
+`alumnes-mostrar-alumne.js`,
+`alumnes-mostrar-alumne-economica-sif.js`,
+`alumnes-canvi-curs-sif.js` i
+`alumnes-mostrar-alumne-uc111.js`.
+La còpia a `codi-drive/intranet-actual/js` **no és font desplegada
+verificada**: algunes versions antigues encara criden la producció o
+endpoints absents. No promocionar-les per omplir forats sense reconciliar
+el codi del servidor; mantenir les funcionalitats afectades desactivades.
+Els ponts PHP privats a l'arrel, `ajax/` i `inc/` es retiraran només
+quan les dependències de PHP, CLI i tests les deixin d'utilitzar.
 
 ## Comprovacions offline
 `php intranet/tests/test-public-gateway-boundary.php`
@@ -50,7 +65,7 @@ El preflight només documenta aquests errors; no canvia autenticació ni entorns
 
 `php intranet/tests/test-direct-public-ajax-gateways.php`
 
-`php intranet/cli/preflight-shared-intranet-host.php` (retorn NO-GO fins a reconciliar host i prefix)
+`php intranet/cli/preflight-shared-intranet-host.php` (font alineada; la verificació HTTP continua pendent)
 
 `python3 intranet/tools/dev-shell-migration/prepare_intranet_dev_shell.py public.zip intranet/tools/dev-shell-migration/staged`
 
