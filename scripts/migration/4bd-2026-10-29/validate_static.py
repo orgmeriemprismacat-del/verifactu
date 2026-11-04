@@ -24,6 +24,8 @@ python_files=[
  ROOT/"test_private_delta_generators.py",
  ROOT/"nonfiscal_batch_runner.py",
  ROOT/"test_nonfiscal_batch_runner.py",
+ ROOT/"verify_nonfiscal_batch_bundle.py",
+ ROOT/"test_verify_nonfiscal_batch_bundle.py",
  ROOT/"reconcile_nonfiscal_source_lineage.py",
  ROOT/"test_reconcile_nonfiscal_source_lineage.py",
  ROOT/"verify_uc011_handoff_schema.py",
@@ -64,6 +66,10 @@ python_files=[
  ROOT/"test_sif_effect_matrix_c35.py",
  ROOT/"test_sif_effect_matrix_c36.py",ROOT/"test_nonfiscal_global_identity.py",
  ROOT/"test_mysql_server_identity.py",
+ ROOT/"source_authoritative_updates.py",ROOT/"prepare_private_authoritative_updates.py",
+ ROOT/"test_source_authoritative_updates.py",ROOT/"test_private_authoritative_updates.py",
+ ROOT/"test_authoritative_update_pipeline.py",ROOT/"test_nonfiscal_source_updates_mysql.py",
+ ROOT/"test_sif_effect_matrix_c37.py",
 ]
 for path in python_files:
     need(path.exists(),"missing_python:"+str(path.relative_to(ROOT)))

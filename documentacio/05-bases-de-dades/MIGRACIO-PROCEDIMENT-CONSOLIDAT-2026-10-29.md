@@ -1,9 +1,25 @@
 # Migració de quatre BDs: procediment vigent i límits d'aplicació
 
-**Entrada vigent C36 — 03/11/2026.** Aquesta és la guia única de preparació i
+**Entrada vigent C37 — 03/11/2026.** Aquesta és la guia única de preparació i
 d'aplicació controlada posterior de #1410 i la seva continuació #1441.
-Sota [EXEC36](../../00-control/01-governanca/EXEC-MIGRACIO-PERFIL-GLOBAL-I-EXCLUSIO-REVISADA-2026-11-03-36.md), els antecedents i les proves anteriors es conserven al final; els seus límits
+Sota [EXEC37](../../00-control/01-governanca/EXEC-MIGRACIO-PREVALENCA-ARXIUS-I-ACTUALITZACIO-NOFISCAL-2026-11-03-37.md), els antecedents i les proves anteriors es conserven al final; els seus límits
 històrics no substitueixen l'ordre actual d'aquesta secció.
+
+La responsable ha fixat que els arxius originals aportats prevalen per als
+camps no fiscals divergents. El mateix runner incorpora un pla privat
+d'actualitzacions abans/després, separat dels INSERT de files absents.
+[Procediment C37 complet, abast, represa i límits](MIGRACIO-ACTUALITZACIO-NOFISCAL-DES-DELS-ARXIUS-2026-11-03.md).
+La prohibició antiga de sobreescriure aquests camps queda superada només
+dins aquest abast; factures històriques, configuració i permisos es preserven.
+
+**Qualificació C37 executada:**484 proves pures,147 comprovacions de fonts
+SIF i10 casos nous amb MySQL8.0.40 real, sense omissions en aquestes passades.
+Preparació integral exit0/605,426s:789 artefactes, pla de976 files/2.790
+camps/18 taules i60 lots INSERT de3.075 candidats conservats. Reconstrucció
+independent amb originals i transport ZIP verificats; postflight dels dumps
+antics exit2 REVIEW/184,004s. [Resultats, matriu i límits](../05-proves-i-evidencies/MIGRACIO-ACTUALITZACIO-NOFISCAL-ARXIUS-PROVES-2026-11-03.md).
+No s'han actualitzat dades a DEV ni s'ha validat el hosting. Les afirmacions
+C36 i anteriors que segueixen conserven el seu tall històric.
 
 L'encàrrec vigent és preparar tot el necessari; la responsable ha deixat
 l'aplicació i l'accés real per més endavant. La preparació offline no requereix
@@ -99,7 +115,7 @@ notificacions o registre fiscal per fer desaparèixer un recompte zero.
 | Estructura GESTIO | `prepare_gestio_estat_engine.py`; staging canònic opcional | `estat` conserva files/metadades; diagnòstic amb13 taules actives requerides, intranet retirada permesa i staging opcional. L'origen staging aportat és buit. |
 | Estructura SIF i ledger | `MigrationRunner`, inspectors i `apply-structure-migration-prefix.php` | 148 SQL/58 registrats/90 pendents. Mateix ledger i fonts; prefix superior a14 continua LAB-ONLY. |
 | Claims tècnics històrics SIF | Migració `2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql` i guard de recuperació del prefix8 | Estructura i reconciliació tècnica són de #1410. Només identitats existents acreditades; cap factura, UUID fiscal o hash nou. |
-| Còpia no fiscal i represa | `generate_private_commercial_delta.py`, `generate_private_intra_delta.py`, `nonfiscal_batch_runner.py` | PK originals, camps i IDPAG conservats; només absents. Perfils per esquema permeten servidors separats amb el mateix manifest i journal; conflictes no sobreescrits. |
+| Còpia no fiscal i represa | `generate_private_commercial_delta.py`, `generate_private_intra_delta.py`, `nonfiscal_batch_runner.py` | INSERT només absents; C37 afegeix UPDATE separat sobre abans/després revisat de18 taules. PK, IDPAG i camps no aprovats conservats; perfils per esquema, mateixos guards i represa. Un tercer estat queda en revisió. |
 | Còpia INTRA inert | Mateix generador INTRA | Usuaris/configuració sense secrets importats; no pressuposa login usable ni configuració DEV resolta. |
 | Divisió RBAC | `export_intra_rbac_snapshot.py` → `prepare_intra_rbac_backfill.py` | Una sola derivació de rols, pàgines i funcions; snapshot postcòpia i significat dels permisos aprovats abans d'emetre SQL. |
 | Prerequisit i highwater IDPAG | `prepare_idpag_sequence_schema.py` → `finalize_web_data_migration.py` → `reconcile_idpag_highwater.py` | Estructura buida abans de copiar; comptador monòton després de verify complet. Cap ID reservat o allocator habilitat. |
@@ -148,8 +164,10 @@ i els95 mapes camp a camp continuen a `table_migration_plan.json` i
 | 4 | Revisar plans de l'estructura WEB/INTRA, `estat` GESTIO i IDPAG. | Aprovar cada pla físic actual; objectes divergents no es reparen per sobrescriptura. |
 | 5 | Aplicar només l'estructura qualificada. Crear IDPAG buit si falta; crear `subscriptors` buit segons el contracte nou. | DDL revisat i escriptors aturats quan el runner ho exigeix; cap dades/consentiment importats en aquesta fase. |
 | 6 | Revisar el pla SIF canònic amb el ledger i els inspectors. | Per sobre14 només laboratori: aturar DEV fins autorització d'entorn específica que encara no està concedida. No canviar el nom del destí per esquivar-la. |
-| 7 | Resoldre les revisions de dades amb els propietaris o mantenir les taules afectades bloquejades. | Mateixa PK i contingut divergent continua REVIEW; ni la presència d'un dossier ni una acceptació genèrica autoritzen sobreescriure. |
-| 8 | Fer dry-run del paquet no fiscal seleccionat complet, amb els comptes i metadades revisats. | Motors/PK/columnes/triggers visibles, quiescència i zero conflictes no resolts dins l'àmbit seleccionat. |
+| 7 | Aplicar l'autoritat C37 als camps no fiscals de les18 taules i mantenir la resta de revisions amb els propietaris. | Abans/després fixats als arxius; un tercer estat viu continua REVIEW. Factures, configuració i permisos no queden aprovats per C37. |
+| 8a | Fer dry-run, aplicar quan estigui autoritzat i verificar el pla UPDATE C37 amb el mateix runner. | Mateixos guards/UUID; zero absents, divergències de tercer estat o actualitzacions pendents dins l'àmbit al verify final. |
+| 8b | Reconstruir les proves SELECT-only de coincidència:18 taules per als lots globals i15 WEB per al finalitzador. | Dos artefactes/SHA externs separats; el destí efectiu ja ha de coincidir amb els originals. |
+| 8c | Fer dry-run del paquet INSERT no fiscal seleccionat complet, amb els comptes i metadades revisats. | Motors/PK/columnes/triggers visibles, quiescència i zero conflictes no resolts dins l'àmbit seleccionat. |
 | 9 | Aplicar i reprendre els lots autoritzats amb el mateix journal. | Conservar payloads, manifest i IDs originals; verificació abans/després de cada lot. |
 | 10 | Fer verify complet de WEB/GESTIO/INTRA. | Sense límit de lots o selecció parcial presentada com a verificació global. |
 | 11 | Exportar el destí postcòpia i executar postflight unificat amb quatre exports i manifest extern. | Còpies, referències, administració i RBAC són àmbits diferents; cap zero parcial es converteix en GO. |
@@ -464,6 +482,12 @@ obliga a generar un pla nou i revisar-lo abans de continuar.
 
 ### Revisió de divergències i còpia no fiscal completa
 
+**C37:** abans dels INSERT següents, preparar, aplicar quan estigui autoritzat
+i verificar el [pla d'actualitzacions no fiscals](MIGRACIO-ACTUALITZACIO-NOFISCAL-DES-DELS-ARXIUS-2026-11-03.md).
+El paquet integral ja el genera. El verificador de conflictes següent continua
+sent SELECT-only: acredita que les files actualitzades ja coincideixen amb els
+originals. Les factures i la configuració queden fora d'aquest pas.
+
 El preparador ja genera el dossier privat inicial. Si cal reconstruir-lo
 separadament, conservar el mateix bundle i les fonts aprovades:
 
@@ -540,7 +564,10 @@ python3 scripts/migration/4bd-2026-10-29/finalize_web_data_migration.py \
 ```
 
 Si el verify WEB necessita prova de conflictes, aportar també a plan i apply
-els mateixos `--conflict-review` i `--expected-conflict-review-sha256`.
+`--conflict-review` i `--expected-conflict-review-sha256` de la **prova només
+WEB**: les15 taules WEB en conflicte, incloses les que no tenen INSERT
+pendents. La prova de18 taules WEB+GESTIO usada per al runner global no és
+vàlida per al finalitzador WEB; conservar dos artefactes i SHA separats.
 Revisar la identitat, l'abast verificat i les revisions globals que el pla
 conserva. Aplicar només aquell pla revisat i fresc:
 
@@ -715,7 +742,7 @@ pendent d'aplicació i conciliació completa**, encara que el codi estigui prepa
 
 | Tipus de pendent | Fet acreditat als snapshots aportats | Acció i propietari |
 | --- | --- | --- |
-| Dades copiables | 976 files divergents; 3.075 absències candidates | Revisió material de cada font/destí. No sobrescriure les divergències. |
+| Dades copiables | 976 files divergents; 3.075 absències candidates als snapshots | Autoritat d'origen fixada per C37. Pla UPDATE guardat i INSERT separats preparats; aplicar i verificar posteriorment. Tercer estat viu en revisió, sense sobreescriure'l. |
 | Còpia administrativa | 65 absències i31 divergències de factures | Propietari de dades/UC011; no importació automàtica administrativa. |
 | Identitat i material històric | 81 identitats no qualificades i evidència propietària pendent | Revisió d'identitats, línies, imports, documents i relacions amb UC011. |
 | Configuració | Valors de configuració pendents i projeccions inerts | Valors DEV/secrets fora de Git; no restaurar secrets de producció. |
@@ -1600,5 +1627,41 @@ concrets de codi/DDL: quatre accions no admeses pel constructor i ACTION_CODE30
 insuficient per a l’acció de35caràcters. Cinc proves PHP reprodueixen el primer;
 no s’ha ampliat l’allowlist ni afegit una migració fora del ledger per amagar
 el segon. No són simples pendents de hosting. L’aplicació integral continua NO-GO.
+
+</details>
+
+
+<details>
+<summary>Aportació concurrent de #1410, 2dfad43b: estat de les proves al seu origen</summary>
+
+### 03/11/2026 — prova de completesa del paquet privat abans del dry-run
+
+Comprovació addicional implementada al mateix preparador/repositori, sense
+crear un runner alternatiu: [`verify_nonfiscal_batch_bundle.py`](../../scripts/migration/4bd-2026-10-29/verify_nonfiscal_batch_bundle.py).
+Després de `prepare_four_db_migration.py --mode prepare` i abans de
+`nonfiscal_batch_runner.py --mode dry-run`, verificar **el paquet sencer**
+de dades no fiscals, no només un chunk seleccionat:
+
+```sh
+python3 scripts/migration/4bd-2026-10-29/verify_nonfiscal_batch_bundle.py \
+  --bundle /privat/preparacio-nova/batches
+```
+
+Opcionalment passar `--expected-manifest-sha256` extret del report
+privat de la mateixa preparació per fixar la identitat exacta. L'eina
+refusa lots omesos/renumerats, SHA manipulats, PK repetides, rangs de
+recompte inconsistents, destinacions SIF/UC011, canvis de categoria
+REVIEW i inconsistència dels conflictes existents. Només retorna
+recomptes i codis tècnics; **sempre** `application_allowed=false`.
+Codi 0 = integritat offline, **no** GO a MySQL.
+
+[Contracte i proves](MIGRACIO-VERIFICACIO-COMPLETESA-LOTS-NOFISCALS-2026-11-03.md).
+S'han executat 11 casos sintètics locals PASS amb helpers simulats
+del runner; execució de la suite sobre tot el repo i CI pendent de
+confirmació independent. L'aplicació a MySQL 8 descartable i
+els bloquejos d'UC011/propietaris continuen pendents.
+
+
+
 
 </details>

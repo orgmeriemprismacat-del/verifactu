@@ -47,6 +47,9 @@ jobs:
           python3 scripts/migration/4bd-2026-10-29/test_target_coverage_artifacts.py -v
           python3 scripts/migration/4bd-2026-10-29/test_nonfiscal_schema_routing.py -v
           python3 scripts/migration/4bd-2026-10-29/test_nonfiscal_global_identity.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_source_authoritative_updates.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_private_authoritative_updates.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_authoritative_update_pipeline.py -v
           python3 scripts/migration/4bd-2026-10-29/test_existing_bridges.py -v
           python3 scripts/migration/4bd-2026-10-29/test_additive_web_schema.py Pure -v
           python3 scripts/migration/4bd-2026-10-29/test_temporal_migration.py TemporalComparison -v
@@ -63,6 +66,8 @@ jobs:
         run: python3 scripts/migration/4bd-2026-10-29/test_nonfiscal_batch_runner.py -v
       - name: Synthetic academic lineage checks
         run: python3 scripts/migration/4bd-2026-10-29/test_reconcile_nonfiscal_source_lineage.py -v
+      - name: Verify private nonfiscal batch package integrity using synthetic inputs
+        run: python3 scripts/migration/4bd-2026-10-29/test_verify_nonfiscal_batch_bundle.py -v
       - name: Handoff source schema proof synthetic tests
         run: python3 scripts/migration/4bd-2026-10-29/test_verify_uc011_handoff_schema.py -v
       - name: Explicit no-execution boundary

@@ -32,6 +32,7 @@ import prepare_uc011_material_handoff as invoice_material
 import export_intra_rbac_snapshot as current_rbac
 import prepare_idpag_sequence_schema as idpag_schema
 import prepare_private_divergence_dossier as divergence_dossier
+import prepare_private_authoritative_updates as authoritative_updates
 import reconcile_current_references as reference_diagnostics
 import reconcile_current_copy_targets as copy_diagnostics
 import collect_declared_fk_orphans as declared_fk
@@ -82,8 +83,22 @@ def web_data_execution_sequence():
                  'all_idpag_writers_quiesced'],'no_rows_written':True},
             {'id':'other_web_structure','runner':'additive_schema_runner.py --domain web',
              'after':['live_schema_preflight'],'requires':['fresh_reviewed_private_schema_plan']},
+            {'id':'web_source_updates_dry_run','runner':'nonfiscal_batch_runner.py --mode dry-run --update-plan',
+             'after':['idpag_structure','other_web_structure'],
+             'optional_when_no_approved_conflicts':True},
+            {'id':'web_source_updates_apply','runner':'nonfiscal_batch_runner.py --mode apply --update-plan',
+             'after':['web_source_updates_dry_run'],
+             'requires':['reviewed_source_authority_plan_and_external_sha256',
+                         'exact_expected_before_or_already_after',
+                         'approved_nonfiscal_source_columns_only'],
+             'source_authority_decision':'C37','preserve_original_idpag':True,
+             'optional_when_no_approved_conflicts':True},
+            {'id':'web_source_updates_verify','runner':'nonfiscal_batch_runner.py --mode verify --update-plan',
+             'after':['web_source_updates_apply'],
+             'requires':['all_planned_updates_equal_authoritative_source'],
+             'optional_when_no_approved_conflicts':True},
             {'id':'web_data_dry_run','runner':'nonfiscal_batch_runner.py --mode dry-run',
-             'after':['idpag_structure','other_web_structure']},
+             'after':['web_source_updates_verify']},
             {'id':'web_data_apply','runner':'nonfiscal_batch_runner.py --mode apply',
              'after':['web_data_dry_run'],'requires':['reviewed_complete_web_batch_selection',
                  'no_unresolved_web_conflicts_or_exact_current_conflict_proof'],
@@ -173,6 +188,43 @@ def prepare_divergence_review(inputs, output):
     sources={name:inputs[name] for name in divergence_dossier.conflicts.INPUT_KEYS}
     report=divergence_dossier.build(bundle,sources,scope,output/'initial_divergence_review')
     return {'status':'GENERATED_PRIVATE_OWNER_REVIEW_NOT_RESOLUTION',**report}
+
+
+def prepare_authoritative_updates(inputs, output):
+    """Compose C37's private update producer; keep INSERT authority immutable."""
+    bundle=output/'batches'
+    index=json.loads((bundle/'manifest.json').read_text())['unresolved_source_vs_dest_conflicts']
+    scope=sorted(name for name,count in index.items() if count and
+                 name in authoritative_updates.ALLOWED_TABLES)
+    if not scope:
+        return {'status':'NOT_GENERATED_NO_APPROVED_COPY_CONFLICTS',
+                'decision_id':authoritative_updates.DECISION_ID,
+                'global_initial_conflict_rows':sum(index.values()),
+                'prepared_update_rows':0,
+                'unapproved_domains_still_require_review':True,
+                'application_performed':False,'application_allowed':False,
+                'no_connections_made':True}
+    sources={name:inputs[name] for name in divergence_dossier.conflicts.INPUT_KEYS}
+    report=authoritative_updates.build(bundle,sources,
+        output/'authoritative_nonfiscal_updates',only_tables=scope)
+    counts={name:index[name] for name in scope}
+    if not isinstance(report,dict) or report.get('status')!='PREPARED_NOT_APPLIED' or \
+            report.get('decision_id')!=authoritative_updates.DECISION_ID or \
+            report.get('source_authority')!=authoritative_updates.SOURCE_AUTHORITY or \
+            report.get('scoped_update_rows_by_table')!=counts or \
+            report.get('scoped_update_rows')!=sum(counts.values()) or \
+            report.get('global_initial_conflict_rows')!=sum(index.values()) or \
+            report.get('outside_scope_initial_conflict_rows')!=sum(index.values())-sum(counts.values()) or \
+            type(report.get('approved_changed_fields')) is not int or \
+            report['approved_changed_fields']<sum(counts.values()) or \
+            any(report.get(key) is not False for key in ('application_performed','live_verification_performed',
+                'historical_reconciliation_complete')) or \
+            any(report.get(key) is not True for key in ('no_connections_made',
+                'external_reviewed_plan_sha256_required','source_reconstruction_required_at_load')) or \
+            not isinstance(report.get('files_sha256'),dict) or \
+            set(report['files_sha256'])!={authoritative_updates.PLAN_FILE}:
+        raise commercial.Stop('AUTHORITATIVE_UPDATE_COMPOSITION_CHANGED')
+    return report
 
 
 def declared_fk_requirements(scope):
@@ -448,6 +500,7 @@ def preparation_source_pins():
         'prepare_idpag_sequence_schema.py','reconcile_idpag_highwater.py',
         'idpag_allocator_contract.py','finalize_web_data_migration.py',
         'snapshot_conflict_resolution.py','prepare_private_divergence_dossier.py',
+        'prepare_private_authoritative_updates.py','source_authoritative_updates.py',
         'reconcile_current_references.py','reconcile_current_copy_targets.py','collect_declared_fk_orphans.py',
         'prepare_uc011_rectification_handoff.py',
         'reconcile_administrative_invoice_history.py','prepare_uc011_existing_lineage_projection.py',
@@ -506,6 +559,7 @@ def preparation_source_pins():
                     '../../../00-control/01-governanca/EXEC-MIGRACIO-PLANS-ESTRUCTURALS-VINCULATS-SERVIDOR-2026-11-01-34.md',
                     '../../../00-control/01-governanca/EXEC-MIGRACIO-CONSOLIDACIO-CONTRACTE-UC011-2026-11-03-35.md',
                     '../../../00-control/01-governanca/EXEC-MIGRACIO-PERFIL-GLOBAL-I-EXCLUSIO-REVISADA-2026-11-03-36.md',
+                    '../../../00-control/01-governanca/EXEC-MIGRACIO-PREVALENCA-ARXIUS-I-ACTUALITZACIO-NOFISCAL-2026-11-03-37.md',
                     *('../../../'+name for name in baseline_data.CONTRACTS
                       if (REPO/name).resolve() not in {path.resolve() for path in tracked}),
                     *(str(path.relative_to(HERE)) for path in sorted((HERE/'audit_components').glob('*.json'))))
@@ -1027,6 +1081,13 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
             generated.json('initial_divergence_review/dossier_summary.json',child_summary)
         elif dossier['status']!='NOT_GENERATED_NO_COPY_CONFLICTS' or (output/'initial_divergence_review').exists():
             raise commercial.Stop('UNEXPECTED_DIVERGENCE_OUTPUT')
+        reports['authoritative_updates']=prepare_authoritative_updates(inputs,output)
+        updates=reports['authoritative_updates']
+        if updates['status']=='PREPARED_NOT_APPLIED':
+            capture_hash_outputs(generated,'authoritative_nonfiscal_updates',updates,'summary.json')
+        elif updates['status']!='NOT_GENERATED_NO_APPROVED_COPY_CONFLICTS' or \
+                (output/'authoritative_nonfiscal_updates').exists():
+            raise commercial.Stop('UNEXPECTED_AUTHORITATIVE_UPDATE_OUTPUT')
         verify_student_history_handoff_binding(reports['student_history_handoff'],hashes,output)
     generated.verify()
     verify_source_preflight(context,inputs,scope,uc011_owner_checkout,uc011_owner_ref)
@@ -1075,6 +1136,15 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
             summary['pending_phases'].append('review_original_sif_registered_baseline_data_invariants')
         summary['web_data_execution_sequence']=reports['web_execution_sequence']
         summary['initial_divergence_dossier']=reports['divergence_dossier']
+        summary['authoritative_nonfiscal_updates']=reports['authoritative_updates']
+        summary['source_authority_decision']='C37'
+        summary['source_authority_scope']='APPROVED_NONFISCAL_COPY_FIELDS_ONLY'
+        summary['authoritative_updates_applied']=False
+        if reports['authoritative_updates']['status']=='PREPARED_NOT_APPLIED':
+            summary['pending_phases'].extend([
+                'review_authoritative_update_plan_and_external_sha256',
+                'dry_run_then_apply_authoritative_updates_after_authorization',
+                'verify_authoritative_updates_before_original_insert_batches'])
         summary['reference_diagnostics']=reports['references']
         summary['reference_input_phase']='PINNED_INITIAL_SNAPSHOT_BASELINE_NOT_POST_COPY_LIVE_ACCEPTANCE'
         summary['commercial_source_rows']=reports['commercial']['source_rows_by_table']

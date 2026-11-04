@@ -491,6 +491,58 @@ def load_conflict_review(bundle, path=None, expected_sha256=None):
         raise Stop('SNAPSHOT_CONFLICT_REVIEW_BLOCKED') from None
 
 
+def load_source_update_plan(bundle, path=None, expected_sha256=None):
+    if path is None and expected_sha256 is None:return None
+    if path is None or expected_sha256 is None:raise Stop('SOURCE_UPDATE_PATH_AND_SHA_REQUIRED')
+    import source_authoritative_updates as updates
+    try:
+        return updates.load(path,expected_sha256,bundle)
+    except (RuntimeError,OSError,ValueError,KeyError,TypeError):
+        raise Stop('SOURCE_UPDATE_PLAN_BLOCKED') from None
+
+
+def check_source_update_plan(plan):
+    try:plan.assert_unchanged()
+    except (RuntimeError,OSError,ValueError):
+        raise Stop('SOURCE_UPDATE_PLAN_CHANGED_DURING_EXECUTION') from None
+
+
+def source_update_row(cur, table, record, mode, column_types, physical_columns, automatic_columns):
+    """CAS against the reviewed before image; preserve every other live field."""
+    cols=record['columns'];pk=record['pk'];changed=record['update_columns']
+    before=[decode_sql(value) for value in record['before_values']]
+    after=[decode_sql(value) for value in record['after_values']]
+    lookup=tuple(before[cols.index(column)] for column in pk)
+    key_sql=' AND '.join(safe_identifier(column)+'=%s' for column in pk)
+    query='SELECT * FROM '+safe_identifier(table)+' WHERE '+key_sql+(' FOR UPDATE' if mode=='apply' else '')
+    cur.execute(query,lookup)
+    current=cur.fetchone()
+    if current is None:
+        if mode=='dry-run':return 'missing'
+        raise Stop('SOURCE_UPDATE_ROW_ABSENT')
+    if set(current)!=set(physical_columns):raise Stop('SOURCE_UPDATE_FULL_ROW_LAYOUT_DIFFERENT')
+    if verify_row_match(current,cols,after,column_types):return 'already'
+    if not verify_row_match(current,cols,before,column_types):
+        if mode=='dry-run':return 'divergent'
+        raise Stop('SOURCE_UPDATE_BEFORE_IMAGE_CHANGED')
+    if mode=='verify':raise Stop('SOURCE_UPDATE_NOT_YET_APPLIED')
+    if mode=='dry-run':return 'pending'
+    assignments=[safe_identifier(column)+'=%s' for column in changed]
+    # MySQL otherwise modifies ON UPDATE timestamps even when omitted from SET.
+    assignments += [safe_identifier(column)+'='+safe_identifier(column)
+                    for column in automatic_columns if column not in changed]
+    parameters=tuple(after[cols.index(column)] for column in changed)+lookup
+    cur.execute('UPDATE '+safe_identifier(table)+' SET '+','.join(assignments)+' WHERE '+key_sql,parameters)
+    if cur.rowcount!=1:raise Stop('SOURCE_UPDATE_COUNT_DIFFERENT')
+    cur.execute(query,lookup)
+    saved=cur.fetchone()
+    if saved is None or set(saved)!=set(current) or not verify_row_match(
+            saved,changed,[after[cols.index(column)] for column in changed],column_types) or any(
+                saved[column]!=value for column,value in current.items() if column not in changed):
+        raise Stop('SOURCE_UPDATE_FULL_READBACK_DIFFERENT')
+    return 'updated'
+
+
 def database_routes(schemas, *, lab_schema_map=None, environment=None):
     """Resolve every selected endpoint before connecting; never publish profiles.
 
@@ -567,7 +619,8 @@ def database_routes(schemas, *, lab_schema_map=None, environment=None):
 
 def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int, *,
             lab_schema_map=None, only_tables=None, conflict_review=None,
-            expected_conflict_review_sha256=None):
+            expected_conflict_review_sha256=None, update_plan=None,
+            expected_update_plan_sha256=None):
     bundle=outside_repo(bundle)
     manifest_path=bundle/'manifest.json'
     if manifest_path.is_symlink():raise Stop('BATCH_MANIFEST_SYMLINK_REFUSED')
@@ -579,7 +632,9 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
     batches=manifest.get('batches')
     if not isinstance(batches,list) or len(batches)>10000:
         raise Stop('INVALID_BATCH_INDEX')
-    if mode=='apply' and confirmation!='APPLY_REVIEWED_NONFISCAL_DEV_BATCHES':
+    updating=update_plan is not None or expected_update_plan_sha256 is not None
+    expected_confirmation='APPLY_REVIEWED_NONFISCAL_SOURCE_UPDATES' if updating else 'APPLY_REVIEWED_NONFISCAL_DEV_BATCHES'
+    if mode=='apply' and confirmation!=expected_confirmation:
         raise Stop('EXPLICIT_APPLY_CONFIRMATION_REQUIRED')
     if mode not in ('verify','apply','dry-run'):raise Stop('MODE_NOT_SUPPORTED')
     if mode=='apply' and os.getenv('PRISMA_MIGRATION_DEV_APPROVED')!='YES':
@@ -588,6 +643,18 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
     authority_index=manifest.get('unresolved_source_vs_dest_conflicts',{})
     if not isinstance(authority_index,dict) or any(not isinstance(k,str) or type(v) is not int or v<0
             for k,v in authority_index.items()):raise Stop('INVALID_PACKAGE_AUTHORITY_INDEX')
+    if updating and (conflict_review is not None or expected_conflict_review_sha256 is not None):
+        raise Stop('SOURCE_UPDATE_AND_CONFLICT_REVIEW_ARE_DISTINCT_OPERATIONS')
+    source_updates=load_source_update_plan(bundle,update_plan,expected_update_plan_sha256)
+    if source_updates is not None:
+        batches=[]
+        for name,records in source_updates.grouped_records().items():
+            schema,table=name.split('.',1)
+            payload=json.dumps(records,ensure_ascii=False,separators=(',',':')).encode()
+            batches.append({'id':len(batches)+1,'schema':schema,'table':table,
+                'kind':'REVIEW' if (schema,table) in SENSITIVE else 'CORE',
+                'sha256':sha(payload),'rows':len(records),'_update_records':records,
+                'unresolved_snapshot_conflicts':authority_index.get(name,0)})
     selected,selection=select_batches(batches,only_tables)
     resolution=load_conflict_review(bundle,conflict_review,expected_conflict_review_sha256)
     if resolution is not None and resolution.binding['batch_manifest_sha256']!=manifest_sha256:
@@ -609,12 +676,15 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
     routes=database_routes({item['schema'] for item in selected},lab_schema_map=lab_schema_map)
     try:import pymysql
     except ImportError:raise Stop('PYMYSQL_REQUIRED_ONLY_FOR_MYSQL_MODE')
-    journal_path=bundle/'batch_execution_log.jsonl'
+    journal_path=bundle/('source_update_execution_log.jsonl' if updating else 'batch_execution_log.jsonl')
     done=0; inserted=0; skipped=0; new_batches=0; resumed=0; missing=0; divergent=0
+    updated=0;pending_updates=0
     committed={}
     if journal_path.is_file():
         for line in journal_path.read_text(encoding='utf8').splitlines():
             status=json.loads(line)
+            if updating and (status.get('operation')!='SOURCE_UPDATE_V1' or
+                            status.get('update_plan_sha256')!=source_updates.binding['plan_sha256']):continue
             if status.get('status') in ('COMMITTED','RESUME_VERIFIED'):
                 key=status.get('batch_id')
                 if key in committed and committed[key]!=status.get('sha256'):
@@ -623,6 +693,7 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
     approved_targets=key_map(Path(__file__).resolve().parent)
     visited=set();target_identity={};verified_conflicts={}
     for item in selected:
+        if source_updates is not None:check_source_update_plan(source_updates)
         if manifest_path.is_symlink() or manifest_path.read_bytes()!=manifest_raw:
             raise Stop('BATCH_MANIFEST_CHANGED_DURING_EXECUTION')
         if item.get('id') in visited or not isinstance(item.get('id'),int):
@@ -644,19 +715,21 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
             raise Stop('BATCH_CONFLICT_COUNT_TAMPERED')
         if count != conflict_index.get(schema+'.'+table,0):
             raise Stop('BATCH_CONFLICT_COUNT_TAMPERED')
-        if effective=='apply' and count>0 and (resolution is None or schema+'.'+table not in resolution.tables):
+        if not updating and effective=='apply' and count>0 and (resolution is None or schema+'.'+table not in resolution.tables):
             raise Stop('UNRESOLVED_TABLE_AUTHORITY_CONFLICTS')
         if effective=='apply' and item.get('kind')=='REVIEW' and \
             os.getenv('PRISMA_MIGRATION_REVIEWED_DATA_APPROVED')!='YES':
             raise Stop('SENSITIVE_NONFISCAL_REVIEW_APPROVAL_REQUIRED')
-        relative=Path(item['file'])
-        source=(bundle/relative).resolve()
-        if relative.is_absolute() or bundle not in source.parents or source.is_symlink():
-            raise Stop('UNSAFE_BATCH_PATH')
-        if not source.is_file() or not HEX.fullmatch(item.get('sha256','')) or \
-           sha(source.read_bytes())!=item['sha256']:
-            raise Stop('BATCH_CONTENT_SHA_MISMATCH')
-        records=[json.loads(line) for line in source.read_text().splitlines() if line.strip()]
+        if updating:records=item['_update_records']
+        else:
+            relative=Path(item['file'])
+            source=(bundle/relative).resolve()
+            if relative.is_absolute() or bundle not in source.parents or source.is_symlink():
+                raise Stop('UNSAFE_BATCH_PATH')
+            if not source.is_file() or not HEX.fullmatch(item.get('sha256','')) or \
+               sha(source.read_bytes())!=item['sha256']:
+                raise Stop('BATCH_CONTENT_SHA_MISMATCH')
+            records=[json.loads(line) for line in source.read_text().splitlines() if line.strip()]
         if len(records)!=item['rows']:raise Stop('BATCH_ROW_COUNT_MISMATCH')
         target_schema=lab_schema_map.get(schema) if lab_schema_map is not None else schema
         if not target_schema:raise Stop('MISSING_LAB_SCHEMA_MAPPING')
@@ -711,6 +784,13 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
                 schema_columns=cur.fetchall()
                 physical={x['COLUMN_NAME'] for x in schema_columns}
                 column_types={x['COLUMN_NAME']:x for x in schema_columns}
+                automatic_columns=[]
+                if updating:
+                    cur.execute('SELECT COLUMN_NAME, EXTRA, GENERATION_EXPRESSION FROM information_schema.COLUMNS '
+                                'WHERE TABLE_SCHEMA=%s AND TABLE_NAME=%s',(target_schema,table))
+                    writable=cur.fetchall()
+                    automatic_columns=[x['COLUMN_NAME'] for x in writable if 'on update' in (x.get('EXTRA') or '').lower()]
+                    generated={x['COLUMN_NAME'] for x in writable if x.get('GENERATION_EXPRESSION')}
                 if schema=='gestio_dev' and table in ADMINISTRATIVE_LEGACY_COLUMNS:
                     administrative_shape(schema,table,list(physical))
                 trigger_proof=runtime_trigger_absence(cur,target_schema,table,
@@ -721,9 +801,12 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
                 primary=[r['COLUMN_NAME'] for r in cur.fetchall()]
                 for record in records:
                     cols=record['columns'];pk=record['pk']
-                    if len(cols)!=len(set(cols)) or len(record['values'])!=len(cols):
+                    values=record['before_values'] if updating else record['values']
+                    if len(cols)!=len(set(cols)) or len(values)!=len(cols):
                         raise Stop('INVALID_RECORD_LAYOUT')
-                    fields=dict(zip(cols,record['values']))
+                    fields=dict(zip(cols,values))
+                    if updating and set(record['update_columns']) & generated:
+                        raise Stop('SOURCE_UPDATE_GENERATED_COLUMN_PROTECTED')
                     administrative_shape(schema,table,cols)
                     if schema=='intra_dev' and table=='usuaris' and fields.get('PASSWORD')!="''":
                         raise Stop('CREDENTIAL_VALUE_NOT_INERT')
@@ -745,7 +828,16 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
                 if manifest_path.is_symlink() or manifest_path.read_bytes()!=manifest_raw:
                     raise Stop('BATCH_MANIFEST_CHANGED_BEFORE_ROW_EXECUTION')
                 current_inserted=0;current_skipped=0;current_missing=0;current_divergent=0
+                current_updated=0;current_pending=0
                 for record in records:
+                    if updating:
+                        outcome=source_update_row(cur,table,record,effective,column_types,physical,automatic_columns)
+                        if outcome=='updated':current_updated+=1
+                        elif outcome=='already':current_skipped+=1
+                        elif outcome=='pending':current_pending+=1
+                        elif outcome=='missing':missing+=1;current_missing+=1
+                        elif outcome=='divergent':divergent+=1;current_divergent+=1
+                        continue
                     cols=record['columns'];pk=record['pk']
                     values=[decode_sql(x) for x in record['values']]
                     lookup={key:values[cols.index(key)] for key in pk}
@@ -777,15 +869,23 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
                 if runtime_trigger_absence(cur,target_schema,table,
                     administrative=schema=='gestio_dev' and table in ADMINISTRATIVE_LEGACY_COLUMNS)!=trigger_proof:
                     raise Stop('RUNTIME_TRIGGER_VISIBILITY_CHANGED_DURING_BATCH')
+                if source_updates is not None:
+                    check_source_update_plan(source_updates)
+                    if manifest_path.is_symlink() or manifest_path.read_bytes()!=manifest_raw:
+                        raise Stop('BATCH_MANIFEST_CHANGED_BEFORE_COMMIT')
                 if effective=='apply':db.commit()
                 else:db.rollback()
                 if prior:resumed+=1
                 elif effective=='apply':new_batches+=1
                 inserted+=current_inserted;skipped+=current_skipped;done+=1
+                updated+=current_updated;pending_updates+=current_pending
+                if updating:verified_conflicts[schema+'.'+table]=current_updated+current_skipped
                 journal(journal_path,{'batch_id':item['id'],'schema':schema,'table':table,
                     'sha256':item['sha256'],'status':'DRY_RUN' if mode=='dry-run' else ('RESUME_VERIFIED' if prior else ('VERIFIED' if mode=='verify' else 'COMMITTED')),
                     'inserted':current_inserted,'already_present':current_skipped,
                     'missing':current_missing,'divergent':current_divergent,
+                    **({'operation':'SOURCE_UPDATE_V1','update_plan_sha256':source_updates.binding['plan_sha256'],
+                        'updated':current_updated,'pending_updates':current_pending} if updating else {}),
                     'runtime_trigger_guard':TRIGGER_GUARD_POLICY,
                     'runtime_trigger_visibility_qualified':True,'runtime_triggers_observed':0,
                     'conflict_review_sha256':None if resolution is None else resolution.binding['review_sha256'],
@@ -796,6 +896,7 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
             code=exc.args[0] if isinstance(exc,Stop) else 'MYSQL_BATCH_FAILURE'
             journal(journal_path,{'batch_id':item['id'],'schema':schema,'table':table,
                     'sha256':item['sha256'],'status':'REVIEW_REQUIRED',
+                    **({'operation':'SOURCE_UPDATE_V1','update_plan_sha256':source_updates.binding['plan_sha256']} if updating else {}),
                     'error_code':str(code)[:80],
                     'at':dt.datetime.now(dt.timezone.utc).isoformat()})
             raise Stop('BATCH_FAILED_REVIEW_PRIVATE_LOG') from None
@@ -810,6 +911,8 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
     return {'mode':mode,'batches_verified':done,'new_batches':new_batches,
             'resumed_verified_batches':resumed,'inserted':inserted,
             'already_present':skipped,'missing':missing,'divergent':divergent,
+            **({'operation':'SOURCE_UPDATE_V1','updated':updated,'pending_updates':pending_updates,
+                'update_plan':source_updates.binding} if updating else {}),
             'review_required':divergent>0 or any(remaining.values()),
             'initial_snapshot_conflict_rows':sum(authority_index.values()),
             'verified_matching_snapshot_conflict_rows':sum(verified_conflicts.values()),
@@ -837,11 +940,15 @@ def main(argv=None):
     p.add_argument('--conflict-review',type=Path,
                    help='Private reviewed reconstruction plan; each old conflicting row is checked again live')
     p.add_argument('--expected-conflict-review-sha256')
+    p.add_argument('--update-plan',type=Path,
+                   help='Private reconstructed source-priority UPDATE plan; distinct from missing-row INSERT batches')
+    p.add_argument('--expected-update-plan-sha256')
     a=p.parse_args(argv)
     try:
         if a.mode=='prepare':
             if a.only_tables:raise Stop('TABLE_SELECTION_ONLY_FOR_EXECUTION_MODES')
             if a.conflict_review or a.expected_conflict_review_sha256:raise Stop('CONFLICT_REVIEW_ONLY_FOR_EXECUTION_MODES')
+            if a.update_plan or a.expected_update_plan_sha256:raise Stop('SOURCE_UPDATE_ONLY_FOR_EXECUTION_MODES')
             if not a.private_sql_dir or not a.out_private:raise Stop('PREPARE_SOURCE_AND_OUTPUT_REQUIRED')
             result=prepare(a.private_sql_dir,a.out_private,Path(__file__).resolve().parent,a.batch_size)
         else:
@@ -853,7 +960,8 @@ def main(argv=None):
                 mapping={s:a.lab_prefix+'_'+s.removesuffix('_dev') for s in ALLOWED_SCHEMAS}
             result=process(a.bundle,a.mode,a.confirm,a.max_batches,lab_schema_map=mapping,only_tables=a.only_tables,
                            conflict_review=a.conflict_review,
-                           expected_conflict_review_sha256=a.expected_conflict_review_sha256)
+                           expected_conflict_review_sha256=a.expected_conflict_review_sha256,
+                           update_plan=a.update_plan,expected_update_plan_sha256=a.expected_update_plan_sha256)
         ok=not result.get('review_required',False)
         print(json.dumps({'ok':ok,**result},sort_keys=True));return 0 if ok else 2
     except (Stop,OSError,ValueError,KeyError,json.JSONDecodeError):

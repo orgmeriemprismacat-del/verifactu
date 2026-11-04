@@ -1,5 +1,7 @@
 # Pla de migració per taula i columna
 
+**C37 (03/11):** [prevalença dels originals i actualitzacions no fiscals guardades](MIGRACIO-ACTUALITZACIO-NOFISCAL-DES-DELS-ARXIUS-2026-11-03.md). La classificació de fonts/destins es conserva; les divergències de18 taules tenen pla abans/després separat dels INSERT. PK/IDPAG preservats, factures/configuració/permisos exclosos. Preparació, sense dades actualitzades a DEV.
+
 Classificació segons decisions, codi consumidor i esquemes privats pinats. Preparació; cap SQL executat ni aplicació a DEV.
 
 Taules: 95/95. Camps: 903/903.
