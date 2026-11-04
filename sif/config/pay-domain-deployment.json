@@ -1891,6 +1891,7 @@
     "inc/PublicCddCmsLayout.php",
     "inc/PublicContactPage.php",
     "inc/PublicContactSubmission.php",
+    "inc/PublicContactSmtpCredentials.php",
     "inc/PublicContestsReadOnlyPage.php",
     "inc/PublicCourseEditionLimit.php",
     "inc/PublicCourseRelatedPack.php",
