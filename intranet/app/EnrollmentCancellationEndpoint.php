@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/LegacyInvoiceReadContext.php';
-require_once dirname(__DIR__) . '/LegacyInvoiceMutationAuthorization.php';
-require_once dirname(__DIR__) . '/SifAuthenticatedActor.php';
-require_once dirname(__DIR__) . '/SifInternalApiClient.php';
-require_once dirname(__DIR__) . '/EnrollmentCancellationWorkflow.php';
-require_once dirname(__DIR__) . '/EnrollmentCancellationRuntime.php';
+require_once __DIR__ . '/LegacyInvoiceReadContext.php';
+require_once __DIR__ . '/LegacyInvoiceMutationAuthorization.php';
+require_once __DIR__ . '/SifAuthenticatedActor.php';
+require_once __DIR__ . '/SifInternalApiClient.php';
+require_once __DIR__ . '/EnrollmentCancellationWorkflow.php';
+require_once __DIR__ . '/EnrollmentCancellationRuntime.php';
 
 final class EnrollmentCancellationEndpoint
 {
