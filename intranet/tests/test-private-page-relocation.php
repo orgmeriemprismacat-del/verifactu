@@ -19,6 +19,7 @@ foreach ($blobs as $name => $sha) {
     $original = str_replace('dirname(__DIR__, 2)', '__DIR__', $body);
     // Reverse only the DEV-prefixed resource tags before verifying original Git provenance.
     $original = preg_replace('~\\b(src|href)=(["\\\'])/intranet-dev/(css|js|assets)/~', '$1=$2/$3/', $original);
+    $original = preg_replace('~\\b(href|src|action)=(["\\\'])/intranet-dev/(?!(?:css|js|assets)/)~', '$1=$2/', $original);
     $gitBlob = sha1('blob ' . strlen($original) . "\0" . $original);
     if (!hash_equals($sha, $gitBlob)) {
         fwrite(STDERR, "INTRANET_PAGE_SOURCE_CHANGED:" . $name . "\n"); exit(2);

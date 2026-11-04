@@ -96,7 +96,7 @@ else {
                 <button id="uc002-open-from-existing-search" type="button" class="btn btn-outline-primary">
                     Consultar pagaments SIF de la matrícula seleccionada
                 </button>
-                <a href="/alumnes/pagaments/" rel="nofollow">Obrir workspace de pagaments</a>
+                <a href="/intranet-dev/alumnes/pagaments/" rel="nofollow">Obrir workspace de pagaments</a>
             </div>
             <output id="uc002-existing-search-status" role="status" aria-live="polite"></output>
             <?php endif; ?>
@@ -134,7 +134,7 @@ else {
 <?php } ?>
 <?php if (getenv('SIF_ENROLLMENT_CANCELLATION_UI_ENABLED') === '1') { ?>
 		<script src="/intranet-dev/js/alumnes-baixa-sif.js?ver=1.0"></script>
-		<a href="/alumnes-baixa-sif.php">Gestionar una baixa</a>
+		<a href="/intranet-dev/alumnes-baixa-sif.php">Gestionar una baixa</a>
 <?php } ?>
 <?php if (getenv('SIF_USOC_UI_ENABLED') === '1') { ?>
 		<script src="/intranet-dev/js/alumnes-mostrar-alumne-usoc.js?ver=1.0"></script>
@@ -149,7 +149,7 @@ else {
 <?php endif; ?>
 <?php if ($uc116DiscountSummaryAuthorized): ?>
         <nav aria-label="Consulta de descomptes" style="position:absolute;right:1rem;top:.25rem;z-index:2">
-            <a href="/alumnes-descomptes-historics.php" rel="nofollow">Històric de descomptes</a>
+            <a href="/intranet-dev/alumnes-descomptes-historics.php" rel="nofollow">Històric de descomptes</a>
         </nav>
 <?php endif; ?>
 	</body>

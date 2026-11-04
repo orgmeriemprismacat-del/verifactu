@@ -35,7 +35,7 @@ header('Content-Type: text/html; charset=utf-8');
 </head>
 <body>
 <main id="refund-registration" data-csrf="<?= htmlspecialchars($csrf, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
-  <a class="back-link" href="/factura-tractament.php">← Revisió de factures</a>
+  <a class="back-link" href="/intranet-dev/factura-tractament.php">← Revisió de factures</a>
   <header>
     <p class="eyebrow">Gestió econòmica · Devolucions</p>
     <h1>Registrar una devolució</h1>
@@ -44,7 +44,7 @@ header('Content-Type: text/html; charset=utf-8');
   <section class="panel" aria-labelledby="refund-prepare-title">
     <h2 id="refund-prepare-title">1. Preparar el registre</h2>
     <p id="refund-evidence-help">La referència identifica una prova privada ja verificada. Demana-la al responsable de conciliació. Introdueix només referències d’expedient; els documents bancaris es custodien al canal privat.</p>
-    <form id="refund-proposal" method="post" action="/ajax/alumnes/sifRefundRegistration.php" autocomplete="off">
+    <form id="refund-proposal" method="post" action="/intranet-dev/ajax/alumnes/sifRefundRegistration.php" autocomplete="off">
       <fieldset>
         <legend>Prova i decisió</legend>
         <label for="refund-evidence">Referència de la prova verificada</label>
@@ -73,7 +73,7 @@ header('Content-Type: text/html; charset=utf-8');
   <section class="panel" aria-labelledby="refund-recovery-title">
     <h2 id="refund-recovery-title">Consultar o recuperar el resultat</h2>
     <p id="refund-recovery-help">Si es perd la resposta, conserva la referència original i consulta-la abans de repetir la confirmació. La consulta recupera el mateix registre.</p>
-    <form id="refund-recovery" method="post" action="/ajax/alumnes/sifRefundRegistration.php" autocomplete="off">
+    <form id="refund-recovery" method="post" action="/intranet-dev/ajax/alumnes/sifRefundRegistration.php" autocomplete="off">
       <label for="refund-case">Referència del cas</label>
       <input id="refund-case" pattern="[a-f0-9]{64}" minlength="64" maxlength="64" required spellcheck="false" autocapitalize="off" aria-describedby="refund-recovery-help">
       <button type="submit">Consultar estat</button>

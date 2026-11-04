@@ -66,11 +66,11 @@ header('Content-Type: text/html; charset=utf-8');
 <?php endif; ?>
 </head>
 <body><main id="invoice-treatment-review" class="invoice-treatment-review" data-uc076-entry-csrf="<?= htmlspecialchars($uc076Csrf, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
-    <a href="/alumnes/factura/">← Consulta de factures</a>
-<?php if (getenv('SIF_CREDIT_CREATION_UI_ENABLED') === '1'): ?><p><a href="/saldos-crear.php">Crear saldo i revisar saldos antics</a></p><?php endif; ?>
+    <a href="/intranet-dev/alumnes/factura/">← Consulta de factures</a>
+<?php if (getenv('SIF_CREDIT_CREATION_UI_ENABLED') === '1'): ?><p><a href="/intranet-dev/saldos-crear.php">Crear saldo i revisar saldos antics</a></p><?php endif; ?>
     <h1>Revisar tractament de la factura</h1>
     <p>Consulta la factura i prepara els fets que cal revisar. La factura emesa es conserva sense modificacions.</p>
-    <form id="treatment-search" action="/ajax/alumnes/sifTractamentFactura.php" method="post" autocomplete="off">
+    <form id="treatment-search" action="/intranet-dev/ajax/alumnes/sifTractamentFactura.php" method="post" autocomplete="off">
         <label for="treatment-criterion">Cerca per</label>
         <select id="treatment-criterion">
             <option value="num_visible">Número complet de factura</option>
