@@ -63,9 +63,9 @@ let failed = 0;
 for (const route of routes) {
   try {
     const html = await get(route);
-    const documentHead = html.content.match(/<head\\b[^>]*>([\\s\\S]*?)<\\/head>/i)?.[1] ?? '';
-    const coreStyleLinks = [...documentHead.matchAll(/<link\\b[^>]*>/gi)].filter(
-      match => /\\brel\\s*=\\s*(["'])stylesheet\\1/i.test(match[0]) && match[0].includes(core)
+    const documentHead = html.content.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1] ?? '';
+    const coreStyleLinks = [...documentHead.matchAll(/<link\b[^>]*>/gi)].filter(
+      match => /\brel\s*=\s*(["'])stylesheet\1/i.test(match[0]) && match[0].includes(core)
     );
     const count = coreStyleLinks.length;
     const note = {
