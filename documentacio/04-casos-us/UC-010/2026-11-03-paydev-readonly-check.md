@@ -6,7 +6,7 @@ A PAY-DEV de PrisMa l'accés d'operació és per FTP, sense SSH/CLI. Les eines c
 
 - Font versionada: `sif/tools/uc010-dev-readiness.php`. **No** està sota `sif/public/`; no s'instal·la amb la publicació ordinària.
 - Executable en proves: `php sif/tests/run-uc010-dev-readiness-no-db.php` (17/17 casos sintètics executats en PHP 8.4.24, incloent transacció `READ ONLY`/`ROLLBACK` i denegació; evidència amb SHA Git exactes: [rebut 04/11](../../05-proves-i-evidencies/UC-010/2026-11-04-paydev-readiness-php84-17-native.json)).
-- Desenvolupament: branca `feat/uc010-paydev-readonly-check-20261103`; es prepara com a PR draft. No implica merge.
+- Integració de codi: [PR #1516](https://github.com/orgmeriemprismacat-del/verifactu/pull/1516) fusionada a `main` el 04/11/2026 (commit `6d0d9ea9635f2610aea0e1273fd08eec6cd2b7b9`). Només el codi versionat; el diagnòstic temporal no s'ha desplegat a PAY-DEV.
 - Guardes: HTTPS, host literal `pay-dev.prisma.cat`, POST amb token aleatori privat de 32–256 caràcters i antiguitat màxima d'una hora; `SIF_ENV=development`, DSN `dbname=sif_dev`, schema connectat `sif_dev`, servidor MySQL lligat per `@@server_uuid`.
 - Aïllament SQL addicional: després d'obrir la connexió, l'inspector exigeix `SET TRANSACTION READ ONLY` i `beginTransaction()`. Totes les consultes de diagnòstic comparteixen aquesta transacció; `finally` invoca `ROLLBACK` també en errors o denegacions. Si MySQL rebutja l'aïllament, es retorna un error genèric 500 sense efectuar cap inspecció.
 - Aquest control és una protecció en profunditat, **no** un substitut del compte MySQL de lectura amb privilegis mínims. L'ordre `SET NAMES utf8mb4` de `ConnectionFactory` continua sent configuració de sessió, no DML.
@@ -28,7 +28,7 @@ Aquest procediment exigeix autorització i execució manual de la responsable; a
 
 - **PROVAT localment (04/11):** PHP 8.4.24, lint PASS als dos fitxers versionats i **17/17 proves sintètiques PASS** amb subprocessos PHP i FakeDb, comprovats contra els blobs Git exactes `6bc95f0604578e97974fccb023c87637530b4aa5` (runner) i `03356a0dea9a576c721037e27a4b53467a6d7bdd` (endpoint). Denegacions HTTPS/host/mètode/token; token caducat; entorn de producció; BD aliena; UUID absent o erroni; sortida sense secrets; activació/SQL no autoritzats; transacció READ ONLY, rollback i bloqueig si no s'estableix. [Evidència nativa](../../05-proves-i-evidencies/UC-010/2026-11-04-paydev-readiness-php84-17-native.json).
 - **NO EXECUTAT:** MySQL 8 real, lectura de `sif_dev` del hosting, HTTPS real del servidor, FTP, navegador real, validació de snapshots sota concurrència, rollback físic, CI GitHub Actions PASS.
-- **DOCUMENTAT:** sí. **IMPLEMENTAT:** només en branca. **PROVAT:** simulació local. **VERIFICAT a PAY-DEV:** no. **DESPLEGAT:** no. **ACTIVACIÓ/DDL/FISCALITAT:** NO-GO.
+- **DOCUMENTAT:** sí. **IMPLEMENTAT:** a `main` (PR #1516). **PROVAT:** 17/17 proves sintètiques PHP natives. **VERIFICAT a PAY-DEV:** no. **DESPLEGAT:** no. **ACTIVACIÓ/DDL/FISCALITAT:** NO-GO.
 - Es conserva la separació de la PR #1410, propietària de migracions 4BD. Una preparació o una qualificació en laboratori no prova que els SQL s'hagin aplicat. El treball de UC-010 **no edita** `MigrationRunner`, SQL, dades, factures, hash chain, AEAT o versions actives.
 
 ## Continuació després del resultat real
