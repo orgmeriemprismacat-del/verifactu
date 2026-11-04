@@ -6,7 +6,7 @@ header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
 header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
-require_once dirname(__DIR__, 2) . '/Uc030RejectedHeadAccess.php';
+require_once dirname(__DIR__, 2) . '/app/Uc030RejectedHeadAccess.php';
 try {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
         header('Allow: GET');

@@ -7,7 +7,7 @@ header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
 try {
-    require_once dirname(__DIR__, 2).'/UC090SecretaryApprovalAccess.php';
+    require_once dirname(__DIR__, 2).'/app/UC090SecretaryApprovalAccess.php';
     UC090SecretaryApprovalAccess::assertEnabled();
     if (($_SERVER['REQUEST_METHOD'] ?? '')!=='GET') {
         throw new RuntimeException('UC090_METHOD_NOT_ALLOWED',405);

@@ -10,15 +10,15 @@ header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-sr
 $context = null;
 $failure = null;
 try {
-    require_once dirname(__DIR__, 2) . '/SifFiscalAuditRuntimeGate.php';
+    require_once dirname(__DIR__, 2) . '/app/SifFiscalAuditRuntimeGate.php';
     SifFiscalAuditRuntimeGate::assertEnabled();
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
         header('Allow: GET');
         throw new RuntimeException('GET required', 405);
     }
-    require_once dirname(__DIR__, 2) . '/SifFiscalAuditAccess.php';
-    require_once dirname(__DIR__, 2) . '/SifFiscalAuditGrantSession.php';
-    require_once dirname(__DIR__, 2) . '/IntranetMutationCsrf.php';
+    require_once dirname(__DIR__, 2) . '/app/SifFiscalAuditAccess.php';
+    require_once dirname(__DIR__, 2) . '/app/SifFiscalAuditGrantSession.php';
+    require_once dirname(__DIR__, 2) . '/app/IntranetMutationCsrf.php';
     // The menu and refreshed identity stay canonical; external roles do not gain global AEAT read.
     $context = SifFiscalAuditAccess::open();
     $bound = SifFiscalAuditGrantSession::hasSelection($context['actor_id']);

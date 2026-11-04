@@ -13,7 +13,7 @@ try {
         throw new RuntimeException('Mètode no admès', 405);
     }
     if ($_GET !== []) throw new RuntimeException('Aquesta pàgina no admet dades a la URL', 422);
-    require_once dirname(__DIR__, 2) . '/Uc076SubsanationConfig.php';
+    require_once dirname(__DIR__, 2) . '/app/Uc076SubsanationConfig.php';
     $config = Uc076SubsanationConfig::load();
     Uc076SubsanationConfig::assertReady($config);
     foreach (['LegacyInvoiceReadContext', 'LegacyInvoiceReadAuthorization', 'LegacyInvoiceMutationAuthorization',

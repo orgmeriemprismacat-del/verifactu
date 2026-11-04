@@ -1,5 +1,5 @@
 <?php
-require_once dirname(__DIR__, 2) . '/SifIncidentPanelRuntimeGate.php';
+require_once dirname(__DIR__, 2) . '/app/SifIncidentPanelRuntimeGate.php';
 if (!SifIncidentPanelRuntimeGate::allowRequest(dirname(__DIR__, 2))) {
     return;
 }

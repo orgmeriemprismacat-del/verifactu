@@ -12,7 +12,7 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'GET') {
     echo 'Mètode no permès';
     return;
 }
-require_once dirname(__DIR__, 2) . '/Uc075CancellationConfig.php';
+require_once dirname(__DIR__, 2) . '/app/Uc075CancellationConfig.php';
 $user = $intranet = null;
 try {
     $config = Uc075CancellationConfig::load();
