@@ -107,34 +107,36 @@ else {
 <!DOCTYPE HTML PUBLIC "-/W3C/DTD HTML 4.01/EN" "http:/www.w3.org/TR/html4/strict.dtd">
 <html lang="ca" prefix="og: http:/ogp.me/ns# fb: http:/ogp.me/ns/fb# video: http:/ogp.me/ns/video#">
 <head>
-<script src="/js1619773569/pay-browser-privacy.js?ver=1"></script>
+<script src="/js1619773569/pay-browser-privacy.js?ver=2"></script>
 <script defer src="/js1619773569/fontawesome-free-7.3.1.min.js"></script>
     <script src="/js1619773569/prisma-pay.js?ver=2"></script>
 	<script>
 	(function uc015FragmentMigration() {
-		if (!window.location.hash || window.location.hash.length <= 1) return;
+		var fragment = window.location.hash;
+		if (!fragment || fragment.length <= 1) return;
 		var token = '';
-		try {
-			token = decodeURIComponent(window.location.hash.substring(1));
+		try { token = decodeURIComponent(fragment.substring(1)); } catch (e) {}
+		if (token.length > 2048 || !/^v2\\.[A-Za-z0-9_-]+$/.test(token)) {
+			window.prismaPackTokenReady = Promise.reject(new Error('PACK_CONFIRMATION_LINK_INVALID'));
+			return;
 		}
-		catch (e) {
-			token = '';
-		}
-		window.prismaPackTokenExchange = true;
-		if (token.length > 2048 || !/^v2\.[A-Za-z0-9_-]+$/.test(token)) {
-			token = ''; // Terminal POST rejection clears any previous cookie.
-		}
-		window.history.replaceState(null, document.title, '/packs/confirmacio/');
-		var form = document.createElement('form');
-		form.method = 'POST';
-		form.action = PrismaPay.url('/packs/confirmacio/');
-		var input = document.createElement('input');
-		input.type = 'hidden';
-		input.name = 'confirmationToken';
-		input.value = token;
-		form.appendChild(input);
-		document.documentElement.appendChild(form);
-		form.submit();
+		// Preserve the hash in the browser URL so the original link remains
+		// copyable/bookmarkable during the token's existing 24-hour lifetime.
+		// The POST only transfers it into the existing private HttpOnly cookie;
+		// no enrollment, payment or new token is issued.
+		window.prismaPackTokenReady = fetch('/packs/confirmacio/', {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: {'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'},
+			body: 'confirmationToken=' + encodeURIComponent(token),
+			redirect: 'follow',
+			cache: 'no-store'
+		}).then(function (response) {
+			if (!response.ok || new URL(response.url).origin !== window.location.origin
+				|| new URL(response.url).pathname !== '/packs/confirmacio/') {
+				throw new Error('PACK_CONFIRMATION_LINK_UNAVAILABLE');
+			}
+		});
 	})();
 	</script>
 	<meta name="robots" content="noindex,nofollow,noarchive">
@@ -167,7 +169,7 @@ else {
       $('head').append(footerCSS);
    </script>
    <link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/pagamentGrup.min.css?ver=5.0' />
-   <script async src="/js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js?ver=pay-privacy-1-web-flow-20261030"></script>
+   <script async src="/js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js?ver=pay-privacy-2-bookmarkable-20261104"></script>
    <script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/obrirTancar.min.js"></script>
    <script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/lazysizes.min.js"></script>
    <script async src="/js1619773569/bootstrap-4.5.0.min.js"></script>
