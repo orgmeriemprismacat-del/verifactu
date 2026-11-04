@@ -116,7 +116,7 @@ else {
 		if (!fragment || fragment.length <= 1) return;
 		var token = '';
 		try { token = decodeURIComponent(fragment.substring(1)); } catch (e) {}
-		if (token.length > 2048 || !/^v2\\.[A-Za-z0-9_-]+$/.test(token)) {
+		if (token.length > 2048 || !/^v2\.[A-Za-z0-9_-]+$/.test(token)) {
 			window.prismaPackTokenReady = Promise.reject(new Error('PACK_CONFIRMATION_LINK_INVALID'));
 			return;
 		}
