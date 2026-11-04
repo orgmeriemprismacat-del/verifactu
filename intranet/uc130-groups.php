@@ -38,9 +38,9 @@ header('Content-Type: text/html; charset=utf-8');
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Grups comercials · Intranet</title>
-    <link rel="stylesheet" href="css/uc130-groups.css">
+    <link rel="stylesheet" href="/css/uc130-groups.css">
     <script type="application/json" id="uc130-config"><?= json_encode($config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) ?></script>
-    <script src="js/uc130-groups.js" defer></script>
+    <script src="/js/uc130-groups.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#uc130-view">Saltar al contingut</a>

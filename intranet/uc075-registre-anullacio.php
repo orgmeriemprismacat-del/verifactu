@@ -28,7 +28,7 @@ try {
     foreach (['js/uc075-registre-anullacio.js', 'css/uc075-registre-anullacio.css',
         'ajax/alumnes/uc075-registre-anullacio.php', 'Uc075CancellationWorkflow.php',
         'SifInternalApiClient.php'] as $file) {
-        if (!is_file(__DIR__ . '/' . $file)) {
+        if (!is_file(__DIR__ . '/' . (str_starts_with($file, 'js/') || str_starts_with($file, 'css/') ? 'public/' . $file : $file))) {
             throw new RuntimeException('Dependència de la pantalla absent', 503);
         }
     }
@@ -53,7 +53,7 @@ if (!is_string($selectedUuid) || preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9
 ?><!doctype html>
 <html lang="ca">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Registre d’anul·lació fiscal</title><link rel="stylesheet" href="css/uc075-registre-anullacio.css"></head>
+<title>Registre d’anul·lació fiscal</title><link rel="stylesheet" href="/css/uc075-registre-anullacio.css"></head>
 <body><main id="uc075" data-csrf="<?= $escape($csrf) ?>" data-can-approve="<?= $actor['can_approve'] ? '1' : '0' ?>" data-can-execute="<?= $actor['can_execute'] ? '1' : '0' ?>">
 <h1>Registre d’anul·lació fiscal</h1>
 <p>Revisa la causa fiscal abans d’aprovar. Aquesta operació no retorna diners ni cancel·la una matrícula. La confirmació posa el registre a la cua; l’acceptació de l’AEAT es consulta separadament.</p>
@@ -75,4 +75,4 @@ if (!is_string($selectedUuid) || preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9
 <label><input id="uc075-confirmed" type="checkbox"> He revisat la factura, el motiu, la modalitat i la justificació d’aquesta acció.</label>
 <div class="actions"><button id="uc075-approve" type="button" hidden>Aprovar la classificació</button><button id="uc075-execute" type="button" hidden>Confirmar el registre d’anul·lació</button><button id="uc075-refresh" type="button">Consultar l’operació</button><button id="uc075-reset" type="button">Preparar una altra operació</button></div></section>
 <noscript>Cal JavaScript per revisar i confirmar aquesta operació.</noscript>
-</main><script src="js/uc075-registre-anullacio.js" defer></script></body></html>
+</main><script src="/js/uc075-registre-anullacio.js" defer></script></body></html>
