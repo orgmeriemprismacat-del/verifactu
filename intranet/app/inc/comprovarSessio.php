@@ -13,7 +13,7 @@ try {
         if (!session_start()) return;
     }
 
-    $root = dirname(__DIR__);
+    $root = dirname(__DIR__, 2);
     foreach (['ConnexioIntranet.php', 'ConnexioWeb.php', 'Text.php', 'Usuari.php'] as $dependency) {
         $file = $root . '/' . $dependency;
         if (!is_file($file)) {
