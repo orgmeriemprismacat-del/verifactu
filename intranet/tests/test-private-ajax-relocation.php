@@ -58,6 +58,15 @@ $blobs = [
     'alumnes/uc023BillingEntityPreview.php' => ['sha' => '7b0456d39ae5149e4f5669cb793cc42ca223d226', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
     'alumnes/uc023FirstManualSettlement.php' => ['sha' => 'c398b90f551dee86e5c6f8322793290615518678', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
     'alumnes/uc023FiscalApproval.php' => ['sha' => 'c2ad251166961eaf6fb9be5cbced35be239a0480', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
+    'alumnes/uc023HumanBankReview.php' => ['sha' => '52210f77631faa599a3519f3461b28714aad67e3', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
+    'alumnes/uc023ScopePreview.php' => ['sha' => 'b9bf7c311932f121536354023ae7fcb24efc3718', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
+    'alumnes/uc030-revisio-capcal.php' => ['sha' => 'd4f87f1fb72198691981e239c3fad21bb82e433c', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
+    'alumnes/uc075-registre-anullacio.php' => ['sha' => '9dcf243e68a9f5110d7aed81f0bbe7dfb97394f2', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
+    'alumnes/uc076-invoice-selection.php' => ['sha' => '8931b018f921b331554beaa663585d95030691bd', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
+    'alumnes/uc076-registre-subsanacio.php' => ['sha' => '8da367efaf2a65e70644fb8e11311c1d865d9fad', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
+    'alumnes/uc116ResumDescompte.php' => ['sha' => 'd6311dbb678a125526929d77c7f5d28e3ca053f2', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
+    'alumnes/usocFinancament.php' => ['sha' => 'd4f4786d3e56bb51556b02ec53a355f1e1f4cac6', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
+    'facturacio/sifBloquejarEnllacPagament.php' => ['sha' => 'a7e6518330c22f087e683f5e99d325cbd62a8f44', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/facturacio\')'],
 ];
 foreach ($blobs as $relative => $info) {
     $source = $root . '/app/ajax/' . $relative;
