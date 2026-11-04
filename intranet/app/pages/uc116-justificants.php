@@ -40,4 +40,4 @@ header('Content-Type: text/html; charset=utf-8');
 <button id="uc116-resolve" type="button">Registrar decisió</button>
 <p id="uc116-decision-status" role="status"></p></section>
 <p>Després de registrar-la, la decisió queda pendent de projecció comercial a WEB. Una denegació conserva la matrícula i exigeix acceptar una nova oferta.</p>
-</main><script defer src="/js/uc116-secretaria.js"></script></body></html>
+</main><script defer src="/intranet-dev/js/uc116-secretaria.js"></script></body></html>

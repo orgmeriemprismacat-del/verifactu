@@ -50,4 +50,4 @@ header('Content-Type: text/html; charset=utf-8');
 <p id="uc090-result" role="status" aria-live="polite"></p>
 </section>
 <p>L'aprovació comercial, el tractament fiscal i l'elecció del pagador són processos independents. No s'envia cap enllaç de cobrament des d'aquí.</p>
-</main><script defer src="/js/uc090-sollicitud-descompte.js"></script></body></html>
+</main><script defer src="/intranet-dev/js/uc090-sollicitud-descompte.js"></script></body></html>
