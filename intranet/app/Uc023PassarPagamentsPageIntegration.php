@@ -17,7 +17,7 @@ final class Uc023PassarPagamentsPageIntegration
             return '';
         }
         try {
-            require_once dirname(__DIR__) . '/Uc002PaymentAccess.php';
+            require_once __DIR__ . '/Uc002PaymentAccess.php';
             Uc002PaymentAccess::open(true);
         } catch (Throwable) {
             return '';

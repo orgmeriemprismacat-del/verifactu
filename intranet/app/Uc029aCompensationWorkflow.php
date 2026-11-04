@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/Uc002CreditApplicationInput.php';
-require_once dirname(__DIR__) . '/SifPaymentCommandResult.php';
+require_once __DIR__ . '/Uc002CreditApplicationInput.php';
+require_once __DIR__ . '/SifPaymentCommandResult.php';
 
 /** Session-owned orders; the SIF remains the sole financial writer. */
 final class Uc029aCompensationWorkflow

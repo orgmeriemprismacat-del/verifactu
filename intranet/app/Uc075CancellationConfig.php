@@ -26,7 +26,7 @@ final class Uc075CancellationConfig
         if (in_array(getenv('SIF_ENV'), ['preproduction', 'production'], true)) {
             // Reuse the prepared channel's existing identity and same-environment
             // target boundary; a UC075 flag alone cannot approve either.
-            require_once dirname(__DIR__) . '/Uc001ReadChannelGate.php';
+            require_once __DIR__ . '/Uc001ReadChannelGate.php';
             Uc001ReadChannelGate::assertReady('SIF_UC075_INTRANET_ENABLED');
             Uc001ReadChannelGate::assertSifTarget((string) getenv('SIF_INTERNAL_API_URL'),
                 (string) (getenv('SIF_INTERNAL_API_SIGNED_PATH') ?: '/api/factures/query.php'));
