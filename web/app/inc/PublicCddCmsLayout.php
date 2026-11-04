@@ -220,7 +220,7 @@ final class PublicCddCmsLayout
                 $href = self::safeHref($attrs['href'] ?? '');
                 if ($href !== null) {
                     $child->setAttribute('href', $href);
-                    if (str_starts_with($href, 'https://')) {
+                    if (preg_match('~^https?://~i', $href) === 1) {
                         $child->setAttribute('rel', 'noopener noreferrer');
                         $child->setAttribute('target', '_blank');
                     }
@@ -265,7 +265,7 @@ final class PublicCddCmsLayout
             && preg_match('~^/[A-Za-z0-9/_#?&=%+.,;:@-]*$~D', $value)) {
             return $value;
         }
-        if (str_starts_with($value, 'https://')
+        if (preg_match('~^https?://~i', $value) === 1
             && filter_var($value, FILTER_VALIDATE_URL) !== false) {
             $parts = parse_url($value);
             if (is_array($parts) && empty($parts['user']) && empty($parts['pass'])
