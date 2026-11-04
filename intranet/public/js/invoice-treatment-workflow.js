@@ -5,7 +5,7 @@
     if (root) root.InvoiceTreatmentWorkflow = api;
 }(typeof window === 'object' ? window : null, function () {
     'use strict';
-    var ENDPOINT = '/ajax/alumnes/sifTractamentFacturaAccio.php';
+    var ENDPOINT = '/intranet-dev/ajax/alumnes/sifTractamentFacturaAccio.php';
     function mount(panel, options) {
         options = options || {};
         var doc = panel.ownerDocument, win = doc.defaultView;

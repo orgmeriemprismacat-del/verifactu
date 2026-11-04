@@ -39,7 +39,7 @@
   async function api(payload) {
     const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),30000);
     try {
-      const response=await fetch('/ajax/sif/sifFactRelations.php',{method:'POST',credentials:'same-origin',signal:abort.signal,
+      const response=await fetch('/intranet-dev/ajax/sif/sifFactRelations.php',{method:'POST',credentials:'same-origin',signal:abort.signal,
         headers:{'Content-Type':'application/json','X-CSRF-Token':root.dataset.csrf,'X-Requested-With':'XMLHttpRequest'},body:JSON.stringify(payload)});
       const data=await response.json();
       if(response.status>=500) throw new Error('result_uncertain');

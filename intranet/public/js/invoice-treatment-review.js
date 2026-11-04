@@ -11,8 +11,8 @@
 }(typeof window === 'object' ? window : null, function () {
     'use strict';
 
-    var ENDPOINT = '/ajax/alumnes/sifTractamentFactura.php';
-    var DOCUMENT_ENDPOINT = '/ajax/alumnes/sifDocument.php';
+    var ENDPOINT = '/intranet-dev/ajax/alumnes/sifTractamentFactura.php';
+    var DOCUMENT_ENDPOINT = '/intranet-dev/ajax/alumnes/sifDocument.php';
     var MAX_DOCUMENT_BYTES = 20971520;
     var UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
     var mounted = typeof WeakMap === 'function' ? new WeakMap() : null;
@@ -647,7 +647,7 @@
             }
             var link = element('a', 'Obrir la consulta de factures i el circuit autoritzat disponible');
             link.id = 'treatment-query-link';
-            link.href = '/alumnes/factura/#/uuid/' + encodeURIComponent(currentUuid);
+            link.href = '/intranet-dev/alumnes/factura/#/uuid/' + encodeURIComponent(currentUuid);
             result.appendChild(link);
             if (commonCaseController && win.InvoiceTreatmentWorkflow) {
                 var switchWorkflow = element('button', resumeApproved ? 'Tornar a la proposta del cas fiscal' : 'Reprendre una rectificació ja aprovada', 'treatment-secondary');
