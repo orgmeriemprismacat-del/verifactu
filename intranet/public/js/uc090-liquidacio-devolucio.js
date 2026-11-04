@@ -38,7 +38,7 @@
     if(action==='confirm'||action==='status')data.set('request_id',requestBefore);
     if(action==='confirm')data.set('confirmed','1');
     try{
-      const response=await fetch('/ajax/uc090-liquidacio-devolucio.php',{
+      const response=await fetch('/intranet-dev/ajax/uc090-liquidacio-devolucio.php',{
         method:'POST',body:data,credentials:'same-origin',cache:'no-store',redirect:'error'
       });
       const payload=await response.json();
