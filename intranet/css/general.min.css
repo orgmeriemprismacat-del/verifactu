@@ -13,18 +13,14 @@
   --home-topic-solid:#385f9f;
   --home-topic-hover:#24477e;
 }
+/* Developer: lila propi. */
 #content-page > .card-blau[id^="calendar_23_"]{
-  --home-topic-start:#5966ad;--home-topic-end:#383e83;
-  --home-topic-solid:#495494;--home-topic-hover:#343c73;
-}
-#content-page > .card-blau[id^="calendar_24_"]{
   --home-topic-start:#885caf;--home-topic-end:#60388a;
   --home-topic-solid:#754b9e;--home-topic-hover:#583477;
 }
-#content-page > .card-blau[id^="calendar_25_"]{
-  --home-topic-start:#b54d82;--home-topic-end:#86365e;
-  --home-topic-solid:#a04373;--home-topic-hover:#7e315a;
-}
+/* Calendari personal de marqueting, xarxes socials i mailing: un sol color. */
+#content-page > .card-blau[id^="calendar_24_"],
+#content-page > .card-blau[id^="calendar_25_"],
 #content-page > .card-blau[id^="calendar_26_"]{
   --home-topic-start:#258b85;--home-topic-end:#176762;
   --home-topic-solid:#207b75;--home-topic-hover:#155e59;
