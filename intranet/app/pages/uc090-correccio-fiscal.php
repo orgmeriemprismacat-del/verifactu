@@ -7,7 +7,7 @@ header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
 try {
-    require_once dirname(__DIR__, 2) . '/UC090SecretaryFiscalAccess.php';
+    require_once dirname(__DIR__, 2) . '/app/UC090SecretaryFiscalAccess.php';
     UC090SecretaryFiscalAccess::assertEnabled();
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') throw new RuntimeException('METHOD_NOT_ALLOWED',405);
     require dirname(__DIR__) . '/inc/comprovarSessio.php';
