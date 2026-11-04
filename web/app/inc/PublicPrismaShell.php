@@ -95,7 +95,7 @@ final class PublicPrismaShell
         // never attach two delegated click handlers or request the footer twice.
         if (!str_contains($html, '/js1619773569/public-prisma-cdd-shell.js')) {
             $assets['/js1619773569/public-prisma-shell.js'] =
-                '<script defer src="/js1619773569/public-prisma-shell.js?ver=1"></script>';
+                '<script defer src="/js1619773569/public-prisma-shell.js?ver=2"></script>';
         }
         $links = '';
         foreach ($assets as $key => $tag) {
