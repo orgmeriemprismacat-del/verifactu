@@ -33,9 +33,8 @@ IDs de `usuaris.ROLS` i `apartats.ROLS_VISUALITZAR`.
   `rols.ID` de `SUPERADMIN`, la sessió revalidada contra la BD
   i la identitat exacta d'un dels dos comptes autoritzats.
   No n'hi ha prou amb ocultar el menú.
-- La pantalla pot restablir contrasenyes i gestionar només els rols
-  existents indicats en la configuració privada; mai `SUPERADMIN`.
-  Si `ADMIN` figura expressament a l'allowlist, es pot gestionar com
+- La pantalla pot restablir contrasenyes i gestionar els rols funcionals existents
+  existents a `rols`, excepte `SUPERADMIN`. `ADMIN` es gestiona com
   qualsevol altre rol funcional.
 
 ## Procediment DEV i cauteles
@@ -53,7 +52,6 @@ IDs de `usuaris.ROLS` i `apartats.ROLS_VISUALITZAR`.
    tècnica accessible només al rol nou.
 5. Configurar de forma privada: `SIF_ENV=development`,
    `INTRANET_ACCESS_MANAGER_ENABLED=1`,
-   `INTRANET_ACCESS_MANAGER_ALLOWED_ROLES` amb els noms existents,
    `INTRANET_ACCESS_MANAGER_DB_DSN=mysql:host=...;port=3306;dbname=intra_dev;charset=utf8mb4`,
    `INTRANET_ACCESS_MANAGER_DB_USER` i
    `INTRANET_ACCESS_MANAGER_DB_PASSWORD`. Mantenir `INTRANET_ACCESS_MANAGER_PASSWORD_RESET_ENABLED=0` fins a validar el login desplegat. Concedir al compte SQL només
