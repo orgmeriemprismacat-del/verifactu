@@ -24,3 +24,38 @@ Executar `php intranet/tests/test-direct-public-ajax-gateways.php` i les proves 
 - Nova prova de només lectura `intranet/tests/test-physical-private-root.php` per verificar la frontera i els ponts. La seva execució contra el checkout complet és pendent.
 
 **No eliminar els ponts `intranet/ajax/` o `intranet/inc/` fins conciliar el runtime i substituir-ne totes les referències internes. Eliminar-los ara podria trencar UCs/CLI/tests. NO-GO de desplegament i merge a main.**
+
+## Tercera passada: passarel·les públiques de pàgina (04/11, ca043bf)
+
+- S'han normalitzat les **53/53** entrades `public/*.php` de pàgina
+  (excloent les quatre del shell). Abans, moltes encara feien `require`
+  del pont de l'arrel, tot i existir `app/pages/<fitxer>.php`.
+- Ara totes carreguen `app/pages/<fitxer>.php` directament, preserven
+  `chdir` privat temporal i rebutgen destí absent o symlink amb 503.
+- S'ha afegit `tests/test-direct-public-page-gateways.php` per evitar
+  regressions del destí. No s'ha canviat ni cap controlador canònic
+  `app/pages/` ni el contracte de les 83 rutes AJAX.
+- Comprovació local acotada amb PHP 8.4.24 i fixture sintètica de la
+  passarel·la: destí vàlid EXECUTAT, destí absent 503, symlink 503 i lint
+  sense errors. **No és una execució de les 53 pantalles sobre el checkout
+  complet ni una prova HTTP del servidor.**
+
+## Incompatibilitat d'entorn que bloqueja el GO
+
+La decisió vigent `DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01`
+estableix `intranet-pre.prisma.cat/intranet-dev/`; no existeix
+el host `intranet-dev.prisma.cat`. En canvi,
+`app/IntranetDevAccess.php` i `app/IntranetDevEnvironmentCheck.php`
+encara exigeixen aquest host i empren URL absolutes i un model de
+`DOCUMENT_ROOT` que no està comprovat per al muntatge DEV/PRE en
+subcarpetes. S'ha afegit el diagnòstic privat i només CLI
+`cli/preflight-shared-intranet-host.php`, que ha de fallar fins
+que el model Apache/Alias, el prefix i les cookies se separin i
+es comprovin de manera segura. **Mai fer que el control accepti
+el DocumentRoot pare sense demostrar la no exposició d'`app/`,
+`templates/`, secrets, proves i SQL.**
+
+Pendents sense canvis: 48 pins del manifest privat, versions reals dels
+assets de Comvive, revisió dels ponts interns `ajax/` i `inc/`,
+lint PHP de tot el checkout, tests funcionals i seqüència
+`login -> home -> logout`. Es manté **DRAFT / NO-GO**.
