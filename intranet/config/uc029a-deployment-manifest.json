@@ -34,8 +34,8 @@
       "sha256": "c54fad4ceb30bec89250a56923c0c950c01fe8bff45000825aad48ea8ecce845"
     },
     {
-      "source": "intranet/js/uc029a-compensacio.js",
-      "destination": "intranet/js/uc029a-compensacio.js",
+      "source": "intranet/public/js/uc029a-compensacio.js",
+      "destination": "intranet/public/js/uc029a-compensacio.js",
       "origin": "canonical_checkout",
       "action": "ADD_OR_UPDATE_ON_AUTHORIZED_RELEASE",
       "priority": "required",
@@ -43,8 +43,8 @@
       "sha256": "06dca9d1f802164950e77c12135f88105a38662415e7d0661f3982907909da36"
     },
     {
-      "source": "intranet/css/uc029a-compensacio.css",
-      "destination": "intranet/css/uc029a-compensacio.css",
+      "source": "intranet/public/css/uc029a-compensacio.css",
+      "destination": "intranet/public/css/uc029a-compensacio.css",
       "origin": "canonical_checkout",
       "action": "ADD_OR_UPDATE_ON_AUTHORIZED_RELEASE",
       "priority": "required",
