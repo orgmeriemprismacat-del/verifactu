@@ -132,7 +132,7 @@ else {
 			redirect: 'follow',
 			cache: 'no-store'
 		}).then(function (response) {
-			if (!response.ok || new URL(response.url).origin !== window.location.origin
+			if (!response.ok || !response.redirected || new URL(response.url).origin !== window.location.origin
 				|| new URL(response.url).pathname !== '/packs/confirmacio/') {
 				throw new Error('PACK_CONFIRMATION_LINK_UNAVAILABLE');
 			}
