@@ -14443,8 +14443,8 @@
     "owner_data_review_required": 170
   },
   "current_executable_coverage": {
-    "target_tables_expected": 301,
-    "coverage_known": 301,
+    "target_tables_expected": 302,
+    "coverage_known": 302,
     "owner_data_review_required": 0
   },
   "reviewed_code_binding_updates_C36": [

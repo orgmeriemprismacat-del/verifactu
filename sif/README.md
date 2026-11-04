@@ -1,6 +1,8 @@
 # SIF PrisMa · Nucli executable
 
-**Continuació 38 vigent (04/11):** [consolidació de branques i tancament tècnic](../documentacio/05-bases-de-dades/MIGRACIO-CONSOLIDACIO-I-TANCAMENT-PENDENTS-2026-11-04.md). Historials preservats, cinc resolucions revisades i14 polítiques ja acreditades reflectides al catàleg:146 destins coneguts/155 revisions. Sense aprovació material, dades DEV aplicades o merge a main.
+**Continuació 43 vigent (04/11):** [traspàs controlat](../documentacio/07-operacio-i-desplegaments/MIGRACIO-TRASPAS-CONTROLAT-C43-2026-11-04.md).149 migracions pel mateix runner, hold additiu inactiu per defecte i permís històric limitat a65 fonts.65+7 importacions/replays assajats al laboratori sense alterar l'històric, comptadors o cadena fiscal. [Pont documental WEB/UC011 pendent](../documentacio/05-bases-de-dades/MIGRACIO-CONTRACTE-PONT-DOCUMENTAL-HISTORIC-UC011-2026-11-04.md);302 revisions materials obertes. Cap aplicació DEV, activació fiscal, desplegament o merge.
+
+**Antecedent C38 (04/11):** [consolidació de branques i tancament tècnic](../documentacio/05-bases-de-dades/MIGRACIO-CONSOLIDACIO-I-TANCAMENT-PENDENTS-2026-11-04.md). Historials preservats, cinc resolucions revisades i14 polítiques ja acreditades reflectides al catàleg:146 destins coneguts/155 revisions. Sense aprovació material, dades DEV aplicades o merge a main.
 
 **Antecedent37 (03/11):** [actualitzar les còpies no fiscals amb els originals aportats](../documentacio/05-bases-de-dades/MIGRACIO-ACTUALITZACIO-NOFISCAL-DES-DELS-ARXIUS-2026-11-03.md). Autoritat expressa C37; abans/després privat, mateix runner i guards, PK/IDPAG preservats i tercer estat en revisió. UPDATE separat dels INSERT; factures, configuració i permisos protegits. Preparació per a aplicació posterior.
 

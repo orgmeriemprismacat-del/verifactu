@@ -364,6 +364,15 @@ final class Uc010GovernancePrefixRecoveryGuard
             $hash=hash_file('sha256',$file);$this->need(is_string($hash),'canonical source unreadable');
             $canonical[basename($file)]=$hash;
         }
+        // C43 is a separately qualified successor, never part of this
+        // historical recovery prefix. Recognize only its exact immutable
+        // source; any other extra file retains the original fail-closed count.
+        $hold='2026_11_04_000001_add_historical_invoice_coexistence_hold.sql';
+        if (isset($canonical[$hold])) {
+            $this->need($canonical[$hold]==='ff53933b62e3653a448c343c985d1acd9fdb19b1e0e49020f3d20df5c427890c',
+                'recognized C43 successor source changed');
+            unset($canonical[$hold]);
+        }
         $this->need(count($canonical)===(146+($hasExtension?1:0)+($hasCheckExtension?1:0)),'canonical transition inventory changed');
         foreach ($plan['files'] as $item) $this->need(($canonical[$item['migration_file']]??null)===$item['sha256'],
             'pending canonical transition source changed');

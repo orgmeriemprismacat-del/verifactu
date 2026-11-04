@@ -138,6 +138,8 @@ SELECT 'sif_dev.fiscal_sequence' AS target_table, COUNT(*) AS row_count FROM `si
 UNION ALL
 SELECT 'sif_dev.group_school_payer_assumption' AS target_table, COUNT(*) AS row_count FROM `sif_dev`.`group_school_payer_assumption`
 UNION ALL
+SELECT 'sif_dev.historical_invoice_coexistence_hold' AS target_table, COUNT(*) AS row_count FROM `sif_dev`.`historical_invoice_coexistence_hold`
+UNION ALL
 SELECT 'sif_dev.historical_invoice_legacy_coverage' AS target_table, COUNT(*) AS row_count FROM `sif_dev`.`historical_invoice_legacy_coverage`
 UNION ALL
 SELECT 'sif_dev.identity_conflict_case' AS target_table, COUNT(*) AS row_count FROM `sif_dev`.`identity_conflict_case`

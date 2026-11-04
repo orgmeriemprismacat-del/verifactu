@@ -348,10 +348,17 @@ foreach ([
             $key = explode('=', $argument, 2)[0];
             $arguments[$key] = $argument;
         }
+        $childEnvironment=['SIF_ENV' => 'test', 'SIF_DB_DSN' => 'mysql:host=127.0.0.1;port=1;dbname=migration_lab_prefix_cli;charset=utf8mb4',
+            'SIF_DB_USER' => 'synthetic', 'SIF_DB_PASSWORD' => 'synthetic-unusable-value'];
+        // A packaged native PHP may need its non-secret shared-library path.
+        // Preserve only that loader setting, never the parent's credentials.
+        foreach(['LD_LIBRARY_PATH','PHP_INI_SCAN_DIR','PHPRC'] as $loaderKey) {
+            $loaderValue=getenv($loaderKey);
+            if(is_string($loaderValue) && $loaderValue!=='') $childEnvironment[$loaderKey]=$loaderValue;
+        }
         $process = proc_open(array_merge([PHP_BINARY, $repo.'/sif/scripts/apply-structure-migration-prefix.php'],
             array_values($arguments)), [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $repo,
-            ['SIF_ENV' => 'test', 'SIF_DB_DSN' => 'mysql:host=127.0.0.1;port=1;dbname=migration_lab_prefix_cli;charset=utf8mb4',
-                'SIF_DB_USER' => 'synthetic', 'SIF_DB_PASSWORD' => 'synthetic-unusable-value']);
+            $childEnvironment);
         if (!is_resource($process)) throw new RuntimeException('CLI fixture unavailable');
         fclose($pipes[0]);
         $stdout = stream_get_contents($pipes[1]); $stderr = stream_get_contents($pipes[2]);

@@ -1,0 +1,454 @@
+{
+  "format": "PRISMA_C43_ACTUAL_FRESH_FOUR_TARGET_POSTFLIGHT_VERIFICATION_V1",
+  "status": "VALID_REVIEW_REPORT_NOT_CUTOVER_ACCEPTANCE",
+  "scope": "ISOLATED_LABORATORY_EXPORTS_WITH_POST_C43_SIF_AND_UNCHANGED_POST_C41_OTHER_THREE",
+  "actual_cli": {
+    "mode": "postflight",
+    "exit": 2,
+    "expected_review_exit": 2,
+    "seconds": 1163.245,
+    "max_child_RSS_KiB": 1751496,
+    "runtime_pins": 90,
+    "contract_pins": 58,
+    "pins_unchanged": true,
+    "private_execution_receipt_sha256": "58aee6a5c5d5ae457ce8f527bf016567908ab88e78e67d932599f79ae28aa808",
+    "private_postflight_report_sha256": "f78e7b23e073a1d61e9969abeaec0d0cbfb8ba3fc675738f403705f3b18e4728",
+    "bound_output_files": 15
+  },
+  "copy_reconciliation": {
+    "source_rows": 497727,
+    "destination_rows": 497727,
+    "matching_rows": 497727,
+    "missing_rows": 0,
+    "divergent_rows": 0,
+    "source_column_review_rows": 0,
+    "policy_review_rows": 0,
+    "unclassified_review_rows": 0,
+    "target_only_rows": 0
+  },
+  "administrative_invoices": {
+    "totals": {
+      "matching_rows": 64441,
+      "divergent_rows": 31,
+      "missing_rows": 0,
+      "target_only_rows": 0,
+      "ambiguous_key_groups": 0,
+      "ambiguous_source_rows": 0,
+      "ambiguous_target_rows": 0,
+      "rows_with_only_decimal_equal_literal_differences": 0,
+      "rows_with_other_literal_differences_review": 31,
+      "source_rows": 64472,
+      "destination_rows": 64472,
+      "source_null_pk_rows": 0,
+      "target_null_pk_rows": 0,
+      "source_distinct_nonnull_raw_keys": 64472,
+      "target_distinct_nonnull_raw_keys": 64472,
+      "source_duplicate_key_groups": 0,
+      "target_duplicate_key_groups": 0,
+      "source_duplicate_extra_rows": 0,
+      "target_duplicate_extra_rows": 0
+    },
+    "explained_archive_alias_rows": 17,
+    "remaining_unexplained_divergent_rows": 14,
+    "existing_invoice_rows_overwritten": false,
+    "all_original_literals_match": false
+  },
+  "documentary_WEB_SIF_pairs": {
+    "matched_existing_pairs": 63977,
+    "SIF_pairs": 64049,
+    "WEB_pairs": 63977,
+    "SIF_pairs_missing_in_WEB": 72,
+    "WEB_pairs_absent_in_SIF_relations": 0,
+    "existing_WEB_uuid_orphans": 0,
+    "explicit_SIF_enrollment_references": 13267,
+    "explicit_SIF_enrollment_orphans": 0,
+    "new_historical_WEB_writer_implemented": false,
+    "full_bridge_content_and_inherited_R_scope_assessed": false,
+    "missing_pairs_must_not_be_filled_by_current_live_writer": true
+  },
+  "RBAC": {
+    "strict_status": "RBAC_REVIEW_REQUIRED",
+    "exported_rows": {
+      "rols": 13,
+      "usuaris": 32,
+      "apartats": 109,
+      "funcionalitats": 44,
+      "intra_user_role": 54,
+      "intra_apartat_permission": 596,
+      "intra_role_permission": 87
+    },
+    "global_summary": null,
+    "global_missing_rows": null,
+    "unknown_global_counts_not_replaced_with_zero": true,
+    "known_role_quarantine_policy_replaces_no_global_guard": true,
+    "absent_legacy_role_ids": [
+      10,
+      11,
+      12,
+      72
+    ],
+    "authorization_applied_by_postflight": false
+  },
+  "WEB_existing_resource_and_state_scope": {
+    "status": "PASS",
+    "table_count": 2,
+    "source_rows": 118484,
+    "destination_rows": 118484,
+    "matching_rows": 118484,
+    "missing_rows": 0,
+    "divergent_rows_with_declared_pk": 0,
+    "target_only_rows": 0,
+    "uncompared_table_count": 0,
+    "comparison_counts_complete": true
+  },
+  "SIF_strict_existing_scope": {
+    "raw_status": "REVIEW",
+    "protected_tables": 79,
+    "compared_tables": 78,
+    "compared_source_rows": 630566,
+    "matching_source_rows": 630566,
+    "missing_source_rows_in_compared_scope": 0,
+    "divergent_source_rows_in_compared_scope": 0,
+    "target_only_audit_rows": 326,
+    "uncompared_table_count": 1,
+    "uncompared_table": "commercial_operation_party",
+    "uncompared_rows": 118484,
+    "reason": "Canonical UC087 NIF_CIF VARCHAR capacity20_to30; strict offline comparator declines type changes, values independently covered by native preservation",
+    "canonical_capacity_source": "sif/database/migrations/2026_10_26_000002_uc087_academic_participant_capacity.sql",
+    "two_UC010_normalization_tables_require_separate_acceptance": true,
+    "raw_current_original_column_values_checked": false,
+    "raw_comparison_counts_complete": false,
+    "global_missing_or_divergent_totals_not_inferred": true,
+    "new_audit_rows_are_163_per_each_of_two_tables": true,
+    "separate_native_all169_old_row_preservation_proof": "documentacio/05-proves-i-evidencies/migracions-4bd-2026-10-29/continuation43-canonical-historical-native-verification.json"
+  },
+  "inherited_reference_diagnostics": {
+    "academic_metrics": {
+      "cancellation_date_present": {
+        "original": 16523,
+        "current": 16523,
+        "delta": 0,
+        "classification": "CONTEXT_METRIC"
+      },
+      "cancellation_reason_blank": {
+        "original": 438,
+        "current": 438,
+        "delta": 0,
+        "classification": "CONTEXT_METRIC"
+      },
+      "cancellation_zero_date_sentinel_rows": {
+        "original": 59087,
+        "current": 59087,
+        "delta": 0,
+        "classification": "CONTEXT_METRIC"
+      },
+      "canonical_curs_edition_ambiguous_enrollments": {
+        "original": 4,
+        "current": 4,
+        "delta": 0,
+        "classification": "PHP_REFERENCE_DIAGNOSTIC",
+        "reference_evidence_id": "enrollment_canonical_course"
+      },
+      "canonical_curs_edition_candidate_not_found": {
+        "original": 1822,
+        "current": 1822,
+        "delta": 0,
+        "classification": "PHP_REFERENCE_DIAGNOSTIC",
+        "reference_evidence_id": "enrollment_canonical_course"
+      },
+      "canonical_curs_edition_duplicate_values": {
+        "original": 1,
+        "current": 1,
+        "delta": 0,
+        "classification": "CANDIDATE_RELATION_DIAGNOSTIC"
+      },
+      "course_change_source_enrollment_absent": {
+        "original": 0,
+        "current": 0,
+        "delta": 0,
+        "classification": "CANDIDATE_RELATION_DIAGNOSTIC"
+      },
+      "curs_price_candidate_not_found": {
+        "original": 0,
+        "current": 0,
+        "delta": 0,
+        "classification": "CANDIDATE_RELATION_DIAGNOSTIC"
+      },
+      "cursos_price_candidate_not_found": {
+        "original": 0,
+        "current": 0,
+        "delta": 0,
+        "classification": "CANDIDATE_RELATION_DIAGNOSTIC"
+      },
+      "descomptes_grup_price_candidate_not_found": {
+        "original": 0,
+        "current": 0,
+        "delta": 0,
+        "classification": "CANDIDATE_RELATION_DIAGNOSTIC"
+      },
+      "descomptes_price_candidate_not_found": {
+        "original": 0,
+        "current": 0,
+        "delta": 0,
+        "classification": "CANDIDATE_RELATION_DIAGNOSTIC"
+      },
+      "edition_candidate_not_found": {
+        "original": 360,
+        "current": 360,
+        "delta": 0,
+        "classification": "CANDIDATE_RELATION_DIAGNOSTIC"
+      },
+      "enrollments": {
+        "original": 118703,
+        "current": 118703,
+        "delta": 0,
+        "classification": "CONTEXT_METRIC"
+      },
+      "enrollments_with_positive_idpag": {
+        "original": 118695,
+        "current": 118695,
+        "delta": 0,
+        "classification": "CONTEXT_METRIC"
+      },
+      "enrollments_without_positive_idpag": {
+        "original": 8,
+        "current": 8,
+        "delta": 0,
+        "classification": "CONTEXT_METRIC"
+      },
+      "group_contact_duplicate_idpag_values": {
+        "original": 6,
+        "current": 6,
+        "delta": 0,
+        "classification": "CANDIDATE_RELATION_DIAGNOSTIC"
+      },
+      "group_contact_rows": {
+        "original": 151,
+        "current": 151,
+        "delta": 0,
+        "classification": "CONTEXT_METRIC"
+      },
+      "group_idpag_enrollment_candidate_not_found": {
+        "original": 9,
+        "current": 9,
+        "delta": 0,
+        "classification": "CANDIDATE_RELATION_DIAGNOSTIC"
+      },
+      "has_legacy_invoice_group_reference": {
+        "original": 61657,
+        "current": 61657,
+        "delta": 0,
+        "classification": "CONTEXT_METRIC"
+      },
+      "historical_group_enrollment_contact_absent_rows": {
+        "original": 613,
+        "current": 613,
+        "delta": 0,
+        "classification": "CANDIDATE_RELATION_DIAGNOSTIC"
+      },
+      "historical_group_enrollment_contact_ambiguous_rows": {
+        "original": 1,
+        "current": 1,
+        "delta": 0,
+        "classification": "CANDIDATE_RELATION_DIAGNOSTIC"
+      },
+      "info_pack_price_candidate_not_found": {
+        "original": 0,
+        "current": 0,
+        "delta": 0,
+        "classification": "CANDIDATE_RELATION_DIAGNOSTIC"
+      },
+      "legacy_cursos_edition_duplicate_values": {
+        "original": 754,
+        "current": 754,
+        "delta": 0,
+        "classification": "CANDIDATE_RELATION_DIAGNOSTIC"
+      },
+      "pack_component_repeated_pair_extra_rows": {
+        "original": 64,
+        "current": 64,
+        "delta": 0,
+        "classification": "CANDIDATE_RELATION_DIAGNOSTIC"
+      },
+      "pack_course_catalog_candidate_not_found": {
+        "original": 0,
+        "current": 0,
+        "delta": 0,
+        "classification": "CANDIDATE_RELATION_DIAGNOSTIC"
+      },
+      "pack_header_candidate_not_found": {
+        "original": 0,
+        "current": 0,
+        "delta": 0,
+        "classification": "CANDIDATE_RELATION_DIAGNOSTIC"
+      },
+      "pack_header_duplicate_business_id_values": {
+        "original": 0,
+        "current": 0,
+        "delta": 0,
+        "classification": "CANDIDATE_RELATION_DIAGNOSTIC"
+      },
+      "pack_header_rows": {
+        "original": 41,
+        "current": 41,
+        "delta": 0,
+        "classification": "CONTEXT_METRIC"
+      },
+      "pack_membership_rows": {
+        "original": 394,
+        "current": 394,
+        "delta": 0,
+        "classification": "CONTEXT_METRIC"
+      },
+      "recent_titulat_enrollment_candidate_not_found": {
+        "original": 1,
+        "current": 1,
+        "delta": 0,
+        "classification": "PHP_REFERENCE_DIAGNOSTIC",
+        "reference_evidence_id": "recent_graduate_enrollment"
+      },
+      "shared_idpag_enrollment_rows": {
+        "original": 7317,
+        "current": 7317,
+        "delta": 0,
+        "classification": "CONTEXT_METRIC"
+      },
+      "shared_idpag_values": {
+        "original": 2870,
+        "current": 2870,
+        "delta": 0,
+        "classification": "CONTEXT_METRIC"
+      }
+    },
+    "INTRA_temporal_comparison": {
+      "entity_group_id_review_rows": {
+        "original": 0,
+        "current": 0,
+        "delta": 0,
+        "status": "QUALIFIED_COUNT"
+      },
+      "entity_missing_group_rows": {
+        "original": 1,
+        "current": 1,
+        "delta": 0,
+        "status": "QUALIFIED_COUNT"
+      },
+      "entity_multiple_active_candidate_rows": {
+        "original": 0,
+        "current": 0,
+        "delta": 0,
+        "status": "QUALIFIED_COUNT"
+      },
+      "entity_no_active_candidate_rows": {
+        "original": 1,
+        "current": 1,
+        "delta": 0,
+        "status": "QUALIFIED_COUNT"
+      },
+      "entity_one_active_candidate_rows": {
+        "original": 90,
+        "current": 90,
+        "delta": 0,
+        "status": "QUALIFIED_COUNT"
+      },
+      "entity_rows": {
+        "original": 91,
+        "current": 91,
+        "delta": 0,
+        "status": "QUALIFIED_COUNT"
+      },
+      "entity_unqualified_window_rows": {
+        "original": 0,
+        "current": 0,
+        "delta": 0,
+        "status": "QUALIFIED_COUNT"
+      },
+      "inclusive_boundary_touch_pairs": {
+        "original": 79,
+        "current": 79,
+        "delta": 0,
+        "status": "QUALIFIED_COUNT"
+      },
+      "invalid_window_rows": {
+        "original": 0,
+        "current": 0,
+        "delta": 0,
+        "status": "QUALIFIED_COUNT"
+      },
+      "multiversion_group_values": {
+        "original": 35,
+        "current": 35,
+        "delta": 0,
+        "status": "QUALIFIED_COUNT"
+      },
+      "responsible_group_id_review_rows": {
+        "original": 0,
+        "current": 0,
+        "delta": 0,
+        "status": "QUALIFIED_COUNT"
+      },
+      "responsible_group_values": {
+        "original": 90,
+        "current": 90,
+        "delta": 0,
+        "status": "QUALIFIED_COUNT"
+      },
+      "responsible_version_rows": {
+        "original": 167,
+        "current": 167,
+        "delta": 0,
+        "status": "QUALIFIED_COUNT"
+      },
+      "reversed_window_rows": {
+        "original": 0,
+        "current": 0,
+        "delta": 0,
+        "status": "QUALIFIED_COUNT"
+      },
+      "strict_overlap_pairs": {
+        "original": 1,
+        "current": 1,
+        "delta": 0,
+        "status": "QUALIFIED_COUNT"
+      },
+      "unqualified_window_group_values": {
+        "original": 0,
+        "current": 0,
+        "delta": 0,
+        "status": "QUALIFIED_COUNT"
+      }
+    },
+    "all_observed_deltas_zero": true,
+    "candidate_relations_are_not_physical_foreign_keys": true,
+    "diagnostic_candidates_not_automatically_classified_as_corrupt": true,
+    "legacy_values_not_rewritten_to_force_zero": true
+  },
+  "independent_native_integrity_scope": {
+    "logical_four_export_tables": 291,
+    "logical_four_export_rows": 1914968,
+    "declared_FKs": 226,
+    "declared_FK_orphans": 0,
+    "enforced_CHECKs": 245,
+    "triggers": 26,
+    "canonical_SIF_ledger": 149,
+    "hosting_certified": false,
+    "post_C43_SIF_with_exact_unchanged_three_C41_exports": true,
+    "separate_server_identities_declared_per_manifest_record": true,
+    "new_LAB_mutations_after_export": 0,
+    "original_live_source_growth_after_uploaded_snapshots": "NOT_ASSESSED_REQUIRES_COHERENT_CUTOVER_EXPORTS"
+  },
+  "limitations_preserved": {
+    "ready_for_cutover": false,
+    "schema_readiness_certified_by_offline_report": false,
+    "physical_FK_counts_in_offline_report": null,
+    "full_reference_orphan_postflight_complete": false,
+    "all_original_preservation_scopes_assessed": false,
+    "original_live_system_cutover_performed": false,
+    "all_data_migrated": false,
+    "real_DEV_or_production_queries": false,
+    "owner_writer_or_allowlists_changed_by_postflight": false
+  },
+  "first_C41_fresh_postflight_blocked_not_relabelled_PASS": true,
+  "no_input_dump_UUID_customer_row_values_or_keys_in_public_proof": true,
+  "application_allowed": false
+}

@@ -4,6 +4,7 @@ namespace Prisma\Sif\Database;
 
 final class MigrationRunner
 {
+    private const COEXISTENCE_HOLD_MIGRATION = '2026_11_04_000001_add_historical_invoice_coexistence_hold.sql';
     private const STRUCTURE_PREFIX_NAMES = [
         '2026_10_02_000033_allow_usoc_course_change_execution.sql',
         '2026_10_04_000001_harden_uc010_version_governance.sql',
@@ -176,6 +177,8 @@ final class MigrationRunner
                     (new Uc090ReviewerActionCapacityMigrationGuard())->assertRegisteredOrdinary($db, $file);
                 } elseif (SifBaselineCheckReconciliationGuard::supports($name)) {
                     (new SifBaselineCheckReconciliationGuard())->assertAfter($db, $file);
+                } elseif ($name===self::COEXISTENCE_HOLD_MIGRATION) {
+                    (new HistoricalInvoiceCoexistenceHoldMigrationGuard($this->databaseDir))->assertRegisteredOrdinary($db, $file);
                 }
                 $messages[] = "Skipped {$name} (already applied)";
                 continue;
@@ -237,6 +240,14 @@ final class MigrationRunner
                     $baselineChecks->inspect($db);
                 }
                 $baselineChecks->assertAfter($db, $file);
+            } elseif ($name===self::COEXISTENCE_HOLD_MIGRATION) {
+                $hold = new HistoricalInvoiceCoexistenceHoldMigrationGuard($this->databaseDir);
+                foreach ($hold->executionStatements($db, $file) as $statement) {
+                    $remaining = $hold->executionStatements($db, $file);
+                    if (($remaining[0] ?? null) !== $statement) throw new \RuntimeException('COEXISTENCE_HOLD_FRAGMENT_STATE_CHANGED');
+                    if ($db->exec($statement) === false) throw new \RuntimeException('COEXISTENCE_HOLD_DDL_FAILED');
+                }
+                $hold->assertAfter($db, $file);
             } else {
                 $db->exec((string) file_get_contents($file));
             }
@@ -251,6 +262,86 @@ final class MigrationRunner
     }
 
     /**
+     * C43 successor stage only. The historical90 recovery remains a separate
+     * procedure; every one of its148 canonical predecessors must already be
+     * recorded. This route uses the same schema lock and ledger, without seeds.
+     */
+    public function planHistoricalCoexistenceHoldMigration(\PDO $db, string $expectedSchema,
+        string $expectedServerUuid): array
+    {
+        $this->assertStructurePrefixRequest($expectedSchema,$expectedServerUuid,1);
+        $guard = new HistoricalInvoiceCoexistenceHoldMigrationGuard($this->databaseDir);
+        $canonical = $guard->canonicalFiles();
+        $target = $this->structureTarget($db,$expectedSchema,$expectedServerUuid);
+        $applied = $this->structureLedger($db,$canonical);
+        $guard->ledger($db);
+        $file = $this->databaseDir.'/migrations/'.HistoricalInvoiceCoexistenceHoldMigrationGuard::MIGRATION;
+        $actions = $guard->executionStatements($db,$file);
+        $binding = ['canonical_files_sha256'=>$canonical,'target'=>$target,
+            'canonical_seed_files_excluded'=>$this->sourceInventory($this->seedFiles()),
+            'selected_migration'=>HistoricalInvoiceCoexistenceHoldMigrationGuard::MIGRATION,
+            'policy_sha256'=>\Prisma\Sif\Service\HistoricalInvoiceCoexistenceHold::POLICY_SHA256,
+            'implementation_sha256'=>$this->sourceInventory([__FILE__,
+                __DIR__.'/HistoricalInvoiceCoexistenceHoldMigrationGuard.php',
+                __DIR__.'/DirectTriggerMetadataVisibility.php',__DIR__.'/MigrationReadOnlyPdo.php',
+                dirname(__DIR__).'/Repository/CommercialOperationRepository.php',
+                dirname(__DIR__).'/Service/HistoricalInvoiceCoexistenceHold.php'])];
+        return ['format'=>'PRISMA_CANONICAL_HISTORICAL_COEXISTENCE_HOLD_SCHEMA_PLAN_V1',
+            'review_binding'=>$binding,'review_binding_sha256'=>$this->structureDigest($binding),
+            'canonical_migration_count'=>149,'historical_pending_count'=>90,'current_pending_count'=>91,
+            'selected_count'=>1,'already_registered'=>isset($applied[HistoricalInvoiceCoexistenceHoldMigrationGuard::MIGRATION]),
+            'remaining_fragments'=>count($actions),'read_only'=>true,'seeds_executed'=>false,
+            'hold_activation_performed'=>false,'application_allowed'=>false,'full_package_certified_complete'=>false];
+    }
+
+    public function migrateHistoricalCoexistenceHoldMigration(\PDO $db, string $expectedSchema,
+        string $expectedServerUuid, array $reviewedPlan, string $confirmation, bool $writersQuiesced): array
+    {
+        $this->assertStructurePrefixRequest($expectedSchema,$expectedServerUuid,1);
+        if ($confirmation!=='APPLY_REVIEWED_CANONICAL_HISTORICAL_COEXISTENCE_HOLD_SCHEMA' || !$writersQuiesced)
+            throw new \InvalidArgumentException('EXPLICIT_COEXISTENCE_HOLD_SCHEMA_REVIEW_AND_QUIESCENCE_REQUIRED');
+        if ($db->inTransaction()) throw new \RuntimeException('COEXISTENCE_HOLD_SCHEMA_REQUIRES_DEDICATED_DDL_SESSION');
+        return $this->withMigrationLock($db,function () use ($db,$expectedSchema,$expectedServerUuid,$reviewedPlan): array {
+            $fresh=$this->planHistoricalCoexistenceHoldMigration($db,$expectedSchema,$expectedServerUuid);
+            $this->assertCoexistenceHoldSchemaBinding($reviewedPlan,$fresh);
+            $guard=new HistoricalInvoiceCoexistenceHoldMigrationGuard($this->databaseDir);
+            $file=$this->databaseDir.'/migrations/'.HistoricalInvoiceCoexistenceHoldMigrationGuard::MIGRATION;
+            foreach ($guard->executionStatements($db,$file) as $statement) {
+                $this->assertCoexistenceHoldSchemaBinding($reviewedPlan,
+                    $this->planHistoricalCoexistenceHoldMigration($db,$expectedSchema,$expectedServerUuid));
+                $remaining=$guard->executionStatements($db,$file);
+                if (($remaining[0]??null)!==$statement) throw new \RuntimeException('COEXISTENCE_HOLD_FRAGMENT_STATE_CHANGED');
+                if ($db->exec($statement)===false) throw new \RuntimeException('COEXISTENCE_HOLD_DDL_FAILED');
+            }
+            $guard->assertAfter($db,$file);
+            $this->assertCoexistenceHoldSchemaBinding($reviewedPlan,
+                $this->planHistoricalCoexistenceHoldMigration($db,$expectedSchema,$expectedServerUuid));
+            $applied=$guard->ledger($db);
+            $registered=isset($applied[HistoricalInvoiceCoexistenceHoldMigrationGuard::MIGRATION]);
+            if (!$registered) {
+                $record=$db->prepare('INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES (?, ?)');
+                if (!$record instanceof \PDOStatement) throw new \RuntimeException('CANONICAL_MIGRATION_RECORD_UNAVAILABLE');
+                $this->recordCanonicalMigration($record,HistoricalInvoiceCoexistenceHoldMigrationGuard::MIGRATION,
+                    $file,HistoricalInvoiceCoexistenceHoldMigrationGuard::SOURCE_SHA256);
+            }
+            $guard->assertRegisteredOrdinary($db,$file);
+            return ['format'=>'PRISMA_CANONICAL_HISTORICAL_COEXISTENCE_HOLD_SCHEMA_RESULT_V1',
+                'review_binding_sha256'=>$fresh['review_binding_sha256'],'canonical_migration_count'=>149,
+                'selected_count'=>1,'newly_registered'=>$registered?0:1,'seeds_executed'=>false,'canonical_ledger_only'=>true,
+                'hold_activation_performed'=>false,'application_allowed'=>false,'full_package_certified_complete'=>false];
+        });
+    }
+
+    private function assertCoexistenceHoldSchemaBinding(array $reviewed,array $fresh): void
+    {
+        if (($reviewed['format']??null)!==$fresh['format'] || !is_array($reviewed['review_binding']??null)
+            || ($reviewed['review_binding_sha256']??null)!==$this->structureDigest($reviewed['review_binding'])
+            || $reviewed['review_binding']!==$fresh['review_binding']
+            || $reviewed['review_binding_sha256']!==$fresh['review_binding_sha256'])
+            throw new \RuntimeException('REVIEWED_COEXISTENCE_HOLD_SCHEMA_BINDING_CHANGED');
+    }
+
+    /**
      * SELECT-only review of an explicitly bounded prefix of the ORIGINAL plan.
      * Already applied prefix entries remain selected on replay: the window never
      * slides forward into a later migration. No seeds or ledger writes occur.
@@ -259,7 +350,7 @@ final class MigrationRunner
         string $expectedSchema, string $expectedServerUuid, int $limit): array
     {
         $this->assertStructurePrefixRequest($expectedSchema, $expectedServerUuid, $limit);
-        [$plan, $canonical] = $this->structurePrefixInputs($reviewedPlanPath, $expectedPlanSha256, $limit);
+        [$plan, $canonical, $recognizedSuccessors] = $this->structurePrefixInputs($reviewedPlanPath, $expectedPlanSha256, $limit);
         $target = $this->structureTarget($db, $expectedSchema, $expectedServerUuid);
         $sessionContract = $target['session_contract'];
         unset($target['session_contract']);
@@ -308,6 +399,11 @@ final class MigrationRunner
                 __DIR__.'/sif-baseline-check-contracts.json']),
         ];
         $binding += $this->structureDashboardProfileBinding($db, $selected);
+        if ($recognizedSuccessors!==[]) {
+            $binding['recognized_separate_additive_successors']=$recognizedSuccessors;
+            $binding['implementation_sha256'] += $this->sourceInventory([
+                __DIR__.'/HistoricalInvoiceCoexistenceHoldMigrationGuard.php']);
+        }
         $baselineProgress=$this->structureBaselineProgress($db,$selected);
         if($baselineProgress!==null) {
             $binding['baseline90_check_floor']=$baselineProgress['check_count'];
@@ -579,8 +675,13 @@ final class MigrationRunner
             }
         }
         $canonical = $this->sourceInventory($this->files());
+        $recognizedSuccessors=$review['recognized_separate_additive_successors']??[];
+        foreach ($recognizedSuccessors as $name=>$hash) {
+            if (($canonical[$name]??null)!==$hash) throw new \RuntimeException('C43_SUCCESSOR_SOURCE_CHANGED');
+            unset($canonical[$name]);
+        }
         if ($canonical !== $review['canonical_files_sha256']) throw new \RuntimeException('CANONICAL_STRUCTURE_INVENTORY_CHANGED');
-        return [$plan, $canonical];
+        return [$plan, $canonical, $recognizedSuccessors];
     }
 
     /** Each adapter proves an exact-source, full-file contract; no unqualified SQL fallback. */
@@ -1008,6 +1109,14 @@ final class MigrationRunner
     {
         $schema = [];
         foreach ($this->files() as $file) {
+            if (basename($file)===self::COEXISTENCE_HOLD_MIGRATION) {
+                // The generic legacy-name reader predates plain CREATE/ENUM.
+                // Reuse the exact149 source contract instead of broadening its
+                // SQL recognizer or silently omitting the technical table.
+                (new HistoricalInvoiceCoexistenceHoldMigrationGuard($this->databaseDir))->sourceStatements($file);
+                $schema[HistoricalInvoiceCoexistenceHoldMigrationGuard::TABLE]=HistoricalInvoiceCoexistenceHoldMigrationGuard::COLUMNS;
+                continue;
+            }
             $sql = (string) file_get_contents($file);
             preg_match_all('/CREATE TABLE IF NOT EXISTS\s+(\w+)\s*\((.*?)\)\s*ENGINE=/si', $sql, $tables, PREG_SET_ORDER);
             foreach ($tables as $table) {
@@ -1158,6 +1267,15 @@ final class MigrationRunner
                 $checks['uc090_fund_uuid_scope_physical_contract'] = true;
             } catch (\RuntimeException $error) {
                 $checks['uc090_fund_uuid_scope_physical_contract'] = false;
+            }
+        }
+        if (isset($ledger[self::COEXISTENCE_HOLD_MIGRATION])) {
+            try {
+                (new HistoricalInvoiceCoexistenceHoldMigrationGuard($this->databaseDir))->assertRegisteredOrdinary($db,
+                    $this->databaseDir.'/migrations/'.HistoricalInvoiceCoexistenceHoldMigrationGuard::MIGRATION);
+                $checks['historical_coexistence_hold_physical_contract']=true;
+            } catch (\Throwable) {
+                $checks['historical_coexistence_hold_physical_contract']=false;
             }
         }
         return $checks;

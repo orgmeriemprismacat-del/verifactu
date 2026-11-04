@@ -557,6 +557,47 @@ def preparation_source_pins():
         '../../../sif/src/Database/WebInvoiceRelationOutboxMigrationGuard.php',
         '../../../sif/src/Database/UsocFundScopeMigrationGuard.php',
         '../../../sif/src/Service/LateDiscountPostpaymentCaseAccess.php')
+    # C43: pin the reviewed canonical UC011 runtime consumers and hold guard,
+    # separately from the external126b profile used for offline projection.
+    # Literal paths are a reviewed closure; no test report grants authority.
+    c43_runtime_names=(
+        '../../../sif/scripts/preview-uc011-rectification-candidates.php',
+        '../../../sif/scripts/preview-uc011-target-reconciliation.php',
+        '../../../sif/scripts/process-historical-invoice-migration.php',
+        '../../../sif/scripts/uc011-historical-dev-trial.php',
+        '../../../sif/src/Repository/HistoricalInvoiceLegacyCoverageRepository.php',
+        '../../../sif/src/Repository/HistoricalInvoiceMigrationRepository.php',
+        '../../../sif/src/Repository/HistoricalInvoiceRectificationLinkRepository.php',
+        '../../../sif/src/Service/HistoricalInvoiceDecimal.php',
+        '../../../sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php',
+        '../../../sif/src/Service/HistoricalInvoiceMigrationPreflight.php',
+        '../../../sif/src/Service/HistoricalInvoiceMigrationService.php',
+        '../../../sif/src/Service/HistoricalInvoicePayloadBuilder.php',
+        '../../../sif/src/Service/HistoricalInvoicePrivateInputGuard.php',
+        '../../../sif/src/Service/HistoricalInvoiceStrictCount.php',
+        '../../../sif/src/Service/HistoricalInvoiceTargetReconciliationIndex.php',
+        '../../../sif/src/Service/HistoricalRectificationCandidateIndex.php',
+        '../../../sif/src/Service/HistoricalRectificationEvidence.php',
+        '../../../sif/scripts/preview-historical-invoice-migration.php',
+        '../../../sif/src/Service/HistoricalInvoicePreviewSummary.php',
+        '../../../sif/src/Service/HistoricalInvoiceLegacyCoveragePreflight.php',
+        '../../../sif/src/Service/HistoricalInvoiceCoexistencePermit.php',
+        '../../../sif/src/Service/HistoricalInvoiceCoexistencePermitPreparation.php',
+        '../../../sif/src/Contract/PayloadIdempotencyValidatorInterface.php',
+        '../../../sif/src/Database/ConnectionFactory.php',
+        '../../../sif/src/Database/TransactionRunner.php',
+        '../../../sif/src/Domain/UuidGenerator.php',
+        '../../../sif/src/Exception/SifException.php',
+        '../../../sif/src/Repository/InvoiceBeforePaymentCoverageRepository.php',
+        '../../../sif/src/Repository/OperationalEventRepository.php',
+        '../../../sif/src/Repository/SifAuditEventRepository.php',
+        '../../../sif/src/Service/PayloadIdempotencyValidator.php',
+        '../../../sif/src/Database/MigrationReadOnlyPdo.php',
+        '../../../sif/src/Repository/CommercialOperationRepository.php',
+        '../../../sif/src/Database/HistoricalInvoiceCoexistenceHoldMigrationGuard.php',
+        '../../../sif/src/Service/HistoricalInvoiceCoexistenceHold.php',
+    )
+    implementation_names=tuple(dict.fromkeys((*implementation_names,*c43_runtime_names)))
     tracked=[HERE/name for name in implementation_names]
     implementation={str(path.relative_to(HERE)):commercial.sha256(path) for path in tracked}
     contract_names=('web_schema_contract.json','intra_schema_contract.json','data_transformations.json',
@@ -566,6 +607,8 @@ def preparation_source_pins():
                     'sif_dev/migration_ledger_gap_2026_10_28.json',
                     '../structure-2026-10-29/sif_dev/pending_baseline.json',
                     '../structure-2026-10-29/sif_dev/pending_current90.json',
+                    '../structure-2026-10-29/sif_dev/pending_current91_c43.json',
+                    '../../../sif/database/migrations/2026_11_04_000001_add_historical_invoice_coexistence_hold.sql',
                     '../../../sif/src/Database/structure-intermediate-prefix-contracts.json',
                     '../../../sif/src/Database/structure-remaining-prefix-contracts.json',
                     '../../../sif/src/Database/structure-canonical-parent-contracts.json',
@@ -590,6 +633,8 @@ def preparation_source_pins():
                     '../../../00-control/01-governanca/EXEC-MIGRACIO-INTEGRACIO-MAIN-I-POSTFLIGHT-COMPLET-2026-11-04-39.md',
                     '../../../00-control/01-governanca/EXEC-MIGRACIO-QUARANTENA-ROLS-I-REVISIO-FACTURES-2026-11-04-40.md',
                     '../../../00-control/01-governanca/EXEC-MIGRACIO-COBERTURA-HISTORICA-I-ASSAIG-COMPLET-2026-11-04-41.md',
+                    '../../../00-control/01-governanca/EXEC-MIGRACIO-ACLARIMENTS-EMISSOR-I-VINCULACIONS-2026-11-04-42.md',
+                    '../../../00-control/01-governanca/EXEC-MIGRACIO-PERMIS-HISTORIC-ACOTAT-I-CRONOLOGIA-RECTIFICATIVES-2026-11-04-43.md',
                     '../../../web/database/migrations/2026_11_03_uc118_group_contact_document.sql',
                     *('../../../'+name for name in sorted({name for item in
                       baseline_data.NORMALIZATION_CONTRACTS.values() for name in item['sources']})),
@@ -1426,7 +1471,8 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
         capture_hash_outputs(generated,'commercial_history_target',reports['commercial_history_target'],'review_report.json')
         sys.path.insert(0,str(HERE/'sif_dev'))
         from prepare_pending_migrations import prepare as prepare_sif
-        reports['sif_plan']=prepare_sif(REPO,inputs['sif_dev'],output/'sif_pending_plan.json')
+        reports['sif_plan']=prepare_sif(REPO,inputs['sif_dev'],output/'sif_pending_plan.json',
+            review_profile='current91-c43')
         generated.json('sif_pending_plan.json',reports['sif_plan'])
         generated.verify()
     reports['intra']=intra.build(inputs['intranet_original'],inputs['intra_dev'],deltas/'intra',allow_zero_dates=zero_date_policy=='preserve-legacy')
@@ -1603,6 +1649,31 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
             'ordinary_migrate_does_not_use_this_mode':True,
             'seeds_executed':False,'canonical_runner_invoked':False,
             'all_pending_files_supported':True,'application_allowed':False}
+        # The legacy recovery boundary remains90. Source149 is a distinct,
+        # additive, same-runner phase after exact148 registration; it never
+        # activates the hold or imports invoices from this offline pipeline.
+        if reports['sif_plan'].get('review_profile')=='current91-c43':
+            hold_source=reports['sif_plan']['files'][-1]
+            summary['sif_structure_prefix_handoff']['historical_coexistence_hold_extension']={
+                'review_profile':'current91-c43',
+                'source_step':91,'canonical_source_count':149,
+                'migration_file':hold_source['migration_file'],
+                'sha256':hold_source['sha256'],
+                'required_predecessor_registered_count':148,
+                'execution_selector':'--coexistence-hold-schema',
+                'same_canonical_runner_and_ledger':True,
+                'creates_empty_inactive_table_only':True,
+                'hold_activated':False,'invoice_import_executed':False,
+                'fiscal_counter_modified':False,'application_allowed':False}
+        summary['uc011_controlled_runtime_selection']={
+            'owner_pr':870,'reviewed_owner_source_ref':'06d895f0591be9dc1a13e9455b9e2ff03b95c571',
+            'selection':'C43_SELECTIVE_OWNER_SOURCES_AND_MAIN_HARDENED_COMMON_SUPPORT',
+            'offline_projection_profile_ref':uc011_owner_ref,
+            'preparation_and_runtime_profiles_are_distinct':True,
+            'source_promotion_record':'documentacio/05-proves-i-evidencies/migracions-4bd-2026-10-29/continuation43-uc011-source-promotion-verification.json',
+            'coexistence_permit_preparation_is_separate_existing_CLI':True,
+            'hold_activated_by_pipeline':False,'historical_import_executed':False,
+            'runtime_readiness_certified':False,'hosting_verified':False}
         summary['uc011_implementation_limits']={
             'owner_pr':870,
             'adapter_source_sha256':reports['invoice_material']['owner_adapter']['source_sha256'],

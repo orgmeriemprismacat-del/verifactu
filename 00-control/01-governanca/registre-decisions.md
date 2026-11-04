@@ -4275,3 +4275,29 @@ altres revisions C41, exclusió SL i propietat UC011 es mantenen.
 Manifest privat SHA-256 `034ea5ce4179fd25c5612845d7fdb3983d6179caebb9051b6eec1fee277428d6`; dades individuals fora de Git.
 Candidata documental pendent de versionar i requalificar, sense aplicació
 real, circuit fiscal, desplegament o merge a main.
+
+## 2026-11-04 · EXEC-MIGRACIO-PERMIS-HISTORIC-ACOTAT-I-CRONOLOGIA-RECTIFICATIVES-2026-11-04-43
+
+[Permís històric acotat i cronologia de rectificatives](EXEC-MIGRACIO-PERMIS-HISTORIC-ACOTAT-I-CRONOLOGIA-RECTIFICATIVES-2026-11-04-43.md).
+La responsable confirma literalment **«SI»** a la consulta sobre les
+inscripcions ja cobrades abans de les set rectificatives revisades, i
+**«Preparar el permís històric acotat»** per al lot de 65 originals revisats.
+Cronologia vinculada als casos, sense modificar dates ni inferir devolució
+bancària o qualificar totes les R. Permís per defecte denegat, vinculat a
+font/lot, servidor UUID, emissor/sèrie/exercici i checkpoint; exigeix prova
+real d'aturada d'emissió SIF fins al tall definitiu, no flags d'entorn/curs.
+Números originals, `fiscal_sequence` i `fiscal_chain` preservats; cap nova
+emissió, cobrament, devolució, registre AEAT o hash fiscal. Mateixos servei,
+preflights i CLI UC011, propietat #870 i continuació controlada. SUPERADES
+només aquelles dues qüestions; altres revisions, sis vincles ajornats i
+exclusió SL es mantenen. Candidata documental pendent de versionar i
+implementar; preguntes/respostes literals al document, C41 qualificat intacte,
+sense SQL real o merge.
+
+Disseny tècnic derivat proposat per Codex: singleton hold persistent i dos
+guards BEFORE INSERT/UPDATE de `fiscal_sequence`, amb lectura bloquejant;
+DDL149 canònic sense seed, activació explícita amb LOCK TABLES i registre
+tècnic ACTIVE, sense canviar comptadors. L'expiry només tanca admissió,
+mai allibera hold. Revisió/proves pendents; quiescència workers/xarxa
+separada. No s'atribueix aquesta elecció de BD com a resposta literal de
+la responsable ni s'amplia el permís de65 amb les set R de cronologia.

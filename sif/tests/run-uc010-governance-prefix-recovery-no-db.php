@@ -299,7 +299,14 @@ function govTransitionFixture(int$registered,int$partial=0,int$contextSize=20):a
     // The additive147th source is pending89, never a59th snapshot baseline row.
     if(is_file($source.'2026_10_30_000001_widen_uc090_reviewer_action_code.sql'))$pending[]='2026_10_30_000001_widen_uc090_reviewer_action_code.sql';
     if(is_file($source.'2026_10_30_000002_reconcile_registered_baseline_checks.sql'))$pending[]='2026_10_30_000002_reconcile_registered_baseline_checks.sql';
-    foreach(glob($source.'*.sql')as$file)if(!in_array(basename($file),$pending,true))$f['ledger'][]=['MIGRATION_FILE'=>basename($file),'SHA256'=>hash_file('sha256',$file)];
+    foreach(glob($source.'*.sql')as$file) {
+        if(basename($file)==='2026_11_04_000001_add_historical_invoice_coexistence_hold.sql') {
+            if(hash_file('sha256',$file)!=='ff53933b62e3653a448c343c985d1acd9fdb19b1e0e49020f3d20df5c427890c')
+                throw new LogicException('Recognized separate C43 successor source changed');
+            continue;
+        }
+        if(!in_array(basename($file),$pending,true))$f['ledger'][]=['MIGRATION_FILE'=>basename($file),'SHA256'=>hash_file('sha256',$file)];
+    }
     if(count($f['ledger'])!==58)throw new LogicException('Synthetic original baseline must contain exactly58 records');
     foreach(array_slice($selected,0,$registered)as$name)$f['ledger'][]=['MIGRATION_FILE'=>$name,'SHA256'=>hash_file('sha256',$source.$name)];
     foreach(govTransitionDefinitions()as$step=>$defs)if($step<=$registered)foreach(array_keys($defs)as$i)govTransitionPut($f,$step,$i);

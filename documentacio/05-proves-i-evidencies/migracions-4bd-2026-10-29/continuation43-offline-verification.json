@@ -1,0 +1,289 @@
+{
+  "format": "PRISMA_C43_SCOPED_OFFLINE_VERIFICATION_V1",
+  "status": "VERIFIED_SCOPED_OFFLINE_EVIDENCE_WITH_MULTIPLE_PHP_PROFILES",
+  "counting_policy": "Command invocations, unittest cases and PHP or semantic assertions are separate units. Repeated suites overlap; no project-wide PASS total is derived by adding these sections.",
+  "references": {
+    "public_C41_checkpoint_ref": "6f79ebb714bf2261442265684005182afd385f75",
+    "UC011_owner_PR": 870,
+    "UC011_owner_source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+    "owner_branch_modified": false
+  },
+  "workflow_integration": {
+    "path": ".github/workflows/4bd-migration-static.yml",
+    "sha256": "22acbe1d49eb6be15a38ef6a9aeda84b2d03e17b9f46ee8d944a5221eae20901",
+    "old_test_commands_preserved_exactly_in_order": 47,
+    "old47_rerun_as_one_workflow_integration_job": false,
+    "new_explicit_test_commands": 29,
+    "configured_test_commands": 76,
+    "new_unique_commands_executed_during_integration": 12,
+    "test_command_invocations_for_these12_including_producer_retry": 13,
+    "remaining_new_unique_commands_qualified_by_prior_owner_receipt": 17,
+    "prior_owner_command_invocations": 18,
+    "prior_owner_overlap_rerun_here": 1,
+    "all18_prior_owner_test_SHA256_match_current_files": true,
+    "permit_command_duplicated_in_workflow": false,
+    "all76_commands_executed_as_one_job": false,
+    "all29_new_commands_executed_in_one_PHP8427_profile": false,
+    "configured_PHP_version": "8.4",
+    "configured_extensions": [
+      "ctype",
+      "mbstring",
+      "pdo",
+      "pcntl"
+    ],
+    "YAML_parsed_with_duplicate_key_rejection": true,
+    "new_Bash_blocks_syntax_valid": true,
+    "existing_MySQL_job_unchanged": true,
+    "new_database_jobs": 0,
+    "private_receipt_sha256": "8a34aa5364bf02ad8ee20bd513525e805eb4d56ded27bfce0cd3eaea67a97fc2",
+    "static_receipt_sha256": "8c7884f9fd41e11ffc3e091286fa6705f8398cc1c01d649acc4464eb18cc9648"
+  },
+  "executions": {
+    "workflow_first10": {
+      "PHP_profile": "8.4.27",
+      "PHP_available_PDO_drivers": [
+        "sqlite",
+        "mysql"
+      ],
+      "PCNTL_available": false,
+      "commands": [
+        {
+          "display_command": "python3 scripts/migration/4bd-2026-10-29/test_sif_pending_c43.py -v",
+          "count_unit": "PYTHON_UNITTEST_CASES",
+          "passed": 5,
+          "failed": 0,
+          "exit_code": 0,
+          "test_source_sha256": "1551345aeb0aea47c886027fbba70caec9b1d54e01a12edf01a855100bfd9ee8"
+        },
+        {
+          "display_command": "python3 scripts/migration/4bd-2026-10-29/test_sif_effect_matrix_c43.py -v",
+          "count_unit": "PYTHON_UNITTEST_CASES",
+          "passed": 9,
+          "failed": 0,
+          "exit_code": 0,
+          "test_source_sha256": "fce93bb4b64058eeb5083de9d61ac75bc1d2a76a933af23f90e2c314511ea547"
+        },
+        {
+          "display_command": "python3 scripts/migration/4bd-2026-10-29/sif_dev/test_preservation_mysqldump_timezone.py -v",
+          "count_unit": "PYTHON_UNITTEST_CASES",
+          "passed": 35,
+          "failed": 0,
+          "exit_code": 0,
+          "test_source_sha256": "68dda205b0636316959ee6567f107e6d67c933d8c7ea686acf7a516118b0a9c3"
+        },
+        {
+          "display_command": "php sif/tests/run-migration-read-only-pdo-no-db.php",
+          "count_unit": "PHP_CHECKS",
+          "passed": 56,
+          "failed": 0,
+          "exit_code": 0,
+          "test_source_sha256": "a263095fea88c5221ef7b6d23e8c5dbfebb5d17d0268ac0f157f2b31c6df13af"
+        },
+        {
+          "display_command": "php sif/tests/run-structure-migration-plan-no-db.php",
+          "count_unit": "PHP_CHECKS",
+          "passed": 14,
+          "failed": 0,
+          "exit_code": 0,
+          "test_source_sha256": "e548d1b12dff5d3803559c9e5c9f073eb2a17b36783f7f933f89746bec3f8474"
+        },
+        {
+          "display_command": "php sif/tests/run-structure-migration-prefix-no-db.php",
+          "count_unit": "PHP_CHECKS",
+          "passed": 315,
+          "failed": 0,
+          "exit_code": 0,
+          "test_source_sha256": "837a2c1605510072508d4868612f8e5867377d6427fc8e65ea466053154b1281"
+        },
+        {
+          "display_command": "php sif/tests/run-uc010-governance-prefix-recovery-no-db.php",
+          "count_unit": "PHP_CHECKS",
+          "passed": 209,
+          "failed": 0,
+          "exit_code": 0,
+          "test_source_sha256": "62bd059bccdd3e234b1e09a0b93617071f6ee987e4c932588687ebaf433227df"
+        },
+        {
+          "display_command": "php sif/tests/run-historical-coexistence-hold-no-db.php",
+          "count_unit": "PHP_CHECKS",
+          "passed": 39,
+          "failed": 0,
+          "exit_code": 0,
+          "test_source_sha256": "7cb0134d04bea2f587b49b75e18d5e97bcfb59224f8afea6c2f1db70d69f0c55"
+        },
+        {
+          "display_command": "php sif/tests/run-historical-coexistence-schema-cli-no-db.php",
+          "count_unit": "PHP_CHECKS",
+          "passed": 9,
+          "failed": 0,
+          "exit_code": 0,
+          "test_source_sha256": "733d50f1990e5600d3675ddff1cf9f23cdf98e984ad01a76cf793d8f757bd3fa"
+        },
+        {
+          "display_command": "php sif/tests/run-uc011-coexistence-permit-no-db.php",
+          "count_unit": "PHP_CHECKS",
+          "passed": 148,
+          "failed": 0,
+          "exit_code": 0,
+          "test_source_sha256": "ef15432b596c40951b5d42cee46c48e52b5792811703667fccf1cb25029c0a25"
+        }
+      ],
+      "private_receipt_sha256": "be89e3259da3fdd6c4c41ddfa9bf5a11051c3f3a0f5e129c7d500b792305d1fd"
+    },
+    "producer_PHP8427_environment_failure": {
+      "test": "sif/tests/run-uc011-coexistence-preparation-no-db.php",
+      "PHP_profile": "8.4.27",
+      "command_invocations": 1,
+      "count_unit": "PHP_CASES",
+      "passed": 32,
+      "failed": 1,
+      "exit_code": 1,
+      "failed_case": "late_source_mutation_during_publication_rejected",
+      "failure_reason": "PCNTL_REQUIRED_FOR_REAL_LATE_MUTATION_TEST",
+      "retained_as_failure": true,
+      "not_converted_to_a_skip_or_PASS": true,
+      "source_unchanged": true,
+      "private_receipt_sha256": "be89e3259da3fdd6c4c41ddfa9bf5a11051c3f3a0f5e129c7d500b792305d1fd"
+    },
+    "producer_PHP8424_reproduction": {
+      "test": "sif/tests/run-uc011-coexistence-preparation-no-db.php",
+      "implementation": "sif/src/Service/HistoricalInvoiceCoexistencePermitPreparation.php",
+      "PHP_profile": "8.4.24",
+      "command_invocations": 1,
+      "count_unit": "PHP_CASES",
+      "passed": 33,
+      "failed": 0,
+      "exit_code": 0,
+      "stderr_bytes": 0,
+      "PCNTL_builtin": true,
+      "actual_fork_and_waitpid_child_exit0": true,
+      "PDO_drivers": [],
+      "mbstring_loaded": true,
+      "same_source_and_test_bytes_as_PHP8427_trial": true,
+      "private_receipt_sha256": "c276cdf647dfc6d51ee5bec344770633429cc04bad098a21191f02ed3a3fa995",
+      "actual_fork_probe_receipt_sha256": "3c13310c62b50ad03deeb823b9b3147bea74e7372bf49d91a8c0150ecabb76ec"
+    },
+    "direct_CLI_negative": {
+      "display_command": "python3 scripts/migration/tests/test_uc011_direct_cli_negative.py -v",
+      "PHP_profile": "8.4.27",
+      "command_invocations": 1,
+      "count_unit": "PYTHON_UNITTEST_CASES",
+      "passed": 15,
+      "failed": 0,
+      "exit_code": 0,
+      "test_source_sha256": "ee1134dafcd995c2a3d13afb21d5933af2acefd529d81dde5bc2209be891ec1b",
+      "copied_real_CLI_synthetic_configuration_and_forbidden_connection_marker": true,
+      "private_receipt_sha256": "951fe87a92bb1636e5b5a2853d097bcd727e6a50e2b90df3f467c9a6d7fca41d"
+    },
+    "prior_owner18": {
+      "PHP_profile": "8.4.24",
+      "command_invocations": 18,
+      "each_exit_code": 0,
+      "each_stderr_bytes": 0,
+      "current_test_file_SHA256_verified": true,
+      "overlap_with_current_permit_run": 1,
+      "private_receipt_sha256": "01ddfd3cdddeb5a42368900cad6f5f9112f74c1c3be7b7a1d3bc5981cb0bd34b",
+      "all18_rerun_during_this_workflow_integration": false
+    },
+    "preservation_official_UTC_context": {
+      "module": {
+        "path": "scripts/migration/4bd-2026-10-29/sif_dev/audit_baseline58_data.py",
+        "sha256": "3d8fb51fc953157cb3a219270e0b17ad9367dca5a98a5c7041362ccb56fc252d"
+      },
+      "suites": [
+        {
+          "test": "scripts/migration/4bd-2026-10-29/sif_dev/test_preservation_mysqldump_timezone.py",
+          "unit": "PYTHON_UNITTEST_CASES",
+          "passed": 35
+        },
+        {
+          "test": "scripts/migration/4bd-2026-10-29/sif_dev/test_audit_baseline58_data.py",
+          "unit": "PYTHON_UNITTEST_CASES",
+          "passed": 35
+        },
+        {
+          "test": "scripts/migration/4bd-2026-10-29/test_mysqldump_mode_compatibility.py",
+          "unit": "PYTHON_UNITTEST_CASES",
+          "passed": 12
+        },
+        {
+          "test": "scripts/migration/4bd-2026-10-29/test_preservation_pipeline_integration.py",
+          "unit": "PYTHON_UNITTEST_CASES",
+          "passed": 16
+        }
+      ],
+      "reported_total_cases_within_this_receipt": 98,
+      "failed": 0,
+      "skipped": 0,
+      "focused35_overlap_with_workflow_first10": true,
+      "export_bytes_rewritten": false,
+      "full_fresh_postflight_qualified_by_these_tests": false,
+      "private_receipt_sha256": "1fac5588a96797be3e557048f0d247acdcca3c1d4c69404d5242dc22f023193b"
+    },
+    "pipeline_composition": {
+      "display_command": "python3 -m unittest test_preparation_pipeline test_invoice_preparation_pipeline test_full_invoice_gap_pipeline",
+      "working_directory": "scripts/migration/4bd-2026-10-29",
+      "command_invocations": 1,
+      "unit": "PYTHON_UNITTEST_CASES",
+      "passed": 78,
+      "exit_code": 0,
+      "private_receipt_sha256": "1420e91bd4de8d5a27128cd2afd768f81d32d0399b92e825a73ba51bef4aa16f"
+    },
+    "static_validation": {
+      "display_command": "python3 validate_static.py",
+      "working_directory": "scripts/migration/4bd-2026-10-29",
+      "command_invocations": 1,
+      "exit_code": 0,
+      "Python_files_checked": 82,
+      "canonical_SIF_SQL_files_checked": 149,
+      "SQL_executed": false,
+      "whole_final_source_freeze_certified": false,
+      "private_receipt_sha256": "1420e91bd4de8d5a27128cd2afd768f81d32d0399b92e825a73ba51bef4aa16f"
+    },
+    "catalog_semantic_checks": {
+      "unit": "SEMANTIC_ASSERTIONS",
+      "passed": 72,
+      "classified_source_tables": 95,
+      "classified_source_columns": 903,
+      "represented_target_tables": 302,
+      "whole_table_population_policies": 202,
+      "old201_policies_preserved": true,
+      "old95_business_table_rules_preserved": true,
+      "classification_blockers": 0,
+      "existing_DDL_review_codes_preserved": 2,
+      "all_data_migrated_claimed": false,
+      "private_receipt_sha256": "a5a4130ed6208329f83c3e4e31050022deada144ccdba424478f26a693b78004"
+    },
+    "catalog_target_tests": {
+      "display_command": "python3 -m unittest test_target_table_coverage",
+      "working_directory": "scripts/migration/4bd-2026-10-29",
+      "command_invocations": 1,
+      "unit": "PYTHON_UNITTEST_CASES",
+      "passed": 26,
+      "failed": 0,
+      "exit_code": 0,
+      "test_source_sha256": "0973f250a0944b3f0bfed0e2abd868df3537bbb0702b0125f64600ce65e41cd0",
+      "private_receipt_sha256": "e3fbd3cd028110f9e671f493a9302b4abdd4ec1cd0ee3be86913eb3534a84875"
+    }
+  },
+  "limits": {
+    "database_connections_by_this_offline_evidence": 0,
+    "SQL_executions_by_this_offline_evidence": 0,
+    "hold_activations_by_this_offline_evidence": 0,
+    "invoice_imports_by_this_offline_evidence": 0,
+    "native_database_tests_qualified_by_this_JSON": false,
+    "full_migration_or_hosting_postflight_qualified_by_this_JSON": false,
+    "hosting_validation": false,
+    "deployment": false,
+    "merge_to_main": false,
+    "GitHub_CI_executed_or_PASS_claimed": false,
+    "all_new_tests_added_to_one_fresh_aggregate_PASS_count": false
+  },
+  "privacy": {
+    "private_receipts_referenced_by_digest_only": true,
+    "private_paths_or_environment_configuration_included": false,
+    "production_record_values_or_identifiers_included": false,
+    "server_UUIDs_included": false,
+    "dump_or_source_data_hashes_included": false
+  }
+}

@@ -6,6 +6,8 @@ require dirname(__DIR__).'/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Database\MigrationRunner;
+use Prisma\Sif\Database\StructureMigrationPlan;
+use Prisma\Sif\Database\HistoricalInvoiceCoexistenceHoldMigrationGuard;
 
 if (PHP_SAPI !== 'cli') exit(2);
 
@@ -51,21 +53,29 @@ function prefixPrivateOutput(string $path, string $raw): void
 
 $options = getopt('', ['plan', 'execute', 'reviewed-plan:', 'expected-plan-sha256:',
     'expected-schema:', 'expected-server-uuid:', 'limit:', 'reviewed-prefix:',
-    'expected-prefix-sha256:', 'confirm:', 'writers-quiesced', 'out-private:']);
+    'expected-prefix-sha256:', 'confirm:', 'writers-quiesced', 'out-private:', 'coexistence-hold-schema']);
 try {
     $planning = array_key_exists('plan', $options);
     $executing = array_key_exists('execute', $options);
     if ($planning === $executing) throw new InvalidArgumentException('EXACTLY_ONE_PREFIX_MODE_REQUIRED');
+    $holdSchema = array_key_exists('coexistence-hold-schema', $options);
     $limitRaw = (string) ($options['limit'] ?? '');
-    if (preg_match('/^(?:[1-9]|[1-8][0-9]|90)$/D', $limitRaw) !== 1) throw new InvalidArgumentException('STRUCTURE_PREFIX_LIMIT_UNSUPPORTED');
-    $limit = (int) $limitRaw;
+    if ($holdSchema ? isset($options['limit']) : preg_match('/^(?:[1-9]|[1-8][0-9]|90)$/D', $limitRaw) !== 1)
+        throw new InvalidArgumentException('STRUCTURE_PREFIX_LIMIT_UNSUPPORTED');
+    $limit = $holdSchema ? 0 : (int) $limitRaw;
     $path = (string) ($options['reviewed-plan'] ?? '');
     $sha = (string) ($options['expected-plan-sha256'] ?? '');
     // Validate provenance and execution confirmation before opening any DB.
-    prefixPrivateJson($path, $sha);
+    $sourcePlan = prefixPrivateJson($path, $sha);
+    if ($holdSchema && (($sourcePlan['pending_migration_count'] ?? null) !== 91
+        || ($sourcePlan['files'][90]['migration_file'] ?? null) !== HistoricalInvoiceCoexistenceHoldMigrationGuard::MIGRATION
+        || ($sourcePlan['files'][90]['sha256'] ?? null) !== HistoricalInvoiceCoexistenceHoldMigrationGuard::SOURCE_SHA256))
+        throw new InvalidArgumentException('EXACT_CURRENT91_C43_PLAN_REQUIRED');
     $review = [];
     if ($executing) {
-        if (($options['confirm'] ?? '') !== 'APPLY_REVIEWED_CANONICAL_SIF_STRUCTURE_PREFIX'
+        $requiredConfirmation = $holdSchema ? 'APPLY_REVIEWED_CANONICAL_HISTORICAL_COEXISTENCE_HOLD_SCHEMA'
+            : 'APPLY_REVIEWED_CANONICAL_SIF_STRUCTURE_PREFIX';
+        if (($options['confirm'] ?? '') !== $requiredConfirmation
             || !array_key_exists('writers-quiesced', $options)) {
             throw new InvalidArgumentException('EXPLICIT_STRUCTURE_PREFIX_CONFIRMATION_AND_QUIESCENCE_REQUIRED');
         }
@@ -79,7 +89,7 @@ try {
     $uuid = (string) ($options['expected-server-uuid'] ?? '');
     // The exception for canonical trigger replacement is lab-only. Enforce
     // this before configuration/ConnectionFactory can open any DB session.
-    if ($limit > 14 && preg_match('/^migration_lab_[A-Za-z0-9_]+$/D', $schema) !== 1) {
+    if (!$holdSchema && $limit > 14 && preg_match('/^migration_lab_[A-Za-z0-9_]+$/D', $schema) !== 1) {
         throw new InvalidArgumentException('STRUCTURE_TRANSITION_PREFIX_REQUIRES_ISOLATED_LAB');
     }
     if (($schema !== 'sif_dev' && preg_match('/^migration_lab_[A-Za-z0-9_]+$/D', $schema) !== 1)
@@ -93,13 +103,16 @@ try {
     }
     if (isset($options['out-private'])) prefixAssertPrivateOutput((string) $options['out-private']);
     $runner = new MigrationRunner(dirname(__DIR__).'/database');
+    if ($holdSchema) (new StructureMigrationPlan($runner))->fromReviewedPlan($sourcePlan);
     $db = ConnectionFactory::make($config);
     // Dedicated new-mode session only; no SQL modes are relaxed or replaced.
     $db->exec("SET SESSION time_zone='+00:00'");
-    $result = $planning
-        ? $runner->planStructurePrefix($db, $path, $sha, $schema, $uuid, $limit)
-        : $runner->migrateStructurePrefix($db, $path, $sha, $schema, $uuid, $limit, $review,
-            (string) $options['confirm'], true);
+    $result = $holdSchema
+        ? ($planning ? $runner->planHistoricalCoexistenceHoldMigration($db,$schema,$uuid)
+            : $runner->migrateHistoricalCoexistenceHoldMigration($db,$schema,$uuid,$review,(string)$options['confirm'],true))
+        : ($planning ? $runner->planStructurePrefix($db, $path, $sha, $schema, $uuid, $limit)
+            : $runner->migrateStructurePrefix($db, $path, $sha, $schema, $uuid, $limit, $review,
+                (string) $options['confirm'], true));
     $raw = json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR).PHP_EOL;
     if (isset($options['out-private'])) {
         prefixPrivateOutput((string) $options['out-private'], $raw);

@@ -96,7 +96,7 @@ class FullInvoiceGapPipeline(unittest.TestCase):
             self.assertEqual(summary['uc011_source_archive_candidates']['excluded_from_SIF_rows'],0)
             self.assertEqual((out/'invoice_source_archive_candidates/source-archive-exclusions.jsonl').read_bytes(),b'')
             self.assertEqual(summary['nonfiscal_batches'],{'batches':0,'rows':0,'targets':0})
-            self.assertEqual((len(summary['implementation_sha256']),len(summary['contract_sha256'])),(59,57))
+            self.assertEqual((len(summary['implementation_sha256']),len(summary['contract_sha256'])),(90,58))
             self.assertEqual(original,{name:path.read_bytes() for name,path in inputs.items()})
 
     def test_default_admin_scope_keeps_old_profile_and_has_no_global_selection(self):

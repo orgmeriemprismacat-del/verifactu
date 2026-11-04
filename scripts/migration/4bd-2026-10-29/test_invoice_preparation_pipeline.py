@@ -97,7 +97,7 @@ class InvoicePreparationPipeline(unittest.TestCase):
             self.assertFalse(summary['uc011_implementation_limits']['material_conciliation_complete'])
             self.assertFalse(summary['full_package_certified_complete']);self.assertFalse(summary['application_allowed'])
             self.assertEqual(summary['nonfiscal_batches'],{'batches':0,'rows':0,'targets':0})
-            self.assertEqual((len(summary['implementation_sha256']),len(summary['contract_sha256'])),(59,57))
+            self.assertEqual((len(summary['implementation_sha256']),len(summary['contract_sha256'])),(90,58))
             self.assertEqual(before,{name:path.read_bytes() for name,path in inputs.items()})
             self.assertEqual(summary['source_sha256'],hashes)
             inventory=summary['generated_artifacts']['files']

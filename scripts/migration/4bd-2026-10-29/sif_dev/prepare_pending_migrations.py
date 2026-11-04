@@ -32,17 +32,27 @@ REVIEWED_EXTENSIONS = {
         "56b70f3d9160944dfb18a65951ea32d6ffb3308057ce27a2f6d5f3a35e356987",
 }
 BASELINE_CHECK_EXTENSION = "2026_10_30_000002_reconcile_registered_baseline_checks.sql"
+COEXISTENCE_HOLD_EXTENSION = "2026_11_04_000001_add_historical_invoice_coexistence_hold.sql"
+C43_REVIEWED_EXTENSIONS = {
+    **REVIEWED_EXTENSIONS,
+    COEXISTENCE_HOLD_EXTENSION:
+        "ff53933b62e3653a448c343c985d1acd9fdb19b1e0e49020f3d20df5c427890c",
+}
+C43_REVIEW_PROFILE = "current91-c43"
 
 class Stop(Exception):
     pass
 
-def validate_reviewed_inventory(checkout, report, original_pending):
+def validate_reviewed_inventory(checkout, report, original_pending, *, review_profile="current90"):
     """Retain the snapshot gate while admitting a closed append-only prefix.
 
     Original146 and the prior exact147 extension remain reproducible. No
     caller-supplied allowlist, source count adjustment, ledger edit or generic
     future migration is accepted. Extension90 depends on extension89.
     """
+    if review_profile not in ("current90", C43_REVIEW_PROFILE):
+        raise Stop("Unknown reviewed migration inventory profile")
+    extensions = C43_REVIEWED_EXTENSIONS if review_profile == C43_REVIEW_PROFILE else REVIEWED_EXTENSIONS
     names = {record["name"] for record in report["pending"]}
     original = set(original_pending)
     appended = names - original
@@ -50,16 +60,19 @@ def validate_reviewed_inventory(checkout, report, original_pending):
         or len(original_pending) != 88 or len(original) != 88
         or len(report["pending"]) != len(names)
         or not original.issubset(names)
-        or appended != set(list(REVIEWED_EXTENSIONS)[:len(appended)])
+        or appended != set(list(extensions)[:len(appended)])
+        or (review_profile == C43_REVIEW_PROFILE and appended != set(extensions))
         or report["canonical_count"] != 146 + len(appended)):
         raise Stop("Unexpected migration inventory drift: new review required")
     source_dir = Path(checkout) / "sif/database/migrations"
     for name in appended:
         path = source_dir / name
-        if path.is_symlink() or not path.is_file() or sha256(path) != REVIEWED_EXTENSIONS[name]:
+        if path.is_symlink() or not path.is_file() or sha256(path) != extensions[name]:
             raise Stop("Reviewed migration extension SHA256 drift: " + name)
 
-def prepare(checkout, sif_zip, report_path, *, strict_baseline=True):
+def prepare(checkout, sif_zip, report_path, *, strict_baseline=True, review_profile="current90"):
+    if review_profile not in ("current90", C43_REVIEW_PROFILE):
+        raise Stop("Unknown reviewed migration inventory profile")
     baseline = json.loads(EXPECTED_BASELINE.read_text())
     if strict_baseline:
         if not matches_snapshot(sif_zip, baseline["sources"]["sif_dev"]):
@@ -70,7 +83,8 @@ def prepare(checkout, sif_zip, report_path, *, strict_baseline=True):
         raise Stop("Duplicate pending migration filenames")
     expected=json.loads((Path(__file__).with_name("migration_ledger_gap_2026_10_28.json")).read_text())
     if strict_baseline:
-        validate_reviewed_inventory(checkout, report, expected["pending_unregistered_filenames"])
+        validate_reviewed_inventory(checkout, report, expected["pending_unregistered_filenames"],
+                                    review_profile=review_profile)
     source_dir=checkout/"sif/database/migrations"
     if not report["canonical_course_change_event"]:
         raise Stop("Canonical course_change_event schema is absent/unknown")
@@ -100,7 +114,7 @@ def prepare(checkout, sif_zip, report_path, *, strict_baseline=True):
                  or corresponding["alter_targets_absent"]
                  or corresponding["contains_nonadditive_ddl"] or corresponding["contains_data_writes"]
                  or corresponding["foreign_key_collation_issues"]
-                 or name == BASELINE_CHECK_EXTENSION),
+                 or name in (BASELINE_CHECK_EXTENSION, COEXISTENCE_HOLD_EXTENSION)),
         })
     blocked=[x["migration_file"] for x in manifest if x["requires_review"]]
     deliverable={
@@ -117,6 +131,8 @@ def prepare(checkout, sif_zip, report_path, *, strict_baseline=True):
         "requires_mysql8_clone_before_execution":True,
         "files":manifest,
     }
+    if review_profile == C43_REVIEW_PROFILE:
+        deliverable["review_profile"] = C43_REVIEW_PROFILE
     report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.write_text(json.dumps(deliverable,ensure_ascii=False,indent=2)+"\n")
     return deliverable
@@ -126,9 +142,11 @@ def main():
     p.add_argument("--checkout",type=Path,required=True)
     p.add_argument("--sif-dump", "--sif-dump-zip", dest="sif_dump",type=Path,required=True)
     p.add_argument("--out-manifest",type=Path,required=True)
+    p.add_argument("--review-profile", choices=("current90", C43_REVIEW_PROFILE), default="current90",
+                   help="C43 explicitly admits only the exact149-source ordered append; no execution authority.")
     a=p.parse_args()
     try:
-        r=prepare(a.checkout,a.sif_dump,a.out_manifest)
+        r=prepare(a.checkout,a.sif_dump,a.out_manifest,review_profile=a.review_profile)
         print(json.dumps({"pending":r["pending_migration_count"],
                           "requires_review":len(r["preexisting_schema_and_destructive_migration_reviews"]),
                           "status":"PREPARED_ONLY_NOT_APPLIED"}))

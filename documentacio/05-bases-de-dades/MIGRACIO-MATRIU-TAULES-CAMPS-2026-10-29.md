@@ -106,7 +106,7 @@ Taules: 95/95. Camps: 903/903.
 
 ## Inventari complet dels destins planificats
 
-301/301 taules representades; 301 amb ruta d’origen o política de taula explícita i 0 pendents de disposició del propietari.
+302/302 taules representades; 302 amb ruta d’origen o política de taula explícita i 0 pendents de disposició del propietari.
 És cobertura de metadades, no prova de dades migrades ni de l’estat actual del servidor. Una política de columna no classifica tota la taula. No cal omplir taules runtime amb història inventada.
 
 | Destí | Estat estructural | Cobertura de dades | Orígens | Política de taula |
@@ -220,6 +220,7 @@ Taules: 95/95. Camps: 903/903.
 | sif_dev.fiscal_queue | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
 | sif_dev.fiscal_sequence | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
 | sif_dev.group_school_payer_assumption | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.historical_invoice_coexistence_hold | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
 | sif_dev.historical_invoice_legacy_coverage | DDL_PENDING | EXPLICIT_SOURCE_ROUTE_AND_TABLE_POLICY | gestio.factures | CANONICAL_OWNER_BACKFILL_ONLY_AFTER_EXACT_SOURCE_BINDING |
 | sif_dev.identity_conflict_case | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
 | sif_dev.internal_api_request | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |

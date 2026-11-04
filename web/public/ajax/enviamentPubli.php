@@ -25,7 +25,7 @@ if ($mail != '') {
             <input type='hidden' id='valmail' name='valmail' value='1'>
             <div class='prisma-mailing-copy'>
                 <p class='prisma-mailing-heading' id='prisma-mailing-title'>Vols rebre novetats de PrisMa?</p>
-                <p class='prisma-mailing-description' id='prisma-mailing-description'>Cursos, recursos i novetats per correu electrònic. Et podràs donar de baixa quan vulguis.</p>
+                <p class='prisma-mailing-description' id='prisma-mailing-description'>T'enviarem informació dels nostres cursos i serveis. Et podràs donar de baixa en qualsevol moment.</p>
             </div>
             <div class='prisma-mailing-choices'>
                 <label class='prisma-mailing-choice' for='radio_mailing_yes'>

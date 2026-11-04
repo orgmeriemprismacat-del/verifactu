@@ -178,6 +178,76 @@ C41_EXACT_EXCERPT_RANGES = {
 }
 C41_UPDATE_REASON = 'REVIEWED_MAIN_PREPEND_AND_EXEC41_APPEND_EXACT_EXCERPTS_NO_SIF_SQL_AUTHORITY_CHANGE'
 DEFAULT_REVIEW_PROFILE = 'current90-c41'
+C43_REVIEW_PROFILE = 'current91-c43'
+C43_NOTES = HERE / 'execution_effect_review_notes_current91_c43.json'
+C43_CURRENT_PLAN = 'pending_current91_c43.json'
+C41_NOTES_SHA256 = '1aa675df42b78ac4c0fb3c5375aa248b7cfb73b6cf3686c732287c40ab1d8520'
+C43_CURRENT90_PLAN_SHA256 = '609e4417dd4c6b62defef4e35ea29241982ea288b2b7b692fa5d91f5e765a5f7'
+C43_CANONICAL_INVENTORY_SHA256 = 'e361a5e3eeed8d688c40d8ec2e9447148003900880de7a2c629b4988aebaff90'
+C43_GOVERNANCE_REL = Path('00-control/01-governanca/EXEC-MIGRACIO-PERMIS-HISTORIC-ACOTAT-I-CRONOLOGIA-RECTIFICATIVES-2026-11-04-43.md')
+C43_GOVERNANCE_SHA256 = '34c5291ec4da74abe86a7d8954e9f2c4dcd4ccea33fdd5040c349cf08de51baa'
+C43_SCOPE = 'EXACT_ADDITIVE_149_HOLD_PRESERVE_FIRST90_NO_IMPORT_OR_ISSUANCE_AUTHORITY'
+# Closed, reviewed C43 references. Any later source change needs a separately
+# reviewed SHA/range update; runtime never rebinds hashes or expands excerpts.
+C43_SOURCE_UPDATE_PATHS = {'00-control/01-governanca/registre-decisions.md': '7eb6f828046c973ca3561045b24bc186af348eca7782a5cea3bf6381598d4d0e',
+ 'sif/src/Database/MigrationRunner.php': '4efc21d4fc2307af30e6b492d1e70145dbe1173a0172b24fcfd90590e5c5599b',
+ 'sif/src/Database/Uc010GovernancePrefixRecoveryGuard.php': '5bbf6977b1da5e38002db08a52820fe6456cf2999d3f86b23cf985548c5808cd',
+ 'sif/src/Service/HistoricalInvoiceLegacyCoveragePreflight.php': 'ffc499780de1d6b983eca5544eb958bcc18be6e9620f09dad80617bba083f49a'}
+C43_SOURCE_UPDATE_RANGES = {'general:runner_full_file': [1, 1284],
+ 'general:uc011_dispatch': [1, 1284],
+ 'general:bounded_prefix_executor': [1, 1284],
+ 'general:governance_prefix_recovery_contract': [1, 717],
+ 'general:dashboard_reviewed_profile_binding': [1, 1284],
+ 'general:c22_uc082_governance': [3534, 3561],
+ 'general:c22_uc010_governance': [2751, 2753],
+ 'general:c22_outbox_guard_dispatch': [1, 1284],
+ 'general:c22r2_step6_governance_0': [2657, 2665],
+ 'general:c22r2_step10_governance_0': [2657, 2665],
+ 'general:c23_uc011_qualified_coverage_read_contract': [1, 323],
+ 'file:2026_10_02_000033_allow_usoc_course_change_execution.sql:2': [1, 1284],
+ 'file:2026_10_04_000001_harden_uc010_version_governance.sql:1': [1, 1284],
+ 'file:2026_10_04_000002_harden_uc010_singleton_state.sql:2': [1, 1284],
+ 'file:2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql:1': [1, 1284],
+ 'file:2026_10_14_000001_add_web_invoice_relation_outbox.sql:1': [1, 1284]}
+C43_ADDITIONAL_EVIDENCE = {'c43_governance_hold_contract': {'path': '00-control/01-governanca/EXEC-MIGRACIO-PERMIS-HISTORIC-ACOTAT-I-CRONOLOGIA-RECTIFICATIVES-2026-11-04-43.md',
+                                  'lines': [1, 149],
+                                  'anchor': '# '
+                                            'EXEC-MIGRACIO-PERMIS-HISTORIC-ACOTAT-I-CRONOLOGIA-RECTIFICATIVES-2026-11-04-43',
+                                  'expected_source_sha256': '34c5291ec4da74abe86a7d8954e9f2c4dcd4ccea33fdd5040c349cf08de51baa'},
+ 'c43_hold_migration_guard': {'path': 'sif/src/Database/HistoricalInvoiceCoexistenceHoldMigrationGuard.php',
+                              'lines': [1, 256],
+                              'anchor': 'final class HistoricalInvoiceCoexistenceHoldMigrationGuard',
+                              'expected_source_sha256': '21e3beccfae1b9745035013c6d0bdd468401dfd4ebeb671d0f0b9d784332f6db'},
+ 'c43_hold_control': {'path': 'sif/src/Service/HistoricalInvoiceCoexistenceHold.php',
+                      'lines': [1, 223],
+                      'anchor': 'public function assertHeld',
+                      'expected_source_sha256': 'fa74f3f558f3da3df71f4004f122147ec02bcdf8df1f42e473501f0705a4f603'},
+ 'c43_hold_runner_stage': {'path': 'sif/src/Database/MigrationRunner.php',
+                           'lines': [1, 1284],
+                           'anchor': 'public function migrateHistoricalCoexistenceHoldMigration',
+                           'expected_source_sha256': '4efc21d4fc2307af30e6b492d1e70145dbe1173a0172b24fcfd90590e5c5599b'},
+ 'c43_sequence_consumer': {'path': 'sif/src/Repository/FiscalSequenceRepository.php',
+                           'lines': [1, 31],
+                           'anchor': 'public function next(',
+                           'expected_source_sha256': 'eef7e21a673db5e4f63f22ed4f21d8000164e6452ca7918b0d4f382304213b57'},
+ 'c43_hold_schema_cli': {'path': 'sif/scripts/apply-structure-migration-prefix.php',
+                         'lines': [1, 132],
+                         'anchor': 'coexistence-hold-schema',
+                         'expected_source_sha256': 'a48d919d34ef69c2dac47684d1ca17db38048bb5be25fd69176696b69cddc517'},
+ 'c43_structure_plan_boundary': {'path': 'sif/src/Database/StructureMigrationPlan.php',
+                                 'lines': [1, 252],
+                                 'anchor': 'supports_all_pending_migrations',
+                                 'expected_source_sha256': 'f1aff6b6ace6245f8dbcf0cece437b9ddd6fb1972654abced8af4b50ecbdb179'}}
+C43_SOURCE_UPDATE_REASONS = {
+    '00-control/01-governanca/registre-decisions.md':
+        'APPEND_C43_PRESERVE_PRIOR_DECISION_EXCERPTS_NO_OLD90_ROUTING_CHANGE',
+    'sif/src/Database/MigrationRunner.php':
+        'ADD_EXACT149_STAGE_KEEP_HISTORICAL90_AND_CANONICAL_LEDGER',
+    'sif/src/Database/Uc010GovernancePrefixRecoveryGuard.php':
+        'RECOGNIZE_ONLY_EXACT_UNREGISTERED149_SUFFIX_NO_OLD_PREFIX_EXPANSION',
+    'sif/src/Service/HistoricalInvoiceLegacyCoveragePreflight.php':
+        'REVIEW_OWNER_HYBRID_15_GROUP_READINESS_KEEP_QUALIFIED_READS',
+}
 C30_SCOPE = 'SOURCE_BINDING_ONLY_PRESERVE_C29_86_DOMAIN_4_TECHNICAL_SHARED_NO_NEW_AUTHORITY'
 C30_GOVERNANCE_REL = Path('00-control/01-governanca/EXEC-MIGRACIO-POSTFLIGHT-OFFLINE-UNIFICAT-2026-10-31-30.md')
 C30_GOVERNANCE_SHA256 = 'bd861f3dc5457a079d571a5e5468401d09e47bab98381af8ffda22ac57412ccc'
@@ -361,7 +431,8 @@ BASELINE_CHECK_EXTENSION = '2026_10_30_000002_reconcile_registered_baseline_chec
 ORIGINAL_BASELINE_SHA256 = 'c71011cdf859077aa965232a55d9999e8e6c08fd62cb87078dd1f1d7869a76f5'
 PRIOR_CURRENT89_SHA256 = 'c66df6308dc159dfe1baf1d8147794b1c6e2239829eccf12e1fa5dc6b6af97ea'
 PRIOR_NOTES89_SHA256 = 'b77611f44377b2984a3692bd4e301d1ea2dbdd690b74d40a479fb5eb3752a084'
-from prepare_pending_migrations import REVIEWED_EXTENSIONS
+from prepare_pending_migrations import (REVIEWED_EXTENSIONS, C43_REVIEWED_EXTENSIONS,
+                                        COEXISTENCE_HOLD_EXTENSION)
 FORMAT = 'PRISMA_SIF_EXECUTION_EFFECT_REVIEW_V1'
 
 
@@ -492,7 +563,7 @@ def current_runtime_reference(ref, notes):
                   'c28_reviewed_source_updates', 'c29_reviewed_source_updates',
                   'c30_reviewed_source_updates', 'c31_reviewed_source_updates',
                   'c32_reviewed_source_updates', 'c33_reviewed_source_updates', 'c34_reviewed_source_updates', 'c35_reviewed_source_updates', 'c36_reviewed_source_updates', 'c37_reviewed_source_updates',
-                  'c38_reviewed_source_updates', 'c39_reviewed_source_updates', 'c40_reviewed_source_updates', 'c41_reviewed_source_updates'):
+                  'c38_reviewed_source_updates', 'c39_reviewed_source_updates', 'c40_reviewed_source_updates', 'c41_reviewed_source_updates', 'c43_reviewed_source_updates'):
         for update in notes.get(layer, {}).values():
             if ref == update['previous_reference']:
                 ref = update['current_reference']
@@ -833,6 +904,22 @@ def load_c24_parent(repo):
 
 
 def load_review_notes(repo, review_profile):
+    if review_profile == C43_REVIEW_PROFILE:
+        path = repo / C43_NOTES.relative_to(REPO)
+        raw = path.read_bytes()
+        delta = json.loads(raw)
+        if delta != json.loads(C43_NOTES.read_bytes()):
+            raise Stop('COMPARISON_C43_REVIEW_NOTES_NOT_REVIEWED')
+        parent_raw = (repo / C41_NOTES.relative_to(REPO)).read_bytes()
+        if sha(parent_raw) != C41_NOTES_SHA256:
+            raise Stop('PUBLISHED_C41_REVIEW_NOT_PRESERVED')
+        parent = expand_c41_notes(load_c41_parent(repo), json.loads(parent_raw))
+        notes = expand_c43_notes(parent, delta)
+        for update in delta['reviewed_source_updates'].values():
+            evidence(repo, update['current_reference'])
+        for ref in delta['evidence'].values():
+            evidence(repo, ref)
+        return path, raw, notes
     profiles = {'current90': NOTES, 'current90-c22': C22_NOTES,
                 'current90-c23': C23_NOTES, 'current90-c24': C24_NOTES,
                 'current90-c25': C25_NOTES, 'current90-c26': C26_NOTES, 'current90-c27': C27_NOTES,
@@ -1442,6 +1529,108 @@ def load_c41_parent(repo):
     return expand_c40_notes(parent, json.loads(raw))
 
 
+def c43_technical_route():
+    return {
+        'route': 'SIF_HISTORICAL_COEXISTENCE_SHARED_TECHNICAL_HOLD',
+        'status': 'SHARED_TECHNICAL_CONTRACT_ACCREDITED_NOT_FUNCTIONAL_ASSIGNMENT',
+        'routing_classification': 'TECHNICAL_SHARED',
+        'migration_files': [COEXISTENCE_HOLD_EXTENSION],
+        'evidence': list(C43_ADDITIONAL_EVIDENCE),
+        'evidence_roles': {
+            'governance': ['c43_governance_hold_contract'],
+            'migration_contract': ['c43_hold_migration_guard', 'c43_hold_runner_stage',
+                                   'c43_hold_schema_cli', 'c43_structure_plan_boundary'],
+            'consumer': ['c43_hold_control', 'c43_sequence_consumer']},
+        'responsibility': 'Persistent shared number-allocation barrier used by the existing UC011 bounded coexistence permit; the canonical runner owns its additive DDL and ledger.',
+        'limits': 'Empty/inactive by default. Source review neither activates the hold nor approves an import, issuance, cutover, counter change, fiscal hash, payment, worker quiescence or hosting deployment.',
+        'functional_approval_granted': False, 'execution_authority_granted': False,
+        'is_functional_domain_route': False, 'requires_exclusive_functional_owner': False}
+
+
+def c43_extension_contract():
+    return {'step': 91, 'migration_file': COEXISTENCE_HOLD_EXTENSION,
+        'canonical_path': 'sif/database/migrations/' + COEXISTENCE_HOLD_EXTENSION,
+        'sha256': C43_REVIEWED_EXTENSIONS[COEXISTENCE_HOLD_EXTENSION],
+        'scope': 'ADDITIVE_TABLE_AND_TWO_ALLOCATION_TRIGGERS_EMPTY_BY_DEFAULT',
+        'source_changes': 1, 'seed_rows': 0, 'automatic_activation': False,
+        'ordinary_counters_or_fiscal_chain_changed': False}
+
+
+def validate_c43_delta(parent, delta):
+    required = {'format', 'scope', 'reviewed_parent_notes', 'preserved_current90_plan',
+        'reviewed_canonical_source_inventory', 'evidence', 'reviewed_source_updates',
+        'classification_inherited', 'extension', 'technical_shared_route', 'authority'}
+    if (set(delta) != required
+        or delta['format'] != 'PRISMA_SIF_EXECUTION_ADDITIVE_EXTENSION_C43_V1'
+        or delta['scope'] != C43_SCOPE):
+        raise Stop('C43_EXTENSION_FIELDS_OR_SCOPE_CHANGED')
+    if delta['reviewed_parent_notes'] != {'path': str(C41_NOTES.relative_to(REPO)),
+            'sha256': C41_NOTES_SHA256,
+            'policy': 'IMMUTABLE_C41_90_FILE_CLASSIFICATION_ADD_EXACT_TECHNICAL_149_ONLY'}:
+        raise Stop('C43_PARENT_REVIEW_PROVENANCE_CHANGED')
+    if delta['preserved_current90_plan'] != {'path': str(STRUCTURE_REL / CURRENT_PLAN),
+            'sha256': C43_CURRENT90_PLAN_SHA256, 'pending_files': 90,
+            'policy': 'EXACT_FIRST90_RECORDS_PRESERVED_NOT_CURRENT_TARGET_PROOF'}:
+        raise Stop('C43_PRIOR_PLAN_PROVENANCE_CHANGED')
+    if delta['reviewed_canonical_source_inventory'] != {
+            'files': 149, 'sha256': C43_CANONICAL_INVENTORY_SHA256}:
+        raise Stop('C43_CANONICAL_INVENTORY_CHANGED')
+    if (delta['classification_inherited'] != parent['c23_review']['classification']
+        or delta['extension'] != c43_extension_contract()
+        or delta['technical_shared_route'] != c43_technical_route()):
+        raise Stop('C43_INHERITED_CLASSIFICATION_OR_EXACT_EXTENSION_CHANGED')
+    if delta['authority'] != {'new_canonical_sql_sources': 1,
+            'new_domain_routes': 0, 'functional_effect_approvals_granted': 0,
+            'hold_row_activated': False, 'ordinary_issuance_activated': False,
+            'historical_import_approved_by_inventory': False,
+            'application_allowed': False, 'ledger_adoption_allowed': False,
+            'semantic_effects_approved': False}:
+        raise Stop('C43_INVENTORY_IS_NOT_ACTIVATION_OR_IMPORT_AUTHORITY')
+    if (not C43_ADDITIONAL_EVIDENCE
+        or delta['evidence'] != C43_ADDITIONAL_EVIDENCE
+        or set(delta['evidence']).intersection(parent['evidence'])):
+        raise Stop('C43_NEW_CONTRACT_EVIDENCE_CHANGED')
+    inventory = c22_reference_inventory(parent)
+    expected = {key: ref for key, ref in inventory.items()
+                if ref['path'] in C43_SOURCE_UPDATE_PATHS}
+    if (not expected or set(delta['reviewed_source_updates']) != set(expected)
+        or set(C43_SOURCE_UPDATE_RANGES) != set(expected)):
+        raise Stop('C43_CURRENT_SOURCE_UPDATE_SET_CHANGED')
+    for key, old in expected.items():
+        update = delta['reviewed_source_updates'][key]
+        current = {**old, 'lines': C43_SOURCE_UPDATE_RANGES[key],
+                   'expected_source_sha256': C43_SOURCE_UPDATE_PATHS[old['path']]}
+        if (set(update) != {'previous_reference', 'previous_source_sha256',
+                'current_reference', 'range_policy', 'reason'}
+            or update['previous_reference'] != old
+            or update['previous_source_sha256'] != old.get('expected_source_sha256')
+            or update['current_reference'] != current
+            or update['range_policy'] != 'EXPLICIT_C43_REVIEWED_CURRENT_SOURCE'
+            or update['reason'] != C43_SOURCE_UPDATE_REASONS[old['path']]):
+            raise Stop('C43_CURRENT_SOURCE_UPDATE_PROVENANCE_CHANGED')
+
+
+def expand_c43_notes(parent, delta):
+    validate_c43_delta(parent, delta)
+    notes = copy.deepcopy(parent)
+    notes['scope'] = C43_SCOPE
+    notes['reviewed_canonical_source_inventory'] = copy.deepcopy(delta['reviewed_canonical_source_inventory'])
+    notes['evidence'].update(copy.deepcopy(delta['evidence']))
+    for key, update in delta['reviewed_source_updates'].items():
+        if key.startswith('general:'):
+            notes['evidence'][key[len('general:'):]] = copy.deepcopy(update['current_reference'])
+    notes['technical_shared_routing'].append(copy.deepcopy(delta['technical_shared_route']))
+    notes['files'][COEXISTENCE_HOLD_EXTENSION] = {
+        'review': ['Review the empty singleton table and exact two allocation barriers with the canonical149 guard.',
+                   'DDL registration does not activate the persistent hold; activation requires its separate locked plan and explicit confirmation.',
+                   'The approved65-case permit still requires exact source/target/checkpoint proof; this inventory grants no import or cutover authority.'],
+        'evidence': copy.deepcopy(list(delta['evidence'].values()))}
+    notes['c43_reviewed_source_updates'] = copy.deepcopy(delta['reviewed_source_updates'])
+    notes['c43_review'] = {key: copy.deepcopy(delta[key]) for key in
+        ('reviewed_parent_notes', 'preserved_current90_plan', 'extension', 'authority')}
+    return notes
+
+
 def prerequisites(record, snapshot, creators):
     """Describe only the declarations already extracted by the existing exporter."""
     result = []
@@ -1562,6 +1751,57 @@ def reviewed_baseline_check_extension(existing, record, snapshot, repo):
         'extension_inventory_policy': 'EXACT_FILENAME_AND_SHA_ORDERED_APPEND_ONLY_NOT_GENERIC_FUTURE_DDL'}
 
 
+def reviewed_coexistence_hold_extension(existing, record, snapshot, repo):
+    """Describe only the reviewed149 source using the original DDL inspector.
+
+    This is source metadata, not an activation or structural execution path.
+    No SQL copy is emitted, and the singleton remains empty/inactive by default.
+    """
+    if (record['migration_file'] != COEXISTENCE_HOLD_EXTENSION or record['step'] != 91
+        or record['canonical_path'] != 'sif/database/migrations/' + COEXISTENCE_HOLD_EXTENSION
+        or record['sha256'] != C43_REVIEWED_EXTENSIONS[COEXISTENCE_HOLD_EXTENSION]):
+        raise Stop('UNREVIEWED_C43_HOLD_EXTENSION')
+    path = repo / record['canonical_path']
+    if path.is_symlink() or repo not in path.resolve().parents:
+        raise Stop('CANONICAL_SOURCE_OUTSIDE_CHECKOUT')
+    raw = path.read_bytes()
+    if sha(raw) != record['sha256']:
+        raise Stop('CANONICAL_SOURCE_CHANGED')
+    sql = raw.decode('utf8')
+    direct = [existing.describe(block, snapshot) for block in existing.ddl_blocks(sql)]
+    code = existing.code_mask(sql)
+    triggers = existing.re.findall(r'\bCREATE\s+TRIGGER\s+' + existing.NAME, code, existing.re.I)
+    forbidden = existing.re.search(
+        r'(?mi)^\s*(?:DROP|TRUNCATE|INSERT\s+(?:IGNORE\s+)?INTO|REPLACE\s+INTO|UPDATE|DELETE\s+FROM|GRANT|REVOKE)\b', code)
+    expected_columns = ['SINGLETON_ID', 'STATE', 'SERVER_UUID', 'TARGET_SCHEMA',
+        'PERMIT_SHA256', 'DECISION_ID', 'POLICY_SHA256', 'SOURCE_SHA256', 'ACTIVATED_AT']
+    if (len(direct) != 1 or direct[0]['kind'] != 'CREATE_TABLE'
+        or direct[0]['table'] != 'historical_invoice_coexistence_hold'
+        or direct[0]['declared_columns'] != expected_columns
+        or direct[0]['named_constraints'] != ['chk_historical_coexistence_singleton', 'chk_historical_coexistence_state']
+        or direct[0]['references'] or not direct[0]['has_primary_key']
+        or direct[0]['contains_drop'] or direct[0]['contains_modify']
+        or triggers != ['trg_fiscal_sequence_coexistence_insert', 'trg_fiscal_sequence_coexistence_update']
+        or existing.literal_ddl_blocks(sql) or forbidden
+        or record['data_write_targets'] or record['prohibited_in_current_task']
+        or record['requires_review'] is not True):
+        raise Stop('C43_HOLD_EXTENSION_EFFECTS_CHANGED')
+    return {**record, 'classification': 'CANONICAL_ADDITIVE_COEXISTENCE_HOLD_REVIEW_REQUIRED',
+        'application_allowed': False, 'exported_sql': None, 'exported_sql_sha256': None,
+        'review_reasons': ['EXACT_EMPTY_SINGLETON_AND_TWO_ALLOCATION_BARRIERS_REQUIRE_CURRENT_PHYSICAL_QUALIFICATION',
+                           'DDL_REGISTRATION_DOES_NOT_ACTIVATE_HOLD_OR_AUTHORIZE_IMPORT'],
+        'direct_structure_objects': direct, 'literal_prepared_structure_objects': [],
+        'metadata_dependent_structure_change': {
+            'tables': ['fiscal_sequence', 'historical_invoice_coexistence_hold'],
+            'operation': 'ADD_ONLY_ABSENT_EXACT_HOLD_TABLE_AND_TWO_TRIGGERS',
+            'canonical_guard': 'sif/src/Database/HistoricalInvoiceCoexistenceHoldMigrationGuard.php',
+            'required_existing_allocation_table': 'fiscal_sequence',
+            'hold_activated_by_DDL': False, 'current_target_qualified': False},
+        'trigger_definitions_referenced_only': triggers, 'drop_operations_omitted': 0,
+        'dynamic_ddl_requires_canonical_source_review': False,
+        'extension_inventory_policy': 'EXACT_C43_FILENAME_SHA_ORDER_AND_GUARD_NO_GENERIC_FUTURE_DDL'}
+
+
 def effect_counts(rows):
     counts = {
         'files_with_drop': sum(bool(row['effects_from_existing_inventory']['drop_operations']) for row in rows),
@@ -1581,6 +1821,9 @@ def effect_counts(rows):
 
 def compose(repo, reviewed_plan=None, expected_plan_sha256=None, *, review_profile=DEFAULT_REVIEW_PROFILE):
     repo = Path(repo).resolve()
+    c43 = review_profile == C43_REVIEW_PROFILE
+    extensions = C43_REVIEWED_EXTENSIONS if c43 else REVIEWED_EXTENSIONS
+    expected_pending = 91 if c43 else 90
     structure_dir = repo / STRUCTURE_REL
     baseline_path = structure_dir / 'pending_baseline.json'
     baseline_raw = baseline_path.read_bytes()
@@ -1590,22 +1833,32 @@ def compose(repo, reviewed_plan=None, expected_plan_sha256=None, *, review_profi
         raise Stop('COMPARISON_BASELINE_NOT_REVIEWED')
     inventory_path = HERE / 'migration_ledger_gap_2026_10_28.json'
     inventory = json.loads(inventory_path.read_text())
-    expected_names = sorted(inventory['applied_ledger_filenames'] + inventory['pending_unregistered_filenames'] + list(REVIEWED_EXTENSIONS))
+    expected_names = sorted(inventory['applied_ledger_filenames'] + inventory['pending_unregistered_filenames'] + list(extensions))
     canonical_paths = sorted((repo / 'sif/database/migrations').glob('*.sql'))
     if len(expected_names) != len(set(expected_names)) or [x.name for x in canonical_paths] != expected_names:
         raise Stop('CANONICAL_FILE_INVENTORY_CHANGED')
     if any(x.is_symlink() or not x.is_file() for x in canonical_paths):
         raise Stop('CANONICAL_SOURCE_OUTSIDE_CHECKOUT')
-    current_path = structure_dir / CURRENT_PLAN
+    current_name = C43_CURRENT_PLAN if c43 else CURRENT_PLAN
+    current_path = structure_dir / current_name
     current_raw = current_path.read_bytes()
     current = json.loads(current_raw)
-    if (current != json.loads((REPO / STRUCTURE_REL / CURRENT_PLAN).read_bytes())
+    if (current != json.loads((REPO / STRUCTURE_REL / current_name).read_bytes())
         or current['files'][:88] != baseline['files']
-        or current['pending_migration_count'] != 90
+        or current['pending_migration_count'] != expected_pending
         or current['source_applied_count'] != baseline['source_applied_count']
         or current['source_sif_sha256'] != baseline['source_sif_sha256']
         or current['application_allowed'] is not False):
         raise Stop('CURRENT_PLAN_NOT_REVIEWED_APPEND')
+    preserved_current90_raw = None
+    if c43:
+        preserved_current90_raw = (structure_dir / CURRENT_PLAN).read_bytes()
+        preserved_current90 = json.loads(preserved_current90_raw)
+        if (sha(preserved_current90_raw) != C43_CURRENT90_PLAN_SHA256
+            or preserved_current90['files'] != current['files'][:90]
+            or current.get('review_profile') != C43_REVIEW_PROFILE
+            or current['files'][90]['migration_file'] != COEXISTENCE_HOLD_EXTENSION):
+            raise Stop('C43_CURRENT90_PLAN_NOT_PRESERVED')
     prior_path = structure_dir / PRIOR_CURRENT_PLAN
     prior_raw = prior_path.read_bytes()
     prior = json.loads(prior_raw)
@@ -1647,8 +1900,10 @@ def compose(repo, reviewed_plan=None, expected_plan_sha256=None, *, review_profi
     records = manifest['files'] + [
         reviewed_capacity_extension(existing, current['files'][88], snapshot, repo),
         reviewed_baseline_check_extension(existing, current['files'][89], snapshot, repo)]
+    if c43:
+        records.append(reviewed_coexistence_hold_extension(existing, current['files'][90], snapshot, repo))
     names = [x['migration_file'] for x in records]
-    if (len(records) != 90 or names != sorted(set(names)) or
+    if (len(records) != expected_pending or names != sorted(set(names)) or
             [x['step'] for x in records] != list(range(1, len(records) + 1)) or
             manifest['source_snapshot_sha256'] != reviewed['source_sif_sha256']
             or names != [record['migration_file'] for record in current['files']]):
@@ -1676,7 +1931,10 @@ def compose(repo, reviewed_plan=None, expected_plan_sha256=None, *, review_profi
         covered = ({name for item in routing for name in item['migration_files']}
                    | {name for item in notes.get('technical_shared_routing', []) for name in item['migration_files']}
                    | set(notes['reviewed_unknowns']))
-        if covered != set(names) or len(set(names) - original_routed) != 65:
+        prior_names = set(names[:90]) if c43 else set(names)
+        prior_covered = covered - ({COEXISTENCE_HOLD_EXTENSION} if c43 else set())
+        if (covered != set(names) or prior_covered != prior_names
+            or len(prior_names - original_routed) != 65):
             raise Stop('C22_ROUTING_AUDIT_DOES_NOT_COVER_ALL_PREVIOUS_UNKNOWN_FILES')
     creators = {}
     for record in records:
@@ -1760,7 +2018,7 @@ def compose(repo, reviewed_plan=None, expected_plan_sha256=None, *, review_profi
             'application_allowed': False,
             'ledger_adoption_allowed': False, 'semantic_effects_approved': False,
         }
-        if review_profile in ('current90-c23', 'current90-c24', 'current90-c25', 'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29', 'current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37', 'current90-c38', 'current90-c39', 'current90-c40', 'current90-c41'):
+        if c43 or review_profile in ('current90-c23', 'current90-c24', 'current90-c25', 'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29', 'current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37', 'current90-c38', 'current90-c39', 'current90-c40', 'current90-c41'):
             row['routing_classification'] = 'DOMAIN' if owners else 'TECHNICAL_SHARED' if shared else 'UNREVIEWED'
             row['technical_shared_review_routing'] = shared
             row['review_assignment_is_not_functional_approval'] = True
@@ -1970,10 +2228,37 @@ def compose(repo, reviewed_plan=None, expected_plan_sha256=None, *, review_profi
         report['routing_review'].update(notes['c41_review'])
         report['routing_review']['reviewed_source_updates'] = notes['c41_reviewed_source_updates']
         report['input_sha256']['preserved_c40_review_notes'] = C40_NOTES_SHA256
+    if c43:
+        report['coexistence_hold_extension_step'] = 91
+        report['prior_current90_plan_preserved'] = True
+        report['first90_summary'] = effect_counts(rows[:90])
+        report['bounded_recovery_mode']['all_pending_files_supported'] = False
+        report['additive_coexistence_hold_stage'] = {
+            'canonical_runner_method': 'MigrationRunner::migrateHistoricalCoexistenceHoldMigration',
+            'read_only_planner_method': 'MigrationRunner::planHistoricalCoexistenceHoldMigration',
+            'requires_exact_registered_predecessor_count': 148,
+            'canonical_migration_file': COEXISTENCE_HOLD_EXTENSION,
+            'canonical_migration_sha256': C43_REVIEWED_EXTENSIONS[COEXISTENCE_HOLD_EXTENSION],
+            'source_evidence': [refs['c43_hold_runner_stage'], refs['c43_hold_migration_guard']],
+            'seeds_executed': False, 'hold_activated_by_DDL': False,
+            'current_target_qualified': False, 'application_allowed': False}
+        report['routing_review'] = {
+            'profile': C43_REVIEW_PROFILE, 'notes_path': str(notes_path.relative_to(repo)),
+            **notes['c43_review'],
+            'reviewed_source_updates': notes['c43_reviewed_source_updates'],
+            'first90_classification_preserved': copy.deepcopy(notes['c23_review']['classification']),
+            'new_technical_shared_review_files': 1,
+            'all_91_source_review_assignments_classified': True,
+            'routing_or_technical_source_review_is_not_import_or_activation_authority': True,
+            'historical_current90_profiles_require_compatible_source_snapshots': True}
+        report['input_sha256']['preserved_c41_review_notes'] = C41_NOTES_SHA256
+        report['input_sha256']['preserved_prior_current90_plan'] = sha(preserved_current90_raw)
     return report
 
 
 def markdown(report):
+    if report.get('routing_review', {}).get('profile') == C43_REVIEW_PROFILE:
+        return markdown_c43(report)
     summary = report['summary']
     lines = ['# Matriu executiva SIF: fonts pendents i revisió per fitxer', '',
              f"Inventari offline de {report['canonical_files']} fitxers:88 originals, ampliació de capacitat89 i reconciliació additiva de CHECK90. "
@@ -2166,6 +2451,32 @@ def markdown(report):
     return '\n'.join(lines)
 
 
+def markdown_c43(report):
+    summary = report['summary']
+    lines = ['# Matriu executiva SIF C43:149 fonts i91 pendents', '',
+        'Perfil explícit `current91-c43`. Es conserven els148 SQL anteriors i les classificacions '
+        'dels primers90 fitxers:86 rutes de domini i4 tècniques compartides. La font149 afegeix '
+        'una cinquena ruta tècnica; aquest inventari no concedeix aprovacions funcionals.', '',
+        'La migració149 només declara una taula singleton buida i dos triggers de bloqueig '
+        "d'assignació de comptadors. No insereix cap hold ACTIVE, seed o registre fiscal i no "
+        'modifica numeració o cadena. El mateix MigrationRunner qualifica i registra el fitxer '
+        'complet després del postflight, amb148 predecessors exactes; el prefix històric continua '
+        'acotat a90. Cap SQL alternatiu executable no és exportat.', '',
+        "L'activació persistent exigeix el seu propi pla revisat i drenatge amb LOCK TABLES. "
+        'No hi ha alliberament automàtic per caducitat. El permís UC011 dels65 casos continua '
+        'requerint font, identitats, servidor, checkpoints i bloqueig efectiu qualificats. '
+        'Aturar workers o xarxa i acreditar el hosting són comprovacions separades.', '',
+        f"Fonts canòniques revisades: {report['all_canonical_source_files_checked']}; pendents: {report['canonical_files']}; "
+        f"domini: {summary['files_with_domain_review_routing']}; tècniques compartides: {summary['files_with_technical_shared_review_routing']}. "
+        'Aplicació, importació, activació i adopció manual de ledger autoritzades per aquest report: cap.', '',
+        '| Pas | Font canònica | Ruta de revisió | Triggers declarats |',
+        '| --- | --- | --- | --- |']
+    for row in report['files']:
+        triggers = ', '.join(row['effects_from_existing_inventory']['trigger_definitions']) or '—'
+        lines.append(f"| {row['step']} | `{row['migration_file']}` | {row['routing_classification']} | {triggers} |")
+    return '\n'.join(lines) + '\n'
+
+
 def write_new(path, raw):
     # Metadata only; refuse replacement to preserve review provenance.
     target = Path(path)
@@ -2180,8 +2491,8 @@ def main():
     parser.add_argument('--checkout', type=Path, default=REPO)
     parser.add_argument('--reviewed-plan', type=Path)
     parser.add_argument('--expected-plan-sha256')
-    parser.add_argument('--review-profile', choices=('current90', 'current90-c22', 'current90-c23', 'current90-c24', 'current90-c25', 'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29', 'current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37', 'current90-c38', 'current90-c39', 'current90-c40', 'current90-c41'), default=DEFAULT_REVIEW_PROFILE,
-                        help='Default C41 source bindings preserve prior classification; historical profiles require compatible source checkouts.')
+    parser.add_argument('--review-profile', choices=('current90', 'current90-c22', 'current90-c23', 'current90-c24', 'current90-c25', 'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29', 'current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37', 'current90-c38', 'current90-c39', 'current90-c40', 'current90-c41', C43_REVIEW_PROFILE), default=DEFAULT_REVIEW_PROFILE,
+                        help='Default C41 remains historical; C43 is explicit opt-in. Historical profiles require compatible source checkouts.')
     parser.add_argument('--out-report', type=Path)
     parser.add_argument('--out-matrix', type=Path)
     args = parser.parse_args()

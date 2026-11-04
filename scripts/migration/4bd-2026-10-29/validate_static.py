@@ -7,6 +7,7 @@ Does NOT claim that DDL is executable or compatible with a live MySQL instance.
 from __future__ import annotations
 
 import ast
+import hashlib
 import json
 import re
 import sys
@@ -135,7 +136,12 @@ for file in readonly:
 
 sif=REPO/"sif/database/migrations"
 migrations=sorted(sif.glob("*.sql"))
-need(len(migrations)==148,"expected_148_sif_migrations_branch")
+need(len(migrations)==149,"expected_149_sif_migrations_branch")
+coexistence=sif/"2026_11_04_000001_add_historical_invoice_coexistence_hold.sql"
+need(coexistence.is_file(),"missing_c43_historical_coexistence_hold_source")
+if coexistence.is_file():
+    need(hashlib.sha256(coexistence.read_bytes()).hexdigest()=="ff53933b62e3653a448c343c985d1acd9fdb19b1e0e49020f3d20df5c427890c",
+         "c43_historical_coexistence_hold_source_drift")
 fix=sif/"2026_10_29_000001_reconcile_existing_dashboard_checks.sql"
 need(fix.exists(),"missing_sif_dashboard_correction")
 if fix.exists():

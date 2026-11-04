@@ -240,8 +240,13 @@ print(json.dumps({'exit_code':code,'input_order':captured}))
                 'uc011_data_migrated':False,'no_implicit_permissions':True}
             write_json(out/'manifest.json',manifest,True);return {'batches':0,'rows':0,'targets':0}
         stack.enter_context(patch.object(batch,'prepare',side_effect=batches))
-        def sif(repo,source,out):
-            report={'pending_migration_count':90,'files':[]};write_json(out,report);return report
+        def sif(repo,source,out,*,review_profile):
+            self.assertEqual(review_profile,'current91-c43')
+            plan=Path(repo)/'scripts/migration/structure-2026-10-29/sif_dev/pending_current91_c43.json'
+            report=json.loads(plan.read_text())
+            self.assertEqual(report['review_profile'],review_profile)
+            self.assertEqual(report['pending_migration_count'],91)
+            write_json(out,report);return report
         stack.enter_context(patch.dict(sys.modules,{'prepare_pending_migrations':SimpleNamespace(prepare=sif)}))
         return old_csv,material
 
@@ -254,7 +259,7 @@ print(json.dumps({'exit_code':code,'input_order':captured}))
                 path=root/(name+'.sql');path.write_text('-- synthetic\n');inputs[name]=path;hashes[name]=commercial.sha256(path)
             old_csv,material=self._minimal_pipeline(stack,inputs,hashes)
             out=root/'full-output';summary=pipeline.prepare(inputs,out,'all',uc011_owner_ref=pipeline.invoice_material.REVIEWED_PDO_R_OWNER_REF)
-            self.assertEqual((len(summary['implementation_sha256']),len(summary['contract_sha256'])),(59,57))
+            self.assertEqual((len(summary['implementation_sha256']),len(summary['contract_sha256'])),(90,58))
             self.assertEqual(summary['authoritative_nonfiscal_updates']['status'],
                              'NOT_GENERATED_NO_APPROVED_COPY_CONFLICTS')
             self.assertEqual(summary['source_authority_decision'],'C37')
@@ -674,7 +679,7 @@ print(json.dumps({'exit_code':code,'input_order':captured}))
             context=pipeline.source_preflight(inputs,'intra',uc011_owner_checkout=Path('/not-read'),uc011_owner_ref='ignored')
             self.assertIsNone(context['owner_contract']);self.assertIsNone(context['baseline_review'])
             self.assertEqual(set(context['hashes']),set(inputs))
-            self.assertEqual((len(context['implementation']),len(context['contracts'])),(59,57))
+            self.assertEqual((len(context['implementation']),len(context['contracts'])),(90,58))
 
     def test_classification_closure_re_resolves_consumer_only_paths_and_sql_inventory(self):
         with tempfile.TemporaryDirectory() as tmp:

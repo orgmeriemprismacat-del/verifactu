@@ -184,7 +184,7 @@ class TargetTableInventory(unittest.TestCase):
             component=json.loads((plan.HERE/'audit_components'/name).read_text())
             policies.extend(item for item in component['new_tables_policy']
                             if item.get('existing_authority_recorded') is True
-                            and item.get('technical_disposition_checkpoint') != 'C39')
+                            and item.get('technical_disposition_checkpoint') not in ('C39','C43'))
         return policies
 
     def test_existing_technical_policies_keep_exact_narrow_scope_and_no_data_approval(self):
@@ -228,16 +228,16 @@ class TargetTableInventory(unittest.TestCase):
         catalog=json.loads((folder/'target_table_coverage.json').read_text())
         annotations=json.loads((folder/'target_population_review.json').read_text())
         self.assertEqual(document['target_table_coverage'],catalog)
-        self.assertEqual(catalog['counts']['target_tables_expected'],301)
-        self.assertEqual(catalog['counts']['coverage_known'],301)
+        self.assertEqual(catalog['counts']['target_tables_expected'],302)
+        self.assertEqual(catalog['counts']['coverage_known'],302)
         self.assertEqual(catalog['counts']['owner_data_review_required'],0)
-        self.assertEqual(len(document['new_tables_policy']),201)
+        self.assertEqual(len(document['new_tables_policy']),202)
         self.assertEqual(len(annotations['rows']),170)
         current=[row for row in annotations['rows'] if 'current_catalog_disposition_C38' in row]
         self.assertEqual({row['target'] for row in current},
                          {row['target'] for row in self.existing_technical_policies()})
         self.assertEqual(annotations['current_executable_coverage'],{
-            'target_tables_expected':301,'coverage_known':301,'owner_data_review_required':0})
+            'target_tables_expected':302,'coverage_known':302,'owner_data_review_required':0})
         for row in current:
             self.assertFalse(row['population_policy_approved'])
             self.assertFalse(row['current_rows_verified'])
@@ -305,7 +305,7 @@ class TargetTableInventory(unittest.TestCase):
         for key,digest in expected.items():
             actual={name:semantics([item for item in json.loads(
                         (plan.HERE/'audit_components'/name).read_text())[key]
-                        if item.get('technical_disposition_checkpoint')!='C39'])
+                        if item.get('technical_disposition_checkpoint')not in ('C39','C43')])
                     for name in sorted(plan.COMPONENTS)}
             canonical=json.dumps(actual,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode()
             self.assertEqual(hashlib.sha256(canonical).hexdigest(),digest)

@@ -6,9 +6,27 @@ on:
       - 'scripts/migration/4bd-2026-10-29/**'
       - 'scripts/migration/prepare_intra_rbac_backfill.py'
       - 'scripts/migration/tests/test_prepare_intra_rbac_backfill.py'
+      - 'scripts/migration/tests/test_uc011_direct_cli_negative.py'
       - 'intranet/database/migrations/**'
       - 'sif/database/migrations/**'
       - 'sif/src/Database/**'
+      - 'sif/src/Service/Historical*.php'
+      - 'sif/src/Repository/HistoricalInvoice*.php'
+      - 'sif/src/Service/PayloadIdempotencyValidator.php'
+      - 'sif/src/Contract/PayloadIdempotencyValidatorInterface.php'
+      - 'sif/src/Exception/SifException.php'
+      - 'sif/src/autoload.php'
+      - 'sif/scripts/process-historical-invoice-migration.php'
+      - 'sif/scripts/apply-structure-migration-prefix.php'
+      - 'sif/tests/run-historical-coexistence-*-no-db.php'
+      - 'sif/tests/run-uc011-*-no-db.php'
+      - 'sif/tests/run-uc011-coverage-inspect-fake-pdo.php'
+      - 'sif/tests/run-uc011-payload-boundaries.php'
+      - 'sif/tests/run-structure-migration-*-no-db.php'
+      - 'sif/tests/run-uc010-governance-prefix-recovery-no-db.php'
+      - 'sif/tests/run-migration-read-only-pdo-no-db.php'
+      - '00-control/01-governanca/EXEC-MIGRACIO-COBERTURA-HISTORICA-I-ASSAIG-COMPLET-2026-11-04-41.md'
+      - '00-control/01-governanca/EXEC-MIGRACIO-PERMIS-HISTORIC-ACOTAT-I-CRONOLOGIA-RECTIFICATIVES-2026-11-04-43.md'
       - 'gestio/database/migrations/**'
       - 'web/database/migrations/**'
       - '.github/workflows/4bd-migration-static.yml'
@@ -26,6 +44,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: ctype, mbstring, pdo, pcntl
+          coverage: none
       - name: Static schema and secret-data gate
         run: python3 scripts/migration/4bd-2026-10-29/validate_static.py
       - name: Synthetic delta generation tests
@@ -85,6 +108,42 @@ jobs:
         run: python3 scripts/migration/4bd-2026-10-29/test_verify_nonfiscal_batch_bundle.py -v
       - name: Handoff source schema proof synthetic tests
         run: python3 scripts/migration/4bd-2026-10-29/test_verify_uc011_handoff_schema.py -v
+      - name: C43 ordered inventory, source bindings and native export context (offline)
+        run: |
+          python3 scripts/migration/4bd-2026-10-29/test_sif_pending_c43.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_sif_effect_matrix_c43.py -v
+          python3 scripts/migration/4bd-2026-10-29/sif_dev/test_preservation_mysqldump_timezone.py -v
+      - name: C43 hold, permit and source preparation with canonical prefix regressions (no DB)
+        run: |
+          php sif/tests/run-migration-read-only-pdo-no-db.php
+          php sif/tests/run-structure-migration-plan-no-db.php
+          php sif/tests/run-structure-migration-prefix-no-db.php
+          php sif/tests/run-uc010-governance-prefix-recovery-no-db.php
+          php sif/tests/run-historical-coexistence-hold-no-db.php
+          php sif/tests/run-historical-coexistence-schema-cli-no-db.php
+          php sif/tests/run-uc011-coexistence-permit-no-db.php
+          php sif/tests/run-uc011-coexistence-preparation-no-db.php
+      - name: Selectively promoted UC011 source, lineage and idempotency regressions (no DB)
+        run: |
+          php sif/tests/run-uc011-pdo-false-returns-no-db.php
+          php sif/tests/run-uc011-coverage-readiness-no-db.php
+          php sif/tests/run-uc011-coverage-inspect-fake-pdo.php
+          php sif/tests/run-uc011-no-invented-payment-no-db.php
+          php sif/tests/run-uc011-line-source-provenance-no-db.php
+          php sif/tests/run-uc011-decimal-idempotency-no-db.php
+          php sif/tests/run-uc011-legacy-original-decimal-no-db.php
+          php sif/tests/run-uc011-payload-boundaries.php
+          php sif/tests/run-uc011-historical-payload-no-db.php
+          php sif/tests/run-uc011-rectification-candidates-no-db.php
+          php sif/tests/run-uc011-rectification-evidence-no-db.php
+          php sif/tests/run-uc011-identity-first-aliases-no-db.php
+          php sif/tests/run-uc011-target-reconciliation-no-db.php
+          php sif/tests/run-uc011-private-input-paths-no-db.php
+          php sif/tests/run-uc011-number-preflight-collision-no-db.php
+          php sif/tests/run-uc011-claims-sqlstate-no-db.php
+          php sif/tests/run-uc011-strict-count-no-db.php
+      - name: Historical CLI copied-source refusals before configuration or connection
+        run: python3 scripts/migration/tests/test_uc011_direct_cli_negative.py -v
       - name: Explicit no-execution boundary
         run: echo 'OFFLINE ONLY - no DEV credentials, MySQL, fiscal import or deployment.'
 

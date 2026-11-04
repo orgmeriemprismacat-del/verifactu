@@ -37,6 +37,19 @@ final class StructureMigrationPlan
         }
 
         $canonical = $this->inventory($this->runner->files());
+        $recognizedSuccessors = [];
+        // An unchanged historical148 plan may still prepare its original90
+        // window in a tree containing the one exact C43 successor. It cannot
+        // select, adopt or register149, and no unknown SQL is filtered out.
+        if ($plan['source_applied_count'] + count($plan['files']) === 148
+            && count($canonical) === 149
+            && isset($canonical['2026_11_04_000001_add_historical_invoice_coexistence_hold.sql'])) {
+            $guard=new HistoricalInvoiceCoexistenceHoldMigrationGuard();
+            if ($canonical!==$guard->canonicalFiles()) throw new \RuntimeException('C43_SUCCESSOR_INVENTORY_DIFFERS');
+            $recognizedSuccessors[HistoricalInvoiceCoexistenceHoldMigrationGuard::MIGRATION]=
+                HistoricalInvoiceCoexistenceHoldMigrationGuard::SOURCE_SHA256;
+            unset($canonical[HistoricalInvoiceCoexistenceHoldMigrationGuard::MIGRATION]);
+        }
         if ($plan['source_applied_count'] + count($plan['files']) !== count($canonical)) {
             throw new \RuntimeException('REVIEWED_SIF_PLAN_CANONICAL_INVENTORY_DRIFT');
         }
@@ -126,7 +139,7 @@ final class StructureMigrationPlan
             throw new \InvalidArgumentException('REVIEWED_SIF_PLAN_ORDER_OR_SUMMARY_DRIFT');
         }
 
-        return [
+        $result = [
             'format' => 'PRISMA_CANONICAL_SIF_STRUCTURE_PLAN_V1',
             'status' => 'OFFLINE_REVIEW_ONLY', 'read_only' => true,
             'canonical_runner' => 'sif/src/Database/MigrationRunner.php',
@@ -153,7 +166,7 @@ final class StructureMigrationPlan
                 'dashboard_snapshot_noop_does_not_certify_canonical_checks' => true,
                 'future_missing_journal_preview_is_not_execution_authority' => true,
                 'invoice_import_or_fiscal_hash_generation' => false,
-                'supports_all_pending_migrations' => true,
+                'supports_all_pending_migrations' => count($records) <= 90,
                 'check_transition_authorization' => 'EXEC-MIGRACIO-TRANSICIONS-CHECK-LAB-2026-10-30-20',
                 'original_pending_count' => 88, 'reviewed_capacity_extension_count' => 1,
                 'reviewed_baseline_check_reconciliation_count' => 1,
@@ -169,6 +182,8 @@ final class StructureMigrationPlan
             'sql_writes_performed' => false, 'seeds_executed' => false,
             'note' => 'No alternate executor or ledger. Mixed-file effects must be complete before the canonical runner can record a migration.',
         ];
+        if ($recognizedSuccessors!==[]) $result['recognized_separate_additive_successors']=$recognizedSuccessors;
+        return $result;
     }
 
     /** Calls existing SELECT-only checks; never MigrationRunner::migrate/seed. */

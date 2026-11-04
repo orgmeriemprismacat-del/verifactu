@@ -375,16 +375,75 @@ def _preservation_index(path, scope, original_catalog, actual_catalog, metadata)
                       'by_key': defaultdict(Counter), 'bag': Counter()} for table in scope}
     from prepare_uc011_student_history_handoff import _mode_lines
     context = {'UTC': False, 'SQL_MODE': False}
+    native_zone_phase = 'NONE'
+
+    def executable_context_lines(stream):
+        # Both mode and timezone evidence must ignore inert block comments.
+        # Replace only whole comment lines in the in-memory reader, retaining
+        # line boundaries. The pinned export and all row literals stay intact.
+        inert_open = False
+        for line in stream:
+            text = line.strip()
+            if inert_open or (text.startswith('/*') and not text.startswith('/*!')):
+                end = text.find('*/', 0 if inert_open else 2)
+                if end == -1:
+                    inert_open = True
+                else:
+                    inert_open = False
+                    tail = text[end + 2:].strip()
+                    if tail not in ('', ';') and not tail.startswith(('--', '#')):
+                        raise ValueError('PRESERVATION_TIMESTAMP_EXPORT_CONTEXT_UNPROVEN')
+                yield '\n'
+                continue
+            yield line
+        if inert_open:
+            raise ValueError('PRESERVATION_TIMESTAMP_EXPORT_CONTEXT_UNPROVEN')
 
     def checked_context(stream):
-        for line in _mode_lines(stream):
+        nonlocal native_zone_phase
+        for line in _mode_lines(executable_context_lines(stream)):
+            text = line.strip()
             if re.match(r'^\s*SET\s+SQL_MODE\s*=', line, re.I):
                 context['SQL_MODE'] = True
-            if re.match(r'^\s*(?:/\*!\d*\s*)?SET\b.*\btime_zone\s*=', line, re.I):
-                if not re.fullmatch(r'\s*SET\s+(?:SESSION\s+)?time_zone\s*=\s*([\'\"])\+00:00\1\s*;\s*', line, re.I):
+            # Closed metadata emitted by the official mysqldump 8.0.40
+            # --tz-utc exporter. Saving an unknown connection value is not
+            # UTC evidence; only this exact SET qualifies the enclosed rows.
+            if text == '/*!40103 SET @OLD_TIME_ZONE=@@TIME_ZONE */;':
+                if native_zone_phase != 'NONE':
+                    raise ValueError('PRESERVATION_TIMESTAMP_EXPORT_CONTEXT_UNPROVEN')
+                native_zone_phase = 'SAVED'
+                context['UTC'] = False
+            elif text == "/*!40103 SET TIME_ZONE='+00:00' */;":
+                if native_zone_phase != 'SAVED':
+                    raise ValueError('PRESERVATION_TIMESTAMP_EXPORT_CONTEXT_UNPROVEN')
+                native_zone_phase = 'UTC'
+                context['UTC'] = True
+            elif text == '/*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;':
+                if native_zone_phase != 'UTC':
+                    raise ValueError('PRESERVATION_TIMESTAMP_EXPORT_CONTEXT_UNPROVEN')
+                native_zone_phase = 'RESTORED'
+                # The previous server connection zone is deliberately unknown.
+                # A later plain UTC declaration may establish new evidence.
+                context['UTC'] = False
+            elif re.fullmatch(r'\s*SET\s+(?:SESSION\s+)?time_zone\s*=\s*([\'\"])\+00:00\1\s*;\s*', line, re.I):
+                if native_zone_phase in ('SAVED', 'UTC'):
                     raise ValueError('PRESERVATION_TIMESTAMP_EXPORT_CONTEXT_UNPROVEN')
                 context['UTC'] = True
+            else:
+                # Keep namespace words in rows, quoted columns and inert
+                # comments as data. Unknown, split or displaced timezone SETs
+                # must not retain an earlier UTC proof by being ignored.
+                row_or_comment = text.startswith(('(', '`', '--', '#')) or \
+                    re.match(r'^INSERT\s+INTO\b', text, re.I) or \
+                    re.fullmatch(r'/\*(?!!)(?:(?!\*/).)*\*/', text)
+                if not row_or_comment and (
+                        re.search(r'\bSET\b.*\b(?:OLD_)?TIME_ZONE\b', text, re.I) or
+                        re.match(r'^(?:@{0,2}(?:(?:SESSION|GLOBAL)\.)?|'
+                                 r'(?:SESSION|GLOBAL)\s+)(?:OLD_)?TIME_ZONE\b', text, re.I)):
+                    raise ValueError('PRESERVATION_TIMESTAMP_EXPORT_CONTEXT_UNPROVEN')
             yield line
+        if native_zone_phase in ('SAVED', 'UTC'):
+            raise ValueError('PRESERVATION_TIMESTAMP_EXPORT_CONTEXT_UNPROVEN')
 
     with sif_snapshot.open_sql(path) as stream:
         for table, row in source_reader.stream_dump_rows(checked_context(stream), set(scope)):

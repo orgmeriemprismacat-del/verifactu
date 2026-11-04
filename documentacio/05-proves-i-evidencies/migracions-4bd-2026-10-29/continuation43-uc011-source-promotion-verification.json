@@ -1,0 +1,532 @@
+{
+  "format": "PRISMA_C43_UC011_SELECTIVE_SOURCE_PROMOTION_AND_NATIVE_PREPARATION_VERIFICATION_V1",
+  "status": "PASS_NATIVE_NO_DB_PREPARATION_NOT_MYSQL_ADMISSION",
+  "decision": {
+    "path": "00-control/01-governanca/EXEC-MIGRACIO-PERMIS-HISTORIC-ACOTAT-I-CRONOLOGIA-RECTIFICATIVES-2026-11-04-43.md",
+    "sha256": "34c5291ec4da74abe86a7d8954e9f2c4dcd4ccea33fdd5040c349cf08de51baa"
+  },
+  "owner_pr": 870,
+  "owner_source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+  "controlled_base_ref": "66944a5c158dd0cc1b2c911c07f34df899c9319c",
+  "owner_branch_modified": false,
+  "promotion": "Selective existing UC011 runtime/CLI/test promotion; main shared support preserved, coverage preflight explicitly reconciled; no second invoice importer.",
+  "promoted_or_reconciled_files": [
+    {
+      "path": "sif/scripts/preview-uc011-rectification-candidates.php",
+      "source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "source_sha256": "0ecabb52d91acb058e65944919b57954f71f7885d6537143b9a63a31f77a2091",
+      "before_sha256": null,
+      "action": "SELECTIVE_EXACT_OWNER_PROMOTION",
+      "final_sha256": "0ecabb52d91acb058e65944919b57954f71f7885d6537143b9a63a31f77a2091"
+    },
+    {
+      "path": "sif/scripts/preview-uc011-target-reconciliation.php",
+      "source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "source_sha256": "f0d78f2bc9991b443a0c051d9c3dd32d4d6c6fa01ad17f6f4e6c757e5e4c858b",
+      "before_sha256": null,
+      "action": "SELECTIVE_EXACT_OWNER_PROMOTION",
+      "final_sha256": "f0d78f2bc9991b443a0c051d9c3dd32d4d6c6fa01ad17f6f4e6c757e5e4c858b"
+    },
+    {
+      "path": "sif/scripts/process-historical-invoice-migration.php",
+      "source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "source_sha256": "47361ca6610b53c1fe473827f7fb545190ed6f5655cf348f3fc33006f435b119",
+      "before_sha256": "9552bf267c2c0fed29112cc09b1a6671aa76afe698ce813bfe834f8437605a68",
+      "action": "OWNER_PLUS_C43_EXISTING_CLI_PREPARATION_AND_CONTROL",
+      "final_sha256": "ae5be6b690749e04d69bfb1acfa38f779c222e8d6853608511fdabaa07c24782",
+      "reconciliation": "Pure preparation before configuration/DB; strict optional private permit and external digest; same CLI target inspection/hold plan/explicit activation, exact development/sif_dev boundary, private exclusive result/readback; no auto-release or parallel importer."
+    },
+    {
+      "path": "sif/scripts/uc011-historical-dev-trial.php",
+      "source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "source_sha256": "3b33f9a087a0e79015ecf046f75b8773572c56d8e23b8ecfe45c4880100af2ee",
+      "before_sha256": "365f8945827a5101e681995e5871e07eb080b5fd041b99d4cfeede5b9479abc4",
+      "action": "OWNER_PLUS_C43_OPTIONAL_BOUNDED_PERMIT",
+      "final_sha256": "4b42d1a89c97c26068e031acef3badf076fa02e1a50bdf3d8e71983dc7b712bd",
+      "reconciliation": "Keep 1-10 controlled trial and explicit sif_dev guards; optional paired private permit/digest injected into existing canonical service preflight."
+    },
+    {
+      "path": "sif/src/Repository/HistoricalInvoiceLegacyCoverageRepository.php",
+      "source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "source_sha256": "faa25c7582547a1253cde1b7fe096d454c5552615640ec43edbc804de4bb8552",
+      "before_sha256": "c728264b889cb7f1178457d4e1d7465609459b2bc9e46802dc0cc4bbb979d99c",
+      "action": "SELECTIVE_EXACT_OWNER_PROMOTION",
+      "final_sha256": "faa25c7582547a1253cde1b7fe096d454c5552615640ec43edbc804de4bb8552"
+    },
+    {
+      "path": "sif/src/Repository/HistoricalInvoiceMigrationRepository.php",
+      "source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "source_sha256": "33973dbb22038daf3f384d19854a37a1a06f29ba1413a4ebc82e3e3b7c2281c1",
+      "before_sha256": "ea2b37621d27814b695347897e222d5f9b55ee52372913d76c8eaf5b829c4d69",
+      "action": "SELECTIVE_EXACT_OWNER_PROMOTION",
+      "final_sha256": "33973dbb22038daf3f384d19854a37a1a06f29ba1413a4ebc82e3e3b7c2281c1"
+    },
+    {
+      "path": "sif/src/Repository/HistoricalInvoiceRectificationLinkRepository.php",
+      "source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "source_sha256": "d18634afaabd6109026032c567e19dd0d124b3d8fc02c5526856201e8b41e9e7",
+      "before_sha256": null,
+      "action": "SELECTIVE_OWNER_PLUS_PREQUALIFIED_TWO_FIXES",
+      "qualified_combined_sha256": "301fbe5cd0b4e1b438a4f6dc3684f7ec2fe67b14bf600363b62371f7aee243f3",
+      "combined_patch_sha256": "e454c22f1d325ca89359234738401d6734b76d68c2665dc0f0a2c0db8a943a40",
+      "final_sha256": "301fbe5cd0b4e1b438a4f6dc3684f7ec2fe67b14bf600363b62371f7aee243f3"
+    },
+    {
+      "path": "sif/src/Service/HistoricalInvoiceDecimal.php",
+      "source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "source_sha256": "1482e0362487d234c2293bc0225480eae17ac3a2ad4811be17e4d0f8a888445d",
+      "before_sha256": null,
+      "action": "SELECTIVE_EXACT_OWNER_PROMOTION",
+      "final_sha256": "1482e0362487d234c2293bc0225480eae17ac3a2ad4811be17e4d0f8a888445d"
+    },
+    {
+      "path": "sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php",
+      "source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "source_sha256": "9fe811185da21fa1d2879b54fa3fbe79c80b76750f5ed8f5ea06e9bc0f142a5f",
+      "before_sha256": "877747e102aaef3ba540db48aa10fd458d6a80831ba62cb20c6837c6886dd486",
+      "action": "SELECTIVE_EXACT_OWNER_PROMOTION",
+      "final_sha256": "9fe811185da21fa1d2879b54fa3fbe79c80b76750f5ed8f5ea06e9bc0f142a5f"
+    },
+    {
+      "path": "sif/src/Service/HistoricalInvoiceMigrationPreflight.php",
+      "source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "source_sha256": "2647fae0f625d8710ed8e61ba60d36a5eb667e4cd2dc6ba8de09920d9aaf9263",
+      "before_sha256": "03ddc3fe0e68636e7fbccc4be632c86dce611029770976c46506cdaeff39de35",
+      "action": "OWNER_PLUS_C43_BOUNDED_CAPABILITY_AND_CHECKPOINT_SQLSTATE_GUARD",
+      "final_sha256": "d769c861b537f10780514d0a3400718e561f295330b11de0fa10ffd8403355b5",
+      "reconciliation": "Keep default no-permit behavior and all collision/SQLSTATE guards; require explicit permit scope/hold/snapshots for new and reused documents; reject plausible checkpoint values with failed/unknown SQLSTATE."
+    },
+    {
+      "path": "sif/src/Service/HistoricalInvoiceMigrationService.php",
+      "source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "source_sha256": "9cc669fb12d226447e130eec0f945746dc8198a7e69a10d3f066f69ef236aa9a",
+      "before_sha256": "7f7b975cbd1481495a2942072b3e289b18070da4da95412b195d045cc1283855",
+      "action": "SELECTIVE_EXACT_OWNER_PROMOTION",
+      "final_sha256": "9cc669fb12d226447e130eec0f945746dc8198a7e69a10d3f066f69ef236aa9a"
+    },
+    {
+      "path": "sif/src/Service/HistoricalInvoicePayloadBuilder.php",
+      "source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "source_sha256": "cbbf54a2511f100f4c777eaa165485b5c748d6078ed5409e169e5ae715a1203d",
+      "before_sha256": "07911a194b298d6c806a88ebdbf1072bd6db4480b99880d4e92d801e0929641e",
+      "action": "SELECTIVE_EXACT_OWNER_PROMOTION",
+      "final_sha256": "cbbf54a2511f100f4c777eaa165485b5c748d6078ed5409e169e5ae715a1203d"
+    },
+    {
+      "path": "sif/src/Service/HistoricalInvoicePrivateInputGuard.php",
+      "source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "source_sha256": "2e7beb4a62159cb895ceceb63aff1e931c35c1587ae4b36957873898eee03cc9",
+      "before_sha256": null,
+      "action": "SELECTIVE_EXACT_OWNER_PROMOTION",
+      "final_sha256": "2e7beb4a62159cb895ceceb63aff1e931c35c1587ae4b36957873898eee03cc9"
+    },
+    {
+      "path": "sif/src/Service/HistoricalInvoiceStrictCount.php",
+      "source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "source_sha256": "126fcf94360a11db852e1674aac9c980d456bc351d415fd29eb9b2f4948332df",
+      "before_sha256": null,
+      "action": "SELECTIVE_EXACT_OWNER_PROMOTION",
+      "final_sha256": "126fcf94360a11db852e1674aac9c980d456bc351d415fd29eb9b2f4948332df"
+    },
+    {
+      "path": "sif/src/Service/HistoricalInvoiceTargetReconciliationIndex.php",
+      "source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "source_sha256": "a0e157bff61d3c7452798abd306696ee02bd51d5a4199e5fa9479ae6d6fe026e",
+      "before_sha256": null,
+      "action": "SELECTIVE_EXACT_OWNER_PROMOTION",
+      "final_sha256": "a0e157bff61d3c7452798abd306696ee02bd51d5a4199e5fa9479ae6d6fe026e"
+    },
+    {
+      "path": "sif/src/Service/HistoricalRectificationCandidateIndex.php",
+      "source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "source_sha256": "267dd4b9c6bddb81d2665e7ec372a0e924f78b227480e6b2ea9c8658c7920543",
+      "before_sha256": null,
+      "action": "SELECTIVE_OWNER_PLUS_PREQUALIFIED_TWO_FIXES",
+      "qualified_combined_sha256": "4f3076609e8442a9c25d06d5f34c5aa0c68027a6a400fa8c49ae169a60a452f6",
+      "combined_patch_sha256": "e454c22f1d325ca89359234738401d6734b76d68c2665dc0f0a2c0db8a943a40",
+      "final_sha256": "4f3076609e8442a9c25d06d5f34c5aa0c68027a6a400fa8c49ae169a60a452f6"
+    },
+    {
+      "path": "sif/src/Service/HistoricalRectificationEvidence.php",
+      "source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "source_sha256": "6f0ad4b11953fc4610e3196a5e083b60724b781d98469ea7f77a9175805ea58e",
+      "before_sha256": null,
+      "action": "SELECTIVE_EXACT_OWNER_PROMOTION",
+      "final_sha256": "6f0ad4b11953fc4610e3196a5e083b60724b781d98469ea7f77a9175805ea58e"
+    },
+    {
+      "path": "sif/scripts/preview-historical-invoice-migration.php",
+      "source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "source_sha256": "04d22780b628e60557a315ce2dbedcd6d4cc56bd881d24ea3e683a70f13b623e",
+      "before_sha256": "408dabce83d4560370af4e424f751d84df3f4dbb2dada493d2ec665de5e1e2b2",
+      "action": "SELECTIVE_EXACT_OWNER_PROMOTION",
+      "final_sha256": "04d22780b628e60557a315ce2dbedcd6d4cc56bd881d24ea3e683a70f13b623e"
+    },
+    {
+      "path": "sif/src/Service/HistoricalInvoicePreviewSummary.php",
+      "source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "source_sha256": "ce6e11040c90de9969e75ba611e0e41d161036abed854b109901903e3c9ad6ab",
+      "before_sha256": null,
+      "action": "SELECTIVE_EXACT_OWNER_PROMOTION",
+      "final_sha256": "ce6e11040c90de9969e75ba611e0e41d161036abed854b109901903e3c9ad6ab"
+    },
+    {
+      "path": "sif/tests/run-uc011-pdo-false-returns-no-db.php",
+      "source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "source_sha256": "c497017b8e6624970fe47305887301cd2d4fa5b0265c1018bf9fdf89bb059ce3",
+      "before_sha256": null,
+      "action": "SELECTIVE_EXACT_OWNER_PROMOTION",
+      "final_sha256": "c497017b8e6624970fe47305887301cd2d4fa5b0265c1018bf9fdf89bb059ce3"
+    },
+    {
+      "path": "sif/tests/run-uc011-coverage-readiness-no-db.php",
+      "source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "source_sha256": "92f562d7e0ee0c0d629ec9eee4dbc5a4287b47fc35fc4034f137b2ef6c721b09",
+      "before_sha256": null,
+      "action": "SELECTIVE_EXACT_OWNER_PROMOTION",
+      "final_sha256": "92f562d7e0ee0c0d629ec9eee4dbc5a4287b47fc35fc4034f137b2ef6c721b09"
+    },
+    {
+      "path": "sif/tests/run-uc011-coverage-inspect-fake-pdo.php",
+      "source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "source_sha256": "be0f7bc6e68123e347b0ba0b2030669959eb54487ad460037b0b821f1b224092",
+      "before_sha256": null,
+      "action": "OWNER_TEST_ADAPTED_TO_PRESERVED_MAIN_READ_BOUNDARY",
+      "final_sha256": "1f6347ca584b3f2d82a1e32a323b52929ae36aa3d5cc0cfa8a3a00675b4220b3",
+      "reconciliation": "PDO fixture supports prepared SELECT/ledger rowset and main SQLSTATE exception family; main strict count rejects noncanonical zero padding;50 native cases."
+    },
+    {
+      "path": "sif/tests/run-uc011-no-invented-payment-no-db.php",
+      "source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "source_sha256": "ea528563a2e6afe4c772c1b5764f8df381feb05839a9838e4d7892de22472ef6",
+      "before_sha256": null,
+      "action": "SELECTIVE_EXACT_OWNER_PROMOTION",
+      "final_sha256": "ea528563a2e6afe4c772c1b5764f8df381feb05839a9838e4d7892de22472ef6"
+    },
+    {
+      "path": "sif/tests/run-uc011-line-source-provenance-no-db.php",
+      "source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "source_sha256": "f7e74d75cd5b21ea183e13b04fee38dd88e66a997d8cbfa6556a60097706e32c",
+      "before_sha256": null,
+      "action": "SELECTIVE_EXACT_OWNER_PROMOTION",
+      "final_sha256": "f7e74d75cd5b21ea183e13b04fee38dd88e66a997d8cbfa6556a60097706e32c"
+    },
+    {
+      "path": "sif/tests/run-uc011-decimal-idempotency-no-db.php",
+      "source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "source_sha256": "005b8d5abe1268b13efbb1f81f3b5379c61217416797823b32d369460cd5cd27",
+      "before_sha256": null,
+      "action": "SELECTIVE_EXACT_OWNER_PROMOTION",
+      "final_sha256": "005b8d5abe1268b13efbb1f81f3b5379c61217416797823b32d369460cd5cd27"
+    },
+    {
+      "path": "sif/tests/run-uc011-legacy-original-decimal-no-db.php",
+      "source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "source_sha256": "db01aa493b06d31e51028b475089ed80e8ca3a5852c7108407584ec042165dbc",
+      "before_sha256": null,
+      "action": "SELECTIVE_EXACT_OWNER_PROMOTION",
+      "final_sha256": "db01aa493b06d31e51028b475089ed80e8ca3a5852c7108407584ec042165dbc"
+    },
+    {
+      "path": "sif/tests/run-uc011-payload-boundaries.php",
+      "source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "source_sha256": "6c2c25f4ad3b923088c3366e46e4b32b5a472f649d466496b7525bcd403b0cbc",
+      "before_sha256": null,
+      "action": "SELECTIVE_EXACT_OWNER_PROMOTION",
+      "final_sha256": "6c2c25f4ad3b923088c3366e46e4b32b5a472f649d466496b7525bcd403b0cbc"
+    },
+    {
+      "path": "sif/tests/run-uc011-historical-payload-no-db.php",
+      "source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "source_sha256": "8de06e4e89d7e64ee091ed3fc61b756a6ee29df6809491e8f216cda6a51b6a5f",
+      "before_sha256": "8de06e4e89d7e64ee091ed3fc61b756a6ee29df6809491e8f216cda6a51b6a5f",
+      "action": "SELECTIVE_EXACT_OWNER_PROMOTION",
+      "final_sha256": "8de06e4e89d7e64ee091ed3fc61b756a6ee29df6809491e8f216cda6a51b6a5f"
+    },
+    {
+      "path": "sif/tests/run-uc011-rectification-candidates-no-db.php",
+      "source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "source_sha256": "1c11e7019a57b6703617cde135795473e60c0ab41fd4b10ea7707765af16e450",
+      "before_sha256": null,
+      "action": "SELECTIVE_OWNER_PLUS_PREQUALIFIED_TWO_FIXES",
+      "qualified_combined_sha256": "d873c80d78677493abd694cdc9c1ea87b0d8bd7803c2bf97bade0eb9fb8fa1db",
+      "combined_patch_sha256": "e454c22f1d325ca89359234738401d6734b76d68c2665dc0f0a2c0db8a943a40",
+      "final_sha256": "d873c80d78677493abd694cdc9c1ea87b0d8bd7803c2bf97bade0eb9fb8fa1db"
+    },
+    {
+      "path": "sif/tests/run-uc011-rectification-evidence-no-db.php",
+      "source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "source_sha256": "f34df7e7f25950b59a8862f93b2611e43f04579df64ff329e591029ee9331639",
+      "before_sha256": null,
+      "action": "SELECTIVE_OWNER_PLUS_PREQUALIFIED_TWO_FIXES",
+      "qualified_combined_sha256": "e674bd1d91fda84f489c30ee196ec5c9eb2b6ba33b5b37be362adc37f12d9549",
+      "combined_patch_sha256": "e454c22f1d325ca89359234738401d6734b76d68c2665dc0f0a2c0db8a943a40",
+      "final_sha256": "e674bd1d91fda84f489c30ee196ec5c9eb2b6ba33b5b37be362adc37f12d9549"
+    },
+    {
+      "path": "sif/tests/run-uc011-identity-first-aliases-no-db.php",
+      "source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "source_sha256": "124a3235f083b799cd563ae2113cc4829b4b7de988bc71d7359b280fe8443082",
+      "before_sha256": null,
+      "action": "SELECTIVE_OWNER_PROMOTION_WITH_SYNTHETIC_TEST_FIXTURE_SANITIZATION",
+      "final_sha256": "71f977627681ac177daaae982a4877f5e1abd1f3475e573a4806bf4e3d6a298b",
+      "privacy_change": "Test data only; all identities, numbers, years and UUID examples invented, with unchanged reconciler cases."
+    },
+    {
+      "path": "sif/tests/run-uc011-target-reconciliation-no-db.php",
+      "source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "source_sha256": "4f94965bf98d6bb5703b691aad1be9497b4652a98590d015f738ea70ad33a40d",
+      "before_sha256": null,
+      "action": "SELECTIVE_EXACT_OWNER_PROMOTION",
+      "final_sha256": "4f94965bf98d6bb5703b691aad1be9497b4652a98590d015f738ea70ad33a40d"
+    },
+    {
+      "path": "sif/tests/run-uc011-private-input-paths-no-db.php",
+      "source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "source_sha256": "1ba21fb9144d21e359bfe62d5a978196b6171026dc1a25c42600cb7334c60912",
+      "before_sha256": null,
+      "action": "SELECTIVE_OWNER_PROMOTION_WITH_WHITESPACE_ONLY_TEST_HYGIENE",
+      "final_sha256": "8c989f4e1fb26a4823ed9ca693042d16de12d6dd806668da2f5da28d6c66ab6d",
+      "whitespace_only_change": "Three trailing spaces removed; PHP token stream identical when whitespace tokens are ignored; existing 22-case suite rerun."
+    },
+    {
+      "path": "sif/tests/Unit/HistoricalInvoicePayloadBuilderTest.php",
+      "source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "source_sha256": "b29c53dc92e8cc917f0b6513af7dc9f4d5b6ca3aa5eba192d35b70db9c248bab",
+      "before_sha256": "d96436b66e18a5cb250f308d0bc0572d79d6116fb3d1465dde84b766140f5ae4",
+      "action": "SELECTIVE_EXACT_OWNER_PROMOTION",
+      "final_sha256": "b29c53dc92e8cc917f0b6513af7dc9f4d5b6ca3aa5eba192d35b70db9c248bab"
+    },
+    {
+      "path": "scripts/migration/tests/test_uc011_direct_cli_negative.py",
+      "source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "source_sha256": "810f485abea385561dfbe09af23251af3395f56f9eb7a4369fbba6cf72e2a6f7",
+      "before_sha256": null,
+      "action": "OWNER_TEST_PLUS_C43_PRECONNECTION_GUARDS",
+      "final_sha256": "ee1134dafcd995c2a3d13afb21d5933af2acefd529d81dde5bc2209be891ec1b",
+      "reconciliation": "Copied real CLI, synthetic configuration and forbidden-connection marker;15 negative cases including pure-before-config and control/permit refusal,0 skips."
+    },
+    {
+      "path": "sif/tests/run-uc011-number-preflight-collision-no-db.php",
+      "source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "source_sha256": "9d551bb3c06f24f37b6ca356f09f5b16db2c863683b889abdcaf2093036cb9aa",
+      "source_git_blob": "35f080afe3fbfdbe25e4be1bf5a55d381eddebdc",
+      "before_sha256": null,
+      "action": "SELECTIVE_EXACT_OWNER_PROMOTION_CONNECTOR_BLOB_VERIFIED",
+      "final_sha256": "4cd7375d53b6091528a19df0b18aa8c5c8e3b2654da82034ef1a1946ce2045d9"
+    },
+    {
+      "path": "sif/tests/run-uc011-claims-sqlstate-no-db.php",
+      "source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "source_sha256": "089fee5d11b5214b4d55581bb4431c2c40fa11a2d92099d5c3087211cdc82dfd",
+      "source_git_blob": "9e06008caa65ca04d77d0dc99674f6ce7bec88fd",
+      "before_sha256": null,
+      "action": "SELECTIVE_EXACT_OWNER_PROMOTION_CONNECTOR_BLOB_VERIFIED",
+      "final_sha256": "089fee5d11b5214b4d55581bb4431c2c40fa11a2d92099d5c3087211cdc82dfd"
+    },
+    {
+      "path": "sif/tests/run-uc011-strict-count-no-db.php",
+      "source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "source_sha256": "16d0978085eff425c7fb8b0ab293f4cb4043148f8dd4a02d82e6e1d557f61d7f",
+      "source_git_blob": "39f97f528149d48bb722a2262f14977a4645d177",
+      "before_sha256": null,
+      "action": "SELECTIVE_EXACT_OWNER_PROMOTION_CONNECTOR_BLOB_VERIFIED",
+      "final_sha256": "16d0978085eff425c7fb8b0ab293f4cb4043148f8dd4a02d82e6e1d557f61d7f"
+    },
+    {
+      "path": "sif/src/Service/HistoricalInvoiceLegacyCoveragePreflight.php",
+      "action": "REVIEWED_HYBRID",
+      "owner_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "owner_sha256": "8fb7da1e903c690d0f32924b9a71126d7e1b85b358196c2190039854610130c8",
+      "before_sha256": "48a998c21de223ea52ea780d75b28e5d4b97672f84e9e71f19432f89dbbdd047",
+      "hybrid_sha256": "ffc499780de1d6b983eca5544eb958bcc18be6e9620f09dad80617bba083f49a",
+      "preserved_main": "MigrationReadOnlyPdo bounded-result/SQLSTATE/table existence/strict ledger SHA; owner strict15 readiness map and all canonical NULL/lineage/AEAT checks added",
+      "final_sha256": "ffc499780de1d6b983eca5544eb958bcc18be6e9620f09dad80617bba083f49a"
+    },
+    {
+      "path": "sif/tests/Unit/HistoricalInvoiceLegacyPayloadAdapterTest.php",
+      "action": "SELECTIVE_EXACT_OWNER_PROMOTION",
+      "source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "source_sha256": "1e2d4812b7728d565b692893d5be842720ca4c0cbe36114c623ff15a6ecd33fb",
+      "before_sha256": "58859c574b7138423eb9d50732143f0d5d6955de9f748d62b02d66443a611e2a",
+      "final_sha256": "1e2d4812b7728d565b692893d5be842720ca4c0cbe36114c623ff15a6ecd33fb"
+    }
+  ],
+  "new_preparation_or_validation_files": [
+    {
+      "path": "sif/src/Service/HistoricalInvoiceCoexistencePermit.php",
+      "sha256": "ffb59846a0b2e3e2c578ceb370959d2c84d1e8306a323f024b706f7bba6fad94"
+    },
+    {
+      "path": "sif/tests/run-uc011-coexistence-permit-no-db.php",
+      "sha256": "ef15432b596c40951b5d42cee46c48e52b5792811703667fccf1cb25029c0a25"
+    },
+    {
+      "path": "sif/src/Service/HistoricalInvoiceCoexistencePermitPreparation.php",
+      "sha256": "49d32711ff0f33036e406a093a141ce38592edbee7d3d78b514ec50451bc27ef"
+    },
+    {
+      "path": "sif/tests/run-uc011-coexistence-preparation-no-db.php",
+      "sha256": "cc733af270c1581ccb9b157d12e43db7bf61afc026219d7778ea6df3c4cdbe77"
+    }
+  ],
+  "main_support_preserved": [
+    {
+      "path": "sif/src/Contract/PayloadIdempotencyValidatorInterface.php",
+      "sha256": "bdc507ed170c8fdcfab56e683276d1b2d2daae76ebd2ed1521831ffddbd0e20b",
+      "action": "PRESERVE_MAIN_COMMON_SUPPORT",
+      "owner_same": true
+    },
+    {
+      "path": "sif/src/Database/ConnectionFactory.php",
+      "sha256": "91e381ffcb295a19596caa6168bbdfe6dafa6e599b1b85a7485fe2e2f1d7a46f",
+      "action": "PRESERVE_MAIN_COMMON_SUPPORT",
+      "owner_same": false
+    },
+    {
+      "path": "sif/src/Database/TransactionRunner.php",
+      "sha256": "abb4e67062b9d1d41df6646f820ef78a10ad438f6a138a17470a8b211c113b7f",
+      "action": "PRESERVE_MAIN_COMMON_SUPPORT",
+      "owner_same": true
+    },
+    {
+      "path": "sif/src/Domain/UuidGenerator.php",
+      "sha256": "8e797b0a4c0a2be7c7548503533c1c61762c92920c1da52128772afaaaea47d7",
+      "action": "PRESERVE_MAIN_COMMON_SUPPORT",
+      "owner_same": true
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "sha256": "463f4805a48f6540c8311b25f9fff23306a6859b367be4be6c601495863f656d",
+      "action": "PRESERVE_MAIN_COMMON_SUPPORT",
+      "owner_same": true
+    },
+    {
+      "path": "sif/src/Repository/InvoiceBeforePaymentCoverageRepository.php",
+      "sha256": "e370daf28e1e2488e39c0fd11b208557474b6768c01a6df1fea9d625ee53419b",
+      "action": "PRESERVE_MAIN_COMMON_SUPPORT",
+      "owner_same": true
+    },
+    {
+      "path": "sif/src/Repository/OperationalEventRepository.php",
+      "sha256": "3fb5100908618b4ee4bca167eb00a1d595cb8ca5fdb2359dfe1f49ab0c76fdef",
+      "action": "PRESERVE_MAIN_COMMON_SUPPORT",
+      "owner_same": false
+    },
+    {
+      "path": "sif/src/Repository/SifAuditEventRepository.php",
+      "sha256": "08316e4a3357daa452d87fd4ae2c2f45ad0c3dcffcfead0d8065d14c6731f711",
+      "action": "PRESERVE_MAIN_COMMON_SUPPORT",
+      "owner_same": false
+    },
+    {
+      "path": "sif/src/Service/PayloadIdempotencyValidator.php",
+      "sha256": "7f839638af5f12079d7c16e1c28e0b85a01b9c8d7a3d81eb1fb0f3c17032de0b",
+      "action": "PRESERVE_MAIN_COMMON_SUPPORT",
+      "owner_same": true
+    },
+    {
+      "path": "sif/src/Database/MigrationReadOnlyPdo.php",
+      "sha256": "b72f7fb412f0937ceadcae937a89c2d3a946941ba074b3417c4f947da487a946",
+      "action": "PRESERVE_MAIN_HARDENED_BOUNDARY_OR_TEST_SUPPORT"
+    },
+    {
+      "path": "sif/src/Repository/CommercialOperationRepository.php",
+      "sha256": "32e7a38ab1ceb30fa912bbfd94f70ce36495538443dad5c3402382fd49885866",
+      "action": "PRESERVE_MAIN_HARDENED_BOUNDARY_OR_TEST_SUPPORT"
+    },
+    {
+      "path": "sif/tests/bootstrap.php",
+      "sha256": "22b3f5190751fa1265651af259d6f7371d8b7d6c1fdc1786122b49719938890e",
+      "action": "PRESERVE_MAIN_HARDENED_BOUNDARY_OR_TEST_SUPPORT"
+    },
+    {
+      "path": "sif/tests/Support/Assert.php",
+      "sha256": "3460da2b8c16eee7ff9b98ed7fc449efaaa95d109aeb79e61d4dcaf7fab490c5",
+      "action": "PRESERVE_MAIN_HARDENED_BOUNDARY_OR_TEST_SUPPORT"
+    }
+  ],
+  "upstream_two_prequalified_fixes": {
+    "patch_sha256": "e454c22f1d325ca89359234738401d6734b76d68c2665dc0f0a2c0db8a943a40",
+    "paths": [
+      "sif/src/Service/HistoricalRectificationCandidateIndex.php",
+      "sif/tests/run-uc011-rectification-candidates-no-db.php",
+      "sif/src/Repository/HistoricalInvoiceRectificationLinkRepository.php",
+      "sif/tests/run-uc011-rectification-evidence-no-db.php"
+    ],
+    "canonical_runtime_rerun_with_preserved_main_support": true
+  },
+  "executed": {
+    "php": "8.4.24",
+    "extensions": "Native ctype/mbstring/PDO core from authenticated packages; no PDO drivers in this qualification.",
+    "owner_and_permit_suites": 18,
+    "owner_and_permit_suites_passed": 18,
+    "permit_validation_and_early_refusal_cases": 148,
+    "coverage_hybrid_cases": 50,
+    "builder_adapter_batch_cases": 50,
+    "lint_files": 41,
+    "lint_passed": 41,
+    "copied_existing_CLI_negative_cases": 15,
+    "CLI_connection_attempts": 0,
+    "CLI_skips": 0,
+    "producer_native_synthetic_cases": 33,
+    "actual_source_cases_pure_existing_CLI": 65,
+    "actual_ordinary": 64,
+    "actual_rectifying": 1,
+    "actual_private_output_artifacts": 80,
+    "private_output_manifest_additional": 1,
+    "all_private_artifact_sizes_and_digests_readback": true,
+    "additional_seven_R_included_in_permit": false,
+    "pure_CLI_before_configuration": "Successful with SIF_ENV=production and getenv disabled; runtime configuration and DB connection are not needed.",
+    "plausible_checkpoint_failed_SQLSTATE_regression": {
+      "before_passed": 23,
+      "before_failed": 2,
+      "after_passed": 25,
+      "after_failed": 0
+    }
+  },
+  "limits": {
+    "positive_real_hold_or_import_admission_tested_here": false,
+    "no_DB_driver_tests_are_real_MySQL_tests": false,
+    "source_cohort_approval_proved_by_synthetic_tests": false,
+    "development_or_production_SQL_executed": false,
+    "historical_invoices_changed_or_reissued": false,
+    "invoice_imported": 0,
+    "hold_activated": false,
+    "counter_or_chain_advanced": false,
+    "new_AEAT_hash_or_payment_generated": false,
+    "migration_ledger_edited_manually": false,
+    "deployment_or_merge_authorized": false,
+    "future_issuance_enabled": false,
+    "template_status": "PREPARED_UNBOUND_NOT_ADMITTED"
+  },
+  "pending_separate_qualification": [
+    "Canonical149 schema application/inspection, actual hold and races on isolated local MySQL.",
+    "Actual65 canonical owner service import/replay/divergence/rollback and unrelated explicit-permit rejection, with full counter/chain/payment/AEAT preservation.",
+    "Final target/profile/effective privileges and operational worker/network quiescence before any later controlled DEV application."
+  ],
+  "private_source_data_or_hashes_published": false,
+  "controlled_base_ref_kind": "private_local_object_not_public_ref",
+  "public_parent_checkpoint_ref": "6f79ebb714bf2261442265684005182afd385f75",
+  "public_parent_checkpoint_role": "Immutable publicly published qualified C41 checkpoint; distinct from actual local C43 governance promotion base.",
+  "historical_pre_annotation_manifest_sha256": "9d21f2f964eb5e6e6dc308b0dd378cd8fb80e603f7dc19802a841111c0a48229",
+  "runtime_depends_on_private_base_commit": false,
+  "historical_pre_fixture_sanitization_manifest_sha256": "31a8efa7e305b3960a9b3e53a46c738f6816f248cb37f2a77ac97e409834a166",
+  "execution_result_scope": "The executed section records the historical 18-suite no-database profile. Two test-only amendments were separately requalified (10 and 22 cases); 16 suite sources and all runtime classes are byte unchanged. The historical native profile has 55 of 57 files unchanged, with only these two test files amended after qualification.",
+  "fixture_privacy_requalification": {
+    "report": "continuation43-test-fixture-privacy-requalification.json",
+    "sha256": "36c53f2466edd252c50d4bfb667af15eeace80d6ba295b492a4dfb10fe0dfe3e",
+    "cases_passed": 10,
+    "cases_failed": 0,
+    "test_sha256": "71f977627681ac177daaae982a4877f5e1abd1f3475e573a4806bf4e3d6a298b",
+    "runtime_or_source_input_changes": false
+  },
+  "historical_pre_second_test_amendment_manifest_sha256": "4c1b69e440c20e077b6361ea14b351728f8825e572c4b913c8702dffb26db86c",
+  "final_test_only_requalification": {
+    "report": "continuation43-promoted-test-final-requalification.json",
+    "sha256": "ecce6743732fd78a376137e85ae061fca40eb4cb58a0b4e9c6ee41c2a07a39c0",
+    "suite_sources_unchanged": 16,
+    "suite_sources_separately_requalified": 2,
+    "runtime_classes_or_SQL_or_private_inputs_changed": false
+  }
+}

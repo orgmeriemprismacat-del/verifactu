@@ -337,7 +337,7 @@
       "source_routes": [],
       "table_policies": [
         {
-          "policy_index": 173,
+          "policy_index": 174,
           "target": "gestio_dev.intranet",
           "component": "gestio_admin.json",
           "history_policy": "PRESERVE_EXISTING_ONLY_NO_LEGACY_SYNTHESIS",
@@ -800,7 +800,7 @@
       ],
       "table_policies": [
         {
-          "policy_index": 175,
+          "policy_index": 176,
           "target": "intra_dev.intra_apartat_permission",
           "component": "intra.json",
           "history_policy": "DERIVE_REVIEWED_CURRENT_PAGE_PERMISSIONS",
@@ -849,7 +849,7 @@
       ],
       "table_policies": [
         {
-          "policy_index": 176,
+          "policy_index": 177,
           "target": "intra_dev.intra_role_permission",
           "component": "intra.json",
           "history_policy": "DERIVE_ONLY_AFTER_FUNCTION_READ_APPROVAL",
@@ -880,7 +880,7 @@
       "source_routes": [],
       "table_policies": [
         {
-          "policy_index": 177,
+          "policy_index": 178,
           "target": "intra_dev.intra_sif_action_journal",
           "component": "intra.json",
           "history_policy": "NO_LEGACY_BACKFILL_NEW_OPERATIONS_ONLY",
@@ -926,7 +926,7 @@
       ],
       "table_policies": [
         {
-          "policy_index": 174,
+          "policy_index": 175,
           "target": "intra_dev.intra_user_role",
           "component": "intra.json",
           "history_policy": "DERIVE_REVIEWED_CURRENT_ROLE_RELATIONS",
@@ -1002,7 +1002,7 @@
       "source_routes": [],
       "table_policies": [
         {
-          "policy_index": 178,
+          "policy_index": 179,
           "target": "intra_dev.notificacions",
           "component": "intra.json",
           "history_policy": "NO_LEGACY_BACKFILL_AUTHORITATIVE_EVENT_SYNC_ONLY",
@@ -1033,7 +1033,7 @@
       "source_routes": [],
       "table_policies": [
         {
-          "policy_index": 179,
+          "policy_index": 180,
           "target": "intra_dev.notificacions_usuaris",
           "component": "intra.json",
           "history_policy": "NO_LEGACY_BACKFILL_CONFIGURED_AUDIENCE_ONLY",
@@ -4534,6 +4534,78 @@
               "line_start": 215,
               "line_end": 219,
               "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+            }
+          ]
+        }
+      ],
+      "column_policies": [],
+      "coverage_status": "EXPLICIT_TABLE_POLICY",
+      "coverage_known": true,
+      "row_counts": null,
+      "data_status": "NOT_ASSESSED_METADATA_ONLY",
+      "all_data_migrated": false,
+      "historical_empty_state_inferred": false
+    },
+    {
+      "target": "sif_dev.historical_invoice_coexistence_hold",
+      "schema_state": "DDL_PENDING",
+      "definition_sources": [
+        "sif/database/migrations/2026_11_04_000001_add_historical_invoice_coexistence_hold.sql"
+      ],
+      "column_count": 9,
+      "primary_key": [
+        "SINGLETON_ID"
+      ],
+      "source_routes": [],
+      "table_policies": [
+        {
+          "policy_index": 173,
+          "target": "sif_dev.historical_invoice_coexistence_hold",
+          "component": "economic.json",
+          "history_policy": "NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL",
+          "reason": "DEFAULT_EMPTY_UNTIL_SEPARATELY_QUALIFIED_OPERATOR_ACTIVATION: canonical149 creates an empty technical singleton, not a legacy business projection. Only the existing UC011 hold activation may insert ACTIVE after its separately reviewed target/permit/checkpoint/lock and operator gates. This table disposition grants neither historical backfill nor live activation/population approval; native hold and runtime privileges remain separately qualified.",
+          "evidence": [
+            {
+              "path": "00-control/01-governanca/EXEC-MIGRACIO-PERMIS-HISTORIC-ACOTAT-I-CRONOLOGIA-RECTIFICATIVES-2026-11-04-43.md",
+              "anchor_or_quote": "No hi ha seed ni\nfila activa per defecte; sense hold ACTIVE acreditat, el permís històric\ncontinua denegat.",
+              "line_start": 99,
+              "line_end": 101,
+              "source_ref": "C43_POLICY_SHA256:34c5291ec4da74abe86a7d8954e9f2c4dcd4ccea33fdd5040c349cf08de51baa"
+            },
+            {
+              "path": "00-control/01-governanca/EXEC-MIGRACIO-PERMIS-HISTORIC-ACOTAT-I-CRONOLOGIA-RECTIFICATIVES-2026-11-04-43.md",
+              "anchor_or_quote": "L'activació serà explícita: `LOCK TABLES` ha de drenar les assignacions\nconcurrents i protegir l'alta del registre tècnic ACTIVE. No s'actualitza\ncap cel·la del comptador o cadena.",
+              "line_start": 103,
+              "line_end": 105,
+              "source_ref": "C43_POLICY_SHA256:34c5291ec4da74abe86a7d8954e9f2c4dcd4ccea33fdd5040c349cf08de51baa"
+            },
+            {
+              "path": "00-control/01-governanca/EXEC-MIGRACIO-CLASSIFICACIO-FONTS-2026-10-29-03.md",
+              "anchor_or_quote": "Una taula nova de runtime no implica un backfill històric obligatori.",
+              "line_start": 15,
+              "line_end": 15,
+              "source_ref": "EXISTING_RUNTIME_NO_SYNTHETIC_BACKFILL_AUTHORITY"
+            },
+            {
+              "path": "sif/database/migrations/2026_11_04_000001_add_historical_invoice_coexistence_hold.sql",
+              "anchor_or_quote": "CREATE TABLE historical_invoice_coexistence_hold (\n    SINGLETON_ID TINYINT UNSIGNED NOT NULL,\n    STATE ENUM('ACTIVE','RELEASED') CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n    SERVER_UUID CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n    TARGET_SCHEMA VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n    PERMIT_SHA256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n    DECISION_ID VARCHAR(128) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n    POLICY_SHA256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n    SOURCE_SHA256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n    ACTIVATED_AT DATETIME(6) NOT NULL,\n    PRIMARY KEY (SINGLETON_ID),\n    CONSTRAINT chk_historical_coexistence_singleton CHECK (SINGLETON_ID = 1),\n    CONSTRAINT chk_historical_coexistence_state CHECK (STATE IN ('ACTIVE','RELEASED'))\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;",
+              "line_start": 5,
+              "line_end": 18,
+              "source_ref": "C43_CANONICAL_SQL149_SHA256:ff53933b62e3653a448c343c985d1acd9fdb19b1e0e49020f3d20df5c427890c"
+            },
+            {
+              "path": "sif/src/Service/HistoricalInvoiceCoexistenceHold.php",
+              "anchor_or_quote": "                $statement = $db->prepare('INSERT INTO historical_invoice_coexistence_hold\n                    (SINGLETON_ID,STATE,SERVER_UUID,TARGET_SCHEMA,PERMIT_SHA256,DECISION_ID,POLICY_SHA256,SOURCE_SHA256,ACTIVATED_AT)\n                    VALUES (1,\\'ACTIVE\\',?,?,?,?,?,?,CURRENT_TIMESTAMP(6))');\n                $this->need($statement instanceof \\PDOStatement\n                    && $statement->execute(array_values($expected))===true && $statement->errorCode()==='00000',\n                    'persistent hold insert failed');\n",
+              "line_start": 85,
+              "line_end": 90,
+              "source_ref": "C43_CONTROLLED_CANONICAL_RUNTIME_NOT_MAIN_OR_HOSTING"
+            },
+            {
+              "path": "sif/scripts/process-historical-invoice-migration.php",
+              "anchor_or_quote": "            // This is an explicit operator declaration, not a computed proof\n            // of workers/network/AEAT quiescence. The DB allocation barrier is\n            // qualified independently and the result keeps that distinction.\n            $result = $hold->activate($db, $permit->holdBinding(), $reviewedPlan,\n                $options['confirm'], $options['operator-writers-quiesced']);",
+              "line_start": 193,
+              "line_end": 197,
+              "source_ref": "C43_EXISTING_PROCESS_CLI_NOT_NEW_WRITER"
             }
           ]
         }
@@ -9672,7 +9744,7 @@
       "source_routes": [],
       "table_policies": [
         {
-          "policy_index": 186,
+          "policy_index": 187,
           "target": "web_dev.course_enrollment_attempt_journal",
           "component": "web_content.json",
           "history_policy": "NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL",
@@ -10038,7 +10110,7 @@
       "source_routes": [],
       "table_policies": [
         {
-          "policy_index": 187,
+          "policy_index": 188,
           "target": "web_dev.discount_documentary_acceptance",
           "component": "web_content.json",
           "history_policy": "NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL",
@@ -10093,7 +10165,7 @@
       "source_routes": [],
       "table_policies": [
         {
-          "policy_index": 188,
+          "policy_index": 189,
           "target": "web_dev.discount_documentary_projection",
           "component": "web_content.json",
           "history_policy": "NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL",
@@ -10146,7 +10218,7 @@
       "source_routes": [],
       "table_policies": [
         {
-          "policy_index": 189,
+          "policy_index": 190,
           "target": "web_dev.estat",
           "component": "web_content.json",
           "history_policy": "PRESERVE_EXISTING_WEB_SHADOW_GESTIO_IS_ADMINISTRATIVE_MASTER_NO_NEW_WEB_MASTER",
@@ -10219,7 +10291,7 @@
       "source_routes": [],
       "table_policies": [
         {
-          "policy_index": 184,
+          "policy_index": 185,
           "target": "web_dev.fact_relation_maintenance_event",
           "component": "web_content.json",
           "history_policy": "PRESERVE_OWNER_MAINTENANCE_EVENTS_NO_HISTORICAL_BACKFILL",
@@ -10420,7 +10492,7 @@
       "source_routes": [],
       "table_policies": [
         {
-          "policy_index": 190,
+          "policy_index": 191,
           "target": "web_dev.group_enrollment_attempts",
           "component": "web_content.json",
           "history_policy": "NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL",
@@ -10566,7 +10638,7 @@
       "source_routes": [],
       "table_policies": [
         {
-          "policy_index": 181,
+          "policy_index": 182,
           "target": "web_dev.idpag_sequence",
           "component": "web_content.json",
           "history_policy": "CANONICAL_EMPTY_PREREQUISITE_THEN_VERIFIED_MONOTONIC_HIGHWATER",
@@ -11592,7 +11664,7 @@
       "source_routes": [],
       "table_policies": [
         {
-          "policy_index": 183,
+          "policy_index": 184,
           "target": "web_dev.sif_legacy_summary_history",
           "component": "web_content.json",
           "history_policy": "PRESERVE_UC047_WEB_STATE_AND_HISTORY_NO_HISTORICAL_BACKFILL",
@@ -11632,7 +11704,7 @@
       "source_routes": [],
       "table_policies": [
         {
-          "policy_index": 182,
+          "policy_index": 183,
           "target": "web_dev.sif_legacy_summary_state",
           "component": "web_content.json",
           "history_policy": "PRESERVE_UC047_WEB_STATE_AND_HISTORY_NO_HISTORICAL_BACKFILL",
@@ -11761,7 +11833,7 @@
       "source_routes": [],
       "table_policies": [
         {
-          "policy_index": 180,
+          "policy_index": 181,
           "target": "web_dev.subscriptors",
           "component": "web_content.json",
           "history_policy": "REVIEW_NO_HISTORICAL_DERIVATION",
@@ -11969,7 +12041,7 @@
       "source_routes": [],
       "table_policies": [
         {
-          "policy_index": 191,
+          "policy_index": 192,
           "target": "web_dev.uc002_payment_note_command",
           "component": "web_content.json",
           "history_policy": "NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL",
@@ -12024,7 +12096,7 @@
       "source_routes": [],
       "table_policies": [
         {
-          "policy_index": 192,
+          "policy_index": 193,
           "target": "web_dev.uc002_payment_note_outbox",
           "component": "web_content.json",
           "history_policy": "NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL",
@@ -12079,7 +12151,7 @@
       "source_routes": [],
       "table_policies": [
         {
-          "policy_index": 193,
+          "policy_index": 194,
           "target": "web_dev.uc020b_pending_enrollment_request",
           "component": "web_content.json",
           "history_policy": "NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL",
@@ -12134,7 +12206,7 @@
       "source_routes": [],
       "table_policies": [
         {
-          "policy_index": 194,
+          "policy_index": 195,
           "target": "web_dev.uc020b_web_projection_receipt",
           "component": "web_content.json",
           "history_policy": "NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL",
@@ -12190,7 +12262,7 @@
       "source_routes": [],
       "table_policies": [
         {
-          "policy_index": 195,
+          "policy_index": 196,
           "target": "web_dev.uc091_group_quote_snapshot",
           "component": "web_content.json",
           "history_policy": "NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL",
@@ -12245,7 +12317,7 @@
       "source_routes": [],
       "table_policies": [
         {
-          "policy_index": 196,
+          "policy_index": 197,
           "target": "web_dev.uc107_confirmation_reissue_audit",
           "component": "web_content.json",
           "history_policy": "NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL",
@@ -12300,7 +12372,7 @@
       "source_routes": [],
       "table_policies": [
         {
-          "policy_index": 197,
+          "policy_index": 198,
           "target": "web_dev.uc107_enrollment_receipt",
           "component": "web_content.json",
           "history_policy": "NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL",
@@ -12417,7 +12489,7 @@
       "source_routes": [],
       "table_policies": [
         {
-          "policy_index": 198,
+          "policy_index": 199,
           "target": "web_dev.usoc_enrollment_quote_revocation",
           "component": "web_content.json",
           "history_policy": "NEW_RUNTIME_EXTERNAL_PROVISIONING_REQUIRED_NO_SYNTHETIC_LEGACY_BACKFILL",
@@ -12486,7 +12558,7 @@
       "source_routes": [],
       "table_policies": [
         {
-          "policy_index": 199,
+          "policy_index": 200,
           "target": "web_dev.usoc_secretary_denial_offer",
           "component": "web_content.json",
           "history_policy": "NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL",
@@ -12603,7 +12675,7 @@
       "source_routes": [],
       "table_policies": [
         {
-          "policy_index": 185,
+          "policy_index": 186,
           "target": "web_dev.web_sif_integration_outbox",
           "component": "web_content.json",
           "history_policy": "PRESERVE_EXISTING_UC111_QUEUE_NO_HISTORICAL_BACKFILL_OR_REPLAY",
@@ -12635,7 +12707,7 @@
       "source_routes": [],
       "table_policies": [
         {
-          "policy_index": 200,
+          "policy_index": 201,
           "target": "web_dev.web_sif_resource_link",
           "component": "web_content.json",
           "history_policy": "PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT",
@@ -12666,9 +12738,9 @@
     }
   ],
   "counts": {
-    "target_tables_expected": 301,
-    "target_tables_represented": 301,
-    "coverage_known": 301,
+    "target_tables_expected": 302,
+    "target_tables_represented": 302,
+    "coverage_known": 302,
     "owner_data_review_required": 0,
     "by_schema": {
       "gestio_dev": {
@@ -12682,8 +12754,8 @@
         "owner_data_review_required": 0
       },
       "sif_dev": {
-        "target_tables": 169,
-        "coverage_known": 169,
+        "target_tables": 170,
+        "coverage_known": 170,
         "owner_data_review_required": 0
       },
       "web_dev": {
