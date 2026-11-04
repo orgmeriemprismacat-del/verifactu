@@ -22,6 +22,15 @@ $blobs = [
     'alumnes/mostrarInformacioInscripcio_generaFactura.php' => ['sha' => 'eeafb7ab3908d43524b74a450d2100766b109de0', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
     'alumnes/mostrarModalInfoPag.php' => ['sha' => '316632fc55c05ac82bb048852020965520786405', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
     'alumnes/mostrarTaulaUsuaris2.php' => ['sha' => 'eea97a0357afa213d7572b1748a8e6acc6c01a2e', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
+    'alumnes/mostrarTotesFacturesUsuari_Factures.php' => ['sha' => '109246887646d3d99ec81b9d60fa09417f5d86dc', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
+    'alumnes/projectSensitiveDiscountPrice.php' => ['sha' => '0a748a0efc9b06d58d851e4bd46d92c65c521d35', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
+    'alumnes/requestSensitiveDiscountCase.php' => ['sha' => 'e7385921d301b84d937f33e792149d35e17468f7', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
+    'alumnes/sendMsgValidatCurosDescomptes.php' => ['sha' => 'dc336e976dd7391b85f88baaf2eb6c17d139d064', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
+    'alumnes/sendMsgValidatProfessorNovell.php' => ['sha' => '716d159467a6bcab75ddc4aae908fd91c20e0465', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
+    'alumnes/sifBaixa.php' => ['sha' => 'b69cf6171878c735e940e84d07b7ee5f841f7482', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
+    'alumnes/sifCasFiscal.php' => ['sha' => 'c3fb3fe4269d2175430fb407e09ce9676e1f388c', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
+    'alumnes/sifCobramentCompartit.php' => ['sha' => '5e966b3dd56d90946d2e0cd1ff52ab478e8953c1', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
+    'alumnes/sifCobramentCompartitContext.php' => ['sha' => 'd447803eb7197d26a4a8171d31d8cfe1d217192e', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
 ];
 foreach ($blobs as $relative => $info) {
     $source = $root . '/app/ajax/' . $relative;
