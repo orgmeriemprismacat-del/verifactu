@@ -16,7 +16,7 @@ try{
     if(!in_array($_SERVER['REQUEST_METHOD']??'',['GET','POST'],true)){
         throw new RuntimeException('method',405);
     }
-    require dirname(__DIR__, 2).'/inc/comprovarSessio.php';
+    require dirname(__DIR__).'/inc/comprovarSessio.php';
     require_once dirname(__DIR__, 2).'/UC090SecretaryApprovalAccess.php';
     [$actor,$roles]=UC090SecretaryApprovalAccess::actor((bool)($configOk??false));
     $allowed=array_values(array_filter(array_map('trim',explode(',',

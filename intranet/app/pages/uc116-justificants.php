@@ -8,7 +8,7 @@ try {
     require_once dirname(__DIR__, 2).'/UC116SecretaryAccess.php';
     UC116SecretaryAccess::assertEnabled();
     if(($_SERVER['REQUEST_METHOD']??'')!=='GET')throw new RuntimeException('METHOD_NOT_ALLOWED',405);
-    require dirname(__DIR__, 2).'/inc/comprovarSessio.php';
+    require dirname(__DIR__).'/inc/comprovarSessio.php';
     [$actor]=UC116SecretaryAccess::actor((bool)($configOk??false));
     $csrf=UC116SecretaryAccess::csrf();
     $actorScope=hash('sha256',$actor);

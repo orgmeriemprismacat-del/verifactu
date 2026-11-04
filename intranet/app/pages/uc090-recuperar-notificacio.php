@@ -12,7 +12,7 @@ try {
         throw new RuntimeException('La recuperació de notificacions està desactivada.',503);
     }
     if(!in_array($_SERVER['REQUEST_METHOD']??'', ['GET','POST'],true)) throw new RuntimeException('Mètode no disponible.',405);
-    require dirname(__DIR__, 2).'/inc/comprovarSessio.php';
+    require dirname(__DIR__).'/inc/comprovarSessio.php';
     require_once dirname(__DIR__, 2).'/UC090SecretaryApprovalAccess.php';
     [$actor,$roles]=UC090SecretaryApprovalAccess::actor((bool)($configOk??false));
     $allowed=array_values(array_filter(array_map('trim',explode(',',(string)(getenv('SIF_UC090_NOTIFICATION_RECONCILIATION_SECRETARY_ROLES')?:'')))));
