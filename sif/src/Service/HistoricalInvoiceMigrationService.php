@@ -6,6 +6,7 @@ use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\HistoricalInvoiceLegacyCoverageRepository;
 use Prisma\Sif\Repository\HistoricalInvoiceMigrationRepository;
+use Prisma\Sif\Repository\HistoricalInvoiceRectificationLinkRepository;
 use Prisma\Sif\Repository\InvoiceBeforePaymentCoverageRepository;
 use Prisma\Sif\Repository\OperationalEventRepository;
 use Prisma\Sif\Repository\SifAuditEventRepository;
@@ -17,6 +18,8 @@ final class HistoricalInvoiceMigrationService
     private InvoiceBeforePaymentCoverageRepository $beforePaymentCoverage;
     private OperationalEventRepository $operationalEvents;
     private SifAuditEventRepository $auditEvents;
+    private HistoricalInvoiceRectificationLinkRepository $rectificationLinks;
+    private HistoricalInvoiceLegacyCoveragePreflight $coverageReadiness;
 
     public function __construct(
         private TransactionRunner $transactions,
@@ -26,10 +29,14 @@ final class HistoricalInvoiceMigrationService
         ?InvoiceBeforePaymentCoverageRepository $beforePaymentCoverage = null,
         ?OperationalEventRepository $operationalEvents = null,
         ?SifAuditEventRepository $auditEvents = null,
-        ?HistoricalInvoiceLegacyCoverageRepository $legacyCoverage = null
+        ?HistoricalInvoiceLegacyCoverageRepository $legacyCoverage = null,
+        ?HistoricalInvoiceRectificationLinkRepository $rectificationLinks = null,
+        ?HistoricalInvoiceLegacyCoveragePreflight $coverageReadiness = null
     ) {
         $this->preflight = $preflight ?? new HistoricalInvoiceMigrationPreflight();
         $this->legacyCoverage = $legacyCoverage ?? new HistoricalInvoiceLegacyCoverageRepository();
+        $this->rectificationLinks = $rectificationLinks ?? new HistoricalInvoiceRectificationLinkRepository();
+        $this->coverageReadiness = $coverageReadiness ?? new HistoricalInvoiceLegacyCoveragePreflight();
         $this->beforePaymentCoverage = $beforePaymentCoverage
             ?? new InvoiceBeforePaymentCoverageRepository();
         $this->operationalEvents = $operationalEvents ?? new OperationalEventRepository(new UuidGenerator());
@@ -39,12 +46,40 @@ final class HistoricalInvoiceMigrationService
     public function importHistoricalInvoice(array $input): array
     {
         $payload = $this->payloadBuilder->build($input);
+        // Custody of the bytes is a separate existing UC-011 workflow. A
+        // historical invoice may have no archived original, but cannot
+        // falsely claim ARCHIVED using only caller-supplied metadata.
+        if (isset($payload['document'])) {
+            throw \Prisma\Sif\Exception\SifException::validation(
+                'Historical document metadata requires separate verified custody after invoice import'
+            );
+        }
         $payload['legacy_id'] = $this->assertLegacySourceBinding($payload);
+        if (($payload['series'] ?? null) === 'R') {
+            HistoricalRectificationEvidence::assertPrepared(
+                $payload['rectification'] ?? null, $payload['legacy_id']
+            );
+        } elseif (isset($payload['rectification'])) {
+            throw \Prisma\Sif\Exception\SifException::validation(
+                'Ordinary historical invoice cannot contain rectification metadata'
+            );
+        }
 
         return $this->transactions->run(function (\PDO $db) use ($payload): array {
+            // Enforce schema+canonical ledger/backfill for all entrypoints,
+            // including process-historical-invoice-migration.php. The offline
+            // preview may run without this gate, but a write must never do so.
+            $coverage = $this->coverageReadiness->inspect($db);
+            if (!HistoricalInvoiceLegacyCoveragePreflight::readyForControlledImport($coverage)) {
+                throw \Prisma\Sif\Exception\SifException::unavailable(
+                    'Historical legacy coverage schema, ledger or backfill is not reconciled'
+                );
+            }
             $this->preflight->assertSafe($db, $payload);
             $result = $this->historicalInvoices->importHistoricalInvoice($db, $payload);
             $this->reconcileLegacyIdentity($db, $payload, $result);
+            // Failure linking the original R rolls back its new invoice and audit.
+            $this->rectificationLinks->reconcile($db, $payload, $result);
             $this->reconcileBeforePaymentCoverage($db, $payload, $result);
 
             return $this->appendAudit($db, $payload, $result);
@@ -112,6 +147,26 @@ final class HistoricalInvoiceMigrationService
             throw \Prisma\Sif\Exception\SifException::validation(
                 'Historical invoice requires exactly one historical source relation'
             );
+        }
+
+        // A material invoice line that claims HISTORIC_WEB_FACTURES must
+        // identify this same source document, not a different legacy ID.
+        // Do not guess or modify course/enrollment/other origin types.
+        foreach ($payload['lines'] ?? [] as $index => $line) {
+            if (!is_array($line)
+                || strtoupper(trim((string) ($line['source_type'] ?? ''))) !== 'HISTORIC_WEB_FACTURES'
+            ) {
+                continue;
+            }
+            $lineOrigin = $line['source_id'] ?? null;
+            $matchesSourceId = (is_int($lineOrigin) && $lineOrigin === $legacyId)
+                || (is_string($lineOrigin) && ctype_digit($lineOrigin)
+                    && ltrim($lineOrigin, '0') === (string) $legacyId);
+            if (!$matchesSourceId) {
+                throw \Prisma\Sif\Exception\SifException::validation(
+                    'Historical invoice line source ID does not match document origin'
+                );
+            }
         }
 
         return $legacyId;

@@ -61,17 +61,31 @@ function identityBase(string $suffix,bool $withLedger=true,bool $withRows=true):
     $db=new PDO($dsn.';dbname='.$schema,'root','',$options);
     identityExec($db,"CREATE TABLE factura(UUID_FACTURA CHAR(36) NOT NULL UNIQUE,
         IDEMPOTENCY_KEY VARCHAR(100) NOT NULL UNIQUE,ESTAT_FACTURA VARCHAR(20) NOT NULL DEFAULT 'ISSUED',
-        SOURCE_CHANNEL VARCHAR(30) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+        SOURCE_CHANNEL VARCHAR(30) NOT NULL,
+        ESTAT_AEAT VARCHAR(20) NOT NULL DEFAULT 'NO_VERIFACTU',
+        TIPUS_SERIE VARCHAR(1) NOT NULL DEFAULT 'A',
+        TIPUS_FACTURA VARCHAR(5) NOT NULL DEFAULT 'F1')
+        ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
     identityExec($db,"CREATE TABLE fact_rels(ID BIGINT NOT NULL PRIMARY KEY,UUID_FACTURA CHAR(36) NOT NULL,
         SOURCE_TYPE VARCHAR(30) NOT NULL,SOURCE_ID BIGINT NULL,RELATION_TYPE VARCHAR(30) NOT NULL DEFAULT 'ORIGIN')
         ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
     identityExec($db,"CREATE TABLE factura_linia(ID BIGINT PRIMARY KEY,UUID_FACTURA CHAR(36) NOT NULL,
-        SOURCE_TYPE VARCHAR(30) NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+        SOURCE_TYPE VARCHAR(30) NULL,SOURCE_ID BIGINT NULL)
+        ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    // These original canonical tables/columns are referenced by the strict
+    // UC-011 material R/lineage preflight. Without them a lab can pass an
+    // obsolete preflight but fail when the actual owner contract is loaded.
+    identityExec($db,"CREATE TABLE factura_rectificacio(
+        ID BIGINT NOT NULL PRIMARY KEY AUTO_INCREMENT,
+        UUID_FACTURA_RECTIFICATIVA CHAR(36) NOT NULL,
+        UUID_FACTURA_RECTIFICADA CHAR(36) NOT NULL,
+        MOTIU VARCHAR(80) NOT NULL,MODE_RECTIFICACIO VARCHAR(30) NOT NULL)
+        ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
     if($withLedger)identityExec($db,'CREATE TABLE sif_schema_migration(MIGRATION_FILE VARCHAR(255) NOT NULL PRIMARY KEY,
         SHA256 CHAR(64) NOT NULL,APPLIED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP)
         ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
     if($withRows){
-        identityExec($db,"INSERT INTO factura VALUES
+        identityExec($db,"INSERT INTO factura(UUID_FACTURA,IDEMPOTENCY_KEY,ESTAT_FACTURA,SOURCE_CHANNEL) VALUES
             ('aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee','old-key-a','HISTORICAL','MIGRACIO'),
             ('bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeeee','old-key-b','HISTORICAL','MIGRACIO')");
         identityExec($db,"INSERT INTO fact_rels VALUES
@@ -83,7 +97,7 @@ function identityBase(string $suffix,bool $withLedger=true,bool $withRows=true):
 function identitySourceRows(PDO $db):array
 {
     $all=[];
-    foreach(['factura','fact_rels','factura_linia','sif_schema_migration','sentinel']as$table){
+    foreach(['factura','fact_rels','factura_linia','factura_rectificacio','sif_schema_migration','sentinel']as$table){
         $q=$db->prepare('SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?');$q->execute([$table]);
         if((int)$q->fetchColumn()===1)$all[$table]=$db->query('SELECT * FROM '.$table.' ORDER BY 1')->fetchAll(PDO::FETCH_ASSOC);
     }
@@ -149,6 +163,12 @@ try{
     identityCase('interruption after complete INSERT returns no-op',static function(PDO$db):void{
         global$raw;identityExec($db,$raw);
     });
+    // A case-insensitive FK may accept a folded claim UUID, but historical
+    // provenance must match the invoice's literal UUID bytes after recovery.
+    identityCase('case-variant UUID inside an existing claim stays review',static function(PDO$db):void{
+        identityCreate($db);
+        identityOldClaim($db,'AAAAAAAA-bbbb-4ccc-8ddd-eeeeeeeeeeee',101,'old-key-a');
+    },'blocking groups');
     identityCase('same source key different invoice stays review',static function(PDO$db):void{
         identityCreate($db);identityOldClaim($db,'bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeeee',101,'old-key-b');
     },'blocking groups');
@@ -171,11 +191,104 @@ try{
         identityExec($db,"INSERT INTO fact_rels VALUES(43,'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee','historic_web_factures',103,'HISTORIC_LINK')");
     },'blocking groups');
     identityCase('otherwise valid case-fold source channel stays literal-byte review',static function(PDO$db):void{
-        identityExec($db,"INSERT INTO factura VALUES
+        identityExec($db,"INSERT INTO factura(UUID_FACTURA,IDEMPOTENCY_KEY,ESTAT_FACTURA,SOURCE_CHANNEL) VALUES
             ('aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee','old-key-a','HISTORICAL','migracio')");
         identityExec($db,"INSERT INTO fact_rels VALUES
             (41,'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee','HISTORIC_WEB_FACTURES',101,'HISTORIC_LINK')");
     },'source identity literal bytes',true,false);
+    identityCase('orphan historical invoice line blocks before CREATE',
+        static function(PDO$db):void{
+            identityExec($db,"INSERT INTO factura_linia(ID,UUID_FACTURA,SOURCE_TYPE,SOURCE_ID)
+                VALUES(15,'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee','HISTORIC_WEB_FACTURES',999)");
+        },'blocking groups');
+    identityCase('R without reviewed original lineage blocks before CREATE',
+        static function(PDO$db):void{
+            identityExec($db,"INSERT INTO factura(UUID_FACTURA,IDEMPOTENCY_KEY,ESTAT_FACTURA,SOURCE_CHANNEL,
+                ESTAT_AEAT,TIPUS_SERIE,TIPUS_FACTURA)
+                VALUES('cccccccc-bbbb-4ccc-8ddd-eeeeeeeeeeee','r-key','HISTORICAL','MIGRACIO',
+                'NO_VERIFACTU','R','R4')");
+            identityExec($db,"INSERT INTO fact_rels VALUES
+                (44,'cccccccc-bbbb-4ccc-8ddd-eeeeeeeeeeee','HISTORIC_WEB_FACTURES',104,'HISTORIC_LINK')");
+        },'blocking groups');
+    identityCase('R with invalid original fiscal classification blocks before CREATE',
+        static function(PDO$db):void{
+            identityExec($db,"INSERT INTO factura(UUID_FACTURA,IDEMPOTENCY_KEY,ESTAT_FACTURA,SOURCE_CHANNEL,
+                ESTAT_AEAT,TIPUS_SERIE,TIPUS_FACTURA)
+                VALUES('cccccccc-bbbb-4ccc-8ddd-eeeeeeeeeeee','r-key','HISTORICAL','MIGRACIO',
+                'NO_VERIFACTU','R','R4')");
+            identityExec($db,"INSERT INTO fact_rels VALUES
+                (44,'cccccccc-bbbb-4ccc-8ddd-eeeeeeeeeeee','HISTORIC_WEB_FACTURES',104,'HISTORIC_LINK')");
+            identityExec($db,"INSERT INTO factura_rectificacio(
+                UUID_FACTURA_RECTIFICATIVA,UUID_FACTURA_RECTIFICADA,MOTIU,MODE_RECTIFICACIO)
+                VALUES('cccccccc-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+                'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee','revisio','MODE_INVALID')");
+        },'blocking groups');
+    // Collation-equal UUIDs must never satisfy reviewed R lineage without
+    // literal, byte-exact identity. MySQL8 lab only, no real invoice import.
+    foreach ([
+        'R rectifier UUID differs only by case' => [
+            'CCCCCCCC-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+            'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+        ],
+        'R original UUID differs only by case' => [
+            'cccccccc-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+            'AAAAAAAA-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+        ],
+    ] as $caseName => [$rrUuid, $originalUuid]) {
+        identityCase($caseName, static function(PDO $db) use ($rrUuid, $originalUuid): void {
+            identityExec($db,"INSERT INTO factura(UUID_FACTURA,IDEMPOTENCY_KEY,ESTAT_FACTURA,SOURCE_CHANNEL,
+                ESTAT_AEAT,TIPUS_SERIE,TIPUS_FACTURA)
+                VALUES('cccccccc-bbbb-4ccc-8ddd-eeeeeeeeeeee','r-key','HISTORICAL','MIGRACIO',
+                'NO_VERIFACTU','R','R4')");
+            identityExec($db,"INSERT INTO fact_rels VALUES
+                (44,'cccccccc-bbbb-4ccc-8ddd-eeeeeeeeeeee','HISTORIC_WEB_FACTURES',104,'HISTORIC_LINK')");
+            $insert = $db->prepare("INSERT INTO factura_rectificacio(
+                UUID_FACTURA_RECTIFICATIVA,UUID_FACTURA_RECTIFICADA,MOTIU,MODE_RECTIFICACIO)
+                VALUES(?,?,'revisio','DIFERENCIES')");
+            if (!$insert instanceof PDOStatement
+                || $insert->execute([$rrUuid, $originalUuid]) !== true) {
+                throw new RuntimeException('Could not stage synthetic R UUID fixture');
+            }
+        }, 'blocking groups');
+    }
+    identityCase('historical AEAT casefolded value is rejected before CREATE',
+        static function(PDO $db): void {
+            identityExec($db,"INSERT INTO factura(UUID_FACTURA,IDEMPOTENCY_KEY,ESTAT_FACTURA,
+                SOURCE_CHANNEL,ESTAT_AEAT,TIPUS_SERIE,TIPUS_FACTURA)
+                VALUES('aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee','old-key-a','HISTORICAL',
+                'MIGRACIO','no_verifactu','A','F1')");
+            identityExec($db,"INSERT INTO fact_rels VALUES
+                (41,'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee','HISTORIC_WEB_FACTURES',101,'HISTORIC_LINK')");
+        }, 'blocking groups', true, false);
+    identityCase('historical state casefolded value is rejected before CREATE',
+        static function(PDO $db): void {
+            identityExec($db,"INSERT INTO factura(UUID_FACTURA,IDEMPOTENCY_KEY,ESTAT_FACTURA,
+                SOURCE_CHANNEL,ESTAT_AEAT,TIPUS_SERIE,TIPUS_FACTURA)
+                VALUES('aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee','old-key-a','historical',
+                'MIGRACIO','NO_VERIFACTU','A','F1')");
+            identityExec($db,"INSERT INTO fact_rels VALUES
+                (41,'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee','HISTORIC_WEB_FACTURES',101,'HISTORIC_LINK')");
+        }, 'blocking groups', true, false);
+    foreach ([
+        'R fiscal subtype casefolded value is rejected' => ['r4','DIFERENCIES'],
+        'R rectification mode casefolded value is rejected' => ['R4','diferencies'],
+    ] as $label => [$rType, $rMode]) {
+        identityCase($label, static function(PDO $db) use ($rType, $rMode): void {
+            identityExec($db,"INSERT INTO factura(UUID_FACTURA,IDEMPOTENCY_KEY,ESTAT_FACTURA,SOURCE_CHANNEL,
+                ESTAT_AEAT,TIPUS_SERIE,TIPUS_FACTURA)
+                VALUES('cccccccc-bbbb-4ccc-8ddd-eeeeeeeeeeee','r-key','HISTORICAL','MIGRACIO',
+                'NO_VERIFACTU','R',".$db->quote($rType).")");
+            identityExec($db,"INSERT INTO fact_rels VALUES
+                (44,'cccccccc-bbbb-4ccc-8ddd-eeeeeeeeeeee','HISTORIC_WEB_FACTURES',104,'HISTORIC_LINK')");
+            $stmt=$db->prepare("INSERT INTO factura_rectificacio(
+                UUID_FACTURA_RECTIFICATIVA,UUID_FACTURA_RECTIFICADA,MOTIU,MODE_RECTIFICACIO)
+                VALUES('cccccccc-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+                'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee','Synthetic reviewed correction',?)");
+            if (!$stmt instanceof PDOStatement || $stmt->execute([$rMode]) !== true) {
+                throw new RuntimeException('Could not stage synthetic R mode fixture');
+            }
+        }, 'blocking groups');
+    }
     identityCase('canonical CREATE incompatible parent collation rejected',static function(PDO$db):void{
         identityExec($db,'ALTER TABLE factura MODIFY UUID_FACTURA CHAR(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL');
     },'source identity column');

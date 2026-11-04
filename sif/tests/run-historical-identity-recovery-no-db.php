@@ -66,7 +66,8 @@ function identityFixture(bool $present=false, int $missing=0): array
         'blocking'=>0,'literal_mismatch'=>0,'claim_mismatch'=>0,
         'grants'=>[['GRANT_SCOPE'=>'GLOBAL','TABLE_NAME'=>null]],'partial_revokes'=>0,
         'fail_prepare'=>null,'fail_execute'=>null,'fail_query'=>null,'count_override'=>null,
-        'sqlstate_failure_target'=>null,'sqlstate_failure_value'=>'HY000'];
+        'r_missing'=>0,'r_inconsistent'=>0,'line_mismatch'=>0,'read_sqlstate'=>'00000',
+        'read_sqlstate_target'=>null];
 }
 
 final class IdentityStatement extends PDOStatement
@@ -82,16 +83,11 @@ final class IdentityStatement extends PDOStatement
     }
     public function fetchAll(int $mode=PDO::FETCH_DEFAULT, mixed ...$args): array { return $this->rows; }
     public function fetchColumn(int $column=0): mixed { return $this->scalar; }
-    // Simulated successful SELECTs must report a qualified driver status.
-    // Without this override a native uninitialized PDOStatement throws Error
-    // after the trigger-visibility guard began inspecting SQLSTATE.
     public function errorCode(): ?string
     {
-        $target = $this->db->fixture['sqlstate_failure_target'] ?? null;
-        if ($target !== null && str_contains($this->sql, $target)) {
-            return $this->db->fixture['sqlstate_failure_value'];
-        }
-        return '00000';
+        $target = $this->db->fixture['read_sqlstate_target'] ?? null;
+        if ($target !== null && !str_contains($this->sql, $target)) return '00000';
+        return $this->db->fixture['read_sqlstate'];
     }
 }
 
@@ -133,6 +129,15 @@ final class IdentityPdo extends PDO
         if (str_contains($sql,'information_schema.TABLE_CONSTRAINTS')) return [
             str_contains($sql,'CONSTRAINT_NAME IN')?$f['collisions']:$f['constraints'],null];
         if (str_contains($sql,'information_schema.KEY_COLUMN_USAGE')) return [$f['foreign'],null];
+        if (str_starts_with($sql,'SELECT EXISTS')) {
+            $value = match(true) {
+                str_contains($sql, 'rr.MODE_RECTIFICACIO') => $f['r_inconsistent'],
+                str_contains($sql, "AND r.TIPUS_SERIE = 'R'") => $f['r_missing'],
+                str_contains($sql, 'FROM factura_linia l') => $f['line_mismatch'],
+                default => 0,
+            };
+            return [[], $value];
+        }
         if (str_starts_with($sql,'SELECT COUNT(*)')) {
             $count = match(true) {
                 str_contains($sql,'UPPER(TRIM(fr.SOURCE_TYPE))=')=>$f['literal_mismatch'],
@@ -195,6 +200,28 @@ foreach ([false,true] as $present) {
     identityCase('side-effect trigger rejected '.(int)$present,$present,0,
         static function(array &$f):void{$f['triggers']=[['TRIGGER_NAME'=>'unexpected']];},'target has a trigger');
 }
+foreach (['r_missing'=>'R without original',
+          'r_inconsistent'=>'R original/fiscal lineage invalid',
+          'line_mismatch'=>'historical line source orphan'] as $key=>$label) {
+    identityCase($label.' fail-closed',false,0,
+        static function(array &$f)use($key):void { $f[$key] = 1; },'blocking groups');
+}
+identityCase('coverage SQLSTATE failure cannot prove clean claims',false,0,
+    static function(array &$f):void{
+        $f['read_sqlstate']='HY000';
+        $f['read_sqlstate_target']='SELECT COUNT(*) FROM fact_rels WHERE SOURCE_TYPE';
+    },'UC011_COVERAGE_SQL_READ_FAILED');
+foreach ([
+    'SELECT CURRENT_USER()'=>'trigger account SQLSTATE',
+    'SELECT @@partial_revokes'=>'trigger partial-revokes SQLSTATE',
+    'information_schema.USER_PRIVILEGES'=>'trigger grant SQLSTATE',
+] as $target=>$label) {
+    identityCase($label.' cannot qualify schema',false,0,
+        static function(array &$f)use($target):void {
+            $f['read_sqlstate']='HY000';
+            $f['read_sqlstate_target']=$target;
+        },'MySQL trigger visibility');
+}
 identityCase('same source key different identity stays review',true,1,
     static function(array &$f):void{$f['claim_mismatch']=1;},'without overwrite');
 identityCase('absent table schema constraint collision rejected',false,0,
@@ -234,16 +261,22 @@ identityCase('failed metadata prepare rejected',false,0,
     static function(array &$f):void{$f['fail_prepare']='TABLE_TYPE,ENGINE FROM';},'metadata query failed');
 identityCase('failed metadata execute rejected',false,0,
     static function(array &$f):void{$f['fail_execute']='TABLE_TYPE,ENGINE FROM';},'metadata query failed');
-identityCase('silent metadata HY000 blocks recovery',false,0,
-    static function(array &$f):void{$f['sqlstate_failure_target']='TABLE_TYPE,ENGINE FROM';},
-    'identity metadata SQLSTATE');
-identityCase('silent metadata 02000 blocks recovery',false,0,
-    static function(array &$f):void{
-        $f['sqlstate_failure_target']='TABLE_TYPE,ENGINE FROM';
-        $f['sqlstate_failure_value']='02000';
-    },'identity metadata SQLSTATE');
 identityCase('malformed count rejected',false,0,
     static function(array &$f):void{$f['count_override']=false;},'count is not qualified');
+// The recovery guard must reject SQLSTATE faults *after* a plausible fetchAll,
+// not just prepare/execute false. These SELECTs are owned by this guard.
+foreach ([
+    'source metadata HY000' => ['TABLE_TYPE,ENGINE FROM', 'HY000'],
+    'source metadata 02000' => ['TABLE_TYPE,ENGINE FROM', '02000'],
+    'source metadata NULL state' => ['TABLE_TYPE,ENGINE FROM', null],
+    'source relation count HY000' => ['SELECT COUNT(*) FROM fact_rels AS fr', 'HY000'],
+] as $label => [$target, $state]) {
+    identityCase($label.' blocks recovery before ledger',false,0,
+        static function(array &$f) use ($target, $state): void {
+            $f['read_sqlstate'] = $state;
+            $f['read_sqlstate_target'] = $target;
+        },'identity metadata SQLSTATE');
+}
 if (!Guard::supports(Guard::MIGRATION) || Guard::supports('./'.Guard::MIGRATION)
     || Guard::supports(strtoupper(Guard::MIGRATION))) $failed[]='dispatch must accept only exact canonical basename';
 try { (new Guard())->executionSql(new IdentityPdo(identityFixture()),__FILE__); $failed[]='source pin should reject another file'; }
