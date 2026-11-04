@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const source = fs.readFileSync(path.join(__dirname, '../js/uc075-registre-anullacio.js'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, '../public/js/uc075-registre-anullacio.js'), 'utf8');
 class Element {
     constructor() { this.hidden = false; this.disabled = false; this.checked = false; this.value = ''; this.textContent = ''; this.listeners = {}; this.children = []; this.values = {}; }
     addEventListener(name, fn) { this.listeners[name] = fn; }

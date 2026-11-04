@@ -6,9 +6,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {chromium} = require('playwright');
-const reader = fs.readFileSync(path.join(__dirname, '../js/invoice-treatment-review.js'), 'utf8');
-const legacyWorkflow = fs.readFileSync(path.join(__dirname, '../js/invoice-treatment-workflow.js'), 'utf8');
-const workflow = fs.readFileSync(path.join(__dirname, '../js/invoice-fiscal-case.js'), 'utf8');
+const reader = fs.readFileSync(path.join(__dirname, '../public/js/invoice-treatment-review.js'), 'utf8');
+const legacyWorkflow = fs.readFileSync(path.join(__dirname, '../public/js/invoice-treatment-workflow.js'), 'utf8');
+const workflow = fs.readFileSync(path.join(__dirname, '../public/js/invoice-fiscal-case.js'), 'utf8');
 const A = '11111111-1111-4111-8111-111111111111';
 const B = '22222222-2222-4222-8222-222222222222';
 const C = '33333333-3333-4333-8333-333333333333';
@@ -41,10 +41,10 @@ function proposal(extra = {}) {
         await page.route('**/*', async route => {
             const req = route.request();
             if (req.url() === ROOT + '/') return route.fulfill({status: 200, contentType: 'text/html', body: (enabled ? metas : '') + markup});
-            if (req.url() === ROOT + '/ajax/alumnes/sifTractamentFactura.php') {
+            if (req.url() === ROOT + '/intranet-dev/ajax/alumnes/sifTractamentFactura.php') {
                 return route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify(view(req.postDataJSON().uuid_factura))});
             }
-            if (req.url() === ROOT + '/ajax/alumnes/sifTractamentFacturaAccio.php') {
+            if (req.url() === ROOT + '/intranet-dev/ajax/alumnes/sifTractamentFacturaAccio.php') {
                 const input = req.postDataJSON(); approvedCalls.push(input);
                 return route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({
                     ok: true, state: input.action === 'load_approved' ? 'APPROVED' : 'NONE',
@@ -52,7 +52,7 @@ function proposal(extra = {}) {
                     classification: {decision: 'RECTIFICATION', invoice_type: 'R1', rectification_mode: 'DIFERENCIES'}, totals: {total: '-10.00'}
                 })});
             }
-            if (req.url() === ROOT + '/ajax/alumnes/sifCasFiscal.php') {
+            if (req.url() === ROOT + '/intranet-dev/ajax/alumnes/sifCasFiscal.php') {
                 calls.push({payload: req.postDataJSON(), headers: req.headers(), method: req.method()});
                 if (mode === 'drop') return route.abort();
                 if (mode === 'delayed') { delayed = route; return; }
