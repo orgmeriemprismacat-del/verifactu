@@ -47,7 +47,7 @@
     const submitted = fields.map(id => el(id).value).join('\u0000');
     el('f-message').textContent = 'Consultant el SIF…';
     try {
-      const response = await fetch('ajax/uc090-correccio-fiscal.php', {
+      const response = await fetch('/ajax/uc090-correccio-fiscal.php', {
         method: 'POST', body, credentials: 'same-origin', cache: 'no-store', redirect: 'error'
       });
       const json = await response.json();
