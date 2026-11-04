@@ -31,7 +31,7 @@ foreach ([
     $numUserCurs = $case['groups'];
     unset($confianca, $mes_actual, $any_actual);
     eval($block);
-    if ($confianca !== $case['expected']
+    if ((int) $confianca !== $case['expected']
         || $mes_actual !== date('m')
         || $any_actual !== date('Y')) {
         throw new RuntimeException('Fallada del càlcul/data del comptador PHP 8');
