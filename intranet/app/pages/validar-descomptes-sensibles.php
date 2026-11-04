@@ -7,7 +7,7 @@ header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 header('Referrer-Policy: no-referrer');
-require_once dirname(__DIR__, 2).'/UC020bSecretaryEvidenceGate.php';
+require_once dirname(__DIR__, 2).'/app/UC020bSecretaryEvidenceGate.php';
 try {
     UC020bSecretaryEvidenceGate::assertEnabled();
     require dirname(__DIR__).'/inc/comprovarSessio.php';
