@@ -66,3 +66,19 @@ No s'han introduït en la refactorització, però **la candidata oficial pot ten
 6. Tractar les variables/errades CSS originals en canvis independents amb proves visuals; finalment avaluar Bootstrap oficial 4.5 com a base, després 5.3/6.
 
 **Gate actual:** DOCUMENTAT I AUDITAT ESTÀTICAMENT, PARITAT/HTTP/CI NO VALIDATS. Mantenir PR en esborrany. Cap merge a main ni desplegament PROD.
+
+
+## 7. Continuació de la revisió i proves executades (04/11/2026)
+
+**Canvis verificats i executats en aquesta continuació, sense accés al servidor:**
+
+1. El comprovador `web/tools/check-css-http.mjs` tenia un exemple de slug de curs no verificat, amb risc de fals 404, i una revisió intermèdia havia introduït expressions regulars escapades dues vegades per detectar `<head>` i `<link>`. S'han corregit totes dues incidències a la branca i ara el test identifica **enllaços `rel=stylesheet` al `<head>`**, no simples mencions de la URL al codi HTML. També accepta fins a 3 redireccions internes HTTPS i rebutja redireccions a altres dominis.
+2. **Proves reals executades sobre els bytes exactes dels fitxers GitHub (SHA blob contrastats):**
+   - `web/tools/check-css-http.mjs`: SHA `a8f91c2cbb89a1dc8a3ad6786ee3e01868b39c71` — `node --check` **PASS** a Node 22.16.0.
+   - `web/tests/css-http-smoke-offline-test.mjs`: SHA `205fa5366e8bafa45e9dd03ea2ea91d7a75a7057` — `node --check` **PASS**, i execució amb `fetch` substituït per simulacions **PASS en quatre escenaris**: pàgina correcta amb redirecció interna, CSS duplicat rebutjat, `preload` sense stylesheet rebutjat, redirecció externa rebutjada. **Són proves hermètiques**, no realitzen peticions a WEB-DEV i no acrediten Lighthouse ni paritat visual.
+3. **Comprovació aïllada de PCRE/PHP 8.4:** la regex per inserir el CSS abans del primer `<link rel=stylesheet>` detecta correctament atributs amb cometes simples/dobles i href abans/després de rel; ignora `preload` i absència de CSS. Sintaxi i quatre casos amb **PASS**. No confondre-ho amb `php -l` del repositori ni execució del contracte integral `css-loading-contract.php`, encara pendents.
+4. **CI:** s'han contrastat les comprovacions històriques fallides de #1489 amb el `main` actual. A `main` també consten workflows `channel-scope`, `isolated-php-checks`, `uc111-tests` i altres amb `failure`, acabats en aproximadament 2 segons. Això fa **possible** un problema del runner, quotes o execució, però **no n'acredita la causa**. Sense logs útils no són gates superats.
+5. **Revisió dels deu PHP modificats de la PR:** la diff del GitHub mostra que les entrades de home, detall i llistats conserven els scripts funcionalment específics i canvien sobretot URLs, posició i mitjà de càrrega de CSS. No representa una prova del DOM real; l'antiga detecció per User-Agent del menú segueix sent diferent de les noves `media` a tauletes.
+6. **Desactualització respecte del `main`**: continua el conflicte de CDD descrit més amunt; les fonts actuals `PublicPrismaSummary.php`, `prisma-resum.js`, `cdd.min.css` i el PHP CDD s'han de conciliar conjuntament. Els nous fitxers CSS de formulari i altres commits de `main` no es poden perdre en una actualització parcial de la branca.
+
+**Gate vigent:** pràctiques de test Node/PCRE millorades i execució hermètica PASS, però *NO* es pot aprovar #1489 fins a rebase/merge segur sobre el `main` actual, proves PHP/Node completes, navegador/HTTP real i paritat visual.
