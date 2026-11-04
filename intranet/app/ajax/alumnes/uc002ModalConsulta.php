@@ -18,7 +18,7 @@ echo json_encode([
 return;
 
 // Prepared post-cutover handler; unreachable while 503 barrier is present.
-$root = dirname((dirname(__DIR__, 3) . '/ajax/alumnes'), 2);
+$root = dirname(__DIR__, 3);
 chdir($root);
 require_once $root . '/Uc002PaymentAccess.php';
 require_once $root . '/IntranetMutationCsrf.php';
