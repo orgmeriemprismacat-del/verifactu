@@ -148,8 +148,8 @@ final class PublicContactSubmission
     }
 
     /**
-     * Message-specific historical identities, independent of the PHP
-     * sendmail transport. In DEV, Reply-To and To are always redirected to QA.
+     * Historical identities are separate from SMTP authentication.
+     * In DEV redirect, the SMTP transport replaces both To and Reply-To with QA.
      *
      * @param array{name:string,email:string,telf:string,message:string} $data
      * @return array<string, array<string, string>>
