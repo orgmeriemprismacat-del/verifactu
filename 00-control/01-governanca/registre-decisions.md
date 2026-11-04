@@ -1,6 +1,6 @@
-## 2026-11-04 · DEC-INTRA-ACCESS-MANAGER-2026-11-04-01 — Superadministració informàtica amb rol exclusiu
+## 2026-11-04 · DEC-INTRA-ACCESS-MANAGER-2026-11-04-01 — SUPERADMIN numèric als apartats d'Intranet
 
-**ACORDADA expressament, amb aclariment posterior:** crear `SUPERADMIN_INFORMATIC`, separat d'`ADMIN`, exclusivament per als usuaris `77922662l` i `meriem_developer`, validant al backend identitat i rol revalidat de BD. Panell per gestionar rols permesos i contrasenyes temporals, auditoria i protecció dels comptes titulars. Codi i SQL preparats en branca; migració, proves HTTP/MySQL i desplegament pendents. [Decisió i procediment](DEC-INTRA-ACCESS-MANAGER-2026-11-04-01.md).
+**ACORDADA amb precisió posterior:** el rol exclusiu es diu `SUPERADMIN` i té un `rols.ID` real. Assignar aquest ID només als comptes `77922662l` i `meriem_developer`, i afegir-lo a `apartats.ROLS_VISUALITZAR` de tots els apartats, conservant els altres IDs i els permisos d'edició/enviament actuals. Crear l'apartat de superadministració només per al nou rol. `ADMIN` es manté com a administrador funcional i no hereta `SUPERADMIN`. Codi/SQL implementats en branca; execució DB, proves i desplegament pendents. [Decisió i procediment](DEC-INTRA-ACCESS-MANAGER-2026-11-04-01.md).
 
 ## 2026-11-03 · DEC-UC118-CONTACTE-DOCUMENT-TIPAT-2026-11-03-02 — document de contacte tipat a GRUP
 
