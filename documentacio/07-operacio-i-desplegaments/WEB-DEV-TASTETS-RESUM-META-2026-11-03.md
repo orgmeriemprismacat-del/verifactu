@@ -43,3 +43,31 @@
 **Límit d'autorització:** web/public/ajax/enviarInscripcioTastet.php continua responent 503 UC108_BACKEND_NOT_RELEASED. El formulari pot ser visible, però enviar-lo no equival a una alta, matrícula Moodle ni confirmació. No eliminar el bloqueig fins a validar UC-108 amb MySQL, idempotència, notificacions i campus.
 
 **Estat:** correccions de codi preparades i tests de regressió; falta E2E real del hosting i FTP. No afirmar que el resum o la inscripció funcionen al servidor fins a verificar-ho.
+
+## Incidència posterior 04/11/2026 — HTML inesperat en el resum del tastet
+
+Després de l'FTP de #1514, l'usuari informa que el botó «Mostra’n un resum» segueix mostrant «el servidor ha retornat un HTML inesperat». El controlador de JS només emet aquesta causa si la resposta HTTP és considerada correcta però no troba el modal compartit amb ID/tipus esperat, o detecta elements prohibïts. Sense el cos real de Network no es pot afirmar quina branca s'ha produït ni si el PHP AJAX encara serveix una versió antiga.
+
+### Correcció selectiva en aquesta PR
+
+En el detall del tastet, PublicTastetsOriginalLayout calcula el resum **directament a partir del curs que la mateixa fitxa ja ha llegit** (títol, enllaç, descripció, imatge, hores i nivells). Crida el mateix PublicPrismaSummary::renderHtml —no en crea un de nou— i col·loca el resultat després de main. El controlador compartit prisma-resum.js detecta el modal existent amb document.getElementById i el mostra sense fetch. Així no depèn d'un segon GET AJAX susceptible de retornar HTML legacy o diferent.
+
+- No fa consultes de dades addicionals ni POST, ni inferències de preus, perfils o acreditacions.
+- Només utilitza dades ja visibles a la pàgina pública; el vídeo no s'inclou en el model precarregat fins que la font en documenti la referència. No activar iframes automàticament.
+- La dependència PHP es comprova amb is_file i require_once dins d'un try/catch; si falta, el detall segueix funcionant i el JS conserva l'AJAX fallback. No repetir el fatal anterior per dependència de FTP no instal·lada.
+- Els altres resums —cursos, CDD, perfils, packs— no canvien. Continuen fent servir el seu recorregut actual.
+- No canvia l'estat d'UC-108: el POST d'inscripció segueix responent 503 UC108_BACKEND_NOT_RELEASED.
+
+### FTP
+
+**Únic fitxer nou per a aquesta correcció:** web/app/inc/PublicTastetsOriginalLayout.php → htdocs/app/inc/PublicTastetsOriginalLayout.php.
+
+**Dependència obligatòria per obrir el modal precalculat:** htdocs/app/inc/PublicPrismaSummary.php, en versió concordant amb main. La pàgina també necessita el JS /js1619773569/prisma-resum.js?ver=5 i el CSS /css1619773569/prisma-resum.css?ver=1 (ja previstos a #1514).
+
+### Validació
+
+PHP: php -l web/app/inc/PublicTastetsOriginalLayout.php, php web/tests/public_tastets_original_parity_test.php.
+
+Node: node web/tests/public_tastet_inline_summary_no_ajax_test.cjs i node web/tests/public_tastets_summary_success_test.cjs.
+
+QA manual: en la fitxa d'un tastet actiu, HTML conté exactament un element .prisma-summary-modal amb id veure_tastet_{codi_del_curs}; el clic del botó l'obre sense cap fetch de /ajax/mostrar_tastet.php. Comprovar accessibilitat, tancament Escape, pantalla mòbil i no aparició de missatges d'error o dades fictícies. Si no hi ha cap modal inline, verificar primer l'existència de PublicPrismaSummary.php a app/inc i el log WEB_TASTETS_SUMMARY_RENDERER_MISSING/WEB_TASTETS_INLINE_SUMMARY_FAILED. La inspecció del PHP i tests no substitueixen les proves HTTP/MySQL/FTP del servidor.
