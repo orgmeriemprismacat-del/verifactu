@@ -59,3 +59,13 @@ Pendents sense canvis: 48 pins del manifest privat, versions reals dels
 assets de Comvive, revisió dels ponts interns `ajax/` i `inc/`,
 lint PHP de tot el checkout, tests funcionals i seqüència
 `login -> home -> logout`. Es manté **DRAFT / NO-GO**.
+
+## Reconciliació de la topologia i de les URL del navegador (04/11/2026)
+
+- `IntranetDevAccess`, `IntranetDevHome`, `IntranetDevEnvironmentCheck`, el bootstrap de sessió i el smoke HTTP apunten ja al host compartit aprovat `intranet-pre.prisma.cat/intranet-dev/`. Cookie `PRISMA_INTRA_DEV_SESSION` restringida a `/intranet-dev/`; validació física del `SCRIPT_FILENAME` i del `DocumentRoot` fail-closed.
+- 53 fonts `app/pages/` inspeccionades; atributs de CSS/JS i enllaços/formularis interns seleccionats s'han prefixat a `/intranet-dev/` sense canviar mètodes, payloads ni flags.
+- 63 JS públics inspeccionats; literals de rutes AJAX i navegació DEV prefixats. No s'han promocionat els JS legacy absents des de `codi-drive` perquè no són necessàriament la versió del servidor i poden apuntar a producció.
+- `public/css/general.min.css` conserva l'estil però la URL del fons lateral apunta a `/intranet-dev/img/sidebar.jpg`. L'auditoria d'assets reconeix el prefix.
+- `public/.htaccess` afegeix `RewriteBase /intranet-dev/` i cinc rutes històriques explícites sense wildcard general; cada destí és un gateway públic amb PHP privat i control d'accés. Referència Apache: documentació oficial mod_rewrite RewriteBase.
+- Proves noves de frontera URL: `tests/test-dev-url-boundary.php` (retorn NO-GO quan falten assets) i `tests/test-dev-explicit-rewrites.php`. El test de procedència de pàgines preserva el baseline Git de 53 fitxers anterior als canvis d'URL i informa separadament de l'històric original.
+- Codi no desplegat. No s'ha verificat el `public.zip` complet vigent, els 48 pins de configuració privada, PHP-FPM/Apache, cookies efectives, MySQL, ni login/logout al servidor. **DRAFT / NO-GO.**
