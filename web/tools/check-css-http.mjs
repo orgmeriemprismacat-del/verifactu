@@ -33,10 +33,25 @@ for (const route of routes) {
 const core = '/css1619773569/prisma-core-legacy.bundle.css?ver=20261103a';
 const expect = (condition, message) => { if (!condition) throw new Error(message); };
 async function get(path) {
-  const u = new URL(path, url);
-  expect(u.origin === url.origin, 'Cross-origin redirect requested');
-  const res = await fetch(u, { signal: AbortSignal.timeout(15000), redirect: 'manual' });
-  return { status: res.status, headers: Object.fromEntries(['content-type','cache-control','content-encoding','etag','last-modified'].map(k=>[k,res.headers.get(k)])), content: await res.text() };
+  let target = new URL(path, url);
+  expect(target.origin === url.origin, 'Cross-origin path blocked');
+  for (let hops = 0; hops <= 3; hops++) {
+    const res = await fetch(target, { signal: AbortSignal.timeout(15000), redirect: 'manual' });
+    if ([301, 302, 303, 307, 308].includes(res.status)) {
+      const location = res.headers.get('location');
+      expect(location, 'HTTP redirect without Location for ' + target.pathname);
+      const next = new URL(location, target);
+      expect(next.origin === url.origin && next.protocol === 'https:', 'Cross-origin or non-HTTPS redirect blocked');
+      target = next;
+      continue;
+    }
+    return {
+      status: res.status, finalUrl: target.pathname,
+      headers: Object.fromEntries(['content-type','cache-control','content-encoding','etag','last-modified'].map(k=>[k,res.headers.get(k)])),
+      content: await res.text()
+    };
+  }
+  throw new Error('Too many same-origin redirects for ' + path);
 }
 const css = await get(core);
 expect(css.status === 200, 'Core bundle did not return HTTP 200: ' + css.status);
@@ -48,10 +63,14 @@ let failed = 0;
 for (const route of routes) {
   try {
     const html = await get(route);
-    const count = html.content.split(core).length - 1;
+    const documentHead = html.content.match(/<head\\b[^>]*>([\\s\\S]*?)<\\/head>/i)?.[1] ?? '';
+    const coreStyleLinks = [...documentHead.matchAll(/<link\\b[^>]*>/gi)].filter(
+      match => /\\brel\\s*=\\s*(["'])stylesheet\\1/i.test(match[0]) && match[0].includes(core)
+    );
+    const count = coreStyleLinks.length;
     const note = {
-      type: 'page', route, status: html.status,
-      coreReferences: count, hasLateCssInjector: /(?:headerCSS|footerCSS)/.test(html.content),
+      type: 'page', route, resolvedPath: html.finalUrl, status: html.status,
+      coreStylesheetsInHead: count, hasLateCssInjector: /(?:headerCSS|footerCSS)/.test(html.content),
       oldCoreReferences: html.content.includes('/css1619773569/estructura.min.css'),
       headers: html.headers
     };
