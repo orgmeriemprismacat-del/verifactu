@@ -47,18 +47,19 @@ IDs de `usuaris.ROLS` i `apartats.ROLS_VISUALITZAR`.
    El SQL crea `SUPERADMIN` si falta, n'utilitza l'ID autogenerat,
    amplia columnes curtes si cal, l'assigna als dos comptes i afegeix
    l'ID a tots els apartats existents.
-3. Comprovar les consultes posteriors: dos titulars del rol, cap titular
+3. Executar tot seguit `intranet/database/2026_11_04_access_manager_acl_extension_dev.sql` (idempotent), que amplia `ROLS_EDITAR` i `ROLS_ENVIAR_MSG` i afegeix els camps d'auditoria `before_value` i `after_value`, necessaris per a l'edició dels permisos per apartat. Les alteracions DDL no són reversibles amb ROLLBACK.
+4. Comprovar les consultes posteriors: dos titulars del rol, cap titular
    inesperat, tots els apartats amb visualització concedida i pàgina
    tècnica accessible només al rol nou.
-4. Configurar de forma privada: `SIF_ENV=development`,
+5. Configurar de forma privada: `SIF_ENV=development`,
    `INTRANET_ACCESS_MANAGER_ENABLED=1`,
    `INTRANET_ACCESS_MANAGER_ALLOWED_ROLES` amb els noms existents,
    `INTRANET_ACCESS_MANAGER_DB_DSN=mysql:host=...;port=3306;dbname=intra_dev;charset=utf8mb4`,
    `INTRANET_ACCESS_MANAGER_DB_USER` i
-   `INTRANET_ACCESS_MANAGER_DB_PASSWORD`. Concedir al compte SQL només
+   `INTRANET_ACCESS_MANAGER_DB_PASSWORD`. Mantenir `INTRANET_ACCESS_MANAGER_PASSWORD_RESET_ENABLED=0` fins a validar el login desplegat. Concedir al compte SQL només
    els SELECT necessaris sobre `rols`/`usuaris`, UPDATE de
-   `usuaris.ROLS`/`usuaris.PASSWORD` i INSERT a `access_manager_audit`.
-5. Validar sessions 401/403, CSRF, rols revocats i llegibilitat del
+   `usuaris.ROLS`/`usuaris.PASSWORD`, UPDATE de les tres columnes ACL d'`apartats` i INSERT a `access_manager_audit`.
+6. Validar sessions 401/403, CSRF, rols revocats i llegibilitat del
    nou hash de contrasenya amb l'autenticació que realment estigui
    desplegada a DEV. No activar al hosting fins a superar les proves.
 
@@ -78,3 +79,6 @@ com a referència de l'arquitectura real.
 
 **Traçabilitat:** PR #1539, migració SQL, política PHP,
 `gestionar-accessos.php` i prova de política.
+
+## Ampliació implementada a la mateixa PR
+El panell també permet seleccionar un rol funcional existent i modificar per separat `ROLS_VISUALITZAR`, `ROLS_EDITAR` i `ROLS_ENVIAR_MSG` d'un apartat. La pantalla conserva els altres IDs, no modifica el rol `SUPERADMIN` i impedeix editar els permisos del mateix apartat de superadministració. L'auditoria conserva els ACL abans/després; per als reinicis de contrasenya no registra mai el valor ni el hash. El reinici de contrasenyes queda desactivat per defecte amb un flag separat. Les proves de la política d'ACL s'han preparat, però no s'ha provat el recorregut HTTP ni l'SQL real contra `intra_dev`.
