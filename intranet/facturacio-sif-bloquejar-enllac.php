@@ -24,7 +24,7 @@ $intranet = null;
 try {
     ob_start();
     try {
-        require_once $root . '/inc/comprovarSessio.php';
+        require_once $root . '/app/inc/comprovarSessio.php';
     } finally {
         ob_end_clean();
     }
