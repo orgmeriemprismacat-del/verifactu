@@ -45,7 +45,7 @@ assert.ok(projection.includes("'idpag'=>$data['idpag']") === false,'internal IDP
 assert.match(target,/InternalApiAuthenticator/);
 assert.doesNotMatch(page+ajax,/LegacyPaymentToken|openssl_decrypt|RedsysPaymentIntentService|DS_ORDER=|Ds_MerchantParameters/);
 assert.doesNotMatch(js,/\bwindow\.location\b|document\.cookie|localStorage|sessionStorage|<script|Ds_Merchant|idpag\s*=/i);
-assert.match(js,/fetch\('\/ajax\/alumnes\/sifRecuperacioPagamentV1.php'/);
+assert.match(js,/fetch\('\/intranet-dev\/ajax\/alumnes\/sifRecuperacioPagamentV1.php'/);
 assert.match(js,/credentials: 'same-origin'/);
 assert.match(js,/redirect: 'error'/);
 assert.match(js,/replaceChildren\(\)/);

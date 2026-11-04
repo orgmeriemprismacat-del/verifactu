@@ -17,7 +17,7 @@ const HASH = 'a'.repeat(64), TOKEN = 'b'.repeat(64);
 const markup = '<main><form id="treatment-search"><input id="treatment-uuid"><button type="submit">Consultar</button></form>' +
     '<p id="treatment-status" role="status"></p><section id="treatment-result"></section></main>';
 const metas = '<meta name="uc074-workflow-enabled" content="1"><meta name="uc074-workflow-csrf" content="' + TOKEN + '">' +
-    '<meta name="uc074-workflow-endpoint" content="/ajax/alumnes/sifCasFiscal.php">';
+    '<meta name="uc074-workflow-endpoint" content="/intranet-dev/ajax/alumnes/sifCasFiscal.php">';
 function view(uuid = A) {
     return {ok: true, invoice: {uuid, number: 'A/1', billing: {}, total: '100.00', currency: 'EUR'},
         decision: null, capabilities: {request_proposal: true, confirm_classification: true}};
