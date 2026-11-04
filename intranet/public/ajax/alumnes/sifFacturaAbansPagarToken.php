@@ -7,7 +7,7 @@ echo json_encode(["ok"=>false,"status"=>"UNAVAILABLE","message"=>"Servei tempora
 return;
 
 
-$root = dirname(__DIR__, 2);
+$root = dirname(__DIR__, 3);
 chdir($root);
 
 header('Content-Type: application/json; charset=utf-8');
@@ -20,7 +20,7 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'GET') {
 }
 
 ob_start();
-require_once $root . '/inc/comprovarSessio.php';
+require_once $root . '/app/inc/comprovarSessio.php';
 ob_end_clean();
 
 if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'], $_SESSION['intranet'])) {

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 // Finance staff read-only inspection, NOT a payment, token exchange or
 // authorization to release the legacy WEB 404 rules.
-$root = dirname(__DIR__, 2);
+$root = dirname(__DIR__, 3);
 if (!chdir($root)) {
     http_response_code(503);
     exit;
