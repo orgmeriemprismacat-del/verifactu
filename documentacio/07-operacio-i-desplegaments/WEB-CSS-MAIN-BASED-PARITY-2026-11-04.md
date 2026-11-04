@@ -33,6 +33,20 @@ Aquesta PR **no afegeix ni modifica** `variables.min.css`, `estructura.min.css`,
 
 El camí principal antic: **1 petició per `estructura.min.css` + 1 petició per `variables.min.css` via `@import`** (si la caché és buida). El nou camí: **1 petició** per `prisma-core-legacy.bundle.css`, sense import. No es promet un guany en mil·lisegons/SEO fins a mesurar-lo; es manté el nombre de peticions de header/footer i CSS de secció. En aquesta fase no canviem les media queries ni la detecció User-Agent original.
 
+
+## Verificació local dels tests HTTP — 04/11/2026
+
+Proves executades **realment amb Node.js 22.16.0**, sense DNS i sense FTP, emprant còpies locals els SHA Git blob de les quals coincideixen exactament amb els fitxers versionats:
+
+- `web/tools/check-css-http.mjs` — **`747c673a04c852ed8616a15b97415ded7012db29`**.
+- `web/tests/css-http-smoke-offline-test.mjs` — **`bc332c5b5231e631fce9a5b732e2403553db8978`**.
+
+Resultats: `node --check` **PASS** per a tots dos; `node web/tests/css-http-smoke-offline-test.mjs` **PASS en 6/6 escenaris**: redirecció interna, CSS duplicat, `preload` sense stylesheet, redirecció externa, CSS d'un host incorrecte i CSS de capçalera històric injectat per jQuery.
+
+**Correcció important:** la primera fase conserva voluntàriament `headerCSS/footerCSS` a les pàgines de `main`. L'auditor HTTP ho informa com a dada però **no ho tracta com a error**; la seva validació obligatòria és el CSS core únic i canònic, HTTP 200 i MIME `text/css`. Això evita un fals bloqueig sistemàtic.
+
+La prova hermètica no certifica HTTP real, DOM, CSS computat, PHP ni SEO. Continuar exigint preflight de fitxers FTP, smoke al servidor i comparació visual abans de fusionar.
+
 ## Validació i desplegament: ordre estricte
 
 1. Revisar la versió de `main` abans de cada test i comprovar que els cinc PHP del servidor WEB-DEV coincideixen amb els de `main` (pot haver-hi correccions a FTP no versionades). Si divergeixen, **aturar**: no sobreescriure.
