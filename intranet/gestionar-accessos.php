@@ -206,7 +206,7 @@ code{word-break:break-all}small{color:#516277}
 <select id="target" name="target" required>
 <option value="">Escull l'usuari</option>
 <?php foreach ($users as $entry): ?>
-<option value="<?= accessManagerEsc((string)$entry['USUARI']) ?>"><?= accessManagerEsc((string)$entry['USUARI']) ?></option>
+<option value="<?= accessManagerEsc((string)$entry['USUARI']) ?>" data-roles="<?= accessManagerEsc((string)$entry['ROLS']) ?>"><?= accessManagerEsc((string)$entry['USUARI']) ?></option>
 <?php endforeach; ?></select>
 </fieldset>
 <fieldset><legend>Permisos assignables</legend>
@@ -222,5 +222,14 @@ code{word-break:break-all}small{color:#516277}
 <button name="action" value="reset_password" type="submit">Generar contrasenya temporal</button>
 </fieldset>
 </form>
+<script nonce="<?= accessManagerEsc($nonce) ?>">
+const target=document.getElementById("target");
+const boxes=Array.from(document.querySelectorAll('input[name="roles[]"]'));
+target.addEventListener("change",()=>{
+ const option=target.selectedOptions[0];
+ const current=new Set((option?.dataset.roles||"").split("|"));
+ for(const box of boxes) box.checked=current.has(box.value);
+});
+</script>
 <p><small>Accés restringit als dos comptes titulars. Cada modificació es registra a l'auditoria.</small></p>
 </main></body></html>
