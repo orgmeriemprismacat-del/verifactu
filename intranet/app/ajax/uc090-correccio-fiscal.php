@@ -10,7 +10,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     header('Allow: POST'); http_response_code(405); echo '{"ok":false,"status":"UNAVAILABLE"}'; return;
 }
 try {
-    require_once dirname(__DIR__, 2) . '/UC090SecretaryFiscalAccess.php';
+    require_once dirname(__DIR__, 2) . '/app/UC090SecretaryFiscalAccess.php';
     UC090SecretaryFiscalAccess::assertEnabled();
     require dirname(__DIR__, 2) . '/app/inc/comprovarSessio.php';
     [$actor, $roles] = UC090SecretaryFiscalAccess::actor((bool)($configOk ?? false));
@@ -50,13 +50,13 @@ try {
         $p['expected_fingerprint'] = $saved['fingerprint'];
         $p['expected_binding_fingerprint'] = $saved['binding_fingerprint'];
     }
-    require_once dirname(__DIR__, 2) . '/UC090SecretarySettlementPreview.php';
+    require_once dirname(__DIR__, 2) . '/app/UC090SecretarySettlementPreview.php';
     if ($action === 'open-choice') {
         $p['expected_reconciliation_fingerprint'] = UC090SecretarySettlementPreview::proofForOpen(
             $_SESSION, $sourceHash, $_POST['open_choice'] ?? null, time()
         );
     }
-    require_once dirname(__DIR__, 2) . '/SifInternalLateDiscountFiscalClient.php';
+    require_once dirname(__DIR__, 2) . '/app/SifInternalLateDiscountFiscalClient.php';
     $result = (new SifInternalLateDiscountFiscalClient(
         (string)(getenv('SIF_INTERNAL_API_KEY_ID') ?: ''),
         (string)(getenv('SIF_INTERNAL_API_SECRET') ?: '')

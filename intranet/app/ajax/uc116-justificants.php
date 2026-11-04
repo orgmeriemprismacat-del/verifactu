@@ -9,7 +9,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     header('Allow: POST');http_response_code(405);echo '{"ok":false,"status":"UNAVAILABLE"}';return;
 }
 try {
-    require_once dirname(__DIR__, 2).'/UC116SecretaryAccess.php';
+    require_once dirname(__DIR__, 2).'/app/UC116SecretaryAccess.php';
     UC116SecretaryAccess::assertEnabled();
     require dirname(__DIR__, 2).'/app/inc/comprovarSessio.php';
     [$actor,$roles]=UC116SecretaryAccess::actor((bool)($configOk??false));
@@ -21,7 +21,7 @@ try {
     $key=(string)(getenv('SIF_INTERNAL_API_KEY_ID')?:'');
     $secret=(string)(getenv('SIF_INTERNAL_API_SECRET')?:'');
     if($action==='list') {
-        require_once dirname(__DIR__, 2).'/SifInternalDiscountEvidenceQueueClient.php';
+        require_once dirname(__DIR__, 2).'/app/SifInternalDiscountEvidenceQueueClient.php';
         $after=$_POST['after']??null;
         $queue=(new SifInternalDiscountEvidenceQueueClient($env,$key,$secret))->call($actor,$roles,
             $after===null||$after===''?null:UC116SecretaryAccess::validation($after));
@@ -34,7 +34,7 @@ try {
         return;
     }
     $uuid=UC116SecretaryAccess::validation($_POST['uuid_validation']??null);
-    require_once dirname(__DIR__, 2).'/SifInternalDiscountEvidenceClient.php';
+    require_once dirname(__DIR__, 2).'/app/SifInternalDiscountEvidenceClient.php';
     $url='https://pay-dev.prisma.cat/api/discount-evidence/manage.php';
     $client=new SifInternalDiscountEvidenceClient($url,$key,$secret,$env);
     if($action==='preview') {
@@ -85,7 +85,7 @@ try {
         'action'=>'resolve','uuid_validation'=>$uuid,'request_id'=>$request,
         'decision'=>$decision,'content_hash'=>$hash,
     ]);
-    require_once dirname(__DIR__, 2).'/UC116SecretaryResolutionResult.php';
+    require_once dirname(__DIR__, 2).'/app/UC116SecretaryResolutionResult.php';
     $confirmed=UC116SecretaryResolutionResult::confirmed($result,$uuid,$decision);
     // Keep the reviewed hash for the exact same SIF idempotent request if the
     // HTTP acknowledgment is lost. SIF rechecks grants and the frozen payload.
