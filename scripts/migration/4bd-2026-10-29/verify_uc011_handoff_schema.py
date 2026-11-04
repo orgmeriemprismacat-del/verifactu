@@ -2,7 +2,7 @@
 """Read-only UC011 handoff schema proof against four pinned SQL dumps.
 
 No database connections, no personal row reads and no personal output.
-Only enumerates CREATE-column names, ALTER PRIMARY KEY and SHA of the dumps.
+Only enumerates CREATE-column names, inline/ALTER PRIMARY KEY and dump SHA.
 """
 from __future__ import annotations
 import argparse
@@ -19,6 +19,8 @@ CREATE=re.compile(r'^CREATE TABLE \x60([A-Za-z_][A-Za-z_0-9]*)\x60 \($')
 ALTER=re.compile(r'^ALTER TABLE \x60([A-Za-z_][A-Za-z_0-9]*)\x60$')
 COLUMN=re.compile(r'^\s*\x60([^\x60]+)\x60\s+')
 PRIMARY=re.compile(r'\bADD PRIMARY KEY\s*\(([^)]+)\)',re.I)
+INLINE_PRIMARY=re.compile(r'^\s*PRIMARY KEY\s*\(([^)]+)\)(?:\s+USING\s+(?:BTREE|HASH))?\s*,?\s*$',re.I)
+PRIMARY_COMPONENTS=re.compile(r'\s*`[^`]+`(?:\s+(?:ASC|DESC))?(?:\s*,\s*`[^`]+`(?:\s+(?:ASC|DESC))?)*\s*',re.I)
 QUOTED=re.compile(r'\x60([^\x60]+)\x60')
 SOURCE_FILES={'gestio':'legacy_gestio','intranet_prisma':'intranet_original'}
 TARGET_FILES={'web_dev':'web_dev','intra_dev':'intra_dev'}
@@ -58,6 +60,16 @@ def inspect_ddl(path):
                 else:
                     col=COLUMN.match(stripped)
                     if col:fields[in_create].add(col[1])
+                    inline=INLINE_PRIMARY.fullmatch(stripped)
+                    if inline:
+                        if in_create in keys:raise Stop('DUPLICATED_PRIMARY_DECLARATION')
+                        if not PRIMARY_COMPONENTS.fullmatch(inline[1]):raise Stop('PRIMARY_COLUMN_SYNTAX')
+                        components=QUOTED.findall(inline[1])
+                        if not components or len(components)!=len(set(components)):
+                            raise Stop('PRIMARY_COLUMN_SYNTAX')
+                        keys[in_create]=components
+                    elif re.match(r'^\s*PRIMARY\s+KEY\b',stripped,re.I):
+                        raise Stop('PRIMARY_COLUMN_SYNTAX')
                 continue
             alter=ALTER.fullmatch(stripped)
             if alter:
@@ -66,13 +78,17 @@ def inspect_ddl(path):
             if in_alter is not None:
                 pk=PRIMARY.search(stripped)
                 if pk:
+                    if not PRIMARY_COMPONENTS.fullmatch(pk[1]):raise Stop('PRIMARY_COLUMN_SYNTAX')
                     components=QUOTED.findall(pk[1])
-                    if not components:raise Stop('PRIMARY_COLUMN_SYNTAX')
+                    if not components or len(components)!=len(set(components)):raise Stop('PRIMARY_COLUMN_SYNTAX')
                     if in_alter in keys and keys[in_alter]!=components:
                         raise Stop('DUPLICATED_PRIMARY_DECLARATION')
                     keys[in_alter]=components
                 if ';' in stripped:in_alter=None
+    if in_create is not None or in_alter is not None:raise Stop('UNTERMINATED_DDL_DEFINITION')
     if not fields:raise Stop('NO_CREATE_DEFINITIONS')
+    if any(table not in fields or not set(columns).issubset(fields[table]) for table,columns in keys.items()):
+        raise Stop('PRIMARY_COLUMN_NOT_DECLARED')
     return fields,keys
 
 def check_contract(contract,ddl):

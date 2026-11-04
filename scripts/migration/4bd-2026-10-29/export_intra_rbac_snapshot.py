@@ -44,6 +44,9 @@ HEADER = re.compile(
     re.I,
 )
 USE = re.compile(r'^\s*USE\s+`([^`]+)`\s*;\s*$', re.I)
+MYSQLDUMP_HEADER = re.compile(
+    r'^-- Host: [^\s]+[ \t]+Database: ([A-Za-z_][A-Za-z_0-9]*)[ \t]*$',
+)
 DIGEST = re.compile(r'^[a-f0-9]{64}$')
 
 
@@ -55,9 +58,11 @@ def source_schema(path: Path, expected: str) -> None:
     if expected != 'intra_dev' and not re.fullmatch(r'migration_lab_[A-Za-z0-9_]+', expected):
         raise Stop('UNAPPROVED_PHYSICAL_SOURCE_SCHEMA')
     declarations = set()
-    with path.open(encoding='utf8', errors='strict') as stream:
+    with dump.open_sql(path) as stream:
         for line in stream:
-            found = HEADER.fullmatch(line.rstrip('\r\n')) or USE.fullmatch(line.rstrip('\r\n'))
+            found = (HEADER.fullmatch(line.rstrip('\r\n')) or
+                     USE.fullmatch(line.rstrip('\r\n')) or
+                     MYSQLDUMP_HEADER.fullmatch(line.rstrip('\r\n')))
             if found:
                 declarations.add(found[1])
     if declarations != {expected}:

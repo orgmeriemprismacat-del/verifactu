@@ -1,0 +1,86 @@
+{
+  "format": "PRISMA_C41_SIF_SOURCE_BINDING_VERIFICATION_V1",
+  "status": "PASS_OFFLINE_SOURCES_NOT_MIGRATION_EXECUTION",
+  "profile": "current90-c41",
+  "tests_executed": 179,
+  "test_failures": 0,
+  "test_errors": 0,
+  "test_skips": 0,
+  "unittest_reported_seconds": 264.312,
+  "frozen_files_before_after": 471,
+  "source_files_changed_during_run": [],
+  "evidence_reference_bindings": 401,
+  "unique_evidence_source_files": 255,
+  "canonical_SQL_files": 148,
+  "pending_effect_rows": 90,
+  "domain_routes": 86,
+  "technical_shared_routes": 4,
+  "preserved_exact_registry_excerpts": 4,
+  "excerpt_relocation_lines": 3,
+  "annex_lines": 204,
+  "module_sha256": "381bd79387de4746256f5fa07425db3d4ec8bb922c7e08ca66c6a81ee7f04904",
+  "notes_sha256": "853029db92e56d3cc4072f1c99a9f48da50002a8d1dc6dbc516416dadb4875dd",
+  "tests_sha256": {
+    "scripts/migration/4bd-2026-10-29/test_sif_effect_matrix_c40.py": "5d8d501b0e2ba7ac3cb1412c57408ed3551e4b9504f0d33d1db289989d41c0a2",
+    "scripts/migration/4bd-2026-10-29/test_sif_effect_matrix_c41.py": "e8d61ceb3b68fa2418131c11b1faa9bdacb989a2f54cec5c15f6538297000c49"
+  },
+  "test_command": "TMPDIR=<private-tmpfs> python3 -m unittest discover -s scripts/migration/4bd-2026-10-29 -p 'test_sif_effect_matrix*.py'",
+  "C40_canonical_module_and_notes_unchanged": true,
+  "historical_Git_Python_executed": false,
+  "existing_SQL_effect_semantics_changed": false,
+  "application_allowed": false,
+  "ledger_adoption_allowed": false,
+  "semantic_effects_approved": false,
+  "database_connections": 0,
+  "new_migration_executor_or_writer": false,
+  "scope": "Offline source-binding closure and structural classification; no migration execution, material fiscal reconciliation or hosting qualification.",
+  "governance": {
+    "path": "00-control/01-governanca/EXEC-MIGRACIO-COBERTURA-HISTORICA-I-ASSAIG-COMPLET-2026-11-04-41.md",
+    "sha256": "07f0bf527ab3e0f6b72596d92f959545471caf4f9fae1cc26485320395ff3d15",
+    "registry_sha256": "d2c869e1c4b1b2cd3b05bd363e4e853c9d446807f6759b1a0daea91f8177229f"
+  },
+  "historical_fixture": {
+    "commit": "8a22ff92960c5b39cdb5beeae8715804bc1f5652",
+    "immutable_C40_notes_sha256": "498f205c255396bfac63d9f4c28046f5be1f3f8eb34b8e6dc353b13dd4eb6b62",
+    "source_blobs_read_as_data_only": true,
+    "installed_current_inspector_executes": true
+  },
+  "exact_registry_ranges": [
+    {
+      "previous": [
+        3531,
+        3558
+      ],
+      "current": [
+        3534,
+        3561
+      ]
+    },
+    {
+      "previous": [
+        2748,
+        2750
+      ],
+      "current": [
+        2751,
+        2753
+      ]
+    },
+    {
+      "previous": [
+        2654,
+        2662
+      ],
+      "current": [
+        2657,
+        2665
+      ],
+      "uses": 2
+    }
+  ],
+  "authority_limit": "The matrix grants no SQL-effect or application authority; the separately documented business category R1/DIFERENCIES does not change the148 SQL,90 effects,86/4 routing or migration ledger.",
+  "revision": "r2",
+  "prior_r1_public_proof_sha256": "bd22d69b3b154ecb09e76f7e6310f6303654a366cfef26fae8cf9978b194c52f",
+  "prior_r1_retained_as_historical": true,
+  "revision_reason": "Explicit responsible-user decision:121SL invoices dated2015 are excluded from SIF and retained in GESTIO; source closure requalified, no SQL/effect/routing or ledger changes."
+}

@@ -1,0 +1,76 @@
+/* The AEAT page owns its shell; no legacy general_v5 menu AJAX is loaded. */
+.sif-aeat-page {
+    margin: 0;
+    background: var(--bs-tertiary-bg);
+}
+
+.sif-aeat-page .contingut {
+    display: flex;
+    min-height: 100vh;
+}
+
+.sif-aeat-page .sidebar {
+    flex: 0 0 220px;
+    padding: 1.5rem 1rem;
+    border-right: 1px solid var(--bs-border-color);
+}
+
+.sif-aeat-page .sidebar a {
+    display: block;
+    padding: .75rem .5rem;
+}
+
+.sif-aeat-page .sidebar [aria-current="page"] {
+    font-weight: 700;
+}
+
+.sif-aeat-page .mainpanel {
+    flex: 1;
+    min-width: 0;
+}
+
+@media (max-width: 767px) {
+    .sif-aeat-page .contingut {
+        display: block;
+    }
+    .sif-aeat-page .sidebar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .5rem;
+        padding: .5rem;
+        border-right: 0;
+        border-bottom: 1px solid var(--bs-border-color);
+    }
+}
+
+#sif-aeat-app .sif-metric {
+    min-height: 92px;
+}
+
+#sif-aeat-app .sif-metric .value {
+    font-size: 1.55rem;
+    font-weight: 700;
+}
+
+#sif-aeat-app .badge {
+    font-weight: 600;
+    letter-spacing: .02em;
+}
+
+#sif-aeat-detail code {
+    word-break: break-all;
+}
+
+#sif-aeat-incidents .incident {
+    border-left: 3px solid var(--bs-border-color);
+    padding-left: .75rem;
+    margin-bottom: .75rem;
+}
+
+#sif-aeat-incidents .incident[data-state="OPEN"] {
+    border-left-color: var(--bs-danger);
+}
+
+#sif-aeat-incidents .incident[data-state="RESOLVED"] {
+    border-left-color: var(--bs-success);
+}

@@ -141,10 +141,12 @@ EVIDENCE_GROUPS=('original_invoice_verified','non_verifactu_verified','fiscal_de
 # Opt-in C40 archive projection. It does not change the default adapter handoff
 # or reinterpret its missing evidence as permission to import.
 SOURCE_ARCHIVE_PROFILE='ORIGINAL_GESTIO_INVOICE_ARCHIVE_V1'
+SOURCE_ARCHIVE_SIF_GAPS_PROFILE='ORIGINAL_GESTIO_SIF_ID_GAPS_ARCHIVE_V1'
 SOURCE_ARCHIVE_RENDERER='original/intranet/Intranet.php'
 SOURCE_ARCHIVE_RENDERER_REF='b1f26f630d5b2bd07c189bf09fa98b54512c8f62'
 SOURCE_ARCHIVE_RENDERER_SHA256='99c08b27a1ea1a44c58106e477cf8035cfca5f34bd3e20d27910d80857c99096'
 SOURCE_ARCHIVE_DECISION='00-control/01-governanca/EXEC-MIGRACIO-QUARANTENA-ROLS-I-REVISIO-FACTURES-2026-11-04-40.md'
+SOURCE_ARCHIVE_SIF_GAPS_DECISION='00-control/01-governanca/EXEC-MIGRACIO-COBERTURA-HISTORICA-I-ASSAIG-COMPLET-2026-11-04-41.md'
 SOURCE_ARCHIVE_FORMAT='PRISMA_UC011_SOURCE_ARCHIVE_CANDIDATES_V1'
 
 class Stop(RuntimeError):
@@ -404,7 +406,16 @@ def _archive_json(raw):
     return json.loads(raw,object_pairs_hook=unique)
 
 
-def _archive_file(path,expected_sha=None,maximum=128*1024*1024):
+def _archive_input_identity(path):
+    if path.is_symlink() or any(p.is_symlink() for p in path.absolute().parents):
+        raise Stop('ARCHIVE_INPUT_SYMLINK_REFUSED')
+    info=path.stat()
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink!=1:
+        raise Stop('ARCHIVE_REGULAR_BOUNDED_INPUT_REQUIRED')
+    return (info.st_dev,info.st_ino,info.st_size,info.st_mtime_ns)
+
+
+def _archive_file(path,expected_sha=None,maximum=128*1024*1024,*,identity_bindings=None):
     if not isinstance(expected_sha,str) or re.fullmatch(r'[a-f0-9]{64}',expected_sha) is None:
         raise Stop('ARCHIVE_EXPLICIT_EXTERNAL_SHA_REQUIRED')
     raw_path=Path(path)
@@ -421,6 +432,10 @@ def _archive_file(path,expected_sha=None,maximum=128*1024*1024):
         raise Stop('ARCHIVE_INPUT_CHANGED_DURING_READ')
     if digest!=expected_sha:
         raise Stop('ARCHIVE_EXTERNAL_INPUT_SHA_DIFFERS')
+    if _archive_input_identity(raw_path)!=(info.st_dev,info.st_ino,info.st_size,info.st_mtime_ns):
+        raise Stop('ARCHIVE_INPUT_CHANGED_DURING_READ')
+    if identity_bindings is not None:
+        identity_bindings[path]=(info.st_dev,info.st_ino,info.st_size,info.st_mtime_ns)
     return path,raw,digest
 
 
@@ -452,6 +467,112 @@ def _archive_number(row):
     return (match[1].upper(),int(match[2]),int(match[3])) if match else None
 
 
+def _archive_sif_exclusion_policy():
+    """Approved custody scope, independent of fiscal import eligibility."""
+    path=REPO/SOURCE_ARCHIVE_SIF_GAPS_DECISION
+    if not path.is_file() or path.is_symlink():
+        raise Stop('ARCHIVE_SIF_EXCLUSION_AUTHORITY_UNAVAILABLE')
+    return {'code':'SL_2015_ORIGINAL_ARCHIVE_GESTIO_ONLY',
+        'authority_decision':SOURCE_ARCHIVE_SIF_GAPS_DECISION,
+        'authority_sha256':source.sha256(path)}
+
+
+def _archive_sif_excluded(row):
+    # The pinned original archive fixes the scope to the reviewed 2015 SL
+    # cohort, including its two literal 'sl' spellings and its documented
+    # number-component discrepancy. Exclusion is custody, not validation of
+    # those components. Preserve their raw values, without case-folding other
+    # issuer tokens or extending the decision to future SL invoices.
+    return row.get('entitat') in ('SL','sl') and row.get('tipus')=='A' and \
+        type(row.get('any')) is int and row['any']==2015
+
+
+def _archive_sif_id_gaps(technical_dir,expected_handoff_sha256,original_pin):
+    """Select original IDs without explicit historical links or claims.
+
+    This is a lossless identity-gap inventory, not the owner's fiscal/number
+    reconciler. Its results still require that reconciler: an absent link can
+    describe an approved exclusion or a number discrepancy, not a new invoice.
+    Reuse the existing four-CSV contract and parser; never infer an invoice ID
+    from a group, enrolment, name, number alias or an idempotency-key substring.
+    """
+    import prepare_uc011_rectification_handoff as technical
+    raw_root=Path(technical_dir).absolute();root=private_io.outside(raw_root)
+    if any(p.is_symlink() for p in (raw_root,*raw_root.parents)) or not root.is_dir() or stat.S_IMODE(root.stat().st_mode)!=0o700:
+        raise Stop('ARCHIVE_TECHNICAL_PRIVATE_DIRECTORY_REQUIRED')
+    identities={}
+    descriptor_path,raw,digest=_archive_file(root/'handoff.json',expected_handoff_sha256,16*1024*1024,identity_bindings=identities)
+    descriptor=_archive_json(raw)
+    snapshots=_archive_json(SNAPSHOTS.read_bytes())['sources']['sif_dev']
+    allowed_sif={x['sha256'] for x in (snapshots,*snapshots.get('accepted_alternatives',[]))}
+    names=set(technical.TECHNICAL_FIELDS)
+    if descriptor.get('format')!='PRISMA_UC011_CSV_HANDOFF_V1' or \
+            descriptor.get('source_sha256',{}).get('legacy_gestio')!=original_pin or \
+            descriptor.get('source_sha256',{}).get('sif_dev') not in allowed_sif or \
+            set(descriptor.get('source_sha256',{}))!={'legacy_gestio','sif_dev'} or \
+            descriptor.get('ready_for_import') is not False or descriptor.get('fiscal_writes_allowed') is not False or \
+            descriptor.get('implementation_sha256')!={technical.EXPORTER:source.sha256(REPO/technical.EXPORTER)} or \
+            set(descriptor.get('files_sha256',{}))!=names or set(descriptor.get('row_counts',{}))!=names:
+        raise Stop('ARCHIVE_TECHNICAL_HANDOFF_PROVENANCE_DIFFERS')
+    bound={descriptor_path:digest};data={}
+    for name,fields in technical.TECHNICAL_FIELDS.items():
+        path,raw,digest=_archive_file(root/(name+'.csv'),descriptor['files_sha256'][name],technical.MAX_CSV_BYTES,identity_bindings=identities)
+        try:rows=technical._csv_rows(raw,fields)
+        except (ValueError,TypeError,technical.Stop) as error:
+            raise Stop('ARCHIVE_TECHNICAL_CSV_CONTRACT_DIFFERS') from error
+        if type(descriptor['row_counts'][name]) is not int or len(rows)!=descriptor['row_counts'][name]:
+            raise Stop('ARCHIVE_TECHNICAL_CSV_COUNT_DIFFERS')
+        bound[path]=digest;data[name]=rows
+    if {p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file() or p.is_symlink()}!={'handoff.json',*(name+'.csv' for name in names)}:
+        raise Stop('ARCHIVE_TECHNICAL_FILE_SET_DIFFERS')
+    legacy={}
+    for row in data['legacy']:
+        ident=row['id']
+        if not isinstance(ident,str) or re.fullmatch(r'[1-9][0-9]*',ident) is None or int(ident) in legacy:
+            raise Stop('ARCHIVE_TECHNICAL_LEGACY_ID_AMBIGUOUS')
+        legacy[int(ident)]=row
+    invoices={}
+    for row in data['sif']:
+        ident=row['UUID_FACTURA']
+        if not ident or ident in invoices:
+            raise Stop('ARCHIVE_TECHNICAL_SIF_UUID_AMBIGUOUS')
+        invoices[ident]=row
+    occupied={};uuid_origins={};historical_links=0;historical_claims=0
+    def bind_origin(row):
+        ident=row['SOURCE_ID'];uuid=row['UUID_FACTURA']
+        if re.fullmatch(r'[1-9][0-9]*',ident) is None or int(ident) not in legacy or uuid not in invoices:
+            raise Stop('ARCHIVE_TECHNICAL_HISTORICAL_ORIGIN_UNRESOLVED')
+        ident=int(ident)
+        if ident in occupied and occupied[ident]!=uuid:
+            raise Stop('ARCHIVE_TECHNICAL_HISTORICAL_ORIGIN_CONFLICT')
+        if uuid in uuid_origins and uuid_origins[uuid]!=ident:
+            raise Stop('ARCHIVE_TECHNICAL_HISTORICAL_UUID_HAS_MULTIPLE_SOURCE_IDS')
+        occupied[ident]=uuid;uuid_origins[uuid]=ident
+    for row in data['relations']:
+        if row['SOURCE_TYPE'].strip().upper()!='HISTORIC_WEB_FACTURES':continue
+        if row['SOURCE_TYPE']!='HISTORIC_WEB_FACTURES' or row['RELATION_TYPE']!='HISTORIC_LINK':
+            raise Stop('ARCHIVE_TECHNICAL_HISTORICAL_RELATION_TYPE_REVIEW')
+        historical_links+=1;bind_origin(row)
+    for row in data['claims']:
+        if row['SOURCE_TYPE'].strip().upper()!='HISTORIC_WEB_FACTURES':continue
+        if row['SOURCE_TYPE']!='HISTORIC_WEB_FACTURES':
+            raise Stop('ARCHIVE_TECHNICAL_HISTORICAL_CLAIM_TYPE_REVIEW')
+        historical_claims+=1;bind_origin(row)
+        if row['IDEMPOTENCY_KEY']!=invoices[row['UUID_FACTURA']]['IDEMPOTENCY_KEY']:
+            raise Stop('ARCHIVE_TECHNICAL_CLAIM_IDEMPOTENCY_DIFFERS')
+    return {'wanted':set(legacy)-set(occupied),'legacy':legacy,'bound':bound,'input_identities':identities,
+        'root':root,'directory_identity':(root.stat().st_dev,root.stat().st_ino),
+        'descriptor':{'scope':'ORIGINAL_IDS_WITHOUT_EXPLICIT_SIF_HISTORICAL_LINK_OR_CLAIM',
+            'technical_handoff_sha256':expected_handoff_sha256,
+            'technical_source_sha256':descriptor['source_sha256'],
+            'source_invoice_rows':len(legacy),'SIF_invoice_rows':len(invoices),
+            'historical_link_rows':historical_links,'historical_claim_rows':historical_claims,
+            'original_ids_with_existing_binding':len(occupied),
+            'identity_gap_rows':len(legacy)-len(occupied),
+            'canonical_number_or_material_reconciliation_performed':False,
+            'identity_gap_is_import_approval':False}}
+
+
 def _archive_candidate(row):
     """Faithful one-amount archive representation, not new fiscal qualification."""
     if row['tipus']=='R':return None,['RECTIFICATION_TYPE_MODE_REASON_REQUIRED']
@@ -462,8 +583,9 @@ def _archive_candidate(row):
     try:
         issue=datetime.strptime(row['data'],'%Y-%m-%d %H:%M:%S')
         payment=datetime.strptime(row['data_pagament'],'%Y-%m-%d %H:%M:%S')
-        if issue.strftime('%Y-%m-%d %H:%M:%S')!=row['data'] or payment.strftime('%Y-%m-%d %H:%M:%S')!=row['data_pagament'] or issue.year!=row['any'] or payment>issue:
+        if issue.strftime('%Y-%m-%d %H:%M:%S')!=row['data'] or payment.strftime('%Y-%m-%d %H:%M:%S')!=row['data_pagament'] or issue.year!=row['any']:
             problems.append('ARCHIVE_DOCUMENTARY_DATE_REVIEW')
+        if payment>issue:problems.append('ARCHIVE_BEFORE_PAYMENT_EVIDENCE_REVIEW')
     except (ValueError,TypeError):problems.append('ARCHIVE_DOCUMENTARY_DATE_REVIEW')
     if type(row['E_FACT']) is not int or row['E_FACT']!=0:problems.append('ARCHIVE_BEFORE_PAYMENT_CLASSIFICATION_REVIEW')
     amount=row['import']
@@ -505,14 +627,19 @@ def _archive_candidate(row):
 
 def prepare_source_archive_candidates(material_dir,expected_material_manifest_sha256,
         administrative_report,expected_administrative_report_sha256,out_private,*,
-        owner_checkout=None,owner_ref=None,source_authority_profile=None,renderer_path=None):
+        owner_checkout=None,owner_ref=None,source_authority_profile=None,renderer_path=None,
+        technical_handoff_dir=None,expected_technical_handoff_sha256=None):
     """Opt-in C40 projection into inputs for the existing pure historical builder.
 
     Original GESTIO is the authorized archive source. No second invoice book,
     invented HUMAN reviewer, legacy-adapter flags, import or fiscal writer.
     """
-    if source_authority_profile!=SOURCE_ARCHIVE_PROFILE:
+    if source_authority_profile not in (SOURCE_ARCHIVE_PROFILE,SOURCE_ARCHIVE_SIF_GAPS_PROFILE):
         raise Stop('ARCHIVE_EXPLICIT_ORIGINAL_SOURCE_PROFILE_REQUIRED')
+    global_gaps=source_authority_profile==SOURCE_ARCHIVE_SIF_GAPS_PROFILE
+    if global_gaps!=(technical_handoff_dir is not None and expected_technical_handoff_sha256 is not None) or \
+            (not global_gaps and (technical_handoff_dir is not None or expected_technical_handoff_sha256 is not None)):
+        raise Stop('ARCHIVE_SIF_GAPS_EXPLICIT_TECHNICAL_HANDOFF_REQUIRED')
     owner=owner_contract(owner_checkout,owner_ref)
     if owner_ref!=REVIEWED_PDO_R_OWNER_REF or owner['adapter']['owner_contract_status']!='REVIEWED_SOURCE_PROFILE_MATCH':
         raise Stop('ARCHIVE_REVIEWED_OWNER_SOURCE_REQUIRED')
@@ -520,9 +647,10 @@ def prepare_source_archive_candidates(material_dir,expected_material_manifest_sh
     raw_root=Path(material_dir).absolute();root=private_io.outside(raw_root)
     if any(p.is_symlink() for p in (raw_root,*raw_root.parents)) or not root.is_dir() or stat.S_IMODE(root.stat().st_mode)!=0o700:
         raise Stop('ARCHIVE_PRIVATE_MATERIAL_DIRECTORY_REQUIRED')
-    manifest_path,raw,material_sha=_archive_file(root/'manifest.json',expected_material_manifest_sha256,16*1024*1024)
+    identities={}
+    manifest_path,raw,material_sha=_archive_file(root/'manifest.json',expected_material_manifest_sha256,16*1024*1024,identity_bindings=identities)
     manifest=_archive_json(raw)
-    admin_path,raw,admin_sha=_archive_file(administrative_report,expected_administrative_report_sha256,16*1024*1024)
+    admin_path,raw,admin_sha=_archive_file(administrative_report,expected_administrative_report_sha256,16*1024*1024,identity_bindings=identities)
     admin=_archive_json(raw)
     pin=_archive_json(SNAPSHOTS.read_bytes())['sources']['legacy_gestio']['sha256']
     if manifest.get('format')!=FORMAT or manifest.get('source_sha256')!=pin or admin.get('format')!='PRISMA_ADMINISTRATIVE_INVOICE_HISTORY_RECONCILIATION_V1' or admin.get('source_sha256',{}).get('legacy_gestio')!=pin or tuple(admin.get('original_columns',[]))!=INVOICE_COLUMNS or admin.get('original_pk')!=['id']:
@@ -532,7 +660,7 @@ def prepare_source_archive_candidates(material_dir,expected_material_manifest_sh
     descriptor=admin.get('private_review_jsonl',{})
     if descriptor.get('file')!='administrative_invoice_history_review.jsonl':
         raise Stop('ARCHIVE_BOUND_MISSING_CASE_INDEX_REQUIRED')
-    case_path,case_raw,case_sha=_archive_file(admin_path.parent/descriptor['file'],descriptor.get('sha256'))
+    case_path,case_raw,case_sha=_archive_file(admin_path.parent/descriptor['file'],descriptor.get('sha256'),identity_bindings=identities)
     if len(case_raw)!=descriptor.get('bytes') or case_raw.count(b'\n')!=descriptor.get('records'):
         raise Stop('ARCHIVE_MISSING_CASE_INDEX_COUNTS_DIFFER')
     wanted=set()
@@ -545,15 +673,20 @@ def prepare_source_archive_candidates(material_dir,expected_material_manifest_sh
         ident=int(key['id'])
         if ident in wanted:raise Stop('ARCHIVE_MISSING_CASE_DUPLICATE_ID')
         wanted.add(ident)
-    if len(wanted)!=admin.get('totals',{}).get('missing_rows') or not wanted:
+    if len(wanted)!=admin.get('totals',{}).get('missing_rows') or (not wanted and not global_gaps):
         raise Stop('ARCHIVE_MISSING_CASE_SCOPE_DIFFERS')
     bound={manifest_path:material_sha,admin_path:admin_sha,case_path:case_sha}
+    administrative_ids=set(wanted);selection=None
+    if global_gaps:
+        selection=_archive_sif_id_gaps(technical_handoff_dir,expected_technical_handoff_sha256,pin)
+        wanted=selection['wanted'];bound.update(selection['bound'])
+        identities.update(selection['input_identities'])
     selected={};ids=Counter();documents=Counter();numbers=Counter();seen_files=set();total=0
     for entry in manifest.get('files',[]):
         name=entry.get('file')
         if not isinstance(name,str) or not name or Path(name).is_absolute() or any(part in ('','.','..') for part in name.split('/')) or name in seen_files:
             raise Stop('ARCHIVE_MATERIAL_RELATIVE_FILE_INVALID')
-        seen_files.add(name);path,data,digest=_archive_file(root/name,entry.get('sha256'))
+        seen_files.add(name);path,data,digest=_archive_file(root/name,entry.get('sha256'),identity_bindings=identities)
         if len(data)!=entry.get('bytes'):raise Stop('ARCHIVE_MATERIAL_ARTIFACT_BYTES_DIFFER')
         bound[path]=digest
         if entry.get('kind')!='ORIGINAL_ADAPTER_ARGUMENTS':continue
@@ -566,25 +699,40 @@ def prepare_source_archive_candidates(material_dir,expected_material_manifest_sh
             total+=1
             if total>1_000_000:raise Stop('ARCHIVE_SOURCE_ROW_LIMIT_EXCEEDED')
             ids[row['id']]+=1;documents[join_key(row)]+=1;numbers[_archive_number(row)]+=1
+            if selection is not None and {key:str(row[key]) if row[key] is not None else '' for key in ('id','num','tipus','any','ordre')}!=selection['legacy'].get(row['id']):
+                raise Stop('ARCHIVE_TECHNICAL_AND_MATERIAL_SOURCE_IDENTITIES_DIFFER')
             if row['id'] in wanted:
                 if row['id'] in selected:raise Stop('ARCHIVE_SELECTED_SOURCE_ID_DUPLICATED')
                 selected[row['id']]=source_item
     actual={p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file() or p.is_symlink()}
     if actual!=seen_files|{'manifest.json'} or total!=manifest.get('material_items') or total!=manifest.get('source_invoice_rows') or set(selected)!=wanted:
         raise Stop('ARCHIVE_FULL_MATERIAL_SET_OR_SELECTION_DIFFERS')
-    code_hashes=implementation_hashes();candidates=[];reviews=[]
+    if selection is not None and (set(ids)!=set(selection['legacy']) or
+            any(count!=1 for count in ids.values()) or total!=len(selection['legacy'])):
+        raise Stop('ARCHIVE_TECHNICAL_AND_MATERIAL_SOURCE_ID_SET_DIFFERS')
+    code_hashes=implementation_hashes();candidates=[];reviews=[];exclusions=[]
+    exclusion_policy=_archive_sif_exclusion_policy() if global_gaps else None
     for ident,item in sorted(selected.items()):
         row=item['invoice'];number=_archive_number(row)
-        if ids[ident]!=1 or documents[join_key(row)]!=1 or number is None or numbers[number]!=1:
+        ambiguous=ids[ident]!=1 or documents[join_key(row)]!=1 or number is None or numbers[number]!=1
+        if ambiguous and not global_gaps:
             raise Stop('ARCHIVE_SELECTED_SOURCE_IDENTITY_AMBIGUOUS')
-        if item['links']:
+        if ambiguous:
+            candidate,codes=None,['ARCHIVE_SOURCE_IDENTITY_REQUIRES_OWNER_REVIEW']
+        elif item['links']:
             candidate,codes=None,['ARCHIVE_PROFILE_EXPECTS_VERIFIED_EMPTY_RELATION_SOURCE']
         else:candidate,codes=_archive_candidate(row)
         record={'format':SOURCE_ARCHIVE_FORMAT,'source':item,
-            'source_authority_profile':SOURCE_ARCHIVE_PROFILE,'reviewer_or_human_approval_invented':False,
+            'source_authority_profile':source_authority_profile,'reviewer_or_human_approval_invented':False,
             'new_fiscal_eligibility_asserted':False,'ready_for_import':False,'fully_reconciled':False,
             'application_allowed':False,'target_presence_requires_existing_owner_preflight':True}
-        if candidate is None:
+        if global_gaps and _archive_sif_excluded(row):
+            exclusions.append({**record,'status':'EXCLUDED_FROM_SIF_KEEP_GESTIO',
+                'exclusion_code':exclusion_policy['code'],
+                'exclusion_authority_decision':exclusion_policy['authority_decision'],
+                'exclusion_authority_sha256':exclusion_policy['authority_sha256'],
+                'gestio_custody_action':'PRESERVE_ORIGINAL_RECORD_WITH_EXISTING_ADMINISTRATIVE_MIGRATOR'})
+        elif candidate is None:
             reviews.append({**record,'status':'SOURCE_FIELDS_REVIEW_REQUIRED','review_codes':codes})
         else:
             candidates.append({**record,'status':'SOURCE_DERIVED_INPUT_FOR_EXISTING_OWNER_BUILDER',
@@ -593,6 +741,9 @@ def prepare_source_archive_candidates(material_dir,expected_material_manifest_sh
                 'original_second_description_preserved_in_detail':True,
                 'AEAT_exemption_code_not_in_source_not_invented':True})
     raw_output=Path(out_private).absolute();output=private_io.outside(raw_output);existing=output.exists()
+    if global_gaps and (any(output==base or output.is_relative_to(base) or base.is_relative_to(output)
+            for base in (root,selection['root'])) or admin_path.is_relative_to(output)):
+        raise Stop('ARCHIVE_OUTPUT_OVERLAPS_INPUT_DIRECTORY')
     if any(p.is_symlink() for p in (raw_output,*raw_output.parents)) or (existing and (not output.is_dir() or stat.S_IMODE(output.stat().st_mode)!=0o700)):
         raise Stop('ARCHIVE_OUTPUT_UNSAFE')
     if not existing:output=private_io.directory(output)
@@ -601,6 +752,9 @@ def prepare_source_archive_candidates(material_dir,expected_material_manifest_sh
     for name,items,kind in [('source-archive-candidates.jsonl',candidates,'SOURCE_DERIVED_CANONICAL_BUILDER_INPUT'),
             ('source-archive-review.jsonl',reviews,'ORIGINAL_REVIEW_ONLY_NO_DEFAULT_RECTIFICATION')]:
         _emit(output,name,''.join(json_text(x) for x in items),files,existing=existing,records=len(items),kind=kind)
+    if global_gaps:
+        _emit(output,'source-archive-exclusions.jsonl',''.join(json_text(x) for x in exclusions),files,
+            existing=existing,records=len(exclusions),kind='APPROVED_SIF_EXCLUSION_KEEP_GESTIO')
     # The existing owner CLI consumes one flat JSON object via --payload-file.
     # Export exactly that object alongside its auditable raw-source wrapper;
     # do not add another importer or require an unbound extraction step.
@@ -609,10 +763,17 @@ def prepare_source_archive_candidates(material_dir,expected_material_manifest_sh
             existing=existing,records=1,kind='SOURCE_DERIVED_CANONICAL_BUILDER_INPUT_FILE')
     if any(p.is_symlink() for p in (output,*output.parents)) or (output.stat().st_dev,output.stat().st_ino)!=output_identity:
         raise Stop('ARCHIVE_OUTPUT_DIRECTORY_CHANGED')
-    if any(source.sha256(path)!=digest for path,digest in bound.items()) or code_hashes!=implementation_hashes() or owner!=owner_contract(owner_checkout,owner_ref) or renderer!=_source_archive_renderer(renderer_path):
+    if selection is not None and (selection['root'].stat().st_dev,selection['root'].stat().st_ino)!=selection['directory_identity']:
+        raise Stop('ARCHIVE_TECHNICAL_DIRECTORY_CHANGED')
+    if selection is not None and {p.relative_to(selection['root']).as_posix() for p in selection['root'].rglob('*') if p.is_file() or p.is_symlink()}!={'handoff.json',*(name+'.csv' for name in ('legacy','sif','claims','relations'))}:
+        raise Stop('ARCHIVE_TECHNICAL_FILE_SET_CHANGED')
+    if any(_archive_input_identity(path)!=identity for path,identity in identities.items()) or \
+            any(source.sha256(path)!=digest for path,digest in bound.items()) or code_hashes!=implementation_hashes() or owner!=owner_contract(owner_checkout,owner_ref) or renderer!=_source_archive_renderer(renderer_path) or \
+            (global_gaps and exclusion_policy!=_archive_sif_exclusion_policy()):
         raise Stop('ARCHIVE_INPUT_OR_IMPLEMENTATION_CHANGED_DURING_PREPARATION')
     report={'format':SOURCE_ARCHIVE_FORMAT,'status':'PREPARED_SOURCE_ARCHIVE_CANDIDATES_NOT_IMPORT_APPROVAL',
-        'source_authority_profile':SOURCE_ARCHIVE_PROFILE,'source_authority_decision':SOURCE_ARCHIVE_DECISION,
+        'source_authority_profile':source_authority_profile,
+        'source_authority_decision':SOURCE_ARCHIVE_SIF_GAPS_DECISION if global_gaps else SOURCE_ARCHIVE_DECISION,
         'source_sha256':pin,'material_manifest_sha256':material_sha,'administrative_report_sha256':admin_sha,
         'missing_case_index_sha256':case_sha,'source_rows_in_material':total,'selected_missing_rows':len(wanted),
         'ordinary_candidate_rows':len(candidates),'review_rows':len(reviews),
@@ -627,6 +788,13 @@ def prepare_source_archive_candidates(material_dir,expected_material_manifest_sh
         'new_parallel_fiscal_importer':False,'reviewer_or_human_approval_invented':False,
         'new_fiscal_record_or_hash_created':False,'database_connections':0,'source_rows_modified':False,
         'ready_for_import':False,'fully_reconciled':False,'application_allowed':False}
+    if selection is not None:
+        report['excluded_from_SIF_rows']=len(exclusions)
+        report['approved_exclusion_policy']=exclusion_policy
+        report['SIF_identity_gap_selection']=selection['descriptor']|{
+            'administrative_missing_ids_in_scope':len(wanted&administrative_ids),
+            'identity_gaps_outside_administrative_missing':len(wanted-administrative_ids),
+            'approved_exclusions_or_existing_number_aliases_not_automatically_imported':True}
     report_text=json_text(report);report_file=output/'source-archive-candidates-report.json'
     if existing:
         if report_file.is_symlink() or not report_file.is_file() or report_file.read_text()!=report_text:
@@ -636,12 +804,16 @@ def prepare_source_archive_candidates(material_dir,expected_material_manifest_sh
         if any(stat.S_IMODE(p.stat().st_mode)!=(0o700 if p.is_dir() else 0o600) or (p.is_file() and p.stat().st_nlink!=1) for p in output.rglob('*')):
             raise Stop('ARCHIVE_EXISTING_OUTPUT_PRIVATE_MODES_REQUIRED')
     else:private_io.write(report_file,report_text)
-    return {key:report[key] for key in ('format','status','source_authority_profile','source_authority_decision',
+    summary={key:report[key] for key in ('format','status','source_authority_profile','source_authority_decision',
         'source_sha256','material_manifest_sha256','administrative_report_sha256','missing_case_index_sha256',
         'selected_missing_rows','ordinary_candidate_rows','review_rows','rectification_review_rows','ordinary_review_rows',
         'implementation_sha256','ready_for_import','fully_reconciled','application_allowed')}|{
         'report_file':report_file.name,'report_sha256':sha_bytes(report_text.encode()),'files':files,
         'owner_PHP_executed_by_generator':False,'database_connections':0,'source_rows_modified':False}
+    if global_gaps:
+        summary['excluded_from_SIF_rows']=len(exclusions)
+        summary['approved_exclusion_policy']=exclusion_policy
+    return summary
 
 
 def main():
@@ -659,6 +831,8 @@ def main():
     parser.add_argument('--expected-administrative-report-sha256')
     parser.add_argument('--source-authority-profile')
     parser.add_argument('--renderer-source',type=Path)
+    parser.add_argument('--technical-handoff-dir',type=Path)
+    parser.add_argument('--expected-technical-handoff-sha256')
     args=parser.parse_args()
     try:
         if args.mode=='source-archive-candidates':
@@ -667,11 +841,14 @@ def main():
             result=prepare_source_archive_candidates(args.material_private,args.expected_material_manifest_sha256,
                 args.administrative_report,args.expected_administrative_report_sha256,args.out_private,
                 owner_checkout=args.uc011_owner_checkout,owner_ref=args.uc011_owner_ref,
-                source_authority_profile=args.source_authority_profile,renderer_path=args.renderer_source)
+                source_authority_profile=args.source_authority_profile,renderer_path=args.renderer_source,
+                technical_handoff_dir=args.technical_handoff_dir,
+                expected_technical_handoff_sha256=args.expected_technical_handoff_sha256)
             print(json.dumps({'ok':True,**result},sort_keys=True));return 0
         if args.source_dump is None:raise Stop('PRIVATE_SOURCE_FILE_REQUIRED')
         if any(value is not None for value in (args.material_private,args.expected_material_manifest_sha256,
-                args.administrative_report,args.expected_administrative_report_sha256,args.source_authority_profile,args.renderer_source)):
+                args.administrative_report,args.expected_administrative_report_sha256,args.source_authority_profile,args.renderer_source,
+                args.technical_handoff_dir,args.expected_technical_handoff_sha256)):
             raise Stop('ARCHIVE_OPTIONS_REQUIRE_EXPLICIT_SOURCE_ARCHIVE_MODE')
         print(json.dumps({'ok':True,**prepare(args.source_dump,args.out_private,args.batch_size,
             owner_checkout=args.uc011_owner_checkout,owner_ref=args.uc011_owner_ref)},sort_keys=True))

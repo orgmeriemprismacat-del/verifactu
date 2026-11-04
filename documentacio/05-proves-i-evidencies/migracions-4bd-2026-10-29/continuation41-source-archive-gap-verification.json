@@ -1,0 +1,75 @@
+{
+  "format": "PRISMA_C41_SOURCE_ARCHIVE_ID_GAPS_VERIFICATION_V1",
+  "date": "2026-11-04",
+  "status": "PREPARATION_VERIFIED_NOT_IMPORTED",
+  "scope": "Full original invoice identity gaps; existing owner reconciliation and import gates remain required.",
+  "selection": {
+    "source_rows": 64472,
+    "existing_SIF_rows": 63977,
+    "selected_identity_gaps": 495,
+    "ordinary_candidates": 64,
+    "raw_review_rows": 310,
+    "rectification_review_rows": 293,
+    "ordinary_review_rows": 17,
+    "approved_SIF_exclusions_KEEP_GESTIO": 121
+  },
+  "exclusion_policy": {
+    "authority_decision": "00-control/01-governanca/EXEC-MIGRACIO-COBERTURA-HISTORICA-I-ASSAIG-COMPLET-2026-11-04-41.md",
+    "authority_sha256": "07f0bf527ab3e0f6b72596d92f959545471caf4f9fae1cc26485320395ff3d15",
+    "code": "SL_2015_ORIGINAL_ARCHIVE_GESTIO_ONLY"
+  },
+  "custody_snapshot_check": {
+    "source_rows": 121,
+    "GESTIO_rows": 121,
+    "original_fields_per_row": 24,
+    "equal_original_cells": 2904,
+    "missing_rows": 0,
+    "divergent_rows": 0,
+    "future_or_hosting_state_certified": false
+  },
+  "actual_real_source_assay": {
+    "elapsed_seconds": 47.809,
+    "code_pins_stable": true,
+    "ordinary_64_flat_payloads_byte_identical_C40": true,
+    "technical_four_CSVs_byte_identical_C40": true,
+    "exclusion_source_field_counts": [
+      24
+    ],
+    "owner_PHP_executed": false,
+    "database_connections": 0
+  },
+  "code_sha256": {
+    "scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py": "9bf56be62327da55067f24aa2dc4d31ca92ed38eb879ca85f378612829518b59",
+    "scripts/migration/4bd-2026-10-29/prepare_uc011_material_handoff.py": "9715772c925012a22b573abbf7bd0353ffd0ec4afaaa16fd6d90f18ebf4ed24e",
+    "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py": "6f97abef7694611acb4e9e28667822ba6305c03ace0fa1ca72c2196bb84a6913",
+    "scripts/migration/4bd-2026-10-29/prepare_uc011_student_history_handoff.py": "00f07584bbedd63d7b7b38619d5b049d4e96538e36c9392202c99e9e65a6318d",
+    "scripts/migration/4bd-2026-10-29/verify_uc011_handoff_schema.py": "2a72bd14428ebcc8d848285b0d692dbcf7455ad618916dca77f1a42af8d3ca0a",
+    "scripts/migration/4bd-2026-10-29/export_intra_rbac_snapshot.py": "647b1b9c470a8afffea4aa4df28796e2916eb194fb36bd9d02299e8985eab403",
+    "scripts/migration/4bd-2026-10-29/reconcile_administrative_invoice_history.py": "eeb2cc665f3ac35c4da87e484176bd9cdd6a221e5c3729f0a98a6c884be4608d",
+    "scripts/migration/4bd-2026-10-29/private_io.py": "b76b3cb1c267e7c753568685df2090a3ccccd04f418d3dd81fc916d8e53c3295",
+    "scripts/migration/4bd-2026-10-29/source_snapshots_2026_10_29.json": "6655e08e9cb666ef85a0d0a05cc23c364cda84be6e8b1add39f94a98c971f750"
+  },
+  "independent_review": {
+    "four_adversarial_identity_and_file_integrity_findings_reproduced_and_fixed": true,
+    "regression_file": "scripts/migration/4bd-2026-10-29/test_source_archive_gap_integrity_review.py",
+    "scope_inventory_is_not_new_fiscal_reconciler": true
+  },
+  "preserved_attempts": {
+    "initial_global_inventory_before_exclusion": {
+      "candidates": 64,
+      "review": 431
+    },
+    "first_exclusion_attempt_failed_expected_count": {
+      "excluded": 118,
+      "expected": 121,
+      "reason": "Two original lowercase issuer tokens and an original number-component discrepancy were omitted by the initial overly narrow custody predicate."
+    },
+    "corrected_rule": "Pinned original A/2015 cohort with exact SL or sl issuer literals; raw number discrepancy preserved, without extending other issuers, years or document types."
+  },
+  "known_R_qualified_separately_not_deducted_from_raw_review_inventory": true,
+  "all_data_migrated": false,
+  "fully_reconciled": false,
+  "application_allowed": false,
+  "new_fiscal_record_or_hash_created": false,
+  "DEV_hosting_or_production_execution": false
+}

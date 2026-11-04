@@ -1937,6 +1937,7 @@
     "inc/Uc107RecoverySignedProtocol.php",
     "inc/UsocFinancingTariff.php",
     "inc/WebDatabaseConfig.php",
+    "inc/WebRuntimeSecrets.php",
     "inc/analitics.html",
     "inc/apiRedsys.php",
     "inc/buscantCursosDisponibles.php",

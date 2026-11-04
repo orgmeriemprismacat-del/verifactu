@@ -1,3 +1,6 @@
+## 2026-11-04 · DEC-INTRA-PUBLIC-2026-11-04-01 — preparar DocumentRoot públic i preservar codi privat
+**ACORDADA per la responsable:** establir `intranet/public/` com a futur DocumentRoot, amb CSS/JS/recursos estàtics públics, endpoints HTTP AJAX revisats, classes/serveis a `app/` i plantilles PHP privades a `templates/`. Auditat el ZIP actual INTRA-DEV: 46 fitxers sota pin SHA-256, 27 còpies datades i un manifest privat NO disponible; només staging de CSS/JS en repositori, sense portar el login ni AJAX del ZIP en bloc. Detectada la incompatibilitat dels selectors de colors amb el renderer actual sense `id`; categorizació futura per `ID_FUNCIO`. **IMPLEMENTAT EN BRANCA ESTRUCTURAL / NO DESPLEGAT / NO-GO DE CUTOVER** fins a conciliació i proves. [Decisió](DEC-INTRA-PUBLIC-2026-11-04-01.md) · [Auditoria](../../documentacio/07-operacio-i-desplegaments/2026-11-04-intranet-public-zip-auditoria.md).
+
 ## 2026-11-03 · DEC-UC118-CONTACTE-DOCUMENT-TIPAT-2026-11-03-02 — document de contacte tipat a GRUP
 
 **ACORDADA expressament:** després de contrastar el formulari de grup amb el de cursos i confirmar que la identitat documental és necessària per al recorregut d'inscripció/pagament, la responsable indica «fes». La WEB GRUP admet DNI/NIF, NIE, passaport, document estranger i altre document acreditatiu amb emissor ISO; per centres, CIF/ES. El servidor conserva número/tipus/país del **contacte** a `respGrups`, sense atribuir automàticament al contacte els rols de pagador o destinatari fiscal. PAY conserva la confirmació independent del pagador i receptor de factura. Migració additive de schema preparada, NO executada; registre fail-closed quan no sigui aplicada; sense activar SMTP, TPV, SIF ni AEAT. [Decisió i abast](DEC-UC118-CONTACTE-DOCUMENT-TIPAT-2026-11-03-02.md). Proves de MySQL8/HTTP/FTP pendents.
@@ -4226,3 +4229,49 @@ Aclariment posterior: `gestio.factures` és la font original per a GESTIO i
 SIF. Preparar còpia absent amb perfil administratiu acotat al mateix motor,
 sense UPDATE/exclusió genèrica retirada, i candidats SIF des del registre i
 renderer originals amb builder propietari, sense revisors ficticis.
+
+## 2026-11-04 · EXEC-MIGRACIO-COBERTURA-HISTORICA-I-ASSAIG-COMPLET-2026-11-04-41
+
+[Cobertura històrica completa, sistema original actiu i assaig conjunt](EXEC-MIGRACIO-COBERTURA-HISTORICA-I-ASSAIG-COMPLET-2026-11-04-41.md).
+La responsable demana continuar tots els pendents i assenyala que el sistema
+original continua generant factures. Les 65 absències GESTIO de C40 són un
+subconjunt dels 495 buits de vinculació original SIF: ampliar la preparació
+amb els mateixos productors/reconciliadors, preservant casos, exclusions i
+decisions fiscals pendents, sense convertir un buit en import aprovat.
+Consolidació revisada de main a la branca de treball, compatibilitat de
+parsers i assaig íntegre en còpies descartables; mateix MigrationRunner,
+ledger i motor de dades. Es mantenen les excepcions exactes de laboratori
+EXEC17/20 ja aprovades, sense ampliar-les o tornar a demanar-les. Dades i
+qualificació UC011, classificació R i identitats continuen separades; cap
+SQL real, nou cobrament/registre fiscal, activació, desplegament o merge a main.
+Confirmació fiscal posterior expressa: «Sí, tenim validat R1 per diferències
+per a aquests casos», referida a baixes/anul·lacions amb retorn de diners.
+Preparar aquest tipus/mode només amb supòsit i original acreditats, mantenint
+en revisió originals múltiples, imports i altres causes; cap devolució,
+reemissió o autorització d'importació real inferides.
+
+**Aclariment C41-SL-GESTIO-ONLY, acordat expressament el 04/11/2026:**
+«AQUESTES FACTURES LES IGNOREM PER AQUEST SISTEMA. LES DEIXEM NOMES A GESTIO-DEV».
+Limitat a les 121 factures SL de 2015: custòdia només a `gestio_dev.factures`,
+IDs i valors preservats, exclusió SIF explícita als inventaris i recomptes.
+**SUPERADA PER aquest aclariment** només la formulació C41 anterior que
+deixava pendent aprovar o excloure aquestes 121; altres presumptes duplicats
+continuen en revisió. Comparació offline dels snapshots aportats: 121 files
+i 2.904 camps exactes, 0 absents/divergents; no és garantia de dades futures
+ni verificació del hosting. No s'infereix fiscalitat SL ni s'aproven imports
+SIF, esborrats o UPDATE històrics. [Motiu, alternatives, abast, evidència i
+estat de l'aclariment](EXEC-MIGRACIO-COBERTURA-HISTORICA-I-ASSAIG-COMPLET-2026-11-04-41.md#exclusió-sl-de-sif-i-custòdia-a-gestio-dev).
+
+## 2026-11-04 · EXEC-MIGRACIO-ACLARIMENTS-EMISSOR-I-VINCULACIONS-2026-11-04-42
+
+[Aclariments d'emissor i vinculacions ajornades](EXEC-MIGRACIO-ACLARIMENTS-EMISSOR-I-VINCULACIONS-2026-11-04-42.md).
+La responsable confirma **«Associació»** per a dues factures concretes amb
+emissor buit: interpretació revisada acotada al material, conservant camps
+originals i sense UPDATE de factures històriques. Per a sis casos sense
+context d'inscripció o regal indica **«DEU FALTAR ALGUNA VINCULACIO PERO NO LA SE. ENVIA'M UN CORREU QUE HO PREGUNTARÉ I MES ENDAVANT JA LA VINCULAREM»**.
+Consulta enviada; vincles pendents, sense manualitat, inscripcions o flags
+inventats ni extensió del writer. SUPERADES només aquelles preguntes;
+altres revisions C41, exclusió SL i propietat UC011 es mantenen.
+Manifest privat SHA-256 `034ea5ce4179fd25c5612845d7fdb3983d6179caebb9051b6eec1fee277428d6`; dades individuals fora de Git.
+Candidata documental pendent de versionar i requalificar, sense aplicació
+real, circuit fiscal, desplegament o merge a main.

@@ -37,6 +37,11 @@ PHP_TRIM = ' \t\r\n\0\x0b'
 DNI_TRANSPORT_OBSERVATIONS = frozenset({'DNI_NONASCII_SQL_ORDER_UNQUALIFIED',
                                         'DNI_SQL_PHP_TRIM_DIFFERENCE'})
 MODE = re.compile(r'^SET\s+SQL_MODE\s*=\s*([\'"])([A-Z_,]*)\1\s*;\s*$', re.I)
+# Exact metadata emitted by the reviewed official mysqldump 8.0.40 client.
+# Other executable comments and SQL expressions are not SQL-mode declarations.
+MYSQLDUMP_MODE_SAVE = re.compile(
+    r"^/\*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' \*/;$")
+MYSQLDUMP_MODE_RESTORE = re.compile(r'^/\*!40101 SET SQL_MODE=@OLD_SQL_MODE \*/;$')
 SAFE_MODES = frozenset({'NO_AUTO_VALUE_ON_ZERO', 'STRICT_TRANS_TABLES', 'STRICT_ALL_TABLES',
                         'NO_ZERO_IN_DATE', 'NO_ZERO_DATE', 'ONLY_FULL_GROUP_BY',
                         'ERROR_FOR_DIVISION_BY_ZERO', 'NO_ENGINE_SUBSTITUTION'})
@@ -109,14 +114,53 @@ def _requirements(projections, name):
 
 
 def _mode_lines(stream):
-    # Only literals under supported phpMyAdmin SQL modes are decoded. This is
-    # a closed metadata check, never an SQL evaluator or general dump executor.
+    # Only literals under supported SQL modes are decoded. This is a closed
+    # metadata check, never an SQL evaluator or general dump executor. Existing
+    # plain phpMyAdmin declarations retain their original allowlist behaviour.
+    known_mode = None
+    saved_mode = None
+    native_open = native_seen = False
     for line in stream:
-        if re.match(r'^\s*(?:/\*!\d*\s*)?SET\b.*\bSQL_MODE\b', line, re.I):
-            match = MODE.fullmatch(line.strip())
-            if match is None or not set(filter(None, match[2].upper().split(','))).issubset(SAFE_MODES):
+        text = line.strip()
+        if MYSQLDUMP_MODE_SAVE.fullmatch(text):
+            if native_seen:
+                raise Stop('HISTORY_HANDOFF_SQL_MODE_UNSUPPORTED')
+            saved_mode, known_mode = known_mode, 'NO_AUTO_VALUE_ON_ZERO'
+            native_open = native_seen = True
+            # Feed the existing downstream declaration guard a qualified plain
+            # SET. This changes only the in-memory metadata stream, not the dump.
+            yield "SET SQL_MODE='NO_AUTO_VALUE_ON_ZERO';\n"
+            continue
+        if MYSQLDUMP_MODE_RESTORE.fullmatch(text):
+            if not native_open:
+                raise Stop('HISTORY_HANDOFF_SQL_MODE_UNSUPPORTED')
+            known_mode, native_open = saved_mode, False
+            yield line
+            continue
+        match = MODE.fullmatch(text)
+        if match is not None:
+            if not set(filter(None, match[2].upper().split(','))).issubset(SAFE_MODES):
+                raise Stop('HISTORY_HANDOFF_SQL_MODE_UNSUPPORTED')
+            known_mode = match[2].upper()
+        else:
+            # Row literals and quoted DDL columns can contain the words SET or
+            # SQL_MODE as data. Reject unrecognised metadata directives, including
+            # split/misplaced saves and statements hidden behind a comment prefix.
+            row_or_comment = text.startswith(('(', '`', '--', '#')) or \
+                re.match(r'^INSERT\s+INTO\b', text, re.I) or \
+                re.fullmatch(r'/\*(?!!)(?:(?!\*/).)*\*/', text)
+            if not row_or_comment and (re.search(r'\bSET\b.*\b(?:OLD_)?SQL_MODE\b', text, re.I) or
+                                      re.match(r'^(?:@{0,2}(?:(?:SESSION|GLOBAL)\.)?|'
+                                               r'(?:SESSION|GLOBAL)\s+)(?:OLD_)?SQL_MODE\b', text, re.I)):
+                raise Stop('HISTORY_HANDOFF_SQL_MODE_UNSUPPORTED')
+            # The native footer restores a connection value not present in its
+            # dump. It is safe at EOF, not a basis for decoding later statements.
+            if native_seen and not native_open and known_mode is None and text and \
+                    not text.startswith(('--', '#', '/*')):
                 raise Stop('HISTORY_HANDOFF_SQL_MODE_UNSUPPORTED')
         yield line
+    if native_open:
+        raise Stop('HISTORY_HANDOFF_SQL_MODE_UNSUPPORTED')
 
 
 def _cell(raw):

@@ -19,7 +19,10 @@ from nonfiscal_batch_runner import (decode_sql, contextual_date_match,
                                    administrative_shape, Stop as ScalarStop)
 from sif_snapshot import open_sql
 
-HEADER = re.compile(r"^INSERT INTO `([^`]+)` \((.+)\) VALUES\s*$")
+HEADER = re.compile(
+    r"^INSERT INTO `([^`]+)` \((`[^`]+`(?:\s*,\s*`[^`]+`)*)\) VALUES"
+    r"(?: (?P<inline>\(.*\));)?\s*$"
+)
 IDENT = re.compile(r"`([^`]+)`")
 STRING = re.compile(r"'(?:\\.|[^'\\])*'\Z", re.S)
 NUMBER = re.compile(r"-?(?:\d+)(?:\.\d+)?\Z")
@@ -83,17 +86,29 @@ def parse_tuple(row):
     return result
 
 def stream_dump_rows(stream,eligible):
-    """Read phpMyAdmin row blocks without evaluating SQL or loading a whole dump."""
+    """Read phpMyAdmin blocks or complete single-row mysqldump INSERTs.
+
+    Both layouts share the exact tuple/scalar parser. No row literal is
+    rewritten or evaluated; native extended INSERTs remain unsupported.
+    """
     table=None;cols=None
     for line_no, line in enumerate(stream, 1):
         line = line.rstrip("\r\n")
         if table is None:
             head = HEADER.fullmatch(line)
             if head:
+                inline = head.group('inline')
                 table = head.group(1)
                 cols = tuple(IDENT.findall(head.group(2)))
                 if not cols or len(cols) != len(set(cols)):
                     raise Stop("Invalid/duplicate source column list")
+                if inline is not None:
+                    if table in eligible:
+                        values = parse_tuple(inline)
+                        if len(values) != len(cols):
+                            raise Stop("Source column/value count mismatch at line " + str(line_no))
+                        yield table, dict(zip(cols, values))
+                    table, cols = None, None
             elif line.startswith("INSERT INTO "):
                 raise Stop("Unsupported INSERT layout in dump at line " + str(line_no))
             continue
@@ -176,6 +191,7 @@ class _ProjectionColumnSource:
     """Reuse CREATE/header grammars while collecting metadata, never row values."""
     def __init__(self, path):
         self.path, self.headers = path, []
+        self._header_identities = set()
 
     @contextmanager
     def open(self, *args, **kwargs):
@@ -187,7 +203,10 @@ class _ProjectionColumnSource:
                     columns = tuple(IDENT.findall(header.group(2)))
                     if not columns or len(columns) != len(set(columns)):
                         raise Stop('DUMP_PROJECTION_INVALID_INSERT_COLUMNS')
-                    self.headers.append((header.group(1), columns))
+                    identity = (header.group(1), columns)
+                    if identity not in self._header_identities:
+                        self._header_identities.add(identity)
+                        self.headers.append(identity)
                 elif text.startswith('INSERT INTO '):
                     raise Stop('DUMP_PROJECTION_UNSUPPORTED_INSERT_LAYOUT')
                 yield line

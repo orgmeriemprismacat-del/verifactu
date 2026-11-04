@@ -34,13 +34,31 @@ final class Uc118GroupSummaryHtml
         if (substr_count($html, $old) !== 1) {
             throw new DomainException('UC118_GROUP_SUMMARY_ACADEMIC_MARKUP_CHANGED');
         }
-        $new = '<p>Inici del curs: <strong>' . self::escape($academic[0]) . '</strong></p>'
-            . '<p>Final del curs: <strong>' . self::escape($academic[1]) . '</strong></p>'
+        $new = '<p>Inici del curs: <strong>' . self::escape(self::longCatalanDate($academic[0])) . '</strong></p>'
+            . '<p>Final del curs: <strong>' . self::escape(self::longCatalanDate($academic[1])) . '</strong></p>'
             . '<p>Durada: <strong>' . self::escape($academic[2]) . ' hores</strong></p>';
-        if ($academic[3] !== null && $academic[3] !== '') {
-            $new .= '<p>Resolució: <strong>' . self::escape($academic[3]) . '</strong></p>';
-        }
+        // The resolution date remains bound to the authoritative academic
+        // snapshot but was not displayed in the original group summary.
         return str_replace($old, $new, $html);
+    }
+
+    /**
+     * Academic dates come from the authoritative WEB reader, never from GET.
+     * Reuse PrisMa's original Date.php month names for HTML only; never
+     * change the values stored in the accepted academic offer.
+     */
+    private static function longCatalanDate(string $value): string
+    {
+        $date = substr($value, 0, 10);
+        $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        if (!preg_match('/^\\d{4}-\\d{2}-\\d{2}$/D', $date)
+            || $parsed === false || $parsed->format('Y-m-d') !== $date) {
+            throw new DomainException('UC118_GROUP_SUMMARY_ACADEMIC_INVALID');
+        }
+        require_once PrismaWebLayout::path('Date.php');
+        // Original Date::getDataLlarga returns "del 2027".
+        // The desired public style is "de 2027".
+        return str_replace(' del ', ' de ', (new Date($date))->getDataLlarga());
     }
 
     public static function escape($value): string

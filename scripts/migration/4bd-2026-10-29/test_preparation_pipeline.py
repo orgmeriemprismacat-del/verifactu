@@ -254,7 +254,7 @@ print(json.dumps({'exit_code':code,'input_order':captured}))
                 path=root/(name+'.sql');path.write_text('-- synthetic\n');inputs[name]=path;hashes[name]=commercial.sha256(path)
             old_csv,material=self._minimal_pipeline(stack,inputs,hashes)
             out=root/'full-output';summary=pipeline.prepare(inputs,out,'all',uc011_owner_ref=pipeline.invoice_material.REVIEWED_PDO_R_OWNER_REF)
-            self.assertEqual((len(summary['implementation_sha256']),len(summary['contract_sha256'])),(59,56))
+            self.assertEqual((len(summary['implementation_sha256']),len(summary['contract_sha256'])),(59,57))
             self.assertEqual(summary['authoritative_nonfiscal_updates']['status'],
                              'NOT_GENERATED_NO_APPROVED_COPY_CONFLICTS')
             self.assertEqual(summary['source_authority_decision'],'C37')
@@ -674,7 +674,7 @@ print(json.dumps({'exit_code':code,'input_order':captured}))
             context=pipeline.source_preflight(inputs,'intra',uc011_owner_checkout=Path('/not-read'),uc011_owner_ref='ignored')
             self.assertIsNone(context['owner_contract']);self.assertIsNone(context['baseline_review'])
             self.assertEqual(set(context['hashes']),set(inputs))
-            self.assertEqual((len(context['implementation']),len(context['contracts'])),(59,56))
+            self.assertEqual((len(context['implementation']),len(context['contracts'])),(59,57))
 
     def test_classification_closure_re_resolves_consumer_only_paths_and_sql_inventory(self):
         with tempfile.TemporaryDirectory() as tmp:

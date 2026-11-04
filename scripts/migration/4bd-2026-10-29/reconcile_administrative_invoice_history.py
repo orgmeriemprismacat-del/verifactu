@@ -100,6 +100,7 @@ class _CoveredSource:
         self.require_alias_mode = require_alias_mode
         self.creates = 0
         self.headers = []
+        self._header_identities = set()
 
     @contextmanager
     def open(self, *args, **kwargs):
@@ -126,7 +127,10 @@ class _CoveredSource:
                     names = source.IDENT.findall(header.group(2))
                     if len(names) != len(set(names)):
                         raise Stop('ADMIN_HISTORY_DUPLICATE_INSERT_COLUMN')
-                    self.headers.append(set(names))
+                    identity = frozenset(names)
+                    if identity not in self._header_identities:
+                        self._header_identities.add(identity)
+                        self.headers.append(set(names))
                 yield line
         with self.path.open(*args, **kwargs) as stream:
             yield checked(stream)
@@ -217,6 +221,7 @@ class _AliasSnapshot:
         self.creates = Counter()
         self.columns = {}
         self.headers = defaultdict(list)
+        self._header_identities = defaultdict(set)
 
     @contextmanager
     def open(self, *args, **kwargs):
@@ -242,7 +247,11 @@ class _AliasSnapshot:
                     names = source.IDENT.findall(header.group(2))
                     if len(names) != len(set(names)):
                         raise Stop('ADMIN_ALIAS_DUPLICATE_INSERT_COLUMN')
-                    self.headers[header.group(1)].append(set(names))
+                    table = header.group(1)
+                    identity = frozenset(names)
+                    if identity not in self._header_identities[table]:
+                        self._header_identities[table].add(identity)
+                        self.headers[table].append(set(names))
                 yield line
         with sif_snapshot.open_sql(self.path) as stream:
             yield checked(stream)

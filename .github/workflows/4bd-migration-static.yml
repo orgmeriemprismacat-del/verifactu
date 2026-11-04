@@ -55,9 +55,16 @@ jobs:
           python3 scripts/migration/4bd-2026-10-29/test_administrative_invoice_history.py -v
           python3 scripts/migration/4bd-2026-10-29/test_admin_invoice_copy.py -v
           python3 scripts/migration/4bd-2026-10-29/test_source_archive_invoice_candidates.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_source_archive_sif_gaps.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_source_archive_gap_integrity_review.py -v
           python3 scripts/migration/4bd-2026-10-29/test_invoice_preparation_pipeline.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_full_invoice_gap_pipeline.py -v
           python3 scripts/migration/4bd-2026-10-29/test_unified_current_postflight.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_laboratory_current_postflight.py -v
           python3 scripts/migration/4bd-2026-10-29/test_preservation_pipeline_integration.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_mysqldump_parser_compatibility.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_mysqldump_mode_compatibility.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_current_target_zip_schema.py -v
           python3 scripts/migration/4bd-2026-10-29/test_uc118_group_contact_schema.py Pure -v
           python3 scripts/migration/4bd-2026-10-29/test_additive_web_schema.py Pure -v
           python3 scripts/migration/4bd-2026-10-29/test_temporal_migration.py TemporalComparison -v
