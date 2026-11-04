@@ -6,6 +6,9 @@ declare(strict_types=1);
 class PHPMailer
 {
     public static array $sent = [];
+    public string $CharSet = '';
+    public int $SMTPDebug = 0;
+    public string $Debugoutput = '';
     public string $Host = '';
     public int $Port = 0;
     public string $SMTPSecure = '';
