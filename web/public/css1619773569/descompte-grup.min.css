@@ -64,3 +64,33 @@
     min-height:0
   }
 }
+
+/* UC118 · Student document validation is inline, not a floating red badge.
+   Keep the legacy .erroni treatment outside this scoped modal unchanged. */
+#modalAfegirAlumne .uc118-group-student-document-row #dni_erroni,
+#modalAfegirAlumne .uc118-group-student-document-row #dni_erroni.erroni{
+  display:block;
+  position:static!important;
+  inset:auto!important;
+  width:100%;
+  height:auto!important;
+  min-height:0;
+  margin:0;
+  padding:0;
+  color:#aa2734!important;
+  background:transparent!important;
+  border-radius:0;
+  text-align:left!important;
+  white-space:normal;
+  line-height:1.35;
+  font-size:.84rem;
+  z-index:auto;
+  box-shadow:none
+}
+#modalAfegirAlumne .uc118-group-student-document-row #dni_erroni.erroni:not(:empty){
+  margin-top:6px
+}
+#modalAfegirAlumne .uc118-group-student-document-row #dni_erroni.erroni:after{
+  content:none!important;
+  display:none
+}
