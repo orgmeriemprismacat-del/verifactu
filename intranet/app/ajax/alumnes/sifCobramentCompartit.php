@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 // Staged intranet adapter; publish only with the complete authenticated
 // payments workspace and CSRF token producer (not the legacy GET mutators).
-$root = dirname((dirname(__DIR__, 3) . '/ajax/alumnes'), 2);
+$root = dirname(__DIR__, 3);
 chdir($root);
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: private, no-store, max-age=0');

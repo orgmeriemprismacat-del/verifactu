@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 // Read-only preview of existing PACK/GRUP invoices, forwarded through signed SIF API.
 // This is a staged intranet file, not a complete legacy intranet release.
-$root = dirname((dirname(__DIR__, 3) . '/ajax/alumnes'), 2);
+$root = dirname(__DIR__, 3);
 chdir($root);
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: private, no-store, max-age=0');

@@ -5,8 +5,8 @@ header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
-require_once dirname((dirname(__DIR__, 3) . '/ajax/alumnes'), 2) . '/InvoiceFiscalCaseAccess.php';
-require_once dirname((dirname(__DIR__, 3) . '/ajax/alumnes'), 2) . '/InvoiceFiscalCaseRequest.php';
+require_once dirname(__DIR__, 3) . '/InvoiceFiscalCaseAccess.php';
+require_once dirname(__DIR__, 3) . '/InvoiceFiscalCaseRequest.php';
 
 try {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {

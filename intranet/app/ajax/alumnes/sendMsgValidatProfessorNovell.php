@@ -2,7 +2,7 @@
 // UC-111: the candidate is installed but disabled by default.
 // Both the qualified cutover and the decision flag are required. A separate
 // production flag prevents an accidental PROD activation when testing DEV.
-$root = dirname((dirname(__DIR__, 3) . '/ajax/alumnes'), 2);
+$root = dirname(__DIR__, 3);
 require_once $root . '/NoviceSecretaryRuntimeGate.php';
 
 if (!NoviceSecretaryRuntimeGate::fromEnvironment()) {
