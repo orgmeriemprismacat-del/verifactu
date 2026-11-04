@@ -16,6 +16,8 @@ foreach ($iter as $file) {
     if (!is_file($root . '/' . $name) || !is_string($source)
         || !str_contains($source, "require " . '$intranetRoot' . " . '/" . $name . "';")
         || !str_contains($source, 'is_link($privateFile)')
+        || !str_contains($source, "require_once \$intranetRoot . '/app/IntranetPublicBoundary.php';")
+        || !str_contains($source, 'IntranetPublicBoundary::enforce(__FILE__);')
         || str_contains($source, "require " . '$intranetRoot' . " . '/ajax/")) {
         $problems[] = $rel;
     } else { ++$ok; }

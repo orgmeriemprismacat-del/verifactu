@@ -34,6 +34,8 @@ foreach ($gateways as $gateway) {
         || !str_contains($code, $fixedPath) || !str_contains($code, $fixedRequire)
         || !str_contains($code, 'is_file($privateFile)')
         || !str_contains($code, 'is_link($privateFile)')
+        || !str_contains($code, "require_once \$intranetRoot . '/app/IntranetPublicBoundary.php';")
+        || !str_contains($code, 'IntranetPublicBoundary::enforce(__FILE__);')
         || !str_contains($code, '!@chdir($intranetRoot)')
         || !str_contains($code, 'dirname(__DIR__)')
         || str_contains($code, "require \$intranetRoot . '/{$name}';")

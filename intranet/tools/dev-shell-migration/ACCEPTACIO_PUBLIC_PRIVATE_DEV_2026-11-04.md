@@ -113,3 +113,17 @@ siguin reals i revisades.**
 - La prova nova `test-private-template-dependencies.php` detecta **3 plantilles privades absents** que `app/Template.php` encara requereix: `templates/inscripcions/dades/dadesNecesariesVerificacioDescompte.php`, `templates/inscripcions/enviaments/inscripcio.php` i `templates/inscripcions/enviaments/novell_usoc.php`. No apareixen tampoc a l'inventari de les dues carpetes històriques conegudes de GitHub. No crear cap plantilla fictícia ni copiar contingut privat a `public/`.
 - Encara resten sis JS legacy absents. El `public.zip` actual conté únicament l'antic shell parcial i **cap** d'aquests sis JS. Còpies històriques al repositori apunten a host de producció o endpoints que no existeixen al candidat: aquesta absència impedeix afirmar que la consulta legacy d'alumne funciona. Mantindre flags OFF i no habilitar aquesta interfície fins a migrar endpoints de manera explícita i validar-los.
 - **NO-GO**: el mapatge Apache del domini compartit, els pins privats V2, les proves de PHP 8.4 de tot el checkout, el login `index → home → logout`, permisos, CSRF i aïllament DEV/PRE no s'han pogut comprovar sobre Comvive. No s'han modificat fitxers al hosting ni secrets.
+
+## Frontera HTTP compartida — revisió posterior
+
+Les 53 passarel·les de pàgina i les 83 AJAX executen el control privat
+`app/IntranetPublicBoundary.php` abans de delegar en els controladors.
+S'exigeix host DEV, prefix `/intranet-dev/`, HTTPS, `SCRIPT_FILENAME` exacte
+i un DocumentRoot que no contingui l'arbre privat. Només s'accepten els
+tres deep links explícits reescrits per Apache.
+
+Prova sintètica: `php intranet/tests/test-public-http-boundary.php`
+(12 casos sense BD ni xarxa, executats amb PHP 8.4 en una fixture local).
+No és una prova d'Apache o del servidor real. La conciliació dels recursos,
+ponts, manifest privat V2, login i ACL/CSRF continua pendent.
+**DRAFT / NO-GO. Cap merge ni desplegament.**
