@@ -6,6 +6,9 @@
  * and the HTML/PHP entrypoints:
  *   node web/tools/check-css-http.mjs https://web-dev.prisma.cat
  *
+ * Do not hardcode a course slug: public course URLs can change, and a 404
+ * must not be misclassified as a CSS loading error. To check a known course:
+ *   node web/tools/check-css-http.mjs https://web-dev.prisma.cat / /cursos /packs /cursos/<real-slug>
  * Optional: append route paths to narrow or extend the check. The shell and
  * the course/packs CMS routes may be gated; their HTTP errors are reported.
  *
@@ -20,7 +23,7 @@ if (!['https:'].includes(url.protocol) ||
 }
 const routes = process.argv.length > 3
   ? process.argv.slice(3)
-  : ['/', '/cursos', '/packs', '/cursos/diversitat-linguistica-aula-adquisicio-catala-castella', '/contacte'];
+  : ['/', '/cursos', '/packs', '/contacte'];
 for (const route of routes) {
   if (!route.startsWith('/') || route.startsWith('//') || route.includes('..') || route.includes('?') ||
       route.includes('#') || route.includes('\\')) {
