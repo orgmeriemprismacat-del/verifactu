@@ -16,13 +16,13 @@ try {
     // UUID and all facts stay out of navigation URLs, browser history and logs.
     if ($_GET !== []) throw new InvalidArgumentException('Query parameters not accepted', 422);
     foreach (['js/invoice-treatment-review.js', 'css/invoice-treatment-review.css', 'js/invoice-treatment-workflow.js'] as $asset) {
-        if (!is_file(dirname(__DIR__, 2) . '/' . (str_starts_with($asset, 'js/') || str_starts_with($asset, 'css/') ? 'public/' . $asset : $asset)) || filesize(dirname(__DIR__, 2) . '/' . (str_starts_with($asset, 'js/') || str_starts_with($asset, 'css/') ? 'public/' . $asset : $asset)) < 1)
+        if (!is_file(dirname(__DIR__, 2) . '/' . (str_starts_with($asset, 'js/') || str_starts_with($asset, 'css/') ? 'public/' . $asset : 'app/' . $asset)) || filesize(dirname(__DIR__, 2) . '/' . (str_starts_with($asset, 'js/') || str_starts_with($asset, 'css/') ? 'public/' . $asset : 'app/' . $asset)) < 1)
             throw new RuntimeException('Review asset unavailable', 503);
     }
     $identity = InvoiceTreatmentReviewRuntime::authorize(false);
     if (getenv('SIF_UC074_WORKFLOW_UI_ENABLED') === '1') {
         foreach (['InvoiceFiscalCaseAccess.php', 'js/invoice-fiscal-case.js'] as $asset) {
-            if (!is_file(dirname(__DIR__, 2) . '/' . (str_starts_with($asset, 'js/') || str_starts_with($asset, 'css/') ? 'public/' . $asset : $asset)) || filesize(dirname(__DIR__, 2) . '/' . (str_starts_with($asset, 'js/') || str_starts_with($asset, 'css/') ? 'public/' . $asset : $asset)) < 1) {
+            if (!is_file(dirname(__DIR__, 2) . '/' . (str_starts_with($asset, 'js/') || str_starts_with($asset, 'css/') ? 'public/' . $asset : 'app/' . $asset)) || filesize(dirname(__DIR__, 2) . '/' . (str_starts_with($asset, 'js/') || str_starts_with($asset, 'css/') ? 'public/' . $asset : 'app/' . $asset)) < 1) {
                 throw new RuntimeException('Fiscal workflow dependency unavailable', 503);
             }
         }
@@ -33,7 +33,7 @@ try {
     $uc076Csrf = '';
     if ($uc076Entry) {
         foreach (['IntranetMutationCsrf.php', 'js/uc076-invoice-selection.js'] as $file) {
-            if (!is_file(dirname(__DIR__, 2) . '/' . (str_starts_with($file, 'js/') || str_starts_with($file, 'css/') ? 'public/' . $file : $file))) throw new RuntimeException('UC076 entry dependency unavailable', 503);
+            if (!is_file(dirname(__DIR__, 2) . '/' . (str_starts_with($file, 'js/') || str_starts_with($file, 'css/') ? 'public/' . $file : 'app/' . $file))) throw new RuntimeException('UC076 entry dependency unavailable', 503);
         }
         require_once dirname(__DIR__, 2) . '/app/IntranetMutationCsrf.php';
         $uc076Csrf = IntranetMutationCsrf::token('uc076_entry');
@@ -59,7 +59,7 @@ header('Content-Type: text/html; charset=utf-8');
 <?php if ($workflow['enabled']): ?>
     <meta name="uc074-workflow-enabled" content="1">
     <meta name="uc074-workflow-csrf" content="<?= htmlspecialchars($workflow['csrf'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
-    <meta name="uc074-workflow-endpoint" content="/ajax/alumnes/sifCasFiscal.php">
+    <meta name="uc074-workflow-endpoint" content="/intranet-dev/ajax/alumnes/sifCasFiscal.php">
     <script src="/intranet-dev/js/invoice-fiscal-case.js?v=3" defer></script>
 <?php endif; ?>
 <?php if ($uc076Entry): ?>    <script src="/intranet-dev/js/uc076-invoice-selection.js?v=1" defer></script>

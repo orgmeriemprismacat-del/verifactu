@@ -17,8 +17,8 @@ try {
     foreach (['LegacyInvoiceReadContext', 'LegacyInvoiceReadAuthorization', 'LegacyInvoiceMutationAuthorization',
         'SifAuthenticatedActor', 'IntranetMutationCsrf', 'SifInternalApiClient', 'Uc076SubsanationAccess',
         'Uc076SubsanationWorkflow', 'Uc076SubsanationSessionTransport', 'Uc076InvoiceSelection'] as $class) {
-        if (!is_file($root . '/' . $class . '.php')) throw new RuntimeException('Dependència UC-076 absent', 503);
-        require_once $root . '/' . $class . '.php';
+        if (!is_file($root . '/app/' . $class . '.php')) throw new RuntimeException('Dependència UC-076 absent', 503);
+        require_once $root . '/app/' . $class . '.php';
     }
     [$user, $intranet] = LegacyInvoiceReadContext::open('/alumnes/factura/');
     LegacyInvoiceMutationAuthorization::assertSameOrigin();

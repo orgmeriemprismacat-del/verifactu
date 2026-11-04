@@ -22,7 +22,7 @@ try {
     foreach (['LegacyInvoiceReadContext', 'LegacyInvoiceReadAuthorization',
         'LegacyInvoiceMutationAuthorization', 'SifAuthenticatedActor', 'IntranetMutationCsrf',
         'SifInternalApiClient', 'Uc075CancellationAccess', 'Uc075CancellationWorkflow'] as $class) {
-        $file = $root . '/' . $class . '.php';
+        $file = $root . '/app/' . $class . '.php';
         if (!is_file($file)) {
             throw new RuntimeException('Dependència del circuit fiscal no disponible', 503);
         }

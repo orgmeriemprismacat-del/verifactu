@@ -7,7 +7,7 @@ require dirname(__DIR__) . '/inc/comprovarSessio.php';
 
 if (!$configOk) {
 	?>
-	<script>window.location.href = "/"</script>
+	<script>window.location.href = "/intranet-dev/"</script>
 	<?php
 }
 else {

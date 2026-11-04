@@ -20,15 +20,15 @@ try {
     foreach (['LegacyInvoiceReadContext', 'LegacyInvoiceReadAuthorization',
         'LegacyInvoiceMutationAuthorization', 'SifAuthenticatedActor', 'IntranetMutationCsrf',
         'Uc075CancellationAccess'] as $class) {
-        if (!is_file(dirname(__DIR__, 2) . '/' . $class . '.php')) {
+        if (!is_file(dirname(__DIR__, 2) . '/app/' . $class . '.php')) {
             throw new RuntimeException('Dependència fiscal absent', 503);
         }
-        require_once dirname(__DIR__, 2) . '/' . $class . '.php';
+        require_once dirname(__DIR__, 2) . '/app/' . $class . '.php';
     }
     foreach (['js/uc075-registre-anullacio.js', 'css/uc075-registre-anullacio.css',
         'ajax/alumnes/uc075-registre-anullacio.php', 'Uc075CancellationWorkflow.php',
         'SifInternalApiClient.php'] as $file) {
-        if (!is_file(dirname(__DIR__, 2) . '/' . (str_starts_with($file, 'js/') || str_starts_with($file, 'css/') ? 'public/' . $file : $file))) {
+        if (!is_file(dirname(__DIR__, 2) . '/' . (str_starts_with($file, 'js/') || str_starts_with($file, 'css/') || str_starts_with($file, 'ajax/') ? 'public/' . $file : 'app/' . $file))) {
             throw new RuntimeException('Dependència de la pantalla absent', 503);
         }
     }

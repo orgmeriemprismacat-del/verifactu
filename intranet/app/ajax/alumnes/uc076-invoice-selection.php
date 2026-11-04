@@ -14,7 +14,7 @@ try {
     $config = Uc076SubsanationConfig::load(); Uc076SubsanationConfig::assertReady($config);
     foreach (['LegacyInvoiceReadContext', 'LegacyInvoiceReadAuthorization', 'LegacyInvoiceMutationAuthorization',
         'SifAuthenticatedActor', 'IntranetMutationCsrf', 'SifInternalApiClient', 'Uc076SubsanationAccess',
-        'Uc076SubsanationWorkflow', 'Uc076InvoiceSelection'] as $class) require_once $root . '/' . $class . '.php';
+        'Uc076SubsanationWorkflow', 'Uc076InvoiceSelection'] as $class) require_once $root . '/app/' . $class . '.php';
     [$user, $intranet] = LegacyInvoiceReadContext::open('/alumnes/factura/');
     LegacyInvoiceMutationAuthorization::assertSameOrigin();
     $actor = Uc076SubsanationAccess::resolve($user, $intranet, $config);
