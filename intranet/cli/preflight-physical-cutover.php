@@ -31,6 +31,7 @@ $offlineChecks = [
 ];
 
 $problems = [];
+if (PHP_VERSION_ID < 80400) $problems[] = 'PHP_8_4_REQUIRED';
 foreach ($requiredDirectories as $folder) {
     if (!is_dir($root . '/' . $folder) || is_link($root . '/' . $folder)) {
         $problems[] = 'MISSING_OR_LINKED_DIRECTORY:' . $folder;
