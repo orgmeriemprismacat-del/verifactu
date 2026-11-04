@@ -11,7 +11,7 @@ try {
         header('Allow: POST');
         throw new RuntimeException('Mètode no admès', 405);
     }
-    require_once $root . '/Uc076SubsanationConfig.php';
+    require_once $root . '/app/Uc076SubsanationConfig.php';
     $config = Uc076SubsanationConfig::load();
     Uc076SubsanationConfig::assertReady($config);
     foreach (['LegacyInvoiceReadContext', 'LegacyInvoiceReadAuthorization', 'LegacyInvoiceMutationAuthorization',

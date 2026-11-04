@@ -43,10 +43,10 @@ try {
     }
 
     // Load the classes before the established serialized-session format.
-    require_once $root . '/Usuari.php';
-    require_once $root . '/Intranet.php';
-    require_once $root . '/LegacyInvoiceMutationAuthorization.php';
-    require_once $root . '/SifPaymentLinkAdminService.php';
+    require_once $root . '/app/Usuari.php';
+    require_once $root . '/app/Intranet.php';
+    require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
+    require_once $root . '/app/SifPaymentLinkAdminService.php';
 
     $sessionUser = is_object($_SESSION['usuari'])
         ? $_SESSION['usuari'] : unserialize((string) $_SESSION['usuari']);

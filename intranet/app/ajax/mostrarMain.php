@@ -8,10 +8,10 @@ header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 
 $root = dirname(__DIR__, 2);
-require_once $root . '/Uc001ReadChannelGate.php';
-require_once $root . '/Uc001InvoicePageView.php';
-require_once $root . '/SifInvoiceReadContext.php';
-require_once $root . '/LegacyInvoiceMutationAuthorization.php';
+require_once $root . '/app/Uc001ReadChannelGate.php';
+require_once $root . '/app/Uc001InvoicePageView.php';
+require_once $root . '/app/SifInvoiceReadContext.php';
+require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
 require_once $root . '/app/inc/missatgesError.php';
 
 try {

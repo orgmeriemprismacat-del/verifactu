@@ -13,7 +13,7 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
     echo json_encode(['ok' => false, 'error' => 'Mètode no permès']);
     return;
 }
-require_once $root . '/Uc075CancellationConfig.php';
+require_once $root . '/app/Uc075CancellationConfig.php';
 $user = $intranet = null;
 $persistAllowed = true;
 try {
