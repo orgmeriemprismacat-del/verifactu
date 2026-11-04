@@ -58,4 +58,4 @@ header('Content-Type: text/html; charset=utf-8');
 </section>
 <p id="uc090-proof-status" role="status" aria-live="polite"></p>
 <p>Després de la revisió cal registrar separadament la concessió comercial, la classificació fiscal i, si hi ha un superàvit real, demanar la decisió al pagador legítim.</p>
-</main><script defer src="/js/uc090-justificant.js"></script></body></html>
+</main><script defer src="/intranet-dev/js/uc090-justificant.js"></script></body></html>

@@ -55,4 +55,4 @@ a SIF; no l'execució bancària.</label>
 <p>Si un enviament retorna un error incert, no feu una segona devolució ni
 genereu un altre identificador. Consulteu primer el mateix REQUEST_ID.</p>
 <a href="uc090-correccio-fiscal.php">Tornar a la revisió fiscal</a>
-</main><script defer src="/js/uc090-liquidacio-devolucio.js"></script></body></html>
+</main><script defer src="/intranet-dev/js/uc090-liquidacio-devolucio.js"></script></body></html>
