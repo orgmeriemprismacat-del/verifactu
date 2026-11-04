@@ -1,12 +1,13 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // UC118: The legacy WEB writer must never send SMTP before the commercial
 // COMMIT, even if the price changes, UC091 staging fails, or a rollback runs.
 // This is a source-level regression; MySQL/SMTP E2E tests remain separate.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const source = fs.readFileSync(path.join(__dirname, '..', 'DescompteGrup.php'), 'utf8');
-const batch = fs.readFileSync(path.join(__dirname, '..', 'inc', 'Uc107EnrollmentBatchScope.php'), 'utf8');
+const source = fs.readFileSync(sourcePath(path.join(__dirname, '..', 'DescompteGrup.php')), 'utf8');
+const batch = fs.readFileSync(sourcePath(path.join(__dirname, '..', 'inc', 'Uc107EnrollmentBatchScope.php')), 'utf8');
 const begin = source.indexOf('public function enviarDades(');
 const end = source.indexOf('private function __prepararMsgLlargAlumne(', begin);
 assert.ok(begin >= 0 && end > begin, 'real group writer found');

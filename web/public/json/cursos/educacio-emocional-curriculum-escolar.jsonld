@@ -1,0 +1,74 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "L’Educació Emocional dins el Currículum Escolar",
+  "url": "https://www.prisma.cat/cursos/educacio-emocional-curriculum-escolar",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/educacio-emocional-curriculum-escolar.jpg",
+  "description": "Curs en línia per oferir eines i estratègies als professionals del desenvolupament infantil i juvenil per educar ciutadans emocionalment competents, capaços de reconèixer, gestionar i motivar les seves emocions, i millorar les relacions socials.",
+  "about": [
+    "Educació emocional",
+    "Intel·ligència emocional",
+    "Desenvolupament socioemocional",
+    "Competències socioemocionals",
+    "Habilitats socials",
+    "Eines per a docents"
+  ],
+  "educationalCredentialAwarded": [
+    "Certificat de formació permanent per al professorat",
+    "Compta per acreditar el perfil professional Atenció a la diversitat de l'alumnat"
+  ],
+  "educationalLevel": ["Infantil", "Primària"],
+  "learningResourceType": ["Curs en línia", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": "teacher"
+  },
+  "teaches": [
+    "Desenvolupament emocional en diferents etapes",
+    "Relació entre socialització i desenvolupament emocional",
+    "Eines i estratègies per a l’educació emocional",
+    "Integració de l’educació emocional al currículum",
+    "Autoconeixement i autoregulació emocional",
+    "Expressió i comprensió de les emocions",
+    "Gestió de conflictes i presa de decisions",
+    "Relacions interpersonals",
+    "Activitats pràctiques per a l’aula",
+    "Programes d’educació emocional"
+  ],
+  "courseWorkload": "PT60H",
+  "hasCourseInstance": {
+    "@type": "CourseInstance",
+    "courseMode": "Online",
+    "timeRequired": "PT60H",
+    "instructor": [
+      {
+        "@type": "Person",
+        "name": "Núria Banal Farré",
+        "jobTitle": "Llicenciada en Filosofia i Ciències de l'Educació i màster en Artteràpia",
+        "description": "Llicenciada en Filosofia i Ciències de l'Educació per la Universitat de Barcelona i màster en Artteràpia. Té una àmplia trajectòria en formació i dinamització d'activitats educatives i expressives per a docents i professionals de diversos àmbits, incloent dansa, expressió corporal, artteràpia i dinàmiques de grup.",
+        "image": "https://www.prisma.cat/img/docents/nuria-banal-farre-large.png"
+      },
+      {
+         "@type": "Person",
+         "name": "Cristina Carbonell Valls",
+         "jobTitle": "Mestra i consultora pedagògica",
+         "description": "Mestra i consultora pedagògica amb experiència en TIC, intel·ligència emocional i coaching. Treballa amb docents i famílies i col·labora en divulgació educativa.",
+         "image": "https://www.prisma.cat/img/docents/cristina-carbonell-valls-large.png"
+      }
+    ],
+    "offers": {
+      "@type": "Offer",
+      "url": "https://www.prisma.cat/cursos/educacio-emocional-curriculum-escolar",
+      "price": "135",
+      "priceCurrency": "EUR",
+      "availability": "https://schema.org/InStock"
+    }
+  }
+}

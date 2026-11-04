@@ -1,11 +1,12 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // UC-020c/020d: static wiring regression only; it does NOT execute PHP,
 // MySQL, Redsys, invoices, SMTP, AEAT, flags or a deployed WEB/PAY checkout.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
-const read = p => fs.readFileSync(path.join(root, p), 'utf8');
+const read = p => fs.readFileSync(sourcePath(path.join(root, p)), 'utf8');
 const repo = read('sif/src/Repository/LegacyCourseSnapshotRepository.php');
 const temporal = read('sif/src/Repository/TemporalCourseSnapshotReader.php');
 const stacked = read('sif/src/Repository/TemporalCourseStackedSnapshotReader.php');

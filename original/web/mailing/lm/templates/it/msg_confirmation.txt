@@ -1,0 +1,12 @@
+﻿Salve,
+
+Grazie per esserti iscritto alla nostra mailing list.
+
+Ti sei appena iscritto alla lista/e [LIST] usando l'indirizzo email: [EMAIL]
+
+Se desideri cancellare la tua iscrizione in futuro, fai clic sul link seguente (oppure copialo ed incollalo in un browser):
+
+[UNSUBSCRIBE_URL]
+
+-- 
+[SIGNATURE]

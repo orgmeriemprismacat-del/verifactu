@@ -1,0 +1,81 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Alumnat amb Altes Capacitats: Resposta Educativa",
+  "url": "https://www.prisma.cat/cursos/alumnat-altes-capacitats-resposta-educativa",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/alumnat-altes-capacitats-resposta-educativa.jpg",
+  "description": "Curs per comprendre i atendre l’alumnat amb altes capacitats intel·lectuals dins l’entorn educatiu inclusiu. Aprèn a detectar perfils, valorar necessitats i aplicar estratègies pedagògiques adaptades per fomentar la maduració cognitiva, emocional i social.",
+  "about": [
+    "Altes capacitats",
+    "Educació inclusiva",
+    "Detecció i valoració",
+    "Estratègies pedagògiques"
+  ],
+  "educationalCredentialAwarded": [
+    "Certificat de formació permanent per al professorat",
+    "Compta per acreditar el perfil professional Atenció a la diversitat de l'alumnat"
+  ],
+  "educationalLevel": ["Infantil", "Primària", "Secundària"],
+  "learningResourceType": ["Curs en línia", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": "teacher"
+  },
+  "teaches": [
+    "Altes capacitats intel·lectuals",
+    "Detecció d’alumnat amb altes capacitats",
+    "Valoració psicopedagògica",
+    "Estratègies d’intervenció educativa",
+    "Models d’atenció a l’alumnat amb altes capacitats",
+    "Gestió de perfils i necessitats individuals",
+    "Inclusió educativa",
+    "Desenvolupament cognitiu, emocional i social",
+    "Relació amb famílies",
+    "Recursos metodològics per a l’aula"
+  ],
+  "courseWorkload": "PT40H",
+  "video": {
+    "@type": "VideoObject",
+    "name": "Presentació del curs Alumnat amb Altes Capacitats: Resposta Educativa",
+    "description": "Descobreix com detectar, valorar i atendre l’alumnat amb altes capacitats intel·lectuals dins de l’entorn educatiu inclusiu i aplicar estratègies pedagògiques adaptades.",
+    "thumbnailUrl": "https://www.prisma.cat/img/covers/alumnat-altes-capacitats-resposta-educativa.jpg",
+    "embedUrl": "https://www.youtube.com/embed/x0wqBJG1w9c",
+    "contentUrl": "https://www.youtube.com/watch?v=x0wqBJG1w9c",
+    "uploadDate": "2019-09-16T08:00:00+08:00"
+  },
+  "hasCourseInstance": {
+    "@type": "CourseInstance",
+    "courseMode": "Online",
+    "timeRequired": "PT40H",
+    "instructor": [
+      {
+        "@type": "Person",
+        "name": "Emili Bosch Aymerich",
+        "jobTitle": "Psicòleg clínic",
+        "image": "https://www.prisma.cat/img/docents/emili-bosch-aymerich-large.png",
+        "description": "Llicenciat en Filosofia i Lletres i en Ciències de l’Educació, especialista en Psicologia Clínica. Ha treballat 18 anys com a psicopedagog i 4 anys com a professor de Secundària. Des de 1989 exerceix com a psicòleg a la Bisbal d’Empordà."
+      },
+      {
+        "@type": "Person",
+        "name": "Àngel Guirado Serrat",
+        "jobTitle": "Doctor en Psicologia i especialista en altes capacitats",
+        "image": "https://www.prisma.cat/img/docents/angel-guirado-serrat-large.png",
+        "description": "Doctor en Psicologia per la UdG i llicenciat per la UAB. Director de l’Observatori de les Altes Capacitats a la UNED, exinspector d’Educació de la Generalitat de Catalunya i autor de diversos llibres i articles sobre altes capacitats i creativitat. Formador i coordinador de diversos postgraus i màsters."
+      }
+    ],
+    "offers": {
+      "@type": "Offer",
+      "url": "https://www.prisma.cat/cursos/alumnat-altes-capacitats-resposta-educativa",
+      "price": "90",
+      "priceCurrency": "EUR",
+      "availability": "https://schema.org/InStock"
+    }
+  }
+}

@@ -1,9 +1,11 @@
 <?php
 declare(strict_types=1);
 
-require dirname(__DIR__,2) . '/web/inc/Uc111PortalEvidenceSignedProtocol.php';
-require dirname(__DIR__,2) . '/web/inc/Uc111PortalEvidencePrivateClient.php';
-require dirname(__DIR__,2) . '/web/inc/Uc111PortalEvidenceAdmission.php';
+$web = dirname(__DIR__,2) . '/web';
+require $web . '/app/PrismaWebLayout.php';
+require PrismaWebLayout::path('inc/Uc111PortalEvidenceSignedProtocol.php');
+require PrismaWebLayout::path('inc/Uc111PortalEvidencePrivateClient.php');
+require PrismaWebLayout::path('inc/Uc111PortalEvidenceAdmission.php');
 $pass=0;
 function ok(bool $cond):void {global $pass;if(!$cond)throw new RuntimeException('UC111 offline contract failed');$pass++;}
 function deny(callable $fn):void {global $pass;try{$fn();}catch(RuntimeException|InvalidArgumentException $e){$pass++;return;}throw new RuntimeException('Expected UC111 refusal');}
@@ -64,6 +66,6 @@ function isOff(string $path,string $method,int $expect):void {
 }
 isOff(dirname(__DIR__).'/ajax/cursos/enviarTitulacioNovell.php','POST',503);
 isOff(dirname(__DIR__).'/titulacio-docent-novell.php','GET',404);
-isOff(dirname(__DIR__,2).'/web/ajax/uc111PortalEvidenceInternal.php','POST',503);
+isOff($web.'/public/ajax/uc111PortalEvidenceInternal.php','POST',503);
 putenv('UC111_PORTAL_EVIDENCE_ENABLED');putenv('UC111_PORTAL_EVIDENCE_HMAC_SECRET');
 echo "UC111 student portal evidence offline: {$pass} PASS / 0 FAIL; no DB/HTTP/SMTP.\n";

@@ -4,12 +4,19 @@ require dirname(__DIR__, 3) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Http\VersionPanelSession;
+use Prisma\Sif\Http\IncidentIntranetUrl;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Service\PanelLaunchAuthenticator;
 
 $config = require dirname(__DIR__, 3) . '/config/sif.php';
 $panelConfig = $config['panel'] ?? [];
 $versionConfig = $config['version_governance'] ?? [];
+// Reuse the existing environment-bound intranet host validator from UC-008.
+$environment = (string) (getenv('SIF_ENV') ?: getenv('PRISMA_ENV') ?: ($config['env'] ?? 'local'));
+$intranetBaseUrl = IncidentIntranetUrl::forEnvironment(
+    $environment, (string) ($panelConfig['intranet_base_url'] ?? '')
+);
+$returnToIntranetUrl = $intranetBaseUrl . '/sif-verifactu.php';
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
@@ -61,7 +68,7 @@ if (!is_array($actor)) {
 <title>Versions SIF</title><link rel="stylesheet" href="../incidencies/style.css"></head>
 <body><main class="shell"><section class="empty-state"><h1>Versions SIF</h1>
 <p><?= htmlspecialchars($launchError, ENT_QUOTES, 'UTF-8') ?></p>
-<p><a href="https://intranet.prisma.cat/sif-verifactu.php">Tornar a la intranet</a></p></section></main></body></html><?php
+<p><a href="<?= htmlspecialchars($returnToIntranetUrl, ENT_QUOTES, 'UTF-8') ?>">Tornar a la intranet</a></p></section></main></body></html><?php
     return;
 }
 
@@ -85,7 +92,7 @@ if ($allowedRoles === [] || array_intersect($roles, $allowedRoles) === []) {
 <title>Versions SIF</title><link rel="stylesheet" href="../incidencies/style.css"></head>
 <body><main class="shell"><section class="empty-state"><h1>Versions SIF</h1>
 <p>No tens permisos per consultar la governança de versions del SIF.</p>
-<p><a href="https://intranet.prisma.cat/sif-verifactu.php">Tornar a la intranet</a></p></section></main></body></html><?php
+<p><a href="<?= htmlspecialchars($returnToIntranetUrl, ENT_QUOTES, 'UTF-8') ?>">Tornar a la intranet</a></p></section></main></body></html><?php
     return;
 }
 $canManage = array_intersect($roles, $manageRoles) !== [];
@@ -109,7 +116,8 @@ $csrf = $session->csrfToken();
 
 <main id="version-app" class="shell"
       data-csrf="<?= htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8') ?>"
-      data-can-manage="<?= $canManage ? '1' : '0' ?>">
+      data-can-manage="<?= $canManage ? '1' : '0' ?>"
+      data-intranet-base="<?= htmlspecialchars($intranetBaseUrl, ENT_QUOTES, 'UTF-8') ?>">
     <section class="hero">
         <div>
             <h1>Governança de configuració i versió</h1>

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 /** Actual factory/person/price/context and approved fiscal rule. SQL is fake. */
 require __DIR__.'/support/Uc111JasomPriceFixtures.php';
-require dirname(__DIR__).'/inc/Uc111JasomApprovedSourceFactory.php';
-require dirname(__DIR__).'/inc/Uc111JasomEnrollmentFacts.php';
+require dirname(__DIR__).'/app/inc/Uc111JasomApprovedSourceFactory.php';
+require dirname(__DIR__).'/app/inc/Uc111JasomEnrollmentFacts.php';
 $pass=0;
 function sourceCheck(bool $ok,string $name):void {global $pass;if(!$ok)throw new RuntimeException('FAIL '.$name);++$pass;}
 function sourceDenied(callable $fn,string $name):void {

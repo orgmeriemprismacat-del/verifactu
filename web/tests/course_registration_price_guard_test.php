@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
-require_once dirname(__DIR__) . '/inc/CourseRegistrationPriceGuard.php';
-require_once dirname(__DIR__) . '/inc/CourseRegistrationPromotionGuard.php';
+require_once dirname(__DIR__) . '/app/inc/CourseRegistrationPriceGuard.php';
+require_once dirname(__DIR__) . '/app/inc/CourseRegistrationPromotionGuard.php';
 
 // Pure, offline smoke test; DOES NOT exercise mysql, payment or promotions.
 $checks = 0;

@@ -1,0 +1,25 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/regal/coaching-docents",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/coaching-docents.jpg",
+	"name": "Coaching per a Docents",
+	"description": "El coaching és una metodologia que es fonamenta en el diàleg transformador encaminat al canvi positiu. En l'aprenentatge adolescent, el compromís amb un mateix és bàsic, com també ho són l'autoconeixement, la responsabilitat, la presa de decisions i les relacions amb els altres, i el coaching ens aporta una nova perspectiva per tractar aquests aspectes.",
+	"courseCode": "COA",
+	"video":  {
+		"@type": "VideoObject",
+		"name": "Presentació del curs Coaching per a Docents, a càrrec de Francesc Sedó",
+		"description": "Dins del món educatiu, el paper del docent és ampli i complex. Actualment, un docent no es limita només a la transmissió de coneixements; també esdevé una peça important en el creixement del seu alumnat. Per dur a terme aquesta
+			tasca, el coaching pot ser una bona eina. Aquest curs en línia es basa en aquesta metodologia que es fonamenta en el diàleg, un diàleg transformador encaminat al canvi positiu, amb el qual s'arriba a acords i a compromisos individuals, amb el qual
+			cadascú es compromet a allò que realment pot i vol fer i passa a l'acció.",
+		"thumbnailUrl": "https://www.prisma.cat/img/covers/coaching-docents.jpg",
+		"embedUrl": "https://www.youtube.com/embed/KIocJ1r72aU",
+		"uploadDate": "2019-09-13T08:00:00+08:00"
+	},
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	}
+}

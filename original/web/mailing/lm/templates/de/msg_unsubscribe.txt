@@ -1,0 +1,10 @@
+﻿Guten Tag,
+
+Ihrer Anfrage entsprechend wurde die E-Mail-Adresse [EMAIL] erfolgreich aus unserer Datenbank [LIST] gelöscht.
+
+Sollten Sie unseren Newsletter erneut beziehen wollen, so klicken Sie bitte auf folgenden Link, um die Deaktivierung rückgängig zu machen:
+
+[SUBSCRIBE_URL]
+
+-- 
+[SIGNATURE]

@@ -1,11 +1,24 @@
 <?php
 declare(strict_types=1);
 
-require dirname(__DIR__) . '/inc/WebDatabaseConfig.php';
-require dirname(__DIR__) . '/ConnexioBBDD.php';
-require dirname(__DIR__) . '/ConnexioBBDD_PreparedStatment.php';
-require dirname(__DIR__) . '/PHPMailerAutoload.php';
-require dirname(__DIR__) . '/regal/dompdf/autoload.inc.php';
+// Default: canonical WEB checkout. --runtime also verifies a generated WEB
+// htdocs or PAY's private flat checkout without executing application endpoints.
+if (count($argv) > 2 || (isset($argv[1]) && !str_starts_with($argv[1], '--runtime='))) {
+    throw new InvalidArgumentException('Usage: php release_dependency_runtime_test.php [--runtime=<root>]');
+}
+$runtimeRoot = realpath(isset($argv[1]) ? substr($argv[1], strlen('--runtime=')) : dirname(__DIR__));
+if ($runtimeRoot === false || !is_dir($runtimeRoot)) {
+    throw new InvalidArgumentException('Runtime directory not found');
+}
+$runtimeApp = is_file($runtimeRoot . '/app/PrismaWebLayout.php') ? $runtimeRoot . '/app' : $runtimeRoot;
+// Path resolution must survive invocation from outside the web checkout.
+chdir(sys_get_temp_dir());
+require_once $runtimeApp . '/PrismaWebLayout.php';
+require PrismaWebLayout::path('inc/WebDatabaseConfig.php');
+require PrismaWebLayout::path('ConnexioBBDD.php');
+require PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
+require PrismaWebLayout::path('PHPMailerAutoload.php');
+require PrismaWebLayout::path('regal/dompdf/autoload.inc.php');
 
 function check(bool $value, string $message): void { if (!$value) throw new RuntimeException($message); }
 function rejects(callable $fn): void {
@@ -39,8 +52,14 @@ $mail->Subject = 'DEV dependency test'; $mail->isHTML(true); $mail->Body = '<p>S
 check($mail->preSend(), 'PHPMailer MIME preparation');
 check(str_contains($mail->getSentMIMEMessage(), 'Synthetic message'), 'Actual MIME body');
 check(PHPMailer::VERSION === '7.1.1', 'Pinned PHPMailer version');
+check((new ReflectionClass(PHPMailer::class))->getFileName() ===
+    realpath(PrismaWebLayout::path('vendor/phpmailer/src/PHPMailer.php')),
+    'PHPMailer resolves exclusively from the private vendor tree');
 
 // Real, non-fiscal coupon-library render. No invoice, remote resource or persisted PDF.
+check((new ReflectionClass(\Dompdf\Dompdf::class))->getFileName() ===
+    realpath(dirname(PrismaWebLayout::path('regal/dompdf/autoload.inc.php')) . '/vendor/dompdf/dompdf/src/Dompdf.php'),
+    'Dompdf Composer loader resolves from relocated private vendor tree');
 $options = new \Dompdf\Options();
 $options->setIsRemoteEnabled(false); $options->setIsPhpEnabled(false);
 $options->setTempDir(sys_get_temp_dir()); $options->setFontCache(sys_get_temp_dir());
@@ -50,6 +69,6 @@ $pdf->render(); check(str_starts_with($pdf->output(), '%PDF-'), 'Dompdf produces
 
 // Optional external discount check never contacts its live provider in default DEV configuration.
 putenv('WEB_CARNET_JOVE_ENABLED=0'); $doc = 'SYNTHETIC';
-require dirname(__DIR__) . '/inc/buscarAlumneCarnetJove.php';
+require PrismaWebLayout::path('inc/buscarAlumneCarnetJove.php');
 check($carnetJove === false, 'External provider disabled by default');
-echo "WEB release runtime: DB configuration guards, both adapters, MIME, PDF and disabled external provider PASS\n";
+echo 'WEB release runtime (' . ($runtimeApp === $runtimeRoot ? 'flat PAY private' : 'public/app/vendor') . "): DB configuration guards, both adapters, MIME, PDF and disabled external provider PASS\n";

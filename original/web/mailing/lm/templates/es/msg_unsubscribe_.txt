@@ -1,0 +1,10 @@
+﻿Hola,
+
+En respuesta a su petición la dirección electrónica [EMAIL] ha sido dada de baja de la(s) lista(s) [LIST].
+
+Si desea volver a darse de alta en el futuro, basta con hacer click en el siguiente enlace (o copiar y pegarlo a su navegador):
+
+[SUBSCRIBE_URL]
+
+-- 
+[SIGNATURE]

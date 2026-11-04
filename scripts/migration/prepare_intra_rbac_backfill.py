@@ -74,6 +74,51 @@ def role_tokens(raw, where, known, allow_partial=False, review=None):
     return sorted(found)
 
 
+def actor_role_lists_are_canonical(users):
+    """Qualify the string-actor invariant before dropping blank menu tokens.
+
+    Usuari.setRols/replaceRols consume nonempty decimal-string tokens. The
+    native C39 comparison verified that '' matches none of these actors,
+    including '0'. Do not extend that proof to an empty, malformed or
+    differently typed actor list, or to a snapshot without actors.
+    """
+    has_actor = False
+    for record in users:
+        has_actor = True
+        raw = record.get("ROLS")
+        if not isinstance(raw, str) or not raw:
+            return False
+        for token in raw.split("|"):
+            if not re.fullmatch(r"0|[1-9][0-9]{0,9}", token, re.ASCII) or int(token) > MAX_ID:
+                return False
+    return has_actor
+
+
+def apartat_role_projection(raw, where, actors_verified, normalized):
+    """Remove only zero-length separators, leaving the source string intact.
+
+    This is scoped to apartats by its caller. Unknown and repeated numeric
+    roles still reach the original strict parser; whitespace and other
+    noncanonical nonempty tokens are never repaired by this projection.
+    """
+    if not actors_verified or not isinstance(raw, str) or not raw:
+        return raw
+    tokens = raw.split("|")
+    if "" not in tokens:
+        return raw
+    kept = [token for token in tokens if token != ""]
+    if not kept or any(not re.fullmatch(r"0|[1-9][0-9]{0,9}", token, re.ASCII)
+                       or int(token) > MAX_ID for token in kept):
+        return raw
+    normalized.append({
+        "resource": where, "empty_tokens_removed": len(tokens) - len(kept),
+        "state": "REPRESENTATION_EQUIVALENT_RAW_SOURCE_PRESERVED",
+        "actor_roles_verified_as_nonempty_strings": True,
+        "role_zero_preserved": True,
+    })
+    return "|".join(kept)
+
+
 def load_snapshot(filename):
     data = json.loads(private_io.outside(Path(filename)).read_text(encoding="utf-8"))
     if not isinstance(data, dict):
@@ -104,6 +149,7 @@ def load_snapshot(filename):
 
 def analyze(data, allow_partial=False):
     review = []
+    normalized = []
     roles = set()
     for row in data["rols"]:
         role_id = row_id(row.get("ID"), "rols.ID")
@@ -119,13 +165,16 @@ def analyze(data, allow_partial=False):
                 raise ReviewRequired(f"Duplicate {name}.ID")
             source_rows[name][ident] = record
 
+    actors_verified = actor_role_lists_are_canonical(source_rows["usuaris"].values())
     expected = {name: set() for name in TARGET_NAMES}
     for ident, record in source_rows["usuaris"].items():
         for role in role_tokens(record.get("ROLS"), f"usuaris.{ident}.ROLS", roles, allow_partial, review):
             expected["intra_user_role"].add((ident, role))
     for ident, record in source_rows["apartats"].items():
         for field, perm in APARTAT_FIELDS.items():
-            for role in role_tokens(record.get(field), f"apartats.{ident}.{field}", roles, allow_partial, review):
+            where = f"apartats.{ident}.{field}"
+            projected = apartat_role_projection(record.get(field), where, actors_verified, normalized)
+            for role in role_tokens(projected, where, roles, allow_partial, review):
                 expected["intra_apartat_permission"].add((role, ident, perm))
     for ident, record in source_rows["funcionalitats"].items():
         for role in role_tokens(record.get("ROLS"), f"funcionalitats.{ident}.ROLS", roles, allow_partial, review):
@@ -165,6 +214,9 @@ def analyze(data, allow_partial=False):
         "missing_rows": {name: len(missing[name]) for name in TARGET_NAMES},
         "ambiguous_field_count": len(review),
         "ambiguous_field_review": review,
+        "normalized_empty_acl_field_count": len(normalized),
+        "normalized_empty_acl_fields": normalized,
+        "nonempty_string_actor_roles_verified": actors_verified,
         "rbac_mode": "KNOWN_ROLE_SUBSET_REVIEW_ONLY" if allow_partial else "STRICT",
         "pending_meaning_review": {"intra_role_permission": "READ candidate, no WRITE/APPROVE/ADMIN inferred"},
     }
@@ -252,8 +304,9 @@ def main(argv=None):
         if a.report:
             private_io.write(Path(a.report),report)
         else:
-            # Per-person review resources stay in an explicitly private report.
-            public={key:value for key,value in summary.items() if key!='ambiguous_field_review'}
+            # Resource-level review and normalization stay in a private report.
+            private_fields = {"ambiguous_field_review", "normalized_empty_acl_fields"}
+            public={key:value for key,value in summary.items() if key not in private_fields}
             print(json.dumps(public,ensure_ascii=False,indent=2))
         return 0
     except (ReviewRequired, ValueError, OSError, json.JSONDecodeError) as exc:

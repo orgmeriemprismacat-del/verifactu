@@ -1,0 +1,150 @@
+body 
+{
+	margin:0;
+	background-color: rgb(246, 246, 246);
+	font-family: Myriad Pro, Arial, Verdana;
+	font-size: 15px;
+	line-height: 200%;
+}
+
+#contingut
+{
+	width:900x;
+	margin:0 50px;
+	background-color:#FFFFFF;
+	font-family: Myriad Pro, Arial, Verdana;
+    font-size: 15px;
+	color: #343846;
+	padding-bottom: 20px;
+}
+
+#tot
+{
+	box-shadow: 0px 0px 30px -10px #565454;
+	margin:20px auto;
+	width:1000px;
+	background-color:#FFFFFF;
+}
+
+#cap
+{
+	background-image: url(https://www.prisma.cat/documents/imatges/capcaleres/banner_preguntes_frequents.png);
+	background-repeat:no-repeat;
+	margin:0 auto;
+	height:186px;
+	width:1000px;
+}
+
+font.actualitzacio {
+	font-size: 9px; 
+	font-weight: normal;
+	color: #999999;
+	margin-left:100px;
+	}
+	
+span.organitza {
+	font-size: 11px; 
+	font-weight: normal;
+	color: #505050;
+	margin-left:100px;		
+	vertical-align:top;
+	}
+	
+font.titol {
+	font-size: 18px; 
+	font-weight: bold;
+	color: #5A7CB8;
+}
+
+font.subtitol {
+	font-size: 18px; 
+	font-weight: normal;
+	color: #5A7CB8;
+	margin-left:100px;
+	}
+	
+span.textnblau {
+	font-size: 11px; 
+	font-weight: bold;
+	color: #5A7CB8;	
+	}
+
+.peu {
+	font-size: 13px; 
+	font-weight: normal;
+	color: #999999;		
+}
+
+p.text {
+	color: #505050;
+	font-weight: normal;
+	text-align: justify;
+}
+	
+p.preg {
+	color: #5A7CB8;
+	font-weight: bold;
+	text-align: justify;
+	margin-top:20px;
+}
+	
+p.resposta {
+	color: #505050;
+	font-weight: normal;
+	text-align: justify;
+	margin-top:15px;
+}
+
+li {
+	color: #505050;
+	font-weight: normal;
+	text-align: justify;
+}
+	
+span.hora {
+	font-size: 11px; 
+	color: #505050;
+	font-weight: normal;	
+	margin-left:100px;	
+	}
+
+span.acte {
+	font-size: 11px; 
+	color: #505050;
+	font-weight: normal;	
+	margin-left:25px;	
+	}
+	
+span.acte2 {
+	font-size: 11px; 
+	color: #505050;
+	font-weight: normal;	
+	margin-left:217px;	
+	}
+		
+font.text {
+	font-size: 11px; 
+	color: #505050;
+	font-weight: normal;	
+	}
+
+a.link {
+	font-weight: normal;
+	color: #5A7CB8;	
+	text-decoration:none;
+}
+	
+.text { 
+	color: #505050;
+	font-weight: normal;
+	text-align: justify;
+}
+	
+a.linktitol {
+	color: #505050;
+	font-weight: bold;
+	text-align: justify;
+	text-decoration:none;
+}
+	
+	

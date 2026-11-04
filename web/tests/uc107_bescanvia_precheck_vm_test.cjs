@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 
 // UC-107: execute the actual WEB "enviarInscripcio" function with synthetic
 // jQuery/DOM callbacks. No browser, database, SMTP or payment gateway.
@@ -7,7 +8,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const source = fs.readFileSync(path.resolve(__dirname, '../js1619773569/mostrarBescanvia.min.js'), 'utf8');
+const source = fs.readFileSync(sourcePath(path.resolve(__dirname, '../js1619773569/mostrarBescanvia.min.js')), 'utf8');
 const start = source.indexOf('function enviarInscripcio()');
 const end = source.indexOf('\nfunction removeEvents()', start);
 assert.ok(start >= 0 && end > start, 'actual registration function exists');

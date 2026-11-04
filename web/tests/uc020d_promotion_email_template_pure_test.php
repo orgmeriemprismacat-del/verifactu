@@ -25,7 +25,7 @@ $render = static function (
         throw new ErrorException($text, 0, $level);
     });
     try {
-        include dirname(__DIR__) . '/templates/inscripcions/enviamentInscripcioCurt.php';
+        include dirname(__DIR__) . '/app/templates/inscripcions/enviamentInscripcioCurt.php';
         return $missatge;
     } finally {
         restore_error_handler();

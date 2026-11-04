@@ -1,4 +1,5 @@
 import json
+import hashlib
 from pathlib import Path
 import tempfile
 import unittest
@@ -140,5 +141,79 @@ class Bridges(unittest.TestCase):
             self.assertEqual(counts['factura_linia_invoice_orphans'],1)
             self.assertNotIn('uuid-existing',json.dumps(result))
             self.assertTrue(result['no_projection_rows_written'])
+
+class ExistingWebPreservation(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+
+    def snapshot(self, name, rows=(), *, state_rows=(), extra=False, resource_type='varchar(36)'):
+        columns = ['`ID` bigint NOT NULL', '`SIF_RESOURCE_UUID` ' + resource_type + ' NOT NULL']
+        if extra:
+            columns.append('`NEW_RUNTIME` int NOT NULL DEFAULT 0')
+        lines = ['SET SQL_MODE="NO_AUTO_VALUE_ON_ZERO";', "SET time_zone = '+00:00';",
+                 'CREATE TABLE `web_sif_resource_link` (\n  ' + ',\n  '.join(columns) + '\n);',
+                 'ALTER TABLE `web_sif_resource_link` ADD PRIMARY KEY (`ID`);',
+                 'CREATE TABLE `estat` (\n  `ID` int NOT NULL,\n  `NOM` varchar(50) NOT NULL\n);',
+                 'ALTER TABLE `estat` ADD PRIMARY KEY (`ID`);']
+        if rows:
+            header = '`ID`, `SIF_RESOURCE_UUID`' + (', `NEW_RUNTIME`' if extra else '')
+            lines.append('INSERT INTO `web_sif_resource_link` (' + header + ') VALUES\n' +
+                         ',\n'.join('(' + ','.join(row) + ')' for row in rows) + ';')
+        if state_rows:
+            lines.append('INSERT INTO `estat` (`ID`, `NOM`) VALUES\n' +
+                         ',\n'.join('(' + ','.join(row) + ')' for row in state_rows) + ';')
+        path = self.root / name
+        path.write_text('\n'.join(lines) + '\n')
+        return path
+
+    def compare(self, original, current):
+        return bridges.audit_preservation(original, hashlib.sha256(original.read_bytes()).hexdigest(),
+            current, hashlib.sha256(current.read_bytes()).hexdigest())
+
+    def test_existing_resource_link_and_empty_state_are_preserved(self):
+        original = self.snapshot('original.sql', [('1', "'synthetic-resource-uuid'")])
+        current = self.snapshot('current.sql', [('1', "'synthetic-resource-uuid'", '7')], extra=True)
+        result = self.compare(original, current)
+        self.assertEqual((result['logical_schema'], result['table_count'], result['matching_rows']), ('web_dev', 2, 1))
+        self.assertEqual(result['status'], 'PASS')
+        self.assertTrue(result['existing_reference_audit_required_separately'])
+        self.assertFalse(result['web_estat_master_authority_inferred'])
+        self.assertFalse(result['resource_link_entitlement_or_fiscal_truth_inferred'])
+        self.assertNotIn('synthetic-resource-uuid', json.dumps(result))
+
+    def test_existing_resource_value_mutation_is_not_a_valid_preservation(self):
+        original = self.snapshot('original.sql', [('1', "'synthetic-resource-uuid'")])
+        current = self.snapshot('current.sql', [('1', "'different-resource-uuid'")])
+        result = self.compare(original, current)
+        self.assertEqual((result['status'], result['divergent_rows_with_declared_pk']), ('REVIEW', 1))
+        self.assertFalse(result['source_or_target_rows_modified'])
+
+    def test_missing_and_extra_links_are_reviewed_separately(self):
+        original = self.snapshot('original.sql', [('1', "'synthetic-resource-uuid'")])
+        current = self.snapshot('current.sql', [('2', "'synthetic-resource-uuid'")])
+        result = self.compare(original, current)
+        self.assertEqual((result['missing_rows'], result['target_only_rows']), (1, 1))
+        self.assertEqual(result['status'], 'REVIEW')
+
+    def test_state_shadow_added_rows_are_not_approved_as_new_master_data(self):
+        original = self.snapshot('original.sql')
+        current = self.snapshot('current.sql', state_rows=[('1', "'synthetic-state'")])
+        result = self.compare(original, current)
+        self.assertEqual((result['status'], result['target_only_rows']), ('REVIEW', 1))
+        self.assertFalse(result['web_estat_master_authority_inferred'])
+
+    def test_resource_schema_type_change_blocks_comparison(self):
+        original = self.snapshot('original.sql', [('1', "'synthetic-resource-uuid'")])
+        current = self.snapshot('current.sql', [('1', "'synthetic-resource-uuid'")], resource_type='varchar(37)')
+        resource = next(row for row in self.compare(original, current)['tables'] if row['table'] == 'web_sif_resource_link')
+        self.assertIn('ORIGINAL_COLUMN_TYPE_CHANGED:SIF_RESOURCE_UUID', resource['schema_review'])
+        self.assertFalse(resource['comparison_performed'])
+
+    def test_external_web_sha_required_even_for_same_snapshot(self):
+        original = self.snapshot('original.sql')
+        with self.assertRaisesRegex(ValueError, 'PRESERVATION_SNAPSHOT_SHA_MISMATCH'):
+            bridges.audit_preservation(original, '0' * 64, original, hashlib.sha256(original.read_bytes()).hexdigest())
 
 if __name__=='__main__':unittest.main()

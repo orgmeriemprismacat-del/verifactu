@@ -33,8 +33,8 @@ class mysqli {
     }
 }
 }
-require dirname(__DIR__).'/inc/Uc111JasomEnrollmentPersonSource.php';
-require dirname(__DIR__).'/inc/Uc111JasomStageTrustedContext.php';
+require dirname(__DIR__).'/app/inc/Uc111JasomEnrollmentPersonSource.php';
+require dirname(__DIR__).'/app/inc/Uc111JasomStageTrustedContext.php';
 require dirname(__DIR__,2).'/sif/src/autoload.php';
 $pass=0;
 function personCheck(bool $ok,string $case):void {global $pass;if(!$ok)throw new RuntimeException('FAIL '.$case);++$pass;}

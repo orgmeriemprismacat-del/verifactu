@@ -1,14 +1,15 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
-const journal = fs.readFileSync(path.join(root, 'web/inc/Uc091GroupTierQuoteJournal.php'), 'utf8');
-const negative = fs.readFileSync(path.join(root, 'web/tests/uc091_group_journal_strict_fetch_fake_mysqli_no_db.php'), 'utf8');
-const priceReader = fs.readFileSync(path.join(root, 'web/inc/Uc091GroupTierQuoteReader.php'), 'utf8');
-const priceGuard = fs.readFileSync(path.join(root, 'web/inc/Uc118GroupCurrentPriceGuard.php'), 'utf8');
-const fakeReader = fs.readFileSync(path.join(root, 'web/tests/uc091_group_tier_reader_fake_mysqli_no_db.php'), 'utf8');
-const fakePrice = fs.readFileSync(path.join(root, 'web/tests/uc118_group_current_price_reader_fake_db.php'), 'utf8');
+const journal = fs.readFileSync(sourcePath(path.join(root, 'web/inc/Uc091GroupTierQuoteJournal.php')), 'utf8');
+const negative = fs.readFileSync(sourcePath(path.join(root, 'web/tests/uc091_group_journal_strict_fetch_fake_mysqli_no_db.php')), 'utf8');
+const priceReader = fs.readFileSync(sourcePath(path.join(root, 'web/inc/Uc091GroupTierQuoteReader.php')), 'utf8');
+const priceGuard = fs.readFileSync(sourcePath(path.join(root, 'web/inc/Uc118GroupCurrentPriceGuard.php')), 'utf8');
+const fakeReader = fs.readFileSync(sourcePath(path.join(root, 'web/tests/uc091_group_tier_reader_fake_mysqli_no_db.php')), 'utf8');
+const fakePrice = fs.readFileSync(sourcePath(path.join(root, 'web/tests/uc118_group_current_price_reader_fake_db.php')), 'utf8');
 let pass = 0;
 const ok = (v, label) => { assert.ok(v,label); ++pass; };
 const section = (start, next) => {

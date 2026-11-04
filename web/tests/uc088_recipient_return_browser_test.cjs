@@ -1,9 +1,10 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
-const source = fs.readFileSync(path.join(__dirname, '../js1619773569/pay-recipient-return.js'), 'utf8');
+const source = fs.readFileSync(sourcePath(path.join(__dirname, '../js1619773569/pay-recipient-return.js')), 'utf8');
 let passed = 0;
 function check(value, label) { assert.ok(value, label); ++passed; }
 function fixture(search, response, reject = false) {

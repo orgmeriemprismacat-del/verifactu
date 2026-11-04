@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') {http_response_code(404);exit;}
-require_once dirname(__DIR__).'/inc/Uc091GroupQuotePresentationGate.php';
+require_once dirname(__DIR__).'/app/inc/Uc091GroupQuotePresentationGate.php';
 $quote = [
  'edition'=>['course_code'=>'G01','year'=>2026,'month'=>'10','id_preu'=>33],
  'pricing'=>['source'=>'descomptes_grup','id_preu'=>33,'participant_count'=>3,'rule_hash'=>str_repeat('a',64)],

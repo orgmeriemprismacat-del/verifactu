@@ -20,8 +20,8 @@ class mysqli
     }
 }
 
-require dirname(__DIR__) . '/inc/PayPackReturnContext.php';
-require dirname(__DIR__) . '/inc/PackPaymentGate.php';
+require dirname(__DIR__) . '/app/inc/PayPackReturnContext.php';
+require dirname(__DIR__) . '/app/inc/PackPaymentGate.php';
 
 putenv('SIF_ENV=development');
 putenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED=0');

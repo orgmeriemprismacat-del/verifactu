@@ -77,7 +77,7 @@ class mysqli
 }
 }
 
-require dirname(__DIR__) . '/inc/Uc111JasomStageOutbox.php';
+require dirname(__DIR__) . '/app/inc/Uc111JasomStageOutbox.php';
 $passed = 0;
 function uc111Check(bool $condition, string $label): void
 {

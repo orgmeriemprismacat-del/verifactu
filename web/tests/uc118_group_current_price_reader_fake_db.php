@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../inc/Uc118GroupCurrentPriceGuard.php';
+require_once __DIR__ . '/../app/inc/Uc118GroupCurrentPriceGuard.php';
 
 final class Uc118FakePriceDb
 {

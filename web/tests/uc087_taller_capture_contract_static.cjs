@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // Source wiring and isolated real browser functions only. Native PHP, MySQL,
 // HTTP, SMTP and TALLER pricing/payment execution remain expressly deferred.
 module.exports = function runTallerDocumentChecks(read, evaluate) {
@@ -88,7 +89,7 @@ if (typeof require !== 'undefined' && require.main === module) {
   const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
   const root = path.resolve(__dirname, '..', '..');
   const result = module.exports(
-    file => fs.readFileSync(path.join(root,file),'utf8'),
+    file => fs.readFileSync(sourcePath(path.join(root,file)),'utf8'),
     (code,context,parseOnly) => parseOnly ? new vm.Script(code) : vm.runInNewContext(code,context)
   );
   console.log(JSON.stringify(result));

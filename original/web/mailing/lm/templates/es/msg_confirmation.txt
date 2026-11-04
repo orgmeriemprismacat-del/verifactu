@@ -1,0 +1,12 @@
+﻿Hola,
+
+Gracias por suscribirse a nuestra lista.
+
+Ha sido suscrito a la(s) lista(s) [LIST] con la dirección de correo electrónico: [EMAIL]
+
+Si desea darse de baja en el futuro, basta con hacer click en el siguiente enlace (o copiar y pegarlo a su navegador):
+
+[UNSUBSCRIBE_URL]
+
+-- 
+[SIGNATURE]

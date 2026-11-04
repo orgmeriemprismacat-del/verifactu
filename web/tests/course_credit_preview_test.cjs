@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 
 // Native Node, DOM-free test for the customer-facing DEV credit preview.
 // Actual balance lookup and charging are intentionally NOT implemented.
@@ -6,9 +7,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const root = path.join(__dirname, '..');
-const js = fs.readFileSync(path.join(root, 'js1619773569/mostrarInscripcions.min.js'), 'utf8');
-const php = fs.readFileSync(path.join(root, 'InscripcioCurs.php'), 'utf8');
-const guard = fs.readFileSync(path.join(root, 'inc/CourseRegistrationPriceGuard.php'), 'utf8');
+const js = fs.readFileSync(sourcePath(path.join(root, 'js1619773569/mostrarInscripcions.min.js')), 'utf8');
+const php = fs.readFileSync(sourcePath(path.join(root, 'InscripcioCurs.php')), 'utf8');
+const guard = fs.readFileSync(sourcePath(path.join(root, 'inc/CourseRegistrationPriceGuard.php')), 'utf8');
 const begin = js.indexOf('function creditPreviewCents(');
 const end = js.indexOf('function actualitzarResumSaldoInscripcio()', begin);
 assert.ok(begin > 0 && end > begin, 'pure preview calculation must be present');

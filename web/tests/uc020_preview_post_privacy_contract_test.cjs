@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // UC-020/020a POST preview propagation. Source contract, no HTTP or PII access.
 // In this staged rollout the server retains legacy GET support until all
 // consumers have been inventoried. This test MUST NOT claim full GET closure.
@@ -6,9 +7,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
-const php = fs.readFileSync(path.join(root, 'ajax/calcularPreu.php'), 'utf8');
-const js = fs.readFileSync(path.join(root, 'js1619773569/mostrarInscripcions.min.js'), 'utf8');
-const test = fs.readFileSync(path.join(root, 'tests/uc020_preview_error_http_503_offline.php'), 'utf8');
+const php = fs.readFileSync(sourcePath(path.join(root, 'ajax/calcularPreu.php')), 'utf8');
+const js = fs.readFileSync(sourcePath(path.join(root, 'js1619773569/mostrarInscripcions.min.js')), 'utf8');
+const test = fs.readFileSync(sourcePath(path.join(root, 'tests/uc020_preview_error_http_503_offline.php')), 'utf8');
 const begin = js.indexOf('url: path + "ajax/calcularPreu.php"');
 assert.ok(begin > -1, 'pricing endpoint is wired');
 const end = js.indexOf('dataType: "html"', begin);

@@ -1,11 +1,12 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 
 // Source-level safety net for the real procedural writer. No DB/HTTP/SMTP.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const source = fs.readFileSync(path.join(__dirname, '..', 'ajax', 'enviarInscripcioPack.php'), 'utf8');
+const source = fs.readFileSync(sourcePath(path.join(__dirname, '..', 'ajax', 'enviarInscripcioPack.php')), 'utf8');
 let passed = 0;
 function check(truthy, reason) {
   assert.ok(truthy, reason);

@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 
 // UC-016 canonical PAY GROUP startup must fail before any SIF intent on an
 // unavailable WEB origin or mismatched Redsys configuration. Static only.
@@ -6,16 +7,16 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const source = fs.readFileSync(
-  path.join(__dirname, '..', 'pagina_efectuar_pagament_grup_automatic.php'), 'utf8'
+  sourcePath(path.join(__dirname, '..', 'pagina_efectuar_pagament_grup_automatic.php')), 'utf8'
 );
 const returnContext = fs.readFileSync(
-  path.join(__dirname, '..', 'inc', 'PayGroupReturnContext.php'), 'utf8'
+  sourcePath(path.join(__dirname, '..', 'inc', 'PayGroupReturnContext.php')), 'utf8'
 );
 const releaseBuilder = fs.readFileSync(
-  path.join(__dirname, '..', '..', 'sif', 'scripts', 'build-pay-dev-overlay.cjs'), 'utf8'
+  sourcePath(path.join(__dirname, '..', '..', 'sif', 'scripts', 'build-pay-dev-overlay.cjs')), 'utf8'
 );
 const webDependencies = require('../../sif/config/pay-web-dependencies.json');
-const payUrls = fs.readFileSync(path.join(__dirname, '..', 'inc', 'PrismaPayUrls.php'), 'utf8');
+const payUrls = fs.readFileSync(sourcePath(path.join(__dirname, '..', 'inc', 'PrismaPayUrls.php')), 'utf8');
 const pos = (text) => source.indexOf(text);
 const origin = pos('$webAssetBase = PrismaPayUrls::webBase();');
 const gateway = pos('$packPaymentUrl = CourseRedsysGatewayGuard::fromEnvironment();');

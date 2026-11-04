@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require dirname(__DIR__) . '/inc/PackPaymentGate.php';
+require dirname(__DIR__) . '/app/inc/PackPaymentGate.php';
 
 $flags = ['SIF_REDSYS_PACK_FRACTION_CHECKOUT_ENABLED', 'SIF_SHARED_RECEIPT_ATOMIC_ENABLED',
     'SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED'];

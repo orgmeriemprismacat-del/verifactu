@@ -8,14 +8,14 @@ declare(strict_types=1);
  * Source and signed client are integrated. Without the mysqli extension the
  * explicit DEV/TEST path must still fail before opening WEB.
  */
-$script = dirname(__DIR__) . '/scripts/process-uc111-jasom-stage.php';
+$script = dirname(__DIR__) . '/app/scripts/process-uc111-jasom-stage.php';
 if (!is_file($script) || !function_exists('proc_open')) {
     fwrite(STDERR, "UC111_CLI_TEST_PREREQUISITES_UNAVAILABLE\n");
     exit(2);
 }
 
 $pass = 0;
-$missingDependency=!is_file(dirname(__DIR__).'/inc/SifNoviceEnrollmentStageClient.php');
+$missingDependency=!is_file(dirname(__DIR__).'/app/inc/SifNoviceEnrollmentStageClient.php');
 $dependencyError=$missingDependency?'UC111_STAGE_CLI_DEPENDENCIES_UNAVAILABLE':'UC111_STAGE_CLI_UNAVAILABLE';
 $cases = [
     ['no arguments', [], [], 3, 'UC111_STAGE_CLI_DISABLED'],

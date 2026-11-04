@@ -7,7 +7,7 @@ declare(strict_types=1);
  *
  * Run: php -n web/tests/uc107_recovery_hmac_whitespace_no_db.php
  */
-require_once dirname(__DIR__) . '/inc/Uc107RecoverySignedProtocol.php';
+require_once dirname(__DIR__) . '/app/inc/Uc107RecoverySignedProtocol.php';
 
 $passed = 0;
 $check = static function (bool $ok, string $reason) use (&$passed): void {

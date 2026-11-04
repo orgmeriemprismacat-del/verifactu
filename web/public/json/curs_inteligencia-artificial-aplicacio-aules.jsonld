@@ -1,0 +1,40 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/cursos/PATHURL",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/PATHURL.jpg",
+	"name": "Introducció a la Intel·ligència Artificial: Com Podem Aplicar-la a l'Aula?",
+	"description": "Aquest curs ofereix coneixements, reflexions i recursos didàctics relacionats amb la IA i el seu impacte en les aules i en el sistema educatiu.",
+	"courseCode": "IA",
+	"video":  {
+		"@type": "VideoObject",
+		"name": "Presentació curs Introducció a la Intel·ligència Artificial: Com Podem Aplicar-la a l'Aula? per Pau Basart",
+		"description": "Aquest curs ofereix coneixements, reflexions i recursos didàctics relacionats amb la IA i el seu impacte en les aules i en el sistema educatiu.",
+		"thumbnailUrl": "https://www.prisma.cat/img/covers/PATHURL.jpg",
+		"embedUrl": "https://www.youtube.com/embed/IOQ28nX9b6Y",
+		"uploadDate": "2019-09-16T08:00:00+08:00"
+	},
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	},
+	"hasCourseInstance": [{
+	   "@type": "CourseInstance",
+	   "courseMode": "Online",
+	   "courseWorkload": "PT40H",
+	   "instructor": [{
+		    "@type" "Person",
+		    "name": "Pau Basart de Diego",
+		    "description": "Pedagog i professor tutor de la UNED",
+		    "image": "https://www.prisma.cat/img/docents/pau-basart-diego-large.png"
+		 }]
+	}],
+	"offers": [{
+	   "@type": "Offer",
+	   "category": "Paid",
+	   "priceCurrency": "EUR",
+	   "price": 90
+	}]
+}

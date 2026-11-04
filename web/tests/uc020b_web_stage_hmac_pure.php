@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 if(PHP_SAPI!=='cli'){http_response_code(404);exit(1);}
-require __DIR__.'/../inc/UC020bWebStageClient.php';
+require __DIR__.'/../app/inc/UC020bWebStageClient.php';
 $env=['SIF_ENV'=>getenv('SIF_ENV'),'WEB_DB_NAME'=>getenv('WEB_DB_NAME'),
     'WEB_UC020B_SIF_STAGE_DEV_ENABLED'=>getenv('WEB_UC020B_SIF_STAGE_DEV_ENABLED')];
 putenv('SIF_ENV=development');putenv('WEB_DB_NAME=web_dev');putenv('WEB_UC020B_SIF_STAGE_DEV_ENABLED=1');

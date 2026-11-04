@@ -1,0 +1,228 @@
+{
+  "scope": "CHECKED_IN_SCHEMA_AND_WEB_CONNECTION_ABSTRACTIONS_ONLY",
+  "created_utc": "2026-10-30T11:37:52.241636+00:00",
+  "base_head": "f5c0eced29c7a62ac6ade81bcad2afa039e2fc2b",
+  "findings": {
+    "subscriptors": {
+      "checked_in_ddl_found": false,
+      "schema_found_in_six_web_baselines": false,
+      "migration_or_manifest_declaring_original_types_found": false,
+      "original_types_defaults_indexes_known": false,
+      "actual_hosting_table_existence_verified": false,
+      "source_backed_contract_only": [
+        "CORREU",
+        "DATA"
+      ],
+      "writer_contract_reported_by_newsletter_owner": "INSERT INTO subscriptors (CORREU, DATA) VALUES (?, CURRENT_DATE); binds string email",
+      "do_not_claim": [
+        "original CORREU capacity or nullability",
+        "original DATA storage type/default",
+        "original indexes or uniqueness",
+        "actual installed ledger absent"
+      ]
+    },
+    "mailing": {
+      "present_in_all_six_web_baselines": true,
+      "email_capacity_characters": 100,
+      "mailing_master_remains_same": true,
+      "email_uniqueness_or_index_in_baseline": false,
+      "id_primary_auto_increment": true,
+      "nom_and_usuari_nullable": true,
+      "actual_hosting_metadata_verified": false,
+      "enforce_input_capacity_before_insert": true,
+      "utf8mb4_connection_does_not_widen_latin1_or_varchar100_storage": true
+    },
+    "manifests": {
+      "bootstrap_status": "PREPARED_NOT_DEPLOYED",
+      "bootstrap_table_counts_dev_pre": [
+        80,
+        80
+      ],
+      "greenfield_status": "STATIC_GREENFIELD_VALIDATED_DEPLOYMENT_PENDING",
+      "greenfield_table_counts_dev_pre": [
+        81,
+        81
+      ],
+      "separated_candidate_counts_dev_pre": [
+        66,
+        66
+      ],
+      "fixed_baseline_sets_changed": false,
+      "dated_manifest_is_not_actual_hosting_evidence": true,
+      "new_ledger_not_in_existing_baseline_sets": true
+    },
+    "connections": {
+      "WebDatabaseConfig": "Only environment-supplied settings; whitelist development/web_dev, preproduction/web_pre, production/gestio or web; loopback isolated test names; returns utf8mb4 and configured port. No credentials inspected or values read.",
+      "ConnexioBBDD": "Constructor reads shared config; DB connection is explicit; utf8mb4 client charset; raw query abstraction.",
+      "ConnexioBBDDSTMT": "Same shared config and explicit connect; prepared statement, transaction and named-lock helpers exist.",
+      "transaction_caveat": "MyISAM baseline is not made transactional by beginTransaction; no UNIQUE(mail) atomic idempotence may be assumed.",
+      "master_cutover": "Existing schema docs keep mailing and subscription withdrawals at WEB; a single writer master must be preserved during cutover."
+    }
+  },
+  "baselines": [
+    {
+      "path": "web/database/bootstrap/web_dev_2026-10-10.sql",
+      "sha256": "6f61c547e91c636825bf34b8332dbbc4172e3cf49861c4d4f65e259b3465e516",
+      "create_table_count": 80,
+      "documented_count": 80,
+      "contains_mailing": true,
+      "contains_subscriptors": false,
+      "mailing_create_line": 910,
+      "mailing_columns": {
+        "id": "int NOT NULL; PRIMARY KEY; AUTO_INCREMENT",
+        "nom": "varchar(25) nullable default NULL",
+        "mail": "varchar(100) NOT NULL",
+        "usuari": "int nullable default NULL"
+      },
+      "mailing_engine_and_encoding": "MyISAM DEFAULT CHARSET=latin1 COLLATE=latin1_spanish_ci",
+      "mail_email_unique_key": false,
+      "mail_email_secondary_index": false
+    },
+    {
+      "path": "web/database/bootstrap/web_pre_2026-10-10.sql",
+      "sha256": "332facc16833933cb5c617b8b11cdce4420a66b22748537f9fca8528b58c08b8",
+      "create_table_count": 80,
+      "documented_count": 80,
+      "contains_mailing": true,
+      "contains_subscriptors": false,
+      "mailing_create_line": 910,
+      "mailing_columns": {
+        "id": "int NOT NULL; PRIMARY KEY; AUTO_INCREMENT",
+        "nom": "varchar(25) nullable default NULL",
+        "mail": "varchar(100) NOT NULL",
+        "usuari": "int nullable default NULL"
+      },
+      "mailing_engine_and_encoding": "MyISAM DEFAULT CHARSET=latin1 COLLATE=latin1_spanish_ci",
+      "mail_email_unique_key": false,
+      "mail_email_secondary_index": false
+    },
+    {
+      "path": "web/database/schema-next/web_dev_greenfield_2026-10-10.sql",
+      "sha256": "efe29b2db99ab0066c0004bfc22d0cbdd001fcefc37a00891b587d2f06728e37",
+      "create_table_count": 81,
+      "documented_count": 81,
+      "contains_mailing": true,
+      "contains_subscriptors": false,
+      "mailing_create_line": 905,
+      "mailing_columns": {
+        "id": "int NOT NULL; PRIMARY KEY; AUTO_INCREMENT",
+        "nom": "varchar(25) nullable default NULL",
+        "mail": "varchar(100) NOT NULL",
+        "usuari": "int nullable default NULL"
+      },
+      "mailing_engine_and_encoding": "InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+      "mail_email_unique_key": false,
+      "mail_email_secondary_index": false
+    },
+    {
+      "path": "web/database/schema-next/web_pre_greenfield_2026-10-10.sql",
+      "sha256": "16eee9786096753d64d8d782b5abbdac86dbba93c0bb746b24b59e1d046b7f88",
+      "create_table_count": 81,
+      "documented_count": 81,
+      "contains_mailing": true,
+      "contains_subscriptors": false,
+      "mailing_create_line": 905,
+      "mailing_columns": {
+        "id": "int NOT NULL; PRIMARY KEY; AUTO_INCREMENT",
+        "nom": "varchar(25) nullable default NULL",
+        "mail": "varchar(100) NOT NULL",
+        "usuari": "int nullable default NULL"
+      },
+      "mailing_engine_and_encoding": "InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+      "mail_email_unique_key": false,
+      "mail_email_secondary_index": false
+    },
+    {
+      "path": "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
+      "sha256": "12bd6fc1eff93da576502cf399ad9893853f7625e177b0de9fb659a5a7c44461",
+      "create_table_count": 66,
+      "documented_count": 66,
+      "contains_mailing": true,
+      "contains_subscriptors": false,
+      "mailing_create_line": 813,
+      "mailing_columns": {
+        "id": "int NOT NULL; PRIMARY KEY; AUTO_INCREMENT",
+        "nom": "varchar(25) nullable default NULL",
+        "mail": "varchar(100) NOT NULL",
+        "usuari": "int nullable default NULL"
+      },
+      "mailing_engine_and_encoding": "InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+      "mail_email_unique_key": false,
+      "mail_email_secondary_index": false
+    },
+    {
+      "path": "web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql",
+      "sha256": "3e21f17960ab5e7a2fa05183f3027a3fab42ae6d10e67f7b1b17299ddf0b770c",
+      "create_table_count": 66,
+      "documented_count": 66,
+      "contains_mailing": true,
+      "contains_subscriptors": false,
+      "mailing_create_line": 813,
+      "mailing_columns": {
+        "id": "int NOT NULL; PRIMARY KEY; AUTO_INCREMENT",
+        "nom": "varchar(25) nullable default NULL",
+        "mail": "varchar(100) NOT NULL",
+        "usuari": "int nullable default NULL"
+      },
+      "mailing_engine_and_encoding": "InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+      "mail_email_unique_key": false,
+      "mail_email_secondary_index": false
+    }
+  ],
+  "prepared_assets": {
+    "status": "PROPOSED_NOT_EXECUTED_NOT_IN_RUNTIME_RELEASE",
+    "preflight": "web/database/diagnostics/UC125_NEWSLETTER_SCHEMA_PREFLIGHT_READ_ONLY.sql",
+    "candidate": "web/database/schema-candidates/uc125_subscription_request_ledger_mysql8_candidate.sql",
+    "static_test": "web/tests/uc125_newsletter_schema_assets_static.cjs",
+    "candidate_grounding": {
+      "column_names": "existing writer contract",
+      "CORREU_VARCHAR100_NOT_NULL": "PROPOSED capacity aligned with checked-in mailing100 and normalized bounded input; not original DDL evidence",
+      "DATA_DATE_NOT_NULL": "PROPOSED storage aligned with CURRENT_DATE; not original DDL evidence",
+      "InnoDB_utf8mb4": "PROPOSED storage follows newer WEB schema candidates; not original DDL evidence"
+    },
+    "candidate_bounds": [
+      "selected web_dev or web_pre only; excludes production",
+      "requires compatible existing mailing base table",
+      "only when no subscriptors object exists",
+      "exactly CORREU and DATA; no ID/key/UNIQUE/token/new subscriber master",
+      "no ALTER of existing objects or mailing; no data copy/backfill",
+      "existing ledger or unsupported metadata aborts before CREATE",
+      "no baseline counts or dated bootstrap modification"
+    ],
+    "preflight_bounds": [
+      "only DATABASE/VERSION/sql_mode and information_schema metadata",
+      "full table/column/default/generated/index/constraint/trigger-name metadata",
+      "no subscriber rows, email values, trigger bodies, credentials or mail transport"
+    ]
+  },
+  "proof": {
+    "command": "node web/tests/uc125_newsletter_schema_assets_static.cjs",
+    "checks": 31,
+    "passed": true,
+    "execution": "source parsing only",
+    "git_diff_check": "PASS"
+  },
+  "operational_state": {
+    "real_sql_or_database_connection_executed": false,
+    "ddl_executed": false,
+    "subscriber_data_or_logs_or_uploads_read": false,
+    "credential_values_read": false,
+    "real_smtp_or_http_executed": false,
+    "deployed_or_flags_changed": false,
+    "no_original_code_read_by_schema_reviewer": true
+  },
+  "source_sha256": {
+    "documentacio/05-bases-de-dades/bootstrap-manifest-2026-10-10.json": "913be566f05a17e908de42d13496137c9fbb7383bd71a09dfbb3c90b352a27cc",
+    "documentacio/05-bases-de-dades/greenfield-manifest-2026-10-10.json": "61ca14205d10b19871299c1ceda8ac5cf4509d09cc6f72f181438c84944de74c",
+    "web/app/inc/WebDatabaseConfig.php": "591b29cf952c1c2852325859690dd8461e1743d5ad9d86c38903ff00f1c99c73",
+    "web/app/ConnexioBBDD.php": "ef60ea5497d4384ce825eab3d526795cea1c2360b9dba0059cc25911b7af5c08",
+    "web/app/ConnexioBBDD_PreparedStatment.php": "2920a16f66af9b24a2ca17d45ac95e9a35c3ecacbf8bb3840d451096064aca7c",
+    "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md": "b8063ead3d197dcd787f63d51b98050bd11124c631a986754713d670b47cb124",
+    "documentacio/05-bases-de-dades/WEB-GESTIO-SIF-PHPMYADMIN-PREFLIGHT-2026-10-12.md": "8b7bc05215f84bb81e16717aa578cba9a94404437585dfc99dacb3cad1a8a9bc",
+    "scripts/check-web-domain-separated-schema.py": "d8c1b91788103f31b162154ca8fa5014679e48f5f33db226cb9e5b80b8c95a7a",
+    "web/database/diagnostics/UC125_NEWSLETTER_SCHEMA_PREFLIGHT_READ_ONLY.sql": "685159418a124d74dd2ca081cd8521ccd4e1633993e55589394fa435a0f2fa20",
+    "web/database/schema-candidates/uc125_subscription_request_ledger_mysql8_candidate.sql": "8e9cb4b506d04cdb32d78731641cc3fbbacb706d76c5332aa5f10ffed6531a42",
+    "web/tests/uc125_newsletter_schema_assets_static.cjs": "5b10c560f514d9d04552ac3cf6a4d12a2b2d8279c82be7e472b61bb8d37058de"
+  },
+  "recommendation": "Retain the code/schema-readiness distinction. Run no SQL automatically. Operator metadata preflight determines whether existing subscriptors can be used unchanged; only a reviewed absent-ledger DEV/PRE case may consider the separately labelled candidate. Runtime must reject incompatible widths/required columns and keep mailing the existing sole subscription master."
+}

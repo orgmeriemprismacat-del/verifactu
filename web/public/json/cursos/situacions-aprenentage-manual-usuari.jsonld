@@ -1,0 +1,60 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Situacions d'Aprenentatge: Manual d'Usuari",
+  "url": "https://www.prisma.cat/cursos/situacions-aprenentage-manual-usuari",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/situacions-aprenentage-manual-usuari.jpg",
+  "description": "Curs per aprendre què són les situacions d'aprenentatge (SdA), com programar-les de manera senzilla i efectiva, i com optimitzar els processos d'ensenyament-aprenentatge amb èxit en Infantil, Primària i Secundària.",
+  "about": [
+    "Situacions d'aprenentatge i programació educativa",
+    "Arquitectura del currículum educatiu català",
+    "Cicle de l'aprenentatge i avaluació",
+    "Disseny d'activitats competencials",
+    "Adaptació a la diversitat i inclusió",
+    "Optimització del temps i recursos docents"
+  ],
+  "educationalCredentialAwarded": "Certificat de formació permanent per al professorat",
+  "educationalLevel": ["Infantil", "Primària", "Secundària"],
+  "learningResourceType": ["Curs en línia", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+"provider": {
+  "@type": "Organization",
+  "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+  "sameAs": "https://www.prisma.cat/",
+  "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+},
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": "teacher"
+  },
+  "teaches": [
+    "Conceptes fonamentals de les situacions d'aprenentatge",
+    "Arquitectura i programació d'una SdA",
+    "Redacció d'objectius d'aprenentatge i criteris d'avaluació",
+    "Cicle de l'aprenentatge i metacognició de l'alumnat",
+    "Adaptació de les SdA a la diversitat i inclusió",
+    "Estratègies pràctiques per optimitzar el temps i recursos docents"
+  ],
+  "courseWorkload": "PT15H",
+  "hasCourseInstance": {
+    "@type": "CourseInstance",
+    "courseMode": "Hybrid",
+    "timeRequired": "PT15H",
+    "instructor": [
+      {
+        "@type": "Person",
+        "name": "Jordi González Lozano",
+        "jobTitle": "Mestre i pedagog",
+        "image": "https://www.prisma.cat/img/docents/jordi-gonzalez-lozano-large.png",
+        "description": "Mestre i pedagog amb una àmplia experiència com a tutor a Primària i ESO. Especialitzat en competència lectora i didàctica de la lectoescriptura."
+      }
+    ]
+  },
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/cursos/situacions-aprenentage-manual-usuari",
+    "priceCurrency": "EUR",
+    "price": "110",
+    "availability": "https://schema.org/InStock"
+  }
+}

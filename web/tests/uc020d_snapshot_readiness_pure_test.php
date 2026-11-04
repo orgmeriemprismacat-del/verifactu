@@ -51,7 +51,7 @@ final class Uc020dSnapshotMysqli
 if (!class_alias(Uc020dSnapshotMysqli::class, 'mysqli')) {
     throw new RuntimeException('UC020D_SNAPSHOT_MOCK_ALIAS_FAILED');
 }
-require dirname(__DIR__) . '/inc/CourseRegistrationPromotionGuard.php';
+require dirname(__DIR__) . '/app/inc/CourseRegistrationPromotionGuard.php';
 
 $checks = 0;
 $assert = static function (bool $ok, string $label) use (&$checks): void {

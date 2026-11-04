@@ -7,7 +7,7 @@ declare(strict_types=1);
  * confirmation policies. No sessions, Redsys intents, HTTP, AEAT or MySQL.
  */
 require dirname(__DIR__, 2) . '/sif/src/autoload.php';
-require dirname(__DIR__) . '/inc/CourseBillingConfirmation.php';
+require dirname(__DIR__) . '/app/inc/CourseBillingConfirmation.php';
 
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\CourseBillingConfirmationPolicy;

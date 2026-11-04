@@ -82,7 +82,7 @@ final class FakeDatabase extends mysqli {
     }
 }
 
-require_once dirname(__DIR__) . '/inc/CourseRegistrationPriceGuard.php';
+require_once dirname(__DIR__) . '/app/inc/CourseRegistrationPriceGuard.php';
 putenv('WEB_CARNET_JOVE_ENABLED=1');
 putenv('WEB_CARNET_JOVE_WSDL=https://sandbox.example.test/cj.wsdl');
 putenv('WEB_CARNET_JOVE_USER=synthetic');

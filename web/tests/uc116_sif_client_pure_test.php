@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require dirname(__DIR__) . '/inc/Uc116SifDocumentClient.php';
+require dirname(__DIR__) . '/app/inc/Uc116SifDocumentClient.php';
 $count = 0;
 function prove(bool $ok, string $name): void { global $count; if (!$ok) throw new RuntimeException('FAIL '.$name); $count++; }
 $client = new Uc116SifDocumentClient('development','kid-1',str_repeat('K',32),'WEB_UC116_BRIDGE','WEB_SUBMIT');

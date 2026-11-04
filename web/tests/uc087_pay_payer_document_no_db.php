@@ -8,9 +8,9 @@ declare(strict_types=1);
  * After explicit authorization: php web/tests/uc087_pay_payer_document_no_db.php
  */
 require dirname(__DIR__, 2) . '/sif/src/autoload.php';
-require dirname(__DIR__) . '/CourseCheckoutToken.php';
-require dirname(__DIR__) . '/inc/CourseBillingConfirmation.php';
-require dirname(__DIR__) . '/inc/Uc087StudentDocument.php';
+require dirname(__DIR__) . '/app/CourseCheckoutToken.php';
+require dirname(__DIR__) . '/app/inc/CourseBillingConfirmation.php';
+require dirname(__DIR__) . '/app/inc/Uc087StudentDocument.php';
 
 use Prisma\Sif\Service\CourseBillingConfirmationPolicy;
 

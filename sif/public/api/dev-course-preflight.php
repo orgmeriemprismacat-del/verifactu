@@ -1,5 +1,7 @@
 <?php
 declare(strict_types=1);
+require_once dirname(__DIR__, 2)
+    . '/config/load-runtime-secrets.php';
 
 /**
  * Temporary DEV-only read-only dashboard; no shell, no writes.

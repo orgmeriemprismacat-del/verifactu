@@ -1,13 +1,14 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const root=path.resolve(__dirname,'../..');
-const client=fs.readFileSync(path.join(root,'web/inc/UC020bWebStageClient.php'),'utf8');
-const stager=fs.readFileSync(path.join(root,'sif/src/Service/SensitiveDiscountPendingCommercialStager.php'),'utf8');
-const webTest=fs.readFileSync(path.join(root,'web/tests/uc020b_web_stage_hmac_pure.php'),'utf8');
-const sifTest=fs.readFileSync(path.join(root,'sif/tests/run-uc020b-web-commercial-stager-fakepdo.php'),'utf8');
-const api=fs.readFileSync(path.join(root,'sif/public/api/discount-sensitive/stage-pending.php'),'utf8');
+const client=fs.readFileSync(sourcePath(path.join(root,'web/inc/UC020bWebStageClient.php')),'utf8');
+const stager=fs.readFileSync(sourcePath(path.join(root,'sif/src/Service/SensitiveDiscountPendingCommercialStager.php')),'utf8');
+const webTest=fs.readFileSync(sourcePath(path.join(root,'web/tests/uc020b_web_stage_hmac_pure.php')),'utf8');
+const sifTest=fs.readFileSync(sourcePath(path.join(root,'sif/tests/run-uc020b-web-commercial-stager-fakepdo.php')),'utf8');
+const api=fs.readFileSync(sourcePath(path.join(root,'sif/public/api/discount-sensitive/stage-pending.php')),'utf8');
 const checks=[
  ['WEB response accepts canonical status only',client.includes("($op['status']??null)!=='PENDING_VALIDATION'")],
  ['WEB rejects malformed or missing op',client.includes("!is_array($op)")],

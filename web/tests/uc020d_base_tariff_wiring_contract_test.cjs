@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // UC-020d: structural contract for rechecking the WEB base tariff under
 // the same InnoDB transaction as claim and enrollment-price snapshot.
 // This is NOT an integration test of MySQL locks.
@@ -6,7 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
-const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const read = file => fs.readFileSync(sourcePath(path.join(root, file)), 'utf8');
 const price = read('web/inc/CourseRegistrationPriceGuard.php');
 const promotion = read('web/inc/CourseRegistrationPromotionGuard.php');
 const mysql = read('web/tests/course_registration_promotion_mysql_test.php');

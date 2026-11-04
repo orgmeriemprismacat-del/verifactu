@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /** Offline source/selected schema contract, no mysqli, credentials or PAY. */
-require dirname(__DIR__) . '/inc/Uc111JasomStageWebDbBoundary.php';
+require dirname(__DIR__) . '/app/inc/Uc111JasomStageWebDbBoundary.php';
 $pass = 0;
 function expect(bool $ok, string $name): void
 {

@@ -1,0 +1,40 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/cursos/tic-servei-aprenentatge-eines-estrategies-aula",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/tic-servei-aprenentatge-eines-estrategies-aula.jpg",
+	"name": "Les TIC al Servei de l'Aprenentatge: Eines i Estratègies per a l'Aula (Nivell A2 CDD)",
+	"description": "Curs A2 de Competència Digital Docent (CDD) per integrar les TIC en les pràctiques pedagògiques i millorar l’aprenentatge dels alumnes.",
+	"courseCode": "TSA",
+	"video":  {
+		"@type": "VideoObject",
+		"name": "Presentació del curs Les TIC al Servei de l'Aprenentatge: Eines i Estratègies per a l'Aula (Nivell A2 CDD) | Cristina Carbonell",
+		"description": "Un enfocament integral facilita l'adquisició de competències digitals i a més a més potencia la capacitat crítica per afrontar amb èxit els reptes de l'era digital com a docents.",
+		"thumbnailUrl": "https://www.prisma.cat/img/covers/tic-servei-aprenentatge-eines-estrategies-aula.jpg",
+		"embedUrl": "https://www.youtube.com/embed//5HRtjFseWjA",
+		"uploadDate": "2025-05-12T08:00:00+08:00"
+	},
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	},
+	"hasCourseInstance": [{
+	   "@type": "CourseInstance",
+	   "courseMode": "Online",
+	   "courseWorkload": "PT50H",
+	   "instructor": [{
+		    "@type" "Person",
+		    "name": "Cristina Carbonell Valls",
+		    "description": "Professora, consultora pedagògica i autora de cristic.com",
+		    "image": "https://www.prisma.cat/img/docents/cristina-carbonell-valls-large.png"
+		 }]
+	}],
+	"offers": [{
+	   "@type": "Offer",
+	   "category": "Paid",
+	   "priceCurrency": "EUR",
+	   "price": 120
+	}]
+}

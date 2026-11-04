@@ -11,7 +11,7 @@ declare(strict_types=1);
  * Executar des de l'arrel del repo:
  *   php web/tests/uc118_group_minimum_no_db.php
  */
-require_once __DIR__ . '/../DescompteGrup.php';
+require_once __DIR__ . '/../app/DescompteGrup.php';
 
 $reflection = new ReflectionClass(DescompteGrup::class);
 $members = $reflection->getProperty('dadesGrup');

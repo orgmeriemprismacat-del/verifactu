@@ -1,0 +1,81 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Conflicte i Emocions. Manual d'Instruccions per al Docent",
+  "url": "https://www.prisma.cat/cursos/conflicte-emocions-manual-instruccions-docent",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/conflicte-emocions-manual-instruccions-docent.jpg",
+  "description": "Curs en línia per ajudar els docents a canalitzar conflictes a l'aula i gestionar les emocions associades, com la frustració i la ràbia, millorant el clima socioemocional i la capacitat de resolució assertiva dels alumnes.",
+  "about": [
+    "Gestió de conflictes",
+    "Educació emocional",
+    "Assertivitat",
+    "Habilitats socials"
+  ],
+  "educationalCredentialAwarded": [
+    "Certificat de formació permanent per al professorat",
+    "Compta per acreditar el perfil professional Atenció a la diversitat de l'alumnat"
+  ],
+  "educationalLevel": ["Infantil", "Primària", "Secundària"],
+  "learningResourceType": ["Curs en línia", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": "teacher"
+  },
+  "teaches": [
+    "Gestió emocional de conflictes",
+    "Tolerància a la frustració",
+    "Expressió i regulació de la ràbia",
+    "Estils de comunicació: passiu, agressiu i assertiu",
+    "Estratègies d’assertivitat per al professorat",
+    "Resolució creativa de conflictes",
+    "Modelatge i jocs de rol a l’aula",
+    "Propostes d’intervenció adaptades per edat",
+    "Millora del clima socioemocional",
+    "Com descarregar el docent de la funció de jutge"
+  ],
+  "courseWorkload": "PT40H",
+  "video": {
+    "@type": "VideoObject",
+    "name": "Presentació del curs Conflicte i Emocions. Manual d'Instruccions per al Docent",
+    "description": "Sovint els docents no trobem la forma de canalitzar els conflictes a l'aula ni de gestionar de forma eficaç les emocions que hi estan associades, com la frustració i la ràbia. Aquest curs ofereix eines per millorar la resolució de conflictes i l'assertivitat de l’alumnat.",
+    "thumbnailUrl": "https://www.prisma.cat/img/covers/conflicte-emocions-manual-instruccions-docent.jpg",
+    "embedUrl": "https://www.youtube.com/embed/rPJVmaxa8Uw",
+    "contentUrl": "https://www.youtube.com/watch?v=rPJVmaxa8Uw",
+    "uploadDate": "2019-09-16T08:00:00+08:00"
+  },
+  "hasCourseInstance": {
+    "@type": "CourseInstance",
+    "courseMode": "Online",
+    "timeRequired": "PT40H",
+    "instructor": [
+      {
+        "@type": "Person",
+        "name": "Marta Fernández de la Reguera Alemany",
+        "jobTitle": "Psicòloga i formadora",
+        "image": "https://www.prisma.cat/img/docents/marta-fernandez-reguera-alemany-large.png",
+        "description": "Psicòloga general sanitària, formadora de docents d'Infantil, Primària i Secundària i especialista en psicoteràpia per l'EFPA."
+      },
+      {
+      "@type": "Person",
+      "name": "Núria Banal Farré",
+      "jobTitle": "Llicenciada en Filosofia i Ciències de l'Educació i màster en Artteràpia",
+      "description": "Llicenciada en Filosofia i Ciències de l'Educació per la Universitat de Barcelona i màster en Artteràpia. Té una àmplia trajectòria en formació i dinamització d'activitats educatives i expressives per a docents i professionals de diversos àmbits, incloent dansa, expressió corporal, artteràpia i dinàmiques de grup.",
+      "image": "https://www.prisma.cat/img/docents/nuria-banal-farre-large.png"
+      }
+    ],
+    "offers": {
+      "@type": "Offer",
+      "url": "https://www.prisma.cat/cursos/conflicte-emocions-manual-instruccions-docent",
+      "price": "90",
+      "priceCurrency": "EUR",
+      "availability": "https://schema.org/InStock"
+    }
+  }
+}

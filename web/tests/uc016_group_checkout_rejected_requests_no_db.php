@@ -14,7 +14,7 @@ if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit;
 }
-$page = realpath(dirname(__DIR__) . '/pagina_efectuar_pagament_grup_automatic.php');
+$page = realpath(dirname(__DIR__) . '/public/pagina_efectuar_pagament_grup_automatic.php');
 if (!is_string($page) || !is_file($page) || !function_exists('proc_open')) {
     fwrite(STDERR, "UC016 checkout boundary not executable offline\n");
     exit(2);

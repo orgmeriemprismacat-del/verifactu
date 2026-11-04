@@ -1,0 +1,691 @@
+{
+  "scope": "PAY_DEV_RUNTIME_RELEASE_UC090_SOURCE_INCLUSION",
+  "policy": "UC090_CODE_INCLUDED_SQL_PRIVATE_NOT_APPLIED",
+  "reason": "Explicit 2026-10-30 decision: include UC090 sources in the PAY/SIF-DEV code package. SQL stays private and is never executed by packaging; flags and operational activation remain OFF.",
+  "counts": {
+    "servicePhp": 118,
+    "publicApiPhp": 22,
+    "migrationSql": 26
+  },
+  "activationAuthorized": false,
+  "appliedSqlAuthorized": false,
+  "files": [
+    {
+      "path": "database/migrations/2026_10_24_000090_uc090_late_discount_customer_choice.sql",
+      "gitBlobSha": "e0bab1a886ab64d5c855a20fdb9d39a924081ef2"
+    },
+    {
+      "path": "database/migrations/2026_10_26_000090_uc090_postpay_commercial_approval.sql",
+      "gitBlobSha": "13784c55b84fd253f7977b951f35c06fcf88a761"
+    },
+    {
+      "path": "database/migrations/2026_10_26_000091_uc090_postpay_coverage.sql",
+      "gitBlobSha": "b3c848078c963886f358f96578a63e5c438a015f"
+    },
+    {
+      "path": "database/migrations/2026_10_26_000092_uc090_canonical_outcome.sql",
+      "gitBlobSha": "efffbe999a488ca0b6db51082e8e393445a8300a"
+    },
+    {
+      "path": "database/migrations/2026_10_27_000093_uc090_postpayment_request.sql",
+      "gitBlobSha": "90c22d3532d7e234a2459adc9eb6305d8c3b4931"
+    },
+    {
+      "path": "database/migrations/2026_10_27_000094_uc090_grant_intake_link.sql",
+      "gitBlobSha": "a1d64ec21b76ee5b805f999d4f53732524ee1b09"
+    },
+    {
+      "path": "database/migrations/2026_10_27_000095_uc090_commercial_authorities.sql",
+      "gitBlobSha": "8fad8f663046225b024b9d01c4b681a68b507885"
+    },
+    {
+      "path": "database/migrations/2026_10_27_000096_uc090_approved_price.sql",
+      "gitBlobSha": "117eae85cec3869b2c27ffef11a47864e27a8c1c"
+    },
+    {
+      "path": "database/migrations/2026_10_27_000097_uc090_private_review.sql",
+      "gitBlobSha": "762b264871783b593723d3d3522cbe8c1665be34"
+    },
+    {
+      "path": "database/migrations/2026_10_27_000098_uc090_price_authority.sql",
+      "gitBlobSha": "c0bf88008f58f14f00f3b5bcf20c8118a831642d"
+    },
+    {
+      "path": "database/migrations/2026_10_27_000099_uc090_postpayment_private_proof.sql",
+      "gitBlobSha": "7f96b0ed52c3209ea06faf842cc3722396a8ea19"
+    },
+    {
+      "path": "database/migrations/2026_10_27_000100_uc090_notification_outbox.sql",
+      "gitBlobSha": "4675f3eaa452cdfd37939dcdafba14aed9015085"
+    },
+    {
+      "path": "database/migrations/2026_10_27_000101_uc090_delivery_ack.sql",
+      "gitBlobSha": "1c3b89bfe9108eab5d2f56b2c8da9856f19dad8a"
+    },
+    {
+      "path": "database/migrations/2026_10_27_000102_uc090_payer_consent.sql",
+      "gitBlobSha": "0ed64b7e75e2102a08154bdcc7e2036c667e4280"
+    },
+    {
+      "path": "database/migrations/2026_10_27_000103_uc090_independent_refund.sql",
+      "gitBlobSha": "45046d2e673478c6f02dd3bfb80a4a06cb8ad356"
+    },
+    {
+      "path": "database/migrations/2026_10_27_000104_uc090_refund_review_grant.sql",
+      "gitBlobSha": "e605ae2efa4a2153fc32694c0121f8e83d7db8db"
+    },
+    {
+      "path": "database/migrations/2026_10_28_000105_uc090_notification_recovery_grant.sql",
+      "gitBlobSha": "5189be9a353129e7ad13938b6612f70425af3300"
+    },
+    {
+      "path": "database/migrations/2026_10_28_000106_uc090_family_contract_scope.sql",
+      "gitBlobSha": "e2bddc6e0ce07aa61402addc78eb73596497ca9e"
+    },
+    {
+      "path": "database/migrations/2026_10_28_000107_uc090_family_fiscal_allocation.sql",
+      "gitBlobSha": "1c45be5fb4cf64574abb80e289a378851e90d0a0"
+    },
+    {
+      "path": "database/migrations/2026_10_28_000108_uc090_family_payer_allocation.sql",
+      "gitBlobSha": "0fb75699d67cdebef60458bb9fc0b2ec5e9fae6e"
+    },
+    {
+      "path": "database/migrations/2026_10_28_000109_uc090_family_payer_lot_reservation.sql",
+      "gitBlobSha": "f4036f2baff45ea6fa75c4b53099ca9f9c5316d5"
+    },
+    {
+      "path": "database/migrations/2026_10_28_000110_uc090_family_payer_consent.sql",
+      "gitBlobSha": "9ae4b69cb999e332edbba4b840e162b2b7158e4e"
+    },
+    {
+      "path": "database/migrations/2026_10_28_000111_uc090_family_credit_settlement.sql",
+      "gitBlobSha": "5990f78a1e1fdd98ccf6a244dc2b2ef648002bdc"
+    },
+    {
+      "path": "database/migrations/2026_10_28_000112_uc090_family_refund_attestation.sql",
+      "gitBlobSha": "8957f1f0228574cf073ce545cb189b8607a5b180"
+    },
+    {
+      "path": "database/migrations/2026_10_28_000113_uc090_family_notification_contact.sql",
+      "gitBlobSha": "41c9bafef557a9ccfe92de3c0c1e201c9f2f129d"
+    },
+    {
+      "path": "database/migrations/2026_10_28_000114_uc090_family_notification_reconciliation.sql",
+      "gitBlobSha": "edfca64c7434929d20a6ab71e1942c388bdbc895"
+    },
+    {
+      "path": "public/api/late-discount/approve.php",
+      "gitBlobSha": "114f9c4c5551dd2acaf4e2ff9f00da7459d1a8f9"
+    },
+    {
+      "path": "public/api/late-discount/family-fiscal-allocation.php",
+      "gitBlobSha": "36f163b3068914db38f9cedfdc9536cbc4af3bf6"
+    },
+    {
+      "path": "public/api/late-discount/family-fiscal-command.php",
+      "gitBlobSha": "290258c603597f2f09ebc8f855411b74de221991"
+    },
+    {
+      "path": "public/api/late-discount/family-import-refund.php",
+      "gitBlobSha": "65365a81e4e1da4cad2fdd7d72cbc0234994a310"
+    },
+    {
+      "path": "public/api/late-discount/family-notification-contact.php",
+      "gitBlobSha": "5aba2fb1c6a393c25c5c042fe1b9b8e0f4c0182c"
+    },
+    {
+      "path": "public/api/late-discount/family-payer-allocation.php",
+      "gitBlobSha": "2556ed49f4c867d0d1849350342b43b3127af723"
+    },
+    {
+      "path": "public/api/late-discount/family-payer-review.php",
+      "gitBlobSha": "255f23bf13898fe815b6d711334c27dd37113d14"
+    },
+    {
+      "path": "public/api/late-discount/family-payer.php",
+      "gitBlobSha": "a65e274f8ce58c38cc724e65a99d153281e5f474"
+    },
+    {
+      "path": "public/api/late-discount/family-reconcile-notification.php",
+      "gitBlobSha": "6f1aca0a43174831f999806b720528274529be46"
+    },
+    {
+      "path": "public/api/late-discount/family-scope.php",
+      "gitBlobSha": "1290a2e941f9018d07131d7d0de0d7e47a8924e9"
+    },
+    {
+      "path": "public/api/late-discount/family-settle-credit.php",
+      "gitBlobSha": "bdbeec563efd086d69010cf34c5c91a6025718fe"
+    },
+    {
+      "path": "public/api/late-discount/family-settle-refund.php",
+      "gitBlobSha": "dd983e39946709b3fbfbbcef78f0c7832ea066f8"
+    },
+    {
+      "path": "public/api/late-discount/family-settlement-preview.php",
+      "gitBlobSha": "fe6b122e01fb49332284e083630819766d72e83e"
+    },
+    {
+      "path": "public/api/late-discount/fiscal.php",
+      "gitBlobSha": "721b0445ff0f52dc94bf6f9b07eb13d000e680e4"
+    },
+    {
+      "path": "public/api/late-discount/payer-admin.php",
+      "gitBlobSha": "a513ecf66cd62dadf151abce16f88dcc9a4b2713"
+    },
+    {
+      "path": "public/api/late-discount/payer.php",
+      "gitBlobSha": "27442ee00a046f20eb93175e8f730c7fcb541067"
+    },
+    {
+      "path": "public/api/late-discount/price.php",
+      "gitBlobSha": "d394c9e882ac4e999ddf0a96153737f370d6bbc1"
+    },
+    {
+      "path": "public/api/late-discount/proof.php",
+      "gitBlobSha": "130ea59bc43f05c537ed7ce4f4352fe136c26808"
+    },
+    {
+      "path": "public/api/late-discount/reconcile-notification.php",
+      "gitBlobSha": "104ecb57f4bd1e0a350d59eefd645abf85d8fb9e"
+    },
+    {
+      "path": "public/api/late-discount/request.php",
+      "gitBlobSha": "8b057e505a82ba526df3bb8b387c7e070ff74637"
+    },
+    {
+      "path": "public/api/late-discount/settle-credit.php",
+      "gitBlobSha": "53040805c953b168453425ec9f1925b9206ee8a3"
+    },
+    {
+      "path": "public/api/late-discount/settle-refund.php",
+      "gitBlobSha": "7671996c27b1db76f55a98e18c408b4497704205"
+    },
+    {
+      "path": "src/Service/LateDiscountAttestedRefundSettlementService.php",
+      "gitBlobSha": "641a19ff5abae6a8df92b31ada38442b8f4fe974"
+    },
+    {
+      "path": "src/Service/LateDiscountBankSettlementClock.php",
+      "gitBlobSha": "f77c7a0eafcb24127aa0498000f170ab0f6b262d"
+    },
+    {
+      "path": "src/Service/LateDiscountCanonicalOutcomeJournal.php",
+      "gitBlobSha": "bda2230a5532886c62e73f8ab0af7bf92a5bc745"
+    },
+    {
+      "path": "src/Service/LateDiscountCanonicalOutcomePolicy.php",
+      "gitBlobSha": "4924152f7b8e91332e99000da71ce7b449d82378"
+    },
+    {
+      "path": "src/Service/LateDiscountChargeDeclaredPayerSource.php",
+      "gitBlobSha": "bd24ca72880ae485b2a31fe286c97108d282d65d"
+    },
+    {
+      "path": "src/Service/LateDiscountChoiceJournal.php",
+      "gitBlobSha": "39e61b66940655cb55a4f32e7c63dae83029517c"
+    },
+    {
+      "path": "src/Service/LateDiscountCommercialPayerEvidenceReader.php",
+      "gitBlobSha": "201c599963764a594b199e29e5a334ed90f4558f"
+    },
+    {
+      "path": "src/Service/LateDiscountCompensationCreditResolver.php",
+      "gitBlobSha": "23d7da60384b90476dc30f3961b0c305d3321737"
+    },
+    {
+      "path": "src/Service/LateDiscountCourseIntentReviewBoundary.php",
+      "gitBlobSha": "52cd8e9b8029ea141b687d3f1166e226c362c835"
+    },
+    {
+      "path": "src/Service/LateDiscountCreditSettlementHttpPolicy.php",
+      "gitBlobSha": "2f193e2b0dd6a3b03db5d6b7df611949e774994a"
+    },
+    {
+      "path": "src/Service/LateDiscountCustomerChoicePolicy.php",
+      "gitBlobSha": "294a38d03b63ce69877374e87eb8877b80f41a35"
+    },
+    {
+      "path": "src/Service/LateDiscountDirectCreditSettlementService.php",
+      "gitBlobSha": "3b0588dabd7f4252401b7275fb273b365b22ffde"
+    },
+    {
+      "path": "src/Service/LateDiscountExternalRefundAttestation.php",
+      "gitBlobSha": "807d34045239e2cb4402e13874044c15b8e92012"
+    },
+    {
+      "path": "src/Service/LateDiscountFamilyAttestedRefundSettlementService.php",
+      "gitBlobSha": "232a9259564f16bc233be6c90ab42a54b04cf3f4"
+    },
+    {
+      "path": "src/Service/LateDiscountFamilyContractScopeJournal.php",
+      "gitBlobSha": "1244464e6a28e9fbc60b0365e3a330558451bb88"
+    },
+    {
+      "path": "src/Service/LateDiscountFamilyContractScopeReader.php",
+      "gitBlobSha": "d9cb4f66b02652d5efd44bfbd42af043c1160951"
+    },
+    {
+      "path": "src/Service/LateDiscountFamilyCreditSettlementService.php",
+      "gitBlobSha": "f2ac236a71572bdac916bf9ef01a676d12ccc3c7"
+    },
+    {
+      "path": "src/Service/LateDiscountFamilyData.php",
+      "gitBlobSha": "67a855a384b1d41385d48efa22a2d93b9f07b04e"
+    },
+    {
+      "path": "src/Service/LateDiscountFamilyExactFundExitWriter.php",
+      "gitBlobSha": "b2cf43603172a2d6905bef78cf3becfee0eed1cb"
+    },
+    {
+      "path": "src/Service/LateDiscountFamilyExternalRefundAttestation.php",
+      "gitBlobSha": "8e57e6e7fb4a4f5ac5efb9a8a43b5d1e65d1968b"
+    },
+    {
+      "path": "src/Service/LateDiscountFamilyFiscalAckReader.php",
+      "gitBlobSha": "ec403105d04901988bb631a5bb4f2c92a8a842e5"
+    },
+    {
+      "path": "src/Service/LateDiscountFamilyFiscalAllocationApplication.php",
+      "gitBlobSha": "414bd10c4ad3849aac8060aeece2c3cfcc0af188"
+    },
+    {
+      "path": "src/Service/LateDiscountFamilyFiscalAllocationJournal.php",
+      "gitBlobSha": "5d36969a1e2f6fe134d0ddeb981b44b524ae5701"
+    },
+    {
+      "path": "src/Service/LateDiscountFamilyFiscalAllocationPolicy.php",
+      "gitBlobSha": "639f9e0ed691cfda91b09a0e7054e8f23609db80"
+    },
+    {
+      "path": "src/Service/LateDiscountFamilyFiscalCommandApplication.php",
+      "gitBlobSha": "e60f2a1431805d0d08058765bc19eaa73c59113b"
+    },
+    {
+      "path": "src/Service/LateDiscountFamilyFiscalRuntime.php",
+      "gitBlobSha": "42a44f772ee7fd0659e631387a74aceb281ffebb"
+    },
+    {
+      "path": "src/Service/LateDiscountFamilyNotificationContactService.php",
+      "gitBlobSha": "b3ec7c7da082c491ef8da11f78a59184281f5773"
+    },
+    {
+      "path": "src/Service/LateDiscountFamilyNotificationReconciliationService.php",
+      "gitBlobSha": "a089adcb6c7fcc7fc7a7f7f0e25457213de7c49a"
+    },
+    {
+      "path": "src/Service/LateDiscountFamilyNotificationWorker.php",
+      "gitBlobSha": "db357523483b49d46a674d523930810356e19b7e"
+    },
+    {
+      "path": "src/Service/LateDiscountFamilyPayerAllocationApplication.php",
+      "gitBlobSha": "3a62001d770b2b42eddb6765fc88e187de830f28"
+    },
+    {
+      "path": "src/Service/LateDiscountFamilyPayerAllocationJournal.php",
+      "gitBlobSha": "c9114268530ab2373fabcf55573f7e28d18c35fc"
+    },
+    {
+      "path": "src/Service/LateDiscountFamilyPayerCapturedReplay.php",
+      "gitBlobSha": "257c011c2232c6ac786874d90813e562a777a0bc"
+    },
+    {
+      "path": "src/Service/LateDiscountFamilyPayerChoiceApplication.php",
+      "gitBlobSha": "f61fde2a62eb149a8d80d3a21c8f6ba9b9ee192f"
+    },
+    {
+      "path": "src/Service/LateDiscountFamilyPayerChoiceJournal.php",
+      "gitBlobSha": "345e7a7b4d0b404857a6a629ab05fcc34871fd57"
+    },
+    {
+      "path": "src/Service/LateDiscountFamilyPayerLiveSourceGuard.php",
+      "gitBlobSha": "732dab7eaa02fb04c78bf555882d8e64910b3751"
+    },
+    {
+      "path": "src/Service/LateDiscountFamilyPayerLotAllocationPolicy.php",
+      "gitBlobSha": "50137f27bc0fffa7d5b85a885a42d358ee60bfb3"
+    },
+    {
+      "path": "src/Service/LateDiscountFamilyPayerLotReservationJournal.php",
+      "gitBlobSha": "61ac68b4bec0996f8fca71c6669538d9f916a5c2"
+    },
+    {
+      "path": "src/Service/LateDiscountFamilyPayerPrivateMandateStaging.php",
+      "gitBlobSha": "4d52f1fdc6a23b83a2fcafff90d7192f7180ba9a"
+    },
+    {
+      "path": "src/Service/LateDiscountFamilyPayerReconciliation.php",
+      "gitBlobSha": "5f196e6cbbb563020ac154817145e484a7c54a7f"
+    },
+    {
+      "path": "src/Service/LateDiscountFamilyPayerReviewApplication.php",
+      "gitBlobSha": "e268d091f7f9732307169316e00c1dd414ddc5bb"
+    },
+    {
+      "path": "src/Service/LateDiscountFamilyPayerSettlementPreviewApplication.php",
+      "gitBlobSha": "c387d35a7d9043d8f992fb9f6ec4151d24e71b7d"
+    },
+    {
+      "path": "src/Service/LateDiscountFamilyPayerSlicePolicy.php",
+      "gitBlobSha": "9f7152b4de2ec1ece51ec25dba1910bd70011ca5"
+    },
+    {
+      "path": "src/Service/LateDiscountFamilyRecordedFiscalSource.php",
+      "gitBlobSha": "860864e1967adcbbd8ee249cab7cd5db4a7e9d9b"
+    },
+    {
+      "path": "src/Service/LateDiscountFamilyRefundAttestationImporter.php",
+      "gitBlobSha": "3215671349dd31faf1c52a64eee390eb03bcbf7d"
+    },
+    {
+      "path": "src/Service/LateDiscountFamilyReservedLotFence.php",
+      "gitBlobSha": "5c7aeba5756789f92f0eb360b412d0deacb3861a"
+    },
+    {
+      "path": "src/Service/LateDiscountFamilyScopeApplication.php",
+      "gitBlobSha": "c9e9fa8470fe6894661071365d08393b68b1b69c"
+    },
+    {
+      "path": "src/Service/LateDiscountFamilySettlementPartsPolicy.php",
+      "gitBlobSha": "ed97c53da7fcb5e6d5cbaa030c6a81f264316ab2"
+    },
+    {
+      "path": "src/Service/LateDiscountFiscalHttpPolicy.php",
+      "gitBlobSha": "4b8385fec046852eb41c7ba4f9c37cad27563182"
+    },
+    {
+      "path": "src/Service/LateDiscountFiscalRectificationHandoff.php",
+      "gitBlobSha": "8075c4ccb71a81189c00cfef964b428d9f7fd3e3"
+    },
+    {
+      "path": "src/Service/LateDiscountFiscalRuntime.php",
+      "gitBlobSha": "013753d791ee67e6a70c7c20b61db8cd5ceed50a"
+    },
+    {
+      "path": "src/Service/LateDiscountFiscalWorkflow.php",
+      "gitBlobSha": "6f8bf8599514b6a0b55c1c8306d74f8d59c1ad37"
+    },
+    {
+      "path": "src/Service/LateDiscountFrozenLotPreviewAdapter.php",
+      "gitBlobSha": "34cc0fc9f8a0d608a4c6bd17048085c370857d8b"
+    },
+    {
+      "path": "src/Service/LateDiscountFundLineageReader.php",
+      "gitBlobSha": "5cc0014bba238acbea5051774293cb8bb872d41b"
+    },
+    {
+      "path": "src/Service/LateDiscountGrantEligibilityGate.php",
+      "gitBlobSha": "83186e974597597831e368b71de303d458c50df3"
+    },
+    {
+      "path": "src/Service/LateDiscountGrantIntakeLinkJournal.php",
+      "gitBlobSha": "167f31b873af8d694f43557ca26b8aed3f00b670"
+    },
+    {
+      "path": "src/Service/LateDiscountLineDeltaPreview.php",
+      "gitBlobSha": "12a798f87844277bba31bf39495b0bf177b8e8e8"
+    },
+    {
+      "path": "src/Service/LateDiscountMultiPayerSettlementPreview.php",
+      "gitBlobSha": "397c6d5a28a7d7569861ad19ccca0768c34d1a4d"
+    },
+    {
+      "path": "src/Service/LateDiscountNotificationBatch.php",
+      "gitBlobSha": "c7ed7b22477b8e71f8a8368063071477884dece4"
+    },
+    {
+      "path": "src/Service/LateDiscountNotificationCoordinator.php",
+      "gitBlobSha": "bd7112e0f9f768bf1f6ee69ce63097e100e2ab05"
+    },
+    {
+      "path": "src/Service/LateDiscountNotificationDeliveryJournal.php",
+      "gitBlobSha": "cce53e4eaebaf1975c502463e3653eed1a97ddb8"
+    },
+    {
+      "path": "src/Service/LateDiscountNotificationMessage.php",
+      "gitBlobSha": "b9494f7e7a3b82d3161560007996da6d5284ef89"
+    },
+    {
+      "path": "src/Service/LateDiscountNotificationOutbox.php",
+      "gitBlobSha": "670e414292a19359a010c2b96ddca2da33551dba"
+    },
+    {
+      "path": "src/Service/LateDiscountNotificationReconciliationService.php",
+      "gitBlobSha": "8c352224d96e61efc4f345103a33b11150ab289d"
+    },
+    {
+      "path": "src/Service/LateDiscountNotificationRecoveryInput.php",
+      "gitBlobSha": "ec166f5fee4492452a4cc5152175223b0876370d"
+    },
+    {
+      "path": "src/Service/LateDiscountNotificationWorker.php",
+      "gitBlobSha": "01454c5aea93bd5abbe969c1d718a24634a5caba"
+    },
+    {
+      "path": "src/Service/LateDiscountOriginalQuoteAuthority.php",
+      "gitBlobSha": "1113080968694faa4f93c4103b2f9ea3879abc41"
+    },
+    {
+      "path": "src/Service/LateDiscountPayerAuthority.php",
+      "gitBlobSha": "359c1cb25b9253850ece67dbff0bce4fd77a25fc"
+    },
+    {
+      "path": "src/Service/LateDiscountPayerChoiceApplication.php",
+      "gitBlobSha": "b1cc467e6ee071e06aa2019dc65ccf94f0ba35d8"
+    },
+    {
+      "path": "src/Service/LateDiscountPayerConsentProofPolicy.php",
+      "gitBlobSha": "9a0767b10017ea7906fea09b74831175ab2f66e7"
+    },
+    {
+      "path": "src/Service/LateDiscountPayerConsentStore.php",
+      "gitBlobSha": "6dd79abcae1527e62f236fd5b18e0d3144a2a602"
+    },
+    {
+      "path": "src/Service/LateDiscountPayerContext.php",
+      "gitBlobSha": "56817588a6f7e8aeb5064f831f9752ea61b01f74"
+    },
+    {
+      "path": "src/Service/LateDiscountPayerHttpPolicy.php",
+      "gitBlobSha": "3b1e2a05f7a1b41c8fd8e61b16004d9e516baa72"
+    },
+    {
+      "path": "src/Service/LateDiscountPayerIdentity.php",
+      "gitBlobSha": "44d34f79ab5a77aa4a825313003aacfd0375b3e1"
+    },
+    {
+      "path": "src/Service/LateDiscountPayerMandateAdministration.php",
+      "gitBlobSha": "24189136711a2499a5f5dd6ca998a36f0aac8afd"
+    },
+    {
+      "path": "src/Service/LateDiscountPayerRuntime.php",
+      "gitBlobSha": "43933de45c15defd6f029bfbb092d02f222b0c54"
+    },
+    {
+      "path": "src/Service/LateDiscountPaymentGroupBinding.php",
+      "gitBlobSha": "ae2eae45642fd777240ad4164473a5a994cf1790"
+    },
+    {
+      "path": "src/Service/LateDiscountPaymentGroupEvidenceService.php",
+      "gitBlobSha": "df683040037b729c4d56b2ca8aa182947ce608ca"
+    },
+    {
+      "path": "src/Service/LateDiscountPaymentLinkReviewBoundary.php",
+      "gitBlobSha": "f5cbf06c6418c0cd2f10844b56e01148cb0037ee"
+    },
+    {
+      "path": "src/Service/LateDiscountPaymentScopeReader.php",
+      "gitBlobSha": "aeb5340fc2057dfb6241a13c00908eb77ba56608"
+    },
+    {
+      "path": "src/Service/LateDiscountPendingReviewFence.php",
+      "gitBlobSha": "71786d21ec53de3e9ce7504ba5c3cc066f6ce122"
+    },
+    {
+      "path": "src/Service/LateDiscountPostFiscalChoiceApplication.php",
+      "gitBlobSha": "fa15c38c6f18bb58cfeb933dfaade3083b9fa7c0"
+    },
+    {
+      "path": "src/Service/LateDiscountPostFiscalReconciliation.php",
+      "gitBlobSha": "d1a3a33abbe883599da7fe5522531f555f36f33d"
+    },
+    {
+      "path": "src/Service/LateDiscountPostpaymentApprovalEvidenceReader.php",
+      "gitBlobSha": "002d94782fbcf969534c01f91e8f7fd85c34469f"
+    },
+    {
+      "path": "src/Service/LateDiscountPostpaymentApprovalJournal.php",
+      "gitBlobSha": "388cb1fd1e436cfaa38a354263ad2c14a04393b4"
+    },
+    {
+      "path": "src/Service/LateDiscountPostpaymentApprovalReadinessService.php",
+      "gitBlobSha": "bd4ee09d487ddffe9f05c1c52808ca3138bda75f"
+    },
+    {
+      "path": "src/Service/LateDiscountPostpaymentApprovalSourceFactory.php",
+      "gitBlobSha": "e4981b2ea98a9af89ea5b93fb104782d0c5e1d6f"
+    },
+    {
+      "path": "src/Service/LateDiscountPostpaymentApprovedPriceReader.php",
+      "gitBlobSha": "3d514905b50570796a4fdf6c8d0e77416eab4a16"
+    },
+    {
+      "path": "src/Service/LateDiscountPostpaymentCaseAccess.php",
+      "gitBlobSha": "2e938a0ddf4afb27207b76967a2f2bdec9c7a5f4"
+    },
+    {
+      "path": "src/Service/LateDiscountPostpaymentCommercialDecisionPolicy.php",
+      "gitBlobSha": "c6a2db2da7eb82fcd12bab923004bfd58deffd47"
+    },
+    {
+      "path": "src/Service/LateDiscountPostpaymentCommercialGrantApplication.php",
+      "gitBlobSha": "ca027c8319b2511e7ae713a117ea6024c98321e0"
+    },
+    {
+      "path": "src/Service/LateDiscountPostpaymentCoverageJournal.php",
+      "gitBlobSha": "ea88b7fafaf0397b743888dfe0e17e5b602a550d"
+    },
+    {
+      "path": "src/Service/LateDiscountPostpaymentDocumentaryGrantPreflight.php",
+      "gitBlobSha": "d3bf79a2607d9a7804eb96e92f31beac0b9f878e"
+    },
+    {
+      "path": "src/Service/LateDiscountPostpaymentEconomicReviewService.php",
+      "gitBlobSha": "d345440030ad242df8406c033b37e1ec92ebbb93"
+    },
+    {
+      "path": "src/Service/LateDiscountPostpaymentEvidencePreparationService.php",
+      "gitBlobSha": "41d53d200579b35b48e9f876e7e39b5aa8efb9d8"
+    },
+    {
+      "path": "src/Service/LateDiscountPostpaymentGroupEvidenceService.php",
+      "gitBlobSha": "fa0fdc4d1daca56091ce897198b9cb5f8ecfa119"
+    },
+    {
+      "path": "src/Service/LateDiscountPostpaymentOriginalInvoiceQuoteReader.php",
+      "gitBlobSha": "da8a9b550a7ff566bcda677cf8e3da876c10936e"
+    },
+    {
+      "path": "src/Service/LateDiscountPostpaymentPriceAuthorizationJournal.php",
+      "gitBlobSha": "6f916527976f9a8e355d31bba464375f11a53caa"
+    },
+    {
+      "path": "src/Service/LateDiscountPostpaymentProofCaseJournal.php",
+      "gitBlobSha": "a9fc7f8f0e1e8c9cf3e567844a67a8dbbec5a67b"
+    },
+    {
+      "path": "src/Service/LateDiscountPostpaymentProofHttpPolicy.php",
+      "gitBlobSha": "440eb4e7a95ccb51aa9c82dd7335fb6ca86bbc85"
+    },
+    {
+      "path": "src/Service/LateDiscountPostpaymentProofUploadService.php",
+      "gitBlobSha": "01eaac839279eae98ab7ea40a7ea52cbcfc571e0"
+    },
+    {
+      "path": "src/Service/LateDiscountPostpaymentRequestEvidenceReader.php",
+      "gitBlobSha": "1276287d8ebf84dd1254891965c005a7b1d8dd33"
+    },
+    {
+      "path": "src/Service/LateDiscountPostpaymentRequestService.php",
+      "gitBlobSha": "4280807e052f435eee3af0fff6d009aa9bbfcd66"
+    },
+    {
+      "path": "src/Service/LateDiscountPostpaymentReviewedProofReader.php",
+      "gitBlobSha": "1736966f6b97e5485391edebf7fb92781c6055e4"
+    },
+    {
+      "path": "src/Service/LateDiscountPostpaymentRuleRegistryReader.php",
+      "gitBlobSha": "23443c1dcbd539d2218e7f42adbd9e293605868d"
+    },
+    {
+      "path": "src/Service/LateDiscountPostpaymentTrustedPreparationFactory.php",
+      "gitBlobSha": "3cc2653543374e38c73fcf03817031fa01c17ac6"
+    },
+    {
+      "path": "src/Service/LateDiscountPostpaymentVerifiedDecisionReader.php",
+      "gitBlobSha": "e274dd89959e7aef262323a470def5293aa24edb"
+    },
+    {
+      "path": "src/Service/LateDiscountPrepaymentLinkPolicy.php",
+      "gitBlobSha": "d772d19c591591ac92bb19b0fc06574fe6788b59"
+    },
+    {
+      "path": "src/Service/LateDiscountRecordedCoverageSource.php",
+      "gitBlobSha": "d78d98b809a1cccf0d7c07e4aded3d8a013dcb0d"
+    },
+    {
+      "path": "src/Service/LateDiscountRecordedFiscalSource.php",
+      "gitBlobSha": "4fe9ae5d94c350411f47c3ee9571efa727448341"
+    },
+    {
+      "path": "src/Service/LateDiscountRefundAttestationImporter.php",
+      "gitBlobSha": "733c76c63da7dcfc2a30e52fdab34b2d1ea5120d"
+    },
+    {
+      "path": "src/Service/LateDiscountRefundSettlementHttpPolicy.php",
+      "gitBlobSha": "f7d995fc0ad761a2c85ffa76695f58dae36dce2d"
+    },
+    {
+      "path": "src/Service/LateDiscountSettlementPreview.php",
+      "gitBlobSha": "c3a12ee9398a6da297fbae0880285a5fc766ed14"
+    },
+    {
+      "path": "src/Service/LateDiscountSifLedgerEvidenceReader.php",
+      "gitBlobSha": "db695d6add9ee87e048ea56e1cecac8e06995862"
+    },
+    {
+      "path": "src/Service/LateDiscountUseCasePlanner.php",
+      "gitBlobSha": "38427c2aad38c194472d117286015b8ac4a33472"
+    },
+    {
+      "path": "src/Service/LateDiscountVerifiedPayerChoiceApplication.php",
+      "gitBlobSha": "227400fd9ef300e9c07fbb95bf4999236eb82dc7"
+    },
+    {
+      "path": "src/Service/LateDiscountVerifiedReceiptPayerReader.php",
+      "gitBlobSha": "6e054dac2ab0fc603baac3cdf7a4e45cde752127"
+    },
+    {
+      "path": "src/Service/LateDiscountWebEnrollmentEvidenceReader.php",
+      "gitBlobSha": "256473004c4b6524e6ea8b1fa6e6c7242a8be0a1"
+    },
+    {
+      "path": "src/Service/LateDiscountWebSifEvidenceBridge.php",
+      "gitBlobSha": "3aabc14ce6d467f63f430873f0f0cfae262d3dee"
+    }
+  ],
+  "sourceMainSha": "25d45eeb2ac412a3871e9df3c0c547c65ac31360",
+  "codeIncluded": true,
+  "replacesHistoricalPolicy": "EXCLUDED_FROM_FTP_RELEASE_UNTIL_EXPLICIT_UC090_APPROVAL",
+  "sourceOwnerHead": "60b900fd6b1cea69e49a1e2ccf4fabb590f2a439",
+  "ownerPinsVerifiedBeforeSyntaxCorrection": 166,
+  "syntaxCorrections": [
+    {
+      "source": "sif/src/Service/LateDiscountFamilyFiscalAllocationJournal.php",
+      "beforeGitBlobSha": "6e0d2f3615f4c82ae7e14dca4b02922295840bf3",
+      "afterGitBlobSha": "5d36969a1e2f6fe134d0ddeb981b44b524ae5701",
+      "scope": "PHP parser syntax only; no monetary, fiscal or idempotency rule changed"
+    }
+  ]
+}

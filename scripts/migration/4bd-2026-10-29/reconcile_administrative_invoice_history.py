@@ -17,8 +17,11 @@ import re
 import stat
 
 import generate_private_commercial_delta as source
+import nonfiscal_batch_runner as scalar
 import prepare_uc011_material_handoff as material
 import private_io
+import sif_snapshot
+import prepare_uc011_student_history_handoff as history_reader
 
 HERE = Path(__file__).resolve().parent
 PINS = HERE / 'source_snapshots_2026_10_29.json'
@@ -30,6 +33,17 @@ MAX_PRIVATE_CASE_BYTES = 128 * 1024 * 1024
 CASE_FILE = 'administrative_invoice_history_review.jsonl'
 REPORT_FILE = 'administrative_invoice_history.json'
 HEX = re.compile(r'[a-f0-9]{64}\Z')
+ARCHIVE_DECISION = 'DEC-DATA-HISTORICAL-D-ARCHIVE-2026-10-14-01'
+ARCHIVE_CLASSIFICATION = 'EXPLAINED_EXISTING_APPROVED_ARCHIVE_ALIAS_PRESERVE_TARGET'
+UUID = re.compile(r'[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\Z')
+ALIAS_COLUMNS = {
+    'fact_rels': ('SOURCE_TYPE', 'SOURCE_ID', 'RELATION_TYPE', 'UUID_FACTURA'),
+    'factura': ('UUID_FACTURA', 'NUM_VISIBLE', 'TIPUS_SERIE', 'ESTAT_FACTURA', 'ESTAT_AEAT', 'SOURCE_CHANNEL'),
+    'operational_event': ('UUID_FACTURA', 'OPERATION_TYPE', 'SOURCE_TYPE', 'SOURCE_ID',
+                          'REASON_CODE', 'STATUS', 'AFTER_SNAPSHOT_JSON'),
+    'sif_audit_event': ('RESOURCE_TYPE', 'RESOURCE_ID', 'ACTION', 'RESULT',
+                        'REASON_CODE', 'CHANGESET_JSON'),
+}
 
 
 class Stop(RuntimeError):
@@ -55,10 +69,27 @@ def _contract():
     return tuple(columns), tuple(pk)
 
 
+def _alias_mode_lines(stream):
+    """Reuse the reviewed export-mode guard before decoding alias proof cells."""
+    declared = False
+    try:
+        for line in history_reader._mode_lines(stream):
+            if history_reader.MODE.fullmatch(line.strip()):
+                declared = True
+            if line.lstrip().startswith('INSERT INTO ') and not declared:
+                raise Stop('ADMIN_ALIAS_SQL_MODE_EXPORT_CONTEXT_UNPROVEN')
+            yield line
+    except history_reader.Stop as error:
+        raise Stop('ADMIN_ALIAS_SQL_MODE_UNSUPPORTED') from error
+    if not declared:
+        raise Stop('ADMIN_ALIAS_SQL_MODE_EXPORT_CONTEXT_UNPROVEN')
+
+
 class _CoveredSource:
     """Compose the existing CREATE/header grammars without another SQL parser."""
-    def __init__(self, path):
+    def __init__(self, path, *, require_alias_mode=False):
         self.path = path
+        self.require_alias_mode = require_alias_mode
         self.creates = 0
         self.headers = []
 
@@ -67,7 +98,7 @@ class _CoveredSource:
         def checked(stream):
             in_invoice = False
             columns = set()
-            for line in stream:
+            for line in (_alias_mode_lines(stream) if self.require_alias_mode else stream):
                 create = source.CREATE_TABLE.match(line)
                 if create:
                     in_invoice = create.group(1) == 'factures'
@@ -93,8 +124,8 @@ class _CoveredSource:
             yield checked(stream)
 
 
-def _coverage(path, columns, *, original):
-    wrapped = _CoveredSource(path)
+def _coverage(path, columns, *, original, require_alias_mode=False):
+    wrapped = _CoveredSource(path, require_alias_mode=require_alias_mode)
     physical = source.dump_column_types(wrapped).get('factures', {})
     required = set(columns)
     if wrapped.creates != 1 or not required.issubset(physical):
@@ -163,15 +194,220 @@ def _verify_aggregate(path, expected_text):
 
 def _implementation():
     paths = (Path(__file__), Path(source.__file__), Path(material.__file__),
-             HERE / 'nonfiscal_batch_runner.py', Path(private_io.__file__), PINS, PK_MAP, TRANSFORMATIONS)
+             HERE / 'nonfiscal_batch_runner.py', Path(private_io.__file__),
+             Path(sif_snapshot.__file__), Path(history_reader.__file__), PINS, PK_MAP, TRANSFORMATIONS)
     if len({path.name for path in paths}) != len(paths):
         raise Stop('ADMIN_HISTORY_IMPLEMENTATION_NAME_COLLISION')
     return {path.name: source.sha256(path) for path in paths}
 
 
-def reconcile(original, target, expected_target_sha256, out_private):
+class _AliasSnapshot:
+    """Use the existing SQL/ZIP reader and header grammars, with exact coverage."""
+    def __init__(self, path):
+        self.path = path
+        self.creates = Counter()
+        self.columns = {}
+        self.headers = defaultdict(list)
+
+    @contextmanager
+    def open(self, *args, **kwargs):
+        def checked(stream):
+            current = None
+            for line in _alias_mode_lines(stream):
+                create = source.CREATE_TABLE.match(line)
+                if create:
+                    current = create.group(1) if create.group(1) in ALIAS_COLUMNS else None
+                    if current:
+                        self.creates[current] += 1
+                        self.columns.setdefault(current, set())
+                elif current:
+                    column = source.COLUMN_TYPE.match(line)
+                    if column:
+                        if column.group(1) in self.columns[current]:
+                            raise Stop('ADMIN_ALIAS_DUPLICATE_DDL_COLUMN')
+                        self.columns[current].add(column.group(1))
+                    if line.rstrip().endswith(';'):
+                        current = None
+                header = source.HEADER.fullmatch(line.rstrip('\r\n'))
+                if header and header.group(1) in ALIAS_COLUMNS:
+                    names = source.IDENT.findall(header.group(2))
+                    if len(names) != len(set(names)):
+                        raise Stop('ADMIN_ALIAS_DUPLICATE_INSERT_COLUMN')
+                    self.headers[header.group(1)].append(set(names))
+                yield line
+        with sif_snapshot.open_sql(self.path) as stream:
+            yield checked(stream)
+
+    def verify(self):
+        for table, columns in ALIAS_COLUMNS.items():
+            physical = self.columns.get(table, set())
+            if self.creates[table] != 1 or not set(columns).issubset(physical) or any(
+                    not set(columns).issubset(header) or not header.issubset(physical)
+                    for header in self.headers[table]):
+                raise Stop('ADMIN_ALIAS_SIF_COVERAGE_INCOMPLETE_OR_AMBIGUOUS')
+
+
+def _collision_uuid(value):
+    # Case/padding variants identify an ambiguity to reject, never an accepted
+    # identity normalization. Every qualifying value is checked literally below.
+    if not isinstance(value, str):
+        return None
+    stripped = value.strip(' ')
+    return stripped.lower() if UUID.fullmatch(stripped) else None
+
+
+def _collision_id(value):
+    if not isinstance(value, str):
+        return None
+    stripped = value.rstrip(' ')
+    return stripped if re.fullmatch(r'[1-9][0-9]*', stripped) else None
+
+
+def _relation_source_id(value):
+    # SIF fact_rels.SOURCE_ID is BIGINT, while operational_event.SOURCE_ID is
+    # VARCHAR. Preserve the latter's exact text. An integral numeric relation
+    # key denotes its SQL integer identity, not a second invoice-number format.
+    if isinstance(value, Decimal):
+        if value.is_finite() and 0 < value <= 18446744073709551615 and value == value.to_integral_value():
+            return str(int(value))
+        return None
+    return value
+
+
+def _marker(value, expected):
+    return isinstance(value, str) and value.isascii() and value.rstrip(' ').upper() == expected
+
+
+def _unique_json(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError('DUPLICATE_ALIAS_JSON_KEY')
+        result[key] = value
+    return result
+
+
+def _alias_payload(raw):
+    if not isinstance(raw, str):
+        return None
+    try:
+        value = json.loads(raw, object_pairs_hook=_unique_json,
+                           parse_constant=lambda token: (_ for _ in ()).throw(ValueError(token)))
+    except (ValueError, TypeError):
+        return None
+    return value if isinstance(value, dict) else None
+
+
+def _archive_alias_explanations(path, candidates, divergent_rows):
+    """Explain existing archive aliases only; never convert a difference to equality."""
+    summary = {
+        'status': 'NOT_REQUESTED' if path is None else 'CHECKED_PINNED_SIF_SNAPSHOT_NOT_LIVE',
+        'eligible_num_only_rows': len(candidates), 'explained_archive_alias_rows': 0,
+        'remaining_unexplained_divergent_rows': divergent_rows,
+        'raw_literal_totals_unchanged': True, 'live_immutable_audit_verified': False,
+        'fiscal_or_material_approval_granted': False, 'data_write_or_import_authorized': False,
+        'decision': ARCHIVE_DECISION, 'counts_by_unexplained_reason': {},
+    }
+    if path is None:
+        return summary, {}
+    relations, origins, invoices, operation, audit = (defaultdict(list) for _ in range(5))
+    wanted = {item['id'] for item in candidates}
+    wrapped = _AliasSnapshot(path)
+    scanned = 0
+    # One existing parser pass; retain only technical proof cells, no billing
+    # data. Count reverse origins and UUID collisions without discarding duplicates.
+    for table, raw in source.dump_rows(wrapped, set(ALIAS_COLUMNS)):
+        scanned += 1
+        if scanned > MAX_ROWS:
+            raise Stop('ADMIN_ALIAS_SIF_ROW_LIMIT_EXCEEDED')
+        if not set(ALIAS_COLUMNS[table]).issubset(raw):
+            raise Stop('ADMIN_ALIAS_SIF_ROW_COLUMNS_INCOMPLETE')
+        row = {column: scalar.decode_sql(raw[column]) for column in ALIAS_COLUMNS[table]}
+        if table == 'fact_rels':
+            row['SOURCE_ID'] = _relation_source_id(row['SOURCE_ID'])
+            if _marker(row['SOURCE_TYPE'], 'HISTORIC_WEB_FACTURES') and _marker(row['RELATION_TYPE'], 'HISTORIC_LINK'):
+                key = _collision_id(row['SOURCE_ID'])
+                origins[_collision_uuid(row['UUID_FACTURA'])].append(row)
+                if key in wanted:
+                    relations[key].append(row)
+        elif table == 'factura':
+            invoices[_collision_uuid(row['UUID_FACTURA'])].append(row)
+        elif table == 'operational_event':
+            if _marker(row['OPERATION_TYPE'], 'HISTORICAL_ALIAS_IMPORT') or _marker(row['REASON_CODE'], 'APPROVED_LEGACY_ALIAS'):
+                operation[_collision_uuid(row['UUID_FACTURA'])].append(row)
+        elif _marker(row['ACTION'], 'IMPORT_HISTORICAL_ALIAS') or _marker(row['REASON_CODE'], 'APPROVED_LEGACY_ALIAS'):
+            audit[_collision_uuid(row['RESOURCE_ID'])].append(row)
+    wrapped.verify()
+    explained = {}
+    reasons = Counter()
+    for candidate in candidates:
+        ident = candidate['id']
+        linked = relations.get(ident, [])
+        reason = 'SOURCE_ID_RELATION_ABSENT_OR_NONUNIQUE'
+        if len(linked) == 1:
+            relation = linked[0]
+            uuid = relation['UUID_FACTURA']
+            key = _collision_uuid(uuid)
+            document = invoices.get(key, [])
+            ops, audits = operation.get(key, []), audit.get(key, [])
+            if relation['SOURCE_TYPE'] != 'HISTORIC_WEB_FACTURES' or relation['RELATION_TYPE'] != 'HISTORIC_LINK' or \
+                    relation['SOURCE_ID'] != ident or not isinstance(uuid, str) or not UUID.fullmatch(uuid) or \
+                    len(origins.get(key, [])) != 1:
+                reason = 'SOURCE_PROVENANCE_NOT_EXACT_OR_NONUNIQUE'
+            elif len(document) != 1:
+                reason = 'SIF_INVOICE_ABSENT_OR_NONUNIQUE'
+            elif document[0] != {'UUID_FACTURA': uuid, 'NUM_VISIBLE': candidate['target_number'],
+                                 'TIPUS_SERIE': 'D', 'ESTAT_FACTURA': 'HISTORICAL',
+                                 'ESTAT_AEAT': 'NO_VERIFACTU', 'SOURCE_CHANNEL': 'MIGRACIO'}:
+                reason = 'SIF_ARCHIVE_DOCUMENT_DIFFERS'
+            elif len(ops) != 1 or len(audits) != 1:
+                reason = 'ALIAS_EVENTS_ABSENT_OR_NONUNIQUE'
+            else:
+                op, entry = ops[0], audits[0]
+                left = _alias_payload(op['AFTER_SNAPSHOT_JSON'])
+                right = _alias_payload(entry['CHANGESET_JSON'])
+                if any(op[name] != value for name, value in {
+                        'UUID_FACTURA': uuid, 'OPERATION_TYPE': 'HISTORICAL_ALIAS_IMPORT',
+                        'SOURCE_TYPE': 'HISTORIC_WEB_FACTURES', 'SOURCE_ID': ident,
+                        'REASON_CODE': 'APPROVED_LEGACY_ALIAS', 'STATUS': 'COMPLETED'}.items()) or \
+                        any(entry[name] != value for name, value in {
+                            'RESOURCE_TYPE': 'FACTURA', 'RESOURCE_ID': uuid,
+                            'ACTION': 'IMPORT_HISTORICAL_ALIAS', 'REASON_CODE': 'APPROVED_LEGACY_ALIAS',
+                            'RESULT': 'SUCCEEDED'}.items()):
+                    reason = 'ALIAS_EVENT_IDENTITY_OR_STATUS_DIFFERS'
+                elif left is None or right is None or \
+                        json.dumps(left, sort_keys=True, ensure_ascii=True) != json.dumps(right, sort_keys=True, ensure_ascii=True) or \
+                        left.get('decision') != ARCHIVE_DECISION or \
+                        left.get('uuid_factura') != uuid or left.get('num_visible') != candidate['target_number'] or \
+                        left.get('archive_namespace') != 'D' or not isinstance(left.get('legacy_source'), dict) or \
+                        left['legacy_source'].get('original_number') != candidate['original_number']:
+                    reason = 'ALIAS_EVENT_PAYLOAD_DIFFERS_OR_AMBIGUOUS'
+                else:
+                    explained[candidate['raw_id']] = {
+                        'classification': ARCHIVE_CLASSIFICATION, 'decision': ARCHIVE_DECISION,
+                        'two_successful_snapshot_events_bound_by_source_ID_UUID_and_numbers': True,
+                        'unchanged_other_original_fields': True, 'preserve_existing_target': True,
+                        'new_import_or_renumber_allowed': False, 'fiscal_or_material_approval_granted': False,
+                        'live_immutable_audit_verified': False,
+                    }
+        if candidate['raw_id'] not in explained:
+            reasons[reason] += 1
+    summary.update(explained_archive_alias_rows=len(explained),
+                   remaining_unexplained_divergent_rows=divergent_rows - len(explained),
+                   counts_by_unexplained_reason=dict(sorted(reasons.items())))
+    return summary, explained
+
+
+def reconcile(original, target, expected_target_sha256, out_private, *,
+              sif_snapshot_path=None, expected_sif_sha256=None):
     """Compare all24 original literals by raw original ID; emit aggregates only."""
     raw_paths = {'legacy_gestio': Path(original), 'gestio_dev': Path(target)}
+    if (sif_snapshot_path is None) != (expected_sif_sha256 is None):
+        raise Stop('ADMIN_ALIAS_SIF_PATH_AND_EXPLICIT_SHA_REQUIRED')
+    if sif_snapshot_path is not None:
+        if not isinstance(expected_sif_sha256, str) or HEX.fullmatch(expected_sif_sha256) is None:
+            raise Stop('ADMIN_ALIAS_SIF_EXPLICIT_SHA_REQUIRED')
+        raw_paths['sif_dev'] = Path(sif_snapshot_path)
     if any(path.is_symlink() for path in raw_paths.values()):
         raise Stop('ADMIN_HISTORY_INPUT_SYMLINK_REFUSED')
     paths = {name: private_io.outside(path) for name, path in raw_paths.items()}
@@ -183,16 +419,19 @@ def reconcile(original, target, expected_target_sha256, out_private):
     if output.exists() or Path(out_private).is_symlink():
         raise Stop('ADMIN_HISTORY_OUTPUT_MUST_BE_NEW')
     identities = {name: _identity(path) for name, path in paths.items()}
-    if len({identity[:2] for identity in identities.values()}) != 2:
+    if len({identity[:2] for identity in identities.values()}) != len(paths):
         raise Stop('ADMIN_HISTORY_SOURCE_AND_TARGET_MUST_BE_DISTINCT')
     pins = json.loads(PINS.read_text())['sources']
     hashes = {name: source.sha256(path) for name, path in paths.items()}
     if hashes['legacy_gestio'] != pins['legacy_gestio']['sha256'] or hashes['gestio_dev'] != expected_target_sha256:
         raise Stop('ADMIN_HISTORY_INPUT_SHA_DIFFERS')
+    if 'sif_dev' in paths and hashes['sif_dev'] != expected_sif_sha256:
+        raise Stop('ADMIN_ALIAS_SIF_SHA_DIFFERS')
     implementation = _implementation()
     columns, pk = _contract()
-    types = {name: _coverage(path, columns, original=name == 'legacy_gestio')
-             for name, path in paths.items()}
+    types = {name: _coverage(path, columns, original=name == 'legacy_gestio',
+                             require_alias_mode='sif_dev' in paths)
+             for name, path in paths.items() if name != 'sif_dev'}
     original_rows, source_count, source_unkeyed = _index(paths['legacy_gestio'], columns, pk, original=True)
     target_rows, target_count, target_unkeyed = _index(paths['gestio_dev'], columns, pk, original=False)
     source_null, target_null = len(source_unkeyed), len(target_unkeyed)
@@ -205,6 +444,7 @@ def reconcile(original, target, expected_target_sha256, out_private):
     cases = []
     case_bytes = 0
     case_kinds = Counter()
+    alias_candidates = []
     def private_case(record):
         nonlocal case_bytes
         # ASCII JSONL keeps literal newlines and Unicode line separators inside
@@ -264,6 +504,12 @@ def reconcile(original, target, expected_target_sha256, out_private):
                        else 'rows_with_other_literal_differences_review'] += 1
                 private_case({'review_kind': 'SAME_ID_LITERAL_DIFFERENCE_REVIEW',
                               'raw_pk': dict(zip(pk, key)), 'differing_fields': fields})
+                if set(fields) == {'num'} and len(pk) == 1 and re.fullmatch(r'[1-9][0-9]*', key[0]):
+                    original_number = scalar.decode_sql(fields['num']['original_literal'])
+                    target_number = scalar.decode_sql(fields['num']['target_literal'])
+                    if isinstance(original_number, str) and isinstance(target_number, str):
+                        alias_candidates.append({'id': key[0], 'raw_id': key[0],
+                                                 'original_number': original_number, 'target_number': target_number})
     totals = {**dict(counts), 'source_rows': source_count, 'destination_rows': target_count,
               'source_null_pk_rows': source_null, 'target_null_pk_rows': target_null,
               'source_distinct_nonnull_raw_keys': len(original_rows),
@@ -280,6 +526,19 @@ def reconcile(original, target, expected_target_sha256, out_private):
     type_changes = {column: {'original_base_type': types['legacy_gestio'][column],
                             'target_base_type': types['gestio_dev'][column]}
                     for column in columns if types['legacy_gestio'][column] != types['gestio_dev'][column]}
+    alias_report, alias_cases = _archive_alias_explanations(paths.get('sif_dev'), alias_candidates,
+                                                          totals['divergent_rows'])
+    if alias_cases:
+        old_cases = cases
+        cases = []
+        case_bytes = 0
+        case_kinds = Counter()
+        for encoded in old_cases:
+            item = json.loads(encoded)
+            explanation = alias_cases.get(item.get('raw_pk', {}).get('id'))
+            if explanation is not None:
+                item['snapshot_alias_explanation'] = explanation
+            private_case(item)
     if any(source.sha256(path) != hashes[name] or _identity(path) != identities[name]
            for name, path in paths.items()):
         raise Stop('ADMIN_HISTORY_INPUT_CHANGED_DURING_RUN')
@@ -296,6 +555,7 @@ def reconcile(original, target, expected_target_sha256, out_private):
         'divergence_classification': 'EXACT_SQL_LITERAL_DIFFERENCE_NOT_PROOF_OF_CORRUPTION',
         'key_policy': 'EXACT_RAW_PK_LITERALS_NOT_MYSQL_IDENTITY_EQUIVALENCE',
         'duplicates_are_ambiguous_without_last_record_wins': True,
+        'archive_alias_explanations': alias_report,
         'totals': totals, 'divergent_field_counts': dict(sorted(changed_fields.items())),
         'decimal_equal_literal_field_counts_review': dict(sorted(decimal_equal_fields.items())),
         'decimal_diagnostic_policy': 'BOTH_UNQUOTED_NUMERIC_LITERALS_EXACT_DECIMAL_EQUALITY_REVIEW_ONLY',
@@ -323,6 +583,8 @@ def reconcile(original, target, expected_target_sha256, out_private):
         'historical_reconciliation_complete': False, 'fiscal_import_authorized': False,
         'ready_for_cutover': False, 'application_allowed': False, 'no_connections_made': True,
         'sql_deltas_created': False, 'owner_writer_or_allowlists_changed': False}
+    if 'sif_dev' in hashes:
+        report['archive_alias_explanations']['SIF_snapshot_sha256'] = hashes['sif_dev']
     private_io.directory(output)
     created = output.stat()
     directory_identity = created.st_dev, created.st_ino
@@ -361,10 +623,15 @@ def main():
     parser.add_argument('--gestio-dev', type=Path, required=True)
     parser.add_argument('--gestio-dev-sha256', required=True)
     parser.add_argument('--out-private', type=Path, required=True)
+    parser.add_argument('--sif-snapshot', type=Path)
+    parser.add_argument('--sif-snapshot-sha256')
     args = parser.parse_args()
     try:
-        report = reconcile(args.legacy_gestio, args.gestio_dev, args.gestio_dev_sha256, args.out_private)
+        report = reconcile(args.legacy_gestio, args.gestio_dev, args.gestio_dev_sha256, args.out_private,
+                           sif_snapshot_path=args.sif_snapshot, expected_sif_sha256=args.sif_snapshot_sha256)
         print(json.dumps({'ok': True, 'scope': report['scope'], 'totals': report['totals'],
+                          'archive_alias_explanations': {key: value for key, value in report['archive_alias_explanations'].items()
+                                                         if key != 'SIF_snapshot_sha256'},
                           'review_required': True, 'application_allowed': False}))
         return 0
     except (Stop, source.Stop, OSError, ValueError, KeyError, TypeError):

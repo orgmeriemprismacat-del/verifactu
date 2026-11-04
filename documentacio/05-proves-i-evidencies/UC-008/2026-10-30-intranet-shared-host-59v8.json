@@ -1,0 +1,33 @@
+{
+  "format": "PRISMA_SIF_UC008_SHARED_INTRANET_BROWSER_FIXTURE_V1",
+  "date": "2026-10-30",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "head_under_test": "a059f6f15e56ee5f300a885564e00edad21f8c38",
+  "sources": [
+    {
+      "path": "sif/public/sif/incidencies/app.js",
+      "blob_sha": "7d5e43825e5db332d7dee6d5ef676dea61dcbcd5"
+    },
+    {
+      "path": "sif/tests/run-uc008-panel-mutations.cjs",
+      "blob_sha": "36ffd1ae36a2795c36a7674b93c92b5"
+    },
+    {
+      "path": "sif/tests/browser/incident-panel.cjs",
+      "status": "fixture updated, browser/Playwright NOT executed"
+    }
+  ],
+  "result": {
+    "passed": 59,
+    "failed": 0,
+    "mode": "Isolated V8 simulated DOM/fetch and synthetic WebCrypto; test runner adapted from Node CJS source. Not native node or browser."
+  },
+  "scope": "UC-008 incident panel mutation regressions, including same-host DEV /intranet-dev deep-links and non-production origin. No external HTTP.",
+  "not_executed": [
+    "Native node sif/tests/run-uc008-panel-mutations.cjs on full checkout",
+    "Playwright/Chromium incident-panel.cjs",
+    "Real hosting HMAC/cookies and database",
+    "Any migration or deployment"
+  ],
+  "production_authorized": false
+}

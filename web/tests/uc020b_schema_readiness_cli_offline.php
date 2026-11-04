@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 if (PHP_SAPI !== 'cli') { http_response_code(404);exit(2); }
-$script=dirname(__DIR__).'/scripts/preflight-uc020b-pending-readonly.php';
+$script=dirname(__DIR__).'/app/scripts/preflight-uc020b-pending-readonly.php';
 $pass=0;$fail=0;
 function check(bool $x,string $label):void {global $pass,$fail;if($x){++$pass;echo "[PASS] $label\n";}else{++$fail;fwrite(STDERR,"[FAIL] $label\n");}}
 function runOffline(array $env, array $options=[]): array
@@ -45,7 +45,7 @@ check($code===2 && $raw==='' && str_contains($stderr,'Usage'),'no auto-repair op
 $source=file_get_contents($script);
 check(is_string($source)&&str_contains($source,'UC020bPendingSchemaReadiness')&&str_contains($source,'->inspect()'),'script invokes dedicated read-only inspector');
 check(!str_contains($source,'putenv(')&&!str_contains($source,'--execute'),'script never sets flags or accepts mutation mode');
-$policy=file_get_contents(dirname(__DIR__).'/inc/UC020bPendingSchemaReadiness.php');
+$policy=file_get_contents(dirname(__DIR__).'/app/inc/UC020bPendingSchemaReadiness.php');
 check(is_string($policy)&&!preg_match('/\b(?:INSERT|UPDATE|DELETE|ALTER|CREATE|DROP|TRUNCATE|REPLACE|LOCK\s+TABLES)\s+(?:INTO\s+|TABLE\s+)?(?!.*\/\*)/i',$policy),'no executable mutation SQL in inspector');
 echo "UC020b schema CLI offline: $pass PASS / $fail FAIL\n";
 exit($fail===0?0:1);

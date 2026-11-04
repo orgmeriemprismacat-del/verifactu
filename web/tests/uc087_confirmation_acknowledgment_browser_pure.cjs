@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // Execute exact enrollment-success callbacks and transport-shape helpers with
 // in-memory DOM/storage doubles. Shapes do not authenticate a token or prove
 // a committed receipt: canonical PAY consumers remain authoritative.
@@ -151,7 +152,7 @@ module.exports.observeAcknowledgment=observeAcknowledgment;
 if(typeof require!=='undefined'&&require.main===module) {
   const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
   const root=path.resolve(__dirname,'..','..');
-  module.exports(file=>fs.readFileSync(path.join(root,file),'utf8'),
+  module.exports(file=>fs.readFileSync(sourcePath(path.join(root,file)),'utf8'),
     (code,context)=>vm.runInNewContext(code,context))
     .then(result=>console.log(JSON.stringify(result)))
     .catch(error=>{console.error(error);process.exitCode=1;});

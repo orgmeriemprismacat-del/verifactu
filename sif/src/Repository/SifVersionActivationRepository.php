@@ -3,6 +3,7 @@
 namespace Prisma\Sif\Repository;
 
 use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\PayloadIdempotencyValidator;
 
 final class SifVersionActivationRepository
@@ -22,8 +23,13 @@ final class SifVersionActivationRepository
             $sql .= ' FOR UPDATE';
         }
         $stmt = $db->prepare($sql);
-        $stmt->execute([$key]);
+        if ($stmt === false || $stmt->execute([$key]) !== true) {
+            throw SifException::unavailable('SIF activation idempotency lookup was not confirmed');
+        }
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if ($row === false && !in_array((string) $stmt->errorCode(), ['00000', '02000'], true)) {
+            throw SifException::unavailable('SIF activation idempotency fetch failed');
+        }
 
         return is_array($row) ? $row : null;
     }
@@ -84,7 +90,7 @@ final class SifVersionActivationRepository
             JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
         );
 
-        $db->prepare(
+        $insert = $db->prepare(
             'INSERT INTO sif_version_activation (
                 UUID_ACTIVATION, IDEMPOTENCY_KEY, IDEMPOTENCY_PAYLOAD_HASH,
                 UUID_VERSION, PREVIOUS_UUID_VERSION, UUID_DECLARATION, UUID_BACKUP_EVIDENCE,
@@ -92,7 +98,8 @@ final class SifVersionActivationRepository
                 RUNTIME_GIT_REVISION, RUNTIME_ARTIFACT_HASH, RUNTIME_CONFIG_HASH,
                 RUNTIME_DATABASE_VERSION, RUNTIME_EVIDENCE_JSON, STATUS
              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, \'ACTIVATED\')'
-        )->execute([
+        );
+        if ($insert === false || $insert->execute([
             $uuid,
             $idempotencyKey,
             $payloadHash,
@@ -110,9 +117,54 @@ final class SifVersionActivationRepository
             $payload['runtime_config_hash'],
             $payload['runtime_database_version'],
             $evidenceJson,
-        ]);
+        ]) !== true || $insert->rowCount() !== 1) {
+            throw SifException::unavailable('SIF activation journal INSERT was not confirmed');
+        }
 
-        return ['reused' => false, 'activation' => $this->findByIdempotencyKey($db, $idempotencyKey)];
+        $persisted = $this->findByIdempotencyKey($db, $idempotencyKey);
+        if ($persisted === null
+            || strtolower((string) ($persisted['UUID_ACTIVATION'] ?? '')) !== strtolower($uuid)
+            || strtolower((string) ($persisted['UUID_VERSION'] ?? '')) !== strtolower($payload['uuid_version'])
+            || strtoupper((string) ($persisted['STATUS'] ?? '')) !== 'ACTIVATED'
+        ) {
+            throw SifException::unavailable('SIF activation journal readback was not confirmed');
+        }
+        // The stored payload hash alone cannot validate a returned row:
+        // actor_role and correlation_id are intentionally excluded from that
+        // hash. All authoritative columns must match the INSERT arguments.
+        if (($persisted['IDEMPOTENCY_KEY'] ?? null) !== $idempotencyKey) {
+            throw SifException::unavailable('SIF activation journal idempotency key mismatch');
+        }
+        foreach ([
+            'UUID_VERSION' => 'uuid_version',
+            'PREVIOUS_UUID_VERSION' => 'previous_uuid_version',
+            'UUID_DECLARATION' => 'uuid_declaration',
+            'UUID_BACKUP_EVIDENCE' => 'uuid_backup_evidence',
+            'ACTOR_ID' => 'actor_id',
+            'ACTOR_ROLE' => 'actor_role',
+            'REASON_CODE' => 'reason_code',
+            'CORRELATION_ID' => 'correlation_id',
+            'ENVIRONMENT' => 'environment',
+            'RUNTIME_GIT_REVISION' => 'runtime_git_revision',
+            'RUNTIME_ARTIFACT_HASH' => 'runtime_artifact_hash',
+            'RUNTIME_CONFIG_HASH' => 'runtime_config_hash',
+            'RUNTIME_DATABASE_VERSION' => 'runtime_database_version',
+        ] as $column => $source) {
+            if (!array_key_exists($column, $persisted)) {
+                throw SifException::unavailable('SIF activation journal source field missing: ' . $column);
+            }
+            $expected = $payload[$source];
+            $actual = $persisted[$column];
+            if ($expected === null ? $actual !== null
+                : (!is_string($actual) || !hash_equals($expected, $actual))) {
+                throw SifException::unavailable('SIF activation journal source mismatch: ' . $column);
+            }
+        }
+        $this->idempotency->assertMatches(
+            $payload,
+            (string) ($persisted['IDEMPOTENCY_PAYLOAD_HASH'] ?? '')
+        );
+        return ['reused' => false, 'activation' => $persisted];
     }
 
     public function listByVersion(\PDO $db, string $uuidVersion): array

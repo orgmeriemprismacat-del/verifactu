@@ -2,8 +2,8 @@
 declare(strict_types=1);
 // PREPARED ONLY: native PHP execution remains expressly deferred.
 // Direct render methods/Reflection only; no DB, HTTP, SMTP or payment effects.
-require_once dirname(__DIR__) . '/Text.php';
-require_once dirname(__DIR__) . '/DescompteGrup.php';
+require_once dirname(__DIR__) . '/app/Text.php';
+require_once dirname(__DIR__) . '/app/DescompteGrup.php';
 $checks = 0;
 $check = static function (bool $ok, string $label) use (&$checks): void {
     if (!$ok) throw new RuntimeException($label);

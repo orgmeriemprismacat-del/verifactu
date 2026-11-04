@@ -1,0 +1,41 @@
+@charset "utf-8";
+/* CSS Document */
+
+body 
+{
+	font-family: Verdana, Arial, Helvetica, sans-serif;
+	font-size:11px;
+}
+
+font.titol 
+{
+	font-size: 14px; 
+	font-weight: bold;
+	color: #000000;
+}
+
+td
+{
+	font-family: Verdana, Arial, Helvetica, sans-serif;
+	font-size:11px;
+}
+
+#taula td
+{
+	font-family: Verdana, Arial, Helvetica, sans-serif;
+	font-size:11px;
+	height:25px;
+}
+
+#notinctemps ul li
+{
+	list-style:none;
+}
+
+a.link,
+a.link:hover
+{
+	color:#5a7cb8;
+	font-weight:bold;
+	text-decoration:none;
+}

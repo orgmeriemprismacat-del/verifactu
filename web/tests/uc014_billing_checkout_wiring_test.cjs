@@ -1,11 +1,12 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '../..');
-const source = (filename) => fs.readFileSync(path.join(root, filename), 'utf8');
+const source = (filename) => fs.readFileSync(sourcePath(path.join(root, filename)), 'utf8');
 
 const routes = source('sif/config/pay-web-routes.php');
 const page = source('web/pagina_confirmar_facturacio_automatic.php');

@@ -1,11 +1,12 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // Static source/wiring and manifest regression for the main-based integration.
 // This never executes PHP/MySQL, grants a discount, activates flags or invoices.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
-const get = p => fs.readFileSync(path.join(root, p), 'utf8');
+const get = p => fs.readFileSync(sourcePath(path.join(root, p)), 'utf8');
 const price = get('web/inc/CourseRegistrationPriceGuard.php');
 const claim = get('web/inc/CourseRegistrationPromotionGuard.php');
 const writer = get('web/ajax/enviarInscripcio.php');

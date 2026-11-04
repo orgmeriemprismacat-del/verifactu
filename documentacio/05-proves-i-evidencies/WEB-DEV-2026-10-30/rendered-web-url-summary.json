@@ -1,0 +1,157 @@
+{
+  "changedUrlOrigins": 69,
+  "phpFilesChanged": 19,
+  "replacements": [
+    {
+      "file": "web/app/Tutor.php",
+      "replacements": 9,
+      "unhandled": []
+    },
+    {
+      "file": "web/app/Docent.php",
+      "replacements": 2,
+      "unhandled": []
+    },
+    {
+      "file": "web/app/Tastet.php",
+      "replacements": 6,
+      "unhandled": []
+    },
+    {
+      "file": "web/app/Slider.php",
+      "replacements": 2,
+      "unhandled": []
+    },
+    {
+      "file": "web/app/Filtres.php",
+      "replacements": 1,
+      "unhandled": []
+    },
+    {
+      "file": "web/app/InfoPack.php",
+      "replacements": 1,
+      "unhandled": []
+    },
+    {
+      "file": "web/app/Info.php",
+      "replacements": 1,
+      "unhandled": []
+    },
+    {
+      "file": "web/app/InscripcioCurs.php",
+      "replacements": 3,
+      "unhandled": []
+    },
+    {
+      "file": "web/app/InscripcioCursAfiliat.php",
+      "replacements": 2,
+      "unhandled": []
+    },
+    {
+      "file": "web/app/BescanviaRegal.php",
+      "replacements": 5,
+      "unhandled": []
+    },
+    {
+      "file": "web/app/checkout-support/PayPackEditionSummary.php",
+      "replacements": 1,
+      "unhandled": []
+    },
+    {
+      "file": "web/app/MailSMTP.php",
+      "replacements": 7,
+      "unhandled": []
+    },
+    {
+      "file": "web/app/MailSMTPComvive.php",
+      "replacements": 7,
+      "unhandled": []
+    },
+    {
+      "file": "web/app/MailSMTPFile.php",
+      "replacements": 7,
+      "unhandled": []
+    },
+    {
+      "file": "web/app/inc/buscarMetaTags.php",
+      "replacements": 4,
+      "unhandled": []
+    },
+    {
+      "file": "web/app/inc/buscarMetaTagsStmt.php",
+      "replacements": 4,
+      "unhandled": []
+    },
+    {
+      "file": "web/app/inc/buscarMetaTagsStmtCursos.php",
+      "replacements": 4,
+      "unhandled": []
+    },
+    {
+      "file": "web/app/templates/vistes/paginaPagamentError.php",
+      "replacements": 1,
+      "unhandled": []
+    }
+  ],
+  "sameOriginCss": [
+    "web/public/css1619773569/home.min.css"
+  ],
+  "giftPaymentAction": "PrismaPayUrls::url(/regal/efectuarPagament/);POSTandfieldsunchanged",
+  "runtimeResult": {
+    "scope": "ACTUAL_RENDERED_WEB_ORIGINS_SYNTHETIC_VALUES_NO_DB_OR_MAIL",
+    "php": "8.4.27",
+    "passed": 52,
+    "total": 52,
+    "failed": [],
+    "realDatabaseOrSmtpOrRedsysCalled": false
+  },
+  "payDomainSuite": {
+    "passed": 77,
+    "failed": 0
+  },
+  "smtpTransportDoubleCases": {
+    "passed": 4,
+    "realSmtp": false,
+    "note": "Existing fake-PHPMailer redirect test emits baseline dynamic-property deprecations on PHP8.4;assertionsPASS;productionPHPMailerhasdeclaredproperties."
+  },
+  "remainingProductionExceptions": {
+    "scope": "PHP-tokenizer-excludes-comments;complete-canonical-app-public-PHP",
+    "records": [
+      {
+        "source": "web/app/inc/PublicWebMutationAuthorization.php",
+        "line": 11,
+        "classification": "production-only-origin-allowlist-not-rendered",
+        "urls": [
+          "https://www.prisma.cat;https://prisma.cat"
+        ]
+      },
+      {
+        "source": "web/public/ajax/enviarImatgeSocRecentTitulat.php",
+        "line": 40,
+        "classification": "legacy-private-evidence-mail-link-custody-contract-not-changed",
+        "urls": [
+          "https://www.prisma.cat/ajax/carnets/"
+        ]
+      },
+      {
+        "source": "web/public/ajax/mailingNou.php",
+        "line": 79,
+        "classification": "legacy-newsletter-confirmation-endpoint-unresolved-authoritative-system",
+        "urls": [
+          "https://www.prisma.cat/mailing/subscripcio.php?mail="
+        ]
+      },
+      {
+        "source": "web/public/ajax/mailingNou.php",
+        "line": 80,
+        "classification": "legacy-newsletter-confirmation-endpoint-unresolved-authoritative-system",
+        "urls": [
+          "https://www.prisma.cat/mailing/subscripcio.php?mail="
+        ]
+      }
+    ],
+    "unclassified": [],
+    "newsletterNote": "/mailing/subscripcio.php has no canonical reviewed source in WEB;preservedproductionconfirmationpathpendingauthoritativecontract.NoSMTPsent.",
+    "custodyNote": "EvidenceuploadsareblockedfromdirectHTTP;nochange tolegacymailstorageauthorizationorSMTPidentity."
+  }
+}

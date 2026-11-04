@@ -1,0 +1,12 @@
+﻿Hello,
+
+Thank you for subscribing to our mailing list.
+
+You have been subscribed to the list(s) [LIST] with the email address: [EMAIL]
+
+If you wish to unsubscribe in the future, please click on the following link (or copy and paste it to your browser):
+
+[UNSUBSCRIBE_URL]
+
+-- 
+[SIGNATURE]

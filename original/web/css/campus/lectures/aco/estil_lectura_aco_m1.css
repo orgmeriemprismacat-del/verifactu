@@ -1,0 +1,58 @@
+.bubble.situacio-aprenentatge-a {
+    margin-right: 40px;
+    padding: 20px;
+    position: relative;
+    border-radius: 25px;
+    width: 228px;
+	float:left;
+}
+
+.bubble.situacio-aprenentatge-a:after {
+    content: "";
+    position: absolute;
+   top: 100%;
+   left: 105px;
+   border-top: 30px solid #000;
+   border-top-color: inherit;
+   border-left: 55px solid transparent;
+   border-right: 0 solid transparent;
+}
+
+.bubble.situacio-aprenentatge-b {
+    margin-left: 40px;
+    padding: 20px;
+    position: relative;
+    border-radius: 50%;
+    width: 275px;
+	height: 210px;
+	float:left;
+}
+
+.bubble.situacio-aprenentatge-b:after {
+    content: "";
+    position: absolute;  
+    height: 60px;
+   left: 44px;
+    top: 176px;
+    width: 83px;
+background-color: transparent;
+border-style: solid;
+border-width: 0px 0px 47px 30px;
+border-left-color: transparent;
+border-bottom-right-radius: 100%;
+border-bottom-color: #89C3F1;
+}
+
+.bubble.groga {
+	background-color: #FBE89E;
+	border-color: #FBE89E;
+}
+
+.bubble.blava {
+	background-color: #89C3F1;
+	border-color: #89C3F1;
+}
+
+.negre {
+	color: #2D2D2D;
+}

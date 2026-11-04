@@ -92,10 +92,10 @@ function uc020RunHistoryReader(string $which, int $count, string $failure): arra
     $error = null;
     try {
         if ($which === 'ap') {
-            include dirname(__DIR__) . '/inc/buscarAlumnePrisMa.php';
+            include dirname(__DIR__) . '/app/inc/buscarAlumnePrisMa.php';
             $value = $alumnePrisma;
         } elseif ($which === 'jornada') {
-            include dirname(__DIR__) . '/inc/buscarAlumneJornada.php';
+            include dirname(__DIR__) . '/app/inc/buscarAlumneJornada.php';
             $value = $alumneJornada;
         } else {
             throw new LogicException('Unknown reader under test');

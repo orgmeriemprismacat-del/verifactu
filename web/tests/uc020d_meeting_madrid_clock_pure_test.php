@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require dirname(__DIR__) . '/inc/MeetingPromotionPreview.php';
+require dirname(__DIR__) . '/app/inc/MeetingPromotionPreview.php';
 
 $tz = new DateTimeZone('Europe/Madrid');
 $utc = new DateTimeZone('UTC');

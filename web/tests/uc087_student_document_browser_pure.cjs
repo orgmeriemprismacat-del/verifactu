@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // Pure browser DNI/NIE regression across CURS, USOC, PACK and TALLER.
 // No PHP, browser UI, SQL, Redsys, AEAT or manual authenticity check.
 const fs = require('node:fs');
@@ -30,8 +31,8 @@ const cases = [
   ['Bad NIE prefix','W1234567R','NIE',false],
   ['No type selected','12345678Z','',false]
 ];
-const catalog = fs.readFileSync(path.join(root, 'web/inc/uc087/AeatRecipientCountryCatalog.php'), 'utf8');
-const academic = fs.readFileSync(path.join(root, 'web/inc/Uc087StudentDocument.php'), 'utf8');
+const catalog = fs.readFileSync(sourcePath(path.join(root, 'web/inc/uc087/AeatRecipientCountryCatalog.php')), 'utf8');
+const academic = fs.readFileSync(sourcePath(path.join(root, 'web/inc/Uc087StudentDocument.php')), 'utf8');
 const excludedIssuers = ['QU','XB','XU','XN','XG'];
 const supplement = academic.match(/private const ADDITIONAL_ISSUER_COUNTRIES = \[([^\]]*)\];/);
 assert.ok(supplement, 'academic-only ISO issuer supplement must be explicit');
@@ -48,17 +49,17 @@ const issuers = issuerCodes.join(' ');
 const forms = ['web/InscripcioCurs.php','web/InscripcioCursAfiliat.php','web/InscripcioPack.php','web/InscripcioTaller.php'];
 const loaders = ['web/pagina_inscripcions.php','web/pagina_inscripcio_afiliats.php','web/pagina_inscripcio_pack.php','web/pagina_inscripcio_taller.php'];
 for (const form of forms) {
-  const source = fs.readFileSync(path.join(root, form), 'utf8');
+  const source = fs.readFileSync(sourcePath(path.join(root, form)), 'utf8');
   assert.ok(source.includes('Uc087StudentDocument::issuerCountries()'), form + ': issuer catalog must come from PHP validator');
   assert.ok(source.includes('data-uc087-issuer-countries='), form + ': issuer metadata required');
 }
 for (const loader of loaders) {
-  assert.ok(fs.readFileSync(path.join(root, loader), 'utf8').includes('?ver=pay-9-uc087-confirmation-ack'), loader + ': typed JS cache version required');
+  assert.ok(fs.readFileSync(sourcePath(path.join(root, loader)), 'utf8').includes('?ver=pay-9-uc087-confirmation-ack'), loader + ': typed JS cache version required');
 }
 let count = 0;
 let expectedCount = 0;
 for (const filename of scripts) {
-  const script = fs.readFileSync(path.join(root, filename), 'utf8');
+  const script = fs.readFileSync(sourcePath(path.join(root, filename)), 'utf8');
   expectedCount += cases.length;
   const start = script.indexOf('function validarNifNieAlumne(numero, tipus) {');
   const end = script.indexOf('\nfunction validarNif() {', start);

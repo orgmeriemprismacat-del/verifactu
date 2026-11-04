@@ -1,0 +1,92 @@
+{
+  "date": "2026-10-30",
+  "initialMain": "3bca3eb9e82ad745ab1bc4af3a62ca0b53114161",
+  "initialPrHead": "59a9b3370451c0e0042eec2adf850c17d1dfd52d",
+  "branch": "feature/web-dev-public-private-layout-20261030",
+  "pr": 1439,
+  "php": "8.4.27",
+  "apache": "2.4.69",
+  "sourceSha256": {
+    "web/app/PrismaWebLayout.php": "fdc6ecc09a7b0dfb10c903e743e0f3297214fd535c27b8175ba2d719dcc1d6e3",
+    "web/public/.htaccess": "fd43115fc047dcf429390e85488a292d02a2dac79b351181a5186f84f4b54bc8",
+    "web/public/index.php": "3024d20e5509b6596fdb498514f643e3877d34b35b6cd3062673dba33d694647",
+    "web/public/pagina_curs.php": "94d168b7d121bc8999036a2fd2f7d3c4e44b743c752aecbee1c6de6e08004501",
+    "web/public/pagina_inscripcions.php": "9548e36a48b9085d6fa653ebae9dc9a1bda8eb84aa6073f9372cf6714bcdd6ad",
+    "sif/scripts/build-pay-dev-overlay.cjs": "1e95007dd856f087dc8c7447b3457347777db37bfa374a44007810910347de7f",
+    "sif/scripts/build-web-pay-ftp.cjs": "2066cebe6e66750a887784010c15ade5d420aac4d1638ceb02a9b2c4f4e16267",
+    "web/tools/verify-web-dev-public-staging.cjs": "cb01d6d9b93aac053b11c0fcbf82313739af5c0f0e838ab2f4902ba1fbdd4c56"
+  },
+  "actuallyExecuted": {
+    "physicalPhpSyntax": {
+      "passed": 488,
+      "failed": 0
+    },
+    "runtimePathCases": {
+      "passed": 31,
+      "failed": 0,
+      "literalIncludes": 1420
+    },
+    "apacheAssertions": {
+      "passed": 1224,
+      "failed": 0,
+      "actualGroupGuardAssertions": 33,
+      "network": "none",
+      "handlers": "synthetic"
+    },
+    "payDomainPhp": {
+      "passed": 77,
+      "failed": 0
+    },
+    "focusedPhpSuites": {
+      "passed": 16,
+      "failed": 0
+    },
+    "frontendBundles": 8,
+    "httpActualTemplates": 39,
+    "releaseSafetyFixtures": 40,
+    "groupTransportPureCases": 9,
+    "groupTransportMutationCases": 9,
+    "autoloaders": "Actual MIME preSend and in-memory PDF in canonical WEB, generated WEB and private PAY; no SMTP send",
+    "privacyPages": 29,
+    "includeInspector": {
+      "phpParsed": 689,
+      "includeOperations": 1663,
+      "closurePhpFiles": 455,
+      "missing": 0,
+      "unresolvedDynamic": 0
+    },
+    "testSyntax": {
+      "phpTests": 227,
+      "nodeTests": 120
+    }
+  },
+  "baselineRepairs": "Two pre-existing PHP parser tokens; two negative fixtures previously made no mutation; legacy TALLER decoder assertion updated to already-present UC107 v2 consumer. No production economic/HMAC/idempotency change.",
+  "notExecuted": [
+    "hosting WEB/PAY verification",
+    "real MySQL",
+    "real authenticated WEB-to-PAY communication",
+    "Redsys",
+    "SMTP sending",
+    "AEAT",
+    "FTP",
+    "cutover flags"
+  ],
+  "publicResourceGap": {
+    "sourceFileCount": 577,
+    "literalPaths": 129,
+    "presentCanonical": 83,
+    "missingCanonical": 46,
+    "missingWithExactReferenceSource": 0,
+    "dynamicOccurrences": 10,
+    "externalLiteralAssets": 25,
+    "missingByNamespace": {
+      "favicon.ico": 1,
+      "fonts": 6,
+      "img": 39
+    }
+  },
+  "completeWebAuthorized": false,
+  "merged": false,
+  "deployed": false,
+  "note": "Final clean double-build and adversarial stage verification are recorded in the external build evidence/deliverable, bound to the final source commit. Earlier dirty trial outputs are not deliverables."
+}

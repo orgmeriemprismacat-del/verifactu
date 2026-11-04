@@ -1,0 +1,12 @@
+﻿Hello,
+
+Someone has requested to "opt in" to our mailing list(s) [LIST] using this email address: [EMAIL]
+
+To prevent abuse of the system, we are sending this confirmation message to you to let you decide if this is what you want. If you wish to subscribe, please click on the following link (or copy and paste it to your browser):
+
+[CONFIRM_URL]
+
+If you do not wish to subscribe, just ignore this message and no action will be taken.
+
+-- 
+[SIGNATURE]

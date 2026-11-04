@@ -1,10 +1,11 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // Contrast de fonts: DDL declarat != esquemes o comptes verificats a hosting.
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '../..');
-const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const read = file => fs.readFileSync(sourcePath(path.join(root, file)), 'utf8');
 let pass = 0;
 function ok(value, label) { assert.ok(value, label); ++pass; }
 const diagnostic = read('web/database/diagnostics/UC106_CAMPUS_OWNER_METADATA_READ_ONLY.sql');

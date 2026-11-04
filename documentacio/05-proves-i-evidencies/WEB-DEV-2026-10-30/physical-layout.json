@@ -1,0 +1,15 @@
+{
+  "moved_nonvendor_files": 578,
+  "moved_nonvendor_php": 486,
+  "private_app_php": 295,
+  "public_php": 193,
+  "runtime_php_using_explicit_logical_includes": 320,
+  "explicit_logical_includes": 1420,
+  "helper": "web/app/PrismaWebLayout.php",
+  "removed": [
+    "web/public/_web-entrypoint.php",
+    "web/tests/public-entrypoint-adapter-no-db.php"
+  ],
+  "no_global_cwd_include_path_or_server_mutation": true,
+  "evidence": "PHP8.4.27 parser + actual source runtime synthetic metadata; no real MySQL SMTP Redsys"
+}

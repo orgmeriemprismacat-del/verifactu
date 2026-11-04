@@ -15,6 +15,24 @@ ENROLLMENT_READER_METRICS = ('candidate_refs', 'valid_refs', 'matched_refs',
     'orphan_refs', 'source_id_review', 'source_type_review')
 
 
+def audit_preservation(original_web, expected_original_sha256, current_web,
+                       expected_current_sha256):
+    """Preserve supplied WEB resource links and the existing state shadow.
+
+    Reuse the same pinned original-column comparator as SIF. This deliberately
+    does not interpret the resource kind, create links, reconcile UUID targets,
+    promote WEB.estat to master data or validate current hosting. Those scopes
+    remain separate from exact preservation of cells already in the export.
+    """
+    from sif_dev.audit_baseline58_data import audit_preservation as compare
+    result = compare(original_web, expected_original_sha256, current_web,
+                     expected_current_sha256, logical_schema='web_dev')
+    result['existing_reference_audit_required_separately'] = True
+    result['web_estat_master_authority_inferred'] = False
+    result['resource_link_entitlement_or_fiscal_truth_inferred'] = False
+    return result
+
+
 def canonical_enrollment_id(value):
     """Only enrollment integer identity, matching the canonical PHP reader.
 

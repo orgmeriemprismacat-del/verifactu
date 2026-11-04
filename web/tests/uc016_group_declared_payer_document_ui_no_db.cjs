@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 
 // UC-016 GRUP. No DB, no HTTP, no Redsys. Tests the actual browser JS helper
 // from the canonical web source; do not use codi-drive/original as an oracle.
@@ -9,7 +10,7 @@ const test = require('node:test');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(
-    path.join(__dirname, '../js1619773569/mostrarPagamentGrupAutomatic.min.js'),
+    sourcePath(path.join(__dirname, '../js1619773569/mostrarPagamentGrupAutomatic.min.js')),
     'utf8'
 );
 const helper = source.match(/function tipusDocumentPagadorGrup\(label\) \{[\s\S]*?\n\}/);

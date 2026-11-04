@@ -46,6 +46,7 @@ HERE=Path(__file__).resolve().parent
 REPO=HERE.parents[2]
 POSTFLIGHT_PINS=HERE/'source_snapshots_2026_10_29.json'
 POSTFLIGHT_TARGETS=frozenset({'web_dev','gestio_dev','intra_dev','sif_dev'})
+PRESERVATION_ORIGINALS=frozenset({'sif_dev','web_dev'})
 PUBLICATION_PROFILES={
     'preparation':('.preparation-report.pending','preparation_report.json'),
     'postflight':('.postflight-report.pending','postflight_report.json')}
@@ -124,7 +125,7 @@ def web_data_execution_sequence():
         'execution_is_not_performed_by_this_manifest':True}
 
 def validate_inputs(inputs,scope):
-    pinned=json.loads((HERE/'source_snapshots_2026_10_29.json').read_text())['sources']
+    pinned=json.loads(POSTFLIGHT_PINS.read_text())['sources']
     required=set(pinned) if scope=='all' else {'intranet_original','intra_dev'}
     if set(inputs)!=required:raise commercial.Stop('SOURCE_FILE_SET_INCOMPLETE')
     hashes={}
@@ -259,13 +260,39 @@ def prepare_rectification_review(output, owner_checkout, owner_ref):
 
 def prepare_administrative_history_review(inputs, hashes, output):
     report=administrative_history.reconcile(inputs['legacy_gestio'],inputs['gestio_dev'],
-        hashes['gestio_dev'],output/'administrative_invoice_history')
+        hashes['gestio_dev'],output/'administrative_invoice_history',
+        sif_snapshot_path=inputs['sif_dev'],expected_sif_sha256=hashes['sif_dev'])
     if report.get('source_sha256')!={'legacy_gestio':hashes['legacy_gestio']} or \
             report.get('target_export_sha256')!={'gestio_dev':hashes['gestio_dev']} or \
+            report.get('archive_alias_explanations',{}).get('SIF_snapshot_sha256')!=hashes['sif_dev'] or \
             report.get('no_connections_made') is not True or any(report.get(key) is not False
                 for key in ('application_allowed','sql_deltas_created','owner_writer_or_allowlists_changed')):
         raise commercial.Stop('ADMIN_HISTORY_REVIEW_COMPOSITION_CHANGED')
     return report
+
+
+def preservation_postflight_requirements(hashes):
+    """Describe protected existing cells; never label initial exports current."""
+    profiles={}
+    for name in sorted(PRESERVATION_ORIGINALS):
+        tables=sorted(baseline_data.PRESERVATION_SCOPES[name])
+        normalizations=sorted(set(tables)&set(baseline_data.NORMALIZATION_CONTRACTS))
+        profiles[name]={'original_source_sha256':hashes[name], 'tables':tables,
+            'table_count':len(tables),'strict_table_count':len(tables)-len(normalizations),
+            'canonical_normalization_tables':normalizations,
+            'current_snapshot_required_from_four_target_manifest':True,
+            'external_manifest_sha256_required':True,
+            'original_columns_only_preserved':True,
+            'current_original_column_values_checked':False}
+    return {'format':'PRISMA_EXISTING_DATA_PRESERVATION_REQUIREMENTS_V1',
+        'status':'NOT_ASSESSED_CURRENT_TARGET_EXPORTS_REQUIRED','profiles':profiles,
+        'source_pin_contract':'source_snapshots_2026_10_29.json',
+        'source_pin_contract_sha256':commercial.sha256(POSTFLIGHT_PINS),
+        'original_input_phase':'PINNED_ORIGINAL_EXPORTS_NOT_CURRENT_TARGET_VERIFICATION',
+        'same_input_snapshot_is_only_self_assay':True,
+        'canonical_normalizations_are_not_implicitly_accepted':True,
+        'review_required':True,'application_allowed':False,'no_connections_made':True,
+        'current_original_column_values_checked':False,'all_data_migrated':False}
 
 
 def prepare_existing_lineage_review(inputs, hashes, output):
@@ -560,6 +587,10 @@ def preparation_source_pins():
                     '../../../00-control/01-governanca/EXEC-MIGRACIO-CONSOLIDACIO-CONTRACTE-UC011-2026-11-03-35.md',
                     '../../../00-control/01-governanca/EXEC-MIGRACIO-PERFIL-GLOBAL-I-EXCLUSIO-REVISADA-2026-11-03-36.md',
                     '../../../00-control/01-governanca/EXEC-MIGRACIO-PREVALENCA-ARXIUS-I-ACTUALITZACIO-NOFISCAL-2026-11-03-37.md',
+                    '../../../00-control/01-governanca/EXEC-MIGRACIO-INTEGRACIO-MAIN-I-POSTFLIGHT-COMPLET-2026-11-04-39.md',
+                    '../../../web/database/migrations/2026_11_03_uc118_group_contact_document.sql',
+                    *('../../../'+name for name in sorted({name for item in
+                      baseline_data.NORMALIZATION_CONTRACTS.values() for name in item['sources']})),
                     *('../../../'+name for name in baseline_data.CONTRACTS
                       if (REPO/name).resolve() not in {path.resolve() for path in tracked}),
                     *(str(path.relative_to(HERE)) for path in sorted((HERE/'audit_components').glob('*.json'))))
@@ -1021,6 +1052,10 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
         json.dumps(reports['fk_requirements'],indent=2)+'\n')
     generated.json('declared_fk_postflight_requirements.json',reports['fk_requirements'],ensure_ascii=True)
     if scope=='all':
+        reports['preservation_requirements']=preservation_postflight_requirements(hashes)
+        private_io.write(output/'preservation_postflight_requirements.json',
+            json.dumps(reports['preservation_requirements'],indent=2)+'\n')
+        generated.json('preservation_postflight_requirements.json',reports['preservation_requirements'],ensure_ascii=True)
         reports['web_execution_sequence']=context['web_execution_sequence']
         private_io.write(output/'web_data_execution_sequence.json',
             json.dumps(reports['web_execution_sequence'],indent=2)+'\n')
@@ -1128,6 +1163,8 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
                           'UC011_existing_lineage_owner_consumer_review',
                           'UC011_owner_material_reconciliation']}
     if scope=='all':
+        summary['existing_data_preservation_postflight_requirements']=reports['preservation_requirements']
+        summary['pending_phases'].append('compare_protected_original_sif_and_web_cells_with_current_exports')
         summary['sif_registered_baseline58_data_review']=reports['registered_baseline_data']
         summary['sif_registered_baseline58_data_input_phase']='PINNED_ORIGINAL_SIF_DUMP_NOT_CURRENT_LAB_OR_HOSTING'
         summary['registered_baseline_data_review_before_private_output']=True
@@ -1323,6 +1360,89 @@ def _postflight_input_binding(originals, current_targets, expected_current_sha25
     return paths,hashes,identities
 
 
+def _postflight_preservation_binding(originals, paths, hashes, identities):
+    """Add versioned baselines without weakening the existing 2+4 input guard."""
+    if originals is None:return {}
+    if not isinstance(originals,dict) or set(originals)!=PRESERVATION_ORIGINALS:
+        raise commercial.Stop('POSTFLIGHT_PRESERVATION_ORIGINALS_INCOMPLETE')
+    pins=json.loads(POSTFLIGHT_PINS.read_text())['sources']
+    bound={}
+    for name,raw in sorted(originals.items()):
+        path,identity=_postflight_file(raw)
+        actual=commercial.sha256(path)
+        accepted={item['sha256'] for item in (pins[name],*pins[name].get('accepted_alternatives',[]))}
+        if actual not in accepted or student_history._identity(path)!=identity:
+            raise commercial.Stop('POSTFLIGHT_PRESERVATION_ORIGINAL_SHA_OR_IDENTITY_DIFFERS')
+        aliases={key for key,value in identities.items() if value[:2]==identity[:2]}
+        # A reviewed original may be the current export of that same schema for
+        # an explicit self-assay. Cross-schema, legacy and manifest aliases fail.
+        if aliases and aliases!={name}:
+            raise commercial.Stop('POSTFLIGHT_PRESERVATION_CROSS_SCOPE_ALIAS_REFUSED')
+        key='preservation_original_'+name
+        paths[key]=path;hashes[key]=actual;identities[key]=identity;bound[name]=key
+    return bound
+
+
+def _postflight_preservation_reports(bound, paths, hashes):
+    """Compose existing comparators; missing baselines are unknown, never PASS."""
+    reports={}
+    for name in sorted(PRESERVATION_ORIGINALS):
+        fmt=('PRISMA_EXISTING_SIF_PRESERVATION_POSTFLIGHT_V1' if name=='sif_dev'
+             else 'PRISMA_EXISTING_WEB_PRESERVATION_POSTFLIGHT_V1')
+        if name not in bound:
+            reports[name]={'format':fmt,'logical_schema':name,
+                'status':'NOT_ASSESSED_ORIGINAL_BASELINE_REQUIRED',
+                'strict_preservation_status':'NOT_ASSESSED',
+                'required_tables':sorted(baseline_data.PRESERVATION_SCOPES[name]),
+                'source_sha256':None,'current_sha256':hashes[name],
+                'current_original_column_values_checked':False,'same_input_snapshot':None,
+                'same_input_path':None,'comparison_counts_complete':False,
+                'uncompared_table_count':len(baseline_data.PRESERVATION_SCOPES[name]),
+                'review_required':True,'original_baseline_supplied':False,
+                'current_export_freshness_or_hosting_verified':False,
+                'row_ids_personal_fields_or_row_fingerprints_output':False,
+                'source_or_target_rows_modified':False,'sql_executed':False,'db_connections':0,
+                'application_allowed':False,'all_data_migrated':False}
+            continue
+        key=bound[name]
+        reader=(baseline_data.audit_preservation if name=='sif_dev'
+                else audit_existing_bridges.audit_preservation)
+        report=reader(paths[key],hashes[key],paths[name],hashes[name])
+        scope=set(baseline_data.PRESERVATION_SCOPES[name])
+        normalizations=scope&set(baseline_data.NORMALIZATION_CONTRACTS)
+        if not isinstance(report,dict) or report.get('format')!=fmt or \
+                report.get('logical_schema')!=name or \
+                report.get('source_sha256')!=hashes[key] or report.get('current_sha256')!=hashes[name] or \
+                report.get('same_input_snapshot') is not (hashes[key]==hashes[name]) or \
+                report.get('same_input_path') is not (paths[key]==paths[name]) or \
+                report.get('contract_sources_sha256')!=baseline_data._preservation_pins() or \
+                not isinstance(report.get('tables'),list) or \
+                len(report['tables'])!=len(scope) or \
+                {row.get('table') for row in report['tables'] if isinstance(row,dict)}!=scope or \
+                report.get('table_count')!=len(scope) or \
+                report.get('strict_table_count')!=len(scope)-len(normalizations) or \
+                report.get('canonical_normalization_table_count')!=len(normalizations) or \
+                report.get('canonical_normalization_review_required') is not bool(normalizations) or \
+                report.get('status') not in ('PASS','REVIEW') or \
+                report.get('strict_preservation_status') not in ('PASS','REVIEW') or \
+                type(report.get('current_original_column_values_checked')) is not bool or \
+                type(report.get('db_connections')) is not int or report['db_connections']!=0 or \
+                any(report.get(flag) is not False for flag in ('current_export_freshness_or_hosting_verified',
+                    'row_ids_personal_fields_or_row_fingerprints_output','source_or_target_rows_modified',
+                    'sql_executed','application_allowed','all_data_migrated')):
+            raise commercial.Stop('POSTFLIGHT_PRESERVATION_COMPOSITION_CHANGED')
+        if any(type(row.get('comparison_performed')) is not bool for row in report['tables']):
+            raise commercial.Stop('POSTFLIGHT_PRESERVATION_COMPOSITION_CHANGED')
+        uncompared=sum(not row['comparison_performed'] for row in report['tables'])
+        if type(report.get('uncompared_table_count')) is not int or \
+                report['uncompared_table_count']!=uncompared or \
+                report.get('comparison_counts_complete') is not (uncompared==0) or \
+                report['current_original_column_values_checked'] is not (uncompared==0):
+            raise commercial.Stop('POSTFLIGHT_PRESERVATION_COMPOSITION_CHANGED')
+        reports[name]={**report,'original_baseline_supplied':True,'review_required':True}
+    return reports
+
+
 def _postflight_rbac(snapshot, exported):
     """Call only the existing strict analyzer; its exceptions may contain IDs."""
     report={'format':'PRISMA_CURRENT_RBAC_POSTFLIGHT_V1',
@@ -1337,9 +1457,10 @@ def _postflight_rbac(snapshot, exported):
         report.update({'status':'RBAC_REVIEW_REQUIRED','summary':None,'missing_rows':None,
                        'unknown_counts_are_not_zero':True})
     else:
-        safe_keys=('source_rows','existing_rows','expected_rows','missing_rows','ambiguous_field_count')
+        safe_keys=('source_rows','existing_rows','expected_rows','missing_rows','ambiguous_field_count',
+                   'normalized_empty_acl_field_count','nonempty_string_actor_roles_verified')
         report.update({'status':'RBAC_STRICT_ANALYSIS_PREPARED_REVIEW_REQUIRED',
-                       'summary':{key:summary[key] for key in safe_keys},
+                       'summary':{key:summary[key] for key in safe_keys if key in summary},
                        'missing_rows':{name:len(rows) for name,rows in missing.items()},
                        'unknown_counts_are_not_zero':False})
     return report
@@ -1347,16 +1468,18 @@ def _postflight_rbac(snapshot, exported):
 
 def postflight(originals,current_targets,expected_current_sha256,out_private,
                zero_date_policy='review',*,intra_as_of=None,current_manifest=None,
-               expected_manifest_sha256=None):
+               expected_manifest_sha256=None,preservation_originals=None):
     """Compose existing offline postflights against one explicitly pinned set.
 
-    A successful publication is a complete REVIEW report, never acceptance of a
-    server, schema, permission, historical invoice or fiscal import.
+    Publication is a bound REVIEW report, never acceptance of a server, schema,
+    permission, historical invoice or fiscal import. Older callers may omit
+    preservation_originals; both protected scopes then remain NOT_ASSESSED.
     """
     if zero_date_policy not in ('review','preserve-legacy'):
         raise commercial.Stop('UNAPPROVED_ZERO_DATE_POLICY')
     paths,hashes,identities=_postflight_input_binding(originals,current_targets,
         expected_current_sha256,current_manifest,expected_manifest_sha256)
+    preservation_binding=_postflight_preservation_binding(preservation_originals,paths,hashes,identities)
     originals={name:paths[name] for name in copy_diagnostics.ORIGINALS}
     targets={name:paths[name] for name in POSTFLIGHT_TARGETS}
     implementation,contracts=preparation_source_pins()
@@ -1397,6 +1520,12 @@ def postflight(originals,current_targets,expected_current_sha256,out_private,
     input_guard()
     output=private_io.directory(output)
     generated=GeneratedOutputBinding(output,publication_profile='postflight')
+    preservation=_postflight_preservation_reports(preservation_binding,paths,hashes)
+    for name,report in preservation.items():
+        filename=('sif' if name=='sif_dev' else 'web')+'_existing_data_preservation.json'
+        private_io.write(output/filename,json.dumps(report,indent=2)+'\n')
+        generated.json(filename,report,ensure_ascii=True)
+    input_guard();generated.verify()
     def copied_output(stage,report):
         generated.directory('copies')
         if stage=='commercial':
@@ -1419,7 +1548,8 @@ def postflight(originals,current_targets,expected_current_sha256,out_private,
         output/'references.json',intra_as_of=intra_as_of)
     generated.json('references.json',references);input_guard();generated.verify()
     administrative=administrative_history.reconcile(paths['legacy_gestio'],paths['gestio_dev'],
-        hashes['gestio_dev'],output/'administrative_history')
+        hashes['gestio_dev'],output/'administrative_history',
+        sif_snapshot_path=paths['sif_dev'],expected_sif_sha256=hashes['sif_dev'])
     generated.directory('administrative_history')
     cases=administrative['private_review_jsonl']
     generated.file('administrative_history/'+cases['file'],cases['sha256'],cases['bytes'])
@@ -1442,6 +1572,7 @@ def postflight(originals,current_targets,expected_current_sha256,out_private,
                 value.get('application_allowed') is not False for value in (copies,references,administrative,rbac,fk)) or \
             administrative.get('sql_deltas_created') is not False or \
             administrative.get('owner_writer_or_allowlists_changed') is not False or \
+            administrative.get('archive_alias_explanations',{}).get('SIF_snapshot_sha256')!=hashes['sif_dev'] or \
             exported.get('no_database_connection') is not True or \
             exported.get('grant_sql_emitted') is not False or exported.get('authorization_applied') is not False:
         raise commercial.Stop('POSTFLIGHT_CHILD_REVIEW_OR_EXECUTION_BOUNDARY_CHANGED')
@@ -1450,6 +1581,10 @@ def postflight(originals,current_targets,expected_current_sha256,out_private,
             {name:hashes[name] for name in sorted(originals)},
         'current_target_sha256':{name:hashes[name] for name in sorted(POSTFLIGHT_TARGETS)},
         'current_target_manifest_sha256':hashes.get('current_manifest'),
+        'preservation_original_sha256':{name:hashes[key] for name,key in preservation_binding.items()},
+        'existing_data_preservation':preservation,
+        'all_original_preservation_scopes_assessed':all(
+            report['current_original_column_values_checked'] for report in preservation.values()),
         'implementation_sha256':implementation,'contract_sha256':contracts,
         'relationship_evidence':evidence,'zero_date_policy':zero_date_policy,
         'intra_as_of':intra_as_of,'copies':copies,'references':references,
@@ -1672,9 +1807,8 @@ def main(argv=None):
         if a.mode!='postflight' and any(value is not None for value in
                 (a.current_targets_manifest,a.current_targets_manifest_sha256,a.intra_as_of)):
             raise commercial.Stop('CURRENT_TARGET_ARGUMENTS_REQUIRE_POSTFLIGHT_MODE')
-        pinned=json.loads((HERE/'source_snapshots_2026_10_29.json').read_text())['sources']
-        names=(copy_diagnostics.ORIGINALS if a.mode=='postflight' else
-               set(pinned) if a.scope=='all' else {'intranet_original','intra_dev'})
+        pinned=json.loads(POSTFLIGHT_PINS.read_text())['sources']
+        names=set(pinned) if a.scope=='all' else {'intranet_original','intra_dev'}
         inputs={}
         for name in sorted(names):
             candidates=[a.source_dir/record['filename'] for record in [pinned[name],*pinned[name].get('accepted_alternatives',[])]]
@@ -1683,9 +1817,15 @@ def main(argv=None):
             inputs[name]=existing[0] if existing else candidates[0]
         if a.mode=='postflight':
             current=load_current_targets_manifest(a.current_targets_manifest,a.current_targets_manifest_sha256)
-            report=postflight(inputs,current['targets'],current['hashes'],a.out_private,a.zero_date_policy,
+            # Retain the six-source delivery contract. The two legacy sources
+            # feed copy/reference readers; original SIF/WEB are preservation
+            # baselines, and all current data comes from the same four targets.
+            validate_inputs(inputs,'all')
+            report=postflight({name:inputs[name] for name in copy_diagnostics.ORIGINALS},
+                current['targets'],current['hashes'],a.out_private,a.zero_date_policy,
                 intra_as_of=a.intra_as_of,current_manifest=current['manifest_path'],
-                expected_manifest_sha256=current['manifest_sha256'])
+                expected_manifest_sha256=current['manifest_sha256'],
+                preservation_originals={name:inputs[name] for name in PRESERVATION_ORIGINALS})
             print(json.dumps({'ok':True,'status':report['status'],'scope':report['scope'],
                               'review_required':True,'application_allowed':False,
                               'ready_for_cutover':False}));return 2

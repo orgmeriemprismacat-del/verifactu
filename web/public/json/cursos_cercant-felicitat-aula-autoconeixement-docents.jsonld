@@ -1,0 +1,24 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/cursos/cercant-felicitat-aula-autoconeixement-docents",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/cercant-felicitat-aula-autoconeixement-docents.jpg",
+	"name": "Cercant la Felicitat a l'Aula: Autoconeixement per a Docents",
+	"description": "El propòsit d'aquest curs, elaborat i coordinat per Daniel Gabarró, és oferir una mirada de calma, consciència i il·lusió envers la pròpia tasca docent, així com una sèrie d'experiències de transformació vital per gaudir molt més de la feina i de la vida personal.",
+	"courseCode": "AUDOC",
+	"video":  {
+		"@type": "VideoObject",
+		"name": "Presentació del curs Cercant la Felicitat a l'Aula: Autoconeixement per a Docents | Daniel Gabarró",
+		"description": "El propòsit del curs Cercant la Felicitat a l'Aula: Autoconeixement per a Docents és oferir-nos una mirada de calma, consciència i il·lusió envers la pròpia tasca docent. Les propostes que conté aquest curs condueixen, de forma
+			suau i gradual, per una sèrie d’experiències pràctiques i de transformació vital que possibiliten gaudir molt més de la feina i de la vida personal.",
+		"thumbnailUrl": "https://www.prisma.cat/img/covers/cercant-felicitat-aula-autoconeixement-docents.jpg",
+		"embedUrl": "https://www.youtube.com/embed/TkyEnvVjt_8",
+		"uploadDate": "2020-06-05T08:00:00+08:00"
+	},
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	}
+}

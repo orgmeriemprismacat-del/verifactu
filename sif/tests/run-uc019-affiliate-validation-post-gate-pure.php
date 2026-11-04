@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/../../web/inc/JasomNovicePaymentGate.php';
+require_once __DIR__ . '/../../web/app/inc/JasomNovicePaymentGate.php';
 
 $passed=0;
 $expect=static function(callable $run,bool $shouldAllow,string $label)use(&$passed):void{

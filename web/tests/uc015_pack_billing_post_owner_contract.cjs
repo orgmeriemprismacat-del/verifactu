@@ -1,11 +1,12 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 
 // UC-015 / owner #945: read-only integration contract for PAY PACK confirmation.
 // No database, browser, bank, flags, network or production credentials.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const page = fs.readFileSync(path.join(__dirname, '..', 'pagina_confirmar_facturacio_pack.php'), 'utf8');
+const page = fs.readFileSync(sourcePath(path.join(__dirname, '..', 'pagina_confirmar_facturacio_pack.php')), 'utf8');
 
 let checked = 0;
 function check(predicate, reason) {

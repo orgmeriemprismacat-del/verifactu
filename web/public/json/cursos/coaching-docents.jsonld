@@ -1,0 +1,68 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Coaching per a Docents",
+  "url": "https://www.prisma.cat/cursos/coaching-docents",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/coaching-docents.jpg",
+  "description": "Curs en línia per a docents que volen aplicar el coaching com a eina educativa per potenciar la motivació, l'autoconeixement i la millora de les relacions a l'aula.",
+  "about": ["Coaching educatiu", "Autoconeixement", "Gestió d'aula", "Dinàmiques de grup"],
+  "educationalCredentialAwarded": ["Certificat de formació permanent per al professorat"],
+  "educationalLevel": ["Primària", "Secundària"],
+  "learningResourceType": ["Curs en línia", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": "teacher"
+  },
+  "teaches": [
+    "Metodologia del coaching aplicada a docents",
+    "Fases de la conversa coaching",
+    "Gestió d'emocions i regulació emocional",
+    "Dinàmiques de grup i lideratge a l'aula",
+    "Reflexió sobre la funció docent"
+  ],
+  "courseWorkload": "PT40H",
+  "video": {
+    "@type": "VideoObject",
+    "name": "Presentació del curs Coaching per a Docents",
+    "description": "Curs de coaching per a docents per aplicar la metodologia del diàleg transformador, amb estratègies per a l'autoconeixement i la millora del rendiment educatiu.",
+    "thumbnailUrl": "https://www.prisma.cat/img/covers/coaching-docents.jpg",
+    "embedUrl": "https://www.youtube.com/embed/KIocJ1r72aU",
+    "contentUrl": "https://www.youtube.com/watch?v=KIocJ1r72aU",
+    "uploadDate": "2019-09-13T08:00:00+08:00"
+  },
+  "hasCourseInstance": {
+    "@type": "CourseInstance",
+    "courseMode": "Online",
+    "timeRequired": "PT40H",
+    "instructor": [
+      {
+         "@type": "Person",
+         "name": "Francesc Sedó Capdevila",
+         "jobTitle": "Professor de Química, Coach educatiu i practitioner en PNL",
+         "description": "Professor de Secundària amb més de quinze anys d'experiència docent. És màster en Coaching i Lideratge Personal per la Universitat de Barcelona i practitioner en Programació Neurolingüística per l’Institut Gestalt. Especialista en resolució de conflictes, gestió d’equips i habilitats socioemocionals aplicades a l’àmbit educatiu.",
+         "image": "https://www.prisma.cat/img/docents/francesc-sedo-capdevila-large.png"
+      },
+      {
+         "@type": "Person",
+         "name": "Cristina Carbonell Valls",
+         "jobTitle": "Mestra i consultora pedagògica",
+         "description": "Mestra i consultora pedagògica amb experiència en TIC, intel·ligència emocional i coaching. Treballa amb docents i famílies i col·labora en divulgació educativa.",
+         "image": "https://www.prisma.cat/img/docents/cristina-carbonell-valls-large.png"
+      }
+    ],
+    "offers": {
+      "@type": "Offer",
+      "url": "https://www.prisma.cat/cursos/coaching-docents",
+      "price": "90",
+      "priceCurrency": "EUR",
+      "availability": "https://schema.org/InStock"
+    }
+  }
+}

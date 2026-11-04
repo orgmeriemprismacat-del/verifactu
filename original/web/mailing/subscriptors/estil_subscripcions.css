@@ -1,0 +1,38 @@
+@charset "utf-8";
+/* CSS Document */
+
+@font-face {
+  font-family: 'Myriad Pro';
+    src: url('http://www.prisma.cat/fonts/MyriadPro-Regular.otf'); /* Para Internet Explorer */
+    src: local('Myriad Pro'), /* Para el resto de navegadores */
+         url('http://www.prisma.cat/fonts/MyriadPro-Regular.otf') format('opentype');
+		 
+	font-family: 'Myriad Pro Clara';
+    src: url('http://www.prisma.cat/fonts/MYRIADPRO-LIGHT.OTF'); /* Para Internet Explorer */
+    src: local('Myriad Pro Clara'), /* Para el resto de navegadores */
+         url('http://www.prisma.cat/fonts/MYRIADPRO-LIGHT.OTF') format('opentype');
+}
+
+
+body
+{
+	background-color: rgb(246, 246, 246);
+	color: #505050;
+	font-family: Myriad Pro, Verdana, Arial, Helvetica, sans-serif;
+	font-weight: normal;
+}
+
+#tot
+{
+	box-shadow: 0px 0px 30px -10px #565454;
+	margin:20px auto;
+	width:910px;	
+	background-color:#FFFFFF;	
+}
+
+#cos_presentacio
+{
+	width:785px;
+	margin:0 auto 0 auto;
+	padding: 0 25px 50px 25px;
+}

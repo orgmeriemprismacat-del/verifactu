@@ -1,0 +1,32 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/cursos/creacio-materials-pedagogics-inteligencia-artificial",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/creacio-materials-pedagogics-inteligencia-artificial.jpg",
+	"name": "Creació de Materials Pedagògics amb Intel·ligència Artificial",
+	"description": "Crea materials pedagògics amb IA, estalvia temps i millora la personalització a l’aula. Descobreix eines útils i fàcils d’aplicar.",
+	"courseCode": "MPIA",
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	},
+	"hasCourseInstance": [{
+	   "@type": "CourseInstance",
+	   "courseMode": "Online",
+	   "courseWorkload": "PT30H",
+	   "instructor": [{
+		    "@type" "Person",
+		    "name": "Virgínia Marugán Martínez",
+		    "description": "Professora de llengües, filòloga anglesa i tècnica docent a l'Àrea de Cultura Digital",
+		    "image": "https://www.prisma.cat/img/docents/virginia-marugan-martinez-large.png"
+		 }]
+	}],
+	"offers": [{
+	   "@type": "Offer",
+	   "category": "Paid",
+	   "priceCurrency": "EUR",
+	   "price": 70
+	}]
+}

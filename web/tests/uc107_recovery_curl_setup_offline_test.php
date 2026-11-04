@@ -59,7 +59,7 @@ function curl_close(Uc107FakeCurl $handle): void
     ++$GLOBALS['uc107_fake_curl']['close_count'];
 }
 
-require_once __DIR__ . '/../inc/Uc107RecoveryPrivateClient.php';
+require_once __DIR__ . '/../app/inc/Uc107RecoveryPrivateClient.php';
 
 putenv('SIF_ENV=development');
 putenv('UC107_CONFIRMATION_RECOVERY_ENABLED=1');

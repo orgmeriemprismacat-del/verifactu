@@ -6,7 +6,7 @@ foreach (['GET', 'POST', 'PUT'] as $method) {
     $_SERVER['REQUEST_METHOD'] = $method;
     $_GET = $_POST = ['dni' => 'SYNTHETIC', 'any' => '2026', 'edicio' => '10', 'codiCurs' => 'TEA'];
     ob_start();
-    include __DIR__ . '/../ajax/inscripcioDuplicada.php';
+    include __DIR__ . '/../public/ajax/inscripcioDuplicada.php';
     $body = ob_get_clean();
     if (http_response_code() !== 410 || !str_starts_with($body, 'Error:')
         || str_contains($body, 'SYNTHETIC') || str_contains($body, 'DUPLICATE')) {

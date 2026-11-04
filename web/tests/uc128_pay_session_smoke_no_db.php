@@ -17,7 +17,7 @@ final class CourseCheckoutToken
     }
 }
 
-require dirname(__DIR__) . '/inc/CourseBillingConfirmation.php';
+require dirname(__DIR__) . '/app/inc/CourseBillingConfirmation.php';
 
 $dir = sys_get_temp_dir() . '/uc128-smoke-' . bin2hex(random_bytes(8));
 if (!mkdir($dir, 0700) && !is_dir($dir)) throw new RuntimeException('Unable to create test session directory');

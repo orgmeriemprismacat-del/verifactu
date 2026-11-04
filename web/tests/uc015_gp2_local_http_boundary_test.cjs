@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // UC-015: real loopback PHP HTTP router+PAY consumer, synthetic read-only WEB DB.
 // No network outside localhost, merchant credentials, MySQL, SMTP or payment.
 const assert = require('node:assert/strict');
@@ -19,7 +20,7 @@ function write(rel, data) {
     fs.mkdirSync(path.dirname(file), {recursive:true});
     fs.writeFileSync(file, data);
 }
-function copy(rel) { write(rel, fs.readFileSync(path.join(root, rel))); }
+function copy(rel) { write(rel, fs.readFileSync(sourcePath(path.join(root, rel)))); }
 async function port() {
     const s = net.createServer();
     await new Promise((res,rej) => s.once('error',rej).listen(0,'127.0.0.1',res));

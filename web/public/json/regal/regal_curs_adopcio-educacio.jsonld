@@ -1,0 +1,15 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/regal/adopcio-educacio",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/adopcio-educacio.jpg",
+	"name": "Adopció i Educació",
+	"description": "Aquest curs ofereix una base teòrica i científica sobre les repercussions de viure els primers mesos i anys de vida sense el vincle d'uns pares. Cal entendre la necessitat de reparació que tenen els infants adoptats, saber com han viscut el procés d'adopció i la seva diferència ètnica, i conèixer els reptes específics a què s'enfronten en l'adolescència.",
+	"courseCode": "ADOP",
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	}
+}

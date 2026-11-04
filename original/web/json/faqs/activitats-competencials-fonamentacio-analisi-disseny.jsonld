@@ -1,0 +1,40 @@
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [{
+    "@type": "Question",
+    "name": "Què són les activitats competencials?",
+    "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Les activitats competencials són propostes educatives que plantegen situacions contextualitzades perquè l’alumnat mobilitzi coneixements, habilitats i actituds per resoldre reptes reals i significatius."
+    }
+  },{
+    "@type": "Question",
+    "name": "Com es dissenya una activitat competencial?",
+    "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Per dissenyar una activitat competencial cal partir d’un repte o situació significativa, definir els aprenentatges que es volen assolir, proposar tasques contextualitzades i establir criteris d’avaluació competencial."
+    }
+  },{
+    "@type": "Question",
+    "name": "Quina diferència hi ha entre activitats competencials i exercicis tradicionals?",
+    "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Les activitats competencials plantegen situacions reals que requereixen aplicar coneixements de manera integrada, mentre que els exercicis tradicionals solen centrar-se en la repetició mecànica de continguts."
+    }
+  },{
+    "@type": "Question",
+    "name": "Què aprendré en aquest curs d’activitats competencials?",
+    "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Aprendràs a identificar, analitzar i dissenyar activitats competencials aplicables a l’aula, utilitzant criteris pedagògics i estratègies pràctiques adaptades al currículum educatiu actual."
+    }
+  },{
+    "@type": "Question",
+    "name": "Aquest curs és pràctic o teòric?",
+    "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "És un curs pràctic amb fonamentació pedagògica que t’ajudarà a crear i millorar activitats competencials reals per aplicar directament a l’aula."
+    }
+  }]
+}

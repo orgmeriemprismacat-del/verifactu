@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // Exact consumer JS with memory-only DOM/fetch doubles; no native browser/HTTP.
 module.exports = async function runGroupConfirmation(read, evaluate) {
   let checks = 0;
@@ -64,6 +65,6 @@ module.exports = async function runGroupConfirmation(read, evaluate) {
 if (typeof require !== 'undefined' && require.main === module) {
   const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
   const root = path.resolve(__dirname, '../..');
-  module.exports(file => fs.readFileSync(path.join(root, file), 'utf8'), (code, context) => vm.runInNewContext(code, context))
+  module.exports(file => fs.readFileSync(sourcePath(path.join(root, file)), 'utf8'), (code, context) => vm.runInNewContext(code, context))
     .then(result => console.log(JSON.stringify(result))).catch(error => { console.error(error); process.exitCode = 1; });
 }

@@ -1,0 +1,11 @@
+Pablo			secretaria@prisma.cat																					1	0	NULL
+Cristina			cristina.peinado@prisma.cat																					1	0	NULL
+Noe			gestio@prisma.cat																					1	0	NULL
+Jordi			jordi.catala@prisma.cat																					1	0	NULL
+Isa			suport@prisma.cat																					1	0	NULL
+Cristina	Peinado		cristinapr71@gmail.com																					1	0	NULL
+Pablo	Martori		pmartori@gmail.com																					1	0	NULL
+Meriem			suport.informatic@prisma.cat																					1	0	NULL
+Júlia			julia.olive@prisma.cat																					1	0	NULL
+Paula			paula.olive@prisma.cat																					1	0	NULL
+Isa	López		dollz_@hotmail.com																							

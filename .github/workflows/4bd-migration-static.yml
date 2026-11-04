@@ -51,6 +51,11 @@ jobs:
           python3 scripts/migration/4bd-2026-10-29/test_private_authoritative_updates.py -v
           python3 scripts/migration/4bd-2026-10-29/test_authoritative_update_pipeline.py -v
           python3 scripts/migration/4bd-2026-10-29/test_existing_bridges.py -v
+          python3 scripts/migration/4bd-2026-10-29/sif_dev/test_audit_baseline58_data.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_administrative_invoice_history.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_unified_current_postflight.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_preservation_pipeline_integration.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_uc118_group_contact_schema.py Pure -v
           python3 scripts/migration/4bd-2026-10-29/test_additive_web_schema.py Pure -v
           python3 scripts/migration/4bd-2026-10-29/test_temporal_migration.py TemporalComparison -v
           python3 scripts/migration/4bd-2026-10-29/test_idpag_highwater.py -v
@@ -111,6 +116,7 @@ jobs:
           PYTHONDONTWRITEBYTECODE: '1'
         run: |
           python3 scripts/migration/4bd-2026-10-29/test_additive_web_schema.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_uc118_group_contact_schema.py -v
           python3 scripts/migration/4bd-2026-10-29/test_idpag_highwater.py -v
           python3 scripts/migration/4bd-2026-10-29/test_idpag_sequence_schema.py -v
           python3 scripts/migration/4bd-2026-10-29/test_gestio_estat_engine.py -v

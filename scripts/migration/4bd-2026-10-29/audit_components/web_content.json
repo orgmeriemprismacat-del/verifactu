@@ -25,8 +25,8 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/Curs.php",
-          "line": 2053,
+          "path": "web/app/Curs.php",
+          "line": 2061,
           "table": "web_dev.acredit_cdd",
           "operation": "READ",
           "fields": [
@@ -99,7 +99,7 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/Uc108LegacyRegistrationReadModel.php",
+          "path": "web/app/Uc108LegacyRegistrationReadModel.php",
           "line": 29,
           "table": "web_dev.amigable",
           "operation": "READ",
@@ -177,8 +177,8 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/Article.php",
-          "line": 34,
+          "path": "web/app/Article.php",
+          "line": 36,
           "table": "web_dev.articles",
           "operation": "READ",
           "fields": [
@@ -264,8 +264,8 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/Curs.php",
-          "line": 612,
+          "path": "web/app/Curs.php",
+          "line": 620,
           "table": "web_dev.aula",
           "operation": "READ",
           "fields": [
@@ -384,8 +384,8 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/inc/buscarMetaTagsStmt.php",
-          "line": 21,
+          "path": "web/app/inc/buscarMetaTagsStmt.php",
+          "line": 24,
           "table": "web_dev.canonica",
           "operation": "READ",
           "fields": [
@@ -662,8 +662,8 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/inc/PublicContactPage.php",
-          "line": 53,
+          "path": "web/app/inc/PublicContactPage.php",
+          "line": 230,
           "table": "web_dev.contacte",
           "operation": "READ",
           "fields": [
@@ -782,8 +782,8 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/inc/PublicGenericContentPage.php",
-          "line": 125,
+          "path": "web/app/inc/PublicGenericContentPage.php",
+          "line": 135,
           "table": "web_dev.contingut",
           "operation": "READ",
           "fields": [
@@ -848,8 +848,8 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/Text.php",
-          "line": 65,
+          "path": "web/app/Text.php",
+          "line": 67,
           "table": "web_dev.cursives",
           "operation": "READ",
           "fields": [
@@ -909,8 +909,8 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/ajax/mostrar_footer_2.php",
-          "line": 77,
+          "path": "web/public/ajax/mostrar_footer_2.php",
+          "line": 79,
           "table": "web_dev.events",
           "operation": "READ",
           "fields": [
@@ -989,8 +989,8 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/inc/PublicCatalogReadOnlyPage.php",
-          "line": 115,
+          "path": "web/app/inc/PublicCatalogReadOnlyPage.php",
+          "line": 147,
           "table": "web_dev.faq",
           "operation": "READ",
           "fields": [
@@ -1072,8 +1072,8 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/Info.php",
-          "line": 1227,
+          "path": "web/app/Info.php",
+          "line": 1218,
           "table": "web_dev.festius_dates",
           "operation": "READ",
           "fields": [
@@ -1219,8 +1219,8 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/Curs.php",
-          "line": 229,
+          "path": "web/app/Curs.php",
+          "line": 231,
           "table": "web_dev.filtres",
           "operation": "READ",
           "fields": [
@@ -1404,8 +1404,8 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/inc/buscarMetaTagsStmt.php",
-          "line": 17,
+          "path": "web/app/inc/buscarMetaTagsStmt.php",
+          "line": 20,
           "table": "web_dev.head",
           "operation": "READ",
           "fields": [
@@ -1489,8 +1489,8 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/Imatge.php",
-          "line": 28,
+          "path": "web/app/Imatge.php",
+          "line": 30,
           "table": "web_dev.imatges",
           "operation": "READ",
           "fields": [
@@ -1561,8 +1561,8 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/InfoTaller.php",
-          "line": 32,
+          "path": "web/app/InfoTaller.php",
+          "line": 34,
           "table": "web_dev.informacio",
           "operation": "READ",
           "fields": [
@@ -1720,8 +1720,8 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/InfoTaller.php",
-          "line": 35,
+          "path": "web/app/InfoTaller.php",
+          "line": 37,
           "table": "web_dev.info_taller",
           "operation": "READ",
           "fields": [
@@ -1836,8 +1836,8 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/inc/PublicJornadesReadOnlyPage.php",
-          "line": 59,
+          "path": "web/app/inc/PublicJornadesReadOnlyPage.php",
+          "line": 69,
           "table": "web_dev.jornades",
           "operation": "READ",
           "fields": [
@@ -2112,8 +2112,8 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/ajax/enviarInscripcio.php",
-          "line": 1184,
+          "path": "web/public/ajax/enviarInscripcio.php",
+          "line": 1186,
           "table": "web_dev.mailing",
           "operation": "READ",
           "fields": [
@@ -2123,15 +2123,16 @@
           "note": "Tabla usada por SQL del canal WEB; ConnexioBBDDSTMT/ConnexioBBDD resuelve WEB_DB_NAME con WebDatabaseConfig. Un consumidor detrás de gate sigue siendo evidencia de modelo, no de activación."
         },
         {
-          "path": "web/ajax/mailingNou.php",
-          "line": 24,
+          "path": "web/public/ajax/mailingNou.php",
+          "line": 62,
           "table": "web_dev.subscriptors",
           "operation": "INSERT",
           "fields": [
             "CORREU",
             "DATA"
           ],
-          "note": "Consumidor de otro modelo de solicitudes, ausente de ambos dumps; no es evidencia de que mailing deba descomponerse automáticamente en subscriptors."
+          "note": "Consumidor de otro modelo de solicitudes, ausente de ambos dumps; no es evidencia de que mailing deba descomponerse automáticamente en subscriptors.",
+          "anchor_or_quote": "INSERT INTO subscriptors (CORREU, DATA) VALUES (?, CURRENT_DATE)"
         }
       ],
       "field_rules": [
@@ -2198,8 +2199,8 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/inc/buscarMetaTagsStmt.php",
-          "line": 18,
+          "path": "web/app/inc/buscarMetaTagsStmt.php",
+          "line": 21,
           "table": "web_dev.meta",
           "operation": "READ",
           "fields": [
@@ -2270,8 +2271,8 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/Filtres.php",
-          "line": 57,
+          "path": "web/app/Filtres.php",
+          "line": 60,
           "table": "web_dev.nivells",
           "operation": "READ",
           "fields": [
@@ -2345,8 +2346,8 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/inc/buscarMetaTagsStmt.php",
-          "line": 19,
+          "path": "web/app/inc/buscarMetaTagsStmt.php",
+          "line": 22,
           "table": "web_dev.og",
           "operation": "READ",
           "fields": [
@@ -2442,8 +2443,8 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/inc/PublicGenericContentPage.php",
-          "line": 124,
+          "path": "web/app/inc/PublicGenericContentPage.php",
+          "line": 134,
           "table": "web_dev.pagina",
           "operation": "READ",
           "fields": [
@@ -2529,8 +2530,8 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/InfoTaller.php",
-          "line": 47,
+          "path": "web/app/InfoTaller.php",
+          "line": 49,
           "table": "web_dev.params",
           "operation": "READ",
           "fields": [
@@ -2614,8 +2615,8 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/CarousselPerfils.php",
-          "line": 35,
+          "path": "web/app/CarousselPerfils.php",
+          "line": 37,
           "table": "web_dev.perfils",
           "operation": "READ",
           "fields": [
@@ -2696,8 +2697,8 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/FiltresPacks.php",
-          "line": 536,
+          "path": "web/app/FiltresPacks.php",
+          "line": 538,
           "table": "web_dev.perfils_list",
           "operation": "READ",
           "fields": [
@@ -2775,8 +2776,8 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/Curs.php",
-          "line": 970,
+          "path": "web/app/Curs.php",
+          "line": 978,
           "table": "web_dev.personal",
           "operation": "READ",
           "fields": [
@@ -2942,8 +2943,8 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/ajax/buscarPoblacio.php",
-          "line": 16,
+          "path": "web/public/ajax/buscarPoblacio.php",
+          "line": 18,
           "table": "web_dev.poblacions",
           "operation": "READ",
           "fields": [
@@ -3092,8 +3093,8 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/ajax/enviarInscripcio.php",
-          "line": 1209,
+          "path": "web/public/ajax/enviarInscripcio.php",
+          "line": 1211,
           "table": "web_dev.poblacions_validar",
           "operation": "INSERT",
           "fields": [
@@ -3230,8 +3231,8 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/CarousselTastets.php",
-          "line": 19,
+          "path": "web/app/CarousselTastets.php",
+          "line": 21,
           "table": "web_dev.reptes",
           "operation": "READ",
           "fields": [
@@ -3410,8 +3411,8 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/Edicio.php",
-          "line": 672,
+          "path": "web/app/Edicio.php",
+          "line": 674,
           "table": "web_dev.sessions_sincrones",
           "operation": "READ",
           "fields": [
@@ -3571,8 +3572,8 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/Slider.php",
-          "line": 33,
+          "path": "web/app/Slider.php",
+          "line": 36,
           "table": "web_dev.slider",
           "operation": "READ",
           "fields": [
@@ -3752,8 +3753,8 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/Filtres.php",
-          "line": 45,
+          "path": "web/app/Filtres.php",
+          "line": 48,
           "table": "web_dev.temes",
           "operation": "READ",
           "fields": [
@@ -3823,8 +3824,8 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/Text.php",
-          "line": 31,
+          "path": "web/app/Text.php",
+          "line": 33,
           "table": "web_dev.textos",
           "operation": "READ",
           "fields": [
@@ -3978,8 +3979,8 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/inc/CourseRegistrationPromotionGuard.php",
-          "line": 122,
+          "path": "web/app/inc/CourseRegistrationPromotionGuard.php",
+          "line": 124,
           "table": "web_dev.trobades",
           "operation": "READ",
           "fields": [
@@ -4107,8 +4108,8 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/inc/buscarMetaTagsStmt.php",
-          "line": 20,
+          "path": "web/app/inc/buscarMetaTagsStmt.php",
+          "line": 23,
           "table": "web_dev.twitter",
           "operation": "READ",
           "fields": [
@@ -4194,8 +4195,8 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/Video.php",
-          "line": 27,
+          "path": "web/app/Video.php",
+          "line": 30,
           "table": "web_dev.videos",
           "operation": "READ",
           "fields": [
@@ -4431,8 +4432,9 @@
           "source_git_blob": "9eac49c80bd557f731a4b6ec7d5c43c823f734be"
         },
         {
-          "path": "web/ajax/mailingNou.php",
-          "line": 24
+          "path": "web/public/ajax/mailingNou.php",
+          "line": 62,
+          "anchor_or_quote": "INSERT INTO subscriptors (CORREU, DATA) VALUES (?, CURRENT_DATE)"
         },
         {
           "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
@@ -4540,7 +4542,7 @@
       "target": "web_dev.web_sif_integration_outbox",
       "history_policy": "PRESERVE_EXISTING_UC111_QUEUE_NO_HISTORICAL_BACKFILL_OR_REPLAY",
       "reason": "Reuse and preserve the existing generic UC111 queue and exact request/idempotency/snapshot bytes. Canonical DDL explicitly forbids a new JASOM queue or historical backfill. Do not synthesize commercial snapshots, enqueue old registrations or replay delivery in the migration.",
-      "responsible_existing_mechanism": "web/inc/Uc111JasomStageOutbox.php and reviewed UC111 owner workflow",
+      "responsible_existing_mechanism": "web/app/inc/Uc111JasomStageOutbox.php and reviewed UC111 owner workflow",
       "existing_authority_recorded": true,
       "new_population_approval_granted": false,
       "historical_direct_copy_allowed": false,
@@ -4555,6 +4557,1045 @@
           "anchor_or_quote": "-- Reuse the existing generic outbox; no new JASOM queue or historical backfill."
         }
       ]
+    },
+    {
+      "target": "web_dev.course_enrollment_attempt_journal",
+      "technical_disposition_checkpoint": "C39",
+      "existing_authority_recorded": true,
+      "new_population_approval_granted": false,
+      "historical_direct_copy_allowed": false,
+      "automatic_data_write_allowed": false,
+      "approved_empty_state": false,
+      "current_rows_verified": false,
+      "data_reconciliation_complete": false,
+      "application_allowed": false,
+      "pinned_snapshot_state": {
+        "logical_schema": "web_dev",
+        "source_sha256": "a2eed15fd013794088d3e9ed2e48a5c954c445c6b4de94606876d5e55bd0f4f3",
+        "physical_table_present": false,
+        "snapshot_rows": null,
+        "scope": "PINNED_EXPORT_NOT_LIVE_DATABASE_OR_POST_MIGRATION"
+      },
+      "technical_disposition_is_not_population_or_activation_approval": true,
+      "no_synthetic_historical_rows": true,
+      "history_policy": "NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL",
+      "reason": "UC106 starts an actual protected enrollment attempt with new random identity and timestamp; importing existing enrollments does not create attempts.",
+      "disposition_kind": "NEW_RUNTIME_CANONICAL_PRODUCER",
+      "responsible_existing_mechanism": "web/app/inc/Uc106EnrollmentAttemptJournal.php",
+      "historical_legacy_backfill_required": false,
+      "canonical_producer_implemented": true,
+      "producer_authority_unestablished": false,
+      "owner_runtime_provisioning_pending_before_activation": false,
+      "runtime_activation_allowed": false,
+      "evidence": [
+        {
+          "path": "00-control/01-governanca/EXEC-MIGRACIO-CLASSIFICACIO-FONTS-2026-10-29-03.md",
+          "anchor_or_quote": "Una taula nova de runtime no implica un backfill històric obligatori."
+        },
+        {
+          "path": "web/database/migrations/2026_10_16_course_enrollment_attempt_journal.sql",
+          "anchor_or_quote": "CREATE TABLE IF NOT EXISTS course_enrollment_attempt_journal (\n    ATTEMPT_ID CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n    ACADEMIC_LOCK_KEY CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n    STATE VARCHAR(24) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n    ID_INSC BIGINT UNSIGNED NULL,\n    IDPAG BIGINT UNSIGNED NULL,\n    ERROR_KIND VARCHAR(190) CHARACTER SET ascii COLLATE ascii_bin NULL,\n    CREATED_AT DATETIME NOT NULL,\n    UPDATED_AT DATETIME NOT NULL,\n    PRIMARY KEY (ATTEMPT_ID),\n    KEY idx_course_attempt_academic (ACADEMIC_LOCK_KEY, CREATED_AT),\n    KEY idx_course_attempt_review (STATE, CREATED_AT),\n    CONSTRAINT chk_course_attempt_state CHECK (STATE IN ('STARTED','PERSISTED','REVIEW_REQUIRED')),\n    CONSTRAINT chk_course_attempt_identity CHECK (\n        (IDPAG IS NULL OR IDPAG > 0)\n        AND (ID_INSC IS NULL OR (ID_INSC > 0 AND IDPAG IS NOT NULL))\n    ),\n    CONSTRAINT chk_course_attempt_persisted CHECK (STATE <> 'PERSISTED' OR ID_INSC IS NOT NULL)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;",
+          "line_start": 3,
+          "line_end": 21,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        },
+        {
+          "path": "web/app/inc/Uc106EnrollmentAttemptJournal.php",
+          "anchor_or_quote": "            $attempt = bin2hex(random_bytes(16));\n            $stmt = $db->prepare(\n                \"INSERT INTO course_enrollment_attempt_journal\n                 (ATTEMPT_ID, ACADEMIC_LOCK_KEY, STATE, CREATED_AT, UPDATED_AT)\n                 VALUES (?, ?, 'STARTED', UTC_TIMESTAMP(), UTC_TIMESTAMP())\"\n            );\n            if (!$stmt) throw new RuntimeException('UC106_JOURNAL_PREPARE_FAILED');\n            try {\n                if (!$stmt->bind_param('ss', $attempt, $lockKey) || !$stmt->execute()\n                    || $stmt->affected_rows !== 1) {\n                    throw new RuntimeException('UC106_JOURNAL_START_FAILED');\n                }\n            } finally { $stmt->close(); }\n            return $attempt;\n        });\n    }",
+          "line_start": 35,
+          "line_end": 50,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        },
+        {
+          "path": "web/app/inc/Uc106EnrollmentAttemptJournal.php",
+          "anchor_or_quote": "            try {\n                if (!$stmt->bind_param('ss', $attempt, $lockKey) || !$stmt->execute()\n                    || $stmt->affected_rows !== 1) {\n                    throw new RuntimeException('UC106_JOURNAL_START_FAILED');\n                }",
+          "line_start": 42,
+          "line_end": 46,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        }
+      ],
+      "producer_method": "public function start(string $lockKey): string",
+      "producer_evidence": {
+        "path": "web/app/inc/Uc106EnrollmentAttemptJournal.php",
+        "anchor_or_quote": "            $attempt = bin2hex(random_bytes(16));\n            $stmt = $db->prepare(\n                \"INSERT INTO course_enrollment_attempt_journal\n                 (ATTEMPT_ID, ACADEMIC_LOCK_KEY, STATE, CREATED_AT, UPDATED_AT)\n                 VALUES (?, ?, 'STARTED', UTC_TIMESTAMP(), UTC_TIMESTAMP())\"\n            );\n            if (!$stmt) throw new RuntimeException('UC106_JOURNAL_PREPARE_FAILED');\n            try {\n                if (!$stmt->bind_param('ss', $attempt, $lockKey) || !$stmt->execute()\n                    || $stmt->affected_rows !== 1) {\n                    throw new RuntimeException('UC106_JOURNAL_START_FAILED');\n                }\n            } finally { $stmt->close(); }\n            return $attempt;\n        });\n    }",
+        "line_start": 35,
+        "line_end": 50,
+        "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+      },
+      "execution_chain_evidence": [
+        {
+          "path": "web/app/inc/Uc106EnrollmentAttemptJournal.php",
+          "anchor_or_quote": "            try {\n                if (!$stmt->bind_param('ss', $attempt, $lockKey) || !$stmt->execute()\n                    || $stmt->affected_rows !== 1) {\n                    throw new RuntimeException('UC106_JOURNAL_START_FAILED');\n                }",
+          "line_start": 42,
+          "line_end": 46,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        }
+      ]
+    },
+    {
+      "target": "web_dev.discount_documentary_acceptance",
+      "technical_disposition_checkpoint": "C39",
+      "existing_authority_recorded": true,
+      "new_population_approval_granted": false,
+      "historical_direct_copy_allowed": false,
+      "automatic_data_write_allowed": false,
+      "approved_empty_state": false,
+      "current_rows_verified": false,
+      "data_reconciliation_complete": false,
+      "application_allowed": false,
+      "pinned_snapshot_state": {
+        "logical_schema": "web_dev",
+        "source_sha256": "a2eed15fd013794088d3e9ed2e48a5c954c445c6b4de94606876d5e55bd0f4f3",
+        "physical_table_present": false,
+        "snapshot_rows": null,
+        "scope": "PINNED_EXPORT_NOT_LIVE_DATABASE_OR_POST_MIGRATION"
+      },
+      "technical_disposition_is_not_population_or_activation_approval": true,
+      "no_synthetic_historical_rows": true,
+      "history_policy": "NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL",
+      "reason": "Current guarded denial/offer path records the specific capability and confirmed request before its WEB update; historic discounts cannot prove the interaction and UC020b-03 supersedes universal reacceptance.",
+      "disposition_kind": "NEW_RUNTIME_CANONICAL_PRODUCER",
+      "responsible_existing_mechanism": "web/app/inc/Uc116DocumentaryAcceptanceService.php",
+      "historical_legacy_backfill_required": false,
+      "canonical_producer_implemented": true,
+      "producer_authority_unestablished": false,
+      "owner_runtime_provisioning_pending_before_activation": false,
+      "runtime_activation_allowed": false,
+      "evidence": [
+        {
+          "path": "00-control/01-governanca/EXEC-MIGRACIO-CLASSIFICACIO-FONTS-2026-10-29-03.md",
+          "anchor_or_quote": "Una taula nova de runtime no implica un backfill històric obligatori."
+        },
+        {
+          "path": "web/database/migrations/2026_10_17_000117_uc116_documentary_acceptance.sql",
+          "anchor_or_quote": "CREATE TABLE IF NOT EXISTS discount_documentary_acceptance (\n    ID_INSC BIGINT NOT NULL PRIMARY KEY,\n    IDPAG BIGINT NOT NULL,\n    REQUEST_ID VARCHAR(120) NOT NULL,\n    REVIEW_REQUEST_ID VARCHAR(120) NOT NULL,\n    UUID_VALIDATION CHAR(36) NOT NULL,\n    RECEIPT_REQUEST_HASH CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n    CAPABILITY_KIND VARCHAR(24) NOT NULL DEFAULT 'UC107_REQUEST',\n    ORIGINAL_TYPE SMALLINT NOT NULL,\n    TARGET_TYPE SMALLINT NOT NULL,\n    ORIGINAL_AMOUNT DECIMAL(12,2) NOT NULL,\n    TARGET_AMOUNT DECIMAL(12,2) NOT NULL,\n    ACCEPTED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    UNIQUE KEY uq_uc116_accept_request (REQUEST_ID),\n    KEY idx_uc116_accept_idpag (IDPAG),\n    CONSTRAINT chk_uc116_capability_kind CHECK (CAPABILITY_KIND IN ('UC107_REQUEST','AUDITED_REISSUE')),\n    CONSTRAINT chk_uc116_accept_target CHECK (TARGET_TYPE IN (0,1)),\n    CONSTRAINT chk_uc116_accept_original CHECK (ORIGINAL_TYPE IN (5,6,7,8))\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;",
+          "line_start": 3,
+          "line_end": 21,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        },
+        {
+          "path": "web/app/inc/Uc116DocumentaryAcceptanceService.php",
+          "anchor_or_quote": "                throw new RuntimeException('UC116_OFFER_CHANGED_RECONFIRM',409);\n            }\n            $q=$web->prepare('INSERT INTO discount_documentary_acceptance '\n                .'(ID_INSC,IDPAG,REQUEST_ID,REVIEW_REQUEST_ID,UUID_VALIDATION,RECEIPT_REQUEST_HASH,'\n                .'ORIGINAL_TYPE,TARGET_TYPE,ORIGINAL_AMOUNT,TARGET_AMOUNT,CAPABILITY_KIND) VALUES (?,?,?,?,?,?,?,?,?,?,?)');\n            $q->execute([$id,(int)$enrollment['IDPAG'],$requestId,$projection['REQUEST_ID'],\n                $projection['UUID_VALIDATION'],$hash,(int)$enrollment['TIPUS_DESC'],\n                $quote['target_type'],$enrollment['A_PAGAR'],$quote['target_amount'],\n                $isReissued?'AUDITED_REISSUE':'UC107_REQUEST']);\n            $q=$web->prepare('UPDATE inscripcions SET TIPUS_DESC=?,VALID_DESC=1,A_PAGAR=? '\n                .'WHERE ID=? AND IDPAG=? AND TIPUS_DESC=? AND VALID_DESC=0 AND PAGAMENT=0 '\n                .'AND GENERAT=0 AND A_PAGAR=? AND (FACTURA_RELACIONADA IS NULL OR FACTURA_RELACIONADA=\\'\\') AND USOC_PAYMENT_MODEL IS NULL');\n            $q->execute([$quote['target_type'],$quote['target_amount'],$id,(int)$enrollment['IDPAG'],\n                (int)$enrollment['TIPUS_DESC'],$enrollment['A_PAGAR']]);\n            if ($q->rowCount()!==1) throw new RuntimeException('UC116_ACCEPTANCE_CHANGED_UNDER_LOCK',409);\n            $web->commit();",
+          "line_start": 168,
+          "line_end": 183,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        },
+        {
+          "path": "web/app/inc/Uc116DocumentaryAcceptanceService.php",
+          "anchor_or_quote": "                .'ORIGINAL_TYPE,TARGET_TYPE,ORIGINAL_AMOUNT,TARGET_AMOUNT,CAPABILITY_KIND) VALUES (?,?,?,?,?,?,?,?,?,?,?)');\n            $q->execute([$id,(int)$enrollment['IDPAG'],$requestId,$projection['REQUEST_ID'],\n                $projection['UUID_VALIDATION'],$hash,(int)$enrollment['TIPUS_DESC'],\n                $quote['target_type'],$enrollment['A_PAGAR'],$quote['target_amount'],\n                $isReissued?'AUDITED_REISSUE':'UC107_REQUEST']);",
+          "line_start": 172,
+          "line_end": 176,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        }
+      ],
+      "producer_method": "public function process(PDO $web, string $action, string $receiptToken, string $requestToken,",
+      "producer_evidence": {
+        "path": "web/app/inc/Uc116DocumentaryAcceptanceService.php",
+        "anchor_or_quote": "                throw new RuntimeException('UC116_OFFER_CHANGED_RECONFIRM',409);\n            }\n            $q=$web->prepare('INSERT INTO discount_documentary_acceptance '\n                .'(ID_INSC,IDPAG,REQUEST_ID,REVIEW_REQUEST_ID,UUID_VALIDATION,RECEIPT_REQUEST_HASH,'\n                .'ORIGINAL_TYPE,TARGET_TYPE,ORIGINAL_AMOUNT,TARGET_AMOUNT,CAPABILITY_KIND) VALUES (?,?,?,?,?,?,?,?,?,?,?)');\n            $q->execute([$id,(int)$enrollment['IDPAG'],$requestId,$projection['REQUEST_ID'],\n                $projection['UUID_VALIDATION'],$hash,(int)$enrollment['TIPUS_DESC'],\n                $quote['target_type'],$enrollment['A_PAGAR'],$quote['target_amount'],\n                $isReissued?'AUDITED_REISSUE':'UC107_REQUEST']);\n            $q=$web->prepare('UPDATE inscripcions SET TIPUS_DESC=?,VALID_DESC=1,A_PAGAR=? '\n                .'WHERE ID=? AND IDPAG=? AND TIPUS_DESC=? AND VALID_DESC=0 AND PAGAMENT=0 '\n                .'AND GENERAT=0 AND A_PAGAR=? AND (FACTURA_RELACIONADA IS NULL OR FACTURA_RELACIONADA=\\'\\') AND USOC_PAYMENT_MODEL IS NULL');\n            $q->execute([$quote['target_type'],$quote['target_amount'],$id,(int)$enrollment['IDPAG'],\n                (int)$enrollment['TIPUS_DESC'],$enrollment['A_PAGAR']]);\n            if ($q->rowCount()!==1) throw new RuntimeException('UC116_ACCEPTANCE_CHANGED_UNDER_LOCK',409);\n            $web->commit();",
+        "line_start": 168,
+        "line_end": 183,
+        "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+      },
+      "execution_chain_evidence": [
+        {
+          "path": "web/app/inc/Uc116DocumentaryAcceptanceService.php",
+          "anchor_or_quote": "                .'ORIGINAL_TYPE,TARGET_TYPE,ORIGINAL_AMOUNT,TARGET_AMOUNT,CAPABILITY_KIND) VALUES (?,?,?,?,?,?,?,?,?,?,?)');\n            $q->execute([$id,(int)$enrollment['IDPAG'],$requestId,$projection['REQUEST_ID'],\n                $projection['UUID_VALIDATION'],$hash,(int)$enrollment['TIPUS_DESC'],\n                $quote['target_type'],$enrollment['A_PAGAR'],$quote['target_amount'],\n                $isReissued?'AUDITED_REISSUE':'UC107_REQUEST']);",
+          "line_start": 172,
+          "line_end": 176,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        }
+      ]
+    },
+    {
+      "target": "web_dev.discount_documentary_projection",
+      "technical_disposition_checkpoint": "C39",
+      "existing_authority_recorded": true,
+      "new_population_approval_granted": false,
+      "historical_direct_copy_allowed": false,
+      "automatic_data_write_allowed": false,
+      "approved_empty_state": false,
+      "current_rows_verified": false,
+      "data_reconciliation_complete": false,
+      "application_allowed": false,
+      "pinned_snapshot_state": {
+        "logical_schema": "web_dev",
+        "source_sha256": "a2eed15fd013794088d3e9ed2e48a5c954c445c6b4de94606876d5e55bd0f4f3",
+        "physical_table_present": false,
+        "snapshot_rows": null,
+        "scope": "PINNED_EXPORT_NOT_LIVE_DATABASE_OR_POST_MIGRATION"
+      },
+      "technical_disposition_is_not_population_or_activation_approval": true,
+      "no_synthetic_historical_rows": true,
+      "history_policy": "NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL",
+      "reason": "CommercialProjectionService writes a reviewed documentary decision and guarded WEB projection from SIF; old rows do not establish reviewed evidence.",
+      "disposition_kind": "NEW_RUNTIME_CANONICAL_PRODUCER",
+      "responsible_existing_mechanism": "sif/src/Service/DiscountEvidenceCommercialProjectionService.php",
+      "historical_legacy_backfill_required": false,
+      "canonical_producer_implemented": true,
+      "producer_authority_unestablished": false,
+      "owner_runtime_provisioning_pending_before_activation": false,
+      "runtime_activation_allowed": false,
+      "evidence": [
+        {
+          "path": "00-control/01-governanca/EXEC-MIGRACIO-CLASSIFICACIO-FONTS-2026-10-29-03.md",
+          "anchor_or_quote": "Una taula nova de runtime no implica un backfill històric obligatori."
+        },
+        {
+          "path": "web/database/migrations/2026_10_17_000116_discount_documentary_projection.sql",
+          "anchor_or_quote": "CREATE TABLE IF NOT EXISTS discount_documentary_projection (\n    REQUEST_ID VARCHAR(120) NOT NULL PRIMARY KEY,\n    UUID_VALIDATION CHAR(36) NOT NULL,\n    ID_INSC BIGINT NOT NULL,\n    IDPAG BIGINT NOT NULL,\n    ORIGINAL_TYPE SMALLINT NOT NULL,\n    ORIGINAL_AMOUNT DECIMAL(12,2) NOT NULL,\n    DECISION VARCHAR(20) NOT NULL,\n    TARGET_TYPE SMALLINT NOT NULL,\n    BASE_AMOUNT DECIMAL(12,2) NOT NULL,\n    TARGET_AMOUNT DECIMAL(12,2) NOT NULL,\n    STATE VARCHAR(40) NOT NULL,\n    CREATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    UNIQUE KEY uq_uc116_documentary_enrollment (ID_INSC),\n    KEY idx_uc116_documentary_state (STATE,CREATED_AT),\n    CONSTRAINT chk_uc116_documentary_decision CHECK (DECISION IN ('APPROVED','REJECTED')),\n    CONSTRAINT chk_uc116_documentary_state CHECK (STATE IN ('APPLIED','AWAITING_RECONFIRMATION')),\n    CONSTRAINT chk_uc116_documentary_target CHECK (TARGET_TYPE IN (0,1,5,6,7,8))\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;",
+          "line_start": 3,
+          "line_end": 21,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        },
+        {
+          "path": "sif/src/Service/DiscountEvidenceCommercialProjectionService.php",
+          "anchor_or_quote": "    private function writeWeb(\\PDO $web,string $request,string $validation,array $enrollment,array $plan): void\n    {\n        $stmt=$web->prepare('INSERT INTO discount_documentary_projection '\n            .'(REQUEST_ID,UUID_VALIDATION,ID_INSC,IDPAG,ORIGINAL_TYPE,ORIGINAL_AMOUNT,DECISION,'\n            .'TARGET_TYPE,BASE_AMOUNT,TARGET_AMOUNT,STATE) VALUES (?,?,?,?,?,?,?,?,?,?,?)');\n        $stmt->execute([$request,$validation,(int)$enrollment['ID'],(int)$enrollment['IDPAG'],\n            (int)$enrollment['TIPUS_DESC'],$plan['original_amount'],$plan['decision'],\n            $plan['target_type'],$plan['base_amount'],$plan['target_amount'],$plan['state']]);\n        if ($plan['state']==='APPLIED') {\n            $stmt=$web->prepare('UPDATE inscripcions SET TIPUS_DESC=?,VALID_DESC=1,A_PAGAR=? WHERE ID=? AND IDPAG=? '\n                .'AND TIPUS_DESC=? AND VALID_DESC=0 AND A_PAGAR=? AND PAGAMENT=0 AND GENERAT=0');\n            $stmt->execute([$plan['target_type'],$plan['target_amount'],(int)$enrollment['ID'],\n                (int)$enrollment['IDPAG'],(int)$enrollment['TIPUS_DESC'],$plan['original_amount']]);\n            if ($stmt->rowCount()!==1) throw SifException::conflict('UC116 approval changed under WEB lock.');\n        }\n        // No money is collected here. Canonical checkout still verifies the",
+          "line_start": 138,
+          "line_end": 153,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        },
+        {
+          "path": "sif/src/Service/DiscountEvidenceCommercialProjectionService.php",
+          "anchor_or_quote": "            .'TARGET_TYPE,BASE_AMOUNT,TARGET_AMOUNT,STATE) VALUES (?,?,?,?,?,?,?,?,?,?,?)');\n        $stmt->execute([$request,$validation,(int)$enrollment['ID'],(int)$enrollment['IDPAG'],\n            (int)$enrollment['TIPUS_DESC'],$plan['original_amount'],$plan['decision'],\n            $plan['target_type'],$plan['base_amount'],$plan['target_amount'],$plan['state']]);\n        if ($plan['state']==='APPLIED') {",
+          "line_start": 142,
+          "line_end": 146,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        }
+      ],
+      "producer_method": "private function writeWeb(\\PDO $web,string $request,string $validation,array $enrollment,array $plan): void",
+      "producer_evidence": {
+        "path": "sif/src/Service/DiscountEvidenceCommercialProjectionService.php",
+        "anchor_or_quote": "    private function writeWeb(\\PDO $web,string $request,string $validation,array $enrollment,array $plan): void\n    {\n        $stmt=$web->prepare('INSERT INTO discount_documentary_projection '\n            .'(REQUEST_ID,UUID_VALIDATION,ID_INSC,IDPAG,ORIGINAL_TYPE,ORIGINAL_AMOUNT,DECISION,'\n            .'TARGET_TYPE,BASE_AMOUNT,TARGET_AMOUNT,STATE) VALUES (?,?,?,?,?,?,?,?,?,?,?)');\n        $stmt->execute([$request,$validation,(int)$enrollment['ID'],(int)$enrollment['IDPAG'],\n            (int)$enrollment['TIPUS_DESC'],$plan['original_amount'],$plan['decision'],\n            $plan['target_type'],$plan['base_amount'],$plan['target_amount'],$plan['state']]);\n        if ($plan['state']==='APPLIED') {\n            $stmt=$web->prepare('UPDATE inscripcions SET TIPUS_DESC=?,VALID_DESC=1,A_PAGAR=? WHERE ID=? AND IDPAG=? '\n                .'AND TIPUS_DESC=? AND VALID_DESC=0 AND A_PAGAR=? AND PAGAMENT=0 AND GENERAT=0');\n            $stmt->execute([$plan['target_type'],$plan['target_amount'],(int)$enrollment['ID'],\n                (int)$enrollment['IDPAG'],(int)$enrollment['TIPUS_DESC'],$plan['original_amount']]);\n            if ($stmt->rowCount()!==1) throw SifException::conflict('UC116 approval changed under WEB lock.');\n        }\n        // No money is collected here. Canonical checkout still verifies the",
+        "line_start": 138,
+        "line_end": 153,
+        "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+      },
+      "execution_chain_evidence": [
+        {
+          "path": "sif/src/Service/DiscountEvidenceCommercialProjectionService.php",
+          "anchor_or_quote": "            .'TARGET_TYPE,BASE_AMOUNT,TARGET_AMOUNT,STATE) VALUES (?,?,?,?,?,?,?,?,?,?,?)');\n        $stmt->execute([$request,$validation,(int)$enrollment['ID'],(int)$enrollment['IDPAG'],\n            (int)$enrollment['TIPUS_DESC'],$plan['original_amount'],$plan['decision'],\n            $plan['target_type'],$plan['base_amount'],$plan['target_amount'],$plan['state']]);\n        if ($plan['state']==='APPLIED') {",
+          "line_start": 142,
+          "line_end": 146,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        }
+      ]
+    },
+    {
+      "target": "web_dev.estat",
+      "technical_disposition_checkpoint": "C39",
+      "existing_authority_recorded": true,
+      "new_population_approval_granted": false,
+      "historical_direct_copy_allowed": false,
+      "automatic_data_write_allowed": false,
+      "approved_empty_state": false,
+      "current_rows_verified": false,
+      "data_reconciliation_complete": false,
+      "application_allowed": false,
+      "pinned_snapshot_state": {
+        "logical_schema": "web_dev",
+        "source_sha256": "a2eed15fd013794088d3e9ed2e48a5c954c445c6b4de94606876d5e55bd0f4f3",
+        "physical_table_present": true,
+        "snapshot_rows": 0,
+        "scope": "PINNED_EXPORT_NOT_LIVE_DATABASE_OR_POST_MIGRATION"
+      },
+      "technical_disposition_is_not_population_or_activation_approval": true,
+      "no_synthetic_historical_rows": true,
+      "history_policy": "PRESERVE_EXISTING_WEB_SHADOW_GESTIO_IS_ADMINISTRATIVE_MASTER_NO_NEW_WEB_MASTER",
+      "reason": "The pinned WEB shadow exists with zero rows. Preserve it without DROP, copy, backfill or an approved empty-state inference; GESTIO is the approved estat master. The administrative connection/cutover remains separately verified.",
+      "responsible_existing_mechanism": "scripts/migration/4bd-2026-10-29/sif_dev/audit_baseline58_data.py::audit_preservation",
+      "disposition_kind": "EXISTING_TARGET_PRESERVATION",
+      "canonical_normalization_review_required": false,
+      "evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "No reconstruir ni buidar les bases DEV actuals."
+        },
+        {
+          "path": "scripts/migration/4bd-2026-10-29/sif_dev/audit_baseline58_data.py",
+          "anchor_or_quote": "                       'web_dev': frozenset(('web_sif_resource_link', 'estat'))}"
+        },
+        {
+          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
+          "anchor_or_quote": "`estat` passa a `gestio_dev`"
+        }
+      ]
+    },
+    {
+      "target": "web_dev.group_enrollment_attempts",
+      "technical_disposition_checkpoint": "C39",
+      "existing_authority_recorded": true,
+      "new_population_approval_granted": false,
+      "historical_direct_copy_allowed": false,
+      "automatic_data_write_allowed": false,
+      "approved_empty_state": false,
+      "current_rows_verified": false,
+      "data_reconciliation_complete": false,
+      "application_allowed": false,
+      "pinned_snapshot_state": {
+        "logical_schema": "web_dev",
+        "source_sha256": "a2eed15fd013794088d3e9ed2e48a5c954c445c6b4de94606876d5e55bd0f4f3",
+        "physical_table_present": false,
+        "snapshot_rows": null,
+        "scope": "PINNED_EXPORT_NOT_LIVE_DATABASE_OR_POST_MIGRATION"
+      },
+      "technical_disposition_is_not_population_or_activation_approval": true,
+      "no_synthetic_historical_rows": true,
+      "history_policy": "NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL",
+      "reason": "GRUP registration records the actual unique request key, submitted payload hash and reserved IDPAG in its enrollment transaction; not historical request reconstruction.",
+      "disposition_kind": "NEW_RUNTIME_CANONICAL_PRODUCER",
+      "responsible_existing_mechanism": "web/app/DescompteGrup.php",
+      "historical_legacy_backfill_required": false,
+      "canonical_producer_implemented": true,
+      "producer_authority_unestablished": false,
+      "owner_runtime_provisioning_pending_before_activation": false,
+      "runtime_activation_allowed": false,
+      "evidence": [
+        {
+          "path": "00-control/01-governanca/EXEC-MIGRACIO-CLASSIFICACIO-FONTS-2026-10-29-03.md",
+          "anchor_or_quote": "Una taula nova de runtime no implica un backfill històric obligatori."
+        },
+        {
+          "path": "web/database/migrations/2026_10_14_group_enrollment_idempotency.sql",
+          "anchor_or_quote": "CREATE TABLE IF NOT EXISTS group_enrollment_attempts (\n  REQUEST_KEY CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n  PAYLOAD_SHA256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n  IDPAG BIGINT UNSIGNED NOT NULL,\n  RETURN_TOKEN VARCHAR(512) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n  COMMITTED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),\n  -- PENDING = crash possible després del COMMIT; mai reenviar cegament.\n  -- SMTP_ACCEPTED = tots els send() han retornat true (no confirma recepcio).\n  -- REVIEW_REQUIRED = hi ha hagut error/error de transport parcial.\n  NOTIFICATION_STATUS ENUM('PENDING', 'SMTP_ACCEPTED', 'REVIEW_REQUIRED') NOT NULL DEFAULT 'PENDING',\n  NOTIFICATION_CHECKED_AT DATETIME(6) NULL,\n  PRIMARY KEY (REQUEST_KEY),\n  UNIQUE KEY uq_group_enrollment_idpag (IDPAG)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;",
+          "line_start": 6,
+          "line_end": 19,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        },
+        {
+          "path": "web/app/DescompteGrup.php",
+          "anchor_or_quote": "\t\t\t// UNIQUE REQUEST_KEY i alta transaccional: no hi ha duplicacio amb reintents.\n\t\t\t$requestStmt = $connexio->prepare(\n\t\t\t\t\"INSERT INTO group_enrollment_attempts (REQUEST_KEY, PAYLOAD_SHA256, IDPAG, RETURN_TOKEN) VALUES (?, ?, ?, ?)\"\n\t\t\t);\n\t\t\tif (!$requestStmt) {\n\t\t\t\tthrow new RuntimeException('No es pot preparar el journal GRUP');\n\t\t\t}\n\t\t\ttry {\n\t\t\t\t$requestStmt->bind_param('ssis', $groupRequestKey, $groupPayloadHash, $idPag, $hashIdPag);\n\t\t\t\tif (!$requestStmt->execute() || $requestStmt->affected_rows !== 1) {\n\t\t\t\t\tthrow new RuntimeException('No es pot confirmar el journal GRUP');\n\t\t\t\t}\n\t\t\t} finally {\n\t\t\t\t$requestStmt->close();\n\t\t\t}\n\t\t\t$insertRespGrup = \"INSERT INTO respGrups (NOM, COGNOMS, DNI,",
+          "line_start": 2272,
+          "line_end": 2287,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        },
+        {
+          "path": "web/app/DescompteGrup.php",
+          "anchor_or_quote": "\t\t\t\t$requestStmt->bind_param('ssis', $groupRequestKey, $groupPayloadHash, $idPag, $hashIdPag);\n\t\t\t\tif (!$requestStmt->execute() || $requestStmt->affected_rows !== 1) {\n\t\t\t\t\tthrow new RuntimeException('No es pot confirmar el journal GRUP');\n\t\t\t\t}\n\t\t\t} finally {",
+          "line_start": 2280,
+          "line_end": 2284,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        }
+      ],
+      "producer_method": "public function enviarDades($comentaris, $mailing, $tipusInsc, $uc118PresentedQuoteVerified = false, $uc091Handoff = null) {",
+      "producer_evidence": {
+        "path": "web/app/DescompteGrup.php",
+        "anchor_or_quote": "\t\t\t// UNIQUE REQUEST_KEY i alta transaccional: no hi ha duplicacio amb reintents.\n\t\t\t$requestStmt = $connexio->prepare(\n\t\t\t\t\"INSERT INTO group_enrollment_attempts (REQUEST_KEY, PAYLOAD_SHA256, IDPAG, RETURN_TOKEN) VALUES (?, ?, ?, ?)\"\n\t\t\t);\n\t\t\tif (!$requestStmt) {\n\t\t\t\tthrow new RuntimeException('No es pot preparar el journal GRUP');\n\t\t\t}\n\t\t\ttry {\n\t\t\t\t$requestStmt->bind_param('ssis', $groupRequestKey, $groupPayloadHash, $idPag, $hashIdPag);\n\t\t\t\tif (!$requestStmt->execute() || $requestStmt->affected_rows !== 1) {\n\t\t\t\t\tthrow new RuntimeException('No es pot confirmar el journal GRUP');\n\t\t\t\t}\n\t\t\t} finally {\n\t\t\t\t$requestStmt->close();\n\t\t\t}\n\t\t\t$insertRespGrup = \"INSERT INTO respGrups (NOM, COGNOMS, DNI,",
+        "line_start": 2272,
+        "line_end": 2287,
+        "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+      },
+      "execution_chain_evidence": [
+        {
+          "path": "web/app/DescompteGrup.php",
+          "anchor_or_quote": "\t\t\t\t$requestStmt->bind_param('ssis', $groupRequestKey, $groupPayloadHash, $idPag, $hashIdPag);\n\t\t\t\tif (!$requestStmt->execute() || $requestStmt->affected_rows !== 1) {\n\t\t\t\t\tthrow new RuntimeException('No es pot confirmar el journal GRUP');\n\t\t\t\t}\n\t\t\t} finally {",
+          "line_start": 2280,
+          "line_end": 2284,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        }
+      ]
+    },
+    {
+      "target": "web_dev.uc002_payment_note_command",
+      "technical_disposition_checkpoint": "C39",
+      "existing_authority_recorded": true,
+      "new_population_approval_granted": false,
+      "historical_direct_copy_allowed": false,
+      "automatic_data_write_allowed": false,
+      "approved_empty_state": false,
+      "current_rows_verified": false,
+      "data_reconciliation_complete": false,
+      "application_allowed": false,
+      "pinned_snapshot_state": {
+        "logical_schema": "web_dev",
+        "source_sha256": "a2eed15fd013794088d3e9ed2e48a5c954c445c6b4de94606876d5e55bd0f4f3",
+        "physical_table_present": false,
+        "snapshot_rows": null,
+        "scope": "PINNED_EXPORT_NOT_LIVE_DATABASE_OR_POST_MIGRATION"
+      },
+      "technical_disposition_is_not_population_or_activation_approval": true,
+      "no_synthetic_historical_rows": true,
+      "history_policy": "NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL",
+      "reason": "LegacyPaymentNoteRepository records an authenticated note mutation after before/after fingerprint verification; importing old notes is not a new note command.",
+      "disposition_kind": "NEW_RUNTIME_CANONICAL_PRODUCER",
+      "responsible_existing_mechanism": "intranet/Uc002LegacyPaymentNoteRepository.php",
+      "historical_legacy_backfill_required": false,
+      "canonical_producer_implemented": true,
+      "producer_authority_unestablished": false,
+      "owner_runtime_provisioning_pending_before_activation": false,
+      "runtime_activation_allowed": false,
+      "evidence": [
+        {
+          "path": "00-control/01-governanca/EXEC-MIGRACIO-CLASSIFICACIO-FONTS-2026-10-29-03.md",
+          "anchor_or_quote": "Una taula nova de runtime no implica un backfill històric obligatori."
+        },
+        {
+          "path": "web/database/migrations/2026_10_18_uc002_payment_note_command_outbox.sql",
+          "anchor_or_quote": "CREATE TABLE IF NOT EXISTS uc002_payment_note_command (\n  COMMAND_UUID CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n  ID_INSC INT NOT NULL,\n  ACTOR_SHA256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n  ACTION VARCHAR(10) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n  INTENT_SHA256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n  BEFORE_SHA256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n  AFTER_SHA256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n  CREATED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),\n  PRIMARY KEY (COMMAND_UUID),\n  KEY idx_uc002_note_inscription (ID_INSC, CREATED_AT),\n  CONSTRAINT chk_uc002_note_action CHECK (ACTION IN ('SAVE','SAVE_SEND')),\n  CONSTRAINT chk_uc002_note_id CHECK (ID_INSC > 0)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;",
+          "line_start": 5,
+          "line_end": 18,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        },
+        {
+          "path": "intranet/Uc002LegacyPaymentNoteRepository.php",
+          "anchor_or_quote": "\n            $stmt = $web->prepare(\n                'INSERT INTO uc002_payment_note_command\n                 (COMMAND_UUID, ID_INSC, ACTOR_SHA256, ACTION,\n                  INTENT_SHA256, BEFORE_SHA256, AFTER_SHA256, CREATED_AT)\n                 VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6))'\n            );\n            $stmt->execute([\n                $plan['command_id'], $plan['id_insc'], $actorHash, $plan['action'],\n                $payloadHash, $beforeHash, $afterHash,\n            ]);\n\n            // The enrollment row is still locked. Cancel stale unsent\n            // note intents in this same COMMIT and prevent a second HOLD for\n            // an unchanged version (otherwise a later SMTP worker could\n            // deliver duplicate or obsolete observations).",
+          "line_start": 126,
+          "line_end": 141,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        },
+        {
+          "path": "intranet/Uc002LegacyPaymentNoteRepository.php",
+          "anchor_or_quote": "            );\n            $stmt->execute([\n                $plan['command_id'], $plan['id_insc'], $actorHash, $plan['action'],\n                $payloadHash, $beforeHash, $afterHash,\n            ]);",
+          "line_start": 132,
+          "line_end": 136,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        }
+      ],
+      "producer_method": "public function apply(PDO $web, array $request, string $actorId): array",
+      "producer_evidence": {
+        "path": "intranet/Uc002LegacyPaymentNoteRepository.php",
+        "anchor_or_quote": "\n            $stmt = $web->prepare(\n                'INSERT INTO uc002_payment_note_command\n                 (COMMAND_UUID, ID_INSC, ACTOR_SHA256, ACTION,\n                  INTENT_SHA256, BEFORE_SHA256, AFTER_SHA256, CREATED_AT)\n                 VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6))'\n            );\n            $stmt->execute([\n                $plan['command_id'], $plan['id_insc'], $actorHash, $plan['action'],\n                $payloadHash, $beforeHash, $afterHash,\n            ]);\n\n            // The enrollment row is still locked. Cancel stale unsent\n            // note intents in this same COMMIT and prevent a second HOLD for\n            // an unchanged version (otherwise a later SMTP worker could\n            // deliver duplicate or obsolete observations).",
+        "line_start": 126,
+        "line_end": 141,
+        "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+      },
+      "execution_chain_evidence": [
+        {
+          "path": "intranet/Uc002LegacyPaymentNoteRepository.php",
+          "anchor_or_quote": "            );\n            $stmt->execute([\n                $plan['command_id'], $plan['id_insc'], $actorHash, $plan['action'],\n                $payloadHash, $beforeHash, $afterHash,\n            ]);",
+          "line_start": 132,
+          "line_end": 136,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        }
+      ]
+    },
+    {
+      "target": "web_dev.uc002_payment_note_outbox",
+      "technical_disposition_checkpoint": "C39",
+      "existing_authority_recorded": true,
+      "new_population_approval_granted": false,
+      "historical_direct_copy_allowed": false,
+      "automatic_data_write_allowed": false,
+      "approved_empty_state": false,
+      "current_rows_verified": false,
+      "data_reconciliation_complete": false,
+      "application_allowed": false,
+      "pinned_snapshot_state": {
+        "logical_schema": "web_dev",
+        "source_sha256": "a2eed15fd013794088d3e9ed2e48a5c954c445c6b4de94606876d5e55bd0f4f3",
+        "physical_table_present": false,
+        "snapshot_rows": null,
+        "scope": "PINNED_EXPORT_NOT_LIVE_DATABASE_OR_POST_MIGRATION"
+      },
+      "technical_disposition_is_not_population_or_activation_approval": true,
+      "no_synthetic_historical_rows": true,
+      "history_policy": "NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL",
+      "reason": "LegacyPaymentNoteRepository queues notice only for a new reviewed note command after persistence; migration must not create notification side effects.",
+      "disposition_kind": "NEW_RUNTIME_CANONICAL_PRODUCER",
+      "responsible_existing_mechanism": "intranet/Uc002LegacyPaymentNoteRepository.php",
+      "historical_legacy_backfill_required": false,
+      "canonical_producer_implemented": true,
+      "producer_authority_unestablished": false,
+      "owner_runtime_provisioning_pending_before_activation": false,
+      "runtime_activation_allowed": false,
+      "evidence": [
+        {
+          "path": "00-control/01-governanca/EXEC-MIGRACIO-CLASSIFICACIO-FONTS-2026-10-29-03.md",
+          "anchor_or_quote": "Una taula nova de runtime no implica un backfill històric obligatori."
+        },
+        {
+          "path": "web/database/migrations/2026_10_18_uc002_payment_note_command_outbox.sql",
+          "anchor_or_quote": "CREATE TABLE IF NOT EXISTS uc002_payment_note_outbox (\n  COMMAND_UUID CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n  ID_INSC INT NOT NULL,\n  NOTES_SHA256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n  STATUS VARCHAR(16) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n  CREATED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),\n  PRIMARY KEY (COMMAND_UUID),\n  KEY idx_uc002_note_hold (STATUS, CREATED_AT),\n  CONSTRAINT fk_uc002_note_outbox_command FOREIGN KEY (COMMAND_UUID)\n    REFERENCES uc002_payment_note_command (COMMAND_UUID)\n    ON UPDATE RESTRICT ON DELETE RESTRICT,\n  CONSTRAINT chk_uc002_note_hold CHECK (STATUS IN ('HOLD_POLICY','CANCELLED'))\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;",
+          "line_start": 29,
+          "line_end": 41,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        },
+        {
+          "path": "intranet/Uc002LegacyPaymentNoteRepository.php",
+          "anchor_or_quote": "            if ($notice !== null) {\n                $stmt = $web->prepare(\n                    'INSERT INTO uc002_payment_note_outbox\n                     (COMMAND_UUID, ID_INSC, NOTES_SHA256, STATUS, CREATED_AT)\n                     VALUES (?, ?, ?, ?, UTC_TIMESTAMP(6))'\n                );\n                $stmt->execute([\n                    $plan['command_id'], $plan['id_insc'], $afterHash, $notice,\n                ]);\n            }\n\n            if (!$web->commit()) {\n                throw new RuntimeException('COMMIT de notes WEB no confirmat', 503);\n            }\n            return self::result($plan, false, $afterHash, $notice);\n        } catch (Throwable $error) {",
+          "line_start": 146,
+          "line_end": 161,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        },
+        {
+          "path": "intranet/Uc002LegacyPaymentNoteRepository.php",
+          "anchor_or_quote": "                );\n                $stmt->execute([\n                    $plan['command_id'], $plan['id_insc'], $afterHash, $notice,\n                ]);\n            }",
+          "line_start": 151,
+          "line_end": 155,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        }
+      ],
+      "producer_method": "public function apply(PDO $web, array $request, string $actorId): array",
+      "producer_evidence": {
+        "path": "intranet/Uc002LegacyPaymentNoteRepository.php",
+        "anchor_or_quote": "            if ($notice !== null) {\n                $stmt = $web->prepare(\n                    'INSERT INTO uc002_payment_note_outbox\n                     (COMMAND_UUID, ID_INSC, NOTES_SHA256, STATUS, CREATED_AT)\n                     VALUES (?, ?, ?, ?, UTC_TIMESTAMP(6))'\n                );\n                $stmt->execute([\n                    $plan['command_id'], $plan['id_insc'], $afterHash, $notice,\n                ]);\n            }\n\n            if (!$web->commit()) {\n                throw new RuntimeException('COMMIT de notes WEB no confirmat', 503);\n            }\n            return self::result($plan, false, $afterHash, $notice);\n        } catch (Throwable $error) {",
+        "line_start": 146,
+        "line_end": 161,
+        "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+      },
+      "execution_chain_evidence": [
+        {
+          "path": "intranet/Uc002LegacyPaymentNoteRepository.php",
+          "anchor_or_quote": "                );\n                $stmt->execute([\n                    $plan['command_id'], $plan['id_insc'], $afterHash, $notice,\n                ]);\n            }",
+          "line_start": 151,
+          "line_end": 155,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        }
+      ]
+    },
+    {
+      "target": "web_dev.uc020b_pending_enrollment_request",
+      "technical_disposition_checkpoint": "C39",
+      "existing_authority_recorded": true,
+      "new_population_approval_granted": false,
+      "historical_direct_copy_allowed": false,
+      "automatic_data_write_allowed": false,
+      "approved_empty_state": false,
+      "current_rows_verified": false,
+      "data_reconciliation_complete": false,
+      "application_allowed": false,
+      "pinned_snapshot_state": {
+        "logical_schema": "web_dev",
+        "source_sha256": "a2eed15fd013794088d3e9ed2e48a5c954c445c6b4de94606876d5e55bd0f4f3",
+        "physical_table_present": false,
+        "snapshot_rows": null,
+        "scope": "PINNED_EXPORT_NOT_LIVE_DATABASE_OR_POST_MIGRATION"
+      },
+      "technical_disposition_is_not_population_or_activation_approval": true,
+      "no_synthetic_historical_rows": true,
+      "history_policy": "NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL",
+      "reason": "PendingEnrollmentWriter freezes the actual new enrollment academic lock, quote and request hash in the registration transaction; legacy enrollment is not this request.",
+      "disposition_kind": "NEW_RUNTIME_CANONICAL_PRODUCER",
+      "responsible_existing_mechanism": "web/app/inc/UC020bPendingEnrollmentWriter.php",
+      "historical_legacy_backfill_required": false,
+      "canonical_producer_implemented": true,
+      "producer_authority_unestablished": false,
+      "owner_runtime_provisioning_pending_before_activation": false,
+      "runtime_activation_allowed": false,
+      "evidence": [
+        {
+          "path": "00-control/01-governanca/EXEC-MIGRACIO-CLASSIFICACIO-FONTS-2026-10-29-03.md",
+          "anchor_or_quote": "Una taula nova de runtime no implica un backfill històric obligatori."
+        },
+        {
+          "path": "web/database/migrations/2026_10_17_uc020b_pending_documentary_enrollment.sql",
+          "anchor_or_quote": "CREATE TABLE IF NOT EXISTS uc020b_pending_enrollment_request (\n  REQUEST_HASH CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n  ACADEMIC_KEY VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n  ID_INSC INT NOT NULL,\n  QUOTE_FINGERPRINT CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n  DISCOUNT_TYPE TINYINT UNSIGNED NOT NULL,\n  GROSS_AMOUNT DECIMAL(10,2) NOT NULL,\n  NET_AMOUNT DECIMAL(10,2) NOT NULL,\n  CREATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  PRIMARY KEY (REQUEST_HASH),\n  UNIQUE KEY uq_uc020b_pending_academic (ACADEMIC_KEY),\n  UNIQUE KEY uq_uc020b_pending_insc (ID_INSC),\n  CONSTRAINT chk_uc020b_pending_type CHECK (DISCOUNT_TYPE IN (5,6,7,8)),\n  CONSTRAINT chk_uc020b_pending_amount CHECK (GROSS_AMOUNT>NET_AMOUNT AND NET_AMOUNT>0)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;",
+          "line_start": 6,
+          "line_end": 20,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        },
+        {
+          "path": "web/app/inc/UC020bPendingEnrollmentWriter.php",
+          "anchor_or_quote": "                $id=(int) $this->db->lastInsertId();\n                if ($id<=0)throw new RuntimeException('UC020B_PENDING_INSERT_ID_UNAVAILABLE',503);\n                $stmt=$this->db->prepare('INSERT INTO uc020b_pending_enrollment_request '\n                    .'(REQUEST_HASH,ACADEMIC_KEY,ID_INSC,QUOTE_FINGERPRINT,DISCOUNT_TYPE,GROSS_AMOUNT,NET_AMOUNT,CREATED_AT) '\n                    .'VALUES (?,?,?,?,?,?,?,UTC_TIMESTAMP())');\n                if ($stmt===false || $stmt->execute([\n                    $requestHash,$lock,$id,$fingerprint,$type,$quote['gross'],$quote['net']\n                ])!==true || $stmt->rowCount()!==1) {\n                    throw new RuntimeException('UC020B_PENDING_RECEIPT_INSERT_FAILED',503);\n                }\n                $this->assertNamedLock($lock);\n                $this->commitConfirmed();\n                return self::result($id,false,$idpag);\n            }catch (Throwable $e) {\n                try {\n                    if ($this->db->inTransaction() && $this->db->rollBack()!==true) {",
+          "line_start": 192,
+          "line_end": 207,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        },
+        {
+          "path": "web/app/inc/UC020bPendingEnrollmentWriter.php",
+          "anchor_or_quote": "                    .'VALUES (?,?,?,?,?,?,?,UTC_TIMESTAMP())');\n                if ($stmt===false || $stmt->execute([\n                    $requestHash,$lock,$id,$fingerprint,$type,$quote['gross'],$quote['net']\n                ])!==true || $stmt->rowCount()!==1) {\n                    throw new RuntimeException('UC020B_PENDING_RECEIPT_INSERT_FAILED',503);",
+          "line_start": 196,
+          "line_end": 200,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        }
+      ],
+      "producer_method": "public function submit(array $posted): array",
+      "producer_evidence": {
+        "path": "web/app/inc/UC020bPendingEnrollmentWriter.php",
+        "anchor_or_quote": "                $id=(int) $this->db->lastInsertId();\n                if ($id<=0)throw new RuntimeException('UC020B_PENDING_INSERT_ID_UNAVAILABLE',503);\n                $stmt=$this->db->prepare('INSERT INTO uc020b_pending_enrollment_request '\n                    .'(REQUEST_HASH,ACADEMIC_KEY,ID_INSC,QUOTE_FINGERPRINT,DISCOUNT_TYPE,GROSS_AMOUNT,NET_AMOUNT,CREATED_AT) '\n                    .'VALUES (?,?,?,?,?,?,?,UTC_TIMESTAMP())');\n                if ($stmt===false || $stmt->execute([\n                    $requestHash,$lock,$id,$fingerprint,$type,$quote['gross'],$quote['net']\n                ])!==true || $stmt->rowCount()!==1) {\n                    throw new RuntimeException('UC020B_PENDING_RECEIPT_INSERT_FAILED',503);\n                }\n                $this->assertNamedLock($lock);\n                $this->commitConfirmed();\n                return self::result($id,false,$idpag);\n            }catch (Throwable $e) {\n                try {\n                    if ($this->db->inTransaction() && $this->db->rollBack()!==true) {",
+        "line_start": 192,
+        "line_end": 207,
+        "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+      },
+      "execution_chain_evidence": [
+        {
+          "path": "web/app/inc/UC020bPendingEnrollmentWriter.php",
+          "anchor_or_quote": "                    .'VALUES (?,?,?,?,?,?,?,UTC_TIMESTAMP())');\n                if ($stmt===false || $stmt->execute([\n                    $requestHash,$lock,$id,$fingerprint,$type,$quote['gross'],$quote['net']\n                ])!==true || $stmt->rowCount()!==1) {\n                    throw new RuntimeException('UC020B_PENDING_RECEIPT_INSERT_FAILED',503);",
+          "line_start": 196,
+          "line_end": 200,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        }
+      ]
+    },
+    {
+      "target": "web_dev.uc020b_web_projection_receipt",
+      "technical_disposition_checkpoint": "C39",
+      "existing_authority_recorded": true,
+      "new_population_approval_granted": false,
+      "historical_direct_copy_allowed": false,
+      "automatic_data_write_allowed": false,
+      "approved_empty_state": false,
+      "current_rows_verified": false,
+      "data_reconciliation_complete": false,
+      "application_allowed": false,
+      "pinned_snapshot_state": {
+        "logical_schema": "web_dev",
+        "source_sha256": "a2eed15fd013794088d3e9ed2e48a5c954c445c6b4de94606876d5e55bd0f4f3",
+        "physical_table_present": false,
+        "snapshot_rows": null,
+        "scope": "PINNED_EXPORT_NOT_LIVE_DATABASE_OR_POST_MIGRATION"
+      },
+      "technical_disposition_is_not_population_or_activation_approval": true,
+      "no_synthetic_historical_rows": true,
+      "history_policy": "NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL",
+      "reason": "SensitiveDiscountWebProjectionWriter records a sealed reviewed proposal/confirmation after guarded update; historic status alone cannot prove the projection receipt.",
+      "disposition_kind": "NEW_RUNTIME_CANONICAL_PRODUCER",
+      "responsible_existing_mechanism": "sif/src/Service/SensitiveDiscountWebProjectionWriter.php",
+      "historical_legacy_backfill_required": false,
+      "canonical_producer_implemented": true,
+      "producer_authority_unestablished": false,
+      "owner_runtime_provisioning_pending_before_activation": false,
+      "runtime_activation_allowed": false,
+      "evidence": [
+        {
+          "path": "00-control/01-governanca/EXEC-MIGRACIO-CLASSIFICACIO-FONTS-2026-10-29-03.md",
+          "anchor_or_quote": "Una taula nova de runtime no implica un backfill històric obligatori."
+        },
+        {
+          "path": "web/database/migrations/2026_10_16_uc020b_projection_receipt.sql",
+          "anchor_or_quote": "CREATE TABLE IF NOT EXISTS uc020b_web_projection_receipt (\n    ID_INSC BIGINT NOT NULL,\n    UUID_VALIDATION CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n    UUID_OPERATION CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n    REQUEST_ID VARCHAR(120) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n    DECISION_CODE VARCHAR(8) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n    PROPOSAL_SHA256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n    CONFIRMATION_SHA256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n    QUOTE_REVISION VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n    OLD_NET DECIMAL(12,2) NOT NULL,\n    NEW_NET DECIMAL(12,2) NOT NULL,\n    VALID_DESC TINYINT UNSIGNED NOT NULL,\n    TIPUS_DESC TINYINT UNSIGNED NOT NULL,\n    RECORDED_AT_UTC DATETIME NOT NULL,\n    RECEIPT_SHA256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n    PRIMARY KEY (ID_INSC),\n    UNIQUE KEY uq_uc020b_validation (UUID_VALIDATION),\n    UNIQUE KEY uq_uc020b_request (REQUEST_ID),\n    UNIQUE KEY uq_uc020b_receipt (RECEIPT_SHA256),\n    KEY idx_uc020b_operation (UUID_OPERATION, RECORDED_AT_UTC),\n    CONSTRAINT chk_uc020b_receipt_amount CHECK (OLD_NET > 0 AND NEW_NET > 0),\n    CONSTRAINT chk_uc020b_receipt_decision CHECK (\n        (DECISION_CODE = 'APPROVED' AND VALID_DESC = 1 AND TIPUS_DESC IN (5,6,7,8)) OR\n        (DECISION_CODE = 'REJECTED' AND VALID_DESC = 2 AND TIPUS_DESC IN (0,1))\n    )\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;",
+          "line_start": 7,
+          "line_end": 32,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        },
+        {
+          "path": "sif/src/Service/SensitiveDiscountWebProjectionWriter.php",
+          "anchor_or_quote": "                $fields = $sealed['fields'];\n                $insert = $webDb->prepare(\n                    'INSERT INTO uc020b_web_projection_receipt\n                     (ID_INSC, UUID_VALIDATION, UUID_OPERATION, REQUEST_ID, DECISION_CODE,\n                     PROPOSAL_SHA256, CONFIRMATION_SHA256, QUOTE_REVISION, OLD_NET, NEW_NET,\n                     VALID_DESC, TIPUS_DESC, RECORDED_AT_UTC, RECEIPT_SHA256)\n                     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)'\n                );\n                if ($insert === false) throw SifException::unavailable('UC020b WEB receipt insert unavailable.');\n                if ($insert->execute([\n                    $fields['id_insc'], $fields['uuid_validation'], $fields['uuid_operation'],\n                    $fields['request_id'], $fields['decision'], $fields['proposal_sha256'],\n                    $fields['confirmation_sha256'], $fields['quote_revision'],\n                    $fields['old_net'], $fields['net'], $fields['valid_desc'],\n                    $fields['discount_type'], $fields['recorded_at_utc'], $sealed['receipt_sha256'],\n                ]) !== true) throw SifException::unavailable('UC020b WEB receipt execution unavailable.');",
+          "line_start": 257,
+          "line_end": 272,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        },
+        {
+          "path": "sif/src/Service/SensitiveDiscountWebProjectionWriter.php",
+          "anchor_or_quote": "                if ($insert === false) throw SifException::unavailable('UC020b WEB receipt insert unavailable.');\n                if ($insert->execute([\n                    $fields['id_insc'], $fields['uuid_validation'], $fields['uuid_operation'],\n                    $fields['request_id'], $fields['decision'], $fields['proposal_sha256'],\n                    $fields['confirmation_sha256'], $fields['quote_revision'],",
+          "line_start": 265,
+          "line_end": 269,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        }
+      ],
+      "producer_method": "public function apply(",
+      "producer_evidence": {
+        "path": "sif/src/Service/SensitiveDiscountWebProjectionWriter.php",
+        "anchor_or_quote": "                $fields = $sealed['fields'];\n                $insert = $webDb->prepare(\n                    'INSERT INTO uc020b_web_projection_receipt\n                     (ID_INSC, UUID_VALIDATION, UUID_OPERATION, REQUEST_ID, DECISION_CODE,\n                     PROPOSAL_SHA256, CONFIRMATION_SHA256, QUOTE_REVISION, OLD_NET, NEW_NET,\n                     VALID_DESC, TIPUS_DESC, RECORDED_AT_UTC, RECEIPT_SHA256)\n                     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)'\n                );\n                if ($insert === false) throw SifException::unavailable('UC020b WEB receipt insert unavailable.');\n                if ($insert->execute([\n                    $fields['id_insc'], $fields['uuid_validation'], $fields['uuid_operation'],\n                    $fields['request_id'], $fields['decision'], $fields['proposal_sha256'],\n                    $fields['confirmation_sha256'], $fields['quote_revision'],\n                    $fields['old_net'], $fields['net'], $fields['valid_desc'],\n                    $fields['discount_type'], $fields['recorded_at_utc'], $sealed['receipt_sha256'],\n                ]) !== true) throw SifException::unavailable('UC020b WEB receipt execution unavailable.');",
+        "line_start": 257,
+        "line_end": 272,
+        "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+      },
+      "execution_chain_evidence": [
+        {
+          "path": "sif/src/Service/SensitiveDiscountWebProjectionWriter.php",
+          "anchor_or_quote": "                if ($insert === false) throw SifException::unavailable('UC020b WEB receipt insert unavailable.');\n                if ($insert->execute([\n                    $fields['id_insc'], $fields['uuid_validation'], $fields['uuid_operation'],\n                    $fields['request_id'], $fields['decision'], $fields['proposal_sha256'],\n                    $fields['confirmation_sha256'], $fields['quote_revision'],",
+          "line_start": 265,
+          "line_end": 269,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        }
+      ]
+    },
+    {
+      "target": "web_dev.uc091_group_quote_snapshot",
+      "technical_disposition_checkpoint": "C39",
+      "existing_authority_recorded": true,
+      "new_population_approval_granted": false,
+      "historical_direct_copy_allowed": false,
+      "automatic_data_write_allowed": false,
+      "approved_empty_state": false,
+      "current_rows_verified": false,
+      "data_reconciliation_complete": false,
+      "application_allowed": false,
+      "pinned_snapshot_state": {
+        "logical_schema": "web_dev",
+        "source_sha256": "a2eed15fd013794088d3e9ed2e48a5c954c445c6b4de94606876d5e55bd0f4f3",
+        "physical_table_present": false,
+        "snapshot_rows": null,
+        "scope": "PINNED_EXPORT_NOT_LIVE_DATABASE_OR_POST_MIGRATION"
+      },
+      "technical_disposition_is_not_population_or_activation_approval": true,
+      "no_synthetic_historical_rows": true,
+      "history_policy": "NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL",
+      "reason": "GroupTierQuoteJournal freezes an actual accepted GRUP quote request and acceptance token fingerprint; import cannot fabricate accepted quote history.",
+      "disposition_kind": "NEW_RUNTIME_CANONICAL_PRODUCER",
+      "responsible_existing_mechanism": "web/app/inc/Uc091GroupTierQuoteJournal.php",
+      "historical_legacy_backfill_required": false,
+      "canonical_producer_implemented": true,
+      "producer_authority_unestablished": false,
+      "owner_runtime_provisioning_pending_before_activation": false,
+      "runtime_activation_allowed": false,
+      "evidence": [
+        {
+          "path": "00-control/01-governanca/EXEC-MIGRACIO-CLASSIFICACIO-FONTS-2026-10-29-03.md",
+          "anchor_or_quote": "Una taula nova de runtime no implica un backfill històric obligatori."
+        },
+        {
+          "path": "web/database/migrations/2026_10_24_uc091_group_quote_snapshot.sql",
+          "anchor_or_quote": "CREATE TABLE IF NOT EXISTS uc091_group_quote_snapshot (\n  IDPAG BIGINT UNSIGNED NOT NULL,\n  REVISION INT UNSIGNED NOT NULL,\n  REQUEST_KEY CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n  SNAPSHOT_SHA256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n  SNAPSHOT_JSON LONGTEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,\n  -- Digest of the first verified signed commercial acceptance bearer token.\n  -- Never persist token, HMAC key, browser session ID or customer personal fields here.\n  ACCEPTANCE_TOKEN_SHA256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n  ACCEPTANCE_VERIFIED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),\n  CREATED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),\n  PRIMARY KEY (IDPAG, REVISION),\n  UNIQUE KEY uq_uc091_quote_request_key (REQUEST_KEY),\n  CONSTRAINT chk_uc091_quote_revision CHECK (REVISION = 1),\n  CONSTRAINT chk_uc091_quote_json CHECK (JSON_VALID(SNAPSHOT_JSON))\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;",
+          "line_start": 9,
+          "line_end": 24,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        },
+        {
+          "path": "web/app/inc/Uc091GroupTierQuoteJournal.php",
+          "anchor_or_quote": "\n        $insert = $db->prepare(\n            'INSERT INTO uc091_group_quote_snapshot '\n            . '(IDPAG, REVISION, REQUEST_KEY, SNAPSHOT_SHA256, SNAPSHOT_JSON, ACCEPTANCE_TOKEN_SHA256) '\n            . 'VALUES (?, 1, ?, ?, ?, ?)'\n        );\n        if (!$insert) {\n            throw new RuntimeException('UC-091 quote journal insert unavailable');\n        }\n        try {\n            $insert->bind_param('issss', $idpag, $requestKey, $fingerprint, $json, $acceptanceDigest);\n            if (!$insert->execute() || $insert->affected_rows !== 1) {\n                throw new RuntimeException('UC-091 quote journal insert not acknowledged');\n            }\n        } finally {\n            $insert->close();",
+          "line_start": 71,
+          "line_end": 86,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        },
+        {
+          "path": "web/app/inc/Uc091GroupTierQuoteJournal.php",
+          "anchor_or_quote": "            $insert->bind_param('issss', $idpag, $requestKey, $fingerprint, $json, $acceptanceDigest);\n            if (!$insert->execute() || $insert->affected_rows !== 1) {\n                throw new RuntimeException('UC-091 quote journal insert not acknowledged');\n            }\n        } finally {",
+          "line_start": 81,
+          "line_end": 85,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        }
+      ],
+      "producer_method": "public static function stageInitial(",
+      "producer_evidence": {
+        "path": "web/app/inc/Uc091GroupTierQuoteJournal.php",
+        "anchor_or_quote": "\n        $insert = $db->prepare(\n            'INSERT INTO uc091_group_quote_snapshot '\n            . '(IDPAG, REVISION, REQUEST_KEY, SNAPSHOT_SHA256, SNAPSHOT_JSON, ACCEPTANCE_TOKEN_SHA256) '\n            . 'VALUES (?, 1, ?, ?, ?, ?)'\n        );\n        if (!$insert) {\n            throw new RuntimeException('UC-091 quote journal insert unavailable');\n        }\n        try {\n            $insert->bind_param('issss', $idpag, $requestKey, $fingerprint, $json, $acceptanceDigest);\n            if (!$insert->execute() || $insert->affected_rows !== 1) {\n                throw new RuntimeException('UC-091 quote journal insert not acknowledged');\n            }\n        } finally {\n            $insert->close();",
+        "line_start": 71,
+        "line_end": 86,
+        "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+      },
+      "execution_chain_evidence": [
+        {
+          "path": "web/app/inc/Uc091GroupTierQuoteJournal.php",
+          "anchor_or_quote": "            $insert->bind_param('issss', $idpag, $requestKey, $fingerprint, $json, $acceptanceDigest);\n            if (!$insert->execute() || $insert->affected_rows !== 1) {\n                throw new RuntimeException('UC-091 quote journal insert not acknowledged');\n            }\n        } finally {",
+          "line_start": 81,
+          "line_end": 85,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        }
+      ]
+    },
+    {
+      "target": "web_dev.uc107_confirmation_reissue_audit",
+      "technical_disposition_checkpoint": "C39",
+      "existing_authority_recorded": true,
+      "new_population_approval_granted": false,
+      "historical_direct_copy_allowed": false,
+      "automatic_data_write_allowed": false,
+      "approved_empty_state": false,
+      "current_rows_verified": false,
+      "data_reconciliation_complete": false,
+      "application_allowed": false,
+      "pinned_snapshot_state": {
+        "logical_schema": "web_dev",
+        "source_sha256": "a2eed15fd013794088d3e9ed2e48a5c954c445c6b4de94606876d5e55bd0f4f3",
+        "physical_table_present": false,
+        "snapshot_rows": null,
+        "scope": "PINNED_EXPORT_NOT_LIVE_DATABASE_OR_POST_MIGRATION"
+      },
+      "technical_disposition_is_not_population_or_activation_approval": true,
+      "no_synthetic_historical_rows": true,
+      "history_policy": "NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL",
+      "reason": "ConfirmationRecovery executes AUDIT_SQL only while reissuing a verified UC107 V2 bearer for an authenticated recovery; migration must not issue tokens.",
+      "disposition_kind": "NEW_RUNTIME_CANONICAL_PRODUCER",
+      "responsible_existing_mechanism": "web/app/inc/Uc107ConfirmationRecovery.php",
+      "historical_legacy_backfill_required": false,
+      "canonical_producer_implemented": true,
+      "producer_authority_unestablished": false,
+      "owner_runtime_provisioning_pending_before_activation": false,
+      "runtime_activation_allowed": false,
+      "evidence": [
+        {
+          "path": "00-control/01-governanca/EXEC-MIGRACIO-CLASSIFICACIO-FONTS-2026-10-29-03.md",
+          "anchor_or_quote": "Una taula nova de runtime no implica un backfill històric obligatori."
+        },
+        {
+          "path": "web/database/migrations/2026_10_16_uc107_confirmation_reissue_audit.sql",
+          "anchor_or_quote": "CREATE TABLE IF NOT EXISTS uc107_confirmation_reissue_audit (\n  AUDIT_ID BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,\n  REQUEST_HASH CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n  CHANNEL VARCHAR(16) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n  ENROLLMENT_ID BIGINT UNSIGNED NOT NULL,\n  ACTOR_ID VARCHAR(100) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n  VERIFICATION_REF VARCHAR(100) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n  TOKEN_SHA256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n  CREATED_AT DATETIME(6) NOT NULL,\n  PRIMARY KEY (AUDIT_ID),\n  UNIQUE KEY uc107_reissue_request (REQUEST_HASH),\n  KEY uc107_reissue_enrollment_time (ENROLLMENT_ID, CREATED_AT),\n  KEY uc107_reissue_actor_time (ACTOR_ID, CREATED_AT),\n  CONSTRAINT chk_uc107_reissue_channel CHECK (CHANNEL IN ('PORTAL','SECRETARIA')),\n  CONSTRAINT chk_uc107_reissue_enrollment CHECK (ENROLLMENT_ID > 0)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;",
+          "line_start": 4,
+          "line_end": 19,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        },
+        {
+          "path": "web/app/inc/Uc107ConfirmationRecovery.php",
+          "anchor_or_quote": "\n    private const AUDIT_SQL = <<<'SQL'\nINSERT INTO uc107_confirmation_reissue_audit\n(REQUEST_HASH, CHANNEL, ENROLLMENT_ID, ACTOR_ID, VERIFICATION_REF, TOKEN_SHA256, CREATED_AT)\nVALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6))\nSQL;\n\n    /**\n     * The original authenticated Moodle username is WEB.inscripcions.USUARI.\n     * Resolve the owner automatically without a manually VERIFIED binding.\n     * @param array{origin:string,user_id:string,username:string} $principal\n     */\n    public static function forStudent(\n        mysqli $db, array $principal, mixed $rawId, string $requestHash\n    ): string {\n        $id=self::positiveId($rawId);",
+          "line_start": 20,
+          "line_end": 35,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        },
+        {
+          "path": "web/app/inc/Uc107ConfirmationRecovery.php",
+          "anchor_or_quote": "\n    private static function recordAudit(\n        mysqli $db,string $hash,string $channel,string $id,\n        string $actor,string $reference,string $bearer\n    ): void {\n        if ($bearer===''||!str_starts_with($bearer,Uc107ConfirmationTokenV2::PREFIX)) {\n            throw new RuntimeException('UC107_RECOVERY_INTEGRITY_REQUIRED',503);\n        }\n        $stmt=$db->prepare(self::AUDIT_SQL);\n        if ($stmt===false) throw new RuntimeException('UC107_RECOVERY_AUDIT_UNAVAILABLE',503);\n        try {\n            $tokenHash=hash('sha256',$bearer);\n            if (!$stmt->bind_param('ssssss',$hash,$channel,$id,$actor,$reference,$tokenHash)\n                ||!$stmt->execute()||$stmt->affected_rows!==1) {\n                throw new RuntimeException('UC107_RECOVERY_AUDIT_UNAVAILABLE',503);\n            }\n        } finally {$stmt->close();}\n    }\n}",
+          "line_start": 214,
+          "line_end": 232,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        }
+      ],
+      "producer_method": "private static function recordAudit(",
+      "producer_evidence": {
+        "path": "web/app/inc/Uc107ConfirmationRecovery.php",
+        "anchor_or_quote": "\n    private const AUDIT_SQL = <<<'SQL'\nINSERT INTO uc107_confirmation_reissue_audit\n(REQUEST_HASH, CHANNEL, ENROLLMENT_ID, ACTOR_ID, VERIFICATION_REF, TOKEN_SHA256, CREATED_AT)\nVALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6))\nSQL;\n\n    /**\n     * The original authenticated Moodle username is WEB.inscripcions.USUARI.\n     * Resolve the owner automatically without a manually VERIFIED binding.\n     * @param array{origin:string,user_id:string,username:string} $principal\n     */\n    public static function forStudent(\n        mysqli $db, array $principal, mixed $rawId, string $requestHash\n    ): string {\n        $id=self::positiveId($rawId);",
+        "line_start": 20,
+        "line_end": 35,
+        "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+      },
+      "execution_chain_evidence": [
+        {
+          "path": "web/app/inc/Uc107ConfirmationRecovery.php",
+          "anchor_or_quote": "\n    private static function recordAudit(\n        mysqli $db,string $hash,string $channel,string $id,\n        string $actor,string $reference,string $bearer\n    ): void {\n        if ($bearer===''||!str_starts_with($bearer,Uc107ConfirmationTokenV2::PREFIX)) {\n            throw new RuntimeException('UC107_RECOVERY_INTEGRITY_REQUIRED',503);\n        }\n        $stmt=$db->prepare(self::AUDIT_SQL);\n        if ($stmt===false) throw new RuntimeException('UC107_RECOVERY_AUDIT_UNAVAILABLE',503);\n        try {\n            $tokenHash=hash('sha256',$bearer);\n            if (!$stmt->bind_param('ssssss',$hash,$channel,$id,$actor,$reference,$tokenHash)\n                ||!$stmt->execute()||$stmt->affected_rows!==1) {\n                throw new RuntimeException('UC107_RECOVERY_AUDIT_UNAVAILABLE',503);\n            }\n        } finally {$stmt->close();}\n    }\n}",
+          "line_start": 214,
+          "line_end": 232,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        }
+      ]
+    },
+    {
+      "target": "web_dev.uc107_enrollment_receipt",
+      "technical_disposition_checkpoint": "C39",
+      "existing_authority_recorded": true,
+      "new_population_approval_granted": false,
+      "historical_direct_copy_allowed": false,
+      "automatic_data_write_allowed": false,
+      "approved_empty_state": false,
+      "current_rows_verified": false,
+      "data_reconciliation_complete": false,
+      "application_allowed": false,
+      "pinned_snapshot_state": {
+        "logical_schema": "web_dev",
+        "source_sha256": "a2eed15fd013794088d3e9ed2e48a5c954c445c6b4de94606876d5e55bd0f4f3",
+        "physical_table_present": false,
+        "snapshot_rows": null,
+        "scope": "PINNED_EXPORT_NOT_LIVE_DATABASE_OR_POST_MIGRATION"
+      },
+      "technical_disposition_is_not_population_or_activation_approval": true,
+      "no_synthetic_historical_rows": true,
+      "history_policy": "NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL",
+      "reason": "UC107 reserves actual STARTED enrollment claims only under durable UC106 academic locks and request/payload fingerprints; import is not a new enrollment claim.",
+      "disposition_kind": "NEW_RUNTIME_CANONICAL_PRODUCER",
+      "responsible_existing_mechanism": "web/app/inc/Uc107EnrollmentReceipt.php",
+      "historical_legacy_backfill_required": false,
+      "canonical_producer_implemented": true,
+      "producer_authority_unestablished": false,
+      "owner_runtime_provisioning_pending_before_activation": false,
+      "runtime_activation_allowed": false,
+      "evidence": [
+        {
+          "path": "00-control/01-governanca/EXEC-MIGRACIO-CLASSIFICACIO-FONTS-2026-10-29-03.md",
+          "anchor_or_quote": "Una taula nova de runtime no implica un backfill històric obligatori."
+        },
+        {
+          "path": "web/database/migrations/2026_10_16_uc107_enrollment_receipt.sql",
+          "anchor_or_quote": "CREATE TABLE IF NOT EXISTS uc107_enrollment_receipt (\n  REQUEST_HASH char(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n  ACADEMIC_KEY varchar(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n  PAYLOAD_HASH char(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n  CHANNEL varchar(16) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n  STATUS varchar(24) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n  IDPAG bigint unsigned DEFAULT NULL,\n  ID_INSC bigint unsigned DEFAULT NULL,\n  RETURN_TOKEN text CHARACTER SET ascii COLLATE ascii_bin,\n  RESOLUTION_JSON json DEFAULT NULL,\n  CREATED_AT datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),\n  UPDATED_AT datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),\n  PRIMARY KEY (REQUEST_HASH),\n  KEY uc107_academic_status (ACADEMIC_KEY, STATUS),\n  KEY uc107_idpag (IDPAG),\n  CONSTRAINT uc107_attempt_status CHECK (STATUS IN ('STARTED','ID_RESERVED','COMMITTED','RECONCILED_ABORTED'))\n) ENGINE=InnoDB;",
+          "line_start": 4,
+          "line_end": 20,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        },
+        {
+          "path": "web/app/inc/Uc107EnrollmentReceipt.php",
+          "anchor_or_quote": "        $this->assertStartAllowed();\n        $this->write(\n            \"INSERT INTO uc107_enrollment_receipt (REQUEST_HASH,ACADEMIC_KEY,PAYLOAD_HASH,CHANNEL,STATUS) VALUES (?,?,?,?,'STARTED')\",\n            'ssss', [$this->requestHash, $this->academicKey, $this->payloadHash, $this->channel]\n        );\n    }\n\n    /**\n     * One InnoDB statement makes all PACK/GRUP STARTED claims durable together.\n     * If any member fails, MySQL rolls back the entire INSERT statement:\n     * no orphan STARTED claims before IDPAG, SMTP or the enrollment transaction.\n     * The caller must hold every academic lock on this same WEB connection.\n     * This method NEVER commits a caller's business transaction.\n     *\n     * @param list<self> $receipts\n     */",
+          "line_start": 134,
+          "line_end": 149,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        },
+        {
+          "path": "web/app/inc/Uc107EnrollmentReceipt.php",
+          "anchor_or_quote": "\n    private function write(string $sql, string $types, array $params): void\n    {\n        $stmt = $this->db->prepare($sql);\n        if ($stmt === false) throw new RuntimeException('UC107_JOURNAL_PREPARE_FAILED');\n        try {\n            if (!$stmt->bind_param($types, ...$params) || !$stmt->execute() || $stmt->affected_rows !== 1) {\n                throw new RuntimeException('UC107_JOURNAL_WRITE_FAILED');\n            }\n        } finally { $stmt->close(); }\n    }\n}",
+          "line_start": 438,
+          "line_end": 449,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        }
+      ],
+      "producer_method": "public function start(): void",
+      "producer_evidence": {
+        "path": "web/app/inc/Uc107EnrollmentReceipt.php",
+        "anchor_or_quote": "        $this->assertStartAllowed();\n        $this->write(\n            \"INSERT INTO uc107_enrollment_receipt (REQUEST_HASH,ACADEMIC_KEY,PAYLOAD_HASH,CHANNEL,STATUS) VALUES (?,?,?,?,'STARTED')\",\n            'ssss', [$this->requestHash, $this->academicKey, $this->payloadHash, $this->channel]\n        );\n    }\n\n    /**\n     * One InnoDB statement makes all PACK/GRUP STARTED claims durable together.\n     * If any member fails, MySQL rolls back the entire INSERT statement:\n     * no orphan STARTED claims before IDPAG, SMTP or the enrollment transaction.\n     * The caller must hold every academic lock on this same WEB connection.\n     * This method NEVER commits a caller's business transaction.\n     *\n     * @param list<self> $receipts\n     */",
+        "line_start": 134,
+        "line_end": 149,
+        "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+      },
+      "execution_chain_evidence": [
+        {
+          "path": "web/app/inc/Uc107EnrollmentReceipt.php",
+          "anchor_or_quote": "\n    private function write(string $sql, string $types, array $params): void\n    {\n        $stmt = $this->db->prepare($sql);\n        if ($stmt === false) throw new RuntimeException('UC107_JOURNAL_PREPARE_FAILED');\n        try {\n            if (!$stmt->bind_param($types, ...$params) || !$stmt->execute() || $stmt->affected_rows !== 1) {\n                throw new RuntimeException('UC107_JOURNAL_WRITE_FAILED');\n            }\n        } finally { $stmt->close(); }\n    }\n}",
+          "line_start": 438,
+          "line_end": 449,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        }
+      ]
+    },
+    {
+      "target": "web_dev.usoc_enrollment_quote_revocation",
+      "technical_disposition_checkpoint": "C39",
+      "existing_authority_recorded": true,
+      "new_population_approval_granted": false,
+      "historical_direct_copy_allowed": false,
+      "automatic_data_write_allowed": false,
+      "approved_empty_state": false,
+      "current_rows_verified": false,
+      "data_reconciliation_complete": false,
+      "application_allowed": false,
+      "pinned_snapshot_state": {
+        "logical_schema": "web_dev",
+        "source_sha256": "a2eed15fd013794088d3e9ed2e48a5c954c445c6b4de94606876d5e55bd0f4f3",
+        "physical_table_present": false,
+        "snapshot_rows": null,
+        "scope": "PINNED_EXPORT_NOT_LIVE_DATABASE_OR_POST_MIGRATION"
+      },
+      "technical_disposition_is_not_population_or_activation_approval": true,
+      "no_synthetic_historical_rows": true,
+      "history_policy": "NEW_RUNTIME_EXTERNAL_PROVISIONING_REQUIRED_NO_SYNTHETIC_LEGACY_BACKFILL",
+      "reason": "DDL defines append-only revocation of independently corroborated contractual quotes and explicitly leaves approval of separate admin writer/DB grants as a deployment gate. No production INSERT producer found. Never synthesize contractual quotes or revocations from TIPUS_DESC=4.",
+      "disposition_kind": "NEW_RUNTIME_EXTERNAL_PROVISIONING",
+      "responsible_existing_mechanism": "Explicit separate owner provisioning/authority contract; no migration writer",
+      "historical_legacy_backfill_required": false,
+      "canonical_producer_implemented": false,
+      "producer_authority_unestablished": false,
+      "owner_runtime_provisioning_pending_before_activation": true,
+      "runtime_activation_allowed": false,
+      "evidence": [
+        {
+          "path": "00-control/01-governanca/EXEC-MIGRACIO-CLASSIFICACIO-FONTS-2026-10-29-03.md",
+          "anchor_or_quote": "Una taula nova de runtime no implica un backfill històric obligatori."
+        },
+        {
+          "path": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql",
+          "anchor_or_quote": "CREATE TABLE IF NOT EXISTS usoc_enrollment_quote_revocation (\n    QUOTE_ID BIGINT UNSIGNED NOT NULL,\n    REVOCATION_REF VARCHAR(180) NOT NULL,\n    REVOKED_BY VARCHAR(120) NOT NULL,\n    REVOKED_AT DATETIME(6) NOT NULL,\n    PRIMARY KEY (QUOTE_ID),\n    CONSTRAINT fk_usoc_quote_revocation FOREIGN KEY (QUOTE_ID)\n        REFERENCES usoc_enrollment_contract_quote (ID)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;",
+          "line_start": 44,
+          "line_end": 52,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        },
+        {
+          "path": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql",
+          "anchor_or_quote": "-- UC-019 / UC-019a / UC-019b — WEB-owned approved contract price.\n-- TECHNICAL CANDIDATE: NOT APPLIED. Requires schema/approval workflow review.\n-- A different business operation is needed to approve/import contractual quotes.\n-- Never infer these rows from TIPUS_DESC=4 or from affiliate-discount tariff.\n-- Amounts stored in euros, exact DECIMAL(12,2); times stored in UTC.\n-- No invoice, fiscal, Redsys or SIF write in this migration.",
+          "line_start": 1,
+          "line_end": 6,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        },
+        {
+          "path": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql",
+          "anchor_or_quote": "-- Append-only revocation; do not UPDATE approved amounts in place.\nCREATE TABLE IF NOT EXISTS usoc_enrollment_quote_revocation (\n    QUOTE_ID BIGINT UNSIGNED NOT NULL,\n    REVOCATION_REF VARCHAR(180) NOT NULL,\n    REVOKED_BY VARCHAR(120) NOT NULL,\n    REVOKED_AT DATETIME(6) NOT NULL,\n    PRIMARY KEY (QUOTE_ID),\n    CONSTRAINT fk_usoc_quote_revocation FOREIGN KEY (QUOTE_ID)\n        REFERENCES usoc_enrollment_contract_quote (ID)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;\n\n-- Deployment gate, not performed: approve a separate authorized admin writer\n-- and DB grants (PAY reader SELECT only; WEB approver INSERT; never UPDATE\n-- approved amounts). Historical inscripcions remain without quotes until\n-- each agreement/edition/discount is independently corroborated.",
+          "line_start": 43,
+          "line_end": 57,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        },
+        {
+          "path": "sif/src/Repository/UsocApprovedContractQuoteReader.php",
+          "anchor_or_quote": "            $stmt = $webDb->prepare(\n                'SELECT q.ID_INSC, q.IDPAG, q.ID_PREU, q.COURSE_YEAR, q.COURSE_MONTH, '\n                . 'q.COURSE_CODE, q.CONTRACT_REF, q.APPROVAL_REF, q.APPROVED_BY, '\n                . 'q.APPROVED_AT, q.VALID_UNTIL, q.BASE_AMOUNT, q.DISCOUNT_AMOUNT, '\n                . 'q.CONTRACT_AMOUNT, q.STUDENT_AMOUNT, q.ENTITY_AMOUNT, '\n                . 'rev.QUOTE_ID AS REVOKED_QUOTE_ID '\n                . 'FROM usoc_enrollment_contract_quote q '\n                . 'LEFT JOIN usoc_enrollment_quote_revocation rev ON rev.QUOTE_ID = q.ID '\n                . 'WHERE q.ID_INSC = ? AND q.IDPAG = ? AND q.ID_PREU = ? LIMIT 2'\n            );\n            if ($stmt === false || !$stmt->execute([$idInsc, $idpag, $priceId])) {",
+          "line_start": 35,
+          "line_end": 45,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        },
+        {
+          "path": "sif/src/Repository/UsocApprovedContractQuoteReader.php",
+          "anchor_or_quote": "        foreach (['CONTRACT_REF', 'APPROVAL_REF', 'APPROVED_BY'] as $field) {\n            if (!is_string($quote[$field] ?? null) || trim($quote[$field]) === '') {\n                throw SifException::conflict('USOC approved quote has missing approval evidence');\n            }\n        }\n        if (($quote['REVOKED_QUOTE_ID'] ?? null) !== null\n            || !$this->validTimestampWindow($quote)) {\n            throw SifException::conflict('USOC contract quote is revoked, future or expired');",
+          "line_start": 65,
+          "line_end": 72,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        }
+      ]
+    },
+    {
+      "target": "web_dev.usoc_secretary_denial_offer",
+      "technical_disposition_checkpoint": "C39",
+      "existing_authority_recorded": true,
+      "new_population_approval_granted": false,
+      "historical_direct_copy_allowed": false,
+      "automatic_data_write_allowed": false,
+      "approved_empty_state": false,
+      "current_rows_verified": false,
+      "data_reconciliation_complete": false,
+      "application_allowed": false,
+      "pinned_snapshot_state": {
+        "logical_schema": "web_dev",
+        "source_sha256": "a2eed15fd013794088d3e9ed2e48a5c954c445c6b4de94606876d5e55bd0f4f3",
+        "physical_table_present": false,
+        "snapshot_rows": null,
+        "scope": "PINNED_EXPORT_NOT_LIVE_DATABASE_OR_POST_MIGRATION"
+      },
+      "technical_disposition_is_not_population_or_activation_approval": true,
+      "no_synthetic_historical_rows": true,
+      "history_policy": "NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL",
+      "reason": "UsocSecretaryDenialOffer stores a specific secretary-reviewed denial fallback quote/request; old USOC type does not prove that an offer was created.",
+      "disposition_kind": "NEW_RUNTIME_CANONICAL_PRODUCER",
+      "responsible_existing_mechanism": "sif/src/Service/UsocSecretaryDenialOffer.php",
+      "historical_legacy_backfill_required": false,
+      "canonical_producer_implemented": true,
+      "producer_authority_unestablished": false,
+      "owner_runtime_provisioning_pending_before_activation": false,
+      "runtime_activation_allowed": false,
+      "evidence": [
+        {
+          "path": "00-control/01-governanca/EXEC-MIGRACIO-CLASSIFICACIO-FONTS-2026-10-29-03.md",
+          "anchor_or_quote": "Una taula nova de runtime no implica un backfill històric obligatori."
+        },
+        {
+          "path": "web/database/migrations/2026_10_16_usoc_secretary_denial_offer.sql",
+          "anchor_or_quote": "CREATE TABLE usoc_secretary_denial_offer (\n ID_INSC BIGINT UNSIGNED NOT NULL PRIMARY KEY,\n IDPAG BIGINT UNSIGNED NOT NULL,\n REQUEST_ID CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n ORIGINAL_MODEL VARCHAR(32) CHARACTER SET ascii NOT NULL,\n ORIGINAL_AMOUNT DECIMAL(12,2) NOT NULL,\n COURSE_YEAR INT NOT NULL,\n COURSE_MONTH VARCHAR(32) NOT NULL,\n COURSE_CODE VARCHAR(64) NOT NULL,\n ID_PREU BIGINT UNSIGNED NOT NULL,\n TARGET_TYPE TINYINT UNSIGNED NOT NULL,\n BASE_AMOUNT DECIMAL(12,2) NOT NULL,\n DISCOUNT_AMOUNT DECIMAL(12,2) NOT NULL,\n NET_AMOUNT DECIMAL(12,2) NOT NULL,\n CREATED_AT TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),\n UNIQUE KEY uq_usoc_denial_request (REQUEST_ID),\n CONSTRAINT chk_usoc_denial_model CHECK (ORIGINAL_MODEL IN ('AFFILIATE_DISCOUNT','ENTITY_FINANCING')),\n CONSTRAINT chk_usoc_denial_amounts CHECK (BASE_AMOUNT > 0 AND NET_AMOUNT > 0 AND BASE_AMOUNT - DISCOUNT_AMOUNT = NET_AMOUNT),\n CONSTRAINT chk_usoc_denial_type CHECK ((TARGET_TYPE = 0 AND DISCOUNT_AMOUNT = 0) OR (TARGET_TYPE = 1 AND DISCOUNT_AMOUNT > 0))\n) ENGINE=InnoDB;",
+          "line_start": 3,
+          "line_end": 22,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        },
+        {
+          "path": "sif/src/Service/UsocSecretaryDenialOffer.php",
+          "anchor_or_quote": "            throw SifException::validation('Invalid USOC denial offer request');\n        }\n        $stmt = $web->prepare('INSERT INTO usoc_secretary_denial_offer '\n            . '(ID_INSC, IDPAG, REQUEST_ID, ORIGINAL_MODEL, ORIGINAL_AMOUNT, COURSE_YEAR, COURSE_MONTH, COURSE_CODE, '\n            . 'ID_PREU, TARGET_TYPE, BASE_AMOUNT, DISCOUNT_AMOUNT, NET_AMOUNT) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');\n        $stmt->execute([$row['ID'], $row['IDPAG'], $requestId, $row['USOC_PAYMENT_MODEL'],\n            DecimalAmount::format(self::cents($row['A_PAGAR'])), $row['ANY'], $row['MES'], $row['CURS'],\n            $offer['id_preu'], $offer['target_type'], $offer['base_amount'], $offer['discount_amount'], $offer['net_amount']]);\n    }\n\n    public function validate(\\PDO $web, array $row, ?string $requestId = null): array\n    {\n        $stmt = $web->prepare('SELECT * FROM usoc_secretary_denial_offer WHERE ID_INSC = ? LIMIT 2');\n        $stmt->execute([$row['ID']]);\n        $rows = $stmt->fetchAll(\\PDO::FETCH_ASSOC);\n        if (count($rows) !== 1) throw SifException::conflict('USOC denial offer missing or ambiguous');",
+          "line_start": 79,
+          "line_end": 94,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        },
+        {
+          "path": "sif/src/Service/UsocSecretaryDenialOffer.php",
+          "anchor_or_quote": "            . 'ID_PREU, TARGET_TYPE, BASE_AMOUNT, DISCOUNT_AMOUNT, NET_AMOUNT) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');\n        $stmt->execute([$row['ID'], $row['IDPAG'], $requestId, $row['USOC_PAYMENT_MODEL'],\n            DecimalAmount::format(self::cents($row['A_PAGAR'])), $row['ANY'], $row['MES'], $row['CURS'],\n            $offer['id_preu'], $offer['target_type'], $offer['base_amount'], $offer['discount_amount'], $offer['net_amount']]);\n    }",
+          "line_start": 83,
+          "line_end": 87,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        }
+      ],
+      "producer_method": "public function store(\\PDO $web, array $row, array $offer, string $requestId): void",
+      "producer_evidence": {
+        "path": "sif/src/Service/UsocSecretaryDenialOffer.php",
+        "anchor_or_quote": "            throw SifException::validation('Invalid USOC denial offer request');\n        }\n        $stmt = $web->prepare('INSERT INTO usoc_secretary_denial_offer '\n            . '(ID_INSC, IDPAG, REQUEST_ID, ORIGINAL_MODEL, ORIGINAL_AMOUNT, COURSE_YEAR, COURSE_MONTH, COURSE_CODE, '\n            . 'ID_PREU, TARGET_TYPE, BASE_AMOUNT, DISCOUNT_AMOUNT, NET_AMOUNT) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');\n        $stmt->execute([$row['ID'], $row['IDPAG'], $requestId, $row['USOC_PAYMENT_MODEL'],\n            DecimalAmount::format(self::cents($row['A_PAGAR'])), $row['ANY'], $row['MES'], $row['CURS'],\n            $offer['id_preu'], $offer['target_type'], $offer['base_amount'], $offer['discount_amount'], $offer['net_amount']]);\n    }\n\n    public function validate(\\PDO $web, array $row, ?string $requestId = null): array\n    {\n        $stmt = $web->prepare('SELECT * FROM usoc_secretary_denial_offer WHERE ID_INSC = ? LIMIT 2');\n        $stmt->execute([$row['ID']]);\n        $rows = $stmt->fetchAll(\\PDO::FETCH_ASSOC);\n        if (count($rows) !== 1) throw SifException::conflict('USOC denial offer missing or ambiguous');",
+        "line_start": 79,
+        "line_end": 94,
+        "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+      },
+      "execution_chain_evidence": [
+        {
+          "path": "sif/src/Service/UsocSecretaryDenialOffer.php",
+          "anchor_or_quote": "            . 'ID_PREU, TARGET_TYPE, BASE_AMOUNT, DISCOUNT_AMOUNT, NET_AMOUNT) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');\n        $stmt->execute([$row['ID'], $row['IDPAG'], $requestId, $row['USOC_PAYMENT_MODEL'],\n            DecimalAmount::format(self::cents($row['A_PAGAR'])), $row['ANY'], $row['MES'], $row['CURS'],\n            $offer['id_preu'], $offer['target_type'], $offer['base_amount'], $offer['discount_amount'], $offer['net_amount']]);\n    }",
+          "line_start": 83,
+          "line_end": 87,
+          "source_ref": "main@d8b8375c735c86c8fa261c1c501ea8510f1a1556"
+        }
+      ]
+    },
+    {
+      "target": "web_dev.web_sif_resource_link",
+      "technical_disposition_checkpoint": "C39",
+      "existing_authority_recorded": true,
+      "new_population_approval_granted": false,
+      "historical_direct_copy_allowed": false,
+      "automatic_data_write_allowed": false,
+      "approved_empty_state": false,
+      "current_rows_verified": false,
+      "data_reconciliation_complete": false,
+      "application_allowed": false,
+      "pinned_snapshot_state": {
+        "logical_schema": "web_dev",
+        "source_sha256": "a2eed15fd013794088d3e9ed2e48a5c954c445c6b4de94606876d5e55bd0f4f3",
+        "physical_table_present": true,
+        "snapshot_rows": 118484,
+        "scope": "PINNED_EXPORT_NOT_LIVE_DATABASE_OR_POST_MIGRATION"
+      },
+      "technical_disposition_is_not_population_or_activation_approval": true,
+      "no_synthetic_historical_rows": true,
+      "history_policy": "PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT",
+      "reason": "The pinned WEB bridge already has 118484 rows. Preserve exact existing resource references, original keys and payloads and compare them with the scoped executable postflight. Do not infer historic SIF UUIDs or synthesize links, operational events or fiscal history.",
+      "responsible_existing_mechanism": "scripts/migration/4bd-2026-10-29/sif_dev/audit_baseline58_data.py::audit_preservation",
+      "disposition_kind": "EXISTING_TARGET_PRESERVATION",
+      "canonical_normalization_review_required": false,
+      "evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "No reconstruir ni buidar les bases DEV actuals."
+        },
+        {
+          "path": "scripts/migration/4bd-2026-10-29/sif_dev/audit_baseline58_data.py",
+          "anchor_or_quote": "                       'web_dev': frozenset(('web_sif_resource_link', 'estat'))}"
+        },
+        {
+          "path": "scripts/migration/4bd-2026-10-29/nonfiscal_batch_runner.py",
+          "anchor_or_quote": "'web_sif_resource_link'"
+        }
+      ]
     }
   ],
   "scan_limitations": [
@@ -4565,30 +5606,30 @@
   "snapshot_manifest": "scripts/migration/4bd-2026-10-29/source_snapshots_2026_10_29.json",
   "consumer_code_sha256": {
     "intranet/Intranet.php": "8c151de81445ebd1aec7257a1894ea6f59e4322674d20b5562849d74a5e4e24e",
-    "web/Article.php": "f9dcf37c35442530c9854d5d8d65b47bee5f62495b5d0d088d10d438ace43457",
-    "web/CarousselPerfils.php": "8602490071ea4281f07289202555aa6ae75cde3a1e1dc61f22fa1be3473c1b1c",
-    "web/CarousselTastets.php": "479e55de13f0739ad65649ea1ec934c01044ce2e0d2ae244a2e04457bcd242b3",
-    "web/Curs.php": "6473914b2cd024bb1773a803f118afc688870a11ee7ceb88c46a3c80083ba3ee",
-    "web/Edicio.php": "86203b41783ecab39511068d8c5074b0a1d1256c00c836ad8b1ffb8f723394bb",
-    "web/Filtres.php": "6d4687bb2e93ddce9877b546cb74d5e9742404e8905eb086b4a9788bc4fc5b4c",
-    "web/FiltresPacks.php": "905a3ccd73c464c3463bed96cd5c22e326a3ac67bdecfa318ca93ce722b34dcc",
-    "web/Imatge.php": "cdcda8af18ee53262b8e30046d4358020ef65641f6f7bbb6871039e75a0d9853",
-    "web/Info.php": "e04c6b92278d66da60e8b4936c832fab0d3add6cf12bfaaa7eff7960c97b19d4",
-    "web/InfoTaller.php": "4c15325fa4b2b83096ee0c04319ab44444b2277db490bf84d9e6a397137537a1",
-    "web/Slider.php": "61331987205661d84222e19ef009477823599b5e6ecae2612309f37447cc381b",
-    "web/Text.php": "2f63f6ccde36a1c46b1391e34f3b477f77292288aebf99667cdf2e89d48c3d2c",
-    "web/Uc108LegacyRegistrationReadModel.php": "91e62797305f75e987ce4cf1e5c0b7b73a3df9c110c15be761177800fb16b740",
-    "web/Video.php": "9f7dc7ab29e7166541d42fef850883c7f4065a85994b31ae625e358b068046fd",
-    "web/ajax/buscarPoblacio.php": "105f3c764b52f88e306565a8fdd1c658f8e157b13567bf37fb8051a3f81e4790",
-    "web/ajax/enviarInscripcio.php": "6e5d64efc503aeb634d983d7292a397a27db3d7e58bb4fac9964e0b53c180eec",
-    "web/ajax/mailingNou.php": "94ec301614f332939f0b52cf7d721abd3dca20ee883b047db97e060c63363a4c",
-    "web/ajax/mostrar_footer_2.php": "5ec9184335588bbaab7fb6b0c47163dcdd7c529959ea44abd2455018d3024cdd",
-    "web/inc/CourseRegistrationPromotionGuard.php": "c6b1612cd765c249d86f0f07bf5611de9cfda6dff0da1d1d5b362b6fc61d9b52",
-    "web/inc/PublicCatalogReadOnlyPage.php": "6dec320fe528feed4eaa28b3494ddf4ac8f04fd79125b5616bc3f5e53e289119",
-    "web/inc/PublicContactPage.php": "9d2cb8b7747bbc154d8046b641e54651d5e9d09129d756514bae3d9c2236e385",
-    "web/inc/PublicGenericContentPage.php": "b0a820b2b5d745719a370c82ed9ecad682e9c84eff4046f99d81c27e48953af9",
-    "web/inc/PublicJornadesReadOnlyPage.php": "7fc75f3d53718ab978ecac363a11f09e84ea1c9d320cd7c0ff23d9b3a0d30348",
-    "web/inc/buscarMetaTagsStmt.php": "6d8a4a13b877b560928a08f38a4afada4b43179f799451b0849a42d6810e56bd"
+    "web/app/Article.php": "d85547802f8f2887fb98bab3c6c6b6f138cf31658dc823406a7884fddcb3763c",
+    "web/app/CarousselPerfils.php": "85abe3b56e396170305d8e7859a7a193f828d0bb513b3841ea07d70b2a814461",
+    "web/app/CarousselTastets.php": "97c4f69b5cd3bb0c08103264a339cf1161ec1a74857c31ba61995f8c03615d51",
+    "web/app/Curs.php": "3a147b1dd8b6fd7ca3fbb2a713477b20e81f368892f8365d5637766551dd5cf0",
+    "web/app/Edicio.php": "170c97ea7a7b40fe9a0ac954e442944a8a0302b414254abc62494a4e860067af",
+    "web/app/Filtres.php": "8a4bca8be3f08a616afe951cdb17b28ed3414a485b8fba6312880f7abff78b36",
+    "web/app/FiltresPacks.php": "f6147f22979380671321219c17aa8e727452f494cf764755d6bbc6f6cc0b90eb",
+    "web/app/Imatge.php": "58c2467c65bd74d43421788a8931210ecffb7b41fa1c281367fc5aa64ac4e3df",
+    "web/app/Info.php": "78ce70110c0c28d254c4393be62a36141c2410514326c75f29a61be830557e2a",
+    "web/app/InfoTaller.php": "17e339f1bb2ba59998d306beb3894e49de2ccc49142416a170f590a52677c47d",
+    "web/app/Slider.php": "0e0a6ec9e15366dd7777128ad49709f4ccf6f1deb31119c00d2538a6cbfa98cf",
+    "web/app/Text.php": "fa5d18be627be3aa70639213147333ebcf71628a1d3d6a102cd69e36f04be09a",
+    "web/app/Uc108LegacyRegistrationReadModel.php": "91e62797305f75e987ce4cf1e5c0b7b73a3df9c110c15be761177800fb16b740",
+    "web/app/Video.php": "8c763566c927496df144da7a6ea03ce0998254aa8f30a62580bf861d78b0498f",
+    "web/public/ajax/buscarPoblacio.php": "1535c40538b3cbdc7d0c99a9cac9a020fc027fcffeb543f2afb8cd0e4aa8663c",
+    "web/public/ajax/enviarInscripcio.php": "d94a4bc78a311478cf7ebdce0ff06703062c7b6f4ca2feb74df91b195d945680",
+    "web/public/ajax/mailingNou.php": "e8c5defbf86fb4e80d0dbdc992b2611ff47cdd07459543fae4bfda6de24e8000",
+    "web/public/ajax/mostrar_footer_2.php": "4f2cdd7517d38529eb53dcffba4054d96df41bd59745dca8a596d02c57bdbb32",
+    "web/app/inc/CourseRegistrationPromotionGuard.php": "82e608cef0d2e3514662a6affbee98cb921200fca0cfee08c30527706235cf90",
+    "web/app/inc/PublicCatalogReadOnlyPage.php": "4babeeedb1cebc5a504cc01be3cdd78007c89a055505d9f3fc328776bb94ea71",
+    "web/app/inc/PublicContactPage.php": "90fad717f5fc4117a7bae90cfdd107b437c1efd7c2d6c16b2582f86f997aa7c5",
+    "web/app/inc/PublicGenericContentPage.php": "fff0261850c0c38987f5ac7e92a481400ecf847f4ad2585c5efe9cdb67da4466",
+    "web/app/inc/PublicJornadesReadOnlyPage.php": "e8726243cfab9e996c6b89ee1b429ed537de7b5b09117846fd9875d0eb518686",
+    "web/app/inc/buscarMetaTagsStmt.php": "62271b723b0ba701680523f2b9eba64dd9a635c154c994a1adba7481f68f50a5"
   },
   "consumer_routing_hash_review": {
     "basis_commit": "14e3ec528dd3d6a4debad86b6c6141d655b5508a",

@@ -3,7 +3,7 @@
 declare(strict_types=1);
 if (class_exists('mysqli',false)) {fwrite(STDERR,"Requires php -n\n");exit(2);}
 if (!class_exists('mysqli',false)) {class mysqli {public int $reads=0;}}
-require dirname(__DIR__).'/inc/Uc111JasomApprovedSourceFactory.php';
+require dirname(__DIR__).'/app/inc/Uc111JasomApprovedSourceFactory.php';
 $pass=0;
 function policyCheck(bool $ok,string $name):void {global $pass;if(!$ok)throw new RuntimeException('FAIL '.$name);++$pass;}
 function policyDenied(callable $fn):void {

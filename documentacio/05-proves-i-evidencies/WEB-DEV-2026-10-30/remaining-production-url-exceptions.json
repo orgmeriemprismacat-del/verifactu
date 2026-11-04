@@ -1,0 +1,10 @@
+{
+  "scope": "SUPERSEDES_PREVIOUS_LEGACY_PRODUCTION_LINK_EXCEPTIONS_IN_LAYOUT_SCOPE",
+  "previousCandidate": "3f7810b0f1a8f2d34ff323ff428f225282882447",
+  "publicEvidenceEmailLinkRemovedByApprovedQuarantine": true,
+  "newsletterConfirmationUsesConfiguredSameWebEnvironment": true,
+  "newsletterSourceAbsentBlocksBeforeAnyEmail": true,
+  "remainingIntentionalLiteral": "PublicWebMutationAuthorization production-only origin allowlist; PrismaPayUrls environment maps",
+  "missingSourceNotInvented": "public/mailing/subscripcio.php",
+  "privatePortalAndConsentOperationalVerified": false
+}

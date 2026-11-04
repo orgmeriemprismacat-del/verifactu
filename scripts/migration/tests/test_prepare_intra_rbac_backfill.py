@@ -4,6 +4,7 @@ import importlib.util
 import contextlib
 import io
 import json
+import hashlib
 import tempfile
 import unittest
 from pathlib import Path
@@ -183,6 +184,118 @@ class BackfillTests(unittest.TestCase):
             sql = out.read_text()
             self.assertNotIn("SELECT 7, 72", sql)
             self.assertIn("ROLLBACK;", sql)
+
+    def test_apartat_blank_separators_preserve_zero_grants_and_raw_snapshot(self):
+        data = fixture()
+        data["rols"].append({"ID": 0})
+        data["usuaris"][0]["ROLS"] = "0|1|2"
+        raw = "0||1|2|"
+        data["apartats"][0]["ROLS_VISUALITZAR"] = raw
+        before = json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        summary, missing, source = module.analyze(data)
+        self.assertEqual(summary["normalized_empty_acl_field_count"], 1)
+        self.assertTrue(summary["nonempty_string_actor_roles_verified"])
+        self.assertEqual(summary["ambiguous_field_count"], 0)
+        self.assertIn((0, 3, "READ"), missing["intra_apartat_permission"])
+        self.assertEqual(source["apartats"][3]["ROLS_VISUALITZAR"], raw)
+        row_sql = module.sql_statement("intra_apartat_permission", (0, 3, "READ"), source)
+        self.assertIn(hashlib.sha256(raw.encode()).hexdigest(), row_sql)
+        self.assertEqual(json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":")), before)
+        self.assertEqual(summary["snapshot_sha256"], hashlib.sha256(before.encode()).hexdigest())
+        self.assertTrue(summary["normalized_empty_acl_fields"][0]["role_zero_preserved"])
+        canonical = json.loads(before)
+        canonical["apartats"][0]["ROLS_VISUALITZAR"] = "0|1|2"
+        self.assertEqual(missing, module.analyze(canonical)[1])
+
+    def test_apartat_normalization_does_not_accept_unknown_roles(self):
+        data = fixture()
+        data["apartats"][0]["ROLS_VISUALITZAR"] = "1||2|72"
+        with self.assertRaises(module.ReviewRequired):
+            module.analyze(data)
+        summary, missing, _ = module.analyze(data, allow_partial=True)
+        self.assertEqual(summary["normalized_empty_acl_field_count"], 1)
+        self.assertEqual(summary["ambiguous_field_count"], 1)
+        self.assertEqual(summary["ambiguous_field_review"][0]["invalid"], 0)
+        self.assertEqual(summary["ambiguous_field_review"][0]["unknown"], 1)
+        self.assertNotIn((72, 3, "READ"), missing["intra_apartat_permission"])
+
+    def test_unsafe_actor_lists_block_apartat_normalization(self):
+        for raw in (None, "", "1||2", "01|2", "1 |2", "2147483648", 0, ["1"]):
+            with self.subTest(raw=raw):
+                data = fixture()
+                data["usuaris"][0]["ROLS"] = raw
+                data["intra_user_role"] = []
+                data["apartats"][0]["ROLS_VISUALITZAR"] = "1||2"
+                with self.assertRaises(module.ReviewRequired):
+                    module.analyze(data)
+                if raw is None or isinstance(raw, str):
+                    summary, _, _ = module.analyze(data, allow_partial=True)
+                    self.assertFalse(summary["nonempty_string_actor_roles_verified"])
+                    self.assertEqual(summary["normalized_empty_acl_field_count"], 0)
+                    self.assertTrue(any(row["resource"] == "apartats.3.ROLS_VISUALITZAR"
+                                        for row in summary["ambiguous_field_review"]))
+
+    def test_noncanonical_nonempty_menu_tokens_are_not_repaired(self):
+        for raw in ("1|| 2", "01||2", "1||2e0", "1||-2", "1||2147483648", "||"):
+            with self.subTest(raw=raw):
+                data = fixture()
+                data["apartats"][0]["ROLS_VISUALITZAR"] = raw
+                data["intra_apartat_permission"] = []
+                with self.assertRaises(module.ReviewRequired):
+                    module.analyze(data)
+                summary, _, _ = module.analyze(data, allow_partial=True)
+                self.assertEqual(summary["normalized_empty_acl_field_count"], 0)
+                self.assertGreater(summary["ambiguous_field_count"], 0)
+
+    def test_generic_and_function_parsers_remain_strict(self):
+        with self.assertRaises(module.ReviewRequired):
+            module.role_tokens("1||2", "generic", {1, 2})
+        data = fixture()
+        data["funcionalitats"][0]["ROLS"] = "1||2"
+        with self.assertRaises(module.ReviewRequired):
+            module.analyze(data)
+        summary, _, _ = module.analyze(data, allow_partial=True)
+        self.assertEqual(summary["normalized_empty_acl_field_count"], 0)
+        self.assertEqual(summary["ambiguous_field_count"], 1)
+
+    def test_no_actor_snapshot_does_not_qualify_empty_menu_projection(self):
+        data = fixture()
+        data["usuaris"] = []
+        data["intra_user_role"] = []
+        data["apartats"][0]["ROLS_VISUALITZAR"] = "1||2"
+        with self.assertRaises(module.ReviewRequired):
+            module.analyze(data)
+
+    def test_formatted_apartat_does_not_bypass_function_read_approval(self):
+        with tempfile.TemporaryDirectory() as folder:
+            data = fixture()
+            data["apartats"][0]["ROLS_VISUALITZAR"] = "1||2"
+            source = Path(folder) / "source.json"
+            out = Path(folder) / "candidate.sql"
+            source.write_text(json.dumps(data))
+            summary = module.analyze(data)[0]
+            self.assertEqual(summary["normalized_empty_acl_field_count"], 1)
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(module.main(["--input", str(source), "--emit-sql", str(out),
+                                              "--approve-sha256", summary["snapshot_sha256"]]), 2)
+            self.assertFalse(out.exists())
+
+    def test_cli_normalization_details_stay_in_private_report(self):
+        with tempfile.TemporaryDirectory() as folder:
+            data = fixture()
+            data["apartats"][0]["ROLS_VISUALITZAR"] = "1||2"
+            source = Path(folder) / "source.json"
+            report = Path(folder) / "report.json"
+            source.write_text(json.dumps(data))
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                self.assertEqual(module.main(["--input", str(source)]), 0)
+            self.assertNotIn("apartats.3", stdout.getvalue())
+            self.assertNotIn("normalized_empty_acl_fields", stdout.getvalue())
+            self.assertEqual(json.loads(stdout.getvalue())["normalized_empty_acl_field_count"], 1)
+            self.assertEqual(module.main(["--input", str(source), "--report", str(report)]), 0)
+            self.assertEqual(json.loads(report.read_text())["normalized_empty_acl_fields"][0]["resource"],
+                             "apartats.3.ROLS_VISUALITZAR")
 
 
 if __name__ == "__main__":

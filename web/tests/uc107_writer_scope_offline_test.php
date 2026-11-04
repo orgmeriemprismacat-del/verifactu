@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 // PENDENT · FINAL DEL DESENVOLUPAMENT. Synthetic model, never a MySQL/HTTP test.
-require_once __DIR__ . '/../inc/Uc107EnrollmentWriteScope.php';
+require_once __DIR__ . '/../app/inc/Uc107EnrollmentWriteScope.php';
 
 final class ScopeModelState
 {
@@ -117,7 +117,7 @@ $upper = Uc107EnrollmentWriteScope::begin($caseStore, $identity);
 $upper->confirmPersisted(75);
 $check($caseState->locks === [], 'coarser lock preserves distinct SQL case-sensitive identities');
 
-require_once __DIR__ . '/../inc/Uc107EnrollmentBatchScope.php';
+require_once __DIR__ . '/../app/inc/Uc107EnrollmentBatchScope.php';
 $batchState = new ScopeModelState();
 $batchStore = new ScopeModelStore($batchState, 'BATCH');
 $personB = array_replace($identity, ['dni' => 'Y456B']);

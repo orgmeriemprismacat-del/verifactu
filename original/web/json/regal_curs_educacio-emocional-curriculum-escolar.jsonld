@@ -1,0 +1,15 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/regal/educacio-emocional-curriculum-escolar",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/educacio-emocional-curriculum-escolar.jpg",
+	"name": "L'Educació Emocional dins el Currículum Escolar",
+	"description": "L'educació emocional permet dotar les persones d'estratègies inter- i intrapersonals per a un bon equilibri cognitiu i emocional. Aquest curs té l'objectiu d'oferir eines i estratègies als professionals del desenvolupament infantil i juvenil per tal d'educar d'una manera integral ciutadans emocionalment competents, és a dir, capaços de reconèixer les emocions (pròpies i dels altres), de motivar-se, de controlar les seves emocions, i de gestionar les relacions.",
+	"courseCode": "EDEM",
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	}
+}

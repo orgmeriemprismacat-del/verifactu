@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/../Uc108AtomicEnrollment.php';
+require_once __DIR__ . '/../app/Uc108AtomicEnrollment.php';
 
 final class FakeUc108Db {
     public array $events = [];

@@ -254,7 +254,7 @@ print(json.dumps({'exit_code':code,'input_order':captured}))
                 path=root/(name+'.sql');path.write_text('-- synthetic\n');inputs[name]=path;hashes[name]=commercial.sha256(path)
             old_csv,material=self._minimal_pipeline(stack,inputs,hashes)
             out=root/'full-output';summary=pipeline.prepare(inputs,out,'all',uc011_owner_ref=pipeline.invoice_material.REVIEWED_PDO_R_OWNER_REF)
-            self.assertEqual((len(summary['implementation_sha256']),len(summary['contract_sha256'])),(59,50))
+            self.assertEqual((len(summary['implementation_sha256']),len(summary['contract_sha256'])),(59,55))
             self.assertEqual(summary['authoritative_nonfiscal_updates']['status'],
                              'NOT_GENERATED_NO_APPROVED_COPY_CONFLICTS')
             self.assertEqual(summary['source_authority_decision'],'C37')
@@ -674,7 +674,7 @@ print(json.dumps({'exit_code':code,'input_order':captured}))
             context=pipeline.source_preflight(inputs,'intra',uc011_owner_checkout=Path('/not-read'),uc011_owner_ref='ignored')
             self.assertIsNone(context['owner_contract']);self.assertIsNone(context['baseline_review'])
             self.assertEqual(set(context['hashes']),set(inputs))
-            self.assertEqual((len(context['implementation']),len(context['contracts'])),(59,50))
+            self.assertEqual((len(context['implementation']),len(context['contracts'])),(59,55))
 
     def test_classification_closure_re_resolves_consumer_only_paths_and_sql_inventory(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -855,17 +855,21 @@ print(json.dumps({'exit_code':code,'input_order':captured}))
             self.assertFalse(output.exists())
 
     def test_administrative_history_review_is_composed_without_fiscal_execution(self):
-        inputs={'legacy_gestio':Path('/private/original.sql'),'gestio_dev':Path('/private/target.sql')}
-        hashes={'legacy_gestio':'a'*64,'gestio_dev':'b'*64};out=Path('/private/new-output')
+        inputs={'legacy_gestio':Path('/private/original.sql'),'gestio_dev':Path('/private/target.sql'),
+                'sif_dev':Path('/private/original-sif.sql')}
+        hashes={'legacy_gestio':'a'*64,'gestio_dev':'b'*64,'sif_dev':'c'*64};out=Path('/private/new-output')
         report={'source_sha256':{'legacy_gestio':hashes['legacy_gestio']},
                 'target_export_sha256':{'gestio_dev':hashes['gestio_dev']},
+                'archive_alias_explanations':{'SIF_snapshot_sha256':hashes['sif_dev']},
                 'no_connections_made':True,'application_allowed':False,
                 'sql_deltas_created':False,'owner_writer_or_allowlists_changed':False}
         with patch.object(pipeline.administrative_history,'reconcile',return_value=report) as reader:
             self.assertIs(pipeline.prepare_administrative_history_review(inputs,hashes,out),report)
             reader.assert_called_once_with(inputs['legacy_gestio'],inputs['gestio_dev'],
-                hashes['gestio_dev'],out/'administrative_invoice_history')
+                hashes['gestio_dev'],out/'administrative_invoice_history',
+                sif_snapshot_path=inputs['sif_dev'],expected_sif_sha256=hashes['sif_dev'])
         for key,value in [('source_sha256',{}),('target_export_sha256',{}),
+                          ('archive_alias_explanations',{}),
                           ('no_connections_made',False),('sql_deltas_created',True)]:
             changed=copy.deepcopy(report);changed[key]=value
             with self.subTest(key=key),patch.object(pipeline.administrative_history,'reconcile',return_value=changed), \
@@ -1068,7 +1072,8 @@ print(json.dumps({'exit_code':code,'input_order':captured}))
                      'accepted_alternatives':[{'filename':b.name,'sha256':commercial.sha256(b)}]}
             (root/'source_snapshots_2026_10_29.json').write_text(json.dumps({'sources':{
                 'intranet_original':primary,'intra_dev':primary}}))
-            with patch.object(pipeline,'HERE',root):
+            with patch.object(pipeline,'HERE',root), \
+                    patch.object(pipeline,'POSTFLIGHT_PINS',root/'source_snapshots_2026_10_29.json'):
                 hashes=pipeline.validate_inputs({'intranet_original':a,'intra_dev':b},'intra')
                 self.assertEqual(hashes['intra_dev'],commercial.sha256(b))
                 b.write_text('-- other bytes\n')

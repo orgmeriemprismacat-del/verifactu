@@ -52,7 +52,7 @@ class mysqli_stmt
     }
     public function close(): bool { $this->closed = true; return true; }
 }
-require_once dirname(__DIR__) . '/inc/Uc118GroupEditionDetailsReader.php';
+require_once dirname(__DIR__) . '/app/inc/Uc118GroupEditionDetailsReader.php';
 $pass = 0;
 $failures = [];
 $valid = [['2026-11-01','2027-01-31','30',null]];

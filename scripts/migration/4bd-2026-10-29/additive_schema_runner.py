@@ -25,6 +25,9 @@ REQUEST_LEDGER_SOURCE='web/database/schema-candidates/uc125_subscription_request
 REQUEST_LEDGER_SOURCE_SHA256='8e9cb4b506d04cdb32d78731641cc3fbbacb706d76c5332aa5f10ffed6531a42'
 REQUEST_LEDGER_SELECTOR='UC125_REQUEST_LEDGER_V1'
 REQUEST_LEDGER_PREREQUISITE='UC125_EXISTING_MAILING_V1'
+GROUP_CONTACT_SOURCE='web/database/migrations/2026_11_03_uc118_group_contact_document.sql'
+GROUP_CONTACT_SOURCE_SHA256='1a32711e2498fc53eecd72907c3585de9039f2fafb0638457fb4ab08e8562774'
+GROUP_CONTACT_SELECTOR='UC118_GROUP_CONTACT_DOCUMENT_V1'
 class Stop(RuntimeError):pass
 
 def digest(value):
@@ -128,6 +131,8 @@ def source_sql(operation):
     raw=re.sub(r'(?m)^USE `(?:web_dev|intra_dev|gestio_dev)`;[ \t]*$', '',path.read_text())
     sql=statements(raw)
     selector=operation.get('source_literal_selector')
+    if selector==GROUP_CONTACT_SELECTOR:
+        return group_contact_source_sql(operation,sql)
     if selector is not None:
         # The reviewed upstream candidate is the single DDL source. Select its
         # one CREATE literal; never execute its SET/PREPARE/EXECUTE wrapper.
@@ -158,6 +163,84 @@ def source_sql(operation):
         sql=[s for s in sql if re.match(pattern,s,re.I)]
         if len(sql)!=1:raise Stop('CANONICAL_CREATE_AMBIGUOUS')
     return sql
+
+def group_contact_operation(expected):
+    """One canonical atomic ALTER: widen DNI and add two nullable declarations."""
+    return {'id':'alter:uc118_group_contact_document','kind':'ALTER','table':'respGrups',
+            'source':GROUP_CONTACT_SOURCE,'source_sha256':GROUP_CONTACT_SOURCE_SHA256,
+            'source_literal_selector':GROUP_CONTACT_SELECTOR,'dni_guard':True,
+            'requires_dba_review':True,'historical_data_write_allowed':False,
+            'inherit_column_collation':[],'expected':expected}
+
+
+def group_contact_source_sql(operation,sql):
+    """Select only reviewed metadata and CONCAT; never run the source wrapper.
+
+    The canonical wrapper accepts the hosting's real WEB names. The existing
+    runner has its own strict WEB/LAB identity gate. Selecting its expression
+    preserves the exact canonical ALTER without weakening either schema gate
+    or executing SET/PREPARE/EXECUTE from an uploaded SQL wrapper.
+    """
+    if operation.get('source')!=GROUP_CONTACT_SOURCE or \
+            operation.get('source_sha256')!=GROUP_CONTACT_SOURCE_SHA256 or \
+            operation.get('id')!='alter:uc118_group_contact_document' or \
+            operation.get('kind')!='ALTER' or operation.get('table')!='respGrups' or \
+            operation.get('dni_guard') is not True or \
+            operation.get('requires_dba_review') is not True or \
+            operation.get('historical_data_write_allowed') is not False:
+        raise Stop('UNAPPROVED_GROUP_CONTACT_SELECTOR')
+    metadata=[text for text in sql if text.startswith("SELECT MAX(CASE WHEN COLUMN_NAME='DNI'")
+              and 'INTO @uc118_contact_dni_type,' in text
+              and "TABLE_NAME='respGrups'" in text]
+    choices=[text for text in sql if text.startswith('SET @uc118_contact_ddl = CASE')]
+    if len(metadata)!=1 or len(choices)!=1:
+        raise Stop('GROUP_CONTACT_CANONICAL_SELECTOR_CHANGED')
+    expressions=re.findall(r"\bTHEN\s+(CONCAT\(.*?\))\s+ELSE\s+'UC118_CONTACT_SCHEMA_MIGRATION_ABORTED_RUN_PREFLIGHT'",
+                           choices[0],re.S)
+    if len(expressions)!=1:
+        raise Stop('GROUP_CONTACT_CANONICAL_ALTER_AMBIGUOUS')
+    return [metadata[0],'SELECT '+expressions[0]+' AS prisma_group_contact_ddl']
+
+
+def execution_sql(db,operation,actual):
+    """Return executable DDL through the same runner and reviewed source pins."""
+    source=source_sql(operation)
+    if operation.get('source_literal_selector')!=GROUP_CONTACT_SELECTOR:
+        return source
+    if state(operation,actual)!='PENDING':
+        raise Stop('GROUP_CONTACT_EXECUTION_REQUIRES_QUALIFIED_PENDING_STATE')
+    mode=rows(db,'SELECT @@SESSION.sql_mode AS sql_mode',())
+    if len(mode)!=1 or not isinstance(mode[0].get('sql_mode'),str) or \
+            'NO_BACKSLASH_ESCAPES' in mode[0]['sql_mode'].split(','):
+        raise Stop('GROUP_CONTACT_SQL_MODE_REQUIRES_REVIEW')
+    if rows(db,source[0],()):raise Stop('GROUP_CONTACT_METADATA_QUERY_RETURNED_ROWS')
+    generated=rows(db,source[1],())
+    if len(generated)!=1 or set(generated[0])!={'prisma_group_contact_ddl'}:
+        raise Stop('GROUP_CONTACT_CANONICAL_ALTER_MISSING')
+    sql=generated[0]['prisma_group_contact_ddl']
+    if not isinstance(sql,str) or not sql.startswith('ALTER TABLE `respGrups` MODIFY COLUMN `DNI` VARCHAR('):
+        raise Stop('GROUP_CONTACT_CANONICAL_ALTER_INVALID')
+    result=statements(sql+';')
+    if len(result)!=1 or physical(db,operation)!=actual:
+        raise Stop('GROUP_CONTACT_METADATA_CHANGED_BEFORE_ALTER')
+    return result
+
+
+def group_contact_preserved(operation,before,after):
+    """The ALTER may only widen DNI and add the two declared NULL columns."""
+    if before is None or after is None:return False
+    for key in ('table','indexes','foreign_keys','checks','uc118_dni_comment','uc118_dni_foreign_keys'):
+        if before.get(key)!=after.get(key):return False
+    added={'TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT'}
+    previous=copy.deepcopy(before['columns'])
+    current=[column for column in after['columns'] if column['COLUMN_NAME'] not in added]
+    old_dni=next((column for column in previous if column['COLUMN_NAME']=='DNI'),None)
+    if old_dni is None:return False
+    width=re.fullmatch(r'varchar\(([1-9][0-9]*)\)',old_dni.get('COLUMN_TYPE',''))
+    if width is None:return False
+    old_dni['COLUMN_TYPE']='varchar('+str(max(30,int(width[1])))+')'
+    return current==previous
+
 
 def request_ledger_operation(expected):
     """A new empty request ledger, never recovered original/history evidence."""
@@ -224,6 +307,10 @@ def state(operation,actual):
         if col['COLUMN_NAME'] in operation.get('inherit_column_collation',[]):
             col['COLLATION_NAME']=actual['table']['TABLE_COLLATION']
             col['CHARACTER_SET_NAME']=actual['table']['TABLE_COLLATION'].split('_',1)[0]
+    if operation.get('source_literal_selector')==GROUP_CONTACT_SELECTOR:
+        if not isinstance(actual.get('uc118_dni_comment'),str) or not isinstance(actual.get('uc118_dni_foreign_keys'),list):return 'REVIEW'
+        dni=columns.get('DNI',{})
+        if not all(isinstance(dni.get(k),str) and IDENT.fullmatch(dni[k]) for k in ('CHARACTER_SET_NAME','COLLATION_NAME')) or dni.get('GENERATION_EXPRESSION')!='':return 'REVIEW'
     if operation.get('dni_guard'):
         dni=columns.get('DNI',{})
         if actual['table']['ENGINE']!='InnoDB' or not re.fullmatch(r'varchar\([1-9][0-9]*\)',dni.get('COLUMN_TYPE','')) \
@@ -256,10 +343,19 @@ def state(operation,actual):
         if operation.get('dni_guard') and int(columns['DNI']['COLUMN_TYPE'][8:-1])<30:return 'REVIEW'
         return 'ALREADY_PRESENT'
     if any(present):return 'REVIEW'
+    if operation.get('source_literal_selector')==GROUP_CONTACT_SELECTOR and actual['uc118_dni_foreign_keys']:
+        # Do not remove/recreate foreign keys to force a referenced DNI ALTER.
+        return 'REVIEW'
     return 'PENDING'
 
 def physical(db,op):
-    if op['kind']!='TRIGGER':return catalog(db,op['table'])
+    if op['kind']!='TRIGGER':
+        actual=catalog(db,op['table'])
+        if actual is not None and op.get('source_literal_selector')==GROUP_CONTACT_SELECTOR:
+            comments=rows(db,'SELECT COLUMN_COMMENT FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=%s AND COLUMN_NAME=%s',('respGrups','DNI'))
+            actual['uc118_dni_comment']=comments[0]['COLUMN_COMMENT'] if len(comments)==1 else None
+            actual['uc118_dni_foreign_keys']=rows(db,"SELECT TABLE_SCHEMA,TABLE_NAME,CONSTRAINT_NAME,ORDINAL_POSITION,COLUMN_NAME,REFERENCED_TABLE_SCHEMA,REFERENCED_TABLE_NAME,REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE REFERENCED_TABLE_NAME IS NOT NULL AND ((TABLE_SCHEMA=DATABASE() AND TABLE_NAME=%s AND COLUMN_NAME=%s) OR (REFERENCED_TABLE_SCHEMA=DATABASE() AND REFERENCED_TABLE_NAME=%s AND REFERENCED_COLUMN_NAME=%s)) ORDER BY TABLE_SCHEMA,TABLE_NAME,CONSTRAINT_NAME,ORDINAL_POSITION",('respGrups','DNI','respGrups','DNI'))
+        return actual
     data=rows(db,'SELECT TRIGGER_NAME,EVENT_OBJECT_TABLE,ACTION_TIMING,EVENT_MANIPULATION,'
         'ACTION_STATEMENT,SQL_MODE,CHARACTER_SET_CLIENT,COLLATION_CONNECTION '
         'FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA=DATABASE() AND TRIGGER_NAME=%s',(op['object_name'],))
@@ -297,6 +393,7 @@ def plan(db,contract):
         if prerequisite is not None and prerequisite['state']!='SATISFIED':status='REVIEW'
         collisions=constraint_collisions(op,owners)
         if collisions:status='REVIEW'
+        if status=='PENDING' and op.get('source_literal_selector')==GROUP_CONTACT_SELECTOR and 'NO_BACKSLASH_ESCAPES' in environment['sql_mode'].split(','):status='REVIEW'
         if status=='PENDING' and op.get('inherits_database_collation') and environment['collation']!=op['expected']['table']['TABLE_COLLATION']:status='REVIEW'
         if status=='PENDING' and op['kind']=='TRIGGER' and (environment['sql_mode']!=op['expected']['SQL_MODE'] or environment['client_charset']!=op['expected']['CHARACTER_SET_CLIENT'] or environment['connection_collation']!=op['expected']['COLLATION_CONNECTION']):status='REVIEW'
         item={'id':op['id'],'table':op['table'],'state':status,
@@ -328,10 +425,13 @@ def apply(db,contract,reviewed):
                     (prerequisite is not None and prerequisite['state']!='SATISFIED'):
                 raise Stop('SCHEMA_PREREQUISITE_CHANGED_DURING_APPLY')
             if item['state']=='ALREADY_PRESENT':skipped+=1;continue
-            for sql in source_sql(op):
+            for sql in execution_sql(db,op,actual):
                 with db.cursor() as cur:cur.execute(sql)
-            if state(op,physical(db,op))!='ALREADY_PRESENT':raise Stop('DDL_POSTFLIGHT_FAILED')
-            known[object_key(op)]=digest(physical(db,op))
+            saved=physical(db,op)
+            if state(op,saved)!='ALREADY_PRESENT':raise Stop('DDL_POSTFLIGHT_FAILED')
+            if op.get('source_literal_selector')==GROUP_CONTACT_SELECTOR and not group_contact_preserved(op,actual,saved):
+                raise Stop('GROUP_CONTACT_ORIGINAL_METADATA_CHANGED')
+            known[object_key(op)]=digest(saved)
             applied+=1
         after=plan(db,contract)
         if after['target_identity']!=identity:raise Stop('TARGET_SERVER_IDENTITY_CHANGED_DURING_APPLY')

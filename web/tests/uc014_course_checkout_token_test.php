@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/CourseCheckoutToken.php';
+require_once dirname(__DIR__) . '/app/CourseCheckoutToken.php';
 
 const UC014_TEST_SECRET = 'UC014-test-secret-only-no-production-credentials-2026';
 $previous = getenv('UC014_COURSE_CHECKOUT_HMAC_SECRET');

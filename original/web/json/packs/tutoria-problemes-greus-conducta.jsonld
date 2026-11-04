@@ -1,0 +1,125 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Tutoria i Problemes Greus de Conducta",
+  "url": "https://www.prisma.cat/packs/tutoria-problemes-greus-conducta",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/tutoria-problemes-greus-conducta.jpg",
+  "description": "Aquest pack proporciona eines i coneixements per ajudar els tutors a afrontar situacions complexes a l'aula, combinant estratègies de tutoria eficaç amb recursos específics per comprendre i intervenir en alteracions greus de la conducta. Ofereix una mirada inclusiva i interdisciplinària per millorar la convivència, l'acompanyament educatiu i el clima d'aula.",
+  "about": [
+    "Acció tutorial",
+    "Gestió del grup classe",
+    "Alteracions greus de la conducta",
+    "Intervenció psicopedagògica",
+    "Educació inclusiva",
+    "Acompanyament emocional",
+    "Convivència escolar",
+    "Comunicació família-escola",
+    "Prevenció del desgast docent",
+    "Atenció a la diversitat"
+  ],
+  "teaches": [
+    "Aplicar estratègies de tutoria eficaç en contextos educatius complexos",
+    "Millorar la gestió del grup classe i el clima d'aula",
+    "Comprendre les alteracions greus de la conducta des d'una perspectiva interdisciplinària",
+    "Identificar conductes pertorbadores i el seu desenvolupament evolutiu",
+    "Aplicar estratègies d'acompanyament educatiu i construcció de vincles",
+    "Dissenyar respostes educatives inclusives dins del centre escolar",
+    "Millorar la comunicació amb famílies en situacions complexes",
+    "Prevenir el desgast professional docent"
+  ],
+  "educationalLevel": ["Infantil", "Primària", "Secundària"],
+  "learningResourceType": ["Pack de cursos", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": ["teacher", "educational professional", "tutor"]
+  },
+  "courseWorkload": "PT70H",
+  "hasCourseInstance": [
+    {
+      "@type": "CourseInstance",
+      "courseMode": "online",
+      "timeRequired": "PT40H",
+      "name": "Alteracions Greus de la Conducta en Entorns Educatius",
+      "url": "https://www.prisma.cat/cursos/alteracions-greus-conducta-entorns-educatius",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/alteracions-greus-conducta-entorns-educatius.jpg",
+      "description": "Curs sobre les alteracions greus de la conducta en contextos educatius que ofereix recursos pedagògics i organitzatius per acompanyar l'alumnat amb dificultats conductuals.",
+      "instructor": [
+        {
+          "@type": "Person",
+          "name": "Núria Banal Farré",
+          "jobTitle": "Llicenciada en Filosofia i Ciències de l'Educació i màster en Artteràpia",
+          "description": "Especialista en formació i dinamització d'activitats educatives i expressives per a professionals de l'educació.",
+          "image": "https://www.prisma.cat/img/docents/nuria-banal-farre-large.png"
+        },
+        {
+          "@type": "Person",
+          "name": "Cristina Carbonell Valls",
+          "jobTitle": "Mestra i consultora pedagògica",
+          "description": "Especialista en psicologia infantil, intel·ligència emocional i disciplina positiva aplicada a contextos educatius.",
+          "image": "https://www.prisma.cat/img/docents/cristina-carbonell-valls-large.png"
+        },
+        {
+          "@type": "Person",
+          "name": "Natàlia Cebrián Fernández",
+          "jobTitle": "Doctora en Psicologia i professora universitària",
+          "description": "Investigadora i docent universitària especialitzada en psicologia de la salut i orientació educativa.",
+          "image": "https://www.prisma.cat/img/docents/natalia-cebrian-fernandez-large.png"
+        }
+      ]
+    },
+    {
+      "@type": "CourseInstance",
+      "courseMode": "online",
+      "timeRequired": "PT30H",
+      "name": "Tutoria Eficaç: Tècniques i Recursos Pràctics",
+      "url": "https://www.prisma.cat/cursos/tutoria-eficac-tecniques-recursos-practics",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/tutoria-eficac-tecniques-recursos-practics.jpg",
+      "description": "Curs orientat a millorar l'acció tutorial dels docents mitjançant tècniques pràctiques de gestió d'aula i comunicació educativa.",
+      "video": {
+        "@type": "VideoObject",
+        "name": "Presentació del curs Tutoria Eficaç: Tècniques i Recursos Pràctics",
+        "description": "Estratègies i recursos pràctics per millorar la tasca tutorial i el clima de l'aula.",
+        "thumbnailUrl": "https://www.prisma.cat/img/covers/tutoria-eficac-tecniques-recursos-practics.jpg",
+        "embedUrl": "https://www.youtube.com/embed/5HRtjFseWjA",
+        "contentUrl": "https://www.youtube.com/watch?v=5HRtjFseWjA",
+        "uploadDate": "2020-06-04T08:00:00+08:00"
+      },
+      "instructor": [
+        {
+          "@type": "Person",
+          "name": "Jordi González Lozano",
+          "jobTitle": "Mestre i pedagog",
+          "description": "Mestre i pedagog amb experiència com a tutor a Primària i ESO, especialitzat en competència lectora i lectoescriptura.",
+          "image": "https://www.prisma.cat/img/docents/jordi-gonzalez-lozano-large.png"
+        },
+        {
+          "@type": "Person",
+          "name": "Òscar Lorenzo Romero",
+          "jobTitle": "Psicòleg i orientador educatiu",
+          "description": "Psicòleg clínic i orientador educatiu amb experiència en centres de Primària i Secundària.",
+          "image": "https://www.prisma.cat/img/docents/oscar-lorenzo-romero-large.png"
+        }
+      ]
+    }
+  ],
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/packs/tutoria-problemes-greus-conducta",
+    "priceCurrency": "EUR",
+    "price": "120",
+    "priceSpecification": {
+      "@type": "PriceSpecification",
+      "price": "160",
+      "priceCurrency": "EUR"
+    },
+    "availability": "https://schema.org/InStock",
+    "discount": "25%"
+  }
+}

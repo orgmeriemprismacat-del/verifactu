@@ -1,3 +1,4 @@
+const {sourcePath} = require('./support/source-tree.cjs');
 // Real PHP HTTP transport, synthetic checkout runtime. No live DB/Redsys calls.
 // Run: PHP_BINARY=/path/to/php node web/tests/pay_domain_http_test.cjs
 const fs = require('node:fs');
@@ -13,10 +14,11 @@ const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'prisma-pay-http-'));
 const runtime = path.join(temp, 'runtime');
 fs.mkdirSync(path.join(runtime, 'inc'), {recursive:true});
 fs.mkdirSync(path.join(runtime, 'ajax'));
-fs.copyFileSync(path.join(root, 'web/pagina_confirmacio_grup_automatic.php'), path.join(runtime, 'pagina_confirmacio_grup_automatic.php'));
-fs.copyFileSync(path.join(root, 'web/inc/PrismaPayUrls.php'), path.join(runtime, 'inc/PrismaPayUrls.php'));
-fs.copyFileSync(path.join(root, 'web/ajax/mostrar_confirmacio_inscripcio_tastet_automatic.php'), path.join(runtime, 'ajax/mostrar_confirmacio_inscripcio_tastet_automatic.php'));
-fs.copyFileSync(path.join(root, 'web/Uc108ConfirmationToken.php'), path.join(runtime, 'Uc108ConfirmationToken.php'));
+fs.copyFileSync(path.join(root, 'web/app/PrismaWebLayout.php'), path.join(runtime, 'PrismaWebLayout.php'));
+fs.copyFileSync(sourcePath(path.join(root, 'web/pagina_confirmacio_grup_automatic.php')), path.join(runtime, 'pagina_confirmacio_grup_automatic.php'));
+fs.copyFileSync(sourcePath(path.join(root, 'web/inc/PrismaPayUrls.php')), path.join(runtime, 'inc/PrismaPayUrls.php'));
+fs.copyFileSync(sourcePath(path.join(root, 'web/ajax/mostrar_confirmacio_inscripcio_tastet_automatic.php')), path.join(runtime, 'ajax/mostrar_confirmacio_inscripcio_tastet_automatic.php'));
+fs.copyFileSync(sourcePath(path.join(root, 'web/Uc108ConfirmationToken.php')), path.join(runtime, 'Uc108ConfirmationToken.php'));
 // Read-only DB and rendering stand-ins isolate the real tastet transport/token code.
 fs.writeFileSync(path.join(runtime, 'ConnexioBBDD_PreparedStatment.php'), `<?php
 class ConnexioBBDDSTMT {
@@ -44,9 +46,9 @@ const webPages=['pagina_inscripcions.php','pagina_inscripcio_pack.php','pagina_i
     'pagina_confirmacio_bescanvia.php',
     'respostaOkPagamentAutomatic.php','respostaKoPagamentAutomatic.php',
     'respostaOkPagamentRegal.php','respostaKoPagamentRegal.php','ajax/mostrar_header_2.php','ajax/mostrar_footer_2.php'];
-for(const file of [...webPages,'inc/PrismaPayUrls.php']) {
+for(const file of [...webPages,'inc/PrismaPayUrls.php','PrismaWebLayout.php']) {
     const target=path.join(webFixture,file);fs.mkdirSync(path.dirname(target),{recursive:true});
-    fs.copyFileSync(path.join(root,'web',file),target);
+    fs.copyFileSync(sourcePath(path.join(root,'web',file)),target);
 }
 for(const file of ['inc/buscarMetaTags.php','inc/buscarMetaTagsStmt.php','inc/buscarPaginaStmt.php','inc/missatgesError.php','Text.php'])
     fs.writeFileSync(path.join(webFixture,file),'<?php // Synthetic metadata/calendar fixture.');
@@ -72,11 +74,11 @@ const tastetToken = execFileSync(process.env.PHP_BINARY || 'php', ['-r',
 ], {encoding: 'utf8', windowsHide: true});
 const router = path.join(temp, 'router.php');
 fs.writeFileSync(router, '<?php if (str_starts_with($_SERVER["REQUEST_URI"], "/__web-render?")) { require '+quote(webRender)+'; } elseif (str_starts_with($_SERVER["REQUEST_URI"], "/api/redsys/callback.php")) { require ' +
-    quote(path.join(root,'sif/public/api/redsys/callback.php')) + '; } else { require ' + quote(path.join(root,'sif/public/pay-web.php')) + '; }');
+    quote(sourcePath(path.join(root,'sif/public/api/redsys/callback.php'))) + '; } else { require ' + quote(sourcePath(path.join(root,'sif/public/pay-web.php'))) + '; }');
 let child;
 const request = (port, url, method='GET', body='', host='pay-test.prisma.cat') => new Promise((resolve,reject)=>{
     const req=http.request({hostname:'127.0.0.1',port,path:url,method,headers:{
-        Host:host, 'Content-Type':'application/x-www-form-urlencoded', 'Content-Length':Buffer.byteLength(body)
+        Host:host, Origin:'https://' + host, 'Content-Type':'application/x-www-form-urlencoded', 'Content-Length':Buffer.byteLength(body)
     }},res=>{
         let data=''; res.setEncoding('utf8'); res.on('data',c=>data+=c);
         res.on('end',()=>resolve({status:res.statusCode,headers:res.headers,body:data}));
@@ -94,7 +96,10 @@ const request = (port, url, method='GET', body='', host='pay-test.prisma.cat') =
     let log='';child.stderr.on('data',c=>log+=c);child.stdout.on('data',c=>log+=c);
     child.on('error',e=>{log+=e.message;});
     let ready=false;
-    for(let i=0;i<50;i++){
+    // PHP may be launched through the local Docker wrapper; allow bounded
+    // process startup without relaxing any HTTP response assertions below.
+    for(let i=0;i<200;i++){
+        if(child.exitCode !== null) break;
         try{await request(port,'/missing');ready=true;break;}catch{await new Promise(r=>setTimeout(r,100));}
     }
     assert.ok(ready,log);
@@ -138,10 +143,13 @@ const request = (port, url, method='GET', body='', host='pay-test.prisma.cat') =
     assert.match(result.headers['set-cookie'][0],/secure; HttpOnly; SameSite=Strict/i);
     assert.doesNotMatch(result.headers['set-cookie'][0],/Domain=/i);
     // A POST already in flight on www receives a token form, not an HTTP redirect.
+    // TEST intentionally has no public WEB origin: production origins fail closed.
     result=await request(port,'/packs/confirmacio/','POST','confirmationToken=v2.test_token','www.prisma.cat');
-    assert.equal(result.status,200);assert.equal(result.headers.location,undefined);
-    assert.match(result.body,/action="https:\/\/pay-test\.prisma\.cat\/packs\/confirmacio\/"/);
-    assert.match(result.body,/name="confirmationToken" value="v2.test_token"/);
+    assert.equal(result.status,403);assert.equal(result.headers.location,undefined);
+    // Same-host TEST POST remains available; DEV/PRE origin transfer is tested
+    // separately with their explicit paired environment configurations.
+    result=await request(port,'/packs/confirmacio/','POST','confirmationToken=v2.test_token');
+    assert.equal(result.status,303);assert.equal(result.headers.location,'/packs/confirmacio/');
     assert.equal((await request(port,'/api/redsys/callback.php')).status,405);
     const tastetUrl = '/ajax/mostrar_confirmacio_inscripcio_tastet_automatic.php';
     const tastetBody = new URLSearchParams({keyEncr:tastetToken,urlTastet:'/tastets/example'}).toString();

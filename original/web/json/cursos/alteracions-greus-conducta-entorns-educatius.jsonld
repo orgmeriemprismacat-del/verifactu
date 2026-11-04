@@ -1,0 +1,86 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Alteracions Greus de la Conducta en Entorns Educatius",
+  "url": "https://www.prisma.cat/cursos/alteracions-greus-conducta-entorns-educatius",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/alteracions-greus-conducta-entorns-educatius.jpg",
+  "description": "Curs sobre les alteracions greus de la conducta en contextos educatius que aborda la comprensió d'aquestes problemàtiques des d'una perspectiva interdisciplinària i ofereix recursos pedagògics i organitzatius per acompanyar l'alumnat amb dificultats conductuals en entorns escolars.",
+  "about": [
+    "Alteracions greus de la conducta en contextos educatius",
+    "Intervenció psicopedagògica amb alumnat amb conductes pertorbadores",
+    "Construcció de vincles educatius i acompanyament",
+    "Organització escolar i resposta educativa inclusiva",
+    "Anàlisi de casos i tècniques d'intervenció educativa"
+  ],
+   "educationalCredentialAwarded": [
+     "Certificat de formació permanent per al professorat",
+     "Compta per acreditar el perfil professional Atenció a la diversitat de l'alumnat"
+   ],
+  "educationalLevel": [
+    "Primària",
+    "Secundària"
+  ],
+  "learningResourceType": [
+    "Curs en línia",
+    "Formació per a professionals de l’educació"
+  ],
+  "inLanguage": "ca",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": [
+      "teacher",
+      "educational professional",
+      "social worker",
+      "psychopedagogist"
+    ]
+  },
+  "teaches": [
+    "Comprendre les alteracions greus de la conducta des d'una perspectiva interdisciplinària",
+    "Identificar el desenvolupament evolutiu de les conductes pertorbadores",
+    "Aplicar estratègies d'acompanyament educatiu i construcció de vincles",
+    "Dissenyar respostes educatives i organitzatives adequades en el centre escolar",
+    "Utilitzar tècniques d'anàlisi de casos i intervenció educativa"
+  ],
+  "courseWorkload": "PT40H",
+  "hasCourseInstance": {
+    "@type": "CourseInstance",
+    "courseMode": "online",
+    "timeRequired": "PT40H",
+    "instructor": [
+      {
+        "@type": "Person",
+        "name": "Núria Banal Farré",
+        "jobTitle": "Llicenciada en Filosofia i Ciències de l'Educació i màster en Artteràpia",
+        "description": "Llicenciada en Filosofia i Ciències de l'Educació per la Universitat de Barcelona i màster en Artteràpia. Té una àmplia trajectòria en formació i dinamització d'activitats educatives i expressives per a docents i professionals de diversos àmbits, incloent dansa, expressió corporal, artteràpia i dinàmiques de grup.",
+        "image": "https://www.prisma.cat/img/docents/nuria-banal-farre-large.png"
+      },
+      {
+        "@type": "Person",
+        "name": "Cristina Carbonell Valls",
+        "jobTitle": "Mestra i consultora pedagògica",
+        "description": "És mestra de Primària; màster en Creació i Producció Multimèdia, en Educació i TIC, en Psicologia Infantil i Juvenil, en Intel·ligència Emocional, en Coaching, i en PNL; i certificada en Disciplina Positiva per a famílies i aules.",
+        "image": "https://www.prisma.cat/img/docents/cristina-carbonell-valls-large.png"
+      },
+      {
+        "@type": "Person",
+        "name": "Natàlia Cebrián Fernández",
+        "jobTitle": "Doctora en Psicologia i professora universitària",
+        "description": "Doctora en Psicologia per la Universitat de Girona i investigadora en l'àmbit de la psicologia de la salut. Té experiència docent universitària en diversos màsters i graus relacionats amb psicologia i educació, així com en l'orientació educativa d'alumnat amb necessitats educatives especials.",
+        "image": "https://www.prisma.cat/img/docents/natalia-cebrian-fernandez-large.png"
+      }
+    ]
+  },
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/cursos/alteracions-greus-conducta-entorns-educatius",
+    "priceCurrency": "EUR",
+    "price": "90",
+    "availability": "https://schema.org/InStock"
+  }
+}

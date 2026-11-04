@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-require dirname(__DIR__) . '/GroupCheckoutToken.php';
-require dirname(__DIR__) . '/inc/CourseBillingConfirmation.php';
-require dirname(__DIR__) . '/inc/GroupBillingConfirmation.php';
+require dirname(__DIR__) . '/app/GroupCheckoutToken.php';
+require dirname(__DIR__) . '/app/inc/CourseBillingConfirmation.php';
+require dirname(__DIR__) . '/app/inc/GroupBillingConfirmation.php';
 
 $prior = getenv('SIF_UC014_GROUP_CHECKOUT_HMAC_SECRET');
 putenv('SIF_UC014_GROUP_CHECKOUT_HMAC_SECRET=uc014-group-unit-test-key-with-more-than-32-chars');

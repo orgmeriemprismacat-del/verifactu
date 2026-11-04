@@ -62,7 +62,7 @@ function executeAdapter(mixed $answer, array $overrides = []): array
     $doc = '00000000T';
     $carnetJove = null;
     try {
-        require dirname(__DIR__) . '/inc/buscarAlumneCarnetJove.php';
+        require dirname(__DIR__) . '/app/inc/buscarAlumneCarnetJove.php';
         return [$carnetJove, null, SoapClient::$calls];
     } catch (Throwable $e) {
         return [null, $e, SoapClient::$calls];

@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const {spawnSync}=require('node:child_process');
-const target=path.resolve(__dirname,'../pagina_autor.php');
+const target=sourcePath(path.resolve(__dirname,'../pagina_autor.php'));
 for(const t of [
  {env:'development',host:'web-dev.prisma.cat',flag:'0',method:'GET',uri:'/autors/anna-vidal',want:'WEB_AUTHOR_DETAIL_NOT_READY'},
  {env:'preproduction',host:'web-pre.prisma.cat',flag:'1',method:'GET',uri:'/autors/anna-vidal',want:'WEB_AUTHOR_DETAIL_NOT_READY'},

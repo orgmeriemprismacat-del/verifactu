@@ -1,15 +1,16 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
-const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const read = file => fs.readFileSync(sourcePath(path.join(root, file)), 'utf8');
 const page = read('web/pagina_descompte_grup.php');
 const js = read('web/js1619773569/mostrarDescompteGrup.min.js');
 const css = read('web/css1619773569/descompte-grup.min.css');
 const routes = read('web/.htaccess');
 assert.ok(css.length > 1000, 'GRUP CSS real required');
-assert.match(page, /mostrarDescompteGrup\.min\.js\?ver=uc087-group-staging-20261026/);
+assert.match(page, /mostrarDescompteGrup\.min\.js\?ver=uc118-passport-summary-20261104/);
 assert.doesNotMatch(page, /https:\/\/www\.prisma\.cat\//, 'WEB page must not use PROD assets');
 assert.match(routes, /THE_REQUEST[\s\S]{0,100}pagina_descompte_grup/, 'Direct PHP guard must not break friendly rewrite');
 assert.match(routes, /\^descompte-curs-grup \/pagina_descompte_grup\.php/);

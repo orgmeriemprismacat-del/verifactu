@@ -8,7 +8,7 @@ if (PHP_SAPI !== 'cli') {
     exit(2);
 }
 
-require dirname(__DIR__) . '/inc/PackPaymentGate.php';
+require dirname(__DIR__) . '/app/inc/PackPaymentGate.php';
 
 $root = dirname(__DIR__, 2);
 $schemas = [

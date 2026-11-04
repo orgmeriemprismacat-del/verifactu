@@ -14,11 +14,12 @@ BASELINE="""CREATE TABLE inscripcions (ID INT PRIMARY KEY,DNI VARCHAR(10) NOT NU
 CREATE TABLE descomptes (ID INT PRIMARY KEY,ID_PREU INT,TIPUS INT) ENGINE=InnoDB;
 CREATE TABLE descomptes_grup (ID INT PRIMARY KEY,ID_PREU INT,NUM_ALUMN_MIN INT,NUM_ALUMN_MAX INT,DATAI DATE,DATAF DATE) ENGINE=InnoDB;
 CREATE TABLE web_sif_integration_outbox (ID INT PRIMARY KEY) ENGINE=InnoDB;
-CREATE TABLE mailing (mail VARCHAR(100) NOT NULL) ENGINE=InnoDB;"""
+CREATE TABLE mailing (mail VARCHAR(100) NOT NULL) ENGINE=InnoDB;
+CREATE TABLE respGrups (ID INT PRIMARY KEY,DNI VARCHAR(10) NOT NULL,IDPAG BIGINT) ENGINE=InnoDB;"""
 
 class Pure(unittest.TestCase):
     def test_all_canonical_sources_pinned(self):
-        c=d.load_contract();self.assertEqual(len(c['operations']),35)
+        c=d.load_contract();self.assertEqual(len(c['operations']),36)
         self.assertEqual(sum(x['kind']=='TRIGGER' for x in c['operations']),8)
     def test_sql_tokenizer_preserves_trigger_body_and_quoted_semicolon(self):
         sql="DELIMITER $$\nCREATE TRIGGER t BEFORE UPDATE ON a FOR EACH ROW BEGIN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='a; b'; END$$\nDELIMITER ;\nSELECT 'x; y';"
@@ -112,7 +113,7 @@ class RealMySQL(unittest.TestCase):
         self.assertFalse(preview['review_required'])
         with patch.dict(os.environ,{'PRISMA_MIGRATION_DBA_APPROVED':'YES'}):
             result=d.apply(self.db,self.contract,preview)
-        self.assertEqual(result['applied'],35)
+        self.assertEqual(result['applied'],36)
         replay=d.plan(self.db,self.contract)
         self.assertTrue(all(x['state']=='ALREADY_PRESENT' for x in replay['operations']))
         self.assertEqual(d.apply(self.db,self.contract,replay)['applied'],0)
@@ -125,7 +126,7 @@ class RealMySQL(unittest.TestCase):
             cur.execute('ALTER TABLE inscripcions MODIFY DNI VARCHAR(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL')
         with patch.dict(os.environ,{'PRISMA_MIGRATION_DBA_APPROVED':'YES'}):
             result=d.apply(self.db,self.contract,d.plan(self.db,self.contract))
-        self.assertEqual(result['applied'],35)
+        self.assertEqual(result['applied'],36)
         columns=d.column_map(d.catalog(self.db,'inscripcions'))
         self.assertEqual((columns['DNI']['COLUMN_TYPE'],columns['DNI']['COLLATION_NAME']),('varchar(80)','utf8mb4_bin'))
         self.assertEqual(columns['USOC_PAYMENT_MODEL']['COLLATION_NAME'],'utf8mb4_unicode_ci')
@@ -189,7 +190,7 @@ class RealMySQL(unittest.TestCase):
         with self.db.cursor() as cur:cur.execute(d.source_sql(op)[0])
         preview=d.plan(self.db,self.contract)
         with patch.dict(os.environ,{'PRISMA_MIGRATION_DBA_APPROVED':'YES'}):result=d.apply(self.db,self.contract,preview)
-        self.assertEqual((result['applied'],result['already_present']),(34,1))
+        self.assertEqual((result['applied'],result['already_present']),(35,1))
 
     def request_contract(self):
         return {**self.contract,'operations':[next(op for op in self.contract['operations']

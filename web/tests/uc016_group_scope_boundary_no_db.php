@@ -11,7 +11,7 @@ if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit;
 }
-require_once dirname(__DIR__) . '/inc/GroupBillingScopeReader.php';
+require_once dirname(__DIR__) . '/app/inc/GroupBillingScopeReader.php';
 
 $passed = 0;
 $failed = 0;
@@ -66,8 +66,8 @@ foreach ([
     });
 }
 
-$scope = file_get_contents(dirname(__DIR__) . '/inc/GroupBillingScopeReader.php');
-$checkout = file_get_contents(dirname(__DIR__) . '/pagina_efectuar_pagament_grup_automatic.php');
+$scope = file_get_contents(dirname(__DIR__) . '/app/inc/GroupBillingScopeReader.php');
+$checkout = file_get_contents(dirname(__DIR__) . '/public/pagina_efectuar_pagament_grup_automatic.php');
 if (!is_string($scope) || !is_string($checkout)) {
     fwrite(STDERR, 'FAIL source files unavailable' . PHP_EOL);
     exit(1);

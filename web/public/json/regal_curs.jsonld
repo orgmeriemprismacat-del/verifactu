@@ -1,0 +1,14 @@
+{
+	"@context": "https://schema.org",
+	"@type": "WebPage",
+	"url": "https://www.prisma.cat/regal",
+	"thumbnailUrl": "https://www.prisma.cat/img/portades/regala-curs-nadal-2020.jpg",
+	"name": "Regala un curs!",
+	"description": "Vols fer un regal original? Regala un curs online de PrisMa i sorprèn els vostres amics, familiars o companys",
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	}
+}

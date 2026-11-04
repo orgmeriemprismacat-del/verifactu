@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // UC-020c: executable, read-only comparison with the preserved source trees.
 // This is legacy behaviour evidence, NOT permission to trust POST or use old
 // insecure enrollment/update code. No SQL/HTTP/Redsys/AEAT and no flags changed.
@@ -6,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '../..');
-const read = name => fs.readFileSync(path.join(root, name), 'utf8');
+const read = name => fs.readFileSync(sourcePath(path.join(root, name)), 'utf8');
 const original = read('original/web/js1619773569/mostrarInscripcions.min.js');
 const drive = read('codi-drive/web-actual/js1619773569/mostrarInscripcions.min.js');
 const current = read('web/js1619773569/mostrarInscripcions.min.js');

@@ -1,0 +1,10 @@
+﻿Hello,
+
+Per your request the email address [EMAIL] has been successfully deleted from the list(s) [LIST].
+
+If you wish to subscribe again in the future, please click on the following link (or copy and paste it to your browser):
+
+[SUBSCRIBE_URL]
+
+-- 
+[SIGNATURE]

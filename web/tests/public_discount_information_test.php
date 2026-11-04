@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require_once dirname(__DIR__) . '/inc/PublicDiscountInformationPage.php';
+require_once dirname(__DIR__) . '/app/inc/PublicDiscountInformationPage.php';
 function assertTrue(bool $ok, string $label): void {
     if (!$ok) { fwrite(STDERR, "FAIL: $label\n"); exit(1); }
 }

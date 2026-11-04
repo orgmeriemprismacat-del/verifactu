@@ -86,7 +86,7 @@ class mysqli_stmt
     }
     public function close():bool { $this->closed=true;return true; }
 }
-require_once __DIR__.'/../inc/Uc118Uc091GroupHandoff.php';
+require_once __DIR__.'/../app/inc/Uc118Uc091GroupHandoff.php';
 session_id('uc118-stage-'.bin2hex(random_bytes(8)));
 if (!session_start()) throw new RuntimeException('Synthetic session failed');
 $oldSecret=getenv('UC091_GROUP_QUOTE_HMAC_SECRET');

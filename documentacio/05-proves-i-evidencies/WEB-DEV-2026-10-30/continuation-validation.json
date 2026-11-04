@@ -1,0 +1,56 @@
+{
+  "date": "2026-10-30",
+  "scope": "CONTINUED_WEB_PHYSICAL_LAYOUT_AND_RESOURCE_RECOVERY",
+  "previousVerifiedCodeCommit": "8e7f52296b72d6ae64b33eb7976c0fba9593d847",
+  "incomingReviewedHead": "4f3ddb9d02f465db0d3ecb5cb630cc7d393fee88",
+  "originalFontsRecovered": 3,
+  "originalFontBytes": 212116,
+  "missingLiteralResources": 40,
+  "missingTypes": {
+    "images": 39,
+    "favicon": 1
+  },
+  "hostingSnapshotReceived": false,
+  "tests": {
+    "actualResourceOriginCases": 35,
+    "actualRenderedOriginCases": 52,
+    "phpPayDomain": 77,
+    "realApacheTlsAssertions": 1824,
+    "actualPreDbGroupGuards": 33,
+    "htaccessStaticChecks": 54,
+    "assetInspectorCases": 9,
+    "builderSafetyFixtures": 45,
+    "classifierChecks": 90,
+    "includeInspector": {
+      "phpSyntax": 689,
+      "includeOperations": 1681,
+      "phpClosure": 455,
+      "missing": 0,
+      "dynamicPending": 0
+    },
+    "strictAssetFlag": {
+      "actualBuilderExit": 1,
+      "outputCreated": false
+    }
+  },
+  "sourceSha256": {
+    "web/public/.htaccess": "f4b6ab34ed154fbba211ab87b989381927e050184c3410833f5892d1bc462872",
+    "web/tools/inspect-public-assets.cjs": "240779ee64d32d3b1fad3933d8230ac71d176f7e57b1491c073b430869ce7853",
+    "web/tools/verify-web-dev-public-staging.cjs": "b3c77ca90ff465e44c79e3f70781c06ac27ef7a9f39cefb197eb3f608150f87a",
+    "sif/scripts/build-pay-dev-overlay.cjs": "b53c36de1e81d4ec614d0b82777cf257d2b627637d07632cf3951271fa3f1a1f",
+    "sif/scripts/build-web-pay-ftp.cjs": "17fee6f7126c5f48596c2579ed7525acfb5cbe3ac9360fbcb5b0d3c9c25d1c9b"
+  },
+  "notExecuted": [
+    "hosting FTP/deployment",
+    "realMySQL",
+    "SMTPtransport",
+    "Redsys",
+    "AEAT",
+    "cutoverflags"
+  ],
+  "remainingLegacyFlowLimits": [
+    "Newsletter confirmation points to pre-existing production handler not present in reviewed canonical sources; no new subscription contract invented.",
+    "Legacy evidence mail link needs separate private custody integration; directory remains blocked."
+  ],
+  "finalCleanBuildEvidence": "Stored with downloadable final code candidate, tied to exact final commit; no self-referential evidence commit after build."
+}

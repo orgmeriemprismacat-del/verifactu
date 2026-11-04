@@ -1,0 +1,97 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Millora la Comprensió Lectora i Desperta el Gust per la Lectura",
+  "url": "https://www.prisma.cat/packs/comprensio-lectora-gust-lectura",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/comprensio-lectora-gust-lectura.jpg",
+  "description": "Millora la comprensió lectora i desperta el gust per la lectura combinant estratègies pedagògiques amb passió literària. Aquest pack permet als docents identificar dificultats de lectoescriptura, crear activitats motivadores i fomentar experiències lectores significatives. Aquestes competències es treballen a través de dos cursos complementaris que combinen eines per detectar i abordar dificultats de comprensió lectora amb estratègies per despertar el gust per la lectura entre els alumnes. En el curs Dificultats en la Comprensió Lectora i l'Expressió Escrita aprendràs a entendre els processos de comprensió i expressió escrita, identificar dificultats de lectoescriptura, i aplicar estratègies per millorar l’aprenentatge dels alumnes. En el curs Encanteris Literaris per Despertar el Gust per la Lectura descobriràs com generar passió per la lectura, crear espais lectors inspiradors, seleccionar llibres amb criteri, i dinamitzar converses literàries que motivin els alumnes de manera activa i emocional.",
+  "about": [
+    "Comprensió lectora",
+    "Expressió escrita",
+    "Foment de la lectura",
+    "Educació literària",
+    "Lectoescriptura",
+    "Animació lectora",
+    "Didàctica de la llengua",
+    "Mediació lectora",
+    "Hàbit lector",
+    "Estratègies d'intervenció educativa"
+  ],
+  "teaches": [
+    "Identificar dificultats de comprensió lectora",
+    "Aplicar estratègies d'intervenció en lectoescriptura",
+    "Millorar els processos de comprensió i expressió escrita",
+    "Dissenyar activitats per reforçar la lectura",
+    "Fomentar el gust per la lectura en infants i joves",
+    "Seleccionar llibres amb criteris pedagògics",
+    "Crear espais lectors motivadors",
+    "Dinamitzar converses literàries a l'aula",
+    "Desenvolupar l'hàbit lector",
+    "Aplicar recursos pràctics per a l'educació literària"
+  ],
+  "educationalLevel": ["Infantil", "Primària", "Secundària"],
+  "learningResourceType": ["Pack de cursos", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": "teacher"
+  },
+  "courseWorkload": "PT140H",
+  "hasCourseInstance": [
+    {
+      "@type": "CourseInstance",
+      "courseMode": "Online",
+      "timeRequired": "PT100H",
+      "name": "Dificultats en la Comprensió Lectora i l'Expressió Escrita",
+      "url": "https://www.prisma.cat/cursos/dificultats-comprensio-lectora-expressio-escrita",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/dificultats-comprensio-lectora-expressio-escrita.jpg",
+      "description": "Curs per analitzar els processos de comprensió i expressió escrita, identificar dificultats i oferir estratègies d'intervenció educativa per a l'alumnat de Primària i Secundària.",
+      "video": {
+        "@type": "VideoObject",
+        "name": "Dificultats en la Comprensió Lectora i l'Expressió Escrita",
+        "description": "Presentació del curs sobre comprensió lectora i expressió escrita, amb eines i recursos per a docents d'Educació Primària i Secundària.",
+        "thumbnailUrl": "https://www.prisma.cat/img/cursos/dificultats-comprensio-lectora-expressio-escrita.jpg",
+        "embedUrl": "https://www.youtube.com/embed/fOE8OJnozC0",
+        "contentUrl": "https://www.youtube.com/watch?v=fOE8OJnozC0",
+        "uploadDate": "2020-02-17T08:00:00+08:00"
+      }
+    },
+    {
+      "@type": "CourseInstance",
+      "courseMode": "Online",
+      "timeRequired": "PT40H",
+      "name": "Encanteris Literaris per Despertar el Gust per la Lectura",
+      "url": "https://www.prisma.cat/cursos/encanteris-literaris-despertar-gust-lectura",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/encanteris-literaris-despertar-gust-lectura.jpg",
+      "description": "Aquest curs ofereix estratègies, criteris i recursos per despertar el gust per la lectura en infants.",
+      "video": {
+        "@type": "VideoObject",
+        "name": "Presentació del curs Encanteris Literaris per Despertar el Gust per la Lectura",
+        "description": "Presentació del curs sobre foment del gust per la lectura i mediació lectora.",
+        "thumbnailUrl": "https://www.prisma.cat/img/covers/encanteris-literaris-despertar-gust-lectura.jpg",
+        "embedUrl": "https://www.youtube.com/embed/rwOShHBT2yw",
+        "contentUrl": "https://www.youtube.com/watch?v=rwOShHBT2yw",
+        "uploadDate": "2024-05-16T08:00:00+08:00"
+      }
+    }
+  ],
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/packs/comprensio-lectora-gust-lectura",
+    "priceCurrency": "EUR",
+    "price": "220",
+    "priceSpecification": {
+      "@type": "PriceSpecification",
+      "price": "290",
+      "priceCurrency": "EUR"
+    },
+    "availability": "https://schema.org/InStock",
+    "discount": "25%"
+  }
+}

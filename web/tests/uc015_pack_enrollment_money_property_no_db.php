@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /** Deterministic 10,000-case property test. No DB, PHP extensions or services. */
-require dirname(__DIR__) . '/inc/PackEnrollmentMoneyAllocator.php';
+require dirname(__DIR__) . '/app/inc/PackEnrollmentMoneyAllocator.php';
 
 $seed = 20261018;
 $next = static function (int $max) use (&$seed): int {

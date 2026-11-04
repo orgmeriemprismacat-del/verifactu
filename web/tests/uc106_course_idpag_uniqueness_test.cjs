@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 
 // UC-106: structural regression of the WEB payment-page reader.
 // No HTTP, MySQL, SMTP or fiscal side effects.
@@ -7,7 +8,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const source = fs.readFileSync(
-  path.join(__dirname, '..', 'PagamentCursAutomatic.php'),
+  sourcePath(path.join(__dirname, '..', 'PagamentCursAutomatic.php')),
   'utf8'
 );
 const match = source.match(/\$cnsInsc\s*=\s*"(SELECT\s+ID,\s*ANY[\s\S]*?FROM\s+inscripcions[\s\S]*?)";/);
@@ -38,7 +39,7 @@ assert.ok(!/\b(?:UPDATE|INSERT|DELETE)\s+inscripcions\b/i.test(query), 'Reader m
 // Direct checkout POST must apply the same uniqueness rule as the WEB view
 // and PAY/SIF: navigating around the payment page cannot bypass this guard.
 const gateSource = fs.readFileSync(
-  path.join(__dirname, '..', 'inc', 'JasomNovicePaymentGate.php'),
+  sourcePath(path.join(__dirname, '..', 'inc', 'JasomNovicePaymentGate.php')),
   'utf8'
 );
 const gateMatch = gateSource.match(/"SELECT i\.ID,[\s\S]*?FROM inscripcions i[\s\S]*?LIMIT 2"/);
@@ -59,7 +60,7 @@ assert.doesNotMatch(source, /procés de reserva de la plaça/i, 'UC-115 is pause
 // The AJAX selector must not route an ambiguous original IDPAG to either
 // CURS or TALLER by silently using the first matching enrollment.
 const selectorSource = fs.readFileSync(
-  path.join(__dirname, '..', 'ajax', 'mostrar_pagina_pagament_automatic.php'),
+  sourcePath(path.join(__dirname, '..', 'ajax', 'mostrar_pagina_pagament_automatic.php')),
   'utf8'
 );
 const selectorMatch = selectorSource.match(/\$cnsInsc\s*=\s*"(SELECT TIPUS_INSC[\s\S]*?LIMIT 2)";/);

@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 if (!class_exists('mysqli')) { class mysqli {} }
-require_once dirname(__DIR__) . '/inc/Uc019AffiliateEnrollmentPriceFreeze.php';
+require_once dirname(__DIR__) . '/app/inc/Uc019AffiliateEnrollmentPriceFreeze.php';
 
 final class Uc019FakeMysqli extends mysqli
 {

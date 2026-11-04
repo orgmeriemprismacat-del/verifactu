@@ -1,6 +1,6 @@
 <?php
-require_once dirname(__DIR__) . '/Uc108AtomicEnrollment.php';
-require_once dirname(__DIR__) . '/Uc108EnrollmentReadCoordinator.php';
+require_once dirname(__DIR__) . '/app/Uc108AtomicEnrollment.php';
+require_once dirname(__DIR__) . '/app/Uc108EnrollmentReadCoordinator.php';
 
 // Narrow fake of the query collaborator; the real lock/transaction implementation
 // is loaded above. Database SQL statements have their own 34-case test suite.

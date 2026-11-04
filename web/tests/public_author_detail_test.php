@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require_once dirname(__DIR__) . '/inc/PublicAuthorDetailPage.php';
+require_once dirname(__DIR__) . '/app/inc/PublicAuthorDetailPage.php';
 function verifyAuthor(bool $ok, string $name): void {
     if (!$ok) { fwrite(STDERR, "FAIL: $name\n"); exit(1); }
 }

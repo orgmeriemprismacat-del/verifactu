@@ -1,0 +1,79 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Creació de Materials Pedagògics amb Intel·ligència Artificial",
+  "url": "https://www.prisma.cat/cursos/creacio-materials-pedagogics-inteligencia-artificial",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/creacio-materials-pedagogics-inteligencia-artificial.jpg",
+  "description": "Curs pràctic per aprendre a integrar la Intel·ligència Artificial en la creació de materials didàctics. La formació mostra com utilitzar eines d’IA generativa per generar recursos educatius, activitats i materials personalitzats de manera ràpida i eficient, així com dissenyar un assistent d’IA adaptat a les necessitats del docent.",
+  "about": [
+    "Intel·ligència Artificial en educació",
+    "Tecnologia educativa",
+    "Creació de materials didàctics",
+    "Competència digital docent"
+  ],
+  "educationalCredentialAwarded": [
+    "Certificat de formació permanent per al professorat",
+    "Compta per acreditar el perfil professional Competència digital docent"
+  ],
+  "educationalLevel": [
+      "Infantil",
+      "Primària",
+      "Secundària"
+  ],
+  "learningResourceType": ["Curs en línia", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": "teacher"
+  },
+  "teaches": [
+    "Utilitzar eines d'IA per crear materials educatius",
+    "Generar activitats i recursos amb IA",
+    "Configurar assistents d'IA docents",
+    "Aplicar la IA amb criteri pedagògic"
+  ],
+  "courseWorkload": "PT30H",
+  "video": {
+    "@type": "VideoObject",
+    "name": "Presentació del curs Creació de Materials Pedagògics amb Intel·ligència Artificial",
+    "description": "Presentació del curs sobre l’ús de la Intel·ligència Artificial per crear materials didàctics de manera ràpida, creativa i adaptada a les necessitats de l’aula.",
+    "thumbnailUrl": "https://www.prisma.cat/img/covers/creacio-materials-pedagogics-inteligencia-artificial.jpg",
+    "embedUrl": "https://www.youtube.com/embed/yksd_fX8paU",
+    "contentUrl": "https://www.youtube.com/watch?v=yksd_fX8paU",
+    "uploadDate": "2025-06-16T08:00:00+08:00"
+  },
+  "hasCourseInstance": {
+    "@type": "CourseInstance",
+    "courseMode": "online",
+    "timeRequired": "PT30H",
+    "instructor": [
+      {
+        "@type": "Person",
+        "name": "Virgínia Marugán Martínez",
+        "jobTitle": "Professora de llengües, filòloga anglesa i tècnica docent a l'Àrea de Cultura Digital",
+        "image": "https://www.prisma.cat/img/docents/virginia-marugan-martinez-large.png",
+        "description": "Professora de llengües a Educació Secundària especialitzada en llengua anglesa i en la integració de tecnologies digitals en l’educació. Forma part de l’equip de formació digital del professorat a l’Àrea de Cultura Digital del Departament d’Educació i Formació Professional."
+      },
+      {
+        "@type": "Person",
+        "name": "Pere Parés Guinot",
+        "jobTitle": "Professor de llengua anglesa, filòleg anglès i comunicador audiovisual",
+        "image": "https://www.prisma.cat/img/docents/pere-pares-guinot-large.png",
+        "description": "Professor d’anglès a educació secundària amb experiència en innovació educativa i integració de tecnologia digital a l’aula. Actualment és cap d’estudis d’ESO al col·legi Claret de Barcelona i vicepresident de l’Associació de Professors d’Anglès de Catalunya (APAC)."
+      }
+    ]
+  },
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/cursos/creacio-materials-pedagogics-inteligencia-artificial",
+    "priceCurrency": "EUR",
+    "price": "70",
+    "availability": "https://schema.org/InStock"
+  }
+}
