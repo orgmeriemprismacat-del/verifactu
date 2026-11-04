@@ -47,8 +47,13 @@ assert.equal(blobSha(vendor), '7d2a868f578fb6f9d8febb6b2d3f3ff84a1b1086',
 
 const parse = (s) => new Map([...s.matchAll(/(--[\w-]+)\s*:\s*([^;}]+)[;}]/g)].map(m => [m[1], m[2].trim()]));
 const before = parse(currentVariables);
-const expectedLegacyTokens = 151;
-assert.equal(before.size, 170, 'Review 19 new tokens plus 151 original names before changing inputs');
+const legacyTokens = parse(readFileSync(
+  join(web, 'tests/fixtures/css-variables-prisma-before-tokens.css'), 'utf8'
+));
+const expectedLegacyTokens = legacyTokens.size;
+assert.equal(expectedLegacyTokens, 151, 'Original CSS token baseline must have 151 names');
+assert.equal(before.size, expectedLegacyTokens + 19,
+  'Unexpected number of Prisma semantic design tokens');
 const resolve = (name, visited = new Set()) => {
   if (visited.has(name)) throw Error('CSS variable dependency cycle: ' + name);
   if (!before.has(name)) throw Error('Undefined token: ' + name);
@@ -56,7 +61,10 @@ const resolve = (name, visited = new Set()) => {
   return before.get(name).replace(/var\((--[\w-]+)\)/g, (_, key) => resolve(key, next));
 };
 for (const [name] of before) resolve(name);
-assert.equal(170 - 19, expectedLegacyTokens);
+for (const [name, originalValue] of legacyTokens) {
+  assert.equal(resolve(name), originalValue,
+    name + ': semantic token value changed from the original CSS baseline');
+}
 
 const entrypoints = ['index.php','pagina_curs.php','pagina_pack.php','pagina_cursos.php','pagina_packs.php'];
 for (const path of entrypoints) {
