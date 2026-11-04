@@ -7,8 +7,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
-const guard = fs.readFileSync(path.join(root, 'js/uc002-legacy-modal-guard.js'), 'utf8');
-const consumer = fs.readFileSync(path.join(root, 'js/uc002-legacy-modal-consumer.js'), 'utf8');
+const guard = fs.readFileSync(path.join(root, 'public/js/uc002-legacy-modal-guard.js'), 'utf8');
+const consumer = fs.readFileSync(path.join(root, 'public/js/uc002-legacy-modal-consumer.js'), 'utf8');
 const page = fs.readFileSync(path.join(root, 'alumnes-mostrar-alumne.php'), 'utf8');
 const endpoint = fs.readFileSync(path.join(root, 'ajax/alumnes/uc002ModalConsulta.php'), 'utf8');
 

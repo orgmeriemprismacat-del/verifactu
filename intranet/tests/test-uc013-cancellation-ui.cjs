@@ -6,7 +6,7 @@ function harness(){
  for(const role of ['student','entity'])for(const key of ['fiscal','economic','fiscal_reason','economic_reason','approval','rectification_amount','rectification_reason','refund_amount','refund_reference','refund_movement_date'])ids.push('usoc-cancel-'+role+'-'+key);
  const nodes=Object.fromEntries(ids.map(id=>[id,{value:'',checked:false,disabled:false,textContent:'',events:{},addEventListener(e,fn){this.events[e]=fn;}}]));
  const queue=[],calls=[],saved=new Map();
- vm.runInNewContext(fs.readFileSync('intranet/js/alumnes-usoc-cancellation.js','utf8'),{document:{getElementById:id=>nodes[id],querySelector:()=>({content:'csrf'})},crypto:{randomUUID:()=> '11111111-1111-4111-8111-111111111111'},sessionStorage:{setItem:(k,v)=>saved.set(k,v),getItem:()=>null,removeItem:k=>saved.delete(k)},fetch:async(url,o)=>{calls.push(JSON.parse(o.body));let data=queue.shift();if(data instanceof Error)throw data;if(typeof data==='function')data=data();return {ok:true,json:async()=>data};}});
+ vm.runInNewContext(fs.readFileSync('intranet/public/js/alumnes-usoc-cancellation.js','utf8'),{document:{getElementById:id=>nodes[id],querySelector:()=>({content:'csrf'})},crypto:{randomUUID:()=> '11111111-1111-4111-8111-111111111111'},sessionStorage:{setItem:(k,v)=>saved.set(k,v),getItem:()=>null,removeItem:k=>saved.delete(k)},fetch:async(url,o)=>{calls.push(JSON.parse(o.body));let data=queue.shift();if(data instanceof Error)throw data;if(typeof data==='function')data=data();return {ok:true,json:async()=>data};}});
  nodes['usoc-id-insc'].value='88';nodes['usoc-idpag'].value='188';
  return {nodes,queue,calls,saved,emit:async(id,event='click')=>nodes[id].events[event]({preventDefault(){}})};
 }

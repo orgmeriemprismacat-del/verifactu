@@ -19,7 +19,7 @@ const assert = require('node:assert/strict');
         await page.route('https://intranet.test/**', async route => {
             const url = new URL(route.request().url());
             if (url.pathname === '/alumnes-compensacio-saldo.php') return route.fulfill({contentType: 'text/html', body: html});
-            if (url.pathname.startsWith('/js/') || url.pathname.startsWith('/css/')) return route.fulfill({contentType: url.pathname.startsWith('/js/') ? 'application/javascript' : 'text/css', body: fs.readFileSync(path.join(root, url.pathname), 'utf8')});
+            if (url.pathname.startsWith('/js/') || url.pathname.startsWith('/css/')) return route.fulfill({contentType: url.pathname.startsWith('/js/') ? 'application/javascript' : 'text/css', body: fs.readFileSync(path.join(root, 'public', url.pathname), 'utf8')});
             if (url.pathname !== '/ajax/alumnes/compensarSaldo.php') throw new Error('Unexpected browser request: ' + url.pathname);
             const body = route.request().postDataJSON(); calls.push(body);
             check(route.request().headers()['x-csrf-token'] === 'a'.repeat(64));
