@@ -62,7 +62,7 @@ assert.ok(gateway.includes("'httponly' => true"), 'HttpOnly still enabled');
   let packRequest = null;
   vm.runInNewContext(inline, {window:packWin, fetch:(target, options)=>{
     packRequest = {target,options};
-    return Promise.resolve({ok:true,url:url+'/packs/confirmacio/'});
+    return Promise.resolve({ok:true,redirected:true,url:url+'/packs/confirmacio/'});
   }, URL, Promise, decodeURIComponent, encodeURIComponent, Error});
   await packWin.prismaPackTokenReady;
   assert.equal(packRequest.target, '/packs/confirmacio/');
