@@ -118,14 +118,14 @@ header('Content-Type: text/html; charset=utf-8');
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Consulta de factures SIF</title>
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/css/bootstrap.min.css">
-    <link rel="stylesheet" href="/css/general.min.css?ver=1.0">
-    <link rel="stylesheet" href="/css/forms.min.css?ver=1.0">
-    <link rel="stylesheet" href="/css/table.css?ver=1.0">
-    <link rel="stylesheet" href="/css/alerts.min.css?ver=1.0">
-    <link rel="stylesheet" href="/css/modals.min.css?ver=1.0">
-    <link rel="stylesheet" href="/css/alumnes-factura.css?ver=1.0">
+    <link rel="stylesheet" href="/intranet-dev/css/general.min.css?ver=1.0">
+    <link rel="stylesheet" href="/intranet-dev/css/forms.min.css?ver=1.0">
+    <link rel="stylesheet" href="/intranet-dev/css/table.css?ver=1.0">
+    <link rel="stylesheet" href="/intranet-dev/css/alerts.min.css?ver=1.0">
+    <link rel="stylesheet" href="/intranet-dev/css/modals.min.css?ver=1.0">
+    <link rel="stylesheet" href="/intranet-dev/css/alumnes-factura.css?ver=1.0">
     <?php if ($invoiceMailConfig['enabled'] === true): ?>
-    <link rel="stylesheet" href="/css/uc049-invoice-mail.css?v=1">
+    <link rel="stylesheet" href="/intranet-dev/css/uc049-invoice-mail.css?v=1">
     <?php endif; ?>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
     <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js"></script>
@@ -171,7 +171,7 @@ header('Content-Type: text/html; charset=utf-8');
         <div class="modal-body"></div>
       </div></div>
     </div>
-    <script src="/js/uc001-read-ui.js?ver=1.0"></script>
+    <script src="/intranet-dev/js/uc001-read-ui.js?ver=1.0"></script>
     <script>
         window.sifUc005RectificationConfig = <?php
             echo json_encode(
@@ -181,7 +181,7 @@ header('Content-Type: text/html; charset=utf-8');
             );
         ?>;
     </script>
-    <script src="/js/alumnes-factura.js?v=1e76bf117b086e248a9b384dee3f0ea72a2945d1"></script>
+    <script src="/intranet-dev/js/alumnes-factura.js?v=1e76bf117b086e248a9b384dee3f0ea72a2945d1"></script>
     <?php if ($invoiceMailConfig['enabled'] === true): ?>
     <script>
         window.sifUc049InvoiceMailConfig = <?php
@@ -192,7 +192,7 @@ header('Content-Type: text/html; charset=utf-8');
             );
         ?>;
     </script>
-    <script src="/js/uc049-invoice-mail.js?v=1"></script>
+    <script src="/intranet-dev/js/uc049-invoice-mail.js?v=1"></script>
     <?php endif; ?>
 </body>
 </html>
