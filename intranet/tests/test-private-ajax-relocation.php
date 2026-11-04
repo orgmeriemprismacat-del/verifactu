@@ -67,6 +67,15 @@ $blobs = [
     'alumnes/uc116ResumDescompte.php' => ['sha' => 'd6311dbb678a125526929d77c7f5d28e3ca053f2', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
     'alumnes/usocFinancament.php' => ['sha' => 'd4f4786d3e56bb51556b02ec53a355f1e1f4cac6', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/alumnes\')'],
     'facturacio/sifBloquejarEnllacPagament.php' => ['sha' => 'a7e6518330c22f087e683f5e99d325cbd62a8f44', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/facturacio\')'],
+    'facturacio/sifPagadorEscola.php' => ['sha' => '41cfa5cfdf8e0f3d44f34a515d4617905a7f189d', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/facturacio\')'],
+    'mostrarMain.php' => ['sha' => 'ab3dd6a9315474a7f4d6cbe88b013f68c7d7272a', 'expr' => '(dirname(__DIR__, 2) . \'/ajax\')'],
+    'notificacions.php' => ['sha' => 'a1df0d24dd169816db346bbcd97ce22853308528', 'expr' => '(dirname(__DIR__, 2) . \'/ajax\')'],
+    'sif/sifAeat.php' => ['sha' => '96d9c021fe117d8013e16e52d09b4955a64579d9', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/sif\')'],
+    'sif/sifFactRelations.php' => ['sha' => '3272cb028e10220209a251c4a30a4271cb12f4ea', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/sif\')'],
+    'sif/sifFiscalAudit.php' => ['sha' => '2429eda094df5e951b811f1334efdc2910e6b73e', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/sif\')'],
+    'sif/sifFiscalAuditGrant.php' => ['sha' => 'ad82d47d0494a7a689de6817e334e002986f8e09', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/sif\')'],
+    'sif/sifIncidents.php' => ['sha' => 'f9d09ae67f3551374b9cebe0dc442b7c7d04b56a', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/sif\')'],
+    'sif/sifPanelLaunch.php' => ['sha' => 'cb0408b3bfdc539adaa8c8582eecd283e6ce84c4', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/sif\')'],
 ];
 foreach ($blobs as $relative => $info) {
     $source = $root . '/app/ajax/' . $relative;
