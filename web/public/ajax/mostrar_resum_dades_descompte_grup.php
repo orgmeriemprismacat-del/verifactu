@@ -13,6 +13,10 @@ if (session_status() !== PHP_SESSION_ACTIVE && !session_start()) {
     echo 'No es pot carregar el resum del grup';
     exit;
 }
+// Buffer any legacy output until status/diagnostic headers are committed.
+// A 409 must not be preceded by stray HTML from included PHP templates.
+$summaryOutputLevel = ob_get_level();
+ob_start();
 include PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
 include PrismaWebLayout::path('Text.php');
 include PrismaWebLayout::path('Url.php');
@@ -100,7 +104,13 @@ try {
         htmlspecialchars($quoteToken, ENT_QUOTES, 'UTF-8') . "'>" .
         "<input type='hidden' id='uc091_quote_token' value='" .
         htmlspecialchars($uc091Token, ENT_QUOTES, 'UTF-8') . "'>";
+    while (ob_get_level() > $summaryOutputLevel) {
+        ob_end_flush();
+    }
 } catch (DomainException $error) {
+    while (ob_get_level() > $summaryOutputLevel) {
+        ob_end_clean();
+    }
     // A 409 is NOT proof of a changed price: edition, contact identity,
     // academic HTML and UC091 context use the same exception class.
     // Report a bounded reason and an opaque trace, never exception text
@@ -136,6 +146,9 @@ try {
     header('X-Prisma-Group-Trace: ' . $trace);
     echo '<p>No s\'ha pogut confirmar el resum del grup. Els alumnes no han estat inscrits ni s\'ha creat cap cobrament. Revisa la selecció i torna a confirmar.</p>';
 } catch (InvalidArgumentException $error) {
+    while (ob_get_level() > $summaryOutputLevel) {
+        ob_end_clean();
+    }
     if ($error->getMessage() === 'GRUP requereix almenys tres participants') {
         http_response_code(422);
         echo '<p>El grup requereix almenys tres participants.</p>';
@@ -147,6 +160,9 @@ try {
         echo '<p>No es pot carregar el resum del grup.</p>';
     }
 } catch (RuntimeException $error) {
+    while (ob_get_level() > $summaryOutputLevel) {
+        ob_end_clean();
+    }
     if ($error->getMessage() === 'UC118_GROUP_COURSE_NOT_AVAILABLE') {
         // Resum GET: cap SMTP, IDPAG ni alta. Permet tornar a triar edició.
         http_response_code(409);
@@ -157,6 +173,9 @@ try {
         echo '<p>No es pot carregar el resum del grup. Contacta amb Secretaria si el problema continua.</p>';
     }
 } catch (Throwable $error) {
+    while (ob_get_level() > $summaryOutputLevel) {
+        ob_end_clean();
+    }
     error_log('UC118 group preview failed; type=' . get_class($error));
     http_response_code(503);
     echo '<p>No es pot carregar el resum del grup. Contacta amb Secretaria si el problema continua.</p>';
