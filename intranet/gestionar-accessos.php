@@ -151,7 +151,7 @@ try {
                 $stmt->execute();
                 $stmt->close();
                 $detail = 'PASSWORD_RESET';
-                $message = 'Contrasenya temporal generada. Copia-la ara; no es tornarà a mostrar.';
+                $message = 'Contrasenya nova generada. Copia-la ara; no es tornarà a mostrar.';
             }
             $stmt = $db->prepare('INSERT INTO access_manager_audit (actor, target_user, action_code) VALUES (?, ?, ?)');
             $stmt->bind_param('sss', $actor, $target, $detail);
@@ -197,7 +197,7 @@ code{word-break:break-all}small{color:#516277}
 <p>Rol tècnic <strong>GESTOR_ACCESSOS</strong>. No és un permís d'administrador ni permet autoritzar operacions fiscals.</p>
 <?php if ($message !== ''): ?><p class="notice" role="status"><?= accessManagerEsc($message) ?></p><?php endif; ?>
 <?php if ($oneTimePassword !== ''): ?>
-<p class="notice"><strong>Contrasenya temporal (visible una única vegada):</strong> <code><?= accessManagerEsc($oneTimePassword) ?></code></p>
+<p class="notice"><strong>Contrasenya nova (visible una única vegada):</strong> <code><?= accessManagerEsc($oneTimePassword) ?></code></p>
 <?php endif; ?>
 <form method="post" autocomplete="off">
 <input type="hidden" name="csrf" value="<?= accessManagerEsc($csrf) ?>">
@@ -218,8 +218,8 @@ code{word-break:break-all}small{color:#516277}
 <button name="action" value="roles" type="submit">Desar permisos</button>
 </fieldset>
 <fieldset><legend>Restabliment de contrasenya</legend>
-<p><small>Genera una contrasenya aleatòria per a l'usuari seleccionat. L'anterior deixarà de funcionar i les sessions antigues quedaran invalidades quan es revalidin.</small></p>
-<button name="action" value="reset_password" type="submit">Generar contrasenya temporal</button>
+<p><small>Genera una contrasenya aleatòria per a l'usuari seleccionat. No caduca automàticament; el canvi obligatori al primer accés resta pendent. L'anterior deixarà de funcionar i les sessions antigues quedaran invalidades quan es revalidin.</small></p>
+<button name="action" value="reset_password" type="submit">Generar contrasenya nova</button>
 </fieldset>
 </form>
 <script nonce="<?= accessManagerEsc($nonce) ?>">
