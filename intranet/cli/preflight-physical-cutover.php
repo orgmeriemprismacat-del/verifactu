@@ -38,26 +38,6 @@ foreach ($requiredDirectories as $folder) {
     }
 }
 
-$execute = static function (string $phpFile) use ($root): array {
-    if (!function_exists('proc_open')) {
-        return ['code' => 2, 'message' => 'PHP_PROC_OPEN_UNAVAILABLE'];
-    }
-    $pipes = [];
-    $process = @proc_open([PHP_BINARY, $phpFile === '' ? '-v' : '-l', $phpFile], [
-        0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w'],
-    ], $pipes, $root);
-    if (!is_resource($process)) {
-        return ['code' => 2, 'message' => 'PHP_CLI_SUBPROCESS_UNAVAILABLE'];
-    }
-    fclose($pipes[0]);
-    $stdout = stream_get_contents($pipes[1]);
-    $stderr = stream_get_contents($pipes[2]);
-    fclose($pipes[1]);
-    fclose($pipes[2]);
-    $code = proc_close($process);
-    return ['code' => $code, 'message' => trim((string) $stdout . "\n" . (string) $stderr)];
-};
-
 $runPhp = static function (array $arguments) use ($root): array {
     if (!function_exists('proc_open')) {
         return ['code' => 2, 'message' => 'PHP_PROC_OPEN_UNAVAILABLE'];
