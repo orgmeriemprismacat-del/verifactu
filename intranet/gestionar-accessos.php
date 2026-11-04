@@ -237,6 +237,9 @@ try {
                     ));
                     // Preserve any role outside the configured allowlist.
                     $updated = implode('|', array_values(array_unique(array_merge($preserved, $requested))));
+                    if ($updated === '') {
+                        throw new InvalidArgumentException('L’usuari ha de conservar almenys un rol');
+                    }
                     if (strlen($updated) > 255) {
                         throw new InvalidArgumentException('Llista de rols massa llarga');
                     }
