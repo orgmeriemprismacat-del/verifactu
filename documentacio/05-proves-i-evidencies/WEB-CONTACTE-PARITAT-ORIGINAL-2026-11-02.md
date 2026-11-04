@@ -140,3 +140,9 @@ La responsable confirma que `codi-drive/web-actual/ajax/enviarConsulta.php` crea
 **Proves:** `web/tests/public_contact_mail_identity_no_db.php` (composició real de Mail.php amb callback sense xarxa); `public_contact_smtp_identity_no_db.php` queda com a alias de compatibilitat; prova de contracte `public_contact_recovery_static_no_db.cjs` i suite de POST/CSRF existents. Tests PHP nadius, HTTP, enviament real via PHP mail a QA i FTP encara pendents.
 
 **Fitxers per FTP WEB-DEV:** `web/app/inc/PublicContactSubmission.php` → `htdocs/app/inc/PublicContactSubmission.php` i `web/app/Mail.php` → `htdocs/app/Mail.php`. No pujar els tests a `htdocs/public`, ni modificar les variables d'altres pantalles. [Nova decisió](../../00-control/01-governanca/DEC-WEB-CONTACTE-MAIL-NATIU-2026-11-03-02.md).
+
+## From actual de la confirmació — 04/11/2026
+
+Per decisió explícita de la responsable, **ara** el missatge de confirmació del formulari `/contacte` utilitza `From: Secretaria PrisMa <no-reply@formacio.prisma.cat>` (en lloc de l'emissor original `no-reply@prisma.cat`, documentat als apartats històrics d'aquest fitxer). L'avís a Secretaria continua enviant-se lògicament des de `secretaria@prisma.cat`; `Reply-To`, destinataris i textos no es canvien. En WEB-DEV, `redirect` continua enviant els dos correus **només a** `WEB_DEV_SMTP_TEST_RECIPIENT` (amb Reply-To QA), mitjançant `Mail.php` i `mb_send_mail()`.
+
+**Lliurable runtime únic d'aquest canvi:** `web/app/inc/PublicContactSubmission.php` → `htdocs/app/inc/PublicContactSubmission.php`. Prova actualitzada: `web/tests/public_contact_mail_identity_no_db.php` i contracte estàtic `public_contact_recovery_static_no_db.cjs`. Verificació d'acceptació real pel servei de correu del hosting, autorització del nou domini i FTP **pendents**. [Decisió](../../00-control/01-governanca/DEC-WEB-CONTACTE-FROM-FORMACIO-2026-11-04-01.md).
