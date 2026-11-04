@@ -143,6 +143,28 @@ try {
 } catch (RuntimeException $e) {
     expect($e->getMessage() === 'WEB_CMS_CONTENT_TOO_LARGE', 'oversized content code');
 }
+// FAQ hyperlinks in the original CMS can be first-party absolute URLs or
+// official external resources; preserve navigation without script schemes.
+$faqLinks = $method->invoke(null,
+    '<p><a href="https://www.prisma.cat/cursos">Cursos</a> ' .
+    '<a href="https://xtec.gencat.cat/ca/serveis">XTEC</a> ' .
+    '<a href="mailto:secretaria@prisma.cat">Secretaria</a> ' .
+    '<a href="javascript:alert(1)">No segur</a> ' .
+    '<a href="https://user:pass@example.com/">No credencials</a> ' .
+    '<a href="//evil.example/">No extern relatiu</a>' .
+    '<a href="https://example.org/recurs" target="_blank">Obrir</a></p>', true);
+expect(str_contains($faqLinks, 'href="/cursos"'), 'WWW FAQ URL maps to local DEV route');
+expect(str_contains($faqLinks, 'href="https://xtec.gencat.cat/ca/serveis"'), 'public XTEC link kept');
+expect(str_contains($faqLinks, 'href="mailto:secretaria@prisma.cat"'), 'safe email link kept');
+expect(str_contains($faqLinks, 'rel="noopener noreferrer"'), 'new-tab links secured');
+expect(!str_contains($faqLinks, 'href="javascript:') && !str_contains($faqLinks, 'href="//evil'),
+    'unsafe FAQ links are not clickable');
+expect(!str_contains($faqLinks, 'href="https://user:pass@'),
+    'userinfo URLs rejected');
+$notFaqLinks = $method->invoke(null, '<a href="https://example.org/">Extern</a>');
+expect(!str_contains($notFaqLinks, 'href="https://example.org/'),
+    'other generic pages preserve preexisting conservative policy');
+
 // The legacy CMS holds an empty FAQ slot between the introduction and footer
 // copy. The migrated renderer must fill it, not append another section.
 $slot = new ReflectionMethod(PublicGenericContentPage::class, 'fillCmsSlot');
