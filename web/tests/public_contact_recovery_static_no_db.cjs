@@ -122,11 +122,11 @@ assert.match(sender, /'fromEmail' => 'no-reply@formacio\.prisma\.cat'/,
     'visitor confirmation uses the explicitly approved formacio.prisma.cat From');
 assert.doesNotMatch(sender, /'fromEmail' => 'no-reply@prisma\.cat'/,
     'historical no-reply sender must not be used for Contacte confirmation');
-assert.equal((sender.match(/'fromEmail' => 'no-reply@formacio\\.prisma\\.cat'/g) || []).length, 2,
+assert.equal((sender.match(/'fromEmail' => 'no-reply@formacio\.prisma\.cat'/g) || []).length, 2,
     'both contact messages send as the same authenticated no-reply identity');
-assert.doesNotMatch(sender, /'fromEmail' => 'secretaria@prisma\\.cat'/,
+assert.doesNotMatch(sender, /'fromEmail' => 'secretaria@prisma\.cat'/,
     'Secretaria is the internal destination, not a spoofed sender');
-assert.match(sender, /'toEmail' => 'secretaria@prisma\\.cat'/,
+assert.match(sender, /'toEmail' => 'secretaria@prisma\.cat'/,
     'Secretaria still receives the internal notice');
 assert.match(sender, /'replyEmail' => \$data\['email'\]/,
     'visitor address belongs in Reply-To, not authenticated From');
