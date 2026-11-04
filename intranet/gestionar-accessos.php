@@ -193,8 +193,8 @@ button{background:#174d83;color:white;border:0;cursor:pointer;margin:.4rem}
 .notice{padding:.8rem;border-radius:8px;background:#edf4fc}
 code{word-break:break-all}small{color:#516277}
 </style></head><body><main>
-<h1>Gestió d'usuaris i accessos</h1>
-<p>Rol tècnic <strong>GESTOR_ACCESSOS</strong>. No és un permís d'administrador ni permet autoritzar operacions fiscals.</p>
+<h1>Superadministració informàtica</h1>
+<p>Rol tècnic exclusiu <strong>SUPERADMIN_INFORMATIC</strong>, diferent de l'administrador funcional (ADMIN). Permet gestionar usuaris i accessos, però no concedeix automàticament autoritzacions fiscals.</p>
 <?php if ($message !== ''): ?><p class="notice" role="status"><?= accessManagerEsc($message) ?></p><?php endif; ?>
 <?php if ($oneTimePassword !== ''): ?>
 <p class="notice"><strong>Contrasenya nova (visible una única vegada):</strong> <code><?= accessManagerEsc($oneTimePassword) ?></code></p>
