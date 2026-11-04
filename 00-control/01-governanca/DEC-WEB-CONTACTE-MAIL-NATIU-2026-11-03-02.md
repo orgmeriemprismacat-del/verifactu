@@ -4,6 +4,8 @@
 **Estat:** ACORDADA expressament per la responsable («si aqui l'original anava nomes amb mail.php doncs fem aixo»).  
 **Àmbit:** exclusivament el formulari públic `/contacte` a WEB-DEV i el retorn de `Mail::sendMessage()`; no canvia el transport dels altres formularis, el SIF, els sistemes fiscals ni el campus.
 
+**Actualització 04/11/2026:** el From operatiu de confirmació `no-reply@prisma.cat` que figura com a original en aquest document queda **SUPERAT PARCIALMENT** per [DEC-WEB-CONTACTE-FROM-FORMACIO-2026-11-04-01](DEC-WEB-CONTACTE-FROM-FORMACIO-2026-11-04-01.md). Nou From de confirmació: `no-reply@formacio.prisma.cat`. Resta del contracte inalterada.
+
 ## Font original i contracte aprovat
 
 `codi-drive/web-actual/ajax/enviarConsulta.php` crea dues instàncies de `Mail`, aplica `addSubject()`, `addHeaders()`, `addTo()`, `addMissatgeTiquet()` i crida `sendMessage()`. Aquest mètode, a `codi-drive/web-actual/Mail.php`, fa servir `mb_send_mail()`, **no** `MailSMTPComvive`, PHPMailer ni la taula `params`. Les credencials de `params` observades a inscripcions/tastets són pròpies d'aquells altres fluxos i no s'han d'atribuir a Contacte.
