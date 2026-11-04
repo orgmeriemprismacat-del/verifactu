@@ -19,16 +19,16 @@ try {
         || (int)($_SERVER['CONTENT_LENGTH']??0)>4096) {
         throw new RuntimeException('UC020b owner action unavailable.',503);
     }
-    require dirname(__DIR__,2).'/inc/comprovarSessio.php';
-    require_once dirname(__DIR__,2).'/UC020bSecretaryEvidenceGate.php';
-    require_once dirname(__DIR__,2).'/SifAuthenticatedActor.php';
+    require dirname(__DIR__, 3).'/inc/comprovarSessio.php';
+    require_once dirname(__DIR__, 3).'/UC020bSecretaryEvidenceGate.php';
+    require_once dirname(__DIR__, 3).'/SifAuthenticatedActor.php';
     if(!($configOk??false) || session_status()!==PHP_SESSION_ACTIVE
         || !is_string($_SESSION['usuari']??null)
         || strlen($_SESSION['usuari'])>65536) {
         throw new RuntimeException('UC020b owner session unavailable.',401);
     }
-    require_once dirname(__DIR__,2).'/Usuari.php';
-    require_once dirname(__DIR__,2).'/Text.php';
+    require_once dirname(__DIR__, 3).'/Usuari.php';
+    require_once dirname(__DIR__, 3).'/Text.php';
     $user=@unserialize($_SESSION['usuari'],[
         'allowed_classes'=>[Usuari::class,Text::class],'max_depth'=>64,
     ]);
@@ -83,7 +83,7 @@ try {
             'hours'=>(int)$_POST['hours'],
         ];
     }else throw new RuntimeException('UC020b owner action invalid.',422);
-    require_once dirname(__DIR__,2).'/SifInternalUc020bGrantAdminClient.php';
+    require_once dirname(__DIR__, 3).'/SifInternalUc020bGrantAdminClient.php';
     $client=new SifInternalUc020bGrantAdminClient(
         (string)(getenv('SIF_UC020B_GRANT_ADMIN_KEY_ID')?:''),
         (string)(getenv('SIF_UC020B_GRANT_ADMIN_SECRET')?:'')

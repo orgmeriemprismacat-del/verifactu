@@ -8,7 +8,7 @@ echo json_encode(["ok"=>false,"status"=>"UNAVAILABLE","boundary"=>"UC002_PRE_DIS
 return;
 
 
-$root = dirname(__DIR__, 2);
+$root = dirname(__DIR__, 3);
 chdir($root);
 
 header('Content-Type: application/json; charset=utf-8');
