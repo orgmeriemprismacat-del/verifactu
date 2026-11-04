@@ -57,8 +57,8 @@ expectSubmission(PublicContactSubmission::available(), 'DEV-only mock available'
 expectSubmission(PublicContactSubmission::dispatch($data) === 'MOCK_NOT_SENT',
     'mock does not invoke SMTP or contact real people');
 putenv('WEB_DEV_SMTP_MODE=sink');
-expectSubmission(!PublicContactSubmission::available(),
-    'native Mail.php form does not activate unsupported local SMTP sink');
+expectSubmission(PublicContactSubmission::available(),
+    'SMTP Contacte allows only the shared loopback sink in DEV');
 putenv('WEB_DEV_SMTP_MODE=');
 expectSubmission(!PublicContactSubmission::available(), 'form disabled if contact transport policy absent');
 putenv('WEB_DEV_SMTP_MODE=mock');
