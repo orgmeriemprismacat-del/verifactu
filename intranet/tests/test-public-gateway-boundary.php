@@ -31,6 +31,10 @@ foreach ($expected as $relative) {
     if (!is_string($code)) continue;
     $check(str_contains($code, "require " . '$intranetRoot' . " . '/" . $relative . "';"),
         'gateway fixed target: ' . $relative);
+    $parts = explode('/', $relative);
+    $expectedParents = count($parts);
+    $check(str_contains($code, "dirname(__DIR__, " . $expectedParents . ")"),
+        'gateway root depth: ' . $relative);
     $check(!str_contains($code, '$_GET') && !str_contains($code, '$_POST')
         && !str_contains($code, 'eval(') && !str_contains($code, 'include $_'),
         'gateway cannot dispatch arbitrary user input: ' . $relative);
@@ -44,7 +48,13 @@ foreach (['css/general.min.css', 'css/variables.css', 'img/sidebar.jpg'] as $ass
 foreach (['inc/comprovarSessio.php', 'inc/missatgesError.php', 'ConnexioIntranet.php', 'Intranet.php'] as $private) {
     $check(!is_file($public . '/' . $private), 'private PHP not copied to DocumentRoot: ' . $private);
 }
-$check(!is_file($public . '/index.php'), 'staging cannot replace the real login/front controller');
+if (is_file($public . '/index.php')) {
+    $bootstrap = file_get_contents($public . '/index.php');
+    $check(is_string($bootstrap) && str_contains($bootstrap, "dirname(__DIR__) . '/app/IntranetDevAccess.php'"),
+        'public login delegates to private app');
+} else {
+    $check(true, 'login kept as NO-GO until full DEV shell import');
+}
 echo 'PUBLIC GATEWAY STATIC: ' . $pass . ' PASS / ' . count($fail) . " FAIL\n";
 foreach ($fail as $f) fwrite(STDERR, 'FAIL ' . $f . "\n");
 exit($fail === [] ? 0 : 1);
