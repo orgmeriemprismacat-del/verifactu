@@ -20,10 +20,10 @@ try {
         || (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 2048) {
         throw new RuntimeException('UC116_DISCOUNT_READ_SAME_ORIGIN_REQUIRED', 403);
     }
-    require dirname(__DIR__, 2) . '/inc/comprovarSessio.php';
-    require_once dirname(__DIR__, 2) . '/UC116DiscountSummaryAccess.php';
-    require_once dirname(__DIR__, 2) . '/UC116DiscountSummary.php';
-    require_once dirname(__DIR__, 2) . '/UC116DiscountSummaryReader.php';
+    require dirname(__DIR__, 3) . '/inc/comprovarSessio.php';
+    require_once dirname(__DIR__, 3) . '/UC116DiscountSummaryAccess.php';
+    require_once dirname(__DIR__, 3) . '/UC116DiscountSummary.php';
+    require_once dirname(__DIR__, 3) . '/UC116DiscountSummaryReader.php';
     UC116DiscountSummaryAccess::actor((bool) ($configOk ?? false));
     UC116DiscountSummaryAccess::assertCsrf($_POST['csrf'] ?? null);
     $action = $_POST['action'] ?? null;
@@ -42,7 +42,7 @@ try {
     } elseif ($action === 'search_document') {
         // The ability to read documentary metadata is not enough to enumerate
         // students. Also require the existing Consulta alumne page permission.
-        require_once dirname(__DIR__, 2) . '/LegacyInvoiceReadAuthorization.php';
+        require_once dirname(__DIR__, 3) . '/LegacyInvoiceReadAuthorization.php';
         $rawUser = $_SESSION['usuari'] ?? null;
         if (!is_string($rawUser) || strlen($rawUser) > 65536) {
             throw new RuntimeException('UC1120_SEARCH_SESSION_REQUIRED', 401);
