@@ -34,6 +34,6 @@ final class Uc002LegacyNotePageTag
         return '<meta name="csrf-token-uc002-notes" content="'
             . htmlspecialchars($csrf, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
             . '">' . "\n"
-            . '<script defer src="/js/uc002-legacy-note-editor.js?ver=uc002-notes-v1"></script>';
+            . '<script defer src="/intranet-dev/js/uc002-legacy-note-editor.js?ver=uc002-notes-v1"></script>';
     }
 }

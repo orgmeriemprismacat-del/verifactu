@@ -41,7 +41,7 @@ final class SifFiscalAuditNavigation
         header("Content-Security-Policy: default-src 'none'; style-src 'self'; base-uri 'none'; frame-ancestors 'self'");
         echo '<!doctype html><html lang="ca"><head><meta charset="utf-8">'
             . '<meta name="viewport" content="width=device-width, initial-scale=1">'
-            . '<title>Consultes fiscals | Intranet</title><link rel="stylesheet" href="/css/sif-registre-fiscal.css"></head>'
+            . '<title>Consultes fiscals | Intranet</title><link rel="stylesheet" href="/intranet-dev/css/sif-registre-fiscal.css"></head>'
             . '<body><main><h1>Consultes fiscals</h1><p><a href="/sif-registre-fiscal.php">'
             . 'Consultar registres, cadena i estat AEAT</a></p>'
             . (($context['can_manage'] ?? false) ? '<p><a href="/sif-acces-auditor.php">Administrar accessos temporals d’auditor</a></p>' : '')
