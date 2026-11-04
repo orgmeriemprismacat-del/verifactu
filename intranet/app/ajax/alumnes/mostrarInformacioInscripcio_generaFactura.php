@@ -36,12 +36,12 @@ if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'], $_SESSION['in
 
 // Intranet may be serialized in the session; its class must exist before
 // decoding. The session bootstrap loads Usuari, not Intranet.
-require_once $root . '/Date.php';
-require_once $root . '/Intranet.php';
-require_once $root . '/SifUc004SessionContext.php';
-require_once $root . '/SifInvoiceBeforePaymentAccess.php';
-require_once $root . '/SifUc004InscriptionSearchInput.php';
-require_once $root . '/SifUc004InscriptionSearchHtml.php';
+require_once $root . '/app/Date.php';
+require_once $root . '/app/Intranet.php';
+require_once $root . '/app/SifUc004SessionContext.php';
+require_once $root . '/app/SifInvoiceBeforePaymentAccess.php';
+require_once $root . '/app/SifUc004InscriptionSearchInput.php';
+require_once $root . '/app/SifUc004InscriptionSearchHtml.php';
 
 $user = null;
 $intranet = null;

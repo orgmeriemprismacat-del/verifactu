@@ -12,8 +12,8 @@ header('X-Frame-Options: DENY');
 header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
 header('Content-Type: application/json; charset=utf-8');
 
-require_once dirname(__DIR__, 3).'/UC020bSecretaryEvidenceGate.php';
-require_once dirname(__DIR__, 3).'/UC020bSecretaryProjectionGate.php';
+require_once dirname(__DIR__, 3).'/app/UC020bSecretaryEvidenceGate.php';
+require_once dirname(__DIR__, 3).'/app/UC020bSecretaryProjectionGate.php';
 
 try {
     UC020bSecretaryEvidenceGate::assertEnabled();
@@ -39,7 +39,7 @@ try {
         $_SESSION['csrf_uc020b_evidence']??null,$_POST['csrfToken']??null
     );
     $payload=UC020bSecretaryProjectionGate::payload($_POST);
-    require_once dirname(__DIR__, 3).'/SifInternalUC020bProjectionClient.php';
+    require_once dirname(__DIR__, 3).'/app/SifInternalUC020bProjectionClient.php';
     $client=new SifInternalUC020bProjectionClient(
         (string)(getenv('SIF_UC020B_PROJECTION_URL')?:''),
         (string)(getenv('SIF_INTERNAL_API_KEY_ID')?:''),

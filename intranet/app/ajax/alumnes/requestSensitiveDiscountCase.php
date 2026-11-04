@@ -10,7 +10,7 @@ header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
 header('Content-Type: application/json; charset=utf-8');
-require_once dirname(__DIR__, 3).'/UC020bSecretaryEvidenceGate.php';
+require_once dirname(__DIR__, 3).'/app/UC020bSecretaryEvidenceGate.php';
 
 try {
     UC020bSecretaryEvidenceGate::assertEnabled();
@@ -46,7 +46,7 @@ try {
         || preg_match('/^[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-4[a-fA-F0-9]{3}-[89abAB][a-fA-F0-9]{3}-[a-fA-F0-9]{12}$/D',$businessRequestId)!==1) {
         throw new \RuntimeException('UC020b pending case identity is malformed.',422);
     }
-    require_once dirname(__DIR__, 3).'/SifInternalSensitiveDiscountIntakeClient.php';
+    require_once dirname(__DIR__, 3).'/app/SifInternalSensitiveDiscountIntakeClient.php';
     $client=new SifInternalSensitiveDiscountIntakeClient(
         (string)(getenv('SIF_UC020B_INTAKE_URL')?:''),
         (string)(getenv('SIF_INTERNAL_API_KEY_ID')?:''),

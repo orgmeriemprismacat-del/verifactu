@@ -10,7 +10,7 @@ header('X-Frame-Options: DENY');
 header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
 header('Content-Type: application/json; charset=utf-8');
 
-require_once dirname(__DIR__, 3).'/UC020bSecretaryEvidenceGate.php';
+require_once dirname(__DIR__, 3).'/app/UC020bSecretaryEvidenceGate.php';
 try {
     UC020bSecretaryEvidenceGate::assertEnabled();
     if(($_SERVER['REQUEST_METHOD']??'')!=='POST') {
