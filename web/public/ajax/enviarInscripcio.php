@@ -14,6 +14,8 @@ require_once PrismaWebLayout::path('inc/Uc087EnrollmentSchemaGuard.php');
 header('Cache-Control: no-store, private');
 $uc107Scope = null;
 $uc107Attempted = false;
+// Only fixed stage labels may appear in incident logs.
+$enrollmentPreparationStage = 'ORIGIN_GUARD';
 
 include PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
 include PrismaWebLayout::path('inc/buscarPaginaStmt.php');
@@ -36,6 +38,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 
 try {
 	PublicWebMutationAuthorization::assertSameOriginAjax();
+	$enrollmentPreparationStage = 'DOCUMENT_INPUT';
     // UC-087: only document format and issuing country, never authenticity.
     try {
         $uc087Student = Uc087EnrollmentDocumentInput::fromRequest($_POST);
@@ -44,6 +47,7 @@ try {
         echo 'Error: revisa el tipus, número i país emissor del document de matrícula.';
         return;
     }
+	$enrollmentPreparationStage = 'DISCOUNT_INPUT';
 	// UC-020a: reject malformed type before DB, mutex, IDPAG, SMTP or INSERT.
 	require_once PrismaWebLayout::path('inc/CourseRegistrationDevActivation.php');
 	$submittedDiscountType = CourseRegistrationDevActivation::parseSubmittedDiscountType(
@@ -77,6 +81,7 @@ try {
 		return;
 	}
 
+	$enrollmentPreparationStage = 'FORM_NORMALIZATION';
 	// UC-020: `tipusCurs` es deriva d'informacio.TIPUS_CURS; el navegador no és autoritat.
 	$textNom = new Text($_POST['nom']);
 	$textCog = new Text($_POST['cog']);
@@ -159,11 +164,14 @@ try {
 	$textCodiCurs = new Text($_POST['codiCurs']);
 	$textTitolCurs = new Text($_POST['titolCurs']);
 
+	$enrollmentPreparationStage = 'WEB_DATABASE_CONNECTION';
 	$connexio = new ConnexioBBDDSTMT();
 	$connexio->connectarBD();
 	// Reject an incompletely migrated WEB schema before any UC107 lock,
 	// IDPAG reservation, outgoing mail or enrollment transaction.
+	$enrollmentPreparationStage = 'UC087_SCHEMA';
 	Uc087EnrollmentSchemaGuard::assertReady($connexio->connexio);
+	$enrollmentPreparationStage = 'FORM_NORMALIZATION';
 
 	$textNom->arreglarParaulaBD('noms');
 	$textCog->arreglarParaulaBD('noms');
@@ -190,14 +198,20 @@ try {
 	$templates = new Template();
 
 	/* ######################################################################### */
+	$enrollmentPreparationStage = 'COURSE_LOOKUP';
 	$cnsINFO = "SELECT TITOL, TIPUS_CURS FROM informacio WHERE CODI_CURS=? AND ESTAT=1";
 	$stmt=$connexio->prepare($cnsINFO);
 	$stmt->bind_param("s", $codiCurs);
 	$codiCurs = $textCodiCurs->obtenirText();
 	$stmt->execute();
 	$stmt->bind_result($titol, $tipusCursServidor);
-	$stmt->fetch();
-	$tipusCurs = (string) $tipusCursServidor;
+	$fetchedCourse = $stmt->fetch();
+	if ($fetchedCourse !== true || !is_string($titol) || trim($titol) === ''
+		|| !is_string($tipusCursServidor) || $tipusCursServidor === '') {
+		$connexio->closeStmt();
+		throw new RuntimeException('WEB_ENROLLMENT_COURSE_UNAVAILABLE');
+	}
+	$tipusCurs = $tipusCursServidor;
 	$connexio->closeStmt();
 
 	$textTitolCurs = new Text($titol);
@@ -205,6 +219,7 @@ try {
 
 	/* ######################################################################### */
 	//consulta per buscar la key de prisma $key
+	$enrollmentPreparationStage = 'ENCRYPTION_PARAMETER';
 	$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
 					AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
 	$stmt=$connexio->prepare($cnsParam);
@@ -212,11 +227,16 @@ try {
 	$tipusParam = 'keyEncriptar';
 	$stmt->execute();
 	$stmt->bind_result($keyEncr);
-	$stmt->fetch();
+	$fetchedKey = $stmt->fetch();
+	if ($fetchedKey !== true || !is_string($keyEncr) || $keyEncr === '') {
+		$connexio->closeStmt();
+		throw new RuntimeException('WEB_ENROLLMENT_KEY_UNAVAILABLE');
+	}
 	$connexio->closeStmt();
 
 	$cipher = "AES-128-CBC";
 	// UC107: possession of the original random capability is required for replay.
+	$enrollmentPreparationStage = 'UC107_RECEIPT';
 	$uc107Attempted = true;
 	$uc111NeedsLink = Uc111JasomEnrollmentLink::applies(
 		$textCodiCurs->obtenirText(), $novell === 1
@@ -1363,10 +1383,25 @@ catch(Throwable $e) {
 		return;
 	}
 
+	// No UC-107 writer, IDPAG reservation or SMTP has begun in this request.
+	// An earlier or parallel attempt must still be reconciled separately.
 	$uc107Status = in_array((int) $e->getCode(), [403,404,405,422], true) ? (int) $e->getCode() : 503;
+	$reference = bin2hex(random_bytes(8));
+	$safeKinds = [
+		'UC087_WEB_SCHEMA_MIGRATION_REQUIRED' => 'UC087_SCHEMA_MIGRATION_REQUIRED',
+		'UC087_WEB_SCHEMA_PREFLIGHT_UNAVAILABLE' => 'UC087_SCHEMA_PREFLIGHT_UNAVAILABLE',
+		'WEB_DATABASE_CONFIGURATION_INVALID' => 'WEB_DB_CONFIG',
+		'WEB_ENROLLMENT_COURSE_UNAVAILABLE' => 'COURSE_UNAVAILABLE',
+		'WEB_ENROLLMENT_KEY_UNAVAILABLE' => 'KEY_UNAVAILABLE',
+	];
+	$kind = $safeKinds[$e->getMessage()] ?? 'OTHER';
+	// No raw error message, SQL, DNI, email, payload or secret is logged.
+	error_log('WEB_ENROLLMENT_PREPARE_FAILED ref=' . $reference
+		. ' stage=' . $enrollmentPreparationStage
+		. ' kind=' . $kind . ' exception=' . get_class($e));
 	http_response_code($uc107Status);
-	error_log('UC107_ENROLLMENT_REFUSED ' . get_class($e));
-	echo "Error: no s'ha pogut preparar la inscripció. Consulta secretaria.";
+	header('X-Prisma-Enrollment-Incident: ' . $reference);
+	echo "Error: no s'ha pogut preparar la inscripció. Consulta secretaria. Referència: " . $reference . ".";
 }
 
 ?>
