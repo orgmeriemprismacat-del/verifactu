@@ -58,6 +58,13 @@ Aquesta correspondència està documentada a `documentacio-pendent-validacio/01-
 
 ## Entorns i càrrega de secrets
 
+### UC-010 · lectura temporal de PAY-DEV sense CLI (03/11/2026)
+
+El diagnòstic manual **no desplegable automàticament** de `sif/tools/uc010-dev-readiness.php` requereix la variable privada `SIF_UC010_DEV_EXPECTED_SERVER_UUID` (UUID de `SELECT @@server_uuid` verificat prèviament a la connexió MySQL `sif_dev`). Es llegeix del procés/INI privat amb el carregador de secrets canònic; no es desa al repositori, no s'utilitza com a credencial i **no** es deriva de l'host web o de l'usuari del navegador. La seva absència o discrepància impedeix el diagnòstic. No existeix un valor per defecte.
+
+A més cal un token efímer aleatori de 32–256 caràcters a `htdocs/private/config/uc010-readiness.token`, creat només durant una prova manual autoritzada. L'eina es copia provisionalment a `htdocs/public/uc010-dev-readiness.php` i es retira, juntament amb el token, immediatament després. Continua obligatori `SIF_ENV=development`, `dbname=sif_dev` i `SIF_VERSION_ACTIVATION_ENABLED=0`. **No habilitar activació, migració, AEAT o pagaments** per executar el diagnòstic. [Guia i límits de la UC-010](../../documentacio/04-casos-us/UC-010/2026-11-03-paydev-readonly-check.md).
+
+
 La topologia DEV/TEST/PRE/PROD, els dominis i el runbook de desplegament són a [ENVIRONMENTS.md](ENVIRONMENTS.md).
 
 `sif.php` carrega centralment `load-runtime-secrets.php` abans de llegir qualsevol variable. Això fa que els endpoints HTTP, els scripts CLI i els workers puguin compartir el mateix fitxer privat `private/config/runtime-secrets.ini` quan el hosting no injecta variables globals.
