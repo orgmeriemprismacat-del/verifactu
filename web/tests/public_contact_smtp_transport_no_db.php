@@ -59,8 +59,8 @@ checkSmtp(PublicContactSubmission::dispatch($data, null, $load)
     === 'TEST_TRANSPORT_ACCEPTED', 'real Comvive wrapper in redirect mode');
 checkSmtp(count(PHPMailer::$sent) === 2, 'exactly two SMTP messages');
 checkSmtp(PHPMailer::$sent[0]['from'] === 'no-reply@formacio.prisma.cat'
-    && PHPMailer::$sent[1]['from'] === 'secretaria@prisma.cat',
-    'message-specific From identities');
+    && PHPMailer::$sent[1]['from'] === 'no-reply@formacio.prisma.cat',
+    'both messages use the authorized no-reply SMTP From');
 foreach (PHPMailer::$sent as $sent) {
     checkSmtp($sent['to'] === ['qa@example.test']
         && $sent['reply_to'] === ['qa@example.test'],
