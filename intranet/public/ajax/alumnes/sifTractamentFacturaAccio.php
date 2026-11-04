@@ -3,7 +3,7 @@ declare(strict_types=1);
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: private, no-store, max-age=0');
 header('X-Content-Type-Options: nosniff');
-require_once dirname(__DIR__,2).'/InvoiceTreatmentWorkflowRuntime.php';
+require_once dirname(__DIR__, 3).'/InvoiceTreatmentWorkflowRuntime.php';
 try {
     if (($_SERVER['REQUEST_METHOD']??'')!=='POST') {header('Allow: POST');throw new RuntimeException('POST required',405);}
     if (strtolower(trim(explode(';',(string)($_SERVER['CONTENT_TYPE']??''))[0]))!=='application/json') throw new RuntimeException('JSON required',415);
