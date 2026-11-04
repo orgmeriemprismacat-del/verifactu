@@ -576,7 +576,15 @@ try {
 	$stmt=$connexio->prepare($cnsParam);
 	$stmt->bind_param("s", $tipusParam);
 
-	// Només credencials SMTP de Secretaria; el From d'inscripcions és una identitat autoritzada separada.
+	$tipusParam = 'autentificacioInscripcioCopiaInscripcions';
+	$stmt->execute();
+	$stmt->bind_result($valor);
+	$stmt->fetch();
+	$autentificacioInscripcio = explode('|',$valor);
+	$usernameInsc = $autentificacioInscripcio[0];
+	$passwordInsc = $autentificacioInscripcio[1];
+	$nameUserInsc = $autentificacioInscripcio[2];
+
 	$tipusParam = 'autentificacioInscripcio';
 	$stmt->execute();
 	$stmt->bind_result($valor);
@@ -601,7 +609,7 @@ try {
 	$correuTo = 'inscripcions@formacio.prisma.cat';
 	// $correuTo = 'meriem.prisma.cat@gmail.com';
 
-	$mailCopiaInsc = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
+	$mailCopiaInsc = new MailSMTPComvive($usernameInsc, $passwordInsc, $nomFromHead, $correuFromHead,
 										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 										$subjectMailInsc, $msgInsc);
 	Uc106EnrollmentAttemptJournal::requireMailConfirmed($mailCopiaInsc);
