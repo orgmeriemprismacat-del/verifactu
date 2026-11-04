@@ -1190,6 +1190,7 @@ try {
 	$enrollmentConfirmationStage = 'COMMIT_ACK';
 	$hashIdInserit = $uc107Attempt->complete((int) $idPag, (int) $idInserit, (string) $keyEncr);
 	$uc107Scope->assertOwned();
+	$enrollmentConfirmationStage = 'COMMIT_REQUESTED';
 	$connexio->commitTransaction();
 	$enrollmentTransactionActive = false;
 	$enrollmentConfirmationStage = 'POSTCOMMIT';
