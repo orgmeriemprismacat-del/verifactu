@@ -25,11 +25,11 @@ final class Uc001LegacyInvoiceDetail
                 throw new RuntimeException('Consulta no activada', 503);
             }
 
-            require_once dirname(__DIR__) . '/Uc001ReadChannelGate.php';
-            require_once dirname(__DIR__) . '/LegacyInvoiceMutationAuthorization.php';
-            require_once dirname(__DIR__) . '/SifInvoiceReadContext.php';
-            require_once dirname(__DIR__) . '/Uc001LegacyInvoiceLookup.php';
-            require_once dirname(__DIR__) . '/ConnexioGestio.php';
+            require_once __DIR__ . '/Uc001ReadChannelGate.php';
+            require_once __DIR__ . '/LegacyInvoiceMutationAuthorization.php';
+            require_once __DIR__ . '/SifInvoiceReadContext.php';
+            require_once __DIR__ . '/Uc001LegacyInvoiceLookup.php';
+            require_once __DIR__ . '/ConnexioGestio.php';
 
             Uc001ReadChannelGate::assertReady('SIF_UC007_QUERY_ENABLED');
             LegacyInvoiceMutationAuthorization::assertSameOrigin();
@@ -58,7 +58,7 @@ final class Uc001LegacyInvoiceDetail
         if ($id < 1 || !in_array($mode, ['detail', 'summary'], true)) {
             throw new InvalidArgumentException('Consulta històrica invàlida', 422);
         }
-        require_once dirname(__DIR__) . '/ConnexioGestio.php';
+        require_once __DIR__ . '/ConnexioGestio.php';
         $connection = new ConnexioGestio();
         $connection->connectarBD();
         try {

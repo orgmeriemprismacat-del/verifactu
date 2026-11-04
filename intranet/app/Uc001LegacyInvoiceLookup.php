@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/ConnexioWeb.php';
-require_once dirname(__DIR__) . '/ConnexioGestio.php';
+require_once __DIR__ . '/ConnexioWeb.php';
+require_once __DIR__ . '/ConnexioGestio.php';
 
 /** Selective WEB legacy projection; no Intranet graph, writers or PDF generation. */
 final class Uc001LegacyInvoiceLookup
@@ -16,7 +16,7 @@ final class Uc001LegacyInvoiceLookup
         // must never load the fiscal PHP tree from a sibling /sif/src folder.
         // The common POST endpoint refreshes the actor/roles from the session,
         // enforces same-origin and checks read authorization before this call.
-        require_once dirname(__DIR__) . '/Uc001HistoricalFullReadGate.php';
+        require_once __DIR__ . '/Uc001HistoricalFullReadGate.php';
         Uc001HistoricalFullReadGate::assertAllowed($actor, $roles);
     }
 

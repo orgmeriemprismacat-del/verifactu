@@ -12,10 +12,10 @@ final class Uc001LegacyLookupEndpoint
         header('Pragma: no-cache');
         header('X-Content-Type-Options: nosniff');
         try {
-            require_once dirname(__DIR__) . '/Uc001ReadChannelGate.php';
-            require_once dirname(__DIR__) . '/SifInvoiceReadContext.php';
-            require_once dirname(__DIR__) . '/LegacyInvoiceMutationAuthorization.php';
-            require_once dirname(__DIR__) . '/Uc001LegacyInvoiceLookup.php';
+            require_once __DIR__ . '/Uc001ReadChannelGate.php';
+            require_once __DIR__ . '/SifInvoiceReadContext.php';
+            require_once __DIR__ . '/LegacyInvoiceMutationAuthorization.php';
+            require_once __DIR__ . '/Uc001LegacyInvoiceLookup.php';
             if (getenv('SIF_UC001_INVOICE_PAGE_ENABLED') !== '1') throw new RuntimeException('Canal no preparat', 503);
             Uc001ReadChannelGate::assertReady('SIF_UC007_QUERY_ENABLED');
             if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
