@@ -1,6 +1,6 @@
 <?php
 
-require_once dirname(__DIR__) . '/Uc002PaymentInputFields.php';
+require_once __DIR__ . '/Uc002PaymentInputFields.php';
 
 final class SifPaymentWorkspace
 {
