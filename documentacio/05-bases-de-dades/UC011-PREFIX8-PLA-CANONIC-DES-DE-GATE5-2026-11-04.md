@@ -1,6 +1,6 @@
 # UC-011 · Pas d'execució: preparar i assajar el prefix canònic 8 després de GATE5
 
-**Tall:** 04/11/2026 · **Branca funcional:** PR #1515 sobre PR #1410/C38.
+**Tall:** 04/11/2026 · **Branca funcional:** PR #1515 reconciliada amb PR #1410/C40 (merge 47e99215ccbc; NO-GO d'FTP/SQL).
 **Estat:** `PREFLIGHT_SQL_OPERADOR_FAVORABLE / MANIFEST_CLI_I_LAB_PENDENTS / NO-GO_DEV_EXECUTE`.
 Aquesta guia no crea taules, no reemet factures, no mou diners, no crea AEAT, no escriu al ledger i **no aprova el desplegament**.
 
@@ -46,7 +46,7 @@ Substituir les rutes **per rutes absolutes privades reals** i el SHA pel valor c
 
 ## 4. Pla viu de només lectura, amb el compte REAL del runner
 
-No disposem de PHP CLI/SSH confirmat a l'hosting, i aquesta sessió no pot connectar directament a `sif_dev`. Necessitem **una via CLI privada autoritzada** amb el mateix checkout, `pdo_mysql` i els fitxers de configuració privats de DEV. Opcions a qualificar amb l'allotjament:
+**Actualització operativa 04/11/2026 / C40:** Comvive ha acreditat una execució **PHP CLI 8.4.27** amb `pdo_mysql` mitjançant «Ejecutar un archivo PHP» de Tasques programades. No cal SSH per a aquesta via, però **això no acredita** permisos MySQL ni un runtime coherent per a la migració. Els probes privats de només lectura han detectat 19 fitxers absents, 5 PHP de `main`, 3 SQL nous pendents i un manifest local de 1508 entrades. La branca #1515 s'ha conciliat amb #1410 (commit `47e99215ccbc...`): manifest 1529, 148 SQL i 180 pins de verificació documentats al dossier `2026-11-04-pay-dev-reconciliacio-c40-i-inventari-ftp.md`. **No executar el live plan** fins a paquet FTP consistent i aprovació de l'inventari sense BD. Després, la via CLI privada autoritzada necessita el mateix checkout, `pdo_mysql` i fitxers de configuració de DEV. Opcions:
 
 - Una tasca **cron de tipus comanda PHP CLI**, una sola vegada i amb cancel·lació després. **Mai un URL o endpoint PHP públic** que executi el runner.
 - PHP CLI a l'ordinador amb connexió MySQL remota autoritzada i restringida; mai exposar MySQL o credencials només per facilitar la prova.
