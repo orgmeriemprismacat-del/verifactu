@@ -33,7 +33,7 @@
 	   * @return El text per utilitzar-ho en codi HTML de manera que les paraules que calen cursives s'hafegirà el tag <em></em>
 	   */
 	   public function getHTML() {
-	      require_once 'ConnexioWeb.php';
+	      require_once __DIR__ . '/ConnexioWeb.php';
 	      $conWeb = new ConnexioWeb();
 	   	$conWeb->connectarBD();
 

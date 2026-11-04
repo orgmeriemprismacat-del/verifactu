@@ -9,6 +9,7 @@ final class IntranetIdentityEnvironment
         'ConnexioWeb.php', 'ConnexioIntranet.php',
         'IntranetRuntimeEnvironment.php',
         'IntranetRbacAuthorization.php',
+        'inc/comprovarSessio.php',
     ];
 
     /** Public source identity only; computing it never approves or enables a channel. */
@@ -35,9 +36,9 @@ final class IntranetIdentityEnvironment
             throw new RuntimeException('Versions de connexió d’identitat no aprovades', 503);
         }
         foreach ([
-            'inc/comprovarSessio.php' => 'SIF_UC001_APPROVED_SESSION_BOOTSTRAP_BLOB',
-            'LegacyInvoiceReadContext.php' => 'SIF_UC001_APPROVED_READ_CONTEXT_BLOB',
-            'SifInvoiceReadContext.php' => 'SIF_UC001_APPROVED_SIF_READ_CONTEXT_BLOB',
+            '../inc/comprovarSessio.php' => 'SIF_UC001_APPROVED_SESSION_BOOTSTRAP_BLOB',
+            '../LegacyInvoiceReadContext.php' => 'SIF_UC001_APPROVED_READ_CONTEXT_BLOB',
+            '../SifInvoiceReadContext.php' => 'SIF_UC001_APPROVED_SIF_READ_CONTEXT_BLOB',
         ] as $path => $variable) {
             $pin = getenv($variable);
             $bytes = @file_get_contents(__DIR__ . '/' . $path);

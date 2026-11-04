@@ -131,7 +131,7 @@ mkdir($root . '/inc', 0700);
 foreach (['ConnexioIntranet.php', 'ConnexioWeb.php', 'Text.php', 'Usuari.php'] as $name) {
     file_put_contents($root . '/' . $name, "<?php\n");
 }
-$original = dirname(__DIR__) . '/inc/comprovarSessio.php';
+$original = dirname(__DIR__) . '/app/inc/comprovarSessio.php';
 copy($original, $root . '/inc/comprovarSessio.php');
 $cwd = getcwd();
 chdir($root);
