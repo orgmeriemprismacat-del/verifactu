@@ -654,7 +654,7 @@ class SifInternalApiClient
     public function previewLegacyPaymentRecovery(
         string $actorId, array $roles, string $identityType, int $id
     ): array {
-        require_once dirname(__DIR__) . '/LegacyPaymentRecoveryIntranetGate.php';
+        require_once __DIR__ . '/LegacyPaymentRecoveryIntranetGate.php';
         // Converts only an already validated server-side identity. Browser
         // cannot pass amount, raw V1 token or an authority-bearing field.
         LegacyPaymentRecoveryIntranetGate::assertEnabled($_SERVER);

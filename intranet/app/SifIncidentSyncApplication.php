@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/NotificationAudienceResolver.php';
-require_once dirname(__DIR__) . '/SifIncidentSyncRunner.php';
+require_once __DIR__ . '/NotificationAudienceResolver.php';
+require_once __DIR__ . '/SifIncidentSyncRunner.php';
 
 /**
  * Bootstrap compartit entre execucio CLI i peticio administrativa dev.

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/SifInternalApiClient.php';
+require_once __DIR__ . '/SifInternalApiClient.php';
 
 /**
  * UC-023 envelope adapted from codi-drive/intranet-actual/

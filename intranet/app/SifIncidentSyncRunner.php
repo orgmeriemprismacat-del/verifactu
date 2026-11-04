@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/SifIncidentNotificationBridge.php';
+require_once __DIR__ . '/SifIncidentNotificationBridge.php';
 
 /**
  * Full-scan reversible: recorre totes les files per ID en ordre ascendent.
