@@ -103,10 +103,6 @@ try {
     if (!IntranetAccessManagerPolicy::allowed($actor, $roles, $superadminRoleId)) {
         accessManagerError(403);
     }
-    $allowedNames = IntranetAccessManagerPolicy::availableRoleNames();
-    if ($allowedNames === []) {
-        throw new RuntimeException('Role allowlist not configured');
-    }
     $allowedLabels = [];
     $roleQuery = $db->query('SELECT ID, ROL FROM rols ORDER BY ID');
     while ($row = $roleQuery->fetch_assoc()) {
@@ -114,7 +110,7 @@ try {
         $roleName = strtoupper(trim((string)$row['ROL']));
         if ((int)$row['ID'] > 0
             && (int)$row['ID'] !== $superadminRoleId
-            && in_array($roleName, $allowedNames, true)) {
+            && $roleName !== IntranetAccessManagerPolicy::ROLE) {
             $allowedLabels[$roleId] = (string)$row['ROL'];
         }
     }
@@ -336,7 +332,7 @@ code{word-break:break-all}small{color:#516277}
 <?php endforeach; ?></select>
 </fieldset>
 <fieldset><legend>Permisos assignables</legend>
-<p><small>Només rols inclosos expressament a INTRANET_ACCESS_MANAGER_ALLOWED_ROLES. Les altres autoritzacions existents es conserven.</small></p>
+<p><small>Rols existents a la base de dades, excepte SUPERADMIN. Les altres autoritzacions existents es conserven.</small></p>
 <?php foreach ($allowedLabels as $roleId => $roleName): ?>
 <label><input type="checkbox" name="roles[]" value="<?= accessManagerEsc((string)$roleId) ?>"> <?= accessManagerEsc($roleName) ?></label>
 <?php endforeach; ?>
