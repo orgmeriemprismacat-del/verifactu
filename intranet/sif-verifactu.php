@@ -3,7 +3,7 @@ require_once __DIR__ . '/SifIncidentPanelRuntimeGate.php';
 if (!SifIncidentPanelRuntimeGate::allowRequest(__DIR__)) {
     return;
 }
-include("inc/comprovarSessio.php");
+include(__DIR__ . '/app/inc/comprovarSessio.php');
 
 if (!$configOk) {
     ?><script>window.location.href = "./"</script><?php

@@ -12,7 +12,7 @@ try {
     if (($_SERVER['REQUEST_METHOD'] ?? '')!=='GET') {
         throw new RuntimeException('UC090_METHOD_NOT_ALLOWED',405);
     }
-    require __DIR__.'/inc/comprovarSessio.php';
+    require __DIR__.'/app/inc/comprovarSessio.php';
     UC090SecretaryApprovalAccess::actor((bool)($configOk ?? false));
     $csrf=UC090SecretaryApprovalAccess::csrf();
 } catch (Throwable $e) {
