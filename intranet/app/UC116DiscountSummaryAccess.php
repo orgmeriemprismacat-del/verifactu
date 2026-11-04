@@ -14,9 +14,9 @@ final class UC116DiscountSummaryAccess
             || strlen($_SESSION['usuari']) > 65536) {
             throw new RuntimeException('UC116_DISCOUNT_SUMMARY_SESSION_REQUIRED', 401);
         }
-        require_once dirname(__DIR__) . '/Text.php';
-        require_once dirname(__DIR__) . '/Usuari.php';
-        require_once dirname(__DIR__) . '/SifAuthenticatedActor.php';
+        require_once __DIR__ . '/Text.php';
+        require_once __DIR__ . '/Usuari.php';
+        require_once __DIR__ . '/SifAuthenticatedActor.php';
         $user = @unserialize($_SESSION['usuari'], [
             'allowed_classes' => [Usuari::class, Text::class], 'max_depth' => 64,
         ]);
@@ -36,7 +36,7 @@ final class UC116DiscountSummaryAccess
     {
         $db = null;
         try {
-            require_once dirname(__DIR__) . '/ConnexioIntranet.php';
+            require_once __DIR__ . '/ConnexioIntranet.php';
             $db = new ConnexioIntranet();
             $db->connectarBD();
             $ids = array_values(array_unique(array_map(

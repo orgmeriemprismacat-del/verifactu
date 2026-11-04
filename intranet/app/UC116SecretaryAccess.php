@@ -15,8 +15,8 @@ final class UC116SecretaryAccess
             ||!is_string($_SESSION['usuari']??null)||strlen($_SESSION['usuari'])>65536){
             throw new RuntimeException('UC116_SECRETARY_SESSION_UNVERIFIED',401);
         }
-        require_once dirname(__DIR__).'/Text.php';require_once dirname(__DIR__).'/Usuari.php';
-        require_once dirname(__DIR__).'/SifAuthenticatedActor.php';
+        require_once __DIR__ . '/Text.php';require_once __DIR__ . '/Usuari.php';
+        require_once __DIR__ . '/SifAuthenticatedActor.php';
         $user=@unserialize($_SESSION['usuari'],['allowed_classes'=>[Usuari::class,Text::class],'max_depth'=>64]);
         [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
         $permitted=array_values(array_filter(array_map('trim',explode(',',(string)(getenv('SIF_UC116_SECRETARY_ROLES')?:'')))));

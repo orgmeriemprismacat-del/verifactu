@@ -15,7 +15,7 @@ final class UC090SecretaryCreditAccess
 
     public static function actor(bool $verifiedSession): array
     {
-        require_once dirname(__DIR__).'/UC090SecretaryApprovalAccess.php';
+        require_once __DIR__ . '/UC090SecretaryApprovalAccess.php';
         [$actor,$roles]=UC090SecretaryApprovalAccess::actor($verifiedSession);
         $allow=array_values(array_filter(array_map('trim',explode(',',
             (string)(getenv('SIF_UC090_CREDIT_SETTLEMENT_SECRETARY_ROLES')?:'')))));

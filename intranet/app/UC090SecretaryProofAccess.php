@@ -19,9 +19,9 @@ final class UC090SecretaryProofAccess
             || !is_string($_SESSION['usuari'] ?? null) || strlen($_SESSION['usuari']) > 65536) {
             throw new RuntimeException('UC090_SESSION_UNVERIFIED', 401);
         }
-        require_once dirname(__DIR__) . '/Text.php';
-        require_once dirname(__DIR__) . '/Usuari.php';
-        require_once dirname(__DIR__) . '/SifAuthenticatedActor.php';
+        require_once __DIR__ . '/Text.php';
+        require_once __DIR__ . '/Usuari.php';
+        require_once __DIR__ . '/SifAuthenticatedActor.php';
         $user = @unserialize($_SESSION['usuari'], [
             'allowed_classes' => [Usuari::class, Text::class], 'max_depth' => 64,
         ]);
