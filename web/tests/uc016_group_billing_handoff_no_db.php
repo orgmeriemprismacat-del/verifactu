@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /** UC-016: same-environment WEB→PAY GRUP billing form without DB/HTTP. */
-require dirname(__DIR__) . '/inc/GroupBillingHandoffPolicy.php';
+require dirname(__DIR__) . '/app/inc/GroupBillingHandoffPolicy.php';
 
 $originalEnv = getenv('SIF_ENV');
 $pass = 0;

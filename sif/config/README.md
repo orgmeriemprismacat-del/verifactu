@@ -58,6 +58,13 @@ Aquesta correspondència està documentada a `documentacio-pendent-validacio/01-
 
 ## Entorns i càrrega de secrets
 
+### UC-010 · lectura temporal de PAY-DEV sense CLI (03/11/2026)
+
+El diagnòstic manual **no desplegable automàticament** de `sif/tools/uc010-dev-readiness.php` requereix la variable privada `SIF_UC010_DEV_EXPECTED_SERVER_UUID` (UUID de `SELECT @@server_uuid` verificat prèviament a la connexió MySQL `sif_dev`). Es llegeix del procés/INI privat amb el carregador de secrets canònic; no es desa al repositori, no s'utilitza com a credencial i **no** es deriva de l'host web o de l'usuari del navegador. La seva absència o discrepància impedeix el diagnòstic. No existeix un valor per defecte.
+
+A més cal un token efímer aleatori de 32–256 caràcters a `htdocs/private/config/uc010-readiness.token`, creat només durant una prova manual autoritzada. L'eina es copia provisionalment a `htdocs/public/uc010-dev-readiness.php` i es retira, juntament amb el token, immediatament després. Continua obligatori `SIF_ENV=development`, `dbname=sif_dev` i `SIF_VERSION_ACTIVATION_ENABLED=0`. **No habilitar activació, migració, AEAT o pagaments** per executar el diagnòstic. [Guia i límits de la UC-010](../../documentacio/04-casos-us/UC-010/2026-11-03-paydev-readonly-check.md).
+
+
 La topologia DEV/TEST/PRE/PROD, els dominis i el runbook de desplegament són a [ENVIRONMENTS.md](ENVIRONMENTS.md).
 
 `sif.php` carrega centralment `load-runtime-secrets.php` abans de llegir qualsevol variable. Això fa que els endpoints HTTP, els scripts CLI i els workers puguin compartir el mateix fitxer privat `private/config/runtime-secrets.ini` quan el hosting no injecta variables globals.
@@ -458,7 +465,8 @@ UC-010 és **fail-closed**. El repositori pot contenir el codi del circuit, per�
 - `SIF_VERSION_REQUIRE_BACKUP_EVIDENCE`: per defecte 1. Si és 1, l'activació exigeix una evidència UC-85 del mateix entorn amb estat/integritat satisfactoris i evidència mínima completa (hash, scope, RPO/RTO i finalització).
 - `SIF_VERSION_REQUIRE_MAKER_CHECKER`: per defecte 0. Si és 1, l'actor que activa no pot coincidir amb `APPROVED_BY` de la declaració vinculada.
 - `SIF_PANEL_VERSIONS_PATH`: path del panell al SIF; default `/sif/versions/`.
-- A la **intranet**, `SIF_PANEL_VERSIONS_URL` defineix la URL HTTPS completa (default `https://pay.prisma.cat/sif/versions/`) i `SIF_PANEL_VERSIONS_PATH` ha de coincidir exactament amb el path signat.
+- `SIF_INTRANET_BASE_URL` al **servidor PAY** permet un override de retorn, validat per host i path exactes. Defaults aprovats: DEV `https://intranet-pre.prisma.cat/intranet-dev`, PRE `https://intranet-pre.prisma.cat/intranet-pre`, PROD `https://intranet.prisma.cat`. No hi ha `intranet-dev.prisma.cat`. Si hi ha un override antic divergent, el panell rebutja el retorn; no fer fallback a PRE ni PROD.
+- A la **intranet**, `SIF_PANEL_VERSIONS_URL` defineix la URL HTTPS completa del PAY del mateix entorn (DEV `https://pay-dev.prisma.cat/sif/versions/`, PRE `https://pay-pre.prisma.cat/sif/versions/`) i `SIF_PANEL_VERSIONS_PATH` ha de coincidir exactament amb el path signat. Les instal·lacions DEV i PRE comparteixen host però no credentials, cookies o sessions autoritzades. [Decisió](../../00-control/01-governanca/DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01.md).
 
 ### Variables d'E2E UC-010
 

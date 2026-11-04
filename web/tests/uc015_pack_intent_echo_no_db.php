@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /** UC-015: strict SIF response shape; no HTTPS, DB, HMAC, Redsys or session. */
-require dirname(__DIR__) . '/inc/PackIntentResponseGuard.php';
+require dirname(__DIR__) . '/app/inc/PackIntentResponseGuard.php';
 
 $passed = 0;
 $check = static function(bool $ok, string $what) use (&$passed): void {

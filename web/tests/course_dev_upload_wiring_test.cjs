@@ -1,15 +1,16 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const root = path.join(__dirname, '..');
-const source = p => fs.readFileSync(path.join(root, p), 'utf8');
+const source = p => fs.readFileSync(sourcePath(path.join(root, p)), 'utf8');
 const page = source('pagina_efectuar_pagament_automatic.php');
 const gateway = source('inc/CourseRedsysGatewayGuard.php');
 const mail = source('MailSMTPComvive.php');
 const registration = source('ajax/enviarInscripcio.php');
 const webPreflight = source('scripts/preflight-course-dev.php');
-const sifPreflight = fs.readFileSync(path.join(root, '..', 'sif/scripts/preflight-uc014-dev.php'), 'utf8');
+const sifPreflight = fs.readFileSync(sourcePath(path.join(root, '..', 'sif/scripts/preflight-uc014-dev.php')), 'utf8');
 const checks = [];
 const check = (ok, why) => { assert.ok(ok, why); checks.push(why); };
 

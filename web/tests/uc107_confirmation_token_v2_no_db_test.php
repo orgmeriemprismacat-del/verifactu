@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/../inc/Uc107ConfirmationTokenV2.php';
+require_once __DIR__ . '/../app/inc/Uc107ConfirmationTokenV2.php';
 
 // Synthetic-only unit contract. No database, HTTP, real email or secrets.
 if (!extension_loaded('openssl')) {

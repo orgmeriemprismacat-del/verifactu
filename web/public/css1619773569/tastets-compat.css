@@ -1,0 +1,106 @@
+/* Ajustos delimitats a tastets; conservar Bootstrap 4.5 i CSS originals. */
+
+/* Una superfície clicable per a tota la targeta, sense onclick ni enllaços aniuats. */
+.tastets-page .cnt-tastet { position: relative; cursor: pointer; }
+.tastets-page .cnt-tastet .tastet-card-hit-area {
+    position: absolute; inset: 0; z-index: 1; display: block;
+    border-radius: 2px;
+}
+.tastets-page .cnt-tastet .tastet-card-hit-area:focus-visible {
+    outline: 3px solid var(--text-blue-link); outline-offset: 2px;
+}
+.tastets-page .cnt-tastet .seccio1 h3 a,
+.tastets-page .cnt-tastet .seccio1 p a,
+.tastets-page .cnt-tastet .seccio2 .img-overlay {
+    position: relative; z-index: 2;
+}
+.tastets-page .cnt-tastet .img-overlay { display: block; width: 100%; }
+.tastets-page .cnt-tastet .cnt-text-overlay { pointer-events: none; }
+.tastets-page .cnt-tastet .img-overlay img { display: block; width: 100%; }
+.tastets-page .cnt-tastet h3 a { color: inherit; text-decoration: none; }
+.tastets-page .cnt-tastet h3 a:hover,
+.tastets-page .cnt-tastet h3 a:focus-visible { text-decoration: underline; }
+
+/* L'original té :before absolut. Enllaçar al formulari no ha de pintar la pàgina. */
+.tastets-page .tastet-enrol-link {
+    position: relative; display: block; overflow: hidden; isolation: isolate;
+    width: 100%; max-width: 100%; cursor: pointer;
+    color: var(--bg-white) !important; text-decoration: none !important;
+    background: var(--boto-inscripcio);
+}
+.tastets-page .tastet-enrol-link::before { content: none !important; }
+.tastets-page .tastet-enrol-link:hover,
+.tastets-page .tastet-enrol-link:focus-visible {
+    background: var(--boto-inscripcio-before);
+    color: var(--bg-white) !important;
+}
+.tastets-page .tastet-enrol-link:focus-visible {
+    outline: 3px solid var(--text-blue-link); outline-offset: 3px;
+}
+/* Curs original: disseny de dues columnes de la fitxa bescanvia antiga. */
+.tastets-page .tastet-related-course .curs-bescanvia {
+    background: var(--bg-white); overflow: hidden;
+}
+.tastets-page .tastet-related-course .curs-bescanvia-titol .titol {
+    font-size: 1.3rem; line-height: 1.45;
+}
+.tastets-page .tastet-related-course .tastet-course-facts {
+    gap: .35rem .65rem; color: var(--text-gray); font-size: .96rem;
+}
+.tastets-page .tastet-related-course .descripcio-curta {
+    font-size: 1rem; line-height: 1.52; color: var(--text-dark-gray);
+}
+.tastets-page .tastet-related-course .descripcio-curta p { margin-bottom: .65rem; }
+.tastets-page .tastet-related-course .altres-tutoritzacio {
+    line-height: 1.5; margin: .4rem 0 .8rem;
+}
+.tastets-page .tastet-related-course .tastet-course-facts {
+    gap: .15rem .35rem; flex-wrap: wrap;
+}
+.tastets-page .tastet-related-course .curs-regal-boto-tastet {
+    z-index: 4; opacity: 0; pointer-events: none; transition: opacity .3s ease;
+}
+.tastets-page .tastet-related-course .curs-bescanvia-overlay:hover .curs-regal-boto-tastet,
+.tastets-page .tastet-related-course .curs-bescanvia-overlay:focus-within .curs-regal-boto-tastet {
+    opacity: 1; pointer-events: auto;
+}
+.tastets-page .tastet-related-course .curs-regal-text-tastet {
+    display: inline-block; color: var(--bg-white); text-decoration: none;
+    cursor: pointer;
+}
+.tastets-page .tastet-related-course .curs-regal-text-tastet:hover,
+.tastets-page .tastet-related-course .curs-regal-text-tastet:focus-visible {
+    color: var(--bg-white); text-decoration: underline;
+}
+.tastets-page .tastet-related-course .tastet-course-image-link {
+    cursor: pointer;
+}
+
+.tastets-page .tastet-related-course .curs-bescanvia-overlay {
+    min-height: 210px; background: var(--bg-white);
+}
+.tastets-page .tastet-related-course .tastet-course-image-link { display: block; }
+.tastets-page .tastet-related-course .prisma-related-bescanvia-image {
+    display: block; width: 100%; min-height: 210px; height: 100%;
+    max-height: 440px; object-fit: cover;
+}
+.tastets-page .tastet-related-course .tastet-course-image-link:focus-visible {
+    outline: 3px solid var(--text-blue-link); outline-offset: -3px;
+}
+
+/* Resposta accessible quan manca un recurs físic al servidor. */
+.tastets-page .tastet-image-placeholder {
+    background: var(--bg-body-destacat-color); color: var(--text-gray);
+    display: flex; align-items: center; justify-content: center;
+    width: 100%; min-height: 210px; padding: 1.25rem; text-align: center;
+}
+.tastets-page .cnt-tastet .tastet-image-placeholder { min-height: 240px; }
+.tastets-page .info-banner .tastet-image-placeholder { min-height: 230px; }
+
+@media (max-width: 767px) {
+    .tastets-page .tastet-related-course .curs-regal-boto-tastet { display: none; }
+    .tastets-page .tastet-related-course .curs-bescanvia-overlay { min-height: 170px; }
+    .tastets-page .tastet-related-course .prisma-related-bescanvia-image {
+        min-height: 170px; max-height: 300px;
+    }
+}

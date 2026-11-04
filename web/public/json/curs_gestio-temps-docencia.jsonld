@@ -1,0 +1,44 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/cursos/gestio-temps-docencia",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/gestio-temps-docencia.jpg",
+	"name": "Gestió del Temps i Docència",
+	"description": "Administrar el temps de manera adequada és important tant per a l'èxit professional com per al benestar personal. Aquest curs proposa una reflexió sobre el temps com a recurs per tal de valorar si cal modificar determinats hàbits i creences quant a la gestió i ús que fem del temps individual i col·lectiu.",
+	"courseCode": "GEST",
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	},
+	"hasCourseInstance": [{
+	   "@type": "CourseInstance",
+	   "courseMode": "Online",
+	   "courseWorkload": "PT30H",
+	   "instructor": [{
+	      "@type" "Person",
+	      "name": "Noe Bueno Camós",
+	      "description": "Psicòloga de l'educació i formadora",
+	      "image": "https://www.prisma.cat/img/docents/noelia-bueno-camos-large.png"
+	   },
+		 {
+				"@type" "Person",
+				"name": "Francesc Sedó Capdevila",
+				"description": "Professor de Química, màster en Coaching i Lideratge, i practitioner en PNL",
+				"image": "https://www.prisma.cat/img/docents/francesc-sedo-capdevila-large.png"
+		 },
+		 {
+				"@type" "Person",
+				"name": "Cristina Peinado Riquel",
+				"description": "Pedagoga, màster en Educació i TIC, i professora universitària",
+				"image": "https://www.prisma.cat/img/docents/cristina-peinado-riquel-large.png"
+		 }]
+	}],
+	"offers": [{
+	   "@type": "Offer",
+	   "category": "Paid",
+	   "priceCurrency": "EUR",
+	   "price": 70
+	}]
+}

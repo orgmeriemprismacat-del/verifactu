@@ -58,7 +58,7 @@ class mysqli
     }
 }
 }
-require dirname(__DIR__) . '/inc/Uc111JasomEnrollmentFacts.php';
+require dirname(__DIR__) . '/app/inc/Uc111JasomEnrollmentFacts.php';
 $passes=0;
 function yes(bool $ok,string $label):void
 {

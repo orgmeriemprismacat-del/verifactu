@@ -1,0 +1,69 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "La Mediació Escolar com a Eina de Convivència",
+  "url": "https://www.prisma.cat/cursos/mediacio-escolar-eina-convivencia",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/mediacio-escolar-eina-convivencia.jpg",
+  "description": "Curs sobre la mediació escolar com a eina educativa per gestionar conflictes als centres educatius, fomentar el diàleg i millorar la convivència escolar a través de tècniques de resolució pacífica de conflictes.",
+  "about": [
+    "Gestió positiva dels conflictes a l'escola",
+    "Procés de mediació escolar",
+    "Habilitats comunicatives i escolta activa",
+    "Educació per la convivència i la cultura de pau",
+    "Programes de mediació en centres educatius"
+  ],
+  "educationalCredentialAwarded": [
+    "Certificat de formació permanent per al professorat"
+  ],
+  "educationalLevel": [
+    "Primària",
+    "Secundària"
+  ],
+  "learningResourceType": [
+    "Curs en línia",
+    "Formació per a professionals de l’educació"
+  ],
+  "inLanguage": "ca",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": [
+      "teacher",
+      "educational professional"
+    ]
+  },
+  "teaches": [
+    "Comprendre la naturalesa dels conflictes en contextos educatius",
+    "Aplicar tècniques de mediació escolar",
+    "Desenvolupar habilitats d’escolta activa i comunicació assertiva",
+    "Fomentar la resolució pacífica dels conflictes entre l’alumnat",
+    "Implementar programes de mediació en centres educatius"
+  ],
+  "courseWorkload": "PT40H",
+  "hasCourseInstance": {
+    "@type": "CourseInstance",
+    "courseMode": "online",
+    "timeRequired": "PT40H",
+    "instructor": [
+      {
+        "@type": "Person",
+        "name": "Emili Bosch Aymerich",
+        "jobTitle": "Psicòleg clínic",
+        "description": "Llicenciat en Filosofia i Lletres i en Ciències de l’Educació, especialista en Psicologia Clínica. Ha treballat 18 anys com a psicopedagog i 4 anys com a professor de Secundària. Des de 1989 exerceix com a psicòleg a la Bisbal d’Empordà.",
+        "image": "https://www.prisma.cat/img/docents/emili-bosch-aymerich-large.png"
+      }
+    ]
+  },
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/cursos/mediacio-escolar-eina-convivencia",
+    "priceCurrency": "EUR",
+    "price": "90",
+    "availability": "https://schema.org/InStock"
+  }
+}

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /** UC-016: deny foreign GRUP POSTs before allocating an SIF bank intent. */
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
-require_once dirname(__DIR__) . '/inc/PayGroupReturnContext.php';
+require_once dirname(__DIR__) . '/app/inc/PayGroupReturnContext.php';
 
 $before = $_SERVER;
 $priorEnv = getenv('SIF_ENV');

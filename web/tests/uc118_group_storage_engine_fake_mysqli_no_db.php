@@ -31,7 +31,7 @@ class mysqli_result
     }
     public function free(): void { ++$this->freeCount; }
 }
-require_once __DIR__ . '/../inc/Uc118GroupStorageEngineGuard.php';
+require_once __DIR__ . '/../app/inc/Uc118GroupStorageEngineGuard.php';
 
 $names = [
     'respGrups', 'inscripcions', 'poblacions_validar',

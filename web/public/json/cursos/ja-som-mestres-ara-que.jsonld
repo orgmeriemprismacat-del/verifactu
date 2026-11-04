@@ -1,0 +1,69 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Ja som mestres... I ara què?",
+  "url": "https://www.prisma.cat/cursos/ja-som-mestres-ara-que",
+  "description": "Curs adreçat a docents novells que ofereix orientacions pràctiques per iniciar-se amb seguretat en la professió docent. Inclou recursos per accedir al món laboral educatiu, gestionar el grup classe, treballar amb les famílies i aplicar metodologies d'ensenyament-aprenentatge adequades.",
+  "about": [
+    "Inici de la carrera docent",
+    "Inserció laboral per a docents",
+    "Gestió del grup classe",
+    "Tutoria i relació amb les famílies",
+    "Metodologies d'ensenyament-aprenentatge"
+  ],
+  "educationalCredentialAwarded": "CCertificat de formació permanent per al professorat",
+  "educationalLevel": [
+    "Infantil",
+    "Primària",
+    "Secundària"
+  ],
+  "courseWorkload": "PT30H",
+  "learningResourceType": [
+    "Curs en línia",
+    "Formació per a professionals de l’educació"
+  ],
+  "inLanguage": "ca",
+  "provider": {
+      "@type": "Organization",
+      "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+      "sameAs": "https://www.prisma.cat/",
+      "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": [
+      "teacher",
+      "beginner teacher",
+      "educational professional"
+    ]
+  },
+  "teaches": [
+    "Orientar-se en l'accés al món laboral docent",
+    "Aplicar estratègies per gestionar el grup classe",
+    "Desenvolupar l'acció tutorial amb alumnat i famílies",
+    "Aplicar metodologies de treball cooperatiu i treball en grup",
+    "Organitzar les primeres actuacions professionals com a docent",
+    "Gestionar entrevistes i comunicació amb les famílies"
+  ],
+  "hasCourseInstance": {
+    "@type": "CourseInstance",
+    "courseMode": "online",
+    "timeRequired": "PT30H",
+    "instructor": [
+      {
+        "@type": "Person",
+        "name": "Carol Esquinas Parron",
+        "jobTitle": "Mestra especialista en Educació Infantil i Primària",
+        "description": "Mestra especialista en Educació Infantil i Primària per la Universitat de Barcelona amb experiència docent en diferents centres educatius. Ha participat en el disseny i coordinació d'activitats educatives, especialment en l'àmbit de la competència matemàtica, i col·labora en formació per a docents.",
+        "image": "https://www.prisma.cat/img/docents/carol-esquinas-parron-large.png"
+      }
+    ]
+  },
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/cursos/ja-som-mestres-ara-que",
+    "priceCurrency": "EUR",
+    "price": "70",
+    "availability": "https://schema.org/InStock"
+  }
+}

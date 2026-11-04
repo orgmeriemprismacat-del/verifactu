@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/inc/RecipientScopedBillingConfirmation.php';
-require_once dirname(__DIR__) . '/inc/RecipientScopedReturnContext.php';
-require_once dirname(__DIR__) . '/inc/SifRecipientPaymentIntentClient.php';
-require_once dirname(__DIR__) . '/inc/RecipientScopedGateway.php';
+require_once dirname(__DIR__) . '/app/inc/RecipientScopedBillingConfirmation.php';
+require_once dirname(__DIR__) . '/app/inc/RecipientScopedReturnContext.php';
+require_once dirname(__DIR__) . '/app/inc/SifRecipientPaymentIntentClient.php';
+require_once dirname(__DIR__) . '/app/inc/RecipientScopedGateway.php';
 
 ob_start();
 $restore = [];

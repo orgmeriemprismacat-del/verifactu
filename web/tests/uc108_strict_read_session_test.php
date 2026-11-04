@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/../Uc108StrictReadSession.php';
+require_once __DIR__ . '/../app/Uc108StrictReadSession.php';
 
 final class FakeStrictStmt {
     public array $args = [];

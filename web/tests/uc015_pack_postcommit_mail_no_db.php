@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-require dirname(__DIR__) . '/inc/PackEnrollmentPostCommitMailer.php';
+require dirname(__DIR__) . '/app/inc/PackEnrollmentPostCommitMailer.php';
 
 $pass = 0;
 $check = static function(bool $good, string $name) use (&$pass): void {

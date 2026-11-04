@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-require __DIR__.'/../inc/UC020bPendingEnrollmentWriter.php';
+require __DIR__.'/../app/inc/UC020bPendingEnrollmentWriter.php';
 
 // PREPARED fixture only for the UC087 compatibility change. Native execution
 // remains deferred; these PDO doubles never connect to an actual database.

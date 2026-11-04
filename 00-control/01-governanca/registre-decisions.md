@@ -1,3 +1,131 @@
+## 2026-11-03 · DEC-UC118-CONTACTE-DOCUMENT-TIPAT-2026-11-03-02 — document de contacte tipat a GRUP
+
+**ACORDADA expressament:** després de contrastar el formulari de grup amb el de cursos i confirmar que la identitat documental és necessària per al recorregut d'inscripció/pagament, la responsable indica «fes». La WEB GRUP admet DNI/NIF, NIE, passaport, document estranger i altre document acreditatiu amb emissor ISO; per centres, CIF/ES. El servidor conserva número/tipus/país del **contacte** a `respGrups`, sense atribuir automàticament al contacte els rols de pagador o destinatari fiscal. PAY conserva la confirmació independent del pagador i receptor de factura. Migració additive de schema preparada, NO executada; registre fail-closed quan no sigui aplicada; sense activar SMTP, TPV, SIF ni AEAT. [Decisió i abast](DEC-UC118-CONTACTE-DOCUMENT-TIPAT-2026-11-03-02.md). Proves de MySQL8/HTTP/FTP pendents.
+
+## 2026-11-03 · DEC-UC118-PRESENTACIO-INTERVAL-OBERT-2026-11-03-01 — trams de grup sense màxim amb mínim inclusiu
+
+**ACORDADA expressament per la responsable el 03/11/2026:** els trams oberts de `descomptes_grup` s'han de presentar com **«≥ N persones»**, on N és `NUM_ALUMN_MIN` inclusiu, tant a la taula general de descomptes per grup com al formulari de cada curs. La responsable comunica que ja ha corregit la dada de `web_dev` perquè la fila final de DOL/ID_PREU=4 comenci en 10; aquest canvi físic **no s'ha comprovat independentment**. Només s'autoritza modificar la presentació PHP; no s'escriu a la BD ni s'altera el càlcul, la tarifa o els controls de solapament UC-118/UC-091. [Decisió, procedència i límits](DEC-UC118-PRESENTACIO-INTERVAL-OBERT-2026-11-03-01.md). Proves de hosting, FTP i checkout pendents.
+
+## 2026-11-03 · DEC-UC020B-PROVA-DOCUMENTAL-MATRICULA-2026-11-03-01 — Document acreditatiu amb la matrícula UC020b original
+
+**ACORDADA per a implementació de codi:** l'alumne pot aportar la documentació acreditativa dels descomptes 5–8 al formulari quan el circuit privat estigui verificat i habilitat. WEB conserva el rebut IDPAG, SIF reutilitza l'operació comercial `INSCRIPCIO` i crea/recupera l'expedient PENDING; no crea una segona `UC116_DOC`. La custòdia UC116 exigeix hash/MIME, idempotència i grant temporal **només** `SUBMIT_EVIDENCE`; la revisió, permisos de Secretaria i cobrament segueixen protegits i subjectes a autorització/revocació. Carnet Jove (2) continua amb SOAP, sense document. **No es concedeixen permisos operatius ni s'activen flags, DDL o desplegament amb aquest codi.**
+
+[Decisió detallada](DEC-UC020B-PROVA-DOCUMENTAL-MATRICULA-2026-11-03-01.md) · [dossier tècnic](../../documentacio/04-casos-us/UC-020b/68-ingres-documental-segur-matricula-2026-11-03.md).
+
+## 2026-11-03 · DEC-WEB-CURS-MOBIL-UX-2026-11-03-02 — Títol i reproducció diferida dels cursos
+
+**ACORDADA expressament (03/11/2026):** a la fitxa de curs, reduir només al mòbil la mida del títol i de «Curs en línia» sense empetitir les acreditacions, i **no compactar** els quatre botons de la barra fixa per accessibilitat (afegir només espai de desplaçament). Carregar l'iframe de YouTube **únicament després de clicar** la caràtula o el botó amb teclat, aturant el reproductor en canviar de pestanya o obrir un tastet. El vídeo continua primer si n'hi ha; la imatge del curs, només si no hi ha vídeo. Si no queda cap caràtula local, el mode diferit mostra un placeholder local, no `i.ytimg.com` abans del clic. El mode diferit és **exclusiu de la fitxa de curs** per no afectar packs/tastets. No es canvien PAY/SIF, facturació ni inscripcions. Proves en navegador real, FTP i MySQL pendents.
+
+[Fitxa de decisió, abast i alternatives](DEC-WEB-CURS-MOBIL-UX-2026-11-03-02.md) · [QA i FTP](../../documentacio/07-operacio-i-desplegaments/WEB-DEV-CURS-MOBIL-UX-VIDEO-DIFERIT-2026-11-03.md).
+
+## 2026-11-03 · DEC-WEB-CREDIT-BALANCE-MODES-2026-11-03-01 — Selector de saldo al formulari WEB
+
+**ACORDADA:** un sol mode `off | simulation | real`, prioritat de `WEB_CREDIT_BALANCE_MODE` i compatibilitat amb el flag legacy quan la variable nova no existeix. `simulation` només funciona a DEV; `real` queda **NO-GO** fins a un lector SIF autenticat i settlement atòmic: no es renderitza cap saldo real encara. Cap canvi d'AEAT, pagaments, SQL o permisos. [Decisió, implementació i proves](DEC-WEB-CREDIT-BALANCE-MODES-2026-11-03-01.md).
+
+## 2026-11-03 · DEC-WEB-VIDEO-MOBIL-2026-11-03-01 — Fitxa de curs: vídeo abans de la imatge al mòbil
+
+**ACORDADA expressament (03/11/2026, aclariment de la responsable):** el comportament original de les fitxes de cursos de PrisMa és **vídeo de presentació com a primer element al mòbil quan n'hi ha**, amb la seva caràtula personalitzada abans de reproduir-lo; només es mostra la imatge de portada del curs com a element inicial si no té vídeo. L'escriptori manté el banner del curs abans de la informació, amb vídeo a la pestanya «Descripció». La interpretació contrària introduïda per #1475 queda **SUPERADA**. La correcció reutilitza el component `Video` existent i les imatges locals del WEB, amb fallback si falta `videos.CARATULA`; no duplica el reproductor a l'acordió mòbil. L'ajust 16:9 és de presentació; no activa scripts de compra, integracions PAY/SIF ni es considera una aprovació de canvis al checkout. Proves d'entorn, MySQL, FTP i navegador pendents.
+
+[Decisió, alternatives i abast](DEC-WEB-VIDEO-MOBIL-2026-11-03-01.md) · [Codi, proves i procediment de desplegament](../../documentacio/07-operacio-i-desplegaments/WEB-DEV-VIDEO-PORTADA-MOBIL-2026-11-03.md).
+
+## 2026-11-02 · DEC-UC020B-CATALEG-UNIFICAT-CUSTODIA-2026-11-02-01 — Catàleg de tarifes i custòdia documental sense falses confirmacions
+
+**ACORDADA expressament:** s'unifica la font comercial dels descomptes documentals 5–8 en les tarifes vigents de WEB, sense catàlegs duplicats obligatoris; la via DEV provisional no sol·licita fitxers que no pot custodiar i informa que l'expedient i el justificant continuen pendents. Identitat WEB→SIF específica, amb HMAC i allowlist SIF explícits. La matrícula amb IDPAG, revisió manual, denegació AP/ordinària sense reacceptació i retenció de tres mesos segueixen les decisions anteriors. **Aquesta integració de codi no activa els flags, permisos o pagaments i no resol encara el pont segur d'ingrés UC116.**
+
+[Decisió i límits](DEC-UC020B-CATALEG-UNIFICAT-CUSTODIA-2026-11-02-01.md) · [Dossier tècnic i proves](../../documentacio/04-casos-us/UC-020b/67-cataleg-unificat-i-estat-custodia-2026-11-02.md).
+
+## 2026-11-02 · DEC-WEB-INSCRIPCIO-PAIS-SALDO-2026-11-02-01 — formulari: país al costat del telèfon i saldo DEV alineat
+
+**ACORDADA per revisió visual:** reagrupar país emissor amb document i telèfon a la mateixa fila en escriptori (amb apilament mòbil), i aïllar els controls de la simulació DEV de les etiquetes absolutes generals. Es conserven la validació del document, el bloqueig de consum real de saldo i els IDs dels controls. Només presentació; sense permisos de pagament, desplegament ni canvis SIF. [Decisió i límits](DEC-WEB-INSCRIPCIO-PAIS-SALDO-2026-11-02-01.md).
+
+**Precisió aprovada el 03/11/2026:** l'ordre és **tipus de document → número → país emissor → telèfon**. El JavaScript existent estableix `ES` i només lectura per DNI/NIF i NIE; documents estrangers permeten país editable. Proves de regressió afegides a la mateixa PR #1476.
+
+**Correcció de presentació del 03/11/2026:** WEB-DEV mostra desbordament horitzontal perquè el CSS `estructura.min.css` no defineix `col-md-2`. Es manté la mateixa distribució 3/3/2/4 amb `prisma-issuer-column` scoped a `min-width:768px`; en mòbil els camps ocupen el 100%. Només CSS i classe de markup, no afecta fiscalitat ni el gate de saldo fictici.
+
+## 2026-11-02 · DEC-WEB-PERFILS-ORIGINAL-MAIN-2026-11-02-01 — Integració selectiva de perfils professionals a main
+
+**ACORDADA expressament:** la responsable demana integrar a `main` la recuperació del disseny original de `/perfils-professionals`. La #1461 depèn de #1445 encara DRAFT; s'aplica només el delta específic de perfils i la consulta pendent necessària, sense integrar la resta de #1445. Es preserven el CMS, CSS, targetes i tastet genèric i el gate DEV. Les proves PHP/MySQL/HTTP/FTP continuen separades.
+[Decisió, abast i límits](DEC-WEB-PERFILS-ORIGINAL-MAIN-2026-11-02-01.md).
+
+## 2026-11-02 · DEC-WEB-RESUM-COMPARTIT-2026-11-02-01 — Resum de curs/pack compartit a WEB-DEV
+
+**ACORDADA expressament:** la responsable demana reutilitzar el resum genèric original en lloc dels components específics introduïts per CDD i revisar-ne la creació. `PublicPrismaSummary` concentra dades, HTML i controls de només lectura; `prisma-resum.js` i CSS compartits serveixen les pantalles de cursos, packs i CDD. Adaptadors històrics només per a compatibilitat de cache; la producció no es modifica. **No s'autoritza** inferir preus finals ni reobrir inscripcions o regal des del modal sense el circuit WEB/PAY validat. Proves de PHP/HTTP/MySQL/FTP pendents.
+
+[Fitxa de decisió i traçabilitat](DEC-WEB-RESUM-COMPARTIT-2026-11-02-01.md).
+
+## 2026-11-02 · DEC-WEB-CONTACTE-AJAX-POST-2026-11-02-01 — Enviament AJAX POST amb modal original a /contacte
+
+**ACORDADA expressament:** la responsable vol recuperar el comportament original del formulari de contacte: després de la petició, mostrar el modal sense recarregar la pàgina. L'enviament ha de ser AJAX per **POST**, sense dades personals per GET. `PublicContactPage` retorna JSON amb negociació explícita i conserva POST/303/GET com a alternativa sense JS, el CSRF/limitació/cookies/controls d'origen i els modes SMTP DEV. No autoritza correus reals, FTP ni PRE/PROD. [Decisió i proves](DEC-WEB-CONTACTE-AJAX-POST-2026-11-02-01.md).
+
+## 2026-11-02 · DEC-WEB-CAPCALERA-COMPARTIDA-2026-11-02-01 — capçalera WEB pública única
+
+**ACORDADA expressament:** la capçalera s'ha d'unificar per a totes les pantalles de la WEB PrisMa. La font canònica del menú continua sent public/ajax/mostrar_header_2.php; els quinze controladors informatius consumeixen PublicPrismaShell, que manté els seus gates DEV, el títol opcional amb bàner i la frontera PAY/SIF. La integració és de codi; FTP i E2E de navegador resten pendents. [Decisió i proves](DEC-WEB-CAPCALERA-COMPARTIDA-2026-11-02-01.md) · [Pujada WEB-DEV](../../documentacio/07-operacio-i-desplegaments/WEB-DEV-CAPCALERA-COMPARTIDA-2026-11-02.md).
+
+## 2026-10-30 · EXEC-WEB-DEV-INTEGRACIO-MAIN-2026-10-30-01 — fusió de #1439 autoritzada
+
+**ACORDADA expressament:** «llavors fusiona amb el main». S'autoritza integrar
+la mateixa PR #1439 amb el codi revisat `fb7542878` i aquest registre documental.
+**SUPERADA exclusivament la restricció anterior de no merge a main.** No canvia
+cap regla funcional ni autoritza hosting, desplegament, SQL, correus, pagaments
+o flags. La candidata manté les evidències locals i les limitacions de CI/suites
+històriques; no es desactiven proteccions per fusionar. El resultat efectiu
+requereix ACK de GitHub i contrast posterior de main.
+[Autorització, abast i acreditació](EXEC-WEB-DEV-INTEGRACIO-MAIN-2026-10-30-01.md).
+
+## 2026-10-30 · DEC-WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30-01 — DocumentRoot WEB-DEV i Dompdf privat
+
+**Font de confirmació aportada posteriorment:** la responsable incorpora
+`original/web/mailing/subscripcio.php` a `main@c42655dd4`. Es revisa i promociona
+selectivament a la mateixa #1439, conservant `mailing` com a únic master i les
+identitats de correu diferenciades. **SUPERADA la manca d'aquesta font** de la
+fotografia següent; proves i adaptació consten al runbook. Els fitxers d'imatge
+els pujarà directament la responsable a `htdocs/public/img/` i favicon a
+`htdocs/public/favicon.ico`: no cal rebre'n còpia per completar el codi.
+Presència i funcionament efectius al hosting continuen sense verificar.
+
+**Continuació de butlletí i justificants:** request POST/origen/entorn amb
+confirmació original local requerida, sense nou master de consentiment; falta
+`mailing/subscripcio.php` i no es confirma cap alta. Quarantena UC111 exacta de
+#878 i derivació al portal privat existent, amb paths/bootstrap corregits i gates
+conservats. Informes de presència de fonts externes separats de recursos/includes;
+32 callers PHP invaliden la cache dels 31 bundles modificats. [Contracte i límits](DEC-WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30-01.md).
+
+**Continuació posterior «continua»:** es recuperen els tres TTF originals,
+s'aïllen també els consumidors PAY per receptor UC088 i el builder/verificador
+incorporen un informe de literals públics amb gate estricte optatiu. L'inventari
+actual passa de 46 pendents a 40 (imatges/favicon); la responsable els situa al
+hosting de la WEB actual, pendent de còpia. Sense merge, FTP, SQL, correus o flags.
+
+**Concreció posterior del mateix encàrrec:** la responsable exigeix les pàgines i
+els AJAX reals físicament a `web/public/`, classes i lògica a `web/app/` i
+biblioteques a `web/vendor/`. **SUPERADA PER aquesta instrucció** l'estratègia
+provisional de wrappers `_web-entrypoint.php` → pàgines d'`app/`. La compatibilitat
+del checkout privat PAY conserva IDs de manifest i els mateixos bytes, amb un
+resolver de fitxers privat, sense canviar CWD ni afegir routing. Continuació a
+#1439, cap segona PR, cap merge ni reinstal·lació SIF. Proves locals, validació
+hosting i desplegament es registren separadament al runbook de la migració.
+
+**ACORDADA EXPRESSAMENT per la responsable (30/10/2026):** la WEB de desenvolupament s'organitzarà amb DocumentRoot físic exclusiu `htdocs/public/` i Dompdf anirà a `htdocs/vendor/dompdf/`, **sense `regal/` entremig**. El `.htaccess` de `public/` s'ha d'adaptar preservant rutes i denegacions. Les classes `Uc*` mantenen el nom; la revisió de nomenclatura queda ajornada a #1438.
+
+**SUPERADA** la destinació provisional `htdocs/vendor/regal/dompdf/` de la proposta anterior. La nova ubicació de biblioteca és només filesystem; les rutes amigables `/regal/*` continuen sent públiques quan el nou runtime ho admeti. L'actual `web/.htaccess` i el builder `web-dev/htdocs/` no es modifiquen operativament sense tests i compatibilitat. L'acceptació de la separació **no** autoritza encara FTP, canvi efectiu de vhost, DDL, SMTP, Redsys, AEAT ni PRE/PROD. La implementació completa, regles Apache, dependències i QA són responsabilitat de la [PR #1439](https://github.com/orgmeriemprismacat-del/verifactu/pull/1439) i [issue #1437](https://github.com/orgmeriemprismacat-del/verifactu/issues/1437).
+
+[Decisió íntegra](DEC-WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30-01.md).
+
+**Coordinació selectiva amb #1426:** es conserva la decisió ja aprovada
+[DEC-REL-UC090-CODI-INCLOS-2026-10-30-01](DEC-REL-UC090-CODI-INCLOS-2026-10-30-01.md)
+i els seus 166 pins, només per corregir el catàleg del builder compartit.
+No canvia codi SIF ni autoritza tornar-lo a pujar. El delta GRUP de POST/CSRF/origen
+s'incorpora del mateix front propietari, sense redefinir la regla de negoci.
+
+
+---
+
+## 2026-10-30 · DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01 — host compartit DEV/PRE i paths canònics
+
+**ACORDADA expressament per la responsable:** DEV i PRE de la intranet conviuen a `intranet-pre.prisma.cat` amb prefixos `/intranet-dev/` i `/intranet-pre/`; no existeix cap host DEV separat. Aquest acord concreta la nota prèvia de `sif/config/ENVIRONMENTS.md` i **supera exclusivament** l'allowlist/URL per defecte antiga amb `intranet-dev.prisma.cat` i les rutes arrel del consumidor UC008/010. La connexió DEV → PAY-DEV/sif_dev i PRE → PAY-PRE/sif_pre segueix estrictament separada. [Decisió i criteris](DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01.md). Cap canvi d'HMAC, sessions globals, credencials, flags, migració ni desplegament. El mapatge URL real, les cookies i la comunicació autenticada s'han de verificar al hosting abans de GO operatiu.
+
+---
+
 ## 2026-10-29 · DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01 — preparació no fiscal per lots de les 4 BD
 
 **ACORDADA EXPRESSAMENT** la implementació estructural i de dades originals no fiscals de WEB_DEV, GESTIO_DEV, INTRA_DEV, amb revisió del DDL SIF, tot a la [PR #1410](https://github.com/orgmeriemprismacat-del/verifactu/pull/1410). Preparar lots reprenibles amb SHA256 de dumps/SQL, PK física, verificació de valors i ROLLBACK per divergència. Cap permís, factura o pagament inventat. L'històric econòmic/fiscal pertany a [UC-011 PR #870](https://github.com/orgmeriemprismacat-del/verifactu/pull/870), amb contracte separat de claus i camps. No versionar dades personals ni credencials. **NO EXECUTAR MySQL, NO desplegar, NO fusionar a main** fins a proves/autorització explícites. [Decisió, alternatives i límits](DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md).
@@ -3626,6 +3754,32 @@ GitHub confirma PR #1390 **MERGED** a `main@fdd153e718d26932e68f174e4d3a111dc6ae
 
 **Document complet:** [DEC-UC090-POSTPAY-CUSTOMER-CHOICE-2026-10-24-01](DEC-UC090-POSTPAY-CUSTOMER-CHOICE-2026-10-24-01.md). **PR #1295 DRAFT / EN BRANCA**, no integrat per aquest registre fins a fusió. S'hi afegeix política pura de confirmació del pagador sense efectes econòmics; integració Intranet/SIF, persistència de la tria, classificació UC-074, devolució/saldo i proves E2E PENDENTS. **PENDENT VALIDACIÓ FISCAL** quan pertoqui. Sense autorització de merge, DDL, flags, SMTP, FTP ni producció.
 
+## 2026-11-03 · DEC-UC020A-PREU-CJ-NO-VERIFICABLE-2026-11-03-01 · Presentació de preu quan no es pot verificar el Carnet Jove
+
+**ACORDADA EXPRESSAMENT** per la responsable durant la revisió del formulari: quan falla tècnicament la verificació CJ, no mostrar «pendent de verificació» si és possible resoldre de manera independent la tarifa d'Alumne PrisMa o l'ordinària; mostrar entre parèntesis «no s'ha pogut verificar el Carnet Jove». No confondre el 503 amb denegació ni concedir descompte CJ sense prova. Un únic POST de recàlcul sense reclamar CJ, preu i dret AP resolts pel servidor, checkbox CJ desmarcat i validació de POST definitiva intacta. Un segon error/SQL o oferta invàlida continua bloquejant la inscripció. Resolts també els marcadors de conflicte de la pàgina d'inscripció. [Decisió, proves i límits](DEC-UC020A-PREU-CJ-NO-VERIFICABLE-2026-11-03-01.md). **IMPLEMENTAT EN BRANCA, PROVES V8 AÏLLADES, NO VERIFICAT EN HOSTING, NO DESPLEGAT**; la PR #1495 i l'activació real de SOAP continuen pendents de conciliació i validació. Cap merge, FTP, flags, credencials ni efectes fiscals autoritzats per aquesta entrada.
+
+
+## 2026-11-03 · DEC-UC020A-CJ-NO-ASSOCIAT-AP-2026-11-03-02 · Avís Carnet Jove no associat i descompte Alumne PrisMa
+
+**ACORDADA EXPRESSAMENT**: quan la consulta SOAP de Carnet Jove retorna un `false` confirmat, conservar un avís visible («No hem pogut verificar que el teu NIF/NIE estigui associat a un Carnet Jove») mentre s'aplica el preu d'Alumnes PrisMa, si la cerca d'històric l'acredita, o la tarifa ordinària en cas contrari. Checkbox CJ desmarcat; cap dret CJ concedit per la nota. S'afegeix al preview una cinquena marca no personal només per denegació explícita, sense canviar els quatre camps de preu, ni el POST autoritatiu o la política fiscal. Diferent d'un error tècnic/503, que no és denegació. Proves JS amb 11 escenaris sintètics PASS; PHP natiu/WEB-DEV encara pendents. [Decisió i traça](DEC-UC020A-CJ-NO-ASSOCIAT-AP-2026-11-03-02.md). **IMPLEMENTAT EN BRANCA #1505, NO MERGED, NO DESPLEGAT**.
+
+
+## 2026-11-03 · DEC-UC020A-INTEGRACIO-MAIN-2026-11-03-03 · Autorització d'integració PR #1505
+
+**ACORDADA EXPRESSAMENT** la integració de la PR #1505 per a revisió posterior de la responsable. [Decisió i límits](DEC-UC020A-INTEGRACIO-MAIN-2026-11-03-03.md). Després d'un `false` explícit del proveïdor, Carnet Jove es desmarca i les altres opcions es desbloquegen; s'aplica AP si s'acredita, altrament tarifa ordinària, amb avís de no associació. La verificació tècnica no disponible (503) és un estat diferent. La integració s'autoritza només a `main`, **sense desplegament, FTP, flags, BD, Redsys o SIF**. L'evidència disponible és 11 escenaris/111 assercions V8 amb APIs Node/DOM simulades i sintaxi JS; **PHP/MySQL/SOAP/WEB-DEV E2E pendents**. La decisió anterior de PR en esborrany queda superada en el punt concret d'autorització de merge; no se'n certifica l'execució fins que GitHub retorni el SHA real.
+
+## 2026-11-03 · DEC-WEB-CONTACTE-IDENTITATS-SMTP-2026-11-03-01 — From/Reply-To/To per missatge
+
+**ACORDADA EXPRESSAMENT** («no pot anar per variables el correu emissor ... revisa el codi original» i «fes»). Contacte té dues identitats de missatge, no un `WEB_SMTP_FROM_EMAIL` global: confirmació des de `no-reply@prisma.cat` a la persona i avís a Secretaria des de `secretaria@prisma.cat` amb Reply-To del visitant (excepció segura davant el From de visitant de l'antic `Mail.php`). Credencials de transport separades, modes DEV `mock/sink/redirect` preservats, cap enviament real activat. [Decisió, referències, límits i proves](DEC-WEB-CONTACTE-IDENTITATS-SMTP-2026-11-03-01.md). **IMPLEMENTAT A MAIN (PR #1512, merge `68746b0361a7ac7a959ed17b089bf305afd75ef1`), PHP NATIU/HTTP/SMTP/FTP PENDENTS**, sense canvi a les altres pantalles ni a SIF/PAY.
+
+## 2026-11-03 · DEC-WEB-CONTACTE-MAIL-NATIU-2026-11-03-02 — transport original Mail.php a Contacte
+
+**ACORDADA EXPRESSAMENT** per la responsable: «si aqui l'original anava nomes amb mail.php doncs fem aixo». Es recupera `Mail.php`/`mb_send_mail()` només per `/contacte`, amb plantilla original de tiquets i dues identitats separades. `mock` no envia; `redirect` substitueix tant To com Reply-To per la bústia QA; `sink` queda deshabilitat per a Contacte (no imposable via PHP mail), sense consultar `params` ni necessitar credencials SMTP. `Mail::sendMessage()` conserva el comportament i exposa el resultat booleà. **SUPERADA PARCIALMENT** la DEC-WEB-CONTACTE-IDENTITATS-SMTP-2026-11-03-01 en el transport, **ACTUALITZADA PARCIALMENT** la DEC-WEB-CONTACTE-AJAX-POST-2026-11-02-01 en la compatibilitat sink; la separació d'identitats, AJAX/CSRF i seguretat resten vigents. [Decisió i proves](DEC-WEB-CONTACTE-MAIL-NATIU-2026-11-03-02.md). **IMPLEMENTAT EN BRANCA, tests PHP/hosting i FTP pendents**; no activar PRE/PROD.
+
+## 2026-11-04 · DEC-WEB-CONTACTE-FROM-FORMACIO-2026-11-04-01 — From de confirmació Contacte
+
+**ACORDADA EXPRESSAMENT:** canviar només l'emissor del missatge de confirmació de `/contacte` de `no-reply@prisma.cat` a `no-reply@formacio.prisma.cat`. El `Reply-To` de Secretaria, el destinatari lògic, el From de la notificació interna, les plantilles, `Mail.php`/`mb_send_mail()` i els modes de prova DEV es mantenen. [Decisió i límits](DEC-WEB-CONTACTE-FROM-FORMACIO-2026-11-04-01.md). **SUPERADA PARCIALMENT** la DEC-WEB-CONTACTE-MAIL-NATIU-2026-11-03-02 i l'historial de la DEC-WEB-CONTACTE-IDENTITATS-SMTP-2026-11-03-01 exclusivament en l'emissor de confirmació. **IMPLEMENTAT EN BRANCA, tests PHP/hosting/FTP pendents**; no prova d'enviament real ni canvi DNS.
+
 ## 2026-10-29 · EXEC-MIGRACIONS-WEB-SIF-2026-10-29-01 — consolidació de #1410
 
 **ACORDADA per encàrrec exprés de la responsable:** consolidar el treball aprofitable
@@ -4042,3 +4196,33 @@ aprovades al catàleg, amb proves i paquet coherents. Cap aprovació material,
 estat buit o permís inferit; UC011, ACL, configuració i hosting mantenen
 els gates acreditats. Mateixos MigrationRunner, ledger i148 SQL; sense SQL
 DEV/producció, writer fiscal nou, activació, desplegament o merge a main.
+
+
+## 2026-11-04 · EXEC-MIGRACIO-INTEGRACIO-MAIN-I-POSTFLIGHT-COMPLET-2026-11-04-39
+
+[Integració conservadora de main a #1410 i postflight de preservació complet](EXEC-MIGRACIO-INTEGRACIO-MAIN-I-POSTFLIGHT-COMPLET-2026-11-04-39.md).
+Continuació de l'encàrrec i d'EXEC38: conservar els dos historials i les
+decisions, afegir l'operació WEB UC118 canònica al mateix runner i qualificar
+la preservació de 79 taules SIF i dos ponts WEB amb els comparadors existents.
+Equivalència ACL limitada als separadors buits provats amb PHP original;
+àlies històrics explicats amb autoritat existent, sense modificar factures.
+Classificació tècnica individual i reubicacions de consumidors revisades,
+sense aprovació material, d'estat buit o de productor inferida. Rols absents,
+READ funcional i còpia administrativa de 65 absències continuen pendents.
+Mateix MigrationRunner, ledger i148 SQL SIF; cap SQL real, activació,
+desplegament o merge a main.
+
+## 2026-11-04 · EXEC-MIGRACIO-QUARANTENA-ROLS-I-REVISIO-FACTURES-2026-11-04-40
+
+[Quarantena INTRA aprovada i revisió de les65 factures abans de preparar-ne la migració](EXEC-MIGRACIO-QUARANTENA-ROLS-I-REVISIO-FACTURES-2026-11-04-40.md).
+Resposta expressa de la responsable: aprovada la preparació dels permisos
+coneguts i quarantena de referències10/11/12/72. L'aclariment posterior
+confirma READ com a navegació al menú/enllaç a apartat, amb IDs exactes i
+sense ampliar permisos d'edició; builder únic amb gates separats. Descartada la proposta de limitar les65 factures a GESTIO:
+revisar casos i preparar la ruta correcta amb UC011 si són qualificats.
+Mateixos builders, importador propietari, MigrationRunner i ledger;
+cap dades aprovades per inferència, SQL real, activació o merge a main.
+Aclariment posterior: `gestio.factures` és la font original per a GESTIO i
+SIF. Preparar còpia absent amb perfil administratiu acotat al mateix motor,
+sense UPDATE/exclusió genèrica retirada, i candidats SIF des del registre i
+renderer originals amb builder propietari, sense revisors ficticis.

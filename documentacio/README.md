@@ -1,6 +1,10 @@
 # Documentació vigent del projecte VERI*FACTU / SIF
 
-**Continuació 38 vigent (04/11):** [consolidació de branques i tancament tècnic](05-bases-de-dades/MIGRACIO-CONSOLIDACIO-I-TANCAMENT-PENDENTS-2026-11-04.md). Historials preservats, cinc resolucions revisades i14 polítiques ja acreditades reflectides al catàleg:146 destins coneguts/155 revisions. Sense aprovació material, dades DEV aplicades o merge a main.
+**Continuació 40 vigent (04/11):** [permisos coneguts i preparació de les factures originals](05-bases-de-dades/MIGRACIO-ROLS-CONEGUTS-I-REVISIO-65-FACTURES-2026-11-04.md). 737 candidats de permisos amb READ de navegació i quarantena; opció explícita `--prepare-invoice-migration` per a 65 còpies administratives només absents i 64 JSON PROCESS del migrador històric UC011 existent. Una R continua amb classificació pendent; cap refund executat, aplicació DEV o merge a main. [Guia ordenada](05-bases-de-dades/MIGRACIO-PROCEDIMENT-CONSOLIDAT-2026-10-29.md). [Proves C40](05-proves-i-evidencies/MIGRACIO-ROLS-I-FACTURES-PROVES-2026-11-04.md).
+
+**Antecedent39 (04/11):** [integració de main a #1410 i postflight complet](05-bases-de-dades/MIGRACIO-INTEGRACIO-MAIN-I-POSTFLIGHT-COMPLET-2026-11-04.md). Operació WEB UC118 dins el mateix runner, preservació SIF/WEB i pendents ACL/factures explícits. Preparació i proves locals, sense dades DEV aplicades ni merge a main.
+
+**Antecedent38 (04/11):** [consolidació de branques i tancament tècnic](05-bases-de-dades/MIGRACIO-CONSOLIDACIO-I-TANCAMENT-PENDENTS-2026-11-04.md). Historials preservats, cinc resolucions revisades i14 polítiques ja acreditades reflectides al catàleg:146 destins coneguts/155 revisions. Sense aprovació material, dades DEV aplicades o merge a main.
 
 **Antecedent37 (03/11):** [actualitzar les còpies no fiscals amb els originals aportats](05-bases-de-dades/MIGRACIO-ACTUALITZACIO-NOFISCAL-DES-DELS-ARXIUS-2026-11-03.md). Autoritat expressa C37; abans/després privat, mateix runner i guards, PK/IDPAG preservats i tercer estat en revisió. UPDATE separat dels INSERT; factures, configuració i permisos protegits. Preparació per a aplicació posterior.
 

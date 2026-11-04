@@ -14,7 +14,7 @@ $arguments=$argv;array_shift($arguments);
 if (count($arguments)>1 || (count($arguments)===1&&!str_starts_with($arguments[0],'--client-file='))) {
     fwrite(STDERR,"Requires --client-file from PR #1018, no tests executed\n"); exit(2);
 }
-$clientFile=$arguments===[]?dirname(__DIR__).'/inc/SifNoviceEnrollmentStageClient.php'
+$clientFile=$arguments===[]?dirname(__DIR__).'/app/inc/SifNoviceEnrollmentStageClient.php'
     :substr($arguments[0],strlen('--client-file='));
 $contents=is_file($clientFile)?file_get_contents($clientFile):false;
 // Reviewed #1018 head 81dfe148ca6dd8d9f1e0a207184c3ac1a47a1560.
@@ -24,10 +24,10 @@ if (!is_string($contents) || sha1('blob '.strlen($contents)."\0".$contents)!==$e
 }
 require $clientFile;
 require __DIR__.'/support/Uc111JasomDispatchFixtures.php';
-require dirname(__DIR__).'/inc/Uc111JasomStageRecoveryAssessment.php';
-require dirname(__DIR__).'/inc/Uc111JasomStageRecoveryPreview.php';
-require dirname(__DIR__).'/inc/Uc111JasomEnrollmentPersonSource.php';
-require dirname(__DIR__).'/inc/Uc111JasomApprovedSourceFactory.php';
+require dirname(__DIR__).'/app/inc/Uc111JasomStageRecoveryAssessment.php';
+require dirname(__DIR__).'/app/inc/Uc111JasomStageRecoveryPreview.php';
+require dirname(__DIR__).'/app/inc/Uc111JasomEnrollmentPersonSource.php';
+require dirname(__DIR__).'/app/inc/Uc111JasomApprovedSourceFactory.php';
 foreach (['CURLOPT_POST','CURLOPT_POSTFIELDS','CURLOPT_RETURNTRANSFER','CURLOPT_CONNECTTIMEOUT',
     'CURLOPT_TIMEOUT','CURLOPT_FOLLOWLOCATION','CURLOPT_SSL_VERIFYPEER','CURLOPT_SSL_VERIFYHOST',
     'CURLOPT_HTTPHEADER','CURLINFO_RESPONSE_CODE'] as $index=>$name) define($name,100+$index);

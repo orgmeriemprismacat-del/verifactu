@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // Textual cutover invariants. Run in isolated V8 using exact source strings;
 // no PHP/Node CLI, database or original-capability requests are executed.
 function inspectLegacyReplayCutover(sources) {
@@ -122,7 +123,7 @@ if (typeof require !== 'undefined' && require.main === module) {
   const root = path.resolve(__dirname, '..', '..');
   const files = ['web/inc/Uc087EnrollmentDocumentInput.php', 'web/ajax/enviarInscripcio.php',
     'web/ajax/enviarInscripcioAfiliat.php', 'web/ajax/enviarInscripcioPack.php'];
-  const sources = Object.fromEntries(files.map(file => [file, fs.readFileSync(path.join(root, file), 'utf8')]));
+  const sources = Object.fromEntries(files.map(file => [file, fs.readFileSync(sourcePath(path.join(root, file)), 'utf8')]));
   const result = runLegacyReplayCutoverRegression(sources);
   console.log('UC087 legacy replay cutover: ' + result.checks + ' source checks + '
     + result.mutations + ' rejected mutations PASS; no PHP/DB/HTTP/SMTP execution.');

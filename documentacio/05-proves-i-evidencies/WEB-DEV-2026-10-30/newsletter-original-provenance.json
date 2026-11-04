@@ -1,0 +1,45 @@
+{
+  "date": "2026-10-30",
+  "scope": "SELECTIVE_ORIGINAL_NEWSLETTER_CONFIRMATION_ADAPTATION",
+  "userSource": {
+    "statement": "acabo de penjar el fitxer de subscripcio a original",
+    "mainCommit": "c42655dd4c289b28ba9d05e82b7adbbe3f9135bf",
+    "source": "original/web/mailing/subscripcio.php",
+    "gitBlob": "c58ad67f6ddd4a3a31eed5d14f07bf93f76be44a",
+    "sha256": "ee8c5bfe05d02dde6a196aa594639d6e9211bd4acfebb4beed69ce1289174412"
+  },
+  "originalContract": {
+    "subscriptionMaster": "mailing",
+    "lookup": "SELECT mail FROM mailing WHERE mail=?",
+    "insert": "INSERT INTO mailing (mail) VALUES (?)",
+    "alreadyPresent": "Report already subscribed; no insertion or notification",
+    "confirmationSender": "atencio.usuari@formacio.prisma.cat",
+    "requestSenderRemainsSeparate": "atencio.usuari@prisma.cat",
+    "legacyWeaknesses": [
+      "GET can insert using an email address without proof of possession",
+      "Raw URI parsing does not correctly decode encoded email addresses",
+      "Notifications precede insertion success",
+      "No single-use, expiration or replay protection is present"
+    ]
+  },
+  "promotionBoundary": {
+    "originalModified": false,
+    "bulkLegacyTreeCopied": false,
+    "listMessengerEngineRequiredByConfirmation": false,
+    "excludedFromRelease": [
+      "legacy mailing administration and bulk senders",
+      "legacy preferences and connection configuration",
+      "subscriber datasets, uploads and traffic logs"
+    ],
+    "subscriberDataOrCredentialsRead": false,
+    "newSubscriptionMasterCreated": false
+  },
+  "assets": {
+    "userUploadsDirectlyToHosting": true,
+    "imageTarget": "htdocs/public/img/",
+    "faviconTarget": "htdocs/public/favicon.ico",
+    "localImageCopiesRequiredForCodeAdaptation": false,
+    "hostingAssetPresenceVerified": false
+  },
+  "realDatabaseMailPaymentsDeployPerformed": false
+}

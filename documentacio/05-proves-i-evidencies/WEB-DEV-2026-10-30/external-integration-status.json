@@ -1,0 +1,21 @@
+{
+  "ok": true,
+  "scope": "LOCAL_INTEGRATION_SOURCE_PRESENCE_ONLY",
+  "complete": true,
+  "missingSources": [],
+  "newsletterConfirmation": {
+    "logicalHandler": "mailing/subscripcio.php",
+    "source": "public/mailing/subscripcio.php",
+    "available": true,
+    "sha256": "ac3a10a06c6b08e211be912c4cd88da8eec7ca464ee06960c56245fa6a609cb8",
+    "handlerSemanticsVerified": false,
+    "subscriptionConfirmed": false
+  },
+  "hostingVerified": false,
+  "activationAuthorized": false,
+  "limitations": [
+    "Local regular readable source presence only; no handler is executed.",
+    "Presence does not verify consent, suppression, database schema or deployed publication.",
+    "No confirmation placeholder or second newsletter master is generated."
+  ]
+}

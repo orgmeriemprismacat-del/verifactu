@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 require __DIR__.'/support/Uc111JasomPriceFixtures.php';
-require dirname(__DIR__).'/inc/Uc111JasomEnrollmentPriceSource.php';
-require dirname(__DIR__).'/inc/Uc111JasomStageOutbox.php';
+require dirname(__DIR__).'/app/inc/Uc111JasomEnrollmentPriceSource.php';
+require dirname(__DIR__).'/app/inc/Uc111JasomStageOutbox.php';
 $pass=0;
 function quoteCheck(bool $ok,string $case):void {global $pass;if(!$ok)throw new RuntimeException('FAIL '.$case);++$pass;}
 function quoteDenied(callable $fn,string $code):void {

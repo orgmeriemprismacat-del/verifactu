@@ -1,11 +1,15 @@
 # Migració de quatre BDs: procediment vigent i límits d'aplicació
 
-**Entrada vigent C38 — 04/11/2026.** Aquesta és la guia única de preparació i
+**Entrada vigent C40 — 04/11/2026.** Aquesta és la guia única de preparació i
 d'aplicació controlada posterior de #1410 i la seva continuació #1441.
-Sota [EXEC38](../../00-control/01-governanca/EXEC-MIGRACIO-CONSOLIDACIO-BRANQUES-I-TANCAMENT-TECNIC-2026-11-04-38.md), els antecedents i les proves anteriors es conserven al final; els seus límits
+Sota [EXEC40](../../00-control/01-governanca/EXEC-MIGRACIO-QUARANTENA-ROLS-I-REVISIO-FACTURES-2026-11-04-40.md), els antecedents i les proves anteriors es conserven al final; els seus límits
 històrics no substitueixen l'ordre actual d'aquesta secció.
 
-[Consolidació i tancament tècnic C38](MIGRACIO-CONSOLIDACIO-I-TANCAMENT-PENDENTS-2026-11-04.md): dues ascendències conservades i cinc resolucions revisades; 14 polítiques ja acreditades reflectides al catàleg, 146 destins amb disposició explícita i 155 revisions de dades/preservació. Les tres diferències WEB d'autenticació SMTP es preserven segons la política DEV existent: no calen valors nous per preparar la migració. No hi ha aprovació de buits o població material. Les decisions ACL, UC011 i les comprovacions del destí efectiu conserven els seus gates.
+[Preparació C40 de permisos i factures des de la font original](MIGRACIO-ROLS-CONEGUTS-I-REVISIO-65-FACTURES-2026-11-04.md): la responsable aprova preparar els rols coneguts, la quarantena de referències10/11/12/72 i READ com a navegació amb IDs exactes. El builder prepara 737 relacions candidates. `gestio.factures` és la font dels 24 camps originals: l'opció explícita `--prepare-invoice-migration` afegeix el perfil administratiu de només absències, amb 65 files i 64 JSON plans PROCESS per al builder/importador històric UC011 existent. Una R continua en revisió fiscal; la confirmació de cancel·lació total i retorn no equival a classificar-la o executar un reemborsament. Defaults, exclusions genèriques,31 divergències preexistents i ledger conservats. Cap aplicació DEV o hosting acreditat.
+
+**Antecedent C39:** [Compleció C39 i matriu de mecanismes existents](MIGRACIO-INTEGRACIO-MAIN-I-POSTFLIGHT-COMPLET-2026-11-04.md): integració conservadora de main a #1410, contracte WEB de36 operacions amb UC118 atòmic i postflight de preservació de79 taules SIF i dos ponts WEB. Cinc separadors ACL buits s'expliquen per equivalència nativa; quatre referències a rols absents i la semàntica READ continuen pendents. Disset divergències de número són àlies històrics aprovats, sense modificar factures. Les65 absències administratives i14 altres divergències no es presenten com resoltes. La classificació tècnica dels destins no aprova població, buits o provisió. Cap aplicació DEV o hosting acreditat.
+
+**Antecedent C38:** [Consolidació i tancament tècnic C38](MIGRACIO-CONSOLIDACIO-I-TANCAMENT-PENDENTS-2026-11-04.md): dues ascendències conservades i cinc resolucions revisades; 14 polítiques ja acreditades reflectides al catàleg, 146 destins amb disposició explícita i 155 revisions de dades/preservació. Les tres diferències WEB d'autenticació SMTP es preserven segons la política DEV existent: no calen valors nous per preparar la migració. No hi ha aprovació de buits o població material. Les decisions ACL, UC011 i les comprovacions del destí efectiu conserven els seus gates.
 
 La responsable ha fixat que els arxius originals aportats prevalen per als
 camps no fiscals divergents. El mateix runner incorpora un pla privat
@@ -13,6 +17,19 @@ d'actualitzacions abans/després, separat dels INSERT de files absents.
 [Procediment C37 complet, abast, represa i límits](MIGRACIO-ACTUALITZACIO-NOFISCAL-DES-DELS-ARXIUS-2026-11-03.md).
 La prohibició antiga de sobreescriure aquests camps queda superada només
 dins aquest abast; factures històriques, configuració i permisos es preserven.
+
+[Proves i evidències C40](../05-proves-i-evidencies/MIGRACIO-ROLS-I-FACTURES-PROVES-2026-11-04.md)
+recull les execucions reals del tall actual; les qualificacions següents
+conserven el seu abast històric i no es reetiqueten com a noves passades.
+
+**Qualificació C39 executada:**580 proves conjuntes sense errors/skips,133
+fonts compilades i163 comprovacions SIF de fonts correctes.43 casos WEB/
+identitat,25 dels quals sobre MySQL8.0.40 descartable. Control estàtic77 i
+YAML local correctes; no s'afirma GitHub Actions PASS. Preparació integral
+exit0/613,096s amb790 artefactes/58directoris; postflight dels dumps aportats
+exit2 REVIEW/487,539s amb42 artefactes/6directoris, preservació79SIF+2WEB i
+17àlies explicats. Mateixos60 lots INSERT/3.075 candidats i976UPDATE;
+59 implementacions/55 contractes estables. [Evidència C39 i límits](../05-proves-i-evidencies/MIGRACIO-INTEGRACIO-MAIN-I-POSTFLIGHT-PROVES-2026-11-04.md).
 
 **Qualificació C38 executada:** 488 proves pures i 155 comprovacions de fonts
 SIF correctes, zero omissions; 129 fonts compilades, 59 pins de codi i
@@ -51,10 +68,13 @@ subjectes als gates indicats. No habiliten activació, cobrament, fiscalitat o m
 
 La matriu executable cobreix **95 taules originals i 903 camps**: 82 COPY,
 tres COPY_AND_DERIVE, set EXCLUDE, un OWNER_HANDOFF i dos REVIEW. Les
-**46 polítiques de destí** cobreixen taules, patrons i columnes: les32
-del tall C36 i14 polítiques de preservació/no backfill ja acreditades i
-reflectides a C38. No equivalen a46 taules que s’hagin d’omplir. Les **20 regles entre serveis**
-inclouen preservació, còpia, derivació condicionada i exclusions; no són
+**201 polítiques de destí** cobreixen taules, patrons i columnes: les46
+del tall C38 i155 disposicions individuals acreditades a C39. Aquestes155
+es divideixen en81 preservacions (79SIF i dos ponts WEB),68 productors
+canònics PHP, cinc contractes de provisió externa i una taula de hold
+inactiva sense autoritat de productor acreditada. No equivalen a201 taules
+que s'hagin d'omplir. Les **20 regles entre serveis** inclouen preservació,
+còpia, derivació condicionada i exclusions; no són
 20 transformadors de dades pendents.
 
 La [matriu camp a camp](MIGRACIO-MATRIU-TAULES-CAMPS-2026-10-29.md), el
@@ -93,10 +113,15 @@ administratiu pendent com si ja estigués implementat o autoritzat.
 Els holds no poden allargar la retenció documental aprovada; les revocacions
 no es reconstrueixen de baixes o descomptes; `web_sif_resource_link` no es
 confón amb `WEB.fact_rels`. Es preserven els registres existents i no s'inventa
-història per omplir aquests destins. C36 va reflectir l’exclusió ja aprovada de `gestio_dev.intranet`. C38
-reconeix14 polítiques tècniques més:146 rutes o polítiques conegudes i155
-revisions de dades/preservació pendents. L’anotació històrica es
-conserva; no s’ha aprovat poblar, crear o buidar aquesta taula.
+història per omplir aquests destins. C36 va reflectir l’exclusió ja aprovada
+de `gestio_dev.intranet`. C39 completa la classificació tècnica de301/301
+destins amb evidència individual: zero mancances de disposició tècnica,
+**sense aprovar dades, buits, grants o provisions**. La
+[matriu de tancament C39](diagnostics/migracio_comptes_destins_2026_10_31/target_population_closure_c39.json)
+conserva els set gates de dades/aplicació en false. En particular,
+`discount_evidence_hold` no té productor autoritzat acreditat i roman
+inactiu; no queda desplegat o funcional pel fet de tenir una classificació.
+L’anotació històrica i el tancament C38 es conserven.
 
 El paquet privat emet `target_coverage/target_table_coverage.json` i els
 quatre `target_coverage/<schema>_exact_counts_readonly.sql`, vinculats al
@@ -130,9 +155,9 @@ notificacions o registre fiscal per fer desaparèixer un recompte zero.
 | Còpia INTRA inert | Mateix generador INTRA | Usuaris/configuració sense secrets importats; no pressuposa login usable ni configuració DEV resolta. |
 | Divisió RBAC | `export_intra_rbac_snapshot.py` → `prepare_intra_rbac_backfill.py` | Una sola derivació de rols, pàgines i funcions; snapshot postcòpia i significat dels permisos aprovats abans d'emetre SQL. |
 | Prerequisit i highwater IDPAG | `prepare_idpag_sequence_schema.py` → `finalize_web_data_migration.py` → `reconcile_idpag_highwater.py` | Estructura buida abans de copiar; comptador monòton després de verify complet. Cap ID reservat o allocator habilitat. |
-| Còpia administrativa de factures | `reconcile_administrative_invoice_history.py` | Compara els24 camps, conserva absències/divergències per al propietari; no escriu factures. |
-| Descomposició/importació fiscal | Eines UC011 de #870; exportadors de material, cinc CSV, rectificatives i lineage a #1410 | Contractes de handoff preparats; payloads, línies, documents i importació són del propietari #870. No segon writer. |
-| Coherència després de copiar | `prepare_four_db_migration.py --mode postflight` | Un mateix manifest extern de quatre exports; còpies, referències, administració i RBAC estricte. REVIEW no és acceptació del cutover. |
+| Còpia administrativa de factures | Comparador existent i perfil C40 de `nonfiscal_batch_runner.py` | Comparació per defecte només de lectura; opt-in prepara els24 camps de les65 absències en un manifest separat. Només INSERT absent/no-op idèntic; cap UPDATE de les31 divergents ni connexió SIF. |
+| Descomposició/importació fiscal | Eines UC011 de #870; material, CSV i opt-in `invoice_source_archive_candidates` a #1410 |64 JSON plans per al PROCESS propietari existent; registre/renderer originals pinats i detall conservat en una sola línia. R amb classificació pendent. Cap segon writer o importació executada. |
+| Coherència després de copiar | `prepare_four_db_migration.py --mode postflight` | Un mateix manifest extern de quatre exports; còpies, referències, administració, RBAC estricte i preservació SIF/WEB amb originals pinats. API sense baselines: NOT_ASSESSED/REVIEW. Autocomparació declarada, mai prova de destí migrat. |
 | FK físiques | SQL SELECT-only i `collect_declared_fk_orphans.py` | Mecanisme preparat; recompte actual exigeix lectura autoritzada posterior. Desconegut no és zero. |
 
 El camp genèric `preparation_status=REVIEW` no és una llista de migradors
@@ -153,7 +178,7 @@ pendents. El detall vigent es consulta a la matriu executable.
 | `factura_registres` i circuit AEAT | Cap registre o hash fiscal històric nou. | Importació històrica no activa el circuit fiscal. |
 | `historical_invoice_legacy_coverage` | Claims tècnics canònics a partir de relacions/UUID/idempotència existents; duplicitat o absència en REVIEW. | #1410, guard/prefix8; importació de factures separada a #870. |
 | `commercial_course_invoice_coverage`, `factura_documents` | Només claim propietari condicional o bytes originals verificats; no dret deduït del grup. | Propietaris comercials/UC011/documentació. |
-| `intra_user_role`, `intra_apartat_permission`, `intra_role_permission` | Derivació revisada del destí postcòpia; READ de funcions requereix aprovació explícita. | Únic builder RBAC. |
+| `intra_user_role`, `intra_apartat_permission`, `intra_role_permission` | C40 aprova coneguts/quarantena i READ de navegació amb IDs exactes; regenerar sobre el destí postcòpia. | Únic builder RBAC, mateixos gates; no substitueix l’autoritzador legacy per si sol. |
 | `intra_sif_action_journal`, `notificacions`, `notificacions_usuaris` | No poblar amb història fabricada; només operacions, esdeveniments i audiència autoritzats. | Productors runtime existents. |
 | `subscriptors` | Registre nou buit de sol·licituds WEB; no còpia de `mailing` ni consentiment històric. | Contracte estructural C31 i consumidor WEB. |
 
@@ -161,7 +186,7 @@ Les20 regles entre serveis queden cobertes per: una còpia d'identitat
 d'inscripcions, quatre prohibicions de síntesi de snapshots, una preservació
 de relacions SIF, una comparació administrativa de factures, cinc destins
 propietaris de factura, una custòdia documental, un pont de grup, tres
-divisions RBAC i tres destins propietaris de regals. Les32 polítiques de destí detallades
+divisions RBAC i tres destins propietaris de regals. Les201 polítiques de destí detallades
 i els95 mapes camp a camp continuen a `table_migration_plan.json` i
 `data_transformations.json`; no s'inventa una correspondència que no hi figura.
 
@@ -181,11 +206,12 @@ i els95 mapes camp a camp continuen a `table_migration_plan.json` i
 | 8c | Fer dry-run del paquet INSERT no fiscal seleccionat complet, amb els comptes i metadades revisats. | Motors/PK/columnes/triggers visibles, quiescència i zero conflictes no resolts dins l'àmbit seleccionat. |
 | 9 | Aplicar i reprendre els lots autoritzats amb el mateix journal. | Conservar payloads, manifest i IDs originals; verificació abans/després de cada lot. |
 | 10 | Fer verify complet de WEB/GESTIO/INTRA. | Sense límit de lots o selecció parcial presentada com a verificació global. |
+| 10a | Tractar les absències administratives amb el perfil C40 separat: dry-run, aplicació autoritzada i verify. | Manifest/SHA extern, reconstrucció original, UUID/BD i gates específics; les31 divergents es preserven i una clau sobrevinguda diferent bloqueja. |
 | 11 | Exportar el destí postcòpia i executar postflight unificat amb quatre exports i manifest extern. | Còpies, referències, administració i RBAC són àmbits diferents; cap zero parcial es converteix en GO. |
 | 12 | Recollir i revisar recomptes SELECT-only de FK físiques i les referències PHP. | Permisos insuficients, pares externs o conjunt desconegut continuen UNKNOWN. |
 | 13 | Preparar pla fresc de finalització WEB/highwater i aplicar-lo si es compleixen els gates. | Verify complet, identitat del servidor, escriptors IDPAG aturats i comptador només monòton; allocator encara desactivat. |
-| 14 | Reexportar RBAC del destí poblat i usar el builder únic, amb aprovació de semàntica i anomalies. | Cap grant inventat, conegut parcial implícit o validació de permisos basada en taules buides. |
-| 15 | Lliurar material, identitats, documents, R i lineage al propietari UC011 seleccionat. | Contracte revisat, conciliació material i autorització pròpia; no executar un HEAD nou només perquè existeixi. |
+| 14 | Reexportar RBAC del destí poblat i preparar l’abast conegut C40, inclòs READ de navegació. | Quarantena explícita, SHA canònic fresc, flags de parcialitat/READ; cap validació de permisos basada en taules buides o revocació legacy presumpta. |
+| 15 | Lliurar material, identitats,64 JSON PROCESS, R i lineage al propietari UC011 seleccionat. | Contracte i preflights sobre destí fresc, autorització pròpia i R classificada quan correspongui; no executar un HEAD nou només perquè existeixi. |
 | 16 | Validar els consumidors i hosting, i decidir cutover/activació en un encàrrec separat. | Preparació o aplicació de dades no equivalen a circuits funcionals/fiscals habilitats. |
 
 ### Preparació offline executada en aquest encàrrec
@@ -210,11 +236,58 @@ python3 scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py \
 `review`. No corregir dates o executar imports per fer desaparèixer revisions.
 Les credencials només es configuren fora de Git per l'operador del pas futur.
 
+### Preparació opt-in C40 de les factures originals
+
+Les ordres anteriors conserven el seu comportament per defecte. Per afegir
+els dos circuits de factura, usar explícitament `--prepare-invoice-migration`
+en `preflight` i `prepare`, sempre amb `--scope all`, el mateix checkout/ref
+UC011 revisat i una sortida privada nova:
+
+```sh
+python3 scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py \
+  --mode preflight --scope all --prepare-invoice-migration \
+  --source-dir /privat/fonts-aprovades --out-private /privat/preflight-factures-nou \
+  --zero-date-policy preserve-legacy \
+  --uc011-owner-checkout /privat/uc011-126b-revisat \
+  --uc011-owner-ref 126b54e3f1051af3ef550e44be46d2d2eb60da3c
+
+python3 scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py \
+  --mode prepare --scope all --prepare-invoice-migration \
+  --source-dir /privat/fonts-aprovades --out-private /privat/paquet-factures-nou \
+  --zero-date-policy preserve-legacy \
+  --uc011-owner-checkout /privat/uc011-126b-revisat \
+  --uc011-owner-ref 126b54e3f1051af3ef550e44be46d2d2eb60da3c
+```
+
+Revisar al `preparation_report.json` els blocs
+`administrative_missing_invoice_copy` i `uc011_source_archive_candidates`,
+a més del marcador final i de tots els artefactes vinculats. El generador
+no connecta a BD ni executa PHP propietari; la qualificació prèvia dels64
+inputs s'ha fet separadament amb la classe pura del builder. No confondre
+un report preparat amb un import executat.
+
+| Sortida del paquet | Contracte i ús |
+| --- | --- |
+| `administrative_missing_copy/manifest.json` i lots | Perfil separat de65 absències originals;24 camps i PK `id`. Fixar el SHA extern del manifest per a cada mode del mateix runner. |
+| `invoice_source_archive_candidates/source-archive-candidates-report.json` | Procedència, pins de material/renderer/propietari,64 candidats i una revisió; no autoritza importació. |
+| `invoice_source_archive_candidates/payload-inputs/case-NNNNN.json` | Cada fitxer és un únic objecte pla per a `--payload-file` del PROCESS propietari. El nom és un índex de paquet, no un nou ID de factura. |
+| `source-archive-candidates.jsonl` i `source-archive-review.jsonl`, dins la mateixa carpeta | Wrappers auditables i cas R pendent; no són un payload únic per passar a la CLI de factures. |
+
+CONCEPTE1 es conserva a `CONCEPTE` i CONCEPTE2 a `DETALL` (tipus TEXT), amb una sola
+línia/import segons el renderer original; no es trunca text ni es divideix
+l'import. Es preserva la declaració fiscal de la font, sense inventar una
+causa AEAT, revisor humà, CHARGE o relació d'inscripció/IDPAG.
+
+L'opció és rebutjada en `postflight` i `verify-package`; aquests modes mantenen
+les seves ordres pròpies. El postflight compara els exports posteriors
+revisats i no prepara ni aplica la còpia. L'aplicació administrativa i el
+handoff SIF s'expliquen més avall com a passos futurs separats.
+
 ### Materials que cal conservar i lliurar
 
 | Material | Preparació i ubicació |
 | --- | --- |
-| Codi executable | Checkout complet del commit revisat, amb els directoris canònics i dependències; els57 pins del preparador no són un paquet PHP autònom. |
+| Codi executable | Checkout complet del commit revisat, amb els directoris canònics i dependències; els59 pins d’implementació i56 contractes del preparador no són un paquet PHP autònom. |
 | Originals | Els sis dumps aprovats fora del repositori, sense modificar-los o substituir-los pels exports nous. |
 | Paquet privat | Directori generat sencer: report, matriu, deltes, lots, revisió de conflictes, diagnòstics i handoffs. No publicar-lo al GitHub o al DocumentRoot. |
 | Empremta externa | SHA-256 del `preparation_report.json` d'origen revisat, conservada separadament del paquet transferit. |
@@ -598,7 +671,17 @@ de nou; no editar el JSON revisat per fer-lo coincidir.
 
 ### Permisos INTRA derivats del destí poblat
 
-Per als permisos, després de copiar i verificar les taules base:
+C40 aprova la preparació dels coneguts i la quarantena de referències als
+rols absents10/11/12/72, amb els literals originals conservats. També confirma
+READ com a navegació de funcionalitats, amb IDs exactes:1 no és10. No es creen
+permisos WRITE/APPROVE/ADMIN de funció; `ROLS_EDITAR` d'apartat és un domini
+separat. El codi legacy continua llegint les ACL antigues: omplir les taules
+normalitzades no substitueix l'autoritzador ni revoca els seus accessos.
+
+Després de copiar i verificar les taules base, exportar un destí real poblat
+i revisar el seu nou snapshot. L'INTRA buit dels dumps aportats no valida
+permisos; la projecció privada737 provinent dels originals és preparació,
+no un export postcòpia.
 
 ```sh
 python3 scripts/migration/4bd-2026-10-29/export_intra_rbac_snapshot.py \
@@ -606,33 +689,39 @@ python3 scripts/migration/4bd-2026-10-29/export_intra_rbac_snapshot.py \
   --expected-sha256 '<SHA256_INTRA_REVISAT>' --source-schema intra_dev \
   --out-private /privat/rbac-postcopia.json \
   --private-report /privat/rbac-postcopia-procedencia.json
+
 python3 scripts/migration/prepare_intra_rbac_backfill.py \
-  --input /privat/rbac-postcopia.json --partial-known-only \
-  --report /privat/rbac-diagnostic-complet-nou.json
+  --input /privat/rbac-postcopia.json --partial-known-only --permission-scope all \
+  --report /privat/rbac-preview-coneguts-nou.json
+
 python3 scripts/migration/prepare_intra_rbac_backfill.py \
-  --input /privat/rbac-postcopia.json --report /privat/rbac-preview-nou.json
-python3 scripts/migration/prepare_intra_rbac_backfill.py \
-  --input /privat/rbac-postcopia.json --report /privat/rbac-emissio-nova.json \
-  --emit-sql /privat/rbac-revisat.sql \
-  --approve-sha256 DIGEST_CANONIC_DEL_PREVIEW --approve-function-read
+  --input /privat/rbac-postcopia.json --partial-known-only --approve-partial-known \
+  --permission-scope all --approve-function-read \
+  --approve-sha256 '<SNAPSHOT_SHA256_CANONIC_REVISAT_DEL_PREVIEW>' \
+  --report /privat/rbac-emissio-coneguts-nova.json \
+  --emit-sql /privat/rbac-coneguts-revisat.sql
 ```
 
-El diagnòstic amb `--partial-known-only` i sense `--emit-sql` mostra totes
-les anomalies `ambiguous_field_review`, incloses les nou observades. És
-només una revisió privada; no modifica ACL ni genera permisos. El preview
-estricte següent continua bloquejant fins resolució dels casos. Un diagnòstic
-parcial correcte no autoritza un subconjunt de permisos ni l’emissió de SQL.
+La projecció comprovada prepara54 relacions usuari/rol,596 permisos d'apartat
+i87 READ de funció:737 candidats. El recompte del snapshot fresc pot diferir;
+no forçar-lo a coincidir amb aquests nombres. Revisar `ambiguous_field_review`
+i les quatre referències en quarantena, sense inventar rols. Els cinc
+separadors buits equivalents mantenen la normalització acreditada C39 i el
+rol textual0. El mode estricte continua disponible i bloqueja les referències
+absents; l'abast conegut requereix els flags de parcialitat explícits.
 
-L'última ordre només és vàlida després d'un preview estricte qualificat i la
-revisió del significat READ de funcions. `--approve-sha256` és el valor
-canònic `snapshot_sha256` del preview, no el hash del fitxer JSON amb format.
-Les nou anomalies ACL detectades bloquegen el mode estricte fins resolució
-propietària; les set taules RBAC buides del dump no validen permisos.
-Un subconjunt conegut requereix
-la decisió explícita i els dos flags de parcialitat; no s'activen per defecte.
-El SQL generat continua en ROLLBACK per defecte i no és un grant aprovat o executat.
-No substituir-lo per COMMIT sense revisió d'aplicació específica; cal reexportar
-el resultat i repetir l'analitzador després de l'aplicació autoritzada.
+`--approve-sha256` és el `snapshot_sha256` canònic del preview, no el hash del
+JSON amb format. El report d'emissió completa reflecteix el significat
+`READ_NAVIGATION_EXACT_ROLE_IDS` aprovat; no esborra la quarantena o els
+controls d'aplicació. El SQL es genera en ROLLBACK per defecte. La substitució
+per COMMIT i l'aplicació de permisos requereixen revisió futura del destí i
+posterior reexportació/verificació; cap grant s'executa en aquesta preparació.
+
+Si es vol separar el desplegament dels dominis, usar el mateix builder amb
+`--permission-scope user-and-apartat`, mantenint SHA i parcialitat. No passar
+`--approve-function-read` en aquest abast: no emet `intra_role_permission` i
+les87 associacions de funció queden ajornades. El candidat anterior650 es
+conserva com a antecedent, sense eliminar la preparació completa737.
 
 ### Postflight offline amb exports revisats
 
@@ -654,6 +743,18 @@ Una execució vàlida publica `postflight_report.json` i retorna exit2 amb
 sense marcador final qualificat. `--intra-as-of` és opcional i explícit;
 sense instant, l'àmbit temporal queda NOT_ASSESSED. Aquest format és
 rebutjat pel finalitzador WEB com a paquet executable.
+
+C39 afegeix `sif_existing_data_preservation.json` i
+`web_existing_data_preservation.json`, vinculats al mateix report. La CLI
+resol també els dos baselines pinats a `--source-dir`; els compara amb SIF
+i WEB del mateix manifest de destins, conservant separats els originals de
+còpia i els quatre destins. La conciliació administrativa usa aquest mateix
+SIF actual. El prepare emet `preservation_postflight_requirements.json`,
+que enumera els requisits i no acredita cap destí futur. Les APIs antigues
+sense baselines retornen NOT_ASSESSED/REVIEW. Una autocomparació dels dumps
+és explícita; dues normalitzacions UC010 requereixen qualificació canònica
+separada encara que la projecció original coincideixi.
+
 
 ### Referències i FK físiques de cada servidor
 
@@ -678,6 +779,69 @@ qualsevol error o pare extern. Exit0 no acredita visibilitat total:
 `schema_wide_fk_coverage_certified=false` es conserven. La qualificació DBA
 del catàleg i les referències entre serveis continua sent una prova separada.
 
+### Còpia administrativa C40: mateix runner, perfil separat
+
+Aquesta fase futura usa `administrative_missing_copy`, no els lots genèrics
+`batches`. La factura continua exclosa per defecte del perfil no fiscal.
+Fixar independentment el SHA del manifest administratiu revisat: és un
+ancoratge diferent del SHA del report de preparació o d'un pla UPDATE.
+
+El manifest conté `source_paths` absoluts dels originals i del snapshot
+inicial de GESTIO: el loader necessita aquests fitxers accessibles per
+reconstruir les absències. El ZIP sol no és un SQL autònom; també calen
+les fonts pinades i el mateix codi revisat fora del DocumentRoot. Si canvia
+la màquina o la ruta, regenerar en rutes privades noves amb els mateixos
+originals i snapshot inicial pinats, i revisar un nou SHA extern del manifest.
+No editar `source_paths` o recalcular un SHA sobre un manifest retocat per
+fer-lo passar com l'original revisat.
+
+Amb els perfils de servidor complets, UUID/BD, metadades i preflight físic
+revisats segons aquesta guia, les ordres són:
+
+```sh
+python3 scripts/migration/4bd-2026-10-29/nonfiscal_batch_runner.py \
+  --mode dry-run --bundle /privat/paquet-factures-treball/administrative_missing_copy \
+  --administrative-invoice-copy \
+  --expected-administrative-manifest-sha256 '<SHA_EXTERN_REVISAT_MANIFEST_ADMIN>'
+
+python3 scripts/migration/4bd-2026-10-29/nonfiscal_batch_runner.py \
+  --mode apply --execute \
+  --bundle /privat/paquet-factures-treball/administrative_missing_copy \
+  --administrative-invoice-copy \
+  --expected-administrative-manifest-sha256 '<SHA_EXTERN_REVISAT_MANIFEST_ADMIN>' \
+  --confirm APPLY_REVIEWED_ADMINISTRATIVE_INVOICE_COPY
+
+python3 scripts/migration/4bd-2026-10-29/nonfiscal_batch_runner.py \
+  --mode verify --bundle /privat/paquet-factures-treball/administrative_missing_copy \
+  --administrative-invoice-copy \
+  --expected-administrative-manifest-sha256 '<SHA_EXTERN_REVISAT_MANIFEST_ADMIN>'
+```
+
+No s'han executat sobre DEV en aquest encàrrec. `apply` exigeix tots quatre
+valors d'autorització/quiescència, configurats privadament per a l'operació:
+`PRISMA_MIGRATION_DEV_APPROVED=YES`,
+`PRISMA_MIGRATION_REVIEWED_DATA_APPROVED=YES`,
+`PRISMA_MIGRATION_ADMINISTRATIVE_INVOICE_COPY_APPROVED=YES` i
+`PRISMA_MIGRATION_FACTURES_WRITERS_QUIESCED=YES`. La configuració de connexió
+ha d'identificar GESTIO i el seu UUID esperat; no crear una ruta SIF per a
+la còpia ni retirar els guards perquè el pla inicial no coincideixi amb el
+servidor actual.
+
+El mateix motor reconstrueix el manifest des de les fonts pinades i tracta
+només `gestio_dev.factures`,24 camps i PK `id`. La clau sobrevinguda amb els
+mateixos valors és no-op; contingut diferent o número/emissor/seqüència ocupats
+provoquen revisió/rollback. Motors, FK/UNIQUE/triggers, locks/MDL, transacció i
+represa continuen qualificats. Cap UPDATE de les31 divergències existents i
+cap importació SIF. No barrejar aquest perfil amb `--update-plan` o
+`--conflict-review`, ni editar manifest, payloads o ledger per fer-los passar.
+
+Conservar el journal específic `administrative_invoice_copy_execution_log.jsonl`
+i reprendre amb el mateix paquet de treball. Verificar el paquet pristí
+abans de crear journals i conservar-lo separat. Després, exportar el destí
+fresc i repetir el postflight/reconciliador complet: cal acreditar les65
+absències tractades i les31 divergències inicials preservades, sense exigir
+un zero fictici de totes les diferències literals.
+
 ### Handoff de factures i reconstrucció propietària UC011
 
 El preparador general ja conserva, fora de Git, els subpaquets
@@ -689,14 +853,39 @@ documents originals, relacions i modes de rectificació s'han de qualificar
 segons el perfil seleccionat. Les empremtes de fonts, la selecció de perfil
 i els literal SQL no són una aprovació del contingut econòmic o fiscal.
 
-No s'inclou aquí una ordre d'importació UC011 sobre les dades reals: la PR
-#870 és propietària independent, el paquet seleccionat continua bloquejat
-per revisions materials i aquesta tasca no activa el seu writer. Una còpia
-administrativa absent tampoc s'omple amb l'importador fiscal. Els65 absents
-i31 divergents de `gestio_dev.factures` tenen comparador/dossier, **no un
-writer autoritzat**; EXEC13 continua vigent. No modificar allowlists, copiar
-una factura nova al SIF per resoldre un absent administratiu o substituir
-la conciliació propietària per un INSERT manual.
+C40 prepara64 JSON plans PROCESS per al builder/importador històric UC011
+existent, seleccionats des del registre original `gestio.factures`; no
+inventa un revisor humà ni exigeix universalment una segona base de dades,
+PDF o prova bancària. L'absència de relacions `facts_rels` es conserva i es
+revisa separadament: no es fabriquen links per grup/IDPAG. El contracte
+propietari, els preflights de destí i les autoritzacions d'execució segueixen
+sent obligatoris; no s'ha invocat la CLI d'importació real.
+
+Cada `payload-inputs/case-NNNNN.json` es lliura intacte com a
+`--payload-file` del `sif/scripts/process-historical-invoice-migration.php`
+del checkout/ref propietari revisat. No passar-hi el JSONL de wrappers,
+confondre el format amb l'entrada del LegacyPayloadAdapter humà o adoptar
+un HEAD nou sense qualificar-ne el contracte. El consumidor històric manté
+HISTORICAL/NO_VERIFACTU i els controls d'identitat/idempotència/represa;
+preparar un JSON no autoritza executar-lo. La còpia administrativa és una
+fase diferent i no s'omple executant l'importador fiscal.
+
+Per a l'única R, la responsable confirma cancel·lació total per reclamació i
+retorn. El [contrast documental ja efectuat](MIGRACIO-RECTIFICATIVA-HISTORICA-REVISIO-2026-11-04.md)
+acredita l'original i una única inscripció per l'enllaç explícit
+`FACTURA_RELACIONADA`, sense inventar una relació fiscal d'inscripció.
+El `MOTIU_BAIXA` original corrobora el relat i és buit al snapshot WEB;
+la seva correcció, amb `DATA_BAIXA` i `QUI_BAIXA`, ja forma part del pla
+UPDATE C37. No cal un altre migrador de baixes ni repetir aquesta revisió
+com si el vincle fos desconegut.
+
+DIFERENCIES és la representació proposada del delta d'anul·lació íntegra;
+**R1 continua com a proposta pendent de criteri jurídic/fiscal justificat**,
+segons el contracte i els propietaris UC-074/UC-005 indicats al suplement.
+No generar la R amb un tipus/mode suposat ni presentar la devolució com a
+executada. La còpia administrativa conserva el registre R original; el
+handoff SIF s'haurà de completar quan la classificació concreta estigui
+fixada, sense modificar la factura original.
 
 Conservar el retorn verificable del propietari: versions exactes de consumidor
 i contractes, abast del lot aplicat, identitats/material acceptats, exclusions,
@@ -754,10 +943,10 @@ pendent d'aplicació i conciliació completa**, encara que el codi estigui prepa
 | Tipus de pendent | Fet acreditat als snapshots aportats | Acció i propietari |
 | --- | --- | --- |
 | Dades copiables | 976 files divergents; 3.075 absències candidates als snapshots | Autoritat d'origen fixada per C37. Pla UPDATE guardat i INSERT separats preparats; aplicar i verificar posteriorment. Tercer estat viu en revisió, sense sobreescriure'l. |
-| Còpia administrativa | 65 absències i31 divergències de factures | Propietari de dades/UC011; no importació automàtica administrativa. |
+| Còpia administrativa |65 absències i31 divergències brutes:17 àlies explicats i14 altres casos | C40 implementa el perfil missing-only preparat de les65; aplicació posterior amb guards,31 existents protegides. SIF usa64 inputs PROCESS propietaris i una R amb classificació pendent. |
 | Identitat i material històric | 81 identitats no qualificades i evidència propietària pendent | Revisió d'identitats, línies, imports, documents i relacions amb UC011. |
 | Configuració | Valors de configuració pendents i projeccions inerts | Valors DEV/secrets fora de Git; no restaurar secrets de producció. |
-| Permisos | Nou anomalies ACL originals; les set taules RBAC del destí aportat són buides | Nou snapshot postcòpia, revisió de rols/funcions i decisió sobre qualsevol subconjunt; no usar zeros com a validació. |
+| Permisos | C39 resol5 separadors buits; C40 posa4 referències en quarantena i aprova READ de navegació. Les taules ACL del destí aportat són buides | Preparació737 ja acreditada; cal export postcòpia fresc, SHA revisat i aplicació posterior. La semàntica/subconjunt no tornen a ser decisions pendents; els zeros del dump no validen permisos. |
 | Referències i metadades actuals | FK físiques no recollides; snapshots no acrediten frescor o servidor | Recollida autoritzada posterior i revisió d'orfes/pares/visibilitat. |
 | Autorització SIF real | Prefix superior a14 continua LAB-ONLY abans de PDO | Autorització/qualificació d'entorn futura; no està concedida per preparar la migració. |
 | Consumidors, fiscalitat i activació | No verificats al hosting | Propietaris dels canals i UCs; validació separada, sense AEAT, cobrament o hashes nous en aquesta migració. |

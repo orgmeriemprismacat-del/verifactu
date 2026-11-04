@@ -104,9 +104,9 @@ final class Uc091JournalFixtureStmt
     public function close(): bool {return true;}
 }
 
-require_once __DIR__ . '/../inc/Uc091GroupTierQuotePolicy.php';
-require_once __DIR__ . '/../inc/Uc091GroupTierQuoteSeal.php';
-require_once __DIR__ . '/../inc/Uc091GroupTierQuoteJournal.php';
+require_once __DIR__ . '/../app/inc/Uc091GroupTierQuotePolicy.php';
+require_once __DIR__ . '/../app/inc/Uc091GroupTierQuoteSeal.php';
+require_once __DIR__ . '/../app/inc/Uc091GroupTierQuoteJournal.php';
 
 $rows = [[
     'ID_PREU' => 33, 'NUM_ALUMN_MIN' => 3, 'NUM_ALUMN_MAX' => 4,
@@ -238,7 +238,7 @@ $case('deny-fraudulent-discount', static function() use ($sealed,$invoke,$reject
 
 // Real acceptance + seal + bridge + journal. Only the tariff reader is a stub;
 // it supplies a server-controlled quote and requires an explicit lock flag.
-require_once __DIR__ . '/../inc/Uc091GroupTierEnrollmentBridge.php';
+require_once __DIR__ . '/../app/inc/Uc091GroupTierEnrollmentBridge.php';
 $testSession = 'UC091-AUTHENTICATED-SESSION';
 $testSecret = str_repeat('S', 48);
 $testNow = 1792854000;

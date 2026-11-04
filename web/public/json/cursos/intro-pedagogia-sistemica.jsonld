@@ -1,0 +1,77 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Introducció a la Pedagogia Sistèmica",
+  "url": "https://www.prisma.cat/cursos/intro-pedagogia-sistemica",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/intro-pedagogia-sistemica.jpg",
+  "description": "La pedagogia sistèmica ofereix comprensions i solucions eficients per afrontar les necessitats actuals a les aules: diversitat, dificultats d'aprenentatge, problemes de conducta, noves estructures familiars i interculturalitat. Curs online per a professionals educatius i de l'ajuda, amb eines i recursos pràctics per aconseguir un bon funcionament del procés educatiu.",
+  "about": [
+    "Pedagogia sistèmica i teoria general de sistemes",
+    "Intervenció pedagògica vs intervenció terapèutica",
+    "Ordre, estructura i equilibri en l'aula",
+    "Atenció a la diversitat i problemàtiques educatives",
+    "Estratègies per millorar relacions educatives i familiars"
+  ],
+  "educationalCredentialAwarded": [
+    "Certificat de formació permanent per al professorat",
+    "Compta per acreditar el perfil professional Atenció a la diversitat de l'alumnat"
+  ],
+  "educationalLevel": ["Infantil", "Primària", "Secundària"],
+  "learningResourceType": ["Curs en línia", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": "teacher"
+  },
+  "teaches": [
+    "Fonaments i història de la Pedagogia Sistèmica",
+    "Bases conceptuals i sistemes familiars",
+    "Mirada sistèmica a l'aula i centre educatiu",
+    "Estratègies i recursos per a situacions complexes",
+    "Millora de relacions entre alumnes, docents i famílies"
+  ],
+  "courseWorkload": "PT40H",
+  "video": {
+    "@type": "VideoObject",
+    "name": "Introducció a la Pedagogia Sistèmica",
+    "description": "Explicació de com la Pedagogia Sistèmica permet afrontar de manera eficaç les necessitats i realitats de l'aula, amb exemples pràctics i orientacions pedagògiques.",
+    "thumbnailUrl": "https://www.prisma.cat/img/cursos/intro-pedagogia-sistemica.jpg",
+    "embedUrl": "https://www.youtube.com/embed/ixI44ALI7GE",
+    "contentUrl": "https://www.youtube.com/watch?v=ixI44ALI7GE",
+    "uploadDate": "2020-09-16T08:00:00+08:00"
+  },
+  "hasCourseInstance": {
+    "@type": "CourseInstance",
+    "courseMode": "Online",
+    "timeRequired": "PT40H",
+    "instructor": [
+      {
+        "@type": "Person",
+        "name": "Laura Soliva del Río",
+        "jobTitle": "Mestra d'Educació Infantil i diplomada en Pedagogia Sistèmica",
+        "description": "20 anys d'experiència docent en Infantil i Primària, postgraduada i màster en Pedagogia Sistèmica, formadora i tallerista.",
+        "image": "https://www.prisma.cat/img/docents/laura-soliva-rio-large.png"
+      },
+      {
+        "@type": "Person",
+        "name": "Ester Puigdemont Melian",
+        "jobTitle": "Mestra d'Educació Infantil i postgraduada en Pedagogia Sistèmica",
+        "description": "Experiència docent en Infantil, Primària i educació especial, especialista en constel·lacions familiars i processos sistèmics.",
+        "image": "https://www.prisma.cat/img/docents/ester-puigdemont-melian-large.png"
+      }
+    ],
+    "offers": {
+      "@type": "Offer",
+      "url": "https://www.prisma.cat/cursos/intro-pedagogia-sistemica",
+      "priceCurrency": "EUR",
+      "price": "90",
+      "availability": "https://schema.org/InStock"
+    }
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Gestió del Temps i Docència",
+  "url": "https://www.prisma.cat/cursos/gestio-temps-docencia",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/gestio-temps-docencia.jpg",
+  "description": "Curs adreçat a professionals de l’educació que volen millorar la gestió del temps en la seva pràctica docent. Proporciona eines i estratègies per planificar les activitats professionals, identificar els factors que dificulten l’ús eficient del temps i desenvolupar hàbits que permetin optimitzar el treball individual i col·lectiu en els centres educatius.",
+  "about": [
+    "Gestió del temps en l’àmbit educatiu",
+    "Organització del treball docent",
+    "Estrès i motivació en la docència",
+    "Productivitat professional",
+    "Treball en equip en centres educatius"
+  ],
+  "educationalCredentialAwarded": "Certificat de formació permanent per al professorat",
+  "educationalLevel": [
+    "Infantil",
+    "Primària",
+    "Secundària"
+  ],
+  "learningResourceType": [
+    "Curs en línia",
+    "Formació per a professionals de l’educació"
+  ],
+"provider": {
+  "@type": "Organization",
+  "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+  "sameAs": "https://www.prisma.cat/",
+  "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+},
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": [
+      "teacher",
+      "educational professional",
+      "psychologist",
+      "psychopedagogue"
+    ]
+  },
+  "teaches": [
+    "Comprendre els principis bàsics de la gestió del temps en la pràctica educativa",
+    "Identificar els factors personals i organitzatius que dificulten la gestió del temps",
+    "Reconèixer els 'vampirs del temps' en l’àmbit professional i educatiu",
+    "Aplicar tècniques de planificació i organització del treball docent",
+    "Millorar la gestió del temps individual i col·lectiu en centres educatius",
+    "Relacionar la gestió del temps amb l’estrès, la motivació i l’autoestima"
+  ],
+  "courseWorkload": "PT30H",
+  "hasCourseInstance": {
+    "@type": "CourseInstance",
+    "courseMode": "online",
+    "timeRequired": "PT30H",
+    "instructor": [
+      {
+         "@type": "Person",
+         "name": "Carol Esquinas Parron",
+         "jobTitle": "Mestra especialista en Educació Infantil i Primària",
+         "description": "Mestra especialista en Educació Infantil i Primària per la Universitat de Barcelona amb experiència docent en centres educatius. Ha participat en el disseny i coordinació d'activitats educatives i en projectes relacionats amb la competència matemàtica a Educació Primària.",
+         "image": "https://www.prisma.cat/img/docents/carol-esquinas-parron-large.png"
+      },
+      {
+         "@type": "Person",
+         "name": "Francesc Sedó Capdevila",
+         "jobTitle": "Professor de Química, Coach educatiu i practitioner en PNL",
+         "description": "Professor de Secundària amb més de quinze anys d'experiència docent. És màster en Coaching i Lideratge Personal per la Universitat de Barcelona i practitioner en Programació Neurolingüística per l’Institut Gestalt. Especialista en resolució de conflictes, gestió d’equips i habilitats socioemocionals aplicades a l’àmbit educatiu.",
+         "image": "https://www.prisma.cat/img/docents/francesc-sedo-capdevila-large.png"
+      }
+    ]
+  },
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/cursos/gestio-temps-docencia",
+    "priceCurrency": "EUR",
+    "price": "70",
+    "availability": "https://schema.org/InStock"
+  }
+}

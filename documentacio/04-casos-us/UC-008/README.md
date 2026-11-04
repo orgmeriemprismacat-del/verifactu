@@ -1,3 +1,5 @@
+> **Aclariment d'entorns compartits 30/10/2026:** el retorn del panell UC-008 utilitza el mateix validador segur que UC-010 i respecta `https://intranet-pre.prisma.cat/intranet-dev` (DEV) versus `https://intranet-pre.prisma.cat/intranet-pre` (PRE). Els links es creen dins el prefix de l'aplicació i no al domini arrel. Gate d'UC-008/DEV/PRE i sessions sense activar per aquesta correcció. [Decisió](../../../00-control/01-governanca/DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01.md).
+
 # UC-008 — Gestionar incidència · auditoria i reconciliació 2026-10-09
 
 > **Comprovació aprovada i implementada en local (26/10/2026):** [resposta perduda, contingut/journal atòmics i recuperació](29-comprovacio-atomica-aprovada-2026-10-26.md). 22 MySQL + 10 HTTP de recuperació PASS; mode OFF per defecte, sense desplegament. SUPERADA la marca pendent dels talls següents només per al desenvolupament local aprovat.

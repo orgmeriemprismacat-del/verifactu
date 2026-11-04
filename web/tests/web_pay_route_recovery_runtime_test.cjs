@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // Real PHP templates and loopback HTTP; only metadata is stubbed.
 // No database, Redsys, SMTP, production requests or deployment.
 const assert = require('node:assert/strict');
@@ -18,8 +19,9 @@ let gatewayConfigurationCases = 0;
 const copy = name => {
     const destination = path.join(temp, name);
     fs.mkdirSync(path.dirname(destination), {recursive: true});
-    fs.copyFileSync(path.join(root, 'web', name), destination);
+    fs.copyFileSync(sourcePath(path.join(root, 'web', name)), destination);
 };
+copy('PrismaWebLayout.php');
 const quote = text => "'" + text.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
 function render(name, env, method = 'GET') {
     const program = `putenv('SIF_ENV=${env}'); $_SERVER['REQUEST_URI']='/cursos/synthetic';`

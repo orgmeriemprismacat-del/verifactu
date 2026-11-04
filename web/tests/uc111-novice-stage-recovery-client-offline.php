@@ -29,7 +29,7 @@ function curl_getinfo(object $curl, int $id): int {return $curl->response['statu
 function curl_error(object $curl): string {return $curl->response['error']??'';}
 function curl_close(object $curl): void {$curl->closed=true;}
 
-require dirname(__DIR__) . '/inc/SifNoviceEnrollmentStageClient.php';
+require dirname(__DIR__) . '/app/inc/SifNoviceEnrollmentStageClient.php';
 $passed=0;
 function check(bool $condition,string $message): void {
     global $passed;

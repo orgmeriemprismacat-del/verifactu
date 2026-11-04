@@ -37,7 +37,7 @@ def _merge_columns(target, additions):
 
 def _dump(path, tables, records, *, schema, primary=None, intra=False):
     """Render complete synthetic CREATE/INSERT exports; never execute SQL."""
-    output = ['-- Database: `' + schema + '`\n']
+    output = ['-- Database: `' + schema + '`\n', 'SET SQL_MODE="NO_AUTO_VALUE_ON_ZERO";\n']
     for table, columns in sorted(tables.items()):
         output.append('CREATE TABLE `' + table + '` (\n')
         definitions = []
@@ -83,6 +83,7 @@ def make_fixture(root):
     fiscal = {'factura': ['UUID_FACTURA'],
               'fact_rels': ['UUID_FACTURA', 'FACTURA_RELACIONADA', 'SOURCE_TYPE', 'SOURCE_ID'],
               'factura_linia': ['UUID_FACTURA', 'SOURCE_TYPE', 'SOURCE_ID']}
+    _merge_columns(fiscal, administrative.ALIAS_COLUMNS)
     academic = lineage_fixture()
     for row in academic['inscripcions']:
         row['NOM'] = "'PRIVATE_SYNTHETIC_STUDENT'"
@@ -430,6 +431,8 @@ class UnifiedCurrentPostflight(unittest.TestCase):
         self.assertEqual(result['manifest_sha256'], digest(self.fixture['manifest']))
 
     def test_cli_reports_review_as_exit_two_without_private_values(self):
+        from test_preservation_pipeline_integration import add_baselines
+        add_baselines(self.fixture,self.root)
         args = ['prepare_four_db_migration.py', '--mode', 'postflight', '--source-dir', str(self.root),
             '--out-private', str(self.out), '--current-targets-manifest', str(self.fixture['manifest']),
             '--current-targets-manifest-sha256', digest(self.fixture['manifest'])]

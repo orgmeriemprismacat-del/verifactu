@@ -1,0 +1,12 @@
+﻿Bonjour,
+
+Une inscription à notre liste de diffusion [LIST] nous a été transmise avec l'adresse suivante: [EMAIL]
+
+Afin de prévenir tout abus, nous vous envoyons ce message de confirmation pour vous laisser le choix. Si vous désirez vous inscrire, merci de cliquer sur le lien suivant (ou copier/coller celui-ci dans votre navigateur internet):
+
+[CONFIRM_URL]
+
+Si vous ne souhaitez pas vous inscrire, ignorez simplement ce message qui restera sans effet.
+
+-- 
+[SIGNATURE]

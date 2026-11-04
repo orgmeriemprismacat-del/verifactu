@@ -1,0 +1,51 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/cursos/acompanyar-infants-adolescents-perdues-dol",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/acompanyar-infants-adolescents-perdues-dol",
+	"name": "Acompanyar Infants i Adolescents en les Pèrdues i el Dol",
+	"image": [
+		"https://www.prisma.cat/img/portades/acompanyar-infants-adolescents-perdues-dol.jpg",
+		"https://www.prisma.cat/img/cursos/acompanyar-infants-adolescents-perdues-dol.jpg"
+	],
+	"description": "El dol és un procés natural d'adaptació després de viure una pèrdua. Per tant, les emocions que s'experimenten en el dol són naturals i tenen la seva funció. Per tal de promoure un creixement saludable dels infants i adolescents dins i fora de l'àmbit formal, és molt important que els professionals de l'educació disposem de pautes de reflexió i recursos per poder acollir i acompanyar els processos de dol.",
+	"courseCode": "DOL",
+	"offers": {
+		"@type": "Offer",
+		"category": "Paid",
+		"url": "https://www.prisma.cat/cursos/acompanyar-infants-adolescents-perdues-dol",
+		"priceCurrency": "EUR",
+		"price": 90,
+		"availability": "https://schema.org/InStock"
+	},
+	"video": {
+		"@type": "VideoObject",
+		"name": "Presentació del curs Acompanyar Infants i Adolescents en les Pèrdues i el Dol per Àngels Miret",
+		"description": "El dol és un procés natural d'adaptació després de viure una pèrdua. Les emocions que s'experimenten en el dol són naturals i tenen la seva funció. Plantegem aquest curs en línia com un espai on compartir experiències, reflexions i qüestions pel que fa a l'acompanyament dels infants i adolescents que estan vivint un procés de dol per una pèrdua significativa. És un curs perquè els professionals de l'àmbit educatiu reconeguin i adquireixin eines i recursos per acompanyar els infants i adolescents en el seu desenvolupament integral dins i fora de l'àmbit formal.",
+		"thumbnailUrl": "https://www.prisma.cat/img/covers/acompanyar-infants-adolescents-perdues-dol.jpg",
+		"embedUrl": "https://www.youtube.com/embed/tY35wZyBi6g",
+		"uploadDate": "2020-12-16T08:00:00+08:00"
+	},
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	},
+	"hasCourseInstance": [{
+	   "@type": "CourseInstance",
+	   "courseMode": "Online",
+		 "courseWorkload": "PT40H",
+	   "instructor": [{
+	      "@type" "Person",
+	      "name": "Àngels Miret Rial",
+	      "description": "Mestra, psicopedagoga i especialista en dol",
+	      "image": "https://www.prisma.cat/img/docents/angels-miret-rial-large.png"
+	   },{
+	      "@type" "Person",
+	      "name": "Glòria Iniesta Guirao",
+	      "description": "Mestra d'Educació Primària i especialista en dol",
+	      "image": "https://www.prisma.cat/img/docents/gloria-iniesta-guirao-large.png"
+	   }]
+	}]
+}

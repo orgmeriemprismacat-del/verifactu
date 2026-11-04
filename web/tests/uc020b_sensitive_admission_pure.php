@@ -6,7 +6,7 @@ if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit(1);
 }
-require_once __DIR__ . '/../inc/UC020bSensitiveDiscountAdmission.php';
+require_once __DIR__ . '/../app/inc/UC020bSensitiveDiscountAdmission.php';
 
 $cases = [
     'empty'=>['',422], 'missing'=>[null,422], 'array'=>[[5],422],
@@ -29,7 +29,7 @@ foreach ($cases as $label => [$input,$expected]) {
     }
 }
 // Full checkout only: prove both guards are located before side effects.
-$writer = @file_get_contents(__DIR__ . '/../ajax/enviarInscripcio.php');
+$writer = @file_get_contents(__DIR__ . '/../public/ajax/enviarInscripcio.php');
 if ($writer === false) {
     echo '[SKIP] HTTP writer unavailable in isolated sandbox', PHP_EOL;
 } else {

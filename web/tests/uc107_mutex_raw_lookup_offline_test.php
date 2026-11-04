@@ -7,7 +7,7 @@ declare(strict_types=1);
  *
  * Run: php -n web/tests/uc107_mutex_raw_lookup_offline_test.php
  */
-require_once __DIR__ . '/../inc/Uc107EnrollmentMutex.php';
+require_once __DIR__ . '/../app/inc/Uc107EnrollmentMutex.php';
 
 final class Uc107CaseSensitiveLookupStore implements Uc107EnrollmentMutexStore
 {

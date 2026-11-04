@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /** Structural contract on the actual checkout writer, no network/DB. */
-$writer = file_get_contents(dirname(__DIR__) . '/ajax/enviarInscripcio.php');
+$writer = file_get_contents(dirname(__DIR__) . '/public/ajax/enviarInscripcio.php');
 if (!is_string($writer) || $writer === '') {
     throw new RuntimeException('UC111 writer unavailable for staging outbox contract');
 }
@@ -40,7 +40,7 @@ uc111AssertOrder($positions['outbox_enqueue'] < $positions['price_freeze']
     && $positions['price_freeze'] < $positions['receipt_complete']);
 uc111AssertOrder(str_contains($writer,'UC111_STAGE_AUTHORITATIVE_PRICE_REQUIRED'));
 uc111AssertOrder(str_contains($writer,'|| $uc111NeedsLink)'));
-uc111AssertOrder(str_contains(file_get_contents(dirname(__DIR__).'/inc/Uc111JasomStageOutbox.php'),'SOURCE_SNAPSHOT_JSON'));
+uc111AssertOrder(str_contains(file_get_contents(dirname(__DIR__).'/app/inc/Uc111JasomStageOutbox.php'),'SOURCE_SNAPSHOT_JSON'));
 uc111AssertOrder($positions['receipt_complete'] < $positions['commit']);
 uc111AssertOrder($positions['commit'] < $positions['confirm']);
 uc111AssertOrder($positions['receipt_begin'] < $positions['replay_outbox']

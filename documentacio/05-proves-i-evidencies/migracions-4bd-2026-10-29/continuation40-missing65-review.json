@@ -1,0 +1,121 @@
+{
+  "format": "PRISMA_C40_MISSING_INVOICE_TECHNICAL_REVIEW_V1",
+  "status": "TECHNICAL_REVIEW_COMPLETE_MATERIAL_REVIEW_REQUIRED",
+  "source_scope": "The exact 65 original invoices absent from the GESTIO copy in the supplied C39 snapshots; not fresh server exports.",
+  "responsible_owner": "UC011_PR870",
+  "selected_reviewed_owner_ref": "126b54e3f1051af3ef550e44be46d2d2eb60da3c",
+  "C39_preparation_commit": "b1f26f630d5b2bd07c189bf09fa98b54512c8f62",
+  "aggregate": {
+    "format": "PRISMA_C40_MISSING_65_INVOICE_REVIEW_AGGREGATE_V1",
+    "status": "TECHNICAL_REVIEW_COMPLETE_MATERIAL_REVIEW_REQUIRED",
+    "scope": "The exact 65 original IDs absent from the GESTIO copy in the supplied C39 snapshots; not a fresh server export.",
+    "source_rows_selected": 65,
+    "ordinary_A": 64,
+    "rectification_R": 1,
+    "all_association_issuer_codes": true,
+    "source_years": [
+      2026
+    ],
+    "source_date_range": [
+      "2026-10-13",
+      "2026-10-28"
+    ],
+    "source_IDs_unique_in_full_originals": true,
+    "source_numbers_unique_in_full_originals": true,
+    "number_components_dates_and_amount_precision_coherent": 65,
+    "source_positive_A": 64,
+    "source_negative_R": 1,
+    "exact_number_occupied_in_SIF": 0,
+    "existing_SIF_source_ID_links": 0,
+    "original_relation_rows_for_cases": 0,
+    "attached_owner_material_evidence_objects": 0,
+    "recipient_name_NIF_address_present": 65,
+    "generation_marker_present": 1,
+    "generation_marker_series": "A",
+    "generation_marker_is_PDF_history_not_invoice_validity": true,
+    "E_FACT_is_electronic_not_before_payment": true,
+    "E_FACT_zero_rows": 65,
+    "R_single_existing_A_parent_candidate": 1,
+    "R_abs_amount_matches_candidate": true,
+    "R_source_recipient_and_concepts_match_candidate": true,
+    "R_parent_admin_difference_field": "observacions",
+    "R_fiscal_type_mode_reason_approved": false,
+    "long_second_description_representation_review_rows": 1,
+    "owner_actual_source_index_outcome": {
+      "NO_MATCHING_RELATIONS": 65
+    },
+    "owner_actual_R_index_outcome": {
+      "SINGLE_ORIGINAL_CANDIDATE_REVIEW": 1
+    },
+    "owner_actual_individual_previews_blocked_missing_reviewed_evidence": 65,
+    "invalid_invoice_conclusion_inferred": false,
+    "PDF_or_bank_proof_invented_as_blanket_requirement": false,
+    "migration_writer_status": {
+      "fiscal_importer": "EXISTS_UC011_OWNER_REUSE_REQUIRED",
+      "GESTIO_missing_administrative_copy": "NOT_IMPLEMENTED_UNTIL_QUALIFIED_CASE_SCOPE",
+      "new_parallel_importer_created": false
+    },
+    "ready_for_import": 0,
+    "fiscal_payloads_created": 0,
+    "database_connections": 0,
+    "real_SQL_executed": false,
+    "data_rows_changed": false,
+    "current_server_or_hosting_certified": false
+  },
+  "existing_owner_code_sha256": {
+    "sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php": "5e0a3230529f17177470ed8e5d349ef722e7076c066c71e502f6617a8fba4fa3",
+    "sif/src/Service/HistoricalInvoiceLegacyBatchIndex.php": "bd169fccedb5985eb6bf45e2db04a829cd6b1eee190ee446e85b31880663c5a5",
+    "sif/src/Service/HistoricalRectificationCandidateIndex.php": "1f8a0ac3f2b2ff6609ede8e4c2435c95fe2c65867a5a6c33defbf5d5d67efe72",
+    "sif/scripts/preview-legacy-invoice-uc011.php": "d4553208b760e655d6fdbf6d6a747a1c804538f05d0d8031b96f737792123d55",
+    "sif/scripts/preview-legacy-invoice-batch-uc011.php": "31663178c8b9818ba7c8136c7753ccaa8c2df73ac22df193678b2990fe6d2c24",
+    "sif/scripts/preview-uc011-rectification-candidates.php": "07b39d50433a861af8cee81723adc45f3207bcd9dcf97a9994634d2a556b5e21"
+  },
+  "native_existing_owner_previews": {
+    "PHP_version": "8.4.24",
+    "source_batch_rows": 65,
+    "source_batch_outcome": {
+      "NO_MATCHING_RELATIONS": 65
+    },
+    "all_original_source_IDs_and_numbers_checked": 64472,
+    "R_candidate_selected": 1,
+    "R_candidate_outcome": {
+      "SINGLE_ORIGINAL_CANDIDATE_REVIEW": 1
+    },
+    "individual_material_previews": 65,
+    "individual_material_outcome": {
+      "INDEPENDENTLY_REVIEWED_SOURCE_EVIDENCE_REQUIRED": 65
+    },
+    "ready_for_import": 0,
+    "fiscal_payloads_created": 0,
+    "database_connections": 0,
+    "input_and_source_pins_unchanged": true
+  },
+  "legacy_semantic_evidence": {
+    "path": "original/intranet/Intranet.php",
+    "reference_commit": "b1f26f630d5b2bd07c189bf09fa98b54512c8f62",
+    "source_sha256": "99c08b27a1ea1a44c58106e477cf8035cfca5f34bd3e20d27910d80857c99096",
+    "generation_marker_download_block_lines": [
+      9820,
+      9848
+    ],
+    "copy_marker_lines": [
+      9696,
+      9700
+    ],
+    "meaning": "Generation marker tracks the legacy PDF download/copy path; NULL does not establish an unissued or invalid invoice. Legacy renderer was read, never executed."
+  },
+  "limitations": [
+    "Technical coherence is not verified original invoice or fiscal material correctness.",
+    "E_FACT is the electronic marker, separate from before-payment classification.",
+    "PDF custody is optional in the existing importer; no blanket PDF or bank-proof requirement was invented.",
+    "Missing legacy relations require the existing independently reviewed absence/source-evidence path, never group-based relation inference.",
+    "The R has a candidate existing A original, not an approved fiscal parent, mode or reason.",
+    "One second concept exceeds180characters: review representation without truncation.",
+    "GESTIO missing-copy writer remains to be prepared for the qualified scope; no parallel fiscal importer was created."
+  ],
+  "no_personal_invoice_values_numbers_identifiers_billing_or_dump_hashes_published": true,
+  "private_caseworklist_and_delivery_ZIP_outside_Git": true,
+  "existing_historical_invoices_modified": false,
+  "data_applied": false,
+  "merged_to_main": false
+}

@@ -10,9 +10,9 @@ require_once dirname(__DIR__,2) . '/src/Repository/TemporalCourseSnapshotReader.
 require_once dirname(__DIR__,2) . '/src/Repository/TemporalCourseStackedSnapshotPolicy.php';
 require_once dirname(__DIR__,2) . '/src/Repository/TemporalCourseStackedSnapshotReader.php';
 require_once dirname(__DIR__,2) . '/src/Repository/LegacyCourseSnapshotRepository.php';
-require_once dirname(__DIR__,3) . '/web/inc/CourseTemporalPromotionProof.php';
-require_once dirname(__DIR__,3) . '/web/inc/CoursePromotionSequentialQuote.php';
-require_once dirname(__DIR__,3) . '/web/inc/CourseTemporalStackedEvidence.php';
+require_once dirname(__DIR__,3) . '/web/app/inc/CourseTemporalPromotionProof.php';
+require_once dirname(__DIR__,3) . '/web/app/inc/CoursePromotionSequentialQuote.php';
+require_once dirname(__DIR__,3) . '/web/app/inc/CourseTemporalStackedEvidence.php';
 
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\LegacyCourseSnapshotRepository;

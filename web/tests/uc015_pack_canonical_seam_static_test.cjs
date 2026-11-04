@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 
 /**
  * UC-015 / PACK -- source-level regression at the existing WEB/PAY/SIF seam.
@@ -11,7 +12,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
-const inside = relative => path.join(root, relative);
+const inside = relative => sourcePath(path.join(root, relative));
 const source = relative => fs.readFileSync(inside(relative), 'utf8');
 
 const packPublicPage = source('web/PagamentGrupAutomatic.php');

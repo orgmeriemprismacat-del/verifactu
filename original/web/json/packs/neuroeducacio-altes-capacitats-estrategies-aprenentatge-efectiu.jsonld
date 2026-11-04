@@ -1,0 +1,122 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Convivència Escolar: Bullying, Conflictes i Benestar Emocional",
+  "url": "https://www.prisma.cat/packs/convivencia-escolar-bullying-conflictes-benestar-emocional",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/convivencia-escolar-bullying-conflictes-benestar-emocional.jpg",
+  "description": "Aquest pack uneix dues formacions que aborden el cor de la convivència escolar: la prevenció del bullying i la gestió emocional dels conflictes. Combina recursos pràctics, tècniques assertives i eines contrastades perquè el professorat pugui crear entorns més segurs, pacífics i respectuosos.\n\nEl curs \"Escoles Segures: Estratègies per Prevenir i Afrontar el Bullying\" ofereix eines i protocols per detectar i prevenir situacions d’assetjament, així com per donar-hi resposta i sensibilitzar la comunitat educativa.\n\nEl curs \"Conflicte i Emocions. Manual d'Instruccions per al Docent\" aprofundeix en la relació entre conflicte i emocions i aporta mecanismes per regular la frustració i la ràbia, així com estratègies per ensenyar a l’alumnat a resoldre desacords de manera pacífica i assertiva.\n\nLa combinació d’aquests dos cursos dota els docents d’una mirada global, preventiva i emocionalment intel·ligent per millorar la convivència i reduir la conflictivitat als centres educatius.",
+  "about": [
+    "Convivència escolar",
+    "Prevenció del bullying",
+    "Gestió de conflictes",
+    "Educació emocional",
+    "Benestar emocional docent i alumnat"
+  ],
+  "teaches": [
+    "Detectar i prevenir situacions d’assetjament escolar",
+    "Aplicar protocols d’intervenció davant del bullying",
+    "Fomentar entorns escolars segurs i respectuosos",
+    "Gestionar conflictes des de la regulació emocional",
+    "Aplicar estratègies d’assertivitat a l’aula",
+    "Ensenyar l’alumnat a resoldre conflictes de manera pacífica",
+    "Millorar el clima socioemocional del centre educatiu"
+  ],
+  "educationalLevel": ["Primària", "Secundària"],
+  "learningResourceType": ["Pack de cursos", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": "teacher"
+  },
+  "courseWorkload": "PT80H",
+  "hasCourseInstance": [
+    {
+      "@type": "CourseInstance",
+      "courseMode": "Online",
+      "timeRequired": "PT40H",
+      "instructor": [
+        {
+          "@type": "Person",
+          "name": "Maria Elena Furió i Fuertes",
+          "jobTitle": "Psicopedagoga i formadora docent",
+          "image": "https://www.prisma.cat/img/docents/maria-elena-furio-fuertes-large.png",
+          "description": "Mestra, llicenciada en Dret i Psicopedagogia amb experiència en educació inclusiva i assessorament psicopedagògic."
+        },
+        {
+          "@type": "Person",
+          "name": "Laia Moix Gómez",
+          "jobTitle": "Psicopedagoga i formadora d'inclusió educativa",
+          "image": "https://www.prisma.cat/img/docents/laia-moix-gomez-large.png",
+          "description": "Psicopedagoga amb experiència en assessorament educatiu i inclusió i formadora de professionals de l'educació."
+        }
+      ],
+      "name": "Escoles Segures: Estratègies per Prevenir i Afrontar el Bullying",
+      "url": "https://www.prisma.cat/cursos/estrategies-prevenir-afrontar-bullying-escoles-segures",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/estrategies-prevenir-afrontar-bullying-escoles-segures.jpg",
+      "description": "Curs en línia que proporciona coneixements i eines pràctiques per prevenir, detectar i afrontar situacions d’assetjament escolar.",
+      "video": {
+        "@type": "VideoObject",
+        "name": "Escoles Segures: Estratègies per Prevenir i Afrontar el Bullying",
+        "description": "Curs amb eines pràctiques per detectar, prevenir i actuar davant situacions de bullying.",
+        "thumbnailUrl": "https://www.prisma.cat/img/covers/estrategies-prevenir-afrontar-bullying-escoles-segures.jpg",
+        "embedUrl": "https://www.youtube.com/embed/XCt29q9Ofrw",
+        "contentUrl": "https://www.youtube.com/watch?v=XCt29q9Ofrw",
+        "uploadDate": "2019-09-16T08:00:00+08:00"
+      }
+    },
+    {
+      "@type": "CourseInstance",
+      "courseMode": "Online",
+      "timeRequired": "PT40H",
+      "instructor": [
+        {
+          "@type": "Person",
+          "name": "Marta Fernández de la Reguera Alemany",
+          "jobTitle": "Psicòloga i formadora",
+          "image": "https://www.prisma.cat/img/docents/marta-fernandez-reguera-alemany-large.png",
+          "description": "Psicòloga general sanitària i formadora de docents especialitzada en gestió emocional."
+        },
+        {
+          "@type": "Person",
+          "name": "Núria Banal Farré",
+          "jobTitle": "Especialista en educació emocional i expressiva",
+          "image": "https://www.prisma.cat/img/docents/nuria-banal-farre-large.png",
+          "description": "Especialista en artteràpia i dinàmiques d’expressió emocional aplicades a l’àmbit educatiu."
+        }
+      ],
+      "name": "Conflicte i Emocions. Manual d'Instruccions per al Docent",
+      "url": "https://www.prisma.cat/cursos/conflicte-emocions-manual-instruccions-docent",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/conflicte-emocions-manual-instruccions-docent.jpg",
+      "description": "Curs en línia per ajudar els docents a canalitzar conflictes a l'aula i gestionar les emocions associades.",
+      "video": {
+        "@type": "VideoObject",
+        "name": "Presentació del curs Conflicte i Emocions",
+        "description": "Eines per millorar la resolució de conflictes i l'assertivitat de l’alumnat.",
+        "thumbnailUrl": "https://www.prisma.cat/img/covers/conflicte-emocions-manual-instruccions-docent.jpg",
+        "embedUrl": "https://www.youtube.com/embed/rPJVmaxa8Uw",
+        "contentUrl": "https://www.youtube.com/watch?v=rPJVmaxa8Uw",
+        "uploadDate": "2019-09-16T08:00:00+08:00"
+      }
+    }
+  ],
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/packs/convivencia-escolar-bullying-conflictes-benestar-emocional",
+    "priceCurrency": "EUR",
+    "price": "135",
+    "priceSpecification": {
+      "@type": "PriceSpecification",
+      "price": "180",
+      "priceCurrency": "EUR"
+    },
+    "itemCondition": "https://schema.org/NewCondition",
+    "availability": "https://schema.org/InStock",
+    "discount": "25%"
+  }
+}

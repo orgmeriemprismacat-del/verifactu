@@ -76,10 +76,11 @@ final class PayWebRouterTest
     {
         $routes = require dirname(__DIR__, 2) . '/config/pay-web-routes.php';
         $root = dirname(__DIR__, 3) . '/web/';
+        require_once dirname(__DIR__, 2) . '/src/Service/PayCheckoutIncludeAudit.php';
         foreach (['pages', 'post', 'callbacks', 'returns', 'ajax', 'scripts'] as $group) {
             foreach ($routes[$group] as $file) {
                 $prefix = ['ajax' => 'ajax/', 'scripts' => 'js1619773569/'][$group] ?? '';
-                if (!is_file($root . $prefix . $file)) Assert::fail('Missing PAY runtime file: ' . $prefix . $file);
+                if (!is_file(\Prisma\Sif\Service\PayCheckoutIncludeAudit::sourcePath(rtrim($root, '/'), $prefix . $file))) Assert::fail('Missing PAY runtime file: ' . $prefix . $file);
             }
         }
     }

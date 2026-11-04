@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 1,
+  "generatedAtUtc": "2026-10-30T11:46:54Z",
+  "reviewer": "/root/flows_review",
+  "scope": "Independent read-only review of original newsletter confirmation and its canonical public/app adaptation; report file is the only reviewer write.",
+  "verdict": {
+    "blockingFindings": [],
+    "sourceAndOfflineScope": "READY_FOR_REVIEW",
+    "releaseOrHostingReadinessAsserted": false
+  },
+  "repository": {
+    "path": "/workspace/verifactu",
+    "baseHead": "f5c0eced29c7a62ac6ade81bcad2afa039e2fc2b",
+    "reviewedWorkingTreeWasUncommitted": true,
+    "originalSourceCommit": "c42655dd4c289b28ba9d05e82b7adbbe3f9135bf",
+    "originalSourcesRead": [
+      "original/web/mailing/subscripcio.php",
+      "original/web/mailing/alta.php"
+    ],
+    "reviewedSourceSha256": {
+      "web/app/inc/NewsletterConfirmationCapability.php": "d4f14177c96956cde6c0c9e2909eb2d31ab4c1beeac51481ed244c13b123005d",
+      "web/app/inc/NewsletterConfirmation.php": "522bf8720087449d9db1e90721a1259a8090e6704b2109e2064d8b8ad022c9ba",
+      "web/public/mailing/subscripcio.php": "ac3a10a06c6b08e211be912c4cd88da8eec7ca464ee06960c56245fa6a609cb8",
+      "web/app/inc/NewsletterSubmissionRequest.php": "576b333083aea57504c847acba4c1c30c9c6ed26e8043a5d389da4cec0706c8c",
+      "web/public/ajax/mailingNou.php": "e8c5defbf86fb4e80d0dbdc992b2611ff47cdd07459543fae4bfda6de24e8000",
+      "web/app/scripts/prune-newsletter-confirmations.php": "49179f0c9aac8e8252e7fd1a1a84bd907dc3370624bcebdedf2c2f86c00c4f09"
+    },
+    "independentlyExecutedTestSha256": {
+      "web/tests/newsletter-confirmation-no-db.php": "3f99da7cf762eff0e5ed77cdc17ae460652d08971675c881a087491447b5bdb5"
+    }
+  },
+  "originalSemantics": [
+    "subscripcio.php reads an email from a GET URI, SELECTs the existing mailing master and INSERTs a missing nonempty address.",
+    "An existing mailing row produces an already-subscribed result and no confirmation notifications.",
+    "Two original formacio.prisma.cat identity notifications were attempted before insertion; the request writer uses the distinct prisma.cat identity.",
+    "alta.php sends two notices and renders re-addition text but contains no subscription INSERT or UPDATE. It must not be treated as a membership writer.",
+    "The original GET carries raw personal email, has no request proof, single-use capability or CSRF, parses the URI incorrectly for general queries and reflects unescaped email."
+  ],
+  "findingsFixed": [
+    {
+      "id": "confirmation-proof-and-replay",
+      "observation": "A raw mail= GET originally changed membership without proof of a fresh confirmation and could be reused after removal.",
+      "disposition": "A 256-bit random token identifies one environment-bound email generation, with a 24-hour technical lifetime. GET previews only; explicit CSRF-protected POST consumes it. Old mail= URLs provide read-only guidance without reflecting the address. A previous token cannot reactivate a removed address."
+    },
+    {
+      "id": "single-master-contract",
+      "observation": "The canonical master is mailing; marketing-state tables or copied legacy list data would introduce incompatible sources of truth.",
+      "disposition": "Prepared SELECT and INSERT target only mailing. Existing members receive no insertion or notifications. The original subscriptors request writer remains the request ledger. No suppression table, automatic retry reactivation or second newsletter master was introduced."
+    },
+    {
+      "id": "private-custody-and-document-root",
+      "observation": "A fixed sibling private directory could still be exposed by an accidentally broader actual web DocumentRoot.",
+      "disposition": "The constructor rejects an actual DocumentRoot containing private state before IO. Canonical roots and all directory components are checked; private state uses 0700 directories and 0600 regular files, rejects symlinks/hardlinks and separates SIF_ENV."
+    },
+    {
+      "id": "concurrent-confirmation-and-write-outcome",
+      "observation": "There is no email uniqueness guarantee in the reviewed mailing schema. A false execute result can hide a committed MyISAM/autocommit INSERT after a lost acknowledgement.",
+      "disposition": "New flow issuance and confirmation share a per-email flock. Committing is durably stored before DB work. INSERT execute(false), exceptions or an unknown affected-row result stay closed rather than restoring an actionable token. Only a known prepare/bind rejection can restore pending."
+    },
+    {
+      "id": "notifications-after-membership",
+      "observation": "The original notifies before persistence and could claim success after a write failure.",
+      "disposition": "Notifications are attempted only after insertion and durable consumption; existing rows do not notify. Both original confirmation notices retain the formacio.prisma.cat identity, separate from request identity, and each send is attempted independently. No delivery claim is made."
+    },
+    {
+      "id": "expired-private-pii",
+      "observation": "Expired capabilities and crash-orphan temporary files can retain plaintext email unless maintained.",
+      "disposition": "The private CLI calls cleanupExpired with a bounded numeric limit. Current email state and its pointer are re-read and deleted at expiry under the same email flock. Strict private tmp files are removed only after the 24-hour mtime boundary. Lock inodes are retained. There is no GET cleanup callsite and no automatic scheduler activation."
+    },
+    {
+      "id": "initial-directory-race",
+      "observation": "Two first requests can both observe a missing private directory.",
+      "disposition": "A concurrent safe mkdir is accepted only after strict directory validation."
+    }
+  ],
+  "cleanupReview": {
+    "path": "web/app/scripts/prune-newsletter-confirmations.php",
+    "cliOnly": true,
+    "publicGetCallsites": 0,
+    "removesActiveUnexpiredGeneration": false,
+    "preservesLockInodes": true,
+    "arbitraryPathArgumentAccepted": false,
+    "dbOrMailUse": false,
+    "logsOrPrintsPersonalData": false,
+    "raceAnalysis": [
+      "An issuer replacing a generation between directory enumeration and lock acquisition is protected by the expiry re-read inside the same email lock.",
+      "A confirmation already holding the email lock completes before maintenance can inspect or remove its state.",
+      "Retaining each email lock inode prevents split locks across concurrent processes.",
+      "A live tmp rename can make the strict sweep abort with a generic unavailable result. This is a safe operational retry case, not an unsafe deletion or replay path."
+    ]
+  },
+  "independentlyExecutedValidation": {
+    "command": "/workspace/cloud-setup/bin/php web/tests/newsletter-confirmation-no-db.php",
+    "php": "8.4.27",
+    "scope": "Actual copied source with offline DB and Mail dependency doubles; disposable synthetic capabilities and child processes only.",
+    "passed": 224,
+    "total": 224,
+    "failed": [],
+    "actualHandlerExecuted": true,
+    "mysqlExecuted": false,
+    "smtpExecuted": false,
+    "hostingVerified": false,
+    "covers": [
+      "Read-only valid GET and old mail guidance; POST method, origin, session and CSRF boundaries",
+      "Single-use, expired, stale and cross-environment capabilities",
+      "Concurrent confirmation executes the membership callback once",
+      "Prepare/bind rejection versus unknown insertion acknowledgement, including committed-before-false",
+      "Notification ordering and distinct original SMTP identities",
+      "Actual DocumentRoot containment, unsafe permissions, symlink/hardlink/corrupt store rejection",
+      "Expiry deletion, bounded cleanup, unchanged lock inodes, expired temporary files and temporary symlink refusal"
+    ]
+  },
+  "peerReportedValidationNotIndependentlyRepeated": {
+    "reporter": "/root/newsletter_flow",
+    "newsletterRequest": {
+      "passed": 44,
+      "total": 44
+    },
+    "frontendPostMigration": {
+      "passed": 1312,
+      "total": 1312
+    },
+    "transportGuard": {
+      "passed": 11,
+      "total": 11
+    },
+    "phpLints": "PASS",
+    "gitDiffCheck": "PASS"
+  },
+  "residualLimitations": [
+    "Per-email flock protects only participating processes sharing this private filesystem. Multi-host installations require a genuinely shared lock/state store or another coordinated implementation; independent local stores do not establish global serialization.",
+    "The reviewed mailing schema has no email UNIQUE index, and legacy writers outside this flow do not take these locks. Global deduplication or serialization against legacy administrative mutations is not asserted.",
+    "A fresh explicit newsletter request may create a new generation after unsubscribe; this is distinct from replaying an already consumed token. No invented suppression policy or suppression master was added.",
+    "The original subscriptors ledger DDL was not found in the reviewed schema baselines. Live schema compatibility remains unverified; no schema candidate or migration was executed.",
+    "Cleanup is manual and bounded by inspected state/temp files. limitReached requires operator attention; a run is not proof that the whole store was swept. Stable hash-named lock files remain intentionally.",
+    "Legacy Mail transport ignores the native delivery return. Neither these tests nor a successful UI state prove real mail delivery.",
+    "No live hosting, real DB, real mail, subscriber datasets, deployment, merge, FTP, SQL, Redsys, AEAT or production flag action was performed."
+  ]
+}

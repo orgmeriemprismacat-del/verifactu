@@ -1,0 +1,40 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/cursos/docents-relaxats-aules-relaxades-productives",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/docents-relaxats-aules-relaxades-productives.jpg",
+	"name": "Docents Relaxats i Conscients, Aules Relaxades i Productives",
+	"description": "Vivim temps de canvis, la qual cosa inclou oportunitats, incertesa i, per tant, estrès. Això, sumat al fet que la professió docent és una de les més “exigides” en molts aspectes psicosocials, fa imprescindible disposar d'eines que ens orientin i ens protegeixin. En aquest curs compartirem exercicis de relaxació i meditació per fer a l'aula i així millorar l'atenció i concentració dels alumnes... i de nosaltres mateixos.",
+	"courseCode": "RELAX",
+	"video":  {
+		"@type": "VideoObject",
+		"name": "Presentació curs Docents Relaxats i Conscients, Aules Relaxades i Productives per Amando Juan",
+		"description": "Vivim temps de canvis. El canvi és sempre terra d'oportunitats. També d'incertesa i, per tant, d'estrès. La professió de docent també és una de les més “exigides” en molts aspectes psicosocials. La combinació d'aquestes dues realitats fa imprescindible disposar d'eines que ens orientin i ens protegeixin.",
+		"thumbnailUrl": "https://www.prisma.cat/img/covers/docents-relaxats-aules-relaxades-productives.jpg",
+		"embedUrl": "https://www.youtube.com/embed/IOQ28nX9b6Y",
+		"uploadDate": "2019-09-16T08:00:00+08:00"
+	},
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	},
+	"hasCourseInstance": [{
+	   "@type": "CourseInstance",
+	   "courseMode": "Online",
+	   "courseWorkload": "PT40H",
+	   "instructor": [{
+	      "@type" "Person",
+	      "name": "Amando Juan Mira",
+	      "description": "Psicòleg, psicoterapeuta, analista transaccional i psicodramatista",
+	      "image": "https://www.prisma.cat/img/docents/amando-juan-mira-large.png"
+	   }]
+	}],
+	"offers": [{
+	   "@type": "Offer",
+	   "category": "Paid",
+	   "priceCurrency": "EUR",
+	   "price": 90
+	}]
+}

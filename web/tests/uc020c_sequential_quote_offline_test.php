@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/inc/CoursePromotionSequentialQuote.php';
+require_once dirname(__DIR__) . '/app/inc/CoursePromotionSequentialQuote.php';
 
 // Real pure pricing production code, synthetic server-row inputs; no mysqli,
 // no claim, no enrollment, no Redsys, no fiscal invoice.

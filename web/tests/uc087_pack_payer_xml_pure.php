@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 // UC-087 / UC-015: invoke the REAL PACK payer policy with no session, PDO,
 // HMAC, payment intent, Redsys or external dependencies.
-require dirname(__DIR__) . '/inc/PackBillingConfirmation.php';
+require dirname(__DIR__) . '/app/inc/PackBillingConfirmation.php';
 
 $method = new ReflectionMethod(PackBillingConfirmation::class, 'normalizePayer');
 $valid = [

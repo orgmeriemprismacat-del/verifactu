@@ -1,6 +1,6 @@
 # Pla de migració per taula i columna
 
-**C38 (04/11):** consolidació de branques i14 polítiques tècniques acreditades:146 destins coneguts/155 revisions, sense aprovació de dades o buits. Antecedent C37: [prevalença dels originals i actualitzacions no fiscals guardades](MIGRACIO-ACTUALITZACIO-NOFISCAL-DES-DELS-ARXIUS-2026-11-03.md). La classificació de fonts/destins es conserva; les divergències de18 taules tenen pla abans/després separat dels INSERT. PK/IDPAG preservats, factures/configuració/permisos exclosos. Preparació, sense dades actualitzades a DEV.
+**C39 (04/11):** consolidació de branques i201 polítiques tècniques acreditades:301 destins amb disposició explícita/0 buits de classificació tècnica, sense aprovació de població, buits, dades, activació o cutover. Les155 disposicions noves preserven81 taules existents i classifiquen74 estructures runtime absents;68 tenen productor canònic,5 requereixen provisió externa i1 resta inactiva sense autoritat de productor/provisió. La revisió de dades i les condicions d’activació continuen pendents. Antecedent C37: [prevalença dels originals i actualitzacions no fiscals guardades](MIGRACIO-ACTUALITZACIO-NOFISCAL-DES-DELS-ARXIUS-2026-11-03.md). La classificació de fonts/destins es conserva; les divergències de18 taules tenen pla abans/després separat dels INSERT. PK/IDPAG preservats, factures/configuració/permisos exclosos. Preparació, sense dades actualitzades a DEV.
 
 Classificació segons decisions, codi consumidor i esquemes privats pinats. Preparació; cap SQL executat ni aplicació a DEV.
 
@@ -106,7 +106,7 @@ Taules: 95/95. Camps: 903/903.
 
 ## Inventari complet dels destins planificats
 
-301/301 taules representades; 146 amb ruta d’origen o política de taula explícita i 155 pendents de disposició del propietari.
+301/301 taules representades; 301 amb ruta d’origen o política de taula explícita i 0 pendents de disposició del propietari.
 És cobertura de metadades, no prova de dades migrades ni de l’estat actual del servidor. Una política de columna no classifica tota la taula. No cal omplir taules runtime amb història inventada.
 
 | Destí | Estat estructural | Cobertura de dades | Orígens | Política de taula |
@@ -153,175 +153,175 @@ Taules: 95/95. Camps: 903/903.
 | intra_dev.uc130_uc107_association | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NO_AUTOMATIC_GROUP_HISTORY_SPLIT |
 | intra_dev.usuaris | PHYSICAL | EXPLICIT_SOURCE_ROUTE | intranet_prisma.usuaris |  |
 | intra_dev.xarxes_dates | PHYSICAL | EXPLICIT_SOURCE_ROUTE | intranet_prisma.xarxes_dates |  |
-| sif_dev.academic_economic_state_event | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.academic_reconciliation_item | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.address_validation_case | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.aeat_submission_attempt | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.aeat_worker_state | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.backup_restore_evidence | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.billing_profile_history | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.capacity_reservation | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.academic_economic_state_event | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.academic_reconciliation_item | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.address_validation_case | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.aeat_submission_attempt | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.aeat_worker_state | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.backup_restore_evidence | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.billing_profile_history | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.capacity_reservation | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
 | sif_dev.commercial_course_invoice_coverage | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | CONDITIONAL_OWNER_CLAIM_NOT_GENERAL_ENROLLMENT_SPLIT |
 | sif_dev.commercial_entitlement | PHYSICAL | EXPLICIT_TABLE_POLICY |  | EXISTING_OWNER_TOOL_REVIEW_ONLY |
 | sif_dev.commercial_entitlement_event | PHYSICAL | EXPLICIT_TABLE_POLICY |  | EXISTING_OWNER_TOOL_REVIEW_ONLY |
 | sif_dev.commercial_operation | PHYSICAL | EXPLICIT_TABLE_POLICY |  | EXISTING_OWNER_TOOL_REVIEW_ONLY |
-| sif_dev.commercial_operation_line | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.commercial_operation_line_recipient | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.commercial_operation_party | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.communication_consent | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.communication_consent_event | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.course_change_economic_movement | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.course_change_enrollment_lock | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.course_change_event | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.commercial_operation_line | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.commercial_operation_line_recipient | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.commercial_operation_party | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.communication_consent | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.communication_consent_event | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.course_change_economic_movement | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.course_change_enrollment_lock | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.course_change_event | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
 | sif_dev.course_change_event_legacy_20260915 | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_CANONICAL_LEGACY_EVENT_ARCHIVE_NO_MODEL_INFERENCE |
-| sif_dev.course_change_fiscal_effect | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.course_change_phase_event | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.course_payment_fiscal_allocation | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.course_payment_fiscal_link | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.credit_balance | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.debt_claim_case | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.debt_claim_event | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.discount_evidence | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.discount_evidence_access_grant | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.discount_evidence_hold | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.discount_evidence_work | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.discount_validation | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.document_job | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.edition_lifecycle_event | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.edition_operation_impact | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.electronic_invoice_delivery | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.enrollment_cancellation_case | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.enrollment_cancellation_case_revision | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.enrollment_cancellation_event | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.course_change_fiscal_effect | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.course_change_phase_event | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.course_payment_fiscal_allocation | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.course_payment_fiscal_link | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.credit_balance | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.debt_claim_case | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.debt_claim_event | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.discount_evidence | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.discount_evidence_access_grant | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.discount_evidence_hold | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | ABSENT_INACTIVE_DDL_NO_LEGACY_BACKFILL_NO_PROVISION_AUTHORITY |
+| sif_dev.discount_evidence_work | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.discount_validation | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.document_job | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.edition_lifecycle_event | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.edition_operation_impact | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.electronic_invoice_delivery | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.enrollment_cancellation_case | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.enrollment_cancellation_case_revision | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.enrollment_cancellation_event | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
 | sif_dev.enrollment_fund_movement | PHYSICAL | EXPLICIT_TABLE_POLICY |  | NO_HISTORICAL_OPERATION_SYNTHESIS |
-| sif_dev.enrollment_fund_movement_provenance | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.enrollment_import_item | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.enrollment_import_run | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.enrollment_payment_flow_lock | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.errors_verifactu | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.external_identity_link | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.fact_relation_maintenance_command | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.enrollment_fund_movement_provenance | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.enrollment_import_item | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.enrollment_import_run | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.enrollment_payment_flow_lock | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.errors_verifactu | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.external_identity_link | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.fact_relation_maintenance_command | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
 | sif_dev.fact_rels | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.facts_rels, gestio.factures |  |
-| sif_dev.fact_rels_context | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.fact_rels_context | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
 | sif_dev.factura | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.factures |  |
 | sif_dev.factura_documents | PHYSICAL | EXPLICIT_SOURCE_ROUTE_AND_TABLE_POLICY | gestio.factures | VERIFIED_ORIGINAL_BYTES_ONLY |
 | sif_dev.factura_linia | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.factures |  |
 | sif_dev.factura_rectificacio | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.factures |  |
-| sif_dev.factura_registre_control | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.factura_registre_control | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
 | sif_dev.factura_registres | PHYSICAL | EXPLICIT_TABLE_POLICY |  | NO_HISTORICAL_FISCAL_RECORD |
-| sif_dev.fiscal_audit_grant | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.fiscal_audit_grant_invoice | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.fiscal_chain_state | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.fiscal_document_access | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.fiscal_document_access_grant | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.fiscal_document_identity_binding | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.fiscal_export | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.fiscal_export_access | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.fiscal_queue | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.fiscal_sequence | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.group_school_payer_assumption | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.fiscal_audit_grant | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.fiscal_audit_grant_invoice | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.fiscal_chain_state | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.fiscal_document_access | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.fiscal_document_access_grant | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.fiscal_document_identity_binding | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.fiscal_export | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.fiscal_export_access | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.fiscal_queue | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.fiscal_sequence | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.group_school_payer_assumption | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
 | sif_dev.historical_invoice_legacy_coverage | DDL_PENDING | EXPLICIT_SOURCE_ROUTE_AND_TABLE_POLICY | gestio.factures | CANONICAL_OWNER_BACKFILL_ONLY_AFTER_EXACT_SOURCE_BINDING |
-| sif_dev.identity_conflict_case | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.internal_api_request | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.invoice_before_payment_coverage | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.legacy_reconciliation_command | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.manual_bank_human_review | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.manual_first_fraction_attested_receipt | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.manual_shared_receipt_payer_source | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.master_data_change_request | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.notification_delivery_attempt | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.notification_outbox | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.novice_promotion_application | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.novice_promotion_application_transfer | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.novice_promotion_code_outbox | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.novice_promotion_derived_application | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.novice_promotion_derived_balance | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.novice_promotion_email_challenge | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.novice_promotion_grant | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.novice_promotion_root_refund_recovery | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.novice_promotion_root_refund_review | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.novice_promotion_verified_recipient | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.novice_secretary_decision_journal | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.operation_line_invoice_link | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.operational_event | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.payment_action_event | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.identity_conflict_case | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.internal_api_request | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.invoice_before_payment_coverage | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.legacy_reconciliation_command | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.manual_bank_human_review | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.manual_first_fraction_attested_receipt | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.manual_shared_receipt_payer_source | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.master_data_change_request | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.notification_delivery_attempt | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.notification_outbox | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.novice_promotion_application | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.novice_promotion_application_transfer | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.novice_promotion_code_outbox | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.novice_promotion_derived_application | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.novice_promotion_derived_balance | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.novice_promotion_email_challenge | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.novice_promotion_grant | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.novice_promotion_root_refund_recovery | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.novice_promotion_root_refund_review | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.novice_promotion_verified_recipient | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.novice_secretary_decision_journal | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.operation_line_invoice_link | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.operational_event | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.payment_action_event | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
 | sif_dev.payment_allocation | PHYSICAL | EXPLICIT_TABLE_POLICY |  | NO_AUTOMATIC_HISTORICAL_ALLOCATION |
-| sif_dev.payment_external_receipt_claim | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.payment_link | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.payment_link_source_block | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.payment_external_receipt_claim | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.payment_link | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.payment_link_source_block | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
 | sif_dev.payment_transaction | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_ONLY_NO_LEGACY_SYNTHESIS |
-| sif_dev.personal_data_change_request | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.reconciliation_item | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.reconciliation_run | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.redsys_callback_queue | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.redsys_course_balance_lock | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.personal_data_change_request | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.reconciliation_item | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.reconciliation_run | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.redsys_callback_queue | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.redsys_course_balance_lock | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
 | sif_dev.redsys_notifications | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_SIGNED_NOTIFICATION_ONLY |
 | sif_dev.redsys_payment_intent | PHYSICAL | EXPLICIT_TABLE_POLICY |  | RUNTIME_PRE_TPV_NOT_IMPORT_FROM_LEGACY_ORDER |
-| sif_dev.redsys_payment_intent_revocation | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.redsys_signed_callback_evidence | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.redsys_verified_intent_retirement | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.shared_receipt_fund_ownership | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.shared_receipt_verified_owner | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.shared_recipient_payment_request | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.sif_audit_event | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.sif_dashboard_alert_rule | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.sif_dashboard_user_preference | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.sif_declaration | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.sif_incident_action | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.sif_incident_atomic_command | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.sif_incident_command_actor | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.sif_incident_command_binding | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.redsys_payment_intent_revocation | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.redsys_signed_callback_evidence | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.redsys_verified_intent_retirement | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.shared_receipt_fund_ownership | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.shared_receipt_verified_owner | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_EXTERNAL_PROVISIONING_REQUIRED_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.shared_recipient_payment_request | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.sif_audit_event | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.sif_dashboard_alert_rule | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.sif_dashboard_user_preference | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.sif_declaration | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_WITH_EXPLICIT_CANONICAL_UC010_NORMALIZATION_REVIEW |
+| sif_dev.sif_incident_action | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.sif_incident_atomic_command | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.sif_incident_command_actor | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.sif_incident_command_binding | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
 | sif_dev.sif_legacy_summary_projection | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | PRESERVE_UC047_OWNER_OPERATIONAL_STATE_NO_FISCAL_HISTORY_IMPORT |
 | sif_dev.sif_legacy_summary_projection_event | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | PRESERVE_UC047_OWNER_OPERATIONAL_STATE_NO_FISCAL_HISTORY_IMPORT |
 | sif_dev.sif_legacy_summary_projection_item | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | PRESERVE_UC047_OWNER_OPERATIONAL_STATE_NO_FISCAL_HISTORY_IMPORT |
 | sif_dev.sif_legacy_summary_revision | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | PRESERVE_UC047_OWNER_OPERATIONAL_STATE_NO_FISCAL_HISTORY_IMPORT |
-| sif_dev.sif_panel_notification | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.sif_panel_notification_target | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.sif_panel_notification_user_state | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.sif_panel_notification | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.sif_panel_notification_target | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.sif_panel_notification_user_state | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
 | sif_dev.sif_schema_migration | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_CANONICAL_LEDGER_ONLY_MIGRATIONRUNNER_APPEND |
 | sif_dev.sif_seed_migration | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | PRESERVE_CANONICAL_SEED_LEDGER_NO_SEED_EXECUTION |
-| sif_dev.sif_version | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.sif_version_activation | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.sif_version_state | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.uc020b_operation_request_grant | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.uc023_fiscal_approval | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.sif_version | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.sif_version_activation | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.sif_version_state | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_WITH_EXPLICIT_CANONICAL_UC010_NORMALIZATION_REVIEW |
+| sif_dev.uc020b_operation_request_grant | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_EXTERNAL_PROVISIONING_REQUIRED_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.uc023_fiscal_approval | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
 | sif_dev.uc090_canonical_outcome | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NO_HISTORICAL_OPERATION_SYNTHESIS |
-| sif_dev.uc090_family_contract_scope | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.uc090_family_fiscal_allocation | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.uc090_family_notification_contact | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.uc090_family_notification_outbox | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.uc090_family_notification_reconciliation | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.uc090_family_contract_scope | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.uc090_family_fiscal_allocation | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.uc090_family_notification_contact | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.uc090_family_notification_outbox | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.uc090_family_notification_reconciliation | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
 | sif_dev.uc090_family_payer_allocation | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NO_HISTORICAL_OPERATION_SYNTHESIS |
-| sif_dev.uc090_family_payer_case | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.uc090_family_payer_case | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
 | sif_dev.uc090_family_payer_consent | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NO_HISTORICAL_OPERATION_SYNTHESIS |
-| sif_dev.uc090_family_payer_lot_reservation | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.uc090_family_refund_attestation | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.uc090_family_settlement_outcome | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.uc090_grant_intake_link | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.uc090_late_discount_choice | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.uc090_notification_outbox | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.uc090_payer_consent | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.uc090_payer_context | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.uc090_payer_mandate | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.uc090_postpayment_approved_price | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.uc090_postpayment_commercial_approval | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.uc090_postpayment_coverage | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.uc090_postpayment_price_authority | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.uc090_postpayment_proof_attachment | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.uc090_postpayment_proof_decision | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.uc090_postpayment_proof_upload | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.uc090_family_payer_lot_reservation | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.uc090_family_refund_attestation | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.uc090_family_settlement_outcome | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.uc090_grant_intake_link | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.uc090_late_discount_choice | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.uc090_notification_outbox | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.uc090_payer_consent | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.uc090_payer_context | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.uc090_payer_mandate | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.uc090_postpayment_approved_price | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.uc090_postpayment_commercial_approval | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.uc090_postpayment_coverage | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.uc090_postpayment_price_authority | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.uc090_postpayment_proof_attachment | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.uc090_postpayment_proof_decision | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.uc090_postpayment_proof_upload | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
 | sif_dev.uc090_postpayment_request | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NO_HISTORICAL_OPERATION_SYNTHESIS |
-| sif_dev.uc090_postpayment_reviewed_proof | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.uc090_postpayment_reviewer_grant | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.uc090_postpayment_rule_registry | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.uc090_refund_attested_confirmation | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.usoc_financing_case | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.usoc_lifecycle_execution | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.usoc_validation_decision | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.uc090_postpayment_reviewed_proof | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.uc090_postpayment_reviewer_grant | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_EXTERNAL_PROVISIONING_REQUIRED_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.uc090_postpayment_rule_registry | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_EXTERNAL_PROVISIONING_REQUIRED_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.uc090_refund_attested_confirmation | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.usoc_financing_case | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.usoc_lifecycle_execution | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
+| sif_dev.usoc_validation_decision | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
 | sif_dev.web_invoice_relation_outbox | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | PRESERVE_CANONICAL_RUNTIME_PROJECTION_NO_HISTORICAL_BACKFILL |
 | sif_dev.web_invoice_relation_projection_event | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | PRESERVE_CANONICAL_RUNTIME_PROJECTION_NO_HISTORICAL_BACKFILL |
-| sif_dev.withdrawn_course_debt_authorization | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.withdrawn_course_debt_link_cancellation | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.withdrawn_course_debt_authorization | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| sif_dev.withdrawn_course_debt_link_cancellation | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
 | web_dev.acredit_cdd | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.acredit_cdd |  |
 | web_dev.amigable | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.amigable |  |
 | web_dev.articles | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.articles |  |
@@ -331,7 +331,7 @@ Taules: 95/95. Camps: 903/903.
 | web_dev.collaboradors | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.collaboradors |  |
 | web_dev.contacte | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.contacte |  |
 | web_dev.contingut | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.contingut |  |
-| web_dev.course_enrollment_attempt_journal | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| web_dev.course_enrollment_attempt_journal | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
 | web_dev.course_enrollment_pricing_snapshot | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NO_HISTORICAL_BACKFILL |
 | web_dev.course_enrollment_stacked_coupon_snapshot | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NO_HISTORICAL_BACKFILL |
 | web_dev.course_enrollment_temporal_snapshot | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NO_SYNTHETIC_HISTORICAL_PRICE |
@@ -340,9 +340,9 @@ Taules: 95/95. Camps: 903/903.
 | web_dev.cursos | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.cursos |  |
 | web_dev.descomptes | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.descomptes |  |
 | web_dev.descomptes_grup | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.descomptes_grup |  |
-| web_dev.discount_documentary_acceptance | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| web_dev.discount_documentary_projection | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| web_dev.estat | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| web_dev.discount_documentary_acceptance | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| web_dev.discount_documentary_projection | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| web_dev.estat | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_WEB_SHADOW_GESTIO_IS_ADMINISTRATIVE_MASTER_NO_NEW_WEB_MASTER |
 | web_dev.events | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.events |  |
 | web_dev.fact_relation_maintenance_event | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | PRESERVE_OWNER_MAINTENANCE_EVENTS_NO_HISTORICAL_BACKFILL |
 | web_dev.fact_rels | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.facts_rels, gestio.factures |  |
@@ -350,7 +350,7 @@ Taules: 95/95. Camps: 903/903.
 | web_dev.festius_dates | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.festius_dates |  |
 | web_dev.festius_text | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.festius_text |  |
 | web_dev.filtres | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.filtres |  |
-| web_dev.group_enrollment_attempts | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| web_dev.group_enrollment_attempts | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
 | web_dev.gtafs_subv | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.gtafs_subv |  |
 | web_dev.head | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.head |  |
 | web_dev.honoraris | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.honoraris |  |
@@ -397,21 +397,21 @@ Taules: 95/95. Camps: 903/903.
 | web_dev.tramitsDep | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.tramitsDep |  |
 | web_dev.trobades | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.trobades |  |
 | web_dev.twitter | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.twitter |  |
-| web_dev.uc002_payment_note_command | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| web_dev.uc002_payment_note_outbox | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| web_dev.uc020b_pending_enrollment_request | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| web_dev.uc020b_web_projection_receipt | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| web_dev.uc091_group_quote_snapshot | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| web_dev.uc107_confirmation_reissue_audit | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| web_dev.uc107_enrollment_receipt | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| web_dev.uc002_payment_note_command | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| web_dev.uc002_payment_note_outbox | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| web_dev.uc020b_pending_enrollment_request | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| web_dev.uc020b_web_projection_receipt | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| web_dev.uc091_group_quote_snapshot | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| web_dev.uc107_confirmation_reissue_audit | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
+| web_dev.uc107_enrollment_receipt | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
 | web_dev.usoc_affiliate_enrollment_price_snapshot | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NO_HISTORICAL_BACKFILL |
 | web_dev.usoc_enrollment_contract_quote | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | OWNER_APPROVED_CONTRACT_PROOF_ONLY |
-| web_dev.usoc_enrollment_quote_revocation | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| web_dev.usoc_secretary_denial_offer | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| web_dev.usoc_enrollment_quote_revocation | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_EXTERNAL_PROVISIONING_REQUIRED_NO_SYNTHETIC_LEGACY_BACKFILL |
+| web_dev.usoc_secretary_denial_offer | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | NEW_RUNTIME_CANONICAL_PRODUCER_NO_SYNTHETIC_LEGACY_BACKFILL |
 | web_dev.vals | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.vals |  |
 | web_dev.videos | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.videos |  |
 | web_dev.web_sif_integration_outbox | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_UC111_QUEUE_NO_HISTORICAL_BACKFILL_OR_REPLAY |
-| web_dev.web_sif_resource_link | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| web_dev.web_sif_resource_link | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_TARGET_ORIGINAL_ROWS_NO_LEGACY_IMPORT |
 
 ## Ordre de treball
 

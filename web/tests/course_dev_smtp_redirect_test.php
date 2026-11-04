@@ -27,7 +27,7 @@ class PHPMailer {
     public function send(): bool { $this->sent = true; return true; }
 }
 
-require_once dirname(__DIR__) . '/MailSMTPComvive.php';
+require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
 $mail = new MailSMTPComvive(
     'smtp-user', 'fake', 'Secretaria', 'secretaria@example.test',
     'Alumne', 'original-reply@example.test',

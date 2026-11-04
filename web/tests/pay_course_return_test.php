@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
-require_once dirname(__DIR__) . '/inc/PayCourseReturnContext.php';
-require_once dirname(__DIR__) . '/inc/PayCourseStatusClient.php';
+require_once dirname(__DIR__) . '/app/inc/PayCourseReturnContext.php';
+require_once dirname(__DIR__) . '/app/inc/PayCourseStatusClient.php';
 ob_start();
 $checks = 0;
 function check(bool $ok, string $label): void {

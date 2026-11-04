@@ -1770,6 +1770,57 @@ final class SifVersionServiceTest
         );
     }
 
+
+    public function testBackupEvidenceRowLockPreventsConcurrentMutationUntilRelease(): void
+    {
+        // Explicit isolated MySQL test schema only. No production connection.
+        $db = TestDatabase::fresh();
+        $other = TestDatabase::connect();
+        $uuid = '77777777-2222-4333-8444-555555555555';
+        $db->prepare(
+            'INSERT INTO backup_restore_evidence (
+                UUID_EVIDENCE, OPERATION_TYPE, ENVIRONMENT, SCOPE_JSON,
+                BACKUP_REFERENCE, BACKUP_HASH, STATUS, RPO_MINUTES, RTO_MINUTES,
+                INTEGRITY_RESULT, EXECUTED_BY, CORRELATION_ID, STARTED_AT,
+                FINISHED_AT, EVIDENCE_JSON
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(6), NOW(6), ?)'
+        )->execute([
+            $uuid, 'BACKUP', 'test', '{"scope":"sif"}',
+            '/private/backups/sif-test.sql', str_repeat('a', 64),
+            'SUCCESS', 10, 20, 'OK', 'operator', 'CORR-UC010-BACKUP-LOCK', '{"proof":"synthetic"}',
+        ]);
+
+        $db->beginTransaction();
+        try {
+            $evidence = (new BackupRestoreEvidenceRepository())->findByUuid($db, $uuid, true);
+            Assert::same($uuid, $evidence['UUID_EVIDENCE']);
+            $other->exec('SET SESSION innodb_lock_wait_timeout = 1');
+            Assert::throws(
+                \PDOException::class,
+                static fn () => $other->prepare(
+                    "UPDATE backup_restore_evidence SET STATUS='FAILED' WHERE UUID_EVIDENCE=?"
+                )->execute([$uuid])
+            );
+            // Rollback releases the SELECT FOR UPDATE lock, not the test record.
+        } finally {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+        }
+
+        $update = $other->prepare(
+            "UPDATE backup_restore_evidence SET STATUS='FAILED' WHERE UUID_EVIDENCE=?"
+        );
+        Assert::same(true, $update->execute([$uuid]));
+        Assert::same(1, $update->rowCount());
+        Assert::same(
+            'FAILED',
+            (string) $other->query(
+                "SELECT STATUS FROM backup_restore_evidence WHERE UUID_EVIDENCE=" . $other->quote($uuid)
+            )->fetchColumn()
+        );
+    }
+
     private function service(\PDO $db, bool $requireBackupEvidence = false, bool $requireMakerChecker = false): array
     {
         $dir = sys_get_temp_dir() . '/sif-uc010-integration-' . bin2hex(random_bytes(8));

@@ -1,11 +1,12 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // UC-106: original Moodle username -> WEB.USUARI, no manual verification.
 // Runs without HTTP/DB/Moodle; production PHP is tested separately.
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const root=path.resolve(__dirname,'../..');
-const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+const read=p=>fs.readFileSync(sourcePath(path.join(root,p)),'utf8');
 const access=read('web/inc/Uc106VerifiedCampusAccess.php');
 const original=read('web/inc/ExistingCoursePaymentAccess.php');
 const v2=read('web/inc/Uc107ConfirmationRecovery.php');

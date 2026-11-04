@@ -1,0 +1,119 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Gestionant Conflictes Quotidians i Alteracions de la Conducta",
+  "url": "https://www.prisma.cat/packs/gestionant-conflictes-quotidians-alteracions-conducta",
+  "description": "En un entorn educatiu, la gestió de les emocions i els conflictes és fonamental per a l'aprenentatge i el benestar de l'alumnat. Aquest pack proporciona eines i estratègies per abordar des dels conflictes quotidians a l’aula fins a problemes greus de conducta, oferint als educadors recursos pràctics per afrontar aquestes situacions amb eficàcia.\n\nEn el curs «Conflicte i Emocions. Manual d'Instruccions per al Docent» el conflicte es treballa com una oportunitat d'aprenentatge, proporcionant eines per a la resolució creativa de conflictes mitjançant el joc de rol, el modelatge i la retroacció, fomentant la cultura del bon tracte i millorant el clima socioemocional a l'aula.\n\nEn el curs «Alteracions Greus de la Conducta en Entorns Educatius» s’aborda la comprensió profunda de la conducta pertorbadora i s’ofereixen recursos pedagògics per crear entorns escolars protectors, promoure vincles educatius sòlids i millorar la convivència.\n\nAmb la realització del pack es podrà aconseguir el perfil professional d’Atenció a la diversitat de l'alumnat.",
+  "about": [
+    "Gestió de conflictes escolars",
+    "Educació emocional",
+    "Convivència i clima d'aula",
+    "Resolució pacífica de conflictes",
+    "Alteracions greus de la conducta",
+    "Intervenció psicopedagògica",
+    "Educació inclusiva",
+    "Benestar emocional de l’alumnat"
+  ],
+  "teaches": [
+    "Gestionar conflictes quotidians com a oportunitats educatives",
+    "Aplicar estratègies d’educació emocional a l’aula",
+    "Fomentar la resolució assertiva i pacífica de conflictes",
+    "Aplicar tècniques de joc de rol, modelatge i retroacció",
+    "Millorar el clima socioemocional del grup classe",
+    "Comprendre les alteracions greus de la conducta",
+    "Identificar processos evolutius de les conductes pertorbadores",
+    "Aplicar estratègies d’acompanyament educatiu",
+    "Dissenyar entorns escolars protectors i inclusius",
+    "Millorar la convivència i el benestar de l’alumnat"
+  ],
+  "educationalLevel": ["Infantil", "Primària", "Secundària"],
+  "learningResourceType": ["Pack de cursos", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": "teacher"
+  },
+  "courseWorkload": "PT80H",
+  "hasCourseInstance": [
+    {
+      "@type": "CourseInstance",
+      "courseMode": "Online",
+      "timeRequired": "PT40H",
+      "name": "Alteracions Greus de la Conducta en Entorns Educatius",
+      "url": "https://www.prisma.cat/cursos/alteracions-greus-conducta-entorns-educatius",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/alteracions-greus-conducta-entorns-educatius.jpg",
+      "description": "Curs que ofereix recursos pedagògics i organitzatius per acompanyar l'alumnat amb dificultats conductuals i millorar la convivència escolar.",
+      "instructor": [
+        {
+          "@type": "Person",
+          "name": "Núria Banal Farré",
+          "jobTitle": "Llicenciada en Filosofia i Ciències de l'Educació i màster en Artteràpia",
+          "image": "https://www.prisma.cat/img/docents/nuria-banal-farre-large.png"
+        },
+        {
+          "@type": "Person",
+          "name": "Cristina Carbonell Valls",
+          "jobTitle": "Mestra i consultora pedagògica",
+          "image": "https://www.prisma.cat/img/docents/cristina-carbonell-valls-large.png"
+        },
+        {
+          "@type": "Person",
+          "name": "Natàlia Cebrián Fernández",
+          "jobTitle": "Doctora en Psicologia i professora universitària",
+          "image": "https://www.prisma.cat/img/docents/natalia-cebrian-fernandez-large.png"
+        }
+      ]
+    },
+    {
+      "@type": "CourseInstance",
+      "courseMode": "Online",
+      "timeRequired": "PT40H",
+      "name": "Conflicte i Emocions. Manual d'Instruccions per al Docent",
+      "url": "https://www.prisma.cat/cursos/conflicte-emocions-manual-instruccions-docent",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/conflicte-emocions-manual-instruccions-docent.jpg",
+      "description": "Curs per ajudar els docents a canalitzar conflictes i gestionar les emocions a l'aula millorant el clima socioemocional.",
+      "video": {
+        "@type": "VideoObject",
+        "name": "Presentació del curs Conflicte i Emocions. Manual d'Instruccions per al Docent",
+        "description": "Presentació del curs amb estratègies per gestionar conflictes i emocions a l’aula.",
+        "thumbnailUrl": "https://www.prisma.cat/img/covers/conflicte-emocions-manual-instruccions-docent.jpg",
+        "embedUrl": "https://www.youtube.com/embed/rPJVmaxa8Uw",
+        "contentUrl": "https://www.youtube.com/watch?v=rPJVmaxa8Uw",
+        "uploadDate": "2019-09-16T08:00:00+08:00"
+      },
+      "instructor": [
+        {
+          "@type": "Person",
+          "name": "Marta Fernández de la Reguera Alemany",
+          "jobTitle": "Psicòloga i formadora",
+          "image": "https://www.prisma.cat/img/docents/marta-fernandez-reguera-alemany-large.png"
+        },
+        {
+          "@type": "Person",
+          "name": "Núria Banal Farré",
+          "jobTitle": "Llicenciada en Filosofia i Ciències de l'Educació i màster en Artteràpia",
+          "image": "https://www.prisma.cat/img/docents/nuria-banal-farre-large.png"
+        }
+      ]
+    }
+  ],
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/packs/gestionant-conflictes-quotidians-alteracions-conducta",
+    "priceCurrency": "EUR",
+    "price": "135",
+    "priceSpecification": {
+      "@type": "PriceSpecification",
+      "price": "180",
+      "priceCurrency": "EUR"
+    },
+    "availability": "https://schema.org/InStock",
+    "discount": "25%"
+  }
+}

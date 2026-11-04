@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-require dirname(__DIR__) . '/inc/PayPackReturnContext.php';
+require dirname(__DIR__) . '/app/inc/PayPackReturnContext.php';
 
 ob_start();
 $path = sys_get_temp_dir() . '/uc015-return-' . bin2hex(random_bytes(8));

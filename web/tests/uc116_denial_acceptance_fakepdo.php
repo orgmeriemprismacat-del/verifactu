@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require dirname(__DIR__).'/inc/Uc116DocumentaryAcceptanceService.php';
+require dirname(__DIR__).'/app/inc/Uc116DocumentaryAcceptanceService.php';
 class Uc116AcceptPdo extends PDO {
     public bool $active=false;
     public array $state;

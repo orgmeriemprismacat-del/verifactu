@@ -1,0 +1,10 @@
+﻿Hallo,
+
+Op je verzoek is het email adres [EMAIL] met succes verwijderd van de lijst(en) [LIST].
+
+Als je jezelf in de toekomst weer wilt aanmelden kan dat door op onderstaande link te klikken (of kopieer en plak hem in de adresbalk van je browser):
+
+[SUBSCRIBE_URL]
+
+-- 
+[SIGNATURE]

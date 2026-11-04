@@ -1,0 +1,32 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/cursos/mediacio-escolar-eina-convivencia",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/mediacio-escolar-eina-convivencia.jpg",
+	"name": "La Mediació Escolar com a Eina de Convivència",
+	"description": "El procés de mediació escolar consisteix a capacitar els alumnes per solucionar els conflictes per ells mateixos amb el recolzament d'una tercera persona neutral i independent: el mediador. Aquest curs permet aprendre a utilitzar el conflicte com a eina educativa i de creixement individual i col·lectiu.",
+	"courseCode": "MED",
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	},
+	"hasCourseInstance": [{
+	   "@type": "CourseInstance",
+	   "courseMode": "Online",
+		 "courseWorkload": "PT40H",
+	   "instructor": [{
+	      "@type" "Person",
+	      "name": "Emili Bosch Aymerich",
+	      "description": "Psicòleg clínic (núm. col·legiat: 5411)",
+	      "image": "https://www.prisma.cat/img/docents/emili-bosch-aymerich-large.png"
+	   }]
+	}],
+	"offers": [{
+	   "@type": "Offer",
+	   "category": "Paid",
+	   "priceCurrency": "EUR",
+	   "price": 90
+	}]
+}

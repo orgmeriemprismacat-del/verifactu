@@ -83,7 +83,7 @@
           "note": "Immutable historical writer only stored PACK|id. Its :514-530 allocation consumes remaining pack price against then-current tariff in loop; no persisted ordinal/base/discount proof. Preserve original values rather than reconstruct from current catalog."
         },
         {
-          "path": "web/ajax/enviarInscripcioPack.php:850",
+          "path": "web/public/ajax/enviarInscripcioPack.php:850",
           "table": "inscripcions",
           "operation": "INSERT",
           "fields": [
@@ -236,7 +236,7 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/Curs.php:126",
+          "path": "web/app/Curs.php:126",
           "table": "curs",
           "operation": "SELECT",
           "fields": [
@@ -485,7 +485,7 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/Pack.php:159",
+          "path": "web/app/Pack.php:159",
           "table": "packs",
           "operation": "JOIN",
           "fields": [
@@ -547,7 +547,7 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/Pack.php:57",
+          "path": "web/app/Pack.php:57",
           "table": "info_pack",
           "operation": "SELECT",
           "fields": [
@@ -667,7 +667,7 @@
           "note": "Canonical reader requires exactly one responsible record for IDPAG. No arbitrary deduplication or recipient choice."
         },
         {
-          "path": "web/DescompteGrup.php:2235",
+          "path": "web/app/DescompteGrup.php:2235",
           "table": "respGrups",
           "operation": "INSERT",
           "fields": [
@@ -743,7 +743,7 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/Curs.php:858",
+          "path": "web/app/Curs.php:858",
           "table": "preu",
           "operation": "SELECT",
           "fields": [
@@ -804,7 +804,7 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/Curs.php:871",
+          "path": "web/app/Curs.php:871",
           "table": "descomptes",
           "operation": "SELECT",
           "fields": [
@@ -895,7 +895,7 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/inc/Uc091GroupTierQuoteReader.php:134",
+          "path": "web/app/inc/Uc091GroupTierQuoteReader.php:134",
           "table": "descomptes_grup",
           "operation": "SELECT",
           "fields": [
@@ -969,7 +969,7 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/inc/CourseRegistrationPromotionGuard.php:787",
+          "path": "web/app/inc/CourseRegistrationPromotionGuard.php:787",
           "table": "promocions",
           "operation": "SELECT FOR UPDATE",
           "fields": [
@@ -981,7 +981,7 @@
           "note": "Canonical transactional coupon claim; USED is catalog state, not historical proof of claimant, amount, time or atomic snapshot."
         },
         {
-          "path": "web/inc/CourseRegistrationPromotionGuard.php:861",
+          "path": "web/app/inc/CourseRegistrationPromotionGuard.php:861",
           "table": "promocions",
           "operation": "UPDATE",
           "fields": [
@@ -1271,7 +1271,7 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/Curs.php:969",
+          "path": "web/app/Curs.php:969",
           "table": "honoraris",
           "operation": "JOIN",
           "fields": [
@@ -1282,7 +1282,7 @@
           "note": "Course page reads teaching catalog/honorarium assignments with WEB personal, so honoraris belongs to WEB rather than GESTIO by table-name inference."
         },
         {
-          "path": "web/Tutor.php:76",
+          "path": "web/app/Tutor.php:76",
           "table": "honoraris",
           "operation": "SELECT",
           "fields": [
@@ -1362,7 +1362,7 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/Pack.php:162",
+          "path": "web/app/Pack.php:162",
           "table": "rel_cuho",
           "operation": "JOIN",
           "fields": [
@@ -1420,7 +1420,7 @@
       ],
       "consumer_evidence": [
         {
-          "path": "web/Uc108LegacyRegistrationReadModel.php:61",
+          "path": "web/app/Uc108LegacyRegistrationReadModel.php:61",
           "table": "inscripcions_reptes",
           "operation": "SELECT",
           "fields": [

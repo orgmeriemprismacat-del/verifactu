@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/inc/CourseRegistrationPriceGuard.php';
+require_once dirname(__DIR__) . '/app/inc/CourseRegistrationPriceGuard.php';
 
 // Offline and side-effect free: verify that only a definitive denial may
 // activate Alumne PrisMa fallback. Pending/technical failures remain blocked.

@@ -121,7 +121,7 @@ $fixtureFiles = [
     'inc/buscarAlumneJornada.php' => '<?php if (($GLOBALS["UC020_PREVIEW_FAIL"] ?? "") === "jornada") throw new RuntimeException("COURSE_JORNADA_HISTORY_QUERY_FAILED",503); $alumneJornada = ($GLOBALS["UC020_PREVIEW_FAIL"] ?? "") !== "jornada_false";',
 ];
 foreach ($fixtureFiles as $name => $source) file_put_contents($root . '/' . $name, $source);
-$source = file_get_contents(__DIR__ . '/../ajax/calcularPreu.php');
+$source = file_get_contents(__DIR__ . '/../public/ajax/calcularPreu.php');
 if (!is_string($source)) throw new RuntimeException('Missing canonical price preview');
 file_put_contents($ajax . '/calcularPreu.php', $source);
 $oldCwd = getcwd();

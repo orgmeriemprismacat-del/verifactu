@@ -1,0 +1,63 @@
+{
+  "date": "2026-10-30",
+  "scope": "FINAL_LEGACY_WEB_LAYOUT_ADAPTATION",
+  "previousVerifiedCandidate": "3f7810b0f1a8f2d34ff323ff428f225282882447",
+  "newsletter": {
+    "requestAdapted": true,
+    "backendCases": 40,
+    "frontendAssertions": 1312,
+    "jsBundles": 31,
+    "phpCacheCallers": 32,
+    "httpMethod": "POST",
+    "activationImplemented": false,
+    "newSubscriptionMasterCreated": false,
+    "missingAuthoritativeSource": "public/mailing/subscripcio.php",
+    "canonicalRequestTableNotVerified": "subscriptors",
+    "unavailableResult": "503 before database, mail classes or request writes",
+    "confirmedSemanticsVerified": false
+  },
+  "recentGraduateEvidence": {
+    "publicUploaderRetired": true,
+    "ownerPr": 878,
+    "ownerBlob": "baf60d3c3fcad7acd56d04e8b60a8a0d0203668d",
+    "existingAuthenticatedCampusFlowReused": true,
+    "pendingStatusPreserved": true,
+    "newAuthorizationOrGrantCreated": false,
+    "operationalFlagsChanged": false,
+    "privatePortalWebSourceCompatibility": true,
+    "generatedWebPackageIsPrivatePortalComponent": false
+  },
+  "additionalActualTests": {
+    "uc087FrontendParity": 189,
+    "uc116Binding": 20,
+    "portalHandoff": 35,
+    "portalPageAjaxLayoutRuntime": 23,
+    "portalOffline": 41,
+    "portalTransport": 20,
+    "retiredUploadMethods": 5,
+    "portalContract": 24,
+    "frontendBundles": 8,
+    "phpHttpTemplates": 39,
+    "requestRecoveryCases": 107,
+    "integrationSourceInspector": 6,
+    "builderSafetyFixtures": 48
+  },
+  "sourceSha256": {
+    "web/public/ajax/mailingNou.php": "a6076fe640f966b4f2767c8b4a8fff567b9911487756ee041fc3bfffde65c619",
+    "web/public/ajax/enviarImatgeSocRecentTitulat.php": "5e5fb09de235c1473a24d35eab1aeb7503a4ddafefe8ab35faa0b5a4119ae551",
+    "web/app/inc/NewsletterSubmissionRequest.php": "b9df863c61ed028cb3fdafee553bc70a713777a993416d82d086ff70dd75cea5",
+    "web/app/inc/Uc111EvidencePortalHandoff.php": "7f83e09dc09271d4a1984bb96cfcabd63bb22ec879d39cbe6b1224d36ff3c62a",
+    "intranet-alumne/ajax/cursos/enviarTitulacioNovell.php": "3dc53de96fe8b9be4d3b8fd168e9ebdb81dbdfd70d57d70fd227f25483185d06",
+    "intranet-alumne/titulacio-docent-novell.php": "b9009127c793c14b52fa88f74f7463ffcd4aca43d81f9aadd5149f6be11c7110",
+    "web/tools/inspect-web-runtime-integrations.cjs": "718d996bbc277da46b05a9ec461e3a7e80c5a7127e2c71057727e1cd2f3bbb88",
+    "sif/scripts/build-pay-dev-overlay.cjs": "3e8f799682fe68e2dc045900f699b3852d7b624576efc4cdcb121a840bff8946"
+  },
+  "realDatabaseMailUploadPaymentsDeployPerformed": false,
+  "mergedToMain": false,
+  "remainingPublicAssets": 40,
+  "hostingVerified": false,
+  "finalCleanPackageEvidence": "Bound to final source commit in downloadable build evidence.",
+  "historicalCandidate": "2705537bcf1bfd779f16cb9e86947de7d8ed8d58",
+  "newsletterStateSupersededBy": "newsletter-confirmation-validation.json",
+  "assetIntakeSupersededBy": "User will copy images and favicon directly to hosting; no local copies required for code adaptation."
+}

@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
-require dirname(__DIR__).'/inc/GroupedPaymentAccessToken.php';
-require dirname(__DIR__).'/inc/GroupedPaymentTokenPolicy.php';
-require dirname(__DIR__).'/inc/GroupedPaymentLegacyCompatibility.php';
+require dirname(__DIR__).'/app/inc/GroupedPaymentAccessToken.php';
+require dirname(__DIR__).'/app/inc/GroupedPaymentTokenPolicy.php';
+require dirname(__DIR__).'/app/inc/GroupedPaymentLegacyCompatibility.php';
 function rejectGroupedToken(callable $fn): bool { try { $fn(); } catch (RuntimeException $e) { return true; } return false; }
 $keys=['SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED','SIF_GROUPED_PAYMENT_LINK_TTL_SECONDS','GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT','GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT_UNTIL','GROUPED_PAYMENT_LEGACY_TOKEN_SHA256_ALLOWLIST'];
 $original=[]; foreach($keys as $key){$original[$key]=getenv($key);putenv($key);}

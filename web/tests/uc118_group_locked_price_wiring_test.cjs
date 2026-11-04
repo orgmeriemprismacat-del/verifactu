@@ -1,11 +1,12 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // UC118: executable read-only source contract, no DB or SMTP.
 // From repository root: node web/tests/uc118_group_locked_price_wiring_test.cjs
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const root = path.join(__dirname, '..', '..');
-const read = x => fs.readFileSync(path.join(root, x), 'utf8');
+const read = x => fs.readFileSync(sourcePath(path.join(root, x)), 'utf8');
 const group = read('web/DescompteGrup.php');
 const guard = read('web/inc/Uc118GroupCurrentPriceGuard.php');
 const storageGuard = read('web/inc/Uc118GroupStorageEngineGuard.php');

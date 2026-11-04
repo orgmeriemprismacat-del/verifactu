@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-require dirname(__DIR__) . '/PackCheckoutToken.php';
-require dirname(__DIR__) . '/inc/PackBillingScope.php';
-require dirname(__DIR__) . '/inc/CourseBillingConfirmation.php';
-require dirname(__DIR__) . '/inc/PackBillingConfirmation.php';
+require dirname(__DIR__) . '/app/PackCheckoutToken.php';
+require dirname(__DIR__) . '/app/inc/PackBillingScope.php';
+require dirname(__DIR__) . '/app/inc/CourseBillingConfirmation.php';
+require dirname(__DIR__) . '/app/inc/PackBillingConfirmation.php';
 
 ob_start();
 $previous = getenv('SIF_UC015_PACK_CHECKOUT_HMAC_SECRET');

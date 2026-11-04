@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 
 /**
  * UC087/UC128 selective promotion: CURS / GRUP / REGAL only.
@@ -18,7 +19,7 @@ const pages = [
 let passed = 0;
 
 for (const name of pages) {
-  const source = fs.readFileSync(path.join(root, name), 'utf8');
+  const source = fs.readFileSync(sourcePath(path.join(root, name)), 'utf8');
   for (const marker of [
     'CourseBillingConfirmation.php',
     "is_string($billingCsrf)",

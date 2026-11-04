@@ -6,7 +6,7 @@ if (extension_loaded('mysqli')) {
     exit(0);
 }
 require_once __DIR__ . '/fixtures/uc107_receipt_mysqli_model.php';
-require_once __DIR__ . '/../inc/Uc107EnrollmentReceipt.php';
+require_once __DIR__ . '/../app/inc/Uc107EnrollmentReceipt.php';
 $n = 0;
 $check = static function(bool $ok, string $label) use (&$n): void {
     ++$n; if (!$ok) throw new LogicException($label);

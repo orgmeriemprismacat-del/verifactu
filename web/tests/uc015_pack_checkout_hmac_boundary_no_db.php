@@ -6,7 +6,7 @@ declare(strict_types=1);
  * UC-015: checkout handoff identity only. No database, HTTP, Redsys or money.
  * php web/tests/uc015_pack_checkout_hmac_boundary_no_db.php
  */
-require_once dirname(__DIR__) . '/PackCheckoutToken.php';
+require_once dirname(__DIR__) . '/app/PackCheckoutToken.php';
 
 $previousSecret = getenv('SIF_UC015_PACK_CHECKOUT_HMAC_SECRET');
 $testSecret = str_repeat('K', 48); // Synthetic fixture, never a hosting credential.

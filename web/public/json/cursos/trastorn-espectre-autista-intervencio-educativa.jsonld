@@ -1,0 +1,67 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Trastorn de l'Espectre Autista: Intervenció Educativa",
+  "url": "https://www.prisma.cat/cursos/trastorn-espectre-autista-intervencio-educativa",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/trastorn-espectre-autista-intervencio-educativa.jpg",
+  "description": "Curs sobre el Trastorn de l'Espectre Autista (TEA) orientat a proporcionar eines i estratègies per a la intervenció educativa inclusiva a les aules. A partir de les darreres evidències científiques i bones pràctiques internacionals, s'aborden el funcionament cognitiu, social i emocional de les persones amb autisme, la detecció i el diagnòstic, així com el disseny d'entorns educatius i metodologies que afavoreixin la participació escolar i social de l'alumnat amb TEA.",
+  "about": [
+      "Educació inclusiva",
+      "Atenció a la diversitat",
+      "Necessitats educatives especials",
+      "Equitat educativa",
+      "Disseny universal per a l'aprenentatge (DUA)",
+      "Educació emocional",
+      "Gestió de la conducta i regulació emocional"
+  ],
+  "educationalCredentialAwarded": [
+    "Certificat de formació permanent per al professorat",
+    "Compta per acreditar el perfil professional Atenció a la diversitat de l'alumnat"
+  ],
+  "educationalLevel": [
+    "Infantil",
+    "Primària",
+    "Secundària"
+  ],
+  "learningResourceType": ["Curs en línia", "Formació permanent del professorat"],
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "video": {
+    "@type": "VideoObject",
+    "name": "Presentació del curs Trastorn de l'Espectre Autista: Intervenció Educativa",
+    "description": "Presentació del curs sobre el Trastorn de l'Espectre Autista (TEA), en què s'expliquen els continguts principals de la formació i les estratègies educatives per afavorir la participació i l'aprenentatge de l'alumnat amb autisme en entorns educatius inclusius.",
+    "thumbnailUrl": "https://www.prisma.cat/img/covers/trastorn-espectre-autista-intervencio-educativa.jpg",
+    "embedUrl": "https://www.youtube.com/embed/YDEsD950hD0",
+    "contentUrl": "https://www.youtube.com/watch?v=YDEsD950hD0",
+    "uploadDate": "2019-09-16T08:00:00+08:00"
+  },
+  "hasCourseInstance": {
+    "@type": "CourseInstance",
+    "courseMode": "online",
+    "instructor": [
+      {
+        "@type": "Person",
+        "name": "Carles Rom Rodríguez",
+        "jobTitle": "Mestre especialitzat en autisme i en dificultats de regulació de la conducta",
+        "image": "https://www.prisma.cat/img/docents/carles-rom-rodriguez-large.png"
+      },
+      {
+        "@type": "Person",
+        "name": "Pat Sánchez Nofre",
+        "jobTitle": "Mestra, psicopedagoga i especialista en Tecnologia i Autisme",
+        "image": "https://www.prisma.cat/img/docents/pat-sanchez-nofre-large.png"
+      }
+    ]
+  },
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/cursos/trastorn-espectre-autista-intervencio-educativa",
+    "priceCurrency": "EUR",
+    "price": "200",
+    "availability": "https://schema.org/InStock"
+  }
+}

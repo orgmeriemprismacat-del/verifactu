@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /** CLI contract only: all cases terminate before opening a real DB. */
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit(2); }
-$script = dirname(__DIR__) . '/scripts/uc020b-recover-pending-stage.php';
+$script = dirname(__DIR__) . '/app/scripts/uc020b-recover-pending-stage.php';
 if (!is_file($script)) { fwrite(STDERR,"[FAIL] CLI missing\n"); exit(1); }
 $passed=0;$failed=0;
 function check(bool $condition,string $name):void {

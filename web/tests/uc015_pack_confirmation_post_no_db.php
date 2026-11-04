@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /** UC-015: pure PAY checkout transport, with no DB, HMAC, session or bank. */
-require dirname(__DIR__) . '/inc/PackPaymentConfirmationPost.php';
+require dirname(__DIR__) . '/app/inc/PackPaymentConfirmationPost.php';
 
 $checks = 0;
 $check = static function (bool $condition, string $label) use (&$checks): void {

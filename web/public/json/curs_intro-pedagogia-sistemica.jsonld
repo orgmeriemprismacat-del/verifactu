@@ -1,0 +1,52 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/cursos/intro-pedagogia-sistemica",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/intro-pedagogia-sistemica.jpg",
+	"name": "Introducció a la Pedagogia Sistèmica",
+	"description": "Des de la perspectiva de la pedagogia sistèmica, l'alumne no és vist com un element aïllat, sinó com a part d'una estructura més complexa i interrelacionada, el seu sistema familiar, en el qual està totalment vinculat per lleialtats inconscients. En moltes ocasions, descobrir aquestes lleialtats ens porta a trobar l'origen i la solució dels conflictes que l'alumne manifesta a través de comportaments simptomàtics al centre escolar.",
+	"courseCode": "SIST",
+	"video":  {
+		"@type": "VideoObject",
+		"name": "Presentació del curs Introducció a la Pedagogia Sistèmica a càrrec d’Angélica Olvera",
+		"description": "La pedagogia sistèmica ens ofereix comprensions i solucions eficients i eficaces per fer front a les necessitats i realitats actuals a les aules: atenció a la diversitat, dificultats d'aprenentatge, dificultats d'adaptació escolar, problemes de conducta, noves estructures familiars, interculturalitat... ",
+		"thumbnailUrl": "https://www.prisma.cat/img/covers/intro-pedagogia-sistemica.jpg",
+		"embedUrl": "https://www.youtube.com/embed/CODI_VIDEO",
+		"uploadDate": "2020-09-16T08:00:00+08:00"
+	},
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	},
+	"hasCourseInstance": [{
+	   "@type": "CourseInstance",
+	   "courseMode": "Online",
+	   "courseWorkload": "PT40H",
+	   "instructor": [{
+		    "@type" "Person",
+		    "name": "Laura Soliva del Río",
+		    "description": "Mestra d'Educació Infantil i diplomada en Pedagogia Sistèmica",
+		    "image": "https://www.prisma.cat/img/docents/laura-soliva-rio-large.png"
+		 },
+		 {
+		    "@type" "Person",
+		    "name": "Ester Puigdemont Melian",
+		    "description": "Mestra d'Educació Infantil, graduada en Infermeria i postgraduada en Pedagogia Sistèmica",
+		    "image": "https://www.prisma.cat/img/docents/ester-puigdemont-melian-large.png"
+		 },
+		 {
+		    "@type" "Person",
+		    "name": "Robert Ferran Polo Font",
+		    "description": "Educador social a presons i màster en Intervenció Pedagògica Sistèmica i Coaching Sistèmic",
+		    "image": "https://www.prisma.cat/img/docents/robert-ferran-polo-font-large.png"
+		 }]
+	}],
+	"offers": [{
+	   "@type": "Offer",
+	   "category": "Paid",
+	   "priceCurrency": "EUR",
+	   "price": 90
+	}]
+}

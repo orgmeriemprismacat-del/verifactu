@@ -3,7 +3,7 @@ declare(strict_types=1);
 // PENDENT FINAL. Simulated two-component receipt lifecycle, not MySQL.
 if (extension_loaded('mysqli')) { echo "UC107 batch model SKIP: native mysqli enabled\n"; exit(0); }
 require_once __DIR__ . '/fixtures/uc107_receipt_mysqli_model.php';
-require_once __DIR__ . '/../inc/Uc107EnrollmentBatchScope.php';
+require_once __DIR__ . '/../app/inc/Uc107EnrollmentBatchScope.php';
 final class BatchReceiptStore implements Uc107EnrollmentConnectionBoundStore
 {
     public array $locks = [];

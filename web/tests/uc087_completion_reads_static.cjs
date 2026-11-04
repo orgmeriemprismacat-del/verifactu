@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // Source contracts and explicit failure models only. No PHP, SQL engine,
 // native Node/browser, HTTP, SMTP or enrollment effects are executed.
 module.exports = function runCompletionReads(read) {
@@ -124,6 +125,6 @@ module.exports = function runCompletionReads(read) {
     execution: 'PHP source contracts and explicit cursor/lifecycle models only; PHP/SQL not executed'};
 };
 if (typeof require !== 'undefined' && require.main === module) {
-  const fs = require('node:fs'), path = require('node:path'), root = path.resolve(__dirname, '../..');
-  console.log(JSON.stringify(module.exports(file => fs.readFileSync(path.join(root, file), 'utf8'))));
+  const fs = require('node:fs'), path = require('node:path'), root = sourcePath(path.resolve(__dirname, '../..'));
+  console.log(JSON.stringify(module.exports(file => fs.readFileSync(sourcePath(path.join(root, file)), 'utf8'))));
 }

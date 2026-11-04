@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__ . '/../inc/UsocFinancingTariff.php';
+require_once __DIR__ . '/../app/inc/UsocFinancingTariff.php';
 $passed = 0;
 function check(bool $condition, string $name): void {
     global $passed;

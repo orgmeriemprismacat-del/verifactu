@@ -1,0 +1,93 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Català i Diversitat Lingüística: Un Enfocament Inclusiu",
+  "url": "https://www.prisma.cat/packs/catala-diversitat-linguistica-enfocament-inclusiu",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/catala-diversitat-linguistica-enfocament-inclusiu.jpg",
+  "description": "Pack formatiu orientat a abordar la diversitat lingüística a l'aula i millorar el domini del català com a llengua vehicular d'aprenentatge. Ofereix estratègies per gestionar contextos educatius plurilingües, entendre els processos d'adquisició de segones llengües i proporcionar un model lingüístic de qualitat als alumnes.",
+  "about": [
+    "Diversitat lingüística a l'aula",
+    "Adquisició de segones llengües",
+    "Ensenyament del català",
+    "Educació lingüística",
+    "Inclusió educativa",
+    "Immersió lingüística",
+    "Competència comunicativa docent",
+    "Gestió de contextos plurilingües"
+  ],
+  "teaches": [
+    "Comprendre els processos d'adquisició del català i del castellà com a segones llengües",
+    "Gestionar la diversitat lingüística a l'aula",
+    "Aplicar estratègies d'educació lingüística inclusiva",
+    "Millorar el domini del català com a model lingüístic docent",
+    "Fomentar la consciència lingüística de l'alumnat",
+    "Integrar l'ensenyament de la llengua a totes les àrees curriculars",
+    "Aplicar criteris de correcció lingüística a l'aula",
+    "Afavorir la inclusió educativa en contextos plurilingües"
+  ],
+  "educationalLevel": ["Infantil", "Primària", "Secundària"],
+  "learningResourceType": ["Pack de cursos", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": "teacher"
+  },
+  "courseWorkload": "PT80H",
+  "hasCourseInstance": [
+    {
+      "@type": "CourseInstance",
+      "courseMode": "online",
+      "timeRequired": "PT40H",
+      "name": "Diversitat Lingüística a l'Aula i Adquisició del Català i del Castellà",
+      "url": "https://www.prisma.cat/cursos/diversitat-linguistica-aula-adquisicio-catala-castella",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/diversitat-linguistica-aula-adquisicio-catala-castella.jpg",
+      "description": "Curs per comprendre els processos d'adquisició de llengües i gestionar la diversitat lingüística present a les aules.",
+      "video": {
+        "@type": "VideoObject",
+        "name": "Presentació del curs Diversitat Lingüística a l'Aula i Adquisició del Català i del Castellà",
+        "description": "Presentació del curs sobre diversitat lingüística i adquisició de llengües en contextos educatius.",
+        "thumbnailUrl": "https://www.prisma.cat/img/cursos/diversitat-linguistica-aula-adquisicio-catala-castella.jpg",
+        "embedUrl": "https://www.youtube.com/embed/Vi9NWkyH2Fg",
+        "contentUrl": "https://www.youtube.com/watch?v=Vi9NWkyH2Fg",
+        "uploadDate": "2019-09-16T08:00:00+08:00"
+      }
+    },
+    {
+      "@type": "CourseInstance",
+      "courseMode": "online",
+      "timeRequired": "PT40H",
+      "name": "El Català a les Aules: Educació Lingüística per a Docents i Alumnes",
+      "url": "https://www.prisma.cat/cursos/catala-aules-educacio-linguistica-docents-alumnes",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/catala-aules-educacio-linguistica-docents-alumnes.jpg",
+      "description": "Curs per perfeccionar el domini del català i aplicar estratègies d'educació lingüística a l'aula.",
+      "video": {
+        "@type": "VideoObject",
+        "name": "Presentació del curs El Català a les Aules",
+        "description": "Presentació del curs d'educació lingüística per millorar el model de llengua docent.",
+        "thumbnailUrl": "https://www.prisma.cat/img/covers/catala-aules-educacio-linguistica-docents-alumnes.jpg",
+        "embedUrl": "https://www.youtube.com/embed/a2R325SPj9U",
+        "contentUrl": "https://www.youtube.com/watch?v=a2R325SPj9U",
+        "uploadDate": "2019-09-16T08:00:00+08:00"
+      }
+    }
+  ],
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/packs/catala-diversitat-linguistica-enfocament-inclusiu",
+    "priceCurrency": "EUR",
+    "price": "135",
+    "priceSpecification": {
+      "@type": "PriceSpecification",
+      "price": "180",
+      "priceCurrency": "EUR"
+    },
+    "availability": "https://schema.org/InStock",
+    "discount": "25%"
+  }
+}

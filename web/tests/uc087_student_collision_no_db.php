@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 // UC-087 typed academic ID collisions; pure checks, never database calls.
-require_once dirname(__DIR__) . '/inc/Uc107MysqliEnrollmentMutexStore.php';
+require_once dirname(__DIR__) . '/app/inc/Uc107MysqliEnrollmentMutexStore.php';
 $student = ['type'=>'PASSAPORT','country'=>'FR','number'=>'AA1234567'];
 $checks=0;
 $pass = static function (bool $condition, string $label) use (&$checks): void {

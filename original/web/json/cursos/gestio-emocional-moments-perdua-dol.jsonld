@@ -1,0 +1,87 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Gestió Emocional en Moments de Pèrdua i Dol",
+  "url": "https://www.prisma.cat/cursos/gestio-emocional-moments-perdua-dol",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/gestio-emocional-moments-perdua-dol.jpg",
+  "description": "Curs sobre la gestió emocional i l'acompanyament en processos de pèrdua i dol en contextos educatius. Ofereix recursos per comprendre les emocions associades al dol, identificar situacions de pèrdua en la comunitat educativa i aplicar estratègies pedagògiques per acompanyar alumnes, famílies i equips educatius.",
+  "about": [
+    "Gestió emocional en processos de pèrdua i dol",
+    "Pedagogia de la vida, la mort i el dol",
+    "Acompanyament emocional en contextos educatius",
+    "Comunicació amb famílies en situacions de dol",
+    "Benestar emocional de la comunitat educativa"
+  ],
+  "educationalCredentialAwarded": "Certificat de formació permanent per al professorat",
+  "educationalLevel": [
+    "Infantil",
+    "Primària",
+    "Secundària"
+  ],
+  "learningResourceType": [
+    "Curs en línia",
+    "Formació per a professionals de l’educació"
+  ],
+  "inLanguage": "ca",
+"provider": {
+  "@type": "Organization",
+  "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+  "sameAs": "https://www.prisma.cat/",
+  "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+},
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": [
+      "teacher",
+      "psychologist",
+      "psychopedagogist",
+      "educational professional",
+      "social professional"
+    ]
+  },
+  "teaches": [
+    "Gestionar emocionalment situacions de pèrdua i dol en contextos educatius",
+    "Reconèixer recursos personals per acompanyar processos de dol",
+    "Identificar factors que faciliten o dificulten l'acompanyament emocional",
+    "Aplicar criteris pedagògics relacionats amb la pedagogia de la vida i la mort",
+    "Desenvolupar estratègies de comunicació i suport a famílies i comunitat educativa"
+  ],
+  "courseWorkload": "PT15H",
+  "video": {
+    "@type": "VideoObject",
+    "name": "Presentació del curs Gestió Emocional en Moments de Pèrdua i Dol",
+    "description": "Les pèrdues, la mort i el dol són realitats cada vegada més presents en els contextos educatius. Aquest curs ofereix recursos per gestionar les emocions pròpies i les dels altres davant situacions de pèrdua, així com estratègies pedagògiques per acompanyar alumnes, famílies i comunitat educativa en processos de dol.",
+    "thumbnailUrl": "https://www.prisma.cat/img/covers/gestio-emocional-moments-perdua-dol.jpg",
+    "embedUrl": "https://www.youtube.com/embed/kKeuK5OXRJc",
+    "contentUrl": "https://www.youtube.com/watch?v=kKeuK5OXRJc",
+    "uploadDate": "2024-04-16T08:00:00+08:00"
+  },
+  "hasCourseInstance": {
+    "@type": "CourseInstance",
+    "courseMode": "online",
+    "timeRequired": "PT15H",
+    "instructor": [
+      {
+        "@type": "Person",
+        "name": "Àngels Miret Rial",
+        "jobTitle": "Mestra, psicopedagoga i especialista en dol",
+        "image": "https://www.prisma.cat/img/docents/angels-miret-rial.jpg",
+        "description": "Psicopedagoga i mestra amb una llarga trajectòria en l'acompanyament de processos de dol infantil i adolescent. Formadora i assessora de centres educatius i autora del llibre 'El centre educatiu de dol'."
+      },
+      {
+     "@type": "Person",
+     "name": "Neus Ballesteros Ventura",
+     "jobTitle": "Pedagoga i professora universitària",
+     "image": "https://www.prisma.cat/img/docents/neus-ballesteros-ventura.jpg",
+     "description": "Llicenciada en Belles Arts i Pedagogia i professora associada a la UAB. Especialista en acompanyament familiar, supervisió d'equips professionals i processos de dol en contextos educatius."
+   }
+    ]
+  },
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/cursos/gestio-emocional-moments-perdua-dol",
+    "priceCurrency": "EUR",
+    "price": "110",
+    "availability": "https://schema.org/InStock"
+  }
+}

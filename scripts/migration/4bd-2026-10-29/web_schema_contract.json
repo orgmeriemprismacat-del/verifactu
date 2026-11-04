@@ -4227,6 +4227,44 @@
       "source_literal_selector": "UC125_REQUEST_LEDGER_V1",
       "source_sha256": "8e9cb4b506d04cdb32d78731641cc3fbbacb706d76c5332aa5f10ffed6531a42",
       "table": "subscriptors"
+    },
+    {
+      "dni_guard": true,
+      "expected": {
+        "checks": [],
+        "columns": [
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "TIPUS_DOCUMENT",
+            "COLUMN_TYPE": "varchar(24)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          },
+          {
+            "CHARACTER_SET_NAME": "utf8mb4",
+            "COLLATION_NAME": "utf8mb4_unicode_ci",
+            "COLUMN_DEFAULT": null,
+            "COLUMN_NAME": "PAIS_EMISSOR_DOCUMENT",
+            "COLUMN_TYPE": "char(2)",
+            "EXTRA": "",
+            "GENERATION_EXPRESSION": "",
+            "IS_NULLABLE": "YES"
+          }
+        ],
+        "indexes": []
+      },
+      "historical_data_write_allowed": false,
+      "id": "alter:uc118_group_contact_document",
+      "inherit_column_collation": [],
+      "kind": "ALTER",
+      "requires_dba_review": true,
+      "source": "web/database/migrations/2026_11_03_uc118_group_contact_document.sql",
+      "source_literal_selector": "UC118_GROUP_CONTACT_DOCUMENT_V1",
+      "source_sha256": "1a32711e2498fc53eecd72907c3585de9039f2fafb0638457fb4ab08e8562774",
+      "table": "respGrups"
     }
   ]
 }

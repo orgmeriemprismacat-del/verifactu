@@ -67,7 +67,7 @@ final class Uc015PackCountStatement
     }
 }
 
-require dirname(__DIR__) . '/inc/PackPaymentGate.php';
+require dirname(__DIR__) . '/app/inc/PackPaymentGate.php';
 
 putenv('SIF_ENV=development');
 $_SERVER['REQUEST_METHOD'] = 'POST';

@@ -1,0 +1,40 @@
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [{
+    "@type": "Question",
+    "name": "Per a què serveix Canva en educació?",
+    "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Canva és una eina digital que permet al professorat crear materials educatius visuals com presentacions, infografies, fitxes didàctiques, jocs educatius i activitats interactives de manera fàcil i intuïtiva."
+    }
+  },{
+    "@type": "Question",
+    "name": "Es poden crear materials educatius amb Canva sense saber disseny gràfic?",
+    "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Sí. Canva està pensat per a persones sense coneixements previs de disseny gràfic i ofereix plantilles educatives que es poden adaptar fàcilment a les necessitats de l’aula."
+    }
+  },{
+    "@type": "Question",
+    "name": "Quins materials educatius es poden crear amb Canva?",
+    "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Amb Canva es poden crear presentacions educatives, infografies, fitxes imprimibles, jocs didàctics, targetes d’aprenentatge, pòsters, rúbriques visuals i activitats digitals interactives per a qualsevol etapa educativa."
+    }
+  },{
+    "@type": "Question",
+    "name": "Què aprendré en aquest curs de creació de recursos educatius amb Canva?",
+    "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "En aquest curs aprendràs a dissenyar materials educatius visuals i interactius amb Canva, adaptar plantilles per a l’aula, crear recursos didàctics digitals i imprimibles, i utilitzar eines d’intel·ligència artificial per agilitzar la creació de continguts."
+    }
+  },{
+    "@type": "Question",
+    "name": "Els recursos creats amb Canva es poden utilitzar directament a l’aula?",
+    "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Sí. El curs està orientat a crear materials educatius pràctics i aplicables des del primer moment, adaptats a diferents nivells educatius i necessitats de l’alumnat."
+    }
+  }]
+}

@@ -1,3 +1,4 @@
+const {sourcePath} = require('./support/source-tree.cjs');
 // Offline browser fixture: real PHP template, canonical JS/vendors, synthetic AJAX.
 // npm install --no-save playwright && npx playwright install chromium
 // Or use an installed browser: PAY_CHROMIUM_PATH=/usr/bin/chromium PHP_BINARY=php node web/tests/pay_browser_network_test.cjs
@@ -15,7 +16,7 @@ const temp = fs.mkdtempSync(path.join(os.tmpdir(),'pay-browser-'));
 const q = s => "'" + s.replace(/\\/g,'/').replace(/'/g,"\\'") + "'";
 fs.mkdirSync(path.join(temp,'inc'));
 for(const file of ['pagina_pagament_grup_automatic.php','inc/PrismaPayUrls.php'])
-    fs.copyFileSync(path.join(root,'web',file),path.join(temp,file));
+    fs.copyFileSync(sourcePath(path.join(root,'web',file)),path.join(temp,file));
 fs.writeFileSync(path.join(temp,'inc/buscarMetaTags.php'),'<?php // synthetic metadata');
 const php = process.env.PHP_BINARY || 'php';
 const html = execFileSync(php,['-r',"putenv('SIF_ENV=development'); chdir("+q(temp)+"); require 'pagina_pagament_grup_automatic.php';"],{encoding:'utf8'});
@@ -49,7 +50,7 @@ let browser;
                 await route.fulfill({contentType:'text/html',body:html.replace('</body>',canary+'</body>'),headers:{'Content-Security-Policy':csp,'Referrer-Policy':'no-referrer','Cache-Control':'private, no-store'}});return;
             }
             if(url.pathname.startsWith('/js1619773569/')) {
-                const file=path.basename(url.pathname),local=path.join(root,'web/js1619773569',file);
+                const file=path.basename(url.pathname),local=sourcePath(path.join(root,'web/js1619773569',file));
                 await route.fulfill({contentType:'application/javascript',body:fs.existsSync(local)?fs.readFileSync(local,'utf8'):''});return;
             }
             if(url.pathname === '/ajax/mostrar_pagina_pagament_grup_automatic.php') {

@@ -1,0 +1,70 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Aplicar els Llenguatges Artístics i Processos Creatius en l'Educació",
+  "url": "https://www.prisma.cat/cursos/aplicar-llenguatges-artistics-processos-creatius-educacio",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/aplicar-llenguatges-artistics-processos-creatius-educacio.jpg",
+  "description": "Introducció a l'aplicació dels llenguatges artístics i processos creatius a l'educació, per a l'aprenentatge significatiu dels continguts curriculars, treballs transversals i educació integral. Curs pràctic i vivencial, per educadors de tots els nivells.",
+  "about": [
+    "Procés creatiu i experiència vivencial",
+    "Integració de metodologies artístiques i tradicionals",
+    "Aprenentatge significatiu per àrees curriculars",
+    "Educació polièdrica i alfabetització múltiple",
+    "Adaptació a diferents estils d'aprenentatge"
+  ],
+  "educationalCredentialAwarded": [
+    "Certificat de formació permanent per al professorat",
+    "Compta per acreditar el perfil professional Educació visual i plàstica"
+  ],
+  "educationalLevel": ["Infantil", "Primària", "Secundària"],
+  "learningResourceType": ["Curs en línia", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": "teacher"
+  },
+  "teaches": [
+    "Processos creatius i llenguatges artístics",
+    "Integració amb continguts curriculars i projectes",
+    "Estratègies per avaluar i acompanyar l'error",
+    "Metodologies per a un docent creatiu",
+    "Interconnexió de disciplines i llenguatges a l'aula"
+  ],
+  "courseWorkload": "PT40H",
+  "video": {
+    "@type": "VideoObject",
+    "name": "Aplicar els Llenguatges Artístics i Processos Creatius en l'Educació",
+    "description": "Presentació del curs i com aplicar processos creatius i llenguatges artístics per facilitar l'aprenentatge significatiu i el treball transversal a l'aula.",
+    "thumbnailUrl": "https://www.prisma.cat/img/covers/aplicar-llenguatges-artistics-processos-creatius-educacio.jpg",
+    "embedUrl": "https://www.youtube.com/embed/WYBqULRoQ8M",
+    "contentUrl": "https://www.youtube.com/watch?v=WYBqULRoQ8M",
+    "uploadDate": "2019-12-16T08:00:00+08:00"
+  },
+  "hasCourseInstance": {
+    "@type": "CourseInstance",
+    "courseMode": "Online",
+    "timeRequired": "PT40H",
+    "instructor": [
+      {
+         "@type": "Person",
+         "name": "Núria Banal Farré",
+         "jobTitle": "Llicenciada en Filosofia i Ciències de l'Educació i màster en Artteràpia",
+         "description": "Llicenciada en Filosofia i Ciències de l'Educació per la Universitat de Barcelona i màster en Artteràpia. Té una àmplia trajectòria en formació i dinamització d'activitats educatives i expressives per a docents i professionals de diversos àmbits, incloent dansa, expressió corporal, artteràpia i dinàmiques de grup.",
+         "image": "https://www.prisma.cat/img/docents/nuria-banal-farre-large.png"
+      }
+    ],
+    "offers": {
+      "@type": "Offer",
+      "url": "https://www.prisma.cat/cursos/aplicar-llenguatges-artistics-processos-creatius-educacio",
+      "priceCurrency": "EUR",
+      "price": "90",
+      "availability": "https://schema.org/InStock"
+    }
+  }
+}

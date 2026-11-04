@@ -1,0 +1,106 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Novell Essencial: Impulsant el Català a les Aules",
+  "url": "https://www.prisma.cat/packs/novell-essencial-impulsant-catala-aules",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/novell-essencial-impulsant-catala-aules.jpg",
+  "description": "Si t’estàs iniciant en el món de l’educació i vols perfeccionar el propi domini del català i oferir el millor model lingüístic possible als alumnes, t’oferim aquest pack de 70 hores adreçat a docents novells. El camí cap a l'excel·lència educativa comença amb una bona preparació i un compromís amb l'aprenentatge continu. Aquest pack acompanya els docents en la seva trajectòria professional amb eines i estratègies per afrontar els reptes de l'aula amb confiança i efectivitat. Inclou el curs Ja som mestres... I ara què? amb orientacions pràctiques per iniciar la professió docent, i el curs El Català a les Aules per perfeccionar el domini lingüístic i aplicar estratègies d’educació lingüística a l’aula.",
+  "about": [
+    "Docents novells",
+    "Educació lingüística",
+    "Català a l’aula",
+    "Inici de la carrera docent",
+    "Competència lingüística",
+    "Gestió del grup classe",
+    "Immersió lingüística",
+    "Formació permanent del professorat"
+  ],
+  "teaches": [
+    "Millorar el domini del català com a model lingüístic docent",
+    "Aplicar estratègies per ensenyar llengua des de qualsevol àrea",
+    "Fomentar el gust per la lectura a l’aula",
+    "Prioritzar i aplicar correccions lingüístiques efectives",
+    "Iniciar-se amb seguretat en la professió docent",
+    "Gestionar el grup classe amb confiança",
+    "Desenvolupar l'acció tutorial amb alumnat i famílies",
+    "Accedir al món laboral educatiu amb orientació pràctica"
+  ],
+  "educationalLevel": ["Infantil", "Primària", "Secundària"],
+  "learningResourceType": ["Pack de cursos", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "courseWorkload": "PT70H",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": "teacher"
+  },
+  "hasCourseInstance": [
+    {
+      "@type": "CourseInstance",
+      "courseMode": "Online",
+      "timeRequired": "PT40H",
+      "name": "El Català a les Aules: Educació Lingüística per a Docents i Alumnes",
+      "url": "https://www.prisma.cat/cursos/catala-aules-educacio-linguistica-docents-alumnes",
+      "description": "Millora el teu domini del català i aprèn estratègies per ensenyar la llengua als alumnes, fomentant la consciència lingüística i la transmissió d’hàbits d’escriptura i lectura correctes a l’aula.",
+      "video": {
+        "@type": "VideoObject",
+        "name": "Presentació del curs El Català a les Aules",
+        "description": "Descobreix com millorar el teu domini del català i aplicar estratègies lingüístiques a l’aula amb aquest curs dissenyat per docents i professionals de l’educació.",
+        "thumbnailUrl": "https://www.prisma.cat/img/covers/catala-aules-educacio-linguistica-docents-alumnes.jpg",
+        "embedUrl": "https://www.youtube.com/embed/a2R325SPj9U",
+        "contentUrl": "https://www.youtube.com/watch?v=a2R325SPj9U",
+        "uploadDate": "2019-09-16T08:00:00+08:00"
+      },
+      "instructor": [
+        {
+          "@type": "Person",
+          "name": "Jordi Català Llufriu",
+          "jobTitle": "Llicenciat en Filologia Catalana",
+          "description": "Corrector, traductor i assessor lingüístic."
+        },
+        {
+          "@type": "Person",
+          "name": "Ariadna Puig Balcells",
+          "jobTitle": "Mestra i correctora en català",
+          "image": "https://www.prisma.cat/img/docents/ariadna-puig-balcells-large.png",
+          "description": "Graduada en Educació Primària i té un postgrau en Assessorament Lingüístic i Serveis Editorials. Ha treballat com a mestra, professora de català per a estrangers, correctora i editora de materials educatius."
+        }
+      ]
+    },
+    {
+      "@type": "CourseInstance",
+      "courseMode": "Online",
+      "timeRequired": "PT30H",
+      "name": "Ja som mestres... I ara què?",
+      "url": "https://www.prisma.cat/cursos/ja-som-mestres-ara-que",
+      "description": "Curs adreçat a docents novells que ofereix orientacions pràctiques per iniciar-se amb seguretat en la professió docent.",
+      "instructor": [
+        {
+          "@type": "Person",
+          "name": "Carol Esquinas Parron",
+          "jobTitle": "Mestra especialista en Educació Infantil i Primària",
+          "description": "Mestra especialista en Educació Infantil i Primària per la Universitat de Barcelona amb experiència docent en diferents centres educatius. Ha participat en el disseny i coordinació d'activitats educatives i col·labora en formació per a docents.",
+          "image": "https://www.prisma.cat/img/docents/carol-esquinas-parron-large.png"
+        }
+      ]
+    }
+  ],
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/packs/novell-essencial-impulsant-catala-aules",
+    "priceCurrency": "EUR",
+    "price": "120",
+    "priceSpecification": {
+      "@type": "PriceSpecification",
+      "price": "160",
+      "priceCurrency": "EUR"
+    },
+    "availability": "https://schema.org/InStock",
+    "discount": "25%"
+  }
+}

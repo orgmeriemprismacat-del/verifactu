@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-require dirname(__DIR__) . '/inc/SifNovicePrivateEvidenceClient.php';
+require dirname(__DIR__) . '/app/inc/SifNovicePrivateEvidenceClient.php';
 
 $pass = 0;
 foreach ([

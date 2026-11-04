@@ -1,0 +1,15 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/regal/interpretacio-dibuix-infantil-familia",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/interpretacio-dibuix-infantil-familia.jpg",
+	"name": "Interpretació del Dibuix Infantil: la Família",
+	"description": "Observar i analitzar la realització del dibuix de la família que fa un nen o adolescent dóna informació sobre la manera com la percep i com se la representa a ell mateix. Per poder detectar indicadors significatius i fer la derivació oportuna, en aquest curs s'ensenyen les característiques específiques i l'aplicació de cadascuna de les diferents tècniques d'interpretació del dibuix de la família.",
+	"courseCode": "DFD",
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	}
+}

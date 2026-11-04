@@ -170,7 +170,7 @@ final class LateDiscountFamilyFiscalAllocationJournal
             || ($row['APPROVED_BY']??null)!==($actor['actor_id']??null)
             || LateDiscountFamilyData::hash($row['PLAN_HASH']??null)!==hash('sha256',
                 LateDiscountFamilyData::json(LateDiscountFamilyData::canonical(
-                    LateDiscountFamilyData::decode($json)))))
+                    LateDiscountFamilyData::decode($json))))
             || ($row['GRANT_HASH']??null)===null) {
             throw new \DomainException('UC090 family fiscal allocation stored evidence was altered.');
         }

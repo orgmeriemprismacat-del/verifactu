@@ -101,14 +101,45 @@ final class SifVersionService
             throw SifException::unavailable('Current SIF runtime cannot be registered because its evidence is incomplete');
         }
 
+        $snapshotGuard = new Uc010EvidenceSnapshotGuard();
         return $this->transactions->run(function (\PDO $db) use (
             $actor,
             $role,
             $actorId,
             $operation,
             $versionCode,
-            $runtime
+            $runtime,
+            $snapshotGuard
         ): array {
+            // Read an already-committed replay without locking an absent key's
+            // index gap (which could deadlock concurrent registrations).
+            // Preserve the exact idempotent replay if another request finished
+            // between the initial lookup and acquiring this transaction.
+            // An already committed registration must not be rejected just
+            // because the release was subsequently replaced.
+            $committedReplay = $this->versions->findByIdempotencyKey(
+                $db,
+                $operation['idempotency_key']
+            );
+            if ($committedReplay !== null) {
+                $this->versions->assertReplay($committedReplay, [
+                    'version_code' => $versionCode,
+                    'created_by' => $actorId,
+                    'reason_code' => $operation['reason_code'],
+                ]);
+                return [
+                    'ok' => true,
+                    'reused' => true,
+                    'version' => $this->versionOutput($committedReplay),
+                ];
+            }
+
+            // The DB lock does not lock deployed files or runtime configuration.
+            // Re-read the authoritative runtime before writing the candidate.
+            $snapshotGuard->assertRuntimeUnchanged(
+                $runtime,
+                $this->runtimeInspector->inspect($db, $this->config)
+            );
             $result = $this->versions->registerCandidate($db, [
                 'version_code' => $versionCode,
                 'git_revision' => $runtime['git_revision'],
@@ -139,6 +170,12 @@ final class SifVersionService
                         'database_version' => $version['DATABASE_VERSION'],
                         'status' => $version['STATUS'],
                     ]
+                );
+                // A release change during the INSERT/audit must roll back both.
+                // A committed idempotent replay does not pass through this path.
+                $snapshotGuard->assertRuntimeUnchanged(
+                    $runtime,
+                    $this->runtimeInspector->inspect($db, $this->config)
                 );
             }
 
@@ -182,6 +219,7 @@ final class SifVersionService
         }
 
         $document = $this->inspectDeclarationFile($storageKey);
+        $snapshotGuard = new Uc010EvidenceSnapshotGuard();
         $approvedAt = $this->databaseNow($this->db);
 
         return $this->transactions->run(function (\PDO $db) use (
@@ -193,7 +231,8 @@ final class SifVersionService
             $declarationVersion,
             $storageKey,
             $document,
-            $approvedAt
+            $approvedAt,
+            $snapshotGuard
         ): array {
             $lockedVersion = $this->versions->findByUuid($db, $uuidVersion, true);
             if ($lockedVersion === null) {
@@ -220,6 +259,12 @@ final class SifVersionService
                 throw SifException::conflict('Declarations can only be attached to a DRAFT SIF version');
             }
 
+            // Verify again under the version row lock. The PDF could have
+            // changed after the first hash but before transaction entry.
+            $snapshotGuard->assertDeclarationUnchanged(
+                $document,
+                $this->inspectDeclarationFile($storageKey)
+            );
             $result = $this->declarations->appendApproved($db, [
                 'uuid_version' => $uuidVersion,
                 'declaration_version' => $declarationVersion,
@@ -252,6 +297,12 @@ final class SifVersionService
                 );
             }
 
+            // Changes while appending the audit must roll back the entire
+            // transaction instead of committing a now-obsolete document hash.
+            $snapshotGuard->assertDeclarationUnchanged(
+                $document,
+                $this->inspectDeclarationFile($storageKey)
+            );
             return [
                 'ok' => true,
                 'reused' => (bool) ($result['reused'] ?? false),
@@ -357,6 +408,31 @@ final class SifVersionService
 
             $declaration = (array) ($preflight['declaration'] ?? []);
             $runtime = (array) ($preflight['runtime'] ?? []);
+            // The SQL state lock does not lock the deployed release or private PDF.
+            // Capture the approved declaration's physical bytes before the writer.
+            $snapshotGuard = new Uc010EvidenceSnapshotGuard();
+            $activationDocument = $this->inspectDeclarationFile((string) ($declaration['STORAGE_KEY'] ?? ''));
+            $snapshotGuard->assertApprovedDeclarationHash(
+                (string) ($declaration['DOCUMENT_HASH'] ?? ''),
+                $activationDocument
+            );
+
+            // A normal repeatable-read SELECT can keep returning a stale
+            // backup after a concurrent edit. Lock the selected row before
+            // changing ACTIVE state and verify its committed evidence.
+            $expectedBackup = $backupUuid === null ? null
+                : $this->backupEvidenceSummary(is_array($preflight['backup'] ?? null)
+                    ? $preflight['backup'] : null);
+            if ($backupUuid !== null) {
+                $lockedBackup = $this->backupEvidence->findByUuid($db, $backupUuid, true);
+                $snapshotGuard->assertBackupUnchanged(
+                    $expectedBackup,
+                    $this->backupEvidenceSummary($lockedBackup),
+                    is_array($lockedBackup) && $this->backupEvidence->isAcceptable(
+                        $lockedBackup, (string) $runtime['environment']
+                    )
+                );
+            }
 
             $this->versions->activate($db, $uuidVersion);
             $activation = $this->activations->append($db, [
@@ -411,6 +487,27 @@ final class SifVersionService
                     'runtime_database_version' => $runtime['database_version'],
                 ]
             );
+
+            // Re-read after all version/journal/audit writes. A drift here
+            // must roll back the ACTIVE pointer, activation and both journals.
+            $snapshotGuard->assertRuntimeUnchanged(
+                $runtime,
+                $this->runtimeInspector->inspect($db, $this->config)
+            );
+            $snapshotGuard->assertDeclarationUnchanged(
+                $activationDocument,
+                $this->inspectDeclarationFile((string) ($declaration['STORAGE_KEY'] ?? ''))
+            );
+            if ($backupUuid !== null) {
+                $finalBackup = $this->backupEvidence->findByUuid($db, $backupUuid, true);
+                $snapshotGuard->assertBackupUnchanged(
+                    $expectedBackup,
+                    $this->backupEvidenceSummary($finalBackup),
+                    is_array($finalBackup) && $this->backupEvidence->isAcceptable(
+                        $finalBackup, (string) $runtime['environment']
+                    )
+                );
+            }
 
             return [
                 'ok' => true,

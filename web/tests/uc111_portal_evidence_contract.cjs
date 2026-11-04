@@ -1,11 +1,12 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // Offline structural contract for owner-only WEB route: no PHP execution or DB.
 const fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
 const root=path.join(__dirname,'..');
-const php=fs.readFileSync(path.join(root,'ajax/uc111PortalEvidenceInternal.php'),'utf8');
-const policy=fs.readFileSync(path.join(root,'inc/Uc111PortalEvidenceAdmission.php'),'utf8');
-const transport=fs.readFileSync(path.join(root,'inc/SifNovicePrivateEvidenceClient.php'),'utf8');
-const portal=fs.readFileSync(path.join(root,'../intranet-alumne/ajax/cursos/enviarTitulacioNovell.php'),'utf8');
+const php=fs.readFileSync(sourcePath(path.join(root,'ajax/uc111PortalEvidenceInternal.php')),'utf8');
+const policy=fs.readFileSync(sourcePath(path.join(root,'inc/Uc111PortalEvidenceAdmission.php')),'utf8');
+const transport=fs.readFileSync(sourcePath(path.join(root,'inc/SifNovicePrivateEvidenceClient.php')),'utf8');
+const portal=fs.readFileSync(sourcePath(path.join(root,'../intranet-alumne/ajax/cursos/enviarTitulacioNovell.php')),'utf8');
 let count=0;const check=(c,msg)=>{assert.ok(c,msg);count++};
 check(php.indexOf("getenv('UC111_PORTAL_EVIDENCE_ENABLED')")<php.indexOf('require_once'),'default off before includes');
 check(php.includes("Uc111PortalEvidenceSignedProtocol::verify($_SERVER,$raw)"),'signed protocol before DB');
@@ -28,7 +29,7 @@ check(transport.includes("'WEB_AUTHORIZED_UPLOAD', $partyKey, $max"), 'regular u
 check(transport.includes("'WEB_VERIFIED_CAMPUS', null, $max"), 'verified portal passes max bytes');
 check(transport.includes('if (!curl_setopt_array($curl, $options))'), 'cURL options failure blocks transport');
 console.log(`UC111 portal WEB boundary static: ${count} PASS / 0 FAIL; no DB/HTTP.`);
-const ingressSource=path.join(root,'../sif/src/Service/NovicePromotionEvidenceIngress.php');
+const ingressSource=sourcePath(path.join(root,'../sif/src/Service/NovicePromotionEvidenceIngress.php'));
 if(fs.existsSync(ingressSource)) {
   const ingress=fs.readFileSync(ingressSource,'utf8');
   check(ingress.includes('WEB_VERIFIED_CAMPUS'),'portal source explicit');

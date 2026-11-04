@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require dirname(__DIR__) . '/inc/PersonalPromotionPreview.php';
+require dirname(__DIR__) . '/app/inc/PersonalPromotionPreview.php';
 $base = ['DNI'=>'DOC-A','MES'=>'10','CURS'=>'CURS','PERCENTATGE'=>20,'USED'=>0,
  'DATAI'=>'2026-10-15 10:00:00','DATAF'=>'2026-10-17 23:59:59',
  'TIPUS_CALC'=>0,'PREU'=>'0.00','PREU_FIX'=>'0.00','ACUM'=>0,'VALID_NOW'=>1];

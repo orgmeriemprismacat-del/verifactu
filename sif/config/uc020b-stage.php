@@ -1,7 +1,9 @@
 <?php
 declare(strict_types=1);
 
-// UC020b private WEB→SIF operation staging. No default category or role.
+// UC020b WEB→SIF stage: categories derive from WEB tariffs, not from a second
+// maintained catalogue. DEV switch, actor roles and non-fiscal classification
+// remain explicit; no role or grant is ever inferred.
 if(getenv('SIF_ENV')!=='development'
     ||getenv('SIF_UC020B_WEB_STAGE_DEV_ENABLED')!=='1') {
     throw new RuntimeException('UC020b WEB commercial staging is disabled.',503);
@@ -21,9 +23,16 @@ $label=static function(string $key):string {
     }
     return $value;
 };
+// A second catalogue of course codes duplicates the authoritative WEB
+// descomptes rows.  The DEV admission switch and private HMAC role allowlist
+// are still mandatory.  Explicit SIF overrides may narrow the scope.
+$productsRaw=getenv('SIF_UC020B_WEB_STAGE_TYPE_PRODUCTS_JSON');
+$typeProducts=!is_string($productsRaw)||trim($productsRaw)===''
+    ? ['5'=>['TOTS'],'6'=>['TOTS'],'7'=>['TOTS'],'8'=>['TOTS']]
+    : $decode('SIF_UC020B_WEB_STAGE_TYPE_PRODUCTS_JSON');
 return [
     'roles'=>$decode('SIF_UC020B_WEB_STAGE_ROLES_JSON'),
-    'type_products'=>$decode('SIF_UC020B_WEB_STAGE_TYPE_PRODUCTS_JSON'),
+    'type_products'=>$typeProducts,
     'operation_type'=>$label('SIF_UC020B_WEB_STAGE_OPERATION_TYPE'),
     'classification'=>$label('SIF_UC020B_WEB_STAGE_CLASSIFICATION'),
     'classification_reason'=>$label('SIF_UC020B_WEB_STAGE_CLASSIFICATION_REASON'),

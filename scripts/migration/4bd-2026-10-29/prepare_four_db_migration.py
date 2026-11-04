@@ -46,6 +46,7 @@ HERE=Path(__file__).resolve().parent
 REPO=HERE.parents[2]
 POSTFLIGHT_PINS=HERE/'source_snapshots_2026_10_29.json'
 POSTFLIGHT_TARGETS=frozenset({'web_dev','gestio_dev','intra_dev','sif_dev'})
+PRESERVATION_ORIGINALS=frozenset({'sif_dev','web_dev'})
 PUBLICATION_PROFILES={
     'preparation':('.preparation-report.pending','preparation_report.json'),
     'postflight':('.postflight-report.pending','postflight_report.json')}
@@ -124,7 +125,7 @@ def web_data_execution_sequence():
         'execution_is_not_performed_by_this_manifest':True}
 
 def validate_inputs(inputs,scope):
-    pinned=json.loads((HERE/'source_snapshots_2026_10_29.json').read_text())['sources']
+    pinned=json.loads(POSTFLIGHT_PINS.read_text())['sources']
     required=set(pinned) if scope=='all' else {'intranet_original','intra_dev'}
     if set(inputs)!=required:raise commercial.Stop('SOURCE_FILE_SET_INCOMPLETE')
     hashes={}
@@ -259,13 +260,39 @@ def prepare_rectification_review(output, owner_checkout, owner_ref):
 
 def prepare_administrative_history_review(inputs, hashes, output):
     report=administrative_history.reconcile(inputs['legacy_gestio'],inputs['gestio_dev'],
-        hashes['gestio_dev'],output/'administrative_invoice_history')
+        hashes['gestio_dev'],output/'administrative_invoice_history',
+        sif_snapshot_path=inputs['sif_dev'],expected_sif_sha256=hashes['sif_dev'])
     if report.get('source_sha256')!={'legacy_gestio':hashes['legacy_gestio']} or \
             report.get('target_export_sha256')!={'gestio_dev':hashes['gestio_dev']} or \
+            report.get('archive_alias_explanations',{}).get('SIF_snapshot_sha256')!=hashes['sif_dev'] or \
             report.get('no_connections_made') is not True or any(report.get(key) is not False
                 for key in ('application_allowed','sql_deltas_created','owner_writer_or_allowlists_changed')):
         raise commercial.Stop('ADMIN_HISTORY_REVIEW_COMPOSITION_CHANGED')
     return report
+
+
+def preservation_postflight_requirements(hashes):
+    """Describe protected existing cells; never label initial exports current."""
+    profiles={}
+    for name in sorted(PRESERVATION_ORIGINALS):
+        tables=sorted(baseline_data.PRESERVATION_SCOPES[name])
+        normalizations=sorted(set(tables)&set(baseline_data.NORMALIZATION_CONTRACTS))
+        profiles[name]={'original_source_sha256':hashes[name], 'tables':tables,
+            'table_count':len(tables),'strict_table_count':len(tables)-len(normalizations),
+            'canonical_normalization_tables':normalizations,
+            'current_snapshot_required_from_four_target_manifest':True,
+            'external_manifest_sha256_required':True,
+            'original_columns_only_preserved':True,
+            'current_original_column_values_checked':False}
+    return {'format':'PRISMA_EXISTING_DATA_PRESERVATION_REQUIREMENTS_V1',
+        'status':'NOT_ASSESSED_CURRENT_TARGET_EXPORTS_REQUIRED','profiles':profiles,
+        'source_pin_contract':'source_snapshots_2026_10_29.json',
+        'source_pin_contract_sha256':commercial.sha256(POSTFLIGHT_PINS),
+        'original_input_phase':'PINNED_ORIGINAL_EXPORTS_NOT_CURRENT_TARGET_VERIFICATION',
+        'same_input_snapshot_is_only_self_assay':True,
+        'canonical_normalizations_are_not_implicitly_accepted':True,
+        'review_required':True,'application_allowed':False,'no_connections_made':True,
+        'current_original_column_values_checked':False,'all_data_migrated':False}
 
 
 def prepare_existing_lineage_review(inputs, hashes, output):
@@ -560,6 +587,11 @@ def preparation_source_pins():
                     '../../../00-control/01-governanca/EXEC-MIGRACIO-CONSOLIDACIO-CONTRACTE-UC011-2026-11-03-35.md',
                     '../../../00-control/01-governanca/EXEC-MIGRACIO-PERFIL-GLOBAL-I-EXCLUSIO-REVISADA-2026-11-03-36.md',
                     '../../../00-control/01-governanca/EXEC-MIGRACIO-PREVALENCA-ARXIUS-I-ACTUALITZACIO-NOFISCAL-2026-11-03-37.md',
+                    '../../../00-control/01-governanca/EXEC-MIGRACIO-INTEGRACIO-MAIN-I-POSTFLIGHT-COMPLET-2026-11-04-39.md',
+                    '../../../00-control/01-governanca/EXEC-MIGRACIO-QUARANTENA-ROLS-I-REVISIO-FACTURES-2026-11-04-40.md',
+                    '../../../web/database/migrations/2026_11_03_uc118_group_contact_document.sql',
+                    *('../../../'+name for name in sorted({name for item in
+                      baseline_data.NORMALIZATION_CONTRACTS.values() for name in item['sources']})),
                     *('../../../'+name for name in baseline_data.CONTRACTS
                       if (REPO/name).resolve() not in {path.resolve() for path in tracked}),
                     *(str(path.relative_to(HERE)) for path in sorted((HERE/'audit_components').glob('*.json'))))
@@ -595,6 +627,23 @@ def _source_identities(inputs):
     return {name:student_history._identity(path) for name,path in sorted(inputs.items())}
 
 
+def invoice_preparation_preflight(scope, owner_checkout, owner_ref, owner=None):
+    """Qualify the opt-in archive source profile without producing or importing rows."""
+    if scope!='all':raise commercial.Stop('INVOICE_PREPARATION_REQUIRES_ALL_SCOPE')
+    if owner_checkout is None or owner_ref!=invoice_material.REVIEWED_PDO_R_OWNER_REF:
+        raise commercial.Stop('INVOICE_PREPARATION_REQUIRES_REVIEWED_OWNER_CHECKOUT')
+    if owner is None:owner=invoice_material.owner_contract(owner_checkout,owner_ref)
+    if owner.get('adapter',{}).get('owner_contract_status')!='REVIEWED_SOURCE_PROFILE_MATCH':
+        raise commercial.Stop('INVOICE_PREPARATION_REQUIRES_REVIEWED_OWNER_SOURCE')
+    return {'source_authority_profile':invoice_material.SOURCE_ARCHIVE_PROFILE,
+        'source_authority_decision':invoice_material.SOURCE_ARCHIVE_DECISION,
+        'administrative_profile':administrative_history.COPY_FORMAT,
+        'administrative_source_authority':administrative_history.COPY_AUTHORITY,
+        'renderer':invoice_material._source_archive_renderer(),
+        'owner_source_profile':owner,'owner_ref':owner_ref,
+        'owner_code_invoked':False,'application_allowed':False,'ready_for_import':False}
+
+
 def verify_source_preflight(context, inputs, scope, owner_checkout=None, owner_ref=None):
     """Cheap closure rechecks; never repeat classification, baseline or ETL."""
     if preparation_source_pins()!=(context['implementation'],context['contracts']):
@@ -605,15 +654,23 @@ def verify_source_preflight(context, inputs, scope, owner_checkout=None, owner_r
         raise commercial.Stop('PREPARATION_CLASSIFICATION_EVIDENCE_CHANGED')
     if scope=='all' and invoice_material.owner_contract(owner_checkout,owner_ref)!=context['owner_contract']:
         raise commercial.Stop('PREPARATION_OWNER_CONTRACT_CHANGED')
+    if 'invoice_migration_preparation' in context and invoice_preparation_preflight(
+            scope,owner_checkout,owner_ref,context['owner_contract'])!=context['invoice_migration_preparation']:
+        raise commercial.Stop('INVOICE_PREPARATION_SOURCE_PROFILE_CHANGED')
 
 
-def source_preflight(inputs, scope='all', *, uc011_owner_checkout=None, uc011_owner_ref=None):
+def source_preflight(inputs, scope='all', *, uc011_owner_checkout=None, uc011_owner_ref=None,
+                     prepare_invoice_migration=False):
     """Qualify original offline sources once, before creating any private output.
 
     The returned context is internal to this run. REVIEW remains a finding;
     no owner financial classifier, PHP, fiscal service, CSV producer or SQL is executed.
     """
+    if type(prepare_invoice_migration) is not bool:
+        raise commercial.Stop('INVOICE_PREPARATION_EXPLICIT_BOOLEAN_REQUIRED')
     if scope not in ('all','intra'):raise commercial.Stop('UNKNOWN_PREPARATION_SCOPE')
+    if prepare_invoice_migration and scope!='all':
+        raise commercial.Stop('INVOICE_PREPARATION_REQUIRES_ALL_SCOPE')
     implementation,contracts=preparation_source_pins()
     hashes=validate_inputs(inputs,scope)
     identities=_source_identities(inputs)
@@ -655,6 +712,9 @@ def source_preflight(inputs, scope='all', *, uc011_owner_checkout=None, uc011_ow
              'classification':classification,'schemas':schemas,'projection_coverage':projections,
              'baseline_review':baseline_review,'owner_contract':owner,'handoff_proof':proof,
              'web_execution_sequence':sequence}
+    if prepare_invoice_migration:
+        context['invoice_migration_preparation']=invoice_preparation_preflight(
+            scope,uc011_owner_checkout,uc011_owner_ref,owner)
     verify_source_preflight(context,inputs,scope,uc011_owner_checkout,uc011_owner_ref)
     return context
 
@@ -671,7 +731,7 @@ def source_preflight_summary(context, scope):
     if baseline is not None and baseline['status']=='REVIEW':reviews.append('REGISTERED_BASELINE_DATA_REVIEW_REQUIRED')
     if owner is not None and owner['adapter']['owner_contract_status']!='REVIEWED_SOURCE_PROFILE_MATCH':
         reviews.append('UC011_OWNER_SOURCE_PROFILE_REVIEW_REQUIRED')
-    return {'ok':True,'status':'SOURCE_PREFLIGHT_REVIEW' if reviews else 'SOURCE_PREFLIGHT_QUALIFIED',
+    result={'ok':True,'status':'SOURCE_PREFLIGHT_REVIEW' if reviews else 'SOURCE_PREFLIGHT_QUALIFIED',
             'scope':scope,'source_count':len(context['hashes']),
             'physical_table_count':sum(item['table_count'] for item in context['schemas'].values()),
             'runtime_pin_count':len(context['implementation']),'contract_pin_count':len(context['contracts']),
@@ -679,6 +739,12 @@ def source_preflight_summary(context, scope):
             'review_codes':reviews,'private_output_created':False,'row_deltas_generated':False,
             'no_sql_executed':True,'no_connections_made':True,'owner_code_invoked':False,
             'application_allowed':False,'full_package_certified_complete':False}
+    if 'invoice_migration_preparation' in context:
+        profile=context['invoice_migration_preparation']
+        result['invoice_migration_preparation']={
+            key:profile[key] for key in ('source_authority_profile','source_authority_decision',
+                'administrative_profile','owner_ref','application_allowed','ready_for_import')}
+    return result
 
 
 class GeneratedOutputBinding:
@@ -826,6 +892,158 @@ def capture_material_outputs(binding, report):
     for item in manifest['files']:
         binding.file(directory+'/'+item['file'],item['sha256'],item['bytes'])
     binding.verify()
+
+
+def _invoice_preparation_json(raw):
+    def unique(pairs):
+        document={}
+        for key,value in pairs:
+            if key in document:raise commercial.Stop('INVOICE_PREPARATION_DUPLICATE_JSON_KEY')
+            document[key]=value
+        return document
+    return json.loads(raw,object_pairs_hook=unique)
+
+
+def capture_administrative_copy_outputs(binding, report, inputs, hashes, reconciliation, batch_size):
+    """Bind the separate administrative profile; leave generic batches unchanged."""
+    directory='administrative_missing_copy'
+    false_fields=('existing_rows_may_be_overwritten','SIF_connection_or_import_authorized',
+                  'fiscal_or_material_approval_granted','application_allowed')
+    totals=reconciliation.get('totals',{})
+    expected_counts={key:totals.get(source) for key,source in (
+        ('source_rows','source_rows'),('initial_destination_rows','destination_rows'),
+        ('initial_matching_rows','matching_rows'),('initial_missing_rows','missing_rows'),
+        ('preserved_initial_divergent_rows','divergent_rows'),('initial_target_only_rows','target_only_rows'))}
+    if report.get('format')!=administrative_history.COPY_FORMAT or \
+            report.get('status')!='PREPARED_RAW_ADMINISTRATIVE_COPY_NOT_EXECUTED' or \
+            report.get('target')!='gestio_dev.factures' or \
+            report.get('source_authority')!=administrative_history.COPY_AUTHORITY or \
+            report.get('source_sha256')!={name:hashes[name] for name in ('legacy_gestio','gestio_dev')} or \
+            report.get('implementation_sha256')!=administrative_history._copy_implementation() or \
+            report.get('counts')!=expected_counts or \
+            any(type(value) is not int or value<0 for value in expected_counts.values()) or \
+            any(report.get(key) is not False for key in false_fields) or \
+            report.get('no_connections_made') is not True:
+        raise commercial.Stop('ADMIN_COPY_PREPARATION_COMPOSITION_CHANGED')
+    files=report.get('files_sha256');sizes=report.get('files_bytes')
+    if not isinstance(files,dict) or not isinstance(sizes,dict) or set(files)!=set(sizes) or \
+            any(type(size) is not int or size<0 for size in sizes.values()) or \
+            files.get('manifest.json')!=report.get('manifest_sha256'):
+        raise commercial.Stop('ADMIN_COPY_PREPARATION_FILE_DECLARATIONS_CHANGED')
+    for name,digest in files.items():binding.file(directory+'/'+name,digest,sizes[name])
+    manifest=_invoice_preparation_json(binding.read(directory+'/manifest.json'))
+    source_names=('legacy_gestio','gestio_dev')
+    if manifest.get('format')!=administrative_history.COPY_FORMAT or \
+            manifest.get('status')!='PREPARED_NOT_EXECUTED' or \
+            manifest.get('decision_id')!=administrative_history.COPY_DECISION or \
+            manifest.get('source_authority')!=administrative_history.COPY_AUTHORITY or \
+            manifest.get('source_sha256')!={name:hashes[name] for name in source_names} or \
+            manifest.get('source_paths')!={name:str(Path(inputs[name]).resolve()) for name in source_names} or \
+            manifest.get('implementation_sha256')!=administrative_history._copy_implementation() or \
+            manifest.get('counts')!=expected_counts or manifest.get('batch_size')!=batch_size or \
+            manifest.get('copy_columns')!=list(administrative_history.COPY_COLUMNS) or \
+            manifest.get('copy_primary_key')!=['id'] or \
+            manifest.get('unresolved_source_vs_dest_conflicts')!={} or \
+            manifest.get('fresh_hosting_export_or_server_identity_verified') is not False or \
+            any(manifest.get(key) is not False for key in false_fields):
+        raise commercial.Stop('ADMIN_COPY_PREPARATION_MANIFEST_CHANGED')
+    batches=manifest.get('batches');total=0;declared={'manifest.json'}
+    if not isinstance(batches,list) or type(report.get('batches')) is not int or len(batches)!=report['batches']:
+        raise commercial.Stop('ADMIN_COPY_PREPARATION_BATCH_COUNTS_CHANGED')
+    for number,item in enumerate(batches,1):
+        name=f'gestio_dev/factures/batch-{number:05}.jsonl'
+        if item.get('id')!=number or item.get('schema')!='gestio_dev' or item.get('table')!='factures' or \
+                item.get('kind')!='REVIEW' or item.get('file')!=name or item.get('sha256')!=files.get(name) or \
+                type(item.get('rows')) is not int or not 1<=item['rows']<=batch_size or \
+                item.get('unresolved_snapshot_conflicts')!=0:
+            raise commercial.Stop('ADMIN_COPY_PREPARATION_BATCH_SCOPE_CHANGED')
+        if binding.read(directory+'/'+name).count(b'\n')!=item['rows']:
+            raise commercial.Stop('ADMIN_COPY_PREPARATION_BATCH_COUNTS_CHANGED')
+        total+=item['rows'];declared.add(name)
+    if set(files)!=declared or total!=manifest.get('total_rows') or total!=expected_counts['initial_missing_rows']:
+        raise commercial.Stop('ADMIN_COPY_PREPARATION_BATCH_COUNTS_CHANGED')
+    binding.verify()
+
+
+def capture_source_archive_outputs(binding, report, hashes, material_report, reconciliation, profile):
+    """Bind source-derived builder inputs without asserting import eligibility."""
+    directory='invoice_source_archive_candidates';filename='source-archive-candidates-report.json'
+    if report.get('report_file')!=filename:
+        raise commercial.Stop('SOURCE_ARCHIVE_PREPARATION_REPORT_CHANGED')
+    binding.file(directory+'/'+filename,report.get('report_sha256'))
+    document=_invoice_preparation_json(binding.read(directory+'/'+filename))
+    for key,value in report.items():
+        if key not in ('report_file','report_sha256') and document.get(key)!=value:
+            raise commercial.Stop('SOURCE_ARCHIVE_PREPARATION_DESCRIPTOR_CHANGED')
+    false_fields=('ready_for_import','fully_reconciled','application_allowed','owner_PHP_executed_by_generator',
+        'legacy_PHP_executed','new_parallel_fiscal_importer','reviewer_or_human_approval_invented',
+        'new_fiscal_record_or_hash_created','source_rows_modified','AEAT_cause_code_invented',
+        'country_province_email_or_inscription_links_inferred')
+    admin_path='administrative_invoice_history/'+administrative_history.REPORT_FILE
+    if document.get('format')!=invoice_material.SOURCE_ARCHIVE_FORMAT or \
+            document.get('status')!='PREPARED_SOURCE_ARCHIVE_CANDIDATES_NOT_IMPORT_APPROVAL' or \
+            document.get('source_authority_profile')!=profile['source_authority_profile'] or \
+            document.get('source_authority_decision')!=profile['source_authority_decision'] or \
+            document.get('source_sha256')!=hashes['legacy_gestio'] or \
+            document.get('material_manifest_sha256')!=material_report['manifest_sha256'] or \
+            document.get('administrative_report_sha256')!=binding.files[admin_path]['sha256'] or \
+            document.get('missing_case_index_sha256')!=reconciliation['private_review_jsonl']['sha256'] or \
+            document.get('source_rows_in_material')!=reconciliation['totals']['source_rows'] or \
+            document.get('renderer')!=profile['renderer'] or \
+            document.get('owner_source_profile')!=profile['owner_source_profile'] or \
+            document.get('implementation_sha256')!=invoice_material.implementation_hashes() or \
+            type(document.get('database_connections')) is not int or document['database_connections']!=0 or \
+            any(document.get(key) is not False for key in false_fields):
+        raise commercial.Stop('SOURCE_ARCHIVE_PREPARATION_COMPOSITION_CHANGED')
+    counts={key:document.get(key) for key in ('selected_missing_rows','ordinary_candidate_rows',
+        'review_rows','rectification_review_rows','ordinary_review_rows')}
+    if any(type(value) is not int or value<0 for value in counts.values()) or \
+            counts['selected_missing_rows']!=reconciliation['totals']['missing_rows'] or \
+            counts['ordinary_candidate_rows']+counts['review_rows']!=counts['selected_missing_rows'] or \
+            counts['rectification_review_rows']+counts['ordinary_review_rows']!=counts['review_rows']:
+        raise commercial.Stop('SOURCE_ARCHIVE_PREPARATION_COUNTS_CHANGED')
+    expected={
+        'source-archive-candidates.jsonl':('SOURCE_DERIVED_CANONICAL_BUILDER_INPUT',counts['ordinary_candidate_rows']),
+        'source-archive-review.jsonl':('ORIGINAL_REVIEW_ONLY_NO_DEFAULT_RECTIFICATION',counts['review_rows'])}
+    for number in range(1,counts['ordinary_candidate_rows']+1):
+        expected[f'payload-inputs/case-{number:05}.json']=('SOURCE_DERIVED_CANONICAL_BUILDER_INPUT_FILE',1)
+    files=document.get('files')
+    if not isinstance(files,list) or len(files)!=len(expected):
+        raise commercial.Stop('SOURCE_ARCHIVE_PREPARATION_FILES_CHANGED')
+    observed=set()
+    for item in files:
+        name=item.get('file');kind,count=expected.get(name,(None,None))
+        if name in observed or kind is None or item.get('kind')!=kind or \
+                type(item.get('bytes')) is not int or item['bytes']<0 or \
+                type(item.get('records')) is not int or item['records']!=count:
+            raise commercial.Stop('SOURCE_ARCHIVE_PREPARATION_FILES_CHANGED')
+        observed.add(name);binding.file(directory+'/'+name,item.get('sha256'),item.get('bytes'))
+        if name.endswith('.jsonl') and binding.read(directory+'/'+name).count(b'\n')!=count:
+            raise commercial.Stop('SOURCE_ARCHIVE_PREPARATION_COUNTS_CHANGED')
+    candidates=binding.read(directory+'/source-archive-candidates.jsonl').splitlines()
+    for number,raw in enumerate(candidates,1):
+        row=_invoice_preparation_json(raw);name=f'payload-inputs/case-{number:05}.json'
+        if row.get('candidate_input_file')!=name or not isinstance(row.get('candidate_input'),dict) or \
+                _invoice_preparation_json(binding.read(directory+'/'+name))!=row['candidate_input']:
+            raise commercial.Stop('SOURCE_ARCHIVE_PREPARATION_FLAT_PAYLOAD_CHANGED')
+    binding.verify()
+
+
+def prepare_invoice_migration_artifacts(inputs, hashes, output, generated, reports, profile, batch_size,
+                                       owner_checkout, owner_ref):
+    """Compose existing producers only; never run PHP, connect or import."""
+    generated.verify()
+    copy=administrative_history.prepare_missing_copy(inputs['legacy_gestio'],inputs['gestio_dev'],
+        hashes['gestio_dev'],output/'administrative_missing_copy',batch_size)
+    capture_administrative_copy_outputs(generated,copy,inputs,hashes,reports['administrative_history'],batch_size)
+    admin_path='administrative_invoice_history/'+administrative_history.REPORT_FILE
+    candidates=invoice_material.prepare_source_archive_candidates(output/'uc011_material_handoff',
+        reports['invoice_material']['manifest_sha256'],output/admin_path,generated.files[admin_path]['sha256'],
+        output/'invoice_source_archive_candidates',owner_checkout=owner_checkout,owner_ref=owner_ref,
+        source_authority_profile=profile['source_authority_profile'])
+    capture_source_archive_outputs(generated,candidates,hashes,reports['invoice_material'],
+        reports['administrative_history'],profile)
+    reports['administrative_missing_copy']=copy;reports['source_archive_candidates']=candidates
 
 
 def capture_rectification_outputs(binding, report):
@@ -996,12 +1214,17 @@ def capture_target_coverage(generated, classification, output):
 
 
 def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*,
-            uc011_owner_checkout=None,uc011_owner_ref=None):
+            uc011_owner_checkout=None,uc011_owner_ref=None,prepare_invoice_migration=False):
     if zero_date_policy not in ('review','preserve-legacy'):raise commercial.Stop('UNAPPROVED_ZERO_DATE_POLICY')
+    if type(prepare_invoice_migration) is not bool:
+        raise commercial.Stop('INVOICE_PREPARATION_EXPLICIT_BOOLEAN_REQUIRED')
+    if prepare_invoice_migration and scope!='all':
+        raise commercial.Stop('INVOICE_PREPARATION_REQUIRES_ALL_SCOPE')
     private_io.outside(output)
     if output.exists():raise commercial.Stop('PRIVATE_OUTPUT_ALREADY_EXISTS')
+    invoice_options={'prepare_invoice_migration':True} if prepare_invoice_migration else {}
     context=source_preflight(inputs,scope,uc011_owner_checkout=uc011_owner_checkout,
-                             uc011_owner_ref=uc011_owner_ref)
+                             uc011_owner_ref=uc011_owner_ref,**invoice_options)
     implementation=context['implementation'];contracts=context['contracts']
     hashes=context['hashes'];classification=context['classification'];schemas=context['schemas']
     baseline_review=context['baseline_review'];proof=context['handoff_proof']
@@ -1021,6 +1244,10 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
         json.dumps(reports['fk_requirements'],indent=2)+'\n')
     generated.json('declared_fk_postflight_requirements.json',reports['fk_requirements'],ensure_ascii=True)
     if scope=='all':
+        reports['preservation_requirements']=preservation_postflight_requirements(hashes)
+        private_io.write(output/'preservation_postflight_requirements.json',
+            json.dumps(reports['preservation_requirements'],indent=2)+'\n')
+        generated.json('preservation_postflight_requirements.json',reports['preservation_requirements'],ensure_ascii=True)
         reports['web_execution_sequence']=context['web_execution_sequence']
         private_io.write(output/'web_data_execution_sequence.json',
             json.dumps(reports['web_execution_sequence'],indent=2)+'\n')
@@ -1050,6 +1277,9 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
         reports['invoice_material']=invoice_material.prepare(inputs['legacy_gestio'],output/'uc011_material_handoff',batch_size,
             owner_checkout=uc011_owner_checkout,owner_ref=uc011_owner_ref)
         capture_material_outputs(generated,reports['invoice_material'])
+        if prepare_invoice_migration:
+            prepare_invoice_migration_artifacts(inputs,hashes,output,generated,reports,
+                context['invoice_migration_preparation'],batch_size,uc011_owner_checkout,uc011_owner_ref)
         reports['rectification_handoff']=prepare_rectification_review(output,uc011_owner_checkout,uc011_owner_ref)
         capture_rectification_outputs(generated,reports['rectification_handoff'])
         reports['existing_lineage_projection']=prepare_existing_lineage_review(inputs,hashes,output)
@@ -1128,6 +1358,8 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
                           'UC011_existing_lineage_owner_consumer_review',
                           'UC011_owner_material_reconciliation']}
     if scope=='all':
+        summary['existing_data_preservation_postflight_requirements']=reports['preservation_requirements']
+        summary['pending_phases'].append('compare_protected_original_sif_and_web_cells_with_current_exports')
         summary['sif_registered_baseline58_data_review']=reports['registered_baseline_data']
         summary['sif_registered_baseline58_data_input_phase']='PINNED_ORIGINAL_SIF_DUMP_NOT_CURRENT_LAB_OR_HOSTING'
         summary['registered_baseline_data_review_before_private_output']=True
@@ -1167,6 +1399,17 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
         if not reports['student_history_handoff']['producer_report']['ready_for_owner_source_preflight']:
             summary['pending_phases'].append('UC011_student_history_transport_review')
         summary['uc011_material_handoff']=reports['invoice_material']
+        if prepare_invoice_migration:
+            summary['administrative_missing_invoice_copy']=reports['administrative_missing_copy']
+            summary['uc011_source_archive_candidates']=reports['source_archive_candidates']
+            summary['invoice_migration_preparation_input_phase']='PINNED_ORIGINALS_AND_INITIAL_TARGETS_NOT_LIVE_POSTFLIGHT'
+            summary['invoice_migration_preparation_is_not_import_approval']=True
+            summary['pending_phases'].extend([
+                'dry_run_administrative_missing_copy_with_explicit_profile_and_fresh_target_guards',
+                'apply_administrative_missing_copy_only_after_authorization',
+                'qualify_source_archive_candidates_with_existing_owner_builder',
+                'UC011_source_archive_target_reconciliation_and_import_gates',
+                'UC011_source_archive_remaining_source_fields_review'])
         summary['uc011_rectification_handoff']=reports['rectification_handoff']
         summary['uc011_existing_lineage_projection']=reports['existing_lineage_projection']
         summary['commercial_history_source']=reports['commercial_history_source']
@@ -1323,6 +1566,89 @@ def _postflight_input_binding(originals, current_targets, expected_current_sha25
     return paths,hashes,identities
 
 
+def _postflight_preservation_binding(originals, paths, hashes, identities):
+    """Add versioned baselines without weakening the existing 2+4 input guard."""
+    if originals is None:return {}
+    if not isinstance(originals,dict) or set(originals)!=PRESERVATION_ORIGINALS:
+        raise commercial.Stop('POSTFLIGHT_PRESERVATION_ORIGINALS_INCOMPLETE')
+    pins=json.loads(POSTFLIGHT_PINS.read_text())['sources']
+    bound={}
+    for name,raw in sorted(originals.items()):
+        path,identity=_postflight_file(raw)
+        actual=commercial.sha256(path)
+        accepted={item['sha256'] for item in (pins[name],*pins[name].get('accepted_alternatives',[]))}
+        if actual not in accepted or student_history._identity(path)!=identity:
+            raise commercial.Stop('POSTFLIGHT_PRESERVATION_ORIGINAL_SHA_OR_IDENTITY_DIFFERS')
+        aliases={key for key,value in identities.items() if value[:2]==identity[:2]}
+        # A reviewed original may be the current export of that same schema for
+        # an explicit self-assay. Cross-schema, legacy and manifest aliases fail.
+        if aliases and aliases!={name}:
+            raise commercial.Stop('POSTFLIGHT_PRESERVATION_CROSS_SCOPE_ALIAS_REFUSED')
+        key='preservation_original_'+name
+        paths[key]=path;hashes[key]=actual;identities[key]=identity;bound[name]=key
+    return bound
+
+
+def _postflight_preservation_reports(bound, paths, hashes):
+    """Compose existing comparators; missing baselines are unknown, never PASS."""
+    reports={}
+    for name in sorted(PRESERVATION_ORIGINALS):
+        fmt=('PRISMA_EXISTING_SIF_PRESERVATION_POSTFLIGHT_V1' if name=='sif_dev'
+             else 'PRISMA_EXISTING_WEB_PRESERVATION_POSTFLIGHT_V1')
+        if name not in bound:
+            reports[name]={'format':fmt,'logical_schema':name,
+                'status':'NOT_ASSESSED_ORIGINAL_BASELINE_REQUIRED',
+                'strict_preservation_status':'NOT_ASSESSED',
+                'required_tables':sorted(baseline_data.PRESERVATION_SCOPES[name]),
+                'source_sha256':None,'current_sha256':hashes[name],
+                'current_original_column_values_checked':False,'same_input_snapshot':None,
+                'same_input_path':None,'comparison_counts_complete':False,
+                'uncompared_table_count':len(baseline_data.PRESERVATION_SCOPES[name]),
+                'review_required':True,'original_baseline_supplied':False,
+                'current_export_freshness_or_hosting_verified':False,
+                'row_ids_personal_fields_or_row_fingerprints_output':False,
+                'source_or_target_rows_modified':False,'sql_executed':False,'db_connections':0,
+                'application_allowed':False,'all_data_migrated':False}
+            continue
+        key=bound[name]
+        reader=(baseline_data.audit_preservation if name=='sif_dev'
+                else audit_existing_bridges.audit_preservation)
+        report=reader(paths[key],hashes[key],paths[name],hashes[name])
+        scope=set(baseline_data.PRESERVATION_SCOPES[name])
+        normalizations=scope&set(baseline_data.NORMALIZATION_CONTRACTS)
+        if not isinstance(report,dict) or report.get('format')!=fmt or \
+                report.get('logical_schema')!=name or \
+                report.get('source_sha256')!=hashes[key] or report.get('current_sha256')!=hashes[name] or \
+                report.get('same_input_snapshot') is not (hashes[key]==hashes[name]) or \
+                report.get('same_input_path') is not (paths[key]==paths[name]) or \
+                report.get('contract_sources_sha256')!=baseline_data._preservation_pins() or \
+                not isinstance(report.get('tables'),list) or \
+                len(report['tables'])!=len(scope) or \
+                {row.get('table') for row in report['tables'] if isinstance(row,dict)}!=scope or \
+                report.get('table_count')!=len(scope) or \
+                report.get('strict_table_count')!=len(scope)-len(normalizations) or \
+                report.get('canonical_normalization_table_count')!=len(normalizations) or \
+                report.get('canonical_normalization_review_required') is not bool(normalizations) or \
+                report.get('status') not in ('PASS','REVIEW') or \
+                report.get('strict_preservation_status') not in ('PASS','REVIEW') or \
+                type(report.get('current_original_column_values_checked')) is not bool or \
+                type(report.get('db_connections')) is not int or report['db_connections']!=0 or \
+                any(report.get(flag) is not False for flag in ('current_export_freshness_or_hosting_verified',
+                    'row_ids_personal_fields_or_row_fingerprints_output','source_or_target_rows_modified',
+                    'sql_executed','application_allowed','all_data_migrated')):
+            raise commercial.Stop('POSTFLIGHT_PRESERVATION_COMPOSITION_CHANGED')
+        if any(type(row.get('comparison_performed')) is not bool for row in report['tables']):
+            raise commercial.Stop('POSTFLIGHT_PRESERVATION_COMPOSITION_CHANGED')
+        uncompared=sum(not row['comparison_performed'] for row in report['tables'])
+        if type(report.get('uncompared_table_count')) is not int or \
+                report['uncompared_table_count']!=uncompared or \
+                report.get('comparison_counts_complete') is not (uncompared==0) or \
+                report['current_original_column_values_checked'] is not (uncompared==0):
+            raise commercial.Stop('POSTFLIGHT_PRESERVATION_COMPOSITION_CHANGED')
+        reports[name]={**report,'original_baseline_supplied':True,'review_required':True}
+    return reports
+
+
 def _postflight_rbac(snapshot, exported):
     """Call only the existing strict analyzer; its exceptions may contain IDs."""
     report={'format':'PRISMA_CURRENT_RBAC_POSTFLIGHT_V1',
@@ -1337,9 +1663,10 @@ def _postflight_rbac(snapshot, exported):
         report.update({'status':'RBAC_REVIEW_REQUIRED','summary':None,'missing_rows':None,
                        'unknown_counts_are_not_zero':True})
     else:
-        safe_keys=('source_rows','existing_rows','expected_rows','missing_rows','ambiguous_field_count')
+        safe_keys=('source_rows','existing_rows','expected_rows','missing_rows','ambiguous_field_count',
+                   'normalized_empty_acl_field_count','nonempty_string_actor_roles_verified')
         report.update({'status':'RBAC_STRICT_ANALYSIS_PREPARED_REVIEW_REQUIRED',
-                       'summary':{key:summary[key] for key in safe_keys},
+                       'summary':{key:summary[key] for key in safe_keys if key in summary},
                        'missing_rows':{name:len(rows) for name,rows in missing.items()},
                        'unknown_counts_are_not_zero':False})
     return report
@@ -1347,16 +1674,18 @@ def _postflight_rbac(snapshot, exported):
 
 def postflight(originals,current_targets,expected_current_sha256,out_private,
                zero_date_policy='review',*,intra_as_of=None,current_manifest=None,
-               expected_manifest_sha256=None):
+               expected_manifest_sha256=None,preservation_originals=None):
     """Compose existing offline postflights against one explicitly pinned set.
 
-    A successful publication is a complete REVIEW report, never acceptance of a
-    server, schema, permission, historical invoice or fiscal import.
+    Publication is a bound REVIEW report, never acceptance of a server, schema,
+    permission, historical invoice or fiscal import. Older callers may omit
+    preservation_originals; both protected scopes then remain NOT_ASSESSED.
     """
     if zero_date_policy not in ('review','preserve-legacy'):
         raise commercial.Stop('UNAPPROVED_ZERO_DATE_POLICY')
     paths,hashes,identities=_postflight_input_binding(originals,current_targets,
         expected_current_sha256,current_manifest,expected_manifest_sha256)
+    preservation_binding=_postflight_preservation_binding(preservation_originals,paths,hashes,identities)
     originals={name:paths[name] for name in copy_diagnostics.ORIGINALS}
     targets={name:paths[name] for name in POSTFLIGHT_TARGETS}
     implementation,contracts=preparation_source_pins()
@@ -1397,6 +1726,12 @@ def postflight(originals,current_targets,expected_current_sha256,out_private,
     input_guard()
     output=private_io.directory(output)
     generated=GeneratedOutputBinding(output,publication_profile='postflight')
+    preservation=_postflight_preservation_reports(preservation_binding,paths,hashes)
+    for name,report in preservation.items():
+        filename=('sif' if name=='sif_dev' else 'web')+'_existing_data_preservation.json'
+        private_io.write(output/filename,json.dumps(report,indent=2)+'\n')
+        generated.json(filename,report,ensure_ascii=True)
+    input_guard();generated.verify()
     def copied_output(stage,report):
         generated.directory('copies')
         if stage=='commercial':
@@ -1419,7 +1754,8 @@ def postflight(originals,current_targets,expected_current_sha256,out_private,
         output/'references.json',intra_as_of=intra_as_of)
     generated.json('references.json',references);input_guard();generated.verify()
     administrative=administrative_history.reconcile(paths['legacy_gestio'],paths['gestio_dev'],
-        hashes['gestio_dev'],output/'administrative_history')
+        hashes['gestio_dev'],output/'administrative_history',
+        sif_snapshot_path=paths['sif_dev'],expected_sif_sha256=hashes['sif_dev'])
     generated.directory('administrative_history')
     cases=administrative['private_review_jsonl']
     generated.file('administrative_history/'+cases['file'],cases['sha256'],cases['bytes'])
@@ -1442,6 +1778,7 @@ def postflight(originals,current_targets,expected_current_sha256,out_private,
                 value.get('application_allowed') is not False for value in (copies,references,administrative,rbac,fk)) or \
             administrative.get('sql_deltas_created') is not False or \
             administrative.get('owner_writer_or_allowlists_changed') is not False or \
+            administrative.get('archive_alias_explanations',{}).get('SIF_snapshot_sha256')!=hashes['sif_dev'] or \
             exported.get('no_database_connection') is not True or \
             exported.get('grant_sql_emitted') is not False or exported.get('authorization_applied') is not False:
         raise commercial.Stop('POSTFLIGHT_CHILD_REVIEW_OR_EXECUTION_BOUNDARY_CHANGED')
@@ -1450,6 +1787,10 @@ def postflight(originals,current_targets,expected_current_sha256,out_private,
             {name:hashes[name] for name in sorted(originals)},
         'current_target_sha256':{name:hashes[name] for name in sorted(POSTFLIGHT_TARGETS)},
         'current_target_manifest_sha256':hashes.get('current_manifest'),
+        'preservation_original_sha256':{name:hashes[key] for name,key in preservation_binding.items()},
+        'existing_data_preservation':preservation,
+        'all_original_preservation_scopes_assessed':all(
+            report['current_original_column_values_checked'] for report in preservation.values()),
         'implementation_sha256':implementation,'contract_sha256':contracts,
         'relationship_evidence':evidence,'zero_date_policy':zero_date_policy,
         'intra_as_of':intra_as_of,'copies':copies,'references':references,
@@ -1653,9 +1994,13 @@ def main(argv=None):
     p.add_argument('--uc011-owner-checkout',type=Path,
                    help='Reviewed PR #870 checkout for evidence files not yet in main; never executes owner code')
     p.add_argument('--uc011-owner-ref',help='Full reviewed owner commit SHA; unreviewed refs retain UNKNOWN capabilities')
+    p.add_argument('--prepare-invoice-migration',action='store_true',
+                   help='Opt-in original GESTIO archive preparation; all scope and reviewed owner required; no import')
     cli=sys.argv[1:] if argv is None else list(argv)
     a=p.parse_args(cli)
     try:
+        if a.prepare_invoice_migration and (a.mode not in ('prepare','preflight') or a.scope!='all'):
+            raise commercial.Stop('INVOICE_PREPARATION_REQUIRES_ALL_SCOPE_PREPARE_OR_PREFLIGHT')
         if a.mode=='verify-package':
             allowed={'--mode','--prepared-dir','--expected-report-sha256'}
             if any(token.startswith('--') and token.split('=',1)[0] not in allowed for token in cli) or \
@@ -1672,9 +2017,8 @@ def main(argv=None):
         if a.mode!='postflight' and any(value is not None for value in
                 (a.current_targets_manifest,a.current_targets_manifest_sha256,a.intra_as_of)):
             raise commercial.Stop('CURRENT_TARGET_ARGUMENTS_REQUIRE_POSTFLIGHT_MODE')
-        pinned=json.loads((HERE/'source_snapshots_2026_10_29.json').read_text())['sources']
-        names=(copy_diagnostics.ORIGINALS if a.mode=='postflight' else
-               set(pinned) if a.scope=='all' else {'intranet_original','intra_dev'})
+        pinned=json.loads(POSTFLIGHT_PINS.read_text())['sources']
+        names=set(pinned) if a.scope=='all' else {'intranet_original','intra_dev'}
         inputs={}
         for name in sorted(names):
             candidates=[a.source_dir/record['filename'] for record in [pinned[name],*pinned[name].get('accepted_alternatives',[])]]
@@ -1683,18 +2027,26 @@ def main(argv=None):
             inputs[name]=existing[0] if existing else candidates[0]
         if a.mode=='postflight':
             current=load_current_targets_manifest(a.current_targets_manifest,a.current_targets_manifest_sha256)
-            report=postflight(inputs,current['targets'],current['hashes'],a.out_private,a.zero_date_policy,
+            # Retain the six-source delivery contract. The two legacy sources
+            # feed copy/reference readers; original SIF/WEB are preservation
+            # baselines, and all current data comes from the same four targets.
+            validate_inputs(inputs,'all')
+            report=postflight({name:inputs[name] for name in copy_diagnostics.ORIGINALS},
+                current['targets'],current['hashes'],a.out_private,a.zero_date_policy,
                 intra_as_of=a.intra_as_of,current_manifest=current['manifest_path'],
-                expected_manifest_sha256=current['manifest_sha256'])
+                expected_manifest_sha256=current['manifest_sha256'],
+                preservation_originals={name:inputs[name] for name in PRESERVATION_ORIGINALS})
             print(json.dumps({'ok':True,'status':report['status'],'scope':report['scope'],
                               'review_required':True,'application_allowed':False,
                               'ready_for_cutover':False}));return 2
         if a.mode=='preflight':
+            invoice_options={'prepare_invoice_migration':True} if a.prepare_invoice_migration else {}
             context=source_preflight(inputs,a.scope,uc011_owner_checkout=a.uc011_owner_checkout,
-                                     uc011_owner_ref=a.uc011_owner_ref)
+                                     uc011_owner_ref=a.uc011_owner_ref,**invoice_options)
             print(json.dumps(source_preflight_summary(context,a.scope)));return 0
+        invoice_options={'prepare_invoice_migration':True} if a.prepare_invoice_migration else {}
         report=prepare(inputs,a.out_private,a.scope,a.batch_size,a.zero_date_policy,
-            uc011_owner_checkout=a.uc011_owner_checkout,uc011_owner_ref=a.uc011_owner_ref)
+            uc011_owner_checkout=a.uc011_owner_checkout,uc011_owner_ref=a.uc011_owner_ref,**invoice_options)
         print(json.dumps({'ok':True,'status':'PREPARED_NOT_APPLIED','scope':report['scope'],
                           **report['nonfiscal_batches'],'full_package_certified_complete':False,
                           'ready_for_deployment':False}));return 0

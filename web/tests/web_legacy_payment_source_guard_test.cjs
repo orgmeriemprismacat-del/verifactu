@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 
 /**
  * Offline, regression-only contract. Checks real mod_rewrite rule syntax and
@@ -9,9 +10,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
-const htaccess = fs.readFileSync(path.join(root, 'web/.htaccess'), 'utf8');
-const ledger = JSON.parse(fs.readFileSync(path.join(root, 'web/config/full-web-remaining-route-blockers.json'), 'utf8'));
-const payRoutes = fs.readFileSync(path.join(root, 'sif/config/pay-web-routes.php'), 'utf8');
+const htaccess = fs.readFileSync(sourcePath(path.join(root, 'web/.htaccess')), 'utf8');
+const ledger = JSON.parse(fs.readFileSync(sourcePath(path.join(root, 'web/config/full-web-remaining-route-blockers.json')), 'utf8'));
+const payRoutes = fs.readFileSync(sourcePath(path.join(root, 'sif/config/pay-web-routes.php')), 'utf8');
 const legacyPathRule = 'RewriteRule ^(?:confirmacio_antic|pagament_antic|efectuarPagament_antic)(?:/|$) - [R=404,END,NC]';
 const handlerRule = 'RewriteRule ^(?:pagina_confirmacio_inscripcio|pagina_pagament|pagina_efectuar_pagament|pagina_descompte_amic|pagina_descompte_grup)\\.php(?:/|$) - [R=404,END,NC]';
 assert.equal(htaccess.split(legacyPathRule).length,2,'legacy URL guard must appear once');

@@ -71,6 +71,15 @@ python_files=[
  ROOT/"test_authoritative_update_pipeline.py",ROOT/"test_nonfiscal_source_updates_mysql.py",
  ROOT/"test_sif_effect_matrix_c37.py",
  ROOT/"test_sif_effect_matrix_c38.py",
+ ROOT/"test_sif_effect_matrix_c39.py",
+ ROOT/"test_sif_effect_matrix_c40.py",
+ ROOT/"test_admin_invoice_copy.py",ROOT/"test_admin_invoice_copy_mysql.py",
+ ROOT/"test_source_archive_invoice_candidates.py",ROOT/"test_invoice_preparation_pipeline.py",
+ ROOT/"test_uc118_group_contact_schema.py",
+ ROOT/"test_preservation_pipeline_integration.py",
+ ROOT/"sif_dev/audit_baseline58_data.py",ROOT/"sif_dev/test_audit_baseline58_data.py",
+ ROOT/"reconcile_administrative_invoice_history.py",ROOT/"test_administrative_invoice_history.py",
+ ROOT/"test_unified_current_postflight.py",
 ]
 for path in python_files:
     need(path.exists(),"missing_python:"+str(path.relative_to(ROOT)))
@@ -152,7 +161,7 @@ for p in ROOT.glob("**/*.sql"):
     sql=p.read_text(encoding="utf-8")
     if re.search(r"(?mi)^\s*INSERT\s+INTO\s+`(?:usuaris|factures|factura|inscripcions|params)`",sql):
         ISSUES.append("possible_private_data:"+str(p.relative_to(ROOT)))
-for domain,expected in (('web',35),('intra',15)):
+for domain,expected in (('web',36),('intra',15)):
     path=ROOT/(domain+'_schema_contract.json')
     need(path.exists(),'missing_schema_contract:'+domain)
     if path.exists():

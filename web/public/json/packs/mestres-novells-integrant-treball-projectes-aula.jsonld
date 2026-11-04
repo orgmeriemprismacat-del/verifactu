@@ -1,0 +1,108 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Mestres Novells: Integrant el Treball per Projectes a l'Aula",
+  "url": "https://www.prisma.cat/packs/mestres-novells-integrant-treball-projectes-aula",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/mestres-novells-integrant-treball-projectes-aula.jpg",
+  "description": "L'educació actual exigeix un enfocament renovat que integri el coneixement amb l'aplicació pràctica. Aquest pack ofereix una oportunitat única per als docents novells que volen enriquir la seva pràctica educativa i afrontar els reptes del dia a dia a l'aula.\n\nInclou recursos pràctics per iniciar-se en la professió docent amb seguretat i estratègies per incorporar el treball per projectes a l’aula com a metodologia globalitzadora i significativa.",
+  "about": [
+    "Inici de la carrera docent",
+    "Docents novells",
+    "Treball per projectes",
+    "Metodologies globalitzadores",
+    "Innovació pedagògica",
+    "Gestió d'aula"
+  ],
+  "teaches": [
+    "Orientar-se en l'accés al món laboral docent",
+    "Aplicar estratègies per gestionar el grup classe",
+    "Desenvolupar l'acció tutorial amb alumnat i famílies",
+    "Organitzar les primeres actuacions professionals com a docent",
+    "Incorporar el treball per projectes a l’aula",
+    "Aplicar metodologies globalitzadores i interdisciplinàries",
+    "Dissenyar projectes educatius competencials",
+    "Aplicar tècniques de treball cooperatiu",
+    "Implementar models d’avaluació per projectes"
+  ],
+  "educationalLevel": ["Infantil", "Primària", "Secundària"],
+  "learningResourceType": ["Pack de cursos", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "courseWorkload": "PT90H",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": ["teacher", "beginner teacher"]
+  },
+  "hasCourseInstance": [
+    {
+      "@type": "CourseInstance",
+      "courseMode": "online",
+      "timeRequired": "PT30H",
+      "name": "Ja som mestres... I ara què?",
+      "url": "https://www.prisma.cat/cursos/ja-som-mestres-ara-que",
+      "instructor": [
+        {
+          "@type": "Person",
+          "name": "Carol Esquinas Parron",
+          "jobTitle": "Mestra especialista en Educació Infantil i Primària",
+          "description": "Mestra especialista en Educació Infantil i Primària per la Universitat de Barcelona amb experiència docent en diferents centres educatius. Ha participat en el disseny i coordinació d'activitats educatives i col·labora en formació per a docents.",
+          "image": "https://www.prisma.cat/img/docents/carol-esquinas-parron-large.png"
+        }
+      ]
+    },
+    {
+      "@type": "CourseInstance",
+      "courseMode": "Online",
+      "timeRequired": "PT60H",
+      "name": "El Treball per Projectes: Aprendre de Manera Global i Significativa",
+      "url": "https://www.prisma.cat/cursos/treball-projectes-aprendre-global-significativa",
+      "instructor": [
+        {
+          "@type": "Person",
+          "name": "Ester Casas Gómez",
+          "jobTitle": "Mestra especialista en Educació Infantil i Primària i llicenciada en Història",
+          "image": "https://www.prisma.cat/img/docents/ester-casas-gomez-large.png"
+        },
+        {
+          "@type": "Person",
+          "name": "Magda Blanes Orts",
+          "jobTitle": "Mestra d'Educació Infantil i Primària especialista en Matemàtiques i Ciències Naturals",
+          "image": "https://www.prisma.cat/img/docents/magda-blanes-orts-large.png"
+        },
+        {
+          "@type": "Person",
+          "name": "Gisel·la Felipe Sanz",
+          "jobTitle": "Mestra i psicopedagoga",
+          "image": "https://www.prisma.cat/img/docents/gisela-felipe-sanz-large.png"
+        }
+      ],
+      "video": {
+        "@type": "VideoObject",
+        "name": "Presentació del curs El Treball per Projectes",
+        "description": "Descobreix com incorporar el treball per projectes a les aules de manera global i significativa, promovent aprenentatge cooperatiu i interdisciplinari.",
+        "thumbnailUrl": "https://www.prisma.cat/img/covers/treball-projectes-aprendre-global-significativa.jpg",
+        "embedUrl": "https://www.youtube.com/embed/KBwhwwim2FA",
+        "contentUrl": "https://www.youtube.com/watch?v=KBwhwwim2FA",
+        "uploadDate": "2019-09-16T08:00:00+08:00"
+      }
+    }
+  ],
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/packs/mestres-novells-integrant-treball-projectes-aula",
+    "priceCurrency": "EUR",
+    "price": "155",
+    "priceSpecification": {
+      "@type": "PriceSpecification",
+      "price": "205",
+      "priceCurrency": "EUR"
+    },
+    "availability": "https://schema.org/InStock",
+    "discount": "25%"
+  }
+}

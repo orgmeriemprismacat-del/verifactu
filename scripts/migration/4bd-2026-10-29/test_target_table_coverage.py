@@ -1,6 +1,7 @@
 """Pure target-inventory/count-SQL checks; no rows, SQL or DB connections."""
 from pathlib import Path
 import copy
+import hashlib
 import json
 import re
 import tempfile
@@ -182,7 +183,8 @@ class TargetTableInventory(unittest.TestCase):
         for name in ('economic.json','web_content.json'):
             component=json.loads((plan.HERE/'audit_components'/name).read_text())
             policies.extend(item for item in component['new_tables_policy']
-                            if item.get('existing_authority_recorded') is True)
+                            if item.get('existing_authority_recorded') is True
+                            and item.get('technical_disposition_checkpoint') != 'C39')
         return policies
 
     def test_existing_technical_policies_keep_exact_narrow_scope_and_no_data_approval(self):
@@ -227,15 +229,15 @@ class TargetTableInventory(unittest.TestCase):
         annotations=json.loads((folder/'target_population_review.json').read_text())
         self.assertEqual(document['target_table_coverage'],catalog)
         self.assertEqual(catalog['counts']['target_tables_expected'],301)
-        self.assertEqual(catalog['counts']['coverage_known'],146)
-        self.assertEqual(catalog['counts']['owner_data_review_required'],155)
-        self.assertEqual(len(document['new_tables_policy']),46)
+        self.assertEqual(catalog['counts']['coverage_known'],301)
+        self.assertEqual(catalog['counts']['owner_data_review_required'],0)
+        self.assertEqual(len(document['new_tables_policy']),201)
         self.assertEqual(len(annotations['rows']),170)
         current=[row for row in annotations['rows'] if 'current_catalog_disposition_C38' in row]
         self.assertEqual({row['target'] for row in current},
                          {row['target'] for row in self.existing_technical_policies()})
         self.assertEqual(annotations['current_executable_coverage'],{
-            'target_tables_expected':301,'coverage_known':146,'owner_data_review_required':155})
+            'target_tables_expected':301,'coverage_known':301,'owner_data_review_required':0})
         for row in current:
             self.assertFalse(row['population_policy_approved'])
             self.assertFalse(row['current_rows_verified'])
@@ -285,6 +287,296 @@ class TargetTableInventory(unittest.TestCase):
             self.assertFalse(row['historical_empty_state_inferred'])
             self.assertFalse(row['all_data_migrated'])
         self.assertFalse(after['application_allowed'])
+
+
+    def test_c39_preserves_all_95_source_field_rules_and_46_prior_policy_meanings(self):
+        def semantics(value):
+            if isinstance(value,dict):
+                return {key:semantics(item) for key,item in value.items()
+                        if key not in ('line','line_start','line_end','anchor_or_quote')}
+            if isinstance(value,list):
+                return [semantics(item) for item in value]
+            if isinstance(value,str):
+                return value.replace('web/app/','web/').replace('web/public/ajax/','web/ajax/')
+            return value
+        expected={
+            'source_rules':'fb87d127a06ed7eea5cfbc6b9a908c1bc82a228f50cdd14b7bae91ff51fc722a',
+            'new_tables_policy':'222b1f9abf0d77e7dc60f9035fa2980dd3fe169e2206c0d77bf8e7038c8d41ef'}
+        for key,digest in expected.items():
+            actual={name:semantics([item for item in json.loads(
+                        (plan.HERE/'audit_components'/name).read_text())[key]
+                        if item.get('technical_disposition_checkpoint')!='C39'])
+                    for name in sorted(plan.COMPONENTS)}
+            canonical=json.dumps(actual,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode()
+            self.assertEqual(hashlib.sha256(canonical).hexdigest(),digest)
+
+    def c39_technical_policies(self):
+        return [item for name in plan.COMPONENTS
+                for item in json.loads((plan.HERE/'audit_components'/name).read_text())['new_tables_policy']
+                if item.get('technical_disposition_checkpoint') == 'C39']
+
+    def test_c39_closes_only_exact_155_technical_dispositions_and_never_data_approvals(self):
+        expected = set("""sif_dev.academic_economic_state_event
+sif_dev.academic_reconciliation_item
+sif_dev.address_validation_case
+sif_dev.aeat_submission_attempt
+sif_dev.aeat_worker_state
+sif_dev.backup_restore_evidence
+sif_dev.billing_profile_history
+sif_dev.capacity_reservation
+sif_dev.commercial_operation_line
+sif_dev.commercial_operation_line_recipient
+sif_dev.commercial_operation_party
+sif_dev.communication_consent
+sif_dev.communication_consent_event
+sif_dev.course_change_economic_movement
+sif_dev.course_change_enrollment_lock
+sif_dev.course_change_event
+sif_dev.course_change_fiscal_effect
+sif_dev.course_change_phase_event
+sif_dev.course_payment_fiscal_allocation
+sif_dev.course_payment_fiscal_link
+sif_dev.credit_balance
+sif_dev.debt_claim_case
+sif_dev.debt_claim_event
+sif_dev.discount_evidence
+sif_dev.discount_evidence_access_grant
+sif_dev.discount_evidence_hold
+sif_dev.discount_evidence_work
+sif_dev.discount_validation
+sif_dev.document_job
+sif_dev.edition_lifecycle_event
+sif_dev.edition_operation_impact
+sif_dev.electronic_invoice_delivery
+sif_dev.enrollment_cancellation_case
+sif_dev.enrollment_cancellation_case_revision
+sif_dev.enrollment_cancellation_event
+sif_dev.enrollment_fund_movement_provenance
+sif_dev.enrollment_import_item
+sif_dev.enrollment_import_run
+sif_dev.enrollment_payment_flow_lock
+sif_dev.errors_verifactu
+sif_dev.external_identity_link
+sif_dev.fact_relation_maintenance_command
+sif_dev.fact_rels_context
+sif_dev.factura_registre_control
+sif_dev.fiscal_audit_grant
+sif_dev.fiscal_audit_grant_invoice
+sif_dev.fiscal_chain_state
+sif_dev.fiscal_document_access
+sif_dev.fiscal_document_access_grant
+sif_dev.fiscal_document_identity_binding
+sif_dev.fiscal_export
+sif_dev.fiscal_export_access
+sif_dev.fiscal_queue
+sif_dev.fiscal_sequence
+sif_dev.group_school_payer_assumption
+sif_dev.identity_conflict_case
+sif_dev.internal_api_request
+sif_dev.invoice_before_payment_coverage
+sif_dev.legacy_reconciliation_command
+sif_dev.manual_bank_human_review
+sif_dev.manual_first_fraction_attested_receipt
+sif_dev.manual_shared_receipt_payer_source
+sif_dev.master_data_change_request
+sif_dev.notification_delivery_attempt
+sif_dev.notification_outbox
+sif_dev.novice_promotion_application
+sif_dev.novice_promotion_application_transfer
+sif_dev.novice_promotion_code_outbox
+sif_dev.novice_promotion_derived_application
+sif_dev.novice_promotion_derived_balance
+sif_dev.novice_promotion_email_challenge
+sif_dev.novice_promotion_grant
+sif_dev.novice_promotion_root_refund_recovery
+sif_dev.novice_promotion_root_refund_review
+sif_dev.novice_promotion_verified_recipient
+sif_dev.novice_secretary_decision_journal
+sif_dev.operation_line_invoice_link
+sif_dev.operational_event
+sif_dev.payment_action_event
+sif_dev.payment_external_receipt_claim
+sif_dev.payment_link
+sif_dev.payment_link_source_block
+sif_dev.personal_data_change_request
+sif_dev.reconciliation_item
+sif_dev.reconciliation_run
+sif_dev.redsys_callback_queue
+sif_dev.redsys_course_balance_lock
+sif_dev.redsys_payment_intent_revocation
+sif_dev.redsys_signed_callback_evidence
+sif_dev.redsys_verified_intent_retirement
+sif_dev.shared_receipt_fund_ownership
+sif_dev.shared_receipt_verified_owner
+sif_dev.shared_recipient_payment_request
+sif_dev.sif_audit_event
+sif_dev.sif_dashboard_alert_rule
+sif_dev.sif_dashboard_user_preference
+sif_dev.sif_declaration
+sif_dev.sif_incident_action
+sif_dev.sif_incident_atomic_command
+sif_dev.sif_incident_command_actor
+sif_dev.sif_incident_command_binding
+sif_dev.sif_panel_notification
+sif_dev.sif_panel_notification_target
+sif_dev.sif_panel_notification_user_state
+sif_dev.sif_version
+sif_dev.sif_version_activation
+sif_dev.sif_version_state
+sif_dev.uc020b_operation_request_grant
+sif_dev.uc023_fiscal_approval
+sif_dev.uc090_family_contract_scope
+sif_dev.uc090_family_fiscal_allocation
+sif_dev.uc090_family_notification_contact
+sif_dev.uc090_family_notification_outbox
+sif_dev.uc090_family_notification_reconciliation
+sif_dev.uc090_family_payer_case
+sif_dev.uc090_family_payer_lot_reservation
+sif_dev.uc090_family_refund_attestation
+sif_dev.uc090_family_settlement_outcome
+sif_dev.uc090_grant_intake_link
+sif_dev.uc090_late_discount_choice
+sif_dev.uc090_notification_outbox
+sif_dev.uc090_payer_consent
+sif_dev.uc090_payer_context
+sif_dev.uc090_payer_mandate
+sif_dev.uc090_postpayment_approved_price
+sif_dev.uc090_postpayment_commercial_approval
+sif_dev.uc090_postpayment_coverage
+sif_dev.uc090_postpayment_price_authority
+sif_dev.uc090_postpayment_proof_attachment
+sif_dev.uc090_postpayment_proof_decision
+sif_dev.uc090_postpayment_proof_upload
+sif_dev.uc090_postpayment_reviewed_proof
+sif_dev.uc090_postpayment_reviewer_grant
+sif_dev.uc090_postpayment_rule_registry
+sif_dev.uc090_refund_attested_confirmation
+sif_dev.usoc_financing_case
+sif_dev.usoc_lifecycle_execution
+sif_dev.usoc_validation_decision
+sif_dev.withdrawn_course_debt_authorization
+sif_dev.withdrawn_course_debt_link_cancellation
+web_dev.course_enrollment_attempt_journal
+web_dev.discount_documentary_acceptance
+web_dev.discount_documentary_projection
+web_dev.estat
+web_dev.group_enrollment_attempts
+web_dev.uc002_payment_note_command
+web_dev.uc002_payment_note_outbox
+web_dev.uc020b_pending_enrollment_request
+web_dev.uc020b_web_projection_receipt
+web_dev.uc091_group_quote_snapshot
+web_dev.uc107_confirmation_reissue_audit
+web_dev.uc107_enrollment_receipt
+web_dev.usoc_enrollment_quote_revocation
+web_dev.usoc_secretary_denial_offer
+web_dev.web_sif_resource_link""".split())
+        policies = self.c39_technical_policies()
+        self.assertEqual(len(policies),155)
+        self.assertEqual({item['target'] for item in policies},expected)
+        for item in policies:
+            with self.subTest(target=item['target']):
+                self.assertNotIn('*',item['target'])
+                self.assertTrue(item['existing_authority_recorded'])
+                self.assertTrue(item['no_synthetic_historical_rows'])
+                self.assertTrue(item['technical_disposition_is_not_population_or_activation_approval'])
+                for flag in ('new_population_approval_granted','historical_direct_copy_allowed',
+                             'automatic_data_write_allowed','approved_empty_state',
+                             'current_rows_verified','data_reconciliation_complete','application_allowed'):
+                    self.assertIs(item[flag],False)
+                self.assertEqual(item['pinned_snapshot_state']['scope'],
+                                 'PINNED_EXPORT_NOT_LIVE_DATABASE_OR_POST_MIGRATION')
+
+    def test_c39_existing_81_preserve_populated_rows_and_separate_uc010_normalization(self):
+        rows = {item['target']:item for item in self.c39_technical_policies()
+                if item['disposition_kind']=='EXISTING_TARGET_PRESERVATION'}
+        self.assertEqual(len(rows),81)
+        sif = [v for k,v in rows.items() if k.startswith('sif_dev.')]
+        self.assertEqual(len(sif),79)
+        self.assertEqual(sum(item['pinned_snapshot_state']['snapshot_rows'] for item in sif),749050)
+        self.assertEqual(sum(item['pinned_snapshot_state']['snapshot_rows']==0 for item in sif),62)
+        normalized = {key for key,value in rows.items() if value['canonical_normalization_review_required']}
+        self.assertEqual(normalized,{'sif_dev.sif_declaration','sif_dev.sif_version_state'})
+        for item in rows.values():
+            self.assertTrue(item['pinned_snapshot_state']['physical_table_present'])
+            self.assertIn('::audit_preservation',item['responsible_existing_mechanism'])
+        self.assertEqual(rows['web_dev.web_sif_resource_link']['pinned_snapshot_state']['snapshot_rows'],118484)
+        shadow=rows['web_dev.estat']
+        self.assertEqual(shadow['pinned_snapshot_state']['snapshot_rows'],0)
+        self.assertIn('GESTIO_IS_ADMINISTRATIVE_MASTER',shadow['history_policy'])
+        self.assertFalse(shadow['approved_empty_state'])
+
+    def test_c39_absent_runtime_has_exact_ddl_and_actual_producer_or_explicit_authority_boundary(self):
+        policies = self.c39_technical_policies()
+        runtime = [item for item in policies if item['disposition_kind']!='EXISTING_TARGET_PRESERVATION']
+        self.assertEqual(len(runtime),74)
+        self.assertEqual(sum(item['canonical_producer_implemented'] for item in runtime),68)
+        external = {item['target'] for item in runtime if not item['canonical_producer_implemented']}
+        self.assertEqual(external,{
+            'sif_dev.discount_evidence_hold','sif_dev.shared_receipt_verified_owner',
+            'sif_dev.uc020b_operation_request_grant','sif_dev.uc090_postpayment_reviewer_grant',
+            'sif_dev.uc090_postpayment_rule_registry','web_dev.usoc_enrollment_quote_revocation'})
+        for item in runtime:
+            with self.subTest(target=item['target']):
+                table_name=item['target'].split('.',1)[1]
+                self.assertFalse(item['pinned_snapshot_state']['physical_table_present'])
+                self.assertIsNone(item['pinned_snapshot_state']['snapshot_rows'])
+                self.assertFalse(item['historical_legacy_backfill_required'])
+                self.assertFalse(item['runtime_activation_allowed'])
+                quotes='\n'.join(ref['anchor_or_quote'] for ref in item['evidence'])
+                self.assertRegex(quotes,r'CREATE TABLE(?: IF NOT EXISTS)? `?'+table_name+r'`?\s*\(')
+                self.assertIn('Una taula nova de runtime no implica un backfill històric obligatori.',quotes)
+                if item['canonical_producer_implemented']:
+                    self.assertIn('INSERT',item['producer_evidence']['anchor_or_quote'].upper())
+                    self.assertIn(table_name,item['producer_evidence']['anchor_or_quote'])
+                    self.assertTrue(item['execution_chain_evidence'])
+                else:
+                    self.assertTrue(item['owner_runtime_provisioning_pending_before_activation'])
+        hold=next(item for item in runtime if item['target']=='sif_dev.discount_evidence_hold')
+        self.assertEqual(hold['history_policy'],'ABSENT_INACTIVE_DDL_NO_LEGACY_BACKFILL_NO_PROVISION_AUTHORITY')
+        self.assertTrue(hold['producer_authority_unestablished'])
+        self.assertFalse(hold['canonical_producer_implemented'])
+        self.assertIn('does not prolong','\n'.join(e['anchor_or_quote'] for e in hold['evidence']))
+
+    def test_c39_all_named_authority_excerpts_are_literal_and_no_private_row_identifiers_exported(self):
+        for item in self.c39_technical_policies():
+            with self.subTest(target=item['target']):
+                snippets=[]
+                for evidence in item['evidence']:
+                    content=(plan.REPO/evidence['path']).read_text()
+                    self.assertIn(evidence['anchor_or_quote'],content)
+                    snippets.append(evidence['anchor_or_quote'])
+                table_name=item['target'].split('.',1)[1]
+                self.assertTrue(any(re.search(r'\b'+table_name+r'\b',snippet) for snippet in snippets))
+                public=json.dumps(item)
+                self.assertNotIn('private_snapshot_ordered_row_fingerprint',public)
+                self.assertNotIn('/workspace/',public)
+
+    def test_c39_current_overlay_keeps_historical_170_annotations_and_c38_checkpoint(self):
+        folder=plan.REPO/'documentacio/05-bases-de-dades/diagnostics/migracio_comptes_destins_2026_10_31'
+        old=json.loads((folder/'target_population_closure_c38.json').read_text())
+        current=json.loads((folder/'target_population_closure_c39.json').read_text())
+        annotations=json.loads((folder/'target_population_review.json').read_text())
+        self.assertEqual((old['current_known_targets'],old['remaining_review_targets']),(146,155))
+        self.assertEqual((current['current_known_targets'],current['remaining_technical_disposition_review_targets']),(301,0))
+        self.assertEqual(current['technical_policy_gaps_closed'],155)
+        self.assertEqual(len(annotations['rows']),170)
+        changed=[row for row in annotations['rows'] if 'current_catalog_disposition_C39' in row]
+        self.assertEqual({row['target'] for row in changed},{item['target'] for item in self.c39_technical_policies()})
+        for row in changed:
+            self.assertFalse(row['population_policy_approved'])
+            self.assertFalse(row['current_rows_verified'])
+            self.assertFalse(row['application_allowed'])
+            disposition=row['current_catalog_disposition_C39']
+            self.assertTrue(disposition['technical_classification_only'])
+            self.assertFalse(disposition['new_population_approval_granted'])
+            self.assertFalse(disposition['data_reconciliation_complete'])
+        self.assertFalse(current['all_target_data_migrated'])
+        self.assertFalse(current['application_allowed'])
+        proof=current['canonical_evidence_path_rebindings']
+        self.assertEqual((proof['canonical_WEB_paths_rebound'],proof['line_bound_references_verified']),(30,38))
+        self.assertEqual((proof['full_source_excerpts_preserved'],proof['same_SQL_literal_under_current_guarded_wrapper']),(36,2))
+        self.assertFalse(proof['historical_evidence_records_overwritten'])
 
 
 class TargetCountSql(unittest.TestCase):

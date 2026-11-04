@@ -1,10 +1,11 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // Prepared static contract: execute only with Node during final development.
 // It never opens the selected WEB database and never handles PII/bearers.
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
-const file = path.join(__dirname, '../database/diagnostics/UC107_RECEIPT_INTEGRITY_READ_ONLY.sql');
+const file = sourcePath(path.join(__dirname, '../database/diagnostics/UC107_RECEIPT_INTEGRITY_READ_ONLY.sql'));
 const source = fs.readFileSync(file, 'utf8');
 const statements = source.split('\n').filter(line => !/^\s*--/.test(line))
     .join('\n').split(';').map(s => s.trim()).filter(Boolean);

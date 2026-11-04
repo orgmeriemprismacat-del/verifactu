@@ -97,8 +97,8 @@ class mysqli_stmt
     }
     public function close(): bool { return true; }
 }
-require_once dirname(__DIR__) . '/inc/CourseTemporalStackedSnapshotEnrollment.php';
-require_once dirname(__DIR__) . '/inc/CoursePromotionSequentialQuote.php';
+require_once dirname(__DIR__) . '/app/inc/CourseTemporalStackedSnapshotEnrollment.php';
+require_once dirname(__DIR__) . '/app/inc/CoursePromotionSequentialQuote.php';
 $count=0;
 $assert=static function (bool $valid,string $label)use(&$count):void{
     if(!$valid)throw new LogicException('Stacked writer: '.$label);

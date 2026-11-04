@@ -1,9 +1,10 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.join(__dirname, '..', '..');
-const read = p => fs.readFileSync(path.join(root, p), 'utf8');
+const read = p => fs.readFileSync(sourcePath(path.join(root, p)), 'utf8');
 
 const web = read('web/ConnexioBBDD_PreparedStatment.php');
 const intranet = read('intranet/legacy-idpag/ConnexioWeb.php');

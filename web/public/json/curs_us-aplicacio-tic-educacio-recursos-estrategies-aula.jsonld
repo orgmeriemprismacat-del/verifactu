@@ -1,0 +1,40 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/cursos/PATHURL",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/PATHURL.jpg",
+	"name": "Ús i Aplicació de les TIC en l'Educació. Recursos i Estratègies per a l'Aula",
+	"description": "Aquest curs ofereix coneixements i recursos relacionats amb el funcionament de diferents eines i recursos de les TIC i les seves possibles aplicacions.",
+	"courseCode": "EINES",
+	"video":  {
+		"@type": "VideoObject",
+		"name": "Presentació curs Ús i Aplicació de les TIC en l'Educació. Recursos i Estratègies per a l'Aula per Llorenç Granado",
+		"description": "Aquest curs ofereix coneixements i recursos relacionats amb el funcionament de diferents eines i recursos de les TIC i les seves possibles aplicacions.",
+		"thumbnailUrl": "https://www.prisma.cat/img/covers/PATHURL.jpg",
+		"embedUrl": "https://www.youtube.com/embed/IOQ28nX9b6Y",
+		"uploadDate": "2019-09-16T08:00:00+08:00"
+	},
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	},
+	"hasCourseInstance": [{
+	   "@type": "CourseInstance",
+	   "courseMode": "Online",
+	   "courseWorkload": "PT30H",
+	   "instructor": [{
+		    "@type" "Person",
+		    "name": "Cristina Carbonell Valls",
+		    "description": "Professora, consultora pedagògica i autora de cristic.com",
+		    "image": "https://www.prisma.cat/img/docents/cristina-carbonell-valls-large.png"
+		 }]
+	}],
+	"offers": [{
+	   "@type": "Offer",
+	   "category": "Paid",
+	   "priceCurrency": "EUR",
+	   "price": 70
+	}]
+}

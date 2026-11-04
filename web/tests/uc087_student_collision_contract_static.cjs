@@ -1,11 +1,12 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // UC-087/107: contractual static tripwires for same-number academic collisions.
 // Does not run native PHP, MySQL, payment or any identity-authenticity checks.
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '..', '..');
-const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const read = file => fs.readFileSync(sourcePath(path.join(root, file)), 'utf8');
 const store = read('web/inc/Uc107MysqliEnrollmentMutexStore.php');
 const course = read('web/ajax/enviarInscripcio.php');
 const usoc = read('web/ajax/enviarInscripcioAfiliat.php');

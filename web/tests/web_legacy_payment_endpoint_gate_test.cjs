@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 
 // Executes only early exit paths in the REAL SIF PHP endpoint. No DB/network,
 // secret material, session or payment status is configured by this test.
@@ -8,7 +9,7 @@ const path = require('node:path');
 const {spawnSync} = require('node:child_process');
 
 const root = path.resolve(__dirname, '../..');
-const file = path.join(root, 'sif/public/api/payments/legacy-recovery-preview.php');
+const file = sourcePath(path.join(root, 'sif/public/api/payments/legacy-recovery-preview.php'));
 const php = process.env.PHP_BINARY || 'php';
 const cases = [
  {method:'GET', env:'development',flag:'0',expected:'pay-dev.prisma.cat',host:'pay-dev.prisma.cat',status:405,error:'Method not allowed'},

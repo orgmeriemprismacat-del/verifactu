@@ -1,15 +1,16 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const root = path.join(__dirname, '..');
-const src = p => fs.readFileSync(path.join(root, p), 'utf8');
+const src = p => fs.readFileSync(sourcePath(path.join(root, p)), 'utf8');
 const send = src('ajax/enviarInscripcio.php');
 const guard = src('inc/CourseRegistrationPriceGuard.php');
 const promo = src('inc/CourseRegistrationPromotionGuard.php');
 const ajax = src('js1619773569/mostrarInscripcions.min.js');
 const ui = src('InscripcioCurs.php');
-const sifRead = fs.readFileSync(path.join(root, '..', 'sif/src/Repository/LegacyCourseSnapshotRepository.php'), 'utf8');
+const sifRead = fs.readFileSync(sourcePath(path.join(root, '..', 'sif/src/Repository/LegacyCourseSnapshotRepository.php')), 'utf8');
 
 let n = 0;
 function check(condition, message) { assert.ok(condition, message); ++n; }

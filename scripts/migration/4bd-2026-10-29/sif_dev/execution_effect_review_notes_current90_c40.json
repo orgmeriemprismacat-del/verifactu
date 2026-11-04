@@ -1,0 +1,147 @@
+{
+  "format": "PRISMA_SIF_EXECUTION_SOURCE_BINDING_DELTA_C40_V1",
+  "scope": "SOURCE_BINDING_ONLY_PRESERVE_C39_86_DOMAIN_4_TECHNICAL_SHARED_NO_NEW_AUTHORITY",
+  "reviewed_parent_notes": {
+    "path": "scripts/migration/4bd-2026-10-29/sif_dev/execution_effect_review_notes_current90_c39.json",
+    "sha256": "0d5d798a3553ed855dc327f119ddc8971d9f1c86c9c194270b7bb658e5bfb456",
+    "policy": "IMMUTABLE_C39_NOTES_BINDINGS_ONLY_NO_ROUTING_CHANGE"
+  },
+  "preserved_structural_snapshot": {
+    "path": "documentacio/05-proves-i-evidencies/migracions-4bd-2026-10-29/matriu-efectes-sif-90-c23-2026-10-30.json",
+    "sha256": "e86db38236a82a660ea76e1c09d5ea929aa6033b8b0aa32195057fc3a0f6b09c",
+    "policy": "UNCHANGED_148_SQL_AND_90_FILE_SEMANTICS_NOT_CURRENT_BINDING_PROOF"
+  },
+  "classification_inherited": {
+    "domain_review_routed_files": 86,
+    "technical_shared_review_routed_files": 4,
+    "unreviewed_files": 0,
+    "unknown_review_routing_files": 0,
+    "functional_effect_approvals_granted": 0,
+    "semantic_effects_approved": false,
+    "application_allowed": false,
+    "ledger_adoption_allowed": false,
+    "new_domain_steps": [
+      6,
+      10
+    ],
+    "technical_shared_steps": [
+      25,
+      32,
+      43,
+      88
+    ]
+  },
+  "authority": {
+    "new_functional_routes": 0,
+    "source_observation_changed": false,
+    "sql_source_changes": 0,
+    "semantic_effects_approved": false,
+    "application_allowed": false,
+    "ledger_adoption_allowed": false
+  },
+  "evidence": {
+    "c40_governance_source_binding": {
+      "path": "00-control/01-governanca/EXEC-MIGRACIO-QUARANTENA-ROLS-I-REVISIO-FACTURES-2026-11-04-40.md",
+      "lines": [
+        1,
+        157
+      ],
+      "anchor": "# EXEC-MIGRACIO-QUARANTENA-ROLS-I-REVISIO-FACTURES-2026-11-04-40",
+      "expected_source_sha256": "6a827195f2f53c7a28b6c3603ed171741eee744349d3af160e182452602f246e"
+    }
+  },
+  "reviewed_source_updates": {
+    "general:c22_uc082_governance": {
+      "previous_reference": {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "lines": [
+          3531,
+          3558
+        ],
+        "anchor": "**DEC-UC082-IMPLEMENTACIO-2026-10-27-01",
+        "expected_source_sha256": "85f3d0b0e672d9c9e20919f1cf9a5bbe5c62118b1aa46e52f37df0c4cf58c472"
+      },
+      "previous_source_sha256": "85f3d0b0e672d9c9e20919f1cf9a5bbe5c62118b1aa46e52f37df0c4cf58c472",
+      "current_reference": {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "lines": [
+          3531,
+          3558
+        ],
+        "anchor": "**DEC-UC082-IMPLEMENTACIO-2026-10-27-01",
+        "expected_source_sha256": "34e24850d9b28acbdea865a2b1ec9d9bfba456c2e85affaccbde9a926bc7a118"
+      },
+      "range_policy": "PRESERVE_EXACT_LINES",
+      "reason": "APPEND_EXEC40_PRESERVE_EXACT_EXISTING_DECISION_EXCERPTS_NO_SIF_AUTHORITY_CHANGE"
+    },
+    "general:c22_uc010_governance": {
+      "previous_reference": {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "lines": [
+          2748,
+          2750
+        ],
+        "anchor": "### Candidata única de migracions UC-010/UC-011 #320/#474",
+        "expected_source_sha256": "85f3d0b0e672d9c9e20919f1cf9a5bbe5c62118b1aa46e52f37df0c4cf58c472"
+      },
+      "previous_source_sha256": "85f3d0b0e672d9c9e20919f1cf9a5bbe5c62118b1aa46e52f37df0c4cf58c472",
+      "current_reference": {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "lines": [
+          2748,
+          2750
+        ],
+        "anchor": "### Candidata única de migracions UC-010/UC-011 #320/#474",
+        "expected_source_sha256": "34e24850d9b28acbdea865a2b1ec9d9bfba456c2e85affaccbde9a926bc7a118"
+      },
+      "range_policy": "PRESERVE_EXACT_LINES",
+      "reason": "APPEND_EXEC40_PRESERVE_EXACT_EXISTING_DECISION_EXCERPTS_NO_SIF_AUTHORITY_CHANGE"
+    },
+    "general:c22r2_step6_governance_0": {
+      "previous_reference": {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "lines": [
+          2654,
+          2662
+        ],
+        "anchor": "## 2026-10-12 — DEC-PAY-DEUTE-ENLLAC-2026-10-12-01: distingir deute, autorització de cobrament i estat acadèmic",
+        "expected_source_sha256": "85f3d0b0e672d9c9e20919f1cf9a5bbe5c62118b1aa46e52f37df0c4cf58c472"
+      },
+      "previous_source_sha256": "85f3d0b0e672d9c9e20919f1cf9a5bbe5c62118b1aa46e52f37df0c4cf58c472",
+      "current_reference": {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "lines": [
+          2654,
+          2662
+        ],
+        "anchor": "## 2026-10-12 — DEC-PAY-DEUTE-ENLLAC-2026-10-12-01: distingir deute, autorització de cobrament i estat acadèmic",
+        "expected_source_sha256": "34e24850d9b28acbdea865a2b1ec9d9bfba456c2e85affaccbde9a926bc7a118"
+      },
+      "range_policy": "PRESERVE_EXACT_LINES",
+      "reason": "APPEND_EXEC40_PRESERVE_EXACT_EXISTING_DECISION_EXCERPTS_NO_SIF_AUTHORITY_CHANGE"
+    },
+    "general:c22r2_step10_governance_0": {
+      "previous_reference": {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "lines": [
+          2654,
+          2662
+        ],
+        "anchor": "## 2026-10-12 — DEC-PAY-DEUTE-ENLLAC-2026-10-12-01: distingir deute, autorització de cobrament i estat acadèmic",
+        "expected_source_sha256": "85f3d0b0e672d9c9e20919f1cf9a5bbe5c62118b1aa46e52f37df0c4cf58c472"
+      },
+      "previous_source_sha256": "85f3d0b0e672d9c9e20919f1cf9a5bbe5c62118b1aa46e52f37df0c4cf58c472",
+      "current_reference": {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "lines": [
+          2654,
+          2662
+        ],
+        "anchor": "## 2026-10-12 — DEC-PAY-DEUTE-ENLLAC-2026-10-12-01: distingir deute, autorització de cobrament i estat acadèmic",
+        "expected_source_sha256": "34e24850d9b28acbdea865a2b1ec9d9bfba456c2e85affaccbde9a926bc7a118"
+      },
+      "range_policy": "PRESERVE_EXACT_LINES",
+      "reason": "APPEND_EXEC40_PRESERVE_EXACT_EXISTING_DECISION_EXCERPTS_NO_SIF_AUTHORITY_CHANGE"
+    }
+  }
+}

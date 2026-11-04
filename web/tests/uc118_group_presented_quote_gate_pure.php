@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__ . '/../inc/Uc118GroupPresentedQuoteGate.php';
+require_once __DIR__ . '/../app/inc/Uc118GroupPresentedQuoteGate.php';
 
 $passed = 0; $failed = 0;
 function testCase(string $name, callable $fn, bool $reject = false): void

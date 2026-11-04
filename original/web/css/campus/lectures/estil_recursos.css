@@ -1,0 +1,77 @@
+@charset "utf-8";
+/* CSS Document */
+
+@font-face {
+  font-family: "Font Awesome 6 Free";
+  font-style: normal;
+  font-display: fallback;
+  src: url(https://use.fontawesome.com/releases/v6.2.0/webfonts/fa-solid-900.eot);
+  src: url(https://use.fontawesome.com/releases/v6.2.0/webfonts/fa-solid-900.eot?#iefix) format("embedded-opentype"), url(https://use.fontawesome.com/releases/v6.2.0/webfonts/fa-solid-900.woff2) format("woff2"), url(https://use.fontawesome.com/releases/v6.2.0/webfonts/fa-solid-900.woff) format("woff"), url(https://use.fontawesome.com/releases/v6.2.0/webfonts/fa-solid-900.ttf) format("truetype"), url(https://use.fontawesome.com/releases/v6.2.0/webfonts/fa-solid-900.svg#fontawesome) format("svg")
+}
+
+.fas {
+  font-family: "Font Awesome 6 Free";
+  font-weight: 500;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-font-smoothing: antialiased;
+  display: inline-block;
+  font-style: normal;
+  font-variant: normal;
+  text-rendering: auto;
+  line-height: 1
+}
+
+.fa-solid fa-link:before {
+  content: "\f0c1";
+  color: #496BAA;
+}
+
+.nivells-llengues {
+	color: #999999;
+	font-style:italic;
+}
+
+.url_recurs a, 
+.url_recurs a:active, 
+.url_recurs a:visited {
+	text-decoration:underline;
+}
+
+h3, h4, h5, h6 {
+	color: #000000 !important;
+}
+
+.portada, .portada-annex {
+	background-image: url(https://www.prisma.cat/documents/img_cursos/comunes/portada-recursos-lectures.jpg);
+}
+
+.cnt-img-bg {
+	background-image:url(https://www.prisma.cat/documents/img_cursos/comunes/portada-index-lectures.jpg);
+}
+
+@media screen and (min-width: 768px) {
+	.portada img {
+		margin-right: 0;
+	}
+}
+
+@media print {
+	.portada, .portada-annex {
+		background-image: url(https://www.prisma.cat/documents/img_cursos/comunes/portada-recursos-print.jpg);
+	}
+	
+	/* perquè salti de pàgina i no quedin recursos tallats */
+
+	.cnt-recurs {
+		page-break-inside: avoid;
+	}
+	
+	.url_recurs a {
+		font-weight: bold;		
+	}
+	
+	a, a:active, a:visited {
+		text-decoration: none !important;
+	}
+}	
+	

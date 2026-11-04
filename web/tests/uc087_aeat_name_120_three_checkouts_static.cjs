@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 
 /**
  * UC087: shared, authenticated PAY/Web fiscal-recipient max length promotion.
@@ -8,7 +9,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
-const read = rel => fs.readFileSync(path.join(root, rel), 'utf8');
+const read = rel => fs.readFileSync(sourcePath(path.join(root, rel)), 'utf8');
 
 const web = read('web/inc/CourseBillingConfirmation.php');
 const sif = read('sif/src/Service/CourseBillingConfirmationPolicy.php');

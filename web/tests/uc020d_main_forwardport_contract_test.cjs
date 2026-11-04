@@ -1,11 +1,12 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // Code-presence regression for the curated main-based UC-020d forward-port.
 // Checks structure, not actual SQL locks or a deployed checkout.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
-const read = p => fs.readFileSync(path.join(root, p), 'utf8');
+const read = p => fs.readFileSync(sourcePath(path.join(root, p)), 'utf8');
 const price = read('web/inc/CourseRegistrationPriceGuard.php');
 const coupon = read('web/inc/CourseRegistrationPromotionGuard.php');
 const activation = read('web/inc/CourseRegistrationDevActivation.php');

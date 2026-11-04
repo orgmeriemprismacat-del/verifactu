@@ -15,6 +15,7 @@ import json
 import os
 from pathlib import Path
 import re
+import stat
 import sys
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -507,6 +508,44 @@ def check_source_update_plan(plan):
         raise Stop('SOURCE_UPDATE_PLAN_CHANGED_DURING_EXECUTION') from None
 
 
+def load_administrative_copy_plan(bundle, expected_manifest_sha256):
+    """Use the existing invoice comparator's reconstructed, separate profile.
+
+    Generic nonfiscal manifests and their invoice exclusion remain unchanged.
+    The loader must qualify every batch and record, not merely a selection.
+    """
+    if not isinstance(expected_manifest_sha256,str) or HEX.fullmatch(expected_manifest_sha256) is None:
+        raise Stop('ADMINISTRATIVE_COPY_EXTERNAL_MANIFEST_SHA_REQUIRED')
+    import reconcile_administrative_invoice_history as administrative
+    try:
+        return administrative.load_missing_copy_bundle(bundle,expected_manifest_sha256)
+    except (RuntimeError,OSError,ValueError,KeyError,TypeError):
+        raise Stop('ADMINISTRATIVE_COPY_SOURCE_RECONSTRUCTION_BLOCKED') from None
+
+
+def check_administrative_copy_plan(plan):
+    try:plan.assert_unchanged()
+    except (RuntimeError,OSError,ValueError,KeyError,TypeError):
+        raise Stop('ADMINISTRATIVE_COPY_PLAN_CHANGED_DURING_EXECUTION') from None
+
+
+def administrative_copy_journal(path, record):
+    """Append the separate profile journal without following links."""
+    if not hasattr(os,'O_NOFOLLOW'):
+        raise Stop('ADMINISTRATIVE_COPY_SECURE_JOURNAL_UNAVAILABLE')
+    fd=os.open(path,os.O_WRONLY|os.O_APPEND|os.O_CREAT|os.O_NOFOLLOW,0o600)
+    try:
+        metadata=os.fstat(fd)
+        if not stat.S_ISREG(metadata.st_mode) or metadata.st_nlink!=1 or stat.S_IMODE(metadata.st_mode)!=0o600:
+            raise Stop('ADMINISTRATIVE_COPY_JOURNAL_UNSAFE')
+        raw=(json.dumps(record,sort_keys=True,separators=(',',':'))+'\n').encode('utf8')
+        with os.fdopen(fd,'ab') as stream:
+            fd=None
+            stream.write(raw);stream.flush();os.fsync(stream.fileno())
+    finally:
+        if fd is not None:os.close(fd)
+
+
 def source_update_row(cur, table, record, mode, column_types, physical_columns, automatic_columns):
     """CAS against the reviewed before image; preserve every other live field."""
     cols=record['columns'];pk=record['pk'];changed=record['update_columns']
@@ -620,25 +659,55 @@ def database_routes(schemas, *, lab_schema_map=None, environment=None):
 def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int, *,
             lab_schema_map=None, only_tables=None, conflict_review=None,
             expected_conflict_review_sha256=None, update_plan=None,
-            expected_update_plan_sha256=None):
+            expected_update_plan_sha256=None, administrative_copy=False,
+            expected_administrative_manifest_sha256=None):
+    if administrative_copy:
+        raw_bundle=Path(bundle).absolute()
+        if any(path.is_symlink() for path in (raw_bundle,*raw_bundle.parents)):
+            raise Stop('ADMINISTRATIVE_COPY_BUNDLE_SYMLINK_REFUSED')
     bundle=outside_repo(bundle)
     manifest_path=bundle/'manifest.json'
     if manifest_path.is_symlink():raise Stop('BATCH_MANIFEST_SYMLINK_REFUSED')
     manifest_raw=manifest_path.read_bytes()
-    manifest=json.loads(manifest_raw)
     manifest_sha256=sha(manifest_raw)
-    if manifest.get('format')!='PRISMA_NONFISCAL_RESUMABLE_BATCHES_V1':
-        raise Stop('INVALID_PACKAGE_MANIFEST')
+    copy_plan=None
+    if type(administrative_copy) is not bool or \
+            administrative_copy != (expected_administrative_manifest_sha256 is not None):
+        raise Stop('ADMINISTRATIVE_COPY_FLAG_AND_EXTERNAL_SHA_REQUIRED')
+    if administrative_copy:
+        if any(value is not None for value in (conflict_review,expected_conflict_review_sha256,
+                                               update_plan,expected_update_plan_sha256)):
+            raise Stop('ADMINISTRATIVE_COPY_CANNOT_MIX_WITH_OTHER_OPERATIONS')
+        copy_plan=load_administrative_copy_plan(bundle,expected_administrative_manifest_sha256)
+        manifest=copy_plan.manifest
+        if manifest.get('format')!='PRISMA_ADMINISTRATIVE_INVOICE_COPY_BATCHES_V1':
+            raise Stop('ADMINISTRATIVE_COPY_PROFILE_REQUIRED')
+        check_administrative_copy_plan(copy_plan)
+    else:
+        manifest=json.loads(manifest_raw)
+        if manifest.get('format')!='PRISMA_NONFISCAL_RESUMABLE_BATCHES_V1':
+            raise Stop('INVALID_PACKAGE_MANIFEST')
     batches=manifest.get('batches')
     if not isinstance(batches,list) or len(batches)>10000:
         raise Stop('INVALID_BATCH_INDEX')
+    if administrative_copy and any(not isinstance(item,dict) or
+            item.get('schema')!='gestio_dev' or item.get('table')!='factures' or
+            item.get('kind')!='REVIEW' for item in batches):
+        raise Stop('ADMINISTRATIVE_COPY_TARGET_OUT_OF_SCOPE')
     updating=update_plan is not None or expected_update_plan_sha256 is not None
     expected_confirmation='APPLY_REVIEWED_NONFISCAL_SOURCE_UPDATES' if updating else 'APPLY_REVIEWED_NONFISCAL_DEV_BATCHES'
+    if administrative_copy:expected_confirmation='APPLY_REVIEWED_ADMINISTRATIVE_INVOICE_COPY'
     if mode=='apply' and confirmation!=expected_confirmation:
         raise Stop('EXPLICIT_APPLY_CONFIRMATION_REQUIRED')
     if mode not in ('verify','apply','dry-run'):raise Stop('MODE_NOT_SUPPORTED')
     if mode=='apply' and os.getenv('PRISMA_MIGRATION_DEV_APPROVED')!='YES':
         raise Stop('DEV_MIGRATION_APPROVAL_ENV_REQUIRED')
+    if administrative_copy and mode=='apply' and \
+            os.getenv('PRISMA_MIGRATION_ADMINISTRATIVE_INVOICE_COPY_APPROVED')!='YES':
+        raise Stop('ADMINISTRATIVE_INVOICE_COPY_APPROVAL_ENV_REQUIRED')
+    if administrative_copy and mode=='apply' and \
+            os.getenv('PRISMA_MIGRATION_FACTURES_WRITERS_QUIESCED')!='YES':
+        raise Stop('ADMINISTRATIVE_INVOICE_COPY_WRITERS_QUIESCENCE_REQUIRED')
     if max_batches < 0:raise Stop('INVALID_BATCH_LIMIT')
     authority_index=manifest.get('unresolved_source_vs_dest_conflicts',{})
     if not isinstance(authority_index,dict) or any(not isinstance(k,str) or type(v) is not int or v<0
@@ -662,6 +731,7 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
     if manifest_path.read_bytes()!=manifest_raw:
         raise Stop('BATCH_MANIFEST_CHANGED_DURING_REVIEW')
     if not batches:
+        if copy_plan is not None:check_administrative_copy_plan(copy_plan)
         return {'mode':mode,'batches_verified':0,'new_batches':0,'resumed_verified_batches':0,
                 'inserted':0,'already_present':0,'missing':0,'divergent':0,
                 'review_required':any(authority_index.values()),'all_batches_visited':True,
@@ -672,17 +742,36 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
                 'selected_unresolved_snapshot_conflict_rows':0,
                 'selected_review_required':False,
                 'conflict_review':None if resolution is None else resolution.binding,
-                'unresolved_snapshot_conflict_rows':sum(authority_index.values()),**selection}
+                'unresolved_snapshot_conflict_rows':sum(authority_index.values()),
+                **({'operation':'ADMINISTRATIVE_INVOICE_COPY_V1','administrative_copy':copy_plan.binding,
+                    'sif_data_modified':False,'fiscal_import_authorized':False} if copy_plan is not None else {}),
+                **selection}
     routes=database_routes({item['schema'] for item in selected},lab_schema_map=lab_schema_map)
     try:import pymysql
     except ImportError:raise Stop('PYMYSQL_REQUIRED_ONLY_FOR_MYSQL_MODE')
     journal_path=bundle/('source_update_execution_log.jsonl' if updating else 'batch_execution_log.jsonl')
+    if administrative_copy:
+        journal_path=bundle/'administrative_invoice_copy_execution_log.jsonl'
+        if os.path.lexists(journal_path):
+            metadata=journal_path.lstat()
+            if not stat.S_ISREG(metadata.st_mode) or metadata.st_nlink!=1 or stat.S_IMODE(metadata.st_mode)!=0o600:
+                raise Stop('ADMINISTRATIVE_COPY_JOURNAL_UNSAFE')
+    write_journal=administrative_copy_journal if administrative_copy else journal
     done=0; inserted=0; skipped=0; new_batches=0; resumed=0; missing=0; divergent=0
     updated=0;pending_updates=0
     committed={}
+    administrative_batch_hashes={item['id']:item['sha256'] for item in batches} if administrative_copy else {}
     if journal_path.is_file():
         for line in journal_path.read_text(encoding='utf8').splitlines():
             status=json.loads(line)
+            if administrative_copy:
+                if not isinstance(status,dict) or status.get('operation')!='ADMINISTRATIVE_INVOICE_COPY_V1' or \
+                        status.get('administrative_manifest_sha256')!=manifest_sha256 or \
+                        type(status.get('batch_id')) is not int or \
+                        status['batch_id'] not in administrative_batch_hashes or \
+                        status.get('sha256')!=administrative_batch_hashes[status['batch_id']] or \
+                        status.get('status') not in ('DRY_RUN','RESUME_VERIFIED','VERIFIED','COMMITTED','REVIEW_REQUIRED'):
+                    raise Stop('ADMINISTRATIVE_COPY_JOURNAL_BINDING_DIFFERS')
             if updating and (status.get('operation')!='SOURCE_UPDATE_V1' or
                             status.get('update_plan_sha256')!=source_updates.binding['plan_sha256']):continue
             if status.get('status') in ('COMMITTED','RESUME_VERIFIED'):
@@ -691,8 +780,10 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
                     raise Stop('CONFLICTING_PRIVATE_JOURNAL_HASH')
                 committed[key]=status.get('sha256')
     approved_targets=key_map(Path(__file__).resolve().parent)
+    if administrative_copy:approved_targets={'gestio_dev':{'factures':['id']}}
     visited=set();target_identity={};verified_conflicts={}
     for item in selected:
+        if copy_plan is not None:check_administrative_copy_plan(copy_plan)
         if source_updates is not None:check_source_update_plan(source_updates)
         if manifest_path.is_symlink() or manifest_path.read_bytes()!=manifest_raw:
             raise Stop('BATCH_MANIFEST_CHANGED_DURING_EXECUTION')
@@ -701,10 +792,11 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
         visited.add(item['id'])
         if max_batches and new_batches>=max_batches:break
         schema=item['schema'];table=item['table']
-        if schema not in ALLOWED_SCHEMAS or (schema,table) in EXCLUDED or \
+        if schema not in ALLOWED_SCHEMAS or ((schema,table) in EXCLUDED and not administrative_copy) or \
            table not in approved_targets.get(schema,{}):
             raise Stop('BATCH_TARGET_OUT_OF_SCOPE')
         classification='REVIEW' if (schema,table) in SENSITIVE else 'CORE'
+        if administrative_copy:classification='REVIEW'
         if item.get('kind')!=classification:raise Stop('BATCH_CLASSIFICATION_TAMPERED')
         prior=committed.get(item['id'])
         if prior and prior!=item['sha256']:raise Stop('JOURNAL_PACKAGE_SHA_MISMATCH')
@@ -731,6 +823,11 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
                 raise Stop('BATCH_CONTENT_SHA_MISMATCH')
             records=[json.loads(line) for line in source.read_text().splitlines() if line.strip()]
         if len(records)!=item['rows']:raise Stop('BATCH_ROW_COUNT_MISMATCH')
+        if copy_plan is not None:
+            try:
+                for record in records:copy_plan.validate_record(record)
+            except (RuntimeError,OSError,ValueError,KeyError,TypeError):
+                raise Stop('ADMINISTRATIVE_COPY_RECORD_RECONSTRUCTION_DIFFERS') from None
         target_schema=lab_schema_map.get(schema) if lab_schema_map is not None else schema
         if not target_schema:raise Stop('MISSING_LAB_SCHEMA_MAPPING')
         db=None;lock_acquired=False
@@ -743,6 +840,8 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
             if lab_schema_map is not None:
                 connection_options.update(unix_socket=route['unix_socket'],
                     init_command="SET SESSION sql_mode='STRICT_ALL_TABLES,NO_AUTO_VALUE_ON_ZERO', time_zone='+00:00'")
+            if administrative_copy:
+                connection_options['init_command']+=", transaction_isolation='REPEATABLE-READ'"
             db=pymysql.connect(host=route['host'],port=route['port'],
                 user=route['user'],password=route['password'],database=target_schema,autocommit=False,
                 charset='utf8mb4',cursorclass=pymysql.cursors.DictCursor,
@@ -764,6 +863,11 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
                 if route['expected_server_uuid'] is not None and \
                         server_uuid.lower()!=route['expected_server_uuid']:
                     raise Stop('TARGET_SERVER_IDENTITY_DIFFERS_FROM_PROFILE')
+                if administrative_copy:
+                    cur.execute('SELECT @@SESSION.transaction_isolation AS isolation_level')
+                    isolation=cur.fetchone()
+                    if not isinstance(isolation,dict) or isolation!={'isolation_level':'REPEATABLE-READ'}:
+                        raise Stop('ADMINISTRATIVE_COPY_TRANSACTION_ISOLATION_UNPROVEN')
                 target_identity[schema]=identity
                 cur.execute('SELECT GET_LOCK(%s,0) AS locked',(lock_name,))
                 if cur.fetchone()['locked']!=1:raise Stop('CONCURRENT_MIGRATION_LOCKED')
@@ -779,11 +883,22 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
                             'AND TABLE_NAME=%s',(target_schema,table))
                 row=cur.fetchone()
                 if not row or row['ENGINE']!='InnoDB':raise Stop('TARGET_TABLE_NOT_INNODB')
-                cur.execute('SELECT COLUMN_NAME, DATA_TYPE, DATETIME_PRECISION FROM information_schema.COLUMNS '
-                            'WHERE TABLE_SCHEMA=%s AND TABLE_NAME=%s',(target_schema,table))
+                if administrative_copy:
+                    cur.execute('SELECT COLUMN_NAME, DATA_TYPE, DATETIME_PRECISION, COLUMN_DEFAULT, '
+                                'IS_NULLABLE, EXTRA, GENERATION_EXPRESSION FROM information_schema.COLUMNS '
+                                'WHERE TABLE_SCHEMA=%s AND TABLE_NAME=%s',(target_schema,table))
+                else:
+                    cur.execute('SELECT COLUMN_NAME, DATA_TYPE, DATETIME_PRECISION FROM information_schema.COLUMNS '
+                                'WHERE TABLE_SCHEMA=%s AND TABLE_NAME=%s',(target_schema,table))
                 schema_columns=cur.fetchall()
                 physical={x['COLUMN_NAME'] for x in schema_columns}
                 column_types={x['COLUMN_NAME']:x for x in schema_columns}
+                if copy_plan is not None:
+                    if len(physical)!=len(schema_columns):
+                        raise Stop('ADMINISTRATIVE_COPY_COLUMN_METADATA_AMBIGUOUS')
+                    try:copy_plan.validate_metadata(column_types)
+                    except (RuntimeError,OSError,ValueError,KeyError,TypeError):
+                        raise Stop('ADMINISTRATIVE_COPY_COLUMN_METADATA_DIFFERS') from None
                 automatic_columns=[]
                 if updating:
                     cur.execute('SELECT COLUMN_NAME, EXTRA, GENERATION_EXPRESSION FROM information_schema.COLUMNS '
@@ -827,6 +942,7 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
                     verified_conflicts[schema+'.'+table]=count
                 if manifest_path.is_symlink() or manifest_path.read_bytes()!=manifest_raw:
                     raise Stop('BATCH_MANIFEST_CHANGED_BEFORE_ROW_EXECUTION')
+                if copy_plan is not None:check_administrative_copy_plan(copy_plan)
                 current_inserted=0;current_skipped=0;current_missing=0;current_divergent=0
                 current_updated=0;current_pending=0
                 for record in records:
@@ -841,6 +957,18 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
                     cols=record['columns'];pk=record['pk']
                     values=[decode_sql(x) for x in record['values']]
                     lookup={key:values[cols.index(key)] for key in pk}
+                    if administrative_copy:
+                        row_values=dict(zip(cols,values))
+                        cur.execute('SELECT `id` FROM `factures` WHERE `id`<>%s AND `entitat`=%s '
+                            'AND (`num`=%s OR (`tipus`=%s AND `any`=%s AND `ordre`=%s)) '
+                            'LIMIT 1'+(' FOR UPDATE' if effective=='apply' else ''),
+                            (row_values['id'],row_values['entitat'],row_values['num'],
+                             row_values['tipus'],row_values['any'],row_values['ordre']))
+                        if cur.fetchone() is not None:
+                            if effective=='dry-run':
+                                divergent+=1;current_divergent+=1
+                                continue
+                            raise Stop('ADMINISTRATIVE_INVOICE_NUMBER_OR_SEQUENCE_OCCUPIED')
                     key_sql=' AND '.join(safe_identifier(k)+'=%s' for k in pk)
                     select='SELECT '+', '.join(safe_identifier(x) for x in cols)+ \
                         ' FROM '+safe_identifier(table)+' WHERE '+key_sql+(' FOR UPDATE' if effective=='apply' else '')
@@ -873,6 +1001,7 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
                     check_source_update_plan(source_updates)
                     if manifest_path.is_symlink() or manifest_path.read_bytes()!=manifest_raw:
                         raise Stop('BATCH_MANIFEST_CHANGED_BEFORE_COMMIT')
+                if copy_plan is not None:check_administrative_copy_plan(copy_plan)
                 if effective=='apply':db.commit()
                 else:db.rollback()
                 if prior:resumed+=1
@@ -880,12 +1009,14 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
                 inserted+=current_inserted;skipped+=current_skipped;done+=1
                 updated+=current_updated;pending_updates+=current_pending
                 if updating:verified_conflicts[schema+'.'+table]=current_updated+current_skipped
-                journal(journal_path,{'batch_id':item['id'],'schema':schema,'table':table,
+                write_journal(journal_path,{'batch_id':item['id'],'schema':schema,'table':table,
                     'sha256':item['sha256'],'status':'DRY_RUN' if mode=='dry-run' else ('RESUME_VERIFIED' if prior else ('VERIFIED' if mode=='verify' else 'COMMITTED')),
                     'inserted':current_inserted,'already_present':current_skipped,
                     'missing':current_missing,'divergent':current_divergent,
                     **({'operation':'SOURCE_UPDATE_V1','update_plan_sha256':source_updates.binding['plan_sha256'],
                         'updated':current_updated,'pending_updates':current_pending} if updating else {}),
+                    **({'operation':'ADMINISTRATIVE_INVOICE_COPY_V1',
+                        'administrative_manifest_sha256':manifest_sha256} if administrative_copy else {}),
                     'runtime_trigger_guard':TRIGGER_GUARD_POLICY,
                     'runtime_trigger_visibility_qualified':True,'runtime_triggers_observed':0,
                     'conflict_review_sha256':None if resolution is None else resolution.binding['review_sha256'],
@@ -894,9 +1025,11 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
         except Exception as exc:
             if db is not None:db.rollback()
             code=exc.args[0] if isinstance(exc,Stop) else 'MYSQL_BATCH_FAILURE'
-            journal(journal_path,{'batch_id':item['id'],'schema':schema,'table':table,
+            write_journal(journal_path,{'batch_id':item['id'],'schema':schema,'table':table,
                     'sha256':item['sha256'],'status':'REVIEW_REQUIRED',
                     **({'operation':'SOURCE_UPDATE_V1','update_plan_sha256':source_updates.binding['plan_sha256']} if updating else {}),
+                    **({'operation':'ADMINISTRATIVE_INVOICE_COPY_V1',
+                        'administrative_manifest_sha256':manifest_sha256} if administrative_copy else {}),
                     'error_code':str(code)[:80],
                     'at':dt.datetime.now(dt.timezone.utc).isoformat()})
             raise Stop('BATCH_FAILED_REVIEW_PRIVATE_LOG') from None
@@ -913,6 +1046,8 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
             'already_present':skipped,'missing':missing,'divergent':divergent,
             **({'operation':'SOURCE_UPDATE_V1','updated':updated,'pending_updates':pending_updates,
                 'update_plan':source_updates.binding} if updating else {}),
+            **({'operation':'ADMINISTRATIVE_INVOICE_COPY_V1','administrative_copy':copy_plan.binding,
+                'sif_data_modified':False,'fiscal_import_authorized':False} if copy_plan is not None else {}),
             'review_required':divergent>0 or any(remaining.values()),
             'initial_snapshot_conflict_rows':sum(authority_index.values()),
             'verified_matching_snapshot_conflict_rows':sum(verified_conflicts.values()),
@@ -943,9 +1078,15 @@ def main(argv=None):
     p.add_argument('--update-plan',type=Path,
                    help='Private reconstructed source-priority UPDATE plan; distinct from missing-row INSERT batches')
     p.add_argument('--expected-update-plan-sha256')
+    p.add_argument('--administrative-invoice-copy',action='store_true',
+                   help='Use only the separately reconstructed GESTIO invoice-copy profile')
+    p.add_argument('--expected-administrative-manifest-sha256',
+                   help='Required external SHA256 for every administrative-copy execution mode')
     a=p.parse_args(argv)
     try:
         if a.mode=='prepare':
+            if a.administrative_invoice_copy or a.expected_administrative_manifest_sha256 is not None:
+                raise Stop('ADMINISTRATIVE_COPY_REQUIRES_PREPARED_COPY_BUNDLE')
             if a.only_tables:raise Stop('TABLE_SELECTION_ONLY_FOR_EXECUTION_MODES')
             if a.conflict_review or a.expected_conflict_review_sha256:raise Stop('CONFLICT_REVIEW_ONLY_FOR_EXECUTION_MODES')
             if a.update_plan or a.expected_update_plan_sha256:raise Stop('SOURCE_UPDATE_ONLY_FOR_EXECUTION_MODES')
@@ -961,7 +1102,9 @@ def main(argv=None):
             result=process(a.bundle,a.mode,a.confirm,a.max_batches,lab_schema_map=mapping,only_tables=a.only_tables,
                            conflict_review=a.conflict_review,
                            expected_conflict_review_sha256=a.expected_conflict_review_sha256,
-                           update_plan=a.update_plan,expected_update_plan_sha256=a.expected_update_plan_sha256)
+                           update_plan=a.update_plan,expected_update_plan_sha256=a.expected_update_plan_sha256,
+                           administrative_copy=a.administrative_invoice_copy,
+                           expected_administrative_manifest_sha256=a.expected_administrative_manifest_sha256)
         ok=not result.get('review_required',False)
         print(json.dumps({'ok':ok,**result},sort_keys=True));return 0 if ok else 2
     except (Stop,OSError,ValueError,KeyError,json.JSONDecodeError):

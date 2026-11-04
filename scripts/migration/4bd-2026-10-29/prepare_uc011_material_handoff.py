@@ -1,19 +1,25 @@
 #!/usr/bin/env python3
-"""Prepare immutable private source arrays for the existing UC011 owner adapter.
+"""Prepare private source material for the existing UC011 owner tools.
 
-This is an offline evidence handoff, not a fiscal payload builder or importer.
-Every item remains REVIEW_REQUIRED and contains the original invoice/relations
-plus an empty evidence object. No fiscal lines, parties, payments or documents
-are inferred. Repeating preparation verifies exact bytes without overwriting.
+Default mode preserves original invoice/relations and empty adapter evidence.
+The explicit C40 source-archive-candidates mode projects the original archive
+and pinned historical renderer into inputs for the existing pure owner builder;
+it neither approves nor imports invoices. Both modes verify exact bytes on
+replay. No legacy PHP, database connection or fiscal writer is invoked here.
 """
 from __future__ import annotations
 
 import argparse
 from collections import Counter, defaultdict
+from datetime import datetime
+from decimal import Decimal, InvalidOperation
 import hashlib
 import json
 from pathlib import Path
 import re
+import os
+import stat
+import subprocess
 import sys
 
 import generate_private_commercial_delta as source
@@ -131,6 +137,15 @@ LINK_COLUMNS=('ID','FACTURA_RELACIONADA','TIPUS','ANY','ORDRE','ENTITAT','FORMA_
 EVIDENCE_GROUPS=('original_invoice_verified','non_verifactu_verified','fiscal_details_verified',
     'reviewer_id','review_reference','emesa_abans_cobrament','issuer_mapping_verified',
     'issuer_legacy_entity','fiscal_type','issuer','billing','totals','lines')
+
+# Opt-in C40 archive projection. It does not change the default adapter handoff
+# or reinterpret its missing evidence as permission to import.
+SOURCE_ARCHIVE_PROFILE='ORIGINAL_GESTIO_INVOICE_ARCHIVE_V1'
+SOURCE_ARCHIVE_RENDERER='original/intranet/Intranet.php'
+SOURCE_ARCHIVE_RENDERER_REF='b1f26f630d5b2bd07c189bf09fa98b54512c8f62'
+SOURCE_ARCHIVE_RENDERER_SHA256='99c08b27a1ea1a44c58106e477cf8035cfca5f34bd3e20d27910d80857c99096'
+SOURCE_ARCHIVE_DECISION='00-control/01-governanca/EXEC-MIGRACIO-QUARANTENA-ROLS-I-REVISIO-FACTURES-2026-11-04-40.md'
+SOURCE_ARCHIVE_FORMAT='PRISMA_UC011_SOURCE_ARCHIVE_CANDIDATES_V1'
 
 class Stop(RuntimeError):
     pass
@@ -379,16 +394,285 @@ def prepare(source_dump, out_private, batch_size=100, *, owner_checkout=None, ow
       'database_connections_made':False,'invoice_payment_aeat_fiscal_hash_writes':0}
 
 
+def _archive_json(raw):
+    def unique(pairs):
+        result={}
+        for key,value in pairs:
+            if key in result:raise Stop('ARCHIVE_DUPLICATE_JSON_KEY')
+            result[key]=value
+        return result
+    return json.loads(raw,object_pairs_hook=unique)
+
+
+def _archive_file(path,expected_sha=None,maximum=128*1024*1024):
+    if not isinstance(expected_sha,str) or re.fullmatch(r'[a-f0-9]{64}',expected_sha) is None:
+        raise Stop('ARCHIVE_EXPLICIT_EXTERNAL_SHA_REQUIRED')
+    raw_path=Path(path)
+    if raw_path.is_symlink() or any(p.is_symlink() for p in raw_path.absolute().parents):
+        raise Stop('ARCHIVE_INPUT_SYMLINK_REFUSED')
+    path=private_io.outside(raw_path)
+    info=path.stat()
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink!=1 or info.st_size>maximum:
+        raise Stop('ARCHIVE_REGULAR_BOUNDED_INPUT_REQUIRED')
+    raw=path.read_bytes();digest=sha_bytes(raw)
+    after=path.stat()
+    if (info.st_dev,info.st_ino,info.st_size,info.st_mtime_ns)!=(
+            after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns):
+        raise Stop('ARCHIVE_INPUT_CHANGED_DURING_READ')
+    if digest!=expected_sha:
+        raise Stop('ARCHIVE_EXTERNAL_INPUT_SHA_DIFFERS')
+    return path,raw,digest
+
+
+def _source_archive_renderer(renderer_path=None):
+    """Read the reviewed source code as evidence; never invoke legacy PHP."""
+    path=Path(renderer_path) if renderer_path is not None else REPO/SOURCE_ARCHIVE_RENDERER
+    if path.is_file():
+        if path.is_symlink():raise Stop('ARCHIVE_RENDERER_SYMLINK_REFUSED')
+        raw=path.read_bytes()
+    elif renderer_path is None:
+        # A sparse checkout may omit this immutable reference. No lazy fetching,
+        # shell invocation, PHP evaluation or runtime application dependency.
+        try:
+            raw=subprocess.check_output(['git','-C',str(REPO),'show',
+                SOURCE_ARCHIVE_RENDERER_REF+':'+SOURCE_ARCHIVE_RENDERER],
+                env={**os.environ,'GIT_NO_LAZY_FETCH':'1'},stderr=subprocess.DEVNULL)
+        except (OSError,subprocess.CalledProcessError) as error:
+            raise Stop('ARCHIVE_REVIEWED_RENDERER_SOURCE_UNAVAILABLE') from error
+    else:raise Stop('ARCHIVE_REVIEWED_RENDERER_SOURCE_UNAVAILABLE')
+    if sha_bytes(raw)!=SOURCE_ARCHIVE_RENDERER_SHA256:
+        raise Stop('ARCHIVE_RENDERER_SOURCE_SHA_DIFFERS')
+    return {'path':SOURCE_ARCHIVE_RENDERER,'reference_commit':SOURCE_ARCHIVE_RENDERER_REF,
+            'sha256':sha_bytes(raw),'legacy_code_executed':False}
+
+
+def _archive_number(row):
+    value=row.get('num')
+    match=re.fullmatch(r'([AR])(\d{4})/0*([1-9][0-9]*)',value.strip(),re.I) if isinstance(value,str) else None
+    return (match[1].upper(),int(match[2]),int(match[3])) if match else None
+
+
+def _archive_candidate(row):
+    """Faithful one-amount archive representation, not new fiscal qualification."""
+    if row['tipus']=='R':return None,['RECTIFICATION_TYPE_MODE_REASON_REQUIRED']
+    problems=[];number=_archive_number(row)
+    if row['tipus']!='A' or row['entitat']!='Asso':problems.append('ARCHIVE_SOURCE_SCOPE_REVIEW')
+    if type(row['any']) is not int or type(row['ordre']) is not int or number!=('A',row['any'],row['ordre']) or not 0<row['ordre']<=2147483647:
+        problems.append('ARCHIVE_NUMBER_COMPONENTS_REVIEW')
+    try:
+        issue=datetime.strptime(row['data'],'%Y-%m-%d %H:%M:%S')
+        payment=datetime.strptime(row['data_pagament'],'%Y-%m-%d %H:%M:%S')
+        if issue.strftime('%Y-%m-%d %H:%M:%S')!=row['data'] or payment.strftime('%Y-%m-%d %H:%M:%S')!=row['data_pagament'] or issue.year!=row['any'] or payment>issue:
+            problems.append('ARCHIVE_DOCUMENTARY_DATE_REVIEW')
+    except (ValueError,TypeError):problems.append('ARCHIVE_DOCUMENTARY_DATE_REVIEW')
+    if type(row['E_FACT']) is not int or row['E_FACT']!=0:problems.append('ARCHIVE_BEFORE_PAYMENT_CLASSIFICATION_REVIEW')
+    amount=row['import']
+    try:
+        value=Decimal(str(amount))
+        if isinstance(amount,(float,bool)) or not value.is_finite() or value<=0 or value>=Decimal('10000000000') or value!=value.quantize(Decimal('.01')):
+            problems.append('ARCHIVE_AMOUNT_REVIEW')
+    except (InvalidOperation,ValueError,TypeError):problems.append('ARCHIVE_AMOUNT_REVIEW')
+    for field,limit,required in [('rao',180,True),('cif',20,True),('adreca',180,False),
+            ('cp',10,False),('poblacio',120,False),('concepte1',180,True)]:
+        text=row[field]
+        if text is not None and (not isinstance(text,str) or len(text)>limit):
+            problems.append('ARCHIVE_TEXT_REPRESENTATION_REVIEW:'+field)
+        elif required and (not isinstance(text,str) or not text.strip()):
+            problems.append('ARCHIVE_REQUIRED_SOURCE_FIELD_REVIEW:'+field)
+    detail=row['concepte2']
+    if detail is not None and (not isinstance(detail,str) or len(detail.encode('utf8'))>65535):
+        problems.append('ARCHIVE_TEXT_REPRESENTATION_REVIEW:concepte2')
+    if problems:return None,sorted(set(problems))
+    tax={'iva_regim':'EXEMPT','iva_pct':'0.00','iva_import':'0.00'}
+    # The legacy template prints one amount against two description paragraphs.
+    # One archival unit preserves that amount, not a count of students/courses.
+    line={'concept':row['concepte1'],'detail':detail,'quantity':'1.00',
+          'unit_price':amount,'import_base':amount,'taxable_base':amount,'total':amount,
+          'source_type':'HISTORIC_WEB_FACTURES','source_id':row['id'],**tax}
+    return {'legacy_id':row['id'],'num_visible':row['num'],'series':'A','year':row['any'],
+        'num_seq':row['ordre'],'idempotency_key':'HISTORIC|LEGACY:ASSO:'+str(row['id']),
+        'issue_date':row['data'],'payment_date':row['data_pagament'],'E_FACT':row['E_FACT'],
+        'emesa_abans_cobrament':0,'payment_status':'UNKNOWN','actor_type':'PROCESS',
+        'issuer':{'nif':'G17881988','name':'Associació per al Desenvolupament Infantil i Familiar PrisMa'},
+        'billing':{'name':row['rao'],'nif':row['cif'],'address':row['adreca'],
+                   'cp':row['cp'],'city':row['poblacio']},
+        'operation_description':row['observacions'],
+        'totals':{'import_base':amount,'taxable_base':amount,'total':amount,**tax},'lines':[line],
+        'relations':[{'source_type':'HISTORIC_WEB_FACTURES','source_id':row['id'],
+            'relation_type':'HISTORIC_LINK','factura_relacionada':row['factura_relacionada'],
+            'visible_alumne':0}]},[]
+
+
+def prepare_source_archive_candidates(material_dir,expected_material_manifest_sha256,
+        administrative_report,expected_administrative_report_sha256,out_private,*,
+        owner_checkout=None,owner_ref=None,source_authority_profile=None,renderer_path=None):
+    """Opt-in C40 projection into inputs for the existing pure historical builder.
+
+    Original GESTIO is the authorized archive source. No second invoice book,
+    invented HUMAN reviewer, legacy-adapter flags, import or fiscal writer.
+    """
+    if source_authority_profile!=SOURCE_ARCHIVE_PROFILE:
+        raise Stop('ARCHIVE_EXPLICIT_ORIGINAL_SOURCE_PROFILE_REQUIRED')
+    owner=owner_contract(owner_checkout,owner_ref)
+    if owner_ref!=REVIEWED_PDO_R_OWNER_REF or owner['adapter']['owner_contract_status']!='REVIEWED_SOURCE_PROFILE_MATCH':
+        raise Stop('ARCHIVE_REVIEWED_OWNER_SOURCE_REQUIRED')
+    renderer=_source_archive_renderer(renderer_path)
+    raw_root=Path(material_dir).absolute();root=private_io.outside(raw_root)
+    if any(p.is_symlink() for p in (raw_root,*raw_root.parents)) or not root.is_dir() or stat.S_IMODE(root.stat().st_mode)!=0o700:
+        raise Stop('ARCHIVE_PRIVATE_MATERIAL_DIRECTORY_REQUIRED')
+    manifest_path,raw,material_sha=_archive_file(root/'manifest.json',expected_material_manifest_sha256,16*1024*1024)
+    manifest=_archive_json(raw)
+    admin_path,raw,admin_sha=_archive_file(administrative_report,expected_administrative_report_sha256,16*1024*1024)
+    admin=_archive_json(raw)
+    pin=_archive_json(SNAPSHOTS.read_bytes())['sources']['legacy_gestio']['sha256']
+    if manifest.get('format')!=FORMAT or manifest.get('source_sha256')!=pin or admin.get('format')!='PRISMA_ADMINISTRATIVE_INVOICE_HISTORY_RECONCILIATION_V1' or admin.get('source_sha256',{}).get('legacy_gestio')!=pin or tuple(admin.get('original_columns',[]))!=INVOICE_COLUMNS or admin.get('original_pk')!=['id']:
+        raise Stop('ARCHIVE_MATERIAL_ADMIN_SOURCE_CONTRACT_DIFFERS')
+    if manifest.get('source_column_contract')!={'factures':list(INVOICE_COLUMNS),'facts_rels':list(LINK_COLUMNS)} or manifest.get('source_relation_rows')!=0:
+        raise Stop('ARCHIVE_ORIGINAL_COLUMN_OR_EMPTY_RELATION_PROFILE_DIFFERS')
+    descriptor=admin.get('private_review_jsonl',{})
+    if descriptor.get('file')!='administrative_invoice_history_review.jsonl':
+        raise Stop('ARCHIVE_BOUND_MISSING_CASE_INDEX_REQUIRED')
+    case_path,case_raw,case_sha=_archive_file(admin_path.parent/descriptor['file'],descriptor.get('sha256'))
+    if len(case_raw)!=descriptor.get('bytes') or case_raw.count(b'\n')!=descriptor.get('records'):
+        raise Stop('ARCHIVE_MISSING_CASE_INDEX_COUNTS_DIFFER')
+    wanted=set()
+    for text in case_raw.splitlines():
+        case=_archive_json(text)
+        if case.get('review_kind')!='ORIGINAL_ID_ABSENT_IN_TARGET':continue
+        key=case.get('raw_pk')
+        if not isinstance(key,dict) or set(key)!= {'id'} or not isinstance(key['id'],str) or re.fullmatch(r'[1-9][0-9]*',key['id']) is None:
+            raise Stop('ARCHIVE_MISSING_CASE_PRIMARY_KEY_INVALID')
+        ident=int(key['id'])
+        if ident in wanted:raise Stop('ARCHIVE_MISSING_CASE_DUPLICATE_ID')
+        wanted.add(ident)
+    if len(wanted)!=admin.get('totals',{}).get('missing_rows') or not wanted:
+        raise Stop('ARCHIVE_MISSING_CASE_SCOPE_DIFFERS')
+    bound={manifest_path:material_sha,admin_path:admin_sha,case_path:case_sha}
+    selected={};ids=Counter();documents=Counter();numbers=Counter();seen_files=set();total=0
+    for entry in manifest.get('files',[]):
+        name=entry.get('file')
+        if not isinstance(name,str) or not name or Path(name).is_absolute() or any(part in ('','.','..') for part in name.split('/')) or name in seen_files:
+            raise Stop('ARCHIVE_MATERIAL_RELATIVE_FILE_INVALID')
+        seen_files.add(name);path,data,digest=_archive_file(root/name,entry.get('sha256'))
+        if len(data)!=entry.get('bytes'):raise Stop('ARCHIVE_MATERIAL_ARTIFACT_BYTES_DIFFER')
+        bound[path]=digest
+        if entry.get('kind')!='ORIGINAL_ADAPTER_ARGUMENTS':continue
+        lines=data.splitlines()
+        if len(lines)!=entry.get('records'):raise Stop('ARCHIVE_MATERIAL_ROW_COUNTS_DIFFER')
+        for text in lines:
+            item=_archive_json(text);source_item=item.get('source',{});row=source_item.get('invoice',{})
+            if set(row)!=set(INVOICE_COLUMNS) or type(row.get('id')) is not int or row['id']<=0 or source_item.get('legacy_id')!=row['id'] or not isinstance(source_item.get('links'),list):
+                raise Stop('ARCHIVE_ORIGINAL_SOURCE_ROW_CONTRACT_DIFFERS')
+            total+=1
+            if total>1_000_000:raise Stop('ARCHIVE_SOURCE_ROW_LIMIT_EXCEEDED')
+            ids[row['id']]+=1;documents[join_key(row)]+=1;numbers[_archive_number(row)]+=1
+            if row['id'] in wanted:
+                if row['id'] in selected:raise Stop('ARCHIVE_SELECTED_SOURCE_ID_DUPLICATED')
+                selected[row['id']]=source_item
+    actual={p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file() or p.is_symlink()}
+    if actual!=seen_files|{'manifest.json'} or total!=manifest.get('material_items') or total!=manifest.get('source_invoice_rows') or set(selected)!=wanted:
+        raise Stop('ARCHIVE_FULL_MATERIAL_SET_OR_SELECTION_DIFFERS')
+    code_hashes=implementation_hashes();candidates=[];reviews=[]
+    for ident,item in sorted(selected.items()):
+        row=item['invoice'];number=_archive_number(row)
+        if ids[ident]!=1 or documents[join_key(row)]!=1 or number is None or numbers[number]!=1:
+            raise Stop('ARCHIVE_SELECTED_SOURCE_IDENTITY_AMBIGUOUS')
+        if item['links']:
+            candidate,codes=None,['ARCHIVE_PROFILE_EXPECTS_VERIFIED_EMPTY_RELATION_SOURCE']
+        else:candidate,codes=_archive_candidate(row)
+        record={'format':SOURCE_ARCHIVE_FORMAT,'source':item,
+            'source_authority_profile':SOURCE_ARCHIVE_PROFILE,'reviewer_or_human_approval_invented':False,
+            'new_fiscal_eligibility_asserted':False,'ready_for_import':False,'fully_reconciled':False,
+            'application_allowed':False,'target_presence_requires_existing_owner_preflight':True}
+        if candidate is None:
+            reviews.append({**record,'status':'SOURCE_FIELDS_REVIEW_REQUIRED','review_codes':codes})
+        else:
+            candidates.append({**record,'status':'SOURCE_DERIVED_INPUT_FOR_EXISTING_OWNER_BUILDER',
+                'candidate_input':candidate,'source_tax_declaration_preserved':True,
+                'candidate_input_file':f'payload-inputs/case-{len(candidates)+1:05}.json',
+                'original_second_description_preserved_in_detail':True,
+                'AEAT_exemption_code_not_in_source_not_invented':True})
+    raw_output=Path(out_private).absolute();output=private_io.outside(raw_output);existing=output.exists()
+    if any(p.is_symlink() for p in (raw_output,*raw_output.parents)) or (existing and (not output.is_dir() or stat.S_IMODE(output.stat().st_mode)!=0o700)):
+        raise Stop('ARCHIVE_OUTPUT_UNSAFE')
+    if not existing:output=private_io.directory(output)
+    output_identity=(output.stat().st_dev,output.stat().st_ino)
+    files=[]
+    for name,items,kind in [('source-archive-candidates.jsonl',candidates,'SOURCE_DERIVED_CANONICAL_BUILDER_INPUT'),
+            ('source-archive-review.jsonl',reviews,'ORIGINAL_REVIEW_ONLY_NO_DEFAULT_RECTIFICATION')]:
+        _emit(output,name,''.join(json_text(x) for x in items),files,existing=existing,records=len(items),kind=kind)
+    # The existing owner CLI consumes one flat JSON object via --payload-file.
+    # Export exactly that object alongside its auditable raw-source wrapper;
+    # do not add another importer or require an unbound extraction step.
+    for item in candidates:
+        _emit(output,item['candidate_input_file'],json_text(item['candidate_input']),files,
+            existing=existing,records=1,kind='SOURCE_DERIVED_CANONICAL_BUILDER_INPUT_FILE')
+    if any(p.is_symlink() for p in (output,*output.parents)) or (output.stat().st_dev,output.stat().st_ino)!=output_identity:
+        raise Stop('ARCHIVE_OUTPUT_DIRECTORY_CHANGED')
+    if any(source.sha256(path)!=digest for path,digest in bound.items()) or code_hashes!=implementation_hashes() or owner!=owner_contract(owner_checkout,owner_ref) or renderer!=_source_archive_renderer(renderer_path):
+        raise Stop('ARCHIVE_INPUT_OR_IMPLEMENTATION_CHANGED_DURING_PREPARATION')
+    report={'format':SOURCE_ARCHIVE_FORMAT,'status':'PREPARED_SOURCE_ARCHIVE_CANDIDATES_NOT_IMPORT_APPROVAL',
+        'source_authority_profile':SOURCE_ARCHIVE_PROFILE,'source_authority_decision':SOURCE_ARCHIVE_DECISION,
+        'source_sha256':pin,'material_manifest_sha256':material_sha,'administrative_report_sha256':admin_sha,
+        'missing_case_index_sha256':case_sha,'source_rows_in_material':total,'selected_missing_rows':len(wanted),
+        'ordinary_candidate_rows':len(candidates),'review_rows':len(reviews),
+        'rectification_review_rows':sum(x['source']['invoice']['tipus']=='R' for x in reviews),
+        'ordinary_review_rows':sum(x['source']['invoice']['tipus']!='R' for x in reviews),
+        'renderer':renderer,'owner_source_profile':owner,'implementation_sha256':code_hashes,'files':files,
+        'existing_owner_CLI_input':'Each candidate_input_file is one flat JSON object for the existing owner --payload-file contract; no importer is executed.',
+        'source_line_representation':'CONCEPTE1_TO_CONCEPT_CONCEPTE2_TO_DETAIL_ONE_ORIGINAL_AMOUNT',
+        'tax_treatment':'SOURCE_DECLARED_EXEMPT_ARTICLE_20_1_9_NOT_NEW_LEGAL_QUALIFICATION',
+        'AEAT_cause_code_invented':False,'country_province_email_or_inscription_links_inferred':False,
+        'owner_PHP_executed_by_generator':False,'legacy_PHP_executed':False,
+        'new_parallel_fiscal_importer':False,'reviewer_or_human_approval_invented':False,
+        'new_fiscal_record_or_hash_created':False,'database_connections':0,'source_rows_modified':False,
+        'ready_for_import':False,'fully_reconciled':False,'application_allowed':False}
+    report_text=json_text(report);report_file=output/'source-archive-candidates-report.json'
+    if existing:
+        if report_file.is_symlink() or not report_file.is_file() or report_file.read_text()!=report_text:
+            raise Stop('ARCHIVE_EXISTING_REPORT_DIFFERS')
+        if {p.relative_to(output).as_posix() for p in output.rglob('*') if p.is_file() or p.is_symlink()}!={x['file'] for x in files}|{report_file.name}:
+            raise Stop('ARCHIVE_EXISTING_OUTPUT_SET_DIFFERS')
+        if any(stat.S_IMODE(p.stat().st_mode)!=(0o700 if p.is_dir() else 0o600) or (p.is_file() and p.stat().st_nlink!=1) for p in output.rglob('*')):
+            raise Stop('ARCHIVE_EXISTING_OUTPUT_PRIVATE_MODES_REQUIRED')
+    else:private_io.write(report_file,report_text)
+    return {key:report[key] for key in ('format','status','source_authority_profile','source_authority_decision',
+        'source_sha256','material_manifest_sha256','administrative_report_sha256','missing_case_index_sha256',
+        'selected_missing_rows','ordinary_candidate_rows','review_rows','rectification_review_rows','ordinary_review_rows',
+        'implementation_sha256','ready_for_import','fully_reconciled','application_allowed')}|{
+        'report_file':report_file.name,'report_sha256':sha_bytes(report_text.encode()),'files':files,
+        'owner_PHP_executed_by_generator':False,'database_connections':0,'source_rows_modified':False}
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--source-dump',type=Path,required=True)
+    parser.add_argument('--mode',choices=('prepare','source-archive-candidates'),default='prepare')
+    parser.add_argument('--source-dump',type=Path)
     parser.add_argument('--out-private',type=Path,required=True)
     parser.add_argument('--batch-size',type=int,default=100)
     parser.add_argument('--uc011-owner-checkout',type=Path,
                         help='Read-only owner checkout; no PHP is imported or executed')
     parser.add_argument('--uc011-owner-ref',help='Full reviewed owner commit SHA; unknown refs retain UNKNOWN capabilities')
+    parser.add_argument('--material-private',type=Path)
+    parser.add_argument('--expected-material-manifest-sha256')
+    parser.add_argument('--administrative-report',type=Path)
+    parser.add_argument('--expected-administrative-report-sha256')
+    parser.add_argument('--source-authority-profile')
+    parser.add_argument('--renderer-source',type=Path)
     args=parser.parse_args()
     try:
+        if args.mode=='source-archive-candidates':
+            if args.source_dump is not None or args.material_private is None or args.administrative_report is None:
+                raise Stop('ARCHIVE_EXPLICIT_MATERIAL_AND_ADMIN_REPORT_REQUIRED')
+            result=prepare_source_archive_candidates(args.material_private,args.expected_material_manifest_sha256,
+                args.administrative_report,args.expected_administrative_report_sha256,args.out_private,
+                owner_checkout=args.uc011_owner_checkout,owner_ref=args.uc011_owner_ref,
+                source_authority_profile=args.source_authority_profile,renderer_path=args.renderer_source)
+            print(json.dumps({'ok':True,**result},sort_keys=True));return 0
+        if args.source_dump is None:raise Stop('PRIVATE_SOURCE_FILE_REQUIRED')
+        if any(value is not None for value in (args.material_private,args.expected_material_manifest_sha256,
+                args.administrative_report,args.expected_administrative_report_sha256,args.source_authority_profile,args.renderer_source)):
+            raise Stop('ARCHIVE_OPTIONS_REQUIRE_EXPLICIT_SOURCE_ARCHIVE_MODE')
         print(json.dumps({'ok':True,**prepare(args.source_dump,args.out_private,args.batch_size,
             owner_checkout=args.uc011_owner_checkout,owner_ref=args.uc011_owner_ref)},sort_keys=True))
         return 0

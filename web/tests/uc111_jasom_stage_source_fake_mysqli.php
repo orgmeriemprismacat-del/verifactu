@@ -55,7 +55,7 @@ class mysqli {
     }
 }
 }
-require dirname(__DIR__).'/inc/Uc111JasomStageSourceInspector.php';
+require dirname(__DIR__).'/app/inc/Uc111JasomStageSourceInspector.php';
 $passed=0;
 function yes(bool $ok): void {global $passed; if(!$ok)throw new RuntimeException('Unexpected inspector result'); ++$passed;}
 function nope(callable $f): void {global $passed;try{$f();}catch(RuntimeException $e){if($e->getMessage()!=='UC111_STAGE_SOURCE_REVIEW_REQUIRED')throw $e;$passed++;return;}throw new RuntimeException('Inspector accepted corrupt state');}

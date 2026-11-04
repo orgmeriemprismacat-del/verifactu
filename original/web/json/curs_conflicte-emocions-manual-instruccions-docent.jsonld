@@ -1,0 +1,45 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/cursos/conflicte-emocions-manual-instruccions-docent",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/conflicte-emocions-manual-instruccions-docent.jpg",
+	"name": "Conflicte i Emocions. Manual d'Instruccions per al Docent",
+	"description": "És important aprofundir en la gestió emocional dels conflictes per tal d'ajudar els infants a tolerar la frustració i a regular la ràbia. En aquest curs coneixerem diferents programes d'ensenyament d'habilitats socials i assertivitat per tal que els alumnes aprenguin a resoldre els conflictes quan sorgeixen, la qual cosa millorarà el seu benestar i satisfacció personal i repercutirà positivament tant en la seva vida com en el clima de l'aula.",
+	"courseCode": "CEMI",
+	"video":  {
+		"@type": "VideoObject",
+		"name": "Presentació curs Conflicte i Emocions. Manual Instruccions per al Docent per Marta Fdz de la Reguera",
+		"description": "Sovint els docents no trobem la forma de canalitzar els conflictes a l'aula ni de gestionar de forma eficaç les emocions que hi estan associades, com la frustració i la ràbia, amb el consegüent desgast que això ens provoca. Per tal d'ajudar els alumnes a tolerar la frustració i a regular la ràbia, és important aprofundir en la gestió emocional dels conflictes.",
+		"thumbnailUrl": "https://www.prisma.cat/img/covers/conflicte-emocions-manual-instruccions-docent.jpg",
+		"embedUrl": "https://www.youtube.com/embed/rPJVmaxa8Uw",
+		"uploadDate": "2019-09-16T08:00:00+08:00"
+	},
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	},
+	"hasCourseInstance": [{
+	   "@type": "CourseInstance",
+	   "courseMode": "Online",
+	   "courseWorkload": "PT40H",
+	   "instructor": [{
+	      "@type" "Person",
+	      "name": "Marta Fernández de la Reguera Alemany",
+	      "description": "Psicòloga i formadora",
+	      "image": "https://www.prisma.cat/img/docents/marta-fernandez-reguera-alemany-large.png"
+	   },{
+	      "@type" "Person",
+	      "name": "Núria Banal Farré",
+	      "description": "Llicenciada en Filosofia i Ciències de l'Educació i màster en Artteràpia",
+	      "image": "https://www.prisma.cat/img/docents/nuria-banal-farre-large.png"
+	   }]
+	}],
+	"offers": [{
+	   "@type": "Offer",
+	   "category": "Paid",
+	   "priceCurrency": "EUR",
+	   "price": 90
+	}]
+}

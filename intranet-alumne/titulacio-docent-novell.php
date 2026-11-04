@@ -15,10 +15,39 @@ try {
     }
     $codeRootRaw=getenv('PRISMA_COURSE_ACCESS_CODE_ROOT');
     $root=is_string($codeRootRaw)?realpath($codeRootRaw):false;
-    if ($root===false || !str_starts_with($root,'/') || !is_file($root.'/inc/Uc106VerifiedCampusAccess.php')) {
+    $portalRoot=realpath(__DIR__);
+    $documentRootRaw=$_SERVER['DOCUMENT_ROOT']??'';
+    $documentRoot=is_string($documentRootRaw)&&$documentRootRaw!=='' ? realpath($documentRootRaw) : null;
+    if ($root===false || !str_starts_with($root,'/') || $portalRoot===false
+        || $documentRoot===false
+        || $root===$portalRoot || str_starts_with($root,$portalRoot.'/')) {
         throw new RuntimeException('UC111_PORTAL_UNAVAILABLE',503);
     }
-    require_once $root . '/inc/Uc106VerifiedCampusAccess.php';
+    // Reuse the same private WEB resolver for the physical app/ layout and
+    // PAY's existing private flat projection; never load a public PHP alias.
+    $privateRoot=realpath(is_file($root.'/app/PrismaWebLayout.php') ? $root.'/app' : $root);
+    $layout=$privateRoot===false ? false : realpath($privateRoot.'/PrismaWebLayout.php');
+    if ($privateRoot===false || $layout===false || !is_file($layout) || !is_readable($layout)
+        || !str_starts_with($layout,$privateRoot.'/')
+        || $privateRoot===$portalRoot || str_starts_with($privateRoot,$portalRoot.'/')
+        || str_starts_with($layout,$portalRoot.'/')
+        || (is_string($documentRoot) && ($privateRoot===$documentRoot
+            || str_starts_with($privateRoot,$documentRoot.'/')))) {
+        throw new RuntimeException('UC111_PORTAL_UNAVAILABLE',503);
+    }
+    require_once $layout;
+    $paths=[];
+    foreach (['inc/Uc106VerifiedCampusAccess.php','inc/ExistingCoursePaymentAccess.php',
+              'inc/WebDatabaseConfig.php','inc/PrismaPayUrls.php','CourseCheckoutToken.php'] as $file) {
+        $target=realpath(PrismaWebLayout::path($file));
+        if ($target===false || !is_file($target) || !is_readable($target)
+            || !str_starts_with($target,$privateRoot.'/')
+            || str_starts_with($target,$portalRoot.'/')) {
+            throw new RuntimeException('UC111_PORTAL_UNAVAILABLE',503);
+        }
+        $paths[$file]=$target;
+    }
+    require_once $paths['inc/Uc106VerifiedCampusAccess.php'];
     require_once __DIR__ . '/inc/CampusPaymentSession.php';
     $principal=CampusPaymentSession::principal();
     if (!function_exists('sesskey')) throw new RuntimeException('UC111_PORTAL_UNAVAILABLE',503);

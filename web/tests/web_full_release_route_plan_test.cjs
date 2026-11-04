@@ -1,13 +1,14 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
 const {audit} = require('./web_release_route_coverage.cjs');
-const config = JSON.parse(fs.readFileSync(path.join(root, 'web/config/full-web-route-dispositions.json'), 'utf8'));
-const deployment = JSON.parse(fs.readFileSync(path.join(root, 'sif/config/pay-domain-deployment.json'), 'utf8'));
-const rules = fs.readFileSync(path.join(root, 'web/.htaccess'), 'utf8');
-const fallback = fs.readFileSync(path.join(root, 'web/errors/404.html'), 'utf8');
+const config = JSON.parse(fs.readFileSync(sourcePath(path.join(root, 'web/config/full-web-route-dispositions.json')), 'utf8'));
+const deployment = JSON.parse(fs.readFileSync(sourcePath(path.join(root, 'sif/config/pay-domain-deployment.json')), 'utf8'));
+const rules = fs.readFileSync(sourcePath(path.join(root, 'web/.htaccess')), 'utf8');
+const fallback = fs.readFileSync(sourcePath(path.join(root, 'web/errors/404.html')), 'utf8');
 const inventory = audit(root);
 assert.equal(config.routes.length, 29, 'one record per initially missing route');
 assert.equal(new Set(config.routes.map(r => r.file)).size, 29, 'no duplicates');
@@ -30,7 +31,7 @@ assert.equal(config.routes.filter(r => !r.sourceGitBlob).length, 2);
 assert.equal(config.routes.filter(r => r.action === 'REPLACE_WITH_PAY_COMPAT_OR_EXPLICIT_RETIRE').length, 3);
 const contactRoute = config.routes.find(r => r.file === 'pagina_contacte.php');
 assert.equal(contactRoute.status, 'CODE_STAGED_DISABLED_PENDING_DB_AND_BROWSER_E2E');
-const contactClass = fs.readFileSync(path.join(root,'web/inc/PublicContactPage.php'),'utf8');
+const contactClass = fs.readFileSync(sourcePath(path.join(root,'web/inc/PublicContactPage.php')),'utf8');
 assert.match(contactClass, /WEB_CONTACT_READ_ONLY_ENABLED/);
 assert.match(contactClass, /getenv\('SIF_ENV'\) !== 'development'/);
 assert.match(contactClass, /web-dev\.prisma\.cat/);
@@ -47,7 +48,7 @@ for(const f of ['pagina_autors.php','pagina_docents.php']){
   assert.equal(config.routes.find(r=>r.file===f).status,'CODE_STAGED_DISABLED_PENDING_DB_AND_BROWSER_E2E');
 }
 assert.ok(deployment.webRuntimeFiles.includes('inc/PublicPeopleListPage.php'),'people class included');
-const peopleClass = fs.readFileSync(path.join(root,'web/inc/PublicPeopleListPage.php'),'utf8');
+const peopleClass = fs.readFileSync(sourcePath(path.join(root,'web/inc/PublicPeopleListPage.php')),'utf8');
 assert.match(peopleClass, /WEB_PEOPLE_LIST_ENABLED/);
 assert.match(peopleClass, /getenv\('SIF_ENV'\) !== 'development'/);
 assert.match(peopleClass, /web-dev\.prisma\.cat/);
@@ -55,7 +56,7 @@ assert.match(peopleClass, /FROM personal p/);
 assert.match(peopleClass, /FROM honoraris h/);
 assert.doesNotMatch(peopleClass, /gtag\(|googletagmanager|Ds_Merchant_|https:\/\/www\.prisma\.cat/);
 assert.ok(deployment.webRuntimeFiles.includes('inc/PublicCatalogReadOnlyPage.php'), 'catalog class packaged');
-const catalogClass = fs.readFileSync(path.join(root,'web/inc/PublicCatalogReadOnlyPage.php'),'utf8');
+const catalogClass = fs.readFileSync(sourcePath(path.join(root,'web/inc/PublicCatalogReadOnlyPage.php')),'utf8');
 assert.match(catalogClass, /WEB_CATALOG_READ_ONLY_ENABLED/);
 assert.match(catalogClass, /getenv\('SIF_ENV'\) !== 'development'/);
 assert.match(catalogClass, /c\.CDD <> 0/);
@@ -65,7 +66,7 @@ assert.doesNotMatch(catalogClass, /googletagmanager|gtag\(|Ds_Merchant_|https:\/
 
 assert.ok(deployment.webFiles.includes('pagina_perfils.php'), 'profiles entrypoint packaged');
 assert.ok(deployment.webRuntimeFiles.includes('inc/PublicProfilesReadOnlyPage.php'), 'profiles renderer packaged');
-const profilesClass = fs.readFileSync(path.join(root,'web/inc/PublicProfilesReadOnlyPage.php'),'utf8');
+const profilesClass = fs.readFileSync(sourcePath(path.join(root,'web/inc/PublicProfilesReadOnlyPage.php')),'utf8');
 assert.match(profilesClass, /WEB_PROFILES_READ_ONLY_ENABLED/);
 assert.match(profilesClass, /c\.PUBLIC = 1/);
 assert.match(profilesClass, /getenv\('SIF_ENV'\) !== 'development'/);
@@ -78,8 +79,8 @@ for(const route of ['pagina_cursos_nomes_edicions_estiu.php','pagina_cursos_esco
 }
 for(const cls of ['inc/PublicSummerCatalogPage.php','inc/PublicContestsReadOnlyPage.php'])
  assert.ok(deployment.webRuntimeFiles.includes(cls),'read-only class packaged: '+cls);
-const summerClass=fs.readFileSync(path.join(root,'web/inc/PublicSummerCatalogPage.php'),'utf8');
-const contestClass=fs.readFileSync(path.join(root,'web/inc/PublicContestsReadOnlyPage.php'),'utf8');
+const summerClass=fs.readFileSync(sourcePath(path.join(root,'web/inc/PublicSummerCatalogPage.php')),'utf8');
+const contestClass=fs.readFileSync(sourcePath(path.join(root,'web/inc/PublicContestsReadOnlyPage.php')),'utf8');
 assert.match(summerClass,/WEB_SUMMER_CATALOG_READ_ONLY_ENABLED/);
 assert.match(summerClass,/c\.PUBLIC = 1/);
 assert.match(summerClass,/c\.DATAI >= CURRENT_DATE\(\)/);
@@ -97,7 +98,7 @@ for(const target of ['pagina_trobada.php','pagina_trobades.php']){
  assert.equal(config.routes.find(r=>r.file===target).status,'CODE_STAGED_DISABLED_PENDING_DB_AND_BROWSER_E2E');
 }
 assert.ok(deployment.webRuntimeFiles.includes('inc/PublicMeetingsReadOnlyPage.php'));
-const meetingClass=fs.readFileSync(path.join(root,'web/inc/PublicMeetingsReadOnlyPage.php'),'utf8');
+const meetingClass=fs.readFileSync(sourcePath(path.join(root,'web/inc/PublicMeetingsReadOnlyPage.php')),'utf8');
 assert.match(meetingClass,/WEB_MEETINGS_READ_ONLY_ENABLED/);
 assert.match(meetingClass,/getenv\('SIF_ENV'\) !== 'development'/);
 assert.match(meetingClass,/web-dev\.prisma\.cat/);
@@ -111,16 +112,16 @@ for(const file of ['pagina_curs_cdd.php','pagina_perfil.php','pagina_tutor.php']
 }
 for(const file of ['inc/PublicAccreditationDetailPage.php','inc/PublicTutorDetailPage.php']){
  assert.ok(deployment.webRuntimeFiles.includes(file),'read-only PHP class must be packaged '+file);
- const php=fs.readFileSync(path.join(root,'web',file),'utf8');
+ const php=fs.readFileSync(sourcePath(path.join(root,'web',file)),'utf8');
  assert.match(php,/getenv\('SIF_ENV'\) !== 'development'/);
  assert.match(php,/web-dev\.prisma\.cat/);
  assert.doesNotMatch(php,/googletagmanager|gtag\(|Ds_Merchant_|https:\/\/www\.prisma\.cat/);
 }
-const accreditationClass=fs.readFileSync(path.join(root,'web/inc/PublicAccreditationDetailPage.php'),'utf8');
+const accreditationClass=fs.readFileSync(sourcePath(path.join(root,'web/inc/PublicAccreditationDetailPage.php')),'utf8');
 assert.match(accreditationClass,/WEB_ACCREDITATION_DETAIL_ENABLED/);
 assert.match(accreditationClass,/c\.PUBLIC = 1/);
 assert.match(accreditationClass,/c\.CDD <> 0/);
-const tutorClass=fs.readFileSync(path.join(root,'web/inc/PublicTutorDetailPage.php'),'utf8');
+const tutorClass=fs.readFileSync(sourcePath(path.join(root,'web/inc/PublicTutorDetailPage.php')),'utf8');
 assert.match(tutorClass,/WEB_TUTOR_DETAIL_READ_ONLY_ENABLED/);
 assert.match(tutorClass,/EXISTS \(SELECT 1 FROM honoraris/);
 assert.match(tutorClass,/p\.ESTAT = 1/);
@@ -133,7 +134,7 @@ for(const file of ['pagina_tastet.php','pagina_tastets.php']){
  assert.equal(config.routes.find(r=>r.file===file).status,'CODE_STAGED_DISABLED_PENDING_DB_AND_BROWSER_E2E');
 }
 assert.ok(deployment.webRuntimeFiles.includes('inc/PublicTastetsReadOnlyPage.php'));
-const tastetsClass=fs.readFileSync(path.join(root,'web/inc/PublicTastetsReadOnlyPage.php'),'utf8');
+const tastetsClass=fs.readFileSync(sourcePath(path.join(root,'web/inc/PublicTastetsReadOnlyPage.php')),'utf8');
 assert.match(tastetsClass,/WEB_TASTETS_READ_ONLY_ENABLED/);
 assert.match(tastetsClass,/FROM reptes r/);
 assert.match(tastetsClass,/r.ESTAT = 1/);
@@ -145,7 +146,7 @@ for(const file of ['pagina_descomptes.php','pagina_descomptes_usoc.php']){
  assert.equal(config.routes.find(r=>r.file===file).status,'CODE_STAGED_DISABLED_PENDING_DB_AND_BROWSER_E2E');
 }
 assert.ok(deployment.webRuntimeFiles.includes('inc/PublicDiscountInformationPage.php'),'informational renderer packaged');
-const discountClass=fs.readFileSync(path.join(root,'web/inc/PublicDiscountInformationPage.php'),'utf8');
+const discountClass=fs.readFileSync(sourcePath(path.join(root,'web/inc/PublicDiscountInformationPage.php')),'utf8');
 assert.match(discountClass,/WEB_DISCOUNT_INFO_ENABLED/);
 assert.doesNotMatch(discountClass,/href=\\?"\/descompte-amic|href=\\?"\/descompte-curs-grup/);
 assert.match(discountClass,/getenv\('SIF_ENV'\) !== 'development'/);
@@ -154,7 +155,7 @@ assert.doesNotMatch(discountClass,/SELECT |INSERT |UPDATE |DELETE |<script|<form
 for(const file of ['pagina_descompte_amic.php','pagina_descompte_grup.php'])
  assert.equal(config.routes.find(r=>r.file===file).action,'REPLACE_WITH_SIF_SAFE_FLOW_OR_EXPLICIT_RETIRE');
 
-const pendingDecisionLedger=JSON.parse(fs.readFileSync(path.join(root,'web/config/full-web-remaining-route-blockers.json'),'utf8'));
+const pendingDecisionLedger=JSON.parse(fs.readFileSync(sourcePath(path.join(root,'web/config/full-web-remaining-route-blockers.json')),'utf8'));
 assert.equal(pendingDecisionLedger.decisionStatus,'PENDING');
 assert.equal(pendingDecisionLedger.deploymentAuthorized,false);
 assert.equal(pendingDecisionLedger.groupings.flatMap(g=>g.routes).length,5);
@@ -164,7 +165,7 @@ for(const f of pendingDecisionLedger.groupings.flatMap(g=>g.routes))
 assert.ok(deployment.webFiles.includes('pagina_tallers.php'),'workshops list PHP packaged');
 assert.ok(deployment.webRuntimeFiles.includes('inc/PublicWorkshopsListPage.php'),'workshops list renderer packaged');
 assert.equal(config.routes.find(r=>r.file==='pagina_tallers.php').status,'CODE_STAGED_DISABLED_PENDING_DB_AND_BROWSER_E2E');
-const workshopsClass=fs.readFileSync(path.join(root,'web/inc/PublicWorkshopsListPage.php'),'utf8');
+const workshopsClass=fs.readFileSync(sourcePath(path.join(root,'web/inc/PublicWorkshopsListPage.php')),'utf8');
 assert.match(workshopsClass,/WEB_WORKSHOPS_READ_ONLY_ENABLED/);
 assert.match(workshopsClass,/getenv\('SIF_ENV'\) !== 'development'/);
 assert.match(workshopsClass,/web-dev\.prisma\.cat/);
@@ -174,7 +175,7 @@ assert.doesNotMatch(workshopsClass,/googletagmanager|gtag\(|Ds_Merchant_|https:\
 
 assert.ok(deployment.webFiles.includes('pagina_autor.php'),'public author name PHP packaged');
 assert.ok(deployment.webRuntimeFiles.includes('inc/PublicAuthorDetailPage.php'),'public author name class packaged');
-const authorClass=fs.readFileSync(path.join(root,'web/inc/PublicAuthorDetailPage.php'),'utf8');
+const authorClass=fs.readFileSync(sourcePath(path.join(root,'web/inc/PublicAuthorDetailPage.php')),'utf8');
 assert.match(authorClass,/WEB_AUTHOR_DETAIL_READ_ONLY_ENABLED/);
 assert.match(authorClass,/getenv\('SIF_ENV'\) !== 'development'/);
 assert.match(authorClass,/web-dev\.prisma\.cat/);
@@ -186,7 +187,7 @@ for(const file of ['pagina_jornada.php','pagina_jornades.php']){
  assert.equal(config.routes.find(x=>x.file===file).status,'CODE_STAGED_DISABLED_PENDING_DB_AND_BROWSER_E2E');
 }
 assert.ok(deployment.webRuntimeFiles.includes('inc/PublicJornadesReadOnlyPage.php'));
-const jornadasClass=fs.readFileSync(path.join(root,'web/inc/PublicJornadesReadOnlyPage.php'),'utf8');
+const jornadasClass=fs.readFileSync(sourcePath(path.join(root,'web/inc/PublicJornadesReadOnlyPage.php')),'utf8');
 assert.match(jornadasClass,/WEB_JORNADES_READ_ONLY_ENABLED/);
 assert.match(jornadasClass,/SIF_ENV'\) !== 'development'/);
 assert.match(jornadasClass,/j.ESTAT = 1/);
@@ -197,7 +198,7 @@ assert.match(rules, /^ErrorDocument 404 \/errors\/404\.html$/mi);
 assert.ok(deployment.webRuntimeFiles.includes('errors/404.html'));
 assert.match(fallback, /<meta name="robots" content="noindex, nofollow, noarchive">/);
 assert.doesNotMatch(fallback, /<script\b|<form\b|https?:\/\/|<\?php/i);
-const renderer = fs.readFileSync(path.join(root, 'web/inc/PublicGenericContentPage.php'), 'utf8');
+const renderer = fs.readFileSync(sourcePath(path.join(root, 'web/inc/PublicGenericContentPage.php')), 'utf8');
 assert.match(renderer, /WEB_GENERIC_PAGES_ENABLED/);
 assert.match(renderer, /getenv\('SIF_ENV'\) !== 'development'/);
 assert.match(renderer, /web-dev\.prisma\.cat/);
@@ -206,7 +207,7 @@ assert.match(renderer, /WEB_PAGE_DYNAMIC_DEPENDENCIES_NOT_READY/);
 assert.match(renderer, /SELECT p\.TITOL, c\.CONTINGUT/);
 assert.match(renderer, /bind_param\('s', \$path\)/);
 assert.doesNotMatch(renderer, /sis(?:-t)?\.redsys\.es|Ds_Merchant_|merchantparameters|https:\/\/www\.prisma\.cat/i);
-const sections = fs.readFileSync(path.join(root, 'web/inc/PublicGenericContentSections.php'), 'utf8');
+const sections = fs.readFileSync(sourcePath(path.join(root, 'web/inc/PublicGenericContentSections.php')), 'utf8');
 assert.match(sections, /APARTAT = 0 OR APARTAT IS NULL/);
 assert.match(sections, /FISS IS NOT NULL/);
 assert.match(sections, /GROUP BY i\.CODI_CURS/);
@@ -214,20 +215,20 @@ assert.match(renderer, /PublicGenericContentSections::read/);
 assert.doesNotMatch(renderer, /mostrarPagina\.min\.js|<script|<form/i);
 assert.ok(!deployment.webRuntimeFiles.includes('js1619773569/mostrarPagina.min.js'));
 for(const route of ['pagina.php', 'pagina_nofollow.php']) {
-  const content = fs.readFileSync(path.join(root, 'web',route), 'utf8');
+  const content = fs.readFileSync(sourcePath(path.join(root, 'web',route)), 'utf8');
   assert.match(content, /PublicGenericContentPage::render/);
   assert.ok(!/www\.prisma\.cat|gtag|\$_POST|Redsys/.test(content));
 }
-const styles = fs.readFileSync(path.join(root,'web/css1619773569/estructura.min.css'),'utf8');
+const styles = fs.readFileSync(sourcePath(path.join(root,'web/css1619773569/estructura.min.css')),'utf8');
 const referencedCss = [...styles.matchAll(/@import\s+url\(([^)]+)\)/g)].map(m => m[1].split('?')[0]);
 for (const css of referencedCss) {
   assert.match(css, /^[a-zA-Z0-9_.-]+\.css$/);
-  assert.ok(fs.existsSync(path.join(root, 'web/css1619773569', css)), 'CSS import exists: ' + css);
+  assert.ok(fs.existsSync(sourcePath(path.join(root, 'web/css1619773569', css))), 'CSS import exists: ' + css);
   assert.ok(deployment.webRuntimeFiles.includes('css1619773569/' + css), 'CSS import packaged: ' + css);
 }
 assert.ok(referencedCss.includes('variables.min.css'), 'structure variables explicitly tracked');
 for(const asset of ['css1619773569/variables.min.css','css1619773569/pagina.min.css','css1619773569/paginaNoFollow.min.css','css1619773569/perfil.min.css','inc/PublicGenericContentSections.php','inc/PublicGenericContentPage.php']) {
- assert.ok(fs.existsSync(path.join(root,'web',asset)), 'exists ' + asset);
+ assert.ok(fs.existsSync(sourcePath(path.join(root,'web',asset))), 'exists ' + asset);
  assert.ok(deployment.webRuntimeFiles.includes(asset), 'packaged ' + asset);
 }
 for (const file of ["database/migrations/2026_10_12_000006_create_enrollment_payment_flow_lock.sql","src/Repository/EnrollmentPaymentFlowLockRepository.php","src/Repository/InvoiceBeforePaymentRedsysGuardRepository.php"]) {

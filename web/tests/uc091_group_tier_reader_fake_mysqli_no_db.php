@@ -80,8 +80,8 @@ final class Uc091FakeStmt {
     }
     public function close(): bool {return true;}
 }
-require_once dirname(__DIR__).'/inc/Uc091GroupTierQuoteReader.php';
-require_once dirname(__DIR__).'/inc/Uc091GroupTierQuoteSeal.php';
+require_once dirname(__DIR__).'/app/inc/Uc091GroupTierQuoteReader.php';
+require_once dirname(__DIR__).'/app/inc/Uc091GroupTierQuoteSeal.php';
 $pass=0;$errors=[];
 $run=static function(string $name, callable $fn) use (&$pass,&$errors): void {
     try{$fn();$pass++;}catch(Throwable $e){$errors[]=$name.': '.$e::class.' '.$e->getMessage();}

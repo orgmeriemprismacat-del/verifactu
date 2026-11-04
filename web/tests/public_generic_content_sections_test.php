@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/inc/PublicGenericContentPage.php';
-require_once dirname(__DIR__) . '/inc/PublicGenericContentSections.php';
+require_once dirname(__DIR__) . '/app/inc/PublicGenericContentPage.php';
+require_once dirname(__DIR__) . '/app/inc/PublicGenericContentSections.php';
 
 function requireTrue(bool $condition, string $why): void
 {

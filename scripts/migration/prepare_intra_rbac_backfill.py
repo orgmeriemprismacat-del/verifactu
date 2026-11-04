@@ -20,6 +20,10 @@ import private_io
 
 SOURCE_NAMES = ("rols", "usuaris", "apartats", "funcionalitats")
 TARGET_NAMES = ("intra_user_role", "intra_apartat_permission", "intra_role_permission")
+PERMISSION_SCOPES = {
+    "all": TARGET_NAMES,
+    "user-and-apartat": TARGET_NAMES[:2],
+}
 APARTAT_FIELDS = {
     "ROLS_VISUALITZAR": "READ",
     "ROLS_EDITAR": "WRITE",
@@ -74,6 +78,51 @@ def role_tokens(raw, where, known, allow_partial=False, review=None):
     return sorted(found)
 
 
+def actor_role_lists_are_canonical(users):
+    """Qualify the string-actor invariant before dropping blank menu tokens.
+
+    Usuari.setRols/replaceRols consume nonempty decimal-string tokens. The
+    native C39 comparison verified that '' matches none of these actors,
+    including '0'. Do not extend that proof to an empty, malformed or
+    differently typed actor list, or to a snapshot without actors.
+    """
+    has_actor = False
+    for record in users:
+        has_actor = True
+        raw = record.get("ROLS")
+        if not isinstance(raw, str) or not raw:
+            return False
+        for token in raw.split("|"):
+            if not re.fullmatch(r"0|[1-9][0-9]{0,9}", token, re.ASCII) or int(token) > MAX_ID:
+                return False
+    return has_actor
+
+
+def apartat_role_projection(raw, where, actors_verified, normalized):
+    """Remove only zero-length separators, leaving the source string intact.
+
+    This is scoped to apartats by its caller. Unknown and repeated numeric
+    roles still reach the original strict parser; whitespace and other
+    noncanonical nonempty tokens are never repaired by this projection.
+    """
+    if not actors_verified or not isinstance(raw, str) or not raw:
+        return raw
+    tokens = raw.split("|")
+    if "" not in tokens:
+        return raw
+    kept = [token for token in tokens if token != ""]
+    if not kept or any(not re.fullmatch(r"0|[1-9][0-9]{0,9}", token, re.ASCII)
+                       or int(token) > MAX_ID for token in kept):
+        return raw
+    normalized.append({
+        "resource": where, "empty_tokens_removed": len(tokens) - len(kept),
+        "state": "REPRESENTATION_EQUIVALENT_RAW_SOURCE_PRESERVED",
+        "actor_roles_verified_as_nonempty_strings": True,
+        "role_zero_preserved": True,
+    })
+    return "|".join(kept)
+
+
 def load_snapshot(filename):
     data = json.loads(private_io.outside(Path(filename)).read_text(encoding="utf-8"))
     if not isinstance(data, dict):
@@ -104,6 +153,7 @@ def load_snapshot(filename):
 
 def analyze(data, allow_partial=False):
     review = []
+    normalized = []
     roles = set()
     for row in data["rols"]:
         role_id = row_id(row.get("ID"), "rols.ID")
@@ -119,13 +169,16 @@ def analyze(data, allow_partial=False):
                 raise ReviewRequired(f"Duplicate {name}.ID")
             source_rows[name][ident] = record
 
+    actors_verified = actor_role_lists_are_canonical(source_rows["usuaris"].values())
     expected = {name: set() for name in TARGET_NAMES}
     for ident, record in source_rows["usuaris"].items():
         for role in role_tokens(record.get("ROLS"), f"usuaris.{ident}.ROLS", roles, allow_partial, review):
             expected["intra_user_role"].add((ident, role))
     for ident, record in source_rows["apartats"].items():
         for field, perm in APARTAT_FIELDS.items():
-            for role in role_tokens(record.get(field), f"apartats.{ident}.{field}", roles, allow_partial, review):
+            where = f"apartats.{ident}.{field}"
+            projected = apartat_role_projection(record.get(field), where, actors_verified, normalized)
+            for role in role_tokens(projected, where, roles, allow_partial, review):
                 expected["intra_apartat_permission"].add((role, ident, perm))
     for ident, record in source_rows["funcionalitats"].items():
         for role in role_tokens(record.get("ROLS"), f"funcionalitats.{ident}.ROLS", roles, allow_partial, review):
@@ -165,6 +218,9 @@ def analyze(data, allow_partial=False):
         "missing_rows": {name: len(missing[name]) for name in TARGET_NAMES},
         "ambiguous_field_count": len(review),
         "ambiguous_field_review": review,
+        "normalized_empty_acl_field_count": len(normalized),
+        "normalized_empty_acl_fields": normalized,
+        "nonempty_string_actor_roles_verified": actors_verified,
         "rbac_mode": "KNOWN_ROLE_SUBSET_REVIEW_ONLY" if allow_partial else "STRICT",
         "pending_meaning_review": {"intra_role_permission": "READ candidate, no WRITE/APPROVE/ADMIN inferred"},
     }
@@ -207,17 +263,26 @@ def sql_statement(name, record, source_rows):
             f"  AND NOT EXISTS (SELECT 1 FROM `intra_dev`.`{name}` WHERE {cond});")
 
 
-def generate_sql(missing, source_rows, digest):
+def generate_sql(missing, source_rows, digest, *, permission_scope="all"):
+    if permission_scope not in PERMISSION_SCOPES:
+        raise ReviewRequired("Unknown permission emission scope")
+    selected = PERMISSION_SCOPES[permission_scope]
     lines = ["-- PRIVATE DATA MIGRATION: verified snapshot SHA256: " + digest,
              "-- Review/backup first. Only missing role links; never modifies legacy ACLs.",
              "-- STOP if any row was not inserted as expected; rerun preview on fresh source.",
              "USE `intra_dev`;", "START TRANSACTION;"]
-    for name in TARGET_NAMES:
+    if permission_scope != "all":
+        lines.insert(1, "-- Selected targets: " + ", ".join(selected))
+        lines.insert(2, "-- intra_role_permission is deferred: functional READ semantics are not approved.")
+    for name in selected:
         for record in missing[name]:
             lines.append(sql_statement(name, record, source_rows))
     # Safe by default: phpMyAdmin import of the generated file cannot commit grants.
+    postflight = ("-- Re-extract snapshot and rerun preview: expected missing_rows all ZERO."
+                  if permission_scope == "all" else
+                  "-- Re-extract snapshot and rerun the same scope: selected_missing_rows all ZERO; functional permissions remain deferred.")
     lines.extend(["ROLLBACK;", "-- MANUAL REVIEW: replace ROLLBACK with COMMIT only after live gates pass.",
-                  "-- Re-extract snapshot and rerun preview: expected missing_rows all ZERO."])
+                  postflight])
     return "\n\n".join(lines) + "\n"
 
 
@@ -233,6 +298,8 @@ def main(argv=None):
                    help="Explicit confirmation when emitting partial-known candidate SQL")
     p.add_argument("--approve-function-read", action="store_true",
                    help="Acknowledge READ semantics of funcionalitats.ROLS")
+    p.add_argument("--permission-scope", choices=tuple(PERMISSION_SCOPES), default="all",
+                   help="Select SQL targets only; all source and existing grant domains remain inspected")
     a = p.parse_args(argv)
     try:
         outputs=[private_io.outside(Path(p)) for p in (a.report,a.emit_sql) if p]
@@ -240,20 +307,48 @@ def main(argv=None):
             raise ReviewRequired('PRIVATE_OUTPUT_EXISTS_OR_ALIASED')
         data = load_snapshot(a.input)
         summary, missing, rows = analyze(data, allow_partial=a.partial_known_only)
+        selected = PERMISSION_SCOPES[a.permission_scope]
+        deferred = tuple(name for name in TARGET_NAMES if name not in selected)
+        includes_functions = "intra_role_permission" in selected
+        if a.approve_function_read and not includes_functions:
+            raise ReviewRequired("Functional READ approval does not belong to the selected scope")
+        summary.update({
+            "permission_scope": a.permission_scope,
+            "selected_target_domains": list(selected),
+            "deferred_target_domains": list(deferred),
+            "selected_missing_rows": {name: len(missing[name]) for name in selected},
+            "deferred_missing_rows": {name: len(missing[name]) for name in deferred},
+            "sql_emitted_target_domains": [],
+            "function_read_semantics_approved": False,
+        })
         if a.emit_sql:
             if not all(data[name] for name in ("rols", "usuaris", "apartats", "funcionalitats")):
                 raise ReviewRequired("Cannot emit SQL before legacy roles/users/menus/functions are populated")
-            if (a.approve_sha256 != summary["snapshot_sha256"] or not a.approve_function_read
+            if (a.approve_sha256 != summary["snapshot_sha256"]
+                or (includes_functions and not a.approve_function_read)
                 or (a.partial_known_only and not a.approve_partial_known)) :
-                raise ReviewRequired("SQL emission requires matching digest AND explicit function permission review")
-            private_io.write(Path(a.emit_sql),generate_sql(missing, rows, summary["snapshot_sha256"]))
+                raise ReviewRequired("SQL emission requires matching digest and reviews for the selected scope")
+            private_io.write(Path(a.emit_sql),generate_sql(missing, rows, summary["snapshot_sha256"],
+                                                        permission_scope=a.permission_scope))
             summary["mode"] = "REVIEWED_SQL_GENERATED_NOT_EXECUTED"
+            summary["sql_emitted_target_domains"] = list(selected)
+            summary["function_read_semantics_approved"] = includes_functions and a.approve_function_read
+            if summary["function_read_semantics_approved"]:
+                # This acknowledgement resolves only the selected function
+                # meaning. Quarantined role references and live application
+                # checks remain separate reviews.
+                summary["pending_meaning_review"] = dict(summary["pending_meaning_review"])
+                summary["pending_meaning_review"].pop("intra_role_permission", None)
+                summary["reviewed_permission_meaning"] = {
+                    "intra_role_permission": "READ_NAVIGATION_EXACT_ROLE_IDS",
+                }
         report = json.dumps(summary, ensure_ascii=False, indent=2) + "\n"
         if a.report:
             private_io.write(Path(a.report),report)
         else:
-            # Per-person review resources stay in an explicitly private report.
-            public={key:value for key,value in summary.items() if key!='ambiguous_field_review'}
+            # Resource-level review and normalization stay in a private report.
+            private_fields = {"ambiguous_field_review", "normalized_empty_acl_fields"}
+            public={key:value for key,value in summary.items() if key not in private_fields}
             print(json.dumps(public,ensure_ascii=False,indent=2))
         return 0
     except (ReviewRequired, ValueError, OSError, json.JSONDecodeError) as exc:

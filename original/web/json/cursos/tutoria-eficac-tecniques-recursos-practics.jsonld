@@ -1,0 +1,86 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Tutoria Eficaç: Tècniques i Recursos Pràctics",
+  "url": "https://www.prisma.cat/cursos/tutoria-eficac-tecniques-recursos-practics",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/tutoria-eficac-tecniques-recursos-practics",
+  "description": "Curs orientat a millorar l'acció tutorial dels docents mitjançant tècniques i recursos pràctics per al control positiu del grup classe, la comunicació amb les famílies i la prevenció del desgast docent. Proporciona estratègies aplicables a les etapes d'Infantil, Primària i Secundària per fomentar un clima d'aula positiu i una relació eficaç entre escola, alumnat i famílies.",
+  "about": [
+    "Acció tutorial en centres educatius",
+    "Gestió del grup classe",
+    "Comunicació família-escola",
+    "Clima d'aula i convivència",
+    "Prevenció del desgast docent"
+  ],
+  "educationalCredentialAwarded": "Certificat de formació permanent per al professorat",
+  "educationalLevel": [
+    "Infantil",
+    "Primària",
+    "Secundària"
+  ],
+  "learningResourceType": [
+    "Curs en línia",
+    "Formació per a professionals de l’educació"
+  ],
+  "inLanguage": "ca",
+"provider": {
+  "@type": "Organization",
+  "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+  "sameAs": "https://www.prisma.cat/",
+  "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+},
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": [
+      "teacher",
+      "educational professional",
+      "tutor"
+    ]
+  },
+  "courseWorkload": "PT30H",
+  "teaches": [
+    "Aplicar estratègies per al control positiu i constructiu del grup classe",
+    "Millorar la comunicació amb les famílies dels alumnes",
+    "Fomentar un clima d'aula positiu i participatiu",
+    "Gestionar la relació amb els companys de feina i el treball en equip docent",
+    "Prevenir el desgast professional associat a la tasca docent",
+    "Aplicar tècniques pràctiques per millorar l'acció tutorial"
+  ],
+  "video": {
+    "@type": "VideoObject",
+    "name": "Presentació del curs Tutoria Eficaç: Tècniques i Recursos Pràctics",
+    "description": "Els tres factors principals que cal dominar per ser un tutor eficaç són el control del grup, la comunicació amb les famílies i l’evitació del desgast docent. Aquest curs presenta estratègies i recursos pràctics per millorar la tasca tutorial i el clima de l'aula en les diferents etapes educatives.",
+    "thumbnailUrl": "https://www.prisma.cat/img/covers/tutoria-eficac-tecniques-recursos-practics.jpg",
+    "embedUrl": "https://www.youtube.com/embed/5HRtjFseWjA",
+    "contentUrl": "https://www.youtube.com/watch?v=5HRtjFseWjA",
+    "uploadDate": "2020-06-04T08:00:00+08:00"
+  },
+  "hasCourseInstance": {
+    "@type": "CourseInstance",
+    "courseMode": "online",
+    "timeRequired": "PT30H",
+    "instructor": [
+      {
+        "@type": "Person",
+        "name": "Jordi González Lozano",
+        "jobTitle": "Mestre i pedagog",
+        "image": "https://www.prisma.cat/img/docents/jordi-gonzalez-lozano-large.png",
+        "description": "Mestre i pedagog amb una àmplia experiència com a tutor a Primària i ESO. Especialitzat en competència lectora i didàctica de la lectoescriptura."
+      },
+      {
+        "@type": "Person",
+        "name": "Òscar Lorenzo Romero",
+        "jobTitle": "Psicòleg i orientador educatiu",
+        "image": "https://www.prisma.cat/img/docents/oscar-lorenzo-romero-large.png",
+        "description": "Llicenciat en Psicologia i màster en Psicologia Clínica i de la Salut. Ha treballat com a psicòleg, psicopedagog i orientador educatiu en centres de Primària i Secundària."
+      }
+    ]
+  },
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/cursos/tutoria-eficac-tecniques-recursos-practics",
+    "priceCurrency": "EUR",
+    "price": "70",
+    "availability": "https://schema.org/InStock"
+  }
+}

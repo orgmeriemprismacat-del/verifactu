@@ -1,0 +1,116 @@
+{
+  "format": "PRISMA_C40_SOURCE_ARCHIVE_CANDIDATES_VERIFICATION_V1",
+  "status": "PREPARED_AND_PURE_BUILDER_TECHNICALLY_VERIFIED_NOT_IMPORTED",
+  "date": "2026-11-04",
+  "scope": "Original GESTIO invoices absent from the pinned administrative DEV snapshot, not all historical invoices.",
+  "source_authority": {
+    "profile": "ORIGINAL_GESTIO_INVOICE_ARCHIVE_V1",
+    "decision": "00-control/01-governanca/EXEC-MIGRACIO-QUARANTENA-ROLS-I-REVISIO-FACTURES-2026-11-04-40.md",
+    "decision_sha256": "6a827195f2f53c7a28b6c3603ed171741eee744349d3af160e182452602f246e",
+    "original_database_is_authorized_archive": true,
+    "second_invoice_book_or_PDF_required_by_default": false,
+    "bank_payment_not_assumed": true
+  },
+  "code_provenance": {
+    "generator": {
+      "path": "scripts/migration/4bd-2026-10-29/prepare_uc011_material_handoff.py",
+      "sha256": "4801216413910b121b32f6e310774a6b82a3c22d1a1e85da7dde96d7fe2f2dcd"
+    },
+    "focused_tests": {
+      "path": "scripts/migration/4bd-2026-10-29/test_source_archive_invoice_candidates.py",
+      "sha256": "32e18c941286e10735c84d6ae3c540297c24c268ce08abd9cd3ba154f600a9fe"
+    },
+    "legacy_renderer": {
+      "path": "original/intranet/Intranet.php",
+      "reference_commit": "b1f26f630d5b2bd07c189bf09fa98b54512c8f62",
+      "sha256": "99c08b27a1ea1a44c58106e477cf8035cfca5f34bd3e20d27910d80857c99096",
+      "read_only_evidence_never_executed": true
+    },
+    "existing_owner_builder": {
+      "path": "sif/src/Service/HistoricalInvoicePayloadBuilder.php",
+      "reference_commit": "126b54e3f1051af3ef550e44be46d2d2eb60da3c",
+      "owner_pr": 870,
+      "independently_owned_not_reimplemented": true
+    }
+  },
+  "real_snapshot_preparation": {
+    "selected_absent_cases": 65,
+    "ordinary_source_derived_candidates": 64,
+    "ordinary_source_field_review_cases": 0,
+    "rectification_raw_review_cases": 1,
+    "replay_exact_outputs": true,
+    "complete_source_invoice_rows_checked_for_identity": 64472,
+    "original_second_description_preserved": 64,
+    "details_over_180_characters": 1,
+    "largest_detail_characters": 185,
+    "combined_descriptions_over_180_characters": 8,
+    "existing_owner_CLI_flat_JSON_files": 64,
+    "bound_output_artifacts": 66,
+    "actual_new_mode_CLI_and_replay_passed": true
+  },
+  "faithful_mapping": {
+    "line_count_per_ordinary_invoice": 1,
+    "concepte1": "lines[0].concept",
+    "concepte2": "lines[0].detail, persisted as DETALL TEXT by existing owner repository",
+    "amount": "one original aggregate amount; quantity 1.00 represents that printed archival line",
+    "tax": "historical renderer declared EXEMPT with IVA 0.00; no new legal qualification",
+    "AEAT_exemption_reason_code": "not stored in source; omitted, never invent E1",
+    "issuer": "Asso renderer constants, not guessed from recipient",
+    "original_raw_fields": "preserved in private source material",
+    "payment": "documentary source date retained, status UNKNOWN, no CHARGE",
+    "source_link": "original invoice primary key, not IDPAG or inferred enrolment links",
+    "actor": "PROCESS with existing owner created_by default, no invented HUMAN reviewer",
+    "existing_owner_CLI": "One flat JSON object per candidate; --payload-file input for the existing UC011 owner CLI, no second importer."
+  },
+  "actual_native_qualification": {
+    "existing_owner_pure_builder_inputs": 64,
+    "passed": 64,
+    "PHP": "8.4.24, native mbstring and ctype",
+    "polyfills_or_mocks": false,
+    "full_detail_preserved": 64,
+    "F1_HISTORICAL_NO_VERIFACTU_UNKNOWN": 64,
+    "no_AEAT_cause_invented": 64,
+    "PDO_loaded": false,
+    "mysqli_loaded": false,
+    "database_connections": 0,
+    "legacy_renderer_executed": false,
+    "flat_JSON_files_verified_equal_to_audited_source_candidate": 64
+  },
+  "default_handoff_compatibility": {
+    "original_source_invoice_rows": 64472,
+    "data_artifacts_byte_identical_to_C39": 647,
+    "default_source_rows_evidence_flags_and_adapter_inputs_changed": false,
+    "original_C39_bundle_modified": false,
+    "regenerated_manifest_difference": "implementation_sha256 changes to account for the generator extension; the entire new manifest is not byte-identical"
+  },
+  "local_tests": {
+    "command": "python3 -m unittest test_source_archive_invoice_candidates.py test_uc011_material_handoff.py",
+    "tests_passed": 34,
+    "new_focused_tests": 13,
+    "existing_material_tests": 21,
+    "python_compile": "PASS",
+    "SQL_or_DEV_DB_execution": false
+  },
+  "classification_limits": {
+    "technical_builder_acceptance_is_import_approval": false,
+    "current_hosting_state_verified": false,
+    "live_target_presence_reconciliation_still_required": true,
+    "existing_owner_coverage_claims_and_idempotency_preflights_still_required": true,
+    "rectification_requires": "actual R1-R5 type, fiscal mode and reason; candidate original is not an approved relation",
+    "historical_source_generation_NULL_is_invalidity_proof": false,
+    "old_legacy_adapter_evidence_failures_are_eligibility_verdicts": false
+  },
+  "actions_executed": {
+    "invoices_imported": 0,
+    "existing_invoices_modified": 0,
+    "CHARGE_generated": 0,
+    "AEAT_records_generated": 0,
+    "new_fiscal_hashes_generated": 0,
+    "manual_ledger_changes": 0,
+    "parallel_fiscal_importer_added": false
+  },
+  "ready_for_import": false,
+  "fully_reconciled": false,
+  "application_allowed": false,
+  "private_evidence": "Source rows, invoice identifiers, payloads and binding receipts remain outside Git. The first review delivery remains historical; the second delivery records this source-authority preparation."
+}

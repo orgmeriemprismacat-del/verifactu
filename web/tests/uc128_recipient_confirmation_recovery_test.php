@@ -7,7 +7,7 @@ declare(strict_types=1);
  * Uses real PHP sessions and token/confirmation classes, synthetic data only.
  * No HTTP, SIF API, database, Redsys, SMTP or active environment is accessed.
  */
-require_once dirname(__DIR__) . '/inc/RecipientScopedBillingConfirmation.php';
+require_once dirname(__DIR__) . '/app/inc/RecipientScopedBillingConfirmation.php';
 
 if (session_status() !== PHP_SESSION_NONE) {
     throw new RuntimeException('Run the regression in a separate PHP CLI process');

@@ -8,7 +8,7 @@ if (!class_exists('mysqli', false)) {
     class mysqli {}
 }
 
-require_once dirname(__DIR__) . '/inc/Uc118Uc091GroupHandoff.php';
+require_once dirname(__DIR__) . '/app/inc/Uc118Uc091GroupHandoff.php';
 
 $context = [
     'request_key' => str_repeat('a', 32),

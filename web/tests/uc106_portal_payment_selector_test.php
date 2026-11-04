@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
-require dirname(__DIR__) . '/inc/LegacyPaymentToken.php';
-require dirname(__DIR__) . '/CourseCheckoutToken.php';
+require dirname(__DIR__) . '/app/inc/LegacyPaymentToken.php';
+require dirname(__DIR__) . '/app/CourseCheckoutToken.php';
 putenv('UC014_COURSE_CHECKOUT_HMAC_SECRET=' . str_repeat('fixture-only-',4));
 
 // Run the real selector script in an isolated filesystem with fake DB/renderers.
@@ -9,9 +9,9 @@ putenv('UC014_COURSE_CHECKOUT_HMAC_SECRET=' . str_repeat('fixture-only-',4));
 putenv('SIF_ENV=development');
 $root = sys_get_temp_dir() . '/uc106-selector-' . bin2hex(random_bytes(8));
 mkdir($root . '/ajax', 0700, true);mkdir($root . '/inc', 0700);
-copy(dirname(__DIR__) . '/ajax/mostrar_pagina_pagament_automatic.php', $root . '/ajax/selector.php');
-copy(dirname(__DIR__) . '/inc/LegacyPaymentToken.php', $root . '/inc/LegacyPaymentToken.php');
-copy(dirname(__DIR__) . '/CourseCheckoutToken.php', $root . '/CourseCheckoutToken.php');
+copy(dirname(__DIR__) . '/public/ajax/mostrar_pagina_pagament_automatic.php', $root . '/ajax/selector.php');
+copy(dirname(__DIR__) . '/app/inc/LegacyPaymentToken.php', $root . '/inc/LegacyPaymentToken.php');
+copy(dirname(__DIR__) . '/app/CourseCheckoutToken.php', $root . '/CourseCheckoutToken.php');
 file_put_contents($root . '/inc/PayBrowserAccess.php', '<?php final class PayBrowserAccess { public static function token(string $endpoint): string { return getenv("UC106_TEST_TOKEN"); }}');
 file_put_contents($root . '/inc/buscarPaginaStmt.php', '<?php function mostrarPagina404(){ return "ERROR404"; }');
 file_put_contents($root . '/inc/missatgesError.php', '<?php function missatgeError($code){ return "ERROR".$code; }');

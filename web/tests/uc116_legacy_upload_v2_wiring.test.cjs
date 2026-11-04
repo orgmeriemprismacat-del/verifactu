@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 /**
  * UC-116: regression contract for the single shared registration JS.
  * Static/parse checks only; does not emulate HTTP, SQL or browser identity.
@@ -8,9 +9,9 @@ const {Script} = require('node:vm');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
-const js = fs.readFileSync(path.join(root, 'js1619773569/mostrarInscripcions.min.js'), 'utf8');
-const retired = fs.readFileSync(path.join(root, 'ajax/enviarImatgeCarnetInscripcio.php'), 'utf8');
-const apache = fs.readFileSync(path.join(root, 'ajax/carnets/.htaccess'), 'utf8');
+const js = fs.readFileSync(sourcePath(path.join(root, 'js1619773569/mostrarInscripcions.min.js')), 'utf8');
+const retired = fs.readFileSync(sourcePath(path.join(root, 'ajax/enviarImatgeCarnetInscripcio.php')), 'utf8');
+const apache = fs.readFileSync(sourcePath(path.join(root, 'ajax/carnets/.htaccess')), 'utf8');
 // uc107-request.js is canonically on main; compose this old branch with main before runtime.
 let checks = 0;
 function check(label, fn) { fn(); ++checks; }
@@ -32,7 +33,11 @@ check('original requestToken reaches protected upload', () => assert.match(commi
 check('private upload before navigation', () => assert.ok(committed.indexOf('await uc116Uploader(') < committed.indexOf('window.location.replace(urlConf)')));
 check('failed proof keeps original tab', () => assert.match(committed, /Encara no pots pagar\.'\);\s*return;/));
 check('non-documentary route can still navigate', () => assert.match(committed, /window\.location\.replace\(urlConf\)/));
-check('UC111 independent of UC116', () => assert.match(committed, /enviarImatgeSocRecentTitulat\.php/));
+check('UC111 independent authenticated portal flow', () => {
+    assert.doesNotMatch(js, /enviarImatgeSocRecentTitulat\.php|formData\.append\('documentacio'/);
+    assert.match(committed, /socRecentTitulat === 'yes'[\s\S]*mostrarJustificantNovellPendent\(\);\s*return;/);
+    assert.match(js, /Justificant pendent de presentar/);
+});
 check('public upload returns unavailable', () => assert.match(retired, /http_response_code\(503\)/));
 check('public upload never writes file', () => assert.doesNotMatch(retired, /move_uploaded_file|MailSMTP/));
 check('old directory blocked by Apache', () => assert.match(apache, /Require all denied/));

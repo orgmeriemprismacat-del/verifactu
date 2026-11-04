@@ -5,7 +5,7 @@ declare(strict_types=1);
 // Real WEB policy + real SIF public entrypoints + real legacy snapshot reader.
 // Synthetic PDO rows only. SIF I/O is a canary, never a real connection.
 require __DIR__ . '/../src/autoload.php';
-require __DIR__ . '/../../web/inc/JasomNovicePaymentGate.php';
+require __DIR__ . '/../../web/app/inc/JasomNovicePaymentGate.php';
 
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\LegacyCourseSnapshotRepository;

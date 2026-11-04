@@ -31,7 +31,8 @@ def build(db):
 CREATE TABLE descomptes_grup (ID INT PRIMARY KEY,ID_PREU INT,NUM_ALUMN_MIN INT,NUM_ALUMN_MAX INT,DATAI DATE,DATAF DATE) ENGINE=InnoDB;
 CREATE TABLE descomptes (ID INT PRIMARY KEY,ID_PREU INT,TIPUS INT) ENGINE=InnoDB;
 CREATE TABLE web_sif_integration_outbox (ID INT PRIMARY KEY) ENGINE=InnoDB;
-CREATE TABLE mailing (mail VARCHAR(100) NOT NULL) ENGINE=InnoDB;""")
+CREATE TABLE mailing (mail VARCHAR(100) NOT NULL) ENGINE=InnoDB;
+CREATE TABLE respGrups (ID INT PRIMARY KEY,DNI VARCHAR(10) NOT NULL,IDPAG BIGINT) ENGINE=InnoDB;""")
     operations=[]
     for filename in ('01_additive_new_tables_core.sql','02_additive_new_tables_commercial.sql',
                      '03_additive_group_quote_snapshot.sql'):
@@ -95,7 +96,20 @@ CREATE TABLE mailing (mail VARCHAR(100) NOT NULL) ENGINE=InnoDB;""")
     operation=ddl.request_ledger_operation(None)
     for statement in ddl.source_sql(operation):execute_statement(db,statement)
     operation['expected']=ddl.catalog(db,'subscriptors');operations.append(operation)
-    if len(operations)!=35:raise ddl.Stop('EXPECTED_35_ADDITIVE_OPERATIONS')
+    # The new main UC118 migration is one atomic ALTER, not three partial steps.
+    # Discover its two-column reference from the canonical expression itself.
+    operation=ddl.group_contact_operation({'columns':[{'COLUMN_NAME':'TIPUS_DOCUMENT'},
+        {'COLUMN_NAME':'PAIS_EMISSOR_DOCUMENT'}],'indexes':[],'checks':[]})
+    before=ddl.physical(db,operation)
+    for statement in ddl.execution_sql(db,operation,before):execute_statement(db,statement)
+    physical=ddl.physical(db,operation)
+    operation['expected']={'columns':[column for column in physical['columns']
+        if column['COLUMN_NAME'] in ('TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT')],
+        'indexes':[],'checks':[]}
+    if ddl.state(operation,physical)!='ALREADY_PRESENT' or not ddl.group_contact_preserved(operation,before,physical):
+        raise ddl.Stop('GROUP_CONTACT_REFERENCE_POSTFLIGHT_FAILED')
+    operations.append(operation)
+    if len(operations)!=36:raise ddl.Stop('EXPECTED_36_ADDITIVE_OPERATIONS')
     return {'format':'PRISMA_ADDITIVE_SCHEMA_CONTRACT_V1','domain':'web','generator':Path(__file__).name,
             'operations':operations}
 

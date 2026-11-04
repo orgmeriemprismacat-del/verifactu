@@ -1,11 +1,12 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // UC107 · PENDENT FINAL. Static contract only; NO PHP or DB execution.
 // Run in the final integration package with the approved MYSQL 8 test env.
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 
-const source = fs.readFileSync(path.join(__dirname, '../scripts/preflight-uc107-readonly.php'), 'utf8');
+const source = fs.readFileSync(sourcePath(path.join(__dirname, '../scripts/preflight-uc107-readonly.php')), 'utf8');
 let checks = 0;
 function has(label, value) {
     assert.ok(source.includes(value), label + ': ' + value);

@@ -1,0 +1,130 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Acompanyament al Dol: Eines d'Aula i Recursos Personals",
+  "url": "https://www.prisma.cat/packs/acompanyament-dol-eines-aula-recursos-personals",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/acompanyament-dol-eines-aula-recursos-personals.jpg",
+  "description": "Pack formatiu per a professionals de l'educació centrat en l'acompanyament de processos de pèrdua i dol en contextos educatius. Ofereix perspectiva, eines i recursos pràctics per acollir situacions doloroses i pèrdues quotidianes dins la comunitat educativa, promovent una educació integral.",
+
+  "about": [
+    "Acompanyament educatiu en processos de dol",
+    "Gestió emocional en contextos educatius",
+    "Pedagogia de la vida i la mort",
+    "Educació emocional",
+    "Suport a la comunitat educativa en situacions de pèrdua"
+  ],
+
+  "teaches": [
+    "Estratègies d'acompanyament emocional en processos de dol",
+    "Gestió educativa de situacions de pèrdua",
+    "Recursos pedagògics per treballar el dol a l'aula",
+    "Orientació a famílies en processos de dol",
+    "Gestió emocional dels professionals de l'educació",
+    "Intervenció educativa en situacions de pèrdua significativa"
+  ],
+
+  "educationalLevel": ["Infantil", "Primària", "Secundària"],
+  "learningResourceType": ["Pack de cursos", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": "teacher"
+  },
+
+  "courseWorkload": "PT55H",
+
+  "hasCourseInstance": [
+    {
+      "@type": "CourseInstance",
+      "courseMode": "Online",
+      "timeRequired": "PT40H",
+      "instructor": [
+        {
+          "@type": "Person",
+          "name": "Àngels Miret Rial",
+          "jobTitle": "Mestra, psicopedagoga i especialista en dol",
+          "image": "https://www.prisma.cat/img/docents/angels-miret-rial.jpg",
+          "description": "Psicopedagoga i mestra amb una llarga trajectòria en l'acompanyament de processos de dol infantil i adolescent. Formadora i assessora de centres educatius i autora del llibre 'El centre educatiu de dol'."
+        },
+        {
+          "@type": "Person",
+          "name": "Neus Ballesteros Ventura",
+          "jobTitle": "Pedagoga i professora universitària",
+          "image": "https://www.prisma.cat/img/docents/neus-ballesteros-ventura.jpg",
+          "description": "Llicenciada en Belles Arts i Pedagogia i professora associada a la UAB. Especialista en acompanyament familiar, supervisió d'equips professionals i processos de dol en contextos educatius."
+        },
+        {
+          "@type": "Person",
+          "name": "Glòria Iniesta Guirao",
+          "jobTitle": "Mestra d'Educació Primària i especialista en dol",
+          "image": "https://www.prisma.cat/img/docents/gloria-iniesta-guirao-large.png",
+          "description": "Mestra, psicopedagoga i especialista en dol. Formada en counseling, pedagogia de la vida i de la mort, i màster en conducta suïcida. Membre de l'APSAS."
+        }
+      ],
+      "name": "Acompanyar Infants i Adolescents en les Pèrdues i el Dol",
+      "url": "https://www.prisma.cat/cursos/acompanyar-infants-adolescents-perdues-dol",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/acompanyar-infants-adolescents-perdues-dol.jpg",
+      "description": "Curs en línia per reconèixer i adquirir eines i recursos per acompanyar infants i adolescents en els processos de dol derivats de pèrdues significatives, promovent el desenvolupament integral dins i fora de l'àmbit formal.",
+      "video": {
+        "@type": "VideoObject",
+        "name": "Presentació del curs Acompanyar Infants i Adolescents en les Pèrdues i el Dol",
+        "thumbnailUrl": "https://www.prisma.cat/img/covers/acompanyar-infants-adolescents-perdues-dol.jpg",
+        "embedUrl": "https://www.youtube.com/embed/tY35wZyBi6g",
+        "contentUrl": "https://www.youtube.com/watch?v=tY35wZyBi6g",
+        "uploadDate": "2020-12-16T08:00:00+08:00"
+      }
+    },
+    {
+      "@type": "CourseInstance",
+      "courseMode": "Online",
+      "timeRequired": "PT15H",
+      "instructor": [
+        {
+          "@type": "Person",
+          "name": "Àngels Miret Rial",
+          "jobTitle": "Mestra, psicopedagoga i especialista en dol",
+          "image": "https://www.prisma.cat/img/docents/angels-miret-rial.jpg",
+          "description": "Psicopedagoga i mestra amb una llarga trajectòria en l'acompanyament de processos de dol infantil i adolescent. Formadora i assessora de centres educatius i autora del llibre 'El centre educatiu de dol'."
+        },
+        {
+          "@type": "Person",
+          "name": "Neus Ballesteros Ventura",
+          "jobTitle": "Pedagoga i professora universitària",
+          "image": "https://www.prisma.cat/img/docents/neus-ballesteros-ventura.jpg",
+          "description": "Llicenciada en Belles Arts i Pedagogia i professora associada a la UAB. Especialista en acompanyament familiar, supervisió d'equips professionals i processos de dol en contextos educatius."
+        }
+      ],
+      "name": "Gestió Emocional en Moments de Pèrdua i Dol",
+      "url": "https://www.prisma.cat/cursos/gestio-emocional-moments-perdua-dol",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/gestio-emocional-moments-perdua-dol.jpg",
+      "description": "Curs sobre la gestió emocional i l'acompanyament en processos de pèrdua i dol en contextos educatius.",
+      "video": {
+        "@type": "VideoObject",
+        "name": "Presentació del curs Gestió Emocional en Moments de Pèrdua i Dol",
+        "thumbnailUrl": "https://www.prisma.cat/img/covers/gestio-emocional-moments-perdua-dol.jpg",
+        "embedUrl": "https://www.youtube.com/embed/kKeuK5OXRJc",
+        "contentUrl": "https://www.youtube.com/watch?v=kKeuK5OXRJc",
+        "uploadDate": "2024-04-16T08:00:00+08:00"
+      }
+    }
+  ],
+
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/packs/acompanyament-dol-eines-aula-recursos-personals",
+    "priceCurrency": "EUR",
+    "price": "175",
+    "priceValidUntil": "2026-12-31",
+    "itemCondition": "https://schema.org/NewCondition",
+    "availability": "https://schema.org/InStock",
+    "discount": "25%"
+  }
+}

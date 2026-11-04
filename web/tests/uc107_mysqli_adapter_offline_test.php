@@ -43,7 +43,7 @@ class mysqli_stmt
     }
     public function close(): void {}
 }
-require_once __DIR__ . '/../inc/Uc107MysqliEnrollmentMutexStore.php';
+require_once __DIR__ . '/../app/inc/Uc107MysqliEnrollmentMutexStore.php';
 $n = 0;
 $check = static function (bool $ok, string $what) use (&$n): void {
     ++$n;

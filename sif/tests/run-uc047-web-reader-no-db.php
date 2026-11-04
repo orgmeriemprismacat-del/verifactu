@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 require dirname(__DIR__) . '/src/Repository/LegacySummaryRevisionRepository.php';
-require dirname(__DIR__, 2) . '/web/PagamentRegalAutomatic.php';
+require dirname(__DIR__, 2) . '/web/app/PagamentRegalAutomatic.php';
 
 use Prisma\Sif\Repository\LegacySummaryRevisionRepository;
 
@@ -69,7 +69,7 @@ function webReject(callable $action, string $label, int $code): void {
     }
     throw new RuntimeException('Expected rejection: ' . $label);
 }
-$pageSource = file_get_contents(dirname(__DIR__, 2) . '/web/PagamentRegalAutomatic.php');
+$pageSource = file_get_contents(dirname(__DIR__, 2) . '/web/app/PagamentRegalAutomatic.php');
 webCheck(is_string($pageSource) && !str_contains($pageSource, '->num_rows()'),
     'REGAL page constructor follows native mysqli_stmt num_rows property');
 webCheck(str_contains($pageSource, 'if ($this->sifSummary !== null || $factura != -1)'),

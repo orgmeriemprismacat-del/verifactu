@@ -41,7 +41,7 @@ class mysqli_stmt
     }
     public function close(): bool { $this->closed = true; return true; }
 }
-require_once __DIR__ . '/../inc/Uc118GroupPresentedQuoteGate.php';
+require_once __DIR__ . '/../app/inc/Uc118GroupPresentedQuoteGate.php';
 $pass = 0; $failures = [];
 $check = static function(string $name, callable $action) use (&$pass, &$failures): void {
     try { $action(); ++$pass; }

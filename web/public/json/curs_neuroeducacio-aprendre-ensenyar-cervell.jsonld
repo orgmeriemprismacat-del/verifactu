@@ -1,0 +1,45 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/cursos/neuroeducacio-aprendre-ensenyar-cervell",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/neuroeducacio-aprendre-ensenyar-cervell.jpg",
+	"name": "La Neuroeducació: Aprendre i Ensenyar des del Cervell",
+	"description": "En aquesta activitat formativa aproparem la neuroeducació a la comunitat educativa i abordarem els coneixements que se'n deriven sobre com aprèn el cervell humà i com això es pot utilitzar per tal d'optimitzar el procés educatiu.",
+	"courseCode": "NEURO",
+	"video":  {
+		"@type": "VideoObject",
+		"name": "Presentació curs La Neuroeducació: Aprendre i Ensenyar des del Cervell | E. Carbonell i T. Montoto",
+		"description": "En aquesta activitat formativa pretenem apropar la neuroeducació a la comunitat educativa i compartir suggeriments pràctics que es puguin implementar a l’aula. Abordarem els descobriments neurocientífics més significatius, i més concretament els coneixements que se’n deriven sobre com aprèn el cervell humà i com això es pot utilitzar per tal d’optimitzar el procés educatiu. Així, anirem traçant un recorregut pels diferents processos cerebrals que intervenen en l'aprenentatge: des dels processos més vinculats a la supervivència, passant pels processos de caire afectiu, fins a les funcions executives superiors dels éssers humans. En el camí també veurem el paper que hi tenen les emocions, l’atenció, la memòria, la curiositat, la motivació..., i fins i tot la música",
+		"thumbnailUrl": "https://www.prisma.cat/img/covers/neuroeducacio-aprendre-ensenyar-cervell.jpg",
+		"embedUrl": "https://www.youtube.com/embed/wzvGX77Mj2w",
+		"uploadDate": "2020-02-14T08:00:00+08:00"
+	},
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	},
+	"hasCourseInstance": [{
+	   "@type": "CourseInstance",
+	   "courseMode": "Online",
+	   "courseWorkload": "PT40H",
+	   "instructor": [{
+	      "@type" "Person",
+	      "name": "Elisabet Carbonell Pujol",
+	      "description": "Mestra, professional de música, postgraduada i màster en dificultats d'aprenentatge",
+	      "image": "https://www.prisma.cat/img/docents/elisabet-carbonell-pujol-large.png"
+	   },{
+	      "@type" "Person",
+	      "name": "Tània Montoto Feliu",
+	      "description": "Psicòloga i psicoterapeuta contemplativa i màster en neurociència educativa",
+	      "image": "https://www.prisma.cat/img/docents/tania-montoto-feliu-large.png"
+	   }]
+	}],
+	"offers": [{
+	   "@type": "Offer",
+	   "category": "Paid",
+	   "priceCurrency": "EUR",
+	   "price": 90
+	}]
+}

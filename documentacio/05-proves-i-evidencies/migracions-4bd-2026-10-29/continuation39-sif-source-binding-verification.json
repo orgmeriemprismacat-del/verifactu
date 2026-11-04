@@ -1,0 +1,162 @@
+{
+  "format": "PRISMA_SIF_C39_SOURCE_BINDING_VERIFICATION_V1",
+  "status": "PASS_SOURCE_ONLY",
+  "current_profile": "current90-c39",
+  "scope": "Six exact excerpts relocated and full source bytes rebound after reviewed main integration; unchanged SIF migration SQL, routing and authority. No target data or hosting validation.",
+  "historic_commit": "802b1ec0a22ff5955bce7d61a309f103127f8b72",
+  "main_integrated_commit": "d8b8375c735c86c8fa261c1c501ea8510f1a1556",
+  "notes": {
+    "path": "scripts/migration/4bd-2026-10-29/sif_dev/execution_effect_review_notes_current90_c39.json",
+    "sha256": "0d5d798a3553ed855dc327f119ddc8971d9f1c86c9c194270b7bb658e5bfb456"
+  },
+  "preserved_c38_notes": {
+    "path": "scripts/migration/4bd-2026-10-29/sif_dev/execution_effect_review_notes_current90_c38.json",
+    "sha256": "34fa1f367b84ac3342512a7fd3056c7d4c5db4acb7e521567876534f2d5a34f5",
+    "policy": "IMMUTABLE_C38_NOTES_BINDINGS_ONLY_NO_ROUTING_CHANGE"
+  },
+  "preserved_structural_snapshot": {
+    "path": "documentacio/05-proves-i-evidencies/migracions-4bd-2026-10-29/matriu-efectes-sif-90-c23-2026-10-30.json",
+    "sha256": "e86db38236a82a660ea76e1c09d5ea929aa6033b8b0aa32195057fc3a0f6b09c",
+    "policy": "UNCHANGED_148_SQL_AND_90_FILE_SEMANTICS_NOT_CURRENT_BINDING_PROOF"
+  },
+  "governance_annex": {
+    "path": "00-control/01-governanca/EXEC-MIGRACIO-INTEGRACIO-MAIN-I-POSTFLIGHT-COMPLET-2026-11-04-39.md",
+    "lines": [
+      1,
+      120
+    ],
+    "anchor": "# EXEC-MIGRACIO-INTEGRACIO-MAIN-I-POSTFLIGHT-COMPLET-2026-11-04-39",
+    "expected_source_sha256": "51b920c7286b846699e35169b9729a6aa36ec43f0ecdf80d86ab57ae52eec08e"
+  },
+  "reviewed_excerpts": [
+    {
+      "reference_key": "general:c22_uc082_governance",
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "previous_lines": [
+        3403,
+        3430
+      ],
+      "current_lines": [
+        3531,
+        3558
+      ],
+      "excerpt_sha256": "2c86e9b7d9d2d3943c5982e043abaf9f319735c666c9872a86c7192c8a91a996",
+      "same_exact_excerpt": true,
+      "previous_source_sha256": "089b9633553764f503c7985fa13fb79c6ee23e2aa0c22caa6f5a0fa728ad6e18",
+      "current_source_sha256": "85f3d0b0e672d9c9e20919f1cf9a5bbe5c62118b1aa46e52f37df0c4cf58c472"
+    },
+    {
+      "reference_key": "general:c22_uc010_governance",
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "previous_lines": [
+        2620,
+        2622
+      ],
+      "current_lines": [
+        2748,
+        2750
+      ],
+      "excerpt_sha256": "c95639f2b83597435f2ab6396748ea992fc818814680130a518a7537b4979b18",
+      "same_exact_excerpt": true,
+      "previous_source_sha256": "089b9633553764f503c7985fa13fb79c6ee23e2aa0c22caa6f5a0fa728ad6e18",
+      "current_source_sha256": "85f3d0b0e672d9c9e20919f1cf9a5bbe5c62118b1aa46e52f37df0c4cf58c472"
+    },
+    {
+      "reference_key": "general:c22_uc010_consumer",
+      "path": "sif/src/Repository/SifVersionRepository.php",
+      "previous_lines": [
+        159,
+        165
+      ],
+      "current_lines": [
+        184,
+        190
+      ],
+      "excerpt_sha256": "c53c0a725844cd6944e5da875d9866f900b0a0f86cafb2b065213cd9989ea1d2",
+      "same_exact_excerpt": true,
+      "previous_source_sha256": "506b6f1764bba762471a602a372662f2b1451d3f4c96dda8c38869649cdc65ed",
+      "current_source_sha256": "bcb8ee893f92ab32fe447511bd8d1147a51f3df4c39d66cd9ebee8ebc3df5bb7"
+    },
+    {
+      "reference_key": "general:c22_uc010_version_consumer",
+      "path": "sif/src/Repository/SifVersionRepository.php",
+      "previous_lines": [
+        153,
+        157
+      ],
+      "current_lines": [
+        178,
+        182
+      ],
+      "excerpt_sha256": "bb0852962c7ab1dafaa124fa64c6d257846cb33484ca94e63f383dcefde9b633",
+      "same_exact_excerpt": true,
+      "previous_source_sha256": "506b6f1764bba762471a602a372662f2b1451d3f4c96dda8c38869649cdc65ed",
+      "current_source_sha256": "bcb8ee893f92ab32fe447511bd8d1147a51f3df4c39d66cd9ebee8ebc3df5bb7"
+    },
+    {
+      "reference_key": "general:c22r2_step6_governance_0",
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "previous_lines": [
+        2526,
+        2534
+      ],
+      "current_lines": [
+        2654,
+        2662
+      ],
+      "excerpt_sha256": "2334dea19a2e96f9bead15a6147910298ec2fc6d6ecab7acd7135421312415e0",
+      "same_exact_excerpt": true,
+      "previous_source_sha256": "089b9633553764f503c7985fa13fb79c6ee23e2aa0c22caa6f5a0fa728ad6e18",
+      "current_source_sha256": "85f3d0b0e672d9c9e20919f1cf9a5bbe5c62118b1aa46e52f37df0c4cf58c472"
+    },
+    {
+      "reference_key": "general:c22r2_step10_governance_0",
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "previous_lines": [
+        2526,
+        2534
+      ],
+      "current_lines": [
+        2654,
+        2662
+      ],
+      "excerpt_sha256": "2334dea19a2e96f9bead15a6147910298ec2fc6d6ecab7acd7135421312415e0",
+      "same_exact_excerpt": true,
+      "previous_source_sha256": "089b9633553764f503c7985fa13fb79c6ee23e2aa0c22caa6f5a0fa728ad6e18",
+      "current_source_sha256": "85f3d0b0e672d9c9e20919f1cf9a5bbe5c62118b1aa46e52f37df0c4cf58c472"
+    }
+  ],
+  "source_verification": {
+    "canonical_sql_files": 148,
+    "canonical_sql_inventory_sha256": "d328ca94db606a1cc6bddeb9ed93dea4052cf3c5b752612977d693d8f3c24c3e",
+    "pending_sources": 90,
+    "domain_review_sources": 86,
+    "technical_shared_sources": 4,
+    "functional_effect_approvals_granted": 0,
+    "sql_source_changes": 0,
+    "ledger_manual_changes": 0
+  },
+  "executed_tests": {
+    "method": "Installed unittest discovery: test_sif_effect_matrix*.py; historical Git blobs are data only",
+    "tests": 163,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "elapsed_seconds": 211.569,
+    "input_paths_pinned": 397,
+    "input_pins_stable_before_after": true,
+    "private_receipt_sha256": "6f073ced3b22117ecf8728f4af1c9ce9a9004a83677ff59adb3e645dd92f9842",
+    "private_suite_log_sha256": "3c1757a3122e39a6351694ddabff65e5deff1b3f8fdb69f8f6cdf4c97698ca64",
+    "executed_historical_python": false
+  },
+  "limits": {
+    "application_allowed": false,
+    "ledger_adoption_allowed": false,
+    "semantic_effects_approved": false,
+    "target_normalization_validated": false,
+    "fresh_target_export_verified": false,
+    "hosting_validated": false,
+    "deployed": false,
+    "main_updated": false
+  }
+}

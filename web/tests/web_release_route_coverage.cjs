@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 
 // Read-only audit. Reports the PHP targets of web/.htaccess; no HTTP/DB/FTP.
 // Passing this check alone does NOT prove that CSS, images, AJAX or E2E work.
@@ -16,14 +17,14 @@ function phpRewriteTargets(contents) {
     return [...found].sort();
 }
 
-function audit(repositoryRoot = path.resolve(__dirname, '../..')) {
+function audit(repositoryRoot = sourcePath(path.resolve(__dirname, '../..'))) {
     const web = path.join(repositoryRoot, 'web');
     const manifest = JSON.parse(fs.readFileSync(
-        path.join(repositoryRoot, 'sif/config/pay-domain-deployment.json'), 'utf8'));
-    const targets = phpRewriteTargets(fs.readFileSync(path.join(web, '.htaccess'), 'utf8'));
+        sourcePath(path.join(repositoryRoot, 'sif/config/pay-domain-deployment.json')), 'utf8'));
+    const targets = phpRewriteTargets(fs.readFileSync(sourcePath(path.join(web, '.htaccess')), 'utf8'));
     const packaged = new Set([...(manifest.webFiles || []), ...(manifest.webRuntimeFiles || [])]);
     const existsIn = (directory, file) => {
-        const target = path.join(repositoryRoot, directory, file);
+        const target = sourcePath(path.join(repositoryRoot, directory, file));
         return fs.existsSync(target) && fs.statSync(target).isFile();
     };
     const missingFromWeb = targets.filter(file => !existsIn('web', file));

@@ -1,0 +1,10 @@
+
+{
+    "scope": "REAL_RESOURCE_RENDERERS_AND_EXACT_FONTS_NO_DB",
+    "php": "8.4.27",
+    "passed": 35,
+    "total": 35,
+    "failed": [],
+    "runtimeWarnings": 0,
+    "actualMailTransportCalled": false
+}

@@ -153,7 +153,7 @@ final class Uc111JasomEnrollmentFacts {
             ?str_repeat('b',64):str_repeat('a',64),'idpag'=>90];
     }
 }
-require dirname(__DIR__,2).'/inc/Uc111JasomStageDispatchCoordinator.php';
+require dirname(__DIR__,2).'/app/inc/Uc111JasomStageDispatchCoordinator.php';
 function sortAll(mixed $v):mixed {
     if(!is_array($v))return $v;
     if(array_is_list($v))return array_map('sortAll',$v);

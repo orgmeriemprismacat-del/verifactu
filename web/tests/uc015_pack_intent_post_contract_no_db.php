@@ -8,8 +8,8 @@ if (PHP_SAPI !== 'cli') {
     exit(2);
 }
 
-require dirname(__DIR__) . '/inc/PackIntentResponseGuard.php';
-require dirname(__DIR__) . '/inc/PackPaymentConfirmationPost.php';
+require dirname(__DIR__) . '/app/inc/PackIntentResponseGuard.php';
+require dirname(__DIR__) . '/app/inc/PackPaymentConfirmationPost.php';
 
 $checks = 0;
 $pass = static function (bool $ok, string $why) use (&$checks): void {

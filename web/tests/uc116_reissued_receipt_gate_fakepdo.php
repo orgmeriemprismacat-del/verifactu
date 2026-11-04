@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require dirname(__DIR__) . '/inc/Uc116ReissuedReceiptGate.php';
+require dirname(__DIR__) . '/app/inc/Uc116ReissuedReceiptGate.php';
 final class ReissuePdo extends PDO {
     public array $audits=[];
     public array $params=[];

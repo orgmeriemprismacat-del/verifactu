@@ -38,7 +38,11 @@ try {
     $sql="SELECT v.UUID_VALIDATION,o.PRODUCT_CODE,o.PRODUCT_EDITION "
         ."FROM discount_validation v JOIN commercial_operation o ON o.UUID_OPERATION=v.UUID_OPERATION "
         ."JOIN discount_evidence_access_grant g ON g.UUID_VALIDATION=v.UUID_VALIDATION "
-        ."WHERE v.STATUS='PENDING' AND o.SOURCE_TYPE='UC116_DOC' "
+        ."WHERE v.STATUS='PENDING' AND (o.SOURCE_TYPE='UC116_DOC' OR ("
+        ."o.SOURCE_CHANNEL='WEB' AND o.SOURCE_TYPE='INSCRIPCIO' "
+        ."AND v.DISCOUNT_TYPE IN ('5','6','7','8') "
+        ."AND JSON_UNQUOTE(JSON_EXTRACT(v.RULE_SNAPSHOT_JSON,'$.kind'))='SENSITIVE_DOCUMENTARY_PENDING' "
+        ."AND JSON_UNQUOTE(JSON_EXTRACT(o.PRICE_SNAPSHOT_JSON,'$.schema'))='UC020B_WEB_PENDING_V1')) "
         ."AND g.ACTOR_ID=? AND g.ACTION_CODE='READ_EVIDENCE' "
         ."AND g.REVOKED_AT IS NULL AND g.EXPIRES_AT>UTC_TIMESTAMP() ";
     $params=[$actor['actor_id']];

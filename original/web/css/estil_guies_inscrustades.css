@@ -1,0 +1,181 @@
+@charset "utf-8";
+
+/* CSS Document */
+a {
+	color: #303B5B;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+a:hover {
+	color: #FB4100;
+}
+
+a.url {
+	color: #5A669F;
+}
+
+a.url:hover {
+	color: #B6669D;
+}
+
+body {
+	background-color: #FFFFFF;
+	font-family: Helvetica, Arial, sans-serif;
+	font-size: 14px;
+	line-height: 1.38;
+	padding: 0 10px;
+}
+
+li {
+	list-style-type: circle;
+	padding-bottom: 20px;
+	text-align: justify;
+}
+
+p {
+	text-align: justify;
+}
+
+p img.seccio {
+	margin-bottom: 15px;
+	margin-top: 20px;
+}
+
+.capcalera_modul {
+	background-image: url('https://www.prisma.cat/documents/img_cursos/comunes/fons.png');
+	background-position: right;
+	background-repeat: repeat-x;
+	margin-bottom: 25px;
+}
+
+.capcalera_modul_alt {
+	background-image: url('https://www.prisma.cat/documents/img_cursos/comunes/fons_alt.png');
+	background-position: right;
+	background-repeat: repeat-x;
+	margin-bottom: 25px;
+}
+
+.data {
+	display: none;
+	font-size: 12px;
+	padding-bottom: 15px;
+	padding-top: 30px;
+	text-align: right;
+}
+
+.peu, .capcalera, .presentacio_video_url {
+	display: none;
+}
+
+.principal>p {
+	line-height: 30px;
+}
+
+.principal ul>li,
+.principal ol>li {
+	padding-bottom: 20px;
+	text-align: justify;
+}
+
+.principal ol>li,
+.principal .continguts>li {
+	line-height: 25px;
+}
+
+.principal ol>li span {
+	/*color: rgb(0,73,110);*/
+	color: #6675b6;
+	font-weight: bold;
+}
+
+.salt {
+	display: none;
+}
+
+.citacio {
+	background-color: #F6F7FB;
+	margin-left: 15px;
+	margin-right: 15px;
+	padding: 20px;
+	margin-bottom: 20px;
+}
+
+.embed-QR {
+  display: none;
+}
+
+@media print {
+	#peu1 {
+		top: 1110px;
+	}
+
+	#peu2 {
+		top: 2300px;
+	}
+
+	#peu3 {
+		top: 3490px;
+	}
+
+	#peu4 {
+		top: 4680px;
+	}
+
+	#principal1 {
+		top: 10px;
+	}
+
+	#principal2, #principal3, #principal4 {
+		top: 30px;
+	}
+
+	.capcalera {
+		display: block;
+		position: relative;
+		top: 0px;
+		width: 100%;
+	}
+
+	.peu {
+		display: block;
+		position: absolute;
+		text-align: center;
+		width: 100%;
+	}
+
+	.peu p {
+		background: #6675b6;
+		border-radius: 113px;
+		color: #eeeeee;
+		font-size: 20px;
+		left: 47%;
+		position: absolute;
+		text-align: center;
+		width: 28px;
+	}
+
+	.presentacio_video_url {
+		display: block;
+	}
+
+	.principal {
+		height: auto;
+		position: relative;
+		width: auto;
+	}
+
+	.salt {
+		color: #000000;
+		display: block;
+		page-break-after: always;
+	}
+
+	.video_presentacio {
+		display: none;
+	}
+
+	.embed-QR {
+	  display: flex;
+	}
+}

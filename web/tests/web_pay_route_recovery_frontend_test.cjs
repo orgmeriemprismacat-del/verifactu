@@ -1,11 +1,12 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // Execute the real bundles against DOM/AJAX doubles. No external requests.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const root = path.resolve(__dirname, '../..');
-const read = name => fs.readFileSync(path.join(root, 'web', name), 'utf8');
+const read = name => fs.readFileSync(sourcePath(path.join(root, 'web', name)), 'utf8');
 const helper = read('js1619773569/prisma-pay.js');
 const endpoint = '/ajax/mostrar_pagina_pagament_automatic.php';
 const targets = {
@@ -109,6 +110,7 @@ for (const request of [
     {url: '/ajax/enviarInscripcio.php', type: 'POST'},
     {url: '/ajax/enviarInscripcioTaller.php', type: 'GET'},
     {url: '/ajax/mailingNou.php', type: 'GET'},
+    {url: '/ajax/mailingNou.php', type: 'POST'},
     {url: 'https://pay.prisma.cat' + endpoint, type: 'GET'},
     {url: endpoint, type: 'GET', dataType: 'script'},
     {url: endpoint, type: 'GET', dataType: 'jsonp'},

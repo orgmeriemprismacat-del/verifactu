@@ -1,4 +1,5 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // Source-only nonce regression gate. Native PHP/Node, sessions, HTTP and SIF
 // execution remain deferred. Exports allow isolated V8 with exact source text.
 function inspectPayActionContract(sources) {
@@ -92,6 +93,6 @@ if (typeof require !== 'undefined' && require.main === module) {
   const files = ['web/pagina_confirmar_facturacio_automatic.php',
     'web/inc/CourseBillingConfirmation.php', 'web/tests/uc087_pay_correction_fixture.php',
     'web/tests/uc087_pay_correction_no_db.php'];
-  const sources = Object.fromEntries(files.map(file => [file, fs.readFileSync(path.join(root, file), 'utf8')]));
+  const sources = Object.fromEntries(files.map(file => [file, fs.readFileSync(sourcePath(path.join(root, file)), 'utf8')]));
   console.log(JSON.stringify(runPayActionContract(sources)));
 }

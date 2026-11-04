@@ -91,9 +91,9 @@ final class Uc091JournalFakeStmt {
     public function close(): bool {return true;}
 }
 
-require_once dirname(__DIR__) . '/inc/Uc091GroupTierQuotePolicy.php';
-require_once dirname(__DIR__) . '/inc/Uc091GroupTierQuoteJournal.php';
-require_once dirname(__DIR__) . '/inc/Uc091GroupTierEnrollmentBridge.php';
+require_once dirname(__DIR__) . '/app/inc/Uc091GroupTierQuotePolicy.php';
+require_once dirname(__DIR__) . '/app/inc/Uc091GroupTierQuoteJournal.php';
+require_once dirname(__DIR__) . '/app/inc/Uc091GroupTierEnrollmentBridge.php';
 
 $rule = [[
     'ID_PREU' => 33, 'NUM_ALUMN_MIN' => 3, 'NUM_ALUMN_MAX' => 4,

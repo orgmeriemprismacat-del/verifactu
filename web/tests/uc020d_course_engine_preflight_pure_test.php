@@ -57,7 +57,7 @@ class Uc020dFakeMysqli
 if (!class_alias(Uc020dFakeMysqli::class, 'mysqli')) {
     throw new RuntimeException('UC020D_METADATA_TEST_ALIAS_FAILED');
 }
-require dirname(__DIR__) . '/inc/CourseRegistrationPromotionGuard.php';
+require dirname(__DIR__) . '/app/inc/CourseRegistrationPromotionGuard.php';
 
 $n = 0;
 foreach ([
