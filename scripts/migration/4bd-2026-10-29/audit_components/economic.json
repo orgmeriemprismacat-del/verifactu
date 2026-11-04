@@ -1911,6 +1911,222 @@
         "sif/src/Service/HistoricalInvoiceDocumentCustodyService.php",
         "sif/src/Service/HistoricalInvoicePayloadBuilder.php::document"
       ]
+    },
+    {
+      "target": "sif_dev.sif_schema_migration",
+      "history_policy": "PRESERVE_CANONICAL_LEDGER_ONLY_MIGRATIONRUNNER_APPEND",
+      "reason": "Existing ledger entries and hashes are preserved. Only the canonical MigrationRunner can append a genuinely completed guarded migration. This metadata policy neither inserts nor adopts ledger rows.",
+      "responsible_existing_mechanism": "sif/src/Database/MigrationRunner.php",
+      "existing_authority_recorded": true,
+      "new_population_approval_granted": false,
+      "historical_direct_copy_allowed": false,
+      "automatic_data_write_allowed": false,
+      "approved_empty_state": false,
+      "current_rows_verified": false,
+      "data_reconciliation_complete": false,
+      "application_allowed": false,
+      "evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "SIF: conservar `sif_schema_migration` i els SQL canònics;"
+        },
+        {
+          "path": "sif/src/Database/MigrationRunner.php",
+          "anchor_or_quote": "INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES (?, ?)"
+        }
+      ]
+    },
+    {
+      "target": "sif_dev.sif_seed_migration",
+      "history_policy": "PRESERVE_CANONICAL_SEED_LEDGER_NO_SEED_EXECUTION",
+      "reason": "The approved structural step17 creates/verifies the canonical seed ledger while executing no seed. Preserve all existing seed records; no manual seed ledger entries or activation to populate it.",
+      "responsible_existing_mechanism": "sif/src/Database/MigrationRunner.php",
+      "existing_authority_recorded": true,
+      "new_population_approval_granted": false,
+      "historical_direct_copy_allowed": false,
+      "automatic_data_write_allowed": false,
+      "approved_empty_state": false,
+      "current_rows_verified": false,
+      "data_reconciliation_complete": false,
+      "application_allowed": false,
+      "evidence": [
+        {
+          "path": "00-control/01-governanca/EXEC-MIGRACIO-TRANSICIONS-TRIGGERS-LAB-2026-10-29-17.md",
+          "anchor_or_quote": "El17 estructural crea/verifica el ledger de seeds sense executar-los;"
+        },
+        {
+          "path": "sif/database/migrations/2026_10_08_000008_add_seed_migration_ledger.sql",
+          "anchor_or_quote": "CREATE TABLE IF NOT EXISTS sif_seed_migration"
+        }
+      ]
+    },
+    {
+      "target": "sif_dev.course_change_event_legacy_20260915",
+      "history_policy": "PRESERVE_CANONICAL_LEGACY_EVENT_ARCHIVE_NO_MODEL_INFERENCE",
+      "reason": "Preserve the original UUID_CHANGE archive and identifiers. Only the exact reviewed canonical rename/structure transition is relevant; never reinterpret archive rows as UUID_EVENT orchestration events or invent a historical event split.",
+      "responsible_existing_mechanism": "sif/database/migrations/2026_10_04_000034_prepare_course_change_event_legacy.sql",
+      "existing_authority_recorded": true,
+      "new_population_approval_granted": false,
+      "historical_direct_copy_allowed": false,
+      "automatic_data_write_allowed": false,
+      "approved_empty_state": false,
+      "current_rows_verified": false,
+      "data_reconciliation_complete": false,
+      "application_allowed": false,
+      "evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "anchor_or_quote": "No tocar `course_change_event` per model inferit."
+        },
+        {
+          "path": "sif/database/migrations/2026_10_04_000034_prepare_course_change_event_legacy.sql",
+          "anchor_or_quote": "THEN 'RENAME TABLE course_change_event TO course_change_event_legacy_20260915'"
+        }
+      ]
+    },
+    {
+      "target": "sif_dev.web_invoice_relation_outbox",
+      "history_policy": "PRESERVE_CANONICAL_RUNTIME_PROJECTION_NO_HISTORICAL_BACKFILL",
+      "reason": "The canonical DDL explicitly forbids historical backfill and mutation of WEB.fact_rels. Preserve existing outbox/result evidence; do not enqueue old invoices, replay delivery or infer links to populate this target. Genuine future work remains with the canonical owner.",
+      "responsible_existing_mechanism": "sif/src/Database/WebInvoiceRelationOutboxMigrationGuard.php + canonical owner outbox/projector",
+      "existing_authority_recorded": true,
+      "new_population_approval_granted": false,
+      "historical_direct_copy_allowed": false,
+      "automatic_data_write_allowed": false,
+      "approved_empty_state": false,
+      "current_rows_verified": false,
+      "data_reconciliation_complete": false,
+      "application_allowed": false,
+      "evidence": [
+        {
+          "path": "sif/database/migrations/2026_10_14_000001_add_web_invoice_relation_outbox.sql",
+          "anchor_or_quote": "-- Additive only. No historical backfill; no mutation of web.fact_rels."
+        }
+      ]
+    },
+    {
+      "target": "sif_dev.web_invoice_relation_projection_event",
+      "history_policy": "PRESERVE_CANONICAL_RUNTIME_PROJECTION_NO_HISTORICAL_BACKFILL",
+      "reason": "The canonical DDL explicitly forbids historical backfill and mutation of WEB.fact_rels. Preserve existing outbox/result evidence; do not enqueue old invoices, replay delivery or infer links to populate this target. Genuine future work remains with the canonical owner.",
+      "responsible_existing_mechanism": "sif/src/Database/WebInvoiceRelationOutboxMigrationGuard.php + canonical owner outbox/projector",
+      "existing_authority_recorded": true,
+      "new_population_approval_granted": false,
+      "historical_direct_copy_allowed": false,
+      "automatic_data_write_allowed": false,
+      "approved_empty_state": false,
+      "current_rows_verified": false,
+      "data_reconciliation_complete": false,
+      "application_allowed": false,
+      "evidence": [
+        {
+          "path": "sif/database/migrations/2026_10_14_000001_add_web_invoice_relation_outbox.sql",
+          "anchor_or_quote": "-- Additive only. No historical backfill; no mutation of web.fact_rels."
+        }
+      ]
+    },
+    {
+      "target": "sif_dev.sif_legacy_summary_projection",
+      "history_policy": "PRESERVE_UC047_OWNER_OPERATIONAL_STATE_NO_FISCAL_HISTORY_IMPORT",
+      "reason": "Preserve canonical UC047 state, revisions, history and outcomes. The approved owner observes SIF current state and serializes genuine projection work; this migration imports no legacy projection rows, replays no work and creates no fiscal/payment history or synthetic version.",
+      "responsible_existing_mechanism": "UC047 canonical projection/revision owner; not UC011 invoice importer",
+      "existing_authority_recorded": true,
+      "new_population_approval_granted": false,
+      "historical_direct_copy_allowed": false,
+      "automatic_data_write_allowed": false,
+      "approved_empty_state": false,
+      "current_rows_verified": false,
+      "data_reconciliation_complete": false,
+      "application_allowed": false,
+      "evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-UC047-STATE-2026-10-16-01.md",
+          "anchor_or_quote": "L'històric de peticions, estats projectats i resultats es conserva."
+        },
+        {
+          "path": "sif/database/migrations/2026_10_16_000047_add_legacy_summary_projection_journal.sql",
+          "anchor_or_quote": "-- UC-047: operational recovery only. No fiscal/payment backfill or mutation."
+        }
+      ]
+    },
+    {
+      "target": "sif_dev.sif_legacy_summary_projection_item",
+      "history_policy": "PRESERVE_UC047_OWNER_OPERATIONAL_STATE_NO_FISCAL_HISTORY_IMPORT",
+      "reason": "Preserve canonical UC047 state, revisions, history and outcomes. The approved owner observes SIF current state and serializes genuine projection work; this migration imports no legacy projection rows, replays no work and creates no fiscal/payment history or synthetic version.",
+      "responsible_existing_mechanism": "UC047 canonical projection/revision owner; not UC011 invoice importer",
+      "existing_authority_recorded": true,
+      "new_population_approval_granted": false,
+      "historical_direct_copy_allowed": false,
+      "automatic_data_write_allowed": false,
+      "approved_empty_state": false,
+      "current_rows_verified": false,
+      "data_reconciliation_complete": false,
+      "application_allowed": false,
+      "evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-UC047-STATE-2026-10-16-01.md",
+          "anchor_or_quote": "L'històric de peticions, estats projectats i resultats es conserva."
+        },
+        {
+          "path": "sif/database/migrations/2026_10_16_000047_add_legacy_summary_projection_journal.sql",
+          "anchor_or_quote": "-- UC-047: operational recovery only. No fiscal/payment backfill or mutation."
+        }
+      ]
+    },
+    {
+      "target": "sif_dev.sif_legacy_summary_projection_event",
+      "history_policy": "PRESERVE_UC047_OWNER_OPERATIONAL_STATE_NO_FISCAL_HISTORY_IMPORT",
+      "reason": "Preserve canonical UC047 state, revisions, history and outcomes. The approved owner observes SIF current state and serializes genuine projection work; this migration imports no legacy projection rows, replays no work and creates no fiscal/payment history or synthetic version.",
+      "responsible_existing_mechanism": "UC047 canonical projection/revision owner; not UC011 invoice importer",
+      "existing_authority_recorded": true,
+      "new_population_approval_granted": false,
+      "historical_direct_copy_allowed": false,
+      "automatic_data_write_allowed": false,
+      "approved_empty_state": false,
+      "current_rows_verified": false,
+      "data_reconciliation_complete": false,
+      "application_allowed": false,
+      "evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-UC047-STATE-2026-10-16-01.md",
+          "anchor_or_quote": "L'històric de peticions, estats projectats i resultats es conserva."
+        },
+        {
+          "path": "sif/database/migrations/2026_10_16_000047_add_legacy_summary_projection_journal.sql",
+          "anchor_or_quote": "-- UC-047: operational recovery only. No fiscal/payment backfill or mutation."
+        }
+      ]
+    },
+    {
+      "target": "sif_dev.sif_legacy_summary_revision",
+      "history_policy": "PRESERVE_UC047_OWNER_OPERATIONAL_STATE_NO_FISCAL_HISTORY_IMPORT",
+      "reason": "Preserve canonical UC047 state, revisions, history and outcomes. The approved owner observes SIF current state and serializes genuine projection work; this migration imports no legacy projection rows, replays no work and creates no fiscal/payment history or synthetic version.",
+      "responsible_existing_mechanism": "UC047 canonical projection/revision owner; not UC011 invoice importer",
+      "existing_authority_recorded": true,
+      "new_population_approval_granted": false,
+      "historical_direct_copy_allowed": false,
+      "automatic_data_write_allowed": false,
+      "approved_empty_state": false,
+      "current_rows_verified": false,
+      "data_reconciliation_complete": false,
+      "application_allowed": false,
+      "evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-UC047-STATE-2026-10-16-01.md",
+          "anchor_or_quote": "L'històric de peticions, estats projectats i resultats es conserva."
+        },
+        {
+          "path": "sif/database/migrations/2026_10_16_000047_add_legacy_summary_projection_journal.sql",
+          "anchor_or_quote": "-- UC-047: operational recovery only. No fiscal/payment backfill or mutation."
+        },
+        {
+          "path": "00-control/01-governanca/DEC-UC047-STATE-2026-10-16-01.md",
+          "anchor_or_quote": "Cursor de revisions al SIF, separat de factura/pagaments."
+        },
+        {
+          "path": "sif/database/migrations/2026_10_16_000048_add_legacy_summary_revisions.sql",
+          "anchor_or_quote": "CREATE TABLE IF NOT EXISTS sif_legacy_summary_revision"
+        }
+      ]
     }
   ],
   "implementation_notes": [

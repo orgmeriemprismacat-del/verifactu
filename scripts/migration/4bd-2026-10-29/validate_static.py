@@ -70,6 +70,7 @@ python_files=[
  ROOT/"test_source_authoritative_updates.py",ROOT/"test_private_authoritative_updates.py",
  ROOT/"test_authoritative_update_pipeline.py",ROOT/"test_nonfiscal_source_updates_mysql.py",
  ROOT/"test_sif_effect_matrix_c37.py",
+ ROOT/"test_sif_effect_matrix_c38.py",
 ]
 for path in python_files:
     need(path.exists(),"missing_python:"+str(path.relative_to(ROOT)))

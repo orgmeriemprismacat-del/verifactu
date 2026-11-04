@@ -4397,14 +4397,18 @@
       },
       "new_field_contract": [
         {
-          "target_fields": ["CORREU"],
+          "target_fields": [
+            "CORREU"
+          ],
           "type": "VARCHAR(100) NOT NULL",
           "future_writer_value": "Existing request writer supplies bounded email",
           "historical_source_field": null,
           "historical_action": "NO_BACKFILL_FROM_MAILING"
         },
         {
-          "target_fields": ["DATA"],
+          "target_fields": [
+            "DATA"
+          ],
           "type": "DATE NOT NULL",
           "future_writer_value": "Existing request writer supplies CURRENT_DATE",
           "historical_source_field": null,
@@ -4433,6 +4437,122 @@
         {
           "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
           "anchor_or_quote": "mailing conserva un único maestro WEB y consentimiento histórico acreditado."
+        }
+      ]
+    },
+    {
+      "target": "web_dev.idpag_sequence",
+      "history_policy": "CANONICAL_EMPTY_PREREQUISITE_THEN_VERIFIED_MONOTONIC_HIGHWATER",
+      "reason": "Use the existing schema prerequisite without inserting or initializing a counter. Preserve original enrollment/group IDPAG values; only the existing fresh finalizer and monotonic highwater operation may reconcile the counter after complete copy verification and writer quiescence. No new ID or allocator activation.",
+      "responsible_existing_mechanism": "prepare_idpag_sequence_schema.py + finalize_web_data_migration.py + reconcile_idpag_highwater.py",
+      "existing_authority_recorded": true,
+      "new_population_approval_granted": false,
+      "historical_direct_copy_allowed": false,
+      "automatic_data_write_allowed": false,
+      "approved_empty_state": false,
+      "current_rows_verified": false,
+      "data_reconciliation_complete": false,
+      "application_allowed": false,
+      "evidence": [
+        {
+          "path": "00-control/01-governanca/EXEC-MIGRACIO-IDPAG-PREREQUISIT-DADES-2026-10-29-07.md",
+          "anchor_or_quote": "`idpag_sequence` com a prerequisit explícit i revisable"
+        },
+        {
+          "path": "00-control/01-governanca/EXEC-MIGRACIO-IDPAG-PREREQUISIT-DADES-2026-10-29-07.md",
+          "anchor_or_quote": "Aquesta fase no insereix ni inicialitza cap comptador."
+        },
+        {
+          "path": "00-control/01-governanca/EXEC-MIGRACIO-IDPAG-PREREQUISIT-DADES-2026-10-29-07.md",
+          "anchor_or_quote": "Només després del backfill\ni la verificació es genera un pla nou de highwater"
+        }
+      ]
+    },
+    {
+      "target": "web_dev.sif_legacy_summary_state",
+      "history_policy": "PRESERVE_UC047_WEB_STATE_AND_HISTORY_NO_HISTORICAL_BACKFILL",
+      "reason": "Preserve existing WEB UC047 structured state and immutable history with exact SIF invoice/revision references. Canonical DDL explicitly forbids historical backfill and fiscal mutation. Only the reviewed owner projects genuine confirmed SIF state; a legacy row copy is not a projection event.",
+      "responsible_existing_mechanism": "UC047 WEB canonical state/history projection",
+      "existing_authority_recorded": true,
+      "new_population_approval_granted": false,
+      "historical_direct_copy_allowed": false,
+      "automatic_data_write_allowed": false,
+      "approved_empty_state": false,
+      "current_rows_verified": false,
+      "data_reconciliation_complete": false,
+      "application_allowed": false,
+      "evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-UC047-STATE-2026-10-16-01.md",
+          "anchor_or_quote": "L'històric de peticions, estats projectats i resultats es conserva."
+        },
+        {
+          "path": "web/database/migrations/2026_10_16_000047_add_sif_summary_state.sql",
+          "anchor_or_quote": "-- WEB-only operational projection. No cross-server FK, fiscal mutation or backfill."
+        }
+      ]
+    },
+    {
+      "target": "web_dev.sif_legacy_summary_history",
+      "history_policy": "PRESERVE_UC047_WEB_STATE_AND_HISTORY_NO_HISTORICAL_BACKFILL",
+      "reason": "Preserve existing WEB UC047 structured state and immutable history with exact SIF invoice/revision references. Canonical DDL explicitly forbids historical backfill and fiscal mutation. Only the reviewed owner projects genuine confirmed SIF state; a legacy row copy is not a projection event.",
+      "responsible_existing_mechanism": "UC047 WEB canonical state/history projection",
+      "existing_authority_recorded": true,
+      "new_population_approval_granted": false,
+      "historical_direct_copy_allowed": false,
+      "automatic_data_write_allowed": false,
+      "approved_empty_state": false,
+      "current_rows_verified": false,
+      "data_reconciliation_complete": false,
+      "application_allowed": false,
+      "evidence": [
+        {
+          "path": "00-control/01-governanca/DEC-UC047-STATE-2026-10-16-01.md",
+          "anchor_or_quote": "L'històric de peticions, estats projectats i resultats es conserva."
+        },
+        {
+          "path": "web/database/migrations/2026_10_16_000047_add_sif_summary_state.sql",
+          "anchor_or_quote": "-- WEB-only operational projection. No cross-server FK, fiscal mutation or backfill."
+        }
+      ]
+    },
+    {
+      "target": "web_dev.fact_relation_maintenance_event",
+      "history_policy": "PRESERVE_OWNER_MAINTENANCE_EVENTS_NO_HISTORICAL_BACKFILL",
+      "reason": "The exact canonical history migration forbids backfill and changes to existing mappings. Preserve existing maintenance evidence. New events require the explicitly confirmed owner maintenance command; do not fabricate actor, reason, before/after or invoice UUID from legacy keys.",
+      "responsible_existing_mechanism": "UC044 canonical reviewed fact-relation maintenance workflow",
+      "existing_authority_recorded": true,
+      "new_population_approval_granted": false,
+      "historical_direct_copy_allowed": false,
+      "automatic_data_write_allowed": false,
+      "approved_empty_state": false,
+      "current_rows_verified": false,
+      "data_reconciliation_complete": false,
+      "application_allowed": false,
+      "evidence": [
+        {
+          "path": "web/database/migrations/2026_10_16_000044_add_fact_relation_maintenance_history.sql",
+          "anchor_or_quote": "-- UC-044 WEB side. Additive history; no backfill or change to existing mappings."
+        }
+      ]
+    },
+    {
+      "target": "web_dev.web_sif_integration_outbox",
+      "history_policy": "PRESERVE_EXISTING_UC111_QUEUE_NO_HISTORICAL_BACKFILL_OR_REPLAY",
+      "reason": "Reuse and preserve the existing generic UC111 queue and exact request/idempotency/snapshot bytes. Canonical DDL explicitly forbids a new JASOM queue or historical backfill. Do not synthesize commercial snapshots, enqueue old registrations or replay delivery in the migration.",
+      "responsible_existing_mechanism": "web/inc/Uc111JasomStageOutbox.php and reviewed UC111 owner workflow",
+      "existing_authority_recorded": true,
+      "new_population_approval_granted": false,
+      "historical_direct_copy_allowed": false,
+      "automatic_data_write_allowed": false,
+      "approved_empty_state": false,
+      "current_rows_verified": false,
+      "data_reconciliation_complete": false,
+      "application_allowed": false,
+      "evidence": [
+        {
+          "path": "web/database/migrations/2026_10_26_uc111_outbox_commercial_snapshot.sql",
+          "anchor_or_quote": "-- Reuse the existing generic outbox; no new JASOM queue or historical backfill."
         }
       ]
     }

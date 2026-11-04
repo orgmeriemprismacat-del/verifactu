@@ -337,7 +337,7 @@
       "source_routes": [],
       "table_policies": [
         {
-          "policy_index": 24,
+          "policy_index": 33,
           "target": "gestio_dev.intranet",
           "component": "gestio_admin.json",
           "history_policy": "PRESERVE_EXISTING_ONLY_NO_LEGACY_SYNTHESIS",
@@ -800,7 +800,7 @@
       ],
       "table_policies": [
         {
-          "policy_index": 26,
+          "policy_index": 35,
           "target": "intra_dev.intra_apartat_permission",
           "component": "intra.json",
           "history_policy": "DERIVE_REVIEWED_CURRENT_PAGE_PERMISSIONS",
@@ -849,7 +849,7 @@
       ],
       "table_policies": [
         {
-          "policy_index": 27,
+          "policy_index": 36,
           "target": "intra_dev.intra_role_permission",
           "component": "intra.json",
           "history_policy": "DERIVE_ONLY_AFTER_FUNCTION_READ_APPROVAL",
@@ -880,7 +880,7 @@
       "source_routes": [],
       "table_policies": [
         {
-          "policy_index": 28,
+          "policy_index": 37,
           "target": "intra_dev.intra_sif_action_journal",
           "component": "intra.json",
           "history_policy": "NO_LEGACY_BACKFILL_NEW_OPERATIONS_ONLY",
@@ -926,7 +926,7 @@
       ],
       "table_policies": [
         {
-          "policy_index": 25,
+          "policy_index": 34,
           "target": "intra_dev.intra_user_role",
           "component": "intra.json",
           "history_policy": "DERIVE_REVIEWED_CURRENT_ROLE_RELATIONS",
@@ -1002,7 +1002,7 @@
       "source_routes": [],
       "table_policies": [
         {
-          "policy_index": 29,
+          "policy_index": 38,
           "target": "intra_dev.notificacions",
           "component": "intra.json",
           "history_policy": "NO_LEGACY_BACKFILL_AUTHORITATIVE_EVENT_SYNC_ONLY",
@@ -1033,7 +1033,7 @@
       "source_routes": [],
       "table_policies": [
         {
-          "policy_index": 30,
+          "policy_index": 39,
           "target": "intra_dev.notificacions_usuaris",
           "component": "intra.json",
           "history_policy": "NO_LEGACY_BACKFILL_CONFIGURED_AUDIENCE_ONLY",
@@ -2010,10 +2010,28 @@
         "ID"
       ],
       "source_routes": [],
-      "table_policies": [],
+      "table_policies": [
+        {
+          "policy_index": 26,
+          "target": "sif_dev.course_change_event_legacy_20260915",
+          "component": "economic.json",
+          "history_policy": "PRESERVE_CANONICAL_LEGACY_EVENT_ARCHIVE_NO_MODEL_INFERENCE",
+          "reason": "Preserve the original UUID_CHANGE archive and identifiers. Only the exact reviewed canonical rename/structure transition is relevant; never reinterpret archive rows as UUID_EVENT orchestration events or invent a historical event split.",
+          "evidence": [
+            {
+              "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+              "anchor_or_quote": "No tocar `course_change_event` per model inferit."
+            },
+            {
+              "path": "sif/database/migrations/2026_10_04_000034_prepare_course_change_event_legacy.sql",
+              "anchor_or_quote": "THEN 'RENAME TABLE course_change_event TO course_change_event_legacy_20260915'"
+            }
+          ]
+        }
+      ],
       "column_policies": [],
-      "coverage_status": "OWNER_DATA_REVIEW_REQUIRED",
-      "coverage_known": false,
+      "coverage_status": "EXPLICIT_TABLE_POLICY",
+      "coverage_known": true,
       "row_counts": null,
       "data_status": "NOT_ASSESSED_METADATA_ONLY",
       "all_data_migrated": false,
@@ -4061,10 +4079,28 @@
         "PROJECTION_KEY"
       ],
       "source_routes": [],
-      "table_policies": [],
+      "table_policies": [
+        {
+          "policy_index": 29,
+          "target": "sif_dev.sif_legacy_summary_projection",
+          "component": "economic.json",
+          "history_policy": "PRESERVE_UC047_OWNER_OPERATIONAL_STATE_NO_FISCAL_HISTORY_IMPORT",
+          "reason": "Preserve canonical UC047 state, revisions, history and outcomes. The approved owner observes SIF current state and serializes genuine projection work; this migration imports no legacy projection rows, replays no work and creates no fiscal/payment history or synthetic version.",
+          "evidence": [
+            {
+              "path": "00-control/01-governanca/DEC-UC047-STATE-2026-10-16-01.md",
+              "anchor_or_quote": "L'històric de peticions, estats projectats i resultats es conserva."
+            },
+            {
+              "path": "sif/database/migrations/2026_10_16_000047_add_legacy_summary_projection_journal.sql",
+              "anchor_or_quote": "-- UC-047: operational recovery only. No fiscal/payment backfill or mutation."
+            }
+          ]
+        }
+      ],
       "column_policies": [],
-      "coverage_status": "OWNER_DATA_REVIEW_REQUIRED",
-      "coverage_known": false,
+      "coverage_status": "EXPLICIT_TABLE_POLICY",
+      "coverage_known": true,
       "row_counts": null,
       "data_status": "NOT_ASSESSED_METADATA_ONLY",
       "all_data_migrated": false,
@@ -4081,10 +4117,28 @@
         "ID"
       ],
       "source_routes": [],
-      "table_policies": [],
+      "table_policies": [
+        {
+          "policy_index": 31,
+          "target": "sif_dev.sif_legacy_summary_projection_event",
+          "component": "economic.json",
+          "history_policy": "PRESERVE_UC047_OWNER_OPERATIONAL_STATE_NO_FISCAL_HISTORY_IMPORT",
+          "reason": "Preserve canonical UC047 state, revisions, history and outcomes. The approved owner observes SIF current state and serializes genuine projection work; this migration imports no legacy projection rows, replays no work and creates no fiscal/payment history or synthetic version.",
+          "evidence": [
+            {
+              "path": "00-control/01-governanca/DEC-UC047-STATE-2026-10-16-01.md",
+              "anchor_or_quote": "L'històric de peticions, estats projectats i resultats es conserva."
+            },
+            {
+              "path": "sif/database/migrations/2026_10_16_000047_add_legacy_summary_projection_journal.sql",
+              "anchor_or_quote": "-- UC-047: operational recovery only. No fiscal/payment backfill or mutation."
+            }
+          ]
+        }
+      ],
       "column_policies": [],
-      "coverage_status": "OWNER_DATA_REVIEW_REQUIRED",
-      "coverage_known": false,
+      "coverage_status": "EXPLICIT_TABLE_POLICY",
+      "coverage_known": true,
       "row_counts": null,
       "data_status": "NOT_ASSESSED_METADATA_ONLY",
       "all_data_migrated": false,
@@ -4103,10 +4157,28 @@
         "SOURCE_ID"
       ],
       "source_routes": [],
-      "table_policies": [],
+      "table_policies": [
+        {
+          "policy_index": 30,
+          "target": "sif_dev.sif_legacy_summary_projection_item",
+          "component": "economic.json",
+          "history_policy": "PRESERVE_UC047_OWNER_OPERATIONAL_STATE_NO_FISCAL_HISTORY_IMPORT",
+          "reason": "Preserve canonical UC047 state, revisions, history and outcomes. The approved owner observes SIF current state and serializes genuine projection work; this migration imports no legacy projection rows, replays no work and creates no fiscal/payment history or synthetic version.",
+          "evidence": [
+            {
+              "path": "00-control/01-governanca/DEC-UC047-STATE-2026-10-16-01.md",
+              "anchor_or_quote": "L'històric de peticions, estats projectats i resultats es conserva."
+            },
+            {
+              "path": "sif/database/migrations/2026_10_16_000047_add_legacy_summary_projection_journal.sql",
+              "anchor_or_quote": "-- UC-047: operational recovery only. No fiscal/payment backfill or mutation."
+            }
+          ]
+        }
+      ],
       "column_policies": [],
-      "coverage_status": "OWNER_DATA_REVIEW_REQUIRED",
-      "coverage_known": false,
+      "coverage_status": "EXPLICIT_TABLE_POLICY",
+      "coverage_known": true,
       "row_counts": null,
       "data_status": "NOT_ASSESSED_METADATA_ONLY",
       "all_data_migrated": false,
@@ -4123,10 +4195,36 @@
         "UUID_FACTURA"
       ],
       "source_routes": [],
-      "table_policies": [],
+      "table_policies": [
+        {
+          "policy_index": 32,
+          "target": "sif_dev.sif_legacy_summary_revision",
+          "component": "economic.json",
+          "history_policy": "PRESERVE_UC047_OWNER_OPERATIONAL_STATE_NO_FISCAL_HISTORY_IMPORT",
+          "reason": "Preserve canonical UC047 state, revisions, history and outcomes. The approved owner observes SIF current state and serializes genuine projection work; this migration imports no legacy projection rows, replays no work and creates no fiscal/payment history or synthetic version.",
+          "evidence": [
+            {
+              "path": "00-control/01-governanca/DEC-UC047-STATE-2026-10-16-01.md",
+              "anchor_or_quote": "L'històric de peticions, estats projectats i resultats es conserva."
+            },
+            {
+              "path": "sif/database/migrations/2026_10_16_000047_add_legacy_summary_projection_journal.sql",
+              "anchor_or_quote": "-- UC-047: operational recovery only. No fiscal/payment backfill or mutation."
+            },
+            {
+              "path": "00-control/01-governanca/DEC-UC047-STATE-2026-10-16-01.md",
+              "anchor_or_quote": "Cursor de revisions al SIF, separat de factura/pagaments."
+            },
+            {
+              "path": "sif/database/migrations/2026_10_16_000048_add_legacy_summary_revisions.sql",
+              "anchor_or_quote": "CREATE TABLE IF NOT EXISTS sif_legacy_summary_revision"
+            }
+          ]
+        }
+      ],
       "column_policies": [],
-      "coverage_status": "OWNER_DATA_REVIEW_REQUIRED",
-      "coverage_known": false,
+      "coverage_status": "EXPLICIT_TABLE_POLICY",
+      "coverage_known": true,
       "row_counts": null,
       "data_status": "NOT_ASSESSED_METADATA_ONLY",
       "all_data_migrated": false,
@@ -4195,10 +4293,28 @@
         "MIGRATION_FILE"
       ],
       "source_routes": [],
-      "table_policies": [],
+      "table_policies": [
+        {
+          "policy_index": 24,
+          "target": "sif_dev.sif_schema_migration",
+          "component": "economic.json",
+          "history_policy": "PRESERVE_CANONICAL_LEDGER_ONLY_MIGRATIONRUNNER_APPEND",
+          "reason": "Existing ledger entries and hashes are preserved. Only the canonical MigrationRunner can append a genuinely completed guarded migration. This metadata policy neither inserts nor adopts ledger rows.",
+          "evidence": [
+            {
+              "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+              "anchor_or_quote": "SIF: conservar `sif_schema_migration` i els SQL canònics;"
+            },
+            {
+              "path": "sif/src/Database/MigrationRunner.php",
+              "anchor_or_quote": "INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES (?, ?)"
+            }
+          ]
+        }
+      ],
       "column_policies": [],
-      "coverage_status": "OWNER_DATA_REVIEW_REQUIRED",
-      "coverage_known": false,
+      "coverage_status": "EXPLICIT_TABLE_POLICY",
+      "coverage_known": true,
       "row_counts": null,
       "data_status": "NOT_ASSESSED_METADATA_ONLY",
       "all_data_migrated": false,
@@ -4215,10 +4331,28 @@
         "SEED_FILE"
       ],
       "source_routes": [],
-      "table_policies": [],
+      "table_policies": [
+        {
+          "policy_index": 25,
+          "target": "sif_dev.sif_seed_migration",
+          "component": "economic.json",
+          "history_policy": "PRESERVE_CANONICAL_SEED_LEDGER_NO_SEED_EXECUTION",
+          "reason": "The approved structural step17 creates/verifies the canonical seed ledger while executing no seed. Preserve all existing seed records; no manual seed ledger entries or activation to populate it.",
+          "evidence": [
+            {
+              "path": "00-control/01-governanca/EXEC-MIGRACIO-TRANSICIONS-TRIGGERS-LAB-2026-10-29-17.md",
+              "anchor_or_quote": "El17 estructural crea/verifica el ledger de seeds sense executar-los;"
+            },
+            {
+              "path": "sif/database/migrations/2026_10_08_000008_add_seed_migration_ledger.sql",
+              "anchor_or_quote": "CREATE TABLE IF NOT EXISTS sif_seed_migration"
+            }
+          ]
+        }
+      ],
       "column_policies": [],
-      "coverage_status": "OWNER_DATA_REVIEW_REQUIRED",
-      "coverage_known": false,
+      "coverage_status": "EXPLICIT_TABLE_POLICY",
+      "coverage_known": true,
       "row_counts": null,
       "data_status": "NOT_ASSESSED_METADATA_ONLY",
       "all_data_migrated": false,
@@ -5044,10 +5178,24 @@
         "UUID_FACTURA"
       ],
       "source_routes": [],
-      "table_policies": [],
+      "table_policies": [
+        {
+          "policy_index": 27,
+          "target": "sif_dev.web_invoice_relation_outbox",
+          "component": "economic.json",
+          "history_policy": "PRESERVE_CANONICAL_RUNTIME_PROJECTION_NO_HISTORICAL_BACKFILL",
+          "reason": "The canonical DDL explicitly forbids historical backfill and mutation of WEB.fact_rels. Preserve existing outbox/result evidence; do not enqueue old invoices, replay delivery or infer links to populate this target. Genuine future work remains with the canonical owner.",
+          "evidence": [
+            {
+              "path": "sif/database/migrations/2026_10_14_000001_add_web_invoice_relation_outbox.sql",
+              "anchor_or_quote": "-- Additive only. No historical backfill; no mutation of web.fact_rels."
+            }
+          ]
+        }
+      ],
       "column_policies": [],
-      "coverage_status": "OWNER_DATA_REVIEW_REQUIRED",
-      "coverage_known": false,
+      "coverage_status": "EXPLICIT_TABLE_POLICY",
+      "coverage_known": true,
       "row_counts": null,
       "data_status": "NOT_ASSESSED_METADATA_ONLY",
       "all_data_migrated": false,
@@ -5064,10 +5212,24 @@
         "ID"
       ],
       "source_routes": [],
-      "table_policies": [],
+      "table_policies": [
+        {
+          "policy_index": 28,
+          "target": "sif_dev.web_invoice_relation_projection_event",
+          "component": "economic.json",
+          "history_policy": "PRESERVE_CANONICAL_RUNTIME_PROJECTION_NO_HISTORICAL_BACKFILL",
+          "reason": "The canonical DDL explicitly forbids historical backfill and mutation of WEB.fact_rels. Preserve existing outbox/result evidence; do not enqueue old invoices, replay delivery or infer links to populate this target. Genuine future work remains with the canonical owner.",
+          "evidence": [
+            {
+              "path": "sif/database/migrations/2026_10_14_000001_add_web_invoice_relation_outbox.sql",
+              "anchor_or_quote": "-- Additive only. No historical backfill; no mutation of web.fact_rels."
+            }
+          ]
+        }
+      ],
       "column_policies": [],
-      "coverage_status": "OWNER_DATA_REVIEW_REQUIRED",
-      "coverage_known": false,
+      "coverage_status": "EXPLICIT_TABLE_POLICY",
+      "coverage_known": true,
       "row_counts": null,
       "data_status": "NOT_ASSESSED_METADATA_ONLY",
       "all_data_migrated": false,
@@ -5829,10 +5991,24 @@
         "UUID_ITEM"
       ],
       "source_routes": [],
-      "table_policies": [],
+      "table_policies": [
+        {
+          "policy_index": 44,
+          "target": "web_dev.fact_relation_maintenance_event",
+          "component": "web_content.json",
+          "history_policy": "PRESERVE_OWNER_MAINTENANCE_EVENTS_NO_HISTORICAL_BACKFILL",
+          "reason": "The exact canonical history migration forbids backfill and changes to existing mappings. Preserve existing maintenance evidence. New events require the explicitly confirmed owner maintenance command; do not fabricate actor, reason, before/after or invoice UUID from legacy keys.",
+          "evidence": [
+            {
+              "path": "web/database/migrations/2026_10_16_000044_add_fact_relation_maintenance_history.sql",
+              "anchor_or_quote": "-- UC-044 WEB side. Additive history; no backfill or change to existing mappings."
+            }
+          ]
+        }
+      ],
       "column_policies": [],
-      "coverage_status": "OWNER_DATA_REVIEW_REQUIRED",
-      "coverage_known": false,
+      "coverage_status": "EXPLICIT_TABLE_POLICY",
+      "coverage_known": true,
       "row_counts": null,
       "data_status": "NOT_ASSESSED_METADATA_ONLY",
       "all_data_migrated": false,
@@ -6127,10 +6303,32 @@
         "ID"
       ],
       "source_routes": [],
-      "table_policies": [],
+      "table_policies": [
+        {
+          "policy_index": 41,
+          "target": "web_dev.idpag_sequence",
+          "component": "web_content.json",
+          "history_policy": "CANONICAL_EMPTY_PREREQUISITE_THEN_VERIFIED_MONOTONIC_HIGHWATER",
+          "reason": "Use the existing schema prerequisite without inserting or initializing a counter. Preserve original enrollment/group IDPAG values; only the existing fresh finalizer and monotonic highwater operation may reconcile the counter after complete copy verification and writer quiescence. No new ID or allocator activation.",
+          "evidence": [
+            {
+              "path": "00-control/01-governanca/EXEC-MIGRACIO-IDPAG-PREREQUISIT-DADES-2026-10-29-07.md",
+              "anchor_or_quote": "`idpag_sequence` com a prerequisit explícit i revisable"
+            },
+            {
+              "path": "00-control/01-governanca/EXEC-MIGRACIO-IDPAG-PREREQUISIT-DADES-2026-10-29-07.md",
+              "anchor_or_quote": "Aquesta fase no insereix ni inicialitza cap comptador."
+            },
+            {
+              "path": "00-control/01-governanca/EXEC-MIGRACIO-IDPAG-PREREQUISIT-DADES-2026-10-29-07.md",
+              "anchor_or_quote": "Només després del backfill\ni la verificació es genera un pla nou de highwater"
+            }
+          ]
+        }
+      ],
       "column_policies": [],
-      "coverage_status": "OWNER_DATA_REVIEW_REQUIRED",
-      "coverage_known": false,
+      "coverage_status": "EXPLICIT_TABLE_POLICY",
+      "coverage_known": true,
       "row_counts": null,
       "data_status": "NOT_ASSESSED_METADATA_ONLY",
       "all_data_migrated": false,
@@ -7129,10 +7327,28 @@
         "VERSION_NO"
       ],
       "source_routes": [],
-      "table_policies": [],
+      "table_policies": [
+        {
+          "policy_index": 43,
+          "target": "web_dev.sif_legacy_summary_history",
+          "component": "web_content.json",
+          "history_policy": "PRESERVE_UC047_WEB_STATE_AND_HISTORY_NO_HISTORICAL_BACKFILL",
+          "reason": "Preserve existing WEB UC047 structured state and immutable history with exact SIF invoice/revision references. Canonical DDL explicitly forbids historical backfill and fiscal mutation. Only the reviewed owner projects genuine confirmed SIF state; a legacy row copy is not a projection event.",
+          "evidence": [
+            {
+              "path": "00-control/01-governanca/DEC-UC047-STATE-2026-10-16-01.md",
+              "anchor_or_quote": "L'històric de peticions, estats projectats i resultats es conserva."
+            },
+            {
+              "path": "web/database/migrations/2026_10_16_000047_add_sif_summary_state.sql",
+              "anchor_or_quote": "-- WEB-only operational projection. No cross-server FK, fiscal mutation or backfill."
+            }
+          ]
+        }
+      ],
       "column_policies": [],
-      "coverage_status": "OWNER_DATA_REVIEW_REQUIRED",
-      "coverage_known": false,
+      "coverage_status": "EXPLICIT_TABLE_POLICY",
+      "coverage_known": true,
       "row_counts": null,
       "data_status": "NOT_ASSESSED_METADATA_ONLY",
       "all_data_migrated": false,
@@ -7151,10 +7367,28 @@
         "SOURCE_ID"
       ],
       "source_routes": [],
-      "table_policies": [],
+      "table_policies": [
+        {
+          "policy_index": 42,
+          "target": "web_dev.sif_legacy_summary_state",
+          "component": "web_content.json",
+          "history_policy": "PRESERVE_UC047_WEB_STATE_AND_HISTORY_NO_HISTORICAL_BACKFILL",
+          "reason": "Preserve existing WEB UC047 structured state and immutable history with exact SIF invoice/revision references. Canonical DDL explicitly forbids historical backfill and fiscal mutation. Only the reviewed owner projects genuine confirmed SIF state; a legacy row copy is not a projection event.",
+          "evidence": [
+            {
+              "path": "00-control/01-governanca/DEC-UC047-STATE-2026-10-16-01.md",
+              "anchor_or_quote": "L'històric de peticions, estats projectats i resultats es conserva."
+            },
+            {
+              "path": "web/database/migrations/2026_10_16_000047_add_sif_summary_state.sql",
+              "anchor_or_quote": "-- WEB-only operational projection. No cross-server FK, fiscal mutation or backfill."
+            }
+          ]
+        }
+      ],
       "column_policies": [],
-      "coverage_status": "OWNER_DATA_REVIEW_REQUIRED",
-      "coverage_known": false,
+      "coverage_status": "EXPLICIT_TABLE_POLICY",
+      "coverage_known": true,
       "row_counts": null,
       "data_status": "NOT_ASSESSED_METADATA_ONLY",
       "all_data_migrated": false,
@@ -7264,7 +7498,7 @@
       "source_routes": [],
       "table_policies": [
         {
-          "policy_index": 31,
+          "policy_index": 40,
           "target": "web_dev.subscriptors",
           "component": "web_content.json",
           "history_policy": "REVIEW_NO_HISTORICAL_DERIVATION",
@@ -7774,10 +8008,24 @@
         "ID"
       ],
       "source_routes": [],
-      "table_policies": [],
+      "table_policies": [
+        {
+          "policy_index": 45,
+          "target": "web_dev.web_sif_integration_outbox",
+          "component": "web_content.json",
+          "history_policy": "PRESERVE_EXISTING_UC111_QUEUE_NO_HISTORICAL_BACKFILL_OR_REPLAY",
+          "reason": "Reuse and preserve the existing generic UC111 queue and exact request/idempotency/snapshot bytes. Canonical DDL explicitly forbids a new JASOM queue or historical backfill. Do not synthesize commercial snapshots, enqueue old registrations or replay delivery in the migration.",
+          "evidence": [
+            {
+              "path": "web/database/migrations/2026_10_26_uc111_outbox_commercial_snapshot.sql",
+              "anchor_or_quote": "-- Reuse the existing generic outbox; no new JASOM queue or historical backfill."
+            }
+          ]
+        }
+      ],
       "column_policies": [],
-      "coverage_status": "OWNER_DATA_REVIEW_REQUIRED",
-      "coverage_known": false,
+      "coverage_status": "EXPLICIT_TABLE_POLICY",
+      "coverage_known": true,
       "row_counts": null,
       "data_status": "NOT_ASSESSED_METADATA_ONLY",
       "all_data_migrated": false,
@@ -7805,8 +8053,8 @@
   "counts": {
     "target_tables_expected": 301,
     "target_tables_represented": 301,
-    "coverage_known": 132,
-    "owner_data_review_required": 169,
+    "coverage_known": 146,
+    "owner_data_review_required": 155,
     "by_schema": {
       "gestio_dev": {
         "target_tables": 15,
@@ -7820,13 +8068,13 @@
       },
       "sif_dev": {
         "target_tables": 169,
-        "coverage_known": 20,
-        "owner_data_review_required": 149
+        "coverage_known": 29,
+        "owner_data_review_required": 140
       },
       "web_dev": {
         "target_tables": 90,
-        "coverage_known": 70,
-        "owner_data_review_required": 20
+        "coverage_known": 75,
+        "owner_data_review_required": 15
       }
     }
   },
@@ -7849,7 +8097,6 @@
     "TARGET_TABLE_DATA_POLICY_REVIEW:sif_dev.course_change_economic_movement",
     "TARGET_TABLE_DATA_POLICY_REVIEW:sif_dev.course_change_enrollment_lock",
     "TARGET_TABLE_DATA_POLICY_REVIEW:sif_dev.course_change_event",
-    "TARGET_TABLE_DATA_POLICY_REVIEW:sif_dev.course_change_event_legacy_20260915",
     "TARGET_TABLE_DATA_POLICY_REVIEW:sif_dev.course_change_fiscal_effect",
     "TARGET_TABLE_DATA_POLICY_REVIEW:sif_dev.course_change_phase_event",
     "TARGET_TABLE_DATA_POLICY_REVIEW:sif_dev.course_payment_fiscal_allocation",
@@ -7935,15 +8182,9 @@
     "TARGET_TABLE_DATA_POLICY_REVIEW:sif_dev.sif_incident_atomic_command",
     "TARGET_TABLE_DATA_POLICY_REVIEW:sif_dev.sif_incident_command_actor",
     "TARGET_TABLE_DATA_POLICY_REVIEW:sif_dev.sif_incident_command_binding",
-    "TARGET_TABLE_DATA_POLICY_REVIEW:sif_dev.sif_legacy_summary_projection",
-    "TARGET_TABLE_DATA_POLICY_REVIEW:sif_dev.sif_legacy_summary_projection_event",
-    "TARGET_TABLE_DATA_POLICY_REVIEW:sif_dev.sif_legacy_summary_projection_item",
-    "TARGET_TABLE_DATA_POLICY_REVIEW:sif_dev.sif_legacy_summary_revision",
     "TARGET_TABLE_DATA_POLICY_REVIEW:sif_dev.sif_panel_notification",
     "TARGET_TABLE_DATA_POLICY_REVIEW:sif_dev.sif_panel_notification_target",
     "TARGET_TABLE_DATA_POLICY_REVIEW:sif_dev.sif_panel_notification_user_state",
-    "TARGET_TABLE_DATA_POLICY_REVIEW:sif_dev.sif_schema_migration",
-    "TARGET_TABLE_DATA_POLICY_REVIEW:sif_dev.sif_seed_migration",
     "TARGET_TABLE_DATA_POLICY_REVIEW:sif_dev.sif_version",
     "TARGET_TABLE_DATA_POLICY_REVIEW:sif_dev.sif_version_activation",
     "TARGET_TABLE_DATA_POLICY_REVIEW:sif_dev.sif_version_state",
@@ -7978,19 +8219,13 @@
     "TARGET_TABLE_DATA_POLICY_REVIEW:sif_dev.usoc_financing_case",
     "TARGET_TABLE_DATA_POLICY_REVIEW:sif_dev.usoc_lifecycle_execution",
     "TARGET_TABLE_DATA_POLICY_REVIEW:sif_dev.usoc_validation_decision",
-    "TARGET_TABLE_DATA_POLICY_REVIEW:sif_dev.web_invoice_relation_outbox",
-    "TARGET_TABLE_DATA_POLICY_REVIEW:sif_dev.web_invoice_relation_projection_event",
     "TARGET_TABLE_DATA_POLICY_REVIEW:sif_dev.withdrawn_course_debt_authorization",
     "TARGET_TABLE_DATA_POLICY_REVIEW:sif_dev.withdrawn_course_debt_link_cancellation",
     "TARGET_TABLE_DATA_POLICY_REVIEW:web_dev.course_enrollment_attempt_journal",
     "TARGET_TABLE_DATA_POLICY_REVIEW:web_dev.discount_documentary_acceptance",
     "TARGET_TABLE_DATA_POLICY_REVIEW:web_dev.discount_documentary_projection",
     "TARGET_TABLE_DATA_POLICY_REVIEW:web_dev.estat",
-    "TARGET_TABLE_DATA_POLICY_REVIEW:web_dev.fact_relation_maintenance_event",
     "TARGET_TABLE_DATA_POLICY_REVIEW:web_dev.group_enrollment_attempts",
-    "TARGET_TABLE_DATA_POLICY_REVIEW:web_dev.idpag_sequence",
-    "TARGET_TABLE_DATA_POLICY_REVIEW:web_dev.sif_legacy_summary_history",
-    "TARGET_TABLE_DATA_POLICY_REVIEW:web_dev.sif_legacy_summary_state",
     "TARGET_TABLE_DATA_POLICY_REVIEW:web_dev.uc002_payment_note_command",
     "TARGET_TABLE_DATA_POLICY_REVIEW:web_dev.uc002_payment_note_outbox",
     "TARGET_TABLE_DATA_POLICY_REVIEW:web_dev.uc020b_pending_enrollment_request",
@@ -8000,7 +8235,6 @@
     "TARGET_TABLE_DATA_POLICY_REVIEW:web_dev.uc107_enrollment_receipt",
     "TARGET_TABLE_DATA_POLICY_REVIEW:web_dev.usoc_enrollment_quote_revocation",
     "TARGET_TABLE_DATA_POLICY_REVIEW:web_dev.usoc_secretary_denial_offer",
-    "TARGET_TABLE_DATA_POLICY_REVIEW:web_dev.web_sif_integration_outbox",
     "TARGET_TABLE_DATA_POLICY_REVIEW:web_dev.web_sif_resource_link"
   ],
   "unknown_target_policy": "OWNER_DATA_REVIEW_REQUIRED",

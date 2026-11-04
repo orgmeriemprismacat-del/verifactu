@@ -4030,3 +4030,15 @@ després, SHA extern, transacció, control de canvis posteriors i represa;
 mateix MigrationRunner i ledger. Factures històriques, configuració,
 permisos i fiscalitat continuen protegits. Preparació i proves locals,
 cap SQL DEV/producció, activació, desplegament o merge a main.
+
+## 2026-11-04 · EXEC-MIGRACIO-CONSOLIDACIO-BRANQUES-I-TANCAMENT-TECNIC-2026-11-04-38
+
+[Consolidació de les branques i tancament tècnic dels pendents](EXEC-MIGRACIO-CONSOLIDACIO-BRANQUES-I-TANCAMENT-TECNIC-2026-11-04-38.md).
+La responsable demana «consolidem blaques i tanquem els pendents» després
+de l'estat C37. Autoritza consolidar #1410/#1441 conservant els dos historials
+i les cinc resolucions revisades; SUPERADA PARCIALMENT la restricció de merge
+només en aquestes branques de treball. Reconèixer polítiques exactes ja
+aprovades al catàleg, amb proves i paquet coherents. Cap aprovació material,
+estat buit o permís inferit; UC011, ACL, configuració i hosting mantenen
+els gates acreditats. Mateixos MigrationRunner, ledger i148 SQL; sense SQL
+DEV/producció, writer fiscal nou, activació, desplegament o merge a main.
