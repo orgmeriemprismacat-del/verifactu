@@ -112,7 +112,8 @@ class LlistatCursos {
    * @return Ordena els cursos aleatoriament
    */
    public function ordenaAleatoriament($dispositiu) {
-      /* Creo una llista a partir de la llista actual */
+      /* Una llista buida no pot deixar la copia sense inicialitzar. */
+      $copiaLlista = [];
       for ( $i = 0; $i < $this->nElements; $i++ ) {
          $copiaLlista[$i] = $this->llista[$i];
       }
