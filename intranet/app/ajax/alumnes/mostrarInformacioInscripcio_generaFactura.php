@@ -9,7 +9,7 @@ return;
 
 // UC-004 P06: read-only inscription search protected by the same edit role as
 // invoice preview/confirmation. Historical original/ and codi-drive/ stay intact.
-$root = dirname((dirname(__DIR__, 3) . '/ajax/alumnes'), 2);
+$root = dirname(__DIR__, 3);
 chdir($root);
 
 header('Content-Type: text/html; charset=utf-8');
@@ -25,7 +25,7 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'GET') {
 }
 
 ob_start();
-require_once $root . '/inc/comprovarSessio.php';
+require_once $root . '/app/inc/comprovarSessio.php';
 ob_end_clean();
 
 if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'], $_SESSION['intranet'])) {

@@ -12,8 +12,8 @@ header('X-Frame-Options: DENY');
 header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
 header('Content-Type: application/json; charset=utf-8');
 
-require_once dirname((dirname(__DIR__, 3) . '/ajax/alumnes'),2).'/UC020bSecretaryEvidenceGate.php';
-require_once dirname((dirname(__DIR__, 3) . '/ajax/alumnes'),2).'/UC020bSecretaryProjectionGate.php';
+require_once dirname(__DIR__, 3).'/UC020bSecretaryEvidenceGate.php';
+require_once dirname(__DIR__, 3).'/UC020bSecretaryProjectionGate.php';
 
 try {
     UC020bSecretaryEvidenceGate::assertEnabled();
@@ -31,7 +31,7 @@ try {
 
     // A session with documentary DECIDE privileges is an additional gate,
     // NEVER a substitute for UC020B_* action-specific SIF case grants.
-    require dirname((dirname(__DIR__, 3) . '/ajax/alumnes'),2).'/inc/comprovarSessio.php';
+    require dirname(__DIR__, 3).'/app/inc/comprovarSessio.php';
     [$actor,$roles]=UC020bSecretaryEvidenceGate::actor(
         (bool)($configOk??false),'resolve'
     );
@@ -39,7 +39,7 @@ try {
         $_SESSION['csrf_uc020b_evidence']??null,$_POST['csrfToken']??null
     );
     $payload=UC020bSecretaryProjectionGate::payload($_POST);
-    require_once dirname((dirname(__DIR__, 3) . '/ajax/alumnes'),2).'/SifInternalUC020bProjectionClient.php';
+    require_once dirname(__DIR__, 3).'/SifInternalUC020bProjectionClient.php';
     $client=new SifInternalUC020bProjectionClient(
         (string)(getenv('SIF_UC020B_PROJECTION_URL')?:''),
         (string)(getenv('SIF_INTERNAL_API_KEY_ID')?:''),

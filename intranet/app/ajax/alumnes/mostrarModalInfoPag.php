@@ -18,7 +18,7 @@ echo json_encode([
 return;
 
 // Code below is staged for cutover review only and is unreachable as shipped.
-$root = dirname((dirname(__DIR__, 3) . '/ajax/alumnes'), 2);
+$root = dirname(__DIR__, 3);
 chdir($root);
 header('Pragma: no-cache');
 
