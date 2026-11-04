@@ -177,6 +177,116 @@ class TargetTableInventory(unittest.TestCase):
         self.assertIn('Una política de columna no classifica tota la taula',text)
 
 
+    def existing_technical_policies(self):
+        policies=[]
+        for name in ('economic.json','web_content.json'):
+            component=json.loads((plan.HERE/'audit_components'/name).read_text())
+            policies.extend(item for item in component['new_tables_policy']
+                            if item.get('existing_authority_recorded') is True)
+        return policies
+
+    def test_existing_technical_policies_keep_exact_narrow_scope_and_no_data_approval(self):
+        policies=self.existing_technical_policies()
+        expected={
+            'sif_dev.sif_schema_migration','sif_dev.sif_seed_migration',
+            'sif_dev.course_change_event_legacy_20260915',
+            'sif_dev.web_invoice_relation_outbox','sif_dev.web_invoice_relation_projection_event',
+            'sif_dev.sif_legacy_summary_projection','sif_dev.sif_legacy_summary_projection_item',
+            'sif_dev.sif_legacy_summary_projection_event','sif_dev.sif_legacy_summary_revision',
+            'web_dev.idpag_sequence','web_dev.fact_relation_maintenance_event',
+            'web_dev.sif_legacy_summary_state','web_dev.sif_legacy_summary_history',
+            'web_dev.web_sif_integration_outbox'}
+        self.assertEqual({item['target'] for item in policies},expected)
+        self.assertEqual(len(policies),14)
+        for item in policies:
+            with self.subTest(target=item['target']):
+                self.assertNotIn('*',item['target'])
+                self.assertTrue(item['history_policy'])
+                self.assertTrue(item['responsible_existing_mechanism'])
+                for flag in ('new_population_approval_granted','historical_direct_copy_allowed',
+                             'automatic_data_write_allowed','approved_empty_state',
+                             'current_rows_verified','data_reconciliation_complete','application_allowed'):
+                    self.assertIs(item[flag],False)
+        ledger=next(item for item in policies if item['target']=='sif_dev.sif_schema_migration')
+        self.assertEqual(ledger['responsible_existing_mechanism'],'sif/src/Database/MigrationRunner.php')
+
+    def test_existing_technical_authority_quotes_are_literal_and_cover_the_named_target(self):
+        for item in self.existing_technical_policies():
+            with self.subTest(target=item['target']):
+                snippets=[]
+                for evidence in item['evidence']:
+                    content=(plan.REPO/evidence['path']).read_text()
+                    self.assertIn(evidence['anchor_or_quote'],content)
+                    snippets.append(content)
+                self.assertTrue(any(item['target'].split('.',1)[1] in text for text in snippets))
+
+    def test_current_catalog_and_historical_annotations_keep_only_exact_policy_closures(self):
+        document=json.loads((plan.HERE/'table_migration_plan.json').read_text())
+        folder=plan.REPO/'documentacio/05-bases-de-dades/diagnostics/migracio_comptes_destins_2026_10_31'
+        catalog=json.loads((folder/'target_table_coverage.json').read_text())
+        annotations=json.loads((folder/'target_population_review.json').read_text())
+        self.assertEqual(document['target_table_coverage'],catalog)
+        self.assertEqual(catalog['counts']['target_tables_expected'],301)
+        self.assertEqual(catalog['counts']['coverage_known'],146)
+        self.assertEqual(catalog['counts']['owner_data_review_required'],155)
+        self.assertEqual(len(document['new_tables_policy']),46)
+        self.assertEqual(len(annotations['rows']),170)
+        current=[row for row in annotations['rows'] if 'current_catalog_disposition_C38' in row]
+        self.assertEqual({row['target'] for row in current},
+                         {row['target'] for row in self.existing_technical_policies()})
+        self.assertEqual(annotations['current_executable_coverage'],{
+            'target_tables_expected':301,'coverage_known':146,'owner_data_review_required':155})
+        for row in current:
+            self.assertFalse(row['population_policy_approved'])
+            self.assertFalse(row['current_rows_verified'])
+            self.assertFalse(row['approved_empty_state'])
+            self.assertFalse(row['application_allowed'])
+            disposition=row['current_catalog_disposition_C38']
+            self.assertEqual(disposition['coverage_status'],'EXPLICIT_TABLE_POLICY')
+            self.assertFalse(disposition['owner_population_review_pending'])
+            for key in ('new_population_approval_granted','historical_direct_copy_allowed',
+                        'automatic_data_write_allowed','approved_empty_state','current_rows_verified',
+                        'data_reconciliation_complete','application_allowed'):
+                self.assertFalse(disposition[key])
+        for schema in ('web_dev','gestio_dev','intra_dev','sif_dev'):
+            self.assertEqual((folder/(schema+'_exact_counts_readonly.sql')).read_text(),
+                             plan.render_target_counts_sql(document,schema))
+
+    def test_recognized_technical_policies_leave_other_targets_and_values_unapproved(self):
+        policies=self.existing_technical_policies()
+        for item in policies:
+            schema,name=item['target'].split('.',1)
+            self.targets.setdefault(schema,{'tables':{}})['tables'][name]=table(name,'DDL_PENDING')
+            for evidence in item['evidence']:
+                path=self.repo/evidence['path'];path.parent.mkdir(parents=True,exist_ok=True)
+                path.write_bytes((plan.REPO/evidence['path']).read_bytes())
+        unrelated=('web_dev.usoc_enrollment_quote_revocation',
+                   'sif_dev.web_invoice_relation_unreviewed_future','sif_dev.fiscal_queue')
+        for target in unrelated:
+            schema,name=target.split('.',1)
+            self.targets.setdefault(schema,{'tables':{}})['tables'][name]=table(name,'DDL_PENDING')
+        before=self.compile()
+        self.component['new_tables_policy']=copy.deepcopy(policies)
+        after=self.compile();inventory=after['target_table_coverage']
+        self.assertEqual(before['counts'],after['counts'])
+        self.assertEqual(inventory['counts']['coverage_known'],15)
+        self.assertEqual(inventory['counts']['owner_data_review_required'],3)
+        self.assertFalse(inventory['complete_target_disposition'])
+        rows={item['target']:item for item in inventory['rows']}
+        for target in unrelated:
+            self.assertEqual(rows[target]['coverage_status'],'OWNER_DATA_REVIEW_REQUIRED')
+            self.assertEqual(rows[target]['table_policies'],[])
+        for item in policies:
+            row=rows[item['target']]
+            self.assertEqual(row['coverage_status'],'EXPLICIT_TABLE_POLICY')
+            self.assertEqual(row['source_routes'],[])
+            self.assertIsNone(row['row_counts'])
+            self.assertEqual(row['data_status'],'NOT_ASSESSED_METADATA_ONLY')
+            self.assertFalse(row['historical_empty_state_inferred'])
+            self.assertFalse(row['all_data_migrated'])
+        self.assertFalse(after['application_allowed'])
+
+
 class TargetCountSql(unittest.TestCase):
     def fixture(self):
         catalogs={'web_dev':{'tables':{'empty':table('empty'),'present':table('present')}},

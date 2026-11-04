@@ -120,7 +120,19 @@ C37_SOURCE_UPDATE_PATHS = {
         '5a899b4dcae5cf6954279445afaf6a27e2b09b7c725e1ab9ac11f43593b57a23'),
 }
 C37_UPDATE_REASON = 'APPEND_EXEC37_PRESERVE_EXACT_EXISTING_DECISION_EXCERPTS_NO_SIF_AUTHORITY_CHANGE'
-DEFAULT_REVIEW_PROFILE = 'current90-c37'
+C38_NOTES = HERE / 'execution_effect_review_notes_current90_c38.json'
+C37_NOTES_SHA256 = '4b62bade6fa514e487958ceb46051de986e661c7679386454f0312638b2ae571'
+C38_SCOPE = 'SOURCE_BINDING_ONLY_PRESERVE_C37_86_DOMAIN_4_TECHNICAL_SHARED_NO_NEW_AUTHORITY'
+C38_GOVERNANCE_REL = Path('00-control/01-governanca/EXEC-MIGRACIO-CONSOLIDACIO-BRANQUES-I-TANCAMENT-TECNIC-2026-11-04-38.md')
+C38_GOVERNANCE_SHA256 = '738946902a9bf1bb4e64d3c424d59bd57812e0bff7de44758d38f5a928ef0bd5'
+C38_GOVERNANCE_LINES = 78
+C38_SOURCE_UPDATE_PATHS = {
+    '00-control/01-governanca/registre-decisions.md': (
+        '5a899b4dcae5cf6954279445afaf6a27e2b09b7c725e1ab9ac11f43593b57a23',
+        '089b9633553764f503c7985fa13fb79c6ee23e2aa0c22caa6f5a0fa728ad6e18'),
+}
+C38_UPDATE_REASON = 'APPEND_EXEC38_PRESERVE_EXACT_EXISTING_DECISION_EXCERPTS_NO_SIF_AUTHORITY_CHANGE'
+DEFAULT_REVIEW_PROFILE = 'current90-c38'
 C30_SCOPE = 'SOURCE_BINDING_ONLY_PRESERVE_C29_86_DOMAIN_4_TECHNICAL_SHARED_NO_NEW_AUTHORITY'
 C30_GOVERNANCE_REL = Path('00-control/01-governanca/EXEC-MIGRACIO-POSTFLIGHT-OFFLINE-UNIFICAT-2026-10-31-30.md')
 C30_GOVERNANCE_SHA256 = 'bd861f3dc5457a079d571a5e5468401d09e47bab98381af8ffda22ac57412ccc'
@@ -779,7 +791,7 @@ def load_review_notes(repo, review_profile):
                 'current90-c23': C23_NOTES, 'current90-c24': C24_NOTES,
                 'current90-c25': C25_NOTES, 'current90-c26': C26_NOTES, 'current90-c27': C27_NOTES,
                 'current90-c28': C28_NOTES, 'current90-c29': C29_NOTES,
-                'current90-c30': C30_NOTES, 'current90-c31': C31_NOTES, 'current90-c32': C32_NOTES, 'current90-c33': C33_NOTES, 'current90-c34': C34_NOTES, 'current90-c35': C35_NOTES, 'current90-c36': C36_NOTES, 'current90-c37': C37_NOTES}
+                'current90-c30': C30_NOTES, 'current90-c31': C31_NOTES, 'current90-c32': C32_NOTES, 'current90-c33': C33_NOTES, 'current90-c34': C34_NOTES, 'current90-c35': C35_NOTES, 'current90-c36': C36_NOTES, 'current90-c37': C37_NOTES, 'current90-c38': C38_NOTES}
     if review_profile not in profiles:
         raise Stop('UNKNOWN_REVIEW_PROFILE')
     local = profiles[review_profile]
@@ -788,6 +800,13 @@ def load_review_notes(repo, review_profile):
     notes = json.loads(raw)
     if notes != json.loads(local.read_text()):
         raise Stop('COMPARISON_REVIEW_NOTES_NOT_REVIEWED')
+    if review_profile == 'current90-c38':
+        effective = expand_c38_notes(load_c38_parent(repo), notes)
+        for update in notes['reviewed_source_updates'].values():
+            evidence(repo, update['current_reference'])
+        for ref in notes['evidence'].values():
+            evidence(repo, ref)
+        return path, raw, effective
     if review_profile == 'current90-c37':
         effective = expand_c37_notes(load_c37_parent(repo), notes)
         for update in notes['reviewed_source_updates'].values():
@@ -1189,6 +1208,37 @@ def load_c37_parent(repo):
     return expand_c36_notes(parent, json.loads(raw))
 
 
+def validate_c38_delta(parent, delta):
+    validate_source_binding_delta(parent, delta, edition=38, parent_edition=37,
+        parent_notes=C37_NOTES, parent_sha=C37_NOTES_SHA256, scope=C38_SCOPE,
+        governance=C38_GOVERNANCE_REL, governance_sha=C38_GOVERNANCE_SHA256,
+        governance_lines=C38_GOVERNANCE_LINES, paths=C38_SOURCE_UPDATE_PATHS, reason=C38_UPDATE_REASON)
+
+
+def expand_c38_notes(parent, delta):
+    validate_c38_delta(parent, delta)
+    notes = copy.deepcopy(parent)
+    notes['scope'] = delta['scope']
+    notes['evidence'].update(copy.deepcopy(delta['evidence']))
+    for key, update in delta['reviewed_source_updates'].items():
+        if key.startswith('general:'):
+            notes['evidence'][key[len('general:'):]] = copy.deepcopy(update['current_reference'])
+    notes['c38_reviewed_source_updates'] = copy.deepcopy(delta['reviewed_source_updates'])
+    notes['c38_review'] = {key: copy.deepcopy(delta[key]) for key in
+        ('reviewed_parent_notes', 'preserved_structural_snapshot', 'classification_inherited', 'authority')}
+    return notes
+
+
+def load_c38_parent(repo):
+    # C37 stays immutable data. Apply only this descendant's four exact
+    # registry replacements before checking the complete effective evidence.
+    parent = load_c37_parent(repo)
+    raw = (repo / C37_NOTES.relative_to(REPO)).read_bytes()
+    if sha(raw) != C37_NOTES_SHA256:
+        raise Stop('PUBLISHED_C37_REVIEW_NOT_PRESERVED')
+    return expand_c37_notes(parent, json.loads(raw))
+
+
 def prerequisites(record, snapshot, creators):
     """Describe only the declarations already extracted by the existing exporter."""
     result = []
@@ -1507,7 +1557,7 @@ def compose(repo, reviewed_plan=None, expected_plan_sha256=None, *, review_profi
             'application_allowed': False,
             'ledger_adoption_allowed': False, 'semantic_effects_approved': False,
         }
-        if review_profile in ('current90-c23', 'current90-c24', 'current90-c25', 'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29', 'current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37'):
+        if review_profile in ('current90-c23', 'current90-c24', 'current90-c25', 'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29', 'current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37', 'current90-c38'):
             row['routing_classification'] = 'DOMAIN' if owners else 'TECHNICAL_SHARED' if shared else 'UNREVIEWED'
             row['technical_shared_review_routing'] = shared
             row['review_assignment_is_not_functional_approval'] = True
@@ -1596,7 +1646,7 @@ def compose(repo, reviewed_plan=None, expected_plan_sha256=None, *, review_profi
             'all_new_routes_have_governance_contract_and_consumer_evidence': True,
             'historical_pr_state_is_not_current_remote_verification': True,
             'unresolved_routing_is_not_automatically_missing_implementation': True}
-    elif review_profile in ('current90-c23', 'current90-c24', 'current90-c25', 'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29', 'current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37'):
+    elif review_profile in ('current90-c23', 'current90-c24', 'current90-c25', 'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29', 'current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37', 'current90-c38'):
         report['routing_review'] = {
             'profile': review_profile, 'notes_path': str(notes_path.relative_to(repo)),
             **notes['c23_review'], 'reviewed_source_updates': notes['c23_reviewed_source_updates'],
@@ -1607,7 +1657,7 @@ def compose(repo, reviewed_plan=None, expected_plan_sha256=None, *, review_profi
             'preserved_c22_matrix_sha256': C22_MATRIX_SHA256}
         report['input_sha256']['preserved_c22_review_notes'] = C22_NOTES_SHA256
         report['input_sha256']['preserved_c22_review_matrix'] = C22_MATRIX_SHA256
-        if review_profile in ('current90-c24', 'current90-c25', 'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29', 'current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37'):
+        if review_profile in ('current90-c24', 'current90-c25', 'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29', 'current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37', 'current90-c38'):
             report['routing_review']['c23_preserved_parent_notes'] = report['routing_review'].pop('reviewed_parent_notes')
             report['routing_review']['reviewed_source_updates_c23'] = report['routing_review'].pop('reviewed_source_updates')
             report['routing_review'].update(notes['c24_review'])
@@ -1615,84 +1665,90 @@ def compose(repo, reviewed_plan=None, expected_plan_sha256=None, *, review_profi
             report['routing_review']['no_new_routing_or_functional_authority'] = True
             report['input_sha256']['preserved_c23_review_notes'] = C23_NOTES_SHA256
             report['input_sha256']['preserved_c23_structural_snapshot'] = C23_MATRIX_SHA256
-            if review_profile in ('current90-c25', 'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29', 'current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37'):
+            if review_profile in ('current90-c25', 'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29', 'current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37', 'current90-c38'):
                 report['routing_review']['c24_preserved_parent_notes'] = report['routing_review'].pop('reviewed_parent_notes')
                 report['routing_review']['reviewed_source_updates_c24'] = report['routing_review'].pop('reviewed_source_updates')
                 report['routing_review'].update(notes['c25_review'])
                 report['routing_review']['reviewed_source_updates'] = notes['c25_reviewed_source_updates']
                 report['input_sha256']['preserved_c24_review_notes'] = C24_NOTES_SHA256
-                if review_profile in ('current90-c26', 'current90-c27', 'current90-c28', 'current90-c29', 'current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37'):
+                if review_profile in ('current90-c26', 'current90-c27', 'current90-c28', 'current90-c29', 'current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37', 'current90-c38'):
                     report['routing_review']['c25_preserved_parent_notes'] = report['routing_review'].pop('reviewed_parent_notes')
                     report['routing_review']['reviewed_source_updates_c25'] = report['routing_review'].pop('reviewed_source_updates')
                     report['routing_review'].update(notes['c26_review'])
                     report['routing_review']['reviewed_source_updates'] = notes['c26_reviewed_source_updates']
                     report['input_sha256']['preserved_c25_review_notes'] = C25_NOTES_SHA256
-                    if review_profile in ('current90-c27', 'current90-c28', 'current90-c29', 'current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37'):
+                    if review_profile in ('current90-c27', 'current90-c28', 'current90-c29', 'current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37', 'current90-c38'):
                         report['routing_review']['c26_preserved_parent_notes'] = report['routing_review'].pop('reviewed_parent_notes')
                         report['routing_review']['reviewed_source_updates_c26'] = report['routing_review'].pop('reviewed_source_updates')
                         report['routing_review'].update(notes['c27_review'])
                         report['routing_review']['reviewed_source_updates'] = notes['c27_reviewed_source_updates']
                         report['input_sha256']['preserved_c26_review_notes'] = C26_NOTES_SHA256
-                        if review_profile in ('current90-c28', 'current90-c29', 'current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37'):
+                        if review_profile in ('current90-c28', 'current90-c29', 'current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37', 'current90-c38'):
                             report['routing_review']['c27_preserved_parent_notes'] = report['routing_review'].pop('reviewed_parent_notes')
                             report['routing_review']['reviewed_source_updates_c27'] = report['routing_review'].pop('reviewed_source_updates')
                             report['routing_review'].update(notes['c28_review'])
                             report['routing_review']['reviewed_source_updates'] = notes['c28_reviewed_source_updates']
                             report['input_sha256']['preserved_c27_review_notes'] = C27_NOTES_SHA256
-                            if review_profile in ('current90-c29', 'current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37'):
+                            if review_profile in ('current90-c29', 'current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37', 'current90-c38'):
                                 report['routing_review']['c28_preserved_parent_notes'] = report['routing_review'].pop('reviewed_parent_notes')
                                 report['routing_review']['reviewed_source_updates_c28'] = report['routing_review'].pop('reviewed_source_updates')
                                 report['routing_review'].update(notes['c29_review'])
                                 report['routing_review']['reviewed_source_updates'] = notes['c29_reviewed_source_updates']
                                 report['input_sha256']['preserved_c28_review_notes'] = C28_NOTES_SHA256
-                                if review_profile in ('current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37'):
+                                if review_profile in ('current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37', 'current90-c38'):
                                     report['routing_review']['c29_preserved_parent_notes'] = report['routing_review'].pop('reviewed_parent_notes')
                                     report['routing_review']['reviewed_source_updates_c29'] = report['routing_review'].pop('reviewed_source_updates')
                                     report['routing_review'].update(notes['c30_review'])
                                     report['routing_review']['reviewed_source_updates'] = notes['c30_reviewed_source_updates']
                                     report['input_sha256']['preserved_c29_review_notes'] = C29_NOTES_SHA256
-                                    if review_profile in ('current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37'):
+                                    if review_profile in ('current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37', 'current90-c38'):
                                         report['routing_review']['c30_preserved_parent_notes'] = report['routing_review'].pop('reviewed_parent_notes')
                                         report['routing_review']['reviewed_source_updates_c30'] = report['routing_review'].pop('reviewed_source_updates')
                                         report['routing_review'].update(notes['c31_review'])
                                         report['routing_review']['reviewed_source_updates'] = notes['c31_reviewed_source_updates']
                                         report['input_sha256']['preserved_c30_review_notes'] = C30_NOTES_SHA256
-                                        if review_profile in ('current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37'):
+                                        if review_profile in ('current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37', 'current90-c38'):
                                             report['routing_review']['c31_preserved_parent_notes'] = report['routing_review'].pop('reviewed_parent_notes')
                                             report['routing_review']['reviewed_source_updates_c31'] = report['routing_review'].pop('reviewed_source_updates')
                                             report['routing_review'].update(notes['c32_review'])
                                             report['routing_review']['reviewed_source_updates'] = notes['c32_reviewed_source_updates']
                                             report['input_sha256']['preserved_c31_review_notes'] = C31_NOTES_SHA256
-                                            if review_profile in ('current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37'):
+                                            if review_profile in ('current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37', 'current90-c38'):
                                                 report['routing_review']['c32_preserved_parent_notes'] = report['routing_review'].pop('reviewed_parent_notes')
                                                 report['routing_review']['reviewed_source_updates_c32'] = report['routing_review'].pop('reviewed_source_updates')
                                                 report['routing_review'].update(notes['c33_review'])
                                                 report['routing_review']['reviewed_source_updates'] = notes['c33_reviewed_source_updates']
                                                 report['input_sha256']['preserved_c32_review_notes'] = C32_NOTES_SHA256
-                                                if review_profile in ('current90-c34', 'current90-c35', 'current90-c36', 'current90-c37'):
+                                                if review_profile in ('current90-c34', 'current90-c35', 'current90-c36', 'current90-c37', 'current90-c38'):
                                                     report['routing_review']['c33_preserved_parent_notes'] = report['routing_review'].pop('reviewed_parent_notes')
                                                     report['routing_review']['reviewed_source_updates_c33'] = report['routing_review'].pop('reviewed_source_updates')
                                                     report['routing_review'].update(notes['c34_review'])
                                                     report['routing_review']['reviewed_source_updates'] = notes['c34_reviewed_source_updates']
                                                     report['input_sha256']['preserved_c33_review_notes'] = C33_NOTES_SHA256
-                                                    if review_profile in ('current90-c35', 'current90-c36', 'current90-c37'):
+                                                    if review_profile in ('current90-c35', 'current90-c36', 'current90-c37', 'current90-c38'):
                                                         report['routing_review']['c34_preserved_parent_notes'] = report['routing_review'].pop('reviewed_parent_notes')
                                                         report['routing_review']['reviewed_source_updates_c34'] = report['routing_review'].pop('reviewed_source_updates')
                                                         report['routing_review'].update(notes['c35_review'])
                                                         report['routing_review']['reviewed_source_updates'] = notes['c35_reviewed_source_updates']
                                                         report['input_sha256']['preserved_c34_review_notes'] = C34_NOTES_SHA256
-                                                        if review_profile in ('current90-c36', 'current90-c37'):
+                                                        if review_profile in ('current90-c36', 'current90-c37', 'current90-c38'):
                                                             report['routing_review']['c35_preserved_parent_notes'] = report['routing_review'].pop('reviewed_parent_notes')
                                                             report['routing_review']['reviewed_source_updates_c35'] = report['routing_review'].pop('reviewed_source_updates')
                                                             report['routing_review'].update(notes['c36_review'])
                                                             report['routing_review']['reviewed_source_updates'] = notes['c36_reviewed_source_updates']
                                                             report['input_sha256']['preserved_c35_review_notes'] = C35_NOTES_SHA256
-                                                            if review_profile == 'current90-c37':
+                                                            if review_profile in ('current90-c37', 'current90-c38'):
                                                                 report['routing_review']['c36_preserved_parent_notes'] = report['routing_review'].pop('reviewed_parent_notes')
                                                                 report['routing_review']['reviewed_source_updates_c36'] = report['routing_review'].pop('reviewed_source_updates')
                                                                 report['routing_review'].update(notes['c37_review'])
                                                                 report['routing_review']['reviewed_source_updates'] = notes['c37_reviewed_source_updates']
                                                                 report['input_sha256']['preserved_c36_review_notes'] = C36_NOTES_SHA256
+                                                                if review_profile == 'current90-c38':
+                                                                    report['routing_review']['c37_preserved_parent_notes'] = report['routing_review'].pop('reviewed_parent_notes')
+                                                                    report['routing_review']['reviewed_source_updates_c37'] = report['routing_review'].pop('reviewed_source_updates')
+                                                                    report['routing_review'].update(notes['c38_review'])
+                                                                    report['routing_review']['reviewed_source_updates'] = notes['c38_reviewed_source_updates']
+                                                                    report['input_sha256']['preserved_c37_review_notes'] = C37_NOTES_SHA256
     return report
 
 
@@ -1730,44 +1786,44 @@ def markdown(report):
             'Les referències de PR són evidència datada del dossier; aquest procés no consulta GitHub. '
             'Tots 65 UNKNOWN inicials estan revisats:59 tenen ruta acreditada i6 conserven UNKNOWN '
             'amb evidència i responsabilitat tècnica separada; cap queda pendent de primera lectura.', '']
-    elif report.get('routing_review', {}).get('profile') in ('current90-c23', 'current90-c24', 'current90-c25', 'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29', 'current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37'):
+    elif report.get('routing_review', {}).get('profile') in ('current90-c23', 'current90-c24', 'current90-c25', 'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29', 'current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37', 'current90-c38'):
         lines[2:2] = ['Continuació23:86 fitxers amb ruta de revisió de domini i4 amb revisió tècnica compartida '
             '(25/88 dashboard,32 mutex i43 prelude dinàmic). Cap font queda sense revisar. '
             '**Això no són90 aprovacions funcionals.** Les quatre rutes tècniques tenen camp i mètrica separats; '
             'no s’inventa un propietari funcional exclusiu. Les notes/matrius22 i els seus sis UNKNOWN auditats '
             'es preserven. La font224 de reclamacions és canònica; conversió històrica140, activació i permisos '
             'continuen separats. El compositor només llegeix fonts, sense connexió, SQL o adopció de ledger.', '']
-        if report['routing_review']['profile'] in ('current90-c24', 'current90-c25', 'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29', 'current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37'):
+        if report['routing_review']['profile'] in ('current90-c24', 'current90-c25', 'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29', 'current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37', 'current90-c38'):
             lines[2:2] = ['Continuació24: bindings de governança actualitzats explícitament, amb els rangs i anchors '
                 'anteriors preservats. Classificació86/4, rutes, SQL i límits C23 inalterats. '
                 'La matriu C23 continua com a snapshot estructural; aquest report privat acredita els bindings actuals, '
                 'sense una nova aprovació funcional ni aplicació real.', '']
-            if report['routing_review']['profile'] in ('current90-c25', 'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29', 'current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37'):
+            if report['routing_review']['profile'] in ('current90-c25', 'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29', 'current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37', 'current90-c38'):
                 lines[2:2] = ['Continuació25: quatre referències del registre rebasades amb SHA explícits i un annex '
                     'EXEC25. L’ajust de transport UC011 no modifica la classificació SIF86/4 ni aprova identitats, '
                     'regles financeres, importació o aplicació real. Notes C24 i snapshot estructural C23 preservats.', '']
-                if report['routing_review']['profile'] in ('current90-c26', 'current90-c27', 'current90-c28', 'current90-c29', 'current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37'):
+                if report['routing_review']['profile'] in ('current90-c26', 'current90-c27', 'current90-c28', 'current90-c29', 'current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37', 'current90-c38'):
                     lines[2:2] = ['Continuació26: quatre referències del registre rebasades amb SHA explícits i un annex '
                         'EXEC26. La composició del preparador UC011 no modifica els148 SQL, les90 fonts o la classificació '
                         '86/4. Notes C25 i les evidències anteriors es conserven, sense autoritat econòmica o fiscal nova.', '']
-                    if report['routing_review']['profile'] in ('current90-c27', 'current90-c28', 'current90-c29', 'current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37'):
+                    if report['routing_review']['profile'] in ('current90-c27', 'current90-c28', 'current90-c29', 'current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37', 'current90-c38'):
                         lines[2:2] = ['Continuació27: quatre referències del registre rebasades amb SHA explícits i un annex '
                             'EXEC27; una única referència del guard d’identitat queda vinculada a la font externa exacta i '
                             'al fitxer complet324, amb prova anterior preservada. El preflight compartit i el rebut final '
                             'de preparació no alteren la classificació SIF86/4 '
                             'ni els148 SQL. Notes C26 i evidències anteriors preservades; cap aplicació real autoritzada.', '']
-                        if report['routing_review']['profile'] in ('current90-c28', 'current90-c29', 'current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37'):
+                        if report['routing_review']['profile'] in ('current90-c28', 'current90-c29', 'current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37', 'current90-c38'):
                             lines[2:2] = ['Continuació28: onze referències completes del guard del primer bloc i una del '
                                 'guard de governança vinculades als blobs Git exactes de la continuació externa, més quatre '
                                 'fragments preservats del registre i l’annex EXEC28. Notes C27,148 SQL,90 fonts i86/4 '
                                 'preservats. La qualificació SQLSTATE i la integritat del paquet preparat no concedeixen '
                                 'autoritat funcional, permisos, importació ni aplicació real.', '']
-                            if report['routing_review']['profile'] in ('current90-c29', 'current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37'):
+                            if report['routing_review']['profile'] in ('current90-c29', 'current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37', 'current90-c38'):
                                 lines[2:2] = ['Continuació29: quatre referències del registre rebasades amb SHA explícits, '
                                     'rangs i anchors preservats, i l’annex EXEC29. L’equivalència temporal dels comparadors '
                                     'offline no altera els148 SQL, les90 fonts, la classificació86/4 o els guards heretats. '
                                     'Notes C28 i evidències anteriors preservades; cap autoritat funcional o aplicació real.', '']
-                                if report['routing_review']['profile'] in ('current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37'):
+                                if report['routing_review']['profile'] in ('current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37', 'current90-c38'):
                                     lines[2:2] = ['Continuació30: quatre referències del registre rebasades amb SHA explícits, '
                                         'rangs i anchors preservats, i l’annex EXEC30. El postflight offline unificat reutilitza '
                                         'els reconciliadors existents i manté les revisions; no altera els148 SQL, les90 fonts '
@@ -1819,7 +1875,7 @@ def markdown(report):
                       'Evidència: ' + '; '.join(
                           f"[{ref['path']}:{ref['lines'][0]}](../../{ref['path']})"
                           for ref in audit['evidence']) + '.', '']
-    elif report.get('routing_review', {}).get('profile') in ('current90-c23', 'current90-c24', 'current90-c25', 'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29', 'current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37'):
+    elif report.get('routing_review', {}).get('profile') in ('current90-c23', 'current90-c24', 'current90-c25', 'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29', 'current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37', 'current90-c38'):
         lines += ['## Contractes tècnics compartits', '',
             'Aquestes quatre files tenen revisió acreditada del contracte físic compartit. '
             'No es compten com a rutes de domini funcional ni concedeixen permisos o activen consumidors.', '']
@@ -1831,40 +1887,45 @@ def markdown(report):
                         for ref in technical['evidence']) + '.', '']
     lines += ['[Procediment del compositor](MIGRACIO-SIF-MATRIU-EFECTES-2026-10-29.md). '
               'Sense migració real, adopció del ledger o certificació global.', '']
-    if report.get('routing_review', {}).get('profile') in ('current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37'):
+    if report.get('routing_review', {}).get('profile') in ('current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37', 'current90-c38'):
         lines[2:2] = ['Continuació31: quatre fragments del registre i l’annex EXEC31 vinculats explícitament. '
                       'El contracte WEB nou buit i el diagnòstic GESTIO no alteren els148 SQL SIF, '
                       'les90 fonts o la classificació86/4. Cap autoritat funcional nova o habilitació DEV.', '']
-    if report.get('routing_review', {}).get('profile') in ('current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37'):
+    if report.get('routing_review', {}).get('profile') in ('current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37', 'current90-c38'):
         lines[2:2] = ['Continuació32: quatre fragments del registre i l’annex EXEC32 vinculats explícitament. '
                       'La cobertura exhaustiva de destins i la selecció explícita de servidors no alteren '
                       'els148 SQL SIF, les90 fonts o la classificació86/4. Cap autoritat funcional nova, '
                       'aprovació de dades o habilitació DEV.', '']
-    if report.get('routing_review', {}).get('profile') in ('current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37'):
+    if report.get('routing_review', {}).get('profile') in ('current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37', 'current90-c38'):
         lines[2:2] = ['Continuació33: quatre fragments del registre i l’annex EXEC33 vinculats explícitament. '
                       'La verificació offline del paquet preparat no altera els148 SQL SIF, les90 fonts '
                       'o la classificació86/4. Cap autoritat funcional nova, aprovació material, connexió '
                       'o habilitació DEV.', '']
-    if report.get('routing_review', {}).get('profile') in ('current90-c34', 'current90-c35', 'current90-c36', 'current90-c37'):
+    if report.get('routing_review', {}).get('profile') in ('current90-c34', 'current90-c35', 'current90-c36', 'current90-c37', 'current90-c38'):
         lines[2:2] = ['Continuació34: quatre fragments del registre i l’annex EXEC34 vinculats explícitament. '
                       'La vinculació dels plans no fiscals a la identitat del servidor no altera els148 SQL SIF, '
                       'les90 fonts o la classificació86/4. Cap autoritat funcional nova, aprovació material, '
                       'connexió o habilitació DEV.', '']
-    if report.get('routing_review', {}).get('profile') in ('current90-c35', 'current90-c36', 'current90-c37'):
+    if report.get('routing_review', {}).get('profile') in ('current90-c35', 'current90-c36', 'current90-c37', 'current90-c38'):
         lines[2:2] = ['Continuació35: quatre fragments del registre i l’annex EXEC35 vinculats explícitament. '
                       'El contracte de transport UC011 revisat no altera els148 SQL SIF, les90 fonts '
                       'o la classificació86/4. Cap autoritat funcional nova, importació fiscal, connexió '
                       'o habilitació DEV.', '']
-    if report.get('routing_review', {}).get('profile') in ('current90-c36', 'current90-c37'):
+    if report.get('routing_review', {}).get('profile') in ('current90-c36', 'current90-c37', 'current90-c38'):
         lines[2:2] = ['Continuació36: quatre fragments del registre i l’annex EXEC36 vinculats explícitament. '
                       'El perfil global del runner i l’exclusió revisada de la intranet retirada no alteren '
                       'els148 SQL SIF, les90 fonts o la classificació86/4. Cap autoritat funcional nova, '
                       'permís, importació fiscal, connexió o habilitació DEV.', '']
-    if report.get('routing_review', {}).get('profile') == 'current90-c37':
+    if report.get('routing_review', {}).get('profile') in ('current90-c37', 'current90-c38'):
         lines[2:2] = ['Continuació37: quatre fragments del registre i EXEC37 vinculats explícitament. '
                       'La prevalença aprovada dels originals per als camps no fiscals no altera '
                       'els148 SQL SIF, les90 fonts o la classificació86/4. No autoritza modificar '
                       'factures històriques, importar dades fiscals, activar o aplicar a DEV.', '']
+    if report.get('routing_review', {}).get('profile') == 'current90-c38':
+        lines[2:2] = ['Continuació38: quatre fragments del registre i EXEC38 vinculats explícitament. '
+                      'La consolidació de branques i el tancament tècnic de polítiques existents no '
+                      'alteren els148 SQL SIF, les90 fonts o la classificació86/4. Cap autoritat '
+                      'fiscal nova, aplicació a DEV o merge a main.', '']
     return '\n'.join(lines)
 
 
@@ -1882,8 +1943,8 @@ def main():
     parser.add_argument('--checkout', type=Path, default=REPO)
     parser.add_argument('--reviewed-plan', type=Path)
     parser.add_argument('--expected-plan-sha256')
-    parser.add_argument('--review-profile', choices=('current90', 'current90-c22', 'current90-c23', 'current90-c24', 'current90-c25', 'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29', 'current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37'), default=DEFAULT_REVIEW_PROFILE,
-                        help='Default C37 source bindings preserve prior classification; historical profiles require compatible source checkouts.')
+    parser.add_argument('--review-profile', choices=('current90', 'current90-c22', 'current90-c23', 'current90-c24', 'current90-c25', 'current90-c26', 'current90-c27', 'current90-c28', 'current90-c29', 'current90-c30', 'current90-c31', 'current90-c32', 'current90-c33', 'current90-c34', 'current90-c35', 'current90-c36', 'current90-c37', 'current90-c38'), default=DEFAULT_REVIEW_PROFILE,
+                        help='Default C38 source bindings preserve prior classification; historical profiles require compatible source checkouts.')
     parser.add_argument('--out-report', type=Path)
     parser.add_argument('--out-matrix', type=Path)
     args = parser.parse_args()

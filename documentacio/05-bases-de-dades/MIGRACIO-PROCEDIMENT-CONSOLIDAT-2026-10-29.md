@@ -1,9 +1,11 @@
 # Migració de quatre BDs: procediment vigent i límits d'aplicació
 
-**Entrada vigent C37 — 03/11/2026.** Aquesta és la guia única de preparació i
+**Entrada vigent C38 — 04/11/2026.** Aquesta és la guia única de preparació i
 d'aplicació controlada posterior de #1410 i la seva continuació #1441.
-Sota [EXEC37](../../00-control/01-governanca/EXEC-MIGRACIO-PREVALENCA-ARXIUS-I-ACTUALITZACIO-NOFISCAL-2026-11-03-37.md), els antecedents i les proves anteriors es conserven al final; els seus límits
+Sota [EXEC38](../../00-control/01-governanca/EXEC-MIGRACIO-CONSOLIDACIO-BRANQUES-I-TANCAMENT-TECNIC-2026-11-04-38.md), els antecedents i les proves anteriors es conserven al final; els seus límits
 històrics no substitueixen l'ordre actual d'aquesta secció.
+
+[Consolidació i tancament tècnic C38](MIGRACIO-CONSOLIDACIO-I-TANCAMENT-PENDENTS-2026-11-04.md): dues ascendències conservades i cinc resolucions revisades; 14 polítiques ja acreditades reflectides al catàleg, 146 destins amb disposició explícita i 155 revisions de dades/preservació. Les tres diferències WEB d'autenticació SMTP es preserven segons la política DEV existent: no calen valors nous per preparar la migració. No hi ha aprovació de buits o població material. Les decisions ACL, UC011 i les comprovacions del destí efectiu conserven els seus gates.
 
 La responsable ha fixat que els arxius originals aportats prevalen per als
 camps no fiscals divergents. El mateix runner incorpora un pla privat
@@ -11,6 +13,14 @@ d'actualitzacions abans/després, separat dels INSERT de files absents.
 [Procediment C37 complet, abast, represa i límits](MIGRACIO-ACTUALITZACIO-NOFISCAL-DES-DELS-ARXIUS-2026-11-03.md).
 La prohibició antiga de sobreescriure aquests camps queda superada només
 dins aquest abast; factures històriques, configuració i permisos es preserven.
+
+**Qualificació C38 executada:** 488 proves pures i 155 comprovacions de fonts
+SIF correctes, zero omissions; 129 fonts compilades, 59 pins de codi i
+50 contractes estables. Preparació integral exit0/747,871s, 789 artefactes;
+postflight dels snapshots aportats exit2 REVIEW/220,612s. Els 976 UPDATE i
+els 60 lots de 3.075 candidats INSERT es conserven. Els deu casos MySQL C37
+i 146 PHP C35 només es retenen per blobs de codi immutables: no s'han
+reexecutat en C38. [Evidència, resolucions i límits C38](../05-proves-i-evidencies/MIGRACIO-CONSOLIDACIO-BRANQUES-I-TANCAMENT-PROVES-2026-11-04.md).
 
 **Qualificació C37 executada:**484 proves pures,147 comprovacions de fonts
 SIF i10 casos nous amb MySQL8.0.40 real, sense omissions en aquestes passades.
@@ -41,9 +51,9 @@ subjectes als gates indicats. No habiliten activació, cobrament, fiscalitat o m
 
 La matriu executable cobreix **95 taules originals i 903 camps**: 82 COPY,
 tres COPY_AND_DERIVE, set EXCLUDE, un OWNER_HANDOFF i dos REVIEW. Les
-**32 polítiques de destí** cobreixen taules, patrons i columnes: les31
-prèvies més l’exclusió/preservació de la intranet GESTIO ja aprovada a EXEC04.
-No equivalen a32 taules que s’hagin d’omplir. Les **20 regles entre serveis**
+**46 polítiques de destí** cobreixen taules, patrons i columnes: les32
+del tall C36 i14 polítiques de preservació/no backfill ja acreditades i
+reflectides a C38. No equivalen a46 taules que s’hagin d’omplir. Les **20 regles entre serveis**
 inclouen preservació, còpia, derivació condicionada i exclusions; no són
 20 transformadors de dades pendents.
 
@@ -83,8 +93,9 @@ administratiu pendent com si ja estigués implementat o autoritzat.
 Els holds no poden allargar la retenció documental aprovada; les revocacions
 no es reconstrueixen de baixes o descomptes; `web_sif_resource_link` no es
 confón amb `WEB.fact_rels`. Es preserven els registres existents i no s'inventa
-història per omplir aquests destins. C36 reflecteix l’exclusió ja aprovada de `gestio_dev.intranet`:132 rutes
-o polítiques conegudes i169 revisions pendents. L’anotació històrica es
+història per omplir aquests destins. C36 va reflectir l’exclusió ja aprovada de `gestio_dev.intranet`. C38
+reconeix14 polítiques tècniques més:146 rutes o polítiques conegudes i155
+revisions de dades/preservació pendents. L’anotació històrica es
 conserva; no s’ha aprovat poblar, crear o buidar aquesta taula.
 
 El paquet privat emet `target_coverage/target_table_coverage.json` i els

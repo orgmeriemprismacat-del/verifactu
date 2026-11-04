@@ -1,0 +1,315 @@
+{
+  "format": "PRISMA_C38_CONTROLLED_CONSOLIDATION_AND_TECHNICAL_CLOSURE_PROOF_V1",
+  "proof_phase": "PREPUBLICATION_TREE_QUALIFICATION_NOT_HOSTING_OR_DATA_APPLICATION",
+  "decision": "EXEC-MIGRACIO-CONSOLIDACIO-BRANQUES-I-TANCAMENT-TECNIC-2026-11-04-38",
+  "controlled_workbranch_consolidation": {
+    "required_parents": [
+      "dfb205301e3ae7757a9118df32f1f4d57ca6e123",
+      "2dfad43bb0aed18dea643da2b8c656bae53c914a"
+    ],
+    "explicit_user_authorization_scoped_to_PR1410_and_PR1441": true,
+    "canonical_review_PR": 1410,
+    "work_branches_require_same_final_commit_via_leased_fast_forward_updates": true,
+    "PR1441_closed_or_merged_status_not_asserted_before_publication": true,
+    "reviewed_resolution_count": 5,
+    "principal_commits_preserved": 15,
+    "principal_changed_paths_preserved": 7,
+    "reviewed_resolution_paths": [
+      "documentacio/05-bases-de-dades/MIGRACIO-PROCEDIMENT-CONSOLIDAT-2026-10-29.md",
+      "documentacio/05-bases-de-dades/MIGRACIO-VERIFICACIO-COMPLETESA-LOTS-NOFISCALS-2026-11-03.md",
+      "scripts/migration/4bd-2026-10-29/README.md",
+      "scripts/migration/4bd-2026-10-29/test_verify_nonfiscal_batch_bundle.py",
+      "scripts/migration/4bd-2026-10-29/verify_nonfiscal_batch_bundle.py"
+    ],
+    "principal_document_blocks_byte_exact": true,
+    "principal_eleven_test_AST_unchanged": true,
+    "known_root_journal_regressions_preserved": 3,
+    "force_push_or_history_replacement_authorized": false,
+    "main_merge_authorized": false,
+    "actual_published_commit_self_reference_included": false
+  },
+  "technical_policy_closure": {
+    "existing_exact_authorities_recognized": 14,
+    "policies_before": 32,
+    "policies_after": 46,
+    "known_targets_before": 132,
+    "known_targets_after": 146,
+    "owner_reviews_before": 169,
+    "owner_reviews_after": 155,
+    "source_tables": 95,
+    "source_fields": 903,
+    "target_inventory": 301,
+    "source_routes_and_physical_inventory_unchanged": true,
+    "four_count_SQL_byte_identical": true,
+    "historical_population_or_empty_state_or_automatic_write_newly_approved": false,
+    "current_data_or_full_migration_qualified_by_classification": false,
+    "targets": [
+      {
+        "target": "sif_dev.course_change_event_legacy_20260915",
+        "policy": "PRESERVE_CANONICAL_LEGACY_EVENT_ARCHIVE_NO_MODEL_INFERENCE",
+        "existing_mechanism": "sif/database/migrations/2026_10_04_000034_prepare_course_change_event_legacy.sql",
+        "authority_paths": [
+          "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "sif/database/migrations/2026_10_04_000034_prepare_course_change_event_legacy.sql"
+        ],
+        "new_population_empty_or_automatic_write_approval": false,
+        "current_rows_verified": false
+      },
+      {
+        "target": "sif_dev.sif_legacy_summary_projection",
+        "policy": "PRESERVE_UC047_OWNER_OPERATIONAL_STATE_NO_FISCAL_HISTORY_IMPORT",
+        "existing_mechanism": "UC047 canonical projection/revision owner; not UC011 invoice importer",
+        "authority_paths": [
+          "00-control/01-governanca/DEC-UC047-STATE-2026-10-16-01.md",
+          "sif/database/migrations/2026_10_16_000047_add_legacy_summary_projection_journal.sql"
+        ],
+        "new_population_empty_or_automatic_write_approval": false,
+        "current_rows_verified": false
+      },
+      {
+        "target": "sif_dev.sif_legacy_summary_projection_event",
+        "policy": "PRESERVE_UC047_OWNER_OPERATIONAL_STATE_NO_FISCAL_HISTORY_IMPORT",
+        "existing_mechanism": "UC047 canonical projection/revision owner; not UC011 invoice importer",
+        "authority_paths": [
+          "00-control/01-governanca/DEC-UC047-STATE-2026-10-16-01.md",
+          "sif/database/migrations/2026_10_16_000047_add_legacy_summary_projection_journal.sql"
+        ],
+        "new_population_empty_or_automatic_write_approval": false,
+        "current_rows_verified": false
+      },
+      {
+        "target": "sif_dev.sif_legacy_summary_projection_item",
+        "policy": "PRESERVE_UC047_OWNER_OPERATIONAL_STATE_NO_FISCAL_HISTORY_IMPORT",
+        "existing_mechanism": "UC047 canonical projection/revision owner; not UC011 invoice importer",
+        "authority_paths": [
+          "00-control/01-governanca/DEC-UC047-STATE-2026-10-16-01.md",
+          "sif/database/migrations/2026_10_16_000047_add_legacy_summary_projection_journal.sql"
+        ],
+        "new_population_empty_or_automatic_write_approval": false,
+        "current_rows_verified": false
+      },
+      {
+        "target": "sif_dev.sif_legacy_summary_revision",
+        "policy": "PRESERVE_UC047_OWNER_OPERATIONAL_STATE_NO_FISCAL_HISTORY_IMPORT",
+        "existing_mechanism": "UC047 canonical projection/revision owner; not UC011 invoice importer",
+        "authority_paths": [
+          "00-control/01-governanca/DEC-UC047-STATE-2026-10-16-01.md",
+          "sif/database/migrations/2026_10_16_000047_add_legacy_summary_projection_journal.sql",
+          "sif/database/migrations/2026_10_16_000048_add_legacy_summary_revisions.sql"
+        ],
+        "new_population_empty_or_automatic_write_approval": false,
+        "current_rows_verified": false
+      },
+      {
+        "target": "sif_dev.sif_schema_migration",
+        "policy": "PRESERVE_CANONICAL_LEDGER_ONLY_MIGRATIONRUNNER_APPEND",
+        "existing_mechanism": "sif/src/Database/MigrationRunner.php",
+        "authority_paths": [
+          "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+          "sif/src/Database/MigrationRunner.php"
+        ],
+        "new_population_empty_or_automatic_write_approval": false,
+        "current_rows_verified": false
+      },
+      {
+        "target": "sif_dev.sif_seed_migration",
+        "policy": "PRESERVE_CANONICAL_SEED_LEDGER_NO_SEED_EXECUTION",
+        "existing_mechanism": "sif/src/Database/MigrationRunner.php",
+        "authority_paths": [
+          "00-control/01-governanca/EXEC-MIGRACIO-TRANSICIONS-TRIGGERS-LAB-2026-10-29-17.md",
+          "sif/database/migrations/2026_10_08_000008_add_seed_migration_ledger.sql"
+        ],
+        "new_population_empty_or_automatic_write_approval": false,
+        "current_rows_verified": false
+      },
+      {
+        "target": "sif_dev.web_invoice_relation_outbox",
+        "policy": "PRESERVE_CANONICAL_RUNTIME_PROJECTION_NO_HISTORICAL_BACKFILL",
+        "existing_mechanism": "sif/src/Database/WebInvoiceRelationOutboxMigrationGuard.php + canonical owner outbox/projector",
+        "authority_paths": [
+          "sif/database/migrations/2026_10_14_000001_add_web_invoice_relation_outbox.sql"
+        ],
+        "new_population_empty_or_automatic_write_approval": false,
+        "current_rows_verified": false
+      },
+      {
+        "target": "sif_dev.web_invoice_relation_projection_event",
+        "policy": "PRESERVE_CANONICAL_RUNTIME_PROJECTION_NO_HISTORICAL_BACKFILL",
+        "existing_mechanism": "sif/src/Database/WebInvoiceRelationOutboxMigrationGuard.php + canonical owner outbox/projector",
+        "authority_paths": [
+          "sif/database/migrations/2026_10_14_000001_add_web_invoice_relation_outbox.sql"
+        ],
+        "new_population_empty_or_automatic_write_approval": false,
+        "current_rows_verified": false
+      },
+      {
+        "target": "web_dev.fact_relation_maintenance_event",
+        "policy": "PRESERVE_OWNER_MAINTENANCE_EVENTS_NO_HISTORICAL_BACKFILL",
+        "existing_mechanism": "UC044 canonical reviewed fact-relation maintenance workflow",
+        "authority_paths": [
+          "web/database/migrations/2026_10_16_000044_add_fact_relation_maintenance_history.sql"
+        ],
+        "new_population_empty_or_automatic_write_approval": false,
+        "current_rows_verified": false
+      },
+      {
+        "target": "web_dev.idpag_sequence",
+        "policy": "CANONICAL_EMPTY_PREREQUISITE_THEN_VERIFIED_MONOTONIC_HIGHWATER",
+        "existing_mechanism": "prepare_idpag_sequence_schema.py + finalize_web_data_migration.py + reconcile_idpag_highwater.py",
+        "authority_paths": [
+          "00-control/01-governanca/EXEC-MIGRACIO-IDPAG-PREREQUISIT-DADES-2026-10-29-07.md"
+        ],
+        "new_population_empty_or_automatic_write_approval": false,
+        "current_rows_verified": false
+      },
+      {
+        "target": "web_dev.sif_legacy_summary_history",
+        "policy": "PRESERVE_UC047_WEB_STATE_AND_HISTORY_NO_HISTORICAL_BACKFILL",
+        "existing_mechanism": "UC047 WEB canonical state/history projection",
+        "authority_paths": [
+          "00-control/01-governanca/DEC-UC047-STATE-2026-10-16-01.md",
+          "web/database/migrations/2026_10_16_000047_add_sif_summary_state.sql"
+        ],
+        "new_population_empty_or_automatic_write_approval": false,
+        "current_rows_verified": false
+      },
+      {
+        "target": "web_dev.sif_legacy_summary_state",
+        "policy": "PRESERVE_UC047_WEB_STATE_AND_HISTORY_NO_HISTORICAL_BACKFILL",
+        "existing_mechanism": "UC047 WEB canonical state/history projection",
+        "authority_paths": [
+          "00-control/01-governanca/DEC-UC047-STATE-2026-10-16-01.md",
+          "web/database/migrations/2026_10_16_000047_add_sif_summary_state.sql"
+        ],
+        "new_population_empty_or_automatic_write_approval": false,
+        "current_rows_verified": false
+      },
+      {
+        "target": "web_dev.web_sif_integration_outbox",
+        "policy": "PRESERVE_EXISTING_UC111_QUEUE_NO_HISTORICAL_BACKFILL_OR_REPLAY",
+        "existing_mechanism": "web/inc/Uc111JasomStageOutbox.php and reviewed UC111 owner workflow",
+        "authority_paths": [
+          "web/database/migrations/2026_10_26_uc111_outbox_commercial_snapshot.sql"
+        ],
+        "new_population_empty_or_automatic_write_approval": false,
+        "current_rows_verified": false
+      }
+    ]
+  },
+  "remaining_target_review_disposition": {
+    "initial_review_checklist_rows": 169,
+    "current_preservation_or_reconciliation_required": 79,
+    "owner_data_or_operation_authority_required": 75,
+    "existing_WEB_estat_role_decision_preserve_without_new_master": 1,
+    "technical_policy_gaps_closed": 14,
+    "historical_annotation_rows_preserved": 170,
+    "all_remaining_reviews_assumed_missing_ETL_or_approved_empty": false
+  },
+  "current_tests": {
+    "pure_cases": 488,
+    "pure_failures": 0,
+    "pure_errors": 0,
+    "pure_skips": 0,
+    "pure_seconds": 35.162,
+    "compiled_Python_sources": 129,
+    "runtime_pins": 59,
+    "contract_pins": 50,
+    "pins_stable": true,
+    "SIF_source_cases": 155,
+    "SIF_source_pins": 484,
+    "SIF_profile": "current90-c38",
+    "SIF_source_seconds": 206.727,
+    "SIF_pins_stable": true,
+    "static_sources_checked": 69,
+    "workflow_parsed_locally": true,
+    "GitHub_Actions_PASS_claimed": false
+  },
+  "retained_prior_native_evidence": {
+    "C37_MySQL_cases": 10,
+    "C35_PHP_cases": 146,
+    "native_code_pins_unchanged": 4,
+    "owner_suite_files_and_contract9_Git_blobs_rechecked": true,
+    "new_MySQL_cases_executed_in_C38": 0,
+    "new_PHP_cases_executed_in_C38": 0,
+    "prior_RAM_runtimes_and_sparse_checkout_absent": true,
+    "retention_is_not_a_new_runtime_or_hosting_qualification": true
+  },
+  "actual_private_preparation": {
+    "exit_code": 0,
+    "seconds": 747.871,
+    "generated_files": 789,
+    "generated_directories": 58,
+    "all_generated_and_postflight_files_rehashed": 829,
+    "INSERT_batches": 60,
+    "missing_INSERT_candidates": 3075,
+    "INSERT_targets": 37,
+    "source_authoritative_UPDATE_rows_prepared": 976,
+    "UPDATE_cells": 2790,
+    "UPDATE_tables": 18,
+    "source_authoritative_plan_byte_identical_C37": true,
+    "updates_applied": false,
+    "original_sources_reconstructed_offline": true,
+    "actual_original_source_reconstruction_seconds": 136.711,
+    "independent_total_seconds": 150.223,
+    "UC011_files_byte_identical_C37": 670,
+    "plan_and_dossier_byte_identical_C37": true,
+    "postflight_exit_code": 2,
+    "postflight_status": "REVIEW_REQUIRED",
+    "postflight_seconds": 220.612,
+    "postflight_generated_files": 40,
+    "postflight_generated_directories": 6,
+    "supplied_historical_snapshots_are_not_new_postapplication_exports": true,
+    "actual_private_ZIP_extraction_fresh_inodes": true,
+    "ZIP_files_including_report": 790,
+    "ZIP_directories_including_root": 59,
+    "ZIP_paths_bytes_modes_CRC_SHA_verified": true,
+    "roundtrip_verify_package_exit_code": 0,
+    "roundtrip_verify_package_seconds": 5.168,
+    "complete_INSERT_chunk_verifier_exit_code": 0,
+    "complete_INSERT_chunk_verifier_seconds": 0.285,
+    "whole_pristine_packet_verifier_exit_code": 0,
+    "whole_pristine_packet_verifier_seconds": 2.253,
+    "private_data_or_artifact_hashes_published": false
+  },
+  "owner_and_application_boundaries": {
+    "ACL_fields_awaiting_decision": 9,
+    "ACL_missing_catalog_role_fields": 4,
+    "ACL_empty_token_fields": 5,
+    "valid_role_zero_preserved": true,
+    "ACL_parser_defect_reproduced": false,
+    "new_RBAC_migrator_required": false,
+    "ACL_grants_or_roles_invented": false,
+    "WEB_DEV_configuration_differences": 3,
+    "WEB_DEV_configuration_migration_dispositions_closed": 3,
+    "WEB_DEV_configuration_disposition": "PRESERVE_EXISTING_DEV_AUTH_CONFIGURATION",
+    "WEB_DEV_configuration_new_values_required_to_prepare_migration": false,
+    "WEB_DEV_configuration_closures_are_separate_from_14_table_policy_closures": true,
+    "immutable_global_configuration_conflict_index_still_excluded": 3,
+    "new_DEV_configuration_values_approved": false,
+    "SMTP_or_hosting_validated_or_all_aliases_assumed_active": false,
+    "INTRA_inert_password_and_configuration_setup_remains_separate": true,
+    "administrative_invoice_missing": 65,
+    "administrative_invoice_divergent": 31,
+    "UC011_owner_PR": 870,
+    "UC011_invoice_writer_duplicated": false,
+    "SIF_above14_LAB_ONLY_is_an_application_gate_not_missing_DDL": true,
+    "canonical_SIF_SQL": 148,
+    "MigrationRunner_code_unchanged_and_ledger_not_edited": true,
+    "owner_155_reviews_not_155_assumed_missing_migrators": true,
+    "WEB_DEV_configuration_evidence_phase": "THREE_EXISTING_ROWS_IN_PINNED_SUPPLIED_SNAPSHOTS_NOT_LIVE_DEV"
+  },
+  "code_files_sha256": {
+    "scripts/migration/4bd-2026-10-29/audit_components/economic.json": "c3ea1ee81eee35e2e9d46704a89e22aad82db0d73a9505f50937b9df0809d9e4",
+    "scripts/migration/4bd-2026-10-29/audit_components/web_content.json": "687f0b4a821ac32bc906146bf86c8d79105928bd5bc310b7023e73bcd7c2912e",
+    "scripts/migration/4bd-2026-10-29/test_target_table_coverage.py": "266c5185d54d3b5e141a83cfc3d6694645ea43f8b9d262db601670a794fce40d",
+    "scripts/migration/4bd-2026-10-29/sif_dev/prepare_execution_effect_matrix.py": "61ca460fe01bfd6166395a9399f246f7d84d054f86821b4e64d2089e41fe7de9",
+    "scripts/migration/4bd-2026-10-29/test_sif_effect_matrix_c38.py": "29be5a9712139f7d19e2815cdbe36447cb42fb0d0c88c1d3191f788ad8cf6dc9",
+    "scripts/migration/4bd-2026-10-29/validate_static.py": "8719665b035ce13920afd2ec2782244642e0bc5695360a2e40f17108608e3f41"
+  },
+  "DEV_or_production_SQL_executed": false,
+  "historical_invoices_modified_or_reissued": false,
+  "fiscal_records_hashes_AEAT_charges_grants_seeds_or_activation_generated": false,
+  "deployment_or_main_merge_performed": false,
+  "all_data_migrated": false,
+  "hosting_validated": false
+}

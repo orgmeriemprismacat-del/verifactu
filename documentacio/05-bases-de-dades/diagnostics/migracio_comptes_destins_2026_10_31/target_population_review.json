@@ -657,7 +657,30 @@
       "data_reconciliation_complete": false,
       "approved_empty_state": false,
       "all_data_migrated": false,
-      "review_annotation_is_not_population_policy_or_execution_approval": true
+      "review_annotation_is_not_population_policy_or_execution_approval": true,
+      "current_catalog_disposition_C38": {
+        "coverage_status": "EXPLICIT_TABLE_POLICY",
+        "owner_population_review_pending": false,
+        "existing_history_policy": "PRESERVE_CANONICAL_LEGACY_EVENT_ARCHIVE_NO_MODEL_INFERENCE",
+        "responsible_existing_mechanism": "sif/database/migrations/2026_10_04_000034_prepare_course_change_event_legacy.sql",
+        "existing_authority_evidence": [
+          {
+            "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+            "anchor_or_quote": "No tocar `course_change_event` per model inferit."
+          },
+          {
+            "path": "sif/database/migrations/2026_10_04_000034_prepare_course_change_event_legacy.sql",
+            "anchor_or_quote": "THEN 'RENAME TABLE course_change_event TO course_change_event_legacy_20260915'"
+          }
+        ],
+        "new_population_approval_granted": false,
+        "historical_direct_copy_allowed": false,
+        "automatic_data_write_allowed": false,
+        "approved_empty_state": false,
+        "current_rows_verified": false,
+        "data_reconciliation_complete": false,
+        "application_allowed": false
+      }
     },
     {
       "target": "sif_dev.course_change_fiscal_effect",
@@ -4103,7 +4126,30 @@
       "data_reconciliation_complete": false,
       "approved_empty_state": false,
       "all_data_migrated": false,
-      "review_annotation_is_not_population_policy_or_execution_approval": true
+      "review_annotation_is_not_population_policy_or_execution_approval": true,
+      "current_catalog_disposition_C38": {
+        "coverage_status": "EXPLICIT_TABLE_POLICY",
+        "owner_population_review_pending": false,
+        "existing_history_policy": "PRESERVE_UC047_OWNER_OPERATIONAL_STATE_NO_FISCAL_HISTORY_IMPORT",
+        "responsible_existing_mechanism": "UC047 canonical projection/revision owner; not UC011 invoice importer",
+        "existing_authority_evidence": [
+          {
+            "path": "00-control/01-governanca/DEC-UC047-STATE-2026-10-16-01.md",
+            "anchor_or_quote": "L'històric de peticions, estats projectats i resultats es conserva."
+          },
+          {
+            "path": "sif/database/migrations/2026_10_16_000047_add_legacy_summary_projection_journal.sql",
+            "anchor_or_quote": "-- UC-047: operational recovery only. No fiscal/payment backfill or mutation."
+          }
+        ],
+        "new_population_approval_granted": false,
+        "historical_direct_copy_allowed": false,
+        "automatic_data_write_allowed": false,
+        "approved_empty_state": false,
+        "current_rows_verified": false,
+        "data_reconciliation_complete": false,
+        "application_allowed": false
+      }
     },
     {
       "target": "sif_dev.sif_legacy_summary_projection_event",
@@ -4153,7 +4199,30 @@
       "data_reconciliation_complete": false,
       "approved_empty_state": false,
       "all_data_migrated": false,
-      "review_annotation_is_not_population_policy_or_execution_approval": true
+      "review_annotation_is_not_population_policy_or_execution_approval": true,
+      "current_catalog_disposition_C38": {
+        "coverage_status": "EXPLICIT_TABLE_POLICY",
+        "owner_population_review_pending": false,
+        "existing_history_policy": "PRESERVE_UC047_OWNER_OPERATIONAL_STATE_NO_FISCAL_HISTORY_IMPORT",
+        "responsible_existing_mechanism": "UC047 canonical projection/revision owner; not UC011 invoice importer",
+        "existing_authority_evidence": [
+          {
+            "path": "00-control/01-governanca/DEC-UC047-STATE-2026-10-16-01.md",
+            "anchor_or_quote": "L'històric de peticions, estats projectats i resultats es conserva."
+          },
+          {
+            "path": "sif/database/migrations/2026_10_16_000047_add_legacy_summary_projection_journal.sql",
+            "anchor_or_quote": "-- UC-047: operational recovery only. No fiscal/payment backfill or mutation."
+          }
+        ],
+        "new_population_approval_granted": false,
+        "historical_direct_copy_allowed": false,
+        "automatic_data_write_allowed": false,
+        "approved_empty_state": false,
+        "current_rows_verified": false,
+        "data_reconciliation_complete": false,
+        "application_allowed": false
+      }
     },
     {
       "target": "sif_dev.sif_legacy_summary_projection_item",
@@ -4203,7 +4272,30 @@
       "data_reconciliation_complete": false,
       "approved_empty_state": false,
       "all_data_migrated": false,
-      "review_annotation_is_not_population_policy_or_execution_approval": true
+      "review_annotation_is_not_population_policy_or_execution_approval": true,
+      "current_catalog_disposition_C38": {
+        "coverage_status": "EXPLICIT_TABLE_POLICY",
+        "owner_population_review_pending": false,
+        "existing_history_policy": "PRESERVE_UC047_OWNER_OPERATIONAL_STATE_NO_FISCAL_HISTORY_IMPORT",
+        "responsible_existing_mechanism": "UC047 canonical projection/revision owner; not UC011 invoice importer",
+        "existing_authority_evidence": [
+          {
+            "path": "00-control/01-governanca/DEC-UC047-STATE-2026-10-16-01.md",
+            "anchor_or_quote": "L'històric de peticions, estats projectats i resultats es conserva."
+          },
+          {
+            "path": "sif/database/migrations/2026_10_16_000047_add_legacy_summary_projection_journal.sql",
+            "anchor_or_quote": "-- UC-047: operational recovery only. No fiscal/payment backfill or mutation."
+          }
+        ],
+        "new_population_approval_granted": false,
+        "historical_direct_copy_allowed": false,
+        "automatic_data_write_allowed": false,
+        "approved_empty_state": false,
+        "current_rows_verified": false,
+        "data_reconciliation_complete": false,
+        "application_allowed": false
+      }
     },
     {
       "target": "sif_dev.sif_legacy_summary_revision",
@@ -4253,7 +4345,38 @@
       "data_reconciliation_complete": false,
       "approved_empty_state": false,
       "all_data_migrated": false,
-      "review_annotation_is_not_population_policy_or_execution_approval": true
+      "review_annotation_is_not_population_policy_or_execution_approval": true,
+      "current_catalog_disposition_C38": {
+        "coverage_status": "EXPLICIT_TABLE_POLICY",
+        "owner_population_review_pending": false,
+        "existing_history_policy": "PRESERVE_UC047_OWNER_OPERATIONAL_STATE_NO_FISCAL_HISTORY_IMPORT",
+        "responsible_existing_mechanism": "UC047 canonical projection/revision owner; not UC011 invoice importer",
+        "existing_authority_evidence": [
+          {
+            "path": "00-control/01-governanca/DEC-UC047-STATE-2026-10-16-01.md",
+            "anchor_or_quote": "L'històric de peticions, estats projectats i resultats es conserva."
+          },
+          {
+            "path": "sif/database/migrations/2026_10_16_000047_add_legacy_summary_projection_journal.sql",
+            "anchor_or_quote": "-- UC-047: operational recovery only. No fiscal/payment backfill or mutation."
+          },
+          {
+            "path": "00-control/01-governanca/DEC-UC047-STATE-2026-10-16-01.md",
+            "anchor_or_quote": "Cursor de revisions al SIF, separat de factura/pagaments."
+          },
+          {
+            "path": "sif/database/migrations/2026_10_16_000048_add_legacy_summary_revisions.sql",
+            "anchor_or_quote": "CREATE TABLE IF NOT EXISTS sif_legacy_summary_revision"
+          }
+        ],
+        "new_population_approval_granted": false,
+        "historical_direct_copy_allowed": false,
+        "automatic_data_write_allowed": false,
+        "approved_empty_state": false,
+        "current_rows_verified": false,
+        "data_reconciliation_complete": false,
+        "application_allowed": false
+      }
     },
     {
       "target": "sif_dev.sif_panel_notification",
@@ -4399,7 +4522,30 @@
       "data_reconciliation_complete": false,
       "approved_empty_state": false,
       "all_data_migrated": false,
-      "review_annotation_is_not_population_policy_or_execution_approval": true
+      "review_annotation_is_not_population_policy_or_execution_approval": true,
+      "current_catalog_disposition_C38": {
+        "coverage_status": "EXPLICIT_TABLE_POLICY",
+        "owner_population_review_pending": false,
+        "existing_history_policy": "PRESERVE_CANONICAL_LEDGER_ONLY_MIGRATIONRUNNER_APPEND",
+        "responsible_existing_mechanism": "sif/src/Database/MigrationRunner.php",
+        "existing_authority_evidence": [
+          {
+            "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
+            "anchor_or_quote": "SIF: conservar `sif_schema_migration` i els SQL canònics;"
+          },
+          {
+            "path": "sif/src/Database/MigrationRunner.php",
+            "anchor_or_quote": "INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES (?, ?)"
+          }
+        ],
+        "new_population_approval_granted": false,
+        "historical_direct_copy_allowed": false,
+        "automatic_data_write_allowed": false,
+        "approved_empty_state": false,
+        "current_rows_verified": false,
+        "data_reconciliation_complete": false,
+        "application_allowed": false
+      }
     },
     {
       "target": "sif_dev.sif_seed_migration",
@@ -4449,7 +4595,30 @@
       "data_reconciliation_complete": false,
       "approved_empty_state": false,
       "all_data_migrated": false,
-      "review_annotation_is_not_population_policy_or_execution_approval": true
+      "review_annotation_is_not_population_policy_or_execution_approval": true,
+      "current_catalog_disposition_C38": {
+        "coverage_status": "EXPLICIT_TABLE_POLICY",
+        "owner_population_review_pending": false,
+        "existing_history_policy": "PRESERVE_CANONICAL_SEED_LEDGER_NO_SEED_EXECUTION",
+        "responsible_existing_mechanism": "sif/src/Database/MigrationRunner.php",
+        "existing_authority_evidence": [
+          {
+            "path": "00-control/01-governanca/EXEC-MIGRACIO-TRANSICIONS-TRIGGERS-LAB-2026-10-29-17.md",
+            "anchor_or_quote": "El17 estructural crea/verifica el ledger de seeds sense executar-los;"
+          },
+          {
+            "path": "sif/database/migrations/2026_10_08_000008_add_seed_migration_ledger.sql",
+            "anchor_or_quote": "CREATE TABLE IF NOT EXISTS sif_seed_migration"
+          }
+        ],
+        "new_population_approval_granted": false,
+        "historical_direct_copy_allowed": false,
+        "automatic_data_write_allowed": false,
+        "approved_empty_state": false,
+        "current_rows_verified": false,
+        "data_reconciliation_complete": false,
+        "application_allowed": false
+      }
     },
     {
       "target": "sif_dev.sif_version",
@@ -6019,7 +6188,26 @@
       "data_reconciliation_complete": false,
       "approved_empty_state": false,
       "all_data_migrated": false,
-      "review_annotation_is_not_population_policy_or_execution_approval": true
+      "review_annotation_is_not_population_policy_or_execution_approval": true,
+      "current_catalog_disposition_C38": {
+        "coverage_status": "EXPLICIT_TABLE_POLICY",
+        "owner_population_review_pending": false,
+        "existing_history_policy": "PRESERVE_CANONICAL_RUNTIME_PROJECTION_NO_HISTORICAL_BACKFILL",
+        "responsible_existing_mechanism": "sif/src/Database/WebInvoiceRelationOutboxMigrationGuard.php + canonical owner outbox/projector",
+        "existing_authority_evidence": [
+          {
+            "path": "sif/database/migrations/2026_10_14_000001_add_web_invoice_relation_outbox.sql",
+            "anchor_or_quote": "-- Additive only. No historical backfill; no mutation of web.fact_rels."
+          }
+        ],
+        "new_population_approval_granted": false,
+        "historical_direct_copy_allowed": false,
+        "automatic_data_write_allowed": false,
+        "approved_empty_state": false,
+        "current_rows_verified": false,
+        "data_reconciliation_complete": false,
+        "application_allowed": false
+      }
     },
     {
       "target": "sif_dev.web_invoice_relation_projection_event",
@@ -6069,7 +6257,26 @@
       "data_reconciliation_complete": false,
       "approved_empty_state": false,
       "all_data_migrated": false,
-      "review_annotation_is_not_population_policy_or_execution_approval": true
+      "review_annotation_is_not_population_policy_or_execution_approval": true,
+      "current_catalog_disposition_C38": {
+        "coverage_status": "EXPLICIT_TABLE_POLICY",
+        "owner_population_review_pending": false,
+        "existing_history_policy": "PRESERVE_CANONICAL_RUNTIME_PROJECTION_NO_HISTORICAL_BACKFILL",
+        "responsible_existing_mechanism": "sif/src/Database/WebInvoiceRelationOutboxMigrationGuard.php + canonical owner outbox/projector",
+        "existing_authority_evidence": [
+          {
+            "path": "sif/database/migrations/2026_10_14_000001_add_web_invoice_relation_outbox.sql",
+            "anchor_or_quote": "-- Additive only. No historical backfill; no mutation of web.fact_rels."
+          }
+        ],
+        "new_population_approval_granted": false,
+        "historical_direct_copy_allowed": false,
+        "automatic_data_write_allowed": false,
+        "approved_empty_state": false,
+        "current_rows_verified": false,
+        "data_reconciliation_complete": false,
+        "application_allowed": false
+      }
     },
     {
       "target": "sif_dev.withdrawn_course_debt_authorization",
@@ -6357,7 +6564,26 @@
       "approved_empty_state": false,
       "all_data_migrated": false,
       "review_annotation_is_not_population_policy_or_execution_approval": true,
-      "existing_explicit_DDL_no_historical_backfill": true
+      "existing_explicit_DDL_no_historical_backfill": true,
+      "current_catalog_disposition_C38": {
+        "coverage_status": "EXPLICIT_TABLE_POLICY",
+        "owner_population_review_pending": false,
+        "existing_history_policy": "PRESERVE_OWNER_MAINTENANCE_EVENTS_NO_HISTORICAL_BACKFILL",
+        "responsible_existing_mechanism": "UC044 canonical reviewed fact-relation maintenance workflow",
+        "existing_authority_evidence": [
+          {
+            "path": "web/database/migrations/2026_10_16_000044_add_fact_relation_maintenance_history.sql",
+            "anchor_or_quote": "-- UC-044 WEB side. Additive history; no backfill or change to existing mappings."
+          }
+        ],
+        "new_population_approval_granted": false,
+        "historical_direct_copy_allowed": false,
+        "automatic_data_write_allowed": false,
+        "approved_empty_state": false,
+        "current_rows_verified": false,
+        "data_reconciliation_complete": false,
+        "application_allowed": false
+      }
     },
     {
       "target": "web_dev.group_enrollment_attempts",
@@ -6433,7 +6659,34 @@
       "data_reconciliation_complete": false,
       "approved_empty_state": false,
       "all_data_migrated": false,
-      "review_annotation_is_not_population_policy_or_execution_approval": true
+      "review_annotation_is_not_population_policy_or_execution_approval": true,
+      "current_catalog_disposition_C38": {
+        "coverage_status": "EXPLICIT_TABLE_POLICY",
+        "owner_population_review_pending": false,
+        "existing_history_policy": "CANONICAL_EMPTY_PREREQUISITE_THEN_VERIFIED_MONOTONIC_HIGHWATER",
+        "responsible_existing_mechanism": "prepare_idpag_sequence_schema.py + finalize_web_data_migration.py + reconcile_idpag_highwater.py",
+        "existing_authority_evidence": [
+          {
+            "path": "00-control/01-governanca/EXEC-MIGRACIO-IDPAG-PREREQUISIT-DADES-2026-10-29-07.md",
+            "anchor_or_quote": "`idpag_sequence` com a prerequisit explícit i revisable"
+          },
+          {
+            "path": "00-control/01-governanca/EXEC-MIGRACIO-IDPAG-PREREQUISIT-DADES-2026-10-29-07.md",
+            "anchor_or_quote": "Aquesta fase no insereix ni inicialitza cap comptador."
+          },
+          {
+            "path": "00-control/01-governanca/EXEC-MIGRACIO-IDPAG-PREREQUISIT-DADES-2026-10-29-07.md",
+            "anchor_or_quote": "Només després del backfill\ni la verificació es genera un pla nou de highwater"
+          }
+        ],
+        "new_population_approval_granted": false,
+        "historical_direct_copy_allowed": false,
+        "automatic_data_write_allowed": false,
+        "approved_empty_state": false,
+        "current_rows_verified": false,
+        "data_reconciliation_complete": false,
+        "application_allowed": false
+      }
     },
     {
       "target": "web_dev.sif_legacy_summary_history",
@@ -6472,7 +6725,30 @@
       "approved_empty_state": false,
       "all_data_migrated": false,
       "review_annotation_is_not_population_policy_or_execution_approval": true,
-      "existing_explicit_DDL_no_historical_backfill": true
+      "existing_explicit_DDL_no_historical_backfill": true,
+      "current_catalog_disposition_C38": {
+        "coverage_status": "EXPLICIT_TABLE_POLICY",
+        "owner_population_review_pending": false,
+        "existing_history_policy": "PRESERVE_UC047_WEB_STATE_AND_HISTORY_NO_HISTORICAL_BACKFILL",
+        "responsible_existing_mechanism": "UC047 WEB canonical state/history projection",
+        "existing_authority_evidence": [
+          {
+            "path": "00-control/01-governanca/DEC-UC047-STATE-2026-10-16-01.md",
+            "anchor_or_quote": "L'històric de peticions, estats projectats i resultats es conserva."
+          },
+          {
+            "path": "web/database/migrations/2026_10_16_000047_add_sif_summary_state.sql",
+            "anchor_or_quote": "-- WEB-only operational projection. No cross-server FK, fiscal mutation or backfill."
+          }
+        ],
+        "new_population_approval_granted": false,
+        "historical_direct_copy_allowed": false,
+        "automatic_data_write_allowed": false,
+        "approved_empty_state": false,
+        "current_rows_verified": false,
+        "data_reconciliation_complete": false,
+        "application_allowed": false
+      }
     },
     {
       "target": "web_dev.sif_legacy_summary_state",
@@ -6511,7 +6787,30 @@
       "approved_empty_state": false,
       "all_data_migrated": false,
       "review_annotation_is_not_population_policy_or_execution_approval": true,
-      "existing_explicit_DDL_no_historical_backfill": true
+      "existing_explicit_DDL_no_historical_backfill": true,
+      "current_catalog_disposition_C38": {
+        "coverage_status": "EXPLICIT_TABLE_POLICY",
+        "owner_population_review_pending": false,
+        "existing_history_policy": "PRESERVE_UC047_WEB_STATE_AND_HISTORY_NO_HISTORICAL_BACKFILL",
+        "responsible_existing_mechanism": "UC047 WEB canonical state/history projection",
+        "existing_authority_evidence": [
+          {
+            "path": "00-control/01-governanca/DEC-UC047-STATE-2026-10-16-01.md",
+            "anchor_or_quote": "L'històric de peticions, estats projectats i resultats es conserva."
+          },
+          {
+            "path": "web/database/migrations/2026_10_16_000047_add_sif_summary_state.sql",
+            "anchor_or_quote": "-- WEB-only operational projection. No cross-server FK, fiscal mutation or backfill."
+          }
+        ],
+        "new_population_approval_granted": false,
+        "historical_direct_copy_allowed": false,
+        "automatic_data_write_allowed": false,
+        "approved_empty_state": false,
+        "current_rows_verified": false,
+        "data_reconciliation_complete": false,
+        "application_allowed": false
+      }
     },
     {
       "target": "web_dev.uc002_payment_note_command",
@@ -6917,7 +7216,7 @@
           "path": "scripts/migration/4bd-2026-10-29/nonfiscal_batch_runner.py",
           "line_start": 21,
           "line_end": 31,
-          "sha256": "ea1e2a6577eabc55ec845ad509a7f742c353787a91f72a77091f64ab32ec0504"
+          "sha256": "5851c455aa26ca890836919bd3f31daf61692bdc9080fe03d304fa247ac9de6a"
         }
       ],
       "population_policy_approved": false,
@@ -6926,7 +7225,26 @@
       "data_reconciliation_complete": false,
       "approved_empty_state": false,
       "all_data_migrated": false,
-      "review_annotation_is_not_population_policy_or_execution_approval": true
+      "review_annotation_is_not_population_policy_or_execution_approval": true,
+      "current_catalog_disposition_C38": {
+        "coverage_status": "EXPLICIT_TABLE_POLICY",
+        "owner_population_review_pending": false,
+        "existing_history_policy": "PRESERVE_EXISTING_UC111_QUEUE_NO_HISTORICAL_BACKFILL_OR_REPLAY",
+        "responsible_existing_mechanism": "web/inc/Uc111JasomStageOutbox.php and reviewed UC111 owner workflow",
+        "existing_authority_evidence": [
+          {
+            "path": "web/database/migrations/2026_10_26_uc111_outbox_commercial_snapshot.sql",
+            "anchor_or_quote": "-- Reuse the existing generic outbox; no new JASOM queue or historical backfill."
+          }
+        ],
+        "new_population_approval_granted": false,
+        "historical_direct_copy_allowed": false,
+        "automatic_data_write_allowed": false,
+        "approved_empty_state": false,
+        "current_rows_verified": false,
+        "data_reconciliation_complete": false,
+        "application_allowed": false
+      }
     },
     {
       "target": "web_dev.web_sif_resource_link",
@@ -6956,7 +7274,7 @@
           "path": "scripts/migration/4bd-2026-10-29/nonfiscal_batch_runner.py",
           "line_start": 21,
           "line_end": 31,
-          "sha256": "ea1e2a6577eabc55ec845ad509a7f742c353787a91f72a77091f64ab32ec0504"
+          "sha256": "5851c455aa26ca890836919bd3f31daf61692bdc9080fe03d304fa247ac9de6a"
         },
         {
           "path": "documentacio/05-bases-de-dades/MAPA-RELACIONS-4-BD-DEV-2026-10-11.md",
@@ -6982,8 +7300,10 @@
     "role_or_preservation_route_identified": 169,
     "owner_role_unresolved": 1,
     "historical_annotations": 170,
-    "current_owner_population_review_required": 169,
-    "resolved_by_existing_exclusion_policy": 1
+    "current_owner_population_review_required": 155,
+    "resolved_by_existing_exclusion_policy": 1,
+    "resolved_by_existing_technical_history_policies_C38": 14,
+    "currently_covered_by_existing_policies": 15
   },
   "all_170_are_missing_migrators": false,
   "no_column_policy_promoted_to_whole_table_authority": true,
@@ -7030,8 +7350,8 @@
   },
   "current_executable_coverage": {
     "target_tables_expected": 301,
-    "coverage_known": 132,
-    "owner_data_review_required": 169
+    "coverage_known": 146,
+    "owner_data_review_required": 155
   },
   "reviewed_code_binding_updates_C36": [
     {
@@ -7060,5 +7380,62 @@
       "exact_excerpt_preserved": true,
       "reason": "Existing outbox/resource-link scope unchanged; hosting global route now additionally requires reviewed UUID."
     }
-  ]
+  ],
+  "executable_coverage_before_C38": {
+    "target_tables_expected": 301,
+    "coverage_known": 132,
+    "owner_data_review_required": 169
+  },
+  "reviewed_code_binding_updates_C38": [
+    {
+      "target": "web_dev.web_sif_integration_outbox",
+      "path": "scripts/migration/4bd-2026-10-29/nonfiscal_batch_runner.py",
+      "lines": [
+        21,
+        31
+      ],
+      "previous_sha256": "ea1e2a6577eabc55ec845ad509a7f742c353787a91f72a77091f64ab32ec0504",
+      "current_sha256": "5851c455aa26ca890836919bd3f31daf61692bdc9080fe03d304fa247ac9de6a",
+      "previous_commit": "a264c74c20862b86b93b5b8c4215aa0ca3b683c1",
+      "exact_excerpt_preserved": true,
+      "reason": "C37 guarded source updates preserve the exact EXCLUDED outbox/resource-link scope; no generic copy authority added."
+    },
+    {
+      "target": "web_dev.web_sif_resource_link",
+      "path": "scripts/migration/4bd-2026-10-29/nonfiscal_batch_runner.py",
+      "lines": [
+        21,
+        31
+      ],
+      "previous_sha256": "ea1e2a6577eabc55ec845ad509a7f742c353787a91f72a77091f64ab32ec0504",
+      "current_sha256": "5851c455aa26ca890836919bd3f31daf61692bdc9080fe03d304fa247ac9de6a",
+      "previous_commit": "a264c74c20862b86b93b5b8c4215aa0ca3b683c1",
+      "exact_excerpt_preserved": true,
+      "reason": "C37 guarded source updates preserve the exact EXCLUDED outbox/resource-link scope; no generic copy authority added."
+    }
+  ],
+  "current_history_policy_recognition_C38": {
+    "recognized_targets": [
+      "sif_dev.course_change_event_legacy_20260915",
+      "sif_dev.sif_legacy_summary_projection",
+      "sif_dev.sif_legacy_summary_projection_event",
+      "sif_dev.sif_legacy_summary_projection_item",
+      "sif_dev.sif_legacy_summary_revision",
+      "sif_dev.sif_schema_migration",
+      "sif_dev.sif_seed_migration",
+      "sif_dev.web_invoice_relation_outbox",
+      "sif_dev.web_invoice_relation_projection_event",
+      "web_dev.fact_relation_maintenance_event",
+      "web_dev.idpag_sequence",
+      "web_dev.sif_legacy_summary_history",
+      "web_dev.sif_legacy_summary_state",
+      "web_dev.web_sif_integration_outbox"
+    ],
+    "existing_authorities_only": true,
+    "source_classification_changed": false,
+    "new_population_approval_granted": false,
+    "approved_empty_state": false,
+    "rows_verified": false,
+    "historical_annotation_rows_preserved": 170
+  }
 }

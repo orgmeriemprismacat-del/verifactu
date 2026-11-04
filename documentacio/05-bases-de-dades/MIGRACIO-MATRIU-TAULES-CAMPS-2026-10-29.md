@@ -1,6 +1,6 @@
 # Pla de migració per taula i columna
 
-**C37 (03/11):** [prevalença dels originals i actualitzacions no fiscals guardades](MIGRACIO-ACTUALITZACIO-NOFISCAL-DES-DELS-ARXIUS-2026-11-03.md). La classificació de fonts/destins es conserva; les divergències de18 taules tenen pla abans/després separat dels INSERT. PK/IDPAG preservats, factures/configuració/permisos exclosos. Preparació, sense dades actualitzades a DEV.
+**C38 (04/11):** consolidació de branques i14 polítiques tècniques acreditades:146 destins coneguts/155 revisions, sense aprovació de dades o buits. Antecedent C37: [prevalença dels originals i actualitzacions no fiscals guardades](MIGRACIO-ACTUALITZACIO-NOFISCAL-DES-DELS-ARXIUS-2026-11-03.md). La classificació de fonts/destins es conserva; les divergències de18 taules tenen pla abans/després separat dels INSERT. PK/IDPAG preservats, factures/configuració/permisos exclosos. Preparació, sense dades actualitzades a DEV.
 
 Classificació segons decisions, codi consumidor i esquemes privats pinats. Preparació; cap SQL executat ni aplicació a DEV.
 
@@ -106,7 +106,7 @@ Taules: 95/95. Camps: 903/903.
 
 ## Inventari complet dels destins planificats
 
-301/301 taules representades; 132 amb ruta d’origen o política de taula explícita i 169 pendents de disposició del propietari.
+301/301 taules representades; 146 amb ruta d’origen o política de taula explícita i 155 pendents de disposició del propietari.
 És cobertura de metadades, no prova de dades migrades ni de l’estat actual del servidor. Una política de columna no classifica tota la taula. No cal omplir taules runtime amb història inventada.
 
 | Destí | Estat estructural | Cobertura de dades | Orígens | Política de taula |
@@ -173,7 +173,7 @@ Taules: 95/95. Camps: 903/903.
 | sif_dev.course_change_economic_movement | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
 | sif_dev.course_change_enrollment_lock | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
 | sif_dev.course_change_event | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.course_change_event_legacy_20260915 | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.course_change_event_legacy_20260915 | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_CANONICAL_LEGACY_EVENT_ARCHIVE_NO_MODEL_INFERENCE |
 | sif_dev.course_change_fiscal_effect | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
 | sif_dev.course_change_phase_event | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
 | sif_dev.course_payment_fiscal_allocation | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
@@ -271,15 +271,15 @@ Taules: 95/95. Camps: 903/903.
 | sif_dev.sif_incident_atomic_command | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
 | sif_dev.sif_incident_command_actor | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
 | sif_dev.sif_incident_command_binding | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.sif_legacy_summary_projection | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.sif_legacy_summary_projection_event | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.sif_legacy_summary_projection_item | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.sif_legacy_summary_revision | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.sif_legacy_summary_projection | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | PRESERVE_UC047_OWNER_OPERATIONAL_STATE_NO_FISCAL_HISTORY_IMPORT |
+| sif_dev.sif_legacy_summary_projection_event | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | PRESERVE_UC047_OWNER_OPERATIONAL_STATE_NO_FISCAL_HISTORY_IMPORT |
+| sif_dev.sif_legacy_summary_projection_item | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | PRESERVE_UC047_OWNER_OPERATIONAL_STATE_NO_FISCAL_HISTORY_IMPORT |
+| sif_dev.sif_legacy_summary_revision | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | PRESERVE_UC047_OWNER_OPERATIONAL_STATE_NO_FISCAL_HISTORY_IMPORT |
 | sif_dev.sif_panel_notification | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
 | sif_dev.sif_panel_notification_target | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
 | sif_dev.sif_panel_notification_user_state | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.sif_schema_migration | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.sif_seed_migration | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.sif_schema_migration | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_CANONICAL_LEDGER_ONLY_MIGRATIONRUNNER_APPEND |
+| sif_dev.sif_seed_migration | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | PRESERVE_CANONICAL_SEED_LEDGER_NO_SEED_EXECUTION |
 | sif_dev.sif_version | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
 | sif_dev.sif_version_activation | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
 | sif_dev.sif_version_state | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
@@ -318,8 +318,8 @@ Taules: 95/95. Camps: 903/903.
 | sif_dev.usoc_financing_case | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
 | sif_dev.usoc_lifecycle_execution | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
 | sif_dev.usoc_validation_decision | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.web_invoice_relation_outbox | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| sif_dev.web_invoice_relation_projection_event | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| sif_dev.web_invoice_relation_outbox | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | PRESERVE_CANONICAL_RUNTIME_PROJECTION_NO_HISTORICAL_BACKFILL |
+| sif_dev.web_invoice_relation_projection_event | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | PRESERVE_CANONICAL_RUNTIME_PROJECTION_NO_HISTORICAL_BACKFILL |
 | sif_dev.withdrawn_course_debt_authorization | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
 | sif_dev.withdrawn_course_debt_link_cancellation | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
 | web_dev.acredit_cdd | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.acredit_cdd |  |
@@ -344,7 +344,7 @@ Taules: 95/95. Camps: 903/903.
 | web_dev.discount_documentary_projection | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
 | web_dev.estat | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
 | web_dev.events | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.events |  |
-| web_dev.fact_relation_maintenance_event | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| web_dev.fact_relation_maintenance_event | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | PRESERVE_OWNER_MAINTENANCE_EVENTS_NO_HISTORICAL_BACKFILL |
 | web_dev.fact_rels | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.facts_rels, gestio.factures |  |
 | web_dev.faq | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.faq |  |
 | web_dev.festius_dates | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.festius_dates |  |
@@ -354,7 +354,7 @@ Taules: 95/95. Camps: 903/903.
 | web_dev.gtafs_subv | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.gtafs_subv |  |
 | web_dev.head | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.head |  |
 | web_dev.honoraris | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.honoraris |  |
-| web_dev.idpag_sequence | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| web_dev.idpag_sequence | PHYSICAL | EXPLICIT_TABLE_POLICY |  | CANONICAL_EMPTY_PREREQUISITE_THEN_VERIFIED_MONOTONIC_HIGHWATER |
 | web_dev.imatges | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.imatges |  |
 | web_dev.info_pack | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.info_pack |  |
 | web_dev.info_taller | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.info_taller |  |
@@ -386,8 +386,8 @@ Taules: 95/95. Camps: 903/903.
 | web_dev.reptes_enquestes | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.reptes_enquestes |  |
 | web_dev.respGrups | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.respGrups |  |
 | web_dev.sessions_sincrones | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.sessions_sincrones |  |
-| web_dev.sif_legacy_summary_history | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
-| web_dev.sif_legacy_summary_state | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| web_dev.sif_legacy_summary_history | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | PRESERVE_UC047_WEB_STATE_AND_HISTORY_NO_HISTORICAL_BACKFILL |
+| web_dev.sif_legacy_summary_state | DDL_PENDING | EXPLICIT_TABLE_POLICY |  | PRESERVE_UC047_WEB_STATE_AND_HISTORY_NO_HISTORICAL_BACKFILL |
 | web_dev.sinonims | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.sinonims |  |
 | web_dev.slider | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.slider |  |
 | web_dev.sortejos | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.sortejos |  |
@@ -410,7 +410,7 @@ Taules: 95/95. Camps: 903/903.
 | web_dev.usoc_secretary_denial_offer | DDL_PENDING | OWNER_DATA_REVIEW_REQUIRED |  |  |
 | web_dev.vals | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.vals |  |
 | web_dev.videos | PHYSICAL | EXPLICIT_SOURCE_ROUTE | gestio.videos |  |
-| web_dev.web_sif_integration_outbox | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
+| web_dev.web_sif_integration_outbox | PHYSICAL | EXPLICIT_TABLE_POLICY |  | PRESERVE_EXISTING_UC111_QUEUE_NO_HISTORICAL_BACKFILL_OR_REPLAY |
 | web_dev.web_sif_resource_link | PHYSICAL | OWNER_DATA_REVIEW_REQUIRED |  |  |
 
 ## Ordre de treball
