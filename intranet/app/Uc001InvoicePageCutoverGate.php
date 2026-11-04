@@ -22,73 +22,73 @@ final class Uc001InvoicePageCutoverGate
 
     // UC-005 is an OPTIONAL capability, not a prerequisite to UC-007 reading.
     private const RECTIFICATION_FILES = [
-        'SifRectificationAccess.php',
-        'ajax/alumnes/sifRectificarFactura.php',
+        'app/SifRectificationAccess.php',
+        'app/ajax/alumnes/sifRectificarFactura.php',
     ];
 
     private const REQUIRED_FILES = [
-        'LegacyInvoiceReadContext.php',
-        'SifInvoiceReadContext.php',
-        'Uc001ReadChannelGate.php',
-        'InvoiceReadDatabaseConnection.php',
-        'LegacyInvoiceReadAuthorization.php',
-        'LegacyInvoiceMutationAuthorization.php',
-        'SifAuthenticatedActor.php',
-        'SifInternalApiClient.php',
-        'SifInternalDocumentClient.php',
-        'Uc001InvoicePageActorMode.php',
-        'Uc001InvoicePageView.php',
-        'Uc001HistoricalFullReadGate.php',
-        'Uc001LegacyInvoiceLookup.php',
-        'Uc001LegacyInvoiceDetail.php',
-        'Uc001LegacyLookupEndpoint.php',
-        'Intranet.php',
-        'IntranetProva.php',
-        'LegacyConnexioWeb.php',
-        'ConnexioIntranet.php',
-        'ConnexioWeb.php',
-        'ConnexioGestio.php',
-        'Usuari.php',
-        'Text.php',
-        'inc/comprovarSessio.php',
-        'inc/missatgesError.php',
-        'ajax/mostrarMain.php',
-        'ajax/alumnes/sifFactures.php',
-        'ajax/alumnes/sifDocument.php',
-        'ajax/alumnes/consultaUsuarisFacturaRelacionada.php',
-        'ajax/alumnes/mostrarTaulaUsuaris2.php',
-        'ajax/alumnes/mostrarTotesFacturesUsuari_Factures.php',
-        'ajax/alumnes/mostraModalConsultaInformacio_Factures.php',
-        'ajax/alumnes/mostraModalPrevFactura_Factures.php',
-        'ajax/alumnes/descarregaFactura.php',
-        'ajax/alumnes/guardarDadesFactura_Factures.php',
-        'ajax/alumnes/anularFactura_Factures.php',
-        'js/alumnes-factura.js',
-        'js/uc001-read-ui.js',
-        'css/general.min.css',
-        'css/variables.css',
-        'img/sidebar.jpg',
-        'css/forms.min.css',
-        'css/table.css',
-        'css/alerts.min.css',
-        'css/modals.min.css',
-        'css/alumnes-factura.css',
+        'app/LegacyInvoiceReadContext.php',
+        'app/SifInvoiceReadContext.php',
+        'app/Uc001ReadChannelGate.php',
+        'app/InvoiceReadDatabaseConnection.php',
+        'app/LegacyInvoiceReadAuthorization.php',
+        'app/LegacyInvoiceMutationAuthorization.php',
+        'app/SifAuthenticatedActor.php',
+        'app/SifInternalApiClient.php',
+        'app/SifInternalDocumentClient.php',
+        'app/Uc001InvoicePageActorMode.php',
+        'app/Uc001InvoicePageView.php',
+        'app/Uc001HistoricalFullReadGate.php',
+        'app/Uc001LegacyInvoiceLookup.php',
+        'app/Uc001LegacyInvoiceDetail.php',
+        'app/Uc001LegacyLookupEndpoint.php',
+        'app/Intranet.php',
+        'app/IntranetProva.php',
+        'app/LegacyConnexioWeb.php',
+        'app/ConnexioIntranet.php',
+        'app/ConnexioWeb.php',
+        'app/ConnexioGestio.php',
+        'app/Usuari.php',
+        'app/Text.php',
+        'app/inc/comprovarSessio.php',
+        'app/inc/missatgesError.php',
+        'app/ajax/mostrarMain.php',
+        'app/ajax/alumnes/sifFactures.php',
+        'app/ajax/alumnes/sifDocument.php',
+        'app/ajax/alumnes/consultaUsuarisFacturaRelacionada.php',
+        'app/ajax/alumnes/mostrarTaulaUsuaris2.php',
+        'app/ajax/alumnes/mostrarTotesFacturesUsuari_Factures.php',
+        'app/ajax/alumnes/mostraModalConsultaInformacio_Factures.php',
+        'app/ajax/alumnes/mostraModalPrevFactura_Factures.php',
+        'app/ajax/alumnes/descarregaFactura.php',
+        'app/ajax/alumnes/guardarDadesFactura_Factures.php',
+        'app/ajax/alumnes/anularFactura_Factures.php',
+        'public/js/alumnes-factura.js',
+        'public/js/uc001-read-ui.js',
+        'public/css/general.min.css',
+        'public/css/variables.css',
+        'public/img/sidebar.jpg',
+        'public/css/forms.min.css',
+        'public/css/table.css',
+        'public/css/alerts.min.css',
+        'public/css/modals.min.css',
+        'public/css/alumnes-factura.css',
     ];
 
     private const PINNED_BLOBS = [
-        'js/alumnes-factura.js' => self::INVOICE_JS_BLOB,
-        'js/uc001-read-ui.js' => '3bdea117738627e9875fe5cefcf8b30d49f5e6ff',
-        'ajax/alumnes/guardarDadesFactura_Factures.php' => '20548601e3e226e056567daea0d6f6125ac2d7e2',
-        'ajax/alumnes/anularFactura_Factures.php' => '291830a5443da1c4bafbd10c6ff6bd4a5e0b79e6',
+        'public/js/alumnes-factura.js' => self::INVOICE_JS_BLOB,
+        'public/js/uc001-read-ui.js' => '3bdea117738627e9875fe5cefcf8b30d49f5e6ff',
+        'app/ajax/alumnes/guardarDadesFactura_Factures.php' => '20548601e3e226e056567daea0d6f6125ac2d7e2',
+        'app/ajax/alumnes/anularFactura_Factures.php' => '291830a5443da1c4bafbd10c6ff6bd4a5e0b79e6',
     ];
 
     // Approvals are EXPLICIT RELEASE DECISIONS, not hashes inferred from whatever
     // PHP happens to be present. These files define the authentication boundary.
     // Never put values from draft #409/#417 into production without review.
     private const SECURITY_FILE_APPROVAL_ENV = [
-        'inc/comprovarSessio.php' => 'SIF_UC001_APPROVED_SESSION_BOOTSTRAP_BLOB',
-        'LegacyInvoiceReadContext.php' => 'SIF_UC001_APPROVED_READ_CONTEXT_BLOB',
-        'SifInvoiceReadContext.php' => 'SIF_UC001_APPROVED_SIF_READ_CONTEXT_BLOB',
+        'app/inc/comprovarSessio.php' => 'SIF_UC001_APPROVED_SESSION_BOOTSTRAP_BLOB',
+        'app/LegacyInvoiceReadContext.php' => 'SIF_UC001_APPROVED_READ_CONTEXT_BLOB',
+        'app/SifInvoiceReadContext.php' => 'SIF_UC001_APPROVED_SIF_READ_CONTEXT_BLOB',
     ];
 
     /** @return array<string,mixed> */
@@ -134,8 +134,7 @@ final class Uc001InvoicePageCutoverGate
         }
 
         foreach ($requiredFiles as $relative) {
-            $path = $root . '/' . (preg_match('~^(?:css|js|img)/~', $relative) === 1
-                ? 'public/' . $relative : $relative);
+            $path = $root . '/' . $relative;
             if (!is_file($path) || !is_readable($path) || filesize($path) < 1) {
                 $missing[] = $relative;
                 continue;
