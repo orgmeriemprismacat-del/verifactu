@@ -37,16 +37,16 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self' https://c
     <meta name="csrf-token-alumnes-pagaments" content="<?= htmlspecialchars($csrf, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
     <meta name="sif-business-timezone" content="<?= htmlspecialchars($businessTimezone, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
     <title>Pagaments | Intranet</title>
-    <link rel="stylesheet" href="/css/alumnes-pagaments.css">
+    <link rel="stylesheet" href="/intranet-dev/css/alumnes-pagaments.css">
     <script src="https://code.jquery.com/jquery-3.5.1.min.js" integrity="sha256-9/aliU8dGd2tb6OSsuzixeV4y/faTqgFtohetphbbj0=" crossorigin="anonymous" defer></script>
-    <script src="/js/alumnes-pagaments.js" defer></script>
+    <script src="/intranet-dev/js/alumnes-pagaments.js" defer></script>
     <?php if ($uc023Panel !== ''): ?>
-    <script src="/js/passar-pagaments-uc023-form.js" defer></script>
-    <script src="/js/uc023-billing-entity-preview.js" defer></script>
-    <script src="/js/uc023-scope-preview.js" defer></script>
-    <script src="/js/uc023-human-bank-review.js" defer></script>
-    <script src="/js/uc023-fiscal-approval.js" defer></script>
-    <script src="/js/uc023-first-manual-settlement.js" defer></script>
-    <script src="/js/uc023-passar-pagaments-page-mount.js" defer></script>
+    <script src="/intranet-dev/js/passar-pagaments-uc023-form.js" defer></script>
+    <script src="/intranet-dev/js/uc023-billing-entity-preview.js" defer></script>
+    <script src="/intranet-dev/js/uc023-scope-preview.js" defer></script>
+    <script src="/intranet-dev/js/uc023-human-bank-review.js" defer></script>
+    <script src="/intranet-dev/js/uc023-fiscal-approval.js" defer></script>
+    <script src="/intranet-dev/js/uc023-first-manual-settlement.js" defer></script>
+    <script src="/intranet-dev/js/uc023-passar-pagaments-page-mount.js" defer></script>
     <?php endif; ?>
 </head><body><?= Uc002PaymentPageView::render() ?><?= $uc023Panel ?></body></html>
