@@ -463,15 +463,10 @@ final class PublicCatalogReadOnlyPage
             '<meta name="viewport" content="width=device-width, initial-scale=1">' .
             '<meta name="robots" content="noindex,nofollow,noarchive">' .
             '<title>' . self::esc($heading) . ' · PrisMa</title>' .
-            // Match the original: load the foundational Bootstrap + PrisMa
-            // variables/structure BEFORE the page and CDD styles. The shared
-            // shell deduplicates this exact asset instead of appending it
-            // after cdd.min.css, which reversed the original cascade.
-            '<link rel="stylesheet" href="/css1619773569/prisma-core-legacy.bundle.css?ver=20261103a?ver=6.3">' .
             '<link rel="stylesheet" href="/css1619773569/pagina.min.css?ver=7.0">' .
-            '<link rel="stylesheet" href="/css1619773569/cdd.min.css?ver=7.2-web-dev-9">' .
+            '<link rel="stylesheet" href="/css1619773569/cdd.min.css?ver=7.2-web-dev-7">' .
             '<link rel="stylesheet" href="/css1619773569/prisma-resum.css?ver=1">' .
-            '<script defer src="/js1619773569/prisma-resum.js?ver=4"></script>' .
+            '<script defer src="/js1619773569/prisma-resum.js?ver=2"></script>' .
             '</head><body class="index">' .
             '<header><nav aria-label="Navegació principal"><a href="/">Inici</a></nav></header>' .
             '<main id="contingut_perfils" class="prisma-container" role="main">' .
@@ -585,15 +580,12 @@ final class PublicCatalogReadOnlyPage
                     '" aria-label="Informació del curs ' . $escapedTitle . '"><span>CDD</span></a>';
             }
             if ($code !== '') {
-                // Progressive enhancement: the shared JS opens the same
-                // generic summary; if the asset is missing or blocked, the
-                // user still has a real, safe link to the course.
+                // A reviewed, read-only endpoint supplies the preview after a click.
                 $html .= '<div class="prisma-cdd-middle position-absolute">' .
-                    '<a class="negreta500 border-radius-2 cdd-tastet-trigger"' .
-                    ' href="' . $href . '" data-codi="' . self::esc($code) .
-                    '" aria-haspopup="dialog" aria-label="Mostra tastet ' .
+                    '<button type="button" class="negreta500 border-radius-2 cdd-tastet-trigger"' .
+                    ' data-codi="' . self::esc($code) . '" aria-label="Mostra tastet ' .
                     $escapedTitle . '" title="Tastet del curs ' . $escapedTitle .
-                    '">Mostra’n un tastet</a></div>';
+                    '">Mostra’n un tastet</button></div>';
             }
             $html .= '</div></article>';
         }
