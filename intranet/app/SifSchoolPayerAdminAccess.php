@@ -15,7 +15,7 @@ final class SifSchoolPayerAdminAccess
             throw new RuntimeException('Gestió del pagador escolar desactivada', 503);
         }
         $root = dirname(__DIR__);
-        foreach (['inc/comprovarSessio.php', 'Usuari.php', 'Intranet.php'] as $path) {
+        foreach (['app/inc/comprovarSessio.php', 'app/Usuari.php', 'app/Intranet.php'] as $path) {
             if (!is_file($root . '/' . $path)) {
                 throw new RuntimeException('Dependències de sessió no disponibles', 503);
             }
@@ -23,7 +23,7 @@ final class SifSchoolPayerAdminAccess
         chdir($root);
         ob_start();
         try {
-            require_once $root . '/inc/comprovarSessio.php';
+            require $root . '/app/inc/comprovarSessio.php';
         } finally {
             ob_end_clean();
         }
@@ -31,8 +31,8 @@ final class SifSchoolPayerAdminAccess
             || !isset($_SESSION['usuari'], $_SESSION['intranet'])) {
             throw new RuntimeException('Sessió no autoritzada', 401);
         }
-        require_once $root . '/Usuari.php';
-        require_once $root . '/Intranet.php';
+        require_once $root . '/app/Usuari.php';
+        require_once $root . '/app/Intranet.php';
         $user = is_object($_SESSION['usuari']) ? $_SESSION['usuari']
             : unserialize((string) $_SESSION['usuari']);
         $intranet = is_object($_SESSION['intranet']) ? $_SESSION['intranet']

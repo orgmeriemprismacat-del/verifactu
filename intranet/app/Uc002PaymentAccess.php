@@ -14,7 +14,7 @@ final class Uc002PaymentAccess
         $configOk = false;
         $buffer = ob_get_level();
         ob_start();
-        try { require dirname(__DIR__) . '/inc/comprovarSessio.php'; }
+        try { require __DIR__ . '/inc/comprovarSessio.php'; }
         catch (Throwable $error) { throw new RuntimeException('No es pot validar la sessió', 503, $error); }
         finally { while (ob_get_level() > $buffer) ob_end_clean(); }
         if ($configOk !== true) throw new RuntimeException('Sessió no autoritzada', 401);

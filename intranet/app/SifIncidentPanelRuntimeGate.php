@@ -11,8 +11,8 @@ final class SifIncidentPanelRuntimeGate
     {
         return getenv('SIF_INTRANET_INCIDENT_PANEL_ENABLED') === '1'
             && in_array(getenv('SIF_ENV'), ['dev', 'development'], true)
-            && is_file($root . '/inc/comprovarSessio.php')
-            && is_readable($root . '/inc/comprovarSessio.php');
+            && is_file($root . '/app/inc/comprovarSessio.php')
+            && is_readable($root . '/app/inc/comprovarSessio.php');
     }
 
     public static function allowRequest(string $root): bool

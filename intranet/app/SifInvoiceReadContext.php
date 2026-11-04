@@ -13,13 +13,13 @@ final class SifInvoiceReadContext
         }
 
         $root = dirname(__DIR__);
-        $bootstrap = $root . '/inc/comprovarSessio.php';
+        $bootstrap = $root . '/app/inc/comprovarSessio.php';
         if (!is_file($bootstrap)) {
             throw new RuntimeException('Validador de sessio no disponible', 503);
         }
 
-        require_once $root . '/LegacyInvoiceReadAuthorization.php';
-        require_once $root . '/SifAuthenticatedActor.php';
+        require_once $root . '/app/LegacyInvoiceReadAuthorization.php';
+        require_once $root . '/app/SifAuthenticatedActor.php';
 
         // The bootstrap must refresh roles from the database before we inspect the actor.
         $configOk = false;

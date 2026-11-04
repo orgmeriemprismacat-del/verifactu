@@ -9,14 +9,14 @@ final class LegacyInvoiceReadContext
             throw new RuntimeException('No es pot resoldre l’arrel de la intranet', 500);
         }
 
-        if (!is_file($root . '/inc/comprovarSessio.php') || !is_file($root . '/Intranet.php')) {
+        if (!is_file($root . '/app/inc/comprovarSessio.php') || !is_file($root . '/app/Intranet.php')) {
             throw new RuntimeException('Dependencies de sessio no disponibles', 503);
         }
         $bufferLevel = ob_get_level();
         $configOk = false;
         ob_start();
         try {
-            require $root . '/inc/comprovarSessio.php';
+            require $root . '/app/inc/comprovarSessio.php';
         } catch (Throwable $exception) {
             throw new RuntimeException('No es pot validar la sessio', 503, $exception);
         } finally {
@@ -27,8 +27,8 @@ final class LegacyInvoiceReadContext
             throw new RuntimeException('Sessió no autoritzada', 401);
         }
 
-        require_once $root . '/Intranet.php';
-        require_once $root . '/LegacyInvoiceReadAuthorization.php';
+        require_once $root . '/app/Intranet.php';
+        require_once $root . '/app/LegacyInvoiceReadAuthorization.php';
 
         $rawUser = $_SESSION['usuari'];
         $rawIntranet = $_SESSION['intranet'];
