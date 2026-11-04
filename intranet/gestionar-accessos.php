@@ -143,7 +143,8 @@ try {
         }
         $target = $_POST['target'] ?? null;
         $action = $_POST['action'] ?? null;
-        if (!is_string($target) || !preg_match('/^[a-zA-Z0-9_\-]{2,60}$/D', $target)
+        if (!is_string($target) || $target === '' || strlen($target) > 102
+            || preg_match('/[\\x00-\\x1F\\x7F]/', $target) === 1
             || IntranetAccessManagerPolicy::protectedAccount($target)
             || !in_array($action, ['roles', 'reset_password'], true)) {
             accessManagerError(403);
