@@ -1,40 +1,21 @@
-# INTRANET / public — preparació del nou DocumentRoot (NO-GO DEV)
-**Staging de fonts; NO desplegar aquesta carpeta com a reemplaçament de `htdocs/public`.**
-L'export real del servidor és un `public/` parcial: classes PHP exposades, 46
-recursos sota un manifest privat de SHA-256, i còpies datades. El repositori
-tenia `intranet/css`, `intranet/js`, `intranet/ajax` i `intranet/templates`
-però cap arbre públic canònic.
+# Public HTTP gateways · contracte transitori (04/11/2026)
 
-## Destinació final
-- `public/assets/css/`: CSS general i variables (còpia revisable de `intranet/css`).
-- `public/css/`, `public/js/`: recursos visibles pel navegador (blobs copiats de `main` en aquesta branca); versions originals temporalment conservades.
-- `public/ajax/`: **només endpoints HTTP** després d'auditar require, autenticació, CSRF, POST i rutes. Encara NO s'hi han mogut.
-- `intranet/templates/`: només plantilles PHP internes, fora del DocumentRoot.
-- `intranet/app/`: classes PHP privades. NO moure-hi automàticament el runtime real del ZIP.
-- `public/assets/img/`: només imatges públiques aprovades; fotos de perfil no s'importen del ZIP.
-- Configuracions/SQL/proves i `private/config/intra-dev-access.json` MAI a `public` ni a Git.
+Aquest arbre **NO és desplegable** en substitució de `htdocs/public` mentre no s'hagin migrat i verificat el login, l'entorn i el manifest privat del paquet real d'INTRANET-DEV.
 
-## Estat del tall
-Els 23 CSS i 62 JS nous provenen dels blobs exactes de `main` (85 recursos).
-Això **no** reprodueix tot el contingut de `htdocs/public` del servidor:
-els fitxers PHP de login/home, Bootstrap/fonts/imatges, CSS de login i els
-endpoints AJAX encara necessiten reconciliació. Els originals continuen a
-`intranet/css` i `intranet/js` durant la transició per no trencar referències.
-No declarar aquesta còpia nova font única fins que es faci el cutover.
+## Què s'ha preparat
 
-Els colors nous depenen de `data-home-topic`, calculat al servidor per
-`ID_FUNCIO` i no per títol ni per identificadors inexistents.
-`public/assets/css/home-topics.css` és una proposta d'estils que caldrà
-carregar DESPRÉS de `inici.min.css` quan s'integri el bootstrap real.
+- `public/ajax/**` conté els **punts d'entrada HTTP** equivalents a les rutes AJAX del repositori. Cada fitxer és un adaptador estàtic a una ubicació privada fixa (`../../ajax/**`), sense paràmetres de ruta controlats per l'usuari.
+- `public/*.php` publica les pàgines/vistes existents destinades al navegador, excloent expressament els diagnòstics `preflight-*`. El codi de negoci continua fora de `public/` i conserva el context de directori de treball anterior.
+- `public/css`, `public/js`, `public/assets/css` i `public/img` apleguen els recursos navegables. Durant aquesta primera compatibilitat, els originals del codi històric es mantenen per no trencar suites, imports i fragments independents.
+- `inc/` és **codi PHP privat**, mai ha d'anar a `public/inc`: una etapa posterior podrà reordenar-lo sota `app/inc` quan es reconciliï el bootstrap de sessió i els pins de seguretat del DEV.
+- `templates/` conté fragments HTML/plantilles privades, fora del DocumentRoot.
 
-## Gate obligatori abans de desplegar
-1. Comparar exactament el ZIP d'INTRA-DEV i el repositori; determinar autoritat fitxer per fitxer.
-2. Migrar PHP de classe fora de public i ajustar els `require_once` dels front controllers;
-   adaptar el manifest privat per a rutes `public/` i `app/`.
-3. Revisar dependències i migrar cada endpoint AJAX amb proves 401/403/CSRF/HTTP.
-4. Comparar SHA-256 del paquet complet, sense desactivar la verificació ni repinar un
-   manifest desconegut. La configuració `private/` queda fora de Git.
-5. Verificar rutes/certs/cookies/DocRoot al hosting, i desplegar paquet atòmic
-   amb rollback. Sense això: **NO-GO**.
+## Requisits de desplegament
 
-Vegeu `documentacio/07-operacio-i-desplegaments/2026-11-04-intranet-public-zip-auditoria.md`.
+1. Reconciliar el `public.zip` real amb el repositori (el ZIP no inclou tot AJAX/JS ni el manifest de hash).
+2. Portar les classes d'accés privades a `app/`, migrar el bootstrap `index.php` i adaptar el hash de fitxers a `public/` i `app/`; no relaxar el control de SHA.
+3. Revisar un per un els endpoints (sessions, rols, mètode i CSRF) i provar-los al servidor PHP 8.4. Els adaptadors només conserven la semàntica d'inclusió, NO constitueixen una auditoria de seguretat.
+4. Fer l'inventari del paquet complet (fonts, fonts tipogràfiques, Bootstrap, imatges aprovades) i completar la cadena PHP/HTML real de navegació abans de retirar les rutes històriques del repo.
+5. Verificar PHP CLI / Apache / fitxers servits / rol d'administració / formularis i preparar rollback.
+
+Comprovació estàtica independent: `php intranet/tests/test-public-gateway-boundary.php`.
