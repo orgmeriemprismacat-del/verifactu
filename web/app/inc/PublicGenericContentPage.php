@@ -67,7 +67,7 @@ final class PublicGenericContentPage
         try {
             $record = self::fetchReadOnly($path);
             if ($record === null) self::fail(404, 'PAGE_NOT_FOUND');
-            $content = self::sanitize((string) $record['html']);
+            $content = self::sanitize((string) $record['html'], $path === '/preguntes-frequents');
             if (in_array($path, ['/preguntes-frequents',
                 '/activitats-formacio-interes-serveis-socials'], true)) {
                 require_once PrismaWebLayout::path('inc/PublicGenericContentSections.php');
@@ -211,7 +211,7 @@ final class PublicGenericContentPage
      * Conservative HTML allowlist: drop active elements and event handlers.
      * No inline styles, forms, iframe, external image requests or executable URLs.
      */
-    public static function sanitize(string $html): string
+    public static function sanitize(string $html, bool $preserveFaqLinks = false): string
     {
         if (strlen($html) > 250000) throw new RuntimeException('WEB_CMS_CONTENT_TOO_LARGE');
         $dom = new DOMDocument('1.0', 'UTF-8');
@@ -227,7 +227,7 @@ final class PublicGenericContentPage
         }
         $root = $dom->getElementById('cms-content-root');
         if (!$root) throw new RuntimeException('WEB_CMS_CONTENT_INVALID');
-        self::cleanNode($root);
+        self::cleanNode($root, $preserveFaqLinks);
         $out = '';
         foreach ($root->childNodes as $child) $out .= $dom->saveHTML($child);
         return $out;
@@ -239,7 +239,7 @@ final class PublicGenericContentPage
      * Render safe images with native src/srcset on the current WEB host, without
      * running the legacy scripts or trusting third-party image URLs.
      */
-    private static function cleanNode(DOMNode $node): void
+    private static function cleanNode(DOMNode $node, bool $preserveFaqLinks = false): void
     {
         $allowed = ['p', 'div', 'span', 'section', 'details', 'summary', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li',
             'a', 'button', 'strong', 'em', 'b', 'i', 'br', 'hr', 'blockquote', 'small', 'sup', 'sub',
@@ -291,8 +291,14 @@ final class PublicGenericContentPage
                 $keep = ($attribute === 'class' || $attribute === 'id')
                     && (bool) preg_match('/^[a-zA-Z0-9_ -]{1,180}$/D', $value);
                 if ($attribute === 'href' && $tag === 'a') {
-                    $keep = (bool) preg_match('~^/(?!/)[a-zA-Z0-9_./%?=&#+-]*$~D', $value)
-                        && !str_contains($value, '..') && !str_contains($value, '%');
+                    $href = $preserveFaqLinks ? self::normalizeFaqHref($value) : null;
+                    $keep = $href !== null
+                        || ((bool) preg_match('~^/(?!/)[a-zA-Z0-9_./%?=&#+-]*$~D', $value)
+                            && !str_contains($value, '..') && !str_contains($value, '%'));
+                    if ($href !== null) $child->setAttribute('href', $href);
+                }
+                if ($attribute === 'target' && $tag === 'a') {
+                    $keep = $preserveFaqLinks && $value === '_blank';
                 }
                 // Do not admit arbitrary Bootstrap widgets or selectors.
                 // Only a trigger bound to a CMS .collapse panel may retain
@@ -347,11 +353,59 @@ final class PublicGenericContentPage
             } elseif ($tag === 'source' && $srcset !== null) {
                 $child->setAttribute('srcset', $srcset);
             }
-            if ($tag === 'a' && !$child->hasAttribute('href')) {
-                $child->setAttribute('aria-disabled', 'true');
+            if ($tag === 'a') {
+                if (!$child->hasAttribute('href')) {
+                    $child->removeAttribute('target');
+                    $child->setAttribute('aria-disabled', 'true');
+                } elseif ($child->getAttribute('target') === '_blank') {
+                    $child->setAttribute('rel', 'noopener noreferrer');
+                }
             }
-            self::cleanNode($child);
+            self::cleanNode($child, $preserveFaqLinks);
         }
+    }
+
+    /**
+     * Only FAQ content may retain the public hyperlinks from the original CMS.
+     * Convert first-party absolute URLs to WEB-local routes, and never admit
+     * executable schemes, credentials or protocol-relative URLs.
+     */
+    private static function normalizeFaqHref(string $href): ?string
+    {
+        if ($href === '' || strlen($href) > 2048
+            || preg_match('/[[:cntrl:][:space:]]/', $href) === 1
+            || str_contains($href, chr(92))) {
+            return null;
+        }
+        if (preg_match('~^/(?!/)[a-zA-Z0-9_./?=&#+-]*$~D', $href) === 1
+            && !str_contains($href, '..') && !str_contains($href, '%')) {
+            return $href;
+        }
+        if (preg_match('~^mailto:[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$~D', $href) === 1) {
+            return $href;
+        }
+        if (preg_match('~^https?://~i', $href) !== 1 || filter_var($href, FILTER_VALIDATE_URL) === false) {
+            return null;
+        }
+        $parts = parse_url($href);
+        if (!is_array($parts) || isset($parts['user']) || isset($parts['pass'])
+            || !isset($parts['host'], $parts['scheme'])
+            || filter_var($parts['host'], FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) === false
+            || !in_array(strtolower($parts['scheme']), ['http', 'https'], true)) {
+            return null;
+        }
+        $host = strtolower($parts['host']);
+        if (in_array($host, ['www.prisma.cat', 'prisma.cat',
+            'web-dev.prisma.cat', 'web-pre.prisma.cat'], true)) {
+            if (isset($parts['port']) && !in_array($parts['port'], [80, 443], true)) return null;
+            $path = $parts['path'] ?? '/';
+            if (!str_starts_with($path, '/') || str_starts_with($path, '//')
+                || str_contains($path, '..') || str_contains($path, '%')) return null;
+            return $path .
+                (isset($parts['query']) ? '?' . $parts['query'] : '') .
+                (isset($parts['fragment']) ? '#' . $parts['fragment'] : '');
+        }
+        return $href;
     }
 
     /**
