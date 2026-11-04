@@ -18,10 +18,10 @@
     const MODES = Object.freeze({
         [QA_SCOPE]: Object.freeze({
             endpoints: Object.freeze({
-                preview: '/ajax/alumnes/sifUc049QaPreview.php',
-                send: '/ajax/alumnes/sifUc049QaSend.php',
-                status: '/ajax/alumnes/sifUc049QaStatus.php',
-                cancel: '/ajax/alumnes/sifUc049QaCancel.php'
+                preview: '/intranet-dev/ajax/alumnes/sifUc049QaPreview.php',
+                send: '/intranet-dev/ajax/alumnes/sifUc049QaSend.php',
+                status: '/intranet-dev/ajax/alumnes/sifUc049QaStatus.php',
+                cancel: '/intranet-dev/ajax/alumnes/sifUc049QaCancel.php'
             }),
             realRecipientAuthorized: false, recipientAuthorization: 'NOT_PROVEN', sendAllowed: false,
             sendConfirmation: 'SEND_DEV_TEST_ONLY', cancelConfirmation: 'CANCEL_UNSENT_DEV_QA',
@@ -31,10 +31,10 @@
         }),
         [FISCAL_SCOPE]: Object.freeze({
             endpoints: Object.freeze({
-                preview: '/ajax/alumnes/sifUc049InvoicePreview.php',
-                send: '/ajax/alumnes/sifUc049InvoiceSend.php',
-                status: '/ajax/alumnes/sifUc049InvoiceStatus.php',
-                cancel: '/ajax/alumnes/sifUc049InvoiceCancel.php'
+                preview: '/intranet-dev/ajax/alumnes/sifUc049InvoicePreview.php',
+                send: '/intranet-dev/ajax/alumnes/sifUc049InvoiceSend.php',
+                status: '/intranet-dev/ajax/alumnes/sifUc049InvoiceStatus.php',
+                cancel: '/intranet-dev/ajax/alumnes/sifUc049InvoiceCancel.php'
             }),
             realRecipientAuthorized: true, recipientAuthorization: FISCAL_SCOPE, sendAllowed: true,
             sendConfirmation: 'SEND_CONFIRMED_FISCAL_CONTACT', cancelConfirmation: 'CANCEL_UNSENT_FISCAL_INVOICE',

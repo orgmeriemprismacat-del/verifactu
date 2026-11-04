@@ -34,7 +34,7 @@
     for (const id of ['m-authorize','m-status','m-revoke']) el(id).disabled = true;
     el('m-message').textContent = 'Verificant el mandat al SIF…';
     try {
-      const response = await fetch('/ajax/uc090-autoritzar-pagador.php', {
+      const response = await fetch('/intranet-dev/ajax/uc090-autoritzar-pagador.php', {
         method:'POST', body:data, credentials:'same-origin',
         cache:'no-store', redirect:'error',
       });

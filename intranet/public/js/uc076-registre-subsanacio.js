@@ -5,7 +5,7 @@
     if (root && root.document) api.mount(root.document);
 }(typeof window === 'object' ? window : null, function () {
     'use strict';
-    var ENDPOINT = '/ajax/alumnes/uc076-registre-subsanacio.php';
+    var ENDPOINT = '/intranet-dev/ajax/alumnes/uc076-registre-subsanacio.php';
     var mounted = typeof WeakMap === 'function' ? new WeakMap() : null;
     function mount(doc, options) {
         options = options || {};

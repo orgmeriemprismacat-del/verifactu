@@ -5,8 +5,8 @@
     if (root) root.Uc076InvoiceSelection = api;
 }(typeof window === 'object' ? window : null, function () {
     'use strict';
-    var ENDPOINT = '/ajax/alumnes/uc076-invoice-selection.php';
-    var TARGET = '/uc076-registre-subsanacio.php';
+    var ENDPOINT = '/intranet-dev/ajax/alumnes/uc076-invoice-selection.php';
+    var TARGET = '/intranet-dev/uc076-registre-subsanacio.php';
     function mount(panel, options) {
         options = options || {};
         var doc = panel.ownerDocument, win = doc.defaultView;

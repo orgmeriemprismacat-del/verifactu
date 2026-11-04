@@ -68,7 +68,7 @@
     submit.disabled = true;
     status.textContent = 'Comprovant la norma i la factura al SIF…';
     try {
-      const http = await fetch('/ajax/uc090-autoritzar-preu.php', {
+      const http = await fetch('/intranet-dev/ajax/uc090-autoritzar-preu.php', {
         method: 'POST', credentials: 'same-origin', cache: 'no-store', redirect: 'error',
         headers: {'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'},
         body: body.toString()
