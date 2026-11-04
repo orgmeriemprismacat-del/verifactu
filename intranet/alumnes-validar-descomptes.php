@@ -13,7 +13,7 @@ try {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
         throw new RuntimeException('Metode no permes', 405);
     }
-    require __DIR__ . '/inc/comprovarSessio.php';
+    require __DIR__ . '/app/inc/comprovarSessio.php';
     // Independent business permissions: neither screen disables the other.
     // UC116 read roles (Gestió/Facturació/Secretaria) are resolved from rols
     // in the same rechecked Intranet session, not the USOC action policy.
