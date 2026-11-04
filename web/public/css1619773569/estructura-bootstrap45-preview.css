@@ -1,0 +1,6 @@
+/* Experimental official Bootstrap 4.5.0 + PrisMa stylesheet. Do not deploy
+ * as default before screenshots, computed-style and plugin regression checks. */
+@import url(vendor/bootstrap-4.5.0.min.css?ver=4.5.0);
+@import url(variables.min.css?ver=2.5);
+@import url(prisma-bootstrap-4.5-overrides.css?ver=1.0);
+@import url(prisma-estructura.css?ver=1.0);
