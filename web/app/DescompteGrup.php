@@ -3104,7 +3104,7 @@ class DescompteGrup {
                     <label for='nif'>Número de document <span class='req font-weight-bold'>*</span></label>
                     <input type='text' class='form-control' id='nif' name='nif' maxlength='30'
                         aria-label='Número de document de l’alumne' value=\"".$dni."\">
-                    <span id='dni_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>
+                    <small id='dni_erroni' class='uc118-student-document-error' role='status' aria-live='polite'></small>
                 </div>
             </div>
             <div class='col-12 uc118-group-student-issuer-column pl-0 pr-0 pr-md-2'>
