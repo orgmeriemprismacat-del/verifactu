@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const source = fs.readFileSync(path.join(__dirname, '../js/uc007-invoice-entry.js'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, '../public/js/uc007-invoice-entry.js'), 'utf8');
 
 class Element {
     constructor(tag, id = '') {
@@ -87,21 +87,21 @@ test('Missing entry leaves unrelated Consulta alumne untouched', () => {
 test('DOMContentLoaded initializes the real form', () => {
     const f = fixture({readyState: 'loading'}); assert.equal(f.form.listeners.submit, undefined);
     f.dispatch('DOMContentLoaded'); assert.equal(f.form.listeners.submit.length, 1);
-    assert.equal(f.submit('12').prevented, true); assert.deepEqual(f.locations, ['/alumnes/factura/#/enrollment/12']);
+    assert.equal(f.submit('12').prevented, true); assert.deepEqual(f.locations, ['/intranet-dev/alumnes/factura/#/enrollment/12']);
 });
 test('Ready document initializes without waiting for a missed event', () => {
-    const f = fixture(); f.submit('13'); assert.equal(f.locations[0], '/alumnes/factura/#/enrollment/13');
+    const f = fixture(); f.submit('13'); assert.equal(f.locations[0], '/intranet-dev/alumnes/factura/#/enrollment/13');
 });
 test('Identifier beyond JS safe integer is preserved as decimal text', () => {
     const f = fixture(); f.submit('9007199254740993');
-    assert.equal(f.locations[0], '/alumnes/factura/#/enrollment/9007199254740993');
+    assert.equal(f.locations[0], '/intranet-dev/alumnes/factura/#/enrollment/9007199254740993');
 });
 test('Exact PHP integer maximum remains representable in navigation', () => {
     const f = fixture(); f.submit('9223372036854775807');
-    assert.equal(f.locations[0], '/alumnes/factura/#/enrollment/9223372036854775807');
+    assert.equal(f.locations[0], '/intranet-dev/alumnes/factura/#/enrollment/9223372036854775807');
 });
 test('Leading zeros normalize without numeric conversion', () => {
-    const f = fixture(); f.submit(' 00000012 '); assert.equal(f.locations[0], '/alumnes/factura/#/enrollment/12');
+    const f = fixture(); f.submit(' 00000012 '); assert.equal(f.locations[0], '/intranet-dev/alumnes/factura/#/enrollment/12');
 });
 for (const value of ['0', '', '-1', '1.5', '1e3', '9223372036854775808', '9'.repeat(40), 'https://other.invalid/', '<img src=x>', '12/13']) {
     test('Invalid identifier cannot navigate: ' + JSON.stringify(value), () => {
@@ -111,7 +111,7 @@ for (const value of ['0', '', '-1', '1.5', '1e3', '9223372036854775808', '9'.rep
 }
 test('Actual server bound also supports a 32-bit host', () => {
     const f = fixture({maximum: '2147483647'}); f.submit('2147483647'); f.submit('2147483648');
-    assert.deepEqual(f.locations, ['/alumnes/factura/#/enrollment/2147483647']);
+    assert.deepEqual(f.locations, ['/intranet-dev/alumnes/factura/#/enrollment/2147483647']);
 });
 test('Malformed server bound fails closed', () => {
     const f = fixture({maximum: 'not-a-number'}); assert.equal(f.form.listeners.submit, undefined);
@@ -119,18 +119,18 @@ test('Malformed server bound fails closed', () => {
 });
 test('Existing modal composes one canonical invoice link', () => {
     const f = fixture(); const link = f.modalBody.querySelector('#uc007-modal-invoice-entry');
-    assert.equal(link.href, '/alumnes/factura/#/enrollment/12');
+    assert.equal(link.href, '/intranet-dev/alumnes/factura/#/enrollment/12');
     f.dispatch('shown.bs.modal', f.modal); assert.equal(f.modalBody.children.filter(x => x.id === link.id).length, 1);
 });
 test('Reused modal updates the current enrollment', () => {
     const f = fixture(); const link = f.modalBody.querySelector('#uc007-modal-invoice-entry');
     f.enrollment.textContent = '13'; f.dispatch('shown.bs.modal', f.modal);
-    assert.equal(link.href, '/alumnes/factura/#/enrollment/13');
+    assert.equal(link.href, '/intranet-dev/alumnes/factura/#/enrollment/13');
 });
 test('Click re-reads selection instead of using the prior rendered ID', () => {
     const f = fixture(); const link = f.modalBody.querySelector('#uc007-modal-invoice-entry');
     f.enrollment.textContent = '14'; const e = f.dispatch('click', link);
-    assert.ok(e.prevented && e.stopped); assert.equal(f.locations[0], '/alumnes/factura/#/enrollment/14');
+    assert.ok(e.prevented && e.stopped); assert.equal(f.locations[0], '/intranet-dev/alumnes/factura/#/enrollment/14');
 });
 test('Invalid current modal selection cannot reuse a retained link', () => {
     const f = fixture(); const link = f.modalBody.querySelector('#uc007-modal-invoice-entry');
@@ -140,7 +140,7 @@ test('Invalid current modal selection cannot reuse a retained link', () => {
 test('Delegated opt-in control navigates only to the fixed local reader', () => {
     const f = fixture(); const button = f.body.appendChild(new Element('button'));
     button.setAttribute('data-uc007-enrollment', '00024'); const child = button.appendChild(new Element('span'));
-    f.dispatch('click', child); assert.deepEqual(f.locations, ['/alumnes/factura/#/enrollment/24']);
+    f.dispatch('click', child); assert.deepEqual(f.locations, ['/intranet-dev/alumnes/factura/#/enrollment/24']);
     assert.equal(f.listeners.click[0].capture, true);
 });
 test('Unrelated controls retain their normal events', () => {
@@ -151,7 +151,7 @@ test('Bootstrap jQuery modal events refresh the same canonical link', () => {
     const f = fixture({jquery: true}); assert.equal(f.jqueryListeners.length, 1);
     assert.equal(f.jqueryListeners[0].selector, '#modalConsultaInformacio');
     f.enrollment.textContent = '17'; f.jqueryListeners[0].callback();
-    assert.equal(f.modalBody.querySelector('#uc007-modal-invoice-entry').href, '/alumnes/factura/#/enrollment/17');
+    assert.equal(f.modalBody.querySelector('#uc007-modal-invoice-entry').href, '/intranet-dev/alumnes/factura/#/enrollment/17');
 });
 
 const failed = tests.filter(x => x.status === 'FAIL').length;

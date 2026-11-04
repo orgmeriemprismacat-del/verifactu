@@ -6,7 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(
-    path.resolve(__dirname, '../js/uc002-legacy-modal-guard.js'), 'utf8'
+    path.resolve(__dirname, '../public/js/uc002-legacy-modal-guard.js'), 'utf8'
 );
 
 function element(tag) {
@@ -80,7 +80,7 @@ const notice = panel.children[0];
 assert.equal(notice.attributes.role, 'alert');
 assert.match(notice.textContent, /No s'ha desat res/);
 assert.match(notice.textContent, /cap correu/);
-assert.equal(notice.querySelector('a').href, '/alumnes/pagaments/');
+assert.equal(notice.querySelector('a').href, '/intranet-dev/alumnes/pagaments/');
 assert.equal(notice.querySelector('a').rel, 'nofollow');
 console.log('[PASS] legacy save and save-send are cancelled without money, notes or email writes');
 
