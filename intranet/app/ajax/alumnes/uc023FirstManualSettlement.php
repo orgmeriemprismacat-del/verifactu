@@ -15,11 +15,11 @@ echo json_encode([
 return;
 
 $root=dirname(__DIR__, 3);
-require_once $root.'/Uc002PaymentAccess.php';
-require_once $root.'/IntranetMutationCsrf.php';
-require_once $root.'/LegacyInvoiceMutationAuthorization.php';
-require_once $root.'/Uc023FirstManualSettlementSessionJournal.php';
-require_once $root.'/SifInternalApiClient.php';
+require_once $root.'/app/Uc002PaymentAccess.php';
+require_once $root.'/app/IntranetMutationCsrf.php';
+require_once $root.'/app/LegacyInvoiceMutationAuthorization.php';
+require_once $root.'/app/Uc023FirstManualSettlementSessionJournal.php';
+require_once $root.'/app/SifInternalApiClient.php';
 
 $attempted=false;
 try {

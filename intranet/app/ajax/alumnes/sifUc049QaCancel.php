@@ -16,11 +16,11 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
     return;
 }
 
-require_once $root . '/LegacyInvoiceReadContext.php';
-require_once $root . '/LegacyInvoiceMutationAuthorization.php';
-require_once $root . '/SifAuthenticatedActor.php';
-require_once $root . '/SifRectificationAccess.php';
-require_once $root . '/SifInternalApiClient.php';
+require_once $root . '/app/LegacyInvoiceReadContext.php';
+require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
+require_once $root . '/app/SifAuthenticatedActor.php';
+require_once $root . '/app/SifRectificationAccess.php';
+require_once $root . '/app/SifInternalApiClient.php';
 
 $user = null;
 $intranet = null;
