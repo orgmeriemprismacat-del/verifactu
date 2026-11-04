@@ -11,7 +11,7 @@
 
 ## Conciliació de recursos pendents
 - Les còpies canòniques consolidades són idèntiques a les antigues, però el checkout Git encara no inclou tots els assets que referencien les pantalles llegades (p. ex., `alumnes-mostrar-alumne.php` demana `/js/general_v5.js`, `/js/alumnes-mostrar-alumne.js` i `/css/alumnes-mostrar-alumne.css`; `alumnes-genera-factura-abans-pagar.php` demana `/js/general.js`). La còpia de `codi-drive/intranet-actual/` és històrica: no es promociona ni es considera una versió vigent verificada.
-- `/assets/css/general_v5.min.css` existeix al shell del ZIP, però no s'ha substituït `/css/general_v5.min.css` per aquest recurs perquè no s'ha acreditat que siguin equivalents. Verificar els recursos del servidor actual abans del desplegament.
+- `/assets/css/general_v5.min.css` coincideix exactament amb `codi-drive/intranet-actual/css/general_v5.min.css` (Git blob `25e81783a4be4c2fc0be4e9aadba0a80398d595b`). Per evitar un CSS duplicat, `alumnes-mostrar-alumne.php` i `sif-verifactu.php` ja l'enllacen des de `/assets/css/`. Aquesta identitat dels blobs no verifica la versió real del servidor. Verificar els recursos del servidor actual abans del desplegament.
 - Els tests i els preflights que comprovaven el sistema de fitxers fan servir `public/` per als CSS/JS; les rutes dels controladors PHP es mantenen privades. Cal revisar els tests de navegador/HTTP i les URL que encara apunten a assets absents.
 
 ## Contractes i seguretat
@@ -22,6 +22,11 @@
 - Els endpoints antics no s'han reauditat individualment en aquesta PR. Provar autenticació, permisos, mètodes, CSRF i respostes abans d'activar el router.
 - Reconciliació de les 7 classes i el bootstrap preparada al repositori; encara cal contrastar els fitxers reals del hosting, regenerar i aprovar manualment el manifest V2 afectat, i executar proves PHP 8.4 / Apache / HTTP abans de fusionar.
 - No hi ha connexions MySQL ni desplegament real certificats per aquesta PR.
+
+## Auditoria específica de CSS/JS
+- `php intranet/tools/audit-browser-assets.php`: CLI de només lectura. Revisa URL CSS/JS literals a PHP i plantilles, imports CSS, absència de les carpetes antigues i symlinks d'assets. Reporta rutes relatives, mai secrets ni rutes completes. **Exit 2** si hi ha recursos absents o insegurs; un resultat estàtic correcte **mai** autoritza desplegar.
+- `php intranet/tests/test-browser-asset-audit.php`: 6 casos de prova amb fixtures aïllades (sense BD, sessió ni HTTP). PASS local PHP 8.4. Encara falta executar l'auditoria sobre el checkout íntegre i validar les peticions HTTP al servidor.
+- Cobertura limitada: URLs construïdes dinàmicament al PHP/JS, versions efectives a Comvive, permisos, CSP i comportament visual no es poden certificar amb aquesta comprovació.
 
 ## Comprovacions offline
 `php intranet/tests/test-public-gateway-boundary.php`
