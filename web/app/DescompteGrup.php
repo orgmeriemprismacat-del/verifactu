@@ -1393,7 +1393,7 @@ class DescompteGrup {
             'ALTRE_ACREDITATIU'=>'Altre document acreditatiu', 'CIF'=>'CIF'];
         $contactDocumentLabel = Uc118GroupSummaryHtml::escape(
             ($contactLabels[$contactDocument['type']] ?? '') .
-            ' · País emissor: ' . $contactDocument['country']
+            ' (' . $contactDocument['country'] . ')'
         );
 		$contacteVisuals = array_map([Uc118GroupSummaryHtml::class, 'escape'], $this->dadesContacte[0]);
 		$nomCursVisual = Uc118GroupSummaryHtml::escape($this->obtenirNomCurs()->obtenirText());
@@ -1481,7 +1481,7 @@ class DescompteGrup {
 			$dadesInici = $dadesNomCognoms.$dadesDniTel;
 
 
-		$dadesContacte = "<h3>Dades de contacte</h3><p class='uc118-contact-document-summary'>Document identificatiu: <strong>".$contactDocumentLabel."</strong></p>
+		$dadesContacte = "<h3>Dades de contacte</h3><p class='uc118-contact-document-summary'>Identificació del contacte: <strong>".$contactDocumentLabel."</strong></p>
 		<div class='d-flex flex-column align-items-center justify-content-center'>
 			".$dadesInici."
 			<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>
