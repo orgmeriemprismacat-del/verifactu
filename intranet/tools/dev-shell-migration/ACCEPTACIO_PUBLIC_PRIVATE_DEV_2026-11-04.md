@@ -35,6 +35,7 @@ codi privat; l'efectivitat real del servidor continua sense demostrar.
 php intranet/tests/test-direct-public-page-gateways.php
 php intranet/tests/test-direct-public-ajax-gateways.php
 php intranet/tests/test-private-canonical-includes.php
+php intranet/tests/test-private-template-dependencies.php
 php intranet/tests/test-physical-private-root.php
 php intranet/tests/test-dev-explicit-rewrites.php
 php intranet/tests/test-private-page-relocation.php
@@ -104,3 +105,11 @@ siguin reals i revisades.**
 - Les dependències literals de classes dels controladors/pàgines canònics s'han adaptat a `app/`; mantindre els ponts `intranet/*.php`, `ajax/` i `inc/` fins a evidència real d'absència de consumidors.
 
 **Aquest document continua sent un NO-GO.**
+
+## Nova auditoria de classes internes i plantilles (04/11/2026)
+
+- Classes/serveis de `app/` també estaven carregant alguns fitxers via `intranet/*.php`. S'han reescrit els `require/include` literals resolubles cap a la ubicació canònica `app/`, conservant els accessos expressos a `private/`, `templates/` i `public/`. Els dos monòlits de més d'1 MB, `Intranet.php` i `IntranetProva.php`, requereixen lint i auditoria local del checkout complet perquè la lectura individual limitada del connector no permet inspeccionar-los de cap a peus.
+- La prova de procedència de 53 pàgines `test-private-page-relocation.php` manté els SHA històrics i ara fixa a més els SHA Git de les pàgines canòniques després dels canvis aprovats de dependències, sense fingir que només s'ha canviat el prefix URL.
+- La prova nova `test-private-template-dependencies.php` detecta **3 plantilles privades absents** que `app/Template.php` encara requereix: `templates/inscripcions/dades/dadesNecesariesVerificacioDescompte.php`, `templates/inscripcions/enviaments/inscripcio.php` i `templates/inscripcions/enviaments/novell_usoc.php`. No apareixen tampoc a l'inventari de les dues carpetes històriques conegudes de GitHub. No crear cap plantilla fictícia ni copiar contingut privat a `public/`.
+- Encara resten sis JS legacy absents. El `public.zip` actual conté únicament l'antic shell parcial i **cap** d'aquests sis JS. Còpies històriques al repositori apunten a host de producció o endpoints que no existeixen al candidat: aquesta absència impedeix afirmar que la consulta legacy d'alumne funciona. Mantindre flags OFF i no habilitar aquesta interfície fins a migrar endpoints de manera explícita i validar-los.
+- **NO-GO**: el mapatge Apache del domini compartit, els pins privats V2, les proves de PHP 8.4 de tot el checkout, el login `index → home → logout`, permisos, CSRF i aïllament DEV/PRE no s'han pogut comprovar sobre Comvive. No s'han modificat fitxers al hosting ni secrets.
