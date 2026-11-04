@@ -33,6 +33,12 @@ La PR #1489 havia quedat més de 160 commits darrere de `main` i alterava simult
 - Els checks GitHub Actions dels commits de main i de l'antiga PR també han fallat ràpidament; sense logs no es pot afirmar si són errors del codi o limitacions del runner.
 - Aquesta branca no elimina la càrrega amb jQuery dels CSS de capçalera/peu. La proposta de fer-ho s'avalua després de tenir un baseline del bundle amb paritat.
 
+## Preflight obligatori del servidor
+
+**Risc de desincronització repositori ↔ FTP:** abans de pujar res, descarregar o inspeccionar des del hosting les còpies actuals de `index.php`, `pagina_curs.php`, `pagina_pack.php`, `pagina_cursos.php` i `pagina_packs.php` i comparar-les contra l'estat de `main` sobre el qual s'ha preparat la candidata. El hosting WEB-DEV pot contenir correccions no integrades encara al GitHub. Si algun dels cinc fitxers és diferent per motius que no són la substitució de CSS, **aturar el desplegament**, registrar-ne el diff i preservar la lògica nova: no sobrescriure'l automàticament. Fer backup de la carpeta CSS/asset del servidor i dels cinc PHP (amb hash/data si es pot) abans de cap substitució.
+
+Les proves del repo no acrediten per si soles paritat amb les còpies FTP. El CSS bundle nou pot pujar-se com a fitxer no enllaçat per mesurar HTTP 200/text/css sense activar la seva càrrega; només després de revisar el servidor es consideraria publicar els cinc PHP.
+
 ## QA i FTP WEB-DEV
 
 1. **Abans de PHP:** executar `node web/tests/css-core-main-parity.mjs` i `node web/tools/build-prisma-css.mjs` en checkout. `php -l` de les cinc plantilles.
