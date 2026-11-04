@@ -25,7 +25,7 @@ BEGIN
   WHERE LOWER(USUARI) IN ('77922662l', 'meriem_developer');
   SELECT COUNT(*) INTO unapproved_count
   FROM usuaris
-  WHERE CONCAT('|', UPPER(COALESCE(ROLS, '')), '|') LIKE '%|GESTOR_ACCESSOS|%'
+  WHERE CONCAT('|', UPPER(COALESCE(ROLS, '')), '|') LIKE '%|SUPERADMIN_INFORMATIC|%'
     AND LOWER(USUARI) NOT IN ('77922662l', 'meriem_developer');
   IF owner_count <> 2 OR unapproved_count <> 0 THEN
     ROLLBACK;
@@ -35,10 +35,10 @@ BEGIN
   SET ROLS = CONCAT(
     TRIM(BOTH '|' FROM COALESCE(ROLS, '')),
     IF(TRIM(BOTH '|' FROM COALESCE(ROLS, '')) = '', '', '|'),
-    'GESTOR_ACCESSOS'
+    'SUPERADMIN_INFORMATIC'
   )
   WHERE LOWER(USUARI) IN ('77922662l','meriem_developer')
-    AND FIND_IN_SET('GESTOR_ACCESSOS', REPLACE(UPPER(COALESCE(ROLS,'')), '|', ',')) = 0;
+    AND FIND_IN_SET('SUPERADMIN_INFORMATIC', REPLACE(UPPER(COALESCE(ROLS,'')), '|', ',')) = 0;
   SET updated_count = ROW_COUNT();
   IF updated_count < 0 OR updated_count > 2 THEN
     ROLLBACK;
@@ -54,4 +54,4 @@ DROP PROCEDURE apply_access_manager_dev;
 SELECT USUARI, ROLS FROM usuaris
 WHERE LOWER(USUARI) IN ('77922662l','meriem_developer');
 SELECT USUARI FROM usuaris
-WHERE CONCAT('|', UPPER(COALESCE(ROLS, '')), '|') LIKE '%|GESTOR_ACCESSOS|%';
+WHERE CONCAT('|', UPPER(COALESCE(ROLS, '')), '|') LIKE '%|SUPERADMIN_INFORMATIC|%';
