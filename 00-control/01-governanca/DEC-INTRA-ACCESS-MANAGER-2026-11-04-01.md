@@ -1,59 +1,80 @@
-# DEC-INTRA-ACCESS-MANAGER-2026-11-04-01 — Superadministració informàtica diferenciada d'ADMIN
+# DEC-INTRA-ACCESS-MANAGER-2026-11-04-01 — SUPERADMIN a la intranet
 
-**Data:** 2026-11-04  
-**Estat de decisió:** ACORDADA expressament per la responsable.  
-**Estat de lliurament:** DOCUMENTAT i IMPLEMENTAT EN BRANCA; PROVES / VERIFICACIÓ HOSTING / DESPLEGAMENT pendents.
+**Aprovació:** 2026-11-04, instruccions expresses de la responsable en la conversa.  
+**Estat:** ACORDADA · implementació en PR #1539.  
+**Desplegament:** PENDENT (SQL de DEV no executat; sense proves HTTP/MySQL al hosting).
 
-## Decisió
-Crear el rol `SUPERADMIN_INFORMATIC`, **diferent d'ADMIN**, per al panell de gestió
-d'usuaris, rols assignables i restabliment de contrasenyes de la intranet.
-L'únic parell d'identitats admissibles és `77922662l` i `meriem_developer`
-(comparació sense distinció de majúscules/minúscules). Cal **alhora** la
-identitat de sessió revalidada contra la BD i el rol vigent en la BD.
+## Model de rols real: els identificadors són numèrics
 
-El rol no dóna drets fiscals, ni de SIF, ni administra directament el servidor
-o la BD. Cap dels dos comptes titulars no es pot modificar des del panell.
-No s'hi poden concedir `SUPERADMIN_INFORMATIC`, `ADMIN`, rols d'escalada
-o cap rol que no figuri a l'allowlist d'entorn.
+La taula `rols` conté `ID` i `ROL`. `usuaris.ROLS` conté els
+**IDs numèrics** separats per `|`, no els noms dels rols.
+`apartats.ROLS_VISUALITZAR`, `ROLS_EDITAR` i `ROLS_ENVIAR_MSG`
+contenen també IDs separats per `|`. El menú original compara els
+IDs de `usuaris.ROLS` i `apartats.ROLS_VISUALITZAR`.
 
-## Abast
-- `intranet/gestionar-accessos.php`: DEV, sessió activa, CSRF, filtre de comptes,
-  canvis de rols assignables, contrasenya temporal aleatòria i auditoria.
-- `intranet/IntranetAccessManagerPolicy.php`: política central del rol i les
-  dues identitats titulars.
-- `intranet/database/2026_11_04_access_manager_dev.sql`: DDL additiu de l'auditoria
-  i concessió transaccional del rol exclusivament als dos comptes existents.
-- No modifica la contrasenya dels titulars ni els privilegis d'altres comptes.
-- No crea credencials a la BD quan manqui algun dels dos comptes.
+## Decisió funcional
 
-## Operació DEV (no executar automàticament)
-1. Revisar l'estat real de `intra_dev.usuaris` i conservar una còpia de seguretat.
-2. Executar l'SQL amb un compte autoritzat i verificar els dos titulars; no copiar
-   l'SQL a PRE o PRODUCCIÓ.
-3. Afegir a configuració privada `SIF_ENV=development`,
+- El nou rol es diu **`SUPERADMIN`** (`rols.ROL`); se n'obté l'ID
+  real després de crear-lo. No s'utilitza com a text literal en `usuaris.ROLS`.
+- `ADMIN` continua essent el rol de l'administrador funcional, amb
+  els permisos existents. No s'atorga `SUPERADMIN` per ser `ADMIN`.
+- `SUPERADMIN` només s'assigna als comptes
+  `77922662l` i `meriem_developer`; no a altres comptes.
+- A **tots els registres existents de `apartats`** s'afegeix l'ID
+  de `SUPERADMIN` a `ROLS_VISUALITZAR`, sense eliminar-ne cap ID.
+  L'operació és idempotent (no duplica l'ID).
+- Els camps `ROLS_EDITAR` i `ROLS_ENVIAR_MSG` dels apartats
+  existents es conserven. Visualitzar no implica editar, enviar missatges
+  o autoritzar operacions fiscals.
+- El nou apartat «Superadministració», amb URL
+  `/gestionar-accessos.php`, només té `SUPERADMIN` en les tres columnes
+  ACL; cap altre rol, ni tan sols `ADMIN`, pot veure aquest element.
+- La pàgina i les seves operacions **verifiquen al servidor** el
+  `rols.ID` de `SUPERADMIN`, la sessió revalidada contra la BD
+  i la identitat exacta d'un dels dos comptes autoritzats.
+  No n'hi ha prou amb ocultar el menú.
+- La pantalla pot restablir contrasenyes i gestionar només els rols
+  existents indicats en la configuració privada; mai `SUPERADMIN`.
+  Si `ADMIN` figura expressament a l'allowlist, es pot gestionar com
+  qualsevol altre rol funcional.
+
+## Procediment DEV i cauteles
+
+1. Verificar a `intra_dev` els dos comptes (exactament dos registres
+   diferents), el nom del rol, els apartats existents i el motor InnoDB.
+   Fer còpia de seguretat.
+2. Executar `intranet/database/2026_11_04_access_manager_dev.sql`.
+   El SQL crea `SUPERADMIN` si falta, n'utilitza l'ID autogenerat,
+   amplia columnes curtes si cal, l'assigna als dos comptes i afegeix
+   l'ID a tots els apartats existents.
+3. Comprovar les consultes posteriors: dos titulars del rol, cap titular
+   inesperat, tots els apartats amb visualització concedida i pàgina
+   tècnica accessible només al rol nou.
+4. Configurar de forma privada: `SIF_ENV=development`,
    `INTRANET_ACCESS_MANAGER_ENABLED=1`,
-   `INTRANET_ACCESS_MANAGER_ALLOWED_ROLES` (llista explícita, sense ADMIN),
+   `INTRANET_ACCESS_MANAGER_ALLOWED_ROLES` amb els noms existents,
    `INTRANET_ACCESS_MANAGER_DB_DSN=mysql:host=...;port=3306;dbname=intra_dev;charset=utf8mb4`,
-   `INTRANET_ACCESS_MANAGER_DB_USER` i `INTRANET_ACCESS_MANAGER_DB_PASSWORD`.
-   El compte SQL escriptor ha de tenir SELECT/UPDATE restringits a les columnes
-   necessàries d'usuaris i INSERT a access_manager_audit; mai permisos fiscals.
-4. Verificar que `SIF_LEGACY_WEB_DB_*` manté accés de lectura a `params` per al
-   mecanisme de contrasenya vigent; si no, deshabilitar la funcionalitat.
-5. Publicar el nou endpoint només quan la validació de l'autenticació, el format
-   de contrasenya i l'auditoria hagin passat proves reals al DEV.
-6. Verificar accessos 401/403 per sessió absent, ADMIN sense rol i qualsevol altre
-   compte amb SUPERADMIN_INFORMATIC; provar els dos titulars, CSRF i revocacions.
+   `INTRANET_ACCESS_MANAGER_DB_USER` i
+   `INTRANET_ACCESS_MANAGER_DB_PASSWORD`. Concedir al compte SQL només
+   els SELECT necessaris sobre `rols`/`usuaris`, UPDATE de
+   `usuaris.ROLS`/`usuaris.PASSWORD` i INSERT a `access_manager_audit`.
+5. Validar sessions 401/403, CSRF, rols revocats i llegibilitat del
+   nou hash de contrasenya amb l'autenticació que realment estigui
+   desplegada a DEV. No activar al hosting fins a superar les proves.
 
-## Alternatives i riscos
-Es rebutja reutilitzar ADMIN o confiar només en un rol de sessió. El format
-històric de contrasenya (AES-128-CBC + HMAC del ciphertext) es conserva perquè
-el login existent el pugui llegir, però ha de ser objecte de migració futura a
-un verificador de contrasenyes modern; no es proclama segur ni homologat.
-La falta de comprovació HTTP/MySQL al hosting impedeix afirmar que el panell
-estigui operatiu. No hi ha canvi normatiu ni fiscal.
+Les contrasenyes de prova usen temporalment el contenidor criptogràfic
+legacy (AES-128-CBC + HMAC). Aquesta compatibilitat resta pendent de
+revisió i de migració a un format de verificació modern; una contrasenya
+generada no es considera automàticament caducada, i cal definir el
+canvi obligatori al primer inici.
 
-## Aclariment de rols aprovat el 2026-11-04
-El nom de l'autorització tècnica és `SUPERADMIN_INFORMATIC`, reservada als dos comptes titulars. El rol `ADMIN` conserva la funció d'administrador de negoci que permet visualitzar els apartats ordinaris de la intranet, però no la superadministració informàtica ni les futures funcions explícitament reservades. La visibilitat del menú és només una capa d'interfície; tots els endpoints reservats han de validar al servidor tant el rol especial com la identitat permesa. Un usuari amb `ADMIN` no hereta `SUPERADMIN_INFORMATIC`.
+## Alternativa descartada i límits
 
-## Aclariment de presentació (04/11/2026)
-El codi de rol `SUPERADMIN_INFORMATIC` és estrictament intern i no ha de mostrar-se a altres usuaris, menús ni pàgines. L'apartat es presenta com a **Configuració del sistema**, visible només per les dues identitats autoritzades. `ADMIN` segueix essent l'administrador funcional de les seccions ordinàries, sense heretar aquest accés privat. Cap ocultació visual substitueix la comprovació de servidor.
+No introduir `SUPERADMIN_INFORMATIC`, `GESTOR_ACCESSOS` ni noms
+de rol en els camps numèrics. No atribuir privilegis fiscals a partir de
+la visibilitat d'un menú. No substituir ni eliminar els rols anteriors.
+Cap fitxer `original/` ni `codi-drive/` es modifica; només s'utilitzen
+com a referència de l'arquitectura real.
+
+**Traçabilitat:** PR #1539, migració SQL, política PHP,
+`gestionar-accessos.php` i prova de política.
