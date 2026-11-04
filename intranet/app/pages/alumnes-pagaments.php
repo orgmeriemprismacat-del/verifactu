@@ -9,10 +9,10 @@ http_response_code(503);
 echo json_encode(['ok' => false, 'status' => 'UNAVAILABLE', 'message' => 'Servei temporalment no disponible.']);
 return;
 
-require_once dirname(__DIR__, 2) . '/Uc002PaymentAccess.php';
-require_once dirname(__DIR__, 2) . '/Uc002PaymentPageView.php';
-require_once dirname(__DIR__, 2) . '/Uc023PassarPagamentsPageIntegration.php';
-require_once dirname(__DIR__, 2) . '/IntranetMutationCsrf.php';
+require_once dirname(__DIR__, 2) . '/app/Uc002PaymentAccess.php';
+require_once dirname(__DIR__, 2) . '/app/Uc002PaymentPageView.php';
+require_once dirname(__DIR__, 2) . '/app/Uc023PassarPagamentsPageIntegration.php';
+require_once dirname(__DIR__, 2) . '/app/IntranetMutationCsrf.php';
 try {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') throw new RuntimeException('Mètode no permès', 405);
     Uc002PaymentAccess::open();

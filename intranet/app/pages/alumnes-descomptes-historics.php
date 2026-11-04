@@ -7,7 +7,7 @@ header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
 try {
     require dirname(__DIR__) . '/inc/comprovarSessio.php';
-    require_once dirname(__DIR__, 2) . '/UC116DiscountSummaryAccess.php';
+    require_once dirname(__DIR__, 2) . '/app/UC116DiscountSummaryAccess.php';
     UC116DiscountSummaryAccess::actor((bool) ($configOk ?? false));
     $csrf = UC116DiscountSummaryAccess::csrfToken();
 } catch (Throwable $error) {
