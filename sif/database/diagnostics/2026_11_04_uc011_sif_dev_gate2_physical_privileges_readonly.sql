@@ -1,8 +1,14 @@
--- UC-011 / GATE 2 / 2026-11-04 / READ ONLY / sif_dev / MySQL 8.0.40.
+-- UC-011 / GATE 2 (revised) / 2026-11-04 / READ ONLY / sif_dev / MySQL 8.0.40.
 -- GATE 0 and 1 have been reported by the operator as clean, but the
 -- canonical MigrationRunner has NOT been run or authorized.
 --
--- Execute only the SELECTs below with sif_dev selected in phpMyAdmin.
+-- Execute only the SELECTs below from phpMyAdmin.
+-- IMPORTANT: phpMyAdmin may silently switch DATABASE() to information_schema.
+-- All metadata predicates below pin the exact target 'sif_dev' and DO NOT
+-- depend on DATABASE(). The previous version incorrectly classified table
+-- inventory and trigger grants when the active schema changed. Ignore
+-- previous GATE 2 results for those two sections and re-run this revision.
+-- A selected schema other than sif_dev does NOT make this script mutate it.
 -- This checks physical source shape, unique indexes, possible constraint
 -- collisions, and the visibility of DIRECT schema-wide TRIGGER grants.
 -- The grant result is valid ONLY for CURRENT_USER() of THIS session;
@@ -35,7 +41,7 @@ SELECT r.table_name AS taula, r.column_name AS columna,
        c.EXTRA AS extra_actual
 FROM required r
 LEFT JOIN information_schema.COLUMNS c
-  ON c.TABLE_SCHEMA=DATABASE()
+  ON c.TABLE_SCHEMA='sif_dev'
  AND CAST(c.TABLE_NAME AS BINARY)=CAST(r.table_name AS BINARY)
  AND CAST(c.COLUMN_NAME AS BINARY)=CAST(r.column_name AS BINARY)
 WHERE c.COLUMN_NAME IS NULL
@@ -56,7 +62,7 @@ WITH required AS (
 SELECT r.column_name AS columna,
  CASE WHEN EXISTS (
    SELECT 1 FROM information_schema.STATISTICS s
-   WHERE s.TABLE_SCHEMA=DATABASE() AND s.TABLE_NAME='factura'
+   WHERE s.TABLE_SCHEMA='sif_dev' AND s.TABLE_NAME='factura'
      AND s.NON_UNIQUE=0
    GROUP BY s.INDEX_NAME
    HAVING COUNT(*)=1
@@ -77,7 +83,7 @@ FROM required r;
 SELECT CONSTRAINT_NAME AS nom_colisio, TABLE_NAME AS taula_conflicte,
        'CONSTRAINT_NAME_COLLISION_STOP' AS estat
 FROM information_schema.TABLE_CONSTRAINTS
-WHERE CONSTRAINT_SCHEMA=DATABASE()
+WHERE CONSTRAINT_SCHEMA='sif_dev'
   AND CONSTRAINT_NAME IN (
     'chk_historical_invoice_legacy_source_type',
     'chk_historical_invoice_legacy_source_id',
@@ -86,37 +92,45 @@ WHERE CONSTRAINT_SCHEMA=DATABASE()
 ORDER BY CONSTRAINT_NAME, TABLE_NAME;
 
 -- [4] Direct TRIGGER grant check for THIS authenticated DB account only.
+-- The active phpMyAdmin schema might be information_schema, but the grants
+-- queried are explicitly for sif_dev. The currently authenticated account
+-- can be DIFFERENT from the SIF CLI runner account, which must be checked
+-- from its own connection before any future execution.
 -- A direct whole-schema grant is required by the current recovery guard,
 -- regardless of whether any trigger currently exists on the source tables.
 -- PhpMyAdmin privilege != application's ConnectionFactory privilege unless
 -- both authenticated accounts are identical. No account name is exported.
 SELECT
-  DATABASE() AS esquema,
+  'sif_dev' AS esquema_comprovat,
+  DATABASE() AS esquema_actiu_phpmyadmin,
   @@partial_revokes AS partial_revokes,
   (
     SELECT COUNT(*) FROM information_schema.SCHEMA_PRIVILEGES sp
-    WHERE sp.TABLE_SCHEMA=DATABASE() AND sp.PRIVILEGE_TYPE='TRIGGER'
-      AND REPLACE(sp.GRANTEE, CHAR(39), '')=CURRENT_USER()
+    WHERE sp.TABLE_SCHEMA='sif_dev' AND sp.PRIVILEGE_TYPE='TRIGGER'
+      AND CAST(REPLACE(sp.GRANTEE, CHAR(39), '') AS BINARY)=CAST(CURRENT_USER() AS BINARY)
   ) AS grants_schema_trigger_directes,
   (
     SELECT COUNT(*) FROM information_schema.USER_PRIVILEGES up
     WHERE up.PRIVILEGE_TYPE='TRIGGER'
-      AND REPLACE(up.GRANTEE, CHAR(39), '')=CURRENT_USER()
+      AND CAST(REPLACE(up.GRANTEE, CHAR(39), '') AS BINARY)=CAST(CURRENT_USER() AS BINARY)
   ) AS grants_globals_trigger_directes,
   CASE WHEN EXISTS (
     SELECT 1 FROM information_schema.SCHEMA_PRIVILEGES sp
-    WHERE sp.TABLE_SCHEMA=DATABASE() AND sp.PRIVILEGE_TYPE='TRIGGER'
-      AND REPLACE(sp.GRANTEE, CHAR(39), '')=CURRENT_USER()
+    WHERE sp.TABLE_SCHEMA='sif_dev' AND sp.PRIVILEGE_TYPE='TRIGGER'
+      AND CAST(REPLACE(sp.GRANTEE, CHAR(39), '') AS BINARY)=CAST(CURRENT_USER() AS BINARY)
   ) OR (
     @@partial_revokes=0 AND EXISTS (
       SELECT 1 FROM information_schema.USER_PRIVILEGES up
       WHERE up.PRIVILEGE_TYPE='TRIGGER'
-        AND REPLACE(up.GRANTEE, CHAR(39), '')=CURRENT_USER()
+        AND CAST(REPLACE(up.GRANTEE, CHAR(39), '') AS BINARY)=CAST(CURRENT_USER() AS BINARY)
     )
   ) THEN 'DIRECT_WHOLE_SCHEMA_TRIGGER_GRANT_VISIBLE_FOR_THIS_ACCOUNT'
     ELSE 'TRIGGER_GRANT_NOT_QUALIFIED_FOR_THIS_ACCOUNT' END AS estat;
 
 -- [5] Inventory only: the previous seven prefix files touch USOC, UC-010,
+-- Scope is explicitly sif_dev regardless of phpMyAdmin context. 'ABSENT'
+-- now refers to a real missing object in sif_dev (subject to metadata
+-- visibility for the current DB account), not to information_schema.
 -- AEAT, and debt claims. Table presence alone does not prove any migration
 -- has run; the canonical runner must qualify every physical effect.
 WITH required AS (
@@ -134,7 +148,7 @@ SELECT r.table_name AS taula, COALESCE(t.TABLE_TYPE,'ABSENT') AS tipus,
        CASE WHEN t.TABLE_NAME IS NULL THEN 'REQUIRES_CANONICAL_PREFIX_REVIEW'
             ELSE 'PRESENT_NEEDS_EXACT_PHYSICAL_COMPARISON' END AS estat
 FROM required r LEFT JOIN information_schema.TABLES t
-  ON t.TABLE_SCHEMA=DATABASE()
+  ON t.TABLE_SCHEMA='sif_dev'
  AND CAST(t.TABLE_NAME AS BINARY)=CAST(r.table_name AS BINARY)
 ORDER BY r.table_name;
 
