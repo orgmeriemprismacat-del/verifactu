@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/Uc002LegacyPaymentNoteCommand.php';
-require_once dirname(__DIR__) . '/Uc002LegacyNoteHeldIntentPolicy.php';
+require_once __DIR__ . '/Uc002LegacyPaymentNoteCommand.php';
+require_once __DIR__ . '/Uc002LegacyNoteHeldIntentPolicy.php';
 
 /**
  * WEB-only UC-002 note writer. No fiscal, economic or email mutation.

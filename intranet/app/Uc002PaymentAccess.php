@@ -9,8 +9,8 @@ final class Uc002PaymentAccess
 
     public static function open(bool $write = false): array
     {
-        require_once dirname(__DIR__) . '/SifAuthenticatedActor.php';
-        require_once dirname(__DIR__) . '/ConnexioIntranet.php';
+        require_once __DIR__ . '/SifAuthenticatedActor.php';
+        require_once __DIR__ . '/ConnexioIntranet.php';
         $configOk = false;
         $buffer = ob_get_level();
         ob_start();

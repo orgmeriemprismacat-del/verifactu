@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/Uc002LegacyPaymentNoteCommand.php';
+require_once __DIR__ . '/Uc002LegacyPaymentNoteCommand.php';
 
 /**
  * Read-only recovery of an uncertain UC-002 SAVE, never a second writer.

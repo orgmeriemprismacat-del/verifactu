@@ -19,8 +19,8 @@ final class Uc002LegacyNotePageTag
         if (PHP_SAPI === 'cli' && getenv('SIF_UC002_TEST_NOTE_TAG') !== '1') {
             return '';
         }
-        require_once dirname(__DIR__) . '/Uc002PaymentAccess.php';
-        require_once dirname(__DIR__) . '/IntranetMutationCsrf.php';
+        require_once __DIR__ . '/Uc002PaymentAccess.php';
+        require_once __DIR__ . '/IntranetMutationCsrf.php';
         try {
             Uc002PaymentAccess::open(true);
             $csrf = IntranetMutationCsrf::token(Uc002PaymentAccess::CSRF_SCOPE);

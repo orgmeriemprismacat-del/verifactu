@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/Uc002PaymentInputFields.php';
+require_once __DIR__ . '/Uc002PaymentInputFields.php';
 
 /**
  * UC-002 intranet adapter only. Normalizes the UC-006 credit command before
