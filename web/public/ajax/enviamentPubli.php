@@ -21,15 +21,22 @@ if ($mail != '') {
 
 	if ($stmt->num_rows()<=0) {
 		$mostrar = "
-		<div class='form-group field-wrap'>
-			<input type='hidden' id='valmail' name='valmail' value='1'>
-			<p class='mailing'>Vols rebre al correu electr&ograve;nic informaci&oacute; dels cursos i serveis de l'Associaci&oacute; per al Desenvolupament Infantil i Familiar PrisMa? (Podr&agrave;s donar-t'hi de baixa en qualsevol moment)
-			<input type='radio' name='insc_mailing' id='radio_mailing_yes' value='mailing_consentit'>
-			<span>S&iacute</span>
-			<input type='radio' name='insc_mailing' id='radio_mailing_no' value='mailing_no_consentit'>
-			<span>No</span>
-			<span id='mailing_erroni' class='text-center text-white'></span></p>
-		</div>";
+        <fieldset class='uc118-mailing-choice' aria-describedby='uc118-mailing-help'>
+            <input type='hidden' id='valmail' name='valmail' value='1'>
+            <legend class='uc118-mailing-title'>Vols rebre novetats de PrisMa?</legend>
+            <p class='uc118-mailing-description' id='uc118-mailing-help'>T'enviarem informació dels nostres cursos i serveis. Et podràs donar de baixa en qualsevol moment.</p>
+            <div class='uc118-mailing-options'>
+                <label class='uc118-mailing-option' for='radio_mailing_yes'>
+                    <input type='radio' name='insc_mailing' id='radio_mailing_yes' value='mailing_consentit'>
+                    <span>Sí, vull rebre novetats</span>
+                </label>
+                <label class='uc118-mailing-option' for='radio_mailing_no'>
+                    <input type='radio' name='insc_mailing' id='radio_mailing_no' value='mailing_no_consentit'>
+                    <span>No, gràcies</span>
+                </label>
+            </div>
+            <span id='mailing_erroni' class='uc118-mailing-error' role='status' aria-live='polite'></span>
+        </fieldset>";
 	}
 	else {
 		$mostrar = "<input type='hidden' id='valmail' name='valmail' value='0'>";

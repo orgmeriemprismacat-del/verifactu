@@ -37,9 +37,8 @@ final class Uc118GroupSummaryHtml
         $new = '<p>Inici del curs: <strong>' . self::escape(self::longCatalanDate($academic[0])) . '</strong></p>'
             . '<p>Final del curs: <strong>' . self::escape(self::longCatalanDate($academic[1])) . '</strong></p>'
             . '<p>Durada: <strong>' . self::escape($academic[2]) . ' hores</strong></p>';
-        if ($academic[3] !== null && $academic[3] !== '') {
-            $new .= '<p>Resolució: <strong>' . self::escape(self::longCatalanDate($academic[3])) . '</strong></p>';
-        }
+        // The resolution date remains bound to the authoritative academic
+        // snapshot but was not displayed in the original group summary.
         return str_replace($old, $new, $html);
     }
 
