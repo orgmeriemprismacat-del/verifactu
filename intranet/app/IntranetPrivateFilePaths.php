@@ -29,7 +29,7 @@ final class IntranetPrivateFilePaths
     {
         if (strlen($name) < 1 || strlen($name) > 240
             || basename($name) !== $name || str_contains($name, '..')
-            || str_contains($name, "\0") || preg_match('/^[a-zA-Z0-9_.-]+$/D', $name) !== 1) {
+            || str_contains($name, "\0") || preg_match('/^[a-zA-Z0-9_.:-]+$/D', $name) !== 1) {
             throw new RuntimeException('INTRANET_PRIVATE_FILENAME_DENIED', 503);
         }
         return $name;
