@@ -24,6 +24,15 @@ const header = '/* AUTO-GENERATED: Prisma legacy core bundle. No @import. DO NOT
 assert.ok(standard.startsWith(oldImport), 'The main legacy stylesheet changed: review extraction first');
 assert.equal(standard.slice(oldImport.length), legacy + prisma,
   'Extracted legacy CSS differs from original main');
+for (const [name, source] of [
+  ['variables.min.css', currentVariables],
+  ['bootstrap4-prisma-legacy.min.css', legacy],
+  ['prisma-estructura.css', prisma],
+]) {
+  assert.doesNotMatch(source, /url\\s*\\(/i,
+    name + ': relative asset URLs must be reconciled before this concatenation is safe');
+}
+
 assert.equal(bundled, header + [currentVariables, legacy, prisma].join('\n') + '\n',
   'Compiled legacy CSS differs from versioned sources');
 assert.doesNotMatch(bundled, /@import\s+(?:url\(|["'])/i, 'Bundle contains chained imports');
