@@ -1,0 +1,167 @@
+/* Profile fidelity: original card-blau / img-profile / rols / rol-N vocabulary. */
+.prisma-profile-body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--lightGray1, #f7f9fc);
+  color: var(--darkGray1, #283444);
+  font-family: 'Myriad Pro', 'Roboto', 'Nunito Sans', Arial, sans-serif;
+}
+
+.prisma-profile {
+  width: min(100% - 2rem, 1020px);
+  margin: 2rem auto 5rem;
+}
+
+.prisma-profile-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  border-bottom: 1px solid #d7e0eb;
+  padding: 1rem 0;
+  font-size: .94rem;
+}
+.prisma-profile-breadcrumb a {
+  color: var(--blauPrisma, #496baa);
+  text-decoration: none;
+}
+.prisma-profile-breadcrumb a:hover { text-decoration: underline; }
+
+.prisma-profile-card.card {
+  margin: 2.5rem auto 0;
+  overflow: hidden;
+  border: 1px solid #dce6f0;
+  border-radius: 8px;
+  box-shadow: 0 7px 30px rgba(22, 48, 86, .07);
+  background: #fff;
+}
+
+.prisma-profile-card .card-header {
+  padding: 1rem;
+  border-bottom: 1px solid #e6ecf1;
+  background: #fff;
+  text-align: center;
+}
+.prisma-profile-card .card-header h1 {
+  margin: 0;
+  font-size: 1.2rem;
+  line-height: 1.6;
+  font-weight: 700;
+  color: var(--blauPrisma, #496baa);
+}
+
+.prisma-profile-card .card-body {
+  padding: 2.2rem clamp(1rem, 5vw, 3.5rem) 3rem;
+}
+.prisma-profile-photo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 1.8rem;
+}
+
+.prisma-profile .img-profile {
+  width: 210px;
+  height: 210px;
+  max-width: 235px;
+  object-fit: cover;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #dbe5f3;
+}
+.prisma-profile-placeholder {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #dde7f4;
+  color: #496baa;
+  font-size: 5rem;
+}
+
+.prisma-profile .change-pass {
+  margin: 1rem 0 .25rem;
+  padding: .62rem 1.3rem;
+  border: 0;
+  border-radius: 5px;
+  color: #fff;
+  background: var(--blauPrisma, #496baa);
+  font: inherit;
+  font-weight: 600;
+}
+.prisma-profile .change-pass:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+.prisma-profile-hint {
+  max-width: 540px;
+  margin: .3rem auto 0;
+  font-size: .85rem;
+  color: #65758b;
+}
+
+.prisma-profile-fields {
+  max-width: 740px;
+  margin: auto;
+}
+.prisma-profile-fields h2 {
+  margin: 1.8rem 0 1rem;
+  text-align: center;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--blauPrisma, #496baa);
+}
+.prisma-profile-fields dl { margin: 0; }
+.prisma-profile-fields dl > div {
+  display: grid;
+  grid-template-columns: minmax(135px, 30%) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: center;
+  margin-bottom: .9rem;
+}
+.prisma-profile-fields dt {
+  font-size: .9rem;
+  font-weight: 700;
+}
+.prisma-profile-fields dd {
+  min-height: 2.6rem;
+  margin: 0;
+  padding: .65rem .9rem;
+  border: 1px solid #e0e7ef;
+  border-radius: 5px;
+  background: #f7f9fc;
+  overflow-wrap: anywhere;
+}
+.prisma-profile-roles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .55rem;
+  margin-bottom: .75rem;
+}
+.prisma-profile .rols {
+  display: inline-block;
+  margin: 0;
+  padding: .45rem .9rem;
+  border-radius: 5px;
+  color: var(--darkGray1, #283444);
+  background: var(--lightGray2, #e7edf5);
+  font-weight: 600;
+  text-align: center;
+}
+.prisma-profile .rol-1 { background: var(--lightPurple4, #e5dcf9); }
+.prisma-profile .rol-2 { background: var(--lightBlue3, #d8e7fa); }
+.prisma-profile .rol-3 { background: var(--lightGreen4, #d8edda); }
+.prisma-profile .rol-4 { background: var(--lightYellow1, #f8f1d6); }
+.prisma-profile .rol-5 { background: var(--lightGreen3, #def1de); }
+.prisma-profile .rol-6 { background: var(--lightRose1, #fae3ea); }
+.prisma-profile .rol-7 { background: var(--lightRed4, #f7dbe0); }
+.prisma-profile .rol-8 { background: var(--lightPurple2, #f0e6ff); }
+.prisma-profile-empty { color: #65758b; }
+
+@media (max-width: 620px) {
+  .prisma-profile { width: calc(100% - 1rem); margin-top: .5rem; }
+  .prisma-profile-card.card { margin-top: 1.1rem; }
+  .prisma-profile-card .card-body { padding: 1.4rem 1rem 2rem; }
+  .prisma-profile .img-profile { width: 155px; height: 155px; }
+  .prisma-profile-fields dl > div { grid-template-columns: minmax(0, 1fr); gap: .3rem; }
+}
