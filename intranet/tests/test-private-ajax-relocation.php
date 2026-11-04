@@ -85,6 +85,8 @@ $blobs = [
     'uc090-justificant.php' => ['sha' => 'c809532aa3ba14ea34efe848e9b1970e9848542f', 'expr' => '(dirname(__DIR__, 2) . \'/ajax\')'],
     'uc090-liquidacio-devolucio.php' => ['sha' => 'a39f6fcdeb4f60f453659ba40f0769db285aaa06', 'expr' => '(dirname(__DIR__, 2) . \'/ajax\')'],
     'uc090-liquidacio-saldo.php' => ['sha' => 'b4e13ff8adec94d1ef9f55484d9e562d2e9881e5', 'expr' => '(dirname(__DIR__, 2) . \'/ajax\')'],
+    'uc116-justificants.php' => ['sha' => '633a31f4866e6cac65a9de73a60f3156ae26f628', 'expr' => '(dirname(__DIR__, 2) . \'/ajax\')'],
+    'uc130/groups.php' => ['sha' => '61b1d67fd9a57286cd81fb2ada2b47434c8b15b1', 'expr' => '(dirname(__DIR__, 3) . \'/ajax/uc130\')'],
 ];
 foreach ($blobs as $relative => $info) {
     $source = $root . '/app/ajax/' . $relative;
