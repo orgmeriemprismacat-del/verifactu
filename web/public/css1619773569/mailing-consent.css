@@ -1,26 +1,26 @@
 /* PrisMa shared opt-in mailing choice. Scoped to the AJAX fragment only; never
    inherit absolute floating labels from the older course form. */
-.prisma-container .uc118-mailing-choice{
-  display:block;box-sizing:border-box;width:100%;min-width:0;
+.prisma-container fieldset.uc118-mailing-choice{
+  display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;clear:both;
   margin:18px 0 22px;padding:16px 18px;
   border:1px solid var(--border-input,#d5dce5);border-radius:8px;
   background:var(--bg-body-white,#f8f9fb)
 }
-.prisma-container .uc118-mailing-title{
-  display:block;width:100%;float:none;margin:0 0 5px;padding:0;
+.prisma-container fieldset.uc118-mailing-choice legend.uc118-mailing-title{
+  display:block;width:100%;float:none!important;position:static!important;margin:0 0 5px;padding:0!important;
   font-size:1.05rem;font-weight:600;line-height:1.4;
   color:var(--text-dark-gray,#343a40)
 }
-.prisma-container .uc118-mailing-description{
+.prisma-container fieldset.uc118-mailing-choice .uc118-mailing-description{
   margin:0 0 14px;font-size:.92rem;line-height:1.5;
   color:var(--text-gray,#626c78)
 }
-.prisma-container .uc118-mailing-options{
+.prisma-container fieldset.uc118-mailing-choice .uc118-mailing-options{
   display:flex;flex-wrap:wrap;gap:10px;align-items:stretch
 }
-.prisma-container .uc118-mailing-option,
-.prisma-container .uc118-mailing-option.active{
-  position:static!important;display:flex;align-items:center;gap:9px;
+.prisma-container fieldset.uc118-mailing-choice label.uc118-mailing-option,
+.prisma-container fieldset.uc118-mailing-choice label.uc118-mailing-option.active{
+  position:static!important;display:flex!important;align-items:center;gap:9px;
   flex:0 1 auto;margin:0!important;padding:10px 14px!important;
   left:auto;top:auto;transform:none!important;-webkit-transform:none!important;
   border:1px solid var(--border-input,#d1d8e0);border-radius:6px;
@@ -28,22 +28,22 @@
   font-size:.94rem;line-height:1.4;white-space:normal;
   pointer-events:auto;cursor:pointer
 }
-.prisma-container .uc118-mailing-option:focus-within{
+.prisma-container fieldset.uc118-mailing-choice label.uc118-mailing-option:focus-within{
   outline:2px solid var(--text-blue-link,#4970ae);outline-offset:2px
 }
-.prisma-container .uc118-mailing-option:has(input:checked){
+.prisma-container fieldset.uc118-mailing-choice label.uc118-mailing-option:has(input:checked){
   border-color:var(--text-blue-link,#4970ae);
   background:var(--bg-body-destacat-color,#eef3fc)
 }
-.prisma-container .uc118-mailing-option input[type="radio"]{
+.prisma-container fieldset.uc118-mailing-choice label.uc118-mailing-option input[type="radio"]{
   position:static!important;display:block!important;visibility:visible!important;
   opacity:1!important;appearance:auto;-webkit-appearance:radio;
   width:17px;height:17px;min-width:17px;min-height:17px;
   margin:0!important;flex:0 0 17px;accent-color:var(--text-blue-link,#4970ae)
 }
-.prisma-container .uc118-mailing-error{display:block;color:#a92d36;font-size:.88rem}
+.prisma-container fieldset.uc118-mailing-choice .uc118-mailing-error{display:block;color:#a92d36;font-size:.88rem}
 @media(max-width:575px){
-  .prisma-container .uc118-mailing-choice{padding:14px}
-  .prisma-container .uc118-mailing-options{flex-direction:column}
-  .prisma-container .uc118-mailing-option{width:100%}
+  .prisma-container fieldset.uc118-mailing-choice{padding:14px}
+  .prisma-container fieldset.uc118-mailing-choice .uc118-mailing-options{flex-direction:column}
+  .prisma-container fieldset.uc118-mailing-choice label.uc118-mailing-option{width:100%}
 }
