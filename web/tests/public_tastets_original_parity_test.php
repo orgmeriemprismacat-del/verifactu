@@ -78,6 +78,19 @@ foreach (['curs-bescanvia d-flex', 'curs-bescanvia-titol', 'curs-bescanvia-overl
     '/css1619773569/prisma-resum.css', '/js1619773569/prisma-resum.js'] as $expected) {
     assertTastet(str_contains($rich, $expected), "rich original course: {$expected}");
 }
+assertTastet(str_contains($rich, 'id="veure_tastet_CURS-123"'),
+    'shared course summary is pre-rendered in the tastet detail');
+assertTastet(str_contains($rich, 'class="veure-tastet prisma-summary-modal modal fade"'),
+    'pre-rendered summary uses the single canonical renderer');
+assertTastet(str_contains($rich, 'data-summary-kind="course"'), 'summary kind is course');
+assertTastet(str_contains($rich, '30 h'), 'pre-rendered summary has the known duration');
+assertTastet(str_contains($rich, 'href="/cursos/educacio-digital"'),
+    'pre-rendered summary links to the original course');
+assertTastet(substr_count($rich, 'id="veure_tastet_CURS-123"') === 1,
+    'exactly one modal on detail');
+assertTastet(!str_contains($rich, '<iframe'), 'no video iframe or unsolicited player');
+assertTastet(!str_contains($rich, 'href="https://www.prisma.cat'),
+    'no production links in inline modal');
 assertTastet(!str_contains($rich, 'disabled aria-disabled'), 'original CTA must not be inert');
 assertTastet(!str_contains($rich, 'Entorn de proves:'), 'remove invented test warning');
 assertTastet(!str_contains($rich, 'tastet-course-info-link'), 'remove invented course-info button');
