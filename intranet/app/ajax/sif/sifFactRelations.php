@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-$root=dirname((dirname(__DIR__, 3) . '/ajax/sif'),2);
+$root=dirname(__DIR__, 3);
 require_once $root.'/SifFactRelationAccess.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: private, no-store, max-age=0');

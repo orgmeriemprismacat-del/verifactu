@@ -7,7 +7,7 @@ echo json_encode(['ok' => false, 'error_code' => 'UC009_PANEL_PENDING_CUTOVER'])
 return;
 
 
-$root = dirname((dirname(__DIR__, 3) . '/ajax/sif'), 2);
+$root = dirname(__DIR__, 3);
 chdir($root);
 
 header('Content-Type: application/json; charset=utf-8');
