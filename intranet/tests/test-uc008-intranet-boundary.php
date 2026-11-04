@@ -150,7 +150,7 @@ try {
         rejectsUc008(static fn () => $launch('https://pay-pre.prisma.cat/sif/incidencies/'), 'environment is not configured'));
 
     $page = file_get_contents($root . '/sif-verifactu.php');
-    $js = file_get_contents($root . '/js/sif-verifactu.js');
+    $js = file_get_contents($root . '/public/js/sif-verifactu.js');
     checkUc008('Page and JS exist', static fn () => is_string($page) && is_string($js));
     checkUc008('Page uses same-origin CSS/JS and AEAT link', static fn () =>
         str_contains($page, 'href="/css/sif-verifactu.css')
@@ -172,7 +172,7 @@ try {
 
     $incidentsAjax = file_get_contents($root . '/ajax/sif/sifIncidents.php');
     $launchAjax = file_get_contents($root . '/ajax/sif/sifPanelLaunch.php');
-    $css = file_get_contents($root . '/css/sif-verifactu.css');
+    $css = file_get_contents($root . '/public/css/sif-verifactu.css');
     checkUc008('New AJAX and CSS dependencies exist', static fn () =>
         is_string($incidentsAjax) && is_string($launchAjax) && is_string($css) && trim($css) !== '');
     checkUc008('AJAX incident route is read-only, POST-only, CSRF-protected', static fn () =>
