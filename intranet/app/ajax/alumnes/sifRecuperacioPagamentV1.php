@@ -22,13 +22,13 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
     return;
 }
 
-require_once $root . '/LegacyPaymentRecoveryIntranetGate.php';
-require_once $root . '/LegacyInvoiceReadContext.php';
-require_once $root . '/LegacyInvoiceMutationAuthorization.php';
-require_once $root . '/IntranetMutationCsrf.php';
-require_once $root . '/SifAuthenticatedActor.php';
-require_once $root . '/SifInternalApiClient.php';
-require_once $root . '/LegacyPaymentRecoveryPublicView.php';
+require_once $root . '/app/LegacyPaymentRecoveryIntranetGate.php';
+require_once $root . '/app/LegacyInvoiceReadContext.php';
+require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
+require_once $root . '/app/IntranetMutationCsrf.php';
+require_once $root . '/app/SifAuthenticatedActor.php';
+require_once $root . '/app/SifInternalApiClient.php';
+require_once $root . '/app/LegacyPaymentRecoveryPublicView.php';
 
 $user = null;
 $intranet = null;
