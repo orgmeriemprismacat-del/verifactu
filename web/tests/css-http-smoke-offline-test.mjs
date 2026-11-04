@@ -36,17 +36,31 @@ async function scenario(name, shouldPass) {
   };
   process.argv = ['node', 'check-css-http.mjs', 'https://web-dev.prisma.cat'];
   let actualPass = false;
+  const output = [];
+  const originalLog = console.log;
+  const originalError = console.error;
+  console.log = (...args) => { output.push(args.map(String).join(' ')); };
+  console.error = (...args) => { output.push(args.map(String).join(' ')); };
   try {
     await import(smoke.href + '?offline-case=' + encodeURIComponent(name));
     actualPass = true;
   } catch (error) {
     if (shouldPass) throw error;
+    assert.match(String(error), /page\\(s\\) failed the CSS smoke contract/,
+      name + ' must fail for an HTTP CSS contract reason');
   } finally {
+    console.log = originalLog;
+    console.error = originalError;
     globalThis.fetch = originalFetch;
     process.argv = originalArgv;
   }
   assert.equal(actualPass, shouldPass,
     name + ' should ' + (shouldPass ? 'succeed' : 'reject'));
+  const combined = output.join('\\n');
+  if (name === 'redirect') assert.match(combined, /"resolvedPath":"\\/cursos\\/"/);
+  if (name === 'duplicate') assert.match(combined, /"coreStylesheetsInHead":2/);
+  if (name === 'preload-only') assert.match(combined, /"coreStylesheetsInHead":0/);
+  if (name === 'external-redirect') assert.match(combined, /Cross-origin or non-HTTPS redirect blocked/);
   reports.push(name + ': PASS');
 }
 await scenario('redirect', true);
