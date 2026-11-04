@@ -124,15 +124,27 @@ try {
         'UC118_UC091_CONTEXT_INVALID',
         'UC118_GROUP_PRESENTATION_REQUIRED' =>
             'UC118_GROUP_SESSION_CONTEXT_INVALID',
-        'UC118_UC091_COMMERCIAL_MISMATCH',
+        'UC-091 course edition does not have one authoritative base price' =>
+            'UC118_UC091_EDITION_BASE_AMBIGUOUS',
+        'UC-091 invalid authoritative base price row' =>
+            'UC118_UC091_BASE_ROW_INVALID',
+        'UC118_GROUP_TIER_SCOPE_INVALID' =>
+            'UC118_UC091_TIER_SCOPE_INVALID',
+        'UC-091 tier catalog unexpectedly large' =>
+            'UC118_UC091_TIER_CATALOG_LIMIT',
+        'UC118_UC091_COMMERCIAL_MISMATCH' =>
+            'UC118_UC091_COMMERCIAL_MISMATCH',
         'UC118_GROUP_OFFER_STALE',
         'UC118_GROUP_QUOTE_CHANGED',
         'UC118_GROUP_TIER_SCOPE_MISMATCH',
-        'Missing or ambiguous effective group tier',
-        'Group base tariff is not effective',
-        'Group base tariff must be positive',
+        'Missing or ambiguous effective group tier' =>
+            'UC118_UC091_TIER_AMBIGUOUS',
+        'Group base tariff is not effective' =>
+            'UC118_UC091_BASE_NOT_EFFECTIVE',
+        'Group base tariff must be positive' =>
+            'UC118_UC091_BASE_NOT_POSITIVE',
         'Invalid group discounted tariff' =>
-            'UC118_GROUP_PRICE_CONFLICT',
+            'UC118_UC091_DISCOUNT_INVALID',
         'UC118_GROUP_SUMMARY_ACADEMIC_INVALID',
         'UC118_GROUP_SUMMARY_ACADEMIC_MARKUP_CHANGED' =>
             'UC118_GROUP_ACADEMIC_CONFLICT',
