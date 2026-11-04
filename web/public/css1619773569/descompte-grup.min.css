@@ -59,7 +59,8 @@
   }
 }
 @media(max-width:767.98px){
-  #modalAfegirAlumne .uc118-group-student-document-row .form-group>label{
+  #modalAfegirAlumne .uc118-group-student-document-row .form-group>label,
+  #modalAfegirAlumne .uc118-group-student-document-row .form-group>label.active{
     min-height:0
   }
 }
