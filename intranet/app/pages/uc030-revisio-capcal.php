@@ -32,8 +32,8 @@ $escape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOT
 <html lang="ca">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Revisar la continuació d’un capçal rebutjat · PrisMa</title>
-<link rel="stylesheet" href="/css/invoice-treatment-review.css">
-<script src="/js/uc030-revisio-capcal.js" defer></script></head>
+<link rel="stylesheet" href="/intranet-dev/css/invoice-treatment-review.css">
+<script src="/intranet-dev/js/uc030-revisio-capcal.js" defer></script></head>
 <body><main id="uc030-head-review" class="invoice-treatment-review" data-csrf="<?= $escape($csrf) ?>" data-actor-context="<?= $escape($actorContext) ?>">
 <a href="/alumnes/factura/">← Consulta de factures</a>
 <h1>Revisar la continuació d’un capçal rebutjat</h1>

@@ -52,4 +52,4 @@ header('Content-Type: text/html; charset=utf-8');
 <p id="uc090-approval-status" role="status" aria-live="polite"></p>
 <p>Encara que es registri, la concessió resta pendent del tractament fiscal corresponent. La devolució o el saldo només es poden tramitar amb consentiment verificat del pagador i conciliació econòmica independent.</p>
 <p><a href="/uc090-correccio-fiscal.php">Tractament fiscal de la concessió: previsualitzar, confirmar o recuperar el resultat</a> (requereix permís fiscal independent).</p>
-</main><script defer src="/js/uc090-aprovar-descompte.js"></script></body></html>
+</main><script defer src="/intranet-dev/js/uc090-aprovar-descompte.js"></script></body></html>

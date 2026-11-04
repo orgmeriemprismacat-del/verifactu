@@ -50,4 +50,4 @@ header('Content-Type: text/html; charset=utf-8');
 </section>
 <p id="uc090-price-status" role="status" aria-live="polite"></p>
 <p>Si es perd la resposta, conserveu el UUID original i torneu a presentar exactament el mateix import. El SIF rebutja imports diferents per al mateix expedient.</p>
-</main><script defer src="/js/uc090-autoritzar-preu.js"></script></body></html>
+</main><script defer src="/intranet-dev/js/uc090-autoritzar-preu.js"></script></body></html>
