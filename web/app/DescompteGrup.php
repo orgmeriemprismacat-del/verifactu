@@ -1405,7 +1405,6 @@ class DescompteGrup {
 		$dadesCurs = "<h3>Dades del curs</h3>
 			<p>Nom del curs: <strong>".$nomCursVisual."</strong></p>
 			<p>Total alumnes: ".$numAlumnes."</p>
-			<p>Els imports s'han revisat per a l'edició seleccionada. Comprova el preu abans de prémer «Envia dades».</p>
 			<p>Preu total: <span class='tatxat'>".$totalPreuSenseDescompte." euros</span> <span class='font-weight-bold preu_descompte'>".$totalPreuDescompte." euros</span></p>
 			<p>Dates: <strong>".$datesVisuals."</strong></p>
 			<p>Com has conegut el curs: <strong>".$conegutVisual."</strong></p>
@@ -1482,7 +1481,7 @@ class DescompteGrup {
 			$dadesInici = $dadesNomCognoms.$dadesDniTel;
 
 
-		$dadesContacte = "<h3>Dades de contacte</h3><p>Document de contacte: <strong>".$contactDocumentLabel."</strong>. Aquest document no determina automàticament qui paga ni a nom de qui s’emet la factura.</p>
+		$dadesContacte = "<h3>Dades de contacte</h3><p class='uc118-contact-document-summary'>Document identificatiu: <strong>".$contactDocumentLabel."</strong></p>
 		<div class='d-flex flex-column align-items-center justify-content-center'>
 			".$dadesInici."
 			<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>
@@ -1557,10 +1556,10 @@ class DescompteGrup {
 		}
 		$csrfInput = "<input type='hidden' id='grup-inscripcio-csrf' value='" .
 			htmlspecialchars($_SESSION['group_enrollment_csrf'], ENT_QUOTES, 'UTF-8') . "'>";
-		$confirmacioOferta = "<div class='form-check my-3'>"
-			. "<input class='form-check-input' type='checkbox' id='uc118_confirmar_oferta' value='1'>"
-			. "<label class='form-check-label' for='uc118_confirmar_oferta'>"
-			. "He revisat la composicio del grup i confirmo expressament els imports mostrats."
+		$confirmacioOferta = "<div class='uc118-offer-confirmation my-3'>"
+			. "<input type='checkbox' id='uc118_confirmar_oferta' value='1'>"
+			. "<label for='uc118_confirmar_oferta'>"
+			. "He revisat els alumnes del grup i confirmo els imports mostrats."
 			. "</label></div>";
 		$pagina .= $dadesCurs.$dadesContacte.$dadesGrup.$rebreMailing.$comentari.$csrfInput.$confirmacioOferta.$containerSequencia;
 
