@@ -55,7 +55,7 @@
     }
     async function request(payload) {
         const token = document.querySelector('meta[name="csrf-token-alumnes-lifecycle"]');
-        const response = await fetch('/ajax/alumnes/sifUsoc.php', { method: 'POST', credentials: 'same-origin',
+        const response = await fetch('/intranet-dev/ajax/alumnes/sifUsoc.php', { method: 'POST', credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-Token': token ? token.content : '' }, body: JSON.stringify(payload) });
         const data = await response.json();
         if (!response.ok || data.ok !== true) throw new Error(data.error || 'No s’ha pogut confirmar l’operació.');

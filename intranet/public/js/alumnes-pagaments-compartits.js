@@ -261,7 +261,7 @@
         registerForm.hidden = true;
         confirmPanel.hidden = true;
         try {
-            const data = await api('/ajax/alumnes/sifCobramentCompartitContext.php', {
+            const data = await api('/intranet-dev/ajax/alumnes/sifCobramentCompartitContext.php', {
                 uuid_factura: uuid.toLowerCase()
             });
             renderPreview(data);
@@ -335,7 +335,7 @@
         busy = true;
         submitButton.disabled = true;
         try {
-            const result = await api('/ajax/alumnes/sifCobramentCompartit.php', draft);
+            const result = await api('/intranet-dev/ajax/alumnes/sifCobramentCompartit.php', draft);
             posted = true;
             const reused = result.idempotency_reused === true;
             say((reused ? 'Reintent idempotent confirmat.' : 'Cobrament confirmat al SIF.') +
