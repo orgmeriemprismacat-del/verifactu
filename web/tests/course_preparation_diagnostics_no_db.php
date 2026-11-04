@@ -35,13 +35,13 @@ $confirmationRequired = [
 ];
 foreach ($confirmationRequired as $needle) {
     if (!str_contains($endpoint, $needle)) {
-        fwrite(STDERR, "Missing UC107 confirmation diagnostic: " . $needle . "\\n");
+        fwrite(STDERR, "Missing UC107 confirmation diagnostic: " . $needle . "\n");
         exit(1);
     }
 }
 if (str_contains($endpoint, 'echo "Error: no s\'ha pogut confirmar la inscripció. " . $e->getMessage()')
     || !str_contains($endpoint, 'Consulta secretaria abans de tornar a provar-ho. Referència: ')) {
-    fwrite(STDERR, "UC107 public error is unsafe or not correlated\\n");
+    fwrite(STDERR, "UC107 public error is unsafe or not correlated\n");
     exit(1);
 }
 
