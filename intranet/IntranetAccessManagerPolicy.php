@@ -7,7 +7,7 @@ declare(strict_types=1);
  */
 final class IntranetAccessManagerPolicy
 {
-    public const ROLE = 'GESTOR_ACCESSOS';
+    public const ROLE = 'SUPERADMIN_INFORMATIC';
     private const OWNERS = ['77922662l', 'meriem_developer'];
 
     public static function allowed(string $actor, array $roles): bool
