@@ -97,6 +97,7 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
       $('head').append(footerCSS);
    </script>
    <link rel='stylesheet' href='/css1619773569/descompte-grup.min.css?ver=uc118-mailing-ui-20261104' />
+		<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/mailing-consent.css?ver=20261104-1' />
    <script async src="/js1619773569/mostrarDescompteGrup.min.js?ver=uc118-passport-summary-20261104"></script>
    <script async src="/js1619773569/obrirTancar.min.js?ver=1.0"></script>
    <script async src="/js1619773569/lazysizes.min.js?ver=1.0"></script>
