@@ -6,6 +6,9 @@
 
 **Actualització 04/11/2026:** el From operatiu de confirmació `no-reply@prisma.cat` que figura com a original en aquest document queda **SUPERAT PARCIALMENT** per [DEC-WEB-CONTACTE-FROM-FORMACIO-2026-11-04-01](DEC-WEB-CONTACTE-FROM-FORMACIO-2026-11-04-01.md). Nou From de confirmació: `no-reply@formacio.prisma.cat`. Resta del contracte inalterada.
 
+
+**Actualització 04/11/2026 (decisió posterior):** el transport natiu d'aquest acord queda **SUPERAT PARCIALMENT** per [DEC-WEB-CONTACTE-SMTP-PARAMS-2026-11-04-02](DEC-WEB-CONTACTE-SMTP-PARAMS-2026-11-04-02.md), després de la confirmació `authNoReplyFormacio` i «fes». Es recupera `MailSMTPComvive` exclusivament per Contacte, es llegeix el paràmetre de BD i el mode `sink` torna a ser aplicable. Resten vigents el contingut dels dos tiquets, les identitats diferenciades i el gate DEV.
+
 ## Font original i contracte aprovat
 
 `codi-drive/web-actual/ajax/enviarConsulta.php` crea dues instàncies de `Mail`, aplica `addSubject()`, `addHeaders()`, `addTo()`, `addMissatgeTiquet()` i crida `sendMessage()`. Aquest mètode, a `codi-drive/web-actual/Mail.php`, fa servir `mb_send_mail()`, **no** `MailSMTPComvive`, PHPMailer ni la taula `params`. Les credencials de `params` observades a inscripcions/tastets són pròpies d'aquells altres fluxos i no s'han d'atribuir a Contacte.
