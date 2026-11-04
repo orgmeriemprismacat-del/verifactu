@@ -18,7 +18,9 @@ final class IntranetDevAccess
         $uri = $_SERVER['REQUEST_URI'] ?? null;
         $path = is_string($uri) ? parse_url($uri, PHP_URL_PATH) : false;
         $allowed = match ($route) {
-            'login' => [self::BASE_PATH, self::BASE_PATH . 'index.php', self::BASE_PATH . 'home/', self::BASE_PATH . 'perfil/mostra-perfil/'],
+            'login' => [self::BASE_PATH, self::BASE_PATH . 'index.php',
+                self::BASE_PATH . 'home', self::BASE_PATH . 'home/',
+                self::BASE_PATH . 'perfil/mostra-perfil', self::BASE_PATH . 'perfil/mostra-perfil/'],
             'setup' => [self::BASE_PATH . 'preparar-acces-dev.php'],
             'avatar' => [self::BASE_PATH . 'foto-perfil.php'],
             default => [],

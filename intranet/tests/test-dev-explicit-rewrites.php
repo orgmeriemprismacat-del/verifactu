@@ -24,6 +24,8 @@ foreach (['alumnes-mostrar-alumne.php', 'alumnes-factura.php', 'alumnes-pagament
         || !is_file($root . '/app/pages/' . $path)) $bad[] = 'MISSING_TARGET_' . $path;
 }
 if (!is_string($login) || !str_contains($login, "self::BASE_PATH . 'home/'")
+    || !str_contains($login, "self::BASE_PATH . 'home',")
+    || !str_contains($login, "self::BASE_PATH . 'perfil/mostra-perfil',")
     || !str_contains($login, "self::BASE_PATH . 'perfil/mostra-perfil/'")) {
     $bad[] = 'LOGIN_REWRITE_PATH_NOT_WHITELISTED';
 }
