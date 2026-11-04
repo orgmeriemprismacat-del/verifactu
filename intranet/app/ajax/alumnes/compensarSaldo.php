@@ -6,11 +6,11 @@ chdir($root);
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: private, no-store, max-age=0');
 header('X-Content-Type-Options: nosniff');
-require_once $root . '/Uc002PaymentAccess.php';
-require_once $root . '/IntranetMutationCsrf.php';
-require_once $root . '/LegacyInvoiceMutationAuthorization.php';
-require_once $root . '/SifInternalApiClient.php';
-require_once $root . '/Uc029aCompensationWorkflow.php';
+require_once $root . '/app/Uc002PaymentAccess.php';
+require_once $root . '/app/IntranetMutationCsrf.php';
+require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
+require_once $root . '/app/SifInternalApiClient.php';
+require_once $root . '/app/Uc029aCompensationWorkflow.php';
 try {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') throw new RuntimeException('Mètode no permès', 405);
     [$actorId, $roles] = Uc002PaymentAccess::open(true);
