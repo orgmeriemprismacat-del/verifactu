@@ -7,7 +7,7 @@ if (!is_string($source)) {
     throw new RuntimeException('El comptador no es pot llegir');
 }
 $start = strpos($source, '$confianca = $inscTot > 0');
-$end = $start === false ? false : strpos($source, '\n\t$cns = "SELECT DATAI', $start);
+$end = $start === false ? false : strpos($source, "\n\t" . '$cns = "SELECT DATAI', $start);
 if ($start === false || $end === false || $start >= $end) {
     throw new RuntimeException('Bloc real de comptador no trobat');
 }
