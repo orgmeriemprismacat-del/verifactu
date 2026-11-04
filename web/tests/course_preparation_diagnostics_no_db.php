@@ -27,6 +27,7 @@ $confirmationRequired = [
     "\$enrollmentConfirmationStage = 'IDPAG_CLAIM'",
     "\$enrollmentConfirmationStage = 'IDPAG_RESERVED'",
     "\$enrollmentConfirmationStage = 'PERSISTENCE'",
+    "\$enrollmentConfirmationStage = 'COMMIT_REQUESTED'",
     "\$enrollmentConfirmationStage = 'POSTCOMMIT'",
     'UC107_ENROLLMENT_CONFIRM_FAILED ref=',
     "' mysql_errno='",
