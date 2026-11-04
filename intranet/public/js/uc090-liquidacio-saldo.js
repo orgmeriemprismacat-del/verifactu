@@ -36,7 +36,7 @@
     }
     el('c-status').textContent='Consultant el SIF…';
     try{
-      const res=await fetch('ajax/uc090-liquidacio-saldo.php',{
+      const res=await fetch('/ajax/uc090-liquidacio-saldo.php',{
         method:'POST',body:params,credentials:'same-origin',cache:'no-store',redirect:'error'
       });
       const data=await res.json();
