@@ -87,7 +87,7 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 			$('head').append(footerCSS);
 		</script>
 		<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/inscripcio.min.css?ver=20261103-cj-ap-fallback-1' />
-		<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/mailing-consent.css?ver=20261104-2' />
+		<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/mailing-consent.css?ver=20261104-3' />
 		<script async src="/js1619773569/mostrarInscripcions.min.js?ver=20261103-cj-ap-fallback-denial-2"></script>
 		<script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/lazysizes.min.js?ver=1.0"></script>
 		<script async src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js"></script>
