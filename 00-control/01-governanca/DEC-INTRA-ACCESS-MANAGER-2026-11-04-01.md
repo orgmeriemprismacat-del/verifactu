@@ -1,11 +1,11 @@
-# DEC-INTRA-ACCESS-MANAGER-2026-11-04-01 — Rol tècnic de gestió d'accessos
+# DEC-INTRA-ACCESS-MANAGER-2026-11-04-01 — Superadministració informàtica diferenciada d'ADMIN
 
 **Data:** 2026-11-04  
 **Estat de decisió:** ACORDADA expressament per la responsable.  
 **Estat de lliurament:** DOCUMENTAT i IMPLEMENTAT EN BRANCA; PROVES / VERIFICACIÓ HOSTING / DESPLEGAMENT pendents.
 
 ## Decisió
-Crear el rol `GESTOR_ACCESSOS`, **diferent d'ADMIN**, per al panell de gestió
+Crear el rol `SUPERADMIN_INFORMATIC`, **diferent d'ADMIN**, per al panell de gestió
 d'usuaris, rols assignables i restabliment de contrasenyes de la intranet.
 L'únic parell d'identitats admissibles és `77922662l` i `meriem_developer`
 (comparació sense distinció de majúscules/minúscules). Cal **alhora** la
@@ -13,7 +13,7 @@ identitat de sessió revalidada contra la BD i el rol vigent en la BD.
 
 El rol no dóna drets fiscals, ni de SIF, ni administra directament el servidor
 o la BD. Cap dels dos comptes titulars no es pot modificar des del panell.
-No s'hi poden concedir `GESTOR_ACCESSOS`, `ADMIN`, rols d'escalada
+No s'hi poden concedir `SUPERADMIN_INFORMATIC`, `ADMIN`, rols d'escalada
 o cap rol que no figuri a l'allowlist d'entorn.
 
 ## Abast
@@ -42,7 +42,7 @@ o cap rol que no figuri a l'allowlist d'entorn.
 5. Publicar el nou endpoint només quan la validació de l'autenticació, el format
    de contrasenya i l'auditoria hagin passat proves reals al DEV.
 6. Verificar accessos 401/403 per sessió absent, ADMIN sense rol i qualsevol altre
-   compte amb GESTOR_ACCESSOS; provar els dos titulars, CSRF i revocacions.
+   compte amb SUPERADMIN_INFORMATIC; provar els dos titulars, CSRF i revocacions.
 
 ## Alternatives i riscos
 Es rebutja reutilitzar ADMIN o confiar només en un rol de sessió. El format
@@ -51,3 +51,6 @@ el login existent el pugui llegir, però ha de ser objecte de migració futura a
 un verificador de contrasenyes modern; no es proclama segur ni homologat.
 La falta de comprovació HTTP/MySQL al hosting impedeix afirmar que el panell
 estigui operatiu. No hi ha canvi normatiu ni fiscal.
+
+## Aclariment de rols aprovat el 2026-11-04
+El nom de l'autorització tècnica és `SUPERADMIN_INFORMATIC`, reservada als dos comptes titulars. El rol `ADMIN` conserva la funció d'administrador de negoci que permet visualitzar els apartats ordinaris de la intranet, però no la superadministració informàtica ni les futures funcions explícitament reservades. La visibilitat del menú és només una capa d'interfície; tots els endpoints reservats han de validar al servidor tant el rol especial com la identitat permesa. Un usuari amb `ADMIN` no hereta `SUPERADMIN_INFORMATIC`.
