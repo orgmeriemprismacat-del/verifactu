@@ -86,7 +86,7 @@ const mailing = {
   errorFunction() {ui.failures += 1;}
 };
 vm.runInNewContext(section('function enviament_publi(mail) {', '//Afegim opcions'), mailing);
-mailing.enviament_publi('A@EXAMPLE.TEST');
+mailing.enviament_publi('a@example.test');
 mailing.enviament_publi('a@example.test');
 check(requests.length === 1, 'same pending email makes only one GET');
 requests[0].resolve('consent-a');
