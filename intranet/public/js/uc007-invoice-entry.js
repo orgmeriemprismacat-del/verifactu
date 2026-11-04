@@ -3,7 +3,7 @@
 
     // This adapter only navigates to the existing UC007 reader. It never calls
     // the legacy invoice generator, payment writers or notification endpoints.
-    var route = '/alumnes/factura/#/enrollment/';
+    var route = '/intranet-dev/alumnes/factura/#/enrollment/';
     var section;
     var maximum;
 

@@ -44,7 +44,7 @@
         if (!notice.querySelector('a')) {
             notice.appendChild(document.createTextNode(' '));
             var link = document.createElement('a');
-            link.href = '/alumnes/pagaments/';
+            link.href = '/intranet-dev/alumnes/pagaments/';
             link.textContent = 'Obrir el workspace de pagaments';
             link.rel = 'nofollow';
             notice.appendChild(link);

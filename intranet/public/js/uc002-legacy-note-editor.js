@@ -3,7 +3,7 @@
 
     // UC-002: note-only consumer. Loaded only for a server-authorized editor.
     // Economic legacy controls remain blocked; SAVE_SEND is not exposed.
-    const endpoint = '/ajax/alumnes/uc002ObservacionsPagament.php';
+    const endpoint = '/intranet-dev/ajax/alumnes/uc002ObservacionsPagament.php';
     const sha = /^[a-f0-9]{64}$/;
     const uuid4 = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 
