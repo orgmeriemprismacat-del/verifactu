@@ -1,23 +1,4 @@
 <?php
-
-/**
- * UC-004: normalize an inscription search key at the intranet read boundary.
- * Search is read-only and must not accept SQL/HTML metacharacters or arrays.
- */
-final class SifUc004InscriptionSearchInput
-{
-    public static function normalize(mixed $raw): string
-    {
-        if (!is_string($raw)) {
-            throw new RuntimeException('Invalid NIF/NIE search', 422);
-        }
-
-        $dni = strtoupper(trim($raw));
-        // Support a partial search key without permitting SQL metacharacters.
-        if (preg_match('/^[A-Z0-9.\\-]{3,32}$/D', $dni) !== 1) {
-            throw new RuntimeException('Invalid NIF/NIE search', 422);
-        }
-
-        return $dni;
-    }
-}
+declare(strict_types=1);
+// Transitional private compatibility shim; canonical implementation is outside DocumentRoot.
+require_once __DIR__ . '/app/SifUc004InscriptionSearchInput.php';
