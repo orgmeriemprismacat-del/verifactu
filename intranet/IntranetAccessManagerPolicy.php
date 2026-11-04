@@ -58,6 +58,33 @@ final class IntranetAccessManagerPolicy
         return array_values(array_unique($names));
     }
 
+    /**
+     * Update one numeric role in a legacy pipe-delimited ACL. Other IDs stay
+     * untouched and SUPERADMIN is never passed as the editable role.
+     */
+    public static function setAclRole(string $acl, string $roleId, bool $enabled): string
+    {
+        if (preg_match('/^[1-9][0-9]{0,9}$/D', $roleId) !== 1) {
+            throw new InvalidArgumentException('Identificador invàlid');
+        }
+        $tokens = $acl === '' ? [] : explode('|', $acl);
+        foreach ($tokens as $token) {
+            if (preg_match('/^[1-9][0-9]{0,9}$/D', $token) !== 1) {
+                throw new InvalidArgumentException('ACL legacy invàlida');
+            }
+        }
+        $tokens = array_values(array_filter($tokens,
+            static fn (string $token): bool => $token !== $roleId));
+        if ($enabled) {
+            $tokens[] = $roleId;
+        }
+        $result = implode('|', $tokens);
+        if (strlen($result) > 255) {
+            throw new InvalidArgumentException('Llista de rols massa llarga');
+        }
+        return $result;
+    }
+
     /** Strict numeric role IDs, checked against those resolved from rols. */
     public static function checkedRoles(array $requested, array $allowedIds): array
     {
