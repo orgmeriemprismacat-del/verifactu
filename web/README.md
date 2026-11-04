@@ -10,7 +10,9 @@ A **WEB-DEV** es manté `WEB_DEV_SMTP_MODE` com a nom compatible, però Contacte
 
 ---
 
-## Contacte · SMTP amb identitats per missatge (03/11/2026)
+## Contacte · SMTP amb identitats per missatge (03/11/2026) — històric superat
+
+**Nota del 04/11/2026:** la descripció d'identitats de remitent que segueix és històrica i queda superada per [l'acord SMTP amb `authNoReplyFormacio`](../00-control/01-governanca/DEC-WEB-CONTACTE-SMTP-PARAMS-2026-11-04-02.md): **ambdós correus utilitzen From `no-reply@formacio.prisma.cat`** i només varien To i Reply-To.
 
 El controlador `app/inc/PublicContactSubmission.php` prepara **dues capçaleres diferents** segons el contracte original de `codi-drive/web-actual/ajax/enviarConsulta.php`: confirmació des de `no-reply@prisma.cat` a l'usuari (Reply-To Secretaria) i notificació a Secretaria des de `secretaria@prisma.cat` (Reply-To visitant; no falsejar el From extern). Les variables `WEB_SMTP_FROM_EMAIL`, `WEB_SMTP_FROM_NAME` i `WEB_CONTACT_TO_EMAIL` **no governen cap d'aquests missatges**. `WEB_SMTP_USERNAME`/`WEB_SMTP_PASSWORD` són només del transport; la credencial SMTP ha de tenir autorització per usar els From configurats a la funcionalitat. `WEB_DEV_SMTP_MODE=mock` no envia; `sink` només loopback; `redirect` redirigeix tots dos a `WEB_DEV_SMTP_TEST_RECIPIENT` sense enviament als destinataris reals.
 
@@ -243,4 +245,4 @@ real i la configuració de PHP/host/credencials encara són independents.
 
 L'endpoint POST `/contacte` conserva CSRF, limitació d'intents i els dos tiquets originals, però ara utilitza `MailSMTPComvive`/PHPMailer. La credencial s'obté de la taula **WEB** `params` amb tipus `authNoReplyFormacio`, valor legacy `username|password|display-name`, fila única vigent; no s'han d'afegir secrets al repositori. `mock` no llegeix BD ni envia, `redirect` envia els dos tiquets només a `WEB_DEV_SMTP_TEST_RECIPIENT`, i `sink` usa el capturador local `127.0.0.1:1025`. L'antic `Mail.php` es manté intacte per als altres consumidors.
 
-El From de confirmació és `no-reply@formacio.prisma.cat` i el de l'avís intern és `secretaria@prisma.cat`; els dos utilitzen l'autenticació confirmada. **Cal validar que Comvive permet `send-as` de Secretaria**, abans d'activar l'enviament. No inferir desplegament o enviament real de la PR. Proves: `php web/tests/public_contact_mail_identity_no_db.php`, `php web/tests/public_contact_smtp_transport_no_db.php`, `php web/tests/public_contact_submission_no_db.php`, `node web/tests/public_contact_recovery_static_no_db.cjs`. [Decisió](../00-control/01-governanca/DEC-WEB-CONTACTE-SMTP-PARAMS-2026-11-04-02.md).
+**Tots dos correus s'envien amb From `no-reply@formacio.prisma.cat`, autenticat per `authNoReplyFormacio`.** La confirmació té To visitant i Reply-To Secretaria; l'avís intern té To `secretaria@prisma.cat` i Reply-To visitant. No cal cap `send-as` de Secretaria. Cal validar l'autenticació SMTP real i el lliurament a QA abans d'activar l'enviament. No inferir desplegament o enviament real de la PR. Proves: `php web/tests/public_contact_mail_identity_no_db.php`, `php web/tests/public_contact_smtp_transport_no_db.php`, `php web/tests/public_contact_submission_no_db.php`, `node web/tests/public_contact_recovery_static_no_db.cjs`. [Decisió](../00-control/01-governanca/DEC-WEB-CONTACTE-SMTP-PARAMS-2026-11-04-02.md).
