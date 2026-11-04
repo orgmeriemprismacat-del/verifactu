@@ -2,56 +2,72 @@
 declare(strict_types=1);
 
 /**
- * Dedicated capability, distinct from ADMIN. Both actor identity and
- * the freshly reloaded database role are required (never session role alone).
+ * Legacy intranet stores numeric role IDs in users.ROLS and apartats ACLs.
+ * SUPERADMIN is a row in rols (not a magic string in users.ROLS).
+ * The privileged account restriction is independent of membership.
  */
 final class IntranetAccessManagerPolicy
 {
-    public const ROLE = 'SUPERADMIN_INFORMATIC';
+    public const ROLE = 'SUPERADMIN';
     private const OWNERS = ['77922662l', 'meriem_developer'];
 
-    public static function allowed(string $actor, array $roles): bool
+    public static function isOwner(string $actor): bool
     {
-        $actor = strtolower(trim($actor));
-        $allowed = false;
-        foreach (self::OWNERS as $owner) {
-            $allowed = $allowed || hash_equals($owner, $actor);
+        return in_array(strtolower(trim($actor)), self::OWNERS, true);
+    }
+
+    public static function allowed(string $actor, array $roles, int $superadminRoleId): bool
+    {
+        if (!self::isOwner($actor) || $superadminRoleId < 1) {
+            return false;
         }
-        return $allowed && in_array(self::ROLE, array_map(
-            static fn ($role) => strtoupper(trim((string) $role)), $roles
-        ), true);
+        $expected = (string) $superadminRoleId;
+        foreach ($roles as $role) {
+            if ((is_string($role) || is_int($role))
+                && trim((string)$role) === $expected) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static function protectedAccount(string $username): bool
     {
-        return in_array(strtolower(trim($username)), self::OWNERS, true);
+        return self::isOwner($username);
     }
 
+    /**
+     * Explicit, environment-controlled names. ADMIN (ordinary functional
+     * administrator) can be granted if expressly allowlisted, never SUPERADMIN.
+     */
     public static function availableRoleNames(): array
     {
         $raw = (string) (getenv('INTRANET_ACCESS_MANAGER_ALLOWED_ROLES') ?: '');
         if ($raw === '') {
             return [];
         }
-        $roles = array_values(array_unique(array_filter(array_map(
-            static fn (string $name): string => strtoupper(trim($name)),
-            explode(',', $raw)
-        ), static fn (string $name): bool =>
-            preg_match('/^[A-Z0-9_\-]{2,40}$/D', $name) === 1
-            && $name !== self::ROLE
-            && !preg_match('/ADMIN|ROOT|SUPERUSER|GESTOR|OWNER|SYSTEM/', $name)
-        )));
-        return $roles;
+        $names = [];
+        foreach (explode(',', $raw) as $item) {
+            $name = strtoupper(trim($item));
+            if (preg_match('/^[A-Z0-9_-]{1,20}$/D', $name) !== 1
+                || $name === self::ROLE) {
+                continue;
+            }
+            $names[] = $name;
+        }
+        return array_values(array_unique($names));
     }
 
-    public static function checkedRoles(array $requested, array $allowed): array
+    /** Strict numeric role IDs, checked against those resolved from rols. */
+    public static function checkedRoles(array $requested, array $allowedIds): array
     {
         if (count($requested) > 40) {
             throw new InvalidArgumentException('Massa rols');
         }
         $roles = [];
         foreach ($requested as $role) {
-            if (!is_string($role) || !in_array($role, $allowed, true)) {
+            if (!is_string($role) || preg_match('/^[1-9][0-9]{0,9}$/D', $role) !== 1
+                || !in_array($role, $allowedIds, true)) {
                 throw new InvalidArgumentException('Rol no autoritzat');
             }
             $roles[] = $role;
