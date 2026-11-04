@@ -137,7 +137,8 @@ SIF_AEAT_PRODUCTION_ENABLED="0"
 ```
 
 El carregador importa només claus amb prefix `WEB_`, `SIF_`, `REDSYS_`
-o `GROUPED_PAYMENT_`, exclou les credencials de BD privades de SIF,
+o `GROUPED_PAYMENT_`, més `UC091_GROUP_QUOTE_HMAC_SECRET` de forma explícita,
+exclou les credencials de BD privades de SIF,
 manté prioritat del procés PHP quan ja defineix un valor i rebutja una
 identitat d'entorn o BD contradictòria. Un INI aliassat cap a `public/`
 també es rebutja. Un error de parsing no mostra la ruta ni el valor secret.
