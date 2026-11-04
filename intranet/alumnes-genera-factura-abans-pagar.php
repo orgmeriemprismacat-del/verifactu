@@ -7,7 +7,7 @@ echo json_encode(["ok"=>false,"status"=>"UNAVAILABLE","message"=>"Servei tempora
 return;
 
 
-include("inc/comprovarSessio.php");
+require __DIR__ . '/inc/comprovarSessio.php';
 
 if (!$configOk) {
 	?>
