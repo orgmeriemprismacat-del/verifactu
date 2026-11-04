@@ -33,7 +33,12 @@ foreach ($expected as $relative) {
         'gateway fixed target: ' . $relative);
     $parts = explode('/', $relative);
     $expectedParents = count($parts);
-    $check(str_contains($code, "dirname(__DIR__, " . $expectedParents . ")"),
+    // PHP allows dirname(__DIR__) for one level, or dirname(__DIR__, N).
+    // Page gateways use the first form; nested AJAX gateways use the second.
+    $expectedRootExpression = $expectedParents === 1
+        ? 'dirname(__DIR__)'
+        : 'dirname(__DIR__, ' . $expectedParents . ')';
+    $check(str_contains($code, $expectedRootExpression),
         'gateway root depth: ' . $relative);
     $check(!str_contains($code, '$_GET') && !str_contains($code, '$_POST')
         && !str_contains($code, 'eval(') && !str_contains($code, 'include $_'),
