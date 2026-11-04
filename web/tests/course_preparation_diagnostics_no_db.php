@@ -18,6 +18,32 @@ $required = [
     'WEB_ENROLLMENT_KEY_UNAVAILABLE',
     'Referència: ',
 ];
+// Confirm errors use fixed, non-personal phases and a correlation reference;
+// never return SQL, document data or a new request-token to the browser.
+$confirmationRequired = [
+    "\$enrollmentConfirmationStage = 'NOT_STARTED'",
+    "\$enrollmentConfirmationStage = 'MUTEX'",
+    "\$enrollmentConfirmationStage = 'RECEIPT_PREFLIGHT'",
+    "\$enrollmentConfirmationStage = 'IDPAG_CLAIM'",
+    "\$enrollmentConfirmationStage = 'IDPAG_RESERVED'",
+    "\$enrollmentConfirmationStage = 'PERSISTENCE'",
+    "\$enrollmentConfirmationStage = 'POSTCOMMIT'",
+    'UC107_ENROLLMENT_CONFIRM_FAILED ref=',
+    "' mysql_errno='",
+    "' previous_kind='",
+];
+foreach ($confirmationRequired as $needle) {
+    if (!str_contains($endpoint, $needle)) {
+        fwrite(STDERR, "Missing UC107 confirmation diagnostic: " . $needle . "\\n");
+        exit(1);
+    }
+}
+if (str_contains($endpoint, 'echo "Error: no s\'ha pogut confirmar la inscripció. " . $e->getMessage()')
+    || !str_contains($endpoint, 'Consulta secretaria abans de tornar a provar-ho. Referència: ')) {
+    fwrite(STDERR, "UC107 public error is unsafe or not correlated\\n");
+    exit(1);
+}
+
 foreach ($required as $needle) {
     if (!str_contains($endpoint, $needle)) {
         fwrite(STDERR, "Missing endpoint diagnostic: " . $needle . "\n");
