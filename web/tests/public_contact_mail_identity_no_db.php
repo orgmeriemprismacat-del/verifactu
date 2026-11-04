@@ -38,7 +38,7 @@ $data = PublicContactSubmission::validate($post);
 $messages = PublicContactSubmission::mailMessages($data, 'DEV-20261103192000-abcdef12');
 expectMail(array_keys($messages) === ['confirmation', 'internal'],
     'the historical order is confirmation then internal notice');
-expectMail($messages['confirmation']['fromEmail'] === 'no-reply@prisma.cat'
+expectMail($messages['confirmation']['fromEmail'] === 'no-reply@formacio.prisma.cat'
     && $messages['confirmation']['replyEmail'] === 'secretaria@prisma.cat'
     && $messages['confirmation']['toEmail'] === 'visitant@example.test',
     'original confirmation header identity');
@@ -76,7 +76,7 @@ expectMail(count($captured) === 2, 'exactly two Mail.php calls');
 expectMail($captured[0]['to'] === 'qa@example.test'
     && $captured[1]['to'] === 'qa@example.test',
     'actual PHP mail() To would be QA for both, never the real addressees');
-expectMail(str_contains($captured[0]['headers'], 'From: Secretaria PrisMa <no-reply@prisma.cat>')
+expectMail(str_contains($captured[0]['headers'], 'From: Secretaria PrisMa <no-reply@formacio.prisma.cat>')
     && str_contains($captured[1]['headers'], 'From: Secretaria PrisMa <secretaria@prisma.cat>'),
     'each Mail.php message retains its own original From');
 foreach ($captured as $mail) {

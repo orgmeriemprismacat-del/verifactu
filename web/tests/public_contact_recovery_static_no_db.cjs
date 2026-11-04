@@ -114,8 +114,10 @@ assert.match(sender, /\['mock', 'redirect'\]/,
     'only mock or explicit QA redirect supported with native sendmail');
 assert.doesNotMatch(sender, /\['mock', 'sink', 'redirect'\]/,
     'legacy PHP mail must not masquerade as a local SMTP sink');
-assert.match(sender, /'fromEmail' => 'no-reply@prisma\.cat'/,
-    'visitor confirmation retains original no-reply From');
+assert.match(sender, /'fromEmail' => 'no-reply@formacio\.prisma\.cat'/,
+    'visitor confirmation uses the explicitly approved formacio.prisma.cat From');
+assert.doesNotMatch(sender, /'fromEmail' => 'no-reply@prisma\.cat'/,
+    'historical no-reply sender must not be used for Contacte confirmation');
 assert.match(sender, /'fromEmail' => 'secretaria@prisma\.cat'/,
     'internal notice gets own authenticated PrisMa From');
 assert.match(sender, /'replyEmail' => \$data\['email'\]/,
