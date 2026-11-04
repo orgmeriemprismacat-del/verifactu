@@ -46,7 +46,7 @@ async function scenario(name, shouldPass) {
     actualPass = true;
   } catch (error) {
     if (shouldPass) throw error;
-    assert.match(String(error), /page\\(s\\) failed the CSS smoke contract/,
+    assert.ok(String(error).includes('page(s) failed the CSS smoke contract'),
       name + ' must fail for an HTTP CSS contract reason');
   } finally {
     console.log = originalLog;
@@ -56,11 +56,11 @@ async function scenario(name, shouldPass) {
   }
   assert.equal(actualPass, shouldPass,
     name + ' should ' + (shouldPass ? 'succeed' : 'reject'));
-  const combined = output.join('\\n');
-  if (name === 'redirect') assert.match(combined, /"resolvedPath":"\\/cursos\\/"/);
-  if (name === 'duplicate') assert.match(combined, /"coreStylesheetsInHead":2/);
-  if (name === 'preload-only') assert.match(combined, /"coreStylesheetsInHead":0/);
-  if (name === 'external-redirect') assert.match(combined, /Cross-origin or non-HTTPS redirect blocked/);
+  const combined = output.join(' | ');
+  if (name === 'redirect') assert.ok(combined.includes('"resolvedPath":"/cursos/"'));
+  if (name === 'duplicate') assert.ok(combined.includes('"coreStylesheetsInHead":2'));
+  if (name === 'preload-only') assert.ok(combined.includes('"coreStylesheetsInHead":0'));
+  if (name === 'external-redirect') assert.ok(combined.includes('Cross-origin or non-HTTPS redirect blocked'));
   reports.push(name + ': PASS');
 }
 await scenario('redirect', true);
