@@ -3080,44 +3080,50 @@ class DescompteGrup {
 				</div>
 			</div>
 		</div>";
-		$formSelectDniTel = "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>
-			<div class='col-12 col-md-3 pl-0 pr-0 pr-md-2'>
-				<div class='form-group field-wrap position-relative'>
-                    <label for='group-student-type'>Tipus de document de l’alumne</label>
-                    <select id='group-student-type' class='form-control'>
+        // UC087: these four document/contact fields share one responsive row.
+        // Scoped labels are placed above controls to prevent legacy floating
+        // labels from covering the select, number or issuer inputs.
+        $issuerCountries = htmlspecialchars(
+            implode(' ', Uc087StudentDocument::issuerCountries()),
+            ENT_QUOTES, 'UTF-8'
+        );
+        $formSelectDniTel = "<div class='uc118-group-student-document-row d-flex flex-column flex-md-row align-items-stretch justify-content-center w-100'>
+            <div class='col-12 col-md-3 pl-0 pr-0 pr-md-2'>
+                <div class='form-group field-wrap position-relative'>
+                    <label for='group-student-type'>Tipus de document <span class='req font-weight-bold'>*</span></label>
+                    <select id='group-student-type' class='form-control' required aria-label='Tipus de document de l’alumne'>
                         <option value='DNI'>DNI/NIF espanyol</option><option value='NIE'>NIE</option>
                         <option value='PASSAPORT'>Passaport</option>
                         <option value='DOC_ID_ESTRANGER'>Document d’identitat estranger</option>
                         <option value='ALTRE_ACREDITATIU'>Altre document acreditatiu</option>
                     </select>
-				</div>
-			</div>
-			<div class='col-12 col-md-3 pl-0 pr-0 pr-md-2' id='input_doc'>
-				<div class='form-group field-wrap position-relative'>
-					<label class='position-absolute mb-0'>
-						<span class='camp'>Número de document de l’alumne</span>
-						<span class='req font-weight-bold'>*</span>
-					</label>
-					<input type='text' class='form-control' id='nif' name='nif' maxlength='30' value=\"".$dni."\">
-					<span id='dni_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>
-				</div>
-			</div>
-			<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
-				<div class='form-group field-wrap position-relative'>
-					<label class='position-absolute mb-0'>
-						<span class='camp'>Telèfon de contacte</span>
-						<span class='req font-weight-bold'>*</span>
-					</label>
-					<input type='tel' class='form-control' id='telf' name='telf' pattern='[6-9]{1}[0-9]{8}' maxlength='9'  value=\"".$telefon."\">
-					<span id='telf_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>
-				</div>
-			</div>
-		</div>";
-
-        $issuerCountries = htmlspecialchars(implode(' ', Uc087StudentDocument::issuerCountries()), ENT_QUOTES, 'UTF-8');
-        $formSelectDniTel .= "<div class='form-group'><label for='group-student-issuer'>País emissor del document (codi de dues lletres)</label>
-            <input id='group-student-issuer' class='form-control' value='ES' maxlength='2' required readonly
-                data-uc087-issuer-countries='".$issuerCountries."'></div>";
+                </div>
+            </div>
+            <div class='col-12 col-md-3 pl-0 pr-0 pr-md-2' id='input_doc'>
+                <div class='form-group field-wrap position-relative'>
+                    <label for='nif'>Número de document <span class='req font-weight-bold'>*</span></label>
+                    <input type='text' class='form-control' id='nif' name='nif' maxlength='30'
+                        aria-label='Número de document de l’alumne' value=\"".$dni."\">
+                    <span id='dni_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>
+                </div>
+            </div>
+            <div class='col-12 uc118-group-student-issuer-column pl-0 pr-0 pr-md-2'>
+                <div class='form-group field-wrap position-relative'>
+                    <label for='group-student-issuer'>País emissor <span class='req font-weight-bold'>*</span></label>
+                    <input id='group-student-issuer' class='form-control' name='group-student-issuer'
+                        title='Codi de dues lletres del país emissor del document' value='ES'
+                        maxlength='2' required readonly data-uc087-issuer-countries='".$issuerCountries."'>
+                </div>
+            </div>
+            <div class='col-12 col-md-4 pl-0 pr-0 pr-md-2'>
+                <div class='form-group field-wrap position-relative'>
+                    <label for='telf'>Telèfon de contacte <span class='req font-weight-bold'>*</span></label>
+                    <input type='tel' class='form-control' id='telf' name='telf'
+                        pattern='[6-9]{1}[0-9]{8}' maxlength='9' value=\"".$telefon."\">
+                    <span id='telf_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>
+                </div>
+            </div>
+        </div>";
 		$formCorreus = "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>
 			<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
 				<div class='form-group field-wrap position-relative'>
