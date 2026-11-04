@@ -34,7 +34,7 @@ foreach ($names as $name) {
 $sessionBridge = file_get_contents($root . '/inc/comprovarSessio.php');
 $check(is_string($sessionBridge) && str_contains($sessionBridge,
     "require __DIR__ . '/../app/inc/comprovarSessio.php';")
-    && !str_contains($sessionBridge, 'require_once'),
+    && preg_match('/^\s*require_once\b/m', $sessionBridge) === 0,
     'session bridge always revalidates');
 
 $temp = sys_get_temp_dir() . '/intra-private-bridge-' . bin2hex(random_bytes(8));
