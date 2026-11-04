@@ -4,3 +4,77 @@
 #content-page > .card-blau .card-body p{text-align:center}
 #content-page > .card-blau .card-body .boto-blau,#content-page > .card-blau .card-body button{display:flex;align-items:center;justify-content:center;width:max-content!important;max-width:100%;min-width:160px;margin-left:auto!important;margin-right:auto!important;text-align:center}
 @media(max-width:480px){#content-page > .card-blau .card-body .boto-blau,#content-page > .card-blau .card-body button{max-width:calc(100% - 24px)}}
+
+/* Portada: colors per tematica segons ID_FUNCIO (no segons el text visible).
+   Les funcionalitats noves/desconegudes mantenen el blau original. */
+#content-page > .card-blau[id]{
+  --home-topic-start:#466bab;
+  --home-topic-end:#254889;
+  --home-topic-solid:#385f9f;
+  --home-topic-hover:#24477e;
+}
+#content-page > .card-blau[id^="calendar_23_"]{
+  --home-topic-start:#5966ad;--home-topic-end:#383e83;
+  --home-topic-solid:#495494;--home-topic-hover:#343c73;
+}
+#content-page > .card-blau[id^="calendar_24_"]{
+  --home-topic-start:#885caf;--home-topic-end:#60388a;
+  --home-topic-solid:#754b9e;--home-topic-hover:#583477;
+}
+#content-page > .card-blau[id^="calendar_25_"]{
+  --home-topic-start:#b54d82;--home-topic-end:#86365e;
+  --home-topic-solid:#a04373;--home-topic-hover:#7e315a;
+}
+#content-page > .card-blau[id^="calendar_26_"]{
+  --home-topic-start:#258b85;--home-topic-end:#176762;
+  --home-topic-solid:#207b75;--home-topic-hover:#155e59;
+}
+#content-page > .card-blau[id^="bloqueig-cursos_"],
+#content-page > .card-blau[id^="cursos-superat_"],
+#content-page > .card-blau[id^="cursos-nous-imatges_"],
+#content-page > .card-blau[id^="cursos-duplicate_"]{
+  --home-topic-start:#258878;--home-topic-end:#176457;
+  --home-topic-solid:#217668;--home-topic-hover:#155c50;
+}
+#content-page > .card-blau[id^="pujar-gtaf_"],
+#content-page > .card-blau[id^="pujar-ao_"],
+#content-page > .card-blau[id^="pujada-inscr_"],
+#content-page > .card-blau[id^="canviar-forums_"]{
+  --home-topic-start:#497ca8;--home-topic-end:#2d537c;
+  --home-topic-solid:#3a6993;--home-topic-hover:#264b71;
+}
+#content-page > .card-blau[id^="valora-cursos-"]{
+  --home-topic-start:#8063a6;--home-topic-end:#55417e;
+  --home-topic-solid:#705491;--home-topic-hover:#4c3873;
+}
+#content-page > .card-blau[id^="duplicate-idpag_"],
+#content-page > .card-blau[id^="reclamacio-pag_"],
+#content-page > .card-blau[id^="baixes-2a_"],
+#content-page > .card-blau[id^="last-recl-pag_"],
+#content-page > .card-blau[id^="recl-baix_"],
+#content-page > .card-blau[id^="moros_"]{
+  --home-topic-start:#b36b35;--home-topic-end:#895020;
+  --home-topic-solid:#9d5d2b;--home-topic-hover:#78451c;
+}
+#content-page > .card-blau[id^="validar-desc_"]{
+  --home-topic-start:#65863b;--home-topic-end:#49652b;
+  --home-topic-solid:#577630;--home-topic-hover:#405924;
+}
+#content-page > .card-blau[id^="sliders_"]{
+  --home-topic-start:#a25881;--home-topic-end:#793c5f;
+  --home-topic-solid:#91496f;--home-topic-hover:#703656;
+}
+#content-page > .card-blau[id] > .card-header{
+  background:linear-gradient(60deg,var(--home-topic-start),var(--home-topic-end));
+}
+#content-page > .card-blau[id] .card-body .boto-blau{
+  background:var(--home-topic-solid);
+  color:#fff;
+}
+#content-page > .card-blau[id] .card-body .boto-blau:hover,
+#content-page > .card-blau[id] .card-body .boto-blau:focus-visible{
+  background:var(--home-topic-hover);
+}
+#content-page > .card-blau[id] .card-body button.boto-blau::before{
+  background:var(--home-topic-hover);
+}
