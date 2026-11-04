@@ -14,6 +14,8 @@ require_once PrismaWebLayout::path('inc/Uc087EnrollmentSchemaGuard.php');
 header('Cache-Control: no-store, private');
 $uc107Scope = null;
 $uc107Attempted = false;
+// Fixed, non-personal phase names for post-UC107 incident correlation.
+$enrollmentConfirmationStage = 'NOT_STARTED';
 // Only fixed stage labels may appear in incident logs.
 $enrollmentPreparationStage = 'ORIGIN_GUARD';
 
@@ -237,6 +239,7 @@ try {
 	$cipher = "AES-128-CBC";
 	// UC107: possession of the original random capability is required for replay.
 	$enrollmentPreparationStage = 'UC107_RECEIPT';
+	$enrollmentConfirmationStage = 'MUTEX';
 	$uc107Attempted = true;
 	$uc111NeedsLink = Uc111JasomEnrollmentLink::applies(
 		$textCodiCurs->obtenirText(), $novell === 1
@@ -254,6 +257,7 @@ try {
 	$uc107Attempt = new Uc107EnrollmentReceipt(
 		$connexio->connexio, $uc107Store->databaseScope(), $uc107Identity, 'CURS', $_POST
 	);
+	$enrollmentConfirmationStage = 'RECEIPT_PREFLIGHT';
 	$uc107Replay = $uc107Attempt->begin((string) $keyEncr);
 	if ($uc107Replay !== null) {
 		if ($uc111NeedsLink) {
@@ -275,6 +279,7 @@ try {
 
 	
     // Legacy input is recovery-only: no original receipt means no new claim.
+    $enrollmentConfirmationStage = 'ADMISSION';
     Uc087EnrollmentDocumentInput::requireTypedForNewEnrollment($uc087Student);
     // Preserve the current numeric account mapping without overflow or a float.
     Uc087LegacyStudentAccount::assertStorageReady($connexio->connexio);
@@ -674,12 +679,14 @@ try {
 	}
 	
 	$uc107Scope->assertOwned();
+	$enrollmentConfirmationStage = 'IDPAG_CLAIM';
 	$uc107Attempt->start();
 	$uc107Scope->startJournal();
 	$idPag = $connexio->reserveIdPag();
 	$uc107Scope->noteIdpag((int) $idPag);
 	$uc107Scope->assertOwned();
 	$uc107Attempt->recordIdpag((int) $idPag);
+	$enrollmentConfirmationStage = 'IDPAG_RESERVED';
 
 	$ivlen = openssl_cipher_iv_length($cipher);
 	$iv = openssl_random_pseudo_bytes($ivlen);
@@ -1063,6 +1070,7 @@ try {
 	// Promotions keep their claim and fiscal-price snapshot in this same transaction.
 	$hasPromotion = is_array($promotion);
 	$enrollmentTransactionActive = false;
+	$enrollmentConfirmationStage = 'PERSISTENCE';
 	$connexio->beginTransaction();
 	$enrollmentTransactionActive = true;
 	if ($hasPromotion) {
@@ -1179,10 +1187,12 @@ try {
 		);
 	}
 	$uc107Scope->assertOwned();
+	$enrollmentConfirmationStage = 'COMMIT_ACK';
 	$hashIdInserit = $uc107Attempt->complete((int) $idPag, (int) $idInserit, (string) $keyEncr);
 	$uc107Scope->assertOwned();
 	$connexio->commitTransaction();
 	$enrollmentTransactionActive = false;
+	$enrollmentConfirmationStage = 'POSTCOMMIT';
 	$uc107Scope->confirmPersisted((int) $idInserit);
 	// reserveIdPag() ja ha alliberat el lock després de persistir la reserva.
 
@@ -1375,11 +1385,27 @@ catch(Throwable $e) {
 		catch (Throwable $closeFailure) {
 			error_log('UC107_CONNECTION_CLOSE_FAILED ' . get_class($closeFailure));
 		}
-		$uc107Reason = preg_match('/^(?:UC107|UC111)_[A-Z_]+$/D', $e->getMessage())
-			? $e->getMessage() : 'UC107_ENROLLMENT_REVIEW_REQUIRED';
-		error_log($uc107Reason . ' ' . get_class($e));
+		// A 409 can occur before STARTED, after IDPAG, or after COMMIT.
+		// Never reveal exception text or identity data to a public browser.
+		$reference = bin2hex(random_bytes(8));
+		$diagnosticPattern = '/^(?:UC[0-9]{3}|COURSE|WEB|IDPAG)_[A-Z0-9_]{1,95}$/D';
+		$uc107Reason = preg_match($diagnosticPattern, $e->getMessage()) === 1
+			? $e->getMessage() : 'UNCLASSIFIED';
+		$previous = $e->getPrevious();
+		$previousReason = $previous instanceof Throwable
+			&& preg_match($diagnosticPattern, $previous->getMessage()) === 1
+			? $previous->getMessage() : 'NONE_OR_UNCLASSIFIED';
+		$mysqlError = $e instanceof mysqli_sql_exception ? $e
+			: ($previous instanceof mysqli_sql_exception ? $previous : null);
+		error_log('UC107_ENROLLMENT_CONFIRM_FAILED ref=' . $reference
+			. ' stage=' . $enrollmentConfirmationStage
+			. ' kind=' . $uc107Reason
+			. ' exception=' . get_class($e)
+			. ' previous_kind=' . $previousReason
+			. ' mysql_errno=' . ($mysqlError instanceof mysqli_sql_exception ? (int) $mysqlError->getCode() : 0));
 		http_response_code(409);
-		echo "Error: no s'ha pogut confirmar la inscripció. Consulta secretaria abans de tornar a provar-ho.";
+		header('X-Prisma-Enrollment-Incident: ' . $reference);
+		echo "Error: no s'ha pogut confirmar la inscripció. Consulta secretaria abans de tornar a provar-ho. Referència: " . $reference . ".";
 		return;
 	}
 
