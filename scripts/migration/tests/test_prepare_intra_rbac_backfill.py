@@ -180,10 +180,20 @@ class BackfillTests(unittest.TestCase):
                     "--emit-sql", str(out)]
             self.assertEqual(module.main(base), 2)
             self.assertFalse(out.exists())
-            self.assertEqual(module.main(base + ["--approve-partial-known"]), 0)
+            report = Path(d) / "reviewed-report.json"
+            self.assertEqual(module.main(base + ["--approve-partial-known", "--report", str(report)]), 0)
             sql = out.read_text()
             self.assertNotIn("SELECT 7, 72", sql)
             self.assertIn("ROLLBACK;", sql)
+            approved = json.loads(report.read_text())
+            self.assertEqual(approved["pending_meaning_review"], {})
+            self.assertEqual(approved["reviewed_permission_meaning"],
+                             {"intra_role_permission": "READ_NAVIGATION_EXACT_ROLE_IDS"})
+            self.assertTrue(approved["function_read_semantics_approved"])
+            self.assertEqual(approved["ambiguous_field_count"], 1)
+            # A review acknowledgement does not mutate the unapproved
+            # analyzer projection reused by other callers.
+            self.assertIn("intra_role_permission", module.analyze(data, allow_partial=True)[0]["pending_meaning_review"])
 
     def test_apartat_blank_separators_preserve_zero_grants_and_raw_snapshot(self):
         data = fixture()
@@ -296,6 +306,136 @@ class BackfillTests(unittest.TestCase):
             self.assertEqual(module.main(["--input", str(source), "--report", str(report)]), 0)
             self.assertEqual(json.loads(report.read_text())["normalized_empty_acl_fields"][0]["resource"],
                              "apartats.3.ROLS_VISUALITZAR")
+
+    def test_selected_user_and_apartat_scope_never_emits_function_permissions(self):
+        with tempfile.TemporaryDirectory() as folder:
+            data = fixture()
+            data["usuaris"][0]["ROLS"] = "1|2|72"
+            data["funcionalitats"][0]["ROLS"] = "2|10"
+            source = Path(folder) / "source.json"
+            output = Path(folder) / "selected.sql"
+            report = Path(folder) / "report.json"
+            source.write_text(json.dumps(data))
+            original = source.read_bytes()
+            preview = module.analyze(data, allow_partial=True)[0]
+            args = ["--input", str(source), "--partial-known-only", "--approve-partial-known",
+                    "--permission-scope", "user-and-apartat", "--approve-sha256",
+                    preview["snapshot_sha256"], "--emit-sql", str(output), "--report", str(report)]
+            self.assertEqual(module.main(args), 0)
+            summary = json.loads(report.read_text())
+            sql = output.read_text()
+            self.assertEqual(source.read_bytes(), original)
+            self.assertEqual(summary["snapshot_sha256"], preview["snapshot_sha256"])
+            self.assertEqual(summary["selected_missing_rows"],
+                             {"intra_user_role": 1, "intra_apartat_permission": 3})
+            self.assertEqual(summary["deferred_missing_rows"], {"intra_role_permission": 1})
+            self.assertEqual(summary["deferred_target_domains"], ["intra_role_permission"])
+            self.assertEqual(summary["sql_emitted_target_domains"],
+                             ["intra_user_role", "intra_apartat_permission"])
+            self.assertFalse(summary["function_read_semantics_approved"])
+            self.assertIn("intra_role_permission", summary["pending_meaning_review"])
+            self.assertNotIn("reviewed_permission_meaning", summary)
+            self.assertEqual(summary["ambiguous_field_count"], 2)
+            self.assertEqual(sql.count("INSERT INTO "), 4)
+            self.assertNotIn("INSERT INTO `intra_dev`.`intra_role_permission`", sql)
+            self.assertNotIn("SELECT 7, 72", sql)
+            self.assertNotIn("SELECT 10, 9, 'READ'", sql)
+            self.assertIn("functional READ semantics are not approved", sql)
+            self.assertIn("selected_missing_rows all ZERO", sql)
+            self.assertIn("ROLLBACK;", sql)
+            self.assertNotIn("COMMIT;", sql)
+            self.assertEqual(output.stat().st_mode & 0o777, 0o600)
+
+    def test_selected_scope_still_requires_matching_snapshot_and_partial_approval(self):
+        with tempfile.TemporaryDirectory() as folder:
+            data = fixture()
+            data["usuaris"][0]["ROLS"] = "1|2|72"
+            source = Path(folder) / "source.json"
+            source.write_text(json.dumps(data))
+            digest = module.analyze(data, allow_partial=True)[0]["snapshot_sha256"]
+            attempts = [[], ["--approve-sha256", digest],
+                        ["--approve-sha256", "0" * 64, "--approve-partial-known"]]
+            for index, flags in enumerate(attempts):
+                output = Path(folder) / f"blocked-{index}.sql"
+                with contextlib.redirect_stderr(io.StringIO()):
+                    result = module.main(["--input", str(source), "--partial-known-only",
+                                          "--permission-scope", "user-and-apartat",
+                                          "--emit-sql", str(output), *flags])
+                self.assertEqual(result, 2)
+                self.assertFalse(output.exists())
+
+    def test_deferred_function_domain_is_still_inspected_without_reinterpreting_grants(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for case in ("unexpected_existing_grant", "ambiguous_function", "empty_function_source"):
+                with self.subTest(case=case):
+                    data = fixture()
+                    if case == "unexpected_existing_grant":
+                        data["intra_role_permission"] = [
+                            {"ROL_ID": 1, "FUNCIONALITAT_ID": 9, "PERMISSION": "ADMIN"}]
+                    elif case == "ambiguous_function":
+                        data["funcionalitats"][0]["ROLS"] = "2|10"
+                    else:
+                        data["funcionalitats"] = []
+                    source = Path(folder) / (case + ".json")
+                    source.write_text(json.dumps(data))
+                    output = Path(folder) / (case + ".sql")
+                    # The digest does not waive source or existing-grant checks.
+                    canonical = json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+                    digest = hashlib.sha256(canonical.encode()).hexdigest()
+                    with contextlib.redirect_stderr(io.StringIO()):
+                        result = module.main(["--input", str(source), "--permission-scope",
+                                              "user-and-apartat", "--approve-sha256", digest,
+                                              "--emit-sql", str(output)])
+                    self.assertEqual(result, 2)
+                    self.assertFalse(output.exists())
+
+    def test_function_review_flag_cannot_be_claimed_by_a_scope_that_defers_functions(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "source.json"
+            source.write_text(json.dumps(fixture()))
+            output = Path(folder) / "blocked.sql"
+            digest = module.analyze(fixture())[0]["snapshot_sha256"]
+            with contextlib.redirect_stderr(io.StringIO()):
+                result = module.main(["--input", str(source), "--permission-scope", "user-and-apartat",
+                                      "--approve-sha256", digest, "--approve-function-read",
+                                      "--emit-sql", str(output)])
+            self.assertEqual(result, 2)
+            self.assertFalse(output.exists())
+
+    def test_default_all_scope_retains_the_function_review_gate(self):
+        data = fixture()
+        summary, missing, rows = module.analyze(data)
+        self.assertEqual(module.generate_sql(missing, rows, summary["snapshot_sha256"]),
+                         module.generate_sql(missing, rows, summary["snapshot_sha256"], permission_scope="all"))
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "source.json"
+            source.write_text(json.dumps(data))
+            for explicit in ([], ["--permission-scope", "all"]):
+                output = Path(folder) / ("explicit.sql" if explicit else "default.sql")
+                with contextlib.redirect_stderr(io.StringIO()):
+                    result = module.main(["--input", str(source), "--approve-sha256",
+                                          summary["snapshot_sha256"], "--emit-sql", str(output), *explicit])
+                self.assertEqual(result, 2)
+                self.assertFalse(output.exists())
+        with self.assertRaises(module.ReviewRequired):
+            module.generate_sql(missing, rows, summary["snapshot_sha256"], permission_scope="functions")
+
+    def test_selected_scope_replay_keeps_function_candidates_deferred(self):
+        data = fixture()
+        _, missing, _ = module.analyze(data)
+        for user, role in missing["intra_user_role"]:
+            data["intra_user_role"].append({"USUARI_ID": user, "ROL_ID": role})
+        for role, apartat, permission in missing["intra_apartat_permission"]:
+            data["intra_apartat_permission"].append({"ROL_ID": role, "APARTAT_ID": apartat,
+                                                    "PERMISSION": permission})
+        summary, remaining, rows = module.analyze(data)
+        sql = module.generate_sql(remaining, rows, summary["snapshot_sha256"],
+                                  permission_scope="user-and-apartat")
+        self.assertEqual(remaining["intra_user_role"], [])
+        self.assertEqual(remaining["intra_apartat_permission"], [])
+        self.assertEqual(len(remaining["intra_role_permission"]), 1)
+        self.assertNotIn("INSERT INTO ", sql)
+        self.assertIn("ROLLBACK;", sql)
 
 
 if __name__ == "__main__":

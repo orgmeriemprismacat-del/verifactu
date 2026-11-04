@@ -4211,3 +4211,18 @@ sense aprovació material, d'estat buit o de productor inferida. Rols absents,
 READ funcional i còpia administrativa de 65 absències continuen pendents.
 Mateix MigrationRunner, ledger i148 SQL SIF; cap SQL real, activació,
 desplegament o merge a main.
+
+## 2026-11-04 · EXEC-MIGRACIO-QUARANTENA-ROLS-I-REVISIO-FACTURES-2026-11-04-40
+
+[Quarantena INTRA aprovada i revisió de les65 factures abans de preparar-ne la migració](EXEC-MIGRACIO-QUARANTENA-ROLS-I-REVISIO-FACTURES-2026-11-04-40.md).
+Resposta expressa de la responsable: aprovada la preparació dels permisos
+coneguts i quarantena de referències10/11/12/72. L'aclariment posterior
+confirma READ com a navegació al menú/enllaç a apartat, amb IDs exactes i
+sense ampliar permisos d'edició; builder únic amb gates separats. Descartada la proposta de limitar les65 factures a GESTIO:
+revisar casos i preparar la ruta correcta amb UC011 si són qualificats.
+Mateixos builders, importador propietari, MigrationRunner i ledger;
+cap dades aprovades per inferència, SQL real, activació o merge a main.
+Aclariment posterior: `gestio.factures` és la font original per a GESTIO i
+SIF. Preparar còpia absent amb perfil administratiu acotat al mateix motor,
+sense UPDATE/exclusió genèrica retirada, i candidats SIF des del registre i
+renderer originals amb builder propietari, sense revisors ficticis.

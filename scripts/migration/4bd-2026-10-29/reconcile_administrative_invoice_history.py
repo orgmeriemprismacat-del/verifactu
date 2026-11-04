@@ -28,6 +28,14 @@ PINS = HERE / 'source_snapshots_2026_10_29.json'
 PK_MAP = HERE / 'verified_pk_map.json'
 TRANSFORMATIONS = HERE / 'data_transformations.json'
 FORMAT = 'PRISMA_ADMINISTRATIVE_INVOICE_HISTORY_RECONCILIATION_V1'
+COPY_FORMAT = 'PRISMA_ADMINISTRATIVE_INVOICE_COPY_BATCHES_V1'
+COPY_CONFIRMATION = 'APPLY_REVIEWED_ADMINISTRATIVE_INVOICE_COPY'
+COPY_SCHEMA, COPY_TABLE = 'gestio_dev', 'factures'
+COPY_COLUMNS = tuple(material.INVOICE_COLUMNS)
+COPY_DECISION = 'EXEC-MIGRACIO-QUARANTENA-ROLS-I-REVISIO-FACTURES-2026-11-04-40'
+COPY_AUTHORITY = 'ORIGINAL_GESTIO_FACTURES_MISSING_ADMINISTRATIVE_COPY'
+COPY_GOVERNANCE = HERE.parents[2] / '00-control/01-governanca' / (COPY_DECISION + '.md')
+COPY_JOURNAL = 'administrative_invoice_copy_execution_log.jsonl'
 MAX_ROWS = 1_000_000
 MAX_PRIVATE_CASE_BYTES = 128 * 1024 * 1024
 CASE_FILE = 'administrative_invoice_history_review.jsonl'
@@ -124,9 +132,10 @@ class _CoveredSource:
             yield checked(stream)
 
 
-def _coverage(path, columns, *, original, require_alias_mode=False):
+def _coverage(path, columns, *, original, require_alias_mode=False, with_metadata=False):
     wrapped = _CoveredSource(path, require_alias_mode=require_alias_mode)
-    physical = source.dump_column_types(wrapped).get('factures', {})
+    metadata = source.dump_column_metadata(wrapped).get('factures', {})
+    physical = {name: value['DATA_TYPE'] for name, value in metadata.items()}
     required = set(columns)
     if wrapped.creates != 1 or not required.issubset(physical):
         raise Stop('ADMIN_HISTORY_DDL_COVERAGE_INCOMPLETE_OR_AMBIGUOUS')
@@ -135,7 +144,7 @@ def _coverage(path, columns, *, original, require_alias_mode=False):
     for header in wrapped.headers:
         if not required.issubset(header) or not header.issubset(physical) or (original and header != required):
             raise Stop('ADMIN_HISTORY_INSERT_COVERAGE_INCOMPLETE')
-    return physical
+    return (physical, metadata) if with_metadata else physical
 
 
 def _index(path, columns, pk, *, original):
@@ -617,6 +626,294 @@ def reconcile(original, target, expected_target_sha256, out_private, *,
     return report
 
 
+def _copy_implementation():
+    """The separate raw-copy profile does not authorize a fiscal import."""
+    if not COPY_GOVERNANCE.is_file():
+        raise Stop('ADMIN_COPY_C40_AUTHORITY_DOCUMENT_REQUIRED')
+    return {**_implementation(), COPY_GOVERNANCE.name: source.sha256(COPY_GOVERNANCE)}
+
+
+def _copy_file(raw_path):
+    raw_path = Path(raw_path).absolute()
+    if any(path.is_symlink() for path in (raw_path, *raw_path.parents)):
+        raise Stop('ADMIN_COPY_SYMLINK_REFUSED')
+    path = private_io.outside(raw_path)
+    if not path.is_file() or not stat.S_ISREG(path.stat().st_mode):
+        raise Stop('ADMIN_COPY_PRIVATE_FILE_REQUIRED')
+    return path
+
+
+def _copy_pk(row):
+    value = row.get('id')
+    if not isinstance(value, str) or not re.fullmatch(r'(?:0|[1-9][0-9]*)', value):
+        raise Stop('ADMIN_COPY_CANONICAL_INTEGER_ID_REQUIRED')
+    return value
+
+
+def _copy_natural_keys(row):
+    decoded = {name: scalar.decode_sql(row[name])
+               for name in ('entitat', 'tipus', 'any', 'ordre', 'num')}
+    entity, number = decoded['entitat'], decoded['num']
+    if not isinstance(entity, str) or not entity or not isinstance(number, str) or not number:
+        return []
+    keys = [('NUMBER', entity, number)]
+    kind, year, order = decoded['tipus'], decoded['any'], decoded['ordre']
+    if isinstance(kind, str) and kind and isinstance(year, Decimal) and year == year.to_integral_value() and \
+            isinstance(order, Decimal) and order == order.to_integral_value():
+        keys.append(('SEQUENCE', entity, kind, str(int(year)), str(int(order))))
+    return keys
+
+
+def reconstruct_missing_copy(original, target, expected_target_sha256):
+    """Derive only the initially absent raw IDs using the existing dump readers.
+
+    The approved original and initial target snapshots define this finite copy
+    cohort. Existing disagreements are counted and never become UPDATE rows.
+    Current hosting rows are independently checked by the execution engine.
+    """
+    paths = {'legacy_gestio': _copy_file(original), 'gestio_dev': _copy_file(target)}
+    identities = {name: _identity(path) for name, path in paths.items()}
+    if identities['legacy_gestio'][:2] == identities['gestio_dev'][:2]:
+        raise Stop('ADMIN_COPY_INPUT_ALIAS_REFUSED')
+    pins = json.loads(PINS.read_text())['sources']
+    if not isinstance(expected_target_sha256, str) or not HEX.fullmatch(expected_target_sha256):
+        raise Stop('ADMIN_COPY_EXPLICIT_TARGET_SHA_REQUIRED')
+    hashes = {name: source.sha256(path) for name, path in paths.items()}
+    if hashes['legacy_gestio'] != pins['legacy_gestio']['sha256'] or \
+            hashes['gestio_dev'] != expected_target_sha256 or \
+            expected_target_sha256 != pins['gestio_dev']['sha256']:
+        raise Stop('ADMIN_COPY_APPROVED_INITIAL_SNAPSHOTS_REQUIRED')
+    implementation = _copy_implementation()
+    columns, primary = _contract()
+    if tuple(columns) != COPY_COLUMNS or primary != ('id',):
+        raise Stop('ADMIN_COPY_24_COLUMN_ID_CONTRACT_CHANGED')
+    _, target_metadata = _coverage(paths['gestio_dev'], columns, original=False,
+                                   require_alias_mode=True, with_metadata=True)
+    _coverage(paths['legacy_gestio'], columns, original=True, require_alias_mode=True)
+    originals, source_count, source_null = _index(paths['legacy_gestio'], columns, primary, original=True)
+    targets, target_count, target_null = _index(paths['gestio_dev'], columns, primary, original=False)
+    if source_count == 0 or source_null or target_null or any(
+            len(group) != 1 for groups in (originals, targets) for group in groups.values()):
+        raise Stop('ADMIN_COPY_AMBIGUOUS_OR_EMPTY_SOURCE_REQUIRES_REVIEW')
+    source_keys, target_keys = defaultdict(set), defaultdict(set)
+    for groups, index in ((originals, source_keys), (targets, target_keys)):
+        for group in groups.values():
+            ident = _copy_pk(group[0])
+            for key in _copy_natural_keys(group[0]):
+                index[key].add(ident)
+    records = []
+    matching = divergent = target_only = 0
+    for key in sorted(originals.keys() | targets.keys()):
+        before, after = originals.get(key), targets.get(key)
+        if before is None:
+            target_only += 1
+        elif after is not None:
+            equal, projected = source.records_match(before[0], after[0], columns, {}, {})
+            if projected:
+                raise Stop('ADMIN_COPY_LITERAL_PROJECTION_REFUSED')
+            matching += int(equal)
+            divergent += int(not equal)
+        else:
+            row = before[0]
+            ident = _copy_pk(row)
+            natural = _copy_natural_keys(row)
+            if not natural:
+                raise Stop('ADMIN_COPY_SOURCE_INVOICE_IDENTITY_UNPROVEN')
+            if any(source_keys[natural_key] != {ident} or target_keys.get(natural_key, set()) - {ident}
+                   for natural_key in natural):
+                raise Stop('ADMIN_COPY_SOURCE_OR_INITIAL_TARGET_NUMBER_COLLISION')
+            values = [row[name] for name in columns]
+            if scalar.tokens(','.join(values)) != values:
+                raise Stop('ADMIN_COPY_LITERAL_LAYOUT_UNSUPPORTED')
+            records.append({'columns': list(columns), 'pk': list(primary), 'values': values})
+    if any(source.sha256(path) != hashes[name] or _identity(path) != identities[name]
+           for name, path in paths.items()) or _copy_implementation() != implementation:
+        raise Stop('ADMIN_COPY_INPUT_OR_CODE_CHANGED_DURING_RECONSTRUCTION')
+    return {'records': records, 'source_paths': {name: str(path) for name, path in paths.items()},
+            'source_sha256': hashes, 'implementation_sha256': implementation,
+            'target_column_metadata': {name: target_metadata[name] for name in columns},
+            'counts': {'source_rows': source_count, 'initial_destination_rows': target_count,
+                       'initial_matching_rows': matching, 'initial_missing_rows': len(records),
+                       'preserved_initial_divergent_rows': divergent, 'initial_target_only_rows': target_only}}
+
+
+def _copy_bundle_document(reconstructed, batch_size):
+    if type(batch_size) is not int or not 1 <= batch_size <= 1000:
+        raise Stop('ADMIN_COPY_BATCH_SIZE_OUT_OF_RANGE')
+    payloads, batches = {}, []
+    records = reconstructed['records']
+    for offset in range(0, len(records), batch_size):
+        selected = records[offset:offset + batch_size]
+        number = len(batches) + 1
+        name = f'gestio_dev/factures/batch-{number:05}.jsonl'
+        raw = ''.join(json.dumps(record, ensure_ascii=False, separators=(',', ':')) + '\n'
+                      for record in selected).encode('utf8')
+        payloads[name] = raw
+        batches.append({'id': number, 'schema': COPY_SCHEMA, 'table': COPY_TABLE, 'kind': 'REVIEW',
+                        'file': name, 'sha256': hashlib.sha256(raw).hexdigest(),
+                        'rows': len(selected), 'unresolved_snapshot_conflicts': 0})
+    manifest = {'format': COPY_FORMAT, 'status': 'PREPARED_NOT_EXECUTED',
+        'decision_id': COPY_DECISION, 'source_authority': COPY_AUTHORITY,
+        'source_paths': reconstructed['source_paths'], 'source_sha256': reconstructed['source_sha256'],
+        'implementation_sha256': reconstructed['implementation_sha256'],
+        'target_column_metadata': reconstructed['target_column_metadata'], 'counts': reconstructed['counts'],
+        'copy_columns': list(COPY_COLUMNS), 'copy_primary_key': ['id'],
+        'total_rows': len(records), 'batch_size': batch_size, 'batches': batches,
+        'unresolved_source_vs_dest_conflicts': {},
+        'existing_rows_may_be_overwritten': False, 'SIF_connection_or_import_authorized': False,
+        'fiscal_or_material_approval_granted': False, 'application_allowed': False,
+        'fresh_hosting_export_or_server_identity_verified': False}
+    return manifest, payloads
+
+
+def _copy_unique_json(raw):
+    def unique(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise Stop('ADMIN_COPY_DUPLICATE_JSON_KEY')
+            result[key] = value
+        return result
+    return json.loads(raw, object_pairs_hook=unique)
+
+
+class MissingCopyPlan:
+    def __init__(self, bundle, manifest_raw, document, payloads):
+        self.bundle = bundle
+        self.directory_identity = (bundle.stat().st_dev, bundle.stat().st_ino)
+        self.manifest_raw = manifest_raw
+        self.manifest = document
+        self.payloads = payloads
+        self.manifest_sha256 = hashlib.sha256(manifest_raw).hexdigest()
+        self.inputs = {name: _copy_file(path) for name, path in document['source_paths'].items()}
+        self.identities = {name: _identity(path) for name, path in self.inputs.items()}
+        self.binding = {'profile': COPY_FORMAT, 'decision_id': COPY_DECISION,
+                        'manifest_sha256': self.manifest_sha256,
+                        'source_authority': COPY_AUTHORITY, 'copy_rows': document['total_rows'],
+                        'preserved_initial_divergent_rows': document['counts']['preserved_initial_divergent_rows'],
+                        'external_manifest_anchor_verified': True,
+                        'source_records_reconstructed': True, 'fiscal_or_material_approval_granted': False}
+
+    def validate_record(self, record):
+        if not isinstance(record, dict) or set(record) != {'columns', 'pk', 'values'} or \
+                record['columns'] != list(COPY_COLUMNS) or record['pk'] != ['id'] or \
+                not isinstance(record['values'], list) or len(record['values']) != len(COPY_COLUMNS) or \
+                any(not isinstance(value, str) for value in record['values']):
+            raise Stop('ADMIN_COPY_RECORD_OUTSIDE_EXACT_SCOPE')
+        if scalar.tokens(','.join(record['values'])) != record['values']:
+            raise Stop('ADMIN_COPY_RECORD_LITERAL_LAYOUT_CHANGED')
+        row = dict(zip(COPY_COLUMNS, record['values']))
+        _copy_pk(row)
+        if not _copy_natural_keys(row):
+            raise Stop('ADMIN_COPY_RECORD_IDENTITY_UNPROVEN')
+
+    def validate_metadata(self, columns):
+        for name in set(columns) - set(COPY_COLUMNS):
+            observed = columns[name]
+            if observed.get('IS_NULLABLE') != 'YES' or observed.get('COLUMN_DEFAULT') is not None or \
+                    observed.get('EXTRA') or observed.get('GENERATION_EXPRESSION'):
+                raise Stop('ADMIN_COPY_NEW_RUNTIME_COLUMN_REQUIRES_REVIEW')
+        for name, expected in self.manifest['target_column_metadata'].items():
+            observed = columns.get(name, {})
+            if observed.get('DATA_TYPE') != expected['DATA_TYPE'] or \
+                    observed.get('GENERATION_EXPRESSION') or \
+                    (expected['DATA_TYPE'] in ('date', 'datetime', 'timestamp') and
+                     (expected.get('TEMPORAL_DECLARATION_VALID') is not True or
+                      observed.get('DATETIME_PRECISION') != expected['DATETIME_PRECISION'])):
+                raise Stop('ADMIN_COPY_TARGET_COLUMN_TYPE_OR_PRECISION_CHANGED')
+
+    def assert_unchanged(self):
+        if self.bundle.is_symlink() or stat.S_IMODE(self.bundle.stat().st_mode) != 0o700 or \
+                (self.bundle.stat().st_dev, self.bundle.stat().st_ino) != self.directory_identity:
+            raise Stop('ADMIN_COPY_BUNDLE_DIRECTORY_CHANGED')
+        actual, directories = set(), set()
+        for path in self.bundle.rglob('*'):
+            if path.is_symlink():
+                raise Stop('ADMIN_COPY_BUNDLE_SYMLINK_REFUSED')
+            if path.is_dir():
+                if stat.S_IMODE(path.stat().st_mode) != 0o700:
+                    raise Stop('ADMIN_COPY_BUNDLE_DIRECTORY_MODE_CHANGED')
+                directories.add(path.relative_to(self.bundle).as_posix())
+                continue
+            relative = path.relative_to(self.bundle).as_posix()
+            if not stat.S_ISREG(path.stat().st_mode) or path.stat().st_nlink != 1 or \
+                    stat.S_IMODE(path.stat().st_mode) != 0o600:
+                raise Stop('ADMIN_COPY_PRIVATE_ARTIFACT_CHANGED')
+            actual.add(relative)
+        expected = {'manifest.json', *self.payloads}
+        expected_directories = {str(parent) for name in self.payloads for parent in Path(name).parents
+                                if parent != Path('.')}
+        if actual - {COPY_JOURNAL} != expected or directories != expected_directories:
+            raise Stop('ADMIN_COPY_BUNDLE_FILE_SET_CHANGED')
+        if (self.bundle / 'manifest.json').read_bytes() != self.manifest_raw or any(
+                (self.bundle / name).read_bytes() != raw for name, raw in self.payloads.items()):
+            raise Stop('ADMIN_COPY_ARTIFACT_BYTES_CHANGED')
+        if any(source.sha256(path) != self.manifest['source_sha256'][name] or
+               _identity(path) != self.identities[name] for name, path in self.inputs.items()) or \
+                _copy_implementation() != self.manifest['implementation_sha256']:
+            raise Stop('ADMIN_COPY_SOURCE_OR_CODE_CHANGED')
+
+
+def load_missing_copy_bundle(bundle, expected_manifest_sha256):
+    bundle = Path(bundle).absolute()
+    if any(path.is_symlink() for path in (bundle, *bundle.parents)):
+        raise Stop('ADMIN_COPY_BUNDLE_SYMLINK_REFUSED')
+    bundle = private_io.outside(bundle)
+    if not isinstance(expected_manifest_sha256, str) or not HEX.fullmatch(expected_manifest_sha256):
+        raise Stop('ADMIN_COPY_EXTERNAL_MANIFEST_SHA_REQUIRED')
+    manifest_path = _copy_file(bundle / 'manifest.json')
+    raw = manifest_path.read_bytes()
+    if len(raw) > 16 * 1024 * 1024 or hashlib.sha256(raw).hexdigest() != expected_manifest_sha256:
+        raise Stop('ADMIN_COPY_EXTERNAL_MANIFEST_SHA_DIFFERS')
+    document = _copy_unique_json(raw)
+    if not isinstance(document, dict) or document.get('format') != COPY_FORMAT or \
+            set(document.get('source_paths', {})) != {'legacy_gestio', 'gestio_dev'} or \
+            set(document.get('source_sha256', {})) != {'legacy_gestio', 'gestio_dev'}:
+        raise Stop('ADMIN_COPY_PROFILE_OR_SOURCE_BINDING_CHANGED')
+    reconstructed = reconstruct_missing_copy(document['source_paths']['legacy_gestio'],
+        document['source_paths']['gestio_dev'], document['source_sha256']['gestio_dev'])
+    expected, payloads = _copy_bundle_document(reconstructed, document.get('batch_size'))
+    if document != expected:
+        raise Stop('ADMIN_COPY_MANIFEST_NOT_RECONSTRUCTED_FROM_APPROVED_SOURCE')
+    plan = MissingCopyPlan(bundle, raw, document, payloads)
+    plan.assert_unchanged()
+    for name, payload in payloads.items():
+        for line in payload.decode('utf8').splitlines():
+            plan.validate_record(_copy_unique_json(line))
+    return plan
+
+
+def prepare_missing_copy(original, target, expected_target_sha256, out_private, batch_size=100):
+    raw_output = Path(out_private).absolute()
+    if raw_output.exists() or any(path.is_symlink() for path in (raw_output, *raw_output.parents)):
+        raise Stop('ADMIN_COPY_OUTPUT_MUST_BE_NEW')
+    output = private_io.outside(raw_output)
+    reconstructed = reconstruct_missing_copy(original, target, expected_target_sha256)
+    manifest, payloads = _copy_bundle_document(reconstructed, batch_size)
+    raw = (json.dumps(manifest, ensure_ascii=False, indent=2) + '\n').encode('utf8')
+    private_io.directory(output)
+    directories = {parent for name in payloads for parent in Path(name).parents if parent != Path('.')}
+    for directory in sorted(directories, key=lambda item: (len(item.parts), str(item))):
+        private_io.directory(output / directory)
+    for name, content in payloads.items():
+        path = output / name
+        private_io.write(path, content.decode('utf8'))
+    private_io.write(output / 'manifest.json', raw.decode('utf8'))
+    plan = MissingCopyPlan(output, raw, manifest, payloads)
+    plan.assert_unchanged()
+    return {'format': COPY_FORMAT, 'status': 'PREPARED_RAW_ADMINISTRATIVE_COPY_NOT_EXECUTED',
+            'target': COPY_SCHEMA + '.' + COPY_TABLE, 'counts': reconstructed['counts'],
+            'batches': len(manifest['batches']), 'manifest_sha256': plan.manifest_sha256,
+            'source_sha256': reconstructed['source_sha256'],
+            'implementation_sha256': reconstructed['implementation_sha256'],
+            'files_sha256': {'manifest.json': plan.manifest_sha256,
+                             **{name: hashlib.sha256(content).hexdigest() for name, content in payloads.items()}},
+            'files_bytes': {'manifest.json': len(raw), **{name: len(content) for name, content in payloads.items()}},
+            'source_authority': COPY_AUTHORITY, 'existing_rows_may_be_overwritten': False,
+            'SIF_connection_or_import_authorized': False, 'fiscal_or_material_approval_granted': False,
+            'application_allowed': False, 'no_connections_made': True}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--legacy-gestio', type=Path, required=True)
@@ -625,8 +922,17 @@ def main():
     parser.add_argument('--out-private', type=Path, required=True)
     parser.add_argument('--sif-snapshot', type=Path)
     parser.add_argument('--sif-snapshot-sha256')
+    parser.add_argument('--mode', choices=('reconcile', 'prepare-copy'), default='reconcile')
+    parser.add_argument('--batch-size', type=int, default=100)
     args = parser.parse_args()
     try:
+        if args.mode == 'prepare-copy':
+            if args.sif_snapshot is not None or args.sif_snapshot_sha256 is not None:
+                raise Stop('ADMIN_COPY_NEVER_USES_SIF_INPUT')
+            report = prepare_missing_copy(args.legacy_gestio, args.gestio_dev,
+                args.gestio_dev_sha256, args.out_private, args.batch_size)
+            print(json.dumps({'ok': True, **report}))
+            return 0
         report = reconcile(args.legacy_gestio, args.gestio_dev, args.gestio_dev_sha256, args.out_private,
                            sif_snapshot_path=args.sif_snapshot, expected_sif_sha256=args.sif_snapshot_sha256)
         print(json.dumps({'ok': True, 'scope': report['scope'], 'totals': report['totals'],

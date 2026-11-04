@@ -20,6 +20,10 @@ import private_io
 
 SOURCE_NAMES = ("rols", "usuaris", "apartats", "funcionalitats")
 TARGET_NAMES = ("intra_user_role", "intra_apartat_permission", "intra_role_permission")
+PERMISSION_SCOPES = {
+    "all": TARGET_NAMES,
+    "user-and-apartat": TARGET_NAMES[:2],
+}
 APARTAT_FIELDS = {
     "ROLS_VISUALITZAR": "READ",
     "ROLS_EDITAR": "WRITE",
@@ -259,17 +263,26 @@ def sql_statement(name, record, source_rows):
             f"  AND NOT EXISTS (SELECT 1 FROM `intra_dev`.`{name}` WHERE {cond});")
 
 
-def generate_sql(missing, source_rows, digest):
+def generate_sql(missing, source_rows, digest, *, permission_scope="all"):
+    if permission_scope not in PERMISSION_SCOPES:
+        raise ReviewRequired("Unknown permission emission scope")
+    selected = PERMISSION_SCOPES[permission_scope]
     lines = ["-- PRIVATE DATA MIGRATION: verified snapshot SHA256: " + digest,
              "-- Review/backup first. Only missing role links; never modifies legacy ACLs.",
              "-- STOP if any row was not inserted as expected; rerun preview on fresh source.",
              "USE `intra_dev`;", "START TRANSACTION;"]
-    for name in TARGET_NAMES:
+    if permission_scope != "all":
+        lines.insert(1, "-- Selected targets: " + ", ".join(selected))
+        lines.insert(2, "-- intra_role_permission is deferred: functional READ semantics are not approved.")
+    for name in selected:
         for record in missing[name]:
             lines.append(sql_statement(name, record, source_rows))
     # Safe by default: phpMyAdmin import of the generated file cannot commit grants.
+    postflight = ("-- Re-extract snapshot and rerun preview: expected missing_rows all ZERO."
+                  if permission_scope == "all" else
+                  "-- Re-extract snapshot and rerun the same scope: selected_missing_rows all ZERO; functional permissions remain deferred.")
     lines.extend(["ROLLBACK;", "-- MANUAL REVIEW: replace ROLLBACK with COMMIT only after live gates pass.",
-                  "-- Re-extract snapshot and rerun preview: expected missing_rows all ZERO."])
+                  postflight])
     return "\n\n".join(lines) + "\n"
 
 
@@ -285,6 +298,8 @@ def main(argv=None):
                    help="Explicit confirmation when emitting partial-known candidate SQL")
     p.add_argument("--approve-function-read", action="store_true",
                    help="Acknowledge READ semantics of funcionalitats.ROLS")
+    p.add_argument("--permission-scope", choices=tuple(PERMISSION_SCOPES), default="all",
+                   help="Select SQL targets only; all source and existing grant domains remain inspected")
     a = p.parse_args(argv)
     try:
         outputs=[private_io.outside(Path(p)) for p in (a.report,a.emit_sql) if p]
@@ -292,14 +307,41 @@ def main(argv=None):
             raise ReviewRequired('PRIVATE_OUTPUT_EXISTS_OR_ALIASED')
         data = load_snapshot(a.input)
         summary, missing, rows = analyze(data, allow_partial=a.partial_known_only)
+        selected = PERMISSION_SCOPES[a.permission_scope]
+        deferred = tuple(name for name in TARGET_NAMES if name not in selected)
+        includes_functions = "intra_role_permission" in selected
+        if a.approve_function_read and not includes_functions:
+            raise ReviewRequired("Functional READ approval does not belong to the selected scope")
+        summary.update({
+            "permission_scope": a.permission_scope,
+            "selected_target_domains": list(selected),
+            "deferred_target_domains": list(deferred),
+            "selected_missing_rows": {name: len(missing[name]) for name in selected},
+            "deferred_missing_rows": {name: len(missing[name]) for name in deferred},
+            "sql_emitted_target_domains": [],
+            "function_read_semantics_approved": False,
+        })
         if a.emit_sql:
             if not all(data[name] for name in ("rols", "usuaris", "apartats", "funcionalitats")):
                 raise ReviewRequired("Cannot emit SQL before legacy roles/users/menus/functions are populated")
-            if (a.approve_sha256 != summary["snapshot_sha256"] or not a.approve_function_read
+            if (a.approve_sha256 != summary["snapshot_sha256"]
+                or (includes_functions and not a.approve_function_read)
                 or (a.partial_known_only and not a.approve_partial_known)) :
-                raise ReviewRequired("SQL emission requires matching digest AND explicit function permission review")
-            private_io.write(Path(a.emit_sql),generate_sql(missing, rows, summary["snapshot_sha256"]))
+                raise ReviewRequired("SQL emission requires matching digest and reviews for the selected scope")
+            private_io.write(Path(a.emit_sql),generate_sql(missing, rows, summary["snapshot_sha256"],
+                                                        permission_scope=a.permission_scope))
             summary["mode"] = "REVIEWED_SQL_GENERATED_NOT_EXECUTED"
+            summary["sql_emitted_target_domains"] = list(selected)
+            summary["function_read_semantics_approved"] = includes_functions and a.approve_function_read
+            if summary["function_read_semantics_approved"]:
+                # This acknowledgement resolves only the selected function
+                # meaning. Quarantined role references and live application
+                # checks remain separate reviews.
+                summary["pending_meaning_review"] = dict(summary["pending_meaning_review"])
+                summary["pending_meaning_review"].pop("intra_role_permission", None)
+                summary["reviewed_permission_meaning"] = {
+                    "intra_role_permission": "READ_NAVIGATION_EXACT_ROLE_IDS",
+                }
         report = json.dumps(summary, ensure_ascii=False, indent=2) + "\n"
         if a.report:
             private_io.write(Path(a.report),report)
