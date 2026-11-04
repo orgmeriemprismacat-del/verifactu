@@ -11,7 +11,7 @@
 
 ## Conciliació de recursos pendents
 - Les còpies canòniques consolidades són idèntiques a les antigues, però el checkout Git encara no inclou tots els assets que referencien les pantalles llegades (p. ex., `alumnes-mostrar-alumne.php` demana `/js/general_v5.js`, `/js/alumnes-mostrar-alumne.js` i `/css/alumnes-mostrar-alumne.css`; `alumnes-genera-factura-abans-pagar.php` demana `/js/general.js`). La còpia de `codi-drive/intranet-actual/` és històrica: no es promociona ni es considera una versió vigent verificada.
-- `/assets/css/general_v5.min.css` existeix al shell del ZIP; no es pot assumir que qualsevol `/css/general_v5.min.css` històric sigui idèntic. Verificar els recursos del servidor actual abans del desplegament.
+- `/assets/css/general_v5.min.css` existeix al shell del ZIP, però no s'ha substituït `/css/general_v5.min.css` per aquest recurs perquè no s'ha acreditat que siguin equivalents. Verificar els recursos del servidor actual abans del desplegament.
 - Els tests i els preflights que comprovaven el sistema de fitxers fan servir `public/` per als CSS/JS; les rutes dels controladors PHP es mantenen privades. Cal revisar els tests de navegador/HTTP i les URL que encara apunten a assets absents.
 
 ## Contractes i seguretat
