@@ -1,0 +1,57 @@
+{
+  "uc": "UC-010",
+  "executed_at_utc": "2026-11-04T05:49:54Z",
+  "execution_environment": "isolated container PHP CLI, no SIF MySQL/HTTP/FTP connectivity",
+  "php_runtime": "PHP 8.4.24 (cli)",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch_at_read": "feat/uc010-paydev-readonly-check-20261103",
+  "sources": [
+    {
+      "path": "sif/tests/run-uc010-dev-readiness-no-db.php",
+      "git_blob_sha1": "6bc95f0604578e97974fccb023c87637530b4aa5",
+      "sha256": "b0864f287cfaa073e5bf2b190a53866da85378148cabeb6a9bf7a7b60304f8a6",
+      "lint": "PASS"
+    },
+    {
+      "path": "sif/tools/uc010-dev-readiness.php",
+      "git_blob_sha1": "03356a0dea9a576c721037e27a4b53467a6d7bdd",
+      "sha256": "2f68442ea86f0f17528b666980509109d1cfae58ce6dc678df845497889ed2aa",
+      "lint": "PASS"
+    }
+  ],
+  "test_command": "php sif/tests/run-uc010-dev-readiness-no-db.php",
+  "cases_defined": 17,
+  "passed": 17,
+  "failed": 0,
+  "exit_code": 0,
+  "cases": [
+    "reject_http",
+    "reject_other_host",
+    "allow_get_form_without_token_disclosure",
+    "reject_unsupported_verb",
+    "reject_missing_token",
+    "reject_wrong_token",
+    "reject_array_token",
+    "reject_stale_token",
+    "reject_production_environment_before_connection",
+    "reject_other_db_before_connection",
+    "deny_missing_server_uuid_before_db_connection",
+    "deny_wrong_server_uuid",
+    "read_only_summary_and_no_secrets",
+    "enforce_readonly_transaction_and_rollback",
+    "rollback_readonly_on_identity_failure",
+    "deny_if_readonly_transaction_unavailable",
+    "read_only_summary_blocks_missing_secrets"
+  ],
+  "limitations": [
+    "Synthetic HTTP entrypoint execution via CLI subprocesses; no real HTTP server, cookies or browser",
+    "PDO/MySQL behavior uses FakeDb, not a real MySQL transaction or grants",
+    "No PAY-DEV deployment/FTP, actual database connection, table introspection or release manifest",
+    "No migration execution, restore, two-session concurrency or activation",
+    "GitHub Actions still does not record executed steps on this repository"
+  ],
+  "production_authorized": false,
+  "mysql_verified": false,
+  "pay_dev_verified": false,
+  "schema_migrations_executed": false
+}
