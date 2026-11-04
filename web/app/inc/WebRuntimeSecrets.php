@@ -44,7 +44,7 @@ final class WebRuntimeSecrets
         $accepted = [];
         foreach ($values as $name => $value) {
             if (!is_string($name) || !is_string($value)
-                || preg_match('/^(?:WEB_|SIF_|REDSYS_|GROUPED_PAYMENT_)[A-Z0-9_]+$/D', $name) !== 1
+                || preg_match('/^(?:(?:WEB_|SIF_|REDSYS_|GROUPED_PAYMENT_)[A-Z0-9_]+|UC091_GROUP_QUOTE_HMAC_SECRET)$/D', $name) !== 1
                 // The WEB process must not import private SIF database credentials.
                 || preg_match('/^SIF_(?:DB_|LEGACY_DB_|LEGACY_INTRANET_DB_)/D', $name) === 1) {
                 continue;
