@@ -188,7 +188,7 @@
         status.textContent = 'Consultant el registre fiscal…';
         const timer = setTimeout(() => active.abort(), 20000);
         try {
-            const response = await fetch('/ajax/sif/sifFiscalAudit.php', {
+            const response = await fetch('/intranet-dev/ajax/sif/sifFiscalAudit.php', {
                 method: 'POST', credentials: 'same-origin', signal: active.signal,
                 headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-Token': app.dataset.csrf || ''},
                 body: JSON.stringify({uuid_factura: uuid})

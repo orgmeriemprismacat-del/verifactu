@@ -21,7 +21,7 @@
   const scope = () => ({ uuid_operation: form.elements.uuid_operation.value.trim(),
     idpag: Number(form.elements.idpag.value) });
   const request = async payload => {
-    const response = await fetch('/ajax/facturacio/sifPagadorEscola.php', {
+    const response = await fetch('/intranet-dev/ajax/facturacio/sifPagadorEscola.php', {
       method: 'POST', credentials: 'same-origin', redirect: 'error',
       headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest',
         'X-CSRF-Token': root.dataset.csrf }, body: JSON.stringify(payload)

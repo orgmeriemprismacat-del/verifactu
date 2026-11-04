@@ -22,7 +22,7 @@
   async function load() {
     if (!list) return;
     showMessage("");
-    const response = await fetch("/ajax/notificacions.php?limit=30", {
+    const response = await fetch("/intranet-dev/ajax/notificacions.php?limit=30", {
       method: "GET", cache: "no-store", credentials: "same-origin",
       headers: { Accept: "application/json" }
     });
@@ -56,7 +56,7 @@
     button.addEventListener("click", async () => {
       button.disabled = true;
       try {
-        const response = await fetch("/ajax/notificacions.php", {
+        const response = await fetch("/intranet-dev/ajax/notificacions.php", {
           method: "POST",
           credentials: "same-origin", cache: "no-store",
           headers: {
