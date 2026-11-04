@@ -15,7 +15,7 @@ La PR #1489 havia quedat més de 160 commits darrere de `main` i alterava simult
 - `prisma-core-legacy.bundle.css` és concatenació exacta de variables, bloc legacy i estructura, en el mateix ordre i sense `@import`. **SHA git blob `cb0b6e725b7d66f0ae951b72ee7a4a13b45e90ee`**.
 - Les cinc entrades de portada, cursos/pack (llistats i fitxes) canvien **una sola URL**: `/css1619773569/estructura.min.css?ver=...` per `/css1619773569/prisma-core-legacy.bundle.css?ver=cb0b6e72`. S'ha contrastat programàticament que és l'única diferència en cadascun dels cinc PHP. Així es preserven **literalment** JS, cookies, JSON-LD, checkout, sliders, CDD, menú i detecció User-Agent actuals.
 - L'asset oficial `vendor/bootstrap-4.5.0.min.css` queda intacte i sense cap enllaç actiu a producció; els `prisma-bootstrap-4.5-overrides.css` continuen essent **candidata A/B futura no certificada**.
-- L'original `estrutura.min.css` i els CSS originals de pàgina no es reescriuen en aquesta fase. S'evita deliberadament activar alhora transformació responsive, moviment de CSS del `body` al `head` o canvi de versions dels CSS secundaris.
+- L'original `estructura.min.css` i els CSS originals de pàgina no es reescriuen en aquesta fase. S'evita deliberadament activar alhora transformació responsive, moviment de CSS del `body` al `head` o canvi de versions dels CSS secundaris.
 - Aquesta fase elimina la dependència del `@import` del core en els cinc punts d'entrada, però **NO optimitza totes les rutes** ni elimina el CSS heretat d'inscripcions, pagaments o CMS.
 
 ## Evidències estàtiques de la creació
@@ -43,4 +43,4 @@ La PR #1489 havia quedat més de 160 commits darrere de `main` i alterava simult
 6. En cas d'error, restaurar **només els cinc PHP** previs, que continuen apuntant a `estructura.min.css`; el CSS històric mai s'ha eliminat.
 7. **No aprovar merge ni PROD** fins al PASS de totes aquestes proves. La migració a Bootstrap 5.3/6 vindrà en una PR posterior, després d'homologar vendor oficial+overrides.
 
-[Origen i incidents de la PR #1489](../05-proves-i-evidencies/WEB-CSS-INCIDENCIES-GATE-2026-11-04.md).
+[Origen i incidents de la PR #1489](https://github.com/orgmeriemprismacat-del/verifactu/blob/refactor/web-css-bootstrap4-separacio-20261103/documentacio/05-proves-i-evidencies/WEB-CSS-INCIDENCIES-GATE-2026-11-04.md).
