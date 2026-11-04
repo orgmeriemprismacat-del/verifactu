@@ -693,15 +693,7 @@ try {
 	$stmt=$connexio->prepare($cnsParam);
 	$stmt->bind_param("s", $tipusParam);
 
-	$tipusParam = 'autentificacioInscripcioCopiaInscripcions';
-	$stmt->execute();
-	$stmt->bind_result($valor);
-	$stmt->fetch();
-	$autentificacioInscripcio = explode('|',$valor);
-	$usernameInsc = $autentificacioInscripcio[0];
-	$passwordInsc = $autentificacioInscripcio[1];
-	$nameUserInsc = $autentificacioInscripcio[2];
-
+	// Només credencials SMTP de Secretaria; el From d'inscripcions és una identitat autoritzada separada.
 	$tipusParam = 'autentificacioInscripcio';
 	$stmt->execute();
 	$stmt->bind_result($valor);
@@ -721,15 +713,15 @@ try {
 	// *internal recovery* emails intentionally precede the enrollment INSERT.
 	// They are distinct from post-commit confirmations and must not be moved.
 	$nomFromHead = 'Secretaria PrisMa';
-	$correuFromHead = 'inscripcions@prisma.cat';
+	$correuFromHead = 'inscripcions@formacio.prisma.cat';
 	$nomReplyHead = $nomCognoms;
 	$correuReplyHead = $email;
 
 	$nomTo = 'Secretaria PrisMa';
-	$correuTo = 'inscripcions@prisma.cat';
+	$correuTo = 'inscripcions@formacio.prisma.cat';
 	// $correuTo = 'meriem.prisma.cat@gmail.com';
 
-	$mailCopiaInsc = new MailSMTPComvive($usernameInsc, $passwordInsc, $nomFromHead, $correuFromHead,
+	$mailCopiaInsc = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 										$subjectMailInsc, $msgInsc);
 
@@ -739,7 +731,7 @@ try {
 	$correuReplyHead = $email;
 
 	$nomTo = "PrisMa Secretaria";
-	$correuTo = "resguard.secretaria@prisma.cat";
+	$correuTo = "resguard.secretaria@formacio.prisma.cat";
 	// $correuTo = 'meriem.prisma.cat@gmail.com';
 
 	$subject2 = "Inscripció al pack ".$titolPack." ".$dataInsc;
@@ -749,7 +741,7 @@ try {
 										$subject2, $missatge);
 
 	$nomTo = 'Secretaria PrisMa';
-	$correuTo = 'inscripcions@prisma.cat';
+	$correuTo = 'inscripcions@formacio.prisma.cat';
 	// $correuTo = 'meriem.prisma.cat@gmail.com';
 
 	$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
@@ -907,7 +899,7 @@ try {
 			'Inscripcions PrisMa', 'inscripcions.prisma@gmail.com',
 			$subjectMailInsc, $msgInsc],
 		[$username, $password, $nameUser, $username, $nomCognoms, $email,
-			'PrisMa Secretaria', 'resguard.secretaria@prisma.cat',
+			'PrisMa Secretaria', 'resguard.secretaria@formacio.prisma.cat',
 			$subject2, $missatge],
 		[$username, $password, $nameUser, $username, $nomCognoms, $email,
 			$nomCognoms, $email, $subject, $missatge],
