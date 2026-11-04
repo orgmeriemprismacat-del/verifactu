@@ -108,4 +108,5 @@ echo json_encode([
     'safe_to_deploy' => false,
     'warning' => 'Static literal references only. Dynamic paths, server files and HTTP behavior need separate review.',
 ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), "\n";
-exit(count($bridges) === 0 && !$unresolved && !$dynamicIncludes ? 0 : 2);
+exit(count($bridges) === 0 && $ajaxBridgeCount === 0 && $incBridgeCount === 0
+    && !$unresolved && !$dynamicIncludes ? 0 : 2);
