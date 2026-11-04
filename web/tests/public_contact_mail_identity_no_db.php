@@ -34,10 +34,10 @@ expectContact($messages['confirmation']['fromEmail'] === 'no-reply@formacio.pris
     && $messages['confirmation']['replyEmail'] === 'secretaria@prisma.cat'
     && $messages['confirmation']['toEmail'] === 'visitant@example.test',
     'confirmation From/Reply-To/To unchanged');
-expectContact($messages['internal']['fromEmail'] === 'secretaria@prisma.cat'
+expectContact($messages['internal']['fromEmail'] === 'no-reply@formacio.prisma.cat'
     && $messages['internal']['replyEmail'] === 'visitant@example.test'
     && $messages['internal']['toEmail'] === 'secretaria@prisma.cat',
-    'secretaria From and visitor Reply-To unchanged');
+    'both SMTP From identities use authenticated no-reply; internal To is Secretaria');
 expectContact(str_contains($messages['confirmation']['post'], '24-48 hores laborables')
     && str_contains($messages['internal']['html'], '&lt;script&gt;')
     && !str_contains($messages['internal']['html'], '<script>'),
