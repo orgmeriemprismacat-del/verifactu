@@ -73,7 +73,7 @@
     data.append('uuid_validation', uuid);
     data.append('request_id', businessId);
     data.append('action', action);
-    const response = await fetch('/ajax/alumnes/projectSensitiveDiscountPrice.php', {
+    const response = await fetch('/intranet-dev/ajax/alumnes/projectSensitiveDiscountPrice.php', {
       method: 'POST', credentials: 'same-origin', redirect: 'error', cache: 'no-store',
       headers: {'Accept': 'application/json'}, body: data
     });

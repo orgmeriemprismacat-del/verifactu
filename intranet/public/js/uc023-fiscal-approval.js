@@ -8,7 +8,7 @@
     if (root) root.PrismaUc023FiscalApproval=api;
 })(typeof window!=='undefined'?window:null,function(){
     'use strict';
-    var endpoint='/ajax/alumnes/uc023FiscalApproval.php';
+    var endpoint='/intranet-dev/ajax/alumnes/uc023FiscalApproval.php';
     function mount(host,csrf,fetcher,form,document) {
         if (!host || typeof host.querySelector!=='function'
             || !form || typeof form.readDraft!=='function'

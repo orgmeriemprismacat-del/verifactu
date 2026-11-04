@@ -9,7 +9,7 @@
     if (root) root.PrismaUc023ScopePreview = api;
 })(typeof window !== 'undefined' ? window : null, function () {
     'use strict';
-    var url = '/ajax/alumnes/uc023ScopePreview.php';
+    var url = '/intranet-dev/ajax/alumnes/uc023ScopePreview.php';
     function mount(host, csrf, fetcher, root, document, onScope) {
         if (!host || typeof host.querySelector !== 'function'
             || typeof csrf !== 'string' || !/^[a-f0-9]{64}$/i.test(csrf)

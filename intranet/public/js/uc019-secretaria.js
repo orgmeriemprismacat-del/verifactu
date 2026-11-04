@@ -56,7 +56,7 @@
     }
     async function request(data) {
         const body = new URLSearchParams({ ...data, csrfToken: csrf });
-        const response = await fetch('/ajax/alumnes/sendMsgValidatCurosDescomptes.php', {
+        const response = await fetch('/intranet-dev/ajax/alumnes/sendMsgValidatCurosDescomptes.php', {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8', 'Accept': 'application/json' },
