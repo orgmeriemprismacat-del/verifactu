@@ -80,6 +80,34 @@ $check(is_string($uc023Source)
     && is_file($root . '/templates/inscripcions/pagaments/uc023-passar-pagaments-form.fragment.html')
     && !is_dir($public . '/templates'), 'UC023 template remains private');
 
+// All canonical browser JS files must call /ajax from the DocumentRoot,
+// never resolve AJAX relative to the current page's URL.
+$relativeAjaxLiterals = ["'ajax/", '"ajax/', "`ajax/", "'./ajax/", '"./ajax/', "`./ajax/"];
+foreach (glob($public . '/js/*.js') ?: [] as $script) {
+    $source = file_get_contents($script);
+    $relative = [];
+    foreach ($relativeAjaxLiterals as $literal) {
+        if (is_string($source) && str_contains($source, $literal)) {
+            $relative[] = $literal;
+        }
+    }
+    $check(is_string($source) && $relative === [],
+        'AJAX URL rooted to /ajax in public JS: ' . basename($script));
+}
+// Transitional duplicate JS remains byte-for-byte in sync until old js/ is removed.
+foreach ([
+    'facturacio-relacions.js', 'sif-verifactu.js', 'uc019-secretaria.js',
+    'uc020b-price-projection.js', 'uc075-registre-anullacio.js',
+    'uc090-autoritzar-pagador.js', 'uc090-correccio-fiscal.js',
+    'uc090-liquidacio-devolucio.js', 'uc090-liquidacio-saldo.js', 'uc116-secretaria.js',
+] as $scriptName) {
+    $legacy = $root . '/js/' . $scriptName;
+    $canonical = $public . '/js/' . $scriptName;
+    $check(is_file($legacy) && is_file($canonical)
+        && hash_file('sha256', $legacy) === hash_file('sha256', $canonical),
+        'temporary legacy JS mirrors public JS: ' . $scriptName);
+}
+
 echo 'PUBLIC GATEWAY STATIC: ' . $pass . ' PASS / ' . count($fail) . " FAIL\n";
 foreach ($fail as $f) fwrite(STDERR, 'FAIL ' . $f . "\n");
 exit($fail === [] ? 0 : 1);
