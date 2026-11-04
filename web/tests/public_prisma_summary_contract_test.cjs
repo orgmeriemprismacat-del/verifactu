@@ -24,6 +24,15 @@ for(const file of ['inc/PublicPrismaSummary.php','css1619773569/prisma-resum.css
 
 assert(legacyEndpoint.includes('PublicPrismaSummary::respondHtml()'),
     'DEV existing generic endpoint uses shared provider');
+assert(legacyEndpoint.includes("X-Prisma-Summary-Dispatch: shared"),
+    'shared endpoint exposes a stable dispatcher marker');
+assert(legacyEndpoint.includes("getenv('SIF_ENV') === 'development'") &&
+    legacyEndpoint.includes("['catalog', 'cdd', 'profile', 'tastet']") &&
+    legacyEndpoint.includes("$webDevHost || $devScopedRequest"),
+    'scoped development requests never fall back silently to legacy Curs');
+assert(legacyEndpoint.includes("PublicPrismaSummary::respondHtml()"),
+    'same master handles catalog and professional-profile summary');
+
 assert(legacyEndpoint.includes('$curs->crearTastet()'),
     'historical production fallback is retained');
 assert(cddAdapter.includes('PublicPrismaSummary::respondLegacyJson()'),
