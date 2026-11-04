@@ -4,7 +4,7 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
 <html lang="ca" prefix="og: http://ogp.me/ns# fb: http://ogp.me/ns/fb# video: http://ogp.me/ns/video#">
 	<head>
-<script src="/js1619773569/pay-browser-privacy.js?ver=1"></script>
+<script src="/js1619773569/pay-browser-privacy.js?ver=2"></script>
 <script defer src="/js1619773569/fontawesome-free-7.3.1.min.js"></script>
 <script src="/js1619773569/prisma-pay.js?ver=2"></script>
 
@@ -35,7 +35,7 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 			$('head').append(footerCSS);
 		</script>
 		<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/pagamentGrup.min.css?ver=5.0' />
-		<script async src="/js1619773569/mostrarPagamentGrupAutomatic.min.js?ver=pay-privacy-1-web-flow-20261030"></script>
+		<script async src="/js1619773569/mostrarPagamentGrupAutomatic.min.js?ver=pay-privacy-2-bookmarkable-20261104"></script>
 		<script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/lazysizes.min.js?ver=1.0"></script>
 		<script async src="/js1619773569/bootstrap-4.5.0.min.js"></script>
 	</body>
