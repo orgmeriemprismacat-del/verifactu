@@ -55,6 +55,26 @@ if (is_file($public . '/index.php')) {
 } else {
     $check(true, 'login kept as NO-GO until full DEV shell import');
 }
+// Remove reliance on a gateway chdir() for the three legacy page session includes.
+foreach (['alumnes-genera-factura-abans-pagar.php', 'alumnes-mostrar-alumne.php', 'sif-verifactu.php'] as $page) {
+    $source = file_get_contents($root . '/' . $page);
+    $check(is_string($source)
+        && str_contains($source, "require __DIR__ . '/inc/comprovarSessio.php';")
+        && !str_contains($source, 'include("inc/comprovarSessio.php")'),
+        'private session include anchored: ' . $page);
+}
+$uc023Bridge = file_get_contents($root . '/Uc023PassarPagamentsPageIntegration.php');
+$uc023Canonical = $root . '/app/Uc023PassarPagamentsPageIntegration.php';
+$uc023Source = is_file($uc023Canonical) ? file_get_contents($uc023Canonical) : false;
+$check(is_string($uc023Bridge)
+    && str_contains($uc023Bridge, "require_once __DIR__ . '/app/Uc023PassarPagamentsPageIntegration.php';")
+    && is_string($uc023Source), 'UC023 canonical implementation lives in app');
+$check(is_string($uc023Source)
+    && str_contains($uc023Source, "realpath(dirname(__DIR__) . '/templates')")
+    && str_contains($uc023Source, '$templateRoot !== $root')
+    && is_file($root . '/templates/inscripcions/pagaments/uc023-passar-pagaments-form.fragment.html')
+    && !is_dir($public . '/templates'), 'UC023 template remains private');
+
 echo 'PUBLIC GATEWAY STATIC: ' . $pass . ' PASS / ' . count($fail) . " FAIL\n";
 foreach ($fail as $f) fwrite(STDERR, 'FAIL ' . $f . "\n");
 exit($fail === [] ? 0 : 1);

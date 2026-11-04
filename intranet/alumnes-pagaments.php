@@ -11,7 +11,7 @@ return;
 
 require_once __DIR__ . '/Uc002PaymentAccess.php';
 require_once __DIR__ . '/Uc002PaymentPageView.php';
-require_once __DIR__ . '/Uc023PassarPagamentsPageIntegration.php';
+require_once __DIR__ . '/app/Uc023PassarPagamentsPageIntegration.php';
 require_once __DIR__ . '/IntranetMutationCsrf.php';
 try {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') throw new RuntimeException('Mètode no permès', 405);
