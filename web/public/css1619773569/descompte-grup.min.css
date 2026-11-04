@@ -28,13 +28,13 @@
   display:block;
   left:auto;
   top:auto;
-  margin:0 0 6px!important;
+  margin:0 0 3px!important;
   padding:0;
   color:var(--color-label-input,#586272);
   background:transparent;
   font-size:.85rem;
   line-height:1.25rem;
-  min-height:2.5rem;
+  min-height:0;
   white-space:normal;
   pointer-events:auto;
   -webkit-transform:none;
