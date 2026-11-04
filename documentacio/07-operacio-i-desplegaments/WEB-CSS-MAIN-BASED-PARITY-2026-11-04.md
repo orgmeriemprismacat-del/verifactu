@@ -40,6 +40,7 @@ El camí principal antic: **1 petició per `estructura.min.css` + 1 petició per
    ```bash
    node web/tools/build-prisma-css.mjs
    node web/tests/css-core-main-parity.mjs
+   node web/tests/css-http-smoke-offline-test.mjs
    php -l web/public/index.php
    php -l web/public/pagina_curs.php
    php -l web/public/pagina_pack.php
@@ -48,6 +49,11 @@ El camí principal antic: **1 petició per `estructura.min.css` + 1 petició per
    ```
    Cap resultat d'aquests CLI s'ha acreditat encara des d'un checkout complet.
 3. Abans de qualsevol canvi PHP, pujar **només el CSS nou** a WEB-DEV (sense modificar fitxers actuals) i verificar HTTP 200, MIME `text/css`, absència de HTML d'error, cache i compressió.
+   Des d'un ordinador amb accés a WEB-DEV, executar després de pujar també els PHP:
+   ```bash
+   node web/tools/check-css-http.mjs https://web-dev.prisma.cat
+   ```
+   El smoke comprova `/`, `/cursos` i `/packs`, una sola URL de CSS al `<head>`, HTTP 200 + `text/css` i origen correcte. Admet rutes de curs/pack **reals** com a arguments addicionals; no inventar slugs. El test hermètic cobreix duplicats, preloads, redireccions i CSS d'un altre domini. El smoke no substitueix interaccions ni screenshots.
 4. Fer captures baseline (incloent iPad landscape), pujar llavors únicament els cinc PHP, comprovar menú, portada, llistats, cards, fitxes, modals, packs i fluxos d'inscripció en navegador.
 5. Repetir captures amb els mateixos viewports 360, 390, 768, 992 i 1280 px; comparar `computed styles`, errors JS, peticions i FOUC/CLS. Mesurar Lighthouse abans i després en condicions comparables.
 6. **Rollback:** restaurar només els cinc PHP anteriors si alguna prova falla: continuen apuntant al monòlit original, que no s'ha modificat.
