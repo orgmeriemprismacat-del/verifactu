@@ -40,15 +40,16 @@ function contactQaJson(array $data): string
         | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
 }
 
-function contactQaPersist(array $data, ?string $output): void
+function contactQaPersist(array $data, ?string $output): bool
 {
-    if ($output === null) return;
+    if ($output === null) return false;
     $tmp = $output . '.tmp-' . getmypid();
-    if (file_put_contents($tmp, contactQaJson($data), LOCK_EX) === false) {
-        return;
+    if (@file_put_contents($tmp, contactQaJson($data), LOCK_EX) === false) {
+        return false;
     }
     @chmod($tmp, 0600);
-    if (!@rename($tmp, $output)) @unlink($tmp);
+    if (!@rename($tmp, $output)) { @unlink($tmp); return false; }
+    return true;
 }
 
 $output = null;
@@ -132,10 +133,16 @@ try {
         fwrite($handle, $report['tested_at_utc'] . "\n");
         fclose($handle);
         @chmod($marker, 0600);
+        $report['status'] = 'SMTP_READY_ATTEMPT_LOCKED';
+        if (!contactQaPersist($report, $output)) {
+            throw new RuntimeException('PRIVATE_OUTPUT_UNAVAILABLE');
+        }
         $report['send_attempted'] = true;
         $report['status'] = 'SMTP_OUTCOME_UNKNOWN_REVIEW';
         $report['manual_review_required'] = true;
-        contactQaPersist($report, $output);
+        if (!contactQaPersist($report, $output)) {
+            throw new RuntimeException('PRIVATE_OUTPUT_UNAVAILABLE');
+        }
         // CLI has no Host header. Set the synthetic controller host only
         // after verifying the physical dev-only site and all DEV gates.
         $_SERVER['HTTP_HOST'] = 'web-dev.prisma.cat';
