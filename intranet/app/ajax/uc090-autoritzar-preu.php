@@ -14,9 +14,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     return;
 }
 try {
-    require_once dirname((dirname(__DIR__, 2) . '/ajax')) . '/UC090SecretaryPriceAccess.php';
+    require_once dirname(__DIR__, 2) . '/UC090SecretaryPriceAccess.php';
     UC090SecretaryPriceAccess::assertEnabled();
-    require dirname((dirname(__DIR__, 2) . '/ajax')) . '/inc/comprovarSessio.php';
+    require dirname(__DIR__, 2) . '/app/inc/comprovarSessio.php';
     [$actor,$roles]=UC090SecretaryPriceAccess::actor((bool)($configOk??false));
     UC090SecretaryPriceAccess::assertCsrf($_POST['csrf']??null);
 
@@ -39,7 +39,7 @@ try {
         $payload['after_net_cents']=(int)$amount;
         $payload['original_quote_hash']=$hash;
     }
-    require_once dirname((dirname(__DIR__, 2) . '/ajax')) . '/SifInternalLateDiscountPriceClient.php';
+    require_once dirname(__DIR__, 2) . '/SifInternalLateDiscountPriceClient.php';
     $result=(new SifInternalLateDiscountPriceClient(
         (string)(getenv('SIF_INTERNAL_API_KEY_ID')?:''),
         (string)(getenv('SIF_INTERNAL_API_SECRET')?:'')

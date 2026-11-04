@@ -1,6 +1,6 @@
 <?php
 
-$root = dirname((dirname(__DIR__, 3) . '/ajax/sif'), 2);
+$root = dirname(__DIR__, 3);
 require_once $root . '/SifIncidentPanelRuntimeGate.php';
 if (!SifIncidentPanelRuntimeGate::allowRequest($root)) {
     return;
@@ -19,7 +19,7 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
 }
 
 ob_start();
-require_once $root . '/inc/comprovarSessio.php';
+require_once $root . '/app/inc/comprovarSessio.php';
 ob_end_clean();
 
 if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'])) {

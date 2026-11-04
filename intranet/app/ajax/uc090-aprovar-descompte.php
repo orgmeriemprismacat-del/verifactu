@@ -12,9 +12,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     echo '{"ok":false,"status":"UNAVAILABLE"}';return;
 }
 try {
-    require_once dirname((dirname(__DIR__, 2) . '/ajax')).'/UC090SecretaryApprovalAccess.php';
+    require_once dirname(__DIR__, 2).'/UC090SecretaryApprovalAccess.php';
     UC090SecretaryApprovalAccess::assertEnabled();
-    require dirname((dirname(__DIR__, 2) . '/ajax')).'/inc/comprovarSessio.php';
+    require dirname(__DIR__, 2).'/app/inc/comprovarSessio.php';
     [$actor,$roles]=UC090SecretaryApprovalAccess::actor((bool)($configOk ?? false));
     UC090SecretaryApprovalAccess::assertCsrf($_POST['csrf'] ?? null);
     $action=$_POST['action'] ?? null;
@@ -28,7 +28,7 @@ try {
         || !is_string($ack)||preg_match('/^[A-Za-z0-9._:-]{8,120}$/D',$ack)!==1) {
         throw new RuntimeException('UC090_APPROVAL_INPUT_INVALID',422);
     }
-    require_once dirname((dirname(__DIR__, 2) . '/ajax')).'/SifInternalLateDiscountApprovalClient.php';
+    require_once dirname(__DIR__, 2).'/SifInternalLateDiscountApprovalClient.php';
     $result=(new SifInternalLateDiscountApprovalClient(
         (string)(getenv('SIF_INTERNAL_API_KEY_ID') ?: ''),
         (string)(getenv('SIF_INTERNAL_API_SECRET') ?: '')

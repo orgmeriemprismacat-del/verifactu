@@ -14,9 +14,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     return;
 }
 try {
-    require_once dirname((dirname(__DIR__, 2) . '/ajax')).'/UC090SecretaryProofAccess.php';
+    require_once dirname(__DIR__, 2).'/UC090SecretaryProofAccess.php';
     UC090SecretaryProofAccess::assertEnabled();
-    require dirname((dirname(__DIR__, 2) . '/ajax')).'/inc/comprovarSessio.php';
+    require dirname(__DIR__, 2).'/app/inc/comprovarSessio.php';
     [$actor,$roles]=UC090SecretaryProofAccess::actor((bool)($configOk??false));
     UC090SecretaryProofAccess::assertCsrf($_POST['csrf']??null);
 
@@ -69,7 +69,7 @@ try {
             'eligibility'=>true,'retroactivity'=>true,'subject'=>true,
         ];
     }
-    require_once dirname((dirname(__DIR__, 2) . '/ajax')).'/SifInternalLateDiscountProofClient.php';
+    require_once dirname(__DIR__, 2).'/SifInternalLateDiscountProofClient.php';
     $result=(new SifInternalLateDiscountProofClient(
         (string)(getenv('SIF_INTERNAL_API_KEY_ID')?:''),
         (string)(getenv('SIF_INTERNAL_API_SECRET')?:'')

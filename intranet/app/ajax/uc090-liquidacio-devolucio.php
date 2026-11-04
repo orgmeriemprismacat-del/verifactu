@@ -14,9 +14,9 @@ if (($_SERVER['REQUEST_METHOD']??'')!=='POST') {
     return;
 }
 try {
-    require_once dirname((dirname(__DIR__, 2) . '/ajax')).'/UC090SecretaryRefundAccess.php';
+    require_once dirname(__DIR__, 2).'/UC090SecretaryRefundAccess.php';
     UC090SecretaryRefundAccess::assertEnabled();
-    require dirname((dirname(__DIR__, 2) . '/ajax')).'/inc/comprovarSessio.php';
+    require dirname(__DIR__, 2).'/app/inc/comprovarSessio.php';
     [$actor,$roles]=UC090SecretaryRefundAccess::actor((bool)($configOk??false));
     UC090SecretaryRefundAccess::assertCsrf($_POST['csrf']??null);
     $action=$_POST['action']??null;
@@ -60,7 +60,7 @@ try {
         }
         $payload['expected_fingerprint']=$prior['fingerprint'];
     }
-    require_once dirname((dirname(__DIR__, 2) . '/ajax')).'/SifInternalLateDiscountRefundClient.php';
+    require_once dirname(__DIR__, 2).'/SifInternalLateDiscountRefundClient.php';
     $ack=(new SifInternalLateDiscountRefundClient(
         (string)(getenv('SIF_INTERNAL_API_KEY_ID')?:''),
         (string)(getenv('SIF_INTERNAL_API_SECRET')?:'')
