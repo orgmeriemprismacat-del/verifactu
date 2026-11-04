@@ -10,7 +10,7 @@ header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 header('Content-Type: application/json; charset=utf-8');
 
-require_once dirname(__DIR__, 3) . '/UC019SecretaryAccess.php';
+require_once dirname(__DIR__, 3) . '/app/UC019SecretaryAccess.php';
 
 try {
     UC019SecretaryAccess::assertEnabled();
@@ -32,7 +32,7 @@ try {
     }
 
     $action = $_POST['action'] ?? null;
-    require_once dirname(__DIR__, 3) . '/SifInternalUsocClient.php';
+    require_once dirname(__DIR__, 3) . '/app/SifInternalUsocClient.php';
     $client = new SifInternalUsocClient();
     if ($action === 'list') {
         $rawAfter = $_POST['afterId'] ?? '0';

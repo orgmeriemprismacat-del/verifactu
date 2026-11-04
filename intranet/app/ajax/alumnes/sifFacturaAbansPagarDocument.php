@@ -34,12 +34,12 @@ if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'], $_SESSION['in
 
 // The legacy session stores serialized Intranet instances; load their class
 // definitions before decoding the legacy session in this AJAX request.
-require_once $root . '/Date.php';
-require_once $root . '/Intranet.php';
-require_once $root . '/SifUc004SessionContext.php';
-require_once $root . '/SifInvoiceBeforePaymentAccess.php';
-require_once $root . '/SifUc004DocumentClient.php';
-require_once $root . '/SifUc004DocumentResponseGuard.php';
+require_once $root . '/app/Date.php';
+require_once $root . '/app/Intranet.php';
+require_once $root . '/app/SifUc004SessionContext.php';
+require_once $root . '/app/SifInvoiceBeforePaymentAccess.php';
+require_once $root . '/app/SifUc004DocumentClient.php';
+require_once $root . '/app/SifUc004DocumentResponseGuard.php';
 
 $user = null;
 $intranet = null;

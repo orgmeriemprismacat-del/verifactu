@@ -3,7 +3,7 @@
 // Both the qualified cutover and the decision flag are required. A separate
 // production flag prevents an accidental PROD activation when testing DEV.
 $root = dirname(__DIR__, 3);
-require_once $root . '/NoviceSecretaryRuntimeGate.php';
+require_once $root . '/app/NoviceSecretaryRuntimeGate.php';
 
 if (!NoviceSecretaryRuntimeGate::fromEnvironment()) {
     http_response_code(503);
@@ -34,15 +34,15 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 // The canonical session bootstrap revalidates the current DB credentials,
 // roles and serialized-class allowlist before any WEB/SIF operation.
 try {
-require_once $root . '/LegacyInvoiceReadContext.php';
-require_once $root . '/LegacyInvoiceMutationAuthorization.php';
-require_once $root . '/LegacyConnexioWeb.php';
-require_once $root . '/LegacyNoviceDecisionWriter.php';
-require_once $root . '/NoviceSecretaryCutoverGuard.php';
-require_once $root . '/LegacyNoviceValidationLookup.php';
-require_once $root . '/SifAuthenticatedActor.php';
-require_once $root . '/SifInternalNovicePromotionClient.php';
-require_once $root . '/NoviceValidationRequestMemo.php';
+require_once $root . '/app/LegacyInvoiceReadContext.php';
+require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
+require_once $root . '/app/LegacyConnexioWeb.php';
+require_once $root . '/app/LegacyNoviceDecisionWriter.php';
+require_once $root . '/app/NoviceSecretaryCutoverGuard.php';
+require_once $root . '/app/LegacyNoviceValidationLookup.php';
+require_once $root . '/app/SifAuthenticatedActor.php';
+require_once $root . '/app/SifInternalNovicePromotionClient.php';
+require_once $root . '/app/NoviceValidationRequestMemo.php';
 
 	[$secretaryUser, $secretaryIntranet] = LegacyInvoiceReadContext::open('/alumnes/validar-descomptes/');
 	LegacyInvoiceMutationAuthorization::assertSameOrigin();
