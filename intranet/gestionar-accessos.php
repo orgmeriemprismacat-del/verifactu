@@ -134,70 +134,146 @@ if (!isset($_SESSION['csrf_access_manager'])
 $csrf = $_SESSION['csrf_access_manager'];
 $message = '';
 $oneTimePassword = '';
+$passwordResetEnabled = getenv('INTRANET_ACCESS_MANAGER_PASSWORD_RESET_ENABLED') === '1';
 $users = [];
+$apartats = [];
 try {
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $token = $_POST['csrf'] ?? null;
         if (!is_string($token) || !hash_equals($csrf, $token)) {
             accessManagerError(403);
         }
-        $target = $_POST['target'] ?? null;
         $action = $_POST['action'] ?? null;
-        if (!is_string($target) || $target === '' || strlen($target) > 102
-            || preg_match('/[\\x00-\\x1F\\x7F]/', $target) === 1
-            || IntranetAccessManagerPolicy::protectedAccount($target)
-            || !in_array($action, ['roles', 'reset_password'], true)) {
+        if (!is_string($action) || !in_array($action,
+            ['roles','reset_password','apartat_permissions'], true)) {
             accessManagerError(403);
         }
         $db->begin_transaction();
         try {
-            $stmt = $db->prepare('SELECT USUARI, ROLS FROM usuaris WHERE USUARI = ? FOR UPDATE');
-            $stmt->bind_param('s', $target);
-            $stmt->execute();
-            $stmt->store_result();
-            if ($stmt->num_rows !== 1) {
-                throw new RuntimeException('Usuari no únic o inexistent');
-            }
-            $stmt->bind_result($dbTarget, $existing);
-            if (!$stmt->fetch()) {
-                throw new RuntimeException('Usuari no trobat');
-            }
-            $stmt->close();
-            if (IntranetAccessManagerPolicy::protectedAccount((string)$dbTarget)
-                || in_array((string)$superadminRoleId, explode('|', (string)$existing), true)) {
-                throw new RuntimeException('Compte protegit o rol reservat');
-            }
-            if ($action === 'roles') {
-                $selected = $_POST['roles'] ?? [];
-                if (!is_array($selected)) {
-                    throw new InvalidArgumentException('Selecció invàlida');
+            $beforeValue = null;
+            $afterValue = null;
+            if ($action === 'apartat_permissions') {
+                $roleId = $_POST['role_id'] ?? null;
+                $apartatRaw = $_POST['apartat_id'] ?? null;
+                if (!is_string($roleId) || !array_key_exists($roleId, $allowedLabels)
+                    || !is_string($apartatRaw)
+                    || preg_match('/^[1-9][0-9]{0,9}$/D', $apartatRaw) !== 1) {
+                    throw new InvalidArgumentException('Rol o apartat incorrecte');
                 }
-                $requested = IntranetAccessManagerPolicy::checkedRoles($selected, $allowed);
-                $current = array_values(array_filter(array_map('trim', explode('|', (string)$existing))));
-                $preserved = array_values(array_filter($current,
-                    static fn(string $role): bool => !in_array($role, $allowed, true)
-                ));
-                // Never add privileged roles, and preserve unrelated existing roles.
-                $updated = implode('|', array_values(array_unique(array_merge($preserved, $requested))));
-                $stmt = $db->prepare('UPDATE usuaris SET ROLS = ? WHERE USUARI = ?');
-                $stmt->bind_param('ss', $updated, $target);
+                $apartatId = (int) $apartatRaw;
+                foreach (['allow_read','allow_edit','allow_send'] as $flag) {
+                    if (isset($_POST[$flag]) && $_POST[$flag] !== '1') {
+                        throw new InvalidArgumentException('Permís incorrecte');
+                    }
+                }
+                $stmt = $db->prepare('SELECT URL, ROLS_VISUALITZAR, ROLS_EDITAR, ROLS_ENVIAR_MSG '
+                    . 'FROM apartats WHERE ID = ? FOR UPDATE');
+                $stmt->bind_param('i', $apartatId);
+                $stmt->execute();
+                $stmt->store_result();
+                if ($stmt->num_rows !== 1) {
+                    throw new RuntimeException('Apartat no trobat');
+                }
+                $stmt->bind_result($apartatUrl, $aclView, $aclEdit, $aclSend);
+                if (!$stmt->fetch()) {
+                    throw new RuntimeException('Apartat no disponible');
+                }
+                $stmt->close();
+                // Never grant the protected page to ADMIN or another role.
+                if (strtolower(trim((string) $apartatUrl)) === '/gestionar-accessos.php') {
+                    throw new RuntimeException('Apartat de sistema protegit');
+                }
+                $updatedView = IntranetAccessManagerPolicy::setAclRole(
+                    (string)$aclView, $roleId, isset($_POST['allow_read']));
+                $updatedEdit = IntranetAccessManagerPolicy::setAclRole(
+                    (string)$aclEdit, $roleId, isset($_POST['allow_edit']));
+                $updatedSend = IntranetAccessManagerPolicy::setAclRole(
+                    (string)$aclSend, $roleId, isset($_POST['allow_send']));
+                $stmt = $db->prepare('UPDATE apartats SET ROLS_VISUALITZAR = ?, '
+                    . 'ROLS_EDITAR = ?, ROLS_ENVIAR_MSG = ? WHERE ID = ?');
+                $stmt->bind_param('sssi', $updatedView, $updatedEdit, $updatedSend, $apartatId);
                 $stmt->execute();
                 $stmt->close();
-                $detail = 'ROLES_UPDATED';
-                $message = 'Permisos actualitzats.';
+                $target = 'apartat:' . $apartatId . ':rol:' . $roleId;
+                $beforeValue = json_encode([
+                    'view' => (string)$aclView, 'edit' => (string)$aclEdit,
+                    'send' => (string)$aclSend
+                ], JSON_THROW_ON_ERROR);
+                $afterValue = json_encode([
+                    'view' => $updatedView, 'edit' => $updatedEdit, 'send' => $updatedSend
+                ], JSON_THROW_ON_ERROR);
+                $detail = 'APARTAT_ACL_UPDATED';
+                $message = 'Permisos de l’apartat actualitzats.';
             } else {
-                // Generate rather than accept a chosen password. Display once only.
-                $oneTimePassword = bin2hex(random_bytes(16));
-                $encrypted = accessManagerLegacyPassword($oneTimePassword, accessManagerEncryptionKey());
-                $stmt = $db->prepare('UPDATE usuaris SET PASSWORD = ? WHERE USUARI = ?');
-                $stmt->bind_param('ss', $encrypted, $target);
+                $target = $_POST['target'] ?? null;
+                if (!is_string($target) || $target === ''
+                    || strlen($target) > 408
+                    || preg_match('//u', $target) !== 1
+                    || preg_match('/[[:cntrl:]]/u', $target) === 1
+                    || IntranetAccessManagerPolicy::protectedAccount($target)) {
+                    throw new InvalidArgumentException('Compte no autoritzat');
+                }
+                $stmt = $db->prepare('SELECT USUARI, ROLS FROM usuaris WHERE USUARI = ? FOR UPDATE');
+                $stmt->bind_param('s', $target);
                 $stmt->execute();
+                $stmt->store_result();
+                if ($stmt->num_rows !== 1) {
+                    throw new RuntimeException('Usuari no únic o inexistent');
+                }
+                $stmt->bind_result($dbTarget, $existing);
+                if (!$stmt->fetch()) {
+                    throw new RuntimeException('Usuari no trobat');
+                }
                 $stmt->close();
-                $detail = 'PASSWORD_RESET';
-                $message = 'Contrasenya nova generada. Copia-la ara; no es tornarà a mostrar.';
+                if (IntranetAccessManagerPolicy::protectedAccount((string)$dbTarget)
+                    || in_array((string)$superadminRoleId, explode('|', (string)$existing), true)) {
+                    throw new RuntimeException('Compte protegit o rol reservat');
+                }
+                if ($action === 'roles') {
+                    $selected = $_POST['roles'] ?? [];
+                    if (!is_array($selected)) {
+                        throw new InvalidArgumentException('Selecció invàlida');
+                    }
+                    $requested = IntranetAccessManagerPolicy::checkedRoles($selected, $allowed);
+                    $current = array_values(array_filter(array_map('trim', explode('|', (string)$existing))));
+                    $preserved = array_values(array_filter($current,
+                        static fn(string $role): bool => !in_array($role, $allowed, true)
+                    ));
+                    // Preserve any role outside the configured allowlist.
+                    $updated = implode('|', array_values(array_unique(array_merge($preserved, $requested))));
+                    if (strlen($updated) > 255) {
+                        throw new InvalidArgumentException('Llista de rols massa llarga');
+                    }
+                    $stmt = $db->prepare('UPDATE usuaris SET ROLS = ? WHERE USUARI = ?');
+                    $stmt->bind_param('ss', $updated, $target);
+                    $stmt->execute();
+                    $stmt->close();
+                    $beforeValue = (string)$existing;
+                    $afterValue = $updated;
+                    $detail = 'ROLES_UPDATED';
+                    $message = 'Rols de l’usuari actualitzats.';
+                } else {
+                    if (!$passwordResetEnabled) {
+                        throw new RuntimeException('Restabliment de contrasenya deshabilitat');
+                    }
+                    // Stored only using the already inspected legacy password container;
+                    // separately gated until validated on the deployed login.
+                    $oneTimePassword = bin2hex(random_bytes(16));
+                    $encrypted = accessManagerLegacyPassword(
+                        $oneTimePassword, accessManagerEncryptionKey());
+                    $stmt = $db->prepare('UPDATE usuaris SET PASSWORD = ? WHERE USUARI = ?');
+                    $stmt->bind_param('ss', $encrypted, $target);
+                    $stmt->execute();
+                    $stmt->close();
+                    // Never put password plaintext or ciphertext in the audit log.
+                    $detail = 'PASSWORD_RESET';
+                    $message = 'Contrasenya nova generada. Copia-la ara; no es tornarà a mostrar.';
+                }
             }
-            $stmt = $db->prepare('INSERT INTO access_manager_audit (actor, target_user, action_code) VALUES (?, ?, ?)');
-            $stmt->bind_param('sss', $actor, $target, $detail);
+            $stmt = $db->prepare('INSERT INTO access_manager_audit '
+                . '(actor, target_user, action_code, before_value, after_value) '
+                . 'VALUES (?, ?, ?, ?, ?)');
+            $stmt->bind_param('sssss', $actor, $target, $detail, $beforeValue, $afterValue);
             $stmt->execute();
             $stmt->close();
             $db->commit();
@@ -207,6 +283,13 @@ try {
             $db->rollback();
             $oneTimePassword = '';
             throw $exception;
+        }
+    }
+    $apartatQuery = $db->query('SELECT ID, NOM, URL, NIVELL, ROLS_VISUALITZAR, '
+        . 'ROLS_EDITAR, ROLS_ENVIAR_MSG FROM apartats ORDER BY NIVELL, ORDRE, ID');
+    while ($entry = $apartatQuery->fetch_assoc()) {
+        if (strtolower(trim((string)$entry['URL'])) !== '/gestionar-accessos.php') {
+            $apartats[] = $entry;
         }
     }
     $query = $db->query('SELECT USUARI, ROLS FROM usuaris ORDER BY USUARI LIMIT 200');
@@ -262,7 +345,41 @@ code{word-break:break-all}small{color:#516277}
 </fieldset>
 <fieldset><legend>Restabliment de contrasenya</legend>
 <p><small>Genera una contrasenya aleatòria per a l'usuari seleccionat. No caduca automàticament; el canvi obligatori al primer accés resta pendent. L'anterior deixarà de funcionar i les sessions antigues quedaran invalidades quan es revalidin.</small></p>
-<button name="action" value="reset_password" type="submit">Generar contrasenya nova</button>
+<button name="action" value="reset_password" type="submit" <?= $passwordResetEnabled ? '' : 'disabled' ?>>Generar contrasenya nova</button>
+<?php if (!$passwordResetEnabled): ?><p><small>Inactiu fins a verificar la compatibilitat amb l'autenticació DEV.</small></p><?php endif; ?>
+</fieldset>
+</form>
+<h2>Permisos dels apartats per rol</h2>
+<p>La taula <code>apartats</code> és la font de permisos. Cada modificació
+conserva els altres identificadors i deixa intacte el rol SUPERADMIN.</p>
+<form method="post" autocomplete="off">
+<input type="hidden" name="csrf" value="<?= accessManagerEsc($csrf) ?>">
+<fieldset><legend>Modificar permisos d’un rol</legend>
+<label for="role_id">Rol</label>
+<select id="role_id" name="role_id" required>
+<option value="">Escull el rol</option>
+<?php foreach ($allowedLabels as $roleId => $roleName): ?>
+<option value="<?= accessManagerEsc((string)$roleId) ?>"><?= accessManagerEsc($roleName) ?></option>
+<?php endforeach; ?>
+</select>
+<label for="apartat_id">Apartat</label>
+<select id="apartat_id" name="apartat_id" required>
+<option value="">Escull l'apartat</option>
+<?php foreach ($apartats as $entry): ?>
+<option value="<?= (int)$entry['ID'] ?>"
+ data-view="<?= accessManagerEsc((string)$entry['ROLS_VISUALITZAR']) ?>"
+ data-edit="<?= accessManagerEsc((string)$entry['ROLS_EDITAR']) ?>"
+ data-send="<?= accessManagerEsc((string)$entry['ROLS_ENVIAR_MSG']) ?>"><?= accessManagerEsc((string)$entry['NOM']) ?> (<?= accessManagerEsc((string)$entry['URL']) ?>)</option>
+<?php endforeach; ?>
+</select>
+<div>
+<label><input type="checkbox" name="allow_read" id="allow_read" value="1"> Visualitzar</label>
+<label><input type="checkbox" name="allow_edit" id="allow_edit" value="1"> Editar</label>
+<label><input type="checkbox" name="allow_send" id="allow_send" value="1"> Enviar missatges</label>
+</div>
+<p><small>Les caselles reflecteixen el rol i apartat seleccionats. Editar i enviar missatges
+són permisos independents de visualitzar.</small></p>
+<button name="action" value="apartat_permissions" type="submit">Desar permisos de l’apartat</button>
 </fieldset>
 </form>
 <script nonce="<?= accessManagerEsc($nonce) ?>">
@@ -273,6 +390,18 @@ target.addEventListener("change",()=>{
  const current=new Set((option?.dataset.roles||"").split("|"));
  for(const box of boxes) box.checked=current.has(box.value);
 });
+const roleSelect=document.getElementById("role_id");
+const apartatSelect=document.getElementById("apartat_id");
+function loadApartatPermissions(){
+ const role=roleSelect.value;
+ const option=apartatSelect.selectedOptions[0];
+ for(const [field,dataKey] of [["allow_read","view"],["allow_edit","edit"],["allow_send","send"]]){
+  const roles=new Set((option?.dataset[dataKey]||"").split("|"));
+  document.getElementById(field).checked=Boolean(role) && roles.has(role);
+ }
+}
+roleSelect.addEventListener("change",loadApartatPermissions);
+apartatSelect.addEventListener("change",loadApartatPermissions);
 </script>
 <p><small>Accés restringit als dos comptes titulars. Cada modificació es registra a l'auditoria.</small></p>
 </main></body></html>
