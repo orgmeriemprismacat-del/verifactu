@@ -127,3 +127,45 @@ Prova sintètica: `php intranet/tests/test-public-http-boundary.php`
 No és una prova d'Apache o del servidor real. La conciliació dels recursos,
 ponts, manifest privat V2, login i ACL/CSRF continua pendent.
 **DRAFT / NO-GO. Cap merge ni desplegament.**
+
+
+## Passada de preflight físic integrada — 04/11/2026
+
+S'ha preparat un únic preflight **només CLI i sense canvis de dades**:
+
+```sh
+php intranet/cli/preflight-physical-cutover.php
+```
+
+Recorre els PHP del checkout (incloent els ponts de compatibilitat), n'executa
+el lint amb el mateix PHP CLI i agrega les 12 comprovacions estàtiques
+d'estructura, gateways, dependències privades, URL, fitxers JS/CSS,
+plantilles i host. Emet un JSON de problemes. El codi no executa proves
+HTTP, no obre BD, no actualitza secrets ni fa deploy. Un resultat
+`STATIC_PASS_SERVER_EVIDENCE_PENDING` **no implica GO**.
+
+S'ha ampliat el denylist de `public/.htaccess` amb els arbres privats
+`inc/`, `cli/`, `scripts/`, `integration/`, `legacy-idpag/`,
+`prototypes/` i `uc130/`, sense afegir cap rewrite general ni canviar
+les rutes AJAX i de pàgina. La prova estàtica de rewrites verifica
+aquesta regla. És defensa addicional: **no substitueix** el DocumentRoot
+del servidor i l'Apache Alias que ha de validar Comvive.
+
+Inventari contrastat amb el Git tree de la branca: els històrics
+`codi-drive/intranet-actual/js/general.js` i `general_v5.js`
+referencien set gateways AJAX de menú absents d'aquesta branca:
+`mostrarSideBar.php`, `mostrarSideBarUser.php`,
+`actualitzarDesplegableMenu.php`, `mostrarSideBarMenu.php`
+(o `mostrarSideBarMenu_v5.php`), `consultaMenuLateralDesplegat.php`,
+`consultaRolsEdicio.php` i `consultaRolsUsuari.php`.
+`general.js` a més força el host de PROD. No s'han copiat aquests JS
+ni generat endpoints ficticis: cal reconciliar els fitxers del servidor
+vigent i migrar explícitament els controladors necessaris, amb
+autenticació, CSRF i permisos, abans de publicar el menú.
+
+La resta de bloquejos previs continua: 6 scripts JS pendents,
+3 plantilles privades absents, 327 ponts antics que requereixen auditoria
+i retirada progressiva, els 48 hashes del manifest DEV, els tests
+integrals sobre checkout, el mapatge real Apache, el login i el control
+d'accés HTTP. Aquesta passada és de preparació i prova **NO-GO**;
+sense merge a `main` ni desplegament.
