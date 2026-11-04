@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
-require_once dirname(__DIR__).'/UsocInput.php';
-require_once dirname(__DIR__).'/UsocMoodleCourseWithdrawal.php';
+require_once __DIR__ . '/UsocInput.php';
+require_once __DIR__ . '/UsocMoodleCourseWithdrawal.php';
 
 /** UC013 academic adapter; prices/identity come exclusively from the signed SIF checkpoint. */
 final class UsocCourseChangeAcademicService

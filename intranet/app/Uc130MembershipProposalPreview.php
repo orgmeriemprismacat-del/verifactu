@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require_once dirname(__DIR__) . '/Uc130GroupProposalPreview.php';
+require_once __DIR__ . '/Uc130GroupProposalPreview.php';
 
 /** Composition wrapper; delegates all monetary rules to the exact #1310 helper.
  * Sources must be resolved and authorized on the server, never from request prices.

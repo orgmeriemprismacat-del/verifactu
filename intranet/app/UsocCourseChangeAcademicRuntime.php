@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
-require_once dirname(__DIR__).'/UsocCourseChangeAcademicService.php';
-require_once dirname(__DIR__).'/UsocMoodleCourseWithdrawal.php';
+require_once __DIR__ . '/UsocCourseChangeAcademicService.php';
+require_once __DIR__ . '/UsocMoodleCourseWithdrawal.php';
 
 final class UsocCourseChangeAcademicRuntime
 {
@@ -33,7 +33,7 @@ final class UsocCourseChangeAcademicRuntime
         if (getenv('SIF_USOC_CANCELLATION_ACADEMIC_ENABLED')!=='1') throw new RuntimeException('USOC academic cancellation is disabled',503);
         $allowed=array_filter(array_map('strtoupper',array_map('trim',explode(',',(string)getenv('SIF_USOC_CANCELLATION_ACADEMIC_ROLES')))));
         if ($allowed===[] || array_intersect($allowed,array_map('strtoupper',$roles))===[]) throw new RuntimeException('Academic cancellation role unavailable',403);
-        require_once dirname(__DIR__).'/UsocCancellationAcademicService.php';
+        require_once __DIR__ . '/UsocCancellationAcademicService.php';
         $web=self::connection('WEB_WRITER');$current=self::connection('MOODLE');$previous=self::connection('MOODLE_PREVIOUS');$seen=[];
         foreach ([$web,$current,$previous] as $db) {
             $key=json_encode($db->query('SELECT @@server_uuid,DATABASE()')->fetch(PDO::FETCH_NUM));
