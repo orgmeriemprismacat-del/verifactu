@@ -37,28 +37,6 @@ final class IntranetAccessManagerPolicy
     }
 
     /**
-     * Explicit, environment-controlled names. ADMIN (ordinary functional
-     * administrator) can be granted if expressly allowlisted, never SUPERADMIN.
-     */
-    public static function availableRoleNames(): array
-    {
-        $raw = (string) (getenv('INTRANET_ACCESS_MANAGER_ALLOWED_ROLES') ?: '');
-        if ($raw === '') {
-            return [];
-        }
-        $names = [];
-        foreach (explode(',', $raw) as $item) {
-            $name = strtoupper(trim($item));
-            if (preg_match('/^[A-Z0-9_-]{1,20}$/D', $name) !== 1
-                || $name === self::ROLE) {
-                continue;
-            }
-            $names[] = $name;
-        }
-        return array_values(array_unique($names));
-    }
-
-    /**
      * Update one numeric role in a legacy pipe-delimited ACL. Other IDs stay
      * untouched and SUPERADMIN is never passed as the editable role.
      */
