@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/app/IntranetPrivateFilePaths.php';
 require_once __DIR__ . '/IntranetProva.php';
 require_once __DIR__ . '/LegacyConnexioWeb.php';
 
@@ -2479,7 +2480,7 @@ class Intranet
 
 					$trobat = false;
 					$csv_file = "valoracions-ensenyament-".$any."-".$mes.".txt";
-					$path_file = "../fitxers/".$csv_file;
+					$path_file = IntranetPrivateFilePaths::file($csv_file);
 
 					if ( file_exists($path_file) ) {
 						if (!$handle = fopen($path_file, "r")) {
@@ -2719,7 +2720,7 @@ class Intranet
 					}
 
 					$csv_file = "valoracions-fiss-".$any."-".$mes.".txt";
-					$path_file = "../fitxers/".$csv_file;
+					$path_file = IntranetPrivateFilePaths::file($csv_file);
 
 					$trobat = false;
 					if ( file_exists($path_file) ) {
@@ -2991,7 +2992,7 @@ class Intranet
    */
 	public function generatFitxerValoracionsEnse($any, $mes, $idCurs) {
 		$csv_file = "valoracions-ensenyament-".$any."-".$mes.".txt";
-		$path_file = "../../fitxers/".$csv_file;
+		$path_file = IntranetPrivateFilePaths::file($csv_file);
 
 		$csv = $idCurs."|";
 		echo $path_file;
@@ -3021,7 +3022,7 @@ class Intranet
    */
 	public function generatFitxerValoracionsFISS($any, $mes, $idCurs) {
 		$csv_file = "valoracions-fiss-".$any."-".$mes.".txt";
-		$path_file = "../../fitxers/".$csv_file;
+		$path_file = IntranetPrivateFilePaths::file($csv_file);
 
 		$csv.= $idCurs."|";
 
@@ -3497,7 +3498,7 @@ class Intranet
 		$dataHora = $fecha->format('d-m-Y_H:i:s');
 
 		$csv_file = "pujada-ao-".$dataHora.".csv";
-		$path_file = "../../fitxers/".$csv_file;
+		$path_file = IntranetPrivateFilePaths::file($csv_file);
 
 		//Posem la capçalera de ¡l fitxer de les aules obertes
 		$csv="username;password;firstname;lastname;email;city;lang;course1;autosubscribe;maildisplay";
@@ -3549,7 +3550,7 @@ class Intranet
 		$csv_end = "";
 		$csv_sep = ";";
 		$csv_file = $fitxer;
-		$path_file = "../../fitxers/".$csv_file;
+		$path_file = IntranetPrivateFilePaths::file($csv_file);
 		$csv.= "
 		".$usuari.$csv_sep."".$csv_sep.$nom.$csv_sep.$cognoms.$csv_sep;
 		$csv.= $email.$csv_sep.$poblacio.$csv_sep."ca".$csv_sep.$curs.$csv_sep."0".$csv_sep."2".$csv_end;
@@ -4133,7 +4134,7 @@ class Intranet
 		$dataHora = $fecha->format('d-m-Y_H:i:s');
 
 		$csv_file = "pujada-inscripcions-".$dataHora.".csv";
-		$path_file = "../../fitxers/".$csv_file;
+		$path_file = IntranetPrivateFilePaths::file($csv_file);
 
 		//Posem la capçalera del fitxer de la puajda de les inscripcions
 		$csv="username;password;firstname;lastname;email;city;lang;course1;autosubscribe;maildisplay";
@@ -4186,7 +4187,7 @@ class Intranet
 		$csv_end = "";
 		$csv_sep = ";";
 		$csv_file = $fitxer;
-		$path_file = "../../fitxers/".$csv_file;
+		$path_file = IntranetPrivateFilePaths::file($csv_file);
 		$csv.= "
 		".$usuari.$csv_sep."".$csv_sep.$nom.$csv_sep.$cognoms.$csv_sep;
 		$csv.= $email.$csv_sep.$poblacio.$csv_sep."ca".$csv_sep.$idCurs.$csv_sep."0".$csv_sep."2".$csv_end;
@@ -7654,7 +7655,7 @@ class Intranet
 		$depart = $this->usuari->getDepart()->get();
 
 		// Enviem un correu de confirmació
-		require_once "MailSMTPComvive.php";
+		require_once __DIR__ . '/app/MailSMTPComvive.php';
 
 		$nomFromHead = $nameUserSecre;
 		$correuFromHead = $usernameSecre;
@@ -8627,7 +8628,7 @@ class Intranet
 
 		/* ###### Calculem el camp d'observacions per la nova inscripció ###### */
 		/* ###### (observacions de l'edició antiga + el número de canvi) ###### */
-		require_once 'Date.php';
+		require_once __DIR__ . '/Date.php';
 		$objDataInscNoHour = new Date($dataInscripcio);
 		$dataInscNoHour = $objDataInscNoHour->getDataFomatDDMMYYYY();
 		if ( $obs == '' or $obs == null )
@@ -8958,7 +8959,7 @@ class Intranet
 				$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 				$depart = $this->usuari->getDepart()->get();
 
-				require_once "MailSMTPComvive.php";
+				require_once __DIR__ . '/app/MailSMTPComvive.php';
 
 				$nomFromHead = $nameUserCons;
 				$correuFromHead = $usernameCons;
@@ -9070,7 +9071,7 @@ class Intranet
 			$nomReplyHead = $nameUserSecre;
 			$correuReplyHead = $usernameSecre;
 
-			require_once "MailSMTPComvive.php";
+			require_once __DIR__ . '/app/MailSMTPComvive.php';
 
 			$nomTo = $nameUserSecre;
 			$correuTo = $to;
@@ -9758,7 +9759,7 @@ class Intranet
 						$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 						$depart = $this->usuari->getDepart()->get();
 
-						require_once "MailSMTPComvive.php";
+						require_once __DIR__ . '/app/MailSMTPComvive.php';
 
 						$nomFromHead = $nameUserCons;
 						$correuFromHead = $usernameCons;
@@ -9885,7 +9886,7 @@ class Intranet
 			$nomReplyHead = $nameUserSecre;
 			$correuReplyHead = $usernameSecre;
 
-			require_once "MailSMTPComvive.php";
+			require_once __DIR__ . '/app/MailSMTPComvive.php';
 
 			$nomTo = "PrisMa Secretaria";
 			$correuTo = "resguard.secretaria@prisma.cat";
@@ -10810,7 +10811,7 @@ class Intranet
 		$dataAnalitzarFitxer = "";
 
 		$csv_file = "analisis-fitxer.txt";
-		$path_file = "../fitxers/".$csv_file;
+		$path_file = IntranetPrivateFilePaths::file($csv_file);
 
 		if ( file_exists($path_file) ) {
 			if (!$handle = fopen($path_file, "r")) {
@@ -11965,7 +11966,7 @@ class Intranet
 			$nomTo = $nameUser;
 			$correuTo = 'resguard.gestio@prisma.cat';
 
-			require_once "MailSMTPComvive.php";
+			require_once __DIR__ . '/app/MailSMTPComvive.php';
 
 			//enviar un email de confirmacio a gestio@prisma.cat
 			$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
@@ -12027,7 +12028,7 @@ class Intranet
 			throw new Exception('',4241);
 		}
 
-		require_once 'Date.php';
+		require_once __DIR__ . '/Date.php';
 
 		/* Obtinc la data d'inici i la data de fi en lletres */
 		$objDataI = new Date($datai);
@@ -12247,7 +12248,7 @@ class Intranet
 
 		<p>Salutacions ben cordials,</p>";
 
-		require_once "MailSMTPComvive.php";
+		require_once __DIR__ . '/app/MailSMTPComvive.php';
 
 		$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 		$depart = $this->usuari->getDepart()->get();
@@ -12702,7 +12703,7 @@ class Intranet
 
 		$subject = "Confirmació matrícula ".$titol." | ".$dataPagamentDDMMYY;
 
-		require_once "MailSMTPComvive.php";
+		require_once __DIR__ . '/app/MailSMTPComvive.php';
 
 		$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 		$depart = $this->usuari->getDepart()->get();
@@ -12779,7 +12780,7 @@ class Intranet
 
 		/* ######################## Generem la factura ######################## */
 
-		require_once 'Date.php';
+		require_once __DIR__ . '/Date.php';
 
 		/* Obtinc la data d'inici i la data de fi en lletres */
 		$objDataI = new Date($datai);
@@ -13073,7 +13074,7 @@ class Intranet
 
 		$subject = "Confirmació matrícula ".$titol." | ".$dataPagamentDDMMYY;
 
-		require_once "MailSMTPComvive.php";
+		require_once __DIR__ . '/app/MailSMTPComvive.php';
 
 		$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 		$depart = $this->usuari->getDepart()->get();
@@ -13272,7 +13273,7 @@ class Intranet
 			// echo $anyEdicio."<br>".$mesEdicio."<br>".$codiCurs."<br>".$titol."<br>".$horesEd."<br>".$datai."<br>".$dataf."<br />";
 			// echo "---------------------------------------------------------------------------------------------<br />";
 
-			require_once 'Date.php';
+			require_once __DIR__ . '/Date.php';
 
 			/* Obtinc la data d'inici i la data de fi en lletres */
 			$objDataI = new Date($datai);
@@ -13481,7 +13482,7 @@ class Intranet
 
 		<p>Salutacions ben cordials,</p>";
 
-		require_once "MailSMTPComvive.php";
+		require_once __DIR__ . '/app/MailSMTPComvive.php';
 
 		$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 		$depart = $this->usuari->getDepart()->get();
@@ -16661,7 +16662,7 @@ class Intranet
 		$depart = $this->usuari->getDepart()->get();
 
 		// Enviem un correu de confirmació
-		require_once "MailSMTPComvive.php";
+		require_once __DIR__ . '/app/MailSMTPComvive.php';
 
 		$nomFromHead = $nameUserSecre;
 		$correuFromHead = $usernameSecre;
@@ -17221,7 +17222,7 @@ class Intranet
 			$depart = $this->usuari->getDepart()->get();
 
 			// Enviem un correu de confirmació
-			require_once "MailSMTPComvive.php";
+			require_once __DIR__ . '/app/MailSMTPComvive.php';
 
 			$nomFromHead = $nameUserSecre;
 			$correuFromHead = $usernameSecre;
@@ -17268,7 +17269,7 @@ class Intranet
 			$depart = $this->usuari->getDepart()->get();
 
 			// Enviem un correu de confirmació
-			require_once "MailSMTPComvive.php";
+			require_once __DIR__ . '/app/MailSMTPComvive.php';
 
 			$nomFromHead = $nameUserSecre;
 			$correuFromHead = $usernameSecre;
@@ -18612,7 +18613,7 @@ class Intranet
 			$visibleCursMoodle = 0;
 			$existCursMoodle = 0;
 
-			require_once 'ConnexioMoodle.php';
+			require_once __DIR__ . '/app/ConnexioMoodle.php';
 			$connexioModdle1 = new ConnexioMoodle();
 			$connexioModdle1->connectarBD();
 
@@ -18635,7 +18636,7 @@ class Intranet
 					$idMoodle = 'linkAulaCurs-nou-'.$idCursMoodle;
 				}
 				else {
-					require_once 'ConnexioMoodleAntic.php';
+					require_once __DIR__ . '/app/ConnexioMoodleAntic.php';
 
 					$connexioModdle2 = new ConnexioMoodleAntic();
 					$connexioModdle2->connectarBD();
@@ -18837,7 +18838,7 @@ class Intranet
 	*/
 	public function desarCanvisDadesEdicio($idCurs, $nomCurs, $dataI, $dataF,
 	$hores, $cursEsc, $codiGtaf, $codiFiss, $dataRes, $dataQual, $dataBloq, $valGtaf, $valFiss, $obs) {
-		require_once 'Date.php';
+		require_once __DIR__ . '/Date.php';
 		if ( $dataI != '' ) {
 			$objDate = new Date( $dataI );
 			$dataI = $objDate->getDataFomatYYYYMMDD_HHMMSS();
@@ -18933,7 +18934,7 @@ class Intranet
 	*/
 	public function desarCanvisDadesAulaEdicio($idCurs, $aula, $dataRevisio,
 	$dataInforme, $obs, $idAula) {
-		require_once 'Date.php';
+		require_once __DIR__ . '/Date.php';
 		if ( $dataRevisio != '' ) {
 			$objDate = new Date( $dataRevisio );
 			$dataRevisio = $objDate->getDataFomatYYYYMMDD_HHMMSS();
@@ -19085,7 +19086,7 @@ class Intranet
 		$conWeb2 = new LegacyConnexioWeb();
 		$conWeb2->connectarBD();
 
-		require_once 'ConnexioMoodle.php';
+		require_once __DIR__ . '/app/ConnexioMoodle.php';
 		$connexioModdle1 = new ConnexioMoodle();
 		$connexioModdle1->connectarBD();
 
@@ -19146,7 +19147,7 @@ class Intranet
 						$idMoodle = 'linkAulaCurs-nou-'.$idCursMoodle;
 					}
 					/*else {
-						require_once 'ConnexioMoodleAntic.php';
+						require_once __DIR__ . '/app/ConnexioMoodleAntic.php';
 
 						$connexioModdle2 = new ConnexioMoodleAntic();
 						$connexioModdle2->connectarBD();
@@ -19321,14 +19322,14 @@ class Intranet
 	*/
 	public function getEventsCalendarCursosNous() {
 
-		require_once 'lib/google-api-php-client/vendor/autoload.php';
+		require_once __DIR__ . '/private/vendor/google-api-php-client/vendor/autoload.php';
 
 		$client = new Google_Client();
 		$client->setApplicationName('CalendarCursosNous');
 		$client->setScopes(Google_Service_Calendar::CALENDAR_READONLY);
-		$client->setAuthConfig('../fitxers/auth/client_secret_1012851982408-eljcsv49bs1hfl5l64s3inah23pg7caf.apps.googleusercontent.com.json');
+		$client->setAuthConfig(IntranetPrivateFilePaths::googleClientConfig());
 
-		$tokenPath = '../auth/token-'.$this->usuari->getUsuari()->get().'.json';
+		$tokenPath = IntranetPrivateFilePaths::googleToken((string) $this->usuari->getUsuari()->get());
 		if (file_exists($tokenPath)) {
 			 $accessToken = json_decode(file_get_contents($tokenPath), true);
 			 $client->setAccessToken($accessToken);
@@ -19864,7 +19865,7 @@ class Intranet
 		if ( $estat == 'ANUL·LAR' || $estat == 'ANUL·LAT' ) {
 			echo "ANULAT<BR>";
 
-			require_once 'Date.php';
+			require_once __DIR__ . '/Date.php';
 
 			// Consultar dades del curs actual
 			// echo "<strong style='color: #e91e63'>Buscar dades del curs</strong><br>";
@@ -19906,7 +19907,7 @@ class Intranet
 				<span style='color: #597bb8'>".$aula."</span><br>
 				<span style='color: #597bb8'>".$perfil."</span><br>
 				<span style='color: #597bb8'>".$estatPersonal."</span><br>";
-				require_once "MailSMTPComvive.php";
+				require_once __DIR__ . '/app/MailSMTPComvive.php';
 				while ( $stmt->fetch() ) {
 					// echo "".$dniTutor."<br>".$nomTutor."<br>".$cogTutor."<br>".$correuTutorPrisma."<br>".$correuTutorPers."<br><hr>";
 
@@ -20136,7 +20137,7 @@ class Intranet
 			$conWeb->closeStmt();
 
 			/* ############## REVIEW Avís MSG als alumnes ############## */
-			require_once "MailSMTPComvive.php";
+			require_once __DIR__ . '/app/MailSMTPComvive.php';
 			echo "<strong style='color: #e91e63'>MSG dels alumnes</strong><br>";
 
 			// Consultar alumnes del curs actual
@@ -20209,7 +20210,7 @@ class Intranet
 
 					$dataIPronom = $objDataI->getPronomEl()."<strong>".$objDataI->getDataLlarga()."</strong>";
 
-					require_once 'Template.php';
+					require_once __DIR__ . '/app/Template.php';
 				   $templates = new Template();
 				   $msg = $templates->getTemplate_Secretaria_AnularCurs_Alumne($dates, $pagament);
 
@@ -20291,7 +20292,7 @@ class Intranet
 
 			$mostrar .= "<p>El curs <strong>".$nomCurs."</strong> de l'edició <strong>".$mes."/".$any."</strong> s'ha marcat com a pendent correctament</p>";
 
-			require_once 'Date.php';
+			require_once __DIR__ . '/Date.php';
 
 			// Consultar dades del curs actual
 			echo "<strong style='color: #e91e63'>Buscar dades del curs</strong><br>";
@@ -20334,7 +20335,7 @@ class Intranet
 				<span style='color: #597bb8'>".$aula."</span><br>
 				<span style='color: #597bb8'>".$perfil."</span><br>
 				<span style='color: #597bb8'>".$estatPersonal."</span><br>";
-				require_once "MailSMTPComvive.php";
+				require_once __DIR__ . '/app/MailSMTPComvive.php';
 				while ( $stmt->fetch() ) {
 					echo "".$dniTutor."<br>".$nomTutor."<br>".$cogTutor."<br>".$correuTutorPrisma."<br>".$correuTutorPers."<br><hr>";
 
@@ -20454,7 +20455,7 @@ class Intranet
 				}
 				$conWeb->closeStmt();
 
-				require_once 'Date.php';
+				require_once __DIR__ . '/Date.php';
 
 				// Consultar dades del curs actual
 				// echo "<strong style='color: #e91e63'>Buscar dades del curs</strong><br>";
@@ -20480,7 +20481,7 @@ class Intranet
 
 				$mostrar .= "<p>El curs <strong>".$nomCurs."</strong> de l'edició <strong>".$mes."/".$any."</strong> s'ha iniciat correctament</p>";
 
-				require_once "MailSMTPComvive.php";
+				require_once __DIR__ . '/app/MailSMTPComvive.php';
 
 				/* TODO Avís MSG al tutor */
 				// Consultar dades del tutor del curs actual
@@ -20499,7 +20500,7 @@ class Intranet
 					<span style='color: #597bb8'>".$aula."</span><br>
 					<span style='color: #597bb8'>".$perfil."</span><br>
 					<span style='color: #597bb8'>".$estatPersonal."</span><br>";
-					require_once "MailSMTPComvive.php";
+					require_once __DIR__ . '/app/MailSMTPComvive.php';
 					while ( $stmt->fetch() ) {
 						echo "".$dniTutor."<br>".$nomTutor."<br>".$cogTutor."<br>".$correuTutorPrisma."<br>".$correuTutorPers."<br><hr>";
 
@@ -20845,7 +20846,7 @@ class Intranet
 						}
 
 						$csv_file = "observacions-cursos-pendents-".$any."-".$mes."-".$codiCursActual.".txt";
-						$path_file = "../fitxers/".$csv_file;
+						$path_file = IntranetPrivateFilePaths::file($csv_file);
 						$obsCSV = '';
 
 						if ( file_exists($path_file) ) {
@@ -21008,7 +21009,7 @@ class Intranet
 		$csvFitxer = $idInsc."_###_".$observacio."_||_";
 
 		$csv_file = "observacions-cursos-pendents-".$any."-".$mes."-".$curs.".txt";
-		$path_file = "../../fitxers/".$csv_file;
+		$path_file = IntranetPrivateFilePaths::file($csv_file);
 
 		//Si el fitxer no existeix, generem el fitxer
 		if (!$handle = fopen($path_file, "a+")) {
@@ -21054,7 +21055,7 @@ class Intranet
 			".$textPagament."
 			<p>Salutacions ben cordials,</p>";
 
-		require_once 'MailSMTPComvive.php';
+		require_once __DIR__ . '/app/MailSMTPComvive.php';
 
 		$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 		$depart = $this->usuari->getDepart()->get();
@@ -21161,7 +21162,7 @@ class Intranet
 
 		//Enviem el msg a resguard.secretaria@prisma.cat i a l'allumne
 
-		require_once 'MailSMTPComvive.php';
+		require_once __DIR__ . '/app/MailSMTPComvive.php';
 
 		$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 		$depart = $this->usuari->getDepart()->get();
@@ -21252,7 +21253,7 @@ class Intranet
 
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
-		require_once 'ConnexioMoodle.php';
+		require_once __DIR__ . '/app/ConnexioMoodle.php';
 		$connexioMdlUser = new ConnexioMoodle();
 		$connexioMdlUser->connectarBD();
 		$apartats = '';
@@ -21509,7 +21510,7 @@ class Intranet
 		$passSecre = $authSecre[1];
 		$nameUserSecre = $authSecre[2];
 
-		require_once 'MailSMTPComvive.php';
+		require_once __DIR__ . '/app/MailSMTPComvive.php';
 
 		$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 		$depart = $this->usuari->getDepart()->get();
@@ -21600,7 +21601,7 @@ class Intranet
 
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
-		require_once 'ConnexioMoodle.php';
+		require_once __DIR__ . '/app/ConnexioMoodle.php';
 		$connexioMdlUser = new ConnexioMoodle();
 		$connexioMdlUser->connectarBD();
 		$apartats = '';
@@ -21870,7 +21871,7 @@ class Intranet
 		$passSecre = $authSecre[1];
 		$nameUserSecre = $authSecre[2];
 
-		require_once 'MailSMTPComvive.php';
+		require_once __DIR__ . '/app/MailSMTPComvive.php';
 
 		$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 		$depart = $this->usuari->getDepart()->get();
@@ -22246,7 +22247,7 @@ class Intranet
 
 		if ( $pagament == 0 && ( $entitat == null || $entitat == '' ) ) {
 		   $csv_file = "observacions-cursos-pendents-".$any."-".$mes."-".$curs.".txt";
-		   $path_file = "../../fitxers/".$csv_file;
+		   $path_file = IntranetPrivateFilePaths::file($csv_file);
 		   $obsCSV = '';
 			 if ( file_exists($path_file) ) {
 					if (!$handle = fopen($path_file, "r")) {
@@ -22301,7 +22302,7 @@ class Intranet
 
 		//Enviem el msg a resguard.secretaria@prisma.cat i a l'allumne
 
-		require_once 'MailSMTPComvive.php';
+		require_once __DIR__ . '/app/MailSMTPComvive.php';
 
 		$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 		$depart = $this->usuari->getDepart()->get();
@@ -22433,7 +22434,7 @@ class Intranet
 		$nameUserSecre = $authSecre[2];
 
 		//Enviem el msg a resguard.secretaria@prisma.cat i a l'allumne
-		require_once 'MailSMTPComvive.php';
+		require_once __DIR__ . '/app/MailSMTPComvive.php';
 
 		$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 		$depart = $this->usuari->getDepart()->get();
@@ -23253,7 +23254,7 @@ class Intranet
 		}
 		$conWeb->closeStmt();
 
-		require_once "Date.php";
+		require_once __DIR__ . '/Date.php';
 
 		/* Buscar la data d'obertura */
 		$objDateOpen = new Date( $this->getDataObertura( $dataI ) );
@@ -23304,7 +23305,7 @@ class Intranet
 
 		$conWeb->desconectarBD();
 
-		require_once "MailSMTPComviveBBCC.php";
+		require_once __DIR__ . '/app/MailSMTPComviveBBCC.php';
 
 		$subject = "Propera edició del curs ".$nomCurs;
 
@@ -23875,7 +23876,7 @@ class Intranet
 		$passSecre = $authSecre[1];
 		$nameUserSecre = $authSecre[2];
 
-		require_once 'MailSMTPComvive.php';
+		require_once __DIR__ . '/app/MailSMTPComvive.php';
 
 		$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 		$depart = $this->usuari->getDepart()->get();
@@ -23931,7 +23932,7 @@ class Intranet
 		private function __mostrarPage_Inici_Canviar_Forums_Debat_Simple($idFuncio, $idApartatFuncio) {
 			$conWeb = new LegacyConnexioWeb();
 			$conWeb->connectarBD();
-			require_once 'ConnexioMoodle.php';
+			require_once __DIR__ . '/app/ConnexioMoodle.php';
 			$conMdl = new ConnexioMoodle();
 			$conMdl->connectarBD();
 
@@ -24057,7 +24058,7 @@ class Intranet
 		private function mostrarTable_Cursos_CanviarForumPreguntesRespostes($idCurs, $any, $mes, $codiCurs, $aula, $hores) {
 			$tableCursos = '';
 
-			require_once 'ConnexioMoodle.php';
+			require_once __DIR__ . '/app/ConnexioMoodle.php';
 			$conMdl = new ConnexioMoodle();
 			$conMdl->connectarBD();
 			$conMdl2 = new ConnexioMoodle();
@@ -24160,7 +24161,7 @@ class Intranet
 		public function updateCanvisForumsPreguntesRespostes($idCurs, $idForum) {
 			//canvio el tipus forum idforum per el tipus debat simple
 
-			require_once 'ConnexioMoodle.php';
+			require_once __DIR__ . '/app/ConnexioMoodle.php';
 			$conMdl = new ConnexioMoodle();
 			$conMdl->connectarBD();
 
@@ -24385,8 +24386,8 @@ class Intranet
 					$userIdMdl = "";
 					$courseIdMdl = "";
 
-					require_once 'ConnexioMoodle.php';
-					//require_once 'ConnexioMoodleAntic.php';
+					require_once __DIR__ . '/app/ConnexioMoodle.php';
+					//require_once __DIR__ . '/app/ConnexioMoodleAntic.php';
 
 					$conMdl1 = new ConnexioMoodle();
 					$conMdl1->connectarBD();
@@ -24816,8 +24817,8 @@ class Intranet
 					$userIdMdl = "";
 					$courseIdMdl = "";
 
-					require_once 'ConnexioMoodle.php';
-					require_once 'ConnexioMoodleAntic.php';
+					require_once __DIR__ . '/app/ConnexioMoodle.php';
+					require_once __DIR__ . '/app/ConnexioMoodleAntic.php';
 
 					$conMdl1 = new ConnexioMoodle();
 					$conMdl1->connectarBD();
@@ -25290,7 +25291,7 @@ class Intranet
 
 		$conWeb->desconectarBD();
 
-		require_once "Date.php";
+		require_once __DIR__ . '/Date.php';
 
 		$objDataF = new Date($dataF);
 		$dataLlargaFi = $objDataF->getDataLlarga();
@@ -25336,7 +25337,7 @@ class Intranet
 		$passSecre = $authSecre[1];
 		$nameUserSecre = $authSecre[2];
 
-		require_once 'MailSMTPComvive.php';
+		require_once __DIR__ . '/app/MailSMTPComvive.php';
 
 		$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 		$depart = $this->usuari->getDepart()->get();
@@ -25437,7 +25438,7 @@ class Intranet
 				$stmt->store_result();
 				if ($stmt->num_rows() > 0) {
 					$stmt->bind_result($dniTutor, $nomTutor, $cogTutor, $correuTutorPrisma, $correuTutorPers);
-					require_once "MailSMTPComvive.php";
+					require_once __DIR__ . '/app/MailSMTPComvive.php';
 					while( $stmt->fetch() ) {
 						$mgMail = "<p>Hola ".$nomTutor.",</p>
 
@@ -25450,7 +25451,7 @@ class Intranet
 						$passSecre = $authSecre[1];
 						$nameUserSecre = $authSecre[2];
 
-						require_once 'MailSMTPComvive.php';
+						require_once __DIR__ . '/app/MailSMTPComvive.php';
 
 						$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 						$depart = $this->usuari->getDepart()->get();
@@ -25606,8 +25607,8 @@ class Intranet
 					$userIdMdl = "";
 					$courseIdMdl = "";
 
-					require_once 'ConnexioMoodle.php';
-					//require_once 'ConnexioMoodleAntic.php';
+					require_once __DIR__ . '/app/ConnexioMoodle.php';
+					//require_once __DIR__ . '/app/ConnexioMoodleAntic.php';
 
 					$conMdl1 = new ConnexioMoodle();
 					$conMdl1->connectarBD();
@@ -25997,7 +25998,7 @@ class Intranet
 			$dateNow = new DateTime("now");
 			$dataAct = $dateNow->format('d/m/Y');
 
-			require_once 'Date.php';
+			require_once __DIR__ . '/Date.php';
 
 			$subject = "Curs pendent de superar. ".$nomActual." ".$cognomsActual.". ".$curs."-".$aula." (".$mes."/".$any.")";
 			$subjectPrisMa = "Curs pendent de superar. ".$nomActual." ".$cognomsActual.". ".$curs."-".$aula." (".$mes."/".$any.") ".$dataAct;
@@ -26010,7 +26011,7 @@ class Intranet
 				$stmt->store_result();
 				if ($stmt->num_rows() > 0) {
 					$stmt->bind_result($dniTutor, $nomTutor, $cogTutor, $correuTutorPrisma, $correuTutorPers);
-					require_once "MailSMTPComvive.php";
+					require_once __DIR__ . '/app/MailSMTPComvive.php';
 					while( $stmt->fetch() ) {
 						$objDataDispo = new Date($dispo);
 						$dataLlargaDispo = $objDataDispo->getDataLlarga();
@@ -26039,7 +26040,7 @@ class Intranet
 						$passSecre = $authSecre[1];
 						$nameUserSecre = $authSecre[2];
 
-						require_once 'MailSMTPComvive.php';
+						require_once __DIR__ . '/app/MailSMTPComvive.php';
 
 						$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 						$depart = $this->usuari->getDepart()->get();
@@ -26141,7 +26142,7 @@ class Intranet
 	   $hasBeen = 0;
 
 	   // Comprova si s'ha enviat el comunicat amb el nom $nameComunicate al curs $idCourseMdl
-	   require_once 'ConnexioMoodle.php';
+	   require_once __DIR__ . '/app/ConnexioMoodle.php';
 	   $connMdl = new ConnexioMoodle();
 	   $connMdl->connectarBD();
 	   $connMdl2 = new ConnexioMoodle();
@@ -26202,7 +26203,7 @@ class Intranet
 	*					 L'element 2, conté si el curs és visible. Si no existeix null.
 	*/
 	private function __getVariablesMdl($shortname) {
-	   require_once 'ConnexioMoodle.php';
+	   require_once __DIR__ . '/app/ConnexioMoodle.php';
 	   $connMdl = new ConnexioMoodle();
 	   $connMdl->connectarBD();
 
@@ -26227,7 +26228,7 @@ class Intranet
 				$idCourseMdl = null;
 			}
 	      /*else {
-	         require_once 'ConnexioMoodleAntic.php';
+	         require_once __DIR__ . '/app/ConnexioMoodleAntic.php';
 
 	         $connMdl2 = new ConnexioMoodleAntic();
 	         $connMdl2->connectarBD();
@@ -26307,7 +26308,7 @@ class Intranet
 	*/
 	public function viewTemplateComunicate_OberturaAules() {
 	   // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-	   require_once 'Template.php';
+	   require_once __DIR__ . '/app/Template.php';
 	   $templates = new Template();
 	   $msg = $templates->getTemplate_Comunicat_OberturaAules(0,0);
 
@@ -26739,7 +26740,7 @@ class Intranet
    */
 	public function getTemplate_Comunicat_OberturaAules($any, $mes, $curs, $aula) {
 		// modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-      require_once 'Template.php';
+      require_once __DIR__ . '/app/Template.php';
       $templates = new Template();
 		$cas1 = 0;
       $cas2 = 0;
@@ -26749,7 +26750,7 @@ class Intranet
 
 		$msg = $templates->getTemplate_Comunicat_OberturaAules( $cas1, $cas2 );
 
-		require_once 'Text.php';
+		require_once __DIR__ . '/Text.php';
 		$objCodiCursMin = new Text($curs);
 		$codiCursMin = $objCodiCursMin->setMin();
 
@@ -26772,7 +26773,7 @@ class Intranet
 			throw new Exception('',4579);
 		}
 
-		require_once 'Date.php';
+		require_once __DIR__ . '/Date.php';
 		$dataSessio1 = $horaSessio1 = '';
 		if ( $cas1 == 1 ) {
 			$numSessio = 1;
@@ -26884,7 +26885,7 @@ class Intranet
 		$subject = "OBERTURA D'AULES";
 		$namePost = "COMUNICATS D'AULA";
 
-		require_once 'ConnexioMoodle.php';
+		require_once __DIR__ . '/app/ConnexioMoodle.php';
       $conMdl = new ConnexioMoodle();
       $conMdl->connectarBD();
 
@@ -27008,7 +27009,7 @@ class Intranet
    */
    public function viewTemplateComunicate__PuntComencar() {
       // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-      require_once 'Template.php';
+      require_once __DIR__ . '/app/Template.php';
       $templates = new Template();
       $msg = $templates->getTemplate_Comunicat_aPuntComencar(0);
 
@@ -27444,13 +27445,13 @@ class Intranet
    */
 	public function getTemplate_Comunicat_PuntComencar($any, $mes, $curs, $aula) {
 		// modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-      require_once 'Template.php';
+      require_once __DIR__ . '/app/Template.php';
       $templates = new Template();
 		$cas1 = 0;
 		if ( $curs == 'SDA' || $curs == 'SUI' ) $cas1 = 1;
       $msg = $templates->getTemplate_Comunicat_aPuntComencar($cas1);
 
-		require_once 'Text.php';
+		require_once __DIR__ . '/Text.php';
 		$objCodiCursMin = new Text($curs);
 		$objCodiCursMin->setMin();
 		$codiCursMin = $objCodiCursMin->get();
@@ -27482,7 +27483,7 @@ class Intranet
 			throw new Exception('',4578);
 		}
 
-		require_once 'Date.php';
+		require_once __DIR__ . '/Date.php';
 		$dataSessio1 = $horaSessio1 = '';
 		if ( $cas1 == 1 ) {
 			$numSessio = 1;
@@ -27544,7 +27545,7 @@ class Intranet
 		}
 		$conWeb->desconectarBD();
 
-		require_once 'Date.php';
+		require_once __DIR__ . '/Date.php';
 		$objDataI = new Date($datai);
 		$dataI = $objDataI->getPronomEl()."<strong>".$objDataI->getDataLlarga()."</strong>";
 		$objDiaSet = new Text($objDataI->getDiaSetmana());
@@ -27604,7 +27605,7 @@ class Intranet
 		$subject = "A PUNT DE COMENÇAR...";
 		$namePost = "COMUNICATS D'AULA";
 
-		require_once 'ConnexioMoodle.php';
+		require_once __DIR__ . '/app/ConnexioMoodle.php';
       $conMdl = new ConnexioMoodle();
       $conMdl->connectarBD();
 
@@ -27728,7 +27729,7 @@ class Intranet
 	*/
 	public function viewTemplateComunicate_ServeiAtencio() {
 	   // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-	   require_once 'Template.php';
+	   require_once __DIR__ . '/app/Template.php';
 	   $templates = new Template();
 	   $msg = $templates->getTemplate_Comunicat_ServeiAtencio();
 
@@ -28162,7 +28163,7 @@ class Intranet
 	*/
 	public function viewComunicate_ServeiAtencio($idCurs, $aula) {
 	   // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-	   require_once 'Template.php';
+	   require_once __DIR__ . '/app/Template.php';
 	   $templates = new Template();
 	   $msg = $templates->getTemplate_Comunicat_ServeiAtencio();
 
@@ -28180,7 +28181,7 @@ class Intranet
 	*/
 	public function insertComunicate_ServeiAtencio($idCurs, $aula) {
 	   // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-	   require_once 'Template.php';
+	   require_once __DIR__ . '/app/Template.php';
 	   $templates = new Template();
 	   $message = $templates->getTemplate_Comunicat_ServeiAtencio();
 
@@ -28199,7 +28200,7 @@ class Intranet
 		$subject = "SERVEI D'ATENCIÓ";
 		$namePost = "COMUNICATS D'AULA";
 
-		require_once 'ConnexioMoodle.php';
+		require_once __DIR__ . '/app/ConnexioMoodle.php';
       $conMdl = new ConnexioMoodle();
       $conMdl->connectarBD();
 
@@ -28323,7 +28324,7 @@ class Intranet
    */
    public function viewTemplateComunicate_AulesObertes() {
       // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-      require_once 'Template.php';
+      require_once __DIR__ . '/app/Template.php';
       $templates = new Template();
       $msg = $templates->getTemplate_Comunicat_AulesObertes(0);
 
@@ -28755,7 +28756,7 @@ class Intranet
    */
 	public function getTemplate_Comunicat_AulesObertes($any, $mes, $curs, $aula) {
 		// modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-      require_once 'Template.php';
+      require_once __DIR__ . '/app/Template.php';
       $templates = new Template();
 		$cas1 = 0;
       if ( $curs == 'SDA' || $curs == 'SUI' || $curs == 'GED' ) $cas1 = 1;
@@ -28781,7 +28782,7 @@ class Intranet
 			throw new Exception('',4612);
 		}
 
-		require_once 'Date.php';
+		require_once __DIR__ . '/Date.php';
 		$objDataTancament = new Date($dataf);
 		$objDataTancament->addMonths(3);
 		$dataTancament = $objDataTancament->getDataLlarga();
@@ -28789,7 +28790,7 @@ class Intranet
 		$titolAO = "";
 		$idMdlAO = 0;
 
-		require_once 'ConnexioMoodle.php';
+		require_once __DIR__ . '/app/ConnexioMoodle.php';
 		$connexioModdle1 = new ConnexioMoodle();
 		$connexioModdle1->connectarBD();
 		if ( $stmt=$connexioModdle1->prepare( $this->consultesBD_Moodle["cnsNameCourse"] ) ) {
@@ -28861,7 +28862,7 @@ class Intranet
 		$subject = "ACCÉS A L’AULA OBERTA";
 		$namePost = "COMUNICATS D'AULA";
 
-		require_once 'ConnexioMoodle.php';
+		require_once __DIR__ . '/app/ConnexioMoodle.php';
       $conMdl = new ConnexioMoodle();
       $conMdl->connectarBD();
 
@@ -28985,7 +28986,7 @@ class Intranet
    */
    public function viewTemplateComunicate_Certificat() {
       // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-      require_once 'Template.php';
+      require_once __DIR__ . '/app/Template.php';
       $templates = new Template();
       $msg = $templates->getTemplate_Comunicat_Certificat();
 
@@ -29420,12 +29421,12 @@ class Intranet
    */
 	public function getTemplate_Comunicat_Certificat($any, $mes, $curs, $aula) {
 		// modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-      require_once 'Template.php';
+      require_once __DIR__ . '/app/Template.php';
       $templates = new Template();
 
 		$msg = $templates->getTemplate_Comunicat_Certificat();
 
-		require_once 'Text.php';
+		require_once __DIR__ . '/Text.php';
 		$objCodiCursMin = new Text($curs);
 		$objCodiCursMin->setMin();
 		$codiCursMin = $objCodiCursMin->get();
@@ -29449,7 +29450,7 @@ class Intranet
 			throw new Exception('',4611);
 		}
 
-		require_once 'Date.php';
+		require_once __DIR__ . '/Date.php';
 
 		$objDataI = new Date($datai);
 		$dataI = $objDataI->getPronomEl()."<strong>".$objDataI->getDataLlarga()."</strong>";
@@ -29464,7 +29465,7 @@ class Intranet
 		$titolAO = "";
 		$idMdlAO = 0;
 
-		require_once 'ConnexioMoodle.php';
+		require_once __DIR__ . '/app/ConnexioMoodle.php';
 		$connexioModdle1 = new ConnexioMoodle();
 		$connexioModdle1->connectarBD();
 		if ( $stmt=$connexioModdle1->prepare( $this->consultesBD_Moodle["cnsNameCourse"] ) ) {
@@ -29537,7 +29538,7 @@ class Intranet
 		$subject = "CERTIFICAT";
 		$namePost = "COMUNICATS D'AULA";
 
-		require_once 'ConnexioMoodle.php';
+		require_once __DIR__ . '/app/ConnexioMoodle.php';
       $conMdl = new ConnexioMoodle();
       $conMdl->connectarBD();
 
@@ -29660,7 +29661,7 @@ class Intranet
    */
    public function viewTemplateComunicate_Tancament() {
       // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-      require_once 'Template.php';
+      require_once __DIR__ . '/app/Template.php';
       $templates = new Template();
       $msg = $templates->getTemplate_Comunicat_Tancament(0);
 
@@ -30093,14 +30094,14 @@ class Intranet
    */
    public function getTemplate_Comunicat_Tancament($any, $mes, $curs, $aula) {
       // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-		require_once 'Template.php';
+		require_once __DIR__ . '/app/Template.php';
       $templates = new Template();
 
 		$cas1 = 0;
 		if ( $curs == 'SDA' || $curs == 'SUI' || $curs == 'GED' ) $cas1 = 1;
 		$msg = $templates->getTemplate_Comunicat_Tancament($cas1);
 
-		require_once 'Text.php';
+		require_once __DIR__ . '/Text.php';
 		$objCodiCursMin = new Text($curs);
 		$objCodiCursMin->setMin();
 		$codiCursMin = $objCodiCursMin->get();
@@ -30124,7 +30125,7 @@ class Intranet
 			throw new Exception('',4620);
 		}
 
-		require_once 'Date.php';
+		require_once __DIR__ . '/Date.php';
 
 		$objDataI = new Date($datai);
 		$dataI = "<strong>".$objDataI->getDataLlarga()."</strong>";
@@ -30139,7 +30140,7 @@ class Intranet
 		$titolAO = "";
 		$idMdlAO = 0;
 
-		require_once 'ConnexioMoodle.php';
+		require_once __DIR__ . '/app/ConnexioMoodle.php';
 		$connexioModdle1 = new ConnexioMoodle();
 		$connexioModdle1->connectarBD();
 		if ( $stmt=$connexioModdle1->prepare( $this->consultesBD_Moodle["cnsNameCourse"] ) ) {
@@ -30212,7 +30213,7 @@ class Intranet
 		$subject = "TANCAMENT DEL CURS";
 		$namePost = "COMUNICATS D'AULA";
 
-		require_once 'ConnexioMoodle.php';
+		require_once __DIR__ . '/app/ConnexioMoodle.php';
       $conMdl = new ConnexioMoodle();
       $conMdl->connectarBD();
 
@@ -30334,7 +30335,7 @@ class Intranet
 	*/
 	public function viewTemplateComunicate_IA() {
 	   // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-	   require_once 'Template.php';
+	   require_once __DIR__ . '/app/Template.php';
 	   $templates = new Template();
 	   $msg = $templates->getTemplate_Comunicat_IA();
 
@@ -30767,7 +30768,7 @@ class Intranet
 	*/
 	public function viewComunicate_IA($idCurs, $aula) {
 	   // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-	   require_once 'Template.php';
+	   require_once __DIR__ . '/app/Template.php';
 	   $templates = new Template();
 	   $msg = $templates->getTemplate_Comunicat_IA();
 
@@ -30815,7 +30816,7 @@ class Intranet
 	   $subject = "NORMES D'ÚS D'EINES D'INTEL·LIGÈNCIA ARTIFICIAL (IA)";
 	   $namePost = "COMUNICATS D'AULA";
 
-	   require_once 'ConnexioMoodle.php';
+	   require_once __DIR__ . '/app/ConnexioMoodle.php';
 	   $conMdl = new ConnexioMoodle();
 	   $conMdl->connectarBD();
 
@@ -32180,7 +32181,7 @@ class Intranet
 	}
 
 	public function mostrar_Dades_ComprovacioNombreAlumnes( $anyCercat, $mesCercat ) {
-		require_once 'ConnexioMoodle.php';
+		require_once __DIR__ . '/app/ConnexioMoodle.php';
 
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
@@ -33307,7 +33308,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 			throw new Exception('',4488);
 		}
 
-		require_once 'Date.php';
+		require_once __DIR__ . '/Date.php';
 		$objDataI = new Date($datai);
 		$dataLlargaInici = $objDataI->getDataLlarga();
 
@@ -33402,7 +33403,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 		$depart = $this->usuari->getDepart()->get();
 
-		require_once 'MailSMTPComvive.php';
+		require_once __DIR__ . '/app/MailSMTPComvive.php';
 
 		$nomFromHead = $nameUserGest;
 		$correuFromHead = $userGest;
@@ -33890,8 +33891,8 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 
 		//Busquem el ID del curs i de l'usuari del moodle
 
-		require_once 'ConnexioMoodle.php';
-		//require_once 'ConnexioMoodleAntic.php';
+		require_once __DIR__ . '/app/ConnexioMoodle.php';
+		//require_once __DIR__ . '/app/ConnexioMoodleAntic.php';
 
 		$conMdl1 = new ConnexioMoodle();
 		$conMdl1->connectarBD();
@@ -34234,7 +34235,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 					echo $to;
 
 					$subject = "Baixa d'un alumne/a: ".$nom." ".$cognoms;
-					require_once 'Date.php';
+					require_once __DIR__ . '/Date.php';
 					$objDataI = new Date($datai);
 					$dataLlargaInici = $objDataI->getDataLlarga();
 
@@ -34248,7 +34249,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 					$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 					$depart = $this->usuari->getDepart()->get();
 
-					require_once "MailSMTPComvive.php";
+					require_once __DIR__ . '/app/MailSMTPComvive.php';
 
 					$nomFromHead = $nameUserGestio;
 					$correuFromHead = $usernameGestio;
@@ -34291,7 +34292,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		$subject = "Confirmació de baixa de curs ".$titol;
 		$subjectCopiaResguard = "Confirmació de baixa de curs ".$titol." ".$dataAct;
 
-		require_once 'Date.php';
+		require_once __DIR__ . '/Date.php';
 
 		$objDataI = new Date($datai);
 		$dataILlarga = $objDataI->getDataLlarga();
@@ -34323,7 +34324,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		$nomReplyHead = $nameUserGestio;
 		$correuReplyHead = $usernameGestio;
 
-		require_once "MailSMTPComvive.php";
+		require_once __DIR__ . '/app/MailSMTPComvive.php';
 
 		$nomTo = "PrisMa Secretaria";
 		$correuTo = "resguard.gestio@prisma.cat";
@@ -34524,7 +34525,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 								$labelPendent = $this->obtenirLabel('', 'red fw-bold', $pendent." €");
 
 								if ( $dataReclamat != null) {
-									require_once 'Date.php';
+									require_once __DIR__ . '/Date.php';
 									$objData = new Date($dataReclamat);
 									$dateReclamat = $objData->getDataFomatDDMMYYYY();
 								}
@@ -34934,7 +34935,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		$subject = "Recordatori pagament pendent. ".$titol;
 		$subjectCopiaResguard = "Recordatori pagament pendent.  ".$titol." ".$dataAct;
 
-		require_once 'Date.php';
+		require_once __DIR__ . '/Date.php';
 
 		$objDataF = new Date($dataf);
 		$dataFLlarga = $objDataF->getDataLlarga();
@@ -35058,7 +35059,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		$nomReplyHead = $nomEnviar." ".$cogEnviar;
 		$correuReplyHead = $correuEnviar;
 
-		require_once "MailSMTPComvive.php";
+		require_once __DIR__ . '/app/MailSMTPComvive.php';
 
 		$nomTo = "PrisMa Gestió";
 		$correuTo = "resguard.gestio@prisma.cat";
@@ -35480,7 +35481,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 								$labelPendent = $this->obtenirLabel('', 'red fw-bold', $pendent." €");
 
 								if ( $dataReclamat != null) {
-									require_once 'Date.php';
+									require_once __DIR__ . '/Date.php';
 									$objData = new Date($dataReclamat);
 									$dateReclamat = $objData->getDataFomatDDMMYYYY();
 								}
@@ -35893,14 +35894,14 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 				if ( $diff->invert == 0 || ($diff->invert==1 && $diff->days <= 15 ) ) {
 					$to = $mailPrsimaTutor;
 
-					require_once 'Date.php';
+					require_once __DIR__ . '/Date.php';
 					$objDataF = new Date($dataf);
 					$dataf = $objDataF->getPronomEl()."<strong>".$objDataF->getDataLlarga()."</strong>";
 
 					$dateNow = new DateTime("now");
 					$dataHoraAct = $dateNow->format('d/m/Y H:i');
 
-					require_once 'Template.php';
+					require_once __DIR__ . '/app/Template.php';
 					$templates = new Template();
 					$msg = $templates->getTemplate_LastClaimPayNoApproveTut();
 
@@ -35916,7 +35917,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 					$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 					$depart = $this->usuari->getDepart()->get();
 
-					require_once "MailSMTPComvive.php";
+					require_once __DIR__ . '/app/MailSMTPComvive.php';
 
 					/* ##############      Busquem dades internes de SMTP      ##############  */
 					$authGest = $this->getAuthSMTP_Gestio();
@@ -35965,10 +35966,10 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		$keyEncr = $this->getAuthKey();
 		$despesesGestio = $this->__getParamsBD('despeses-gestio', $hores);
 
-		require_once 'Template.php';
+		require_once __DIR__ . '/app/Template.php';
 		$templates = new Template();
 
-		require_once 'Date.php';
+		require_once __DIR__ . '/Date.php';
 		$objDataF = new Date($dataf);
 		$dataf = $objDataF->getPronomEl()."<strong>".$objDataF->getDataLlarga()."</strong>";
 
@@ -36014,7 +36015,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		$nomReplyHead = $nomEnviar." ".$cogEnviar;
 		$correuReplyHead = $correuEnviar;
 
-		require_once "MailSMTPComvive.php";
+		require_once __DIR__ . '/app/MailSMTPComvive.php';
 
 		$nomTo = "PrisMa Gestió";
 		$correuTo = "resguard.gestio@prisma.cat";
@@ -36162,14 +36163,14 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 				if ( $diff->invert == 0 || ($diff->invert==1 && $diff->days <= 15 ) ) {
 					$to = $mailPrsimaTutor;
 
-					require_once 'Date.php';
+					require_once __DIR__ . '/Date.php';
 					$objDataF = new Date($dataf);
 					$dataf = $objDataF->getPronomEl()."<strong>".$objDataF->getDataLlarga()."</strong>";
 
 					$dateNow = new DateTime("now");
 					$dataHoraAct = $dateNow->format('d/m/Y H:i');
 
-					require_once 'Template.php';
+					require_once __DIR__ . '/app/Template.php';
 					$templates = new Template();
 					$msg = $templates->getTemplate_LastClaimPayApproveTut();
 
@@ -36185,7 +36186,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 					$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 					$depart = $this->usuari->getDepart()->get();
 
-					require_once "MailSMTPComvive.php";
+					require_once __DIR__ . '/app/MailSMTPComvive.php';
 
 					/* ##############      Busquem dades internes de SMTP      ##############  */
 					$authGest = $this->getAuthSMTP_Gestio();
@@ -36245,10 +36246,10 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		if ( $tipusCurs != 'G' ) $urlPagament = "https://www.prisma.cat/pagament/".$hashIdPag;
 		else $urlPagament = "https://www.prisma.cat/pagaments/".$hashIdPag;
 
-		require_once 'Template.php';
+		require_once __DIR__ . '/app/Template.php';
 		$templates = new Template();
 
-		require_once 'Date.php';
+		require_once __DIR__ . '/Date.php';
 		$objDataF = new Date($dataf);
 		$dataf = $objDataF->getPronomEl()."<strong>".$objDataF->getDataLlarga()."</strong>";
 
@@ -36284,7 +36285,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		$nomReplyHead = $nomEnviar." ".$cogEnviar;
 		$correuReplyHead = $correuEnviar;
 
-		require_once "MailSMTPComvive.php";
+		require_once __DIR__ . '/app/MailSMTPComvive.php';
 
 		$nomTo = "PrisMa Gestió";
 		$correuTo = "resguard.gestio@prisma.cat";
@@ -36333,10 +36334,10 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
-		require_once 'Template.php';
+		require_once __DIR__ . '/app/Template.php';
 		$templates = new Template();
 
-		require_once 'Date.php';
+		require_once __DIR__ . '/Date.php';
 		$objDataF = new Date($dataf);
 		$dataf = $objDataF->getPronomEl()."<strong>".$objDataF->getDataLlarga()."</strong>";
 
@@ -36408,7 +36409,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		$nomReplyHead = $nomEnviar." ".$cogEnviar;
 		$correuReplyHead = $correuEnviar;
 
-		require_once "MailSMTPComvive.php";
+		require_once __DIR__ . '/app/MailSMTPComvive.php';
 
 		if ( $tipusInsc == 'G' || $entitat != null) {
 		   $nomTo = "PrisMa Gestió";
@@ -36577,7 +36578,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 						$labelPendent = $this->obtenirLabel('', 'red fw-bold', $pendent." €");
 
 						if ( $dataReclamat != null) {
-							require_once 'Date.php';
+							require_once __DIR__ . '/Date.php';
 							$objData = new Date($dataReclamat);
 							$dateReclamat = $objData->getDataFomatDDMMYYYY();
 						}
@@ -36778,7 +36779,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 			$labelPendent = $this->obtenirLabel('', 'red fw-bold', $pendent." €");
 
 			if ( $dataReclamat != null) {
-				require_once 'Date.php';
+				require_once __DIR__ . '/Date.php';
 				$objData = new Date($dataReclamat);
 				$dateReclamat = $objData->getDataFomatDDMMYYYY();
 			}
@@ -37029,7 +37030,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 						$labelPendent = $this->obtenirLabel('', 'red fw-bold', $pendent." €");
 
 						if ( $dataReclamat != null) {
-							require_once 'Date.php';
+							require_once __DIR__ . '/Date.php';
 							$objData = new Date($dataReclamat);
 							$dateReclamat = $objData->getDataFomatDDMMYYYY();
 						}
@@ -37231,7 +37232,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 			$labelPendent = $this->obtenirLabel('', 'red fw-bold', $pendent." €");
 
 			if ( $dataReclamat != null) {
-				require_once 'Date.php';
+				require_once __DIR__ . '/Date.php';
 				$objData = new Date($dataReclamat);
 				$dateReclamat = $objData->getDataFomatDDMMYYYY();
 			}
@@ -37401,7 +37402,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 						$labelPendent = $this->obtenirLabel('', 'red fw-bold', $pendent." €");
 
 						if ( $dataReclamat != null) {
-							require_once 'Date.php';
+							require_once __DIR__ . '/Date.php';
 							$objData = new Date($dataReclamat);
 							$dateReclamat = $objData->getDataFomatDDMMYYYY();
 						}
@@ -37607,7 +37608,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 			$labelPendent = $this->obtenirLabel('', 'red fw-bold', $pendent." €");
 
 			if ( $dataReclamat != null) {
-				require_once 'Date.php';
+				require_once __DIR__ . '/Date.php';
 				$objData = new Date($dataReclamat);
 				$dateReclamat = $objData->getDataFomatDDMMYYYY();
 			}
@@ -37784,10 +37785,10 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
-		require_once 'Template.php';
+		require_once __DIR__ . '/app/Template.php';
 		$templates = new Template();
 
-		require_once 'Date.php';
+		require_once __DIR__ . '/Date.php';
 		$objDataF = new Date($dataf);
 		$dataf = $objDataF->getPronomEl()."<strong>".$objDataF->getDataLlarga()."</strong>";
 
@@ -37859,7 +37860,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		$nomReplyHead = $nomEnviar." ".$cogEnviar;
 		$correuReplyHead = $correuEnviar;
 
-		require_once "MailSMTPComvive.php";
+		require_once __DIR__ . '/app/MailSMTPComvive.php';
 
 		if ( $tipusInsc == 'G' || $entitat != null) {
 		   $nomTo = "PrisMa Gestió";
@@ -37904,10 +37905,10 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 		$depart = $this->usuari->getDepart()->get();
 
-		require_once 'Template.php';
+		require_once __DIR__ . '/app/Template.php';
 		$templates = new Template();
 
-		require_once 'Date.php';
+		require_once __DIR__ . '/Date.php';
 		$objDataF = new Date($dataf);
 		$dataf = $objDataF->getPronomEl()."<strong>".$objDataF->getDataLlarga()."</strong>";
 
@@ -37941,7 +37942,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		$nomReplyHead = $nomEnviar." ".$cogEnviar;
 		$correuReplyHead = $correuEnviar;
 
-		require_once "MailSMTPComvive.php";
+		require_once __DIR__ . '/app/MailSMTPComvive.php';
 
 	   $nomTo = "PrisMa Gestió";
 	   $correuTo = "resguard.gestio@prisma.cat";
@@ -37984,10 +37985,10 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 		$depart = $this->usuari->getDepart()->get();
 
-		require_once 'Template.php';
+		require_once __DIR__ . '/app/Template.php';
 		$templates = new Template();
 
-		require_once 'Date.php';
+		require_once __DIR__ . '/Date.php';
 		$objDataF = new Date($dataf);
 		$dataf = $objDataF->getPronomEl()."<strong>".$objDataF->getDataLlarga()."</strong>";
 
@@ -38021,7 +38022,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		$nomReplyHead = $nomEnviar." ".$cogEnviar;
 		$correuReplyHead = $correuEnviar;
 
-		require_once "MailSMTPComvive.php";
+		require_once __DIR__ . '/app/MailSMTPComvive.php';
 
 	   $nomTo = "PrisMa Gestió";
 	   $correuTo = "resguard.gestio@prisma.cat";
