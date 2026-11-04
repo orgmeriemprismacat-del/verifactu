@@ -22,6 +22,7 @@ include PrismaWebLayout::path('DescompteGrup.php');
 include PrismaWebLayout::path('inc/buscarPaginaStmt.php');
 include PrismaWebLayout::path('inc/missatgesError.php');
 
+$summaryStage = 'REQUEST_FIELDS';
 try {
     $keys = array('codi','tipusInsc','numAlumnes','dates','conegut','any','edicio');
     foreach ($keys as $key) {
@@ -29,6 +30,7 @@ try {
             throw new DomainException('UC118_GROUP_EDITION_SELECTION_INVALID');
         }
     }
+    $summaryStage = 'GROUP_SESSION';
     $descompteGrup = unserialize($_SESSION['descompteGrup'] ?? 'N;', array('allowed_classes' => true));
     if (!($descompteGrup instanceof DescompteGrup)) {
         throw new DomainException('UC118_GROUP_EDITION_SELECTION_INVALID');
@@ -44,20 +46,24 @@ try {
     Uc118GroupPresentedQuoteGate::invalidate($_SESSION);
     Uc118Uc091GroupHandoff::invalidate($_SESSION);
 
+    $summaryStage = 'UC118_PRICE_AND_CONTACT';
     $mostrar = $descompteGrup->mostraResumDades(
         $_GET['codi'], $_GET['numAlumnes'], $_GET['tipusInsc'], $_GET['dates'],
         $_GET['any'], $_GET['edicio'], $_GET['conegut']
     );
+    $summaryStage = 'COMMERCIAL_CONTEXT';
     $quoteContext = $descompteGrup->obtenirContextComercialUc091();
     $quoteDb = new ConnexioBBDDSTMT();
     $quoteDb->connectarBD();
     try {
+        $summaryStage = 'UC091_AUTHORITATIVE_QUOTE';
         $uc091ServerQuote = Uc118Uc091GroupHandoff::readCurrentQuote(
             $quoteDb->connexio, $quoteContext
         );
         // Freeze WEB academic dates/hours/resolution from the same edition
         // when the user actually sees this commercial summary.
         require_once PrismaWebLayout::path('inc/Uc118GroupEditionDetailsReader.php');
+        $summaryStage = 'ACADEMIC_EDITION';
         $uc118Academic = Uc118GroupEditionDetailsReader::read(
             $quoteDb->connexio, $quoteContext['course'], $quoteContext['year'],
             $quoteContext['month'], $quoteContext['price_id']
@@ -70,10 +76,12 @@ try {
     // visible dates line BEFORE issuing the GET bearer so users accept what
     // WEB actually read from curs, not arbitrary browser-provided text.
     require_once PrismaWebLayout::path('inc/Uc118GroupSummaryHtml.php');
+    $summaryStage = 'ACADEMIC_SUMMARY_HTML';
     $mostrar = Uc118GroupSummaryHtml::withAuthoritativeAcademicDates(
         $mostrar, $_GET['dates'], $uc118Academic
     );
     // UC091 HMAC bound to the real GET; the final enrollment hash does not exist yet.
+    $summaryStage = 'GET_QUOTE_TOKENS';
     $uc091Token = Uc118Uc091GroupHandoff::present(
         $_SESSION, $quoteContext, $uc091ServerQuote, session_id(), time()
     );
@@ -93,9 +101,40 @@ try {
         "<input type='hidden' id='uc091_quote_token' value='" .
         htmlspecialchars($uc091Token, ENT_QUOTES, 'UTF-8') . "'>";
 } catch (DomainException $error) {
-    // GET està completament abans d'IDPAG, SMTP i INSERT. Nova selecció necessària.
+    // A 409 is NOT proof of a changed price: edition, contact identity,
+    // academic HTML and UC091 context use the same exception class.
+    // Report a bounded reason and an opaque trace, never exception text
+    // (which could contain sensitive data) or a SQL statement.
+    $publicCode = match ($error->getMessage()) {
+        'UC118_GROUP_EDITION_SELECTION_INVALID' =>
+            'UC118_GROUP_EDITION_SELECTION_INVALID',
+        'UC118_CONTACT_DOCUMENT_REQUIRED',
+        'UC118_CONTACT_DOCUMENT_CHANGED' =>
+            'UC118_GROUP_CONTACT_IDENTITY_INVALID',
+        'UC118_UC091_CONTEXT_INVALID',
+        'UC118_GROUP_PRESENTATION_REQUIRED' =>
+            'UC118_GROUP_SESSION_CONTEXT_INVALID',
+        'UC118_UC091_COMMERCIAL_MISMATCH',
+        'UC118_GROUP_OFFER_STALE',
+        'UC118_GROUP_TIER_SCOPE_MISMATCH',
+        'Missing or ambiguous effective group tier',
+        'Group base tariff is not effective',
+        'Group base tariff must be positive',
+        'Invalid group discounted tariff' =>
+            'UC118_GROUP_PRICE_CONFLICT',
+        'UC118_GROUP_SUMMARY_ACADEMIC_INVALID',
+        'UC118_GROUP_SUMMARY_ACADEMIC_MARKUP_CHANGED' =>
+            'UC118_GROUP_ACADEMIC_CONFLICT',
+        default => 'UC118_GROUP_SUMMARY_CONFLICT',
+    };
+    $trace = bin2hex(random_bytes(6));
+    error_log('UC118_GROUP_SUMMARY_REJECTED trace=' . $trace .
+        ' stage=' . $summaryStage . ' code=' . $publicCode .
+        ' exception=' . $error::class);
     http_response_code(409);
-    echo '<p>El curs, l\'edició o el preu del grup ha canviat. Torna a seleccionar el curs i revisa el resum.</p>';
+    header('X-Prisma-Group-Error: ' . $publicCode);
+    header('X-Prisma-Group-Trace: ' . $trace);
+    echo '<p>No s\'ha pogut confirmar el resum del grup. Els alumnes no han estat inscrits ni s\'ha creat cap cobrament. Revisa la selecció i torna a confirmar.</p>';
 } catch (InvalidArgumentException $error) {
     if ($error->getMessage() === 'GRUP requereix almenys tres participants') {
         http_response_code(422);
