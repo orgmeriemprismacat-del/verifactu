@@ -44,11 +44,19 @@ final class PublicPrismaSummary
             || (in_array($scope, ['cdd', 'profile', 'tastet'], true) && $type !== '0')) {
             throw new RuntimeException('WEB_SUMMARY_INVALID_REQUEST', 400);
         }
-        $allowed = ['codi', 'tipus', 'scope', 'dispositiu'];
+        // Legacy jQuery callers use cache:false, which adds a numeric "_" query
+        // parameter. It is not domain input: accept only that cache-buster while
+        // retaining the strict allowlist and all DEV/visibility gates.
+        $allowed = ['codi', 'tipus', 'scope', 'dispositiu', '_'];
         foreach (array_keys($_GET) as $parameter) {
             if (!in_array($parameter, $allowed, true)) {
                 throw new RuntimeException('WEB_SUMMARY_INVALID_REQUEST', 400);
             }
+        }
+        if (array_key_exists('_', $_GET)
+            && (!is_string($_GET['_'])
+                || preg_match('/^[0-9]{1,20}$/D', $_GET['_']) !== 1)) {
+            throw new RuntimeException('WEB_SUMMARY_INVALID_REQUEST', 400);
         }
         self::assertAllowed($scope);
         return [$type === '1' ? 'pack' : 'course', $code, $scope];
