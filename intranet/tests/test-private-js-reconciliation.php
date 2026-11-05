@@ -61,12 +61,21 @@ foreach ($sourceBlobs as $filename => $sha) {
         $violations[] = 'PREMATURE_PUBLIC_COPY:' . $filename;
     }
 }
+// Historic endpoints are intentionally not copied: both menu scripts
+// use one authenticated read-only adapter. Detect accidental resurrection.
 $unportedAjax = [];
+$legacyUnpublished = [];
 foreach ($menuAjax as $filename) {
-    if (!is_file($root . '/app/ajax/' . $filename)
-        || !is_file($root . '/public/ajax/' . $filename)) {
-        $unportedAjax[] = $filename;
+    if (file_exists($root . '/public/ajax/' . $filename)
+        || file_exists($root . '/app/ajax/' . $filename)) {
+        $violations[] = 'UNREVIEWED_LEGACY_MENU_ENDPOINT:' . $filename;
+    } else {
+        $legacyUnpublished[] = $filename;
     }
+}
+if (!is_file($root . '/app/ajax/menu.php')
+    || !is_file($root . '/public/ajax/menu.php')) {
+    $violations[] = 'MENU_ADAPTER_MISSING';
 }
 $absentTemplates = [];
 foreach ($missingTemplates as $file) {
@@ -83,10 +92,12 @@ echo json_encode([
     'private_candidates' => count($sourceBlobs),
     'source_violations' => $violations,
     'legacy_menu_endpoints_unported' => $unportedAjax,
+    'legacy_menu_endpoints_intentionally_replaced' => $legacyUnpublished,
+    'menu_replacement' => '/intranet-dev/ajax/menu.php (read-only, rechecked session)',
     'private_templates_unavailable' => $absentTemplates,
     'browser_ready' => false,
     'safe_to_deploy' => false,
-    'limits' => 'Offline source provenance only; live Comvive JS, legacy GET writes, RBAC, CSRF, Apache and HTTP remain unverified',
+    'limits' => 'Offline code changes only; student legacy GET writes still unported, Comvive byte parity, PHP integration, Apache, RBAC, CSRF and HTTP unverified',
 ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES
     | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), "\n";
 exit($violations === [] ? 0 : 2);

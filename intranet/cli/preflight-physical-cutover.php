@@ -23,6 +23,7 @@ $offlineChecks = [
     'tests/test-private-canonical-includes.php',
     'tests/test-private-literal-requires.php',
     'tests/test-private-js-reconciliation.php',
+    'tests/test-dev-student-menu-read.php',
     'tests/test-private-template-dependencies.php',
     'tests/test-dev-explicit-rewrites.php',
     'tests/test-dev-url-boundary.php',
@@ -121,7 +122,7 @@ echo json_encode([
     'failed_offline_checks' => $failedChecks,
     'safe_to_deploy' => false,
     'manual_acceptance_still_required' => [
-        'Apache dedicated DEV host intranet-dev.prisma.cat with exact intranet/public DocumentRoot (no Alias)',
+        'Apache Alias /intranet-dev/ on intranet-pre.prisma.cat mapped only to intranet/public, with PRE isolated',
         'Comvive asset byte parity and missing JS endpoints',
         'PRISMA_INTRA_DEV_ACCESS_V2 private manifest SHA pins',
         'Authenticated login/home/logout and CSRF/ACL HTTP tests',
