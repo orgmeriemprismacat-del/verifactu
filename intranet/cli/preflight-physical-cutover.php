@@ -14,12 +14,14 @@ if (PHP_SAPI !== 'cli') {
 $root = dirname(__DIR__);
 $requiredDirectories = ['public', 'app', 'templates', 'config', 'database', 'cli', 'tests'];
 $lintDirectories = ['public', 'app', 'templates', 'config', 'database', 'cli',
-    'tests', 'tools', 'scripts', 'ajax', 'inc', 'uc130', 'legacy-idpag'];
+    'tests', 'tools', 'scripts', 'ajax', 'inc', 'uc130', 'legacy-idpag',
+    'integration', 'prototypes', 'private'];
 $offlineChecks = [
     'tests/test-physical-private-root.php',
     'tests/test-direct-public-page-gateways.php',
     'tests/test-direct-public-ajax-gateways.php',
     'tests/test-private-canonical-includes.php',
+    'tests/test-private-literal-requires.php',
     'tests/test-private-js-reconciliation.php',
     'tests/test-private-template-dependencies.php',
     'tests/test-dev-explicit-rewrites.php',

@@ -11,12 +11,61 @@ $check(is_dir($public) && is_file($public . '/index.php'), 'missing public/index
 foreach (['css', 'js', 'img', 'assets', 'ajax'] as $directory) {
     $check(is_dir($public . '/' . $directory), 'missing public/' . $directory);
 }
-foreach (['inc', 'templates', 'config', 'database', 'app'] as $name) {
+foreach (['inc', 'templates', 'config', 'database', 'app', 'private', 'cli', 'tests',
+    'tools', 'scripts', 'integration', 'legacy-idpag', 'prototypes', 'uc130'] as $name) {
     $check(!file_exists($public . '/' . $name), 'private tree exposed under public/: ' . $name);
 }
 foreach (['css', 'js', 'img'] as $name) {
     $check(!file_exists($root . '/' . $name), 'duplicated root asset tree: ' . $name);
 }
+
+// Only reviewed browser entrypoints and static files may live under DocumentRoot.
+$allowedPublicRootPhp = array_merge(
+    ['index.php', 'preparar-acces-dev.php', 'comprovar-entorn-dev.php', 'foto-perfil.php'],
+    array_map('basename', glob($root . '/app/pages/*.php') ?: [])
+);
+$allowedPublicTopDirectories = ['ajax', 'assets', 'css', 'img', 'js'];
+$allowedPublicExtensions = ['php', 'css', 'js', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'svg',
+    'ico', 'woff', 'woff2', 'ttf', 'eot', 'txt', 'md'];
+foreach (new DirectoryIterator($public) as $entry) {
+    if ($entry->isDot()) continue;
+    $name = $entry->getFilename();
+    $check(!$entry->isLink(), 'public top-level symlink: ' . $name);
+    if ($entry->isDir()) {
+        $check(in_array($name, $allowedPublicTopDirectories, true),
+            'unexpected public root directory: ' . $name);
+    } else {
+        $check($name === '.htaccess' || $name === 'README.md'
+            || in_array($name, $allowedPublicRootPhp, true),
+            'unexpected public root file: ' . $name);
+    }
+}
+$publicTree = new RecursiveIteratorIterator(
+    new RecursiveDirectoryIterator($public, FilesystemIterator::SKIP_DOTS),
+    RecursiveIteratorIterator::SELF_FIRST
+);
+foreach ($publicTree as $entry) {
+    $relative = str_replace('\\', '/', substr($entry->getPathname(), strlen($public) + 1));
+    $check(!$entry->isLink(), 'public symlink: ' . $relative);
+    if ($entry->isDir()) continue;
+    if (!$entry->isFile()) {
+        $check(false, 'nonregular public entry: ' . $relative);
+        continue;
+    }
+    if ($relative !== '.htaccess') {
+        $extension = strtolower(pathinfo($relative, PATHINFO_EXTENSION));
+        $check(in_array($extension, $allowedPublicExtensions, true),
+            'unapproved public file extension: ' . $relative);
+    }
+    if (strtolower(pathinfo($relative, PATHINFO_EXTENSION)) === 'php') {
+        $page = !str_contains($relative, '/') && in_array($relative, $allowedPublicRootPhp, true);
+        $ajax = str_starts_with($relative, 'ajax/')
+            && is_file($root . '/app/' . $relative)
+            && !is_link($root . '/app/' . $relative);
+        $check($page || $ajax, 'unapproved executable PHP under public: ' . $relative);
+    }
+}
+
 $rootPhp = glob($root . '/*.php') ?: [];
 foreach ($rootPhp as $source) {
     $filename = basename($source);

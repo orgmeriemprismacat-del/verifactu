@@ -60,11 +60,14 @@ foreach ($files as $file) {
 $violations = array_values(array_unique($violations));
 sort($violations, SORT_STRING);
 $expected = ['pages' => 53, 'ajax' => 83];
-$pass = $violations === [] && $checked === 332 && $controllers === $expected;
+$expectedPhp = 333; // Count reconciled with the 05/11/2026 Git tree.
+if ($checked !== $expectedPhp) $violations[] = 'APP_PHP_COUNT_DRIFT:' . $checked;
+$pass = $violations === [] && $controllers === $expected;
 echo json_encode([
     'audit' => 'INTRA_CANONICAL_PRIVATE_INCLUDES_V2',
     'status' => $pass ? 'STATIC_PRIVATE_INCLUDES_PRESENT' : 'NO_GO_PRIVATE_INCLUDES',
     'app_php_scanned' => $checked,
+    'app_php_expected' => $expectedPhp,
     'controllers_checked' => $controllers,
     'violations' => $violations,
     'http_and_runtime_verified' => false,
