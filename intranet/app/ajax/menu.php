@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-/** Authenticated, read-only legacy-menu adapter for the DEV public tree. */
+/** Authenticated DEV menu adapter. Fixed legacy aliases reuse one handler. */
 header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: private, no-store, max-age=0');
 header('Referrer-Policy: no-referrer');
@@ -12,19 +12,37 @@ $deny = static function (int $status): never {
     exit;
 };
 $esc = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
-    header('Allow: GET');
+// Old filenames are fixed private aliases to this one controller. Never take
+// an alias or its action from the browser's query string.
+$action = isset($legacyMenuAction) ? $legacyMenuAction : ($_GET['action'] ?? null);
+$endpoint = isset($legacyMenuEndpoint) ? $legacyMenuEndpoint : 'menu.php';
+$aliases = ['mostrarSideBar.php', 'mostrarSideBarUser.php',
+    'actualitzarDesplegableMenu.php', 'mostrarSideBarMenu.php',
+    'mostrarSideBarMenu_v5.php', 'consultaMenuLateralDesplegat.php',
+    'consultaRolsEdicio.php', 'consultaRolsUsuari.php'];
+if (!is_string($endpoint) || ($endpoint !== 'menu.php' && !in_array($endpoint, $aliases, true))
+    || !is_string($action)
+    || !in_array($action, ['shell','user','nav','state','roles_edit','roles_user','save_state'], true)) {
+    $deny(404);
+}
+$method = $action === 'save_state' ? 'POST' : 'GET';
+if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== $method) {
+    header('Allow: ' . $method);
     $deny(405);
 }
 if (!in_array($_SERVER['HTTP_HOST'] ?? '', ['intranet-dev.prisma.cat', 'intranet-dev.prisma.cat:443'], true)
-    || parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH) !== '/ajax/menu.php') $deny(404);
-if (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') !== 'XMLHttpRequest') $deny(403);
+    || parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH) !== '/ajax/' . $endpoint) $deny(404);
+if (strtolower((string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')) !== 'xmlhttprequest') $deny(403);
 $origin = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
 $referer = (string) ($_SERVER['HTTP_REFERER'] ?? '');
 if (($origin !== '' && $origin !== 'https://intranet-dev.prisma.cat')
-    || ($referer !== '' && preg_match('~^https://intranet-dev\.prisma\.cat/[^#]*$~D', $referer) !== 1)) $deny(403);
-$action = $_GET['action'] ?? null;
-if (!is_string($action) || !in_array($action, ['shell','user','nav','state','roles_edit','roles_user'], true)) $deny(404);
+    || ($referer !== '' && preg_match('~^https://intranet-dev\.prisma\.cat(?:/[^#]*)?$~D', $referer) !== 1)
+    || ($action === 'save_state' && $origin === '' && $referer === '')) {
+    $deny(403);
+}
+if ($action === 'save_state' && !in_array(
+    (string) ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? ''), ['', 'same-origin'], true
+)) $deny(403);
 
 try {
     require $intranetRoot . '/app/inc/comprovarSessio.php';
@@ -43,9 +61,31 @@ try {
             && !in_array($r, ['10','11','12','72'], true)) $roles[$r] = $r;
     }
     $roles = array_values($roles);
+    if ($action === 'save_state') {
+        // A per-user UI preference, not a general-purpose legacy DB mutation.
+        // Disabled unless explicitly approved for DEV and SQL privileges permit it.
+        if (getenv('INTRA_LEGACY_MENU_WRITE_ENABLED') !== '1') $deny(503);
+        $storedToken = $_SESSION['dev_csrf'] ?? null;
+        $suppliedToken = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? ($_POST['csrf'] ?? null);
+        if (!is_string($storedToken) || !is_string($suppliedToken)
+            || preg_match('/^[a-f0-9]{64}$/D', $storedToken) !== 1
+            || !hash_equals($storedToken, $suppliedToken)) $deny(403);
+        $menuExt = $_POST['menuExt'] ?? null;
+        if (!is_string($menuExt) || !in_array($menuExt, ['0', '1'], true)) $deny(422);
+        require_once $intranetRoot . '/app/IntranetMenuPreferenceWriter.php';
+        $credential = $user->getHashPass();
+        if (!$credential instanceof Text) $deny(401);
+        IntranetMenuPreferenceWriter::save($username, (string) $credential->get(), (int) $menuExt);
+        $user->setMenuExt((int) $menuExt);
+        $_SESSION['usuari'] = serialize($user);
+        header('Content-Type: text/plain; charset=utf-8');
+        echo $menuExt;
+        return;
+    }
     if ($action === 'shell') {
         echo '<div class="sidebar-background position-absolute h-100 w-100"></div>'
-            . '<div class="sidebar-wrapper position-relative pb-5 ps ps--active-y">'
+            . '<div class="sidebar-wrapper position-relative pb-5 ps ps--active-y" data-menu-csrf="'
+            . $esc((string) ($_SESSION['dev_csrf'] ?? '')) . '">'
             . '<div class="user pb-3 mt-2 mb-4 position-relative d-flex flex-column"></div>'
             . '<ul class="nav"></ul></div>';
         return;

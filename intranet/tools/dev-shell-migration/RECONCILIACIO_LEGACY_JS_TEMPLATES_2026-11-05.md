@@ -28,26 +28,38 @@ Els sis candidats continuen privats com a fonts de contrast. A `public/js/` de l
 Conserven lògica històrica per a comparació i no autoritzen producció
 ni publiquen pàgines econòmiques incompletes.
 
-## Vuit endpoints legacy del menú substituïts per una API segura
+## Vuit endpoints del menú: compatibilitat sense duplicar lògica
 
-Els originals continuen només a codi-drive/intranet-actual/ajax. No s'han publicat
-els vuit noms antics; el seu consum s'ha substituït al JS del menú per
-`/ajax/menu.php`, amb sessió revalidada i autorització de visualització:
+El menú canònic de DEV és `public/ajax/menu.php` →
+`app/ajax/menu.php`, amb accions limitades de lectura. Ara s'han afegit
+passarel·les públiques amb els 8 noms històrics, totes dirigides al
+mateix controlador, a través de petits adaptadors `app/ajax/`.
+Els fitxers originals de `codi-drive/intranet-actual/ajax/` són
+fonts històriques i **no** s'han copiat ni executat.
 
-- mostrarSideBar.php
-- mostrarSideBarUser.php
-- actualitzarDesplegableMenu.php
-- mostrarSideBarMenu.php
-- mostrarSideBarMenu_v5.php
-- consultaMenuLateralDesplegat.php
-- consultaRolsEdicio.php
-- consultaRolsUsuari.php
+L'accés a totes les rutes exigeix el `IntranetPublicBoundary` del vhost
+DEV dedicat `intranet-dev.prisma.cat`, GET per a les set consultes, sessió
+revalidada amb rols actuals i política d'origen. Les respostes HTML/text
+es mantenen per compatibilitat. Els rols del navegador continuen sent
+només pistes visuals: cap endpoint de negoci n'ha de confiar.
 
-Els antics usen session_start i unserialize directes, inclouen links
-de PROD i actualitzarDesplegableMenu.php fa POST sense el nou CSRF.
-No s'han copiat individualment a public/ajax ni app/ajax.
-La nova API preparada només fa lectura; la preferència de desplegament
-es desa a sessionStorage i no concedeix permisos al JS.
+`actualitzarDesplegableMenu.php` és **POST exclusiu**; el controlador
+únic exigeix Origin o Referer del vhost DEV, XHR, token de sessió CSRF,
+`menuExt=0/1` i identitat verificada. L'escriptura es limita a
+`usuaris.MENU_EXT` del mateix usuari i exigeix correspondència de
+credencial vigent. L'adaptador `IntranetMenuPreferenceWriter` confirma
+en BD el valor, i s'executa **només** amb
+`INTRA_LEGACY_MENU_WRITE_ENABLED=1` (per defecte OFF). Si el compte BD
+no té permisos UPDATE, falla tancat. Els dos JS candidats nous
+fan servir `menu.php` i `sessionStorage`, de manera que **no fan
+aquest POST**.
+
+Verificació offline a `tests/test-legacy-menu-compat.php`, inclosa
+al preflight. **No equival a proves HTTP, BD/SQL, sessió, RBAC, CSRF,
+Apache ni paritat FTP real**. S'ha de mantenir DRAFT/NO-GO fins
+al circuit d'acceptació. Els dos JS del menú estan preparats a
+`public/js/` dins la branca DRAFT, els quatre JS de negoci resten
+privats, i cap versió s'ha desplegat a Comvive.
 
 ## Tres plantilles privades no localitzades
 
