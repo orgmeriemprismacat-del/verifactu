@@ -221,7 +221,10 @@ final class IntranetDevAccess
                     $q = $reader->prepare('SELECT ID,USUARI,PASSWORD FROM usuaris WHERE USUARI=?');$q->bind_param('s', $username);$q->execute();$q->store_result();
                     if ($q->num_rows === 1) {
                         $q->bind_result($id, $actualUsername, $credential);$q->fetch();
-                        if ((int) $id === $expectedId && $actualUsername === $username && is_string($credential) && $credential !== '') {
+                        if ((int) $id === $expectedId
+                            && ($actualUsername === $username
+                                || ($expectedId !== 17 && strcasecmp($actualUsername, $username) === 0))
+                            && is_string($credential) && $credential !== '') {
                             $plain = self::decrypt($credential, self::webKey());
                             if ($plain !== null && hash_equals($plain, $password)) {
                                 if (!session_regenerate_id(true)) throw new RuntimeException('DEV_ACCESS_SESSION_UNAVAILABLE');
