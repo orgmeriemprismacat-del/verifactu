@@ -52,6 +52,10 @@ assert.ok(pre.includes('$usernameInsc = $autentificacioInscripcio[0]'));
 assert.ok(pre.includes('$username = $autentificacioInscripcio[0]'));
 assert.ok(post.includes('$mailFeusoc = $dadesMailFEUSOC[0]'));
 assert.ok(source.includes('$uc107SqlStage = \'UC107_RECEIPT_COMPLETION\';'));
+// A silent legacy include must not force 200 before the catch sets 409.
+assert.match(source, /^<\?php\n\/\/ Keep HTTP status mutable[\s\S]*?ob_start\(\);\nrequire_once /);
+assert.ok(source.indexOf('ob_start();') < source.indexOf("header('Cache-Control: no-store, private')"));
+assert.ok(source.indexOf('ob_start();') < source.indexOf("include PrismaWebLayout::path('MailSMTPFile.php')"));
 assert.ok(source.includes('$connexio->commitTransaction();'));
 assert.ok(source.includes('UC107_SQL_FAILURE stage='));
 
