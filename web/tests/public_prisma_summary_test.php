@@ -116,6 +116,11 @@ $_GET = ['codi' => 'ABC', 'tipus' => '0', 'scope' => 'cdd'];
 summaryAssert(PublicPrismaSummary::request() === ['course','ABC','cdd'], 'CDD request');
 $_GET = ['codi' => '123', 'tipus' => '1', 'dispositiu' => 'ordinador'];
 summaryAssert(PublicPrismaSummary::request() === ['pack','123','catalog'], 'pack request');
+// jQuery's cache:false adds a numeric cache-buster to the original home AJAX.
+$_GET = ['dispositiu' => 'ordinador', 'codi' => 'ORT', 'tipus' => '0',
+    '_' => '1793885240788'];
+summaryAssert(PublicPrismaSummary::request() === ['course','ORT','catalog'],
+    'legacy homepage jQuery cache-buster does not cause HTTP 400');
 
 // The professional-profiles page can be active before the full catalog.
 putenv('WEB_PROFILES_READ_ONLY_ENABLED=1');
@@ -178,6 +183,8 @@ foreach ([
     ['codi' => '../private', 'tipus' => '0'],
     ['codi' => 'ABC', 'tipus' => '12'],
     ['codi' => 'ABC', 'tipus' => '0', 'query' => 'bad'],
+    ['codi' => 'ABC', 'tipus' => '0', '_' => 'not-a-number'],
+    ['codi' => 'ABC', 'tipus' => '0', '_' => ['123']],
 ] as $bad) {
     $_GET = $bad;
     try {
