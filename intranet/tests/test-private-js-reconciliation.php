@@ -1,0 +1,90 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Checks that six recovered scripts remain private until backend,
+ * live-server byte parity and functional security gates are passed.
+ * Read-only, CLI-only: no HTTP, database or user data.
+ */
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit(2);
+}
+$root = dirname(__DIR__);
+$sourceRoot = $root . '/tools/dev-shell-migration/candidates-js';
+$sourceBlobs = [
+    'general.js' => 'b408129d284b89a436e8d0225719833748026236',
+    'general_v5.js' => '2313ec0507b3ee8af8bccc2c789d84c7454ef666',
+    'alumnes-mostrar-alumne.js' => 'e2c11a4db8b19b3783ac859a46fabe1ea91dec95',
+    'alumnes-mostrar-alumne-economica-sif.js' => 'bf3db65d951e4477733a13f21ece7dc29a0b65af',
+    'alumnes-canvi-curs-sif.js' => 'c3549ab4262395b801cc4c04f16023514c938b78',
+    'alumnes-mostrar-alumne-uc111.js' => '787605d9fb23257ae432a5a34345f4f819ab978e',
+];
+$menuAjax = [
+    'mostrarSideBar.php',
+    'mostrarSideBarUser.php',
+    'actualitzarDesplegableMenu.php',
+    'mostrarSideBarMenu.php',
+    'mostrarSideBarMenu_v5.php',
+    'consultaMenuLateralDesplegat.php',
+    'consultaRolsEdicio.php',
+    'consultaRolsUsuari.php',
+];
+$missingTemplates = [
+    'templates/inscripcions/dades/dadesNecesariesVerificacioDescompte.php',
+    'templates/inscripcions/enviaments/inscripcio.php',
+    'templates/inscripcions/enviaments/novell_usoc.php',
+];
+$violations = [];
+foreach ($sourceBlobs as $filename => $sha) {
+    $source = $sourceRoot . '/' . $filename;
+    $public = $root . '/public/js/' . $filename;
+    if (!is_file($source) || is_link($source) || !is_readable($source)) {
+        $violations[] = 'MISSING_PRIVATE_CANDIDATE:' . $filename;
+        continue;
+    }
+    $code = file_get_contents($source);
+    if (!is_string($code) || !str_contains($code, 'SOURCE RECONCILIATION CANDIDATE ' . $filename)
+        || !str_contains($code, 'historical Git blob ' . $sha)) {
+        $violations[] = 'MISSING_SOURCE_PROVENANCE:' . $filename;
+    }
+    if (is_string($code) && (str_contains($code, 'https://intranet.prisma.cat')
+        || str_contains($code, 'http://intranet.prisma.cat')
+        || preg_match('~[\x27\x22]/ajax/~', $code))) {
+        $violations[] = 'UNSCOPED_LEGACY_URL:' . $filename;
+    }
+    // Publication is a separate, reviewed action. Never allow a partial
+    // migration to turn these incomplete scripts into browser-executed code.
+    if (file_exists($public) || is_link($public)) {
+        $violations[] = 'PREMATURE_PUBLIC_COPY:' . $filename;
+    }
+}
+$unportedAjax = [];
+foreach ($menuAjax as $filename) {
+    if (!is_file($root . '/app/ajax/' . $filename)
+        || !is_file($root . '/public/ajax/' . $filename)) {
+        $unportedAjax[] = $filename;
+    }
+}
+$absentTemplates = [];
+foreach ($missingTemplates as $file) {
+    if (!is_file($root . '/' . $file) || is_link($root . '/' . $file)) {
+        $absentTemplates[] = $file;
+    }
+}
+sort($violations, SORT_STRING);
+$status = $violations === [] ? 'PRIVATE_SOURCES_RECONCILED_RELEASE_BLOCKED'
+    : 'NO_GO_PRIVATE_SOURCE_RECONCILIATION';
+echo json_encode([
+    'audit' => 'INTRA_DEV_JS_SOURCE_RECONCILIATION_V1',
+    'status' => $status,
+    'private_candidates' => count($sourceBlobs),
+    'source_violations' => $violations,
+    'legacy_menu_endpoints_unported' => $unportedAjax,
+    'private_templates_unavailable' => $absentTemplates,
+    'browser_ready' => false,
+    'safe_to_deploy' => false,
+    'limits' => 'Offline source provenance only; live Comvive JS, legacy GET writes, RBAC, CSRF, Apache and HTTP remain unverified',
+], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES
+    | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), "\n";
+exit($violations === [] ? 0 : 2);
