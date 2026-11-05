@@ -17,14 +17,12 @@ foreach ($pages as $path) {
     $text = file_get_contents($path);
     if (!is_string($text)) { $problems[] = basename($path) . ':NOT_TEXT'; continue; }
 
-    // Page assets (not external CDN URLs) must resolve under the DEV prefix.
-    if (preg_match('~\b(?:src|href)=["\']/(?:assets/(?:css|js|vendor)|css|js)/~', $text)) {
-        $problems[] = basename($path) . ':UNPREFIXED_ASSET';
+    // Root-relative URLs are correct on the dedicated DEV vhost.
+    // Shared-host prefixes and PRE absolute links must not leak into DEV.
+    if (str_contains($text, '/intranet-dev/') || str_contains($text, 'https://intranet-pre.prisma.cat')) {
+        $problems[] = basename($path) . ':STALE_SHARED_HOST_URL';
     }
-    if (preg_match('~\b(?:href|action)=["\']/(?:ajax/|alumnes(?:/|-)|sif(?:/|-)|uc[0-9])~', $text)) {
-        $problems[] = basename($path) . ':UNPREFIXED_LINK';
-    }
-    preg_match_all('~\b(?:src|href)=["\']/intranet-dev/((?:assets/(?:css|js|vendor)|css|js)/[A-Za-z0-9_./-]+\.(?:css|js))(?=[?"\'])~i', $text, $assets);
+    preg_match_all('~\b(?:src|href)=["\']/((?:assets/(?:css|js|vendor)|css|js)/[A-Za-z0-9_./-]+\.(?:css|js))(?=[?"\'])~i', $text, $assets);
     foreach (array_unique($assets[1]) as $relative) {
         ++$checkedRefs;
         $file = $root . '/public/' . $relative;
@@ -35,9 +33,9 @@ foreach ($scripts as $path) {
     if (is_link($path) || !is_readable($path)) { $problems[] = basename($path) . ':UNREADABLE'; continue; }
     $text = file_get_contents($path);
     if (!is_string($text)) { $problems[] = basename($path) . ':NOT_TEXT'; continue; }
-    // Exact lexical browser URL forms only. Dynamic URLs still need HTTP QA.
-    if (preg_match('~["\']/(?:ajax/|alumnes(?:/|-)|sif(?:/|-)|uc[0-9]{2,3}[-/]|factura-|factures-)~', $text)) {
-        $problems[] = basename($path) . ':UNPREFIXED_JS_ROUTE';
+    // Root-relative JS routes are correct. The old shared-host prefix is not.
+    if (str_contains($text, '/intranet-dev/') || str_contains($text, 'https://intranet-pre.prisma.cat')) {
+        $problems[] = basename($path) . ':STALE_SHARED_HOST_JS_ROUTE';
     }
     if (str_contains($text, 'https://intranet.prisma.cat/')) {
         $problems[] = basename($path) . ':PRODUCTION_HOST_IN_DEV_JS';
@@ -51,13 +49,13 @@ $missing = array_keys($missing);
 sort($missing, SORT_STRING);
 $pass = $problems === [] && $missing === [];
 echo json_encode([
-    'audit' => 'INTRA_DEV_BROWSER_PREFIX_AND_ASSETS_V1',
+    'audit' => 'INTRA_DEV_BROWSER_ROOT_AND_ASSETS_V2',
     'status' => $pass ? 'STATIC_URLS_PRESENT_HTTP_PENDING' : 'NO_GO_URLS_OR_MISSING_ASSETS',
     'page_count' => count($pages), 'js_count' => count($scripts),
     'page_asset_refs_checked' => $checkedRefs,
     'unprefixed_or_unsafe' => $problems,
     'missing_assets' => $missing,
     'safe_to_deploy' => false,
-    'not_verified' => ['dynamic URLs', 'server JS versions', 'Apache Alias', 'sessions', 'HTTP E2E'],
+    'not_verified' => ['dynamic URLs', 'server JS versions', 'dedicated Apache vhost', 'sessions', 'HTTP E2E'],
 ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), "\n";
 exit($pass ? 0 : 2);

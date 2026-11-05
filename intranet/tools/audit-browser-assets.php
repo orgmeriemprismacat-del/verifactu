@@ -64,7 +64,7 @@ $record = static function (string $source, string $url, string $file) use (&$mis
     }
 };
 $browserTag = <<<'REGEX'
-~\b(?:src|href)\s*=\s*["']((?:/intranet-dev/|/|\./)?(?:(?:assets/(?:css|js|vendor))|css|js)/[A-Za-z0-9_./-]+\.(?:css|js))(?=[?"'])~i
+~\b(?:src|href)\s*=\s*["']((?:/|\./)?(?:(?:assets/(?:css|js|vendor))|css|js)/[A-Za-z0-9_./-]+\.(?:css|js))(?=[?"'])~i
 REGEX;
 $publicPrefix = <<<'REGEX'
 ~\b(?:src|href)\s*=\s*["'](?:/|\./)?public/(?:css|js)/~i
@@ -81,13 +81,16 @@ foreach ($sources as $sourcePath) {
     }
     ++$checkedSources;
     $source = substr($sourcePath, strlen($root) + 1);
+    if (str_contains($body, '/intranet-dev/')) {
+        $violations[] = 'STALE_SHARED_HOST_PREFIX:' . $source;
+    }
     $body = str_replace('\"', '"', $body);
     if (preg_match($publicPrefix, $body)) {
         $violations[] = 'PUBLIC_SEGMENT_IN_BROWSER_URL:' . $source;
     }
     preg_match_all($browserTag, $body, $matches);
     foreach (array_unique($matches[1]) as $url) {
-        $relative = preg_replace('~^(?:/intranet-dev/|/|\./)~', '', $url);
+        $relative = preg_replace('~^(?:/|\./)~', '', $url);
         if (!is_string($relative) || str_contains('/' . $relative . '/', '/../') || str_contains($relative, '//')) {
             $violations[] = 'INVALID_ASSET_REFERENCE:' . $source;
             continue;
