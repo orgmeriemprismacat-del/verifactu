@@ -600,7 +600,8 @@ try {
 	// Even with the gp2 cutover OFF, never emit a NEW historical V1
 	// bearer in an HTTP URL path. Old path URLs remain readable on PAY.
 	// The canonical privacy script exchanges either token via POST/cookie.
-	$urlIdPag = PrismaPayUrls::url('/pagaments/') . '#' . $hashIdPag;
+	// Original PrisMa contract: the encrypted IDPAG is appended to the URL path.
+	$urlIdPag = PrismaPayUrls::url('/pagaments/') . $hashIdPag;
 
 	$titolPack = $textTitolCurs->obtenirText();
 	$pagFrac = $textPagFrac->obtenirText();
