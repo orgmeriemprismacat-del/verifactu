@@ -23,6 +23,7 @@ $offlineChecks = [
     'tests/test-private-canonical-includes.php',
     'tests/test-private-literal-requires.php',
     'tests/test-private-js-reconciliation.php',
+    'tests/test-legacy-menu-compat.php',
     'tests/test-dev-student-menu-read.php',
     'tests/test-private-template-dependencies.php',
     'tests/test-dev-explicit-rewrites.php',

@@ -83,16 +83,24 @@ foreach ($sourceBlobs as $filename => $sha) {
         $violations[] = 'PREMATURE_PUBLIC_BUSINESS_COPY:' . $filename;
     }
 }
-// Historic endpoints are intentionally not copied: both menu scripts
-// use one authenticated read-only adapter. Detect accidental resurrection.
+// Compatibility endpoints are reviewed thin aliases to the unified
+// menu.php controller, not resurrected historical PHP implementations.
 $unportedAjax = [];
-$legacyUnpublished = [];
+$legacyCompatible = [];
 foreach ($menuAjax as $filename) {
-    if (file_exists($root . '/public/ajax/' . $filename)
-        || file_exists($root . '/app/ajax/' . $filename)) {
+    $public = $root . '/public/ajax/' . $filename;
+    $private = $root . '/app/ajax/' . $filename;
+    $publicCode = is_file($public) && !is_link($public) ? file_get_contents($public) : false;
+    $privateCode = is_file($private) && !is_link($private) ? file_get_contents($private) : false;
+    if (!is_string($publicCode) || !is_string($privateCode)
+        || !str_contains($publicCode, 'IntranetPublicBoundary::enforce(__FILE__)')
+        || !str_contains($publicCode, '/app/ajax/' . $filename)
+        || !str_contains($privateCode, "require __DIR__ . '/menu.php';")
+        || str_contains($privateCode, 'session_start(')
+        || str_contains($privateCode, 'unserialize(')) {
         $violations[] = 'UNREVIEWED_LEGACY_MENU_ENDPOINT:' . $filename;
     } else {
-        $legacyUnpublished[] = $filename;
+        $legacyCompatible[] = $filename;
     }
 }
 if (!is_file($root . '/app/ajax/menu.php')
@@ -117,8 +125,8 @@ echo json_encode([
     'business_assets_still_private' => 2,
     'source_violations' => $violations,
     'legacy_menu_endpoints_unported' => $unportedAjax,
-    'legacy_menu_endpoints_intentionally_replaced' => $legacyUnpublished,
-    'menu_replacement' => '/ajax/menu.php (read-only, rechecked session)',
+    'legacy_menu_endpoints_compatibility' => $legacyCompatible,
+    'menu_replacement' => '/ajax/menu.php (authenticated, CSRF-guarded optional preference write)',
     'private_templates_unavailable' => $absentTemplates,
     'browser_ready' => false,
     'safe_to_deploy' => false,
