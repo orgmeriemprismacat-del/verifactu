@@ -1,3 +1,6 @@
+> **Evidències del SIF (05/11/2026):** [estàndard transversal de noms d'imatges i registres, 106 tipus, 50 escenaris i matriu de 142 UC històriques + UC-130](05-proves-i-evidencies/00-estandard-sif/README.md). Decisió [DEC-EVID-SIF-2026-11-05-01](../00-control/01-governanca/DEC-EVID-SIF-2026-11-05-01.md). **Catàleg per a futures proves; no implica que estiguin executades ni un GO.**
+
+
 # Documentació vigent del projecte VERI*FACTU / SIF
 
 **UC-007 · DESENVOLUPAMENT COMPLET A MAIN (28/10/2026):** [certificació del recorregut intern F01–F07/AL16–AL18 DEV/TEST, SHA i límits](04-casos-us/UC-007/2026-10-28-integracio-main.md). #1395 fusionada a `94a80d08f6ea42491c2eeb2452df22e2c1f03a6f`; 19/119/8 comprovacions de blobs/dependències i 69 paths d'integració verificats estàticament. **SUPERADES PARCIALMENT PER aquest tancament** les notes UC007 de candidata/main pendent següents, conservades com a antecedent. Proves prèvies vinculades als seus blobs, sense nova execució; entorn i #444/#1376/#696 ajornats, sense desplegament ni activació.

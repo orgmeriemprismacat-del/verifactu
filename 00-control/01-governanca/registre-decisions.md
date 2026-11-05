@@ -1,3 +1,8 @@
+## 2026-11-05 · DEC-EVID-SIF-2026-11-05-01 — nomenclatura única de captures i evidències SIF
+
+**ACORDADA per encàrrec explícit de la responsable**: definir i registrar una convenció única per a noms de captures i evidències de totes les proves del SIF, sense renumerar E01–E14/T01–T11/F01–F14 de UC-015 ni marcar proves com executades. Identificador immutable per execució, noms `ID_PROVA__CODI__slug__v01__anon.ext`, originals privats i anonimitzats a Git, hashes i acta. [Decisió](DEC-EVID-SIF-2026-11-05-01.md) · [Catàleg, 50 escenaris i mapatge UC](../../documentacio/05-proves-i-evidencies/00-estandard-sif/README.md). **Documentació en PR, no executat / no desplegat / no GO fiscal.**
+
+
 ## 2026-11-04 · DEC-INTRA-PUBLIC-2026-11-04-01 — preparar DocumentRoot públic i preservar codi privat
 **ACORDADA per la responsable:** establir `intranet/public/` com a futur DocumentRoot, amb CSS/JS/recursos estàtics públics, endpoints HTTP AJAX revisats, classes/serveis a `app/` i plantilles PHP privades a `templates/`. Auditat el ZIP actual INTRA-DEV: 46 fitxers sota pin SHA-256, 27 còpies datades i un manifest privat NO disponible; només staging de CSS/JS en repositori, sense portar el login ni AJAX del ZIP en bloc. Detectada la incompatibilitat dels selectors de colors amb el renderer actual sense `id`; categorizació futura per `ID_FUNCIO`. **IMPLEMENTAT EN BRANCA ESTRUCTURAL / NO DESPLEGAT / NO-GO DE CUTOVER** fins a conciliació i proves. [Decisió](DEC-INTRA-PUBLIC-2026-11-04-01.md) · [Auditoria](../../documentacio/07-operacio-i-desplegaments/2026-11-04-intranet-public-zip-auditoria.md).
 
