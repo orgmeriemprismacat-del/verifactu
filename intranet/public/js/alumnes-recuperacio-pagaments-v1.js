@@ -44,7 +44,7 @@
     button.disabled = true;
     status.textContent = 'Consultant evidències internes…';
     try {
-      const response = await fetch('/intranet-dev/ajax/alumnes/sifRecuperacioPagamentV1.php', {
+      const response = await fetch('/ajax/alumnes/sifRecuperacioPagamentV1.php', {
         method: 'POST',
         credentials: 'same-origin',
         cache: 'no-store',

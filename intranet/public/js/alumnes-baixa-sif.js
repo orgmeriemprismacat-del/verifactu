@@ -18,7 +18,7 @@
 	}
 
 	function apiUrl(file) {
-		return '/intranet-dev/ajax/alumnes/' + file;
+		return '/ajax/alumnes/' + file;
 	}
 
 	async function postJson(file, payload) {
@@ -501,7 +501,7 @@
 				if (typeof reloadUrl === 'function') {
 					reloadUrl();
 				} else {
-					window.location.href = '/intranet-dev/alumnes-baixa-sif.php';
+					window.location.href = '/alumnes-baixa-sif.php';
 				}
 			}, 500);
 		} catch (error) {

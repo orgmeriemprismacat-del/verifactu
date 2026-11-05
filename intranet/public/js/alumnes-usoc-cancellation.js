@@ -13,7 +13,7 @@
     };
     async function request(payload) {
         const csrf=document.querySelector('meta[name="csrf-token-alumnes-lifecycle"]')?.content||'';
-        const response=await fetch('/intranet-dev/ajax/alumnes/sifUsoc.php',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf,'X-Requested-With':'XMLHttpRequest'},body:JSON.stringify(payload)});
+        const response=await fetch('/ajax/alumnes/sifUsoc.php',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf,'X-Requested-With':'XMLHttpRequest'},body:JSON.stringify(payload)});
         const data=await response.json(); if (!response.ok||data.ok!==true) throw new Error(data.error||'Operació no confirmada.');return data;
     }
     function showStatus(data,context) {

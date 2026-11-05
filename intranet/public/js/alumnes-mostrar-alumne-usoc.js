@@ -1,7 +1,7 @@
 (function (window, $) {
     'use strict';
 
-    var endpoint = '/intranet-dev/ajax/alumnes/sifUsoc.php';
+    var endpoint = '/ajax/alumnes/sifUsoc.php';
     var panelId = 'uc013-usoc-panel';
 
     document.addEventListener('shown.bs.modal', function (event) {
@@ -90,7 +90,7 @@
 
         panel.append(summary(usocCase));
         if (/^[1-9][0-9]*$/.test(String(usocCase.ID_INSC)) && /^[1-9][0-9]*$/.test(String(usocCase.IDPAG))) {
-            panel.append($('<a>').addClass('btn btn-outline-primary').attr('href', '/intranet-dev/alumnes-usoc-financament.php?id_insc=' + encodeURIComponent(usocCase.ID_INSC) + '&idpag=' + encodeURIComponent(usocCase.IDPAG)).text('Obrir expedient, canvi de curs o baixa USOC'));
+            panel.append($('<a>').addClass('btn btn-outline-primary').attr('href', '/alumnes-usoc-financament.php?id_insc=' + encodeURIComponent(usocCase.ID_INSC) + '&idpag=' + encodeURIComponent(usocCase.IDPAG)).text('Obrir expedient, canvi de curs o baixa USOC'));
         }
 
         var entityUuid = String(usocCase.UUID_ENTITY_INVOICE || '').trim();

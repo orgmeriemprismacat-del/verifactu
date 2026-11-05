@@ -1,5 +1,5 @@
 let urlPagina = window.location.pathname.split('?')[0];
-let path = "/intranet-dev/ajax/";
+let path = "/ajax/";
 let idsInsc = [];
 let uc004EntityId = 0;
 let uc004CsrfToken = '';

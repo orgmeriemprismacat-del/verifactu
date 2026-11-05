@@ -1,6 +1,6 @@
 let urlPagina = window.location.pathname.split('?')[0];
 let veureUnaFactura = "";
-let path = window.location.origin + "/intranet-dev/ajax/";
+let path = window.location.origin + "/ajax/";
 let uc007SearchGeneration = 0;
 let uc007SifSearchRequest = null;
 let uc007LegacySearchRequest = null;
@@ -519,7 +519,7 @@ function uc007ResolveEnrollment(id, generation) {
 			(typeof res.count === 'undefined' || res.count === 0) &&
 			(typeof res.has_more === 'undefined' || res.has_more === false)) {
 			$('#resultats-cerca').html('<div class="card-body"><p>No hi ha cap factura SIF relacionada amb aquesta matrícula.</p>' +
-				'<a href="/intranet-dev/factures-historiques.php">Consultar documents històrics</a></div>').show();
+				'<a href="/factures-historiques.php">Consultar documents històrics</a></div>').show();
 			amagarLoadingModal();
 			return;
 		}
