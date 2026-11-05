@@ -696,11 +696,11 @@ try {
 				$usernameInsc,
 				$passwordInsc,
 				'Secretaria PrisMa',
-				'inscripcions@prisma.cat',
+				'inscripcions@formacio.prisma.cat',
 				$nomCognoms,
 				$email,
 				'Secretaria PrisMa',
-				'inscripcions@prisma.cat',
+				'inscripcions@formacio.prisma.cat',
 				$subjectMailInsc,
 				$msgInsc
 			);
@@ -720,7 +720,7 @@ try {
 				$nomCognoms,
 				$email,
 				'PrisMa Secretaria',
-				'resguard.secretaria@prisma.cat',
+				'resguard.secretaria@formacio.prisma.cat',
 				$subject2,
 				$missatge
 			);
@@ -740,7 +740,7 @@ try {
 				$nomCognoms,
 				$email,
 				'Secretaria PrisMa',
-				'inscripcions@prisma.cat',
+				'inscripcions@formacio.prisma.cat',
 				$subject,
 				$missatge
 			);
@@ -835,7 +835,7 @@ try {
 				$nomCognoms,
 				$email,
 				'PrisMa Secretaria',
-				'resguard.secretaria@prisma.cat',
+				'resguard.secretaria@formacio.prisma.cat',
 				$subject2,
 				$missatge
 			);

@@ -3,7 +3,7 @@
 const fs = require('fs');
 const vm = require('vm');
 const path = require('path');
-const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'alumnes-pagaments.js'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'alumnes-pagaments.js'), 'utf8');
 const policyStart = source.indexOf('function sifUc002DefinitiveNoMutation(');
 const policyEnd = source.indexOf('function sifUc002HoldUnknownPayment(', policyStart);
 if (policyStart < 0 || policyEnd < policyStart) throw new Error('UC002 guard missing');
@@ -64,7 +64,7 @@ const hold = source.slice(holdStart, holdEnd);
 check('recovery holds original command and disables inputs', hold.includes("data('command')") &&
       hold.includes("data('sif-recovery-required', true)") && hold.includes("prop('disabled', true)"));
 check('recovery does not dispatch or create a new command', !hold.includes('sifAjaxJson(') && !hold.includes('sifUuidV4('));
-const preDispatch = fs.readFileSync(path.join(__dirname, '..', 'ajax', 'alumnes', 'efectuarPagament.php'), 'utf8');
+const preDispatch = fs.readFileSync(path.join(__dirname, '..', 'app', 'ajax', 'alumnes', 'efectuarPagament.php'), 'utf8');
 const stop = preDispatch.indexOf('http_response_code(503);');
 const marker = preDispatch.indexOf('"boundary"=>"UC002_PRE_DISPATCH_503"');
 const returnAt = preDispatch.indexOf('return;', stop);
@@ -76,7 +76,7 @@ check('local 503 has typed no-mutation and no-recovery',
     preDispatch.slice(stop, returnAt).includes('"recovery_required"=>false'));
 // Keep PHP's exception boundary and the browser's release policy aligned.
 const failureSource = fs.readFileSync(
-    path.join(__dirname, '..', 'Uc002PaymentFailureOutcome.php'), 'utf8'
+    path.join(__dirname, '..', 'app', 'Uc002PaymentFailureOutcome.php'), 'utf8'
 );
 const postDispatch = failureSource.indexOf('if ($dispatchStarted) {');
 const releaseConditional = failureSource.indexOf('...($status === 503 ? [');

@@ -328,58 +328,51 @@ final class VersionPanelUiContractTest
     {
         $workflow = $this->read('../.github/workflows/uc010-sif-checks.yml');
         foreach ([
-            'php -l intranet/SifPanelLaunchToken.php',
-            'php -l intranet/SifIncidentPanelRuntimeGate.php',
-            'php -l intranet/ajax/sif/sifPanelLaunch.php',
-            'php -l intranet/sif-verifactu.php',
-            'node --check intranet/js/sif-verifactu.js',
+            'php -l intranet/app/SifPanelLaunchToken.php',
+            'php -l intranet/app/SifIncidentPanelRuntimeGate.php',
+            'php -l intranet/app/ajax/sif/sifPanelLaunch.php',
+            'php -l intranet/app/pages/sif-verifactu.php',
+            'node --check intranet/public/js/sif-verifactu.js',
+            'php intranet/tests/test-dev-pre-domain-session-asset-contract.php',
         ] as $command) {
             Assert::stringContainsString($command, $workflow);
         }
     }
 
-
-    public function testSharedIntranetDomainPathsStayInsideTheCorrectApplication(): void
+    public function testIndependentIntranetHostsUseRootRelativeAssets(): void
     {
         $config = $this->read('config/sif.php');
         $resolver = $this->read('src/Http/IncidentIntranetUrl.php');
-        $page = $this->read('../intranet/sif-verifactu.php');
-        $script = $this->read('../intranet/js/sif-verifactu.js');
+        $gateway = $this->read('../intranet/public/sif-verifactu.php');
+        $page = $this->read('../intranet/app/pages/sif-verifactu.php');
+        $script = $this->read('../intranet/public/js/sif-verifactu.js');
+        $htaccess = $this->read('../intranet/public/.htaccess');
         $versions = $this->read('public/sif/versions/app.js');
         $incidents = $this->read('public/sif/incidencies/app.js');
 
-        Assert::stringContainsString(
-            "'development', 'dev' => 'https://intranet-pre.prisma.cat/intranet-dev'",
-            $config
-        );
-        Assert::stringContainsString(
-            "'preproduction' => 'https://intranet-pre.prisma.cat/intranet-pre'",
-            $config
-        );
-        Assert::stringContainsString("'/intranet-dev'", $resolver);
-        Assert::stringContainsString("'/intranet-pre'", $resolver);
+        Assert::stringContainsString("'development', 'dev' => 'https://intranet-dev.prisma.cat'", $config);
+        Assert::stringContainsString("'preproduction' => 'https://intranet-pre.prisma.cat'", $config);
+        Assert::stringContainsString("'development', 'dev' => ['intranet-dev.prisma.cat', '']", $resolver);
+        Assert::stringContainsString("'preproduction' => ['intranet-pre.prisma.cat', '']", $resolver);
         Assert::stringContainsString('in_array($path, $allowedPaths, true)', $resolver);
+        Assert::stringContainsString('IntranetPublicBoundary::enforce(__FILE__);', $gateway);
+        Assert::stringContainsString('/app/pages/sif-verifactu.php', $gateway);
+        Assert::stringContainsString('RewriteBase /', $htaccess);
+
         foreach ([
-            './css/general.min.css', './css/general_v5.min.css',
-            './css/sif-verifactu.css', './js/general_v5.js',
-            './js/sif-verifactu.js', './sif-registres-aeat.php',
-        ] as $relative) {
-            Assert::stringContainsString($relative, $page);
+            '/css/general.min.css', '/assets/css/general_v5.min.css',
+            '/css/sif-verifactu.css', '/js/general_v5.js',
+            '/js/sif-verifactu.js', './sif-registres-aeat.php',
+        ] as $asset) {
+            Assert::stringContainsString($asset, $page);
         }
-        Assert::stringContainsString("./ajax/sif/sifPanelLaunch.php", $script);
-        Assert::stringContainsString("./ajax/sif/sifIncidents.php", $script);
+        Assert::stringContainsString("'/ajax/sif/sifPanelLaunch.php'", $script);
+        Assert::stringContainsString("'/ajax/sif/sifIncidents.php'", $script);
         Assert::stringContainsString("intranetBaseUrl + '/sif-verifactu.php'", $versions);
         Assert::stringContainsString('intranetUrl(', $incidents);
-        foreach ([
-            'href="/css/', 'src="/js/', 'href="/sif-registres-aeat.php"',
-        ] as $forbidden) {
-            if (str_contains($page, $forbidden)) {
-                Assert::fail('Intranet assets may not escape DEV/PRE subdirectories');
-            }
-        }
-        foreach (["'/ajax/sif/sifPanelLaunch.php'", "'/ajax/sif/sifIncidents.php'"] as $forbidden) {
-            if (str_contains($script, $forbidden)) {
-                Assert::fail('Intranet AJAX may not escape DEV/PRE subdirectories');
+        foreach (['/intranet-dev/', '/intranet-pre/'] as $legacyPrefix) {
+            if (str_contains($page, $legacyPrefix) || str_contains($script, $legacyPrefix)) {
+                Assert::fail('Intranet page or AJAX contains an obsolete shared-host prefix');
             }
         }
     }

@@ -24,7 +24,16 @@ let php, browser, backend, base;
 const copy = file => {
   const target = path.join(temporary, file);
   fs.mkdirSync(path.dirname(target), {recursive: true});
-  fs.copyFileSync(path.join(root, file), target);
+  const browserAsset = /^(?:js|css)\//.test(file);
+  const source = path.join(root, ...(browserAsset ? ['public'] : []), file);
+  fs.copyFileSync(source, target);
+  // The standalone PHP fixture serves its original URL root; page preflight
+  // resolves the same bytes through the canonical private-root/public layout.
+  if (browserAsset) {
+    const canonical = path.join(temporary, 'public', file);
+    fs.mkdirSync(path.dirname(canonical), {recursive: true});
+    fs.copyFileSync(source, canonical);
+  }
 };
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const success = title => { passed++; console.log('PASS ' + title); };

@@ -1,0 +1,183 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__ . '/LegacyMenuRoleVisibility.php';
+require_once __DIR__ . '/LegacyInvoiceReadAuthorization.php';
+require_once __DIR__ . '/IntranetHomeTopic.php';
+require_once __DIR__ . '/IntranetProfileImages.php';
+
+/** Original INTRA shell and migrated home/calendar data. No business writers. */
+final class IntranetDevHome
+{
+    private const BASE_PATH = '/';
+    private const CALENDARS = [
+        '/calendar_meriem/' => '%%', '/devolper/calendar/' => '%10%',
+        '/marqueting/calendar/' => '%01%', '/xarxes/calendar/' => '%04%', '/mailing/calendar/' => '%05%',
+    ];
+    private static function e(mixed $value): string { return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
+
+    private static function rows(ConnexioIntranet $db, string $sql, string $types = '', array $params = []): array
+    {
+        try {
+            $q = $db->prepare($sql);if ($types !== '') $q->bind_param($types, ...$params);
+            $q->execute();$q->store_result();$meta = $q->result_metadata();
+            if ($meta === false) throw new RuntimeException('DEV_ACCESS_HOME_READ_FAILED');
+            $names = array_map(static fn($f) => $f->name, $meta->fetch_fields());$meta->free();
+            $row = array_fill_keys($names, null);$refs = [];
+            foreach ($names as $name) $refs[] = &$row[$name];
+            $q->bind_result(...$refs);$out = [];
+            while ($q->fetch()) { $copy = [];foreach ($names as $name) $copy[$name] = $row[$name];$out[] = $copy; }
+            return $out;
+        } finally { $db->closeStmt(); }
+    }
+
+    private static function icon(string $html): string
+    {
+        preg_match('/class=[\'\"][^\'\"]*material-icons[^\'\"]*[\'\"][^>]*>\s*([a-z0-9_]+)\s*</i', $html, $match);
+        return '<i class="material-icons" aria-hidden="true">' . self::e($match[1] ?? 'folder') . '</i>';
+    }
+
+    private static function link(array $a): ?string
+    {
+        if ($a['URL'] === '/home/') return self::BASE_PATH;
+        if ($a['URL'] === '/perfil/mostra-perfil/') return '/perfil/mostra-perfil/';
+        if (isset(self::CALENDARS[$a['URL']])) return self::BASE_PATH . '?apartat=' . (int) $a['ID'];
+        return null;
+    }
+
+    private static function tree(array $sections, int $parent = 0, int $depth = 0): string
+    {
+        if ($depth > 8) return '';
+        $html = '';
+        foreach ($sections as $a) {
+            if ((int) $a['ID_NIVELL_PARE'] !== $parent || (int) $a['ID'] === $parent) continue;
+            $children = self::tree($sections, (int) $a['ID'], $depth + 1);
+            $label = self::icon((string) $a['ICONA']) . '<span class="sidebar-normal">' . self::e($a['NOM']) . '</span>';
+            if ($children !== '') {
+                $html .= '<li class="nav-item"><details class="nav-group"><summary class="nav-link">' . $label . '<span class="caret"></span></summary><ul class="nav">' . $children . '</ul></details></li>';
+            } else {
+                $href = self::link($a);
+                $html .= '<li class="nav-item">' . ($href !== null ? '<a class="nav-link" href="' . self::e($href) . '">' . $label . '</a>'
+                    : '<span class="nav-link pending-route" aria-disabled="true" title="Pantalla pendent de desplegar a DEV">' . $label . '</span>') . '</li>';
+            }
+        }
+        return $html;
+    }
+
+    private static function avatar(mixed $reference, string $name, bool $large = false): string
+    {
+        $class = 'profile-avatar' . ($large ? ' profile-avatar-large' : '');
+        $filename = IntranetProfileImages::approvedFilename($reference);
+        if ($filename !== null && IntranetProfileImages::available($filename)) {
+            return '<img class="' . $class . '" src="/foto-perfil.php?file=' . rawurlencode($filename)
+                . '" alt="' . self::e('Fotografia de ' . $name) . '" width="'
+                . ($large ? '210' : '46') . '" height="' . ($large ? '210' : '46') . '">';
+        }
+        return '<span class="' . $class . '" role="img" aria-label="Sense fotografia">'
+            . self::e(mb_substr($name, 0, 1)) . '</span>';
+    }
+
+    private static function profile(array $profile, string $rolesHtml): string
+    {
+        $name = trim((string) $profile['NOM'] . ' ' . (string) ($profile['COGNOMS'] ?? ''));
+        $roles = $rolesHtml !== '' ? $rolesHtml : '<span class="prisma-profile-empty">Sense rols assignats</span>';
+        return '<section class="card card-blau prisma-profile-card" aria-labelledby="profile-title">'
+            . '<div class="card-header"><h1 id="profile-title">DADES DEL PERFIL</h1></div><div class="card-body">'
+            . '<div class="prisma-profile-photo">' . self::avatar($profile['IMG_PERFIL'], $name, true)
+            . '<button type="button" class="change-pass" disabled aria-disabled="true" '
+            . 'title="Pendent d’habilitar el canvi de contrasenya segur">CANVI DE CONTRASENYA <span aria-hidden="true">🔑</span></button>'
+            . '</div><div class="prisma-profile-fields"><h2>DADES DE L&#039;USUARI</h2><dl>'
+            . '<div><dt>NOM</dt><dd>' . self::e($profile['NOM']) . '</dd></div>'
+            . '<div><dt>COGNOMS</dt><dd>' . self::e($profile['COGNOMS'] ?? '') . '</dd></div>'
+            . '<div><dt>DEPARTAMENT</dt><dd>' . self::e($profile['DEPARTAMENT'] ?? '') . '</dd></div>'
+            . '</dl><h2>ROLS</h2><div class="prisma-profile-roles">' . $roles . '</div></div>'
+            . '</div></section>';
+    }
+
+    private static function calendar(ConnexioIntranet $db, object $user, array $section): string
+    {
+        require_once __DIR__ . '/LegacyInvoiceReadAuthorization.php';
+        // funcionalitats.ROLS never grants access. The canonical runtime
+        // authorizer must also permit this exact migrated apartat route.
+        LegacyInvoiceReadAuthorization::assertCanView($user, $section['URL']);
+        $state = $_GET['estat'] ?? 'pendents';$page = $_GET['pagina'] ?? '1';
+        if (!in_array($state, ['pendents','fets'], true) || !is_string($page) || preg_match('/^[1-9][0-9]{0,5}$/D', $page) !== 1) {
+            throw new RuntimeException('DEV_ACCESS_HOME_REQUEST_INVALID', 400);
+        }
+        $done = $state === 'fets' ? 1 : 0;$filter = self::CALENDARS[$section['URL']];
+        $count = (int) self::rows($db, 'SELECT COUNT(*) AS n FROM pendents WHERE TIPUS LIKE ? AND DOIT=?', 'si', [$filter, $done])[0]['n'];
+        $offset = ((int) $page - 1) * 30;$order = $done ? 'DATA_REALITZADA DESC,TIPUS,ID' : 'DATE_ESTIMATE,PRIORITAT,TIPUS,ID';
+        $tasks = self::rows($db, 'SELECT ID,TIPUS,TITOL,DESCRIPCIO,PRIORITAT,MOTIU_PRIO,DATE_ESTIMATE,DATA_REALITZADA,URL FROM pendents WHERE TIPUS LIKE ? AND DOIT=? ORDER BY ' . $order . ' LIMIT ? OFFSET ?', 'siii', [$filter, $done, 30, $offset]);
+        $base = self::BASE_PATH . '?apartat=' . (int) $section['ID'];
+        $html = '<section class="card card-blau"><div class="card-header"><h1>' . self::e($section['NOM']) . '</h1></div><div class="card-body">'
+            . '<nav class="calendar-tabs" aria-label="Estat dels elements"><a href="' . $base . '&amp;estat=pendents">Pendents</a><a href="' . $base . '&amp;estat=fets">Fets</a></nav>'
+            . '<h2 class="h5">' . ($done ? 'Fets' : 'Pendents') . ' <span class="badge text-bg-light">' . $count . '</span></h2>'
+            . '<p class="text-secondary">Consulta de les dades migrades. Les accions d’edició encara estan en validació.</p>';
+        if ($tasks === []) $html .= '<p>No hi ha resultats.</p>';
+        else {
+            $html .= '<div class="table-responsive"><table class="table table-striped align-middle"><thead><tr><th>Tipus</th><th>Títol</th><th>Descripció</th><th>Prioritat</th><th>Motiu</th><th>Data estimada</th>' . ($done ? '<th>Data realitzada</th>' : '') . '<th>Referència</th></tr></thead><tbody>';
+            foreach ($tasks as $task) {
+                $html .= '<tr><td>' . self::e($task['TIPUS']) . '</td><td>' . self::e($task['TITOL']) . '</td><td class="task-description">' . nl2br(self::e($task['DESCRIPCIO'])) . '</td>'
+                    . '<td>' . self::e($task['PRIORITAT']) . '</td><td>' . self::e($task['MOTIU_PRIO']) . '</td><td>' . self::e($task['DATE_ESTIMATE'] ?? '—') . '</td>'
+                    . ($done ? '<td>' . self::e($task['DATA_REALITZADA'] ?? '—') . '</td>' : '') . '<td class="task-reference">' . self::e($task['URL']) . '</td></tr>';
+            }
+            $html .= '</tbody></table></div>';
+        }
+        $html .= '<nav class="pagination-row" aria-label="Paginació">';
+        if ((int) $page > 1) $html .= '<a href="' . $base . '&amp;estat=' . $state . '&amp;pagina=' . ((int) $page - 1) . '">Anterior</a>';
+        if ($offset + 30 < $count) $html .= '<a href="' . $base . '&amp;estat=' . $state . '&amp;pagina=' . ((int) $page + 1) . '">Següent</a>';
+        return $html . '</nav></div></section>';
+    }
+
+    public static function render(ConnexioIntranet $db, object $user, string $rolesHtml, string $csrf): string
+    {
+        $username = (string) $user->getUsuari()->get();
+        $profile = self::rows($db, 'SELECT NOM,COGNOMS,DEPARTAMENT,IMG_PERFIL FROM usuaris WHERE ID=17 AND USUARI=?', 's', [$username]);
+        if (count($profile) !== 1) throw new RuntimeException('DEV_ACCESS_HOME_PROFILE_NOT_UNIQUE');
+        $profile = $profile[0];
+        [$where, $params] = LegacyMenuRoleVisibility::apartatPredicate($user->getRols());
+        $sections = self::rows($db, 'SELECT ID,ICONA,NOM,NIVELL,URL,ID_NIVELL_PARE FROM apartats WHERE ' . $where . ' ORDER BY NIVELL,ORDRE,ID', str_repeat('s', count($params)), $params);
+        $byId = [];$home = null;
+        foreach ($sections as $s) { $byId[(int) $s['ID']] = $s;if ($s['URL'] === '/home/') $home = $s; }
+        $name = trim($profile['NOM'] . ' ' . ($profile['COGNOMS'] ?? ''));$title = 'Perfil';
+        $body = '';$view = $_GET['vista'] ?? 'home';$selected = $_GET['apartat'] ?? null;
+        if (!is_string($view) || !in_array($view, ['home','perfil'], true)) throw new RuntimeException('DEV_ACCESS_HOME_REQUEST_INVALID', 400);
+        if ($selected !== null) {
+            if (!is_string($selected) || preg_match('/^[1-9][0-9]{0,9}$/D', $selected) !== 1) throw new RuntimeException('DEV_ACCESS_HOME_REQUEST_INVALID', 400);
+            $s = $byId[(int) $selected] ?? null;
+            if ($s === null) throw new RuntimeException('DEV_ACCESS_HOME_FORBIDDEN', 403);
+            if (!isset(self::CALENDARS[$s['URL']])) throw new RuntimeException('DEV_ACCESS_HOME_ROUTE_NOT_DEPLOYED', 404);
+            $title = $s['NOM'];$body = self::calendar($db, $user, $s);
+        } elseif ($view === 'home' && $home !== null) {
+            LegacyInvoiceReadAuthorization::assertCanView($user, $home['URL']);
+            $title = $home['NOM'];
+            [$where, $params] = LegacyMenuRoleVisibility::predicate($user->getRols());
+            array_unshift($params, (int) $home['ID']);
+            $features = self::rows($db, 'SELECT ID,ID_FUNCIO,NOM_FUNCIO,DESC_FUNCIO,ID_APARTAT_FUNCIO FROM funcionalitats WHERE APARTAT=? AND (' . $where . ') ORDER BY ORDRE,ID', 'i' . str_repeat('s', count($params) - 1), $params);
+            $body = '<div class="home-grid">';
+            foreach ($features as $f) {
+                $section = $byId[(int) $f['ID_APARTAT_FUNCIO']] ?? null;$href = $section ? self::link($section) : null;
+                $topic = IntranetHomeTopic::forFunctionId((int) $f['ID_FUNCIO']);
+                $body .= '<section class="card card-blau" data-home-topic="' . self::e($topic) . '" data-function-id="' . (int) $f['ID'] . '"><div class="card-header"><h2 class="h5 mb-0">' . self::e($f['NOM_FUNCIO']) . '</h2></div><div class="card-body">'
+                    . '<p>' . nl2br(self::e($f['DESC_FUNCIO'])) . '</p>';
+                if ($section !== null && isset(self::CALENDARS[$section['URL']])) {
+                    LegacyInvoiceReadAuthorization::assertCanView($user, $section['URL']);
+                    $body .= '<p>Consulta els pendents i els fets del calendari.</p>';
+                }
+                $body .= $href !== null ? '<a class="boto-blau px-4 py-2" href="' . self::e($href) . '">Consultar</a>'
+                    : '<p class="deployment-state">Contingut pendent de desplegar a DEV.</p>';
+                $body .= '</div></section>';
+            }
+            $body .= $features === [] ? '<p>No disposes de cap funcionalitat.</p></div>' : '</div>';
+        } else $body = self::profile($profile, $rolesHtml);
+        $open = $user->getMenuExt() ? ' active' : '';
+        return '<div class="contingut"><aside class="sidebar' . $open . ' h-100 position-fixed bg-white" aria-label="Menú de la intranet">'
+            . '<div class="sidebar-background position-absolute h-100 w-100"></div><div class="sidebar-wrapper position-relative pb-5 ps">'
+            . '<div class="user pb-3 mt-2 mb-4 position-relative"><a class="brand" href="/">PrisMa <small>INTRANET · DEV</small></a>'
+            . '<a class="profile-link" href="/perfil/mostra-perfil/">' . self::avatar($profile['IMG_PERFIL'], $name ?: $username) . '<span class="sidebar-normal">' . self::e($name ?: $username) . '</span></a></div>'
+            . '<ul class="nav">' . self::tree($sections) . '</ul></div></aside>'
+            . '<main class="mainpanel h-100 position-relative float-end ps"><header class="page-heading"><button id="dev-menu-toggle" class="btn-menu" aria-label="Obre o tanca el menú" aria-expanded="' . ($open ? 'true' : 'false') . '"><i class="material-icons" aria-hidden="true">menu</i></button>'
+            . '<h1>' . self::e($title) . '</h1><span class="session-state">Sessió iniciada</span><a href="/perfil/mostra-perfil/" class="account-link">' . self::e($name ?: $username) . '</a>'
+            . '<form method="post" action="/">' . $csrf . '<input type="hidden" name="action" value="logout"><button class="logout-button" aria-label="Tancar sessió"><i class="material-icons" aria-hidden="true">logout</i><span>Tancar sessió</span></button></form></header>'
+            . '<div id="content-page" class="px-3 py-2">' . $body . '</div></main></div>';
+    }
+}

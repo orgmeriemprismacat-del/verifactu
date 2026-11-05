@@ -18,7 +18,7 @@ const client = read('intranet/SifInternalUsocClient.php');
 const api = read('sif/public/api/usoc/manage.php');
 const writer = read('sif/src/Service/UsocSecretaryLegacyWriter.php');
 const service = read('sif/src/Service/UsocSecretaryValidationService.php');
-const js = read('intranet/js/uc019-secretaria.js');
+const js = read('intranet/public/js/uc019-secretaria.js');
 check('Default DEV gate on page and endpoint',
     page.includes('UC019SecretaryAccess::assertEnabled()') &&
     endpoint.includes('UC019SecretaryAccess::assertEnabled()'));

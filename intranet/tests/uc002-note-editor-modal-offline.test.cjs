@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const source = fs.readFileSync(path.join(__dirname, '../js/uc002-legacy-note-editor.js'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, '../public/js/uc002-legacy-note-editor.js'), 'utf8');
 class Element {
     constructor(tag) {
         this.tag = tag; this.id = ''; this.children = []; this.listeners = {};

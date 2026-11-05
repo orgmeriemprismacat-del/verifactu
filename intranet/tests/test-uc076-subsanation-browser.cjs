@@ -1,7 +1,7 @@
 'use strict';
 // Actual browser module, small DOM and fetch doubles. No browser/HTTP/cookies.
 const assert = require('node:assert/strict');
-const api = require('../js/uc076-registre-subsanacio.js');
+const api = require('../public/js/uc076-registre-subsanacio.js');
 class Element {
     constructor() { this.hidden = false; this.disabled = false; this.checked = false; this.value = ''; this.textContent = ''; this.children = []; this.listeners = {}; this.attributes = {}; this.fields = {}; }
     addEventListener(name, fn) { this.listeners[name] = fn; }

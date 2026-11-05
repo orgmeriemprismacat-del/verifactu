@@ -44,11 +44,19 @@ final class PublicPrismaSummary
             || (in_array($scope, ['cdd', 'profile', 'tastet'], true) && $type !== '0')) {
             throw new RuntimeException('WEB_SUMMARY_INVALID_REQUEST', 400);
         }
-        $allowed = ['codi', 'tipus', 'scope', 'dispositiu'];
+        // Legacy jQuery callers use cache:false, which adds a numeric "_" query
+        // parameter. It is not domain input: accept only that cache-buster while
+        // retaining the strict allowlist and all DEV/visibility gates.
+        $allowed = ['codi', 'tipus', 'scope', 'dispositiu', '_'];
         foreach (array_keys($_GET) as $parameter) {
             if (!in_array($parameter, $allowed, true)) {
                 throw new RuntimeException('WEB_SUMMARY_INVALID_REQUEST', 400);
             }
+        }
+        if (array_key_exists('_', $_GET)
+            && (!is_string($_GET['_'])
+                || preg_match('/^[0-9]{1,20}$/D', $_GET['_']) !== 1)) {
+            throw new RuntimeException('WEB_SUMMARY_INVALID_REQUEST', 400);
         }
         self::assertAllowed($scope);
         return [$type === '1' ? 'pack' : 'course', $code, $scope];
@@ -631,6 +639,38 @@ final class PublicPrismaSummary
         }
     }
 
+    /**
+     * Fallback del disseny genèric si l'FTP encara no serveix prisma-resum.css.
+     * Es manté aquí (un únic renderitzador) per no crear un modal propi de tastets.
+     * És dins del modal perquè l'AJAX només importa .prisma-summary-modal.
+     */
+    private static function criticalLayoutCss(): string
+    {
+        return <<<'CSS'
+/* Critical fallback shared by course, pack, CDD and tastet summaries.
+   The HTTP stylesheet provides the complete design, but on FTP releases
+   a missing/stale asset must not leave an unbounded image or clipped content. */
+.prisma-summary-modal .modal-dialog{max-width:820px;width:calc(100% - 1.5rem);margin:1rem auto}
+.prisma-summary-modal .modal-content{max-height:calc(100vh - 2rem);max-height:calc(100dvh - 2rem);overflow:hidden;background:var(--bg-white,#fff)}
+.prisma-summary-modal .modal-body{padding:0;overflow-y:auto;overscroll-behavior:contain}
+.prisma-summary-modal .summary-media{position:relative;display:flex;justify-content:center;align-items:center;overflow:hidden;background:var(--bg-body-destacat-color,#eee);min-height:150px}
+.prisma-summary-modal .summary-poster{display:block;width:100%;height:auto;max-height:300px;max-height:min(35dvh,300px);object-fit:cover}
+.prisma-summary-modal .modal-close{top:.65rem;right:.75rem;z-index:20;width:36px;height:36px;border:0;border-radius:50%;background:var(--bg-white,#fff);color:var(--bg-button-close-modal,#333);cursor:pointer}
+.prisma-summary-modal .summary-primary{padding:1.35rem 1.2rem;min-width:0}
+.prisma-summary-modal .modal-titol-curs{display:block;font-size:1.27rem;line-height:1.55;margin:0 0 .8rem}
+.prisma-summary-modal .summary-label{display:inline-flex;align-items:center;background:var(--bg-body-destacat-color,#eee);margin:0 .45rem .3rem 0;padding:.15rem .5rem;border-radius:2px;font-size:.8rem;line-height:1.4}
+.prisma-summary-modal .summary-label-cdd{background:var(--bg-cdd,#7e528c);color:#fff}
+.prisma-summary-modal .summary-description{line-height:1.56;overflow-wrap:break-word}
+.prisma-summary-modal .summary-aside{display:flex;flex-direction:column;gap:.7rem;min-width:0;padding:1.4rem 1.1rem;background:var(--bg-body-white,#fff)}
+.prisma-summary-modal .summary-course-link{display:block;text-align:center;padding:.65rem;border-radius:3px;background:var(--text-blue-link,#456eaf);color:#fff;text-decoration:none}
+.prisma-summary-modal .summary-facts{margin:0;padding:0;list-style:none}
+.prisma-summary-modal .summary-facts li{display:grid;grid-template-columns:1.4rem 4.5rem minmax(0,1fr);align-items:start;gap:.35rem;padding:.55rem 0;border-bottom:1px solid var(--borders,#ddd);line-height:1.45}
+.prisma-summary-modal .summary-facts li:last-child{border:0}
+.prisma-summary-modal .summary-fact-value{overflow-wrap:anywhere}
+@media(max-width:767px){.prisma-summary-modal .modal-dialog{max-width:calc(100vw - 1rem);margin:.5rem auto}.prisma-summary-modal .modal-content{max-height:calc(100vh - 1rem);max-height:calc(100dvh - 1rem)}.prisma-summary-modal .summary-poster{max-height:min(29dvh,230px)}.prisma-summary-modal .summary-primary,.prisma-summary-modal .summary-aside{padding:1rem}.prisma-summary-modal .summary-aside{border-left:0!important;border-top:1px solid var(--borders,#ddd)}}
+CSS;
+    }
+
     /** Pure, deterministic model -> one canonical modal markup for all contexts. */
     public static function renderHtml(array $model, string $requestCode): string
     {
@@ -652,6 +692,7 @@ final class PublicPrismaSummary
         $html = '<div class="veure-tastet prisma-summary-modal modal fade" id="veure_tastet_' .
             $id . '" data-summary-kind="' . $kind . '" tabindex="-1" role="dialog" ' .
             'aria-modal="true" aria-labelledby="summary-heading-' . $id . '">' .
+            '<style data-prisma-summary-critical="1">' . self::criticalLayoutCss() . '</style>' .
             '<div class="modal-dialog modal-dialog-centered" role="document">' .
             '<div class="modal-content border-0"><div class="modal-body">' .
             '<button type="button" class="modal-close border-0 position-absolute" ' .
@@ -671,10 +712,10 @@ final class PublicPrismaSummary
             '<div class="col-12 col-md-8 summary-primary">' .
             '<div class="modal-titol-curs border-0 font-weight-bold" id="summary-heading-' .
             $id . '">';
-        $html .= '<span class="summary-label">' . ($kind === 'pack' ? 'PACK' : 'CURS') . '</span>';
+        $html .= '<span class="summary-label">' . ($kind === 'pack' ? 'PACK' : 'CURS') . '</span> ';
         if ((string) ($model['cdd'] ?? '') !== '') {
             $html .= '<span class="summary-label summary-label-cdd">CDD ' .
-                self::escape((string) $model['cdd']) . '</span>';
+                self::escape((string) $model['cdd']) . '</span> ';
         }
         $html .= $title . '</div><div class="modal-descripcio-curta summary-description">' .
             self::safeDescription((string) ($model['descriptionHtml'] ?? '')) . '</div>';

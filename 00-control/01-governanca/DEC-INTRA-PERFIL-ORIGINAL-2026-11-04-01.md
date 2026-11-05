@@ -1,26 +1,16 @@
-# DEC-INTRA-PERFIL-ORIGINAL-2026-11-04-01 — Recuperar perfil d'usuari de la intranet
+# DEC-INTRA-PERFIL-ORIGINAL-2026-11-04-01 — Recuperar el perfil de la Intranet
 
-- **Data i aprovació:** 04/11/2026, responsable del projecte: «INTRANET-DEV ... això no era així abans. Revisa l'original», després «fes però pel que veig tampoc tenim preparada aquesta implementació ara».
-- **Estat de decisió:** ACORDADA per recuperar el comportament original de la foto de perfil.
-- **Estat de lliurament:** DOCUMENTAT / IMPLEMENTAT EN BRANCA; proves locals preparades però NO EXECUTADES; NO VERIFICAT A DEV; NO DESPLEGAT.
+- **Acord:** recuperar el disseny i l'enllaç de la fitxa original mostrats a les captures de la responsable.
+- **Reconciliat el 05/11/2026:** la PR #1543, inicialment construïda abans de la migració, s'adapta al main posterior a la PR #1554. No s'incorpora el controlador paral·lel ni les rutes PHP físiques obsoletes.
 
-## Decisió
+## Contracte
 
-1. Tant la fotografia com les dades de l'usuari del menú lateral han d'obrir **/perfil/mostra-perfil/** (l'enllaç històric), no **/?vista=perfil**. L'alias històric **/perfil/meu-perfil/** mostra la mateixa fitxa personal.
-2. El perfil ha de consultar l'usuari autenticat i les dades de **usuaris / rols** de la base INTRANET, sense paràmetres que permetin triar un altre usuari. Es preserven el títol «DADES DEL PERFIL», la fotografia, el nom, els cognoms, el departament i les etiquetes dels rols de l'original.
-3. No es reutilitza el controlador **intranet/ajax/mostrarMain.php**: a main és una frontera específica per a UC-001/007 de consulta fiscal. Tampoc es promociona el monòlit original Intranet.php.
-4. El canvi de contrasenya original és insegur: enviava la contrasenya actual i la nova per GET; posteriorment el writer validava només el valor nou. **No s'activa ni es copia aquest flux.** L'acció queda clarament deshabilitada fins a disposar de POST, CSRF, verificació de la contrasenya actual en la mateixa operació, credencials d'escriptura pròpies, control de concurrència i regeneració/invalidation de sessió.
-5. La primera implementació és de **lectura DEV/TEST**. PRE/PROD rebutgen per defecte; no es canvien flags, rols, permisos, credencials, SQL fiscal ni dades existents.
+1. La fotografia, el nom al menú lateral i el nom a la capçalera apunten a /perfil/mostra-perfil/. El rewrite explícit de public/.htaccess ja dirigeix el path a index.php?vista=perfil. L'entrada ?vista=perfil continua disponible només per compatibilitat.
+2. La pantalla conserva el shell autenticat actual, menú i logout POST/CSRF. Recupera DADES DEL PERFIL, foto circular gran, DADES DE L'USUARI (NOM, COGNOMS, DEPARTAMENT) i ROLS amb pastilles de colors.
+3. Les dades són de l'usuari autenticat i els noms dels rols es llegeixen de la taula rols.
+4. Les fotografies ja presents a original/intranet/img/perfils/ es copien al directori privat intranet/private/media/assets/img/profiles/, fora del DocumentRoot. L'URL de IMG_PERFIL serveix únicament per identificar una entrada revisada, mai com a fetch remot. foto-perfil.php requereix sessió vàlida i verifica que el fitxer demanat coincideix amb l'IMG_PERFIL de l'usuari autenticat.
+5. El botó històric CANVI DE CONTRASENYA es mostra desactivat. L'original transmetia contrasenyes per GET i no es pot reactivar. La futura implementació requerirà POST, CSRF, comprovació de credencial actual i writer autoritzat propi.
+6. No es modifiquen la política DEV-only, el manifest privat, secrets, contrasenyes, esquema BD, RBAC fiscal ni endpoints UC-001/007.
 
-## Alternativa descartada
-
-Canviar únicament l'href a la URL original sense garantir la pantalla: l'arbre canònic de main no contenia la ruta desplegable, el controlador general ni el JavaScript de perfil. Tampoc s'autoritza copiar en bloc original/ o codi-drive/ ni sobreescriure el shell d'INTRANET-DEV sense inspeccionar-ne la versió desplegada.
-
-## Traçabilitat
-
-- Original: original/intranet/js/general_v5.js (click foto i nom), original/intranet/.htaccess (rewrite), original/intranet/perfil-info.php, original/intranet/Intranet.php (metodes de perfil), original/intranet/js/perfil-info.js.
-- Implementació candidata: intranet/IntranetProfileReadPage.php, intranet/ProfileSelfController.php, intranet/public/perfil-info.php, intranet/public/perfil/mostra-perfil/index.php, intranet/public/perfil/meu-perfil/index.php, intranet/public/css/perfil-info.css, intranet/public/js/profile-sidebar-navigation.js.
-- Prova offline: intranet/tests/intranet-profile-original-route.php.
-- Desplegament i verificacions pendents: documentacio/07-operacio-i-desplegaments/intranet-perfil-original-dev-2026-11-04.md.
-
-**Pendent de la integració al servidor:** conciliar el front controller/header actual de htdocs/public (que genera ?vista=perfil), substituir-hi l'enllaç o incloure l'adaptador, i comprovar autenticació, CSS, fotografia i rutes amb usuari real a DEV. Sense proves HTTP/MySQL, no declarar el canvi desplegat.
+## Estat
+IMPLEMENTAT EN BRANCA / RECONCILIAT AMB MAIN. Les proves PHP estàtiques s'han de verificar i l'acceptació HTTP/MySQL al Comvive resta pendent. No equival a desplegament ni a GO de producció.

@@ -5,7 +5,7 @@ declare(strict_types=1);
 // No PHP/Node native execution, database, bank, SMTP or fiscal dispatch.
 if (PHP_SAPI !== 'cli') exit(2);
 $root=dirname(__DIR__);
-$js=(string)file_get_contents($root.'/js/uc023-first-manual-settlement.js');
+$js=(string)file_get_contents($root.'/public/js/uc023-first-manual-settlement.js');
 $api=(string)file_get_contents($root.'/ajax/alumnes/uc023FirstManualSettlement.php');
 $notice=(string)file_get_contents(dirname($root).'/sif/src/Service/Uc023PostcommitManualNoticeRuntime.php');
 $cases=[

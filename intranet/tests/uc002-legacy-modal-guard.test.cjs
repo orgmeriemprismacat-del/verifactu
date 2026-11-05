@@ -6,7 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(
-    path.resolve(__dirname, '../js/uc002-legacy-modal-guard.js'), 'utf8'
+    path.resolve(__dirname, '../public/js/uc002-legacy-modal-guard.js'), 'utf8'
 );
 
 function element(tag) {

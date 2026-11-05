@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const api = require('../js/invoice-treatment-workflow.js');
+const api = require('../public/js/invoice-treatment-workflow.js');
 class Element {
  constructor(doc,tag){this.ownerDocument=doc;this.tag=tag;this.children=[];this.events={};this.disabled=false;this.value='';this._text='';}
  append(...nodes){nodes.forEach(n=>this.appendChild(n));}

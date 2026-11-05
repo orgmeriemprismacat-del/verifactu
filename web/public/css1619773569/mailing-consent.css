@@ -1,0 +1,81 @@
+/* PrisMa newsletter consent shared by CURS, PACK and GRUP.
+   No legacy fieldset border or floating labels; no changes to POST semantics. */
+.prisma-container .prisma-mailing-consent{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;column-gap:24px;row-gap:10px;
+  box-sizing:border-box;width:100%;max-width:100%;
+  margin:20px 0 24px;padding:15px 18px;
+  border:0;border-left:3px solid var(--text-blue-link,#496baa);
+  border-radius:0 6px 6px 0;background:var(--bg-blue-extra-light,#f5f7fb);
+  color:var(--text-dark-gray,#505050)
+}
+.prisma-container .prisma-mailing-copy{min-width:0}
+.prisma-container .prisma-mailing-heading{
+  position:static;margin:0 0 5px;padding:0;
+  color:var(--text-dark-gray,#343a40);font-size:1.02rem;
+  font-weight:600;line-height:1.4
+}
+.prisma-container .prisma-mailing-description{
+  margin:0;font-size:.9rem;line-height:1.5;color:var(--text-gray,#66717e)
+}
+/* Two visually button-like radio choices. Native inputs remain keyboard accessible. */
+.prisma-container .prisma-mailing-choices{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  gap:0;align-items:stretch;width:min(100%,340px);
+  border:1px solid var(--border-input,#cdd6e0);border-radius:9px;
+  background:var(--bg-white,#fff);overflow:visible
+}
+.prisma-container .prisma-mailing-consent label.prisma-mailing-choice,
+.prisma-container .prisma-mailing-consent label.prisma-mailing-choice.active{
+  position:relative!important;left:auto!important;top:auto!important;
+  display:flex!important;align-items:center;justify-content:center;
+  box-sizing:border-box;min-width:0;margin:0!important;padding:12px 14px!important;
+  border:0;border-radius:8px;background:transparent;
+  transform:none!important;-webkit-transform:none!important;
+  color:var(--text-dark-gray,#343a40);font-size:.91rem;font-weight:500;
+  line-height:1.35;text-align:center;white-space:normal;
+  pointer-events:auto!important;cursor:pointer;
+  transition:background-color .15s,color .15s,box-shadow .15s
+}
+.prisma-container .prisma-mailing-consent label.prisma-mailing-choice+label.prisma-mailing-choice{
+  border-left:1px solid var(--border-input,#cdd6e0);border-radius:0 8px 8px 0
+}
+.prisma-container .prisma-mailing-consent label.prisma-mailing-choice:first-child{
+  border-radius:8px 0 0 8px
+}
+.prisma-container .prisma-mailing-consent label.prisma-mailing-choice:hover{
+  background:var(--bg-body-destacat-color,#eef3fc)
+}
+.prisma-container .prisma-mailing-consent label.prisma-mailing-choice:has(input:checked){
+  background:var(--text-blue-link,#496baa)!important;
+  color:#fff!important;box-shadow:inset 0 0 0 1px var(--text-blue-link,#496baa);
+  font-weight:600
+}
+.prisma-container .prisma-mailing-consent label.prisma-mailing-choice:focus-within{
+  outline:2px solid var(--text-blue-link,#496baa);outline-offset:3px;z-index:1
+}
+/* Visually hidden rather than display:none keeps the radio focusable. */
+.prisma-container .prisma-mailing-consent label.prisma-mailing-choice input[type="radio"]{
+  position:absolute!important;display:block!important;
+  width:1px!important;height:1px!important;min-width:0!important;min-height:0!important;
+  margin:0!important;padding:0!important;border:0!important;
+  opacity:0!important;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+  pointer-events:none!important
+}
+.prisma-container .prisma-mailing-choice span{
+  display:block;position:relative;pointer-events:none
+}
+.prisma-container .prisma-mailing-error{
+  grid-column:1/-1;display:block;color:#a92d36;font-size:.88rem
+}
+.prisma-container .prisma-mailing-error:empty{display:none}
+@media(max-width:800px){
+  .prisma-container .prisma-mailing-consent{
+    grid-template-columns:minmax(0,1fr);padding:14px 15px;column-gap:0
+  }
+  .prisma-container .prisma-mailing-choices{width:min(100%,340px)}
+}
+@media(max-width:390px){
+  .prisma-container .prisma-mailing-choices{width:100%}
+  .prisma-container .prisma-mailing-consent label.prisma-mailing-choice{padding:11px 8px!important;font-size:.86rem}
+}

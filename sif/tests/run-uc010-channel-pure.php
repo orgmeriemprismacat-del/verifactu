@@ -49,8 +49,8 @@ $cases = [
     'panel_return_environment_contract' => static function (): void {
         (new VersionPanelUiContractTest())->testPanelReturnUsesExistingEnvironmentBoundIntranetOrigin();
     },
-    'intranet_shared_host_subpath_contract' => static function (): void {
-        (new VersionPanelUiContractTest())->testSharedIntranetDomainPathsStayInsideTheCorrectApplication();
+    'intranet_independent_root_domains_contract' => static function (): void {
+        (new VersionPanelUiContractTest())->testIndependentIntranetHostsUseRootRelativeAssets();
     },
     'mutation_replay_ack_ui_contract' => static function (): void {
         (new VersionPanelUiContractTest())->testMutationRetriesRequireAnUnchangedPayloadAndOneActiveRequest();

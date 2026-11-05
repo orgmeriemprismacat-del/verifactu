@@ -41,15 +41,15 @@ try {
     $check('canonical absent is blocker', in_array('CANONICAL_MODAL_NOT_PROMOTED', $out['blockers'], true));
 
     $mk('intranet/alumnes-mostrar-alumne.php', '<script src="/js/alumnes-mostrar-alumne.js?ver=3"></script>');
-    $mk('intranet/js/alumnes-mostrar-alumne.js', $oldJs);
+    $mk('intranet/public/js/alumnes-mostrar-alumne.js', $oldJs);
     $out = auditUc002ModalCutover($root);
     $check('GET in promoted JS fails', $out['status'] === 'NO_GO');
 
-    $mk('intranet/js/alumnes-mostrar-alumne.js', "function send() { return $.ajax({method: 'POST'}); }");
+    $mk('intranet/public/js/alumnes-mostrar-alumne.js', "function send() { return $.ajax({method: 'POST'}); }");
     $out = auditUc002ModalCutover($root);
     $check('safe static candidate cannot attest production', $out['status'] === 'STATIC_CANDIDATE_REQUIRES_RUNTIME'
         && $out['runtime_acceptance_required'] === true);
-    $mk('intranet/js/alumnes-mostrar-alumne.js', $oldJs);
+    $mk('intranet/public/js/alumnes-mostrar-alumne.js', $oldJs);
     $out = auditUc002ModalCutover($root);
     $check('GET recurs after replacement detected', $out['status'] === 'NO_GO');
 

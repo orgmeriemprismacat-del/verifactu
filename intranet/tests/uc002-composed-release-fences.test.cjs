@@ -9,16 +9,16 @@ const root = path.resolve(__dirname, '../..');
 const file = p => fs.readFileSync(path.join(root, p), 'utf8');
 
 const oldGets = [
-  'intranet/ajax/alumnes/guardarDadesPagament_ConsultaInformacio.php',
-  'intranet/ajax/alumnes/guardarEnviarDadesPagament_ConsultaInformacio.php'
+  'intranet/app/ajax/alumnes/guardarDadesPagament_ConsultaInformacio.php',
+  'intranet/app/ajax/alumnes/guardarEnviarDadesPagament_ConsultaInformacio.php'
 ];
 const disabled = [
-  'intranet/alumnes-pagaments.php',
-  'intranet/ajax/alumnes/efectuarPagament.php',
-  'intranet/ajax/alumnes/uc002ModalConsulta.php',
-  'intranet/ajax/alumnes/uc002ObservacionsPagament.php',
-  'intranet/ajax/alumnes/buscarInfomacioPagament.php',
-  'intranet/ajax/alumnes/mostrarModalInfoPag.php'
+  'intranet/app/pages/alumnes-pagaments.php',
+  'intranet/app/ajax/alumnes/efectuarPagament.php',
+  'intranet/app/ajax/alumnes/uc002ModalConsulta.php',
+  'intranet/app/ajax/alumnes/uc002ObservacionsPagament.php',
+  'intranet/app/ajax/alumnes/buscarInfomacioPagament.php',
+  'intranet/app/ajax/alumnes/mostrarModalInfoPag.php'
   // UC-058 receipt notification has a distinct owner. Its absence does not
   // prevent checking UC-002's economic and note-release barriers.
 ];
@@ -40,23 +40,23 @@ for (const p of disabled) {
   assert.ok(stop > guard && (run < 0 || stop < run), p + ': possible predispatch execution');
   count++;
 }
-const page = file('intranet/alumnes-mostrar-alumne.php');
-assert.match(page, /src="\/js\/alumnes-mostrar-alumne\.js\?ver=2\.1"/);
+const page = file('intranet/app/pages/alumnes-mostrar-alumne.php');
+assert.match(page, /src="\/intranet-dev\/js\/alumnes-mostrar-alumne\.js\?ver=2\.1"/);
 assert.ok(page.indexOf('uc002-legacy-modal-guard.js') < page.indexOf('Uc002LegacyModalPageTag::render()'));
 assert.match(page, /SIF_UC002_LEGACY_MODAL_READ_ENABLED/);
 count++;
-const consumer = file('intranet/js/uc002-legacy-modal-consumer.js');
+const consumer = file('intranet/public/js/uc002-legacy-modal-consumer.js');
 assert.match(consumer, /method:\s*'POST'/);
 assert.match(consumer, /isCurrent\(\)/);
 assert.match(consumer, /uc002-consulta-readonly-dialog/);
 assert.doesNotMatch(consumer, /guardar(?:Enviar)?DadesPagament_ConsultaInformacio\.php|efectuarPagament\.php/);
 count++;
-const guard = file('intranet/js/uc002-legacy-modal-guard.js');
+const guard = file('intranet/public/js/uc002-legacy-modal-guard.js');
 assert.match(guard, /addEventListener\('click'/);
 assert.match(guard, /addEventListener\('submit'/);
 assert.match(guard, /stopImmediatePropagation/);
 count++;
-const notes = file('intranet/Uc002LegacyPaymentNoteRepository.php');
+const notes = file('intranet/app/Uc002LegacyPaymentNoteRepository.php');
 assert.match(notes, /HOLD_POLICY/);
 assert.doesNotMatch(notes, /mail\s*\(/);
 count++;

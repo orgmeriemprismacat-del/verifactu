@@ -6,7 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(
-    path.resolve(__dirname, '../js/uc002-legacy-modal-consumer.js'), 'utf8'
+    path.resolve(__dirname, '../public/js/uc002-legacy-modal-consumer.js'), 'utf8'
 );
 new vm.Script(source, {filename: 'uc002-legacy-modal-consumer.js'});
 const listeners = {};
