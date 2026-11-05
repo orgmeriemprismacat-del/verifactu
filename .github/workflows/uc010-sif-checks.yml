@@ -62,11 +62,13 @@ on:
       - "sif/tests/Unit/IncidentIntranetUrlTest.php"
       - "sif/tests/run-uc008-panel-mutations.cjs"
       - "sif/tests/browser/incident-panel.cjs"
-      - "intranet/sif-verifactu.php"
-      - "intranet/js/sif-verifactu.js"
-      - "intranet/ajax/sif/sifPanelLaunch.php"
-      - "intranet/SifPanelLaunchToken.php"
-      - "intranet/SifIncidentPanelRuntimeGate.php"
+      - "intranet/public/sif-verifactu.php"
+      - "intranet/app/pages/sif-verifactu.php"
+      - "intranet/public/js/sif-verifactu.js"
+      - "intranet/public/ajax/sif/sifPanelLaunch.php"
+      - "intranet/app/ajax/sif/sifPanelLaunch.php"
+      - "intranet/app/SifPanelLaunchToken.php"
+      - "intranet/app/SifIncidentPanelRuntimeGate.php"
       - "codi-drive/intranet-actual/SifPanelLaunchToken.php"
       - "codi-drive/intranet-actual/ajax/sif/sifPanelLaunch.php"
       - "codi-drive/intranet-actual/js/sif-verifactu.js"
@@ -134,11 +136,13 @@ on:
       - "sif/tests/Unit/IncidentIntranetUrlTest.php"
       - "sif/tests/run-uc008-panel-mutations.cjs"
       - "sif/tests/browser/incident-panel.cjs"
-      - "intranet/sif-verifactu.php"
-      - "intranet/js/sif-verifactu.js"
-      - "intranet/ajax/sif/sifPanelLaunch.php"
-      - "intranet/SifPanelLaunchToken.php"
-      - "intranet/SifIncidentPanelRuntimeGate.php"
+      - "intranet/public/sif-verifactu.php"
+      - "intranet/app/pages/sif-verifactu.php"
+      - "intranet/public/js/sif-verifactu.js"
+      - "intranet/public/ajax/sif/sifPanelLaunch.php"
+      - "intranet/app/ajax/sif/sifPanelLaunch.php"
+      - "intranet/app/SifPanelLaunchToken.php"
+      - "intranet/app/SifIncidentPanelRuntimeGate.php"
       - "codi-drive/intranet-actual/SifPanelLaunchToken.php"
       - "codi-drive/intranet-actual/ajax/sif/sifPanelLaunch.php"
       - "codi-drive/intranet-actual/js/sif-verifactu.js"
@@ -202,15 +206,15 @@ jobs:
       - name: Sintaxi PHP UC-010
         run: |
           find sif -name '*.php' -print0 | xargs -0 -n1 php -l
-          php -l intranet/SifPanelLaunchToken.php
-          php -l intranet/SifIncidentPanelRuntimeGate.php
-          php -l intranet/ajax/sif/sifPanelLaunch.php
-          php -l intranet/sif-verifactu.php
+          php -l intranet/app/SifPanelLaunchToken.php
+          php -l intranet/app/SifIncidentPanelRuntimeGate.php
+          php -l intranet/app/ajax/sif/sifPanelLaunch.php
+          php -l intranet/app/pages/sif-verifactu.php
 
       - name: Sintaxi JavaScript UC-010
         run: |
           node --check sif/public/sif/versions/app.js
-          node --check intranet/js/sif-verifactu.js
+          node --check intranet/public/js/sif-verifactu.js
 
       - name: Recuperació del panell UC-010 (Node, sense BD)
         run: node --test sif/tests/uc010-version-panel-recovery.test.cjs
@@ -219,7 +223,9 @@ jobs:
         run: node sif/tests/run-uc008-panel-mutations.cjs
 
       - name: Canal canònic UC-010 (PHP, sense BD)
-        run: php sif/tests/run-uc010-channel-pure.php
+        run: |
+          php sif/tests/run-uc010-channel-pure.php
+          php intranet/tests/test-dev-pre-domain-session-asset-contract.php
 
       - name: Diagnòstic temporal PAY-DEV UC-010 (PHP sintètic, sense BD)
         run: php sif/tests/run-uc010-dev-readiness-no-db.php
