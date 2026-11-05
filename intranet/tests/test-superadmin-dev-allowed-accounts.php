@@ -20,8 +20,8 @@ $scope['additional_admin_account'] = ['username' => '77922662l', 'account_id' =>
 requireCase(IntranetDevAllowedAccount::validSecondaryConfig($scope), 'second entry accepted');
 requireCase(IntranetDevAllowedAccount::expectedId($scope, '77922662l') === 29,
     'second identity ID verified');
-requireCase(IntranetDevAllowedAccount::expectedId($scope, '77922662L') === null,
-    'second identity case-sensitive');
+requireCase(IntranetDevAllowedAccount::expectedId($scope, '77922662L') === 29,
+    'DNI letter may be upper- or lowercase; ID remains pinned');
 requireCase(IntranetDevAllowedAccount::expectedId($scope, 'other') === null,
     'arbitrary user denied');
 $scope['additional_admin_account']['account_id'] = 17;
