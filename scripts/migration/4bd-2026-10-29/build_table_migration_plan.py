@@ -36,6 +36,8 @@ CURRENT_C45_PROFILE='current91-c45'
 CURRENT_C45_PROFILE_FILE=HERE/'current_source_profile_c45.json'
 CURRENT_C46_PROFILE='current91-c46'
 CURRENT_C46_PROFILE_FILE=HERE/'current_source_profile_c46.json'
+CURRENT_C50_PROFILE='current91-c50'
+CURRENT_C50_PROFILE_FILE=HERE/'current_source_profile_c50.json'
 C43_CODE_INPUTS_DIGEST='d22ac34943ae891dcf3cbd353f7dfc3348b65044de14a0bd12887eaea4d2455b'
 C43_RUNTIME_DIGEST='ea7c0038de1bf090201f199fb5d6324f1351cf13d976de22a989cd048cb312c8'
 C43_CONTRACT_DIGEST='3260d47a3bd41f1a7b8deb92acf34c5b466b663aa80ff1d18f798240e2ab9d28'
@@ -64,6 +66,89 @@ C46_REBINDINGS={**C45_REBINDINGS,
 C46_REFERENCE_REBINDINGS={'sif/src/Service/WebSifInvoiceBridgeReadService.php':
     {'before':C45_REFERENCE_REBINDINGS['sif/src/Service/WebSifInvoiceBridgeReadService.php']['before'],
      'after':'b4cf49fe78ec979ccc799affb03024fa2aa1678ca555d9e3b136c19a6ff8a499'}}
+C50_PARENT_PROFILE={'profile':CURRENT_C46_PROFILE,
+    'path':'scripts/migration/4bd-2026-10-29/current_source_profile_c46.json',
+    'sha256':'50caca236b576722d9d191b6e4e8c81d1597d8cdef8259308c85d1ed59755d64'}
+C50_AUTHORITY=('00-control/01-governanca/EXEC-MIGRACIO-DOCUMENTS-RESIDUALS-I-FAMILIES-COMPLETES-2026-11-05-50.md',
+    '6b32f58defecaa3fea7a994730765b863789c2fd7c1b409135ae61f6fb9bd270')
+C50_ADDITIONAL_AUTHORITIES={C46_AUTHORITY[0]:C46_AUTHORITY[1],**C46_ADDITIONAL_AUTHORITIES,
+    '00-control/01-governanca/DEC-UC011-HISTORICAL-BEFOREPAYMENT-ARCHIVE8-2026-11-05-01.md':
+        '4f4d611a3206b828437f30002c56934e652c16ab31de73071e989d50bbb3ce01',
+    '00-control/01-governanca/DEC-UC011-HISTORICAL-R-CLASSIFICATION-2026-11-05-02.md':
+        'a94b7ff4b421f096ee79e024ae28141b65c7ff80981d66dc1b8ef413c678dbf2',
+    '00-control/01-governanca/DEC-UC011-HISTORICAL-R-CLASSIFICATION-ADDENDUM-2026-11-05-03.md':
+        '1a04a87bb5c448adcf950925fb91a1d60a45340b7affe0d297b295052b994cda',
+    '00-control/01-governanca/DEC-UC011-HISTORICAL-DUPLICATE-ANNULMENTS-2026-11-05-01.md':
+        '0c877c11a2ede332fcbef0a6c9544f46ffa63f702360178c476723a5a7cb04c1',
+    '00-control/01-governanca/DEC-UC011-HISTORICAL-LINEAGE-CORRECTION-2026-11-05-01.md':
+        '791da4c8a78bbf68e41a855f1e2dab2b4b833183600b480b3ba94c7710be3e95'}
+C50_REBINDINGS={**C46_REBINDINGS,
+    '00-control/01-governanca/registre-decisions.md':(
+        C46_REBINDINGS['00-control/01-governanca/registre-decisions.md'][0],
+        'df5edff77ebde55e1e1569bb2d87f2a7357d9af2b7ee536b05b1e81587fffa77'),
+    'sif/scripts/process-historical-invoice-migration.php':(
+        'ae5be6b690749e04d69bfb1acfa38f779c222e8d6853608511fdabaa07c24782',
+        '5e56a55be29a0ae0c97da5209bef1ebc012ecdeb67c99858ddbf0d266b02270d')}
+C50_RUNTIME_REBINDINGS={
+    '../../../sif/src/Service/HistoricalInvoiceMigrationService.php':{
+        'before':'9cc669fb12d226447e130eec0f945746dc8198a7e69a10d3f066f69ef236aa9a',
+        'after':'7661cefc15b7a2e07e7996c2a8d06795dc718ded5d0d2f82bc7a481d321ba793'},
+    '../../../sif/scripts/process-historical-invoice-migration.php':{
+        'before':C50_REBINDINGS['sif/scripts/process-historical-invoice-migration.php'][0],
+        'after':C50_REBINDINGS['sif/scripts/process-historical-invoice-migration.php'][1]}}
+C50_CONTRACT_REBINDINGS={
+    '../../../sif/src/Repository/InvoiceReadRepository.php':{
+        'before':'51a24fe059616b6fb4e8b84609a4ce4b81343142130c806416c7432f4596921a',
+        'after':'8ccd6c5c4a6642b974d1a4b8101a675ed8928e468096cdffca9febeca04a038a'}}
+C50_ADDITIONAL_SOURCE_PINS={
+    "sif/src/Contract/InvoiceVisibilityPolicyInterface.php": "6c76d7866932a2123e1c8c756a6ae77bb7cf2d925d12d10f1512556c6c980271",
+    "sif/src/Domain/DecimalAmount.php": "a89f9f0b12158607bd522c37c331a8270f385a0bb64478c1e82015b4b6df8a2a",
+    "sif/src/Repository/PaymentActionEventWriter.php": "8fed2860227142d7fcd88fd4f46250c897456de81865ddda3e7fefde48ec5ca4",
+    "sif/src/Service/InvoiceQueryCriteriaValidator.php": "45e3e2f5133d45bed712967d531a8d1271c610d8dd7a9ec9a07c0579fd880584",
+    "sif/src/Service/PaymentActionAttempt.php": "3a5676dbb3472f5c28efe436d80680a98a5f72471651883e548144db622453b1",
+    "sif/src/Service/PaymentActionGateway.php": "9926c4386a16853983abf39c0b0f77f71bee331e1ac1cbb320d6b6ab0f1663ae",
+    "sif/src/Service/RectificationDecisionFingerprint.php": "12dc49f441a0432dc3d7854697d25671c59985e32908fe247c3c136b1ad6d7a0",
+    "sif/src/Service/ResolvedInvoiceVisibilityPolicy.php": "d4d82ada33cb12785daa9e1ad3af7a8c0bc1c88e216b038521e3ccb59e310c8d",
+    "scripts/migration/compare_4bd_reproduction.py": "a3a768b83cbe1857996437c4be29a8844a822eeb7ece1a30d523a8fcf1ead389",
+    "sif/config/pay-domain-deployment.json": "72d91971a8787a1a6908fa8297a3fa23243774dbcd0af81f5b824cc5029dc821",
+    "sif/database/diagnostics/2026_11_05_uc011_historical_source_closure_readonly.sql": "ee547668e32733f221fa02c81b614564099835b520a6960c56e8d4fa9bb97db3",
+    "sif/scripts/annotate-historical-invoice-duplicates.php": "11804bf49f83ca42df5db7a14eac47ec549cb8b35e43a767c2da7db86ad85633",
+    "sif/scripts/postflight-uc011-historical-source-closure.php": "8e0c0ac60e8501b67e10b91da93df6155ed011b40f4a6f554a257eab29b971e8",
+    "sif/scripts/process-historical-lineage-annotations.php": "a53c31e63237bce56c981ad573d0113d84afb3c92cb6ff7862fe04a2b94b4e74",
+    "sif/src/Service/HistoricalInvoiceDuplicateAnnotationPolicy.php": "8a4d6325860db857acead7b0dc8270b6d9ff46cd44ad6bc5daf95056527c6d32",
+    "sif/src/Service/HistoricalInvoiceDuplicateAnnotationService.php": "1718a8e75fb346801f539c61eae92f325d6e40c1a47f58f4aecb068554740b41",
+    "sif/src/Service/HistoricalInvoiceDuplicateReadModel.php": "fed97cbcd33b5a605752e30966c722ba4cf7a304532b8828ed3ec65f85ed135f",
+    "sif/src/Service/HistoricalInvoiceFiniteArchivePermit.php": "2ee75020235c237cf92f7f03b1f02e7772f24b625cbd27714770af85bd44382e",
+    "sif/src/Service/HistoricalInvoiceGlobalPostflight.php": "b1218b455c0eda44165b048900e0cc879b75536d17105d7f1d49f913bb32ea0d",
+    "sif/src/Service/HistoricalInvoiceLineageCorrectionPermit.php": "5fa61f629819343b5d58199cbd45f6eace5318af1cf45d69e6383de6685c1d54",
+    "sif/src/Service/HistoricalInvoiceLineageCorrectionReadModel.php": "2c5fd44f76a4c3ff30860aa0331dae7ad4bf03ceab957bc160fb3b474af8f88d",
+    "sif/src/Service/HistoricalInvoiceLineageCorrectionService.php": "4397a0a36b505e99a141d1dafd74db281150ac6c9d7e944a535d1ab4724e9b4e",
+    "sif/src/Service/InvoiceQueryService.php": "59ce865daa70494aa3f6c24d725a7abcc45c4f3377a6bad45ed0bed48b94fb7d",
+    "sif/src/Service/WebInvoiceHistoricalPlanPreparation.php": "17431cbbf3a46fda0a902f5e651b3382b0da9e40d20b60d952c01204e2ca8a44",
+    "sif/src/Service/WebSifInvoiceBridgePlanner.php": "40c37bee3d5dbf556978e4fad87c9603f521163b8f8fc0dd394f3c8fe3dfec51"
+}
+C50_REFERENCE_REBINDINGS={
+    "sif/src/Service/WebSifInvoiceBridgeReadService.php": {
+        "before": "c368d1529a281a7cae4881d19011c736e87a3fa7be990f1873c8fff262e8eacb",
+        "after": "1eb3eee13d2f7a80eca0b39513d705b2bc034a83510d1e4482639df4f874bbc3"
+    },
+    "sif/src/Repository/StudentEconomicReadRepository.php": {
+        "before": "20b66a7805128489d80c4aace5e9bc35d0fc66723ae71e3f54582f1a3743deba",
+        "after": "64ff0dfe1037c1169fad148158805f7781ddfcdbb86389fb6aed58553142789e"
+    },
+    "sif/src/Service/StudentEconomicReadService.php": {
+        "before": "df04543024b5124cf1db89b66a33df28e08cf25bca6aa38107babbb167993ce7",
+        "after": "d00a0114c53c4dac2485a45d634329cc50abc96d76a4c151159dc91e36894331"
+    }
+}
+
+C50_REFERENCE_EVIDENCE_REBINDINGS={
+    'explicit_enrollment_sources:0':{
+        'path':'sif/src/Service/WebSifInvoiceBridgeReadService.php',
+        'anchor':"'INSCRIPCIO'",'before_lines':[59,97],'after_lines':[161,199]},
+    'invoice_relation_uuid:0':{
+        'path':'sif/src/Service/WebSifInvoiceBridgeReadService.php',
+        'anchor':'WHERE UUID_FACTURA','before_lines':[37,61],'after_lines':[144,168]}}
 
 def sha(path):
     return sif_snapshot.sha256(path)
@@ -76,24 +161,46 @@ def current_source_profile(profile='current91-c43',external_sha256=None,*,repo=R
     if profile=='current91-c43':
         if external_sha256 is not None:raise Stop('C43_DEFAULT_DOES_NOT_ACCEPT_C45_PROFILE_HASH')
         return None
-    if profile not in (CURRENT_C45_PROFILE,CURRENT_C46_PROFILE):
+    if profile not in (CURRENT_C45_PROFILE,CURRENT_C46_PROFILE,CURRENT_C50_PROFILE):
         raise Stop('EXPLICIT_C45_SOURCE_PROFILE_SHA256_REQUIRED')
-    tag='C46' if profile==CURRENT_C46_PROFILE else 'C45'
-    authority=C46_AUTHORITY if tag=='C46' else C45_AUTHORITY
-    additional_authorities=C46_ADDITIONAL_AUTHORITIES if tag=='C46' else {}
-    rebindings=C46_REBINDINGS if tag=='C46' else C45_REBINDINGS
-    reference_rebindings=C46_REFERENCE_REBINDINGS if tag=='C46' else C45_REFERENCE_REBINDINGS
+    tag=profile.rsplit('-',1)[1].upper()
+    authority={'C45':C45_AUTHORITY,'C46':C46_AUTHORITY,'C50':C50_AUTHORITY}[tag]
+    additional_authorities={'C45':{},'C46':C46_ADDITIONAL_AUTHORITIES,
+                            'C50':C50_ADDITIONAL_AUTHORITIES}[tag]
+    rebindings={'C45':C45_REBINDINGS,'C46':C46_REBINDINGS,'C50':C50_REBINDINGS}[tag]
+    reference_rebindings={'C45':C45_REFERENCE_REBINDINGS,'C46':C46_REFERENCE_REBINDINGS,
+                          'C50':C50_REFERENCE_REBINDINGS}[tag]
+    additional_sources=C50_ADDITIONAL_SOURCE_PINS if tag=='C50' else {}
     if not isinstance(external_sha256,str) or re.fullmatch('[a-f0-9]{64}',external_sha256) is None:
         raise Stop('EXPLICIT_'+tag+'_SOURCE_PROFILE_SHA256_REQUIRED')
     path=Path(repo)/('scripts/migration/4bd-2026-10-29/current_source_profile_'+tag.lower()+'.json')
     if path.is_symlink() or not path.is_file() or sha(path)!=external_sha256:raise Stop(tag+'_SOURCE_PROFILE_HASH_CHANGED')
-    document=json.loads(path.read_text())
+    if tag=='C50':
+        def unique_profile_pairs(pairs):
+            result={}
+            for key,value in pairs:
+                if key in result:raise Stop('C50_SOURCE_PROFILE_DUPLICATE_KEY')
+                result[key]=value
+            return result
+        document=json.loads(path.read_text(),object_pairs_hook=unique_profile_pairs)
+    else:document=json.loads(path.read_text())
     if document.get('format')!='PRISMA_REVIEWED_CURRENT_SOURCE_PROFILE_V1' or document.get('profile')!=profile or \
        document.get('canonical_base')!='b09f9272d346cfb4f387a211ea3e6f71e151e852' or \
        document.get('authority')!={'path':authority[0],'sha256':authority[1]}:
         raise Stop(tag+'_SOURCE_PROFILE_AUTHORITY_CHANGED')
     if document.get('additional_authorities',{})!=additional_authorities:
         raise Stop(tag+'_SOURCE_PROFILE_ADDITIONAL_AUTHORITIES_CHANGED')
+    if tag=='C50':
+        if document.get('parent_profile')!=C50_PARENT_PROFILE:
+            raise Stop('C50_SOURCE_PROFILE_PARENT_CHANGED')
+        parent=Path(repo)/C50_PARENT_PROFILE['path']
+        if parent.is_symlink() or not parent.is_file() or sha(parent)!=C50_PARENT_PROFILE['sha256']:
+            raise Stop('C50_FROZEN_PARENT_PROFILE_CHANGED')
+        parent_document=json.loads(parent.read_text())
+        if document.get('additional_source_pins')!=additional_sources:
+            raise Stop('C50_UNREVIEWED_ADDITIONAL_SOURCE')
+        if document.get('runtime_rebindings')!=C50_RUNTIME_REBINDINGS:
+            raise Stop('C50_UNREVIEWED_RUNTIME_REBINDING')
     baseline=document.get('baseline_code_inputs',{})
     runtime_baseline=document.get('baseline_runtime_pins',{})
     contracts=document.get('contract_pins',{})
@@ -101,9 +208,19 @@ def current_source_profile(profile='current91-c43',external_sha256=None,*,repo=R
        len(runtime_baseline)!=90 or fingerprint(runtime_baseline)!=C43_RUNTIME_DIGEST or \
        len(contracts)!=58 or fingerprint(contracts)!=C43_CONTRACT_DIGEST:
         raise Stop(tag+'_FROZEN_C43_BASELINE_CHANGED')
+    effective_contracts=dict(contracts)
+    if tag=='C50':
+        if document.get('contract_rebindings')!=C50_CONTRACT_REBINDINGS:
+            raise Stop('C50_UNREVIEWED_CONTRACT_REBINDING')
+        for name,change in C50_CONTRACT_REBINDINGS.items():
+            if contracts.get(name)!=change['before'] or parent_document['contract_pins'].get(name)!=change['before']:
+                raise Stop('C50_CONTRACT_REBINDING_BASELINE_CHANGED')
+            effective_contracts[name]=change['after']
     wanted={key:{'before':old,'after':new} for key,(old,new) in rebindings.items()}
     if document.get('code_rebindings')!=wanted:raise Stop(tag+'_UNREVIEWED_CODE_REBINDING')
     if document.get('reference_php_rebindings')!=reference_rebindings:raise Stop(tag+'_UNREVIEWED_REFERENCE_REBINDING')
+    if tag=='C50' and document.get('reference_evidence_rebindings')!=C50_REFERENCE_EVIDENCE_REBINDINGS:
+        raise Stop('C50_UNREVIEWED_REFERENCE_EVIDENCE_REBINDING')
     current=dict(baseline)
     for key,(old,new) in rebindings.items():
         if current.get(key)!=old:raise Stop(tag+'_REBINDING_BASELINE_CHANGED')
@@ -111,9 +228,14 @@ def current_source_profile(profile='current91-c43',external_sha256=None,*,repo=R
     runtime=document.get('runtime_pins',{})
     allowed={'build_table_migration_plan.py','prepare_four_db_migration.py','reconcile_current_references.py',
              '../../../sif/src/Repository/HistoricalInvoiceMigrationRepository.php'}
+    if tag=='C50':allowed|=set(C50_RUNTIME_REBINDINGS)
     if set(runtime)!=set(runtime_baseline) or {key for key in runtime if runtime[key]!=runtime_baseline[key]}!=allowed or \
        runtime.get('../../../sif/src/Repository/HistoricalInvoiceMigrationRepository.php')!=rebindings['sif/src/Repository/HistoricalInvoiceMigrationRepository.php'][1]:
         raise Stop(tag+'_UNREVIEWED_RUNTIME_DELTA')
+    if tag=='C50':
+        for name,change in C50_RUNTIME_REBINDINGS.items():
+            if parent_document['runtime_pins'].get(name)!=change['before'] or runtime.get(name)!=change['after']:
+                raise Stop('C50_UNREVIEWED_RUNTIME_REBINDING')
     # The preparer is itself one catalog evidence source. Its explicit profile
     # implementation is bound by the 90-runtime inventory, without a hash cycle.
     implementation_rebindings={'scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py':
@@ -121,13 +243,16 @@ def current_source_profile(profile='current91-c43',external_sha256=None,*,repo=R
          'after':runtime['prepare_four_db_migration.py']}}
     current['scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py']=runtime['prepare_four_db_migration.py']
     here=Path(repo)/'scripts/migration/4bd-2026-10-29'
-    for names,base in ((current,Path(repo)),(runtime,here),(contracts,here),
+    for names,base in ((current,Path(repo)),(runtime,here),(effective_contracts,here),
                        ({key:value['after'] for key,value in reference_rebindings.items()},Path(repo)),
-                       ({authority[0]:authority[1],**additional_authorities},Path(repo))):
+                       ({authority[0]:authority[1],**additional_authorities},Path(repo)),
+                       (additional_sources,Path(repo))):
         for name,digest in names.items():
             target=base/name
             if not isinstance(digest,str) or re.fullmatch('[a-f0-9]{64}',digest) is None or target.is_symlink() or not target.is_file() or sha(target)!=digest:
                 raise Stop(tag+'_CURRENT_SOURCE_CHANGED:'+name)
+            if tag=='C50' and Path(repo).resolve() not in target.resolve(strict=True).parents:
+                raise Stop('C50_CURRENT_SOURCE_OUTSIDE_CHECKOUT:'+name)
     for directory in ('sif/database/migrations','gestio/database/migrations'):
         expected={name for name in current if name.startswith(directory+'/')}
         actual={str(p.relative_to(repo)) for p in (Path(repo)/directory).glob('*.sql')}
@@ -137,7 +262,13 @@ def current_source_profile(profile='current91-c43',external_sha256=None,*,repo=R
             'contract_pin_count':58,'code_rebindings':wanted,
             'reference_php_rebindings':reference_rebindings,
             'implementation_code_rebindings':implementation_rebindings,'new_business_authority':False}
-    if additional_authorities:binding['additional_authorities']=additional_authorities
+    if additional_authorities:binding['additional_authorities']=dict(additional_authorities)
+    if tag=='C50':
+        binding['parent_profile']=dict(C50_PARENT_PROFILE)
+        binding['runtime_rebindings']=copy.deepcopy(C50_RUNTIME_REBINDINGS)
+        binding['contract_rebindings']=copy.deepcopy(C50_CONTRACT_REBINDINGS)
+        binding['reference_evidence_rebindings']=copy.deepcopy(C50_REFERENCE_EVIDENCE_REBINDINGS)
+        binding['additional_source_pins']=dict(additional_sources)
     return binding
 
 def rebound_components(components,binding):
@@ -771,7 +902,7 @@ def main():
     parser.add_argument('--components-dir',type=Path,default=HERE/'audit_components')
     parser.add_argument('--owner-checkout',type=Path)
     parser.add_argument('--scope',choices=('all','intra'),default='all')
-    parser.add_argument('--source-profile',choices=('current91-c43',CURRENT_C45_PROFILE,CURRENT_C46_PROFILE),default='current91-c43')
+    parser.add_argument('--source-profile',choices=('current91-c43',CURRENT_C45_PROFILE,CURRENT_C46_PROFILE,CURRENT_C50_PROFILE),default='current91-c43')
     parser.add_argument('--source-profile-sha256')
     parser.add_argument('--out-json',type=Path,required=True);parser.add_argument('--out-md',type=Path,required=True)
     args=parser.parse_args()

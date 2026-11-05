@@ -74,7 +74,7 @@ final class StudentEconomicReadService
             $this->sifDb,
             $enrollmentIds
         );
-        $candidateInvoices = $this->reads->expandInvoiceRectificationClosure(
+        $candidateInvoices = $this->reads->expandEffectiveInvoiceRectificationClosure(
             $this->sifDb,
             $candidateInvoices
         );
@@ -168,6 +168,11 @@ final class StudentEconomicReadService
             $invoiceOutstanding
         );
 
+        // Documentary annulment equivalences are separate from bank refunds.
+        // Only invoice views already authorized above may contribute amounts.
+        $summary['historical_annulments'] = $projection === 'FULL'
+            ? HistoricalInvoiceDuplicateReadModel::summarizeAuthorizedInvoices($invoiceViews) : null;
+
         $beforePayment = array_values(array_filter(
             array_map(
                 static fn (array $view): array => $view['invoice'],
@@ -220,6 +225,8 @@ final class StudentEconomicReadService
             'invoices' => $invoiceViews,
             'fact_rels' => $this->projectFactRelations($factRelations, $projection),
             'invoice_rectifications' => $this->projectRectifications($rectifications, $projection),
+            'historical_effective_rectifications' => $this->projectRectifications(
+                $this->reads->findEffectiveRectifications($this->sifDb, $visibleInvoiceUuids), $projection),
             'before_payment_invoices' => $beforePayment,
             'payments' => $this->projectPayments($payments, $projection),
             'payment_allocations' => $this->projectAllocations($allocations, $projection),

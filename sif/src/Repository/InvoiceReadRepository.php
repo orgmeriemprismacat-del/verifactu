@@ -466,4 +466,10 @@ final class InvoiceReadRepository
         return array_keys($known);
     }
 
+    /** Explicit historical overlay; findRectifications continues returning stored links. */
+    public function findEffectiveRectifications(\PDO $db, string $uuidFactura): array
+    {
+        return \Prisma\Sif\Service\HistoricalInvoiceLineageCorrectionReadModel::effectiveFamily($db, [$uuidFactura])['edges'];
+    }
+
 }

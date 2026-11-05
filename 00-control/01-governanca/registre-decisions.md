@@ -1,3 +1,23 @@
+## 2026-11-05 · EXEC-MIGRACIO-DOCUMENTS-RESIDUALS-I-FAMILIES-COMPLETES-2026-11-05-50
+
+[Contracte tècnic de continuació dels documents residuals i famílies completes](EXEC-MIGRACIO-DOCUMENTS-RESIDUALS-I-FAMILIES-COMPLETES-2026-11-05-50.md). Les decisions funcionals delimiten 39 entrades addicionals UC011; 33 tenen grup WEB acreditat i sis conserven la vinculació ajornada. Mateix importador i pont canònics, amb política finita pròpia: les famílies compartides exigeixen validar tots els documents nous abans de comparar íntegrament el graf i els grups preexistents; una família buida exigeix prova explícita de buidor. No amplia els lots antics ni el permís de coexistència. La preparació, l'admissió, la projecció i l'aplicació real es qualifiquen separadament; cap SQL real, activació o merge.
+
+## 2026-11-05 · DEC-UC011-HISTORICAL-LINEAGE-CORRECTION-2026-11-05-01 — tres vinculacions efectives additives
+
+**ACORDADA expressament:** [anotar tres vinculacions històriques confirmades](DEC-UC011-HISTORICAL-LINEAGE-CORRECTION-2026-11-05-01.md) mitjançant els repositoris d'esdeveniments existents. L'anotació additiva substitueix la proposta anterior de modificar físicament l'aresta: es conserven íntegres els pares físics, imports, capçaleres i hashes; el lector mostra per separat el pare efectiu revisat. Conjunt finit i atòmic, repetició exacta sense events nous i divergències en revisió. Sense SQL150, ledger manual, moviments o activació fiscal.
+
+## 2026-11-05 · DEC-UC011-HISTORICAL-DUPLICATE-ANNULMENTS-2026-11-05-01 — conservar i comptar una vegada
+
+**ACORDADA expressament:** «Sí, conservar i marcar els duplicats». [Quatre grups delimitats de mateix fet d'anul·lació](DEC-UC011-HISTORICAL-DUPLICATE-ANNULMENTS-2026-11-05-01.md), amb cinc documents addicionals: cada document manté identitat, número, import i material originals; el parell d'auditoria existent conserva l'anotació i els lectors històrics agreguen una vegada cada fet verificat. No elimina ni reemet factures, no dedueix moviments bancaris i no amplia permisos o cobertura.
+
+## 2026-11-05 · DEC-UC011-HISTORICAL-R-CLASSIFICATION-2026-11-05-02 i addenda03 — classificacions individuals confirmades
+
+**ACORDADES expressament:** [onze classificacions R1/DIFERENCIES i confirmacions documentals](DEC-UC011-HISTORICAL-R-CLASSIFICATION-2026-11-05-02.md), completades per la [dotzena classificació de l'addenda](DEC-UC011-HISTORICAL-R-CLASSIFICATION-ADDENDUM-2026-11-05-03.md). Els motius respecten els fets acreditats: diners conservats o reassignats, canvis administratius i devolucions documentals no s'assimilen automàticament. L'indicador temporal confirmat d'un document ordinari es conserva amb les seves dates i E_FACT. Mateix normalitzador, builder i importador UC011; sense heurística fiscal general, cobraments, drets nous o aplicació real.
+
+## 2026-11-05 · DEC-UC011-HISTORICAL-BEFOREPAYMENT-ARCHIVE8-2026-11-05-01 — vuit documents històrics abans del cobrament
+
+**ACORDADA expressament:** «Sí: importar-les com a documents històrics amb aquestes proteccions.» Lot finit de vuit identitats/materials segellats, dins de l'importador UC011 existent; conserva dates, imports, `EMESA_ABANS_COBRAMENT=1`, l'indicador electrònic i el grup documental, amb estat de cobrament UNKNOWN. No crea ORIGIN ni cobertura operativa UC004, drets nous, cobraments, devolucions bancàries, hashes fiscals o registres AEAT. La crida ordinària conserva els seus guards. C46 i els seus artefactes es preserven; admissió nativa, aplicació real, hosting i merge són estats separats. [Decisió, prova d'aprovació i límits](DEC-UC011-HISTORICAL-BEFOREPAYMENT-ARCHIVE8-2026-11-05-01.md).
+
 ## 2026-11-05 · EXEC-MIGRACIO-RETORNS-RESIDUALS-ACREDITATS-2026-11-05-49
 
 [Concreció tècnica dels vuit retorns residuals acreditats](EXEC-MIGRACIO-RETORNS-RESIDUALS-ACREDITATS-2026-11-05-49.md), després de la matriu completa32: mateix criteri C41 i importador/pont, sense assimilació de correccions o diners ajornats. Fonts/pura8 qualificades; admissió i projecció natives pendents de rebuts. Conserva24R/15A en revisió, els121 exclosos i els segells previs; cap aplicació real.

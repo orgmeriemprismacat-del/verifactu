@@ -31,7 +31,8 @@ final class HistoricalInvoiceMigrationService
         ?SifAuditEventRepository $auditEvents = null,
         ?HistoricalInvoiceLegacyCoverageRepository $legacyCoverage = null,
         ?HistoricalInvoiceRectificationLinkRepository $rectificationLinks = null,
-        ?HistoricalInvoiceLegacyCoveragePreflight $coverageReadiness = null
+        ?HistoricalInvoiceLegacyCoveragePreflight $coverageReadiness = null,
+        private ?HistoricalInvoiceFiniteArchivePermit $finiteArchivePermit = null
     ) {
         $this->preflight = $preflight ?? new HistoricalInvoiceMigrationPreflight();
         $this->legacyCoverage = $legacyCoverage ?? new HistoricalInvoiceLegacyCoverageRepository();
@@ -65,7 +66,17 @@ final class HistoricalInvoiceMigrationService
             );
         }
 
-        return $this->transactions->run(function (\PDO $db) use ($payload): array {
+        // Explicit constructor capability only: caller payload flags cannot select
+        // the finite documentary contract or weaken the ordinary UC004 path.
+        $finiteArchive = $this->finiteArchivePermit !== null;
+        if ($finiteArchive) {
+            $this->finiteArchivePermit->assertAllows(
+                $payload,
+                $this->historicalInvoices->historicalMaterial($payload)
+            );
+        }
+
+        return $this->transactions->run(function (\PDO $db) use ($payload, $finiteArchive): array {
             // Enforce schema+canonical ledger/backfill for all entrypoints,
             // including process-historical-invoice-migration.php. The offline
             // preview may run without this gate, but a write must never do so.
@@ -80,7 +91,9 @@ final class HistoricalInvoiceMigrationService
             $this->reconcileLegacyIdentity($db, $payload, $result);
             // Failure linking the original R rolls back its new invoice and audit.
             $this->rectificationLinks->reconcile($db, $payload, $result);
-            $this->reconcileBeforePaymentCoverage($db, $payload, $result);
+            if (!$finiteArchive) {
+                $this->reconcileBeforePaymentCoverage($db, $payload, $result);
+            }
 
             return $this->appendAudit($db, $payload, $result);
         });
@@ -334,6 +347,10 @@ final class HistoricalInvoiceMigrationService
             'idempotency_reused' => $reused,
         ];
 
+        if ($this->finiteArchivePermit !== null) {
+            $afterSnapshot['archive_contract'] = $this->finiteArchivePermit->auditBinding();
+        }
+
         $this->operationalEvents->append($db, [
             'operation_type' => 'HISTORICAL_INVOICE_IMPORT',
             'source_type' => (string) ($payload['source_type'] ?? 'HISTORIC_WEB_FACTURES'),
@@ -379,7 +396,9 @@ final class HistoricalInvoiceMigrationService
                 'num_visible' => (string) $payload['num_visible'],
                 'idempotency_reused' => $reused,
                 'aeat_status' => 'NO_VERIFACTU',
-            ],
+            ] + ($this->finiteArchivePermit === null ? [] : [
+                'archive_contract' => $this->finiteArchivePermit->auditBinding(),
+            ]),
             'occurred_at' => $occurredAt,
         ]);
 

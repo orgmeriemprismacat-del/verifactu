@@ -22,7 +22,13 @@ $ten = Planner::historicalCohort(Planner::SEPARATE10_POLICY);
 $batch = Planner::historicalCohort(Planner::SOURCE243_POLICY);
 $gift = Planner::historicalCohort(Planner::PREPAID_GIFT2_POLICY);
 $eight = Planner::historicalCohort(Planner::SOURCE8_POLICY);
-cohortDemand(Planner::historicalPolicies()===[Planner::HISTORICAL_POLICY,Planner::SEPARATE10_POLICY,Planner::SOURCE243_POLICY,Planner::PREPAID_GIFT2_POLICY,Planner::SOURCE8_POLICY],'only explicitly reviewed profiles');
+$resolved = Planner::historicalCohort(Planner::RESOLVED33_POLICY);
+cohortDemand(Planner::historicalPolicies()===[Planner::HISTORICAL_POLICY,Planner::SEPARATE10_POLICY,Planner::SOURCE243_POLICY,Planner::PREPAID_GIFT2_POLICY,Planner::SOURCE8_POLICY,Planner::RESOLVED33_POLICY],'only explicitly reviewed profiles');
+cohortDemand($resolved['count']===33 && $resolved['types']===['INVOICE'=>9,'RECTIFICATIVA'=>24]
+    && $resolved['cohorts']===['C50_RESOLVED_SOURCE_DOCUMENTARY_CASES'=>33], 'resolved scope is a separate finite documentary cohort');
+cohortDemand($resolved['full_group_preservation']===true && $resolved['shared_group_children']===true
+    && $resolved['resolved_shared_family_children']===true && ($resolved['component_web_groups_required']??true)===true,
+    'shared R children retain full component and raw old group proofs');
 cohortDemand($eight['count']===8&&$eight['cohorts']===['SEPARATE8_SOURCE_BACKED_NORMAL_OWNER_IMPORTS'=>8]
     &&$eight['types']===['INVOICE'=>0,'RECTIFICATIVA'=>8],'residual return scope is an exact separately reviewed eight');
 cohortDemand($eight['full_group_preservation']===true&&($eight['shared_group_children']??false)===false
@@ -42,7 +48,7 @@ cohortDemand($ten['count'] === 10 && $ten['cohorts'] === ['SEPARATE10_SOURCE_BAC
     && $ten['types'] === ['INVOICE'=>0, 'RECTIFICATIVA'=>10], 'separate ten is exact named scope');
 cohortDemand($old['payload_inputs'] === true && $ten['payload_inputs'] === false
     && $old['preserve_parent_web_links'] === false && $ten['preserve_parent_web_links'] === true, 'separate archive contracts');
-foreach ([$old, $ten, $batch, $gift, $eight] as $profile) {
+foreach ([$old, $ten, $batch, $gift, $eight, $resolved] as $profile) {
     cohortDemand(Planner::historicalCohortForSource($profile['source_cases_sha256']) === $profile, 'source selects only its reviewed descriptor');
 }
 foreach (['', 'C46-HISTORICAL-DOCUMENTARY-11-V1', Planner::SEPARATE10_POLICY . '-extended'] as $unknown) {
@@ -114,4 +120,18 @@ cohortReject(fn()=>Planner::assertHistoricalPlan($batchPlan),'HISTORICAL_CASE_SE
 foreach([242,244,72]as$size){$bad=$batchPlan;$bad['cases']=array_fill(0,$size,$synthetic);cohortReject(fn()=>Planner::assertHistoricalPlan($bad),'HISTORICAL_PLAN_NOT_REVIEWED_SEPARATE243');}
 $bad=$batchPlan;$bad['cases'][0]['full_WEB_preservation_groups']=[['source_group'=>21,'rows'=>[]]];
 cohortReject(fn()=>Planner::assertHistoricalPlan($bad),'HISTORICAL_WEB_GROUP_PROOF_REQUIRED');
+$resolvedSynthetic=$synthetic;$resolvedSynthetic['cohort']=array_key_first($resolved['cohorts']);
+$resolvedPlan=['format'=>'PRISMA_WEB_HISTORICAL_DOCUMENTARY_PLAN_V1','policy'=>$resolved['policy'],
+    'authority_sha256'=>$resolved['authority_sha256'],
+    'source'=>array_intersect_key($resolved,array_flip(['handoff_sha256','case_set_sha256','context_sha256','source_cases_sha256'])),
+    'targets'=>$targets,'cases'=>[]];
+for($i=1;$i<=33;$i++){$item=$resolvedSynthetic;$item['legacy_invoice_id']=$i;
+    $item['uuid_factura']=sprintf('00000000-0000-4000-a000-%012d',$i+3000);
+    $item['document_type']=$i<=9?'INVOICE':'RECTIFICATIVA';$resolvedPlan['cases'][]=$item;}
+cohortReject(fn()=>Planner::assertHistoricalPlan($resolvedPlan),'HISTORICAL_CASE_SET_CHANGED');
+foreach([32,34,39,335]as$size){$bad=$resolvedPlan;$bad['cases']=array_fill(0,$size,$resolvedSynthetic);
+    cohortReject(fn()=>Planner::assertHistoricalPlan($bad),'HISTORICAL_PLAN_NOT_REVIEWED_RESOLVED33');}
+$bad=$resolvedPlan;$bad['cases'][0]['cohort']='PERMITTED_SOURCE65';
+cohortReject(fn()=>Planner::assertHistoricalPlan($bad),'HISTORICAL_CASE_DUPLICATE_OR_OUTSIDE_COHORT');
+cohortReject(fn()=>Planner::historicalCohort(Planner::RESOLVED33_POLICY.'-extended'),'HISTORICAL_COHORT_NOT_REVIEWED');
 echo "PASS $checks finite historical cohort assertions (synthetic, no DB)\n";

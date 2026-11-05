@@ -45,6 +45,7 @@ C45_METADATA = frozenset({CATALOG, REFERENCES, REVIEW_HANDOFF, LINEAGE, RECTIFIC
 CURRENT_SOURCE_PROFILES = {
     'current91-c45': 'current_source_profile_c45.json',
     'current91-c46': 'current_source_profile_c46.json',
+    'current91-c50': 'current_source_profile_c50.json',
 }
 PLAN_NAME = 'source_authoritative_updates.json'
 ADMIN_KEYS = frozenset({'legacy_gestio', 'gestio_dev'})
@@ -345,6 +346,36 @@ def _runtime_leaf(document, keys, runtime_key, sources):
     parent[keys[-1]] = profile['runtime_pins'][runtime_key]
 
 
+def _c50_baseline_source_pins(document, sources):
+    """Rebind two existing baseline17 code leaves from qualified C50 maps.
+
+    These are provenance hashes, not findings or permission to change data.
+    Complete producer-byte equality still bounds every other baseline field.
+    """
+    profile, binding = sources['profile'], sources['binding']
+    require(profile.get('profile') == binding.get('profile') == 'current91-c50',
+            'C50_BASELINE_SOURCE_PROFILE_REQUIRED')
+    reader = '../../../sif/src/Repository/InvoiceReadRepository.php'
+    owner = '../../../sif/src/Service/HistoricalInvoiceMigrationService.php'
+    reader_before = profile['contract_pins'][reader]
+    reader_after = effective_contract_pins(profile, binding)[reader]
+    owner_before = profile['baseline_runtime_pins'][owner]
+    owner_after = profile['runtime_pins'][owner]
+    require(profile.get('runtime_rebindings') == binding.get('runtime_rebindings') and
+            isinstance(binding.get('runtime_rebindings'), dict) and
+            binding['runtime_rebindings'].get(owner) == {'before': owner_before, 'after': owner_after},
+            'C50_BASELINE_RUNTIME_REBINDING_DIFFERS')
+    pins = document.get('contract_sources_sha256')
+    require(isinstance(pins, dict), 'C50_BASELINE_SOURCE_PINS_REQUIRED')
+    for source, before, after in (
+            ('sif/src/Repository/InvoiceReadRepository.php', reader_before, reader_after),
+            ('sif/src/Service/HistoricalInvoiceMigrationService.php', owner_before, owner_after)):
+        require(isinstance(before, str) and HEX.fullmatch(before) and
+                isinstance(after, str) and HEX.fullmatch(after) and before != after and
+                pins.get(source) == before, 'C50_BASELINE_REFERENCE_SOURCE_PIN_DIFFERS')
+        pins[source] = after
+
+
 def _handoff_leaf(document, keys, old_raw, new_raw):
     parent = document
     for key in keys[:-1]:
@@ -371,7 +402,8 @@ def c45_expected_metadata(metadata, report, sources):
 
     def catalog(wanted):
         changes = {**binding['code_rebindings'], **binding['implementation_code_rebindings']}
-        require(len(changes) == 4, 'C45_EXACT_CATALOG_REBINDINGS_REQUIRED')
+        require(len(changes) == (5 if binding['profile']=='current91-c50' else 4),
+                'C45_EXACT_CATALOG_REBINDINGS_REQUIRED')
         for name, change in changes.items():
             item = wanted['evidence_files_sha256'][name]
             require(item == {'sha256': change['before'], 'authority': 'CANDIDATE_REPOSITORY'},
@@ -392,14 +424,35 @@ def c45_expected_metadata(metadata, report, sources):
                       'reconcile_current_references.py', sources)
         evidence = wanted['relationship_evidence']
         require('current_source_profile' not in evidence, 'C45_REFERENCE_PROFILE_ALREADY_PRESENT')
-        for key in ('explicit_enrollment_sources', 'invoice_relation_uuid'):
-            rows = evidence['references'][key]['evidence']
-            require(isinstance(rows, list) and rows, 'C45_REFERENCE_PHP_LAYOUT_DIFFERS')
-            item = rows[0]
-            require(item['path'] in binding['reference_php_rebindings'], 'C45_REFERENCE_PHP_PATH_DIFFERS')
-            replacement = binding['reference_php_rebindings'][item['path']]
-            require(item['sha256'] == replacement['before'], 'C45_REFERENCE_PHP_LEAF_DIFFERS')
-            item['sha256'] = replacement['after']
+        leaves=[('explicit_enrollment_sources',0,None),('invoice_relation_uuid',0,None)]
+        if binding['profile']=='current91-c50':
+            reader='sif/src/Service/WebSifInvoiceBridgeReadService.php'
+            repository='sif/src/Repository/StudentEconomicReadRepository.php'
+            service='sif/src/Service/StudentEconomicReadService.php'
+            leaves=[('explicit_enrollment_sources',0,reader),('invoice_relation_uuid',0,reader),
+                    ('explicit_enrollment_sources',1,repository),
+                    ('student_economic_enrollment_reader',0,repository),
+                    ('student_economic_enrollment_reader',1,service),
+                    ('student_economic_enrollment_reader',2,service)]
+        for key,index,expected_path in leaves:
+            rows=evidence['references'][key]['evidence']
+            require(isinstance(rows,list) and len(rows)>index,'C45_REFERENCE_PHP_LAYOUT_DIFFERS')
+            item=rows[index]
+            require(item['path'] in binding['reference_php_rebindings'] and
+                    (expected_path is None or item['path']==expected_path), 'C45_REFERENCE_PHP_PATH_DIFFERS')
+            replacement=binding['reference_php_rebindings'][item['path']]
+            require(item['sha256']==replacement['before'],'C45_REFERENCE_PHP_LEAF_DIFFERS')
+            item['sha256']=replacement['after']
+        if binding['profile']=='current91-c50':
+            require(binding.get('reference_evidence_rebindings')==C50_REFERENCE_EVIDENCE_REBINDINGS and
+                    sources['profile'].get('reference_evidence_rebindings')==C50_REFERENCE_EVIDENCE_REBINDINGS,
+                    'C50_UNREVIEWED_REFERENCE_EVIDENCE_REBINDING')
+            for location,change in C50_REFERENCE_EVIDENCE_REBINDINGS.items():
+                key,index=location.rsplit(':',1)
+                item=evidence['references'][key]['evidence'][int(index)]
+                require(item['path']==change['path'] and item['anchor']==change['anchor'] and
+                        item['lines']==change['before_lines'],'C50_REFERENCE_EVIDENCE_BASELINE_DIFFERS')
+                item['lines']=list(change['after_lines'])
         evidence['current_source_profile'] = copy.deepcopy(binding)
     reference_expected = transformed(REFERENCES, references)
     require(report['reference_diagnostics'] == metadata[REFERENCES][0], 'C45_REFERENCE_TOP_BINDING_DIFFERS')
@@ -449,7 +502,8 @@ def _compare_verified(reference, reproduced, current_sources=None):
         profile, binding = current_sources['profile'], current_sources['binding']
         require(old['implementation_sha256'] == profile['baseline_runtime_pins'] and
                 new['implementation_sha256'] == profile['runtime_pins'] and
-                old['contract_sha256'] == new['contract_sha256'] == profile['contract_pins'],
+                old['contract_sha256'] == profile['contract_pins'] and
+                new['contract_sha256'] == effective_contract_pins(profile,binding),
                 'C45_CODE_OR_CONTRACT_PROFILE_DIFFERS')
         require('current_source_profile' not in old and new.get('current_source_profile') == binding
                 and binding['profile'] in CURRENT_SOURCE_PROFILES
@@ -461,6 +515,9 @@ def _compare_verified(reference, reproduced, current_sources=None):
         for key in expected['implementation_sha256']:
             expected['implementation_sha256'][key] = current_sources['profile']['runtime_pins'][key]
         expected['current_source_profile'] = copy.deepcopy(current_sources['binding'])
+        # The qualified profile may serialize its map alphabetically. Rebind
+        # values in place to retain the producer/reference contract key order.
+        expected['contract_sha256'].update(effective_contract_pins(current_sources['profile'],current_sources['binding']))
     source_cache = {}
     metadata = {}
     exceptions = EXCEPTIONS if current_sources is None else EXCEPTIONS | C45_METADATA
@@ -487,6 +544,8 @@ def _compare_verified(reference, reproduced, current_sources=None):
     utc_timestamp(baseline_after['completed_at_utc'])
     baseline = copy.deepcopy(baseline_before)
     baseline['completed_at_utc'] = baseline_after['completed_at_utc']
+    if current_sources is not None and current_sources['binding']['profile'] == 'current91-c50':
+        _c50_baseline_source_pins(baseline, current_sources)
     require(new_baseline_raw == producer_bytes(baseline, BASELINE), 'BASELINE_OUTSIDE_ALLOWED_TIMESTAMP')
     require(baseline_before == old['sif_registered_baseline58_data_review'], 'REFERENCE_BASELINE_BINDING_DIFFERS')
     admin_report = old['administrative_missing_invoice_copy']
@@ -506,7 +565,7 @@ def _compare_verified(reference, reproduced, current_sources=None):
     admin['files_sha256']['manifest.json'], admin['files_bytes']['manifest.json'] = digest(new_admin_raw), len(new_admin_raw)
     expected['authoritative_nonfiscal_updates']['files_sha256'][PLAN_NAME] = digest(new_plan_raw)
     expected['authoritative_nonfiscal_updates']['files_bytes'][PLAN_NAME] = len(new_plan_raw)
-    expected['sif_registered_baseline58_data_review']['completed_at_utc'] = baseline_after['completed_at_utc']
+    expected['sif_registered_baseline58_data_review'] = copy.deepcopy(baseline)
     identity_path = 'uc011_student_history_handoff_artifact_binding'
     old_identity = old[identity_path]['directory_identity']
     require(isinstance(old_identity, list) and len(old_identity) == 2 and
@@ -540,7 +599,7 @@ def verify_current_package(canonical_checkout, prepared_dir, anchor, source_prof
     report = json_document(report_raw)
     require(profile.get('profile') == source_profile and report_digest == anchor
             and report.get('implementation_sha256') == profile.get('runtime_pins')
-            and report.get('contract_sha256') == profile.get('contract_pins'), 'C45_BOOTSTRAP_PROFILE_MAPS_DIFFER')
+            and report.get('contract_sha256') == effective_contract_pins(profile), 'C45_BOOTSTRAP_PROFILE_MAPS_DIFFER')
     child = '''import importlib.util,json,sys
 try:
  spec=importlib.util.spec_from_file_location('isolated_current_comparator',sys.argv[1])
@@ -575,12 +634,48 @@ except Exception:
             'verifier_sha256': result['verifier_sha256']}
 
 
+C50_REFERENCE_EVIDENCE_REBINDINGS={
+    'explicit_enrollment_sources:0':{
+        'path':'sif/src/Service/WebSifInvoiceBridgeReadService.php',
+        'anchor':"'INSCRIPCIO'",'before_lines':[59,97],'after_lines':[161,199]},
+    'invoice_relation_uuid:0':{
+        'path':'sif/src/Service/WebSifInvoiceBridgeReadService.php',
+        'anchor':'WHERE UUID_FACTURA','before_lines':[37,61],'after_lines':[144,168]}}
+
+C50_CONTRACT_REBINDINGS={
+    '../../../sif/src/Repository/InvoiceReadRepository.php':{
+        'before':'51a24fe059616b6fb4e8b84609a4ce4b81343142130c806416c7432f4596921a',
+        'after':'8ccd6c5c4a6642b974d1a4b8101a675ed8928e468096cdffca9febeca04a038a'}}
+
+
+def effective_contract_pins(profile, binding=None):
+    """One reviewed C50 PHP reader overlay; frozen58 and SQL stay exact."""
+    raw=profile.get('contract_pins')
+    require(isinstance(raw,dict),'C45_CONTRACT_PIN_MAP_REQUIRED')
+    result=dict(raw)
+    if profile.get('profile')=='current91-c50':
+        changes=profile.get('contract_rebindings')
+        require(changes==C50_CONTRACT_REBINDINGS and
+                (binding is None or binding.get('contract_rebindings')==changes),
+                'C50_UNREVIEWED_CONTRACT_REBINDING')
+        for name,change in changes.items():
+            require(result.get(name)==change['before'],'C50_CONTRACT_REBINDING_BASELINE_DIFFERS')
+            result[name]=change['after']
+    else:
+        require('contract_rebindings' not in profile and
+                (binding is None or 'contract_rebindings' not in binding),
+                'C45_UNEXPECTED_CONTRACT_REBINDING')
+    return result
+
+
 def recheck_current_code_closure(canonical_checkout, sources):
     """Rehash non-runtime classifier/authority inputs after comparing data."""
     root = canonical_root(canonical_checkout)
     expected = dict(sources['profile']['baseline_code_inputs'])
     changes = {**sources['binding']['code_rebindings'], **sources['binding']['implementation_code_rebindings']}
-    require(len(expected) == 350 and len(changes) == 4, 'C45_FINAL_CODE_CLOSURE_LAYOUT_DIFFERS')
+    require(len(expected) == 350 and len(changes) ==
+            (5 if sources['binding']['profile']=='current91-c50' else 4),
+            'C45_FINAL_CODE_CLOSURE_LAYOUT_DIFFERS')
     for name, replacement in changes.items():
         require(expected.get(name) == replacement['before'], 'C45_FINAL_CODE_BASELINE_DIFFERS')
         expected[name] = replacement['after']
@@ -591,7 +686,7 @@ def recheck_current_code_closure(canonical_checkout, sources):
     require(authority['path'] not in expected, 'C45_FINAL_AUTHORITY_PATH_COLLISION')
     expected[authority['path']] = authority['sha256']
     additional = sources['binding'].get('additional_authorities')
-    if sources['binding']['profile'] == 'current91-c46':
+    if sources['binding']['profile'] in ('current91-c46','current91-c50'):
         require(isinstance(additional, dict) and additional
                 and additional == sources['profile'].get('additional_authorities'),
                 'C46_ADDITIONAL_AUTHORITY_BINDING_DIFFERS')
@@ -603,6 +698,29 @@ def recheck_current_code_closure(canonical_checkout, sources):
     else:
         require(additional is None and 'additional_authorities' not in sources['profile'],
                 'C45_UNEXPECTED_ADDITIONAL_AUTHORITIES')
+    if sources['binding']['profile']=='current91-c50':
+        parent=sources['binding'].get('parent_profile')
+        require(isinstance(parent,dict) and parent==sources['profile'].get('parent_profile')
+                and set(parent)=={'path','profile','sha256'} and parent['profile']=='current91-c46'
+                and parent['path']=='scripts/migration/4bd-2026-10-29/current_source_profile_c46.json'
+                and parent['sha256']=='50caca236b576722d9d191b6e4e8c81d1597d8cdef8259308c85d1ed59755d64'
+                and parent['path'] not in expected,'C50_FROZEN_PARENT_BINDING_DIFFERS')
+        expected[parent['path']]=parent['sha256']
+        effective_contract_pins(sources['profile'],sources['binding'])
+        for name,change in C50_CONTRACT_REBINDINGS.items():
+            relative=Path('scripts/migration/4bd-2026-10-29')/name
+            clean=(root/relative).resolve(strict=True).relative_to(root).as_posix()
+            require(clean not in expected,'C50_CONTRACT_SOURCE_COLLISION')
+            expected[clean]=change['after']
+        for key in ('additional_source_pins',):
+            extra=sources['binding'].get(key)
+            require(isinstance(extra,dict) and extra==sources['profile'].get(key),
+                    'C50_EXTRA_SOURCE_BINDING_DIFFERS')
+            for name,wanted in extra.items():
+                require(isinstance(name,str) and name not in expected
+                        and isinstance(wanted,str) and HEX.fullmatch(wanted),
+                        'C50_EXTRA_SOURCE_COLLISION_OR_HASH_INVALID')
+                expected[name]=wanted
     for name, wanted in expected.items():
         path = root / name
         require(not Path(name).is_absolute() and root in path.resolve(strict=True).parents,

@@ -21,10 +21,11 @@ final class WebSifInvoiceBridgePlanner
     public const SOURCE243_POLICY = 'C47-HISTORICAL-DOCUMENTARY-SEPARATE243-V1';
     public const PREPAID_GIFT2_POLICY = 'C48-HISTORICAL-DOCUMENTARY-PREPAID-GIFT2-V1';
     public const SOURCE8_POLICY = 'C49-HISTORICAL-DOCUMENTARY-SEPARATE8-V1';
+    public const RESOLVED33_POLICY = 'C50-HISTORICAL-DOCUMENTARY-RESOLVED33-V1';
 
     public static function historicalPolicies(): array
     {
-        return [self::HISTORICAL_POLICY, self::SEPARATE10_POLICY, self::SOURCE243_POLICY, self::PREPAID_GIFT2_POLICY, self::SOURCE8_POLICY];
+        return [self::HISTORICAL_POLICY, self::SEPARATE10_POLICY, self::SOURCE243_POLICY, self::PREPAID_GIFT2_POLICY, self::SOURCE8_POLICY, self::RESOLVED33_POLICY];
     }
 
     /** Finite reviewed batches. A caller cannot supply a new count or digest. */
@@ -115,6 +116,26 @@ final class WebSifInvoiceBridgePlanner
                 'parent_family_sha256' => 'c13c461077d0945f76298cb285b8bea4b0c97971f34a1b42084933d990fa5cbd',
                 'plan_error' => 'HISTORICAL_PLAN_NOT_REVIEWED_SEPARATE8',
                 'native_scope' => 'ISOLATED_MYSQL_8_0_40_DOCUMENTARY_SEPARATE8',
+            ],
+            self::RESOLVED33_POLICY => [
+                'policy' => self::RESOLVED33_POLICY,
+                'authority_sha256' => '6b32f58defecaa3fea7a994730765b863789c2fd7c1b409135ae61f6fb9bd270',
+                'handoff_sha256' => 'f5c0e87161d2787865bbddef5a21e33107c7933ca8a35876ca33376a620c5489',
+                'case_set_sha256' => 'b3557b3a5b1c933da486a944afa5ad0ed508d655d7634a3cbe14e4674e3480c9',
+                'context_sha256' => '11ed5771f3fdee3dfbdd80c3d8a6802826982222442f5015dee890adde979038',
+                'source_cases_sha256' => '8952fc404b2f4118ddf7fe0ff6d5013e93557c6f8a37158125f0cb87c249a344',
+                'source_format' => 'PRISMA_C50_RESOLVED_SOURCE_DOCUMENTARY_CASES_V1', 'count' => 33,
+                'cohorts' => ['C50_RESOLVED_SOURCE_DOCUMENTARY_CASES' => 33],
+                'types' => ['INVOICE' => 9, 'RECTIFICATIVA' => 24],
+                'archive_entry' => 'documentary-residual33-handoff_PRIVATE.json', 'payload_inputs' => false,
+                'payload_input_pattern' => '~(?:^|/)inputs/case-[0-9]{5}/flat-input_PRIVATE\.json$~D',
+                'preserve_parent_web_links' => true, 'full_group_preservation' => true,
+                'shared_group_children' => true, 'resolved_shared_family_children' => true,
+                'web_preservation_sha256' => 'e4c9b371ed1414846504c01b5e8d808df28c090b769f801da289302452c03049',
+                'foreign_sif_sha256' => '060cef7876e82e09e1bc75fe5b0660c2ee27fff24604eafddf91b4f380122de4',
+                'parent_family_sha256' => '7bcdf3b4bb436af1d74c1c80a3c349425f6c47aa9a6e6ac3081f9b358a19736a',
+                'plan_error' => 'HISTORICAL_PLAN_NOT_REVIEWED_RESOLVED33',
+                'native_scope' => 'ISOLATED_MYSQL_8_0_40_DOCUMENTARY_RESOLVED33',
             ],
             default => throw new \DomainException('HISTORICAL_COHORT_NOT_REVIEWED'),
         };

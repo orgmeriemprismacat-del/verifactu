@@ -1,5 +1,9 @@
 # Eines de migració: via vigent i antecedents
 
+**Continuació C50 (05/11; preparació qualificada en branca):** [guia ordenada de migració de les quatre BD](../../documentacio/07-operacio-i-desplegaments/GUIA-MIGRACIO-4BD-C50-2026-11-05.md). La preparació C50 està qualificada amb la font i el perfil finals R7: 171 proves de font/comparador, prepare, verify i comparació offline completats amb sortida 0. Els vuit productors natius, en els contextos reals C46/R3/R4/R5, acrediten 374 documents SIF (335+39), 368 vincles WEB, nou anotacions de duplicats i tres de llinatge; el lector global acredita 64.351 identitats exactes. El postflight final de les quatre BD ha acabat en REVIEW vàlid (sortida 2), amb els complements de preservació i rols coneguts acotats a la guia; el report genèric i els seus recomptes desconeguts es conserven. Les 121 SL continuen només a GESTIO, sis vincles WEB resten ajornats i els 31 casos administratius coneguts continuen protegits. Els segells de transport i extracció són externs al ZIP. DEV, CI remota, hosting i el guard no lliscant del prefix superior a 14 requereixen els controls posteriors revisats. Aquesta qualificació no recertifica tot el material fiscal antic ni implica que totes les taules estiguin poblades.
+
+**Antecedent conservat:** la descripció següent correspon al procediment anterior; l’ordre i l’estat actuals es consulten a la guia C50. Es mantenen MigrationRunner, el registre natural de migracions i els importadors propietaris existents.
+
 El [procediment consolidat de #1410](../../documentacio/05-bases-de-dades/MIGRACIO-PROCEDIMENT-CONSOLIDAT-2026-10-29.md)
 és l'índex operatiu actual. Distingeix preparació offline, estructura revisada,
 lots no fiscals, postflight complet de projeccions copiables, IDPAG, permisos i

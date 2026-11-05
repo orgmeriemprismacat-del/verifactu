@@ -14,6 +14,7 @@ use Prisma\Sif\Service\HistoricalInvoiceMigrationPreflight;
 use Prisma\Sif\Service\HistoricalInvoiceCoexistencePermit;
 use Prisma\Sif\Service\HistoricalInvoiceCoexistencePermitPreparation;
 use Prisma\Sif\Service\HistoricalInvoiceCoexistenceHold;
+use Prisma\Sif\Service\HistoricalInvoiceFiniteArchivePermit;
 
 if (PHP_SAPI !== 'cli') {
     fwrite(STDERR, "This script can only run from CLI.\n");
@@ -73,6 +74,7 @@ $payloadFile = payloadFile($args, 'process');
 try {
     $payload = readPayloadFile($payloadFile);
     $permit = coexistencePermit($args);
+    $finiteArchivePermit = finiteArchivePermit($args);
     $sifDb = ConnectionFactory::make($config);
     if ((string) $sifDb->query('SELECT DATABASE()')->fetchColumn() !== 'sif_dev') {
         throw SifException::unavailable('UC011_DESTINATION_MUST_BE_SIF_DEV');
@@ -81,7 +83,8 @@ try {
         new TransactionRunner($sifDb),
         new HistoricalInvoicePayloadBuilder(),
         new HistoricalInvoiceMigrationRepository(new UuidGenerator()),
-        new HistoricalInvoiceMigrationPreflight($permit)
+        new HistoricalInvoiceMigrationPreflight($permit),
+        finiteArchivePermit: $finiteArchivePermit
     );
 
     $result = $service->importHistoricalInvoice($payload);
@@ -112,7 +115,9 @@ function payloadFile(array $args, string $script): string
             continue;
         }
         if (str_starts_with($arg, '--coexistence-permit-file=')
-            || str_starts_with($arg, '--coexistence-permit-sha256=')) {
+            || str_starts_with($arg, '--coexistence-permit-sha256=')
+            || str_starts_with($arg, '--finite-archive-permit-file=')
+            || str_starts_with($arg, '--finite-archive-permit-sha256=')) {
             continue;
         }
         if (str_starts_with($arg, '--payload-file=')) {
@@ -270,6 +275,29 @@ function coexistencePermit(array $args): ?HistoricalInvoiceCoexistencePermit
     return HistoricalInvoiceCoexistencePermit::fromJson($bytes, $digest);
 }
 
+/** Optional exact documentary cohort; no alternative writer or destination. */
+function finiteArchivePermit(array $args): ?HistoricalInvoiceFiniteArchivePermit
+{
+    $path = $digest = null;
+    foreach ($args as $arg) {
+        if (str_starts_with($arg, '--finite-archive-permit-file=')) {
+            if ($path !== null) throw SifException::validation('Duplicate finite historical archive permit');
+            $path = substr($arg, strlen('--finite-archive-permit-file='));
+        } elseif (str_starts_with($arg, '--finite-archive-permit-sha256=')) {
+            if ($digest !== null) throw SifException::validation('Duplicate finite historical archive digest');
+            $digest = substr($arg, strlen('--finite-archive-permit-sha256='));
+        }
+    }
+    if ($path === null && $digest === null) return null;
+    if ($path === null || $digest === null) {
+        throw SifException::validation('Finite historical archive requires private bytes and an external digest');
+    }
+    $bytes = HistoricalInvoicePrivateInputGuard::readBytes(
+        $path, dirname(__DIR__, 2), dirname(__DIR__) . '/public', 65536
+    );
+    return HistoricalInvoiceFiniteArchivePermit::fromJson($bytes, $digest);
+}
+
 function readPayloadFile(string $payloadFile): array
 {
     try {
@@ -291,7 +319,7 @@ function usage(string $script): never
 {
     fwrite(
         STDERR,
-        "Usage: php sif/scripts/{$script}-historical-invoice-migration.php --payload-file=/private/payload.json --confirm=IMPORT_HISTORICAL_ONLY_TO_SIF_DEV [--coexistence-permit-file=/private/permit.json --coexistence-permit-sha256=SHA256]\n"
+        "Usage: php sif/scripts/{$script}-historical-invoice-migration.php --payload-file=/private/payload.json --confirm=IMPORT_HISTORICAL_ONLY_TO_SIF_DEV [--coexistence-permit-file=/private/permit.json --coexistence-permit-sha256=SHA256] [--finite-archive-permit-file=/private/finite.json --finite-archive-permit-sha256=SHA256]\n"
         . "Preparation without configuration/DB: --prepare-coexistence-plan --ordinary-report-file=FILE --ordinary-report-sha256=SHA256 --rectification-manifest-file=FILE --rectification-manifest-sha256=SHA256 --output-dir=PRIVATE_DIRECTORY\n"
         . "Controlled target profile: --inspect-coexistence-target --output-file=NEW_PRIVATE_FILE\n"
         . "Read-only hold plan: --plan-coexistence-hold --coexistence-permit-file=FILE --coexistence-permit-sha256=SHA256 --output-file=NEW_PRIVATE_FILE\n"

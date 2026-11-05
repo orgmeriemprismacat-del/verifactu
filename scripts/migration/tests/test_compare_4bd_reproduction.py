@@ -17,6 +17,61 @@ spec = importlib.util.spec_from_file_location('compare_4bd_reproduction', SCRIPT
 comparison = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(comparison)
 
+# Public producer source paths only. Every unchanged hash below is synthetic;
+# the two reviewed PHP transitions are already public source-profile metadata.
+BASELINE17_SOURCE_PATHS = (
+    'sif/database/migrations/2026_09_29_000009_guard_uc004_inscription_coverage.sql',
+    'sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql',
+    'sif/database/migrations/2026_10_04_000035_harden_rectification_visibility.sql',
+    'sif/src/Repository/InvoiceBeforePaymentCoverageRepository.php',
+    'sif/src/Service/HistoricalInvoiceMigrationService.php',
+    'sif/src/Service/CourseBeforePaymentCollectionGuard.php',
+    'sif/src/Service/InvoiceBeforePaymentCommandService.php',
+    'sif/src/Service/ManualRectificationPayloadBuilder.php',
+    'sif/src/Repository/InvoiceReadRepository.php',
+    'sif/src/Repository/UsocStudentInvoiceLinkRepository.php',
+    'sif/src/Service/HistoricalInvoicePayloadBuilder.php',
+    'sif/src/Service/FactRelationAuditPolicy.php',
+    'sif/src/Database/Uc010MigrationSafetyGuard.php',
+    'scripts/migration/4bd-2026-10-29/sif_dev/audit_baseline58_data.py',
+    'scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py',
+    'scripts/migration/4bd-2026-10-29/nonfiscal_batch_runner.py',
+    'scripts/migration/4bd-2026-10-29/sif_snapshot.py',
+)
+BASELINE_READER = 'sif/src/Repository/InvoiceReadRepository.php'
+BASELINE_OWNER = 'sif/src/Service/HistoricalInvoiceMigrationService.php'
+BASELINE_OWNER_REBINDING = {
+    'before': '9cc669fb12d226447e130eec0f945746dc8198a7e69a10d3f066f69ef236aa9a',
+    'after': '7661cefc15b7a2e07e7996c2a8d06795dc718ded5d0d2f82bc7a481d321ba793',
+}
+
+
+def producer_shaped_baseline17(timestamp, *, rebound=False):
+    pins = {name: comparison.digest(('synthetic-baseline17:' + name).encode())
+            for name in BASELINE17_SOURCE_PATHS}
+    phase = 'after' if rebound else 'before'
+    pins[BASELINE_READER] = comparison.C50_CONTRACT_REBINDINGS['../../../' + BASELINE_READER][phase]
+    pins[BASELINE_OWNER] = BASELINE_OWNER_REBINDING[phase]
+    return {'format': 'PRISMA_BASELINE58_DATA_INVARIANTS_OFFLINE_V1',
+            'completed_at_utc': timestamp, 'source_sha256_before': 'c' * 64,
+            'source_sha256_after': 'c' * 64, 'contract_sources_sha256': pins,
+            'status': 'REVIEW', 'source_table_counts': {name: 1 for name in (
+                'factura', 'fact_rels', 'invoice_before_payment_coverage', 'sif_version_state',
+                'sif_version', 'sif_version_activation', 'sif_declaration',
+                'factura_rectificacio', 'factura_registres')},
+            'uc004_before_payment_coverage': {'status': 'REVIEW', 'missing_keys': 1},
+            'rectification_visibility': {'status': 'REVIEW', 'missing_rows': 1},
+            'uc010_singleton': {'status': 'REVIEW', 'missing_rows': 1},
+            'rectification_read_graph': {'status': 'REVIEW', 'source_relation_edges': 1,
+                                         'student_or_actor_permissions_inferred': False},
+            'current_collection_contract_limits': {'collectability_or_permission_inferred': False},
+            'reader': 'generate_private_commercial_delta.stream_dump_rows',
+            'scalar_decoder': 'nonfiscal_batch_runner.decode_sql', 'db_connections': 0,
+            'sql_executed': False, 'source_or_target_rows_modified': False,
+            'invoice_payment_fiscal_services_invoked': False,
+            'row_ids_personal_fields_or_data_fingerprints_output': False,
+            'scope': 'Synthetic original-snapshot aggregates only; no data or execution authority.'}
+
 
 class ReproductionComparison(unittest.TestCase):
     @classmethod
@@ -376,6 +431,18 @@ class CurrentSourceComparison(unittest.TestCase):
             {'path': self.reader, 'sha256': ('e' if new else 'd') * 64, 'anchor': "'INSCRIPCIO'", 'lines': [59, 97]},
             {'path': 'unchanged/reference.php', 'sha256': '9' * 64, 'anchor': 'immutable'}]}
             for key in ('explicit_enrollment_sources', 'invoice_relation_uuid')}}
+        if self.binding['profile']=='current91-c50':
+            if new:evidence['references']['explicit_enrollment_sources']['evidence'][0]['lines']=[161,199]
+            evidence['references']['invoice_relation_uuid']['evidence'][0].update(
+                anchor='WHERE UUID_FACTURA',lines=[144,168]if new else[37,61])
+            repository='sif/src/Repository/StudentEconomicReadRepository.php'
+            service='sif/src/Service/StudentEconomicReadService.php'
+            def student_item(path,anchor):
+                return {'path':path,'sha256':self.binding['reference_php_rebindings'][path]['after'if new else'before'],
+                        'anchor':anchor,'lines':[53,129]}
+            evidence['references']['explicit_enrollment_sources']['evidence'][1]=student_item(repository,'SOURCE_ID')
+            evidence['references']['student_economic_enrollment_reader']={'classification':'EXPLICIT_REFERENCE','evidence':[
+                student_item(repository,'INSCRIPCIO'),student_item(service,'enrollmentIds'),student_item(service,'invoiceQuery')]}
         if new:evidence['current_source_profile'] = self.binding
         references = {'implementation_sha256': {'reconcile_current_references.py': runtime['reconcile_current_references.py']},
             'relationship_evidence': evidence, 'counts': {'missing': 1}}
@@ -421,6 +488,272 @@ class CurrentSourceComparison(unittest.TestCase):
         self.fixture.write(self.fixture.right, 'data/rows.jsonl', b'{"value":"changed"}\n')
         self.fixture.seal(self.fixture.right)
         with self.assertRaisesRegex(comparison.ComparisonError, 'PROTECTED_ARTIFACT'):
+            self.run_comparison()
+
+    def select_c50(self):
+        """Synthetic fifth reviewed catalog leaf; no real profile qualification."""
+        self.binding['profile'] = self.sources['profile']['profile'] = 'current91-c50'
+        self.binding['code_rebindings']['sif/scripts/process-historical-invoice-migration.php'] = {
+            'before':'6'*64, 'after':'7'*64}
+        self.binding['reference_evidence_rebindings']=json.loads(json.dumps(comparison.C50_REFERENCE_EVIDENCE_REBINDINGS))
+        self.sources['profile']['reference_evidence_rebindings']=json.loads(json.dumps(comparison.C50_REFERENCE_EVIDENCE_REBINDINGS))
+        self.binding['reference_php_rebindings'].update({
+            'sif/src/Repository/StudentEconomicReadRepository.php':{'before':'2'*64,'after':'3'*64},
+            'sif/src/Service/StudentEconomicReadService.php':{'before':'4'*64,'after':'5'*64}})
+        self.binding['contract_rebindings']=json.loads(json.dumps(comparison.C50_CONTRACT_REBINDINGS))
+        self.sources['profile']['contract_rebindings']=json.loads(json.dumps(comparison.C50_CONTRACT_REBINDINGS))
+        owner = '../../../' + BASELINE_OWNER
+        self.old_runtime[owner] = BASELINE_OWNER_REBINDING['before']
+        self.new_runtime[owner] = BASELINE_OWNER_REBINDING['after']
+        self.binding['runtime_rebindings'] = {owner: dict(BASELINE_OWNER_REBINDING)}
+        self.sources['profile']['runtime_rebindings'] = {owner: dict(BASELINE_OWNER_REBINDING)}
+        for name,change in comparison.C50_CONTRACT_REBINDINGS.items():
+            self.sources['profile']['contract_pins'][name]=change['before']
+        for root,new in ((self.fixture.left,False),(self.fixture.right,True)):
+            report=json.loads((root/comparison.REPORT).read_text())
+            report['contract_sha256']=dict(self.sources['profile']['contract_pins'])
+            if new:
+                for name,change in comparison.C50_CONTRACT_REBINDINGS.items():
+                    report['contract_sha256'][name]=change['after']
+            self.fixture.seal(root,report)
+        self.add_metadata(self.fixture.left, False)
+        self.add_metadata(self.fixture.right, True)
+        for root, new in ((self.fixture.left, False), (self.fixture.right, True)):
+            timestamp = json.loads((root / comparison.BASELINE).read_text())['completed_at_utc']
+            self.write_baseline(root, producer_shaped_baseline17(timestamp, rebound=new))
+
+    def write_baseline(self, root, baseline, *, cascade=True):
+        self.fixture.write(root, comparison.BASELINE, comparison.producer_bytes(baseline, comparison.BASELINE))
+        report = json.loads((root / comparison.REPORT).read_text())
+        if cascade:
+            report['sif_registered_baseline58_data_review'] = baseline
+        self.fixture.seal(root, report)
+
+    def select_c50_alphabetic_profile_and_producer58_contract_order(self):
+        self.select_c50()
+        # Reuse only the public producer's58 source-path names and insertion
+        # order. No prepared report, dump, row data or actual source hash is
+        # copied into this synthetic fixture.
+        names = list(comparison.preparation.preparation_source_pins()[1])
+        self.assertEqual(len(names), 58)
+        self.assertNotEqual(names, sorted(names))
+        contracts = {name: comparison.digest(('synthetic-contract58:' + name).encode())
+                     for name in names}
+        reader = '../../../' + BASELINE_READER
+        contracts[reader] = comparison.C50_CONTRACT_REBINDINGS[reader]['before']
+        self.sources['profile']['contract_pins'] = dict(sorted(contracts.items()))
+        for root, new in ((self.fixture.left, False), (self.fixture.right, True)):
+            report = json.loads((root / comparison.REPORT).read_text())
+            report['contract_sha256'] = dict(contracts)
+            if new:
+                report['contract_sha256'][reader] = comparison.C50_CONTRACT_REBINDINGS[reader]['after']
+            self.fixture.seal(root, report)
+        return names
+
+    def test_c50_alphabetic_profile_preserves_producer58_report_contract_order(self):
+        names = self.select_c50_alphabetic_profile_and_producer58_contract_order()
+        self.assertEqual(list(self.sources['profile']['contract_pins']), sorted(names))
+        for root in (self.fixture.left, self.fixture.right):
+            self.assertEqual(list(json.loads((root / comparison.REPORT).read_text())['contract_sha256']), names)
+        result = self.run_comparison()
+        self.assertEqual(len(result['allowed_metadata_files']), 11)
+        self.assertFalse(result['application_allowed'])
+
+    def test_c50_profile_ordered_candidate_contract_map_is_not_producer_encoding(self):
+        self.select_c50_alphabetic_profile_and_producer58_contract_order()
+        report = json.loads((self.fixture.right / comparison.REPORT).read_text())
+        report['contract_sha256'] = dict(sorted(report['contract_sha256'].items()))
+        self.fixture.seal(self.fixture.right, report)
+        with self.assertRaisesRegex(comparison.ComparisonError, 'TOP_REPORT_OUTSIDE_ALLOWED_CASCADES'):
+            self.run_comparison()
+
+    def test_c50_reordering_other_report_field_still_fails_full_producer_bytes(self):
+        self.select_c50_alphabetic_profile_and_producer58_contract_order()
+        report = json.loads((self.fixture.right / comparison.REPORT).read_text())
+        report['implementation_sha256'] = dict(reversed(list(report['implementation_sha256'].items())))
+        self.fixture.seal(self.fixture.right, report)
+        with self.assertRaisesRegex(comparison.ComparisonError, 'TOP_REPORT_OUTSIDE_ALLOWED_CASCADES'):
+            self.run_comparison()
+
+    def mutate_baseline(self, mutation, *, reference=False):
+        root = self.fixture.left if reference else self.fixture.right
+        baseline = json.loads((root / comparison.BASELINE).read_text())
+        mutation(baseline)
+        self.write_baseline(root, baseline)
+
+    def test_c50_baseline17_exact_two_source_pins_full_cascade_and_849_protected_bytes(self):
+        self.select_c50()
+        for root in (self.fixture.left, self.fixture.right):
+            # Add only tiny synthetic bytes to exercise the real860/11/849
+            # comparator shape without reading dumps or importing owner code.
+            for number in range(846):
+                self.fixture.write(root, f'data/protected-shape/{number:04}.bin', b'synthetic-protected\n')
+            self.fixture.seal(root)
+        before = json.loads((self.fixture.left / comparison.BASELINE).read_text())
+        after = json.loads((self.fixture.right / comparison.BASELINE).read_text())
+        self.assertEqual(len(before['contract_sources_sha256']), 17)
+        self.assertEqual({key for key in before['contract_sources_sha256']
+                          if before['contract_sources_sha256'][key] != after['contract_sources_sha256'][key]},
+                         {BASELINE_READER, BASELINE_OWNER})
+        result = self.run_comparison()
+        self.assertEqual((result['artifact_count'], len(result['allowed_metadata_files']),
+                          result['protected_byte_exact_artifacts']), (860, 11, 849))
+        self.assertFalse(result['application_allowed'])
+
+    def test_c50_baseline17_wrong_reference_pin_is_rejected(self):
+        self.select_c50()
+        for source in (BASELINE_READER, BASELINE_OWNER):
+            with self.subTest(source=source):
+                saved = json.loads((self.fixture.left / comparison.BASELINE).read_text())
+                self.mutate_baseline(lambda d: d['contract_sources_sha256'].update({source: '0' * 64}),
+                                     reference=True)
+                with self.assertRaisesRegex(comparison.ComparisonError, 'C50_BASELINE_REFERENCE_SOURCE_PIN_DIFFERS'):
+                    self.run_comparison()
+                self.write_baseline(self.fixture.left, saved)
+
+    def test_c50_baseline17_wrong_after_or_missing_expected_pin_is_rejected(self):
+        self.select_c50()
+        for source in (BASELINE_READER, BASELINE_OWNER):
+            for missing in (False, True):
+                with self.subTest(source=source, missing=missing):
+                    saved = json.loads((self.fixture.right / comparison.BASELINE).read_text())
+                    self.mutate_baseline(lambda d: d['contract_sources_sha256'].pop(source) if missing
+                                         else d['contract_sources_sha256'].update({source: '0' * 64}))
+                    with self.assertRaisesRegex(comparison.ComparisonError, 'BASELINE_OUTSIDE_ALLOWED'):
+                        self.run_comparison()
+                    self.write_baseline(self.fixture.right, saved)
+
+    def test_c50_baseline17_third_pin_key_set_and_other_metadata_drift_are_rejected(self):
+        self.select_c50()
+        unchanged = BASELINE17_SOURCE_PATHS[0]
+        mutations = (
+            lambda d: d['contract_sources_sha256'].update({unchanged: '0' * 64}),
+            lambda d: d['contract_sources_sha256'].pop(unchanged),
+            lambda d: d['contract_sources_sha256'].update({'sif/src/Unreviewed.php': '0' * 64}),
+            lambda d: d.update(source_sha256_before='0' * 64),
+            lambda d: d['source_table_counts'].update(factura=2),
+            lambda d: d.update(status='PASS'),
+            lambda d: d['uc004_before_payment_coverage'].update(missing_keys=0),
+            lambda d: d['current_collection_contract_limits'].update(collectability_or_permission_inferred=True),
+            lambda d: d.update(sql_executed=True),
+            lambda d: d.update(extra_metadata='unreviewed'),
+        )
+        for index, mutation in enumerate(mutations):
+            with self.subTest(mutation=index):
+                saved = json.loads((self.fixture.right / comparison.BASELINE).read_text())
+                self.mutate_baseline(mutation)
+                with self.assertRaisesRegex(comparison.ComparisonError, 'BASELINE_OUTSIDE_ALLOWED'):
+                    self.run_comparison()
+                self.write_baseline(self.fixture.right, saved)
+
+    def test_c50_baseline17_runtime_binding_must_match_both_qualified_maps(self):
+        self.select_c50()
+        key = '../../../' + BASELINE_OWNER
+        for document in (self.binding, self.sources['profile']):
+            for phase in ('before', 'after'):
+                with self.subTest(document='binding' if document is self.binding else 'profile', phase=phase):
+                    saved = document['runtime_rebindings'][key][phase]
+                    document['runtime_rebindings'][key][phase] = '0' * 64
+                    # Re-anchor the synthetic top report so this test reaches
+                    # the baseline map agreement gate, not an earlier report
+                    # binding guard. These are disposable fixture bytes only.
+                    report = json.loads((self.fixture.right / comparison.REPORT).read_text())
+                    report['current_source_profile'] = self.binding
+                    self.fixture.seal(self.fixture.right, report)
+                    try:
+                        with self.assertRaisesRegex(comparison.ComparisonError, 'C50_BASELINE_RUNTIME_REBINDING_DIFFERS'):
+                            self.run_comparison()
+                    finally:
+                        document['runtime_rebindings'][key][phase] = saved
+                        report['current_source_profile'] = self.binding
+                        self.fixture.seal(self.fixture.right, report)
+
+    def test_c50_baseline17_valid_artifact_cannot_hide_stale_nested_top_report(self):
+        self.select_c50()
+        report = json.loads((self.fixture.right / comparison.REPORT).read_text())
+        report['sif_registered_baseline58_data_review']['contract_sources_sha256'][BASELINE_OWNER] = \
+            BASELINE_OWNER_REBINDING['before']
+        self.fixture.seal(self.fixture.right, report)
+        with self.assertRaisesRegex(comparison.ComparisonError, 'TOP_REPORT_OUTSIDE_ALLOWED_CASCADES'):
+            self.run_comparison()
+
+    def test_c50_baseline17_reference_nested_report_must_match_anchored_artifact(self):
+        self.select_c50()
+        report = json.loads((self.fixture.left / comparison.REPORT).read_text())
+        report['sif_registered_baseline58_data_review']['status'] = 'PASS'
+        self.fixture.seal(self.fixture.left, report)
+        with self.assertRaisesRegex(comparison.ComparisonError, 'REFERENCE_BASELINE_BINDING_DIFFERS'):
+            self.run_comparison()
+
+    def test_c50_baseline17_invalid_utc_timestamp_still_rejected(self):
+        self.select_c50()
+        for value in ('not-a-time', '2026-11-04T13:00:00+01:00', '2026-13-04T13:00:00Z'):
+            with self.subTest(timestamp=value):
+                saved = json.loads((self.fixture.right / comparison.BASELINE).read_text())
+                self.mutate_baseline(lambda d: d.update(completed_at_utc=value))
+                with self.assertRaisesRegex(comparison.ComparisonError, 'UTC_TIMESTAMP'):
+                    self.run_comparison()
+                self.write_baseline(self.fixture.right, saved)
+
+    def test_c45_c46_cannot_use_c50_baseline_source_pin_rebindings(self):
+        for profile in ('current91-c45', 'current91-c46'):
+            with self.subTest(profile=profile):
+                self.binding['profile'] = self.sources['profile']['profile'] = profile
+                self.add_metadata(self.fixture.left, False)
+                self.add_metadata(self.fixture.right, True)
+                for root, new in ((self.fixture.left, False), (self.fixture.right, True)):
+                    timestamp = json.loads((root / comparison.BASELINE).read_text())['completed_at_utc']
+                    self.write_baseline(root, producer_shaped_baseline17(timestamp, rebound=new))
+                with self.assertRaisesRegex(comparison.ComparisonError, 'BASELINE_OUTSIDE_ALLOWED'):
+                    self.run_comparison()
+
+    def test_c45_c46_baseline17_timestamp_only_still_passes(self):
+        for profile in ('current91-c45', 'current91-c46'):
+            with self.subTest(profile=profile):
+                self.binding['profile'] = self.sources['profile']['profile'] = profile
+                self.add_metadata(self.fixture.left, False)
+                self.add_metadata(self.fixture.right, True)
+                for root in (self.fixture.left, self.fixture.right):
+                    timestamp = json.loads((root / comparison.BASELINE).read_text())['completed_at_utc']
+                    self.write_baseline(root, producer_shaped_baseline17(timestamp))
+                self.assertEqual(len(self.run_comparison()['allowed_metadata_files']), 11)
+
+    def test_default_comparison_cannot_use_c50_baseline_source_pin_rebindings(self):
+        for root, new in ((self.fixture.left, False), (self.fixture.right, True)):
+            timestamp = json.loads((root / comparison.BASELINE).read_text())['completed_at_utc']
+            baseline = producer_shaped_baseline17(timestamp, rebound=new)
+            self.write_baseline(root, baseline)
+            report = json.loads((root / comparison.REPORT).read_text())
+            report['implementation_sha256'] = {'synthetic-code': 'a' * 64}
+            report['contract_sha256'] = {'synthetic-contract': 'b' * 64}
+            self.fixture.seal(root, report)
+        with self.assertRaisesRegex(comparison.ComparisonError, 'BASELINE_OUTSIDE_ALLOWED'):
+            comparison._compare_verified(*self.fixture.packages())
+
+    def test_c50_keeps_eleven_metadata_files_and_all_payload_bytes(self):
+        self.select_c50()
+        result = self.run_comparison()
+        self.assertEqual(len(result['allowed_metadata_files']),11)
+        self.assertEqual(result['protected_byte_exact_artifacts'],3)
+        self.assertFalse(result['application_allowed'])
+        self.fixture.write(self.fixture.right, 'data/rows.jsonl', b'{"value":"changed"}\n')
+        self.fixture.seal(self.fixture.right)
+        with self.assertRaisesRegex(comparison.ComparisonError, 'PROTECTED_ARTIFACT'):
+            self.run_comparison()
+
+    def test_c50_new_student_reference_hashes_are_bounded_and_anchors_protected(self):
+        self.select_c50()
+        self.fixture.mutate_json(comparison.REFERENCES,lambda d:d['relationship_evidence']['references'][
+            'student_economic_enrollment_reader']['evidence'][1].update(anchor='unreviewed inference'))
+        with self.assertRaisesRegex(comparison.ComparisonError,'C45_METADATA_OUTSIDE'):
+            self.run_comparison()
+
+    def test_c50_cannot_accept_a_sixth_catalog_rebinding(self):
+        self.select_c50()
+        self.binding['code_rebindings']['synthetic/unreviewed.php'] = {'before':'8'*64,'after':'9'*64}
+        self.add_metadata(self.fixture.left, False)
+        self.add_metadata(self.fixture.right, True)
+        with self.assertRaisesRegex(comparison.ComparisonError, 'C45_EXACT_CATALOG_REBINDINGS_REQUIRED'):
             self.run_comparison()
 
     def test_profile_tag_must_match_the_validated_profile(self):
@@ -499,7 +832,7 @@ class CurrentSourceComparison(unittest.TestCase):
     def closure_fixture(self):
         root = self.fixture.base / 'synthetic-canonical';root.mkdir()
         keys = list({**self.binding['code_rebindings'], **self.binding['implementation_code_rebindings']})
-        keys += ['synthetic/source-' + str(index) for index in range(346)]
+        keys += ['synthetic/source-' + str(index) for index in range(350-len(keys))]
         sources = json.loads(json.dumps(self.sources))
         sources['profile']['baseline_code_inputs'] = {}
         changes = {**sources['binding']['code_rebindings'], **sources['binding']['implementation_code_rebindings']}
@@ -546,6 +879,87 @@ class CurrentSourceComparison(unittest.TestCase):
         sources['profile']['additional_authorities'] = dict(additional)
         with self.assertRaisesRegex(comparison.ComparisonError, 'C46_ADDITIONAL_AUTHORITY_LAYOUT_DIFFERS'):
             comparison.recheck_current_code_closure(root, sources)
+
+    def c50_closure_fixture(self):
+        self.select_c50()
+        root,sources=self.closure_fixture()
+        authority='synthetic/c50-additional-authority.md'
+        raw=b'reviewed additional C50 authority';(root/authority).write_bytes(raw)
+        additional={authority:comparison.digest(raw)}
+        sources['binding']['additional_authorities']=dict(additional)
+        sources['profile']['additional_authorities']=dict(additional)
+        # Public frozen C46 bytes, bound by the production exact50ca literal.
+        parent_name='scripts/migration/4bd-2026-10-29/current_source_profile_c46.json'
+        raw=(self.canonical/parent_name).read_bytes()
+        parent_path=root/parent_name;parent_path.parent.mkdir(parents=True,exist_ok=True);parent_path.write_bytes(raw)
+        parent={'path':parent_name,'profile':'current91-c46','sha256':comparison.digest(raw)}
+        sources['binding']['parent_profile']=dict(parent)
+        sources['profile']['parent_profile']=dict(parent)
+        name='synthetic/c50-extra-runtime.php';raw=b'reviewed finite capability';(root/name).write_bytes(raw)
+        extra={name:comparison.digest(raw)}
+        sources['binding']['additional_source_pins']=dict(extra)
+        sources['profile']['additional_source_pins']=dict(extra)
+        for name,change in comparison.C50_CONTRACT_REBINDINGS.items():
+            rel=Path('scripts/migration/4bd-2026-10-29')/name
+            src=(self.canonical/rel).resolve();dst=(root/rel).resolve()
+            self.assertEqual(comparison.digest(src.read_bytes()),change['after'])
+            dst.parent.mkdir(parents=True,exist_ok=True);dst.write_bytes(src.read_bytes())
+        return root,sources
+
+    def test_c50_final_closure_rechecks_frozen_parent_and_extra_code(self):
+        root,sources=self.c50_closure_fixture()
+        self.assertEqual(comparison.recheck_current_code_closure(root,sources),358)
+        (root/'synthetic/c50-extra-runtime.php').write_bytes(b'changed after qualification')
+        with self.assertRaisesRegex(comparison.ComparisonError,'C45_CURRENT_CONTEXT_CHANGED'):
+            comparison.recheck_current_code_closure(root,sources)
+
+    def test_c50_final_closure_rejects_whitespace_change_in_frozen_parent(self):
+        root,sources=self.c50_closure_fixture()
+        parent=root/sources['binding']['parent_profile']['path']
+        parent.write_bytes(parent.read_bytes()+b'\n')
+        with self.assertRaisesRegex(comparison.ComparisonError,'C45_CURRENT_CONTEXT_CHANGED'):
+            comparison.recheck_current_code_closure(root,sources)
+
+    def test_c50_final_closure_cannot_reanchor_its_frozen_parent(self):
+        root,sources=self.c50_closure_fixture()
+        for document in (sources['binding'],sources['profile']):
+            document['parent_profile']['sha256']='a'*64
+        with self.assertRaisesRegex(comparison.ComparisonError,'C50_FROZEN_PARENT_BINDING_DIFFERS'):
+            comparison.recheck_current_code_closure(root,sources)
+
+    def test_c50_final_closure_rejects_omitted_or_extra_source_bindings(self):
+        root,sources=self.c50_closure_fixture()
+        del sources['binding']['additional_source_pins']
+        with self.assertRaisesRegex(comparison.ComparisonError,'C50_EXTRA_SOURCE_BINDING_DIFFERS'):
+            comparison.recheck_current_code_closure(root,sources)
+        sources['binding']['additional_source_pins']={'synthetic/unreviewed.php':'a'*64}
+        with self.assertRaisesRegex(comparison.ComparisonError,'C50_EXTRA_SOURCE_BINDING_DIFFERS'):
+            comparison.recheck_current_code_closure(root,sources)
+
+    def test_c50_contract_overlay_rejects_second_or_reanchored_reader(self):
+        self.select_c50()
+        self.assertEqual(len(comparison.effective_contract_pins(self.sources['profile'],self.binding)),2)
+        self.sources['profile']['contract_rebindings']['synthetic-contract']={'before':'b'*64,'after':'c'*64}
+        with self.assertRaisesRegex(comparison.ComparisonError,'C50_UNREVIEWED_CONTRACT_REBINDING'):
+            self.run_comparison()
+        self.sources['profile']['contract_rebindings']=json.loads(json.dumps(comparison.C50_CONTRACT_REBINDINGS))
+        self.binding['contract_rebindings'][next(iter(comparison.C50_CONTRACT_REBINDINGS))]['after']='a'*64
+        with self.assertRaisesRegex(comparison.ComparisonError,'C50_UNREVIEWED_CONTRACT_REBINDING'):
+            self.run_comparison()
+
+    def test_c50_changed_effective_reader_contract_is_rejected_at_final_closure(self):
+        root,sources=self.c50_closure_fixture()
+        (root/'sif/src/Repository/InvoiceReadRepository.php').write_bytes(b'future unreviewed reader')
+        with self.assertRaisesRegex(comparison.ComparisonError,'C45_CURRENT_CONTEXT_CHANGED'):
+            comparison.recheck_current_code_closure(root,sources)
+
+    def test_c50_final_closure_rejects_a_pin_colliding_with_a_baseline_source(self):
+        root,sources=self.c50_closure_fixture()
+        name='web/app/inc/PublicGenericContentPage.php'
+        collision={name:comparison.digest((root/name).read_bytes())}
+        for document in (sources['binding'],sources['profile']):document['additional_source_pins']=dict(collision)
+        with self.assertRaisesRegex(comparison.ComparisonError,'C50_EXTRA_SOURCE_COLLISION_OR_HASH_INVALID'):
+            comparison.recheck_current_code_closure(root,sources)
 
     def test_c45_cannot_add_an_authority_through_the_c46_extension(self):
         root, sources = self.closure_fixture()

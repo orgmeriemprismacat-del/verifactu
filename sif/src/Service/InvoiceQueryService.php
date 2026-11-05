@@ -130,13 +130,16 @@ final class InvoiceQueryService
             }
         }
 
+        $rawRectifications = $this->invoices->findRectifications($this->db, $uuid);
+
         return [
             'ok' => true,
             'invoice' => $this->invoiceProjection($invoice, $fiscalRecord),
             'lines' => $this->invoices->findLines($this->db, $uuid),
             'relations' => $relations,
             'resolved_relations' => $resolvedRelations,
-            'rectifications' => $this->invoices->findRectifications($this->db, $uuid),
+            'rectifications' => $rawRectifications,
+            'historical_effective_rectifications' => $this->invoices->findEffectiveRectifications($this->db, $uuid),
             'payments' => $this->invoices->findPayments($this->db, $uuid),
             'fiscal_record' => $fiscalRecord,
             'fiscal_correction_decision' => $decision,
@@ -390,6 +393,8 @@ final class InvoiceQueryService
             'is_rectificative' => $isRectificative,
             'is_rectified_original' => $isRectifiedOriginal,
             'is_historical' => $isHistorical,
+            'historical_annulment' => (new HistoricalInvoiceDuplicateReadModel())->forInvoice($this->db, $invoice),
+            'historical_lineage_correction' => HistoricalInvoiceLineageCorrectionReadModel::forInvoice($this->db, $invoice),
             'e_fact' => (int) $invoice['E_FACT'],
             'estat_factura' => $invoice['ESTAT_FACTURA'],
             'estat_cobrament' => $invoice['ESTAT_COBRAMENT'],

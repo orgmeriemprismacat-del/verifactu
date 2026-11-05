@@ -17,24 +17,36 @@ import build_table_migration_plan as current_sources
 # Public C43 bytes are inspected as DATA by the installed Python inspector.
 # Neither these .php.txt fixtures nor private comparison PHP is ever executed.
 PUBLIC_C43_BASE = 'b09f9272d346cfb4f387a211ea3e6f71e151e852'
-LIVE_PROFILE_SHA256 = '50caca236b576722d9d191b6e4e8c81d1597d8cdef8259308c85d1ed59755d64'
+LIVE_PROFILE = 'current91-c50' if current_sources.CURRENT_C50_PROFILE_FILE.is_file() else 'current91-c46'
+LIVE_PROFILE_SHA256 = (current_sources.sha(current_sources.CURRENT_C50_PROFILE_FILE)
+    if LIVE_PROFILE=='current91-c50' else
+    '50caca236b576722d9d191b6e4e8c81d1597d8cdef8259308c85d1ed59755d64')
 REGISTRY = '00-control/01-governanca/registre-decisions.md'
 REPOSITORY = 'sif/src/Repository/HistoricalInvoiceMigrationRepository.php'
+INVOICE_READER = 'sif/src/Repository/InvoiceReadRepository.php'
 OUTBOX = 'sif/src/Service/WebInvoiceRelationOutbox.php'
 WORKER = 'sif/scripts/sync-web-invoice-relations.php'
 LIVE_SOURCE_PINS = {
+    INVOICE_READER: '51a24fe059616b6fb4e8b84609a4ce4b81343142130c806416c7432f4596921a',
     REGISTRY: '25ea79b1e48ce15ebee510f838663620ecc0041a90f15970ee32813b1b4d10fd',
     REPOSITORY: 'c25958c71a14e3e828ca9a5cba64f04983506ace893e6b618d0037afc28d7578',
     OUTBOX: 'ddc4fcb1dcf5f52878308095c55c126bd605b3b70e8391f023d95764a90656c9',
     WORKER: 'cb73b89ba054f787fdc9989d6746d6c4b26f6cbcfcfa3a975c81271d014b90ad',
 }
 HISTORICAL_SOURCE_PINS = {
+    INVOICE_READER: '51a24fe059616b6fb4e8b84609a4ce4b81343142130c806416c7432f4596921a',
     REGISTRY: '7eb6f828046c973ca3561045b24bc186af348eca7782a5cea3bf6381598d4d0e',
     REPOSITORY: '33973dbb22038daf3f384d19854a37a1a06f29ba1413a4ebc82e3e3b7c2281c1',
     OUTBOX: '3f403fa145db3a1774d530acaf11579ed2573d077b68626ea56587c622003416',
     WORKER: 'be095fc08146998a805bf7532b6c59024e139d62403dda4ac5006900b8014ecf',
 }
+if LIVE_PROFILE=='current91-c50':
+    LIVE_SOURCE_PINS[INVOICE_READER]=current_sources.C50_CONTRACT_REBINDINGS['../../../'+INVOICE_READER]['after']
+    LIVE_SOURCE_PINS[REGISTRY]=current_sources.C50_REBINDINGS[REGISTRY][1]
+    LIVE_SOURCE_PINS[REPOSITORY]=current_sources.C50_REBINDINGS[REPOSITORY][1]
 FROZEN_DATA = {
+    INVOICE_READER: HERE / 'fixtures/c43-source-data/InvoiceReadRepository.php.txt',
+    REPOSITORY: HERE / 'fixtures/c43-source-data/HistoricalInvoiceMigrationRepository.php.txt',
     OUTBOX: HERE / 'fixtures/c43-source-data/WebInvoiceRelationOutbox.php.txt',
     WORKER: HERE / 'fixtures/c43-source-data/sync-web-invoice-relations.php.txt',
 }
@@ -55,7 +67,7 @@ def historical_source_bytes(name, raw):
         if raw.count(start) != 1:
             raise matrix.Stop('C43_HISTORICAL_REGISTRY_SEGMENT_CHANGED')
         restored = raw[raw.index(start):]
-    elif name == REPOSITORY:
+    elif name == REPOSITORY and LIVE_PROFILE!='current91-c50':
         addition = b'''    /** Read-only material contract shared with the documentary bridge. No SQL or import. */
     public function historicalMaterial(array $normalizedPayload): array
     {
@@ -75,7 +87,7 @@ def historical_source_bytes(name, raw):
 
 
 def qualify_live_source():
-    binding = current_sources.current_source_profile('current91-c46', LIVE_PROFILE_SHA256)
+    binding = current_sources.current_source_profile(LIVE_PROFILE, LIVE_PROFILE_SHA256)
     if binding['canonical_base'] != PUBLIC_C43_BASE:
         raise matrix.Stop('C43_HISTORICAL_FIXTURE_BASE_CHANGED')
     for name, digest in LIVE_SOURCE_PINS.items():
@@ -91,7 +103,7 @@ def historical_source_fixture(root, parent, delta):
     references = [*matrix.c22_reference_inventory(effective).values(),
                   *[item['current_reference'] for item in delta['reviewed_source_updates'].values()],
                   *delta['evidence'].values()]
-    paths = {Path(item['path']) for item in references} | {Path(REPOSITORY)}
+    paths = {Path(item['path']) for item in references} | {Path(REPOSITORY), Path(INVOICE_READER)}
     paths |= {path.relative_to(matrix.REPO) for path in (matrix.REPO / matrix.STRUCTURE_REL).rglob('*')
               if path.is_file() and '__pycache__' not in path.parts}
     paths |= {path.relative_to(matrix.REPO) for path in (matrix.REPO / 'sif/database/migrations').glob('*.sql')}

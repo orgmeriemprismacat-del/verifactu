@@ -1,0 +1,948 @@
+{
+  "base_public_commit": "51826ecffe647ac2fd254fd9d724a8136c483259",
+  "base_public_tree": "41c64db8c30ff14174e60c94bd789a7cbc894d39",
+  "canonical_dependencies_added_to_private_runtime": [
+    {
+      "PAY_manifest_already_declares": true,
+      "action": "ADD_UNCHANGED_CANONICAL_FILE_TO_PRIVATE_PACKAGE",
+      "bytes": 233,
+      "limits": "No business behavior change or database/hosting qualification; bounded class-level closure, not entire PAY release.",
+      "origin_commit": "8391bfd5bbe073ddfb5491f8fda15093635bf5b5",
+      "origin_git_blob": "69ea0a2978feab19974e69612c238c2d4c5209b8",
+      "origin_tree": "17101db0861bda8720280779987da5f5e27d162c",
+      "path": "sif/src/Contract/InvoiceVisibilityPolicyInterface.php",
+      "public_source_change_required": false,
+      "role": "Prisma\\Sif\\Contract\\InvoiceVisibilityPolicyInterface",
+      "sha256": "6c76d7866932a2123e1c8c756a6ae77bb7cf2d925d12d10f1512556c6c980271"
+    },
+    {
+      "PAY_manifest_already_declares": true,
+      "action": "ADD_UNCHANGED_CANONICAL_FILE_TO_PRIVATE_PACKAGE",
+      "bytes": 1946,
+      "limits": "No business behavior change or database/hosting qualification; bounded class-level closure, not entire PAY release.",
+      "origin_commit": "8391bfd5bbe073ddfb5491f8fda15093635bf5b5",
+      "origin_git_blob": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9",
+      "origin_tree": "17101db0861bda8720280779987da5f5e27d162c",
+      "path": "sif/src/Domain/DecimalAmount.php",
+      "public_source_change_required": false,
+      "role": "Prisma\\Sif\\Domain\\DecimalAmount",
+      "sha256": "a89f9f0b12158607bd522c37c331a8270f385a0bb64478c1e82015b4b6df8a2a"
+    },
+    {
+      "PAY_manifest_already_declares": true,
+      "action": "ADD_UNCHANGED_CANONICAL_FILE_TO_PRIVATE_PACKAGE",
+      "bytes": 140,
+      "limits": "No business behavior change or database/hosting qualification; bounded class-level closure, not entire PAY release.",
+      "origin_commit": "8391bfd5bbe073ddfb5491f8fda15093635bf5b5",
+      "origin_git_blob": "0173ab9f799eb4ec93bf6cc089e2a6959cbff3a9",
+      "origin_tree": "17101db0861bda8720280779987da5f5e27d162c",
+      "path": "sif/src/Repository/PaymentActionEventWriter.php",
+      "public_source_change_required": false,
+      "role": "Prisma\\Sif\\Repository\\PaymentActionEventWriter",
+      "sha256": "8fed2860227142d7fcd88fd4f46250c897456de81865ddda3e7fefde48ec5ca4"
+    },
+    {
+      "PAY_manifest_already_declares": true,
+      "action": "ADD_UNCHANGED_CANONICAL_FILE_TO_PRIVATE_PACKAGE",
+      "bytes": 5232,
+      "limits": "No business behavior change or database/hosting qualification; bounded class-level closure, not entire PAY release.",
+      "origin_commit": "8391bfd5bbe073ddfb5491f8fda15093635bf5b5",
+      "origin_git_blob": "1b0dea6bf112832cec11fc1bcd2f2f0b0c5eb28b",
+      "origin_tree": "17101db0861bda8720280779987da5f5e27d162c",
+      "path": "sif/src/Service/InvoiceQueryCriteriaValidator.php",
+      "public_source_change_required": false,
+      "role": "Prisma\\Sif\\Service\\InvoiceQueryCriteriaValidator",
+      "sha256": "45e3e2f5133d45bed712967d531a8d1271c610d8dd7a9ec9a07c0579fd880584"
+    },
+    {
+      "PAY_manifest_already_declares": true,
+      "action": "ADD_UNCHANGED_CANONICAL_FILE_TO_PRIVATE_PACKAGE",
+      "bytes": 6636,
+      "limits": "No business behavior change or database/hosting qualification; bounded class-level closure, not entire PAY release.",
+      "origin_commit": "8391bfd5bbe073ddfb5491f8fda15093635bf5b5",
+      "origin_git_blob": "0063d4e24c0a4087830f6ec5e6011f7a0d135410",
+      "origin_tree": "17101db0861bda8720280779987da5f5e27d162c",
+      "path": "sif/src/Service/PaymentActionAttempt.php",
+      "public_source_change_required": false,
+      "role": "Prisma\\Sif\\Service\\PaymentActionAttempt",
+      "sha256": "3a5676dbb3472f5c28efe436d80680a98a5f72471651883e548144db622453b1"
+    },
+    {
+      "PAY_manifest_already_declares": true,
+      "action": "ADD_UNCHANGED_CANONICAL_FILE_TO_PRIVATE_PACKAGE",
+      "bytes": 2122,
+      "limits": "No business behavior change or database/hosting qualification; bounded class-level closure, not entire PAY release.",
+      "origin_commit": "8391bfd5bbe073ddfb5491f8fda15093635bf5b5",
+      "origin_git_blob": "5aedea378473c8b6a68e1622c3ad243c3e77c657",
+      "origin_tree": "17101db0861bda8720280779987da5f5e27d162c",
+      "path": "sif/src/Service/PaymentActionGateway.php",
+      "public_source_change_required": false,
+      "role": "Prisma\\Sif\\Service\\PaymentActionGateway",
+      "sha256": "9926c4386a16853983abf39c0b0f77f71bee331e1ac1cbb320d6b6ab0f1663ae"
+    },
+    {
+      "PAY_manifest_already_declares": true,
+      "action": "ADD_UNCHANGED_CANONICAL_FILE_TO_PRIVATE_PACKAGE",
+      "bytes": 762,
+      "limits": "No business behavior change or database/hosting qualification; bounded class-level closure, not entire PAY release.",
+      "origin_commit": "8391bfd5bbe073ddfb5491f8fda15093635bf5b5",
+      "origin_git_blob": "566fb9422e9b2a9e4929e62bd40d0c8fdcd22448",
+      "origin_tree": "17101db0861bda8720280779987da5f5e27d162c",
+      "path": "sif/src/Service/RectificationDecisionFingerprint.php",
+      "public_source_change_required": false,
+      "role": "Prisma\\Sif\\Service\\RectificationDecisionFingerprint",
+      "sha256": "12dc49f441a0432dc3d7854697d25671c59985e32908fe247c3c136b1ad6d7a0"
+    },
+    {
+      "PAY_manifest_already_declares": true,
+      "action": "ADD_UNCHANGED_CANONICAL_FILE_TO_PRIVATE_PACKAGE",
+      "bytes": 4161,
+      "limits": "No business behavior change or database/hosting qualification; bounded class-level closure, not entire PAY release.",
+      "origin_commit": "8391bfd5bbe073ddfb5491f8fda15093635bf5b5",
+      "origin_git_blob": "098b5158b83ffb254cdd45699db47836c5dc7a08",
+      "origin_tree": "17101db0861bda8720280779987da5f5e27d162c",
+      "path": "sif/src/Service/ResolvedInvoiceVisibilityPolicy.php",
+      "public_source_change_required": false,
+      "role": "Prisma\\Sif\\Service\\ResolvedInvoiceVisibilityPolicy",
+      "sha256": "d4d82ada33cb12785daa9e1ad3af7a8c0bc1c88e216b038521e3ccb59e310c8d"
+    }
+  ],
+  "deployment_declarations": {
+    "existing_owner1515_restored": 21,
+    "existing_owner_implementation_not_reimplemented": true,
+    "final_total": 1543,
+    "new_C50": 12,
+    "original_preserved": 1510
+  },
+  "documentation_paths": 6,
+  "existing_public_dependency_bytes_changed": false,
+  "files": [
+    {
+      "after_candidate": {
+        "bytes": 4032,
+        "git_blob_sha1": "9ba79d3ba387c9812f9f4e5bb5b92d2c2dcae1ef",
+        "mode": "100644",
+        "sha256": "4f4d611a3206b828437f30002c56934e652c16ab31de73071e989d50bbb3ce01"
+      },
+      "before_public_base": null,
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "ADD_NEW_PUBLIC_FILE",
+      "path": "00-control/01-governanca/DEC-UC011-HISTORICAL-BEFOREPAYMENT-ARCHIVE8-2026-11-05-01.md"
+    },
+    {
+      "after_candidate": {
+        "bytes": 3681,
+        "git_blob_sha1": "2f341866e0a2b1c2f6b18423a30d3b2e78f78679",
+        "mode": "100644",
+        "sha256": "0c877c11a2ede332fcbef0a6c9544f46ffa63f702360178c476723a5a7cb04c1"
+      },
+      "before_public_base": null,
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "ADD_NEW_PUBLIC_FILE",
+      "path": "00-control/01-governanca/DEC-UC011-HISTORICAL-DUPLICATE-ANNULMENTS-2026-11-05-01.md"
+    },
+    {
+      "after_candidate": {
+        "bytes": 3017,
+        "git_blob_sha1": "b00858ba273fc5a3961f033e55c82c15b5a24071",
+        "mode": "100644",
+        "sha256": "791da4c8a78bbf68e41a855f1e2dab2b4b833183600b480b3ba94c7710be3e95"
+      },
+      "before_public_base": null,
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "ADD_NEW_PUBLIC_FILE",
+      "path": "00-control/01-governanca/DEC-UC011-HISTORICAL-LINEAGE-CORRECTION-2026-11-05-01.md"
+    },
+    {
+      "after_candidate": {
+        "bytes": 4912,
+        "git_blob_sha1": "74f8981f26f6f42b846a2ddf23857fe7d15e50cd",
+        "mode": "100644",
+        "sha256": "a94b7ff4b421f096ee79e024ae28141b65c7ff80981d66dc1b8ef413c678dbf2"
+      },
+      "before_public_base": null,
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "ADD_NEW_PUBLIC_FILE",
+      "path": "00-control/01-governanca/DEC-UC011-HISTORICAL-R-CLASSIFICATION-2026-11-05-02.md"
+    },
+    {
+      "after_candidate": {
+        "bytes": 1862,
+        "git_blob_sha1": "9662885e665a4b48b1ad6b72701f42c5ae541a3b",
+        "mode": "100644",
+        "sha256": "1a04a87bb5c448adcf950925fb91a1d60a45340b7affe0d297b295052b994cda"
+      },
+      "before_public_base": null,
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "ADD_NEW_PUBLIC_FILE",
+      "path": "00-control/01-governanca/DEC-UC011-HISTORICAL-R-CLASSIFICATION-ADDENDUM-2026-11-05-03.md"
+    },
+    {
+      "after_candidate": {
+        "bytes": 5782,
+        "git_blob_sha1": "e8ff08daf906420b1b6f23a12c6e25ec56bb10e8",
+        "mode": "100644",
+        "sha256": "6b32f58defecaa3fea7a994730765b863789c2fd7c1b409135ae61f6fb9bd270"
+      },
+      "before_public_base": null,
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "ADD_NEW_PUBLIC_FILE",
+      "path": "00-control/01-governanca/EXEC-MIGRACIO-DOCUMENTS-RESIDUALS-I-FAMILIES-COMPLETES-2026-11-05-50.md"
+    },
+    {
+      "after_candidate": {
+        "bytes": 487104,
+        "git_blob_sha1": "1c430220e0d1aae14155a17b348d37a88f35d349",
+        "mode": "100644",
+        "sha256": "df5edff77ebde55e1e1569bb2d87f2a7357d9af2b7ee536b05b1e81587fffa77"
+      },
+      "before_public_base": {
+        "bytes": 483390,
+        "git_blob_sha1": "cabf044db7358f7f1704a77994e21c98141a0c8d",
+        "mode": "100644",
+        "sha256": "25ea79b1e48ce15ebee510f838663620ecc0041a90f15970ee32813b1b4d10fd",
+        "verified_by": "GIT_OBJECT_CONTENT_LINKED_TO_REMOTE_CONFIRMED_PUBLIC_TREE"
+      },
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "MODIFY_EXISTING_PUBLIC_FILE",
+      "path": "00-control/01-governanca/registre-decisions.md"
+    },
+    {
+      "after_candidate": {
+        "bytes": 25265,
+        "git_blob_sha1": "41b7d9c33d7575a14f227086314f838a0d1ace78",
+        "mode": "100644",
+        "sha256": "079717a3c20ead9937fb24915af2577edca0edd556c88678d256323399612ba9"
+      },
+      "before_public_base": {
+        "bytes": 23893,
+        "git_blob_sha1": "13ff064ae08ba0d7134ab9b68652a337a7483f6a",
+        "mode": "100644",
+        "sha256": "739dac307bb4514b7d58fcdc2a0d9b3b3eb3ea16bb7a92d1687c991b69163a67",
+        "verified_by": "GIT_OBJECT_CONTENT_LINKED_TO_REMOTE_CONFIRMED_PUBLIC_TREE"
+      },
+      "category": "REVIEWED_DOC_INDEX",
+      "change": "MODIFY_EXISTING_PUBLIC_FILE",
+      "path": "README.md"
+    },
+    {
+      "after_candidate": {
+        "bytes": 27364,
+        "git_blob_sha1": "1871974402169df29209d9acd227de5c1473f438",
+        "mode": "100644",
+        "sha256": "63ee4a697b3901e6508ccc246c03ea236aea9151a8aeac58de0eee00622c20d3"
+      },
+      "before_public_base": null,
+      "category": "ROOT_REVIEWED_FINAL_DOC_SNAPSHOT",
+      "change": "ADD_NEW_PUBLIC_FILE",
+      "path": "documentacio/05-proves-i-evidencies/MIGRACIO-C50-REPRODUCCIO-I-ASSAIG-2026-11-05.md"
+    },
+    {
+      "after_candidate": {
+        "bytes": 41242,
+        "git_blob_sha1": "423fd4dcab080df061d12ef6db0f8b05ee2f1039",
+        "mode": "100644",
+        "sha256": "a10fb5a9f9f4744f77bffb47bf7396acb6f2d238e7bf18811857937c33a08cb4"
+      },
+      "before_public_base": null,
+      "category": "ROOT_REVIEWED_FINAL_DOC_SNAPSHOT",
+      "change": "ADD_NEW_PUBLIC_FILE",
+      "path": "documentacio/07-operacio-i-desplegaments/GUIA-MIGRACIO-4BD-C50-2026-11-05.md"
+    },
+    {
+      "after_candidate": {
+        "bytes": 31855,
+        "git_blob_sha1": "1d6c10e9fa20efcd93379416ff4d81753132138f",
+        "mode": "100644",
+        "sha256": "d9584e2e8474cc1ba6f4f7167f8d73c54de03e78fad66682a4a467b0ca15f48d"
+      },
+      "before_public_base": {
+        "bytes": 30496,
+        "git_blob_sha1": "4a389b92d10044024e45cfbdf912baaabf9e1d1f",
+        "mode": "100644",
+        "sha256": "77720b1e3e2d0f2f2e23ed65cc82fae2684637e30c5f9cc73236d98e5b32151b",
+        "verified_by": "GIT_OBJECT_CONTENT_LINKED_TO_REMOTE_CONFIRMED_PUBLIC_TREE"
+      },
+      "category": "REVIEWED_DOC_INDEX",
+      "change": "MODIFY_EXISTING_PUBLIC_FILE",
+      "path": "documentacio/README.md"
+    },
+    {
+      "after_candidate": {
+        "bytes": 62603,
+        "git_blob_sha1": "787d34d597c8ab64389ca3d3545372e96e7fe1a4",
+        "mode": "100644",
+        "sha256": "765a169dd50b1bc4fd128efb4c9e748005719ba77e9471ffa02541e90b1f0423"
+      },
+      "before_public_base": {
+        "bytes": 52671,
+        "git_blob_sha1": "19595dd8fe2ddcbc8362be48985eeef6c4ba2557",
+        "mode": "100644",
+        "sha256": "42b5acb93cbc296a262a7a5d110246078566e9b0d620dbdc799615f6fbad256f",
+        "verified_by": "GIT_OBJECT_CONTENT_LINKED_TO_REMOTE_CONFIRMED_PUBLIC_TREE"
+      },
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "MODIFY_EXISTING_PUBLIC_FILE",
+      "path": "scripts/migration/4bd-2026-10-29/build_table_migration_plan.py"
+    },
+    {
+      "after_candidate": {
+        "bytes": 89109,
+        "git_blob_sha1": "adae8961b6c06d00a8731e07c4f06269e8fc392c",
+        "mode": "100644",
+        "sha256": "8849d3bfc18edf7e7ddd4df5928fa363fc317aacffeba36680f331c7bc5f5d97"
+      },
+      "before_public_base": null,
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "ADD_NEW_PUBLIC_FILE",
+      "path": "scripts/migration/4bd-2026-10-29/current_source_profile_c50.json"
+    },
+    {
+      "after_candidate": {
+        "bytes": 20347,
+        "git_blob_sha1": "b5b3f9b9b6547e229234e8462aa7eae193ccfee1",
+        "mode": "100644",
+        "sha256": "33973dbb22038daf3f384d19854a37a1a06f29ba1413a4ebc82e3e3b7c2281c1"
+      },
+      "before_public_base": null,
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "ADD_NEW_PUBLIC_FILE",
+      "path": "scripts/migration/4bd-2026-10-29/fixtures/c43-source-data/HistoricalInvoiceMigrationRepository.php.txt"
+    },
+    {
+      "after_candidate": {
+        "bytes": 17161,
+        "git_blob_sha1": "f6760847ad4fbcb918afe56bae35c1cf2f7c91e1",
+        "mode": "100644",
+        "sha256": "51a24fe059616b6fb4e8b84609a4ce4b81343142130c806416c7432f4596921a"
+      },
+      "before_public_base": null,
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "ADD_NEW_PUBLIC_FILE",
+      "path": "scripts/migration/4bd-2026-10-29/fixtures/c43-source-data/InvoiceReadRepository.php.txt"
+    },
+    {
+      "after_candidate": {
+        "bytes": 159617,
+        "git_blob_sha1": "ffc020d255a643f410f4222da310a6a1d2355d94",
+        "mode": "100644",
+        "sha256": "995366059be2aee59448f3c1c726d95e13477f9c7c038aeb428ea72666b49f24"
+      },
+      "before_public_base": {
+        "bytes": 159601,
+        "git_blob_sha1": "2d9976de2f5376ba3b8e7c1546fd84db24045cc8",
+        "mode": "100644",
+        "sha256": "1341b7934d6005e36030951c77453fd02f1c6e855f90beafc4d7976565141bdf",
+        "verified_by": "GIT_OBJECT_CONTENT_LINKED_TO_REMOTE_CONFIRMED_PUBLIC_TREE"
+      },
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "MODIFY_EXISTING_PUBLIC_FILE",
+      "path": "scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py"
+    },
+    {
+      "after_candidate": {
+        "bytes": 17487,
+        "git_blob_sha1": "772d38683a900ecc41319cf5cbf11196e55c3b9c",
+        "mode": "100644",
+        "sha256": "883455fe353f8ac039e1f35be89da784bc6c58586d300131d5f2dad7f3c89da5"
+      },
+      "before_public_base": {
+        "bytes": 16959,
+        "git_blob_sha1": "88514281710a2c01ec644aa369cf6be7db58ca72",
+        "mode": "100644",
+        "sha256": "5a3e622d47e50ee190de983016a9ac0c40391ff09727bebfb6f45abd9bf5b825",
+        "verified_by": "GIT_OBJECT_CONTENT_LINKED_TO_REMOTE_CONFIRMED_PUBLIC_TREE"
+      },
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "MODIFY_EXISTING_PUBLIC_FILE",
+      "path": "scripts/migration/4bd-2026-10-29/reconcile_current_references.py"
+    },
+    {
+      "after_candidate": {
+        "bytes": 14996,
+        "git_blob_sha1": "8b47143ca82ba386639dd680b8af794a3634fd21",
+        "mode": "100644",
+        "sha256": "55f559b16661c16cf33fcfaea946f9c739cd4eb72435fba05390895f855abbb6"
+      },
+      "before_public_base": {
+        "bytes": 9389,
+        "git_blob_sha1": "53d11515ef0bfc0c218f2301682fb221a6788b7f",
+        "mode": "100644",
+        "sha256": "6d8cb0be2f3efca4d293711d6d8b1ee2444c2006ebb2671ef1acf558f4df695d",
+        "verified_by": "GIT_OBJECT_CONTENT_LINKED_TO_REMOTE_CONFIRMED_PUBLIC_TREE"
+      },
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "MODIFY_EXISTING_PUBLIC_FILE",
+      "path": "scripts/migration/4bd-2026-10-29/test_current_source_profile.py"
+    },
+    {
+      "after_candidate": {
+        "bytes": 16355,
+        "git_blob_sha1": "dd319a15e5b3708e45cfe7a2cd1ead7db646265a",
+        "mode": "100644",
+        "sha256": "d5d20ad3e9ac7f5515e880d3727efb0437ff678139cc528f5f125c30acb790ac"
+      },
+      "before_public_base": {
+        "bytes": 16278,
+        "git_blob_sha1": "ba987a8df2a0218a1625effe1d6a49d0d7289f9e",
+        "mode": "100644",
+        "sha256": "33267a41fcfb6faf9e379e5f6f7091eaac050af24bab59fbbecb39f76cbe3c25",
+        "verified_by": "GIT_OBJECT_CONTENT_LINKED_TO_REMOTE_CONFIRMED_PUBLIC_TREE"
+      },
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "MODIFY_EXISTING_PUBLIC_FILE",
+      "path": "scripts/migration/4bd-2026-10-29/test_laboratory_current_postflight.py"
+    },
+    {
+      "after_candidate": {
+        "bytes": 19483,
+        "git_blob_sha1": "36f5f2f5433c5cc529033ad3931c5808bf51a6a9",
+        "mode": "100644",
+        "sha256": "a35b00f6d5ffa3feba109fb9ef52bf32bf34ef1fa30c97483c107966beda3daa"
+      },
+      "before_public_base": {
+        "bytes": 19406,
+        "git_blob_sha1": "c29ee47f5d063c1f7bdf63d9c518b17e93aeb9b5",
+        "mode": "100644",
+        "sha256": "921c972f5aa351fd312007cfa3fb69a58d0dd151b4cd014338df728f86c56fe3",
+        "verified_by": "GIT_OBJECT_CONTENT_LINKED_TO_REMOTE_CONFIRMED_PUBLIC_TREE"
+      },
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "MODIFY_EXISTING_PUBLIC_FILE",
+      "path": "scripts/migration/4bd-2026-10-29/test_preservation_pipeline_integration.py"
+    },
+    {
+      "after_candidate": {
+        "bytes": 17254,
+        "git_blob_sha1": "bbc121190f53502495653d8d0574cd3c2a607c9d",
+        "mode": "100644",
+        "sha256": "0c4acb7355195576a0932a8f0430a2aafe49514114ed38d5aa72a4dcbf334fe9"
+      },
+      "before_public_base": {
+        "bytes": 16262,
+        "git_blob_sha1": "4f0bcaae255b657f8ee59770da6792480ebdf9b7",
+        "mode": "100644",
+        "sha256": "70fe7b4dcfd66643744ffd5c54e857ae5fd16350154a64c9e9a559999fe12b5a",
+        "verified_by": "GIT_OBJECT_CONTENT_LINKED_TO_REMOTE_CONFIRMED_PUBLIC_TREE"
+      },
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "MODIFY_EXISTING_PUBLIC_FILE",
+      "path": "scripts/migration/4bd-2026-10-29/test_sif_effect_matrix_c43.py"
+    },
+    {
+      "after_candidate": {
+        "bytes": 28728,
+        "git_blob_sha1": "5bde9a825657a81986037fef88dfe43bf0162e41",
+        "mode": "100644",
+        "sha256": "c64cc1d22e8413ea6464da5ecad92f552354df3cbb0056fded95cfa6f9b1fc5f"
+      },
+      "before_public_base": {
+        "bytes": 28652,
+        "git_blob_sha1": "b0ffb9ddcedd320e2230fd652fbe83721e03adac",
+        "mode": "100644",
+        "sha256": "4b284f36df8af02720a83f246cc59b290c28a59e222aa7081300a080ff991b75",
+        "verified_by": "GIT_OBJECT_CONTENT_LINKED_TO_REMOTE_CONFIRMED_PUBLIC_TREE"
+      },
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "MODIFY_EXISTING_PUBLIC_FILE",
+      "path": "scripts/migration/4bd-2026-10-29/test_unified_current_postflight.py"
+    },
+    {
+      "after_candidate": {
+        "bytes": 3663,
+        "git_blob_sha1": "d85e1511a77cffd8795559cd4c6f01fd881120bf",
+        "mode": "100644",
+        "sha256": "969a09a269af47d3d99ecd5b1604f7049bf8bf21920c5859eda40d423b70da51"
+      },
+      "before_public_base": {
+        "bytes": 2192,
+        "git_blob_sha1": "32557c9604d1aaae88e8c3d7817f3bd1cf018c9c",
+        "mode": "100644",
+        "sha256": "7741b0a790e15a605a37f753545affcb0cce7a44f73d60e749fef95006a0b131",
+        "verified_by": "GIT_OBJECT_CONTENT_LINKED_TO_REMOTE_CONFIRMED_PUBLIC_TREE"
+      },
+      "category": "REVIEWED_DOC_INDEX",
+      "change": "MODIFY_EXISTING_PUBLIC_FILE",
+      "path": "scripts/migration/README.md"
+    },
+    {
+      "after_candidate": {
+        "bytes": 48888,
+        "git_blob_sha1": "420827a13d5679e23f4ebb1a50941487f532cfdf",
+        "mode": "100644",
+        "sha256": "a3a768b83cbe1857996437c4be29a8844a822eeb7ece1a30d523a8fcf1ead389"
+      },
+      "before_public_base": {
+        "bytes": 41631,
+        "git_blob_sha1": "4e90fff5e4432c2bb91c4a8c9a384614a58e78bb",
+        "mode": "100644",
+        "sha256": "48f9fbb1608b015968ef74afe3f3b43f68707043bc27352bde9c06cbb8dc81d0",
+        "verified_by": "GIT_OBJECT_CONTENT_LINKED_TO_REMOTE_CONFIRMED_PUBLIC_TREE"
+      },
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "MODIFY_EXISTING_PUBLIC_FILE",
+      "path": "scripts/migration/compare_4bd_reproduction.py"
+    },
+    {
+      "after_candidate": {
+        "bytes": 63052,
+        "git_blob_sha1": "0a90b435a5c461584b533a58a72fb2ede6203a2e",
+        "mode": "100644",
+        "sha256": "2c91aa6e56cbb7a5cb3dd3f94a49f909ecdf7d0823b28e6756b8676476ec1fc0"
+      },
+      "before_public_base": {
+        "bytes": 36198,
+        "git_blob_sha1": "0dca8817a995d122d726be89ec8aad9101bd1642",
+        "mode": "100644",
+        "sha256": "dfed5019f3c11f0e45fef1f92ec14b6aea570291b7ef84d314d2ad2647dbf186",
+        "verified_by": "GIT_OBJECT_CONTENT_LINKED_TO_REMOTE_CONFIRMED_PUBLIC_TREE"
+      },
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "MODIFY_EXISTING_PUBLIC_FILE",
+      "path": "scripts/migration/tests/test_compare_4bd_reproduction.py"
+    },
+    {
+      "after_candidate": {
+        "bytes": 16654,
+        "git_blob_sha1": "0e907fa79ed5a901fe098eae4723833623a1404b",
+        "mode": "100644",
+        "sha256": "581b7abcf80c4ff8ae611519e658c7fc4c1947eebd9a3c0e8e79d6cd99d61544"
+      },
+      "before_public_base": {
+        "bytes": 15279,
+        "git_blob_sha1": "de5f01e83f47e0447ccc26da48024ac264973c6f",
+        "mode": "100644",
+        "sha256": "1bac7123ef1b618d2ed87dc3166e66098d8b3afffdc6d54fa0eae0e4d0a9562a",
+        "verified_by": "GIT_OBJECT_CONTENT_LINKED_TO_REMOTE_CONFIRMED_PUBLIC_TREE"
+      },
+      "category": "REVIEWED_DOC_INDEX",
+      "change": "MODIFY_EXISTING_PUBLIC_FILE",
+      "path": "sif/README.md"
+    },
+    {
+      "after_candidate": {
+        "bytes": 135344,
+        "git_blob_sha1": "a807d2f30bfc863e6c73cf675a8ebf2f8dfd4def",
+        "mode": "100644",
+        "sha256": "72d91971a8787a1a6908fa8297a3fa23243774dbcd0af81f5b824cc5029dc821"
+      },
+      "before_public_base": {
+        "bytes": 133388,
+        "git_blob_sha1": "faf20e1fbe69ce6437cad9045d06eef2a1abcb16",
+        "mode": "100644",
+        "sha256": "c9e97daf9c96798bb872da4f28e1b395ee3efa79fa37a26c4f0a26f77b03d33c",
+        "verified_by": "GIT_OBJECT_CONTENT_LINKED_TO_REMOTE_CONFIRMED_PUBLIC_TREE"
+      },
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "MODIFY_EXISTING_PUBLIC_FILE",
+      "path": "sif/config/pay-domain-deployment.json"
+    },
+    {
+      "after_candidate": {
+        "bytes": 3713,
+        "git_blob_sha1": "457f2ffb77c197d0c9619872712e7642d68d223f",
+        "mode": "100644",
+        "sha256": "ee547668e32733f221fa02c81b614564099835b520a6960c56e8d4fa9bb97db3"
+      },
+      "before_public_base": null,
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "ADD_NEW_PUBLIC_FILE",
+      "path": "sif/database/diagnostics/2026_11_05_uc011_historical_source_closure_readonly.sql"
+    },
+    {
+      "after_candidate": {
+        "bytes": 3735,
+        "git_blob_sha1": "3943e1c3773a7e096f58d86bd8c63991654a0dae",
+        "mode": "100644",
+        "sha256": "11804bf49f83ca42df5db7a14eac47ec549cb8b35e43a767c2da7db86ad85633"
+      },
+      "before_public_base": null,
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "ADD_NEW_PUBLIC_FILE",
+      "path": "sif/scripts/annotate-historical-invoice-duplicates.php"
+    },
+    {
+      "after_candidate": {
+        "bytes": 3765,
+        "git_blob_sha1": "49bb5daa8071db93089cb397888caa7c98539001",
+        "mode": "100644",
+        "sha256": "8e0c0ac60e8501b67e10b91da93df6155ed011b40f4a6f554a257eab29b971e8"
+      },
+      "before_public_base": null,
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "ADD_NEW_PUBLIC_FILE",
+      "path": "sif/scripts/postflight-uc011-historical-source-closure.php"
+    },
+    {
+      "after_candidate": {
+        "bytes": 16284,
+        "git_blob_sha1": "806144d2b3ac088c89b4134732a69bc7db0fb035",
+        "mode": "100644",
+        "sha256": "5e56a55be29a0ae0c97da5209bef1ebc012ecdeb67c99858ddbf0d266b02270d"
+      },
+      "before_public_base": {
+        "bytes": 14682,
+        "git_blob_sha1": "b33ca7625a4cb096e1deeef7296aeb1369f3d979",
+        "mode": "100644",
+        "sha256": "ae5be6b690749e04d69bfb1acfa38f779c222e8d6853608511fdabaa07c24782",
+        "verified_by": "GIT_OBJECT_CONTENT_LINKED_TO_REMOTE_CONFIRMED_PUBLIC_TREE"
+      },
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "MODIFY_EXISTING_PUBLIC_FILE",
+      "path": "sif/scripts/process-historical-invoice-migration.php"
+    },
+    {
+      "after_candidate": {
+        "bytes": 2622,
+        "git_blob_sha1": "b169baf3a1f224a482fbb5cfc1ba04ad5f6362d3",
+        "mode": "100644",
+        "sha256": "a53c31e63237bce56c981ad573d0113d84afb3c92cb6ff7862fe04a2b94b4e74"
+      },
+      "before_public_base": null,
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "ADD_NEW_PUBLIC_FILE",
+      "path": "sif/scripts/process-historical-lineage-annotations.php"
+    },
+    {
+      "after_candidate": {
+        "bytes": 17480,
+        "git_blob_sha1": "fbfcc6a83dbd265ac61f47e2ff18e11f4bc144eb",
+        "mode": "100644",
+        "sha256": "8ccd6c5c4a6642b974d1a4b8101a675ed8928e468096cdffca9febeca04a038a"
+      },
+      "before_public_base": {
+        "bytes": 17161,
+        "git_blob_sha1": "f6760847ad4fbcb918afe56bae35c1cf2f7c91e1",
+        "mode": "100644",
+        "sha256": "51a24fe059616b6fb4e8b84609a4ce4b81343142130c806416c7432f4596921a",
+        "verified_by": "GIT_OBJECT_CONTENT_LINKED_TO_REMOTE_CONFIRMED_PUBLIC_TREE"
+      },
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "MODIFY_EXISTING_PUBLIC_FILE",
+      "path": "sif/src/Repository/InvoiceReadRepository.php"
+    },
+    {
+      "after_candidate": {
+        "bytes": 26725,
+        "git_blob_sha1": "cc5256c762331322ad691b1f74063dc5ed860c66",
+        "mode": "100644",
+        "sha256": "64ff0dfe1037c1169fad148158805f7781ddfcdbb86389fb6aed58553142789e"
+      },
+      "before_public_base": {
+        "bytes": 26158,
+        "git_blob_sha1": "f4f3d4b6f9ada1df23139a959e4c54db9770ad8a",
+        "mode": "100644",
+        "sha256": "20b66a7805128489d80c4aace5e9bc35d0fc66723ae71e3f54582f1a3743deba",
+        "verified_by": "GIT_OBJECT_CONTENT_LINKED_TO_REMOTE_CONFIRMED_PUBLIC_TREE"
+      },
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "MODIFY_EXISTING_PUBLIC_FILE",
+      "path": "sif/src/Repository/StudentEconomicReadRepository.php"
+    },
+    {
+      "after_candidate": {
+        "bytes": 10467,
+        "git_blob_sha1": "2c0054140fcd39152c43bcf27d2d32d7b8d3625a",
+        "mode": "100644",
+        "sha256": "8a4d6325860db857acead7b0dc8270b6d9ff46cd44ad6bc5daf95056527c6d32"
+      },
+      "before_public_base": null,
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "ADD_NEW_PUBLIC_FILE",
+      "path": "sif/src/Service/HistoricalInvoiceDuplicateAnnotationPolicy.php"
+    },
+    {
+      "after_candidate": {
+        "bytes": 16755,
+        "git_blob_sha1": "d1343bf9a97e97ad458f459150afed05e5ca6c36",
+        "mode": "100644",
+        "sha256": "1718a8e75fb346801f539c61eae92f325d6e40c1a47f58f4aecb068554740b41"
+      },
+      "before_public_base": null,
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "ADD_NEW_PUBLIC_FILE",
+      "path": "sif/src/Service/HistoricalInvoiceDuplicateAnnotationService.php"
+    },
+    {
+      "after_candidate": {
+        "bytes": 9876,
+        "git_blob_sha1": "ed91d486310273b6d197119cd3ce2994b018c68f",
+        "mode": "100644",
+        "sha256": "fed97cbcd33b5a605752e30966c722ba4cf7a304532b8828ed3ec65f85ed135f"
+      },
+      "before_public_base": null,
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "ADD_NEW_PUBLIC_FILE",
+      "path": "sif/src/Service/HistoricalInvoiceDuplicateReadModel.php"
+    },
+    {
+      "after_candidate": {
+        "bytes": 10233,
+        "git_blob_sha1": "78f5f83319ba8ef8ae64b1c2437509fc88c5c365",
+        "mode": "100644",
+        "sha256": "2ee75020235c237cf92f7f03b1f02e7772f24b625cbd27714770af85bd44382e"
+      },
+      "before_public_base": null,
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "ADD_NEW_PUBLIC_FILE",
+      "path": "sif/src/Service/HistoricalInvoiceFiniteArchivePermit.php"
+    },
+    {
+      "after_candidate": {
+        "bytes": 20048,
+        "git_blob_sha1": "a8d5eabec9978f1659f54ef8c8dcc0a7c9c53c06",
+        "mode": "100644",
+        "sha256": "b1218b455c0eda44165b048900e0cc879b75536d17105d7f1d49f913bb32ea0d"
+      },
+      "before_public_base": null,
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "ADD_NEW_PUBLIC_FILE",
+      "path": "sif/src/Service/HistoricalInvoiceGlobalPostflight.php"
+    },
+    {
+      "after_candidate": {
+        "bytes": 5170,
+        "git_blob_sha1": "78d4f0c1fc70d497fabc2005b2ed4e9fc45df0a1",
+        "mode": "100644",
+        "sha256": "5fa61f629819343b5d58199cbd45f6eace5318af1cf45d69e6383de6685c1d54"
+      },
+      "before_public_base": null,
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "ADD_NEW_PUBLIC_FILE",
+      "path": "sif/src/Service/HistoricalInvoiceLineageCorrectionPermit.php"
+    },
+    {
+      "after_candidate": {
+        "bytes": 16528,
+        "git_blob_sha1": "a75ca491d15de20cdc4d462627a8576b6ff48425",
+        "mode": "100644",
+        "sha256": "2c5fd44f76a4c3ff30860aa0331dae7ad4bf03ceab957bc160fb3b474af8f88d"
+      },
+      "before_public_base": null,
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "ADD_NEW_PUBLIC_FILE",
+      "path": "sif/src/Service/HistoricalInvoiceLineageCorrectionReadModel.php"
+    },
+    {
+      "after_candidate": {
+        "bytes": 6751,
+        "git_blob_sha1": "298071cc8ab9e10cfdafe040e7ef4b7e8bf392be",
+        "mode": "100644",
+        "sha256": "4397a0a36b505e99a141d1dafd74db281150ac6c9d7e944a535d1ab4724e9b4e"
+      },
+      "before_public_base": null,
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "ADD_NEW_PUBLIC_FILE",
+      "path": "sif/src/Service/HistoricalInvoiceLineageCorrectionService.php"
+    },
+    {
+      "after_candidate": {
+        "bytes": 18671,
+        "git_blob_sha1": "f6e8d95097a3eacfb1ef006286679bda015b93a3",
+        "mode": "100644",
+        "sha256": "7661cefc15b7a2e07e7996c2a8d06795dc718ded5d0d2f82bc7a481d321ba793"
+      },
+      "before_public_base": {
+        "bytes": 17787,
+        "git_blob_sha1": "735e318361567900ad8dde0843377a92fa7450cd",
+        "mode": "100644",
+        "sha256": "9cc669fb12d226447e130eec0f945746dc8198a7e69a10d3f066f69ef236aa9a",
+        "verified_by": "GIT_OBJECT_CONTENT_LINKED_TO_REMOTE_CONFIRMED_PUBLIC_TREE"
+      },
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "MODIFY_EXISTING_PUBLIC_FILE",
+      "path": "sif/src/Service/HistoricalInvoiceMigrationService.php"
+    },
+    {
+      "after_candidate": {
+        "bytes": 17811,
+        "git_blob_sha1": "1f4780549ec1298883398effa79bb998bd7f0bb8",
+        "mode": "100644",
+        "sha256": "59ce865daa70494aa3f6c24d725a7abcc45c4f3377a6bad45ed0bed48b94fb7d"
+      },
+      "before_public_base": {
+        "bytes": 17403,
+        "git_blob_sha1": "0d681c99857e864a2f65644c710461189232d31a",
+        "mode": "100644",
+        "sha256": "309be681c472198d17642ba319d9a99e7ddab86773e22272328f150ea5107eab",
+        "verified_by": "GIT_OBJECT_CONTENT_LINKED_TO_REMOTE_CONFIRMED_PUBLIC_TREE"
+      },
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "MODIFY_EXISTING_PUBLIC_FILE",
+      "path": "sif/src/Service/InvoiceQueryService.php"
+    },
+    {
+      "after_candidate": {
+        "bytes": 26612,
+        "git_blob_sha1": "bc1df8c7716078e3d2267a5e542ff6073ce17709",
+        "mode": "100644",
+        "sha256": "d00a0114c53c4dac2485a45d634329cc50abc96d76a4c151159dc91e36894331"
+      },
+      "before_public_base": {
+        "bytes": 26084,
+        "git_blob_sha1": "92e1169a5d6e5e59dc29e25d0112de54dd4fad5c",
+        "mode": "100644",
+        "sha256": "df04543024b5124cf1db89b66a33df28e08cf25bca6aa38107babbb167993ce7",
+        "verified_by": "GIT_OBJECT_CONTENT_LINKED_TO_REMOTE_CONFIRMED_PUBLIC_TREE"
+      },
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "MODIFY_EXISTING_PUBLIC_FILE",
+      "path": "sif/src/Service/StudentEconomicReadService.php"
+    },
+    {
+      "after_candidate": {
+        "bytes": 39453,
+        "git_blob_sha1": "25884bd104afe586aaee6beff702203d3a0368e6",
+        "mode": "100644",
+        "sha256": "40c37bee3d5dbf556978e4fad87c9603f521163b8f8fc0dd394f3c8fe3dfec51"
+      },
+      "before_public_base": {
+        "bytes": 37583,
+        "git_blob_sha1": "3b162159447a2d0224eb562b2089d8e6b3b9a7ee",
+        "mode": "100644",
+        "sha256": "cf297734c0555f84b5f0ac131f35cf74e69f9c9f5bf52e80956576d37c997887",
+        "verified_by": "GIT_OBJECT_CONTENT_LINKED_TO_REMOTE_CONFIRMED_PUBLIC_TREE"
+      },
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "MODIFY_EXISTING_PUBLIC_FILE",
+      "path": "sif/src/Service/WebSifInvoiceBridgePlanner.php"
+    },
+    {
+      "after_candidate": {
+        "bytes": 61640,
+        "git_blob_sha1": "78233f42c6907355c9f30c71c86554336368f9da",
+        "mode": "100644",
+        "sha256": "1eb3eee13d2f7a80eca0b39513d705b2bc034a83510d1e4482639df4f874bbc3"
+      },
+      "before_public_base": {
+        "bytes": 48618,
+        "git_blob_sha1": "d3d090dfa27617472d14a4126c580879ba9c68e2",
+        "mode": "100644",
+        "sha256": "b4cf49fe78ec979ccc799affb03024fa2aa1678ca555d9e3b136c19a6ff8a499",
+        "verified_by": "GIT_OBJECT_CONTENT_LINKED_TO_REMOTE_CONFIRMED_PUBLIC_TREE"
+      },
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "MODIFY_EXISTING_PUBLIC_FILE",
+      "path": "sif/src/Service/WebSifInvoiceBridgeReadService.php"
+    },
+    {
+      "after_candidate": {
+        "bytes": 11594,
+        "git_blob_sha1": "139b31b11abdb71324805f31a22c36195080ecc5",
+        "mode": "100644",
+        "sha256": "898dd36a06911a4addc6f4ab18d3839249762ed4c25cf196aa850282f0639797"
+      },
+      "before_public_base": null,
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "ADD_NEW_PUBLIC_FILE",
+      "path": "sif/tests/run-historical-lineage-annotations-pure.php"
+    },
+    {
+      "after_candidate": {
+        "bytes": 11604,
+        "git_blob_sha1": "0ad444f1562578541ae96a4cef67dc98fc53ab87",
+        "mode": "100644",
+        "sha256": "2735d189fc43d3fee7afcbdf22dc1a08ed46f9cc6b70f869c08ae0c3c74dd503"
+      },
+      "before_public_base": null,
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "ADD_NEW_PUBLIC_FILE",
+      "path": "sif/tests/run-uc011-finite-archive-permit-no-db.php"
+    },
+    {
+      "after_candidate": {
+        "bytes": 5521,
+        "git_blob_sha1": "1ba45135cab55f01e9a282ce62fcda2d4f4851c5",
+        "mode": "100644",
+        "sha256": "afd23aa2859d5b99e8a2a62dd5e0ea68ee4509080804ae8eb06dc7909ec12cfe"
+      },
+      "before_public_base": null,
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "ADD_NEW_PUBLIC_FILE",
+      "path": "sif/tests/run-uc011-historical-duplicate-annotation-no-db.php"
+    },
+    {
+      "after_candidate": {
+        "bytes": 12111,
+        "git_blob_sha1": "f4d5be8ebf46605c2f7c8e6efa5f80b36702013e",
+        "mode": "100644",
+        "sha256": "90bb4f1f649214fb03c684361eafdeef4fe0530d791bdc358baf69b04d4a4432"
+      },
+      "before_public_base": {
+        "bytes": 10212,
+        "git_blob_sha1": "d9bf13daf91204b2f4ff16325a0b5561b38d34e5",
+        "mode": "100644",
+        "sha256": "72cc28bbc9093f6e7939762afb64628e569cb70f28e3faa8f5233aac83c30c6c",
+        "verified_by": "GIT_OBJECT_CONTENT_LINKED_TO_REMOTE_CONFIRMED_PUBLIC_TREE"
+      },
+      "category": "REVIEWED_C50_RUNTIME_CONTRACT_OR_TEST",
+      "change": "MODIFY_EXISTING_PUBLIC_FILE",
+      "path": "sif/tests/run-web-invoice-historical-cohorts-no-db.php"
+    }
+  ],
+  "final_domain_preparation_review": {
+    "all_operational_tables_populated_claimed": false,
+    "all_real_data_migrated_claimed": false,
+    "generic_REVIEW_NULL_and_false_fields_preserved": true,
+    "generic_postflight_status": "REVIEW",
+    "postZIP_transport_seals_are_separate_external_receipts": true,
+    "real_application_allowed": false,
+    "receipt_sha256": "c40f8c0803e784720f113dc221501b7c7e484179e4ee4195c1b826c35ee144d1",
+    "status": "QUALIFIED_REPRODUCIBLE_PREPARATION_FOR_SUPPLIED_SNAPSHOT"
+  },
+  "final_six_document_freeze_manifest_sha256": "7bc582465a4d65d4319118b8c06d98c2af04ea4e6e8318f1ecb7460e8f212853",
+  "format": "PRISMA_C50_PUBLIC_SOURCE_INVENTORY_V1",
+  "frozen_context_preserved": {
+    "C46_profile_sha256": "50caca236b576722d9d191b6e4e8c81d1597d8cdef8259308c85d1ed59755d64",
+    "GESTIO_SQL_migrations": 2,
+    "SIF_SQL_migrations": 149,
+    "baseline_code_inputs": 350,
+    "baseline_contract_map": 58,
+    "effective_PHP_contract_rebindings": 1,
+    "runtime_keys": 90
+  },
+  "generated_without_Git_or_GitHub_mutation": true,
+  "inventory_self_excluded_from_its_hash_list": true,
+  "paths_excluding_this_inventory": 51,
+  "preserved_public_checkpoint": {
+    "git_blob_sha1": "8fc75e138aab8f2b1abbd1fbbf09b9a52afbc994",
+    "historical_document_preserved": true,
+    "path": "documentacio/05-proves-i-evidencies/MIGRACIO-C50-ESTAT-I-REPRESA-2026-11-05.md"
+  },
+  "private_dumps_deltas_personal_rows_secrets_included": false,
+  "private_runtime_context": {
+    "manifest_contents_absolute_private_paths_or_rows_published": false,
+    "manifest_sha256": "d2e1dcd5600096f399088e77feac1080ffe437c31836ea6d649907c38ad26d04",
+    "manifest_stored_outside_source_to_avoid_self_hash_cycle": true,
+    "source_files": 950
+  },
+  "reviewed_R5_canonical_snapshot_correction": {
+    "adopted": true,
+    "changed_public_paths": [
+      "sif/src/Service/HistoricalInvoiceLineageCorrectionReadModel.php",
+      "sif/src/Service/HistoricalInvoiceLineageCorrectionService.php",
+      "sif/tests/run-historical-lineage-annotations-pure.php"
+    ],
+    "new_business_authority_or_global_repository_change": false
+  },
+  "reviewed_R7_exact_comparator_provenance_and_producer_order_correction": {
+    "adopted": true,
+    "changed_public_paths": [
+      "scripts/migration/compare_4bd_reproduction.py",
+      "scripts/migration/tests/test_compare_4bd_reproduction.py"
+    ],
+    "metadata_exception_count": 11,
+    "protected_artifact_count": 849,
+    "unknown_value_or_order_relaxation": false
+  },
+  "reviewed_runtime_contract_test_overlays": 45,
+  "source_inventory_is_not_an_application_or_deployment_receipt": true,
+  "source_profile": {
+    "native_and_fullprepare_signoff_completed": true,
+    "native_and_fullprepare_signoff_required": true,
+    "path": "scripts/migration/4bd-2026-10-29/current_source_profile_c50.json",
+    "profile": "current91-c50",
+    "sha256": "8849d3bfc18edf7e7ddd4df5928fa363fc317aacffeba36680f331c7bc5f5d97"
+  },
+  "status": "QUALIFIED_REPRODUCIBLE_PREPARATION_FOR_SUPPLIED_SNAPSHOT"
+}

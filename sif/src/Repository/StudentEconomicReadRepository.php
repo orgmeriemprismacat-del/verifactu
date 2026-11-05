@@ -662,4 +662,15 @@ final class StudentEconomicReadRepository
 
         return array_values($result);
     }
+    /** Historical display closure only; raw links and financial allocation resolvers stay intact. */
+    public function expandEffectiveInvoiceRectificationClosure(\PDO $db, array $invoiceUuids): array
+    {
+        return \Prisma\Sif\Service\HistoricalInvoiceLineageCorrectionReadModel::effectiveFamily($db, $invoiceUuids)['uuids'];
+    }
+
+    public function findEffectiveRectifications(\PDO $db, array $invoiceUuids): array
+    {
+        return \Prisma\Sif\Service\HistoricalInvoiceLineageCorrectionReadModel::effectiveFamily($db, $invoiceUuids)['edges'];
+    }
+
 }
