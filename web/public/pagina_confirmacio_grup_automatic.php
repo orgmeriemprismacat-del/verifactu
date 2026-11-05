@@ -82,8 +82,8 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) === 'POST') {
     }
 }
 else {
-    // Compatibilitat temporal: un client amb JS 7.6 pot haver enviat el token v2
-    // al path. Es captura abans de carregar scripts i es redirigeix a la URL neta.
+    // Contracte original PrisMa: HASH en el path. Es captura abans
+    // de renderitzar la pàgina i es conserva a la mateixa URL.
     $requestPath = parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
     $uc015PathTokenAccepted = false;
     if (is_string($requestPath)
