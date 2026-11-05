@@ -1,0 +1,37 @@
+{
+  "format": "PRISMA_C46_UPSTREAM_DEPENDENCY_READ_SNAPSHOT_V1",
+  "main": "bab4d32ce6c2b456a4b81d20dc187c78ccd8f320",
+  "public_C45_commit": "eaf0f295a5beb52e587caaa7baec6cabccbf03fb",
+  "pull_requests": [
+    {
+      "number": 870,
+      "head_sha": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+      "base_sha": "7cb5a00398477989263df7ad8bc51eb1a85dcbe8",
+      "draft": true,
+      "merged": false,
+      "updated_at": "2026-11-02T04:34:34Z"
+    },
+    {
+      "number": 1515,
+      "head_sha": "3075f5ec8a234e14f2232a6f8c14884f90e1c8dc",
+      "base_sha": "8a22ff92960c5b39cdb5beeae8715804bc1f5652",
+      "draft": true,
+      "merged": false,
+      "updated_at": "2026-11-04T13:16:40Z"
+    },
+    {
+      "number": 1410,
+      "head_sha": "eaf0f295a5beb52e587caaa7baec6cabccbf03fb",
+      "base_sha": "bab4d32ce6c2b456a4b81d20dc187c78ccd8f320",
+      "draft": true,
+      "merged": false,
+      "updated_at": "2026-11-05T06:14:09Z"
+    }
+  ],
+  "existing_promoted_owner_provenance": "continuation43-uc011-source-promotion-verification.json",
+  "owner_branches_written": false,
+  "new_owner_merge_performed": false,
+  "source_profile_ref": "126b54e3f1051af3ef550e44be46d2d2eb60da3c",
+  "source_profile_ref_role": "Existing reviewed 32-file input producer profile; not the live owner branch HEAD",
+  "real_environment_or_deployment_verified": false
+}

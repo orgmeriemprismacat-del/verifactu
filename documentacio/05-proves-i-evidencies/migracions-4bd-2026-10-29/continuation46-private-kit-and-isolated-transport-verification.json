@@ -1,0 +1,121 @@
+{
+  "format": "PRISMA_C46_PRIVATE_KIT_AND_ISOLATED_TRANSPORT_VERIFICATION_V1",
+  "archive": {
+    "archive_bytes": 504593794,
+    "archive_sha256": "9defd5c84ad2fa2941d204268915cc91368eae9a39e5b6df99e0d1009e63692b",
+    "manifest_sha256": "cec9ee02159754088438be984339ff2c61f0bba71771b32eebb3eecfd6b699e3",
+    "files_excluding_manifest": 6218,
+    "directories": 764,
+    "uncompressed_file_bytes": 2677544204,
+    "all_members_SHA256_verified": 6218,
+    "elapsed_seconds": 70.81197918399994
+  },
+  "archive_roundtrip_status": "PASS_ALL_MEMBERS_BYTE_EXACT_AND_PRIVATE_MODES",
+  "isolated_transport": {
+    "format": "PRISMA_C46_PRIVATE_TRANSPORT_ACTUAL_ISOLATED_CONTEXT_QUALIFICATION_V1",
+    "source_profile_sha256": "50caca236b576722d9d191b6e4e8c81d1597d8cdef8259308c85d1ed59755d64",
+    "workflow_sha256": "af95675e64388418c497e72f4186baba5b67c049b0d020a30a1bbdceed350c43",
+    "isolated_job_actual_receipt_sha256": "191e996ba2f403d8dda5bbcd86fcb1cda4ce689689f8780b74aa15b1a7fa1974",
+    "steps": 19,
+    "status": "PASS",
+    "elapsed_seconds": 160.5768792769959,
+    "setup_actions_or_MySQL_job_or_remote_CI_reproduced": false,
+    "host_tmp_shm_workspace_hidden": true,
+    "code_context_readonly": true,
+    "network_namespace_disabled": true,
+    "current_code_context_files": 917,
+    "historical_context_files": [
+      482,
+      484
+    ],
+    "frozen_initial507_files_unchanged": true,
+    "actual_pure_transport_requalification": {
+      "receipt_sha256": "c5da838f8d508ddacf55cea3b4d413ec7a357cd160307040b98aa5bf6c529b74",
+      "PHP": "8.4.24",
+      "PDO_loaded": false,
+      "mysqli_loaded": false,
+      "R10_materials": 10,
+      "R243_PASS": 243,
+      "Gift2_PASS": 2,
+      "R8_PASS": 8,
+      "old_full_R10_secret_dependent_semantic_profile_reexecuted": false
+    },
+    "earlier_transport_failures_retained": true,
+    "missing_dependencies_added_as_existing_bytes_not_code_changes": true,
+    "database_connections": 0,
+    "all_data_migrated": false
+  },
+  "final_three_code_context_manifest_sha256": "42736902b09e344fec48a5cd0b30138b97faa138bf33ab0c1da846a01bbae84d",
+  "independent917_485_854_source_review_sha256": "3e6b112e7acfce42b4f963ca6fc8f3805c0ca1cf927bf08425f3373caa604403",
+  "delivery": {
+    "method": "Six byte-range parts plus a reconstruction-only bootstrap; one identical ZIP after assembly",
+    "connector_per_file_limit_bytes": 104857600,
+    "parts": 6,
+    "max_part_bytes": 94371840,
+    "parts_manifest_sha256": "717c61ddca4d62c94e0f9ec689ea7e5c2f878b96d33b27b70a4ceca29d820466",
+    "uploaded_part_and_companion_files": 11,
+    "all11_metadata_sizes_checked_against_local_files": true,
+    "owner_only_permissions_confirmed": true,
+    "public_sharing_created": false,
+    "remote_hash_returned_or_verified": false,
+    "readback_scope": "Metadata proves file identity, parent, size and permission; local hashes are verified separately",
+    "local_private_drive_receipt_sha256": "82627780266cfc0030920d4317fba8f600eaf2ed5bb6d92f44456880786d64d2"
+  },
+  "reconstruction_bootstrap": {
+    "format": "C46_TRANSPORT_BOOTSTRAP_ACTUAL_COMPLETE_ARCHIVE_AND_GUARD_VERIFICATION_V1",
+    "script_path": "scripts/migration/reassemble_4bd_transport.py",
+    "script_sha256": "6beee6b3eaf32a7512299a8772ba3b801447ebd8d0a9bf801c73c5a5551822be",
+    "AST_and_compile_in_memory": true,
+    "actual_full_six_part_reconstruction_observed_exit0": true,
+    "reconstructed_file_sha256": "9defd5c84ad2fa2941d204268915cc91368eae9a39e5b6df99e0d1009e63692b",
+    "reconstructed_bytes": 504593794,
+    "source_original_archive_unchanged_sha256": "9defd5c84ad2fa2941d204268915cc91368eae9a39e5b6df99e0d1009e63692b",
+    "actual_existing_identical_replay": {
+      "ok": true,
+      "status": "EXISTING_ARCHIVE_VERIFIED_NOT_CHANGED",
+      "archive_name": "Migracio-4BD-C46-C49-reproduccio-PRIVATE-2026-11-05.zip",
+      "bytes": 504593794,
+      "sha256": "9defd5c84ad2fa2941d204268915cc91368eae9a39e5b6df99e0d1009e63692b",
+      "parts": 6,
+      "database_connections": 0
+    },
+    "actual_negative_guards": [
+      {
+        "name": "missing part refuses before output",
+        "exit": 2,
+        "code": "REGULAR_INPUT_FILE_REQUIRED"
+      },
+      {
+        "name": "same-length modified part refuses publication",
+        "exit": 2,
+        "code": "PART_CONTENT_DIFFERS"
+      },
+      {
+        "name": "different existing output preserved",
+        "exit": 2,
+        "code": "EXISTING_OUTPUT_DIVERGES_NOT_OVERWRITTEN"
+      }
+    ],
+    "no_data_or_SQL_or_migration_ledger_operations": true,
+    "database_connections": 0,
+    "replay_and_negative_verification_elapsed_seconds": 1.7503963199997088,
+    "owned_duplicate_reconstructed_test_file_retired_after_hash_verification": true
+  },
+  "bootstrap_is_separate_from_frozen_archive_to_avoid_recursive_hash": true,
+  "original_sources_or_canonical_repositories_retired": false,
+  "own_redundant_extracted_copies_retired_only_after_verified_roundtrip": true,
+  "known_full_secret_bearing_legacy_callback_excluded": true,
+  "old_full_R10_secret_dependent_semantic_checker_not_claimed_reproduced": true,
+  "partition": {
+    "identity_gaps": 495,
+    "qualified_LAB": 335,
+    "remaining_review_R": 24,
+    "remaining_review_A": 15,
+    "SL_GESTIO_only": 121
+  },
+  "archive_contains_old_complete_C43_exports_not_full_post335_dataset": true,
+  "native_new_instance_fixture_and_profile_qualification_required": true,
+  "all_data_migrated": false,
+  "real_environment_or_deployment_verified": false,
+  "database_connections": 0
+}

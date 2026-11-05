@@ -37,6 +37,9 @@ on:
       - 'sif/tests/run-web-sif-invoice-*-no-db.php'
       - 'sif/tests/run-web-invoice-historical-native-private.php'
       - 'sif/tests/run-uc011-source-backed-r10-native-private.php'
+      - 'sif/tests/run-uc011-source-backed-r243-native-private.php'
+      - 'sif/tests/run-uc011-prepaid-gift2-native-private.php'
+      - 'sif/tests/run-uc011-source-backed-r8-native-private.php'
       - 'sif/tests/run-uc011-*-no-db.php'
       - 'sif/tests/run-uc011-coverage-inspect-fake-pdo.php'
       - 'sif/tests/run-uc011-payload-boundaries.php'
@@ -46,6 +49,10 @@ on:
       - '00-control/01-governanca/EXEC-MIGRACIO-COBERTURA-HISTORICA-I-ASSAIG-COMPLET-2026-11-04-41.md'
       - '00-control/01-governanca/EXEC-MIGRACIO-PERMIS-HISTORIC-ACOTAT-I-CRONOLOGIA-RECTIFICATIVES-2026-11-04-43.md'
       - '00-control/01-governanca/EXEC-MIGRACIO-PONT-DOCUMENTAL-I-CONCILIACIO-FONTS-2026-11-05-45.md'
+      - '00-control/01-governanca/EXEC-MIGRACIO-LOT-DOCUMENTAL-R10-SEPARAT-2026-11-05-46.md'
+      - '00-control/01-governanca/EXEC-MIGRACIO-RETORNS-LEGACY-ACREDITATS-2026-11-05-47.md'
+      - '00-control/01-governanca/EXEC-MIGRACIO-BESCANVIS-REGAL-PREPAGATS-2026-11-05-48.md'
+      - '00-control/01-governanca/EXEC-MIGRACIO-RETORNS-RESIDUALS-ACREDITATS-2026-11-05-49.md'
       - 'gestio/database/migrations/**'
       - 'web/database/migrations/**'
       - '.github/workflows/4bd-migration-static.yml'
@@ -179,6 +186,13 @@ jobs:
           php sif/tests/run-web-invoice-historical-preparation-no-db.php
           php -l sif/tests/run-web-invoice-historical-native-private.php
           php -l sif/tests/run-uc011-source-backed-r10-native-private.php
+      - name: C46 finite documentary cohorts and source preservation (no DB)
+        run: |
+          php sif/tests/run-web-invoice-historical-cohorts-no-db.php
+          php sif/tests/run-web-invoice-historical-preservation-no-db.php
+          php -l sif/tests/run-uc011-source-backed-r243-native-private.php
+          php -l sif/tests/run-uc011-prepaid-gift2-native-private.php
+          php -l sif/tests/run-uc011-source-backed-r8-native-private.php
       - name: C44 Python syntax and pure supplemental PHP syntax
         run: |
           python3 - <<'PY'

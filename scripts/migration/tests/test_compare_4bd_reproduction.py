@@ -356,7 +356,8 @@ class CurrentSourceComparison(unittest.TestCase):
                 'web/app/inc/PublicGenericContentPage.php': {'before': 'b' * 64, 'after': 'c' * 64}},
             'implementation_code_rebindings': {self.root_prefix + 'prepare_four_db_migration.py': {'before': '1' * 64, 'after': '5' * 64}},
             'reference_php_rebindings': {self.reader: {'before': 'd' * 64, 'after': 'e' * 64}}}
-        self.sources = {'profile': {'baseline_runtime_pins': self.old_runtime, 'runtime_pins': self.new_runtime,
+        self.sources = {'profile': {'profile': 'current91-c45',
+            'baseline_runtime_pins': self.old_runtime, 'runtime_pins': self.new_runtime,
             'contract_pins': {'synthetic-contract': 'b' * 64}}, 'binding': self.binding, 'sha256': 'f' * 64}
         for root, new in ((self.fixture.left, False), (self.fixture.right, True)):
             self.add_metadata(root, new)
@@ -411,6 +412,28 @@ class CurrentSourceComparison(unittest.TestCase):
         self.assertEqual(len(result['allowed_metadata_files']), 11)
         self.assertFalse(result['application_allowed'])
 
+    def test_c46_keeps_the_same_bounded_metadata_and_data_contract(self):
+        self.binding['profile'] = self.sources['profile']['profile'] = 'current91-c46'
+        self.add_metadata(self.fixture.right, True)
+        result = self.run_comparison()
+        self.assertEqual(result['protected_byte_exact_artifacts'], 3)
+        self.assertEqual(len(result['allowed_metadata_files']), 11)
+        self.fixture.write(self.fixture.right, 'data/rows.jsonl', b'{"value":"changed"}\n')
+        self.fixture.seal(self.fixture.right)
+        with self.assertRaisesRegex(comparison.ComparisonError, 'PROTECTED_ARTIFACT'):
+            self.run_comparison()
+
+    def test_profile_tag_must_match_the_validated_profile(self):
+        self.sources['profile']['profile'] = 'current91-c46'
+        with self.assertRaisesRegex(comparison.ComparisonError, 'C45_REPORT_PROFILE'):
+            self.run_comparison()
+
+    def test_unknown_profile_rejected_before_loading_or_child(self):
+        with patch.object(comparison, 'canonical_preflight') as bootstrap, patch.object(comparison.subprocess, 'run') as child:
+            with self.assertRaisesRegex(comparison.ComparisonError, 'EXPLICIT_C45_COMPARISON_PROFILE_REQUIRED'):
+                comparison.verify_current_package(self.canonical, self.fixture.left, 'a'*64, 'current91-future', 'b'*64)
+            bootstrap.assert_not_called(); child.assert_not_called()
+
     def test_catalog_business_rule_cannot_change(self):
         self.fixture.mutate_json(comparison.CATALOG, lambda value: value['table_rules'][0].update(amount='91.00'))
         with self.assertRaisesRegex(comparison.ComparisonError, 'C45_METADATA_OUTSIDE'):self.run_comparison()
@@ -458,13 +481,22 @@ class CurrentSourceComparison(unittest.TestCase):
     def test_mismatched_new_report_profile_maps_rejected_before_child(self):
         canonical, anchor = self.fixture.bootstrap_fixture()
         path = canonical / 'scripts/migration/4bd-2026-10-29/current_source_profile_c45.json'
-        path.write_text(json.dumps({'runtime_pins': {}, 'contract_pins': {}}))
+        path.write_text(json.dumps({'profile': 'current91-c45', 'runtime_pins': {}, 'contract_pins': {}}))
         with patch.object(comparison.subprocess, 'run') as child:
             with self.assertRaisesRegex(comparison.ComparisonError, 'C45_BOOTSTRAP_PROFILE_MAPS'):
                 comparison.verify_current_package(canonical, self.fixture.left, anchor, 'current91-c45', comparison.digest(path.read_bytes()))
             child.assert_not_called()
 
-    def test_final_closure_rechecks_classifier_and_authority_files(self):
+    def test_c46_cannot_load_a_c45_document_from_the_c46_filename(self):
+        canonical, anchor = self.fixture.bootstrap_fixture()
+        path = canonical / 'scripts/migration/4bd-2026-10-29/current_source_profile_c46.json'
+        path.write_text(json.dumps({'profile': 'current91-c45', 'runtime_pins': {}, 'contract_pins': {}}))
+        with patch.object(comparison.subprocess, 'run') as child:
+            with self.assertRaisesRegex(comparison.ComparisonError, 'C45_BOOTSTRAP_PROFILE_MAPS'):
+                comparison.verify_current_package(canonical, self.fixture.left, anchor, 'current91-c46', comparison.digest(path.read_bytes()))
+            child.assert_not_called()
+
+    def closure_fixture(self):
         root = self.fixture.base / 'synthetic-canonical';root.mkdir()
         keys = list({**self.binding['code_rebindings'], **self.binding['implementation_code_rebindings']})
         keys += ['synthetic/source-' + str(index) for index in range(346)]
@@ -480,10 +512,47 @@ class CurrentSourceComparison(unittest.TestCase):
         for key, change in sources['binding']['reference_php_rebindings'].items():
             change['after']=comparison.digest(b'reviewed');path=root/key;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(b'reviewed')
         (root/'synthetic/authority.md').write_bytes(b'reviewed')
+        return root, sources
+
+    def test_final_closure_rechecks_classifier_and_authority_files(self):
+        root, sources = self.closure_fixture()
         self.assertEqual(comparison.recheck_current_code_closure(root,sources),352)
         (root/'web/app/inc/PublicGenericContentPage.php').write_bytes(b'unlisted future code')
         with self.assertRaisesRegex(comparison.ComparisonError,'C45_CURRENT_CONTEXT_CHANGED'):
             comparison.recheck_current_code_closure(root,sources)
+
+    def test_c46_final_closure_rechecks_both_additional_authorities(self):
+        root, sources = self.closure_fixture()
+        sources['binding']['profile'] = sources['profile']['profile'] = 'current91-c46'
+        additional = {}
+        for name in ('synthetic/governance47.md', 'synthetic/governance48.md'):
+            raw = ('reviewed '+name).encode(); (root/name).write_bytes(raw)
+            additional[name] = comparison.digest(raw)
+        sources['binding']['additional_authorities'] = dict(additional)
+        sources['profile']['additional_authorities'] = dict(additional)
+        self.assertEqual(comparison.recheck_current_code_closure(root, sources), 354)
+        (root/'synthetic/governance48.md').write_bytes(b'changed after canonical validation')
+        with self.assertRaisesRegex(comparison.ComparisonError, 'C45_CURRENT_CONTEXT_CHANGED'):
+            comparison.recheck_current_code_closure(root, sources)
+
+    def test_additional_authority_collision_or_missing_binding_is_rejected(self):
+        root, sources = self.closure_fixture()
+        sources['binding']['profile'] = sources['profile']['profile'] = 'current91-c46'
+        with self.assertRaisesRegex(comparison.ComparisonError, 'C46_ADDITIONAL_AUTHORITY_BINDING_DIFFERS'):
+            comparison.recheck_current_code_closure(root, sources)
+        collision = dict(sources['binding']['authority'])
+        additional = {collision['path']: collision['sha256']}
+        sources['binding']['additional_authorities'] = dict(additional)
+        sources['profile']['additional_authorities'] = dict(additional)
+        with self.assertRaisesRegex(comparison.ComparisonError, 'C46_ADDITIONAL_AUTHORITY_LAYOUT_DIFFERS'):
+            comparison.recheck_current_code_closure(root, sources)
+
+    def test_c45_cannot_add_an_authority_through_the_c46_extension(self):
+        root, sources = self.closure_fixture()
+        sources['binding']['additional_authorities'] = {'synthetic/unreviewed.md': 'a'*64}
+        sources['profile']['additional_authorities'] = dict(sources['binding']['additional_authorities'])
+        with self.assertRaisesRegex(comparison.ComparisonError, 'C45_UNEXPECTED_ADDITIONAL_AUTHORITIES'):
+            comparison.recheck_current_code_closure(root, sources)
 
 
 if __name__ == '__main__':

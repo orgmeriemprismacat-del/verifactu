@@ -1,0 +1,237 @@
+{
+  "format": "PRISMA_C46_ACTUAL_OFFLINE_WORKFLOW_LOCAL_VERIFICATION_V1",
+  "started_utc": "2026-11-05T09:04:14.252352+00:00",
+  "elapsed_seconds": 191.83882291300688,
+  "workflow_sha256": "af95675e64388418c497e72f4186baba5b67c049b0d020a30a1bbdceed350c43",
+  "workflow_unchanged": true,
+  "run_steps_total": 19,
+  "run_steps_executed": 19,
+  "records": [
+    {
+      "index": 3,
+      "name": "Static schema and secret-data gate",
+      "run_block_sha256": "d6d86617e84a8b136a88f87a59b056987da566dc1e9beed38a150ed6199f7326",
+      "returncode": 0,
+      "elapsed_seconds": 0.5143898889946286,
+      "stdout_sha256": "6a285cf5a81820d6d691ca9f1e1f95fafd30b21df38136e8c097a8437b7fd920",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "index": 4,
+      "name": "Synthetic delta generation tests",
+      "run_block_sha256": "4f7287a4bb55f878f8edc86c23cde24f3c0ba2ef426956baea4f54c39595cc5b",
+      "returncode": 0,
+      "elapsed_seconds": 0.25045638799201697,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "cea77539b0b962a30b55d96dfeae9eddf5557c9ae8a0bee0b762cac4e57839b1"
+    },
+    {
+      "index": 5,
+      "name": "Table and field classification, administrative boundaries and complex handoffs",
+      "run_block_sha256": "4d1f6c6d8037138a786225e39e2e723e36f7c0228d81c3abab830de9f1449be0",
+      "returncode": 0,
+      "elapsed_seconds": 1.7386537510028575,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "d41c9216de2a176e5c2415fca001866f365e6531038cc2f5c0bb5424d6cd8bf4"
+    },
+    {
+      "index": 6,
+      "name": "Offline preparation, fiscal boundary, provenance and existing bridge contracts",
+      "run_block_sha256": "ad2646ba5f3cf54250ce9602f25ef927927ee2469123542a93dee0eb6c89f768",
+      "returncode": 0,
+      "elapsed_seconds": 148.40496698099014,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "58952fda6e48105106bcf4f071a99eeb5586bef832b4a473946e4b211f686879"
+    },
+    {
+      "index": 7,
+      "name": "Synthetic SIF ledger test",
+      "run_block_sha256": "dc0579d39b1f50c21de62397a3698ed94b839ef7536c9d8248b4e33ed940bfb5",
+      "returncode": 0,
+      "elapsed_seconds": 1.1269815300038317,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "4c46bd8a23a8f0c3eb460ecad2a977374d5d8dc621170810321e478040fdb0e5"
+    },
+    {
+      "index": 8,
+      "name": "Synthetic INTRA RBAC test",
+      "run_block_sha256": "d030f352d7f0b2c5e929c0ecf129f6991f725b28732055226b2bc7eb020f83b6",
+      "returncode": 0,
+      "elapsed_seconds": 5.288855234000948,
+      "stdout_sha256": "d6942fab1479e201242ac253d17d5d35855a272cca893e449ab942a021a8a6aa",
+      "stderr_sha256": "91b7dc7d576733313ca4f8d35df6bff0066570d954d398826daaaf8c4293c3b9"
+    },
+    {
+      "index": 9,
+      "name": "Resumable nonfiscal batches and rollback synthetic tests",
+      "run_block_sha256": "639cf85a79c37e35e514452c18635eaf13baeac9436765e68f0bbf102590a1c2",
+      "returncode": 0,
+      "elapsed_seconds": 11.70037468499504,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e2df8415c4cd89c99e9adb4839d27af370565db09ce1ec710a4a23a404c0f680"
+    },
+    {
+      "index": 10,
+      "name": "Synthetic academic lineage checks",
+      "run_block_sha256": "d89d8d61cb1c67437d5219b97dbb7b3f3e4766fba556510bde174b5252105ef2",
+      "returncode": 0,
+      "elapsed_seconds": 0.36891563700919505,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "ce44a802cf07ae04717920d72511288376cab5a84bdea8a24fd14ff3f12d3f64"
+    },
+    {
+      "index": 11,
+      "name": "Verify private nonfiscal batch package integrity using synthetic inputs",
+      "run_block_sha256": "7063d516f0424054a1b6600b8f2a8d816f3b0bf754f816a62f15d8d71d4c36f2",
+      "returncode": 0,
+      "elapsed_seconds": 0.42184642200300004,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "0c55cb91b96df3ed0ef1e51b24c563d8b1b8661f1d3fa9edd60863fb1780f8e2"
+    },
+    {
+      "index": 12,
+      "name": "Handoff source schema proof synthetic tests",
+      "run_block_sha256": "46b00e0436fc7873746cd9f47fc198b0bca608d08efe525c5c4307275b4532b3",
+      "returncode": 0,
+      "elapsed_seconds": 0.5595096739998553,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "3c4cc6287a37771f8fe4ecafa06d450bc2b5bce5f41d9e3a698f515d8ea47b8d"
+    },
+    {
+      "index": 13,
+      "name": "C43 ordered inventory, source bindings and native export context (offline)",
+      "run_block_sha256": "7e729285b21e29050a0ebe6154e5d4b531b12ad1ac192aca1d92ab1b943a5051",
+      "returncode": 0,
+      "elapsed_seconds": 4.619918230004259,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "c4cb5da2a5ff8f60d3e3ece87e4aa78e21f4013718c8c911e2f2cab9c508f804"
+    },
+    {
+      "index": 14,
+      "name": "C43 hold, permit and source preparation with canonical prefix regressions (no DB)",
+      "run_block_sha256": "0e60c4c8bb74bc5bdeb79cd268f0d9eb64abd1fc2dc2cda11ab8decddbe3a52c",
+      "returncode": 0,
+      "elapsed_seconds": 4.676760578993708,
+      "stdout_sha256": "ab68ea43d25dcd36a52db1e309a10a08131c8aad2d627da7fb91d3cd0c1f295a",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "index": 15,
+      "name": "Selectively promoted UC011 source, lineage and idempotency regressions (no DB)",
+      "run_block_sha256": "f00039c56bd767fb2c5e602b08f132eab1e33e87704ade5bdf29bee5775ec4fc",
+      "returncode": 0,
+      "elapsed_seconds": 1.1026823110005353,
+      "stdout_sha256": "056f5abd5711e5b9118ef404451b23f753205dadfe2a119401a6ecd15032541a",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "index": 16,
+      "name": "Historical CLI copied-source refusals before configuration or connection",
+      "run_block_sha256": "988344fbf3b29cdbe1ba7fde03c12f2fc147c18dd93e90f5531ae0fac8ba725a",
+      "returncode": 0,
+      "elapsed_seconds": 0.9217907730053412,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "fa28ff57ee2730738f0496afc09ef31a492a9e9c973e6c1c43d43783d24102b1"
+    },
+    {
+      "index": 17,
+      "name": "C44 reproduction kit, offline launcher and bounded comparison fixtures",
+      "run_block_sha256": "37856aec4cc16906f7f2d92673a53eb1d136a4bf71285c5f03f7aac52ec51b11",
+      "returncode": 0,
+      "elapsed_seconds": 7.3480110700038495,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "79dcfeec47a3c65be38f93e1dd4c4c98d619d19ed753b1b103a885e722431c98"
+    },
+    {
+      "index": 18,
+      "name": "C45 source-backed review and historical documentary boundaries (no DB)",
+      "run_block_sha256": "14f848ef0173086a7aa17c9a40d34933e57e2cc732c218caf09fb00909d7f1df",
+      "returncode": 0,
+      "elapsed_seconds": 2.3713240299985046,
+      "stdout_sha256": "b3927b97d022bafa9f0cd86eadd3afcc517644c0e08a1fccbdd1d3099f56f880",
+      "stderr_sha256": "d7642cc6941c6e1b59528fdd58ad316a0faf907eed9f073a33218758fb491334"
+    },
+    {
+      "index": 19,
+      "name": "C46 finite documentary cohorts and source preservation (no DB)",
+      "run_block_sha256": "a83c200a1907e8c31b652dc1dd19665edf3d4388058223e90c7df8963d4d6e56",
+      "returncode": 0,
+      "elapsed_seconds": 0.1747243419958977,
+      "stdout_sha256": "7e7af155207ff100c6c1c2a94f2f4eaa4c2ce9dc33c2ba80c54416c9fbecb85c",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "index": 20,
+      "name": "C44 Python syntax and pure supplemental PHP syntax",
+      "run_block_sha256": "0a6d3b23b1879a097806102b1ae4b620a8b0545177eaa46f3a299e139b31c9be",
+      "returncode": 0,
+      "elapsed_seconds": 0.18909061199519783,
+      "stdout_sha256": "a95f26490735af7b45f6c8d18eb03265bba8b13d317868e9a59d508e6a7f0f27",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "index": 21,
+      "name": "Explicit no-execution boundary",
+      "run_block_sha256": "eaf90c5d014f2b5b20780f3f6a5681863175b1c7f3f80413bab1e436fd2c6706",
+      "returncode": 0,
+      "elapsed_seconds": 0.007549431000370532,
+      "stdout_sha256": "5b001bca56a2da18d593a5b7cd13d66c0eb5e150459a83b00ac62466eb525a45",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "setup_actions_reproduced": false,
+  "PHP_runtime": "8.4.27",
+  "Python_runtime": "3.13.5",
+  "minimal_environment_without_DB_configuration": true,
+  "remote_CI": false,
+  "MySQL_job_executed_by_this_driver": false,
+  "status": "PASS",
+  "actual_private_receipt_sha256": "91abb191489a34d0b9d2bd4d9a99f443d3d6c04039017213e8b628f4ca1b1bb2",
+  "test_only_context_and_capability_fixes": [
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_laboratory_current_postflight.py",
+      "sha256": "33267a41fcfb6faf9e379e5f6f7091eaac050af24bab59fbbecb39f76cbe3c25"
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_preservation_pipeline_integration.py",
+      "sha256": "921c972f5aa351fd312007cfa3fb69a58d0dd151b4cd014338df728f86c56fe3"
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_sif_effect_matrix_c43.py",
+      "sha256": "70fe7b4dcfd66643744ffd5c54e857ae5fd16350154a64c9e9a559999fe12b5a"
+    },
+    {
+      "path": "sif/tests/run-uc011-coexistence-preparation-no-db.php",
+      "sha256": "9446f61fb9624fc7c68335df030a19957fbbfea08f66fc6f391aeaaf5cbac3e6"
+    }
+  ],
+  "failed_earlier_attempts_retained": [
+    {
+      "attempt": 1,
+      "receipt_sha256": "1f6622f61fce89a67d462ebaa6df948e642f61b8273ee9683b8df3b7a3303f5e"
+    },
+    {
+      "attempt": 2,
+      "receipt_sha256": "539fb7a312d14eb8cd35816e82802254f9db479944221582483f8e79f15fd6cc"
+    },
+    {
+      "attempt": 3,
+      "receipt_sha256": "4ce378da7f8a954596d3f3e0136b6019ba3b859b024271f7c7bc8bc4aca0448e"
+    },
+    {
+      "attempt": 4,
+      "receipt_sha256": "fe9305993d1244a470fcb3fe8bc266fab2457beed3ebcee16a2182f3accd9b4c"
+    }
+  ],
+  "frozen_runtime_or_profile_changed_for_test_fixes": false,
+  "earlier_C43_public_source_fixtures_are_inert_data_not_executable": true,
+  "real_late_mutation_test": {
+    "proof_sha256": "0b015ede267b510a6a6f6de491682af0ca21399342df26dd0c651ed255308290",
+    "separate_process_fallback_actually_used": true,
+    "skip_mock_polyfill_or_guard_relaxation": false,
+    "source_actually_changed_and_publication_refused": true
+  },
+  "remote_CI_startup_failure_is_resolved": false,
+  "real_DEV_connections": 0,
+  "all_data_migrated": false
+}

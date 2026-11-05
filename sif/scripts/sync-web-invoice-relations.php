@@ -15,6 +15,8 @@ declare(strict_types=1);
  * Preflight requires WEB_BRIDGE_READ_*; apply requires WEB_BRIDGE_WRITE_*,
  * development configuration and SIF_WEB_HISTORICAL_DOCUMENTARY_ENABLED=1
  * together with the two ordinary outbox/worker flags. No flags are enabled here.
+ * The plan selects exactly one named reviewed finite cohort. Outbox
+ * claims receive that validated plan; UUID lists cannot widen the scope.
  */
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
@@ -114,7 +116,7 @@ function historicalWebInvoiceWorker(array $arguments): array
     $counts = ['DONE' => 0, 'RETRY' => 0, 'REVIEW_REQUIRED' => 0, 'SKIPPED' => 0];
     $leaseLost = 0;
     for ($i = 0, $max = min(20, (int) $options['max']); $i < $max; $i++) {
-        $claim = $outbox->claimForHistorical($sif, $uuids);
+        $claim = $outbox->claimForHistorical($sif, $plan);
         if ($claim === null) break;
         $state = 'DONE'; $code = 'HISTORICAL_DOCUMENTARY_LINK';
         try {

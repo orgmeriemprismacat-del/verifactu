@@ -34,6 +34,8 @@ class Stop(RuntimeError):pass
 
 CURRENT_C45_PROFILE='current91-c45'
 CURRENT_C45_PROFILE_FILE=HERE/'current_source_profile_c45.json'
+CURRENT_C46_PROFILE='current91-c46'
+CURRENT_C46_PROFILE_FILE=HERE/'current_source_profile_c46.json'
 C43_CODE_INPUTS_DIGEST='d22ac34943ae891dcf3cbd353f7dfc3348b65044de14a0bd12887eaea4d2455b'
 C43_RUNTIME_DIGEST='ea7c0038de1bf090201f199fb5d6324f1351cf13d976de22a989cd048cb312c8'
 C43_CONTRACT_DIGEST='3260d47a3bd41f1a7b8deb92acf34c5b466b663aa80ff1d18f798240e2ab9d28'
@@ -47,6 +49,21 @@ C45_REBINDINGS={
 C45_REFERENCE_REBINDINGS={'sif/src/Service/WebSifInvoiceBridgeReadService.php':
     {'before':'c368d1529a281a7cae4881d19011c736e87a3fa7be990f1873c8fff262e8eacb',
      'after':'7b50d0af90c826a6c3417bfaf59b5f6f62dc287d236a4d48413580e303530783'}}
+C46_AUTHORITY=('00-control/01-governanca/EXEC-MIGRACIO-LOT-DOCUMENTAL-R10-SEPARAT-2026-11-05-46.md',
+               'f2b19735dc4ba0458e45870f72ddadf779e95f218fa7061dc05110557e5c2265')
+C46_ADDITIONAL_AUTHORITIES={
+ '00-control/01-governanca/EXEC-MIGRACIO-RETORNS-LEGACY-ACREDITATS-2026-11-05-47.md':
+    '246461f21975effd2a0e2c991dbd52e9abc92f16ca4460e14ba321dade942767',
+ '00-control/01-governanca/EXEC-MIGRACIO-BESCANVIS-REGAL-PREPAGATS-2026-11-05-48.md':
+    '49fbd41c5121f97b776fc715b792a64819e22b651dd0ae3d03953dfb2cc233d7',
+ '00-control/01-governanca/EXEC-MIGRACIO-RETORNS-RESIDUALS-ACREDITATS-2026-11-05-49.md':
+    '2ae59b7b085a68339f7b648213ce2bcf78f6fe36890e230e7184c862d35b37ae'}
+C46_REBINDINGS={**C45_REBINDINGS,
+ '00-control/01-governanca/registre-decisions.md':(C45_REBINDINGS['00-control/01-governanca/registre-decisions.md'][0],
+    '25ea79b1e48ce15ebee510f838663620ecc0041a90f15970ee32813b1b4d10fd')}
+C46_REFERENCE_REBINDINGS={'sif/src/Service/WebSifInvoiceBridgeReadService.php':
+    {'before':C45_REFERENCE_REBINDINGS['sif/src/Service/WebSifInvoiceBridgeReadService.php']['before'],
+     'after':'b4cf49fe78ec979ccc799affb03024fa2aa1678ca555d9e3b136c19a6ff8a499'}}
 
 def sha(path):
     return sif_snapshot.sha256(path)
@@ -55,39 +72,48 @@ def fingerprint(value):
     return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode()).hexdigest()
 
 def current_source_profile(profile='current91-c43',external_sha256=None,*,repo=REPO):
-    """Qualify one closed C45 source overlay without modifying any C43 pin."""
+    """Qualify a named, closed source overlay without modifying historical pins."""
     if profile=='current91-c43':
         if external_sha256 is not None:raise Stop('C43_DEFAULT_DOES_NOT_ACCEPT_C45_PROFILE_HASH')
         return None
-    if profile!=CURRENT_C45_PROFILE or not isinstance(external_sha256,str) or re.fullmatch('[a-f0-9]{64}',external_sha256) is None:
+    if profile not in (CURRENT_C45_PROFILE,CURRENT_C46_PROFILE):
         raise Stop('EXPLICIT_C45_SOURCE_PROFILE_SHA256_REQUIRED')
-    path=Path(repo)/'scripts/migration/4bd-2026-10-29/current_source_profile_c45.json'
-    if path.is_symlink() or not path.is_file() or sha(path)!=external_sha256:raise Stop('C45_SOURCE_PROFILE_HASH_CHANGED')
+    tag='C46' if profile==CURRENT_C46_PROFILE else 'C45'
+    authority=C46_AUTHORITY if tag=='C46' else C45_AUTHORITY
+    additional_authorities=C46_ADDITIONAL_AUTHORITIES if tag=='C46' else {}
+    rebindings=C46_REBINDINGS if tag=='C46' else C45_REBINDINGS
+    reference_rebindings=C46_REFERENCE_REBINDINGS if tag=='C46' else C45_REFERENCE_REBINDINGS
+    if not isinstance(external_sha256,str) or re.fullmatch('[a-f0-9]{64}',external_sha256) is None:
+        raise Stop('EXPLICIT_'+tag+'_SOURCE_PROFILE_SHA256_REQUIRED')
+    path=Path(repo)/('scripts/migration/4bd-2026-10-29/current_source_profile_'+tag.lower()+'.json')
+    if path.is_symlink() or not path.is_file() or sha(path)!=external_sha256:raise Stop(tag+'_SOURCE_PROFILE_HASH_CHANGED')
     document=json.loads(path.read_text())
     if document.get('format')!='PRISMA_REVIEWED_CURRENT_SOURCE_PROFILE_V1' or document.get('profile')!=profile or \
        document.get('canonical_base')!='b09f9272d346cfb4f387a211ea3e6f71e151e852' or \
-       document.get('authority')!={'path':C45_AUTHORITY[0],'sha256':C45_AUTHORITY[1]}:
-        raise Stop('C45_SOURCE_PROFILE_AUTHORITY_CHANGED')
+       document.get('authority')!={'path':authority[0],'sha256':authority[1]}:
+        raise Stop(tag+'_SOURCE_PROFILE_AUTHORITY_CHANGED')
+    if document.get('additional_authorities',{})!=additional_authorities:
+        raise Stop(tag+'_SOURCE_PROFILE_ADDITIONAL_AUTHORITIES_CHANGED')
     baseline=document.get('baseline_code_inputs',{})
     runtime_baseline=document.get('baseline_runtime_pins',{})
     contracts=document.get('contract_pins',{})
     if len(baseline)!=350 or fingerprint(baseline)!=C43_CODE_INPUTS_DIGEST or \
        len(runtime_baseline)!=90 or fingerprint(runtime_baseline)!=C43_RUNTIME_DIGEST or \
        len(contracts)!=58 or fingerprint(contracts)!=C43_CONTRACT_DIGEST:
-        raise Stop('C45_FROZEN_C43_BASELINE_CHANGED')
-    wanted={key:{'before':old,'after':new} for key,(old,new) in C45_REBINDINGS.items()}
-    if document.get('code_rebindings')!=wanted:raise Stop('C45_UNREVIEWED_CODE_REBINDING')
-    if document.get('reference_php_rebindings')!=C45_REFERENCE_REBINDINGS:raise Stop('C45_UNREVIEWED_REFERENCE_REBINDING')
+        raise Stop(tag+'_FROZEN_C43_BASELINE_CHANGED')
+    wanted={key:{'before':old,'after':new} for key,(old,new) in rebindings.items()}
+    if document.get('code_rebindings')!=wanted:raise Stop(tag+'_UNREVIEWED_CODE_REBINDING')
+    if document.get('reference_php_rebindings')!=reference_rebindings:raise Stop(tag+'_UNREVIEWED_REFERENCE_REBINDING')
     current=dict(baseline)
-    for key,(old,new) in C45_REBINDINGS.items():
-        if current.get(key)!=old:raise Stop('C45_REBINDING_BASELINE_CHANGED')
+    for key,(old,new) in rebindings.items():
+        if current.get(key)!=old:raise Stop(tag+'_REBINDING_BASELINE_CHANGED')
         current[key]=new
     runtime=document.get('runtime_pins',{})
     allowed={'build_table_migration_plan.py','prepare_four_db_migration.py','reconcile_current_references.py',
              '../../../sif/src/Repository/HistoricalInvoiceMigrationRepository.php'}
     if set(runtime)!=set(runtime_baseline) or {key for key in runtime if runtime[key]!=runtime_baseline[key]}!=allowed or \
-       runtime.get('../../../sif/src/Repository/HistoricalInvoiceMigrationRepository.php')!=C45_REBINDINGS['sif/src/Repository/HistoricalInvoiceMigrationRepository.php'][1]:
-        raise Stop('C45_UNREVIEWED_RUNTIME_DELTA')
+       runtime.get('../../../sif/src/Repository/HistoricalInvoiceMigrationRepository.php')!=rebindings['sif/src/Repository/HistoricalInvoiceMigrationRepository.php'][1]:
+        raise Stop(tag+'_UNREVIEWED_RUNTIME_DELTA')
     # The preparer is itself one catalog evidence source. Its explicit profile
     # implementation is bound by the 90-runtime inventory, without a hash cycle.
     implementation_rebindings={'scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py':
@@ -96,30 +122,32 @@ def current_source_profile(profile='current91-c43',external_sha256=None,*,repo=R
     current['scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py']=runtime['prepare_four_db_migration.py']
     here=Path(repo)/'scripts/migration/4bd-2026-10-29'
     for names,base in ((current,Path(repo)),(runtime,here),(contracts,here),
-                       ({key:value['after'] for key,value in C45_REFERENCE_REBINDINGS.items()},Path(repo)),
-                       ({C45_AUTHORITY[0]:C45_AUTHORITY[1]},Path(repo))):
+                       ({key:value['after'] for key,value in reference_rebindings.items()},Path(repo)),
+                       ({authority[0]:authority[1],**additional_authorities},Path(repo))):
         for name,digest in names.items():
             target=base/name
             if not isinstance(digest,str) or re.fullmatch('[a-f0-9]{64}',digest) is None or target.is_symlink() or not target.is_file() or sha(target)!=digest:
-                raise Stop('C45_CURRENT_SOURCE_CHANGED:'+name)
+                raise Stop(tag+'_CURRENT_SOURCE_CHANGED:'+name)
     for directory in ('sif/database/migrations','gestio/database/migrations'):
         expected={name for name in current if name.startswith(directory+'/')}
         actual={str(p.relative_to(repo)) for p in (Path(repo)/directory).glob('*.sql')}
-        if actual!=expected:raise Stop('C45_CANONICAL_SQL_INVENTORY_CHANGED')
-    return {'profile':profile,'sha256':external_sha256,'authority':document['authority'],
+        if actual!=expected:raise Stop(tag+'_CANONICAL_SQL_INVENTORY_CHANGED')
+    binding={'profile':profile,'sha256':external_sha256,'authority':document['authority'],
             'canonical_base':document['canonical_base'],'code_input_count':350,'runtime_pin_count':90,
             'contract_pin_count':58,'code_rebindings':wanted,
-            'reference_php_rebindings':C45_REFERENCE_REBINDINGS,
+            'reference_php_rebindings':reference_rebindings,
             'implementation_code_rebindings':implementation_rebindings,'new_business_authority':False}
+    if additional_authorities:binding['additional_authorities']=additional_authorities
+    return binding
 
 def rebound_components(components,binding):
     if binding is None:return components
     result=copy.deepcopy(components)
     for _,document in result:
         for path,digest in list(document.get('consumer_code_sha256',{}).items()):
-            if path in C45_REBINDINGS:
-                old,new=C45_REBINDINGS[path]
-                if digest!=old:raise Stop('C45_DECLARED_CONSUMER_BASELINE_CHANGED')
+            if path in binding['code_rebindings']:
+                old,new=(binding['code_rebindings'][path][key] for key in ('before','after'))
+                if digest!=old:raise Stop(binding['profile'].rsplit('-',1)[1].upper()+'_DECLARED_CONSUMER_BASELINE_CHANGED')
                 document['consumer_code_sha256'][path]=new
     return result
 
@@ -743,7 +771,7 @@ def main():
     parser.add_argument('--components-dir',type=Path,default=HERE/'audit_components')
     parser.add_argument('--owner-checkout',type=Path)
     parser.add_argument('--scope',choices=('all','intra'),default='all')
-    parser.add_argument('--source-profile',choices=('current91-c43',CURRENT_C45_PROFILE),default='current91-c43')
+    parser.add_argument('--source-profile',choices=('current91-c43',CURRENT_C45_PROFILE,CURRENT_C46_PROFILE),default='current91-c43')
     parser.add_argument('--source-profile-sha256')
     parser.add_argument('--out-json',type=Path,required=True);parser.add_argument('--out-md',type=Path,required=True)
     args=parser.parse_args()

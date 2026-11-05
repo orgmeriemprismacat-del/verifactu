@@ -30,9 +30,15 @@ final class WebInvoiceRelationOutbox
     }
 
     /** Same lease protocol, explicitly restricted to the externally pinned plan. */
-    public function claimForHistorical(PDO $sif, array $uuids): ?array
+    public function claimForHistorical(PDO $sif, array $plan): ?array
     {
-        if (count($uuids) !== 72 || count(array_unique($uuids)) !== 72) {
+        try { WebSifInvoiceBridgePlanner::assertHistoricalPlan($plan); }
+        catch (\Throwable $error) {
+            throw new \InvalidArgumentException('HISTORICAL_OUTBOX_SCOPE_REQUIRED', 0, $error);
+        }
+        $uuids = array_column($plan['cases'], 'uuid_factura');
+        $profile = WebSifInvoiceBridgePlanner::historicalCohort($plan['policy']);
+        if (count($uuids) !== $profile['count'] || count(array_unique($uuids)) !== $profile['count']) {
             throw new \InvalidArgumentException('HISTORICAL_OUTBOX_SCOPE_REQUIRED');
         }
         foreach ($uuids as $uuid) {

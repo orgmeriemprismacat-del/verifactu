@@ -26,6 +26,21 @@ class LaboratoryCurrentPostflight(unittest.TestCase):
         self.root = Path(temporary.name)
         self.fixture = make_fixture(self.root)
         self.out = self.root / 'postflight'
+        # These tests vary the target-export manifest, while PHP evidence comes
+        # from this checkout. Qualify its named source overlay explicitly; the
+        # immutable C43 checkout retains the original no-overlay default.
+        self.source_options = {}
+        self.source_binding = None
+        for source_profile in (pipeline.table_plan.CURRENT_C46_PROFILE_FILE,
+                               pipeline.table_plan.CURRENT_C45_PROFILE_FILE):
+            if source_profile.is_file():
+                profile = json.loads(source_profile.read_text())['profile']
+                profile_sha256 = digest(source_profile)
+                self.source_options = {'source_profile': profile,
+                                       'source_profile_sha256': profile_sha256}
+                self.source_binding = pipeline.table_plan.current_source_profile(
+                    profile, profile_sha256)
+                break
         self.stack = self.enterContext(ExitStack())
         for module, attr in ((pipeline, 'POSTFLIGHT_PINS'),
                              (pipeline.copy_diagnostics, 'PINS'),
@@ -71,7 +86,7 @@ class LaboratoryCurrentPostflight(unittest.TestCase):
         return pipeline.postflight(self.fixture['originals'], self.fixture['targets'],
             {name: digest(path) for name, path in self.fixture['targets'].items()}, self.out,
             current_manifest=self.fixture['manifest'],
-            expected_manifest_sha256=digest(self.fixture['manifest']))
+            expected_manifest_sha256=digest(self.fixture['manifest']), **self.source_options)
 
     def test_v1_keeps_exact_loader_and_default_report_shape(self):
         bound = self.load()
@@ -80,6 +95,7 @@ class LaboratoryCurrentPostflight(unittest.TestCase):
                           wraps=pipeline.current_rbac.export_snapshot) as export:
             report = self.run_postflight()
         self.assertNotIn('source_context', report)
+        self.assertEqual(report.get('current_source_profile'), self.source_binding)
         self.assertNotIn('physical_schema', export.call_args.kwargs)
         self.assertEqual(report['rbac_export']['physical_source_schema'], 'intra_dev')
 
@@ -106,6 +122,7 @@ class LaboratoryCurrentPostflight(unittest.TestCase):
                 patch.object(pipeline.current_rbac, 'export_snapshot',
                              wraps=pipeline.current_rbac.export_snapshot) as export:
             report = self.run_postflight()
+        self.assertEqual(report.get('current_source_profile'), self.source_binding)
         for name, record in manifest['targets'].items():
             self.assertIn(((self.fixture['targets'][name], record['source_schema']), {}),
                           [(call.args, call.kwargs) for call in declarations.call_args_list])

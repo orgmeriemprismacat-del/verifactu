@@ -204,12 +204,46 @@ try {
         foreach(['source-package.json','permit-template.json','manifest.json'] as $name)if(file_get_contents($f['root'].'/out-first/'.$name)!==file_get_contents($f['root'].'/out-second/'.$name))throw new RuntimeException('NONDETERMINISTIC_BYTES');
     });
     $test('late_source_mutation_during_publication_rejected',static function(array $f):void {
-        if(!function_exists('pcntl_fork'))throw new RuntimeException('PCNTL_REQUIRED_FOR_REAL_LATE_MUTATION_TEST');
         prepareWrite($f['root'].'/rectification/padding.txt',str_repeat('x',7*1024*1024));$f['extraR'][]='padding.txt';prepareRefreshR($f);
+        if(function_exists('pcntl_fork')){
         $pid=pcntl_fork();if($pid===-1)throw new RuntimeException('FORK_FAILED');
         if($pid===0){$limit=microtime(true)+10;while(!is_dir($f['root'].'/out')&&microtime(true)<$limit)usleep(1000);if(!is_dir($f['root'].'/out'))exit(3);file_put_contents($f['root'].'/rectification/actual-case-review_PRIVATE.json'," ",FILE_APPEND);exit(0);}
         $rejected=false;try{(new HistoricalInvoiceCoexistencePermitPreparation())->prepareFromCli(prepareArguments($f));}catch(Throwable){$rejected=true;}finally{pcntl_waitpid($pid,$status);}
         if(!$rejected||!pcntl_wifexited($status)||pcntl_wexitstatus($status)!==0||is_file($f['root'].'/out/manifest.json'))throw new RuntimeException('LATE_MUTATION_WAS_ADMITTED');
+        }else{
+            // A separate native PHP process performs the same real mutation at
+            // the same publication-directory barrier when PCNTL is unavailable.
+            $child=<<<'PHP'
+$caseRoot=$argv[1]??'';
+$pattern='~^'.preg_quote(sys_get_temp_dir(), '~').'/uc011_coexistence_prepare_[a-f0-9]{16}/case-[1-9][0-9]*$~D';
+if($argc!==2||preg_match($pattern,$caseRoot)!==1||realpath($caseRoot)!==$caseRoot)exit(2);
+$source=$caseRoot.'/rectification/actual-case-review_PRIVATE.json';
+if(!is_file($source)||is_link($source)||is_dir($caseRoot.'/out'))exit(2);
+fwrite(STDOUT,"READY\n");fflush(STDOUT);
+$limit=microtime(true)+10;
+while(!is_dir($caseRoot.'/out')&&microtime(true)<$limit)usleep(1000);
+if(!is_dir($caseRoot.'/out'))exit(3);
+if(file_put_contents($source," ",FILE_APPEND)!==1)exit(4);
+fwrite(STDOUT,"MUTATED\n");exit(0);
+PHP;
+            $source=$f['root'].'/rectification/actual-case-review_PRIVATE.json';$before=hash_file('sha256',$source);
+            $pipes=[];$process=proc_open([PHP_BINARY,'-r',$child,'--',$f['root']],
+                [0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes);
+            if(!is_resource($process))throw new RuntimeException('LATE_MUTATOR_PROCESS_FAILED');
+            $rejected=false;$reply='';$errors='';
+            try{
+                fclose($pipes[0]);
+                $state=proc_get_status($process);
+                if(($state['pid']??0)<1||$state['pid']===getmypid()||fgets($pipes[1])!=="READY\n")throw new RuntimeException('LATE_MUTATOR_NOT_READY');
+                try{(new HistoricalInvoiceCoexistencePermitPreparation())->prepareFromCli(prepareArguments($f));}catch(Throwable){$rejected=true;}
+                $reply=stream_get_contents($pipes[1]);$errors=stream_get_contents($pipes[2]);
+            }finally{
+                foreach($pipes as$pipe)if(is_resource($pipe))fclose($pipe);
+                $exit=proc_close($process);
+            }
+            if(!$rejected||$exit!==0||$reply!=="MUTATED\n"||$errors!==''||hash_file('sha256',$source)===$before
+                ||is_file($f['root'].'/out/manifest.json'))throw new RuntimeException('LATE_MUTATION_WAS_ADMITTED');
+        }
     });
 } finally { preparePrune($root); }
 

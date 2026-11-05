@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compare two externally anchored preparations without importing or repairing data.
 
-By default only four producer metadata files may vary. An explicit C45 source
+By default only four producer metadata files may vary. An explicit C45/C46 source
 profile additionally qualifies seven observed code-context metadata producers.
 The existing package verifier owns transferred-package integrity and code pins.
 """
@@ -42,6 +42,10 @@ RECTIFICATION = 'uc011_rectification_handoff/handoff-report.json'
 STUDENT = 'uc011_student_history_handoff/handoff-report.json'
 ARCHIVE_REPORT = 'invoice_source_archive_candidates/source-archive-candidates-report.json'
 C45_METADATA = frozenset({CATALOG, REFERENCES, REVIEW_HANDOFF, LINEAGE, RECTIFICATION, STUDENT, ARCHIVE_REPORT})
+CURRENT_SOURCE_PROFILES = {
+    'current91-c45': 'current_source_profile_c45.json',
+    'current91-c46': 'current_source_profile_c46.json',
+}
 PLAN_NAME = 'source_authoritative_updates.json'
 ADMIN_KEYS = frozenset({'legacy_gestio', 'gestio_dev'})
 UPDATE_KEYS = frozenset({'legacy_gestio', 'gestio_dev', 'web_dev', 'intranet_original', 'intra_dev'})
@@ -448,7 +452,9 @@ def _compare_verified(reference, reproduced, current_sources=None):
                 old['contract_sha256'] == new['contract_sha256'] == profile['contract_pins'],
                 'C45_CODE_OR_CONTRACT_PROFILE_DIFFERS')
         require('current_source_profile' not in old and new.get('current_source_profile') == binding
-                and binding['profile'] == 'current91-c45' and binding['sha256'] == current_sources['sha256'],
+                and binding['profile'] in CURRENT_SOURCE_PROFILES
+                and binding['profile'] == profile['profile']
+                and binding['sha256'] == current_sources['sha256'],
                 'C45_REPORT_PROFILE_BINDING_DIFFERS')
     expected = copy.deepcopy(old)
     if current_sources is not None:
@@ -522,17 +528,18 @@ def _compare_verified(reference, reproduced, current_sources=None):
 
 
 def verify_current_package(canonical_checkout, prepared_dir, anchor, source_profile, profile_sha256):
-    """Verify C45 in a fresh interpreter; the parent keeps frozen C43 imports."""
-    require(source_profile == 'current91-c45' and isinstance(profile_sha256, str) and HEX.fullmatch(profile_sha256),
+    """Verify the selected current profile separately from frozen C43 imports."""
+    require(source_profile in CURRENT_SOURCE_PROFILES and isinstance(profile_sha256, str) and HEX.fullmatch(profile_sha256),
             'EXPLICIT_C45_COMPARISON_PROFILE_REQUIRED')
     selected = canonical_preflight(canonical_checkout, prepared_dir, anchor)
-    profile_path = selected / 'scripts/migration/4bd-2026-10-29/current_source_profile_c45.json'
+    profile_path = selected / 'scripts/migration/4bd-2026-10-29' / CURRENT_SOURCE_PROFILES[source_profile]
     profile_digest, profile_raw = checked_file(profile_path, retain=True, limit=1024 * 1024)
     require(profile_digest == profile_sha256, 'C45_EXTERNAL_SOURCE_PROFILE_SHA_DIFFERS')
     profile = json_document(profile_raw)
     report_digest, report_raw = checked_file(Path(prepared_dir) / REPORT, retain=True, limit=16 * 1024 * 1024)
     report = json_document(report_raw)
-    require(report_digest == anchor and report.get('implementation_sha256') == profile.get('runtime_pins')
+    require(profile.get('profile') == source_profile and report_digest == anchor
+            and report.get('implementation_sha256') == profile.get('runtime_pins')
             and report.get('contract_sha256') == profile.get('contract_pins'), 'C45_BOOTSTRAP_PROFILE_MAPS_DIFFER')
     child = '''import importlib.util,json,sys
 try:
@@ -583,6 +590,19 @@ def recheck_current_code_closure(canonical_checkout, sources):
     authority = sources['binding']['authority']
     require(authority['path'] not in expected, 'C45_FINAL_AUTHORITY_PATH_COLLISION')
     expected[authority['path']] = authority['sha256']
+    additional = sources['binding'].get('additional_authorities')
+    if sources['binding']['profile'] == 'current91-c46':
+        require(isinstance(additional, dict) and additional
+                and additional == sources['profile'].get('additional_authorities'),
+                'C46_ADDITIONAL_AUTHORITY_BINDING_DIFFERS')
+        for name, wanted in additional.items():
+            require(isinstance(name, str) and name not in expected
+                    and isinstance(wanted, str) and HEX.fullmatch(wanted),
+                    'C46_ADDITIONAL_AUTHORITY_LAYOUT_DIFFERS')
+            expected[name] = wanted
+    else:
+        require(additional is None and 'additional_authorities' not in sources['profile'],
+                'C45_UNEXPECTED_ADDITIONAL_AUTHORITIES')
     for name, wanted in expected.items():
         path = root / name
         require(not Path(name).is_absolute() and root in path.resolve(strict=True).parents,
@@ -626,10 +646,12 @@ def compare(canonical_checkout, reference_prepared_dir, reference_report_sha256,
         if current_sources is not None:
             canonical_preflight(current_root, reproduced_prepared_dir, reproduced_report_sha256)
             final_source_count = recheck_current_code_closure(current_root, current_sources)
-            require(checked_file(current_root / 'scripts/migration/4bd-2026-10-29/current_source_profile_c45.json')[0]
+            require(checked_file(current_root / 'scripts/migration/4bd-2026-10-29' / CURRENT_SOURCE_PROFILES[source_profile])[0]
                     == source_profile_sha256, 'C45_SOURCE_PROFILE_CHANGED_DURING_COMPARISON')
             result.update({'format': 'PRISMA_4BD_CURRENT_SOURCE_COMPARISON_V1',
-                'status': 'CURRENT_C45_PROFILE_WITH_EXACT_BOUNDED_METADATA_DIFFERENCES',
+                'status': ('CURRENT_C45_PROFILE_WITH_EXACT_BOUNDED_METADATA_DIFFERENCES'
+                           if source_profile == 'current91-c45' else
+                           'CURRENT_C46_PROFILE_WITH_EXACT_BOUNDED_METADATA_DIFFERENCES'),
                 'current_source_profile': source_profile, 'current_source_profile_sha256': source_profile_sha256,
                 'reproduced_canonical_verifier_sha256': current_sources['verifier_sha256'],
                 'separate_current_canonical_verification': True,
@@ -658,7 +680,7 @@ def main(argv=None):
     parser.add_argument('--reproduced-prepared-dir', type=Path, required=True)
     parser.add_argument('--reproduced-report-sha256', required=True)
     parser.add_argument('--reproduced-canonical-checkout', type=Path)
-    parser.add_argument('--source-profile', choices=('current91-c45',))
+    parser.add_argument('--source-profile', choices=tuple(CURRENT_SOURCE_PROFILES))
     parser.add_argument('--source-profile-sha256')
     parser.add_argument('--out-private', type=Path, required=True)
     args = parser.parse_args(argv)

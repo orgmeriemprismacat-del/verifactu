@@ -16,14 +16,21 @@ final class WebInvoiceHistoricalPlanPreparation
     /** No connection is opened until both private source artifacts are qualified. */
     public static function readSources(string $casePath, string $caseSha256, string $zipPath): array
     {
-        if ($caseSha256 !== self::SOURCE_CASES_SHA256) self::stop('HISTORICAL_SOURCE_CASES_NOT_REVIEWED');
+        $profile = WebSifInvoiceBridgePlanner::historicalCohortForSource($caseSha256);
         $bytes = self::privateBytes($casePath, 8388608);
         if (!hash_equals($caseSha256, hash('sha256', $bytes))) self::stop('HISTORICAL_SOURCE_CASES_HASH_CHANGED');
         $zipBytes = self::privateBytes($zipPath, 16777216);
-        if (!hash_equals(WebSifInvoiceBridgePlanner::HISTORICAL_HANDOFF_SHA256, hash('sha256', $zipBytes))) {
+        if (!hash_equals($profile['handoff_sha256'], hash('sha256', $zipBytes))) {
             self::stop('HISTORICAL_HANDOFF_HASH_CHANGED');
         }
         $source = json_decode($bytes, true, 64, JSON_THROW_ON_ERROR);
+        if (!$profile['payload_inputs'] && is_array($source)) {
+            // Adapt only the frozen, separately reviewed source format. New
+            // target UUIDs are never accepted from this documentary archive.
+            $source['handoff_sha256'] = $profile['handoff_sha256'];
+            $source['case_set_sha256'] = $source['source_case_set_sha256'] ?? null;
+            $source['context_sha256'] = $source['source_context_sha256'] ?? null;
+        }
         self::assertSource($source);
         // Parse only a private copy of the bytes already verified above. Phar
         // reopens a pathname, so reopening the original would permit a race.
@@ -48,31 +55,51 @@ final class WebInvoiceHistoricalPlanPreparation
         if (self::privateBytes($copy, 16777216) !== $zipBytes) self::stop('HISTORICAL_PRIVATE_ARCHIVE_COPY_CHANGED');
         // Nothing is extracted or executed; metadata is never unserialized.
         $archive = new \PharData($copy);
-        $normalized = json_decode($archive['canonical-normalized72_PRIVATE.json']->getContent(), true, 64, JSON_THROW_ON_ERROR);
-        if (!is_array($normalized) || !array_is_list($normalized) || count($normalized) !== 72) {
+        $normalized = json_decode($archive[$profile['archive_entry']]->getContent(), true, 64, JSON_THROW_ON_ERROR);
+        if (!$profile['payload_inputs']) $normalized = $normalized['cases'] ?? null;
+        if (!is_array($normalized) || !array_is_list($normalized) || count($normalized) !== $profile['count']) {
             self::stop('HISTORICAL_HANDOFF_MATERIAL_REQUIRED');
         }
         $byId = [];
         foreach ($normalized as $row) {
-            $id = $row['legacy_id'] ?? null;
+            $id = $row[$profile['payload_inputs'] ? 'legacy_id' : 'legacy_invoice_id'] ?? null;
             if (!is_int($id) || $id < 1 || isset($byId[$id])) self::stop('HISTORICAL_HANDOFF_IDENTITY_INVALID');
             $byId[$id] = $row;
         }
         $inputs = [];
-        foreach (new \RecursiveIteratorIterator($archive) as $entry) {
-            if (!$entry->isFile() || !str_contains($entry->getPathname(), '/payload-inputs/')) continue;
+        $verifyInputs = $profile['payload_inputs'] || isset($profile['payload_input_pattern']);
+        if ($verifyInputs) foreach (new \RecursiveIteratorIterator($archive) as $entry) {
+            if (!$entry->isFile()) continue;
+            if ($profile['payload_inputs'] ? !str_contains($entry->getPathname(), '/payload-inputs/')
+                : preg_match($profile['payload_input_pattern'], $entry->getPathname()) !== 1) continue;
             $digest = hash('sha256', $entry->getContent());
             if (isset($inputs[$digest])) self::stop('HISTORICAL_HANDOFF_INPUT_DUPLICATE');
             $inputs[$digest] = true;
         }
-        if (count($inputs) !== 72) self::stop('HISTORICAL_HANDOFF_INPUT_SET_CHANGED');
-        foreach ($source['cases'] as $case) {
+        if ($verifyInputs && count($inputs) !== $profile['count']) self::stop('HISTORICAL_HANDOFF_INPUT_SET_CHANGED');
+        foreach ($source['cases'] as &$case) {
             $row = $byId[$case['legacy_invoice_id']] ?? null;
             if (!is_array($row) || ($row['input_sha256'] ?? null) !== $case['input_sha256']
                 || ($row['normalized_material_sha256'] ?? null) !== $case['normalized_material_sha256']
                 || ($row['normalized_payload'] ?? null) !== $case['normalized_payload']
-                || !isset($inputs[$case['input_sha256']])) self::stop('HISTORICAL_HANDOFF_SOURCE_CASE_CHANGED');
+                || ($verifyInputs && !isset($inputs[$case['input_sha256']]))) self::stop('HISTORICAL_HANDOFF_SOURCE_CASE_CHANGED');
+            if ($profile['full_group_preservation'] ?? false) {
+                foreach (['source_group','source_members','cohort','full_WEB_preservation_groups',
+                          'preserved_foreign_sif_component','expected_parent_family_edges'] as $field) {
+                    if (!array_key_exists($field,$row) || !array_key_exists($field,$case) || $row[$field] !== $case[$field]) {
+                        self::stop('HISTORICAL_HANDOFF_SNAPSHOT_PROOF_CHANGED');
+                    }
+                }
+            } elseif ($profile['preserve_parent_web_links']) {
+                if (($row['source_group'] ?? null) !== $case['source_group']
+                    || ($row['source_members'] ?? null) !== $case['source_members']
+                    || ($row['cohort'] ?? null) !== $case['cohort']
+                    || !is_array($row['full_WEB_existing_group_links'] ?? null)
+                    || count($row['full_WEB_existing_group_links']) !== 1) self::stop('HISTORICAL_HANDOFF_PARENT_WEB_PROOF_REQUIRED');
+                $case['expected_parent_web_links'] = $row['full_WEB_existing_group_links'];
+            }
         }
+        unset($case);
         } finally {
             unset($archive);
             if (is_file($copy)) unlink($copy);
@@ -144,6 +171,7 @@ final class WebInvoiceHistoricalPlanPreparation
     public function prepare(PDO $sif, PDO $web, array $source, array $targets, string $mode = 'isolated-lab'): array
     {
         self::assertSource($source);
+        $profile = self::sourceCohort($source);
         self::assertTargets($targets, $mode);
         $boundTargets = [];
         foreach (['sif' => $sif, 'web' => $web] as $channel => $db) {
@@ -187,16 +215,16 @@ final class WebInvoiceHistoricalPlanPreparation
             $cases[] = $case;
         }
         $plan = ['format' => 'PRISMA_WEB_HISTORICAL_DOCUMENTARY_PLAN_V1',
-            'policy' => WebSifInvoiceBridgePlanner::HISTORICAL_POLICY,
-            'authority_sha256' => WebSifInvoiceBridgePlanner::HISTORICAL_AUTHORITY_SHA256,
+            'policy' => $profile['policy'],
+            'authority_sha256' => $profile['authority_sha256'],
             'source' => ['handoff_sha256' => $source['handoff_sha256'], 'case_set_sha256' => $source['case_set_sha256'],
-                'context_sha256' => $source['context_sha256'], 'source_cases_sha256' => self::SOURCE_CASES_SHA256],
+                'context_sha256' => $source['context_sha256'], 'source_cases_sha256' => $profile['source_cases_sha256']],
             'targets' => $boundTargets, 'cases' => $cases,
             'cross_database_atomic_snapshot' => false, 'ready_for_write' => false,
             'payment_authorized' => false, 'invoice_download_authorized' => false];
         WebSifInvoiceBridgePlanner::assertHistoricalPlan($plan);
         $qualified = (new WebSifInvoiceBridgeReadService())->previewHistorical($sif, $web, $plan);
-        if (($qualified['status'] ?? null) !== 'QUALIFIED' || ($qualified['case_count'] ?? null) !== 72) {
+        if (($qualified['status'] ?? null) !== 'QUALIFIED' || ($qualified['case_count'] ?? null) !== $profile['count']) {
             self::stop('HISTORICAL_ACTUAL_GRAPH_REQUIRES_REVIEW');
         }
         return $plan;
@@ -239,11 +267,11 @@ final class WebInvoiceHistoricalPlanPreparation
 
     private static function assertSource(mixed $source): void
     {
-        if (!is_array($source) || ($source['format'] ?? null) !== 'PRISMA_WEB_HISTORICAL_SOURCE_CASES_V1'
-            || ($source['handoff_sha256'] ?? null) !== WebSifInvoiceBridgePlanner::HISTORICAL_HANDOFF_SHA256
-            || ($source['case_set_sha256'] ?? null) !== WebSifInvoiceBridgePlanner::HISTORICAL_CASE_SET_SHA256
-            || ($source['context_sha256'] ?? null) !== WebSifInvoiceBridgePlanner::HISTORICAL_CONTEXT_SHA256
-            || !is_array($source['cases'] ?? null) || !array_is_list($source['cases']) || count($source['cases']) !== 72) {
+        $profile = self::sourceCohort($source);
+        if (($source['handoff_sha256'] ?? null) !== $profile['handoff_sha256']
+            || ($source['case_set_sha256'] ?? null) !== $profile['case_set_sha256']
+            || ($source['context_sha256'] ?? null) !== $profile['context_sha256']
+            || !is_array($source['cases'] ?? null) || !array_is_list($source['cases']) || count($source['cases']) !== $profile['count']) {
             self::stop('HISTORICAL_REVIEWED_SOURCE_REQUIRED');
         }
         $tuples = []; $seen = [];
@@ -252,7 +280,7 @@ final class WebInvoiceHistoricalPlanPreparation
         foreach ($source['cases'] as $case) {
             $id = $case['legacy_invoice_id'] ?? null;
             if (!is_int($id) || $id < 1 || isset($seen[$id])
-                || !in_array($case['cohort'] ?? null, ['PERMITTED_SOURCE65', 'SEPARATE7_NORMAL_OWNER_ROUTE'], true)
+                || !array_key_exists($case['cohort'] ?? '', $profile['cohorts'])
                 || !is_int($case['source_group'] ?? null) || $case['source_group'] < 1
                 || !is_array($case['normalized_payload'] ?? null)) self::stop('HISTORICAL_SOURCE_CASE_INVALID');
             $seen[$id] = true;
@@ -265,10 +293,26 @@ final class WebInvoiceHistoricalPlanPreparation
             $tuples[] = [$id, $case['cohort'], $case['input_sha256'], $case['normalized_material_sha256']];
         }
         usort($tuples, static fn(array $a, array $b): int => $a[0] <=> $b[0]);
-        if (!hash_equals(WebSifInvoiceBridgePlanner::HISTORICAL_CASE_SET_SHA256, hash('sha256', json_encode($tuples, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)))
-            || !hash_equals(WebSifInvoiceBridgePlanner::HISTORICAL_CONTEXT_SHA256, WebSifInvoiceBridgePlanner::historicalContextDigest($source['cases']))) {
+        if (!hash_equals($profile['case_set_sha256'], hash('sha256', json_encode($tuples, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)))
+            || !hash_equals($profile['context_sha256'], WebSifInvoiceBridgePlanner::historicalContextDigest($source['cases']))) {
             self::stop('HISTORICAL_SOURCE_SET_OR_CONTEXT_CHANGED');
         }
+        if ($profile['full_group_preservation'] ?? false) {
+            foreach (['web_preservation_sha256' => WebSifInvoiceBridgePlanner::historicalWebPreservationDigest($source['cases']),
+                      'foreign_sif_sha256' => WebSifInvoiceBridgePlanner::historicalForeignSifDigest($source['cases']),
+                      'parent_family_sha256' => WebSifInvoiceBridgePlanner::historicalParentFamilyDigest($source['cases'])] as $field => $digest) {
+                if (!hash_equals($profile[$field], $digest)) self::stop('HISTORICAL_REVIEWED_SNAPSHOT_SOURCE_CHANGED');
+            }
+        }
+    }
+
+    private static function sourceCohort(mixed $source): array
+    {
+        foreach (WebSifInvoiceBridgePlanner::historicalPolicies() as $policy) {
+            $profile = WebSifInvoiceBridgePlanner::historicalCohort($policy);
+            if (is_array($source) && ($source['format'] ?? null) === $profile['source_format']) return $profile;
+        }
+        self::stop('HISTORICAL_REVIEWED_SOURCE_REQUIRED');
     }
 
     private static function privateBytes(string $path, int $maximum, ?string $runtimeRoot = null): string
@@ -301,7 +345,7 @@ final class WebInvoiceHistoricalPlanPreparation
         $start = $instance['startticks'] ?? null;
         if (!is_int($pid) || $pid < 1 || !is_string($start) || !ctype_digit($start)
             || ($instance['socket'] ?? null) !== $socket || ($instance['server_uuid'] ?? null) !== $uuid
-            || preg_match('~^/(?:tmp|dev/shm)/c45-native-projection-lab-[A-Za-z0-9_-]+/s\.sock$~D', $socket) !== 1) {
+            || preg_match('~^/(?:tmp|dev/shm)/c4[56]-native-projection-lab-[A-Za-z0-9_-]+/s\.sock$~D', $socket) !== 1) {
             self::stop('HISTORICAL_OWNED_LAB_INSTANCE_REQUIRED');
         }
         $process = '/proc/' . $pid;

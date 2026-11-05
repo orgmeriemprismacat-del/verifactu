@@ -150,11 +150,11 @@ class UnifiedCurrentPostflight(unittest.TestCase):
         self.out = self.root / 'postflight'
 
     def run_postflight(self, **kwargs):
-        # Current C45 PHP evidence must be selected explicitly. The immutable
-        # C43 checkout has no C45 profile and retains the previous default tests.
-        source_profile=pipeline.table_plan.CURRENT_C45_PROFILE_FILE
+        # Current PHP evidence must be selected explicitly. The immutable C43
+        # checkout has no source overlay and retains the previous default tests.
+        source_profile=pipeline.table_plan.CURRENT_C46_PROFILE_FILE if pipeline.table_plan.CURRENT_C46_PROFILE_FILE.is_file() else pipeline.table_plan.CURRENT_C45_PROFILE_FILE
         if source_profile.is_file():
-            kwargs.setdefault('source_profile','current91-c45')
+            kwargs.setdefault('source_profile',json.loads(source_profile.read_text())['profile'])
             kwargs.setdefault('source_profile_sha256',digest(source_profile))
         return pipeline.postflight(self.fixture['originals'], self.fixture['targets'],
             {key: digest(path) for key, path in self.fixture['targets'].items()}, self.out,
@@ -442,8 +442,8 @@ class UnifiedCurrentPostflight(unittest.TestCase):
         args = ['prepare_four_db_migration.py', '--mode', 'postflight', '--source-dir', str(self.root),
             '--out-private', str(self.out), '--current-targets-manifest', str(self.fixture['manifest']),
             '--current-targets-manifest-sha256', digest(self.fixture['manifest'])]
-        source_profile=pipeline.table_plan.CURRENT_C45_PROFILE_FILE
-        if source_profile.is_file():args+=['--source-profile','current91-c45','--source-profile-sha256',digest(source_profile)]
+        source_profile=pipeline.table_plan.CURRENT_C46_PROFILE_FILE if pipeline.table_plan.CURRENT_C46_PROFILE_FILE.is_file() else pipeline.table_plan.CURRENT_C45_PROFILE_FILE
+        if source_profile.is_file():args+=['--source-profile',json.loads(source_profile.read_text())['profile'],'--source-profile-sha256',digest(source_profile)]
         stdout, stderr = io.StringIO(), io.StringIO()
         with patch.object(sys, 'argv', args), redirect_stdout(stdout), redirect_stderr(stderr):
             code = pipeline.main()

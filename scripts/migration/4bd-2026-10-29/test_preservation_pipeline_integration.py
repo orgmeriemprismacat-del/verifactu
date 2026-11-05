@@ -54,6 +54,17 @@ class PreservationPipelineIntegration(unittest.TestCase):
         self.root=Path(self.tmp.name);self.fixture=make_fixture(self.root)
         self.baselines=add_baselines(self.fixture,self.root)
         self.out=self.root/'postflight'
+        # Synthetic exports still consume the real checkout's PHP evidence.
+        # Qualify that named source context, without mocking its hash guards.
+        self.source_options={};self.source_binding=None
+        for source_profile in (pipeline.table_plan.CURRENT_C46_PROFILE_FILE,
+                               pipeline.table_plan.CURRENT_C45_PROFILE_FILE):
+            if source_profile.is_file():
+                profile=json.loads(source_profile.read_text())['profile']
+                profile_sha256=digest(source_profile)
+                self.source_options={'source_profile':profile,'source_profile_sha256':profile_sha256}
+                self.source_binding=pipeline.table_plan.current_source_profile(profile,profile_sha256)
+                break
         self.stack=self.enterContext(ExitStack())
         for module,attr in ((pipeline,'POSTFLIGHT_PINS'),(pipeline.copy_diagnostics,'PINS'),
                             (pipeline.reference_diagnostics,'PINS'),(pipeline.administrative_history,'PINS')):
@@ -69,6 +80,7 @@ class PreservationPipelineIntegration(unittest.TestCase):
 
     def run_postflight(self,**kwargs):
         kwargs.setdefault('preservation_originals',self.baselines)
+        for key,value in self.source_options.items():kwargs.setdefault(key,value)
         return pipeline.postflight(self.fixture['originals'],self.fixture['targets'],
             {name:digest(path) for name,path in self.fixture['targets'].items()},self.out,
             current_manifest=self.fixture['manifest'],
@@ -85,6 +97,7 @@ class PreservationPipelineIntegration(unittest.TestCase):
             target.write_bytes(target.read_bytes()+b'-- separately delivered current snapshot\n')
         self.repin_manifest()
         report=self.run_postflight()
+        self.assertEqual(report.get('current_source_profile'),self.source_binding)
         preservation=report['existing_data_preservation']
         self.assertTrue(report['all_original_preservation_scopes_assessed'])
         for name,count in (('sif_dev',79),('web_dev',2)):
@@ -190,7 +203,7 @@ class PreservationPipelineIntegration(unittest.TestCase):
             pipeline.postflight(self.fixture['originals'],current,
                 {name:digest(path) for name,path in current.items()},self.out,
                 current_manifest=self.fixture['manifest'],expected_manifest_sha256=digest(self.fixture['manifest']),
-                preservation_originals=self.baselines)
+                preservation_originals=self.baselines,**self.source_options)
         self.assertFalse(self.out.exists())
 
     def test_existing_protected_balance_difference_is_reported_without_overwrite(self):
@@ -278,10 +291,12 @@ class PreservationPipelineIntegration(unittest.TestCase):
         args=['prepare_four_db_migration.py','--mode','postflight','--source-dir',str(self.root),
               '--out-private',str(self.out),'--current-targets-manifest',str(self.fixture['manifest']),
               '--current-targets-manifest-sha256',digest(self.fixture['manifest'])]
+        for key,value in self.source_options.items():args+=['--'+key.replace('_','-'),value]
         stdout,stderr=io.StringIO(),io.StringIO()
         with patch.object(sys,'argv',args),redirect_stdout(stdout),redirect_stderr(stderr):code=pipeline.main()
         self.assertEqual(code,2);self.assertEqual(stderr.getvalue(),'')
         report=json.loads((self.out/'postflight_report.json').read_text())
+        self.assertEqual(report.get('current_source_profile'),self.source_binding)
         self.assertTrue(report['all_original_preservation_scopes_assessed'])
         self.assertEqual(set(report['preservation_original_sha256']),pipeline.PRESERVATION_ORIGINALS)
         self.assertNotIn('PRIVATE_',stdout.getvalue())

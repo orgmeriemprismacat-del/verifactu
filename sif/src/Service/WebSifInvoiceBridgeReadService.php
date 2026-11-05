@@ -162,6 +162,7 @@ final class WebSifInvoiceBridgeReadService
     public function previewHistoricalCase(PDO $sif, PDO $web, array $plan, array $case, bool $lockWeb = false): array
     {
         WebSifInvoiceBridgePlanner::assertHistoricalPlan($plan);
+        $profile = WebSifInvoiceBridgePlanner::historicalCohort($plan['policy']);
         WebSifInvoiceBridgePlanner::assertHistoricalCase($case);
         $registered = array_values(array_filter($plan['cases'], static fn(array $row): bool =>
             $row['legacy_invoice_id'] === $case['legacy_invoice_id']));
@@ -290,10 +291,26 @@ final class WebSifInvoiceBridgeReadService
         self::sameHistoricalRows($case['expected_parent_claims'], $parentClaims, 'HISTORICAL_PARENT_CLAIM_CHANGED');
         self::sameHistoricalRows($case['expected_parent_invoices'], $parentInvoices, 'HISTORICAL_PARENT_INVOICE_CHANGED');
         self::sameHistoricalRows($case['expected_parent_relations'], $parentRelations, 'HISTORICAL_PARENT_SOURCE_CHANGED');
+        if ($profile['full_group_preservation'] ?? false) {
+            self::assertHistoricalPreservedForeignComponent($sif, $case);
+            $validatedChildren = self::assertHistoricalParentFamily($sif, $plan, $case);
+        }
         $members = self::historicalRows($web,
             'SELECT ID,FACTURA_RELACIONADA,`ANY`,MES,CURS,IDPAG,ENTITAT FROM inscripcions
              WHERE FACTURA_RELACIONADA=? ORDER BY ID LIMIT 5001' . ($lockWeb ? ' FOR UPDATE' : ''), [$case['source_group']]);
         $result = $this->planner->planHistoricalDocumentary($case, $members);
+        if ($profile['full_group_preservation'] ?? false) {
+            if ($profile['shared_group_children'] ?? false) {
+                self::assertHistoricalSharedWebGroups($web, $plan, $case, $validatedChildren, $lockWeb);
+            } else self::assertHistoricalPreservedWebGroups($web, $case, $lockWeb);
+        } elseif ($profile['preserve_parent_web_links']) {
+            // Lock and retain the original link, including its PENDING state.
+            // The new rectification is a separate group/document pair.
+            $parentLinks = self::historicalRows($web,
+                'SELECT * FROM fact_rels WHERE FACTURA_RELACIONADA=? AND (SIF_UUID_FACTURA IS NULL OR LOWER(SIF_UUID_FACTURA)<>?) ORDER BY ID LIMIT 3'
+                . ($lockWeb ? ' FOR UPDATE' : ''), [$case['source_group'], $uuid]);
+            self::sameHistoricalRows($case['expected_parent_web_links'], $parentLinks, 'HISTORICAL_PARENT_WEB_LINK_CHANGED');
+        }
         $links = self::historicalRows($web,
             'SELECT * FROM fact_rels WHERE LOWER(SIF_UUID_FACTURA)=? ORDER BY ID' . ($lockWeb ? ' FOR UPDATE' : ''), [$uuid]);
         $canonical=$result['candidates'][0]['idempotency_key'];
@@ -329,6 +346,278 @@ final class WebSifInvoiceBridgeReadService
                 throw new \DomainException('HISTORICAL_TARGET_IDENTITY_CHANGED');
             }
         }
+    }
+
+    /** Selected only by a finite policy with fixed source-snapshot digests. */
+    private static function assertHistoricalPreservedForeignComponent(PDO $sif, array $case): void
+    {
+        if (!is_string($case['uuid_factura'] ?? null)
+            || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D', $case['uuid_factura']) !== 1) {
+            throw new \DomainException('HISTORICAL_FOREIGN_COMPONENT_IDENTITY_INVALID');
+        }
+        WebSifInvoiceBridgePlanner::assertHistoricalForeignSifComponent($case);
+        $component = $case['preserved_foreign_sif_component'];
+        $uuids = array_column($component['factura'], 'UUID_FACTURA');
+        if ($uuids === []) return;
+        $marks = implode(',', array_fill(0, count($uuids), '?'));
+        foreach (WebSifInvoiceBridgePlanner::HISTORICAL_PRESERVED_SIF_TABLES as $table) {
+            if ($table === 'factura_rectificacio') {
+                $sql = "SELECT * FROM factura_rectificacio WHERE (UUID_FACTURA_RECTIFICATIVA IN ($marks)
+                    OR UUID_FACTURA_RECTIFICADA IN ($marks)) AND UUID_FACTURA_RECTIFICATIVA<>? LIMIT 1001";
+                $parameters = [...$uuids, ...$uuids, $case['uuid_factura']];
+            } else {
+                $sql = "SELECT * FROM `$table` WHERE UUID_FACTURA IN ($marks) LIMIT 1001";
+                $parameters = $uuids;
+            }
+            $actual = self::historicalRows($sif, $sql, $parameters);
+            self::sameHistoricalRows($component[$table], $actual, 'HISTORICAL_FOREIGN_COMPONENT_CHANGED_' . strtoupper($table));
+        }
+    }
+
+    /** Complete retained group rows; the caller validates the child separately. */
+    private static function assertHistoricalPreservedWebGroups(PDO $web, array $case, bool $lockWeb): void
+    {
+        if (!is_string($case['uuid_factura'] ?? null)
+            || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D', $case['uuid_factura']) !== 1) {
+            throw new \DomainException('HISTORICAL_DOCUMENT_ID_INVALID');
+        }
+        // The fixed aggregate also binds empty reviewed groups and NULL values.
+        WebSifInvoiceBridgePlanner::historicalWebPreservationDigest([$case]);
+        foreach ($case['full_WEB_preservation_groups'] as $group) {
+            $actual = self::historicalRows($web,
+                'SELECT * FROM fact_rels WHERE FACTURA_RELACIONADA=? AND (SIF_UUID_FACTURA IS NULL OR LOWER(SIF_UUID_FACTURA)<>?) ORDER BY ID LIMIT 5001'
+                . ($lockWeb ? ' FOR UPDATE' : ''), [$group['source_group'], $case['uuid_factura']]);
+            self::sameHistoricalRows($group['rows'], $actual, 'HISTORICAL_PRESERVED_WEB_GROUP_CHANGED');
+        }
+    }
+
+    /** The caller first validates the complete finite plan and actual claims. */
+    private static function assertHistoricalParentFamily(PDO $sif, array $validatedPlan, array $case): array
+    {
+        WebSifInvoiceBridgePlanner::historicalParentFamilyDigest([$case]);
+        $component = $case['preserved_foreign_sif_component'];
+        $endpoints = array_values(array_unique([...array_column($case['expected_parent_invoices'], 'UUID_FACTURA'),
+            ...array_column($component['factura'], 'UUID_FACTURA')]));
+        $children = self::historicalActualChildScope($sif, $validatedPlan);
+        if ($endpoints === [] || $children === [] || count($children) !== count(array_unique($children))) {
+            throw new \DomainException('HISTORICAL_PARENT_FAMILY_PROOF_REQUIRED');
+        }
+        foreach ([...$endpoints, ...$children] as $uuid) {
+            if (!is_string($uuid) || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D', $uuid) !== 1) {
+                throw new \DomainException('HISTORICAL_PARENT_FAMILY_PROOF_REQUIRED');
+            }
+        }
+        $marks = implode(',', array_fill(0, count($endpoints), '?'));
+        $childMarks = implode(',', array_fill(0, count($children), '?'));
+        $actual = self::historicalRows($sif,
+            "SELECT * FROM factura_rectificacio WHERE (UUID_FACTURA_RECTIFICATIVA IN ($marks)
+                OR UUID_FACTURA_RECTIFICADA IN ($marks)) AND UUID_FACTURA_RECTIFICATIVA NOT IN ($childMarks) LIMIT 1001",
+            [...$endpoints, ...$endpoints, ...$children]);
+        self::sameHistoricalRows($case['expected_parent_family_edges'], $actual, 'HISTORICAL_PARENT_FAMILY_CHANGED');
+        return $children;
+    }
+
+    /** Before excluding a sibling pair, verify its full actual SIF material. */
+    private static function assertHistoricalChildScopeMaterial(PDO $sif, array $plan, array $children): void
+    {
+        $marks = implode(',', array_fill(0, count($children), '?'));
+        $lineCount = $relationCount = 0;
+        foreach ($plan['cases'] as $child) {
+            $lineCount += count($child['normalized_payload']['lines']);
+            $relationCount += count($child['normalized_payload']['relations']);
+        }
+        $headers = self::historicalRows($sif, "SELECT * FROM factura WHERE UUID_FACTURA IN ($marks) LIMIT " . (count($children) + 1), $children);
+        $lines = self::historicalRows($sif, "SELECT * FROM factura_linia WHERE UUID_FACTURA IN ($marks) ORDER BY UUID_FACTURA,ORDRE,ID LIMIT " . ($lineCount + 1), $children);
+        $relations = self::historicalRows($sif, "SELECT * FROM fact_rels WHERE UUID_FACTURA IN ($marks) ORDER BY UUID_FACTURA,ID LIMIT " . ($relationCount + 1), $children);
+        $headByUuid = $linesByUuid = $relsByUuid = [];
+        foreach ($headers as $header) {
+            $uuid = $header['UUID_FACTURA'];
+            if (isset($headByUuid[$uuid])) throw new \DomainException('HISTORICAL_CHILD_SCOPE_MATERIAL_CHANGED');
+            $headByUuid[$uuid] = $header;
+        }
+        foreach ($lines as $line) $linesByUuid[$line['UUID_FACTURA']][] = $line;
+        foreach ($relations as $relation) $relsByUuid[$relation['UUID_FACTURA']][] = $relation;
+        if (count($headers) !== count($children)) throw new \DomainException('HISTORICAL_CHILD_SCOPE_MATERIAL_CHANGED');
+        foreach ($plan['cases'] as $child) {
+            $uuid = $child['uuid_factura']; $header = $headByUuid[$uuid] ?? [];
+            $childLines = $linesByUuid[$uuid] ?? []; $childRelations = $relsByUuid[$uuid] ?? [];
+            self::sameHistoricalRows([$child['expected_invoice']], [$header], 'HISTORICAL_CHILD_SCOPE_MATERIAL_CHANGED');
+            self::sameHistoricalRows($child['expected_lines'], $childLines, 'HISTORICAL_CHILD_SCOPE_MATERIAL_CHANGED');
+            self::sameHistoricalRows($child['expected_relations'], $childRelations, 'HISTORICAL_CHILD_SCOPE_MATERIAL_CHANGED');
+            $source = $child['normalized_payload']; $target = $source;
+            if (($source['series'] ?? null) === 'R') {
+                $r = $source['rectification']; $parents = $r['originals'] ?? [$r]; $resolved = [];
+                foreach ($parents as $parent) {
+                    $matches = [];
+                    foreach ($child['expected_rectifications'] as $edge) {
+                        $details = json_decode($edge['DETAILS'], true, 16, JSON_THROW_ON_ERROR);
+                        if (($details['legacy_original_id'] ?? null) === $parent['original_legacy_id']) $matches[] = $edge;
+                    }
+                    if (count($matches) !== 1) throw new \DomainException('HISTORICAL_CHILD_SCOPE_MATERIAL_CHANGED');
+                    $parent['original_uuid_factura'] = $matches[0]['UUID_FACTURA_RECTIFICADA']; $resolved[] = $parent;
+                }
+                usort($resolved, static fn(array $a, array $b): int => strcmp($a['original_uuid_factura'], $b['original_uuid_factura']));
+                $target['rectification'] = isset($r['originals']) ? ['originals' => $resolved] : $resolved[0];
+            }
+            if (($header['IDEMPOTENCY_KEY'] ?? null) !== ($source['idempotency_key'] ?? null)
+                || ($header['ESTAT_FACTURA'] ?? null) !== 'HISTORICAL' || ($header['ESTAT_AEAT'] ?? null) !== 'NO_VERIFACTU'
+                || ($header['SOURCE_CHANNEL'] ?? null) !== 'MIGRACIO') throw new \DomainException('HISTORICAL_CHILD_SCOPE_MATERIAL_CHANGED');
+            self::assertPersistedHistoricalMaterial($child, $header, $childLines, $childRelations, $target);
+        }
+    }
+
+    /** Preserve old rows while admitting only validated canonical sibling pairs. */
+    private static function assertHistoricalSharedWebGroups(PDO $web, array $plan, array $case, array $children, bool $lockWeb): void
+    {
+        $allowed = array_fill_keys($children, true); $pairs = [];
+        foreach ($plan['cases'] as $child) {
+            if (!isset($allowed[$child['uuid_factura']])) throw new \DomainException('HISTORICAL_CHILD_SCOPE_CLAIM_CHANGED');
+            $pairs[$child['source_group']][$child['uuid_factura']] = $child;
+        }
+        foreach ($case['full_WEB_preservation_groups'] as $group) {
+            $rows = self::historicalRows($web, 'SELECT * FROM fact_rels WHERE FACTURA_RELACIONADA=? ORDER BY ID LIMIT 5001'
+                . ($lockWeb ? ' FOR UPDATE' : ''), [$group['source_group']]);
+            $retained = $newRows = [];
+            foreach ($rows as $row) {
+                $uuid = strtolower((string) ($row['SIF_UUID_FACTURA'] ?? ''));
+                if (isset($pairs[$group['source_group']][$uuid])) $newRows[$uuid][] = $row;
+                else $retained[] = $row;
+            }
+            foreach ($newRows as $uuid => $candidateRows) {
+                $candidate = $pairs[$group['source_group']][$uuid]; $canonical = $candidate;
+                $canonical['expected_web_link'] = null;
+                WebInvoiceRelationWriter::inspectHistoricalLink($canonical, $candidateRows, []);
+                WebInvoiceRelationWriter::inspectHistoricalLink($candidate, $candidateRows, []);
+            }
+            self::sameHistoricalRows($group['rows'], $retained, 'HISTORICAL_PRESERVED_WEB_GROUP_CHANGED');
+        }
+    }
+
+    /** Exclusions come from unique live typed claims, never plan UUIDs alone. */
+    private static function historicalActualChildScope(PDO $sif, array $validatedPlan): array
+    {
+        $cases = $validatedPlan['cases'] ?? null;
+        if (!is_array($cases) || !array_is_list($cases) || $cases === []) throw new \DomainException('HISTORICAL_CHILD_SCOPE_CLAIM_CHANGED');
+        $ids = array_column($cases, 'legacy_invoice_id');
+        if (count($ids) !== count($cases) || count($ids) !== count(array_unique($ids))) throw new \DomainException('HISTORICAL_CHILD_SCOPE_CLAIM_CHANGED');
+        foreach ($ids as $id) if (!is_int($id) || $id < 1) throw new \DomainException('HISTORICAL_CHILD_SCOPE_CLAIM_CHANGED');
+        $marks = implode(',', array_fill(0, count($ids), '?'));
+        $claims = self::historicalRows($sif,
+            "SELECT * FROM historical_invoice_legacy_coverage WHERE SOURCE_TYPE='HISTORIC_WEB_FACTURES'
+                AND SOURCE_ID IN ($marks) LIMIT " . (count($ids) + 1), $ids);
+        if (count($claims) !== count($cases)) throw new \DomainException('HISTORICAL_CHILD_SCOPE_CLAIM_CHANGED');
+        $byId = [];
+        foreach ($claims as $claim) {
+            $id = (string) ($claim['SOURCE_ID'] ?? '');
+            if (isset($byId[$id]) || ($claim['SOURCE_TYPE'] ?? null) !== 'HISTORIC_WEB_FACTURES') throw new \DomainException('HISTORICAL_CHILD_SCOPE_CLAIM_CHANGED');
+            $byId[$id] = $claim;
+        }
+        $children = [];
+        foreach ($cases as $child) {
+            $claim = $byId[(string) $child['legacy_invoice_id']] ?? null;
+            if (!is_array($claim) || ($claim['UUID_FACTURA'] ?? null) !== ($child['uuid_factura'] ?? null)
+                || !is_array($child['expected_claim'] ?? null)) throw new \DomainException('HISTORICAL_CHILD_SCOPE_CLAIM_CHANGED');
+            self::sameHistoricalRows([$child['expected_claim']], [$claim], 'HISTORICAL_CHILD_SCOPE_CLAIM_CHANGED');
+            $children[] = $claim['UUID_FACTURA'];
+        }
+        // A legitimate cohort UUID must not hide a later changed parent edge.
+        // Bind all excluded children's complete reviewed edge rows as well.
+        $expectedEdges = [];
+        foreach ($cases as $child) {
+            if (!is_array($child['expected_rectifications'] ?? null) || !array_is_list($child['expected_rectifications'])) {
+                throw new \DomainException('HISTORICAL_CHILD_SCOPE_EDGE_CHANGED');
+            }
+            foreach ($child['expected_rectifications'] as $edge) {
+                if (!is_array($edge) || ($edge['UUID_FACTURA_RECTIFICATIVA'] ?? null) !== $child['uuid_factura']) {
+                    throw new \DomainException('HISTORICAL_CHILD_SCOPE_EDGE_CHANGED');
+                }
+                $expectedEdges[] = $edge;
+            }
+        }
+        $actualEdges = self::historicalRows($sif,
+            "SELECT * FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICATIVA IN ($marks) LIMIT " . (count($expectedEdges) + 1), $children);
+        self::sameHistoricalRows($expectedEdges, $actualEdges, 'HISTORICAL_CHILD_SCOPE_EDGE_CHANGED');
+        $sourceEdges = self::historicalSourceChildEdges($sif, $cases);
+        $projected = [];
+        foreach ($actualEdges as $edge) {
+            $projected[] = array_intersect_key($edge, array_flip(['UUID_FACTURA_RECTIFICATIVA',
+                'UUID_FACTURA_RECTIFICADA', 'MODE_RECTIFICACIO', 'MOTIU', 'DETAILS']));
+        }
+        self::sameHistoricalRows($sourceEdges, $projected, 'HISTORICAL_CHILD_SCOPE_LINEAGE_CHANGED', true);
+        self::assertHistoricalChildScopeMaterial($sif, $validatedPlan, $children);
+        return $children;
+    }
+
+    /** Gov47's selected A parents: source lineage and live origins, no amounts. */
+    private static function historicalSourceChildEdges(PDO $sif, array $cases): array
+    {
+        $repository = new \Prisma\Sif\Repository\HistoricalInvoiceMigrationRepository(new \Prisma\Sif\Domain\UuidGenerator());
+        $hasher = new PayloadIdempotencyValidator();
+        $specifications = $parentIds = [];
+        foreach ($cases as $child) {
+            $source = $child['normalized_payload'] ?? null;
+            if (!is_array($source) || !is_string($child['normalized_material_sha256'] ?? null)
+                || !hash_equals($child['normalized_material_sha256'], $hasher->calculateHash($repository->historicalMaterial($source)))) {
+                throw new \DomainException('HISTORICAL_SOURCE_MATERIAL_HASH_CHANGED');
+            }
+            $parents = [];
+            if (($source['series'] ?? null) === 'R') {
+                $r = $source['rectification'] ?? null;
+                try { HistoricalRectificationEvidence::assertPrepared($r, $child['legacy_invoice_id']); }
+                catch (\Throwable $error) { throw new \DomainException('HISTORICAL_CHILD_SCOPE_LINEAGE_CHANGED', 0, $error); }
+                $parents = $r['originals'] ?? [$r];
+            }
+            foreach ($parents as $parent) $parentIds[$parent['original_legacy_id']] = true;
+            $specifications[] = [$child, $source, $parents];
+        }
+        if ($parentIds === []) return [];
+        $ids = array_keys($parentIds); $marks = implode(',', array_fill(0, count($ids), '?'));
+        $claims = self::historicalRows($sif,
+            "SELECT * FROM historical_invoice_legacy_coverage WHERE SOURCE_TYPE='HISTORIC_WEB_FACTURES'
+                AND SOURCE_ID IN ($marks) LIMIT " . (count($ids) + 1), $ids);
+        if (count($claims) !== count($ids)) throw new \DomainException('HISTORICAL_CHILD_SCOPE_LINEAGE_CHANGED');
+        $parentsById = []; $uuids = [];
+        foreach ($claims as $claim) {
+            $id = (string) ($claim['SOURCE_ID'] ?? ''); $uuid = $claim['UUID_FACTURA'] ?? null;
+            if (isset($parentsById[$id]) || !is_string($uuid)
+                || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D', $uuid) !== 1) {
+                throw new \DomainException('HISTORICAL_CHILD_SCOPE_LINEAGE_CHANGED');
+            }
+            $parentsById[$id] = $uuid; $uuids[$uuid] = true;
+        }
+        $parentUuids = array_keys($uuids); $uuidMarks = implode(',', array_fill(0, count($parentUuids), '?'));
+        $headers = self::historicalRows($sif, "SELECT * FROM factura WHERE UUID_FACTURA IN ($uuidMarks) LIMIT " . (count($parentUuids) + 1), $parentUuids);
+        $origins = self::historicalRows($sif,
+            "SELECT * FROM fact_rels WHERE UUID_FACTURA IN ($uuidMarks) AND SOURCE_TYPE='HISTORIC_WEB_FACTURES'
+                AND RELATION_TYPE='HISTORIC_LINK' LIMIT " . (count($parentUuids) + 1), $parentUuids);
+        $headerByUuid = $originByUuid = [];
+        foreach ($headers as $header) {
+            $uuid = $header['UUID_FACTURA'] ?? '';
+            if (isset($headerByUuid[$uuid])) throw new \DomainException('HISTORICAL_CHILD_SCOPE_LINEAGE_CHANGED');
+            $headerByUuid[$uuid] = $header;
+        }
+        foreach ($origins as $origin) {
+            $uuid = $origin['UUID_FACTURA'] ?? '';
+            if (isset($originByUuid[$uuid])) throw new \DomainException('HISTORICAL_CHILD_SCOPE_LINEAGE_CHANGED');
+            $originByUuid[$uuid] = $origin;
+        }
+        $expected = [];
+        foreach ($specifications as [$child, $source, $parents]) foreach ($parents as $parent) {
+            $id = (string) $parent['original_legacy_id']; $uuid = $parentsById[$id] ?? '';
+            $header = $headerByUuid[$uuid] ?? []; $origin = $originByUuid[$uuid] ?? [];
+            if (($header['NUM_VISIBLE'] ?? null) !== $parent['original_num_visible']
+                || ($header['TIPUS_SERIE'] ?? null) !== 'A'
+                || ($header['ESTAT_FACTURA'] ?? null) !== 'HISTORICAL' || ($header['ESTAT_AEAT'] ?? null) !== 'NO_VERIFACTU'
+                || ($header['SOURCE_CHANNEL'] ?? null) !== 'MIGRACIO'
+                || strtoupper(trim((string) ($header['EMISSOR_NIF'] ?? ''))) !== strtoupper(trim((string) ($source['issuer']['nif'] ?? '')))
+                || (string) ($origin['SOURCE_ID'] ?? '') !== $id) throw new \DomainException('HISTORICAL_CHILD_SCOPE_LINEAGE_CHANGED');
+            $expected[] = ['UUID_FACTURA_RECTIFICATIVA' => $child['uuid_factura'], 'UUID_FACTURA_RECTIFICADA' => $uuid,
+                'MODE_RECTIFICACIO' => $parent['mode'], 'MOTIU' => $parent['reason'], 'DETAILS' => json_encode([
+                    'historical_only' => true, 'legacy_rectification_id' => $child['legacy_invoice_id'],
+                    'legacy_original_id' => $parent['original_legacy_id'], 'review_reference_sha256' => $parent['review_reference_sha256'],
+                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)];
+        }
+        return $expected;
     }
 
     private static function historicalRows(PDO $db, string $sql, array $params): array

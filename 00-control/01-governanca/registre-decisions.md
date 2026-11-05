@@ -1,4 +1,16 @@
+## 2026-11-05 · EXEC-MIGRACIO-RETORNS-RESIDUALS-ACREDITATS-2026-11-05-49
+
+[Concreció tècnica dels vuit retorns residuals acreditats](EXEC-MIGRACIO-RETORNS-RESIDUALS-ACREDITATS-2026-11-05-49.md), després de la matriu completa32: mateix criteri C41 i importador/pont, sense assimilació de correccions o diners ajornats. Fonts/pura8 qualificades; admissió i projecció natives pendents de rebuts. Conserva24R/15A en revisió, els121 exclosos i els segells previs; cap aplicació real.
+
+## 2026-11-05 · EXEC-MIGRACIO-BESCANVIS-REGAL-PREPAGATS-2026-11-05-48
+
+[Concreció tècnica del lot finit de dues A de bescanvi prepagat](EXEC-MIGRACIO-BESCANVIS-REGAL-PREPAGATS-2026-11-05-48.md). Pagaments previs acreditats per les fonts; dates i estat UNKNOWN preservats, sense excepció UC004, drets nous o guard genèric relaxat. Qualificació pura documentada; admissió i pont natius pendents de rebuts propis. Cap aplicació real.
+
 ## 2026-11-05 · EXEC-MIGRACIO-PONT-DOCUMENTAL-I-CONCILIACIO-FONTS-2026-11-05-45 — continuar els pendents després del paquet reproduïble
+
+- **05/11/2026 — EXEC47:** [retorns legacy acreditats](EXEC-MIGRACIO-RETORNS-LEGACY-ACREDITATS-2026-11-05-47.md). Suplement finit de243R amb prova de cobrament registrat i retorn acordat segons C41; mateixes eines UC011/pont, preservació completa de grups WEB i components SIF. Proves LAB autoritzades dins l’encàrrec, sense aplicació real ni criteri fiscal nou.
+
+- **05/11/2026 — EXEC46:** [lot documental R10 separat](EXEC-MIGRACIO-LOT-DOCUMENTAL-R10-SEPARAT-2026-11-05-46.md). Concreció tècnica de l’encàrrec: deu casos revisats en el mateix pont canònic, amb perfil propi, sense ampliar implícitament els 72, drets o criteris fiscals. Preparació; cap SQL real o activació.
 
 **Encàrrec exprés «fes doncs»:** preparar el pont documental històric dels 72 dins de les peces canòniques, conciliar les fonts, integrar el main revisat i diagnosticar CI. No s'autoritza SQL real ni activació. Deu R tenen noves proves documentals dins del criteri R1 ja aprovat; qualificació material separada d'importació. Es preserven cohorts, flags, historials i revisions, sense substituir #870 ni donar accés individual pel grup. [Abast i contracte C45](EXEC-MIGRACIO-PONT-DOCUMENTAL-I-CONCILIACIO-FONTS-2026-11-05-45.md).
 

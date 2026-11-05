@@ -252,7 +252,7 @@ def main():
         parser.add_argument('--' + schema, type=Path, required=schema != 'sif-dev')
         parser.add_argument('--' + schema + '-sha256', required=schema != 'sif-dev')
     parser.add_argument('--out-private', type=Path, required=True)
-    parser.add_argument('--source-profile',choices=('current91-c43','current91-c45'),default='current91-c43')
+    parser.add_argument('--source-profile',choices=('current91-c43','current91-c45','current91-c46'),default='current91-c43')
     parser.add_argument('--source-profile-sha256')
     parser.add_argument('--intra-as-of',
         help='Explicit DATETIME literal YYYY-MM-DD HH:MM:SS[.ffffff]; no timezone conversion or current-time default')

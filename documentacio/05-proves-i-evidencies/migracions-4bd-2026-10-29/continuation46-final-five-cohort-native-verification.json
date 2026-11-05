@@ -1,0 +1,324 @@
+{
+  "final_owned_source_sha256": {
+    "scripts/migration/4bd-2026-10-29/build_table_migration_plan.py": "42b5acb93cbc296a262a7a5d110246078566e9b0d620dbdc799615f6fbad256f",
+    "scripts/migration/4bd-2026-10-29/current_source_profile_c46.json": "50caca236b576722d9d191b6e4e8c81d1597d8cdef8259308c85d1ed59755d64",
+    "scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py": "1341b7934d6005e36030951c77453fd02f1c6e855f90beafc4d7976565141bdf",
+    "scripts/migration/4bd-2026-10-29/reconcile_current_references.py": "5a3e622d47e50ee190de983016a9ac0c40391ff09727bebfb6f45abd9bf5b825",
+    "scripts/migration/4bd-2026-10-29/test_current_source_profile.py": "6d8cb0be2f3efca4d293711d6d8b1ee2444c2006ebb2671ef1acf558f4df695d",
+    "scripts/migration/4bd-2026-10-29/test_unified_current_postflight.py": "4b284f36df8af02720a83f246cc59b290c28a59e222aa7081300a080ff991b75",
+    "sif/scripts/preview-web-sif-invoice-projection-uc011.php": "e66f6d9011a222b93b7ca7c7f83625f788ae194d79600c65166f43fe1207c8e5",
+    "sif/scripts/sync-web-invoice-relations.php": "cb73b89ba054f787fdc9989d6746d6c4b26f6cbcfcfa3a975c81271d014b90ad",
+    "sif/src/Service/WebInvoiceHistoricalPlanPreparation.php": "17431cbbf3a46fda0a902f5e651b3382b0da9e40d20b60d952c01204e2ca8a44",
+    "sif/src/Service/WebInvoiceRelationOutbox.php": "ddc4fcb1dcf5f52878308095c55c126bd605b3b70e8391f023d95764a90656c9",
+    "sif/src/Service/WebSifInvoiceBridgePlanner.php": "cf297734c0555f84b5f0ac131f35cf74e69f9c9f5bf52e80956576d37c997887",
+    "sif/src/Service/WebSifInvoiceBridgeReadService.php": "b4cf49fe78ec979ccc799affb03024fa2aa1678ca555d9e3b136c19a6ff8a499",
+    "sif/tests/run-web-invoice-historical-cohorts-no-db.php": "72cc28bbc9093f6e7939762afb64628e569cb70f28e3faa8f5233aac83c30c6c",
+    "sif/tests/run-web-invoice-historical-native-private.php": "ca5f90487ef7636d8457013bc0607b1847e3c07fbf0d06320c23236838bf90c5",
+    "sif/tests/run-web-invoice-historical-preservation-no-db.php": "c132144aab5a2120f503fd82fe49e1bc973971e1be8e11505c1f5abb3b1b56f3"
+  },
+  "final_public_source_hash_inventory": {
+    "distinct_public_file_count": 485,
+    "inventory_is_not_a_complete_deployment_claim": true,
+    "sha256": "c238df8cc6014a4ae3e5c52db508d6406ba5f2a6340ece931c856b45befd3c26"
+  },
+  "final_source_native_verify_replays": {
+    "all_source_hashes_unchanged": true,
+    "assertions": 3585,
+    "elapsed_seconds": 79.611,
+    "included_canonical_code_captures": 5,
+    "per_cohort": [
+      {
+        "assertions": 596,
+        "documents": 72,
+        "elapsed_seconds": 2.889,
+        "enrollment_context_preserved": true,
+        "fresh_import_or_full_scenarios_executed": false,
+        "mode": "verify-replay",
+        "outbox_done": 72,
+        "receipt_sha256": "afecbe16422e990f2779cbc788dc07e6560e2dd00d923ac3f09beae5a0972bfe",
+        "source_graph_preserved": true,
+        "source_unchanged": true,
+        "web_links": 72
+      },
+      {
+        "assertions": 122,
+        "documents": 10,
+        "elapsed_seconds": 0.567,
+        "enrollment_context_preserved": true,
+        "fresh_import_or_full_scenarios_executed": false,
+        "mode": "verify-replay",
+        "outbox_done": 10,
+        "receipt_sha256": "017250ef17837076c21f1817cb42bc272198c0ba65beb17126b66dee1bf3cf48",
+        "source_graph_preserved": true,
+        "source_unchanged": true,
+        "web_links": 10
+      },
+      {
+        "assertions": 2701,
+        "documents": 243,
+        "elapsed_seconds": 74.419,
+        "enrollment_context_preserved": true,
+        "fresh_import_or_full_scenarios_executed": false,
+        "mode": "verify-replay",
+        "outbox_done": 243,
+        "receipt_sha256": "1b104ed7113ad84be17116377bd72d930a74bdad5b3a6137ca9a7d7df24cb16b",
+        "source_graph_preserved": true,
+        "source_unchanged": true,
+        "web_links": 243
+      },
+      {
+        "assertions": 50,
+        "documents": 2,
+        "elapsed_seconds": 0.531,
+        "enrollment_context_preserved": true,
+        "fresh_import_or_full_scenarios_executed": false,
+        "mode": "verify-replay",
+        "outbox_done": 2,
+        "receipt_sha256": "8bfd0cbe2095ed6698b934a27d9c1ffbc58f1dd0cafb43b864df154b8ed34169",
+        "source_graph_preserved": true,
+        "source_unchanged": true,
+        "web_links": 2
+      },
+      {
+        "assertions": 116,
+        "documents": 8,
+        "elapsed_seconds": 1.151,
+        "enrollment_context_preserved": true,
+        "fresh_import_or_full_scenarios_executed": false,
+        "mode": "verify-replay",
+        "outbox_done": 8,
+        "receipt_sha256": "c5a111446acb000ca7018e4906f1ebdc0e98603c9a887f8e6680c5431f359733",
+        "source_graph_preserved": true,
+        "source_unchanged": true,
+        "web_links": 8
+      }
+    ],
+    "receipt_sha256": "4ed9a92d1a9e14242ff5d620d4db16fd61793215edeca739466776f5e56d4be8"
+  },
+  "finite_cohorts": [
+    72,
+    10,
+    243,
+    2,
+    8
+  ],
+  "format": "PRISMA_C46_FINAL_FINITE_DOCUMENTARY_QUALIFICATION_V1",
+  "full_native_phase_proofs": [
+    {
+      "actual_full_scenarios": {
+        "actual_post_insert_rollback": true,
+        "ambiguous_commit_replay": true,
+        "application_executed": true,
+        "completed_scope_replay": true,
+        "concurrent_duplicate_delivery_processes": 2,
+        "expired_lease_denial": true,
+        "pending_link_preserved": true
+      },
+      "assertions": 763,
+      "documents": 72,
+      "elapsed_seconds": 6.898,
+      "exact_source_sha256_during_phase": {
+        "sif/scripts/preview-web-sif-invoice-projection-uc011.php": "d2c37bfa032ec4daa81d7fcaacc0c4e489e76ad2bb5267dd0aa6b84fd77a2460",
+        "sif/scripts/sync-web-invoice-relations.php": "08ba92f35e9017849795d293f9b418b61fcb3ad6c77d05ec864f968d6b3aad01",
+        "sif/src/Aeat/PrivateRuntimePathPolicy.php": "eff24b5a6264794531c01867eb9dd2da955aec613a542cda29867101a4ea5e24",
+        "sif/src/Service/HistoricalInvoicePrivateInputGuard.php": "2e7beb4a62159cb895ceceb63aff1e931c35c1587ae4b36957873898eee03cc9",
+        "sif/src/Service/WebInvoiceHistoricalPlanJournal.php": "331ac4cf759efdf701956520f4a965af754fd7837268affa6ed25b7a3be0f7bc",
+        "sif/src/Service/WebInvoiceHistoricalPlanPreparation.php": "25ae1412acedf6c6275e321361977eb2649843629ccfd77e81496b807708d933",
+        "sif/src/Service/WebInvoiceRelationOutbox.php": "ddc4fcb1dcf5f52878308095c55c126bd605b3b70e8391f023d95764a90656c9",
+        "sif/src/Service/WebInvoiceRelationWriter.php": "a61e640bcbe968268930d910db7218faf05a71a4bb39590390551dd71c824857",
+        "sif/src/Service/WebSifInvoiceBridgePlanner.php": "2d2b95a6da817088bb0e133b669f921d624094eaccfd29f9ca718cd2c5011a15",
+        "sif/src/Service/WebSifInvoiceBridgeReadService.php": "5d10a02be687cdaa8b2650ab1650f06bbd1ee85963268492168761c4880ebe75",
+        "sif/tests/run-web-invoice-historical-native-private.php": "799aa4a5de17bf1bf6de5d5620ec0994a3e2548d96a960da1a1227671a40a965"
+      },
+      "phase_source_must_not_be_relabelled_as_final_source": true,
+      "receipt_sha256": "2ca679e2c82c3a6894eed164c3d3e876ef91f296b2f6902c8a8ad24ff268ea08"
+    },
+    {
+      "actual_full_scenarios": {
+        "actual_post_insert_rollback": true,
+        "ambiguous_commit_replay": true,
+        "application_executed": true,
+        "completed_scope_replay": true,
+        "concurrent_duplicate_delivery_processes": 2,
+        "expired_lease_denial": true,
+        "pending_link_preserved": true
+      },
+      "assertions": 165,
+      "documents": 10,
+      "elapsed_seconds": 1.214,
+      "exact_source_sha256_during_phase": {
+        "sif/scripts/preview-web-sif-invoice-projection-uc011.php": "d2c37bfa032ec4daa81d7fcaacc0c4e489e76ad2bb5267dd0aa6b84fd77a2460",
+        "sif/scripts/sync-web-invoice-relations.php": "08ba92f35e9017849795d293f9b418b61fcb3ad6c77d05ec864f968d6b3aad01",
+        "sif/src/Aeat/PrivateRuntimePathPolicy.php": "eff24b5a6264794531c01867eb9dd2da955aec613a542cda29867101a4ea5e24",
+        "sif/src/Service/HistoricalInvoicePrivateInputGuard.php": "2e7beb4a62159cb895ceceb63aff1e931c35c1587ae4b36957873898eee03cc9",
+        "sif/src/Service/WebInvoiceHistoricalPlanJournal.php": "331ac4cf759efdf701956520f4a965af754fd7837268affa6ed25b7a3be0f7bc",
+        "sif/src/Service/WebInvoiceHistoricalPlanPreparation.php": "25ae1412acedf6c6275e321361977eb2649843629ccfd77e81496b807708d933",
+        "sif/src/Service/WebInvoiceRelationOutbox.php": "ddc4fcb1dcf5f52878308095c55c126bd605b3b70e8391f023d95764a90656c9",
+        "sif/src/Service/WebInvoiceRelationWriter.php": "a61e640bcbe968268930d910db7218faf05a71a4bb39590390551dd71c824857",
+        "sif/src/Service/WebSifInvoiceBridgePlanner.php": "2d2b95a6da817088bb0e133b669f921d624094eaccfd29f9ca718cd2c5011a15",
+        "sif/src/Service/WebSifInvoiceBridgeReadService.php": "5d10a02be687cdaa8b2650ab1650f06bbd1ee85963268492168761c4880ebe75",
+        "sif/tests/run-web-invoice-historical-native-private.php": "799aa4a5de17bf1bf6de5d5620ec0994a3e2548d96a960da1a1227671a40a965"
+      },
+      "phase_source_must_not_be_relabelled_as_final_source": true,
+      "receipt_sha256": "4233e2660df457a0e6413ce4eb5273375f56ca7d4a10a0f952c248ee2e3736ab"
+    },
+    {
+      "actual_full_scenarios": {
+        "actual_post_insert_rollback": true,
+        "ambiguous_commit_replay": true,
+        "application_executed": true,
+        "completed_scope_replay": true,
+        "concurrent_duplicate_delivery_processes": 2,
+        "expired_lease_denial": true,
+        "pending_link_preserved": true
+      },
+      "assertions": 3210,
+      "documents": 243,
+      "elapsed_seconds": 110.336,
+      "exact_source_sha256_during_phase": {
+        "sif/scripts/preview-web-sif-invoice-projection-uc011.php": "e66f6d9011a222b93b7ca7c7f83625f788ae194d79600c65166f43fe1207c8e5",
+        "sif/scripts/sync-web-invoice-relations.php": "cb73b89ba054f787fdc9989d6746d6c4b26f6cbcfcfa3a975c81271d014b90ad",
+        "sif/src/Aeat/PrivateRuntimePathPolicy.php": "eff24b5a6264794531c01867eb9dd2da955aec613a542cda29867101a4ea5e24",
+        "sif/src/Service/HistoricalInvoicePrivateInputGuard.php": "2e7beb4a62159cb895ceceb63aff1e931c35c1587ae4b36957873898eee03cc9",
+        "sif/src/Service/WebInvoiceHistoricalPlanJournal.php": "331ac4cf759efdf701956520f4a965af754fd7837268affa6ed25b7a3be0f7bc",
+        "sif/src/Service/WebInvoiceHistoricalPlanPreparation.php": "17431cbbf3a46fda0a902f5e651b3382b0da9e40d20b60d952c01204e2ca8a44",
+        "sif/src/Service/WebInvoiceRelationOutbox.php": "ddc4fcb1dcf5f52878308095c55c126bd605b3b70e8391f023d95764a90656c9",
+        "sif/src/Service/WebInvoiceRelationWriter.php": "a61e640bcbe968268930d910db7218faf05a71a4bb39590390551dd71c824857",
+        "sif/src/Service/WebSifInvoiceBridgePlanner.php": "f361be114e90cd5daabfad270b65973ebe8428a3367d132ab414fd3fe0f6a135",
+        "sif/src/Service/WebSifInvoiceBridgeReadService.php": "d27250a25646e3bcb579feec697fb4cc0ab48c099cddd78e976c2b7c68b07501",
+        "sif/tests/run-web-invoice-historical-native-private.php": "77519198fe2c94b9033465f54313077de60acbe1ac0261054ecb2ee64a4ad2cc"
+      },
+      "phase_source_must_not_be_relabelled_as_final_source": true,
+      "receipt_sha256": "29fd210d79f5581861e67df4ca4ed3954074c409bf011e023991a3d32723d4c1"
+    },
+    {
+      "actual_full_scenarios": {
+        "actual_post_insert_rollback": true,
+        "ambiguous_commit_replay": true,
+        "application_executed": true,
+        "completed_scope_replay": true,
+        "concurrent_duplicate_delivery_processes": 2,
+        "expired_lease_denial": true,
+        "pending_link_preserved": true
+      },
+      "assertions": 155,
+      "documents": 8,
+      "elapsed_seconds": 52.936,
+      "exact_source_sha256_during_phase": {
+        "sif/scripts/preview-web-sif-invoice-projection-uc011.php": "e66f6d9011a222b93b7ca7c7f83625f788ae194d79600c65166f43fe1207c8e5",
+        "sif/scripts/sync-web-invoice-relations.php": "cb73b89ba054f787fdc9989d6746d6c4b26f6cbcfcfa3a975c81271d014b90ad",
+        "sif/src/Aeat/PrivateRuntimePathPolicy.php": "eff24b5a6264794531c01867eb9dd2da955aec613a542cda29867101a4ea5e24",
+        "sif/src/Service/HistoricalInvoicePrivateInputGuard.php": "2e7beb4a62159cb895ceceb63aff1e931c35c1587ae4b36957873898eee03cc9",
+        "sif/src/Service/WebInvoiceHistoricalPlanJournal.php": "331ac4cf759efdf701956520f4a965af754fd7837268affa6ed25b7a3be0f7bc",
+        "sif/src/Service/WebInvoiceHistoricalPlanPreparation.php": "17431cbbf3a46fda0a902f5e651b3382b0da9e40d20b60d952c01204e2ca8a44",
+        "sif/src/Service/WebInvoiceRelationOutbox.php": "ddc4fcb1dcf5f52878308095c55c126bd605b3b70e8391f023d95764a90656c9",
+        "sif/src/Service/WebInvoiceRelationWriter.php": "a61e640bcbe968268930d910db7218faf05a71a4bb39590390551dd71c824857",
+        "sif/src/Service/WebSifInvoiceBridgePlanner.php": "cf297734c0555f84b5f0ac131f35cf74e69f9c9f5bf52e80956576d37c997887",
+        "sif/src/Service/WebSifInvoiceBridgeReadService.php": "b4cf49fe78ec979ccc799affb03024fa2aa1678ca555d9e3b136c19a6ff8a499",
+        "sif/tests/run-web-invoice-historical-native-private.php": "ca5f90487ef7636d8457013bc0607b1847e3c07fbf0d06320c23236838bf90c5"
+      },
+      "phase_source_must_not_be_relabelled_as_final_source": true,
+      "receipt_sha256": "30ecbcd0f4054e0a27f581342fc6ad52b4bc9d76ed94e8e4ce5a20d4786e14d6"
+    },
+    {
+      "assertions": 300,
+      "documents": 2,
+      "failed_harness_only_first_concurrency_setup_retained": true,
+      "five_fresh_native_scenarios_aggregate_sha256": "996d34c83cf9b409a3267350a85eb3658baaf6bccb2443ac76c8212df86bf1ab",
+      "fresh_fixture_scenarios": [
+        "lease-ambiguity",
+        "conflict-with-divergent-sibling",
+        "post-insert-rollback",
+        "two-process-concurrency",
+        "complete-replay"
+      ],
+      "phase_source_must_not_be_relabelled_as_final_source": true
+    }
+  ],
+  "independent_review": {
+    "independent_finite_cohort_assertions": 57,
+    "independent_preservation_assertions": 306,
+    "material_or_critical_findings_remaining": 0,
+    "no_database_access": true,
+    "reviewed_reader_sha256": "b4cf49fe78ec979ccc799affb03024fa2aa1678ca555d9e3b136c19a6ff8a499",
+    "reviewer_role": "independent_read_only_agent"
+  },
+  "limits": {
+    "DEV_PRE_PROD_connected": false,
+    "SIF_WEB_reads_are_not_one_atomic_cross_database_snapshot": true,
+    "full_current_preparation_and_postflight_are_separate_proofs": true,
+    "full_migration_or_hosting_certified": false,
+    "legacy_source_pins_or_prior_phase_outputs_rewritten": false,
+    "merged_to_main": false,
+    "old90_runtime_inventory_is_not_the_complete_documentary_bridge": true,
+    "real_charges_refunds_AEAT_fiscal_activation_or_deployment": false
+  },
+  "preservation_guards": {
+    "all_full_mode_excluded_children_have_complete_live_material_and_source_lineage_checks": true,
+    "each_new_cohort_has_separate_exact_source_zip_source_json_authority_and_context": true,
+    "existing_writer_journal_and_outbox_reused": true,
+    "live_unique_typed_claims_resolve_new_document_UUIDs": true,
+    "mutable_target_snapshots_cannot_adopt_changed_source_material": true,
+    "no_capacity_or_allocation_logic_added": true,
+    "no_new_rights_or_financial_or_fiscal_authority": true,
+    "old72_literal_pins_and_finite_behavior_retained": true,
+    "old_foreign_SIF_components_and_empty_or_nonempty_parent_families_revalidated": true,
+    "old_full_WEB_rows_NULLs_and_explicit_empty_groups_preserved": true,
+    "shared_Gift2_group_excludes_only_source_validated_canonical_pairs": true
+  },
+  "privacy": {
+    "actual_invoice_UUIDs_personal_rows_credentials_private_paths_or_payloads_in_this_artifact": false
+  },
+  "qualified_documents": 335,
+  "source_partition": {
+    "SL_excluded_from_SIF_preserved_at_GESTIO": 121,
+    "documentary_prepared": 335,
+    "review_retained": 39,
+    "total_original_candidates": 495
+  },
+  "source_profile_binding": {
+    "additional_authorities": {
+      "00-control/01-governanca/EXEC-MIGRACIO-BESCANVIS-REGAL-PREPAGATS-2026-11-05-48.md": "49fbd41c5121f97b776fc715b792a64819e22b651dd0ae3d03953dfb2cc233d7",
+      "00-control/01-governanca/EXEC-MIGRACIO-RETORNS-LEGACY-ACREDITATS-2026-11-05-47.md": "246461f21975effd2a0e2c991dbd52e9abc92f16ca4460e14ba321dade942767",
+      "00-control/01-governanca/EXEC-MIGRACIO-RETORNS-RESIDUALS-ACREDITATS-2026-11-05-49.md": "2ae59b7b085a68339f7b648213ce2bcf78f6fe36890e230e7184c862d35b37ae"
+    },
+    "authority": {
+      "path": "00-control/01-governanca/EXEC-MIGRACIO-LOT-DOCUMENTAL-R10-SEPARAT-2026-11-05-46.md",
+      "sha256": "f2b19735dc4ba0458e45870f72ddadf779e95f218fa7061dc05110557e5c2265"
+    },
+    "canonical_base": "b09f9272d346cfb4f387a211ea3e6f71e151e852",
+    "code_input_count": 350,
+    "code_rebindings": {
+      "00-control/01-governanca/registre-decisions.md": {
+        "after": "25ea79b1e48ce15ebee510f838663620ecc0041a90f15970ee32813b1b4d10fd",
+        "before": "7eb6f828046c973ca3561045b24bc186af348eca7782a5cea3bf6381598d4d0e"
+      },
+      "sif/src/Repository/HistoricalInvoiceMigrationRepository.php": {
+        "after": "c25958c71a14e3e828ca9a5cba64f04983506ace893e6b618d0037afc28d7578",
+        "before": "33973dbb22038daf3f384d19854a37a1a06f29ba1413a4ebc82e3e3b7c2281c1"
+      },
+      "web/app/inc/PublicGenericContentPage.php": {
+        "after": "e5b7794ebdeb23439f4a3ee103f8e3f7a22b540b8ee707b30ffd6db552e226f6",
+        "before": "fff0261850c0c38987f5ac7e92a481400ecf847f4ad2585c5efe9cdb67da4466"
+      }
+    },
+    "contract_pin_count": 58,
+    "implementation_code_rebindings": {
+      "scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py": {
+        "after": "1341b7934d6005e36030951c77453fd02f1c6e855f90beafc4d7976565141bdf",
+        "before": "ae1b14797268f739231db51626fbeb28cc12a75b0b8630a701b1926636784a2f"
+      }
+    },
+    "new_business_authority": false,
+    "profile": "current91-c46",
+    "reference_php_rebindings": {
+      "sif/src/Service/WebSifInvoiceBridgeReadService.php": {
+        "after": "b4cf49fe78ec979ccc799affb03024fa2aa1678ca555d9e3b136c19a6ff8a499",
+        "before": "c368d1529a281a7cae4881d19011c736e87a3fa7be990f1873c8fff262e8eacb"
+      }
+    },
+    "runtime_pin_count": 90,
+    "sha256": "50caca236b576722d9d191b6e4e8c81d1597d8cdef8259308c85d1ed59755d64"
+  },
+  "status": "ISOLATED_LAB_QUALIFIED_NOT_DEPLOYED"
+}

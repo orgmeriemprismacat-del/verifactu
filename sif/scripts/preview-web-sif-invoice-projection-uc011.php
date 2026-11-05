@@ -8,7 +8,7 @@ declare(strict_types=1);
  * Requires DEV only and a SELECT-only WEB_BRIDGE_DEV account for web_dev.
  * No tokens, invoice PDFs, personal data or payment credentials in output.
  *
- * Exact-cohort LAB preparation (SELECT-only, never executes the writer):
+ * Known reviewed finite-cohort preparation (SELECT-only):
  * --prepare-historical-plan --source-cases=/private/source.json
  * --source-cases-sha256=SHA256 --handoff-zip=/private/reviewed.zip
  * --target-profile=/private/lab-targets.json --target-profile-sha256=SHA256
@@ -18,6 +18,7 @@ declare(strict_types=1);
  * user and password. LAB additionally binds the owned daemon PID/startticks.
  * Future controlled-dev requires SIF_ENV=development and the existing explicit
  * SIF_WEB_HISTORICAL_DOCUMENTARY_ENABLED=1 gate. No PRE/production pair exists.
+ * Source SHA selects one finite reviewed cohort; no arbitrary subset or count.
  */
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);

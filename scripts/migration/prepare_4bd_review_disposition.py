@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Consolidate private review dispositions without changing any owner input.
 
-The R10 source verifier remains the authority for source checks. This reader only
-joins its externally pinned result to existing source identities. It grants no
-import capability, writes no SQL, and never invokes a database or a writer.
+The R10 source verifier owns its original source checks. Optional C47/C48/C49 joins
+require their fixed authority, source and pure-proof seals and preserve the raw
+index. This reader grants no import capability, writes no SQL, and never invokes
+a database or a writer. Remaining reviews are not a count of new user approvals.
 """
 from __future__ import annotations
 
@@ -24,6 +25,67 @@ from reproduce_4bd_release import (GuardError, REPO, file_digest, identity,
 from verify_4bd_reviewed_supplements import Reader, PREFIX
 
 FORMAT = 'PRISMA_C45_PRIVATE_REVIEW_DISPOSITION_V1'
+SUPPLEMENTED_FORMAT = 'PRISMA_C46_PRIVATE_REVIEW_DISPOSITION_V1'
+QUALIFIED_SUPPLEMENTS = {
+    'source243': {
+        'source_format': 'PRISMA_C46_SOURCE_BACKED_LEGACY_RETURNS_V1',
+        'source_sha256': '3e7cfdb254768f4a6ffece997f396ad96a8cc202accdc751f50697e961e707b6',
+        'proof_format': 'PRISMA_CURRENT_OWNER_SOURCE_BACKED_R243_PURE_QUALIFICATION_V1',
+        'proof_sha256': '3e9745826214f30a9e02460c0839184157268775dfc1765b3296b32d18674c6b',
+        'authority': '00-control/01-governanca/EXEC-MIGRACIO-RETORNS-LEGACY-ACREDITATS-2026-11-05-47.md',
+        'authority_sha256': '246461f21975effd2a0e2c991dbd52e9abc92f16ca4460e14ba321dade942767',
+        'count': 243, 'series': 'R', 'type': 'R1',
+        'preservation_checks': 13608, 'checks_each': 56,
+        'source_false_fields': ('new_fiscal_category_proposed', 'bank_refund_execution_asserted',
+                                'new_ORIGIN_or_financial_rights_granted'),
+        'proof_false_fields': ('new_child_UUID_generated', 'new_ORIGIN_or_coverage_claim',
+                               'new_fiscal_category', 'new_fiscal_hash_or_chain',
+                               'bank_refund_execution_asserted', 'PDO_loaded', 'mysqli_loaded'),
+        'proof_true_fields': ('legacy_E_FACT_preserved', 'before_payment_flag0_source_booked_receipt_proven',
+                              'existing_normalizer_builder_repository_material_delegate_used', 'source_cells_unchanged',
+                              'adapter_contract_checked_separately_not_invoked_for_HUMAN_output'),
+        'disposition': 'C47_SEPARATE_R_SOURCE_PREPARED',
+    },
+    'gift2': {
+        'source_format': 'PRISMA_C48_PREPAID_GIFT_SOURCE_CASES_V1',
+        'source_sha256': 'bebf2eeb3a847763bad98cf6ea2b8fd970328fa81c923a56e202abe8c19d3155',
+        'proof_format': 'PRISMA_CURRENT_OWNER_PREPAID_GIFT2_PURE_QUALIFICATION_V1',
+        'proof_sha256': 'bfdba39588b890490c044578a53a4ec572d4fbb07c1206bde74a6093b4e5dde7',
+        'authority': '00-control/01-governanca/EXEC-MIGRACIO-BESCANVIS-REGAL-PREPAGATS-2026-11-05-48.md',
+        'authority_sha256': '49fbd41c5121f97b776fc715b792a64819e22b651dd0ae3d03953dfb2cc233d7',
+        'count': 2, 'series': 'A', 'type': 'F1',
+        'preservation_checks': 108, 'checks_each': 54,
+        'source_false_fields': ('new_fiscal_category_proposed', 'bank_refund_execution_or_new_charge_asserted',
+                                'new_ORIGIN_REGAL_INSCRIPCIO_or_financial_rights_granted',
+                                'generic_archive_guard_overridden', 'source_dates_normalized_or_reordered'),
+        'proof_false_fields': ('new_child_UUID_generated', 'new_REGAL_INSCRIPCIO_ORIGIN_or_individual_rights',
+                               'new_fiscal_category', 'bank_refund_or_new_charge_asserted',
+                               'generic_guard_overridden_or_source_dates_normalized', 'PDO_loaded', 'mysqli_loaded'),
+        'proof_true_fields': ('legacy_E_FACT_preserved', 'literal_four_second_timestamp_gaps_preserved',
+                              'explicit_flag0_supported_by_prepaid_gift_receipts_and_direct_USAT_conservation',
+                              'adapter_hardcoded_HUMAN_not_invoked'),
+        'disposition': 'C48_SEPARATE_A_SOURCE_PREPARED',
+    },
+    'source8': {
+        'source_format': 'PRISMA_C49_SOURCE_BACKED_LEGACY_RETURNS_V1',
+        'source_sha256': '17c834878afa83967ff74feec8bfa8781e3f3d42c0e7256aa0c45d2486446bae',
+        'proof_format': 'PRISMA_CURRENT_OWNER_SOURCE_BACKED_R8_PURE_QUALIFICATION_V1',
+        'proof_sha256': '5928df1e87f1f0c9090ed267f8243f3e383489af63f73af1564660e592d26dca',
+        'authority': '00-control/01-governanca/EXEC-MIGRACIO-RETORNS-RESIDUALS-ACREDITATS-2026-11-05-49.md',
+        'authority_sha256': '2ae59b7b085a68339f7b648213ce2bcf78f6fe36890e230e7184c862d35b37ae',
+        'count': 8, 'series': 'R', 'type': 'R1',
+        'preservation_checks': 448, 'checks_each': 56,
+        'source_false_fields': ('new_fiscal_category_proposed', 'bank_refund_execution_asserted',
+                                'new_ORIGIN_or_financial_rights_granted'),
+        'proof_false_fields': ('new_child_UUID_generated', 'new_ORIGIN_or_coverage_claim',
+                               'new_fiscal_category', 'new_fiscal_hash_or_chain',
+                               'bank_refund_execution_asserted', 'PDO_loaded', 'mysqli_loaded'),
+        'proof_true_fields': ('legacy_E_FACT_preserved', 'before_payment_flag0_source_booked_receipt_proven',
+                              'existing_normalizer_builder_repository_material_delegate_used', 'source_cells_unchanged',
+                              'adapter_contract_checked_separately_not_invoked_for_HUMAN_output'),
+        'disposition': 'C49_SEPARATE_R_SOURCE_PREPARED',
+    },
+}
 REPORT_FORMAT = 'PRISMA_C45_SOURCE_BACKED_R10_VERIFICATION_V1'
 REPORT_STATUSES = {'VERIFIED_INPUTS_ONLY_NOT_IMPORT_AUTHORITY',
                    'PASS_CURRENT_CORE_TEN_R_REQUALIFICATION_NOT_IMPORT_AUTHORITY'}
@@ -128,6 +190,195 @@ def consolidate(ordinary, raw_review, excluded, old_ids, r10_ids):
             'records_PRIVATE': records}
 
 
+def qualified_source_projection(case, invoice, spec):
+    """Compare projected payload cells; the seals bind the full source proofs."""
+    require(set(invoice) == INVOICE_COLUMNS, 'QUALIFIED_RAW_24_CELLS_REQUIRED')
+    ident = positive(case.get('legacy_invoice_id'))
+    payload = case.get('normalized_payload')
+    require(isinstance(payload, dict) and 'uuid_factura' not in case
+            and 'uuid_factura' not in payload, 'QUALIFIED_SOURCE_MUST_NOT_ASSIGN_CHILD_UUID')
+    require(invoice['id'] == ident and invoice['tipus'] == spec['series']
+            and positive(payload.get('legacy_id')) == ident and payload.get('series') == spec['series']
+            and payload.get('type') == spec['type'], 'QUALIFIED_SOURCE_IDENTITY_OR_TYPE_DIFFERENT')
+    for key, source_key in (('num_visible', 'num'), ('year', 'any'), ('num_seq', 'ordre'),
+                            ('issue_date', 'data'), ('payment_date', 'data_pagament'),
+                            ('legacy_e_fact', 'E_FACT')):
+        require(type(payload.get(key)) is type(invoice[source_key]) and payload.get(key) == invoice[source_key],
+                'QUALIFIED_SOURCE_INVOICE_CELLS_DIFFERENT')
+    require(payload.get('actor_type') == 'PROCESS' and payload.get('payment_status') == 'UNKNOWN'
+            and payload.get('invoice_status') == 'HISTORICAL' and payload.get('aeat_status') == 'NO_VERIFACTU'
+            and payload.get('source_channel') == 'MIGRACIO' and payload.get('emesa_abans_cobrament') == 0
+            and type(payload.get('emesa_abans_cobrament')) is int,
+            'QUALIFIED_SOURCE_ARCHIVE_PHASE_DIFFERENT')
+    billing, totals, lines = payload.get('billing'), payload.get('totals'), payload.get('lines')
+    require(isinstance(billing, dict) and isinstance(totals, dict) and isinstance(lines, list)
+            and len(lines) == 1 and isinstance(lines[0], dict), 'QUALIFIED_SOURCE_BODY_REQUIRED')
+    for key, source_key in (('name', 'rao'), ('nif', 'cif'), ('address', 'adreca'),
+                            ('cp', 'cp'), ('city', 'poblacio')):
+        require(billing.get(key) == invoice[source_key], 'QUALIFIED_SOURCE_BILLING_DIFFERENT')
+    require(all(totals.get(key) == invoice['import'] for key in ('total', 'import_base', 'taxable_base'))
+            and all(lines[0].get(key) == invoice['import'] for key in ('total', 'unit_price'))
+            and lines[0].get('quantity') == '1.00' and lines[0].get('concept') == invoice['concepte1']
+            and lines[0].get('detail') == invoice['concepte2'], 'QUALIFIED_SOURCE_AMOUNT_OR_DESCRIPTION_DIFFERENT')
+    observation = invoice['observacions']
+    require(observation is None or isinstance(observation, str), 'QUALIFIED_SOURCE_OBSERVATION_INVALID')
+    require(payload.get('operation_description') == (observation.strip() or None if observation is not None else None),
+            'QUALIFIED_SOURCE_OBSERVATION_DIFFERENT')
+    group = positive(case.get('source_group'))
+    require(str(group) == str(invoice['factura_relacionada']), 'QUALIFIED_SOURCE_GROUP_DIFFERENT')
+    relations = payload.get('relations')
+    require(isinstance(relations, list) and len(relations) == 1 and isinstance(relations[0], dict),
+            'QUALIFIED_SOURCE_OWN_HISTORICAL_LINK_REQUIRED')
+    relation = relations[0]
+    require(relation.get('source_type') == 'HISTORIC_WEB_FACTURES'
+            and relation.get('source_id') == ident and relation.get('relation_type') == 'HISTORIC_LINK'
+            and str(relation.get('factura_relacionada')) == str(group),
+            'QUALIFIED_SOURCE_RELATION_DIFFERENT')
+    if spec['series'] == 'R':
+        rectification = payload.get('rectification')
+        require(isinstance(rectification, dict) and rectification.get('mode') == 'DIFERENCIES'
+                and rectification.get('reason') == 'WITHDRAWAL_WITH_DOCUMENTED_REFUND',
+                'QUALIFIED_SOURCE_EXISTING_R1_CONTRACT_DIFFERENT')
+        positive(rectification.get('original_legacy_id'))
+    else:
+        require('rectification' not in payload, 'QUALIFIED_ORDINARY_SOURCE_HAS_RECTIFICATION')
+    sha_value(case.get('input_sha256')); sha_value(case.get('normalized_material_sha256'))
+    return ident
+
+
+def qualified_supplement(profile, source_path, expected_source_sha256, proof_path,
+                         expected_proof_sha256, raw_review):
+    """Read one finite, authority-pinned source qualification without importing."""
+    require(profile in QUALIFIED_SUPPLEMENTS, 'QUALIFIED_SOURCE_PROFILE_NOT_REGISTERED')
+    spec = QUALIFIED_SUPPLEMENTS[profile]
+    require(sha_value(expected_source_sha256) == spec['source_sha256']
+            and sha_value(expected_proof_sha256) == spec['proof_sha256'],
+            'QUALIFIED_SOURCE_MUST_MATCH_SEALED_PROFILE')
+    authority = REPO / relative(spec['authority'])
+    require(file_digest(authority, private=False)[0] == spec['authority_sha256'], 'QUALIFIED_SOURCE_AUTHORITY_DIFFERENT')
+    bound = []
+    for path, expected in ((source_path, expected_source_sha256), (proof_path, expected_proof_sha256)):
+        path = no_symlinks(path)
+        require(path != REPO and REPO not in path.parents
+                and not any((parent / '.git').exists() for parent in path.parents),
+                'QUALIFIED_SOURCE_INPUT_INSIDE_GIT')
+        state = path.stat()
+        require(state.st_mode & 0o777 == 0o600 and state.st_nlink == 1
+                and state.st_size <= 16 * 1024 * 1024, 'QUALIFIED_SOURCE_PRIVATE_FILE_REQUIRED')
+        try:
+            value, digest, before = read_json(path)
+        except (ValueError, UnicodeError):
+            raise GuardError('QUALIFIED_SOURCE_NOT_VALID_JSON') from None
+        require(digest == sha_value(expected), 'QUALIFIED_SOURCE_EXTERNAL_SHA_DIFFERENT')
+        bound.append((path, digest, before, value))
+    source, proof = bound[0][3], bound[1][3]
+    require(isinstance(source, dict) and isinstance(proof, dict)
+            and source.get('format') == spec['source_format'] and proof.get('format') == spec['proof_format']
+            and proof.get('status') == 'PASS', 'QUALIFIED_SOURCE_OR_PURE_PROOF_FORMAT_DIFFERENT')
+    require(source.get('source_pure_qualification_receipt_sha256') == spec['proof_sha256'],
+            'QUALIFIED_SOURCE_PURE_PROOF_LINK_DIFFERENT')
+    for obj in (source, proof):
+        require(obj.get('application_allowed') is False and obj.get('ready_for_import') is False
+                and obj.get('SQL_executed') is False and type(obj.get('database_connections')) is int
+                and obj['database_connections'] == 0, 'QUALIFIED_SOURCE_CANNOT_GRANT_ADMISSION')
+    require(source.get('new_child_target_UUIDs_included') is False
+            and source.get('owner_import_admission_tested') is False
+            and source.get('ready_for_write') is False and proof.get('writer_invoked') is False
+            and proof.get('owner_import_admission_tested') is False,
+            'QUALIFIED_SOURCE_PHASE_LIMIT_DIFFERENT')
+    require(all(source.get(key) is False for key in spec['source_false_fields'])
+            and all(proof.get(key) is False for key in spec['proof_false_fields'])
+            and all(proof.get(key) is True for key in spec['proof_true_fields'])
+            and proof.get('actor_type') == 'PROCESS' and proof.get('payment_status') == 'UNKNOWN',
+            'QUALIFIED_SOURCE_EVIDENCE_PHASE_DIFFERENT')
+    require(proof.get('source_cases') == spec['count'] and type(proof.get('source_cases')) is int
+            and proof.get('canonical_pure_PASS') == spec['count'] and type(proof.get('canonical_pure_PASS')) is int
+            and proof.get('canonical_REVIEW') == 0 and type(proof.get('canonical_REVIEW')) is int,
+            'QUALIFIED_SOURCE_PURE_COHORT_DIFFERENT')
+    require(type(proof.get('preservation_checks_true')) is int
+            and proof['preservation_checks_true'] == spec['preservation_checks'],
+            'QUALIFIED_SOURCE_PRESERVATION_PROOF_INCOMPLETE')
+    cases, results = source.get('cases'), proof.get('results_PRIVATE')
+    require(isinstance(cases, list) and isinstance(results, list)
+            and len(cases) == len(results) == spec['count'], 'QUALIFIED_SOURCE_EXACT_CASE_COUNT_REQUIRED')
+    proof_by_id = {}
+    for result in results:
+        require(isinstance(result, dict), 'QUALIFIED_SOURCE_PURE_CASE_OBJECT_REQUIRED')
+        ident = positive(result.get('legacy_invoice_id'))
+        require(ident not in proof_by_id and result.get('status') == 'PASS_CURRENT_OWNER_PURE_SOURCE_QUALIFICATION'
+                and result.get('application_allowed') is False and result.get('ready_for_import') is False,
+                'QUALIFIED_SOURCE_PURE_CASE_AMBIGUOUS')
+        require(type(result.get('preservation_checks')) is int and result['preservation_checks'] == spec['checks_each'],
+                'QUALIFIED_SOURCE_CASE_PRESERVATION_PROOF_INCOMPLETE')
+        proof_by_id[ident] = result
+    ids = set()
+    for case in cases:
+        require(isinstance(case, dict), 'QUALIFIED_SOURCE_CASE_OBJECT_REQUIRED')
+        ident = positive(case.get('legacy_invoice_id'))
+        require(ident not in ids and ident in raw_review and ident in proof_by_id,
+                'QUALIFIED_SOURCE_ID_DUPLICATE_OR_OUTSIDE_RAW_REVIEW')
+        qualified_source_projection(case, raw_review[ident]['source']['invoice'], spec)
+        result = proof_by_id[ident]
+        require(result.get('input_sha256') == case['input_sha256']
+                and result.get('normalized_material_sha256') == case['normalized_material_sha256'],
+                'QUALIFIED_SOURCE_PURE_CASE_BINDING_DIFFERENT')
+        ids.add(ident)
+    require(ids == set(proof_by_id), 'QUALIFIED_SOURCE_PURE_IDENTITIES_DIFFERENT')
+    for path, digest, before, _ in bound:
+        require((file_digest(path)[0], identity(path)) == (digest, before), 'QUALIFIED_SOURCE_CHANGED_DURING_READ')
+    require(file_digest(authority, private=False)[0] == spec['authority_sha256'], 'QUALIFIED_SOURCE_AUTHORITY_CHANGED_DURING_READ')
+    return {'profile': profile, 'ids_PRIVATE': ids, 'series': spec['series'], 'disposition': spec['disposition'],
+            'source_sha256': spec['source_sha256'], 'pure_proof_sha256': spec['proof_sha256'],
+            'authority': spec['authority'], 'authority_sha256': spec['authority_sha256'],
+            'count': len(ids), 'source_qualification_is_admission': False,
+            '_bound_inputs': [(path, digest, before) for path, digest, before, _ in bound]}
+
+
+def recheck_qualified_supplements(supplements):
+    for supplement in supplements:
+        for path, digest, before in supplement['_bound_inputs']:
+            require((file_digest(path)[0], identity(path)) == (digest, before),
+                    'QUALIFIED_SOURCE_CHANGED_DURING_PREPARATION')
+        authority = REPO / relative(supplement['authority'])
+        require(file_digest(authority, private=False)[0] == supplement['authority_sha256'],
+                'QUALIFIED_SOURCE_AUTHORITY_CHANGED_DURING_PREPARATION')
+
+
+def join_qualified_supplements(result, raw_review, supplements):
+    """Extend the existing identity partition, preserving every raw review code."""
+    if not supplements:
+        return result
+    require(result['counts']['source_prepared_total'] == 82
+            and result['counts']['remaining_material_pending'] == 292, 'QUALIFIED_JOIN_BASELINE_DIFFERENT')
+    remaining = {r['legacy_source_id'] for r in result['records_PRIVATE']
+                 if r['disposition'] == 'MATERIAL_REVIEW_REMAINS'}
+    added = set(); statuses = {}; profiles = set(); metadata = []; series = Counter()
+    for supplement in supplements:
+        profile = supplement['profile']; ids = supplement['ids_PRIVATE']; spec = QUALIFIED_SUPPLEMENTS[profile]
+        require(profile not in profiles and len(ids) == spec['count'] and not (ids & added)
+                and ids <= remaining, 'QUALIFIED_SUPPLEMENTS_OVERLAP_OR_NOT_PENDING')
+        require(all(raw_review[i]['source']['invoice']['tipus'] == spec['series'] for i in ids),
+                'QUALIFIED_JOIN_SOURCE_SERIES_DIFFERENT')
+        profiles.add(profile); added |= ids; series[spec['series']] += len(ids)
+        statuses.update(dict.fromkeys(ids, spec['disposition']))
+        metadata.append({key: value for key, value in supplement.items()
+                         if key not in {'ids_PRIVATE', 'disposition'} and not key.startswith('_')})
+    # Result and immutable source objects are never changed in place.
+    output = dict(result); output['format'] = SUPPLEMENTED_FORMAT
+    output['source_C45_disposition_sha256'] = hashlib.sha256(private_json_bytes(result)).hexdigest()
+    output['records_PRIVATE'] = [{**r, 'disposition': statuses.get(r['legacy_source_id'], r['disposition'])}
+                                 for r in result['records_PRIVATE']]
+    pending = remaining - added
+    pending_series = Counter(raw_review[i]['source']['invoice']['tipus'] for i in pending)
+    output['counts'] = {**result['counts'], 'remaining_material_pending': len(pending),
+                        'remaining_material_pending_R': pending_series['R'], 'remaining_material_pending_A': pending_series['A'],
+                        'qualified_supplement_source_prepared_R': series['R'],
+                        'qualified_supplement_source_prepared_A': series['A'],
+                        'qualified_supplement_source_prepared_total': len(added), 'source_prepared_total': 82 + len(added)}
+    output['qualified_source_supplements'] = metadata
+    return output
+
+
 def administrative_disposition(reader, kit, path, expected):
     """Check explicit compiled evidence against the unchanged private review.
 
@@ -202,7 +453,8 @@ def administrative_disposition(reader, kit, path, expected):
 
 
 def build_review_disposition(kit_root, r10_root, expected_r10_manifest_sha256, *, validated_source_report,
-                             administrative_review=None, expected_administrative_review_sha256=None):
+                             administrative_review=None, expected_administrative_review_sha256=None,
+                             qualified_sources=()):
     kit_sha = safe_report(validated_source_report, expected_r10_manifest_sha256)
     kit = load_kit(kit_root, kit_sha)
     reader = Reader(kit.root, REPO)
@@ -262,12 +514,18 @@ def build_review_disposition(kit_root, r10_root, expected_r10_manifest_sha256, *
     if administrative_review is not None:
         result['administrative_existing_invoice_disposition'] = administrative_disposition(
             reader, kit, administrative_review, expected_administrative_review_sha256)
+    supplements = []
+    for profile, source_path, source_sha, proof_path, proof_sha in qualified_sources:
+        supplements.append(qualified_supplement(profile, source_path, source_sha, proof_path, proof_sha, groups[1]))
+    result = join_qualified_supplements(result, groups[1], supplements)
     r10.recheck(); reader.recheck(); kit.recheck()
+    recheck_qualified_supplements(supplements)
     return result
 
 
 
 WORKSHEET_FORMAT = 'PRISMA_C45_PRIVATE_HUMAN_REVIEW_WORKSHEET_V1'
+QUALIFIED_WORKSHEET_FORMAT = 'PRISMA_C46_PRIVATE_QUALIFIED_REVIEW_WORKSHEET_V1'
 HUMAN_FIELDS = ('responsible_resolution', 'confirmed_reason', 'confirmed_original', 'chronology_evidence')
 WORKSHEET_FIELDS = ('legacy_source_id', 'invoice_number', 'series', 'issue_date',
                     'documentary_payment_date', 'amount', 'legacy_business_group', 'E_FACT_electronic_flag',
@@ -435,6 +693,72 @@ def build_review_worksheet(kit_root, disposition_path, expected_disposition_sha2
             'contains_personal_data': True, 'store_outside_git': True, 'records_PRIVATE': records}
 
 
+def qualified_review_worksheet(source_worksheet, disposition, baseline_disposition):
+    """Filter validated C45 facts by the sealed identity join, without edits."""
+    require(source_worksheet.get('format') == WORKSHEET_FORMAT
+            and source_worksheet.get('counts', {}).get('rows') == 292
+            and source_worksheet.get('application_allowed') is False
+            and source_worksheet.get('ready_for_import') is False,
+            'QUALIFIED_WORKSHEET_REQUIRES_VALIDATED_C45_SOURCE')
+    require(disposition.get('format') == SUPPLEMENTED_FORMAT
+            and disposition.get('qualified_source_supplements')
+            and disposition.get('application_allowed') is False and disposition.get('ready_for_import') is False
+            and disposition.get('source_C45_disposition_sha256') == source_worksheet.get('disposition_sha256')
+            and disposition.get('kit_manifest_sha256') == source_worksheet.get('kit_manifest_sha256'),
+            'QUALIFIED_WORKSHEET_SOURCE_DISPOSITION_LINK_DIFFERENT')
+    require(hashlib.sha256(private_json_bytes(baseline_disposition)).hexdigest() == source_worksheet['disposition_sha256']
+            and baseline_disposition.get('format') == FORMAT,
+            'QUALIFIED_WORKSHEET_BASELINE_SHA_DIFFERENT')
+    original = source_worksheet.get('records_PRIVATE')
+    require(isinstance(original, list) and len(original) == 292, 'QUALIFIED_WORKSHEET_SOURCE_SCOPE_DIFFERENT')
+    source_ids = {positive(row['legacy_source_id']) for row in original}
+    require(len(source_ids) == 292 and all(all(row.get(key) == '' for key in HUMAN_FIELDS) for row in original),
+            'QUALIFIED_WORKSHEET_SOURCE_DECISIONS_MUST_STAY_BLANK')
+    indexes = []
+    for obj in (baseline_disposition, disposition):
+        records = obj.get('records_PRIVATE')
+        require(isinstance(records, list) and len(records) == 495, 'QUALIFIED_WORKSHEET_COMPLETE_IDENTITY_INDEX_REQUIRED')
+        index = {}
+        for row in records:
+            ident = positive(row['legacy_source_id'])
+            require(ident not in index, 'QUALIFIED_WORKSHEET_DUPLICATE_DISPOSITION_ID')
+            index[ident] = row
+        indexes.append(index)
+    baseline, current = indexes
+    require(set(current) == set(baseline)
+            and source_ids == {i for i, row in baseline.items() if row['disposition'] == 'MATERIAL_REVIEW_REMAINS'},
+            'QUALIFIED_WORKSHEET_ABSENT_OR_INJECTED_DISPOSITION_ID')
+    for ident, row in baseline.items():
+        require(current[ident]['source_series'] == row['source_series']
+                and current[ident]['original_review_codes'] == row['original_review_codes'],
+                'QUALIFIED_WORKSHEET_RAW_REVIEW_CELLS_DIFFERENT')
+        if ident not in source_ids:
+            require(current[ident] == row, 'QUALIFIED_WORKSHEET_CANNOT_CHANGE_PREPARED_OR_EXCLUDED_ROWS')
+    pending = {i: row for i, row in current.items() if row['disposition'] == 'MATERIAL_REVIEW_REMAINS'}
+    require(set(pending) <= source_ids, 'QUALIFIED_WORKSHEET_CANNOT_ADD_SOURCE_IDENTITIES')
+    records = [dict(row) for row in original if row['legacy_source_id'] in pending]
+    require(all(row['series'] == pending[row['legacy_source_id']]['source_series'] for row in records),
+            'QUALIFIED_WORKSHEET_SOURCE_SERIES_DIFFERENT')
+    series = Counter(row['series'] for row in records)
+    require(len(records) == disposition['counts']['remaining_material_pending']
+            and series['R'] == disposition['counts']['remaining_material_pending_R']
+            and series['A'] == disposition['counts']['remaining_material_pending_A'],
+            'QUALIFIED_WORKSHEET_REMAINING_SCOPE_DIFFERENT')
+    return {**source_worksheet, 'format': QUALIFIED_WORKSHEET_FORMAT,
+            'disposition_sha256': hashlib.sha256(private_json_bytes(disposition)).hexdigest(),
+            'source_C45_disposition_sha256': source_worksheet['disposition_sha256'],
+            'source_C45_worksheet_sha256': hashlib.sha256(private_json_bytes(source_worksheet)).hexdigest(),
+            'source_C45_worksheet_counts': dict(source_worksheet['counts']),
+            'derived_only_by_remaining_source_ID_filter': True,
+            'source_row_cells_changed': False, 'new_facts_or_classifications_added': False,
+            'qualified_source_supplements': disposition['qualified_source_supplements'],
+            'counts': {'rows': len(records), 'R': series['R'], 'A': series['A'],
+                       'deferred_unknown_links_not_manual': sum(row['link_status'] == 'DEFERRED_UNKNOWN_LINKS_NOT_MANUAL_INVOICE'
+                                                                for row in records),
+                       'excluded_121_included': 0, 'protected_existing_differences_included': 0},
+            'records_PRIVATE': records}
+
+
 def write_worksheet_outputs(path, worksheet, *, forbidden_roots=()):
     path = no_symlinks(path)
     companions = [path, Path(str(path) + '.source.json'), Path(str(path) + '.README.txt')]
@@ -450,6 +774,17 @@ def write_worksheet_outputs(path, worksheet, *, forbidden_roots=()):
             "Remove that one prefix ONLY for the listed columns to recover their exact text. Original leading apostrophes are escaped too.\n"
             "Strict decimal amount strings are never display-escaped. JSON cells preserve complete source notes without truncation.\n"
             "The adjacent source.json preserves unescaped worksheet facts; original source JSON/dumps remain immutable in the pinned kit.\n")
+    if worksheet['format'] == QUALIFIED_WORKSHEET_FORMAT:
+        counts = worksheet['counts']
+        text = text.replace('292 rows:275R+17A.', f"{counts['rows']} rows:{counts['R']}R+{counts['A']}A.")
+        text = text.replace('Six cases have unknown deferred links;',
+                            f"{counts['deferred_unknown_links_not_manual']} cases have unknown deferred links;")
+        text += ("Derived only by filtering the validated frozen292 source worksheet by current remaining disposition IDs.\n"
+                 "Every retained source cell and all blank human fields are unchanged; no new facts or classifications were added.\n"
+                 "These counts are a review snapshot, not a count of irreducible cases or new user approvals.\n"
+                 f"Frozen C45 disposition SHA256: {worksheet['source_C45_disposition_sha256']}\n"
+                 f"Frozen C45 source worksheet SHA256: {worksheet['source_C45_worksheet_sha256']}\n"
+                 f"Current qualified disposition SHA256: {worksheet['disposition_sha256']}\n")
     digests = {}
     digests['csv_sha256'] = write_private_bytes(path, worksheet_csv(worksheet['records_PRIVATE']), forbidden_roots=forbidden_roots)
     digests['source_json_sha256'] = write_private_output(companions[1], worksheet, forbidden_roots=forbidden_roots)
@@ -471,9 +806,12 @@ def write_private_bytes(path, raw, *, forbidden_roots=()):
     return hashlib.sha256(raw).hexdigest()
 
 
+def private_json_bytes(value):
+    return (json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2) + '\n').encode()
+
+
 def write_private_output(path, result, *, forbidden_roots=()):
-    raw = (json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2) + '\n').encode()
-    return write_private_bytes(path, raw, forbidden_roots=forbidden_roots)
+    return write_private_bytes(path, private_json_bytes(result), forbidden_roots=forbidden_roots)
 
 
 def main():
@@ -487,16 +825,42 @@ def main():
     parser.add_argument('--expected-administrative-review-sha256')
     parser.add_argument('--output', required=True, type=Path)
     parser.add_argument('--worksheet-csv', type=Path)
+    parser.add_argument('--qualified-worksheet-csv', type=Path)
     parser.add_argument('--worksheet-disposition', type=Path)
     parser.add_argument('--expected-worksheet-disposition-sha256')
+    for prefix in ('source243', 'gift2', 'source8'):
+        parser.add_argument('--' + prefix + '-source-json', type=Path)
+        parser.add_argument('--expected-' + prefix + '-source-sha256')
+        parser.add_argument('--' + prefix + '-pure-proof', type=Path)
+        parser.add_argument('--expected-' + prefix + '-pure-proof-sha256')
     args = parser.parse_args()
     try:
+        qualified_sources = []; qualified_input_states = []; forbidden_roots = [args.kit_root, args.r10_root]
+        for prefix in ('source243', 'gift2', 'source8'):
+            values = (getattr(args, prefix + '_source_json'), getattr(args, 'expected_' + prefix + '_source_sha256'),
+                      getattr(args, prefix + '_pure_proof'), getattr(args, 'expected_' + prefix + '_pure_proof_sha256'))
+            require(all(v is None for v in values) or all(v is not None for v in values),
+                    'QUALIFIED_SOURCE_AND_PURE_PROOF_PATHS_AND_SHAS_REQUIRED_TOGETHER')
+            if values[0] is not None:
+                qualified_sources.append((prefix, *values))
+                for path, expected in ((values[0], values[1]), (values[2], values[3])):
+                    path = no_symlinks(path); digest, _ = file_digest(path)
+                    require(digest == sha_value(expected), 'QUALIFIED_SOURCE_EXTERNAL_SHA_DIFFERENT')
+                    qualified_input_states.append((path, digest, identity(path)))
+                    forbidden_roots.append(path.parent)
+        require(not qualified_sources or args.worksheet_csv is None,
+                'C45_WORKSHEET_SNAPSHOT_REMAINS_SEPARATE_FROM_QUALIFIED_SUPPLEMENTS')
+        require(args.worksheet_csv is None or args.qualified_worksheet_csv is None,
+                'SEPARATE_C45_OR_QUALIFIED_WORKSHEET_OUTPUT_REQUIRED')
+        require(args.qualified_worksheet_csv is None or qualified_sources,
+                'QUALIFIED_WORKSHEET_REQUIRES_SEALED_SOURCE_SUPPLEMENTS')
         report_path = no_symlinks(args.validated_source_report)
         report, digest, before = read_json(report_path)
         require(digest == sha_value(args.expected_validated_source_report_sha256), 'SOURCE_REPORT_EXTERNAL_SHA_DIFFERENT')
         result = build_review_disposition(args.kit_root, args.r10_root, args.expected_r10_manifest_sha256,
                                          validated_source_report=report, administrative_review=args.administrative_review,
-                                         expected_administrative_review_sha256=args.expected_administrative_review_sha256)
+                                         expected_administrative_review_sha256=args.expected_administrative_review_sha256,
+                                         qualified_sources=qualified_sources)
         require((file_digest(report_path)[0], identity(report_path)) == (digest, before), 'SOURCE_REPORT_CHANGED_DURING_PREPARATION')
         worksheet = None
         if args.worksheet_csv is not None:
@@ -505,14 +869,37 @@ def main():
             regenerated = hashlib.sha256((json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2) + '\n').encode()).hexdigest()
             require(regenerated == sha_value(args.expected_worksheet_disposition_sha256), 'WORKSHEET_COHORT_DIFFERS_FROM_REVIEWED_DISPOSITION')
             worksheet = build_review_worksheet(args.kit_root, args.worksheet_disposition, args.expected_worksheet_disposition_sha256)
+        elif args.qualified_worksheet_csv is not None:
+            require(args.worksheet_disposition is not None and args.expected_worksheet_disposition_sha256 is not None,
+                    'WORKSHEET_DISPOSITION_AND_EXTERNAL_SHA_REQUIRED')
+            source_worksheet = build_review_worksheet(args.kit_root, args.worksheet_disposition,
+                                                    args.expected_worksheet_disposition_sha256)
+            baseline_path = no_symlinks(args.worksheet_disposition)
+            baseline, baseline_sha, baseline_before = read_json(baseline_path)
+            require(baseline_sha == sha_value(args.expected_worksheet_disposition_sha256),
+                    'QUALIFIED_WORKSHEET_BASELINE_SHA_DIFFERENT')
+            qualified_input_states.append((baseline_path, baseline_sha, baseline_before))
+            forbidden_roots.append(baseline_path.parent)
+            worksheet = qualified_review_worksheet(source_worksheet, result, baseline)
         else:
             require(args.worksheet_disposition is None and args.expected_worksheet_disposition_sha256 is None, 'WORKSHEET_CSV_PATH_REQUIRED')
         require((file_digest(report_path)[0], identity(report_path)) == (digest, before), 'SOURCE_REPORT_CHANGED_DURING_PREPARATION')
-        output_sha = write_private_output(args.output, result, forbidden_roots=(args.kit_root, args.r10_root))
-        public = {'format': FORMAT, 'counts': result['counts'], 'private_output_sha256': output_sha,
+        for path, digest, before in qualified_input_states:
+            require((file_digest(path)[0], identity(path)) == (digest, before), 'QUALIFIED_SOURCE_CHANGED_DURING_PREPARATION')
+        for profile, *_ in qualified_sources:
+            spec = QUALIFIED_SUPPLEMENTS[profile]
+            require(file_digest(REPO / relative(spec['authority']), private=False)[0] == spec['authority_sha256'],
+                    'QUALIFIED_SOURCE_AUTHORITY_CHANGED_BEFORE_OUTPUT')
+        output_sha = write_private_output(args.output, result, forbidden_roots=forbidden_roots)
+        public = {'format': result['format'], 'counts': result['counts'], 'private_output_sha256': output_sha,
                   'application_allowed': False, 'ready_for_import': False, 'database_connections': 0}
         if worksheet is not None:
-            public['worksheet'] = {'counts': worksheet['counts'], **write_worksheet_outputs(args.worksheet_csv, worksheet, forbidden_roots=(args.kit_root, args.r10_root))}
+            for profile, *_ in qualified_sources:
+                spec = QUALIFIED_SUPPLEMENTS[profile]
+                require(file_digest(REPO / relative(spec['authority']), private=False)[0] == spec['authority_sha256'],
+                        'QUALIFIED_SOURCE_AUTHORITY_CHANGED_BEFORE_OUTPUT')
+            worksheet_path = args.qualified_worksheet_csv if args.qualified_worksheet_csv is not None else args.worksheet_csv
+            public['worksheet'] = {'counts': worksheet['counts'], **write_worksheet_outputs(worksheet_path, worksheet, forbidden_roots=forbidden_roots)}
         print(json.dumps(public, sort_keys=True))
     except (GuardError, OSError, ValueError, TypeError, KeyError, AttributeError) as error:
         print(json.dumps({'ok': False, 'code': str(error) if isinstance(error, GuardError) else 'REVIEW_DISPOSITION_GUARD_FAILED'}))

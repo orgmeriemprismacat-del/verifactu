@@ -2264,7 +2264,7 @@ def main(argv=None):
     p.add_argument('--scope',choices=('all','intra'),default='all')
     p.add_argument('--batch-size',type=int,default=100)
     p.add_argument('--mode',choices=('preflight','prepare','postflight','verify-package'),default='prepare')
-    p.add_argument('--source-profile',choices=('current91-c43','current91-c45'),default='current91-c43')
+    p.add_argument('--source-profile',choices=('current91-c43','current91-c45','current91-c46'),default='current91-c43')
     p.add_argument('--source-profile-sha256')
     p.add_argument('--prepared-dir',type=Path)
     p.add_argument('--expected-report-sha256')

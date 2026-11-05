@@ -12,6 +12,107 @@ from unittest.mock import patch
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / 'sif_dev'))
 import prepare_execution_effect_matrix as matrix
+import build_table_migration_plan as current_sources
+
+# Public C43 bytes are inspected as DATA by the installed Python inspector.
+# Neither these .php.txt fixtures nor private comparison PHP is ever executed.
+PUBLIC_C43_BASE = 'b09f9272d346cfb4f387a211ea3e6f71e151e852'
+LIVE_PROFILE_SHA256 = '50caca236b576722d9d191b6e4e8c81d1597d8cdef8259308c85d1ed59755d64'
+REGISTRY = '00-control/01-governanca/registre-decisions.md'
+REPOSITORY = 'sif/src/Repository/HistoricalInvoiceMigrationRepository.php'
+OUTBOX = 'sif/src/Service/WebInvoiceRelationOutbox.php'
+WORKER = 'sif/scripts/sync-web-invoice-relations.php'
+LIVE_SOURCE_PINS = {
+    REGISTRY: '25ea79b1e48ce15ebee510f838663620ecc0041a90f15970ee32813b1b4d10fd',
+    REPOSITORY: 'c25958c71a14e3e828ca9a5cba64f04983506ace893e6b618d0037afc28d7578',
+    OUTBOX: 'ddc4fcb1dcf5f52878308095c55c126bd605b3b70e8391f023d95764a90656c9',
+    WORKER: 'cb73b89ba054f787fdc9989d6746d6c4b26f6cbcfcfa3a975c81271d014b90ad',
+}
+HISTORICAL_SOURCE_PINS = {
+    REGISTRY: '7eb6f828046c973ca3561045b24bc186af348eca7782a5cea3bf6381598d4d0e',
+    REPOSITORY: '33973dbb22038daf3f384d19854a37a1a06f29ba1413a4ebc82e3e3b7c2281c1',
+    OUTBOX: '3f403fa145db3a1774d530acaf11579ed2573d077b68626ea56587c622003416',
+    WORKER: 'be095fc08146998a805bf7532b6c59024e139d62403dda4ac5006900b8014ecf',
+}
+FROZEN_DATA = {
+    OUTBOX: HERE / 'fixtures/c43-source-data/WebInvoiceRelationOutbox.php.txt',
+    WORKER: HERE / 'fixtures/c43-source-data/sync-web-invoice-relations.php.txt',
+}
+
+
+def checked_historical_bytes(name, raw):
+    if hashlib.sha256(raw).hexdigest() != HISTORICAL_SOURCE_PINS[name]:
+        raise matrix.Stop('C43_HISTORICAL_FIXTURE_BYTES_CHANGED')
+    return raw
+
+
+def historical_source_bytes(name, raw):
+    """Reverse only the reviewed delegate/prelude; other sources are inert data."""
+    if hashlib.sha256(raw).hexdigest() != LIVE_SOURCE_PINS[name]:
+        raise matrix.Stop('C43_LIVE_FIXTURE_SOURCE_CHANGED')
+    if name == REGISTRY:
+        start = '## 2026-11-04 · DEC-INTRA-PUBLIC-2026-11-04-01'.encode()
+        if raw.count(start) != 1:
+            raise matrix.Stop('C43_HISTORICAL_REGISTRY_SEGMENT_CHANGED')
+        restored = raw[raw.index(start):]
+    elif name == REPOSITORY:
+        addition = b'''    /** Read-only material contract shared with the documentary bridge. No SQL or import. */
+    public function historicalMaterial(array $normalizedPayload): array
+    {
+        return $this->idempotencyPayload($normalizedPayload);
+    }
+
+'''
+        if raw.count(addition) != 1:
+            raise matrix.Stop('C43_HISTORICAL_DELEGATE_DELTA_CHANGED')
+        restored = raw.replace(addition, b'', 1)
+    else:
+        path = FROZEN_DATA[name]
+        if path.is_symlink() or not path.is_file():
+            raise matrix.Stop('C43_HISTORICAL_FIXTURE_BYTES_CHANGED')
+        restored = path.read_bytes()
+    return checked_historical_bytes(name, restored)
+
+
+def qualify_live_source():
+    binding = current_sources.current_source_profile('current91-c46', LIVE_PROFILE_SHA256)
+    if binding['canonical_base'] != PUBLIC_C43_BASE:
+        raise matrix.Stop('C43_HISTORICAL_FIXTURE_BASE_CHANGED')
+    for name, digest in LIVE_SOURCE_PINS.items():
+        if hashlib.sha256((matrix.REPO / name).read_bytes()).hexdigest() != digest:
+            raise matrix.Stop('C43_LIVE_FIXTURE_SOURCE_CHANGED')
+    return binding
+
+
+def historical_source_fixture(root, parent, delta):
+    """Qualify live C46 first; preserve C43 notes and all149 SQL in private data."""
+    binding = qualify_live_source()
+    effective = matrix.expand_c43_notes(parent, delta)
+    references = [*matrix.c22_reference_inventory(effective).values(),
+                  *[item['current_reference'] for item in delta['reviewed_source_updates'].values()],
+                  *delta['evidence'].values()]
+    paths = {Path(item['path']) for item in references} | {Path(REPOSITORY)}
+    paths |= {path.relative_to(matrix.REPO) for path in (matrix.REPO / matrix.STRUCTURE_REL).rglob('*')
+              if path.is_file() and '__pycache__' not in path.parts}
+    paths |= {path.relative_to(matrix.REPO) for path in (matrix.REPO / 'sif/database/migrations').glob('*.sql')}
+    notes = [matrix.NOTES, *[getattr(matrix, 'C' + str(n) + '_NOTES') for n in range(22, 42)], matrix.C43_NOTES]
+    paths |= {path.relative_to(matrix.REPO) for path in notes}
+    paths |= {matrix.NOTES.relative_to(matrix.REPO).with_name('execution_effect_review_notes_current.json'),
+              matrix.C22_MATRIX_REL, matrix.C23_MATRIX_REL,
+              Path('documentacio/05-proves-i-evidencies/migracions-4bd-2026-10-29/continuation29-sif-source-binding-verification.json')}
+    for relative in paths:
+        source = matrix.REPO / relative
+        if source.is_symlink() or not source.is_file() or matrix.REPO not in source.resolve().parents:
+            raise matrix.Stop('C43_HISTORICAL_FIXTURE_SOURCE_OUTSIDE_CHECKOUT')
+        raw = source.read_bytes()
+        if str(relative) in HISTORICAL_SOURCE_PINS:
+            raw = historical_source_bytes(str(relative), raw)
+        target = root / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(raw)
+    if qualify_live_source() != binding:
+        raise matrix.Stop('C43_LIVE_FIXTURE_SOURCE_CHANGED')
+    return root
 
 
 class C43ExecutionEffectReview(unittest.TestCase):
@@ -21,8 +122,11 @@ class C43ExecutionEffectReview(unittest.TestCase):
         cls.parent = matrix.expand_c41_notes(matrix.load_c41_parent(matrix.REPO),
                                             json.loads(matrix.C41_NOTES.read_text()))
         cls.historical = json.loads((matrix.REPO / matrix.C23_MATRIX_REL).read_text())
+        temporary = tempfile.TemporaryDirectory(prefix='prisma-c43-reviewed-source-data-')
+        cls.addClassCleanup(temporary.cleanup)
+        cls.source_data = historical_source_fixture(Path(temporary.name), cls.parent, cls.delta)
         with patch.object(socket, 'create_connection', side_effect=AssertionError('offline only')):
-            cls.report = matrix.compose(matrix.REPO, review_profile=matrix.C43_REVIEW_PROFILE)
+            cls.report = matrix.compose(cls.source_data, review_profile=matrix.C43_REVIEW_PROFILE)
 
     def test_explicit149_sources91_pending_and_no_execution_authority(self):
         self.assertEqual(matrix.DEFAULT_REVIEW_PROFILE, 'current90-c41')
@@ -107,10 +211,32 @@ class C43ExecutionEffectReview(unittest.TestCase):
         for key, update in self.delta['reviewed_source_updates'].items():
             self.assertEqual(update['previous_reference'], inventory[key])
             self.assertEqual(update['previous_source_sha256'], inventory[key]['expected_source_sha256'])
-            matrix.evidence(matrix.REPO, update['current_reference'])
+            matrix.evidence(self.source_data, update['current_reference'])
         for ref in self.delta['evidence'].values():
-            matrix.evidence(matrix.REPO, ref)
+            matrix.evidence(self.source_data, ref)
         self.assertEqual(hashlib.sha256(matrix.C41_NOTES.read_bytes()).hexdigest(), matrix.C41_NOTES_SHA256)
+
+    def test_live_c46_is_not_relabelled_as_historical_c43_source_identity(self):
+        with self.assertRaisesRegex(matrix.Stop, 'EVIDENCE_SOURCE_BYTES_CHANGED'):
+            matrix.compose(matrix.REPO, review_profile=matrix.C43_REVIEW_PROFILE)
+
+    def test_unknown_live_or_restored_bytes_cannot_enter_historical_fixture(self):
+        for name in HISTORICAL_SOURCE_PINS:
+            with self.subTest(path=name, kind='current'), self.assertRaisesRegex(
+                    matrix.Stop, 'C43_LIVE_FIXTURE_SOURCE_CHANGED'):
+                historical_source_bytes(name, (matrix.REPO / name).read_bytes() + b'\n-- drift\n')
+            with self.subTest(path=name, kind='historical'), self.assertRaisesRegex(
+                    matrix.Stop, 'C43_HISTORICAL_FIXTURE_BYTES_CHANGED'):
+                checked_historical_bytes(name, (self.source_data / name).read_bytes() + b'\n-- drift\n')
+
+    def test_changed_inert_public_fixture_cannot_be_adopted(self):
+        for name, source in FROZEN_DATA.items():
+            with self.subTest(path=name), tempfile.TemporaryDirectory(prefix='prisma-c43-wrong-data-') as tmp:
+                changed = Path(tmp) / source.name
+                changed.write_bytes(source.read_bytes() + b'\n-- drift\n')
+                with patch.dict(FROZEN_DATA, {name: changed}), self.assertRaisesRegex(
+                        matrix.Stop, 'C43_HISTORICAL_FIXTURE_BYTES_CHANGED'):
+                    historical_source_bytes(name, (matrix.REPO / name).read_bytes())
 
     def test_tampered149_source_is_rejected_before_effect_review(self):
         row = json.loads((matrix.REPO / matrix.STRUCTURE_REL / matrix.C43_CURRENT_PLAN).read_text())['files'][90]

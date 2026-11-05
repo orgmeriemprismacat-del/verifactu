@@ -1,5 +1,7 @@
 # Documentació vigent del projecte VERI*FACTU / SIF
 
+**Continuació C46–C49 (05/11):** [guia vigent de reproducció i traspàs](07-operacio-i-desplegaments/GUIA-REPRODUCCIO-MIGRACIO-4BD-C46-2026-11-05.md). Mateix MigrationRunner, importador UC011 i pont documental; cinc cohorts separades de 72+10+243+2+8 casos qualificades en laboratori. Dels 495 buits d’identitat: 335 preparats i provats localment, 39 en revisió i 121 SL conservats només a GESTIO. Preparació reproduïda i 19 passos offline locals superats; això no acredita aplicació DEV, totes les dades migrades ni CI remota. Les entrades anteriors conserven el seu tall històric.
+
 **Continuació C45 (05/11):** [pont documental històric i revisions](07-operacio-i-desplegaments/MIGRACIO-PONT-HISTORIC-I-REVISIONS-C45-2026-11-05.md). Mode acotat dins del writer/outbox existent per als 72 casos, perfil pur de deu R addicionals i integració de dos commits de main. La qualificació de material deixa 292 revisions; els reports C43/C44 es conserven. Preparació i proves locals separades de l’aplicació real, CI i hosting.
 
 [Kit de reproducció C44](07-operacio-i-desplegaments/MIGRACIO-KIT-REPRODUCCIO-C44-2026-11-04.md): inputs privats complets, eines canòniques i distinció entre reproducció offline i traspàs real. [Encàrrec i límits](../00-control/01-governanca/EXEC-MIGRACIO-EMPAQUETAT-REPRODUCCIO-OFFLINE-2026-11-04-44.md).
