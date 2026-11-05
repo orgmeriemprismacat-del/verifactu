@@ -654,7 +654,7 @@ final class PublicPrismaSummary
 .prisma-summary-modal .modal-content{max-height:calc(100vh - 2rem);max-height:calc(100dvh - 2rem);overflow:hidden;background:var(--bg-white,#fff)}
 .prisma-summary-modal .modal-body{padding:0;overflow-y:auto;overscroll-behavior:contain}
 .prisma-summary-modal .summary-media{position:relative;display:flex;justify-content:center;align-items:center;overflow:hidden;background:var(--bg-body-destacat-color,#eee);min-height:150px}
-.prisma-summary-modal .summary-poster{display:block;width:100%;height:auto;max-height:300px;max-height:min(35dvh,300px);object-fit:cover}
+.prisma-summary-modal .summary-poster{display:block;width:auto!important;max-width:100%;height:auto;max-height:300px;max-height:min(35dvh,300px);object-fit:contain}
 .prisma-summary-modal .modal-close{top:.65rem;right:.75rem;z-index:20;width:36px;height:36px;border:0;border-radius:50%;background:var(--bg-white,#fff);color:var(--bg-button-close-modal,#333);cursor:pointer}
 .prisma-summary-modal .summary-primary{padding:1.35rem 1.2rem;min-width:0}
 .prisma-summary-modal .modal-titol-curs{display:block;font-size:1.27rem;line-height:1.55;margin:0 0 .8rem}
