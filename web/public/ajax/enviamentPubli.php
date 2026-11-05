@@ -21,22 +21,24 @@ if ($mail != '') {
 
 	if ($stmt->num_rows()<=0) {
 		$mostrar = "
-        <fieldset class='uc118-mailing-choice' aria-describedby='uc118-mailing-help'>
+        <div class='prisma-mailing-consent' role='group' aria-labelledby='prisma-mailing-title' aria-describedby='prisma-mailing-description'>
             <input type='hidden' id='valmail' name='valmail' value='1'>
-            <legend class='uc118-mailing-title'>Vols rebre novetats de PrisMa?</legend>
-            <p class='uc118-mailing-description' id='uc118-mailing-help'>T'enviarem informació dels nostres cursos i serveis. Et podràs donar de baixa en qualsevol moment.</p>
-            <div class='uc118-mailing-options'>
-                <label class='uc118-mailing-option' for='radio_mailing_yes'>
+            <div class='prisma-mailing-copy'>
+                <p class='prisma-mailing-heading' id='prisma-mailing-title'>Vols rebre novetats de PrisMa?</p>
+                <p class='prisma-mailing-description' id='prisma-mailing-description'>T'enviarem informació dels nostres cursos i serveis. Et podràs donar de baixa en qualsevol moment.</p>
+            </div>
+            <div class='prisma-mailing-choices'>
+                <label class='prisma-mailing-choice' for='radio_mailing_yes'>
                     <input type='radio' name='insc_mailing' id='radio_mailing_yes' value='mailing_consentit'>
-                    <span>Sí, vull rebre novetats</span>
+                    <span>Sí, vull rebre'n</span>
                 </label>
-                <label class='uc118-mailing-option' for='radio_mailing_no'>
+                <label class='prisma-mailing-choice' for='radio_mailing_no'>
                     <input type='radio' name='insc_mailing' id='radio_mailing_no' value='mailing_no_consentit'>
                     <span>No, gràcies</span>
                 </label>
             </div>
-            <span id='mailing_erroni' class='uc118-mailing-error' role='status' aria-live='polite'></span>
-        </fieldset>";
+            <span id='mailing_erroni' class='prisma-mailing-error' role='status' aria-live='polite'></span>
+        </div>";
 	}
 	else {
 		$mostrar = "<input type='hidden' id='valmail' name='valmail' value='0'>";

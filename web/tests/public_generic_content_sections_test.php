@@ -45,12 +45,25 @@ if (!class_exists(DOMDocument::class)) {
     exit(2);
 }
 $faq = PublicGenericContentSections::renderFaqRows([
-    ['Com funciona?', '<p>Correcte</p><script>alert(1)</script><a href="javascript:alert(1)">No</a>'],
+    [17, 'Com funciona?', '<p>Correcte</p><script>alert(1)</script><a href="javascript:alert(1)">No</a>'],
+    [42, 'Una altra pregunta?', '<p>Resposta</p>'],
 ]);
-requireTrue(str_contains($faq, '<details><summary>'), 'native accessible FAQ');
+requireTrue(str_contains($faq, '<div class="panel-group" id="accordion"'), 'original accordion container');
+requireTrue(str_contains($faq, '<div class="panel panel-default">'), 'original visual panel classes');
+requireTrue(str_contains($faq, '<h2 class="panel-title">Com funciona?</h2>'), 'original panel heading');
+requireTrue(str_contains($faq, 'id="heading17"') && str_contains($faq, 'id="collapse17"'), 'original DB IDs preserved');
+requireTrue(str_contains($faq, 'data-toggle="collapse" data-target="#collapse17"'), 'Bootstrap 4 toggle');
+requireTrue(str_contains($faq, 'aria-controls="collapse17"') && str_contains($faq, 'tabindex="0"'), 'keyboard-accessible toggle');
+requireTrue(str_contains($faq, '<div class="panel-body">'), 'original answer panel');
+requireTrue(!str_contains($faq, '<details>') && !str_contains($faq, '<summary>'), 'no substitute FAQ widget');
+requireTrue(!str_contains($faq, '<section') && !str_contains($faq, '<h2>Preguntes freqüents</h2>'), 'do not duplicate CMS heading');
 requireTrue(str_contains($faq, 'Correcte'), 'nonactive content kept');
 requireTrue(!str_contains($faq, '<script'), 'active element removed');
 requireTrue(!str_contains($faq, 'javascript:'), 'active URL removed');
+requireReject(
+    static fn() => PublicGenericContentSections::renderFaqRows([[17, 'Una', '<p>Resposta</p>'], [17, 'Dues', '<p>Resposta</p>']]),
+    'WEB_FAQ_ROW_INVALID'
+);
 requireReject(
     static fn() => PublicGenericContentSections::renderFaqRows([]),
     'WEB_FAQ_ROWS_INVALID'

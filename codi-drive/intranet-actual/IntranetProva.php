@@ -14738,36 +14738,38 @@ class IntranetProva
 		// 	<p>Un cop hagis realitzat el pagament és important que conservis el
 		// 	justificant bancari fins que t'arribi un correu electrònic que confirmi
 		// 	que l'hem rebut correctament.</p>";
-		// if ( $apagar == $preuCar ) {
-		// 	$textManeresPagar.="
-		// 		<p style='text-decoration:underline'>Nota: si estàs inscrit en un altre
-		// 		curs <em>on-line</em> de PrisMa però et falta efectuar el pagament o
-		// 		b&eacute; t'has trobat amb alguna incidència en l'import, contacta amb
-		// 		nosaltres per recalcular el preu.</p>";
-		// }
-		// $textPagament = '';
-		// if ($fraccio == 1) {
-		// 	$textPagament = "
-		// 		<p>Perquè puguem fraccionar el pagament, t'agrairíem que ens comuniquis,
-		// 		contestant aquest mateix correu, com vols pagar els
-		// 		<strong>".$preuDescompte." euros</strong>".$textAlumne." (quantitats i terminis) i que
-		// 		efectuís tots els ingressos escollint una de les opcions següents: </p>";
-		// 	$textPagament .= $textManeresPagar;
-		// 	$textPagament .= "
-		// 		<p>T'informem que cal efectuar un primer pagament abans de l'inici del curs i
-		// 		que després de la finalització d'aquest encara disposaràs d'uns dies
-		// 		per acabar de pagar els ".$preuDescompte." euros.</p>";
-		// }
-		// else {
-		// 	$textPagament = "
-		// 		<p>Per tal de pagar els <strong>".$preuDescompte." euros</strong> de la matrícula".$textAlumne.",
-		// 		pots escollir una de les opcions següents:</p> ".$textManeresPagar;
-		// }
+		if ( $apagar == $preuCar ) {
+			$textManeresPagar.="
+				<p style='text-decoration:underline'>Nota: si estàs inscrit en un altre
+				curs <em>on-line</em> de PrisMa però et falta efectuar el pagament o
+				b&eacute; t'has trobat amb alguna incidència en l'import, contacta amb
+				nosaltres per recalcular el preu.</p>";
+		}
+		$textPagament = '';
+		if ($fraccio == 1) {
+			$textPagament = "
+				<p>Perquè puguem fraccionar el pagament, t'agrairíem que ens comuniquis,
+				contestant aquest mateix correu, com vols pagar els
+				<strong>".$preuDescompte." euros</strong>".$textAlumne." (quantitats i terminis) i que
+				efectuís tots els ingressos escollint una de les opcions següents: </p>";
+			$textPagament .= $textManeresPagar;
+			$textPagament .= "
+				<p>T'informem que cal efectuar un primer pagament abans de l'inici del curs i
+				que després de la finalització d'aquest encara disposaràs d'uns dies
+				per acabar de pagar els ".$preuDescompte." euros.</p>";
+		}
+		else {
+			$textPagament = "
+				<p>Per tal de pagar els <strong>".$preuDescompte." euros</strong> de la matrícula".$textAlumne.",
+				pots escollir una de les opcions següents:</p> ".$textManeresPagar;
+		}
 
 		$anticipiPreu = 0;
 		if ( $tipusDesc == 4 && $conegut == 'Altres: Curs gratüit USOC' ) {
 			if ($verificatDescompte==1) {
 				/* Càlcul de l'anticipi del preu */
+				$anticipiPreu = 0;
+
 				if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarParam"] ) ) {
 					$stmt->bind_param("s", $parametre);
 					$parametre = "anticipi-preu-usoc";
@@ -14786,48 +14788,48 @@ class IntranetProva
 				}
 				$conWeb->closeStmt();
 
-				// $textPagament = "<p>Per tal de pagar els <strong>".$anticipiPreu." euros</strong> de la matrícula".$textAlumne.", pots escollir una de les opcions següents:</p> ".$textManeresPagar;
-				// $textPagament .= "<p>Les places són limitades. La plaça queda confirmada en el moment que es paga la matrícula.</p>";
+				$textPagament = "<p>Per tal de pagar els <strong>".$anticipiPreu." euros</strong> de la matrícula".$textAlumne.", pots escollir una de les opcions següents:</p> ".$textManeresPagar;
+				$textPagament .= "<p>Les places són limitades. La plaça queda confirmada en el moment que es paga la matrícula.</p>";
 			}
-			// else {
-			// 	$textPagament = "<p>Per tal de pagar els <strong>".$preuDescompte." euros</strong> de la matrícula".$textAlumne.", pots escollir una de les opcions següents:</p> ".$textManeresPagar;
-			// }
+			else {
+				$textPagament = "<p>Per tal de pagar els <strong>".$preuDescompte." euros</strong> de la matrícula".$textAlumne.", pots escollir una de les opcions següents:</p> ".$textManeresPagar;
+			}
 		}
 
 		/* ######################################################################### */
 		$datesRealitzacio = "<strong>".$this->__mostrarDatesIniciFi($datai, $dataf)."</strong>";
 
 		/* ######################################################################### */
-		// $textEstudiant = '';
-		// if ( strpos($titulacio, "sóc estudiant de") !== false ) {
-		// 	$textEstudiant = "<p>En el teu cas, ​atès que encara ​no disposes d'aquesta titulació
-		// 	finalitzada, rebràs un certificat de PrisMa que p​odràs fer constar​ com ​a ​
-		// 	currículum personal però ​que ​no ​te donarà punts en convocatòries oficials
-		// 	del Departament d'Educació. En el cas que tinguis uns estudis universitaris
-		// 	finalitzats, si us plau, contacta amb nosaltres perquè rectifiquem la sol·licitud.</p>";
-		// }
+		$textEstudiant = '';
+		if ( strpos($titulacio, "sóc estudiant de") !== false ) {
+			$textEstudiant = "<p>En el teu cas, ​atès que encara ​no disposes d'aquesta titulació
+			finalitzada, rebràs un certificat de PrisMa que p​odràs fer constar​ com ​a ​
+			currículum personal però ​que ​no ​te donarà punts en convocatòries oficials
+			del Departament d'Educació. En el cas que tinguis uns estudis universitaris
+			finalitzats, si us plau, contacta amb nosaltres perquè rectifiquem la sol·licitud.</p>";
+		}
 
 		/* ######################################################################### */
-		// $textCursReconegut = "<p>Aquest curs està reconegut pel Departament d'Educació
-		// de la Generalitat de Catalunya i té una durada lectiva de <strong>".$hores." hores</strong>.</p>";
-		//
-		// if ($dataResR==null or $dataResR=='') {
-		// 	$textCursReconegut = "<p>Aquest curs té una durada lectiva de <strong>";
-		// 	$textCursReconegut .= $hores." hores</strong>.<p>
-		// 	<p>PrisMa, com a entitat organitzadora, ha sol·licitat el reconeixement de
-		// 	les edicions del curs escolar 2020-2021 al Departament d'Educació. Tan bon
-		// 	punt surti la resolució t'avisarem a través del correu electrònic.";
-		// }
-		//
-		// if (
-		// 	strpos($perfil, "Consulta privada") !== false ||
-		// 	strpos($perfil, "No estic treballant") !== false ||
-		// 	strpos($perfil, "Altres") !== false
-		// ) {
-		// 	$textCursReconegut .= "Els nostres cursos compten com Formació Permanent
-		// 	del Professorat sempre que es realitzin posteriorment a la data d’expedició
-		// 	del títol d’accés a la docència (Magisteri o CAP / Màster en Educació Secundària).";
-		// }
+		$textCursReconegut = "<p>Aquest curs està reconegut pel Departament d'Educació
+		de la Generalitat de Catalunya i té una durada lectiva de <strong>".$hores." hores</strong>.</p>";
+
+		if ($dataResR==null or $dataResR=='') {
+			$textCursReconegut = "<p>Aquest curs té una durada lectiva de <strong>";
+			$textCursReconegut .= $hores." hores</strong>.<p>
+			<p>PrisMa, com a entitat organitzadora, ha sol·licitat el reconeixement de
+			les edicions del curs escolar 2020-2021 al Departament d'Educació. Tan bon
+			punt surti la resolució t'avisarem a través del correu electrònic.";
+		}
+
+		if (
+			strpos($perfil, "Consulta privada") !== false ||
+			strpos($perfil, "No estic treballant") !== false ||
+			strpos($perfil, "Altres") !== false
+		) {
+			$textCursReconegut .= "Els nostres cursos compten com Formació Permanent
+			del Professorat sempre que es realitzin posteriorment a la data d’expedició
+			del títol d’accés a la docència (Magisteri o CAP / Màster en Educació Secundària).";
+		}
 
 		$titolDocencia = (
 			strpos($perfil, "Consulta privada") !== false ||
@@ -14837,20 +14839,20 @@ class IntranetProva
 
 		/* ######################################################################### */
 		//Busquem la data d'inici del curs
-		// if ( $datai <= date('Y-m-d') ) { /*ha començat el curs*/
-		// 	$textIniciCurs = "<p>En un període de 24 hores laborals podràs accedir al
-		// 	curs amb les teves claus.</p>";
-		// 	if ( $apagar == $preuCar )
-		// 		$textIniciCurs = "<p>En un període de 24 hores laborals rebràs un correu
-		// 		electrònic amb les teves dades d'accés al Campus Virtual de PrisMa.</p>";
-		// }
-		// else {
-		// 	$textIniciCurs = "<p>Uns dies abans de l'inici del curs podràs accedir a
-		// 	l'apartat general de l'aula amb les teves claus.</p>";
-		// 	if ( $apagar == $preuCar )
-		// 		$textIniciCurs = "<p>Uns dies abans de l'inici del curs rebràs un correu
-		// 		electrònic amb les teves dades d'accés al Campus Virtual de PrisMa.</p>";
-		// }
+		if ( $datai <= date('Y-m-d') ) { /*ha començat el curs*/
+			$textIniciCurs = "<p>En un període de 24 hores laborals podràs accedir al
+			curs amb les teves claus.</p>";
+			if ( $apagar == $preuCar )
+				$textIniciCurs = "<p>En un període de 24 hores laborals rebràs un correu
+				electrònic amb les teves dades d'accés al Campus Virtual de PrisMa.</p>";
+		}
+		else {
+			$textIniciCurs = "<p>Dos dies laborables abans de l'inici del curs podràs accedir a
+			l'apartat general de l'aula amb les teves claus.</p>";
+			if ( $apagar == $preuCar )
+				$textIniciCurs = "<p>Dos dies laborables abans de l'inici del curs rebràs un correu
+				electrònic amb les teves dades d'accés al Campus Virtual de PrisMa.</p>";
+		}
 
 		/* ######################################################################### */
 		$textAlertaConfirmacioInscripcio = '';
@@ -14882,34 +14884,34 @@ class IntranetProva
 		$conWeb->closeStmt();
 
 		/* ######################################################################### */
-		// $textConsentimentMailing = '';
-		// if ( $inscmail == '1' ) {
-		// 	$textConsentimentMailing = "
-		// 		<p>Et recordem que has marcat la casella per rebre correus electrònics
-		// 		informatius dels nostres cursos i serveis. Tot i això, podràs donar-te
-		// 		de baixa de la nostra llista de correus en qualsevol moment.</p>";
-		// }
+		$textConsentimentMailing = '';
+		if ( $inscmail == '1' ) {
+			$textConsentimentMailing = "
+				<p>Et recordem que has marcat la casella per rebre correus electrònics
+				informatius dels nostres cursos i serveis. Tot i això, podràs donar-te
+				de baixa de la nostra llista de correus en qualsevol moment.</p>";
+		}
 
 		/* ######################################################################### */
 		if ( $verificatDescompte == 1 ) {
 			//s'ha acceptat el descompte que pertoqui
-			// if ( $tipusDesc == 4 ) {
-			// 	//Cas USOC
-			// 	$textIntroductori = "
-			// 	<p>
-			// 	Des de la USOC ens han confirmat la teva afiliació i ens plau comunicar-te que ja t'hem inscrit en el curs en línia
-			// 	<strong style='color: ".$this->colors_destacats["msgDestacatCorreu1"]."'>".$titol."</strong> que es realitza
-			// 	<strong>".$this->__mostrarDatesIniciFi( $datai, $dataf )."</strong> amb les dades personals següents:
-			// 	</p>";
-			// }
-			// else if ( $tipusDesc == 5 || $tipusDesc == 6 || $tipusDesc == 7 || $tipusDesc == 8 ) {
-			// 	$textIntroductori = "
-			// 	<p>
-			// 	Hem rebut la teva sol·licitud i ens plau comunicar-te que ja t'hem inscrit en el curs en línia
-			// 	<strong style='color: ".$this->colors_destacats["msgDestacatCorreu1"]."'>".$titol."</strong> que es realitza
-			// 	<strong>".$this->__mostrarDatesIniciFi( $datai, $dataf )."</strong> amb les dades personals següents:
-			// 	</p>";
-			// }
+			if ( $tipusDesc == 4 ) {
+				//Cas USOC
+				$textIntroductori = "
+				<p>
+				Des de la USOC ens han confirmat la teva afiliació i ens plau comunicar-te que ja t'hem inscrit en el curs en línia
+				<strong style='color: ".$this->colors_destacats["msgDestacatCorreu1"]."'>".$titol."</strong> que es realitza
+				<strong>".$this->__mostrarDatesIniciFi( $datai, $dataf )."</strong> amb les dades personals següents:
+				</p>";
+			}
+			else if ( $tipusDesc == 5 || $tipusDesc == 6 || $tipusDesc == 7 || $tipusDesc == 8 ) {
+				$textIntroductori = "
+				<p>
+				Hem rebut la teva sol·licitud i ens plau comunicar-te que ja t'hem inscrit en el curs en línia
+				<strong style='color: ".$this->colors_destacats["msgDestacatCorreu1"]."'>".$titol."</strong> que es realitza
+				<strong>".$this->__mostrarDatesIniciFi( $datai, $dataf )."</strong> amb les dades personals següents:
+				</p>";
+			}
 
 			//actualitzar la columna VALID_DESC = 1
 			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updValidDescByInsc"] ) ) {
@@ -14923,34 +14925,34 @@ class IntranetProva
 			$conWeb->closeStmt();
 		}
 		else {
-			// if ( $tipusDesc == 4 ) {
-			// 	$textIntroductori = "
-			// 	<p>
-			// 	Des de la USOC ens comuniquen que no els consta la teva afiliació al sindicat,
-			// 	i per aquesta raó no hem aplicat el descompte, però igualment t'hem reservat
-			// 	una plaça amb les dades personals següents per al curs en línia
-			// 	<strong style='color: ".$this->colors_destacats["msgDestacatCorreu1"]."'>".$titol."</strong> que es realitza
-			// 	<strong>".$this->__mostrarDatesIniciFi( $datai, $dataf )."</strong>:
-			// 	</p>";
-			// }
-			// else if ( $tipusDesc == 5 || $tipusDesc == 6 || $tipusDesc == 7 || $tipusDesc == 8 ) {
-			// 	if ( $tipusDesc == 5 )
-			// 		$disposescarnet = "d’un carnet de discapacitat > 33%";
-			// 	else if ( $tipusDesc == 6 )
-			// 		$disposescarnet = "d’un carnet de família nombrosa";
-			// 	else if ( $tipusDesc == 7 )
-			// 		$disposescarnet = "d’un carnet de família monoparental";
-			// 	else
-			// 		$disposescarnet = "d’una acreditació per víctima de violència de gènere";
-			//
-			// 	$textIntroductori = "
-			// 	<p>
-			// 	Hem rebut la teva sol·licitud i, en no poder justificar que disposes ".$disposescarnet.", no hem pogut aplicar-te el descompte corresponent.
-			// 	Tot i així, t'hem inscrit amb les dades personals següents en el curs en línia
-			// 	<strong style='color: ".$this->colors_destacats["msgDestacatCorreu1"]."'>".$titol."</strong> que es realitza
-			// 	<strong>".$this->__mostrarDatesIniciFi( $datai, $dataf )."</strong>:
-			// 	</p>";
-			// }
+			if ( $tipusDesc == 4 ) {
+				$textIntroductori = "
+				<p>
+				Des de la USOC ens comuniquen que no els consta la teva afiliació al sindicat,
+				i per aquesta raó no hem aplicat el descompte, però igualment t'hem reservat
+				una plaça amb les dades personals següents per al curs en línia
+				<strong style='color: ".$this->colors_destacats["msgDestacatCorreu1"]."'>".$titol."</strong> que es realitza
+				<strong>".$this->__mostrarDatesIniciFi( $datai, $dataf )."</strong>:
+				</p>";
+			}
+			else if ( $tipusDesc == 5 || $tipusDesc == 6 || $tipusDesc == 7 || $tipusDesc == 8 ) {
+				if ( $tipusDesc == 5 )
+					$disposescarnet = "d’un carnet de discapacitat > 33%";
+				else if ( $tipusDesc == 6 )
+					$disposescarnet = "d’un carnet de família nombrosa";
+				else if ( $tipusDesc == 7 )
+					$disposescarnet = "d’un carnet de família monoparental";
+				else
+					$disposescarnet = "d’una acreditació per víctima de violència de gènere";
+
+				$textIntroductori = "
+				<p>
+				Hem rebut la teva sol·licitud i, en no poder justificar que disposes ".$disposescarnet.", no hem pogut aplicar-te el descompte corresponent.
+				Tot i així, t'hem inscrit amb les dades personals següents en el curs en línia
+				<strong style='color: ".$this->colors_destacats["msgDestacatCorreu1"]."'>".$titol."</strong> que es realitza
+				<strong>".$this->__mostrarDatesIniciFi( $datai, $dataf )."</strong>:
+				</p>";
+			}
 
 			//actualitzar la columna VALID_DESC = 2
 			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updValidDescByInsc"] ) ) {
@@ -14980,7 +14982,7 @@ class IntranetProva
 		$conWeb->closeStmt();
 
 		if ( $verificatNovell == 1 ) {
-			// $textNovell = "<p>I, per ser docent des de fa poc, quan hagis fet el pagament rebràs un codi personal i intransferible amb el qual podràs descomptar ".$preuDescompte." euros en la matrícula d’un altre curs!</p>";
+			$textNovell = "<p>I, per ser docent des de fa poc, quan hagis fet el pagament rebràs un codi personal i intransferible amb el qual podràs descomptar ".$preuDescompte." euros en la matrícula d’un altre curs!</p>";
 			//actualitzar la columna VALID_DESC = 1
 			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updValidNovellByInsc"] ) ) {
 				$stmt->bind_param("dd", $validDesc, $idInsc);
@@ -14993,7 +14995,7 @@ class IntranetProva
 			$conWeb->closeStmt();
 		}
 		else {
-			// $textNovell = "<p>T’informem, però, que no hem pogut validar la teva titulació, i per tant no ens consta que compleixis els requisits de la promoció per a docents novells i no et podrem enviar el codi amb el descompte per a un proper curs.</p>";
+			$textNovell = "<p>T’informem, però, que no hem pogut validar la teva titulació, i per tant no ens consta que compleixis els requisits de la promoció per a docents novells i no et podrem enviar el codi amb el descompte per a un proper curs.</p>";
 			//actualitzar la columna VALID_DESC = 2
 			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updValidNovellByInsc"] ) ) {
 				$stmt->bind_param("dd", $validDesc, $idInsc);
@@ -15013,39 +15015,23 @@ class IntranetProva
 
 		$conWeb->desconectarBD();
 
-		$msg = $templates->getTemplate_Dades_RequadreDadesPersonals(1);
-		$names_template = array("[NOM_ALUMNE]", "[COG_ALUMNE]", "[DNI_ALUMNE]", "[EMAIL_ALUMNE]",
-			"[TEL_ALUMNE]", "[ADRECA_ALUMNE]", "[CP_ALUMNE]", "[POBLACIO_ALUMNE]");
-		$names_function   = array($nom, $cog, $dni, $email, $telefon, $adreca, $cp, $poblacio);
-		$reqDadesAlumne = str_replace($names_template, $names_function, $msg);
-
-		$msg = $templates->getTemplate_Inscripcions_EnviamentInscripcio($fraccio,
-			$tipusCurs, $tipusDesc, $dataResR, $datai, $inscmail, $titolDocencia,
-			$titulacio, $verificatDescompte, $verificatNovell, $apagar, $preuCar, $conegut);
-		$names_template = array("[NOM_ALUMNE]", "[TITOL]", "[DATAI_DATAF]",
-			"[HORES]", "[PAY_DESC_ALUMNE]", "[ANTICI_PREU]", "[TEXT_DADES_ALUMNE]", "[TEXT_DESC_ALUMNE]",
-			"[TEXT_INICI_CURS]", "[TEXT_ALERT_CONF_INSCR]", "[TEXT_MANERES_PAGAR]");
-		$names_function   = array($nom, $titolCurs, $this->__mostrarDatesIniciFi( $datai, $dataf ),
-			$hores, $preuDescompte, $anticipiPreu, $reqDadesAlumne, $textAlumne,
-			$textIniciCurs, $textAlertaConfirmacioInscripcio, $textManeresPagar);
-
-		// $missatge = "<p>Benvolgut/da ".$nom.",</p>
-		// ".$textIntroductori."
-		// <div style='background-color:#e8ecf5;border:1px solid #d7deee;border-radius:2px;padding:5px 25px;margin-bottom:20px'>
-		// 	<p><strong>Nom:</strong> ".$nom." ".$cognoms."</p>
-		// 	<p><strong>NIF/NIE/passaport:</strong> ".$dni."</p>
-		// 	<p><strong>Correu electrònic:</strong> ".$email."</p>
-		// 	<p><strong>Telèfon de contacte:</strong> ".$telefon."</p>
-		// 	<p><strong>Adreça:</strong> ".$adreca." - ".$cp." ".$poblacio."</p>
-		// </div>";
-		// $missatge .= $textCursReconegut;
-		// $missatge .= $textEstudiant;
-		// $missatge .= $textPagament;
-		// $missatge .= $textNovell;
-		// $missatge .= $textIniciCurs;
-		// $missatge .= $textAlertaConfirmacioInscripcio;
-		// $missatge .= $textConsentimentMailing;
-		// $missatge .= "<p>Per a qualsevol consulta, no dubtis a posar-te en contacte amb nosaltres.</p>";
+		$missatge = "<p>Benvolgut/da ".$nom.",</p>
+		".$textIntroductori."
+		<div style='background-color:#e8ecf5;border:1px solid #d7deee;border-radius:2px;padding:5px 25px;margin-bottom:20px'>
+			<p><strong>Nom:</strong> ".$nom." ".$cognoms."</p>
+			<p><strong>NIF/NIE/passaport:</strong> ".$dni."</p>
+			<p><strong>Correu electrònic:</strong> ".$email."</p>
+			<p><strong>Telèfon de contacte:</strong> ".$telefon."</p>
+			<p><strong>Adreça:</strong> ".$adreca." - ".$cp." ".$poblacio."</p>
+		</div>";
+		$missatge .= $textCursReconegut;
+		$missatge .= $textEstudiant;
+		$missatge .= $textPagament;
+		$missatge .= $textNovell;
+		$missatge .= $textIniciCurs;
+		$missatge .= $textAlertaConfirmacioInscripcio;
+		$missatge .= $textConsentimentMailing;
+		$missatge .= "<p>Per a qualsevol consulta, no dubtis a posar-te en contacte amb nosaltres.</p>";
 
 		$subject = "Inscripció al curs ".$titol;
 
@@ -15458,31 +15444,31 @@ class IntranetProva
 		// 	<p>Un cop hagis realitzat el pagament és important que conservis el
 		// 	justificant bancari fins que t'arribi un correu electrònic que confirmi
 		// 	que l'hem rebut correctament.</p>";
-		// if ( $apagar == $preuCar ) {
-		// 	$textManeresPagar.="
-		// 		<p style='text-decoration:underline'>Nota: si estàs inscrit en un altre
-		// 		curs <em>on-line</em> de PrisMa però et falta efectuar el pagament o
-		// 		b&eacute; t'has trobat amb alguna incidència en l'import, contacta amb
-		// 		nosaltres per recalcular el preu.</p>";
-		// }
-		// $textPagament = '';
-		// if ($fraccio == 1) {
-		// 	$textPagament = "
-		// 		<p>Perquè puguem fraccionar el pagament, t'agrairíem que ens comuniquis,
-		// 		contestant aquest mateix correu, com vols pagar els
-		// 		<strong>".$preuDescompte." euros</strong>".$textAlumne." (quantitats i terminis) i que
-		// 		efectuís tots els ingressos escollint una de les opcions següents: </p>";
-		// 	$textPagament .= $textManeresPagar;
-		// 	$textPagament .= "
-		// 		<p>T'informem que cal efectuar un primer pagament a l'inici del curs i
-		// 		que després de la finalització d'aquest encara disposaràs d'una setmana
-		// 		per acabar de pagar els ".$preuDescompte." euros.</p>";
-		// }
-		// else {
-		// 	$textPagament = "
-		// 		<p>Per tal de pagar els <strong>".$preuDescompte." euros</strong> de la matrícula".$textAlumne.",
-		// 		pots escollir una de les opcions següents:</p> ".$textManeresPagar;
-		// }
+		if ( $apagar == $preuCar ) {
+			$textManeresPagar.="
+				<p style='text-decoration:underline'>Nota: si estàs inscrit en un altre
+				curs <em>on-line</em> de PrisMa però et falta efectuar el pagament o
+				b&eacute; t'has trobat amb alguna incidència en l'import, contacta amb
+				nosaltres per recalcular el preu.</p>";
+		}
+		$textPagament = '';
+		if ($fraccio == 1) {
+			$textPagament = "
+				<p>Perquè puguem fraccionar el pagament, t'agrairíem que ens comuniquis,
+				contestant aquest mateix correu, com vols pagar els
+				<strong>".$preuDescompte." euros</strong>".$textAlumne." (quantitats i terminis) i que
+				efectuís tots els ingressos escollint una de les opcions següents: </p>";
+			$textPagament .= $textManeresPagar;
+			$textPagament .= "
+				<p>T'informem que cal efectuar un primer pagament a l'inici del curs i
+				que després de la finalització d'aquest encara disposaràs d'una setmana
+				per acabar de pagar els ".$preuDescompte." euros.</p>";
+		}
+		else {
+			$textPagament = "
+				<p>Per tal de pagar els <strong>".$preuDescompte." euros</strong> de la matrícula".$textAlumne.",
+				pots escollir una de les opcions següents:</p> ".$textManeresPagar;
+		}
 
 		$anticipiPreu = 0;
 
@@ -15490,36 +15476,36 @@ class IntranetProva
 		$datesRealitzacio = "<strong>".$this->__mostrarDatesIniciFi($datai, $dataf)."</strong>";
 
 		/* ######################################################################### */
-		// $textEstudiant = '';
-		// if ( strpos($titulacio, "sóc estudiant de") !== false ) {
-		// 	$textEstudiant = "<p>En el teu cas, ​atès que encara ​no disposes d'aquesta titulació
-		// 	finalitzada, rebràs un certificat de PrisMa que p​odràs fer constar​ com ​a ​
-		// 	currículum personal però ​que ​no ​te donarà punts en convocatòries oficials
-		// 	del Departament d'Educació. En el cas que tinguis uns estudis universitaris
-		// 	finalitzats, si us plau, contacta amb nosaltres perquè rectifiquem la sol·licitud.</p>";
-		// }
+		$textEstudiant = '';
+		if ( strpos($titulacio, "sóc estudiant de") !== false ) {
+			$textEstudiant = "<p>En el teu cas, ​atès que encara ​no disposes d'aquesta titulació
+			finalitzada, rebràs un certificat de PrisMa que p​odràs fer constar​ com ​a ​
+			currículum personal però ​que ​no ​te donarà punts en convocatòries oficials
+			del Departament d'Educació. En el cas que tinguis uns estudis universitaris
+			finalitzats, si us plau, contacta amb nosaltres perquè rectifiquem la sol·licitud.</p>";
+		}
 
 		/* ######################################################################### */
-		// $textCursReconegut = "<p>Aquest curs està reconegut pel Departament d'Educació
-		// de la Generalitat de Catalunya i té una durada lectiva de <strong>".$hores." hores</strong>.</p>";
-		//
-		// if ($dataResR==null or $dataResR=='') {
-		// 	$textCursReconegut = "<p>Aquest curs té una durada lectiva de <strong>";
-		// 	$textCursReconegut .= $hores." hores</strong>.<p>
-		// 	<p>PrisMa, com a entitat organitzadora, ha sol·licitat el reconeixement de
-		// 	les edicions del curs escolar 2020-2021 al Departament d'Educació. Tan bon
-		// 	punt surti la resolució t'avisarem a través del correu electrònic.";
-		// }
-		//
-		// if (
-		// 	strpos($perfil, "Consulta privada") !== false ||
-		// 	strpos($perfil, "No estic treballant") !== false ||
-		// 	strpos($perfil, "Altres") !== false
-		// ) {
-		// 	$textCursReconegut .= "Els nostres cursos compten com Formació Permanent
-		// 	del Professorat sempre que es realitzin posteriorment a la data d’expedició
-		// 	del títol d’accés a la docència (Magisteri o CAP / Màster en Educació Secundària).";
-		// }
+		$textCursReconegut = "<p>Aquest curs està reconegut pel Departament d'Educació
+		de la Generalitat de Catalunya i té una durada lectiva de <strong>".$hores." hores</strong>.</p>";
+
+		if ($dataResR==null or $dataResR=='') {
+			$textCursReconegut = "<p>Aquest curs té una durada lectiva de <strong>";
+			$textCursReconegut .= $hores." hores</strong>.<p>
+			<p>PrisMa, com a entitat organitzadora, ha sol·licitat el reconeixement de
+			les edicions del curs escolar 2020-2021 al Departament d'Educació. Tan bon
+			punt surti la resolució t'avisarem a través del correu electrònic.";
+		}
+
+		if (
+			strpos($perfil, "Consulta privada") !== false ||
+			strpos($perfil, "No estic treballant") !== false ||
+			strpos($perfil, "Altres") !== false
+		) {
+			$textCursReconegut .= "Els nostres cursos compten com Formació Permanent
+			del Professorat sempre que es realitzin posteriorment a la data d’expedició
+			del títol d’accés a la docència (Magisteri o CAP / Màster en Educació Secundària).";
+		}
 
 		$titolDocencia = (
 			strpos($perfil, "Consulta privada") !== false ||
@@ -15529,20 +15515,20 @@ class IntranetProva
 
 		/* ######################################################################### */
 		//Busquem la data d'inici del curs
-		// if ( $datai <= date('Y-m-d') ) { /*ha començat el curs*/
-		// 	$textIniciCurs = "<p>En un període de 24 hores laborals podràs accedir al
-		// 	curs amb les teves claus.</p>";
-		// 	if ( $apagar == $preuCar )
-		// 		$textIniciCurs = "<p>En un període de 24 hores laborals rebràs un correu
-		// 		electrònic amb les teves dades d'accés al Campus Virtual de PrisMa.</p>";
-		// }
-		// else {
-		// 	$textIniciCurs = "<p>Uns dies abans de l'inici del curs podràs accedir a
-		// 	l'apartat general de l'aula amb les teves claus.</p>";
-		// 	if ( $apagar == $preuCar )
-		// 		$textIniciCurs = "<p>Uns dies abans de l'inici del curs rebràs un correu
-		// 		electrònic amb les teves dades d'accés al Campus Virtual de PrisMa.</p>";
-		// }
+		if ( $datai <= date('Y-m-d') ) { /*ha començat el curs*/
+			$textIniciCurs = "<p>En un període de 24 hores laborals podràs accedir al
+			curs amb les teves claus.</p>";
+			if ( $apagar == $preuCar )
+				$textIniciCurs = "<p>En un període de 24 hores laborals rebràs un correu
+				electrònic amb les teves dades d'accés al Campus Virtual de PrisMa.</p>";
+		}
+		else {
+			$textIniciCurs = "<p>Dos dies laborables abans de l'inici del curs podràs accedir a
+			l'apartat general de l'aula amb les teves claus.</p>";
+			if ( $apagar == $preuCar )
+				$textIniciCurs = "<p>Dos dies laborables abans de l'inici del curs rebràs un correu
+				electrònic amb les teves dades d'accés al Campus Virtual de PrisMa.</p>";
+		}
 
 		/* ######################################################################### */
 		$textAlertaConfirmacioInscripcio = '';
@@ -15574,18 +15560,18 @@ class IntranetProva
 		$conWeb->closeStmt();
 
 		/* ######################################################################### */
-		// $textConsentimentMailing = '';
-		// if ( $inscmail == '1' ) {
-		// 	$textConsentimentMailing = "
-		// 		<p>Et recordem que has marcat la casella per rebre correus electrònics
-		// 		informatius dels nostres cursos i serveis. Tot i això, podràs donar-te
-		// 		de baixa de la nostra llista de correus en qualsevol moment.</p>";
-		// }
+		$textConsentimentMailing = '';
+		if ( $inscmail == '1' ) {
+			$textConsentimentMailing = "
+				<p>Et recordem que has marcat la casella per rebre correus electrònics
+				informatius dels nostres cursos i serveis. Tot i això, podràs donar-te
+				de baixa de la nostra llista de correus en qualsevol moment.</p>";
+		}
 
 		// /* ######################################################################### */
 		if ( $verificat == 1 ) {
-			// $textNovell = "<p>I, per ser docent des de fa poc, quan hagis fet el pagament rebràs un codi personal i intransferible amb el qual podràs descomptar ".$preuDescompte." euros en la matrícula d’un altre curs!</p>";
-			// $textNovell2 = " que ja hem validat el títol que ens vas enviar i t'hem inscrit";
+			$textNovell = "<p>I, per ser docent des de fa poc, quan hagis fet el pagament rebràs un codi personal i intransferible amb el qual podràs descomptar ".$preuDescompte." euros en la matrícula d’un altre curs!</p>";
+			$textNovell2 = " que ja hem validat el títol que ens vas enviar i t'hem inscrit";
 			//actualitzar la columna VALID_DESC = 1
 			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updValidNovellByInsc"] ) ) {
 				$stmt->bind_param("dd", $validDesc, $idInsc);
@@ -15598,8 +15584,8 @@ class IntranetProva
 			$conWeb->closeStmt();
 		}
 		else {
-			// $textNovell = "<p>T’informem, però, que no hem pogut validar la teva titulació, i per tant no ens consta que compleixis els requisits de la promoció per a docents novells i no et podrem enviar el codi amb el descompte per a un proper curs.</p>";
-			// $textNovell2 = " que ja t'hem inscrit";
+			$textNovell = "<p>T’informem, però, que no hem pogut validar la teva titulació, i per tant no ens consta que compleixis els requisits de la promoció per a docents novells i no et podrem enviar el codi amb el descompte per a un proper curs.</p>";
+			$textNovell2 = " que ja t'hem inscrit";
 			//actualitzar la columna VALID_DESC = 2
 			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updValidNovellByInsc"] ) ) {
 				$stmt->bind_param("dd", $validDesc, $idInsc);
@@ -15632,42 +15618,25 @@ class IntranetProva
 		$conWeb->desconectarBD();
 
 		if ( $tipusDesc >= 0 && $tipusDesc <= 3 ) {
-			// $missatge = "<p>Benvolgut/da ".$nom.",</p>
-			// <p>Hem rebut la teva sol·licitud i ens plau comunicar-te ".$textNovell2."
-			// en el curs en línia <strong style='color: ".$this->colors_destacats["msgDestacatCorreu1"]."'>";
-			// $missatge .= $titol."</strong> que es realitza <strong>";
-			// $missatge .= $this->__mostrarDatesIniciFi( $datai, $dataf )."</strong> amb les dades personals següents:</p>
-			//
-			// <div style='background-color:#e8ecf5;border:1px solid #d7deee;border-radius:2px;padding:5px 25px;margin-bottom:20px'>
-			// 	<p><strong>Nom:</strong> ".$nom." ".$cognoms."</p>
-			// 	<p><strong>NIF/NIE/passaport:</strong> ".$dni."</p>
-			// 	<p><strong>Correu electrònic:</strong> ".$email."</p>
-			// 	<p><strong>Telèfon de contacte:</strong> ".$telefon."</p>
-			// 	<p><strong>Adreça:</strong> ".$adreca." - ".$cp." ".$poblacio."</p>
-			// </div>";
-			// $missatge .= $textCursReconegut;
-			// $missatge .= $textEstudiant;
-			// $missatge .= $textPagament;
-			// $missatge .= $textNovell;
-			// $missatge .= $textIniciCurs;
-			// $missatge .= $textConsentimentMailing;
-			// $missatge .= "<p>Per a qualsevol consulta, no dubtis a posar-te en contacte amb nosaltres.</p>";
+			$missatge = "<p>Benvolgut/da ".$nom.",</p>
+			<p>Hem rebut la teva sol·licitud i ens plau comunicar-te ".$textNovell2." en el curs en línia <strong style='color: ".$this->colors_destacats["msgDestacatCorreu1"]."'>";
+			$missatge .= $titol."</strong> que es realitza <strong>";
+			$missatge .= $this->__mostrarDatesIniciFi( $datai, $dataf )."</strong> amb les dades personals següents:</p>
 
-			$msg = $templates->getTemplate_Dades_RequadreDadesPersonals(1);
-			$names_template = array("[NOM_ALUMNE]", "[COG_ALUMNE]", "[DNI_ALUMNE]", "[EMAIL_ALUMNE]",
-			   "[TEL_ALUMNE]", "[ADRECA_ALUMNE]", "[CP_ALUMNE]", "[POBLACIO_ALUMNE]");
-			$names_function   = array($nom, $cognoms, $dni, $email, $telefon, $adreca, $cp, $poblacio);
-			$reqDadesAlumne = str_replace($names_template, $names_function, $msg);
-
-			$msg = $templates->getTemplate_Inscripcions_EnviamentInscripcio($fraccio,
-			   $tipusCurs, $tipusDesc, $dataResR, $datai, $inscmail, $titolDocencia,
-			   $titulacio, $verificatDescompte, $verificat, $apagar, $preuCar, $conegut);
-			$names_template = array("[NOM_ALUMNE]", "[TITOL]", "[DATAI_DATAF]",
-			   "[HORES]", "[PAY_DESC_ALUMNE]", "[ANTICI_PREU]", "[TEXT_DADES_ALUMNE]", "[TEXT_DESC_ALUMNE]",
-			   "[TEXT_INICI_CURS]", "[TEXT_ALERT_CONF_INSCR]", "[TEXT_MANERES_PAGAR]");
-			$names_function   = array($nom, $titolCurs, $this->__mostrarDatesIniciFi( $datai, $dataf ),
-			   $hores, $preuDescompte, $anticipiPreu, $reqDadesAlumne, $textAlumne,
-			   $textIniciCurs, $textAlertaConfirmacioInscripcio, $textManeresPagar);
+			<div style='background-color:#e8ecf5;border:1px solid #d7deee;border-radius:2px;padding:5px 25px;margin-bottom:20px'>
+				<p><strong>Nom:</strong> ".$nom." ".$cognoms."</p>
+				<p><strong>NIF/NIE/passaport:</strong> ".$dni."</p>
+				<p><strong>Correu electrònic:</strong> ".$email."</p>
+				<p><strong>Telèfon de contacte:</strong> ".$telefon."</p>
+				<p><strong>Adreça:</strong> ".$adreca." - ".$cp." ".$poblacio."</p>
+			</div>";
+			$missatge .= $textCursReconegut;
+			$missatge .= $textEstudiant;
+			$missatge .= $textPagament;
+			$missatge .= $textNovell;
+			$missatge .= $textIniciCurs;
+			$missatge .= $textConsentimentMailing;
+			$missatge .= "<p>Per a qualsevol consulta, no dubtis a posar-te en contacte amb nosaltres.</p>";
 
 			$subject = "Inscripció al curs ".$titol;
 
@@ -15703,22 +15672,18 @@ class IntranetProva
 	  }
 
 		if ( $tipusDesc == 4 ) {
-			// if ( $verificat == 1 ) {
-			// 	$textNovellUsoc = "<p>Et confirmem que ja hem validat el títol que ens vas enviar, de manera que quan facis el pagament rebràs el codi de descompte per a docents novells (que podràs aplicar al pròxim curs de PrisMa a què et matriculis).</p>";
-			// 	$textNovellUsoc .= "<p>Quan des de la USOC ens confirmin la teva afiliació, t’enviarem les dades perquè puguis fer el pagament amb el descompte.</p>";
-			// }
-			// else {
-			// 	$textNovellUsoc = "<p>Ens sap greu informar-te que no hem pogut validar la teva titulació, i per tant no ens consta que compleixis els requisits de la promoció per a docents novells i no et podrem enviar el codi amb el descompte per a un proper curs.</p>";
-			// 	$textNovellUsoc .= "<p>Per altra banda, tan bon punt des de la USOC ens confirmin la teva afiliació, t’enviarem les dades per fer el pagament amb aquest descompte.</p>";
-			// }
+			if ( $verificat == 1 ) {
+				$textNovellUsoc = "<p>Et confirmem que ja hem validat el títol que ens vas enviar, de manera que quan facis el pagament rebràs el codi de descompte per a docents novells (que podràs aplicar al pròxim curs de PrisMa a què et matriculis).</p>";
+				$textNovellUsoc .= "<p>Quan des de la USOC ens confirmin la teva afiliació, t’enviarem les dades perquè puguis fer el pagament amb el descompte.</p>";
+			}
+			else {
+				$textNovellUsoc = "<p>Ens sap greu informar-te que no hem pogut validar la teva titulació, i per tant no ens consta que compleixis els requisits de la promoció per a docents novells i no et podrem enviar el codi amb el descompte per a un proper curs.</p>";
+				$textNovellUsoc .= "<p>Per altra banda, tan bon punt des de la USOC ens confirmin la teva afiliació, t’enviarem les dades per fer el pagament amb aquest descompte.</p>";
+			}
 
-			// $missatge = "<p>Benvolgut/da ".$nom.",</p>";
-			// $missatge .= $textNovellUsoc;
-			// $missatge .= "<p>Per a qualsevol consulta, no dubtis a posar-te en contacte amb nosaltres.</p>";
-
-			$msg = $templates->getTemplate_Inscripcions_EnviamentNovellUsoc($verificatNovell);
-			$names_template = array("[NOM_ALUMNE]");
-			$names_function   = array($nom);
+			$missatge = "<p>Benvolgut/da ".$nom.",</p>";
+			$missatge .= $textNovellUsoc;
+			$missatge .= "<p>Per a qualsevol consulta, no dubtis a posar-te en contacte amb nosaltres.</p>";
 
 			$subject = "Inscripció al curs ".$titol;
 
@@ -24719,7 +24684,7 @@ class IntranetProva
 
 						<p>Moltes gràcies,</p>";
 
-						$authSecre = $this->getAuthSMTP_Consultes();
+						$authSecre = $this->getAuthSMTP_Secretaria();
 						$userSecre = $authSecre[0];
 						$passSecre = $authSecre[1];
 						$nameUserSecre = $authSecre[2];
