@@ -8,7 +8,7 @@
     if (root) root.PrismaUc023BillingEntityPreview = api;
 })(typeof window !== 'undefined' ? window : null, function () {
     'use strict';
-    var ENDPOINT = '/intranet-dev/ajax/alumnes/uc023BillingEntityPreview.php';
+    var ENDPOINT = '/ajax/alumnes/uc023BillingEntityPreview.php';
 
     function mount(host, csrf, fetcher, document) {
         if (!host || typeof host.querySelector !== 'function'

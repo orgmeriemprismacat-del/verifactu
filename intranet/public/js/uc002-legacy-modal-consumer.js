@@ -4,8 +4,8 @@
     // UC-002 legacy student consultation: independent SIF reader. Never call
     // guardarDadesPagament, guardarEnviarDadesPagament, or registerPayment.
     // The server endpoint is still 503 until authorized E2E cutover.
-    const endpoint = '/intranet-dev/ajax/alumnes/uc002ModalConsulta.php';
-    const paymentWorkspace = '/intranet-dev/alumnes/pagaments/';
+    const endpoint = '/ajax/alumnes/uc002ModalConsulta.php';
+    const paymentWorkspace = '/alumnes/pagaments/';
     const maxInvoices = 50;
 
     function positiveId(value) {
