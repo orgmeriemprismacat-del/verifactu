@@ -62,7 +62,7 @@ foreach ($sourceBlobs as $filename => $sha) {
     if ($menuOnly) {
         $browserCode = is_file($public) && !is_link($public) ? file_get_contents($public) : false;
         if (!is_string($browserCode)
-            || !str_contains($browserCode, '/intranet-dev/ajax/menu.php?action=nav')
+            || !str_contains($browserCode, '/ajax/menu.php?action=nav')
             || str_contains($browserCode, 'actualitzarDesplegableMenu.php')
             || preg_match('~(?:mostrarSideBar|consultaRolsEdicio|consultaRolsUsuari)\.php~', $browserCode)) {
             $violations[] = 'UNSAFE_OR_MISSING_MENU_BROWSER_FILE:' . $filename;
@@ -105,7 +105,7 @@ echo json_encode([
     'source_violations' => $violations,
     'legacy_menu_endpoints_unported' => $unportedAjax,
     'legacy_menu_endpoints_intentionally_replaced' => $legacyUnpublished,
-    'menu_replacement' => '/intranet-dev/ajax/menu.php (read-only, rechecked session)',
+    'menu_replacement' => '/ajax/menu.php (read-only, rechecked session)',
     'private_templates_unavailable' => $absentTemplates,
     'browser_ready' => false,
     'safe_to_deploy' => false,
