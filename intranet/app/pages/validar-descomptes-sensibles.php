@@ -244,5 +244,5 @@ small{color:#555}
   button.addEventListener('click',()=>{void run('resolve');});
 })();
 </script>
-<script nonce="<?= htmlspecialchars($nonce,ENT_QUOTES,'UTF-8') ?>" src="/intranet-dev/js/uc020b-price-projection.js"></script>
+<script nonce="<?= htmlspecialchars($nonce,ENT_QUOTES,'UTF-8') ?>" src="/js/uc020b-price-projection.js"></script>
 </body></html>
