@@ -125,7 +125,7 @@
 		);
 
 		$.ajax({
-			url: '/intranet-dev/ajax/alumnes/mostrarPromocioDocentNovell.php',
+			url: '/ajax/alumnes/mostrarPromocioDocentNovell.php',
 			method: 'POST',
 			data: { dni: dniUser, csrfToken: csrfToken() },
 			dataType: 'json',

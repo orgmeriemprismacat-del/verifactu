@@ -4,8 +4,8 @@
 (function (window, $) {
     'use strict';
 
-    var endpoint = window.location.origin + '/intranet-dev/ajax/alumnes/sifSituacioEconomica.php';
-    var documentEndpoint = window.location.origin + '/intranet-dev/ajax/alumnes/sifDocument.php';
+    var endpoint = window.location.origin + '/ajax/alumnes/sifSituacioEconomica.php';
+    var documentEndpoint = window.location.origin + '/ajax/alumnes/sifDocument.php';
 
     $(document).on('prisma:alumne:loaded', function () {
         var idInsc = firstEnrollmentIdFromDom();
