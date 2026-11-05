@@ -49,6 +49,8 @@ $course = [
 $html = PublicPrismaSummary::renderHtml($course, 'abc');
 summaryAssert(str_contains($html, 'data-prisma-summary-critical="1"'),
     'the shared summary carries resilient layout styles even without HTTP CSS');
+summaryAssert(str_contains($html, 'object-fit:contain') && str_contains($html, 'width:auto!important'),
+    'video cover is shown whole without cropping text embedded in the artwork');
 summaryAssert(str_contains($html, 'max-height:min(35dvh,300px)'),
     'large summary images are limited on desktop');
 summaryAssert(str_contains($html, 'max-height:min(29dvh,230px)'),
