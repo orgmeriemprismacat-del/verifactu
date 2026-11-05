@@ -20,6 +20,10 @@ new vm.Script(js, {filename:'mostrarInscripcioPack.min.js'});
 check(true, 'PACK JS parses');
 check(page.includes('-safe-retry-20261105-path-duplicate'),
   'new duplicate-specific JS cache marker deployed with page');
+check(php.indexOf('$uc107Attempted = true;') > 0 &&
+  php.indexOf('Uc107EnrollmentBatchScope::begin(') > php.indexOf('$uc107Attempted = true;') &&
+  php.indexOf('Uc107EnrollmentBatchScope::begin(') < php.indexOf('$connexio->reserveIdPag();'),
+  'duplicate admission check precedes IDPAG reservation');
 check(php.includes("=== 'UC107_EXISTING_ACTIVE_ENROLLMENT'"),
   'only the explicit stored academic duplicate is recognized');
 check(php.includes('&& !$packCommitAttempted && !$packEnrollmentCommitted'),
