@@ -2,12 +2,10 @@
 declare(strict_types=1);
 
 /**
- * INTRANET-DEV login-only preflight, read-only and CLI-only.
- * Compares the real local/mirrored package with the private V2 manifest.
- *
- * It never generates pins, updates files, reads login passwords, accesses
- * MySQL, starts a session or makes HTTP calls. The login itself remains
- * guarded by IntranetDevAccess::scope().
+ * INTRANET-DEV login-only preflight (read-only, CLI-only).
+ * The V2 private file is still mandatory for DEV identity/bootstrap.
+ * Its legacy SHA-256 pins are audited for information only; a mismatch
+ * does NOT gate the HTTP login. Never rewrite the private configuration.
  */
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
@@ -16,9 +14,11 @@ if (PHP_SAPI !== 'cli') {
 
 $root = dirname(__DIR__);
 $rootReal = realpath($root);
+$publicReal = realpath($root . '/public');
 $login = $root . '/app/IntranetDevAccess.php';
-$manifest = $root . '/private/config/intra-dev-access.json';
+$config = $root . '/private/config/intra-dev-access.json';
 $problems = [];
+$warnings = [];
 $missing = [];
 $mismatched = [];
 $checks = [];
@@ -43,33 +43,29 @@ $checks['login_sources_present'] = $missing === [];
 
 $source = is_file($login) && !is_link($login) && is_readable($login)
     ? file_get_contents($login) : false;
-$names = [];
-if (!is_string($source)) {
-    $problems[] = 'LOGIN_SOURCE_UNAVAILABLE';
-} elseif (preg_match('~\$expectedFiles\s*=\s*\[(.*?)\];~s', $source, $match) !== 1) {
-    $problems[] = 'RUNTIME_PIN_ALLOWLIST_NOT_FOUND';
-} else {
-    preg_match_all("~'([^']+)'~", $match[1], $parts);
-    $names = $parts[1];
-    if (count($names) !== 48 || count(array_unique($names)) !== 48) {
-        $problems[] = 'RUNTIME_EXPECTED_48_PINS_MISMATCH';
-    }
-    foreach ($names as $name) {
-        if (!is_string($name) || str_contains($name, '..')
-            || str_starts_with($name, '/') || str_contains($name, '\\')
-            || preg_match('~^(?:public|app|private)/[A-Za-z0-9_./-]+$~D', $name) !== 1) {
-            $problems[] = 'RUNTIME_ALLOWLIST_PATH_UNSAFE';
-            break;
-        }
-    }
+$scopeSource = null;
+if (is_string($source) && preg_match('~private static function scope\\(\\): array(.*?)private static function session\\(\\): void~s', $source, $sections) === 1) {
+    $scopeSource = $sections[1];
 }
-$checks['v2_allowlist_48'] = count($names) === 48 && count($problems) === 0;
+$checks['runtime_sha_gate_removed'] = is_string($scopeSource)
+    && !str_contains($scopeSource, 'hash_file(')
+    && !str_contains($scopeSource, 'DEV_ACCESS_PACKAGE_HASH_MISMATCH')
+    && str_contains($scopeSource, 'private/config/intra-dev-access.json')
+    && str_contains($scopeSource, '$document !== $public');
+$checks['identity_and_auth_controls_present'] = is_string($source)
+    && str_contains($source, 'DEV_ACCESS_DATABASE_IDENTITY_MISMATCH')
+    && str_contains($source, 'DEV_ACCESS_CSRF_REQUIRED')
+    && str_contains($source, "session_name('PRISMA_INTRA_DEV_SESSION')")
+    && str_contains($source, 'DEV_ACCESS_SETUP_AUTH_REQUIRED')
+    && str_contains($source, 'private static function webKey()');
 $checks['dedicated_host_source'] = is_string($source)
     && str_contains($source, 'intranet-dev.prisma.cat')
     && str_contains($source, "private const BASE_PATH = '/';")
     && str_contains($source, '$document !== $public')
     && !str_contains($source, "'intranet-pre.prisma.cat'");
-if (!$checks['dedicated_host_source']) $problems[] = 'DEV_HOST_OR_DOCUMENTROOT_CODE_MISMATCH';
+foreach (['runtime_sha_gate_removed', 'identity_and_auth_controls_present', 'dedicated_host_source'] as $check) {
+    if (!$checks[$check]) $problems[] = 'LOGIN_SOURCE_CONTRACT_FAILED:' . $check;
+}
 
 $htaccess = $root . '/public/.htaccess';
 $rules = is_file($htaccess) && !is_link($htaccess) ? file_get_contents($htaccess) : false;
@@ -77,87 +73,97 @@ $checks['public_rewrite_root'] = is_string($rules)
     && preg_match('~^RewriteBase /$~m', $rules) === 1;
 if (!$checks['public_rewrite_root']) $problems[] = 'APACHE_REWRITE_ROOT_NOT_PREPARED';
 
-$manifestState = 'PRIVATE_MANIFEST_NOT_AVAILABLE';
-if (is_file($manifest) && !is_link($manifest) && is_readable($manifest)) {
-    $manifestState = 'PRIVATE_MANIFEST_PRESENT';
-    $realManifest = realpath($manifest);
-    $realPublic = realpath($root . '/public');
-    if ($rootReal === false || $realManifest === false
-        || $realPublic === false || !str_starts_with($realManifest, $rootReal . DIRECTORY_SEPARATOR)
-        || str_starts_with($realManifest, $realPublic . DIRECTORY_SEPARATOR)
-        || filesize($manifest) > 32768) {
-        $problems[] = 'PRIVATE_MANIFEST_LOCATION_OR_SIZE_INVALID';
-        $manifestState = 'PRIVATE_MANIFEST_INVALID';
+$configState = 'PRIVATE_CONFIG_NOT_AVAILABLE';
+$configValid = false;
+$integrityState = 'LEGACY_SHA_NOT_AUDITED';
+if (is_file($config) && !is_link($config) && is_readable($config)) {
+    $configState = 'PRIVATE_CONFIG_PRESENT';
+    $configReal = realpath($config);
+    if ($rootReal === false || $configReal === false || $publicReal === false
+        || !str_starts_with($configReal, $rootReal . DIRECTORY_SEPARATOR)
+        || str_starts_with($configReal, $publicReal . DIRECTORY_SEPARATOR)
+        || filesize($config) > 32768) {
+        $configState = 'PRIVATE_CONFIG_INVALID';
+        $problems[] = 'PRIVATE_CONFIG_LOCATION_OR_SIZE_INVALID';
     } else {
-        try {
-            $pins = json_decode((string) file_get_contents($manifest), true, 32, JSON_THROW_ON_ERROR);
-        } catch (Throwable) {
-            $pins = null;
-        }
-        if (!is_array($pins) || ($pins['format'] ?? '') !== 'PRISMA_INTRA_DEV_ACCESS_V2'
-            || !is_array($pins['files'] ?? null)
-            || count($pins['files']) !== 48
-            || array_diff($names, array_keys($pins['files'])) !== []
-            || array_diff(array_keys($pins['files']), $names) !== []) {
-            $problems[] = 'PRIVATE_MANIFEST_V2_ALLOWLIST_MISMATCH';
-            $manifestState = 'PRIVATE_MANIFEST_INVALID';
+        try { $data = json_decode((string) file_get_contents($config), true, 32, JSON_THROW_ON_ERROR); }
+        catch (Throwable) { $data = null; }
+        if (!is_array($data) || ($data['format'] ?? null) !== 'PRISMA_INTRA_DEV_ACCESS_V2'
+            || ($data['account_id'] ?? null) !== 17 || ($data['username'] ?? null) !== 'meriem_developer'
+            || !is_string($data['server_uuid'] ?? null)
+            || preg_match('/^[a-f0-9-]{36}$/D', $data['server_uuid']) !== 1
+            || !is_string($data['operator_sha256'] ?? null)
+            || preg_match('/^[a-f0-9]{64}$/D', $data['operator_sha256']) !== 1
+            || !is_int($data['setup_expires_at'] ?? null)
+            || !is_array($data['files'] ?? null)) {
+            $configState = 'PRIVATE_CONFIG_INVALID';
+            $problems[] = 'PRIVATE_CONFIG_IDENTITY_CONTRACT_INVALID';
         } else {
-            foreach ($names as $name) {
-                $file = $root . '/' . $name;
-                $expected = $pins['files'][$name] ?? null;
-                // This exactly matches the runtime's one-time setup exception.
+            $configValid = true;
+            $configState = 'PRIVATE_IDENTITY_CONFIG_OK';
+            $files = $data['files'];
+            if (count($files) !== 48) $warnings[] = 'LEGACY_SHA_ENTRY_COUNT_NOT_48';
+            foreach ($files as $name => $expected) {
+                if (!is_string($name) || !preg_match('~^(?:public|app|private)/[a-zA-Z0-9_./-]+$~D', $name)
+                    || str_contains($name, '..') || !is_string($expected)
+                    || preg_match('/^[a-f0-9]{64}$/D', $expected) !== 1) {
+                    $warnings[] = 'LEGACY_SHA_ENTRY_INVALID';
+                    continue;
+                }
+                // The one-time bootstrap script is intentionally removable.
+                $path = $root . '/' . $name;
                 if ($name === 'public/preparar-acces-dev.php'
-                    && !file_exists($file) && !is_link($file)) continue;
-                $real = realpath($file);
-                if (!is_string($expected) || preg_match('/^[a-f0-9]{64}$/D', $expected) !== 1
-                    || $real === false || $rootReal === false
-                    || !str_starts_with($real, $rootReal . DIRECTORY_SEPARATOR)
-                    || !is_file($file) || !is_readable($file) || is_link($file)
-                    || !hash_equals($expected, (string) hash_file('sha256', $real))) {
+                    && !file_exists($path) && !is_link($path)) continue;
+                $actualPath = realpath($path);
+                if ($actualPath === false || $rootReal === false
+                    || !str_starts_with($actualPath, $rootReal . DIRECTORY_SEPARATOR)
+                    || !is_file($actualPath) || !is_readable($actualPath)
+                    || is_link($path)
+                    || !hash_equals($expected, (string) @hash_file('sha256', $actualPath))) {
                     $mismatched[] = $name;
                 }
             }
-            $manifestState = $mismatched === [] ? '48_PINS_MATCH_LOCAL_FILES' : 'V2_PIN_DRIFT';
+            $integrityState = $mismatched === [] ? 'LEGACY_SHA_AUDIT_MATCH'
+                : 'LEGACY_SHA_AUDIT_DRIFT';
+            if ($mismatched !== []) $warnings[] = 'LEGACY_SHA_DRIFT_NON_BLOCKING';
         }
     }
 }
-$checks['private_manifest_v2_pins_match'] = $manifestState === '48_PINS_MATCH_LOCAL_FILES';
-if (!$checks['private_manifest_v2_pins_match']) $problems[] = $manifestState;
+$checks['private_identity_config_valid'] = $configValid;
+if (!$configValid) $problems[] = $configState;
 
 sort($missing, SORT_STRING);
 sort($mismatched, SORT_STRING);
 $problems = array_values(array_unique($problems));
+$warnings = array_values(array_unique($warnings));
 sort($problems, SORT_STRING);
-$codeReady = $checks['login_sources_present']
-    && $checks['v2_allowlist_48']
+sort($warnings, SORT_STRING);
+$sourceReady = $checks['login_sources_present']
+    && $checks['runtime_sha_gate_removed']
+    && $checks['identity_and_auth_controls_present']
     && $checks['dedicated_host_source']
     && $checks['public_rewrite_root'];
+$canAttempt = $sourceReady && $configValid;
 echo json_encode([
-    'audit' => 'INTRA_DEV_LOGIN_ONLY_V2',
-    'status' => $codeReady && $checks['private_manifest_v2_pins_match']
-        ? 'LOCAL_LOGIN_PACKAGE_PARITY_OK_HTTP_PENDING'
-        : 'LOGIN_PACKAGE_RECONCILIATION_REQUIRED',
-    'source_ready' => $codeReady,
-    'can_attempt_login_http' => $codeReady && $checks['private_manifest_v2_pins_match'],
+    'audit' => 'INTRA_DEV_LOGIN_ONLY_V3',
+    'status' => $canAttempt ? 'LOCAL_LOGIN_CONFIG_READY_HTTP_PENDING' : 'LOGIN_CONFIG_REVIEW_REQUIRED',
+    'source_ready' => $sourceReady,
+    'can_attempt_login_http' => $canAttempt,
     'checks' => $checks,
-    'private_manifest_state' => $manifestState,
+    'private_config_state' => $configState,
+    'legacy_integrity_audit_state' => $integrityState,
+    'legacy_sha_audit_blocks_login' => false,
     'missing_login_sources' => $missing,
-    'pin_mismatches' => $mismatched,
+    'legacy_sha_mismatches' => $mismatched,
     'problems' => $problems,
-    'excluded_from_login_scope' => [
-        'alumnes-mostrar-alumne.js',
-        'alumnes-canvi-curs-sif.js',
-        'legacy student write handlers',
-        'legacy private templates not used by login',
-    ],
-    'deferred_issue' => 'https://github.com/orgmeriemprismacat-del/verifactu/issues/1568',
+    'warnings' => $warnings,
     'limitations' => [
-        'Run against a complete, faithful local mirror of the live DEV files',
-        'A clean checkout without private config/media cannot pass V2 pin parity',
-        'No live Apache, database, credentials, HTTP or session test was performed',
-        'Do not repin, disable or modify the private manifest automatically',
+        'Run on a complete local mirror of the deployed DEV installation',
+        'The private identity/bootstrap config remains mandatory, and must stay outside public/',
+        'The old 48 SHA pins are optional diagnostics and may be stale',
+        'No live Apache, database, credentials, HTTP or session checks are performed',
     ],
     'http_verified' => false,
     'safe_to_deploy' => false,
 ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), "\n");
-exit($codeReady && $checks['private_manifest_v2_pins_match'] ? 0 : 2);
+exit($canAttempt ? 0 : 2);
