@@ -53,7 +53,8 @@
             method: 'POST',
             contentType: 'application/json; charset=utf-8',
             dataType: 'json',
-            data: JSON.stringify({ id_insc: idInsc })
+            data: JSON.stringify({ id_insc: idInsc }),
+            headers: { 'X-CSRF-Token': $('meta[name="csrf-token-alumnes-lifecycle"]').attr('content') || '' }
         }).done(function (response) {
             if (response && response.resolution === 'FEATURE_DISABLED') {
                 renderUnavailable(

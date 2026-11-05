@@ -96,7 +96,7 @@ foreach ($ajax as $file) {
         && !str_contains($source, "require " . '$intranetRoot' . " . '/ajax/"),
         'public gateway points to legacy AJAX: ' . $relative);
 }
-$check($count === 84, 'unexpected public AJAX count: ' . $count);
+$check($count === 87, 'unexpected public AJAX count: ' . $count);
 foreach (['comprovarSessio.php', 'missatgesError.php'] as $name) {
     $check(is_file($root . '/app/inc/' . $name), 'missing private inc canonical: ' . $name);
 }
