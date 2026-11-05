@@ -121,7 +121,8 @@ if ($checks['environment_is_dev'] && $checks['web_database_is_web_dev']
               WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN
               ('inscripcions', 'curs', 'preu', 'descomptes', 'respGrups',
                'promocions', 'trobades', 'idpag_sequence',
-               'course_enrollment_pricing_snapshot')"
+               'course_enrollment_pricing_snapshot', 'params',
+               'uc107_enrollment_receipt', 'course_enrollment_attempt_journal')"
         );
         while ($row = $query->fetch_assoc()) {
             $tables[(string) $row['TABLE_NAME']] = strtoupper((string) $row['ENGINE']);
@@ -139,6 +140,8 @@ foreach (['inscripcions', 'curs', 'preu', 'descomptes', 'idpag_sequence'] as $ta
     $checks['table_' . $table] = isset($tables[$table]);
 }
 $checks['idpag_sequence_innodb'] = ($tables['idpag_sequence'] ?? '') === 'INNODB';
+$checks['uc107_receipt_innodb'] = ($tables['uc107_enrollment_receipt'] ?? '') === 'INNODB';
+$checks['uc106_attempt_journal_innodb'] = ($tables['course_enrollment_attempt_journal'] ?? '') === 'INNODB';
 $checks['idpag_counter_initialized'] = false;
 $checks['idpag_counter_not_behind_legacy'] = false;
 if ($db instanceof mysqli && $checks['table_idpag_sequence']) {
@@ -188,6 +191,38 @@ $checks['promo_web_tables_innodb'] =
     && ($tables['course_enrollment_pricing_snapshot'] ?? '') === 'INNODB';
 $checks['promo_code_sources_present'] = isset($tables['promocions'], $tables['trobades']);
 
+// Read-only parity with the exact student-document schema gate in the POST.
+$checks['uc087_student_document_schema_ready'] = false;
+if ($db instanceof mysqli && isset($tables['inscripcions'])) {
+    try {
+        require_once PrismaWebLayout::path('inc/Uc087EnrollmentSchemaGuard.php');
+        Uc087EnrollmentSchemaGuard::assertReady($db);
+        $checks['uc087_student_document_schema_ready'] = true;
+    } catch (Throwable) {
+        $warnings[] = 'UC087 student-document columns unavailable or require reviewed WEB migration.';
+    }
+}
+// The encryption parameter is private. Report only whether a current row exists,
+// not its contents; preflight never writes or changes it.
+$checks['enrollment_encryption_key_present'] = false;
+if ($db instanceof mysqli && isset($tables['params'])) {
+    try {
+        $stmt = $db->prepare(
+            "SELECT 1 FROM params WHERE TIPUS='keyEncriptar'
+             AND DATAI<=CURRENT_TIMESTAMP
+             AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)
+             AND VALOR IS NOT NULL AND VALOR<>'' LIMIT 1"
+        );
+        if ($stmt === false || !$stmt->execute() || !$stmt->store_result()) {
+            throw new RuntimeException('KEY_PREFLIGHT_UNAVAILABLE');
+        }
+        $checks['enrollment_encryption_key_present'] = $stmt->num_rows === 1;
+        $stmt->close();
+    } catch (Throwable) {
+        $warnings[] = 'Enrollment encryption parameter presence cannot be confirmed.';
+    }
+}
+
 if ($db instanceof mysqli) {
     $db->close();
 }
@@ -206,6 +241,8 @@ $enrollmentChecks = array_merge($uploadChecks, [
     'table_preu', 'table_descomptes', 'table_idpag_sequence',
     'idpag_sequence_innodb', 'idpag_counter_initialized',
     'idpag_counter_not_behind_legacy', 'smtp_dev_sink_or_mock',
+    'uc087_student_document_schema_ready', 'uc107_receipt_innodb',
+    'uc106_attempt_journal_innodb', 'enrollment_encryption_key_present',
     'smtp_isolation_code_present',
 ]);
 $allTrue = static function (array $required) use ($checks): bool {
