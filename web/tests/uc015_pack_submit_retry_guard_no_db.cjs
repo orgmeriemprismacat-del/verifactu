@@ -54,7 +54,7 @@ check(section('sendInscr.fail(function(', 'function validacioCampBuit(')
   'uncertain HTTP or network response blocks a second submission');
 check(source.includes('if (jqXHRMailing.status === 422)'),
   'only safe, pre-DB validation rejection lets user amend inputs');
-check(page.includes('-safe-retry-20261104'), 'cache-busted script will reach browsers');
+check(page.includes('-safe-retry-20261105-path'), 'cache-busted direct HASH version will reach browsers');
 const confirmed = section('sendInscr.done(function( msg ) {', 'sendInscr.fail(function(');
 check(confirmed.includes("PrismaPay.url('/packs/confirmacio/') +") &&
       confirmed.includes('encodeURIComponent(msg.trim())') &&
