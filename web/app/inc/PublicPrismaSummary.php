@@ -640,38 +640,41 @@ final class PublicPrismaSummary
     }
 
     /**
-     * Fallback del disseny genèric si l'FTP encara no serveix prisma-resum.css.
-     * Es manté aquí (un únic renderitzador) per no crear un modal propi de tastets.
-     * És dins del modal perquè l'AJAX només importa .prisma-summary-modal.
+     * Critical styling only: restore the original crearTastet() structure,
+     * including the video/cover, the 8/4 fact columns and footer CTA.
+     * This lives inside the AJAX modal so partial FTP deployments do not
+     * replace it with the later, visually unrelated card-style preview.
      */
     private static function criticalLayoutCss(): string
     {
         return <<<'CSS'
-/* Critical fallback shared by course, pack, CDD and tastet summaries.
-   The HTTP stylesheet provides the complete design, but on FTP releases
-   a missing/stale asset must not leave an unbounded image or clipped content. */
-.prisma-summary-modal .modal-dialog{max-width:820px;width:calc(100% - 1.5rem);margin:1rem auto}
-.prisma-summary-modal .modal-content{max-height:calc(100vh - 2rem);max-height:calc(100dvh - 2rem);overflow:hidden;background:var(--bg-white,#fff)}
+.prisma-summary-modal .modal-dialog{max-width:750px}
+.prisma-summary-modal .modal-content{max-height:calc(100vh - 2rem);max-height:calc(100dvh - 2rem);overflow:hidden}
 .prisma-summary-modal .modal-body{padding:0;overflow-y:auto;overscroll-behavior:contain}
-.prisma-summary-modal .summary-media{position:relative;display:flex;justify-content:center;align-items:center;overflow:hidden;background:var(--bg-body-destacat-color,#eee);min-height:150px}
-.prisma-summary-modal .summary-poster{display:block;width:auto!important;max-width:100%;height:auto;max-height:300px;max-height:min(35dvh,300px);object-fit:contain}
-.prisma-summary-modal .modal-close{top:.65rem;right:.75rem;z-index:20;width:36px;height:36px;border:0;border-radius:50%;background:var(--bg-white,#fff);color:var(--bg-button-close-modal,#333);cursor:pointer}
-.prisma-summary-modal .summary-primary{padding:1.35rem 1.2rem;min-width:0}
-.prisma-summary-modal .modal-titol-curs{display:block;font-size:1.27rem;line-height:1.55;margin:0 0 .8rem}
-.prisma-summary-modal .summary-label{display:inline-flex;align-items:center;background:var(--bg-body-destacat-color,#eee);margin:0 .45rem .3rem 0;padding:.15rem .5rem;border-radius:2px;font-size:.8rem;line-height:1.4}
-.prisma-summary-modal .summary-label-cdd{background:var(--bg-cdd,#7e528c);color:#fff}
-.prisma-summary-modal .summary-description{line-height:1.56;overflow-wrap:break-word}
-.prisma-summary-modal .summary-aside{display:flex;flex-direction:column;gap:.7rem;min-width:0;padding:1.4rem 1.1rem;background:var(--bg-body-white,#fff)}
-.prisma-summary-modal .summary-course-link{display:block;text-align:center;padding:.65rem;border-radius:3px;background:var(--text-blue-link,#456eaf);color:#fff;text-decoration:none}
-.prisma-summary-modal .summary-facts{margin:0;padding:0;list-style:none}
-.prisma-summary-modal .summary-facts li{display:grid;grid-template-columns:1.4rem 4.5rem minmax(0,1fr);align-items:start;gap:.35rem;padding:.55rem 0;border-bottom:1px solid var(--borders,#ddd);line-height:1.45}
+.prisma-summary-modal .modal-close{top:.4rem;right:.45rem;z-index:90;width:36px;height:36px;border:0;cursor:pointer}
+.prisma-summary-modal .summary-media{position:relative;width:100%;overflow:hidden}
+.prisma-summary-modal .summary-media.has-video{height:0;padding-top:32px;padding-bottom:52%;background:var(--bg-body-destacat-color,#eee)}
+.prisma-summary-modal .summary-media.has-video .summary-poster{position:absolute;top:0;left:0;display:block;width:100%;height:100%;object-fit:contain}
+.prisma-summary-modal .summary-media:not(.has-video) .summary-poster{display:block;width:100%;height:auto;object-fit:contain}
+.prisma-summary-modal .summary-media .summary-play{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:68px;height:48px;margin:0;padding:0;background:none;border:0;z-index:63}
+.prisma-summary-modal .summary-video{position:absolute;inset:0;width:100%;height:100%;border:0}
+.prisma-summary-modal .summary-content{display:flex;flex-wrap:wrap}
+.prisma-summary-modal .summary-primary,.prisma-summary-modal .summary-aside{min-width:0}
+.prisma-summary-modal .summary-description{margin:10px 8px 10px 3px;text-align:justify;line-height:1.55;overflow-wrap:break-word}
+.prisma-summary-modal .summary-description p{margin:0 0 .65rem}
+.prisma-summary-modal .summary-facts{margin:0;padding:0 5px;list-style:none}
+.prisma-summary-modal .summary-facts li{display:flex;align-items:center;gap:.25rem;line-height:1.5;padding:5px 0;border-bottom:1px solid var(--border-bottom-gray-extra-light,#ddd)}
 .prisma-summary-modal .summary-facts li:last-child{border:0}
-.prisma-summary-modal .summary-fact-value{overflow-wrap:anywhere}
-@media(max-width:767px){.prisma-summary-modal .modal-dialog{max-width:calc(100vw - 1rem);margin:.5rem auto}.prisma-summary-modal .modal-content{max-height:calc(100vh - 1rem);max-height:calc(100dvh - 1rem)}.prisma-summary-modal .summary-poster{max-height:min(29dvh,230px)}.prisma-summary-modal .summary-primary,.prisma-summary-modal .summary-aside{padding:1rem}.prisma-summary-modal .summary-aside{border-left:0!important;border-top:1px solid var(--borders,#ddd)}}
+.prisma-summary-modal .summary-fact-label{flex:1 1 auto;min-width:0}
+.prisma-summary-modal .summary-fact-value{max-width:58%;text-align:right;overflow-wrap:anywhere}
+.prisma-summary-modal .summary-included-courses ul{list-style:disc;padding-left:1.25rem}
+.prisma-summary-modal .modal-footer{padding:0}
+.prisma-summary-modal .summary-course-link{display:block;text-align:center;text-decoration:none}
+@media(max-width:767px){.prisma-summary-modal .modal-dialog{width:calc(100% - 1rem);max-width:none;margin:.5rem auto}.prisma-summary-modal .modal-content{max-height:calc(100vh - 1rem);max-height:calc(100dvh - 1rem)}.prisma-summary-modal .summary-media.has-video{padding-bottom:47%}.prisma-summary-modal .summary-primary,.prisma-summary-modal .summary-aside{flex:0 0 100%;max-width:100%}.prisma-summary-modal .summary-aside{border-left:0!important;border-top:1px solid var(--borders,#ddd)}}
 CSS;
     }
 
-    /** Pure, deterministic model -> one canonical modal markup for all contexts. */
+    /** Original PrisMa crearTastet() composition, with the unified safe model. */
     public static function renderHtml(array $model, string $requestCode): string
     {
         if (!in_array($model['kind'] ?? null, ['course', 'pack'], true)
@@ -689,36 +692,54 @@ CSS;
         $youtube = preg_match('/^[a-zA-Z0-9_-]{11}$/D',
             (string) ($model['videoId'] ?? '')) === 1
             ? (string) $model['videoId'] : '';
+
         $html = '<div class="veure-tastet prisma-summary-modal modal fade" id="veure_tastet_' .
-            $id . '" data-summary-kind="' . $kind . '" tabindex="-1" role="dialog" ' .
-            'aria-modal="true" aria-labelledby="summary-heading-' . $id . '">' .
+            $id . '" data-summary-kind="' . $kind . '" data-summary-layout="original" ' .
+            'tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="summary-heading-' . $id . '">' .
             '<style data-prisma-summary-critical="1">' . self::criticalLayoutCss() . '</style>' .
             '<div class="modal-dialog modal-dialog-centered" role="document">' .
             '<div class="modal-content border-0"><div class="modal-body">' .
             '<button type="button" class="modal-close border-0 position-absolute" ' .
             'data-dismiss="modal" aria-label="Tanca el resum">&times;</button>' .
-            '<div class="summary-media">';
+            '<div class="' . ($youtube !== ''
+                ? 'video-responsive video-tastet position-relative summary-media has-video'
+                : 'img-modal summary-media') . '">';
+
         if ($poster !== '') {
             $html .= '<img class="summary-poster w-100" src="' . self::escape($poster) .
-                '" alt="' . self::escape((string) (($model['alt'] ?? '') ?: 'Imatge del curs')) . '">';
+                '" alt="' . self::escape((string) (($model['alt'] ?? '') ?: 'Imatge del curs')) .
+                '" loading="lazy">';
         }
         if ($youtube !== '') {
-            $html .= '<button type="button" class="summary-play" data-summary-video="' .
-                self::escape($youtube) . '" aria-label="Reprodueix el vídeo del curs">' .
-                '<i class="fas fa-play" aria-hidden="true"></i>' .
-                '<span>Reprodueix el vídeo</span></button>';
+            // Match Video::mostrarVideoTastet(): an original YouTube-style
+            // play icon, without creating a third-party iframe until clicked.
+            $html .= '<button type="button" class="youtube-btn position-absolute summary-play" ' .
+                'data-summary-video="' . self::escape($youtube) .
+                '" aria-label="Reprodueix el vídeo del curs">' .
+                '<svg class="svg-btn-ytb" viewBox="0 0 68 48" aria-hidden="true">' .
+                '<path class="youtube-btn-bg" d="M66.52,7.74c-0.78-2.93-2.49-5.41-5.42-6.19' .
+                'C55.79,.13,34,0,34,0S12.21,.13,6.9,1.55C3.97,2.33,2.27,4.81,1.48,7.74' .
+                'C0.06,13.05,0,24,0,24s0.06,10.95,1.48,16.26c0.78,2.93,2.49,5.41,5.42,6.19' .
+                'C12.21,47.87,34,48,34,48s21.79-.13,27.1-1.55c2.93-.78,4.64-3.26,5.42-6.19' .
+                'C67.94,34.95,68,24,68,24s-.06-10.95-1.48-16.26z"></path>' .
+                '<path class="youtube-btn-triangle" d="M 45,24 27,14 27,34"></path>' .
+                '</svg></button>';
         }
-        $html .= '</div><div class="d-flex flex-column flex-md-row">' .
+
+        $html .= '</div><div class="d-flex flex-column flex-md-row summary-content">' .
             '<div class="col-12 col-md-8 summary-primary">' .
             '<div class="modal-titol-curs border-0 font-weight-bold" id="summary-heading-' .
             $id . '">';
-        $html .= '<span class="summary-label">' . ($kind === 'pack' ? 'PACK' : 'CURS') . '</span> ';
+        if ($kind === 'pack') {
+            $html .= '<span class="summary-label summary-label-pack">PACK</span> ';
+        }
         if ((string) ($model['cdd'] ?? '') !== '') {
             $html .= '<span class="summary-label summary-label-cdd">CDD ' .
                 self::escape((string) $model['cdd']) . '</span> ';
         }
         $html .= $title . '</div><div class="modal-descripcio-curta summary-description">' .
             self::safeDescription((string) ($model['descriptionHtml'] ?? '')) . '</div>';
+
         if ($kind === 'pack' && !empty($model['items'])) {
             $html .= '<section class="summary-included-courses"><h3>Cursos inclosos</h3><ul>';
             foreach ($model['items'] as $item) {
@@ -730,22 +751,33 @@ CSS;
             }
             $html .= '</ul></section>';
         }
-        $html .= '</div><div class="col-12 col-md-4 summary-aside border-left">' .
-            '<a class="summary-course-link" href="' . self::escape($url) . '">' .
-            ($kind === 'pack' ? 'Informació del pack' : 'Informació del curs') . '</a>';
+
+        $html .= '</div><div class="col-12 col-md-4 d-flex flex-column border-left my-2 summary-aside">' .
+            '<ul class="summary-facts">';
         $details = [
             ['far fa-clock', 'Durada', (string) ($model['hours'] ?? '')],
-            ['fas fa-signal', 'Nivells', implode(' | ', $model['levels'] ?? [])],
+            ['fas fa-signal', count($model['levels'] ?? []) === 1 ? 'Nivell' : 'Nivells',
+                implode(' | ', $model['levels'] ?? [])],
             ['fas fa-tag', 'Perfils', implode(' | ', $model['profiles'] ?? [])],
         ];
-        $html .= '<ul class="summary-facts">';
         foreach ($details as [$icon, $label, $value]) {
             if ($value === '') continue;
-            $html .= '<li><i class="' . $icon . '" aria-hidden="true"></i>' .
-                '<span class="summary-fact-label">' . $label . '</span>' .
-                '<span class="summary-fact-value">' . self::escape($value) . '</span></li>';
+            $html .= '<li class="d-flex flex-row align-items-center">' .
+                '<i class="' . $icon . '" aria-hidden="true"></i>' .
+                '<span class="text summary-fact-label">' . $label . '</span>' .
+                '<span class="negreta500 summary-fact-value">' . self::escape($value) .
+                '</span></li>';
         }
-        return $html . '</ul></div></div></div></div></div></div>';
+        // The historical enrollment/gift controls and price ranges relied
+        // on legacy financial assumptions. Do not recreate them until the
+        // verified WEB-PAY contract is implemented; retain the original
+        // position and style of the safe 'Més informació' footer.
+        return $html . '</ul></div></div><div class="clear-both"></div></div>' .
+            '<div class="modal-footer border-0">' .
+            '<a class="mesinformacio position-relative border-radius-2 text-center w-100 ' .
+            'border-0 summary-course-link" href="' . self::escape($url) . '">' .
+            'Més informació <i class="fas fa-long-arrow-alt-right" aria-hidden="true"></i>' .
+            '</a></div></div></div></div>';
     }
 
     private static function escape(string $raw): string
