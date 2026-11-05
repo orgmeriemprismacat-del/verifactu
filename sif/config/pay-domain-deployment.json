@@ -1956,6 +1956,7 @@
     "inc/Uc116ReissuedReceiptGate.php",
     "inc/Uc116SifDocumentClient.php",
     "index.php",
+    "manifest.json",
     "js1619773569/cdd-tastet.js",
     "js1619773569/lazysizes.min.js",
     "js1619773569/mostrarCurs.min.js",
