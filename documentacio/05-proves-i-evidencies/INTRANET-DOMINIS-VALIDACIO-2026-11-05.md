@@ -72,3 +72,14 @@ python3 intranet/tests/intra_dev_login_http_smoke.py
 `INTRA_SIF_01_DEV_PRE_RETURN.png`. No capturar passwords, tokens, IDs de sessió ni dades personals.
 
 **Condició de tancament:** logs de preflight, manifest privat V2 complet i consistent al servidor (no al repo), evidència HTTP de cadascun dels dos hosts, cookies host-only, login/home/logout real i prova de retorn SIF. **No executar FTP, SQL, SMTP, pagaments o AEAT dins d'aquesta tasca.**
+
+## Actualització d'evidències locals · 05/11/2026 (mateixa candidata)
+
+- Validat amb **PHP 8.4.24** el blob `f4b17774714f9709ca34ef6354a8dbe518dc294a` del validador SIF, amb `php -l` PASS i **44/44** casos natives d'origen i URL.
+- Nou test `intranet/tests/test-dev-pre-domain-session-asset-contract.php` verificat amb `php -l`, hash Git del fitxer local exactament `7003dc53aa16e87cec07832760e43916e64fba78`. Executat en **fixture sintètica** amb fonts/paths artificials: **67/67** comprovacions PASS; en substituir el default DEV pel prefix antic, falla correctament amb codi de sortida **2** i identifica `SIF_DEV_DEFAULT` / `SIF_OLD_DEV_PREFIX`. No confondre fixture amb execució sobre el checkout complet.
+- Nou probe HTTP Python `intranet/tests/intra_dev_pre_public_http_smoke.py` de Git blob `97be001102fa1dde51724f07d8f21c91724ff3a6`: `python -m py_compile` PASS, `--self-test` PASS (`OFFLINE_PARSER_ONLY`), sense POST ni credencials.
+- Execució anònima del mateix probe amb `--timeout 2`: DEV i PRE retornen `UNVERIFIED/URLError` per DNS/TLS/connectivitat en aquest entorn; codi de sortida **2**, `http_verified=false` i `login_verified=false`. **No és prova que els servidors estiguin avariats.**
+- Relectura de 10 fonts de GitHub de la candidata: **21/21 assertions estàtiques** de URL SIF, sessió DEV, `DocumentRoot`, assets i gateways. `preSessionVerified=false`.
+- GitHub Actions de la PR #1578 mostra jobs fallits sense passos executats a la mostra inspeccionada; **no atribuir fallada de codi ni donar PASS a CI**.
+
+**Conclusió:** contracte de domini i shell DEV conciliar en codi, però *NO-GO* per acreditar login/home/logout, atributs de cookie reals, recursos HTTP i segregació de sessions DEV/PRE fins que hi hagi execució de servidor i evidències de Comvive.
