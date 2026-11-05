@@ -44,6 +44,10 @@ $check(is_string($confirmationPhp)
     && str_contains($confirmationPhp, 'No 303: the HASH is the path identity'),
     'PACK page keeps the original confirmation path without a redirect');
 $check(is_string($confirmationPhp)
+    && str_contains($confirmationPhp, '$uc015PathTokenAccepted = true;')
+    && str_contains($confirmationPhp, 'if (!$uc015PathTokenAccepted && is_string($requestPath)'),
+    'recognized HASH is not mistakenly rejected by the subsequent path guard');
+$check(is_string($confirmationPhp)
     && str_contains($confirmationPhp, 'PackConfirmationToken'),
     'original token integrity/expiry validation remains in its AJAX consumer');
 
