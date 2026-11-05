@@ -20,7 +20,7 @@ $required = [
         '/app/inc/comprovarSessio.php',
         'STUDENT_CSRF_REQUIRED',
         'RECHECKED_SESSION_REQUIRED',
-        '/intranet-dev/ajax/alumnes/',
+        '/ajax/alumnes/',
     ],
     'app/ajax/alumnes/sifSituacioEconomica.php' => [
         "DevStudentAjaxReadContext::open('SIF_STUDENT_ECONOMIC_READ_ENABLED'",
@@ -67,10 +67,10 @@ foreach (['general.js', 'general_v5.js'] as $name) {
     $path = $root . '/tools/dev-shell-migration/candidates-js/' . $name;
     $source = is_file($path) ? file_get_contents($path) : false;
     if (!is_string($source)
-        || !str_contains($source, '/intranet-dev/ajax/menu.php?action=nav')
-        || !str_contains($source, '/intranet-dev/ajax/menu.php?action=user')
+        || !str_contains($source, '/ajax/menu.php?action=nav')
+        || !str_contains($source, '/ajax/menu.php?action=user')
         || !str_contains($source, "window.sessionStorage.setItem('intra-dev-menu-expanded'")
-        || str_contains($source, '/intranet-dev/ajax/actualitzarDesplegableMenu.php')
+        || str_contains($source, '/ajax/actualitzarDesplegableMenu.php')
         || preg_match('~(?:mostrarSideBar|consultaRolsEdicio|consultaRolsUsuari|consultaMenuLateralDesplegat)\.php~', $source)) {
         $fail[] = 'UNSAFE_MENU_CANDIDATE:' . $name;
     }
@@ -79,7 +79,7 @@ foreach (['general.js', 'general_v5.js'] as $name) {
     $browser = $root . '/public/js/' . $name;
     $source = is_file($browser) && !is_link($browser) ? file_get_contents($browser) : false;
     if (!is_string($source)
-        || !str_contains($source, '/intranet-dev/ajax/menu.php?action=nav')
+        || !str_contains($source, '/ajax/menu.php?action=nav')
         || str_contains($source, 'actualitzarDesplegableMenu.php')
         || preg_match('~(?:mostrarSideBar|consultaRolsEdicio|consultaRolsUsuari)\.php~', $source)) {
         $fail[] = 'UNSAFE_OR_MISSING_PUBLIC_MENU_JS:' . $name;

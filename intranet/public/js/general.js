@@ -30,7 +30,7 @@ setTimeout(function() {
 }, 7200000);
 
 let urlPaginaG = window.location.pathname.split('?')[0];
-let pathG = "/intranet-dev";
+let pathG = "";
 let nTooltipGlobal = 0;
 
 /* ############################ ACCIONS DE FORMS ############################ */

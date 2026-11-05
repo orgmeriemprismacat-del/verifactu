@@ -22,7 +22,7 @@ if (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') !== 'XMLHttpRequest') $deny(403);
 $origin = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
 $referer = (string) ($_SERVER['HTTP_REFERER'] ?? '');
 if (($origin !== '' && $origin !== 'https://intranet-dev.prisma.cat')
-    || ($referer !== '' && preg_match('~^https://intranet-pre\.prisma\.cat/[^#]*$~D', $referer) !== 1)) $deny(403);
+    || ($referer !== '' && preg_match('~^https://intranet-dev\.prisma\.cat/[^#]*$~D', $referer) !== 1)) $deny(403);
 $action = $_GET['action'] ?? null;
 if (!is_string($action) || !in_array($action, ['shell','user','nav','state','roles_edit','roles_user'], true)) $deny(404);
 

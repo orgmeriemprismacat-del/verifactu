@@ -15,11 +15,11 @@ final class DevStudentAjaxReadContext
             header('Allow: POST');
             throw new RuntimeException('METHOD_NOT_ALLOWED', 405);
         }
-        if (($_SERVER['HTTP_HOST'] ?? '') !== 'intranet-pre.prisma.cat'
-            && ($_SERVER['HTTP_HOST'] ?? '') !== 'intranet-pre.prisma.cat:443') {
+        if (($_SERVER['HTTP_HOST'] ?? '') !== 'intranet-dev.prisma.cat'
+            && ($_SERVER['HTTP_HOST'] ?? '') !== 'intranet-dev.prisma.cat:443') {
             throw new RuntimeException('HOST_NOT_ALLOWED', 403);
         }
-        if (parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH) !== '/intranet-dev/ajax/alumnes/' . $endpoint) {
+        if (parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH) !== '/ajax/alumnes/' . $endpoint) {
             throw new RuntimeException('PATH_NOT_ALLOWED', 403);
         }
         if (!in_array(strtolower((string) ($_SERVER['HTTPS'] ?? '')), ['on','1'], true)
@@ -33,8 +33,8 @@ final class DevStudentAjaxReadContext
         $origin = trim((string) ($_SERVER['HTTP_ORIGIN'] ?? ''));
         $referer = trim((string) ($_SERVER['HTTP_REFERER'] ?? ''));
         if (($origin === '' && $referer === '')
-            || ($origin !== '' && $origin !== 'https://intranet-pre.prisma.cat')
-            || ($referer !== '' && preg_match('~^https://intranet-pre\.prisma\.cat/intranet-dev/[^#]*$~D', $referer) !== 1)) {
+            || ($origin !== '' && $origin !== 'https://intranet-dev.prisma.cat')
+            || ($referer !== '' && preg_match('~^https://intranet-dev\.prisma\.cat/intranet-dev/[^#]*$~D', $referer) !== 1)) {
             throw new RuntimeException('SAME_ORIGIN_REQUIRED', 403);
         }
 
