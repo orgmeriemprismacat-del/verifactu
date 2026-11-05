@@ -701,6 +701,9 @@ CSS;
             '<div class="modal-content border-0"><div class="modal-body">' .
             '<button type="button" class="modal-close border-0 position-absolute" ' .
             'data-dismiss="modal" aria-label="Tanca el resum">&times;</button>' .
+            ($kind === 'pack'
+                ? '<div class="etiquetaPack position-absolute"><div class="nom">Pack</div></div>'
+                : '') .
             '<div class="' . ($youtube !== ''
                 ? 'video-responsive video-tastet position-relative summary-media has-video'
                 : 'img-modal summary-media') . '">';
@@ -730,12 +733,11 @@ CSS;
             '<div class="col-12 col-md-8 summary-primary">' .
             '<div class="modal-titol-curs border-0 font-weight-bold" id="summary-heading-' .
             $id . '">';
-        if ($kind === 'pack') {
-            $html .= '<span class="summary-label summary-label-pack">PACK</span> ';
-        }
+        // The original course title uses the classic CDD label, while packs
+        // use the slanted ribbon over the cover instead of a synthetic badge.
         if ((string) ($model['cdd'] ?? '') !== '') {
-            $html .= '<span class="summary-label summary-label-cdd">CDD ' .
-                self::escape((string) $model['cdd']) . '</span> ';
+            $html .= '<div class="nou cdd text-white float-left" title="CDD ' .
+                self::escape((string) $model['cdd']) . '">CDD</div> ';
         }
         $html .= $title . '</div><div class="modal-descripcio-curta summary-description">' .
             self::safeDescription((string) ($model['descriptionHtml'] ?? '')) . '</div>';
