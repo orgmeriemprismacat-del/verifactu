@@ -55,10 +55,20 @@ foreach ($sourceBlobs as $filename => $sha) {
         || str_contains($code, 'http://intranet-pre.prisma.cat'))) {
         $violations[] = 'UNSCOPED_LEGACY_URL:' . $filename;
     }
-    // Publication is a separate, reviewed action. Never allow a partial
-    // migration to turn these incomplete scripts into browser-executed code.
-    if (file_exists($public) || is_link($public)) {
-        $violations[] = 'PREMATURE_PUBLIC_COPY:' . $filename;
+    // Only the two read-only menu clients are staged under public/js on
+    // the DRAFT migration branch. Business JS stays private until its
+    // legacy mutations and Comvive parity are reconciled.
+    $menuOnly = in_array($filename, ['general.js', 'general_v5.js'], true);
+    if ($menuOnly) {
+        $browserCode = is_file($public) && !is_link($public) ? file_get_contents($public) : false;
+        if (!is_string($browserCode)
+            || !str_contains($browserCode, '/intranet-dev/ajax/menu.php?action=nav')
+            || str_contains($browserCode, 'actualitzarDesplegableMenu.php')
+            || preg_match('~(?:mostrarSideBar|consultaRolsEdicio|consultaRolsUsuari)\.php~', $browserCode)) {
+            $violations[] = 'UNSAFE_OR_MISSING_MENU_BROWSER_FILE:' . $filename;
+        }
+    } elseif (file_exists($public) || is_link($public)) {
+        $violations[] = 'PREMATURE_PUBLIC_BUSINESS_COPY:' . $filename;
     }
 }
 // Historic endpoints are intentionally not copied: both menu scripts
@@ -89,7 +99,9 @@ $status = $violations === [] ? 'PRIVATE_SOURCES_RECONCILED_RELEASE_BLOCKED'
 echo json_encode([
     'audit' => 'INTRA_DEV_JS_SOURCE_RECONCILIATION_V1',
     'status' => $status,
-    'private_candidates' => count($sourceBlobs),
+    'source_candidates' => count($sourceBlobs),
+    'menu_assets_staged_in_public_js' => ['general.js','general_v5.js'],
+    'business_assets_still_private' => 4,
     'source_violations' => $violations,
     'legacy_menu_endpoints_unported' => $unportedAjax,
     'legacy_menu_endpoints_intentionally_replaced' => $legacyUnpublished,

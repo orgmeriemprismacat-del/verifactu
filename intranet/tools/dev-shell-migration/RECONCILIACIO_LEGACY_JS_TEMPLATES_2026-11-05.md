@@ -12,7 +12,7 @@ a byte-parity de l'FTP actual.
 
 ## Sis scripts recuperats i normalitzats
 
-S'han creat sis candidats de revisió a la carpeta privada
+S'han conservat sis fonts candidates de revisió a la carpeta privada
 intranet/tools/dev-shell-migration/candidates-js/ (no pública).
 
 | Script | Git blob original | Adaptació | Bloqueig |
@@ -24,7 +24,7 @@ intranet/tools/dev-shell-migration/candidates-js/ (no pública).
 | alumnes-canvi-curs-sif.js | c3549ab4262395b801cc4c04f16023514c938b78 | Preview SIF separat amb sessió/CSRF i relectura WEB | Canvi efectiu antic no migrat; USOC es rebutja explícitament |
 | alumnes-mostrar-alumne-uc111.js | 787605d9fb23257ae432a5a34345f4f819ab978e | Endpoint nou `mostrarPromocioDocentNovell.php` amb sessió/CSRF | Depèn del carregador original d'alumne, encara no migrat |
 
-Aquestes versions són font candidata **no executable des del navegador**.
+Aquests fitxers són fonts candidates privades; **només `general.js` i `general_v5.js`** s'han preparat també a `public/js/` dins la branca DRAFT, amb el nou controlador de menú. **Els altres quatre no es publiquen.**
 Conserven lògica històrica per a comparació i no autoritzen producció
 ni publiquen pàgines econòmiques incompletes.
 
@@ -95,7 +95,7 @@ una comprovació de procedència privada no substitueix proves HTTP.
   de curs efectiu i la cerca antiga NO estan portades. El JS central
   encara les crida i alguns mutadors fan servir GET. No és segur
   publicar-lo.
-- Els sis JS continuen a `candidates-js/`. Els tres endpoints nous
+- Els sis candidats continuen a `candidates-js/`, però els dos JS del menú també s'han copiat a `public/js/` només a la branca. Els altres quatre continuen exclusivament privats. Els tres endpoints nous
   estan preparats en codi, amb flags d'UI OFF, no certificats
   en servidor. Nova prova estructural
   `tests/test-dev-student-menu-read.php` incorporada al preflight.
