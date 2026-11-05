@@ -7,6 +7,7 @@
 ## Què conté aquest estàndard
 | Fitxer | Usos |
 |---|---|
+| [llistat-noms-captures-png.md](llistat-noms-captures-png.md) | **Llista llegible per secretaria amb els 54 noms PNG i 14 noms específics PACK** |
 | [cataleg-global-evidencies.csv](cataleg-global-evidencies.csv) | **106 evidències reutilitzables** amb codi estable i el **nom concret del fitxer** derivat de l'ID_PROVA: 54 PNG i 52 exportacions/logs/PDF/XML |
 | [matriu-escenaris-operatius.csv](matriu-escenaris-operatius.csv) | **50 escenaris de prova**, cadascun amb captures recomanades, registres associats, UC i prioritat/condicionalitat; cap escenari és un PASS |
 | [matriu-uc-cobertura-evidencies.csv](matriu-uc-cobertura-evidencies.csv) | **142 files del catàleg històric + UC-130** mapejades a paquets, **no** pantalles concretes verificades de les 143 variants |
