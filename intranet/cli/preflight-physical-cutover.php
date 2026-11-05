@@ -24,6 +24,7 @@ $offlineChecks = [
     'tests/test-private-literal-requires.php',
     'tests/test-private-js-reconciliation.php',
     'tests/test-dev-student-menu-read.php',
+    'tests/test-sif-incident-session-serialization.php',
     'tests/test-private-template-dependencies.php',
     'tests/test-dev-explicit-rewrites.php',
     'tests/test-dev-url-boundary.php',
