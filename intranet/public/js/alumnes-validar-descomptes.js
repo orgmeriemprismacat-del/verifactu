@@ -1,5 +1,5 @@
 let urlPagina = window.location.pathname.split('?')[0];
-let path = "/intranet-dev/ajax/";
+let path = "/ajax/";
 
 function obtenirCsrfValidarDescomptes() {
 	const meta = document.querySelector('meta[name="csrf-token-validar-descomptes"]');

@@ -1,7 +1,7 @@
 (function () {
     'use strict';
 
-    const endpoint = '/intranet-dev/ajax/alumnes/usocFinancament.php';
+    const endpoint = '/ajax/alumnes/usocFinancament.php';
     let canManage = false;
 
     function csrfToken() {

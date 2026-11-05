@@ -9,7 +9,7 @@
     }
 }(typeof window === 'object' ? window : null, function () {
     'use strict';
-    var ENDPOINT = '/intranet-dev/ajax/alumnes/sifCasFiscal.php';
+    var ENDPOINT = '/ajax/alumnes/sifCasFiscal.php';
     var UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
     var SHA256 = /^[a-f0-9]{64}$/;
     var mounted = typeof WeakMap === 'function' ? new WeakMap() : null;
