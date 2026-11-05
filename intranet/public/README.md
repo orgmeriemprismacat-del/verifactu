@@ -3,7 +3,7 @@
 **No publicar aquesta branca directament al servidor.** Els fitxers d'aquesta carpeta encara no són un desplegament certificat.
 
 ## Distribució
-- `public/*.php`: 53 passarel·les de pàgina amb destí directe `app/pages/`, comprovació de fitxer i denegació de symlink; a més, el shell recuperat del servidor (`index.php`, `preparar-acces-dev.php`, `comprovar-entorn-dev.php`, `foto-perfil.php`).
+- `public/*.php`: 54 passarel·les de pàgina (53 històriques i una de SUPERADMIN) amb destí directe `app/pages/`, comprovació de fitxer i denegació de symlink; a més, el shell recuperat del servidor (`index.php`, `preparar-acces-dev.php`, `comprovar-entorn-dev.php`, `foto-perfil.php`).
 - `public/ajax/**`: 83 passarel·les amb destins fixos a `intranet/app/ajax/**` privat, amb directori de treball compatible i sense dispatch dinàmic de rutes.
 - `public/css`, `public/js`: localització canònica dels CSS/JS del navegador, inclòs el shell. S'han eliminat 23 CSS i 62 JS duplicats de `intranet/css/` i `intranet/js/` després de comparar-ne els SHA. Les URL HTTP DEV són `/css/...` i `/js/...`; les comprovacions de fitxers han d'apuntar a `intranet/public/`.
 - `public/assets`: recursos revisats del ZIP d'INTRANET-DEV, Bootstrap, fonts i llicències; les imatges de perfils són expressament excloses.
@@ -68,3 +68,25 @@ quan les dependències de PHP, CLI i tests les deixin d'utilitzar.
 `python3 intranet/tools/dev-shell-migration/test_intranet_dev_shell.py`
 
 Aquests controls no demostren disponibilitat al servidor. Estat **NO-GO**.
+
+## Extensió SUPERADMIN (05/11/2026)
+
+La candidata `feat/intranet-superadmin-public-app-20261105` afegeix
+`public/gestionar-accessos.php`, un **gateway fix** governat per
+`IntranetPublicBoundary` que invoca només
+`app/pages/gestionar-accessos.php`; no executa cap escriptura a la
+passarel·la pública. `app/IntranetAccessManagerPolicy.php` restringeix
+el rol al catàleg numèric `rols.ID` i a dues identitats aprovades.
+El mòdul s'habilita exclusivament amb configuració privada i després
+de les dues migracions de DEV verificades; en absència de flag, respon
+503 i no mostra l'administració.
+
+La URL serà `https://intranet-dev.prisma.cat/gestionar-accessos.php`
+sense prefix d'alias. El nou test de gateways espera 54 pàgines; la
+prova històrica dels blobs de les 53 anteriors es manté congelada.
+La configuració privada `additional_admin_account` requereix l'ID
+real de `77922662l` per permetre'n el login. Cap credencial ni
+manifest privat no s'inclou al repositori.
+
+**NO-GO de desplegament** fins a verificació amb MySQL/HTTP a Comvive
+i pla de rollback del login/ACL.

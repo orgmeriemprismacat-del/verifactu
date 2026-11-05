@@ -4,6 +4,7 @@ require_once __DIR__ . '/LegacyMenuRoleVisibility.php';
 require_once __DIR__ . '/LegacyInvoiceReadAuthorization.php';
 require_once __DIR__ . '/IntranetHomeTopic.php';
 require_once __DIR__ . '/IntranetProfileImages.php';
+require_once __DIR__ . '/IntranetAccessManagerPolicy.php';
 
 /** Original INTRA shell and migrated home/calendar data. No business writers. */
 final class IntranetDevHome
@@ -39,6 +40,7 @@ final class IntranetDevHome
     private static function link(array $a): ?string
     {
         if ($a['URL'] === '/home/') return self::BASE_PATH;
+        if ($a['URL'] === '/gestionar-accessos.php') return '/gestionar-accessos.php';
         if ($a['URL'] === '/perfil/mostra-perfil/') return '/perfil/mostra-perfil/';
         if (isset(self::CALENDARS[$a['URL']])) return self::BASE_PATH . '?apartat=' . (int) $a['ID'];
         return null;
@@ -131,11 +133,28 @@ final class IntranetDevHome
     public static function render(ConnexioIntranet $db, object $user, string $rolesHtml, string $csrf): string
     {
         $username = (string) $user->getUsuari()->get();
-        $profile = self::rows($db, 'SELECT NOM,COGNOMS,DEPARTAMENT,IMG_PERFIL FROM usuaris WHERE ID=17 AND USUARI=?', 's', [$username]);
+        $profile = self::rows($db, 'SELECT NOM,COGNOMS,DEPARTAMENT,IMG_PERFIL FROM usuaris WHERE USUARI=?', 's', [$username]);
         if (count($profile) !== 1) throw new RuntimeException('DEV_ACCESS_HOME_PROFILE_NOT_UNIQUE');
         $profile = $profile[0];
         [$where, $params] = LegacyMenuRoleVisibility::apartatPredicate($user->getRols());
+        // Keep the legacy role exclusions for other users. For either approved
+        // owner, add the actual catalog ID of SUPERADMIN, even if it is one of
+        // the legacy excluded IDs, without creating a global wildcard role.
+        $showProtectedMenu = false;
+        if (IntranetAccessManagerPolicy::isOwner($username)) {
+            $adminRole = self::rows($db, 'SELECT ID FROM rols WHERE UPPER(ROL)=?', 's', ['SUPERADMIN']);
+            if (count($adminRole) === 1 && (int)$adminRole[0]['ID'] > 0
+                && in_array((string)$adminRole[0]['ID'], $user->getRols(), true)) {
+                $where = '(' . $where
+                    . " OR LOCATE(CONCAT('|',?, '|'), CONCAT('|', COALESCE(apartats.ROLS_VISUALITZAR,''), '|')) > 0)";
+                $params[] = (string)$adminRole[0]['ID'];
+                $showProtectedMenu = true;
+            }
+        }
         $sections = self::rows($db, 'SELECT ID,ICONA,NOM,NIVELL,URL,ID_NIVELL_PARE FROM apartats WHERE ' . $where . ' ORDER BY NIVELL,ORDRE,ID', str_repeat('s', count($params)), $params);
+        $sections = array_values(array_filter($sections,
+            static fn(array $section): bool => $section['URL'] !== '/gestionar-accessos.php'
+                || $showProtectedMenu));
         $byId = [];$home = null;
         foreach ($sections as $s) { $byId[(int) $s['ID']] = $s;if ($s['URL'] === '/home/') $home = $s; }
         $name = trim($profile['NOM'] . ' ' . ($profile['COGNOMS'] ?? ''));$title = 'Perfil';

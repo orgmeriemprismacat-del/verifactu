@@ -1,3 +1,7 @@
+## 2026-11-05 · DEC-INTRA-ACCESS-MANAGER-2026-11-04-01 — SUPERADMIN numèric a la nova distribució
+
+**ACORDADA per la responsable, conciliada amb #1554:** rol `SUPERADMIN` amb ID real a `rols`, assignable exclusivament a `77922662l` i `meriem_developer`, afegit a tots els `apartats.ROLS_VISUALITZAR` sense eliminar rols anteriors. Pàgina privada `app/pages`, passarel·la `public/`, autentificació DEV dels dos comptes amb ID del segon pinat en configuració privada, control del menú i de permisos al servidor. Operacions de contrasenya inactives per defecte; migracions MySQL/HTTP/servidor pendents, sense desplegar ni fusionar. [Decisió i dependències](DEC-INTRA-ACCESS-MANAGER-2026-11-04-01.md).
+
 ## 2026-11-05 · Reconciliació DEC-INTRA-PERFIL-ORIGINAL-2026-11-04-01 (PR #1543)
 Restauració del perfil i la ruta originals dins del shell autenticat actual, fotografies privades servides amb validació d'usuari, rols en etiquetes i canvi de contrasenya legacy desactivat. Sense controlador paral·lel ni canvi del manifest DEV. [Decisió](DEC-INTRA-PERFIL-ORIGINAL-2026-11-04-01.md).
 

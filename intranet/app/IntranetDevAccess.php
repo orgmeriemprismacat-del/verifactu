@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/IntranetRuntimeEnvironment.php';
+require_once __DIR__ . '/IntranetDevAllowedAccount.php';
 
 /** First reviewed DEV login, using the existing credential/session contract.
  * No business routes, role grants, production login or normalized RBAC cutover.
@@ -69,6 +70,9 @@ final class IntranetDevAccess
         // Keep the 48-file integrity audit CLI-only and advisory.
         if (!IntranetRuntimeEnvironment::load() || getenv('SIF_ENV') !== 'development'
             || getenv('INTRA_RBAC_NORMALIZED_READ_WRITE_ENABLED')) throw new RuntimeException('DEV_ACCESS_ENVIRONMENT_NOT_PREPARED');
+        if (!IntranetDevAllowedAccount::validSecondaryConfig($scope)) {
+            throw new RuntimeException('DEV_ACCESS_SECONDARY_IDENTITY_INVALID');
+        }
         return $scope;
     }
 
@@ -80,6 +84,25 @@ final class IntranetDevAccess
         session_set_cookie_params(['lifetime' => 0, 'path' => self::BASE_PATH, 'secure' => true, 'httponly' => true, 'samesite' => 'Strict']);
         if (!session_start()) throw new RuntimeException('DEV_ACCESS_SESSION_UNAVAILABLE');
         if (!is_string($_SESSION['dev_csrf'] ?? null)) $_SESSION['dev_csrf'] = bin2hex(random_bytes(32));
+    }
+
+    /** A session principal is not inferred from an HTTP username field. */
+    private static function sessionActorName(): ?string
+    {
+        require_once __DIR__ . '/Text.php';
+        require_once __DIR__ . '/Usuari.php';
+        $serialized = $_SESSION['usuari'] ?? null;
+        if (!is_string($serialized) || $serialized === '' || strlen($serialized) > 65536) return null;
+        try {
+            $user = @unserialize($serialized, [
+                'allowed_classes' => [Usuari::class, Text::class], 'max_depth' => 64
+            ]);
+            if (!$user instanceof Usuari || !($user->getUsuari() instanceof Text)) return null;
+            $name = $user->getUsuari()->get();
+            return is_string($name) ? $name : null;
+        } catch (Throwable) {
+            return null;
+        }
     }
 
     private static function csrfField(): string
@@ -187,18 +210,23 @@ final class IntranetDevAccess
                 $_SESSION = [];session_regenerate_id(true);header('Location: ' . self::BASE_PATH, true, 303);exit;
             }
             $username = $_POST['username'] ?? null;$password = $_POST['password'] ?? null;
+            $expectedId = is_string($username)
+                ? IntranetDevAllowedAccount::expectedId($scope, $username) : null;
             $now = time();$attempt = $_SESSION['dev_login_attempt'] ?? ['count' => 0, 'start' => $now];
             if ($now - $attempt['start'] > 900) $attempt = ['count' => 0, 'start' => $now];
             if ($attempt['count'] >= 5) self::fail('DEV_ACCESS_LOGIN_RETRY_LATER', 429);
             $attempt['count']++;$_SESSION['dev_login_attempt'] = $attempt;
             unset($_SESSION['usuari']);
-            if (is_string($username) && $username === $scope['username'] && is_string($password) && strlen($password) <= 64 && $password !== '') {
+            if ($expectedId !== null && is_string($password) && strlen($password) <= 64 && $password !== '') {
                 $reader = self::intra($scope);
                 try {
                     $q = $reader->prepare('SELECT ID,USUARI,PASSWORD FROM usuaris WHERE USUARI=?');$q->bind_param('s', $username);$q->execute();$q->store_result();
                     if ($q->num_rows === 1) {
                         $q->bind_result($id, $actualUsername, $credential);$q->fetch();
-                        if ((int) $id === $scope['account_id'] && $actualUsername === $username && is_string($credential) && $credential !== '') {
+                        if ((int) $id === $expectedId
+                            && ($actualUsername === $username
+                                || ($expectedId !== 17 && strcasecmp($actualUsername, $username) === 0))
+                            && is_string($credential) && $credential !== '') {
                             $plain = self::decrypt($credential, self::webKey());
                             if ($plain !== null && hash_equals($plain, $password)) {
                                 if (!session_regenerate_id(true)) throw new RuntimeException('DEV_ACCESS_SESSION_UNAVAILABLE');
@@ -215,15 +243,21 @@ final class IntranetDevAccess
         }
         $configOk = false;
         if (isset($_SESSION['usuari']) && time() - (int) ($_SESSION['dev_seen_at'] ?? 0) <= 1800) {
-            $probe = self::intra($scope);$selected = false;
-            try {
-                $q = $probe->prepare('SELECT ID,USUARI FROM usuaris WHERE USUARI=?');$name = $scope['username'];
-                $q->bind_param('s', $name);$q->execute();$q->store_result();
-                if ($q->num_rows === 1) {
-                    $q->bind_result($id, $actualUsername);$q->fetch();
-                    $selected = (int) $id === $scope['account_id'] && $actualUsername === $scope['username'];
-                }
-            } finally { $probe->desconectarBD(); }
+            $name = self::sessionActorName();
+            $expectedId = is_string($name)
+                ? IntranetDevAllowedAccount::expectedId($scope, $name) : null;
+            $selected = false;
+            if ($expectedId !== null) {
+                $probe = self::intra($scope);
+                try {
+                    $q = $probe->prepare('SELECT ID,USUARI FROM usuaris WHERE USUARI=?');
+                    $q->bind_param('s', $name);$q->execute();$q->store_result();
+                    if ($q->num_rows === 1) {
+                        $q->bind_result($id, $actualUsername);$q->fetch();
+                        $selected = (int) $id === $expectedId && $actualUsername === $name;
+                    }
+                } finally { $probe->desconectarBD(); }
+            }
             // The existing bootstrap binds the exact current credential and
             // reloads roles/menu on every request. No second RBAC authority.
             if ($selected) require __DIR__ . '/inc/comprovarSessio.php';
@@ -300,19 +334,23 @@ final class IntranetDevAccess
             if (!isset($_SESSION['usuari']) || time() - (int) ($_SESSION['dev_seen_at'] ?? 0) > 1800) {
                 self::fail('DEV_ACCESS_AUTH_REQUIRED', 401);
             }
-            $reader = self::intra($scope);
+            $username = self::sessionActorName();
+            $expectedId = is_string($username)
+                ? IntranetDevAllowedAccount::expectedId($scope, $username) : null;
             $identityOk = false;
             $expectedAvatar = null;
-            try {
-                $q = $reader->prepare('SELECT ID,USUARI,IMG_PERFIL FROM usuaris WHERE USUARI=?');
-                $username = $scope['username'];
-                $q->bind_param('s', $username);$q->execute();$q->store_result();
-                if ($q->num_rows === 1) {
-                    $q->bind_result($id, $actualUsername, $imageReference);$q->fetch();
-                    $identityOk = (int) $id === $scope['account_id'] && $actualUsername === $username;
-                    if ($identityOk) $expectedAvatar = IntranetProfileImages::approvedFilename($imageReference);
-                }
-            } finally { $reader->desconectarBD(); }
+            if ($expectedId !== null) {
+                $reader = self::intra($scope);
+                try {
+                    $q = $reader->prepare('SELECT ID,USUARI,IMG_PERFIL FROM usuaris WHERE USUARI=?');
+                    $q->bind_param('s', $username);$q->execute();$q->store_result();
+                    if ($q->num_rows === 1) {
+                        $q->bind_result($id, $actualUsername, $imageReference);$q->fetch();
+                        $identityOk = (int) $id === $expectedId && $actualUsername === $username;
+                        if ($identityOk) $expectedAvatar = IntranetProfileImages::approvedFilename($imageReference);
+                    }
+                } finally { $reader->desconectarBD(); }
+            }
             if (!$identityOk) self::fail('DEV_ACCESS_AUTH_REQUIRED', 401);
             $configOk = false;
             require __DIR__ . '/inc/comprovarSessio.php';
