@@ -13,6 +13,13 @@ final class IntranetRuntimeEnvironment
         foreach (['SIF_LEGACY_INTRANET_DB', 'SIF_LEGACY_DB', 'SIF_LEGACY_HISTORY_DB'] as $prefix) {
             foreach (['DSN', 'USER', 'PASSWORD'] as $suffix) $keys[] = $prefix . '_' . $suffix;
         }
+        foreach ([
+            'INTRANET_ACCESS_MANAGER_ENABLED',
+            'INTRANET_ACCESS_MANAGER_PASSWORD_RESET_ENABLED',
+            'INTRANET_ACCESS_MANAGER_DB_DSN',
+            'INTRANET_ACCESS_MANAGER_DB_USER',
+            'INTRANET_ACCESS_MANAGER_DB_PASSWORD',
+        ] as $name) $keys[] = $name;
         foreach (['HOST', 'NAME', 'USER', 'PASSWORD', 'PORT', 'SOCKET'] as $suffix) {
             $keys[] = 'GESTIO_ADMIN_DB_' . $suffix;
         }
