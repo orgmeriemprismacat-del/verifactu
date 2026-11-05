@@ -42,7 +42,7 @@ const proposed = {operation_id: '1'.repeat(32), state: 'PROPOSED', uuid_factura:
     let h = harness(null); await h.mounted.ready;
     assert.equal(h.calls[0].payload.action, 'status'); assert.equal(h.calls[0].options.headers['X-CSRF-Token'], 'a'.repeat(64));
     assert.equal(h.calls[0].options.credentials, 'same-origin'); assert.equal(h.calls[0].options.redirect, 'error');
-    assert.equal(h.calls[0].url, '/intranet-dev/ajax/alumnes/uc076-registre-subsanacio.php');
+    assert.equal(h.calls[0].url, '/ajax/alumnes/uc076-registre-subsanacio.php');
     pass('initial load only reads session via fixed same-origin POST and CSRF');
     assert.equal(api.mount(h.doc), h.mounted); assert.equal(h.calls.length, 1); pass('mount is idempotent');
     h = harness(proposed); await h.mounted.ready;

@@ -15,10 +15,10 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, HTTPCookieProcessor, HTTPSHandler, Request, build_opener
 
-HOST = "intranet-pre.prisma.cat"
+HOST = "intranet-dev.prisma.cat"
 ORIGIN = "https://" + HOST
 BASE = ORIGIN + "/intranet-dev"
-ROOT_PATH = "/intranet-dev/"
+ROOT_PATH = "/"
 COOKIE_NAME = "PRISMA_INTRA_DEV_SESSION"
 
 class NoRedirect(HTTPRedirectHandler):
@@ -52,13 +52,13 @@ def form(html, field):
     return matches[0]["fields"]
 
 def main():
-    parser = argparse.ArgumentParser(description="Smoke HTTP autenticat, només intranet-pre.prisma.cat/intranet-dev/")
+    parser = argparse.ArgumentParser(description="Smoke HTTP autenticat, només intranet-dev.prisma.cat/")
     parser.add_argument("--preflight", action="store_true")
     parser.add_argument("--self-test", action="store_true")
     opt = parser.parse_args()
     if opt.self_test:
-        assert form('<form action="/intranet-dev/" method="post"><input name="csrf" value="a"><input name="password"></form>', "password")["csrf"] == "a"
-        assert form('<form action="/intranet-dev/" method="post"><input name="csrf" value="b"><input name="action" value="logout"></form>', "action")["csrf"] == "b"
+        assert form('<form action="/" method="post"><input name="csrf" value="a"><input name="password"></form>', "password")["csrf"] == "a"
+        assert form('<form action="/" method="post"><input name="csrf" value="b"><input name="action" value="logout"></form>', "action")["csrf"] == "b"
         print(json.dumps({"result": "PASS", "mode": "parser_offline_only"}))
         return 0
 

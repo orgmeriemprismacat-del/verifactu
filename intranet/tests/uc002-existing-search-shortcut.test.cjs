@@ -89,11 +89,11 @@ class Element {
     assert.ok(section);
     const form = section.querySelector('#uc002-legacy-modal-search');
     const workspaceLink = section.children.find(x => x.tag === 'a');
-    assert.equal(workspaceLink.href, '/intranet-dev/alumnes/pagaments/');
+    assert.equal(workspaceLink.href, '/alumnes/pagaments/');
     form.listeners.submit({preventDefault() {}});
     for (let i = 0; i < 8; i++) await Promise.resolve();
     assert.equal(requests.length, 1);
-    assert.equal(requests[0].url, '/intranet-dev/ajax/alumnes/uc002ModalConsulta.php');
+    assert.equal(requests[0].url, '/ajax/alumnes/uc002ModalConsulta.php');
     assert.equal(requests[0].options.method, 'POST');
     assert.equal(requests[0].options.body, '{"id_insc":12}');
     assert.equal(requests[0].options.headers['X-CSRF-Token'], 'a'.repeat(64));

@@ -15,15 +15,15 @@ if (!is_string($page) || !is_string($script)) {
 
 $assets = [
     'ajax/mostrarMain.php' => ['js', 'path + "mostrarMain.php"'],
-    'js/uc001-read-ui.js' => ['page', 'src="/intranet-dev/js/uc001-read-ui.js?'],
-    'css/general.min.css' => ['page', 'href="/intranet-dev/css/general.min.css?'],
-    'css/forms.min.css' => ['page', 'href="/intranet-dev/css/forms.min.css?'],
-    'css/table.css' => ['page', 'href="/intranet-dev/css/table.css?'],
-    'css/alerts.min.css' => ['page', 'href="/intranet-dev/css/alerts.min.css?'],
-    'css/modals.min.css' => ['page', 'href="/intranet-dev/css/modals.min.css?'],
-    'css/alumnes-factura.css' => ['page', 'href="/intranet-dev/css/alumnes-factura.css?'],
+    'js/uc001-read-ui.js' => ['page', 'src="/js/uc001-read-ui.js?'],
+    'css/general.min.css' => ['page', 'href="/css/general.min.css?'],
+    'css/forms.min.css' => ['page', 'href="/css/forms.min.css?'],
+    'css/table.css' => ['page', 'href="/css/table.css?'],
+    'css/alerts.min.css' => ['page', 'href="/css/alerts.min.css?'],
+    'css/modals.min.css' => ['page', 'href="/css/modals.min.css?'],
+    'css/alumnes-factura.css' => ['page', 'href="/css/alumnes-factura.css?'],
     'css/variables.css' => ['css', 'url(variables.css)'],
-    'img/sidebar.jpg' => ['css', 'url(/intranet-dev/img/sidebar.jpg)'],
+    'img/sidebar.jpg' => ['css', 'url(/img/sidebar.jpg)'],
 ];
 
 $passed = 0;

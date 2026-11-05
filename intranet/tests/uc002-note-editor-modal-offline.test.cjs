@@ -109,7 +109,7 @@ function fixture(id, responseMode = 'OK', sharedJournal = null) {
         f.section.querySelector('#uc002-notes-comfraccio').disabled);
     await f.preview.listeners.click();
     check('PREVIEW POST exact id', f.requests.length === 1 &&
-        f.requests[0].url === '/intranet-dev/ajax/alumnes/uc002ObservacionsPagament.php' &&
+        f.requests[0].url === '/ajax/alumnes/uc002ObservacionsPagament.php' &&
         f.requests[0].body.action === 'PREVIEW' && f.requests[0].body.id_insc === 42);
     check('preview cannot edit money', f.requests[0].options.method === 'POST' &&
         !Object.keys(f.requests[0].body).includes('amount'));

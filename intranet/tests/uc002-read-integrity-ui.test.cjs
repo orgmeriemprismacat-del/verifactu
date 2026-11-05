@@ -162,7 +162,7 @@ function deliverPaymentResult(response) {
     let html = '';
     const stub = {
         ...sandbox,
-        path: '/intranet-dev/ajax/',
+        path: '/ajax/',
         sifShowSuccess: text => {++success; successText = text;},
         sifShowError: () => {throw Error('Unexpected validation error');},
         loadWorkspace: () => {++refreshed;},
@@ -244,7 +244,7 @@ check('complete script bootstraps its own page without legacy dispatcher/network
     const surface = {bind() {return this;}, on(event, selector) {handlers.push([event, selector]); return this;}};
     const jquery = arg => {if (typeof arg === 'function') {arg();} return surface;};
     jquery.ajax = () => {++requests; throw Error('Unexpected bootstrap network');};
-    vm.runInNewContext(source, {window: {location: {pathname: '/intranet-dev/alumnes/pagaments/'}}, document: {}, $: jquery});
+    vm.runInNewContext(source, {window: {location: {pathname: '/alumnes/pagaments/'}}, document: {}, $: jquery});
     assert.equal(requests, 0);
     assert.ok(handlers.some(([event, selector]) => event === 'click' && selector === '#cercar-pagament'));
     assert.ok(handlers.some(([event, selector]) => event === 'submit' && selector === '.sif-payment-form'));
