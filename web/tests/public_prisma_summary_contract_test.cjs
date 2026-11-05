@@ -41,6 +41,8 @@ assert(!cddAdapter.includes('SELECT'), 'CDD adapter has no duplicate data querie
 assert(cddPage.includes('prisma-resum.js?ver=4'), 'CDD loads common JS');
 assert(cddPage.includes('prisma-resum.css?ver=3'), 'CDD loads updated common CSS');
 assert(!cddPage.includes('cdd-tastet.js?ver='), 'CDD specific JS is not loaded');
+assert(oldCddScript.includes('prisma-resum.css?ver=3'),
+       'CDD fallback uses the fresh shared CSS URL');
 assert(oldCddScript.includes('/js1619773569/prisma-resum.js'),
     'stale cached CDD pages redirect to the common controller');
 assert(!oldCddScript.includes('async function openPreview'),
