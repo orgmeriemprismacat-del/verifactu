@@ -24,7 +24,7 @@ function accessManagerDb(): mysqli {
     $user = (string)(getenv('INTRANET_ACCESS_MANAGER_DB_USER') ?: '');
     $pass = (string)(getenv('INTRANET_ACCESS_MANAGER_DB_PASSWORD') ?: '');
     if (!preg_match('/^mysql:host=([^;]+);port=([0-9]+);dbname=intra_dev;charset=utf8mb4$/D', $dsn, $matches)
-        || $user === '' || (int)$matches[2] < 1 || (int)$matches[2] > 65535) {
+        || $user === '' || $pass === '' || (int)$matches[2] < 1 || (int)$matches[2] > 65535) {
         throw new RuntimeException('Connexió d’escriptura no configurada');
     }
     $db = new mysqli($matches[1], $user, $pass, 'intra_dev', (int)$matches[2]);
@@ -105,8 +105,9 @@ try {
     [$actor, $roles] = SifAuthenticatedActor::fromUser($user);
     require_once dirname(__DIR__) . '/LegacyInvoiceReadAuthorization.php';
     LegacyInvoiceReadAuthorization::assertCanView($user, '/gestionar-accessos.php');
-} catch (Throwable) {
-    accessManagerError(401);
+} catch (Throwable $error) {
+    $status = (int)$error->getCode();
+    accessManagerError(in_array($status, [401, 403], true) ? $status : 503);
 }
 if (!IntranetAccessManagerPolicy::isOwner($actor)) {
     accessManagerError(403);
