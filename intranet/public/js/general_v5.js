@@ -1,5 +1,5 @@
 /* INTRANET-DEV migration branch browser asset. Menu reads only through
- * /intranet-dev/ajax/menu.php. No legacy menu state mutation.
+ * /ajax/menu.php on the dedicated DEV host. No legacy menu state mutation.
  * Deployment remains blocked by Comvive and authenticated HTTP acceptance. */
 /* ############################     RESPONSIVE     ############################ */
 

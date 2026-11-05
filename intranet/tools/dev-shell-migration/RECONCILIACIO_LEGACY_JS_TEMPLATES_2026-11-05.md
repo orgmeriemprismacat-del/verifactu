@@ -57,7 +57,9 @@ aquest POST**.
 Verificació offline a `tests/test-legacy-menu-compat.php`, inclosa
 al preflight. **No equival a proves HTTP, BD/SQL, sessió, RBAC, CSRF,
 Apache ni paritat FTP real**. S'ha de mantenir DRAFT/NO-GO fins
-al circuit d'acceptació. No s'han publicat els sis JS.
+al circuit d'acceptació. Els dos JS del menú estan preparats a
+`public/js/` dins la branca DRAFT, els quatre JS de negoci resten
+privats, i cap versió s'ha desplegat a Comvive.
 
 ## Tres plantilles privades no localitzades
 
