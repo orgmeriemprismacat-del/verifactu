@@ -7,8 +7,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
-const source = fs.readFileSync(path.join(root, 'js/uc002-legacy-modal-consumer.js'), 'utf8');
-const page = fs.readFileSync(path.join(root, 'alumnes-mostrar-alumne.php'), 'utf8');
+const source = fs.readFileSync(path.join(root, 'public/js/uc002-legacy-modal-consumer.js'), 'utf8');
+const page = fs.readFileSync(path.join(root, 'app/pages/alumnes-mostrar-alumne.php'), 'utf8');
 
 class Element {
     constructor(tag) {

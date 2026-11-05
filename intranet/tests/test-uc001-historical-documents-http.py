@@ -124,7 +124,13 @@ def main():
             for relative in paths:
                 target = root / relative
                 target.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(SOURCE / relative, target)
+                browser_asset = relative.startswith(('js/', 'css/'))
+                source_file = SOURCE / ('public/' + relative if browser_asset else relative)
+                shutil.copyfile(source_file, target)
+                if browser_asset:
+                    canonical = root / 'public' / relative
+                    canonical.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(source_file, canonical)
             assert not (Path(tmp) / 'sif').exists(), 'INTRANET fixture must not bundle PAY source'\n            context = root / 'SifInvoiceReadContext.php'
             context.write_text('''<?php
 class SifInvoiceReadContext {

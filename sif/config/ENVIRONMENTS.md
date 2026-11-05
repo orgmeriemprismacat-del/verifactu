@@ -42,17 +42,24 @@ L'entorn `sif_test` és exclusiu del SIF. Les BDs locals com `sif_legacy_test` i
 - PRE: `web-pre.prisma.cat` (BD `web_pre`) → `pay-pre.prisma.cat` (BD `sif_pre`).
 - PROD: `prisma.cat` (BD `gestio`) → `pay.prisma.cat` (BD `factures`).
 
-### INTRANET — domini compartit, instal·lacions separades (confirmat 30/10/2026)
+### INTRANET — dominis independents a l'arrel (decisió vigent 30/10/2026)
 
-| Entorn | URL base real de la intranet | BD INTRA | Enllaç SIF |
+| Entorn | URL base canònica | BD INTRA | Enllaç SIF |
 | --- | --- | --- | --- |
-| DEV | `https://intranet-pre.prisma.cat/intranet-dev/` | `intra_dev` | PAY-DEV, `sif_dev` |
-| PRE | `https://intranet-pre.prisma.cat/intranet-pre/` | `intra_pre` | PAY-PRE, `sif_pre` |
+| DEV | `https://intranet-dev.prisma.cat/` | `intra_dev` | PAY-DEV, `sif_dev` |
+| PRE | `https://intranet-pre.prisma.cat/` | `intra_pre` | PAY-PRE, `sif_pre` |
 | PROD | `https://intranet.prisma.cat/` | `intranet_prisma` | PAY-PROD, `factures` |
 
-**No existeix `intranet-dev.prisma.cat`.** El codi SIF de UC-008/010 ara valida host i *path de desplegament* exactes: el mateix origen PRE no autoritza a DEV a entrar al prefix de PRE. Els assets i endpoints de la pantalla `sif-verifactu.php` són relatius a la seva carpeta d'intranet.
+La topologia compartida `intranet-pre.prisma.cat/intranet-dev/` o `/intranet-pre/` és **superada**.
+El validador SIF `IncidentIntranetUrl::forEnvironment()` exigeix el host HTTPS exacte, arrel i cap prefix heretat.
+L'override privat `SIF_INTRANET_BASE_URL` ha de coincidir amb l'entorn; un valor antic és rebutjat,
+sense redirecció ni fallback creuat. DEV requereix `DocumentRoot=intranet/public/` a la instal·lació pròpia;
+PRE ha de tenir el seu propi vhost i webroot físic verificat (no inferir-lo del codi DEV).
 
-La separació real de cookies/sessions, credencials i destí de base de dades a cada instal·lació s'ha de contrastar al hosting abans de fer E2E. La resolució del SIF continua sent autoritativa del servidor i no deriva l'entorn del navegador ni del rol escollit. [Decisió](../../00-control/01-governanca/DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01.md).
+**La coincidència del codi no acredita encara** la separació real de cookies/sessions,
+configuració PHP/Apache, secrets ni credencials de cada host. Acreditar-la al servidor abans de desplegar.
+[Decisió vigent](../../00-control/01-governanca/DEC-ENV-INTRANET-SEPARATE-ROOTS-2026-10-30-02.md).
+[Seguiment d'accés](https://github.com/orgmeriemprismacat-del/verifactu/issues/1576).
 
 **Font detallada i estat d'inventari:** [Catàleg de BD i esquema](../../documentacio/05-bases-de-dades/CATALEG-DEV-TEST-PRE-2026-10-10.md).
 

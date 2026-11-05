@@ -14,7 +14,7 @@ $pay=$read('sif/public/api/payments/uc023-first-manual-settlement.php');
 $client=$read('intranet/SifInternalApiClient.php');
 $session=$read('intranet/Uc023FirstManualSettlementSessionJournal.php');
 $page=$read('intranet/alumnes-pagaments.php');
-$js=$read('intranet/js/uc023-first-manual-settlement.js');
+$js=$read('intranet/public/js/uc023-first-manual-settlement.js');
 $checks=[
  'Intranet terminal hard-503 before session and money'=>
     strpos($intra,'http_response_code(503);')!==false

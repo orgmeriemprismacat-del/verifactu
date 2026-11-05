@@ -1,4 +1,3 @@
 <?php
-declare(strict_types=1);
-require_once dirname(__DIR__, 2) . '/Uc001LegacyLookupEndpoint.php';
-Uc001LegacyLookupEndpoint::serve('invoices');
+// Private compatibility bridge. HTTP URL remains at public/ajax/alumnes/mostrarTotesFacturesUsuari_Factures.php.
+return require dirname(__DIR__, 2) . '/app/ajax/alumnes/mostrarTotesFacturesUsuari_Factures.php';

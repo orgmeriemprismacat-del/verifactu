@@ -162,7 +162,7 @@ foreach ([str_repeat('à', 501), "\xFF\xFF", "valid\xC3"] as $badObservations) {
 }
 
 // Browser acceptance must reach the typed HTTP boundary.
-$frontend = file_get_contents(dirname(__DIR__) . '/js/alumnes-genera-factura-abans-pagar.js');
+$frontend = file_get_contents(dirname(__DIR__) . '/public/js/alumnes-genera-factura-abans-pagar.js');
 if (!is_string($frontend)
     || !str_contains($frontend, "'#uc069-accept-fiscal-preview'")
     || !str_contains($frontend, 'confirmed_fiscal_snapshot: true')) {

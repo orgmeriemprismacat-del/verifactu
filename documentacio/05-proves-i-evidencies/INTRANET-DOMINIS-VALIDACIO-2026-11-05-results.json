@@ -1,0 +1,51 @@
+{
+  "audit": "INTRANET_DEV_PRE_RECONCILIATION_OFFLINE_2026_11_05",
+  "source_pr": 1431,
+  "candidate_pr": 1578,
+  "baseline_main": "50c3232bc9549354f4876b1a3b463d798ab55b80",
+  "native_php": {
+    "version": "8.4.24",
+    "validator_blob": "f4b17774714f9709ca34ef6354a8dbe518dc294a",
+    "lint": "PASS",
+    "url_cases": {
+      "passed": 44,
+      "total": 44
+    }
+  },
+  "new_php_contract": {
+    "blob": "7003dc53aa16e87cec07832760e43916e64fba78",
+    "lint": "PASS",
+    "fixture": {
+      "passed": 67,
+      "total": 67
+    },
+    "negative_old_prefix": {
+      "rejected": true,
+      "exit_code": 2
+    },
+    "full_checkout_run": false
+  },
+  "python_anonymous_probe": {
+    "blob": "97be001102fa1dde51724f07d8f21c91724ff3a6",
+    "py_compile": "PASS",
+    "self_test": "PASS",
+    "real_http": {
+      "dev": "UNVERIFIED_URLError",
+      "pre": "UNVERIFIED_URLError",
+      "exit_code": 2
+    }
+  },
+  "connector_static_checks": {
+    "source_files": 10,
+    "passed": 21,
+    "total": 21
+  },
+  "real_http_verified": false,
+  "login_home_logout_verified": false,
+  "assets_http_verified": false,
+  "pre_session_isolation_verified": false,
+  "ftp_verified": false,
+  "manifest_v2_real_files_verified": false,
+  "ci_verified": false,
+  "safe_to_deploy": false
+}

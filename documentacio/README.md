@@ -1,3 +1,5 @@
+> **Intranet DEV/PRE — decisió vigent:** dominis separats a l'arrel `intranet-dev.prisma.cat` i `intranet-pre.prisma.cat`. La topologia compartida és històrica i no s'ha de desplegar. [Acord](../00-control/01-governanca/DEC-ENV-INTRANET-SEPARATE-ROOTS-2026-10-30-02.md); retorn SIF segellat per entorn, sessions i login HTTP pendents d'acreditació (#1576).
+
 # Documentació vigent del projecte VERI*FACTU / SIF
 
 **UC-007 · DESENVOLUPAMENT COMPLET A MAIN (28/10/2026):** [certificació del recorregut intern F01–F07/AL16–AL18 DEV/TEST, SHA i límits](04-casos-us/UC-007/2026-10-28-integracio-main.md). #1395 fusionada a `94a80d08f6ea42491c2eeb2452df22e2c1f03a6f`; 19/119/8 comprovacions de blobs/dependències i 69 paths d'integració verificats estàticament. **SUPERADES PARCIALMENT PER aquest tancament** les notes UC007 de candidata/main pendent següents, conservades com a antecedent. Proves prèvies vinculades als seus blobs, sense nova execució; entorn i #444/#1376/#696 ajornats, sense desplegament ni activació.

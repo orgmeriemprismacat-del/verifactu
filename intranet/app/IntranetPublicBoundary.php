@@ -1,0 +1,65 @@
+<?php
+declare(strict_types=1);
+
+/** Fail-closed HTTP boundary for fixed INTRANET-DEV gateways. */
+final class IntranetPublicBoundary
+{
+    private const HOSTS = ['intranet-dev.prisma.cat', 'intranet-dev.prisma.cat:443'];
+    private const PREFIX = '/';
+
+    public static function inspect(array $req, string $file): ?string
+    {
+        $root = realpath(dirname(__DIR__));
+        $public = realpath(dirname(__DIR__) . '/public');
+        $gateway = realpath($file);
+        if ($root === false || $public === false || $gateway === false
+            || is_link(dirname(__DIR__) . '/public') || is_link($file)
+            || !is_file($gateway) || !str_starts_with($gateway, $public . DIRECTORY_SEPARATOR)) return 'GATEWAY_INVALID';
+        $script = $req['SCRIPT_FILENAME'] ?? null;
+        if (!is_string($script) || realpath($script) !== $gateway) return 'SCRIPT_MISMATCH';
+        $value = $req['DOCUMENT_ROOT'] ?? null;
+        $document = is_string($value) && $value !== '' ? realpath($value) : false;
+        if ($document !== $public) return 'PRIVATE_DOCUMENT_ROOT';
+        if (!in_array($req['HTTP_HOST'] ?? null, self::HOSTS, true)) return 'HOST_ONLY';
+        $uri = $req['REQUEST_URI'] ?? null;
+        $path = is_string($uri) ? parse_url($uri, PHP_URL_PATH) : false;
+        $relative = str_replace(DIRECTORY_SEPARATOR, '/', substr($gateway, strlen($public) + 1));
+        $allowed = [self::PREFIX . $relative];
+        switch ($relative) {
+            case 'alumnes-mostrar-alumne.php':
+                $allowed[] = self::PREFIX . 'alumnes/mostrar-alumne';
+                $allowed[] = self::PREFIX . 'alumnes/mostrar-alumne/';
+                break;
+            case 'alumnes-factura.php':
+                $allowed[] = self::PREFIX . 'alumnes/factura';
+                $allowed[] = self::PREFIX . 'alumnes/factura/';
+                break;
+            case 'alumnes-pagaments.php':
+                $allowed[] = self::PREFIX . 'alumnes/pagaments';
+                $allowed[] = self::PREFIX . 'alumnes/pagaments/';
+                break;
+        }
+        if (!is_string($path) || !in_array($path, $allowed, true)) return 'PATH_ONLY';
+        if (!in_array(strtolower((string) ($req['HTTPS'] ?? '')), ['on', '1'], true)
+            && (string) ($req['SERVER_PORT'] ?? '') !== '443') return 'HTTPS_REQUIRED';
+        return null;
+    }
+
+    public static function enforce(string $gatewayFile): void
+    {
+        if (PHP_SAPI === 'cli') return;
+        $rejection = self::inspect($_SERVER, $gatewayFile);
+        if ($rejection !== null) {
+            http_response_code(match ($rejection) {
+                'HOST_ONLY', 'PATH_ONLY' => 404,
+                'HTTPS_REQUIRED' => 426,
+                default => 503,
+            });
+            header('Content-Type: text/plain; charset=utf-8');
+            header('Cache-Control: no-store');
+            exit('INTRANET_RUNTIME_UNAVAILABLE');
+        }
+        header('Cache-Control: private, no-store, max-age=0');
+        header('X-Content-Type-Options: nosniff');
+    }
+}

@@ -142,7 +142,13 @@ def main():
                      'css/invoice-treatment-review.css']
             for name in files:
                 (fixture / name).parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(ROOT / name, fixture / name)
+                browser_asset = name.startswith(('js/', 'css/'))
+                source = ROOT / ('public/' + name if browser_asset else name)
+                shutil.copyfile(source, fixture / name)
+                if browser_asset:
+                    canonical = fixture / 'public' / name
+                    canonical.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(source, canonical)
             (fixture / 'inc').mkdir()
             (fixture / 'sessions').mkdir()
             (fixture / 'inc/comprovarSessio.php').write_text('<?php /* synthetic session boundary */')

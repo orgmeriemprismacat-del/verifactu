@@ -7,10 +7,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
-const guard = fs.readFileSync(path.join(root, 'js/uc002-legacy-modal-guard.js'), 'utf8');
-const consumer = fs.readFileSync(path.join(root, 'js/uc002-legacy-modal-consumer.js'), 'utf8');
-const page = fs.readFileSync(path.join(root, 'alumnes-mostrar-alumne.php'), 'utf8');
-const endpoint = fs.readFileSync(path.join(root, 'ajax/alumnes/uc002ModalConsulta.php'), 'utf8');
+const guard = fs.readFileSync(path.join(root, 'public/js/uc002-legacy-modal-guard.js'), 'utf8');
+const consumer = fs.readFileSync(path.join(root, 'public/js/uc002-legacy-modal-consumer.js'), 'utf8');
+const page = fs.readFileSync(path.join(root, 'app/pages/alumnes-mostrar-alumne.php'), 'utf8');
+const endpoint = fs.readFileSync(path.join(root, 'app/ajax/alumnes/uc002ModalConsulta.php'), 'utf8');
 
 class Element {
     constructor(tag) {
@@ -143,7 +143,7 @@ class Element {
     assert.equal(status().textContent, '', 'obsolete response cannot overwrite current modal status');
     assert.equal(body.children.filter(x => x.id === 'uc002-legacy-modal-panel').length, 1);
 
-    assert.match(page, /src="\/js\/alumnes-mostrar-alumne\.js\?ver=2\.1"/);
+    assert.match(page, /src="\/intranet-dev\/js\/alumnes-mostrar-alumne\.js\?ver=2\.1"/);
     assert.ok(page.indexOf('uc002-legacy-modal-guard.js') <
         page.indexOf('Uc002LegacyModalPageTag::render()'));
     assert.ok(endpoint.indexOf('http_response_code(503);') <

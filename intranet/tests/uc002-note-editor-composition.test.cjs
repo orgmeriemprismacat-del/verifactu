@@ -5,14 +5,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const file = p => fs.readFileSync(path.join(root, p), 'utf8');
-const pageTag = file('Uc002LegacyModalPageTag.php');
-const noteTag = file('Uc002LegacyNotePageTag.php');
-const reader = file('js/uc002-legacy-modal-consumer.js');
-const editor = file('js/uc002-legacy-note-editor.js');
-const endpoint = file('ajax/alumnes/uc002ObservacionsPagament.php');
-const page = file('alumnes-mostrar-alumne.php');
-const oldGet = ['ajax/alumnes/guardarDadesPagament_ConsultaInformacio.php',
-    'ajax/alumnes/guardarEnviarDadesPagament_ConsultaInformacio.php'];
+const pageTag = file('app/Uc002LegacyModalPageTag.php');
+const noteTag = file('app/Uc002LegacyNotePageTag.php');
+const reader = file('public/js/uc002-legacy-modal-consumer.js');
+const editor = file('public/js/uc002-legacy-note-editor.js');
+const endpoint = file('app/ajax/alumnes/uc002ObservacionsPagament.php');
+const page = file('app/pages/alumnes-mostrar-alumne.php');
+const oldGet = ['app/ajax/alumnes/guardarDadesPagament_ConsultaInformacio.php',
+    'app/ajax/alumnes/guardarEnviarDadesPagament_ConsultaInformacio.php'];
 let pass = 0;
 function check(label, condition) { assert.ok(condition, label); ++pass; }
 check('notes UI is OFF unless explicit independent flag',

@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 // Focused policy + wiring test. No DOM/browser, money, HTTP or database.
-const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'alumnes-pagaments.js'), 'utf8');
+const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'alumnes-pagaments.js'), 'utf8');
 const match = src.match(/function sifUc002HasConfirmedPaymentAck\(response, expectedInvoiceUuid\) \{[\s\S]*?\n\}/);
 if (!match) throw new Error('Missing strict browser ACK guard');
 const valid = vm.runInNewContext('(' + match[0] + ')');
