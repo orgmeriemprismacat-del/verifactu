@@ -1,4 +1,7 @@
 <?php
+// Keep HTTP status mutable until the final AJAX response. Legacy PHP includes
+// can emit harmless whitespace that would otherwise send HTTP 200 too early.
+ob_start();
 require_once (is_file(__DIR__ . '/../../app/PrismaWebLayout.php') ? __DIR__ . '/../../app/PrismaWebLayout.php' : __DIR__ . '/../PrismaWebLayout.php');
 
 require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
