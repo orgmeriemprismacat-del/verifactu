@@ -98,6 +98,21 @@ if (!is_string($contextSource) || !is_string($menuSource)
     $fail[] = 'DEDICATED_VHOST_ROOT_CONTRACT_VIOLATED';
 }
 
+foreach ([
+    'alumnes-mostrar-alumne-economica-sif.js' => 'sifSituacioEconomica.php',
+    'alumnes-mostrar-alumne-uc111.js' => 'mostrarPromocioDocentNovell.php',
+] as $name => $endpoint) {
+    $file = $root . '/public/js/' . $name;
+    $source = is_file($file) && !is_link($file) ? file_get_contents($file) : false;
+    if (!is_string($source) || !str_contains($source, $endpoint)
+        || str_contains($source, '/intranet-dev/')
+        || str_contains($source, 'https://intranet.prisma.cat')
+        || ($name === 'alumnes-mostrar-alumne-economica-sif.js'
+            && !str_contains($source, "'X-CSRF-Token'"))) {
+        $fail[] = 'UNSAFE_OR_MISSING_STUDENT_READ_JS:' . $name;
+    }
+}
+
 $economicPath = $root . '/tools/dev-shell-migration/candidates-js/alumnes-mostrar-alumne-economica-sif.js';
 $economicCode = is_file($economicPath) ? file_get_contents($economicPath) : false;
 if (!is_string($economicCode) || !str_contains($economicCode, "'X-CSRF-Token'")) {

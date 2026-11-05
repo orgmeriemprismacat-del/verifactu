@@ -59,6 +59,7 @@ foreach ($sourceBlobs as $filename => $sha) {
     // the DRAFT migration branch. Business JS stays private until its
     // legacy mutations and Comvive parity are reconciled.
     $menuOnly = in_array($filename, ['general.js', 'general_v5.js'], true);
+    $readOnly = in_array($filename, ['alumnes-mostrar-alumne-economica-sif.js', 'alumnes-mostrar-alumne-uc111.js'], true);
     if ($menuOnly) {
         $browserCode = is_file($public) && !is_link($public) ? file_get_contents($public) : false;
         if (!is_string($browserCode)
@@ -66,6 +67,17 @@ foreach ($sourceBlobs as $filename => $sha) {
             || str_contains($browserCode, 'actualitzarDesplegableMenu.php')
             || preg_match('~(?:mostrarSideBar|consultaRolsEdicio|consultaRolsUsuari)\.php~', $browserCode)) {
             $violations[] = 'UNSAFE_OR_MISSING_MENU_BROWSER_FILE:' . $filename;
+        }
+    } elseif ($readOnly) {
+        $browserCode = is_file($public) && !is_link($public) ? file_get_contents($public) : false;
+        $expectedRead = $filename === 'alumnes-mostrar-alumne-economica-sif.js'
+            ? 'sifSituacioEconomica.php' : 'mostrarPromocioDocentNovell.php';
+        if (!is_string($browserCode) || !str_contains($browserCode, $expectedRead)
+            || str_contains($browserCode, '/intranet-dev/')
+            || str_contains($browserCode, 'https://intranet.prisma.cat')
+            || ($filename === 'alumnes-mostrar-alumne-economica-sif.js'
+                && !str_contains($browserCode, "'X-CSRF-Token'"))) {
+            $violations[] = 'UNSAFE_OR_MISSING_READ_ONLY_BROWSER_FILE:' . $filename;
         }
     } elseif (file_exists($public) || is_link($public)) {
         $violations[] = 'PREMATURE_PUBLIC_BUSINESS_COPY:' . $filename;
@@ -101,7 +113,8 @@ echo json_encode([
     'status' => $status,
     'source_candidates' => count($sourceBlobs),
     'menu_assets_staged_in_public_js' => ['general.js','general_v5.js'],
-    'business_assets_still_private' => 4,
+    'read_only_assets_staged_in_public_js' => ['alumnes-mostrar-alumne-economica-sif.js','alumnes-mostrar-alumne-uc111.js'],
+    'business_assets_still_private' => 2,
     'source_violations' => $violations,
     'legacy_menu_endpoints_unported' => $unportedAjax,
     'legacy_menu_endpoints_intentionally_replaced' => $legacyUnpublished,

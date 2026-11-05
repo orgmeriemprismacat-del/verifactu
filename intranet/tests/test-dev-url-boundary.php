@@ -42,7 +42,7 @@ foreach ($scripts as $path) {
     }
 }
 if (count($pages) !== 53) $problems[] = 'PAGE_COUNT_CHANGED';
-if (count($scripts) !== 65) $problems[] = 'JS_COUNT_CHANGED';
+if (count($scripts) !== 67) $problems[] = 'JS_COUNT_CHANGED';
 $problems = array_values(array_unique($problems));
 sort($problems, SORT_STRING);
 $missing = array_keys($missing);

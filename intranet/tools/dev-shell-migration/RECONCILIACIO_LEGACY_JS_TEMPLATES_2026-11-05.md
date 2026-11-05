@@ -1,6 +1,6 @@
 # INTRANET-DEV — Reconciliació de fonts legacy (05/11/2026)
 
-**Estat: dos JS de menú preparats a `public/js/`; quatre candidats funcionals encara privats. DRAFT/NO-GO d'HTTP i desplegament.**
+**Estat: quatre JS preparats a `public/js/` (2 menú + 2 lectures SIF); dos scripts amb fluxos de negoci encara privats. DRAFT/NO-GO d'HTTP i desplegament.**
 
 S'han contrastat el Git tree candidat de PR #1554, els fitxers històrics de
 codi-drive/intranet-actual, public.zip (85 entrades) i
@@ -24,7 +24,7 @@ intranet/tools/dev-shell-migration/candidates-js/ (no pública).
 | alumnes-canvi-curs-sif.js | c3549ab4262395b801cc4c04f16023514c938b78 | Preview SIF separat amb sessió/CSRF i relectura WEB | Canvi efectiu antic no migrat; USOC es rebutja explícitament |
 | alumnes-mostrar-alumne-uc111.js | 787605d9fb23257ae432a5a34345f4f819ab978e | Endpoint nou `mostrarPromocioDocentNovell.php` amb sessió/CSRF | Depèn del carregador original d'alumne, encara no migrat |
 
-Aquests fitxers són fonts candidates privades; **només `general.js` i `general_v5.js`** s'han preparat també a `public/js/` dins la branca DRAFT, amb el nou controlador de menú. **Els altres quatre no es publiquen.**
+Els sis candidats continuen privats com a fonts de contrast. A `public/js/` de la branca DRAFT s'han preparat **quatre** recursos: `general.js`, `general_v5.js`, `alumnes-mostrar-alumne-economica-sif.js` i `alumnes-mostrar-alumne-uc111.js`. **El JS principal d'alumnes i el JS de canvi de curs continuen només privats.**
 Conserven lògica històrica per a comparació i no autoritzen producció
 ni publiquen pàgines econòmiques incompletes.
 
@@ -97,7 +97,7 @@ una comprovació de procedència privada no substitueix proves HTTP.
   de curs efectiu i la cerca antiga NO estan portades. El JS central
   encara les crida i alguns mutadors fan servir GET. No és segur
   publicar-lo.
-- Els sis candidats continuen a `candidates-js/`, però els dos JS del menú també s'han copiat a `public/js/` només a la branca. Els altres quatre continuen exclusivament privats. Els tres endpoints nous
+- Els sis candidats continuen a `candidates-js/`, però els dos JS del menú i els dos clients de lectura SIF també s'han copiat a `public/js/` només a la branca. Els altres dos scripts (consulta central i canvi de curs) continuen exclusivament privats. Els tres endpoints nous
   estan preparats en codi, amb flags d'UI OFF, no certificats
   en servidor. Nova prova estructural
   `tests/test-dev-student-menu-read.php` incorporada al preflight.
