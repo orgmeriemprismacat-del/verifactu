@@ -597,9 +597,11 @@ try {
 		$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
 		$hashIdPag = base64_encode($iv . $hmac . $ciphertext_raw);
 	}
-	// Even with the gp2 cutover OFF, never emit a NEW historical V1
-	// bearer in an HTTP URL path. Old path URLs remain readable on PAY.
-	// The canonical privacy script exchanges either token via POST/cookie.
+	// PrisMa's approved original contract: a bookmarkable
+	// /pagaments/HASH link identifies the existing IDPAG on later visits.
+	// The V1 Base64 bearer is in the URL path (NOT a '#' fragment).
+	// PAY validates it before any economic action; safeguard access logs,
+	// Referrer-Policy and transport because path bearers are sensitive.
 	// Original PrisMa contract: the encrypted IDPAG is appended to the URL path.
 	$urlIdPag = PrismaPayUrls::url('/pagaments/') . $hashIdPag;
 
