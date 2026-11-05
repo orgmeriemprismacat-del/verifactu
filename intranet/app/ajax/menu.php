@@ -5,7 +5,7 @@ header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: private, no-store, max-age=0');
 header('Referrer-Policy: no-referrer');
 header('X-Content-Type-Options: nosniff');
-$root = dirname(__DIR__, 2);
+$intranetRoot = dirname(__DIR__, 2);
 $deny = static function (int $status): never {
     http_response_code($status);
     echo $status === 401 ? 'Sessió no autoritzada' : 'Menú no disponible';
@@ -27,7 +27,7 @@ $action = $_GET['action'] ?? null;
 if (!is_string($action) || !in_array($action, ['shell','user','nav','state','roles_edit','roles_user'], true)) $deny(404);
 
 try {
-    require $root . '/app/inc/comprovarSessio.php';
+    require $intranetRoot . '/app/inc/comprovarSessio.php';
     if (!($configOk ?? false)) $deny(401);
     $raw = $_SESSION['usuari'] ?? null;
     if (!is_string($raw) || strlen($raw) > 65536) $deny(401);
@@ -114,7 +114,7 @@ try {
                 'name'=>(string) $name,'url'=>(string) $url];
         }
         $db->closeStmt();
-        $href = static function (string $route) use ($root): ?string {
+        $href = static function (string $route) use ($intranetRoot): ?string {
             $known = [
                 '/home/' => '/',
                 '/perfil/mostra-perfil/' => '/perfil/mostra-perfil/',
@@ -124,7 +124,7 @@ try {
             ];
             if (isset($known[$route])) return $known[$route];
             if (preg_match('~^/[a-z0-9-]+\.php$~iD', $route) !== 1) return null;
-            $file = $root . '/public' . $route;
+            $file = $intranetRoot . '/public' . $route;
             return is_file($file) && !is_link($file) ? $route : null;
         };
         $selected = $_GET['url'] ?? '';

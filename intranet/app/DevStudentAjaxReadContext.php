@@ -38,12 +38,12 @@ final class DevStudentAjaxReadContext
             throw new RuntimeException('SAME_ORIGIN_REQUIRED', 403);
         }
 
-        $root = dirname(__DIR__);
+        $intranetRoot = dirname(__DIR__);
         $configOk = false;
         $level = ob_get_level();
         ob_start();
         try {
-            require $root . '/app/inc/comprovarSessio.php';
+            require $intranetRoot . '/app/inc/comprovarSessio.php';
         } finally {
             while (ob_get_level() > $level) ob_end_clean();
         }
@@ -58,8 +58,8 @@ final class DevStudentAjaxReadContext
             || !hash_equals($expected, $csrf)) {
             throw new RuntimeException('STUDENT_CSRF_REQUIRED', 403);
         }
-        require_once $root . '/app/LegacyInvoiceReadAuthorization.php';
-        require_once $root . '/app/SifAuthenticatedActor.php';
+        require_once $intranetRoot . '/app/LegacyInvoiceReadAuthorization.php';
+        require_once $intranetRoot . '/app/SifAuthenticatedActor.php';
         $user = @unserialize($_SESSION['usuari'], ['allowed_classes' => [Usuari::class, Text::class], 'max_depth' => 64]);
         if (!$user instanceof Usuari) throw new RuntimeException('INVALID_PRINCIPAL', 401);
         LegacyInvoiceReadAuthorization::assertCanView($user, '/alumnes/mostrar-alumne/');

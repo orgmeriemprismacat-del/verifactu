@@ -113,6 +113,15 @@ foreach ([
     }
 }
 
+// comprovarSessio.php writes its own local $root when included.
+// Controllers must retain a distinct intranet-root variable.
+if (!is_string($contextSource) || !str_contains($contextSource, '$intranetRoot = dirname(__DIR__);')
+    || !str_contains($menuSource, '$intranetRoot = dirname(__DIR__, 2);')
+    || str_contains($contextSource, '$root = dirname(__DIR__);')
+    || str_contains($menuSource, '$root = dirname(__DIR__, 2);')) {
+    $fail[] = 'SESSION_BOOTSTRAP_ROOT_COLLISION';
+}
+
 $economicPath = $root . '/tools/dev-shell-migration/candidates-js/alumnes-mostrar-alumne-economica-sif.js';
 $economicCode = is_file($economicPath) ? file_get_contents($economicPath) : false;
 if (!is_string($economicCode) || !str_contains($economicCode, "'X-CSRF-Token'")) {
