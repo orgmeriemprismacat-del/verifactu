@@ -104,6 +104,8 @@ summaryAssert(str_contains($packHtml, 'data-prisma-summary-critical="1"'),
 summaryAssert(str_contains($packHtml, 'class="veure-tastet prisma-summary-modal modal fade"'),
     'course and pack use identical modal root');
 summaryAssert(str_contains($packHtml, 'data-summary-kind="pack"'), 'pack context');
+summaryAssert(str_contains($packHtml, '<div class="etiquetaPack position-absolute">'),
+    'pack uses the original diagonal ribbon above the cover');
 summaryAssert(str_contains($packHtml, 'data-summary-layout="original"'),
     'pack also uses the original common component');
 summaryAssert(str_contains($packHtml, 'Més informació'),
