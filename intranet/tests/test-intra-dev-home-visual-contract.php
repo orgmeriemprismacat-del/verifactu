@@ -40,6 +40,10 @@ try {
         $check(str_contains($css, '.material-icons{'), 'ICON_LIGATURE_CLASS_MISSING:' . $path);
     }
 
+    $generalLink = strpos($access, '/assets/css/general.min.css?v=');
+    $check($generalLink !== false, 'GENERAL_ICON_CSS_NOT_VERSIONED');
+    $check(str_contains($access, "hash_file('sha256', dirname(__DIR__) . '/public/assets/css/general.min.css')"),
+        'GENERAL_ICON_CSS_CACHE_BUST_MISSING');
     $topicLink = strpos($access, '/assets/css/home-topics.css?v=');
     $shellLink = strpos($access, '/css/intra-dev-access.css?v=');
     $check($topicLink !== false && $shellLink !== false && $topicLink > $shellLink,
