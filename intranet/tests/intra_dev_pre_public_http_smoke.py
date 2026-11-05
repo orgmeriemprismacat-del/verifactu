@@ -37,17 +37,21 @@ class NoRedirect(HTTPRedirectHandler):
 def safe_location(location, host):
     if not location:
         return True
-    parsed = urlsplit(location)
+    try:
+        parsed = urlsplit(location)
+        port = parsed.port
+    except ValueError:
+        return False
     return (not parsed.scheme and not parsed.netloc and location.startswith("/")) or (
         parsed.scheme == "https" and parsed.hostname == host and
         parsed.username is None and parsed.password is None and
-        parsed.port in (None, 443))
+        port in (None, 443))
 
 
-def cookie_flags(headers):
+def cookie_flags(headers, cookie_name=COOKIE_NAME):
     flags = []
     for line in headers.get_all("Set-Cookie", []):
-        if line.split("=", 1)[0].strip() != COOKIE_NAME:
+        if cookie_name is not None and line.split("=", 1)[0].strip() != cookie_name:
             continue
         pieces = [p.strip() for p in line.split(";")]
         names = {p.split("=", 1)[0].lower(): (p.split("=", 1)[1] if "=" in p else "")
@@ -73,10 +77,12 @@ def perform(host, path, opener, timeout, method="GET"):
         code = response.code
         location = response.headers.get("Location", "")
         flags = cookie_flags(response.headers)
+        all_flags = cookie_flags(response.headers, cookie_name=None)
         content_type = response.headers.get("Content-Type", "").split(";", 1)[0]
         data = response.read(200000) if method == "GET" else b""
         return {"code": code, "location_safe": safe_location(location, host),
-                "cookie_flags": flags, "content_type": content_type,
+                "cookie_flags": flags, "all_cookie_flags": all_flags,
+                "content_type": content_type,
                 "form_present": (b'name="password"' in data and b'name="csrf"' in data)}
     finally:
         response.close()
@@ -92,6 +98,7 @@ def main():
         assert not safe_location("https://intranet-pre.prisma.cat/", HOSTS[0])
         assert not safe_location("http://intranet-dev.prisma.cat/", HOSTS[0])
         assert cookie_flags(Message()) == []
+        assert not safe_location("https://intranet-dev.prisma.cat:444/", HOSTS[0])
         print(json.dumps({"status": "PASS", "scope": "OFFLINE_PARSER_ONLY",
                           "http_verified": False}))
         return 0
@@ -109,12 +116,22 @@ def main():
                                      "dev_cookie_flags": root["cookie_flags"] if host == HOSTS[0] else []}
             if not root["location_safe"]:
                 report["issues"].append(host + ":REDIRECT_CROSSES_HOST")
+            if root["code"] != 200:
+                report["issues"].append(host + ":ROOT_NOT_200:" + str(root["code"]))
             if host == HOSTS[0]:
                 if not root["form_present"] and root["code"] == 200:
                     report["issues"].append("DEV_LOGIN_FORM_NOT_DETECTED")
+                if root["code"] == 200 and not root["cookie_flags"]:
+                    report["issues"].append("DEV_COOKIE_NOT_OBSERVED")
                 for flags in root["cookie_flags"]:
                     if not all(flags.values()):
                         report["issues"].append("DEV_COOKIE_ATTRIBUTE_MISMATCH")
+            else:
+                if root["cookie_flags"]:
+                    report["issues"].append("PRE_REUSES_DEV_COOKIE_NAME")
+                if any(not flags["host_only"] for flags in root["all_cookie_flags"]):
+                    report["issues"].append("PRE_COOKIE_DOMAIN_SCOPE_TOO_WIDE")
+            if host == HOSTS[0]:
                 assets = {}
                 for path in ASSETS_DEV:
                     asset = perform(host, path, opener, opt.timeout)
