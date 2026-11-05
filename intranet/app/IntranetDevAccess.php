@@ -91,12 +91,15 @@ final class IntranetDevAccess
     {
         header('Content-Type: text/html; charset=utf-8');
         $cssVersion = substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/intra-dev-access.css'), 0, 12);
+        $homeCssVersion = $portal ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/assets/css/home-topics.css'), 0, 12) : '';
         echo '<!doctype html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             . '<title>' . ($portal ? 'Inici | Intranet DEV' : 'Accés | Intranet DEV') . '</title>'
             . '<link rel="stylesheet" href="/assets/vendor/bootstrap.min.css"><link rel="stylesheet" href="/assets/css/general.min.css">'
             . '<link rel="stylesheet" href="/assets/css/general_v5.min.css"><link rel="stylesheet" href="/assets/css/inici.min.css">'
             . ($portal ? '' : '<link rel="stylesheet" href="/assets/css/access.css">')
-            . '<link rel="stylesheet" href="/css/intra-dev-access.css?v=' . $cssVersion . '"><script defer src="/js/intra-dev-shell.js"></script></head>'
+            . '<link rel="stylesheet" href="/css/intra-dev-access.css?v=' . $cssVersion . '">'
+            . ($portal ? '<link rel="stylesheet" href="/assets/css/home-topics.css?v=' . $homeCssVersion . '">' : '')
+            . '<script defer src="/js/intra-dev-shell.js"></script></head>'
             . '<body class="' . ($portal ? 'portal-page' : 'auth-page') . '">';
         if ($portal) echo $body;
         else echo '<div class="contingut auth-frame"><main class="card auth-card"><header class="card-header"><p class="title fw-bold mb-0">ACCÉS A LA INTRANET <i class="material-icons" aria-hidden="true">login</i></p></header><div class="card-body">' . $body . '</div></main></div>';
