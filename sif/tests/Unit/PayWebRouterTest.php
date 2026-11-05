@@ -25,6 +25,20 @@ final class PayWebRouterTest
         }
     }
 
+    public function testOriginalPackAndPaymentHashPathsAreRoutedWithoutChangingToken(): void
+    {
+        $cases = [
+            ['/packs/confirmacio/v2.Example-_123', 'pagina_confirmacio_grup_automatic.php', 'v2.Example-_123'],
+            ['/pagaments/synthetic+Base64/withSlash==', 'pagina_pagament_grup_automatic.php', 'synthetic+Base64/withSlash=='],
+        ];
+        foreach ($cases as [$path, $file, $token]) {
+            $result = $this->router()->resolve($path, 'GET');
+            Assert::same(200, $result['status']);
+            Assert::same($file, $result['file']);
+            Assert::same($token, $result['key']);
+        }
+    }
+
     public function testPostBodyIsNotMappedIntoQueryStringOrRedirected(): void
     {
         $routes = require dirname(__DIR__, 2) . '/config/pay-web-routes.php';
