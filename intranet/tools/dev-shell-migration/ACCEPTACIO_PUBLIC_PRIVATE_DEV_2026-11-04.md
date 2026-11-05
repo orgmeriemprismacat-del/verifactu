@@ -190,3 +190,21 @@ PASS d'aquesta prova significa que els candidats segueixen privats i
 revisables; **no** significa que el menú, la fitxa d'alumne, les
 operacions de pagament o els correus funcionin. Sense bytes vigents
 del hosting, controls dels endpoints, manifest V2 i HTTP E2E, resta NO-GO.
+
+---
+
+## Primer objectiu separat: poder entrar i veure la HOME DEV (05/11/2026)
+
+Per decisió de projecte, **no cal esperar** la promoció de `alumnes-mostrar-alumne.js` i `alumnes-canvi-curs-sif.js` per provar `login → home → logout`. La migració de fitxa, cercador, observacions, baixa i canvi de curs queda ajornada a [issue #1568](https://github.com/orgmeriemprismacat-del/verifactu/issues/1568), coordinada amb #1120 i UC-002. Els fitxers candidats romanen a `tools/dev-shell-migration/candidates-js/` i no s'han de copiar a `public/js/` sense reconciliació funcional.
+
+**Abast mínim d'acceptació (sense obrir altres pantalles):**
+1. Confirmar per hosting el vhost dedicat `https://intranet-dev.prisma.cat/`, PHP 8.4, `DocumentRoot` físic `intranet/public/`, i denegar HTTP directe a `app/`, `config/`, `private/` i `templates/`. Cap Alias ni prefix `/intranet-dev/`. PRE ha de continuar aïllat.
+2. Disposar d'una còpia local **fidel** del paquet instal·lat al servidor: `intranet/public/`, `intranet/app/` i el manifest privat vigent `intranet/private/config/intra-dev-access.json`, juntament amb els recursos privats signats. No enviar aquests fitxers a Git, correu ni xat.
+3. Al mirror local, executar `php intranet/cli/preflight-dev-login-only.php` amb PHP 8.4. Reporta **només els camins** dels pins absents/no coincidents, sense mostrar contrasenyes ni SHA; no modifica l'original. Si falta el manifest privat o hi ha algun mismatch, no intentar iniciar sessió fins que l'operador autoritzat hagi reconciliat i aprovat la instal·lació i els **48 hashes V2**. No desactivar `DEV_ACCESS_PACKAGE_HASH_MISMATCH` ni repinar a cegues.
+4. Fer `python3 intranet/tests/intra_dev_login_http_smoke.py --self-test`; després `--preflight` (només GET). La prova utilitza ara l'URL root `https://intranet-dev.prisma.cat/`, no la subruta antiga.
+5. Amb l'accés DEV ja autoritzat i la contrasenya introduïda **només localment**, executar `python3 intranet/tests/intra_dev_login_http_smoke.py` per verificar GET login 200, formulari CSRF, cookie host-only `Path=/`, POST 303, rotació de sessió, home 200, logout POST 303 i retorn al login. Cap credencial a fitxers, Git, logs o correus.
+6. Registrar resultats de GET a CSS/JS/font de shell, denegacions de fitxers privats i aïllament DEV/PRE. Si alguna comprovació falla, recuperar snapshot/rollback. Aquesta prova mínima **no** autoritza facturació, pagaments, canvis d'alumne, flags SIF ni desplegament general.
+
+**Distinció important:** `preflight-physical-cutover.php` continua sent un auditor de *tota* la migració i pot retornar NO-GO per plantilles, ponts i JS aliens al login; aquest resultat no implica per si sol que `login/home/logout` depengui dels dos JS ajornats. L'auditoria mínima només informa sobre la integritat del paquet d'accés local i no substitueix proves HTTP/Apache/BD reals.
+
+**Estat real:** codi i diagnòstic preparats a la branca DRAFT. No s'ha executat el login real al servidor, no s'han llegit els 48 SHA privats vigents i no s'ha fet cap desplegament/merge. Fins a l'acceptació amb evidència real, mantenir **NO-GO** del cutover.
