@@ -1,7 +1,8 @@
 <?php
 // Keep HTTP status mutable until the final AJAX response. Legacy PHP includes
-// can emit harmless whitespace that would otherwise send HTTP 200 too early.
-ob_start();
+// can emit whitespace before the token, so normalize leading/trailing whitespace
+// without altering its opaque contents or the HTTP error status.
+ob_start(static function (string $body): string { return trim($body); });
 require_once (is_file(__DIR__ . '/../../app/PrismaWebLayout.php') ? __DIR__ . '/../../app/PrismaWebLayout.php' : __DIR__ . '/../PrismaWebLayout.php');
 
 require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
