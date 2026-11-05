@@ -20,8 +20,8 @@
  overflow:hidden
 }
 .prisma-summary-modal .summary-poster{
- display:block;width:100%;height:auto;max-height:300px;
- max-height:min(35dvh,300px);object-fit:cover
+ display:block;width:auto!important;max-width:100%;height:auto;
+ max-height:300px;max-height:min(35dvh,300px);object-fit:contain
 }
 .prisma-summary-modal .summary-play{
  position:absolute;bottom:1.15rem;left:50%;transform:translateX(-50%);
