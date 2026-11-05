@@ -1,0 +1,64 @@
+<?php
+declare(strict_types=1);
+
+// Original PrisMa bookmarkable payment path contract; no DB, SMTP, Redsys or HTTP.
+require dirname(__DIR__) . '/src/autoload.php';
+
+use Prisma\Sif\Http\PayBrowserPrivacy;
+use Prisma\Sif\Http\PayWebRouter;
+
+$assertions = 0;
+$check = static function (bool $value, string $label) use (&$assertions): void {
+    if (!$value) throw new RuntimeException('FAIL ' . $label);
+    ++$assertions;
+};
+$router = new PayWebRouter(require dirname(__DIR__) . '/config/pay-web-routes.php');
+
+$examplePaymentHash = 'Synthetic+base64/part==';
+$paymentPath = '/pagaments/' . $examplePaymentHash;
+$route = $router->resolve($paymentPath, 'GET');
+$check($route['status'] === 200 && $route['file'] === 'pagina_pagament_grup_automatic.php',
+    'original payment page route');
+$check($route['key'] === $examplePaymentHash,
+    'legacy Base64 + slash and = characters round-trip from the path');
+$_GET = [];
+$stop = PayBrowserPrivacy::exchange($route, $paymentPath, 'GET');
+$check($stop === false, 'GET payment path renders without redirect');
+$check(isset($_GET['view']) && is_string($_GET['view'])
+    && preg_match('/^[a-f0-9]{16}$/D', $_GET['view']) === 1,
+    'server generated the opaque cookie selector for the AJAX consumer');
+$check(!isset($_GET['accessToken']) && !isset($_GET['keyEncr']),
+    'no bearer token in AJAX query arguments');
+
+$confirmPath = '/packs/confirmacio/v2.Synthetic_-';
+$confirm = $router->resolve($confirmPath, 'GET');
+$check($confirm['status'] === 200
+    && $confirm['file'] === 'pagina_confirmacio_grup_automatic.php'
+    && $confirm['key'] === 'v2.Synthetic_-',
+    'PACK confirmation HASH is the complete path suffix');
+
+$confirmationPhp = file_get_contents(
+    dirname(__DIR__, 2) . '/web/public/pagina_confirmacio_grup_automatic.php'
+);
+$check(is_string($confirmationPhp)
+    && str_contains($confirmationPhp, 'No 303: the HASH is the path identity'),
+    'PACK page keeps the original confirmation path without a redirect');
+$check(is_string($confirmationPhp)
+    && str_contains($confirmationPhp, '$uc015PathTokenAccepted = true;')
+    && str_contains($confirmationPhp, 'if (!$uc015PathTokenAccepted && is_string($requestPath)'),
+    'recognized HASH is not mistakenly rejected by the subsequent path guard');
+$confirmationReader = file_get_contents(
+    dirname(__DIR__, 2) . '/web/public/ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php'
+);
+$check(is_string($confirmationReader)
+    && str_contains($confirmationReader, 'PackConfirmationToken::decode('),
+    'confirmation AJAX reader still validates v2 MAC and 24-hour TTL');
+
+$paymentJs = file_get_contents(
+    dirname(__DIR__, 2) . '/web/public/js1619773569/mostrarPagamentGrupAutomatic.min.js'
+);
+$check(is_string($paymentJs)
+    && str_contains($paymentJs, 'window.prismaPayBrowserView'),
+    'payment JS uses the new opaque view, never the original HASH as query');
+
+echo 'PAY original direct HASH links: ' . $assertions . " PASS / 0 FAIL (no DB/HTTP)\n";

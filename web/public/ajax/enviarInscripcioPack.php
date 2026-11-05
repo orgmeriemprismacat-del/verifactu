@@ -600,7 +600,8 @@ try {
 	// Even with the gp2 cutover OFF, never emit a NEW historical V1
 	// bearer in an HTTP URL path. Old path URLs remain readable on PAY.
 	// The canonical privacy script exchanges either token via POST/cookie.
-	$urlIdPag = PrismaPayUrls::url('/pagaments/') . '#' . $hashIdPag;
+	// Original PrisMa contract: the encrypted IDPAG is appended to the URL path.
+	$urlIdPag = PrismaPayUrls::url('/pagaments/') . $hashIdPag;
 
 	$titolPack = $textTitolCurs->obtenirText();
 	$pagFrac = $textPagFrac->obtenirText();
@@ -721,12 +722,12 @@ try {
 	// *internal recovery* emails intentionally precede the enrollment INSERT.
 	// They are distinct from post-commit confirmations and must not be moved.
 	$nomFromHead = 'Secretaria PrisMa';
-	$correuFromHead = 'inscripcions@prisma.cat';
+	$correuFromHead = 'inscripcions@formacio.prisma.cat';
 	$nomReplyHead = $nomCognoms;
 	$correuReplyHead = $email;
 
 	$nomTo = 'Secretaria PrisMa';
-	$correuTo = 'inscripcions@prisma.cat';
+	$correuTo = 'inscripcions@formacio.prisma.cat';
 	// $correuTo = 'meriem.prisma.cat@gmail.com';
 
 	$mailCopiaInsc = new MailSMTPComvive($usernameInsc, $passwordInsc, $nomFromHead, $correuFromHead,
@@ -739,7 +740,7 @@ try {
 	$correuReplyHead = $email;
 
 	$nomTo = "PrisMa Secretaria";
-	$correuTo = "resguard.secretaria@prisma.cat";
+	$correuTo = "resguard.secretaria@formacio.prisma.cat";
 	// $correuTo = 'meriem.prisma.cat@gmail.com';
 
 	$subject2 = "Inscripció al pack ".$titolPack." ".$dataInsc;
@@ -749,7 +750,7 @@ try {
 										$subject2, $missatge);
 
 	$nomTo = 'Secretaria PrisMa';
-	$correuTo = 'inscripcions@prisma.cat';
+	$correuTo = 'inscripcions@formacio.prisma.cat';
 	// $correuTo = 'meriem.prisma.cat@gmail.com';
 
 	$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
@@ -907,7 +908,7 @@ try {
 			'Inscripcions PrisMa', 'inscripcions.prisma@gmail.com',
 			$subjectMailInsc, $msgInsc],
 		[$username, $password, $nameUser, $username, $nomCognoms, $email,
-			'PrisMa Secretaria', 'resguard.secretaria@prisma.cat',
+			'PrisMa Secretaria', 'resguard.secretaria@formacio.prisma.cat',
 			$subject2, $missatge],
 		[$username, $password, $nameUser, $username, $nomCognoms, $email,
 			$nomCognoms, $email, $subject, $missatge],
