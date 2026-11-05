@@ -34,6 +34,6 @@ header('X-Frame-Options: DENY');
   <p data-notificacions-message role="status" aria-live="polite"></p>
   <section data-notificacions-list aria-label="Avisos interns"></section>
 </main>
-<script src="/intranet-dev/js/notificacions.js" defer></script>
+<script src="/js/notificacions.js" defer></script>
 </body>
 </html>

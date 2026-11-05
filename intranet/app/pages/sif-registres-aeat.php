@@ -48,7 +48,7 @@ $csrf = htmlspecialchars($_SESSION['sif_aeat_csrf'], ENT_QUOTES, 'UTF-8');
     <title>Registres AEAT | Intranet</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
           integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
-    <link rel="stylesheet" href="/intranet-dev/css/sif-registres-aeat.css?ver=1.0">
+    <link rel="stylesheet" href="/css/sif-registres-aeat.css?ver=1.0">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"
             integrity="sha512-v2CJ7UaYy4JwqLDIrZUI/4hqeoQieOmAZNXBeQyjo21dadnwR+8ZaIJVT8EE2iyI61OV8e6M8PP2/4hpQINQ/g=="
             crossorigin="anonymous" referrerpolicy="no-referrer"></script>
@@ -59,9 +59,9 @@ $csrf = htmlspecialchars($_SESSION['sif_aeat_csrf'], ENT_QUOTES, 'UTF-8');
 <body class="sif-aeat-page">
 <div class="contingut">
     <nav class="sidebar bg-white" aria-label="Navegació SIF">
-        <a href="/intranet-dev/">Inici de la intranet</a>
-        <a href="/intranet-dev/sif-verifactu.php">Incidències SIF</a>
-        <a href="/intranet-dev/sif-registres-aeat.php" aria-current="page">Registres AEAT</a>
+        <a href="/">Inici de la intranet</a>
+        <a href="/sif-verifactu.php">Incidències SIF</a>
+        <a href="/sif-registres-aeat.php" aria-current="page">Registres AEAT</a>
     </nav>
     <main class="mainpanel position-relative" data-csrf="<?= $csrf ?>">
         <div class="p-3">
@@ -82,7 +82,7 @@ $csrf = htmlspecialchars($_SESSION['sif_aeat_csrf'], ENT_QUOTES, 'UTF-8');
                     <p class="text-muted mb-0">Cua fiscal, resultat del registre, intents i incidències.</p>
                 </div>
                 <div class="d-flex gap-2">
-                    <a href="/intranet-dev/sif-verifactu.php" class="btn btn-outline-secondary btn-sm">
+                    <a href="/sif-verifactu.php" class="btn btn-outline-secondary btn-sm">
                         VERI*FACTU
                     </a>
                     <button id="sif-aeat-preflight" class="btn btn-outline-secondary btn-sm" type="button">
@@ -177,6 +177,6 @@ $csrf = htmlspecialchars($_SESSION['sif_aeat_csrf'], ENT_QUOTES, 'UTF-8');
     </div>
 </div>
 
-<script src="/intranet-dev/js/sif-registres-aeat.js?ver=1.0"></script>
+<script src="/js/sif-registres-aeat.js?ver=1.0"></script>
 </body>
 </html>

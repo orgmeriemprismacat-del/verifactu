@@ -19,10 +19,10 @@ try {
 header('Content-Type: text/html; charset=utf-8');
 ?>
 <!doctype html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Crear saldo · PrisMa</title><link rel="stylesheet" href="/intranet-dev/css/credit-creation.css">
-<script src="/intranet-dev/js/credit-creation.js" defer></script></head><body>
+<title>Crear saldo · PrisMa</title><link rel="stylesheet" href="/css/credit-creation.css">
+<script src="/js/credit-creation.js" defer></script></head><body>
 <main id="credit-creation" data-csrf="<?= htmlspecialchars($csrf, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
-<a href="/intranet-dev/factura-tractament.php">← Revisió de factures</a><h1>Crear saldo a favor</h1>
+<a href="/factura-tractament.php">← Revisió de factures</a><h1>Crear saldo a favor</h1>
 <p>Conserva diners reals alliberats per una rectificativa. Per a baixes i canvis de curs, utilitza el seu expedient de liquidació.</p>
 <form id="credit-proposal" autocomplete="off">
 <fieldset><legend>Origen dels diners</legend>
