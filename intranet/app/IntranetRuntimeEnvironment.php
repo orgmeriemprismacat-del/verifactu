@@ -1,0 +1,147 @@
+<?php
+declare(strict_types=1);
+
+/** Private DEV connection configuration; no DB connections or feature activation. */
+final class IntranetRuntimeEnvironment
+{
+    private static ?string $loadedPath = null;
+
+    /** @return list<string> */
+    private static function allowedKeys(): array
+    {
+        $keys = ['SIF_ENV'];
+        foreach (['SIF_LEGACY_INTRANET_DB', 'SIF_LEGACY_DB', 'SIF_LEGACY_HISTORY_DB'] as $prefix) {
+            foreach (['DSN', 'USER', 'PASSWORD'] as $suffix) $keys[] = $prefix . '_' . $suffix;
+        }
+        foreach (['HOST', 'NAME', 'USER', 'PASSWORD', 'PORT', 'SOCKET'] as $suffix) {
+            $keys[] = 'GESTIO_ADMIN_DB_' . $suffix;
+        }
+        return $keys;
+    }
+
+    /**
+     * Default on hosting: sibling of public/, private/config/runtime-secrets.ini.
+     * An explicit path is trusted operator configuration, never request input.
+     * Existing process environment wins. Missing default files are tolerated for
+     * existing env-based/local setups; consumers retain their own validation.
+     */
+    public static function load(?string $file = null): bool
+    {
+        $explicit = $file ?? getenv('INTRA_RUNTIME_SECRETS_FILE');
+        if ($explicit !== false && (!is_string($explicit) || trim($explicit) === '')) {
+            throw new RuntimeException('INTRA_RUNTIME_PRIVATE_PATH_INVALID', 503);
+        }
+        $candidate = is_string($explicit) ? $explicit
+            : dirname(__DIR__) . '/private/config/runtime-secrets.ini';
+        // Revalidate replacements made by FTP/another process, including symlinks.
+        // A cached private realpath must not authorize a now-public target.
+        clearstatcache(true);
+        if (!is_file($candidate)) {
+            if (is_string($explicit)) throw new RuntimeException('INTRA_RUNTIME_PRIVATE_FILE_MISSING', 503);
+            return false;
+        }
+        $path = realpath($candidate);
+        if ($path === false || !is_readable($path)) {
+            throw new RuntimeException('INTRA_RUNTIME_PRIVATE_FILE_UNREADABLE', 503);
+        }
+        $roots = [realpath(__DIR__)];
+        $documentRoot = $_SERVER['DOCUMENT_ROOT'] ?? '';
+        if (is_string($documentRoot) && $documentRoot !== '') {
+            $root = realpath($documentRoot);
+            if ($root === false) throw new RuntimeException('INTRA_RUNTIME_WEBROOT_UNKNOWN', 503);
+            $roots[] = $root;
+        }
+        foreach ($roots as $root) {
+            if ($root !== false && ($path === $root || str_starts_with($path, rtrim($root, '/') . '/'))) {
+                throw new RuntimeException('INTRA_RUNTIME_FILE_MUST_BE_PRIVATE', 503);
+            }
+        }
+        if (self::$loadedPath !== null) {
+            if (self::$loadedPath !== $path) throw new RuntimeException('INTRA_RUNTIME_PATH_CHANGED', 503);
+            return true;
+        }
+        $size = @filesize($path);
+        if (!function_exists('putenv') || !is_int($size) || $size > 65536) {
+            throw new RuntimeException('INTRA_RUNTIME_LOAD_UNAVAILABLE', 503);
+        }
+        $contents = @file_get_contents($path, false, null, 0, 65537);
+        if (!is_string($contents) || strlen($contents) > 65536 || str_contains($contents, "\0")) {
+            throw new RuntimeException('INTRA_RUNTIME_PRIVATE_FILE_UNREADABLE', 503);
+        }
+        // Flat INI only; PHP's last-key-wins behavior must not mask duplicate keys.
+        $seen = [];
+        $quotedValues = [];
+        foreach (preg_split('/\r\n|\n|\r/', $contents) as $line) {
+            $line = trim($line);
+            if ($line === '' || str_starts_with($line, ';')) continue;
+            if (preg_match('/^([A-Z][A-Z0-9_]*)\s*=/', $line, $match) !== 1
+                || !in_array($match[1], self::allowedKeys(), true) || isset($seen[$match[1]])) {
+                throw new RuntimeException('INTRA_RUNTIME_KEYS_INVALID_OR_DUPLICATED', 503);
+            }
+            $seen[$match[1]] = true;
+            // PHP's INI parser can tolerate an unterminated quote. Reject it
+            // explicitly instead of installing a silently truncated credential.
+            $syntax = ltrim(substr($line, strpos($line, '=') + 1));
+            if (str_starts_with($syntax, '"')) {
+                $closing = null;
+                $escaped = false;
+                for ($i = 1; $i < strlen($syntax); ++$i) {
+                    if ($escaped) { $escaped = false; continue; }
+                    if ($syntax[$i] === '\\') { $escaped = true; continue; }
+                    if ($syntax[$i] === '"') { $closing = $i; break; }
+                }
+                $tail = $closing === null ? '' : trim(substr($syntax, $closing + 1));
+                if ($closing === null || ($tail !== '' && !str_starts_with($tail, ';'))) {
+                    throw new RuntimeException('INTRA_RUNTIME_INI_INVALID', 503);
+                }
+                // Decode only INI quote/backslash escapes. INI_SCANNER_RAW
+                // deliberately avoids interpolation but retains these escapes.
+                $body = substr($syntax, 1, $closing - 1);
+                $decoded = '';
+                for ($i = 0; $i < strlen($body); ++$i) {
+                    if ($body[$i] === '\\' && $i + 1 < strlen($body)
+                        && in_array($body[$i + 1], ['\\', '"'], true)) ++$i;
+                    $decoded .= $body[$i];
+                }
+                $quotedValues[$match[1]] = $decoded;
+            } elseif (str_contains($syntax, '"') || str_starts_with($syntax, "'")) {
+                throw new RuntimeException('INTRA_RUNTIME_INI_INVALID', 503);
+            }
+        }
+        try {
+            $values = @parse_ini_string($contents, false, INI_SCANNER_RAW);
+        } catch (Throwable $ignored) {
+            throw new RuntimeException('INTRA_RUNTIME_INI_INVALID', 503);
+        }
+        if (!is_array($values) || count($values) !== count($seen)) {
+            throw new RuntimeException('INTRA_RUNTIME_INI_INVALID', 503);
+        }
+        foreach ($quotedValues as $name => $value) $values[$name] = $value;
+        foreach ($values as $name => $value) {
+            if (!is_string($value) || preg_match('/[\x00-\x1F\x7F]/', $value) === 1) {
+                throw new RuntimeException('INTRA_RUNTIME_VALUE_INVALID', 503);
+            }
+        }
+        if (!isset($values['SIF_ENV']) || !in_array($values['SIF_ENV'], ['development', 'test'], true)) {
+            throw new RuntimeException('INTRA_RUNTIME_DEV_FILE_REQUIRED', 503);
+        }
+        $existingMode = getenv('SIF_ENV');
+        if ($existingMode !== false && $existingMode !== $values['SIF_ENV']) {
+            throw new RuntimeException('INTRA_RUNTIME_ENVIRONMENT_CONFLICT', 503);
+        }
+        // Validate everything before the first putenv. Never print or log values.
+        $installed = [];
+        try {
+            foreach ($values as $name => $value) {
+                if (getenv($name) !== false) continue;
+                if (!putenv($name . '=' . $value)) throw new RuntimeException('INTRA_RUNTIME_EXPORT_FAILED', 503);
+                $installed[] = $name;
+            }
+        } catch (Throwable $ignored) {
+            foreach ($installed as $name) putenv($name);
+            throw new RuntimeException('INTRA_RUNTIME_EXPORT_FAILED', 503);
+        }
+        self::$loadedPath = $path;
+        return true;
+    }
+}
