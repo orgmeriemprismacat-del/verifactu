@@ -2,8 +2,9 @@
 
 **Estat:** DRAFT / NO-GO. Pla d'acceptació i evidència de codi, no certificat
 d'Apache, Comvive, MySQL, sessió o desplegament. Afecta només INTRANET-DEV.
-Font d'arquitectura: `DEC-INTRA-PUBLIC-2026-11-04-01`; host i prefix aprovats:
-`DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01`.
+Font d'arquitectura física: `DEC-INTRA-PUBLIC-2026-11-04-01`.
+El host compartit proposat el 30/10 ha quedat substituït per
+l'accés DEV confirmat el 05/11: domini dedicat i URL arrel.
 
 ## Arbre candidat
 
@@ -18,16 +19,16 @@ Font d'arquitectura: `DEC-INTRA-PUBLIC-2026-11-04-01`; host i prefix aprovats:
 
 ## Ruta de servidor obligatòria
 
-DEV = `https://intranet-pre.prisma.cat/intranet-dev/`; PRE =
-`https://intranet-pre.prisma.cat/intranet-pre/`. No es pot apuntar el
-DocumentRoot HTTP del host compartit al pare `intranet/` ni a cap ubicació
-que contingui `app/`, `templates/`, `private/`, configuració, proves o SQL.
-El mapatge Apache/Alias del prefix DEV a **només** `intranet/public/`
-i l'aïllament equivalent PRE s'han de confirmar amb Comvive.
-No és una garantia que es pugui obtenir canviant només `.htaccess`.
-El codi limita host/URL, cookies DEV `Path=/intranet-dev/`,
-`SCRIPT_FILENAME` sota public i rebutja un DocumentRoot ancestre del
-codi privat; l'efectivitat real del servidor continua sense demostrar.
+DEV = **`https://intranet-dev.prisma.cat/`**, amb virtual host Apache propi i
+**DocumentRoot = `intranet/public/`**, sense `/intranet-dev/` ni Alias.
+PRE és independent i el seu mapatge no s'infereix d'aquest.
+`app/`, `templates/`, `private/`, `config/`, `database/`,
+`cli/` i `tests/` han de ser físicament privats.
+La cookie DEV és host-only: `Path=/`, Secure, HttpOnly i SameSite=Strict.
+PHP valida el host, HTTPS, `SCRIPT_FILENAME` a `public/` i
+`DOCUMENT_ROOT` exactament igual a `intranet/public/`.
+Comvive ha de confirmar el virtual host, `AllowOverride`, RewriteBase,
+aïllament PRE i comportament real; `.htaccess` no ho demostra.
 
 ## Proves estructurals en checkout complet (PHP 8.4 CLI)
 
@@ -48,7 +49,7 @@ python3 intranet/tests/intra_dev_login_http_smoke.py --self-test
 
 **Criteris:** inventari i passarel·les sense destins absents/symlinks,
 transformacions reversibles de pàgines, sintaxi PHP 8.4 a tot el checkout,
-cap PHP privat sota `public/`, cap URL DEV que escapi al prefix.
+cap PHP privat sota `public/`, cap URL DEV amb el prefix antic ni domini PRE.
 Les auditoríes de recursos i ponts poden retornar **exit 2 / NO-GO**
 mentre hi hagi absències; aquest resultat no s'ha d'ocultar ni considerar PASS.
 No s'han executat aquí els tests sobre un checkout complet.
@@ -74,7 +75,7 @@ esborra automàticament fitxers ni substitueix un audit HTTP.
 
 ## Acceptació d'entorn abans del cutover
 
-1. Confirmar per escrit el mapatge de prefix i les regles Apache efectives,
+1. Confirmar per escrit el virtual host dedicat i el DocumentRoot `intranet/public/`, i les regles Apache efectives,
    incloent `AllowOverride`/RewriteBase i protecció sense descàrrega
    d'`app/`, `inc/`, `config/`, `private/`, `templates/`,
    `tests/`, SQL, backups i secrets; comprovar PRE separat.
@@ -85,7 +86,7 @@ esborra automàticament fitxers ni substitueix un audit HTTP.
    regenerar-lo a cegues; mantenir `DEV_ACCESS_PACKAGE_HASH_MISMATCH`
    fail-closed i cap secret dins Git.
 4. Amb compte DEV autoritzat, demostrar GET login 200/CSRF/cookie amb
-   `Path=/intranet-dev/`, POST login 303/rotació SID, GET home 200,
+   `Path=/`, POST login 303/rotació SID, GET home 200,
    POST logout 303/CSRF i retorn al formulari. Revisar cookies
    separades de PRE sense imprimir contrasenyes.
 5. Provar negativament ACL de consulta/escriptura, CSRF, mètodes, AJAX
@@ -112,14 +113,14 @@ siguin reals i revisades.**
 - La prova de procedència de 53 pàgines `test-private-page-relocation.php` manté els SHA històrics i ara fixa a més els SHA Git de les pàgines canòniques després dels canvis aprovats de dependències, sense fingir que només s'ha canviat el prefix URL.
 - La prova nova `test-private-template-dependencies.php` detecta **3 plantilles privades absents** que `app/Template.php` encara requereix: `templates/inscripcions/dades/dadesNecesariesVerificacioDescompte.php`, `templates/inscripcions/enviaments/inscripcio.php` i `templates/inscripcions/enviaments/novell_usoc.php`. No apareixen tampoc a l'inventari de les dues carpetes històriques conegudes de GitHub. No crear cap plantilla fictícia ni copiar contingut privat a `public/`.
 - Encara resten sis JS legacy absents. El `public.zip` actual conté únicament l'antic shell parcial i **cap** d'aquests sis JS. Còpies històriques al repositori apunten a host de producció o endpoints que no existeixen al candidat: aquesta absència impedeix afirmar que la consulta legacy d'alumne funciona. Mantindre flags OFF i no habilitar aquesta interfície fins a migrar endpoints de manera explícita i validar-los.
-- **NO-GO**: el mapatge Apache del domini compartit, els pins privats V2, les proves de PHP 8.4 de tot el checkout, el login `index → home → logout`, permisos, CSRF i aïllament DEV/PRE no s'han pogut comprovar sobre Comvive. No s'han modificat fitxers al hosting ni secrets.
+- **NO-GO**: el mapatge del virtual host DEV, els pins privats V2, les proves de PHP 8.4 de tot el checkout, el login `index → home → logout`, permisos, CSRF i aïllament DEV/PRE no s'han pogut comprovar sobre Comvive. No s'han modificat fitxers al hosting ni secrets.
 
-## Frontera HTTP compartida — revisió posterior
+## Frontera HTTP del domini DEV dedicat — revisió del 05/11
 
 Les 53 passarel·les de pàgina i les 83 AJAX executen el control privat
 `app/IntranetPublicBoundary.php` abans de delegar en els controladors.
-S'exigeix host DEV, prefix `/intranet-dev/`, HTTPS, `SCRIPT_FILENAME` exacte
-i un DocumentRoot que no contingui l'arbre privat. Només s'accepten els
+S'exigeix host DEV, URL des de `/`, HTTPS, `SCRIPT_FILENAME` exacte
+i DocumentRoot exactament igual a `intranet/public/`. Només s'accepten els
 tres deep links explícits reescrits per Apache.
 
 Prova sintètica: `php intranet/tests/test-public-http-boundary.php`
@@ -149,7 +150,7 @@ S'ha ampliat el denylist de `public/.htaccess` amb els arbres privats
 `prototypes/` i `uc130/`, sense afegir cap rewrite general ni canviar
 les rutes AJAX i de pàgina. La prova estàtica de rewrites verifica
 aquesta regla. És defensa addicional: **no substitueix** el DocumentRoot
-del servidor i l'Apache Alias que ha de validar Comvive.
+del servidor i el virtual host Apache que ha de validar Comvive.
 
 Inventari contrastat amb el Git tree de la branca: els històrics
 `codi-drive/intranet-actual/js/general.js` i `general_v5.js`

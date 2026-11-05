@@ -68,7 +68,7 @@ php intranet/tests/test-private-js-reconciliation.php
 php intranet/cli/preflight-physical-cutover.php
 ~~~
 
-La nova prova comprova procedència dels candidats, URL amb prefix DEV,
+La nova prova comprova procedència dels candidats, URL relatives a l'arrel del domini DEV,
 que els scripts segueixen fora de public/js i detecta endpoints i
 plantilles pendents. Està integrada al preflight estructural.
 **No s'han executat tests sobre el checkout complet en aquesta sessió**;
@@ -114,7 +114,7 @@ una comprovació de procedència privada no substitueix proves HTTP.
 3. Reimplementar endpoints necessaris amb control de sessió, RBAC,
    CSRF i mètode HTTP. Retirar GET mutadors.
 4. Passar PHP 8.4 lint, tests de frontend, HTTP 200/403/404/503,
-   Apache/Alias, cookies DEV/PRE, RBAC i CSRF.
+   virtual host Apache sense Alias, cookies DEV/PRE, RBAC i CSRF.
 5. Reconciliar el manifest privat V2 amb 48 pins, sense repinar a
    cegues; preparar rollback abans de cutover.
 
@@ -144,3 +144,10 @@ ha de ser privat. Sempre retorna estat EVIDENCE_ONLY_NO_GO.
 **No s'ha executat contra Comvive:** falta accés a l'arbre FTP/CLI.
 La conciliació de bytes del servidor resta pendent fins a obtenir aquest
 inventari o una exportació equivalent.
+
+## Correcció de domini (05/11/2026)
+
+Els sis candidats continuen privats i bloquejats. Les URL literals de revisió
+s'han normalitzat de l'antic prefix a `/`, ja que l'accés confirmat és
+`https://intranet-dev.prisma.cat/` amb DocumentRoot `intranet/public/`.
+Això **no** valida endpoints ni permet publicar aquests JS.

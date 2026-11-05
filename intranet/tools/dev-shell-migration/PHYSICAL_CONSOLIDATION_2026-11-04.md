@@ -1,5 +1,14 @@
 # Consolidació física de la intranet — 2026-11-04
 
+> **Fe d'errades del 05/11/2026:** aquest document registra decisions
+> històriques que ja no són vigents pel que fa al host compartit,
+> `intranet-pre.prisma.cat`, el prefix `/intranet-dev/` i l'Alias Apache.
+> L'accés confirmat per a DEV és **`https://intranet-dev.prisma.cat/`**
+> amb DocumentRoot `intranet/public/` i rutes des de `/`.
+> L'acceptació del servidor continua pendent (DRAFT / NO-GO).
+> Per operar, preval el runbook actualitzat
+> `ACCEPTACIO_PUBLIC_PRIVATE_DEV_2026-11-04.md`.
+
 ## Origen de la candidata
 
 - Base: branca de la PR #1553 (trasllat de pàgines, AJAX i classes a `app/`).

@@ -5,7 +5,7 @@
 ## Distribució
 - `public/*.php`: 53 passarel·les de pàgina amb destí directe `app/pages/`, comprovació de fitxer i denegació de symlink; a més, el shell recuperat del servidor (`index.php`, `preparar-acces-dev.php`, `comprovar-entorn-dev.php`, `foto-perfil.php`).
 - `public/ajax/**`: 83 passarel·les amb destins fixos a `intranet/app/ajax/**` privat, amb directori de treball compatible i sense dispatch dinàmic de rutes.
-- `public/css`, `public/js`: localització canònica dels CSS/JS del navegador, inclòs el shell. S'han eliminat 23 CSS i 62 JS duplicats de `intranet/css/` i `intranet/js/` després de comparar-ne els SHA. Les URL HTTP DEV són `/intranet-dev/css/...` i `/intranet-dev/js/...`; les comprovacions de fitxers han d'apuntar a `intranet/public/`.
+- `public/css`, `public/js`: localització canònica dels CSS/JS del navegador, inclòs el shell. S'han eliminat 23 CSS i 62 JS duplicats de `intranet/css/` i `intranet/js/` després de comparar-ne els SHA. Les URL HTTP DEV són `/css/...` i `/js/...`; les comprovacions de fitxers han d'apuntar a `intranet/public/`.
 - `public/assets`: recursos revisats del ZIP d'INTRANET-DEV, Bootstrap, fonts i llicències; les imatges de perfils són expressament excloses.
 - `app/`: classes privades del shell i autorització; `app/inc/comprovarSessio.php` és el bootstrap canònic. Els fitxers homònims de l'arrel i els de `intranet/ajax/` continuen com a ponts PHP **privats i temporals**, pendents de reconciliar, i `inc/comprovarSessio.php` és un pont `require` repetible per compatibilitat d'altres UCs.
 
@@ -28,21 +28,23 @@
 - `php intranet/tests/test-browser-asset-audit.php`: 6 casos de prova amb fixtures aïllades (sense BD, sessió ni HTTP). PASS local PHP 8.4. Encara falta executar l'auditoria sobre el checkout íntegre i validar les peticions HTTP al servidor.
 - Cobertura limitada: URLs construïdes dinàmicament al PHP/JS, versions efectives a Comvive, permisos, CSP i comportament visual no es poden certificar amb aquesta comprovació.
 
-## Topologia DEV reconciliada al codi (04/11, no desplegada)
-La decisió aprovada `DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01` fixa
-DEV a `https://intranet-pre.prisma.cat/intranet-dev/` i PRE sota
-`/intranet-pre/`. La branca #1554 ja aplica el host real, el prefix
-del formulari/login/home, cookies amb `Path=/intranet-dev/`, comprovació
-del `SCRIPT_FILENAME` sota el `public/` canònic i protecció contra
-`DocumentRoot` que contingui codi privat. Les referències literals
-de JS/CSS, AJAX i enllaços interns de les pàgines ja són sota
-`/intranet-dev/` per a l'instal·lació DEV.
+## Topologia DEV vigent (correcció del 05/11/2026, NO-GO)
 
-Aquest és un **canvi de codi, no una prova del mapatge Apache**:
-cal validar `Alias`/DocumentRoot, `AllowOverride`, HTTPS, sessions,
-autenticació, pinning V2 i que `/app/`, `/templates/`, `/private/`,
-`/config/` i SQL no es puguin descarregar. No fer el desplegament fins
-que aquestes comprovacions siguin positives.
+DEV és **https://intranet-dev.prisma.cat/**, servit per un virtual host
+Apache dedicat amb **DocumentRoot = `intranet/public/`**. La URL no
+té cap subruta `/intranet-dev/` ni requereix cap Alias.
+Login, perfil, AJAX, CSS, JS i imatges utilitzen rutes des de `/`
+(per exemple, `/ajax/...`, `/css/...`, `/js/...`).
+La cookie `PRISMA_INTRA_DEV_SESSION` és host-only amb `Path=/`,
+Secure, HttpOnly i SameSite=Strict. PHP exigeix el host DEV i que
+`SCRIPT_FILENAME` i `DOCUMENT_ROOT` estiguin dins i exactament
+a `intranet/public/`, respectivament. L'antiga hipòtesi
+`intranet-pre.prisma.cat/intranet-dev/` és incorrecta i no s'accepta.
+
+PRE és un entorn separat; no es modifica aquí el seu host ni les seves rutes.
+Encara cal verificar el virtual host real de Comvive, `AllowOverride`,
+aïllament de fitxers privats, sessions, manifest V2 i HTTP autenticat.
+Aquest canvi de codi no equival a un desplegament verificat.
 
 ## Recursos i ponts pendents
 La revisió de les 53 fonts de pàgina identifica JavaScript citat però
