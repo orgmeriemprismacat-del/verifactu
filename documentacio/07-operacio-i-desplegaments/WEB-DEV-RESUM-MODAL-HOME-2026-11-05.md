@@ -21,6 +21,7 @@ Font al repositori → ubicació del servidor sota `htdocs/` (DocumentRoot de WE
 - `web/public/index.php` → `public/index.php`
 - `web/public/js1619773569/mostrarHomePostLoad.min.js` → `public/js1619773569/mostrarHomePostLoad.min.js`
 - `web/public/pagina_curs.php`, `pagina_cursos.php`, `pagina_pack.php`, `pagina_packs.php`, `pagina_taller.php` → mateix nom sota `public/`
+- `web/public/js1619773569/cdd-tastet.js` → `public/js1619773569/cdd-tastet.js` (càrrega de reserva en pàgines CDD emmagatzemades en caché)
 - `web/app/inc/PublicCatalogReadOnlyPage.php`, `PublicTastetsOriginalLayout.php` → mateix nom sota `app/inc/`
 
 Confirmar també que ja estan publicats `public/ajax/mostrar_tastet.php`, `public/js1619773569/prisma-resum.js` i les dependències de la PR #1579; si no, desplegar les versions de main de forma coherent. No copiar `original/` ni fitxers de `web/tests/` al DocumentRoot.
