@@ -59,7 +59,8 @@
   --home-topic-solid:#a63138;--home-topic-hover:#7f242b;
 }
 #content-page .home-grid > .card-blau > .card-header {
-  background:linear-gradient(60deg,var(--home-topic-start),var(--home-topic-end));
+  /* Mateix color semàntic per a la capçalera i el botó, segons la paleta acordada. */
+  background:var(--home-topic-solid);
   color:#fff;
 }
 #content-page .home-grid > .card-blau .card-body {text-align:center}
