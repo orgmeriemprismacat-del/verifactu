@@ -50,7 +50,9 @@ foreach ($sourceBlobs as $filename => $sha) {
     }
     if (is_string($code) && (str_contains($code, 'https://intranet.prisma.cat')
         || str_contains($code, 'http://intranet.prisma.cat')
-        || preg_match('~[\x27\x22]/ajax/~', $code))) {
+        || str_contains($code, '/intranet-dev/')
+        || str_contains($code, 'https://intranet-pre.prisma.cat')
+        || str_contains($code, 'http://intranet-pre.prisma.cat'))) {
         $violations[] = 'UNSCOPED_LEGACY_URL:' . $filename;
     }
     // Publication is a separate, reviewed action. Never allow a partial

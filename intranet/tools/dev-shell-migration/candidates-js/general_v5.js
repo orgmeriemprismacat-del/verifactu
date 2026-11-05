@@ -1,7 +1,7 @@
 /* SOURCE RECONCILIATION CANDIDATE general_v5.js: historical Git blob 2313ec0507b3ee8af8bccc2c789d84c7454ef666.
  * PRIVATE REVIEW ONLY: not served; business endpoints, CSRF, session and server byte parity NOT validated.
  * DO NOT copy into public/js until backend/HTTP gates pass.
- * MENU RECONCILED 2026-11-05: uses /intranet-dev/ajax/menu.php (session-validated/read-only).
+ * MENU RECONCILED 2026-11-05: uses /ajax/menu.php (session-validated/read-only).
  * Menu expansion state is browser-local; no legacy CSRF-less POST. */
 /* ############################     RESPONSIVE     ############################ */
 
@@ -28,7 +28,7 @@ let tePermisEdicio = false;
 /* ############################ ACCIONS GENERALS ############################ */
 
 setTimeout(function() {
-	window.location.href = "/intranet-dev/";
+	window.location.href = "/";
 }, 7200000);
 
 let urlPaginaG = window.location.pathname.split('?')[0];
@@ -47,7 +47,7 @@ $('body').on('blur', '.form-control', function() {
 /* ############################    REQUEST MENÚ    ############################ */
 /* Es busca l'estructura del menu lateral*/
 var requestMenu = $.ajax({
-	url: "/intranet-dev/ajax/menu.php?action=shell",
+	url: "/ajax/menu.php?action=shell",
 	method: "GET",
 	dataType: "html"
 });
@@ -59,7 +59,7 @@ requestMenu.done(function( message ) {
 
 	/* Consultem el bloc de l'usuari del menú lateral */
 	var requestBlocUser = $.ajax({
-		url: "/intranet-dev/ajax/menu.php?action=user",
+		url: "/ajax/menu.php?action=user",
 		method: "GET",
 		dataType: "html"
 	});
@@ -73,14 +73,14 @@ requestMenu.done(function( message ) {
 		$('.sidebar').on('click', '.logout', function(event) {
 			if (this.closest && this.closest('form')) return;
 			event.preventDefault();
-			window.location.href = "/intranet-dev/";
+			window.location.href = "/";
 		});
 
 		$('.sidebar').on('click', '.photo', function() {
-			window.location.href = "/intranet-dev/perfil/mostra-perfil/";
+			window.location.href = "/perfil/mostra-perfil/";
 		});
 		$('.sidebar').on('click', '.user-info', function() {
-			window.location.href = "/intranet-dev/perfil/mostra-perfil/";
+			window.location.href = "/perfil/mostra-perfil/";
 		});
 
 		$('body').on('click', '.btn-menu', function() {
@@ -106,7 +106,7 @@ requestMenu.done(function( message ) {
 
 			updActualitzaPassword.done(function( resUpd ) {
 				var requestMenuApartats = $.ajax({
-					url: "/intranet-dev/ajax/menu.php?action=nav&variant=v5",
+					url: "/ajax/menu.php?action=nav&variant=v5",
 					method: "GET",
 					data: { url : urlPaginaG },
 					dataType: "html"
@@ -185,7 +185,7 @@ requestMenu.done(function( message ) {
 
 	/* Consultem els apartats del menú lateral */
 	var requestMenuApartats = $.ajax({
-		url: "/intranet-dev/ajax/menu.php?action=nav&variant=v5",
+		url: "/ajax/menu.php?action=nav&variant=v5",
 		method: "GET",
 		data: { url : urlPaginaG },
 		dataType: "html"
@@ -256,7 +256,7 @@ requestMenu.done(function( message ) {
 	});
 
 	var reqMenuExt = $.ajax({
-		url: "/intranet-dev/ajax/menu.php?action=state",
+		url: "/ajax/menu.php?action=state",
 		method: "GET",
 		dataType: "html"
 	});
@@ -277,7 +277,7 @@ requestMenu.done(function( message ) {
 	});
 
 	var reqRolsEdicio = $.ajax({
-		url: "/intranet-dev/ajax/menu.php?action=roles_edit",
+		url: "/ajax/menu.php?action=roles_edit",
 		method: "GET",
 		data: { url : window.location.pathname.split('?')[0] },
 		dataType: "html"
@@ -287,7 +287,7 @@ requestMenu.done(function( message ) {
 		rolsPageEdicio = res;
 
 		var reqRolsEdicio = $.ajax({
-			url: "/intranet-dev/ajax/menu.php?action=roles_user",
+			url: "/ajax/menu.php?action=roles_user",
 			method: "GET",
 			dataType: "html"
 		});
