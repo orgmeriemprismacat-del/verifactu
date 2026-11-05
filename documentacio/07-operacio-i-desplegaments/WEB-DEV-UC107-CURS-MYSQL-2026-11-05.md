@@ -39,8 +39,8 @@ que fos la causa única de `mysqli_sql_exception` a DEV.
 **Sortida HTTP:** algunes classes incloses emeten espais/salts de línia fora
 de `<?php` abans de la resposta. El controlador CURS ara inicia `ob_start()`
 abans d'incloure-les per no fixar HTTP 200 abans del `http_response_code(409)`
-d'UC107. La sortida es publica normalment al final de la petició; no s'afegeix
-ni es canvia cap token.
+d'UC107, amb un callback `trim()` sobre la resposta final per suprimir espais
+al voltant del token V2 o text d'error. El contingut opac del token no es toca.
 
 **Altres punts observats, NO modificats en aquest lot:**
 - `TELEFON` passa per un tipus `d` a `bind_param` malgrat ser `VARCHAR(20)`;
