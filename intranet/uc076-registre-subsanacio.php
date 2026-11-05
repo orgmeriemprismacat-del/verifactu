@@ -23,7 +23,7 @@ try {
     }
     foreach (['Uc076SubsanationWorkflow.php', 'Uc076SubsanationSessionTransport.php', 'SifInternalApiClient.php',
         'ajax/alumnes/uc076-registre-subsanacio.php', 'js/uc076-registre-subsanacio.js', 'css/uc076-registre-subsanacio.css'] as $file) {
-        if (!is_file(__DIR__ . '/' . $file)) throw new RuntimeException('Dependència de pantalla absent', 503);
+        if (!is_file(__DIR__ . '/' . (str_starts_with($file, 'js/') || str_starts_with($file, 'css/') ? 'public/' . $file : $file))) throw new RuntimeException('Dependència de pantalla absent', 503);
     }
     [$user, $intranet] = LegacyInvoiceReadContext::open('/alumnes/factura/');
     $actor = Uc076SubsanationAccess::resolve($user, $intranet, $config);
@@ -49,7 +49,7 @@ try {
 $escape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 ?><!doctype html>
 <html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Subsanar un registre fiscal</title><link rel="stylesheet" href="css/uc076-registre-subsanacio.css"></head>
+<title>Subsanar un registre fiscal</title><link rel="stylesheet" href="/css/uc076-registre-subsanacio.css"></head>
 <body><main id="uc076" data-csrf="<?= $escape($csrf) ?>" data-can-approve="<?= $actor['can_approve'] ? '1' : '0' ?>" data-can-execute="<?= $actor['can_execute'] ? '1' : '0' ?>" data-selection-id="<?= $escape($selectionId) ?>" data-selected-uuid="<?= $escape($selection['uuid_factura'] ?? '') ?>">
 <h1>Subsanar un registre fiscal</h1>
 <p>Aquest circuit corregeix el registre perquè reflecteixi la factura immutable. Si la factura mateixa és incorrecta, cal revisar-ne el tractament a UC-074.</p>
@@ -76,4 +76,4 @@ $escape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOT
 <label id="uc076-confirm-label"><input id="uc076-confirmed" type="checkbox"> He revisat la factura, la proposta i la justificació d’aquesta acció.</label>
 <div class="actions"><button id="uc076-approve" type="button" hidden>Confirmar l’aprovació</button><button id="uc076-execute" type="button" hidden>Confirmar el registre de subsanació</button><button id="uc076-refresh" type="button" hidden>Consultar resultat SIF</button><button id="uc076-reset" type="button" hidden>Preparar una altra operació</button></div></section>
 <noscript>Cal JavaScript per revisar i confirmar aquesta operació.</noscript>
-</main><script src="js/uc076-registre-subsanacio.js" defer></script></body></html>
+</main><script src="/js/uc076-registre-subsanacio.js" defer></script></body></html>

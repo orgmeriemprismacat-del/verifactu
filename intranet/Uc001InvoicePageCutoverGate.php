@@ -134,7 +134,8 @@ final class Uc001InvoicePageCutoverGate
         }
 
         foreach ($requiredFiles as $relative) {
-            $path = $root . '/' . $relative;
+            $path = $root . '/' . (preg_match('~^(?:css|js|img)/~', $relative) === 1
+                ? 'public/' . $relative : $relative);
             if (!is_file($path) || !is_readable($path) || filesize($path) < 1) {
                 $missing[] = $relative;
                 continue;

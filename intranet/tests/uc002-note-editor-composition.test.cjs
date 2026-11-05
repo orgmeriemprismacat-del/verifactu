@@ -7,8 +7,8 @@ const root = path.resolve(__dirname, '..');
 const file = p => fs.readFileSync(path.join(root, p), 'utf8');
 const pageTag = file('Uc002LegacyModalPageTag.php');
 const noteTag = file('Uc002LegacyNotePageTag.php');
-const reader = file('js/uc002-legacy-modal-consumer.js');
-const editor = file('js/uc002-legacy-note-editor.js');
+const reader = file('public/js/uc002-legacy-modal-consumer.js');
+const editor = file('public/js/uc002-legacy-note-editor.js');
 const endpoint = file('ajax/alumnes/uc002ObservacionsPagament.php');
 const page = file('alumnes-mostrar-alumne.php');
 const oldGet = ['ajax/alumnes/guardarDadesPagament_ConsultaInformacio.php',

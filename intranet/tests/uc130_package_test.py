@@ -25,10 +25,10 @@ class PackageBoundaryTest(unittest.TestCase):
         self.root = Path(self.temporary.name) / "repository"
         self.root.mkdir()
         self.git("init", "--quiet")
-        self.write("intranet/js/uc130-groups.js", "'use strict';\n")
+        self.write("intranet/public/js/uc130-groups.js", "'use strict';\n")
         self.write("sif/src/Service/Uc130ReceiptFence.php", "<?php // synthetic fixture\n")
         self.entries = [
-            self.entry("intranet/js/uc130-groups.js", "public-intranet/js/uc130-groups.js", "public-intranet"),
+            self.entry("intranet/public/js/uc130-groups.js", "public-intranet/js/uc130-groups.js", "public-intranet"),
             self.entry("sif/src/Service/Uc130ReceiptFence.php", "private-sif/src/Service/Uc130ReceiptFence.php", "private-sif"),
             self.entry(MANIFEST, "review-config/uc130-deployment-manifest.json", "review-config"),
         ]
@@ -88,7 +88,7 @@ class PackageBoundaryTest(unittest.TestCase):
 
     def test_dry_run_cannot_refresh_the_git_index(self):
         self.git("config", "diff.autoRefreshIndex", "true")
-        source = self.root / "intranet/js/uc130-groups.js"
+        source = self.root / "intranet/public/js/uc130-groups.js"
         metadata = source.stat()
         os.utime(source, (metadata.st_atime + 1, metadata.st_mtime + 1))
         index = self.root / ".git/index"
@@ -106,7 +106,7 @@ class PackageBoundaryTest(unittest.TestCase):
         self.write(".gitattributes", "*.js filter=uc130fixture\n")
         self.git("config", "filter.uc130fixture.clean", "python3 " + str(hook))
         self.git("config", "core.fsmonitor", "python3 " + str(hook))
-        source = self.root / "intranet/js/uc130-groups.js"
+        source = self.root / "intranet/public/js/uc130-groups.js"
         metadata = source.stat()
         os.utime(source, (metadata.st_atime + 1, metadata.st_mtime + 1))
         before = (self.root / ".git/index").read_bytes()
@@ -128,7 +128,7 @@ class PackageBoundaryTest(unittest.TestCase):
         self.assertTrue(plan["entries"][-1]["index_differs_from_head"])
 
     def test_unmerged_index_source_is_refused(self):
-        source = "intranet/js/uc130-groups.js"
+        source = "intranet/public/js/uc130-groups.js"
         object_id = self.git("rev-parse", "HEAD:" + source).stdout.decode().strip()
         records = "0 " + "0" * len(object_id) + "\t" + source + "\n"
         records += "".join(f"100644 {object_id} {stage}\t{source}\n" for stage in (1, 2, 3))
@@ -165,7 +165,7 @@ class PackageBoundaryTest(unittest.TestCase):
 
     def test_modified_tracked_content_is_hashed_and_marked(self):
         content = "console.log('changed synthetic fixture');\n"
-        self.write("intranet/js/uc130-groups.js", content)
+        self.write("intranet/public/js/uc130-groups.js", content)
         result, plan = self.run_builder()
         self.assertEqual(result.returncode, 0)
         self.assertTrue(plan["entries"][0]["worktree_differs_from_index"])
@@ -191,6 +191,14 @@ class PackageBoundaryTest(unittest.TestCase):
                 self.entries[0]["source"] = source
                 self.write_manifest()
                 self.expect_failure()
+
+    def test_legacy_browser_assets_cannot_reenter_review_package(self):
+        source = "intranet/js/uc130-groups.js"
+        self.write(source, "'use strict';\\n")
+        self.git("add", "--", source)
+        self.entries[0]["source"] = source
+        self.write_manifest()
+        self.expect_failure()
 
     def test_private_template_sql_or_cli_tool_cannot_enter_public_zone(self):
         for source in ("intranet/uc130/runtime.example.php", "intranet/uc130/pay-runtime.example.php", "intranet/scripts/check.php",
@@ -235,20 +243,20 @@ class PackageBoundaryTest(unittest.TestCase):
         self.expect_failure()
 
     def test_leaf_source_symlink_refused_even_inside_repository(self):
-        source = self.root / "intranet/js/uc130-groups.js"
+        source = self.root / "intranet/public/js/uc130-groups.js"
         source.unlink()
         source.symlink_to(self.root / "sif/src/Service/Uc130ReceiptFence.php")
         self.expect_failure()
 
     def test_directory_source_symlink_refused(self):
-        source = self.root / "intranet/js"
+        source = self.root / "intranet/public/js"
         moved = self.root / "moved-js"
         source.rename(moved)
         source.symlink_to(moved, target_is_directory=True)
         self.expect_failure()
 
     def test_non_utf8_and_nul_text_refused(self):
-        source = self.root / "intranet/js/uc130-groups.js"
+        source = self.root / "intranet/public/js/uc130-groups.js"
         for content in (b"\xff\xfe", b"text\x00text"):
             with self.subTest(content=content):
                 source.write_bytes(content)

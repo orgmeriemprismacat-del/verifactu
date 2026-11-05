@@ -55,5 +55,5 @@ He revisat la prova i la vinculació amb el pagador acreditat d’aquest import.
 <p>La revocació requereix la confirmació expressa de la casella. No esborra consentiments ni moviments ja registrats; n’impedeix nous usos. Davant d’una resposta incerta, consulteu l’estat abans de repetir.</p>
 <p><a href="uc090-correccio-fiscal.php">Tornar a la correcció i conciliació</a></p>
 </main>
-<script defer src="js/uc090-autoritzar-pagador.js"></script>
+<script defer src="/js/uc090-autoritzar-pagador.js"></script>
 </body></html>

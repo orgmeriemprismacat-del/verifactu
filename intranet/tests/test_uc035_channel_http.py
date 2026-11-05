@@ -49,7 +49,13 @@ with tempfile.TemporaryDirectory(prefix="uc035-http-") as temporary:
                  "ajax/sif/sifFiscalAudit.php", "js/sif-fiscal-workspace.js", "css/sif-registre-fiscal.css"]:
         target = site / name
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source / name, target)
+        browser_asset = name.startswith(('js/', 'css/'))
+        source_file = source / ('public/' + name if browser_asset else name)
+        shutil.copyfile(source_file, target)
+        if browser_asset:
+            canonical = site / 'public' / name
+            canonical.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source_file, canonical)
     trace = root / "trace.jsonl"
     trace.write_text("", encoding="utf-8")
     (site / "LegacyInvoiceReadContext.php").write_text(r'''<?php

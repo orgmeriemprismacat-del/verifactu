@@ -16,13 +16,13 @@ try {
     // UUID and all facts stay out of navigation URLs, browser history and logs.
     if ($_GET !== []) throw new InvalidArgumentException('Query parameters not accepted', 422);
     foreach (['js/invoice-treatment-review.js', 'css/invoice-treatment-review.css', 'js/invoice-treatment-workflow.js'] as $asset) {
-        if (!is_file(__DIR__ . '/' . $asset) || filesize(__DIR__ . '/' . $asset) < 1)
+        if (!is_file(__DIR__ . '/' . (str_starts_with($asset, 'js/') || str_starts_with($asset, 'css/') ? 'public/' . $asset : $asset)) || filesize(__DIR__ . '/' . (str_starts_with($asset, 'js/') || str_starts_with($asset, 'css/') ? 'public/' . $asset : $asset)) < 1)
             throw new RuntimeException('Review asset unavailable', 503);
     }
     $identity = InvoiceTreatmentReviewRuntime::authorize(false);
     if (getenv('SIF_UC074_WORKFLOW_UI_ENABLED') === '1') {
         foreach (['InvoiceFiscalCaseAccess.php', 'js/invoice-fiscal-case.js'] as $asset) {
-            if (!is_file(__DIR__ . '/' . $asset) || filesize(__DIR__ . '/' . $asset) < 1) {
+            if (!is_file(__DIR__ . '/' . (str_starts_with($asset, 'js/') || str_starts_with($asset, 'css/') ? 'public/' . $asset : $asset)) || filesize(__DIR__ . '/' . (str_starts_with($asset, 'js/') || str_starts_with($asset, 'css/') ? 'public/' . $asset : $asset)) < 1) {
                 throw new RuntimeException('Fiscal workflow dependency unavailable', 503);
             }
         }
@@ -33,7 +33,7 @@ try {
     $uc076Csrf = '';
     if ($uc076Entry) {
         foreach (['IntranetMutationCsrf.php', 'js/uc076-invoice-selection.js'] as $file) {
-            if (!is_file(__DIR__ . '/' . $file)) throw new RuntimeException('UC076 entry dependency unavailable', 503);
+            if (!is_file(__DIR__ . '/' . (str_starts_with($file, 'js/') || str_starts_with($file, 'css/') ? 'public/' . $file : $file))) throw new RuntimeException('UC076 entry dependency unavailable', 503);
         }
         require_once __DIR__ . '/IntranetMutationCsrf.php';
         $uc076Csrf = IntranetMutationCsrf::token('uc076_entry');

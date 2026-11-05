@@ -13,7 +13,7 @@ try {
         throw new RuntimeException('Method not allowed', 405);
     }
     foreach (['js/uc001-historical-documents.js', 'css/uc001-historical-documents.css'] as $asset) {
-        if (!is_file(__DIR__ . '/' . $asset) || filesize(__DIR__ . '/' . $asset) < 1) {
+        if (!is_file(__DIR__ . '/' . (str_starts_with($asset, 'js/') || str_starts_with($asset, 'css/') ? 'public/' . $asset : $asset)) || filesize(__DIR__ . '/' . (str_starts_with($asset, 'js/') || str_starts_with($asset, 'css/') ? 'public/' . $asset : $asset)) < 1) {
             throw new RuntimeException('Reader asset unavailable', 503);
         }
     }

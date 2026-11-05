@@ -39,11 +39,11 @@ foreach ($expected as $relative) {
         && !str_contains($code, 'eval(') && !str_contains($code, 'include $_'),
         'gateway cannot dispatch arbitrary user input: ' . $relative);
 }
-foreach (['css/general.min.css', 'css/variables.css', 'img/sidebar.jpg'] as $asset) {
+foreach (['css/general.min.css', 'css/variables.css', 'js/alumnes-factura.js', 'img/sidebar.jpg'] as $asset) {
     $check(is_file($public . '/' . $asset), 'public asset exists: ' . $asset);
-    $check(is_file($root . '/' . $asset) && is_file($public . '/' . $asset)
-        && hash_file('sha256', $root . '/' . $asset) === hash_file('sha256', $public . '/' . $asset),
-        'asset identical to source: ' . $asset);
+}
+foreach (['css', 'js'] as $legacyAssetDirectory) {
+    $check(!is_dir($root . '/' . $legacyAssetDirectory), 'legacy asset directory removed: ' . $legacyAssetDirectory);
 }
 foreach (['inc/comprovarSessio.php', 'inc/missatgesError.php', 'ConnexioIntranet.php', 'Intranet.php'] as $private) {
     $check(!is_file($public . '/' . $private), 'private PHP not copied to DocumentRoot: ' . $private);
