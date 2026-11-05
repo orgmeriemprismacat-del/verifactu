@@ -24684,7 +24684,7 @@ class IntranetProva
 
 						<p>Moltes gràcies,</p>";
 
-						$authSecre = $this->getAuthSMTP_Consultes();
+						$authSecre = $this->getAuthSMTP_Secretaria();
 						$userSecre = $authSecre[0];
 						$passSecre = $authSecre[1];
 						$nameUserSecre = $authSecre[2];
