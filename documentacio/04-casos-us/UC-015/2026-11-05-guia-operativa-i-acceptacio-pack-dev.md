@@ -70,3 +70,6 @@ Cada T ha de tenir una referència verificable (consulta SELECT de només lectur
 S'ha verificat la **font del repositori**, però els dominis WEB-DEV i PAY-DEV no han estat accessibles al navegador de revisió. No s'han fet captures de pantalles desplegades, ni proves MySQL allotjades, TPV TEST, callbacks, worker, correus reals o PDF fiscal. Les captures del manual lliurat separadament són **orientatives** si no provenen d'una execució E2E real. No afirmar que el commit de main és el desplegat. Registrar qualsevol diferència visible abans de signar.
 
 **Plantilla d'acta:** [2026-11-05-acta-evidencies-pack-plantilla.md](../../05-proves-i-evidencies/UC-015/2026-11-05-acta-evidencies-pack-plantilla.md).
+
+## 7. Annex fiscal del SIF — obligatori per acreditar la part VeriFactu
+Aquesta guia E01–E14 i T01–T11 **no** prova per si sola el compliment del SIF. La matriu [F01–F14 de registre fiscal, huella/hash, encadenament, AEAT, factura PDF/QR i declaració responsable](../../05-proves-i-evidencies/UC-015/2026-11-05-matriu-evidencies-fiscals-sif-pack.md) recull les evidències complementàries, els seus estats i els criteris per no confondre prova funcional i acreditació normativa.
