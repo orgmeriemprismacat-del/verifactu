@@ -50,7 +50,7 @@ try {
         'TOPIC_CLASS_NOT_INCLUDED');
     $check(str_contains($home, "IntranetHomeTopic::forFunctionId((int) \$f['ID_FUNCIO'])"),
         'TOPIC_NOT_DERIVED_FROM_FUNCTION_ID');
-    $check(str_contains($home, 'data-home-topic=\"'),
+    $check(str_contains($home, 'data-home-topic="'),
         'CARD_TOPIC_ATTRIBUTE_MISSING');
     $check(!str_contains($topicCss, '.card-blau[id]'), 'TOPIC_REQUIRES_LEGACY_HTML_ID');
     $check(str_contains($topicCss, 'background:var(--home-topic-solid)'),
