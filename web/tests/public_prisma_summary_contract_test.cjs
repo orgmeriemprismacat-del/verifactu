@@ -39,7 +39,7 @@ assert(cddAdapter.includes('PublicPrismaSummary::respondLegacyJson()'),
     'old CDD JSON URL is only a compatibility wrapper');
 assert(!cddAdapter.includes('SELECT'), 'CDD adapter has no duplicate data queries');
 assert(cddPage.includes('prisma-resum.js?ver=4'), 'CDD loads common JS');
-assert(cddPage.includes('prisma-resum.css?ver=1'), 'CDD loads common CSS');
+assert(cddPage.includes('prisma-resum.css?ver=3'), 'CDD loads updated common CSS');
 assert(!cddPage.includes('cdd-tastet.js?ver='), 'CDD specific JS is not loaded');
 assert(oldCddScript.includes('/js1619773569/prisma-resum.js'),
     'stale cached CDD pages redirect to the common controller');
@@ -106,6 +106,10 @@ assert(sharedJS.includes('clearFeedback(trigger)'),
 
 assert(sharedCSS.includes('.prisma-summary-modal .summary-description'), 'rich text styling');
 assert(sharedCSS.includes('.prisma-summary-modal .summary-facts'), 'shared facts styling');
+assert(sharedCSS.includes('object-fit:contain') && sharedCSS.includes('width:auto!important'),
+       'poster is contained despite Bootstrap w-100 class');
+assert(provider.includes('object-fit:contain') && provider.includes('width:auto!important'),
+       'inline critical layout contains the same uncropped poster styling');
 
 const entrypoints = [
  'public/index.php', 'public/pagina_cursos.php', 'public/pagina_packs.php',
@@ -124,8 +128,13 @@ for(const file of entrypoints) {
  assert(page.includes("getenv('SIF_ENV') === 'development'"), file+' DEV-only');
  assert(page.includes("WEB_CATALOG_READ_ONLY_ENABLED"), file+' catalog gate');
  assert(page.includes('prisma-resum.js?ver=1'), file+' shared script');
- assert(page.includes('prisma-resum.css?ver=1'), file+' shared style');
+ assert(page.includes('prisma-resum.css?ver=3'), file+' shared style');
 }
+const homepage = read('public/js1619773569/mostrarHomePostLoad.min.js');
+assert(homepage.includes("if (window.location.hostname === 'web-dev.prisma.cat')"),
+       'home refuses stale legacy modal on DEV when shared JS is unavailable');
+assert(read('public/index.php').includes('mostrarHomePostLoad.min.js?ver=20.4-shared-summary-20261105'),
+       'home JS has an updated cache version');
 for(const file of scripts) {
  const code=read(file);
  new Function(code);
