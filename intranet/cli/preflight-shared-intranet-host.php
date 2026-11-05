@@ -1,8 +1,9 @@
 <?php
 declare(strict_types=1);
 /**
- * Read-only, CLI-only audit of the already-approved shared-host topology.
- * Exit 2 means a release is blocked. Never read credentials or contact servers.
+ * Read-only direct-host topology verification. Retains the historic filename
+ * so the consolidated physical preflight and runbooks still invoke it.
+ * Does not contact Apache, a DB, the network or private secrets.
  */
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit(2); }
 $root = dirname(__DIR__);
@@ -10,7 +11,9 @@ $paths = [
     'login' => $root . '/app/IntranetDevAccess.php',
     'environment_check' => $root . '/app/IntranetDevEnvironmentCheck.php',
     'home' => $root . '/app/IntranetDevHome.php',
+    'http_boundary' => $root . '/app/IntranetPublicBoundary.php',
     'shell_css' => $root . '/public/css/intra-dev-access.css',
+    'apache' => $root . '/public/.htaccess',
 ];
 $source = [];
 $findings = [];
@@ -26,49 +29,51 @@ foreach ($paths as $label => $path) {
     }
     $source[$label] = $body;
 }
-foreach (['login', 'environment_check'] as $label) {
+foreach (['login', 'environment_check', 'http_boundary'] as $label) {
     if (!isset($source[$label])) continue;
-    $body = $source[$label];
-    if (str_contains($body, 'intranet-dev.prisma.cat')
-        || !str_contains($body, 'intranet-pre.prisma.cat')) {
-        $findings[] = 'HOST_NOT_APPROVED_' . strtoupper($label);
-    }
-    if (!str_contains($body, '/intranet-dev/')) {
-        $findings[] = 'APP_PREFIX_NOT_CONFIGURED_' . strtoupper($label);
+    if (!str_contains($source[$label], 'intranet-dev.prisma.cat')
+        || str_contains($source[$label], "'intranet-pre.prisma.cat'")) {
+        $findings[] = 'HOST_NOT_DEV_ONLY_' . strtoupper($label);
     }
 }
-if (isset($source['login'])) {
-    $body = $source['login'];
-    if (str_contains($body, 'if ($document !== realpath($root . \'/public\'))')
-        && !str_contains($body, 'SCRIPT_FILENAME')) {
-        $findings[] = 'DOCUMENTROOT_ALIAS_MODEL_UNRECONCILED';
-    }
-    foreach (['href="/assets/', 'href="/css/', 'src="/js/', 'action="/"', 'Location: /'] as $absolute) {
-        if (str_contains($body, $absolute)) {
-            $findings[] = 'SHELL_ROOT_RELATIVE_URLS';
-            break;
-        }
+foreach (['login', 'environment_check', 'http_boundary'] as $label) {
+    if (isset($source[$label]) && !str_contains($source[$label], '$document !== $public')) {
+        $findings[] = 'DOCUMENTROOT_MUST_MATCH_PUBLIC_' . strtoupper($label);
     }
 }
-if (isset($source['home'])
-    && (str_contains($source['home'], 'href="/"')
-        || str_contains($source['home'], 'src="/foto-perfil.php')
-        || str_contains($source['home'], "'/?vista="))) {
-    $findings[] = 'HOME_ROOT_RELATIVE_URLS';
+if (isset($source['login'])
+    && (!str_contains($source['login'], "private const BASE_PATH = '/';")
+        || !str_contains($source['login'], "'path' => self::BASE_PATH")
+        || !str_contains($source['login'], 'SCRIPT_FILENAME'))) {
+    $findings[] = 'DEV_LOGIN_ROOT_OR_COOKIE_PATH_MISMATCH';
 }
-if (isset($source['shell_css']) && str_contains($source['shell_css'], "url('/assets/")) {
-    $findings[] = 'SHELL_CSS_ROOT_RELATIVE_URL';
+if (isset($source['home']) && !str_contains($source['home'], "private const BASE_PATH = '/';")) {
+    $findings[] = 'DEV_HOME_ROOT_PATH_MISMATCH';
+}
+if (isset($source['http_boundary']) && !str_contains($source['http_boundary'], "private const PREFIX = '/';")) {
+    $findings[] = 'DEV_GATEWAY_ROOT_PATH_MISMATCH';
+}
+if (isset($source['apache']) && !preg_match('~^RewriteBase /$~m', $source['apache'])) {
+    $findings[] = 'APACHE_ROOT_REWRITE_MISMATCH';
+}
+foreach ($source as $label => $body) {
+    if (str_contains($body, '/intranet-dev/') || str_contains($body, 'https://intranet-pre.prisma.cat')) {
+        $findings[] = 'STALE_SHARED_HOST_PREFIX_' . strtoupper($label);
+    }
 }
 $findings = array_values(array_unique($findings));
 sort($findings, SORT_STRING);
-$ok = $findings === [];
 echo json_encode([
-    'audit' => 'INTRA_SHARED_HOST_PREFIX_CONTRACT_V1',
-    'approved_dev_base' => 'https://intranet-pre.prisma.cat/intranet-dev/',
-    'status' => $ok ? 'STATIC_HOST_REFERENCES_ALIGNED_HTTP_PENDING' : 'NO_GO_SHARED_HOST_CONFLICT',
-    'safe_to_deploy' => false,
+    'audit' => 'INTRA_DEV_DIRECT_HOST_CONTRACT_V2',
+    'approved_dev_base' => 'https://intranet-dev.prisma.cat/',
+    'expected_document_root' => 'intranet/public/',
+    'status' => $findings === [] ? 'STATIC_DIRECT_HOST_ALIGNED_HTTP_PENDING' : 'NO_GO_DIRECT_HOST_CONFLICT',
     'findings' => $findings,
-    'not_verified' => ['Apache Alias and DocumentRoot', 'private path isolation', 'cookies and sessions',
-        'PHP login', 'HTTP routes', 'live assets', 'private manifest'],
-], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), "\n";
-exit($ok ? 0 : 2);
+    'safe_to_deploy' => false,
+    'not_verified' => [
+        'Live Apache vhost and exact DocumentRoot',
+        'Private path isolation and AllowOverride', 'DEV/PRE session isolation',
+        'Authenticated login/home/logout', 'HTTP gateways', 'Live assets', 'Private V2 manifest'
+    ],
+], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), "\n";
+exit($findings === [] ? 0 : 2);

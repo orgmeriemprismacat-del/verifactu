@@ -1,7 +1,7 @@
 # Staging: validar compatibilitat d'Apache abans de desplegar.
 Options -Indexes -MultiViews
 RewriteEngine On
-RewriteBase /intranet-dev/
+RewriteBase /
 DirectoryIndex index.php
 RewriteRule (^|/)\.(?!well-known/acme-challenge/) - [R=404,END]
 RewriteRule ^(?:app|inc|templates|config|private|database|cli|tests|tools|scripts|integration|legacy-idpag|prototypes|uc130)(?:/|$) - [R=404,END,NC]

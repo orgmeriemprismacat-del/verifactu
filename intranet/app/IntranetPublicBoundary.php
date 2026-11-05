@@ -4,8 +4,8 @@ declare(strict_types=1);
 /** Fail-closed HTTP boundary for fixed INTRANET-DEV gateways. */
 final class IntranetPublicBoundary
 {
-    private const HOSTS = ['intranet-pre.prisma.cat', 'intranet-pre.prisma.cat:443'];
-    private const PREFIX = '/intranet-dev/';
+    private const HOSTS = ['intranet-dev.prisma.cat', 'intranet-dev.prisma.cat:443'];
+    private const PREFIX = '/';
 
     public static function inspect(array $req, string $file): ?string
     {
@@ -19,11 +19,7 @@ final class IntranetPublicBoundary
         if (!is_string($script) || realpath($script) !== $gateway) return 'SCRIPT_MISMATCH';
         $value = $req['DOCUMENT_ROOT'] ?? null;
         $document = is_string($value) && $value !== '' ? realpath($value) : false;
-        if ($document === false || $document === $root
-            || str_starts_with($root, rtrim($document, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)
-            || (str_starts_with($document, $root . DIRECTORY_SEPARATOR)
-                && $document !== $public
-                && !str_starts_with($document, $public . DIRECTORY_SEPARATOR))) return 'PRIVATE_DOCUMENT_ROOT';
+        if ($document !== $public) return 'PRIVATE_DOCUMENT_ROOT';
         if (!in_array($req['HTTP_HOST'] ?? null, self::HOSTS, true)) return 'HOST_ONLY';
         $uri = $req['REQUEST_URI'] ?? null;
         $path = is_string($uri) ? parse_url($uri, PHP_URL_PATH) : false;

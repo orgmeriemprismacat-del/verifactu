@@ -6,7 +6,7 @@ require_once __DIR__ . '/LegacyInvoiceReadAuthorization.php';
 /** Original INTRA shell and migrated home/calendar data. No business writers. */
 final class IntranetDevHome
 {
-    private const BASE_PATH = '/intranet-dev/';
+    private const BASE_PATH = '/';
     private const PROFILE_IMAGES = [
         '40342476.jpg' => '40342476.jpg',
         '40360802.jpg' => '40360802.jpg',
@@ -87,7 +87,7 @@ final class IntranetDevHome
             $local = self::PROFILE_IMAGES[$match[1]] ?? null;
             if ($local !== null && is_file(dirname(__DIR__) . '/private/media/assets/img/profiles/' . $local)
                 && !is_link(dirname(__DIR__) . '/private/media/assets/img/profiles/' . $local)) {
-                return '<img class="' . $class . '" src="/intranet-dev/foto-perfil.php?file=' . rawurlencode($local)
+                return '<img class="' . $class . '" src="/foto-perfil.php?file=' . rawurlencode($local)
                     . '" alt="' . self::e('Fotografia de ' . $name) . '" width="'
                     . ($large ? '100' : '46') . '" height="' . ($large ? '100' : '46') . '">';
             }
@@ -183,12 +183,12 @@ final class IntranetDevHome
         $open = $user->getMenuExt() ? ' active' : '';
         return '<div class="contingut"><aside class="sidebar' . $open . ' h-100 position-fixed bg-white" aria-label="Menú de la intranet">'
             . '<div class="sidebar-background position-absolute h-100 w-100"></div><div class="sidebar-wrapper position-relative pb-5 ps">'
-            . '<div class="user pb-3 mt-2 mb-4 position-relative"><a class="brand" href="/intranet-dev/">PrisMa <small>INTRANET · DEV</small></a>'
-            . '<a class="profile-link" href="/intranet-dev/?vista=perfil">' . self::avatar($profile['IMG_PERFIL'], $name ?: $username) . '<span class="sidebar-normal">' . self::e($name ?: $username) . '</span></a></div>'
+            . '<div class="user pb-3 mt-2 mb-4 position-relative"><a class="brand" href="/">PrisMa <small>INTRANET · DEV</small></a>'
+            . '<a class="profile-link" href="/?vista=perfil">' . self::avatar($profile['IMG_PERFIL'], $name ?: $username) . '<span class="sidebar-normal">' . self::e($name ?: $username) . '</span></a></div>'
             . '<ul class="nav">' . self::tree($sections) . '</ul></div></aside>'
             . '<main class="mainpanel h-100 position-relative float-end ps"><header class="page-heading"><button id="dev-menu-toggle" class="btn-menu" aria-label="Obre o tanca el menú" aria-expanded="' . ($open ? 'true' : 'false') . '"><i class="material-icons" aria-hidden="true">menu</i></button>'
-            . '<h1>' . self::e($title) . '</h1><span class="session-state">Sessió iniciada</span><a href="/intranet-dev/?vista=perfil" class="account-link">' . self::e($name ?: $username) . '</a>'
-            . '<form method="post" action="/intranet-dev/">' . $csrf . '<input type="hidden" name="action" value="logout"><button class="logout-button" aria-label="Tancar sessió"><i class="material-icons" aria-hidden="true">logout</i><span>Tancar sessió</span></button></form></header>'
+            . '<h1>' . self::e($title) . '</h1><span class="session-state">Sessió iniciada</span><a href="/?vista=perfil" class="account-link">' . self::e($name ?: $username) . '</a>'
+            . '<form method="post" action="/">' . $csrf . '<input type="hidden" name="action" value="logout"><button class="logout-button" aria-label="Tancar sessió"><i class="material-icons" aria-hidden="true">logout</i><span>Tancar sessió</span></button></form></header>'
             . '<div id="content-page" class="px-3 py-2">' . $body . '</div></main></div>';
     }
 }

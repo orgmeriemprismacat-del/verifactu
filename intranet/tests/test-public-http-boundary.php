@@ -8,26 +8,26 @@ $page = realpath($root . '/public/alumnes-factura.php');
 $ajax = realpath($root . '/public/ajax/alumnes/mostrarTotesFacturesUsuari_Factures.php');
 $pub = realpath($root . '/public');
 if ($page === false || $ajax === false || $pub === false) exit(2);
-$base = ['HTTP_HOST'=>'intranet-pre.prisma.cat',
+$base = ['HTTP_HOST'=>'intranet-dev.prisma.cat',
          'SCRIPT_FILENAME'=>$page, 'DOCUMENT_ROOT'=>$pub,
-         'REQUEST_URI'=>'/intranet-dev/alumnes-factura.php', 'HTTPS'=>'on'];
+         'REQUEST_URI'=>'/alumnes-factura.php', 'HTTPS'=>'on'];
 $cases = [
     ['page', $base, $page, null],
     ['ajax', array_replace($base, [
         'SCRIPT_FILENAME'=>$ajax,
-        'REQUEST_URI'=>'/intranet-dev/ajax/alumnes/mostrarTotesFacturesUsuari_Factures.php'
+        'REQUEST_URI'=>'/ajax/alumnes/mostrarTotesFacturesUsuari_Factures.php'
     ]), $ajax, null],
     ['deep link', array_replace($base, [
-        'REQUEST_URI'=>'/intranet-dev/alumnes/factura/'
+        'REQUEST_URI'=>'/alumnes/factura/'
     ]), $page, null],
     ['port TLS', array_replace($base, [
-        'HTTP_HOST'=>'intranet-pre.prisma.cat:443', 'HTTPS'=>'', 'SERVER_PORT'=>'443'
+        'HTTP_HOST'=>'intranet-dev.prisma.cat:443', 'HTTPS'=>'', 'SERVER_PORT'=>'443'
     ]), $page, null],
     ['prod host', array_replace($base, [
         'HTTP_HOST'=>'intranet.prisma.cat'
     ]), $page, 'HOST_ONLY'],
-    ['missing prefix', array_replace($base, [
-        'REQUEST_URI'=>'/alumnes-factura.php'
+    ['old DEV prefix rejected', array_replace($base, [
+        'REQUEST_URI'=>'/intranet-dev/alumnes-factura.php'
     ]), $page, 'PATH_ONLY'],
     ['PRE prefix', array_replace($base, [
         'REQUEST_URI'=>'/intranet-pre/alumnes-factura.php'
@@ -41,6 +41,12 @@ $cases = [
     ['ancestor DocumentRoot', array_replace($base, [
         'DOCUMENT_ROOT'=>dirname($root)
     ]), $page, 'PRIVATE_DOCUMENT_ROOT'],
+    ['sibling DocumentRoot', array_replace($base, [
+        'DOCUMENT_ROOT'=>sys_get_temp_dir()
+    ]), $page, 'PRIVATE_DOCUMENT_ROOT'],
+    ['PRE hostname', array_replace($base, [
+        'HTTP_HOST'=>'intranet-pre.prisma.cat'
+    ]), $page, 'HOST_ONLY'],
     ['script mismatch', array_replace($base, [
         'SCRIPT_FILENAME'=>$ajax
     ]), $page, 'SCRIPT_MISMATCH'],
@@ -55,4 +61,4 @@ foreach ($cases as [$name, $request, $script, $expected]) {
 }
 if ($bad) { fwrite(STDERR, "NO_GO_BOUNDARY\n" . implode("\n", $bad) . "\n"); exit(2); }
 echo "PASS " . count($cases) . " synthetic DEV boundary checks\n";
-echo "NOT VERIFIED: Apache Alias, HTTP login, DB, RBAC, CSRF or manifest pins\n";
+echo "NOT VERIFIED: Apache dedicated virtual host, HTTP login, DB, RBAC, CSRF or manifest pins\n";

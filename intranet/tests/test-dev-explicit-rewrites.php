@@ -8,7 +8,7 @@ $controller = $root . '/app/IntranetDevAccess.php';
 $rules = is_file($file) ? file_get_contents($file) : false;
 $login = is_file($controller) ? file_get_contents($controller) : false;
 $required = [
-    'RewriteBase /intranet-dev/',
+    'RewriteBase /',
     'RewriteRule ^(?:app|inc|templates|config|private|database|cli|tests|tools|scripts|integration|legacy-idpag|prototypes|uc130)(?:/|$) - [R=404,END,NC]',
     'RewriteRule ^(?:assets|css|js|img)(?:/|$).*\\.php(?:/|$) - [R=404,END,NC]',
     'RewriteRule ^home/?$ index.php [END,QSA]',
