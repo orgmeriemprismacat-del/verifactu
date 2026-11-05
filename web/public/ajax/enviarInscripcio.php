@@ -9,6 +9,7 @@ require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
 require_once PrismaWebLayout::path('inc/Uc107MysqliEnrollmentMutexStore.php');
 require_once PrismaWebLayout::path('inc/Uc107EnrollmentWriteScope.php');
 require_once PrismaWebLayout::path('inc/Uc107EnrollmentReceipt.php');
+require_once PrismaWebLayout::path('inc/Uc107CourseFailureDiagnostic.php');
 require_once PrismaWebLayout::path('inc/Uc111JasomEnrollmentLink.php');
 require_once PrismaWebLayout::path('inc/Uc111JasomStageOutbox.php');
 require_once PrismaWebLayout::path('inc/PublicWebMutationAuthorization.php');
@@ -18,6 +19,7 @@ require_once PrismaWebLayout::path('inc/Uc087EnrollmentSchemaGuard.php');
 header('Cache-Control: no-store, private');
 $uc107Scope = null;
 $uc107Attempted = false;
+$enrollmentTransactionCommitted = false;
 // Fixed diagnostic labels only; never log SQL text, browser payloads or identity.
 $uc107SqlStage = 'BEFORE_UC107';
 
@@ -661,12 +663,16 @@ try {
 	}
 	
 	$uc107Scope->assertOwned();
-	$uc107SqlStage = 'UC107_CLAIM_AND_RESERVATION';
+	$uc107SqlStage = 'UC107_START_RECEIPT';
 	$uc107Attempt->start();
+	$uc107SqlStage = 'UC106_JOURNAL_START';
 	$uc107Scope->startJournal();
+	$uc107SqlStage = 'IDPAG_ALLOCATION';
 	$idPag = $connexio->reserveIdPag();
+	$uc107SqlStage = 'UC106_JOURNAL_IDPAG';
 	$uc107Scope->noteIdpag((int) $idPag);
 	$uc107Scope->assertOwned();
+	$uc107SqlStage = 'UC107_RECEIPT_IDPAG';
 	$uc107Attempt->recordIdpag((int) $idPag);
 	$uc107SqlStage = 'IDPAG_RESERVED';
 
@@ -904,6 +910,7 @@ try {
 	$stmt->bind_param("s", $tipusParam);
 
 	$tipusParam = 'autentificacioInscripcioCopiaInscripcions';
+	$uc107SqlStage = 'SMTP_CREDENTIALS_COPY';
 	$stmt->execute();
 	// mysqli prepared SELECTs are unbuffered by default. Drain the result
 	// before re-executing this handle for the second credential identity.
@@ -917,6 +924,7 @@ try {
 
 	$stmt->free_result();
 	$tipusParam = 'autentificacioInscripcio';
+	$uc107SqlStage = 'SMTP_CREDENTIALS_PRIMARY';
 	$stmt->execute();
 	$stmt->store_result();
 	$stmt->bind_result($valor);
@@ -941,7 +949,7 @@ try {
 	$correuTo = 'inscripcions@formacio.prisma.cat';
 	// $correuTo = 'meriem.prisma.cat@gmail.com';
 
-	$uc107SqlStage = 'PRECOMMIT_SMTP';
+	$uc107SqlStage = 'PRECOMMIT_SMTP_COPY';
 	$mailCopiaInsc = new MailSMTPComvive($usernameInsc, $passwordInsc, $nomFromHead, $correuFromHead,
 										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 										$subjectMailInsc, $msgInsc);
@@ -958,6 +966,7 @@ try {
 
 	$subject2 = "Inscripció al curs ".$titolCurs." ".$dataInsc;
 
+	$uc107SqlStage = 'PRECOMMIT_SMTP_SECRETARIA';
 	$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 										$subject2, $missatge);
@@ -967,6 +976,7 @@ try {
 	$correuTo = 'inscripcions@formacio.prisma.cat';
 	// $correuTo = 'meriem.prisma.cat@gmail.com';
 
+	$uc107SqlStage = 'PRECOMMIT_SMTP_NOTIFICATION';
 	$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 										$subject, $missatge);
@@ -1064,6 +1074,7 @@ try {
 	$connexio->beginTransaction();
 	$enrollmentTransactionActive = true;
 	if ($hasPromotion) {
+		$uc107SqlStage = 'PROMOTION_TARIFF_RECHECK';
 		// Hold the academic course/edition -> ID_PREU binding until COMMIT.
 		CourseRegistrationPromotionGuard::assertCourseTariffBinding(
 			$connexio->connexio, $promotion, $codiCursBD, (int) $any,
@@ -1072,6 +1083,7 @@ try {
 		);
 	}
 	if ($temporalOffer) {
+		$uc107SqlStage = 'TEMPORAL_PROMOTION_RECHECK';
 		// The academic mutex and InnoDB transaction are held. Re-select
 		// and lock the originally approved temporal rule; a new winning
 		// offer or a different row must be reconfirmed.
@@ -1090,6 +1102,7 @@ try {
 		}
 	}
 	if ($hasPromotion) {
+		$uc107SqlStage = 'PROMOTION_CLAIM';
 		// Recompute the ACUM=1 quote against the locked DB code row and
 		// run conditional USED=1 with exact fingerprint and ACUM in the
 		// SAME transaction as both upcoming immutable snapshots.
@@ -1107,11 +1120,13 @@ try {
 					 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
 	$uc107SqlStage = 'INSCRIPCIONS_INSERT';
 	$stmt=$connexio->prepare($insertBD);
-	$stmt->bind_param("dsssssssssssssdssdsssdssdds", $any, $edicioBD, $codiCursBD, $nomBD,
+	// TELEFON is VARCHAR(20), never a floating-point value (leading zeros/+).
+	$stmt->bind_param("dssssssssssssssssdsssdssdds", $any, $edicioBD, $codiCursBD, $nomBD,
 		$cogBD, $emailBD, $documentacioBD, $uc087StudentType, $uc087Issuer, $adrecaBD, $codiPostalBD, $poblacioBD,
 		$perfilsBD, $titulacionsBD, $telfBD, $carnetJove, $comentarisBD, $pagFraccBD,
 		$mailingBD, $preuDescompte, $usuariBD, $idPag, $perenne, $conegutBD,
 		$tipusDesc, $validDesc, $usocPaymentModel);
+	$uc107SqlStage = 'INSCRIPCIONS_INSERT_EXECUTE';
 	if (!$stmt->execute()) {
 		throw new RuntimeException('COURSE_ENROLLMENT_INSERT_FAILED');
 	}
@@ -1184,6 +1199,7 @@ try {
 	$uc107Scope->assertOwned();
 	$uc107SqlStage = 'BUSINESS_COMMIT';
 	$connexio->commitTransaction();
+	$enrollmentTransactionCommitted = true;
 	$enrollmentTransactionActive = false;
 	$uc107SqlStage = 'UC106_POSTCOMMIT_ACK';
 	$uc107Scope->confirmPersisted((int) $idInserit);
@@ -1216,6 +1232,7 @@ try {
 		if ( $stmt->num_rows <= 0 ) {
 			$connexio->closeStmt();
 
+			$uc107SqlStage = 'POSTCOMMIT_MAILING_INSERT';
 			$insertMailing = "INSERT INTO mailing (mail, nom, usuari) VALUES (?, ?, ?)";
 			$stmt=$connexio->prepare($insertMailing);
 			$stmt->bind_param("sss", $emailBD, $nomBD, $usuariBD);
@@ -1234,6 +1251,7 @@ try {
 	if ( $stmt->num_rows <= 0 ) {
 		$connexio->closeStmt();
 
+		$uc107SqlStage = 'POSTCOMMIT_POBLACIONS_INSERT';
 		$insertMailing = "INSERT INTO poblacions_validar (CP, POBLE) VALUES (?,?)";
 		$stmt=$connexio->prepare($insertMailing);
 		$stmt->bind_param("ds", $codiPostalBD, $poblacioBD);
@@ -1270,6 +1288,7 @@ try {
 	if ( $tipusDescompte == 4 ) {
 		$stmt->free_result();
 		$tipusParam = 'dadesMailFEUSOC';
+		$uc107SqlStage = 'POSTCOMMIT_AUTH_FEUSOC';
 		$stmt->execute();
 		$stmt->store_result();
 		$stmt->bind_result($valor);
@@ -1301,6 +1320,7 @@ try {
 		$nomReplyHeadFeu = "Secretaria PrisMa";
 		$correuReplyHeadFeu = "secretaria@prisma.cat";
 		// $correuTo = 'meriem.prisma.cat@gmail.com';
+		$uc107SqlStage = 'POSTCOMMIT_SMTP_FEUSOC';
 		$mailFeu = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 											$nomReplyHeadFeu, $correuReplyHeadFeu, $nomTo, $correuTo,
 											$subjectFeusoc, $msgFeusoc);
@@ -1316,6 +1336,7 @@ try {
 	$subject2 = "Inscripció al curs ".$titolCurs." ".$dataInsc;
 	// $correuTo = 'meriem.prisma.cat@gmail.com';
 
+	$uc107SqlStage = 'POSTCOMMIT_SMTP_SECRETARIA';
 	$mailCopia = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 										$subject2, $missatge);
@@ -1325,6 +1346,7 @@ try {
 	$correuTo = $email;
 	// $correuTo = 'meriem.prisma.cat@gmail.com';
 
+	$uc107SqlStage = 'POSTCOMMIT_SMTP_STUDENT';
 	$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 										$subject, $missatge);
@@ -1335,6 +1357,7 @@ try {
 	echo $hashIdInserit;
 }
 catch(Throwable $e) {
+    $uc107OriginalFailure = $e;
     // Capture the ORIGINAL database failure before rollback/lock cleanup may
     // wrap it. Do not log exception messages, SQL, params, PII or tokens.
     if ($uc107Attempted && $e instanceof mysqli_sql_exception) {
@@ -1356,6 +1379,26 @@ catch(Throwable $e) {
 		try { $uc107Scope->release($e); }
 		catch (Throwable $cleanupFailure) { $e = $cleanupFailure; }
 	}
+    // Classify AFTER cleanup so an unlock/journal failure takes priority over
+    // the original error. The original SQL exception remains in the private log.
+    $uc107Diagnostic = Uc107CourseFailureDiagnostic::inspect(
+        $e, $uc107SqlStage, $uc107Attempted, $enrollmentTransactionCommitted
+    );
+    Uc107CourseFailureDiagnostic::log($uc107Diagnostic);
+    if ($e !== $uc107OriginalFailure) {
+        // Cleanup may replace the primary exception; preserve both under the
+        // SAME incident reference without writing messages, SQL or PII.
+        $uc107Primary = Uc107CourseFailureDiagnostic::inspect(
+            $uc107OriginalFailure, $uc107SqlStage,
+            $uc107Attempted, $enrollmentTransactionCommitted
+        );
+        error_log('UC107_COURSE_PRIMARY ref=' . $uc107Diagnostic['reference']
+            . ' code=' . $uc107Primary['code']
+            . ' exception=' . $uc107Primary['exception']
+            . ' mysql_errno=' . $uc107Primary['errno']
+            . ' sqlstate=' . $uc107Primary['sqlstate']);
+    }
+    Uc107CourseFailureDiagnostic::headers($uc107Diagnostic);
 	if ($e instanceof Uc087LegacyStudentAccountStorageException) {
         try { $connexio->desconectarBD(); }
         catch (Throwable $closeFailure) { error_log('UC087_ACCOUNT_CONNECTION_CLOSE_FAILED'); }
@@ -1400,15 +1443,11 @@ catch(Throwable $e) {
 		$uc107Reason = preg_match('/^(?:UC107|UC111)_[A-Z_]+$/D', $e->getMessage())
 			? $e->getMessage() : 'UC107_ENROLLMENT_REVIEW_REQUIRED';
 		error_log($uc107Reason . ' ' . get_class($e));
-		http_response_code(409);
-		echo "Error: no s'ha pogut confirmar la inscripció. Consulta secretaria abans de tornar a provar-ho.";
+		Uc107CourseFailureDiagnostic::respond($uc107Diagnostic);
 		return;
 	}
 
-	$uc107Status = in_array((int) $e->getCode(), [403,404,405,422], true) ? (int) $e->getCode() : 503;
-	http_response_code($uc107Status);
-	error_log('UC107_ENROLLMENT_REFUSED ' . get_class($e));
-	echo "Error: no s'ha pogut preparar la inscripció. Consulta secretaria.";
+	Uc107CourseFailureDiagnostic::respond($uc107Diagnostic);
 }
 
 ?>
