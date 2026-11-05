@@ -120,6 +120,7 @@ $packRequestLockReserved = false;
 $uc087SchemaPreflightPending = false;
 $uc087PackReplayPending = false;
 $uc087PackCompositionPending = false;
+$uc107PackStage = 'BEFORE_UC107'; // Technical phase only: never PII or token.
 $packRequestLockName = 'prisma_pack_req_' . substr(hash('sha256', $requestId), 0, 48);
 
 try {
@@ -564,6 +565,7 @@ try {
 	// Preserve REQUEST_ID replay above; new requests share every component lock
 	// with ordinary/USOC enrollment writers, in deterministic order.
 	$uc107Attempted = true;
+	$uc107PackStage = 'ACADEMIC_LOCKS';
 	$uc107Identities = [];
 	foreach ($edicions as $uc107Edition) {
 		$uc107Identities[] = [
@@ -585,8 +587,11 @@ try {
 	}
 	$uc107Engine->close();
 	$uc107Batch->assertOwned();
+	$uc107PackStage = 'START_RECEIPTS';
 	$uc107Batch->startReceipts($connexio->connexio, 'PACK', $requestId, $requestHash);
+	$uc107PackStage = 'ALLOCATE_IDPAG';
 	$idPag = $connexio->reserveIdPag();
+	$uc107PackStage = 'RECORD_IDPAG';
 	$uc107Batch->recordIdpag((int) $idPag);
 	// La reserva és persistent i el lock queda alliberat dins reserveIdPag().
 
@@ -739,6 +744,7 @@ try {
 	$correuTo = 'inscripcions@formacio.prisma.cat';
 	// $correuTo = 'meriem.prisma.cat@gmail.com';
 
+	$uc107PackStage = 'PRE_INSERT_SMTP';
 	$mailCopiaInsc = new MailSMTPComvive($usernameInsc, $passwordInsc, $nomFromHead, $correuFromHead,
 										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 										$subjectMailInsc, $msgInsc);
@@ -823,9 +829,11 @@ try {
 					 TELEFON, COMENTARIS, FRACCIONAT, INSC_MAILING,
 					 A_PAGAR, USUARI, IDPAG, PERENNE, CONEGUT, TIPUS_INSC, OBSERVACIONS)
 					 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+	$uc107PackStage = 'BEGIN_TRANSACTION';
 	$connexio->beginTransaction();
 	$packTransactionStarted = true;
 
+	$uc107PackStage = 'PREPARE_INSERT';
 	if ( $stmt=$connexio->prepare($insertBD) ) {
 		$stmt->bind_param("dsssssssssssssdsdsssissss", $anyEd, $mesEd, $codiCursEd,
 			$nomBD, $cogBD, $emailBD, $documentacioBD, $uc087StudentType, $uc087Issuer, $adrecaBD, $codiPostalBD, $poblacioBD,
@@ -834,6 +842,7 @@ try {
 
 		$totalPackLinesCents = 0;
 		$tipusInsc = 'P';
+		$uc107PackStage = 'INSERT_COMPONENT';
 		for ( $i=0; $i<count($edicions); $i++ ) {
 			$edicio = $edicions[$i];
 
@@ -875,12 +884,14 @@ try {
 				throw new Exception('',2915);
 			}
 			$uc107LastPackId = (int) $connexio->lastInsertId();
+			$uc107PackStage = 'COMPLETE_RECEIPT';
 			$uc107Batch->completeReceipt(
 				['dni'=>$documentacioBD,'curs'=>$codiCursEd,'any'=>$anyEd,'mes'=>$mesEd],
 				$uc107LastPackId
 			);
 		}
 
+		$uc107PackStage = 'CENTS_CHECK';
 		if ($totalPackLinesCents !== $preuPackCents) {
 			throw new Exception('',2915);
 		}
@@ -891,9 +902,11 @@ try {
 		// A network loss while COMMIT is in flight has an unknown outcome.
 		// Preserve an explicit REVIEW signal instead of inviting a new IDPAG.
 		$packCommitAttempted = true;
+		$uc107PackStage = 'COMMIT';
 		$connexio->commitTransaction();
 		$packTransactionStarted = false;
 		$packEnrollmentCommitted = true;
+		$uc107PackStage = 'ACK_RECEIPTS';
 		$uc107Batch->confirmPersisted((int) $idInserit);
 		$uc107Acknowledged = true;
 		$connexio->releaseNamedLock($packRequestLockName);
@@ -1101,7 +1114,8 @@ catch(Throwable $e) {
 	}
 	else if ($uc107Attempted && !$uc107Acknowledged) {
 		error_log('UC107_PACK_REVIEW_REQUIRED class=' . $uc107FailureClass
-			. ' reason=' . $uc107FailureTag . ' code=' . $uc107FailureCode);
+			. ' reason=' . $uc107FailureTag . ' code=' . $uc107FailureCode
+			. ' stage=' . $uc107PackStage);
 		http_response_code(409);
 		echo "Error: no s'ha pogut confirmar la inscripció. Consulta secretaria abans de tornar a provar-ho.";
 	}
