@@ -3,8 +3,11 @@
 -- BASE EXPLÍCITA web_dev: independent de DATABASE() en phpMyAdmin.
 -- Evitar nous POST del formulari, DROP/DELETE, reset IDPAG o esborrat de rebuts.
 
--- A. Metadades de prerequisits; executa-la primer. Les quatre files
--- han de mostrar ENGINE=InnoDB i estat OK.
+-- A. Metadades: PACK requereix NOMÉS tres taules InnoDB:
+-- inscripcions, idpag_sequence, uc107_enrollment_receipt.
+-- course_enrollment_attempt_journal és OPCIONAL PER PACK (UC106 només
+-- és obligatori per CURS/USOC/TALLER). Inspeccionem si existeix,
+-- però la seva absència no explica aquest error del PACK.
 SELECT required.table_name,
        COALESCE(t.ENGINE,'ABSENT') AS engine,
        CASE WHEN t.TABLE_NAME IS NULL THEN 'ABSENT'
@@ -29,8 +32,10 @@ SELECT s.LAST_IDPAG AS last_reserved,
         WHERE i.IDPAG=2000001 AND i.TIPUS_INSC='P') AS known_pack_components
 FROM web_dev.idpag_sequence s WHERE s.ID=1;
 
--- La resta de les consultes només s'han d'executar SI les quatre
--- taules de la consulta A existeixen i el seu esquema és correcte.
+-- C i E requereixen les tres taules PACK InnoDB.
+-- D és només una consulta OPCIONAL per correlacionar intents
+-- d'altres canals; si no existeix la taula UC106, OMITIR D.
+-- No bloquejar un PACK per una taula UC106 absent.
 
 -- C. Intents de PACK per estat, darreres 72 h; agregats, sense
 -- REQUEST_HASH/ACADEMIC_KEY/PAYLOAD_HASH ni identificadors d'alumne.
@@ -43,8 +48,9 @@ WHERE CHANNEL='PACK'
 GROUP BY CHANNEL, STATUS
 ORDER BY STATUS;
 
--- D. Journal operacional de les darreres 72 h. ERROR_KIND és una
--- classe tècnica registrada (no el missatge SQL ni dades personals).
+-- D. NOMÉS SI EXISTEIX: journal operacional UC106 (CURS/USOC/TALLER).
+-- Per PACK no és prerequisit; aquesta consulta és auxiliar i opcional.
+-- ERROR_KIND és una classe tècnica, no el missatge SQL ni PII.
 SELECT STATE,
        COALESCE(ERROR_KIND,'(sense error)') AS error_kind,
        COUNT(*) AS total,
