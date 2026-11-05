@@ -21,7 +21,14 @@ final class LegacyInvoiceMutationAuthorization
     {
         $origin = trim((string) ($_SERVER['HTTP_ORIGIN'] ?? ''));
         $referer = trim((string) ($_SERVER['HTTP_REFERER'] ?? ''));
-        $configured = getenv('INTRANET_ALLOWED_ORIGINS') ?: 'https://intranet.prisma.cat';
+        // A dedicated DEV vhost must never inherit the production-origin
+        // fallback. The operator has to explicitly authorize *only* DEV.
+        $configuredValue = getenv('INTRANET_ALLOWED_ORIGINS');
+        if (in_array($_SERVER['HTTP_HOST'] ?? '', ['intranet-dev.prisma.cat', 'intranet-dev.prisma.cat:443'], true)
+            && (!is_string($configuredValue) || trim($configuredValue) !== 'https://intranet-dev.prisma.cat')) {
+            throw new RuntimeException('Origen DEV de peticions fiscals no configurat', 403);
+        }
+        $configured = $configuredValue ?: 'https://intranet.prisma.cat';
         $allowedOrigins = array_values(array_filter(array_map(
             static fn (string $value): string => rtrim(trim($value), '/'),
             preg_split('/[;,]/', $configured) ?: []
