@@ -21,6 +21,42 @@ El PHP modificat registra nomes UC107_SQL_FAILURE amb stage fix, errno numeric i
 si l'excepcio original es mysqli_sql_exception. No registra consulta SQL, cos POST, DNI, email, requestToken,
 REQUEST_HASH ni altres secrets. No canvia la resposta HTTP, els errors comercials ni cap regla fiscal.
 
+## Revisió de codi i correccions candidates (05/11/2026)
+
+**Defecte localitzat:** la lectura precommit de `params` reutilitzava un mateix
+`mysqli_stmt` per a `autentificacioInscripcioCopiaInscripcions` i
+`autentificacioInscripcio` després d'un únic `fetch()`, sense buidar el resultat.
+Els resultats dels SELECT preparats són no-bufferitzats per defecte i la
+segona execució sobre la connexió ocupada pot ocasionar `Commands out of sync`.
+El mateix patró reapareixia al postcommit en el ramal opcional `dadesMailFEUSOC`.
+
+**Pedaç:** `store_result()` just després de cada SELECT i `free_result()`
+abans de reexecutar la sentència. Es conserven exactament els noms de `params`,
+les identitats SMTP, l'ordre de correus i els receptors acordats.
+Això elimina un risc del codi, però sense errno original encara no demostra
+que fos la causa única de `mysqli_sql_exception` a DEV.
+
+**Sortida HTTP:** algunes classes incloses emeten espais/salts de línia fora
+de `<?php` abans de la resposta. El controlador CURS ara inicia `ob_start()`
+abans d'incloure-les per no fixar HTTP 200 abans del `http_response_code(409)`
+d'UC107. La sortida es publica normalment al final de la petició; no s'afegeix
+ni es canvia cap token.
+
+**Altres punts observats, NO modificats en aquest lot:**
+- `TELEFON` passa per un tipus `d` a `bind_param` malgrat ser `VARCHAR(20)`;
+  revisar possible pèrdua de zeros inicials, preferiblement en PR pròpia.
+- `ORDER BY ?` de la consulta d'alertes no ordena per la columna esperada;
+  revisar el criteri funcional original sense canviar el selector en calent.
+- `CURRENT_TIME` es converteix de TIME a DATETIME amb la data actual segons
+  el manual MySQL 8.0; no assumir un error de data sense SQLSTATE.
+
+**Validació executada:** 62 comprovacions de contracte i model sobre els
+fitxers exactes de la branca, amb V8 i emulació de `require`/`fs` del test CJS.
+PASS. **NO equival** a una execució Node nativa, una prova PHP native, MySQL
+o una prova HTTP/SMTP contra DEV. Tests versionats:
+`web/tests/uc107_course_sql_failure_diagnostics_no_db.cjs` i
+`web/tests/uc107_course_mysqli_reexecution_guard_no_db.cjs`.
+
 ## Recuperacio
 
 1. No fer mes POST del formulari ni crear un requestToken nou mentre hi hagi un rebut pendent.
