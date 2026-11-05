@@ -31,7 +31,7 @@ $setUc015ConfirmationCookie = static function ($token) use (
     $uc015ConfirmationCookie,
     $uc015ConfirmationCookiePath
 ) {
-    setcookie($uc015ConfirmationCookie, $token, [
+    return setcookie($uc015ConfirmationCookie, $token, [
         'expires' => time() + 86400,
         'path' => $uc015ConfirmationCookiePath,
         'secure' => true,
@@ -93,9 +93,12 @@ else {
         ) === 1
     ) {
         if (strlen($pathMatch[1]) > 2048) $rejectUc015Confirmation();
-        $setUc015ConfirmationCookie($pathMatch[1]);
-        header('Location: /packs/confirmacio/', true, 303);
-        exit;
+        // Preserve the original shareable URL /packs/confirmacio/HASH.
+        // The AJAX reader still verifies the v2 MAC, edition and 24h TTL.
+        if (!$setUc015ConfirmationCookie($pathMatch[1])) {
+            $rejectUc015Confirmation(503);
+        }
+        // No 303: the HASH is the path identity of this browser visit.
     }
     if (is_string($requestPath)
         && str_starts_with($requestPath, '/packs/confirmacio/')
