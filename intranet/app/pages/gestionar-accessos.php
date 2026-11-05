@@ -360,6 +360,7 @@ button{background:#174d83;color:white;border:0;cursor:pointer;margin:.4rem}
 .notice{padding:.8rem;border-radius:8px;background:#edf4fc}
 code{word-break:break-all}small{color:#516277}
 </style></head><body><main>
+<nav aria-label="Navegació"><a href="/">Torna a l'inici de la intranet</a></nav>
 <h1>Superadministració informàtica</h1>
 <p>Rol tècnic exclusiu <strong>SUPERADMIN</strong>, diferent de l'administrador funcional (ADMIN). Permet gestionar usuaris i accessos, però no concedeix automàticament autoritzacions fiscals.</p>
 <?php if ($message !== ''): ?><p class="notice" role="status"><?= accessManagerEsc($message) ?></p><?php endif; ?>
