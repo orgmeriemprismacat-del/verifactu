@@ -40,4 +40,4 @@ header('Content-Type: text/html; charset=utf-8');
 <p id="c-status" role="status" aria-live="polite"></p>
 <p>Si la resposta és incerta, no canvieu l'identificador de petició. Consulteu la liquidació amb el mateix ID abans de qualsevol altra actuació.</p>
 <a href="uc090-correccio-fiscal.php">Tornar al circuit fiscal</a>
-</main><script defer src="/intranet-dev/js/uc090-liquidacio-saldo.js"></script></body></html>
+</main><script defer src="/js/uc090-liquidacio-saldo.js"></script></body></html>
