@@ -99,7 +99,7 @@ function familyView(uuid = A) {
             const request = route.request();
             if (request.url() === 'http://treatment.test/') {
                 await route.fulfill({status: 200, contentType: 'text/html', body: pageMarkup});
-            } else if (request.url() === 'http://treatment.test/intranet-dev/ajax/alumnes/sifTractamentFactura.php') {
+            } else if (request.url() === 'http://treatment.test/ajax/alumnes/sifTractamentFactura.php') {
                 requests.push({method: request.method(), body: request.postDataJSON(), url: request.url(), headers: request.headers()});
                 await handler(route);
             } else await route.abort();
@@ -134,7 +134,7 @@ function familyView(uuid = A) {
         assert.ok(await page.locator('#treatment-request-proposal').isDisabled());
         assert.ok(await page.locator('#treatment-confirm-classification').isDisabled());
         assert.ok((await page.locator('#treatment-result').textContent()).includes('no és el saldo retornable'));
-        assert.equal(await page.locator('#treatment-query-link').getAttribute('href'), '/intranet-dev/alumnes/factura/#/uuid/' + A);
+        assert.equal(await page.locator('#treatment-query-link').getAttribute('href'), '/alumnes/factura/#/uuid/' + A);
         pass('proposal and confirmation stay blocked; economics separate and query link bound to invoice');
 
         await page.locator('#treatment-operation').fill('LOCAL-OPERATION-ONLY');
@@ -268,7 +268,7 @@ function familyView(uuid = A) {
         await ready(A);
         assert.deepEqual(requests.at(-1).body, {num_visible: 'A2026/0007'});
         assert.equal(await page.locator('#treatment-uuid').inputValue(), 'A2026/0007');
-        assert.equal(await page.locator('#treatment-query-link').getAttribute('href'), '/intranet-dev/alumnes/factura/#/uuid/' + A);
+        assert.equal(await page.locator('#treatment-query-link').getAttribute('href'), '/alumnes/factura/#/uuid/' + A);
         pass('real number selector defaults to visible number and sends only normalized exact text, preserving padding');
 
         handler = async route => route.fulfill({status: 409, contentType: 'application/json', body: JSON.stringify({error: 'PRIVATE DUPLICATE ROWS'})});
@@ -518,7 +518,7 @@ function familyView(uuid = A) {
         assert.equal(familyDialogs, 1);
         assert.equal(requests.length, beforeFamilyNavigation + 1);
         assert.deepEqual(requests.at(-1).body, {uuid_factura: B});
-        assert.equal(requests.at(-1).url, 'http://treatment.test/intranet-dev/ajax/alumnes/sifTractamentFactura.php');
+        assert.equal(requests.at(-1).url, 'http://treatment.test/ajax/alumnes/sifTractamentFactura.php');
         assert.equal(await page.locator('#treatment-criterion').inputValue(), 'uuid_factura');
         assert.equal(await page.locator('#treatment-uuid').inputValue(), B);
         assert.equal(await page.locator('#treatment-facts').inputValue(), '');
@@ -539,7 +539,7 @@ function familyView(uuid = A) {
         await page.locator('[data-family-uuid="' + C + '"]').click();
         await ready(C);
         assert.deepEqual(requests.at(-1).body, {uuid_factura: C});
-        assert.equal(await page.locator('#treatment-query-link').getAttribute('href'), '/intranet-dev/alumnes/factura/#/uuid/' + C);
+        assert.equal(await page.locator('#treatment-query-link').getAttribute('href'), '/alumnes/factura/#/uuid/' + C);
         assert.equal(await page.locator('[data-family-uuid="' + C + '"]').count(), 0);
         pass('original and sibling navigation uses each endpoint UUID rather than assuming every edge touches the current invoice');
 
@@ -584,7 +584,7 @@ function familyView(uuid = A) {
         await ready(C);
         await page.evaluate(data => window.pendingResponses[1].resolve({ok: true, json: () => Promise.resolve(data)}), familyView(B));
         await page.waitForTimeout(25);
-        assert.equal(await page.locator('#treatment-query-link').getAttribute('href'), '/intranet-dev/alumnes/factura/#/uuid/' + C);
+        assert.equal(await page.locator('#treatment-query-link').getAttribute('href'), '/alumnes/factura/#/uuid/' + C);
         assert.equal(await page.locator('#treatment-uuid').inputValue(), C);
         assert.equal(await page.evaluate(() => window.pendingResponses[1].options.signal.aborted), true);
         assert.equal(await page.locator('[data-family-uuid="' + C + '"]').count(), 0);

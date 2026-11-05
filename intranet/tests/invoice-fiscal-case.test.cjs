@@ -17,7 +17,7 @@ const HASH = 'a'.repeat(64), TOKEN = 'b'.repeat(64);
 const markup = '<main><form id="treatment-search"><input id="treatment-uuid"><button type="submit">Consultar</button></form>' +
     '<p id="treatment-status" role="status"></p><section id="treatment-result"></section></main>';
 const metas = '<meta name="uc074-workflow-enabled" content="1"><meta name="uc074-workflow-csrf" content="' + TOKEN + '">' +
-    '<meta name="uc074-workflow-endpoint" content="/intranet-dev/ajax/alumnes/sifCasFiscal.php">';
+    '<meta name="uc074-workflow-endpoint" content="/ajax/alumnes/sifCasFiscal.php">';
 function view(uuid = A) {
     return {ok: true, invoice: {uuid, number: 'A/1', billing: {}, total: '100.00', currency: 'EUR'},
         decision: null, capabilities: {request_proposal: true, confirm_classification: true}};
@@ -41,10 +41,10 @@ function proposal(extra = {}) {
         await page.route('**/*', async route => {
             const req = route.request();
             if (req.url() === ROOT + '/') return route.fulfill({status: 200, contentType: 'text/html', body: (enabled ? metas : '') + markup});
-            if (req.url() === ROOT + '/intranet-dev/ajax/alumnes/sifTractamentFactura.php') {
+            if (req.url() === ROOT + '/ajax/alumnes/sifTractamentFactura.php') {
                 return route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify(view(req.postDataJSON().uuid_factura))});
             }
-            if (req.url() === ROOT + '/intranet-dev/ajax/alumnes/sifTractamentFacturaAccio.php') {
+            if (req.url() === ROOT + '/ajax/alumnes/sifTractamentFacturaAccio.php') {
                 const input = req.postDataJSON(); approvedCalls.push(input);
                 return route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({
                     ok: true, state: input.action === 'load_approved' ? 'APPROVED' : 'NONE',
@@ -52,7 +52,7 @@ function proposal(extra = {}) {
                     classification: {decision: 'RECTIFICATION', invoice_type: 'R1', rectification_mode: 'DIFERENCIES'}, totals: {total: '-10.00'}
                 })});
             }
-            if (req.url() === ROOT + '/intranet-dev/ajax/alumnes/sifCasFiscal.php') {
+            if (req.url() === ROOT + '/ajax/alumnes/sifCasFiscal.php') {
                 calls.push({payload: req.postDataJSON(), headers: req.headers(), method: req.method()});
                 if (mode === 'drop') return route.abort();
                 if (mode === 'delayed') { delayed = route; return; }

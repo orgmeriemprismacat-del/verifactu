@@ -22,7 +22,7 @@ const settle=()=>new Promise(resolve=>setImmediate(resolve));
  const facts=new Element(doc,'textarea');facts.value='Fets documentats de correcció de destinatari';
  const panel=new Element(doc,'section');
  const fetch=async(url,options)=>{
-  assert.equal(url,'/intranet-dev/ajax/alumnes/sifTractamentFacturaAccio.php');assert.equal(options.method,'POST');assert.equal(options.credentials,'same-origin');assert.equal(options.cache,'no-store');
+  assert.equal(url,'/ajax/alumnes/sifTractamentFacturaAccio.php');assert.equal(options.method,'POST');assert.equal(options.credentials,'same-origin');assert.equal(options.cache,'no-store');
   const body=JSON.parse(options.body);calls.push({body,headers:options.headers});
   let state;
   switch(body.action){
