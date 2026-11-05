@@ -597,10 +597,13 @@ try {
 		$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
 		$hashIdPag = base64_encode($iv . $hmac . $ciphertext_raw);
 	}
-	// Even with the gp2 cutover OFF, never emit a NEW historical V1
-	// bearer in an HTTP URL path. Old path URLs remain readable on PAY.
-	// The canonical privacy script exchanges either token via POST/cookie.
-	$urlIdPag = PrismaPayUrls::url('/pagaments/') . '#' . $hashIdPag;
+	// PrisMa's approved original contract: a bookmarkable
+	// /pagaments/HASH link identifies the existing IDPAG on later visits.
+	// The V1 Base64 bearer is in the URL path (NOT a '#' fragment).
+	// PAY validates it before any economic action; safeguard access logs,
+	// Referrer-Policy and transport because path bearers are sensitive.
+	// Original PrisMa contract: the encrypted IDPAG is appended to the URL path.
+	$urlIdPag = PrismaPayUrls::url('/pagaments/') . $hashIdPag;
 
 	$titolPack = $textTitolCurs->obtenirText();
 	$pagFrac = $textPagFrac->obtenirText();
@@ -721,12 +724,12 @@ try {
 	// *internal recovery* emails intentionally precede the enrollment INSERT.
 	// They are distinct from post-commit confirmations and must not be moved.
 	$nomFromHead = 'Secretaria PrisMa';
-	$correuFromHead = 'inscripcions@prisma.cat';
+	$correuFromHead = 'inscripcions@formacio.prisma.cat';
 	$nomReplyHead = $nomCognoms;
 	$correuReplyHead = $email;
 
 	$nomTo = 'Secretaria PrisMa';
-	$correuTo = 'inscripcions@prisma.cat';
+	$correuTo = 'inscripcions@formacio.prisma.cat';
 	// $correuTo = 'meriem.prisma.cat@gmail.com';
 
 	$mailCopiaInsc = new MailSMTPComvive($usernameInsc, $passwordInsc, $nomFromHead, $correuFromHead,
@@ -739,7 +742,7 @@ try {
 	$correuReplyHead = $email;
 
 	$nomTo = "PrisMa Secretaria";
-	$correuTo = "resguard.secretaria@prisma.cat";
+	$correuTo = "resguard.secretaria@formacio.prisma.cat";
 	// $correuTo = 'meriem.prisma.cat@gmail.com';
 
 	$subject2 = "Inscripció al pack ".$titolPack." ".$dataInsc;
@@ -749,7 +752,7 @@ try {
 										$subject2, $missatge);
 
 	$nomTo = 'Secretaria PrisMa';
-	$correuTo = 'inscripcions@prisma.cat';
+	$correuTo = 'inscripcions@formacio.prisma.cat';
 	// $correuTo = 'meriem.prisma.cat@gmail.com';
 
 	$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
@@ -907,7 +910,7 @@ try {
 			'Inscripcions PrisMa', 'inscripcions.prisma@gmail.com',
 			$subjectMailInsc, $msgInsc],
 		[$username, $password, $nameUser, $username, $nomCognoms, $email,
-			'PrisMa Secretaria', 'resguard.secretaria@prisma.cat',
+			'PrisMa Secretaria', 'resguard.secretaria@formacio.prisma.cat',
 			$subject2, $missatge],
 		[$username, $password, $nameUser, $username, $nomCognoms, $email,
 			$nomCognoms, $email, $subject, $missatge],

@@ -31,7 +31,7 @@ $setUc015ConfirmationCookie = static function ($token) use (
     $uc015ConfirmationCookie,
     $uc015ConfirmationCookiePath
 ) {
-    setcookie($uc015ConfirmationCookie, $token, [
+    return setcookie($uc015ConfirmationCookie, $token, [
         'expires' => time() + 86400,
         'path' => $uc015ConfirmationCookiePath,
         'secure' => true,
@@ -82,9 +82,10 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) === 'POST') {
     }
 }
 else {
-    // Compatibilitat temporal: un client amb JS 7.6 pot haver enviat el token v2
-    // al path. Es captura abans de carregar scripts i es redirigeix a la URL neta.
+    // Contracte original PrisMa: HASH en el path. Es captura abans
+    // de renderitzar la pàgina i es conserva a la mateixa URL.
     $requestPath = parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+    $uc015PathTokenAccepted = false;
     if (is_string($requestPath)
         && preg_match(
             '#^/packs/confirmacio/(v2\.[A-Za-z0-9_-]+)/?$#D',
@@ -93,11 +94,15 @@ else {
         ) === 1
     ) {
         if (strlen($pathMatch[1]) > 2048) $rejectUc015Confirmation();
-        $setUc015ConfirmationCookie($pathMatch[1]);
-        header('Location: /packs/confirmacio/', true, 303);
-        exit;
+        // Preserve the original shareable URL /packs/confirmacio/HASH.
+        // The AJAX reader still verifies the v2 MAC, edition and 24h TTL.
+        if (!$setUc015ConfirmationCookie($pathMatch[1])) {
+            $rejectUc015Confirmation(503);
+        }
+        // No 303: the HASH is the path identity of this browser visit.
+        $uc015PathTokenAccepted = true;
     }
-    if (is_string($requestPath)
+    if (!$uc015PathTokenAccepted && is_string($requestPath)
         && str_starts_with($requestPath, '/packs/confirmacio/')
         && $requestPath !== '/packs/confirmacio/') {
         $rejectUc015Confirmation();

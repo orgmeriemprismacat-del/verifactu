@@ -29,11 +29,14 @@ $public = realpath(__DIR__);
 if ($runtime === false || $runtime === $public
     || str_starts_with(str_replace('\\', '/', $runtime) . '/', str_replace('\\', '/', $public) . '/')
 ) {
+    error_log('PAY_WEB_PRIVATE_CHECKOUT_ROOT_NOT_READY');
     http_response_code(503);
     exit('El servei de pagament no està disponible temporalment.');
 }
 $file = realpath($runtime . '/' . $route['file']);
 if ($file === false || !str_starts_with($file, $runtime . DIRECTORY_SEPARATOR)) {
+    // The route is allowlisted; do not log a private root or browser token.
+    error_log('PAY_WEB_PRIVATE_CHECKOUT_FILE_NOT_READY file=' . $route['file']);
     http_response_code(503);
     exit('El servei de pagament no està disponible temporalment.');
 }
@@ -48,7 +51,7 @@ chdir(dirname($file));
 try {
     require $file;
 } catch (\Throwable $exception) {
-    error_log('PAY checkout failure: ' . get_class($exception));
+    error_log('PAY checkout failure: ' . get_class($exception) . ' file=' . $route['file']);
     http_response_code(500);
     echo 'El servei de pagament no està disponible temporalment.';
 }

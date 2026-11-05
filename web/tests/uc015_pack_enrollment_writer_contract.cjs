@@ -71,7 +71,7 @@ check(postMail < mailing && mailing < location, 'Confirmed notices run before op
 const batchStart = source.indexOf('$packPostCommitMails = [', committed);
 check(batchStart > committed && batchStart < postMail, 'All notices prepared only after commit');
 check((source.slice(batchStart, postMail).match(/\[\$username, \$password, \$nameUser, \$username, \$nomCognoms, \$email,/g) || []).length === 3, 'Three original postcommit recipients/ordered message arrays preserved');
-check(source.includes("'resguard.secretaria@prisma.cat'") && source.includes("'inscripcions.prisma@gmail.com'"), 'Original internal destinations preserved');
+check(source.includes("'resguard.secretaria@formacio.prisma.cat'") && source.includes("'inscripcions.prisma@gmail.com'"), 'Updated resguard destination and unchanged internal Gmail archive');
 check(source.includes('UC015_PACK_POSTCOMMIT_MAIL_REVIEW'), 'Review status without student data');
 check(source.includes('UC015_PACK_PRICE_REVIEW_REQUIRED'), 'Invalid commercial price logged without PII');
 // Assert that the money column is sent as a decimal text parameter
