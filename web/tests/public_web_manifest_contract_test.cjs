@@ -24,6 +24,8 @@ for (const icon of manifest.icons) {
   assert(!icon.src.includes('..') && !icon.src.includes('?'), 'fixed local icon');
   assert(fs.existsSync(path.join(publicRoot, icon.src.slice(1))),
     'manifest icon must be present in WEB public tree: ' + icon.src);
+  assert(deployment.webRuntimeFiles.includes(icon.src.slice(1)),
+    'manifest icon must be included in the WEB DEV release: ' + icon.src);
 }
 assert(homepage.includes('/manifest.json'), 'homepage still references manifest');
 assert(deployment.webRuntimeFiles.includes('manifest.json'),
