@@ -34,7 +34,7 @@ final class DevStudentAjaxReadContext
         $referer = trim((string) ($_SERVER['HTTP_REFERER'] ?? ''));
         if (($origin === '' && $referer === '')
             || ($origin !== '' && $origin !== 'https://intranet-dev.prisma.cat')
-            || ($referer !== '' && preg_match('~^https://intranet-dev\.prisma\.cat/intranet-dev/[^#]*$~D', $referer) !== 1)) {
+            || ($referer !== '' && preg_match('~^https://intranet-dev\.prisma\.cat/[^#]*$~D', $referer) !== 1)) {
             throw new RuntimeException('SAME_ORIGIN_REQUIRED', 403);
         }
 

@@ -1,6 +1,6 @@
 # INTRANET-DEV — Reconciliació de fonts legacy (05/11/2026)
 
-**Estat: candidats privats preparats; NO-GO de publicació/HTTP.**
+**Estat: dos JS de menú preparats a `public/js/`; quatre candidats funcionals encara privats. DRAFT/NO-GO d'HTTP i desplegament.**
 
 S'han contrastat el Git tree candidat de PR #1554, els fitxers històrics de
 codi-drive/intranet-actual, public.zip (85 entrades) i
@@ -28,10 +28,11 @@ Aquests fitxers són fonts candidates privades; **només `general.js` i `general
 Conserven lògica històrica per a comparació i no autoritzen producció
 ni publiquen pàgines econòmiques incompletes.
 
-## Vuit endpoints legacy del menú sense port segur
+## Vuit endpoints legacy del menú substituïts per una API segura
 
-Els originals estan a codi-drive/intranet-actual/ajax però no són
-controladors nous amb sessió/CSRF/RBAC validats:
+Els originals continuen només a codi-drive/intranet-actual/ajax. No s'han publicat
+els vuit noms antics; el seu consum s'ha substituït al JS del menú per
+`/ajax/menu.php`, amb sessió revalidada i autorització de visualització:
 
 - mostrarSideBar.php
 - mostrarSideBarUser.php
@@ -44,8 +45,9 @@ controladors nous amb sessió/CSRF/RBAC validats:
 
 Els antics usen session_start i unserialize directes, inclouen links
 de PROD i actualitzarDesplegableMenu.php fa POST sense el nou CSRF.
-No s'han copiat a public/ajax ni app/ajax. Cal portar-los contra
-l'autoritat de sessió/RBAC canònica, sense confiar en rols calculats a JS.
+No s'han copiat individualment a public/ajax ni app/ajax.
+La nova API preparada només fa lectura; la preferència de desplegament
+es desa a sessionStorage i no concedeix permisos al JS.
 
 ## Tres plantilles privades no localitzades
 

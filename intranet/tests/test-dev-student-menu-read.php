@@ -86,6 +86,18 @@ foreach (['general.js', 'general_v5.js'] as $name) {
     }
 }
 
+$contextSource = file_get_contents($root . '/app/DevStudentAjaxReadContext.php');
+$menuSource = file_get_contents($root . '/app/ajax/menu.php');
+if (!is_string($contextSource) || !is_string($menuSource)
+    || !str_contains($contextSource, "'intranet-dev.prisma.cat'")
+    || !str_contains($menuSource, "'intranet-dev.prisma.cat'")
+    || str_contains($contextSource, 'intranet-pre.prisma.cat')
+    || str_contains($menuSource, 'intranet-pre.prisma.cat')
+    || str_contains($contextSource, '/intranet-dev/')
+    || str_contains($menuSource, '/intranet-dev/')) {
+    $fail[] = 'DEDICATED_VHOST_ROOT_CONTRACT_VIOLATED';
+}
+
 $economicPath = $root . '/tools/dev-shell-migration/candidates-js/alumnes-mostrar-alumne-economica-sif.js';
 $economicCode = is_file($economicPath) ? file_get_contents($economicPath) : false;
 if (!is_string($economicCode) || !str_contains($economicCode, "'X-CSRF-Token'")) {
