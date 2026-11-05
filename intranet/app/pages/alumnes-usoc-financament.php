@@ -40,10 +40,10 @@ try {
     <meta name="csrf-token-alumnes-lifecycle" content="<?php echo htmlspecialchars($csrfLifecycle, ENT_QUOTES, 'UTF-8'); ?>">
     <title>Finançament USOC | Intranet</title>
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/css/bootstrap.min.css"/>
-    <link rel="stylesheet" href="/intranet-dev/css/general.min.css?ver=1.0"/>
-    <link rel="stylesheet" href="/intranet-dev/css/forms.min.css?ver=1.0"/>
-    <link rel="stylesheet" href="/intranet-dev/css/alerts.min.css?ver=1.0"/>
-    <link rel="stylesheet" href="/intranet-dev/css/modals.min.css?ver=1.0"/>
+    <link rel="stylesheet" href="/css/general.min.css?ver=1.0"/>
+    <link rel="stylesheet" href="/css/forms.min.css?ver=1.0"/>
+    <link rel="stylesheet" href="/css/alerts.min.css?ver=1.0"/>
+    <link rel="stylesheet" href="/css/modals.min.css?ver=1.0"/>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
     <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js"></script>
 </head>
@@ -294,11 +294,11 @@ try {
 <label>Motiu acadèmic de baixa <input class="form-control" id="usoc-cancel-reason" maxlength="1000"></label>
 <button type="button" class="btn btn-warning" id="usoc-cancel-academic" disabled>Confirmar baixa a WEB i Moodle</button>
 <pre id="usoc-cancel-message" role="status" class="text-wrap"></pre>
-</div></section><script src="/intranet-dev/js/alumnes-usoc-cancellation.js?ver=20261026"></script>
+</div></section><script src="/js/alumnes-usoc-cancellation.js?ver=20261026"></script>
 <?php } ?>
-<script src="/intranet-dev/js/alumnes-usoc-financament.js?ver=1.0"></script>
-<script src="/intranet-dev/js/alumnes-usoc-canvi-curs.js?ver=20261026"></script>
-<script src="/intranet-dev/js/alumnes-usoc-canvi-curs-fiscal.js?ver=20261026"></script>
+<script src="/js/alumnes-usoc-financament.js?ver=1.0"></script>
+<script src="/js/alumnes-usoc-canvi-curs.js?ver=20261026"></script>
+<script src="/js/alumnes-usoc-canvi-curs-fiscal.js?ver=20261026"></script>
 </body>
 </html>
 <?php } ?>

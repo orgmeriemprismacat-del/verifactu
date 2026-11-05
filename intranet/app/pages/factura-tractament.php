@@ -53,24 +53,24 @@ header('Content-Type: text/html; charset=utf-8');
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Revisar tractament de la factura · PrisMa</title>
-    <link rel="stylesheet" href="/intranet-dev/css/invoice-treatment-review.css?v=8">
-    <script src="/intranet-dev/js/invoice-treatment-review.js?v=10" defer></script>
-    <script src="/intranet-dev/js/invoice-treatment-workflow.js?v=3" defer></script>
+    <link rel="stylesheet" href="/css/invoice-treatment-review.css?v=8">
+    <script src="/js/invoice-treatment-review.js?v=10" defer></script>
+    <script src="/js/invoice-treatment-workflow.js?v=3" defer></script>
 <?php if ($workflow['enabled']): ?>
     <meta name="uc074-workflow-enabled" content="1">
     <meta name="uc074-workflow-csrf" content="<?= htmlspecialchars($workflow['csrf'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
-    <meta name="uc074-workflow-endpoint" content="/intranet-dev/ajax/alumnes/sifCasFiscal.php">
-    <script src="/intranet-dev/js/invoice-fiscal-case.js?v=3" defer></script>
+    <meta name="uc074-workflow-endpoint" content="/ajax/alumnes/sifCasFiscal.php">
+    <script src="/js/invoice-fiscal-case.js?v=3" defer></script>
 <?php endif; ?>
-<?php if ($uc076Entry): ?>    <script src="/intranet-dev/js/uc076-invoice-selection.js?v=1" defer></script>
+<?php if ($uc076Entry): ?>    <script src="/js/uc076-invoice-selection.js?v=1" defer></script>
 <?php endif; ?>
 </head>
 <body><main id="invoice-treatment-review" class="invoice-treatment-review" data-uc076-entry-csrf="<?= htmlspecialchars($uc076Csrf, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
-    <a href="/intranet-dev/alumnes/factura/">← Consulta de factures</a>
-<?php if (getenv('SIF_CREDIT_CREATION_UI_ENABLED') === '1'): ?><p><a href="/intranet-dev/saldos-crear.php">Crear saldo i revisar saldos antics</a></p><?php endif; ?>
+    <a href="/alumnes/factura/">← Consulta de factures</a>
+<?php if (getenv('SIF_CREDIT_CREATION_UI_ENABLED') === '1'): ?><p><a href="/saldos-crear.php">Crear saldo i revisar saldos antics</a></p><?php endif; ?>
     <h1>Revisar tractament de la factura</h1>
     <p>Consulta la factura i prepara els fets que cal revisar. La factura emesa es conserva sense modificacions.</p>
-    <form id="treatment-search" action="/intranet-dev/ajax/alumnes/sifTractamentFactura.php" method="post" autocomplete="off">
+    <form id="treatment-search" action="/ajax/alumnes/sifTractamentFactura.php" method="post" autocomplete="off">
         <label for="treatment-criterion">Cerca per</label>
         <select id="treatment-criterion">
             <option value="num_visible">Número complet de factura</option>

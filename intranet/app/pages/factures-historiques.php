@@ -33,14 +33,14 @@ header('Content-Type: text/html; charset=utf-8');
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Documents de factures històriques · PrisMa</title>
-    <link rel="stylesheet" href="/intranet-dev/css/uc001-historical-documents.css">
-    <script src="/intranet-dev/js/uc001-historical-documents.js" defer></script>
+    <link rel="stylesheet" href="/css/uc001-historical-documents.css">
+    <script src="/js/uc001-historical-documents.js" defer></script>
 </head>
 <body><main>
-    <a href="/intranet-dev/alumnes/factura/">← Consulta de factures</a>
+    <a href="/alumnes/factura/">← Consulta de factures</a>
     <h1>Documents de factures històriques</h1>
     <p>Consulta i descarrega el PDF conservat de la factura. Aquesta consulta no genera una factura nova.</p>
-    <form id="historical-search" method="post" action="/intranet-dev/ajax/alumnes/sifDocumentsHistorics.php">
+    <form id="historical-search" method="post" action="/ajax/alumnes/sifDocumentsHistorics.php">
         <label for="historical-number">Número complet de factura</label>
         <div class="search"><input id="historical-number" name="number" maxlength="40" required autocomplete="off" placeholder="Exemple: A2024/000123"><button type="submit">Cerca el document</button></div>
     </form>

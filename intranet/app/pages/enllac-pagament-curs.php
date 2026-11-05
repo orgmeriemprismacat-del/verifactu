@@ -61,7 +61,7 @@ $html = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES
 header('Content-Type: text/html; charset=utf-8');
 ?>
 <!doctype html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Enllaç de pagament · PrisMa</title></head>
-<body><main><h1>Enllaç de pagament del curs</h1><p><a href="/intranet-dev/confirmacio-matricula.php">Recuperar un comprovant de confirmació V2 (secretaria)</a></p>
+<body><main><h1>Enllaç de pagament del curs</h1><p><a href="/confirmacio-matricula.php">Recuperar un comprovant de confirmació V2 (secretaria)</a></p>
 <form method="get"><label>Inscripció <input name="idInsc" inputmode="numeric" pattern="[1-9][0-9]*" required></label><button>Obtenir l’enllaç</button></form>
 <?php if ($url !== null): ?><p>Facilita aquest enllaç a l’alumne. Si caduca, el pots tornar a obtenir.</p><p><a href="<?= $html($url) ?>" rel="noreferrer"><?= $html($url) ?></a></p><?php endif; ?>
 </main></body></html>

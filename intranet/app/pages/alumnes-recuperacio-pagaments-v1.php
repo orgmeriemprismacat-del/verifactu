@@ -39,8 +39,8 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Revisió interna · pagament històric V1</title>
-<link rel="stylesheet" href="/intranet-dev/css/alumnes-recuperacio-pagaments-v1.css">
-<script src="/intranet-dev/js/alumnes-recuperacio-pagaments-v1.js" defer></script>
+<link rel="stylesheet" href="/css/alumnes-recuperacio-pagaments-v1.css">
+<script src="/js/alumnes-recuperacio-pagaments-v1.js" defer></script>
 </head>
 <body>
 <main id="legacy-payment-review" data-csrf="<?= htmlspecialchars($csrf, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">

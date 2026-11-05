@@ -28,7 +28,7 @@ else {
 		<!-- Bootstrap CSS -->
 		<link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/css/bootstrap.min.css"/>
 		<!-- CSS General -->
-		<link rel="stylesheet" href="/intranet-dev/css/general.min.css?ver=1.0"/>
+		<link rel="stylesheet" href="/css/general.min.css?ver=1.0"/>
 
 		<!-- jQuery-->
 		<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
@@ -44,13 +44,13 @@ else {
 			<div class="sidebar h-100 position-fixed bg-white"></div>
 			<div class="mainpanel h-100 position-relative float-right ps"></div>
 		</div>
-		<link rel="stylesheet" href="/intranet-dev/css/forms.min.css?ver=1.0"/>
-		<link rel="stylesheet" href="/intranet-dev/css/table.css?ver=1.0"/>
-		<link rel="stylesheet" href="/intranet-dev/css/alerts.min.css?ver=1.0"/>
-		<link rel="stylesheet" href="/intranet-dev/css/modals.min.css?ver=1.0"/>
-		<link rel="stylesheet" href="/intranet-dev/css/alumnes-genera-factura-abans-pagar.css?ver=1.0"/>
-		<script src="/intranet-dev/js/general.js?ver=1.0"></script>
-		<script src="/intranet-dev/js/alumnes-genera-factura-abans-pagar.js?ver=20261017-uc069-v2"></script>
+		<link rel="stylesheet" href="/css/forms.min.css?ver=1.0"/>
+		<link rel="stylesheet" href="/css/table.css?ver=1.0"/>
+		<link rel="stylesheet" href="/css/alerts.min.css?ver=1.0"/>
+		<link rel="stylesheet" href="/css/modals.min.css?ver=1.0"/>
+		<link rel="stylesheet" href="/css/alumnes-genera-factura-abans-pagar.css?ver=1.0"/>
+		<script src="/js/general.js?ver=1.0"></script>
+		<script src="/js/alumnes-genera-factura-abans-pagar.js?ver=20261017-uc069-v2"></script>
 
 	</body>
 </html>

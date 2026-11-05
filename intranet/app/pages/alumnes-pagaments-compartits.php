@@ -42,8 +42,8 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-sr
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Cobrament compartit PACK/GRUP — SIF</title>
-    <link rel="stylesheet" href="/intranet-dev/css/alumnes-pagaments-compartits.css">
-    <script src="/intranet-dev/js/alumnes-pagaments-compartits.js" defer></script>
+    <link rel="stylesheet" href="/css/alumnes-pagaments-compartits.css">
+    <script src="/js/alumnes-pagaments-compartits.js" defer></script>
 </head>
 <body>
 <main id="shared-receipt-page" data-csrf="<?= htmlspecialchars($csrf, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">

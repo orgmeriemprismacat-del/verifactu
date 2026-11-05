@@ -92,7 +92,7 @@ header('Content-Type: text/html; charset=utf-8');
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Recuperar confirmació de matrícula · Secretaria</title>
-<script defer src="/intranet-dev/js/uc107-confirmation-secretary.js"></script>
+<script defer src="/js/uc107-confirmation-secretary.js"></script>
 </head>
 <body>
 <main>

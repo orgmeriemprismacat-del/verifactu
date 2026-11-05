@@ -7,7 +7,7 @@ require dirname(__DIR__) . '/inc/comprovarSessio.php';
 
 if (!$configOk) {
 	?>
-	<script>window.location.href = "/intranet-dev/"</script>
+	<script>window.location.href = "/"</script>
 	<?php
 }
 else {
@@ -39,7 +39,7 @@ else {
 <?php endif; ?>
 
         <!-- UC002: hard block of legacy economic click/submit GET handlers. -->
-        <script defer src="/intranet-dev/js/uc002-legacy-modal-guard.js?ver=uc002-safe-20261023"></script>
+        <script defer src="/js/uc002-legacy-modal-guard.js?ver=uc002-safe-20261023"></script>
         <?php
         // Optional read-only UI from #903; backend remains 503 until E2E.
         require_once dirname(__DIR__, 2) . '/app/Uc002LegacyModalPageTag.php';
@@ -51,8 +51,8 @@ else {
 		<!-- Bootstrap CSS -->
 		<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
 		<!-- CSS General -->
-		<link rel="stylesheet" href="/intranet-dev/css/general.min.css?ver=1.0"/>
-		<link rel="stylesheet" href="/intranet-dev/assets/css/general_v5.min.css?ver=1.0"/>
+		<link rel="stylesheet" href="/css/general.min.css?ver=1.0"/>
+		<link rel="stylesheet" href="/assets/css/general_v5.min.css?ver=1.0"/>
 
 		<!-- jQuery-->
 		<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
@@ -96,7 +96,7 @@ else {
                 <button id="uc002-open-from-existing-search" type="button" class="btn btn-outline-primary">
                     Consultar pagaments SIF de la matrícula seleccionada
                 </button>
-                <a href="/intranet-dev/alumnes/pagaments/" rel="nofollow">Obrir workspace de pagaments</a>
+                <a href="/alumnes/pagaments/" rel="nofollow">Obrir workspace de pagaments</a>
             </div>
             <output id="uc002-existing-search-status" role="status" aria-live="polite"></output>
             <?php endif; ?>
@@ -117,39 +117,39 @@ else {
 			<div class="sidebar h-100 position-fixed bg-white"></div>
 			<div class="mainpanel h-100 position-relative float-end ps"></div>
 		</div>
-		<link rel="stylesheet" href="/intranet-dev/css/forms.min.css?ver=1.0"/>
-		<link rel="stylesheet" href="/intranet-dev/css/table.css?ver=1.0"/>
-		<link rel="stylesheet" href="/intranet-dev/css/table-responsive.css?ver=1.0"/>
-		<link rel="stylesheet" href="/intranet-dev/css/alerts.min.css?ver=1.0"/>
-		<link rel="stylesheet" href="/intranet-dev/css/modals.min.css?ver=1.0"/>
-		<link rel="stylesheet" href="/intranet-dev/css/alumnes-mostrar-alumne.css?ver=1.0"/>
-		<script src="/intranet-dev/js/general_v5.js?ver=1.0"></script>
-		<script src="/intranet-dev/js/alumnes-mostrar-alumne.js?ver=2.1"></script>
+		<link rel="stylesheet" href="/css/forms.min.css?ver=1.0"/>
+		<link rel="stylesheet" href="/css/table.css?ver=1.0"/>
+		<link rel="stylesheet" href="/css/table-responsive.css?ver=1.0"/>
+		<link rel="stylesheet" href="/css/alerts.min.css?ver=1.0"/>
+		<link rel="stylesheet" href="/css/modals.min.css?ver=1.0"/>
+		<link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=1.0"/>
+		<script src="/js/general_v5.js?ver=1.0"></script>
+		<script src="/js/alumnes-mostrar-alumne.js?ver=2.1"></script>
 
 <?php if (getenv('SIF_UC042_ECONOMIC_UI_ENABLED') === '1') { ?>
-		<script src="/intranet-dev/js/alumnes-mostrar-alumne-economica-sif.js?ver=1.1"></script>
+		<script src="/js/alumnes-mostrar-alumne-economica-sif.js?ver=1.1"></script>
 <?php } ?>
 <?php if (getenv('SIF_COURSE_CHANGE_UI_ENABLED') === '1') { ?>
-		<script src="/intranet-dev/js/alumnes-canvi-curs-sif.js?ver=1.0"></script>
+		<script src="/js/alumnes-canvi-curs-sif.js?ver=1.0"></script>
 <?php } ?>
 <?php if (getenv('SIF_ENROLLMENT_CANCELLATION_UI_ENABLED') === '1') { ?>
-		<script src="/intranet-dev/js/alumnes-baixa-sif.js?ver=1.0"></script>
-		<a href="/intranet-dev/alumnes-baixa-sif.php">Gestionar una baixa</a>
+		<script src="/js/alumnes-baixa-sif.js?ver=1.0"></script>
+		<a href="/alumnes-baixa-sif.php">Gestionar una baixa</a>
 <?php } ?>
 <?php if (getenv('SIF_USOC_UI_ENABLED') === '1') { ?>
-		<script src="/intranet-dev/js/alumnes-mostrar-alumne-usoc.js?ver=1.0"></script>
+		<script src="/js/alumnes-mostrar-alumne-usoc.js?ver=1.0"></script>
 <?php } ?>
 
 <?php if (getenv('SIF_NOVICE_PROMOTION_UI_ENABLED') === '1') { ?>
-		<script src="/intranet-dev/js/alumnes-mostrar-alumne-uc111.js?ver=1.1"></script>
+		<script src="/js/alumnes-mostrar-alumne-uc111.js?ver=1.1"></script>
 <?php } ?>
-		<script defer src="/intranet-dev/js/uc106-course-payment-navigation.js?ver=uc106-1"></script>
+		<script defer src="/js/uc106-course-payment-navigation.js?ver=uc106-1"></script>
 <?php if ($uc116DiscountSummaryAuthorized): ?>
-        <script defer src="/intranet-dev/js/uc116-descompte-consulta.js?ver=uc116-4-uc087"></script>
+        <script defer src="/js/uc116-descompte-consulta.js?ver=uc116-4-uc087"></script>
 <?php endif; ?>
 <?php if ($uc116DiscountSummaryAuthorized): ?>
         <nav aria-label="Consulta de descomptes" style="position:absolute;right:1rem;top:.25rem;z-index:2">
-            <a href="/intranet-dev/alumnes-descomptes-historics.php" rel="nofollow">Històric de descomptes</a>
+            <a href="/alumnes-descomptes-historics.php" rel="nofollow">Històric de descomptes</a>
         </nav>
 <?php endif; ?>
 	</body>

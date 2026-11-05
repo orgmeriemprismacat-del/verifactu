@@ -133,10 +133,10 @@ small { color: #444; }
 <?php endif; ?>
 </main>
 <?php if ($uc019Authorized): ?>
-<script defer src="/intranet-dev/js/uc019-secretaria.js"></script>
+<script defer src="/js/uc019-secretaria.js"></script>
 <?php endif; ?>
 <?php if ($uc116Authorized): ?>
-<script defer src="/intranet-dev/js/uc116-descompte-consulta.js"></script>
+<script defer src="/js/uc116-descompte-consulta.js"></script>
 <?php endif; ?>
 </body>
 </html>
