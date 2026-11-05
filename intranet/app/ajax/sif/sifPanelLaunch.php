@@ -29,6 +29,7 @@ if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'])) {
 }
 
 require_once $root . '/app/SifPanelLaunchToken.php';
+require_once $root . '/app/SifAuthenticatedActor.php';
 
 $usuariObject = null;
 
@@ -49,22 +50,8 @@ try {
         return;
     }
 
-    $usuariObject = unserialize($_SESSION['usuari']);
-    if (!is_object($usuariObject)) {
-        throw new RuntimeException('Invalid authenticated session');
-    }
-
-    $actorText = $usuariObject->getUsuari();
-    $actorId = is_object($actorText) && method_exists($actorText, 'get')
-        ? trim((string) $actorText->get())
-        : '';
-    $roles = $usuariObject->getRols();
-    if (!is_array($roles)) {
-        $roles = [];
-    }
-    if ($actorId === '' || $roles === []) {
-        throw new RuntimeException('Authenticated actor has no usable identity or roles');
-    }
+    $usuariObject = SifAuthenticatedActor::fromSerializedSession($_SESSION['usuari']);
+    [$actorId, $roles] = SifAuthenticatedActor::fromUser($usuariObject);
 
     $panel = strtolower(trim((string) ($payload['panel'] ?? 'incidents')));
     if (!in_array($panel, ['incidents', 'versions'], true)) {
@@ -92,7 +79,7 @@ try {
     http_response_code(500);
     echo json_encode(['ok' => false, 'error' => 'SIF panel launch failed']);
 } finally {
-    if (is_object($usuariObject)) {
+    if ($usuariObject instanceof Usuari) {
         $_SESSION['usuari'] = serialize($usuariObject);
     }
 }
