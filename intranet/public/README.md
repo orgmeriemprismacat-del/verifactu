@@ -10,9 +10,12 @@
 - `app/`: classes privades del shell i autorització; `app/inc/comprovarSessio.php` és el bootstrap canònic. Els fitxers homònims de l'arrel i els de `intranet/ajax/` continuen com a ponts PHP **privats i temporals**, pendents de reconciliar, i `inc/comprovarSessio.php` és un pont `require` repetible per compatibilitat d'altres UCs.
 
 ## Conciliació de recursos pendents
-- Les còpies canòniques consolidades són idèntiques a les antigues, però el checkout Git encara no inclou tots els assets que referencien les pantalles llegades (p. ex., `alumnes-mostrar-alumne.php` demana `/js/general_v5.js`, `/js/alumnes-mostrar-alumne.js` i `/css/alumnes-mostrar-alumne.css`; `alumnes-genera-factura-abans-pagar.php` demana `/js/general.js`). La còpia de `codi-drive/intranet-actual/` és històrica: no es promociona ni es considera una versió vigent verificada.
+- Els tres CSS singulars de #1548 (`alumnes-genera-factura-abans-pagar.css`, `table-responsive.css`, `alumnes-mostrar-alumne.css`) són ara a `public/css/`, conciliats amb les fonts Git històriques. La paritat amb els bytes vigents de Comvive continua pendent.
+- Dels sis JS històrics investigats, quatre ja són a `public/js/`: `general.js`, `general_v5.js`, `alumnes-mostrar-alumne-economica-sif.js` i `alumnes-mostrar-alumne-uc111.js`. Els fluxos d'alumne de `alumnes-mostrar-alumne.js` i `alumnes-canvi-curs-sif.js` continuen privats com a candidats sota `tools/dev-shell-migration/candidates-js/`; no s'han d'activar sense reconciliació funcional (issue #1568).
+- Totes les fonts `codi-drive/intranet-actual/` i `original/` són comparacions històriques, no evidència de versió FTP, permisos, sessions ni HTTP.
 - `/assets/css/general_v5.min.css` coincideix exactament amb `codi-drive/intranet-actual/css/general_v5.min.css` (Git blob `25e81783a4be4c2fc0be4e9aadba0a80398d595b`). Per evitar un CSS duplicat, `alumnes-mostrar-alumne.php` i `sif-verifactu.php` ja l'enllacen des de `/assets/css/`. Aquesta identitat dels blobs no verifica la versió real del servidor. Verificar els recursos del servidor actual abans del desplegament.
 - Els tests i els preflights que comprovaven el sistema de fitxers fan servir `public/` per als CSS/JS; les rutes dels controladors PHP es mantenen privades. Cal revisar els tests de navegador/HTTP i les URL que encara apunten a assets absents.
+- `scripts/intra_dev_asset_manifest_probe.php` i `scripts/INTRA_DEV_ASSET_PROBE_README.md` (incorporats a `main` via #1548) són eines CLI privades de només lectura; a la candidata també hi ha `scripts/intra_dev_asset_sha_probe.php` i `cli/preflight-dev-login-only.php`, amb la nova suite de 8 proves V2. Cap probe autoritza desplegament ni substitueix el manifest signat del hosting.
 
 ## Contractes i seguretat
 - El shell privat recuperat es basa en l'export parcial `public.zip`, NO en una captura de l'entorn actual.
@@ -47,16 +50,7 @@ aïllament de fitxers privats, sessions, manifest V2 i HTTP autenticat.
 Aquest canvi de codi no equival a un desplegament verificat.
 
 ## Recursos i ponts pendents
-La revisió de les 53 fonts de pàgina identifica JavaScript citat però
-absent al repositori: `general.js`, `general_v5.js`,
-`alumnes-mostrar-alumne.js`,
-`alumnes-mostrar-alumne-economica-sif.js`,
-`alumnes-canvi-curs-sif.js` i
-`alumnes-mostrar-alumne-uc111.js`.
-La còpia a `codi-drive/intranet-actual/js` **no és font desplegada
-verificada**: algunes versions antigues encara criden la producció o
-endpoints absents. No promocionar-les per omplir forats sense reconciliar
-el codi del servidor; mantenir les funcionalitats afectades desactivades.
+Dos JS de fluxos d'alumne continuen ajornats a l'issue #1568 i no s'han de promocionar des de còpies històriques. Els quatre adaptadors públics existents no impliquen paritat amb el servidor ni validació HTTP; veure `RECONCILIACIO_LEGACY_JS_TEMPLATES_2026-11-05.md`.
 Els ponts PHP privats a l'arrel, `ajax/` i `inc/` es retiraran només
 quan les dependències de PHP, CLI i tests les deixin d'utilitzar.
 
