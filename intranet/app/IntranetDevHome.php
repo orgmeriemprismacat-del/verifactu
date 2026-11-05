@@ -2,30 +2,14 @@
 declare(strict_types=1);
 require_once __DIR__ . '/LegacyMenuRoleVisibility.php';
 require_once __DIR__ . '/LegacyInvoiceReadAuthorization.php';
-require_once __DIR__ . '/IntranetAccessManagerPolicy.php';
 require_once __DIR__ . '/IntranetHomeTopic.php';
+require_once __DIR__ . '/IntranetProfileImages.php';
+require_once __DIR__ . '/IntranetAccessManagerPolicy.php';
 
 /** Original INTRA shell and migrated home/calendar data. No business writers. */
 final class IntranetDevHome
 {
     private const BASE_PATH = '/';
-    private const PROFILE_IMAGES = [
-        '40342476.jpg' => '40342476.jpg',
-        '40360802.jpg' => '40360802.jpg',
-        '40526355.jpg' => '40526355.png',
-        '41532648.jpg' => '41532648.png',
-        '41534353.jpg' => '41534353.png',
-        '41603025.jpg' => '41603025.jpg',
-        '41743111.jpg' => '41743111.jpg',
-        '45171998.jpg' => '45171998.jpg',
-        '77922662.jpg' => '77922662.jpg',
-        'admin.jpg' => 'admin.jpg',
-        'albus-dumbledore.jpg' => 'albus-dumbledore.jpg',
-        'coord_pablo.jpg' => 'coord_pablo.jpg',
-        'meriem-rol-altres.jpg' => 'meriem-rol-altres.jpg',
-        'secre_cristina.jpg' => 'secre_cristina.jpg',
-        'testing.jpg' => 'testing.jpg',
-    ];
     private const CALENDARS = [
         '/calendar_meriem/' => '%%', '/devolper/calendar/' => '%10%',
         '/marqueting/calendar/' => '%01%', '/xarxes/calendar/' => '%04%', '/mailing/calendar/' => '%05%',
@@ -57,7 +41,7 @@ final class IntranetDevHome
     {
         if ($a['URL'] === '/home/') return self::BASE_PATH;
         if ($a['URL'] === '/gestionar-accessos.php') return '/gestionar-accessos.php';
-        if ($a['URL'] === '/perfil/mostra-perfil/') return self::BASE_PATH . '?vista=perfil';
+        if ($a['URL'] === '/perfil/mostra-perfil/') return '/perfil/mostra-perfil/';
         if (isset(self::CALENDARS[$a['URL']])) return self::BASE_PATH . '?apartat=' . (int) $a['ID'];
         return null;
     }
@@ -84,28 +68,31 @@ final class IntranetDevHome
     private static function avatar(mixed $reference, string $name, bool $large = false): string
     {
         $class = 'profile-avatar' . ($large ? ' profile-avatar-large' : '');
-        // The migrated value is a legacy URL, never a URL to fetch remotely.
-        // Only exact original paths and the reviewed local image map qualify.
-        if (is_string($reference) && preg_match('~^(?:https://campus\.prisma\.cat/intranet|https://intranet\.prisma\.cat|https://intranet-dev\.prisma\.cat)?/img/perfils/([a-zA-Z0-9_-]+\.jpg)$~D', $reference, $match) === 1) {
-            $local = self::PROFILE_IMAGES[$match[1]] ?? null;
-            if ($local !== null && is_file(dirname(__DIR__) . '/private/media/assets/img/profiles/' . $local)
-                && !is_link(dirname(__DIR__) . '/private/media/assets/img/profiles/' . $local)) {
-                return '<img class="' . $class . '" src="/foto-perfil.php?file=' . rawurlencode($local)
-                    . '" alt="' . self::e('Fotografia de ' . $name) . '" width="'
-                    . ($large ? '100' : '46') . '" height="' . ($large ? '100' : '46') . '">';
-            }
+        $filename = IntranetProfileImages::approvedFilename($reference);
+        if ($filename !== null && IntranetProfileImages::available($filename)) {
+            return '<img class="' . $class . '" src="/foto-perfil.php?file=' . rawurlencode($filename)
+                . '" alt="' . self::e('Fotografia de ' . $name) . '" width="'
+                . ($large ? '210' : '46') . '" height="' . ($large ? '210' : '46') . '">';
         }
-        return '<span class="' . $class . '" aria-label="Sense fotografia">' . self::e(mb_substr($name, 0, 1)) . '</span>';
+        return '<span class="' . $class . '" role="img" aria-label="Sense fotografia">'
+            . self::e(mb_substr($name, 0, 1)) . '</span>';
     }
 
-    private static function profile(array $profile, string $rolesHtml, string $username): string
+    private static function profile(array $profile, string $rolesHtml): string
     {
-        $name = trim($profile['NOM'] . ' ' . ($profile['COGNOMS'] ?? '')) ?: $username;
-        return '<section class="card card-blau"><div class="card-header"><h1>El meu perfil</h1></div><div class="card-body">'
-            . self::avatar($profile['IMG_PERFIL'], $name, true)
-            . '<h2 class="h5">' . self::e(trim($profile['NOM'] . ' ' . ($profile['COGNOMS'] ?? ''))) . '</h2>'
-            . '<p>' . self::e($profile['DEPARTAMENT']) . '</p><p>Usuari: <strong>' . self::e($username) . '</strong></p>'
-            . '<h3 class="h6">Els teus rols actuals</h3><ul>' . $rolesHtml . '</ul></div></section>';
+        $name = trim((string) $profile['NOM'] . ' ' . (string) ($profile['COGNOMS'] ?? ''));
+        $roles = $rolesHtml !== '' ? $rolesHtml : '<span class="prisma-profile-empty">Sense rols assignats</span>';
+        return '<section class="card card-blau prisma-profile-card" aria-labelledby="profile-title">'
+            . '<div class="card-header"><h1 id="profile-title">DADES DEL PERFIL</h1></div><div class="card-body">'
+            . '<div class="prisma-profile-photo">' . self::avatar($profile['IMG_PERFIL'], $name, true)
+            . '<button type="button" class="change-pass" disabled aria-disabled="true" '
+            . 'title="Pendent d’habilitar el canvi de contrasenya segur">CANVI DE CONTRASENYA <span aria-hidden="true">🔑</span></button>'
+            . '</div><div class="prisma-profile-fields"><h2>DADES DE L&#039;USUARI</h2><dl>'
+            . '<div><dt>NOM</dt><dd>' . self::e($profile['NOM']) . '</dd></div>'
+            . '<div><dt>COGNOMS</dt><dd>' . self::e($profile['COGNOMS'] ?? '') . '</dd></div>'
+            . '<div><dt>DEPARTAMENT</dt><dd>' . self::e($profile['DEPARTAMENT'] ?? '') . '</dd></div>'
+            . '</dl><h2>ROLS</h2><div class="prisma-profile-roles">' . $roles . '</div></div>'
+            . '</div></section>';
     }
 
     private static function calendar(ConnexioIntranet $db, object $user, array $section): string
@@ -150,8 +137,9 @@ final class IntranetDevHome
         if (count($profile) !== 1) throw new RuntimeException('DEV_ACCESS_HOME_PROFILE_NOT_UNIQUE');
         $profile = $profile[0];
         [$where, $params] = LegacyMenuRoleVisibility::apartatPredicate($user->getRols());
-        // Excluded legacy IDs remain excluded for functional roles; the named
-        // SUPERADMIN role is additionally permitted only for its two owners.
+        // Keep the legacy role exclusions for other users. For either approved
+        // owner, add the actual catalog ID of SUPERADMIN, even if it is one of
+        // the legacy excluded IDs, without creating a global wildcard role.
         $showProtectedMenu = false;
         if (IntranetAccessManagerPolicy::isOwner($username)) {
             $adminRole = self::rows($db, 'SELECT ID FROM rols WHERE UPPER(ROL)=?', 's', ['SUPERADMIN']);
@@ -169,7 +157,7 @@ final class IntranetDevHome
                 || $showProtectedMenu));
         $byId = [];$home = null;
         foreach ($sections as $s) { $byId[(int) $s['ID']] = $s;if ($s['URL'] === '/home/') $home = $s; }
-        $name = trim($profile['NOM'] . ' ' . ($profile['COGNOMS'] ?? ''));$title = 'El meu perfil';
+        $name = trim($profile['NOM'] . ' ' . ($profile['COGNOMS'] ?? ''));$title = 'Perfil';
         $body = '';$view = $_GET['vista'] ?? 'home';$selected = $_GET['apartat'] ?? null;
         if (!is_string($view) || !in_array($view, ['home','perfil'], true)) throw new RuntimeException('DEV_ACCESS_HOME_REQUEST_INVALID', 400);
         if ($selected !== null) {
@@ -199,15 +187,15 @@ final class IntranetDevHome
                 $body .= '</div></section>';
             }
             $body .= $features === [] ? '<p>No disposes de cap funcionalitat.</p></div>' : '</div>';
-        } else $body = self::profile($profile, $rolesHtml, $username);
+        } else $body = self::profile($profile, $rolesHtml);
         $open = $user->getMenuExt() ? ' active' : '';
         return '<div class="contingut"><aside class="sidebar' . $open . ' h-100 position-fixed bg-white" aria-label="Menú de la intranet">'
             . '<div class="sidebar-background position-absolute h-100 w-100"></div><div class="sidebar-wrapper position-relative pb-5 ps">'
             . '<div class="user pb-3 mt-2 mb-4 position-relative"><a class="brand" href="/">PrisMa <small>INTRANET · DEV</small></a>'
-            . '<a class="profile-link" href="/?vista=perfil">' . self::avatar($profile['IMG_PERFIL'], $name ?: $username) . '<span class="sidebar-normal">' . self::e($name ?: $username) . '</span></a></div>'
+            . '<a class="profile-link" href="/perfil/mostra-perfil/">' . self::avatar($profile['IMG_PERFIL'], $name ?: $username) . '<span class="sidebar-normal">' . self::e($name ?: $username) . '</span></a></div>'
             . '<ul class="nav">' . self::tree($sections) . '</ul></div></aside>'
             . '<main class="mainpanel h-100 position-relative float-end ps"><header class="page-heading"><button id="dev-menu-toggle" class="btn-menu" aria-label="Obre o tanca el menú" aria-expanded="' . ($open ? 'true' : 'false') . '"><i class="material-icons" aria-hidden="true">menu</i></button>'
-            . '<h1>' . self::e($title) . '</h1><span class="session-state">Sessió iniciada</span><a href="/?vista=perfil" class="account-link">' . self::e($name ?: $username) . '</a>'
+            . '<h1>' . self::e($title) . '</h1><span class="session-state">Sessió iniciada</span><a href="/perfil/mostra-perfil/" class="account-link">' . self::e($name ?: $username) . '</a>'
             . '<form method="post" action="/">' . $csrf . '<input type="hidden" name="action" value="logout"><button class="logout-button" aria-label="Tancar sessió"><i class="material-icons" aria-hidden="true">logout</i><span>Tancar sessió</span></button></form></header>'
             . '<div id="content-page" class="px-3 py-2">' . $body . '</div></main></div>';
     }

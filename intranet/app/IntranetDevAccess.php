@@ -86,7 +86,7 @@ final class IntranetDevAccess
         if (!is_string($_SESSION['dev_csrf'] ?? null)) $_SESSION['dev_csrf'] = bin2hex(random_bytes(32));
     }
 
-    /** Never trust a name supplied outside the validated serialized session. */
+    /** A session principal is not inferred from an HTTP username field. */
     private static function sessionActorName(): ?string
     {
         require_once __DIR__ . '/Text.php';
@@ -97,7 +97,7 @@ final class IntranetDevAccess
             $user = @unserialize($serialized, [
                 'allowed_classes' => [Usuari::class, Text::class], 'max_depth' => 64
             ]);
-            if (!$user instanceof Usuari || !$user->getUsuari() instanceof Text) return null;
+            if (!$user instanceof Usuari || !($user->getUsuari() instanceof Text)) return null;
             $name = $user->getUsuari()->get();
             return is_string($name) ? $name : null;
         } catch (Throwable) {
@@ -116,6 +116,7 @@ final class IntranetDevAccess
         $cssVersion = substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/intra-dev-access.css'), 0, 12);
         $generalCssVersion = substr((string) hash_file('sha256', dirname(__DIR__) . '/public/assets/css/general.min.css'), 0, 12);
         $homeCssVersion = $portal ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/assets/css/home-topics.css'), 0, 12) : '';
+        $profileCssVersion = $portal ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/perfil-info.css'), 0, 12) : '';
         echo '<!doctype html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             . '<title>' . ($portal ? 'Inici | Intranet DEV' : 'Accés | Intranet DEV') . '</title>'
             . '<link rel="stylesheet" href="/assets/vendor/bootstrap.min.css"><link rel="stylesheet" href="/assets/css/general.min.css?v=' . $generalCssVersion . '">'
@@ -123,6 +124,7 @@ final class IntranetDevAccess
             . ($portal ? '' : '<link rel="stylesheet" href="/assets/css/access.css">')
             . '<link rel="stylesheet" href="/css/intra-dev-access.css?v=' . $cssVersion . '">'
             . ($portal ? '<link rel="stylesheet" href="/assets/css/home-topics.css?v=' . $homeCssVersion . '">' : '')
+            . ($portal ? '<link rel="stylesheet" href="/css/perfil-info.css?v=' . $profileCssVersion . '">' : '')
             . '<script defer src="/js/intra-dev-shell.js"></script></head>'
             . '<body class="' . ($portal ? 'portal-page' : 'auth-page') . '">';
         if ($portal) echo $body;
@@ -267,7 +269,7 @@ final class IntranetDevAccess
                 foreach ($user->getRols() as $id) {
                     if (!is_string($id) || preg_match('/^(?:0|[1-9][0-9]*)$/D', $id) !== 1) continue;
                     $q = $reader->prepare('SELECT ROL FROM rols WHERE ID=?');$q->bind_param('s', $id);$q->execute();$q->store_result();
-                    if ($q->num_rows === 1) { $q->bind_result($role);$q->fetch();$roles[] = '<li>' . self::escape((string) $role) . '</li>'; }
+                    if ($q->num_rows === 1) { $q->bind_result($role);$q->fetch();$roles[] = '<span class="rols rol-' . (int) $id . '">' . self::escape((string) $role) . '</span>'; }
                 }
             } finally { $reader->desconectarBD(); }
             require_once __DIR__ . '/IntranetDevHome.php';$reader = self::intra($scope);
@@ -324,6 +326,7 @@ final class IntranetDevAccess
                 header('Allow: GET');self::fail('DEV_ACCESS_METHOD_NOT_ALLOWED', 405);
             }
             $scope = self::scope();
+            require_once __DIR__ . '/IntranetProfileImages.php';
             mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
             self::session();
             require_once __DIR__ . '/Text.php';
@@ -335,14 +338,16 @@ final class IntranetDevAccess
             $expectedId = is_string($username)
                 ? IntranetDevAllowedAccount::expectedId($scope, $username) : null;
             $identityOk = false;
+            $expectedAvatar = null;
             if ($expectedId !== null) {
                 $reader = self::intra($scope);
                 try {
-                    $q = $reader->prepare('SELECT ID,USUARI FROM usuaris WHERE USUARI=?');
+                    $q = $reader->prepare('SELECT ID,USUARI,IMG_PERFIL FROM usuaris WHERE USUARI=?');
                     $q->bind_param('s', $username);$q->execute();$q->store_result();
                     if ($q->num_rows === 1) {
-                        $q->bind_result($id, $actualUsername);$q->fetch();
+                        $q->bind_result($id, $actualUsername, $imageReference);$q->fetch();
                         $identityOk = (int) $id === $expectedId && $actualUsername === $username;
+                        if ($identityOk) $expectedAvatar = IntranetProfileImages::approvedFilename($imageReference);
                     }
                 } finally { $reader->desconectarBD(); }
             }
@@ -354,9 +359,9 @@ final class IntranetDevAccess
             if (!is_string($filename) || !preg_match('/^[a-zA-Z0-9_-]+\.(?:jpg|png)$/D', $filename)) {
                 self::fail('DEV_ACCESS_IMAGE_NOT_FOUND', 404);
             }
-            $name = 'private/media/assets/img/profiles/' . $filename;
-            if (!array_key_exists($name, $scope['files'])) self::fail('DEV_ACCESS_IMAGE_NOT_FOUND', 404);
-            $path = dirname(__DIR__) . '/' . $name;
+            if ($expectedAvatar === null || !hash_equals($expectedAvatar, $filename)) self::fail('DEV_ACCESS_IMAGE_NOT_FOUND', 404);
+            $path = IntranetProfileImages::privatePath($filename);
+            if ($path === null) self::fail('DEV_ACCESS_IMAGE_NOT_FOUND', 404);
             if (is_link($path) || !is_file($path) || filesize($path) > 2097152) {
                 self::fail('DEV_ACCESS_IMAGE_NOT_FOUND', 404);
             }
