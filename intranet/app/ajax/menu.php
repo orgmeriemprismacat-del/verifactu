@@ -16,13 +16,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
     header('Allow: GET');
     $deny(405);
 }
-if (!in_array($_SERVER['HTTP_HOST'] ?? '', ['intranet-pre.prisma.cat', 'intranet-pre.prisma.cat:443'], true)
-    || parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH) !== '/intranet-dev/ajax/menu.php') $deny(404);
+if (!in_array($_SERVER['HTTP_HOST'] ?? '', ['intranet-dev.prisma.cat', 'intranet-dev.prisma.cat:443'], true)
+    || parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH) !== '/ajax/menu.php') $deny(404);
 if (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') !== 'XMLHttpRequest') $deny(403);
 $origin = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
 $referer = (string) ($_SERVER['HTTP_REFERER'] ?? '');
-if (($origin !== '' && $origin !== 'https://intranet-pre.prisma.cat')
-    || ($referer !== '' && preg_match('~^https://intranet-pre\.prisma\.cat/intranet-dev/[^#]*$~D', $referer) !== 1)) $deny(403);
+if (($origin !== '' && $origin !== 'https://intranet-dev.prisma.cat')
+    || ($referer !== '' && preg_match('~^https://intranet-pre\.prisma\.cat/[^#]*$~D', $referer) !== 1)) $deny(403);
 $action = $_GET['action'] ?? null;
 if (!is_string($action) || !in_array($action, ['shell','user','nav','state','roles_edit','roles_user'], true)) $deny(404);
 
@@ -74,10 +74,10 @@ try {
             $name = trim((string) $first . ' ' . (string) $last) ?: $username;
             echo '<div class="d-flex align-items-center mx-2">'
                 . '<span class="photo rounded-circle pointer" aria-hidden="true">' . $esc(mb_substr($name, 0, 1)) . '</span>'
-                . '<div class="user-info" style="flex:1 0 auto"><a class="nav-link" href="/intranet-dev/perfil/mostra-perfil/">'
+                . '<div class="user-info" style="flex:1 0 auto"><a class="nav-link" href="/perfil/mostra-perfil/">'
                 . '<p>' . $esc($name) . '</p></a></div>';
             if (is_string($_SESSION['dev_csrf'] ?? null) && $_SESSION['dev_csrf'] !== '') {
-                echo '<form method="post" action="/intranet-dev/"><input type="hidden" name="action" value="logout">'
+                echo '<form method="post" action="/"><input type="hidden" name="action" value="logout">'
                     . '<input type="hidden" name="csrf" value="' . $esc($_SESSION['dev_csrf']) . '">'
                     . '<button type="submit" class="logout" title="Tancar sessió"><i class="material-icons" aria-hidden="true">logout</i>'
                     . '<span class="visually-hidden">Tancar sessió</span></button></form>';
@@ -87,9 +87,9 @@ try {
         }
         if ($action === 'roles_edit') {
             $path = $_GET['url'] ?? null;
-            if (!is_string($path) || strlen($path) > 200 || !str_starts_with($path, '/intranet-dev/'))
+            if (!is_string($path) || strlen($path) > 200 || !str_starts_with($path, '/') || str_starts_with($path, '//') || str_contains($path, '..'))
                 throw new RuntimeException('INVALID_ROUTE', 422);
-            $route = substr($path, strlen('/intranet-dev'));
+            $route = $path;
             $stmt = $db->prepare('SELECT ROLS_VISUALITZAR, ROLS_EDITAR FROM apartats WHERE URL = ? LIMIT 2');
             $stmt->bind_param('s', $route);
             $stmt->execute();
@@ -116,21 +116,21 @@ try {
         $db->closeStmt();
         $href = static function (string $route) use ($root): ?string {
             $known = [
-                '/home/' => '/intranet-dev/',
-                '/perfil/mostra-perfil/' => '/intranet-dev/perfil/mostra-perfil/',
-                '/alumnes/mostrar-alumne/' => '/intranet-dev/alumnes/mostrar-alumne/',
-                '/alumnes/factura/' => '/intranet-dev/alumnes/factura/',
-                '/alumnes/pagaments/' => '/intranet-dev/alumnes/pagaments/',
+                '/home/' => '/',
+                '/perfil/mostra-perfil/' => '/perfil/mostra-perfil/',
+                '/alumnes/mostrar-alumne/' => '/alumnes/mostrar-alumne/',
+                '/alumnes/factura/' => '/alumnes/factura/',
+                '/alumnes/pagaments/' => '/alumnes/pagaments/',
             ];
             if (isset($known[$route])) return $known[$route];
             if (preg_match('~^/[a-z0-9-]+\.php$~iD', $route) !== 1) return null;
             $file = $root . '/public' . $route;
-            return is_file($file) && !is_link($file) ? '/intranet-dev' . $route : null;
+            return is_file($file) && !is_link($file) ? $route : null;
         };
         $selected = $_GET['url'] ?? '';
         $selected = is_string($selected) && strlen($selected) <= 200
-            && str_starts_with($selected, '/intranet-dev/')
-            ? substr($selected, strlen('/intranet-dev')) : '';
+            && str_starts_with($selected, '/') && !str_starts_with($selected, '//') && !str_contains($selected, '..')
+            ? $selected : '';
         $toggle = ($_GET['variant'] ?? '') === 'v5' ? 'data-bs-toggle' : 'data-toggle';
         $count = 0;
         $render = static function (int $parent, array $ancestors = []) use (&$render, $items, $href, $esc, $selected, $toggle, &$count): string {
