@@ -10,7 +10,7 @@
     const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
     const uuid4 = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
     const sha = /^[a-f0-9]{64}$/;
-    const endpoint = '/intranet-dev/ajax/alumnes/uc030-revisio-capcal.php';
+    const endpoint = '/ajax/alumnes/uc030-revisio-capcal.php';
     const storageKey = 'uc030_head_review:' + root.dataset.actorContext;
     let pending = null, prepared = null, result = null, state = 'EMPTY', busy = false;
     let replayChecked = false, storageReady = false, recoveryCorrupt = false;

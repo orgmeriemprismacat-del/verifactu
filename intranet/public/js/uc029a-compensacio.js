@@ -11,7 +11,7 @@
         el('reset').disabled = busy || (draft && draft.status === 'UNCERTAIN');
     }
     async function request(body) {
-        const response = await fetch('/intranet-dev/ajax/alumnes/compensarSaldo.php', {
+        const response = await fetch('/ajax/alumnes/compensarSaldo.php', {
             method: 'POST', credentials: 'same-origin', cache: 'no-store',
             headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf, 'X-Requested-With': 'XMLHttpRequest'},
             body: JSON.stringify(body)

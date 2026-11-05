@@ -9,7 +9,7 @@
     if (root) root.PrismaUc023HumanBankReview=api;
 })(typeof window!=='undefined'?window:null,function(){
     'use strict';
-    var endpoint='/intranet-dev/ajax/alumnes/uc023HumanBankReview.php';
+    var endpoint='/ajax/alumnes/uc023HumanBankReview.php';
     function mount(host,csrf,fetcher,form) {
         if (!host || typeof host.querySelector!=='function'
             || typeof csrf!=='string' || !/^[a-f0-9]{64}$/i.test(csrf)
