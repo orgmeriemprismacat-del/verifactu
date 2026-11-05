@@ -404,7 +404,7 @@
             : exporting ? 'Preparant l’exportació autoritzada…' : 'Consultant les dades fiscals…';
         const timer = setTimeout(() => active.abort(), 45000);
         try {
-            const response = await fetch('/intranet-dev/ajax/sif/sifFiscalAudit.php', {
+            const response = await fetch('/ajax/sif/sifFiscalAudit.php', {
                 method: 'POST', credentials: 'same-origin', signal: active.signal,
                 headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-Token': root.dataset.csrf || ''},
                 body: JSON.stringify(query)
@@ -449,7 +449,7 @@
         const timer = setTimeout(() => active.abort(),20000);
         try {
             if (!/^[a-f0-9]{32}$/.test(accessRevision)) fail();
-            const response = await fetch('/intranet-dev/ajax/sif/sifFiscalAudit.php',{method:'POST',credentials:'same-origin',signal:active.signal,
+            const response = await fetch('/ajax/sif/sifFiscalAudit.php',{method:'POST',credentials:'same-origin',signal:active.signal,
                 headers:{'Content-Type':'application/json','Accept':'application/json','X-CSRF-Token':root.dataset.csrf || ''},body:JSON.stringify({...query,access_revision:accessRevision})});
             if (version !== generation) return;
             const body = await response.json(); if (version !== generation) return;

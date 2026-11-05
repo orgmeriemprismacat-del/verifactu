@@ -44,7 +44,7 @@
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 20000);
     try {
-      const response = await fetch('/intranet-dev/ajax/alumnes/sifRefundRegistration.php', {
+      const response = await fetch('/ajax/alumnes/sifRefundRegistration.php', {
         method: 'POST', credentials: 'same-origin', cache: 'no-store', redirect: 'error', signal: controller.signal,
         headers: {'Content-Type': 'application/json', 'X-CSRF-Token': root.dataset.csrf, 'X-Requested-With': 'XMLHttpRequest'},
         body: JSON.stringify(payload)

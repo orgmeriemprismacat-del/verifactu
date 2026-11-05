@@ -6,7 +6,7 @@
     const number = document.getElementById('historical-number');
     const status = document.getElementById('historical-status');
     const results = document.getElementById('historical-results');
-    const endpoint = '/intranet-dev/ajax/alumnes/sifDocumentsHistorics.php';
+    const endpoint = '/ajax/alumnes/sifDocumentsHistorics.php';
     let generation = 0;
     let active = null;
     let downloading = false;

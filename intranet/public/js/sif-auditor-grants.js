@@ -156,7 +156,7 @@
         root.setAttribute('aria-busy','true'); status.textContent = 'Esperant confirmació de la gestió…';
         const timer = setTimeout(() => active.abort(),30000);
         try {
-            const response = await fetch('/intranet-dev/ajax/sif/sifFiscalAuditGrant.php',{method:'POST',credentials:'same-origin',signal:active.signal,
+            const response = await fetch('/ajax/sif/sifFiscalAuditGrant.php',{method:'POST',credentials:'same-origin',signal:active.signal,
                 headers:{'Content-Type':'application/json','Accept':'application/json','X-CSRF-Token':root.dataset.csrf || ''},body:JSON.stringify(query)});
             if (version !== generation) return;
             if (!response.ok) throw new Error(message(response.status));
