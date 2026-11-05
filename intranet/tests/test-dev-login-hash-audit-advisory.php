@@ -44,9 +44,10 @@ $checks = [
         && str_contains($runtime, "session_name('PRISMA_INTRA_DEV_SESSION')"),
     'account_db_identity_kept' =>
         str_contains($runtime, 'DEV_ACCESS_DATABASE_IDENTITY_MISMATCH'),
-    'avatar_path_requires_allowlist' =>
-        str_contains($runtime, 'array_key_exists(')
-        && str_contains($runtime, "['files']"),
+    'avatar_is_bound_to_authenticated_users_db_image' =>
+        str_contains($runtime, 'IntranetProfileImages::approvedFilename($imageReference)')
+        && str_contains($runtime, 'hash_equals($expectedAvatar, $filename)')
+        && str_contains($runtime, 'IntranetProfileImages::privatePath($filename)'),
     'legacy_cli_audit_is_non_blocking' =>
         str_contains($auditor, "'legacy_sha_audit_blocks_login' => false")
         && str_contains($auditor, '$canAttempt = $sourceReady && $configValid'),

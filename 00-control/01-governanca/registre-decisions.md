@@ -1,3 +1,6 @@
+## 2026-11-05 · Reconciliació DEC-INTRA-PERFIL-ORIGINAL-2026-11-04-01 (PR #1543)
+Restauració del perfil i la ruta originals dins del shell autenticat actual, fotografies privades servides amb validació d'usuari, rols en etiquetes i canvi de contrasenya legacy desactivat. Sense controlador paral·lel ni canvi del manifest DEV. [Decisió](DEC-INTRA-PERFIL-ORIGINAL-2026-11-04-01.md).
+
 ## 2026-11-05 · DEC-WEB-PAY-HASH-DIRECTE-2026-11-05-01 — hash de PACK i pagaments en el path
 **ACORDADA per la responsable i contrastada amb `original/web`:** `/packs/confirmacio/HASH` i `/pagaments/HASH`, sense fragment `#` ni redirect netejant la URL. El server PAY resol les identitats de matrícula/IDPAG amb els guards actuals i intercanvia tokens amb cookies HttpOnly/selector intern; WEB manté els emails i autenticació demanats. Supera la proposta de `#HASH` tancada #1565. PRs #1557, #1563, #1566; checkout privat/FTP independent #1564. **PREPARADA EN BRANQUES / NO HTTP NI FTP REAL VERIFICATS.** [Decisió](DEC-WEB-PAY-HASH-DIRECTE-2026-11-05-01.md).
 
