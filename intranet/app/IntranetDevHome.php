@@ -152,6 +152,7 @@ final class IntranetDevHome
         [$where, $params] = LegacyMenuRoleVisibility::apartatPredicate($user->getRols());
         // Excluded legacy IDs remain excluded for functional roles; the named
         // SUPERADMIN role is additionally permitted only for its two owners.
+        $showProtectedMenu = false;
         if (IntranetAccessManagerPolicy::isOwner($username)) {
             $adminRole = self::rows($db, 'SELECT ID FROM rols WHERE UPPER(ROL)=?', 's', ['SUPERADMIN']);
             if (count($adminRole) === 1 && (int)$adminRole[0]['ID'] > 0
@@ -159,9 +160,13 @@ final class IntranetDevHome
                 $where = '(' . $where
                     . " OR LOCATE(CONCAT('|',?, '|'), CONCAT('|', COALESCE(apartats.ROLS_VISUALITZAR,''), '|')) > 0)";
                 $params[] = (string)$adminRole[0]['ID'];
+                $showProtectedMenu = true;
             }
         }
         $sections = self::rows($db, 'SELECT ID,ICONA,NOM,NIVELL,URL,ID_NIVELL_PARE FROM apartats WHERE ' . $where . ' ORDER BY NIVELL,ORDRE,ID', str_repeat('s', count($params)), $params);
+        $sections = array_values(array_filter($sections,
+            static fn(array $section): bool => $section['URL'] !== '/gestionar-accessos.php'
+                || $showProtectedMenu));
         $byId = [];$home = null;
         foreach ($sections as $s) { $byId[(int) $s['ID']] = $s;if ($s['URL'] === '/home/') $home = $s; }
         $name = trim($profile['NOM'] . ' ' . ($profile['COGNOMS'] ?? ''));$title = 'El meu perfil';
