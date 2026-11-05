@@ -49,7 +49,7 @@ async function harness(options = {}) {
         return nodes.get(id);
     }
     node('version-app').dataset = {csrf: 'synthetic-csrf', canManage: options.readOnly ? '0' : '1',
-        intranetBase: options.intranetBase === undefined ? 'https://intranet-pre.prisma.cat/intranet-dev' : options.intranetBase};
+        intranetBase: options.intranetBase === undefined ? 'https://intranet-dev.prisma.cat' : options.intranetBase};
     node('register-form').fields = {version_code: 'synthetic-version', reason_code: 'TEST'};
     node('declaration-form').fields = {declaration_version: 'synthetic-v1', storage_key: 'test.pdf', reason_code: 'TEST'};
     node('preflight-form').fields = {backup_evidence_uuid: ''};
@@ -248,7 +248,7 @@ test('failed logout keeps the page and reports an unconfirmed session revocation
 test('confirmed logout still returns to the configured existing intranet destination', async () => {
     const h = await harness();
     await h.dispatch('logout', 'click');
-    assert.equal(h.window.location.href, 'https://intranet-pre.prisma.cat/intranet-dev/sif-verifactu.php');
+    assert.equal(h.window.location.href, 'https://intranet-dev.prisma.cat/sif-verifactu.php');
 });
 
 test('confirmed declaration keeps its success message after detail refresh', async () => {
@@ -298,9 +298,9 @@ test('closed version details stay closed after delayed view response', async () 
 });
 
 test('logout returns to configured preproduction intranet', async () => {
-    const h = await harness({intranetBase: 'https://intranet-pre.prisma.cat/intranet-pre'});
+    const h = await harness({intranetBase: 'https://intranet-pre.prisma.cat'});
     await h.dispatch('logout', 'click');
-    assert.equal(h.window.location.href, 'https://intranet-pre.prisma.cat/intranet-pre/sif-verifactu.php');
+    assert.equal(h.window.location.href, 'https://intranet-pre.prisma.cat/sif-verifactu.php');
 });
 
 test('ambiguous register cannot replay different values with the same id', async () => {
