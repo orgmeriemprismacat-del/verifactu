@@ -1,6 +1,6 @@
 # WEB-DEV CURS: fallada MySQL despres de reservar IDPAG (05/11/2026)
 
-**Estat:** diagnòstic preparat en branca; cap reparació de dades, merge, FTP, MySQL o prova HTTP executats.
+**Estat:** correcció de codi fusionada a `main` per [PR #1587](https://github.com/orgmeriemprismacat-del/verifactu/pull/1587), squash `accfbc5a28d4f4f638697421d1f726e449e2df0d`. **No desplegada ni validada a WEB-DEV**; cap reparació de dades, conciliació UC106/UC107, SMTP, MySQL E2E ni HTTP real executats.
 
 ## Evidencies comunicades
 
@@ -57,6 +57,40 @@ o una prova HTTP/SMTP contra DEV. Tests versionats:
 `web/tests/uc107_course_sql_failure_diagnostics_no_db.cjs` i
 `web/tests/uc107_course_mysqli_reexecution_guard_no_db.cjs`.
 
+## Desplegament selectiu WEB-DEV (pendent, sense connexió FTP de l'agent)
+
+**Un únic fitxer executable** passa de `web/public/ajax/enviarInscripcio.php`
+(repositori, `main` al squash indicat) a
+`web-dev/htdocs/public/ajax/enviarInscripcio.php`
+(DocumentRoot WEB-DEV `htdocs/public/`, segons `web/README.md`).
+No carregar `database/`, `tests/`, documentació, secrets ni carpeta sencera.
+Cap altre PHP ni JS no ha canviat per aquest fix; PACK no es toca.
+
+**Seqüència de l'operador amb accés local i FTP:**
+1. A la còpia local: `git switch main` i `git pull origin main`;
+   comprovar que el HEAD inclou `accfbc5a28d4f4f638697421d1f726e449e2df0d`.
+2. Executar `php -l web/public/ajax/enviarInscripcio.php` localment amb PHP
+   compatible; la prova aïllada del callback de buffer PASS en PHP 8.4,
+   però el fitxer complet no s'ha pogut validar en aquest torn.
+3. Fer còpia de seguretat local del PHP que hi ha al FTP, fora del
+   DocumentRoot; no deixar còpies `.bak` ni `.old` públicament accessibles.
+4. Sobreescriure NOMÉS `htdocs/public/ajax/enviarInscripcio.php` via FTP.
+5. Com a smoke sense dades ni efectes de negoci, GET
+   `https://web-dev.prisma.cat/ajax/enviarInscripcio.php` ha de retornar
+   HTTP 405 i un cos `Error: mètode no permès.` sense prefix d'espais;
+   pot existir una capa proxy, per això verificar headers de resposta.
+6. No fer POST de curs mentre els rebuts `ID_RESERVED` o el diari
+   `REVIEW_REQUIRED` estiguin pendents; desplegar PHP no els canvia.
+7. Quan el procediment de conciliació auditat s'hagi completat, fer proves
+   funcionals DEV amb dades sintètiques i comprovar logs, token V2,
+   HTTP 409/200, no duplicats, SMTP i absència de regressions al PACK.
+8. Davant d'una regressió, restaurar el PHP anterior des de la còpia local;
+   no manipular matrícules, journals ni IDPAG per reparar-ho.
+
+**Controls GitHub:** 62 comprovacions de contracte V8 sobre el PHP de la PR
+PASS i prova aïllada de `ob_start` amb PHP 8.4 PASS; els workflows GitHub
+visibles estan en failure amb jobs sense `steps` o `logs_url`, i no poden
+considerar-se verificacions superades. No inferir cap prova HTTP real.
 ## Recuperacio
 
 1. No fer mes POST del formulari ni crear un requestToken nou mentre hi hagi un rebut pendent.
