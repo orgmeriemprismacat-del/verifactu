@@ -85,6 +85,7 @@ else {
     // Compatibilitat temporal: un client amb JS 7.6 pot haver enviat el token v2
     // al path. Es captura abans de carregar scripts i es redirigeix a la URL neta.
     $requestPath = parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+    $uc015PathTokenAccepted = false;
     if (is_string($requestPath)
         && preg_match(
             '#^/packs/confirmacio/(v2\.[A-Za-z0-9_-]+)/?$#D',
@@ -99,8 +100,9 @@ else {
             $rejectUc015Confirmation(503);
         }
         // No 303: the HASH is the path identity of this browser visit.
+        $uc015PathTokenAccepted = true;
     }
-    if (is_string($requestPath)
+    if (!$uc015PathTokenAccepted && is_string($requestPath)
         && str_starts_with($requestPath, '/packs/confirmacio/')
         && $requestPath !== '/packs/confirmacio/') {
         $rejectUc015Confirmation();
