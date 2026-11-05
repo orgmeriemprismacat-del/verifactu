@@ -137,6 +137,27 @@ final class PayBrowserPrivacy
                 $value = $_POST['accessToken'] ?? null;
                 $token = is_string($value) ? $value : '';
             }
+            // PrisMa's original payment invitations are bookmarkable:
+            // GET /pagaments/<HASH> must keep the HASH in the URL. The
+            // path is interpreted only as an access capability; the AJAX
+            // consumer still authenticates it before reading an IDPAG.
+            // Supply a fresh opaque view to the private page server-side,
+            // without moving the bearer into an AJAX query parameter.
+            if ($prefix === 'pagaments' && $method === 'GET' && $token !== '') {
+                $query = parse_url($uri, PHP_URL_QUERY);
+                if ((is_string($query) && $query !== '')
+                    || strlen($token) > 2048
+                    || preg_match('#^[A-Za-z0-9._~+/=-]+$#D', $token) !== 1) {
+                    http_response_code(400);
+                    return true;
+                }
+                if (!setcookie($cookie, $token, $options)) {
+                    http_response_code(503);
+                    return true;
+                }
+                $_GET['view'] = $view;
+                return false; // Render at /pagaments/HASH; no redirect.
+            }
             if ($token === '' && $method !== 'POST') {
                 // Strip unknown GET parameters at the gateway, before PHP renders
                 // or any page script runs. Only the public view selector survives.
