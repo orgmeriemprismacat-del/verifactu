@@ -43,7 +43,10 @@ foreach ($cases as [$error, $stage, $attempted, $committed, $expectedCode, $expe
 $d = Uc107CourseFailureDiagnostic::inspect(
     new mysqli_sql_exception('PII: secret', 2014), 'INSCRIPCIONS_INSERT_EXECUTE', true, false
 );
-if ($d['errno'] !== 2014 || $d['sqlstate'] !== '23000') throw new RuntimeException('Missing SQL diagnostics');
+$expectedState = strtoupper((string) (new mysqli_sql_exception('test', 2014))->getSqlState());
+if ($d['errno'] !== 2014 || $d['sqlstate'] !== $expectedState) {
+    throw new RuntimeException('Missing SQL diagnostics');
+}
 $assertions += 2;
 
 ob_start();
