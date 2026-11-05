@@ -236,17 +236,24 @@ try {
 	$uc087PackReplayPending = false;
 
 	if ($existingId !== null) {
-		if ($existingHash === null || !hash_equals($existingHash, $requestHash)) {
-			http_response_code(409);
-			echo 'Error: REQUEST_ID PACK reutilitzat amb un payload diferent';
-			return;
-		}
-
+		// A completed prior RID may be reused by an older browser script that
+		// keyed sessionStorage only by idPack, even for the NEXT student.
+		// Prove the whole prior PACK snapshot before distinguishing this case.
 		sort($existingOrdinals);
 		$expectedOrdinals = range(1, count($existingOrdinals));
 		if (count($existingOrdinals) < 2 || $existingOrdinals !== $expectedOrdinals) {
 			http_response_code(409);
 			echo 'Error: REQUEST_ID PACK existent amb snapshot incomplet';
+			return;
+		}
+		if ($existingHash === null || !hash_equals($existingHash, $requestHash)) {
+			// Proven committed previous RID, but NOT the current enrollment.
+			// This marker permits a new RID only on a subsequent explicit click,
+			// never an automatic second POST or an inferred payment receipt.
+			header('Cache-Control: no-store');
+			header('X-Prisma-Enrollment-Result: PREVIOUS_COMPLETED_REQUEST');
+			http_response_code(409);
+			echo 'Error: aquesta pestanya conserva una inscripció anterior del pack.';
 			return;
 		}
 
