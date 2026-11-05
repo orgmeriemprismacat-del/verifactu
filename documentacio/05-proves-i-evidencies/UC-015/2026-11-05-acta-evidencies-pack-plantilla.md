@@ -89,3 +89,6 @@ Signatura revisió tècnica: _______________ · Data: __________
 
 ## G. Arxiu i custòdia
 Carpeta d'evidències suggerida **PACK-AAAAMMDD-NN**. Guardar les captures com CODI_E01_...png, l'acta com 00_acta i un inventari amb hash SHA-256 dels originals, si és possible. Dades personals i evidències bancàries, només en una ubicació amb accés limitat; les versions destinades a GitHub/Trello han d'estar sanejades. No versionar tokens/URL confidencials/credencials dins el repositori.
+
+## Annex fiscal SIF
+El veredicte d'aquesta acta és **funcional** i no equival a acreditació del SIF. Cal adjuntar una acta complementària F01–F14: [matriu d'evidències fiscals del SIF](2026-11-05-matriu-evidencies-fiscals-sif-pack.md). Registrar per separat hash/encadenament del registre fiscal, remissió/resposta AEAT quan pertoqui, PDF/QR i declaració responsable per versió. Sense proves reals, mantenir **NO EXECUTAT**.
