@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
-require_once dirname((dirname(__DIR__, 3) . '/ajax/alumnes'), 2) . '/CreditCreationAccess.php';
+require_once dirname(__DIR__, 3) . '/app/CreditCreationAccess.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');

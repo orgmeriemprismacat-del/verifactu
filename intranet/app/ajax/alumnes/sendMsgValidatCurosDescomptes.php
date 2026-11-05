@@ -10,7 +10,7 @@ header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 header('Content-Type: application/json; charset=utf-8');
 
-require_once dirname((dirname(__DIR__, 3) . '/ajax/alumnes'), 2) . '/UC019SecretaryAccess.php';
+require_once dirname(__DIR__, 3) . '/app/UC019SecretaryAccess.php';
 
 try {
     UC019SecretaryAccess::assertEnabled();
@@ -19,7 +19,7 @@ try {
         throw new RuntimeException('Metode no permes', 405);
     }
 
-    require dirname((dirname(__DIR__, 3) . '/ajax/alumnes'), 2) . '/inc/comprovarSessio.php';
+    require dirname(__DIR__, 3) . '/app/inc/comprovarSessio.php';
     [$actorId, $roles] = UC019SecretaryAccess::actor((bool) ($configOk ?? false));
 
     $expectedCsrf = $_SESSION['csrf_validar_descomptes'] ?? null;
@@ -32,7 +32,7 @@ try {
     }
 
     $action = $_POST['action'] ?? null;
-    require_once dirname((dirname(__DIR__, 3) . '/ajax/alumnes'), 2) . '/SifInternalUsocClient.php';
+    require_once dirname(__DIR__, 3) . '/app/SifInternalUsocClient.php';
     $client = new SifInternalUsocClient();
     if ($action === 'list') {
         $rawAfter = $_POST['afterId'] ?? '0';

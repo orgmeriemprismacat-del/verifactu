@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/InvoiceTreatmentContextProjection.php';
+require_once __DIR__ . '/InvoiceTreatmentContextProjection.php';
 
 /** Read-only adapter of the authorized UC-007 view. No fiscal decision logic. */
 final class InvoiceTreatmentReview

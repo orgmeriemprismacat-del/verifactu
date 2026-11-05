@@ -6,7 +6,7 @@ header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
 header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
-require_once dirname(__DIR__, 2) . '/InvoiceTreatmentReviewRuntime.php';
+require_once dirname(__DIR__, 2) . '/app/InvoiceTreatmentReviewRuntime.php';
 $workflow = ['enabled' => false, 'csrf' => ''];
 try {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
@@ -16,26 +16,26 @@ try {
     // UUID and all facts stay out of navigation URLs, browser history and logs.
     if ($_GET !== []) throw new InvalidArgumentException('Query parameters not accepted', 422);
     foreach (['js/invoice-treatment-review.js', 'css/invoice-treatment-review.css', 'js/invoice-treatment-workflow.js'] as $asset) {
-        if (!is_file(dirname(__DIR__, 2) . '/' . (str_starts_with($asset, 'js/') || str_starts_with($asset, 'css/') ? 'public/' . $asset : $asset)) || filesize(dirname(__DIR__, 2) . '/' . (str_starts_with($asset, 'js/') || str_starts_with($asset, 'css/') ? 'public/' . $asset : $asset)) < 1)
+        if (!is_file(dirname(__DIR__, 2) . '/' . (str_starts_with($asset, 'js/') || str_starts_with($asset, 'css/') ? 'public/' . $asset : 'app/' . $asset)) || filesize(dirname(__DIR__, 2) . '/' . (str_starts_with($asset, 'js/') || str_starts_with($asset, 'css/') ? 'public/' . $asset : 'app/' . $asset)) < 1)
             throw new RuntimeException('Review asset unavailable', 503);
     }
     $identity = InvoiceTreatmentReviewRuntime::authorize(false);
     if (getenv('SIF_UC074_WORKFLOW_UI_ENABLED') === '1') {
         foreach (['InvoiceFiscalCaseAccess.php', 'js/invoice-fiscal-case.js'] as $asset) {
-            if (!is_file(dirname(__DIR__, 2) . '/' . (str_starts_with($asset, 'js/') || str_starts_with($asset, 'css/') ? 'public/' . $asset : $asset)) || filesize(dirname(__DIR__, 2) . '/' . (str_starts_with($asset, 'js/') || str_starts_with($asset, 'css/') ? 'public/' . $asset : $asset)) < 1) {
+            if (!is_file(dirname(__DIR__, 2) . '/' . (str_starts_with($asset, 'js/') || str_starts_with($asset, 'css/') ? 'public/' . $asset : 'app/' . $asset)) || filesize(dirname(__DIR__, 2) . '/' . (str_starts_with($asset, 'js/') || str_starts_with($asset, 'css/') ? 'public/' . $asset : 'app/' . $asset)) < 1) {
                 throw new RuntimeException('Fiscal workflow dependency unavailable', 503);
             }
         }
-        require_once dirname(__DIR__, 2) . '/InvoiceFiscalCaseAccess.php';
+        require_once dirname(__DIR__, 2) . '/app/InvoiceFiscalCaseAccess.php';
         $workflow = InvoiceFiscalCaseAccess::bootstrap($identity);
     }
     $uc076Entry = getenv('SIF_UC076_INTRANET_ENABLED') === '1';
     $uc076Csrf = '';
     if ($uc076Entry) {
         foreach (['IntranetMutationCsrf.php', 'js/uc076-invoice-selection.js'] as $file) {
-            if (!is_file(dirname(__DIR__, 2) . '/' . (str_starts_with($file, 'js/') || str_starts_with($file, 'css/') ? 'public/' . $file : $file))) throw new RuntimeException('UC076 entry dependency unavailable', 503);
+            if (!is_file(dirname(__DIR__, 2) . '/' . (str_starts_with($file, 'js/') || str_starts_with($file, 'css/') ? 'public/' . $file : 'app/' . $file))) throw new RuntimeException('UC076 entry dependency unavailable', 503);
         }
-        require_once dirname(__DIR__, 2) . '/IntranetMutationCsrf.php';
+        require_once dirname(__DIR__, 2) . '/app/IntranetMutationCsrf.php';
         $uc076Csrf = IntranetMutationCsrf::token('uc076_entry');
     }
 } catch (Throwable $error) {

@@ -7,12 +7,12 @@ header('X-Frame-Options: DENY');
 header('X-Content-Type-Options: nosniff');
 header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
 try {
-    require_once dirname(__DIR__, 2).'/UC090SecretaryRequestAccess.php';
+    require_once dirname(__DIR__, 2).'/app/UC090SecretaryRequestAccess.php';
     UC090SecretaryRequestAccess::assertEnabled();
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
         throw new RuntimeException('UC090_METHOD_NOT_ALLOWED',405);
     }
-    require dirname(__DIR__, 2).'/inc/comprovarSessio.php';
+    require dirname(__DIR__).'/inc/comprovarSessio.php';
     UC090SecretaryRequestAccess::actor((bool)($configOk ?? false));
     $csrf=UC090SecretaryRequestAccess::csrf();
 } catch (Throwable $error) {

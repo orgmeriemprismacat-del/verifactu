@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/EnrollmentCancellationAcademicService.php';
-require_once dirname(__DIR__) . '/UsocMoodleCourseWithdrawal.php';
+require_once __DIR__ . '/EnrollmentCancellationAcademicService.php';
+require_once __DIR__ . '/UsocMoodleCourseWithdrawal.php';
 
 /** Explicit, pinned accounts; no includes of legacy credential files. */
 final class EnrollmentCancellationRuntime

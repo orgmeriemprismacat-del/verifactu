@@ -10,7 +10,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
     http_response_code(405);
     return;
 }
-require_once dirname(__DIR__, 2) . '/LegacyUsocContext.php';
+require_once dirname(__DIR__, 2) . '/app/LegacyUsocContext.php';
 try {
     LegacyUsocContext::open();
 } catch (Throwable $exception) {

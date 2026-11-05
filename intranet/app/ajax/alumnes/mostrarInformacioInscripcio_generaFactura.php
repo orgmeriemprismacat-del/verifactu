@@ -9,7 +9,7 @@ return;
 
 // UC-004 P06: read-only inscription search protected by the same edit role as
 // invoice preview/confirmation. Historical original/ and codi-drive/ stay intact.
-$root = dirname((dirname(__DIR__, 3) . '/ajax/alumnes'), 2);
+$root = dirname(__DIR__, 3);
 chdir($root);
 
 header('Content-Type: text/html; charset=utf-8');
@@ -25,7 +25,7 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'GET') {
 }
 
 ob_start();
-require_once $root . '/inc/comprovarSessio.php';
+require_once $root . '/app/inc/comprovarSessio.php';
 ob_end_clean();
 
 if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'], $_SESSION['intranet'])) {
@@ -36,12 +36,12 @@ if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'], $_SESSION['in
 
 // Intranet may be serialized in the session; its class must exist before
 // decoding. The session bootstrap loads Usuari, not Intranet.
-require_once $root . '/Date.php';
-require_once $root . '/Intranet.php';
-require_once $root . '/SifUc004SessionContext.php';
-require_once $root . '/SifInvoiceBeforePaymentAccess.php';
-require_once $root . '/SifUc004InscriptionSearchInput.php';
-require_once $root . '/SifUc004InscriptionSearchHtml.php';
+require_once $root . '/app/Date.php';
+require_once $root . '/app/Intranet.php';
+require_once $root . '/app/SifUc004SessionContext.php';
+require_once $root . '/app/SifInvoiceBeforePaymentAccess.php';
+require_once $root . '/app/SifUc004InscriptionSearchInput.php';
+require_once $root . '/app/SifUc004InscriptionSearchHtml.php';
 
 $user = null;
 $intranet = null;

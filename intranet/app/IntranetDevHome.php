@@ -6,6 +6,7 @@ require_once __DIR__ . '/LegacyInvoiceReadAuthorization.php';
 /** Original INTRA shell and migrated home/calendar data. No business writers. */
 final class IntranetDevHome
 {
+    private const BASE_PATH = '/';
     private const PROFILE_IMAGES = [
         '40342476.jpg' => '40342476.jpg',
         '40360802.jpg' => '40360802.jpg',
@@ -52,9 +53,9 @@ final class IntranetDevHome
 
     private static function link(array $a): ?string
     {
-        if ($a['URL'] === '/home/') return '/';
-        if ($a['URL'] === '/perfil/mostra-perfil/') return '/?vista=perfil';
-        if (isset(self::CALENDARS[$a['URL']])) return '/?apartat=' . (int) $a['ID'];
+        if ($a['URL'] === '/home/') return self::BASE_PATH;
+        if ($a['URL'] === '/perfil/mostra-perfil/') return self::BASE_PATH . '?vista=perfil';
+        if (isset(self::CALENDARS[$a['URL']])) return self::BASE_PATH . '?apartat=' . (int) $a['ID'];
         return null;
     }
 
@@ -118,7 +119,7 @@ final class IntranetDevHome
         $count = (int) self::rows($db, 'SELECT COUNT(*) AS n FROM pendents WHERE TIPUS LIKE ? AND DOIT=?', 'si', [$filter, $done])[0]['n'];
         $offset = ((int) $page - 1) * 30;$order = $done ? 'DATA_REALITZADA DESC,TIPUS,ID' : 'DATE_ESTIMATE,PRIORITAT,TIPUS,ID';
         $tasks = self::rows($db, 'SELECT ID,TIPUS,TITOL,DESCRIPCIO,PRIORITAT,MOTIU_PRIO,DATE_ESTIMATE,DATA_REALITZADA,URL FROM pendents WHERE TIPUS LIKE ? AND DOIT=? ORDER BY ' . $order . ' LIMIT ? OFFSET ?', 'siii', [$filter, $done, 30, $offset]);
-        $base = '/?apartat=' . (int) $section['ID'];
+        $base = self::BASE_PATH . '?apartat=' . (int) $section['ID'];
         $html = '<section class="card card-blau"><div class="card-header"><h1>' . self::e($section['NOM']) . '</h1></div><div class="card-body">'
             . '<nav class="calendar-tabs" aria-label="Estat dels elements"><a href="' . $base . '&amp;estat=pendents">Pendents</a><a href="' . $base . '&amp;estat=fets">Fets</a></nav>'
             . '<h2 class="h5">' . ($done ? 'Fets' : 'Pendents') . ' <span class="badge text-bg-light">' . $count . '</span></h2>'

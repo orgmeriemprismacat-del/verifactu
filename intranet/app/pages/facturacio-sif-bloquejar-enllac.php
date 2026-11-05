@@ -24,7 +24,7 @@ $intranet = null;
 try {
     ob_start();
     try {
-        require_once $root . '/inc/comprovarSessio.php';
+        require_once $root . '/app/inc/comprovarSessio.php';
     } finally {
         ob_end_clean();
     }
@@ -33,10 +33,10 @@ try {
     ) {
         throw new RuntimeException('Sessió no autoritzada', 401);
     }
-    require_once $root . '/Usuari.php';
-    require_once $root . '/Intranet.php';
-    require_once $root . '/LegacyInvoiceMutationAuthorization.php';
-    require_once $root . '/SifAuthenticatedActor.php';
+    require_once $root . '/app/Usuari.php';
+    require_once $root . '/app/Intranet.php';
+    require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
+    require_once $root . '/app/SifAuthenticatedActor.php';
 
     $user = is_object($_SESSION['usuari'])
         ? $_SESSION['usuari'] : unserialize((string) $_SESSION['usuari']);

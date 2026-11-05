@@ -13,17 +13,17 @@ try {
         throw new RuntimeException('Mètode no admès', 405);
     }
     if ($_GET !== []) throw new RuntimeException('Aquesta pàgina no admet dades a la URL', 422);
-    require_once dirname(__DIR__, 2) . '/Uc076SubsanationConfig.php';
+    require_once dirname(__DIR__, 2) . '/app/Uc076SubsanationConfig.php';
     $config = Uc076SubsanationConfig::load();
     Uc076SubsanationConfig::assertReady($config);
     foreach (['LegacyInvoiceReadContext', 'LegacyInvoiceReadAuthorization', 'LegacyInvoiceMutationAuthorization',
         'SifAuthenticatedActor', 'IntranetMutationCsrf', 'Uc076SubsanationAccess', 'Uc076InvoiceSelection'] as $class) {
-        if (!is_file(dirname(__DIR__, 2) . '/' . $class . '.php')) throw new RuntimeException('Dependència UC-076 absent', 503);
-        require_once dirname(__DIR__, 2) . '/' . $class . '.php';
+        if (!is_file(dirname(__DIR__, 2) . '/app/' . $class . '.php')) throw new RuntimeException('Dependència UC-076 absent', 503);
+        require_once dirname(__DIR__, 2) . '/app/' . $class . '.php';
     }
     foreach (['Uc076SubsanationWorkflow.php', 'Uc076SubsanationSessionTransport.php', 'SifInternalApiClient.php',
         'ajax/alumnes/uc076-registre-subsanacio.php', 'js/uc076-registre-subsanacio.js', 'css/uc076-registre-subsanacio.css'] as $file) {
-        if (!is_file(dirname(__DIR__, 2) . '/' . (str_starts_with($file, 'js/') || str_starts_with($file, 'css/') ? 'public/' . $file : $file))) throw new RuntimeException('Dependència de pantalla absent', 503);
+        if (!is_file(dirname(__DIR__, 2) . '/' . (str_starts_with($file, 'js/') || str_starts_with($file, 'css/') || str_starts_with($file, 'ajax/') ? 'public/' . $file : 'app/' . $file))) throw new RuntimeException('Dependència de pantalla absent', 503);
     }
     [$user, $intranet] = LegacyInvoiceReadContext::open('/alumnes/factura/');
     $actor = Uc076SubsanationAccess::resolve($user, $intranet, $config);

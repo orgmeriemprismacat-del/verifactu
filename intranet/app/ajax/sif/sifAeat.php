@@ -7,7 +7,7 @@ echo json_encode(['ok' => false, 'error_code' => 'UC009_PANEL_PENDING_CUTOVER'])
 return;
 
 
-$root = dirname((dirname(__DIR__, 3) . '/ajax/sif'), 2);
+$root = dirname(__DIR__, 3);
 chdir($root);
 
 header('Content-Type: application/json; charset=utf-8');
@@ -24,8 +24,8 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
 $aeatContext = null;
 
 try {
-    require_once $root . '/SifAeatAccess.php';
-    require_once $root . '/SifInternalAeatClient.php';
+    require_once $root . '/app/SifAeatAccess.php';
+    require_once $root . '/app/SifInternalAeatClient.php';
     // inc/comprovarSessio.php is loaded only by the shared validated context.
     $aeatContext = SifAeatAccess::open();
     $usuariObject = $aeatContext['user'];

@@ -8,7 +8,7 @@ echo json_encode(["ok"=>false,"status"=>"UNAVAILABLE","boundary"=>"UC002_PRE_DIS
 return;
 
 
-$root = dirname((dirname(__DIR__, 3) . '/ajax/alumnes'), 2);
+$root = dirname(__DIR__, 3);
 chdir($root);
 
 header('Content-Type: application/json; charset=utf-8');
@@ -22,16 +22,16 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
     return;
 }
 
-require_once $root . '/Uc002PaymentActionPolicy.php';
-require_once $root . '/Uc002PaymentAccess.php';
-require_once $root . '/IntranetMutationCsrf.php';
-require_once $root . '/LegacyInvoiceMutationAuthorization.php';
-require_once $root . '/SifAuthenticatedActor.php';
-require_once $root . '/SifInternalApiClient.php';
-require_once $root . '/SifPaymentWorkspace.php';
-require_once $root . '/SifPaymentCommandResult.php';
-require_once $root . '/Uc002CreditApplicationInput.php';
-require_once $root . '/Uc002PaymentFailureOutcome.php';
+require_once $root . '/app/Uc002PaymentActionPolicy.php';
+require_once $root . '/app/Uc002PaymentAccess.php';
+require_once $root . '/app/IntranetMutationCsrf.php';
+require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
+require_once $root . '/app/SifAuthenticatedActor.php';
+require_once $root . '/app/SifInternalApiClient.php';
+require_once $root . '/app/SifPaymentWorkspace.php';
+require_once $root . '/app/SifPaymentCommandResult.php';
+require_once $root . '/app/Uc002CreditApplicationInput.php';
+require_once $root . '/app/Uc002PaymentFailureOutcome.php';
 
 // Set immediately before the first possible remote fiscal/payment dispatch.
 // A later controller exception cannot assert that the SIF rolled back.

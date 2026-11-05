@@ -12,17 +12,17 @@ echo json_encode(['ok'=>false,'status'=>'UNAVAILABLE',
     'payment_authorized'=>false],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
 return;
 
-$root=dirname((dirname(__DIR__, 3) . '/ajax/alumnes'),2);
-require_once $root.'/Uc002PaymentAccess.php';
-require_once $root.'/IntranetMutationCsrf.php';
-require_once $root.'/LegacyInvoiceMutationAuthorization.php';
-require_once $root.'/Uc023WebEnrollmentIdpagReader.php';
-require_once $root.'/Uc023BankReviewSessionJournal.php';
-require_once $root.'/ConnexioWeb.php';
-require_once $root.'/SifInternalApiClient.php';
-require_once $root.'/PassarPagamentsUc023FormPolicy.php';
-require_once $root.'/SifUc023HumanBankReviewClient.php';
-require_once $root.'/PassarPagamentsUc023ConsumerAdapter.php';
+$root=dirname(__DIR__, 3);
+require_once $root.'/app/Uc002PaymentAccess.php';
+require_once $root.'/app/IntranetMutationCsrf.php';
+require_once $root.'/app/LegacyInvoiceMutationAuthorization.php';
+require_once $root.'/app/Uc023WebEnrollmentIdpagReader.php';
+require_once $root.'/app/Uc023BankReviewSessionJournal.php';
+require_once $root.'/app/ConnexioWeb.php';
+require_once $root.'/app/SifInternalApiClient.php';
+require_once $root.'/app/PassarPagamentsUc023FormPolicy.php';
+require_once $root.'/app/SifUc023HumanBankReviewClient.php';
+require_once $root.'/app/PassarPagamentsUc023ConsumerAdapter.php';
 
 $web=null;
 $dispatchStarted=false;

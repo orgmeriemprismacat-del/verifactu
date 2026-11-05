@@ -14,12 +14,12 @@ echo json_encode([
 ],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
 return;
 
-$root=dirname((dirname(__DIR__, 3) . '/ajax/alumnes'),2);
-require_once $root.'/Uc002PaymentAccess.php';
-require_once $root.'/IntranetMutationCsrf.php';
-require_once $root.'/LegacyInvoiceMutationAuthorization.php';
-require_once $root.'/Uc023FirstManualSettlementSessionJournal.php';
-require_once $root.'/SifInternalApiClient.php';
+$root=dirname(__DIR__, 3);
+require_once $root.'/app/Uc002PaymentAccess.php';
+require_once $root.'/app/IntranetMutationCsrf.php';
+require_once $root.'/app/LegacyInvoiceMutationAuthorization.php';
+require_once $root.'/app/Uc023FirstManualSettlementSessionJournal.php';
+require_once $root.'/app/SifInternalApiClient.php';
 
 $attempted=false;
 try {

@@ -3,7 +3,7 @@ header('Cache-Control: private, no-store, max-age=0');
 header('Referrer-Policy: no-referrer');
 header('X-Content-Type-Options: nosniff');
 
-include("inc/comprovarSessio.php");
+require dirname(__DIR__) . '/inc/comprovarSessio.php';
 
 if (!$configOk) {
 	?>
@@ -15,7 +15,7 @@ else {
 		$_SESSION['csrf_alumnes_lifecycle'] = bin2hex(random_bytes(32));
 	}
 	$csrfAlumnesLifecycle = $_SESSION['csrf_alumnes_lifecycle'];
-    require_once dirname(__DIR__, 2) . '/UC116DiscountSummaryAccess.php';
+    require_once dirname(__DIR__, 2) . '/app/UC116DiscountSummaryAccess.php';
     $uc116DiscountSummaryAuthorized = false;
     $csrfUc116DiscountSummary = '';
     try {
@@ -42,7 +42,7 @@ else {
         <script defer src="/js/uc002-legacy-modal-guard.js?ver=uc002-safe-20261023"></script>
         <?php
         // Optional read-only UI from #903; backend remains 503 until E2E.
-        require_once dirname(__DIR__, 2) . '/Uc002LegacyModalPageTag.php';
+        require_once dirname(__DIR__, 2) . '/app/Uc002LegacyModalPageTag.php';
         echo Uc002LegacyModalPageTag::render();
         ?>
 
@@ -67,7 +67,7 @@ else {
 <?php
         // UC007 is an independent read entry. It does not depend on the
         // UC116 discount capability or the unpromoted legacy student bundle.
-        require_once dirname(__DIR__, 2) . '/Uc007InvoiceEntryPageTag.php';
+        require_once dirname(__DIR__, 2) . '/app/Uc007InvoiceEntryPageTag.php';
         echo Uc007InvoiceEntryPageTag::render();
 ?>
 <?php if ($uc116DiscountSummaryAuthorized): ?>

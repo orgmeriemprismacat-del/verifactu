@@ -1,8 +1,12 @@
 <?php
-// Public HTTP gateway. The real page implementation stays outside DocumentRoot.
+// Fixed public route; the page implementation remains outside DocumentRoot.
 declare(strict_types=1);
 $intranetRoot = dirname(__DIR__);
-if (!is_dir($intranetRoot) || !@chdir($intranetRoot)) {
+require_once $intranetRoot . '/app/IntranetPublicBoundary.php';
+IntranetPublicBoundary::enforce(__FILE__);
+$privateFile = $intranetRoot . '/app/pages/alumnes-mostrar-alumne.php';
+if (!is_dir($intranetRoot) || !is_file($privateFile)
+    || is_link($privateFile) || !@chdir($intranetRoot)) {
     http_response_code(503);
     exit('INTRANET_RUNTIME_UNAVAILABLE');
 }

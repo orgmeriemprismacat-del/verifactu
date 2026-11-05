@@ -10,7 +10,7 @@ header('X-Frame-Options: DENY');
 header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
 header('Content-Type: application/json; charset=utf-8');
 
-require_once dirname((dirname(__DIR__, 3) . '/ajax/alumnes'),2).'/UC020bSecretaryEvidenceGate.php';
+require_once dirname(__DIR__, 3).'/app/UC020bSecretaryEvidenceGate.php';
 try {
     UC020bSecretaryEvidenceGate::assertEnabled();
     if(($_SERVER['REQUEST_METHOD']??'')!=='POST') {
@@ -20,13 +20,13 @@ try {
     if((int)($_SERVER['CONTENT_LENGTH']??0)>3000000) {
         throw new RuntimeException('Document request too large.',422);
     }
-    require dirname((dirname(__DIR__, 3) . '/ajax/alumnes'),2).'/inc/comprovarSessio.php';
+    require dirname(__DIR__, 3).'/app/inc/comprovarSessio.php';
     $action=UC020bSecretaryEvidenceGate::action($_POST['action']??null);
     if($action==='request-case')throw new RuntimeException('UC020b intake must use its own signed endpoint.',422);
     [$actor,$roles]=UC020bSecretaryEvidenceGate::actor((bool)($configOk??false),$action);
     UC020bSecretaryEvidenceGate::csrf($_SESSION['csrf_uc020b_evidence']??null,$_POST['csrfToken']??null);
     $payload=UC020bSecretaryEvidenceGate::payload($_POST);
-    $file=dirname((dirname(__DIR__, 3) . '/ajax/alumnes'),2).'/SifInternalDiscountEvidenceClient.php';
+    $file=dirname(__DIR__, 3).'/SifInternalDiscountEvidenceClient.php';
     if(!is_file($file))throw new RuntimeException('UC116 private client is not integrated.',503);
     require_once $file;
     $client=new SifInternalDiscountEvidenceClient(

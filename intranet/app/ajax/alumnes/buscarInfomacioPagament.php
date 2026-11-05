@@ -10,13 +10,13 @@ echo json_encode(['ok' => false, 'status' => 'UNAVAILABLE', 'mutation_performed'
     'message' => 'Consulta de pagaments pendent de validació del canal.']);
 return;
 
-$root = dirname((dirname(__DIR__, 3) . '/ajax/alumnes'), 2);
-require_once $root . '/Uc002PaymentAccess.php';
-require_once $root . '/Uc002PaymentSearch.php';
-require_once $root . '/Uc002PaymentWebLookup.php';
-require_once $root . '/IntranetMutationCsrf.php';
-require_once $root . '/LegacyInvoiceMutationAuthorization.php';
-require_once $root . '/SifInternalApiClient.php';
+$root = dirname(__DIR__, 3);
+require_once $root . '/app/Uc002PaymentAccess.php';
+require_once $root . '/app/Uc002PaymentSearch.php';
+require_once $root . '/app/Uc002PaymentWebLookup.php';
+require_once $root . '/app/IntranetMutationCsrf.php';
+require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
+require_once $root . '/app/SifInternalApiClient.php';
 try {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') throw new RuntimeException('Mètode no permès', 405);
     [$actorId, $roles] = Uc002PaymentAccess::open();

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-$root = dirname((dirname(__DIR__, 3) . '/ajax/sif'), 2);
+$root = dirname(__DIR__, 3);
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
@@ -13,7 +13,7 @@ $response = null;
 $accessCommand = false;
 $accessRevision = null;
 try {
-    require_once $root . '/SifFiscalAuditRuntimeGate.php';
+    require_once $root . '/app/SifFiscalAuditRuntimeGate.php';
     SifFiscalAuditRuntimeGate::assertEnabled();
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
         header('Allow: POST');
@@ -23,9 +23,9 @@ try {
         throw new RuntimeException('JSON required', 415);
     }
     SifFiscalAuditRuntimeGate::assertSameOrigin($_SERVER);
-    require_once $root . '/SifFiscalAuditAccess.php';
-    require_once $root . '/IntranetMutationCsrf.php';
-    require_once $root . '/SifFiscalAuditClient.php';
+    require_once $root . '/app/SifFiscalAuditAccess.php';
+    require_once $root . '/app/IntranetMutationCsrf.php';
+    require_once $root . '/app/SifFiscalAuditClient.php';
     $context = SifFiscalAuditAccess::open();
     IntranetMutationCsrf::assertValid(SifFiscalAuditRuntimeGate::CSRF_SCOPE, $_SERVER);
     $raw = file_get_contents('php://input', false, null, 0, 8193);

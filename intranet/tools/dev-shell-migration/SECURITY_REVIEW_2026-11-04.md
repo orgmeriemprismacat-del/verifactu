@@ -1,5 +1,11 @@
 # Auditoria estàtica de seguretat INTRANET-DEV — 04/11/2026
 
+> **Arxiu de procedència de #1546 (04/11/2026), no auditoria vigent.** Les
+> observacions i URL descriuen una branca anterior a la unificació #1554. Vegeu
+> `RECONCILIACIO_PRS_SINGULARS_2026-11-05.md` per a l'estat revisat amb el
+> host dedicat `intranet-dev.prisma.cat` i el DocumentRoot `public/`.
+> No utilitzar aquesta versió històrica per autoritzar desplegament.
+
 **Estat: NO-GO** per activar el nou DocumentRoot amb les rutes legacy. Aquesta nota és una auditoria de codi, **no** una certificació d'Apache, PHP/MySQL, HTTP, rols reals ni de l'FTP. No s'ha consultat ni modificat el manifest privat. No modificar `main`, no activar flags ni retirar tombstones.
 
 ## Abast revisat

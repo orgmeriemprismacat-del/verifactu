@@ -10,7 +10,7 @@ try {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
         throw new RuntimeException('Petició GET requerida', 405);
     }
-    require_once dirname(__DIR__, 2) . '/SifSchoolPayerAdminAccess.php';
+    require_once dirname(__DIR__, 2) . '/app/SifSchoolPayerAdminAccess.php';
     SifSchoolPayerAdminAccess::open();
     $csrf = htmlspecialchars(IntranetMutationCsrf::token('school_payer_admin'), ENT_QUOTES, 'UTF-8');
 } catch (Throwable $error) {

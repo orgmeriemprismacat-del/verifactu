@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 // Staged UC-006 page. Mount into the authenticated payments menu only when the
 // full INTRANET release (session, permissions, CSS/JS, SIF endpoints) is ready.
-require_once dirname(__DIR__, 2) . '/LegacyInvoiceReadContext.php';
-require_once dirname(__DIR__, 2) . '/LegacyInvoiceMutationAuthorization.php';
-require_once dirname(__DIR__, 2) . '/IntranetMutationCsrf.php';
+require_once dirname(__DIR__, 2) . '/app/LegacyInvoiceReadContext.php';
+require_once dirname(__DIR__, 2) . '/app/LegacyInvoiceMutationAuthorization.php';
+require_once dirname(__DIR__, 2) . '/app/IntranetMutationCsrf.php';
 
 $user = null;
 $intranet = null;

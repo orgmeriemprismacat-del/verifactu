@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-$root = dirname((dirname(__DIR__, 3) . '/ajax/alumnes'), 2);
+$root = dirname(__DIR__, 3);
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
@@ -13,7 +13,7 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
     echo json_encode(['ok' => false, 'error' => 'Mètode no permès']);
     return;
 }
-require_once $root . '/Uc075CancellationConfig.php';
+require_once $root . '/app/Uc075CancellationConfig.php';
 $user = $intranet = null;
 $persistAllowed = true;
 try {
@@ -22,7 +22,7 @@ try {
     foreach (['LegacyInvoiceReadContext', 'LegacyInvoiceReadAuthorization',
         'LegacyInvoiceMutationAuthorization', 'SifAuthenticatedActor', 'IntranetMutationCsrf',
         'SifInternalApiClient', 'Uc075CancellationAccess', 'Uc075CancellationWorkflow'] as $class) {
-        $file = $root . '/' . $class . '.php';
+        $file = $root . '/app/' . $class . '.php';
         if (!is_file($file)) {
             throw new RuntimeException('Dependència del circuit fiscal no disponible', 503);
         }

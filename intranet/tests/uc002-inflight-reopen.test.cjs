@@ -4,7 +4,7 @@ const path = require('path');
 const vm = require('vm');
 // Pure invoice-lock functions from the canonical JS + static wiring checks.
 // No DOM, session storage, HTTP, MySQL, payment, email or production flags.
-const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'alumnes-pagaments.js'), 'utf8');
+const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'alumnes-pagaments.js'), 'utf8');
 const start = src.indexOf('// UC-002 invoice-local fence:');
 const finish = src.indexOf('// END UC-002 invoice-local fence.', start);
 if (start < 0 || finish <= start) throw new Error('Missing invoice command fence');

@@ -3,19 +3,19 @@
 **No publicar aquesta branca directament al servidor.** Els fitxers d'aquesta carpeta encara no són un desplegament certificat.
 
 ## Distribució
-- `public/*.php`: 53 passarel·les de pàgina i el shell recuperat del servidor (`index.php`, `preparar-acces-dev.php`, `comprovar-entorn-dev.php`, `foto-perfil.php`).
-- `public/ajax/**`: 83 passarel·les amb destins fixos a `intranet/ajax/**` privat, amb directori de treball compatible i sense dispatch dinàmic de rutes.
-- `public/css`, `public/js`: localització canònica dels CSS/JS del navegador, inclòs el shell. S'han eliminat 23 CSS i 62 JS duplicats de `intranet/css/` i `intranet/js/` després de comparar-ne els SHA. Les URL HTTP continuen essent `/css/...` i `/js/...`; les comprovacions de fitxers han d'apuntar a `intranet/public/`.
+- `public/*.php`: 53 passarel·les de pàgina amb destí directe `app/pages/`, comprovació de fitxer i denegació de symlink; a més, el shell recuperat del servidor (`index.php`, `preparar-acces-dev.php`, `comprovar-entorn-dev.php`, `foto-perfil.php`).
+- `public/ajax/**`: 83 passarel·les amb destins fixos a `intranet/app/ajax/**` privat, amb directori de treball compatible i sense dispatch dinàmic de rutes.
+- `public/css`, `public/js`: localització canònica dels CSS/JS del navegador, inclòs el shell. S'han eliminat 23 CSS i 62 JS duplicats de `intranet/css/` i `intranet/js/` després de comparar-ne els SHA. Les URL HTTP DEV són `/css/...` i `/js/...`; les comprovacions de fitxers han d'apuntar a `intranet/public/`.
 - `public/assets`: recursos revisats del ZIP d'INTRANET-DEV, Bootstrap, fonts i llicències; les imatges de perfils són expressament excloses.
-- `app/`: classes privades del shell i autorització; `app/inc/comprovarSessio.php` és el bootstrap canònic. Els 7 fitxers homònims de l'arrel són ponts `require_once`, i `inc/comprovarSessio.php` és un pont `require` repetible per compatibilitat d'altres UCs.
+- `app/`: classes privades del shell i autorització; `app/inc/comprovarSessio.php` és el bootstrap canònic. Els fitxers homònims de l'arrel i els de `intranet/ajax/` continuen com a ponts PHP **privats i temporals**, pendents de reconciliar, i `inc/comprovarSessio.php` és un pont `require` repetible per compatibilitat d'altres UCs.
 
 ## Conciliació de recursos pendents
-- S'han incorporat a `public/css/` tres CSS des de blobs idèntics de `original/intranet` i `codi-drive/intranet-actual`: `alumnes-genera-factura-abans-pagar.css`, `table-responsive.css` i `alumnes-mostrar-alumne.css`. Són candidates de revisió, no comparacions amb els bytes del servidor actual.
-- Encara hi ha **sis JavaScript sense equivalència amb el servidor acreditada**: `general.js`, `general_v5.js`, `alumnes-mostrar-alumne.js`, `alumnes-mostrar-alumne-economica-sif.js`, `alumnes-canvi-curs-sif.js` i `alumnes-mostrar-alumne-uc111.js`. No promocionar-los des de còpies històriques sense proves dels fluxos.
-- `/assets/css/general_v5.min.css` coincideix exactament amb `codi-drive/intranet-actual/css/general_v5.min.css` (Git blob `25e81783a4be4c2fc0be4e9aadba0a80398d595b`). Les pàgines que el consumeixen l'enllacen des de `/assets/css/`.
-- Auditoria estàtica del checkout (PHP de pàgines + `app/`): 74 fonts amb 117 referències literals CSS/JS. La revisió complementària d'83 endpoints `ajax/`, 13 components `uc130/` i la plantilla privada no ha trobat altres rutes CSS/JS literals; la càrrega dinàmica continua pendent. La prova del DocumentRoot, PHP-FPM, permisos i navegador no està certificada.
-- Per confrontar fitxers al hosting i comprovar el conjunt de 48 pins V2 sense exposar secrets, vegeu `../scripts/intra_dev_asset_manifest_probe.php` i `../scripts/INTRA_DEV_ASSET_PROBE_README.md`. Cap resultat de CLI autoritza desplegar.
-- Les rutes dels controladors PHP es mantenen privades. Cal provar les suites de navegador i les URL amb el DocumentRoot real abans de fer merge.
+- Els tres CSS singulars de #1548 (`alumnes-genera-factura-abans-pagar.css`, `table-responsive.css`, `alumnes-mostrar-alumne.css`) són ara a `public/css/`, conciliats amb les fonts Git històriques. La paritat amb els bytes vigents de Comvive continua pendent.
+- Dels sis JS històrics investigats, quatre ja són a `public/js/`: `general.js`, `general_v5.js`, `alumnes-mostrar-alumne-economica-sif.js` i `alumnes-mostrar-alumne-uc111.js`. Els fluxos d'alumne de `alumnes-mostrar-alumne.js` i `alumnes-canvi-curs-sif.js` continuen privats com a candidats sota `tools/dev-shell-migration/candidates-js/`; no s'han d'activar sense reconciliació funcional (issue #1568).
+- Totes les fonts `codi-drive/intranet-actual/` i `original/` són comparacions històriques, no evidència de versió FTP, permisos, sessions ni HTTP.
+- `/assets/css/general_v5.min.css` coincideix exactament amb `codi-drive/intranet-actual/css/general_v5.min.css` (Git blob `25e81783a4be4c2fc0be4e9aadba0a80398d595b`). Per evitar un CSS duplicat, `alumnes-mostrar-alumne.php` i `sif-verifactu.php` ja l'enllacen des de `/assets/css/`. Aquesta identitat dels blobs no verifica la versió real del servidor. Verificar els recursos del servidor actual abans del desplegament.
+- Els tests i els preflights que comprovaven el sistema de fitxers fan servir `public/` per als CSS/JS; les rutes dels controladors PHP es mantenen privades. Cal revisar els tests de navegador/HTTP i les URL que encara apunten a assets absents.
+- `scripts/intra_dev_asset_manifest_probe.php` i `scripts/INTRA_DEV_ASSET_PROBE_README.md` (incorporats a `main` via #1548) són eines CLI privades de només lectura; a la candidata també hi ha `scripts/intra_dev_asset_sha_probe.php` i `cli/preflight-dev-login-only.php`, amb la nova suite de 8 proves V2. Cap probe autoritza desplegament ni substitueix el manifest signat del hosting.
 
 ## Contractes i seguretat
 - El shell privat recuperat es basa en l'export parcial `public.zip`, NO en una captura de l'entorn actual.
@@ -31,8 +31,37 @@
 - `php intranet/tests/test-browser-asset-audit.php`: 6 casos de prova amb fixtures aïllades (sense BD, sessió ni HTTP). PASS local PHP 8.4. Encara falta executar l'auditoria sobre el checkout íntegre i validar les peticions HTTP al servidor.
 - Cobertura limitada: URLs construïdes dinàmicament al PHP/JS, versions efectives a Comvive, permisos, CSP i comportament visual no es poden certificar amb aquesta comprovació.
 
+## Topologia DEV vigent (correcció del 05/11/2026, NO-GO)
+
+DEV és **https://intranet-dev.prisma.cat/**, servit per un virtual host
+Apache dedicat amb **DocumentRoot = `intranet/public/`**. La URL no
+té cap subruta `/intranet-dev/` ni requereix cap Alias.
+Login, perfil, AJAX, CSS, JS i imatges utilitzen rutes des de `/`
+(per exemple, `/ajax/...`, `/css/...`, `/js/...`).
+La cookie `PRISMA_INTRA_DEV_SESSION` és host-only amb `Path=/`,
+Secure, HttpOnly i SameSite=Strict. PHP exigeix el host DEV i que
+`SCRIPT_FILENAME` i `DOCUMENT_ROOT` estiguin dins i exactament
+a `intranet/public/`, respectivament. L'antiga hipòtesi
+`intranet-pre.prisma.cat/intranet-dev/` és incorrecta i no s'accepta.
+
+PRE és un entorn separat; no es modifica aquí el seu host ni les seves rutes.
+Encara cal verificar el virtual host real de Comvive, `AllowOverride`,
+aïllament de fitxers privats, sessions, manifest V2 i HTTP autenticat.
+Aquest canvi de codi no equival a un desplegament verificat.
+
+## Recursos i ponts pendents
+Dos JS de fluxos d'alumne continuen ajornats a l'issue #1568 i no s'han de promocionar des de còpies històriques. Els quatre adaptadors públics existents no impliquen paritat amb el servidor ni validació HTTP; veure `RECONCILIACIO_LEGACY_JS_TEMPLATES_2026-11-05.md`.
+Els ponts PHP privats a l'arrel, `ajax/` i `inc/` es retiraran només
+quan les dependències de PHP, CLI i tests les deixin d'utilitzar.
+
 ## Comprovacions offline
 `php intranet/tests/test-public-gateway-boundary.php`
+
+`php intranet/tests/test-direct-public-page-gateways.php`
+
+`php intranet/tests/test-direct-public-ajax-gateways.php`
+
+`php intranet/cli/preflight-shared-intranet-host.php` (font alineada; la verificació HTTP continua pendent)
 
 `python3 intranet/tools/dev-shell-migration/prepare_intranet_dev_shell.py public.zip intranet/tools/dev-shell-migration/staged`
 

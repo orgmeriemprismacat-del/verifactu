@@ -1,9 +1,9 @@
 <?php
 
 declare(strict_types=1);
-require_once dirname(__DIR__) . '/InvoiceFiscalCaseAccess.php';
-require_once dirname(__DIR__) . '/IntranetMutationCsrf.php';
-require_once dirname(__DIR__) . '/CreditCreationClient.php';
+require_once __DIR__ . '/InvoiceFiscalCaseAccess.php';
+require_once __DIR__ . '/IntranetMutationCsrf.php';
+require_once __DIR__ . '/CreditCreationClient.php';
 
 final class CreditCreationAccess
 {

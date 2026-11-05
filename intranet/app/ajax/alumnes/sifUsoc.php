@@ -1,6 +1,6 @@
 <?php
 
-$root = dirname((dirname(__DIR__, 3) . '/ajax/alumnes'), 2);
+$root = dirname(__DIR__, 3);
 chdir($root);
 
 header('Content-Type: application/json; charset=utf-8');
@@ -24,11 +24,11 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
     return;
 }
 
-require_once $root . '/UsocInput.php';
-require_once $root . '/LegacyUsocContext.php';
-require_once $root . '/LegacyInvoiceMutationAuthorization.php';
-require_once $root . '/SifAuthenticatedActor.php';
-require_once $root . '/SifInternalUsocClient.php';
+require_once $root . '/app/UsocInput.php';
+require_once $root . '/app/LegacyUsocContext.php';
+require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
+require_once $root . '/app/SifAuthenticatedActor.php';
+require_once $root . '/app/SifInternalUsocClient.php';
 
 $usuariObject = null;
 $intranetObject = null;
@@ -64,13 +64,13 @@ try {
         if ($action === 'complete_cancellation_academic') {
             if (array_diff(array_keys($payload),['action','request_id','reason'])!==[]) throw new InvalidArgumentException('Unknown cancellation field',422);
             if (!is_string($payload['reason'] ?? null)) throw new InvalidArgumentException('Missing cancellation reason',422);
-            require_once $root.'/UsocCourseChangeAcademicRuntime.php';
+            require_once $root.'/app/UsocCourseChangeAcademicRuntime.php';
             $response=UsocCourseChangeAcademicRuntime::createCancellation($client,$roles)->complete($actorId,$roles,UsocInput::requestId($payload['request_id'] ?? null),$payload['reason']);
         } elseif ($action === 'cancellation_execution_status') {
             $response=$client->cancellationExecutionStatus($actorId,$roles,UsocInput::requestId($payload['request_id'] ?? null));
         } elseif ($action === 'complete_course_change_academic') {
             if (array_diff(array_keys($payload),['action','request_id','reason']) !== []) throw new InvalidArgumentException('Academic change accepts preparation reference and reason only',422);
-            require_once $root . '/UsocCourseChangeAcademicRuntime.php';
+            require_once $root . '/app/UsocCourseChangeAcademicRuntime.php';
             UsocCourseChangeAcademicRuntime::assertAllowed($roles);
             $reason=$payload['reason'] ?? null;
             if (!is_string($reason)) throw new InvalidArgumentException('Missing course change reason',422);

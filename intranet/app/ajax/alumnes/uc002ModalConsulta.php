@@ -18,14 +18,14 @@ echo json_encode([
 return;
 
 // Prepared post-cutover handler; unreachable while 503 barrier is present.
-$root = dirname((dirname(__DIR__, 3) . '/ajax/alumnes'), 2);
+$root = dirname(__DIR__, 3);
 chdir($root);
-require_once $root . '/Uc002PaymentAccess.php';
-require_once $root . '/IntranetMutationCsrf.php';
-require_once $root . '/LegacyInvoiceMutationAuthorization.php';
-require_once $root . '/SifInternalApiClient.php';
-require_once $root . '/SifPaymentWorkspace.php';
-require_once $root . '/Uc002LegacyPaymentModalReadModel.php';
+require_once $root . '/app/Uc002PaymentAccess.php';
+require_once $root . '/app/IntranetMutationCsrf.php';
+require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
+require_once $root . '/app/SifInternalApiClient.php';
+require_once $root . '/app/SifPaymentWorkspace.php';
+require_once $root . '/app/Uc002LegacyPaymentModalReadModel.php';
 
 try {
     if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {

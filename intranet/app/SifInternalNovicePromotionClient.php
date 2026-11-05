@@ -1,6 +1,6 @@
 <?php
 
-require_once dirname(__DIR__) . '/SifInternalIncidentClient.php';
+require_once __DIR__ . '/SifInternalIncidentClient.php';
 
 final class SifInternalNovicePromotionClient
 {

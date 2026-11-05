@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/InvoiceTreatmentReviewRuntime.php';
+require_once __DIR__ . '/InvoiceTreatmentReviewRuntime.php';
 
 /** A separate mutation boundary; existing UC-001/007 read pins remain unchanged. */
 final class InvoiceFiscalCaseAccess

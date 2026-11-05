@@ -9,9 +9,9 @@ try {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
         throw new RuntimeException('Petició POST requerida', 405);
     }
-    $root = dirname((dirname(__DIR__, 3) . '/ajax/facturacio'), 2);
-    require_once $root . '/SifSchoolPayerAdminAccess.php';
-    require_once $root . '/SifPaymentLinkAdminService.php';
+    $root = dirname(__DIR__, 3);
+    require_once $root . '/app/SifSchoolPayerAdminAccess.php';
+    require_once $root . '/app/SifPaymentLinkAdminService.php';
     $user = SifSchoolPayerAdminAccess::open();
     LegacyInvoiceMutationAuthorization::assertSameOrigin();
     IntranetMutationCsrf::assertValid('school_payer_admin', $_SERVER);

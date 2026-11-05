@@ -22,19 +22,19 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
     echo json_encode(['ok' => false, 'error' => 'Method not allowed']);
     exit;
 }
-$root = dirname((dirname(__DIR__, 2) . '/ajax'));
+$root = dirname(__DIR__, 2);
 chdir($root);
 ob_start();
-require_once $root . '/inc/comprovarSessio.php';
+require_once $root . '/app/inc/comprovarSessio.php';
 ob_end_clean();
 if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'])) {
     http_response_code(401);
     echo json_encode(['ok' => false, 'error' => 'Unauthorized']);
     exit;
 }
-require_once $root . '/LegacyInvoiceMutationAuthorization.php';
-require_once $root . '/NotificationAudienceResolver.php';
-require_once $root . '/SifIncidentSyncApplication.php';
+require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
+require_once $root . '/app/NotificationAudienceResolver.php';
+require_once $root . '/app/SifIncidentSyncApplication.php';
 
 $user = null;
 $connection = null;

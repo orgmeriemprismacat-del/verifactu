@@ -7,7 +7,7 @@ $ready=false;$values=[];$result=null;$error=null;
 try{
     if(getenv('SIF_ENV')!=='development'||getenv('SIF_UC090_FAMILY_SCOPE_DEV_ENABLED')!=='1')throw new RuntimeException('disabled',503);
     if(!in_array($_SERVER['REQUEST_METHOD']??'',['GET','POST'],true))throw new RuntimeException('method',405);
-    require dirname(__DIR__, 2).'/inc/comprovarSessio.php';require_once dirname(__DIR__, 2).'/UC090SecretaryApprovalAccess.php';
+    require dirname(__DIR__).'/inc/comprovarSessio.php';require_once dirname(__DIR__, 2).'/app/UC090SecretaryApprovalAccess.php';
     [$actor,$roles]=UC090SecretaryApprovalAccess::actor((bool)($configOk??false));
     $allowed=array_values(array_filter(array_map('trim',explode(',',(string)(getenv('SIF_UC090_FAMILY_SCOPE_SECRETARY_ROLES')?:'')))));
     if($allowed===[]||array_intersect($roles,$allowed)===[])throw new RuntimeException('role',403);
@@ -32,7 +32,7 @@ try{
                 ||!is_int($prior['at']??null)||$prior['at']>time()||time()-$prior['at']>1800)throw new RuntimeException('preview',409);
             $p['expected_quote_hash']=$prior['fingerprint'];
         }
-        require_once dirname(__DIR__, 2).'/SifInternalLateDiscountFamilyClient.php';
+        require_once dirname(__DIR__, 2).'/app/SifInternalLateDiscountFamilyClient.php';
         $result=(new SifInternalLateDiscountFamilyClient((string)(getenv('SIF_INTERNAL_API_KEY_ID')?:''),(string)(getenv('SIF_INTERNAL_API_SECRET')?:'')))->call('scope',$actor,$roles,$p);
         if(($result['request_id']??null)!==$values['intake_request_id']||($result['id_insc']??null)!==(int)$values['id_insc']
             ||!is_int($result['before_net_cents']??null)||$result['before_net_cents']<1

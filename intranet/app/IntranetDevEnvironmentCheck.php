@@ -28,6 +28,13 @@ final class IntranetDevEnvironmentCheck
         $public = realpath(dirname(__DIR__) . '/public');
         $rawDocument = $_SERVER['DOCUMENT_ROOT'] ?? null;
         $document = is_string($rawDocument) && $rawDocument !== '' ? realpath($rawDocument) : false;
+        $root = realpath(dirname(__DIR__));
+        $script = realpath($_SERVER['SCRIPT_FILENAME'] ?? '');
+        if ($root === false || $public === false || $document === false
+            || $script !== $public . '/comprovar-entorn-dev.php'
+            || $document !== $public) {
+            throw new RuntimeException('CHECK_PUBLIC_BOUNDARY_MISMATCH');
+        }
         if ($path === false || !is_file($path) || !is_readable($path)
             || !is_int($size = @filesize($path)) || $size > 16384) {
             throw new RuntimeException('CHECK_PRIVATE_ACCESS_FILE_MISSING');
@@ -164,6 +171,11 @@ final class IntranetDevEnvironmentCheck
         try {
             if (!in_array($_SERVER['HTTP_HOST'] ?? '', ['intranet-dev.prisma.cat', 'intranet-dev.prisma.cat:443'], true)) {
                 self::respond(404, ['status' => 'CHECK_DEV_HOST_ONLY']);
+            }
+            $uri = $_SERVER['REQUEST_URI'] ?? null;
+            $path = is_string($uri) ? parse_url($uri, PHP_URL_PATH) : false;
+            if ($path !== '/comprovar-entorn-dev.php') {
+                self::respond(404, ['status' => 'CHECK_DEV_PATH_ONLY']);
             }
             if (!in_array(strtolower((string) ($_SERVER['HTTPS'] ?? '')), ['on', '1'], true)
                 && (string) ($_SERVER['SERVER_PORT'] ?? '') !== '443') {

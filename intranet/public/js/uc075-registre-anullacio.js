@@ -47,7 +47,7 @@
         busy = true;
         root.querySelectorAll('button').forEach(button => { button.disabled = true; });
         try {
-            const response = await fetch('ajax/alumnes/uc075-registre-anullacio.php', {
+            const response = await fetch('/ajax/alumnes/uc075-registre-anullacio.php', {
                 method: 'POST', credentials: 'same-origin', cache: 'no-store', redirect: 'error',
                 headers: {'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-Token': root.dataset.csrf},
                 body: JSON.stringify(body)

@@ -1,6 +1,6 @@
 <?php
 
-$root = dirname((dirname(__DIR__, 3) . '/ajax/alumnes'), 2);
+$root = dirname(__DIR__, 3);
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
@@ -22,11 +22,11 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
     return;
 }
 
-require_once $root . '/SifInvoiceReadContext.php';
-require_once $root . '/Uc001ReadChannelGate.php';
-require_once $root . '/LegacyInvoiceMutationAuthorization.php';
-require_once $root . '/SifAuthenticatedActor.php';
-require_once $root . '/SifInternalDocumentClient.php';
+require_once $root . '/app/SifInvoiceReadContext.php';
+require_once $root . '/app/Uc001ReadChannelGate.php';
+require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
+require_once $root . '/app/SifAuthenticatedActor.php';
+require_once $root . '/app/SifInternalDocumentClient.php';
 
 try {
     Uc001ReadChannelGate::assertReady('SIF_UC080_DOCUMENT_ENABLED');

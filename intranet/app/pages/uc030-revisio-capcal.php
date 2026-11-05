@@ -6,7 +6,7 @@ header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
 header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
-require_once dirname(__DIR__, 2) . '/Uc030RejectedHeadAccess.php';
+require_once dirname(__DIR__, 2) . '/app/Uc030RejectedHeadAccess.php';
 try {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
         header('Allow: GET');
@@ -15,7 +15,7 @@ try {
     if ($_GET !== []) throw new InvalidArgumentException('Query parameters not accepted', 422);
     [$actor, $roles, $csrf] = Uc030RejectedHeadAccess::authorize(false);
     foreach (['js/uc030-revisio-capcal.js', 'ajax/alumnes/uc030-revisio-capcal.php'] as $asset) {
-        if (!is_file(dirname(__DIR__, 2) . '/' . (str_starts_with($asset, 'js/') ? 'public/' . $asset : $asset))) throw new RuntimeException('Review asset unavailable', 503);
+        if (!is_file(dirname(__DIR__, 2) . '/' . ((str_starts_with($asset, 'js/') || str_starts_with($asset, 'ajax/')) ? 'public/' . $asset : 'app/' . $asset))) throw new RuntimeException('Review asset unavailable', 503);
     }
     // Partition recovery storage by authenticated actor; never trust browser actor fields.
     $actorContext = hash('sha256', 'uc030-head-review|' . $actor);

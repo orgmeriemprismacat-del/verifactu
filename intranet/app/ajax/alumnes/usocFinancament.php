@@ -1,6 +1,6 @@
 <?php
 
-$root = dirname((dirname(__DIR__, 3) . '/ajax/alumnes'), 2);
+$root = dirname(__DIR__, 3);
 chdir($root);
 
 header('Content-Type: application/json; charset=utf-8');
@@ -21,11 +21,11 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
     return;
 }
 
-require_once $root . '/UsocInput.php';
-require_once $root . '/LegacyUsocContext.php';
-require_once $root . '/LegacyInvoiceMutationAuthorization.php';
-require_once $root . '/SifAuthenticatedActor.php';
-require_once $root . '/SifInternalUsocClient.php';
+require_once $root . '/app/UsocInput.php';
+require_once $root . '/app/LegacyUsocContext.php';
+require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
+require_once $root . '/app/SifAuthenticatedActor.php';
+require_once $root . '/app/SifInternalUsocClient.php';
 
 $usuariObject = null;
 $intranetObject = null;

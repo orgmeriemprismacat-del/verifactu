@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-require_once dirname(__DIR__, 2) . '/RefundRegistrationAccess.php';
-require_once dirname(__DIR__, 2) . '/RefundRegistrationClient.php';
+require_once dirname(__DIR__, 2) . '/app/RefundRegistrationAccess.php';
+require_once dirname(__DIR__, 2) . '/app/RefundRegistrationClient.php';
 RefundRegistrationAccess::headers();
 header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
 try {

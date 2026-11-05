@@ -10,7 +10,7 @@ header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
 header('Content-Type: application/json; charset=utf-8');
-require_once dirname((dirname(__DIR__, 3) . '/ajax/alumnes'),2).'/UC020bSecretaryEvidenceGate.php';
+require_once dirname(__DIR__, 3).'/app/UC020bSecretaryEvidenceGate.php';
 
 try {
     UC020bSecretaryEvidenceGate::assertEnabled();
@@ -25,7 +25,7 @@ try {
     if ((int)($_SERVER['CONTENT_LENGTH']??0)>2048) {
         throw new \RuntimeException('UC020b case intake body too large.',422);
     }
-    require dirname((dirname(__DIR__, 3) . '/ajax/alumnes'),2).'/inc/comprovarSessio.php';
+    require dirname(__DIR__, 3).'/app/inc/comprovarSessio.php';
     [$actor,$roles]=UC020bSecretaryEvidenceGate::actor((bool)($configOk??false),'request-case');
     UC020bSecretaryEvidenceGate::csrf(
         $_SESSION['csrf_uc020b_evidence']??null,$_POST['csrfToken']??null
@@ -46,7 +46,7 @@ try {
         || preg_match('/^[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-4[a-fA-F0-9]{3}-[89abAB][a-fA-F0-9]{3}-[a-fA-F0-9]{12}$/D',$businessRequestId)!==1) {
         throw new \RuntimeException('UC020b pending case identity is malformed.',422);
     }
-    require_once dirname((dirname(__DIR__, 3) . '/ajax/alumnes'),2).'/SifInternalSensitiveDiscountIntakeClient.php';
+    require_once dirname(__DIR__, 3).'/app/SifInternalSensitiveDiscountIntakeClient.php';
     $client=new SifInternalSensitiveDiscountIntakeClient(
         (string)(getenv('SIF_UC020B_INTAKE_URL')?:''),
         (string)(getenv('SIF_INTERNAL_API_KEY_ID')?:''),

@@ -17,8 +17,8 @@ try {
     if(!in_array($_SERVER['REQUEST_METHOD']??'',['GET','POST'],true)){
         throw new RuntimeException('UC090_METHOD_NOT_ALLOWED',405);
     }
-    require dirname(__DIR__, 2).'/inc/comprovarSessio.php';
-    require_once dirname(__DIR__, 2).'/UC090SecretaryApprovalAccess.php';
+    require dirname(__DIR__).'/inc/comprovarSessio.php';
+    require_once dirname(__DIR__, 2).'/app/UC090SecretaryApprovalAccess.php';
     [$actor,$roles]=UC090SecretaryApprovalAccess::actor((bool)($configOk??false));
     $allowed=array_values(array_filter(array_map('trim',explode(',',
         (string)(getenv('SIF_UC090_FAMILY_REFUND_SETTLEMENT_SECRETARY_ROLES')?:'')))));
@@ -53,7 +53,7 @@ try {
             ||preg_match('/^UC090\.FAMILY\.[a-f0-9]{64}$/D',$case)!==1){
             throw new RuntimeException('UC090_REFUND_CASE_INVALID',422);
         }
-        require_once dirname(__DIR__, 2).'/SifInternalLateDiscountFamilyClient.php';
+        require_once dirname(__DIR__, 2).'/app/SifInternalLateDiscountFamilyClient.php';
         $client=new SifInternalLateDiscountFamilyClient(
             (string)(getenv('SIF_INTERNAL_API_KEY_ID')?:''),
             (string)(getenv('SIF_INTERNAL_API_SECRET')?:''));

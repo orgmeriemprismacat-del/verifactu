@@ -19,17 +19,17 @@ echo json_encode([
 return;
 
 // Staged, UNREACHABLE server contract below this line.
-$root = dirname((dirname(__DIR__, 3) . '/ajax/alumnes'), 2);
+$root = dirname(__DIR__, 3);
 chdir($root);
-require_once $root . '/Uc002PaymentAccess.php';
-require_once $root . '/IntranetMutationCsrf.php';
-require_once $root . '/LegacyInvoiceMutationAuthorization.php';
-require_once $root . '/Uc002LegacyPaymentNoteCommand.php';
-require_once $root . '/Uc002LegacyNoteHttpActionPolicy.php';
-require_once $root . '/Uc002LegacyPaymentNoteRepository.php';
-require_once $root . '/Uc002LegacyNoteSaveInspector.php';
-require_once $root . '/Uc002LegacyNoteHeldOutboxInspector.php';
-require_once $root . '/Uc002LegacyNoteWebConnection.php';
+require_once $root . '/app/Uc002PaymentAccess.php';
+require_once $root . '/app/IntranetMutationCsrf.php';
+require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
+require_once $root . '/app/Uc002LegacyPaymentNoteCommand.php';
+require_once $root . '/app/Uc002LegacyNoteHttpActionPolicy.php';
+require_once $root . '/app/Uc002LegacyPaymentNoteRepository.php';
+require_once $root . '/app/Uc002LegacyNoteSaveInspector.php';
+require_once $root . '/app/Uc002LegacyNoteHeldOutboxInspector.php';
+require_once $root . '/app/Uc002LegacyNoteWebConnection.php';
 
 try {
     if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {

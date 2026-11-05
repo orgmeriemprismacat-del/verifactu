@@ -1,6 +1,6 @@
 <?php
 
-$root = dirname((dirname(__DIR__, 3) . '/ajax/alumnes'), 2);
+$root = dirname(__DIR__, 3);
 chdir($root);
 
 header('Content-Type: application/json; charset=utf-8');
@@ -23,11 +23,11 @@ if (!filter_var(
     return;
 }
 
-require_once $root . '/LegacyInvoiceReadContext.php';
-require_once $root . '/LegacyInvoiceMutationAuthorization.php';
-require_once $root . '/SifAuthenticatedActor.php';
-require_once $root . '/SifRectificationAccess.php';
-require_once $root . '/SifInternalApiClient.php';
+require_once $root . '/app/LegacyInvoiceReadContext.php';
+require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
+require_once $root . '/app/SifAuthenticatedActor.php';
+require_once $root . '/app/SifRectificationAccess.php';
+require_once $root . '/app/SifInternalApiClient.php';
 
 $user = null;
 $intranet = null;

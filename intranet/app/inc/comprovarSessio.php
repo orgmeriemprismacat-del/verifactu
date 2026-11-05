@@ -10,6 +10,16 @@ try {
         ini_set('session.use_strict_mode', '1');
         ini_set('session.use_only_cookies', '1');
         ini_set('session.cookie_httponly', '1');
+        // The dedicated DEV host uses a host-only, secure, isolated session
+        // cookie for the login, all private pages and public AJAX gateways.
+        $host = $_SERVER['HTTP_HOST'] ?? '';
+        if (in_array($host, ['intranet-dev.prisma.cat', 'intranet-dev.prisma.cat:443'], true)) {
+            session_name('PRISMA_INTRA_DEV_SESSION');
+            session_set_cookie_params([
+                'lifetime' => 0, 'path' => '/',
+                'secure' => true, 'httponly' => true, 'samesite' => 'Strict',
+            ]);
+        }
         if (!session_start()) return;
     }
 

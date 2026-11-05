@@ -5,7 +5,7 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/Uc001InvoicePageCutoverGate.php';
 
 $root = dirname(__DIR__, 2);
-$page = file_get_contents($root . '/intranet/alumnes-factura.php');
+$page = file_get_contents($root . '/intranet/app/pages/alumnes-factura.php');
 $script = file_get_contents($root . '/intranet/public/js/alumnes-factura.js');
 $stylesheet = file_get_contents($root . '/intranet/public/css/general.min.css');
 if (!is_string($page) || !is_string($script)) {

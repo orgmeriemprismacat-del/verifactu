@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require_once dirname(__DIR__) . '/InvoiceReadDatabaseConnection.php';
+require_once __DIR__ . '/InvoiceReadDatabaseConnection.php';
 
 /** Historical reader only: never issue fiscal documents in GESTIO. */
 final class ConnexioGestio extends InvoiceReadDatabaseConnection

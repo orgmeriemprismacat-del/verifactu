@@ -13,11 +13,11 @@ echo json_encode(['ok'=>false,'status'=>'UNAVAILABLE','read_only'=>true,
 return;
 
 // Unreachable staging below the release fence.
-$root = dirname((dirname(__DIR__, 3) . '/ajax/alumnes'), 2);
-require_once $root . '/Uc002PaymentAccess.php';
-require_once $root . '/IntranetMutationCsrf.php';
-require_once $root . '/LegacyInvoiceMutationAuthorization.php';
-require_once $root . '/Uc023BillingEntityReadModel.php';
+$root = dirname(__DIR__, 3);
+require_once $root . '/app/Uc002PaymentAccess.php';
+require_once $root . '/app/IntranetMutationCsrf.php';
+require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
+require_once $root . '/app/Uc023BillingEntityReadModel.php';
 
 $db = null;
 try {

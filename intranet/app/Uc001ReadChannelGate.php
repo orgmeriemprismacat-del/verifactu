@@ -12,12 +12,12 @@ final class Uc001ReadChannelGate
             throw new RuntimeException('Canal de consulta pendent de validacio', 503);
         }
         if (in_array($environment, ['preproduction', 'production'], true)) {
-            require_once dirname(__DIR__) . '/IntranetIdentityEnvironment.php';
+            require_once __DIR__ . '/IntranetIdentityEnvironment.php';
             IntranetIdentityEnvironment::assertPrepared();
         }
         foreach ([
-            'inc/comprovarSessio.php' => 'SIF_UC001_APPROVED_SESSION_BOOTSTRAP_BLOB',
-            'SifInvoiceReadContext.php' => 'SIF_UC001_APPROVED_SIF_READ_CONTEXT_BLOB',
+            'app/inc/comprovarSessio.php' => 'SIF_UC001_APPROVED_SESSION_BOOTSTRAP_BLOB',
+            'app/SifInvoiceReadContext.php' => 'SIF_UC001_APPROVED_SIF_READ_CONTEXT_BLOB',
         ] as $relative => $variable) {
             $approved = getenv($variable);
             $file = dirname(__DIR__) . '/' . $relative;
@@ -48,7 +48,7 @@ final class Uc001ReadChannelGate
             && $host === 'pay-dev.prisma.cat' && (!isset($parts['port']) || $parts['port'] === 443);
         $prepared = false;
         if (in_array($environment, ['preproduction', 'production'], true)) {
-            require_once dirname(__DIR__) . '/IntranetIdentityEnvironment.php';
+            require_once __DIR__ . '/IntranetIdentityEnvironment.php';
             IntranetIdentityEnvironment::assertPrepared();
             $expected = $environment === 'preproduction' ? 'pay-pre.prisma.cat' : 'pay.prisma.cat';
             $prepared = $scheme === 'https' && $host === $expected

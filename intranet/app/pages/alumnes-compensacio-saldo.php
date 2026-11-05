@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
-require_once dirname(__DIR__, 2) . '/Uc002PaymentAccess.php';
-require_once dirname(__DIR__, 2) . '/IntranetMutationCsrf.php';
+require_once dirname(__DIR__, 2) . '/app/Uc002PaymentAccess.php';
+require_once dirname(__DIR__, 2) . '/app/IntranetMutationCsrf.php';
 header('Cache-Control: private, no-store, max-age=0');
 header('X-Content-Type-Options: nosniff');
 try {

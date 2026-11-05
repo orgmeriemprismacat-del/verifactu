@@ -7,6 +7,28 @@ require_once __DIR__ . '/IntranetRuntimeEnvironment.php';
  */
 final class IntranetDevAccess
 {
+    private const BASE_PATH = '/';
+
+    /** Exact approved DEV host and path; PRE uses another application prefix. */
+    private static function assertDevLocation(string $route): void
+    {
+        if (!in_array($_SERVER['HTTP_HOST'] ?? '', ['intranet-dev.prisma.cat', 'intranet-dev.prisma.cat:443'], true)) {
+            self::fail('DEV_ACCESS_HOST_ONLY', 404);
+        }
+        $uri = $_SERVER['REQUEST_URI'] ?? null;
+        $path = is_string($uri) ? parse_url($uri, PHP_URL_PATH) : false;
+        $allowed = match ($route) {
+            'login' => [self::BASE_PATH, self::BASE_PATH . 'index.php',
+                self::BASE_PATH . 'home', self::BASE_PATH . 'home/',
+                self::BASE_PATH . 'perfil/mostra-perfil', self::BASE_PATH . 'perfil/mostra-perfil/'],
+            'setup' => [self::BASE_PATH . 'preparar-acces-dev.php'],
+            'avatar' => [self::BASE_PATH . 'foto-perfil.php'],
+            default => [],
+        };
+        if (!is_string($path) || !in_array($path, $allowed, true)) {
+            self::fail('DEV_ACCESS_PATH_ONLY', 404);
+        }
+    }
     private static function fail(string $code, int $status = 503): never
     {
         http_response_code($status);header('Content-Type: application/json; charset=utf-8');
@@ -17,10 +39,18 @@ final class IntranetDevAccess
     {
         clearstatcache(true);
         $path = realpath(dirname(__DIR__) . '/private/config/intra-dev-access.json');
-        $root = realpath(dirname(__DIR__));$document = realpath($_SERVER['DOCUMENT_ROOT'] ?? '');
+        $root = realpath(dirname(__DIR__));
+        $document = realpath($_SERVER['DOCUMENT_ROOT'] ?? '');
+        $public = $root === false ? false : realpath($root . '/public');
+        $script = realpath($_SERVER['SCRIPT_FILENAME'] ?? '');
         if ($path === false || $root === false || $document === false || !is_file($path) || !is_readable($path)
             || filesize($path) > 32768) throw new RuntimeException('DEV_ACCESS_PRIVATE_CONFIGURATION_MISSING');
-        if ($document !== realpath($root . '/public')) throw new RuntimeException('DEV_ACCESS_DOCUMENTROOT_MISMATCH');
+        // DEV has a dedicated virtual host: DocumentRoot must be exactly intranet/public.
+        // Never accept a shared-host Alias, parent DocumentRoot or private PHP exposure.
+        if ($public === false || $script === false || !str_starts_with($script, $public . '/')
+            || $document !== $public) {
+            throw new RuntimeException('DEV_ACCESS_PUBLIC_BOUNDARY_MISMATCH');
+        }
         if ($path === $document || str_starts_with($path, $document . '/')) {
             throw new RuntimeException('DEV_ACCESS_CONFIGURATION_MUST_BE_PRIVATE');
         }
@@ -58,7 +88,7 @@ final class IntranetDevAccess
         if (session_status() !== PHP_SESSION_NONE) throw new RuntimeException('DEV_ACCESS_SESSION_ALREADY_STARTED');
         ini_set('session.use_strict_mode', '1');ini_set('session.use_only_cookies', '1');
         session_name('PRISMA_INTRA_DEV_SESSION');
-        session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'secure' => true, 'httponly' => true, 'samesite' => 'Strict']);
+        session_set_cookie_params(['lifetime' => 0, 'path' => self::BASE_PATH, 'secure' => true, 'httponly' => true, 'samesite' => 'Strict']);
         if (!session_start()) throw new RuntimeException('DEV_ACCESS_SESSION_UNAVAILABLE');
         if (!is_string($_SESSION['dev_csrf'] ?? null)) $_SESSION['dev_csrf'] = bin2hex(random_bytes(32));
     }
@@ -159,7 +189,7 @@ final class IntranetDevAccess
         $error = '';
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (($_POST['action'] ?? '') === 'logout') {
-                $_SESSION = [];session_regenerate_id(true);header('Location: /', true, 303);exit;
+                $_SESSION = [];session_regenerate_id(true);header('Location: ' . self::BASE_PATH, true, 303);exit;
             }
             $username = $_POST['username'] ?? null;$password = $_POST['password'] ?? null;
             $now = time();$attempt = $_SESSION['dev_login_attempt'] ?? ['count' => 0, 'start' => $now];
@@ -180,7 +210,7 @@ final class IntranetDevAccess
                                 $user = new Usuari();$user->setUsuari($actualUsername);$user->setHashPass($credential);
                                 $_SESSION['usuari'] = serialize($user);$_SESSION['dev_seen_at'] = $now;
                                 $_SESSION['dev_csrf'] = bin2hex(random_bytes(32));unset($_SESSION['dev_login_attempt']);
-                                header('Location: /', true, 303);exit;
+                                header('Location: ' . self::BASE_PATH, true, 303);exit;
                             }
                         }
                     }
@@ -230,7 +260,7 @@ final class IntranetDevAccess
         header('Cache-Control: no-store');header('X-Content-Type-Options: nosniff');header('Referrer-Policy: same-origin');
         header("Content-Security-Policy: default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; script-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
         try {
-            if (!in_array($_SERVER['HTTP_HOST'] ?? '', ['intranet-dev.prisma.cat','intranet-dev.prisma.cat:443'], true)) self::fail('DEV_ACCESS_HOST_ONLY', 404);
+            self::assertDevLocation($setup ? 'setup' : 'login');
             if (!in_array(strtolower((string) ($_SERVER['HTTPS'] ?? '')), ['on','1'], true) && (string) ($_SERVER['SERVER_PORT'] ?? '') !== '443') self::fail('DEV_ACCESS_HTTPS_REQUIRED', 426);
             $method = $_SERVER['REQUEST_METHOD'] ?? '';
             if (!in_array($method, ['GET','POST'], true)) { header('Allow: GET, POST');self::fail('DEV_ACCESS_METHOD_NOT_ALLOWED', 405); }
@@ -260,9 +290,7 @@ final class IntranetDevAccess
         header('X-Content-Type-Options: nosniff');
         header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
         try {
-            if (!in_array($_SERVER['HTTP_HOST'] ?? '', ['intranet-dev.prisma.cat', 'intranet-dev.prisma.cat:443'], true)) {
-                self::fail('DEV_ACCESS_HOST_ONLY', 404);
-            }
+            self::assertDevLocation('avatar');
             if (!in_array(strtolower((string) ($_SERVER['HTTPS'] ?? '')), ['on', '1'], true)
                 && (string) ($_SERVER['SERVER_PORT'] ?? '') !== '443') self::fail('DEV_ACCESS_HTTPS_REQUIRED', 426);
             if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {

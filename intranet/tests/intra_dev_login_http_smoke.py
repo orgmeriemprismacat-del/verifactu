@@ -16,7 +16,9 @@ from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, HTTPCookieProcessor, HTTPSHandler, Request, build_opener
 
 HOST = "intranet-dev.prisma.cat"
-BASE = "https://" + HOST
+ORIGIN = "https://" + HOST
+BASE = ORIGIN  # dedicated DEV virtual host; DocumentRoot is intranet/public/
+ROOT_PATH = "/"
 COOKIE_NAME = "PRISMA_INTRA_DEV_SESSION"
 
 class NoRedirect(HTTPRedirectHandler):
@@ -44,17 +46,19 @@ class FormParser(HTMLParser):
 def form(html, field):
     parser = FormParser()
     parser.feed(html)
-    matches = [f for f in parser.forms if f["action"] == "/" and f["method"] == "post" and field in f["fields"]]
+    matches = [f for f in parser.forms if f["action"] == ROOT_PATH and f["method"] == "post" and field in f["fields"]]
     if len(matches) != 1 or not matches[0]["fields"].get("csrf"):
         raise ValueError("formulari/CSRF de sessio absent o ambigu")
     return matches[0]["fields"]
 
 def main():
-    parser = argparse.ArgumentParser(description="Smoke HTTP autenticat, nomes intranet-dev.prisma.cat")
+    parser = argparse.ArgumentParser(description="Smoke HTTP autenticat, només intranet-dev.prisma.cat/")
     parser.add_argument("--preflight", action="store_true")
     parser.add_argument("--self-test", action="store_true")
     opt = parser.parse_args()
     if opt.self_test:
+        assert BASE + ROOT_PATH == "https://intranet-dev.prisma.cat/"
+        assert ROOT_PATH == "/"
         assert form('<form action="/" method="post"><input name="csrf" value="a"><input name="password"></form>', "password")["csrf"] == "a"
         assert form('<form action="/" method="post"><input name="csrf" value="b"><input name="action" value="logout"></form>', "action")["csrf"] == "b"
         print(json.dumps({"result": "PASS", "mode": "parser_offline_only"}))
@@ -69,7 +73,7 @@ def main():
         headers = {"User-Agent": "PrisMa-Intra-Dev-Login-Smoke/1", "Accept": "text/html"}
         if payload is not None:
             headers["Content-Type"] = "application/x-www-form-urlencoded"
-            headers["Origin"] = BASE
+            headers["Origin"] = ORIGIN
         req = Request(BASE + "/", data=payload, headers=headers, method=method)
         try:
             resp = opener.open(req, timeout=15)
@@ -81,7 +85,7 @@ def main():
             resp.close()
 
     def session_cookie():
-        cookies = [c.value for c in jar if c.name == COOKIE_NAME and c.domain.lstrip(".") == HOST]
+        cookies = [c.value for c in jar if c.name == COOKIE_NAME and c.domain.lstrip(".") == HOST and c.path == ROOT_PATH and c.secure]
         return cookies[0] if len(cookies) == 1 else None
 
     try:
@@ -104,7 +108,7 @@ def main():
             raise ValueError("no s'ha introduit contrasenya")
         code, location, _ = request("POST", {"csrf": login["csrf"], "username": "meriem_developer", "password": password})
         password = None
-        if code != 303 or location != "/":
+        if code != 303 or location != ROOT_PATH:
             raise ValueError("POST login no acreditat; HTTP " + str(code))
         new_cookie = session_cookie()
         if not new_cookie or new_cookie == old_cookie:
@@ -118,7 +122,7 @@ def main():
             raise ValueError("formulari logout incorrecte")
         passed.append("AUTHENTICATED_HOME")
         code, location, _ = request("POST", {"csrf": logout["csrf"], "action": "logout"})
-        if code != 303 or location != "/":
+        if code != 303 or location != ROOT_PATH:
             raise ValueError("logout 303 no acreditat")
         code, _, page = request("GET")
         if code != 200 or "Accés | Intranet DEV" not in page:

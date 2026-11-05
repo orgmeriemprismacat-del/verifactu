@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 // Staged DEV-only back-office economic review. Not mounted in any menu.
-require_once dirname(__DIR__, 2) . '/LegacyPaymentRecoveryIntranetGate.php';
-require_once dirname(__DIR__, 2) . '/LegacyInvoiceReadContext.php';
-require_once dirname(__DIR__, 2) . '/LegacyInvoiceMutationAuthorization.php';
-require_once dirname(__DIR__, 2) . '/IntranetMutationCsrf.php';
+require_once dirname(__DIR__, 2) . '/app/LegacyPaymentRecoveryIntranetGate.php';
+require_once dirname(__DIR__, 2) . '/app/LegacyInvoiceReadContext.php';
+require_once dirname(__DIR__, 2) . '/app/LegacyInvoiceMutationAuthorization.php';
+require_once dirname(__DIR__, 2) . '/app/IntranetMutationCsrf.php';
 
 $user = null;
 $intranet = null;

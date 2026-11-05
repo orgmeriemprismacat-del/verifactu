@@ -10,7 +10,7 @@ header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 
-require_once dirname(__DIR__, 2) . '/Uc001InvoicePageCutoverGate.php';
+require_once dirname(__DIR__, 2) . '/app/Uc001InvoicePageCutoverGate.php';
 
 $preflight = Uc001InvoicePageCutoverGate::inspect(
     dirname(__DIR__, 2),
@@ -50,10 +50,10 @@ $invoiceMailConfig = ['enabled' => false, 'qa_enabled' => false, 'development' =
     'csrf' => '', 'storage_scope' => ''];
 
 try {
-    require_once dirname(__DIR__, 2) . '/LegacyInvoiceReadContext.php';
-    require_once dirname(__DIR__, 2) . '/LegacyInvoiceReadAuthorization.php';
-    require_once dirname(__DIR__, 2) . '/LegacyInvoiceMutationAuthorization.php';
-    require_once dirname(__DIR__, 2) . '/SifAuthenticatedActor.php';
+    require_once dirname(__DIR__, 2) . '/app/LegacyInvoiceReadContext.php';
+    require_once dirname(__DIR__, 2) . '/app/LegacyInvoiceReadAuthorization.php';
+    require_once dirname(__DIR__, 2) . '/app/LegacyInvoiceMutationAuthorization.php';
+    require_once dirname(__DIR__, 2) . '/app/SifAuthenticatedActor.php';
     // UC-007 reading requires session and read permission but NEVER UC-005.
     [$user, $intranet] = LegacyInvoiceReadContext::open('/alumnes/factura/');
 
@@ -61,8 +61,8 @@ try {
         // Only the explicitly enabled UC-005 capability gets rectification
         // presentation. The invoice mail action below independently reuses the
         // access/CSRF service and never enables invoice rectifications.
-        require_once dirname(__DIR__, 2) . '/SifRectificationAccess.php';
-        require_once dirname(__DIR__, 2) . '/Uc001InvoicePageActorMode.php';
+        require_once dirname(__DIR__, 2) . '/app/SifRectificationAccess.php';
+        require_once dirname(__DIR__, 2) . '/app/Uc001InvoicePageActorMode.php';
         $browserConfig = Uc001InvoicePageActorMode::forAuthorizedReader(
             static fn (): array => SifRectificationAccess::resolve($user, $intranet),
             static fn (): string => SifRectificationAccess::csrfToken()
@@ -75,8 +75,8 @@ try {
     // its transport according to DEC-DEV-MAIL-REDIRECT-2026-10-26-01.
     if (in_array(strtolower(trim((string) getenv('SIF_ENV'))),
         ['development', 'test', 'preproduction', 'production'], true)) {
-        require_once dirname(__DIR__, 2) . '/SifRectificationAccess.php';
-        require_once dirname(__DIR__, 2) . '/Uc049InvoiceMailPageConfig.php';
+        require_once dirname(__DIR__, 2) . '/app/SifRectificationAccess.php';
+        require_once dirname(__DIR__, 2) . '/app/Uc049InvoiceMailPageConfig.php';
         $invoiceMailConfig = Uc049InvoiceMailPageConfig::forAuthorizedReader(
             (string) getenv('SIF_ENV'),
             static fn (): array => SifRectificationAccess::resolve($user, $intranet),

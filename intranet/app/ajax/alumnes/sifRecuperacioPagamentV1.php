@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 // Finance staff read-only inspection, NOT a payment, token exchange or
 // authorization to release the legacy WEB 404 rules.
-$root = dirname((dirname(__DIR__, 3) . '/ajax/alumnes'), 2);
+$root = dirname(__DIR__, 3);
 if (!chdir($root)) {
     http_response_code(503);
     exit;
@@ -22,13 +22,13 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
     return;
 }
 
-require_once $root . '/LegacyPaymentRecoveryIntranetGate.php';
-require_once $root . '/LegacyInvoiceReadContext.php';
-require_once $root . '/LegacyInvoiceMutationAuthorization.php';
-require_once $root . '/IntranetMutationCsrf.php';
-require_once $root . '/SifAuthenticatedActor.php';
-require_once $root . '/SifInternalApiClient.php';
-require_once $root . '/LegacyPaymentRecoveryPublicView.php';
+require_once $root . '/app/LegacyPaymentRecoveryIntranetGate.php';
+require_once $root . '/app/LegacyInvoiceReadContext.php';
+require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
+require_once $root . '/app/IntranetMutationCsrf.php';
+require_once $root . '/app/SifAuthenticatedActor.php';
+require_once $root . '/app/SifInternalApiClient.php';
+require_once $root . '/app/LegacyPaymentRecoveryPublicView.php';
 
 $user = null;
 $intranet = null;

@@ -19,7 +19,7 @@ final class Uc002LegacyModalPageTag
         if (PHP_SAPI === 'cli' && getenv('SIF_UC002_TEST_PAGE_TAG') !== '1') {
             return '';
         }
-        require_once dirname(__DIR__) . '/IntranetMutationCsrf.php';
+        require_once __DIR__ . '/IntranetMutationCsrf.php';
         $token = IntranetMutationCsrf::token('uc002_legacy_modal');
         if (!is_string($token) || preg_match('/^[a-f0-9]{64}$/D', $token) !== 1) {
             throw new RuntimeException('UC002 modal CSRF unavailable');
@@ -28,7 +28,7 @@ final class Uc002LegacyModalPageTag
         // release flags allow minting a dedicated, scoped CSRF token.
         $notesTag = '';
         if (getenv('SIF_UC002_NOTE_MODAL_EDITOR_ENABLED') === '1') {
-            require_once dirname(__DIR__) . '/Uc002LegacyNotePageTag.php';
+            require_once __DIR__ . '/Uc002LegacyNotePageTag.php';
             $notesTag = Uc002LegacyNotePageTag::render();
         }
         return '<meta name="csrf-token-uc002-legacy-modal" content="'

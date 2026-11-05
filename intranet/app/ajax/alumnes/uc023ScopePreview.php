@@ -12,13 +12,13 @@ echo json_encode(['ok'=>false,'status'=>'UNAVAILABLE',
     'billing_snapshot_confirmed'=>false], JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
 return;
 
-$root = dirname((dirname(__DIR__, 3) . '/ajax/alumnes'),2);
-require_once $root . '/Uc002PaymentAccess.php';
-require_once $root . '/IntranetMutationCsrf.php';
-require_once $root . '/LegacyInvoiceMutationAuthorization.php';
-require_once $root . '/Uc023WebEnrollmentIdpagReader.php';
-require_once $root . '/ConnexioWeb.php';
-require_once $root . '/SifInternalApiClient.php';
+$root = dirname(__DIR__, 3);
+require_once $root . '/app/Uc002PaymentAccess.php';
+require_once $root . '/app/IntranetMutationCsrf.php';
+require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
+require_once $root . '/app/Uc023WebEnrollmentIdpagReader.php';
+require_once $root . '/app/ConnexioWeb.php';
+require_once $root . '/app/SifInternalApiClient.php';
 $web = null;
 try {
     if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {

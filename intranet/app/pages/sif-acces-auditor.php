@@ -9,13 +9,13 @@ header('Referrer-Policy: no-referrer');
 header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'self'; form-action 'self'");
 $context = null; $failure = null;
 try {
-    require_once dirname(__DIR__, 2) . '/SifFiscalAuditRuntimeGate.php';
+    require_once dirname(__DIR__, 2) . '/app/SifFiscalAuditRuntimeGate.php';
     SifFiscalAuditRuntimeGate::assertGrantsEnabled();
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
         header('Allow: GET'); throw new RuntimeException('GET required', 405);
     }
-    require_once dirname(__DIR__, 2) . '/SifFiscalAuditAccess.php';
-    require_once dirname(__DIR__, 2) . '/IntranetMutationCsrf.php';
+    require_once dirname(__DIR__, 2) . '/app/SifFiscalAuditAccess.php';
+    require_once dirname(__DIR__, 2) . '/app/IntranetMutationCsrf.php';
     $context = SifFiscalAuditAccess::open(true);
     $csrf = IntranetMutationCsrf::token(SifFiscalAuditRuntimeGate::GRANT_CSRF_SCOPE);
 } catch (Throwable $error) { $failure = $error; }

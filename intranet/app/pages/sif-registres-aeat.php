@@ -1,8 +1,8 @@
 <?php
 // Consolidation candidate: activation and environment qualification pending.
 // Disjoint UC035 navigation only. The UC009 runtime below remains gated unchanged.
-if (is_file(dirname(__DIR__, 2) . '/SifFiscalAuditNavigation.php')) {
-    require_once dirname(__DIR__, 2) . '/SifFiscalAuditNavigation.php';
+if (is_file(dirname(__DIR__, 2) . '/app/SifFiscalAuditNavigation.php')) {
+    require_once dirname(__DIR__, 2) . '/app/SifFiscalAuditNavigation.php';
     if (SifFiscalAuditNavigation::render()) return;
 }
 http_response_code(503);
@@ -22,7 +22,7 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'GET') {
 // SIF_AEAT_READ_ROLES and menu access share the canonical session context.
 // inc/comprovarSessio.php is loaded only by LegacyInvoiceReadContext.
 try {
-    require_once dirname(__DIR__, 2) . '/SifAeatAccess.php';
+    require_once dirname(__DIR__, 2) . '/app/SifAeatAccess.php';
     $aeatContext = SifAeatAccess::open();
     SifAeatAccess::persist($aeatContext);
 } catch (Throwable $error) {

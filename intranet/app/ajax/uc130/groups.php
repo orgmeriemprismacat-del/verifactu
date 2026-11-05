@@ -5,8 +5,8 @@ header('Cache-Control: private, no-store, max-age=0');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
 header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
-require_once dirname((dirname(__DIR__, 3) . '/ajax/uc130'), 2) . '/uc130/HttpBootstrap.php';
-require_once dirname((dirname(__DIR__, 3) . '/ajax/uc130'), 2) . '/uc130/HttpController.php';
+require_once dirname(__DIR__, 3) . '/uc130/HttpBootstrap.php';
+require_once dirname(__DIR__, 3) . '/uc130/HttpController.php';
 try {
     $method = $_SERVER['REQUEST_METHOD'] ?? '';
     if (!in_array($method, ['GET','POST'], true)) {

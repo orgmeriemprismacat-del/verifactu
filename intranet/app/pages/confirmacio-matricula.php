@@ -13,9 +13,9 @@ try {
         header('Allow: GET, POST');
         throw new RuntimeException('UC107_RECOVERY_METHOD_NOT_ALLOWED', 405);
     }
-    require_once dirname(__DIR__, 2) . '/LegacyInvoiceReadContext.php';
-    require_once dirname(__DIR__, 2) . '/SifAuthenticatedActor.php';
-    require_once dirname(__DIR__, 2) . '/IntranetMutationCsrf.php';
+    require_once dirname(__DIR__, 2) . '/app/LegacyInvoiceReadContext.php';
+    require_once dirname(__DIR__, 2) . '/app/SifAuthenticatedActor.php';
+    require_once dirname(__DIR__, 2) . '/app/IntranetMutationCsrf.php';
     [$user] = LegacyInvoiceReadContext::open('/alumnes/mostrar-alumne/');
     [$actor, $roles] = SifAuthenticatedActor::fromUser($user);
     // Do not render an actionable form until the approved cutover is enabled.

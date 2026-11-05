@@ -2,7 +2,7 @@
 
 // Origen funcional: codi-drive/intranet-actual/SifInternalDocumentClient.php.
 // Manté l'adaptació canònica de #809: entorns, HMAC i cap redirecció.
-require_once dirname(__DIR__) . '/Uc001ReadChannelGate.php';
+require_once __DIR__ . '/Uc001ReadChannelGate.php';
 
 class SifInternalDocumentClient
 {

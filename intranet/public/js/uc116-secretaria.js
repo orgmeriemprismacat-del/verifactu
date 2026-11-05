@@ -3,7 +3,7 @@
     const el=id=>document.getElementById(id);
     const csrf=document.querySelector('meta[name="uc116-csrf"]')?.content||'';
     const scope=document.querySelector('meta[name="uc116-actor-scope"]')?.content||'';
-    const api='ajax/uc116-justificants.php';
+    const api='/ajax/uc116-justificants.php';
     const validate=v=>/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(v);
     const list=el('uc116-list');
     const display=el('uc116-preview-status');

@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/SifAuthenticatedActor.php';
-require_once dirname(__DIR__) . '/SifInternalApiClient.php';
+require_once __DIR__ . '/SifAuthenticatedActor.php';
+require_once __DIR__ . '/SifInternalApiClient.php';
 
 /**
  * Application service for use from an EXISTING authenticated Intranet controller.

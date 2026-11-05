@@ -81,6 +81,9 @@ foreach ($sources as $sourcePath) {
     }
     ++$checkedSources;
     $source = substr($sourcePath, strlen($root) + 1);
+    if (str_contains($body, '/intranet-dev/')) {
+        $violations[] = 'STALE_SHARED_HOST_PREFIX:' . $source;
+    }
     $body = str_replace('\"', '"', $body);
     if (preg_match($publicPrefix, $body)) {
         $violations[] = 'PUBLIC_SEGMENT_IN_BROWSER_URL:' . $source;

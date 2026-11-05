@@ -18,8 +18,8 @@ try {
     if(!in_array($_SERVER['REQUEST_METHOD']??'',['GET','POST'],true)){
         throw new RuntimeException('method',405);
     }
-    require dirname(__DIR__, 2).'/inc/comprovarSessio.php';
-    require_once dirname(__DIR__, 2).'/UC090SecretaryApprovalAccess.php';
+    require dirname(__DIR__).'/inc/comprovarSessio.php';
+    require_once dirname(__DIR__, 2).'/app/UC090SecretaryApprovalAccess.php';
     [$actor,$roles]=UC090SecretaryApprovalAccess::actor((bool)($configOk??false));
     $allowed=array_values(array_filter(array_map('trim',explode(',',
         (string)(getenv('SIF_UC090_FAMILY_FISCAL_EXECUTE_SECRETARY_ROLES')?:'')))));
@@ -95,7 +95,7 @@ try {
                 $p['expected_binding_fingerprint']=$prior['binding'];
             }
         }
-        require_once dirname(__DIR__, 2).'/SifInternalLateDiscountFamilyClient.php';
+        require_once dirname(__DIR__, 2).'/app/SifInternalLateDiscountFamilyClient.php';
         $result=(new SifInternalLateDiscountFamilyClient(
             (string)(getenv('SIF_INTERNAL_API_KEY_ID')?:''),
             (string)(getenv('SIF_INTERNAL_API_SECRET')?:'')

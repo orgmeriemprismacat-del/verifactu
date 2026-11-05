@@ -6,7 +6,7 @@ header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
-require_once dirname(__DIR__, 2) . '/Uc001HistoricalDocumentRuntime.php';
+require_once dirname(__DIR__, 2) . '/app/Uc001HistoricalDocumentRuntime.php';
 try {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
         header('Allow: GET');
