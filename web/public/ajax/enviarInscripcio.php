@@ -1385,6 +1385,19 @@ catch(Throwable $e) {
         $e, $uc107SqlStage, $uc107Attempted, $enrollmentTransactionCommitted
     );
     Uc107CourseFailureDiagnostic::log($uc107Diagnostic);
+    if ($e !== $uc107OriginalFailure) {
+        // Cleanup may replace the primary exception; preserve both under the
+        // SAME incident reference without writing messages, SQL or PII.
+        $uc107Primary = Uc107CourseFailureDiagnostic::inspect(
+            $uc107OriginalFailure, $uc107SqlStage,
+            $uc107Attempted, $enrollmentTransactionCommitted
+        );
+        error_log('UC107_COURSE_PRIMARY ref=' . $uc107Diagnostic['reference']
+            . ' code=' . $uc107Primary['code']
+            . ' exception=' . $uc107Primary['exception']
+            . ' mysql_errno=' . $uc107Primary['errno']
+            . ' sqlstate=' . $uc107Primary['sqlstate']);
+    }
     Uc107CourseFailureDiagnostic::headers($uc107Diagnostic);
 	if ($e instanceof Uc087LegacyStudentAccountStorageException) {
         try { $connexio->desconectarBD(); }
