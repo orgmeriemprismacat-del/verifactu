@@ -16,7 +16,7 @@ final class IntranetDevAllowedAccount
             return 17;
         }
         $second = $scope['additional_admin_account'] ?? null;
-        if ($username !== '77922662l' || !is_array($second)
+        if (strcasecmp($username, '77922662l') !== 0 || !is_array($second)
             || ($second['username'] ?? null) !== '77922662l'
             || !is_int($second['account_id'] ?? null)
             || $second['account_id'] < 1 || $second['account_id'] === 17) {
