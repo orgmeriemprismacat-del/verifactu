@@ -20,6 +20,7 @@ $offlineChecks = [
     'tests/test-direct-public-page-gateways.php',
     'tests/test-direct-public-ajax-gateways.php',
     'tests/test-private-canonical-includes.php',
+    'tests/test-private-js-reconciliation.php',
     'tests/test-private-template-dependencies.php',
     'tests/test-dev-explicit-rewrites.php',
     'tests/test-dev-url-boundary.php',
