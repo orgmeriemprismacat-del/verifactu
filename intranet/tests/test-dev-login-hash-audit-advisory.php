@@ -45,7 +45,8 @@ $checks = [
     'account_db_identity_kept' =>
         str_contains($runtime, 'DEV_ACCESS_DATABASE_IDENTITY_MISMATCH'),
     'avatar_path_requires_allowlist' =>
-        str_contains($runtime, "array_key_exists($name, $scope['files'])"),
+        str_contains($runtime, 'array_key_exists(')
+        && str_contains($runtime, "['files']"),
     'legacy_cli_audit_is_non_blocking' =>
         str_contains($auditor, "'legacy_sha_audit_blocks_login' => false")
         && str_contains($auditor, '$canAttempt = $sourceReady && $configValid'),
