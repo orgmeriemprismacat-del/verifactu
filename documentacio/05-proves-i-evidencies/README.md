@@ -5,6 +5,7 @@ La carpeta conté **resultats de proves versionats i expedients en preparació**
 ## Punt d'entrada per a qualsevol UC
 **[ESTÀNDARD GLOBAL DE NOMS, CAPTURES I CUSTÒDIA](00-estandard-sif/README.md)**
 
+- [Llista de 54 captures PNG i exemples UC-015](00-estandard-sif/llistat-noms-captures-png.md) — per a secretaria, amb el nom exacte de cada imatge.
 - [Catàleg 106 evidències i noms de fitxer](00-estandard-sif/cataleg-global-evidencies.csv) — captures PNG i proves CSV/JSON/XML/PDF/TXT diferenciades.
 - [50 escenaris operatius de prova](00-estandard-sif/matriu-escenaris-operatius.csv) — quin conjunt d'evidències recollir per compra/incident/fiscalitat; executar només si el cas està habilitat.
 - [Cobertura inicial de 142 UC històriques + UC-130](00-estandard-sif/matriu-uc-cobertura-evidencies.csv) — mapatge **provisional per paquets**, no proves completes de les pantalles.
