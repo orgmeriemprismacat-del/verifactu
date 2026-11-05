@@ -18,7 +18,7 @@ $cases = [
     [new RuntimeException('UC107_LOCK_UNAVAILABLE'), 'UC107_LOCK_AND_RECEIPT', true, false, 'CURS_LOCK_UNCERTAIN', 409],
     [new RuntimeException('UC107_JOURNAL_SCHEMA_REQUIRED'), 'UC107_LOCK_AND_RECEIPT', true, false, 'CURS_DATABASE_PREFLIGHT', 409],
     [new mysqli_sql_exception('SQL contains a DNI=abc123, not safe', 1062), 'INSCRIPCIONS_INSERT_EXECUTE', true, false, 'CURS_SQL_INSERT', 409],
-    [new mysqli_sql_exception('my mail secret', 2014), 'SMTP_CREDENTIALS_PRIMARY', true, false, 'CURS_SQL_SMTP_CONFIG', 409],
+    [new mysqli_sql_exception('my mail secret', 2014), 'SMTP_CREDENTIALS_PRIMARY', true, false, 'CURS_SQL_COMMANDS_OUT_OF_SYNC', 409],
     [new mysqli_sql_exception('bad stmt', 1146), 'POST_INSERT_SNAPSHOTS', true, false, 'CURS_SQL_PRICE', 409],
     [new mysqli_sql_exception('bad commit', 1205), 'BUSINESS_COMMIT', true, false, 'CURS_SQL_COMMIT', 409],
     [new mysqli_sql_exception('other', 1213), 'COURSE_ALERT_SELECT', true, false, 'CURS_SQL_ALERT', 409],
@@ -53,7 +53,7 @@ ob_start();
 Uc107CourseFailureDiagnostic::respond($d);
 $body = ob_get_clean();
 if (str_contains($body, 'secret') || str_contains($body, 'PII')
-    || !str_contains($body, 'CURS_SQL_INSERT') || !str_contains($body, $d['reference'])) {
+    || !str_contains($body, 'CURS_SQL_COMMANDS_OUT_OF_SYNC') || !str_contains($body, $d['reference'])) {
     throw new RuntimeException('Unsafe public response');
 }
 $assertions += 3;

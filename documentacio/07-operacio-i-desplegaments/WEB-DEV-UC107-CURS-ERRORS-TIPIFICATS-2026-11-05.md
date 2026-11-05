@@ -65,6 +65,68 @@ L'últim arxiu canvia el paràmetre `?ver=` del JS per evitar cache antiga. No p
 
 Recomanació d'ordre FTP sense accés SSH: còpia de seguretat local fora del DocumentRoot, nou helper privat primer, JS després, pàgina amb cache-bust, controlador PHP l'últim. Evitar un període de deploy parcial en hores de matrícula.
 
+## Incidència verificable 2014 / HY000 (21:41:30, 05/11/2026)
+
+El log de WEB-DEV aporta per fi un errno numèric, no només la classe:
+```text
+UC107_SQL_FAILURE stage=INSCRIPCIONS_INSERT_EXECUTE errno=2014 sqlstate=HY000
+UC107_COURSE_FAILURE ref=9e1ddbeaa87c2be8 code=CURS_SQL_INSERT stage=INSCRIPCIONS_INSERT_EXECUTE exception=mysqli_sql_exception committed=0 mysql_errno=2014 sqlstate=HY000
+```
+Això identifica `Commands out of sync`: el client mysqli/mysqlnd encara pot tenir
+un resultat o estat de cursor pendent en aquesta **connexió** quan executa el
+nou INSERT. És un **error de seqüència de crides del client MySQL**, no prova
+d'una columna absent. La fase de l'INSERT no identifica necessàriament quin
+SELECT anterior ha quedat obert. Fonts oficials:
+https://dev.mysql.com/doc/refman/8.0/en/commands-out-of-sync.html i
+https://www.php.net/manual/en/mysqli.quickstart.prepared-statements.php .
+
+### Pedaç acotat
+
+- Bufferitzar amb `store_result()` **abans de `bind_result()/fetch()`**
+  les lectures legacy de la informació, clau, dates i títol d'un curs
+  (les dues lectures d'identitat SMTP ja es van corregir a #1587).
+- Bufferitzar les consultes curtes `SELECT DATABASE()`,
+  `GET_LOCK()`, `IS_USED_LOCK()`, `RELEASE_LOCK()` i el lookup
+  tipificat del mutex amb opció `bufferCourseProofs=true`.
+  **El valor per defecte és `false`: PACK/GRUP i altres escriptors
+  conserven el contracte i camí executiu existents.** L'opció s'activa
+  exclusivament al constructor dins `enviarInscripcio.php` de CURS.
+- Treure el `$stmt->fetch()` posterior a un INSERT, que no produeix files
+  de resultat. Es preserva el tancament de `mysqli_stmt` i la transacció.
+- Si errno 2014 persisteix en una petició futura, classificar-lo amb
+  `CURS_SQL_COMMANDS_OUT_OF_SYNC` i mostrar el codi amb referència
+  al navegador; el registre segueix indicant errno, SQLSTATE i fase.
+
+**No acreditat encara:** que el resultat pendent fos concretament el
+`IS_USED_LOCK` immediatament anterior al INSERT; és un sospitós fort per
+l'ordre de crides, però cal una prova d'integració MySQL per demostrar-ho.
+L'opt-in de buffer és una prevenció explícita, no una garantia E2E.
+
+### Validació i desplegament de la correcció 2014
+
+Proves preparades:
+`php -l web/app/inc/Uc107MysqliEnrollmentMutexStore.php`,
+`php -l web/public/ajax/enviarInscripcio.php`,
+`php web/tests/uc107_course_mysqli_2014_buffer_fake.php`,
+`node web/tests/uc107_course_mysqli_2014_buffer_contract.cjs`,
+`node web/tests/uc107_course_error_ui_test.cjs`.
+Les proves sense DB no substitueixen una execució PHP/MySQL 8 de l'INSERT.
+
+Fitxers addicionals/actualitzats per FTP respecte al desplegament #1589:
+`web/app/inc/Uc107MysqliEnrollmentMutexStore.php` a `htdocs/app/inc/`;
+`web/public/ajax/enviarInscripcio.php` a `htdocs/public/ajax/`;
+`web/public/js1619773569/mostrarInscripcions.min.js` a
+`htdocs/public/js1619773569/`;
+`web/public/pagina_inscripcions.php` a `htdocs/public/`.
+No publicar proves ni SQL.
+
+L'intent previ no ha estat conciliat per aquest canvi. Després de la
+fallada abans de COMMIT s'ha intentat rollback, però IDPAG i diari
+operatiu poden continuar persistits. No fer DELETE, UPDATE, reset IDPAG
+ni repetir el POST fins a una conciliació auditada UC106/UC107.
+L'absència d'una matrícula amb un sol IDPAG no prova absència d'altres
+matrícules amb la mateixa clau acadèmica.
+
 ## Verificacions i límits
 
 - PHP 8.4 CLI local: lint de la classe nova i test pur del classificador, **65 comprovacions PASS** amb doble de `mysqli_sql_exception` perquè l'extensió no està disponible al CLI local.
