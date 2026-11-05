@@ -15018,39 +15018,23 @@ class IntranetProva
 
 		$conWeb->desconectarBD();
 
-		$msg = $templates->getTemplate_Dades_RequadreDadesPersonals(1);
-		$names_template = array("[NOM_ALUMNE]", "[COG_ALUMNE]", "[DNI_ALUMNE]", "[EMAIL_ALUMNE]",
-			"[TEL_ALUMNE]", "[ADRECA_ALUMNE]", "[CP_ALUMNE]", "[POBLACIO_ALUMNE]");
-		$names_function   = array($nom, $cog, $dni, $email, $telefon, $adreca, $cp, $poblacio);
-		$reqDadesAlumne = str_replace($names_template, $names_function, $msg);
-
-		$msg = $templates->getTemplate_Inscripcions_EnviamentInscripcio($fraccio,
-			$tipusCurs, $tipusDesc, $dataResR, $datai, $inscmail, $titolDocencia,
-			$titulacio, $verificatDescompte, $verificatNovell, $apagar, $preuCar, $conegut);
-		$names_template = array("[NOM_ALUMNE]", "[TITOL]", "[DATAI_DATAF]",
-			"[HORES]", "[PAY_DESC_ALUMNE]", "[ANTICI_PREU]", "[TEXT_DADES_ALUMNE]", "[TEXT_DESC_ALUMNE]",
-			"[TEXT_INICI_CURS]", "[TEXT_ALERT_CONF_INSCR]", "[TEXT_MANERES_PAGAR]");
-		$names_function   = array($nom, $titolCurs, $this->__mostrarDatesIniciFi( $datai, $dataf ),
-			$hores, $preuDescompte, $anticipiPreu, $reqDadesAlumne, $textAlumne,
-			$textIniciCurs, $textAlertaConfirmacioInscripcio, $textManeresPagar);
-
-		// $missatge = "<p>Benvolgut/da ".$nom.",</p>
-		// ".$textIntroductori."
-		// <div style='background-color:#e8ecf5;border:1px solid #d7deee;border-radius:2px;padding:5px 25px;margin-bottom:20px'>
-		// 	<p><strong>Nom:</strong> ".$nom." ".$cognoms."</p>
-		// 	<p><strong>NIF/NIE/passaport:</strong> ".$dni."</p>
-		// 	<p><strong>Correu electrònic:</strong> ".$email."</p>
-		// 	<p><strong>Telèfon de contacte:</strong> ".$telefon."</p>
-		// 	<p><strong>Adreça:</strong> ".$adreca." - ".$cp." ".$poblacio."</p>
-		// </div>";
-		// $missatge .= $textCursReconegut;
-		// $missatge .= $textEstudiant;
-		// $missatge .= $textPagament;
-		// $missatge .= $textNovell;
-		// $missatge .= $textIniciCurs;
-		// $missatge .= $textAlertaConfirmacioInscripcio;
-		// $missatge .= $textConsentimentMailing;
-		// $missatge .= "<p>Per a qualsevol consulta, no dubtis a posar-te en contacte amb nosaltres.</p>";
+		$missatge = "<p>Benvolgut/da ".$nom.",</p>
+		".$textIntroductori."
+		<div style='background-color:#e8ecf5;border:1px solid #d7deee;border-radius:2px;padding:5px 25px;margin-bottom:20px'>
+			<p><strong>Nom:</strong> ".$nom." ".$cognoms."</p>
+			<p><strong>NIF/NIE/passaport:</strong> ".$dni."</p>
+			<p><strong>Correu electrònic:</strong> ".$email."</p>
+			<p><strong>Telèfon de contacte:</strong> ".$telefon."</p>
+			<p><strong>Adreça:</strong> ".$adreca." - ".$cp." ".$poblacio."</p>
+		</div>";
+		$missatge .= $textCursReconegut;
+		$missatge .= $textEstudiant;
+		$missatge .= $textPagament;
+		$missatge .= $textNovell;
+		$missatge .= $textIniciCurs;
+		$missatge .= $textAlertaConfirmacioInscripcio;
+		$missatge .= $textConsentimentMailing;
+		$missatge .= "<p>Per a qualsevol consulta, no dubtis a posar-te en contacte amb nosaltres.</p>";
 
 		$subject = "Inscripció al curs ".$titol;
 
@@ -15637,42 +15621,25 @@ class IntranetProva
 		$conWeb->desconectarBD();
 
 		if ( $tipusDesc >= 0 && $tipusDesc <= 3 ) {
-			// $missatge = "<p>Benvolgut/da ".$nom.",</p>
-			// <p>Hem rebut la teva sol·licitud i ens plau comunicar-te ".$textNovell2."
-			// en el curs en línia <strong style='color: ".$this->colors_destacats["msgDestacatCorreu1"]."'>";
-			// $missatge .= $titol."</strong> que es realitza <strong>";
-			// $missatge .= $this->__mostrarDatesIniciFi( $datai, $dataf )."</strong> amb les dades personals següents:</p>
-			//
-			// <div style='background-color:#e8ecf5;border:1px solid #d7deee;border-radius:2px;padding:5px 25px;margin-bottom:20px'>
-			// 	<p><strong>Nom:</strong> ".$nom." ".$cognoms."</p>
-			// 	<p><strong>NIF/NIE/passaport:</strong> ".$dni."</p>
-			// 	<p><strong>Correu electrònic:</strong> ".$email."</p>
-			// 	<p><strong>Telèfon de contacte:</strong> ".$telefon."</p>
-			// 	<p><strong>Adreça:</strong> ".$adreca." - ".$cp." ".$poblacio."</p>
-			// </div>";
-			// $missatge .= $textCursReconegut;
-			// $missatge .= $textEstudiant;
-			// $missatge .= $textPagament;
-			// $missatge .= $textNovell;
-			// $missatge .= $textIniciCurs;
-			// $missatge .= $textConsentimentMailing;
-			// $missatge .= "<p>Per a qualsevol consulta, no dubtis a posar-te en contacte amb nosaltres.</p>";
+			$missatge = "<p>Benvolgut/da ".$nom.",</p>
+			<p>Hem rebut la teva sol·licitud i ens plau comunicar-te ".$textNovell2." en el curs en línia <strong style='color: ".$this->colors_destacats["msgDestacatCorreu1"]."'>";
+			$missatge .= $titol."</strong> que es realitza <strong>";
+			$missatge .= $this->__mostrarDatesIniciFi( $datai, $dataf )."</strong> amb les dades personals següents:</p>
 
-			$msg = $templates->getTemplate_Dades_RequadreDadesPersonals(1);
-			$names_template = array("[NOM_ALUMNE]", "[COG_ALUMNE]", "[DNI_ALUMNE]", "[EMAIL_ALUMNE]",
-			   "[TEL_ALUMNE]", "[ADRECA_ALUMNE]", "[CP_ALUMNE]", "[POBLACIO_ALUMNE]");
-			$names_function   = array($nom, $cognoms, $dni, $email, $telefon, $adreca, $cp, $poblacio);
-			$reqDadesAlumne = str_replace($names_template, $names_function, $msg);
-
-			$msg = $templates->getTemplate_Inscripcions_EnviamentInscripcio($fraccio,
-			   $tipusCurs, $tipusDesc, $dataResR, $datai, $inscmail, $titolDocencia,
-			   $titulacio, $verificatDescompte, $verificat, $apagar, $preuCar, $conegut);
-			$names_template = array("[NOM_ALUMNE]", "[TITOL]", "[DATAI_DATAF]",
-			   "[HORES]", "[PAY_DESC_ALUMNE]", "[ANTICI_PREU]", "[TEXT_DADES_ALUMNE]", "[TEXT_DESC_ALUMNE]",
-			   "[TEXT_INICI_CURS]", "[TEXT_ALERT_CONF_INSCR]", "[TEXT_MANERES_PAGAR]");
-			$names_function   = array($nom, $titolCurs, $this->__mostrarDatesIniciFi( $datai, $dataf ),
-			   $hores, $preuDescompte, $anticipiPreu, $reqDadesAlumne, $textAlumne,
-			   $textIniciCurs, $textAlertaConfirmacioInscripcio, $textManeresPagar);
+			<div style='background-color:#e8ecf5;border:1px solid #d7deee;border-radius:2px;padding:5px 25px;margin-bottom:20px'>
+				<p><strong>Nom:</strong> ".$nom." ".$cognoms."</p>
+				<p><strong>NIF/NIE/passaport:</strong> ".$dni."</p>
+				<p><strong>Correu electrònic:</strong> ".$email."</p>
+				<p><strong>Telèfon de contacte:</strong> ".$telefon."</p>
+				<p><strong>Adreça:</strong> ".$adreca." - ".$cp." ".$poblacio."</p>
+			</div>";
+			$missatge .= $textCursReconegut;
+			$missatge .= $textEstudiant;
+			$missatge .= $textPagament;
+			$missatge .= $textNovell;
+			$missatge .= $textIniciCurs;
+			$missatge .= $textConsentimentMailing;
+			$missatge .= "<p>Per a qualsevol consulta, no dubtis a posar-te en contacte amb nosaltres.</p>";
 
 			$subject = "Inscripció al curs ".$titol;
 
@@ -15708,22 +15675,18 @@ class IntranetProva
 	  }
 
 		if ( $tipusDesc == 4 ) {
-			// if ( $verificat == 1 ) {
-			// 	$textNovellUsoc = "<p>Et confirmem que ja hem validat el títol que ens vas enviar, de manera que quan facis el pagament rebràs el codi de descompte per a docents novells (que podràs aplicar al pròxim curs de PrisMa a què et matriculis).</p>";
-			// 	$textNovellUsoc .= "<p>Quan des de la USOC ens confirmin la teva afiliació, t’enviarem les dades perquè puguis fer el pagament amb el descompte.</p>";
-			// }
-			// else {
-			// 	$textNovellUsoc = "<p>Ens sap greu informar-te que no hem pogut validar la teva titulació, i per tant no ens consta que compleixis els requisits de la promoció per a docents novells i no et podrem enviar el codi amb el descompte per a un proper curs.</p>";
-			// 	$textNovellUsoc .= "<p>Per altra banda, tan bon punt des de la USOC ens confirmin la teva afiliació, t’enviarem les dades per fer el pagament amb aquest descompte.</p>";
-			// }
+			if ( $verificat == 1 ) {
+				$textNovellUsoc = "<p>Et confirmem que ja hem validat el títol que ens vas enviar, de manera que quan facis el pagament rebràs el codi de descompte per a docents novells (que podràs aplicar al pròxim curs de PrisMa a què et matriculis).</p>";
+				$textNovellUsoc .= "<p>Quan des de la USOC ens confirmin la teva afiliació, t’enviarem les dades perquè puguis fer el pagament amb el descompte.</p>";
+			}
+			else {
+				$textNovellUsoc = "<p>Ens sap greu informar-te que no hem pogut validar la teva titulació, i per tant no ens consta que compleixis els requisits de la promoció per a docents novells i no et podrem enviar el codi amb el descompte per a un proper curs.</p>";
+				$textNovellUsoc .= "<p>Per altra banda, tan bon punt des de la USOC ens confirmin la teva afiliació, t’enviarem les dades per fer el pagament amb aquest descompte.</p>";
+			}
 
-			// $missatge = "<p>Benvolgut/da ".$nom.",</p>";
-			// $missatge .= $textNovellUsoc;
-			// $missatge .= "<p>Per a qualsevol consulta, no dubtis a posar-te en contacte amb nosaltres.</p>";
-
-			$msg = $templates->getTemplate_Inscripcions_EnviamentNovellUsoc($verificatNovell);
-			$names_template = array("[NOM_ALUMNE]");
-			$names_function   = array($nom);
+			$missatge = "<p>Benvolgut/da ".$nom.",</p>";
+			$missatge .= $textNovellUsoc;
+			$missatge .= "<p>Per a qualsevol consulta, no dubtis a posar-te en contacte amb nosaltres.</p>";
 
 			$subject = "Inscripció al curs ".$titol;
 
