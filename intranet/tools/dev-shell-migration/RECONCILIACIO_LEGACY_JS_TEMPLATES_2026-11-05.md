@@ -88,3 +88,28 @@ una comprovació de procedència privada no substitueix proves HTTP.
    cegues; preparar rollback abans de cutover.
 
 **PR #1554 DRAFT/NO-GO. Sense merge, deploy, FTP, secrets, SQL ni flags.**
+
+
+## Probe de paritat dels fitxers vigents a Comvive
+
+S'ha afegit **intranet/scripts/intra_dev_legacy_sources_probe.php**,
+un script de lectura privada que inspecciona una allowlist fixa de
+17 recursos (6 JS + 8 AJAX + 3 plantilles). Comprova versions sota public/js,
+js, public/ajax, app/ajax, ajax i templates, sense copiar ni modificar-les.
+
+Si s'instal·la al directori privat scripts de l'arbre real de la intranet,
+es pot executar amb el PHP CLI autoritzat de Comvive:
+
+~~~sh
+php /RUTA_REAL/intranet/scripts/intra_dev_legacy_sources_probe.php > /RUTA_PRIVADA/intra_dev_legacy_sources_result.json
+~~~
+
+El JSON llista per a cada ruta si existeix, si conté symlinks i,
+quan existeix, bytes i hashes per a contrastar amb els Git blobs
+històrics. No llegeix credencials, ni BD, ni fa requests HTTP,
+ni crea arxius, ni activa flags; el destí de la redirecció CLI
+ha de ser privat. Sempre retorna estat EVIDENCE_ONLY_NO_GO.
+
+**No s'ha executat contra Comvive:** falta accés a l'arbre FTP/CLI.
+La conciliació de bytes del servidor resta pendent fins a obtenir aquest
+inventari o una exportació equivalent.
