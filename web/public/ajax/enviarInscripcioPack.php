@@ -974,6 +974,14 @@ try {
 
 }
 catch(Throwable $e) {
+	// Classify the ORIGINAL failure before lock/journal cleanup may wrap it.
+	// Do not log raw Throwable messages (mysqli may include SQL/PII).
+	$uc107FailureClass = get_class($e);
+	$uc107FailureCode = (int) $e->getCode();
+	$uc107FailureTag = $e->getMessage();
+	if (preg_match('/^(?:UC087|UC106|UC107|PACK|WEB_DEV_SMTP)_[A-Z0-9_]{1,90}$/D', $uc107FailureTag) !== 1) {
+		$uc107FailureTag = 'UNCLASSIFIED';
+	}
 	// Invalid POST structure is a client input error. It has no side effect:
 	// the request fingerprint is calculated before the DB is even opened.
 	if ($e instanceof InvalidArgumentException && $e->getCode() === 422
@@ -1067,7 +1075,8 @@ catch(Throwable $e) {
 		echo "Error: revisa el tipus i el país emissor del document de matrícula. Si les dades són correctes, contacta amb Secretaria per resoldre una coincidència administrativa; no cal enviar cap còpia del document.";
 	}
 	else if ($uc107Attempted && !$uc107Acknowledged) {
-		error_log('UC107_PACK_REVIEW_REQUIRED ' . get_class($e));
+		error_log('UC107_PACK_REVIEW_REQUIRED class=' . $uc107FailureClass
+			. ' reason=' . $uc107FailureTag . ' code=' . $uc107FailureCode);
 		http_response_code(409);
 		echo "Error: no s'ha pogut confirmar la inscripció. Consulta secretaria abans de tornar a provar-ho.";
 	}
