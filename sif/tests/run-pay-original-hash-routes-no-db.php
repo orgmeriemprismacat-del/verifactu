@@ -47,9 +47,12 @@ $check(is_string($confirmationPhp)
     && str_contains($confirmationPhp, '$uc015PathTokenAccepted = true;')
     && str_contains($confirmationPhp, 'if (!$uc015PathTokenAccepted && is_string($requestPath)'),
     'recognized HASH is not mistakenly rejected by the subsequent path guard');
-$check(is_string($confirmationPhp)
-    && str_contains($confirmationPhp, 'PackConfirmationToken'),
-    'original token integrity/expiry validation remains in its AJAX consumer');
+$confirmationReader = file_get_contents(
+    dirname(__DIR__, 2) . '/web/public/ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php'
+);
+$check(is_string($confirmationReader)
+    && str_contains($confirmationReader, 'PackConfirmationToken::decode('),
+    'confirmation AJAX reader still validates v2 MAC and 24-hour TTL');
 
 $paymentJs = file_get_contents(
     dirname(__DIR__, 2) . '/web/public/js1619773569/mostrarPagamentGrupAutomatic.min.js'
