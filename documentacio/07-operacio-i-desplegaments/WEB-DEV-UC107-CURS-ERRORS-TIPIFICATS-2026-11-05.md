@@ -1,6 +1,6 @@
 # UC-107 · CURS · revisió d'errors i enviament de matrícula (05/11/2026)
 
-**Estat:** correcció candidata en branca, sense proves HTTP ni MySQL d'extrem a extrem, sense desplegar i sense reconciliar cap dada. No modifica PACK ni PAY/SIF.
+**Estat:** correcció integrada a `main` per [PR #1589](https://github.com/orgmeriemprismacat-del/verifactu/pull/1589), squash `d202c3192d1435903644bdf64ecc14cf2c109523`. **Sense proves HTTP/MySQL/SMTP reals, sense desplegament FTP ni conciliació de dades.** No modifica PACK ni PAY/SIF.
 
 ## Evidència del servidor
 
