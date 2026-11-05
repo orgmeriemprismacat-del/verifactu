@@ -38,10 +38,10 @@ assert(legacyEndpoint.includes('$curs->crearTastet()'),
 assert(cddAdapter.includes('PublicPrismaSummary::respondLegacyJson()'),
     'old CDD JSON URL is only a compatibility wrapper');
 assert(!cddAdapter.includes('SELECT'), 'CDD adapter has no duplicate data queries');
-assert(cddPage.includes('prisma-resum.js?ver=4'), 'CDD loads common JS');
-assert(cddPage.includes('prisma-resum.css?ver=3'), 'CDD loads updated common CSS');
+assert(cddPage.includes('prisma-resum.js?ver=6'), 'CDD loads common JS');
+assert(cddPage.includes('prisma-resum.css?ver=4'), 'CDD loads updated common CSS');
 assert(!cddPage.includes('cdd-tastet.js?ver='), 'CDD specific JS is not loaded');
-assert(oldCddScript.includes('prisma-resum.css?ver=3'),
+assert(oldCddScript.includes('prisma-resum.css?ver=4'),
        'CDD fallback uses the fresh shared CSS URL');
 assert(oldCddScript.includes('/js1619773569/prisma-resum.js'),
     'stale cached CDD pages redirect to the common controller');
@@ -108,10 +108,18 @@ assert(sharedJS.includes('clearFeedback(trigger)'),
 
 assert(sharedCSS.includes('.prisma-summary-modal .summary-description'), 'rich text styling');
 assert(sharedCSS.includes('.prisma-summary-modal .summary-facts'), 'shared facts styling');
-assert(sharedCSS.includes('object-fit:contain') && sharedCSS.includes('width:auto!important'),
-       'poster is contained despite Bootstrap w-100 class');
-assert(provider.includes('object-fit:contain') && provider.includes('width:auto!important'),
-       'inline critical layout contains the same uncropped poster styling');
+assert(sharedCSS.includes('object-fit:contain') &&
+       sharedCSS.includes('.prisma-summary-modal .summary-media.has-video'),
+       'shared styling restores the original full-width video poster');
+assert(provider.includes('data-summary-layout="original"') &&
+       provider.includes('video-responsive video-tastet') &&
+       provider.includes('mesinformacio position-relative'),
+       'the single renderer mirrors the legacy DOM and footer');
+assert(provider.includes('padding-bottom:52%') &&
+       provider.includes('object-fit:contain'),
+       'critical inline CSS preserves original media proportions');
+assert(sharedJS.includes(".summary-media.has-video .summary-poster"),
+       'clicking the poster starts video as in the original modal');
 
 const entrypoints = [
  'public/index.php', 'public/pagina_cursos.php', 'public/pagina_packs.php',
@@ -129,8 +137,8 @@ for(const file of entrypoints) {
  const page=read(file);
  assert(page.includes("getenv('SIF_ENV') === 'development'"), file+' DEV-only');
  assert(page.includes("WEB_CATALOG_READ_ONLY_ENABLED"), file+' catalog gate');
- assert(page.includes('prisma-resum.js?ver=1'), file+' shared script');
- assert(page.includes('prisma-resum.css?ver=3'), file+' shared style');
+ assert(page.includes('prisma-resum.js?ver=6'), file+' shared script');
+ assert(page.includes('prisma-resum.css?ver=4'), file+' shared style');
 }
 const homepage = read('public/js1619773569/mostrarHomePostLoad.min.js');
 assert(homepage.includes("if (window.location.hostname === 'web-dev.prisma.cat')"),
