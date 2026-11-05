@@ -8,4 +8,4 @@ if (!is_file($privateFile) || is_link($privateFile) || !@chdir($intranetRoot)) {
     http_response_code(503);
     exit('INTRANET_RUNTIME_UNAVAILABLE');
 }
-require $privateFile;
+require $intranetRoot . '/app/ajax/menu.php';
