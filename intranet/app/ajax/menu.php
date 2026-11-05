@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-/** Authenticated, read-only legacy-menu adapter for the DEV public tree. */
+/** Authenticated menu adapter for the dedicated DEV public tree. */
 header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: private, no-store, max-age=0');
 header('Referrer-Policy: no-referrer');

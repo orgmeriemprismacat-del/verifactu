@@ -27,6 +27,10 @@ foreach ($actions as $name => $action) {
     if (!is_string($bridge) || !str_contains($bridge, "'". $action . "'")
         || !str_contains($bridge, "require __DIR__ . '/menu.php';")) $problems[] = 'PRIVATE:' . $name;
 }
+$v5 = file_get_contents($root . '/app/ajax/mostrarSideBarMenu_v5.php');
+if (!is_string($v5) || !str_contains($v5, "\$_GET['variant'] = 'v5'")) {
+    $problems[] = 'V5_VARIANT';
+}
 $controller = file_get_contents($root . '/app/ajax/menu.php');
 $writer = file_get_contents($root . '/app/IntranetMenuPreferenceWriter.php');
 if (!is_string($controller) || !str_contains($controller, 'INTRA_LEGACY_MENU_WRITE_ENABLED')
