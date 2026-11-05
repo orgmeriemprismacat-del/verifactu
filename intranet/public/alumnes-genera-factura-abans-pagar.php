@@ -6,4 +6,4 @@ if (!is_dir($intranetRoot) || !@chdir($intranetRoot)) {
     http_response_code(503);
     exit('INTRANET_RUNTIME_UNAVAILABLE');
 }
-require $intranetRoot . '/alumnes-genera-factura-abans-pagar.php';
+require $intranetRoot . '/app/pages/alumnes-genera-factura-abans-pagar.php';

@@ -1,5 +1,3 @@
 <?php
-declare(strict_types=1);
-
-define('UC049_MAIL_SCOPE', 'CONFIRMED_FISCAL_CONTACT');
-require __DIR__ . '/sifUc049QaSend.php';
+// Private compatibility bridge. HTTP URL remains at public/ajax/alumnes/sifUc049InvoiceSend.php.
+return require dirname(__DIR__, 2) . '/app/ajax/alumnes/sifUc049InvoiceSend.php';

@@ -1,4 +1,3 @@
 <?php
-declare(strict_types=1);
-require_once dirname(__DIR__, 2) . '/EnrollmentCancellationEndpoint.php';
-EnrollmentCancellationEndpoint::run(false);
+// Private compatibility bridge. HTTP URL remains at public/ajax/alumnes/sifBaixa.php.
+return require dirname(__DIR__, 2) . '/app/ajax/alumnes/sifBaixa.php';

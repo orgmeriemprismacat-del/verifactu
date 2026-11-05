@@ -6,4 +6,4 @@ if (!is_dir($intranetRoot) || !@chdir($intranetRoot)) {
     http_response_code(503);
     exit('INTRANET_RUNTIME_UNAVAILABLE');
 }
-require $intranetRoot . '/alumnes-compensacio-saldo.php';
+require $intranetRoot . '/app/pages/alumnes-compensacio-saldo.php';

@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+/** Query-only entry from Consulta alumne; the invoice page rechecks its own ACL. */
+final class Uc007InvoiceEntryPageTag
+{
+    public static function render(?array $settings = null): string
+    {
+        $settings ??= [
+            'SIF_UC007_QUERY_ENABLED' => getenv('SIF_UC007_QUERY_ENABLED'),
+            'SIF_UC001_INVOICE_PAGE_ENABLED' => getenv('SIF_UC001_INVOICE_PAGE_ENABLED'),
+        ];
+        if (($settings['SIF_UC007_QUERY_ENABLED'] ?? null) !== '1'
+            || ($settings['SIF_UC001_INVOICE_PAGE_ENABLED'] ?? null) !== '1') {
+            return '';
+        }
+
+        // No actor, role, fiscal data, CSRF or release approval is minted here.
+        // The numeric ID stays in a browser fragment until the canonical POST.
+        $maximum = (string) PHP_INT_MAX;
+        return <<<HTML
+<section id="uc007-invoice-entry" class="mx-auto my-3 p-3 border rounded" style="max-width:56rem" aria-labelledby="uc007-invoice-entry-title" data-uc007-max-id="{$maximum}">
+    <h2 id="uc007-invoice-entry-title" class="h5">Factures d'una matrícula</h2>
+    <form id="uc007-invoice-entry-form" action="/alumnes/factura/" method="get" autocomplete="off" class="d-flex flex-wrap align-items-end gap-2">
+        <label for="uc007-invoice-entry-id">ID de matrícula WEB
+            <input id="uc007-invoice-entry-id" class="form-control" type="text" inputmode="numeric" pattern="[0-9]+" maxlength="40" required>
+        </label>
+        <button type="submit" class="btn btn-outline-primary">Consultar factures</button>
+    </form>
+    <output id="uc007-invoice-entry-status" role="status" aria-live="polite"></output>
+    <p class="small mt-2">La consulta obre les factures autoritzades de la matrícula. Si n'hi ha més d'una, podràs triar-la abans de veure'n el detall.</p>
+    <a href="/alumnes/factura/" rel="nofollow">Cerca general de factures</a>
+</section>
+<script defer src="/js/uc007-invoice-entry.js?v=20261028-1"></script>
+HTML;
+    }
+}

@@ -29,11 +29,13 @@ foreach ($expected as $relative) {
     $code = is_file($gateway) ? file_get_contents($gateway) : false;
     $check(is_string($code), 'gateway exists: ' . $relative);
     if (!is_string($code)) continue;
-    $check(str_contains($code, "require " . '$intranetRoot' . " . '/" . $relative . "';"),
+    $target = str_starts_with($relative, 'ajax/') ? 'app/' . $relative : 'app/pages/' . $relative;
+    $check(str_contains($code, "require " . '$intranetRoot' . " . '/" . $target . "';"),
         'gateway fixed target: ' . $relative);
     $parts = explode('/', $relative);
     $expectedParents = count($parts);
-    $check(str_contains($code, "dirname(__DIR__, " . $expectedParents . ")"),
+    $rootExpr = $expectedParents === 1 ? 'dirname(__DIR__)' : "dirname(__DIR__, " . $expectedParents . ")";
+    $check(str_contains($code, $rootExpr),
         'gateway root depth: ' . $relative);
     $check(!str_contains($code, '$_GET') && !str_contains($code, '$_POST')
         && !str_contains($code, 'eval(') && !str_contains($code, 'include $_'),
