@@ -126,6 +126,11 @@ final class Uc107CourseFailureDiagnostic
         if (str_starts_with($message, 'UC106_JOURNAL_')
             || str_starts_with($message, 'UC107_JOURNAL_')) return 'CURS_JOURNAL_FAILURE';
         if ($sqlFailure !== null) {
+            // MySQL client errno 2014 is a cursor/result lifecycle problem,
+            // not a missing INSERT column or a duplicate academic enrollment.
+            if ((int) $sqlFailure->getCode() === 2014) {
+                return 'CURS_SQL_COMMANDS_OUT_OF_SYNC';
+            }
             return match ($stage) {
                 'COURSE_ALERT_SELECT' => 'CURS_SQL_ALERT',
                 'SMTP_CREDENTIALS', 'SMTP_CREDENTIALS_COPY', 'SMTP_CREDENTIALS_PRIMARY' => 'CURS_SQL_SMTP_CONFIG',
