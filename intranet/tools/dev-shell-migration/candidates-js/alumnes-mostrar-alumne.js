@@ -2,7 +2,7 @@
  * PRIVATE REVIEW ONLY: not served; business endpoints, CSRF, session and server byte parity NOT validated.
  * DO NOT copy into public/js until backend/HTTP gates pass. */
 var urlPagina = window.location.pathname.split('?')[0];
-let path = window.location.origin + "/intranet-dev/ajax/";
+let path = window.location.origin + "/ajax/";
 let hashUrl = null;
 function obtenirCsrfAlumnesLifecycle() {
 	const meta = document.querySelector('meta[name="csrf-token-alumnes-lifecycle"]');
@@ -1071,7 +1071,7 @@ function mostrarModalConsultaInformacio(id) {
 							link = "https://www.prisma.cat/campus/report/outline/user.php?id=" + id[3] + "&course=" + id[2] + "&mode=complete";
 					}
 					else if (id[1] == "dadesCursIntranet") {
-						link = "/intranet-dev/curs/mostrar-curs/#/" + id[2];
+						link = "/curs/mostrar-curs/#/" + id[2];
 					}
 					else if (id[1] == "cursMoodle") {
 						if (id[0] == 'moodle')
