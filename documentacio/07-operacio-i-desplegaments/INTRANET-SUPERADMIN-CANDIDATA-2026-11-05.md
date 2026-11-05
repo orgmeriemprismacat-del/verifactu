@@ -3,7 +3,7 @@
 **Branca:** `feat/intranet-superadmin-public-app-20261105`  
 **PR:** #1584 (substitueix #1539, tancada sense merge)  
 **Data:** 05/11/2026  
-**Estat:** implementació en branca; verificacions estructurals de repositori completades. **NO-GO HTTP/DB/hosting, sense merge a main.**
+**Estat:** integració de codi preparada per a `main` amb `INTRANET_ACCESS_MANAGER_ENABLED` desactivat per defecte. **NO-GO per desplegament/activació, SQL o ús operatiu fins a proves de DEV.**
 
 ## Destí físic canònic
 ```
@@ -87,6 +87,4 @@ La pantalla comparteix la sessió `PRISMA_INTRA_DEV_SESSION`; requereix sessió 
 - El menú original, inici, perfil, AJAX i assets de #1554 no tenen
   regressions. El manifest privat V2 es manté privat.
 
-**No hi ha cap prova HTTP/MySQL real executada en aquesta PR, ni FTP, ni
-edició dels comptes del servidor.** Aquesta fitxa marca clarament
-IMPLEMENTAT EN BRANCA, no VERIFICAT ni DESPLEGAT.
+**Verificació local 05/11/2026:** PHP 8.4.24: `access_manager_policy_test.php` i `test-superadmin-dev-allowed-accounts.php` PASS sobre els quatre blobs Git amb SHA idèntic als fitxers provats. Revisió estructural de 16 controls de sessió, gateway, menú, rol, perfil i flag PASS; sense CI remot disponible. Aquesta verificació permet integrar el codi **desactivat** en `main`, no activar-lo. **No hi ha prova del conjunt complet PHP CLI, cap MySQL/HTTP real, cap FTP ni edició de comptes al servidor.** Estat independent: CÓDI INTEGRABLE / FUNCIONALITAT NO VERIFICADA / NO DESPLEGADA.
