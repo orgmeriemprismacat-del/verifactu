@@ -18,6 +18,7 @@ $lintDirectories = ['public', 'app', 'templates', 'config', 'database', 'cli',
     'integration', 'prototypes', 'private'];
 $offlineChecks = [
     'tests/test-physical-private-root.php',
+    'tests/test-dev-login-hash-audit-advisory.php',
     'tests/test-direct-public-page-gateways.php',
     'tests/test-direct-public-ajax-gateways.php',
     'tests/test-private-canonical-includes.php',
