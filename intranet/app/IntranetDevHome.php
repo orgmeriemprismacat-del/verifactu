@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/LegacyMenuRoleVisibility.php';
 require_once __DIR__ . '/LegacyInvoiceReadAuthorization.php';
+require_once __DIR__ . '/IntranetHomeTopic.php';
 
 /** Original INTRA shell and migrated home/calendar data. No business writers. */
 final class IntranetDevHome
@@ -168,7 +169,8 @@ final class IntranetDevHome
             $body = '<div class="home-grid">';
             foreach ($features as $f) {
                 $section = $byId[(int) $f['ID_APARTAT_FUNCIO']] ?? null;$href = $section ? self::link($section) : null;
-                $body .= '<section class="card card-blau" data-function-id="' . (int) $f['ID'] . '"><div class="card-header"><h2 class="h5 mb-0">' . self::e($f['NOM_FUNCIO']) . '</h2></div><div class="card-body">'
+                $topic = IntranetHomeTopic::forFunctionId((int) $f['ID_FUNCIO']);
+                $body .= '<section class="card card-blau" data-home-topic="' . self::e($topic) . '" data-function-id="' . (int) $f['ID'] . '"><div class="card-header"><h2 class="h5 mb-0">' . self::e($f['NOM_FUNCIO']) . '</h2></div><div class="card-body">'
                     . '<p>' . nl2br(self::e($f['DESC_FUNCIO'])) . '</p>';
                 if ($section !== null && isset(self::CALENDARS[$section['URL']])) {
                     LegacyInvoiceReadAuthorization::assertCanView($user, $section['URL']);
