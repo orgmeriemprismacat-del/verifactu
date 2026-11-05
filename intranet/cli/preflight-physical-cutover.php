@@ -18,6 +18,7 @@ $lintDirectories = ['public', 'app', 'templates', 'config', 'database', 'cli',
     'integration', 'prototypes', 'private'];
 $offlineChecks = [
     'tests/test-physical-private-root.php',
+    'tests/test-dev-login-hash-audit-advisory.php',
     'tests/test-direct-public-page-gateways.php',
     'tests/test-direct-public-ajax-gateways.php',
     'tests/test-private-canonical-includes.php',
@@ -127,7 +128,7 @@ echo json_encode([
     'manual_acceptance_still_required' => [
         'Dedicated Apache vhost intranet-dev.prisma.cat with DocumentRoot exactly intranet/public; no Alias or URL prefix',
         'Comvive asset byte parity and missing JS endpoints',
-        'PRISMA_INTRA_DEV_ACCESS_V2 private manifest SHA pins',
+        'PRISMA_INTRA_DEV_ACCESS_V2 private account/DB config; 48 SHA pins advisory CLI-only',
         'Authenticated login/home/logout and CSRF/ACL HTTP tests',
         'Dedicated DEV/PRE host session isolation and rollback plan',
     ],

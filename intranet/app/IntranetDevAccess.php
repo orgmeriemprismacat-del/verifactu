@@ -62,22 +62,11 @@ final class IntranetDevAccess
             || !is_int($scope['setup_expires_at'] ?? null) || !is_array($scope['files'] ?? null)) {
             throw new RuntimeException('DEV_ACCESS_PRIVATE_CONFIGURATION_INVALID');
         }
-        $expectedFiles = ['public/index.php', 'public/preparar-acces-dev.php', 'app/IntranetDevAccess.php', 'app/IntranetDevCredentialWriter.php', 'public/css/intra-dev-access.css', 'app/IntranetRuntimeEnvironment.php', 'app/InvoiceReadDatabaseConnection.php', 'app/ConnexioIntranet.php', 'app/ConnexioWeb.php', 'app/IntranetIdentityEnvironment.php', 'app/IntranetRbacAuthorization.php', 'app/Usuari.php', 'app/Text.php', 'app/inc/comprovarSessio.php', 'app/IntranetDevHome.php', 'app/LegacyMenuRoleVisibility.php', 'app/LegacyInvoiceReadAuthorization.php', 'public/js/intra-dev-shell.js', 'public/assets/css/access.css', 'public/assets/css/general.min.css', 'public/assets/css/general_v5.min.css', 'public/assets/css/inici.min.css', 'public/assets/css/variables.css', 'public/assets/fonts/MaterialIcons-Regular.woff2', 'public/assets/fonts/roboto-latin-400-normal.woff2', 'public/assets/img/bg-login.jpg', 'public/assets/img/sidebar.jpg', 'public/assets/licenses/BOOTSTRAP_LICENSE.txt', 'public/assets/licenses/MATERIAL_LICENSE.txt', 'public/assets/licenses/ROBOTO_LICENSE.txt', 'public/assets/vendor/bootstrap.min.css', 'private/media/assets/img/profiles/40342476.jpg', 'private/media/assets/img/profiles/40360802.jpg', 'private/media/assets/img/profiles/40526355.png', 'private/media/assets/img/profiles/41532648.png', 'private/media/assets/img/profiles/41534353.png', 'private/media/assets/img/profiles/41603025.jpg', 'private/media/assets/img/profiles/41743111.jpg', 'private/media/assets/img/profiles/45171998.jpg', 'private/media/assets/img/profiles/77922662.jpg', 'private/media/assets/img/profiles/admin.jpg', 'private/media/assets/img/profiles/albus-dumbledore.jpg', 'private/media/assets/img/profiles/coord_pablo.jpg', 'private/media/assets/img/profiles/meriem-rol-altres.jpg', 'private/media/assets/img/profiles/secre_cristina.jpg', 'private/media/assets/img/profiles/testing.jpg', 'public/foto-perfil.php', 'public/.htaccess'];
-        if (count($scope['files']) !== count($expectedFiles) || array_diff($expectedFiles, array_keys($scope['files'])) !== []) {
-            throw new RuntimeException('DEV_ACCESS_PACKAGE_INCOMPLETE');
-        }
-        foreach ($scope['files'] as $name => $sha) {
-            $file = realpath($root . '/' . $name);
-            // The one-time setup entrypoint can be removed after provisioning.
-            // No other absent/changed dependency is accepted, including symlinks.
-            if ($name === 'public/preparar-acces-dev.php' && $file === false
-                && !file_exists($root . '/' . $name) && !is_link($root . '/' . $name)) continue;
-            if (!is_string($sha) || preg_match('/^[a-f0-9]{64}$/D', $sha) !== 1 || $file === false
-                || !str_starts_with($file, $root . '/') || !is_file($file)
-                || is_link($root . '/' . $name) || !hash_equals($sha, (string) hash_file('sha256', $file))) {
-                throw new RuntimeException('DEV_ACCESS_PACKAGE_HASH_MISMATCH');
-            }
-        }
+        // The private V2 file remains an identity/bootstrap configuration. Its
+        // legacy "files" map is only an avatar allowlist in the login runtime.
+        // Do not hash executable files or assets on every DEV HTTP request:
+        // legitimate FTPS deployments would otherwise lock out the operator.
+        // Keep the 48-file integrity audit CLI-only and advisory.
         if (!IntranetRuntimeEnvironment::load() || getenv('SIF_ENV') !== 'development'
             || getenv('INTRA_RBAC_NORMALIZED_READ_WRITE_ENABLED')) throw new RuntimeException('DEV_ACCESS_ENVIRONMENT_NOT_PREPARED');
         return $scope;
