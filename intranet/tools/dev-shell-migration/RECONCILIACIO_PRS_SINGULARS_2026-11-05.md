@@ -42,7 +42,7 @@ L'informe original de #1546 es conserva a `SECURITY_REVIEW_2026-11-04.md` amb un
 
 ## Eines de #1548 i cobertura equivalent
 
-El probe històric `scripts/intra_dev_asset_manifest_probe.php` i la seva prova no s'han copiat a la candidata perquè #1554 disposa de `scripts/intra_dev_asset_sha_probe.php`, `scripts/intra_dev_legacy_sources_probe.php` i `cli/preflight-dev-login-only.php`. No són idèntics; la cobertura del control de manifest s'ha reforçat expressament amb `tests/test_dev_login_v2_manifest_probe.py`. No es recuperen automàticament els fitxers de #1548 com si fossin versions vigents.
+El probe històric `scripts/intra_dev_asset_manifest_probe.php`, la seva guia i la prova `tests/test_intra_dev_asset_manifest_probe.py` ja són presents perquè la conciliació de `main` els ha incorporat. A #1554 es mantenen també `scripts/intra_dev_asset_sha_probe.php`, `scripts/intra_dev_legacy_sources_probe.php` i `cli/preflight-dev-login-only.php`. Les eines no són equivalents byte a byte, i per això s'ha reforçat expressament la cobertura del control de manifest amb `tests/test_dev_login_v2_manifest_probe.py`. Cap de les eines autoritza desplegar.
 
 Proves locals de fixture amb PHP 8.4:
 - `python3 intranet/tests/test_dev_login_v2_manifest_probe.py`: **8 casos passats** en un arbre temporal sintètic.
@@ -53,13 +53,19 @@ Proves locals de fixture amb PHP 8.4:
 
 Aquestes proves no acrediten les versions exactes del hosting, la identitat real, les factures, les sessions ni el panell SIF.
 
-## Seqüència d'acceptació abans de retarget a main
+## Conciliació amb `main` (05/11/2026)
+
+La PR #1554 **ja apunta a `main`**. Els 35 commits nous de `main` respecte al seu merge-base modificaven 26 fitxers: la branca de migració només coincidia en quatre camins, un dels quals era byte-idèntic. S'han preservat a la branca les versions més recents de la prova estricta de login i del document de seguretat; s'ha conciliat `public/README.md` amb els tres CSS, els sis JS i les eines d'inventari reals. Els altres fitxers de `main` (incloent les addicions de #1548, `original/`, `codi-drive/` i `web/`) s'han incorporat sense descartar la migració.
+
+Commit de conciliació: `e9566d7948d09106b2d3817e8fa5c07cffe78efa`, amb `main` com a segon pare. Després del merge, GitHub informa **177 commits per davant / 0 per darrere i `mergeable=true`**; l'estat de comprovacions és `unstable`, per tant **DRAFT / NO-GO**. No s'ha fusionat la PR a `main`.
+
+## Seqüència d'acceptació abans de la fusió amb `main`
 
 1. Executar `php intranet/cli/preflight-physical-cutover.php` i els tests de fixtures sobre un checkout complet amb PHP 8.4 (la suite Python per separat).
 2. Conciliar `original/` + `codi-drive/` + `app/` per als consumidors detectats del `Template`, així com el JS i els endpoints legacy ajornats (issue #1568). No publicar candidats sense proves.
 3. Al mirror privat fidel dels fitxers instal·lats a Comvive, executar `php intranet/cli/preflight-dev-login-only.php` i reconciliar **manualment** els 48 SHA del manifest V2. Mai copiar el manifest privat a Git, ni desactivar `DEV_ACCESS_PACKAGE_HASH_MISMATCH`.
 4. Validar en l'Apache real `https://intranet-dev.prisma.cat/`: DocumentRoot públic exacte, 404/403/410/503, cookies host-only, CSRF, login → home → logout, aïllament DEV/PRE i permisos.
-5. Revisar el diff complet de #1554 contra el `main` actual. La PR continua basant-se en #1553; **no fer merge ni retarget automàtic** fins a revisar els canvis concurrents i els gates.
+5. Revisar el diff complet de #1554 contra `main` després del commit `e9566d79`; la branca està al dia amb `main` però **continua draft i no té acceptació funcional**. No fusionar fins a revisar les comprovacions i les evidències d'Apache/HTTP/manifest.
 6. Acceptar expressament només el flux mínim d'accés que s'hagi provat. La resta de funcionalitats continuen 503/flags OFF fins a proves d'integració amb SIF.
 
 **Cap desplegament, login real, canvi de secrets, BD, SQL, mutació AEAT/TPV, re-pin automàtic ni fusió a main.** La reconciliació és de codi, proves i documentació; **DRAFT / NO-GO** fins a evidència real.
