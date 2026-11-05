@@ -901,6 +901,9 @@ try {
 
 	$tipusParam = 'autentificacioInscripcioCopiaInscripcions';
 	$stmt->execute();
+	// mysqli prepared SELECTs are unbuffered by default. Drain the result
+	// before re-executing this handle for the second credential identity.
+	$stmt->store_result();
 	$stmt->bind_result($valor);
 	$stmt->fetch();
 	$autentificacioInscripcio = explode('|',$valor);
@@ -908,8 +911,10 @@ try {
 	$passwordInsc = $autentificacioInscripcio[1];
 	$nameUserInsc = $autentificacioInscripcio[2];
 
+	$stmt->free_result();
 	$tipusParam = 'autentificacioInscripcio';
 	$stmt->execute();
+	$stmt->store_result();
 	$stmt->bind_result($valor);
 	$stmt->fetch();
 	$autentificacioInscripcio = explode('|',$valor);
@@ -1245,6 +1250,7 @@ try {
 	$stmt->bind_param("s", $tipusParam);
 	$tipusParam = 'autentificacioInscripcio';
 	$stmt->execute();
+	$stmt->store_result();
 	$stmt->bind_result($valor);
 	$stmt->fetch();
 	$autentificacioInscripcio = explode('|',$valor);
@@ -1258,8 +1264,10 @@ try {
 	$correuReplyHead = $email;
 	//
 	if ( $tipusDescompte == 4 ) {
+		$stmt->free_result();
 		$tipusParam = 'dadesMailFEUSOC';
 		$stmt->execute();
+		$stmt->store_result();
 		$stmt->bind_result($valor);
 		$stmt->fetch();
 		$dadesMailFEUSOC = explode('|',$valor);
