@@ -203,6 +203,7 @@ try {
 	$stmt->bind_param("s", $codiCurs);
 	$codiCurs = $textCodiCurs->obtenirText();
 	$stmt->execute();
+	if (!$stmt->store_result()) throw new RuntimeException('COURSE_INFO_RESULT_BUFFER_FAILED');
 	$stmt->bind_result($titol, $tipusCursServidor);
 	$stmt->fetch();
 	$tipusCurs = (string) $tipusCursServidor;
@@ -219,6 +220,7 @@ try {
 	$stmt->bind_param("s", $tipusParam);
 	$tipusParam = 'keyEncriptar';
 	$stmt->execute();
+	if (!$stmt->store_result()) throw new RuntimeException('COURSE_ENCRYPTION_KEY_RESULT_BUFFER_FAILED');
 	$stmt->bind_result($keyEncr);
 	$stmt->fetch();
 	$connexio->closeStmt();
@@ -231,7 +233,8 @@ try {
 		$textCodiCurs->obtenirText(), $novell === 1
 	);
 	$uc107Identity = ['dni' => $textDocumentacio->obtenirText(), 'curs' => $textCodiCurs->obtenirText(), 'any' => $numAny->obtenirNumero(), 'mes' => $textEdicio->obtenirText()];
-	$uc107Store = new Uc107MysqliEnrollmentMutexStore($connexio->connexio, $uc087Student);
+	// Only CURS opts into complete buffered single-row GET_LOCK/IS_USED_LOCK reads.
+	$uc107Store = new Uc107MysqliEnrollmentMutexStore($connexio->connexio, $uc087Student, [], true);
 	$uc107Scope = Uc107EnrollmentWriteScope::acquire($uc107Store, $uc107Identity);
 	$uc107Scope->assertOwned();
 	if ($uc111NeedsLink) {
@@ -288,6 +291,7 @@ try {
 	$any = $numAny->obtenirNumero();
 	$mes = $textEdicio->obtenirText();
 	$stmt->execute();
+	if (!$stmt->store_result()) throw new RuntimeException('COURSE_DATES_RESULT_BUFFER_FAILED');
 	$stmt->bind_result($idCursServidor, $datai, $dataf, $hores, $data_resol, $idPreuServidor, $cursEstatServidor);
 	$stmt->fetch();
 	$connexio->closeStmt();
@@ -318,6 +322,7 @@ try {
 	   $stmt=$connexio->prepare($cnsTitol);
 	   $stmt->bind_param("sds", $codiCurs, $anyReal, $mesReal);
 	   $stmt->execute();
+		if (!$stmt->store_result()) throw new RuntimeException('COURSE_PREVIOUS_TITLE_RESULT_BUFFER_FAILED');
 		$stmt->bind_result($titolReal);
 		$stmt->fetch();
 		$connexio->closeStmt();
@@ -1134,7 +1139,7 @@ try {
 	if ($idInserit <= 0) {
 		throw new RuntimeException('COURSE_ENROLLMENT_INSERT_ID_MISSING');
 	}
-	$stmt->fetch();
+	// INSERT has no result rows; calling fetch() here was a legacy misuse.
 	$connexio->closeStmt();
 	$uc107SqlStage = 'POST_INSERT_SNAPSHOTS';
 	if ($stackedPromotion) {
