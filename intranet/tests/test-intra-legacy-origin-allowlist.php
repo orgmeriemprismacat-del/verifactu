@@ -23,6 +23,7 @@ $check = static function (string $name, ?string $config, array $headers, bool $a
 $dev = 'https://intranet-dev.prisma.cat';
 $prod = 'https://intranet.prisma.cat';
 $good = [
+    'HTTP_HOST' => 'intranet-dev.prisma.cat',
     'HTTP_ORIGIN' => $dev,
     'HTTP_REFERER' => $dev . '/alumnes/factura/',
     'HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest',
@@ -30,6 +31,9 @@ $good = [
 try {
     $check('default_does_not_authorize_dev', null, $good, false);
     $check('dev_explicit_origin_works', $dev, $good, true);
+    $check('dev_missing_setting_rejects_prod_origin', null,
+        array_replace($good, ['HTTP_ORIGIN' => $prod, 'HTTP_REFERER' => $prod . '/']), false);
+    $check('dev_mixed_origin_setting_rejected', $dev . ',' . $prod, $good, false);
     $check('bad_origin_rejected', $dev, array_replace($good, ['HTTP_ORIGIN' => $dev . '.evil.example']), false);
     $check('bad_referer_rejected', $dev, array_replace($good, ['HTTP_REFERER' => $prod . '/']), false);
     $check('no_origin_or_referer_rejected', $dev, ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest'], false);
