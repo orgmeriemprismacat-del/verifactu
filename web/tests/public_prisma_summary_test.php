@@ -47,6 +47,19 @@ $course = [
     'cdd' => 'A1',
 ];
 $html = PublicPrismaSummary::renderHtml($course, 'abc');
+summaryAssert(str_contains($html, 'data-prisma-summary-critical="1"'),
+    'the shared summary carries resilient layout styles even without HTTP CSS');
+summaryAssert(str_contains($html, 'max-height:min(35dvh,300px)'),
+    'large summary images are limited on desktop');
+summaryAssert(str_contains($html, 'max-height:min(29dvh,230px)'),
+    'summary image cap adapts on mobile');
+summaryAssert(str_contains($html, 'overflow-y:auto'),
+    'long summary content remains scrollable within the viewport');
+summaryAssert(str_contains($html, 'CURS</span> '),
+    'course badge and title have a textual separator without CSS');
+summaryAssert(substr_count($html, 'data-prisma-summary-critical="1"') === 1,
+    'one critical fallback per summary modal');
+
 foreach ([
     'class="veure-tastet prisma-summary-modal modal fade"',
     'id="veure_tastet_abc"',
@@ -74,6 +87,8 @@ $pack = [
     'items' => [['Educació digital', '20 h'], ['Atenció a la diversitat', '30 h']], 'cdd' => ''
 ];
 $packHtml = PublicPrismaSummary::renderHtml($pack, '123');
+summaryAssert(str_contains($packHtml, 'data-prisma-summary-critical="1"'),
+    'pack uses the same resilient shared summary renderer');
 summaryAssert(str_contains($packHtml, 'class="veure-tastet prisma-summary-modal modal fade"'),
     'course and pack use identical modal root');
 summaryAssert(str_contains($packHtml, 'data-summary-kind="pack"'), 'pack context');

@@ -1,0 +1,147 @@
+{
+  "format": "PRISMA_C45_SELECTIVE_MAIN_INTEGRATION_QUALIFICATION_V1",
+  "public_C44_parent": "d7dd8150328791c9c6b83bcd44268457ddb96311",
+  "main_commits": [
+    "0f5ca2bfeadb00c88e10946076c34082ed3f2834",
+    "bab4d32ce6c2b456a4b81d20dc187c78ccd8f320"
+  ],
+  "public_main_source": "bab4d32ce6c2b456a4b81d20dc187c78ccd8f320",
+  "files": [
+    {
+      "path": "web/app/inc/PublicGenericContentPage.php",
+      "source_ref": "bab4d32ce6c2b456a4b81d20dc187c78ccd8f320",
+      "git_blob": "ec2df81c56ecb9ade7d62a3bc53818192cd6e0f3",
+      "sha256": "e5b7794ebdeb23439f4a3ee103f8e3f7a22b540b8ee707b30ffd6db552e226f6",
+      "bytes": 25594,
+      "baseline_git_blob": "8a59a5779737e9ca51db29231160463b359c9810",
+      "baseline_sha256": "fff0261850c0c38987f5ac7e92a481400ecf847f4ad2585c5efe9cdb67da4466",
+      "baseline_bytes": 20171,
+      "was_materialized": true
+    },
+    {
+      "path": "web/app/inc/PublicGenericContentSections.php",
+      "source_ref": "bab4d32ce6c2b456a4b81d20dc187c78ccd8f320",
+      "git_blob": "3956b4836f24ab68d998e6478eef4dbc0126f381",
+      "sha256": "2c57afc3b4c292cb9c3f1c560bee156e7740b04849af7a2c3f62cff2abec9ee3",
+      "bytes": 6265,
+      "baseline_git_blob": "456f94f8810a1b12b6fabf8472c6b735c163cd7b",
+      "baseline_sha256": "d77f3c7200b5b19d86f44888de1177d33d694517e323ae8ab7cbc3b947e0a003",
+      "baseline_bytes": 5153,
+      "was_materialized": false
+    },
+    {
+      "path": "web/app/inc/PublicPrismaShell.php",
+      "source_ref": "bab4d32ce6c2b456a4b81d20dc187c78ccd8f320",
+      "git_blob": "0456656cbd70d540746b2549cb9e1e1e3f4be23c",
+      "sha256": "d08ed799d0cf2d2487eca79e493286f0a071343bed8c4ceb6a29c480d042d51c",
+      "bytes": 7024,
+      "baseline_git_blob": "dc617cb1064bdab532b9436e7ef5cfaf70ea2a19",
+      "baseline_sha256": "d6b3b24b21155ffbf740c567a2c10061dc238f4d5df44b044cdb6c2be19822c0",
+      "baseline_bytes": 7024,
+      "was_materialized": false
+    },
+    {
+      "path": "web/app/inc/PublicPrismaSummary.php",
+      "source_ref": "bab4d32ce6c2b456a4b81d20dc187c78ccd8f320",
+      "git_blob": "92cfccb9efb0b804b6c184c3c748fabda6610116",
+      "sha256": "a9a14f49f908d0e143053f03b278317676f18e4313742d33f45f1bd9585f6275",
+      "bytes": 35344,
+      "baseline_git_blob": "ea8ec94ecd4e1f18dbf3d2a89acdeecff0c0517d",
+      "baseline_sha256": "6a95bea69b7f578580d354045cabb1e9aa7f18acd79c808251e6ff845076e034",
+      "baseline_bytes": 32004,
+      "was_materialized": false
+    },
+    {
+      "path": "web/app/inc/PublicTastetsOriginalLayout.php",
+      "source_ref": "bab4d32ce6c2b456a4b81d20dc187c78ccd8f320",
+      "git_blob": "3a8bba2ed6b9a489e2eda218ab19ea585ae05844",
+      "sha256": "8fa7762629fd87d1804730e737edffa539ffea0c03bf370bf9ef74df0a213098",
+      "bytes": 23244,
+      "baseline_git_blob": "909a47b9a868253b586c781bc11ca0e5f2787c4f",
+      "baseline_sha256": "de1ddf435954bc78e894080f586114b6379b8cfdd188f6a768871d33e898820c",
+      "baseline_bytes": 23244,
+      "was_materialized": false
+    },
+    {
+      "path": "web/public/css1619773569/prisma-resum.css",
+      "source_ref": "bab4d32ce6c2b456a4b81d20dc187c78ccd8f320",
+      "git_blob": "f282bdaf5497a76a3e12a6358b7c6a1ab711a738",
+      "sha256": "7f1eb8e9e1d0b64e5f0b5d850efca076e3eb014261363db208beb273b63b720f",
+      "bytes": 5340,
+      "baseline_git_blob": "3b9af64e40d04db516200a69f78ba5df6714ab4a",
+      "baseline_sha256": "730cb462fe72281931090127a6859da0d9a9ff6abde4e1bd21bce6b7b1c9d662",
+      "baseline_bytes": 4990,
+      "was_materialized": false
+    },
+    {
+      "path": "web/public/js1619773569/public-prisma-shell.js",
+      "source_ref": "bab4d32ce6c2b456a4b81d20dc187c78ccd8f320",
+      "git_blob": "fc99848fc8aa65dbb529347c8e2cd40bff359da3",
+      "sha256": "8d1b2d49749c6a60291067bb0489b9146ab0b56cd66d78c6b43df46a8a68214a",
+      "bytes": 8143,
+      "baseline_git_blob": "341361c56777a1ec5d3c3a3cc0a28c4c9f3d83f2",
+      "baseline_sha256": "57485f327c9c1dcde752e32399a08be694527602df5f4d57d345e5db48bb4ede",
+      "baseline_bytes": 7653,
+      "was_materialized": false
+    },
+    {
+      "path": "web/tests/public_generic_content_page_test.php",
+      "source_ref": "bab4d32ce6c2b456a4b81d20dc187c78ccd8f320",
+      "git_blob": "a15c2c699408c1341cdaeab8fb5d76d9eeadef72",
+      "sha256": "da00f915882ff3256496ca1e046a8e42ba51f919ae21d87dd279806b516cf472",
+      "bytes": 11919,
+      "baseline_git_blob": "caa2eb81e118512dc887317093c4ad36d8e062b2",
+      "baseline_sha256": "a204db4831c3c15b469c96b17a4055d5b581ba3e90941ca4bf96316d283c3da9",
+      "baseline_bytes": 8949,
+      "was_materialized": false
+    },
+    {
+      "path": "web/tests/public_generic_content_sections_test.php",
+      "source_ref": "bab4d32ce6c2b456a4b81d20dc187c78ccd8f320",
+      "git_blob": "67e5d3a7d9fe852f9cd6bae4a2477ba1f3eac16e",
+      "sha256": "454103abc80b14d784668c7ffbc5a934d57c535e893da0bf93151e432c6912dc",
+      "bytes": 3377,
+      "baseline_git_blob": "fe839ef4155d3322af42f8b92db5aea0e1326b8a",
+      "baseline_sha256": "826405fe360b1aedf124c143bcd4a49025299a6f38f67b6ed139e7acc7a5c673",
+      "baseline_bytes": 2220,
+      "was_materialized": false
+    },
+    {
+      "path": "web/tests/public_prisma_summary_test.php",
+      "source_ref": "bab4d32ce6c2b456a4b81d20dc187c78ccd8f320",
+      "git_blob": "e99809abf5c9cea9f32b851880c5c5fe06e1e2c9",
+      "sha256": "8b8e35fb066550506296075a326cee8c55f6962c8b03c71a2bc95a1e9180faa6",
+      "bytes": 9266,
+      "baseline_git_blob": "da2c57b991c7b00543a808124091f57c77defe7f",
+      "baseline_sha256": "ca46423e7c95ce0f890a639624fdf39e8401b4abfacb3bdc14a7247492621c16",
+      "baseline_bytes": 8384,
+      "was_materialized": false
+    }
+  ],
+  "native_php_version": "PHP 8.4.27 (cli) (built: Oct 21 2026 15:53:07) (NTS)",
+  "DOM_available": true,
+  "tests": [
+    {
+      "test": "web/tests/public_generic_content_page_test.php",
+      "exit_code": 0,
+      "seconds": 0.0397,
+      "test_sha256": "da00f915882ff3256496ca1e046a8e42ba51f919ae21d87dd279806b516cf472"
+    },
+    {
+      "test": "web/tests/public_generic_content_sections_test.php",
+      "exit_code": 0,
+      "seconds": 0.0401,
+      "test_sha256": "454103abc80b14d784668c7ffbc5a934d57c535e893da0bf93151e432c6912dc"
+    },
+    {
+      "test": "web/tests/public_prisma_summary_test.php",
+      "exit_code": 0,
+      "seconds": 0.0367,
+      "test_sha256": "8b8e35fb066550506296075a326cee8c55f6962c8b03c71a2bc95a1e9180faa6"
+    }
+  ],
+  "database_or_HTTP_exercised": false,
+  "SQL_or_MigrationRunner_changes_in_main_commits": false,
+  "publication_ancestry_must_preserve_both_public_parents": true,
+  "owner_branches_modified": false
+}

@@ -1,5 +1,7 @@
 # Documentació vigent del projecte VERI*FACTU / SIF
 
+**Continuació C45 (05/11):** [pont documental històric i revisions](07-operacio-i-desplegaments/MIGRACIO-PONT-HISTORIC-I-REVISIONS-C45-2026-11-05.md). Mode acotat dins del writer/outbox existent per als 72 casos, perfil pur de deu R addicionals i integració de dos commits de main. La qualificació de material deixa 292 revisions; els reports C43/C44 es conserven. Preparació i proves locals separades de l’aplicació real, CI i hosting.
+
 [Kit de reproducció C44](07-operacio-i-desplegaments/MIGRACIO-KIT-REPRODUCCIO-C44-2026-11-04.md): inputs privats complets, eines canòniques i distinció entre reproducció offline i traspàs real. [Encàrrec i límits](../00-control/01-governanca/EXEC-MIGRACIO-EMPAQUETAT-REPRODUCCIO-OFFLINE-2026-11-04-44.md).
 
 **Continuació 43 vigent (04/11):** [traspàs ordenat i límits](07-operacio-i-desplegaments/MIGRACIO-TRASPAS-CONTROLAT-C43-2026-11-04.md). Paquet privat verificat, DDL149 i bloqueig concurrent qualificats; assaig real de65 factures acotades i7 R per la via ordinària, amb replay i preservació. [Contracte documental WEB/UC011](05-bases-de-dades/MIGRACIO-CONTRACTE-PONT-DOCUMENTAL-HISTORIC-UC011-2026-11-04.md) preparat; writer històric,302 revisions materials i tall definitiu continuen oberts. Cap aplicació DEV o validació del hosting.

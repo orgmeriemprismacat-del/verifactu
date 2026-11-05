@@ -152,12 +152,14 @@ def schema_summary(path):
     return {'table_count':len(tables),'tables':sorted(tables),'ddl_statement_count':len(sql)}
 
 
-def prepare_reference_reports(inputs, hashes, output, generated=None):
+def prepare_reference_reports(inputs, hashes, output, generated=None,*,source_profile='current91-c43',source_profile_sha256=None):
     """Compose existing readers once; preserve their previous aggregate artifacts."""
     originals={name:inputs[name] for name in reference_diagnostics.ORIGINALS}
     targets={name:inputs[name] for name in ('web_dev','intra_dev','sif_dev')}
+    profile_options={} if source_profile=='current91-c43' and source_profile_sha256 is None else \
+        {'source_profile':source_profile,'source_profile_sha256':source_profile_sha256}
     report=reference_diagnostics.reconcile(originals,targets,
-        {name:hashes[name] for name in targets},output/'reference_diagnostics.json')
+        {name:hashes[name] for name in targets},output/'reference_diagnostics.json',**profile_options)
     if generated is not None:generated.json('reference_diagnostics.json',report)
     reused=report['reused_aggregate_reports']
     source=reused['original_lineage']
@@ -698,6 +700,9 @@ def invoice_preparation_preflight(scope, owner_checkout, owner_ref, owner=None,
 
 def verify_source_preflight(context, inputs, scope, owner_checkout=None, owner_ref=None):
     """Cheap closure rechecks; never repeat classification, baseline or ETL."""
+    selected=context.get('current_source_profile')
+    if selected is not None and table_plan.current_source_profile(selected['profile'],selected['sha256'])!=selected:
+        raise commercial.Stop('C45_CURRENT_SOURCE_PROFILE_CHANGED')
     if preparation_source_pins()!=(context['implementation'],context['contracts']):
         raise commercial.Stop('PREPARATION_IMPLEMENTATION_CHANGED_DURING_RUN')
     if validate_inputs(inputs,scope)!=context['hashes'] or _source_identities(inputs)!=context['source_identities']:
@@ -713,7 +718,8 @@ def verify_source_preflight(context, inputs, scope, owner_checkout=None, owner_r
 
 
 def source_preflight(inputs, scope='all', *, uc011_owner_checkout=None, uc011_owner_ref=None,
-                     prepare_invoice_migration=False,invoice_candidate_scope='administrative-missing'):
+                     prepare_invoice_migration=False,invoice_candidate_scope='administrative-missing',
+                     source_profile='current91-c43',source_profile_sha256=None):
     """Qualify original offline sources once, before creating any private output.
 
     The returned context is internal to this run. REVIEW remains a finding;
@@ -728,11 +734,13 @@ def source_preflight(inputs, scope='all', *, uc011_owner_checkout=None, uc011_ow
     if scope not in ('all','intra'):raise commercial.Stop('UNKNOWN_PREPARATION_SCOPE')
     if prepare_invoice_migration and scope!='all':
         raise commercial.Stop('INVOICE_PREPARATION_REQUIRES_ALL_SCOPE')
+    source_binding=table_plan.current_source_profile(source_profile,source_profile_sha256)
     implementation,contracts=preparation_source_pins()
     hashes=validate_inputs(inputs,scope)
     identities=_source_identities(inputs)
     classification_inputs=_classification_input_binding(scope,uc011_owner_checkout)
-    classification=table_plan.build_from_inputs(inputs,scope,owner_checkout=uc011_owner_checkout)
+    profile_options={} if source_binding is None else {'source_profile':source_profile,'source_profile_sha256':source_profile_sha256}
+    classification=table_plan.build_from_inputs(inputs,scope,owner_checkout=uc011_owner_checkout,**profile_options)
     if classification['blocker_codes']:
         raise commercial.Stop('TABLE_CLASSIFICATION_OR_FIELD_MAPPING_BLOCKED')
     schemas={key:schema_summary(path) for key,path in inputs.items()}
@@ -769,6 +777,7 @@ def source_preflight(inputs, scope='all', *, uc011_owner_checkout=None, uc011_ow
              'classification':classification,'schemas':schemas,'projection_coverage':projections,
              'baseline_review':baseline_review,'owner_contract':owner,'handoff_proof':proof,
              'web_execution_sequence':sequence}
+    if source_binding is not None:context['current_source_profile']=source_binding
     if prepare_invoice_migration:
         context['invoice_migration_preparation']=invoice_preparation_preflight(
             scope,uc011_owner_checkout,uc011_owner_ref,owner,invoice_candidate_scope)
@@ -803,6 +812,7 @@ def source_preflight_summary(context, scope):
                 'administrative_profile','owner_ref','application_allowed','ready_for_import')}
         if 'invoice_candidate_scope' in profile:
             result['invoice_migration_preparation']['invoice_candidate_scope']=profile['invoice_candidate_scope']
+    if 'current_source_profile' in context:result['current_source_profile']=context['current_source_profile']
     return result
 
 
@@ -1390,7 +1400,7 @@ def capture_target_coverage(generated, classification, output):
 
 def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*,
             uc011_owner_checkout=None,uc011_owner_ref=None,prepare_invoice_migration=False,
-            invoice_candidate_scope='administrative-missing'):
+            invoice_candidate_scope='administrative-missing',source_profile='current91-c43',source_profile_sha256=None):
     if zero_date_policy not in ('review','preserve-legacy'):raise commercial.Stop('UNAPPROVED_ZERO_DATE_POLICY')
     if type(prepare_invoice_migration) is not bool:
         raise commercial.Stop('INVOICE_PREPARATION_EXPLICIT_BOOLEAN_REQUIRED')
@@ -1403,6 +1413,8 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
     private_io.outside(output)
     if output.exists():raise commercial.Stop('PRIVATE_OUTPUT_ALREADY_EXISTS')
     invoice_options={'prepare_invoice_migration':True} if prepare_invoice_migration else {}
+    if source_profile!='current91-c43' or source_profile_sha256 is not None:
+        invoice_options.update(source_profile=source_profile,source_profile_sha256=source_profile_sha256)
     if invoice_candidate_scope!='administrative-missing':invoice_options['invoice_candidate_scope']=invoice_candidate_scope
     context=source_preflight(inputs,scope,uc011_owner_checkout=uc011_owner_checkout,
                              uc011_owner_ref=uc011_owner_ref,**invoice_options)
@@ -1445,7 +1457,9 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
         generated.file('administrative_invoice_history/'+case['file'],case['sha256'],case['bytes'])
         generated.json('administrative_invoice_history/'+administrative_history.REPORT_FILE,admin)
         generated.verify()
-        reports['references'],reports['lineage'],reports['bridges']=prepare_reference_reports(inputs,hashes,output,generated)
+        reference_options={} if source_profile=='current91-c43' and source_profile_sha256 is None else \
+            {'source_profile':source_profile,'source_profile_sha256':source_profile_sha256}
+        reports['references'],reports['lineage'],reports['bridges']=prepare_reference_reports(inputs,hashes,output,generated,**reference_options)
         reports['uc011']=export_uc011(inputs['legacy_gestio'],inputs['sif_dev'],output/'uc011_review_csv',
             source_hashes={name:hashes[name] for name in ('legacy_gestio','sif_dev')})
         for name,digest in reports['uc011']['files_sha256'].items():
@@ -1683,6 +1697,7 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
             'reviewed_source_is_not_runtime_integration_proof':True,
             'material_conciliation_complete':False,
             'historical_import_executed':False}
+    if 'current_source_profile' in context:summary['current_source_profile']=context['current_source_profile']
     def final_guard():
         verify_source_preflight(context,inputs,scope,uc011_owner_checkout,uc011_owner_ref)
         if scope=='all':
@@ -1916,7 +1931,8 @@ def _postflight_rbac(snapshot, exported):
 
 def postflight(originals,current_targets,expected_current_sha256,out_private,
                zero_date_policy='review',*,intra_as_of=None,current_manifest=None,
-               expected_manifest_sha256=None,preservation_originals=None):
+               expected_manifest_sha256=None,preservation_originals=None,
+               source_profile='current91-c43',source_profile_sha256=None):
     """Compose existing offline postflights against one explicitly pinned set.
 
     Publication is a bound REVIEW report, never acceptance of a server, schema,
@@ -1925,6 +1941,7 @@ def postflight(originals,current_targets,expected_current_sha256,out_private,
     """
     if zero_date_policy not in ('review','preserve-legacy'):
         raise commercial.Stop('UNAPPROVED_ZERO_DATE_POLICY')
+    source_binding=table_plan.current_source_profile(source_profile,source_profile_sha256)
     paths,hashes,identities,source_context=_postflight_input_binding(originals,current_targets,
         expected_current_sha256,current_manifest,expected_manifest_sha256)
     context_binding=json.dumps(source_context,sort_keys=True,separators=(',',':'))
@@ -1934,7 +1951,8 @@ def postflight(originals,current_targets,expected_current_sha256,out_private,
     originals={name:paths[name] for name in copy_diagnostics.ORIGINALS}
     targets={name:paths[name] for name in POSTFLIGHT_TARGETS}
     implementation,contracts=preparation_source_pins()
-    evidence=reference_diagnostics._source_evidence()
+    reference_options={} if source_binding is None else {'source_profile':source_profile,'source_profile_sha256':source_profile_sha256}
+    evidence=reference_diagnostics._source_evidence(**reference_options)
     # Reuse physical projection checks before creating any private output.
     copy_diagnostics._projection_coverage(paths)
     for name in ('legacy_gestio','web_dev'):
@@ -1961,6 +1979,8 @@ def postflight(originals,current_targets,expected_current_sha256,out_private,
     output=private_io.outside(output)
     if output.exists():raise commercial.Stop('POSTFLIGHT_OUTPUT_MUST_BE_NEW')
     def input_guard():
+        if source_binding is not None and table_plan.current_source_profile(source_profile,source_profile_sha256)!=source_binding:
+            raise commercial.Stop('C45_POSTFLIGHT_SOURCE_PROFILE_CHANGED')
         if json.dumps(source_context,sort_keys=True,separators=(',',':'))!=context_binding:
             raise commercial.Stop('POSTFLIGHT_SOURCE_CONTEXT_CHANGED')
         for name,path in paths.items():
@@ -1968,7 +1988,7 @@ def postflight(originals,current_targets,expected_current_sha256,out_private,
             if checked!=path or identity!=identities[name] or commercial.sha256(path)!=hashes[name]:
                 raise commercial.Stop('POSTFLIGHT_INPUT_CHANGED')
         if preparation_source_pins()!=(implementation,contracts) or \
-                reference_diagnostics._source_evidence()!=evidence:
+                reference_diagnostics._source_evidence(**reference_options)!=evidence:
             raise commercial.Stop('POSTFLIGHT_IMPLEMENTATION_OR_EVIDENCE_CHANGED')
     input_guard()
     output=private_io.directory(output)
@@ -1998,7 +2018,7 @@ def postflight(originals,current_targets,expected_current_sha256,out_private,
     references=reference_diagnostics.reconcile(originals,
         {name:targets[name] for name in ('web_dev','intra_dev','sif_dev')},
         {name:hashes[name] for name in ('web_dev','intra_dev','sif_dev')},
-        output/'references.json',intra_as_of=intra_as_of)
+        output/'references.json',intra_as_of=intra_as_of,**reference_options)
     generated.json('references.json',references);input_guard();generated.verify()
     administrative=administrative_history.reconcile(paths['legacy_gestio'],paths['gestio_dev'],
         hashes['gestio_dev'],output/'administrative_history',
@@ -2058,13 +2078,14 @@ def postflight(originals,current_targets,expected_current_sha256,out_private,
         'copy_deltas_are_private_diagnostics_not_execution_authority':True}
     if source_context is not None:
         report['source_context']=source_context
+    if source_binding is not None:report['current_source_profile']=source_binding
     def final_guard():
         input_guard();generated.verify(publication=True)
     publish_preparation_report(output,report,final_guard,publication_profile='postflight')
     return report
 
 
-def verify_prepared_package(prepared_dir, expected_report_sha256):
+def verify_prepared_package(prepared_dir, expected_report_sha256,*,source_profile='current91-c43',source_profile_sha256=None):
     """Verify a pristine transferred preparation using its external report hash.
 
     Reuse the generation-time artifact binder and batch readers. This reads no
@@ -2073,14 +2094,16 @@ def verify_prepared_package(prepared_dir, expected_report_sha256):
     of this pristine package; the existing batch verifier owns that phase.
     """
     try:
-        return _verify_prepared_package(prepared_dir,expected_report_sha256)
+        return _verify_prepared_package(prepared_dir,expected_report_sha256,
+            source_profile=source_profile,source_profile_sha256=source_profile_sha256)
     except Exception:
         # Underlying filesystem/parser exceptions may contain private paths or
         # row content. The public API and CLI expose a fixed error only.
         raise commercial.Stop('PREPARED_PACKAGE_VERIFICATION_BLOCKED') from None
 
 
-def _verify_prepared_package(prepared_dir, expected_report_sha256):
+def _verify_prepared_package(prepared_dir, expected_report_sha256,*,source_profile='current91-c43',source_profile_sha256=None):
+    source_binding=table_plan.current_source_profile(source_profile,source_profile_sha256)
     if not isinstance(expected_report_sha256,str) or batches.HEX.fullmatch(expected_report_sha256) is None:
         raise commercial.Stop('PREPARED_PACKAGE_EXTERNAL_REPORT_HASH_REQUIRED')
     raw_root=Path(prepared_dir).absolute()
@@ -2116,6 +2139,8 @@ def _verify_prepared_package(prepared_dir, expected_report_sha256):
             report.get('full_package_certified_complete') is not False:
         raise commercial.Stop('PREPARED_PACKAGE_PREPARATION_REPORT_REQUIRED')
     pins=preparation_source_pins()
+    if report.get('current_source_profile')!=source_binding:
+        raise commercial.Stop('PREPARED_PACKAGE_CURRENT_SOURCE_PROFILE_DIFFERS')
     if (report.get('implementation_sha256'),report.get('contract_sha256'))!=pins:
         raise commercial.Stop('PREPARED_PACKAGE_CURRENT_SOURCE_PINS_DIFFER')
     source_pins=json.loads((HERE/'source_snapshots_2026_10_29.json').read_text())['sources']
@@ -2212,6 +2237,8 @@ def _verify_prepared_package(prepared_dir, expected_report_sha256):
     no_pending()
     if preparation_source_pins()!=pins:
         raise commercial.Stop('PREPARED_PACKAGE_SOURCE_CHANGED_DURING_VERIFICATION')
+    if source_binding is not None and table_plan.current_source_profile(source_profile,source_profile_sha256)!=source_binding:
+        raise commercial.Stop('C45_PACKAGE_SOURCE_PROFILE_CHANGED')
     binding.verify(publication=True)
     final_digest,_,final_identity,final_raw=binding._inspect(marker,retain=True)
     if (final_digest,final_identity,final_raw)!=(digest,report_identity,raw) or \
@@ -2237,6 +2264,8 @@ def main(argv=None):
     p.add_argument('--scope',choices=('all','intra'),default='all')
     p.add_argument('--batch-size',type=int,default=100)
     p.add_argument('--mode',choices=('preflight','prepare','postflight','verify-package'),default='prepare')
+    p.add_argument('--source-profile',choices=('current91-c43','current91-c45'),default='current91-c43')
+    p.add_argument('--source-profile-sha256')
     p.add_argument('--prepared-dir',type=Path)
     p.add_argument('--expected-report-sha256')
     p.add_argument('--current-targets-manifest',type=Path)
@@ -2254,17 +2283,19 @@ def main(argv=None):
     cli=sys.argv[1:] if argv is None else list(argv)
     a=p.parse_args(cli)
     try:
+        source_options={} if a.source_profile=='current91-c43' and a.source_profile_sha256 is None else \
+            {'source_profile':a.source_profile,'source_profile_sha256':a.source_profile_sha256}
         candidate_scope_explicit=any(token.split('=',1)[0]=='--invoice-candidate-scope' for token in cli)
         if candidate_scope_explicit and (not a.prepare_invoice_migration or a.mode not in ('prepare','preflight') or a.scope!='all'):
             raise commercial.Stop('INVOICE_CANDIDATE_SCOPE_REQUIRES_ALL_SCOPE_INVOICE_PREPARATION')
         if a.prepare_invoice_migration and (a.mode not in ('prepare','preflight') or a.scope!='all'):
             raise commercial.Stop('INVOICE_PREPARATION_REQUIRES_ALL_SCOPE_PREPARE_OR_PREFLIGHT')
         if a.mode=='verify-package':
-            allowed={'--mode','--prepared-dir','--expected-report-sha256'}
+            allowed={'--mode','--prepared-dir','--expected-report-sha256','--source-profile','--source-profile-sha256'}
             if any(token.startswith('--') and token.split('=',1)[0] not in allowed for token in cli) or \
                     a.prepared_dir is None or a.expected_report_sha256 is None:
                 raise commercial.Stop('VERIFY_PACKAGE_REQUIRES_ONLY_PREPARED_INPUT_AND_EXTERNAL_HASH')
-            print(json.dumps(verify_prepared_package(a.prepared_dir,a.expected_report_sha256)));return 0
+            print(json.dumps(verify_prepared_package(a.prepared_dir,a.expected_report_sha256,**source_options)));return 0
         if a.source_dir is None or a.out_private is None or \
                 a.prepared_dir is not None or a.expected_report_sha256 is not None:
             raise commercial.Stop('PREPARATION_SOURCE_OUTPUT_OR_MODE_ARGUMENTS_INVALID')
@@ -2293,17 +2324,19 @@ def main(argv=None):
                 current['targets'],current['hashes'],a.out_private,a.zero_date_policy,
                 intra_as_of=a.intra_as_of,current_manifest=current['manifest_path'],
                 expected_manifest_sha256=current['manifest_sha256'],
-                preservation_originals={name:inputs[name] for name in PRESERVATION_ORIGINALS})
+                preservation_originals={name:inputs[name] for name in PRESERVATION_ORIGINALS},**source_options)
             print(json.dumps({'ok':True,'status':report['status'],'scope':report['scope'],
                               'review_required':True,'application_allowed':False,
                               'ready_for_cutover':False}));return 2
         if a.mode=='preflight':
             invoice_options={'prepare_invoice_migration':True} if a.prepare_invoice_migration else {}
+            invoice_options.update(source_options)
             if a.invoice_candidate_scope!='administrative-missing':invoice_options['invoice_candidate_scope']=a.invoice_candidate_scope
             context=source_preflight(inputs,a.scope,uc011_owner_checkout=a.uc011_owner_checkout,
                                      uc011_owner_ref=a.uc011_owner_ref,**invoice_options)
             print(json.dumps(source_preflight_summary(context,a.scope)));return 0
         invoice_options={'prepare_invoice_migration':True} if a.prepare_invoice_migration else {}
+        invoice_options.update(source_options)
         if a.invoice_candidate_scope!='administrative-missing':invoice_options['invoice_candidate_scope']=a.invoice_candidate_scope
         report=prepare(inputs,a.out_private,a.scope,a.batch_size,a.zero_date_policy,
             uc011_owner_checkout=a.uc011_owner_checkout,uc011_owner_ref=a.uc011_owner_ref,**invoice_options)

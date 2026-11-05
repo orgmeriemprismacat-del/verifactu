@@ -261,6 +261,12 @@ final class HistoricalInvoiceMigrationRepository
         }
     }
 
+    /** Read-only material contract shared with the documentary bridge. No SQL or import. */
+    public function historicalMaterial(array $normalizedPayload): array
+    {
+        return $this->idempotencyPayload($normalizedPayload);
+    }
+
     private function idempotencyPayload(array $payload): array
     {
         $issuer = is_array($payload['issuer'] ?? null) ? $payload['issuer'] : [];

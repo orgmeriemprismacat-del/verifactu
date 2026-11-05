@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-/** C44 pure eight-case requalification. No configuration, connection or import service. */
+/** Explicit C44/C45 pure requalification. No configuration, connection or import service. */
 function c44Need(bool $condition): void
 {
     if (!$condition) {
@@ -60,8 +60,13 @@ try {
     $raw = file_get_contents('php://stdin', false, null, 0, 8 * 1024 * 1024 + 1);
     c44Need(is_string($raw) && strlen($raw) <= 8 * 1024 * 1024);
     $request = json_decode($raw, false, 512, JSON_THROW_ON_ERROR);
-    c44Need($request instanceof stdClass
-        && ($request->format ?? null) === 'PRISMA_C44_REVIEWED_SUPPLEMENT_CURRENT_CORE_REQUEST_V1');
+    c44Need($request instanceof stdClass);
+    $sourceBackedR10 = ($request->format ?? null) === 'PRISMA_C45_SOURCE_BACKED_R10_CURRENT_CORE_REQUEST_V1';
+    c44Need($sourceBackedR10
+        ? ($request->profile ?? null) === 'c45-source-backed-r10'
+        : (($request->format ?? null) === 'PRISMA_C44_REVIEWED_SUPPLEMENT_CURRENT_CORE_REQUEST_V1'
+            && ($request->profile ?? null) !== 'c45-source-backed-r10'));
+    $expectedCases = $sourceBackedR10 ? 10 : 8;
     $root = $request->canonical_checkout ?? null;
     c44Need(is_string($root) && $root !== '' && realpath($root) === $root && !is_link($root));
     $paths = [
@@ -87,17 +92,26 @@ try {
             && !is_link($root . '/' . $path)
             && hash_file('sha256', $root . '/' . $path) === $pins[$path]);
     }
-    c44Need(is_array($request->cases ?? null) && count($request->cases) === 8);
+    c44Need(is_array($request->cases ?? null) && count($request->cases) === $expectedCases);
     require $root . '/sif/src/autoload.php';
     $builder = new Prisma\Sif\Service\HistoricalInvoicePayloadBuilder();
     $repository = new Prisma\Sif\Repository\HistoricalInvoiceMigrationRepository(new Prisma\Sif\Domain\UuidGenerator());
-    $method = new ReflectionMethod($repository, 'idempotencyPayload');
+    if ($sourceBackedR10) {
+        c44Need(method_exists($repository, 'historicalMaterial')
+            && is_callable([$repository, 'historicalMaterial']));
+    }
+    $method = $sourceBackedR10 ? null : new ReflectionMethod($repository, 'idempotencyPayload');
     $validator = new Prisma\Sif\Service\PayloadIdempotencyValidator();
-    $known = $seven = 0;
+    $known = $seven = $sourceBacked = 0;
     $sourceIds = [];
     foreach ($request->cases as $case) {
-        c44Need($case instanceof stdClass && in_array($case->component ?? null, ['known_r', 'separate_seven_r'], true));
-        $case->component === 'known_r' ? $known++ : $seven++;
+        c44Need($case instanceof stdClass && in_array($case->component ?? null,
+            $sourceBackedR10 ? ['source_backed_r10'] : ['known_r', 'separate_seven_r'], true));
+        if ($sourceBackedR10) {
+            $sourceBacked++;
+        } else {
+            $case->component === 'known_r' ? $known++ : $seven++;
+        }
         c44Need(($case->normalizer_input ?? null) instanceof stdClass && ($case->canonical_input ?? null) instanceof stdClass);
         $evidence = c44Array($case->normalizer_input);
         c44Need(is_int($evidence['legacy_rectification_id'] ?? null)
@@ -118,18 +132,26 @@ try {
             && $payload['invoice_status'] === 'HISTORICAL' && $payload['aeat_status'] === 'NO_VERIFACTU');
         $hash = $case->expected_material_sha256 ?? null;
         c44Need(is_string($hash) && preg_match('/^[a-f0-9]{64}$/D', $hash) === 1
-            && $validator->calculateHash($method->invoke($repository, $payload)) === $hash);
+            && $validator->calculateHash($sourceBackedR10
+                ? $repository->historicalMaterial($payload)
+                : $method->invoke($repository, $payload)) === $hash);
     }
-    c44Need($known === 1 && $seven === 7);
+    c44Need($sourceBackedR10 ? $sourceBacked === 10 : ($known === 1 && $seven === 7));
     foreach ($paths as $path) {
         c44Need(hash_file('sha256', $root . '/' . $path) === $pins[$path]);
     }
-    echo json_encode([
+    $result = $sourceBackedR10 ? [
+        'format' => 'PRISMA_C45_CURRENT_CORE_TEN_R_PURE_REQUALIFICATION_V1',
+        'status' => 'PASS_CURRENT_CORE_TEN_R_REQUALIFICATION_NOT_IMPORT_AUTHORITY',
+        'cases' => 10, 'source_backed_r10' => 10,
+    ] : [
         'format' => 'PRISMA_C44_CURRENT_CORE_EIGHT_R_PURE_REQUALIFICATION_V1',
         'status' => 'PASS_CURRENT_CORE_EIGHT_R_REQUALIFICATION_NOT_IMPORT_AUTHORITY',
         'cases' => 8, 'known_r' => 1, 'separate_seven_r' => 7,
-        'strict_normalizer_input_and_payload_matches' => 8,
-        'normalized_material_hash_matches' => 8,
+    ];
+    echo json_encode($result + [
+        'strict_normalizer_input_and_payload_matches' => $expectedCases,
+        'normalized_material_hash_matches' => $expectedCases,
         'php' => PHP_VERSION, 'PDO_extension_loaded' => extension_loaded('PDO'),
         'original_126b_execution_relabelled_as_current' => false,
         'configuration_or_service_loaded' => false, 'database_connections' => 0,

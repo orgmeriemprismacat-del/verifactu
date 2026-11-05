@@ -1,0 +1,233 @@
+{
+  "format": "PRISMA_C45_TOOLING_SYNTAX_AND_CI_QUALIFICATION_V1",
+  "status": "PASS_LOCAL_TARGETED_CHECKS_REMOTE_CI_UNRESOLVED",
+  "runtime": {
+    "PHP": "8.4.27",
+    "Python": "3.12.14",
+    "PDO_mysql": true,
+    "DOM": true,
+    "pcntl_fork": false
+  },
+  "changed_source_checks": [
+    {
+      "path": "scripts/migration/4bd-2026-10-29/build_table_migration_plan.py",
+      "kind": "Python_AST_compile",
+      "exit_code": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py",
+      "kind": "Python_AST_compile",
+      "exit_code": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/reconcile_current_references.py",
+      "kind": "Python_AST_compile",
+      "exit_code": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_current_source_profile.py",
+      "kind": "Python_AST_compile",
+      "exit_code": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_unified_current_postflight.py",
+      "kind": "Python_AST_compile",
+      "exit_code": 0
+    },
+    {
+      "path": "scripts/migration/compare_4bd_reproduction.py",
+      "kind": "Python_AST_compile",
+      "exit_code": 0
+    },
+    {
+      "path": "scripts/migration/prepare_4bd_review_disposition.py",
+      "kind": "Python_AST_compile",
+      "exit_code": 0
+    },
+    {
+      "path": "scripts/migration/test_prepare_4bd_review_disposition.py",
+      "kind": "Python_AST_compile",
+      "exit_code": 0
+    },
+    {
+      "path": "scripts/migration/tests/test_compare_4bd_reproduction.py",
+      "kind": "Python_AST_compile",
+      "exit_code": 0
+    },
+    {
+      "path": "scripts/migration/tests/test_verify_4bd_reviewed_supplements.py",
+      "kind": "Python_AST_compile",
+      "exit_code": 0
+    },
+    {
+      "path": "scripts/migration/verify_4bd_reviewed_supplements.php",
+      "kind": "PHP_8_4_27_lint",
+      "exit_code": 0
+    },
+    {
+      "path": "scripts/migration/verify_4bd_reviewed_supplements.py",
+      "kind": "Python_AST_compile",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/scripts/preview-web-sif-invoice-projection-uc011.php",
+      "kind": "PHP_8_4_27_lint",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/scripts/sync-web-invoice-relations.php",
+      "kind": "PHP_8_4_27_lint",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Repository/HistoricalInvoiceMigrationRepository.php",
+      "kind": "PHP_8_4_27_lint",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/WebInvoiceHistoricalPlanJournal.php",
+      "kind": "PHP_8_4_27_lint",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/WebInvoiceHistoricalPlanPreparation.php",
+      "kind": "PHP_8_4_27_lint",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/WebInvoiceRelationOutbox.php",
+      "kind": "PHP_8_4_27_lint",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/WebInvoiceRelationWriter.php",
+      "kind": "PHP_8_4_27_lint",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/WebSifInvoiceBridgePlanner.php",
+      "kind": "PHP_8_4_27_lint",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/WebSifInvoiceBridgeReadService.php",
+      "kind": "PHP_8_4_27_lint",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-uc011-source-backed-r10-native-private.php",
+      "kind": "PHP_8_4_27_lint",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-web-invoice-historical-journal-no-db.php",
+      "kind": "PHP_8_4_27_lint",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-web-invoice-historical-native-private.php",
+      "kind": "PHP_8_4_27_lint",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-web-invoice-historical-policy-no-db.php",
+      "kind": "PHP_8_4_27_lint",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-web-invoice-historical-preparation-no-db.php",
+      "kind": "PHP_8_4_27_lint",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-web-invoice-historical-writer-no-db.php",
+      "kind": "PHP_8_4_27_lint",
+      "exit_code": 0
+    },
+    {
+      "path": "web/app/inc/PublicGenericContentPage.php",
+      "kind": "PHP_8_4_27_lint",
+      "exit_code": 0
+    },
+    {
+      "path": "web/app/inc/PublicGenericContentSections.php",
+      "kind": "PHP_8_4_27_lint",
+      "exit_code": 0
+    },
+    {
+      "path": "web/app/inc/PublicPrismaShell.php",
+      "kind": "PHP_8_4_27_lint",
+      "exit_code": 0
+    },
+    {
+      "path": "web/app/inc/PublicPrismaSummary.php",
+      "kind": "PHP_8_4_27_lint",
+      "exit_code": 0
+    },
+    {
+      "path": "web/app/inc/PublicTastetsOriginalLayout.php",
+      "kind": "PHP_8_4_27_lint",
+      "exit_code": 0
+    },
+    {
+      "path": "web/tests/public_generic_content_page_test.php",
+      "kind": "PHP_8_4_27_lint",
+      "exit_code": 0
+    },
+    {
+      "path": "web/tests/public_generic_content_sections_test.php",
+      "kind": "PHP_8_4_27_lint",
+      "exit_code": 0
+    },
+    {
+      "path": "web/tests/public_prisma_summary_test.php",
+      "kind": "PHP_8_4_27_lint",
+      "exit_code": 0
+    }
+  ],
+  "syntax_summary": {
+    "PHP_lints": 24,
+    "Python_AST_compile": 11,
+    "failures": 0
+  },
+  "targeted_suites": {
+    "bridge_policy_material": 44,
+    "bridge_fake_PDO_persistence": 18,
+    "journal_private_path_and_resume": 34,
+    "preparer_source_and_private_path": 28,
+    "existing_ordinary_writer_methods": 5,
+    "closed_current_source_profile_and_existing_regressions": 149,
+    "comparison_C44_and_C45": 38,
+    "source_review_Python": 18,
+    "disposition_and_worksheet_Python": 10,
+    "source_review_PHP": 22,
+    "actual_source_R10_guard_mutations": 76
+  },
+  "workflow": {
+    "previous_explicit_Python_PHP_commands": 81,
+    "current_explicit_Python_PHP_commands": 90,
+    "all_old_run_blocks_preserved_exact": true,
+    "additional_path_filters": 12,
+    "mysql_job_byte_structure_unchanged": true,
+    "all_current_commands_executed_as_one_new_run": false,
+    "new_MySQL_job_added": false
+  },
+  "remote_CI_at_public_C44": {
+    "workflows": 29,
+    "jobs": 39,
+    "runner_assigned": 0,
+    "recorded_steps": 0,
+    "annotations_per_job": 2,
+    "annotation_text_available": false,
+    "web_fallback_job_page_HTTP": 404,
+    "billing_permission_or_platform_cause_proven": false,
+    "rerun_triggered": false,
+    "green": false
+  },
+  "limits": {
+    "local_results_are_remote_CI": false,
+    "hosting_qualified": false,
+    "deployment_performed": false,
+    "real_database_connections": 0
+  }
+}

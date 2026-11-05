@@ -1,0 +1,151 @@
+{
+  "format": "PRISMA_C45_HISTORICAL_DOCUMENTARY_NATIVE_QUALIFICATION_V1",
+  "status": "PASS_FINAL_FRESH_NATIVE_WITH_RETAINED_PREVIOUS_ATTEMPTS",
+  "public_parent": "d7dd8150328791c9c6b83bcd44268457ddb96311",
+  "governance_sha256": "44e3e0a5163d77cbbbb09ecedff18e680bbfe4d2a4bd41ccd37bcc7ae80dd804",
+  "handoff_sha256": "d4ff2294f658b97656ce996079a478414bd68e84b09102052be811e13959a17b",
+  "source_case_sha256": "73bd305807dfdaddbc298ec7697f1441d43bec8ca4ac190c3a9680768777c000",
+  "case_set_sha256": "ef3ccee9e524c7e845c3fadd44719b5f716be923563eb4a0a82caa4268410f2a",
+  "context_sha256": "ad39386bbe64b2a9c0837efe504721acacc649e302e428f86f28bfbcfea431f7",
+  "native_plan_sha256": "103a2f44a79802dc240b7329268d807066807329ccd4f8dee56c5d6ba0a630e1",
+  "runtime": {
+    "mysql": "8.0.40",
+    "php": "8.4.27",
+    "pdo_mysql": true,
+    "mysql_skip_networking": true,
+    "FK_checks_always_enabled": true
+  },
+  "fixture": {
+    "invoice_headers": 80,
+    "invoice_lines": 80,
+    "SIF_documentary_relations": 80,
+    "legacy_claims": 80,
+    "typed_rectification_edges": 8,
+    "WEB_full_enrollment_rows": 86,
+    "source_cells_readback_exact": 11894,
+    "whole_169_table_restore_or_migration_runner_execution_here": false
+  },
+  "read_only_preparation": {
+    "actual_cases_qualified": 72,
+    "source_members": 86,
+    "exit_code": 0,
+    "ready_for_write": false,
+    "receipt_sha256": "c6213ff8a2d6520d69decce896fad70ea6220d32201c8be0b250c0822e6b09a1",
+    "future_controlled_DEV_profile_tests": "OFFLINE_GUARDS_ONLY_NO_DEV_CONNECTION"
+  },
+  "executions": [
+    {
+      "kind": "INITIAL_FULL_ATTEMPT",
+      "exit_code": 1,
+      "assertions_before_failure": 609,
+      "failure": "SECOND_CONCURRENT_CHILD_CONNECTION_LIMIT_ERROR_1040",
+      "completed_before_failure": [
+        "ordinary_historical_denial",
+        "ordinary_outbox_skips_historical",
+        "expired_lease_denial",
+        "actual_post_insert_rollback",
+        "ambiguous_committed_WEB_replay",
+        "existing_PENDING_link_preservation"
+      ]
+    },
+    {
+      "kind": "INTERMEDIATE_RESUME",
+      "exit_code": 1,
+      "assertions_before_failure": 587,
+      "failure": "CONNECTION_LIMIT_ERROR_1040_RETAINED"
+    },
+    {
+      "kind": "RESUME_AFTER_RELEASING_PARENT_TEST_CONNECTIONS",
+      "exit_code": 0,
+      "assertions": 738,
+      "independent_concurrent_PHP_PDO_children": 2,
+      "receipt_sha256": "4c179a1c0f989abef662b295f8ff4c16e5561426121e19515818c909acd1eebf"
+    },
+    {
+      "kind": "FINAL_READ_ONLY_REPLAY_VERIFICATION",
+      "exit_code": 0,
+      "assertions": 595,
+      "runner_sha256": "542c4335a82bb289cd153d7b99c730ac0c62c0a1c2962c8f09823e4375587bf6",
+      "receipt_sha256": "16a5219122ae5b873241f8ca31b56d25fb0474dd36b9e51d428905a5aa88ffd6"
+    },
+    {
+      "kind": "FINAL_FRESH_ISOLATED_FIXTURE_CURRENT_SOURCE",
+      "exit_code": 0,
+      "assertions": 762,
+      "receipt_sha256": "736f1c7d6289c54d2e555443437322656575885b7e2da06c8a59a5435f6219ee",
+      "target_profile_sha256": "8bbc2cb3e311470574dcf8d9d40b0d93e8e285ef37a2ddd62c741250fc4e7fc2",
+      "source_hashes_unchanged_during_run": true,
+      "source_sha256": {
+        "sif/src/Service/WebSifInvoiceBridgePlanner.php": "21b7d373ee1a97c5fd0b36b7b2566e78db96a2dbe5809e6539f8b9fef1bd3616",
+        "sif/src/Service/WebSifInvoiceBridgeReadService.php": "7b50d0af90c826a6c3417bfaf59b5f6f62dc287d236a4d48413580e303530783",
+        "sif/src/Service/WebInvoiceRelationWriter.php": "a61e640bcbe968268930d910db7218faf05a71a4bb39590390551dd71c824857",
+        "sif/src/Service/WebInvoiceRelationOutbox.php": "a4561c160a667e79894bd0b22bdb0cef9f10b66f87dda0d55a2a3ede50495563",
+        "sif/src/Service/WebInvoiceHistoricalPlanJournal.php": "331ac4cf759efdf701956520f4a965af754fd7837268affa6ed25b7a3be0f7bc",
+        "sif/src/Service/WebInvoiceHistoricalPlanPreparation.php": "32059e36b1850c505948e1b160815ff4b964bc4d2bda0108dd46b753cc4fc021",
+        "sif/src/Repository/HistoricalInvoiceMigrationRepository.php": "c25958c71a14e3e828ca9a5cba64f04983506ace893e6b618d0037afc28d7578",
+        "sif/scripts/sync-web-invoice-relations.php": "70ba385275dd762fb2f965fbf541cb14551c613e63c0b75b8cedace0ccd03faf",
+        "sif/scripts/preview-web-sif-invoice-projection-uc011.php": "c88345ede8192aef7db65b86ab86c8e69769e22627e36351d5a9a1b7d105206f",
+        "sif/tests/run-web-invoice-historical-native-private.php": "542c4335a82bb289cd153d7b99c730ac0c62c0a1c2962c8f09823e4375587bf6"
+      },
+      "result": {
+        "status": "PASS",
+        "scope": "ISOLATED_MYSQL_8_0_40_DOCUMENTARY_72",
+        "assertions": 762,
+        "mode": "full",
+        "application_executed": true,
+        "completed_scope_replay": true,
+        "recovered_duplicate_claims": 0,
+        "documents": 72,
+        "web_links": 72,
+        "outbox_done": 72,
+        "source_graph_preserved": true,
+        "enrollment_context_preserved": true,
+        "ordinary_mode_denial": true,
+        "ordinary_worker_skips_historical": true,
+        "expired_lease_denial": true,
+        "actual_post_insert_rollback": true,
+        "ambiguous_commit_replay": true,
+        "pending_link_preserved": true,
+        "concurrent_duplicate_delivery_processes": 2,
+        "plan_sha256": "103a2f44a79802dc240b7329268d807066807329ccd4f8dee56c5d6ba0a630e1",
+        "source_graph_sha256": {
+          "factura": "710fdb8c891bd25d0b74bc63232116622d96cba4565dbec2fd48a665e6666317",
+          "factura_linia": "e7505aeb9701999ff2a4235dd1fdd88ccb84d6384d65955525aeb534f35b0552",
+          "fact_rels": "a41d8a8d9aa4eeb3ed8138ad8dc5f1ae16516996775cefdf04820e672b1c9aef",
+          "historical_invoice_legacy_coverage": "32991b1522ce52cd4a01193452d55697efa21ff5144367cb3d4497510925655f",
+          "factura_rectificacio": "5b272841393d0aa1b16d9faa86e88522feef7db14adbb9c80c8d18eb81ec0cd6",
+          "invoice_before_payment_coverage": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "DEV_or_production_connected": false,
+        "full_migration_or_hosting_certified": false
+      },
+      "original_R1_fixture_and_R10_results_retained": true
+    }
+  ],
+  "final": {
+    "WEB_documentary_links": 72,
+    "outbox_DONE": 72,
+    "SIF_source_graph_preserved": true,
+    "WEB_86_enrollments_preserved": true,
+    "source_graph_sha256": {
+      "factura": "710fdb8c891bd25d0b74bc63232116622d96cba4565dbec2fd48a665e6666317",
+      "factura_linia": "e7505aeb9701999ff2a4235dd1fdd88ccb84d6384d65955525aeb534f35b0552",
+      "fact_rels": "a41d8a8d9aa4eeb3ed8138ad8dc5f1ae16516996775cefdf04820e672b1c9aef",
+      "historical_invoice_legacy_coverage": "32991b1522ce52cd4a01193452d55697efa21ff5144367cb3d4497510925655f",
+      "factura_rectificacio": "5b272841393d0aa1b16d9faa86e88522feef7db14adbb9c80c8d18eb81ec0cd6",
+      "invoice_before_payment_coverage": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "assertions_summed": false,
+    "single_fresh_all_scenarios_success": true
+  },
+  "private_combined_receipt_sha256": "68bb6492c0fd0f1cbd2f2e65ad5148836d07f05091a6708fd92a6269d5a56167",
+  "boundaries": {
+    "DEV_or_production_connected": false,
+    "fiscal_records_hashes_payments_refunds_created": false,
+    "individual_invoice_or_PDF_rights_created": false,
+    "whole_migration_or_hosting_certified": false,
+    "historical_source_invoices_modified": false,
+    "ledger_manually_edited": false
+  },
+  "previous_native_plan_sha256": "1ba9eea356da89101701c6d2ddbae4cfe43a187e5c6b77b5aad2722882fbb1c2"
+}

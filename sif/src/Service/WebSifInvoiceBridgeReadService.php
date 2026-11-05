@@ -134,6 +134,341 @@ final class WebSifInvoiceBridgeReadService
         return $result;
     }
 
+    /** SELECT-only verification of the exact reviewed plan; never returns write authority. */
+    public function previewHistorical(PDO $sif, PDO $web, array $plan): array
+    {
+        WebSifInvoiceBridgePlanner::assertHistoricalPlan($plan);
+        $items = [];
+        $qualified = true;
+        foreach ($plan['cases'] as $case) {
+            try {
+                $this->previewHistoricalCase($sif, $web, $plan, $case);
+                $items[] = ['status' => 'QUALIFIED', 'reason_codes' => []];
+            } catch (\DomainException $error) {
+                $qualified = false;
+                $items[] = ['status' => 'REVIEW_REQUIRED', 'reason_codes' => [$error->getMessage()]];
+            }
+        }
+        return ['status' => $qualified ? 'QUALIFIED' : 'REVIEW_REQUIRED',
+            'ready_for_write' => false, 'payment_authorized' => false,
+            'invoice_download_authorized' => false, 'case_count' => count($items), 'cases' => $items];
+    }
+
+    /**
+     * Re-resolve the real claim, material, typed R lineage and full WEB context.
+     * Called again by the canonical writer under its WEB group locks. Only
+     * WEB reads use FOR UPDATE; SIF invoices and source graphs stay immutable.
+     */
+    public function previewHistoricalCase(PDO $sif, PDO $web, array $plan, array $case, bool $lockWeb = false): array
+    {
+        WebSifInvoiceBridgePlanner::assertHistoricalPlan($plan);
+        WebSifInvoiceBridgePlanner::assertHistoricalCase($case);
+        $registered = array_values(array_filter($plan['cases'], static fn(array $row): bool =>
+            $row['legacy_invoice_id'] === $case['legacy_invoice_id']));
+        if (count($registered) !== 1 || $registered[0] !== $case) {
+            throw new \DomainException('HISTORICAL_CASE_NOT_IN_PLAN');
+        }
+        $this->assertHistoricalTargets($sif, $web, $plan['targets']);
+        $uuid = $case['uuid_factura'];
+        $id = $case['legacy_invoice_id'];
+        $claims = self::historicalRows($sif,
+            "SELECT * FROM historical_invoice_legacy_coverage
+             WHERE SOURCE_TYPE='HISTORIC_WEB_FACTURES' AND SOURCE_ID=? LIMIT 2", [$id]);
+        if (count($claims) !== 1 || strtolower((string) ($claims[0]['UUID_FACTURA'] ?? '')) !== $uuid) {
+            throw new \DomainException('HISTORICAL_CLAIM_IDENTITY_CHANGED');
+        }
+        self::sameHistoricalRows([$case['expected_claim']], $claims, 'HISTORICAL_CLAIM_CHANGED');
+        $invoices = self::historicalRows($sif, 'SELECT * FROM factura WHERE UUID_FACTURA=? LIMIT 2', [$uuid]);
+        if (count($invoices) !== 1) throw new \DomainException('HISTORICAL_INVOICE_NOT_UNIQUE');
+        $invoice = $invoices[0];
+        if (($invoice['ESTAT_FACTURA'] ?? null) !== 'HISTORICAL'
+            || ($invoice['ESTAT_AEAT'] ?? null) !== 'NO_VERIFACTU'
+            || ($invoice['SOURCE_CHANNEL'] ?? null) !== 'MIGRACIO'
+            || !in_array($invoice['TIPUS_FACTURA'] ?? null, ['F1','F2','R1','R3','R4'], true)
+            || (($invoice['TIPUS_FACTURA'][0] === 'R' ? 'RECTIFICATIVA' : 'INVOICE') !== $case['document_type'])
+            || (string) ($claims[0]['IDEMPOTENCY_KEY'] ?? '') !== (string) ($invoice['IDEMPOTENCY_KEY'] ?? '')) {
+            throw new \DomainException('HISTORICAL_DOCUMENT_PROVENANCE_CHANGED');
+        }
+        self::sameHistoricalRows([$case['expected_invoice']], $invoices, 'HISTORICAL_INVOICE_CHANGED');
+        $lines = self::historicalRows($sif,
+            'SELECT * FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ORDRE,ID LIMIT 1001', [$uuid]);
+        $relations = self::historicalRows($sif,
+            'SELECT * FROM fact_rels WHERE UUID_FACTURA=? ORDER BY ID LIMIT 1001', [$uuid]);
+        if (count($lines) > 1000 || count($relations) > 1000) {
+            throw new \DomainException('HISTORICAL_MATERIAL_EXCESSIVE');
+        }
+        self::sameHistoricalRows($case['expected_lines'], $lines, 'HISTORICAL_LINES_CHANGED');
+        self::sameHistoricalRows($case['expected_relations'], $relations, 'HISTORICAL_RELATIONS_CHANGED');
+        $aliases = array_values(array_filter($relations, static fn(array $r): bool =>
+            ($r['SOURCE_TYPE'] ?? null) === 'HISTORIC_WEB_FACTURES'));
+        if (count($aliases) !== 1 || ($aliases[0]['RELATION_TYPE'] ?? null) !== 'HISTORIC_LINK'
+            || (string) $aliases[0]['SOURCE_ID'] !== (string) $id
+            || (string) $aliases[0]['FACTURA_RELACIONADA'] !== (string) $case['source_group']) {
+            throw new \DomainException('HISTORICAL_SOURCE_ALIAS_CHANGED');
+        }
+        $rectifications = self::historicalRows($sif,
+            'SELECT * FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICATIVA=? ORDER BY UUID_FACTURA_RECTIFICADA LIMIT 21', [$uuid]);
+        self::sameHistoricalRows($case['expected_rectifications'], $rectifications, 'HISTORICAL_RECTIFICATION_CHANGED', true);
+        $isR = $case['document_type'] === 'RECTIFICATIVA';
+        if (($isR && ($rectifications === [] || count($rectifications) > 20))
+            || (!$isR && ($rectifications !== [] || $case['expected_parent_claims'] !== []
+                || $case['expected_parent_invoices'] !== [] || $case['expected_parent_relations'] !== []))) {
+            throw new \DomainException('HISTORICAL_RECTIFICATION_SCOPE_CHANGED');
+        }
+        $parentClaims = $parentInvoices = $parentRelations = [];
+        $sourceR = $case['normalized_payload']['rectification'] ?? null;
+        $sourceParents = $isR ? ($sourceR['originals'] ?? [$sourceR]) : [];
+        if (count($sourceParents) !== count($rectifications)) {
+            throw new \DomainException('HISTORICAL_RECTIFICATION_SOURCE_CHANGED');
+        }
+        $targetPayload = $case['normalized_payload'];
+        $targetParents = [];
+        foreach ($rectifications as $row) {
+            $parentUuid = strtolower((string) $row['UUID_FACTURA_RECTIFICADA']);
+            $details = json_decode((string) ($row['DETAILS'] ?? ''), true, 16, JSON_THROW_ON_ERROR);
+            $parentId = is_array($details) ? ($details['legacy_original_id'] ?? null) : null;
+            $parents = array_values(array_filter($sourceParents, static fn($p): bool =>
+                is_int($parentId) && is_array($p) && ($p['original_legacy_id'] ?? null) === $parentId));
+            if (count($parents) !== 1 || !is_array($details)) {
+                throw new \DomainException('HISTORICAL_RECTIFICATION_DETAILS_CHANGED');
+            }
+            $parent = $parents[0];
+            $expectedDetails = ['historical_only' => true, 'legacy_rectification_id' => $id,
+                'legacy_original_id' => $parent['original_legacy_id'],
+                'review_reference_sha256' => $parent['review_reference_sha256']];
+            ksort($details); ksort($expectedDetails);
+            if ($details !== $expectedDetails || $row['MODE_RECTIFICACIO'] !== $parent['mode']
+                || $row['MOTIU'] !== $parent['reason']) {
+                throw new \DomainException('HISTORICAL_RECTIFICATION_DETAILS_CHANGED');
+            }
+            $pc = self::historicalRows($sif,
+                "SELECT * FROM historical_invoice_legacy_coverage WHERE SOURCE_TYPE='HISTORIC_WEB_FACTURES' AND SOURCE_ID=? LIMIT 2",
+                [$parent['original_legacy_id']]);
+            $pi = self::historicalRows($sif, 'SELECT * FROM factura WHERE UUID_FACTURA=? LIMIT 2', [$parentUuid]);
+            $pr = self::historicalRows($sif,
+                "SELECT * FROM fact_rels WHERE UUID_FACTURA=? AND SOURCE_TYPE='HISTORIC_WEB_FACTURES' LIMIT 2", [$parentUuid]);
+            if (count($pc) !== 1 || count($pi) !== 1 || count($pr) !== 1
+                || strtolower((string) $pc[0]['UUID_FACTURA']) !== $parentUuid
+                || (string) $pr[0]['SOURCE_ID'] !== (string) $parent['original_legacy_id']
+                || ($pr[0]['RELATION_TYPE'] ?? null) !== 'HISTORIC_LINK'
+                || ($pi[0]['ESTAT_FACTURA'] ?? null) !== 'HISTORICAL'
+                || ($pi[0]['ESTAT_AEAT'] ?? null) !== 'NO_VERIFACTU'
+                || ($pi[0]['SOURCE_CHANNEL'] ?? null) !== 'MIGRACIO'
+                || !in_array($pi[0]['TIPUS_SERIE']??null,['A','D'],true)
+                || ($pc[0]['IDEMPOTENCY_KEY']??null)!==($pi[0]['IDEMPOTENCY_KEY']??null)
+                || ($pi[0]['NUM_VISIBLE'] ?? null) !== $parent['original_num_visible']
+                || ($pi[0]['EMISSOR_NIF'] ?? null) !== ($invoice['EMISSOR_NIF'] ?? null)) {
+                throw new \DomainException('HISTORICAL_PARENT_IDENTITY_CHANGED');
+            }
+            if ($pi[0]['TIPUS_SERIE']==='D') {
+                $decision='DEC-DATA-HISTORICAL-D-ARCHIVE-2026-10-14-01';
+                if (($parent['original_archive_decision']??null)!==$decision) {
+                    throw new \DomainException('HISTORICAL_PARENT_ARCHIVE_APPROVAL_CHANGED');
+                }
+                $audit=self::historicalRows($sif,"SELECT UUID_EVENT FROM sif_audit_event
+                    WHERE RESOURCE_TYPE='FACTURA' AND RESOURCE_ID=?
+                    AND ACTION='IMPORT_HISTORICAL_ALIAS' AND RESULT='SUCCEEDED'
+                    AND REASON_CODE='APPROVED_LEGACY_ALIAS'
+                    AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.decision'))=?
+                    AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.uuid_factura'))=?
+                    AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.num_visible'))=? LIMIT 2",
+                    [$parentUuid,$decision,$parentUuid,$parent['original_num_visible']]);
+                if (count($audit)!==1) throw new \DomainException('HISTORICAL_PARENT_ARCHIVE_APPROVAL_CHANGED');
+            }
+            array_push($parentClaims, ...$pc); array_push($parentInvoices, ...$pi); array_push($parentRelations, ...$pr);
+            // Target identity is re-resolved through the actual unique claim.
+            // Only this UUID may differ from the pinned source's prepared R.
+            $targetParent=$parent; $targetParent['original_uuid_factura']=$parentUuid;
+            $targetParents[]=$targetParent;
+        }
+        if ($isR) {
+            usort($targetParents,static fn(array $a,array $b):int=>strcmp($a['original_uuid_factura'],$b['original_uuid_factura']));
+            $targetPayload['rectification']=isset($sourceR['originals'])?['originals'=>$targetParents]:$targetParents[0];
+            HistoricalRectificationEvidence::assertPrepared($targetPayload['rectification'],$id);
+        }
+        self::assertPersistedHistoricalMaterial($case,$invoice,$lines,$relations,$targetPayload);
+        self::sameHistoricalRows($case['expected_parent_claims'], $parentClaims, 'HISTORICAL_PARENT_CLAIM_CHANGED');
+        self::sameHistoricalRows($case['expected_parent_invoices'], $parentInvoices, 'HISTORICAL_PARENT_INVOICE_CHANGED');
+        self::sameHistoricalRows($case['expected_parent_relations'], $parentRelations, 'HISTORICAL_PARENT_SOURCE_CHANGED');
+        $members = self::historicalRows($web,
+            'SELECT ID,FACTURA_RELACIONADA,`ANY`,MES,CURS,IDPAG,ENTITAT FROM inscripcions
+             WHERE FACTURA_RELACIONADA=? ORDER BY ID LIMIT 5001' . ($lockWeb ? ' FOR UPDATE' : ''), [$case['source_group']]);
+        $result = $this->planner->planHistoricalDocumentary($case, $members);
+        $links = self::historicalRows($web,
+            'SELECT * FROM fact_rels WHERE LOWER(SIF_UUID_FACTURA)=? ORDER BY ID' . ($lockWeb ? ' FOR UPDATE' : ''), [$uuid]);
+        $canonical=$result['candidates'][0]['idempotency_key'];
+        $legacy=hash('sha256','SIF|WEB|FACT_RELS|V1|'.$case['source_group'].'|'.$uuid);
+        $collisions=self::historicalRows($web,
+            'SELECT * FROM fact_rels WHERE IDEMPOTENCY_KEY IN (?,?)' . ($lockWeb ? ' FOR UPDATE' : ''), [$canonical,$legacy]);
+        $result['link_action']=WebInvoiceRelationWriter::inspectHistoricalLink($case,$links,$collisions);
+        $outbox=self::historicalRows($sif,
+            'SELECT STATUS FROM web_invoice_relation_outbox WHERE UUID_FACTURA=? LIMIT 2',[$uuid]);
+        if (count($outbox)>1 || ($outbox!==[] && (!in_array($outbox[0]['STATUS']??null,
+                ['PENDING','IN_PROGRESS','RETRY','DONE'],true)
+            || ($outbox[0]['STATUS']==='DONE' && $result['link_action']!=='REPLAY')))) {
+            throw new \DomainException('HISTORICAL_OUTBOX_REQUIRES_REVIEW');
+        }
+        $result['live_sif_verified'] = true;
+        $result['target_identity_verified'] = true;
+        $result['cross_database_atomic_snapshot'] = false;
+        return $result;
+    }
+
+    private function assertHistoricalTargets(PDO $sif, PDO $web, array $targets): void
+    {
+        foreach (['sif' => $sif, 'web' => $web] as $channel => $db) {
+            if ($db->getAttribute(PDO::ATTR_ERRMODE) !== PDO::ERRMODE_EXCEPTION) {
+                throw new \RuntimeException('HISTORICAL_STRICT_PDO_REQUIRED');
+            }
+            $rows = self::historicalRows($db, 'SELECT DATABASE() AS database_name, @@server_uuid AS server_uuid', []);
+            if ($channel === 'sif' && $db->inTransaction()) {
+                throw new \RuntimeException('HISTORICAL_SIF_AUTOCOMMIT_REQUIRED');
+            }
+            if (count($rows) !== 1 || ($rows[0]['database_name'] ?? null) !== $targets[$channel]['database']
+                || strtolower((string) ($rows[0]['server_uuid'] ?? '')) !== $targets[$channel]['server_uuid']) {
+                throw new \DomainException('HISTORICAL_TARGET_IDENTITY_CHANGED');
+            }
+        }
+    }
+
+    private static function historicalRows(PDO $db, string $sql, array $params): array
+    {
+        $stmt = $db->prepare($sql);
+        if (!$stmt instanceof \PDOStatement || $stmt->execute($params) !== true
+            || $stmt->errorCode() !== '00000') {
+            throw new \RuntimeException('HISTORICAL_READ_FAILED');
+        }
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        if (!is_array($rows) || $stmt->errorCode() !== '00000') throw new \RuntimeException('HISTORICAL_READ_FAILED');
+        return $rows;
+    }
+
+    /** Exact frozen snapshot, accepting only SQL integer/string representation differences. */
+    private static function sameHistoricalRows(array $expected, array $actual, string $code, bool $jsonDetails = false): void
+    {
+        if (count($expected) !== count($actual)) throw new \DomainException($code);
+        $normalize = static function(array $rows) use ($jsonDetails, $code): array {
+            $result = [];
+            foreach ($rows as $row) {
+                if (!is_array($row)) throw new \DomainException($code);
+                foreach ($row as $key => $value) {
+                    if ($jsonDetails && $key === 'DETAILS') {
+                        if (!is_string($value)) throw new \DomainException($code);
+                        $value = json_decode($value, true, 16, JSON_THROW_ON_ERROR);
+                        if (!is_array($value)) throw new \DomainException($code);
+                        ksort($value);
+                        $row[$key] = $value;
+                    } elseif ($value !== null && (is_int($value) || is_string($value))) {
+                        $row[$key] = (string) $value;
+                    } elseif ($value !== null) throw new \DomainException($code);
+                }
+                ksort($row);
+                $result[] = json_encode($row, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+            }
+            sort($result, SORT_STRING);
+            return $result;
+        };
+        if ($normalize($expected) !== $normalize($actual)) throw new \DomainException($code);
+    }
+
+    /** Only actual claim-resolved parent UUIDs may differ in target R material. */
+    private static function assertHistoricalTargetMaterialSource(array $source,array $target): void
+    {
+        $expected=$source;
+        if (($source['series']??null)==='R') {
+            $sourceR=$source['rectification']??null;
+            $targetR=$target['rectification']??null;
+            if (!is_array($sourceR)||!is_array($targetR)) throw new \DomainException('HISTORICAL_TARGET_MATERIAL_NOT_SOURCE_BOUND');
+            $parents=$sourceR['originals']??[$sourceR];
+            $targets=$targetR['originals']??[$targetR];
+            $mapped=[];
+            if (count($parents)!==count($targets)) throw new \DomainException('HISTORICAL_TARGET_MATERIAL_NOT_SOURCE_BOUND');
+            foreach ($parents as $parent) {
+                $matches=array_values(array_filter($targets,static fn($row):bool=>is_array($row)
+                    && ($row['original_legacy_id']??null)===($parent['original_legacy_id']??null)));
+                if (count($matches)!==1 || !is_string($matches[0]['original_uuid_factura']??null)
+                    || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$matches[0]['original_uuid_factura'])!==1) {
+                    throw new \DomainException('HISTORICAL_TARGET_MATERIAL_NOT_SOURCE_BOUND');
+                }
+                $parent['original_uuid_factura']=$matches[0]['original_uuid_factura'];
+                if ($parent!==$matches[0]) throw new \DomainException('HISTORICAL_TARGET_MATERIAL_NOT_SOURCE_BOUND');
+                $mapped[]=$parent;
+            }
+            usort($mapped,static fn(array $a,array $b):int=>strcmp($a['original_uuid_factura'],$b['original_uuid_factura']));
+            $expected['rectification']=isset($sourceR['originals'])?['originals'=>$mapped]:$mapped[0];
+        }
+        if ($expected!==$target) throw new \DomainException('HISTORICAL_TARGET_MATERIAL_NOT_SOURCE_BOUND');
+    }
+
+    /** Uses the UC011 repository's actual material normalization, without importing. */
+    private static function assertPersistedHistoricalMaterial(array $case, array $invoice, array $lines, array $relations, ?array $targetPayload = null): void
+    {
+        $source = $case['normalized_payload'];
+        $repository = new \Prisma\Sif\Repository\HistoricalInvoiceMigrationRepository(new \Prisma\Sif\Domain\UuidGenerator());
+        $hasher = new PayloadIdempotencyValidator();
+        if (!hash_equals($case['normalized_material_sha256'], $hasher->calculateHash($repository->historicalMaterial($source)))) {
+            throw new \DomainException('HISTORICAL_SOURCE_MATERIAL_HASH_CHANGED');
+        }
+        $targetPayload ??= $source;
+        self::assertHistoricalTargetMaterialSource($source,$targetPayload);
+        $targetHash=$hasher->calculateHash($repository->historicalMaterial($targetPayload));
+        if (!hash_equals($targetHash,(string)($invoice['IDEMPOTENCY_PAYLOAD_HASH']??''))) {
+            throw new \DomainException('HISTORICAL_SOURCE_MATERIAL_HASH_CHANGED');
+        }
+        $material = $repository->historicalMaterial($targetPayload);
+        $persisted = $targetPayload;
+        $header = ['num_visible'=>'NUM_VISIBLE','series'=>'TIPUS_SERIE','year'=>'ANY_FACT','num_seq'=>'NUM_SEQ',
+            'type'=>'TIPUS_FACTURA','issue_date'=>'DATA_EMISSIO','operation_date'=>'DATA_OPERACIO',
+            'payment_date'=>'DATA_PAGAMENT','payment_status'=>'ESTAT_COBRAMENT','legacy_e_fact'=>'E_FACT',
+            'emesa_abans_cobrament'=>'EMESA_ABANS_COBRAMENT','invoice_status'=>'ESTAT_FACTURA',
+            'aeat_status'=>'ESTAT_AEAT','operation_description'=>'DESCRIPCIO_OPERACIO'];
+        foreach ($header as $key=>$column) {
+            if (!array_key_exists($column,$invoice)) throw new \DomainException('HISTORICAL_HEADER_INCOMPLETE');
+            $persisted[$key] = in_array($key,['year','num_seq','legacy_e_fact','emesa_abans_cobrament'],true)
+                ? (int)$invoice[$column] : $invoice[$column];
+        }
+        $persisted['issuer'] = ['nif'=>$invoice['EMISSOR_NIF'],'name'=>$invoice['EMISSOR_NOM']];
+        foreach (['name'=>'BILLING_NOM_RAO','nif'=>'BILLING_NIF_CIF','address'=>'BILLING_ADRECA','cp'=>'BILLING_CP',
+            'city'=>'BILLING_POBLACIO','province'=>'BILLING_PROVINCIA','country'=>'BILLING_PAIS','email'=>'BILLING_EMAIL'] as $key=>$column) {
+            $persisted['billing'][$key]=$invoice[$column];
+        }
+        $fiscal = ['import_base'=>'IMPORT_BASE','discount'=>'DESC_IMPORT','taxable_base'=>'BASE_IMPOSABLE',
+            'iva_regim'=>'IVA_REGIM','iva_pct'=>'IVA_PCT','iva_import'=>'IVA_IMPORT',
+            'inversion_subjecte_passiu'=>'INVERSIO_SUBJECTE_PASSIU','exemption_reason'=>'CAUSA_EXEMPCIO_NO_SUBJECTA',
+            'rec_equivalence_pct'=>'RECARREC_EQUIVALENCIA_PCT','rec_equivalence_import'=>'RECARREC_EQUIVALENCIA_IMPORT','total'=>'TOTAL'];
+        foreach ($fiscal as $key=>$column) $persisted['totals'][$key] = $key==='inversion_subjecte_passiu' ? (int)$invoice[$column] : $invoice[$column];
+        $persisted['lines']=[];
+        foreach ($lines as $row) {
+            $line=[];
+            foreach ($fiscal as $key=>$column) {
+                $lineKey=$key==='discount'?'discount_amount':$key;
+                $line[$lineKey]=$key==='inversion_subjecte_passiu'?(int)$row[$column]:$row[$column];
+            }
+            foreach (['concept'=>'CONCEPTE','detail'=>'DETALL','quantity'=>'QUANTITAT','unit_price'=>'PREU_UNITARI',
+                'discount_origin'=>'DESC_ORIGEN','discount_mode'=>'DESC_MODE','discount_id'=>'DESC_ID',
+                'discount_code'=>'DESC_CODI_PROMO','discount_pct'=>'DESC_PCT','discount_text'=>'DESC_TEXT_VISIBLE',
+                'discount_internal_reason'=>'DESC_MOTIU_INTERN','source_type'=>'SOURCE_TYPE','source_id'=>'SOURCE_ID'] as $key=>$column) {
+                $line[$key]=$row[$column];
+            }
+            // Preserve the owner's scalar identity types for source/discount IDs.
+            foreach (['discount_id','source_id'] as $key) if (is_int($material['lines'][count($persisted['lines'])][$key]??null)) $line[$key]=(int)$line[$key];
+            $persisted['lines'][]=$line;
+        }
+        $persisted['relations']=[];
+        foreach ($relations as $row) {
+            $rel=[];
+            foreach (['factura_relacionada'=>'FACTURA_RELACIONADA','source_type'=>'SOURCE_TYPE','source_id'=>'SOURCE_ID',
+                'relation_type'=>'RELATION_TYPE','idpag'=>'IDPAG','ds_order'=>'DS_ORDER','visible_alumne'=>'VISIBLE_ALUMNE'] as $key=>$column) $rel[$key]=$row[$column];
+            foreach (['factura_relacionada','source_id','idpag','visible_alumne'] as $key) {
+                if ($rel[$key]!==null && preg_match('/^-?[0-9]+$/D',(string)$rel[$key])===1) $rel[$key]=(int)$rel[$key];
+            }
+            $persisted['relations'][]=$rel;
+        }
+        if (!hash_equals($targetHash, $hasher->calculateHash($repository->historicalMaterial($persisted)))) {
+            throw new \DomainException('HISTORICAL_PERSISTED_MATERIAL_CHANGED');
+        }
+    }
+
     private static function review(string $reason): array
     {
         return [

@@ -14,18 +14,29 @@ on:
       - 'scripts/migration/compare_4bd_reproduction.py'
       - 'scripts/migration/tests/test_compare_4bd_reproduction.py'
       - 'scripts/migration/verify_4bd_reviewed_supplements.*'
+      - 'scripts/migration/tests/test_verify_4bd_reviewed_supplements.py'
+      - 'scripts/migration/prepare_4bd_review_disposition.py'
+      - 'scripts/migration/test_prepare_4bd_review_disposition.py'
       - 'intranet/database/migrations/**'
       - 'sif/database/migrations/**'
       - 'sif/src/Database/**'
       - 'sif/src/Service/Historical*.php'
+      - 'sif/src/Service/WebInvoice*.php'
+      - 'sif/src/Service/WebSifInvoiceBridge*.php'
       - 'sif/src/Repository/HistoricalInvoice*.php'
       - 'sif/src/Service/PayloadIdempotencyValidator.php'
       - 'sif/src/Contract/PayloadIdempotencyValidatorInterface.php'
       - 'sif/src/Exception/SifException.php'
       - 'sif/src/autoload.php'
       - 'sif/scripts/process-historical-invoice-migration.php'
+      - 'sif/scripts/sync-web-invoice-relations.php'
+      - 'sif/scripts/preview-web-sif-invoice-projection-uc011.php'
       - 'sif/scripts/apply-structure-migration-prefix.php'
       - 'sif/tests/run-historical-coexistence-*-no-db.php'
+      - 'sif/tests/run-web-invoice-*-no-db.php'
+      - 'sif/tests/run-web-sif-invoice-*-no-db.php'
+      - 'sif/tests/run-web-invoice-historical-native-private.php'
+      - 'sif/tests/run-uc011-source-backed-r10-native-private.php'
       - 'sif/tests/run-uc011-*-no-db.php'
       - 'sif/tests/run-uc011-coverage-inspect-fake-pdo.php'
       - 'sif/tests/run-uc011-payload-boundaries.php'
@@ -34,6 +45,7 @@ on:
       - 'sif/tests/run-migration-read-only-pdo-no-db.php'
       - '00-control/01-governanca/EXEC-MIGRACIO-COBERTURA-HISTORICA-I-ASSAIG-COMPLET-2026-11-04-41.md'
       - '00-control/01-governanca/EXEC-MIGRACIO-PERMIS-HISTORIC-ACOTAT-I-CRONOLOGIA-RECTIFICATIVES-2026-11-04-43.md'
+      - '00-control/01-governanca/EXEC-MIGRACIO-PONT-DOCUMENTAL-I-CONCILIACIO-FONTS-2026-11-05-45.md'
       - 'gestio/database/migrations/**'
       - 'web/database/migrations/**'
       - '.github/workflows/4bd-migration-static.yml'
@@ -156,6 +168,17 @@ jobs:
           python3 -m unittest discover -s scripts/migration -p test_package_4bd_reproduction.py
           python3 -m unittest discover -s scripts/migration -p test_reproduce_4bd_release.py
           python3 -m unittest discover -s scripts/migration/tests -p test_compare_4bd_reproduction.py
+      - name: C45 source-backed review and historical documentary boundaries (no DB)
+        run: |
+          python3 scripts/migration/tests/test_verify_4bd_reviewed_supplements.py -v
+          python3 scripts/migration/test_prepare_4bd_review_disposition.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_current_source_profile.py -v
+          php sif/tests/run-web-invoice-historical-policy-no-db.php
+          php sif/tests/run-web-invoice-historical-writer-no-db.php
+          php sif/tests/run-web-invoice-historical-journal-no-db.php
+          php sif/tests/run-web-invoice-historical-preparation-no-db.php
+          php -l sif/tests/run-web-invoice-historical-native-private.php
+          php -l sif/tests/run-uc011-source-backed-r10-native-private.php
       - name: C44 Python syntax and pure supplemental PHP syntax
         run: |
           python3 - <<'PY'

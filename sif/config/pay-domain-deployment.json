@@ -970,6 +970,8 @@
     "src/Service/VerifiedSharedIntentRetirementPolicy.php",
     "src/Service/VerifiedSharedIntentRetirementService.php",
     "src/Service/WebInvoiceRelationOutbox.php",
+    "src/Service/WebInvoiceHistoricalPlanJournal.php",
+    "src/Service/WebInvoiceHistoricalPlanPreparation.php",
     "src/Service/WebInvoiceRelationProjectionPlan.php",
     "src/Service/WebInvoiceRelationWriter.php",
     "src/Service/WebSifInvoiceBridgePlanner.php",

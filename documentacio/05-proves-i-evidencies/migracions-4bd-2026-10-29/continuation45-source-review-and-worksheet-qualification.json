@@ -1,0 +1,65 @@
+{
+  "format": "PRISMA_C45_SOURCE_REVIEW_AND_PRIVATE_WORKSHEET_QUALIFICATION_V1",
+  "status": "PASS_EXPLICIT_SOURCE_REVIEW_OVERLAY_NOT_FULL_MIGRATION",
+  "source_profile_sha256": "ceda7144104a2dd4aa4c138256134d5dcbc024ed0b38bcfe18bb6e8af82e51d2",
+  "source_R10_manifest_sha256": "d3d9f78e5b3b69eefc222cdc750853e0f5b9e29a2590e4be468a3a2b9f950806",
+  "pure_10_plus_previous8_verification_sha256": "5763cca3326a6f88005f3be3a6a7b85f5d7e4c0429e536c58893be791f6a396d",
+  "disposition_sha256": "4847d66b264a2449f97f96164f09d8cacde637cb4bf8c331cfc2af02af5c3b06",
+  "original_counts_preserved": {
+    "SIF_identity_gaps": 495,
+    "ordinary_source_candidates": 64,
+    "raw_material_review": 310,
+    "approved_SL_exclusions": 121,
+    "C43_material_pending": 302
+  },
+  "C45_counts": {
+    "source_prepared": 82,
+    "previous_ordinary": 64,
+    "previous_R": 8,
+    "additional_R": 10,
+    "material_pending": 292,
+    "material_pending_R": 275,
+    "material_pending_A": 17,
+    "approved_SL_exclusions": 121
+  },
+  "protected_administrative_differences": {
+    "raw_divergences": 31,
+    "archive_aliases": 17,
+    "other_protected_cases": 14,
+    "documentary_explanations": 9,
+    "material_date_or_group_differences": 5,
+    "existing_SIF_identity_for_all14": true,
+    "overwrites_or_reimports": 0
+  },
+  "worksheet": {
+    "rows": 292,
+    "R": 275,
+    "A": 17,
+    "deferred_unknown_links": 6,
+    "resolution_fields_all_blank": true,
+    "protected14_or_excluded121_included": false,
+    "source_rows_with_group_context": 286,
+    "unescaped_JSON_companion": true,
+    "reversible_CSV_formula_escaping": true,
+    "CSV_sha256": "ccfa52a34787f06034ae36254bf7ea62aa53740cc2c0573e7bf76dc26e6a3332",
+    "source_JSON_sha256": "e0a5d5a83cacb086b5ec8db3e39a5d56bbfe659dc237c11cd40aa6e22509dd1d",
+    "verification_sha256": "d4ef92ab701399ac3153a0ec1602d15dadcb7622e95f0013f55f7c57fa6655bb"
+  },
+  "tests": {
+    "Python_source_review": 18,
+    "Python_disposition_and_worksheet": 10,
+    "PHP_synthetic_source_review": 22,
+    "actual_R10_guard_mutations": 76,
+    "old_C44_default_actual8_stdout_byte_exact": true,
+    "old_default_regression_receipt_sha256": "e1b9381cf7c7b0532a942232f695d38f43379c4733f6cb7d07d96414e182fbbb",
+    "default_disposition_output_byte_exact_after_worksheet": true
+  },
+  "boundaries": {
+    "source_qualification_is_not_DEV_admission": true,
+    "no_original_source_or_C43_reports_modified": true,
+    "no_extended65_or72_cohort_authority": true,
+    "no_new_fiscal_classification_policy": true,
+    "no_personal_data_or_actual_case_IDs_here": true,
+    "additional_275_source_audit_is_separate_not_yet_a_qualified_overlay": true
+  }
+}

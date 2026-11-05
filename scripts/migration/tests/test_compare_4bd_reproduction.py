@@ -332,5 +332,159 @@ assert 'prepare_four_db_migration' not in sys.modules
             self.assertEqual(comparison.main(args[:-1] + [str(self.right / 'receipt.json')]), 2)
 
 
+class CurrentSourceComparison(unittest.TestCase):
+    """Synthetic exact-leaf tests, never a real C43/C45 qualification."""
+    @classmethod
+    def setUpClass(cls):
+        cls.canonical = SCRIPT.parents[2]
+        comparison.configure_preparation(cls.canonical)
+
+    def setUp(self):
+        self.fixture = ReproductionComparison('test_equal_timestamp_and_self_comparison_are_allowed')
+        self.fixture.setUp(); self.addCleanup(self.fixture.doCleanups)
+        self.old_runtime = {'synthetic-code': 'a' * 64, 'prepare_four_db_migration.py': '1' * 64,
+            'build_table_migration_plan.py': '2' * 64, 'reconcile_current_references.py': '3' * 64,
+            '../../../sif/src/Repository/HistoricalInvoiceMigrationRepository.php': '4' * 64}
+        self.new_runtime = {key: (value if key == 'synthetic-code' else str(int(value[0]) + 4) * 64)
+                            for key, value in self.old_runtime.items()}
+        self.root_prefix = 'scripts/migration/4bd-2026-10-29/'
+        self.reader = 'sif/src/Service/WebSifInvoiceBridgeReadService.php'
+        self.binding = {'profile': 'current91-c45', 'sha256': 'f' * 64,
+            'code_rebindings': {
+                '00-control/01-governanca/registre-decisions.md': {'before': '9' * 64, 'after': '0' * 64},
+                'sif/src/Repository/HistoricalInvoiceMigrationRepository.php': {'before': '4' * 64, 'after': '8' * 64},
+                'web/app/inc/PublicGenericContentPage.php': {'before': 'b' * 64, 'after': 'c' * 64}},
+            'implementation_code_rebindings': {self.root_prefix + 'prepare_four_db_migration.py': {'before': '1' * 64, 'after': '5' * 64}},
+            'reference_php_rebindings': {self.reader: {'before': 'd' * 64, 'after': 'e' * 64}}}
+        self.sources = {'profile': {'baseline_runtime_pins': self.old_runtime, 'runtime_pins': self.new_runtime,
+            'contract_pins': {'synthetic-contract': 'b' * 64}}, 'binding': self.binding, 'sha256': 'f' * 64}
+        for root, new in ((self.fixture.left, False), (self.fixture.right, True)):
+            self.add_metadata(root, new)
+
+    def add_metadata(self, root, new):
+        runtime = self.new_runtime if new else self.old_runtime
+        report = json.loads((root / comparison.REPORT).read_text())
+        report['implementation_sha256'] = dict(runtime)
+        changes = {**self.binding['code_rebindings'], **self.binding['implementation_code_rebindings']}
+        catalog = {'format': 'SYNTHETIC_CATALOG', 'evidence_files_sha256': {
+            key: {'sha256': value['after' if new else 'before'], 'authority': 'CANDIDATE_REPOSITORY'}
+            for key, value in changes.items()}, 'table_rules': [{'amount': '90.00', 'classification': 'COPY'}]}
+        if new:catalog['current_source_profile'] = self.binding
+        catalog['scope'] = 'all'
+        evidence = {'references': {key: {'classification': 'EXPLICIT_REFERENCE', 'evidence': [
+            {'path': self.reader, 'sha256': ('e' if new else 'd') * 64, 'anchor': "'INSCRIPCIO'", 'lines': [59, 97]},
+            {'path': 'unchanged/reference.php', 'sha256': '9' * 64, 'anchor': 'immutable'}]}
+            for key in ('explicit_enrollment_sources', 'invoice_relation_uuid')}}
+        if new:evidence['current_source_profile'] = self.binding
+        references = {'implementation_sha256': {'reconcile_current_references.py': runtime['reconcile_current_references.py']},
+            'relationship_evidence': evidence, 'counts': {'missing': 1}}
+        technical = {'implementation_sha256': {self.root_prefix + 'prepare_four_db_migration.py': runtime['prepare_four_db_migration.py']},
+            'row_count': 1, 'ready_for_import': False}
+        technical_raw = comparison.producer_bytes(technical, comparison.REVIEW_HANDOFF)
+        lineage = {'implementation_sha256': {self.root_prefix + name: runtime[name]
+            for name in ('build_table_migration_plan.py', 'reconcile_current_references.py')}, 'rows': 1}
+        rectification = {'implementation_sha256': {self.root_prefix + 'prepare_four_db_migration.py': runtime['prepare_four_db_migration.py']},
+            'technical_handoff_sha256': comparison.digest(technical_raw), 'originals': [{'mode': 'DIFERENCIES'}]}
+        student = {'implementation_sha256': {'build_table_migration_plan.py': runtime['build_table_migration_plan.py']},
+            'rows': 1, 'application_allowed': False}
+        archive = {'SIF_identity_gap_selection': {'technical_handoff_sha256': comparison.digest(technical_raw)},
+            'ordinary_review_rows': 17, 'payloads': []}
+        for name, document in ((comparison.CATALOG, catalog), (comparison.REFERENCES, references),
+            (comparison.REVIEW_HANDOFF, technical), (comparison.LINEAGE, lineage),
+            (comparison.RECTIFICATION, rectification), (comparison.STUDENT, student), (comparison.ARCHIVE_REPORT, archive)):
+            self.fixture.write(root, name, comparison.producer_bytes(document, name))
+        report.update(reference_diagnostics=references, uc011_existing_lineage_projection=lineage,
+            uc011_rectification_handoff=rectification, uc011_student_history_handoff=student,
+            SIF_invoice_identity_gap_selection={'technical_handoff_sha256': comparison.digest(technical_raw)},
+            uc011_source_archive_candidates={'report_sha256': comparison.digest(comparison.producer_bytes(archive, comparison.ARCHIVE_REPORT)),
+                'ordinary_review_rows': 17})
+        report['uc011_student_history_handoff_artifact_binding']['artifacts_sha256']['handoff-report.json'] = \
+            comparison.digest(comparison.producer_bytes(student, comparison.STUDENT))
+        if new:report['current_source_profile'] = self.binding
+        self.fixture.seal(root, report)
+
+    def run_comparison(self):return comparison._compare_verified(*self.fixture.packages(), self.sources)
+
+    def test_exact_profile_leaves_and_cascades_pass(self):
+        result = self.run_comparison()
+        self.assertEqual(result['protected_byte_exact_artifacts'], 3)
+        self.assertEqual(len(result['allowed_metadata_files']), 11)
+        self.assertFalse(result['application_allowed'])
+
+    def test_catalog_business_rule_cannot_change(self):
+        self.fixture.mutate_json(comparison.CATALOG, lambda value: value['table_rules'][0].update(amount='91.00'))
+        with self.assertRaisesRegex(comparison.ComparisonError, 'C45_METADATA_OUTSIDE'):self.run_comparison()
+
+    def test_reference_classification_is_not_metadata_to_ignore(self):
+        self.fixture.mutate_json(comparison.REFERENCES, lambda value: value['relationship_evidence']['references']['invoice_relation_uuid'].update(classification='INFERRED'))
+        with self.assertRaisesRegex(comparison.ComparisonError, 'C45_METADATA_OUTSIDE'):self.run_comparison()
+
+    def test_unlisted_catalog_fingerprint_is_rejected(self):
+        self.fixture.mutate_json(comparison.CATALOG, lambda value: value['evidence_files_sha256'].update(extra={'sha256':'0'*64,'authority':'CANDIDATE_REPOSITORY'}))
+        with self.assertRaisesRegex(comparison.ComparisonError, 'C45_METADATA_OUTSIDE'):self.run_comparison()
+
+    def test_other_reference_evidence_is_fully_protected(self):
+        self.fixture.mutate_json(comparison.REFERENCES, lambda value: value['relationship_evidence']['references']['invoice_relation_uuid']['evidence'][1].update(sha256='0'*64))
+        with self.assertRaisesRegex(comparison.ComparisonError, 'C45_METADATA_OUTSIDE'):self.run_comparison()
+
+    def test_handoff_hash_cannot_be_arbitrary_even_after_reseal(self):
+        self.fixture.mutate_json(comparison.ARCHIVE_REPORT, lambda value: value['SIF_identity_gap_selection'].update(technical_handoff_sha256='0'*64))
+        with self.assertRaisesRegex(comparison.ComparisonError, 'C45_METADATA_OUTSIDE'):self.run_comparison()
+
+    def test_rectification_mode_is_protected(self):
+        self.fixture.mutate_json(comparison.RECTIFICATION, lambda value: value['originals'][0].update(mode='SUBSTITUCIO'))
+        with self.assertRaisesRegex(comparison.ComparisonError, 'C45_METADATA_OUTSIDE'):self.run_comparison()
+
+    def test_business_jsonl_remains_byte_exact(self):
+        self.fixture.write(self.fixture.right, 'data/rows.jsonl', b'{"value":"changed"}\n');self.fixture.seal(self.fixture.right)
+        with self.assertRaisesRegex(comparison.ComparisonError, 'PROTECTED_ARTIFACT'):self.run_comparison()
+
+    def test_student_csv_remains_byte_exact(self):
+        self.fixture.write(self.fixture.right, 'uc011_student_history_handoff/inscriptions.csv', b'id,value\n1,changed\n');self.fixture.seal(self.fixture.right)
+        with self.assertRaisesRegex(comparison.ComparisonError, 'PROTECTED_ARTIFACT'):self.run_comparison()
+
+    def test_profile_binding_cannot_be_self_claimed_or_extended(self):
+        report = json.loads((self.fixture.right / comparison.REPORT).read_text())
+        report['current_source_profile']['unreviewed'] = True;self.fixture.seal(self.fixture.right, report)
+        with self.assertRaisesRegex(comparison.ComparisonError, 'C45_REPORT_PROFILE'):self.run_comparison()
+
+    def test_new_flags_are_required_together_before_child_or_import(self):
+        with patch.object(comparison, 'canonical_preflight') as bootstrap, patch.object(comparison, 'verify_current_package') as child:
+            with self.assertRaisesRegex(comparison.ComparisonError, 'REPRODUCTION_COMPARISON_BLOCKED'):
+                comparison.compare(self.canonical, self.fixture.left, 'a'*64, self.fixture.right, 'b'*64,
+                    source_profile='current91-c45')
+            bootstrap.assert_not_called();child.assert_not_called()
+
+    def test_mismatched_new_report_profile_maps_rejected_before_child(self):
+        canonical, anchor = self.fixture.bootstrap_fixture()
+        path = canonical / 'scripts/migration/4bd-2026-10-29/current_source_profile_c45.json'
+        path.write_text(json.dumps({'runtime_pins': {}, 'contract_pins': {}}))
+        with patch.object(comparison.subprocess, 'run') as child:
+            with self.assertRaisesRegex(comparison.ComparisonError, 'C45_BOOTSTRAP_PROFILE_MAPS'):
+                comparison.verify_current_package(canonical, self.fixture.left, anchor, 'current91-c45', comparison.digest(path.read_bytes()))
+            child.assert_not_called()
+
+    def test_final_closure_rechecks_classifier_and_authority_files(self):
+        root = self.fixture.base / 'synthetic-canonical';root.mkdir()
+        keys = list({**self.binding['code_rebindings'], **self.binding['implementation_code_rebindings']})
+        keys += ['synthetic/source-' + str(index) for index in range(346)]
+        sources = json.loads(json.dumps(self.sources))
+        sources['profile']['baseline_code_inputs'] = {}
+        changes = {**sources['binding']['code_rebindings'], **sources['binding']['implementation_code_rebindings']}
+        for key in keys:
+            before = ('old synthetic ' + key).encode();after = ('reviewed synthetic ' + key).encode() if key in changes else before
+            sources['profile']['baseline_code_inputs'][key] = comparison.digest(before)
+            if key in changes:changes[key].update(before=comparison.digest(before),after=comparison.digest(after))
+            path=root/key;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(after)
+        sources['binding']['authority'] = {'path':'synthetic/authority.md','sha256':comparison.digest(b'reviewed')}
+        for key, change in sources['binding']['reference_php_rebindings'].items():
+            change['after']=comparison.digest(b'reviewed');path=root/key;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(b'reviewed')
+        (root/'synthetic/authority.md').write_bytes(b'reviewed')
+        self.assertEqual(comparison.recheck_current_code_closure(root,sources),352)
+        (root/'web/app/inc/PublicGenericContentPage.php').write_bytes(b'unlisted future code')
+        with self.assertRaisesRegex(comparison.ComparisonError,'C45_CURRENT_CONTEXT_CHANGED'):
+            comparison.recheck_current_code_closure(root,sources)
+
+
 if __name__ == '__main__':
     unittest.main()

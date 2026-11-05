@@ -1,0 +1,99 @@
+{
+  "DEV_or_production_connected": false,
+  "MigrationRunner_steps_executed_on_this_partial_fixture": 0,
+  "actual_default_preflight_and_coverage_readiness_used": true,
+  "actual_default_service_calls": 20,
+  "application_allowed": false,
+  "coexistence65_permit_used_or_extended": false,
+  "complete_original_ledger_rows_verbatim_restored_as_fixture": 149,
+  "contains_personal_data": false,
+  "documentary72_cohort_extended": false,
+  "fixture_addon_manifest_sha256": "d1b963b91c5e8489241bccb24247e7d1fb2c00766a9bb9c3d00b2453b735f8c9",
+  "format": "PRISMA_C45_NATIVE_ORDINARY_R10_PUBLIC_AGGREGATE_V1",
+  "full_migration_or_hosting_certified": false,
+  "idempotent_replays": 10,
+  "native_execution_receipt_sha256": "fc12fa8c14ebe8723ac6430389899bb2eb920bfe97e110574f46df6dbc39374d",
+  "native_mysql_version": "8.0.40",
+  "native_php_version": "8.4.27",
+  "new_payment_refund_AEAT_fiscal_record_or_chain_events": 0,
+  "ordinary_business_graph_counts_after_imports_and_replay": {
+    "fact_rels": 100,
+    "factura": 100,
+    "factura_linia": 100,
+    "factura_rectificacio": 18,
+    "historical_invoice_legacy_coverage": 100
+  },
+  "ordinary_default_imports": 10,
+  "owner_CLI_invoked_or_patched": false,
+  "partial_fixture_certifies_all149_DDL_or_full_source_database": false,
+  "preservation": {
+    "factura_registre_control": {
+      "after_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "before_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "rows": 0,
+      "unchanged": true
+    },
+    "factura_registres": {
+      "after_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "before_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "rows": 0,
+      "unchanged": true
+    },
+    "fiscal_chain_state": {
+      "after_sha256": "49ee1a4d003a0830373d7c1b10fdcbac00136d0affc1113d90f3c14116869604",
+      "before_sha256": "49ee1a4d003a0830373d7c1b10fdcbac00136d0affc1113d90f3c14116869604",
+      "rows": 1,
+      "unchanged": true
+    },
+    "fiscal_sequence": {
+      "after_sha256": "2dbf2bd0eee94becfbd649184943d5c487d593b4b5740e7cebad81320b487684",
+      "before_sha256": "2dbf2bd0eee94becfbd649184943d5c487d593b4b5740e7cebad81320b487684",
+      "rows": 2,
+      "unchanged": true
+    },
+    "payment_transaction": {
+      "after_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "before_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "rows": 0,
+      "unchanged": true
+    },
+    "sif_schema_migration": {
+      "after_sha256": "fe86f14cfe3b0446882afb25dc1dd5bc1e21074d33b9a7484b5f64d23411b6f0",
+      "before_sha256": "fe86f14cfe3b0446882afb25dc1dd5bc1e21074d33b9a7484b5f64d23411b6f0",
+      "rows": 149,
+      "unchanged": true
+    },
+    "web_invoice_relation_outbox": {
+      "after_sha256": "857ddbe5033b086e2608cd6c635f625c75f46be5027bcfe10b948e655bdcf320",
+      "before_sha256": "857ddbe5033b086e2608cd6c635f625c75f46be5027bcfe10b948e655bdcf320",
+      "rows": 72,
+      "unchanged": true
+    },
+    "web_invoice_relation_projection_event": {
+      "after_sha256": "ef75cab9e317cf86b1ad6724669a3a993817de5572b99c33ad86e05aa6e36de4",
+      "before_sha256": "ef75cab9e317cf86b1ad6724669a3a993817de5572b99c33ad86e05aa6e36de4",
+      "rows": 73,
+      "unchanged": true
+    }
+  },
+  "prior_documentary72_barrier_receipt_sha256": "16a5219122ae5b873241f8ca31b56d25fb0474dd36b9e51d428905a5aa88ffd6",
+  "private_final_proof_sha256": "a94ec3d303a5eeb9c2a4aef624d77ce298ea0fe6fafca09f27c04aa65230b463",
+  "private_testcode_used_instead_of_versioned_runner": false,
+  "protected_original80_and_additional10_parent_graphs_preserved": true,
+  "ready_for_import": false,
+  "restoring_original_ledger_is_not_new_migration_execution": true,
+  "scope": "ISOLATED_NATIVE_MYSQL_PARTIAL_FIXTURE_ONLY",
+  "source_R10_manifest_sha256": "d3d9f78e5b3b69eefc222cdc750853e0f5b9e29a2590e4be468a3a2b9f950806",
+  "source_current_pure_profile_sha256": "ceda7144104a2dd4aa4c138256134d5dcbc024ed0b38bcfe18bb6e8af82e51d2",
+  "staging_or_fake_guards_used": false,
+  "status": "PASS_BOUNDED_NATIVE_DEFAULT_OWNER_ADMISSION_AND_REPLAY",
+  "technical_audit_rows_after_imports": {
+    "operational_event": 10,
+    "sif_audit_event": 10
+  },
+  "technical_audit_rows_after_replays": {
+    "operational_event": 20,
+    "sif_audit_event": 20
+  },
+  "versioned_native_runner_sha256": "a98e6f9cbeda20c022c1ead0bcfa16a4c631eb67b6ecf98353551a103af5835b"
+}

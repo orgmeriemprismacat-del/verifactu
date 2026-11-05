@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Compare two externally anchored preparations without importing or repairing data.
 
-Only four producer metadata files may vary, under their exact field contracts.
+By default only four producer metadata files may vary. An explicit C45 source
+profile additionally qualifies seven observed code-context metadata producers.
 The existing package verifier owns transferred-package integrity and code pins.
 """
 from __future__ import annotations
@@ -16,6 +17,7 @@ import os
 from pathlib import Path
 import re
 import stat
+import subprocess
 import sys
 
 HERE = Path(__file__).resolve().parent
@@ -24,6 +26,7 @@ preparation = None
 _canonical_checkout = None
 _canonical_modules = None
 _canonical_namespaces = None
+_additional_repository_roots = ()
 
 REPORT = 'preparation_report.json'
 ADMIN = 'administrative_missing_copy/manifest.json'
@@ -31,6 +34,14 @@ PLAN = 'authoritative_nonfiscal_updates/source_authoritative_updates.json'
 SUMMARY = 'authoritative_nonfiscal_updates/summary.json'
 BASELINE = 'sif_registered_baseline58_data_review.json'
 EXCEPTIONS = frozenset({ADMIN, PLAN, SUMMARY, BASELINE})
+CATALOG = 'table_migration_plan.json'
+REFERENCES = 'reference_diagnostics.json'
+REVIEW_HANDOFF = 'uc011_review_csv/handoff.json'
+LINEAGE = 'uc011_existing_lineage_projection/manifest.json'
+RECTIFICATION = 'uc011_rectification_handoff/handoff-report.json'
+STUDENT = 'uc011_student_history_handoff/handoff-report.json'
+ARCHIVE_REPORT = 'invoice_source_archive_candidates/source-archive-candidates-report.json'
+C45_METADATA = frozenset({CATALOG, REFERENCES, REVIEW_HANDOFF, LINEAGE, RECTIFICATION, STUDENT, ARCHIVE_REPORT})
 PLAN_NAME = 'source_authoritative_updates.json'
 ADMIN_KEYS = frozenset({'legacy_gestio', 'gestio_dev'})
 UPDATE_KEYS = frozenset({'legacy_gestio', 'gestio_dev', 'web_dev', 'intranet_original', 'intra_dev'})
@@ -114,6 +125,8 @@ def configure_preparation(canonical_checkout):
 def outside_repositories(raw):
     path = preparation.private_io.outside(raw)
     require(path != TOOLS_REPO and TOOLS_REPO not in path.parents, 'PRIVATE_PATH_INSIDE_TOOLS_REPOSITORY')
+    require(all(path != root and root not in path.parents for root in _additional_repository_roots),
+            'PRIVATE_PATH_INSIDE_REPRODUCED_REPOSITORY')
     return path
 
 
@@ -184,6 +197,8 @@ def json_document(raw):
 
 
 def producer_bytes(document, name):
+    if name in {STUDENT, ARCHIVE_REPORT}:
+        return (json.dumps(document, ensure_ascii=False, separators=(',', ':')) + '\n').encode('utf8')
     return (json.dumps(document, indent=2, ensure_ascii=name == BASELINE,
                        sort_keys=name == PLAN) + '\n').encode('utf8')
 
@@ -317,16 +332,133 @@ def production_profile(package):
     require(required.issubset(package.files), 'UC011_CSV_CONTRACTS_REQUIRED')
 
 
-def _compare_verified(reference, reproduced):
+def _runtime_leaf(document, keys, runtime_key, sources):
+    parent = document
+    for key in keys[:-1]:
+        parent = parent[key]
+    profile = sources['profile']
+    require(parent[keys[-1]] == profile['baseline_runtime_pins'][runtime_key], 'C45_REFERENCE_RUNTIME_LEAF_DIFFERS')
+    parent[keys[-1]] = profile['runtime_pins'][runtime_key]
+
+
+def _handoff_leaf(document, keys, old_raw, new_raw):
+    parent = document
+    for key in keys[:-1]:
+        parent = parent[key]
+    require(parent[keys[-1]] == digest(old_raw), 'C45_REFERENCE_HANDOFF_LEAF_DIFFERS')
+    parent[keys[-1]] = digest(new_raw)
+
+
+def c45_expected_metadata(metadata, report, sources):
+    """Only leaf changes observed in the completed C45 860-artifact run.
+
+    No recursive replacement or ignored hashes. Every rebuilt producer document
+    must equal the complete new bytes before a dependent digest is propagated.
+    """
+    binding = sources['binding']
+    root = 'scripts/migration/4bd-2026-10-29/'
+
+    def transformed(name, work):
+        before, _, _, new_raw = metadata[name]
+        wanted = copy.deepcopy(before)
+        work(wanted)
+        require(new_raw == producer_bytes(wanted, name), 'C45_METADATA_OUTSIDE_REVIEWED_LEAVES:' + name)
+        return wanted
+
+    def catalog(wanted):
+        changes = {**binding['code_rebindings'], **binding['implementation_code_rebindings']}
+        require(len(changes) == 4, 'C45_EXACT_CATALOG_REBINDINGS_REQUIRED')
+        for name, change in changes.items():
+            item = wanted['evidence_files_sha256'][name]
+            require(item == {'sha256': change['before'], 'authority': 'CANDIDATE_REPOSITORY'},
+                    'C45_CATALOG_REFERENCE_LEAF_DIFFERS')
+            item['sha256'] = change['after']
+        require('current_source_profile' not in wanted and 'scope' in wanted, 'C45_CATALOG_PROFILE_LAYOUT_DIFFERS')
+        # The existing compiler appends the profile immediately before scope.
+        result = {}
+        for key, value in wanted.items():
+            if key == 'scope':
+                result['current_source_profile'] = copy.deepcopy(binding)
+            result[key] = value
+        wanted.clear(); wanted.update(result)
+    transformed(CATALOG, catalog)
+
+    def references(wanted):
+        _runtime_leaf(wanted, ['implementation_sha256', 'reconcile_current_references.py'],
+                      'reconcile_current_references.py', sources)
+        evidence = wanted['relationship_evidence']
+        require('current_source_profile' not in evidence, 'C45_REFERENCE_PROFILE_ALREADY_PRESENT')
+        for key in ('explicit_enrollment_sources', 'invoice_relation_uuid'):
+            rows = evidence['references'][key]['evidence']
+            require(isinstance(rows, list) and rows, 'C45_REFERENCE_PHP_LAYOUT_DIFFERS')
+            item = rows[0]
+            require(item['path'] in binding['reference_php_rebindings'], 'C45_REFERENCE_PHP_PATH_DIFFERS')
+            replacement = binding['reference_php_rebindings'][item['path']]
+            require(item['sha256'] == replacement['before'], 'C45_REFERENCE_PHP_LEAF_DIFFERS')
+            item['sha256'] = replacement['after']
+        evidence['current_source_profile'] = copy.deepcopy(binding)
+    reference_expected = transformed(REFERENCES, references)
+    require(report['reference_diagnostics'] == metadata[REFERENCES][0], 'C45_REFERENCE_TOP_BINDING_DIFFERS')
+    report['reference_diagnostics'] = reference_expected
+
+    technical_before = metadata[REVIEW_HANDOFF][2]
+    technical_after = metadata[REVIEW_HANDOFF][3]
+    transformed(REVIEW_HANDOFF, lambda wanted: _runtime_leaf(wanted,
+        ['implementation_sha256', root + 'prepare_four_db_migration.py'], 'prepare_four_db_migration.py', sources))
+
+    def lineage(wanted):
+        for helper in ('build_table_migration_plan.py', 'reconcile_current_references.py'):
+            _runtime_leaf(wanted, ['implementation_sha256', root + helper], helper, sources)
+    lineage_expected = transformed(LINEAGE, lineage)
+    require(report['uc011_existing_lineage_projection'] == metadata[LINEAGE][0], 'C45_LINEAGE_TOP_BINDING_DIFFERS')
+    report['uc011_existing_lineage_projection'] = lineage_expected
+
+    def rectification(wanted):
+        _runtime_leaf(wanted, ['implementation_sha256', root + 'prepare_four_db_migration.py'],
+                      'prepare_four_db_migration.py', sources)
+        _handoff_leaf(wanted, ['technical_handoff_sha256'], technical_before, technical_after)
+    transformed(RECTIFICATION, rectification)
+    rectification(report['uc011_rectification_handoff'])
+
+    student_expected = transformed(STUDENT, lambda wanted: _runtime_leaf(wanted,
+        ['implementation_sha256', 'build_table_migration_plan.py'], 'build_table_migration_plan.py', sources))
+    require(report['uc011_student_history_handoff'] == metadata[STUDENT][0], 'C45_STUDENT_TOP_BINDING_DIFFERS')
+    report['uc011_student_history_handoff'] = student_expected
+    _handoff_leaf(report, ['uc011_student_history_handoff_artifact_binding', 'artifacts_sha256', 'handoff-report.json'],
+                  metadata[STUDENT][2], metadata[STUDENT][3])
+
+    transformed(ARCHIVE_REPORT, lambda wanted: _handoff_leaf(wanted,
+        ['SIF_identity_gap_selection', 'technical_handoff_sha256'], technical_before, technical_after))
+    _handoff_leaf(report, ['SIF_invoice_identity_gap_selection', 'technical_handoff_sha256'], technical_before, technical_after)
+    _handoff_leaf(report, ['uc011_source_archive_candidates', 'report_sha256'],
+                  metadata[ARCHIVE_REPORT][2], metadata[ARCHIVE_REPORT][3])
+
+
+def _compare_verified(reference, reproduced, current_sources=None):
     """Field-bounded comparison; synthetic fixtures may exercise this helper."""
     old, new = reference.report, reproduced.report
     require(set(reference.files) == set(reproduced.files), 'ARTIFACT_PATH_SET_DIFFERS')
-    require(old['implementation_sha256'] == new['implementation_sha256'] and
-            old['contract_sha256'] == new['contract_sha256'], 'CODE_OR_CONTRACT_PINS_DIFFER')
+    if current_sources is None:
+        require(old['implementation_sha256'] == new['implementation_sha256'] and
+                old['contract_sha256'] == new['contract_sha256'], 'CODE_OR_CONTRACT_PINS_DIFFER')
+    else:
+        profile, binding = current_sources['profile'], current_sources['binding']
+        require(old['implementation_sha256'] == profile['baseline_runtime_pins'] and
+                new['implementation_sha256'] == profile['runtime_pins'] and
+                old['contract_sha256'] == new['contract_sha256'] == profile['contract_pins'],
+                'C45_CODE_OR_CONTRACT_PROFILE_DIFFERS')
+        require('current_source_profile' not in old and new.get('current_source_profile') == binding
+                and binding['profile'] == 'current91-c45' and binding['sha256'] == current_sources['sha256'],
+                'C45_REPORT_PROFILE_BINDING_DIFFERS')
     expected = copy.deepcopy(old)
+    if current_sources is not None:
+        for key in expected['implementation_sha256']:
+            expected['implementation_sha256'][key] = current_sources['profile']['runtime_pins'][key]
+        expected['current_source_profile'] = copy.deepcopy(current_sources['binding'])
     source_cache = {}
     metadata = {}
-    for name in sorted(EXCEPTIONS):
+    exceptions = EXCEPTIONS if current_sources is None else EXCEPTIONS | C45_METADATA
+    for name in sorted(exceptions):
         old_raw, new_raw = reference.read(name), reproduced.read(name)
         before, after = json_document(old_raw), json_document(new_raw)
         require(old_raw == producer_bytes(before, name), 'REFERENCE_METADATA_ENCODING_DIFFERS')
@@ -355,8 +487,10 @@ def _compare_verified(reference, reproduced):
     require(admin_report['manifest_sha256'] == digest(old_admin_raw) and
             admin_report['files_sha256']['manifest.json'] == digest(old_admin_raw) and
             admin_report['files_bytes']['manifest.json'] == len(old_admin_raw), 'REFERENCE_ADMIN_BINDING_DIFFERS')
+    if current_sources is not None:
+        c45_expected_metadata(metadata, expected, current_sources)
     for name in sorted(reference.files):
-        if name not in EXCEPTIONS:
+        if name not in exceptions:
             byte_identical(reference, reproduced, name)
         else:
             raw = metadata[name][3]
@@ -381,27 +515,128 @@ def _compare_verified(reference, reproduced):
     reproduced.verify()
     return {'format': 'PRISMA_4BD_REPRODUCTION_COMPARISON_V1', 'status': 'REPRODUCED_WITH_EXACT_BOUNDED_METADATA_DIFFERENCES',
         'reference_report_sha256': reference.anchor, 'reproduced_report_sha256': reproduced.anchor,
-        'artifact_count': len(reference.files), 'protected_byte_exact_artifacts': len(reference.files) - len(EXCEPTIONS),
-        'allowed_metadata_files': sorted(EXCEPTIONS), 'validated_source_files': len(source_cache),
+        'artifact_count': len(reference.files), 'protected_byte_exact_artifacts': len(reference.files) - len(exceptions),
+        'allowed_metadata_files': sorted(exceptions), 'validated_source_files': len(source_cache),
         'source_dump_parsing_performed': False, 'database_connections': 0, 'application_allowed': False,
         'all_data_migrated': False, 'runtime_readiness_certified': False}
 
 
+def verify_current_package(canonical_checkout, prepared_dir, anchor, source_profile, profile_sha256):
+    """Verify C45 in a fresh interpreter; the parent keeps frozen C43 imports."""
+    require(source_profile == 'current91-c45' and isinstance(profile_sha256, str) and HEX.fullmatch(profile_sha256),
+            'EXPLICIT_C45_COMPARISON_PROFILE_REQUIRED')
+    selected = canonical_preflight(canonical_checkout, prepared_dir, anchor)
+    profile_path = selected / 'scripts/migration/4bd-2026-10-29/current_source_profile_c45.json'
+    profile_digest, profile_raw = checked_file(profile_path, retain=True, limit=1024 * 1024)
+    require(profile_digest == profile_sha256, 'C45_EXTERNAL_SOURCE_PROFILE_SHA_DIFFERS')
+    profile = json_document(profile_raw)
+    report_digest, report_raw = checked_file(Path(prepared_dir) / REPORT, retain=True, limit=16 * 1024 * 1024)
+    report = json_document(report_raw)
+    require(report_digest == anchor and report.get('implementation_sha256') == profile.get('runtime_pins')
+            and report.get('contract_sha256') == profile.get('contract_pins'), 'C45_BOOTSTRAP_PROFILE_MAPS_DIFFER')
+    child = '''import importlib.util,json,sys
+try:
+ spec=importlib.util.spec_from_file_location('isolated_current_comparator',sys.argv[1])
+ module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+ selected=module.canonical_preflight(sys.argv[2],sys.argv[3],sys.argv[4])
+ pipeline=module.configure_preparation(selected)
+ binding=pipeline.table_plan.current_source_profile(sys.argv[5],sys.argv[6])
+ verification=pipeline.verify_prepared_package(sys.argv[3],sys.argv[4],source_profile=sys.argv[5],source_profile_sha256=sys.argv[6])
+ print(json.dumps({'ok':True,'binding':binding,'verification':verification,'verifier_sha256':module.digest(module.Path(pipeline.__file__).read_bytes())}))
+except Exception:
+ print(json.dumps({'ok':False,'code':'CURRENT_CANONICAL_VERIFICATION_BLOCKED'}));sys.exit(2)
+'''
+    run = subprocess.run([sys.executable, '-I', '-B', '-c', child, str(Path(__file__).resolve()),
+        str(selected), str(Path(prepared_dir).absolute()), anchor, source_profile, profile_sha256],
+        capture_output=True, timeout=60, env={'PATH': os.environ.get('PATH', '/usr/bin:/bin')})
+    require(run.returncode == 0 and not run.stderr and len(run.stdout) <= 65536, 'C45_CANONICAL_CHILD_VERIFICATION_FAILED')
+    result = json_document(run.stdout)
+    checked = result.get('verification', {})
+    require(result.get('ok') is True and checked.get('ok') is True and checked.get('external_report_anchor_verified') is True
+            and checked.get('current_runtime_pin_count') == 90 and checked.get('current_contract_pin_count') == 58
+            and checked.get('no_connections_made') is True and checked.get('no_files_written') is True
+            and checked.get('application_allowed') is False, 'C45_CANONICAL_VERIFIER_RESULT_DIFFERS')
+    require(result.get('binding') == report.get('current_source_profile') and
+            result['binding']['sha256'] == profile_sha256 and result['binding']['profile'] == source_profile,
+            'C45_CANONICAL_PROFILE_BINDING_DIFFERS')
+    require(result.get('verifier_sha256') == profile['runtime_pins']['prepare_four_db_migration.py'],
+            'C45_CANONICAL_VERIFIER_SOURCE_DIFFERS')
+    require(checked_file(profile_path, retain=True, limit=1024 * 1024) == (profile_digest, profile_raw),
+            'C45_SOURCE_PROFILE_CHANGED_DURING_VERIFICATION')
+    canonical_preflight(selected, prepared_dir, anchor)
+    return {'profile': profile, 'binding': result['binding'], 'sha256': profile_sha256,
+            'verifier_sha256': result['verifier_sha256']}
+
+
+def recheck_current_code_closure(canonical_checkout, sources):
+    """Rehash non-runtime classifier/authority inputs after comparing data."""
+    root = canonical_root(canonical_checkout)
+    expected = dict(sources['profile']['baseline_code_inputs'])
+    changes = {**sources['binding']['code_rebindings'], **sources['binding']['implementation_code_rebindings']}
+    require(len(expected) == 350 and len(changes) == 4, 'C45_FINAL_CODE_CLOSURE_LAYOUT_DIFFERS')
+    for name, replacement in changes.items():
+        require(expected.get(name) == replacement['before'], 'C45_FINAL_CODE_BASELINE_DIFFERS')
+        expected[name] = replacement['after']
+    for name, replacement in sources['binding']['reference_php_rebindings'].items():
+        require(name not in expected, 'C45_FINAL_REFERENCE_PATH_COLLISION')
+        expected[name] = replacement['after']
+    authority = sources['binding']['authority']
+    require(authority['path'] not in expected, 'C45_FINAL_AUTHORITY_PATH_COLLISION')
+    expected[authority['path']] = authority['sha256']
+    for name, wanted in expected.items():
+        path = root / name
+        require(not Path(name).is_absolute() and root in path.resolve(strict=True).parents,
+                'C45_FINAL_SOURCE_OUTSIDE_CHECKOUT')
+        require(checked_file(path)[0] == wanted, 'C45_CURRENT_CONTEXT_CHANGED_DURING_COMPARISON')
+    return len(expected)
+
+
 def compare(canonical_checkout, reference_prepared_dir, reference_report_sha256,
-            reproduced_prepared_dir, reproduced_report_sha256):
+            reproduced_prepared_dir, reproduced_report_sha256, *, reproduced_canonical_checkout=None,
+            source_profile=None, source_profile_sha256=None):
+    global _additional_repository_roots
     try:
+        options = (reproduced_canonical_checkout, source_profile, source_profile_sha256)
+        require(all(value is None for value in options) or all(value is not None for value in options),
+                'C45_COMPARISON_OPTIONS_REQUIRED_TOGETHER')
+        _additional_repository_roots = ()
         comparator_source = digest(Path(__file__).read_bytes())
         selected = canonical_preflight(canonical_checkout, reference_prepared_dir, reference_report_sha256)
         configure_preparation(selected)
-        for root, anchor in ((reference_prepared_dir, reference_report_sha256),
-                             (reproduced_prepared_dir, reproduced_report_sha256)):
-            preparation.verify_prepared_package(root, anchor)
+        current_sources = None
+        if reproduced_canonical_checkout is None:
+            for root, anchor in ((reference_prepared_dir, reference_report_sha256),
+                                 (reproduced_prepared_dir, reproduced_report_sha256)):
+                preparation.verify_prepared_package(root, anchor)
+        else:
+            current_root = canonical_root(reproduced_canonical_checkout)
+            require(current_root != selected, 'DISTINCT_C45_CANONICAL_CONTEXT_REQUIRED')
+            _additional_repository_roots = (current_root,)
+            outside_repositories(Path(reference_prepared_dir).absolute())
+            outside_repositories(Path(reproduced_prepared_dir).absolute())
+            preparation.verify_prepared_package(reference_prepared_dir, reference_report_sha256)
+            current_sources = verify_current_package(current_root, reproduced_prepared_dir,
+                reproduced_report_sha256, source_profile, source_profile_sha256)
         pins = preparation.preparation_source_pins()
         reference = BoundPackage(reference_prepared_dir, reference_report_sha256)
         reproduced = BoundPackage(reproduced_prepared_dir, reproduced_report_sha256)
         production_profile(reference)
         production_profile(reproduced)
-        result = _compare_verified(reference, reproduced)
+        result = _compare_verified(reference, reproduced, current_sources)
+        if current_sources is not None:
+            canonical_preflight(current_root, reproduced_prepared_dir, reproduced_report_sha256)
+            final_source_count = recheck_current_code_closure(current_root, current_sources)
+            require(checked_file(current_root / 'scripts/migration/4bd-2026-10-29/current_source_profile_c45.json')[0]
+                    == source_profile_sha256, 'C45_SOURCE_PROFILE_CHANGED_DURING_COMPARISON')
+            result.update({'format': 'PRISMA_4BD_CURRENT_SOURCE_COMPARISON_V1',
+                'status': 'CURRENT_C45_PROFILE_WITH_EXACT_BOUNDED_METADATA_DIFFERENCES',
+                'current_source_profile': source_profile, 'current_source_profile_sha256': source_profile_sha256,
+                'reproduced_canonical_verifier_sha256': current_sources['verifier_sha256'],
+                'separate_current_canonical_verification': True,
+                'reproduced_canonical90_58_prehash_verified_before_import': True,
+                'current_source_profile350_checked_by_current_validator': True,
+                'reproduced_code_closure_rechecked_paths': final_source_count,
+                'source_profile_metadata_files': sorted(C45_METADATA)})
         require(preparation.preparation_source_pins() == pins, 'CURRENT_SOURCE_CHANGED_DURING_COMPARISON')
         _helper_origins()
         require(digest(Path(__file__).read_bytes()) == comparator_source, 'COMPARATOR_CHANGED_DURING_COMPARISON')
@@ -422,6 +657,9 @@ def main(argv=None):
     parser.add_argument('--reference-report-sha256', required=True)
     parser.add_argument('--reproduced-prepared-dir', type=Path, required=True)
     parser.add_argument('--reproduced-report-sha256', required=True)
+    parser.add_argument('--reproduced-canonical-checkout', type=Path)
+    parser.add_argument('--source-profile', choices=('current91-c45',))
+    parser.add_argument('--source-profile-sha256')
     parser.add_argument('--out-private', type=Path, required=True)
     args = parser.parse_args(argv)
     try:
@@ -430,13 +668,18 @@ def main(argv=None):
         output = Path(args.out_private).absolute()
         require(not any(path.is_symlink() for path in (output, *output.parents)), 'RECEIPT_ALIAS_REFUSED')
         output = output.resolve()
-        require(all(output != root and root not in output.parents for root in (selected, TOOLS_REPO)),
+        roots = (selected, TOOLS_REPO) + (() if args.reproduced_canonical_checkout is None else
+            (canonical_root(args.reproduced_canonical_checkout),))
+        require(all(output != root and root not in output.parents for root in roots),
                 'RECEIPT_INSIDE_REPOSITORY')
         require(not output.exists(), 'NEW_RECEIPT_PATH_REQUIRED')
         require(all(root.resolve() != output and root.resolve() not in output.parents for root in
                     (args.reference_prepared_dir, args.reproduced_prepared_dir)), 'RECEIPT_MUST_STAY_OUTSIDE_PACKAGES')
+        current_options = {} if all(value is None for value in (args.reproduced_canonical_checkout,args.source_profile,args.source_profile_sha256)) else \
+            {'reproduced_canonical_checkout':args.reproduced_canonical_checkout,
+             'source_profile':args.source_profile,'source_profile_sha256':args.source_profile_sha256}
         result = compare(args.canonical_checkout, args.reference_prepared_dir, args.reference_report_sha256,
-                         args.reproduced_prepared_dir, args.reproduced_report_sha256)
+                         args.reproduced_prepared_dir, args.reproduced_report_sha256, **current_options)
         require(digest(Path(__file__).read_bytes()) == comparator_source, 'COMPARATOR_CHANGED_DURING_COMPARISON')
         result['comparator_sha256'] = comparator_source
         preparation.private_io.write(output, json.dumps(result, indent=2) + '\n')

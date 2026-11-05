@@ -32,11 +32,96 @@ NON_COLUMNS={'PRIMARY','UNIQUE','KEY','INDEX','CONSTRAINT','FOREIGN','CHECK','FU
 
 class Stop(RuntimeError):pass
 
+CURRENT_C45_PROFILE='current91-c45'
+CURRENT_C45_PROFILE_FILE=HERE/'current_source_profile_c45.json'
+C43_CODE_INPUTS_DIGEST='d22ac34943ae891dcf3cbd353f7dfc3348b65044de14a0bd12887eaea4d2455b'
+C43_RUNTIME_DIGEST='ea7c0038de1bf090201f199fb5d6324f1351cf13d976de22a989cd048cb312c8'
+C43_CONTRACT_DIGEST='3260d47a3bd41f1a7b8deb92acf34c5b466b663aa80ff1d18f798240e2ab9d28'
+C45_AUTHORITY=('00-control/01-governanca/EXEC-MIGRACIO-PONT-DOCUMENTAL-I-CONCILIACIO-FONTS-2026-11-05-45.md',
+               '44e3e0a5163d77cbbbb09ecedff18e680bbfe4d2a4bd41ccd37bcc7ae80dd804')
+C45_REBINDINGS={
+ '00-control/01-governanca/registre-decisions.md':('7eb6f828046c973ca3561045b24bc186af348eca7782a5cea3bf6381598d4d0e','60e90fbbbbcb16b53b19eb1ff2399977c936a58672336458a411ffacd2935c2d'),
+ 'sif/src/Repository/HistoricalInvoiceMigrationRepository.php':('33973dbb22038daf3f384d19854a37a1a06f29ba1413a4ebc82e3e3b7c2281c1','c25958c71a14e3e828ca9a5cba64f04983506ace893e6b618d0037afc28d7578'),
+ 'web/app/inc/PublicGenericContentPage.php':('fff0261850c0c38987f5ac7e92a481400ecf847f4ad2585c5efe9cdb67da4466','e5b7794ebdeb23439f4a3ee103f8e3f7a22b540b8ee707b30ffd6db552e226f6'),
+}
+C45_REFERENCE_REBINDINGS={'sif/src/Service/WebSifInvoiceBridgeReadService.php':
+    {'before':'c368d1529a281a7cae4881d19011c736e87a3fa7be990f1873c8fff262e8eacb',
+     'after':'7b50d0af90c826a6c3417bfaf59b5f6f62dc287d236a4d48413580e303530783'}}
+
 def sha(path):
     return sif_snapshot.sha256(path)
 
 def fingerprint(value):
     return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode()).hexdigest()
+
+def current_source_profile(profile='current91-c43',external_sha256=None,*,repo=REPO):
+    """Qualify one closed C45 source overlay without modifying any C43 pin."""
+    if profile=='current91-c43':
+        if external_sha256 is not None:raise Stop('C43_DEFAULT_DOES_NOT_ACCEPT_C45_PROFILE_HASH')
+        return None
+    if profile!=CURRENT_C45_PROFILE or not isinstance(external_sha256,str) or re.fullmatch('[a-f0-9]{64}',external_sha256) is None:
+        raise Stop('EXPLICIT_C45_SOURCE_PROFILE_SHA256_REQUIRED')
+    path=Path(repo)/'scripts/migration/4bd-2026-10-29/current_source_profile_c45.json'
+    if path.is_symlink() or not path.is_file() or sha(path)!=external_sha256:raise Stop('C45_SOURCE_PROFILE_HASH_CHANGED')
+    document=json.loads(path.read_text())
+    if document.get('format')!='PRISMA_REVIEWED_CURRENT_SOURCE_PROFILE_V1' or document.get('profile')!=profile or \
+       document.get('canonical_base')!='b09f9272d346cfb4f387a211ea3e6f71e151e852' or \
+       document.get('authority')!={'path':C45_AUTHORITY[0],'sha256':C45_AUTHORITY[1]}:
+        raise Stop('C45_SOURCE_PROFILE_AUTHORITY_CHANGED')
+    baseline=document.get('baseline_code_inputs',{})
+    runtime_baseline=document.get('baseline_runtime_pins',{})
+    contracts=document.get('contract_pins',{})
+    if len(baseline)!=350 or fingerprint(baseline)!=C43_CODE_INPUTS_DIGEST or \
+       len(runtime_baseline)!=90 or fingerprint(runtime_baseline)!=C43_RUNTIME_DIGEST or \
+       len(contracts)!=58 or fingerprint(contracts)!=C43_CONTRACT_DIGEST:
+        raise Stop('C45_FROZEN_C43_BASELINE_CHANGED')
+    wanted={key:{'before':old,'after':new} for key,(old,new) in C45_REBINDINGS.items()}
+    if document.get('code_rebindings')!=wanted:raise Stop('C45_UNREVIEWED_CODE_REBINDING')
+    if document.get('reference_php_rebindings')!=C45_REFERENCE_REBINDINGS:raise Stop('C45_UNREVIEWED_REFERENCE_REBINDING')
+    current=dict(baseline)
+    for key,(old,new) in C45_REBINDINGS.items():
+        if current.get(key)!=old:raise Stop('C45_REBINDING_BASELINE_CHANGED')
+        current[key]=new
+    runtime=document.get('runtime_pins',{})
+    allowed={'build_table_migration_plan.py','prepare_four_db_migration.py','reconcile_current_references.py',
+             '../../../sif/src/Repository/HistoricalInvoiceMigrationRepository.php'}
+    if set(runtime)!=set(runtime_baseline) or {key for key in runtime if runtime[key]!=runtime_baseline[key]}!=allowed or \
+       runtime.get('../../../sif/src/Repository/HistoricalInvoiceMigrationRepository.php')!=C45_REBINDINGS['sif/src/Repository/HistoricalInvoiceMigrationRepository.php'][1]:
+        raise Stop('C45_UNREVIEWED_RUNTIME_DELTA')
+    # The preparer is itself one catalog evidence source. Its explicit profile
+    # implementation is bound by the 90-runtime inventory, without a hash cycle.
+    implementation_rebindings={'scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py':
+        {'before':baseline['scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py'],
+         'after':runtime['prepare_four_db_migration.py']}}
+    current['scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py']=runtime['prepare_four_db_migration.py']
+    here=Path(repo)/'scripts/migration/4bd-2026-10-29'
+    for names,base in ((current,Path(repo)),(runtime,here),(contracts,here),
+                       ({key:value['after'] for key,value in C45_REFERENCE_REBINDINGS.items()},Path(repo)),
+                       ({C45_AUTHORITY[0]:C45_AUTHORITY[1]},Path(repo))):
+        for name,digest in names.items():
+            target=base/name
+            if not isinstance(digest,str) or re.fullmatch('[a-f0-9]{64}',digest) is None or target.is_symlink() or not target.is_file() or sha(target)!=digest:
+                raise Stop('C45_CURRENT_SOURCE_CHANGED:'+name)
+    for directory in ('sif/database/migrations','gestio/database/migrations'):
+        expected={name for name in current if name.startswith(directory+'/')}
+        actual={str(p.relative_to(repo)) for p in (Path(repo)/directory).glob('*.sql')}
+        if actual!=expected:raise Stop('C45_CANONICAL_SQL_INVENTORY_CHANGED')
+    return {'profile':profile,'sha256':external_sha256,'authority':document['authority'],
+            'canonical_base':document['canonical_base'],'code_input_count':350,'runtime_pin_count':90,
+            'contract_pin_count':58,'code_rebindings':wanted,
+            'reference_php_rebindings':C45_REFERENCE_REBINDINGS,
+            'implementation_code_rebindings':implementation_rebindings,'new_business_authority':False}
+
+def rebound_components(components,binding):
+    if binding is None:return components
+    result=copy.deepcopy(components)
+    for _,document in result:
+        for path,digest in list(document.get('consumer_code_sha256',{}).items()):
+            if path in C45_REBINDINGS:
+                old,new=C45_REBINDINGS[path]
+                if digest!=old:raise Stop('C45_DECLARED_CONSUMER_BASELINE_CHANGED')
+                document['consumer_code_sha256'][path]=new
+    return result
 
 def split_items(text,separator=','):
     result=[];start=0;depth=0;quote=None;i=0
@@ -532,12 +617,16 @@ def compile_plan(source_catalogs,target_catalogs,components,*,repo=REPO,owner_ch
       'no_source_rows_read_or_published':True,'no_historical_operational_or_fiscal_synthesis':True}
 
 
-def build_from_inputs(inputs,scope='all',components_dir=HERE/'audit_components',*,repo=REPO,owner_checkout=None):
+def build_from_inputs(inputs,scope='all',components_dir=HERE/'audit_components',*,repo=REPO,owner_checkout=None,
+                      source_profile='current91-c43',source_profile_sha256=None):
     if scope not in ('all','intra'):raise Stop('UNKNOWN_CLASSIFICATION_SCOPE')
     required=set(SCHEMAS) if scope=='all' else {'intranet_original','intra_dev'}
     if set(inputs)!=required:raise Stop('CLASSIFICATION_INPUT_SET_INCOMPLETE')
+    source_binding=current_source_profile(source_profile,source_profile_sha256,repo=repo)
     inputs={key:private_io.outside(path) for key,path in inputs.items()}
     components_dir=Path(components_dir)
+    if source_binding is not None and components_dir.resolve()!=(Path(repo)/'scripts/migration/4bd-2026-10-29/audit_components').resolve():
+        raise Stop('C45_CANONICAL_COMPONENT_DIRECTORY_REQUIRED')
     manifest=json.loads((repo/'scripts/migration/4bd-2026-10-29/source_snapshots_2026_10_29.json').read_text())['sources']
     hashes={}
     for key,path in inputs.items():
@@ -548,7 +637,7 @@ def build_from_inputs(inputs,scope='all',components_dir=HERE/'audit_components',
     missing=[name for name in component_names if not (components_dir/name).is_file()]
     if missing:raise Stop('AUDIT_COMPONENTS_INCOMPLETE:'+','.join(missing))
     component_hashes={name:sha(components_dir/name) for name in component_names}
-    components=[(name,json.loads((components_dir/name).read_text())) for name in component_names]
+    components=rebound_components([(name,json.loads((components_dir/name).read_text())) for name in component_names],source_binding)
     catalogs={SCHEMAS[key]:inventory(path) for key,path in inputs.items()}
     if len(catalogs['intranet_prisma']['tables'])!=14 or (scope=='all' and len(catalogs['gestio']['tables'])!=81):raise Stop('UNEXPECTED_ORIGINAL_TABLE_INVENTORY')
     targets=planned_catalogs({k:v for k,v in catalogs.items() if k.endswith('_dev')},repo)
@@ -556,13 +645,17 @@ def build_from_inputs(inputs,scope='all',components_dir=HERE/'audit_components',
     result=compile_plan(sources,targets,components,repo=repo,owner_checkout=owner_checkout,sources_sha256=hashes,component_sha256=component_hashes)
     if any(sha(path)!=hashes[key] for key,path in inputs.items()):raise Stop('INPUT_CHANGED_DURING_PLAN')
     if any(sha(components_dir/name)!=digest for name,digest in component_hashes.items()):raise Stop('AUDIT_COMPONENT_CHANGED_DURING_PLAN')
+    if source_binding is not None:
+        if current_source_profile(source_profile,source_profile_sha256,repo=repo)!=source_binding:raise Stop('C45_SOURCE_PROFILE_CHANGED_DURING_PLAN')
+        result['current_source_profile']=source_binding
     result['scope']=scope
     result['all_95_source_tables_in_scope']=scope=='all'
     result['physical_schema_counts']={name:{'tables':len(inv['tables']),'columns':sum(len(t['columns']) for t in inv['tables'].values()),'ddl_statements':inv['ddl_statement_count']} for name,inv in catalogs.items()}
     return result
 
 
-def build(source_dir,components_dir=HERE/'audit_components',*,scope='all',repo=REPO,owner_checkout=None):
+def build(source_dir,components_dir=HERE/'audit_components',*,scope='all',repo=REPO,owner_checkout=None,
+          source_profile='current91-c43',source_profile_sha256=None):
     source_dir=private_io.outside(source_dir)
     manifest=json.loads((repo/'scripts/migration/4bd-2026-10-29/source_snapshots_2026_10_29.json').read_text())['sources']
     required=set(SCHEMAS) if scope=='all' else {'intranet_original','intra_dev'}
@@ -572,7 +665,8 @@ def build(source_dir,components_dir=HERE/'audit_components',*,scope='all',repo=R
         present=[p for p in options if p.is_file()]
         if len(present)!=1:raise Stop('MISSING_OR_AMBIGUOUS_PINNED_INPUT:'+key)
         inputs[key]=present[0]
-    return build_from_inputs(inputs,scope,components_dir,repo=repo,owner_checkout=owner_checkout)
+    return build_from_inputs(inputs,scope,components_dir,repo=repo,owner_checkout=owner_checkout,
+        source_profile=source_profile,source_profile_sha256=source_profile_sha256)
 
 
 def render_target_counts_sql(plan,schema):
@@ -649,10 +743,13 @@ def main():
     parser.add_argument('--components-dir',type=Path,default=HERE/'audit_components')
     parser.add_argument('--owner-checkout',type=Path)
     parser.add_argument('--scope',choices=('all','intra'),default='all')
+    parser.add_argument('--source-profile',choices=('current91-c43',CURRENT_C45_PROFILE),default='current91-c43')
+    parser.add_argument('--source-profile-sha256')
     parser.add_argument('--out-json',type=Path,required=True);parser.add_argument('--out-md',type=Path,required=True)
     args=parser.parse_args()
     try:
-        result=build(args.source_dir,args.components_dir,scope=args.scope,owner_checkout=args.owner_checkout)
+        result=build(args.source_dir,args.components_dir,scope=args.scope,owner_checkout=args.owner_checkout,
+            source_profile=args.source_profile,source_profile_sha256=args.source_profile_sha256)
         for path in (args.out_json,args.out_md):
             if path.exists():raise Stop('OUTPUT_ALREADY_EXISTS')
             path.parent.mkdir(parents=True,exist_ok=True)

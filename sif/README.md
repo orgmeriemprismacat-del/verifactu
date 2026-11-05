@@ -1,5 +1,7 @@
 # SIF PrisMa · Nucli executable
 
+**Continuació C45 (05/11):** [pont documental històric i revisions](../documentacio/07-operacio-i-desplegaments/MIGRACIO-PONT-HISTORIC-I-REVISIONS-C45-2026-11-05.md). Mode acotat dins del writer/outbox existent per als 72 casos, perfil pur de deu R addicionals i integració de dos commits de main. La qualificació de material deixa 292 revisions; els reports C43/C44 es conserven. Preparació i proves locals separades de l’aplicació real, CI i hosting.
+
 **Continuació 43 vigent (04/11):** [traspàs controlat](../documentacio/07-operacio-i-desplegaments/MIGRACIO-TRASPAS-CONTROLAT-C43-2026-11-04.md).149 migracions pel mateix runner, hold additiu inactiu per defecte i permís històric limitat a65 fonts.65+7 importacions/replays assajats al laboratori sense alterar l'històric, comptadors o cadena fiscal. [Pont documental WEB/UC011 pendent](../documentacio/05-bases-de-dades/MIGRACIO-CONTRACTE-PONT-DOCUMENTAL-HISTORIC-UC011-2026-11-04.md);302 revisions materials obertes. Cap aplicació DEV, activació fiscal, desplegament o merge.
 
 **Antecedent C38 (04/11):** [consolidació de branques i tancament tècnic](../documentacio/05-bases-de-dades/MIGRACIO-CONSOLIDACIO-I-TANCAMENT-PENDENTS-2026-11-04.md). Historials preservats, cinc resolucions revisades i14 polítiques ja acreditades reflectides al catàleg:146 destins coneguts/155 revisions. Sense aprovació material, dades DEV aplicades o merge a main.

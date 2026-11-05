@@ -108,76 +108,223 @@ final class WebInvoiceRelationWriter
                 self::conflict('SIF_WEB_ORIGIN_SCOPE_CONFLICT');
             }
 
-            $existingStmt = $web->prepare(
-                'SELECT ID, FACTURA_RELACIONADA, SIF_UUID_FACTURA, TIPUS_DOCUMENT,
-                        SYNC_STATE, IDEMPOTENCY_KEY
-                 FROM fact_rels WHERE LOWER(SIF_UUID_FACTURA)=? ORDER BY ID FOR UPDATE'
-            );
-            $existingStmt->execute([$uuid]);
-            $existing = $existingStmt->fetchAll(PDO::FETCH_ASSOC);
-            $desired = [];
-            foreach ($planned['candidates'] as $candidate) {
-                $group = (int) $candidate['factura_relacionada'];
-                $desired[$group] = true;
-            }
-            $byGroup = [];
-            foreach ($existing as $row) {
-                $group = (int) $row['FACTURA_RELACIONADA'];
-                if (!isset($desired[$group]) || isset($byGroup[$group])
-                    || (string) $row['TIPUS_DOCUMENT'] !== $type) {
-                    self::conflict('EXISTING_WEB_DOCUMENT_CONFLICT');
-                }
-                $byGroup[$group] = $row;
-            }
-
-            $keyLookup = $web->prepare(
-                'SELECT ID, FACTURA_RELACIONADA, SIF_UUID_FACTURA, TIPUS_DOCUMENT
-                 FROM fact_rels WHERE IDEMPOTENCY_KEY IN (?, ?) FOR UPDATE'
-            );
-            $insert = $web->prepare(
-                "INSERT INTO fact_rels
-                 (FACTURA_RELACIONADA, SIF_UUID_FACTURA, TIPUS_DOCUMENT,
-                  FORMA_PAGAMENT, SYNC_STATE, IDEMPOTENCY_KEY)
-                 VALUES (?, ?, ?, NULL, 'VERIFIED', ?)"
-            );
-            $mark = $web->prepare(
-                "UPDATE fact_rels SET SYNC_STATE='VERIFIED'
-                 WHERE ID=? AND SYNC_STATE='PENDING'"
-            );
-            foreach ($planned['candidates'] as $candidate) {
-                $group = (int) $candidate['factura_relacionada'];
-                $canonical = (string) $candidate['idempotency_key'];
-                // Historical/earlier writer contract: hash without a prefix.
-                $legacy = hash('sha256', 'SIF|WEB|FACT_RELS|V1|' . $group . '|' . $uuid);
-                $keyLookup->execute([$canonical, $legacy]);
-                foreach ($keyLookup->fetchAll(PDO::FETCH_ASSOC) as $row) {
-                    if ((int) $row['FACTURA_RELACIONADA'] !== $group
-                        || strtolower((string) $row['SIF_UUID_FACTURA']) !== $uuid
-                        || (string) $row['TIPUS_DOCUMENT'] !== $type) {
-                        self::conflict('IDEMPOTENCY_KEY_REUSED_FOR_OTHER_DOCUMENT');
-                    }
-                }
-                if (isset($byGroup[$group])) {
-                    $row = $byGroup[$group];
-                    if ($row['SYNC_STATE'] === 'REVIEW_REQUIRED') {
-                        self::conflict('EXISTING_LINK_REQUIRES_REVIEW');
-                    }
-                    if ($row['SYNC_STATE'] === 'PENDING') {
-                        $mark->execute([$row['ID']]);
-                    } elseif ($row['SYNC_STATE'] !== 'VERIFIED') {
-                        self::conflict('INVALID_EXISTING_LINK_STATE');
-                    }
-                    // Never rotate a migrated IDEMPOTENCY_KEY.
-                    continue;
-                }
-                $insert->execute([$group, $uuid, $type, $canonical]);
-            }
+            $this->persistCandidates($web, $uuid, $type, $planned['candidates']);
             $web->commit();
             return 'DONE';
         } catch (\Throwable $error) {
             if ($web->inTransaction()) $web->rollBack();
             throw $error;
         }
+    }
+
+    /**
+     * Explicit, exact-plan historical route. The ordinary sync() keeps its
+     * historical denial. The only SIF changes belong to the existing technical
+     * outbox worker; this method never writes SIF or grants individual rights.
+     */
+    public function syncHistorical(PDO $sif, PDO $web, WebInvoiceHistoricalPlanJournal $journal, array $claim): string
+    {
+        $plan = $journal->plan();
+        WebSifInvoiceBridgePlanner::assertHistoricalPlan($plan);
+        $uuid = $claim['uuid'] ?? '';
+        $cases = array_values(array_filter($plan['cases'], static fn(array $case): bool => $case['uuid_factura'] === $uuid));
+        if (count($cases) !== 1 || $sif->inTransaction() || $web->inTransaction()) {
+            self::conflict('HISTORICAL_CLAIM_OR_TRANSACTION_INVALID');
+        }
+        $case = $cases[0];
+        return $journal->withCaseLock($uuid, function() use ($sif, $web, $journal, $claim, $plan, $case, $uuid): string {
+            $read = new WebSifInvoiceBridgeReadService($this->planner);
+            $web->beginTransaction();
+            try {
+                self::assertHistoricalLease($sif, $claim);
+                $planned = $read->previewHistoricalCase($sif, $web, $plan, $case, true);
+                // The complete immutable plan, actual target and exact lease are
+                // durably bound BEFORE any WEB change or commit can escape.
+                $journal->appendPrepared($case, $claim, $plan['targets']);
+                self::assertHistoricalLease($sif, $claim);
+                $this->persistCandidates($web, $uuid, $case['document_type'], $planned['candidates'], $case);
+                self::assertHistoricalLease($sif, $claim);
+                $web->commit();
+                return 'DONE';
+            } catch (\Throwable $error) {
+                if ($web->inTransaction()) $web->rollBack();
+                throw $error;
+            }
+        });
+    }
+
+    private static function assertHistoricalLease(PDO $sif, array $claim): void
+    {
+        $stmt=$sif->prepare('SELECT UUID_FACTURA,STATUS,ATTEMPTS,LEASE_TOKEN,
+            (LEASE_UNTIL >= NOW(6)) AS LEASE_ACTIVE FROM web_invoice_relation_outbox WHERE UUID_FACTURA=?');
+        if (!$stmt instanceof \PDOStatement || $stmt->execute([$claim['uuid']??''])!==true || $stmt->errorCode()!=='00000') {
+            throw new \RuntimeException('HISTORICAL_OUTBOX_READ_FAILED');
+        }
+        $rows=$stmt->fetchAll(PDO::FETCH_ASSOC);
+        if ($stmt->errorCode()!=='00000') throw new \RuntimeException('HISTORICAL_OUTBOX_READ_FAILED');
+        if (count($rows)!==1 || ($rows[0]['STATUS']??null)!=='IN_PROGRESS'
+            || ($rows[0]['LEASE_TOKEN']??null)!==($claim['token']??null)
+            || (string)($rows[0]['ATTEMPTS']??'')!==(string)($claim['attempt']??'')
+            || (string)($rows[0]['LEASE_ACTIVE']??'')!=='1') self::conflict('HISTORICAL_OUTBOX_LEASE_LOST');
+    }
+
+    private function persistCandidates(PDO $web, string $uuid, string $type, array $candidates, ?array $historicalCase = null): void
+    {
+        if ($historicalCase !== null) {
+            $this->persistHistoricalCandidate($web, $uuid, $type, $candidates, $historicalCase);
+            return;
+        }
+    $existingStmt = $web->prepare(
+        'SELECT ID, FACTURA_RELACIONADA, SIF_UUID_FACTURA, TIPUS_DOCUMENT,
+                SYNC_STATE, IDEMPOTENCY_KEY
+         FROM fact_rels WHERE LOWER(SIF_UUID_FACTURA)=? ORDER BY ID FOR UPDATE'
+    );
+    $existingStmt->execute([$uuid]);
+    $existing = $existingStmt->fetchAll(PDO::FETCH_ASSOC);
+    $desired = [];
+    foreach ($candidates as $candidate) {
+        $group = (int) $candidate['factura_relacionada'];
+        $desired[$group] = true;
+    }
+    $byGroup = [];
+    foreach ($existing as $row) {
+        $group = (int) $row['FACTURA_RELACIONADA'];
+        if (!isset($desired[$group]) || isset($byGroup[$group])
+            || (string) $row['TIPUS_DOCUMENT'] !== $type) {
+            self::conflict('EXISTING_WEB_DOCUMENT_CONFLICT');
+        }
+        $byGroup[$group] = $row;
+    }
+
+    $keyLookup = $web->prepare(
+        'SELECT ID, FACTURA_RELACIONADA, SIF_UUID_FACTURA, TIPUS_DOCUMENT
+         FROM fact_rels WHERE IDEMPOTENCY_KEY IN (?, ?) FOR UPDATE'
+    );
+    $insert = $web->prepare(
+        "INSERT INTO fact_rels
+         (FACTURA_RELACIONADA, SIF_UUID_FACTURA, TIPUS_DOCUMENT,
+          FORMA_PAGAMENT, SYNC_STATE, IDEMPOTENCY_KEY)
+         VALUES (?, ?, ?, NULL, 'VERIFIED', ?)"
+    );
+    $mark = $web->prepare(
+        "UPDATE fact_rels SET SYNC_STATE='VERIFIED'
+         WHERE ID=? AND SYNC_STATE='PENDING'"
+    );
+    foreach ($candidates as $candidate) {
+        $group = (int) $candidate['factura_relacionada'];
+        $canonical = (string) $candidate['idempotency_key'];
+        // Historical/earlier writer contract: hash without a prefix.
+        $legacy = hash('sha256', 'SIF|WEB|FACT_RELS|V1|' . $group . '|' . $uuid);
+        $keyLookup->execute([$canonical, $legacy]);
+        foreach ($keyLookup->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            if ((int) $row['FACTURA_RELACIONADA'] !== $group
+                || strtolower((string) $row['SIF_UUID_FACTURA']) !== $uuid
+                || (string) $row['TIPUS_DOCUMENT'] !== $type) {
+                self::conflict('IDEMPOTENCY_KEY_REUSED_FOR_OTHER_DOCUMENT');
+            }
+        }
+        if (isset($byGroup[$group])) {
+            $row = $byGroup[$group];
+            if ($row['SYNC_STATE'] === 'REVIEW_REQUIRED') {
+                self::conflict('EXISTING_LINK_REQUIRES_REVIEW');
+            }
+            if ($row['SYNC_STATE'] === 'PENDING') {
+                $mark->execute([$row['ID']]);
+            } elseif ($row['SYNC_STATE'] !== 'VERIFIED') {
+                self::conflict('INVALID_EXISTING_LINK_STATE');
+            }
+            // Never rotate a migrated IDEMPOTENCY_KEY.
+            continue;
+        }
+        $insert->execute([$group, $uuid, $type, $canonical]);
+    }
+
+    }
+
+    /** Same canonical table/key contract, with immutable historical metadata. */
+    private function persistHistoricalCandidate(PDO $web, string $uuid, string $type, array $candidates, array $case): void
+    {
+        if (count($candidates) !== 1) self::conflict('HISTORICAL_CANDIDATE_NOT_UNIQUE');
+        $candidate = $candidates[0];
+        $group = (int) $candidate['factura_relacionada'];
+        $canonical = (string) $candidate['idempotency_key'];
+        $legacy = hash('sha256', 'SIF|WEB|FACT_RELS|V1|' . $group . '|' . $uuid);
+        $existing = self::historicalWebRows($web,
+            'SELECT * FROM fact_rels WHERE LOWER(SIF_UUID_FACTURA)=? ORDER BY ID FOR UPDATE', [$uuid]);
+        $collisions = self::historicalWebRows($web,
+            'SELECT * FROM fact_rels WHERE IDEMPOTENCY_KEY IN (?,?) FOR UPDATE', [$canonical,$legacy]);
+        if (self::inspectHistoricalLink($case, $existing, $collisions) === 'REPLAY') return;
+        $stmt = $web->prepare("INSERT INTO fact_rels
+            (FACTURA_RELACIONADA,SIF_UUID_FACTURA,TIPUS_DOCUMENT,FORMA_PAGAMENT,SYNC_STATE,IDEMPOTENCY_KEY)
+            VALUES (?,?,?,NULL,'VERIFIED',?)");
+        if (!$stmt instanceof \PDOStatement) throw new \RuntimeException('HISTORICAL_WEB_WRITE_FAILED');
+        try {
+            if ($stmt->execute([$group,$uuid,$type,$canonical]) !== true || $stmt->errorCode() !== '00000'
+                || $stmt->rowCount() !== 1) throw new \RuntimeException('HISTORICAL_WEB_WRITE_FAILED');
+        } catch (\PDOException $error) {
+            if ((string)$error->getCode() === '23000') self::conflict('EXISTING_WEB_DOCUMENT_CONFLICT');
+            throw $error;
+        }
+        $after = self::historicalWebRows($web,
+            'SELECT * FROM fact_rels WHERE LOWER(SIF_UUID_FACTURA)=? ORDER BY ID FOR UPDATE', [$uuid]);
+        if (count($after) !== 1 || (string)$after[0]['FACTURA_RELACIONADA'] !== (string)$group
+            || strtolower((string)$after[0]['SIF_UUID_FACTURA']) !== $uuid
+            || $after[0]['TIPUS_DOCUMENT'] !== $type || $after[0]['FORMA_PAGAMENT'] !== null
+            || $after[0]['SYNC_STATE'] !== 'VERIFIED' || $after[0]['IDEMPOTENCY_KEY'] !== $canonical) {
+            self::conflict('HISTORICAL_WEB_POSTCONDITION_FAILED');
+        }
+    }
+
+    /** Pure current-link classification, shared by preflight and the locked writer. */
+    public static function inspectHistoricalLink(array $case, array $existing, array $collisions): string
+    {
+        $uuid=$case['uuid_factura']; $group=$case['source_group']; $type=$case['document_type'];
+        $canonical='web-sif-group-v1:'.hash('sha256',$group.'|'.$uuid.'|'.$type);
+        if (count($existing)>1) self::conflict('EXISTING_WEB_DOCUMENT_CONFLICT');
+        foreach ($collisions as $row) {
+            if ((string)$row['FACTURA_RELACIONADA']!==(string)$group
+                || strtolower((string)$row['SIF_UUID_FACTURA'])!==$uuid
+                || $row['TIPUS_DOCUMENT']!==$type) self::conflict('IDEMPOTENCY_KEY_REUSED_FOR_OTHER_DOCUMENT');
+        }
+        if ($existing===[]) {
+            if ($case['expected_web_link']!==null) self::conflict('HISTORICAL_EXPECTED_LINK_DISAPPEARED');
+            return 'CREATE';
+        }
+        $row=$existing[0];
+        if (($row['SYNC_STATE']??null)!=='VERIFIED') self::conflict('EXISTING_LINK_REQUIRES_REVIEW');
+        if ((string)$row['FACTURA_RELACIONADA']!==(string)$group
+            || strtolower((string)$row['SIF_UUID_FACTURA'])!==$uuid
+            || $row['TIPUS_DOCUMENT']!==$type) self::conflict('EXISTING_WEB_DOCUMENT_CONFLICT');
+        if ($case['expected_web_link']!==null) {
+            if (!self::sameHistoricalWebRow($case['expected_web_link'],$row)) self::conflict('HISTORICAL_EXISTING_LINK_CHANGED');
+        } elseif ($row['FORMA_PAGAMENT']!==null || $row['IDEMPOTENCY_KEY']!==$canonical) {
+            self::conflict('HISTORICAL_UNEXPECTED_EXISTING_LINK');
+        }
+        return 'REPLAY'; // No UPDATE, key rotation, state promotion or metadata rewrite.
+    }
+
+    private static function historicalWebRows(PDO $web, string $sql, array $params): array
+    {
+        $stmt = $web->prepare($sql);
+        if (!$stmt instanceof \PDOStatement || $stmt->execute($params) !== true || $stmt->errorCode() !== '00000') {
+            throw new \RuntimeException('HISTORICAL_WEB_READ_FAILED');
+        }
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        if (!is_array($rows) || $stmt->errorCode() !== '00000') throw new \RuntimeException('HISTORICAL_WEB_READ_FAILED');
+        return $rows;
+    }
+
+    private static function sameHistoricalWebRow(array $before, array $current): bool
+    {
+        ksort($before); ksort($current);
+        foreach ([$before,$current] as $index=>$row) {
+            foreach ($row as $key=>$value) {
+                if ($value !== null && !is_int($value) && !is_string($value)) return false;
+                $row[$key]=$value===null?null:(string)$value;
+            }
+            if ($index===0) $before=$row; else $current=$row;
+        }
+        return $before===$current;
     }
 
     private function readOrigins(PDO $sif, string $uuid, bool $rectification): array

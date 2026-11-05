@@ -16,6 +16,7 @@ import audit_existing_bridges as bridges
 import generate_private_commercial_delta as dump
 import private_io
 import reconcile_nonfiscal_source_lineage as lineage
+import build_table_migration_plan as reviewed_sources
 
 HERE = Path(__file__).resolve().parent
 PINS = HERE / 'source_snapshots_2026_10_29.json'
@@ -92,7 +93,8 @@ def _require_columns(path, requirements):
         raise Stop('REFERENCE_DIAGNOSTIC_ARCHIVE_REVIEW_REQUIRED') from None
 
 
-def _source_evidence():
+def _source_evidence(*,source_profile='current91-c43',source_profile_sha256=None):
+    source_binding=reviewed_sources.current_source_profile(source_profile,source_profile_sha256)
     data = json.loads(EVIDENCE.read_text())
     if not isinstance(data, dict) or data.get('format') != 'PRISMA_REFERENCE_DIAGNOSTIC_EVIDENCE_V1' or \
             not isinstance(data.get('references'), dict) or set(data['references']) != set(REFERENCE_CLASSES):
@@ -103,6 +105,10 @@ def _source_evidence():
                 not isinstance(reference.get('evidence'), list) or not reference['evidence']:
             raise Stop('REFERENCE_DIAGNOSTIC_EVIDENCE_CLASS_OR_PROOF_INCOMPLETE')
         for item in reference['evidence']:
+            if source_binding is not None and item['path'] in source_binding['reference_php_rebindings']:
+                replacement=source_binding['reference_php_rebindings'][item['path']]
+                if item['sha256']!=replacement['before']:raise Stop('C45_REFERENCE_BASELINE_CHANGED')
+                item['sha256']=replacement['after']
             path = private_io.REPO / item['path']
             if not path.is_file() or path.is_symlink() or private_io.REPO not in path.resolve().parents \
                     or dump.sha256(path) != item['sha256']:
@@ -111,6 +117,7 @@ def _source_evidence():
             start, end = item['lines']
             if not (1 <= start <= end <= len(lines)) or item['anchor'] not in '\n'.join(lines[start - 1:end]):
                 raise Stop('REFERENCE_DIAGNOSTIC_PHP_ANCHOR_CHANGED')
+    if source_binding is not None:data['current_source_profile']=source_binding
     return data
 
 
@@ -127,7 +134,8 @@ def _metric_comparison(original, current):
     return rows
 
 
-def reconcile(originals, current_targets, expected_current_sha256, out_private, *, intra_as_of=None):
+def reconcile(originals, current_targets, expected_current_sha256, out_private, *, intra_as_of=None,
+              source_profile='current91-c43',source_profile_sha256=None):
     paths, hashes = _checked_inputs(originals, current_targets, expected_current_sha256)
     code = [Path(__file__), HERE / 'reconcile_nonfiscal_source_lineage.py',
             HERE / 'audit_existing_bridges.py', HERE / 'generate_private_commercial_delta.py',
@@ -138,7 +146,7 @@ def reconcile(originals, current_targets, expected_current_sha256, out_private, 
     if len(code_paths) != len(code):
         raise Stop('REFERENCE_DIAGNOSTIC_DUPLICATE_IMPLEMENTATION_NAME')
     implementation = {name: dump.sha256(path) for name, path in code_paths.items()}
-    evidence = _source_evidence()
+    evidence = _source_evidence(source_profile=source_profile,source_profile_sha256=source_profile_sha256)
     web_requirements = {name: lineage.TECHNICAL_FIELDS[name] for name in lineage.TABLES_WEB}
     intra_requirements = {'motiu_canvi': lineage.TECHNICAL_FIELDS['motiu_canvi']}
     coverage = {}
@@ -194,7 +202,7 @@ def reconcile(originals, current_targets, expected_current_sha256, out_private, 
         raise Stop('REFERENCE_DIAGNOSTIC_INPUT_CHANGED_DURING_RUN')
     if any(dump.sha256(code_paths[name]) != digest for name, digest in implementation.items()):
         raise Stop('REFERENCE_DIAGNOSTIC_IMPLEMENTATION_CHANGED_DURING_RUN')
-    if _source_evidence() != evidence:
+    if _source_evidence(source_profile=source_profile,source_profile_sha256=source_profile_sha256) != evidence:
         raise Stop('REFERENCE_DIAGNOSTIC_PHP_EVIDENCE_CHANGED_DURING_RUN')
     observed = any(row['current'] for row in metrics.values()
                    if row['classification'] != 'CONTEXT_METRIC')
@@ -244,6 +252,8 @@ def main():
         parser.add_argument('--' + schema, type=Path, required=schema != 'sif-dev')
         parser.add_argument('--' + schema + '-sha256', required=schema != 'sif-dev')
     parser.add_argument('--out-private', type=Path, required=True)
+    parser.add_argument('--source-profile',choices=('current91-c43','current91-c45'),default='current91-c43')
+    parser.add_argument('--source-profile-sha256')
     parser.add_argument('--intra-as-of',
         help='Explicit DATETIME literal YYYY-MM-DD HH:MM:SS[.ffffff]; no timezone conversion or current-time default')
     args = parser.parse_args()
@@ -255,7 +265,8 @@ def main():
         if args.sif_dev is not None:
             current['sif_dev'], expected['sif_dev'] = args.sif_dev, args.sif_dev_sha256
         report = reconcile({'legacy_gestio': args.legacy_gestio, 'intranet_original': args.intranet_original},
-                           current, expected, args.out_private, intra_as_of=args.intra_as_of)
+                           current, expected, args.out_private, intra_as_of=args.intra_as_of,
+                           source_profile=args.source_profile,source_profile_sha256=args.source_profile_sha256)
         print(json.dumps({'status': report['status'], 'review_required': True,
                           'current_reference_anomalies_observed': report['current_reference_anomalies_observed'],
                           'full_reference_orphan_postflight_complete': False, 'application_allowed': False}))

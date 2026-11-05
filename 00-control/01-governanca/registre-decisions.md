@@ -1,3 +1,7 @@
+## 2026-11-05 · EXEC-MIGRACIO-PONT-DOCUMENTAL-I-CONCILIACIO-FONTS-2026-11-05-45 — continuar els pendents després del paquet reproduïble
+
+**Encàrrec exprés «fes doncs»:** preparar el pont documental històric dels 72 dins de les peces canòniques, conciliar les fonts, integrar el main revisat i diagnosticar CI. No s'autoritza SQL real ni activació. Deu R tenen noves proves documentals dins del criteri R1 ja aprovat; qualificació material separada d'importació. Es preserven cohorts, flags, historials i revisions, sense substituir #870 ni donar accés individual pel grup. [Abast i contracte C45](EXEC-MIGRACIO-PONT-DOCUMENTAL-I-CONCILIACIO-FONTS-2026-11-05-45.md).
+
 ## 2026-11-04 · EXEC-MIGRACIO-EMPAQUETAT-REPRODUCCIO-OFFLINE-2026-11-04-44 — completar el kit privat reproduïble
 
 **Encàrrec exprés de la responsable:** continuar fins a tenir la migració empaquetada per reproduir. C44 conserva el nucli C43, els 149 SQL i els 90/58 pins; afegeix empaquetat i invocació offline de les eines canòniques amb les fonts privades i la procedència completa. No aprova dades pendents ni aplicació real. Reproducció, postflight REVIEW, assaig natiu i funcionament al hosting són estats diferents. [Abast i límits](EXEC-MIGRACIO-EMPAQUETAT-REPRODUCCIO-OFFLINE-2026-11-04-44.md).
