@@ -208,3 +208,27 @@ Per decisió de projecte, **no cal esperar** la promoció de `alumnes-mostrar-al
 **Distinció important:** `preflight-physical-cutover.php` continua sent un auditor de *tota* la migració i pot retornar NO-GO per plantilles, ponts i JS aliens al login; aquest resultat no implica per si sol que `login/home/logout` depengui dels dos JS ajornats. L'auditoria mínima només informa sobre la integritat del paquet d'accés local i no substitueix proves HTTP/Apache/BD reals.
 
 **Estat real:** codi i diagnòstic preparats a la branca DRAFT. No s'ha executat el login real al servidor, no s'han llegit els 48 SHA privats vigents i no s'ha fet cap desplegament/merge. Fins a l'acceptació amb evidència real, mantenir **NO-GO** del cutover.
+
+
+## Reconciliació dels canvis singulars de #1546, #1547, #1548, #1552 i #1553
+
+L'acta revisada i la matriu SEC-01 a SEC-08 són a
+`RECONCILIACIO_PRS_SINGULARS_2026-11-05.md`. L'auditoria original de
+#1546 es conserva **com a històric**, no com a autorització del tall.
+
+**Comprovacions reproduïbles en un checkout local de la PR #1554 (PHP 8.4, Python 3):**
+
+```sh
+php intranet/tests/test-sif-incident-session-serialization.php
+php intranet/tests/test-intra-legacy-origin-allowlist.php
+php intranet/tests/test-uc001-legacy-read-context-security.php
+python3 intranet/tests/test_dev_login_v2_manifest_probe.py
+php intranet/tests/test-private-template-dependencies.php
+php intranet/cli/preflight-physical-cutover.php
+```
+
+- El preflight físic inclou les tres proves PHP de sessió SIF, origen fiscal i lectura UC-001. La prova de manifest V2 en Python és independent i només utilitza un arbre temporal sintètic.
+- Cap d'aquestes ordres substitueix la prova del mirror Comvive del paquet signat o un login HTTP real. Si un test falla, mantenir NO-GO; no canviar pins, cookies, ACL ni els flags per fer-lo passar.
+- `LegacyInvoiceMutationAuthorization` només accepta l'origen DEV si `INTRANET_ALLOWED_ORIGINS` està configurada **exactament** com `https://intranet-dev.prisma.cat` per al host dedicat; no hereta el fallback de PROD.
+- Abans de provar pantalla de factura/inscripció amb context legacy, resoldre `$_SESSION['intranet']` amb una identitat validada (no fabricar un objecte de sessió) i confirmar els consumidors de les plantilles retirades.
+- Aquest runbook no pressuposa SSH a Comvive. Els tests CLI es poden executar en un checkout/mirror privat local; els resultats HTTP depenen de l'accés autenticat real i de l'operador.
