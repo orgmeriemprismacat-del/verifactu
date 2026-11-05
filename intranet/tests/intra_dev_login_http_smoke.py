@@ -17,7 +17,7 @@ from urllib.request import HTTPRedirectHandler, HTTPCookieProcessor, HTTPSHandle
 
 HOST = "intranet-dev.prisma.cat"
 ORIGIN = "https://" + HOST
-BASE = ORIGIN + "/intranet-dev"
+BASE = ORIGIN  # dedicated DEV virtual host; DocumentRoot is intranet/public/
 ROOT_PATH = "/"
 COOKIE_NAME = "PRISMA_INTRA_DEV_SESSION"
 
@@ -57,6 +57,8 @@ def main():
     parser.add_argument("--self-test", action="store_true")
     opt = parser.parse_args()
     if opt.self_test:
+        assert BASE + ROOT_PATH == "https://intranet-dev.prisma.cat/"
+        assert ROOT_PATH == "/"
         assert form('<form action="/" method="post"><input name="csrf" value="a"><input name="password"></form>', "password")["csrf"] == "a"
         assert form('<form action="/" method="post"><input name="csrf" value="b"><input name="action" value="logout"></form>', "action")["csrf"] == "b"
         print(json.dumps({"result": "PASS", "mode": "parser_offline_only"}))
