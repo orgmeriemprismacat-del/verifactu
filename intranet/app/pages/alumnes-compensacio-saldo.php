@@ -25,8 +25,8 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-sr
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="uc029a-csrf" content="<?= htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8') ?>">
 <title>Aplicar saldo | Intranet</title>
-<link rel="stylesheet" href="/intranet-dev/css/uc029a-compensacio.css">
-<script src="/intranet-dev/js/uc029a-compensacio.js" defer></script>
+<link rel="stylesheet" href="/css/uc029a-compensacio.css">
+<script src="/js/uc029a-compensacio.js" defer></script>
 </head><body><main>
 <h1>Aplicar saldo a una factura</h1>
 <p>Consulta el saldo i la factura, revisa el titular i confirma l’import que vols compensar.</p>
