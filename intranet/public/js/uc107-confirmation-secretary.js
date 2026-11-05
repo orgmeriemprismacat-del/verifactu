@@ -19,7 +19,7 @@ if (uc107Form) {
         message.textContent = 'Verificant la sol·licitud…';
         try {
             const form = new FormData(uc107Form);
-            const response = await fetch(new URL('/intranet-dev/confirmacio-matricula.php', location.origin), {
+            const response = await fetch(new URL('/confirmacio-matricula.php', location.origin), {
                 method: 'POST', credentials: 'same-origin', cache: 'no-store',
                 headers: {
                     'X-CSRF-Token': uc107Form.dataset.csrf,

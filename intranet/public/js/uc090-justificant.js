@@ -75,7 +75,7 @@
     busyState(true);
     status.textContent = 'Comprovant l’expedient al SIF…';
     try {
-      const response = await fetch('/intranet-dev/ajax/uc090-justificant.php', {
+      const response = await fetch('/ajax/uc090-justificant.php', {
         method:'POST',credentials:'same-origin',redirect:'error',cache:'no-store',body:params
       });
       if (!response.ok) throw new Error('NOT_CONFIRMED');

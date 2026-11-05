@@ -36,7 +36,7 @@
         body.set('uuid_payment', document.getElementById('uc090-payment').value.trim());
         body.set('requested_discount_type', document.getElementById('uc090-discount').value.trim());
       }
-      const reply = await fetch('/intranet-dev/ajax/uc090-descompte-tarda.php', {
+      const reply = await fetch('/ajax/uc090-descompte-tarda.php', {
         method: 'POST', credentials: 'same-origin',
         headers: {'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'},
         body: body.toString(), cache: 'no-store', redirect: 'error'

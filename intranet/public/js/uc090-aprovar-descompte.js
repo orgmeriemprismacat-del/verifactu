@@ -55,7 +55,7 @@
       const body = new URLSearchParams({
         csrf, action, intake_request_id: ids[0], approval_id: ids[1], approval_request_id: ids[2]
       });
-      const response = await fetch('/intranet-dev/ajax/uc090-aprovar-descompte.php', {
+      const response = await fetch('/ajax/uc090-aprovar-descompte.php', {
         method: 'POST', credentials: 'same-origin', cache: 'no-store', redirect: 'error',
         headers: {'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'},
         body: body.toString()
