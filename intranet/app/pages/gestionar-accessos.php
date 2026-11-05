@@ -150,6 +150,8 @@ try {
     error_log('Intranet access manager role lookup failed: ' . get_class($exception));
     accessManagerError(503);
 }
+// This is an authenticated page: count activity after owner/role checks.
+$_SESSION['dev_seen_at'] = time();
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $origin = $_SERVER['HTTP_ORIGIN'] ?? null;
     if (($origin !== null && $origin !== 'https://intranet-dev.prisma.cat')
