@@ -169,3 +169,23 @@ i retirada progressiva, els 48 hashes del manifest DEV, els tests
 integrals sobre checkout, el mapatge real Apache, el login i el control
 d'accés HTTP. Aquesta passada és de preparació i prova **NO-GO**;
 sense merge a `main` ni desplegament.
+
+
+## Reconciliació de JS/plantilles — 05/11/2026
+
+Hi ha sis versions històriques normalitzades **només com a candidats privats**
+a tools/dev-shell-migration/candidates-js/; no estan sota public/js.
+El manifest detallat és RECONCILIACIO_LEGACY_JS_TEMPLATES_2026-11-05.md.
+Han quedat detectats vuit endpoints AJAX de menú històrics sense port segur
+i tres plantilles originals no disponibles en els ZIP revisats.
+
+Nova prova estructural, inclosa al preflight de tall (ara 13 comprovacions):
+
+~~~sh
+php intranet/tests/test-private-js-reconciliation.php
+~~~
+
+PASS d'aquesta prova significa que els candidats segueixen privats i
+revisables; **no** significa que el menú, la fitxa d'alumne, les
+operacions de pagament o els correus funcionin. Sense bytes vigents
+del hosting, controls dels endpoints, manifest V2 i HTTP E2E, resta NO-GO.
