@@ -22,7 +22,7 @@ final class Uc007InvoiceEntryPageTag
         return <<<HTML
 <section id="uc007-invoice-entry" class="mx-auto my-3 p-3 border rounded" style="max-width:56rem" aria-labelledby="uc007-invoice-entry-title" data-uc007-max-id="{$maximum}">
     <h2 id="uc007-invoice-entry-title" class="h5">Factures d'una matrícula</h2>
-    <form id="uc007-invoice-entry-form" action="/intranet-dev/alumnes/factura/" method="get" autocomplete="off" class="d-flex flex-wrap align-items-end gap-2">
+    <form id="uc007-invoice-entry-form" action="/alumnes/factura/" method="get" autocomplete="off" class="d-flex flex-wrap align-items-end gap-2">
         <label for="uc007-invoice-entry-id">ID de matrícula WEB
             <input id="uc007-invoice-entry-id" class="form-control" type="text" inputmode="numeric" pattern="[0-9]+" maxlength="40" required>
         </label>
@@ -30,9 +30,9 @@ final class Uc007InvoiceEntryPageTag
     </form>
     <output id="uc007-invoice-entry-status" role="status" aria-live="polite"></output>
     <p class="small mt-2">La consulta obre les factures autoritzades de la matrícula. Si n'hi ha més d'una, podràs triar-la abans de veure'n el detall.</p>
-    <a href="/intranet-dev/alumnes/factura/" rel="nofollow">Cerca general de factures</a>
+    <a href="/alumnes/factura/" rel="nofollow">Cerca general de factures</a>
 </section>
-<script defer src="/intranet-dev/js/uc007-invoice-entry.js?v=20261028-1"></script>
+<script defer src="/js/uc007-invoice-entry.js?v=20261028-1"></script>
 HTML;
     }
 }
