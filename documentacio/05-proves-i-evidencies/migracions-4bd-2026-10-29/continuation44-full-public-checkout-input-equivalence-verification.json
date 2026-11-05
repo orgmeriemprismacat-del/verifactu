@@ -1,0 +1,47 @@
+{
+  "format": "PRISMA_C44_FULL_PUBLIC_GIT_TREE_INPUT_EQUIVALENCE_PUBLIC_V1",
+  "status": "PINNED_AND_MATERIALIZED_SOURCE_BYTES_MATCH_PUBLISHED_B09",
+  "canonical_commit": "b09f9272d346cfb4f387a211ea3e6f71e151e852",
+  "canonical_tree": "966f7f7818125d8b33a28cc0063f264fc31269d5",
+  "scope": "GIT_TREE_INPUT_SET_AND_BYTE_EQUIVALENCE_NOT_A_NEW_EXECUTION_OF_THE_ENTIRE_FULL_CHECKOUT",
+  "full_tree_entries": 43691,
+  "all_materialized_tracked_files_verified": 8402,
+  "materialized_bytes_hashed": 90828290,
+  "mismatched_Git_blob_OIDs": 0,
+  "untracked_noncache_files": 0,
+  "pinned_metadata_union_files": 467,
+  "pinned_metadata_union_is_not_claimed_as_an_exhaustive_runtime_open_file_trace": true,
+  "additional_literal_IDPAG_SQL_verified": {
+    "offline_schema_inputs": 2,
+    "future_highwater_input": 1,
+    "against_published_Git_blobs_and_existing_helper_SHA_constants": true
+  },
+  "canonical_classifier_bindings": 350,
+  "pipeline_runtime_pins": 90,
+  "pipeline_contract_pins": 58,
+  "explicit_repository_evidence_references": 287,
+  "owner_fallbacks_for_these_references": 0,
+  "declared_consumer_hash_pins_verified": 30,
+  "dynamic_repository_discovery_full_tree_equals_actual_workspace": {
+    "SIF_migration_SQL": 149,
+    "GESTIO_SQL": 2,
+    "audit_component_JSON": 5,
+    "Python_helpers_in_primary_directory": 147,
+    "Python_helpers_in_sif_dev_namespace": 10,
+    "Python_parent_directory_helpers": 1,
+    "additional_full_tree_only_Python_initializers_or_shadow_modules": 0
+  },
+  "WEB_and_INTRA_schema_sources_are_selected_by_fixed_contracts": true,
+  "WEB_source_count_not_misrepresented_as_subset_of_migration_SQL_only": true,
+  "repository_wide_PHP_consumer_crawler_used": false,
+  "literal_source_guards_not_removed_or_weakened": true,
+  "C44_governance_and_tools_checkout_separate_from_B09_reproduction_context": true,
+  "review_receipts_sha256": {
+    "materialized_source_tree_equality": "e5519eaf71c3972bd699b0d8921b6ae33a12d4a58ea0c7c41d574482b60f577f",
+    "Python_import_source_review": "bd9dae667e2429f24269ab633b2fe662e4b913551d0b6920c592a945d7f501b2",
+    "discovery_semantics": "80d4bca4af7bc2192d14b443f8988f6e85539c9edbb4e6deab6671717b429100"
+  },
+  "source_dump_parsing_performed_for_this_equivalence_review": false,
+  "SQL_executed": false,
+  "application_allowed": false
+}

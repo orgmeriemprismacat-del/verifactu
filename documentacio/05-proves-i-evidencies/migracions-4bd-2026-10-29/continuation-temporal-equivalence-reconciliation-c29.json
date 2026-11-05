@@ -1,0 +1,219 @@
+{
+  "format": "PRISMA_C29_TEMPORAL_EQUIVALENCE_RECONCILIATION_PUBLIC_PROOF_V1",
+  "status": "PASS_SCOPED_OFFLINE_PREPARATION_DATA_AND_OWNER_REVIEW_REQUIRED",
+  "ready_for_publication": true,
+  "entire_migration_complete": false,
+  "application_allowed": false,
+  "scope": "Reuse of existing runner temporal comparator in offline commercial/INTRA reconciliation and the existing private divergence dossier",
+  "actual_python_checks": {
+    "passed": 256,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "syntax_compilation_files": 49,
+    "runtime_pins": 56,
+    "contract_pins": 42,
+    "test_and_helper_pins": 18,
+    "before_after_closures_stable": true,
+    "diff_check_exit_code": 0,
+    "only_empty_batch_runner_early_returns": true,
+    "nonempty_runner_modes_executed": false,
+    "database_connections": 0,
+    "SQL_executed": false
+  },
+  "actual_independent_synthetic_checks": {
+    "baseline_ref": "facec52d288958f05756b722f2b4cce261dc2776",
+    "baseline_cases": 27,
+    "baseline_false_temporal_divergences_reproduced": 6,
+    "current_cases_passed": 27,
+    "real_generators_and_full_copy_postflight_used": true,
+    "preexisting_rows_outside_new_batches_covered": true,
+    "code_before_after_stable": true,
+    "dossier_methods_included_in_python_total": 21,
+    "database_connections": 0
+  },
+  "actual_source_preflight": {
+    "exit_code": 0,
+    "elapsed_seconds": 44.609,
+    "ok": true,
+    "status": "SOURCE_PREFLIGHT_REVIEW",
+    "scope": "all",
+    "source_count": 6,
+    "physical_table_count": 289,
+    "runtime_pin_count": 56,
+    "contract_pin_count": 42,
+    "review_codes": [
+      "TABLE_MODEL_REVIEW_REQUIRED",
+      "HANDOFF_SCHEMA_REVIEW_REQUIRED"
+    ],
+    "private_output_created": false,
+    "row_deltas_generated": false,
+    "no_sql_executed": true,
+    "no_connections_made": true,
+    "owner_code_invoked": false,
+    "application_allowed": false,
+    "full_package_certified_complete": false
+  },
+  "actual_intra_prepare": {
+    "exit_code": 0,
+    "elapsed_seconds": 1.651,
+    "ok": true,
+    "status": "PREPARED_NOT_APPLIED",
+    "scope": "intra",
+    "batches": 25,
+    "rows": 1896,
+    "targets": 10,
+    "full_package_certified_complete": false,
+    "ready_for_deployment": false,
+    "bound_generated_file_count": 35,
+    "bound_generated_directory_count": 14,
+    "entire_generated_inventory_rehashed": true,
+    "database_connections": 0
+  },
+  "actual_full_prepare": {
+    "exit_code": 0,
+    "elapsed_seconds": 507.21,
+    "versioned_cli_executed": true,
+    "runtime_pins": 56,
+    "contract_pins": 42,
+    "classification_evidence_files": 83,
+    "retained_code_references": 15,
+    "canonical_sif_sql": 148,
+    "selected_owner_profile_pins": 32,
+    "additional_source_context": {
+      "components": 5,
+      "evidence_references": 108,
+      "canonical_sql_inputs": 180,
+      "overlapping_inventories_not_additional_totals": true
+    },
+    "all_before_after_closures_stable": true,
+    "bound_generated_files": 782,
+    "bound_generated_directories": 56,
+    "whole_generated_inventory_rehashed": true,
+    "existing_pure_web_package_binding_accepts_report_and_60_batches": true,
+    "nonfiscal_batches": {
+      "batches": 60,
+      "rows": 3075,
+      "targets": 37
+    },
+    "classification_counts": {
+      "source_tables_expected": 95,
+      "source_tables_classified": 95,
+      "source_columns_expected": 903,
+      "source_columns_classified": 903,
+      "by_classification": {
+        "COPY": 82,
+        "COPY_AND_DERIVE": 3,
+        "EXCLUDE": 7,
+        "OWNER_HANDOFF": 1,
+        "REVIEW": 2
+      }
+    },
+    "classification_review_codes": [
+      "NEW_MODEL_WITHOUT_CANONICAL_DDL:web_dev.subscriptors",
+      "TARGET_DDL_PENDING:gestio_dev.legacy_facts_rels_snapshot",
+      "TARGET_DDL_PENDING:sif_dev.historical_invoice_legacy_coverage"
+    ],
+    "sif_pending_migrations": 90,
+    "maximum_implemented_recovery_prefix": 90,
+    "all_batch_files_including_manifest_byte_identical_to_C12_and_C19_through_C28": true,
+    "all_JSONL_payloads_byte_identical_C28": true,
+    "initial_conflict_index_byte_identical_C28": true,
+    "database_connections": 0,
+    "SQL_executed": false
+  },
+  "actual_dossier_incidence": {
+    "old_divergent_rows": 976,
+    "new_divergent_rows": 976,
+    "old_changed_fields": 2790,
+    "new_changed_fields": 2790,
+    "removed_temporal_only_rows": 0,
+    "temporal_observation_fields_separated": 0,
+    "real_divergences_resolved_or_overwritten": false,
+    "synthetic_bug_reproduction_is_separate": true
+  },
+  "actual_student_handoff_binding": {
+    "artifact_count": 9,
+    "non_report_artifacts_byte_identical_to_C25": 8,
+    "report_change_only_common_commercial_generator_implementation_sha": true,
+    "all_nine_artifacts_byte_identical_to_C25": false,
+    "old_four_identity_CSV_byte_identical_C28": true,
+    "owner_parser_probe_reexecuted": false,
+    "prior_C25_probe_retained_with_unchanged_input_scope_only": true,
+    "selected_invoice_runtime_ref": "126b54e3f1051af3ef550e44be46d2d2eb60da3c",
+    "selected_invoice_runtime_pins": 32,
+    "separate_source_contract_ref": "a44e77e602fb504f48c7b53840cecdf40a099a18",
+    "separate_source_contract_pins": 9,
+    "source_contract_consumer_enabled": false
+  },
+  "actual_sif_source_checks": {
+    "passed": 83,
+    "historical_compatibility_cases": 75,
+    "current_profile_cases": 8,
+    "current_profile": "current90-c29",
+    "source_pins": 457,
+    "before_after_closures_stable": true,
+    "registry_reference_updates": 4,
+    "new_governance_annexes": 1,
+    "canonical_sif_SQL": 148,
+    "review_routes": {
+      "domain": 86,
+      "technical_shared": 4
+    },
+    "new_functional_effect_approvals": 0,
+    "SQL_executed": false,
+    "database_connections": 0,
+    "public_component_proof": "continuation29-sif-source-binding-verification.json"
+  },
+  "retained_prior_PHP_evidence": {
+    "continuation": 28,
+    "suite_count": 6,
+    "passed_assertions": 541,
+    "source_files_intact": 16,
+    "reexecuted_in_C29": false,
+    "claim_limited_to_recorded_unchanged_inputs": true,
+    "new_MySQL_execution": false
+  },
+  "retained_failed_or_interrupted_attempts": {
+    "full_C29_R1_exit_code": -15,
+    "full_C29_R1_elapsed_seconds": 87.944,
+    "full_R1_deliberately_interrupted_before_dossier_coherence_fix": true,
+    "full_R1_partial_output_and_receipt_retained": true,
+    "pure_R1_failed_stale_contract_count_expectations": 2,
+    "pure_R2_full_selection_rerun_passed": 256,
+    "old_failures_not_relabelled_as_current_pass": true
+  },
+  "read_only_current_dependency_review": {
+    "main_ref": "92f6d7568dc2afb5711e8a94b2ddda0509c1c907",
+    "UC011_owner_ref": "afcda2321e1a1b2d790e2f6aedf0957366f70140",
+    "changed_sources_among_frozen_a44_nine": 1,
+    "unchanged_sources_among_frozen_a44_nine": 8,
+    "source_contract_still_a44": true,
+    "new_owner_runtime_adopted": false,
+    "newsletter_DDL_candidate_adopted": false,
+    "review_limited_to_exact_refs_not_future_heads": true
+  },
+  "unchanged_project_contracts": {
+    "MigrationRunner_preserved": true,
+    "ledger_manually_modified": false,
+    "canonical_SQL_changed": false,
+    "selected_owner_profile_changed": false,
+    "historical_invoices_modified_or_reissued": false,
+    "new_payments_AEAT_or_fiscal_hashes_generated": false,
+    "grant_seed_HMAC_activation_deployment_or_merge": false,
+    "gestio_intranet_excluded": true,
+    "originals_and_data_hashes_published": false
+  },
+  "links": {
+    "guide": "../../05-bases-de-dades/MIGRACIO-CONCILIACIO-EQUIVALENCIA-TEMPORAL-2026-10-30.md",
+    "evidence": "../MIGRACIO-CONCILIACIO-EQUIVALENCIA-TEMPORAL-PROVES-2026-10-30.md"
+  },
+  "qualified_code_sha256": {
+    "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py": "0671baff513d274a7c079cac03c60ba3504f33558b277b7d22bd5dd6b47c4c70",
+    "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py": "446c0e2f4d5bf5d1ac20060ec8bb1dd7f4979d2f74ed8d9418569a6643e12f03",
+    "scripts/migration/4bd-2026-10-29/prepare_private_divergence_dossier.py": "d6123abeb64b34adaa49bdf5b43ae231137b806bcebb760db0c13b61998bdcb7",
+    "scripts/migration/4bd-2026-10-29/nonfiscal_batch_runner.py": "077cafd5f4e539c0a61381c54019b9bd808aa19bca925bc69247c6f4782e9477",
+    "scripts/migration/4bd-2026-10-29/reconcile_current_copy_targets.py": "abeffe97c36ddab755e01d4c9f81428cbbba109c30f37be9818ee4e39c7eeeb1",
+    "scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py": "2d515d19ba166ef5cf4bc5a529911ed8ca9bec1cb468a6e6a6e288926cb174be"
+  }
+}

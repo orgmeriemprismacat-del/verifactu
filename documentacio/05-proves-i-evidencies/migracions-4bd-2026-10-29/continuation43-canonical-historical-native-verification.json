@@ -1,0 +1,151 @@
+{
+  "format": "PRISMA_C43_CANONICAL_HISTORICAL_NATIVE_QUALIFICATION_V1",
+  "status": "PASS_ISOLATED_FULL_SOURCE_CLONE_65_AND_SEPARATE7",
+  "scope": "Actual canonical historical document import, split, lineage and idempotent replay on an isolated full SIF laboratory clone. This is not a DEV application or complete WEB enrollment migration.",
+  "governance": {
+    "path": "00-control/01-governanca/EXEC-MIGRACIO-PERMIS-HISTORIC-ACOTAT-I-CRONOLOGIA-RECTIFICATIVES-2026-11-04-43.md",
+    "sha256": "34c5291ec4da74abe86a7d8954e9f2c4dcd4ccea33fdd5040c349cf08de51baa"
+  },
+  "existing_importer": {
+    "owner_pr": 870,
+    "selected_upstream_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+    "owner_branch_modified": false,
+    "parallel_fiscal_importer_created": false,
+    "controlled_source_closure_report": "continuation43-uc011-source-promotion-verification.json"
+  },
+  "runtime": {
+    "PHP": "8.4.27",
+    "PDO_mysql": true,
+    "MySQL": "8.0.40",
+    "isolated_unix_socket": true,
+    "skip_networking": true,
+    "real_DEV_or_production_connections": false,
+    "full_source_fixture_tables": 169,
+    "full_source_fixture_rows": 1168712,
+    "source_ledger148_restored_faithfully_not_synthetic_marks": true
+  },
+  "canonical_schema149": {
+    "applied_by_existing_MigrationRunner": true,
+    "natural_final_ledger_rows": 149,
+    "manual_ledger_edits": 0,
+    "new_technical_tables": 1,
+    "new_fiscal_sequence_guard_triggers": 2,
+    "seeded_hold_rows": 0
+  },
+  "permitted65": {
+    "ordinary_created": 64,
+    "rectifying_created": 1,
+    "created_total": 65,
+    "committed_before_recorded_orchestration_timeout": 19,
+    "created_by_idempotent_continuation": 46,
+    "reused_by_continuation": 19,
+    "explicit_replays": 65,
+    "same_source_package_permit_expiry_and_active_hold_reused": true,
+    "permit_renewed_or_scope_extended": false
+  },
+  "separate7": {
+    "created": 7,
+    "explicit_replays": 7,
+    "review": 0,
+    "uses_normal_existing_owner_preflight": true,
+    "uses_or_extends_65_permit": false
+  },
+  "new_row_readback": {
+    "invoice_headers": 72,
+    "invoice_lines": 72,
+    "explicit_legacy_source_aliases": 72,
+    "legacy_identity_claims": 72,
+    "rectification_lineage_rows": 8,
+    "operational_events": 163,
+    "SIF_audit_events": 163,
+    "all_source_derived_header_billing_tax_dates_and_full_line_text_checked": true,
+    "line_quantity_price_discounts_taxes_and_nulls_checked": true,
+    "normalized_material_idempotency_hash_checked": true,
+    "typed_lineage_and_audit_JSON_and_technical_hashes_checked": true,
+    "exactly_one_CREATED_event_and_expected_REUSED_events_per_source": true,
+    "idempotency_and_audit_hashes_are_technical_not_AEAT_chain_hashes": true
+  },
+  "negative_and_concurrency_protections_actually_exercised": {
+    "ordinary_default_ahead_checkpoint_refusal": true,
+    "missing_exact_active_hold_refusal": true,
+    "unmodified_allocator_existing_and_absent_checkpoints_blocked": true,
+    "expired_permit_refusal_without_hold_release": true,
+    "wrong_target_source_checkpoint_or_material_refusal": true,
+    "explicit_permit_out_of_scope_existing_reuse_refusal_before_audits": true,
+    "reused_material_divergence_refusal_before_audits": true,
+    "real_database_header_line_relation_claim_and_operation_rollback_on_injected_audit_transport_failure": true
+  },
+  "preservation": {
+    "old_tables": 169,
+    "original_typed_rows": 1168712,
+    "old_row_values_and_keys_unchanged": true,
+    "old_columns_primary_keys_and_constraints_unchanged": true,
+    "technical_AUTO_INCREMENT_table_options_with_new_inserts": [
+      "factura",
+      "factura_rectificacio"
+    ],
+    "those_two_before_SHOW_CREATE_hashes_proved_exactly_against_original_native_baseline": true,
+    "those_two_after_SHOW_CREATE_equal_to_before_except_single_technical_AUTO_INCREMENT_option": true,
+    "fiscal_sequence_and_chain_all_cells_unchanged": true,
+    "fiscal_AEAT_records_or_payment_rows_created": 0,
+    "active_hold_freshly_rechecked_after_all_imports": true,
+    "new_rows_validated_before_exclusion_from_original_row_fingerprints": true,
+    "all_table_structural_DDL_unchanged_except_exact_technical_AIC_options": true,
+    "original_five_technical_AIC_option_allowlist": [
+      "factura_linia",
+      "fact_rels",
+      "historical_invoice_legacy_coverage",
+      "operational_event",
+      "sif_audit_event"
+    ],
+    "additional_two_technical_AIC_options_qualified_after_recorded_reader_failure": [
+      "factura",
+      "factura_rectificacio"
+    ]
+  },
+  "qualification_history": {
+    "first_real_orchestration_timeout_after_committed19_preserved": true,
+    "idempotent_resume_without_reset_or_restore": true,
+    "original_private_verifier_AIC_omission_failure_preserved": true,
+    "two_followup_read_only_qualifier_failures_preserved": [
+      "SHOW passed through SELECT-only metadata helper",
+      "repository-relative source paths resolved against wrong working directory"
+    ],
+    "final_read_only_qualification_exit": 0,
+    "final_read_only_qualification_stderr_bytes": 0,
+    "final_read_only_qualification_seconds": 51.21970782900462,
+    "failed_receipts_not_overwritten_as_PASS": true,
+    "no_database_mutation_to_make_verifier_pass": true
+  },
+  "qualified_runtime_code_sha256": {
+    "sif/src/Service/HistoricalInvoiceCoexistencePermit.php": "ffb59846a0b2e3e2c578ceb370959d2c84d1e8306a323f024b706f7bba6fad94",
+    "sif/src/Service/HistoricalInvoiceCoexistencePermitPreparation.php": "49d32711ff0f33036e406a093a141ce38592edbee7d3d78b514ec50451bc27ef",
+    "sif/src/Service/HistoricalInvoiceCoexistenceHold.php": "fa74f3f558f3da3df71f4004f122147ec02bcdf8df1f42e473501f0705a4f603",
+    "sif/src/Service/HistoricalInvoiceMigrationPreflight.php": "d769c861b537f10780514d0a3400718e561f295330b11de0fa10ffd8403355b5",
+    "sif/src/Service/HistoricalInvoiceMigrationService.php": "9cc669fb12d226447e130eec0f945746dc8198a7e69a10d3f066f69ef236aa9a",
+    "sif/src/Service/HistoricalInvoiceLegacyCoveragePreflight.php": "ffc499780de1d6b983eca5544eb958bcc18be6e9620f09dad80617bba083f49a",
+    "sif/src/Repository/HistoricalInvoiceMigrationRepository.php": "33973dbb22038daf3f384d19854a37a1a06f29ba1413a4ebc82e3e3b7c2281c1",
+    "sif/src/Repository/HistoricalInvoiceRectificationLinkRepository.php": "301fbe5cd0b4e1b438a4f6dc3684f7ec2fe67b14bf600363b62371f7aee243f3",
+    "sif/src/Database/MigrationRunner.php": "4efc21d4fc2307af30e6b492d1e70145dbe1173a0172b24fcfd90590e5c5599b",
+    "sif/src/Database/HistoricalInvoiceCoexistenceHoldMigrationGuard.php": "21e3beccfae1b9745035013c6d0bdd468401dfd4ebeb671d0f0b9d784332f6db"
+  },
+  "post_native_test_fixture_privacy_change": {
+    "report": "continuation43-test-fixture-privacy-requalification.json",
+    "runtime_classes_or_source_payloads_changed": false,
+    "historical_native_profile57_relabelled_as_new_test_bytes": false
+  },
+  "limits": {
+    "WEB_fact_rels_projection_executed": false,
+    "INSCRIPCIO_origins_invented_or_written": false,
+    "complete_enrollment_or_student_history_migration_proved_by_this_rehearsal": false,
+    "runtime_writer_account_privilege_separation_certified": false,
+    "hosting_workers_or_AEAT_network_quiescence_certified": false,
+    "DEV_application_approved_or_executed": false,
+    "future_fiscal_issuance_activated": false,
+    "deploy_or_main_merge": false
+  },
+  "privacy": {
+    "customer_identifiers_invoice_numbers_billing_fields_notes_dumps_or_private_source_hashes_published": false,
+    "private_qualification_artifacts_retained_outside_repository": true
+  }
+}

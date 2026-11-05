@@ -1,0 +1,172 @@
+{
+  "format": "PRISMA_C26_UNIFIED_UC011_PREPARATION_PUBLIC_PROOF_V1",
+  "status": "PASS_SCOPED_OFFLINE_PREPARATION_IDENTITY_AND_MATERIAL_REVIEW_REQUIRED",
+  "ready_for_publication": true,
+  "entire_migration_complete": false,
+  "scope": "C26 composition of the existing five-CSV producer into the existing offline preparer; no database application",
+  "evidence_kind": "ACTUAL_LOCAL_CLI_AND_PYTHON_TESTS_WITH_READ_ONLY_AUDITS",
+  "actual_checks": {
+    "preparation_pipeline_tests": {
+      "passed": 29,
+      "new_test_methods": 10
+    },
+    "unchanged_student_history_producer_tests": {
+      "passed": 28
+    },
+    "syntax_compilation_files": 4,
+    "git_diff_check_exit_code": 0,
+    "independent_static_code_review": {
+      "status": "NO_BLOCKING_FINDINGS",
+      "tests_rerun_by_reviewer": false
+    },
+    "versioned_prepare_cli": {
+      "exit_code": 0,
+      "elapsed_seconds": 516.62,
+      "sources": 6,
+      "runtime_pins": 56,
+      "contract_pins": 39,
+      "classification_evidence_pins": 83,
+      "repository_evidence_files": 81,
+      "retained_owner_evidence_files": 2,
+      "php_reference_pins": 15,
+      "canonical_sql_pins": 148,
+      "selected_owner_profile_pins": 32,
+      "all_inputs_and_code_stable": true,
+      "no_connections_made": true
+    },
+    "sif_source_only_tests": {
+      "passed": 59,
+      "current_profile": "current90-c26",
+      "tests_by_profile_including_historical_compatibility": {
+        "c22_historical_compatibility": 27,
+        "c23_historical_compatibility": 8,
+        "c24_historical_compatibility": 8,
+        "c25_historical_compatibility": 8,
+        "c26_current": 8
+      },
+      "before_after_source_pins": 447,
+      "sql_statements_executed": 0,
+      "database_connections": 0,
+      "effects_and_review_routing_unchanged": true
+    }
+  },
+  "integrated_handoff": {
+    "status": "PREPARED_OWNER_SOURCE_INPUTS_DATA_REVIEW_REQUIRED",
+    "csv_rows": {
+      "inscriptions": 118703,
+      "invoices": 63977,
+      "relations": 77244,
+      "payments": 12056,
+      "allocations": 12056
+    },
+    "five_csv_rows_total": 284036,
+    "lossless_rows_including_146_excluded_relation_rows": 284182,
+    "child_artifacts_verified": 9,
+    "all_nine_artifacts_byte_identical_to_c25_actual_export_and_pure_owner_probe": true,
+    "parent_report_child_report_and_artifact_binding_agree": true,
+    "existing_four_identity_csv_byte_identical_to_c25": true,
+    "accepted_owner_source_manifest_present_for_these_inputs": true,
+    "transport_blocking_reviews": 0,
+    "source_observations": {
+      "nonascii_sql_order": 5,
+      "sql_php_boundary_trim": 1
+    },
+    "source_identity_review_required": true,
+    "material_review_required": true,
+    "payments_and_allocations_are_read_only_projections_of_existing_rows": true,
+    "ready_for_import": false,
+    "application_allowed": false,
+    "owner_cli_invoked": false
+  },
+  "reused_c25_owner_source_proof": {
+    "reuse_condition": "All nine newly integrated child artifacts are byte-identical to the actual C25 export consumed by the pure owner probe",
+    "php_probe_reexecuted_in_c26": false,
+    "exact_owner_manifest_prefix_and_five_file_bindings_accepted_in_c25": true,
+    "exact_source_preflight_class_and_extracted_pure_csv_methods_only": true,
+    "source_enrollments": 118703,
+    "unique_source_ids": 118703,
+    "contiguous_subject_groups": 42099,
+    "identity_rows_not_qualified_by_reader_format": 81,
+    "identity_rows_preserved_and_nonfatal": true,
+    "source_preflight_negative_cases_rejected_in_c25": 4,
+    "whole_owner_cli_or_hmac_or_reconstructor_or_database_executed": false,
+    "groups_are_not_a_count_of_validated_people": true
+  },
+  "nonfiscal_preparation": {
+    "rows": 3075,
+    "batches": 60,
+    "targets": 37,
+    "batch_bytes_identical_to_c12_c19_c20_c21_c22_c23_c24_c25": true,
+    "sif_or_administrative_invoice_tables_in_write_targets": false,
+    "payments_excluded_scope": "NONFISCAL_WRITES_NOT_PRIVATE_READ_ONLY_PROJECTIONS"
+  },
+  "preserved_first_attempt": {
+    "first_versioned_cli_exit_code": 0,
+    "first_integrated_postcheck_exit_code": 1,
+    "failure": "JSON metadata dictionary-key order differed; semantic plan values were identical",
+    "source_or_business_rows_differed": false,
+    "correction": "Deterministic source-name iteration with regression coverage and a new complete actual CLI run",
+    "historical_code_test_and_receipts_retained": true,
+    "first_attempt_not_relabelled_as_current_code_proof": true
+  },
+  "unresolved_data_and_model_review": {
+    "copy_divergent_rows": 976,
+    "copy_divergent_fields": 2790,
+    "separately_classified_integer_text_equivalent_fields": 411,
+    "configuration_cases_outside_copy_divergences": 3,
+    "administrative_missing_rows": 65,
+    "administrative_literal_divergent_rows": 31,
+    "administrative_missing_count_unchanged_by_integer_key_comparison": true,
+    "administrative_value_or_type_differences_still_require_owner_review": true,
+    "classification": {
+      "source_tables": 95,
+      "source_columns": 903,
+      "missing_mappings": 0,
+      "blocking_codes": 0,
+      "review_codes": [
+        "NEW_MODEL_WITHOUT_CANONICAL_DDL:web_dev.subscriptors",
+        "TARGET_DDL_PENDING:gestio_dev.legacy_facts_rels_snapshot",
+        "TARGET_DDL_PENDING:sif_dev.historical_invoice_legacy_coverage"
+      ]
+    },
+    "model_review_detail": {
+      "web_dev.subscriptors": "Canonical new-model DDL not established",
+      "gestio_dev.legacy_facts_rels_snapshot": "Optional DDL exists; target table is absent from the initial dump; source is empty without a declared PK, so source-ID uniqueness remains unproven",
+      "sif_dev.historical_invoice_legacy_coverage": "Canonical migration exists with DML and owner gates; initial dump lacks this target"
+    },
+    "no_value_or_identity_or_preferred_source_was_repaired_or_inferred": true
+  },
+  "read_only_reference_audit": {
+    "main_snapshot": "3bca3eb9e82ad745ab1bc4af3a62ca0b53114161",
+    "main_unchanged_since_c25": true,
+    "observed_owner_snapshot": "4cc910724c0aca4e227e98cdb8ad1b1fda0ace84",
+    "observed_at_utc": "2026-10-30T08:48:31.124322+00:00",
+    "snapshot_is_not_a_perpetual_head_claim": true,
+    "retained_source_contract": "a44e77e602fb504f48c7b53840cecdf40a099a18",
+    "nine_transport_contract_paths_unchanged": true,
+    "selected_invoice_runtime": "126b54e3f1051af3ef550e44be46d2d2eb60da3c",
+    "selected_owner_profile_unchanged": true,
+    "observed_owner_head_adopted": false,
+    "later_owner_fiscal_literal_preflight_change": "Read-only binary comparisons outside the nine CSV source-contract paths; separate owner integration review required",
+    "later_owner_tests_or_php_executed_by_this_audit": false
+  },
+  "scope_limits": {
+    "valid_child_data_review_can_coexist_with_prepared_parent": true,
+    "integrity_contract_or_provenance_failure_prevents_final_success_report": true,
+    "scope_intra_does_not_prepare_gestio_sif_history": true,
+    "current_hosting_exports_or_source_freshness_certified": false,
+    "new_c26_native_mysql_or_php_owner_execution": false,
+    "database_sql_or_protected_schema_access": false,
+    "manual_ledger_change_or_migration_adoption": false,
+    "historical_invoice_reissue_or_payment_or_fiscal_hash_or_aeat_generation": false,
+    "identity_material_or_fiscal_acceptance": false,
+    "import_activation_deployment_or_main_merge": false,
+    "overlapping_test_or_population_counts_are_not_added": true
+  },
+  "references": {
+    "governance": "../../../00-control/01-governanca/EXEC-MIGRACIO-PREPARACIO-UC011-UNIFICADA-2026-10-30-26.md",
+    "guide": "../../05-bases-de-dades/MIGRACIO-PREPARACIO-UNIFICADA-I-HANDOFF-UC011-2026-10-30.md",
+    "c25_proof": "continuation-uc011-transport-identity-c25.json",
+    "sif_source_binding_proof": "continuation26-sif-source-binding-verification.json"
+  }
+}

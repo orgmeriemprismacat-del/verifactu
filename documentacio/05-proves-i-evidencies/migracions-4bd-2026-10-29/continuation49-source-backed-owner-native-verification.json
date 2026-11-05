@@ -1,0 +1,207 @@
+{
+  "DEV_or_production_connected": false,
+  "Gov49_sha256": "2ae59b7b085a68339f7b648213ce2bcf78f6fe36890e230e7184c862d35b37ae",
+  "MigrationRunner_executions_in_subset_lab": 0,
+  "PROCESS_actor_and_UNKNOWN_payment_status": true,
+  "actual_default_service_calls": 16,
+  "actual_existing_UC004_rows_restored_for_old_single_invoice": 2,
+  "after_replay": {
+    "sif": {
+      "fact_rels": {
+        "rows": 624,
+        "sha256": "caedcb8bf225c96fbe07915b24ab3638e42de8908e65203c1e26b6b775d6cf25"
+      },
+      "factura": {
+        "rows": 611,
+        "sha256": "81c6d0a6d25a46830731e77666aa53b8052415b3d0990fdebdf91d4a19f6ca12"
+      },
+      "factura_linia": {
+        "rows": 611,
+        "sha256": "4cb6bffe6953b0347fc5a23a8b7fb7917a141c876eb5373c92ee83ef1e01e0f5"
+      },
+      "factura_rectificacio": {
+        "rows": 273,
+        "sha256": "7453f2eb7eb2b0bb913852bd496a19215ea3cbd9beffcf29d412cdaea681a9b2"
+      },
+      "historical_invoice_legacy_coverage": {
+        "rows": 611,
+        "sha256": "f9d4539dcc1915f4dc9466bd2d601ea6866321dd2b93aa608b6a2f8fe0d09f89"
+      },
+      "operational_event": {
+        "rows": 526,
+        "sha256": "c238bb5d4d50f6bffe2c2fa1dbdfb0f345201426caedae48cc6e42596b8805a3"
+      },
+      "sif_audit_event": {
+        "rows": 526,
+        "sha256": "172a90d23ab87214609946228cf784bb69bb0674f596bc6a13eaacf12711e24c"
+      }
+    },
+    "web": {
+      "fact_rels": {
+        "rows": 578,
+        "sha256": "5b11509cdcf0a7d744c4214240fea455dcb76b6b4dabae17c03c292719f569dd"
+      },
+      "inscripcions": {
+        "rows": 387,
+        "sha256": "1251c03c4524e355c46141a0148a1babaa0375da79053a094a259a4b776b97cc"
+      }
+    }
+  },
+  "all_WEB387_contexts_and578_existing_links_preserved": true,
+  "all_prior594_and59_verbatim_fixture_rows_preserved": true,
+  "before": {
+    "sif": {
+      "fact_rels": {
+        "rows": 616,
+        "sha256": "6087e070ade2ea2e4bced01c90b479df0f406ad7665d253e6c0f52d516a96431"
+      },
+      "factura": {
+        "rows": 603,
+        "sha256": "77ef1bf5fc760ee1cbe9905ece3b35efafab19b1395398b5eeec35eb03e5c490"
+      },
+      "factura_linia": {
+        "rows": 603,
+        "sha256": "60f94ee3d9f48e51803bc23dc0164071e31cbe5647bd77769e347b8eae254613"
+      },
+      "factura_rectificacio": {
+        "rows": 265,
+        "sha256": "63877389521cc4a92f8b803138a6852f31dfe8b7eccdb80513838061f0aa6fde"
+      },
+      "historical_invoice_legacy_coverage": {
+        "rows": 603,
+        "sha256": "efa0f2f5b16945e1b428862598b39fdc5ab74e71aa35ff38a5d07e368b244f3a"
+      },
+      "operational_event": {
+        "rows": 510,
+        "sha256": "88b01319313c22524fa2ba8bdc1ee15e94d80d0073a0565158b8122dc68494fd"
+      },
+      "sif_audit_event": {
+        "rows": 510,
+        "sha256": "0fe514ef23d43ef2cdaf3673584ecde98ebe4c996a7dede5b9436a408ad26637"
+      }
+    },
+    "web": {
+      "fact_rels": {
+        "rows": 578,
+        "sha256": "5b11509cdcf0a7d744c4214240fea455dcb76b6b4dabae17c03c292719f569dd"
+      },
+      "inscripcions": {
+        "rows": 387,
+        "sha256": "1251c03c4524e355c46141a0148a1babaa0375da79053a094a259a4b776b97cc"
+      }
+    }
+  },
+  "coexistence65_permit_staging_or_custom_guards": false,
+  "default_owner_guards_unmodified": true,
+  "documentary_credit_replacement_and_agreed_cash_difference_distinguished": true,
+  "execution_receipt_sha256": "d669ca1a3d9c1b588918170fb495e001459a68db18b858531c2d2ad650457231",
+  "explicit_before_payment_zero_based_on_independent_prior_booked_payment_traces": true,
+  "fixture_proof_sha256": "0c44d88057edfc0e785a9524e71729eb5129bfe2b81ddac8aa4e03ef9c688fb3",
+  "format": "PRISMA_C49_SOURCE_BACKED_R8_NATIVE_OWNER_AGGREGATE_V1",
+  "full_migration_certified": false,
+  "idempotent_replays": 8,
+  "included_canonical_code_capture": {
+    "DB_calls_by_capture": 0,
+    "canonical_source_files": 24,
+    "outside_selected_path_is_private_code_only_prepend": true,
+    "outside_source_paths_count": 1,
+    "prepend_sha256": "b04309d228ee6d1a9dbfe51b1ace0247bba627c8fb9e05b0c372eefd85cd9dae",
+    "private_payload_or_configuration_read_by_capture": false,
+    "sha256": "a3ac83d59a59991c7463e20318a154cfce3b49c5e02a89f0971c9450d2e064e4"
+  },
+  "later_replacement_fraction_excluded_from_prior_payment_evidence": true,
+  "ledger149_verbatim_restored_fixture_not_new_runner_execution": true,
+  "legacy_E_FACT_and_source_dates_amounts_billing_preserved": true,
+  "new_ORIGIN_REGAL_INSCRIPCIO_or_financial_rights": false,
+  "new_UC004_claims_for_source8": 0,
+  "new_bank_events_payments_refunds_documents_AEAT_or_fiscal_hashes": false,
+  "old_original_and_replacement_component_full8_rows_preserved": true,
+  "ordinary_default_imports": 8,
+  "owned_profile_sha256": "e217a99a3b5d18da53a2acf1ec6232f3d9cad2e0ce6fc003fd8c31ee509c4b66",
+  "owner_proof_sha256": "a904a7d68bbdd5ee3f3f67d5ef202c41c8de5e30699abee54b4c9707c2e676e3",
+  "owner_runner_sha256": "c77a7969d59d7f11782f83581f37bea049f8eb95e090260be8e70b786533c995",
+  "private_aggregate_provenance_sha256": "bc131dda1273f308d98f3f0e1879d182116d8bfaab1a9d5e575b9a3c922eece1",
+  "protected_control_snapshots": {
+    "factura_registre_control": {
+      "after_replay": {
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "before": {
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "exactly_preserved": true
+    },
+    "factura_registres": {
+      "after_replay": {
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "before": {
+        "rows": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "exactly_preserved": true
+    },
+    "fiscal_chain_state": {
+      "after_replay": {
+        "rows": 1,
+        "sha256": "49ee1a4d003a0830373d7c1b10fdcbac00136d0affc1113d90f3c14116869604"
+      },
+      "before": {
+        "rows": 1,
+        "sha256": "49ee1a4d003a0830373d7c1b10fdcbac00136d0affc1113d90f3c14116869604"
+      },
+      "exactly_preserved": true
+    },
+    "fiscal_sequence": {
+      "after_replay": {
+        "rows": 2,
+        "sha256": "2dbf2bd0eee94becfbd649184943d5c487d593b4b5740e7cebad81320b487684"
+      },
+      "before": {
+        "rows": 2,
+        "sha256": "2dbf2bd0eee94becfbd649184943d5c487d593b4b5740e7cebad81320b487684"
+      },
+      "exactly_preserved": true
+    },
+    "invoice_before_payment_coverage": {
+      "after_replay": {
+        "rows": 9,
+        "sha256": "f67e4cb0598a991647b6eacc5d0a7891e0a5a611b81613294c2ed13f581121a8"
+      },
+      "before": {
+        "rows": 9,
+        "sha256": "f67e4cb0598a991647b6eacc5d0a7891e0a5a611b81613294c2ed13f581121a8"
+      },
+      "exactly_preserved": true
+    },
+    "sif_schema_migration": {
+      "after_replay": {
+        "rows": 149,
+        "sha256": "fe86f14cfe3b0446882afb25dc1dd5bc1e21074d33b9a7484b5f64d23411b6f0"
+      },
+      "before": {
+        "rows": 149,
+        "sha256": "fe86f14cfe3b0446882afb25dc1dd5bc1e21074d33b9a7484b5f64d23411b6f0"
+      },
+      "exactly_preserved": true
+    }
+  },
+  "real_application_authorized": false,
+  "replacement_not_rectified_original_or_added_capacity": true,
+  "selected_parent_series": {
+    "A": 8,
+    "D": 0
+  },
+  "source_cases": 8,
+  "source_groups": 8,
+  "source_json_sha256": "17c834878afa83967ff74feec8bfa8781e3f3d42c0e7256aa0c45d2486446bae",
+  "source_manifest_sha256": "291223f06112b8ff3f6ef25343bb8d6ace48b36e736dd0feea65dbbba25af472",
+  "source_members": 10,
+  "source_old8_parent_families_unchanged": true,
+  "source_pure_receipt_sha256": "5928df1e87f1f0c9090ed267f8243f3e383489af63f73af1564660e592d26dca",
+  "source_zip_sha256": "21402a3558fcf1cbd9ab71b1dcc4a58fa125ea31903bd52774b8e47b0bfa2ac5",
+  "status": "PASS"
+}

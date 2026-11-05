@@ -23,6 +23,10 @@ final class LateDiscountPostpaymentCaseAccess
         'UC090_AUTHORIZE_FAMILY_FISCAL',
         'UC090_EXECUTE_FAMILY_FISCAL',
         'UC090_SETTLE_FAMILY_PAYER',
+        'UC090_SETTLE_FAMILY_CREDIT',
+        'UC090_SETTLE_FAMILY_REFUND',
+        'UC090_NOTIFY_FAMILY_PAYER',
+        'UC090_RECONCILE_FAMILY_NOTIFICATION',
     ];
 
     /** @param list<string> $approvalRoles Trusted, explicitly configured role names. */

@@ -1,0 +1,93 @@
+{
+  "format": "PRISMA_C43_OBSERVED72_DOCUMENTARY_OWNER_HANDOFF_PUBLIC_VERIFICATION_V1",
+  "status": "PASS_PRIVATE_HANDOFF_PREPARATION_PENDING_OWNER_HISTORICAL_WRITER",
+  "scope": "Concrete private source-to-observed-target bindings for the 72 historical documentary WEB bridge gaps after the isolated native rehearsal; no bridge writer or individual invoice rights are approved here.",
+  "counts": {
+    "cases": 72,
+    "permitted_source_cohort": 65,
+    "separate_normal_owner_cohort": 7,
+    "ordinary": 64,
+    "rectifying": 8,
+    "unique_observed_SIF_UUIDs": 72,
+    "actual_legacy_source_aliases": 72,
+    "actual_legacy_identity_claims": 72,
+    "original_input_and_observed_document_groups_equal_and_nonnull": 72,
+    "canonical_material_hashes_reconstructed_from_unchanged_inputs": 72,
+    "actual_R_parent_UUID_mode_reason_and_strict_typed_DETAILS_verified": 8,
+    "existing_source65_WEB_context_members_preserved": 79,
+    "existing_separate7_source_contexts_preserved": 7
+  },
+  "exact_pair_comparison": {
+    "physical_WEB_columns": [
+      "FACTURA_RELACIONADA",
+      "SIF_UUID_FACTURA"
+    ],
+    "physical_SIF_relation_columns": [
+      "FACTURA_RELACIONADA",
+      "UUID_FACTURA"
+    ],
+    "WEB_pairs": 63977,
+    "SIF_pairs": 64049,
+    "matched_pairs": 63977,
+    "SIF_minus_WEB_pairs": 72,
+    "WEB_minus_SIF_pairs": 0,
+    "each_of_72_case_pairs_found_in_SIF": true,
+    "each_of_72_case_pairs_absent_in_WEB": true,
+    "case_pair_set_equals_entire_observed_gap_set": true,
+    "existing_bridge_reader_decoder_and_pair_semantics_preserved": true
+  },
+  "method": {
+    "three_SIF_tables_projected": [
+      "fact_rels",
+      "historical_invoice_legacy_coverage",
+      "factura_rectificacio"
+    ],
+    "qualified_full_export_and_complete_raw_SQL_SHA_checked_before_and_after": true,
+    "whole_qualified_export_SQL_mode_context_preserved": true,
+    "existing_scalar_parser_and_decoder_reused_without_changes": true,
+    "new_SQL_scalar_parser_created": false,
+    "canonical_existing_builder_and_repository_material_hash_method_reused_without_changes": true,
+    "prior_private_source65_context_and_separate7_evidence_preserved": true,
+    "private_archive_manifest_sizes_hashes_and_ZIP_roundtrip_verified": true
+  },
+  "owner_dependency": {
+    "status": "PENDING_OWNER_HISTORICAL_DOCUMENTARY_WRITER",
+    "existing_UC011_UC044_historical_denial_preserved": true,
+    "current_sync_worker_admitted_for_historical_documents": false,
+    "historical_documentary_writer_implemented_here": false,
+    "new_per_document_INSCRIPCIO_origin_or_individual_access_policy_inferred_from_group_membership": false,
+    "mixed_year_course_and_PACK_context_automatically_treated_as_error": false,
+    "LAB_UUIDs_are_future_DEV_UUID_assignment": false,
+    "future_target_UUIDs_must_be_resolved_from_actual_canonical_import_results": true
+  },
+  "code_provenance_sha256": {
+    "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py": "6f97abef7694611acb4e9e28667822ba6305c03ace0fa1ca72c2196bb84a6913",
+    "scripts/migration/4bd-2026-10-29/nonfiscal_batch_runner.py": "8ec7e071fe1927758ce6dcc2aa0c8835ff5a572feac6331b2a01b281ce6b6f02",
+    "scripts/migration/4bd-2026-10-29/audit_existing_bridges.py": "ce29395692c5212ccbca305c5f5f9043d65b1d8f2264d99068c8213f2f39cdb7",
+    "sif/src/Service/HistoricalInvoicePayloadBuilder.php": "cbbf54a2511f100f4c777eaa165485b5c748d6078ed5409e169e5ae715a1203d",
+    "sif/src/Repository/HistoricalInvoiceMigrationRepository.php": "33973dbb22038daf3f384d19854a37a1a06f29ba1413a4ebc82e3e3b7c2281c1",
+    "sif/src/Service/PayloadIdempotencyValidator.php": "7f839638af5f12079d7c16e1c28e0b85a01b9c8d7a3d81eb1fb0f3c17032de0b"
+  },
+  "public_native_reference": {
+    "path": "continuation43-canonical-historical-native-verification.json",
+    "sha256": "2ff3fea02f29d4f6f2d7d6a33760f8faa6e373e61124867fc361a39561113124"
+  },
+  "limits": {
+    "SQL_executed": false,
+    "database_connections": 0,
+    "importer_or_writer_invoked": false,
+    "apply_commands_generated": 0,
+    "INSCRIPCIO_origins_written": 0,
+    "individual_invoice_rights_granted": 0,
+    "payments_refunds_fiscal_records_or_fiscal_hashes_created": 0,
+    "application_allowed": false,
+    "ready_for_write": false,
+    "historical_reconciliation_complete": false,
+    "runtime_or_policy_code_modified": false,
+    "final_preparation_source90_or58_modified": false
+  },
+  "privacy": {
+    "customer_IDs_invoice_numbers_UUIDs_groupIDs_IDPAG_billing_notes_dumps_private_paths_or_private_source_hashes_in_public_report": false,
+    "complete_case_dossier_and_archive_remain_outside_Git": true
+  }
+}

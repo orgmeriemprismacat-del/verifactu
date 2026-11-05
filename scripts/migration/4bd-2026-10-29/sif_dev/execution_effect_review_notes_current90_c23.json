@@ -1,0 +1,1499 @@
+{
+  "format": "PRISMA_SIF_EXECUTION_REVIEW_DELTA_C23_V1",
+  "scope": "C23 source-only additive review over immutable C22:86 domain review routes plus4 separately classified shared technical contracts. Zero unreviewed files is not90 functional approvals. No SQL, ledger adoption, historic140 data conversion, identity grants, fiscal effect or operational activation is authorized.",
+  "reviewed_parent_notes": {
+    "path": "scripts/migration/4bd-2026-10-29/sif_dev/execution_effect_review_notes_current90_c22.json",
+    "sha256": "322a605fce4833892ea0093f566648bbc193f7a3e63d3932fa1592c7a00a0635",
+    "policy": "IMMUTABLE_C22_PARENT_SEPARATE_C23_CLASSIFICATION"
+  },
+  "evidence": {
+    "c23_governance_source_classification": {
+      "path": "00-control/01-governanca/EXEC-MIGRACIO-LECTURES-QUALIFICADES-I-DASHBOARD-2026-10-30-23.md",
+      "lines": [
+        48,
+        54
+      ],
+      "anchor": "La revisió dels sis routings22 distingeix domini funcional, contracte tècnic",
+      "expected_source_sha256": "1897834da66fc125888f7a79887ed67f724b3ffbe4378372bf8fe18a4a351936"
+    },
+    "c23_uc012_canonical_contract": {
+      "path": "documentacio/04-casos-us/UC-012/00-inventari-estats-i-bloquejos.md",
+      "lines": [
+        15,
+        17
+      ],
+      "anchor": "| F08 | `sif/database/migrations/2026_10_03_000033_add_debt_claim_case.sql` PR #140, blob `82b71f133cb9b4f2bc4e86c850a295d83b6c3bd8`, línies 1-52 | Esquema claim per factura, PK ID i UUID_CLAIM |",
+      "expected_source_sha256": "1519ce78fc34d5c7404bd36757963291daee35875192f0bbb119cd7f506c6805"
+    },
+    "c23_uc012_shape_boundary": {
+      "path": "documentacio/04-casos-us/UC-012/00-inventari-estats-i-bloquejos.md",
+      "lines": [
+        45,
+        47
+      ],
+      "anchor": "## 4. Bloqueig SQL que impedeix un merge mecànic",
+      "expected_source_sha256": "1519ce78fc34d5c7404bd36757963291daee35875192f0bbb119cd7f506c6805"
+    },
+    "c23_uc012_repository_consumer": {
+      "path": "sif/src/Repository/DebtClaimCaseRepository.php",
+      "lines": [
+        57,
+        66
+      ],
+      "anchor": "$correlationId = 'DEBT_CLAIM|' . $uuidCase;",
+      "expected_source_sha256": "c399ad14273b7b9d8c6ebea09fe7c7efe580cdd835228945810e4d4c0505e18a"
+    },
+    "c23_uc012_lifecycle_consumer": {
+      "path": "sif/src/Service/DebtClaimLifecycleService.php",
+      "lines": [
+        24,
+        39
+      ],
+      "anchor": "public function prepareNotice(array $actor, array $input): array",
+      "expected_source_sha256": "ec1d463919edb52506959a26330b132b167041c02b10e62ffe90f63da4e7a209"
+    },
+    "c23_uc012_api_quarantine": {
+      "path": "sif/public/api/debt-claims/manage.php",
+      "lines": [
+        1,
+        8
+      ],
+      "anchor": "<?php",
+      "expected_source_sha256": "17c5c1e005440dce9b0fff75323848c1fbd34bbdc98c7ef87f8aa184f5096881"
+    },
+    "c23_shared_cancellation_source": {
+      "path": "sif/database/migrations/2026_10_08_000002_add_notification_cancellation.sql",
+      "lines": [
+        1,
+        8
+      ],
+      "anchor": "-- Add durable cancellation metadata to the generic notification outbox.",
+      "expected_source_sha256": "dbd6ddbd1dd010b155e59783a2eef1197ce8912366814d16c16cf5738eb7225b"
+    },
+    "c23_shared_outbox_cancellation_consumer": {
+      "path": "sif/src/Service/NotificationOutboxDeliveryService.php",
+      "lines": [
+        322,
+        332
+      ],
+      "anchor": "$this->execute(",
+      "expected_source_sha256": "cafdfad3921f2b4800936d7937d25f91d60c888ebf93c3ae441971ca911e0ae1"
+    },
+    "c23_uc049_cancellation_wrapper": {
+      "path": "sif/src/Service/Uc049QaCancellationService.php",
+      "lines": [
+        45,
+        58
+      ],
+      "anchor": "throw SifException::conflict('UC049 failed send requires separate reconciliation');",
+      "expected_source_sha256": "6d61578d958422a0d64e284cd36ed198372ea4d54ffb88a1109a889cb93f5e0b"
+    },
+    "c23_uc049_cancel_scope": {
+      "path": "documentacio/04-casos-us/UC-049/26-cancelacio-qa-pendent-2026-10-27.md",
+      "lines": [
+        3,
+        16
+      ],
+      "anchor": "**Perímetre:** només `UC049_DEV_INVOICE_QA` de la PR #1188. **No és cap cancel·lació de factura o cobrament**, ni una funcionalitat de lliurament a clients reals. La UC-058 continua sent propietària de `NotificationOutboxDeliveryService::cancelPending()`, intents, SMTP i conciliació.",
+      "expected_source_sha256": "577a35a800e11901a40fdf2bc2587418449f155eb2264c79790a2c2c026725f6"
+    },
+    "c23_dashboard_model_contract": {
+      "path": "documentacio/05-bases-de-dades/PANELL-DASHBOARD-SIF-2026-10-11.md",
+      "lines": [
+        29,
+        58
+      ],
+      "anchor": "## Noves taules",
+      "expected_source_sha256": "d898604b9c2f83a32b46e3fc5f273bad2584ec729cca781e10280b9e23b92fcc"
+    },
+    "c23_dashboard_intra_projection_boundary": {
+      "path": "documentacio/05-bases-de-dades/PANELL-DASHBOARD-SIF-2026-10-11.md",
+      "lines": [
+        91,
+        112
+      ],
+      "anchor": "## Backend primera fase (PR posterior a #603, 2026-10-11)",
+      "expected_source_sha256": "d898604b9c2f83a32b46e3fc5f273bad2584ec729cca781e10280b9e23b92fcc"
+    },
+    "c23_dashboard_current_guard": {
+      "path": "sif/src/Database/SifUnregisteredDashboardSchemaGuard.php",
+      "lines": [
+        1,
+        682
+      ],
+      "anchor": "final class SifUnregisteredDashboardSchemaGuard",
+      "expected_source_sha256": "7d9f6184a014e28580313dab13fe3561d644b1fbd142f05c990a31e080968f7a"
+    },
+    "c23_dashboard_notification_consumer": {
+      "path": "sif/src/Service/DashboardNotificationService.php",
+      "lines": [
+        131,
+        165
+      ],
+      "anchor": "$this->db->beginTransaction();",
+      "expected_source_sha256": "46535cf369a431940e3e1efeabeb073ca8cfde8dc99fa9a4a4f9a8311923f7f6"
+    },
+    "c23_dashboard_aeat_projection_publisher": {
+      "path": "sif/src/Service/AeatOperationalAlertPublisher.php",
+      "lines": [
+        43,
+        81
+      ],
+      "anchor": "$this->notifications = new DashboardNotificationService(",
+      "expected_source_sha256": "d96293121ec80a16c71f6a5e05b8d93f53345965fd1f3e16b1aea79d5e70670a"
+    },
+    "c23_shared_lock_contract": {
+      "path": "sif/database/migrations/2026_10_12_000006_create_enrollment_payment_flow_lock.sql",
+      "lines": [
+        1,
+        8
+      ],
+      "anchor": "CREATE TABLE IF NOT EXISTS enrollment_payment_flow_lock (",
+      "expected_source_sha256": "14985006264c49ad15de9271d01d0a3a7c89b7e090c56d36e9fac6c0cab1fb4c"
+    },
+    "c23_shared_lock_repository": {
+      "path": "sif/src/Repository/EnrollmentPaymentFlowLockRepository.php",
+      "lines": [
+        9,
+        49
+      ],
+      "anchor": "public function lockInscription(\\PDO $db, int $sourceId): void",
+      "expected_source_sha256": "8b2b9f30e119b9eaf7512a38bef0feab3a2f90ec4278312684753ac917a1c947"
+    },
+    "c23_shared_lock_bilateral_consumers": {
+      "path": "documentacio/06-fitxes-funcionals/2026-10-12-uc021-redsys-flow-lock-integracio.md",
+      "lines": [
+        8,
+        23
+      ],
+      "anchor": "- #633 només ofereix migració `enrollment_payment_flow_lock`, repositori i proves amb PDO simulat; no connectava els canals.",
+      "expected_source_sha256": "31bd7c664f538ba7017309dc3b9c8e2ef370419c0b53e24bb802c11306ff0862"
+    },
+    "c23_shared_lock_manual_caller": {
+      "path": "sif/src/Service/ManualSharedExistingInvoicePaymentService.php",
+      "lines": [
+        248,
+        265
+      ],
+      "anchor": "// All origin enrollments, including unselected invoices, lock",
+      "expected_source_sha256": "e6faa4927c9cbf0c22485a8277c58b9bf6847543c475eb222557fac2abf49288"
+    },
+    "c23_dynamic_uuid_prelude_contract": {
+      "path": "sif/database/migrations/2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql",
+      "lines": [
+        1,
+        17
+      ],
+      "anchor": "-- Authored 2026-10-25. Bootstrap ordering prelude for the immutable 000001 migration.",
+      "expected_source_sha256": "75ee89b2ccf9922dcd5f4aef95278deb448e5200c2efd4a506ec948c8e95060d"
+    },
+    "c23_distinct_prelude_guard_scope": {
+      "path": "00-control/01-governanca/EXEC-MIGRACIO-GUARDS-EFECTES-LATERALS-2026-10-29-14.md",
+      "lines": [
+        34,
+        54
+      ],
+      "anchor": "4. El prelude canònic estàtic",
+      "expected_source_sha256": "682650ac35e22251f01fa03c337a75af7962e11e50f3ab75c7897c3de9964fbd"
+    },
+    "c23_dynamic_source_main_provenance": {
+      "path": "documentacio/04-casos-us/UC-009/2026-10-26-reconciliacio-main-runtime.md",
+      "lines": [
+        9,
+        21
+      ],
+      "anchor": "## Onze fonts importades exactament de main",
+      "expected_source_sha256": "b06561ed5a48ed5c77dfcd6758fe37472b9dffcfb95ba0eebc9058cdedbdd5cf"
+    },
+    "c23_dynamic_prelude_guard": {
+      "path": "sif/src/Database/WebInvoiceRelationOutboxMigrationGuard.php",
+      "lines": [
+        11,
+        51
+      ],
+      "anchor": "public const MIGRATION = '2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql';",
+      "expected_source_sha256": "4203447b6ee09f74d4af4d2fc8e506fe8a2e6a219377c9e6a0c85f66482ea89c"
+    },
+    "c23_dynamic_prelude_intermediate_consumer": {
+      "path": "sif/src/Database/StructureIntermediatePrefixGuard.php",
+      "lines": [
+        78,
+        114
+      ],
+      "anchor": "if (in_array($step,[42,43,45],true)) {",
+      "expected_source_sha256": "241869de702d6d2c53943ea9242eb4cfc2fb477464d88e32dc19251e37d5dbf1"
+    },
+    "c23_readonly_pdo_contract": {
+      "path": "sif/src/Database/MigrationReadOnlyPdo.php",
+      "lines": [
+        1,
+        61
+      ],
+      "anchor": "final class MigrationReadOnlyPdo",
+      "expected_source_sha256": "b72f7fb412f0937ceadcae937a89c2d3a946941ba074b3417c4f947da487a946"
+    },
+    "c23_uc011_qualified_coverage_read_contract": {
+      "path": "sif/src/Service/HistoricalInvoiceLegacyCoveragePreflight.php",
+      "lines": [
+        1,
+        191
+      ],
+      "anchor": "class HistoricalInvoiceLegacyCoveragePreflight",
+      "expected_source_sha256": "48a998c21de223ea52ea780d75b28e5d4b97672f84e9e71f19432f89dbbdd047"
+    },
+    "c23_readiness_qualified_read_contract": {
+      "path": "sif/src/Database/Uc010MigrationReadinessInspector.php",
+      "lines": [
+        1,
+        114
+      ],
+      "anchor": "class Uc010MigrationReadinessInspector",
+      "expected_source_sha256": "6ef904302b8693f223a607eb3dc92c151b902d6b9c73f429e6ee7976ab604aeb"
+    }
+  },
+  "additional_domain_routes": [
+    {
+      "route": "UC012_CANONICAL_SOURCE224_CLAIM_REVIEW",
+      "status": "DOMAIN_SOURCE_REVIEW_ACCREDITED_NOT_FUNCTIONAL_APPROVAL",
+      "routing_classification": "DOMAIN",
+      "migration_files": [
+        "2026_10_08_000001_add_debt_claim_case.sql"
+      ],
+      "evidence": [
+        "c23_governance_source_classification",
+        "c23_uc012_canonical_contract",
+        "c23_uc012_shape_boundary",
+        "c23_uc012_repository_consumer",
+        "c23_uc012_lifecycle_consumer",
+        "c23_uc012_api_quarantine"
+      ],
+      "evidence_roles": {
+        "governance": [
+          "c23_governance_source_classification"
+        ],
+        "migration_contract": [
+          "c23_uc012_canonical_contract",
+          "c23_uc012_shape_boundary"
+        ],
+        "consumer": [
+          "c23_uc012_repository_consumer",
+          "c23_uc012_lifecycle_consumer",
+          "c23_uc012_api_quarantine"
+        ]
+      },
+      "responsibility": "UC012 source224 UUID_CASE/STATE/LOCK_VERSION contract and matching lifecycle/repository are present in current main after merged821. Source140 is a different closed unmerged architecture.",
+      "limits": "Source classification only: issue705 old-delta reconciliation, conversion of any actual140-shape records and operational API cutover remain separate. The API retains503 before dependencies. Never import both schemas, infer approved historic mapping or treat the merged code as full functional activation.",
+      "functional_approval_granted": false,
+      "execution_authority_granted": false
+    },
+    {
+      "route": "UC058_SHARED_OUTBOX_WITH_UC012_UC049_CALLERS",
+      "status": "DOMAIN_SOURCE_REVIEW_ACCREDITED_NOT_FUNCTIONAL_APPROVAL",
+      "routing_classification": "DOMAIN",
+      "migration_files": [
+        "2026_10_08_000002_add_notification_cancellation.sql"
+      ],
+      "evidence": [
+        "c23_governance_source_classification",
+        "c23_shared_cancellation_source",
+        "c23_uc049_cancel_scope",
+        "c23_shared_outbox_cancellation_consumer",
+        "c23_uc049_cancellation_wrapper"
+      ],
+      "evidence_roles": {
+        "governance": [
+          "c23_governance_source_classification"
+        ],
+        "migration_contract": [
+          "c23_shared_cancellation_source",
+          "c23_uc049_cancel_scope"
+        ],
+        "consumer": [
+          "c23_shared_outbox_cancellation_consumer",
+          "c23_uc049_cancellation_wrapper"
+        ]
+      },
+      "responsibility": "Canonical shared UC058 notification outbox cancellation metadata, used by UC012 and the UC049 wrapper. Source224 lineage and later merged1331 consumer are accredited; this is not exclusive UC012 business authority.",
+      "limits": "Nullable metadata neither cancels nor sends messages. Caller authorization, unsent-only PENDING state, ambiguous SMTP reconciliation and activation gates remain unchanged. No historic reason/timestamp backfill, new grants or transport is implied.",
+      "functional_approval_granted": false,
+      "execution_authority_granted": false
+    }
+  ],
+  "technical_shared_routes": [
+    {
+      "route": "SIF_DASHBOARD_SHARED_PROJECTION_SCHEMA",
+      "status": "SHARED_TECHNICAL_CONTRACT_ACCREDITED_NOT_FUNCTIONAL_ASSIGNMENT",
+      "routing_classification": "TECHNICAL_SHARED",
+      "migration_files": [
+        "2026_10_11_000001_add_sif_panel_dashboard.sql",
+        "2026_10_29_000001_reconcile_existing_dashboard_checks.sql"
+      ],
+      "evidence": [
+        "c23_governance_source_classification",
+        "c23_dashboard_model_contract",
+        "c23_dashboard_intra_projection_boundary",
+        "c23_dashboard_current_guard",
+        "c23_dashboard_notification_consumer",
+        "c23_dashboard_aeat_projection_publisher"
+      ],
+      "evidence_roles": {
+        "governance": [
+          "c23_governance_source_classification"
+        ],
+        "migration_contract": [
+          "c23_dashboard_model_contract",
+          "c23_dashboard_intra_projection_boundary",
+          "c23_dashboard_current_guard"
+        ],
+        "consumer": [
+          "c23_dashboard_notification_consumer",
+          "c23_dashboard_aeat_projection_publisher"
+        ]
+      },
+      "responsibility": "Shared persisted SIF notification/dashboard projection: canonical603 model, existing publishers/feed consumers and exact25/88 structural guards. No exclusive functional case owner is needed for this physical shared contract.",
+      "limits": "Technical preparation preserves fiscal/economic sources and existing rows; no business rule engine, seed, notification delivery or activation is approved. Any future INTRA notificacions/notificacions_usuaris projection needs its own DDL/permission/idempotency review and is not silently included here. Ordinary/legacy profile qualification is source evidence, not hosting certification.",
+      "functional_approval_granted": false,
+      "execution_authority_granted": false,
+      "is_functional_domain_route": false,
+      "requires_exclusive_functional_owner": false
+    },
+    {
+      "route": "SHARED_ENROLLMENT_TRANSACTION_COORDINATION",
+      "status": "SHARED_TECHNICAL_CONTRACT_ACCREDITED_NOT_FUNCTIONAL_ASSIGNMENT",
+      "routing_classification": "TECHNICAL_SHARED",
+      "migration_files": [
+        "2026_10_12_000006_create_enrollment_payment_flow_lock.sql"
+      ],
+      "evidence": [
+        "c23_governance_source_classification",
+        "c23_shared_lock_contract",
+        "c23_shared_lock_bilateral_consumers",
+        "c23_shared_lock_repository",
+        "c23_shared_lock_manual_caller"
+      ],
+      "evidence_roles": {
+        "governance": [
+          "c23_governance_source_classification"
+        ],
+        "migration_contract": [
+          "c23_shared_lock_contract",
+          "c23_shared_lock_bilateral_consumers"
+        ],
+        "consumer": [
+          "c23_shared_lock_repository",
+          "c23_shared_lock_manual_caller"
+        ]
+      },
+      "responsibility": "Shared per-enrollment transaction coordination consumed by invoice/CURS/USOC/Alumne Prisma/manual flows;633 source was recovered by merged681. Numeric lock acquisition order prevents deadlocks and does not define financial distribution order.",
+      "limits": "No exclusive functional owner or new payment policy is inferred. Coordination rows are created by existing transactional consumers and need no historical business backfill. Do not invoke lockInscription as a SELECT-only preflight: it performs INSERT IGNORE. Original enrollment IDs and each caller financial authority remain intact.",
+      "functional_approval_granted": false,
+      "execution_authority_granted": false,
+      "is_functional_domain_route": false,
+      "requires_exclusive_functional_owner": false
+    },
+    {
+      "route": "SHARED_WEB_INVOICE_UUID_COMPATIBILITY_PRELUDE",
+      "status": "SHARED_TECHNICAL_CONTRACT_ACCREDITED_NOT_FUNCTIONAL_ASSIGNMENT",
+      "routing_classification": "TECHNICAL_SHARED",
+      "migration_files": [
+        "2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql"
+      ],
+      "evidence": [
+        "c23_governance_source_classification",
+        "c23_distinct_prelude_guard_scope",
+        "c23_dynamic_uuid_prelude_contract",
+        "c23_dynamic_source_main_provenance",
+        "c23_dynamic_prelude_guard",
+        "c23_dynamic_prelude_intermediate_consumer"
+      ],
+      "evidence_roles": {
+        "governance": [
+          "c23_governance_source_classification",
+          "c23_distinct_prelude_guard_scope"
+        ],
+        "migration_contract": [
+          "c23_dynamic_uuid_prelude_contract",
+          "c23_dynamic_source_main_provenance"
+        ],
+        "consumer": [
+          "c23_dynamic_prelude_guard",
+          "c23_dynamic_prelude_intermediate_consumer"
+        ]
+      },
+      "responsibility": "Parent-aware schema compatibility companion43, introduced by source1320 and consumed through the existing unified guard.1297 imported the exact main blob; it did not originate the prelude.",
+      "limits": "Keep canonical42 then43 then45: dynamic43 is distinct from static UC013 prelude42 and historical outbox45. Parent UUID/known child divergence is REVIEW. No source SQL rewrite, relation backfill, rival worker, functional-owner invention, fiscal projection or activation is authorized.",
+      "functional_approval_granted": false,
+      "execution_authority_granted": false,
+      "is_functional_domain_route": false,
+      "requires_exclusive_functional_owner": false
+    }
+  ],
+  "reviewed_source_updates": {
+    "general:runner_full_file": {
+      "previous_reference": {
+        "path": "sif/src/Database/MigrationRunner.php",
+        "lines": [
+          1,
+          1150
+        ],
+        "anchor": "$this->recordCanonicalMigration($record, $name, $file);",
+        "expected_source_sha256": "3cd8d0df0855933b4ccad8741daa91583726e30f97b4e286873d76766678b800"
+      },
+      "previous_source_sha256": "3cd8d0df0855933b4ccad8741daa91583726e30f97b4e286873d76766678b800",
+      "current_reference": {
+        "path": "sif/src/Database/MigrationRunner.php",
+        "lines": [
+          1,
+          1166
+        ],
+        "anchor": "$this->recordCanonicalMigration($record, $name, $file);",
+        "expected_source_sha256": "0e37329ce8155d81499f9996cda036a01ee03d52f72df5ef1eac76f71fd37dfb"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "QUALIFIED_C23_CANONICAL_GUARD_READS_AND_PHYSICAL_POSTFLIGHT"
+    },
+    "general:guard_interruption": {
+      "previous_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          697
+        ],
+        "anchor": "interrupted migration"
+      },
+      "previous_source_sha256": "cb050846043ac455e84b7c92c7626197ade8defda0f65e775bc2f473c011081f",
+      "current_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          697
+        ],
+        "anchor": "interrupted migration",
+        "expected_source_sha256": "72ac8186f298612687b16f9cad40c2be0450fbf8016a43e2b6944cb3b57c9813"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "QUALIFIED_C23_CANONICAL_GUARD_READS_AND_PHYSICAL_POSTFLIGHT"
+    },
+    "general:uc010_dispatch": {
+      "previous_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          697
+        ],
+        "anchor": "switch ($migrationFile)"
+      },
+      "previous_source_sha256": "cb050846043ac455e84b7c92c7626197ade8defda0f65e775bc2f473c011081f",
+      "current_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          697
+        ],
+        "anchor": "switch ($migrationFile)",
+        "expected_source_sha256": "72ac8186f298612687b16f9cad40c2be0450fbf8016a43e2b6944cb3b57c9813"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "QUALIFIED_C23_CANONICAL_GUARD_READS_AND_PHYSICAL_POSTFLIGHT"
+    },
+    "general:uc011_dispatch": {
+      "previous_reference": {
+        "path": "sif/src/Database/MigrationRunner.php",
+        "lines": [
+          1,
+          1150
+        ],
+        "anchor": "2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql",
+        "expected_source_sha256": "3cd8d0df0855933b4ccad8741daa91583726e30f97b4e286873d76766678b800"
+      },
+      "previous_source_sha256": "3cd8d0df0855933b4ccad8741daa91583726e30f97b4e286873d76766678b800",
+      "current_reference": {
+        "path": "sif/src/Database/MigrationRunner.php",
+        "lines": [
+          1,
+          1166
+        ],
+        "anchor": "2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql",
+        "expected_source_sha256": "0e37329ce8155d81499f9996cda036a01ee03d52f72df5ef1eac76f71fd37dfb"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "QUALIFIED_C23_CANONICAL_GUARD_READS_AND_PHYSICAL_POSTFLIGHT"
+    },
+    "general:bounded_prefix_executor": {
+      "previous_reference": {
+        "path": "sif/src/Database/MigrationRunner.php",
+        "lines": [
+          1,
+          1150
+        ],
+        "anchor": "public function migrateStructurePrefix",
+        "expected_source_sha256": "3cd8d0df0855933b4ccad8741daa91583726e30f97b4e286873d76766678b800"
+      },
+      "previous_source_sha256": "3cd8d0df0855933b4ccad8741daa91583726e30f97b4e286873d76766678b800",
+      "current_reference": {
+        "path": "sif/src/Database/MigrationRunner.php",
+        "lines": [
+          1,
+          1166
+        ],
+        "anchor": "public function migrateStructurePrefix",
+        "expected_source_sha256": "0e37329ce8155d81499f9996cda036a01ee03d52f72df5ef1eac76f71fd37dfb"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "QUALIFIED_C23_CANONICAL_GUARD_READS_AND_PHYSICAL_POSTFLIGHT"
+    },
+    "general:first_block_recovery_contract": {
+      "previous_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          697
+        ],
+        "anchor": "public function firstBlockRecoverySql"
+      },
+      "previous_source_sha256": "cb050846043ac455e84b7c92c7626197ade8defda0f65e775bc2f473c011081f",
+      "current_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          697
+        ],
+        "anchor": "public function firstBlockRecoverySql",
+        "expected_source_sha256": "72ac8186f298612687b16f9cad40c2be0450fbf8016a43e2b6944cb3b57c9813"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "QUALIFIED_C23_CANONICAL_GUARD_READS_AND_PHYSICAL_POSTFLIGHT"
+    },
+    "general:additive_prefix_recovery_contract": {
+      "previous_reference": {
+        "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+        "lines": [
+          1,
+          959
+        ],
+        "anchor": "public function executionSql"
+      },
+      "previous_source_sha256": "fade5c83ba9f2b98e5a8e63ce93b3b8502a390fe3bb3898e3a5c0a86bd8f2b94",
+      "current_reference": {
+        "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+        "lines": [
+          1,
+          972
+        ],
+        "anchor": "public function executionSql",
+        "expected_source_sha256": "b2cde754a6cf9063d2000c243349c3f1b167bc5b298014d9f07dfb6e3b8862f4"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "QUALIFIED_C23_CANONICAL_GUARD_READS_AND_PHYSICAL_POSTFLIGHT"
+    },
+    "general:dashboard_prefix_recovery_contract": {
+      "previous_reference": {
+        "path": "sif/src/Database/SifUnregisteredDashboardSchemaGuard.php",
+        "lines": [
+          1,
+          574
+        ],
+        "anchor": "public function executionStatements"
+      },
+      "previous_source_sha256": "6bb78b35b3ec809a5baaf492acb6ed6a7c806a1343f87264900c11ecfbdb602c",
+      "current_reference": {
+        "path": "sif/src/Database/SifUnregisteredDashboardSchemaGuard.php",
+        "lines": [
+          1,
+          682
+        ],
+        "anchor": "public function executionStatements",
+        "expected_source_sha256": "7d9f6184a014e28580313dab13fe3561d644b1fbd142f05c990a31e080968f7a"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "QUALIFIED_C23_CANONICAL_GUARD_READS_AND_PHYSICAL_POSTFLIGHT"
+    },
+    "general:dashboard_reviewed_profile_binding": {
+      "previous_reference": {
+        "path": "sif/src/Database/MigrationRunner.php",
+        "lines": [
+          1,
+          1150
+        ],
+        "anchor": "private function structureDashboardProfileBinding",
+        "expected_source_sha256": "3cd8d0df0855933b4ccad8741daa91583726e30f97b4e286873d76766678b800"
+      },
+      "previous_source_sha256": "3cd8d0df0855933b4ccad8741daa91583726e30f97b4e286873d76766678b800",
+      "current_reference": {
+        "path": "sif/src/Database/MigrationRunner.php",
+        "lines": [
+          1,
+          1166
+        ],
+        "anchor": "private function structureDashboardProfileBinding",
+        "expected_source_sha256": "0e37329ce8155d81499f9996cda036a01ee03d52f72df5ef1eac76f71fd37dfb"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "QUALIFIED_C23_CANONICAL_GUARD_READS_AND_PHYSICAL_POSTFLIGHT"
+    },
+    "general:check_transition_recovery_contract": {
+      "previous_reference": {
+        "path": "sif/src/Database/StructureCheckTransitionGuard.php",
+        "lines": [
+          1,
+          419
+        ],
+        "anchor": "public function executionStatements"
+      },
+      "previous_source_sha256": "0c0fdcdeb2232f415bbb640c65a66d881f058f3c38cbc13e34e02ebb96cae8e8",
+      "current_reference": {
+        "path": "sif/src/Database/StructureCheckTransitionGuard.php",
+        "lines": [
+          1,
+          437
+        ],
+        "anchor": "public function executionStatements",
+        "expected_source_sha256": "0c0fdcdeb2232f415bbb640c65a66d881f058f3c38cbc13e34e02ebb96cae8e8"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "COMPLETE_419_TO_437_REFERENCE_RANGE_WITH_UNCHANGED_PHP_BYTES"
+    },
+    "general:c22_uc082_governance": {
+      "previous_reference": {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "lines": [
+          3403,
+          3430
+        ],
+        "anchor": "**DEC-UC082-IMPLEMENTACIO-2026-10-27-01",
+        "expected_source_sha256": "c7ce055f0e2f2e4b7d2a0b76ca5fafee2c66dedd2e3083b9e460d5a7b93abf32"
+      },
+      "previous_source_sha256": "c7ce055f0e2f2e4b7d2a0b76ca5fafee2c66dedd2e3083b9e460d5a7b93abf32",
+      "current_reference": {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "lines": [
+          3403,
+          3430
+        ],
+        "anchor": "**DEC-UC082-IMPLEMENTACIO-2026-10-27-01",
+        "expected_source_sha256": "8b428caae573ceab9b0dd5ffe0d6265011d155e8740cce36c5e0e124104db244"
+      },
+      "range_policy": "PRESERVE_EXACT_LINES",
+      "reason": "APPEND_EXEC23_PRESERVE_PREVIOUS_DECISION_LINES_AND_ANCHORS"
+    },
+    "general:c22_uc010_governance": {
+      "previous_reference": {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "lines": [
+          2620,
+          2622
+        ],
+        "anchor": "### Candidata única de migracions UC-010/UC-011 #320/#474",
+        "expected_source_sha256": "c7ce055f0e2f2e4b7d2a0b76ca5fafee2c66dedd2e3083b9e460d5a7b93abf32"
+      },
+      "previous_source_sha256": "c7ce055f0e2f2e4b7d2a0b76ca5fafee2c66dedd2e3083b9e460d5a7b93abf32",
+      "current_reference": {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "lines": [
+          2620,
+          2622
+        ],
+        "anchor": "### Candidata única de migracions UC-010/UC-011 #320/#474",
+        "expected_source_sha256": "8b428caae573ceab9b0dd5ffe0d6265011d155e8740cce36c5e0e124104db244"
+      },
+      "range_policy": "PRESERVE_EXACT_LINES",
+      "reason": "APPEND_EXEC23_PRESERVE_PREVIOUS_DECISION_LINES_AND_ANCHORS"
+    },
+    "general:c22_outbox_guard_dispatch": {
+      "previous_reference": {
+        "path": "sif/src/Database/MigrationRunner.php",
+        "lines": [
+          1,
+          1150
+        ],
+        "anchor": "WebInvoiceRelationOutboxMigrationGuard::handles($name)",
+        "expected_source_sha256": "3cd8d0df0855933b4ccad8741daa91583726e30f97b4e286873d76766678b800"
+      },
+      "previous_source_sha256": "3cd8d0df0855933b4ccad8741daa91583726e30f97b4e286873d76766678b800",
+      "current_reference": {
+        "path": "sif/src/Database/MigrationRunner.php",
+        "lines": [
+          1,
+          1166
+        ],
+        "anchor": "WebInvoiceRelationOutboxMigrationGuard::handles($name)",
+        "expected_source_sha256": "0e37329ce8155d81499f9996cda036a01ee03d52f72df5ef1eac76f71fd37dfb"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "QUALIFIED_C23_CANONICAL_GUARD_READS_AND_PHYSICAL_POSTFLIGHT"
+    },
+    "general:c22r2_step6_governance_0": {
+      "previous_reference": {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "lines": [
+          2526,
+          2534
+        ],
+        "anchor": "## 2026-10-12 — DEC-PAY-DEUTE-ENLLAC-2026-10-12-01: distingir deute, autorització de cobrament i estat acadèmic",
+        "expected_source_sha256": "c7ce055f0e2f2e4b7d2a0b76ca5fafee2c66dedd2e3083b9e460d5a7b93abf32"
+      },
+      "previous_source_sha256": "c7ce055f0e2f2e4b7d2a0b76ca5fafee2c66dedd2e3083b9e460d5a7b93abf32",
+      "current_reference": {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "lines": [
+          2526,
+          2534
+        ],
+        "anchor": "## 2026-10-12 — DEC-PAY-DEUTE-ENLLAC-2026-10-12-01: distingir deute, autorització de cobrament i estat acadèmic",
+        "expected_source_sha256": "8b428caae573ceab9b0dd5ffe0d6265011d155e8740cce36c5e0e124104db244"
+      },
+      "range_policy": "PRESERVE_EXACT_LINES",
+      "reason": "APPEND_EXEC23_PRESERVE_PREVIOUS_DECISION_LINES_AND_ANCHORS"
+    },
+    "general:c22r2_step10_governance_0": {
+      "previous_reference": {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "lines": [
+          2526,
+          2534
+        ],
+        "anchor": "## 2026-10-12 — DEC-PAY-DEUTE-ENLLAC-2026-10-12-01: distingir deute, autorització de cobrament i estat acadèmic",
+        "expected_source_sha256": "c7ce055f0e2f2e4b7d2a0b76ca5fafee2c66dedd2e3083b9e460d5a7b93abf32"
+      },
+      "previous_source_sha256": "c7ce055f0e2f2e4b7d2a0b76ca5fafee2c66dedd2e3083b9e460d5a7b93abf32",
+      "current_reference": {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "lines": [
+          2526,
+          2534
+        ],
+        "anchor": "## 2026-10-12 — DEC-PAY-DEUTE-ENLLAC-2026-10-12-01: distingir deute, autorització de cobrament i estat acadèmic",
+        "expected_source_sha256": "8b428caae573ceab9b0dd5ffe0d6265011d155e8740cce36c5e0e124104db244"
+      },
+      "range_policy": "PRESERVE_EXACT_LINES",
+      "reason": "APPEND_EXEC23_PRESERVE_PREVIOUS_DECISION_LINES_AND_ANCHORS"
+    },
+    "general:c22r2_step25_migration_contract_1": {
+      "previous_reference": {
+        "path": "sif/src/Database/SifUnregisteredDashboardSchemaGuard.php",
+        "lines": [
+          20,
+          35
+        ],
+        "anchor": "public const MIGRATION = '2026_10_11_000001_add_sif_panel_dashboard.sql';",
+        "expected_source_sha256": "6bb78b35b3ec809a5baaf492acb6ed6a7c806a1343f87264900c11ecfbdb602c"
+      },
+      "previous_source_sha256": "6bb78b35b3ec809a5baaf492acb6ed6a7c806a1343f87264900c11ecfbdb602c",
+      "current_reference": {
+        "path": "sif/src/Database/SifUnregisteredDashboardSchemaGuard.php",
+        "lines": [
+          20,
+          35
+        ],
+        "anchor": "public const MIGRATION = '2026_10_11_000001_add_sif_panel_dashboard.sql';",
+        "expected_source_sha256": "7d9f6184a014e28580313dab13fe3561d644b1fbd142f05c990a31e080968f7a"
+      },
+      "range_policy": "PRESERVE_EXACT_LINES",
+      "reason": "QUALIFIED_C23_CANONICAL_GUARD_READS_AND_PHYSICAL_POSTFLIGHT"
+    },
+    "general:c22r2_step43_consumer_0": {
+      "previous_reference": {
+        "path": "sif/src/Database/WebInvoiceRelationOutboxMigrationGuard.php",
+        "lines": [
+          12,
+          38
+        ],
+        "anchor": "public const STATIC_PRELUDE = '2026_10_14_000000_prepare_web_invoice_relation_outbox.sql';",
+        "expected_source_sha256": "6ca92c78b5ffc53dbfbc0d4bea95887c335c2bf08e08e3c6ed34820b87d8fba1"
+      },
+      "previous_source_sha256": "6ca92c78b5ffc53dbfbc0d4bea95887c335c2bf08e08e3c6ed34820b87d8fba1",
+      "current_reference": {
+        "path": "sif/src/Database/WebInvoiceRelationOutboxMigrationGuard.php",
+        "lines": [
+          12,
+          38
+        ],
+        "anchor": "public const STATIC_PRELUDE = '2026_10_14_000000_prepare_web_invoice_relation_outbox.sql';",
+        "expected_source_sha256": "4203447b6ee09f74d4af4d2fc8e506fe8a2e6a219377c9e6a0c85f66482ea89c"
+      },
+      "range_policy": "PRESERVE_EXACT_LINES",
+      "reason": "QUALIFIED_C23_CANONICAL_GUARD_READS_AND_PHYSICAL_POSTFLIGHT"
+    },
+    "general:c22r2_step57_consumer_2": {
+      "previous_reference": {
+        "path": "sif/src/Database/UsocFundScopeMigrationGuard.php",
+        "lines": [
+          24,
+          57
+        ],
+        "anchor": "/** Read-only preflight and SQL preparation. Never writes a migration ledger. */",
+        "expected_source_sha256": "a017ffb43f2084e3a92b3c46b4cdf5463381261ca60df61590e4e5226985a257"
+      },
+      "previous_source_sha256": "a017ffb43f2084e3a92b3c46b4cdf5463381261ca60df61590e4e5226985a257",
+      "current_reference": {
+        "path": "sif/src/Database/UsocFundScopeMigrationGuard.php",
+        "lines": [
+          24,
+          57
+        ],
+        "anchor": "/** Read-only preflight and SQL preparation. Never writes a migration ledger. */",
+        "expected_source_sha256": "f9505ea94e470329132279a1bb0df0e876147c677fca0e9f111e7c320cc820f2"
+      },
+      "range_policy": "PRESERVE_EXACT_LINES",
+      "reason": "QUALIFIED_C23_CANONICAL_GUARD_READS_AND_PHYSICAL_POSTFLIGHT"
+    },
+    "general:c22r2_step88_migration_contract_1": {
+      "previous_reference": {
+        "path": "sif/src/Database/SifUnregisteredDashboardSchemaGuard.php",
+        "lines": [
+          20,
+          35
+        ],
+        "anchor": "public const MIGRATION = '2026_10_11_000001_add_sif_panel_dashboard.sql';",
+        "expected_source_sha256": "6bb78b35b3ec809a5baaf492acb6ed6a7c806a1343f87264900c11ecfbdb602c"
+      },
+      "previous_source_sha256": "6bb78b35b3ec809a5baaf492acb6ed6a7c806a1343f87264900c11ecfbdb602c",
+      "current_reference": {
+        "path": "sif/src/Database/SifUnregisteredDashboardSchemaGuard.php",
+        "lines": [
+          20,
+          35
+        ],
+        "anchor": "public const MIGRATION = '2026_10_11_000001_add_sif_panel_dashboard.sql';",
+        "expected_source_sha256": "7d9f6184a014e28580313dab13fe3561d644b1fbd142f05c990a31e080968f7a"
+      },
+      "range_policy": "PRESERVE_EXACT_LINES",
+      "reason": "QUALIFIED_C23_CANONICAL_GUARD_READS_AND_PHYSICAL_POSTFLIGHT"
+    },
+    "file:2026_10_02_000033_allow_usoc_course_change_execution.sql:1": {
+      "previous_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          697
+        ],
+        "anchor": "USOC predecessor CHECK is missing"
+      },
+      "previous_source_sha256": "cb050846043ac455e84b7c92c7626197ade8defda0f65e775bc2f473c011081f",
+      "current_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          697
+        ],
+        "anchor": "USOC predecessor CHECK is missing",
+        "expected_source_sha256": "72ac8186f298612687b16f9cad40c2be0450fbf8016a43e2b6944cb3b57c9813"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "QUALIFIED_C23_CANONICAL_GUARD_READS_AND_PHYSICAL_POSTFLIGHT"
+    },
+    "file:2026_10_02_000033_allow_usoc_course_change_execution.sql:2": {
+      "previous_reference": {
+        "path": "sif/src/Database/MigrationRunner.php",
+        "lines": [
+          1,
+          1150
+        ],
+        "anchor": "public function migrateStructurePrefix",
+        "expected_source_sha256": "3cd8d0df0855933b4ccad8741daa91583726e30f97b4e286873d76766678b800"
+      },
+      "previous_source_sha256": "3cd8d0df0855933b4ccad8741daa91583726e30f97b4e286873d76766678b800",
+      "current_reference": {
+        "path": "sif/src/Database/MigrationRunner.php",
+        "lines": [
+          1,
+          1166
+        ],
+        "anchor": "public function migrateStructurePrefix",
+        "expected_source_sha256": "0e37329ce8155d81499f9996cda036a01ee03d52f72df5ef1eac76f71fd37dfb"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "QUALIFIED_C23_CANONICAL_GUARD_READS_AND_PHYSICAL_POSTFLIGHT"
+    },
+    "file:2026_10_02_000033_allow_usoc_course_change_execution.sql:3": {
+      "previous_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          697
+        ],
+        "anchor": "public function firstBlockRecoverySql"
+      },
+      "previous_source_sha256": "cb050846043ac455e84b7c92c7626197ade8defda0f65e775bc2f473c011081f",
+      "current_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          697
+        ],
+        "anchor": "public function firstBlockRecoverySql",
+        "expected_source_sha256": "72ac8186f298612687b16f9cad40c2be0450fbf8016a43e2b6944cb3b57c9813"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "QUALIFIED_C23_CANONICAL_GUARD_READS_AND_PHYSICAL_POSTFLIGHT"
+    },
+    "file:2026_10_04_000001_harden_uc010_version_governance.sql:0": {
+      "previous_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          697
+        ],
+        "anchor": "ACTIVE unique guard already exists without migration ledger entry"
+      },
+      "previous_source_sha256": "cb050846043ac455e84b7c92c7626197ade8defda0f65e775bc2f473c011081f",
+      "current_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          697
+        ],
+        "anchor": "ACTIVE unique guard already exists without migration ledger entry",
+        "expected_source_sha256": "72ac8186f298612687b16f9cad40c2be0450fbf8016a43e2b6944cb3b57c9813"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "QUALIFIED_C23_CANONICAL_GUARD_READS_AND_PHYSICAL_POSTFLIGHT"
+    },
+    "file:2026_10_04_000001_harden_uc010_version_governance.sql:1": {
+      "previous_reference": {
+        "path": "sif/src/Database/MigrationRunner.php",
+        "lines": [
+          1,
+          1150
+        ],
+        "anchor": "public function migrateStructurePrefix",
+        "expected_source_sha256": "3cd8d0df0855933b4ccad8741daa91583726e30f97b4e286873d76766678b800"
+      },
+      "previous_source_sha256": "3cd8d0df0855933b4ccad8741daa91583726e30f97b4e286873d76766678b800",
+      "current_reference": {
+        "path": "sif/src/Database/MigrationRunner.php",
+        "lines": [
+          1,
+          1166
+        ],
+        "anchor": "public function migrateStructurePrefix",
+        "expected_source_sha256": "0e37329ce8155d81499f9996cda036a01ee03d52f72df5ef1eac76f71fd37dfb"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "QUALIFIED_C23_CANONICAL_GUARD_READS_AND_PHYSICAL_POSTFLIGHT"
+    },
+    "file:2026_10_04_000001_harden_uc010_version_governance.sql:2": {
+      "previous_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          697
+        ],
+        "anchor": "public function firstBlockRecoverySql"
+      },
+      "previous_source_sha256": "cb050846043ac455e84b7c92c7626197ade8defda0f65e775bc2f473c011081f",
+      "current_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          697
+        ],
+        "anchor": "public function firstBlockRecoverySql",
+        "expected_source_sha256": "72ac8186f298612687b16f9cad40c2be0450fbf8016a43e2b6944cb3b57c9813"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "QUALIFIED_C23_CANONICAL_GUARD_READS_AND_PHYSICAL_POSTFLIGHT"
+    },
+    "file:2026_10_04_000002_harden_uc010_singleton_state.sql:1": {
+      "previous_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          697
+        ],
+        "anchor": "NULL to ACTIVE pointer adoption requires material reconciliation"
+      },
+      "previous_source_sha256": "cb050846043ac455e84b7c92c7626197ade8defda0f65e775bc2f473c011081f",
+      "current_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          697
+        ],
+        "anchor": "NULL to ACTIVE pointer adoption requires material reconciliation",
+        "expected_source_sha256": "72ac8186f298612687b16f9cad40c2be0450fbf8016a43e2b6944cb3b57c9813"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "QUALIFIED_C23_CANONICAL_GUARD_READS_AND_PHYSICAL_POSTFLIGHT"
+    },
+    "file:2026_10_04_000002_harden_uc010_singleton_state.sql:2": {
+      "previous_reference": {
+        "path": "sif/src/Database/MigrationRunner.php",
+        "lines": [
+          1,
+          1150
+        ],
+        "anchor": "public function migrateStructurePrefix",
+        "expected_source_sha256": "3cd8d0df0855933b4ccad8741daa91583726e30f97b4e286873d76766678b800"
+      },
+      "previous_source_sha256": "3cd8d0df0855933b4ccad8741daa91583726e30f97b4e286873d76766678b800",
+      "current_reference": {
+        "path": "sif/src/Database/MigrationRunner.php",
+        "lines": [
+          1,
+          1166
+        ],
+        "anchor": "public function migrateStructurePrefix",
+        "expected_source_sha256": "0e37329ce8155d81499f9996cda036a01ee03d52f72df5ef1eac76f71fd37dfb"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "QUALIFIED_C23_CANONICAL_GUARD_READS_AND_PHYSICAL_POSTFLIGHT"
+    },
+    "file:2026_10_04_000002_harden_uc010_singleton_state.sql:3": {
+      "previous_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          697
+        ],
+        "anchor": "public function firstBlockRecoverySql"
+      },
+      "previous_source_sha256": "cb050846043ac455e84b7c92c7626197ade8defda0f65e775bc2f473c011081f",
+      "current_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          697
+        ],
+        "anchor": "public function firstBlockRecoverySql",
+        "expected_source_sha256": "72ac8186f298612687b16f9cad40c2be0450fbf8016a43e2b6944cb3b57c9813"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "QUALIFIED_C23_CANONICAL_GUARD_READS_AND_PHYSICAL_POSTFLIGHT"
+    },
+    "file:2026_10_08_000002_harden_uc010_single_activation.sql:0": {
+      "previous_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          697
+        ],
+        "anchor": "Activation unique index already exists without migration ledger entry"
+      },
+      "previous_source_sha256": "cb050846043ac455e84b7c92c7626197ade8defda0f65e775bc2f473c011081f",
+      "current_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          697
+        ],
+        "anchor": "Activation unique index already exists without migration ledger entry",
+        "expected_source_sha256": "72ac8186f298612687b16f9cad40c2be0450fbf8016a43e2b6944cb3b57c9813"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "QUALIFIED_C23_CANONICAL_GUARD_READS_AND_PHYSICAL_POSTFLIGHT"
+    },
+    "file:2026_10_08_000008_add_seed_migration_ledger.sql:0": {
+      "previous_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          697
+        ],
+        "anchor": "Seed ledger table exists without migration ledger entry"
+      },
+      "previous_source_sha256": "cb050846043ac455e84b7c92c7626197ade8defda0f65e775bc2f473c011081f",
+      "current_reference": {
+        "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+        "lines": [
+          1,
+          697
+        ],
+        "anchor": "Seed ledger table exists without migration ledger entry",
+        "expected_source_sha256": "72ac8186f298612687b16f9cad40c2be0450fbf8016a43e2b6944cb3b57c9813"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "QUALIFIED_C23_CANONICAL_GUARD_READS_AND_PHYSICAL_POSTFLIGHT"
+    },
+    "file:2026_10_14_000000_prepare_web_invoice_relation_outbox.sql:1": {
+      "previous_reference": {
+        "path": "sif/src/Database/WebInvoiceRelationOutboxMigrationGuard.php",
+        "lines": [
+          1,
+          141
+        ],
+        "anchor": "prepare_web_invoice_relation_uuid_compat.sql"
+      },
+      "previous_source_sha256": "6ca92c78b5ffc53dbfbc0d4bea95887c335c2bf08e08e3c6ed34820b87d8fba1",
+      "current_reference": {
+        "path": "sif/src/Database/WebInvoiceRelationOutboxMigrationGuard.php",
+        "lines": [
+          1,
+          146
+        ],
+        "anchor": "prepare_web_invoice_relation_uuid_compat.sql",
+        "expected_source_sha256": "4203447b6ee09f74d4af4d2fc8e506fe8a2e6a219377c9e6a0c85f66482ea89c"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "QUALIFIED_C23_CANONICAL_GUARD_READS_AND_PHYSICAL_POSTFLIGHT"
+    },
+    "file:2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql:1": {
+      "previous_reference": {
+        "path": "sif/src/Database/MigrationRunner.php",
+        "lines": [
+          1,
+          1150
+        ],
+        "anchor": "WebInvoiceRelationOutboxMigrationGuard::handles($name)",
+        "expected_source_sha256": "3cd8d0df0855933b4ccad8741daa91583726e30f97b4e286873d76766678b800"
+      },
+      "previous_source_sha256": "3cd8d0df0855933b4ccad8741daa91583726e30f97b4e286873d76766678b800",
+      "current_reference": {
+        "path": "sif/src/Database/MigrationRunner.php",
+        "lines": [
+          1,
+          1166
+        ],
+        "anchor": "WebInvoiceRelationOutboxMigrationGuard::handles($name)",
+        "expected_source_sha256": "0e37329ce8155d81499f9996cda036a01ee03d52f72df5ef1eac76f71fd37dfb"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "QUALIFIED_C23_CANONICAL_GUARD_READS_AND_PHYSICAL_POSTFLIGHT"
+    },
+    "file:2026_10_14_000001_add_web_invoice_relation_outbox.sql:1": {
+      "previous_reference": {
+        "path": "sif/src/Database/MigrationRunner.php",
+        "lines": [
+          1,
+          1150
+        ],
+        "anchor": "WebInvoiceRelationOutboxMigrationGuard::handles($name)",
+        "expected_source_sha256": "3cd8d0df0855933b4ccad8741daa91583726e30f97b4e286873d76766678b800"
+      },
+      "previous_source_sha256": "3cd8d0df0855933b4ccad8741daa91583726e30f97b4e286873d76766678b800",
+      "current_reference": {
+        "path": "sif/src/Database/MigrationRunner.php",
+        "lines": [
+          1,
+          1166
+        ],
+        "anchor": "WebInvoiceRelationOutboxMigrationGuard::handles($name)",
+        "expected_source_sha256": "0e37329ce8155d81499f9996cda036a01ee03d52f72df5ef1eac76f71fd37dfb"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "QUALIFIED_C23_CANONICAL_GUARD_READS_AND_PHYSICAL_POSTFLIGHT"
+    },
+    "file:2026_10_26_000001_scope_usoc_course_change_fund_transfers.sql:0": {
+      "previous_reference": {
+        "path": "sif/src/Database/UsocFundScopeMigrationGuard.php",
+        "lines": [
+          1,
+          232
+        ],
+        "anchor": "return 'DO 0';"
+      },
+      "previous_source_sha256": "a017ffb43f2084e3a92b3c46b4cdf5463381261ca60df61590e4e5226985a257",
+      "current_reference": {
+        "path": "sif/src/Database/UsocFundScopeMigrationGuard.php",
+        "lines": [
+          1,
+          229
+        ],
+        "anchor": "return 'DO 0';",
+        "expected_source_sha256": "f9505ea94e470329132279a1bb0df0e876147c677fca0e9f111e7c320cc820f2"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "QUALIFIED_C23_CANONICAL_GUARD_READS_AND_PHYSICAL_POSTFLIGHT"
+    },
+    "file:2026_10_11_000002_add_commercial_course_invoice_coverage.sql:0": {
+      "previous_reference": {
+        "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+        "lines": [
+          1,
+          959
+        ],
+        "anchor": "private function commercialCreate"
+      },
+      "previous_source_sha256": "fade5c83ba9f2b98e5a8e63ce93b3b8502a390fe3bb3898e3a5c0a86bd8f2b94",
+      "current_reference": {
+        "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+        "lines": [
+          1,
+          972
+        ],
+        "anchor": "private function commercialCreate",
+        "expected_source_sha256": "b2cde754a6cf9063d2000c243349c3f1b167bc5b298014d9f07dfb6e3b8862f4"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "QUALIFIED_C23_CANONICAL_GUARD_READS_AND_PHYSICAL_POSTFLIGHT"
+    },
+    "file:2026_10_11_000002_add_redsys_course_balance_lock.sql:0": {
+      "previous_reference": {
+        "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+        "lines": [
+          1,
+          959
+        ],
+        "anchor": "private function commercialCreate"
+      },
+      "previous_source_sha256": "fade5c83ba9f2b98e5a8e63ce93b3b8502a390fe3bb3898e3a5c0a86bd8f2b94",
+      "current_reference": {
+        "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+        "lines": [
+          1,
+          972
+        ],
+        "anchor": "private function commercialCreate",
+        "expected_source_sha256": "b2cde754a6cf9063d2000c243349c3f1b167bc5b298014d9f07dfb6e3b8862f4"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "QUALIFIED_C23_CANONICAL_GUARD_READS_AND_PHYSICAL_POSTFLIGHT"
+    },
+    "file:2026_10_11_000002_course_redsys_fiscal_links.sql:0": {
+      "previous_reference": {
+        "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+        "lines": [
+          1,
+          959
+        ],
+        "anchor": "private function commercialCreate"
+      },
+      "previous_source_sha256": "fade5c83ba9f2b98e5a8e63ce93b3b8502a390fe3bb3898e3a5c0a86bd8f2b94",
+      "current_reference": {
+        "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+        "lines": [
+          1,
+          972
+        ],
+        "anchor": "private function commercialCreate",
+        "expected_source_sha256": "b2cde754a6cf9063d2000c243349c3f1b167bc5b298014d9f07dfb6e3b8862f4"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "QUALIFIED_C23_CANONICAL_GUARD_READS_AND_PHYSICAL_POSTFLIGHT"
+    },
+    "file:2026_10_11_000003_course_receipt_invoice_allocations.sql:0": {
+      "previous_reference": {
+        "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+        "lines": [
+          1,
+          959
+        ],
+        "anchor": "private function commercialCreate"
+      },
+      "previous_source_sha256": "fade5c83ba9f2b98e5a8e63ce93b3b8502a390fe3bb3898e3a5c0a86bd8f2b94",
+      "current_reference": {
+        "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+        "lines": [
+          1,
+          972
+        ],
+        "anchor": "private function commercialCreate",
+        "expected_source_sha256": "b2cde754a6cf9063d2000c243349c3f1b167bc5b298014d9f07dfb6e3b8862f4"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "QUALIFIED_C23_CANONICAL_GUARD_READS_AND_PHYSICAL_POSTFLIGHT"
+    },
+    "file:2026_10_12_000005_shared_receipt_fund_ownership.sql:0": {
+      "previous_reference": {
+        "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+        "lines": [
+          1,
+          959
+        ],
+        "anchor": "private function commercialCreate"
+      },
+      "previous_source_sha256": "fade5c83ba9f2b98e5a8e63ce93b3b8502a390fe3bb3898e3a5c0a86bd8f2b94",
+      "current_reference": {
+        "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+        "lines": [
+          1,
+          972
+        ],
+        "anchor": "private function commercialCreate",
+        "expected_source_sha256": "b2cde754a6cf9063d2000c243349c3f1b167bc5b298014d9f07dfb6e3b8862f4"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "QUALIFIED_C23_CANONICAL_GUARD_READS_AND_PHYSICAL_POSTFLIGHT"
+    },
+    "file:2026_10_12_000006_create_enrollment_payment_flow_lock.sql:0": {
+      "previous_reference": {
+        "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+        "lines": [
+          1,
+          959
+        ],
+        "anchor": "private function commercialCreate"
+      },
+      "previous_source_sha256": "fade5c83ba9f2b98e5a8e63ce93b3b8502a390fe3bb3898e3a5c0a86bd8f2b94",
+      "current_reference": {
+        "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+        "lines": [
+          1,
+          972
+        ],
+        "anchor": "private function commercialCreate",
+        "expected_source_sha256": "b2cde754a6cf9063d2000c243349c3f1b167bc5b298014d9f07dfb6e3b8862f4"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "QUALIFIED_C23_CANONICAL_GUARD_READS_AND_PHYSICAL_POSTFLIGHT"
+    },
+    "file:2026_10_12_000007_shared_verified_receipt_owner.sql:0": {
+      "previous_reference": {
+        "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+        "lines": [
+          1,
+          959
+        ],
+        "anchor": "private function commercialCreate"
+      },
+      "previous_source_sha256": "fade5c83ba9f2b98e5a8e63ce93b3b8502a390fe3bb3898e3a5c0a86bd8f2b94",
+      "current_reference": {
+        "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+        "lines": [
+          1,
+          972
+        ],
+        "anchor": "private function commercialCreate",
+        "expected_source_sha256": "b2cde754a6cf9063d2000c243349c3f1b167bc5b298014d9f07dfb6e3b8862f4"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "QUALIFIED_C23_CANONICAL_GUARD_READS_AND_PHYSICAL_POSTFLIGHT"
+    },
+    "file:2026_10_12_000008_manual_shared_receipt_payer_source.sql:0": {
+      "previous_reference": {
+        "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+        "lines": [
+          1,
+          959
+        ],
+        "anchor": "private function commercialCreate"
+      },
+      "previous_source_sha256": "fade5c83ba9f2b98e5a8e63ce93b3b8502a390fe3bb3898e3a5c0a86bd8f2b94",
+      "current_reference": {
+        "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+        "lines": [
+          1,
+          972
+        ],
+        "anchor": "private function commercialCreate",
+        "expected_source_sha256": "b2cde754a6cf9063d2000c243349c3f1b167bc5b298014d9f07dfb6e3b8862f4"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "QUALIFIED_C23_CANONICAL_GUARD_READS_AND_PHYSICAL_POSTFLIGHT"
+    },
+    "file:2026_10_12_000010_add_redsys_intent_revocation.sql:0": {
+      "previous_reference": {
+        "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+        "lines": [
+          1,
+          959
+        ],
+        "anchor": "private function commercialCreate"
+      },
+      "previous_source_sha256": "fade5c83ba9f2b98e5a8e63ce93b3b8502a390fe3bb3898e3a5c0a86bd8f2b94",
+      "current_reference": {
+        "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+        "lines": [
+          1,
+          972
+        ],
+        "anchor": "private function commercialCreate",
+        "expected_source_sha256": "b2cde754a6cf9063d2000c243349c3f1b167bc5b298014d9f07dfb6e3b8862f4"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "QUALIFIED_C23_CANONICAL_GUARD_READS_AND_PHYSICAL_POSTFLIGHT"
+    },
+    "file:2026_10_12_000011_add_payment_link_source_block.sql:0": {
+      "previous_reference": {
+        "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+        "lines": [
+          1,
+          959
+        ],
+        "anchor": "private function commercialCreate"
+      },
+      "previous_source_sha256": "fade5c83ba9f2b98e5a8e63ce93b3b8502a390fe3bb3898e3a5c0a86bd8f2b94",
+      "current_reference": {
+        "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+        "lines": [
+          1,
+          972
+        ],
+        "anchor": "private function commercialCreate",
+        "expected_source_sha256": "b2cde754a6cf9063d2000c243349c3f1b167bc5b298014d9f07dfb6e3b8862f4"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "QUALIFIED_C23_CANONICAL_GUARD_READS_AND_PHYSICAL_POSTFLIGHT"
+    },
+    "file:2026_10_12_000012_add_withdrawn_course_debt_authorization.sql:0": {
+      "previous_reference": {
+        "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+        "lines": [
+          1,
+          959
+        ],
+        "anchor": "private function commercialCreate"
+      },
+      "previous_source_sha256": "fade5c83ba9f2b98e5a8e63ce93b3b8502a390fe3bb3898e3a5c0a86bd8f2b94",
+      "current_reference": {
+        "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+        "lines": [
+          1,
+          972
+        ],
+        "anchor": "private function commercialCreate",
+        "expected_source_sha256": "b2cde754a6cf9063d2000c243349c3f1b167bc5b298014d9f07dfb6e3b8862f4"
+      },
+      "range_policy": "EXPLICIT_FULL_CURRENT_FILE",
+      "reason": "QUALIFIED_C23_CANONICAL_GUARD_READS_AND_PHYSICAL_POSTFLIGHT"
+    }
+  },
+  "classification": {
+    "domain_review_routed_files": 86,
+    "technical_shared_review_routed_files": 4,
+    "unreviewed_files": 0,
+    "unknown_review_routing_files": 0,
+    "functional_effect_approvals_granted": 0,
+    "semantic_effects_approved": false,
+    "application_allowed": false,
+    "ledger_adoption_allowed": false,
+    "new_domain_steps": [
+      6,
+      10
+    ],
+    "technical_shared_steps": [
+      25,
+      32,
+      43,
+      88
+    ]
+  },
+  "source_observation": {
+    "reference_commit": "d43da0a682b12fefea9e505b5ca2bb6f1cb5328e",
+    "observed_main": "f5a6c36573026dafb2991957c5b0c7aef90c75f9",
+    "six_source_audit_sha256": "606182a117ac90a4c47efa97485635d61cc831150eb384102f17c769cd247504",
+    "uc012_source_audit_sha256": "76b7d6c7842fa9ef57fbaa2dfd700d6e34ea229561fa030926aea2ed39d52bce",
+    "remote_pr_metadata_sha256": "164306cd9019191a2011d9b632475e19e801cf6a3872410e7f9043dc32bdc5c0",
+    "pr821": {
+      "merged": true,
+      "merge_commit": "6a68f4aff499b8352dae782f6a2df4bc95f72369"
+    },
+    "pr140": {
+      "merged": false,
+      "historic_conversion_approved": false
+    },
+    "pr603": {
+      "merged": true,
+      "merge_commit": "8d5b188c24ca2fab1bdfd311eea4cf168c14eb3e"
+    },
+    "pr633": {
+      "merged": false,
+      "recovered_by": 681
+    },
+    "pr681": {
+      "merged": true,
+      "merge_commit": "d5c021bd49ca0753b984f7e4da744be64728af83"
+    },
+    "pr1320": {
+      "merged": true,
+      "merge_commit": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45"
+    },
+    "pr1331": {
+      "merged": true,
+      "merge_commit": "076bb4347e4a77bbe6ba485d1979fa9b9b08c9e5"
+    },
+    "issue705_historic_delta_review_is_separate": true,
+    "remote_states_are_at_observation_time": true,
+    "functional_fiscal_or_activation_approval_granted": false
+  }
+}

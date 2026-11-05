@@ -8,15 +8,26 @@ use Prisma\Sif\Database\Uc010MigrationReadinessInspector;
 
 final class Uc010ReadinessStubStatement extends \PDOStatement
 {
-    public function __construct(private mixed $value) {}
+    private bool $fetched = false;
+    public function __construct(private mixed $value, private ?string $afterFetchState = null) {}
+
+    public function execute(?array $params = null): bool { return true; }
+    public function errorCode(): ?string { return $this->fetched && $this->afterFetchState !== null ? $this->afterFetchState : '00000'; }
 
     public function fetchColumn(int $column = 0): mixed
     {
+        $this->fetched = true;
         return $this->value;
     }
 
     public function fetchAll(int $mode = \PDO::FETCH_DEFAULT, mixed ...$args): array
     {
+        $this->fetched = true;
+        if ($mode === \PDO::FETCH_ASSOC && is_array($this->value) && !array_is_list($this->value)) {
+            $rows=[];
+            foreach ($this->value as $name=>$sha) $rows[]=['MIGRATION_FILE'=>$name,'SHA256'=>$sha];
+            return $rows;
+        }
         return $this->value;
     }
 }
@@ -34,7 +45,12 @@ final class Uc010ReadinessStubPdo extends \PDO
             throw new \RuntimeException('Unexpected preflight query: ' . $query);
         }
         $this->queries[] = $query;
-        return new Uc010ReadinessStubStatement($step[1]);
+        return new Uc010ReadinessStubStatement($step[1], $step[2] ?? null);
+    }
+
+    public function prepare(string $query, array $options = []): \PDOStatement|false
+    {
+        return $this->query($query);
     }
 
     public function verifyReadOnly(): void
@@ -230,4 +246,53 @@ final class Uc010MigrationReadinessInspectorTest
             $db->verifyReadOnly();
         });
     }
+    public function testFailedOrMalformedLedgerExistenceCannotBecomeAnEmptyLedger(): void
+    {
+        foreach ([false, null, true, 0.0, '0junk', '1junk'] as $bad) {
+            $this->fixture(['2026_10_08_000008_add_seed_migration_ledger.sql'], function (array $files) use ($bad): void {
+                $db=new Uc010ReadinessStubPdo([
+                    ['SELECT DATABASE()', 'sif_test'], ['SELECT @@server_uuid', self::SERVER_UUID],
+                    ['information_schema.TABLES', $bad],
+                ]);
+                try {
+                    (new Uc010MigrationReadinessInspector())->inspect($db,$files,'sif_test',self::SERVER_UUID);
+                    throw new \LogicException('Unqualified count was treated as absent ledger');
+                } catch (\RuntimeException $e) {
+                    $this->same(true,str_contains($e->getMessage(),'Commercial count unavailable'));
+                }
+                $db->verifyReadOnly();
+            });
+        }
+    }
+
+    public function testFailedOrMalformedLedgerRowsCannotMaskAppliedMigrations(): void
+    {
+        $this->fixture(['2026_10_08_000008_add_seed_migration_ledger.sql'], function (array $files): void {
+            $row=['MIGRATION_FILE'=>basename($files[0]),'SHA256'=>hash_file('sha256',$files[0])];
+            $cases=[
+                [[], 'HY000'],
+                [[$row,$row], null],
+                [[['MIGRATION_FILE'=>$row['MIGRATION_FILE']]], null],
+                [[['MIGRATION_FILE'=>$row['MIGRATION_FILE'],'SHA256'=>false]], null],
+                [[['MIGRATION_FILE'=>$row['MIGRATION_FILE'],'SHA256'=>'malformed']], null],
+                [[['MIGRATION_FILE'=>false,'SHA256'=>$row['SHA256']]], null],
+                [[['MIGRATION_FILE'=>'../escape.sql','SHA256'=>$row['SHA256']]], null],
+                [[['SHA256'=>$row['SHA256'],'MIGRATION_FILE'=>$row['MIGRATION_FILE']]], null],
+            ];
+            foreach ($cases as [$rows,$state]) {
+                $db=new Uc010ReadinessStubPdo([
+                    ['SELECT DATABASE()', 'sif_test'], ['SELECT @@server_uuid', self::SERVER_UUID],
+                    ['information_schema.TABLES', 1], ['SELECT MIGRATION_FILE', $rows, $state],
+                ]);
+                try {
+                    (new Uc010MigrationReadinessInspector())->inspect($db,$files,'sif_test',self::SERVER_UUID);
+                    throw new \LogicException('Unqualified ledger rows were accepted');
+                } catch (\RuntimeException $e) {
+                    $this->same(true,str_starts_with($e->getMessage(),'Migration '));
+                }
+                $db->verifyReadOnly();
+            }
+        });
+    }
+
 }

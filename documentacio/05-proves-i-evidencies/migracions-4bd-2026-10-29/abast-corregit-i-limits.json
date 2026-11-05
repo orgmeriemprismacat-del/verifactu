@@ -1,0 +1,121 @@
+{
+  "format": "PRISMA_SCOPE_CORRECTION_AND_LIMITS_V1",
+  "as_of": "2026-10-29",
+  "base_commit": "7bdf8cbc9407c0aa96d04700690479786e50028e",
+  "full_package_certified_complete": false,
+  "zero_error_guarantee": false,
+  "excluded_sources": [
+    "gestio.intranet"
+  ],
+  "legacy_table_policy": {
+    "source_fields": 8,
+    "copied": false,
+    "credential_projection": false,
+    "rbac_derivation": false,
+    "existing_target_deleted": false,
+    "old_map_and_bundle_refused": true
+  },
+  "classification_counts": {
+    "source_tables_expected": 95,
+    "source_tables_classified": 95,
+    "source_columns_expected": 903,
+    "source_columns_classified": 903,
+    "by_classification": {
+      "COPY": 82,
+      "COPY_AND_DERIVE": 3,
+      "EXCLUDE": 7,
+      "OWNER_HANDOFF": 1,
+      "REVIEW": 2
+    }
+  },
+  "classification_blocker_codes": [],
+  "source_sha256": {
+    "gestio_dev": "769770bbf5a847059de69ee47e1a4736539f785e37ee7fdbd4ae586abd413dc7",
+    "intra_dev": "e21f61a4d37be82d3fa4234082ce04ea0a9c37dfd74c5e36867322024c2b22f1",
+    "intranet_original": "9bfb0551673f81351d24d172195c7590da2cc9065b7058c12ed36183ec37b80d",
+    "legacy_gestio": "291a0e8c7fb1611296e58cb126c40fc9c9660ca5fd72f1ddc8f6ae9e93a06e9f",
+    "sif_dev": "5545d753b09a17e9583bcef80772de80678bcb12e1975dc5681325f93fddf7a8",
+    "web_dev": "a2eed15fd013794088d3e9ed2e48a5c954c445c6b4de94606876d5e55bd0f4f3"
+  },
+  "implementation_sha256": {
+    "prepare_four_db_migration.py": "d20a8bea43416036a6a91b69d78ba9fe3d473a62e5af2357fce74aad78c743ef",
+    "generate_private_commercial_delta.py": "943d58e9b56c25fb06de9941eed7ea51d440708ea0ef0ada5b9846cdfe2b69fd",
+    "generate_private_intra_delta.py": "ab53a43a651d227ab414daa8c05780540f3cb6d6dbacab972dbdc334d13233f1",
+    "nonfiscal_batch_runner.py": "e58c1adcbc3ec5c2d4dc03c12fe95f5a232b0ea875c4f8f9140b34028b823253",
+    "private_io.py": "b76b3cb1c267e7c753568685df2090a3ccccd04f418d3dd81fc916d8e53c3295",
+    "dump_schema.py": "87a425f4c92c699673e93cdcb5e3f75e107565ed1edbb3405ce0a9a2fb7a4663",
+    "audit_existing_bridges.py": "4fb6aac97e2ede4c47f49a81b1c6c42188d1dca13c87eb2c76d2014cc8c672e1",
+    "verify_uc011_handoff_schema.py": "b91329ca54a04ee1e702ae9b9cc7bcdcb63830b95dd76dc821d25378c2812133",
+    "reconcile_nonfiscal_source_lineage.py": "dcd8f8bc57cd7dea41a601b5b4246b1fc52868b77bb8b3f642ea97642b57c6cf",
+    "sif_snapshot.py": "87a5831ae33b993612529bfbce7856b71560dea9fde6d790d2ac002530416e3e",
+    "sif_dev/prepare_pending_migrations.py": "57b664226d2fbd572af91c8c3fecd3b3a524bdb44f8d049b18ec46d680ad9eab",
+    "sif_dev/audit_dump_ledger.py": "57363059d62446c2404c08d0652ba63406b4a6dedd7f5721ecd95d532cc3a244",
+    "build_table_migration_plan.py": "cc93ba3eaa2086777baed15f6b13cf9d5b2d9a782e4b2f5eb3284a247277760a",
+    "additive_schema_runner.py": "349bdab6068faec183c109ad5335a0d94cc8687361a5190e7767ebd58032071d",
+    "prepare_commercial_history_review.py": "ccb32cde1ee828e0fe3b012e262147c36e53d0cb6b4d86315d77d40968425313",
+    "prepare_uc011_material_handoff.py": "50411ec94d538c6385f4cf73e4e09ef5c37fbfc00012e63b65170e2319214163",
+    "export_intra_rbac_snapshot.py": "ebbfbb5a6ea3fc271879ebaa89107398e82f870df0bc82c68e09b31d7d3a382f",
+    "../prepare_intra_rbac_backfill.py": "50e1d82acf92e25aefe515a70dbb4473a0c01c99fa2d9c6a6af0a3feaeabe50c"
+  },
+  "contract_sha256": {
+    "web_schema_contract.json": "9495f639c00bbf95959c7289e0757a6642b01d8d48dde2b2109bcc8b2d54ba0b",
+    "intra_schema_contract.json": "225944df80e183d0c582af72392b905aa992f133a4081d2552a2b60c4bdc500f",
+    "data_transformations.json": "510f4411bef1c81f1a83d4107233ec1fdf5fa83decf499711dc4bdfe5f7ab6a0",
+    "source_snapshots_2026_10_29.json": "6655e08e9cb666ef85a0d0a05cc23c364cda84be6e8b1add39f94a98c971f750",
+    "verified_pk_map.json": "8132e0eced7c80cfadd1b0ba22744627b984c84a5f31cd6152bf786056885c72",
+    "uc011_handoff_nonfiscal_contract.json": "4ac0993f3daae62cd7e0e048ba11b47be4e2f4871bf83739d583f91895224517",
+    "audit_components/academic.json": "79db1216d413325f117bf6efad91694497c556049ed196325cea015c72afd7c1",
+    "audit_components/economic.json": "6abde1c045a43fad7a566cab9625a425157b245c8963342b74a42e52bb1de993",
+    "audit_components/gestio_admin.json": "8e9e5b27c752eedfa8f9a5bc366cb20629c4fbce7a25b0197a1ad3a19c8729b6",
+    "audit_components/intra.json": "44406f5799273068a3f4bea3e8d98cedbbe42a6886c645b1dc4b9ae5d9b63348",
+    "audit_components/web_content.json": "93ce8e85d208514689612c00739159dc70ac65f0012e17a6badd385f079ae7d6"
+  },
+  "nonfiscal_package": {
+    "batches": 60,
+    "rows": 3059,
+    "targets": 37
+  },
+  "commercial_missing": {
+    "web_dev": 281,
+    "gestio_dev": 885
+  },
+  "commercial_existing_divergences": 979,
+  "excluded_legacy_review_rows_removed": 44,
+  "uc011_implementation_limits": {
+    "owner_pr": 870,
+    "adapter_source_sha256": "877747e102aaef3ba540db48aa10fd458d6a80831ba62cb20c6837c6886dd486",
+    "historical_r_series_rectification_linkage": "BLOCKED_BY_CURRENT_OWNER_ADAPTER_NOT_IMPLEMENTED",
+    "legacy_data_pagament_forwarding": "SOURCE_PRESERVED_BUT_NOT_FORWARDED_BY_CURRENT_OWNER_ADAPTER",
+    "material_conciliation_complete": false,
+    "historical_import_executed": false
+  },
+  "uc011_owner_latest_head": "2b9c47a698e49d1c442f7c3693eab12675379ed4",
+  "uc011_latest_diff_from_e5de": "one documentary audit added; owner PHP implementation unchanged",
+  "legacy_invoice_series_counts": {
+    "A": 64036,
+    "R": 436
+  },
+  "uc011_technical_review_is_material_reconciliation": false,
+  "tests": {
+    "four_db": 164,
+    "ledger": 6,
+    "rbac": 13,
+    "php_mysql_guard": 17,
+    "total": 200,
+    "failed": 0,
+    "skipped": 0
+  },
+  "local_rehearsal": {
+    "preexisting_destination_sample": 81,
+    "full_destination_restoration": false,
+    "selected_tables": 23,
+    "inserted_and_verified": 2815,
+    "withheld_rows": 244
+  },
+  "protected_schema_sql_executed": false,
+  "historical_import_executed": false,
+  "manual_ledger_changes": false,
+  "deployed": false,
+  "merged_to_main": false,
+  "personal_rows_published": false
+}

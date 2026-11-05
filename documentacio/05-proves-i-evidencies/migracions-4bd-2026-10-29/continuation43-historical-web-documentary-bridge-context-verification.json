@@ -1,0 +1,116 @@
+{
+  "format": "PRISMA_C43_SANITIZED_HISTORICAL_WEB_DOCUMENTARY_BRIDGE_CONTEXT_VERIFICATION_V1",
+  "status": "SOURCE_CONTEXT_VERIFIED_HISTORICAL_APPLY_CONTRACT_PROPOSED_NOT_IMPLEMENTED",
+  "scope": "Exact reviewed65 source documents and documentary group context; no individual invoice origins, payments or document rights inferred.",
+  "current_WEB_basis": "Fresh actual post148 C41 isolated laboratory export; no hosting query or proof.",
+  "actual_counts": {
+    "source_documents": 65,
+    "ordinary_documents": 64,
+    "known_rectification_documents": 1,
+    "distinct_original_document_group_references": 65,
+    "original_24_column_cells_bound": 1560,
+    "original_fact_rels_rows": 0,
+    "direct_INSCRIPCIO_ORIGIN_relations_in_prepared_inputs": 0,
+    "source_and_current_WEB_context_members": 79,
+    "original_ID_group_year_month_course_IDPAG_cells_preserved": 474,
+    "field_differences": 0,
+    "context_IDs_absent_current_WEB": 0,
+    "groups_one_member": 53,
+    "groups_multiple_members": 12,
+    "one_positive_IDPAG_per_group": 65,
+    "mixed_edition_year_groups": 4,
+    "mixed_year_groups_with_original_PACK_encoding": 3,
+    "mixed_year_groups_with_same_course_code": 1,
+    "deferred_source_links_outside65scope": 6,
+    "source_num_comanda_informed": 51,
+    "source_num_comanda_equal_context_IDPAG": 0
+  },
+  "mixed_edition_years_classification": "NOT_AUTOMATIC_SOURCE_ERROR; originalPACK and course-change paths preserve document group and IDPAG across editions.",
+  "immutable_legacy_semantics": {
+    "original_document_query": "inscripcions WHERE FACTURA_RELACIONADA = ?",
+    "original_invoice_join": "factures f JOIN inscripcions i ON f.factura_relacionada=i.FACTURA_RELACIONADA WHERE f.ID LIKE ?",
+    "fiscal_invoice_year_used_as_enrollment_filter": false,
+    "group_reference_equated_to_invoice_PK": false,
+    "invoice_issuer_entity_equated_to_enrollment_entity": false,
+    "course_change_preserves_group_and_IDPAG": true,
+    "new_INSCRIPCIO_or_billing_lines_inferred": false
+  },
+  "existing_tools": {
+    "current_ordinary_writer_rejects_historical": true,
+    "historical_preview_is_readonly": true,
+    "afcda_student_history_produces_relationship_commands": false,
+    "afcda_student_history_output": "Private read-only economic JSONL and review issues.",
+    "prepared65_direct_nonnull_groups_visible_to_existing_pair_difference_auditor": true,
+    "existing_auditor_generically_derives_group_for_null_relation": false,
+    "existing_auditor_resolves_rectification_parent": false,
+    "existing_auditor_validates_all_bridge_content_fields": false
+  },
+  "actual_execution": {
+    "shared_reader_projection_exit_code": 0,
+    "shared_reader_projection_max_RSS_KiB": 16508,
+    "shared_reader_address_space_limit_bytes": 201326592,
+    "shared_reader_nice_increment": 10,
+    "inventory_provenance_and_preservation_assertions_passed": 372,
+    "database_connections": 0,
+    "SQL_executed": false,
+    "WEB_bridges_created": 0,
+    "historical_SIF_rows_updated": 0,
+    "rights_or_cash_or_fiscal_effects_created": false
+  },
+  "immutable_source_code": [
+    {
+      "path": "original/intranet/Intranet.php",
+      "sha256": "99c08b27a1ea1a44c58106e477cf8035cfca5f34bd3e20d27910d80857c99096"
+    },
+    {
+      "path": "original/web/PagamentCurs.php",
+      "sha256": "f94521c293e4f5932d2fac0f031a796927c8f2955dcc67e36988f89d7fb67147"
+    },
+    {
+      "path": "original/web/PagamentCursAutomatic.php",
+      "sha256": "db81eec9944fd0c56393e86e80bd366760fc3235ef4e755ceab23a72f11aca0c"
+    },
+    {
+      "path": "original/web/PagamentGrupAutomatic.php",
+      "sha256": "be14a44150d91c55dd740065df7015276f8a6ee823d7746d0e8cd69d5632b2ca"
+    },
+    {
+      "path": "codi-drive/intranet-actual/Intranet.php",
+      "sha256": "68174809c8e5b01888325401cc1e3804ae44ac365e30cfa5481bedc76111e99c"
+    }
+  ],
+  "private_evidence_sha256": {
+    "source65_context_dossier": "cb286e8d5413d807657e5774d3aad47192afe59bd283cbbddce5b71ef18fa00f",
+    "context_verification": "d0d8c8f81beec0e566667dd3028a1949efcd91026a71b6b75426f5ce2bbc1772",
+    "original_code_predicate_evidence": "4dd530e4ff38733b4ce320b41641b5b97e32a459fdc035677fc991fd7fcaee74",
+    "source24_existing79_scope_inspection": "2fa393b92869d2dbc63515750249f8aa15b2dfc9c717076498034730a6790664",
+    "source65_documentary_lineage_candidate_handoff": "d9f98d46b08b3bb32f16c6bc4aa4389be8b7b19b4e292f9c75a14ab5c7539554"
+  },
+  "technical_handoff_document_sha256": "5f501b49bd59d2b0a1fcba4e36f1a3b42afb85d5482e0de4f51962b375d10667",
+  "limits": {
+    "new_historical_functional_policy_approved": false,
+    "historical_WEB_writer_implemented_here": false,
+    "native_historical_WEB_apply_or_replay_tested": false,
+    "actual_new_SIF_UUIDs_inferred_from_numbers_or_groups": false,
+    "current_main_improvements_replaced": false,
+    "new_migration_runner_or_second_writer": false,
+    "hosting_verified": false,
+    "all_migration_data_complete": false,
+    "application_allowed": false,
+    "deployment_or_merge": false
+  },
+  "public_content": {
+    "customer_or_case_IDs": false,
+    "invoice_numbers": false,
+    "enrollment_or_group_values": false,
+    "entity_or_personal_data": false,
+    "private_paths_or_server_UUIDs_or_credentials": false
+  },
+  "documentation_validation": {
+    "local_link_targets_verified": 26,
+    "source_line_anchors_within_actual_files": true,
+    "Mermaid_ERD_fence_and_logical_dashed_edges_checked": true,
+    "Mermaid_renderer_executed": false,
+    "documentation_only_no_writer_claim": true
+  }
+}

@@ -1,3 +1,23 @@
+## 2026-11-05 · EXEC-MIGRACIO-RETORNS-RESIDUALS-ACREDITATS-2026-11-05-49
+
+[Concreció tècnica dels vuit retorns residuals acreditats](EXEC-MIGRACIO-RETORNS-RESIDUALS-ACREDITATS-2026-11-05-49.md), després de la matriu completa32: mateix criteri C41 i importador/pont, sense assimilació de correccions o diners ajornats. Fonts/pura8 qualificades; admissió i projecció natives pendents de rebuts. Conserva24R/15A en revisió, els121 exclosos i els segells previs; cap aplicació real.
+
+## 2026-11-05 · EXEC-MIGRACIO-BESCANVIS-REGAL-PREPAGATS-2026-11-05-48
+
+[Concreció tècnica del lot finit de dues A de bescanvi prepagat](EXEC-MIGRACIO-BESCANVIS-REGAL-PREPAGATS-2026-11-05-48.md). Pagaments previs acreditats per les fonts; dates i estat UNKNOWN preservats, sense excepció UC004, drets nous o guard genèric relaxat. Qualificació pura documentada; admissió i pont natius pendents de rebuts propis. Cap aplicació real.
+
+## 2026-11-05 · EXEC-MIGRACIO-PONT-DOCUMENTAL-I-CONCILIACIO-FONTS-2026-11-05-45 — continuar els pendents després del paquet reproduïble
+
+- **05/11/2026 — EXEC47:** [retorns legacy acreditats](EXEC-MIGRACIO-RETORNS-LEGACY-ACREDITATS-2026-11-05-47.md). Suplement finit de243R amb prova de cobrament registrat i retorn acordat segons C41; mateixes eines UC011/pont, preservació completa de grups WEB i components SIF. Proves LAB autoritzades dins l’encàrrec, sense aplicació real ni criteri fiscal nou.
+
+- **05/11/2026 — EXEC46:** [lot documental R10 separat](EXEC-MIGRACIO-LOT-DOCUMENTAL-R10-SEPARAT-2026-11-05-46.md). Concreció tècnica de l’encàrrec: deu casos revisats en el mateix pont canònic, amb perfil propi, sense ampliar implícitament els 72, drets o criteris fiscals. Preparació; cap SQL real o activació.
+
+**Encàrrec exprés «fes doncs»:** preparar el pont documental històric dels 72 dins de les peces canòniques, conciliar les fonts, integrar el main revisat i diagnosticar CI. No s'autoritza SQL real ni activació. Deu R tenen noves proves documentals dins del criteri R1 ja aprovat; qualificació material separada d'importació. Es preserven cohorts, flags, historials i revisions, sense substituir #870 ni donar accés individual pel grup. [Abast i contracte C45](EXEC-MIGRACIO-PONT-DOCUMENTAL-I-CONCILIACIO-FONTS-2026-11-05-45.md).
+
+## 2026-11-04 · EXEC-MIGRACIO-EMPAQUETAT-REPRODUCCIO-OFFLINE-2026-11-04-44 — completar el kit privat reproduïble
+
+**Encàrrec exprés de la responsable:** continuar fins a tenir la migració empaquetada per reproduir. C44 conserva el nucli C43, els 149 SQL i els 90/58 pins; afegeix empaquetat i invocació offline de les eines canòniques amb les fonts privades i la procedència completa. No aprova dades pendents ni aplicació real. Reproducció, postflight REVIEW, assaig natiu i funcionament al hosting són estats diferents. [Abast i límits](EXEC-MIGRACIO-EMPAQUETAT-REPRODUCCIO-OFFLINE-2026-11-04-44.md).
+
 ## 2026-11-04 · DEC-INTRA-PUBLIC-2026-11-04-01 — preparar DocumentRoot públic i preservar codi privat
 **ACORDADA per la responsable:** establir `intranet/public/` com a futur DocumentRoot, amb CSS/JS/recursos estàtics públics, endpoints HTTP AJAX revisats, classes/serveis a `app/` i plantilles PHP privades a `templates/`. Auditat el ZIP actual INTRA-DEV: 46 fitxers sota pin SHA-256, 27 còpies datades i un manifest privat NO disponible; només staging de CSS/JS en repositori, sense portar el login ni AJAX del ZIP en bloc. Detectada la incompatibilitat dels selectors de colors amb el renderer actual sense `id`; categorizació futura per `ID_FUNCIO`. **IMPLEMENTAT EN BRANCA ESTRUCTURAL / NO DESPLEGAT / NO-GO DE CUTOVER** fins a conciliació i proves. [Decisió](DEC-INTRA-PUBLIC-2026-11-04-01.md) · [Auditoria](../../documentacio/07-operacio-i-desplegaments/2026-11-04-intranet-public-zip-auditoria.md).
 
@@ -128,6 +148,10 @@ s'incorpora del mateix front propietari, sense redefinir la regla de negoci.
 **ACORDADA expressament per la responsable:** DEV i PRE de la intranet conviuen a `intranet-pre.prisma.cat` amb prefixos `/intranet-dev/` i `/intranet-pre/`; no existeix cap host DEV separat. Aquest acord concreta la nota prèvia de `sif/config/ENVIRONMENTS.md` i **supera exclusivament** l'allowlist/URL per defecte antiga amb `intranet-dev.prisma.cat` i les rutes arrel del consumidor UC008/010. La connexió DEV → PAY-DEV/sif_dev i PRE → PAY-PRE/sif_pre segueix estrictament separada. [Decisió i criteris](DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01.md). Cap canvi d'HMAC, sessions globals, credencials, flags, migració ni desplegament. El mapatge URL real, les cookies i la comunicació autenticada s'han de verificar al hosting abans de GO operatiu.
 
 ---
+
+## 2026-10-29 · DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01 — preparació no fiscal per lots de les 4 BD
+
+**ACORDADA EXPRESSAMENT** la implementació estructural i de dades originals no fiscals de WEB_DEV, GESTIO_DEV, INTRA_DEV, amb revisió del DDL SIF, tot a la [PR #1410](https://github.com/orgmeriemprismacat-del/verifactu/pull/1410). Preparar lots reprenibles amb SHA256 de dumps/SQL, PK física, verificació de valors i ROLLBACK per divergència. Cap permís, factura o pagament inventat. L'històric econòmic/fiscal pertany a [UC-011 PR #870](https://github.com/orgmeriemprismacat-del/verifactu/pull/870), amb contracte separat de claus i camps. No versionar dades personals ni credencials. **NO EXECUTAR MySQL, NO desplegar, NO fusionar a main** fins a proves/autorització explícites. [Decisió, alternatives i límits](DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md).
 
 ## 2026-10-28 · EXEC-UC090-MAIN-VERIFICAT-2026-10-28-01 — UC090 DESENVOLUPAMENT COMPLET A MAIN
 
@@ -3778,3 +3802,522 @@ GitHub confirma PR #1390 **MERGED** a `main@fdd153e718d26932e68f174e4d3a111dc6ae
 ## 2026-11-04 · DEC-WEB-CONTACTE-FROM-FORMACIO-2026-11-04-01 — From de confirmació Contacte
 
 **ACORDADA EXPRESSAMENT:** canviar només l'emissor del missatge de confirmació de `/contacte` de `no-reply@prisma.cat` a `no-reply@formacio.prisma.cat`. El `Reply-To` de Secretaria, el destinatari lògic, el From de la notificació interna, les plantilles, `Mail.php`/`mb_send_mail()` i els modes de prova DEV es mantenen. [Decisió i límits](DEC-WEB-CONTACTE-FROM-FORMACIO-2026-11-04-01.md). **SUPERADA PARCIALMENT** la DEC-WEB-CONTACTE-MAIL-NATIU-2026-11-03-02 i l'historial de la DEC-WEB-CONTACTE-IDENTITATS-SMTP-2026-11-03-01 exclusivament en l'emissor de confirmació. **IMPLEMENTAT EN BRANCA, tests PHP/hosting/FTP pendents**; no prova d'enviament real ni canvi DNS.
+
+## 2026-10-29 · EXEC-MIGRACIONS-WEB-SIF-2026-10-29-01 — consolidació de #1410
+
+**ACORDADA per encàrrec exprés de la responsable:** consolidar el treball aprofitable
+existent de #1410, completar migracions/backfills i garanties de preflight, dry-run,
+idempotència i postflight, executar proves locals reals i actualitzar la PR sense
+merge. Font: encàrrec «CODEX — CONSOLIDACIÓ I IMPLEMENTACIÓ DE MIGRACIONS WEB / SIF»
+del 29/10/2026. No s'autoritza SQL a web_dev/gestio_dev/intra_dev/sif_dev o producció,
+DROP/TRUNCATE, modificació de factures històriques, cobraments/AEAT/hashes nous,
+ledger manual ni publicació de dumps/deltes personals.
+
+**Abast i alternativa:** continuar #1410; es descarta reconstruir de zero i duplicar
+UC011/#870. Cap política fiscal o funcional nova. SQL additius i generadors previs
+preservats; nou dry-run amb recompte i NO-GO per divergències, revalidació de valors
+inerts al consumir lots, catàleg SELECT-only i proves MySQL8 amb noms de laboratori.
+
+**Estats:** DOCUMENTAT i IMPLEMENTAT en candidata; PROVAT localment el perímetre
+sintètic detallat al [dossier de consolidació](../../scripts/migration/4bd-2026-10-29/CONSOLIDACIO-LOCAL-2026-10-29.md).
+No és certificació de desenvolupament global complet, integració a main, migració
+real ni desplegament. Dumps privats absents, recompte nou d'orfes, replay integral
+SIF i reprès idempotent del DDL WEB continuen pendents. DEC-GOV-2026-10-11-01 i
+DEC-GOV-UC-DEV-2026-10-16-01 preservades. Traça: #1410, #870, UC090 a main/#1407.
+
+## 2026-10-29 · EXEC-MIGRACIONS-MODELS-2026-10-29-02 — continuar estructura i dades amb ETL
+
+**ACORDADA per instrucció expressa de la responsable:** continuar fins preparar tota la
+migració, revisar estructura i dades, i utilitzar scripts per repartir taules originals
+entre diversos models de WEB/GESTIO/SIF. També demana Mermaid ERD al repositori, sense
+promoció d'eines externes. Font: instruccions d'aquest encàrrec de 29/10 i sis dumps
+reaportats. Abast: continuació #1410, sense duplicar UC011/#870, ni merge o SQL sobre DEV/PROD.
+
+Es conserva DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01 i l'històric. S'implementen
+contractes de transformació per 81 + 14 taules, pipeline offline, executor estructural
+amb definicions físiques i represa, separació econòmica UC011 i correcció additiva del camp
+ORIGEN_UPDATED_AT que ja consumeix NotificacionsService. No és una nova política fiscal,
+ni autorització de permisos, pagaments, notificacions, hashes fiscals o activació.
+
+Alternatives descartades: còpia plana de tots els camps, inventar snapshots actuals per
+certificar història, reimportar factures ja existents i alterar manualment el ledger.
+[Mapatge i Mermaid ERD](../../documentacio/05-bases-de-dades/MIGRACIO-MODELS-ERD-2026-10-29.md).
+[Procediment executable i resultats](../../documentacio/05-bases-de-dades/MIGRACIO-PREPARACIO-EXECUTABLE-2026-10-29.md).
+DOCUMENTAT / IMPLEMENTAT en candidata; PROVAT localment el perímetre especificat. Sense
+DESPLEGAMENT ni integració a main. Quatre fonts grans superen el límit de transferència
+32 MiB i encara no són llegibles al treballador; no s'inventen recomptes ni PASS per a elles.
+
+### Continuació tècnica de EXEC-MIGRACIONS-MODELS-2026-10-29-02
+
+Correccions dins del mateix encàrrec: UTC explícit de l'ETL, precisió temporal tipada,
+preflight de col·lisions FK/CHECK i índex equivalent, i fase monòtona canònica de
+high-water IDPAG després del backfill WEB. Sense política comercial/fiscal nova, cap
+ID reservat ni allocator activat. El gate de quiescència continua separat de la
+preparació. Fonts SQL històriques i ledger intactes. Evidència local ampliada al dossier;
+Drive autoritza les sis fonts, però el proxy de l'entorn bloqueja els quatre fitxers
+grans. No es declara migració global completada ni s'autoritza cap SQL a DEV/PROD.
+
+
+### Evidència amb sis fonts — mateixa EXEC-MIGRACIONS-MODELS-2026-10-29-02
+
+**SUPERATS els bloquejos de transferència dels talls anteriors:** lliurament exprés de
+la responsable a main/fitxers-bd, tall bb95be488c51ab96be01252af434f083fad696b6;
+recuperat fora del checkout. Cinc SHA originals i un nou lliurament SIF SQL pinat,
+sense inferir identitat binària amb ZIP. No s'incorporen dades privades a la PR de codi.
+
+Correccions tècniques dins l'encàrrec vigent: PK originals acreditades, comparació
+INT→VARCHAR tipada, contrasenya GESTIO inert, lineage VARCHAR de cursos, conversió
+ENGINE d'estat amb preservació, CHECK singleton IDPAG i compatibilitat de col·lació
+UUID dins runner SIF canònic, sense modificar SQL històrics o criteris fiscals.
+Cap permís nou de migració real; no es canvia una regla comercial/fiscal aprovada.
+
+[Auditoria dels sis dumps, recompte complet, 1.018 divergències, assaigs locals i matriu
+UC011/UC090](../../documentacio/05-bases-de-dades/MIGRACIO-AUDITORIA-SIS-DUMPS-2026-10-29.md).
+DOCUMENTAT / IMPLEMENTAT / PROVAT localment en candidata #1410. UC011 es comprova amb
+codi intacte #870, que manté totes les factures no elegibles. Sense desplegament,
+main, SQL a DEV/PROD, DROP/TRUNCATE, ledger manual o activació fiscal. Les dades i
+incidències privades continuen subjectes a revisió explícita abans d'aplicació futura.
+
+
+## 2026-10-29 · EXEC-MIGRACIO-CLASSIFICACIO-FONTS-2026-10-29-03
+
+Encàrrec exprés: primer decisions/codi i classificació camp a camp de taules;
+després estructura/còpia i scripts complexos. [Regla, evidència i correcció acotada](EXEC-MIGRACIO-CLASSIFICACIO-FONTS-2026-10-29-03.md).
+SUPERADA PARCIALMENT la classificació per nom de tres taules de remuneració de
+tutors com a ingressos d'alumnes/UC011; la propietat GESTIO del 11/10 continua vigent.
+Snapshots amb NO historic backfill no són transformadors històrics pendents.
+Factures/claims/docs continuen amb #870. Sense canvis funcionals/fiscals, SQL a
+DEV/PROD, merge o activació. Matriu i scripts a la candidata #1410.
+
+
+## 2026-10-29 · EXEC-MIGRACIO-INTRANET-ANTIGA-FORA-CIRCUIT-2026-10-29-04
+
+Reafirmació expressa de la responsable: gestio.intranet és d'una intranet antiga
+fora d'aquest circuit, independent d'intranet_prisma i intra_dev. [Regla i correcció](EXEC-MIGRACIO-INTRANET-ANTIGA-FORA-CIRCUIT-2026-10-29-04.md).
+SUPERADA la còpia/projecció inert d'aquella taula al tall7bdf8cbc: sourcecustodyonly,
+productor/executor la rebutgen; cap DROP de l'antic destí. Les fonts INTRA correctes
+es mantenen. No qualificar el paquet global com complet/senseerrors: handoff UC011
+no equival a importació o conciliació material completa. Sense SQL a DEV/PROD o merge.
+
+## 2026-10-29 · EXEC-MIGRACIO-ESTRUCTURA-PER-BD-2026-10-29-05
+
+Prioritat expressa: primer lliurar els canvis d'estructura concrets per BD,
+reutilitzant #1410 i separant passos obligatoris, opcionals i en revisió.
+[Abast, alternativa i límits](EXEC-MIGRACIO-ESTRUCTURA-PER-BD-2026-10-29-05.md).
+Cap autorització de SQL a DEV/producció, seeds, ledger manual o merge. Les fases
+SIF mixtes no es converteixen en importació estructural massiva; el seu estat
+pendent s'ha de fer explícit. Transformació de dades posterior independent.
+
+## 2026-10-29 · EXEC-MIGRACIO-NOMES-SQL-2026-10-29-06
+
+Instrucció expressa: un SQL autònom per BD amb creació de taules, canvis de
+camps, índexs i restriccions, sense migració de dades. [Regla i límits](EXEC-MIGRACIO-NOMES-SQL-2026-10-29-06.md).
+SUPERADA PARCIALMENT la presentació de l'acord05 amb ZIP/executors externs com
+a lliurament principal. Sense opcionals UC130/staging UC011, DML, ledger manual,
+DROP/TRUNCATE, efectes fiscals, SQL a DEV/producció o merge.
+
+## 2026-10-29 · EXEC-MIGRACIO-IDPAG-PREREQUISIT-DADES-2026-10-29-07
+
+Instrucció expressa «deixa-ho, resol-ho a la migració de dades» després de
+metadades IDPAG buides a WEB/MySQL8.0.40. [Regla i ordre](EXEC-MIGRACIO-IDPAG-PREREQUISIT-DADES-2026-10-29-07.md).
+Aturar correccions de SQL manuals; bootstrap estructural buit abans de dades,
+IDPAG originals preservats i highwater només després del backfill/verificació.
+Preparació offline i fase estructural revisable separades dels lots. Sense
+SQL a DEV/producció, activació, ledger manual o escriptures SIF no fiscals.
+
+## 2026-10-29 · EXEC-MIGRACIO-CONSOLIDACIO-POSTAUDITORIA-2026-10-29-08
+
+«Comença doncs»: reprendre el pla corregit després de l'auditoria.
+[Regla, composició d'eines i límits](EXEC-MIGRACIO-CONSOLIDACIO-POSTAUDITORIA-2026-10-29-08.md).
+Via única de permisos sobre destí actual, contracte UC011 vinculat al propietari,
+IDPAG ordenat al flux de dades i planificació SIF de lectura amb inspectors
+canònics. SQL autònoms SIF fora del camí d'aplicació, sense ledger alternatiu,
+seeds, SQL real, activació, desplegament o merge. Verify de lots no certifica
+tota la font històrica ni autoritza cutover.
+
+## 2026-10-29 · EXEC-MIGRACIO-CONTINUACIO-PROVES-CONFLICTES-2026-10-29-09
+
+«Continua», després de `5c8253848`: desenvolupar la prova actual de les files
+originalment conflictives i completar la matriu d'efectes SIF.
+[Abast, exclusions i decisions encara pendents](EXEC-MIGRACIO-CONTINUACIO-PROVES-CONFLICTES-2026-10-29-09.md).
+L'índex immutable es conserva; només coincidències exactes amb la projecció
+pinada, revalidades al destí efectiu, poden acreditar conflictes ja inexistents.
+No acceptació manual de divergències, sobreescriptures, ledger alternatiu,
+SQL a BD reals, DROP/TRUNCATE, activació, desplegament o merge. SIF manté el NO-GO.
+
+## 2026-10-29 · EXEC-MIGRACIO-DIAGNOSTICS-I-CONSUMIDORS-2026-10-29-10
+
+«Continua», després de `2db11b818`: preparar el dossier privat de divergències,
+els postflights de referències i la correcció de lectura del guard INTRA segons
+la propietat ja aprovada (factures GESTIO, matrícules WEB).
+[Abast, reutilització i límits](EXEC-MIGRACIO-DIAGNOSTICS-I-CONSUMIDORS-2026-10-29-10.md).
+UC011 es contrasta amb la ref propietària90b2a1e2; perfil revisat no és importació
+aprovada. Cap canvi de regles funcionals/fiscals, acceptació de divergències,
+SQL real, secrets/dades personals a Git, ledger manual, activació o merge.
+
+## 2026-10-29 · EXEC-MIGRACIO-POSTFLIGHT-FK-I-GUARDS-2026-10-29-11
+
+«No funciona el descargar. ontinua», després de `c3e6f4981`: lliurament privat
+verificable, collector SELECT-only de FK, reforç del guard físic dashboard i
+handoff al builder R propietari UC011126b54e3.
+[Abast, reutilització i límits](EXEC-MIGRACIO-POSTFLIGHT-FK-I-GUARDS-2026-10-29-11.md).
+Cap aprovació de divergències, executor/prefix alternatiu, classificació fiscal
+duplicada, SQL a BD reals, efectes SIF prohibits, ledger manual, activació o merge.
+
+## 2026-10-29 · EXEC-MIGRACIO-PREFLIGHT-CANONIC-I-DESTI-COMPLET-2026-10-29-12
+
+«Continua», després de `094f9d4`: completar el preflight canònic de lectura dels
+tres primers pendents SIF, diagnòstic ENROLLMENT acreditat pel lector existent
+i prova incremental amb totes les files destí de les23 taules sense conflictes.
+[Abast, reutilització i límits](EXEC-MIGRACIO-PREFLIGHT-CANONIC-I-DESTI-COMPLET-2026-10-29-12.md).
+Cap recuperació/adopció o via executiva nova, aprovació de dades, SQL a BD reals,
+DROP/TRUNCATE, ledger manual, activació, desplegament o merge. UC011 independent.
+
+## 2026-10-29 · EXEC-MIGRACIO-DDL-POBLAT-I-HISTORIC-ADMIN-2026-10-29-13
+
+«Continua», després de `2fa46e9`: assaig dels DDL obligatoris amb les files
+afectades carregades abans, conciliació només de lectura de la còpia
+administrativa `factures` i projecció privada del lineage SIF existent.
+[Abast, reutilització i límits](EXEC-MIGRACIO-DDL-POBLAT-I-HISTORIC-ADMIN-2026-10-29-13.md).
+Sense nou writer/importador fiscal, ampliació d'allowlists, adopció de perfil
+UC011 posterior, SQL a BD reals, DROP/TRUNCATE, ledger manual, activació o merge.
+
+## 2026-10-29 · EXEC-MIGRACIO-GUARDS-EFECTES-LATERALS-2026-10-29-14
+
+«Continua», després de `ea80a55`: corregir dos buits de preflight amb les
+eines existents: triggers d'INSERT en tots els destins del runner no fiscal
+i guard del prelude estàtic d'outbox anterior al prelude dinàmic.
+[Abast, grants directes, lock de metadades i límits](EXEC-MIGRACIO-GUARDS-EFECTES-LATERALS-2026-10-29-14.md).
+Cap executor alternatiu, modificació dels SQL històrics, concessió de permisos,
+SQL real, DROP/TRUNCATE, ledger manual, efecte fiscal, activació o merge.
+La recuperació global SIF continua pendent; el prefix autoritzat es manté zero.
+
+## 2026-10-29 · EXEC-MIGRACIO-RECUPERACIO-CANONICA-ACOTADA-2026-10-29-15
+
+Encàrrec exprés «continua fins acabar la migracio», després de `14e3ec5`.
+[Desenvolupament del prefix al MigrationRunner, recuperació exacta dels tres
+primers fitxers, routing GESTIO i precisió de contractes](EXEC-MIGRACIO-RECUPERACIO-CANONICA-ACOTADA-2026-10-29-15.md).
+SUPERADES PARCIALMENT les exclusions de desenvolupament de prefix/recuperació
+de12/14, només per l'estat tècnic buit inicial demostrat i assaigs locals.
+Cap adopció ACTIVE/pointer, substitució divergent, SQL real, DROP/TRUNCATE,
+ledger manual, writer UC011 duplicat, efecte fiscal, activació o merge.
+
+## 2026-10-29 · EXEC-MIGRACIO-PREFIX-CANONIC-SENSE-DROP-2026-10-29-16
+
+Continuació expressa «continuacontinua» de la preparació #1410 després d’a2b76a0.
+[Abast tècnic, replay qualificat i límits](EXEC-MIGRACIO-PREFIX-CANONIC-SENSE-DROP-2026-10-29-16.md).
+Preparar els passos9–14 al mateix runner, amb governança buida i fonts exactes,
+sense DROP/UPDATE de dades/seeds o ledger alternatiu. La pregunta sobre
+DROP TRIGGER/CHECK continua PENDENT DE DECISIÓ, no aprovada pel «continua».
+Sense SQL a DEV/producció, modificació fiscal, activació, desplegament o merge.
+La [proposta concreta15–20](../../documentacio/05-bases-de-dades/MIGRACIO-SIF-PROPOSTA-TRANSICIONS-TRIGGERS-2026-10-29.md)
+delimita cinc noms i futurs assajos de laboratori, sense implementar-los.
+L’absència després de DROP continua sense represa automàtica acreditada;
+cap excepció o nou mecanisme d’intent durable queda aprovat.
+
+## 2026-10-29 · EXEC-MIGRACIO-TRANSICIONS-TRIGGERS-LAB-2026-10-29-17
+
+Resposta expressa «si» a la pregunta posterior a `c6bb6020`.
+[Excepció limitada als cinc triggers i transicions15/16/18 de la proposta](EXEC-MIGRACIO-TRANSICIONS-TRIGGERS-LAB-2026-10-29-17.md).
+SUPERADA PARCIALMENT la prohibició d’EXEC16 només per aquests assajos en
+laboratoris nous sense xarxa. Cap DROP CHECK/TABLE/TRUNCATE, SQL a DEV/producció,
+seed, ledger alternatiu, writer fiscal, activació o merge. Absència després
+de DROP continua en revisió, sense represa automàtica o intent nou aprovats.
+
+## 2026-10-29 · EXEC-MIGRACIO-ADDITIUS-I-DASHBOARD-LAB-2026-10-29-18
+
+[Continuació tècnica21–26 dins l’encàrrec de completar la preparació](EXEC-MIGRACIO-ADDITIUS-I-DASHBOARD-LAB-2026-10-29-18.md).
+Cap ampliació de l’excepció DROP:21CREATE només absent/exacte;22–24/26additius;
+25reutilitza el guard dashboard i preserva el contracte del88 posterior.
+Lab-only per sobre14, sense SQL real/seeds/ledger manual/efectes fiscals/merge.
+
+
+## EXEC-MIGRACIO-CREACIONS-COMERCIALS-LAB-2026-10-29-19
+
+Continuació tècnica de l’encàrrec vigent: onze CREATE27–37, mateix runner i
+ledger, només laboratori. No amplia les excepcions de DROP;38 resta barrera.
+[Abast, contractes i límits](EXEC-MIGRACIO-CREACIONS-COMERCIALS-LAB-2026-10-29-19.md).
+
+
+## 2026-10-30 · EXEC-MIGRACIO-TRANSICIONS-CHECK-LAB-2026-10-30-20
+
+Resposta expressa «doncs aplica i continua» a l’explicació de les substitucions.
+[Excepció limitada: set substitucions sobre dos CHECK, només laboratoris aïllats](EXEC-MIGRACIO-TRANSICIONS-CHECK-LAB-2026-10-30-20.md).
+SUPERADA PARCIALMENT la prohibició de DROP només per aquests dos noms i passos.
+No autoritza SQL a DEV/producció, altres DROP/TRUNCATE, seeds, ledger manual,
+permisos nous, circuits fiscals, cobrament, desplegament o merge.
+Continua la preparació dels passos pendents i les correccions de contracte UC090.
+
+
+## 2026-10-30 · EXEC-MIGRACIO-RECONCILIACIO-BASELINE-CHECKS-LAB-2026-10-30-21
+
+[Continuació tècnica: baseline58 físic i CHECK finals absents](EXEC-MIGRACIO-RECONCILIACIO-BASELINE-CHECKS-LAB-2026-10-30-21.md).
+Mateix encàrrec de compleció, nomésADD qualificat o no-op; divergència en revisió.
+Cap nova excepció deDROP, modificació deSHA/ledger històric, SQL real o activació.
+Els assajos20 mantenen el seu abast i no acrediten retroactivament aquesta reconciliació.
+
+## 2026-10-30 · EXEC-MIGRACIO-GUARD-ORDINARI-I-POSTFLIGHT-PACK-2026-10-30-22
+
+[Continuació tècnica: guard ordinari de capacitat UC090, candidats PACK i postflight WEB](EXEC-MIGRACIO-GUARD-ORDINARI-I-POSTFLIGHT-PACK-2026-10-30-22.md).
+«Continua» després de cfe5eb3. Mateix runner/ledger; reutilització del contracte
+físic i del preparador de cohorts. No modifica148SQL o plans històrics, preus,
+marcadors, propietat fiscal o autoritats de revisió. Cap ampliació dels DROP,
+SQL a BD reals, seed, grant, efecte fiscal, desplegament o merge.
+
+## 2026-10-30 · EXEC-MIGRACIO-LECTURES-QUALIFICADES-I-DASHBOARD-2026-10-30-23
+
+[Continuació tècnica: exports DDL/INSERT coherents, lectures PDO qualificades i dashboard ordinari](EXEC-MIGRACIO-LECTURES-QUALIFICADES-I-DASHBOARD-2026-10-30-23.md).
+«Continua» després de d43da0a. Reutilitza parsers, frontera PDO, guards i
+runner existents; desconegut no és0/absència. Conserva148SQL, històrics i
+separació del claim tècnic UC011 respecte l'importador. Cap autoritat
+funcional nova, reparació de dades, ampliació dels DROP, SQL real o activació.
+
+## 2026-10-30 · EXEC-MIGRACIO-CONTRACTES-HISTORICS-I-POSTFLIGHT-INTRA-2026-10-30-24
+
+[Continuació tècnica: referències temporals INTRA, postflight de permisos i contractes històrics existents](EXEC-MIGRACIO-CONTRACTES-HISTORICS-I-POSTFLIGHT-INTRA-2026-10-30-24.md).
+«Continua» després de 0695418. Reutilitza ETL, lectors i reconciliadors;
+els cinc CSV UC011 són un contracte separat, no un writer o perfil adoptat.
+No inventa història de responsables/regals, grants o consentiments UC125.
+Conserva 148 SQL, ledger i fronteres fiscals; cap SQL real, activació o merge.
+
+## 2026-10-30 · EXEC-MIGRACIO-COMPATIBILITAT-TRANSPORT-UC011-2026-10-30-25
+
+[Continuació tècnica: compatibilitat del transport dels cinc CSV amb el lector UC011 existent](EXEC-MIGRACIO-COMPATIBILITAT-TRANSPORT-UC011-2026-10-30-25.md).
+«Continua» després de fdf9a418. Separa observacions d'identitat de bloquejos
+del transport, acreditat amb el parser pur propietari. Supera només el
+bloqueig C24 per cinc DNI no ASCII i un trim; no corregeix valors ni aprova
+identitats, importacions o fiscalitat. Mateix exportador, 148 SQL i ledger;
+perfil 126b intacte. Cap SQL real, activació, desplegament o merge.
+
+## 2026-10-30 · EXEC-MIGRACIO-PREPARACIO-UC011-UNIFICADA-2026-10-30-26
+
+[Continuació tècnica: compondre els cinc CSV UC011 dins el preparador offline existent](EXEC-MIGRACIO-PREPARACIO-UC011-UNIFICADA-2026-10-30-26.md).
+«Continua» després de 03d523a7. Reutilitza el productor C25 sense canvis i
+conserva els contractes separats d’identitat/material/transport. Supera només
+la necessitat d’una altra comanda per als originals; cap lector/writer nou,
+canvi de perfil UC011, aprovació de dades, SQL real, activació o merge.
+
+## 2026-10-30 · EXEC-MIGRACIO-PREFLIGHT-COMPARTIT-I-REBUT-FINAL-2026-10-30-27
+
+[Continuació tècnica: preflight de fonts compartit i integritat del report final](EXEC-MIGRACIO-PREFLIGHT-COMPARTIT-I-REBUT-FINAL-2026-10-30-27.md).
+«Continua» després de b97fea8c, consolidat sobre 0f7e10a9 amb vuit commits
+externs preservats i branca de continuació controlada dependent de #1410.
+Reutilitza classificació, inspectors i productors; el preflight
+qualifica fonts/contractes abans de generar dades i el report es revalida
+després d’escriure. REVIEW no és aplicació. Cap parser o writer nou, canvi
+de perfil UC011, SQL real, ledger manual, activació, desplegament o merge.
+
+## 2026-10-30 · EXEC-MIGRACIO-INTEGRITAT-PAQUET-PREPARAT-2026-10-30-28
+
+[Continuació tècnica: integritat de tots els productes del paquet preparat](EXEC-MIGRACIO-INTEGRITAT-PAQUET-PREPARAT-2026-10-30-28.md).
+«Continua» després de b231b004. Completa el report i guard existents amb
+vinculació dels productes des del retorn de cada etapa; conserva els assajos
+RED i consolida selectivament els dos guards UC010 del tall43d. Mateixos
+148 SQL, MigrationRunner i ledger. Perfil UC011 seleccionat intacte;
+cap SQL real, importació, permisos, activació, desplegament o merge.
+
+## 2026-10-30 · EXEC-MIGRACIO-EQUIVALENCIA-TEMPORAL-CONCILIACIO-2026-10-30-29
+
+[Continuació tècnica: equivalència temporal en la conciliació de còpies](EXEC-MIGRACIO-EQUIVALENCIA-TEMPORAL-CONCILIACIO-2026-10-30-29.md).
+«Continua» després de facec52d. Reutilitza el comparador temporal existent amb
+tipus i precisions declarats als dos extrems, també per a files preexistents.
+No normalitza text, perd microsegons o resol divergències reals. Mateixos
+148 SQL, MigrationRunner i ledger; cap SQL real, writer fiscal, activació o merge.
+
+## 2026-10-31 · EXEC-MIGRACIO-POSTFLIGHT-OFFLINE-UNIFICAT-2026-10-31-30
+
+[Continuació tècnica: postflight offline unificat sobre quatre exports pinats](EXEC-MIGRACIO-POSTFLIGHT-OFFLINE-UNIFICAT-2026-10-31-30.md).
+«Continua» després de 92b3700d. El preparador compon els reconciliadors de
+còpies, referències, factures administratives i el mateix analitzador RBAC;
+originals aprovats separats dels destins amb manifest/SHA extern explícit.
+REVIEW conservada i marcador final propi; no acredita frescor, permisos o hosting.
+Mateixos 148 SQL, MigrationRunner i ledger; cap SQL real, writer fiscal,
+grant/seed, activació, desplegament o merge.
+
+## 2026-10-31 · EXEC-MIGRACIO-TANCAMENT-PREPARACIO-I-LEDGER-WEB-2026-10-31-31
+
+[Compleció finita de preparació: ledger WEB buit i diagnòstic GESTIO](EXEC-MIGRACIO-TANCAMENT-PREPARACIO-I-LEDGER-WEB-2026-10-31-31.md).
+«Continua fins a acabar la migracio» després de aff4883f. Reutilitza el candidat
+existent per preparar el contracte nou buit de sol·licituds WEB dins el mateix
+runner additiu; cap reconstrucció de peticions o consentiments històrics.
+Corregir l'staging GESTIO opcional i separar implementació, revisions de dades,
+propietaris i aplicació. Prefix SIF superior a14 continua LAB-ONLY; mateix
+MigrationRunner, ledger i 148 SQL SIF. Cap SQL real, grant/seed, writer fiscal,
+ampliació de DROP, activació, desplegament o merge.
+
+## 2026-10-31 · EXEC-MIGRACIO-COBERTURA-DESTINS-I-CONNEXIONS-2026-10-31-32
+
+[Inventari exhaustiu dels destins i connexions per esquema](EXEC-MIGRACIO-COBERTURA-DESTINS-I-CONNEXIONS-2026-10-31-32.md).
+Instrucció de completar totes les dades i les instruccions després de58bd18dd.
+Completar el planificador i el mateix runner no fiscal: la cobertura de fonts
+no prova cobertura de destins ni un host únic acredita servidors separats.
+Recompte exacte SELECT-only, perfils complets amb UUID i mateixa represa;
+cap buit o contingut històric inferit. Revisions materials i propietaris
+conservats; mateix MigrationRunner, ledger i148 SQL. Cap SQL real, activació,
+writer fiscal, grant/seed, ampliació de DROP, desplegament o merge.
+
+## 2026-11-01 · EXEC-MIGRACIO-VERIFICACIO-PAQUET-PREPARAT-2026-11-01-33
+
+[Preparació completa i verificació offline del paquet existent](EXEC-MIGRACIO-VERIFICACIO-PAQUET-PREPARAT-2026-11-01-33.md).
+La responsable deixa l'aplicació real per més endavant i demana preparar tot
+el necessari. El mateix preparador incorpora verify-package amb SHA extern,
+GeneratedOutputBinding i pins existents; cap connexió ni executor alternatiu.
+Trasllat i integritat del paquet no certifiquen dades migrades o autorització.
+Es conserven revisions materials, UC011, permisos i prefix SIF>14 de laboratori.
+Cap SQL a DEV/producció, síntesi històrica/fiscal, activació, desplegament o merge.
+
+## 2026-11-01 · EXEC-MIGRACIO-PLANS-ESTRUCTURALS-VINCULATS-SERVIDOR-2026-11-01-34
+
+[Plans revisats vinculats al servidor i transport privat](EXEC-MIGRACIO-PLANS-ESTRUCTURALS-VINCULATS-SERVIDOR-2026-11-01-34.md).
+Continuació de preparació: una prova simulada acredita que quatre plans
+acceptaven un altre servidor amb esquema idèntic. Lector compartit i UUID
+als plans dels executors existents, rebuig abans de locks/escriptures i
+plans antics regenerats i postflight additiu complet obligatori; cap SQL canònic o allowlist substituïts.
+Paquet requalificat, transport i sidecar privats separats de l'arbre pristí.
+Sense SQL real, efectes fiscals, activació, desplegament o merge.
+
+## 2026-11-03 · EXEC-MIGRACIO-CONSOLIDACIO-CONTRACTE-UC011-2026-11-03-35
+
+[Consolidació del contracte UC011 i requalificació del paquet](EXEC-MIGRACIO-CONSOLIDACIO-CONTRACTE-UC011-2026-11-03-35.md).
+Continuació de preparació després de la revisió de C34: incorporar els tres
+fitxers exactes de fcb701398, amb el contracte de nou fonts afcda i la seva
+regressió; perfil de factures126b/32 pins separat i preservat. Qualificar
+la suite propietària amb fixtures sintètics i regenerar el paquet privat.
+Mateix preparador, MigrationRunner, ledger i148 SQL; revisions materials
+obertes, sense SQL real, nous writers, fiscalitat, activació o merge a main.
+
+## 2026-11-03 · EXEC-MIGRACIO-PERFIL-GLOBAL-I-EXCLUSIO-REVISADA-2026-11-03-36
+
+[Perfil global vinculat al servidor i exclusió ja aprovada](EXEC-MIGRACIO-PERFIL-GLOBAL-I-EXCLUSIO-REVISADA-2026-11-03-36.md).
+Revisió final després de d9569aec: corregir l'UUID global ignorat al runner
+de lots i reflectir EXEC04 per a gestio_dev.intranet al catàleg existent.
+Conservar perfils per esquema, LAB, journal i represa; fases INTRA i
+confirmació IDPAG documentades sense activació implícita. Qualificació
+local sintètica, paquet regenerat, mateix MigrationRunner/ledger i148 SQL.
+Sense SQL DEV/producció, writer fiscal nou, sobreescriptura o merge a main.
+
+## 2026-11-03 · EXEC-MIGRACIO-PREVALENCA-ARXIUS-I-ACTUALITZACIO-NOFISCAL-2026-11-03-37
+
+[Prevalença expressa dels arxius i actualització no fiscal guardada](EXEC-MIGRACIO-PREVALENCA-ARXIUS-I-ACTUALITZACIO-NOFISCAL-2026-11-03-37.md).
+La responsable fixa que prevalen els originals aportats en la pregunta
+expressament acotada a dades no fiscals. SUPERADA PARCIALMENT la regla
+de preservar divergències, només per als camps de còpia aprovats de les18
+taules del dossier inicial. Extensió del mateix runner de lots amb abans/
+després, SHA extern, transacció, control de canvis posteriors i represa;
+mateix MigrationRunner i ledger. Factures històriques, configuració,
+permisos i fiscalitat continuen protegits. Preparació i proves locals,
+cap SQL DEV/producció, activació, desplegament o merge a main.
+
+## 2026-11-04 · EXEC-MIGRACIO-CONSOLIDACIO-BRANQUES-I-TANCAMENT-TECNIC-2026-11-04-38
+
+[Consolidació de les branques i tancament tècnic dels pendents](EXEC-MIGRACIO-CONSOLIDACIO-BRANQUES-I-TANCAMENT-TECNIC-2026-11-04-38.md).
+La responsable demana «consolidem blaques i tanquem els pendents» després
+de l'estat C37. Autoritza consolidar #1410/#1441 conservant els dos historials
+i les cinc resolucions revisades; SUPERADA PARCIALMENT la restricció de merge
+només en aquestes branques de treball. Reconèixer polítiques exactes ja
+aprovades al catàleg, amb proves i paquet coherents. Cap aprovació material,
+estat buit o permís inferit; UC011, ACL, configuració i hosting mantenen
+els gates acreditats. Mateixos MigrationRunner, ledger i148 SQL; sense SQL
+DEV/producció, writer fiscal nou, activació, desplegament o merge a main.
+
+
+## 2026-11-04 · EXEC-MIGRACIO-INTEGRACIO-MAIN-I-POSTFLIGHT-COMPLET-2026-11-04-39
+
+[Integració conservadora de main a #1410 i postflight de preservació complet](EXEC-MIGRACIO-INTEGRACIO-MAIN-I-POSTFLIGHT-COMPLET-2026-11-04-39.md).
+Continuació de l'encàrrec i d'EXEC38: conservar els dos historials i les
+decisions, afegir l'operació WEB UC118 canònica al mateix runner i qualificar
+la preservació de 79 taules SIF i dos ponts WEB amb els comparadors existents.
+Equivalència ACL limitada als separadors buits provats amb PHP original;
+àlies històrics explicats amb autoritat existent, sense modificar factures.
+Classificació tècnica individual i reubicacions de consumidors revisades,
+sense aprovació material, d'estat buit o de productor inferida. Rols absents,
+READ funcional i còpia administrativa de 65 absències continuen pendents.
+Mateix MigrationRunner, ledger i148 SQL SIF; cap SQL real, activació,
+desplegament o merge a main.
+
+## 2026-11-04 · EXEC-MIGRACIO-QUARANTENA-ROLS-I-REVISIO-FACTURES-2026-11-04-40
+
+[Quarantena INTRA aprovada i revisió de les65 factures abans de preparar-ne la migració](EXEC-MIGRACIO-QUARANTENA-ROLS-I-REVISIO-FACTURES-2026-11-04-40.md).
+Resposta expressa de la responsable: aprovada la preparació dels permisos
+coneguts i quarantena de referències10/11/12/72. L'aclariment posterior
+confirma READ com a navegació al menú/enllaç a apartat, amb IDs exactes i
+sense ampliar permisos d'edició; builder únic amb gates separats. Descartada la proposta de limitar les65 factures a GESTIO:
+revisar casos i preparar la ruta correcta amb UC011 si són qualificats.
+Mateixos builders, importador propietari, MigrationRunner i ledger;
+cap dades aprovades per inferència, SQL real, activació o merge a main.
+Aclariment posterior: `gestio.factures` és la font original per a GESTIO i
+SIF. Preparar còpia absent amb perfil administratiu acotat al mateix motor,
+sense UPDATE/exclusió genèrica retirada, i candidats SIF des del registre i
+renderer originals amb builder propietari, sense revisors ficticis.
+
+## 2026-11-04 · EXEC-MIGRACIO-COBERTURA-HISTORICA-I-ASSAIG-COMPLET-2026-11-04-41
+
+[Cobertura històrica completa, sistema original actiu i assaig conjunt](EXEC-MIGRACIO-COBERTURA-HISTORICA-I-ASSAIG-COMPLET-2026-11-04-41.md).
+La responsable demana continuar tots els pendents i assenyala que el sistema
+original continua generant factures. Les 65 absències GESTIO de C40 són un
+subconjunt dels 495 buits de vinculació original SIF: ampliar la preparació
+amb els mateixos productors/reconciliadors, preservant casos, exclusions i
+decisions fiscals pendents, sense convertir un buit en import aprovat.
+Consolidació revisada de main a la branca de treball, compatibilitat de
+parsers i assaig íntegre en còpies descartables; mateix MigrationRunner,
+ledger i motor de dades. Es mantenen les excepcions exactes de laboratori
+EXEC17/20 ja aprovades, sense ampliar-les o tornar a demanar-les. Dades i
+qualificació UC011, classificació R i identitats continuen separades; cap
+SQL real, nou cobrament/registre fiscal, activació, desplegament o merge a main.
+Confirmació fiscal posterior expressa: «Sí, tenim validat R1 per diferències
+per a aquests casos», referida a baixes/anul·lacions amb retorn de diners.
+Preparar aquest tipus/mode només amb supòsit i original acreditats, mantenint
+en revisió originals múltiples, imports i altres causes; cap devolució,
+reemissió o autorització d'importació real inferides.
+
+**Aclariment C41-SL-GESTIO-ONLY, acordat expressament el 04/11/2026:**
+«AQUESTES FACTURES LES IGNOREM PER AQUEST SISTEMA. LES DEIXEM NOMES A GESTIO-DEV».
+Limitat a les 121 factures SL de 2015: custòdia només a `gestio_dev.factures`,
+IDs i valors preservats, exclusió SIF explícita als inventaris i recomptes.
+**SUPERADA PER aquest aclariment** només la formulació C41 anterior que
+deixava pendent aprovar o excloure aquestes 121; altres presumptes duplicats
+continuen en revisió. Comparació offline dels snapshots aportats: 121 files
+i 2.904 camps exactes, 0 absents/divergents; no és garantia de dades futures
+ni verificació del hosting. No s'infereix fiscalitat SL ni s'aproven imports
+SIF, esborrats o UPDATE històrics. [Motiu, alternatives, abast, evidència i
+estat de l'aclariment](EXEC-MIGRACIO-COBERTURA-HISTORICA-I-ASSAIG-COMPLET-2026-11-04-41.md#exclusió-sl-de-sif-i-custòdia-a-gestio-dev).
+
+## 2026-11-04 · EXEC-MIGRACIO-ACLARIMENTS-EMISSOR-I-VINCULACIONS-2026-11-04-42
+
+[Aclariments d'emissor i vinculacions ajornades](EXEC-MIGRACIO-ACLARIMENTS-EMISSOR-I-VINCULACIONS-2026-11-04-42.md).
+La responsable confirma **«Associació»** per a dues factures concretes amb
+emissor buit: interpretació revisada acotada al material, conservant camps
+originals i sense UPDATE de factures històriques. Per a sis casos sense
+context d'inscripció o regal indica **«DEU FALTAR ALGUNA VINCULACIO PERO NO LA SE. ENVIA'M UN CORREU QUE HO PREGUNTARÉ I MES ENDAVANT JA LA VINCULAREM»**.
+Consulta enviada; vincles pendents, sense manualitat, inscripcions o flags
+inventats ni extensió del writer. SUPERADES només aquelles preguntes;
+altres revisions C41, exclusió SL i propietat UC011 es mantenen.
+Manifest privat SHA-256 `034ea5ce4179fd25c5612845d7fdb3983d6179caebb9051b6eec1fee277428d6`; dades individuals fora de Git.
+Candidata documental pendent de versionar i requalificar, sense aplicació
+real, circuit fiscal, desplegament o merge a main.
+
+## 2026-11-04 · EXEC-MIGRACIO-PERMIS-HISTORIC-ACOTAT-I-CRONOLOGIA-RECTIFICATIVES-2026-11-04-43
+
+[Permís històric acotat i cronologia de rectificatives](EXEC-MIGRACIO-PERMIS-HISTORIC-ACOTAT-I-CRONOLOGIA-RECTIFICATIVES-2026-11-04-43.md).
+La responsable confirma literalment **«SI»** a la consulta sobre les
+inscripcions ja cobrades abans de les set rectificatives revisades, i
+**«Preparar el permís històric acotat»** per al lot de 65 originals revisats.
+Cronologia vinculada als casos, sense modificar dates ni inferir devolució
+bancària o qualificar totes les R. Permís per defecte denegat, vinculat a
+font/lot, servidor UUID, emissor/sèrie/exercici i checkpoint; exigeix prova
+real d'aturada d'emissió SIF fins al tall definitiu, no flags d'entorn/curs.
+Números originals, `fiscal_sequence` i `fiscal_chain` preservats; cap nova
+emissió, cobrament, devolució, registre AEAT o hash fiscal. Mateixos servei,
+preflights i CLI UC011, propietat #870 i continuació controlada. SUPERADES
+només aquelles dues qüestions; altres revisions, sis vincles ajornats i
+exclusió SL es mantenen. Candidata documental pendent de versionar i
+implementar; preguntes/respostes literals al document, C41 qualificat intacte,
+sense SQL real o merge.
+
+Disseny tècnic derivat proposat per Codex: singleton hold persistent i dos
+guards BEFORE INSERT/UPDATE de `fiscal_sequence`, amb lectura bloquejant;
+DDL149 canònic sense seed, activació explícita amb LOCK TABLES i registre
+tècnic ACTIVE, sense canviar comptadors. L'expiry només tanca admissió,
+mai allibera hold. Revisió/proves pendents; quiescència workers/xarxa
+separada. No s'atribueix aquesta elecció de BD com a resposta literal de
+la responsable ni s'amplia el permís de65 amb les set R de cronologia.

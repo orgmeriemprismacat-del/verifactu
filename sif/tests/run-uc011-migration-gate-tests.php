@@ -29,6 +29,11 @@ final class Uc011MigrationGateStatement extends \PDOStatement
     {
         return is_array($this->value) ? $this->value : [];
     }
+
+    public function errorCode(): ?string
+    {
+        return '00000';
+    }
 }
 
 final class Uc011MigrationGatePdo extends \PDO
@@ -68,6 +73,9 @@ final class Uc011MigrationGatePdo extends \PDO
         if (str_contains($query, 'INSERT INTO sif_seed_migration')) {
             return new Uc011MigrationGateStatement(fn (array $args): bool => true);
         }
+        if (str_contains($query, "TABLE_NAME = 'sif_seed_migration'")) {
+            return new Uc011MigrationGateStatement(fn (array $args): int => 1);
+        }
         if (str_contains($query, 'information_schema.TABLES')) {
             return new Uc011MigrationGateStatement(
                 fn (array $args): int => (int) in_array($args[0], $this->tables, true)
@@ -81,6 +89,16 @@ final class Uc011MigrationGatePdo extends \PDO
                 $this->ledgerWrites[] = (string) ($args[0] ?? '');
                 return true;
             });
+        }
+        if (str_starts_with(ltrim($query), 'SELECT COUNT(*)')) {
+            $value = 0;
+            foreach ($this->countOverrides as $phrase => $count) {
+                if (str_contains($query, $phrase)) {
+                    $value = $count;
+                    break;
+                }
+            }
+            return new Uc011MigrationGateStatement(fn (array $args): int => $value);
         }
         throw new \LogicException('Unexpected prepared SQL in UC-011 gate harness');
     }

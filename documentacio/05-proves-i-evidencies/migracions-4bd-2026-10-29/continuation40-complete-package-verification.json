@@ -1,0 +1,123 @@
+{
+  "format": "PRISMA_C40_COMPLETE_PACKAGE_VERIFICATION_V1",
+  "status": "PASS_OFFLINE_PREPARATION_AND_PRIVATE_TRANSPORT_NOT_APPLIED",
+  "scope": "Independent exact-artifact and data checks, metadata binding review, existing verifier CLIs, original-source administrative reconstruction and real private ZIP extraction. This is not a real migration or hosting qualification.",
+  "generation": {
+    "prepare": {
+      "exit_code": 0,
+      "seconds": 685.691,
+      "artifacts": 859,
+      "directories": 63
+    },
+    "historical_snapshot_postflight": {
+      "exit_code": 2,
+      "status": "REVIEW",
+      "seconds": 498.524,
+      "artifacts": 42,
+      "directories": 6,
+      "fresh_target_export_claimed": false
+    }
+  },
+  "source_pin_counts": {
+    "implementation": 59,
+    "direct_contracts": 56
+  },
+  "existing_CLI_verifiers": {
+    "batch_bundle": {
+      "exit_code": 0,
+      "seconds": 0.264,
+      "batches": 60,
+      "rows": 3075,
+      "targets": 37
+    },
+    "complete_prepared_package": {
+      "exit_code": 0,
+      "seconds": 4.144,
+      "artifacts": 859,
+      "directories": 63
+    }
+  },
+  "independent_artifacts": {
+    "prepared_artifacts_verified": 859,
+    "postflight_artifacts_verified": 42,
+    "all_sets_bytes_private_modes_verified": true,
+    "new_prepared_artifacts": 69,
+    "metadata_files_with_reviewed_changes": 23,
+    "actual_code_bindings_revalidated": 477,
+    "all_changed_nonJSON_data_files": 0
+  },
+  "preserved_data": {
+    "original_nonfiscal_batch_files_byte_identical": 61,
+    "original_nonfiscal_batches": 60,
+    "original_nonfiscal_rows": 3075,
+    "original_nonfiscal_targets": 37,
+    "UPDATE_business_rows_identical": 976,
+    "UPDATE_changed_fields_identical": 2790,
+    "UPDATE_tables_identical": 18,
+    "original_identity_CSV_files_byte_identical": 4,
+    "student_handoff_files_byte_identical": 8,
+    "student_handoff_only_changed_file": "handoff-report.json implementation code binding",
+    "material_data_files_byte_identical": 647,
+    "material_manifest_changes": "implementation bindings only"
+  },
+  "administrative_missing_copy": {
+    "source_records_freshly_reconstructed_by_existing_API": true,
+    "expected_missing_rows": 65,
+    "columns": 24,
+    "preserved_existing_divergent_rows": 31,
+    "same_two_bundle_files_as_native_qualified_baseline": true,
+    "source_reconstruction_seconds": 16.199,
+    "existing_invoice_updates_allowed": false,
+    "SIF_connection_or_import_authorized": false
+  },
+  "owner_source_archive_candidates": {
+    "ordinary_candidate_inputs": 64,
+    "individual_JSON_inputs_byte_identical_to_owner_qualified_cut": 64,
+    "JSONL_data_files_byte_identical_to_owner_qualified_cut": 2,
+    "rectification_review_items": 1,
+    "report_changes": "only current material and administrative report bindings",
+    "new_parallel_fiscal_importer": false,
+    "reviewer_or_human_approval_invented": false,
+    "ready_for_import": false
+  },
+  "preservation_snapshot_assay": {
+    "SIF_tables": 79,
+    "SIF_rows": 749050,
+    "WEB_bridge_tables": 2,
+    "WEB_bridge_rows": 118484,
+    "same_input_snapshot_explicit": true,
+    "UC010_normalization_tables_requiring_review": 2,
+    "hosting_freshness_verified": false
+  },
+  "private_transport": {
+    "archive_bytes": 33356234,
+    "regular_files": 912,
+    "directories": 72,
+    "real_extraction_performed": true,
+    "all_payload_bytes_preserved": true,
+    "new_file_inodes_verified": true,
+    "directory_mode": "700",
+    "regular_file_mode": "600",
+    "restored_prepared_package_existing_CLI_exit_code": 0,
+    "restored_prepared_package_verify_seconds": 2.738,
+    "restored_postflight_artifacts_independently_verified": 42,
+    "postflight_verify_package_CLI_claimed": false,
+    "roundtrip_total_seconds": 23.792
+  },
+  "later_documentary_followup": {
+    "files": 8,
+    "outside_anchored_C40_prepared_and_postflight_folders": true,
+    "separate_manifest_integrity_verified": true,
+    "executable_rectification_payload_generated": false,
+    "refund_execution_claimed": false,
+    "import_authorized": false
+  },
+  "database_connections": 0,
+  "SQL_executed": false,
+  "application_performed": false,
+  "source_or_target_data_modified": false,
+  "ledger_modified": false,
+  "all_data_migrated": false,
+  "hosting_verified": false,
+  "ready_for_cutover": false
+}

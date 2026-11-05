@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Database\MigrationReadOnlyPdo;
+
 /** Read-only aggregate preflight. Does not approve a productive migration. */
 final class HistoricalInvoiceLegacyCoveragePreflight
 {
@@ -15,13 +17,20 @@ final class HistoricalInvoiceLegacyCoveragePreflight
         $ledgerExists = $this->tableExists($db, 'sif_schema_migration');
         $recordedHash = null;
         if ($ledgerExists) {
-            $stmt = $db->prepare(
-                'SELECT SHA256 FROM sif_schema_migration WHERE MIGRATION_FILE = ?'
+            $rows = MigrationReadOnlyPdo::rows($db,
+                'SELECT SHA256 FROM sif_schema_migration WHERE MIGRATION_FILE = ?',
+                [self::MIGRATION_FILE]
             );
-            $stmt->execute([self::MIGRATION_FILE]);
-            $value = $stmt->fetchColumn();
-            if (is_string($value)) {
-                $recordedHash = $value;
+            if (count($rows) > 1) {
+                throw new \RuntimeException('UC-011 migration ledger lookup is ambiguous');
+            }
+            if ($rows !== []) {
+                $row = $rows[0];
+                if (array_keys($row) !== ['SHA256'] || !is_string($row['SHA256'])
+                    || preg_match('/^[0-9a-f]{64}$/iD', $row['SHA256']) !== 1) {
+                    throw new \RuntimeException('UC-011 migration ledger hash is not qualified');
+                }
+                $recordedHash = $row['SHA256'];
             }
         }
 
@@ -45,7 +54,7 @@ final class HistoricalInvoiceLegacyCoveragePreflight
             ),
             'invalid_relation_type' => $this->count($db,
                 "SELECT COUNT(*) FROM fact_rels WHERE SOURCE_TYPE = {$source}
-                 AND RELATION_TYPE <> 'HISTORIC_LINK'"
+                 AND COALESCE(RELATION_TYPE, '') <> 'HISTORIC_LINK'"
             ),
             // Historical origin strings participate in material idempotency.
             // Compare exact bytes even on case-insensitive MySQL collations:
@@ -55,6 +64,7 @@ final class HistoricalInvoiceLegacyCoveragePreflight
                 "SELECT COUNT(*) FROM fact_rels fr
                  WHERE UPPER(TRIM(fr.SOURCE_TYPE)) = {$source}
                    AND (CAST(fr.SOURCE_TYPE AS BINARY) <> CAST({$source} AS BINARY)
+                     OR fr.RELATION_TYPE IS NULL
                      OR CAST(fr.RELATION_TYPE AS BINARY) <> CAST('HISTORIC_LINK' AS BINARY))"
             ),
             'noncanonical_historical_line_tokens' => $this->count($db,
@@ -65,12 +75,85 @@ final class HistoricalInvoiceLegacyCoveragePreflight
                    AND UPPER(TRIM(l.SOURCE_TYPE)) = {$source}
                    AND CAST(l.SOURCE_TYPE AS BINARY) <> CAST({$source} AS BINARY)"
             ),
+            // Query an existence bit rather than counting every bad line
+            // on each import. The full diagnostic SELECT reports actual
+            // mismatch counts separately. A bad historical material origin
+            // makes the claims lineage unsafe even if claim rows look valid.
+            'historical_line_source_mismatch_present' => $this->count($db,
+                "SELECT EXISTS (
+                   SELECT 1 FROM factura_linia l
+                   INNER JOIN factura f ON f.UUID_FACTURA = l.UUID_FACTURA
+                   WHERE f.ESTAT_FACTURA = 'HISTORICAL'
+                     AND f.SOURCE_CHANNEL = 'MIGRACIO'
+                     AND UPPER(TRIM(l.SOURCE_TYPE)) = {$source}
+                     AND (
+                       l.SOURCE_ID IS NULL OR l.SOURCE_ID <= 0
+                       OR NOT EXISTS (
+                         SELECT 1 FROM fact_rels fr
+                         WHERE fr.UUID_FACTURA = l.UUID_FACTURA
+                           AND fr.SOURCE_TYPE = {$source}
+                           AND fr.RELATION_TYPE = 'HISTORIC_LINK'
+                           AND fr.SOURCE_ID = l.SOURCE_ID
+                       )
+                     )
+                )"
+            ),
+            // Existing R with several originals is valid; an orphan original,
+            // conflicting fiscal state/mode or missing original provenance is
+            // not. Check existence only, never collapse or rewrite the links.
+            'historical_r_without_lineage_present' => $this->count($db,
+                "SELECT EXISTS (
+                    SELECT 1 FROM factura r
+                    WHERE r.ESTAT_FACTURA = 'HISTORICAL'
+                      AND r.SOURCE_CHANNEL = 'MIGRACIO'
+                      AND r.TIPUS_SERIE = 'R'
+                      AND NOT EXISTS (
+                        SELECT 1 FROM factura_rectificacio rr
+                        WHERE rr.UUID_FACTURA_RECTIFICATIVA = r.UUID_FACTURA
+                      )
+                )"
+            ),
+            'historical_r_lineage_inconsistent_present' => $this->count($db,
+                "SELECT EXISTS (
+                   SELECT 1 FROM factura_rectificacio rr
+                   INNER JOIN factura r ON r.UUID_FACTURA = rr.UUID_FACTURA_RECTIFICATIVA
+                   LEFT JOIN factura original ON original.UUID_FACTURA = rr.UUID_FACTURA_RECTIFICADA
+                   WHERE r.ESTAT_FACTURA = 'HISTORICAL'
+                     AND r.SOURCE_CHANNEL = 'MIGRACIO'
+                     AND (CAST(rr.UUID_FACTURA_RECTIFICATIVA AS BINARY) <> CAST(r.UUID_FACTURA AS BINARY)
+                       OR CAST(COALESCE(r.ESTAT_FACTURA, '') AS BINARY) <> CAST('HISTORICAL' AS BINARY)
+                       OR CAST(COALESCE(r.SOURCE_CHANNEL, '') AS BINARY) <> CAST('MIGRACIO' AS BINARY)
+                       OR CAST(rr.UUID_FACTURA_RECTIFICADA AS BINARY) <> CAST(original.UUID_FACTURA AS BINARY)
+                       OR CAST(COALESCE(r.ESTAT_AEAT, '') AS BINARY) <> CAST('NO_VERIFACTU' AS BINARY)
+                       OR CAST(COALESCE(r.TIPUS_SERIE, '') AS BINARY) <> CAST('R' AS BINARY)
+                       OR CAST(COALESCE(r.TIPUS_FACTURA, '') AS BINARY) NOT IN (CAST('R1' AS BINARY), CAST('R2' AS BINARY), CAST('R3' AS BINARY), CAST('R4' AS BINARY), CAST('R5' AS BINARY))
+                       OR original.UUID_FACTURA IS NULL
+                       OR CAST(COALESCE(original.ESTAT_FACTURA,'') AS BINARY) <> CAST('HISTORICAL' AS BINARY)
+                       OR CAST(COALESCE(original.ESTAT_AEAT,'') AS BINARY) <> CAST('NO_VERIFACTU' AS BINARY)
+                       OR CAST(COALESCE(original.SOURCE_CHANNEL,'') AS BINARY) <> CAST('MIGRACIO' AS BINARY)
+                       OR CAST(COALESCE(original.TIPUS_SERIE,'') AS BINARY) NOT IN (CAST('A' AS BINARY), CAST('D' AS BINARY))
+                       OR CAST(COALESCE(rr.MODE_RECTIFICACIO, '') AS BINARY) NOT IN (CAST('DIFERENCIES' AS BINARY), CAST('SUBSTITUCIO' AS BINARY))
+                       OR TRIM(COALESCE(rr.MOTIU, '')) = ''
+                       OR NOT EXISTS (
+                         SELECT 1 FROM fact_rels fr
+                         WHERE fr.UUID_FACTURA = original.UUID_FACTURA
+                           AND CAST(fr.UUID_FACTURA AS BINARY) = CAST(original.UUID_FACTURA AS BINARY)
+                           AND fr.SOURCE_TYPE = {$source}
+                           AND fr.RELATION_TYPE = 'HISTORIC_LINK'
+                           AND fr.SOURCE_ID > 0
+                       )
+                     )
+                )"
+            ),
             'nonhistorical_target' => $this->count($db,
                 "SELECT COUNT(*) FROM fact_rels fr
                  LEFT JOIN factura f ON f.UUID_FACTURA = fr.UUID_FACTURA
                  WHERE fr.SOURCE_TYPE = {$source}
-                 AND (f.UUID_FACTURA IS NULL OR f.ESTAT_FACTURA <> 'HISTORICAL'
-                      OR f.SOURCE_CHANNEL <> 'MIGRACIO')"
+                 AND (f.UUID_FACTURA IS NULL
+                      OR CAST(fr.UUID_FACTURA AS BINARY) <> CAST(f.UUID_FACTURA AS BINARY)
+                      OR CAST(COALESCE(f.ESTAT_FACTURA, '') AS BINARY) <> CAST('HISTORICAL' AS BINARY)
+                      OR CAST(COALESCE(f.SOURCE_CHANNEL, '') AS BINARY) <> CAST('MIGRACIO' AS BINARY)
+                      OR CAST(COALESCE(f.ESTAT_AEAT, '') AS BINARY) <> CAST('NO_VERIFACTU' AS BINARY))"
             ),
             'historic_invoice_missing_legacy_origin' => $this->count($db,
                 "SELECT COUNT(*) FROM factura f
@@ -131,16 +214,22 @@ final class HistoricalInvoiceLegacyCoveragePreflight
                 "SELECT COUNT(*) FROM historical_invoice_legacy_coverage claims
                  LEFT JOIN factura f ON f.UUID_FACTURA = claims.UUID_FACTURA
                  WHERE f.UUID_FACTURA IS NULL
-                    OR claims.SOURCE_TYPE <> {$source}
+                    OR CAST(claims.UUID_FACTURA AS BINARY) <> CAST(f.UUID_FACTURA AS BINARY)
+                    OR claims.SOURCE_TYPE IS NULL
+                    OR CAST(claims.SOURCE_TYPE AS BINARY) <> CAST({$source} AS BINARY)
                     OR claims.SOURCE_ID <= 0
-                    OR claims.IDEMPOTENCY_KEY <> f.IDEMPOTENCY_KEY
-                    OR f.ESTAT_FACTURA <> 'HISTORICAL'
-                    OR f.SOURCE_CHANNEL <> 'MIGRACIO'
+                    OR claims.IDEMPOTENCY_KEY IS NULL
+                    OR f.IDEMPOTENCY_KEY IS NULL
+                    OR CAST(claims.IDEMPOTENCY_KEY AS BINARY) <> CAST(f.IDEMPOTENCY_KEY AS BINARY)
+                    OR CAST(COALESCE(f.ESTAT_FACTURA, '') AS BINARY) <> CAST('HISTORICAL' AS BINARY)
+                    OR CAST(COALESCE(f.SOURCE_CHANNEL, '') AS BINARY) <> CAST('MIGRACIO' AS BINARY)
+                    OR CAST(COALESCE(f.ESTAT_AEAT, '') AS BINARY) <> CAST('NO_VERIFACTU' AS BINARY)
                     OR NOT EXISTS (
                         SELECT 1 FROM fact_rels fr
                         WHERE fr.SOURCE_TYPE = claims.SOURCE_TYPE
                           AND fr.SOURCE_ID = claims.SOURCE_ID
                           AND fr.UUID_FACTURA = claims.UUID_FACTURA
+                          AND CAST(fr.UUID_FACTURA AS BINARY) = CAST(claims.UUID_FACTURA AS BINARY)
                           AND fr.RELATION_TYPE = 'HISTORIC_LINK'
                     )"
             );
@@ -162,20 +251,73 @@ final class HistoricalInvoiceLegacyCoveragePreflight
         ];
     }
 
+    /**
+     * A CREATE-only structural package is not an import-ready UC-011 claim
+     * backfill. Both ledger/material state and all source/UUID counts must
+     * be reconciled by the canonical preflight.
+     *
+     * Pure to allow fail-closed regression tests without a database.
+     */
+    public static function readyForControlledImport(array $inspection): bool
+    {
+        return ($inspection['ok'] ?? null) === true
+            && ($inspection['read_only'] ?? null) === true
+            && ($inspection['schema_state'] ?? null) === 'APPLIED'
+            && ($inspection['already_applied'] ?? null) === true
+            && is_int($inspection['blocking_count'] ?? null)
+            && $inspection['blocking_count'] === 0
+            && is_array($inspection['blocking_group_counts'] ?? null)
+            && $inspection['blocking_group_counts'] !== []
+            // An incomplete set of zero-valued checks is not approval.
+            && self::hasAllBlockingGroups($inspection['blocking_group_counts'])
+            && array_reduce(
+                $inspection['blocking_group_counts'],
+                static fn (bool $ok, mixed $value): bool =>
+                    $ok && is_int($value) && $value === 0,
+                true
+            );
+    }
+
+    /** A truncated preflight result can never authorize an import. */
+    private static function hasAllBlockingGroups(array $counts): bool
+    {
+        foreach ([
+            'invalid_source_id',
+            'invalid_relation_type',
+            'noncanonical_historical_relation_tokens',
+            'noncanonical_historical_line_tokens',
+            'historical_line_source_mismatch_present',
+            'historical_r_without_lineage_present',
+            'historical_r_lineage_inconsistent_present',
+            'nonhistorical_target',
+            'historic_invoice_missing_legacy_origin',
+            'duplicate_relation_rows',
+            'origin_multiple_invoices',
+            'invoice_multiple_origins',
+            'idempotency_multiple_origins',
+            'unclaimed_legacy_sources',
+            'claim_relation_or_payload_mismatch',
+        ] as $name) {
+            if (!array_key_exists($name, $counts)) return false;
+        }
+        return true;
+    }
+
     private function tableExists(\PDO $db, string $table): bool
     {
-        $stmt = $db->prepare('SELECT COUNT(*) FROM information_schema.TABLES
-                              WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?');
-        $stmt->execute([$table]);
-        return (int) $stmt->fetchColumn() === 1;
+        $count = MigrationReadOnlyPdo::count($db,
+            'SELECT COUNT(*) FROM information_schema.TABLES
+                              WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?',
+            [$table]
+        );
+        if ($count > 1) {
+            throw new \RuntimeException('UC-011 table existence is ambiguous');
+        }
+        return $count === 1;
     }
 
     private function count(\PDO $db, string $sql): int
     {
-        $stmt = $db->query($sql);
-        if (!$stmt instanceof \PDOStatement) {
-            throw new \RuntimeException('UC-011 coverage preflight SQL failed');
-        }
-        return (int) $stmt->fetchColumn();
+        return MigrationReadOnlyPdo::count($db, $sql);
     }
 }

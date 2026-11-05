@@ -1,0 +1,217 @@
+{
+  "format": "PRISMA_FOUR_DB_FK_UC011_GUARD_CONTINUATION_V1",
+  "date": "2026-10-29",
+  "owner_pr": 1410,
+  "base_commit": "c3e6f49816bc320294b41c1280553af3bb5d1b21",
+  "main_observed": "bb95be488c51ab96be01252af434f083fad696b6",
+  "main_code_before_uploaded_dumps": "6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7",
+  "decision": "EXEC-MIGRACIO-POSTFLIGHT-FK-I-GUARDS-2026-10-29-11",
+  "tests": {
+    "migration_package_python": {
+      "executed": 344,
+      "passed": 344,
+      "skipped": 0,
+      "private_log_sha256": "b6d696c00c9a34a5460eec5e220b30d5b1020cf258efeea474f0251a9b2e32ba",
+      "all_existing_mysql_and_private_snapshot_opt_ins_enabled": true,
+      "database_scope": "NEW_MIGRATION_LAB_SCHEMAS_ONLY",
+      "limits": [
+        "Private target fixture preserves81 preexisting sample rows; not full destination restore",
+        "23 safe tables and2831 verified rows do not include divergent table application"
+      ]
+    },
+    "fk_collector_subset_of_python_total": {
+      "executed": 23,
+      "pure": 20,
+      "mysql8040": 3,
+      "private_evidence_sha256": "01eb8ef75bfcedab2e7103c71e40952d0d240412722a199f76817cccc314169e",
+      "generator_sha256": "c23dcc20b9a3d1f8b328eafe098c04883e8dcb51bbea2b916c41badb0deb6c88",
+      "visible_scope_only": true,
+      "metadata_visibility_automatically_verified": false,
+      "schema_wide_fk_coverage_certified": false
+    },
+    "sif_dashboard_guard": {
+      "counts": {
+        "pure_pass": 59,
+        "mysql_pass": 18,
+        "existing_planner_pass": 13,
+        "php_lint_pass": 3,
+        "fail": 0
+      },
+      "private_evidence_sha256": "cf8540037b4329243b90674557cc18ad22f5213f176df55b4f886e983d0ef4c0",
+      "log_sha256": {
+        "pure": "8e796fc80637b10958d0d5b782808be82fcaab67e2ef26b4b1a52c21c582f93e",
+        "mysql": "4298a65f5211c6eb7d15c9cea37ed78ec3fa78870794f6c58cbe1b53721ca42b",
+        "lint": "0c4d026955e88dfe855d268cbe77875650cda2d6584b967ebf25b5c732b03fb6",
+        "planner": "d6345429a0a4ab738b1f72390fa994c5508f79e8b4fa8ca82afa2b29bf961fc5"
+      },
+      "only_new_migration_lab_schemas": true,
+      "guard_attempted_writes": 0,
+      "catalogs_and_counts_unchanged": true,
+      "ledger_or_business_rows_created": 0
+    },
+    "owner_uc011_exact_ref_offline": {
+      "python_builder": 10,
+      "php_pure_and_fake_pdo": 69,
+      "python_builder_log_sha256": "375fe17998e3a6a39e7b2dff29bcc6e4bc212502c673d59e94afa8a3c7b27550",
+      "php_log_sha256": "e68fbe7f4a4976bd4b6e14e6f91cd7aaf8a0bfe938bc218492cbf00070697148",
+      "no_real_service_or_mysql_import_test_claimed": true
+    },
+    "changed_python_compile": {
+      "files": 8,
+      "passed": 8,
+      "bytecode_written": false
+    }
+  },
+  "final_offline_preparation": {
+    "private_report_sha256": "ca417f7d1cd51641914755825aca6ab66df5697b1d9719176fb64bf0b6a07f58",
+    "private_log_sha256": "5acd1bc9879c4c00290064e679aa10b07b31d70e0559d8f1adbccb22158a9c6d",
+    "source_sha256": {
+      "gestio_dev": "769770bbf5a847059de69ee47e1a4736539f785e37ee7fdbd4ae586abd413dc7",
+      "intra_dev": "e21f61a4d37be82d3fa4234082ce04ea0a9c37dfd74c5e36867322024c2b22f1",
+      "intranet_original": "9bfb0551673f81351d24d172195c7590da2cc9065b7058c12ed36183ec37b80d",
+      "legacy_gestio": "291a0e8c7fb1611296e58cb126c40fc9c9660ca5fd72f1ddc8f6ae9e93a06e9f",
+      "sif_dev": "5545d753b09a17e9583bcef80772de80678bcb12e1975dc5681325f93fddf7a8",
+      "web_dev": "a2eed15fd013794088d3e9ed2e48a5c954c445c6b4de94606876d5e55bd0f4f3"
+    },
+    "runtime_sha256": {
+      "scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py": "a4a844d965ca7685679fe482cdeed37fc3a740cbc4f09429f3235765b07c2bdd",
+      "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py": "78b0ac8941835e63d5ddd84e9bec8f808b128ac52384063f5251fff288fe16d4",
+      "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py": "8f3f4420966eaec55488bbb0aafbf03e41e8673d76f5f0513f6f7a5ea1a73795",
+      "scripts/migration/4bd-2026-10-29/nonfiscal_batch_runner.py": "1f392d6f562942be58c4e6c6ea6c802bbfb48584512c035b168c562c8bb31790",
+      "scripts/migration/4bd-2026-10-29/private_io.py": "b76b3cb1c267e7c753568685df2090a3ccccd04f418d3dd81fc916d8e53c3295",
+      "scripts/migration/4bd-2026-10-29/dump_schema.py": "87a425f4c92c699673e93cdcb5e3f75e107565ed1edbb3405ce0a9a2fb7a4663",
+      "scripts/migration/4bd-2026-10-29/audit_existing_bridges.py": "56c4b8b067257e188c9b013e54991bf60e3215d8ed9c041239f0aad3e4e83314",
+      "scripts/migration/4bd-2026-10-29/verify_uc011_handoff_schema.py": "b91329ca54a04ee1e702ae9b9cc7bcdcb63830b95dd76dc821d25378c2812133",
+      "scripts/migration/4bd-2026-10-29/reconcile_nonfiscal_source_lineage.py": "dcd8f8bc57cd7dea41a601b5b4246b1fc52868b77bb8b3f642ea97642b57c6cf",
+      "scripts/migration/4bd-2026-10-29/sif_snapshot.py": "87a5831ae33b993612529bfbce7856b71560dea9fde6d790d2ac002530416e3e",
+      "scripts/migration/4bd-2026-10-29/sif_dev/prepare_pending_migrations.py": "57b664226d2fbd572af91c8c3fecd3b3a524bdb44f8d049b18ec46d680ad9eab",
+      "scripts/migration/4bd-2026-10-29/sif_dev/audit_dump_ledger.py": "57363059d62446c2404c08d0652ba63406b4a6dedd7f5721ecd95d532cc3a244",
+      "scripts/migration/4bd-2026-10-29/build_table_migration_plan.py": "cd9274e6035fc268604e4ced450a30b2c6658a417bc76e3373a22269e049ea03",
+      "scripts/migration/4bd-2026-10-29/additive_schema_runner.py": "349bdab6068faec183c109ad5335a0d94cc8687361a5190e7767ebd58032071d",
+      "scripts/migration/4bd-2026-10-29/prepare_commercial_history_review.py": "ccb32cde1ee828e0fe3b012e262147c36e53d0cb6b4d86315d77d40968425313",
+      "scripts/migration/4bd-2026-10-29/prepare_uc011_material_handoff.py": "ddffdcd674f67a36d2834b5358005c20859c945beb3792a2a6dc574f1325efe1",
+      "scripts/migration/4bd-2026-10-29/export_intra_rbac_snapshot.py": "ebbfbb5a6ea3fc271879ebaa89107398e82f870df0bc82c68e09b31d7d3a382f",
+      "scripts/migration/prepare_intra_rbac_backfill.py": "50e1d82acf92e25aefe515a70dbb4473a0c01c99fa2d9c6a6af0a3feaeabe50c",
+      "scripts/migration/4bd-2026-10-29/prepare_idpag_sequence_schema.py": "1dad20b37d5554e0f94664652181528122e70449384c604fe18cc3072c1f9340",
+      "scripts/migration/4bd-2026-10-29/reconcile_idpag_highwater.py": "8f7f1981586cdf272ff9701de1842309a1d2df872fa4029673bc753660f2e70c",
+      "scripts/migration/4bd-2026-10-29/idpag_allocator_contract.py": "7a94e2c09026ab85ef86a2dd7a2636619b4d55f06d1370fe96709890460e0cd7",
+      "scripts/migration/4bd-2026-10-29/finalize_web_data_migration.py": "d86514731d1d2a6099abc0a850d8ae611af6fa926719f1dcd2830b342e103af6",
+      "scripts/migration/4bd-2026-10-29/snapshot_conflict_resolution.py": "5e845224298ae9d7fea6d5e517f3b373355aecf1044313814e9bd88167fe1aaf",
+      "scripts/migration/4bd-2026-10-29/prepare_private_divergence_dossier.py": "cd695a6a036326573ba13fc4c585bc6fd80e3beadb56fb710fbc2f50a4eb8527",
+      "scripts/migration/4bd-2026-10-29/reconcile_current_references.py": "36dc5f33af73199e84eea8f224f92cf2b1ef2edb61399b83e3116dfd4ce754c5",
+      "scripts/migration/4bd-2026-10-29/collect_declared_fk_orphans.py": "6c5144263eea12866e40a496d01e0e94c5d62ec226c05fc9cde33e2146be055f",
+      "scripts/migration/4bd-2026-10-29/prepare_uc011_rectification_handoff.py": "35b02592a78cc378bfe65a0fab2a41db86b04e89ff98a22ad6c5a077bdcd4109",
+      "sif/src/Database/SifUnregisteredDashboardSchemaGuard.php": "c8e4893fc8944e9465cc718ef0af58ad7a850de31ba0c0f8d7f0bfd331188bd7"
+    },
+    "contract_sha256": {
+      "web_schema_contract.json": "9495f639c00bbf95959c7289e0757a6642b01d8d48dde2b2109bcc8b2d54ba0b",
+      "intra_schema_contract.json": "225944df80e183d0c582af72392b905aa992f133a4081d2552a2b60c4bdc500f",
+      "data_transformations.json": "510f4411bef1c81f1a83d4107233ec1fdf5fa83decf499711dc4bdfe5f7ab6a0",
+      "source_snapshots_2026_10_29.json": "6655e08e9cb666ef85a0d0a05cc23c364cda84be6e8b1add39f94a98c971f750",
+      "verified_pk_map.json": "8132e0eced7c80cfadd1b0ba22744627b984c84a5f31cd6152bf786056885c72",
+      "uc011_handoff_nonfiscal_contract.json": "4ac0993f3daae62cd7e0e048ba11b47be4e2f4871bf83739d583f91895224517",
+      "reference_relationship_evidence.json": "aee48241c01defa904ff0dc99bbd1a2e6c4608696b8a242280ebaf51d61586a6",
+      "02_declared_fk_orphan_queries_readonly.sql": "c23dcc20b9a3d1f8b328eafe098c04883e8dcb51bbea2b916c41badb0deb6c88",
+      "audit_components/academic.json": "79db1216d413325f117bf6efad91694497c556049ed196325cea015c72afd7c1",
+      "audit_components/economic.json": "6abde1c045a43fad7a566cab9625a425157b245c8963342b74a42e52bb1de993",
+      "audit_components/gestio_admin.json": "8e9e5b27c752eedfa8f9a5bc366cb20629c4fbce7a25b0197a1ad3a19c8729b6",
+      "audit_components/intra.json": "44406f5799273068a3f4bea3e8d98cedbbe42a6886c645b1dc4b9ae5d9b63348",
+      "audit_components/web_content.json": "93ce8e85d208514689612c00739159dc70ac65f0012e17a6badd385f079ae7d6"
+    },
+    "all_source_pins_revalidated_at_end": true,
+    "all_runtime_and_contract_sha_current_at_evidence_generation": true,
+    "table_classification": {
+      "source_tables_expected": 95,
+      "source_tables_classified": 95,
+      "source_columns_expected": 903,
+      "source_columns_classified": 903,
+      "by_classification": {
+        "COPY": 82,
+        "COPY_AND_DERIVE": 3,
+        "EXCLUDE": 7,
+        "OWNER_HANDOFF": 1,
+        "REVIEW": 2
+      }
+    },
+    "nonfiscal_batches": {
+      "batches": 60,
+      "rows": 3075,
+      "targets": 37
+    },
+    "zero_date_policy": "preserve-legacy",
+    "private_divergences": {
+      "rows": 976,
+      "tables": 18,
+      "changed_fields": 2790,
+      "outside_scope_configuration_conflicts": 3,
+      "resolved_by_this_continuation": 0
+    },
+    "uc011_csv_counts": {
+      "legacy": 64472,
+      "sif": 63977,
+      "claims": 0,
+      "relations": 77390
+    },
+    "uc011_r_projection_counts": {
+      "source_material_invoices": 64472,
+      "invoices": 64472,
+      "rectifications": 436,
+      "sif_origins": 63977,
+      "historical_origin_relations": 63977,
+      "orphan_origin_uuid_rows": 0
+    },
+    "owner_ref": "126b54e3f1051af3ef550e44be46d2d2eb60da3c",
+    "owner_profile_files": 32,
+    "fk_live_collection_performed": false,
+    "schema_wide_fk_coverage_certified": false,
+    "database_connections_made": false,
+    "application_allowed": false
+  },
+  "owner_r_full_snapshot_preview": {
+    "private_evidence_sha256": "425343e83b51eb20042b107fe7e2ee8654e005669b2134375b575e5b499d18fc",
+    "first_default_128MiB_preview": "FAILED_PHP_MEMORY_EXHAUSTED_AT_JSON_DECODE",
+    "successful_retry_php_memory_limit": "512M",
+    "container_memory_limit": "1GiB",
+    "network": "none",
+    "rectifications": 436,
+    "status_counts": {
+      "ALREADY_LINKED_BY_SOURCE_ID": 143,
+      "ISSUER_IDENTITY_MISSING_REVIEW": 1,
+      "MULTIPLE_ORIGINAL_CANDIDATES": 17,
+      "SINGLE_ORIGINAL_CANDIDATE_REVIEW": 275
+    },
+    "all_mode_reason_null": true,
+    "all_import_authorized_false": true,
+    "pagination_safe": true,
+    "has_more": false,
+    "hosting_memory_capacity_verified": false,
+    "source_id_link_is_not_material_original_verification": true
+  },
+  "delivery": {
+    "private_drive_copy_uploaded_and_metadata_read_back": true,
+    "only_owner_permission_observed": true,
+    "sharing_permissions_expanded": false,
+    "private_file_url_id_account_or_contents_published_to_git": false
+  },
+  "pending": [
+    "976 material divergences and3 excluded configuration conflicts",
+    "Current consistent target exports and complete postflight including preexisting rows",
+    "Schema-wide FK metadata visibility and current physical orphan counts",
+    "SIF first canonical block recovery and mixed effects coordinated with owner and ledger",
+    "UC011 original evidence, claims readiness and owner import procedure",
+    "INTRA RBAC semantic review, runtime consumers and owner cutover validation"
+  ],
+  "scope_exclusions": [
+    "gestio.intranet"
+  ],
+  "canonical_runner_sql_or_ledger_modified": false,
+  "protected_dev_or_production_sql_executed": false,
+  "drop_or_truncate_executed": false,
+  "historical_import_executed": false,
+  "fiscal_or_payment_activation_performed": false,
+  "full_package_certified_complete": false,
+  "application_allowed": false,
+  "hosting_verified": false,
+  "deployed": false,
+  "merged": false
+}

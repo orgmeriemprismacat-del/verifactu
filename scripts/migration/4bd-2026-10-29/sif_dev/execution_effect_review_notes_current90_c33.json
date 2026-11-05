@@ -1,0 +1,147 @@
+{
+  "format": "PRISMA_SIF_EXECUTION_SOURCE_BINDING_DELTA_C33_V1",
+  "scope": "SOURCE_BINDING_ONLY_PRESERVE_C32_86_DOMAIN_4_TECHNICAL_SHARED_NO_NEW_AUTHORITY",
+  "reviewed_parent_notes": {
+    "path": "scripts/migration/4bd-2026-10-29/sif_dev/execution_effect_review_notes_current90_c32.json",
+    "sha256": "1904d14ba2260b05fffff1ccf0103c0cbb4363f0868c3613ad99987951293911",
+    "policy": "IMMUTABLE_C32_NOTES_BINDINGS_ONLY_NO_ROUTING_CHANGE"
+  },
+  "preserved_structural_snapshot": {
+    "path": "documentacio/05-proves-i-evidencies/migracions-4bd-2026-10-29/matriu-efectes-sif-90-c23-2026-10-30.json",
+    "sha256": "e86db38236a82a660ea76e1c09d5ea929aa6033b8b0aa32195057fc3a0f6b09c",
+    "policy": "UNCHANGED_148_SQL_AND_90_FILE_SEMANTICS_NOT_CURRENT_BINDING_PROOF"
+  },
+  "evidence": {
+    "c33_governance_source_binding": {
+      "path": "00-control/01-governanca/EXEC-MIGRACIO-VERIFICACIO-PAQUET-PREPARAT-2026-11-01-33.md",
+      "lines": [
+        1,
+        58
+      ],
+      "anchor": "# EXEC-MIGRACIO-VERIFICACIO-PAQUET-PREPARAT-2026-11-01-33",
+      "expected_source_sha256": "fea862ff0611e2a6aeae9ad9ba62077021ecfb2c78b1dfb796c0bae4f795cb80"
+    }
+  },
+  "reviewed_source_updates": {
+    "general:c22_uc082_governance": {
+      "previous_reference": {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "lines": [
+          3403,
+          3430
+        ],
+        "anchor": "**DEC-UC082-IMPLEMENTACIO-2026-10-27-01",
+        "expected_source_sha256": "d85ff990d6286fb76683c90a93b5ee19d45600ba37fd0e8e1fc39cc7677762a8"
+      },
+      "previous_source_sha256": "d85ff990d6286fb76683c90a93b5ee19d45600ba37fd0e8e1fc39cc7677762a8",
+      "current_reference": {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "lines": [
+          3403,
+          3430
+        ],
+        "anchor": "**DEC-UC082-IMPLEMENTACIO-2026-10-27-01",
+        "expected_source_sha256": "4da0d98710e2d9aac78e65f1f2f13597c475db961a46b59ee9dc142d82594a2c"
+      },
+      "range_policy": "PRESERVE_EXACT_LINES",
+      "reason": "APPEND_EXEC33_PRESERVE_EXACT_EXISTING_DECISION_EXCERPTS_NO_AUTHORITY_CHANGE"
+    },
+    "general:c22_uc010_governance": {
+      "previous_reference": {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "lines": [
+          2620,
+          2622
+        ],
+        "anchor": "### Candidata única de migracions UC-010/UC-011 #320/#474",
+        "expected_source_sha256": "d85ff990d6286fb76683c90a93b5ee19d45600ba37fd0e8e1fc39cc7677762a8"
+      },
+      "previous_source_sha256": "d85ff990d6286fb76683c90a93b5ee19d45600ba37fd0e8e1fc39cc7677762a8",
+      "current_reference": {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "lines": [
+          2620,
+          2622
+        ],
+        "anchor": "### Candidata única de migracions UC-010/UC-011 #320/#474",
+        "expected_source_sha256": "4da0d98710e2d9aac78e65f1f2f13597c475db961a46b59ee9dc142d82594a2c"
+      },
+      "range_policy": "PRESERVE_EXACT_LINES",
+      "reason": "APPEND_EXEC33_PRESERVE_EXACT_EXISTING_DECISION_EXCERPTS_NO_AUTHORITY_CHANGE"
+    },
+    "general:c22r2_step6_governance_0": {
+      "previous_reference": {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "lines": [
+          2526,
+          2534
+        ],
+        "anchor": "## 2026-10-12 — DEC-PAY-DEUTE-ENLLAC-2026-10-12-01: distingir deute, autorització de cobrament i estat acadèmic",
+        "expected_source_sha256": "d85ff990d6286fb76683c90a93b5ee19d45600ba37fd0e8e1fc39cc7677762a8"
+      },
+      "previous_source_sha256": "d85ff990d6286fb76683c90a93b5ee19d45600ba37fd0e8e1fc39cc7677762a8",
+      "current_reference": {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "lines": [
+          2526,
+          2534
+        ],
+        "anchor": "## 2026-10-12 — DEC-PAY-DEUTE-ENLLAC-2026-10-12-01: distingir deute, autorització de cobrament i estat acadèmic",
+        "expected_source_sha256": "4da0d98710e2d9aac78e65f1f2f13597c475db961a46b59ee9dc142d82594a2c"
+      },
+      "range_policy": "PRESERVE_EXACT_LINES",
+      "reason": "APPEND_EXEC33_PRESERVE_EXACT_EXISTING_DECISION_EXCERPTS_NO_AUTHORITY_CHANGE"
+    },
+    "general:c22r2_step10_governance_0": {
+      "previous_reference": {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "lines": [
+          2526,
+          2534
+        ],
+        "anchor": "## 2026-10-12 — DEC-PAY-DEUTE-ENLLAC-2026-10-12-01: distingir deute, autorització de cobrament i estat acadèmic",
+        "expected_source_sha256": "d85ff990d6286fb76683c90a93b5ee19d45600ba37fd0e8e1fc39cc7677762a8"
+      },
+      "previous_source_sha256": "d85ff990d6286fb76683c90a93b5ee19d45600ba37fd0e8e1fc39cc7677762a8",
+      "current_reference": {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "lines": [
+          2526,
+          2534
+        ],
+        "anchor": "## 2026-10-12 — DEC-PAY-DEUTE-ENLLAC-2026-10-12-01: distingir deute, autorització de cobrament i estat acadèmic",
+        "expected_source_sha256": "4da0d98710e2d9aac78e65f1f2f13597c475db961a46b59ee9dc142d82594a2c"
+      },
+      "range_policy": "PRESERVE_EXACT_LINES",
+      "reason": "APPEND_EXEC33_PRESERVE_EXACT_EXISTING_DECISION_EXCERPTS_NO_AUTHORITY_CHANGE"
+    }
+  },
+  "classification_inherited": {
+    "domain_review_routed_files": 86,
+    "technical_shared_review_routed_files": 4,
+    "unreviewed_files": 0,
+    "unknown_review_routing_files": 0,
+    "functional_effect_approvals_granted": 0,
+    "semantic_effects_approved": false,
+    "application_allowed": false,
+    "ledger_adoption_allowed": false,
+    "new_domain_steps": [
+      6,
+      10
+    ],
+    "technical_shared_steps": [
+      25,
+      32,
+      43,
+      88
+    ]
+  },
+  "authority": {
+    "new_functional_routes": 0,
+    "source_observation_changed": false,
+    "sql_source_changes": 0,
+    "semantic_effects_approved": false,
+    "application_allowed": false,
+    "ledger_adoption_allowed": false
+  }
+}

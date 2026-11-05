@@ -1,0 +1,179 @@
+{
+  "format": "PRISMA_FOUR_STANDALONE_STRUCTURE_SQL_EVIDENCE_V1",
+  "decision": "EXEC-MIGRACIO-NOMES-SQL-2026-10-29-06",
+  "date": "2026-10-29",
+  "status": "PREPARED_NOT_APPLIED_TO_HOSTING",
+  "files": [
+    {
+      "path": "scripts/migration/structure-2026-10-29/sql-only/web_dev_estructura.sql",
+      "bytes": 658628,
+      "sha256": "24db5d12b3307885f8ee127153b4ead7e606187362d075a865737f93662f6a48",
+      "sql_statements": 538,
+      "external_runtime_dependencies": false
+    },
+    {
+      "path": "scripts/migration/structure-2026-10-29/sql-only/gestio_dev_estructura.sql",
+      "bytes": 4923,
+      "sha256": "2b9f96e64ebb50d2df3152ed2aa2bdbbc4b0f8044af999e8e410298bcb2c77f1",
+      "sql_statements": 17,
+      "external_runtime_dependencies": false
+    },
+    {
+      "path": "scripts/migration/structure-2026-10-29/sql-only/intra_dev_estructura.sql",
+      "bytes": 63570,
+      "sha256": "833d2ba4ab4414cce1699b5f69f4c417e08eb79ebcfb48612ded4fa7b8440e62",
+      "sql_statements": 96,
+      "external_runtime_dependencies": false
+    },
+    {
+      "path": "scripts/migration/structure-2026-10-29/sql-only/sif_dev_estructura.sql",
+      "bytes": 830661,
+      "sha256": "22144188b6bbdc1258a8169a684e71d10b703f5f9d088f2a67242cb46d258056",
+      "sql_statements": 1169,
+      "external_runtime_dependencies": false
+    }
+  ],
+  "mysql": "8.4.13",
+  "container_network": "none",
+  "sql_schema_pattern": "migration_lab_*",
+  "protected_schema_connections": 0,
+  "original_dump_rows_imported": false,
+  "data_migration_included": false,
+  "migration_ledger_entries_written": 0,
+  "full_migration_certified_complete": false,
+  "web_intra": {
+    "ok": true,
+    "mysql": "8.4.13",
+    "protected_schema_connections": 0,
+    "dump_row_data_imported": false,
+    "cases": [
+      {
+        "case": "web_incremental",
+        "schema": "migration_lab_web_structure_bda58fb9ba1d4384",
+        "initial": {
+          "statements": 538,
+          "ddl_changes": 35
+        },
+        "replay": {
+          "statements": 538,
+          "ddl_changes": 0
+        },
+        "tables_before": 68,
+        "tables_after": 89,
+        "existing_rows_preserved": true,
+        "dni_preserved_except_minwidth": true
+      },
+      {
+        "case": "web_wide",
+        "schema": "migration_lab_web_structure_bf7f6431fe6b48b1",
+        "initial": {
+          "statements": 538,
+          "ddl_changes": 35
+        },
+        "replay": {
+          "statements": 538,
+          "ddl_changes": 0
+        },
+        "tables_before": 68,
+        "tables_after": 89,
+        "existing_rows_preserved": true,
+        "dni_preserved_except_minwidth": true
+      },
+      {
+        "case": "divergent_refused",
+        "schema": "migration_lab_web_structure_7c032fb179754cbb",
+        "tables_unchanged": 68
+      },
+      {
+        "case": "intra_incremental",
+        "schema": "migration_lab_sqlonly_intra_f0508c819841",
+        "initial": {
+          "statements": 96,
+          "ddl_changes": 5
+        },
+        "replay": {
+          "statements": 96,
+          "ddl_changes": 0
+        },
+        "tables_after": 17,
+        "notification_preserved": true,
+        "historical_source_version_null": true
+      },
+      {
+        "case": "intra_invalid_blocked_before_ddl",
+        "schema": "migration_lab_sqlonly_intra_c892e8060515"
+      }
+    ],
+    "additional_guards": {
+      "unreviewed_idpag_check_refused": true,
+      "autocommit_zero_refused": true
+    }
+  },
+  "gestio": {
+    "ok": true,
+    "mysql_version": "8.4.13",
+    "sql_file_sha256": "2b9f96e64ebb50d2df3152ed2aa2bdbbc4b0f8044af999e8e410298bcb2c77f1",
+    "schema": "migration_lab_gestio_plain_38dda6c80853",
+    "original_ddl_restored": 42,
+    "sql_statements": 17,
+    "applied_ddl": 1,
+    "replay_ddl": 0,
+    "original_data_imported": false,
+    "synthetic_rows_preserved": 1,
+    "metadata_preserved": true,
+    "divergence_refused_before_ddl": true,
+    "protected_schema_connections": 0
+  },
+  "sif": {
+    "ok": true,
+    "mysql_version": "8.4.13",
+    "sql_statements": 1169,
+    "file_sha256": "22144188b6bbdc1258a8169a684e71d10b703f5f9d088f2a67242cb46d258056",
+    "tests": [
+      {
+        "case": "fresh_and_incremental_replay",
+        "schema": "migration_lab_sif_sqlonly_886508cf0257",
+        "ddl_baseline": 307,
+        "ddl_applied": 95,
+        "replay_ddl": 0,
+        "tables_after": 169,
+        "existing_synthetic_row_preserved": true,
+        "ledger_entries_written": 0
+      },
+      {
+        "case": "interruption_and_resume",
+        "schema": "migration_lab_sif_sqlonly_c1c76574629d",
+        "first_pass_ddl": 31,
+        "resumed_ddl": 64,
+        "replay_ddl": 0
+      },
+      {
+        "case": "divergent_catalog_refused_before_ddl",
+        "schema": "migration_lab_sif_sqlonly_49acf87c174d",
+        "tables_after": 95
+      },
+      {
+        "case": "incompatible_existing_rows_refused_before_ddl",
+        "schema": "migration_lab_sif_sqlonly_fa0bd9fd241f",
+        "tables_after": 95,
+        "rows_preserved": 2
+      }
+    ],
+    "no_protected_schema_sql": true,
+    "no_original_data_imported": true,
+    "tested_source_sha256": "80e3e47e49d1e39023b75afb9e7774a99a5c3487f1cdd9ae918fd6f54428ec1c",
+    "post_test_change": "Only trailing whitespace in comment lines removed; executable SQL verified byte-identical."
+  },
+  "review": {
+    "independent_read_only_review": true,
+    "no_prohibited_top_level_dml_ddl": true,
+    "four_sql_files_only": true
+  },
+  "limits": [
+    "SQL delivery does not authorize execution on DEV/production or merge.",
+    "Fixtures use original DDL and synthetic existing rows, not all real destination data.",
+    "SIF table/column/index/FK/CHECK compilation excludes DROP-based trigger substitutions.",
+    "SIF canonical migration-ledger reconciliation remains necessary before migrate()/seeds; no manual ledger edits.",
+    "Stop on first client error; use a dedicated autocommit session with writers quiesced."
+  ]
+}

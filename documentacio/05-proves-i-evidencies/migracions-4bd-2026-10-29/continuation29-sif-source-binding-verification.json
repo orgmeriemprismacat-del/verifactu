@@ -1,0 +1,131 @@
+{
+  "format": "PRISMA_SIF_C29_SOURCE_BINDING_VERIFICATION_V1",
+  "status": "PASS_SOURCE_ONLY",
+  "scope": "Closed documentary rebinding over immutable C28 notes: exactly four registry references with unchanged excerpts, ranges and anchors, plus the frozen 80-line EXEC29 annex. Inherited guard bindings, SQL, routing and authority remain unchanged.",
+  "current_profile": "current90-c29",
+  "notes": {
+    "path": "scripts/migration/4bd-2026-10-29/sif_dev/execution_effect_review_notes_current90_c29.json",
+    "sha256": "f026767555f7413c077aded32b2c50abff6f314548da28ddaaa733695bc6f495",
+    "bytes": 6032
+  },
+  "preserved_c28_notes": {
+    "path": "scripts/migration/4bd-2026-10-29/sif_dev/execution_effect_review_notes_current90_c28.json",
+    "sha256": "5ad5727df4d753f28df4ce6e6e061f50b2ce0ae8cfecd168af90c6d0c0ac8dff",
+    "policy": "IMMUTABLE_C28_NOTES_BINDINGS_ONLY_NO_ROUTING_CHANGE"
+  },
+  "preserved_c28_verification": {
+    "path": "documentacio/05-proves-i-evidencies/migracions-4bd-2026-10-29/continuation28-sif-source-binding-verification.json",
+    "sha256": "fa2dfd797ed602485c389ce376b8a60581395ad4a8db165539a7ebe3695075bc",
+    "prior_result_not_relabelled_as_current29": true
+  },
+  "preserved_structural_snapshot": {
+    "path": "documentacio/05-proves-i-evidencies/migracions-4bd-2026-10-29/matriu-efectes-sif-90-c23-2026-10-30.json",
+    "sha256": "e86db38236a82a660ea76e1c09d5ea929aa6033b8b0aa32195057fc3a0f6b09c",
+    "policy": "UNCHANGED_148_SQL_AND_90_FILE_SEMANTICS_NOT_CURRENT_BINDING_PROOF"
+  },
+  "closed_rebinding": {
+    "registry_references": 4,
+    "registry_previous_sha256": "3dca6dabc50c3aeb58b4091368f61c5d12b8202b351da7e3e1b37e7ada1c84e2",
+    "registry_current_sha256": "9a4f47758a7aff48a68ffe72e27afc413d3125f07752e314c0fda59abf661761",
+    "registry_append_and_all_four_excerpt_bytes_verified_against_face_git": true,
+    "registry_reference_ranges": {
+      "general:c22_uc082_governance": [
+        3403,
+        3430
+      ],
+      "general:c22_uc010_governance": [
+        2620,
+        2622
+      ],
+      "general:c22r2_step6_governance_0": [
+        2526,
+        2534
+      ],
+      "general:c22r2_step10_governance_0": [
+        2526,
+        2534
+      ]
+    },
+    "new_guard_rebases": 0,
+    "inherited_c28_guard_references_unchanged": 12,
+    "additional_governance_annexes": 1,
+    "governance_annex": {
+      "path": "00-control/01-governanca/EXEC-MIGRACIO-EQUIVALENCIA-TEMPORAL-CONCILIACIO-2026-10-30-29.md",
+      "lines": [
+        1,
+        80
+      ],
+      "anchor": "# EXEC-MIGRACIO-EQUIVALENCIA-TEMPORAL-CONCILIACIO-2026-10-30-29",
+      "expected_source_sha256": "697c4d57297c22069ab32092aa8c63481f0e281784496b7237673aebc0e4b905"
+    }
+  },
+  "classification": {
+    "canonical_sql_files": 148,
+    "pending_files": 90,
+    "domain_review_routes": 86,
+    "technical_shared_review_routes": 4,
+    "unreviewed_files": 0,
+    "functional_effect_approvals_granted": 0
+  },
+  "actual_validation": {
+    "proof_kind": "ACTUAL_PYTHON_SOURCE_ONLY_TESTS_AND_BEFORE_AFTER_INPUT_CLOSURE",
+    "outer_exit_code": 0,
+    "tests_run": 83,
+    "tests_by_profile": {
+      "c22_historical_compatibility": 27,
+      "c23_historical_compatibility": 8,
+      "c24_historical_compatibility": 8,
+      "c25_historical_compatibility": 8,
+      "c26_historical_compatibility": 8,
+      "c27_historical_compatibility": 8,
+      "c28_historical_compatibility": 8,
+      "c29_current": 8
+    },
+    "unittest_seconds": 47.335,
+    "source_pins_before_after": 457,
+    "source_pins_unchanged": true,
+    "prior_measured_source_pins": 454,
+    "additional_measured_source_pins": 3,
+    "additional_pins_are_c29_annex_notes_and_test": true,
+    "shared_strict_binding_validator_reused": true,
+    "current_cli_json_markdown_and_output_refusal_tested": true,
+    "registry_annex_inherited_guard_unrevised_runtime_and_immutable_parent_drift_rejected": true,
+    "scope_authority_path_hash_anchor_range_and_provenance_tampering_rejected": true,
+    "all148_sql_prior_notes_and_structural_artifacts_exact_face_git_bytes": true,
+    "historical_c28_harness": "Explicit current90-c28 profile against facec52d Git source data; only the installed current inspector executes. All eight historical cases remain separate from the eight C29 cases.",
+    "comparison_checkout_python_executed": false,
+    "python_compile_files": 3,
+    "python_compile_exit_code": 0,
+    "git_diff_check_exit_code": 0
+  },
+  "source_context": {
+    "historical_base_commit": "facec52d288958f05756b722f2b4cce261dc2776",
+    "inherited_guard_source_commit": "43d38e35dda540f297057eb1ea0f1fffc7ac33ec",
+    "external_native_or_php_results_claimed_by_this_component": false,
+    "owner_runtime_or_latest_main_adopted_by_this_component": false
+  },
+  "current_owned_sources": {
+    "scripts/migration/4bd-2026-10-29/sif_dev/prepare_execution_effect_matrix.py": "f580d2d68da833dc8126fed3c48b52d3b6fa42950c4092fa8b3a36af7dc3e6dd",
+    "scripts/migration/4bd-2026-10-29/sif_dev/execution_effect_review_notes_current90_c29.json": "f026767555f7413c077aded32b2c50abff6f314548da28ddaaa733695bc6f495",
+    "scripts/migration/4bd-2026-10-29/test_sif_effect_matrix_c28.py": "816bbf5efe77c2feec9025ac9084365dd68bf2231fc7313a159a95dbb58dec65",
+    "scripts/migration/4bd-2026-10-29/test_sif_effect_matrix_c29.py": "2011c11b3917aa926c29c1351c7607a86a4f25983acb158d3a09fd03bd000072"
+  },
+  "actual_evidence": {
+    "component_receipt_sha256": "38ba1985e31c33da9c8a402acd6f82a9520210d08b00d7771ad23520a9015b3a",
+    "source_pins_before_receipt_sha256": "09daf83a744d9172e83736f37f583dc84cc73489adfc9d9958eafaafa3680a22",
+    "source_pins_after_receipt_sha256": "09daf83a744d9172e83736f37f583dc84cc73489adfc9d9958eafaafa3680a22",
+    "test_log_sha256": "f7098e0618febbabc038eaeaa3ec6966b50eb3258926ca574665618fb1edd3ab",
+    "current_private_report_sha256": "5632c92fde0476135fdd15471ef4b796a8ef038339ed8dafa4258de22a4392c2"
+  },
+  "current_suite_failed_attempts": [],
+  "limits": {
+    "sql_statements_executed": 0,
+    "database_connections_opened": 0,
+    "runtime_or_data_migration_result_claimed": false,
+    "application_allowed": false,
+    "ledger_adoption_allowed": false,
+    "semantic_effects_approved": false,
+    "full_package_certified_complete": false,
+    "entire_migration_complete": false
+  }
+}

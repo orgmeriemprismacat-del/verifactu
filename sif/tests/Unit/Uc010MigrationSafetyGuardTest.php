@@ -10,6 +10,9 @@ final class GuardStubStatement extends \PDOStatement
 {
     public function __construct(private mixed $answer) {}
 
+    public function execute(?array $params = null): bool { return true; }
+    public function errorCode(): ?string { return '00000'; }
+
     public function fetchColumn(int $column = 0): mixed
     {
         return $this->answer;
@@ -39,6 +42,11 @@ final class GuardStubPdo extends \PDO
         }
         $this->queries[] = $query;
         return new GuardStubStatement($next[1]);
+    }
+
+    public function prepare(string $query, array $options = []): \PDOStatement|false
+    {
+        return $this->query($query);
     }
 
     public function assertExhausted(): void
@@ -230,6 +238,36 @@ final class Uc010MigrationSafetyGuardTest
             ['SELECT ID, ACTIVE_UUID_VERSION', [['ID'=>1,'ACTIVE_UUID_VERSION'=>'old','LOCK_VERSION'=>0]]],
             ['SELECT UUID_VERSION', ['new']],
         ], 'pointer and ACTIVE version disagree');
+    }
+
+    public function testAllOrdinaryCountSitesRejectFalseAndMalformedScalars(): void
+    {
+        foreach ([false, '0junk'] as $bad) {
+            $triggers=['SELECT TRIGGER_NAME', ['trg_sif_declaration_no_update','trg_sif_declaration_no_delete']];
+            $this->check('2026_10_08_000008_add_seed_migration_ledger.sql', [
+                ['information_schema.TABLES', $bad],
+            ], 'Commercial count unavailable');
+            $this->check('2026_10_08_000002_harden_uc010_single_activation.sql', [
+                ['information_schema.STATISTICS', $bad],
+            ], 'Commercial count unavailable');
+            $this->check('2026_10_08_000002_harden_uc010_single_activation.sql', [
+                ['information_schema.STATISTICS', 0], ['FROM sif_version_activation', $bad],
+            ], 'Commercial count unavailable');
+            $this->check('2026_10_08_000003_normalize_uc010_declaration_status.sql', [
+                $triggers, ['information_schema.TABLE_CONSTRAINTS', $bad],
+            ], 'Commercial count unavailable');
+            $this->check('2026_10_08_000003_normalize_uc010_declaration_status.sql', [
+                $triggers, ['information_schema.TABLE_CONSTRAINTS', 0], ['FROM sif_declaration', $bad],
+            ], 'Commercial count unavailable');
+            $this->check('2026_10_08_000003_normalize_uc010_declaration_status.sql', [
+                $triggers, ['information_schema.TABLE_CONSTRAINTS', 0], ['FROM sif_declaration', 0], ['FROM sif_declaration', $bad],
+            ], 'Commercial count unavailable');
+            $this->check('2026_10_08_000011_normalize_uc010_legacy_active_lock.sql', [
+                ['SELECT TRIGGER_NAME', ['trg_sif_version_state_validate_pointer']],
+                ['SELECT ID, ACTIVE_UUID_VERSION', [['ID'=>1,'ACTIVE_UUID_VERSION'=>'a','LOCK_VERSION'=>0]]],
+                ['SELECT UUID_VERSION', ['a']], ['SELECT COUNT(*) FROM sif_version_activation', $bad],
+            ], 'Commercial count unavailable');
+        }
     }
 
 }

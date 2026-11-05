@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/IntranetProva.php';
 require_once __DIR__ . '/LegacyConnexioWeb.php';
+require_once __DIR__ . '/AdministrativeGestioConnection.php';
 
 /**
 	* @class Intranet
@@ -184,8 +185,6 @@ class Intranet
 			"buscarInscFactRel"		=> "SELECT ID, ANY, MES, CURS, Grup, `INSC CURS`, NOM, COGNOMS,
 											DNI, A_PAGAR, PAGAMENT, IDPAG FROM inscripcions WHERE
 											FACTURA_RELACIONADA = ?",
-			"buscarObsGeneral"	=> "SELECT ID, observacio, data, qui FROM aobservacions
-											WHERE DNI = ? AND VISIBLE = 1 ORDER BY data DESC",
 			"buscarTotsRegistres" => "SELECT i.ID, i.TIPUS_INSC, i.ANY, i.MES, i.CURS, i.Grup, GENERAT,
 											CERTIFICAT, NOM_CURS, ESTAT, A_PAGAR-PAGAMENT AS pendent,
 											PAGAMENT, IDPAG, `INSC CURS` AS inscrit, FACTURA_RELACIONADA, usuari
@@ -528,10 +527,8 @@ class Intranet
 											WHERE DATA_INICI LIKE ? AND ESTAT = 1 ORDER BY DATA_INICI ASC",
 			"obtTrobadesAnysAnt"	=> "SELECT ID, TITOL, MAILING_ENVIAT  FROM trobades
 											WHERE DATA_INICI < '2021-01-01' AND ESTAT = 1 ORDER BY DATA_INICI ASC",
-			"obtInscTrob"			=> "SELECT EMAIL FROM mailing_trobades WHERE ID_TROBADA = ? AND ENVIAT IS NULL GROUP BY EMAIL",
 			"obtInfoTrob"			=> "SELECT TITOL, DATA_INICI, URL FROM trobades
 											INNER JOIN amigable ON trobades.ID_URL = amigable.ID WHERE trobades.ID = ?",
-			"updMailTrob"			=> "UPDATE mailing_trobades SET ENVIAT = CURRENT_TIME WHERE EMAIL = ? AND ID_TROBADA = ?",
 			"buscaDadesAltresInsc"	=> "SELECT ID, DATA_INSC, NOM, COGNOMS, DNI, CORREU,
 											TELEFON, ADRECA, Codi_Postal, Poblacio, PERFIL, Titulacio
 											FROM inscripcions
@@ -1020,8 +1017,6 @@ class Intranet
 											FRACCIONAT, usuari, INSC_MAILING, CONEGUT,
 											IDPAG, TIPUS_DESC, VALID_DESC)
 											VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-			"insertObsGeneral"		=> "INSERT INTO aobservacions (dni, observacio, data, qui)
-						  					VALUES (?, ?, CURRENT_DATE, ?)",
 			"insertFactura"			=> "INSERT INTO factures (factura_relacionada, ANY,
 											ORDRE, NUM, DATA, data_pagament, RAO, CIF, ADRECA,
 											CP, POBLACIO, CONCEPTE1, CONCEPTE2, IMPORT, ENTITAT,
@@ -1082,7 +1077,6 @@ class Intranet
 											AND CURS = ? AND ANY = ? AND MES = ? AND `INSC CURS`=?",
 			"updDataValoracioFISSVella"=> "UPDATE cursos SET data_valoracio_fiss=CURRENT_DATE WHERE id_Curs LIKE ?",
 			"updDataValoracioFISS"	=> "UPDATE curs SET DATA_VALORACIO_FISS=CURRENT_DATE WHERE ID_CURS LIKE ?",
-			"updHideObsGeneral"		=> "UPDATE aobservacions SET VISIBLE = 0 WHERE ID = ? ",
 			"updInscAnulFact"			=> "UPDATE inscripcions SET PAGAMENT=PAGAMENT-?, pag_observacions=?
 											WHERE PAGAMENT>0 AND FACTURA_RELACIONADA=?",
 			"updInscAnulFact2"		=> "UPDATE inscripcions SET pag_observacions=?
@@ -6771,50 +6765,53 @@ class Intranet
    * @return  Mostra les observacions generals corresponent a la ultima inscripció del dni $dni
    */
 	public function mostrarObservacionsGenerals_resultatCerca($dni) {
-		/*
-		Busco les observacions que té la persona amb dni $dni.
-		Si existeix alguna coservació, es mostra els valors en una taula.
-		Si no existeix, indica que "No n'hi ha cap"
-		*/
-		$conWeb = new LegacyConnexioWeb();
-		$conWeb->connectarBD();
+		$conGestio = new AdministrativeGestioConnection();
+		try {
+			/*
+			Busco les observacions que té la persona amb dni $dni.
+			Si existeix alguna coservació, es mostra els valors en una taula.
+			Si no existeix, indica que "No n'hi ha cap"
+			*/
+			$conGestio->connectarBD();
 
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarObsGeneral"] ) ) {
-			$stmt->bind_param("s", $dni);
-			$stmt->execute();
-			$stmt->store_result();
-			$mostrar = "<p class='titol-apartat d-flex'>Observacions generals<i class='material-icons ml-2 afegir-observacio'>add_circle</i></p>";
-			$mostrar .= "<div class='d-flex flex-column align-items-center justify-content-center w-100'>";
-			if ($stmt->num_rows() > 0) {
-				$stmt->bind_result($id, $observacio, $data, $qui);
-				while ($stmt->fetch()) {
-					$mostrar .= "<div class='d-flex flex-column flex-sm-row align-items-center justify-content-center w-100 mb-2'>";
+			if ( $stmt=$conGestio->prepareOperation("buscarObsGeneral") ) {
+				$stmt->bind_param("s", $dni);
+				$stmt->execute();
+				$stmt->store_result();
+				$mostrar = "<p class='titol-apartat d-flex'>Observacions generals<i class='material-icons ml-2 afegir-observacio'>add_circle</i></p>";
+				$mostrar .= "<div class='d-flex flex-column align-items-center justify-content-center w-100'>";
+				if ($stmt->num_rows() > 0) {
+					$stmt->bind_result($id, $observacio, $data, $qui);
+					while ($stmt->fetch()) {
+						$mostrar .= "<div class='d-flex flex-column flex-sm-row align-items-center justify-content-center w-100 mb-2'>";
 
-					$year=substr($data,0,4);
-					$month=substr($data,5,2);
-					$day=substr($data,8,2);
-					$dataFormat=$day."/".$month."/".$year;
+						$year=substr($data,0,4);
+						$month=substr($data,5,2);
+						$day=substr($data,8,2);
+						$dataFormat=$day."/".$month."/".$year;
 
-					$mostrar .= "<div class='datacol text-center p-2'>".$dataFormat."</div>";
-					$mostrar .= "<div class='quicol text-center p-2'>".$qui."</div>";
-					$mostrar .= "<div class='obscol text-center p-2'>".$observacio."</div>";
-					$mostrar .= "<div class='ocultcol text-center p-2'><i id='amagar-".$id."' class='fas fa-eye amagar-observacio' aria-hidden='true'></i></div>";
+						$mostrar .= "<div class='datacol text-center p-2'>".$dataFormat."</div>";
+						$mostrar .= "<div class='quicol text-center p-2'>".$qui."</div>";
+						$mostrar .= "<div class='obscol text-center p-2'>".$observacio."</div>";
+						$mostrar .= "<div class='ocultcol text-center p-2'><i id='amagar-".$id."' class='fas fa-eye amagar-observacio' aria-hidden='true'></i></div>";
 
-					$mostrar .= "</div>";
+						$mostrar .= "</div>";
+					}
 				}
+				else {
+					$mostrar .= "No n'hi ha cap.";
+				}
+				$mostrar .= "</div>";
+				$conGestio->closeStmt();
 			}
 			else {
-				$mostrar .= "No n'hi ha cap.";
+				throw new Exception('', 4006);
 			}
-			$mostrar .= "</div>";
-			$conWeb->closeStmt();
-		}
-		else {
-			throw new Exception('', 4006);
-		}
-		$conWeb->desconectarBD();
 
-		return $mostrar;
+			return $mostrar;
+		} finally {
+			$conGestio->desconectarBD();
+		}
 	}
 
 	/**
@@ -6858,18 +6855,21 @@ class Intranet
    * @return  Mostra les observacions generals corresponent a la ultima inscripció del dni $dni
    */
 	public function afegirObservacioGeneral_resultatCerca($obs, $dni, $qui) {
-		$conWeb = new LegacyConnexioWeb();
-		$conWeb->connectarBD();
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["insertObsGeneral"] ) ) {
-			$stmt->bind_param("sss", $dni, $obs, $qui);
-			$stmt->execute();
-			$idInserit = $conWeb->lastInsertId();
-			$conWeb->closeStmt();
+		$conGestio = new AdministrativeGestioConnection();
+		try {
+			$conGestio->connectarBD();
+			if ( $stmt=$conGestio->prepareOperation("insertObsGeneral") ) {
+				$stmt->bind_param("sss", $dni, $obs, $qui);
+				$stmt->execute();
+				$idInserit = $conGestio->lastInsertId();
+				$conGestio->closeStmt();
+			}
+			else {
+				throw new Exception('', 4007);
+			}
+		} finally {
+			$conGestio->desconectarBD();
 		}
-		else {
-			throw new Exception('', 4007);
-		}
-		$conWeb->desconectarBD();
 	}
 
 	/**
@@ -6877,19 +6877,22 @@ class Intranet
    * @return  Amaga l'observacio a les observacions generals corresponent al dni $id
    */
 	public function amagarObservacioGeneral_resultatCerca($id) {
-		$conWeb = new LegacyConnexioWeb();
-		$conWeb->connectarBD();
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updHideObsGeneral"] ) ) {
-			$stmt->bind_param("d", $id);
-			$stmt->execute();
-			$conWeb->closeStmt();
+		$conGestio = new AdministrativeGestioConnection();
+		try {
+			$conGestio->connectarBD();
+			if ( $stmt=$conGestio->prepareOperation("updHideObsGeneral") ) {
+				$stmt->bind_param("d", $id);
+				$stmt->execute();
+				$conGestio->closeStmt();
+			}
+			else {
+				throw new Exception('', 4113);
+			}
+			$mostrar = 'ok';
+			return $mostrar;
+		} finally {
+			$conGestio->desconectarBD();
 		}
-		else {
-			throw new Exception('', 4113);
-		}
-		$conWeb->desconectarBD();
-		$mostrar = 'ok';
-		return $mostrar;
 	}
 
 	/* -------------------- Consulta informació d'un alumne  -------------------- */
@@ -31525,189 +31528,199 @@ class Intranet
 	* en format taula i un botó per poder consultar les trobades dels altres anys
    */
 	public function __mostrarPage_WEB_Trobades_TaulaAvis() {
-		//Busco l'últim any en què es van fer trobades en línia.
-		$lastYear = date("Y");
+		$conWeb = null;
+		$conGestio = null;
+		$webConnected = false;
+		try {
+			//Busco l'últim any en què es van fer trobades en línia.
+			$lastYear = date("Y");
 
-		$conWeb = new LegacyConnexioWeb();
-		$conWeb->connectarBD();
+			$conWeb = new LegacyConnexioWeb();
+			$conWeb->connectarBD();
+			$webConnected = true;
 
-		$conWeb2 = new LegacyConnexioWeb();
-		$conWeb2->connectarBD();
+			$conGestio = new AdministrativeGestioConnection();
+			$conGestio->connectarBD();
 
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["obtLastDateTrobada"] ) ) {
-			$stmt->execute();
-			$stmt->bind_result($dataInici);
-			$stmt->fetch();
+			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["obtLastDateTrobada"] ) ) {
+				$stmt->execute();
+				$stmt->bind_result($dataInici);
+				$stmt->fetch();
 
-			$dataI = new DateTime($dataInici);
-			$lastYear = $dataI->format('Y');
-		}
-		$conWeb->closeStmt();
+				$dataI = new DateTime($dataInici);
+				$lastYear = $dataI->format('Y');
+			}
+			$conWeb->closeStmt();
 
-		/* Preparo una taula tableTrobadesAnyActual amb totes les trobades de l'any XXX */
-		$tableTrobadesAnyActual = "";
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["obtTrobadesAnyActual"] ) ) {
-			$stmt->bind_param("s", $year);
-			$year = "%".$lastYear."%";
-			$stmt->execute();
-			$stmt->store_result();
-			if ($stmt->num_rows() > 0) {
-				$stmt->bind_result($id, $titol, $dataI, $enviat);
+			/* Preparo una taula tableTrobadesAnyActual amb totes les trobades de l'any XXX */
+			$tableTrobadesAnyActual = "";
+			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["obtTrobadesAnyActual"] ) ) {
+				$stmt->bind_param("s", $year);
+				$year = "%".$lastYear."%";
+				$stmt->execute();
+				$stmt->store_result();
+				if ($stmt->num_rows() > 0) {
+					$stmt->bind_result($id, $titol, $dataI, $enviat);
 
-				$i = 0;
+					$i = 0;
 
-				$tableTrobadesAnyActual = "<div class='d-flex flex-column flex-sm-row align-items-center justify-content-center w-100'>
-				<table class='table table-hover table-striped table-hover text-center'>
-					<thead>
-						<tr>
-						<th style='width: 5%'>ID</th>
-						<th style='width: 60%'>TÍTOL</th>
-						<th style='width: 20%'>DATA</th>
-						<th style='width: 10%'>NÚM. INSCRITS</th>
-						<th style='width: 5%'>ACCIÓ</th>
-						</tr>
-					</thead>
-					<tbody>";
+					$tableTrobadesAnyActual = "<div class='d-flex flex-column flex-sm-row align-items-center justify-content-center w-100'>
+					<table class='table table-hover table-striped table-hover text-center'>
+						<thead>
+							<tr>
+							<th style='width: 5%'>ID</th>
+							<th style='width: 60%'>TÍTOL</th>
+							<th style='width: 20%'>DATA</th>
+							<th style='width: 10%'>NÚM. INSCRITS</th>
+							<th style='width: 5%'>ACCIÓ</th>
+							</tr>
+						</thead>
+						<tbody>";
 
-				while ( $stmt->fetch() ) {
-					// $dataInici = date_format($dataI, 'd/m/Y H:i:s');
-					$date = new Date($dataI);
-					$dataInici = $date->getDataFomatDDMMYYYY_HHMMSS();
-					// $dataInici = $dataI;
+					while ( $stmt->fetch() ) {
+						// $dataInici = date_format($dataI, 'd/m/Y H:i:s');
+						$date = new Date($dataI);
+						$dataInici = $date->getDataFomatDDMMYYYY_HHMMSS();
+						// $dataInici = $dataI;
 
-					$inscrits = 0;
+						$inscrits = 0;
 
-					//Busco el nombre d'inscrits al mailing de trobades de la trobada id
-					if ( $stmt2=$conWeb2->prepare( $this->consultesBD_Web["obtInscTrob"] ) ) {
-						$stmt2->bind_param("d", $id);
-						$stmt2->execute();
-						$stmt2->store_result();
-						$inscrits = $stmt2->num_rows();
+						//Busco el nombre d'inscrits al mailing de trobades de la trobada id
+						if ( $stmt2=$conGestio->prepareOperation("obtInscTrob") ) {
+							$stmt2->bind_param("d", $id);
+							$stmt2->execute();
+							$stmt2->store_result();
+							$inscrits = $stmt2->num_rows();
+						}
+						$conGestio->closeStmt();
+
+						if ( $enviat == 0 && $inscrits > 0 ) {
+							$accio = "<i id='avis-trobada-".$id."' class='material-icons avis-trobada p-2'
+								title=\"Envia l'avís a tots els inscrits de la trobada \">send</i>";
+						}
+						else if ( $enviat == 0 && $inscrits == 0 ) {
+							$accio = "Cap";
+						}
+						else {
+							$accio = "Enviat";
+						}
+
+						$tableTrobadesAnyActual .= "<tr>
+							<td>".$id."</td>
+							<td>".$titol."</td>
+							<td>".$dataInici."</td>
+							<td>".$inscrits."</td>
+							<td>".$accio."</td>
+						</tr>";
 					}
-					$conWeb2->closeStmt();
-
-					if ( $enviat == 0 && $inscrits > 0 ) {
-						$accio = "<i id='avis-trobada-".$id."' class='material-icons avis-trobada p-2'
-							title=\"Envia l'avís a tots els inscrits de la trobada \">send</i>";
-					}
-					else if ( $enviat == 0 && $inscrits == 0 ) {
-						$accio = "Cap";
-					}
-					else {
-						$accio = "Enviat";
-					}
-
-					$tableTrobadesAnyActual .= "<tr>
-						<td>".$id."</td>
-						<td>".$titol."</td>
-						<td>".$dataInici."</td>
-						<td>".$inscrits."</td>
-						<td>".$accio."</td>
-					</tr>";
+					$tableTrobadesAnyActual .= "</tbody></table></div>";
 				}
-				$tableTrobadesAnyActual .= "</tbody></table></div>";
+			}
+			$conWeb->closeStmt();
+
+
+			/* Preparo una taula tableTrobadesAnysAnt amb totes les trobades anteriors a l'any XXX */
+			$tableTrobadesAnysAnt = "";
+
+			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["obtTrobadesAnysAnt"] ) ) {
+				$stmt->bind_param("s", $year);
+				$year = "%".$lastYear."%";
+				$stmt->execute();
+				$stmt->store_result();
+				if ($stmt->num_rows() > 0) {
+					$stmt->bind_result($id, $titol, $enviat);
+
+					$i = 0;
+
+					$tableTrobadesAnysAnt = "<div class='d-flex flex-column flex-sm-row align-items-center justify-content-center w-100'>
+					<table class='table table-hover table-striped table-hover text-center'>
+						<thead>
+							<tr>
+							<th style='width: 5%'>ID</th>
+							<th style='width: 70%'>TÍTOL</th>
+							<th style='width: 10%'>NÚM. INSCRITS</th>
+							<th style='width: 15%'>ACCIÓ</th>
+							</tr>
+						</thead>
+						<tbody>";
+
+					while ( $stmt->fetch() ) {
+						$inscrits = 0;
+
+						//Busco el nombre d'inscrits al mailing de trobades de la trobada id
+						if ( $stmt2=$conGestio->prepareOperation("obtInscTrob") ) {
+							$stmt2->bind_param("d", $id);
+							$stmt2->execute();
+							$stmt2->store_result();
+							$inscrits = $stmt2->num_rows();
+						}
+						$conGestio->closeStmt();
+
+						if ( $enviat == 0 && $inscrits > 0 ) {
+							$accio = "No enviat";
+						}
+						else if ( $enviat == 0 && $inscrits == 0 ) {
+							$accio = "Cap";
+						}
+						else {
+							$accio = "Enviat";
+						}
+
+						$tableTrobadesAnysAnt .= "<tr>
+							<td>".$id."</td>
+							<td>".$titol."</td>
+							<td>".$inscrits."</td>
+							<td>".$accio."</td>
+						</tr>";
+					}
+					$tableTrobadesAnysAnt .= "</tbody></table></div>";
+				}
+			}
+			$conWeb->closeStmt();
+
+
+			$mostrar = "<div id='trobades-linia' class='card card-blau'>
+				<div class='d-flex flex-column justify-content-center align-items-center
+				w-100 text-center border-0 card-header'>
+					<p class='title font-weight-bold text-center py-3 mb-0 align-items-center justify-content-center d-flex'>
+						TROBADES EN LÍNIA
+					</p>
+				</div>
+				<div class='card-body px-0 w-100 ps2'>
+					<div id='actual'>
+						<p class='titol-apartat'>TROBADES EN LÍNIA DE L'ANY ".$lastYear."</p>
+						<div id='resultats-cerca-actual' class='d-flex flex-column flex-md-row justify-content-center align-items-center' style='max-width: 99%;'>
+							".$tableTrobadesAnyActual."
+						</div>
+					</div>
+					<div id='anteriors' style='display:none'>
+						<p class='titol-apartat'>TROBADES EN LÍNIA ANTERIORS A L'ANY ".$lastYear."</p>
+						<div id='resultats-cerca-anteriors' class='d-flex flex-column flex-md-row justify-content-center align-items-center' style='max-width: 99%;'>
+							".$tableTrobadesAnysAnt."
+						</div>
+					</div>
+				</div>";
+
+			/* Mostro un botó per veure totes les trobades */
+			if ( $tableTrobadesAnysAnt != '' ) {
+				$mostrar .= "<div class='card-footer d-flex flex-column justify-content-center align-items-center'>
+					<div class='d-flex flex-column flex-md-row justify-content-center align-items-center'>
+						<button id='mostra-trobades-anteriors' role='button' class='boto-blau px-4 d-flex'>
+							Mostra totes les trobades
+							<i class='material-icons ml-1'>toggle_off</i>
+						</button>
+					</div>
+				</div>";
+			}
+			$mostrar .= "</div>";
+			return $mostrar;
+		} finally {
+			try {
+				if ($conGestio !== null) $conGestio->desconectarBD();
+			} finally {
+				if ($webConnected) $conWeb->desconectarBD();
 			}
 		}
-		$conWeb->closeStmt();
-
-
-		/* Preparo una taula tableTrobadesAnysAnt amb totes les trobades anteriors a l'any XXX */
-		$tableTrobadesAnysAnt = "";
-
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["obtTrobadesAnysAnt"] ) ) {
-			$stmt->bind_param("s", $year);
-			$year = "%".$lastYear."%";
-			$stmt->execute();
-			$stmt->store_result();
-			if ($stmt->num_rows() > 0) {
-				$stmt->bind_result($id, $titol, $enviat);
-
-				$i = 0;
-
-				$tableTrobadesAnysAnt = "<div class='d-flex flex-column flex-sm-row align-items-center justify-content-center w-100'>
-				<table class='table table-hover table-striped table-hover text-center'>
-					<thead>
-						<tr>
-						<th style='width: 5%'>ID</th>
-						<th style='width: 70%'>TÍTOL</th>
-						<th style='width: 10%'>NÚM. INSCRITS</th>
-						<th style='width: 15%'>ACCIÓ</th>
-						</tr>
-					</thead>
-					<tbody>";
-
-				while ( $stmt->fetch() ) {
-					$inscrits = 0;
-
-					//Busco el nombre d'inscrits al mailing de trobades de la trobada id
-					if ( $stmt2=$conWeb2->prepare( $this->consultesBD_Web["obtInscTrob"] ) ) {
-						$stmt2->bind_param("d", $id);
-						$stmt2->execute();
-						$stmt2->store_result();
-						$inscrits = $stmt2->num_rows();
-					}
-					$conWeb2->closeStmt();
-
-					if ( $enviat == 0 && $inscrits > 0 ) {
-						$accio = "No enviat";
-					}
-					else if ( $enviat == 0 && $inscrits == 0 ) {
-						$accio = "Cap";
-					}
-					else {
-						$accio = "Enviat";
-					}
-
-					$tableTrobadesAnysAnt .= "<tr>
-						<td>".$id."</td>
-						<td>".$titol."</td>
-						<td>".$inscrits."</td>
-						<td>".$accio."</td>
-					</tr>";
-				}
-				$tableTrobadesAnysAnt .= "</tbody></table></div>";
-			}
-		}
-		$conWeb->closeStmt();
-
-		$conWeb->desconectarBD();
-		$conWeb2->desconectarBD();
-
-		$mostrar = "<div id='trobades-linia' class='card card-blau'>
-			<div class='d-flex flex-column justify-content-center align-items-center
-			w-100 text-center border-0 card-header'>
-				<p class='title font-weight-bold text-center py-3 mb-0 align-items-center justify-content-center d-flex'>
-					TROBADES EN LÍNIA
-				</p>
-			</div>
-			<div class='card-body px-0 w-100 ps2'>
-				<div id='actual'>
-					<p class='titol-apartat'>TROBADES EN LÍNIA DE L'ANY ".$lastYear."</p>
-					<div id='resultats-cerca-actual' class='d-flex flex-column flex-md-row justify-content-center align-items-center' style='max-width: 99%;'>
-						".$tableTrobadesAnyActual."
-					</div>
-				</div>
-				<div id='anteriors' style='display:none'>
-					<p class='titol-apartat'>TROBADES EN LÍNIA ANTERIORS A L'ANY ".$lastYear."</p>
-					<div id='resultats-cerca-anteriors' class='d-flex flex-column flex-md-row justify-content-center align-items-center' style='max-width: 99%;'>
-						".$tableTrobadesAnysAnt."
-					</div>
-				</div>
-			</div>";
-
-		/* Mostro un botó per veure totes les trobades */
-		if ( $tableTrobadesAnysAnt != '' ) {
-			$mostrar .= "<div class='card-footer d-flex flex-column justify-content-center align-items-center'>
-				<div class='d-flex flex-column flex-md-row justify-content-center align-items-center'>
-					<button id='mostra-trobades-anteriors' role='button' class='boto-blau px-4 d-flex'>
-						Mostra totes les trobades
-						<i class='material-icons ml-1'>toggle_off</i>
-					</button>
-				</div>
-			</div>";
-		}
-		$mostrar .= "</div>";
-		return $mostrar;
 	}
 
 	/**
@@ -31717,91 +31730,111 @@ class Intranet
 	* la trobada està a punt de començar
    */
 	public function avisInscritsTrobada($idTrobada) {
-		$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
-		$depart = $this->usuari->getDepart()->get();
+		$conWeb = null;
+		$conGestioRead = null;
+		$conGestioWrite = null;
+		$webConnected = false;
+		try {
+			$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
+			$depart = $this->usuari->getDepart()->get();
 
-		$conWeb = new LegacyConnexioWeb();
-		$conWeb->connectarBD();
+			$conWeb = new LegacyConnexioWeb();
+			$conWeb->connectarBD();
+			$webConnected = true;
 
-		$conWeb2 = new LegacyConnexioWeb();
-		$conWeb2->connectarBD();
+			$conGestioRead = new AdministrativeGestioConnection();
+			$conGestioRead->connectarBD();
 
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["obtInfoTrob"] ) ) {
-			$stmt->bind_param("d", $idTrobada);
-			$stmt->execute();
-			$stmt->bind_result($titol, $dataI, $urlTrobada);
-			$stmt->fetch();
+			$conGestioWrite = new AdministrativeGestioConnection();
+			$conGestioWrite->connectarBD();
 
-			$date = new Date($dataI);
-			$datet = new DateTime($dataI);
+			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["obtInfoTrob"] ) ) {
+				$stmt->bind_param("d", $idTrobada);
+				$stmt->execute();
+				$stmt->bind_result($titol, $dataI, $urlTrobada);
+				$stmt->fetch();
 
-			$dayWeek = $date->getDiaSetmana();
-			$dayYear = $date->getDataLlarga();
-			$hourMinuts = $datet->format('H:i');
+				$date = new Date($dataI);
+				$datet = new DateTime($dataI);
 
-			$textDayWeek = new Text($dayWeek);
-			$textDayWeek->setMin();
-			$dayWeek = $textDayWeek->get();
+				$dayWeek = $date->getDiaSetmana();
+				$dayYear = $date->getDataLlarga();
+				$hourMinuts = $datet->format('H:i');
+
+				$textDayWeek = new Text($dayWeek);
+				$textDayWeek->setMin();
+				$dayWeek = $textDayWeek->get();
 
 
-			$dataTrobada = $dayWeek." <strong>".$dayYear." a les ".$hourMinuts." h</strong>";
+				$dataTrobada = $dayWeek." <strong>".$dayYear." a les ".$hourMinuts." h</strong>";
 
-			$conWeb->closeStmt();
-		}
+				$conWeb->closeStmt();
+			}
 
-		$missatge = "<p>Bona tarda a tothom,</p>
-
-		<p>Us recordem que avui ".$dataTrobada." comença
-		la trobada en línia <strong style='color:#324569'>".$titol."</strong>.</p>
-
-		<p>Podeu accedir-hi des de l’enllaç següent: <a target='_blank' title=\"".$titol."\"
-		style='color:#496baa;text-decoration:none' href='https://www.prisma.cat".$urlTrobada."'>www.prisma.cat".$urlTrobada."</a>.</p>
-
-		<p>Us hi esperem! :)</p>";
-
-		$subject = "Avís començament de la trobada en línia «".$titol."»";
-
-		if ( $idTrobada == 11 or $idTrobada == 19 ) {
-			$subject = "Trobada en línia PrisMa anul·lada: «".$titol."»";
 			$missatge = "<p>Bona tarda a tothom,</p>
 
-			<p>T'informem que la trobada en línia «<strong style='color:#324569'>".$titol."</strong>»
-			a càrrec d'Amando Juan, programada per al proper ".$dataTrobada.", l'hem hagut d'anul·lar
-			per qüestions personals del ponent. Esperem poder reprogramar-la per a la tardor del 2022.</p>
+			<p>Us recordem que avui ".$dataTrobada." comença
+			la trobada en línia <strong style='color:#324569'>".$titol."</strong>.</p>
 
-			<p>Si t'has perdut alguna de les trobades anteriors, no dubtis a visitar la pàgina de <a target='_blank' title=\"".$titol."\"
-			style='color:#496baa;text-decoration:none; font-weight:bold;' href='https://www.prisma.cat/trobades-en-linia'>Trobades en línia</a>!</p>
+			<p>Podeu accedir-hi des de l’enllaç següent: <a target='_blank' title=\"".$titol."\"
+			style='color:#496baa;text-decoration:none' href='https://www.prisma.cat".$urlTrobada."'>www.prisma.cat".$urlTrobada."</a>.</p>
 
-			<p>Disculpa les molèsties que t'hàgim pogut ocasionar.</p>
-			<p>Atentament,</p>";
-		}
+			<p>Us hi esperem! :)</p>";
 
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["obtInscTrob"] ) ) {
-			$stmt->bind_param("d", $idTrobada);
-			$stmt->execute();
-			$stmt->bind_result($to);
-			while ( $stmt->fetch() ) {
-				$emailAlumne = new Mail( $qui, $depart );
-				$emailAlumne->setHeaders('PrisMa Secretaria', 'secretaria@prisma.cat', 'secretaria@prisma.cat');
-				$emailAlumne->setSubject($subject);
-				$emailAlumne->setTo($to);
-				$emailAlumne->setMissatge($missatge);
-				$emailAlumne->sendMessage();
+			$subject = "Avís començament de la trobada en línia «".$titol."»";
 
-				echo $missatge."<br />";
+			if ( $idTrobada == 11 or $idTrobada == 19 ) {
+				$subject = "Trobada en línia PrisMa anul·lada: «".$titol."»";
+				$missatge = "<p>Bona tarda a tothom,</p>
 
-				if ( $stmt2=$conWeb2->prepare( $this->consultesBD_Web["updMailTrob"] ) ) {
-					$stmt2->bind_param("sd", $to, $idTrobada);
-					$stmt2->execute();
+				<p>T'informem que la trobada en línia «<strong style='color:#324569'>".$titol."</strong>»
+				a càrrec d'Amando Juan, programada per al proper ".$dataTrobada.", l'hem hagut d'anul·lar
+				per qüestions personals del ponent. Esperem poder reprogramar-la per a la tardor del 2022.</p>
+
+				<p>Si t'has perdut alguna de les trobades anteriors, no dubtis a visitar la pàgina de <a target='_blank' title=\"".$titol."\"
+				style='color:#496baa;text-decoration:none; font-weight:bold;' href='https://www.prisma.cat/trobades-en-linia'>Trobades en línia</a>!</p>
+
+				<p>Disculpa les molèsties que t'hàgim pogut ocasionar.</p>
+				<p>Atentament,</p>";
+			}
+
+			$conWeb->closeStmt();
+
+			if ( $stmt=$conGestioRead->prepareOperation("obtInscTrob") ) {
+				$stmt->bind_param("d", $idTrobada);
+				$stmt->execute();
+				$stmt->bind_result($to);
+				while ( $stmt->fetch() ) {
+					$emailAlumne = new Mail( $qui, $depart );
+					$emailAlumne->setHeaders('PrisMa Secretaria', 'secretaria@prisma.cat', 'secretaria@prisma.cat');
+					$emailAlumne->setSubject($subject);
+					$emailAlumne->setTo($to);
+					$emailAlumne->setMissatge($missatge);
+					$emailAlumne->sendMessage();
+
+					echo $missatge."<br />";
+
+					if ( $stmt2=$conGestioWrite->prepareOperation("updMailTrob") ) {
+						$stmt2->bind_param("sd", $to, $idTrobada);
+						$stmt2->execute();
+					}
+					$conGestioWrite->closeStmt();
 				}
-				$conWeb2->closeStmt();
+			}
+			$conGestioRead->closeStmt();
+
+
+		} finally {
+			try {
+				if ($conGestioRead !== null) $conGestioRead->desconectarBD();
+			} finally {
+				try {
+					if ($conGestioWrite !== null) $conGestioWrite->desconectarBD();
+				} finally {
+					if ($webConnected) $conWeb->desconectarBD();
+				}
 			}
 		}
-		$conWeb->closeStmt();
-
-		$conWeb2->desconectarBD();
-		$conWeb->desconectarBD();
-
 	}
 
 	/* -------------------- Mostra la informació de les trobades ----------------- */

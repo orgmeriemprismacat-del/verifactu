@@ -1,0 +1,128 @@
+{
+  "format": "PRISMA_C43_NATIVE_HOLD_PUBLIC_VERIFICATION_V1",
+  "status": "PASS",
+  "scope": "ISOLATED_C43_LAB_COPIED_SNAPSHOT_ONLY",
+  "latest_actual_attempt": {
+    "status": "PASS",
+    "passed": 18,
+    "failed": 0,
+    "private_result_sha256": "67ea1cf7ab6ac20c6aa4fb6ba1e24966c09bfa06c3b3d636f8fbe47ad9d653bf"
+  },
+  "prior_actual_attempts": [],
+  "checks": [
+    {
+      "check": "actual_new_server_full_post148_fixture",
+      "passed": true
+    },
+    {
+      "check": "read_only_three_fragment_plan",
+      "passed": true
+    },
+    {
+      "check": "partial_ddl_resume_2_fragments_remain",
+      "passed": true
+    },
+    {
+      "check": "partial_ddl_resume_1_fragments_remain",
+      "passed": true
+    },
+    {
+      "check": "three_creates_complete_natural_registration149",
+      "passed": true
+    },
+    {
+      "check": "registered149_replay_empty_hold_no_ddl_no_seed",
+      "passed": true
+    },
+    {
+      "check": "exclusive_activation_drains_existing_readonly_sequence_transaction",
+      "passed": true,
+      "activation_wait_ns": 2059764260
+    },
+    {
+      "check": "unmodified_old_next_existing_checkpoint_blocked_on_new_connection",
+      "passed": true
+    },
+    {
+      "check": "unmodified_old_next_absent_checkpoint_blocked_on_new_connection",
+      "passed": true
+    },
+    {
+      "check": "before_update_barrier_blocks_even_non_counter_noop",
+      "passed": true
+    },
+    {
+      "check": "transactional_exact_hold_and_metadata_admission",
+      "passed": true
+    },
+    {
+      "check": "import_transaction_row_lock_fences_competing_release_rollback_only",
+      "passed": true
+    },
+    {
+      "check": "persistent_hold_survives_retry_and_connection_replacement",
+      "passed": true
+    },
+    {
+      "check": "all_checkpoint_and_chain_cells_and_fiscal_graph_counts_unchanged",
+      "passed": true
+    },
+    {
+      "check": "ordinary_migrate_registered149_recognized_without_seed_files",
+      "passed": true
+    },
+    {
+      "check": "registered149_rejects_real_physical_drift_additive_fixture_retained",
+      "passed": true
+    },
+    {
+      "check": "last_negative_fixture_keeps_active_allocation_barrier_and_unchanged_counters",
+      "passed": true
+    },
+    {
+      "check": "all_reviewed_runtime_sources_stable_and_final_state_unchanged",
+      "passed": true
+    }
+  ],
+  "required_checks_not_yet_passed": [],
+  "runtime_receipt_sha256": "48a4dc419bab0b96cb712dd597324bd82d64813166fd2333750e0f7fe2798233",
+  "native_php_version": "8.4.27",
+  "restored_fixture_release_receipts_sha256": [
+    "623991ad31957211a6ef8dd7d0ada96b4a014fd339e2fef7c08f21dcc5f237b8",
+    "069334604c547835fb9635d71578f058e7326369bf604293ad90ac548918c56d"
+  ],
+  "all_fixture_release_receipts_actual_PASS": true,
+  "native_runtime_warning_prequalification_failed_and_is_retained": true,
+  "restoration_prior_exact_string_verifier_failures_retained": true,
+  "actual_invoice_imports": 0,
+  "real_DEV_or_production_touched": false,
+  "hosting_readiness_certified": false,
+  "runtime_effective_grants_certified": false,
+  "workers_network_AEAT_quiescence_certified": false,
+  "private_schema_UUID_paths_error_message_and_data_rows_excluded": true,
+  "native_mysql_version": "8.0.40",
+  "source149_sha256": "ff53933b62e3653a448c343c985d1acd9fdb19b1e0e49020f3d20df5c427890c",
+  "original148_inventory_sha256": "b255cce79fe3710bb03e6c0fc5d5e9f4a4a6589b0cff8ff8b83f16686a272f94",
+  "source_files_sha256": {
+    "native_test": "b451e394cf18ae5327d420e1117e27cacaf031034c44b267a31b1e8ecbee6cba",
+    "guard": "21e3beccfae1b9745035013c6d0bdd468401dfd4ebeb671d0f0b9d784332f6db",
+    "hold": "fa74f3f558f3da3df71f4004f122147ec02bcdf8df1f42e473501f0705a4f603",
+    "runner": "4efc21d4fc2307af30e6b492d1e70145dbe1173a0172b24fcfd90590e5c5599b",
+    "unchanged_allocator": "eef7e21a673db5e4f63f22ed4f21d8000164e6452ca7918b0d4f382304213b57"
+  },
+  "checkpoint_rows": 2,
+  "fiscal_chain_rows": 1,
+  "counter_or_chain_changes": 0,
+  "manual_migration_ledger_writes": 0,
+  "ordinary_replay_scope": "EXPLICIT_NO_PENDING_SEED_CODE_FIXTURE_ONLY_NOT_CANONICAL_SEED_READINESS",
+  "dedicated_hold_fixture_final_state": "REVIEW_INTENTIONALLY_DIVERGENT_ACTIVE_HOLD",
+  "dedicated_hold_fixture_ready_for_import": false,
+  "synthetic_hold_binding_is_not_an_invoice_import_permit": true,
+  "hold_remains_ACTIVE": true,
+  "automatic_release_performed": false,
+  "seeds_executed": false,
+  "all_checkpoint_and_chain_cells_unchanged": true,
+  "fiscal_graph_counts_unchanged": true,
+  "decision_id": "EXEC-MIGRACIO-PERMIS-HISTORIC-ACOTAT-I-CRONOLOGIA-RECTIFICATIVES-2026-11-04-43",
+  "policy_sha256": "34c5291ec4da74abe86a7d8954e9f2c4dcd4ccea33fdd5040c349cf08de51baa"
+}

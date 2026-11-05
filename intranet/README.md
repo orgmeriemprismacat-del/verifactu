@@ -212,3 +212,5 @@ Manifest de fonts/dependències: `config/credit-creation-deployment.json`.
 Configuració inerta: `config/credit-creation.runtime.example.ini`; UI/API OFF.
 No s’ha desplegat ni activat. Les proves de navegador no substitueixen la
 verificació de la sessió corporativa real, les evidències comptables ni DEV/PRE.
+
+**Migracions #1410, continuació15:** [routing administratiu GESTIO](../documentacio/05-bases-de-dades/MIGRACIO-CONSUMIDORS-ADMIN-GESTIO-2026-10-29.md) per als cinc mètodes d’observacions/trobades. Configuració administrativa separada i explícita, sense fallback WEB; provisionament i aplicació DEV pendents. El lector històric SELECT-only es conserva.

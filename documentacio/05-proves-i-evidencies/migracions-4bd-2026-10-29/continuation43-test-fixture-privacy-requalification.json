@@ -1,0 +1,39 @@
+{
+  "format": "PRISMA_C43_TEST_FIXTURE_PRIVACY_REQUALIFICATION_V1",
+  "status": "PASS_TEST_ONLY_SYNTHETIC_FIXTURE_REQUALIFICATION",
+  "scope": "One pure UC011 reconciler test fixture; historical qualification results retain their original byte profile.",
+  "path": "sif/tests/run-uc011-identity-first-aliases-no-db.php",
+  "owner_source_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+  "owner_source_test_sha256": "124a3235f083b799cd563ae2113cc4829b4b7de988bc71d7359b280fe8443082",
+  "sanitized_test_sha256": "71f977627681ac177daaae982a4877f5e1abd1f3475e573a4806bf4e3d6a298b",
+  "reason": "The promoted test used a legacy numbering tuple present in a pinned private source snapshot. All identity, numbering, year and UUID example literals were replaced with invented values before publication.",
+  "source_customer_names_contacts_or_billing_fields_in_test": false,
+  "new_fixture_identity_or_number_matches_in_pinned_original_and_target_indexes": 0,
+  "invented_fixture_declaration_added": true,
+  "executed": {
+    "php": "8.4.27",
+    "suite_cases_passed": 10,
+    "suite_cases_failed": 0,
+    "exit_code": 0,
+    "stderr_bytes": 0,
+    "real_mysql": false,
+    "database_connections": 0
+  },
+  "provenance": {
+    "historical_promotion_manifest_sha256": "31a8efa7e305b3960a9b3e53a46c738f6816f248cb37f2a77ac97e409834a166",
+    "historical_offline_report": "continuation43-offline-verification.json",
+    "historical_offline_report_sha256": "3bf085f3ebffaf7873ebccfe0e3acc1d6f6e5d01a89accc5072f51b55e4a1555",
+    "historical_18_suite_execution_relabelled_as_new_bytes": false,
+    "other_17_suite_sources_unchanged": true,
+    "native_rehearsal_source57_qualified_before_fixture_change": true
+  },
+  "unchanged": {
+    "runtime_classes": true,
+    "historical_source_inputs65_and_separate7": true,
+    "final_preparation_source90": true,
+    "final_preparation_source58": true,
+    "database_data_or_structure": true
+  },
+  "private_original_test_and_metadata_retained_outside_repository": true,
+  "production_data_or_private_source_hashes_in_this_report": false
+}

@@ -1,0 +1,78 @@
+{
+  "format": "PRISMA_GESTIO_ESTAT_ENGINE_CONTRACT_V1",
+  "basis": "Physical gestio_dev (5).sql schema reconstructed in isolated MySQL 8.4; no row data included. Engine is the only intended alteration.",
+  "expected": {
+    "table": {
+      "ENGINE": "InnoDB",
+      "TABLE_COLLATION": "utf8mb4_0900_ai_ci",
+      "CREATE_OPTIONS": ""
+    },
+    "columns": [
+      {
+        "COLUMN_NAME": "ID",
+        "COLUMN_TYPE": "int",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null,
+        "EXTRA": "auto_increment",
+        "CHARACTER_SET_NAME": null,
+        "COLLATION_NAME": null,
+        "GENERATION_EXPRESSION": ""
+      },
+      {
+        "COLUMN_NAME": "DNI",
+        "COLUMN_TYPE": "varchar(20)",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null,
+        "EXTRA": "",
+        "CHARACTER_SET_NAME": "utf8mb4",
+        "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+        "GENERATION_EXPRESSION": ""
+      },
+      {
+        "COLUMN_NAME": "SITUACIO",
+        "COLUMN_TYPE": "varchar(400)",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null,
+        "EXTRA": "",
+        "CHARACTER_SET_NAME": "utf8mb4",
+        "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+        "GENERATION_EXPRESSION": ""
+      },
+      {
+        "COLUMN_NAME": "DATA",
+        "COLUMN_TYPE": "date",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null,
+        "EXTRA": "",
+        "CHARACTER_SET_NAME": null,
+        "COLLATION_NAME": null,
+        "GENERATION_EXPRESSION": ""
+      },
+      {
+        "COLUMN_NAME": "observacions",
+        "COLUMN_TYPE": "text",
+        "IS_NULLABLE": "YES",
+        "COLUMN_DEFAULT": null,
+        "EXTRA": "",
+        "CHARACTER_SET_NAME": "utf8mb4",
+        "COLLATION_NAME": "utf8mb4_0900_ai_ci",
+        "GENERATION_EXPRESSION": ""
+      }
+    ],
+    "indexes": [
+      {
+        "INDEX_NAME": "PRIMARY",
+        "NON_UNIQUE": 0,
+        "SEQ_IN_INDEX": 1,
+        "COLUMN_NAME": "ID",
+        "COLLATION": "A",
+        "SUB_PART": null,
+        "INDEX_TYPE": "BTREE",
+        "IS_VISIBLE": "YES",
+        "EXPRESSION": null
+      }
+    ],
+    "foreign_keys": [],
+    "checks": []
+  }
+}

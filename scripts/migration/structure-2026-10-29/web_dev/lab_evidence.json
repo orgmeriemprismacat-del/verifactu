@@ -1,0 +1,69 @@
+{
+  "format": "PRISMA_WEB_STRUCTURE_LAB_EVIDENCE_V1",
+  "mysql_version": "8.4.13",
+  "offline_checks": {
+    "all_27_canonical_migrations_classified": true,
+    "export_consistency": true,
+    "python_syntax": true,
+    "readonly_files_select_only": true,
+    "source_exports_without_top_level_dml": true
+  },
+  "ok": true,
+  "protected_schema_connections": 0,
+  "row_data_imported_from_dump": false,
+  "snapshot_sha256": "a2eed15fd013794088d3e9ed2e48a5c954c445c6b4de94606876d5e55bd0f4f3",
+  "tests": [
+    {
+      "additive_applied": 34,
+      "additive_replay_applied": 0,
+      "case": "pinned_ddl_incremental_existing_rows",
+      "ddl_statements_restored": 202,
+      "dni_collation_default_comment_preserved": true,
+      "dni_width_after": 30,
+      "dni_width_before": 10,
+      "existing_row_values_preserved": true,
+      "existing_synthetic_rows": 4,
+      "new_historical_fields_remain_null": true,
+      "readonly_statements_executed": 17,
+      "schema": "migration_lab_web_structure_f57484ff40244ade",
+      "shared_idpag_preserved": true,
+      "singleton_check_applied": true,
+      "singleton_check_replay_applied": false,
+      "tables_after": 89,
+      "tables_before": 68
+    },
+    {
+      "additive_applied": 34,
+      "additive_replay_applied": 0,
+      "case": "wider_dni_preservation",
+      "ddl_statements_restored": 202,
+      "dni_collation_default_comment_preserved": true,
+      "dni_width_after": 64,
+      "dni_width_before": 64,
+      "existing_row_values_preserved": true,
+      "existing_synthetic_rows": 4,
+      "new_historical_fields_remain_null": true,
+      "readonly_statements_executed": 17,
+      "schema": "migration_lab_web_structure_97bc2d9a12614ddc",
+      "shared_idpag_preserved": true,
+      "singleton_check_applied": true,
+      "singleton_check_replay_applied": false,
+      "tables_after": 89,
+      "tables_before": 68
+    },
+    {
+      "blocked_before_first_ddl": true,
+      "case": "divergent_schema_refusal",
+      "review_operations": 1,
+      "schema": "migration_lab_web_structure_1898c0d0e36c4217",
+      "tables_after": 68,
+      "tables_before": 68
+    }
+  ],
+  "verified_artifacts": {
+    "scripts/migration/4bd-2026-10-29/additive_schema_runner.py": "349bdab6068faec183c109ad5335a0d94cc8687361a5190e7767ebd58032071d",
+    "scripts/migration/4bd-2026-10-29/prepare_idpag_sequence_schema.py": "bab477f819cf8f90d4ed66e5c7a2643434dc82ce67c097ab1822e4c724c156b8",
+    "scripts/migration/4bd-2026-10-29/web_schema_contract.json": "9495f639c00bbf95959c7289e0757a6642b01d8d48dde2b2109bcc8b2d54ba0b",
+    "scripts/migration/structure-2026-10-29/web_dev/verify_lab.py": "d4db333f68f33ba4ac2c8b20b32ab92dcaeabd4630ab3b30b6dcf674056a4ea8"
+  }
+}

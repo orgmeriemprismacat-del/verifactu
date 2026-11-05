@@ -1,0 +1,1777 @@
+{
+  "source_sha256": "5545d753b09a17e9583bcef80772de80678bcb12e1975dc5681325f93fddf7a8",
+  "table_count": 95,
+  "tables": {
+    "academic_economic_state_event": {
+      "columns": [
+        "ACADEMIC_STATE_AFTER",
+        "ACADEMIC_STATE_BEFORE",
+        "ACCESS_STATE_AFTER",
+        "ACCESS_STATE_BEFORE",
+        "ACTION",
+        "ACTOR_ID",
+        "ACTOR_TYPE",
+        "CAUSATION_ID",
+        "CORRELATION_ID",
+        "ECONOMIC_SNAPSHOT_HASH",
+        "ECONOMIC_STATE_SNAPSHOT",
+        "ENROLLMENT_KEY",
+        "METADATA_JSON",
+        "OCCURRED_AT",
+        "PARTICIPANT_PARTY_KEY",
+        "REASON_CODE",
+        "RECORDED_AT",
+        "RESULT",
+        "RULE_VERSION",
+        "UUID_EVENT",
+        "UUID_OPERATION"
+      ]
+    },
+    "academic_reconciliation_item": {
+      "columns": [
+        "CREATED_AT",
+        "DIFFERENCE_JSON",
+        "DIFFERENCE_TYPE",
+        "ENROLLMENT_KEY",
+        "EXTERNAL_REFERENCE",
+        "EXTERNAL_SYSTEM",
+        "PRODUCT_EDITION",
+        "RESOLUTION_ACTION",
+        "RESOLUTION_RESULT_JSON",
+        "RESOLUTION_STATUS",
+        "RESOLVED_AT",
+        "RESOLVED_BY",
+        "SOURCE_SNAPSHOT_HASH",
+        "SUBJECT_KEY",
+        "TARGET_SNAPSHOT_HASH",
+        "UUID_ACADEMIC_ITEM",
+        "UUID_OPERATION",
+        "UUID_RUN"
+      ]
+    },
+    "address_validation_case": {
+      "columns": [
+        "ADDRESS_ROLE",
+        "CORRELATION_ID",
+        "CREATED_AT",
+        "DECISION_REASON",
+        "NORMALIZATION_RULE_VERSION",
+        "NORMALIZED_ADDRESS_JSON",
+        "ORIGINAL_ADDRESS_HASH",
+        "ORIGINAL_ADDRESS_JSON",
+        "PROPAGATION_RESULT_JSON",
+        "REQUESTED_AT",
+        "REVIEWED_AT",
+        "REVIEWED_BY",
+        "SOURCE_REFERENCE",
+        "SOURCE_SYSTEM",
+        "STATUS",
+        "SUBJECT_KEY",
+        "UUID_ADDRESS_VALIDATION",
+        "UUID_OPERATION"
+      ]
+    },
+    "aeat_submission_attempt": {
+      "columns": [
+        "ATTEMPT_NO",
+        "CREATED_AT",
+        "ENDPOINT_CODE",
+        "ENVIRONMENT",
+        "ERROR_CODE",
+        "ERROR_DETAIL",
+        "EVIDENCE_HTTP_STATUS",
+        "EVIDENCE_ID",
+        "EVIDENCE_RESPONSE_SHA256",
+        "FACTURA_REGISTRE_ID",
+        "FINISHED_AT",
+        "FISCAL_QUEUE_ID",
+        "ID",
+        "REQUEST_HASH",
+        "RESPONSE_CODE",
+        "RESPONSE_CSV",
+        "RESPONSE_HTTP_CODE",
+        "RESPONSE_JSON",
+        "STARTED_AT",
+        "STATUS",
+        "UUID_ATTEMPT"
+      ]
+    },
+    "aeat_worker_state": {
+      "columns": [
+        "ID",
+        "NEXT_SEND_AT",
+        "UPDATED_AT"
+      ]
+    },
+    "backup_restore_evidence": {
+      "columns": [
+        "BACKUP_HASH",
+        "BACKUP_REFERENCE",
+        "CORRELATION_ID",
+        "CREATED_AT",
+        "ENVIRONMENT",
+        "EVIDENCE_JSON",
+        "EXECUTED_BY",
+        "FINISHED_AT",
+        "ID",
+        "INTEGRITY_RESULT",
+        "OPERATION_TYPE",
+        "RPO_MINUTES",
+        "RTO_MINUTES",
+        "SCOPE_JSON",
+        "STARTED_AT",
+        "STATUS",
+        "UUID_EVIDENCE"
+      ]
+    },
+    "billing_profile_history": {
+      "columns": [
+        "ACTOR_ID",
+        "BILLING_SNAPSHOT_JSON",
+        "CHANGE_REASON",
+        "CORRELATION_ID",
+        "CREATED_AT",
+        "ID",
+        "SNAPSHOT_HASH",
+        "SUBJECT_ID",
+        "SUBJECT_TYPE",
+        "UUID_PROFILE_VERSION",
+        "VALID_FROM",
+        "VALID_TO",
+        "VERSION_NO"
+      ]
+    },
+    "capacity_reservation": {
+      "columns": [
+        "CONFIRMED_AT",
+        "CREATED_AT",
+        "EXPIRES_AT",
+        "IDEMPOTENCY_KEY",
+        "LOCK_VERSION",
+        "QUANTITY",
+        "RELEASED_AT",
+        "RELEASE_REASON",
+        "RESOURCE_KEY",
+        "RESOURCE_TYPE",
+        "STATUS",
+        "UPDATED_AT",
+        "UUID_CAPACITY_RESERVATION",
+        "UUID_LINE",
+        "UUID_OPERATION",
+        "WAITLIST_POSITION"
+      ]
+    },
+    "commercial_entitlement": {
+      "columns": [
+        "CANCELLED_AT",
+        "CODE_HASH",
+        "CONSUMED_AT",
+        "CONSUMED_UUID_OPERATION",
+        "CREATED_AT",
+        "CURRENCY",
+        "DISCOUNT_PERCENT",
+        "ENTITLEMENT_TYPE",
+        "EXPIRES_AT",
+        "FACE_VALUE",
+        "HOLDER_PARTY_KEY",
+        "IDEMPOTENCY_KEY",
+        "ISSUED_AT",
+        "ORIGIN_UUID_OPERATION",
+        "RESERVED_AT",
+        "RULE_SNAPSHOT_JSON",
+        "RULE_VERSION",
+        "STATUS",
+        "UPDATED_AT",
+        "UUID_ENTITLEMENT"
+      ]
+    },
+    "commercial_entitlement_event": {
+      "columns": [
+        "ACTION",
+        "ACTOR_ID",
+        "ACTOR_TYPE",
+        "CAUSATION_ID",
+        "CHANGESET_JSON",
+        "CORRELATION_ID",
+        "FROM_STATUS",
+        "OCCURRED_AT",
+        "REASON_CODE",
+        "RECORDED_AT",
+        "RESULT",
+        "TO_STATUS",
+        "UUID_ENTITLEMENT",
+        "UUID_EVENT",
+        "UUID_OPERATION"
+      ]
+    },
+    "commercial_operation": {
+      "columns": [
+        "CAPACITY_SNAPSHOT_JSON",
+        "CLASSIFICATION",
+        "CLASSIFICATION_REASON",
+        "CREATED_AT",
+        "CREATED_BY",
+        "CURRENCY",
+        "DISCOUNT_AMOUNT",
+        "EXPIRES_AT",
+        "GROSS_AMOUNT",
+        "IDEMPOTENCY_KEY",
+        "NET_AMOUNT",
+        "OPERATION_TYPE",
+        "PRICE_SNAPSHOT_JSON",
+        "PRODUCT_CODE",
+        "PRODUCT_EDITION",
+        "PRODUCT_TYPE",
+        "SOURCE_CHANNEL",
+        "SOURCE_ID",
+        "SOURCE_TYPE",
+        "STATUS",
+        "TAX_SNAPSHOT_JSON",
+        "UPDATED_AT",
+        "UUID_FACTURA",
+        "UUID_INTENT",
+        "UUID_OPERATION",
+        "UUID_PAYMENT"
+      ]
+    },
+    "commercial_operation_line": {
+      "columns": [
+        "CREATED_AT",
+        "DESCRIPTION",
+        "DISCOUNT_AMOUNT",
+        "EXEMPTION_OR_NON_SUBJECT_REASON",
+        "GROSS_AMOUNT",
+        "LINE_TYPE",
+        "NET_AMOUNT",
+        "ORDRE",
+        "PARENT_UUID_LINE",
+        "PARTICIPANT_PARTY_KEY",
+        "PRICE_RULE_VERSION",
+        "PRODUCT_CODE",
+        "PRODUCT_EDITION",
+        "PRODUCT_TYPE",
+        "QUANTITY",
+        "SNAPSHOT_JSON",
+        "STATUS",
+        "TAX_AMOUNT",
+        "TAX_RATE",
+        "TAX_REGIME",
+        "UNIT_PRICE",
+        "UPDATED_AT",
+        "UUID_LINE",
+        "UUID_OPERATION"
+      ]
+    },
+    "commercial_operation_party": {
+      "columns": [
+        "CREATED_AT",
+        "EMAIL",
+        "ID",
+        "LEGACY_PERSON_ID",
+        "LINE_AMOUNT",
+        "NIF_CIF",
+        "NOM_RAO",
+        "PARTY_KEY",
+        "PARTY_ROLE",
+        "PRODUCT_CODE",
+        "PRODUCT_EDITION",
+        "SNAPSHOT_JSON",
+        "UUID_OPERATION"
+      ]
+    },
+    "communication_consent": {
+      "columns": [
+        "CAPTURED_AT",
+        "CHANNEL",
+        "CREATED_AT",
+        "CURRENT_EVENT_UUID",
+        "EXPIRES_AT",
+        "LAWFUL_BASIS",
+        "NOTICE_VERSION",
+        "PURPOSE_CODE",
+        "SCOPE_CODE",
+        "SOURCE_REFERENCE",
+        "SOURCE_SYSTEM",
+        "STATUS",
+        "SUBJECT_KEY",
+        "UPDATED_AT",
+        "UUID_CONSENT",
+        "WITHDRAWN_AT"
+      ]
+    },
+    "communication_consent_event": {
+      "columns": [
+        "ACTION",
+        "ACTOR_ID",
+        "ACTOR_TYPE",
+        "CORRELATION_ID",
+        "EVIDENCE_HASH",
+        "FROM_STATUS",
+        "METADATA_JSON",
+        "NOTICE_VERSION",
+        "OCCURRED_AT",
+        "REASON_CODE",
+        "RECORDED_AT",
+        "RESULT",
+        "SOURCE_REFERENCE",
+        "SOURCE_SYSTEM",
+        "TO_STATUS",
+        "UUID_CONSENT",
+        "UUID_EVENT"
+      ]
+    },
+    "course_change_economic_movement": {
+      "columns": [
+        "AMOUNT",
+        "CREATED_AT",
+        "CURRENCY",
+        "DETAILS_JSON",
+        "IDEMPOTENCY_KEY",
+        "MOVEMENT_TYPE",
+        "STATUS",
+        "UUID_EVENT",
+        "UUID_MOVEMENT"
+      ]
+    },
+    "course_change_enrollment_lock": {
+      "columns": [
+        "SOURCE_ENROLLMENT_ID",
+        "UPDATED_AT"
+      ]
+    },
+    "course_change_event": {
+      "columns": [
+        "ACADEMIC_COMPLETED_AT",
+        "ACTOR_ID",
+        "ACTOR_ROLE",
+        "COMPLETED_AT",
+        "CONFIRMED_AT",
+        "CORRELATION_ID",
+        "CREATED_AT",
+        "DECISION_JSON",
+        "ECONOMIC_ACTION",
+        "FISCAL_ACTION",
+        "IDEMPOTENCY_KEY",
+        "PARENT_UUID_EVENT",
+        "PREVIEW_FINGERPRINT",
+        "PREVIEW_JSON",
+        "REASON",
+        "SOURCE_COURSE",
+        "SOURCE_ENROLLMENT_ID",
+        "STATUS",
+        "TARGET_COURSE",
+        "TARGET_ENROLLMENT_ID",
+        "UUID_EVENT"
+      ]
+    },
+    "course_change_event_legacy_20260915": {
+      "columns": [
+        "CREATED_AT",
+        "DIFFERENCE_AMOUNT",
+        "DISCOUNT_SNAPSHOT_JSON",
+        "ECONOMIC_DECISION",
+        "FISCAL_DECISION",
+        "ID",
+        "MANAGEMENT_FEE",
+        "ORIGINAL_AMOUNT",
+        "SOURCE_COURSE_ID",
+        "SOURCE_ENROLLMENT_ID",
+        "TARGET_AMOUNT",
+        "TARGET_COURSE_ID",
+        "TARGET_ENROLLMENT_ID",
+        "UUID_CHANGE",
+        "UUID_OPERATIONAL_EVENT",
+        "UUID_RESULT_INVOICE",
+        "UUID_RESULT_PAYMENT"
+      ]
+    },
+    "course_change_fiscal_effect": {
+      "columns": [
+        "CLASSIFICATION_EVENT_UUID",
+        "RECTIFICATION_AUDIT_EVENT_UUID",
+        "RECTIFICATION_OPERATIONAL_EVENT_UUID",
+        "STATUS",
+        "UUID_EVENT",
+        "UUID_FACTURA_ORIGINAL",
+        "UUID_FACTURA_RECTIFICATIVA",
+        "UUID_FACTURA_REEMESA",
+        "VERIFIED_AT"
+      ]
+    },
+    "course_change_phase_event": {
+      "columns": [
+        "ACTOR_ID",
+        "DETAILS_JSON",
+        "ID",
+        "OCCURRED_AT",
+        "PHASE",
+        "RESULT",
+        "UUID_EVENT",
+        "UUID_PHASE_EVENT"
+      ]
+    },
+    "credit_balance": {
+      "columns": [
+        "CREATED_AT",
+        "ESTAT",
+        "HOLDER_ID",
+        "HOLDER_NIF_CIF",
+        "HOLDER_NOM_RAO",
+        "HOLDER_TYPE",
+        "ID",
+        "IDEMPOTENCY_KEY",
+        "IDEMPOTENCY_PAYLOAD_HASH",
+        "IMPORT_DISPONIBLE",
+        "IMPORT_ORIGINAL",
+        "REVIEW_AFTER",
+        "SOURCE_ID",
+        "SOURCE_TYPE",
+        "UUID_CREDIT",
+        "UUID_FACTURA_ORIGEN",
+        "UUID_FACTURA_RECTIFICATIVA"
+      ]
+    },
+    "discount_evidence": {
+      "columns": [
+        "ACCESS_CLASSIFICATION",
+        "CONTENT_HASH",
+        "CREATED_AT",
+        "DELETED_AT",
+        "DELETE_AFTER",
+        "DELETION_PROOF_HASH",
+        "EVIDENCE_TYPE",
+        "LAST_STORAGE_ERROR_CODE",
+        "MIME_TYPE",
+        "ORIGINAL_NAME_HASH",
+        "PURPOSE_CODE",
+        "RETENTION_POLICY_CODE",
+        "SIZE_BYTES",
+        "STORAGE_FAILED_AT",
+        "STORAGE_REF",
+        "STORAGE_STATUS",
+        "STORED_AT",
+        "UPLOADED_BY",
+        "UPLOAD_IDEMPOTENCY_KEY",
+        "UUID_EVIDENCE",
+        "UUID_VALIDATION"
+      ]
+    },
+    "discount_validation": {
+      "columns": [
+        "CREATED_AT",
+        "DISCOUNT_TYPE",
+        "EVIDENCE_HASH",
+        "EVIDENCE_STORAGE_REF",
+        "FUTURE_ENTITLEMENT_REF",
+        "IDEMPOTENCY_KEY",
+        "REJECTION_REASON",
+        "REQUESTED_AT",
+        "RESULT_DISCOUNT_AMOUNT",
+        "RULE_SNAPSHOT_JSON",
+        "RULE_VERSION",
+        "STATUS",
+        "SUBJECT_PARTY_KEY",
+        "UUID_OPERATION",
+        "UUID_VALIDATION",
+        "VALIDATED_AT",
+        "VALIDATED_BY"
+      ]
+    },
+    "document_job": {
+      "columns": [
+        "ATTEMPTS",
+        "CORRELATION_ID",
+        "CREATED_AT",
+        "DOCUMENT_TYPE",
+        "FACTURA_DOCUMENT_ID",
+        "FINISHED_AT",
+        "GENERATOR_VERSION",
+        "ID",
+        "IDEMPOTENCY_KEY",
+        "LAST_ERROR",
+        "LOCKED_AT",
+        "MAX_ATTEMPTS",
+        "NEXT_ATTEMPT_AT",
+        "OUTPUT_HASH",
+        "STATUS",
+        "STORAGE_KEY",
+        "UUID_FACTURA",
+        "UUID_JOB"
+      ]
+    },
+    "edition_lifecycle_event": {
+      "columns": [
+        "ACTION",
+        "ACTOR_ID",
+        "AFFECTED_OPERATION_COUNT",
+        "AFFECTED_RESERVATION_COUNT",
+        "CORRELATION_ID",
+        "EFFECTIVE_AT",
+        "METADATA_JSON",
+        "OCCURRED_AT",
+        "PRODUCT_CODE",
+        "PRODUCT_EDITION",
+        "PRODUCT_TYPE",
+        "REASON_CODE",
+        "RECORDED_AT",
+        "RESULT",
+        "SNAPSHOT_AFTER_HASH",
+        "SNAPSHOT_BEFORE_HASH",
+        "STATUS_AFTER",
+        "STATUS_BEFORE",
+        "UUID_EDITION_EVENT"
+      ]
+    },
+    "edition_operation_impact": {
+      "columns": [
+        "CREATED_AT",
+        "ECONOMIC_DECISION",
+        "FISCAL_DECISION",
+        "ID",
+        "IMPACT_TYPE",
+        "REQUIRED_ACTION",
+        "RESOLVED_AT",
+        "RESOLVED_BY",
+        "RESULT_JSON",
+        "STATUS",
+        "UUID_CAPACITY_RESERVATION",
+        "UUID_EDITION_EVENT",
+        "UUID_OPERATION"
+      ]
+    },
+    "electronic_invoice_delivery": {
+      "columns": [
+        "ATTEMPT_COUNT",
+        "CHANNEL",
+        "CREATED_AT",
+        "DELIVERED_AT",
+        "DELIVERY_PROOF_HASH",
+        "DELIVERY_PROOF_STORAGE_REF",
+        "FACTURA_DOCUMENT_ID",
+        "FIRST_ATTEMPT_AT",
+        "FORMAT_CODE",
+        "FORMAT_VERSION",
+        "IDEMPOTENCY_KEY",
+        "LAST_ERROR_CODE",
+        "LAST_ERROR_MESSAGE",
+        "NEXT_RETRY_AT",
+        "RECIPIENT_ADDRESS_HASH",
+        "STATUS",
+        "UPDATED_AT",
+        "UUID_DELIVERY",
+        "UUID_FACTURA"
+      ]
+    },
+    "enrollment_cancellation_case": {
+      "columns": [
+        "ACTOR_ID",
+        "ACTOR_ROLES",
+        "COMPLETED_AT",
+        "CORRELATION_ID",
+        "CREATED_AT",
+        "DECISION_HASH",
+        "DECISION_JSON",
+        "ENROLLMENT_ID",
+        "ID",
+        "REASON_CODE",
+        "REQUEST_HASH",
+        "REQUEST_ID",
+        "REQUEST_JSON",
+        "RESULT_JSON",
+        "REVIEW_REASON",
+        "SNAPSHOT_HASH",
+        "SNAPSHOT_JSON",
+        "STATE",
+        "UPDATED_AT",
+        "UUID_CASE"
+      ]
+    },
+    "enrollment_cancellation_case_revision": {
+      "columns": [
+        "ACTOR_ID",
+        "CREATED_AT",
+        "DECISION_HASH",
+        "DECISION_JSON",
+        "ID",
+        "REQUEST_ID",
+        "RESULT_JSON",
+        "REVIEW_REASON",
+        "REVIEW_REQUIRED",
+        "REVISION_NO",
+        "UUID_REVISION"
+      ]
+    },
+    "enrollment_cancellation_event": {
+      "columns": [
+        "CANCELLATION_REASON",
+        "CREATED_AT",
+        "CREDIT_AMOUNT",
+        "ECONOMIC_DECISION",
+        "EFFECTIVE_AT",
+        "ENROLLMENT_ID",
+        "FISCAL_DECISION",
+        "ID",
+        "NON_RETURN_REASON",
+        "RETURN_AMOUNT",
+        "UUID_CANCELLATION",
+        "UUID_CREDIT",
+        "UUID_OPERATIONAL_EVENT",
+        "UUID_RECTIFYING_INVOICE",
+        "UUID_REFUND_PAYMENT"
+      ]
+    },
+    "enrollment_fund_movement": {
+      "columns": [
+        "CORRELATION_ID",
+        "CREATED_AT",
+        "CURRENCY",
+        "ID",
+        "IDEMPOTENCY_KEY",
+        "ID_FACTURA_LINIA",
+        "ID_INSC_DESTI",
+        "ID_INSC_ORIGEN",
+        "IMPORT",
+        "MOVEMENT_TYPE",
+        "NOTES",
+        "ORDRE",
+        "REVERSES_UUID_MOVEMENT",
+        "UUID_CREDIT",
+        "UUID_FACTURA",
+        "UUID_MOVEMENT",
+        "UUID_OPERATION",
+        "UUID_PAYMENT"
+      ]
+    },
+    "enrollment_fund_movement_provenance": {
+      "columns": [
+        "CREATED_AT",
+        "ID",
+        "IMPORT",
+        "ORDRE",
+        "RELATION_TYPE",
+        "UUID_MOVEMENT",
+        "UUID_SOURCE_MOVEMENT"
+      ]
+    },
+    "enrollment_import_item": {
+      "columns": [
+        "ERROR_CODE",
+        "ERROR_MESSAGE",
+        "ID",
+        "INPUT_SNAPSHOT_JSON",
+        "PROCESSED_AT",
+        "RESULT_ENROLLMENT_ID",
+        "RESULT_JSON",
+        "ROW_HASH",
+        "ROW_NUMBER",
+        "SOURCE_ENROLLMENT_ID",
+        "STATUS",
+        "UUID_IMPORT_RUN",
+        "UUID_OPERATION"
+      ]
+    },
+    "enrollment_import_run": {
+      "columns": [
+        "ACCEPTED_ROWS",
+        "COMPLETED_AT",
+        "CREATED_AT",
+        "CREATED_BY",
+        "FORMAT_VERSION",
+        "IDEMPOTENCY_KEY",
+        "REJECTED_ROWS",
+        "REUSED_ROWS",
+        "SOURCE_CHANNEL",
+        "SOURCE_HASH",
+        "SOURCE_STORAGE_REF",
+        "STARTED_AT",
+        "STATUS",
+        "TOTAL_ROWS",
+        "UUID_IMPORT_RUN"
+      ]
+    },
+    "errors_verifactu": {
+      "columns": [
+        "ASSIGNED_TO",
+        "CLOSURE_CRITERIA",
+        "CORRELATION_ID",
+        "CREATED_AT",
+        "DETAILS",
+        "ESTAT",
+        "ID",
+        "IDEMPOTENCY_KEY",
+        "IDEMPOTENCY_PAYLOAD_HASH",
+        "REASON_CODE",
+        "RESOLUTION_NOTES",
+        "RESOLVED_AT",
+        "RESOURCE_ID",
+        "RESOURCE_TYPE",
+        "SEVERITY",
+        "SOURCE_ID",
+        "SOURCE_TYPE",
+        "TIPUS_INCIDENCIA",
+        "UPDATED_AT",
+        "UUID_FACTURA",
+        "UUID_INCIDENT",
+        "UUID_PAYMENT"
+      ]
+    },
+    "external_identity_link": {
+      "columns": [
+        "CREATED_AT",
+        "EXTERNAL_ID",
+        "IDENTITY_TYPE",
+        "NORMALIZED_DOCUMENT_HASH",
+        "NORMALIZED_EMAIL_HASH",
+        "SNAPSHOT_HASH",
+        "STATUS",
+        "SUBJECT_KEY",
+        "SYSTEM_CODE",
+        "UUID_IDENTITY_LINK",
+        "VALID_FROM",
+        "VALID_TO",
+        "VERIFIED_AT",
+        "VERIFIED_BY"
+      ]
+    },
+    "fact_rels": {
+      "columns": [
+        "CREATED_AT",
+        "DS_ORDER",
+        "FACTURA_RELACIONADA",
+        "ID",
+        "IDPAG",
+        "ID_FACTURA_LINIA",
+        "RELATION_TYPE",
+        "SOURCE_ID",
+        "SOURCE_TYPE",
+        "UUID_FACTURA",
+        "VISIBLE_ALUMNE"
+      ]
+    },
+    "fact_rels_context": {
+      "columns": [
+        "CORRELATION_ID",
+        "CREATED_AT",
+        "CREATED_BY",
+        "FACT_RELS_ID",
+        "ID",
+        "RELATION_REASON",
+        "UUID_OPERATIONAL_EVENT",
+        "VISIBILITY_REASON"
+      ]
+    },
+    "factura": {
+      "columns": [
+        "ANY_FACT",
+        "BASE_IMPOSABLE",
+        "BILLING_ADRECA",
+        "BILLING_CP",
+        "BILLING_EMAIL",
+        "BILLING_NIF_CIF",
+        "BILLING_NOM_RAO",
+        "BILLING_PAIS",
+        "BILLING_POBLACIO",
+        "BILLING_PROVINCIA",
+        "CAUSA_EXEMPCIO_NO_SUBJECTA",
+        "CREATED_AT",
+        "CREATED_BY",
+        "DATA_EMISSIO",
+        "DATA_OPERACIO",
+        "DATA_PAGAMENT",
+        "DESCRIPCIO_OPERACIO",
+        "DESC_IMPORT",
+        "EMESA_ABANS_COBRAMENT",
+        "EMISSOR_NIF",
+        "EMISSOR_NOM",
+        "ESTAT_AEAT",
+        "ESTAT_COBRAMENT",
+        "ESTAT_FACTURA",
+        "E_FACT",
+        "GENERATED_TIMEZONE",
+        "ID",
+        "IDEMPOTENCY_KEY",
+        "IDEMPOTENCY_PAYLOAD_HASH",
+        "IMPORT_BASE",
+        "INVERSIO_SUBJECTE_PASSIU",
+        "IVA_IMPORT",
+        "IVA_PCT",
+        "IVA_REGIM",
+        "NUM_SEQ",
+        "NUM_VISIBLE",
+        "PRODUCTOR_NIF",
+        "RECARREC_EQUIVALENCIA_IMPORT",
+        "RECARREC_EQUIVALENCIA_PCT",
+        "SIF_CODE",
+        "SIF_VERSION",
+        "SOURCE_CHANNEL",
+        "TIPUS_FACTURA",
+        "TIPUS_SERIE",
+        "TOTAL",
+        "UUID_FACTURA"
+      ]
+    },
+    "factura_documents": {
+      "columns": [
+        "CREATED_AT",
+        "DOCUMENT_VERSION",
+        "ESTAT",
+        "HASH_FITXER",
+        "ID",
+        "PATH_FITXER",
+        "QR_DATA_HASH",
+        "QR_URL",
+        "STORAGE_REF",
+        "TIPUS",
+        "UUID_FACTURA",
+        "VERIFACTU_TEXT"
+      ]
+    },
+    "factura_linia": {
+      "columns": [
+        "BASE_IMPOSABLE",
+        "CAUSA_EXEMPCIO_NO_SUBJECTA",
+        "CONCEPTE",
+        "CREATED_AT",
+        "DESC_CODI_PROMO",
+        "DESC_ID",
+        "DESC_IMPORT",
+        "DESC_MODE",
+        "DESC_MOTIU_INTERN",
+        "DESC_ORIGEN",
+        "DESC_PCT",
+        "DESC_TEXT_VISIBLE",
+        "DETALL",
+        "ID",
+        "IMPORT_BASE",
+        "INVERSIO_SUBJECTE_PASSIU",
+        "IVA_IMPORT",
+        "IVA_PCT",
+        "IVA_REGIM",
+        "ORDRE",
+        "PREU_UNITARI",
+        "QUANTITAT",
+        "RECARREC_EQUIVALENCIA_IMPORT",
+        "RECARREC_EQUIVALENCIA_PCT",
+        "SOURCE_ID",
+        "SOURCE_TYPE",
+        "TOTAL",
+        "UUID_FACTURA"
+      ]
+    },
+    "factura_rectificacio": {
+      "columns": [
+        "CREATED_AT",
+        "DETAILS",
+        "ID",
+        "MODE_RECTIFICACIO",
+        "MOTIU",
+        "UUID_FACTURA_RECTIFICADA",
+        "UUID_FACTURA_RECTIFICATIVA"
+      ]
+    },
+    "factura_registre_control": {
+      "columns": [
+        "CORRECTION_KIND",
+        "CORRELATION_ID",
+        "CREATED_AT",
+        "FACTURA_REGISTRE_ID",
+        "GENERATOR_VERSION",
+        "ID",
+        "PREVIOUS_REGISTRE_ID",
+        "RECORD_ACTION",
+        "REJECTION_PREVIOUS",
+        "WITHOUT_PREVIOUS_RECORD",
+        "XML_HASH"
+      ]
+    },
+    "factura_registres": {
+      "columns": [
+        "AEAT_RESPONSE_JSON",
+        "DATE_CREATED",
+        "DATE_SENT",
+        "ESTAT_AEAT",
+        "FISCAL_ORDER",
+        "GENERATED_TIMEZONE",
+        "HASH_FACT",
+        "HASH_FACT_ANT",
+        "ID",
+        "PAYLOAD_JSON",
+        "PREV_NUM_FACTURA",
+        "PRODUCTOR_NIF",
+        "SIF_CODE",
+        "SIF_VERSION",
+        "TIPUS_REGISTRE",
+        "UUID_FACTURA",
+        "XML_PAYLOAD"
+      ]
+    },
+    "fiscal_chain_state": {
+      "columns": [
+        "ID",
+        "LAST_FISCAL_ORDER",
+        "LAST_HASH",
+        "UPDATED_AT"
+      ]
+    },
+    "fiscal_document_access": {
+      "columns": [
+        "ACTION",
+        "ACTOR_ID",
+        "ACTOR_ROLE",
+        "ACTOR_TYPE",
+        "CORRELATION_ID",
+        "FACTURA_DOCUMENT_ID",
+        "ID",
+        "OCCURRED_AT",
+        "REASON_CODE",
+        "RECORDED_AT",
+        "REQUEST_ID",
+        "RESULT",
+        "SOURCE_CHANNEL",
+        "TOKEN_FINGERPRINT",
+        "UUID_ACCESS",
+        "UUID_FACTURA"
+      ]
+    },
+    "fiscal_export": {
+      "columns": [
+        "CORRELATION_ID",
+        "CREATED_AT",
+        "EXPORT_TYPE",
+        "FILE_HASH",
+        "FILTERS_JSON",
+        "FINISHED_AT",
+        "ID",
+        "REASON_CODE",
+        "REQUESTED_BY",
+        "REQUESTED_ROLE",
+        "STATUS",
+        "STORAGE_KEY",
+        "UUID_EXPORT"
+      ]
+    },
+    "fiscal_export_access": {
+      "columns": [
+        "ACTION",
+        "ACTOR_ID",
+        "ACTOR_ROLE",
+        "CORRELATION_ID",
+        "ID",
+        "OCCURRED_AT",
+        "RECORDED_AT",
+        "REQUEST_ID",
+        "RESULT",
+        "UUID_ACCESS",
+        "UUID_EXPORT"
+      ]
+    },
+    "fiscal_queue": {
+      "columns": [
+        "AEAT_CSV",
+        "AEAT_ERROR_CODE",
+        "AEAT_ERROR_MESSAGE",
+        "ATTEMPTS",
+        "CLAIM_TOKEN",
+        "CREATED_AT",
+        "FIRST_SENT_AT",
+        "FLOW_WAIT_SECONDS",
+        "ID",
+        "IDEMPOTENCY_KEY",
+        "LAST_ERROR",
+        "LAST_SENT_AT",
+        "LOCKED_AT",
+        "NEXT_RETRY_AT",
+        "PAYLOAD_HASH",
+        "PAYLOAD_JSON",
+        "SENT_AT",
+        "STATUS",
+        "UUID_FACTURA"
+      ]
+    },
+    "fiscal_sequence": {
+      "columns": [
+        "ANY_FACT",
+        "ID",
+        "LAST_NUM",
+        "TIPUS_SERIE",
+        "UPDATED_AT"
+      ]
+    },
+    "identity_conflict_case": {
+      "columns": [
+        "CANDIDATE_IDENTITIES_JSON",
+        "CONFLICT_TYPE",
+        "CORRELATION_ID",
+        "CREATED_AT",
+        "DECISION",
+        "DECISION_REASON",
+        "IMPACTED_OPERATIONS_JSON",
+        "REQUESTED_AT",
+        "REQUESTED_BY",
+        "RESOLVED_AT",
+        "RESOLVED_BY",
+        "SOURCE_REFERENCE",
+        "SOURCE_SYSTEM",
+        "STATUS",
+        "SUBJECT_KEY",
+        "UUID_IDENTITY_CONFLICT"
+      ]
+    },
+    "internal_api_request": {
+      "columns": [
+        "ACTOR_ID",
+        "ACTOR_ROLES",
+        "BODY_HASH",
+        "HTTP_METHOD",
+        "ID",
+        "KEY_ID",
+        "RECORDED_AT",
+        "REQUESTED_AT",
+        "REQUEST_ID",
+        "REQUEST_PATH"
+      ]
+    },
+    "invoice_before_payment_coverage": {
+      "columns": [
+        "CREATED_AT",
+        "ID",
+        "IDEMPOTENCY_KEY",
+        "SOURCE_ID",
+        "SOURCE_TYPE",
+        "UUID_FACTURA"
+      ]
+    },
+    "master_data_change_request": {
+      "columns": [
+        "AFFECTED_OPEN_OPERATIONS_JSON",
+        "BASE_VERSION",
+        "CHANGESET_JSON",
+        "CORRELATION_ID",
+        "CREATED_AT",
+        "DECIDED_AT",
+        "DECIDED_BY",
+        "DECISION_REASON",
+        "EFFECTIVE_AT",
+        "ENTITY_KEY",
+        "ENTITY_TYPE",
+        "PROPOSED_VERSION",
+        "REASON_CODE",
+        "REQUESTED_AT",
+        "REQUESTED_BY",
+        "STATUS",
+        "UUID_CHANGE_REQUEST"
+      ]
+    },
+    "notification_delivery_attempt": {
+      "columns": [
+        "ATTEMPT_NO",
+        "CHANNEL",
+        "ERROR_CODE",
+        "ERROR_DETAIL",
+        "FINISHED_AT",
+        "ID",
+        "PROVIDER_REF",
+        "STARTED_AT",
+        "STATUS",
+        "UUID_DELIVERY_ATTEMPT",
+        "UUID_NOTIFICATION"
+      ]
+    },
+    "notification_outbox": {
+      "columns": [
+        "CORRELATION_ID",
+        "CREATED_AT",
+        "ID",
+        "IDEMPOTENCY_KEY",
+        "NEXT_ATTEMPT_AT",
+        "PAYLOAD_JSON",
+        "RECIPIENT_HASH",
+        "RECIPIENT_TYPE",
+        "SENT_AT",
+        "STATUS",
+        "TEMPLATE_CODE",
+        "TEMPLATE_VERSION",
+        "UUID_FACTURA",
+        "UUID_NOTIFICATION",
+        "UUID_PAYMENT"
+      ]
+    },
+    "novice_promotion_application": {
+      "columns": [
+        "AMOUNT",
+        "APPLIED_AT",
+        "CREATED_AT",
+        "DESTINATION_ORDINARY_NET_AMOUNT",
+        "IDEMPOTENCY_KEY",
+        "REASON_CODE",
+        "RELEASED_AT",
+        "REQUEST_FINGERPRINT",
+        "RESERVATION_EXPIRES_AT",
+        "RESERVED_AT",
+        "REVERSED_AT",
+        "STATUS",
+        "UPDATED_AT",
+        "UUID_APPLICATION",
+        "UUID_DESTINATION_FACTURA",
+        "UUID_DESTINATION_OPERATION",
+        "UUID_ENTITLEMENT"
+      ]
+    },
+    "novice_promotion_application_transfer": {
+      "columns": [
+        "AMOUNT",
+        "APPROVAL_DECISION_ID",
+        "APPROVED_AT",
+        "APPROVED_BY",
+        "CLOSED_AT",
+        "CLOSE_REASON",
+        "CONFIRMED_AT",
+        "CREATED_AT",
+        "FINAL_NET_AMOUNT",
+        "FROM_UUID_OPERATION",
+        "IDEMPOTENCY_KEY",
+        "ORDINARY_NET_BEFORE_PROMOTION",
+        "POLICY_EVIDENCE_REF",
+        "PREVIOUS_UUID_TRANSFER",
+        "REVIEW_ACTOR_ID",
+        "ROOT_UUID_ENTITLEMENT",
+        "STATUS",
+        "TO_UUID_OPERATION",
+        "UUID_DERIVED_APPLICATION",
+        "UUID_DESTINATION_FACTURA",
+        "UUID_ORIGINAL_APPLICATION",
+        "UUID_RECTIFICATIVE_FACTURA",
+        "UUID_TRANSFER"
+      ]
+    },
+    "novice_promotion_code_outbox": {
+      "columns": [
+        "ATTEMPTS",
+        "CLAIMED_AT",
+        "CLAIM_ID",
+        "CREATED_AT",
+        "LAST_ERROR_CODE",
+        "NEXT_ATTEMPT_AT",
+        "SENT_AT",
+        "STATUS",
+        "TOKEN_CIPHERTEXT",
+        "TOKEN_NONCE",
+        "TOKEN_TAG",
+        "UPDATED_AT",
+        "UUID_ENTITLEMENT",
+        "WRAP_KEY_VERSION"
+      ]
+    },
+    "novice_promotion_derived_application": {
+      "columns": [
+        "AMOUNT",
+        "APPLIED_AT",
+        "CLOSED_AT",
+        "DESTINATION_ORDINARY_NET_AMOUNT",
+        "IDEMPOTENCY_KEY",
+        "REASON_CODE",
+        "RELEASED_AT",
+        "REQUEST_FINGERPRINT",
+        "RESERVATION_EXPIRES_AT",
+        "RESERVED_AT",
+        "ROOT_UUID_ENTITLEMENT",
+        "STATUS",
+        "UUID_DERIVED_APPLICATION",
+        "UUID_DERIVED_BALANCE",
+        "UUID_DESTINATION_FACTURA",
+        "UUID_DESTINATION_OPERATION"
+      ]
+    },
+    "novice_promotion_derived_balance": {
+      "columns": [
+        "AVAILABLE_PROMOTIONAL_AMOUNT",
+        "CANCELLATION_REASON",
+        "CANCELLED_AT",
+        "CREATED_AT",
+        "EXPIRES_AT",
+        "HOLDER_PARTY_KEY",
+        "IDEMPOTENCY_KEY",
+        "ISSUED_AT",
+        "PARENT_UUID_DERIVED_BALANCE",
+        "POLICY_SNAPSHOT_JSON",
+        "PROMOTIONAL_ORIGIN_AMOUNT",
+        "ROOT_UUID_ENTITLEMENT",
+        "SOURCE_UUID_APPLICATION",
+        "SOURCE_UUID_DERIVED_APPLICATION",
+        "SOURCE_UUID_TRANSFER",
+        "STATUS",
+        "UUID_DERIVED_BALANCE",
+        "UUID_DESTINATION_OPERATION",
+        "UUID_RECTIFICATIVE_FACTURA"
+      ]
+    },
+    "novice_promotion_email_challenge": {
+      "columns": [
+        "CONSUMED_AT",
+        "CREATED_AT",
+        "EMAIL",
+        "EXPIRES_AT",
+        "FAILED_ATTEMPTS",
+        "HOLDER_PARTY_KEY",
+        "INVALIDATED_AT",
+        "SENT_AT",
+        "TOKEN_HASH",
+        "UUID_CHALLENGE",
+        "UUID_ENTITLEMENT"
+      ]
+    },
+    "novice_promotion_grant": {
+      "columns": [
+        "AVAILABLE_AMOUNT",
+        "CREATED_AT",
+        "HOLDER_PARTY_KEY",
+        "ORIGINAL_CASH_AMOUNT",
+        "ORIGIN_UUID_OPERATION",
+        "UUID_ENTITLEMENT",
+        "UUID_FACTURA",
+        "UUID_VALIDATION"
+      ]
+    },
+    "novice_promotion_root_refund_recovery": {
+      "columns": [
+        "AMOUNT",
+        "CREATED_AT",
+        "LOGICAL_APPLICATION_ID",
+        "RESOLUTION_CODE",
+        "RESOLUTION_EVIDENCE_REF",
+        "RESOLUTION_ID",
+        "RESOLVED_AT",
+        "RESOLVED_BY",
+        "ROOT_UUID_ENTITLEMENT",
+        "SOURCE_KIND",
+        "SOURCE_UUID",
+        "STATUS",
+        "UUID_DESTINATION_OPERATION",
+        "UUID_RECOVERY",
+        "UUID_REVIEW"
+      ]
+    },
+    "novice_promotion_root_refund_review": {
+      "columns": [
+        "APPROVAL_DECISION_ID",
+        "APPROVAL_EVIDENCE_REF",
+        "CREATED_AT",
+        "DECIDED_AT",
+        "DECIDED_BY",
+        "DECISION_REASON",
+        "EXECUTED_AT",
+        "HOLDER_PARTY_KEY",
+        "IDEMPOTENCY_KEY",
+        "ORIGIN_REFUNDED_AMOUNT",
+        "ORIGIN_REFUND_CONFIRMED_AT",
+        "ORIGIN_REFUND_EVIDENCE_ID",
+        "ORIGIN_UUID_OPERATION",
+        "PLAN_HASH",
+        "PLAN_JSON",
+        "RECOVERY_COMPLETED_AT",
+        "RECOVERY_SUMMARY_JSON",
+        "REQUESTED_AT",
+        "REQUESTED_BY",
+        "REQUEST_EVIDENCE_REF",
+        "ROOT_UUID_ENTITLEMENT",
+        "STATUS",
+        "UUID_REVIEW"
+      ]
+    },
+    "novice_promotion_verified_recipient": {
+      "columns": [
+        "EMAIL",
+        "RECORDED_BY",
+        "UUID_ENTITLEMENT",
+        "VERIFICATION_REF",
+        "VERIFIED_AT"
+      ]
+    },
+    "operation_line_invoice_link": {
+      "columns": [
+        "CREATED_AT",
+        "FACTURA_LINE_ID",
+        "LINKED_AMOUNT",
+        "LINK_TYPE",
+        "UUID_LINE"
+      ]
+    },
+    "operational_event": {
+      "columns": [
+        "ACTOR_ID",
+        "ACTOR_ROLE",
+        "ACTOR_TYPE",
+        "AFTER_HASH",
+        "AFTER_SNAPSHOT_JSON",
+        "BEFORE_HASH",
+        "BEFORE_SNAPSHOT_JSON",
+        "CORRELATION_ID",
+        "ECONOMIC_IMPACT",
+        "FISCAL_IMPACT",
+        "ID",
+        "OCCURRED_AT",
+        "OPERATION_TYPE",
+        "REASON_CODE",
+        "RECORDED_AT",
+        "SOURCE_CHANNEL",
+        "SOURCE_ID",
+        "SOURCE_TYPE",
+        "STATUS",
+        "UUID_FACTURA",
+        "UUID_OPERATIONAL_EVENT",
+        "UUID_PAYMENT"
+      ]
+    },
+    "payment_action_event": {
+      "columns": [
+        "ACTION",
+        "ACTOR_ID",
+        "ACTOR_ROLE",
+        "ACTOR_TYPE",
+        "AFTER_HASH",
+        "BEFORE_HASH",
+        "CAUSATION_ID",
+        "CHANGESET_JSON",
+        "CORRELATION_ID",
+        "ERROR_CODE",
+        "ID",
+        "IS_TERMINAL",
+        "OCCURRED_AT",
+        "PAYMENT_IDEMPOTENCY_KEY",
+        "REASON_CODE",
+        "RECORDED_AT",
+        "REQUEST_ID",
+        "RESULT",
+        "SOURCE_CHANNEL",
+        "SOURCE_ENVIRONMENT",
+        "UUID_EVENT",
+        "UUID_PAYMENT"
+      ]
+    },
+    "payment_allocation": {
+      "columns": [
+        "CREATED_AT",
+        "ID",
+        "IMPORT_ASSIGNAT",
+        "TIPUS_ASSIGNACIO",
+        "UUID_FACTURA",
+        "UUID_PAYMENT"
+      ]
+    },
+    "payment_external_receipt_claim": {
+      "columns": [
+        "CREATED_AT",
+        "RECEIPT_KEY",
+        "RECEIPT_TYPE",
+        "RECEIPT_VALUE",
+        "UUID_PAYMENT"
+      ]
+    },
+    "payment_link": {
+      "columns": [
+        "CREATED_AT",
+        "CREATED_BY",
+        "CURRENCY",
+        "EXPECTED_AMOUNT",
+        "EXPIRES_AT",
+        "LAST_ACCESSED_AT",
+        "PAYER_PARTY_KEY",
+        "REPLACED_BY_UUID",
+        "REVOKED_AT",
+        "REVOKED_BY",
+        "REVOKE_REASON",
+        "STATUS",
+        "TOKEN_HASH",
+        "UUID_OPERATION",
+        "UUID_PAYMENT_LINK"
+      ]
+    },
+    "payment_transaction": {
+      "columns": [
+        "BANK_NAME",
+        "CREATED_AT",
+        "DATA_MOVIMENT",
+        "DS_ORDER",
+        "ESTAT",
+        "ID",
+        "IDEMPOTENCY_KEY",
+        "IDPAG",
+        "IMPORT",
+        "METODE",
+        "NOTES",
+        "PAYLOAD_HASH",
+        "PAYLOAD_HASH_VERSION",
+        "PROVIDER_REF",
+        "REFERENCIA_BANCARIA",
+        "SOURCE_CHANNEL",
+        "TIPUS_MOVIMENT",
+        "UUID_PAYMENT"
+      ]
+    },
+    "personal_data_change_request": {
+      "columns": [
+        "AFFECTED_OPEN_OPERATIONS_JSON",
+        "CHANGESET_JSON",
+        "COMPLETED_AT",
+        "CORRELATION_ID",
+        "CREATED_AT",
+        "EVIDENCE_HASH",
+        "EVIDENCE_STORAGE_REF",
+        "JUSTIFICATION",
+        "PROPAGATION_RESULT_JSON",
+        "PROPAGATION_STATUS",
+        "REJECTION_REASON",
+        "REQUESTED_AT",
+        "REQUESTER_ACTOR_ID",
+        "REVIEWED_AT",
+        "REVIEWED_BY",
+        "STATUS",
+        "SUBJECT_KEY",
+        "UUID_PERSONAL_CHANGE_REQUEST"
+      ]
+    },
+    "reconciliation_item": {
+      "columns": [
+        "CREATED_AT",
+        "DIFFERENCE_CODE",
+        "DIFFERENCE_JSON",
+        "ID",
+        "ITEM_TYPE",
+        "RESOLUTION_ACTION",
+        "RESOLUTION_STATUS",
+        "RESOLVED_AT",
+        "RESOLVED_BY",
+        "RESULT",
+        "SOURCE_REFERENCE",
+        "UUID_FACTURA",
+        "UUID_ITEM",
+        "UUID_PAYMENT",
+        "UUID_RUN"
+      ]
+    },
+    "reconciliation_run": {
+      "columns": [
+        "CORRELATION_ID",
+        "FINISHED_AT",
+        "ID",
+        "IDEMPOTENCY_KEY",
+        "INPUT_HASH",
+        "RECONCILIATION_TYPE",
+        "SOURCE_SYSTEM",
+        "STARTED_AT",
+        "STARTED_BY",
+        "STATUS",
+        "SUMMARY_JSON",
+        "UUID_RUN"
+      ]
+    },
+    "redsys_callback_queue": {
+      "columns": [
+        "ATTEMPTS",
+        "AVAILABLE_AT",
+        "CREATED_AT",
+        "ID",
+        "LAST_ERROR",
+        "LOCKED_AT",
+        "LOCKED_BY",
+        "NOTIFICATION_ID",
+        "PROCESSED_AT",
+        "RESULT_JSON",
+        "STATUS",
+        "UPDATED_AT",
+        "UUID_FACTURA",
+        "UUID_INTENT",
+        "UUID_JOB",
+        "UUID_PAYMENT"
+      ]
+    },
+    "redsys_notifications": {
+      "columns": [
+        "CREATED_AT",
+        "CURRENCY_CODE",
+        "DS_ORDER",
+        "ID",
+        "IDPAG",
+        "IMPORT",
+        "PAYLOAD_HASH",
+        "RAW_PAYLOAD_JSON",
+        "RESPONSE_CODE",
+        "SIGNATURE_VALID",
+        "SIGNATURE_VERSION",
+        "STATUS",
+        "TERMINAL",
+        "UPDATED_AT"
+      ]
+    },
+    "redsys_payment_intent": {
+      "columns": [
+        "CREATED_AT",
+        "CREATED_BY",
+        "CURRENCY",
+        "DS_ORDER",
+        "EXPECTED_AMOUNT",
+        "EXPIRES_AT",
+        "IDPAG",
+        "SNAPSHOT_JSON",
+        "SOURCE_ID",
+        "SOURCE_TYPE",
+        "STATUS",
+        "TERMINAL",
+        "UPDATED_AT",
+        "UUID_INTENT"
+      ]
+    },
+    "sif_audit_event": {
+      "columns": [
+        "ACTION",
+        "ACTOR_ID",
+        "ACTOR_ROLE",
+        "ACTOR_TYPE",
+        "AFTER_HASH",
+        "BEFORE_HASH",
+        "CAUSATION_ID",
+        "CHANGESET_JSON",
+        "CORRELATION_ID",
+        "ERROR_CODE",
+        "ID",
+        "OCCURRED_AT",
+        "REASON_CODE",
+        "RECORDED_AT",
+        "REQUEST_ID",
+        "RESOURCE_ID",
+        "RESOURCE_TYPE",
+        "RESULT",
+        "SOURCE_CHANNEL",
+        "SOURCE_ENVIRONMENT",
+        "UUID_EVENT"
+      ]
+    },
+    "sif_dashboard_alert_rule": {
+      "columns": [
+        "COMPARISON_OPERATOR",
+        "COOLDOWN_MINUTES",
+        "CREATED_AT",
+        "CREATED_BY",
+        "ENABLED",
+        "METRIC_CODE",
+        "RULE_CODE",
+        "SEVERITY",
+        "THRESHOLD_VALUE",
+        "UPDATED_AT",
+        "UPDATED_BY",
+        "UUID_RULE",
+        "WINDOW_MINUTES"
+      ]
+    },
+    "sif_dashboard_user_preference": {
+      "columns": [
+        "ACTOR_ID",
+        "ACTOR_SOURCE",
+        "CREATED_AT",
+        "DASHBOARD_CODE",
+        "ID",
+        "SETTINGS_JSON",
+        "UPDATED_AT"
+      ]
+    },
+    "sif_declaration": {
+      "columns": [
+        "APPROVED_AT",
+        "APPROVED_BY",
+        "CREATED_AT",
+        "DECLARATION_VERSION",
+        "DOCUMENT_HASH",
+        "ID",
+        "IDEMPOTENCY_KEY",
+        "IDEMPOTENCY_PAYLOAD_HASH",
+        "STATUS",
+        "STORAGE_KEY",
+        "UUID_DECLARATION",
+        "UUID_VERSION"
+      ]
+    },
+    "sif_incident_action": {
+      "columns": [
+        "ACTION_TYPE",
+        "ACTOR_ID",
+        "ACTOR_ROLE",
+        "ASSIGNEE_ID",
+        "CORRELATION_ID",
+        "CREATED_AT",
+        "DETAILS",
+        "EVIDENCE_JSON",
+        "ID",
+        "IDEMPOTENCY_KEY",
+        "INCIDENT_ID",
+        "NEW_STATUS",
+        "PAYLOAD_HASH",
+        "PREVIOUS_STATUS",
+        "REASON_CODE",
+        "SEVERITY",
+        "UUID_ACTION"
+      ]
+    },
+    "sif_panel_notification": {
+      "columns": [
+        "CATEGORY",
+        "CORRELATION_ID",
+        "CREATED_AT",
+        "EVENT_KEY",
+        "EXPIRES_AT",
+        "PUBLISHED_AT",
+        "RESOLVED_AT",
+        "RESOURCE_ID",
+        "RESOURCE_TYPE",
+        "ROUTE_CODE",
+        "SEVERITY",
+        "SOURCE_COMPONENT",
+        "STATUS",
+        "SUMMARY",
+        "TITLE",
+        "UPDATED_AT",
+        "UUID_NOTIFICATION"
+      ]
+    },
+    "sif_panel_notification_target": {
+      "columns": [
+        "CHANNEL",
+        "CREATED_AT",
+        "ID",
+        "TARGET_KEY",
+        "TARGET_TYPE",
+        "UUID_NOTIFICATION"
+      ]
+    },
+    "sif_panel_notification_user_state": {
+      "columns": [
+        "ACKNOWLEDGED_AT",
+        "ACTOR_ID",
+        "ACTOR_SOURCE",
+        "CHANNEL",
+        "DISMISSED_AT",
+        "ID",
+        "READ_AT",
+        "UPDATED_AT",
+        "UUID_NOTIFICATION"
+      ]
+    },
+    "sif_schema_migration": {
+      "columns": [
+        "APPLIED_AT",
+        "MIGRATION_FILE",
+        "SHA256"
+      ]
+    },
+    "sif_version": {
+      "columns": [
+        "ACTIVATED_AT",
+        "ACTIVE_UNIQUE_GUARD",
+        "ARTIFACT_HASH",
+        "CONFIG_HASH",
+        "CREATED_AT",
+        "CREATED_BY",
+        "DATABASE_VERSION",
+        "GIT_REVISION",
+        "ID",
+        "IDEMPOTENCY_KEY",
+        "IDEMPOTENCY_PAYLOAD_HASH",
+        "STATUS",
+        "UUID_VERSION",
+        "VERSION_CODE"
+      ]
+    },
+    "sif_version_activation": {
+      "columns": [
+        "ACTOR_ID",
+        "ACTOR_ROLE",
+        "CORRELATION_ID",
+        "CREATED_AT",
+        "ENVIRONMENT",
+        "ID",
+        "IDEMPOTENCY_KEY",
+        "IDEMPOTENCY_PAYLOAD_HASH",
+        "PREVIOUS_UUID_VERSION",
+        "REASON_CODE",
+        "RUNTIME_ARTIFACT_HASH",
+        "RUNTIME_CONFIG_HASH",
+        "RUNTIME_DATABASE_VERSION",
+        "RUNTIME_EVIDENCE_JSON",
+        "RUNTIME_GIT_REVISION",
+        "STATUS",
+        "UUID_ACTIVATION",
+        "UUID_BACKUP_EVIDENCE",
+        "UUID_DECLARATION",
+        "UUID_VERSION"
+      ]
+    },
+    "sif_version_state": {
+      "columns": [
+        "ACTIVE_UUID_VERSION",
+        "ID",
+        "LOCK_VERSION",
+        "UPDATED_AT"
+      ]
+    },
+    "usoc_financing_case": {
+      "columns": [
+        "CORRELATION_ID",
+        "CREATED_AT",
+        "ENTITY_AMOUNT",
+        "ENTITY_PAYMENT_STATUS",
+        "ID",
+        "IDPAG",
+        "ID_INSC",
+        "STATUS",
+        "STUDENT_AMOUNT",
+        "STUDENT_PAYMENT_STATUS",
+        "UPDATED_AT",
+        "UUID_CASE",
+        "UUID_ENTITY_INVOICE",
+        "UUID_STUDENT_INVOICE"
+      ]
+    },
+    "usoc_lifecycle_execution": {
+      "columns": [
+        "ACTOR_ID",
+        "ACTOR_ROLES",
+        "COMPLETED_AT",
+        "CORRELATION_ID",
+        "CREATED_AT",
+        "ID",
+        "IDPAG",
+        "ID_INSC",
+        "OPERATION",
+        "PLAN_HASH",
+        "PLAN_JSON",
+        "REQUEST_HASH",
+        "REQUEST_ID",
+        "REQUEST_JSON",
+        "RESULT_JSON",
+        "REVIEW_REASON",
+        "STATE",
+        "UPDATED_AT",
+        "UUID_EXECUTION"
+      ]
+    },
+    "usoc_validation_decision": {
+      "columns": [
+        "ACTOR_ID",
+        "ACTOR_ROLES",
+        "COMMITTED_AT",
+        "CORRELATION_ID",
+        "DESIRED_VALID_DESC",
+        "ID",
+        "ID_INSC",
+        "LAST_RECONCILED_AT",
+        "LEGACY_AFTER_VALID_DESC",
+        "LEGACY_BEFORE_VALID_DESC",
+        "LEGACY_STATE_HASH",
+        "REQUESTED_AT",
+        "REQUEST_ID",
+        "REVIEW_REASON",
+        "STATE",
+        "UUID_DECISION"
+      ]
+    }
+  }
+}

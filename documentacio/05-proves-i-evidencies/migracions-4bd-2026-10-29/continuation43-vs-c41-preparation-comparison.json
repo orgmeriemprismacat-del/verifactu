@@ -1,0 +1,209 @@
+{
+  "format": "PRISMA_C43_VS_C41_PREPARATION_PUBLIC_COMPARISON_V1",
+  "status": "PASS",
+  "scope": "READ_ONLY_OFFLINE_PREPARED_PACKAGE_COMPARISON",
+  "external_preparation_report_sha256": {
+    "C41": "317b077e2351affc8b6b759df1acb8846bae13919124008a88c233be8020aeba",
+    "C43": "e9eb72bc6338bf6490e3a4b9d9fa39fe7f0e4030616a383eada0b2aea399187d"
+  },
+  "C43_preparer_exit": 0,
+  "C43_runtime_and_contract_pins": [
+    90,
+    58
+  ],
+  "generated_artifacts": {
+    "C41": 860,
+    "C43": 860,
+    "equal": 852,
+    "changed": 8,
+    "added": 0,
+    "removed": 0
+  },
+  "all63_directories_preserved": true,
+  "actual_files_verified_against_each_manifest_before_after": true,
+  "all6_source_snapshot_SHA_maps_equal": true,
+  "INSERT": {
+    "batch_files": 60,
+    "rows": 3075,
+    "target_tables": 37,
+    "all_bytes_exact": true
+  },
+  "UPDATE": {
+    "rows": 976,
+    "changed_field_assignments": 2790,
+    "all7_contract_fields_all_rows_exact": true,
+    "entire_document_byte_exact": true,
+    "existing_unchanged_row_contract_validated": true
+  },
+  "byte_identical_payload_groups": {
+    "flat_owner_inputs": 64,
+    "identity_CSV": 4,
+    "student_history_CSV": 5,
+    "original_material_artifacts": 648
+  },
+  "raw_archive_partition_preserved": {
+    "ordinary_candidates": 64,
+    "review": 310,
+    "R_review": 293,
+    "A_review": 17,
+    "SL_exclusions": 121,
+    "SL_source_literals": {
+      "SL": 119,
+      "sl": 2
+    },
+    "eight_R_overlay_is_separate_from_raw_review": true
+  },
+  "ALL_changed_artifact_paths": [
+    "invoice_source_archive_candidates/source-archive-candidates-report.json",
+    "sif_pending_plan.json",
+    "sif_registered_baseline58_data_review.json",
+    "table_migration_plan.json",
+    "target_coverage/sif_dev_exact_counts_readonly.sql",
+    "target_coverage/target_table_coverage.json",
+    "uc011_rectification_handoff/handoff-report.json",
+    "uc011_review_csv/handoff.json"
+  ],
+  "ALL_added_artifact_paths": [],
+  "ALL_removed_artifact_paths": [],
+  "ALL_changed_JSON_artifact_top_fields": [
+    {
+      "file": "invoice_source_archive_candidates/source-archive-candidates-report.json",
+      "changed_top_level_fields": [
+        "SIF_identity_gap_selection"
+      ]
+    },
+    {
+      "file": "sif_pending_plan.json",
+      "changed_top_level_fields": [
+        "files",
+        "pending_migration_count",
+        "preexisting_schema_and_destructive_migration_reviews",
+        "review_profile"
+      ]
+    },
+    {
+      "file": "sif_registered_baseline58_data_review.json",
+      "changed_top_level_fields": [
+        "completed_at_utc",
+        "contract_sources_sha256"
+      ]
+    },
+    {
+      "file": "table_migration_plan.json",
+      "changed_top_level_fields": [
+        "component_sha256",
+        "evidence_files_sha256",
+        "new_tables_policy",
+        "target_table_coverage"
+      ]
+    },
+    {
+      "file": "target_coverage/target_table_coverage.json",
+      "changed_top_level_fields": [
+        "counts",
+        "rows"
+      ]
+    },
+    {
+      "file": "uc011_rectification_handoff/handoff-report.json",
+      "changed_top_level_fields": [
+        "implementation_sha256",
+        "technical_handoff_sha256"
+      ]
+    },
+    {
+      "file": "uc011_review_csv/handoff.json",
+      "changed_top_level_fields": [
+        "implementation_sha256"
+      ]
+    }
+  ],
+  "ALL_top_preparation_report_changed_fields": [
+    "SIF_invoice_identity_gap_selection",
+    "contract_sha256",
+    "generated_artifacts",
+    "implementation_sha256",
+    "sif_pending_migrations",
+    "sif_registered_baseline58_data_review",
+    "sif_structure_prefix_handoff",
+    "target_table_coverage_counts",
+    "uc011_controlled_runtime_selection",
+    "uc011_rectification_handoff",
+    "uc011_source_archive_candidates",
+    "uc011_student_history_handoff_artifact_binding"
+  ],
+  "catalogue": {
+    "business_tables": 95,
+    "business_fields": 903,
+    "old201_policies_exact": true,
+    "policy_count_before": 201,
+    "policy_count_after": 202,
+    "only_new_target": "sif_dev.historical_invoice_coexistence_hold",
+    "target_count_before": 301,
+    "target_count_after": 302,
+    "old301_targets_exact_except_generated_table_policy_indices": true,
+    "new_hold_automatic_population_and_activation_approvals": false,
+    "literal_evidence_map_counts": [
+      256,
+      260
+    ],
+    "modified_evidence_entries": 9,
+    "new_evidence_entries": 4,
+    "distinct_compiler_code_and_evidence_pins_qualified": 352
+  },
+  "SIF": {
+    "original148_SQL_byte_exact": true,
+    "new149_SQL_sha256": "ff53933b62e3653a448c343c985d1acd9fdb19b1e0e49020f3d20df5c427890c",
+    "old90_pending_records_exact": true,
+    "new_pending_count": 91,
+    "profile": "current91-c43",
+    "initial_registered_count": 58,
+    "current_routes": {
+      "domain": 86,
+      "technical_shared": 5,
+      "functional_approvals": 0
+    },
+    "legacy_prefix90_and_separate149_stage": true,
+    "runtime_owner_ref": "06d895f0591be9dc1a13e9455b9e2ff03b95c571",
+    "unchanged_offline_projection_ref": "126b54e3f1051af3ef550e44be46d2d2eb60da3c"
+  },
+  "metadata_qualification": {
+    "runtime_pin_counts": [
+      59,
+      90
+    ],
+    "contract_pin_counts": [
+      57,
+      58
+    ],
+    "runtime_added": 31,
+    "contract_added": 4,
+    "contract_moved_to_runtime": 3,
+    "all_literal_pins_match_actual_source_files": true,
+    "only_student_binding_directory_inode_changed": true,
+    "parent_descriptor_hashes_recomputed_and_bound": true,
+    "all_baseline58_data_findings_unchanged": true,
+    "no_arbitrary_metadata_ignore": true,
+    "initial_reference_byte_identity_assumption_failed_and_retained": true,
+    "reference_catalogues_exact_values_only2_map_order_differences": [
+      "/sources_sha256",
+      "/physical_schema_counts"
+    ]
+  },
+  "checks_executed": 2185,
+  "checks_failed": 0,
+  "maximum_comparison_RSS_KiB": 73716,
+  "private_comparison_report_sha256": "47b6fb8e2f30aad7deee2ac5d884b7cae21547e034be7437a23ab559cb917baf",
+  "component_comparison_receipts_sha256": {
+    "data-preservation.json": "a834425908a9e0dd3eb4e6bc736db9c7590116f43d66fffa6a2b0ba593f6393c",
+    "catalog-sif-preservation.json": "7b1d46d82642d7b4dbd433b76e2e9c83f0c6022c0eb2b6f284793954085ce55b",
+    "metadata-review.json": "a94355ca41efb4c006c7f078d63f474e033b2852093b7ff844cbe2c07cb5f823",
+    "route-profile-preservation.json": "53c796f33d7f7cfa21dd2efbcd687a70e8e88fde96e80c705d3a33ff0a33413a"
+  },
+  "source_dumps_read_or_parsed": false,
+  "database_connections": 0,
+  "SQL_executed": false,
+  "old_or_new_prepared_reports_rewritten": false,
+  "all_data_migrated": false,
+  "real_database_migration_or_hosting_validation_claimed": false
+}

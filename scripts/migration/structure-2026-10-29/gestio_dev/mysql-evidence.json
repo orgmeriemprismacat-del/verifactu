@@ -1,0 +1,18 @@
+{
+  "domain": "gestio",
+  "executed_command": "python scripts/migration/structure-2026-10-29/gestio_dev/test_mysql_delivery.py --snapshot PRIVATE_PINNED_SNAPSHOT --private-evidence PRIVATE_OUTPUT",
+  "format": "PRISMA_STRUCTURE_DELIVERY_MYSQL_EVIDENCE_V1",
+  "full_row_fingerprint_equal": true,
+  "metadata_comments_counter_preserved": true,
+  "no_drop_truncate": true,
+  "no_original_rows_imported": true,
+  "no_protected_schema_sql": true,
+  "postflight": "ALREADY_PRESENT",
+  "replay_operations": 0,
+  "required_engine_changes": 1,
+  "schema": "migration_lab_structure_gestio_901b07ca03614f05",
+  "server_version": "8.4.13",
+  "snapshot_sha256": "769770bbf5a847059de69ee47e1a4736539f785e37ee7fdbd4ae586abd413dc7",
+  "source_ddl_statements": 42,
+  "synthetic_rows_preserved": 1
+}

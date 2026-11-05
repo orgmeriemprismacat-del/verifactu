@@ -1,0 +1,55 @@
+{
+  "format": "PRISMA_C43_PROMOTED_TEST_FINAL_REQUALIFICATION_V1",
+  "status": "PASS_TWO_TEST_ONLY_AMENDMENTS_NO_RUNTIME_CHANGE",
+  "scope": "Final source profile after the privacy-only fixture replacement and three trailing-space removals; historical execution profiles retain their original source bytes.",
+  "historical_references": {
+    "offline_report": "continuation43-offline-verification.json",
+    "offline_report_sha256": "3bf085f3ebffaf7873ebccfe0e3acc1d6f6e5d01a89accc5072f51b55e4a1555",
+    "prior_promotion_manifest_sha256": "4c1b69e440c20e077b6361ea14b351728f8825e572c4b913c8702dffb26db86c",
+    "privacy_fixture_report": "continuation43-test-fixture-privacy-requalification.json",
+    "privacy_fixture_report_sha256": "36c53f2466edd252c50d4bfb667af15eeace80d6ba295b492a4dfb10fe0dfe3e",
+    "native_report": "continuation43-canonical-historical-native-verification.json",
+    "native_report_sha256": "2ff3fea02f29d4f6f2d7d6a33760f8faa6e373e61124867fc361a39561113124"
+  },
+  "changed_tests": [
+    {
+      "path": "sif/tests/run-uc011-identity-first-aliases-no-db.php",
+      "sha256": "71f977627681ac177daaae982a4877f5e1abd1f3475e573a4806bf4e3d6a298b",
+      "change": "Invented fixture values replace a historical numbering tuple; identical reconciler case structure.",
+      "native_PHP": "8.4.27",
+      "passed_cases": 10,
+      "failed_cases": 0,
+      "exit_code": 0,
+      "stderr_bytes": 0
+    },
+    {
+      "path": "sif/tests/run-uc011-private-input-paths-no-db.php",
+      "before_sha256": "1ba21fb9144d21e359bfe62d5a978196b6171026dc1a25c42600cb7334c60912",
+      "sha256": "8c989f4e1fb26a4823ed9ca693042d16de12d6dd806668da2f5da28d6c66ab6d",
+      "change": "Only three trailing spaces at end of lines removed.",
+      "PHP_token_stream_identical_ignoring_whitespace": true,
+      "native_PHP": "8.4.27",
+      "passed_cases": 22,
+      "failed_cases": 0,
+      "lint_exit": 0,
+      "suite_exit": 0,
+      "stderr_bytes": 0,
+      "real_MySQL_executed": false
+    }
+  ],
+  "profile_preservation": {
+    "original_owner_and_permit_suite_count": 18,
+    "suite_sources_byte_unchanged": 16,
+    "test_sources_separately_requalified": 2,
+    "original_native_source_bindings": 57,
+    "native_profile_files_byte_unchanged": 55,
+    "modified_native_profile_files_are_only_these_two_tests": true,
+    "production_runtime_classes_SQL_and_private_inputs_changed": false,
+    "final_preparation_source90_unchanged": true,
+    "final_preparation_source58_unchanged": true,
+    "whole_native_or_offline_profiles_relabelled_as_rerun": false
+  },
+  "SQL_executed": false,
+  "database_connections": 0,
+  "private_source_data_or_dump_hashes_published": false
+}

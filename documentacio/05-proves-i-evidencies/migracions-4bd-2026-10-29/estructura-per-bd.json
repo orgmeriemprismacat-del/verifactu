@@ -1,0 +1,216 @@
+{
+  "format": "PRISMA_STRUCTURE_DELIVERY_EVIDENCE_V1",
+  "date": "2026-10-29",
+  "status": "PREPARED_NOT_APPLIED_TO_HOSTING",
+  "decision": "EXEC-MIGRACIO-ESTRUCTURA-PER-BD-2026-10-29-05",
+  "mysql_version": "8.4.13",
+  "network": "none",
+  "allowed_sql_schema_pattern": "migration_lab_*",
+  "protected_schema_connections": 0,
+  "original_row_data_imported": false,
+  "global_migration_complete": false,
+  "sif_application_ready": false,
+  "python_ast_files": 14,
+  "unit_suites": [
+    {
+      "pattern": "test_*schema.py",
+      "tests": 30,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "pattern": "test_gestio_estat_engine.py",
+      "tests": 10,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "pattern": "test_idpag_highwater.py",
+      "tests": 8,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/structure-2026-10-29/sif_dev/test_structure_sources.py",
+      "tests": 5,
+      "failures": 0,
+      "skipped": 0
+    }
+  ],
+  "fresh_and_incremental_rehearsals": {
+    "web_dev": {
+      "path": "scripts/migration/structure-2026-10-29/web_dev/lab_evidence.json",
+      "sha256": "87bd48f80c75da8e1f7763694c8ecdb6d0fd626c73676a8725d6cecc797a779d",
+      "result": {
+        "format": "PRISMA_WEB_STRUCTURE_LAB_EVIDENCE_V1",
+        "mysql_version": "8.4.13",
+        "offline_checks": {
+          "all_27_canonical_migrations_classified": true,
+          "export_consistency": true,
+          "python_syntax": true,
+          "readonly_files_select_only": true,
+          "source_exports_without_top_level_dml": true
+        },
+        "ok": true,
+        "protected_schema_connections": 0,
+        "row_data_imported_from_dump": false,
+        "snapshot_sha256": "a2eed15fd013794088d3e9ed2e48a5c954c445c6b4de94606876d5e55bd0f4f3",
+        "tests": [
+          {
+            "additive_applied": 34,
+            "additive_replay_applied": 0,
+            "case": "pinned_ddl_incremental_existing_rows",
+            "ddl_statements_restored": 202,
+            "dni_collation_default_comment_preserved": true,
+            "dni_width_after": 30,
+            "dni_width_before": 10,
+            "existing_row_values_preserved": true,
+            "existing_synthetic_rows": 4,
+            "new_historical_fields_remain_null": true,
+            "readonly_statements_executed": 17,
+            "schema": "migration_lab_web_structure_f57484ff40244ade",
+            "shared_idpag_preserved": true,
+            "singleton_check_applied": true,
+            "singleton_check_replay_applied": false,
+            "tables_after": 89,
+            "tables_before": 68
+          },
+          {
+            "additive_applied": 34,
+            "additive_replay_applied": 0,
+            "case": "wider_dni_preservation",
+            "ddl_statements_restored": 202,
+            "dni_collation_default_comment_preserved": true,
+            "dni_width_after": 64,
+            "dni_width_before": 64,
+            "existing_row_values_preserved": true,
+            "existing_synthetic_rows": 4,
+            "new_historical_fields_remain_null": true,
+            "readonly_statements_executed": 17,
+            "schema": "migration_lab_web_structure_97bc2d9a12614ddc",
+            "shared_idpag_preserved": true,
+            "singleton_check_applied": true,
+            "singleton_check_replay_applied": false,
+            "tables_after": 89,
+            "tables_before": 68
+          },
+          {
+            "blocked_before_first_ddl": true,
+            "case": "divergent_schema_refusal",
+            "review_operations": 1,
+            "schema": "migration_lab_web_structure_1898c0d0e36c4217",
+            "tables_after": 68,
+            "tables_before": 68
+          }
+        ],
+        "verified_artifacts": {
+          "scripts/migration/4bd-2026-10-29/additive_schema_runner.py": "349bdab6068faec183c109ad5335a0d94cc8687361a5190e7767ebd58032071d",
+          "scripts/migration/4bd-2026-10-29/prepare_idpag_sequence_schema.py": "bab477f819cf8f90d4ed66e5c7a2643434dc82ce67c097ab1822e4c724c156b8",
+          "scripts/migration/4bd-2026-10-29/web_schema_contract.json": "9495f639c00bbf95959c7289e0757a6642b01d8d48dde2b2109bcc8b2d54ba0b",
+          "scripts/migration/structure-2026-10-29/web_dev/verify_lab.py": "d4db333f68f33ba4ac2c8b20b32ab92dcaeabd4630ab3b30b6dcf674056a4ea8"
+        }
+      }
+    },
+    "gestio_dev": {
+      "path": "scripts/migration/structure-2026-10-29/gestio_dev/mysql-evidence.json",
+      "sha256": "a10e76be27b81f48b423ada949db4a99c88b3404af317236fb221f4f258a5f16",
+      "result": {
+        "domain": "gestio",
+        "executed_command": "python scripts/migration/structure-2026-10-29/gestio_dev/test_mysql_delivery.py --snapshot PRIVATE_PINNED_SNAPSHOT --private-evidence PRIVATE_OUTPUT",
+        "format": "PRISMA_STRUCTURE_DELIVERY_MYSQL_EVIDENCE_V1",
+        "full_row_fingerprint_equal": true,
+        "metadata_comments_counter_preserved": true,
+        "no_drop_truncate": true,
+        "no_original_rows_imported": true,
+        "no_protected_schema_sql": true,
+        "postflight": "ALREADY_PRESENT",
+        "replay_operations": 0,
+        "required_engine_changes": 1,
+        "schema": "migration_lab_structure_gestio_901b07ca03614f05",
+        "server_version": "8.4.13",
+        "snapshot_sha256": "769770bbf5a847059de69ee47e1a4736539f785e37ee7fdbd4ae586abd413dc7",
+        "source_ddl_statements": 42,
+        "synthetic_rows_preserved": 1
+      }
+    },
+    "intra_dev": {
+      "path": "scripts/migration/structure-2026-10-29/intra_dev/mysql-evidence.json",
+      "sha256": "605513bf6860c2c9f5044bc81b77e8e9b078701e68911af8712099fa047689c4",
+      "result": {
+        "core_alter_operations": 5,
+        "core_postflight_and_preflight_ok": true,
+        "core_replay_operations": 0,
+        "core_tables_after": 17,
+        "domain": "intra",
+        "executed_command": "python scripts/migration/structure-2026-10-29/intra_dev/test_mysql_delivery.py --snapshot PRIVATE_PINNED_SNAPSHOT --private-evidence PRIVATE_OUTPUT",
+        "format": "PRISMA_STRUCTURE_DELIVERY_MYSQL_EVIDENCE_V1",
+        "historical_source_version_remains_null": true,
+        "invalid_check_value_preflight_blocked": true,
+        "new_checks": 5,
+        "new_columns": 1,
+        "new_indexes": 1,
+        "no_drop_truncate": true,
+        "no_original_rows_imported": true,
+        "no_protected_schema_sql": true,
+        "optional_replay_operations": 0,
+        "optional_uc130_create_operations": 10,
+        "schema": "migration_lab_structure_intra_795f9fabecfe4ed0",
+        "server_version": "8.4.13",
+        "snapshot_sha256": "e21f61a4d37be82d3fa4234082ce04ea0a9c37dfd74c5e36867322024c2b22f1",
+        "snapshot_tables": 17,
+        "source_ddl_statements": 52,
+        "synthetic_notification_rows_preserved": 1,
+        "tables_with_optional_uc130": 27
+      }
+    }
+  },
+  "offline_exports": {
+    "domains": 4,
+    "all_consistent": true,
+    "sif_pending": 88,
+    "sif_additive_sources": 59,
+    "sif_review": 29,
+    "sif_review_sql_fragments": 16,
+    "sif_review_reference_only": 13
+  },
+  "release_smoke": {
+    "ok": true,
+    "releases": [
+      {
+        "ok": true,
+        "domain": "web_dev",
+        "database_connected": false,
+        "hosting_applied": false,
+        "tampered_file_refused": true
+      },
+      {
+        "ok": true,
+        "domain": "gestio_dev",
+        "database_connected": false,
+        "hosting_applied": false,
+        "tampered_file_refused": true
+      },
+      {
+        "ok": true,
+        "domain": "intra_dev",
+        "database_connected": false,
+        "hosting_applied": false,
+        "tampered_file_refused": true
+      },
+      {
+        "ok": true,
+        "domain": "sif_dev",
+        "database_connected": false,
+        "hosting_applied": false,
+        "application_allowed": false,
+        "tampered_file_refused": true
+      }
+    ]
+  },
+  "limits": [
+    "Rebuilt real dump DDL; preexisting row preservation uses synthetic fixtures, not all real destination rows.",
+    "No new complete SIF run; prior59 additive lab evidence is distinct.",
+    "SIF canonical runner still includes seeds and is not an authorized structure-only entrypoint.",
+    "No hosting, production, fiscal circuit, manual migration ledger change or main merge."
+  ]
+}

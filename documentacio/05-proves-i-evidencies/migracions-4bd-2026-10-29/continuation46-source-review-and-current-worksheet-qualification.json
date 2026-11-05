@@ -1,0 +1,52 @@
+{
+  "format": "PRISMA_C46_CURRENT_PRIVATE_WORKSHEET_QUALIFICATION_V1",
+  "current_source_profile_sha256": "50caca236b576722d9d191b6e4e8c81d1597d8cdef8259308c85d1ed59755d64",
+  "actual_verification_receipt_sha256": "33edeb3c0f51eacdaf48b9b8ca0c19ddd7e91ac7c6a94265437b02c2f89553c9",
+  "partition": {
+    "original_identity_gaps": 495,
+    "separately_source_prepared_and_native_qualified": 335,
+    "native_cohorts": [
+      72,
+      10,
+      243,
+      2,
+      8
+    ],
+    "remaining_review": 39,
+    "remaining_R": 24,
+    "remaining_A": 15,
+    "SL_only_GESTIO_excluded_SIF": 121
+  },
+  "current_disposition_sha256": "5f573e15d1a61d2b1551a963e1a585a0d81a4a4693429447f319bba4140293ec",
+  "current_private_worksheet": {
+    "counts": {
+      "A": 15,
+      "R": 24,
+      "deferred_unknown_links_not_manual": 6,
+      "excluded_121_included": 0,
+      "protected_existing_differences_included": 0,
+      "rows": 39
+    },
+    "csv_sha256": "aa3b8973d9ec2b6192ea361a62de0bfbf330652a0d5811731c5368434cdfb829",
+    "readme_sha256": "1ef826b37c7788268c9add59516fcf76e2f5b17ca8f4b6124f2128c242fd8aad",
+    "source_json_sha256": "fffb66be2b534c6bd21aa5db7f82a58f653140a02b241bda84c17d83fe48c12c"
+  },
+  "current39_cells_exact_frozen292_subset": true,
+  "default_C45_all_outputs_byte_identical": true,
+  "existing_no8_327_47_all_outputs_byte_identical": true,
+  "raw_reviews_unchanged": {
+    "total": 310,
+    "R": 293,
+    "A": 17
+  },
+  "remaining39_is_not_count_of_new_approvals": true,
+  "historical_before_payment_exception_approved": false,
+  "six_missing_links_deferred": 6,
+  "all_frozen_inputs_unchanged": true,
+  "source_prepared_not_automatic_import_permission": true,
+  "database_connections": 0,
+  "SQL_executed": false,
+  "application_allowed": false,
+  "all_data_migrated": false,
+  "real_environment_verified": false
+}

@@ -1,0 +1,296 @@
+name: 4BD migrations static and offline
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/migration/4bd-2026-10-29/**'
+      - 'scripts/migration/prepare_intra_rbac_backfill.py'
+      - 'scripts/migration/tests/test_prepare_intra_rbac_backfill.py'
+      - 'scripts/migration/tests/test_uc011_direct_cli_negative.py'
+      - 'scripts/migration/package_4bd_reproduction.py'
+      - 'scripts/migration/test_package_4bd_reproduction.py'
+      - 'scripts/migration/reproduce_4bd_release.py'
+      - 'scripts/migration/test_reproduce_4bd_release.py'
+      - 'scripts/migration/compare_4bd_reproduction.py'
+      - 'scripts/migration/tests/test_compare_4bd_reproduction.py'
+      - 'scripts/migration/verify_4bd_reviewed_supplements.*'
+      - 'scripts/migration/tests/test_verify_4bd_reviewed_supplements.py'
+      - 'scripts/migration/prepare_4bd_review_disposition.py'
+      - 'scripts/migration/test_prepare_4bd_review_disposition.py'
+      - 'intranet/database/migrations/**'
+      - 'sif/database/migrations/**'
+      - 'sif/src/Database/**'
+      - 'sif/src/Service/Historical*.php'
+      - 'sif/src/Service/WebInvoice*.php'
+      - 'sif/src/Service/WebSifInvoiceBridge*.php'
+      - 'sif/src/Repository/HistoricalInvoice*.php'
+      - 'sif/src/Service/PayloadIdempotencyValidator.php'
+      - 'sif/src/Contract/PayloadIdempotencyValidatorInterface.php'
+      - 'sif/src/Exception/SifException.php'
+      - 'sif/src/autoload.php'
+      - 'sif/scripts/process-historical-invoice-migration.php'
+      - 'sif/scripts/sync-web-invoice-relations.php'
+      - 'sif/scripts/preview-web-sif-invoice-projection-uc011.php'
+      - 'sif/scripts/apply-structure-migration-prefix.php'
+      - 'sif/tests/run-historical-coexistence-*-no-db.php'
+      - 'sif/tests/run-web-invoice-*-no-db.php'
+      - 'sif/tests/run-web-sif-invoice-*-no-db.php'
+      - 'sif/tests/run-web-invoice-historical-native-private.php'
+      - 'sif/tests/run-uc011-source-backed-r10-native-private.php'
+      - 'sif/tests/run-uc011-source-backed-r243-native-private.php'
+      - 'sif/tests/run-uc011-prepaid-gift2-native-private.php'
+      - 'sif/tests/run-uc011-source-backed-r8-native-private.php'
+      - 'sif/tests/run-uc011-*-no-db.php'
+      - 'sif/tests/run-uc011-coverage-inspect-fake-pdo.php'
+      - 'sif/tests/run-uc011-payload-boundaries.php'
+      - 'sif/tests/run-structure-migration-*-no-db.php'
+      - 'sif/tests/run-uc010-governance-prefix-recovery-no-db.php'
+      - 'sif/tests/run-migration-read-only-pdo-no-db.php'
+      - '00-control/01-governanca/EXEC-MIGRACIO-COBERTURA-HISTORICA-I-ASSAIG-COMPLET-2026-11-04-41.md'
+      - '00-control/01-governanca/EXEC-MIGRACIO-PERMIS-HISTORIC-ACOTAT-I-CRONOLOGIA-RECTIFICATIVES-2026-11-04-43.md'
+      - '00-control/01-governanca/EXEC-MIGRACIO-PONT-DOCUMENTAL-I-CONCILIACIO-FONTS-2026-11-05-45.md'
+      - '00-control/01-governanca/EXEC-MIGRACIO-LOT-DOCUMENTAL-R10-SEPARAT-2026-11-05-46.md'
+      - '00-control/01-governanca/EXEC-MIGRACIO-RETORNS-LEGACY-ACREDITATS-2026-11-05-47.md'
+      - '00-control/01-governanca/EXEC-MIGRACIO-BESCANVIS-REGAL-PREPAGATS-2026-11-05-48.md'
+      - '00-control/01-governanca/EXEC-MIGRACIO-RETORNS-RESIDUALS-ACREDITATS-2026-11-05-49.md'
+      - 'gestio/database/migrations/**'
+      - 'web/database/migrations/**'
+      - '.github/workflows/4bd-migration-static.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-source-no-mysql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: ctype, mbstring, pdo, pcntl
+          coverage: none
+      - name: Static schema and secret-data gate
+        run: python3 scripts/migration/4bd-2026-10-29/validate_static.py
+      - name: Synthetic delta generation tests
+        run: python3 scripts/migration/4bd-2026-10-29/test_private_delta_generators.py -v
+      - name: Table and field classification, administrative boundaries and complex handoffs
+        run: |
+          python3 scripts/migration/4bd-2026-10-29/test_table_migration_plan.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_administrative_source_classification.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_commercial_history_review.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_uc011_material_handoff.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_export_intra_rbac_snapshot.py -v
+      - name: Offline preparation, fiscal boundary, provenance and existing bridge contracts
+        run: |
+          python3 scripts/migration/4bd-2026-10-29/test_preparation_pipeline.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_uc011_student_history_handoff.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_prepared_package_verification.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_ddl_target_identity.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_target_table_coverage.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_target_coverage_artifacts.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_nonfiscal_schema_routing.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_nonfiscal_global_identity.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_source_authoritative_updates.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_private_authoritative_updates.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_authoritative_update_pipeline.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_existing_bridges.py -v
+          python3 scripts/migration/4bd-2026-10-29/sif_dev/test_audit_baseline58_data.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_administrative_invoice_history.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_admin_invoice_copy.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_source_archive_invoice_candidates.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_source_archive_sif_gaps.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_source_archive_gap_integrity_review.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_invoice_preparation_pipeline.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_full_invoice_gap_pipeline.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_unified_current_postflight.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_laboratory_current_postflight.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_preservation_pipeline_integration.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_mysqldump_parser_compatibility.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_mysqldump_mode_compatibility.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_current_target_zip_schema.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_uc118_group_contact_schema.py Pure -v
+          python3 scripts/migration/4bd-2026-10-29/test_additive_web_schema.py Pure -v
+          python3 scripts/migration/4bd-2026-10-29/test_temporal_migration.py TemporalComparison -v
+          python3 scripts/migration/4bd-2026-10-29/test_idpag_highwater.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_dump_schema.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_sif_snapshot.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_sif_pending_snapshot.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_legacy_physical_keys.py -v
+      - name: Synthetic SIF ledger test
+        run: python3 scripts/migration/4bd-2026-10-29/sif_dev/test_audit_dump_ledger.py -v
+      - name: Synthetic INTRA RBAC test
+        run: python3 scripts/migration/tests/test_prepare_intra_rbac_backfill.py -v
+      - name: Resumable nonfiscal batches and rollback synthetic tests
+        run: python3 scripts/migration/4bd-2026-10-29/test_nonfiscal_batch_runner.py -v
+      - name: Synthetic academic lineage checks
+        run: python3 scripts/migration/4bd-2026-10-29/test_reconcile_nonfiscal_source_lineage.py -v
+      - name: Verify private nonfiscal batch package integrity using synthetic inputs
+        run: python3 scripts/migration/4bd-2026-10-29/test_verify_nonfiscal_batch_bundle.py -v
+      - name: Handoff source schema proof synthetic tests
+        run: python3 scripts/migration/4bd-2026-10-29/test_verify_uc011_handoff_schema.py -v
+      - name: C43 ordered inventory, source bindings and native export context (offline)
+        run: |
+          python3 scripts/migration/4bd-2026-10-29/test_sif_pending_c43.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_sif_effect_matrix_c43.py -v
+          python3 scripts/migration/4bd-2026-10-29/sif_dev/test_preservation_mysqldump_timezone.py -v
+      - name: C43 hold, permit and source preparation with canonical prefix regressions (no DB)
+        run: |
+          php sif/tests/run-migration-read-only-pdo-no-db.php
+          php sif/tests/run-structure-migration-plan-no-db.php
+          php sif/tests/run-structure-migration-prefix-no-db.php
+          php sif/tests/run-uc010-governance-prefix-recovery-no-db.php
+          php sif/tests/run-historical-coexistence-hold-no-db.php
+          php sif/tests/run-historical-coexistence-schema-cli-no-db.php
+          php sif/tests/run-uc011-coexistence-permit-no-db.php
+          php sif/tests/run-uc011-coexistence-preparation-no-db.php
+      - name: Selectively promoted UC011 source, lineage and idempotency regressions (no DB)
+        run: |
+          php sif/tests/run-uc011-pdo-false-returns-no-db.php
+          php sif/tests/run-uc011-coverage-readiness-no-db.php
+          php sif/tests/run-uc011-coverage-inspect-fake-pdo.php
+          php sif/tests/run-uc011-no-invented-payment-no-db.php
+          php sif/tests/run-uc011-line-source-provenance-no-db.php
+          php sif/tests/run-uc011-decimal-idempotency-no-db.php
+          php sif/tests/run-uc011-legacy-original-decimal-no-db.php
+          php sif/tests/run-uc011-payload-boundaries.php
+          php sif/tests/run-uc011-historical-payload-no-db.php
+          php sif/tests/run-uc011-rectification-candidates-no-db.php
+          php sif/tests/run-uc011-rectification-evidence-no-db.php
+          php sif/tests/run-uc011-identity-first-aliases-no-db.php
+          php sif/tests/run-uc011-target-reconciliation-no-db.php
+          php sif/tests/run-uc011-private-input-paths-no-db.php
+          php sif/tests/run-uc011-number-preflight-collision-no-db.php
+          php sif/tests/run-uc011-claims-sqlstate-no-db.php
+          php sif/tests/run-uc011-strict-count-no-db.php
+      - name: Historical CLI copied-source refusals before configuration or connection
+        run: python3 scripts/migration/tests/test_uc011_direct_cli_negative.py -v
+      - name: C44 reproduction kit, offline launcher and bounded comparison fixtures
+        run: |
+          python3 -m unittest discover -s scripts/migration -p test_package_4bd_reproduction.py
+          python3 -m unittest discover -s scripts/migration -p test_reproduce_4bd_release.py
+          python3 -m unittest discover -s scripts/migration/tests -p test_compare_4bd_reproduction.py
+      - name: C45 source-backed review and historical documentary boundaries (no DB)
+        run: |
+          python3 scripts/migration/tests/test_verify_4bd_reviewed_supplements.py -v
+          python3 scripts/migration/test_prepare_4bd_review_disposition.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_current_source_profile.py -v
+          php sif/tests/run-web-invoice-historical-policy-no-db.php
+          php sif/tests/run-web-invoice-historical-writer-no-db.php
+          php sif/tests/run-web-invoice-historical-journal-no-db.php
+          php sif/tests/run-web-invoice-historical-preparation-no-db.php
+          php -l sif/tests/run-web-invoice-historical-native-private.php
+          php -l sif/tests/run-uc011-source-backed-r10-native-private.php
+      - name: C46 finite documentary cohorts and source preservation (no DB)
+        run: |
+          php sif/tests/run-web-invoice-historical-cohorts-no-db.php
+          php sif/tests/run-web-invoice-historical-preservation-no-db.php
+          php -l sif/tests/run-uc011-source-backed-r243-native-private.php
+          php -l sif/tests/run-uc011-prepaid-gift2-native-private.php
+          php -l sif/tests/run-uc011-source-backed-r8-native-private.php
+      - name: C44 Python syntax and pure supplemental PHP syntax
+        run: |
+          python3 - <<'PY'
+          import ast
+          from pathlib import Path
+          for name in (
+              'scripts/migration/package_4bd_reproduction.py',
+              'scripts/migration/test_package_4bd_reproduction.py',
+              'scripts/migration/reproduce_4bd_release.py',
+              'scripts/migration/test_reproduce_4bd_release.py',
+              'scripts/migration/compare_4bd_reproduction.py',
+              'scripts/migration/tests/test_compare_4bd_reproduction.py',
+              'scripts/migration/verify_4bd_reviewed_supplements.py',
+          ):
+              path = Path(name)
+              source = path.read_text(encoding='utf-8')
+              ast.parse(source, filename=name)
+              compile(source, name, 'exec', dont_inherit=True)
+          PY
+          php -l scripts/migration/verify_4bd_reviewed_supplements.php
+      - name: Explicit no-execution boundary
+        run: echo 'OFFLINE ONLY - no DEV credentials, MySQL, fiscal import or deployment.'
+
+  mysql-isolated-synthetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Start disposable MySQL without network or DEV credentials
+        run: |
+          mkdir -p "$RUNNER_TEMP/migration-mysql-socket"
+          chmod 777 "$RUNNER_TEMP/migration-mysql-socket"
+          docker run -d --name migration-lab-1410 --network none --mount "type=bind,src=$RUNNER_TEMP/migration-mysql-socket,dst=/var/run/mysqld" -e MYSQL_ALLOW_EMPTY_PASSWORD=yes mysql:8.4
+      - name: Wait for local MySQL
+        run: |
+          python3 - <<'PY'
+          import subprocess, time
+          for attempt in range(60):
+              if subprocess.run(['docker','exec','migration-lab-1410','mysqladmin','ping'],
+                                stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode == 0:
+                  break
+              time.sleep(1)
+          else:
+              raise SystemExit('MySQL lab did not become ready')
+          PY
+      - name: Rebuild, incremental DDL, replay, CHECK rejection and metadata queries
+        env:
+          PRISMA_MYSQL_LAB_CONTAINER: migration-lab-1410
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: python3 scripts/migration/4bd-2026-10-29/test_mysql_lab.py -v
+      - name: Install pinned MySQL driver
+        run: python3 -m pip install -r scripts/migration/4bd-2026-10-29/requirements.txt
+      - name: Physical DDL contract, replay, resume, collation preservation and drift refusal
+        env:
+          PRISMA_MIGRATION_DB_SOCKET: ${{ runner.temp }}/migration-mysql-socket/mysqld.sock
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          python3 scripts/migration/4bd-2026-10-29/test_additive_web_schema.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_uc118_group_contact_schema.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_idpag_highwater.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_idpag_sequence_schema.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_gestio_estat_engine.py -v
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql
+      - name: Canonical SIF UUID collation guard, ledger, resume and drift
+        env:
+          PRISMA_SIF_UUID_LAB_SOCKET: ${{ runner.temp }}/migration-mysql-socket/mysqld.sock
+        run: |
+          php -l sif/src/Database/MigrationRunner.php
+          php -l sif/src/Database/UsocFundScopeMigrationGuard.php
+          php scripts/migration/4bd-2026-10-29/test_sif_uuid_scope_lab.php
+      - name: Start dedicated non-UTC temporal lab
+        run: |
+          mkdir -p "$RUNNER_TEMP/migration-temporal-socket"
+          chmod 777 "$RUNNER_TEMP/migration-temporal-socket"
+          docker run -d --name migration-lab-temporal --network none --mount "type=bind,src=$RUNNER_TEMP/migration-temporal-socket,dst=/var/run/mysqld" -e MYSQL_ALLOW_EMPTY_PASSWORD=yes mysql:8.4 --default-time-zone=+02:00
+          python3 - <<'PYREADY'
+          import subprocess,time
+          for attempt in range(60):
+              if subprocess.run(['docker','exec','migration-lab-temporal','mysqladmin','ping'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
+                  break
+              time.sleep(1)
+          else:
+              raise SystemExit('Temporal MySQL did not become ready')
+          PYREADY
+      - name: Independent UTC instant, microseconds, zero dates and TIME regression
+        env:
+          PRISMA_TEMPORAL_LAB_SOCKET: ${{ runner.temp }}/migration-temporal-socket/mysqld.sock
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: python3 scripts/migration/4bd-2026-10-29/test_temporal_migration.py -v
+      - name: Remove only the temporal lab
+        if: always()
+        run: docker rm -fv migration-lab-temporal
+      - name: Remove only this disposable container
+        if: always()
+        run: docker rm -f migration-lab-1410

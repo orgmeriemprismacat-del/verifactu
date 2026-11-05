@@ -1,0 +1,122 @@
+{
+  "format": "PRISMA_C45_CLOSED_CURRENT_SOURCE_QUALIFICATION_V1",
+  "status": "PASS_CLOSED_SOURCE_AND_SYNTHETIC_TESTS",
+  "public_source_references": {
+    "c45_public_c44_parent": "d7dd8150328791c9c6b83bcd44268457ddb96311",
+    "frozen_c43_public_base": "b09f9272d346cfb4f387a211ea3e6f71e151e852",
+    "selectively_integrated_main_source": "bab4d32ce6c2b456a4b81d20dc187c78ccd8f320"
+  },
+  "profile": {
+    "profile": "current91-c45",
+    "sha256": "fb679d7074807b38a7ff620066c805c971c22bef5e37f3e28dd654a8da58f60b",
+    "authority": {
+      "path": "00-control/01-governanca/EXEC-MIGRACIO-PONT-DOCUMENTAL-I-CONCILIACIO-FONTS-2026-11-05-45.md",
+      "sha256": "44e3e0a5163d77cbbbb09ecedff18e680bbfe4d2a4bd41ccd37bcc7ae80dd804"
+    },
+    "canonical_base": "b09f9272d346cfb4f387a211ea3e6f71e151e852",
+    "code_input_count": 350,
+    "runtime_pin_count": 90,
+    "contract_pin_count": 58,
+    "code_rebindings": {
+      "00-control/01-governanca/registre-decisions.md": {
+        "before": "7eb6f828046c973ca3561045b24bc186af348eca7782a5cea3bf6381598d4d0e",
+        "after": "60e90fbbbbcb16b53b19eb1ff2399977c936a58672336458a411ffacd2935c2d"
+      },
+      "sif/src/Repository/HistoricalInvoiceMigrationRepository.php": {
+        "before": "33973dbb22038daf3f384d19854a37a1a06f29ba1413a4ebc82e3e3b7c2281c1",
+        "after": "c25958c71a14e3e828ca9a5cba64f04983506ace893e6b618d0037afc28d7578"
+      },
+      "web/app/inc/PublicGenericContentPage.php": {
+        "before": "fff0261850c0c38987f5ac7e92a481400ecf847f4ad2585c5efe9cdb67da4466",
+        "after": "e5b7794ebdeb23439f4a3ee103f8e3f7a22b540b8ee707b30ffd6db552e226f6"
+      }
+    },
+    "reference_php_rebindings": {
+      "sif/src/Service/WebSifInvoiceBridgeReadService.php": {
+        "before": "c368d1529a281a7cae4881d19011c736e87a3fa7be990f1873c8fff262e8eacb",
+        "after": "7b50d0af90c826a6c3417bfaf59b5f6f62dc287d236a4d48413580e303530783"
+      }
+    },
+    "implementation_code_rebindings": {
+      "scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py": {
+        "before": "ae1b14797268f739231db51626fbeb28cc12a75b0b8630a701b1926636784a2f",
+        "after": "0ec59cac260eb1787d1edc44b101843a5d88992678a75c7929a18ec03ec04a40"
+      }
+    },
+    "new_business_authority": false
+  },
+  "runtime_deltas": [
+    {
+      "path": "sif/src/Repository/HistoricalInvoiceMigrationRepository.php",
+      "before": "33973dbb22038daf3f384d19854a37a1a06f29ba1413a4ebc82e3e3b7c2281c1",
+      "after": "c25958c71a14e3e828ca9a5cba64f04983506ace893e6b618d0037afc28d7578"
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/build_table_migration_plan.py",
+      "before": "366b224e40f2fa015836619cad6257de184d3a65263656cecd9dc35a7fb9b34d",
+      "after": "ab20e19302ce6d4a5091ce54c0ace47407ec4d5ecefa9387aea689afb45fa6f1"
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py",
+      "before": "ae1b14797268f739231db51626fbeb28cc12a75b0b8630a701b1926636784a2f",
+      "after": "0ec59cac260eb1787d1edc44b101843a5d88992678a75c7929a18ec03ec04a40"
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/reconcile_current_references.py",
+      "before": "fe3abbf3e6a878d0fe47f075dcb718551d35c2630a71f680692bb5def7f98e19",
+      "after": "1657f484e89bad73534cac325080524411058b9dad893094c085fea61b1f464d"
+    }
+  ],
+  "source_counts": {
+    "catalogue": {
+      "total": 350,
+      "exact": 346,
+      "explicit_rebindings": 4
+    },
+    "runtime": {
+      "total": 90,
+      "exact": 86,
+      "explicit_rebindings": 4
+    },
+    "contract_files": {
+      "total": 58,
+      "exact": 58
+    }
+  },
+  "validation": {
+    "tests": 149,
+    "tests_passed": 149,
+    "seconds": 35.156,
+    "suites": [
+      "test_current_source_profile",
+      "test_table_migration_plan",
+      "test_preparation_pipeline",
+      "test_prepared_package_verification",
+      "test_unified_current_postflight"
+    ],
+    "independent_review": "PASS no critical blocker; canonical component directory enforced",
+    "original_default_reference_guard_still_rejects_new_Reader": true,
+    "new_reference_profile_validates_exact_Reader_hash_and_unchanged_anchors": true
+  },
+  "protected_migration_sources": {
+    "public_base": "d7dd8150328791c9c6b83bcd44268457ddb96311",
+    "paths_byte_exact_against_index": 187,
+    "counts": {
+      "gestio/database/migrations": 2,
+      "intranet/database/migrations": 6,
+      "sif/database/migrations": 149,
+      "sif/src/Database": 1,
+      "web/database/migrations": 29
+    },
+    "new_SQL_added": false,
+    "MigrationRunner_byte_exact": true,
+    "ledger_manually_edited": false
+  },
+  "old350_90_58_profiles_rewritten": false,
+  "profile_does_not_grant_business_or_fiscal_authority": true,
+  "full_pipeline_executed_by_this_source_audit": false,
+  "full_execution_recorded_separately": true,
+  "old90_not_complete_C45_bridge_runtime_closure": true,
+  "source_audit_receipt_sha256": "69205a4542d81841f17c81c834e8b4f45e8a2a47346cb3c23a4c0356cd8dcb7d",
+  "no_private_paths_UUIDs_or_business_rows": true
+}

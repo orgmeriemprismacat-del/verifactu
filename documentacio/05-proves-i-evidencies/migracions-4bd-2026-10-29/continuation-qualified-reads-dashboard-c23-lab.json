@@ -1,0 +1,299 @@
+{
+  "format": "PRISMA_C23_QUALIFIED_READS_DASHBOARD_LOCAL_VERIFICATION_V1",
+  "status": "PASS_FOR_DOCUMENTED_C23_LOCAL_SCOPES",
+  "ready_for_publication": true,
+  "generated_at_utc": "2026-10-30T06:01:30.093433+00:00",
+  "generated_at_europe_madrid": "2026-10-30T07:01:30.093433+01:00",
+  "owner_pr": 1410,
+  "base_commit": "d43da0a682b12fefea9e505b5ca2bb6f1cb5328e",
+  "canonical_sources": 148,
+  "pending_migrations": 90,
+  "all148_sql_plans88_89_90_and_baseline53_manifest_unchanged": true,
+  "final_gates": {
+    "qualified_pdo": {
+      "status": "PASS",
+      "actual_outer_exit": 0,
+      "pure_groups": [
+        56,
+        56,
+        78,
+        11,
+        7
+      ],
+      "pure_total": 208,
+      "php_lints": 15,
+      "native_select_cases": 17,
+      "native_select_reads": 41,
+      "sql_writes": 0,
+      "native_fixture_rows_created": false,
+      "source_pins": 15
+    },
+    "dashboard_debt_native_stages": {
+      "status": "PASS_SCOPED_STAGES_ONLY",
+      "parent_batch_overall_status_preserved": "FAIL",
+      "parent_batch_outer_exit": 1,
+      "native_cases": {
+        "dashboard_existing": 38,
+        "additive_all": 185,
+        "debt_orphan_new_cases_in_additive": 5,
+        "dashboard_ordinary": 24
+      },
+      "additive_assertions": 3701,
+      "dashboard_ordinary_guard_selects": 1192,
+      "dashboard_ordinary_readonly_ledger_double_selects": 62,
+      "actual_ledger_writes_in_ordinary_component": 0,
+      "before_after_php_only_probes": 14,
+      "source_pins": 183,
+      "real_runner_proof_separate": true
+    },
+    "root_pures": {
+      "status": "PASS",
+      "actual_outer_exit": 0,
+      "pure_groups": [
+        315,
+        209,
+        121,
+        14
+      ],
+      "pure_total": 659,
+      "php_lints": 4,
+      "source_pins": 181,
+      "sql_connections": 0
+    },
+    "python_offline": {
+      "status": "PASS",
+      "actual_outer_exit": 0,
+      "tests_run": 128,
+      "passed": 127,
+      "skipped": 1,
+      "failures": 0,
+      "errors": 0,
+      "source_pins": 1290,
+      "sql_docker_or_real_connection_attempts": 0,
+      "scope_excludes_unrelated_native_orchestration_test_harnesses": true
+    },
+    "dump_assay": {
+      "status": "PASS_FOR_GIVEN_SNAPSHOTS",
+      "copy_tables": 85,
+      "copy_counts": {
+        "source_rows": 497727,
+        "destination_rows": 494652,
+        "matching_rows": 493676,
+        "missing_rows": 3075,
+        "divergent_rows": 976,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "all30_delta_payloads_identical_to_C22": true,
+      "cohort_payloads_identical_to_C22": true,
+      "rbac_projection_checked": true,
+      "grants_emitted_or_applied": false,
+      "database_connections": 0,
+      "fresh_hosting_export_or_cutover_certified": false
+    },
+    "routing": {
+      "status": "PASS_SOURCE_REVIEW_ONLY",
+      "actual_tests": 35,
+      "source_pins": 348,
+      "classification": {
+        "domain_review_routed_files": 86,
+        "technical_shared_review_routed_files": 4,
+        "unreviewed_files": 0,
+        "unknown_review_routing_files": 0,
+        "functional_effect_approvals_granted": 0,
+        "semantic_effects_approved": false,
+        "application_allowed": false,
+        "ledger_adoption_allowed": false,
+        "new_domain_steps": [
+          6,
+          10
+        ],
+        "technical_shared_steps": [
+          25,
+          32,
+          43,
+          88
+        ]
+      },
+      "C22_history_preserved": true,
+      "new_functional_or_execution_approval": false
+    },
+    "full_preparation": {
+      "status": "PASS",
+      "actual_exit": 0,
+      "seconds": 411.341,
+      "runtime_pins": 55,
+      "contract_pins": 35,
+      "extra_pin_group_counts": {
+        "classification79": 79,
+        "reference15": 15,
+        "canonical148": 148,
+        "owner_selected32": 32
+      },
+      "nonfiscal_batches": {
+        "batches": 60,
+        "rows": 3075,
+        "targets": 37
+      },
+      "candidate_payloads_identical_to_C12_C19_C20_C21_C22": true,
+      "classification_blockers": [],
+      "classification_reviews": [
+        "NEW_MODEL_WITHOUT_CANONICAL_DDL:web_dev.subscriptors",
+        "TARGET_DDL_PENDING:gestio_dev.legacy_facts_rels_snapshot",
+        "TARGET_DDL_PENDING:sif_dev.historical_invoice_legacy_coverage"
+      ],
+      "database_connections": 0
+    },
+    "real_legacy_dashboard": {
+      "status": "PASS_STAGED_RECOVERY_ONLY",
+      "actual_R2_docker_exit": 0,
+      "actual_R2_collector_completed": true,
+      "source_pins": 1213,
+      "natural_ledger_sequence": [
+        58,
+        82,
+        83,
+        145,
+        146,
+        148
+      ],
+      "R1_actual_native_exit": 255,
+      "R1_overall_status": "FAIL_INSTRUMENTATION_ASSERTION",
+      "R1_full_PASS_claimed": false,
+      "R1_retained_exact88_checks": 1,
+      "R2_remaining88_ADDs": 7,
+      "total_R1_R2_88_ADDs": 8,
+      "ordinary25_create_calls_in_R1": 0,
+      "all145_and_old58_cells_timestamps_and_original_rows_counters_preserved": true,
+      "closed_test_only_changes": 2,
+      "capacity_file_input_fix_is_preventive_not_observed_failure": true,
+      "final_ledger_rows": 148,
+      "final_total_rows": 149,
+      "final_schema_counts": {
+        "tables": 169,
+        "columns": 2220,
+        "indexes_distinct_per_table": 669,
+        "indexed_columns": 966,
+        "foreign_keys": 215,
+        "checks": 192
+      },
+      "bounded90_replay_new_records": 0,
+      "bounded90_replay_exec_or_insert_prepares": 0,
+      "bounded90_replay_plans": 2,
+      "bounded90_replay_physical_postflights": 90,
+      "ordinary_normal_success_return_claimed": false,
+      "seeds_executed": false
+    },
+    "real_fresh_dashboard25": {
+      "status": "PASS",
+      "actual_docker_exit": 0,
+      "actual_collector_completed": true,
+      "source_pins": 1212,
+      "natural_ledger_sequence": [
+        58,
+        82,
+        83
+      ],
+      "ordinary25_create_calls": 5,
+      "partial_first_CREATE_resume_without_duplicate": true,
+      "final_ledger_rows": 83,
+      "final_total_rows": 84,
+      "old58_cells_timestamps_and_original_table_cells_counters_preserved": true,
+      "negative_metadata_faults_are_simulated": true,
+      "seeds_executed": false
+    },
+    "current_cli90": {
+      "status": "PASS",
+      "actual_docker_exit": 0,
+      "plan_exit": 1,
+      "replay_exit": 0,
+      "new_records": 0,
+      "source_pins": 1215,
+      "new_C23_legacy_case_bound": true,
+      "all169_cells_148_ledger_timestamps_192checks_metadata_counters_preserved": true,
+      "seeds_executed": false
+    }
+  },
+  "uc011_scope": {
+    "technical_step8_is_not_owner_import_writer": true,
+    "owner_three_predicate_counts": [
+      0,
+      0,
+      0
+    ],
+    "eligible_legacy_lines": 63977,
+    "eligible_rectifying_invoices": 143,
+    "eligible_rectification_links": 145,
+    "technical_claims_missing_in_original_snapshot": 63977,
+    "owner_head_or_three_material_predicates_adopted": false,
+    "fiscal_or_import_approval_granted": false
+  },
+  "current_code_sha256": {
+    "scripts/migration/4bd-2026-10-29/export_intra_rbac_snapshot.py": "72d546e203a0741a9b7fa5032c7afdf3bafe9b0ef28c32aa5caccc45755a2b13",
+    "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py": "aaf8c9281be355fe1a1540fae1e931079274c1a0941bd5364f94e21f217f2167",
+    "scripts/migration/4bd-2026-10-29/reconcile_current_copy_targets.py": "abeffe97c36ddab755e01d4c9f81428cbbba109c30f37be9818ee4e39c7eeeb1",
+    "scripts/migration/4bd-2026-10-29/reconcile_current_references.py": "7adde765b90947586a2c2ca2aed0c67e284e1978861c8d1326af676b1cdd6e74",
+    "scripts/migration/4bd-2026-10-29/sif_dev/08_debt_claim_orphans_readonly.sql": "988e3b401c0aaf39e46f10b7f781d76b1f8a8914afb280e58e6753906f8769b8",
+    "sif/src/Database/MigrationReadOnlyPdo.php": "b72f7fb412f0937ceadcae937a89c2d3a946941ba074b3417c4f947da487a946",
+    "sif/src/Database/MigrationRunner.php": "0e37329ce8155d81499f9996cda036a01ee03d52f72df5ef1eac76f71fd37dfb",
+    "sif/src/Database/SifUnregisteredDashboardSchemaGuard.php": "7d9f6184a014e28580313dab13fe3561d644b1fbd142f05c990a31e080968f7a",
+    "sif/src/Database/StructureAdditivePrefixGuard.php": "b2cde754a6cf9063d2000c243349c3f1b167bc5b298014d9f07dfb6e3b8862f4",
+    "sif/src/Database/Uc010MigrationSafetyGuard.php": "72ac8186f298612687b16f9cad40c2be0450fbf8016a43e2b6944cb3b57c9813",
+    "sif/src/Database/WebInvoiceRelationOutboxMigrationGuard.php": "4203447b6ee09f74d4af4d2fc8e506fe8a2e6a219377c9e6a0c85f66482ea89c",
+    "sif/src/Exception/SifException.php": "463f4805a48f6540c8311b25f9fff23306a6859b367be4be6c601495863f656d",
+    "sif/src/Repository/CommercialOperationRepository.php": "32e7a38ab1ceb30fa912bbfd94f70ce36495538443dad5c3402382fd49885866",
+    "sif/src/Service/HistoricalInvoiceLegacyCoveragePreflight.php": "48a998c21de223ea52ea780d75b28e5d4b97672f84e9e71f19432f89dbbdd047",
+    "sif/tests/run-migration-read-only-pdo-native-lab.php": "01030ac732d12e5c2f11df9590aebce586565514179c9e017e2e93a37272a5aa",
+    "sif/tests/run-migration-read-only-pdo-no-db.php": "a263095fea88c5221ef7b6d23e8c5dbfebb5d17d0268ac0f157f2b31c6df13af",
+    "sif/tests/run-uc011-coverage-silent-read-no-db.php": "7d1723e0ed50d400a168d541a0fd1d5db608d5d3aa323a7f9154f57092df37b7",
+    "sif/tests/run-uc011-migration-gate-tests.php": "7caa95b8520412b0989d9af8b59b517d89ef9a8c3426e5c28b94bca19748e594",
+    "sif/tests/run-uc011-preflight-state-tests.php": "87aca0246f0889cb37f8921fa3ef88182f57a380e0cf5e7085c59ab1c3c978fd",
+    "sif/tests/run-web-outbox-early-prelude-mysql.php": "8509d1f5a461332ac04181ab72269d624bfc47210eda0f22c74f07b4539ec9ef",
+    "sif/tests/run-web-outbox-migration-compat-mysql.php": "180fa389d0210cb195470a5bb78464a857d72c6ecce024115120b144730197be",
+    "sif/tests/run-web-outbox-read-ack-no-db.php": "de3009bd89a7501186068d0029d8a6d55c3b6138425b138eb4d86dee3ee3afe5"
+  },
+  "private_receipt_sha256": {
+    "dump_assay": "ae6e78b11a6d9a70323cc0e08e0a025dfa0b63f04889a8f246deb474341567c7",
+    "delta_identity": "1fa255c29f67937e6312700438ff170c6356cc282fb2bc5403b59ca6629583d0",
+    "pdo": "625486b223fd0890d0d1526ea867d3583c9ad36a674055c54b558dfde7caf96c",
+    "native_stages": "53df98bc1b0cf9bd563156fa435cd5313357c068e07ab3a3ca7dcacf2d1d01b0",
+    "root_pure": "6850b91daa421564112eedb921e347409a8a93efb243dbc7cf3f75ff1dba503e",
+    "python": "c8db8816a54a080258d087808cf74944c6f5dd35a55e93d4b60f865f22b3ec79",
+    "routing": "837358aa0d9b3cd68efa3142abd27b26b9cb29b6577e944e358ce7543d99c431",
+    "owner_contract": "e948e99e676241fdfa9a6f3659174984fbec24173e91decf203e34c5f047cec0",
+    "main_review": "b7411169cb5ae37a1d79c2ae73c7330cb63d567de1a9ee8663fea4583570fbe2",
+    "preparation": "21397c633ded640100dbee07654cf3c74c08e06de4e5df64eece14464fcf4715",
+    "real145_lineage": "8818584cf23c5bf18067aefc4b99d64b97a8bc0364b1d1123dc496711d60c895",
+    "real_legacy": "3249264a8aa5cf7494933030fe1a2b9be87e6b5ec49dc47234f0eaae8f5404d6",
+    "real_fresh": "5491327f46e9ea4dfaae21a0dda8cef2683eb557fe9a7ec1187196bc609b7b6b",
+    "current_cli": "c64edb55329f1128efd88cd884c4875b06feb240e856a843254d4d779133210e"
+  },
+  "failed_or_prior_attempts_preserved": {
+    "native_R1_batch_overall_FAIL_not_relabelled": true,
+    "legacy_main_R1_instrumentation_FAIL_255_not_relabelled": true,
+    "old_fresh_receipt_is_for_old_harness_bytes_not_current_rerun": true,
+    "old_pure_expectations_corrected_and_final659_rerun": true,
+    "PDO_R4_mock_protocol_failure_not_final_PASS": true,
+    "routing_first_blocked_attempt_preserved": true,
+    "Python_R1_serializer_and_unrelated_input_drift_preserved": true,
+    "Python_R3_late_dependency_pin_discovery_preserved": true,
+    "old_C22_proofs_not_current_C23_results": true
+  },
+  "limits": {
+    "real_database_sql": false,
+    "manual_ledger_edit": false,
+    "new_invoice_payment_aeat_or_fiscal_hash": false,
+    "seeds_grants_smtp_or_activation": false,
+    "deploy_or_merge": false,
+    "full_original95_data_graph_loaded_or_certified": false,
+    "global_original_orphans_zero_claimed": false,
+    "current_hosting_functional_acceptance": false,
+    "entire_migration_complete": false
+  },
+  "privacy": {
+    "aggregate_only": true,
+    "raw_rows_personal_ids_secrets_private_paths_or_row_fingerprints_published": false
+  }
+}

@@ -1,0 +1,253 @@
+{
+  "revision": "2026-10-29",
+  "source_schema": "gestio",
+  "basis": "Physical PRIMARY KEYs confirmed by CREATE/ALTER extraction and MySQL 8.4 reconstruction of original and target snapshots; matched original IDs only. Supersedes prior erroneous unkeyed classification for three tables.",
+  "source_not_migrated": [
+    "calendari_moduls",
+    "facts_rels",
+    "intranet",
+    "model_calendaris",
+    "xerrades"
+  ],
+  "review_only_tables": {
+    "web_dev": [],
+    "gestio_dev": []
+  },
+  "target_primary_keys": {
+    "web_dev": {
+      "acredit_cdd": [
+        "ID"
+      ],
+      "amigable": [
+        "ID"
+      ],
+      "articles": [
+        "ID"
+      ],
+      "aula": [
+        "ID"
+      ],
+      "canonica": [
+        "ID"
+      ],
+      "codis_errors_web": [
+        "ID"
+      ],
+      "collaboradors": [
+        "ID"
+      ],
+      "contacte": [
+        "ID"
+      ],
+      "contingut": [
+        "ID"
+      ],
+      "curs": [
+        "ID_CURS"
+      ],
+      "cursives": [
+        "ID"
+      ],
+      "cursos": [
+        "id_Curs",
+        "ANY",
+        "MES",
+        "CURS"
+      ],
+      "descomptes": [
+        "ID"
+      ],
+      "descomptes_grup": [
+        "ID"
+      ],
+      "events": [
+        "ID"
+      ],
+      "faq": [
+        "ID"
+      ],
+      "festius_dates": [
+        "id"
+      ],
+      "festius_text": [
+        "ID"
+      ],
+      "filtres": [
+        "ID"
+      ],
+      "gtafs_subv": [
+        "ID"
+      ],
+      "head": [
+        "ID"
+      ],
+      "honoraris": [
+        "ID"
+      ],
+      "imatges": [
+        "ID"
+      ],
+      "info_pack": [
+        "ID"
+      ],
+      "info_taller": [
+        "ID"
+      ],
+      "informacio": [
+        "ID"
+      ],
+      "inscripcions": [
+        "ID"
+      ],
+      "inscripcions_reptes": [
+        "ID"
+      ],
+      "jornades": [
+        "ID"
+      ],
+      "keywords": [
+        "ID"
+      ],
+      "mailing": [
+        "id"
+      ],
+      "meta": [
+        "ID"
+      ],
+      "nivells": [
+        "ID"
+      ],
+      "og": [
+        "ID"
+      ],
+      "packs": [
+        "ID"
+      ],
+      "pagina": [
+        "ID"
+      ],
+      "params": [
+        "ID"
+      ],
+      "perfils": [
+        "id"
+      ],
+      "perfils_list": [
+        "ID"
+      ],
+      "personal": [
+        "ID"
+      ],
+      "poblacions": [
+        "ID"
+      ],
+      "poblacions_antic": [
+        "id"
+      ],
+      "poblacions_validar": [
+        "ID"
+      ],
+      "preu": [
+        "ID"
+      ],
+      "promocions": [
+        "ID"
+      ],
+      "provincies": [
+        "id"
+      ],
+      "recent_titulat": [
+        "ID"
+      ],
+      "regal": [
+        "ID"
+      ],
+      "rel_cuho": [
+        "IDENT"
+      ],
+      "reptes": [
+        "ID"
+      ],
+      "reptes_enquestes": [
+        "ID"
+      ],
+      "respGrups": [
+        "ID"
+      ],
+      "sessions_sincrones": [
+        "ID"
+      ],
+      "sinonims": [
+        "ID"
+      ],
+      "slider": [
+        "ID"
+      ],
+      "sortejos": [
+        "ID"
+      ],
+      "temes": [
+        "ID"
+      ],
+      "textos": [
+        "ID"
+      ],
+      "tramitsDep": [
+        "ID"
+      ],
+      "trobades": [
+        "ID"
+      ],
+      "twitter": [
+        "ID"
+      ],
+      "vals": [
+        "id"
+      ],
+      "videos": [
+        "ID"
+      ]
+    },
+    "gestio_dev": {
+      "aobservacions": [
+        "id"
+      ],
+      "bestretes": [
+        "ID"
+      ],
+      "calendaris": [
+        "id"
+      ],
+      "cobraments": [
+        "ID"
+      ],
+      "dates_cobraments": [
+        "ID"
+      ],
+      "estat": [
+        "ID"
+      ],
+      "factures": [
+        "id"
+      ],
+      "informe_tutor": [
+        "id"
+      ],
+      "mailing_centres": [
+        "id"
+      ],
+      "mailing_trobades": [
+        "ID"
+      ],
+      "mesos": [
+        "id"
+      ],
+      "revisio_tutor": [
+        "id"
+      ],
+      "suspesos": [
+        "ids"
+      ]
+    }
+  }
+}

@@ -1,0 +1,111 @@
+{
+  "format": "PRISMA_SIF_C40_SOURCE_BINDING_VERIFICATION_V1",
+  "status": "PASS_SOURCE_ONLY",
+  "current_profile": "current90-c40",
+  "scope": "Four unchanged registry excerpts rebound after the explicit EXEC40 append. INTRA and original-source preparation approvals grant no SIF execution, fiscal writer or activation authority. SIF SQL/PHP, ledger, classification and routing remain unchanged.",
+  "historic_commit": "b1f26f630d5b2bd07c189bf09fa98b54512c8f62",
+  "notes": {
+    "path": "scripts/migration/4bd-2026-10-29/sif_dev/execution_effect_review_notes_current90_c40.json",
+    "sha256": "498f205c255396bfac63d9f4c28046f5be1f3f8eb34b8e6dc353b13dd4eb6b62"
+  },
+  "preserved_c39_notes": {
+    "path": "scripts/migration/4bd-2026-10-29/sif_dev/execution_effect_review_notes_current90_c39.json",
+    "sha256": "0d5d798a3553ed855dc327f119ddc8971d9f1c86c9c194270b7bb658e5bfb456",
+    "policy": "IMMUTABLE_C39_NOTES_BINDINGS_ONLY_NO_ROUTING_CHANGE"
+  },
+  "preserved_structural_snapshot": {
+    "path": "documentacio/05-proves-i-evidencies/migracions-4bd-2026-10-29/matriu-efectes-sif-90-c23-2026-10-30.json",
+    "sha256": "e86db38236a82a660ea76e1c09d5ea929aa6033b8b0aa32195057fc3a0f6b09c",
+    "policy": "UNCHANGED_148_SQL_AND_90_FILE_SEMANTICS_NOT_CURRENT_BINDING_PROOF"
+  },
+  "governance_annex": {
+    "path": "00-control/01-governanca/EXEC-MIGRACIO-QUARANTENA-ROLS-I-REVISIO-FACTURES-2026-11-04-40.md",
+    "lines": [
+      1,
+      157
+    ],
+    "anchor": "# EXEC-MIGRACIO-QUARANTENA-ROLS-I-REVISIO-FACTURES-2026-11-04-40",
+    "expected_source_sha256": "6a827195f2f53c7a28b6c3603ed171741eee744349d3af160e182452602f246e"
+  },
+  "registry_entire_published_prefix_preserved": true,
+  "previous_registry_sha256": "85f3d0b0e672d9c9e20919f1cf9a5bbe5c62118b1aa46e52f37df0c4cf58c472",
+  "current_registry_sha256": "34e24850d9b28acbdea865a2b1ec9d9bfba456c2e85affaccbde9a926bc7a118",
+  "reviewed_excerpts": [
+    {
+      "key": "general:c22_uc082_governance",
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "lines": [
+        3531,
+        3558
+      ],
+      "same_exact_excerpt": true,
+      "excerpt_sha256": "e82f082b7f326879c10a93025c84f29c2e4e959882a2eb9837f01c64c4fb986e"
+    },
+    {
+      "key": "general:c22_uc010_governance",
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "lines": [
+        2748,
+        2750
+      ],
+      "same_exact_excerpt": true,
+      "excerpt_sha256": "6e34c3a85bfc7baa54137b28b150f942c47dcabc090f165433d123b10766b139"
+    },
+    {
+      "key": "general:c22r2_step6_governance_0",
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "lines": [
+        2654,
+        2662
+      ],
+      "same_exact_excerpt": true,
+      "excerpt_sha256": "84a50fde7e26556676c16d153e11ff447cd8e77117ba1f2f502fda45a685c45f"
+    },
+    {
+      "key": "general:c22r2_step10_governance_0",
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "lines": [
+        2654,
+        2662
+      ],
+      "same_exact_excerpt": true,
+      "excerpt_sha256": "84a50fde7e26556676c16d153e11ff447cd8e77117ba1f2f502fda45a685c45f"
+    }
+  ],
+  "qualification": {
+    "tests": 171,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "elapsed_seconds": 270.215,
+    "pins_stable": true,
+    "source_profile": "current90-c40",
+    "all_canonical_source_files_checked": 148,
+    "source_inventory_sha256": "d328ca94db606a1cc6bddeb9ed93dea4052cf3c5b752612977d693d8f3c24c3e"
+  },
+  "pinned_source_path_count": 400,
+  "qualified_source_sha256": {
+    "scripts/migration/4bd-2026-10-29/sif_dev/prepare_execution_effect_matrix.py": "cc9d275243580ef3c80f0d497062ed6e4f54fb9b6de5d5ff75b156472c8e8ef3",
+    "scripts/migration/4bd-2026-10-29/test_sif_effect_matrix_c39.py": "06de688ab28979687cb14eaa79005e8423770689c6009a2a98dc1c7300597511",
+    "scripts/migration/4bd-2026-10-29/test_sif_effect_matrix_c40.py": "a3e04c7c0f29bf32ce3b3fcee812d2f28218220a16abf4da07ee216c93a220b6"
+  },
+  "classification": {
+    "files_with_drop": 21,
+    "files_with_persistent_data_writes": 4,
+    "files_with_trigger_definitions": 12,
+    "files_with_dynamic_ddl": 4,
+    "files_without_accredited_review_routing": 0,
+    "files_with_domain_review_routing": 86,
+    "files_with_technical_shared_review_routing": 4,
+    "files_unreviewed": 0,
+    "functional_effect_approvals_granted": 0
+  },
+  "executed_historical_python": false,
+  "source_data_or_identifiers_published": false,
+  "sql_executed": false,
+  "database_connections": 0,
+  "application_allowed": false,
+  "ledger_adoption_allowed": false,
+  "functional_effect_approvals_granted_by_this_SIF_profile": 0,
+  "hosting_verified": false
+}

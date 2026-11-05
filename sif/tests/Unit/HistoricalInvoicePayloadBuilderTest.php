@@ -25,7 +25,7 @@ final class HistoricalInvoicePayloadBuilderTest
         Assert::same('HISTORIC_WEB_FACTURES', $payload['source_type']);
         Assert::same('HISTORICAL', $payload['invoice_status']);
         Assert::same('NO_VERIFACTU', $payload['aeat_status']);
-        Assert::same('PAID', $payload['payment_status']);
+        Assert::same('UNKNOWN', $payload['payment_status']);
         Assert::same('HISTORIC_WEB_FACTURES', $payload['relations'][0]['source_type']);
         Assert::same(9123, $payload['relations'][0]['source_id']);
         Assert::same('HISTORIC_LINK', $payload['relations'][0]['relation_type']);
@@ -184,6 +184,28 @@ final class HistoricalInvoicePayloadBuilderTest
                 ],
             ]));
         }, 422);
+    }
+
+    public function testHistoricalInvoiceCannotDeclarePaidOrRefundedWithoutMovement(): void
+    {
+        foreach (['PAID', 'PENDING', 'PARTIAL', 'OVERPAID',
+            'PARTIALLY_REFUNDED', 'REFUNDED'] as $status) {
+            $error = Assert::throws(SifException::class, function () use ($status): void {
+                (new HistoricalInvoicePayloadBuilder())->build($this->input([
+                    'payment_status' => $status,
+                    'payment_date' => '2024-03-16 12:00:00',
+                ]));
+            }, 422);
+            Assert::stringContainsString('payment reconciliation', $error->getMessage());
+        }
+
+        // A historical payment date is source metadata, not bank evidence.
+        $payload = (new HistoricalInvoicePayloadBuilder())->build($this->input([
+            'payment_status' => 'UNKNOWN',
+            'payment_date' => '2024-03-16 12:00:00',
+        ]));
+        Assert::same('UNKNOWN', $payload['payment_status']);
+        Assert::same('2024-03-16 12:00:00', $payload['payment_date']);
     }
 
     public function testRejectsVisibleNumberComponentMismatch(): void
@@ -398,12 +420,69 @@ final class HistoricalInvoicePayloadBuilderTest
         }
     }
 
+    public function testRejectsThirdDecimalHistoricalLineAmountsBeforeSilentRounding(): void
+    {
+        foreach (['10.001', '10.004'] as $overprecise) {
+            foreach (['base', 'import_base', 'taxable_base', 'total', 'unit_price', 'quantity'] as $field) {
+                $input = $this->input();
+                $input['totals']['import_base'] = '10.00';
+                $input['totals']['taxable_base'] = '10.00';
+                $input['totals']['total'] = '10.00';
+                foreach (['base', 'import_base', 'taxable_base', 'total', 'unit_price'] as $moneyField) {
+                    $input['lines'][0][$moneyField] = '10.00';
+                }
+                $input['lines'][0]['quantity'] = '1.00';
+                $input['lines'][0][$field] = $overprecise;
+                Assert::throws(SifException::class, function () use ($input): void {
+                    (new HistoricalInvoicePayloadBuilder())->build($input);
+                }, 422);
+            }
+        }
+    }
+
+    public function testRejectsFractionalOverflowAndNonDecimalNotationAtFiscalBoundary(): void
+    {
+        foreach (['0.001', '10.000', '1e1', '10000000000.00'] as $invalid) {
+            $input = $this->input();
+            $input['totals']['total'] = $invalid;
+            Assert::throws(SifException::class, function () use ($input): void {
+                (new HistoricalInvoicePayloadBuilder())->build($input);
+            }, 422);
+        }
+        foreach (['iva_pct', 'rec_equivalence_pct'] as $field) {
+            foreach (['1.001', '1000.00'] as $invalid) {
+                $input = $this->input();
+                $input['totals'][$field] = $invalid;
+                Assert::throws(SifException::class, function () use ($input): void {
+                    (new HistoricalInvoicePayloadBuilder())->build($input);
+                }, 422);
+            }
+        }
+        $input = $this->input();
+        $input['lines'][0]['discount_pct'] = '10.001';
+        Assert::throws(SifException::class, function () use ($input): void {
+            (new HistoricalInvoicePayloadBuilder())->build($input);
+        }, 422);
+    }
+
+    public function testValidHistoricalDecimalAliasesPreserveMaterialAmounts(): void
+    {
+        $input = $this->input();
+        $input['totals']['total'] = '100.0';
+        $input['lines'][0]['total'] = '100';
+        $input['lines'][0]['quantity'] = '1';
+        $input['totals']['iva_pct'] = '0';
+        $result = (new HistoricalInvoicePayloadBuilder())->build($input);
+        Assert::same('100.0', $result['totals']['total']);
+        Assert::same('100', $result['lines'][0]['total']);
+    }
+
     private function input(array $overrides = []): array
     {
         return array_replace_recursive([
             'num_visible' => 'A2024/000123',
             'issue_date' => '2024-03-15 10:00:00',
-            'payment_status' => 'PAID',
+            'payment_status' => 'UNKNOWN',
             'billing' => [
                 'name' => 'Client Historic',
                 'nif' => '12345678Z',

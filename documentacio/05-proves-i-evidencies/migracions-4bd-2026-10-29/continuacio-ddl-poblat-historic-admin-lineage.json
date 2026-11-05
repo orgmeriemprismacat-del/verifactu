@@ -1,0 +1,251 @@
+{
+  "format": "PRISMA_POPULATED_DDL_ADMIN_HISTORY_EXISTING_LINEAGE_CONTINUATION_V1",
+  "date": "2026-10-29",
+  "owner_pr": 1410,
+  "base_commit": "2fa46e9020d95809ba02998eda68617820f59061",
+  "decision": "EXEC-MIGRACIO-DDL-POBLAT-I-HISTORIC-ADMIN-2026-10-29-13",
+  "python_migration_package_tests": {
+    "executed": 410,
+    "passed": 410,
+    "skipped": 0,
+    "private_log_sha256": "4f50cbd71f6d749928f84688b8d1acc68a771b86ff90b8cd0a16d030237526ec",
+    "all_mysql_private_source_full_target_and_populated_ddl_opt_ins_enabled": true,
+    "classification_metadata_wording_refined_without_policy_or_python_code_change": true,
+    "post_refinement_classification_tests": 19,
+    "classification_log_sha256": "e93b6dffd72b18a13ea1a743adf6fa415673b9cfcb036fef45d36f26efdcefc6"
+  },
+  "populated_ddl": {
+    "scope": "ALL_DESTINATION_ROWS_OF_TEN_AFFECTED_EXISTING_NONFISCAL_TABLES",
+    "real_rows_restored_before_ddl": 119200,
+    "original_enrollments": 118621,
+    "initial_divergent_enrollments_preserved_not_resolved": 409,
+    "web_operations": 34,
+    "intra_core_operations": 5,
+    "new_web_tables_empty": 21,
+    "estat_existing_rows_preserved": 371,
+    "estat_zero_dates_observed": 0,
+    "idpag_existing_counter_rows_preserved": 1,
+    "idpag_counter_initialized_or_advanced": false,
+    "all_original_cells_pk_comments_and_fixture_counters_preserved": true,
+    "fixture_auto_increment_counters_are_not_original_dump_counter_restoration": true,
+    "new_historical_fields_null": true,
+    "ddl_replay_applied": 0,
+    "canonical_ddl_sql_mode_lowered": false,
+    "pinned_inputs_before_after": 114,
+    "private_fullsuite_evidence_sha256": "2dab76aacc009d927117e105fbebba581470d11327db11ee0bdbe10f044780a9",
+    "private_focused_evidence_sha256": "bdfe43d6d4ef0bef574f356fc3670b5ff5c45b48f5a9c6948248f5d666b07f7e",
+    "original_dump_triggers_restored": false,
+    "full_database_restore": false,
+    "initial_loader_failure_retained_not_pass": "Legacy column names with spaces; reused existing safe_identifier; no SQL-mode fallback",
+    "application_allowed": false
+  },
+  "administrative_history": {
+    "scope": "GESTIO_ADMINISTRATIVE_HISTORY_ORIGINAL_24_FIELDS_ONLY",
+    "comparison_policy": "EXACT_SQL_LITERALS_NO_TYPE_OR_MONETARY_PROJECTIONS",
+    "divergence_classification": "EXACT_SQL_LITERAL_DIFFERENCE_NOT_PROOF_OF_CORRUPTION",
+    "totals": {
+      "matching_rows": 64376,
+      "divergent_rows": 31,
+      "missing_rows": 65,
+      "target_only_rows": 0,
+      "ambiguous_key_groups": 0,
+      "ambiguous_source_rows": 0,
+      "ambiguous_target_rows": 0,
+      "rows_with_only_decimal_equal_literal_differences": 0,
+      "rows_with_other_literal_differences_review": 31,
+      "source_rows": 64472,
+      "destination_rows": 64407,
+      "source_null_pk_rows": 0,
+      "target_null_pk_rows": 0,
+      "source_distinct_nonnull_raw_keys": 64472,
+      "target_distinct_nonnull_raw_keys": 64407,
+      "source_duplicate_key_groups": 0,
+      "target_duplicate_key_groups": 0,
+      "source_duplicate_extra_rows": 0,
+      "target_duplicate_extra_rows": 0
+    },
+    "divergent_field_counts": {
+      "data": 2,
+      "data_pagament": 5,
+      "factura_relacionada": 2,
+      "forma_pagament": 4,
+      "import": 1,
+      "num": 17,
+      "observacions": 3,
+      "ordre": 2
+    },
+    "decimal_equal_literal_field_counts_review": {},
+    "base_type_changes_review": {
+      "import": {
+        "original_base_type": "float",
+        "target_base_type": "decimal"
+      }
+    },
+    "private_report_sha256": "e56d485960c2e7ae6b84f47bb94989796952f5f2ba8540bd21ce8333fc3a5caf",
+    "private_case_rows": 96,
+    "private_case_bytes": 12199,
+    "private_case_jsonl_published": false,
+    "raw_values_ids_or_personal_digests_in_public_evidence": false,
+    "no_source_or_target_authority_selected": true,
+    "sql_deltas_created": false,
+    "invoice_or_owner_writer_changed": false,
+    "application_allowed": false
+  },
+  "existing_lineage_projection": {
+    "row_counts": {
+      "source_rows": 145,
+      "csv_rows": 145,
+      "lossless_rows": 145,
+      "distinct_nonempty_child_uuid_values": 143,
+      "repeated_child_uuid_groups": 2,
+      "duplicate_child_parent_pair_extra_rows": 0,
+      "duplicate_exact_extra_rows": 0
+    },
+    "source_sha256": {
+      "sif_dev": "5545d753b09a17e9583bcef80772de80678bcb12e1975dc5681325f93fddf7a8"
+    },
+    "owner_projection_contract": {
+      "owner_pr": 870,
+      "reference": "dd905b3f04d3baa5ed69561690adacf43d93ff2b",
+      "same_contract_bytes_observed_at": "35a99ab9f570690cf3efe928e8e7815c5bb7861f",
+      "reference_kind": "REVIEWED_COLUMN_CONTRACT_NOT_CONSUMER_SELECTION",
+      "source_sha256": {
+        "scripts/migration/build_uc011_r_review_bundle.py": "fef4109d24de0ad56b6a2a19e66fbd9a625682e34f899dd0b31c4e0e46b9a1ff",
+        "sif/database/diagnostics/2026_10_29_uc011_r_existing_lineage_readonly.sql": "106d6a4c3ad1c2258b083b4dbaba7490dee7ae4a9a27ed177902964504f883f9"
+      }
+    },
+    "private_manifest_sha256": "7cb63f4fd4af788909537a306a98b094ab7ab5137a0ed2f697d4a6726710c1a2",
+    "null_and_empty_values_distinguished_by_private_original_literal_jsonl": true,
+    "modes_reasons_or_uuid_values_published": false,
+    "existing_four_csv_or_descriptor_modified": false,
+    "consumer_selected_for_this_handoff": false,
+    "owner_code_invoked": false,
+    "profile_126b_changed": false,
+    "existing_links_approved_for_import": false
+  },
+  "final_offline_preparation": {
+    "private_report_sha256": "af47e1687afd8423581f1c3c2e8b0470be478448b9741a53f95e45b2ffe97bfa",
+    "private_log_sha256": "5acd1bc9879c4c00290064e679aa10b07b31d70e0559d8f1adbccb22158a9c6d",
+    "source_sha256": {
+      "gestio_dev": "769770bbf5a847059de69ee47e1a4736539f785e37ee7fdbd4ae586abd413dc7",
+      "intra_dev": "e21f61a4d37be82d3fa4234082ce04ea0a9c37dfd74c5e36867322024c2b22f1",
+      "intranet_original": "9bfb0551673f81351d24d172195c7590da2cc9065b7058c12ed36183ec37b80d",
+      "legacy_gestio": "291a0e8c7fb1611296e58cb126c40fc9c9660ca5fd72f1ddc8f6ae9e93a06e9f",
+      "sif_dev": "5545d753b09a17e9583bcef80772de80678bcb12e1975dc5681325f93fddf7a8",
+      "web_dev": "a2eed15fd013794088d3e9ed2e48a5c954c445c6b4de94606876d5e55bd0f4f3"
+    },
+    "runtime_sha256": {
+      "scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py": "b1e93b2508d1914a6e19381bf44e521660c56d3b641f92796195481ddcea5bd4",
+      "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py": "78b0ac8941835e63d5ddd84e9bec8f808b128ac52384063f5251fff288fe16d4",
+      "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py": "8f3f4420966eaec55488bbb0aafbf03e41e8673d76f5f0513f6f7a5ea1a73795",
+      "scripts/migration/4bd-2026-10-29/nonfiscal_batch_runner.py": "1f392d6f562942be58c4e6c6ea6c802bbfb48584512c035b168c562c8bb31790",
+      "scripts/migration/4bd-2026-10-29/private_io.py": "b76b3cb1c267e7c753568685df2090a3ccccd04f418d3dd81fc916d8e53c3295",
+      "scripts/migration/4bd-2026-10-29/dump_schema.py": "87a425f4c92c699673e93cdcb5e3f75e107565ed1edbb3405ce0a9a2fb7a4663",
+      "scripts/migration/4bd-2026-10-29/audit_existing_bridges.py": "bccaea2dd285bacceb62f7aaeafb319c261690f8cdc9950792fea2abbea00c6d",
+      "scripts/migration/4bd-2026-10-29/verify_uc011_handoff_schema.py": "b91329ca54a04ee1e702ae9b9cc7bcdcb63830b95dd76dc821d25378c2812133",
+      "scripts/migration/4bd-2026-10-29/reconcile_nonfiscal_source_lineage.py": "dcd8f8bc57cd7dea41a601b5b4246b1fc52868b77bb8b3f642ea97642b57c6cf",
+      "scripts/migration/4bd-2026-10-29/sif_snapshot.py": "87a5831ae33b993612529bfbce7856b71560dea9fde6d790d2ac002530416e3e",
+      "scripts/migration/4bd-2026-10-29/sif_dev/prepare_pending_migrations.py": "57b664226d2fbd572af91c8c3fecd3b3a524bdb44f8d049b18ec46d680ad9eab",
+      "scripts/migration/4bd-2026-10-29/sif_dev/audit_dump_ledger.py": "57363059d62446c2404c08d0652ba63406b4a6dedd7f5721ecd95d532cc3a244",
+      "scripts/migration/4bd-2026-10-29/build_table_migration_plan.py": "cd9274e6035fc268604e4ced450a30b2c6658a417bc76e3373a22269e049ea03",
+      "scripts/migration/4bd-2026-10-29/additive_schema_runner.py": "349bdab6068faec183c109ad5335a0d94cc8687361a5190e7767ebd58032071d",
+      "scripts/migration/4bd-2026-10-29/prepare_commercial_history_review.py": "ccb32cde1ee828e0fe3b012e262147c36e53d0cb6b4d86315d77d40968425313",
+      "scripts/migration/4bd-2026-10-29/prepare_uc011_material_handoff.py": "ddffdcd674f67a36d2834b5358005c20859c945beb3792a2a6dc574f1325efe1",
+      "scripts/migration/4bd-2026-10-29/export_intra_rbac_snapshot.py": "ebbfbb5a6ea3fc271879ebaa89107398e82f870df0bc82c68e09b31d7d3a382f",
+      "scripts/migration/prepare_intra_rbac_backfill.py": "50e1d82acf92e25aefe515a70dbb4473a0c01c99fa2d9c6a6af0a3feaeabe50c",
+      "scripts/migration/4bd-2026-10-29/prepare_idpag_sequence_schema.py": "1dad20b37d5554e0f94664652181528122e70449384c604fe18cc3072c1f9340",
+      "scripts/migration/4bd-2026-10-29/reconcile_idpag_highwater.py": "8f7f1981586cdf272ff9701de1842309a1d2df872fa4029673bc753660f2e70c",
+      "scripts/migration/4bd-2026-10-29/idpag_allocator_contract.py": "7a94e2c09026ab85ef86a2dd7a2636619b4d55f06d1370fe96709890460e0cd7",
+      "scripts/migration/4bd-2026-10-29/finalize_web_data_migration.py": "d86514731d1d2a6099abc0a850d8ae611af6fa926719f1dcd2830b342e103af6",
+      "scripts/migration/4bd-2026-10-29/snapshot_conflict_resolution.py": "5e845224298ae9d7fea6d5e517f3b373355aecf1044313814e9bd88167fe1aaf",
+      "scripts/migration/4bd-2026-10-29/prepare_private_divergence_dossier.py": "cd695a6a036326573ba13fc4c585bc6fd80e3beadb56fb710fbc2f50a4eb8527",
+      "scripts/migration/4bd-2026-10-29/reconcile_current_references.py": "2a4e9da980f08e21f6a1f27dbcef00d3645ac6828022ad268636d2f84d69b51e",
+      "scripts/migration/4bd-2026-10-29/collect_declared_fk_orphans.py": "6c5144263eea12866e40a496d01e0e94c5d62ec226c05fc9cde33e2146be055f",
+      "scripts/migration/4bd-2026-10-29/prepare_uc011_rectification_handoff.py": "35b02592a78cc378bfe65a0fab2a41db86b04e89ff98a22ad6c5a077bdcd4109",
+      "scripts/migration/4bd-2026-10-29/reconcile_administrative_invoice_history.py": "d688461e9d816220c556fb39b632f77bc13ceba53bc4e9e55c07855a06928ca0",
+      "scripts/migration/4bd-2026-10-29/prepare_uc011_existing_lineage_projection.py": "1c801a2fa105c0284701d586a512ed75feee129bc6c6d9e564de1951570c3428",
+      "sif/src/Database/SifUnregisteredDashboardSchemaGuard.php": "3fc3eeb390ca113aba3a0631873c606630ed8ba524cdb6b36290c86bb8276cbb",
+      "sif/src/Database/DirectTriggerMetadataVisibility.php": "c5a57de4aad1df03eeb80d277e180c61925b7b3672ad0799a9c9eb2cc186777b",
+      "sif/src/Database/Uc010MigrationSafetyGuard.php": "29916aff0d595b2511dfefa17af0e59933979577fa4769680e7b641209012632"
+    },
+    "contract_sha256": {
+      "web_schema_contract.json": "9495f639c00bbf95959c7289e0757a6642b01d8d48dde2b2109bcc8b2d54ba0b",
+      "intra_schema_contract.json": "225944df80e183d0c582af72392b905aa992f133a4081d2552a2b60c4bdc500f",
+      "data_transformations.json": "510f4411bef1c81f1a83d4107233ec1fdf5fa83decf499711dc4bdfe5f7ab6a0",
+      "source_snapshots_2026_10_29.json": "6655e08e9cb666ef85a0d0a05cc23c364cda84be6e8b1add39f94a98c971f750",
+      "verified_pk_map.json": "8132e0eced7c80cfadd1b0ba22744627b984c84a5f31cd6152bf786056885c72",
+      "uc011_handoff_nonfiscal_contract.json": "4ac0993f3daae62cd7e0e048ba11b47be4e2f4871bf83739d583f91895224517",
+      "reference_relationship_evidence.json": "26cbefe8b547cd9b7ac984bf073aa4ab64231568d9d7e9bd99f6cc949d5d6122",
+      "02_declared_fk_orphan_queries_readonly.sql": "c23dcc20b9a3d1f8b328eafe098c04883e8dcb51bbea2b916c41badb0deb6c88",
+      "audit_components/academic.json": "79db1216d413325f117bf6efad91694497c556049ed196325cea015c72afd7c1",
+      "audit_components/economic.json": "a2b766edd2b23a0db29e0e4faebd9621c80ca585d12ee63d6f9c17c03a78a0cb",
+      "audit_components/gestio_admin.json": "8e9e5b27c752eedfa8f9a5bc366cb20629c4fbce7a25b0197a1ad3a19c8729b6",
+      "audit_components/intra.json": "44406f5799273068a3f4bea3e8d98cedbbe42a6886c645b1dc4b9ae5d9b63348",
+      "audit_components/web_content.json": "93ce8e85d208514689612c00739159dc70ac65f0012e17a6badd385f079ae7d6"
+    },
+    "all_source_pins_revalidated_at_end": true,
+    "runtime_and_contracts_current_at_evidence_generation": true,
+    "classification": {
+      "source_tables_expected": 95,
+      "source_tables_classified": 95,
+      "source_columns_expected": 903,
+      "source_columns_classified": 903,
+      "by_classification": {
+        "COPY": 82,
+        "COPY_AND_DERIVE": 3,
+        "EXCLUDE": 7,
+        "OWNER_HANDOFF": 1,
+        "REVIEW": 2
+      }
+    },
+    "classification_generated_from_current_components": true,
+    "public_classification_sha256": "39644755e99b9ff9edf5afaff3667c5581551308f719a2294e0411e7372d5177",
+    "nonfiscal_batches": {
+      "batches": 60,
+      "rows": 3075,
+      "targets": 37
+    },
+    "tested_and_new_batch_input_bytes_identical": true,
+    "batch_manifest_sha256": "b94c2af44c38ed1e0e0a0ec9781ad5390144f7c51f903a901b3508df36b120ac",
+    "private_nonfiscal_divergence_rows": 976,
+    "excluded_configuration_conflicts": 3,
+    "zero_date_policy": "preserve-legacy",
+    "no_connections_made": true,
+    "application_allowed": false
+  },
+  "private_delivery": {
+    "review_case_count": 96,
+    "drive_copy_uploaded_and_metadata_read_back": true,
+    "only_owner_permission_observed": true,
+    "sharing_permissions_expanded": false,
+    "private_file_id_url_account_or_contents_published_to_git": false
+  },
+  "mermaid": {
+    "diagrams_parsed": 3,
+    "valid": true,
+    "diagram_source_sha256": "a518870ae6569e510e6e70e3dc093ca258ffd1319a91b25dc600ad81ab0f49df",
+    "private_log_sha256": "1240e3373706f9e023cb5ccbf00d188fadaf65717aa6e8f2c8675183712b76e3"
+  },
+  "initial_offline_preparation": {
+    "status": "INTERRUPTED_BY_OWNER_BEFORE_FINAL_RECEIPT",
+    "reason": "Clarify preservation intent versus copy completeness in classification metadata",
+    "partial_outputs_retained": true,
+    "claimed_as_completed": false
+  },
+  "limits": [
+    "Only new network-none migration_lab_* schemas used",
+    "Ten affected existing tables for populated DDL, not all databases or original triggers",
+    "Administrative absence and literal difference are review, not fiscal corruption or authority proof",
+    "Lineage projection is prepared data; later owner consumer not selected or executed",
+    "Current hosting exports/postflight, SIF canonical recovery and material review remain pending"
+  ],
+  "protected_dev_or_production_sql_executed": false,
+  "drop_or_truncate_executed": false,
+  "canonical_sql_migration_ledger_or_owner_writer_changed": false,
+  "historical_invoice_import_or_fiscal_activation_performed": false,
+  "full_package_certified_complete": false,
+  "application_allowed": false,
+  "hosting_verified": false,
+  "deployed": false,
+  "merged": false
+}

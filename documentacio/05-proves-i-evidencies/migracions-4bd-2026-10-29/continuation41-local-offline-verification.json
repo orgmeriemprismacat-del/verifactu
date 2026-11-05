@@ -1,0 +1,465 @@
+{
+  "format": "PRISMA_C41_LOCAL_OFFLINE_VERIFICATION_V1",
+  "date": "2026-11-04",
+  "status": "TEST_COMMANDS_SUCCEEDED_WITH_SEPARATELY_REVIEWED_GENERATED_CATALOG_REBIND",
+  "local_workflow_commands": {
+    "expected": 47,
+    "executed": 47,
+    "all_exit_zero": true,
+    "unittest_cases_reported": 698,
+    "passed": 692,
+    "skipped": 6,
+    "skip_scope": "Six native MySQL IDPAG cases were not invoked by this offline environment; native laboratory checks are reported separately.",
+    "seconds": 122.269
+  },
+  "source_stability_guard": {
+    "initial_wrapper_exit": 1,
+    "initial_status": "FAIL_OR_INCOMPLETE",
+    "pins": 347,
+    "changed": [
+      "scripts/migration/4bd-2026-10-29/table_migration_plan.json"
+    ],
+    "runtime_sources_changed": false,
+    "explanation": "The separately regenerated versioned catalog was copied during the offline run. The stability guard correctly rejected a fully immutable whole-run claim. Test commands themselves all returned zero; the generated catalog received its separate final-source qualification.",
+    "do_not_relabel_initial_wrapper_as_PASS": true
+  },
+  "catalog_requalification": {
+    "builder": "scripts/migration/4bd-2026-10-29/build_table_migration_plan.py",
+    "new_plan_sha256": "52f4549ec4849672fd0b31d412af5cee47ebea8a6b90cda4b54a35528939187c",
+    "only_four_evidence_digests_changed": true,
+    "all_256_bindings_verified": true,
+    "rules_fields_targets_policies_unchanged": true,
+    "focused_tests_passed": 50,
+    "database_connections": 0
+  },
+  "commands": [
+    {
+      "path": "scripts/migration/4bd-2026-10-29/validate_static.py",
+      "selectors": [],
+      "exit": 0,
+      "reported_tests": 0,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_private_delta_generators.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 8,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_table_migration_plan.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 19,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_administrative_source_classification.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 3,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_commercial_history_review.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 19,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_uc011_material_handoff.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 21,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_export_intra_rbac_snapshot.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 13,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_preparation_pipeline.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 54,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_uc011_student_history_handoff.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 29,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_prepared_package_verification.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 36,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_ddl_target_identity.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 36,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_target_table_coverage.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 26,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_target_coverage_artifacts.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 5,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_nonfiscal_schema_routing.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 14,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_nonfiscal_global_identity.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 9,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_source_authoritative_updates.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 14,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_private_authoritative_updates.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 13,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_authoritative_update_pipeline.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 6,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_existing_bridges.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 14,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/sif_dev/test_audit_baseline58_data.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 35,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_administrative_invoice_history.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 45,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_admin_invoice_copy.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 14,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_source_archive_invoice_candidates.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 13,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_source_archive_sif_gaps.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 19,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_source_archive_gap_integrity_review.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 4,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_invoice_preparation_pipeline.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 12,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_full_invoice_gap_pipeline.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 12,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_unified_current_postflight.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 23,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_laboratory_current_postflight.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 13,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_preservation_pipeline_integration.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 16,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_mysqldump_parser_compatibility.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 14,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_mysqldump_mode_compatibility.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 12,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_current_target_zip_schema.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 3,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_uc118_group_contact_schema.py",
+      "selectors": [
+        "Pure",
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 8,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_additive_web_schema.py",
+      "selectors": [
+        "Pure",
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 10,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_temporal_migration.py",
+      "selectors": [
+        "TemporalComparison",
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 4,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_idpag_highwater.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 8,
+      "skipped": 6
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_dump_schema.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 2,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_sif_snapshot.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 4,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_sif_pending_snapshot.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 8,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_legacy_physical_keys.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 1,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/sif_dev/test_audit_dump_ledger.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 6,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/tests/test_prepare_intra_rbac_backfill.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 27,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_nonfiscal_batch_runner.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 19,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_reconcile_nonfiscal_source_lineage.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 9,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_verify_nonfiscal_batch_bundle.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 14,
+      "skipped": 0
+    },
+    {
+      "path": "scripts/migration/4bd-2026-10-29/test_verify_uc011_handoff_schema.py",
+      "selectors": [
+        "-v"
+      ],
+      "exit": 0,
+      "reported_tests": 4,
+      "skipped": 0
+    }
+  ],
+  "database_execution_authority": false,
+  "DEV_or_production_SQL_executed": false,
+  "application_allowed": false,
+  "all_data_migrated": false
+}

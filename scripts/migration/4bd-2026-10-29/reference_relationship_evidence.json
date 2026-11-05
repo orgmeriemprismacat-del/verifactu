@@ -1,0 +1,151 @@
+{
+  "format": "PRISMA_REFERENCE_DIAGNOSTIC_EVIDENCE_V1",
+  "references": {
+    "enrollment_canonical_course": {
+      "classification": "PHP_REFERENCE",
+      "physical_fk_inferred": false,
+      "evidence": [
+        {
+          "path": "web/app/inc/JasomNovicePaymentGate.php",
+          "lines": [
+            28,
+            32
+          ],
+          "anchor": "c.ANY = i.ANY",
+          "sha256": "c34d8d13f24bb165396c12716b603fcd9985551f8d140ff035285ecce6fa3b8c"
+        },
+        {
+          "path": "web/app/inc/PackPaymentGate.php",
+          "lines": [
+            53,
+            60
+          ],
+          "anchor": "c.ANY=i.ANY",
+          "sha256": "dd64e0b87e1974e6d6975a61867226325a263e3693ec3dd544889a581baec019"
+        }
+      ]
+    },
+    "recent_graduate_enrollment": {
+      "classification": "PHP_REFERENCE",
+      "physical_fk_inferred": false,
+      "evidence": [
+        {
+          "path": "web/app/inc/JasomNovicePaymentGate.php",
+          "lines": [
+            28,
+            31
+          ],
+          "anchor": "r.ID_INSC = i.ID",
+          "sha256": "c34d8d13f24bb165396c12716b603fcd9985551f8d140ff035285ecce6fa3b8c"
+        }
+      ]
+    },
+    "invoice_relation_uuid": {
+      "classification": "EXPLICIT_REFERENCE",
+      "physical_fk_inferred": false,
+      "evidence": [
+        {
+          "path": "sif/src/Service/WebSifInvoiceBridgeReadService.php",
+          "lines": [
+            37,
+            61
+          ],
+          "anchor": "WHERE UUID_FACTURA",
+          "sha256": "c368d1529a281a7cae4881d19011c736e87a3fa7be990f1873c8fff262e8eacb"
+        },
+        {
+          "path": "sif/src/Repository/ClaimPaymentInvoiceLinkRepository.php",
+          "lines": [
+            67,
+            75
+          ],
+          "anchor": "r.UUID_FACTURA = f.UUID_FACTURA",
+          "sha256": "12da31e3dd1f22d1bc782cb29db4859bcf6b0b3ba181d510369526971756add5"
+        }
+      ]
+    },
+    "explicit_enrollment_sources": {
+      "classification": "EXPLICIT_REFERENCE",
+      "physical_fk_inferred": false,
+      "evidence": [
+        {
+          "path": "sif/src/Service/WebSifInvoiceBridgeReadService.php",
+          "lines": [
+            59,
+            97
+          ],
+          "anchor": "'INSCRIPCIO'",
+          "sha256": "c368d1529a281a7cae4881d19011c736e87a3fa7be990f1873c8fff262e8eacb"
+        },
+        {
+          "path": "sif/src/Repository/StudentEconomicReadRepository.php",
+          "lines": [
+            107,
+            129
+          ],
+          "anchor": "SOURCE_ID",
+          "sha256": "20b66a7805128489d80c4aace5e9bc35d0fc66723ae71e3f54582f1a3743deba"
+        }
+      ]
+    },
+    "student_economic_enrollment_reader": {
+      "classification": "PHP_REFERENCE",
+      "physical_fk_inferred": false,
+      "evidence": [
+        {
+          "path": "sif/src/Repository/StudentEconomicReadRepository.php",
+          "lines": [
+            107,
+            129
+          ],
+          "anchor": "UPPER(SOURCE_TYPE) IN ('INSCRIPCIO', 'ENROLLMENT')",
+          "sha256": "20b66a7805128489d80c4aace5e9bc35d0fc66723ae71e3f54582f1a3743deba"
+        },
+        {
+          "path": "sif/src/Service/StudentEconomicReadService.php",
+          "lines": [
+            53,
+            76
+          ],
+          "anchor": "$enrollmentIds = array_map(",
+          "sha256": "df04543024b5124cf1db89b66a33df28e08cf25bca6aa38107babbb167993ce7"
+        },
+        {
+          "path": "sif/src/Service/StudentEconomicReadService.php",
+          "lines": [
+            84,
+            90
+          ],
+          "anchor": "$this->invoiceQuery->view($actor, $uuidFactura)",
+          "sha256": "df04543024b5124cf1db89b66a33df28e08cf25bca6aa38107babbb167993ce7"
+        }
+      ]
+    },
+    "billing_entity_temporal_responsible": {
+      "classification": "PHP_REFERENCE",
+      "physical_fk_inferred": false,
+      "interval_endpoints": "INCLUSIVE",
+      "timestamp_policy": "Caller-supplied DATETIME literal; canonical CURRENT_TIMESTAMP depends on the runtime session, whose timezone is not certified by offline exports.",
+      "evidence": [
+        {
+          "path": "intranet/Uc023BillingEntityReadModel.php",
+          "lines": [
+            32,
+            45
+          ],
+          "anchor": "WHERE ID_RESP = ? AND DATAI <= CURRENT_TIMESTAMP",
+          "sha256": "923a63dbefa3f67a6c551438be303cd843d282e058fbe9834419b1b4c1a7f9f0"
+        },
+        {
+          "path": "intranet/Uc023BillingEntityReadModel.php",
+          "lines": [
+            116,
+            127
+          ],
+          "anchor": "$stmt->num_rows > 1",
+          "sha256": "923a63dbefa3f67a6c551438be303cd843d282e058fbe9834419b1b4c1a7f9f0"
+        }
+      ]
+    }
+  }
+}
