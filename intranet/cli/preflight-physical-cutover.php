@@ -122,7 +122,7 @@ echo json_encode([
     'failed_offline_checks' => $failedChecks,
     'safe_to_deploy' => false,
     'manual_acceptance_still_required' => [
-        'Apache Alias /intranet-dev/ on intranet-pre.prisma.cat mapped only to intranet/public, with PRE isolated',
+        'Dedicated Apache vhost intranet-dev.prisma.cat with DocumentRoot exactly intranet/public; no Alias or URL prefix',
         'Comvive asset byte parity and missing JS endpoints',
         'PRISMA_INTRA_DEV_ACCESS_V2 private manifest SHA pins',
         'Authenticated login/home/logout and CSRF/ACL HTTP tests',
