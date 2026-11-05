@@ -47,9 +47,15 @@ Canvis **només** a `web/public/js1619773569/mostrarInscripcioPack.min.js` i `we
 
 QA necessari amb dades de prova controlades, un cop reconciliada qualsevol inscripció anterior: un únic `POST` en fer clic, un GET per correu no canviat, cap `ReferenceError`, no es permet segon POST després d'incertesa, i recovery del mateix `RID` sense crear un segon `IDPAG`.
 
-## Correcció de transport de confirmació (04/11/2026, petició expressa)
-- El JS del PACK passa a navegar cap a `/packs/confirmacio/#<token-v2>`, amb fragment codificat, com els clients CURS i TALLER. El fragment no s'envia al servidor en la petició GET i el PHP PAY manté el seu intercanvi intern (cookie HttpOnly, POST i redirect 303); les proteccions de reintent i el `requestId` original segueixen intactes.
-- **Limitació decisiva:** `PackConfirmationToken::TTL_SECONDS = 86400` (24 h), per tant aquest comprovant no és un enllaç de pagament permanent. El link que ha d'arribar al correu per a pagaments posteriors és `/pagaments/#<hash-idpag>` (model legacy quan `SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED=0`), que identifica l'IDPAG i que PAY torna a validar en cada visita. Amb el nou format gp2 la durada màxima és 30 dies; la renovació segura d'accés no està implementada en aquest canvi.
-- La URL de confirmació pot quedar neta després de l'intercanvi del fragment; no afirmar que és permanent o que queda copiable indefinidament des de la barra del navegador.
-- L'error genèric `El servei de pagament no està disponible temporalment` és independent i cal revisar `SIF_PAY_WEB_ROOT` i els fitxers del checkout privat (#1564). No es fan altes ni cobraments de prova per validar la navegació.
-- Cobertura afegida al runner `web/tests/uc015_pack_submit_retry_guard_no_db.cjs`: assert de hash fragment i absència de POST de confirmació des del client; test natiu/HTTP pendent.
+## Correcció definitiva de l'URL de confirmació (05/11/2026)
+
+**Instrucció explícita de la responsable i contrast amb `original/web`:** el HASH va com a part de la ruta, **no** com a fragment `#` ni com a `confirmationToken` POST amb URL neta.
+
+- La font històrica `original/web/js1619773569/mostrarInscripcioPack.min.js` concatenava la resposta al final de `/packs/confirmacio/` i feia `window.location.replace(urlConf)`.
+- Client corregit: `PrismaPay.url('/packs/confirmacio/') + encodeURIComponent(msg.trim())`, amb resposta `v2.` segura per path; la cookie de PAY continua sent interna, i la ruta pública no perd l'identificador.
+- Correu de pagament independent: `PrismaPayUrls::url('/pagaments/') . $hashIdPag` (sense `#`), que el PAY resolveix cap a `IDPAG` després de validar el token. La URL original d'un PACK ja matriculat es pot tornar a obrir sense crear una nova alta.
+- **Limitació vigent:** `PackConfirmationToken::TTL_SECONDS = 86400` (24 h) en el v2 actual; això no es modifica en recuperar el format URL. L'enllaç persistent de pagament es genera separat amb el token d'IDPAG legacy mentre s'accepti, o gp2 subjecte a límit de 30 dies després de cutover.
+- Per conservar la URL literal a PAY sense la redirecció 303 actual, el gateway i les pàgines PAY s'han preparat a la PR dedicada del 05/11/2026. És una dependència de publicació conjunta.
+- La ruta amb HASH és un bearer d'accés: apareix en l'adreça HTTP, i per tant en logs/proxies/historial. Cal mantenir HTTPS, `Referrer-Policy:no-referrer`, noindex i no-store, sense carregar recursos de tercers que el puguin exposar. No compartir hashes reals a tickets o captures.
+- Evidència: contracte JS estàtic revisat per URL directa; HTTP i PAY-DEV reals pendents de validació.
+
