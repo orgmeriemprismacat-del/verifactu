@@ -15,6 +15,15 @@ let passed = 0;
 function check(ok, label) {assert.ok(ok, label);++passed;}
 
 check(php.includes('UC107_PACK_REVIEW_REQUIRED class='), 'original 409 marker retained');
+check(php.includes(". ' stage=' . $uc107PackStage"),
+  'allowlisted stage categorizes an unclassified 409 without any student data');
+check(php.indexOf("$uc107PackStage = 'ACADEMIC_LOCKS';") <
+  php.indexOf("$uc107PackStage = 'ALLOCATE_IDPAG';") &&
+  php.indexOf("$uc107PackStage = 'ALLOCATE_IDPAG';") <
+  php.indexOf("$uc107PackStage = 'PRE_INSERT_SMTP';") &&
+  php.indexOf("$uc107PackStage = 'PRE_INSERT_SMTP';") <
+  php.indexOf("$uc107PackStage = 'COMMIT';"),
+  'diagnostic stages retain academic, fiscal allocation, SMTP and COMMIT order');
 check(php.includes("http_response_code(409);\n\t\techo \"Error: no s'ha pogut confirmar la inscripció."),
   '409 HTTP semantics and user-facing text unchanged');
 const catchAt = php.indexOf('catch(Throwable $e) {');

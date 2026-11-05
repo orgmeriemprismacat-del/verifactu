@@ -18,8 +18,8 @@ function check(ok, reason) {assert.ok(ok, reason); ++checks;}
 
 new vm.Script(js, {filename:'mostrarInscripcioPack.min.js'});
 check(true, 'PACK JS parses');
-check(page.includes('-safe-retry-20261105-path-duplicate'),
-  'new duplicate-specific JS cache marker deployed with page');
+check(page.includes('-safe-retry-20261105-path-multi-buyer-1'),
+  'latest duplicate and multi-buyer JS cache marker deployed with page');
 check(php.indexOf('$uc107Attempted = true;') > 0 &&
   php.indexOf('Uc107EnrollmentBatchScope::begin(') > php.indexOf('$uc107Attempted = true;') &&
   php.indexOf('Uc107EnrollmentBatchScope::begin(') < php.indexOf('$connexio->reserveIdPag();'),

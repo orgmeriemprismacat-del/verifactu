@@ -22,15 +22,26 @@ final class IntranetProfileImages
         'testing.jpg' => 'testing.jpg',
     ];
 
+    /**
+     * Accept canonical local filenames in IMG_PERFIL. Keep a strictly scoped
+     * parser for migrated legacy URLs so old rows continue to work during DEV
+     * normalization. No untrusted URLs or arbitrary private paths.
+     */
     public static function approvedFilename(mixed $reference): ?string
     {
         if (!is_string($reference) || strlen($reference) > 300) return null;
         $reference = trim($reference);
-        // These are historically stored URLs, not network requests. No third-party hosts.
-        if (preg_match('~^(?:(?:https://campus\.prisma\.cat/intranet|https://intranet(?:-dev)?\.prisma\.cat)?/)?(?:intranet/)?img/perfils/([a-zA-Z0-9_-]+\.jpg)$~D', $reference, $match) !== 1) {
+
+        if (preg_match('~^([a-zA-Z0-9_-]+\.(?:jpg|png))$~D', $reference, $match) !== 1
+            && preg_match('~^(?:(?:https://campus\.prisma\.cat/intranet|https://intranet(?:-dev)?\.prisma\.cat)?/)?(?:intranet/)?img/perfils/([a-zA-Z0-9_-]+\.(?:jpg|png))$~D', $reference, $match) !== 1) {
             return null;
         }
-        return self::LEGACY_TO_LOCAL[$match[1]] ?? null;
+
+        // Three historical .jpg references resolve to real .png files.
+        // Canonical .png filenames are valid too, but only when allowlisted.
+        $filename = $match[1];
+        return self::LEGACY_TO_LOCAL[$filename]
+            ?? (in_array($filename, self::LEGACY_TO_LOCAL, true) ? $filename : null);
     }
 
     public static function privatePath(string $filename): ?string
