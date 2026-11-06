@@ -650,6 +650,15 @@ class InscripcioCurs {
                <span>Saldo disponible d'exemple</span>
                <strong id='credit_saldo_disponible'>35,00 € ficticis</strong>
              </div>
+             <div class='credit-saldo-amount credit-saldo-fixture'>
+               <label class='credit-saldo-amount-label' for='credit_saldo_simulat'>Saldo fictici disponible per a la prova</label>
+               <div class='credit-saldo-amount-entry'>
+                 <input type='number' class='form-control' id='credit_saldo_simulat'
+                        min='0' max='100000.00' step='0.01' inputmode='decimal'
+                        value='35.00' aria-describedby='saldo_credit_info'>
+                 <span aria-hidden='true'>€</span>
+               </div>
+             </div>
              <div class='credit-saldo-toggle'>
                <label class='credit-saldo-check' for='aplicar_saldo_credit'>
                  <input type='checkbox' id='aplicar_saldo_credit'>
@@ -686,7 +695,7 @@ class InscripcioCurs {
              </div>
              <input type='hidden' id='saldo_credit_uuid' value=''>
              <p class='credit-saldo-notice' id='saldo_credit_info'>
-               Exemple fictici només per revisar el formulari a DEV.
+               Pots editar el saldo fictici de la prova; no correspon al DNI ni a cap saldo del SIF.
                No consulta el saldo real ni autoritza pagaments o compensacions.
                Per inscriure't, desmarca aquesta simulació: el saldo encara no es pot aplicar.
              </p>
