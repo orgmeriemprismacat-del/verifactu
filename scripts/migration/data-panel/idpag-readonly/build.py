@@ -19,11 +19,27 @@ EXPECTED = {
 }
 
 
-def render_python(repo):
+RELATION_SQL = 'scripts/migration/4bd-2026-10-29/web_dev/07_nonfiscal_integrity_prepostflight_readonly.sql'
+RELATION_MODULE = 'scripts/migration/data-panel/idpag-readonly/web_relationships_readonly.py'
+RELATION_SQL_SHA = 'b447f333574821e3d10a7866a6ed8e0833f1cd65ff4eb0bd01e05e0749b99625'
+ADAPTER_SOURCE_COMMIT = 'de689b4ea72ecf611bdb8ac25afe567c70000606'
+
+
+def render_python(repo, kind='idpag'):
+    if kind not in ('idpag', 'relations'):
+        raise ValueError('Unknown diagnostic kind')
+    expected_sources = dict(EXPECTED)
+    source_bytes = {name: (repo / name).read_bytes() for name in EXPECTED}
+    if kind == 'relations':
+        expected_sources[RELATION_SQL] = RELATION_SQL_SHA
+        source_bytes[RELATION_SQL] = (repo / RELATION_SQL).read_bytes()
+        module = (Path(__file__).parent / 'web_relationships_readonly.py').read_bytes()
+        expected_sources[RELATION_MODULE] = hashlib.sha256(module).hexdigest()
+        source_bytes[RELATION_MODULE] = module
     memory = io.BytesIO()
     with zipfile.ZipFile(memory, 'w', compression=zipfile.ZIP_DEFLATED) as bundle:
-        for name, expected in sorted(EXPECTED.items()):
-            raw = (repo / name).read_bytes()
+        for name, expected in sorted(expected_sources.items()):
+            raw = source_bytes[name]
             if hashlib.sha256(raw).hexdigest() != expected:
                 raise ValueError('Canonical source changed: ' + name)
             info = zipfile.ZipInfo(name, date_time=(2026, 11, 6, 0, 0, 0))
@@ -33,14 +49,22 @@ def render_python(repo):
     source = (Path(__file__).parent / 'diagnostic.py').read_text()
     return source.replace('@@BUNDLE_BASE64@@', base64.b64encode(raw).decode()).replace(
         '@@BUNDLE_SHA256@@', hashlib.sha256(raw).hexdigest()).replace(
-        '@@SOURCE_HASHES@@', json.dumps(EXPECTED, separators=(',', ':')))
+        '@@SOURCE_HASHES@@', json.dumps(expected_sources, separators=(',', ':'))).replace(
+        '@@DIAGNOSTIC_KIND@@', kind).replace('@@ADAPTER_SOURCE_COMMIT@@', ADAPTER_SOURCE_COMMIT)
 
 
-def build(repo, destination):
-    python = render_python(repo)
+def build(repo, destination, kind='idpag'):
+    python = render_python(repo, kind)
     compile(python, 'embedded_idpag_diagnostic', 'exec')
     template = (Path(__file__).parent / 'comprova-idpag.php.in').read_text()
     assert template.count('__PYTHON_SOURCE__') == 1
+    output = 'diagnosi-relacions.json' if kind == 'relations' else 'diagnosi-idpag.json'
+    for marker, value in {
+        '__DIAGNOSTIC_OUTPUT__': output, '__DIAGNOSTIC_PREFIX__': output[:-5],
+        '__DIAGNOSTIC_ACTION__': 'check-' + kind + '-readonly',
+        '__DIAGNOSTIC_REVISION__': '1' if kind == 'relations' else '3',
+    }.items():
+        template = template.replace(marker, value)
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(template.replace('__PYTHON_SOURCE__', python))
     destination.chmod(0o600)
@@ -51,5 +75,6 @@ if __name__ == '__main__':
     p = argparse.ArgumentParser()
     p.add_argument('source_repo', type=Path)
     p.add_argument('output', type=Path)
+    p.add_argument('--kind', choices=('idpag', 'relations'), default='idpag')
     a = p.parse_args()
-    print(build(a.source_repo, a.output))
+    print(build(a.source_repo, a.output, a.kind))
