@@ -114,12 +114,16 @@ class Relationships(unittest.TestCase):
         cls.temporary = tempfile.TemporaryDirectory()
         cls.source = Path(cls.temporary.name) / 'sources'
         cls.adapter.unpack_sources(cls.source)
+        cls.import_dir = str(cls.source / cls.adapter.MIGRATION_DIR)
+        sys.path.insert(0, cls.import_dir)
         cls.ddl = load_module('relationships_ddl_test', cls.source / cls.adapter.MIGRATION_DIR /
                              'additive_schema_runner.py')
         cls.module = load_module('relationships_core_test', cls.source / build.RELATION_MODULE)
 
     @classmethod
-    def tearDownClass(cls): cls.temporary.cleanup()
+    def tearDownClass(cls):
+        sys.path.remove(cls.import_dir)
+        cls.temporary.cleanup()
 
     def inspect(self, db):
         return self.module.inspect_connection(db, {'expected_server_uuid': UUID}, self.ddl,
