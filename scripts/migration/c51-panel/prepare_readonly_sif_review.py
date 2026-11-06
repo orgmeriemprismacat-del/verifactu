@@ -30,6 +30,20 @@ SOURCE_AREAS = [
     'scripts/migration/structure-2026-10-29/sif_dev/pending_baseline.json',
 ]
 
+# Exact source bytes required by the canonical guards. A Windows text-mode
+# checkout may keep the same Git paths yet silently convert LF to CRLF.
+# Self-consistent staging manifest hashes do not override these pins.
+PINNED_CATALOGUES = {
+    'sif/src/Database/sif-baseline-check-contracts.json':
+        '9edfd317f49d57bd01a5cf869fe9132848b19336f009d1e90edd01c6602ec722',
+    'sif/src/Database/structure-remaining-prefix-contracts.json':
+        '1f97daad6892bd6605058dd924fad28770e56a5f1b08ae0fa084f0449aed5c56',
+    'sif/src/Database/structure-intermediate-prefix-contracts.json':
+        '6d871bdb16bd889552b0a78c0ecb005337c1bf3672e87e18e37ba821a8b2707b',
+    'sif/src/Database/structure-canonical-parent-contracts.json':
+        '82a5766ebf70d2a689fbcac3bdbc3a431f1353223e5b1c345a20e96ea436bdac',
+}
+
 
 def sha256(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
@@ -105,6 +119,13 @@ def build(repo: Path, private_plan: Path, expected_commit: str, expected_plan_sh
         if source.resolve().is_relative_to(repo.resolve()) is False:
             raise ValueError('Source escapes checkout')
         sources[path] = source.read_bytes()
+    for catalogue, pinned_sha in PINNED_CATALOGUES.items():
+        raw = sources.get(catalogue)
+        if raw is None or sha256(raw) != pinned_sha:
+            raise ValueError(
+                'PINNED_C51_CATALOGUE_BYTES_CHANGED: ' + catalogue
+                + ' (check Windows Git CRLF conversion; do not rewrite the digest)'
+            )
     sql = {path: raw for path, raw in sources.items()
            if path.startswith('sif/database/migrations/') and path.endswith('.sql')}
     if len(sql) != EXPECTED_SOURCE_MIGRATIONS:
