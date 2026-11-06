@@ -62,3 +62,9 @@ El cron **de només lectura** `c51-usoc-ledger-v9-readonly.php` ha finalitzat am
 - **Zero DDL, zero DML, zero migracions, zero seeds i ledger intacte.** Aquesta prova no serveix d'evidència de còpia de seguretat/restauració ni de clon MySQL 8.0.40.
 
 **Decisió operativa:** preflight USOC **SUPERAT**, execució de registre **PENDENT**. El següent pas segur és acreditar una còpia actual restaurable i provar l'únic INSERT canònic en clon aïllat, sense necessitat de transmetre les dades fiscals pel xat. El permís PENDING no s'ha de transformar en APPROVED per deducció. No executar el lot prefix90.
+
+## Confirmació posterior de còpia actual (06/11/2026)
+
+La responsable del projecte ha respost **«sí»** a la pregunta concreta sobre si disposa d'una **còpia de seguretat actual de `sif_dev`, feta després dels canvis del dia, que es pugui restaurar**. Aquesta és una **declaració de l'operadora**, no un comprovant tècnic; la còpia no s'ha transferit, i no es requereix que s'enviïn dades fiscals pel xat.
+
+**Estat de la prova:** còpia declarada **DISPONIBLE**, restauració efectiva **NO ACREDITADA**, prova de la via `ledger-only` en clon aïllat MySQL 8.0.40 **NO EXECUTADA**, nota de procedència de l'ALTER preexistent **INCERTA**. El permís de `SifUsocStep1LedgerReconciliation` encara exigeix hashes de proves de restauració i de clon, no simplement una afirmació de disponibilitat. No convertir automàticament la confirmació de còpia en aprovació de registre SQL.
