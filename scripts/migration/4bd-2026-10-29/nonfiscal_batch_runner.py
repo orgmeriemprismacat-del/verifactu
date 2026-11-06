@@ -836,10 +836,14 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
             # phpMyAdmin exports use SET time_zone='+00:00'. A same-session
             # readback alone cannot detect a TIMESTAMP shifted by a local zone.
             route=routes[schema]
-            connection_options={'init_command':"SET SESSION time_zone='+00:00'"}
+            # Own this connection's import policy in DEV as in LAB. Session
+            # settings from PDO/phpMyAdmin do not reach a new PyMySQL session.
+            # Exact historic-copy policy preserves zero IDs and zero dates;
+            # strict conversion and the read-back guards below stay enabled.
+            connection_options={'init_command':
+                "SET SESSION sql_mode='STRICT_ALL_TABLES,NO_AUTO_VALUE_ON_ZERO', time_zone='+00:00'"}
             if lab_schema_map is not None:
-                connection_options.update(unix_socket=route['unix_socket'],
-                    init_command="SET SESSION sql_mode='STRICT_ALL_TABLES,NO_AUTO_VALUE_ON_ZERO', time_zone='+00:00'")
+                connection_options['unix_socket']=route['unix_socket']
             if administrative_copy:
                 connection_options['init_command']+=", transaction_isolation='REPEATABLE-READ'"
             db=pymysql.connect(host=route['host'],port=route['port'],

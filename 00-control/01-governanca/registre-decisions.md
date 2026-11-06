@@ -4382,3 +4382,12 @@ consten al nou acord. No s’ha aplicat la migració a DEV.
 ### DEC-MIGRACIO-C51-EXECUCIO-PANELL-2026-11-06-01 — interfície PHP/CLI del paquet C51
 
 [Decisió i límits](DEC-MIGRACIO-C51-EXECUCIO-PANELL-2026-11-06-01.md). Interfície sol·licitada ACORDADA; adaptador d’invocació IMPLEMENTAT i PROVAT localment a #1410, pendent d’integració/revisió i verificació del hosting. PHP seleccionable sense arguments ni stdout, Bash/Python interns amb dependència inclosa, diagnòstics phpMyAdmin i mateixos migradors/ledger. No certifica execució real ni amplia autoritat fiscal.
+
+
+## EXEC-MIGRACIO-SUPLEMENT-DADES-DEV-2026-11-06-01 — Preparació de càrrega de dades separada
+
+- **Estat:** encàrrec de preparació aprovat; implementació en branca, pendent d'integració i validació PHP/MySQL a Comvive. Cap BD remota modificada.
+- **Font:** instrucció de la responsable «fes», en resposta a preparar la càrrega de dades amb les eines de Comvive; l'estructura SIF es treballa en un altre xat.
+- **Abast:** inicialització explícita de la sessió PyMySQL del runner existent i adaptador CLI PHP per reconstruir/simular/aplicar/verificar els lots C37/C40, amb escriptures desactivades per defecte.
+- **Límit:** no amplia l'autoritat de les dades, no modifica la càpsula/perfil C51 congelats, cap DDL SIF, merge o desplegament. La càrrega DEV requereix validació operativa; no equival a tancament global.
+- **Detall:** [EXEC-MIGRACIO-SUPLEMENT-DADES-DEV-2026-11-06-01](EXEC-MIGRACIO-SUPLEMENT-DADES-DEV-2026-11-06-01.md).

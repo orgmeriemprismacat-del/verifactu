@@ -1,0 +1,69 @@
+<?php
+declare(strict_types=1);
+if (PHP_SAPI !== 'cli') { http_response_code(403); exit(2); }
+umask(0077);
+ini_set('display_errors', '0');
+ini_set('log_errors', '0');
+set_time_limit(0);
+try {
+    $root = __DIR__;
+    $configFile = $root . '/config-private.php';
+    if (is_link($configFile) || !is_file($configFile)
+        || (fileperms($configFile) & 0777) !== 0600) {
+        throw new RuntimeException('CONFIG_PRIVATE_0600_REQUIRED');
+    }
+    $config = require $configFile;
+    if (!is_array($config)) { throw new RuntimeException('INVALID_CONFIG'); }
+    $public = realpath((string) ($config['document_root'] ?? ''));
+    if ($public === false || $public === '/' || $root === $public
+        || str_starts_with($root . '/', $public . '/')) {
+        throw new RuntimeException('PACKAGE_MUST_BE_OUTSIDE_DOCUMENT_ROOT');
+    }
+    if (!function_exists('proc_open')) { throw new RuntimeException('PROC_OPEN_REQUIRED'); }
+    $manifestSha = '@@MANIFEST_SHA256@@';
+    if (!hash_equals($manifestSha, hash_file('sha256', $root . '/package.json'))
+        || !hash_equals('@@RUNNER_SHA256@@', hash_file('sha256', $root . '/run.py'))) {
+        throw new RuntimeException('PACKAGE_CHANGED');
+    }
+    $python = $config['python_binary'] ?? '/usr/bin/python3';
+    if (!is_string($python) || !str_starts_with($python, '/') || !is_executable($python)) {
+        throw new RuntimeException('PYTHON_BINARY_REQUIRED');
+    }
+    $logDir = $root . '/results';
+    if (is_link($logDir) || (!is_dir($logDir) && !mkdir($logDir, 0700))) {
+        throw new RuntimeException('PRIVATE_RESULTS_REQUIRED');
+    }
+    if ((fileperms($logDir) & 0777) !== 0700) {
+        throw new RuntimeException('RESULTS_MODE_0700_REQUIRED');
+    }
+    $report = $logDir . '/' . gmdate('Ymd-His') . '-' . bin2hex(random_bytes(5));
+    $process = proc_open([$python, '-B', $root . '/run.py', '--manifest-sha256', $manifestSha],
+        [0 => ['pipe', 'r'], 1 => ['file', $report . '.json', 'x'],
+         2 => ['file', $report . '.stderr', 'x']], $pipes, $root);
+    if (!is_resource($process)) { throw new RuntimeException('PYTHON_START_FAILED'); }
+    $payload = json_encode($config, JSON_THROW_ON_ERROR);
+    $offset = 0;
+    while ($offset < strlen($payload)) {
+        $written = fwrite($pipes[0], substr($payload, $offset));
+        if ($written === false || $written === 0) {
+            fclose($pipes[0]); proc_terminate($process); proc_close($process);
+            throw new RuntimeException('CONFIG_PIPE_FAILED');
+        }
+        $offset += $written;
+    }
+    fclose($pipes[0]);
+    $exit = proc_close($process);
+    $status = ['action' => $config['action'], 'exit_code' => $exit,
+        'report' => basename($report . '.json'), 'global_migration_complete' => false];
+    $latest = $root . '/resultat-ultim.json';
+    if (is_link($latest)) { throw new RuntimeException('STATUS_SYMLINK_REFUSED'); }
+    $temporary = $report . '.status';
+    file_put_contents($temporary, json_encode($status, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) . "\n");
+    rename($temporary, $latest);
+    echo json_encode($status, JSON_UNESCAPED_UNICODE) . "\n";
+    exit($exit === 0 ? 0 : 2);
+} catch (Throwable $error) {
+    // Do not echo credentials, PHP paths, driver messages or traces.
+    fwrite(STDERR, "DATA_PANEL_BLOCKED_CHECK_PRIVATE_CONFIG\n");
+    exit(2);
+}
