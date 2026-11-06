@@ -19,8 +19,7 @@ final class Uc029CreditIdentitySifClient
         ?string $requestId = null
     ): array {
         if ($keyId === '' || strlen($keyId) > 100
-            || strlen($secret) < 32 || strlen($secret) > 4096
-            || !is_string(getenv('SIF_ENV')) && getenv('SIF_ENV') !== false) {
+            || strlen($secret) < 32 || strlen($secret) > 4096) {
             throw new RuntimeException('UC029_SIF_UNAVAILABLE', 503);
         }
         $shared = getenv('SIF_INTERNAL_API_SECRET');
