@@ -27,8 +27,18 @@ final class SifUsocStep1LedgerReconciliation
     { return hash('sha256',json_encode($object,JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR)); }
 
     /** Verify the ENTIRE original selected90 review, not only first file status. */
-    public static function inspectPrefixReview(array $review): array
+    public static function inspectPrefixReview(array $review,?string $schema=null,?string $serverUuid=null): array
     {
+        $schema ??= self::SCHEMA;
+        $serverUuid ??= self::UUID;
+        // An independent laboratory may have its own schema and server UUID.
+        // Never accept the real production name on an unreviewed server or
+        // the real server UUID under a laboratory alias.
+        $real=$schema===self::SCHEMA && $serverUuid===self::UUID;
+        $lab=preg_match('/^migration_lab_[A-Za-z0-9_]+$/D',$schema)===1
+            &&preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$serverUuid)===1
+            &&$serverUuid!==self::UUID;
+        self::need($real||$lab,'TARGET_NOT_REVIEWED_SIF_DEV_OR_ISOLATED_LAB');
         $binding=$review['review_binding']??null;
         self::need(is_array($binding),'BINDING_MISSING');
         self::need(($review['format']??null)==='PRISMA_CANONICAL_SIF_STRUCTURE_PREFIX_REVIEW_V1'
@@ -42,7 +52,7 @@ final class SifUsocStep1LedgerReconciliation
             'SELECTED90_STATE_NOT_QUALIFIED');
         self::need(($binding['format']??null)==='PRISMA_CANONICAL_SIF_STRUCTURE_PREFIX_BINDING_V1'
             &&($binding['reviewed_plan_file_sha256']??null)===self::PLAN_SHA256
-            &&($binding['target']??null)===['schema'=>self::SCHEMA,'server_uuid'=>self::UUID]
+            &&($binding['target']??null)===['schema'=>$schema,'server_uuid'=>$serverUuid]
             &&($binding['limit']??null)===90
             &&hash_equals(self::digest($binding),(string)($review['review_binding_sha256']??'')),
             'CANONICAL_BINDING_NOT_QUALIFIED');
@@ -78,7 +88,7 @@ final class SifUsocStep1LedgerReconciliation
             &&in_array('chk_usoc_lifecycle_operation',$baselineProgress['present_names'],true)
             &&in_array('chk_usoc_lifecycle_state',$baselineProgress['present_names'],true),
             'FINAL_BASELINE_CHECK_NOT_QUALIFIED');
-        return ['format'=>self::FORMAT,'schema'=>self::SCHEMA,'server_uuid'=>self::UUID,
+        return ['format'=>self::FORMAT,'schema'=>$schema,'server_uuid'=>$serverUuid,
             'source'=>self::SOURCE,'canonical_sha256'=>self::SOURCE_SHA256,
             'reviewed_plan_sha256'=>self::PLAN_SHA256,
             'prefix90_review_binding_sha256'=>$review['review_binding_sha256'],
