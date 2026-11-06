@@ -63,9 +63,11 @@ final class Uc010MigrationSafetyGuard
                 "SELECT COUNT(*) FROM usoc_lifecycle_execution WHERE OPERATION IS NULL
                  OR OPERATION NOT IN ('CANCELLATION','COURSE_CHANGE')") === 0,
                 'First-block historic USOC operations require reconciliation');
-            if (!$this->firstBlockRecoveryCheck($db, 'usoc_lifecycle_execution',
-                'chk_usoc_lifecycle_operation', "(`OPERATION` in (_utf8mb4'CANCELLATION',_utf8mb4'COURSE_CHANGE'))")) {
-                $actions[] = "ALTER TABLE usoc_lifecycle_execution\n    " . $fragment(3, 4);
+            if (!$this->firstBlockUsocCheckIsFinal($db)) {
+                // The original58 CHECK is verified separately; the immutable
+                // step1 source replaces it atomically in ONE canonical ALTER.
+                // Returning ADD-only would collide with its existing name.
+                $actions[] = $source;
             }
         } elseif ($name === '2026_10_04_000001_harden_uc010_version_governance.sql') {
             $clauses = [];
@@ -104,6 +106,8 @@ final class Uc010MigrationSafetyGuard
             ], $selectedOriginalNames) as $sql) $actions[] = $sql;
         }
         foreach ($actions as $sql) {
+            if ($name === '2026_10_02_000033_allow_usoc_course_change_execution.sql'
+                && $sql === $source) continue; // exact SHA-pinned source1 DROP+ADD only
             $this->require(preg_match('/^(?:ALTER TABLE|CREATE TRIGGER)\b/', $sql) === 1
                 // UPDATE/DELETE here are the immutable trigger's event names,
                 // never executable row DML; all fragments are SHA-bound above.
@@ -165,6 +169,25 @@ final class Uc010MigrationSafetyGuard
             && $this->firstBlockRecoveryNativeExpression($rows[0]['CHECK_CLAUSE'], $clause),
             'First-block existing CHECK is divergent, old, unenforced or unqualified: ' . $name);
         return true;
+    }
+
+    /** Select-only distinction: source58 predecessor vs final source1 CHECK. */
+    private function firstBlockUsocCheckIsFinal(\PDO $db): bool
+    {
+        $name='chk_usoc_lifecycle_operation';
+        $rows=$this->firstBlockRows($db,
+            "SELECT t.TABLE_NAME,t.CONSTRAINT_NAME,t.CONSTRAINT_TYPE,t.ENFORCED,c.CHECK_CLAUSE
+             FROM information_schema.TABLE_CONSTRAINTS t LEFT JOIN information_schema.CHECK_CONSTRAINTS c
+               ON c.CONSTRAINT_SCHEMA=t.CONSTRAINT_SCHEMA AND c.CONSTRAINT_NAME=t.CONSTRAINT_NAME
+             WHERE t.CONSTRAINT_SCHEMA=DATABASE() AND t.CONSTRAINT_NAME=?",[$name]);
+        $this->require(count($rows)===1&&$rows[0]['TABLE_NAME']==='usoc_lifecycle_execution'
+            &&$rows[0]['CONSTRAINT_NAME']===$name&&$rows[0]['CONSTRAINT_TYPE']==='CHECK'
+            &&$rows[0]['ENFORCED']==='YES',
+            'First-block USOC CHECK absent, unenforced or schema-wide collision');
+        $final="(`OPERATION` in (_utf8mb4'CANCELLATION',_utf8mb4'COURSE_CHANGE'))";
+        if ($this->firstBlockRecoveryNativeExpression($rows[0]['CHECK_CLAUSE'],$final)) return true;
+        $this->assertUsocOperationPredecessor($db);
+        return false;
     }
 
     private function firstBlockRecoveryGeneratedColumn(\PDO $db): bool
