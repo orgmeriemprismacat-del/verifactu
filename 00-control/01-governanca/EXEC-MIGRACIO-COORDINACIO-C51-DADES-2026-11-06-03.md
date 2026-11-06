@@ -184,3 +184,41 @@ incloent l'alias amb comptador correcte, buit o endarrerit, i el rebuig de
 restriccions diferents/desactivades/addicionals. No equivalen a MySQL real.
 La revisió 2 conserva el wrapper PHP ja executat al hosting; PHP no
 disponible en aquest executor. No s'ha fet SQL remot, apply ni merge.
+
+## Comptador IDPAG verificat al hosting (rebut de la revisió 2)
+
+Rebut aportat i llegit íntegrament: diagnosi-idpag(1).json; revisió 2.
+Execució 06/11/2026 21:21:01–21:21:02 Europe/Madrid.
+SHA-256 del rebut: 7b46dcc4b1d49531c2944340eb3fadbe65e053008b72ee0d89387d7e6bc8104f.
+DIAGNOSIS_COMPLETE, exit_code=0, HIGHWATER_VERIFIED, review_codes buit.
+Fonts de 185cc9960b463ba25a3f02cd496289a3554c9276; els vuit SHA
+coincideixen amb el lliurament revisat. Bundle:
+5e656b7303e4bea94867580a53098945a5c0dacff3fb6dc19b32bf94e085e6ba.
+
+| Comprovació | Resultat observat |
+| --- | --- |
+| Estructura singleton | ALREADY_PRESENT, action=NONE, una fila |
+| CHECK existent | chk_idpag_seq_singleton, ENFORCED=YES, ID=1 |
+| inscripcions | 118703 files, màxim IDPAG 184555 |
+| respGrups | 151 files, màxim IDPAG 184553 |
+| Comptador actual / objectiu | 2000000 / 2000000 |
+| Highwater | ALREADY_AHEAD; mínim requerit 184555 |
+| Identitat dels dos plans | web_dev, UUID 3d870c36-e324-11e4-9158-002590e1d9aa |
+
+La inicialització o elevació no és necessària amb aquest estat observat.
+Es conserva el comptador 2000000; no s'ha d'abaixar al màxim històric.
+No se'n dedueix l'origen del salt ni que l'assignador d'aplicació estigui
+activat. El diagnòstic no ha escrit dades, modificat el comptador, executat
+migracions ni reservat identificadors.
+
+SUPERADES per aquest rebut les mencions anteriors que deixaven pendent
+l'execució de la revisió 2 o el valor real del comptador.
+VERIFICATS al hosting l'estructura singleton i el highwater dins l'abast
+d'aquesta lectura. No cal cap apply d'IDPAG per corregir aquest estat.
+
+Continuen fora d'aquesta validació les agrupacions funcionals PACK/GRUP
+(business_idpag_groupings_validated=false), l'ús efectiu de l'assignador,
+RBAC, UC-011 i el postflight global (global_migration_complete=false).
+L'estructura SIF i el front de permisos continuen amb els seus responsables.
+Aquest rebut no canvia marcadors C51, no autoritza escriptures ni acredita
+merge a main. PR #1605 consultada a 2c7f8843f9ed76b044d1280b345469fe26d65289.
