@@ -1,0 +1,10 @@
+{
+  "name": "PyMySQL",
+  "version": "1.1.2",
+  "wheel": "pymysql-1.1.2-py3-none-any.whl",
+  "sha256": "e6b1d89711dd51f8f74b1631fe08f039e7d76cf67a42a323d3178f0f25762ed9",
+  "source": "https://pypi.org/project/PyMySQL/1.1.2/",
+  "license": "MIT",
+  "guide_sha256": "0813550b6e82f4c5a0c9b55a82278d048e606509a1300476ca9e61f262f92e6d",
+  "runtime_commit": "1ab5b6493a00a7bcecf24f4ee03998f1e399c534"
+}

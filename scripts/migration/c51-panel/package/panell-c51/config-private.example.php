@@ -1,0 +1,48 @@
+<?php
+if (PHP_SAPI !== 'cli') { http_response_code(403); exit; }
+return [
+    // Copy this file as config-private.php. Never put credentials in Git or chat.
+    'private_directory_confirmed' => false,
+    'material_root' => dirname(__DIR__),
+    'bash_binary' => '/bin/bash',
+    'python_binary' => 'python3',
+    'batch_seconds' => 20,
+    'allow_database_inspection' => false,
+    'allow_database_steps' => false,
+    // Enable only after reviewing the preflight results and stopping DEV writers.
+    'allow_write_steps' => false,
+    'environment' => [
+        'SIF_ENV' => 'development',
+        // Fill these approvals only at the stage described in LLEGEIX-ME.md.
+        'PRISMA_MIGRATION_DEV_APPROVED' => '',
+        'PRISMA_MIGRATION_DDL_APPROVED' => '',
+        'PRISMA_MIGRATION_DBA_APPROVED' => '',
+        'PRISMA_MIGRATION_IDPAG_WRITERS_QUIESCED' => '',
+        'PRISMA_MIGRATION_ESTAT_WRITERS_QUIESCED' => '',
+        'PRISMA_MIGRATION_REVIEWED_DATA_APPROVED' => '',
+        'PRISMA_MIGRATION_ADMINISTRATIVE_INVOICE_COPY_APPROVED' => '',
+        'PRISMA_MIGRATION_FACTURES_WRITERS_QUIESCED' => '',
+        'C51_OPERATOR' => '',
+        'C51_STRUCTURE_REVIEW_APPROVAL_SHA256' => '',
+        'C51_INTRA_CURRENT_DUMP' => '', 'C51_INTRA_CURRENT_DUMP_SHA256' => '',
+        'C51_INTRA_SQL_APPLY_APPROVED' => '',
+        'C51_INTRA_POST_DUMP' => '', 'C51_INTRA_POST_DUMP_SHA256' => '',
+        'C51_COEX65_EXPIRES_AT' => '',
+        'C51_WEB_PLAN_APPROVAL_SHA256' => '',
+        'C51_FINAL_EXPORT_DIR' => '',
+        'C51_INTRA_AS_OF' => '',
+        'SIF_DB_DSN' => '', 'SIF_DB_USER' => '', 'SIF_DB_PASSWORD' => '',
+        'PRISMA_MIGRATION_WEB_DB_HOST' => '', 'PRISMA_MIGRATION_WEB_DB_PORT' => '3306',
+        'PRISMA_MIGRATION_WEB_DB_USER' => '', 'PRISMA_MIGRATION_WEB_DB_PASSWORD' => '',
+        'PRISMA_MIGRATION_WEB_DB_SERVER_UUID' => '',
+        'PRISMA_MIGRATION_GESTIO_DB_HOST' => '', 'PRISMA_MIGRATION_GESTIO_DB_PORT' => '3306',
+        'PRISMA_MIGRATION_GESTIO_DB_USER' => '', 'PRISMA_MIGRATION_GESTIO_DB_PASSWORD' => '',
+        'PRISMA_MIGRATION_GESTIO_DB_SERVER_UUID' => '',
+        'PRISMA_MIGRATION_INTRA_DB_HOST' => '', 'PRISMA_MIGRATION_INTRA_DB_PORT' => '3306',
+        'PRISMA_MIGRATION_INTRA_DB_USER' => '', 'PRISMA_MIGRATION_INTRA_DB_PASSWORD' => '',
+        'PRISMA_MIGRATION_INTRA_DB_SERVER_UUID' => '',
+        'C51_SIF_SERVER_UUID' => '',
+        'WEB_BRIDGE_READ_DSN' => '', 'WEB_BRIDGE_READ_USER' => '', 'WEB_BRIDGE_READ_PASSWORD' => '',
+        'WEB_BRIDGE_WRITE_DSN' => '', 'WEB_BRIDGE_WRITE_USER' => '', 'WEB_BRIDGE_WRITE_PASSWORD' => '',
+    ],
+];

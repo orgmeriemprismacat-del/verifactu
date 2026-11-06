@@ -4377,3 +4377,8 @@ PENDING dels documents pinats `b8cd…`/registre `1bd70…` era cert al build;
 aquest acord versionat s’aplica com a governança externa i no reescriu
 proves o procedència. La pregunta/resposta literal i els set noms exactes
 consten al nou acord. No s’ha aplicat la migració a DEV.
+
+
+### DEC-MIGRACIO-C51-EXECUCIO-PANELL-2026-11-06-01 — interfície PHP/CLI del paquet C51
+
+[Decisió i límits](DEC-MIGRACIO-C51-EXECUCIO-PANELL-2026-11-06-01.md). Interfície sol·licitada ACORDADA; adaptador d’invocació IMPLEMENTAT i PROVAT localment a #1410, pendent d’integració/revisió i verificació del hosting. PHP seleccionable sense arguments ni stdout, Bash/Python interns amb dependència inclosa, diagnòstics phpMyAdmin i mateixos migradors/ledger. No certifica execució real ni amplia autoritat fiscal.

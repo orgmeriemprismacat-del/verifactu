@@ -207,3 +207,6 @@ No confondre els UML del codi ORIGINAL amb el comportament ACTUAL PRODUCCIÓ sen
 · [Procediment executable](05-bases-de-dades/MIGRACIO-PREPARACIO-EXECUTABLE-2026-10-29.md)
 · [Mermaid ERD](05-bases-de-dades/MIGRACIO-MODELS-ERD-2026-10-29.md).
 Preparació provada localment; sense aplicació a DEV ni desplegament.
+
+
+**Complement d’execució C51 per al selector PHP (06/11):** [guia de panell/CLI i ús de phpMyAdmin](07-operacio-i-desplegaments/GUIA-MIGRACIO-C51-PANELL-2026-11-06.md), [proves específiques i límits](05-proves-i-evidencies/MIGRACIO-C51-PANELL-PROVES-2026-11-06.md) i [decisió](../00-control/01-governanca/DEC-MIGRACIO-C51-EXECUCIO-PANELL-2026-11-06-01.md). Complementa el transport complet sense reconstruir el runtime immutable ni els materials; no acredita migració real.

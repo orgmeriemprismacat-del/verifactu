@@ -1,0 +1,12 @@
+/package/panell-c51/vendor/
+/package/panell-c51/steps.json
+/package/panell-c51/support/step-*.bash
+/package/panell-c51/*-executa.php
+/package/panell-c51/00-inici.php
+/package/panell-c51/executa-cli.php
+/package/panell-c51/executa-seguent.php
+/package/panell-c51/config-private.php
+/package/panell-c51/resultats/
+__pycache__/
+*.zip
+*.whl

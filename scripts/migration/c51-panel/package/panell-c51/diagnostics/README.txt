@@ -1,0 +1,1 @@
+Còpies literals dels diagnòstics canònics de la font congelada C51. SELECT-only. Selecciona la BD correcta a phpMyAdmin. Les consultes generades per detectar orfes s’han de revisar i executar com a SELECT; no apliquen correccions. No substitueixen els preflights ni postflights dels migradors.
