@@ -29,6 +29,7 @@ for (const file of [
   'pagina_contacte.php',
   'inc/PublicContactPage.php',
   'inc/PublicContactSubmission.php',
+  'inc/PublicContactSmtpCredentials.php',
   'inc/PublicPrismaShell.php',
   'css1619773569/contacte.min.css',
   'css1619773569/contacte-recovery.css',
@@ -98,28 +99,35 @@ assert.match(source, /WEB_CONTACT_READ_ONLY_ENABLED/);
 assert.match(sender, /WEB_CONTACT_FORM_ENABLED/);
 assert.match(sender, /WEB_DEV_SMTP_MODE/);
 assert.match(sender, /MOCK_NOT_SENT/);
-assert.match(sender, /PrismaWebLayout::path\('Mail\.php'\)/,
-    'contact dispatch loads legacy Mail.php');
-assert.match(sender, /new Mail\(\)/,
-    'contact messages use original Mail class');
-assert.match(sender, /->addHeaders\(/,
-    'each message retains its own legacy headers');
-assert.match(sender, /->addMissatgeTiquet\(/,
-    'legacy ticket wrapper and signature preserved');
-assert.match(sender, /->sendMessage\(\$delivery\)/,
-    'native Mail.php sends or uses offline stub in tests');
-assert.doesNotMatch(sender, /MailSMTPComvive|PHPMailer|WEB_SMTP_USERNAME|WEB_SMTP_PASSWORD|autentificacioInscripcio/,
-    'contact has no PHPMailer, SMTP credentials or params dependency');
-assert.match(sender, /\['mock', 'redirect'\]/,
-    'only mock or explicit QA redirect supported with native sendmail');
-assert.doesNotMatch(sender, /\['mock', 'sink', 'redirect'\]/,
-    'legacy PHP mail must not masquerade as a local SMTP sink');
+const credentialsReader = read('web/app/inc/PublicContactSmtpCredentials.php');
+assert.match(sender, /PrismaWebLayout::path\('MailSMTPComvive\.php'\)/,
+    'contact uses the existing Comvive SMTP transport');
+assert.match(sender, /new MailSMTPComvive\(/,
+    'transport receives message-specific identities');
+assert.match(sender, /PublicContactSmtpCredentials::read\(/,
+    'contact reads credentials through a scoped params reader');
+assert.match(credentialsReader, /'authNoReplyFormacio'/,
+    'configured account must be the approved params key');
+assert.match(credentialsReader, /WHERE TIPUS = \?/,
+    'SMTP credential lookup uses a bound, exact params type');
+assert.match(credentialsReader, /LIMIT 2/,
+    'duplicate active params rows must be rejected');
+assert.match(sender, /\['mock', 'sink', 'redirect'\]/,
+    'Contacte restores the shared safe DEV SMTP modes');
+assert.doesNotMatch(sender, /PrismaWebLayout::path\('Mail\.php'\)|->sendMessage\(/,
+    'Contacte no longer uses the native mail transport');
+assert.doesNotMatch(sender, /WEB_SMTP_USERNAME|WEB_SMTP_PASSWORD/,
+    'do not read unrelated global SMTP credentials');
 assert.match(sender, /'fromEmail' => 'no-reply@formacio\.prisma\.cat'/,
     'visitor confirmation uses the explicitly approved formacio.prisma.cat From');
 assert.doesNotMatch(sender, /'fromEmail' => 'no-reply@prisma\.cat'/,
     'historical no-reply sender must not be used for Contacte confirmation');
-assert.match(sender, /'fromEmail' => 'secretaria@prisma\.cat'/,
-    'internal notice gets own authenticated PrisMa From');
+assert.equal((sender.match(/'fromEmail' => 'no-reply@formacio\.prisma\.cat'/g) || []).length, 2,
+    'both contact messages send as the same authenticated no-reply identity');
+assert.doesNotMatch(sender, /'fromEmail' => 'secretaria@prisma\.cat'/,
+    'Secretaria is the internal destination, not a spoofed sender');
+assert.match(sender, /'toEmail' => 'secretaria@prisma\.cat'/,
+    'Secretaria still receives the internal notice');
 assert.match(sender, /'replyEmail' => \$data\['email'\]/,
     'visitor address belongs in Reply-To, not authenticated From');
 assert.doesNotMatch(sender, /getenv\('WEB_SMTP_FROM_EMAIL'\)|getenv\('WEB_SMTP_FROM_NAME'\)|getenv\('WEB_CONTACT_TO_EMAIL'\)/,

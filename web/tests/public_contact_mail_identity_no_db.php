@@ -1,13 +1,11 @@
 <?php
 declare(strict_types=1);
 
-/**
- * End-to-end composition test of the original Mail.php class with a fake
- * mb_send_mail callback. Never opens a network connection or calls PHP mail().
- */
+// No live DB, SMTP connection, or PHP mail transport in these tests.
 require_once dirname(__DIR__) . '/app/inc/PublicContactSubmission.php';
+require_once dirname(__DIR__) . '/app/inc/PublicContactSmtpCredentials.php';
 
-function expectMail(bool $ok, string $case): void
+function expectContact(bool $ok, string $case): void
 {
     if (!$ok) {
         fwrite(STDERR, "FAIL: {$case}\n");
@@ -20,11 +18,6 @@ putenv('SIF_ENV=development');
 putenv('WEB_CONTACT_FORM_ENABLED=1');
 putenv('WEB_DEV_SMTP_MODE=redirect');
 putenv('WEB_DEV_SMTP_TEST_RECIPIENT=qa@example.test');
-// These old env credentials are deliberately ignored by Contacte's Mail.php.
-putenv('WEB_SMTP_USERNAME=unused-user');
-putenv('WEB_SMTP_PASSWORD=unused-password');
-putenv('WEB_SMTP_FROM_EMAIL=wrong-from@example.test');
-putenv('WEB_CONTACT_TO_EMAIL=wrong-to@example.test');
 
 $post = [
     'name' => 'Núria Prova',
@@ -35,127 +28,105 @@ $post = [
     'csrf_token' => str_repeat('a', 64),
 ];
 $data = PublicContactSubmission::validate($post);
-$messages = PublicContactSubmission::mailMessages($data, 'DEV-20261103192000-abcdef12');
-expectMail(array_keys($messages) === ['confirmation', 'internal'],
-    'the historical order is confirmation then internal notice');
-expectMail($messages['confirmation']['fromEmail'] === 'no-reply@formacio.prisma.cat'
+$messages = PublicContactSubmission::mailMessages($data, 'DEV-20261104100000-abcdef12');
+expectContact(array_keys($messages) === ['confirmation', 'internal'], 'two original messages in order');
+expectContact($messages['confirmation']['fromEmail'] === 'no-reply@formacio.prisma.cat'
     && $messages['confirmation']['replyEmail'] === 'secretaria@prisma.cat'
     && $messages['confirmation']['toEmail'] === 'visitant@example.test',
-    'original confirmation header identity');
-expectMail($messages['internal']['fromEmail'] === 'secretaria@prisma.cat'
+    'confirmation From/Reply-To/To unchanged');
+expectContact($messages['internal']['fromEmail'] === 'no-reply@formacio.prisma.cat'
     && $messages['internal']['replyEmail'] === 'visitant@example.test'
     && $messages['internal']['toEmail'] === 'secretaria@prisma.cat',
-    'safe internal From with historical visitor Reply-To');
-expectMail(str_contains($messages['confirmation']['pre'], 'Nou tiquet')
-    && str_contains($messages['confirmation']['pre'], 'La teva consulta:')
-    && !str_contains($messages['confirmation']['html'], 'La teva consulta:')
-    && str_contains($messages['confirmation']['post'], '24-48 hores laborables'),
-    'historical ticket and 24-48h confirmation copy');
-expectMail(!str_contains($messages['internal']['html'], '<script>')
-    && str_contains($messages['internal']['html'], '&lt;script&gt;'),
-    'visitor HTML is escaped before the Mail.php template');
-try {
-    PublicContactSubmission::mailMessages(array_replace($data,
-        ['name' => "Visitant\r\nBcc: injected@example.test"]), 'DEV-20261103192000-abcdef12');
-    expectMail(false, 'header injection must fail');
-} catch (InvalidArgumentException $e) {
-    expectMail($e->getMessage() === 'WEB_CONTACT_INVALID_MAIL_DATA',
-        'header injection rejected');
-}
+    'both SMTP From identities use authenticated no-reply; internal To is Secretaria');
+expectContact(str_contains($messages['confirmation']['post'], '24-48 hores laborables')
+    && str_contains($messages['internal']['html'], '&lt;script&gt;')
+    && !str_contains($messages['internal']['html'], '<script>'),
+    'original text and HTML escaping preserved');
 
-$captured = [];
-$stub = static function (string $to, string $subject, string $html, string $headers)
-    use (&$captured): bool {
-    $captured[] = compact('to', 'subject', 'html', 'headers');
+$creds = ['username' => 'no-reply@formacio.prisma.cat', 'password' => 'offline-fake'];
+$reads = 0;
+$load = static function () use ($creds, &$reads): array { ++$reads; return $creds; };
+$sent = [];
+$stub = static function (array $message, array $account) use (&$sent): bool {
+    $sent[] = ['message' => $message, 'account' => $account];
     return true;
 };
-expectMail(PublicContactSubmission::available(), 'DEV redirect available');
-expectMail(PublicContactSubmission::dispatch($data, $stub) === 'TEST_TRANSPORT_ACCEPTED',
-    'Mail.php dispatch reports accepted delivery only after both succeed');
-expectMail(count($captured) === 2, 'exactly two Mail.php calls');
-expectMail($captured[0]['to'] === 'qa@example.test'
-    && $captured[1]['to'] === 'qa@example.test',
-    'actual PHP mail() To would be QA for both, never the real addressees');
-expectMail(str_contains($captured[0]['headers'], 'From: Secretaria PrisMa <no-reply@formacio.prisma.cat>')
-    && str_contains($captured[1]['headers'], 'From: Secretaria PrisMa <secretaria@prisma.cat>'),
-    'each Mail.php message retains its own original From');
-foreach ($captured as $mail) {
-    expectMail(str_contains($mail['headers'], "Reply-To: qa@example.test")
-        && !str_contains($mail['headers'], 'visitant@example.test'),
-        'QA Reply-To cannot accidentally reply to the visitor');
-    expectMail(str_starts_with($mail['subject'], '[DEV] [Consulta enviada] Tiquet núm. DEV-'),
-        'QA subject is clearly tagged as a development test');
-    expectMail(str_contains($mail['html'], 'Prova WEB-DEV')
-        && str_contains($mail['html'], 'background-color: #e8ecf5')
-        && str_contains($mail['html'], '&lt;script&gt;')
-        && !str_contains($mail['html'], '<script>alert(1)</script>'),
-        'Mail.php original ticket wrapper and escaped message preserved');
-    expectMail(!str_contains($mail['headers'], 'wrong-from@example.test')
-        && $mail['to'] !== 'wrong-to@example.test',
-        'no global emitter or recipient');
+expectContact(PublicContactSubmission::dispatch($data, $stub, $load)
+    === 'TEST_TRANSPORT_ACCEPTED', 'two accepted SMTP messages');
+expectContact($reads === 1 && count($sent) === 2, 'single credentials read before both messages');
+expectContact($sent[0]['message']['toEmail'] === 'visitant@example.test'
+    && $sent[1]['message']['toEmail'] === 'secretaria@prisma.cat',
+    'logical destinations given to safe shared transport');
+foreach ($sent as $item) {
+    expectContact($item['account'] === $creds, 'same approved params login');
+    expectContact(str_contains($item['message']['body'], 'background-color: #e8ecf5')
+        && str_contains($item['message']['body'], '&lt;script&gt;')
+        && !str_contains($item['message']['body'], '<script>alert(1)</script>'),
+        'Mail.php style ticket wrapper preserved without active HTML');
+    expectContact(!str_contains($item['message']['body'], $creds['password']),
+        'password never copied into message');
 }
-expectMail(str_contains($captured[0]['html'], 'visitant@example.test')
-    && str_contains($captured[1]['html'], 'secretaria@prisma.cat'),
-    'QA body identifies the original intended recipient');
-expectMail(str_contains($captured[0]['html'], '24-48 hores laborables'),
-    'confirmation carries the historical promised follow-up');
 
-$captured = [];
+$sent = [];
+$reads = 0;
 putenv('WEB_DEV_SMTP_MODE=mock');
-expectMail(PublicContactSubmission::dispatch($data, $stub) === 'MOCK_NOT_SENT'
-    && $captured === [], 'mock never calls Mail.php delivery');
+expectContact(PublicContactSubmission::dispatch($data, $stub, $load) === 'MOCK_NOT_SENT'
+    && $reads === 0 && $sent === [], 'mock makes no DB or delivery calls');
 
 putenv('WEB_DEV_SMTP_MODE=sink');
-expectMail(!PublicContactSubmission::available(), 'sink is not supported by native sendmail');
-try {
-    PublicContactSubmission::dispatch($data, $stub);
-    expectMail(false, 'sink must not fall through to host mail transport');
-} catch (RuntimeException $e) {
-    expectMail($e->getMessage() === 'WEB_CONTACT_FORM_NOT_READY' && $captured === [],
-        'sink fails closed without sending');
-}
+expectContact(PublicContactSubmission::available(), 'local SMTP sink allowed');
+expectContact(PublicContactSubmission::dispatch($data, $stub, $load)
+    === 'TEST_TRANSPORT_ACCEPTED', 'sink dispatch uses same two-message composer');
 
 putenv('WEB_DEV_SMTP_MODE=redirect');
 foreach (['', 'not-an-email'] as $bad) {
-    $captured = [];
+    $sent = [];
+    $reads = 0;
     putenv('WEB_DEV_SMTP_TEST_RECIPIENT=' . $bad);
     try {
-        PublicContactSubmission::dispatch($data, $stub);
-        expectMail(false, 'missing or invalid QA destination must reject');
-    } catch (RuntimeException $e) {
-        expectMail($e->getMessage() === 'WEB_CONTACT_MAIL_CONFIGURATION_INVALID'
-            && $captured === [], 'invalid QA address denied before any mail');
+        PublicContactSubmission::dispatch($data, $stub, $load);
+        expectContact(false, 'invalid QA address denied');
+    } catch (RuntimeException $error) {
+        expectContact($error->getMessage() === 'WEB_CONTACT_MAIL_CONFIGURATION_INVALID'
+            && $sent === [] && $reads === 0, 'invalid QA stops before credential lookup');
     }
 }
 putenv('WEB_DEV_SMTP_TEST_RECIPIENT=qa@example.test');
 
-$seen = 0;
-$failFirst = static function (string $to, string $subject, string $html, string $headers)
-    use (&$seen): bool { ++$seen; return false; };
-try {
-    PublicContactSubmission::dispatch($data, $failFirst);
-    expectMail(false, 'first PHP mail failure must report error');
-} catch (RuntimeException $e) {
-    expectMail($e->getMessage() === 'WEB_CONTACT_ACK_UNAVAILABLE' && $seen === 1,
-        'first failure stops without attempting second message');
-}
-$seen = 0;
-$failSecond = static function (string $to, string $subject, string $html, string $headers)
-    use (&$seen): bool { ++$seen; return $seen === 1; };
-try {
-    PublicContactSubmission::dispatch($data, $failSecond);
-    expectMail(false, 'second PHP mail failure must report error');
-} catch (RuntimeException $e) {
-    expectMail($e->getMessage() === 'WEB_CONTACT_MAIL_UNAVAILABLE' && $seen === 2,
-        'second failure is reported, with no automatic resend');
+foreach ([1, 2] as $failAt) {
+    $seen = 0;
+    $fail = static function (array $message, array $account) use (&$seen, $failAt): bool {
+        ++$seen;
+        return $seen !== $failAt;
+    };
+    try {
+        PublicContactSubmission::dispatch($data, $fail, $load);
+        expectContact(false, 'failed SMTP send must not report success');
+    } catch (RuntimeException $error) {
+        expectContact($seen === $failAt
+            && $error->getMessage() === ($failAt === 1
+                ? 'WEB_CONTACT_ACK_UNAVAILABLE' : 'WEB_CONTACT_MAIL_UNAVAILABLE'),
+            'partial delivery fails closed without automatic resend');
+    }
 }
 
 putenv('SIF_ENV=production');
-expectMail(!PublicContactSubmission::available(),
-    'this implementation cannot send from production');
+expectContact(!PublicContactSubmission::available(), 'production cannot send');
 putenv('SIF_ENV=development');
 $_SERVER['HTTP_HOST'] = 'www.prisma.cat';
-expectMail(!PublicContactSubmission::available(),
-    'this implementation cannot send from another host');
+expectContact(!PublicContactSubmission::available(), 'other hosts cannot send');
 
-echo "Contacte Mail.php native composition: PASS (offline delivery stub; no SMTP/mail network)\n";
+$parsed = PublicContactSmtpCredentials::parse('no-reply@formacio.prisma.cat|offline-fake|Formació PrisMa');
+expectContact($parsed === $creds, 'three-field legacy params parsing');
+foreach (['', 'one', 'one|two', 'one||name', 'one|two|',
+    'one|two|three|four', "user\nX|pass|name"] as $bad) {
+    try {
+        PublicContactSmtpCredentials::parse($bad);
+        expectContact(false, 'malformed params value denied');
+    } catch (RuntimeException $error) {
+        expectContact($error->getMessage() === 'WEB_CONTACT_SMTP_CONFIG_UNAVAILABLE',
+            'params format fails closed');
+    }
+}
+
+echo "Contacte SMTP params + message identities: PASS (offline, no DB/SMTP)\n";

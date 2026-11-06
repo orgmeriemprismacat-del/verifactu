@@ -15,10 +15,9 @@ final class PublicContactSubmission
         return getenv('SIF_ENV') === 'development'
             && strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) === 'web-dev.prisma.cat'
             && getenv('WEB_CONTACT_FORM_ENABLED') === '1'
-            // Native Mail.php/mb_send_mail has no guaranteed local SMTP sink.
-            // Only mock or explicit redirect may activate Contacte on DEV.
+            // Contacte uses Comvive SMTP; the shared DEV sink is loopback only.
             && in_array(strtolower(trim((string) getenv('WEB_DEV_SMTP_MODE'))),
-                ['mock', 'redirect'], true);
+                ['mock', 'sink', 'redirect'], true);
     }
 
     /** Validate only an exact, bounded set of scalar fields. No HTML accepted. */
@@ -59,47 +58,74 @@ final class PublicContactSubmission
     }
 
     /**
-     * Original Contacte delivery: Mail.php composes each ticket and delegates
-     * to PHP mb_send_mail. No SMTP credentials or params lookup.
+     * Two historical ticket messages, now sent over the shared Comvive SMTP
+     * transport. In DEV mock no DB or network access occurs; in redirect all
+     * SMTP recipients and Reply-To are replaced by QA inside MailSMTPComvive.
      *
-     * DEV never sends to historical recipients: mock sends nothing, redirect
-     * replaces BOTH To and Reply-To with a verified QA mailbox.
+     * Both optional callbacks are for offline tests only. The public
+     * controller calls dispatch($data) without either callback.
      *
-     * @param callable|null $delivery Optional offline-only 4-argument PHP
-     *        mail transport callback. The public controller never passes it.
+     * @param callable|null $delivery fn(array $message, array $credentials):bool
+     * @param callable|null $credentialLoader fn():array
      */
-    public static function dispatch(array $data, ?callable $delivery = null): string
-    {
+    public static function dispatch(
+        array $data,
+        ?callable $delivery = null,
+        ?callable $credentialLoader = null
+    ): string {
         if (!self::available()) {
             throw new RuntimeException('WEB_CONTACT_FORM_NOT_READY');
         }
         $mode = strtolower(trim((string) getenv('WEB_DEV_SMTP_MODE')));
         if ($mode === 'mock') return 'MOCK_NOT_SENT';
 
-        // Validation happens before the first mail object is created:
-        // missing/invalid QA destination must never send to a real address.
-        $qa = trim((string) getenv('WEB_DEV_SMTP_TEST_RECIPIENT'));
-        if (!self::safeEmail($qa)) {
+        // Validate QA before touching the database or attempting either send.
+        if ($mode === 'redirect'
+            && !self::safeEmail(trim((string) getenv('WEB_DEV_SMTP_TEST_RECIPIENT')))) {
             throw new RuntimeException('WEB_CONTACT_MAIL_CONFIGURATION_INVALID');
         }
 
-        require_once PrismaWebLayout::path('Mail.php');
-        $ticket = 'DEV-' . gmdate('YmdHis') . '-' . bin2hex(random_bytes(4));
-        $messages = self::mailMessages($data, $ticket);
+        try {
+            $credentials = $credentialLoader !== null
+                ? $credentialLoader() : self::smtpCredentials();
+        } catch (Throwable $error) {
+            throw new RuntimeException('WEB_CONTACT_MAIL_CONFIGURATION_INVALID', 0, $error);
+        }
+        if (!is_array($credentials)
+            || !isset($credentials['username'], $credentials['password'])
+            || !is_string($credentials['username'])
+            || !is_string($credentials['password'])
+            || $credentials['username'] === '' || $credentials['password'] === '') {
+            throw new RuntimeException('WEB_CONTACT_MAIL_CONFIGURATION_INVALID');
+        }
 
-        foreach ($messages as $kind => $message) {
-            $mail = new Mail();
-            $mail->addSubject('[DEV] ' . $message['subject']);
-            $mail->addHeaders($message['fromName'], $message['fromEmail'], $qa);
-            $mail->addTo($qa);
-            $qaNotice = '<p><strong>Prova WEB-DEV — destinatari previst:</strong> '
-                . self::esc($message['toEmail']) . '</p>';
-            $mail->addMissatgeTiquet(
-                $qaNotice . $message['pre'],
-                $message['html'],
-                $message['post']
+        $transport = $delivery ?? static function (array $message, array $account): bool {
+            require_once PrismaWebLayout::path('Text.php');
+            require_once PrismaWebLayout::path('MailSMTPComvive.php');
+            $mail = new MailSMTPComvive(
+                $account['username'], $account['password'],
+                $message['fromName'], $message['fromEmail'],
+                $message['replyName'], $message['replyEmail'],
+                $message['toName'], $message['toEmail'],
+                $message['subject'], $message['body']
             );
-            if ($mail->sendMessage($delivery) !== true) {
+            return $mail->enviat() === true;
+        };
+
+        $ticket = 'DEV-' . gmdate('YmdHis') . '-' . bin2hex(random_bytes(4));
+        foreach (self::mailMessages($data, $ticket) as $kind => $message) {
+            // MailSMTPComvive appends the existing Prisma signature.
+            // Preserve the legacy Mail::addMissatgeTiquet body wrapper.
+            $message['body'] = $message['pre']
+                . "<div style='background-color: #e8ecf5; border: 1px solid #D7DEEE; border-radius: 2px; padding: 25px; margin-bottom: 20px'>"
+                . $message['html'] . '</div>' . $message['post'];
+            try {
+                $accepted = $transport($message, $credentials);
+            } catch (Throwable $error) {
+                throw new RuntimeException($kind === 'confirmation'
+                    ? 'WEB_CONTACT_ACK_UNAVAILABLE' : 'WEB_CONTACT_MAIL_UNAVAILABLE', 0, $error);
+            }
+            if ($accepted !== true) {
                 throw new RuntimeException($kind === 'confirmation'
                     ? 'WEB_CONTACT_ACK_UNAVAILABLE' : 'WEB_CONTACT_MAIL_UNAVAILABLE');
             }
@@ -107,9 +133,23 @@ final class PublicContactSubmission
         return 'TEST_TRANSPORT_ACCEPTED';
     }
 
+    /** @return array{username:string,password:string} */
+    private static function smtpCredentials(): array
+    {
+        require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
+        require_once PrismaWebLayout::path('inc/PublicContactSmtpCredentials.php');
+        $connection = new ConnexioBBDDSTMT();
+        $connection->connectarBD();
+        try {
+            return PublicContactSmtpCredentials::read($connection->connexio);
+        } finally {
+            $connection->desconectarBD();
+        }
+    }
+
     /**
-     * Message-specific historical identities, independent of the PHP
-     * sendmail transport. In DEV, Reply-To and To are always redirected to QA.
+     * Historical identities are separate from SMTP authentication.
+     * In DEV redirect, the SMTP transport replaces both To and Reply-To with QA.
      *
      * @param array{name:string,email:string,telf:string,message:string} $data
      * @return array<string, array<string, string>>
@@ -161,11 +201,12 @@ final class PublicContactSubmission
                 'html' => $confirmation,
                 'post' => $confirmationPost,
             ],
-            // Avoid spoofing the visitor's external domain. Keep their
-            // address as the logical Reply-To outside DEV.
+            // Both messages authenticate and send as the confirmed no-reply
+            // account. Secretaria receives this notice; the visitor stays
+            // Reply-To so staff can answer without spoofing a visitor From.
             'internal' => [
                 'fromName' => 'Secretaria PrisMa',
-                'fromEmail' => 'secretaria@prisma.cat',
+                'fromEmail' => 'no-reply@formacio.prisma.cat',
                 'replyName' => $name,
                 'replyEmail' => $data['email'],
                 'toName' => 'PrisMa Secretaria',
