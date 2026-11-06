@@ -18,6 +18,8 @@ final class SifUsocStep1LedgerReconciliation
     public const CONFIRMATION='RECONCILE_ONE_CANONICAL_USOC_STEP1_LEDGER_ONLY_NO_DDL';
     public const SCOPE='LEDGER_ONLY_EXACT_USOC_SOURCE1_NO_DDL_NO_OTHER_MIGRATIONS';
     public const APPROVAL_FORMAT='PRISMA_C51_USOC_STEP1_LEDGER_ONLY_APPROVAL_V1';
+    public const BACKUP_OPERATOR_ATTESTATION='CURRENT_SIF_DEV_BACKUP_CONFIRMED_BY_OPERATOR_AFTER_2026_11_06_CHANGES';
+    public const CLONE_OPERATOR_DECLINED='OPERATOR_DECLINES_NEW_MYSQL_DATABASE_FOR_LEDGER_ONLY_RECONCILIATION';
     public const FORMAT='PRISMA_C51_USOC_STEP1_LEDGER_ONLY_REVIEW_V1';
 
     private static function need(bool $ok,string $reason): void
@@ -109,8 +111,8 @@ final class SifUsocStep1LedgerReconciliation
             'candidate_sha256'=>self::digest($candidate),'source'=>self::SOURCE,
             'source_sha256'=>self::SOURCE_SHA256,'scope'=>self::SCOPE,
             'approval'=>['approved_by'=>'','approved_at'=>'','source_reference'=>'','scope_statement'=>''],
-            'evidence'=>['backup_restore_sha256'=>'','clone_rehearsal_sha256'=>'',
-                'physical_change_origin_note'=>'']];
+            'evidence'=>['current_backup_operator_attestation'=>'',
+                'no_clone_operator_directive'=>'','physical_change_origin_note'=>'']];
     }
 
     public static function assertApproved(array $permit,array $candidate): void
@@ -128,11 +130,11 @@ final class SifUsocStep1LedgerReconciliation
         foreach ($expected['evidence'] as $k=>$_) {
             self::need(is_string($permit['evidence'][$k]??null)
                 &&strlen(trim($permit['evidence'][$k]))>0&&strlen($permit['evidence'][$k])<=2000,
-                'BACKUP_CLONE_PROVENANCE_EVIDENCE_REQUIRED');
+                'BACKUP_ATTESTATION_AND_PROVENANCE_REQUIRED');
         }
-        self::need(preg_match('/^[a-f0-9]{64}$/D',$permit['evidence']['backup_restore_sha256'])===1
-            &&preg_match('/^[a-f0-9]{64}$/D',$permit['evidence']['clone_rehearsal_sha256'])===1,
-            'BACKUP_CLONE_HASH_REQUIRED');
+        self::need($permit['evidence']['current_backup_operator_attestation']===self::BACKUP_OPERATOR_ATTESTATION
+            &&$permit['evidence']['no_clone_operator_directive']===self::CLONE_OPERATOR_DECLINED,
+            'EXPLICIT_BACKUP_AND_NO_CLONE_DECISION_REQUIRED');
         self::need($permit['approval']['scope_statement']===self::SCOPE,
             'LEDGER_ONLY_SCOPE_REQUIRED');
         $expected['status']='APPROVED';$expected['approval']=$permit['approval'];$expected['evidence']=$permit['evidence'];
