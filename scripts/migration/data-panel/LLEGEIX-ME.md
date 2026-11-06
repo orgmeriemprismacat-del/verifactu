@@ -50,6 +50,20 @@ no esborra automàticament cap fitxer.
 
 ## Connexions i càrrega
 
+Si no apareix `resultat-ultim.json`, executa **`comprova-dades.php`** des del
+mateix selector PHP i descarrega **`diagnosi-dades.json`** de la mateixa
+carpeta. Aquest comprovador no executa Python, no connecta a les BD i no
+migra dades, independentment de l'acció configurada. Mostra la versió/SAPI
+PHP, els bloquejos de configuració i permisos i la disponibilitat dels
+fitxers i executables, sense incloure contrasenyes ni valors privats.
+
+El llançador revisat escriu `resultat-ultim.json` a l'inici, mentre executa
+Python, en els errors i al final. `STARTED`, `RUNNING` o `INTERRUPTED` **no**
+acrediten finalització. Si ni el comprovador genera el seu JSON, cal revisar
+el camí escollit al panell, el seu registre d'execució i l'escriptura a la
+carpeta: cap script pot generar-hi un fitxer si no arriba a executar-se o
+no té permisos d'escriptura. No esborris els journals per resoldre-ho.
+
 Omple les tres connexions WEB, GESTIO i INTRA dins de `config-private.php`.
 Les BD de destí són literalment `web_dev`, `gestio_dev` i `intra_dev`.
 Per obtenir `SERVER_UUID`, executa `identitat-readonly.sql` a phpMyAdmin,

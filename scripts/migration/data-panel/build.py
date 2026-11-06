@@ -87,6 +87,9 @@ def build(prepared, vendor, output):
     php = (HERE / 'execute.php.in').read_text().replace('@@MANIFEST_SHA256@@', sha(output / 'package.json'))
     php = php.replace('@@RUNNER_SHA256@@', sha(output / 'run.py'))
     (output / 'executa-dades.php').write_text(php)
+    diagnostic = (HERE / 'comprova-dades.php.in').read_text().replace('@@MANIFEST_SHA256@@', sha(output / 'package.json'))
+    diagnostic = diagnostic.replace('@@RUNNER_SHA256@@', sha(output / 'run.py'))
+    (output / 'comprova-dades.php').write_text(diagnostic)
     (output / '.htaccess').write_text('Require all denied\n')
     for path in [output, *output.rglob('*')]:
         path.chmod(0o700 if path.is_dir() else 0o600)

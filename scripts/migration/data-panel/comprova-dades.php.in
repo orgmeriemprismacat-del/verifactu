@@ -1,0 +1,132 @@
+<?php
+/* Diagnostic only. Does not run Python, connect to databases or migrate data.
+ * Intentionally uses PHP 5.6-compatible syntax to identify an old selector.
+ */
+umask(0077);
+@ini_set('display_errors', '0');
+@ini_set('log_errors', '0');
+$diagnosticRoot = __DIR__;
+$diagnosticPath = $diagnosticRoot . '/diagnosi-dades.json';
+$diagnosticFinished = false;
+$diagnosticReport = array(
+    'format' => 'PRISMA_DATA_PANEL_DIAGNOSTIC_V1',
+    'status' => 'STARTED', 'stage' => 'bootstrap',
+    'php_version' => PHP_VERSION, 'php_sapi' => PHP_SAPI,
+    'started_at_utc' => gmdate('c'), 'database_connections' => false,
+    'python_executed' => false, 'migration_executed' => false,
+    'checks' => array(), 'blockers' => array()
+);
+
+function prismaDiagnosticSave($path, $report) {
+    if (is_link($path)) { return false; }
+    $temporary = $path . '.' . getmypid() . '.tmp';
+    $stream = @fopen($temporary, 'x');
+    if ($stream === false) { return false; }
+    $text = json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n";
+    $written = @fwrite($stream, $text);
+    @fclose($stream);
+    if ($written !== strlen($text) || !@rename($temporary, $path)) {
+        @unlink($temporary); return false;
+    }
+    return true;
+}
+
+function prismaDiagnosticCheck($name, $ok, $code, $observed = null) {
+    global $diagnosticReport;
+    $row = array('ok' => (bool) $ok);
+    if ($observed !== null) { $row['observed'] = $observed; }
+    $diagnosticReport['checks'][$name] = $row;
+    if (!$ok) { $diagnosticReport['blockers'][] = $code; }
+}
+
+register_shutdown_function(function () {
+    global $diagnosticFinished, $diagnosticPath, $diagnosticReport;
+    if ($diagnosticFinished) { return; }
+    // Discard accidental output from the private config, including on fatal exit.
+    while (ob_get_level() > 0) { @ob_end_clean(); }
+    $error = error_get_last();
+    $diagnosticReport['status'] = 'BLOCKED';
+    $diagnosticReport['blockers'][] = 'PHP_INTERRUPTED_DURING_DIAGNOSTIC';
+    $diagnosticReport['php_error_type'] = $error ? $error['type'] : null;
+    prismaDiagnosticSave($diagnosticPath, $diagnosticReport);
+});
+
+if (!prismaDiagnosticSave($diagnosticPath, $diagnosticReport)) {
+    $diagnosticFinished = true;
+    echo "DIAGNOSTIC_CANNOT_WRITE_IN_THIS_FOLDER\n";
+    exit(2);
+}
+prismaDiagnosticCheck('cli', PHP_SAPI === 'cli', 'USE_PHP_CLI_SELECTOR');
+prismaDiagnosticCheck('php_version', PHP_VERSION_ID >= 80000, 'PHP_8_REQUIRED');
+prismaDiagnosticCheck('proc_open', function_exists('proc_open'), 'PROC_OPEN_DISABLED');
+prismaDiagnosticCheck('package_manifest', is_file($diagnosticRoot . '/package.json') &&
+    hash_file('sha256', $diagnosticRoot . '/package.json') === '@@MANIFEST_SHA256@@', 'PACKAGE_MANIFEST_CHANGED');
+prismaDiagnosticCheck('python_runner', is_file($diagnosticRoot . '/run.py') &&
+    hash_file('sha256', $diagnosticRoot . '/run.py') === '@@RUNNER_SHA256@@', 'PYTHON_RUNNER_CHANGED');
+$configPath = $diagnosticRoot . '/config-private.php';
+prismaDiagnosticCheck('config_exists', is_file($configPath) && !is_link($configPath), 'CONFIG_PRIVATE_MISSING_OR_SYMLINK');
+if (is_file($configPath) && !is_link($configPath)) {
+    clearstatcache(true, $configPath);
+    $mode = fileperms($configPath) & 0777;
+    prismaDiagnosticCheck('config_permissions', $mode === 0600, 'CONFIG_PRIVATE_MUST_BE_0600', sprintf('%04o', $mode));
+    prismaDiagnosticCheck('config_readable', is_readable($configPath), 'CONFIG_PRIVATE_NOT_READABLE');
+    if ($mode === 0600 && is_readable($configPath) && PHP_SAPI === 'cli') {
+        $diagnosticReport['stage'] = 'reading_config';
+        prismaDiagnosticSave($diagnosticPath, $diagnosticReport);
+        ob_start();
+        try {
+            $config = require $configPath;
+            ob_end_clean();
+            prismaDiagnosticCheck('config_array', is_array($config), 'CONFIG_MUST_RETURN_ARRAY');
+            if (is_array($config)) {
+                $public = isset($config['document_root']) && is_string($config['document_root']) ?
+                    realpath($config['document_root']) : false;
+                prismaDiagnosticCheck('document_root_exists', $public !== false && $public !== '/', 'DOCUMENT_ROOT_INVALID');
+                prismaDiagnosticCheck('private_location', $public !== false && $public !== '/' &&
+                    $diagnosticRoot !== $public && strpos($diagnosticRoot . '/', $public . '/') !== 0,
+                    'PACKAGE_LOCATION_NOT_PRIVATE');
+                $python = isset($config['python_binary']) ? $config['python_binary'] : '/usr/bin/python3';
+                prismaDiagnosticCheck('python_executable', is_string($python) && substr($python, 0, 1) === '/' &&
+                    is_executable($python), 'PYTHON_BINARY_NOT_EXECUTABLE');
+                $originals = isset($config['originals_dir']) ? $config['originals_dir'] : null;
+                $sourceNames = array('gestio (2).sql', 'web_dev (5).sql', 'gestio_dev (5).sql',
+                                    'intra_dev (2).sql', 'intranet_prisma (3).sql');
+                $missing = array();
+                foreach ($sourceNames as $name) {
+                    if (!is_string($originals) || !is_readable(rtrim($originals, '/') . '/' . $name)) { $missing[] = $name; }
+                }
+                prismaDiagnosticCheck('original_files_readable', count($missing) === 0, 'ORIGINAL_FILES_MISSING_OR_UNREADABLE', $missing);
+                $work = isset($config['work_dir']) ? $config['work_dir'] : null;
+                $workOk = is_string($work) && substr($work, 0, 1) === '/' &&
+                    !is_link($work) && (is_dir($work) ? is_writable($work) : is_writable(dirname($work)));
+                prismaDiagnosticCheck('work_location_writable', $workOk, 'WORK_PATH_NOT_WRITABLE');
+                if (is_string($work) && is_dir($work)) {
+                    $workMode = fileperms($work) & 0777;
+                    prismaDiagnosticCheck('work_permissions', $workMode === 0700, 'WORK_DIRECTORY_MUST_BE_0700', sprintf('%04o', $workMode));
+                }
+                if (is_dir($diagnosticRoot . '/results')) {
+                    $resultMode = fileperms($diagnosticRoot . '/results') & 0777;
+                    prismaDiagnosticCheck('results_permissions', $resultMode === 0700 &&
+                        is_writable($diagnosticRoot . '/results') && !is_link($diagnosticRoot . '/results'),
+                        'RESULTS_DIRECTORY_MUST_BE_PRIVATE_AND_WRITABLE', sprintf('%04o', $resultMode));
+                }
+            }
+        } catch (Exception $error) {
+            while (ob_get_level() > 0) { @ob_end_clean(); }
+            prismaDiagnosticCheck('config_load', false, 'CONFIG_LOAD_FAILED');
+        } catch (Throwable $error) {
+            while (ob_get_level() > 0) { @ob_end_clean(); }
+            prismaDiagnosticCheck('config_load', false, 'CONFIG_PHP_ERROR');
+        }
+    }
+}
+$diagnosticReport['stage'] = 'finished';
+$diagnosticReport['status'] = count($diagnosticReport['blockers']) === 0 ? 'PREFLIGHT_CHECKS_OK' : 'BLOCKED';
+$diagnosticReport['finished_at_utc'] = gmdate('c');
+if (!prismaDiagnosticSave($diagnosticPath, $diagnosticReport)) {
+    $diagnosticFinished = true;
+    echo "DIAGNOSTIC_RESULT_WRITE_FAILED\n"; exit(2);
+}
+$diagnosticFinished = true;
+echo json_encode(array('status' => $diagnosticReport['status'], 'result' => 'diagnosi-dades.json')) . "\n";
+exit($diagnosticReport['status'] === 'PREFLIGHT_CHECKS_OK' ? 0 : 2);
