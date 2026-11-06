@@ -1,3 +1,7 @@
+## 2026-11-06 · EXEC-MIGRACIO-LOTS-PAGAMENTS-2026-11-06-05
+
+**ACORDADA per Meriem («fem»):** preparar la migració econòmica començant per pagaments i assignacions, mentre #1606 acaba l'estructura. [Primer bloc implementat i executat offline](EXEC-MIGRACIO-LOTS-PAGAMENTS-2026-11-06-05.md): 126 lots privats a partir del handoff existent; conserva 12056 moviments i assignacions, delimita 49 atribucions, 722 diferències i 1203 inscripcions amb factura i import però sense moviment atribuïble. 18 proves PASS. Cap nou CHARGE inferit, SQL remot, saldo, ledger o canvi del paquet C51. Preparació no equival a importació: zero payloads monetaris nous acreditats.
+
 ## 2026-11-05 · EXEC-MIGRACIO-DOCUMENTS-RESIDUALS-I-FAMILIES-COMPLETES-2026-11-05-50
 
 [Contracte tècnic de continuació dels documents residuals i famílies completes](EXEC-MIGRACIO-DOCUMENTS-RESIDUALS-I-FAMILIES-COMPLETES-2026-11-05-50.md). Les decisions funcionals delimiten 39 entrades addicionals UC011; 33 tenen grup WEB acreditat i sis conserven la vinculació ajornada. Mateix importador i pont canònics, amb política finita pròpia: les famílies compartides exigeixen validar tots els documents nous abans de comparar íntegrament el graf i els grups preexistents; una família buida exigeix prova explícita de buidor. No amplia els lots antics ni el permís de coexistència. La preparació, l'admissió, la projecció i l'aplicació real es qualifiquen separadament; cap SQL real, activació o merge.
