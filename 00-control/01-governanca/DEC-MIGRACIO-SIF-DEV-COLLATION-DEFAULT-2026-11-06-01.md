@@ -69,3 +69,18 @@ El canvi anterior al preflight està bloquejat per `SIF baseline CHECK reconcili
 - Relaxar el catàleg per acceptar defaults heretats: no triat per la responsable.
 - Convertir totes les columnes: fora d'abast per riscos d'índexs/FK i comparacions.
 - Reescriure SQL fiscal o inventar assentaments del ledger: prohibit.
+
+## Execució real reportada per PAY-DEV — 06/11/2026, 17:03 UTC
+
+La responsable ha aportat el resultat privat `c51-default-collation-19-result.php` generat a Comvive. La capçalera de l'informe declara `PRISMA_C51_SIF_DEV_19_TABLE_DEFAULT_COLLATION_CHANGE_V1`, esquema `sif_dev`, UUID `3d870c36-e324-11e4-9158-002590e1d9aa` i `status=APPLIED_19_DEFAULTS_VERIFIED`.
+
+- `mysql_ddl_attempted=19`, `mysql_ddl_succeeded=19`, les 19 taules delimitades consten a `changed_tables`, `errors=[]` i `already_correct_tables=[]`.
+- `before_table_default_counts.old=19` i `target=0`. El postflight canònic del propi script confirma els 19 defaults a `utf8mb4_0900_ai_ci`.
+- Les 98 columnes protegides mantenen el mateix SHA-256 `059e90bb897ad9c58becc2c43bcee4269116eee4f6df19c069087d07f6e97b3d` abans/després.
+- Els índexs mantenen SHA `8fd056786ecc47228b0db219bbd5dec47ac37052972ecbd5289e0abb9dc7a07e`; els constraints SHA `67675e5ccd4f8217da3c59b4f40b79ea6e38332c3014f1a07984f91f959ca93a` abans/després.
+- 48 relacions FK; zero diferències de charset/collation; FK SHA inalterat `418716e52e3c18e70fe9733b58f83998c3bfb58319e7d90e08f075e757074a3f`.
+- Triggers visibles: 0 abans i després, **sense prova de visibilitat completa dels privilegis TRIGGER**. El SHA de triggers visibles es conserva però no acredita l'absència de triggers ocults.
+- `mysql_dml_attempted=0`; `migration_ledger_touched=false`. Cap factura, cobrament, seed o migració canònica de prefix90 aplicats per aquesta execució.
+- **Límit important:** `database_backup_verified_by_script=false`; aquest resultat no certifica còpia restaurable prèvia ni prova de clon. No reetiquetar retroactivament les precondicions com acreditades.
+
+**Estat actualitzat:** correcció DEFAULT-only **APLICADA I VERIFICADA PER INFORME TÈCNIC DEL DESTÍ**; comprovació independent del reporting pendent. El pla físic canònic prefix90, la qualificació completa C51 i el futur `--execute` continuen **NO-GO/PENDENTS** fins al preflight corresponent. El canvi de 19 defaults no amplia l'autoritat dels cinc triggers i dos CHECK, i tampoc equival a una migració SIF completa.
