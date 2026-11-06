@@ -440,3 +440,35 @@ No s'ha iniciat cap nova escriptura remota. La falta de rebut estructural
 vigent impedeix executar aquí el lot documental; pagaments/saldos/canvis
 també requereixen resoldre la cobertura de càrrega i les fonts, encara que
 l'estructura quedi completada. No es crea un migrador, saldo o ledger rival.
+
+## Primer bloc econòmic preparat: pagaments i assignacions
+
+Meriem indica «fem» després de concretar la feina d'aquest front.
+Decisió i procediment: [EXEC-MIGRACIO-LOTS-PAGAMENTS-2026-11-06-05](EXEC-MIGRACIO-LOTS-PAGAMENTS-2026-11-06-05.md).
+
+IMPLEMENTAT el consumidor offline del handoff existent; no modifica la càpsula
+C51 ni afegeix un writer. PROVAT amb 18/18 regressions Python. Executat sobre
+els cinc CSV amb manifest SHA extern
+a768f24849c3cdfcfa480ef48e875de4f5e556d31f7870c5c684c560beddf107.
+
+Preparats i verificats 126 lots: 12056 moviments existents, 12056 assignacions
+i 99252 inscripcions per contrast/revisió. Les altres19451 inscripcions consten
+al resum sense inventar moviments zero. Prioritats amb files privades exactes:
+49 assignacions sense origen individual, 722 discrepàncies d'import i
+1203 inscripcions amb import anotat/factura però sense moviment atribuïble.
+El total d'indicadors sense atribució no és un recompte de transaccions absents.
+
+Publicació de codi/proves verificada byte a byte a
+11f4dd28de77b8a7d26596fb98757112c129be73. Blob preparador
+9b4de1e4fecab5fcd61c5de194e421c8da62cee3; proves
+81ff8480c578eac4b9bb5d86d539a444dca061aa.
+Paquet privat lots-pagaments-conciliacio-v1.zip SHA-256:
+5dbbfe8e8bb6ee8b9b5a6f98728b02d588b56571aa8abd843c30c8e644cfbe35.
+Les vistes de prioritat són duplicats de lectura dels lots, no altes addicionals.
+
+No hi ha encara un nou moviment monetari acreditat per importar:
+new_payment_payload_count=0, application_allowed=false. Els imports anotats,
+dates i diferències no es converteixen en CHARGE o saldo. Continuació concreta:
+completar evidència i atribució d'aquests conjunts i contrastar el destí actual
+abans de generar una càrrega monetària. Aquest resultat no depèn de fer repetir
+comprova-relacions.php, no acredita un nou rebut estructural i no duplica #1606.
