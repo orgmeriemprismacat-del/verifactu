@@ -6,6 +6,7 @@ namespace Prisma\Sif\Database;
 final class StructureDevTransitionAuthority
 {
     public const DECISION = 'EXEC-MIGRACIO-APLICACIO-DEV-ACOTADA-2026-11-06-51';
+    public const USOC_CHECK_DECISION = 'DEC-MIGRACIO-SIF-DEV-USOC-CHECK-2026-11-06-01';
     public const CONFIRMATION = 'APPLY_REVIEWED_DEV_SIF_STRUCTURE_WITH_APPROVED_OBJECT_REPLACEMENTS';
     private const FORMAT = 'PRISMA_DEV_STRUCTURE_OBJECT_REPLACEMENT_PERMIT_V1';
     private const TRIGGERS = [
@@ -13,7 +14,8 @@ final class StructureDevTransitionAuthority
         'trg_sif_declaration_validate_insert', 'trg_sif_version_activation_validate_insert',
         'trg_sif_version_state_validate_pointer',
     ];
-    private const CHECKS = ['chk_withdrawn_auth_state', 'chk_uc090_review_action'];
+    private const CHECKS = ['chk_withdrawn_auth_state', 'chk_uc090_review_action',
+        'chk_usoc_lifecycle_operation'];
     private function __construct(private string $schema, private string $uuid, private int $limit,
         private string $planSha, private ?array $approvedPermit = null) {}
 
@@ -53,7 +55,8 @@ final class StructureDevTransitionAuthority
     public function permitsSchema(string $schema): bool { return $schema === $this->schema; }
     public function descriptor(): array
     {
-        return ['decision' => self::DECISION, 'scope' => 'EXPLICIT_FINITE_SCHEMA_OBJECT_REVIEW',
+        return ['decision' => self::DECISION, 'additional_usoc_check_decision'=>self::USOC_CHECK_DECISION,
+            'scope' => 'EXPLICIT_FINITE_SCHEMA_OBJECT_REVIEW',
             'schema' => $this->schema, 'server_uuid' => $this->uuid, 'limit' => $this->limit,
             'reviewed_plan_sha256' => $this->planSha, 'trigger_names' => self::TRIGGERS,
             'check_names' => self::CHECKS, 'execution_requires_separate_explicit_approved_permit' => true,
@@ -124,6 +127,7 @@ final class StructureDevTransitionAuthority
             '2026_10_08_000009_harden_uc010_state_lock_version.sql' => ['trg_sif_version_state_validate_pointer'],
         ];
         $checkSources = [
+            '2026_10_02_000033_allow_usoc_course_change_execution.sql' => 'chk_usoc_lifecycle_operation',
             '2026_10_12_000013_withdrawn_debt_restricted_pay_link.sql' => 'chk_withdrawn_auth_state',
             '2026_10_28_000105_uc090_notification_recovery_grant.sql' => 'chk_uc090_review_action',
             '2026_10_28_000107_uc090_family_fiscal_allocation.sql' => 'chk_uc090_review_action',
@@ -138,10 +142,22 @@ final class StructureDevTransitionAuthority
                 ? in_array($name, $triggerSources[$source] ?? [], true)
                     && str_starts_with($sql, 'DROP TRIGGER IF EXISTS '.$name.';')
                     && preg_match('/\bCREATE TRIGGER '.preg_quote($name, '/').'\b/', $sql) === 1
-                : ($checkSources[$source] ?? null) === $name
-                    && str_starts_with($sql, 'ALTER TABLE '.($name === 'chk_withdrawn_auth_state' ? 'withdrawn_course_debt_authorization' : 'uc090_postpayment_reviewer_grant')."\n")
-                    && str_contains($sql, 'ADD CONSTRAINT '.$name.' CHECK');
+                : ($checkSources[$source] ?? null) === $name && ($name==='chk_usoc_lifecycle_operation'
+                    ? $this->isExactUsocSourceStatement($source,$sql)
+                    : (str_starts_with($sql, 'ALTER TABLE '.($name === 'chk_withdrawn_auth_state' ? 'withdrawn_course_debt_authorization' : 'uc090_postpayment_reviewer_grant')."\n")
+                        && str_contains($sql, 'ADD CONSTRAINT '.$name.' CHECK')));
             if (!$valid) throw new \RuntimeException('DEV_TRANSITION_REPLACEMENT_OUTSIDE_FINITE_SCOPE');
         }
+    }
+
+    /** Step1 is the only newly approved CHECK replacement; all bytes pinned. */
+    private function isExactUsocSourceStatement(string $source,string $sql): bool
+    {
+        if ($source!=='2026_10_02_000033_allow_usoc_course_change_execution.sql') return false;
+        $path=dirname(__DIR__,2).'/database/migrations/'.$source;
+        return is_file($path)&&!is_link($path)
+            &&hash_equals('6c01df85fc7fdf755b22ebf37cbf76e1f4f2f3d4571816e456df71f792fca980',
+                (string)hash_file('sha256',$path))
+            &&file_get_contents($path)===$sql;
     }
 }
