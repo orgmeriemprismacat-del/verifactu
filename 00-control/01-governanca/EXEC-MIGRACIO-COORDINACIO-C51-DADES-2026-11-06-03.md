@@ -142,3 +142,45 @@ canòniques i una prova de l'adaptador complet amb paquet pinat i BD simulada.
 13 proves d'integració MySQL omeses per absència de socket; PHP del nou
 fitxer i MySQL real no executats en aquest executor. Cap SQL remot de l'agent,
 merge, activació o desplegament afirmats per a aquest diagnòstic nou.
+
+## Correcció del diagnòstic IDPAG: CHECK equivalent existent (revisió 2)
+
+Rebut llegit íntegrament: diagnosi-idpag.json, revisió 1, finalitzat
+06/11/2026 21:06:01 Europe/Madrid, DIAGNOSIS_COMPLETE/exit_code 0.
+SHA-256: 4fae736bdb500b36073f89459b2fb5b124c6aaf487e9d7b293a7f467380f82c1.
+La lectura real acredita la connexió WEB i el funcionament del wrapper PHP.
+diagnosis_state=REVIEW_REQUIRED prové dels codis IDPAG_SEQUENCE_CHECK_DIFF
+i IDPAG_SEQUENCE_SINGLETON_CHECK_DIFF.
+
+El catàleg mostra una única restricció chk_idpag_seq_singleton, ENFORCED=YES
+i CHECK_CLAUSE=(`ID` = 1), amb columnes, índex i taula conformes. Els
+planificadors exigien el nom chk_idpag_sequence_singleton i rebutjaven
+aquesta grafia existent abans de llegir el comptador. Per tant,
+row_count=0 i sequence_current=null del rebut NO proven que estigui buit.
+Màxims observats: inscripcions 184555 (118703 files); respGrups 184553
+(151 files). Cap valor de comptador ni necessitat d'inicialització acreditats.
+
+Correcció tècnica del mateix contracte, dins la continuació autoritzada:
+idpag_allocator_contract comparteix un únic predicat que admet aquests
+dos noms exactes i exigeix exactament un CHECK actiu amb expressió ID=1.
+Els dos planificadors canònics l'utilitzen; el highwater contrasta totes
+les restriccions, sense ignorar-ne d'addicionals. Es rebutgen noms
+desconeguts, CHECKs addicionals, desactivats o expressions diferents.
+
+No es rebateja ni modifica cap taula, CHECK o fitxer SQL; les tres fonts
+SQL mantenen els SHA. UUID, locks, plans vinculats al servidor, quiescència,
+integritat del paquet original i controls d'aplicació continuen vigents.
+No és una excepció d'execució ni una nova decisió fiscal: es corregeix un
+fals bloqueig pel nom mantenint la condició singleton aprovada. L'adaptador
+només crida plan i continua impedint escriptures. El paquet original,
+plans/journals anteriors, INTRA i el front estructural SIF no es modifiquen.
+
+SUPERADES les mencions anteriors d'aquest document que deixaven pendent
+la primera execució del diagnòstic de lectura. La revisió 2 encara està
+pendent d'execució al hosting i ha de rellegir el comptador real.
+
+PROVAT localment: 15 proves sintètiques amb els dos planificadors reals,
+incloent l'alias amb comptador correcte, buit o endarrerit, i el rebuig de
+restriccions diferents/desactivades/addicionals. No equivalen a MySQL real.
+La revisió 2 conserva el wrapper PHP ja executat al hosting; PHP no
+disponible en aquest executor. No s'ha fet SQL remot, apply ni merge.
