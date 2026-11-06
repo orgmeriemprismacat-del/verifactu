@@ -4391,3 +4391,18 @@ consten al nou acord. No s’ha aplicat la migració a DEV.
 - **Abast:** inicialització explícita de la sessió PyMySQL del runner existent i adaptador CLI PHP per reconstruir/simular/aplicar/verificar els lots C37/C40, amb escriptures desactivades per defecte.
 - **Límit:** no amplia l'autoritat de les dades, no modifica la càpsula/perfil C51 congelats, cap DDL SIF, merge o desplegament. La càrrega DEV requereix validació operativa; no equival a tancament global.
 - **Detall:** [EXEC-MIGRACIO-SUPLEMENT-DADES-DEV-2026-11-06-01](EXEC-MIGRACIO-SUPLEMENT-DADES-DEV-2026-11-06-01.md).
+
+
+## EXEC-MIGRACIO-SUPLEMENT-CONFLICTES-DEV-2026-11-06-02 — Continuació amb INTRA preservada
+
+[Decisió, aprovació, alternatives i evidència](EXEC-MIGRACIO-SUPLEMENT-CONFLICTES-DEV-2026-11-06-02.md).
+La responsable confirma que les dues proves de mailing ja s'han eliminat;
+continuació només amb INSERT absent o coincidència original, sense UPDATE/DELETE.
+Es preserven exactament 32 usuaris i 2 funcionalitats d'INTRA avançades, amb
+snapshot privat i verificació abans/després, fora del lot derivat de 3.041 files.
+**SUPERADA PARCIALMENT PER aquesta decisió** l'exigència de coincidència exacta
+per a aquestes 34 files del suplement anterior; cap excepció global per taula.
+Les 976 actualitzacions consten aplicades i verificades al hosting per la
+responsable. El nou adaptador està implementat i provat offline en #1605;
+PHP/MySQL del nou adaptador i recomptes després de l'esborrat pendents.
+No integrat a main, cap SQL remot de l'agent, canvi fiscal o tancament global.
