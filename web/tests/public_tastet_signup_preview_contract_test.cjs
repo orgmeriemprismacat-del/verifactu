@@ -38,6 +38,6 @@ assert(summary.includes('r.CURS_ORIG=i.CODI_CURS AND r.ESTAT=1'), 'only active t
 assert(summary.includes("c.PUBLIC=1 AND c.ESTAT!='0'"), 'public non-cancelled linked course');
 assert(js.includes("open(courseCode, '0', 'tastet', tastetPreview)"),
   'preview uses tastet scope');
-assert(layout.includes('prisma-resum.js?ver=5'), 'cache bust deployed to tastet page');
+assert(layout.includes('prisma-resum.js?ver=6'), 'cache bust deployed to tastet page');
 new Function(js);
 console.log('Tastet signup meta, mysqli, summary, gate and FTP contracts PASS');
