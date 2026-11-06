@@ -46,9 +46,17 @@ BEGIN
   SELECT COUNT(*), COUNT(DISTINCT LOWER(USUARI))
     INTO v_owners, v_unique_owners
   FROM usuaris
-  WHERE LOWER(USUARI) IN ('77922662l', 'meriem_developer');
+  WHERE LOWER(USUARI) IN ('77922662', 'meriem_developer');
   IF v_owners <> 2 OR v_unique_owners <> 2 THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Expected exactly two existing owner users';
+  END IF;
+  -- The identities are pinned to the existing intra_dev rows. Fail closed
+  -- if the usernames or IDs have changed since the reviewed preflight.
+  SELECT COUNT(*) INTO v_owners FROM usuaris
+  WHERE (ID = 1 AND BINARY USUARI = BINARY '77922662')
+     OR (ID = 17 AND BINARY USUARI = BINARY 'meriem_developer');
+  IF v_owners <> 2 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'SUPERADMIN owner IDs no longer match DEV';
   END IF;
 
   SELECT COUNT(*) INTO v_role_count
@@ -60,7 +68,7 @@ BEGIN
     SELECT ID INTO v_role_id FROM rols WHERE UPPER(ROL) = 'SUPERADMIN';
     SELECT COUNT(*) INTO v_other_holders FROM usuaris
     WHERE FIND_IN_SET(CAST(v_role_id AS CHAR), REPLACE(COALESCE(ROLS, ''), '|', ',')) > 0
-      AND LOWER(USUARI) NOT IN ('77922662l', 'meriem_developer');
+      AND LOWER(USUARI) NOT IN ('77922662', 'meriem_developer');
     IF v_other_holders <> 0 THEN
       SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'SUPERADMIN already held by another account';
     END IF;
@@ -128,7 +136,7 @@ BEGIN
          THEN '' ELSE CONCAT(TRIM(BOTH '|' FROM ROLS), '|') END,
     v_role_text
   )
-  WHERE LOWER(USUARI) IN ('77922662l', 'meriem_developer')
+  WHERE LOWER(USUARI) IN ('77922662', 'meriem_developer')
     AND FIND_IN_SET(v_role_text, REPLACE(COALESCE(ROLS, ''), '|', ',')) = 0;
 
   -- Grant VIEW on ALL existing sections without changing their other ACLs.
@@ -159,10 +167,10 @@ BEGIN
   END IF;
 
   SELECT COUNT(*) INTO v_target_owners FROM usuaris
-  WHERE LOWER(USUARI) IN ('77922662l','meriem_developer')
+  WHERE LOWER(USUARI) IN ('77922662','meriem_developer')
     AND FIND_IN_SET(v_role_text, REPLACE(COALESCE(ROLS, ''), '|', ',')) > 0;
   SELECT COUNT(*) INTO v_other_holders FROM usuaris
-  WHERE LOWER(USUARI) NOT IN ('77922662l','meriem_developer')
+  WHERE LOWER(USUARI) NOT IN ('77922662','meriem_developer')
     AND FIND_IN_SET(v_role_text, REPLACE(COALESCE(ROLS, ''), '|', ',')) > 0;
   SELECT COUNT(*) INTO v_missing_apartats FROM apartats
   WHERE FIND_IN_SET(v_role_text, REPLACE(ROLS_VISUALITZAR, '|', ',')) = 0;
@@ -179,7 +187,7 @@ DROP PROCEDURE IF EXISTS provision_superadmin_dev;
 -- Postflight queries: the SUPERADMIN ID is discovered from rols.
 SELECT ID, ROL FROM rols WHERE UPPER(ROL) = 'SUPERADMIN';
 SELECT USUARI, ROLS FROM usuaris
- WHERE LOWER(USUARI) IN ('77922662l','meriem_developer');
+ WHERE LOWER(USUARI) IN ('77922662','meriem_developer');
 SELECT COUNT(*) AS total_apartats,
        SUM(FIND_IN_SET(CAST((SELECT ID FROM rols WHERE UPPER(ROL)='SUPERADMIN') AS CHAR),
            REPLACE(ROLS_VISUALITZAR,'|',',')) > 0) AS apartats_amb_superadmin

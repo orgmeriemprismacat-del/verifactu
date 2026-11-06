@@ -145,7 +145,7 @@ try {
     if ($allowedLabels === []) {
         throw new RuntimeException('No assignable roles found');
     }
-    $allowed = array_keys($allowedLabels);
+    $allowed = array_map('strval', array_keys($allowedLabels));
 } catch (Throwable $exception) {
     error_log('Intranet access manager role lookup failed: ' . get_class($exception));
     accessManagerError(503);
@@ -274,7 +274,8 @@ try {
                         throw new InvalidArgumentException('Selecció invàlida');
                     }
                     $requested = IntranetAccessManagerPolicy::checkedRoles($selected, $allowed);
-                    $current = array_values(array_filter(array_map('trim', explode('|', (string)$existing))));
+                    $current = array_values(array_filter(array_map('trim', explode('|', (string)$existing)),
+                        static fn(string $role): bool => $role !== ''));
                     $preserved = array_values(array_filter($current,
                         static fn(string $role): bool => !in_array($role, $allowed, true)
                     ));

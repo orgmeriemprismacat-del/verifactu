@@ -17,8 +17,15 @@ SELECT ID, ROL FROM rols ORDER BY ID;
 SELECT ID, USUARI, ROLS,
        CASE WHEN PASSWORD IS NULL OR PASSWORD = '' THEN 0 ELSE 1 END AS HAS_CREDENTIAL
 FROM usuaris
-WHERE LOWER(USUARI) IN ('77922662l','meriem_developer')
+WHERE LOWER(USUARI) IN ('77922662','meriem_developer')
 ORDER BY USUARI;
+-- Both identities must match the existing verified DEV primary keys.
+-- Expected EXACTLY 2; never expose PASSWORD values.
+SELECT COUNT(*) AS num_owners_expected_ids
+FROM usuaris
+WHERE (ID = 1 AND BINARY USUARI = BINARY '77922662')
+   OR (ID = 17 AND BINARY USUARI = BINARY 'meriem_developer');
+
 SELECT COUNT(*) AS num_apartats,
        MAX(CHAR_LENGTH(ROLS_VISUALITZAR)) AS max_rols_visualitzar,
        MAX(CHAR_LENGTH(ROLS_EDITAR)) AS max_rols_editar,

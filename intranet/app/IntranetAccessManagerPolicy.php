@@ -9,7 +9,7 @@ declare(strict_types=1);
 final class IntranetAccessManagerPolicy
 {
     public const ROLE = 'SUPERADMIN';
-    private const OWNERS = ['77922662l', 'meriem_developer'];
+    private const OWNERS = ['77922662', 'meriem_developer'];
 
     public static function isOwner(string $actor): bool
     {
@@ -47,7 +47,7 @@ final class IntranetAccessManagerPolicy
         }
         $tokens = $acl === '' ? [] : explode('|', $acl);
         foreach ($tokens as $token) {
-            if (preg_match('/^[1-9][0-9]{0,9}$/D', $token) !== 1) {
+            if (preg_match('/^(?:0|[1-9][0-9]{0,9})$/D', $token) !== 1) {
                 throw new InvalidArgumentException('ACL legacy invàlida');
             }
         }
