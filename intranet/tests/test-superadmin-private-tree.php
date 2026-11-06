@@ -38,6 +38,8 @@ $required = [
     'DEV_LOGIN_PRIVATE_PIN' => str_contains($auth, 'IntranetDevAllowedAccount::expectedId('),
     'LEGACY_BOOTSTRAP_RETAINED' => str_contains($auth, "self::setup(\$scope)"),
     'SECOND_ACCOUNT_REQUIRES_PIN' => str_contains($loginScope, "'additional_admin_account'"),
+    'STRING_ROLE_IDS' => str_contains($page, "array_map('strval', array_keys($allowedLabels))"),
+    'LEGACY_ZERO_ROLE' => str_contains($page, "static fn(string $role): bool => $role !== ''"),
     'NO_ARBITRARY_USERNAME' => str_contains($loginScope, "'77922662'"),
     'PRIVATE_DB_CONFIG' => str_contains($config, "'INTRANET_ACCESS_MANAGER_DB_DSN'"),
     'PASSWORD_DEFAULT_OFF' => str_contains($page, "INTRANET_ACCESS_MANAGER_PASSWORD_RESET_ENABLED"),
