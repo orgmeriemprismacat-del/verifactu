@@ -17,6 +17,8 @@ import zipfile
 PACKAGE_SHA = '7432cae747a91e01d949ebba69d6b5b2b7948c902163221befd2fea2579d24c3'
 RUN_SHA = '129457b9de8e3d2e76cf73c21d9164914003ae23f72de5a0e1d55577a459d5df'
 SOURCE_COMMIT = '185cc9960b463ba25a3f02cd496289a3554c9276'
+DIAGNOSTIC_KIND = '@@DIAGNOSTIC_KIND@@'
+ADAPTER_SOURCE_COMMIT = '@@ADAPTER_SOURCE_COMMIT@@'
 BUNDLE_BASE64 = '@@BUNDLE_BASE64@@'
 BUNDLE_SHA256 = '@@BUNDLE_SHA256@@'
 SOURCE_HASHES = json.loads('@@SOURCE_HASHES@@')
@@ -156,6 +158,7 @@ def inspect_connection(connection, route, ddl, schema_module, highwater_module):
 
 
 def execute(root, config):
+    require(DIAGNOSTIC_KIND in ('idpag', 'relations'), 'UNKNOWN_DIAGNOSTIC_KIND')
     require(hashlib.sha256((root / 'run.py').read_bytes()).hexdigest() == RUN_SHA,
             'PINNED_PANEL_CHANGED')
     spec = importlib.util.spec_from_file_location('idpag_existing_panel', root / 'run.py')
@@ -175,7 +178,7 @@ def execute(root, config):
             fcntl.flock(lock, fcntl.LOCK_SH | fcntl.LOCK_NB)
         except BlockingIOError:
             raise DiagnosticStop('DATA_MIGRATION_STILL_RUNNING') from None
-        with tempfile.TemporaryDirectory(prefix='idpag-readonly-', dir=work) as folder:
+        with tempfile.TemporaryDirectory(prefix=DIAGNOSTIC_KIND + '-readonly-', dir=work) as folder:
             source = Path(folder) / 'code'
             unpack_sources(source)
             sys.path.insert(0, str(root / 'vendor'))
@@ -199,11 +202,23 @@ def execute(root, config):
                 write_timeout=30, cursorclass=pymysql.cursors.DictCursor,
                 init_command="SET SESSION sql_mode='STRICT_ALL_TABLES,NO_AUTO_VALUE_ON_ZERO', "
                              "time_zone='+00:00', transaction_isolation='REPEATABLE-READ'")
-            result = inspect_connection(connection, route, ddl, schema_module, highwater_module)
-    return {'status':'DIAGNOSIS_COMPLETE', 'action':'check-idpag-readonly',
+            if DIAGNOSTIC_KIND == 'relations':
+                try:
+                    module_path = source / 'scripts/migration/data-panel/idpag-readonly/web_relationships_readonly.py'
+                    spec = importlib.util.spec_from_file_location('web_relationships_readonly', module_path)
+                    relations = importlib.util.module_from_spec(spec)
+                    spec.loader.exec_module(relations)
+                except BaseException:
+                    connection.close()
+                    raise
+                result = relations.inspect_connection(connection, route, ddl, SelectOnlyConnection, require)
+            else:
+                result = inspect_connection(connection, route, ddl, schema_module, highwater_module)
+    return {'status':'DIAGNOSIS_COMPLETE', 'action':'check-' + DIAGNOSTIC_KIND + '-readonly',
             'database_writes':False, 'migration_executed':False, 'no_id_reserved':True,
             'global_migration_complete':False, 'schema':'web_dev',
             'source_commit':SOURCE_COMMIT, 'source_bundle_sha256':BUNDLE_SHA256,
+            'adapter_source_commit':ADAPTER_SOURCE_COMMIT,
             'source_sha256':SOURCE_HASHES,
             'finished_at_utc':dt.datetime.now(dt.timezone.utc).isoformat(), **result}
 
@@ -215,13 +230,16 @@ def main():
         print(json.dumps(result, ensure_ascii=False), flush=True)
         return 0
     except Exception as error:
-        result = {'status':'BLOCKED', 'code':'IDPAG_READONLY_DIAGNOSIS_FAILED',
+        result = {'status':'BLOCKED', 'code':'READONLY_DIAGNOSIS_FAILED',
                   'database_writes':False, 'migration_executed':False,
                   'global_migration_complete':False, 'error_type':type(error).__name__}
         if isinstance(error, DiagnosticStop):
             result['code'] = error.args[0]
         if type(error).__module__.startswith('pymysql.') and error.args and type(error.args[0]) is int:
             result['mysql_error_number'] = error.args[0]
+        query_id = getattr(error, 'diagnostic_query', None)
+        if isinstance(query_id, str) and re.fullmatch(r'Q[0-9]{2}', query_id):
+            result['diagnostic_query'] = query_id
         print(json.dumps(result), flush=True)
         return 2
 
