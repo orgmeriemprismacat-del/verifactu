@@ -49,14 +49,26 @@ $course = [
 $html = PublicPrismaSummary::renderHtml($course, 'abc');
 summaryAssert(str_contains($html, 'data-prisma-summary-critical="1"'),
     'the shared summary carries resilient layout styles even without HTTP CSS');
-summaryAssert(str_contains($html, 'max-height:min(35dvh,300px)'),
-    'large summary images are limited on desktop');
-summaryAssert(str_contains($html, 'max-height:min(29dvh,230px)'),
-    'summary image cap adapts on mobile');
+summaryAssert(str_contains($html, 'data-summary-layout="original"'),
+    'the shared summary explicitly renders the original PrisMa layout');
+summaryAssert(str_contains($html, 'video-responsive video-tastet'),
+    'original video container is preserved');
+summaryAssert(str_contains($html, 'youtube-btn position-absolute summary-play'),
+    'original YouTube play control is preserved without eager iframe');
+summaryAssert(str_contains($html, 'object-fit:contain') &&
+    str_contains($html, 'padding-bottom:52%'),
+    'video poster is contained in the original responsive media region');
+summaryAssert(str_contains($html, 'd-flex flex-column flex-md-row summary-content') &&
+    str_contains($html, 'col-12 col-md-8 summary-primary') &&
+    str_contains($html, 'col-12 col-md-4 d-flex flex-column border-left'),
+    'original 8/4 title-details layout is restored');
+summaryAssert(str_contains($html, 'modal-footer border-0') &&
+    str_contains($html, 'Més informació'),
+    'original footer action is restored instead of the blue side-column CTA');
 summaryAssert(str_contains($html, 'overflow-y:auto'),
     'long summary content remains scrollable within the viewport');
-summaryAssert(str_contains($html, 'CURS</span> '),
-    'course badge and title have a textual separator without CSS');
+summaryAssert(!str_contains($html, 'CURS</span>'),
+    'original title is not prefixed by the new synthetic CURS label');
 summaryAssert(substr_count($html, 'data-prisma-summary-critical="1"') === 1,
     'one critical fallback per summary modal');
 
@@ -92,6 +104,12 @@ summaryAssert(str_contains($packHtml, 'data-prisma-summary-critical="1"'),
 summaryAssert(str_contains($packHtml, 'class="veure-tastet prisma-summary-modal modal fade"'),
     'course and pack use identical modal root');
 summaryAssert(str_contains($packHtml, 'data-summary-kind="pack"'), 'pack context');
+summaryAssert(str_contains($packHtml, '<div class="etiquetaPack position-absolute">'),
+    'pack uses the original diagonal ribbon above the cover');
+summaryAssert(str_contains($packHtml, 'data-summary-layout="original"'),
+    'pack also uses the original common component');
+summaryAssert(str_contains($packHtml, 'Més informació'),
+    'pack shares the original footer CTA');
 summaryAssert(str_contains($packHtml, 'href="/packs/pack-digital"'), 'pack link');
 summaryAssert(str_contains($packHtml, '20 h · 30 h'), 'pack duration');
 summaryAssert(str_contains($packHtml, 'Cursos inclosos'), 'pack contents section');
