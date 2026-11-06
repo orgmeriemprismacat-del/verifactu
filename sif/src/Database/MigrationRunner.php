@@ -437,12 +437,14 @@ final class MigrationRunner
                 'recovery_action' => $sql === 'DO 0'
                     ? (SifUnregisteredDashboardSchemaGuard::supports($name)
                         ? 'QUALIFIED_DASHBOARD_NOOP_CHECKS_MAY_REMAIN_DEFERRED' : 'EXACT_COMPLETE_NO_DDL')
-                    : (HistoricalInvoiceIdentityMigrationRecoveryGuard::supports($name)
+                    : ($name==='2026_10_02_000033_allow_usoc_course_change_execution.sql'
+                        ? 'QUALIFIED_EXACT_USOC_CHECK_PREDECESSOR_REPLACEMENT'
+                        : (HistoricalInvoiceIdentityMigrationRecoveryGuard::supports($name)
                         ? 'QUALIFIED_TECHNICAL_IDENTITY_BACKFILL'
                         : (SifUnregisteredDashboardSchemaGuard::supports($name)
                             ? 'QUALIFIED_DASHBOARD_CLOSED_CREATION'
                             : (Uc010GovernancePrefixRecoveryGuard::supports($name)
-                                ? 'QUALIFIED_EMPTY_GOVERNANCE_RECOVERY' : 'QUALIFIED_ADDITIVE_RECOVERY')))];
+                                ? 'QUALIFIED_EMPTY_GOVERNANCE_RECOVERY' : 'QUALIFIED_ADDITIVE_RECOVERY'))))];
         }
         // Reading metadata is not execution authority. The immutable binding is
         // separate from volatile missing/exact object state, so an interrupted
@@ -873,7 +875,7 @@ final class MigrationRunner
     private function structureBaselineProgress(\PDO $db,array $selected): ?array
     {
         if(!in_array(SifBaselineCheckReconciliationGuard::MIGRATION,$selected,true)) return null;
-        $state=(new SifBaselineCheckReconciliationGuard())->inspect($db);
+        $state=(new SifBaselineCheckReconciliationGuard())->inspectSelectedPrefix($db,$selected);
         return ['check_count'=>$state['present_count'],'present_names'=>$state['present_names'],'expected_count'=>53];
     }
 
