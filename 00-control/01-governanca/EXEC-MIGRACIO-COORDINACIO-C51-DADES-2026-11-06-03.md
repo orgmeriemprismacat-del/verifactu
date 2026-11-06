@@ -222,3 +222,47 @@ RBAC, UC-011 i el postflight global (global_migration_complete=false).
 L'estructura SIF i el front de permisos continuen amb els seus responsables.
 Aquest rebut no canvia marcadors C51, no autoritza escriptures ni acredita
 merge a main. PR #1605 consultada a 2c7f8843f9ed76b044d1280b345469fe26d65289.
+
+## Continuació autoritzada: relacions WEB de lectura
+
+La responsable indica «continua» després de validar el comptador IDPAG.
+S'amplia el mateix adaptador privat de #1605 amb un perfil de relacions,
+lliurat com comprova-relacions.php i resultat diagnosi-relacions.json.
+No cal repetir ni modificar el diagnòstic IDPAG v2 ja verificat.
+
+Es reutilitzen sense editar els 21 SELECT de
+scripts/migration/4bd-2026-10-29/web_dev/07_nonfiscal_integrity_prepostflight_readonly.sql,
+blob 38eaa0b1a66d4c0aaa9b5809a26b18ca58f56541,
+SHA-256 b447f333574821e3d10a7866a6ed8e0833f1cd65ff4eb0bd01e05e0749b99625.
+Revisats a #1605 f5ecf4c5f012683da52de849476d26cbba5ab5c0; la lectura del
+mateix path a main ha retornat 404 i no s'afirma integració.
+Contractes DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01 i EXEC22 conservats:
+IDPAG compartit és context, els candidats de relació són revisió i no FK
+inferides ni autoritat de correcció. No s'inventen preus, imports o drets.
+
+Perfil només WEB: camps/taules verificats, UUID, READ ONLY, doble lectura
+de recomptes i metadades protegides. MyISAM retorna REVIEW perquè no es
+pot acreditar snapshot coherent. Camps/taules absents deixen els resultats
+a null, no a zero. Consultes limitades a 15 segons i espera de metadades a
+5 segons, només sessió. Cap lock de l'assignador o de files; rollback/close
+sempre, mateix lock privat del paquet. Cap dades personals al resultat.
+
+Abast: cursos, catàleg/components/capçaleres PACK, contactes GRUP, IDPAG,
+preus, recent_titulat i context de baixes/referències històriques.
+No valida pertinença PACK per matrícula, totes les agrupacions funcionals,
+comparació amb l'origen, ús runtime de l'assignador ni postflight global.
+Aquests límits consten al JSON. No es crea migrador, SQL corrector o nou
+ledger, ni es toquen comptador, configuració, plans, journals o C51.
+
+No-solapament: #1606 consultada a a67caaf7446be2836e6de284a78fca663661e077,
+encara front estructural separat. #1562 conserva el front de marge/activació
+IDPAG i UC107; no s'aplica un marge nou. Permisos INTRA i superadmin continuen
+al front actiu anterior. No es pressuposa recepció d'aquest aclariment.
+
+DOCUMENTAT i IMPLEMENTAT en branca. PROVAT: 28 proves locals, 15 regressions
+IDPAG i 13 de relacions; SQL pinat executat sobre SQLite sintètic amb sessió
+i catàleg MySQL simulats. L'adaptador complet amb paquet real pinat només
+obre WEB encara que config indiqui apply i altres BD. No és prova MySQL.
+PHP no disponible a l'executor; fitxer nou pendent del rebut del hosting.
+Cap SQL remot, escriptura, activació, desplegament o merge de l'agent.
+Guia: scripts/migration/data-panel/idpag-readonly/LLEGEIX-RELACIONS.md.
