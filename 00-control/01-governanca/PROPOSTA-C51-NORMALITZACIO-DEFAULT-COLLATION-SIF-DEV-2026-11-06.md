@@ -1,3 +1,5 @@
+> **Actualització 06/11/2026 (després de la proposta).** La responsable ha aprovat expressament el canvi DEFAULT-only de les 19 taules amb «doncs canvia». Aquesta proposta històrica queda **SUPERADA PARCIALMENT** per [DEC-MIGRACIO-SIF-DEV-COLLATION-DEFAULT-2026-11-06-01](DEC-MIGRACIO-SIF-DEV-COLLATION-DEFAULT-2026-11-06-01.md), que fixa l'abast i manté els requisits de backup restaurable, clon i preflight. El fet d'haver aprovat l'abast NO acredita cap ALTER executat o verificat a la BD real.
+
 # PROPOSTA (NO ACORDADA): normalitzar la col·lació per defecte de 19 taules a sif_dev
 
 **Data:** 2026-11-06. **Issue:** #1604. **PR tècnica:** #1606 (esborrany, branca C51).  
