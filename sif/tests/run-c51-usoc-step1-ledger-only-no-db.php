@@ -38,6 +38,25 @@ check($candidate['source']===Policy::SOURCE&&$candidate['observed_source1_sql']=
     &&$candidate['execution_authorized']===false&&$candidate['other_selected90_migrations_to_execute']===89,'Good read-only candidate rejected');
 $proposal=Policy::permitProposal($candidate);
 check($proposal['status']==='PENDING_EXPLICIT_APPROVAL','Proposal accidentally executable');
+// The same closed selected90 policy may be rehearsed ONLY on a different
+// MySQL server using an explicit migration_lab_ schema.
+$labName='migration_lab_c51_usoc_copy';
+$labUuid='12345678-1234-1234-1234-123456789abc';
+$labReview=$review;
+$labReview['review_binding']['target']=['schema'=>$labName,'server_uuid'=>$labUuid];
+$labReview['review_binding_sha256']=Policy::digest($labReview['review_binding']);
+$labCandidate=Policy::inspectPrefixReview($labReview,$labName,$labUuid);
+check($labCandidate['schema']===$labName && $labCandidate['server_uuid']===$labUuid,
+    'Isolated clone target not bound to cloned candidate');
+deny(fn()=>Policy::inspectPrefixReview($labReview,$labName,Policy::UUID),
+    'TARGET_NOT_REVIEWED_SIF_DEV_OR_ISOLATED_LAB');
+deny(fn()=>Policy::inspectPrefixReview($labReview,'sif_dev',$labUuid),
+    'TARGET_NOT_REVIEWED_SIF_DEV_OR_ISOLATED_LAB');
+deny(fn()=>Policy::inspectPrefixReview($labReview,'sif_test',$labUuid),
+    'TARGET_NOT_REVIEWED_SIF_DEV_OR_ISOLATED_LAB');
+check(Policy::digest($labCandidate)!==Policy::digest($candidate),
+    'Clone permit could be replayed on the real schema');
+
 deny(fn()=>Policy::assertApproved($proposal,$candidate),'EXPLICIT_APPROVAL_MISSING');
 $bad=$review;$bad['files'][0]['already_registered']=true;
 deny(fn()=>Policy::inspectPrefixReview($bad),'OTHER_SELECTED_MIGRATION_CHANGED');
