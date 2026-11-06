@@ -111,3 +111,34 @@ Refs consultades: #1605 a 10511a65c332c369dc130be323d73a5c72602415;
 #1606 a 12650671ce3136d8cfaf05db744e4af77a704627. La lectura actual de
 #1410 ha fallat per transport; no se'n pressuposa un nou estat.
 Aquest document és en branca i no és encara una decisió integrada a main.
+
+
+## Continuació implementada: diagnòstic IDPAG de lectura
+
+La responsable indica «continuem» després de fixar IDPAG de lectura com a
+següent pas. S'afegeix un adaptador CLI PHP autosuficient per a Comvive a
+scripts/migration/data-panel/idpag-readonly/, sense canviar els migradors
+existents ni el paquet congelat. Empaqueta els planificadors canònics
+prepare_idpag_sequence_schema i reconcile_idpag_highwater, només crida plan,
+i valida els SHA de vuit fonts. Reutilitza els lectors pinats del suplement.
+Decisions EXEC07 i EXEC34 conservades: cap ID reservat, comptador inicialitzat,
+DDL, dades d'inscripcions/grups modificades ni nova autoritat d'aplicació.
+
+Connexió única web_dev amb UUID esperat, transacció READ ONLY i proxy SELECT;
+lock de fitxer compartit i lock canònic d'assignador no bloquejant, amb
+rollback/release/close també en error. Els estats de diagnòstic distingeixen
+comptador verificat, reconciliació pendent i revisió estructural. Una lectura
+correcta no valida les agrupacions funcionals PACK/GRUP ni el postflight global.
+El resultat complet és diagnosi-idpag.json; encara pendent d'executar al hosting.
+
+S'ha detectat el front actiu «Panell de permisos rugged» sobre superadmin,
+login i rols INTRA. Aquesta iteració IDPAG no hi connecta ni toca usuaris,
+contrasenyes, rols, menús o el seu codi. La futura reconciliació RBAC haurà
+primer de consumir-ne l'estat real i les decisions; no revertir l'avanç
+preservat ni duplicar aquell treball. L'altre front SIF continua separat.
+
+PROVAT: 11 proves sintètiques amb planificadors reals, 4 regressions pures
+canòniques i una prova de l'adaptador complet amb paquet pinat i BD simulada.
+13 proves d'integració MySQL omeses per absència de socket; PHP del nou
+fitxer i MySQL real no executats en aquest executor. Cap SQL remot de l'agent,
+merge, activació o desplegament afirmats per a aquest diagnòstic nou.
