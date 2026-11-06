@@ -51,7 +51,7 @@ El canvi anterior al preflight està bloquejat per `SIF baseline CHECK reconcili
 
 ## Implementació i precondicions obligatòries
 
-- Eina operativa de suport: `c51-default-collation-19.php`, SHA-256 `cb6c657308be9ac724bea1daa08f0912a3c5e300500af36671ec50b7af0718b1` (fitxer de lliurament al xat, no del runtime qualificat C51).
+- Eina operativa de suport: `c51-default-collation-19.php`, SHA-256 `ddce1fb3db363a24876a3add458eb59df26f71f04217488528ca7ffc0e5bb603` (fitxer de lliurament al xat, no del runtime qualificat C51).
 - Desplegament **separat** a `htdocs/scripts/` privat i invocació PHP CLI via panell Comvive; no substituir el SIF actiu ni executar migracions canòniques.
 - La preparació `--self-test` comprova 19 taules, 98 columnes i la forma de les 19 sentències SQL, **sense MySQL**. No acredita un clon MySQL real.
 - Preflight de l'eina: entorn development, DSN exacta `sif_dev`, UUID, MySQL 8.0.40, els 19 perfils, les 98 columnes, 48 FK amb zero diferències de text, i *migration advisory lock* canònic; cap ALTER si falla.
