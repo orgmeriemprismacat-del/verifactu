@@ -49,3 +49,16 @@ Una sessió `GET_LOCK()` no s'allibera amb `COMMIT`, però només protegeix migr
 5. Verificar el ledger 58→59 i repetir el preflight canònic per al lot restant **sense executar-lo**. La migració #91 queda fora del prefix.
 
 **No utilitzar els fitxers PHP de cron v8 per escriure al ledger.** Són diagnosi de lectura i aquesta ruta nova encara no té paquet d'execució qualificat.
+
+## Resultat físic PAY-DEV v9 — 06/11/2026, 20:07 UTC
+
+El cron **de només lectura** `c51-usoc-ledger-v9-readonly.php` ha finalitzat amb `READONLY_USOC_LEDGER_CANDIDATE_PREPARED`, `phase=COMPLETE` i `errors=[]`, segons els dos informes aportats per l'operadora. S'ha comprovat el SHA256 del fitxer `c51-usoc-ledger-v9-candidate.json`: `0723e0f273b911b95ee054e698625b10cf1409f4b5a72b8f1438a1116644cc28`, idèntic al retornat pel cron (SHA de bytes JSON amb format, no el digest semàntic intern de permís).
+
+- Destí: `sif_dev` UUID `3d870c36-e324-11e4-9158-002590e1d9aa`, `target_verified=true`.
+- Staging base v8 immutable: 1.262 fonts verificades, 2 membres nous SHA verificats, 1.263 fonts al staging v9 separat i 149 SQL intactes.
+- Candidat: `observed_source1_sql=DO 0`, `ledger_record_already_present=false`, `check_count=53`, `other_selected90_migrations_to_execute=89`.
+- Binding nou de lectura prefix90: `c17466544731b40aa55e8aa75aa52a6bfec2b639e14f02cd5f8842aafb340fae`; hash del review complet: `2dfe61652e43ab74668d772916aaf1442d58d0b7b5c6d849beb8a2fa5453c3f7`.
+- Estat de permís: `PENDING_EXPLICIT_APPROVAL`; `execution_authorized=false`, `provenance_of_preexisting_check=NOT_ESTABLISHED`.
+- **Zero DDL, zero DML, zero migracions, zero seeds i ledger intacte.** Aquesta prova no serveix d'evidència de còpia de seguretat/restauració ni de clon MySQL 8.0.40.
+
+**Decisió operativa:** preflight USOC **SUPERAT**, execució de registre **PENDENT**. El següent pas segur és acreditar una còpia actual restaurable i provar l'únic INSERT canònic en clon aïllat, sense necessitat de transmetre les dades fiscals pel xat. El permís PENDING no s'ha de transformar en APPROVED per deducció. No executar el lot prefix90.
