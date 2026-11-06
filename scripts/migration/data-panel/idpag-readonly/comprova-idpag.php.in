@@ -6,7 +6,7 @@ ini_set('log_errors', '0');
 $root = __DIR__;
 $output = $root . '/diagnosi-idpag.json';
 $finished = false;
-$status = ['status' => 'STARTED', 'diagnostic_revision' => 1,
+$status = ['status' => 'STARTED', 'diagnostic_revision' => 2,
     'started_at_utc' => gmdate('c'), 'database_writes' => false,
     'migration_executed' => false];
 function prismaDiagnosticWrite(string $path, array $value): bool {
