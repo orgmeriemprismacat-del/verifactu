@@ -10,7 +10,8 @@
 - 19/19 tenen TABLE_COLLATION real `utf8mb4_unicode_ci`, mentre el catàleg immutable C51 `sif/src/Database/sif-baseline-check-contracts.json` exigeix `utf8mb4_0900_ai_ci`.
 - `information_schema.SCHEMATA.DEFAULT_COLLATION_NAME` de sif_dev: `utf8mb4_0900_ai_ci` (ja correcte).
 - Diagnosi contractual de columnes: `Comparades=98; exactes=98; diferents=0; absents=0`.
-- 48 claus foranes relacionades observades; el **recompte de FK de text amb charset/collation diferent no s'ha pogut llegir** per truncament a phpMyAdmin; queda pendent de registrar literalment abans de tancar la revisió.
+- 48 claus foranes relacionades observades; **0 FK de text amb charset/collation diferents** (resultat complet de phpMyAdmin aportat posteriorment).
+- El catàleg ha contrastat les 98 columnes protegides: **98 exactes, 0 diferents, 0 absents**; l'esquema `sif_dev` ja té per defecte `utf8mb4_0900_ai_ci`.
 - Cron C51 v6: `C51_CANONICAL_REVIEW_BLOCKED_UNCLASSIFIED` amb fingerprint acreditat per `SIF baseline CHECK reconciliation REVIEW: table engine/default/options/comment differs: course_change_economic_movement`. Zero DDL/DML/seed/registre.
 
 ## Alternativa preferent, condicionada a proves i permís nou
@@ -46,7 +47,7 @@ Aquesta proposta no canvia el contracte del migrador, els SQL canònics, el ledg
 ## Criteris NO-GO / proves obligatòries
 
 1. Guardar export i prova de restauració, inventari de metadades before/after de totes les taules (columnes, FK, CHECK, triggers, índexs, options, col·lació) i recompte de dades. Provar **en clon descartable MySQL 8.0.40**.
-2. Comprovar el recompte explícit de divergències FK de text; no interpretar el text truncat com a zero.
+2. **Comprovat per SELECT: 48 FK observades i 0 divergències de charset/collation de FK de text.** Tornar a comprovar-les durant els preflights de clon i posteriorment al canvi.
 3. Provar primer sobre la còpia que la forma DEFAULT-only és acceptada i no transforma ni reordena les 98 columnes, no modifica tipus, valors, índexs, FK o CHECK ni provoca regressions als consumidors.
 4. Preflight amb `TABLE_COLLATION` inicial exacta (`utf8mb4_unicode_ci`) i altres quatre camps físics canònics; si divergeixen, bloquejar.
 5. Qualificar un pla de 19 DDL acotats amb hashes, ordre, registre postflight i represa; mai saltar-se `MigrationRunner` o inventar `sif_schema_migration`.
