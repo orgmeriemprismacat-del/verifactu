@@ -10,6 +10,8 @@ namespace Prisma\Sif\Database;
  */
 final class StructureCheckTransitionGuard
 {
+    public function __construct(private ?StructureDevTransitionAuthority $devTransitionAuthority = null) {}
+
     private const BASELINE_SHA = 'c71011cdf859077aa965232a55d9999e8e6c08fd62cb87078dd1f1d7869a76f5';
     private const WITHDRAWN_CREATE = '2026_10_12_000012_add_withdrawn_course_debt_authorization.sql';
     private const WITHDRAWN_EXTEND = '2026_10_12_000013_withdrawn_debt_restricted_pay_link.sql';
@@ -282,18 +284,30 @@ final class StructureCheckTransitionGuard
             &&$selected===array_slice($pending,0,count($selected)),'CHECK selection is not an exact original bounded prefix');
         $identity=$this->rows($db,'SELECT DATABASE() AS CHECK_LAB_SCHEMA,VERSION() AS CHECK_LAB_VERSION');
         $this->need(count($identity)===1&&array_keys($identity[0])===['CHECK_LAB_SCHEMA','CHECK_LAB_VERSION']
-            &&is_string($identity[0]['CHECK_LAB_SCHEMA'])&&preg_match('/^migration_lab_[a-z0-9_]{1,50}$/D',$identity[0]['CHECK_LAB_SCHEMA'])===1
+            &&is_string($identity[0]['CHECK_LAB_SCHEMA'])
+            &&(preg_match('/^migration_lab_[a-z0-9_]{1,50}$/D',$identity[0]['CHECK_LAB_SCHEMA'])===1
+                || $this->devTransitionAuthority?->permitsSchema($identity[0]['CHECK_LAB_SCHEMA']) === true)
             &&$identity[0]['CHECK_LAB_VERSION']==='8.0.40','CHECK transitions require isolated MySQL8.0.40 laboratory');
         $canonical=[];$files=glob(dirname(__DIR__,2).'/database/migrations/*.sql')?:[];sort($files,SORT_STRING);
         foreach($files as $file){$this->need(!is_link($file),'canonical CHECK source is symlinked');$hash=hash_file('sha256',$file);
             $this->need(is_string($hash),'canonical CHECK source unreadable');$canonical[basename($file)]=$hash;}
+        $hold=HistoricalInvoiceCoexistenceHoldMigrationGuard::MIGRATION;
+        if (isset($canonical[$hold])) {
+            $this->need($canonical[$hold]===HistoricalInvoiceCoexistenceHoldMigrationGuard::SOURCE_SHA256,
+                'recognized C43 successor source changed');
+            unset($canonical[$hold]);
+        }
         $this->need(count($canonical)===(146+($capacity?1:0)+($hasBaseline?1:0)),'canonical CHECK source inventory differs');
         foreach($plan['files'] as $item)$this->need(($canonical[$item['migration_file']]??null)===$item['sha256'],'original CHECK source changed');
         $baseline=array_diff_key($canonical,array_flip($pending));$this->need(count($baseline)===58,'CHECK ledger baseline differs');
         $rows=$this->rows($db,'SELECT MIGRATION_FILE,SHA256 FROM sif_schema_migration ORDER BY MIGRATION_FILE');$applied=[];
         foreach($rows as $row){$this->need(array_keys($row)===['MIGRATION_FILE','SHA256']&&is_string($row['MIGRATION_FILE'])
-            &&!isset($applied[$row['MIGRATION_FILE']])&&($canonical[$row['MIGRATION_FILE']]??null)===$row['SHA256'],'CHECK ledger row/hash diverges');
+            &&!isset($applied[$row['MIGRATION_FILE']])
+                && (($canonical[$row['MIGRATION_FILE']]??null)===$row['SHA256']
+                    || ($row['MIGRATION_FILE']===HistoricalInvoiceCoexistenceHoldMigrationGuard::MIGRATION
+                        && $row['SHA256']===HistoricalInvoiceCoexistenceHoldMigrationGuard::SOURCE_SHA256)), 'CHECK ledger row/hash diverges');
             $applied[$row['MIGRATION_FILE']]=$row['SHA256'];}
+        $applied=(new HistoricalInvoiceCoexistenceHoldMigrationGuard())->historicalPrefixLedger($db,$canonical,$applied);
         foreach($baseline as $name=>$hash)$this->need(($applied[$name]??null)===$hash,'original CHECK baseline record absent');
         $registered=0;foreach($selected as $name){if(!isset($applied[$name]))break;++$registered;}
         $this->need(count($applied)===58+$registered,'CHECK ledger is not a contiguous selected prefix');

@@ -44,6 +44,7 @@ on:
       - 'sif/tests/run-uc011-coverage-inspect-fake-pdo.php'
       - 'sif/tests/run-uc011-payload-boundaries.php'
       - 'sif/tests/run-structure-migration-*-no-db.php'
+      - 'sif/tests/run-structure-dev-transition-authority-no-db.php'
       - 'sif/tests/run-uc010-governance-prefix-recovery-no-db.php'
       - 'sif/tests/run-migration-read-only-pdo-no-db.php'
       - '00-control/01-governanca/EXEC-MIGRACIO-COBERTURA-HISTORICA-I-ASSAIG-COMPLET-2026-11-04-41.md'
@@ -144,6 +145,7 @@ jobs:
           php sif/tests/run-migration-read-only-pdo-no-db.php
           php sif/tests/run-structure-migration-plan-no-db.php
           php sif/tests/run-structure-migration-prefix-no-db.php
+          php sif/tests/run-structure-dev-transition-authority-no-db.php
           php sif/tests/run-uc010-governance-prefix-recovery-no-db.php
           php sif/tests/run-historical-coexistence-hold-no-db.php
           php sif/tests/run-historical-coexistence-schema-cli-no-db.php

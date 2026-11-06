@@ -98,7 +98,8 @@ final class MigrationRunner
         '2026_10_30_000002_reconcile_registered_baseline_checks.sql',
     ];
 
-    public function __construct(private string $databaseDir) {}
+    public function __construct(private string $databaseDir,
+        private ?StructureDevTransitionAuthority $devTransitionAuthority = null) {}
 
     public function files(): array
     {
@@ -119,6 +120,7 @@ final class MigrationRunner
 
     public function migrate(\PDO $db): array
     {
+        if ($this->devTransitionAuthority !== null) throw new \RuntimeException('DEV_TRANSITION_AUTHORITY_IS_PREFIX_ONLY');
         return $this->withMigrationLock($db, fn (): array => $this->migrateLocked($db));
     }
 
@@ -350,6 +352,7 @@ final class MigrationRunner
         string $expectedSchema, string $expectedServerUuid, int $limit): array
     {
         $this->assertStructurePrefixRequest($expectedSchema, $expectedServerUuid, $limit);
+        $this->devTransitionAuthority?->assertRequest($expectedSchema, $expectedServerUuid, $limit, $expectedPlanSha256);
         [$plan, $canonical, $recognizedSuccessors] = $this->structurePrefixInputs($reviewedPlanPath, $expectedPlanSha256, $limit);
         $target = $this->structureTarget($db, $expectedSchema, $expectedServerUuid);
         $sessionContract = $target['session_contract'];
@@ -358,7 +361,7 @@ final class MigrationRunner
         $pendingNames = array_column($plan['files'], 'migration_file');
         $selected = array_slice($pendingNames, 0, $limit);
         $baseline = array_diff_key($canonical, array_flip($pendingNames));
-        $this->assertStructureLedgerPosition($applied, $baseline, $selected);
+        $this->assertHistoricalPrefixLedgerPosition($db, $applied, $canonical, $baseline, $selected);
         $binding = [
             'format' => 'PRISMA_CANONICAL_SIF_STRUCTURE_PREFIX_BINDING_V1',
             'reviewed_plan_file_sha256' => $expectedPlanSha256,
@@ -398,9 +401,19 @@ final class MigrationRunner
                 dirname(__DIR__).'/Exception/SifException.php',
                 __DIR__.'/sif-baseline-check-contracts.json']),
         ];
+        if ($this->devTransitionAuthority !== null) {
+            $binding['dev_transition_review'] = $this->devTransitionAuthority->descriptor();
+            $binding['trigger_transition_authorization'] = $this->devTransitionAuthority->descriptor();
+            if ($limit >= 38) $binding['check_transition_authorization'] = $this->devTransitionAuthority->descriptor();
+            $binding['implementation_sha256'] += $this->sourceInventory([
+                __DIR__.'/StructureDevTransitionAuthority.php',
+                dirname(__DIR__,2).'/scripts/apply-structure-migration-prefix.php']);
+        }
         $binding += $this->structureDashboardProfileBinding($db, $selected);
         if ($recognizedSuccessors!==[]) {
             $binding['recognized_separate_additive_successors']=$recognizedSuccessors;
+        }
+        if ($recognizedSuccessors!==[] || isset($canonical[HistoricalInvoiceCoexistenceHoldMigrationGuard::MIGRATION])) {
             $binding['implementation_sha256'] += $this->sourceInventory([
                 __DIR__.'/HistoricalInvoiceCoexistenceHoldMigrationGuard.php']);
         }
@@ -434,17 +447,22 @@ final class MigrationRunner
         // Reading metadata is not execution authority. The immutable binding is
         // separate from volatile missing/exact object state, so an interrupted
         // ADD/CREATE may be resumed only through the guard's full proof.
-        return ['format' => 'PRISMA_CANONICAL_SIF_STRUCTURE_PREFIX_REVIEW_V1',
+        $reviewResult = ['format' => 'PRISMA_CANONICAL_SIF_STRUCTURE_PREFIX_REVIEW_V1',
             'review_binding' => $binding, 'review_binding_sha256' => $this->structureDigest($binding),
             'files' => $files, 'selected_count' => count($selected),
             'remaining_selected_count' => count(array_diff($selected, array_keys($applied))),
-            'remaining_unselected_count' => count(array_diff($pendingNames, $selected)),
+            'remaining_unselected_count' => count(array_diff($pendingNames, $selected, array_keys($applied))),
             'read_only' => true, 'sql_writes_performed' => false, 'seeds_executed' => false,
             'application_allowed' => false, 'full_package_certified_complete' => false,
             'scope' => $this->structurePrefixScope($limit),
             'dashboard88_progress' => $this->structureDashboardProgress($db,$selected),
             'baseline90_progress' => $this->structureBaselineProgress($db,$selected),
             'writers_quiescence_is_operator_declaration_not_a_lock_proof' => true];
+        if ($this->devTransitionAuthority !== null) {
+            $reviewResult['scope'] = 'EXPLICIT_FINITE_DEV_SCHEMA_OBJECT_REVIEW';
+            $reviewResult['permit_proposal'] = $this->devTransitionAuthority->proposal($reviewResult);
+        }
+        return $reviewResult;
     }
 
     /** Apply only the bound, contiguous prefix through the canonical ledger. */
@@ -455,7 +473,11 @@ final class MigrationRunner
         // Reject an unapproved target/limit before even acquiring the lock or
         // inspecting a PDO session. EXEC17 authorizes transitions in labs only.
         $this->assertStructurePrefixRequest($expectedSchema, $expectedServerUuid, $limit);
-        if ($confirmation !== 'APPLY_REVIEWED_CANONICAL_SIF_STRUCTURE_PREFIX' || !$writersQuiesced) {
+        $this->devTransitionAuthority?->assertRequest($expectedSchema, $expectedServerUuid, $limit, $expectedPlanSha256);
+        $this->devTransitionAuthority?->assertExecution($reviewedPrefix);
+        $requiredConfirmation = $this->devTransitionAuthority === null
+            ? 'APPLY_REVIEWED_CANONICAL_SIF_STRUCTURE_PREFIX' : StructureDevTransitionAuthority::CONFIRMATION;
+        if ($confirmation !== $requiredConfirmation || !$writersQuiesced) {
             throw new \InvalidArgumentException('EXPLICIT_STRUCTURE_PREFIX_CONFIRMATION_AND_QUIESCENCE_REQUIRED');
         }
         if ($db->inTransaction()) throw new \RuntimeException('STRUCTURE_PREFIX_REQUIRES_DEDICATED_DDL_SESSION');
@@ -495,7 +517,7 @@ final class MigrationRunner
                 $this->assertBaselineCheckProgress($current['baseline90_progress'] ?? null, $minimumBaselineChecks, $minimumBaselineNames);
                 $this->assertStructurePrefixProgress($current['remaining_selected_count'], $maximumRemaining);
                 $applied = $this->structureLedger($db, $binding['canonical_files_sha256']);
-                $this->assertStructureLedgerPosition($applied, $binding['baseline_applied_sha256'], $selected);
+                $this->assertHistoricalPrefixLedgerPosition($db, $applied, $binding['canonical_files_sha256'], $binding['baseline_applied_sha256'], $selected);
                 $this->assertStructurePrefixProgress(count(array_diff($selected, array_keys($applied))), $maximumRemaining);
                 if (isset($applied[$name])) {
                     $this->assertStructurePrefixAfter($db, $file, $selected);
@@ -526,6 +548,7 @@ final class MigrationRunner
                         if (($remaining[0] ?? null) !== $statement) {
                             throw new \RuntimeException('STRUCTURE_PREFIX_FRAGMENT_STATE_CHANGED');
                         }
+                        $this->devTransitionAuthority?->assertStatement($name, $statement);
                         if ($db->exec($statement) === false) throw new \RuntimeException('STRUCTURE_PREFIX_DDL_EXECUTION_FAILED');
                         $afterChunk = $this->planStructurePrefix($db, $reviewedPlanPath,
                             $expectedPlanSha256, $expectedSchema, $expectedServerUuid, $limit);
@@ -536,8 +559,9 @@ final class MigrationRunner
                         $this->assertBaselineCheckProgress($afterChunk['baseline90_progress'] ?? null, $minimumBaselineChecks, $minimumBaselineNames);
                 $this->assertStructurePrefixProgress($afterChunk['remaining_selected_count'], $maximumRemaining);
                     }
-                } elseif ($db->exec($sql) === false) {
-                    throw new \RuntimeException('STRUCTURE_PREFIX_DDL_EXECUTION_FAILED');
+                } else {
+                    $this->devTransitionAuthority?->assertStatement($name, $sql);
+                    if ($db->exec($sql) === false) throw new \RuntimeException('STRUCTURE_PREFIX_DDL_EXECUTION_FAILED');
                 }
                 $this->assertStructurePrefixAfter($db, $file, $selected);
                 // A source or identity change after DDL must never enter the
@@ -578,17 +602,28 @@ final class MigrationRunner
                 'remaining_unselected_count' => $postflight['remaining_unselected_count'],
                 'seeds_executed' => false, 'canonical_ledger_only' => true,
                 'application_allowed' => false, 'full_package_certified_complete' => false,
-                'scope' => $this->structurePrefixScope($limit)];
+                'scope' => $this->structurePrefixScope($limit)]
+                + ($this->devTransitionAuthority === null ? [] : [
+                    'dev_transition_scope' => 'EXPLICIT_FINITE_DEV_SCHEMA_OBJECT_EXECUTION',
+                    'approved_dev_transition_permit_digest' => $this->devTransitionAuthority->permitSha256()]);
         });
     }
 
     /** Each returned chunk is qualified by the owning existing/full-file adapter. */
+    private function structureGuard(string $class): object
+    {
+        return in_array($class, [Uc010MigrationSafetyGuard::class, Uc010GovernancePrefixRecoveryGuard::class,
+            StructureAdditivePrefixGuard::class, StructureCheckTransitionGuard::class,
+            StructureRemainingPrefixGuard::class, Uc090ReviewerActionCapacityMigrationGuard::class], true)
+            ? new $class($this->devTransitionAuthority) : new $class();
+    }
+
     private function structureFragmentGuard(string $name): ?object
     {
         foreach ([Uc010GovernancePrefixRecoveryGuard::class, SifUnregisteredDashboardSchemaGuard::class,
             StructureRemainingPrefixGuard::class, StructureCheckTransitionGuard::class,
             StructureIntermediatePrefixGuard::class, SifBaselineCheckReconciliationGuard::class] as $class) {
-            if ($class::supports($name)) return new $class();
+            if ($class::supports($name)) return $this->structureGuard($class);
         }
         return null;
     }
@@ -598,7 +633,8 @@ final class MigrationRunner
         if ($limit < 1 || $limit > count(self::STRUCTURE_PREFIX_NAMES)) {
             throw new \InvalidArgumentException('STRUCTURE_PREFIX_LIMIT_UNSUPPORTED');
         }
-        if ($limit > 14 && preg_match('/^migration_lab_[A-Za-z0-9_]+$/D', $schema) !== 1) {
+        if ($limit > 14 && preg_match('/^migration_lab_[A-Za-z0-9_]+$/D', $schema) !== 1
+            && $this->devTransitionAuthority?->permitsSchema($schema) !== true) {
             throw new \InvalidArgumentException('STRUCTURE_TRANSITION_PREFIX_REQUIRES_ISOLATED_LAB');
         }
         if (($schema !== 'sif_dev' && preg_match('/^migration_lab_[A-Za-z0-9_]+$/D', $schema) !== 1)
@@ -689,23 +725,23 @@ final class MigrationRunner
     {
         $this->assertStructurePrefixContext($file, $selected);
         if (Uc010MigrationSafetyGuard::supportsFirstBlockRecovery(basename($file))) {
-            return (new Uc010MigrationSafetyGuard())->firstBlockRecoverySql($db, $file, $selected);
+            return (new Uc010MigrationSafetyGuard($this->devTransitionAuthority))->firstBlockRecoverySql($db, $file, $selected);
         }
         if (StructureAdditivePrefixGuard::supports(basename($file))) {
-            return (new StructureAdditivePrefixGuard())->executionSql($db, $file, $selected);
+            return (new StructureAdditivePrefixGuard($this->devTransitionAuthority))->executionSql($db, $file, $selected);
         }
         if (HistoricalInvoiceIdentityMigrationRecoveryGuard::supports(basename($file))) {
             return (new HistoricalInvoiceIdentityMigrationRecoveryGuard())->executionSql($db, $file);
         }
         if (Uc010GovernancePrefixRecoveryGuard::supports(basename($file))) {
-            return (new Uc010GovernancePrefixRecoveryGuard())->executionSql($db, $file, $selected);
+            return (new Uc010GovernancePrefixRecoveryGuard($this->devTransitionAuthority))->executionSql($db, $file, $selected);
         }
         if (SifUnregisteredDashboardSchemaGuard::supports(basename($file))) {
             return (new SifUnregisteredDashboardSchemaGuard())->executionSql($db, $file, $selected);
         }
         foreach ([StructureRemainingPrefixGuard::class, StructureCheckTransitionGuard::class,
             Uc090ReviewerActionCapacityMigrationGuard::class, SifBaselineCheckReconciliationGuard::class] as $class) {
-            if ($class::supports(basename($file))) return (new $class())->executionSql($db, $file, $selected);
+            if ($class::supports(basename($file))) return $this->structureGuard($class)->executionSql($db, $file, $selected);
         }
         throw new \RuntimeException('STRUCTURE_PREFIX_FILE_NOT_QUALIFIED');
     }
@@ -714,11 +750,11 @@ final class MigrationRunner
     {
         $this->assertStructurePrefixContext($file, $selected);
         if (Uc010MigrationSafetyGuard::supportsFirstBlockRecovery(basename($file))) {
-            (new Uc010MigrationSafetyGuard())->assertAfterFirstBlockRecovery($db, $file, $selected);
+            (new Uc010MigrationSafetyGuard($this->devTransitionAuthority))->assertAfterFirstBlockRecovery($db, $file, $selected);
             return;
         }
         if (StructureAdditivePrefixGuard::supports(basename($file))) {
-            (new StructureAdditivePrefixGuard())->assertAfter($db, $file, $selected);
+            (new StructureAdditivePrefixGuard($this->devTransitionAuthority))->assertAfter($db, $file, $selected);
             return;
         }
         if (HistoricalInvoiceIdentityMigrationRecoveryGuard::supports(basename($file))) {
@@ -726,7 +762,7 @@ final class MigrationRunner
             return;
         }
         if (Uc010GovernancePrefixRecoveryGuard::supports(basename($file))) {
-            (new Uc010GovernancePrefixRecoveryGuard())->assertAfter($db, $file, $selected);
+            (new Uc010GovernancePrefixRecoveryGuard($this->devTransitionAuthority))->assertAfter($db, $file, $selected);
             return;
         }
         if (SifUnregisteredDashboardSchemaGuard::supports(basename($file))) {
@@ -736,7 +772,7 @@ final class MigrationRunner
         foreach ([StructureRemainingPrefixGuard::class, StructureCheckTransitionGuard::class,
             Uc090ReviewerActionCapacityMigrationGuard::class, SifBaselineCheckReconciliationGuard::class] as $class) {
             if ($class::supports(basename($file))) {
-                (new $class())->assertAfter($db, $file, $selected);
+                $this->structureGuard($class)->assertAfter($db, $file, $selected);
                 return;
             }
         }
@@ -985,12 +1021,27 @@ final class MigrationRunner
         }
         $applied = $db->query('SELECT MIGRATION_FILE, SHA256 FROM sif_schema_migration')->fetchAll(\PDO::FETCH_KEY_PAIR);
         $this->validateAppliedMigrations($applied, $this->files());
+        if (!isset($canonical[HistoricalInvoiceCoexistenceHoldMigrationGuard::MIGRATION])) {
+            $applied = (new HistoricalInvoiceCoexistenceHoldMigrationGuard($this->databaseDir))
+                ->historicalPrefixLedger($db, $canonical, $applied);
+        }
         foreach ($applied as $name => $hash) {
             if (($canonical[$name] ?? null) !== $hash) throw new \RuntimeException('STRUCTURE_PREFIX_LEDGER_SHA_CHANGED');
         }
         if (in_array('sif_seed_migration', $tables, true)) $this->validateSeedLedger($db);
         ksort($applied, SORT_STRING);
         return $applied;
+    }
+
+    /** Successor149 is filtered only for this proof, never from the reported ledger view. */
+    private function assertHistoricalPrefixLedgerPosition(\PDO $db, array $applied, array $canonical,
+        array $baseline, array $selected): void
+    {
+        $predecessors = $canonical;
+        unset($predecessors[HistoricalInvoiceCoexistenceHoldMigrationGuard::MIGRATION]);
+        $positionView = (new HistoricalInvoiceCoexistenceHoldMigrationGuard($this->databaseDir))
+            ->historicalPrefixLedger($db, $predecessors, $applied);
+        $this->assertStructureLedgerPosition($positionView, $baseline, $selected);
     }
 
     private function assertStructureLedgerPosition(array $applied, array $baseline, array $selected): void

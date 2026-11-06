@@ -9,6 +9,8 @@ namespace Prisma\Sif\Database;
  */
 final class Uc010MigrationSafetyGuard
 {
+    public function __construct(private ?StructureDevTransitionAuthority $devTransitionAuthority = null) {}
+
     private const FIRST_BLOCK_RECOVERY_SOURCES = [
         '2026_10_02_000033_allow_usoc_course_change_execution.sql' => '6c01df85fc7fdf755b22ebf37cbf76e1f4f2f3d4571816e456df71f792fca980',
         '2026_10_04_000001_harden_uc010_version_governance.sql' => '600454d266ef322ee8b8f36e71a800c45d519e3d6e4ac39ca48d1859ad8c8b92',
@@ -45,7 +47,7 @@ final class Uc010MigrationSafetyGuard
             'First-block immutable recovery source changed');
         $this->firstBlockRecoveryGovernance($db);
         if ($selectedOriginalNames!==[]) {
-            (new Uc010GovernancePrefixRecoveryGuard())->assertSelectedGovernance($db,$selectedOriginalNames);
+            (new Uc010GovernancePrefixRecoveryGuard($this->devTransitionAuthority))->assertSelectedGovernance($db,$selectedOriginalNames);
         }
         $lines = explode("\n", $source);
         $fragment = static function (int $first, int $last) use ($lines): string {
@@ -235,7 +237,7 @@ final class Uc010MigrationSafetyGuard
         foreach ($rows as $row) {
             $name = $row['TRIGGER_NAME'] ?? '';
             if (!isset($expected[$name]) && $selectedOriginalNames!==[]
-                && (new Uc010GovernancePrefixRecoveryGuard())->assertSelectedExtraTrigger($db,$row,$selectedOriginalNames)) {
+                && (new Uc010GovernancePrefixRecoveryGuard($this->devTransitionAuthority))->assertSelectedExtraTrigger($db,$row,$selectedOriginalNames)) {
                 continue;
             }
             $this->require(isset($expected[$name]) && !isset($found[$name]),

@@ -57,7 +57,7 @@ class PreservationPipelineIntegration(unittest.TestCase):
         # Synthetic exports still consume the real checkout's PHP evidence.
         # Qualify that named source context, without mocking its hash guards.
         self.source_options={};self.source_binding=None
-        for source_profile in (pipeline.table_plan.CURRENT_C50_PROFILE_FILE,
+        for source_profile in (pipeline.table_plan.CURRENT_C51_PROFILE_FILE,pipeline.table_plan.CURRENT_C50_PROFILE_FILE,
                                pipeline.table_plan.CURRENT_C46_PROFILE_FILE,
                                pipeline.table_plan.CURRENT_C45_PROFILE_FILE):
             if source_profile.is_file():

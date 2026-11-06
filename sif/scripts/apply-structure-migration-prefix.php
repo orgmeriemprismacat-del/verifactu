@@ -8,6 +8,7 @@ use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Database\MigrationRunner;
 use Prisma\Sif\Database\StructureMigrationPlan;
 use Prisma\Sif\Database\HistoricalInvoiceCoexistenceHoldMigrationGuard;
+use Prisma\Sif\Database\StructureDevTransitionAuthority;
 
 if (PHP_SAPI !== 'cli') exit(2);
 
@@ -53,12 +54,19 @@ function prefixPrivateOutput(string $path, string $raw): void
 
 $options = getopt('', ['plan', 'execute', 'reviewed-plan:', 'expected-plan-sha256:',
     'expected-schema:', 'expected-server-uuid:', 'limit:', 'reviewed-prefix:',
-    'expected-prefix-sha256:', 'confirm:', 'writers-quiesced', 'out-private:', 'coexistence-hold-schema']);
+    'expected-prefix-sha256:', 'confirm:', 'writers-quiesced', 'out-private:', 'coexistence-hold-schema',
+    'dev-transition-review', 'dev-transition-permit:', 'expected-dev-transition-permit-sha256:']);
 try {
     $planning = array_key_exists('plan', $options);
     $executing = array_key_exists('execute', $options);
     if ($planning === $executing) throw new InvalidArgumentException('EXACTLY_ONE_PREFIX_MODE_REQUIRED');
     $holdSchema = array_key_exists('coexistence-hold-schema', $options);
+    $devTransition = array_key_exists('dev-transition-review', $options);
+    if ($holdSchema && $devTransition) throw new InvalidArgumentException('DEV_TRANSITION_AND_HOLD_MODES_ARE_SEPARATE');
+    if (!$devTransition && (isset($options['dev-transition-permit']) || isset($options['expected-dev-transition-permit-sha256'])))
+        throw new InvalidArgumentException('DEV_TRANSITION_PERMIT_REQUIRES_EXPLICIT_MODE');
+    if ($planning && (isset($options['dev-transition-permit']) || isset($options['expected-dev-transition-permit-sha256'])))
+        throw new InvalidArgumentException('PLANNING_NEVER_ACCEPTS_AN_APPROVAL_PERMIT');
     $limitRaw = (string) ($options['limit'] ?? '');
     if ($holdSchema ? isset($options['limit']) : preg_match('/^(?:[1-9]|[1-8][0-9]|90)$/D', $limitRaw) !== 1)
         throw new InvalidArgumentException('STRUCTURE_PREFIX_LIMIT_UNSUPPORTED');
@@ -74,7 +82,7 @@ try {
     $review = [];
     if ($executing) {
         $requiredConfirmation = $holdSchema ? 'APPLY_REVIEWED_CANONICAL_HISTORICAL_COEXISTENCE_HOLD_SCHEMA'
-            : 'APPLY_REVIEWED_CANONICAL_SIF_STRUCTURE_PREFIX';
+            : ($devTransition ? StructureDevTransitionAuthority::CONFIRMATION : 'APPLY_REVIEWED_CANONICAL_SIF_STRUCTURE_PREFIX');
         if (($options['confirm'] ?? '') !== $requiredConfirmation
             || !array_key_exists('writers-quiesced', $options)) {
             throw new InvalidArgumentException('EXPLICIT_STRUCTURE_PREFIX_CONFIRMATION_AND_QUIESCENCE_REQUIRED');
@@ -89,7 +97,7 @@ try {
     $uuid = (string) ($options['expected-server-uuid'] ?? '');
     // The exception for canonical trigger replacement is lab-only. Enforce
     // this before configuration/ConnectionFactory can open any DB session.
-    if (!$holdSchema && $limit > 14 && preg_match('/^migration_lab_[A-Za-z0-9_]+$/D', $schema) !== 1) {
+    if (!$holdSchema && !$devTransition && $limit > 14 && preg_match('/^migration_lab_[A-Za-z0-9_]+$/D', $schema) !== 1) {
         throw new InvalidArgumentException('STRUCTURE_TRANSITION_PREFIX_REQUIRES_ISOLATED_LAB');
     }
     if (($schema !== 'sif_dev' && preg_match('/^migration_lab_[A-Za-z0-9_]+$/D', $schema) !== 1)
@@ -97,12 +105,21 @@ try {
         || !getenv('SIF_DB_DSN')) {
         throw new InvalidArgumentException('EXPLICIT_NONPRODUCTION_STRUCTURE_TARGET_REQUIRED');
     }
+    $devAuthority = null;
+    if ($devTransition) {
+        $devAuthority = StructureDevTransitionAuthority::preview($schema, $uuid, $limit, $sha);
+        if ($executing) {
+            $permit = prefixPrivateJson((string) ($options['dev-transition-permit'] ?? ''),
+                (string) ($options['expected-dev-transition-permit-sha256'] ?? ''));
+            $devAuthority = StructureDevTransitionAuthority::approved($permit, $review, $schema, $uuid, $limit, $sha);
+        }
+    }
     $config = require dirname(__DIR__).'/config/sif.php';
     if (!in_array($config['env'] ?? null, ['local', 'test', 'development'], true)) {
         throw new RuntimeException('NONPRODUCTION_ENVIRONMENT_REQUIRED');
     }
     if (isset($options['out-private'])) prefixAssertPrivateOutput((string) $options['out-private']);
-    $runner = new MigrationRunner(dirname(__DIR__).'/database');
+    $runner = new MigrationRunner(dirname(__DIR__).'/database', $devAuthority);
     if ($holdSchema) (new StructureMigrationPlan($runner))->fromReviewedPlan($sourcePlan);
     $db = ConnectionFactory::make($config);
     // Dedicated new-mode session only; no SQL modes are relaxed or replaced.

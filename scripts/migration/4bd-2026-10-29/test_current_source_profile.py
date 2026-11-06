@@ -16,13 +16,13 @@ class CurrentSourceProfile(unittest.TestCase):
     def setUpClass(cls):
         cls.folder=tempfile.TemporaryDirectory()
         cls.root=Path(cls.folder.name)
-        cls.selected_file=next(path for path in (plan.CURRENT_C50_PROFILE_FILE,
+        cls.selected_file=next(path for path in (plan.CURRENT_C51_PROFILE_FILE,plan.CURRENT_C50_PROFILE_FILE,
             plan.CURRENT_C46_PROFILE_FILE,plan.CURRENT_C45_PROFILE_FILE) if path.is_file())
         cls.original=json.loads(cls.selected_file.read_text())
         cls.profile_name=cls.original['profile'];cls.tag=cls.profile_name.rsplit('-',1)[1].upper()
         cls.profile_path=cls.root/'scripts/migration/4bd-2026-10-29'/cls.selected_file.name
         cls.authority=cls.original['authority']['path']
-        cls.rebindings={'C45':plan.C45_REBINDINGS,'C46':plan.C46_REBINDINGS,'C50':plan.C50_REBINDINGS}[cls.tag]
+        cls.rebindings={'C45':plan.C45_REBINDINGS,'C46':plan.C46_REBINDINGS,'C50':plan.C50_REBINDINGS,'C51':plan.C51_REBINDINGS}[cls.tag]
         names=set(cls.original['baseline_code_inputs'])|{cls.authority}|set(cls.original['reference_php_rebindings'])|set(cls.original.get('additional_authorities',{}))
         names.update(cls.original.get('additional_source_pins',{}))
         if 'parent_profile' in cls.original:names.add(cls.original['parent_profile']['path'])
@@ -82,27 +82,27 @@ class CurrentSourceProfile(unittest.TestCase):
             'fb679d7074807b38a7ff620066c805c971c22bef5e37f3e28dd654a8da58f60b')
 
     def test_historical_c45_profile_does_not_adopt_current_c46(self):
-        if self.tag not in ('C46','C50'):self.skipTest('Named continuation only')
+        if self.tag not in ('C46','C50','C51'):self.skipTest('Named continuation only')
         with self.assertRaisesRegex(plan.Stop,'C45_CURRENT_SOURCE_CHANGED'):
             plan.current_source_profile('current91-c45',plan.sha(plan.CURRENT_C45_PROFILE_FILE))
 
     def test_profile_authority_is_named_not_interchangeable(self):
-        if self.tag not in ('C46','C50'):self.skipTest('Named continuation only')
+        if self.tag not in ('C46','C50','C51'):self.skipTest('Named continuation only')
         self.profile['authority']={'path':plan.C45_AUTHORITY[0],'sha256':plan.C45_AUTHORITY[1]};self.write_profile()
         with self.assertRaisesRegex(plan.Stop,self.tag+'_SOURCE_PROFILE_AUTHORITY_CHANGED'):self.qualify()
 
     def test_historical_reader_hash_cannot_replace_c46(self):
-        if self.tag not in ('C46','C50'):self.skipTest('Named continuation only')
+        if self.tag not in ('C46','C50','C51'):self.skipTest('Named continuation only')
         self.profile['reference_php_rebindings']=copy.deepcopy(plan.C45_REFERENCE_REBINDINGS);self.write_profile()
         with self.assertRaisesRegex(plan.Stop,self.tag+'_UNREVIEWED_REFERENCE_REBINDING'):self.qualify()
 
     def test_additional_scope_authority_cannot_be_omitted(self):
-        if self.tag not in ('C46','C50'):self.skipTest('Named continuation only')
+        if self.tag not in ('C46','C50','C51'):self.skipTest('Named continuation only')
         self.profile.pop('additional_authorities',None);self.write_profile()
         with self.assertRaisesRegex(plan.Stop,self.tag+'_SOURCE_PROFILE_ADDITIONAL_AUTHORITIES_CHANGED'):self.qualify()
 
     def test_additional_scope_authority_cannot_change(self):
-        if self.tag not in ('C46','C50'):self.skipTest('Named continuation only')
+        if self.tag not in ('C46','C50','C51'):self.skipTest('Named continuation only')
         authority=next(iter(self.profile['additional_authorities']))
         self.mutate('../../../'+authority)
         with self.assertRaisesRegex(plan.Stop,self.tag+'_CURRENT_SOURCE_CHANGED'):self.qualify()
@@ -249,6 +249,93 @@ class CurrentSourceProfile(unittest.TestCase):
         self.c50_only()
         with self.assertRaisesRegex(plan.Stop,'C46_CURRENT_SOURCE_CHANGED'):
             plan.current_source_profile('current91-c46',plan.C50_PARENT_PROFILE['sha256'])
+
+
+    def c51_only(self):
+        if self.tag!='C51':self.skipTest('C51 development procedure continuation only')
+
+    def test_c51_parent_is_exact_frozen_c50_profile(self):
+        self.c51_only()
+        self.assertEqual(self.profile['parent_profile'],plan.C51_PARENT_PROFILE)
+        self.assertEqual(plan.sha(plan.CURRENT_C50_PROFILE_FILE),plan.C51_PARENT_PROFILE['sha256'])
+        self.assertEqual(self.qualify()['parent_profile'],plan.C51_PARENT_PROFILE)
+
+    def test_c51_reanchored_parent_cannot_be_resealed(self):
+        self.c51_only();self.profile['parent_profile']['sha256']='a'*64;self.write_profile()
+        with self.assertRaisesRegex(plan.Stop,'C51_SOURCE_PROFILE_PARENT_CHANGED'):self.qualify()
+
+    def test_c51_parent_file_whitespace_change_is_rejected(self):
+        self.c51_only();name=plan.C51_PARENT_PROFILE['path']
+        self.mutate('../../../'+name,(self.root/name).read_bytes()+b'\n')
+        with self.assertRaisesRegex(plan.Stop,'C51_FROZEN_PARENT_PROFILE_CHANGED'):self.qualify()
+
+    def test_c51_only_reviewed_runtime_rebindings_are_accepted(self):
+        self.c51_only()
+        self.assertEqual(self.qualify()['runtime_rebindings'],plan.C51_RUNTIME_REBINDINGS)
+        self.profile['runtime_rebindings']['nonfiscal_batch_runner.py']={'before':'a'*64,'after':'b'*64}
+        self.write_profile()
+        with self.assertRaisesRegex(plan.Stop,'C51_UNREVIEWED_RUNTIME_REBINDING'):self.qualify()
+
+    def test_c51_runtime_new_context_cannot_be_reanchored(self):
+        self.c51_only();name='../../../sif/src/Database/MigrationRunner.php'
+        self.profile['runtime_pins'][name]='a'*64;self.write_profile()
+        with self.assertRaisesRegex(plan.Stop,'C51_UNREVIEWED_RUNTIME_REBINDING'):self.qualify()
+
+    def test_c51_core_php_change_cannot_be_hidden_by_resealing_profile(self):
+        self.c51_only();name='../../../sif/src/Database/MigrationRunner.php';self.mutate(name)
+        with self.assertRaisesRegex(plan.Stop,'C51_CURRENT_SOURCE_CHANGED'):self.qualify()
+
+    def test_c51_unreviewed_new_source_is_rejected(self):
+        self.c51_only();self.profile['additional_source_pins']['sif/src/Service/Unreviewed.php']='a'*64
+        self.write_profile()
+        with self.assertRaisesRegex(plan.Stop,'C51_UNREVIEWED_ADDITIONAL_SOURCE'):self.qualify()
+
+    def test_c51_limits_cannot_claim_development_drop_approval(self):
+        self.c51_only();self.profile['limits']['development_DROP_approval_embedded']=True
+        self.write_profile()
+        with self.assertRaisesRegex(plan.Stop,'C51_REVIEWED_LIMITS_CHANGED'):self.qualify()
+
+    def test_c51_does_not_grant_execution_or_new_business_authority(self):
+        self.c51_only();binding=self.qualify()
+        self.assertFalse(binding['new_business_authority'])
+        self.assertNotIn('application_allowed',binding)
+        self.assertNotIn('permit',binding)
+
+    def test_c51_contract_overlay_cannot_be_extended_or_omitted(self):
+        self.c51_only();self.profile['contract_rebindings']['data_transformations.json']={'before':'a'*64,'after':'b'*64}
+        self.write_profile()
+        with self.assertRaisesRegex(plan.Stop,'C51_UNREVIEWED_CONTRACT_REBINDING'):self.qualify()
+        self.profile.pop('contract_rebindings');self.write_profile()
+        with self.assertRaisesRegex(plan.Stop,'C51_UNREVIEWED_CONTRACT_REBINDING'):self.qualify()
+
+    def test_c51_frozen_grandparent_profile_cannot_change(self):
+        self.c51_only();name=plan.C50_PARENT_PROFILE['path']
+        self.mutate('../../../'+name,(self.root/name).read_bytes()+b'\n')
+        with self.assertRaisesRegex(plan.Stop,'C51_CURRENT_SOURCE_CHANGED'):self.qualify()
+
+    def test_c51_preserves_C43_frozen_SQL_and_contracts(self):
+        self.c51_only()
+        self.assertEqual(plan.fingerprint(self.profile['baseline_code_inputs']),plan.C43_CODE_INPUTS_DIGEST)
+        self.assertEqual(plan.fingerprint(self.profile['baseline_runtime_pins']),plan.C43_RUNTIME_DIGEST)
+        self.assertEqual(plan.fingerprint(self.profile['contract_pins']),plan.C43_CONTRACT_DIGEST)
+        self.assertEqual(self.profile['contract_rebindings'],plan.C50_CONTRACT_REBINDINGS)
+        for name,value in self.profile['code_rebindings'].items():
+            self.assertFalse(name.endswith('.sql'))
+
+    def test_c51_declared_runtime_rebindings_cannot_be_omitted(self):
+        self.c51_only();self.profile.pop('runtime_rebindings');self.write_profile()
+        with self.assertRaisesRegex(plan.Stop,'C51_UNREVIEWED_RUNTIME_REBINDING'):self.qualify()
+
+    def test_c51_duplicate_profile_keys_are_rejected(self):
+        self.c51_only();raw=self.profile_path.read_text()
+        self.profile_path.write_text(raw[:-1]+',"profile":"current91-c51"}')
+        self.digest=plan.sha(self.profile_path)
+        with self.assertRaisesRegex(plan.Stop,'C51_SOURCE_PROFILE_DUPLICATE_KEY'):self.qualify()
+
+    def test_c51_does_not_make_historical_C50_qualify(self):
+        self.c51_only()
+        with self.assertRaisesRegex(plan.Stop,'C50_CURRENT_SOURCE_CHANGED'):
+            plan.current_source_profile('current91-c50',plan.C51_PARENT_PROFILE['sha256'])
 
 
 if __name__=='__main__':unittest.main()

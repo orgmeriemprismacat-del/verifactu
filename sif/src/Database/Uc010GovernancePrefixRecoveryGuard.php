@@ -6,6 +6,8 @@ namespace Prisma\Sif\Database;
 /** Closed UC010 recovery; destructive transitions require the lab-only context. */
 final class Uc010GovernancePrefixRecoveryGuard
 {
+    public function __construct(private ?StructureDevTransitionAuthority $devTransitionAuthority = null) {}
+
     private const SOURCES = [
         '2026_10_08_000001_harden_uc010_declaration_immutability.sql'=>'70bcc275ed71b714fbc7e56d4cdeee4345acf0bd8b6447d928442aa474af1bac',
         '2026_10_08_000002_harden_uc010_single_activation.sql'=>'da67c60c72140a96da4144ac03d3cf4fe5ab3038a2bd7fc2789304ce368ce249',
@@ -383,9 +385,12 @@ final class Uc010GovernancePrefixRecoveryGuard
         foreach ($rows as $row) {
             $this->need(array_keys($row)===['MIGRATION_FILE','SHA256']&&is_string($row['MIGRATION_FILE'])
                 &&!isset($applied[$row['MIGRATION_FILE']])
-                &&($canonical[$row['MIGRATION_FILE']]??null)===$row['SHA256'],'canonical transition ledger differs');
+                && (($canonical[$row['MIGRATION_FILE']]??null)===$row['SHA256']
+                    || ($row['MIGRATION_FILE']===HistoricalInvoiceCoexistenceHoldMigrationGuard::MIGRATION
+                        && $row['SHA256']===HistoricalInvoiceCoexistenceHoldMigrationGuard::SOURCE_SHA256)), 'canonical transition ledger differs');
             $applied[$row['MIGRATION_FILE']]=$row['SHA256'];
         }
+        $applied=(new HistoricalInvoiceCoexistenceHoldMigrationGuard())->historicalPrefixLedger($db,$canonical,$applied);
         foreach ($baseline as $name=>$hash) $this->need(($applied[$name]??null)===$hash,'original baseline ledger record absent');
         $count=0;foreach ($selected as $name) {if(!isset($applied[$name]))break;++$count;}
         $this->need(count($applied)===58+$count,'transition ledger is not a contiguous selected prefix');
@@ -399,7 +404,8 @@ final class Uc010GovernancePrefixRecoveryGuard
         $schema=$this->rows($db,'SELECT DATABASE() AS TRANSITION_LAB_SCHEMA');
         $this->need(count($schema)===1&&array_keys($schema[0])===['TRANSITION_LAB_SCHEMA']
             &&is_string($schema[0]['TRANSITION_LAB_SCHEMA'])
-            &&preg_match('/^migration_lab_[A-Za-z0-9_]+$/D',$schema[0]['TRANSITION_LAB_SCHEMA'])===1,
+            &&(preg_match('/^migration_lab_[A-Za-z0-9_]+$/D',$schema[0]['TRANSITION_LAB_SCHEMA'])===1
+                || $this->devTransitionAuthority?->permitsSchema($schema[0]['TRANSITION_LAB_SCHEMA']) === true),
             'destructive transition qualification is isolated-lab only');
         $this->emptyGovernance($db);
         $this->transitionColumns($db);

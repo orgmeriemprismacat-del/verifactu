@@ -4341,3 +4341,18 @@ tècnic ACTIVE, sense canviar comptadors. L'expiry només tanca admissió,
 mai allibera hold. Revisió/proves pendents; quiescència workers/xarxa
 separada. No s'atribueix aquesta elecció de BD com a resposta literal de
 la responsable ni s'amplia el permís de65 amb les set R de cronologia.
+
+
+## 2026-11-06 · EXEC-MIGRACIO-APLICACIO-DEV-ACOTADA-2026-11-06-51
+
+[Preparació de la via d’aplicació DEV amb substitucions tècniques finites](EXEC-MIGRACIO-APLICACIO-DEV-ACOTADA-2026-11-06-51.md).
+La responsable demana completar el procediment i lliurar una versió executable.
+ACORDADA la preparació, implementació i prova en còpies locals; l’excepció
+DROP TRIGGER/CHECK a DEV continua PROPOSADA/PENDENT D’APROVACIÓ EXPRESSA.
+Les autoritzacions LAB d’EXEC17/20 es conserven. Nova proposta i permís vinculat
+a servidor, esquema, pla, fonts i estat inicial; mateix MigrationRunner, ledger
+natural i SQL originals, sense seeds, DROP TABLE/TRUNCATE, dades eliminades ni
+circuits fiscals. Les comprovacions SELECT al destí real també formen part de
+l’aplicació posterior: no s’han executat en aquest encàrrec.
+No s’equipara reproducció C50 amb aplicabilitat completa a DEV. Cap merge,
+desplegament, activació o SQL real; proves segons rebuts de la versió C51.

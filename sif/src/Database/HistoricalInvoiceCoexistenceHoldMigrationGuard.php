@@ -70,6 +70,19 @@ final class HistoricalInvoiceCoexistenceHoldMigrationGuard
         return $applied;
     }
 
+    /** Recognize this ONE complete registered successor when replaying the original148 prefix. */
+    public function historicalPrefixLedger(\PDO $db, array $canonicalPredecessors, array $applied): array
+    {
+        if (!isset($applied[self::MIGRATION])) return $applied;
+        $canonical = $this->canonicalFiles(); unset($canonical[self::MIGRATION]);
+        $this->need($canonicalPredecessors === $canonical, 'historical replay predecessor inventory differs');
+        $this->need($applied[self::MIGRATION] === self::SOURCE_SHA256, 'registered successor SHA differs');
+        // Requires all148 natural predecessor rows and the exact complete physical hold.
+        $this->assertRegisteredOrdinary($db, $this->databaseDir.'/migrations/'.self::MIGRATION);
+        unset($applied[self::MIGRATION]);
+        return $applied;
+    }
+
     /** Physical table and both exact trigger definitions; no negative-grant claim. */
     public function inspect(\PDO $db): array
     {

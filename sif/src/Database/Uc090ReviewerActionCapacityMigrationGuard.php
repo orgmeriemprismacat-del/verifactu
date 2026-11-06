@@ -6,6 +6,8 @@ namespace Prisma\Sif\Database;
 /** SELECT-only qualification of the additive UC090 action-code capacity fix. */
 final class Uc090ReviewerActionCapacityMigrationGuard
 {
+    public function __construct(private ?StructureDevTransitionAuthority $devTransitionAuthority = null) {}
+
     public const MIGRATION = '2026_10_30_000001_widen_uc090_reviewer_action_code.sql';
     private const SOURCE_SHA256 = 'e40fe65af1e689937f9ccf2dd93c77e8c92b82680276163fe5b6937564de7089';
 
@@ -106,7 +108,7 @@ final class Uc090ReviewerActionCapacityMigrationGuard
             'registered capacity89 record is absent from actual ledger');
         $this->ordinaryNeed($registered||$successors===[],
             'later canonical record cannot bridge missing capacity89');
-        $physical=new StructureCheckTransitionGuard();
+        $physical=new StructureCheckTransitionGuard($this->devTransitionAuthority);
         $state=($registered||$requireSuccessor)
             ?$physical->assertUc090CapacitySuccessor($db)
             :$physical->assertUc090CapacityPredecessorOrSuccessor($db);
@@ -141,7 +143,7 @@ final class Uc090ReviewerActionCapacityMigrationGuard
         // The shared checker verifies the complete table, exact enforced CHECK,
         // parent/FK, indexes, triggers, existing data and contiguous canonical
         // ledger. A wider field alone never proves that the migration ran.
-        $state = (new StructureCheckTransitionGuard())->assertUc090ReviewerTable($db, $selected);
+        $state = (new StructureCheckTransitionGuard($this->devTransitionAuthority))->assertUc090ReviewerTable($db, $selected);
         if (($state['registered_prefix_count'] ?? 89) < 88) {
             if ($forExecution) {
                 throw new \RuntimeException('PRISMA_UC090_CAPACITY_REVIEW_REQUIRED: canonical predecessors must complete before capacity DDL');

@@ -109,7 +109,7 @@ def _source_evidence(*,source_profile='current91-c43',source_profile_sha256=None
                 replacement=source_binding['reference_php_rebindings'][item['path']]
                 if item['sha256']!=replacement['before']:raise Stop('C45_REFERENCE_BASELINE_CHANGED')
                 item['sha256']=replacement['after']
-            if source_binding is not None and source_binding['profile']=='current91-c50':
+            if source_binding is not None and source_binding['profile'] in ('current91-c50','current91-c51'):
                 change=source_binding['reference_evidence_rebindings'].get(name+':'+str(index))
                 if change is not None:
                     if item['path']!=change['path'] or item['anchor']!=change['anchor'] or item['lines']!=change['before_lines']:
@@ -258,7 +258,7 @@ def main():
         parser.add_argument('--' + schema, type=Path, required=schema != 'sif-dev')
         parser.add_argument('--' + schema + '-sha256', required=schema != 'sif-dev')
     parser.add_argument('--out-private', type=Path, required=True)
-    parser.add_argument('--source-profile',choices=('current91-c43','current91-c45','current91-c46','current91-c50'),default='current91-c43')
+    parser.add_argument('--source-profile',choices=('current91-c43','current91-c45','current91-c46','current91-c50','current91-c51'),default='current91-c43')
     parser.add_argument('--source-profile-sha256')
     parser.add_argument('--intra-as-of',
         help='Explicit DATETIME literal YYYY-MM-DD HH:MM:SS[.ffffff]; no timezone conversion or current-time default')

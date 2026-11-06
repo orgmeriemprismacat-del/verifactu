@@ -6,6 +6,8 @@ namespace Prisma\Sif\Database;
 /** Closed, SELECT-only qualification of immutable additive prefix files. */
 final class StructureAdditivePrefixGuard
 {
+    public function __construct(private ?StructureDevTransitionAuthority $devTransitionAuthority = null) {}
+
     private const SOURCES = [
         '2026_10_04_000033_serialize_usoc_validation_by_inscription.sql' => 'f0fe7e85a596e111d64f1a68ab835b0390027c2f9fd95e9e5eee7d8c938358aa',
         '2026_10_08_000001_add_aeat_attempt_release_id.sql' => 'd90ede3d48f167cf498c61ae54e479f9c3bc77980a90fb173619b42719038bd9',
@@ -380,7 +382,7 @@ final class StructureAdditivePrefixGuard
         $present=$this->table($db,$table,true);
         if ($present && $name==='2026_10_12_000012_add_withdrawn_course_debt_authorization.sql'
             && in_array('2026_10_12_000013_withdrawn_debt_restricted_pay_link.sql',$selected,true)) {
-            (new StructureCheckTransitionGuard())->assertWithdrawnReplay($db,$selected);
+            (new StructureCheckTransitionGuard($this->devTransitionAuthority))->assertWithdrawnReplay($db,$selected);
             return [];
         }
         $this->noTriggers($db,[$table]);
@@ -608,7 +610,7 @@ final class StructureAdditivePrefixGuard
     private function approvalLookup(\PDO $db, \Closure $fragment, array $selected): array
     {
         $this->need($selected!==[],'audit lookup requires selected original trace provenance');
-        (new Uc010GovernancePrefixRecoveryGuard())->assertSelectedAuditTraceTriggers($db,$selected);
+        (new Uc010GovernancePrefixRecoveryGuard($this->devTransitionAuthority))->assertSelectedAuditTraceTriggers($db,$selected);
         $this->table($db,'sif_audit_event',false);
         $columns=$this->columns($db,'sif_audit_event');
         foreach (['ID'=>['bigint','NO',null,'auto_increment'],

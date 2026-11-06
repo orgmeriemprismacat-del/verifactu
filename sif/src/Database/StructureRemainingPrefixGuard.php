@@ -10,6 +10,8 @@ namespace Prisma\Sif\Database;
  */
 final class StructureRemainingPrefixGuard
 {
+    public function __construct(private ?StructureDevTransitionAuthority $devTransitionAuthority = null) {}
+
     private const MANIFEST_SHA='1f97daad6892bd6605058dd924fad28770e56a5f1b08ae0fa084f0449aed5c56';
     private const SOURCES=[
         '2026_10_26_000001_scope_usoc_course_change_fund_transfers.sql'=>'2c9399f1c5ef8d39164e82acd2c1ef202bebb429b1bdd8f4b4a44a1cff9f31d2',
@@ -99,7 +101,7 @@ final class StructureRemainingPrefixGuard
             $forecasts=array_filter($forecasts,
                 static fn(array $spec):bool=>$contracts->table($db,$spec['table'])!==[]);
         }
-        $checks=new StructureCheckTransitionGuard();
+        $checks=new StructureCheckTransitionGuard($this->devTransitionAuthority);
         $actions=[];
         // Preserve the source ordering: source80 CREATE precedes its CHECK;
         // sources84–87 CHECK precedes CREATE;86 adds nullable delivery fields last.

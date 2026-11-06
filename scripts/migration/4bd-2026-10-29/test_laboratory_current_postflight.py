@@ -31,7 +31,7 @@ class LaboratoryCurrentPostflight(unittest.TestCase):
         # immutable C43 checkout retains the original no-overlay default.
         self.source_options = {}
         self.source_binding = None
-        for source_profile in (pipeline.table_plan.CURRENT_C50_PROFILE_FILE,
+        for source_profile in (pipeline.table_plan.CURRENT_C51_PROFILE_FILE,pipeline.table_plan.CURRENT_C50_PROFILE_FILE,
                                pipeline.table_plan.CURRENT_C46_PROFILE_FILE,
                                pipeline.table_plan.CURRENT_C45_PROFILE_FILE):
             if source_profile.is_file():

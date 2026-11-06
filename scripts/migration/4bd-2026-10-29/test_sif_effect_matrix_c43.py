@@ -17,10 +17,10 @@ import build_table_migration_plan as current_sources
 # Public C43 bytes are inspected as DATA by the installed Python inspector.
 # Neither these .php.txt fixtures nor private comparison PHP is ever executed.
 PUBLIC_C43_BASE = 'b09f9272d346cfb4f387a211ea3e6f71e151e852'
-LIVE_PROFILE = 'current91-c50' if current_sources.CURRENT_C50_PROFILE_FILE.is_file() else 'current91-c46'
-LIVE_PROFILE_SHA256 = (current_sources.sha(current_sources.CURRENT_C50_PROFILE_FILE)
-    if LIVE_PROFILE=='current91-c50' else
-    '50caca236b576722d9d191b6e4e8c81d1597d8cdef8259308c85d1ed59755d64')
+LIVE_PROFILE_FILE=next(path for path in (current_sources.CURRENT_C51_PROFILE_FILE,
+    current_sources.CURRENT_C50_PROFILE_FILE,current_sources.CURRENT_C46_PROFILE_FILE) if path.is_file())
+LIVE_PROFILE=json.loads(LIVE_PROFILE_FILE.read_text())['profile']
+LIVE_PROFILE_SHA256=current_sources.sha(LIVE_PROFILE_FILE)
 REGISTRY = '00-control/01-governanca/registre-decisions.md'
 REPOSITORY = 'sif/src/Repository/HistoricalInvoiceMigrationRepository.php'
 INVOICE_READER = 'sif/src/Repository/InvoiceReadRepository.php'
@@ -40,10 +40,15 @@ HISTORICAL_SOURCE_PINS = {
     OUTBOX: '3f403fa145db3a1774d530acaf11579ed2573d077b68626ea56587c622003416',
     WORKER: 'be095fc08146998a805bf7532b6c59024e139d62403dda4ac5006900b8014ecf',
 }
-if LIVE_PROFILE=='current91-c50':
+if LIVE_PROFILE in ('current91-c50','current91-c51'):
     LIVE_SOURCE_PINS[INVOICE_READER]=current_sources.C50_CONTRACT_REBINDINGS['../../../'+INVOICE_READER]['after']
-    LIVE_SOURCE_PINS[REGISTRY]=current_sources.C50_REBINDINGS[REGISTRY][1]
+    LIVE_SOURCE_PINS[REGISTRY]=(current_sources.C51_REBINDINGS if LIVE_PROFILE=='current91-c51' else current_sources.C50_REBINDINGS)[REGISTRY][1]
     LIVE_SOURCE_PINS[REPOSITORY]=current_sources.C50_REBINDINGS[REPOSITORY][1]
+C51_GUARD_PATHS=('sif/src/Database/MigrationRunner.php', 'sif/src/Database/HistoricalInvoiceCoexistenceHoldMigrationGuard.php', 'sif/src/Database/Uc010MigrationSafetyGuard.php', 'sif/src/Database/Uc010GovernancePrefixRecoveryGuard.php', 'sif/src/Database/StructureAdditivePrefixGuard.php', 'sif/src/Database/StructureCheckTransitionGuard.php', 'sif/src/Database/StructureRemainingPrefixGuard.php', 'sif/src/Database/Uc090ReviewerActionCapacityMigrationGuard.php', 'sif/scripts/apply-structure-migration-prefix.php')
+C51_PARENT_SOURCE_DATA=json.loads(current_sources.CURRENT_C50_PROFILE_FILE.read_text())
+if LIVE_PROFILE=='current91-c51':
+    for name in C51_GUARD_PATHS:
+        LIVE_SOURCE_PINS[name]=current_sources.C51_RUNTIME_REBINDINGS['../../../'+name]['after']
 FROZEN_DATA = {
     INVOICE_READER: HERE / 'fixtures/c43-source-data/InvoiceReadRepository.php.txt',
     REPOSITORY: HERE / 'fixtures/c43-source-data/HistoricalInvoiceMigrationRepository.php.txt',
@@ -62,12 +67,31 @@ def historical_source_bytes(name, raw):
     """Reverse only the reviewed delegate/prelude; other sources are inert data."""
     if hashlib.sha256(raw).hexdigest() != LIVE_SOURCE_PINS[name]:
         raise matrix.Stop('C43_LIVE_FIXTURE_SOURCE_CHANGED')
+    if name in C51_GUARD_PATHS:
+        if LIVE_PROFILE!='current91-c51':
+            raise matrix.Stop('C51_HISTORICAL_GUARD_DATA_REQUIRES_CURRENT_PROFILE')
+        path=HERE/'fixtures/c43-source-data/c51-parent-guards'/(Path(name).name+'.txt')
+        if path.is_symlink() or not path.is_file():
+            raise matrix.Stop('C51_HISTORICAL_GUARD_DATA_MISSING')
+        before=path.read_bytes()
+        if hashlib.sha256(before).hexdigest()!=C51_PARENT_SOURCE_DATA['runtime_pins']['../../../'+name]:
+            raise matrix.Stop('C51_HISTORICAL_GUARD_DATA_CHANGED')
+        return before
     if name == REGISTRY:
+        if LIVE_PROFILE=='current91-c51':
+            # Only the exact reviewed989-byte C51 append is removed for this
+            # inert C43 fixture; the producer's frozen registry remains exact.
+            suffix=raw[-989:]
+            if hashlib.sha256(suffix).hexdigest()!='70338e446feb1fde9c01f9f0cc8851ac13c383143ebd04c736266976be900ab0':
+                raise matrix.Stop('C51_HISTORICAL_REGISTRY_APPEND_CHANGED')
+            raw=raw[:-989]
+            if hashlib.sha256(raw).hexdigest()!=current_sources.C50_REBINDINGS[REGISTRY][1]:
+                raise matrix.Stop('C51_HISTORICAL_REGISTRY_PARENT_CHANGED')
         start = '## 2026-11-04 · DEC-INTRA-PUBLIC-2026-11-04-01'.encode()
         if raw.count(start) != 1:
             raise matrix.Stop('C43_HISTORICAL_REGISTRY_SEGMENT_CHANGED')
         restored = raw[raw.index(start):]
-    elif name == REPOSITORY and LIVE_PROFILE!='current91-c50':
+    elif name == REPOSITORY and LIVE_PROFILE not in ('current91-c50','current91-c51'):
         addition = b'''    /** Read-only material contract shared with the documentary bridge. No SQL or import. */
     public function historicalMaterial(array $normalizedPayload): array
     {
@@ -117,7 +141,7 @@ def historical_source_fixture(root, parent, delta):
         if source.is_symlink() or not source.is_file() or matrix.REPO not in source.resolve().parents:
             raise matrix.Stop('C43_HISTORICAL_FIXTURE_SOURCE_OUTSIDE_CHECKOUT')
         raw = source.read_bytes()
-        if str(relative) in HISTORICAL_SOURCE_PINS:
+        if str(relative) in HISTORICAL_SOURCE_PINS or (LIVE_PROFILE=='current91-c51' and str(relative) in C51_GUARD_PATHS):
             raw = historical_source_bytes(str(relative), raw)
         target = root / relative
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -139,6 +163,24 @@ class C43ExecutionEffectReview(unittest.TestCase):
         cls.source_data = historical_source_fixture(Path(temporary.name), cls.parent, cls.delta)
         with patch.object(socket, 'create_connection', side_effect=AssertionError('offline only')):
             cls.report = matrix.compose(cls.source_data, review_profile=matrix.C43_REVIEW_PROFILE)
+
+    def test_c51_inert_parent_guard_is_never_accepted_as_live_source(self):
+        if LIVE_PROFILE!='current91-c51':self.skipTest('C51 historical source fixture only')
+        name=C51_GUARD_PATHS[0]
+        parent=(HERE/'fixtures/c43-source-data/c51-parent-guards'/(Path(name).name+'.txt')).read_bytes()
+        with self.assertRaisesRegex(matrix.Stop,'C43_LIVE_FIXTURE_SOURCE_CHANGED'):
+            historical_source_bytes(name,parent)
+
+    def test_c51_inert_parent_guard_rejects_any_changed_bytes(self):
+        if LIVE_PROFILE!='current91-c51':self.skipTest('C51 historical source fixture only')
+        name=C51_GUARD_PATHS[0];live=(matrix.REPO/name).read_bytes()
+        with tempfile.TemporaryDirectory()as directory:
+            root=Path(directory)
+            path=root/'fixtures/c43-source-data/c51-parent-guards'/(Path(name).name+'.txt')
+            path.parent.mkdir(parents=True);path.write_bytes(b'unreviewed historical source')
+            with patch.object(sys.modules[__name__],'HERE',root):
+                with self.assertRaisesRegex(matrix.Stop,'C51_HISTORICAL_GUARD_DATA_CHANGED'):
+                    historical_source_bytes(name,live)
 
     def test_explicit149_sources91_pending_and_no_execution_authority(self):
         self.assertEqual(matrix.DEFAULT_REVIEW_PROFILE, 'current90-c41')
