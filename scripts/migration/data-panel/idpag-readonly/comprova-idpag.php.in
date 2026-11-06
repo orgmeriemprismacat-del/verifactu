@@ -4,9 +4,9 @@ umask(0077);
 ini_set('display_errors', '0');
 ini_set('log_errors', '0');
 $root = __DIR__;
-$output = $root . '/diagnosi-idpag.json';
+$output = $root . '/__DIAGNOSTIC_OUTPUT__';
 $finished = false;
-$status = ['status' => 'STARTED', 'diagnostic_revision' => 2,
+$status = ['status' => 'STARTED', 'diagnostic_revision' => __DIAGNOSTIC_REVISION__,
     'started_at_utc' => gmdate('c'), 'database_writes' => false,
     'migration_executed' => false];
 function prismaDiagnosticWrite(string $path, array $value): bool {
@@ -60,14 +60,14 @@ try {
     if (is_link($logs) || !is_dir($logs) || (fileperms($logs) & 0777) !== 0700) {
         throw new RuntimeException('PRIVATE_RESULTS_0700_REQUIRED');
     }
-    $prefix = $logs . '/diagnosi-idpag-' . gmdate('Ymd-His') . '-' . bin2hex(random_bytes(4));
+    $prefix = $logs . '/__DIAGNOSTIC_PREFIX__-' . gmdate('Ymd-His') . '-' . bin2hex(random_bytes(4));
     $source = <<<'PRISMA_READONLY_DIAGNOSTIC'
 __PYTHON_SOURCE__
 PRISMA_READONLY_DIAGNOSTIC;
     // Separate diagnostic entrypoint: never run panel.execute or any migration.
     $config['allow_writes'] = false;
     $config['factures_writers_quiesced'] = false;
-    $config['action'] = 'check-idpag-readonly';
+    $config['action'] = '__DIAGNOSTIC_ACTION__';
     $config['databases'] = ['WEB' => $config['databases']['WEB'] ?? []];
     $process = proc_open([$python, '-B', '-c', $source, $root],
         [0 => ['pipe', 'r'], 1 => ['file', $prefix . '.json', 'x'],
@@ -99,7 +99,7 @@ PRISMA_READONLY_DIAGNOSTIC;
     if ($exit !== 0) { $status['status'] = 'BLOCKED'; }
     if (!prismaDiagnosticWrite($output, $status)) { throw new RuntimeException('RESULT_WRITE_FAILED'); }
     $finished = true;
-    echo json_encode(['status' => $status['status'], 'result' => 'diagnosi-idpag.json']) . "\n";
+    echo json_encode(['status' => $status['status'], 'result' => '__DIAGNOSTIC_OUTPUT__']) . "\n";
     exit($exit === 0 ? 0 : 2);
 } catch (Throwable $error) {
     while (ob_get_level() > 0) { @ob_end_clean(); }
@@ -114,6 +114,6 @@ PRISMA_READONLY_DIAGNOSTIC;
     prismaDiagnosticWrite($output, $status);
     $finished = true;
     echo json_encode(['status' => 'BLOCKED', 'code' => $status['code'],
-        'result' => 'diagnosi-idpag.json']) . "\n";
+        'result' => '__DIAGNOSTIC_OUTPUT__']) . "\n";
     exit(2);
 }
