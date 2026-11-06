@@ -4422,3 +4422,17 @@ Pauta tècnica d'aquest front: càrrega tancada i continuació IDPAG/RBAC,
 UC-011 i postflight al recorregut C51 de l'altre xat, sense segon writer.
 No equival a recepció automàtica per l'altre xat ni a autorització nova;
 cap canvi a #1606, SQL remot de l'agent, merge o importació SIF.
+
+
+### Aclariment de continuïtat del mateix dia — EXEC-MIGRACIO-COORDINACIO-C51-DADES-2026-11-06-03
+
+Arran de «pero llavors no continuem aqui?», l'agent corregeix el traspàs
+integral que havia proposat sense confirmació. **SUPERADA PER aquest
+aclariment** la pauta anterior de concentrar tota la continuació a l'altre
+xat. Es conserva el repartiment original: aquest xat continua dades
+(IDPAG, INTRA/RBAC, preparació i continuació UC-011 quan l'estructura estigui
+verificada, i consolidació de comprovacions); «Executar migracions database»
+manté estructura SIF i les seves correccions. Suplement aplicat tancat;
+cap repetició, segon writer simultani, canvi al front #1606, permís fiscal
+nou ni presumpció de sincronització automàtica. Primer pas: diagnòstic
+IDPAG de lectura amb les eines existents, encara no executat al destí.
