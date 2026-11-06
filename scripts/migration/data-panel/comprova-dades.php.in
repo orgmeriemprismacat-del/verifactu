@@ -10,6 +10,7 @@ $diagnosticPath = $diagnosticRoot . '/diagnosi-dades.json';
 $diagnosticFinished = false;
 $diagnosticReport = array(
     'format' => 'PRISMA_DATA_PANEL_DIAGNOSTIC_V1',
+    'diagnostic_revision' => 2,
     'status' => 'STARTED', 'stage' => 'bootstrap',
     'php_version' => PHP_VERSION, 'php_sapi' => PHP_SAPI,
     'started_at_utc' => gmdate('c'), 'database_connections' => false,
@@ -63,6 +64,48 @@ prismaDiagnosticCheck('package_manifest', is_file($diagnosticRoot . '/package.js
     hash_file('sha256', $diagnosticRoot . '/package.json') === '@@MANIFEST_SHA256@@', 'PACKAGE_MANIFEST_CHANGED');
 prismaDiagnosticCheck('python_runner', is_file($diagnosticRoot . '/run.py') &&
     hash_file('sha256', $diagnosticRoot . '/run.py') === '@@RUNNER_SHA256@@', 'PYTHON_RUNNER_CHANGED');
+// Inspect every pinned file, not only the Python entry point. Report names and
+// digests, never file contents or private configuration values. Do not repair
+// files, recalculate the manifest or launch a subprocess here.
+if ($diagnosticReport['checks']['package_manifest']['ok']) {
+    $manifest = json_decode(file_get_contents($diagnosticRoot . '/package.json'), true);
+    $files = is_array($manifest) && isset($manifest['files']) ? $manifest['files'] : null;
+    if (!is_array($files) || count($files) === 0) {
+        prismaDiagnosticCheck('package_files', false, 'PACKAGE_FILE_INDEX_INVALID');
+    } else {
+        $different = array();
+        foreach ($files as $relative => $expected) {
+            $entry = array('file' => $relative);
+            if (!is_string($relative) || substr($relative, 0, 1) === '/' ||
+                strpos($relative, '\\') !== false || in_array('..', explode('/', $relative), true)) {
+                $entry['reason'] = 'UNSAFE_RELATIVE_PATH';
+                $different[] = $entry; continue;
+            }
+            $path = $diagnosticRoot;
+            $symlink = false;
+            foreach (explode('/', $relative) as $part) {
+                $path .= '/' . $part;
+                if (is_link($path)) { $symlink = true; break; }
+            }
+            if ($symlink) { $entry['reason'] = 'SYMLINK'; }
+            elseif (!file_exists($path)) { $entry['reason'] = 'MISSING'; }
+            elseif (!is_file($path)) { $entry['reason'] = 'NOT_A_REGULAR_FILE'; }
+            elseif (!is_readable($path)) { $entry['reason'] = 'UNREADABLE'; }
+            else {
+                $actual = @hash_file('sha256', $path);
+                if ($actual === false) { $entry['reason'] = 'HASH_UNAVAILABLE'; }
+                elseif ($actual !== $expected) {
+                    $entry['reason'] = 'SHA256_MISMATCH';
+                    $entry['expected_sha256'] = $expected;
+                    $entry['actual_sha256'] = $actual;
+                }
+            }
+            if (isset($entry['reason'])) { $different[] = $entry; }
+        }
+        prismaDiagnosticCheck('package_files', count($different) === 0, 'PACKAGE_FILES_DIFFER',
+            array('checked_files' => count($files), 'mismatches' => $different));
+    }
+}
 $configPath = $diagnosticRoot . '/config-private.php';
 prismaDiagnosticCheck('config_exists', is_file($configPath) && !is_link($configPath), 'CONFIG_PRIVATE_MISSING_OR_SYMLINK');
 if (is_file($configPath) && !is_link($configPath)) {

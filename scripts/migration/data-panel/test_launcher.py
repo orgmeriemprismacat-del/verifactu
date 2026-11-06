@@ -23,9 +23,9 @@ class LauncherStatus(unittest.TestCase):
         self.package.mkdir(mode=0o700)
         self.public = self.root / 'public'
         self.public.mkdir()
-        (self.package / 'package.json').write_text('{}')
         (self.package / 'run.py').write_text(
             'import json,sys\nc=json.load(sys.stdin)\nprint(json.dumps({"status":"PREPARED"}))\n')
+        (self.package / 'package.json').write_text(json.dumps({'files': {'run.py': self.sha('run.py')}}))
         for source, target in [('execute.php.in', 'executa-dades.php'),
                                ('comprova-dades.php.in', 'comprova-dades.php')]:
             text = (HERE / source).read_text()
@@ -107,6 +107,40 @@ class LauncherStatus(unittest.TestCase):
         self.assertFalse(status['python_executed'])
         self.assertFalse(status['database_connections'])
         self.assertFalse((self.package / 'results').exists())
+
+    def test_diagnostic_names_missing_and_changed_files_without_contents(self):
+        self.config()
+        missing = self.package / 'config-private.example.php'
+        changed = self.package / 'copy-contract.txt'
+        missing.write_text('original example')
+        changed.write_text('original contract')
+        manifest = self.package / 'package.json'
+        old = self.sha('package.json')
+        manifest.write_text(json.dumps({'files': {p.name: self.sha(p.name) for p in (missing, changed)}}))
+        entry = self.package / 'comprova-dades.php'
+        entry.write_text(entry.read_text().replace(old, self.sha('package.json')))
+        missing.unlink()
+        changed.write_text('DO_NOT_EXPOSE_THIS_SECRET')
+        _, status = self.run_entry(name='comprova-dades.php')
+        evidence = status['checks']['package_files']['observed']
+        self.assertEqual(evidence['checked_files'], 2)
+        self.assertEqual({r['file']: r['reason'] for r in evidence['mismatches']},
+            {'config-private.example.php': 'MISSING', 'copy-contract.txt': 'SHA256_MISMATCH'})
+
+    def test_diagnostic_stops_at_symlinked_package_directory(self):
+        self.config()
+        outside = self.root / 'outside'
+        outside.mkdir()
+        (outside / 'fixture.txt').write_text('DO_NOT_EXPOSE_THIS_SECRET')
+        (self.package / 'linked').symlink_to(outside, target_is_directory=True)
+        manifest = self.package / 'package.json'
+        old = self.sha('package.json')
+        manifest.write_text(json.dumps({'files': {'linked/fixture.txt': '0' * 64}}))
+        entry = self.package / 'comprova-dades.php'
+        entry.write_text(entry.read_text().replace(old, self.sha('package.json')))
+        _, status = self.run_entry(name='comprova-dades.php')
+        self.assertEqual(status['checks']['package_files']['observed']['mismatches'],
+                         [{'file': 'linked/fixture.txt', 'reason': 'SYMLINK'}])
 
 
 if __name__ == '__main__':

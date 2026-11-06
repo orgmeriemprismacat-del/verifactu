@@ -56,6 +56,12 @@ carpeta. Aquest comprovador no executa Python, no connecta a les BD i no
 migra dades, independentment de l'acció configurada. Mostra la versió/SAPI
 PHP, els bloquejos de configuració i permisos i la disponibilitat dels
 fitxers i executables, sense incloure contrasenyes ni valors privats.
+La revisió 2 comprova també tots els fitxers del manifest. Si apareix
+`PACKAGE_FILE_CHANGED` en preparar, el camp `checks.package_files.observed.mismatches`
+del diagnòstic identifica els noms i distingeix absència, manca de lectura,
+enllaç simbòlic o hash diferent. No publica continguts ni repara o accepta
+automàticament una diferència. `config-private.php` és la configuració editable;
+la plantilla `config-private.example.php` forma part del paquet pinat.
 
 El llançador revisat escriu `resultat-ultim.json` a l'inici, mentre executa
 Python, en els errors i al final. `STARTED`, `RUNNING` o `INTERRUPTED` **no**
