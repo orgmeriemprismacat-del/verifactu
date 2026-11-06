@@ -1,0 +1,119 @@
+<?php
+declare(strict_types=1);
+umask(0077);
+ini_set('display_errors', '0');
+ini_set('log_errors', '0');
+$root = __DIR__;
+$output = $root . '/diagnosi-idpag.json';
+$finished = false;
+$status = ['status' => 'STARTED', 'diagnostic_revision' => 1,
+    'started_at_utc' => gmdate('c'), 'database_writes' => false,
+    'migration_executed' => false];
+function prismaDiagnosticWrite(string $path, array $value): bool {
+    if (is_link($path)) { return false; }
+    $temp = $path . '.' . getmypid() . '.tmp';
+    $stream = @fopen($temp, 'x');
+    if ($stream === false) { return false; }
+    $json = json_encode($value, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) . "\n";
+    $written = @fwrite($stream, $json);
+    @fclose($stream);
+    if ($written !== strlen($json) || !@rename($temp, $path)) {
+        @unlink($temp); return false;
+    }
+    return true;
+}
+register_shutdown_function(function () use (&$finished, &$status, $output): void {
+    if ($finished) { return; }
+    while (ob_get_level() > 0) { @ob_end_clean(); }
+    $status['status'] = 'INTERRUPTED';
+    $status['code'] = 'PHP_TERMINATED_BEFORE_COMPLETION';
+    prismaDiagnosticWrite($output, $status);
+});
+if (!prismaDiagnosticWrite($output, $status)) {
+    $finished = true;
+    echo "DIAGNOSIS_CANNOT_WRITE_RESULT\n"; exit(2);
+}
+try {
+    if (PHP_SAPI !== 'cli' || PHP_VERSION_ID < 80000) {
+        throw new RuntimeException('PHP8_CLI_REQUIRED');
+    }
+    if (function_exists('set_time_limit')) { @set_time_limit(0); }
+    $file = $root . '/config-private.php';
+    if (is_link($file) || !is_file($file) || (fileperms($file) & 0777) !== 0600) {
+        throw new RuntimeException('CONFIG_PRIVATE_0600_REQUIRED');
+    }
+    ob_start();
+    $config = require $file;
+    ob_end_clean();
+    if (!is_array($config)) { throw new RuntimeException('INVALID_CONFIG'); }
+    $public = realpath((string) ($config['document_root'] ?? ''));
+    if ($public === false || $public === '/' || $root === $public
+        || str_starts_with($root . '/', $public . '/')) {
+        throw new RuntimeException('PACKAGE_MUST_BE_PRIVATE');
+    }
+    $python = $config['python_binary'] ?? '/usr/bin/python3';
+    if (!is_string($python) || !str_starts_with($python, '/') || !is_executable($python)) {
+        throw new RuntimeException('PYTHON_BINARY_REQUIRED');
+    }
+    if (!function_exists('proc_open')) { throw new RuntimeException('PROC_OPEN_REQUIRED'); }
+    $logs = $root . '/results';
+    if (is_link($logs) || !is_dir($logs) || (fileperms($logs) & 0777) !== 0700) {
+        throw new RuntimeException('PRIVATE_RESULTS_0700_REQUIRED');
+    }
+    $prefix = $logs . '/diagnosi-idpag-' . gmdate('Ymd-His') . '-' . bin2hex(random_bytes(4));
+    $source = <<<'PRISMA_READONLY_DIAGNOSTIC'
+__PYTHON_SOURCE__
+PRISMA_READONLY_DIAGNOSTIC;
+    // Separate diagnostic entrypoint: never run panel.execute or any migration.
+    $config['allow_writes'] = false;
+    $config['factures_writers_quiesced'] = false;
+    $config['action'] = 'check-idpag-readonly';
+    $config['databases'] = ['WEB' => $config['databases']['WEB'] ?? []];
+    $process = proc_open([$python, '-B', '-c', $source, $root],
+        [0 => ['pipe', 'r'], 1 => ['file', $prefix . '.json', 'x'],
+         2 => ['file', $prefix . '.stderr', 'x']], $pipes, $root);
+    if (!is_resource($process)) { throw new RuntimeException('PYTHON_START_FAILED'); }
+    $payload = json_encode($config, JSON_THROW_ON_ERROR);
+    $offset = 0;
+    while ($offset < strlen($payload)) {
+        $written = fwrite($pipes[0], substr($payload, $offset));
+        if ($written === false || $written === 0) {
+            fclose($pipes[0]); proc_terminate($process); proc_close($process);
+            throw new RuntimeException('CONFIG_PIPE_FAILED');
+        }
+        $offset += $written;
+    }
+    fclose($pipes[0]);
+    $status['status'] = 'RUNNING';
+    $status['report'] = basename($prefix . '.json');
+    if (!prismaDiagnosticWrite($output, $status)) {
+        proc_terminate($process); proc_close($process);
+        throw new RuntimeException('RESULT_WRITE_FAILED');
+    }
+    $exit = proc_close($process);
+    $detail = json_decode((string) @file_get_contents($prefix . '.json'), true);
+    if (!is_array($detail)) { throw new RuntimeException('PYTHON_RESULT_MISSING'); }
+    $status = array_merge($status, $detail);
+    $status['exit_code'] = $exit;
+    $status['finished_at_utc'] = gmdate('c');
+    if ($exit !== 0) { $status['status'] = 'BLOCKED'; }
+    if (!prismaDiagnosticWrite($output, $status)) { throw new RuntimeException('RESULT_WRITE_FAILED'); }
+    $finished = true;
+    echo json_encode(['status' => $status['status'], 'result' => 'diagnosi-idpag.json']) . "\n";
+    exit($exit === 0 ? 0 : 2);
+} catch (Throwable $error) {
+    while (ob_get_level() > 0) { @ob_end_clean(); }
+    $known = ['PHP8_CLI_REQUIRED', 'CONFIG_PRIVATE_0600_REQUIRED', 'INVALID_CONFIG',
+        'PACKAGE_MUST_BE_PRIVATE', 'PYTHON_BINARY_REQUIRED', 'PROC_OPEN_REQUIRED',
+        'PRIVATE_RESULTS_0700_REQUIRED', 'PYTHON_START_FAILED', 'CONFIG_PIPE_FAILED',
+        'PYTHON_RESULT_MISSING', 'RESULT_WRITE_FAILED'];
+    $status['status'] = 'BLOCKED';
+    $status['code'] = $error->getFile() === __FILE__ && in_array($error->getMessage(), $known, true)
+        ? $error->getMessage() : 'PHP_DIAGNOSIS_FAILED';
+    $status['finished_at_utc'] = gmdate('c');
+    prismaDiagnosticWrite($output, $status);
+    $finished = true;
+    echo json_encode(['status' => 'BLOCKED', 'code' => $status['code'],
+        'result' => 'diagnosi-idpag.json']) . "\n";
+    exit(2);
+}
