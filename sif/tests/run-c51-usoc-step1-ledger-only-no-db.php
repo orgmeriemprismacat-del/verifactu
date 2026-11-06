@@ -77,14 +77,16 @@ deny(fn()=>Policy::inspectPrefixReview($bad),'SELECTED90_STATE_NOT_QUALIFIED');
 $approved=$proposal;$approved['status']='APPROVED';
 $approved['approval']=['approved_by'=>'synthetic-operator','approved_at'=>'2026-11-06T18:00:00+01:00',
     'source_reference'=>'synthetic-clone-only','scope_statement'=>Policy::SCOPE];
-$approved['evidence']=['backup_restore_sha256'=>str_repeat('1',64),
-    'clone_rehearsal_sha256'=>str_repeat('2',64),
-    'physical_change_origin_note'=>'origin uncertain; operator has reviewed this state'];
+$approved['evidence']=['current_backup_operator_attestation'=>Policy::BACKUP_OPERATOR_ATTESTATION,
+    'no_clone_operator_directive'=>Policy::CLONE_OPERATOR_DECLINED,
+    'physical_change_origin_note'=>'Source of preexisting DDL uncertain, disclosed to operator'];
 Policy::assertApproved($approved,$candidate);
 $wrong=$approved;$wrong['approval']['scope_statement']='EXECUTE_ALL_90';
 deny(fn()=>Policy::assertApproved($wrong,$candidate),'LEDGER_ONLY_SCOPE_REQUIRED');
-$wrong=$approved;$wrong['evidence']['clone_rehearsal_sha256']='not-a-hash';
-deny(fn()=>Policy::assertApproved($wrong,$candidate),'BACKUP_CLONE_HASH_REQUIRED');
+$wrong=$approved;$wrong['evidence']['no_clone_operator_directive']='ANOTHER_VALUE';
+deny(fn()=>Policy::assertApproved($wrong,$candidate),'EXPLICIT_BACKUP_AND_NO_CLONE_DECISION_REQUIRED');
+$wrong=$approved;$wrong['evidence']['current_backup_operator_attestation']='';
+deny(fn()=>Policy::assertApproved($wrong,$candidate),'BACKUP_ATTESTATION_AND_PROVENANCE_REQUIRED');
 $wrong=$approved;$wrong['candidate_sha256']=str_repeat('0',64);
 deny(fn()=>Policy::assertApproved($wrong,$candidate),'PERMIT_BINDING_CHANGED');
 final class PureNoDbPDO extends PDO {
