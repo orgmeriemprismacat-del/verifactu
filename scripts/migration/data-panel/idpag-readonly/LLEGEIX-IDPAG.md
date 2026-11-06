@@ -82,8 +82,9 @@ vuit SHA abans de generar el PHP. No s'afirma integració a main.
 correcte, endarrerit i buit; taula absent; CHECK absent; valors negatius;
 servidor equivocat; canvi de pla; rollback/release davant d'error; bloqueig
 d'escriptures; integritat del bundle. Passen localment. No són una prova
-MySQL real ni una execució PHP del nou fitxer: aquesta validació resta
-pendent del hosting. El wrapper deriva del diagnòstic CLI ja utilitzat.
+MySQL real ni una execució PHP local. La responsable ha validat la revisió 2
+al hosting amb el rebut descrit al final. El wrapper deriva del diagnòstic
+CLI ja utilitzat.
 
 Regressions canòniques: 4 proves pures passen; 13 proves MySQL omeses per
 absència del socket de laboratori. Prova addicional de l'adaptador complet
@@ -106,3 +107,18 @@ que el comptador estigui buit: els planificadors no el llegien quan
 rebutjaven l'estructura. La revisió 2 ha de llegir-lo de nou al destí.
 El màxim observat era 184555 a inscripcions i 184553 a respGrups;
 aquests valors són evidència de la primera lectura, no un valor fix per aplicar.
+
+## Resultat real de la revisió 2
+
+El rebut diagnosi-idpag(1).json, finalitzat el 06/11/2026 a les 21:21:02
+Europe/Madrid, confirma HIGHWATER_VERIFIED, exit_code=0 i cap review_code.
+Estructura ALREADY_PRESENT, action=NONE i una fila; highwater ALREADY_AHEAD.
+Comptador actual i objectiu: 2000000. Màxim observat d'inscripcions: 184555;
+de respGrups: 184553. No cal inicialitzar, elevar ni abaixar el comptador.
+No hi ha escriptures ni reserves d'ID. La lectura nova supera la incertesa
+sobre el comptador del diagnòstic 1 i acredita l'execució PHP al hosting.
+
+SHA-256 del rebut: 7b46dcc4b1d49531c2944340eb3fadbe65e053008b72ee0d89387d7e6bc8104f.
+La validació és de l'estat observat: no acredita agrupacions PACK/GRUP,
+activació de l'assignador ni tancament global. Evidència i límits ampliats
+al document de coordinació EXEC-MIGRACIO-COORDINACIO-C51-DADES-2026-11-06-03.
