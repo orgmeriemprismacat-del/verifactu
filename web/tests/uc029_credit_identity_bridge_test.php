@@ -107,8 +107,8 @@ $read = static function (string $env, string $origin, string $uid, string $mac)
         )) return $attestedRow;
     return [];
 };
-$verifyHolder = static fn (array $data, callable $lookup = $read): bool =>
-    Holder::verify($data, 'development', $principal['origin'], $pepper, $lookup);
+$verifyHolder = static fn (array $data, ?callable $lookup = null): bool =>
+    Holder::verify($data, 'development', $principal['origin'], $pepper, $lookup ?? $read);
 $check($verifyHolder($payload), 'SIF verified mapping of authenticated account');
 $check(!$verifyHolder(array_replace($payload, ['moodle_user_id' => '20'])),
     'another Moodle account cannot access the owner');
