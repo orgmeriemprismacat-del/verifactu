@@ -10,28 +10,36 @@ EXEC-MIGRACIO-SUPLEMENT-CONFLICTES-DEV-2026-11-06-02.
 «i aixo que queda fora a on es fara?» i «i okay mentre tinguis present
 l'altre xat i no ens trepitjgem».
 
-La separació anterior es conserva: aquest front carrega i verifica les
-dades WEB/GESTIO/INTRA; el xat «Executar migracions database» porta
-l'estructura SIF i el recorregut C51. La PR #1606 conté correccions de
-preflight d'aquell front. Aquest document no assigna ni dóna per implementat
-en #1606 tot el treball C51 pendent.
+### Aclariment posterior: continuïtat del front de dades en aquest xat
 
-Pauta operativa d'aquest front per complir la petició: donar per tancada
-la càrrega del suplement i deixar la continuació d'IDPAG, RBAC, UC-011 i
-postflight al recorregut C51, concentrant-ne l'execució al xat
-«Executar migracions database». No obrir aquí un segon paquet ni writer.
-És una organització tècnica proposada per l'agent; no una nova autorització
-d'escriptura ni evidència que l'altre xat ja hagi rebut o executat la feina.
+La responsable respon «pero llavors no continuem aqui?». L'agent corregeix
+la seva proposta de traspassar tota la continuació a l'altre xat.
+**SUPERADA PER aquest aclariment** aquella proposta organitzativa, que no
+havia estat confirmada com un trasllat de responsabilitat. Es reprèn la
+separació original entre dades i estructura SIF; el no-solapament segueix vigent.
+
+Aquest xat continua el front de dades: revisió IDPAG, permisos INTRA/RBAC,
+preparació de l'històric UC-011 i comprovacions finals de dades. El suplement
+ja aplicat continua tancat i no s'ha de repetir. L'altre xat manté les
+migracions d'estructura SIF i les seves correccions/preflights, inclosa #1606.
+No s'infereix que la seva estructura ja estigui llesta ni que hagi rebut
+aquest aclariment.
 
 ## Repartiment i condicions de continuació
 
 | Treball | Punt de continuació |
 | --- | --- |
-| 976 actualitzacions, lot de 3.041 files, 34 INTRA preservades i 65 còpies administratives | Suplement #1605 tancat operativament; conservar rebuts i journals |
-| Estructura SIF, preflight i correccions USOC/dashboard | Front C51 de l'altre xat; #1606 segons el seu abast |
-| Reconciliació IDPAG i permisos INTRA/RBAC | Continuació C51 amb els executors canònics existents |
-| Històric SIF i enllaços UC-011 | Continuació C51 quan l'estructura estigui verificada; mateix importador propietari |
-| Recompte, relacions entre les quatre BD i postflight | Tancament únic C51 després de conciliar totes les fases |
+| 976 actualitzacions, lot de 3.041 files, 34 INTRA preservades i 65 còpies administratives | Aquest xat: bloc aplicat i verificat, sense repetir-lo |
+| Estructura SIF, preflight i correccions USOC/dashboard | Altre xat «Executar migracions database», segons l'abast del seu front |
+| Reconciliació IDPAG i permisos INTRA/RBAC | Aquest xat: primer diagnòstic de lectura, després executors canònics i els seus guards |
+| Històric SIF i enllaços UC-011 | Aquest xat: preparació i continuació de dades, condicionada a estructura SIF verificada i mateix importador propietari |
+| Recompte, relacions entre les quatre BD i postflight | Aquest xat: consolidació dels rebuts de dades i d'estructura, sense declarar un PASS abans d'obtenir-los |
+
+Primer pas de dades: revisar el contracte i l'estat viu d'IDPAG mitjançant
+els comprovadors de lectura existents. Localitzar un comprovador no equival
+a executar-lo ni a verificar la BD. Qualsevol dependència estructural SIF
+es retorna al front que ja la porta; no es crea aquí una implementació
+competidora de #1606 ni es modifica el seu paquet.
 
 Els controls de l'importador, els permisos i els escriptors aturats
 continuen vigents. No executar suplement i C51 alhora, no importar dumps
@@ -41,7 +49,7 @@ document no substitueix els seus guards ni converteix un REVIEW global en PASS.
 
 Els xats no disposen d'una sincronització automàtica contínua. Abans d'un
 canvi, consultar les decisions, les PR obertes i els darrers rebuts.
-La recepció d'aquest traspàs a l'altre xat no s'ha observat. No s'han enviat
+La recepció d'aquest repartiment a l'altre xat no s'ha observat. No s'han enviat
 missatges ni s'ha modificat el seu codi, la seva branca o el seu paquet.
 
 ## Resultat de Comvive aportat per la responsable
@@ -89,8 +97,9 @@ descrits. La instrucció final és mantenir allow_writes=false,
 factures_writers_quiesced=false i action=verify; no s'ha inspeccionat
 la configuració efectiva posterior de la responsable.
 
-Alternativa rebutjada: iniciar IDPAG/RBAC/UC-011 en paral·lel des d'aquest
-xat, que duplicaria la coordinació i podria competir pel destí.
+Alternativa rebutjada: executar la mateixa fase des dels dos xats o deixar
+que una fase de dades escrigui mentre el front estructural modifica el destí.
+Continuar aquí amb dades diferenciades no és duplicar el front d'estructura.
 La continuació C51 ha de verificar els seus requisits, no inferir-los
 de l'èxit del suplement.
 
