@@ -266,3 +266,40 @@ obre WEB encara que config indiqui apply i altres BD. No és prova MySQL.
 PHP no disponible a l'executor; fitxer nou pendent del rebut del hosting.
 Cap SQL remot, escriptura, activació, desplegament o merge de l'agent.
 Guia: scripts/migration/data-panel/idpag-readonly/LLEGEIX-RELACIONS.md.
+
+## Prioritat corregida per la responsable: acabar la migració de dades
+
+Font expressa: «vale pero aixo no es migració de dades i jo vull acabar
+amb la migracio de dades». SUPERADA la proposta operativa anterior de fer
+executar comprova-relacions.php com a següent pas obligatori.
+L'eina es conserva, però queda ajornada; no és un requisit afegit per aquest
+front per començar la càrrega històrica. Es mantenen les comprovacions
+necessàries dins dels executors canònics i el postflight de tancament.
+
+Objectiu d'aquest xat: completar les importacions pendents i consumir els
+rebuts reals. El suplement no fiscal ja aplicat no es repeteix: 976 UPDATE,
+lot derivat de 3041 files amb 34 INTRA preservades i 65 còpies administratives.
+El comptador IDPAG ja està verificat a 2000000. Els permisos INTRA actuals
+continuen sota el seu front propietari i s'han de conciliar sense revertir-los.
+
+Materials històrics existents recuperats del mateix paquet C51:
+374 casos (335 C46 + 39 C50). Verificats localment els 800 fitxers del manifest
+d'actius immutable, sense cap absència o hash/mida divergent. És integritat
+del material preparat, NO importació ni acceptació del destí.
+Inventari SHA-256: 25374b46ac38681c72cb46133b803b9a27592534dc376c29142a0748a7023115.
+Control material374 SHA-256: df53e6e21fc38805d47d94c611bcb81d7766702851a420b07ad148d46113bd64.
+
+Via de dades existent: estructura i coexistència verificades → permisos
+finits del mateix importador → pas27 (374 imports/replays UC011) →
+anotacions additives del pas29 → projeccions documentals30/30A →
+tancament31/32. No instruir executar27 directament sense els seus predecessors.
+No es crea un altre importador, ledger, paquet de dades rival, BD o clon.
+
+La dependència immediata continua essent el resultat estructural SIF de
+l'altre xat. #1606 consultada a d1d6dc443fa2b662879d858b052a0b73f78b9a9a;
+aquest front no disposa encara d'un rebut actual que acrediti completitud
+148/149 després de les correccions v10. No inferir absència de dades ni
+aplicació només per existir codi/ZIP o per una cerca parcial de converses.
+Quan s'aporti aquell resultat, continuar aquí la mateixa via de càrrega
+històrica i enllaços WEB, amb els controls del destí real. Sense duplicar
+el front SIF, fer SQL manual, inventar marcadors o demanar repetir càrregues.
