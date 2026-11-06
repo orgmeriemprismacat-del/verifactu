@@ -29,7 +29,7 @@ La pantalla comparteix la sessió `PRISMA_INTRA_DEV_SESSION`; requereix sessió 
 
 ## Visibilitat i privilegis
 
-- `rols.ROL = 'SUPERADMIN'` té un ID numèric real, assignat únicament a `meriem_developer` i `77922662l`.
+- `rols.ROL = 'SUPERADMIN'` té un ID numèric real, assignat únicament a `meriem_developer` i `77922662`.
 - Aquest ID s'afegeix a tots els `apartats.ROLS_VISUALITZAR` existents, sense eliminar els IDs previs. Es conserva `ROLS_EDITAR` i `ROLS_ENVIAR_MSG` d'aquests apartats.
 - El nou apartat només té el rol SUPERADMIN a les tres ACL; `ADMIN` és funcional i no hereta SUPERADMIN.
 - L'enllaç nou és literal en `IntranetDevHome::link()`; no s'executen rutes arbitràries derivades de la taula apartats. Per als dos titulars, el sidebar reconeix el rol SUPERADMIN encara que el seu ID sigui 10, 11, 12 o 72, sense eliminar l'exclusió d'aquests IDs per als altres rols.
@@ -56,7 +56,7 @@ La pantalla comparteix la sessió `PRISMA_INTRA_DEV_SESSION`; requereix sessió 
    i un ROLLBACK no reverteix aquests canvis d'esquema.
 4. A `private/config/intra-dev-access.json` (fora de Git), **només després**
    de comprovar l'ID real, l'operador autoritzat pot afegir
-   `"additional_admin_account": {"username":"77922662l","account_id": ID_REAL}`.
+   `"additional_admin_account": {"username":"77922662","account_id": 1}`.
    No publicar secrets ni inventar IDs. Si `HAS_CREDENTIAL=0`, el segon
    compte encara no pot entrar; el bootstrap `preparar-acces-dev.php`
    continua reservat a meriem_developer i no s'ha d'ampliar a cegues.
@@ -88,3 +88,11 @@ La pantalla comparteix la sessió `PRISMA_INTRA_DEV_SESSION`; requereix sessió 
   regressions. El manifest privat V2 es manté privat.
 
 **Verificació local 05/11/2026:** PHP 8.4.24: `access_manager_policy_test.php` i `test-superadmin-dev-allowed-accounts.php` PASS sobre els quatre blobs Git amb SHA idèntic als fitxers provats. Revisió estructural de 16 controls de sessió, gateway, menú, rol, perfil i flag PASS; sense CI remot disponible. Aquesta verificació permet integrar el codi **desactivat** en `main`, no activar-lo. **No hi ha prova del conjunt complet PHP CLI, cap MySQL/HTTP real, cap FTP ni edició de comptes al servidor.** Estat independent: CÓDI INTEGRABLE / FUNCIONALITAT NO VERIFICADA / NO DESPLEGADA.
+
+## Preflight de dades reals (06/11/2026)
+
+La fila `usuaris.ID=1` s'identifica com a `77922662`, sense lletra final, amb rols `6|7|70|71|77|0` i **sense PASSWORD**; `usuaris.ID=17`, `meriem_developer`, té rols `1|8` i contrasenya configurada. La migració ha quedat corregida per exigir aquests IDs i noms exactes i no sobreescriure ni perdre rols anteriors. Cap compte s'ha creat ni reanomenat.
+
+L'absència de contrasenya a la fila 1 és un bloqueig **de login secundari**, no un motiu per alterar-la directament via SQL en clar. Cal dissenyar i provar una alta de credencials DEV autenticada, segura i excepcional abans d'activar aquest login. No utilitzar el bootstrap `preparar-acces-dev.php` del compte 17 per convertir-lo en un reset arbitrari.
+
+L'absència del rol i de l'apartat a la consulta de phpMyAdmin confirma que la migració **encara no s'ha aplicat**. Després de validar que les taules són InnoDB i els permisos de l'operador, executar les migracions en ordre i comprovar els resultats. No donar per fet que phpMyAdmin permet CREATE PROCEDURE/ALTER sense comprovació.
