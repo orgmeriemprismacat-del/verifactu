@@ -169,6 +169,30 @@ try {
 
 	$connexio = new ConnexioBBDDSTMT();
 	$connexio->connectarBD();
+	// DEV-only: promotions use non-unique coupon indexes with FOR UPDATE.
+	// READ COMMITTED disables the InnoDB gap locks required for a safe claim.
+	// Configure only this new WEB-DEV mysqli session, before the UC107 lock,
+	// receipt or transaction. Never change GLOBAL or PRE/PROD MySQL settings.
+	// The promotion guard still verifies isolation and InnoDB before any write.
+	if (($promocioAplicada !== '' || $promocioATrobadaplicada !== '')
+		&& getenv('SIF_ENV') === 'development'
+		&& $connexio->nomBD === 'web_dev') {
+		try {
+			if ($connexio->connexio->query(
+				'SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ'
+			) !== true) {
+				throw new RuntimeException('COURSE_PROMOTION_SESSION_ISOLATION_SETUP_FAILED');
+			}
+		} catch (Throwable $isolationError) {
+			// No code, identity, SQL or client values in operational logs.
+			error_log('UC020A PROMOTION_SESSION_ISOLATION_SETUP_FAILED '
+				. get_class($isolationError));
+			http_response_code(503);
+			$connexio->desconectarBD();
+			echo 'Error: ara no es pot validar la promoció. Contacta amb secretaria.';
+			return;
+		}
+	}
 	// Reject an incompletely migrated WEB schema before any UC107 lock,
 	// IDPAG reservation, outgoing mail or enrollment transaction.
 	Uc087EnrollmentSchemaGuard::assertReady($connexio->connexio);
