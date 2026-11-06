@@ -343,6 +343,84 @@ final class MigrationRunner
             throw new \RuntimeException('REVIEWED_COEXISTENCE_HOLD_SCHEMA_BINDING_CHANGED');
     }
 
+    /** Dedicated, no-DDL qualification for the single observed-complete USOC step1. */
+    public function planUsocStep1LedgerOnly(\PDO $db, string $reviewedPlanPath, string $expectedPlanSha256,
+        string $expectedSchema, string $expectedServerUuid): array
+    {
+        if ($this->devTransitionAuthority===null || $this->devTransitionAuthority->permitSha256()!==null)
+            throw new \RuntimeException('USOC_STEP1_PREVIEW_AUTHORITY_REQUIRED');
+        $this->devTransitionAuthority->assertRequest($expectedSchema,$expectedServerUuid,90,$expectedPlanSha256);
+        $full=$this->planStructurePrefix($db,$reviewedPlanPath,$expectedPlanSha256,
+            $expectedSchema,$expectedServerUuid,90);
+        $candidate=SifUsocStep1LedgerReconciliation::inspectPrefixReview($full);
+        // The prefix plan already calls the source1 after-guard; reassert the
+        // final native CHECK under exactly the same canonical selected90 guard.
+        $source=$this->databaseDir.'/migrations/'.SifUsocStep1LedgerReconciliation::SOURCE;
+        $this->assertStructurePrefixAfter($db,$source,array_keys($full['review_binding']['selected_files']));
+        return ['candidate'=>$candidate,
+            'permit_proposal'=>SifUsocStep1LedgerReconciliation::permitProposal($candidate),
+            'read_only'=>true,'schema_writes_performed'=>false,'ledger_modified'=>false,
+            'other_selected90_migrations_executed'=>0,'application_allowed'=>false];
+    }
+
+    /** Only canonical ledger attribution; this route can NEVER execute the DDL. */
+    public function reconcileUsocStep1LedgerOnly(\PDO $db,string $reviewedPlanPath,string $expectedPlanSha256,
+        string $expectedSchema,string $expectedServerUuid,array $reviewedCandidate,array $privatePermit,
+        string $confirmation,bool $writersQuiesced): array
+    {
+        if ($this->devTransitionAuthority===null || $this->devTransitionAuthority->permitSha256()!==null)
+            throw new \RuntimeException('USOC_STEP1_PREVIEW_AUTHORITY_REQUIRED');
+        $this->devTransitionAuthority->assertRequest($expectedSchema,$expectedServerUuid,90,$expectedPlanSha256);
+        SifUsocStep1LedgerReconciliation::assertApproved($privatePermit,$reviewedCandidate);
+        if ($confirmation!==SifUsocStep1LedgerReconciliation::CONFIRMATION || !$writersQuiesced)
+            throw new \InvalidArgumentException('USOC_STEP1_SPECIFIC_CONFIRMATION_AND_QUIESCENCE_REQUIRED');
+        if ($db->inTransaction()) throw new \RuntimeException('USOC_STEP1_DEDICATED_SESSION_REQUIRED');
+        return $this->withMigrationLock($db,function()use($db,$reviewedPlanPath,$expectedPlanSha256,
+            $expectedSchema,$expectedServerUuid,$reviewedCandidate,$privatePermit):array {
+            $fresh=$this->planUsocStep1LedgerOnly($db,$reviewedPlanPath,$expectedPlanSha256,
+                $expectedSchema,$expectedServerUuid)['candidate'];
+            if($fresh!==$reviewedCandidate) throw new \RuntimeException('USOC_STEP1_PHYSICAL_OR_REVIEW_BINDING_CHANGED');
+            SifUsocStep1LedgerReconciliation::assertApproved($privatePermit,$fresh);
+            $file=$this->databaseDir.'/migrations/'.SifUsocStep1LedgerReconciliation::SOURCE;
+            $db->beginTransaction();
+            try {
+                // Repeat the complete SELECT-only 90-prefix proof inside the
+                // InnoDB transaction, immediately before the sole ledger INSERT.
+                $inside=$this->planUsocStep1LedgerOnly($db,$reviewedPlanPath,$expectedPlanSha256,
+                    $expectedSchema,$expectedServerUuid)['candidate'];
+                if($inside!==$reviewedCandidate) throw new \RuntimeException('USOC_STEP1_CHANGED_DURING_LOCKED_TRANSACTION');
+                $record=$db->prepare('INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES (?, ?)');
+                if(!$record instanceof \PDOStatement) throw new \RuntimeException('USOC_STEP1_CANONICAL_RECORD_UNAVAILABLE');
+                $this->recordCanonicalMigration($record,SifUsocStep1LedgerReconciliation::SOURCE,$file,
+                    SifUsocStep1LedgerReconciliation::SOURCE_SHA256);
+                // Only the new first ledger entry may have appeared. The
+                // complete 58-source historical baseline remains SHA-verified.
+                [$plan,$canonical]= $this->structurePrefixInputs($reviewedPlanPath,$expectedPlanSha256,90);
+                $applied=$this->structureLedger($db,$canonical);
+                $pendingNames=array_column($plan['files'],'migration_file');
+                $selected=array_slice($pendingNames,0,90);
+                $baseline=array_diff_key($canonical,array_flip($pendingNames));
+                $this->assertHistoricalPrefixLedgerPosition($db,$applied,$canonical,$baseline,$selected);
+                if(count($applied)!==count($baseline)+1
+                    ||($applied[SifUsocStep1LedgerReconciliation::SOURCE]??null)!==SifUsocStep1LedgerReconciliation::SOURCE_SHA256)
+                    throw new \RuntimeException('USOC_STEP1_ONE_CANONICAL_LEDGER_ROW_NOT_PROVEN');
+                $this->assertStructurePrefixAfter($db,$file,$selected);
+                $db->commit();
+            } catch (\Throwable $e) {
+                if($db->inTransaction()) $db->rollBack();
+                throw $e;
+            }
+            return ['format'=>'PRISMA_C51_USOC_STEP1_LEDGER_ONLY_RESULT_V1',
+                'schema'=>$expectedSchema,'source'=>SifUsocStep1LedgerReconciliation::SOURCE,
+                'source_sha256'=>SifUsocStep1LedgerReconciliation::SOURCE_SHA256,
+                'review_sha256'=>SifUsocStep1LedgerReconciliation::digest($reviewedCandidate),
+                'permit_sha256'=>SifUsocStep1LedgerReconciliation::digest($privatePermit),
+                'newly_registered'=>1,'other_migrations_executed'=>0,
+                'ddl_executed'=>0,'business_dml_executed'=>0,'canonical_ledger_inserts'=>1,
+                'full_package_certified_complete'=>false,'application_allowed'=>false];
+        });
+    }
+
     /**
      * SELECT-only review of an explicitly bounded prefix of the ORIGINAL plan.
      * Already applied prefix entries remain selected on replay: the window never
@@ -396,6 +474,7 @@ final class MigrationRunner
                 __DIR__.'/structure-canonical-parent-contracts.json',
                 __DIR__.'/Uc090ReviewerActionCapacityMigrationGuard.php',
                 __DIR__.'/SifBaselineCheckReconciliationGuard.php', __DIR__.'/SifBaselineCheckContractManifest.php',
+                __DIR__.'/SifUsocStep1LedgerReconciliation.php',
                 __DIR__.'/MigrationReadOnlyPdo.php', __DIR__.'/Uc010MigrationReadinessInspector.php',
                 dirname(__DIR__).'/Repository/CommercialOperationRepository.php',
                 dirname(__DIR__).'/Exception/SifException.php',
