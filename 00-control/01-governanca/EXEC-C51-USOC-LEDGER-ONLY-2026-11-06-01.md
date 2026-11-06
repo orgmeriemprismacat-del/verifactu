@@ -68,3 +68,23 @@ El cron **de només lectura** `c51-usoc-ledger-v9-readonly.php` ha finalitzat am
 La responsable del projecte ha respost **«sí»** a la pregunta concreta sobre si disposa d'una **còpia de seguretat actual de `sif_dev`, feta després dels canvis del dia, que es pugui restaurar**. Aquesta és una **declaració de l'operadora**, no un comprovant tècnic; la còpia no s'ha transferit, i no es requereix que s'enviïn dades fiscals pel xat.
 
 **Estat de la prova:** còpia declarada **DISPONIBLE**, restauració efectiva **NO ACREDITADA**, prova de la via `ledger-only` en clon aïllat MySQL 8.0.40 **NO EXECUTADA**, nota de procedència de l'ALTER preexistent **INCERTA**. El permís de `SifUsocStep1LedgerReconciliation` encara exigeix hashes de proves de restauració i de clon, no simplement una afirmació de disponibilitat. No convertir automàticament la confirmació de còpia en aprovació de registre SQL.
+
+## Opció operativa posterior: còpia actual, sense base de dades nova
+
+**Instrucció explícita de la responsable (06/11/2026):** «no vull estar fent mes base de dades per realitzar una migracio. si us plau. continua fent simplement migracio». Ja havia confirmat «sí» a l'existència de la còpia de seguretat actual de `sif_dev` després dels canvis del dia.
+
+Per a **l'únic INSERT de reconciliació del ledger d'USOC #1**, s'accepta procedir sota aquesta decisió operativa específica **sense un clon**, assumint que el backup és una declaració de l'operadora i **no una restauració provada**. L'origen de l'ALTER del CHECK ja finalitzat es conserva com a **desconegut**. Aquesta opció no és aplicable automàticament a la resta de 89 migracions amb DDL ni a la migració #91.
+
+La política `SifUsocStep1LedgerReconciliation` ara obliga un permís delimitat, vinculat al SHA del candidat nou i als literals d'auditoria:
+- `CURRENT_SIF_DEV_BACKUP_CONFIRMED_BY_OPERATOR_AFTER_2026_11_06_CHANGES`;
+- `OPERATOR_DECLINES_NEW_MYSQL_DATABASE_FOR_LEDGER_ONLY_RECONCILIATION`;
+- `physical_change_origin_note` obligatori;
+- `scope_statement=LEDGER_ONLY_EXACT_USOC_SOURCE1_NO_DDL_NO_OTHER_MIGRATIONS`.
+
+**Eina real d'una sola invocació:** `c51-usoc-ledger-v10-apply.php` en paquet de conversa `c51-usoc-ledger-v10-comvive.zip`, SHA256 `41d2989dcaf2cfcd13c89ee178a986519cb19bb3bd770436b55cfdc42198267e`. Sobre la còpia de staging v9 verifica 1.263 fonts i els 149 SQL, aplica overlay de dos PHP del commit obert de #1606, genera staging v10 separat, fa un preflight complet de 90, construeix el permís específic basat en la directriu de l'operadora i crida exclusivament `MigrationRunner::reconcileUsocStep1LedgerOnly()`.
+
+L'únic SQL persistent previst és **un INSERT de `(MIGRATION_FILE,SHA256)`** a `sif_dev.sif_schema_migration` sota `GET_LOCK`, amb pre/postflight i transacció InnoDB. **0 DDL, 0 DML de negoci, 0 seeds i 0 execucions de les altres 89 migracions.** Si no coincideix el destí, les fonts, la clàusula final, el ledger o el review vinculant, es bloqueja. El resultat espera 59 entrades (58+1).
+
+Tests locals passats: tres PHP `-l`, tests purs de política i permisos (inclosos rebutjos de permisos modificats), CRC ZIP extern i de l'overlay, hash de les 1.263 fonts del staging v9, i smoke del cron fins al bloqueig esperat `ZipArchive` absent al model local (abans de MySQL). La infraestructura local no té `pdo_mysql` ni `ZipArchive`; **no es declara prova E2E real** i l'execució a Comvive encara no està reportada.
+
+**No inferir aplicació:** aquesta secció documenta una via executable i l'autorització d'abast; no afirma que hagi finalitzat la reconciliació ni autoritza migracions addicionals. La tasca s'ha d'executar una única vegada per l'operadora a Comvive i comprovar-ne el rebut.
