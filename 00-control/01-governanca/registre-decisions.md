@@ -4406,3 +4406,19 @@ Les 976 actualitzacions consten aplicades i verificades al hosting per la
 responsable. El nou adaptador està implementat i provat offline en #1605;
 PHP/MySQL del nou adaptador i recomptes després de l'esborrat pendents.
 No integrat a main, cap SQL remot de l'agent, canvi fiscal o tancament global.
+
+
+## EXEC-MIGRACIO-COORDINACIO-C51-DADES-2026-11-06-03 — Tancament del suplement i continuació única
+
+[Coordinació, abast i rebuts de Comvive](EXEC-MIGRACIO-COORDINACIO-C51-DADES-2026-11-06-03.md).
+ACORDADA la petició expressa de no solapar aquest front amb el xat
+«Executar migracions database». Suplement #1605 finalitzat i verificat
+segons els rebuts aportats; última verificació 06/11/2026 20:18:59 Madrid.
+976 actualitzacions, lot de 3.041 files, 34 INTRA preservades i 65 còpies
+administratives; informes detallats disponibles i límits del resum
+explicitats al document. SUPERADES només les pendències anteriors de
+primera validació al hosting; no es declara la migració global acabada.
+Pauta tècnica d'aquest front: càrrega tancada i continuació IDPAG/RBAC,
+UC-011 i postflight al recorregut C51 de l'altre xat, sense segon writer.
+No equival a recepció automàtica per l'altre xat ni a autorització nova;
+cap canvi a #1606, SQL remot de l'agent, merge o importació SIF.
