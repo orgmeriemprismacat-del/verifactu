@@ -19,8 +19,19 @@ final class SifBaselineCheckReconciliationGuard
 
     public static function supports(string $name): bool { return $name===self::MIGRATION; }
 
+    /**
+     * The selected90 read-only review may observe exactly one predecessor CHECK
+     * produced by registered source58 and replaced by selected step1. This is
+     * NOT permission to adopt it as the final CHECK or to execute any SQL.
+     */
+    public function inspectSelectedPrefix(\PDO $db, array $selected): array
+    {
+        $this->selected($selected);
+        return $this->inspect($db, true);
+    }
+
     /** Complete catalogue inspection; never executes any returned ADD. */
-    public function inspect(\PDO $db): array
+    public function inspect(\PDO $db, bool $selectedPrefixReview = false): array
     {
         $manifest=$this->manifest();
         $version=$this->rows($db,'SELECT VERSION() AS BASELINE_CHECK_MYSQL_VERSION');
@@ -53,14 +64,19 @@ final class SifBaselineCheckReconciliationGuard
               ON c.CONSTRAINT_SCHEMA=t.CONSTRAINT_SCHEMA AND c.CONSTRAINT_NAME=t.CONSTRAINT_NAME
             WHERE t.TABLE_SCHEMA=DATABASE() AND t.CONSTRAINT_NAME IN ($marks)
             ORDER BY t.CONSTRAINT_NAME,t.TABLE_NAME",$names);
-        $present=[];
+        $present=[];$predecessors=[];
         foreach ($actual as $row) {
             $name=$row['CONSTRAINT_NAME'];$check=$byName[$name]??null;
-            $this->need(is_array($check)&&!isset($present[$name])
+            $this->need(is_array($check)&&!isset($present[$name])&&!isset($predecessors[$name])
                 &&$row['TABLE_NAME']===$check['table']&&$row['CONSTRAINT_TYPE']==='CHECK'
                 &&$row['ENFORCED']==='YES', 'schema-wide name collision/type/enforcement differs: '.$name);
-            $this->need($this->nativeClause($row['CHECK_CLAUSE'])===$this->nativeClause($check['native_check_clause']),
-                'existing CHECK clause differs from latest producer: '.$check['table'].'.'.$name);
+            if ($this->nativeClause($row['CHECK_CLAUSE'])!==$this->nativeClause($check['native_check_clause'])) {
+                $this->need($selectedPrefixReview
+                    && $this->qualifiedOriginalUsocPredecessor($db,$row,$check,$manifest),
+                    'existing CHECK clause differs from latest producer: '.$check['table'].'.'.$name);
+                $predecessors[$name]=true;
+                continue;
+            }
             $present[$name]=true;
         }
         $this->qualifyExistingFundScope($db,$tables,$names,$manifest);
@@ -77,14 +93,17 @@ final class SifBaselineCheckReconciliationGuard
             $violations[$name]=$count[0]['VIOLATING_ROWS'];
             $this->need($count[0]['VIOLATING_ROWS']===0,
                 'pre-existing data violates CHECK: '.$table.'.'.$name.'; leave in REVIEW without overwriting');
-            if (isset($present[$name])) $presentNames[]=$name;else $missingNames[]=$name;
+            if (isset($present[$name])) $presentNames[]=$name;
+            elseif (!isset($predecessors[$name])) $missingNames[]=$name;
         }
         sort($presentNames,SORT_STRING);sort($missingNames,SORT_STRING);
+        $predecessorNames=array_keys($predecessors);sort($predecessorNames,SORT_STRING);
         return ['format'=>'PRISMA_SIF_BASELINE_CHECK_INSPECTION_V1','read_only'=>true,
             'migration_file'=>self::MIGRATION,'source_sha256'=>self::SOURCE_SHA256,
             'catalogue_sha256'=>self::MANIFEST_SHA256,'expected_count'=>53,'expected_check_count'=>53,'checked_table_count'=>19,
             'present_names'=>$presentNames,'missing_names'=>$missingNames,
             'present_count'=>count($presentNames),'missing_count'=>count($missingNames),
+            'qualified_predecessor_names'=>$predecessorNames,'qualified_predecessor_count'=>count($predecessorNames),
             'violation_counts'=>$violations,'sql_writes_performed'=>false,'ledger_written'=>false];
     }
 
@@ -98,7 +117,8 @@ final class SifBaselineCheckReconciliationGuard
     public function executionStatements(\PDO $db,string $file,array $selected=[]): array
     {
         $this->source($file);$this->selected($selected);
-        $state=$this->inspect($db);$missing=array_fill_keys($state['missing_names'],true);$groups=[];$actions=[];
+        $state=$selected===[]?$this->inspect($db):$this->inspectSelectedPrefix($db,$selected);
+        $missing=array_fill_keys($state['missing_names'],true);$groups=[];$actions=[];
         foreach ($this->manifest()['checks'] as $check) if (isset($missing[$check['name']])) {
             $prefix='ALTER TABLE `'.$check['table'].'` ';
             // manifest() already proves the complete literal identity. Strip
@@ -115,6 +135,36 @@ final class SifBaselineCheckReconciliationGuard
         $this->source($file);$this->selected($selected);$state=$this->inspect($db);
         $this->need($state['missing_count']===0&&$state['present_count']===53,
             'complete latest-producer CHECK contract absent; canonical ledger must not advance');
+    }
+
+    /**
+     * Only the USOC CHECK from registered source58 can be a selected90
+     * predecessor. Its successor is step1 and must NOT be in the ledger yet.
+     * An interrupted DDL, an unknown CHECK, or missing source58 is REVIEW.
+     */
+    private function qualifiedOriginalUsocPredecessor(\PDO $db,array $row,array $check,array $manifest): bool
+    {
+        $previous='2026_10_02_000032_add_usoc_lifecycle_execution.sql';
+        $successor='2026_10_02_000033_allow_usoc_course_change_execution.sql';
+        $previousHash='62298b45666ed9057b05dfcaa6572c6d5f25dad0fa469845b44679617cb0242c';
+        $successorHash='6c01df85fc7fdf755b22ebf37cbf76e1f4f2f3d4571816e456df71f792fca980';
+        if ($row['TABLE_NAME']!=='usoc_lifecycle_execution'
+            ||$row['CONSTRAINT_NAME']!=='chk_usoc_lifecycle_operation'
+            ||$check['name']!=='chk_usoc_lifecycle_operation'
+            ||($check['final_producer']['migration_file']??null)!==$successor
+            ||($check['final_producer']['sha256']??null)!==$successorHash
+            ||($manifest['source_files_sha256'][$previous]??null)!==$previousHash
+            ||($manifest['source_files_sha256'][$successor]??null)!==$successorHash
+            ||$this->nativeClause($row['CHECK_CLAUSE'])!=="(`OPERATION` = _utf8mb4'CANCELLATION')") return false;
+        $ledger=$this->rows($db,
+            'SELECT MIGRATION_FILE,SHA256 FROM sif_schema_migration WHERE MIGRATION_FILE IN (?,?) ORDER BY MIGRATION_FILE',
+            [$previous,$successor]);
+        $this->need($ledger===[['MIGRATION_FILE'=>$previous,'SHA256'=>$previousHash]],
+            'USOC predecessor requires registered source58 and pending successor1');
+        // Reuse the original source1 predecessor guard for its closed native
+        // serialization, OPERATION column contract, and empty USOC history.
+        (new Uc010MigrationSafetyGuard())->assertBefore($db,$successor);
+        return true;
     }
 
     /** The one unrelated CHECK on these19 tables belongs to source57. */
