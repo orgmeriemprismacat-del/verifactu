@@ -348,3 +348,95 @@ preparats, amb els límits i comprovacions canònics. Aquesta lectura no
 acredita la seva aplicació. No cal repetir mailing, suplement no fiscal,
 còpies administratives o ajust d'IDPAG, ni tornar a demanar els rebuts v11
 que ara ja s'han consumit.
+
+## Ampliació expressa del tancament: recorregut de dades econòmiques complet
+
+ID: EXEC-MIGRACIO-ABAST-ECONOMIC-2026-11-06-04. ACORDADA per Meriem
+en aquest xat: comprovar si es pot començar la migració i incloure UC-011,
+pagaments, saldos, numeració, registres fiscals, línies de factures i canvis.
+SUPERADA la presentació dels 374 casos + 368 enllaços com si fossin tot el
+pendent de dades. Són un lot documental concret. Acabar-lo no acredita
+completitud econòmica ni saldos operatius correctes.
+
+Abast: continuar sobre les BD DEV existents, preservar la càrrega ja
+verificada i utilitzar els propietaris canònics. Es conserva la separació
+amb el front estructural #1606 i amb els permisos INTRA. No s'inventa una
+aprovació de moviments o saldos inferits; l'encàrrec cobreix la migració
+completa, no converteix un indicador del llegat en prova bancària.
+
+### Evidència rellegida en aquesta passada
+
+S'ha verificat SHA-256 i processat el dump SIF original amb el lector
+existent, sense connexions:
+5545d753b09a17e9583bcef80772de80678bcb12e1975dc5681325f93fddf7a8.
+Aquests són recomptes del snapshot original, NO una lectura del hosting actual:
+
+| Bloc | Files observades / abast |
+| --- | --- |
+| factura / factura_linia | 63977 / 63977; línies amb origen HISTORIC_WEB_FACTURES |
+| payment_transaction / payment_allocation | 12056 / 12056; tots CHARGE CONFIRMED de canal MIGRACIO |
+| credit_balance | 0 files; no acredita saldo funcional zero |
+| course_change_event / enrollment_cancellation_event | 0 / 0; no acredita absència d'història comercial |
+| factura_rectificacio | 145 relacions existents |
+| factura_registres / fiscal_queue | 0 / 0 |
+| fiscal_chain_state | 1 fila: LAST_FISCAL_ORDER=0, LAST_HASH=NULL |
+| fiscal_sequence | A/2026=2857 i R/2026=85; no són valors actuals certificats |
+
+Les 12056 files existents no s'han d'importar una altra vegada ni presentar
+com a pagaments bancaris novament acreditats. Les fonts preparades conserven
+118703 inscripcions i aquests mateixos pagaments/assignacions; el lliurament
+econòmic continua sent un transport d'entrada de consulta.
+
+Verificats els payloads dels 374 casos a través de material_cases i del
+manifest d'actius (mida/SHA per payload): 81 A + 293 R, 374 línies,
+374 relacions i 293 objectes de rectificació. És material preparat, no aplicat.
+Els paths forenses del material original no són paths operatius; el mapa
+d'actius C51 és la font de resolució.
+
+Fonts actuals consultades:
+- #1606 head d1d6dc443fa2b662879d858b052a0b73f78b9a9a i rebuts v11 ja consumits:
+  cap resultat nou d'aplicació disponible en els fitxers recents consultats.
+- #1515 head 3075f5ec8a234e14f2232a6f8c14884f90e1c8dc, encara sense merge.
+- #870 head 06d895f0591be9dc1a13e9455b9e2ff03b95c571, encara sense merge.
+- HistoricalStudentEconomicReconstructor.php a #1515:
+  blob 485925c91f23a1950329cb011671edbc3479b1f8.
+- rebuild-uc011-student-economic-history.php a #1515:
+  blob 062c3de00f2bd2ba1e5f7a490e490d5e8ed4f0e1.
+
+El reconstructor confirma explícitament que NO és writer de pagaments,
+saldo, deute, factures ni registres fiscals. Generar els seus JSONL no és
+migrar dades a les taules SIF. La matriu target_table_coverage del paquet
+classifica pagaments/saldos/canvis com a preservació o revisió, no com a
+càrregues implementades; coverage_known no equival a all_data_migrated.
+
+### Ordre i criteris de continuació
+
+1. La migració guard_uc011_legacy_invoice_identity, inclosa al prefix14
+   de l'altre front, ja conté INSERT...SELECT de correspondències d'origen
+   des de fact_rels/factura. És una càrrega de dades tècniques UC011, no
+   només CREATE TABLE. El snapshot aporta 63977 candidats; el recompte
+   real l'ha d'acreditar el seu executor. No crear un backfill paral·lel.
+2. Importar el lot documental 374 amb el mateix executor, incloses les
+   línies i rectificacions, després dels predecessors del circuit C51.
+   Continuar anotacions i els 368 enllaços previstos.
+3. Conciliar i completar els moviments i assignacions històrics amb fonts
+   que n'acreditin import, identitat, destinatari i procedència. L'existència
+   del servei ordinari de cobrament no equival a un importador històric.
+   Les rutes revisades no proporcionen una càrrega general de pagaments.
+4. Tractar saldos i efectes econòmics de canvis/baixes com a blocs pendents:
+   procedència, moviments aplicats i saldo residual conciliat. No marcar-los
+   acabats per tenir zero files o haver copiat dades administratives.
+5. Conciliar la numeració SIF i el punt de continuació amb l'històric final.
+   IDPAG=2000000 és un altre comptador i no tanca fiscal_sequence.
+6. Conservar el tractament històric NO_VERIFACTU: absència de nous registres
+   AEAT/hash retrospectius esperada; no omplir factura_registres per aparentar
+   completitud. Els registres preexistents, si n'hi ha al destí actual,
+   s'han de preservar i conciliar.
+7. Tancament separat per bloc amb rebuts de destí. No declarar la migració
+   completa només amb el postflight documental dels 374 casos.
+
+Resultat d'aquesta passada: comprovació del material i correcció d'abast.
+No s'ha iniciat cap nova escriptura remota. La falta de rebut estructural
+vigent impedeix executar aquí el lot documental; pagaments/saldos/canvis
+també requereixen resoldre la cobertura de càrrega i les fonts, encara que
+l'estructura quedi completada. No es crea un migrador, saldo o ledger rival.
