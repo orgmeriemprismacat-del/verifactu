@@ -31,7 +31,15 @@ try {
     $secret = getenv('SIF_UC029_WEB_HMAC_SECRET');
     $pepper = getenv('SIF_UC029_BINDING_PEPPER');
     $general = getenv('SIF_INTERNAL_API_SECRET');
-    if (!is_string($expectedOrigin) || !str_starts_with($expectedOrigin, 'https://')
+    $campusParts = is_string($expectedOrigin) ? parse_url($expectedOrigin) : false;
+    if (!is_array($campusParts) || ($campusParts['scheme'] ?? null) !== 'https'
+        || !is_string($campusParts['host'] ?? null) || $campusParts['host'] === ''
+        || isset($campusParts['user']) || isset($campusParts['pass'])
+        || isset($campusParts['port']) || isset($campusParts['path'])
+        || isset($campusParts['query']) || isset($campusParts['fragment'])
+        || $expectedOrigin !== 'https://' . $campusParts['host']
+        || $expectedOrigin === 'https://campus.prisma.cat'
+        || !is_string($expectedOrigin) || !str_starts_with($expectedOrigin, 'https://')
         || !is_string($keyId) || $keyId === ''
         || !is_string($secret) || strlen($secret) < 32
         || !is_string($pepper) || strlen($pepper) < 32
