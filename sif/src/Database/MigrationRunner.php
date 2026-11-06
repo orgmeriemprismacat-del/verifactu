@@ -737,7 +737,7 @@ final class MigrationRunner
             return (new Uc010GovernancePrefixRecoveryGuard($this->devTransitionAuthority))->executionSql($db, $file, $selected);
         }
         if (SifUnregisteredDashboardSchemaGuard::supports(basename($file))) {
-            return (new SifUnregisteredDashboardSchemaGuard())->executionSql($db, $file, $selected);
+            return (new SifUnregisteredDashboardSchemaGuard($this->devTransitionAuthority))->executionSql($db, $file, $selected);
         }
         foreach ([StructureRemainingPrefixGuard::class, StructureCheckTransitionGuard::class,
             Uc090ReviewerActionCapacityMigrationGuard::class, SifBaselineCheckReconciliationGuard::class] as $class) {
@@ -766,7 +766,7 @@ final class MigrationRunner
             return;
         }
         if (SifUnregisteredDashboardSchemaGuard::supports(basename($file))) {
-            (new SifUnregisteredDashboardSchemaGuard())->assertAfter($db, $file, $selected);
+            (new SifUnregisteredDashboardSchemaGuard($this->devTransitionAuthority))->assertAfter($db, $file, $selected);
             return;
         }
         foreach ([StructureRemainingPrefixGuard::class, StructureCheckTransitionGuard::class,
@@ -880,7 +880,7 @@ final class MigrationRunner
     private function structureDashboardProgress(\PDO $db,array $selected): ?array
     {
         if(!in_array(SifUnregisteredDashboardSchemaGuard::RECONCILIATION_MIGRATION,$selected,true)) return null;
-        $state=(new SifUnregisteredDashboardSchemaGuard())->inspectRecovery($db,
+        $state=(new SifUnregisteredDashboardSchemaGuard($this->devTransitionAuthority))->inspectRecovery($db,
             $this->databaseDir.'/migrations/'.SifUnregisteredDashboardSchemaGuard::MIGRATION,$selected);
         return ['check_count'=>$state['canonical_check_count'],'eligible'=>$state['reconciliation_ready'],
             'registered'=>$state['reconciliation_registered']];
@@ -891,7 +891,7 @@ final class MigrationRunner
     {
         if (!in_array(SifUnregisteredDashboardSchemaGuard::MIGRATION, $selected, true)) return [];
         $file = $this->databaseDir.'/migrations/'.SifUnregisteredDashboardSchemaGuard::MIGRATION;
-        $state = (new SifUnregisteredDashboardSchemaGuard())->inspectRecovery($db, $file, $selected);
+        $state = (new SifUnregisteredDashboardSchemaGuard($this->devTransitionAuthority))->inspectRecovery($db, $file, $selected);
         $definitionProfile=$state['table_definition_profile']??null;
         if(!in_array($definitionProfile,['CANONICAL_CREATE','LEGACY_INITIAL95'],true)) {
             throw new \RuntimeException('DASHBOARD_TABLE_DEFINITION_PROFILE_NOT_QUALIFIED');
