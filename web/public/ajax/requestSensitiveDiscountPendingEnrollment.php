@@ -81,8 +81,23 @@ try {
 } catch (Throwable $error) {
     $code=(int)$error->getCode();
     $status=in_array($code,[403,405,409,422,503],true)?$code:503;
+
+    // Never leak exception messages, SQL, student identity or file metadata.
+    // A short allowlisted code and an opaque reference let DEV distinguish
+    // an unavailable schema from a duplicate without repeating the enrollment.
+    require_once PrismaWebLayout::path('inc/Uc020bPendingFailureDiagnostic.php');
+    $reference=Uc020bPendingFailureDiagnostic::reference();
+    $diagnostic=Uc020bPendingFailureDiagnostic::code($error);
+    $category=Uc020bPendingFailureDiagnostic::category($error);
+    error_log('UC020B_PENDING_FAILURE ref='.$reference
+        .' code='.$diagnostic.' category='.$category.' http='.$status);
+    header('X-Prisma-Uc020b-Reference: '.$reference);
     http_response_code($status);
-    echo json_encode(['ok'=>false,'status'=>$status===409?'REVIEW_REQUIRED':'UNAVAILABLE',
-        'message'=>'No s’ha pogut confirmar una matrícula pendent. Revisa les dades o contacta amb secretaria.'],
-        JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+    echo json_encode([
+        'ok'=>false,
+        'status'=>$status===409?'REVIEW_REQUIRED':'UNAVAILABLE',
+        'code'=>$diagnostic,
+        'reference'=>$reference,
+        'message'=>'No s’ha pogut confirmar una matrícula pendent. Revisa les dades o contacta amb secretaria.'
+    ],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
 }
