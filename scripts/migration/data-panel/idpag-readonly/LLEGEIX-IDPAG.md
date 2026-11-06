@@ -1,8 +1,10 @@
 # Diagnòstic IDPAG de lectura per a Comvive
 
 Continuació del front de dades de #1605 després del verify satisfactori.
-Reutilitza sense canvis els planificadors canònics d'estructura singleton
-i highwater, les tres fonts SQL pinades i els lectors de catàleg existents.
+Reutilitza els planificadors canònics d'estructura singleton i highwater,
+les tres fonts SQL pinades i els lectors de catàleg existents. La revisió 2
+incorpora la correcció comuna dels planificadors per reconèixer el nom
+equivalent de CHECK observat al hosting, amb el mateix contracte ID=1.
 El nou adaptador no executa cap apply ni main dels migradors.
 
 ## Ús al hosting
@@ -65,7 +67,7 @@ Decisions: EXEC-MIGRACIO-IDPAG-PREREQUISIT-DADES-2026-10-29-07,
 EXEC-MIGRACIO-PLANS-ESTRUCTURALS-VINCULATS-SERVIDOR-2026-11-01-34 i
 EXEC-MIGRACIO-COORDINACIO-C51-DADES-2026-11-06-03.
 Fonts canòniques llegides de #1605 a
-01ee377afb9ffc4450ac7f66779cd9d9eca1c186, també pinades individualment.
+185cc9960b463ba25a3f02cd496289a3554c9276, també pinades individualment.
 Els lectors additive_schema_runner i nonfiscal_batch_runner reutilitzen
 les versions verificades del paquet original; el builder valida tots
 vuit SHA abans de generar el PHP. No s'afirma integració a main.
@@ -76,7 +78,7 @@ vuit SHA abans de generar el PHP. No s'afirma integració a main.
 
 `python -m unittest -v test_idpag_readonly`
 
-11 proves sintètiques amb els planificadors canònics reals: comptador
+15 proves sintètiques amb els planificadors canònics reals: comptador
 correcte, endarrerit i buit; taula absent; CHECK absent; valors negatius;
 servidor equivocat; canvi de pla; rollback/release davant d'error; bloqueig
 d'escriptures; integritat del bundle. Passen localment. No són una prova
@@ -88,3 +90,19 @@ absència del socket de laboratori. Prova addicional de l'adaptador complet
 amb el paquet real pinat i BD sintètica: passa, només obre WEB encara que
 la configuració indiqui apply-admin/allow_writes=true, i elimina les fonts
 temporals en acabar. No s'ha obert cap connexió real des de l'executor.
+
+## Revisió 2: nom equivalent del CHECK existent
+
+El diagnòstic 1 del hosting (06/11/2026 21:06:01 Europe/Madrid) detecta
+chk_idpag_seq_singleton, amb ENFORCED=YES i expressió (`ID` = 1).
+El bloqueig prové del nom: el comprovador només admetia
+chk_idpag_sequence_singleton. La correcció comuna reconeix aquests dos
+noms exactes i exigeix una única restricció activa amb la mateixa expressió.
+Refusa noms desconeguts, restriccions addicionals, desactivades o expressions
+diferents. No canvia ni rebateja la taula, el CHECK o les fonts SQL.
+
+Els row_count=0 i sequence_current=null del primer diagnòstic NO proven
+que el comptador estigui buit: els planificadors no el llegien quan
+rebutjaven l'estructura. La revisió 2 ha de llegir-lo de nou al destí.
+El màxim observat era 184555 a inscripcions i 184553 a respGrups;
+aquests valors són evidència de la primera lectura, no un valor fix per aplicar.
