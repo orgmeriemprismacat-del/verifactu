@@ -88,3 +88,19 @@ L'únic SQL persistent previst és **un INSERT de `(MIGRATION_FILE,SHA256)`** a 
 Tests locals passats: tres PHP `-l`, tests purs de política i permisos (inclosos rebutjos de permisos modificats), CRC ZIP extern i de l'overlay, hash de les 1.263 fonts del staging v9, i smoke del cron fins al bloqueig esperat `ZipArchive` absent al model local (abans de MySQL). La infraestructura local no té `pdo_mysql` ni `ZipArchive`; **no es declara prova E2E real** i l'execució a Comvive encara no està reportada.
 
 **No inferir aplicació:** aquesta secció documenta una via executable i l'autorització d'abast; no afirma que hagi finalitzat la reconciliació ni autoritza migracions addicionals. La tasca s'ha d'executar una única vegada per l'operadora a Comvive i comprovar-ne el rebut.
+
+## Resultat real PAY-DEV v10 — 06/11/2026, 20:50:01 UTC
+
+La responsable ha executat el PHP v10 des de Comvive i ha adjuntat `c51-usoc-ledger-v10-result.php`. L'informe del servidor acredita:
+
+- `status=USOC_ONE_LEDGER_ENTRY_APPLIED_AND_VERIFIED`, `phase=COMPLETE`, `errors=[]`.
+- Destí `sif_dev`, UUID `3d870c36-e324-11e4-9158-002590e1d9aa`, verificació correcta.
+- `ledger_total_after=59`, `ledger_inserted=true`, `canonical_migration_rows_reconciled=1`.
+- L'única nova entrada és `2026_10_02_000033_allow_usoc_course_change_execution.sql`, amb font SHA canònica i postflight verificat.
+- `mysql_ddl_executed=0`, `mysql_dml_executed=1` (INSERT de ledger), `migrations_executed=0` (cap DDL de fitxer), `other_migrations_executed=0`, `seeds_executed=0`.
+- `remaining_selected_count=89` i `remaining_unselected_count=1`. El permís `APPROVED_FOR_USOC_ONE_LEDGER_ROW_ONLY` **no** és reutilitzable per les altres migracions.
+- Limitacions conservades: `backup_available_operator_attested=true`, `backup_restore_test_performed_by_script=false`, `check_change_origin_established=false`.
+
+**Estat:** reconciliació USOC #1 **EXECUTADA I VERIFICADA SEGONS REBUT DEL SERVIDOR**. Queden pendents les primeres 13 migracions del sublot original 14, altres 76 del prefix90 i l'última #91 per separat. La primera no s'ha de reexecutar ni introduir manualment de nou al registre.
+
+**Continuació:** generar un preflight fresc del prefix canònic **limit=14** sobre el mateix `sif_dev`, amb la primera ja registrada i les 13 següents pendents, sense executar DDL en la revisió. Després d'inspeccionar-lo, preparar un comandament de migració acotat que reutilitzi `MigrationRunner` i la seva vinculació al pla; no iniciar les altres 76 ni el pas91 en aquell sublot. Cap nova BD requerida per aquest preflight.
