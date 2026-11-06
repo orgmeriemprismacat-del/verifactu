@@ -39,3 +39,13 @@
 - Abandonar la recomanació de fer **13 migracions amb v12** com a via principal. No hi ha evidència que s'hagi executat.
 - El pròxim lliurament operatiu ha de ser un **orquestrador únic limitat al SIF-DEV**: preflight global, aprovació del pla, execució 90+1 i postflight, reutilitzant classes C51; no una nova col·lecció de migradors.
 - No presentar-lo com a construït o provat en el servidor fins que existeixi el fitxer únic, passi tests de sintaxi/contractes i hi hagi rebut real. Aquest document descriu el contracte, **no és un script executable**.
+
+## Prototip unificat creat al mateix torn (PRELIMINAR, no executat)
+
+El lliurament provisional `C51-migracio-estructura-unificada-PRELIMINAR.zip`, SHA256 `a7b87d1d7fbfef7737edc786f2ace9ed7aa72a4db40263189f9344cef8b062d5`, conté `c51-estructura-sif-unificada.php` (SHA `8763b165b38d7e5ee009cd242f9550e4419abdb829754028db4693c82fe9ce87`) i instruccions.
+
+**Una sola implementació amb dues fases, no múltiples cron vN:** si no hi ha cap permís aprovat, fa únicament el preflight global `planStructurePrefix(limit=90)` i escriu el review més un template `PENDING`. Només si existeix un permís extern `APPROVED` exactament vinculat a aquest review, verificat per `StructureDevTransitionAuthority::approved`, permet **una única invocació d'aplicació** del prefix90 i la font91, amb lock, punts de control i postflight de 149/149. Cap aprovat automàtic, cap SQL DDL manual, cap seed ni base de dades nova. L'eina no altera el marcador de v12.
+
+**Validació realitzada només en local:** `php -l` OK; tests pures PASS de 89 pendents, prefix90 complet, #91 aplicada, 149 noms/hash i política d'aprovació; smoke amb staging absent PASS (falla sense DB ni marcador); CRC del ZIP correcte. **No hi ha cap E2E en MySQL Comvive ni test de temps d'execució real**. La fase d'aplicació roman NO-GO fins a revisió del pla físic actual i permís extern. Aquesta eina no s'ha desplegat ni executat a `sif_dev`.
+
+Aquesta secció actualitza la declaració prèvia de «proper lliurament»: el fitxer de prototip **ja existeix**, però **no és encara un procediment d'aplicació qualificat**. No confondre preparació de codi amb migració real.
