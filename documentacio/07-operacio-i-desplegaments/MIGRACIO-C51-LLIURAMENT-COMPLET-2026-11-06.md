@@ -2,7 +2,7 @@
 
 **Data:** 06/11/2026. **PR:** #1410. **Abast:** correcció del transport i del procediment; cap canvi de runtime, SQL, regles fiscals o ledger.
 
-El lliurament privat únic reuneix el ZIP C51 immutable, els sis originals del tall, l'acord posterior aprovat, la guia derivada completa i el suplement canònic del propietari INTRA. S'ha lliurat directament al xat; no es requereix una altra descàrrega de Drive per aquesta via d'aplicació. No es publiquen dades personals, dumps, credencials ni enllaços privats al repositori.
+El lliurament privat únic reuneix el ZIP C51 immutable, els sis originals del tall, l'acord posterior aprovat, la guia derivada completa i el suplement canònic del propietari INTRA. Els enllaços locals facilitats al xat no permetien descarregar els fitxers i aquell intent no és un lliurament efectiu. Amb autorització posterior expressa de la responsable, els materials s'han pujat a Drive privat i se n'han comprovat noms, mides, carpeta i permisos de propietari. No es publiquen dades personals, dumps, credencials ni enllaços privats al repositori.
 
 ## Problemes detectats i correccions
 
@@ -46,3 +46,11 @@ Els destins poden contenir canvis parcials. Els guards de claus i continguts i e
 Es mantenen les exclusions i proteccions: 121 SL només a GESTIO, sis vincles WEB individuals diferits, rols INTRA 10/11/12/72 en quarantena i divergències fiscals històriques protegides. Els recomptes adjunts són del tall aportat, no una lectura de les BD d'avui.
 
 **Estat:** transport complet i comprovacions offline específiques documentades. `real_target_verified=false`, `all_target_data_migrated=false`, `ready_for_cutover=false`. Cap SQL real, activació, desplegament o merge executats.
+
+## Transport privat final verificat
+
+El connector de fitxers rebutja més de 104.857.600 bytes per fitxer abans d'invocar Drive. El ZIP de 267.925.659 bytes es lliura en tres parts (100.663.296 + 100.663.296 + 66.599.067 bytes), juntament amb el manifest, el reconstruïdor existent i les instruccions: sis fitxers en una carpeta privada dedicada. No s'ha publicat cap dump ni enllaç privat al repositori.
+
+S'ha reutilitzat `reassemble_4bd_transport.py` sense canviar el codi, passant explícitament el SHA-256 del nou manifest `761a09983a52e3cd43bfc34b635e3ca2d53f182551fff53dbb5d8214fe0f9df9`. Prova real de reconstrucció: sortida 0; rehash independent dels 267.925.659 bytes amb el SHA-256 original `0cd964755b69d5ffda930cd491f47d795cfa6cb1f0dce477eb0d0c36ba19f41e`. Només s'ha retirat la còpia temporal de prova; el ZIP original i les parts es conserven.
+
+La pujada dels sis fitxers i les seves metadades s'han verificat amb el connector. El connector no exposa SHA-256 remot: no s'afirma una comparació de hash remot. La reconstrucció comprovarà les parts descarregades. Això no executa SQL ni acredita el nou entorn o les BD reals.
