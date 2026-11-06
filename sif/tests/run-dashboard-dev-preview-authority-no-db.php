@@ -64,6 +64,14 @@ requireFailure('authority for different schema cannot unlock DEV',
 requireFailure('explicit DEV preview may reach physical metadata checks',
     fn()=>(new SifUnregisteredDashboardSchemaGuard($devAuthority))->inspectRecovery($dev,$file,$selected),
     'C51_TEST_METADATA_STAGE_REACHED');
+$selected90=array_merge(array_column($original['files'],'migration_file'),[
+    '2026_10_30_000001_widen_uc090_reviewer_action_code.sql',
+    '2026_10_30_000002_reconcile_registered_baseline_checks.sql'
+]);
+if (count($selected90)!==90) throw new RuntimeException('Original90 review selection invalid');
+requireFailure('explicit DEV review accepts the canonical 90-file prefix',
+    fn()=>(new SifUnregisteredDashboardSchemaGuard($devAuthority))->inspectRecovery($dev,$file,$selected90),
+    'C51_TEST_UNEXPECTED_PREPARE');
 $lab=new C51GuardProbePdo('migration_lab_c51_guard');
 requireFailure('LAB preview remains valid without DEV authority',
     fn()=>(new SifUnregisteredDashboardSchemaGuard())->inspectRecovery($lab,$file,$selected),
@@ -80,5 +88,5 @@ if (substr_count($runner,'new SifUnregisteredDashboardSchemaGuard($this->devTran
 foreach([$dev,$lab,$prod] as $pdo) if ($pdo->writes!==0)
     throw new RuntimeException('Unexpected SQL write from review probe');
 
-echo json_encode(['result'=>'PASS','cases'=>5,'pure_source_checks'=>2,
+echo json_encode(['result'=>'PASS','cases'=>6,'pure_source_checks'=>2,
     'pdo_connections'=>0,'mysql_writes'=>0,'real_permit_created'=>false],JSON_THROW_ON_ERROR)."\n";
