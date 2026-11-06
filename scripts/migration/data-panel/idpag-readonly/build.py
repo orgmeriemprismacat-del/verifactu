@@ -9,10 +9,10 @@ import zipfile
 
 EXPECTED = {
     'scripts/migration/4bd-2026-10-29/additive_schema_runner.py': 'f9aef23646d17adef01620760511a95ffc5f8d3e80d71be7be90b9f69e9b8a9c',
-    'scripts/migration/4bd-2026-10-29/idpag_allocator_contract.py': '7a94e2c09026ab85ef86a2dd7a2636619b4d55f06d1370fe96709890460e0cd7',
+    'scripts/migration/4bd-2026-10-29/idpag_allocator_contract.py': 'ee3f8626a1936a1f68632852d87ff46e1049406b24380df6dcf33f66b0f1cf5a',
     'scripts/migration/4bd-2026-10-29/nonfiscal_batch_runner.py': '50f3ecd2af6ac38c844a16a79f3b8822a20ec9830d8d0f6404ecc60bf065d369',
-    'scripts/migration/4bd-2026-10-29/prepare_idpag_sequence_schema.py': '2d57c5ea15c916ba28ec68331b58c2c8276f9df766247b72adc3b1ccfa9d39a8',
-    'scripts/migration/4bd-2026-10-29/reconcile_idpag_highwater.py': 'a9db3599d425bfd2cd0c4cf1386fa69673c54b9556f515b978e347760d8d4355',
+    'scripts/migration/4bd-2026-10-29/prepare_idpag_sequence_schema.py': 'c59bf4c5247d995f548f36cec1ef3c5c1cb570ad9f50d91a200316320cb7c7f4',
+    'scripts/migration/4bd-2026-10-29/reconcile_idpag_highwater.py': 'bb52f8b43945a4a903796353852303960115bc1f751f044ca1f78fc6e2a596fd',
     'web/database/migrations/2026_10_14_idpag_sequence.sql': 'a75af80d4ce14f0fab54ae480bcbc085721792b450059534efc25f56886d29f0',
     'web/database/migrations/2026_10_29_idpag_sequence_missing_table.sql': '64c49742cda3ebf14f0efa8a4967c26d220e91e7659f832dc61e67f0ea4625da',
     'web/database/migrations/2026_10_29_idpag_sequence_singleton_guard.sql': '1700401972377855c1614862c92d3e16f67be947c95ec9a063eaf25a75a6b1e9',
