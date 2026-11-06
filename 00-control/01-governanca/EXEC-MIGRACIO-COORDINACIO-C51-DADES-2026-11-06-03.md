@@ -303,3 +303,48 @@ aplicació només per existir codi/ZIP o per una cerca parcial de converses.
 Quan s'aporti aquell resultat, continuar aquí la mateixa via de càrrega
 històrica i enllaços WEB, amb els controls del destí real. Sense duplicar
 el front SIF, fer SQL manual, inventar marcadors o demanar repetir càrregues.
+
+## Rebuts rebuts: relacions WEB i revisió estructural SIF v11
+
+Rebut diagnosi-relacions.json llegit íntegrament. Execució 06/11/2026
+20:53:01–20:53:16 UTC, diagnostic_revision=1. SHA-256:
+ccb4d1007202f2cd4ed83395d6f61b7dcf30b481b69f9f15d72d47402dc3cea6.
+READONLY_DIAGNOSIS_FAILED, OperationalError 3024, consulta Q07, exit_code=2.
+És el límit de 15000 ms configurat per consulta: no és una constatació
+d'inconsistència de dades. database_writes=false i migration_executed=false.
+El diagnòstic no queda validat; no invalida els rebuts previs de càrrega.
+Es manté ajornat i no s'exigeix repetir-lo per iniciar la càrrega històrica.
+
+Consultats íntegrament els rebuts del front estructural, sense executar-ne
+ni modificar-ne els fitxers:
+- sif-dev-prefix14-review-v11.json: format
+  PRISMA_CANONICAL_SIF_STRUCTURE_PREFIX_REVIEW_V1.
+- c51-prefix14-v11-result.php: rebut JSON protegit amb capçalera PHP,
+  timestamp 2026-11-06T20:59:01+00:00,
+  READONLY_PREFIX14_REVIEW_PREPARED, phase=COMPLETE.
+
+El COMPLETE correspon a preparar la revisió, NO a aplicar les migracions.
+Es confirmen destí sif_dev i UUID 3d870c36-e324-11e4-9158-002590e1d9aa,
+14 seleccionades, 1 ja registrada, 13 seleccionades pendents i 77 no
+seleccionades pendents. migrations_executed=0, mysql_ddl_executed=0,
+mysql_dml_executed=0, ledger_modified=false i application_allowed=false.
+full_package_certified_complete=false; dashboard88_progress i
+baseline90_progress són null. Binding de la revisió:
+fd607ef04143954a57a0414b78f4467608fb6c7bb84db2e746d2a0945165b9ef.
+SHA del fitxer review declarat pel rebut:
+2b3e1d4ce8a52b8f75a4b31ddd0f90aa44caf95990e44728cc86d278b7a59230.
+No s'assimila aquest hash declarat a una verificació binària del fitxer.
+
+PR #1606 consultada al head d1d6dc443fa2b662879d858b052a0b73f78b9a9a,
+oberta i sense merge. La revisió v11 no acredita el predecessor estructural
+de la càrrega UC011. Es manté el responsable actual d'aquell front, sense
+crear un aplicador rival ni fer passar manualment els marcadors C51.
+
+Continuació concreta: consumir el rebut d'aplicació i postflight estructural
+del mateix front, reconciliar els predecessors reals del panell i continuar
+el circuit existent 25–32. La següent càrrega de dades d'aquest front és la
+històrica de 374 casos, seguida de les anotacions i els 368 enllaços WEB
+preparats, amb els límits i comprovacions canònics. Aquesta lectura no
+acredita la seva aplicació. No cal repetir mailing, suplement no fiscal,
+còpies administratives o ajust d'IDPAG, ni tornar a demanar els rebuts v11
+que ara ja s'han consumit.
