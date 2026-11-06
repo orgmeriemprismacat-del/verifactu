@@ -1,5 +1,43 @@
 # EXEC-MIGRACIO-APLICACIO-DEV-ACOTADA-2026-11-06-51
 
+## Estat actual posterior al build — excepció DEV ACORDADA
+
+**06/11/2026, Europe/Madrid.** La responsable ha respost literalment
+«Sí, només aquestes substitucions acotades» a la pregunta concreta sobre els
+cinc triggers i dos CHECK de la proposta publicada. L’acord, pregunta,
+resposta, abast, alternatives i traçabilitat es registren a
+[DEC-MIGRACIO-SIF-DEV-SUBSTITUCIONS-ACOTADES-2026-11-06-01](DEC-MIGRACIO-SIF-DEV-SUBSTITUCIONS-ACOTADES-2026-11-06-01.md).
+
+**SUPERADA PARCIALMENT** la pendència general DEV del text històric següent
+i l’exclusió de DEV d’EXEC17/EXEC20, només per a la via explícita C51 amb els
+set noms delimitats. La resta de prohibicions es manté. La ruta ordinària
+superior a 14 continua LAB-only; aquest acord no aprova automàticament cap
+servidor, pla físic o permís concret. Cal preflight real, revisió i permís
+extern `APPROVED` vinculat al destí, amb escriptors aturats.
+
+La resposta és posterior al build `1ab5b6493a00a7bcecf24f4ee03998f1e399c534`. El runtime, perfil,
+ZIP i 971 fonts ja qualificats no s’editen: aquesta és una actualització de
+governança externa. El document SHA `b8cd2325d45d38a317acaf6f0c15d05cd9110dbe2d50d4dedc4f82833c0e3485`
+i el registre SHA `1bd70e091b8154b71d6178cf5cfdb4ba92a7121fdeea6ecfeabb00efc2ce6832`
+continuen essent els testimonis correctes de l’estat al moment del build.
+Usar el checkout immutable qualificat i la referència externa al nou acord;
+no donar per qualificat un checkout posterior només per compartir el perfil.
+
+No hi ha autorització de SQL real per a l’agent, producció, desplegament,
+activació fiscal ni merge. No esborra taules o dades, modifica factures,
+executa seeds o amplia l’excepció a altres objectes. L’aprovació general no
+substitueix la de la revisió concreta; no s’ha executat cap migració a DEV.
+
+## Text històric qualificat al build — conservar-ne la procedència
+
+El cos següent és el text de la proposta `b8cd…`, sense canvis. La seva
+etiqueta PROPOSADA/PENDENT i les referències a una futura aprovació descriuen
+el moment anterior al nou acord; **queden SUPERADES només en l’abast de
+l’excepció general DEV aprovada més amunt**. Les condicions físiques, els
+permisos per destí, les fronteres de propietat i prohibicions continuen vigents.
+
+---
+
 **Data:** 06/11/2026, Europe/Madrid. **PR responsable:** #1410.
 **Estat de la preparació:** ACORDADA per la responsable. **Estat de l’excepció
 estructural a DEV:** PROPOSADA / PENDENT D’APROVACIÓ EXPLÍCITA.

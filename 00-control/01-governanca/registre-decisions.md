@@ -4356,3 +4356,24 @@ circuits fiscals. Les comprovacions SELECT al destí real també formen part de
 l’aplicació posterior: no s’han executat en aquest encàrrec.
 No s’equipara reproducció C50 amb aplicabilitat completa a DEV. Cap merge,
 desplegament, activació o SQL real; proves segons rebuts de la versió C51.
+
+
+## 2026-11-06 · DEC-MIGRACIO-SIF-DEV-SUBSTITUCIONS-ACOTADES-2026-11-06-01
+
+[Aprovació explícita de les substitucions canòniques DEV delimitades](DEC-MIGRACIO-SIF-DEV-SUBSTITUCIONS-ACOTADES-2026-11-06-01.md).
+**ACORDADA** per la responsable després de la pregunta concreta sobre la
+proposta EXEC51 publicada: «Sí, només aquestes substitucions acotades».
+SUPERADA PARCIALMENT la pendència general DEV d’EXEC51 i l’exclusió de DEV
+per als cinc noms de trigger i dos CHECK d’EXEC17/EXEC20, només per la via
+explícita C51; la resta de regles i el guard ordinari LAB-only es conserven.
+No és un DROP genèric, no elimina taules/dades ni modifica factures, i no
+aprova cap servidor/pla físic encara no revisat. L’operador encara necessita
+preflight, revisió i permís extern APPROVED íntegre per al destí concret,
+amb escriptors aturats. No SQL real de l’agent, seeds, efectes fiscals,
+producció, desplegament, activació ni merge a main.
+L’aprovació és **posterior** al build immutable `1ab5b6493a00a7bcecf24f4ee03998f1e399c534`:
+les fonts971, perfil `e6d5…`, ZIP i rebuts es conserven sense canvis. L’estat
+PENDING dels documents pinats `b8cd…`/registre `1bd70…` era cert al build;
+aquest acord versionat s’aplica com a governança externa i no reescriu
+proves o procedència. La pregunta/resposta literal i els set noms exactes
+consten al nou acord. No s’ha aplicat la migració a DEV.
