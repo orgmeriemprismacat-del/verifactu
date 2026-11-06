@@ -350,9 +350,21 @@ final class MigrationRunner
         if ($this->devTransitionAuthority===null || $this->devTransitionAuthority->permitSha256()!==null)
             throw new \RuntimeException('USOC_STEP1_PREVIEW_AUTHORITY_REQUIRED');
         $this->devTransitionAuthority->assertRequest($expectedSchema,$expectedServerUuid,90,$expectedPlanSha256);
+        if ($expectedSchema!==SifUsocStep1LedgerReconciliation::SCHEMA) {
+            // A rehearsal may never run on the real MySQL server under a lab
+            // schema alias. Require a different UUID and isolated MySQL
+            // networking before even preparing the candidate.
+            if ($expectedServerUuid===SifUsocStep1LedgerReconciliation::UUID)
+                throw new \RuntimeException('USOC_STEP1_LAB_MUST_HAVE_DIFFERENT_SERVER_UUID');
+            $isolated=$db->query('SELECT @@skip_networking AS ISOLATED, @@server_uuid AS SERVER_UUID')
+                ->fetch(\PDO::FETCH_ASSOC);
+            if (!is_array($isolated)||(int)($isolated['ISOLATED']??0)!==1
+                ||strtolower((string)($isolated['SERVER_UUID']??''))!==strtolower($expectedServerUuid))
+                throw new \RuntimeException('USOC_STEP1_CLONE_MUST_BE_NETWORK_ISOLATED');
+        }
         $full=$this->planStructurePrefix($db,$reviewedPlanPath,$expectedPlanSha256,
             $expectedSchema,$expectedServerUuid,90);
-        $candidate=SifUsocStep1LedgerReconciliation::inspectPrefixReview($full);
+        $candidate=SifUsocStep1LedgerReconciliation::inspectPrefixReview($full,$expectedSchema,$expectedServerUuid);
         // The prefix plan already calls the source1 after-guard; reassert the
         // final native CHECK under exactly the same canonical selected90 guard.
         $source=$this->databaseDir.'/migrations/'.SifUsocStep1LedgerReconciliation::SOURCE;
