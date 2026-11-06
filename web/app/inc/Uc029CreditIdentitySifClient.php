@@ -23,7 +23,10 @@ final class Uc029CreditIdentitySifClient
             throw new RuntimeException('UC029_SIF_UNAVAILABLE', 503);
         }
         $shared = getenv('SIF_INTERNAL_API_SECRET');
-        if (is_string($shared) && $shared !== '' && hash_equals($secret, $shared)) {
+        $portalSecret = getenv('UC029_PORTAL_WEB_HMAC_SECRET');
+        if ((is_string($shared) && $shared !== '' && hash_equals($secret, $shared))
+            || (is_string($portalSecret) && $portalSecret !== ''
+                && hash_equals($secret, $portalSecret))) {
             throw new RuntimeException('UC029_SIF_UNAVAILABLE', 503);
         }
         $stamp = (string) ($timestamp ?? time());
