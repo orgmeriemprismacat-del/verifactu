@@ -19,7 +19,7 @@ IDs de `usuaris.ROLS` i `apartats.ROLS_VISUALITZAR`.
 - `ADMIN` continua essent el rol de l'administrador funcional, amb
   els permisos existents. No s'atorga `SUPERADMIN` per ser `ADMIN`.
 - `SUPERADMIN` només s'assigna als comptes
-  `77922662l` i `meriem_developer`; no a altres comptes.
+  `77922662` i `meriem_developer`; no a altres comptes.
 - A **tots els registres existents de `apartats`** s'afegeix l'ID
   de `SUPERADMIN` a `ROLS_VISUALITZAR`, sense eliminar-ne cap ID.
   L'operació és idempotent (no duplica l'ID).
@@ -85,6 +85,14 @@ El panell també permet seleccionar un rol funcional existent i modificar per se
 
 El controlador ha passat a `app/pages/gestionar-accessos.php`, amb un gateway fix a `public/gestionar-accessos.php` i una única política a `app/IntranetAccessManagerPolicy.php`. El document de migració `intranet/database/migrations/2026_11_04_access_manager_dev.sql` afegeix el rol numèric als apartats, i l'extensió de les ACL i auditoria s'aplica amb `intranet/database/migrations/2026_11_04_access_manager_acl_extension_dev.sql`.
 
-El login DEV manté `meriem_developer`/ID 17 i només pot habilitar `77922662l` quan el fitxer privat `private/config/intra-dev-access.json` inclou l'ID real explícit en `additional_admin_account`. La dada no s'inventa ni es publica. L'entrada a l'apartat exigeix sessió, caducitat, rol SUPERADMIN i permís de visualització de la taula `apartats`. `ADMIN` no hereta cap accés.
+El login DEV manté `meriem_developer`/ID 17 i només pot habilitar `77922662` quan el fitxer privat `private/config/intra-dev-access.json` inclou l'ID real explícit en `additional_admin_account`. La dada no s'inventa ni es publica. L'entrada a l'apartat exigeix sessió, caducitat, rol SUPERADMIN i permís de visualització de la taula `apartats`. `ADMIN` no hereta cap accés.
 
 Les 53 pàgines històriques romanen intactes; hi ha una pàgina addicional (54 gateways públics). Les proves de blobs congelats originals es conserven sense regenerar-ne els SHA.
+
+## Correcció d'identitat verificada a intra_dev (06/11/2026)
+
+El diagnòstic real de phpMyAdmin mostra **`usuaris.ID=1, USUARI='77922662', ROLS='6|7|70|71|77|0'`** i **`usuaris.ID=17, USUARI='meriem_developer', ROLS='1|8'`**. La lletra final que constava a la petició inicial del primer compte no forma part del nom real de la BD. No duplicar ni reanomenar aquest usuari per corregir la discrepància.
+
+La primera fila actualment té `PASSWORD` buida, de manera que podrà rebre el rol però no iniciar sessió fins a completar un procediment segur d'alta de credencials. La segona fila sí que té contrasenya configurada. La migració ha de fallar si aquests dos identificadors i noms no continuen coincidint amb els de `intra_dev` i ha de conservar tots els permisos anteriors, inclòs el token legacy `0`.
+
+**Estat:** canvi de codi proposat a una PR de correcció, sense executar SQL ni modificar usuaris reals. La validació de `rols`, `apartats`, els motors InnoDB, els permisos SQL i les dades del servidor continua essent prèvia a l'activació.
