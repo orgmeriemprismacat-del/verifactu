@@ -14,13 +14,17 @@ UUID = '12345678-1234-1234-1234-123456789abc'
 
 
 class FakeDB:
-    def __init__(self, *, counter=500, maximum=400, check=True, table=True, negatives=0):
+    def __init__(self, *, counter=500, maximum=400, check=True, table=True, negatives=0,
+                 check_name='chk_idpag_sequence_singleton', check_clause='(`ID` = 1)',
+                 enforced='YES', extra_checks=None):
         self.counter, self.maximum, self.check, self.table = counter, maximum, check, table
         self.negatives = negatives
         self.queries = []
         self.closed = False
         self.rollbacks = 0
         self.uuid = UUID
+        self.check_name, self.check_clause, self.enforced = check_name, check_clause, enforced
+        self.extra_checks = extra_checks or []
 
     def cursor(self):
         outer = self
@@ -66,9 +70,10 @@ class FakeDB:
         if 'information_schema.TABLE_CONSTRAINTS' in query:
             if not self.check or not self.table: return []
             if 'CHECK_CONSTRAINTS' in query:
-                return [{'CONSTRAINT_NAME':'chk_idpag_sequence_singleton',
-                         'CHECK_CLAUSE':'(`ID` = 1)','ENFORCED':'YES'}] if args[-1]=='idpag_sequence' else []
-            return [{'TABLE_NAME':'idpag_sequence','CONSTRAINT_NAME':'chk_idpag_sequence_singleton',
+                return ([{'CONSTRAINT_NAME':self.check_name,
+                         'CHECK_CLAUSE':self.check_clause,'ENFORCED':self.enforced}] + self.extra_checks
+                        if args[-1]=='idpag_sequence' else [])
+            return [{'TABLE_NAME':'idpag_sequence','CONSTRAINT_NAME':self.check_name,
                      'CONSTRAINT_TYPE':'CHECK'}]
         if query.startswith('SELECT ID,LAST_IDPAG'):
             if not self.table: raise AssertionError('Queried absent table')
@@ -122,6 +127,43 @@ class ReadOnly(unittest.TestCase):
         self.assertEqual(result['diagnosis_state'],'HIGHWATER_RECONCILIATION_PENDING')
         self.assertEqual(result['canonical_plans']['highwater']['target_highwater'],400)
         self.assertEqual(db.counter,10)
+
+    def test_observed_equivalent_alias_reads_counter_without_ddl(self):
+        db=FakeDB(counter=184555,maximum=184555,check_name='chk_idpag_seq_singleton')
+        result=self.inspect(db)
+        self.assertEqual(result['diagnosis_state'],'HIGHWATER_VERIFIED')
+        self.assertEqual(result['canonical_plans']['structure']['state'],'ALREADY_PRESENT')
+        self.assertEqual(result['canonical_plans']['structure']['row_count'],1)
+        self.assertEqual(result['canonical_plans']['structure']['action'],'NONE')
+        self.assertEqual(result['canonical_plans']['highwater']['sequence_current'],184555)
+        self.assertEqual(db.counter,184555)
+        self.assertFalse(any(re.match(r'(INSERT|UPDATE|ALTER|DROP)',q) for q in db.queries))
+
+    def test_equivalent_alias_empty_counter_is_pending_and_observed_empty(self):
+        result=self.inspect(FakeDB(counter=None,check_name='chk_idpag_seq_singleton'))
+        self.assertEqual(result['canonical_plans']['structure']['state'],'ALREADY_PRESENT')
+        self.assertEqual(result['canonical_plans']['structure']['row_count'],0)
+        self.assertEqual(result['diagnosis_state'],'HIGHWATER_RECONCILIATION_PENDING')
+
+    def test_equivalent_alias_lower_counter_still_requires_reconciliation(self):
+        result=self.inspect(FakeDB(counter=10,maximum=184555,check_name='chk_idpag_seq_singleton'))
+        self.assertEqual(result['diagnosis_state'],'HIGHWATER_RECONCILIATION_PENDING')
+        self.assertEqual(result['canonical_plans']['highwater']['sequence_current'],10)
+        self.assertEqual(result['canonical_plans']['highwater']['target_highwater'],184555)
+
+    def test_alias_does_not_accept_disabled_different_unknown_or_extra_check(self):
+        cases=[{'enforced':'NO'}, {'check_clause':'(`ID` >= 1)'},
+               {'check_clause':'(`ID` = 1 OR `ID` = 2)'}, {'check_name':'unknown_check'},
+               {'extra_checks':[{'CONSTRAINT_NAME':'other','CHECK_CLAUSE':'ID=1','ENFORCED':'YES'}]}]
+        for changes in cases:
+            with self.subTest(changes=changes):
+                kwargs={'check_name':'chk_idpag_seq_singleton',**changes}
+                db=FakeDB(**kwargs)
+                result=self.inspect(db)
+                self.assertEqual(result['diagnosis_state'],'REVIEW_REQUIRED')
+                self.assertIn('IDPAG_SEQUENCE_CHECK_DIFF',result['review_codes'])
+                self.assertIn('IDPAG_SEQUENCE_SINGLETON_CHECK_DIFF',result['review_codes'])
+                self.assertFalse(any(q.startswith('SELECT ID,LAST_IDPAG') for q in db.queries))
 
     def test_empty_sequence_does_not_initialize_counter(self):
         db=FakeDB(counter=None)
