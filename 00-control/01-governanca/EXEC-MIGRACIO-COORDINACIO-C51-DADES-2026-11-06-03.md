@@ -1522,3 +1522,50 @@ No VERIFICAT ni APLICAT al hosting per a aquest lot309.
 Les63977 identitats d'EXEC12 sí continuen acreditades i no es tornen a carregar.
 No nova fiscalitat, concessions monetàries, projecció WEB, PDF/XML, merge
 o canvi de #1606. El prerequisit estructural s'ha consultat, no s'ha substituït.
+
+
+## EXEC-MIGRACIO-FACTURES-309-BLOQUEIG-LEDGER-2026-11-07-14
+
+Llegits íntegrament els dos adjunts de Meriem:
+resultat-factures.php i resultat-factures-20261107-105401-b4a0c942.php.
+Són còpies byte a byte del mateix rebut; SHA-256
+ee540d3c698097e0bacce3900bf2799229c0afcfa12208510c22f3c462912858.
+Inici2026-11-07T10:54:01UTC, actualització10:54:05UTC (11:54 Europe/Madrid).
+
+| Camp | Valor observat |
+| --- | --- |
+| status / stage | BLOCKED_OR_FAILED / CANONICAL_READINESS |
+| new_invoices_committed / existing_invoices_verified / completed_this_run | 0 / 0 / 0 |
+| documents / uncertain_current_source_id | [] / null |
+| pure_materials_verified / rectifications_verified / finite_archive_verified | 374 / 293 / 8 |
+| identity_schema_state | PARTIAL_TABLE_WITHOUT_LEDGER |
+| identity_blocking_count | 0 |
+| required_migration | 2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql |
+| error.code | BATCH_CANONICAL_IDENTITY_REGISTRATION_OR_READINESS_PENDING |
+| canonical_ledger_written / ddl_executed / global_migration_complete | false / 0 / false |
+
+El llançador ha carregat i qualificat els materials al PHP del hosting i ha
+arribat al preflight canònic MySQL. S'ha aturat abans de crear/cridar el servei
+d'importació: no hi ha cap factura nova ni resultat de COMMIT ambigu.
+Els grups bloquejants d'identitat són zero; el punt pendent concret és el
+registre canònic. No és una nova fallada de materials, línies o permisos PHP.
+
+**SUPERADA PARCIALMENT** la pendència de primera execució al hosting d'EXEC13:
+s'acredita la ruta fins a readiness, no la seva ruta d'escriptura ni el lot309.
+La importació309 continua pendent; els65 de coexistència també.
+Les63977 identitats d'EXEC12 ja estan aplicades i no es tornen a executar.
+
+### Punt compartit amb el front estructural
+
+Completar/adoptar pel MigrationRunner i els seus guards el registre canònic
+de2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql, respectant els
+predecessors del prefix. La taula plena i identity_blocking_count=0 són
+evidència de dades; no autoritzen un INSERT manual al ledger ni saltar el
+procediment estructural. La readiness requerida és APPLIED amb tots els
+grups bloquejants a zero. El paquet309 ja comprova aquesta condició.
+
+No repetir el paquet309 mentre aquest estat sigui PARTIAL_TABLE_WITHOUT_LEDGER.
+Quan el front estructural acrediti la readiness, es reutilitza el mateix
+paquet309 amb la seva idempotència; no cal regenerar-lo per aquest bloqueig.
+Aquest front només registra el rebut: no modifica #1606, triggers, permisos,
+SQL o guards, ni crea un altre executor o una aprovació per eludir el control.
