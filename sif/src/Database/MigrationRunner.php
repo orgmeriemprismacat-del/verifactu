@@ -235,6 +235,115 @@ final class MigrationRunner
         });
     }
 
+    /**
+     * Reconcile one already-complete identity migration. No schema/business SQL.
+     * A review is read-only by default. Apply requires an approved, SHA-bound
+     * exception to ordered registration; preparation alone never grants it.
+     */
+    public function reconcileCompletedHistoricalIdentity(\PDO $db, array $profile,
+        string $confirmation = '', ?array $approval = null): array
+    {
+        $apply = $confirmation !== '';
+        $guard = new HistoricalInvoiceIdentityReconciliationGuard($this->databaseDir);
+        $guard->assertProfile($profile);
+        if ($apply) $guard->assertApproval($profile, $confirmation, $approval);
+        if ($this->devTransitionAuthority !== null || $db->inTransaction()
+            || $db->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION) {
+            throw new \RuntimeException('UC011_RECONCILIATION_DEDICATED_SESSION_REQUIRED');
+        }
+        $target = $this->structureTarget($db, $profile['schema'], $profile['server_uuid']);
+        return $this->withMigrationLock($db, function () use ($db, $profile, $guard, $target, $apply): array {
+            if ($db->exec('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE') === false
+                || !$db->beginTransaction()) {
+                throw new \RuntimeException('UC011_RECONCILIATION_TRANSACTION_UNAVAILABLE');
+            }
+            try {
+                // Range/row and metadata locks cover the complete identity and
+                // lineage proof through its sole possible ledger INSERT.
+                $source = MigrationReadOnlyPdo::rows($db,
+                    "SELECT fr.SOURCE_TYPE,fr.SOURCE_ID,fr.UUID_FACTURA,f.IDEMPOTENCY_KEY
+                     FROM fact_rels fr LEFT JOIN factura f ON f.UUID_FACTURA=fr.UUID_FACTURA
+                     WHERE fr.SOURCE_TYPE='HISTORIC_WEB_FACTURES' ORDER BY fr.SOURCE_ID FOR UPDATE");
+                MigrationReadOnlyPdo::rows($db,
+                    'SELECT UUID_FACTURA FROM factura_linia ORDER BY UUID_FACTURA FOR UPDATE');
+                MigrationReadOnlyPdo::rows($db,
+                    'SELECT UUID_FACTURA_RECTIFICATIVA,UUID_FACTURA_RECTIFICADA FROM factura_rectificacio
+                     ORDER BY UUID_FACTURA_RECTIFICATIVA,UUID_FACTURA_RECTIFICADA FOR UPDATE');
+                $claims = MigrationReadOnlyPdo::rows($db,
+                    'SELECT SOURCE_TYPE,SOURCE_ID,UUID_FACTURA,IDEMPOTENCY_KEY
+                     FROM historical_invoice_legacy_coverage ORDER BY SOURCE_ID FOR UPDATE');
+                $before = MigrationReadOnlyPdo::rows($db,
+                    'SELECT MIGRATION_FILE,SHA256,APPLIED_AT FROM sif_schema_migration ORDER BY MIGRATION_FILE FOR UPDATE');
+                if (count($source) !== $profile['source_count'] || count($claims) !== $profile['source_count']
+                    || !hash_equals($profile['source_sha256'], self::historicalIdentityDataFingerprint($source))
+                    || !hash_equals($profile['source_sha256'], self::historicalIdentityDataFingerprint($claims))) {
+                    throw new \RuntimeException('UC011_RECONCILIATION_IDENTITY_SET_CHANGED');
+                }
+                $canonical = $this->sourceInventory($this->files());
+                if ($canonical !== $profile['canonical_files_sha256']) {
+                    throw new \RuntimeException('UC011_RECONCILIATION_CANONICAL_SOURCES_CHANGED');
+                }
+                // Reuse the canonical full ledger physical/seed/trigger checks.
+                $this->structureLedger($db, $canonical);
+                $already = $guard->assertLedger($before, $profile);
+                $file = $this->databaseDir.'/migrations/'.HistoricalInvoiceIdentityMigrationRecoveryGuard::MIGRATION;
+                $identity = new HistoricalInvoiceIdentityMigrationRecoveryGuard();
+                $identity->assertAfter($db, $file);
+                if ($identity->executionSql($db, $file) !== 'DO 0') {
+                    throw new \RuntimeException('UC011_RECONCILIATION_NOT_COMPLETE');
+                }
+                $inspection = (new \Prisma\Sif\Service\HistoricalInvoiceLegacyCoveragePreflight())->inspect($db);
+                $guard->assertPreflight($inspection, $already);
+                $inserted = 0;
+                if ($apply && !$already) {
+                    $record = $db->prepare('INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES (?, ?)');
+                    if (!$record instanceof \PDOStatement) throw new \RuntimeException('CANONICAL_MIGRATION_RECORD_UNAVAILABLE');
+                    $this->recordCanonicalMigration($record,
+                        HistoricalInvoiceIdentityMigrationRecoveryGuard::MIGRATION, $file,
+                        HistoricalInvoiceIdentityMigrationRecoveryGuard::SOURCE_SHA256);
+                    if ($record->rowCount() !== 1) throw new \RuntimeException('UC011_RECONCILIATION_LEDGER_WRITE_COUNT');
+                    $inserted = 1;
+                }
+                $after = MigrationReadOnlyPdo::rows($db,
+                    'SELECT MIGRATION_FILE,SHA256,APPLIED_AT FROM sif_schema_migration ORDER BY MIGRATION_FILE FOR UPDATE');
+                $guard->assertLedger($after, $profile);
+                if (count($after) !== count($before) + $inserted
+                    || ($inserted === 0 && $after !== $before)) {
+                    throw new \RuntimeException('UC011_RECONCILIATION_LEDGER_POSTFLIGHT_CHANGED');
+                }
+                $identity->assertAfter($db, $file);
+                $final = (new \Prisma\Sif\Service\HistoricalInvoiceLegacyCoveragePreflight())->inspect($db);
+                $guard->assertPreflight($final, $already || $inserted === 1);
+                $guard->assertProfile($profile); // Source bytes rechecked before COMMIT.
+                $result = ['format'=>'PRISMA_UC011_IDENTITY_RECONCILIATION_RESULT_V1',
+                    'status'=>$apply ? ($already ? 'ALREADY_REGISTERED_AND_VERIFIED' : 'RECONCILED_COMPLETE_IDENTITY')
+                        : 'VERIFIED_COMPLETE_IDENTITY_REVIEW_ONLY',
+                    'schema'=>$target['schema'], 'server_uuid'=>$target['server_uuid'],
+                    'profile_sha256'=>$guard->profileDigest($profile),
+                    'claims_verified'=>count($claims), 'source_sha256'=>$profile['source_sha256'],
+                    'ledger_before'=>count($before), 'ledger_after'=>count($after),
+                    'newly_registered'=>$inserted, 'canonical_ledger_written'=>$inserted === 1,
+                    'migration_file'=>HistoricalInvoiceIdentityMigrationRecoveryGuard::MIGRATION,
+                    'read_only'=>!$apply, 'ddl_executed'=>0, 'business_dml_executed'=>0,
+                    'invoice_writes'=>0, 'payment_writes'=>0, 'global_migration_complete'=>false,
+                    'remaining_canonical_migrations'=>count($canonical)-count($after),
+                    'uc011_identity_ready'=>\Prisma\Sif\Service\HistoricalInvoiceLegacyCoveragePreflight::readyForControlledImport($final),
+                    'application_authorized'=>$apply];
+                if ($apply) {
+                    if (!$db->commit()) throw new \RuntimeException('UC011_RECONCILIATION_COMMIT_OUTCOME_REQUIRES_REVIEW');
+                } elseif (!$db->rollBack()) {
+                    throw new \RuntimeException('UC011_RECONCILIATION_REVIEW_ROLLBACK_FAILED');
+                }
+                return $result;
+            } catch (\Throwable $e) {
+                if ($db->inTransaction() && !$db->rollBack()) {
+                    throw new \RuntimeException('UC011_RECONCILIATION_ROLLBACK_OUTCOME_REQUIRES_REVIEW', 0, $e);
+                }
+                throw $e;
+            }
+        });
+    }
+
     /** Cross-language digest: compact JSON arrays of four literal strings + LF. */
     private static function historicalIdentityDataFingerprint(array $rows): string
     {
@@ -519,6 +628,7 @@ final class MigrationRunner
                 __DIR__.'/StructureMigrationPlan.php', __DIR__.'/StructureAdditivePrefixGuard.php',
                 __DIR__.'/UsocValidationSerializationSchemaInspector.php',
                 __DIR__.'/HistoricalInvoiceIdentityMigrationRecoveryGuard.php',
+                __DIR__.'/HistoricalInvoiceIdentityReconciliationGuard.php',
                 dirname(__DIR__).'/Service/HistoricalInvoiceLegacyCoveragePreflight.php',
                 __DIR__.'/Uc010GovernancePrefixRecoveryGuard.php',
                 __DIR__.'/SifUnregisteredDashboardSchemaGuard.php',
@@ -1175,6 +1285,8 @@ final class MigrationRunner
         unset($predecessors[HistoricalInvoiceCoexistenceHoldMigrationGuard::MIGRATION]);
         $positionView = (new HistoricalInvoiceCoexistenceHoldMigrationGuard($this->databaseDir))
             ->historicalPrefixLedger($db, $predecessors, $applied);
+        $positionView = (new HistoricalInvoiceIdentityReconciliationGuard($this->databaseDir))
+            ->qualifiedPrefixPosition($db, $positionView, $baseline, $selected);
         $this->assertStructureLedgerPosition($positionView, $baseline, $selected);
     }
 
@@ -1466,5 +1578,6 @@ final class MigrationRunner
         return $checks;
     }
 }
+
 
 

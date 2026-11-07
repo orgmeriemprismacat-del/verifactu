@@ -392,6 +392,10 @@ final class Uc010GovernancePrefixRecoveryGuard
         }
         $applied=(new HistoricalInvoiceCoexistenceHoldMigrationGuard())->historicalPrefixLedger($db,$canonical,$applied);
         foreach ($baseline as $name=>$hash) $this->need(($applied[$name]??null)===$hash,'original baseline ledger record absent');
+        if ($this->devTransitionAuthority?->permitsSchema('sif_dev') === true) {
+            $applied = (new HistoricalInvoiceIdentityReconciliationGuard(dirname(__DIR__,2).'/database'))
+                ->qualifiedPrefixPosition($db, $applied, $baseline, $selected);
+        }
         $count=0;foreach ($selected as $name) {if(!isset($applied[$name]))break;++$count;}
         $this->need(count($applied)===58+$count,'transition ledger is not a contiguous selected prefix');
         return $count;
@@ -721,3 +725,4 @@ final class Uc010GovernancePrefixRecoveryGuard
     private function need(bool $ok,string $reason): void
     {if(!$ok)throw new \RuntimeException('UC010 governance prefix recovery blocked: '.$reason);}
 }
+

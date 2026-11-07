@@ -4492,3 +4492,17 @@ manté estructura SIF i les seves correccions. Suplement aplicat tancat;
 cap repetició, segon writer simultani, canvi al front #1606, permís fiscal
 nou ni presumpció de sincronització automàtica. Primer pas: diagnòstic
 IDPAG de lectura amb les eines existents, encara no executat al destí.
+
+
+## 2026-11-07 · DEC-MIGRACIO-UC011-IDENTITAT-RECONCILIACIO-FINITA-2026-11-07-01
+
+[Proposta concreta per conciliar la identitat ja completa i preservar la represa](DEC-MIGRACIO-UC011-IDENTITAT-RECONCILIACIO-FINITA-2026-11-07-01.md).
+PENDENT D'APROVACIÓ: la continuació de Meriem autoritza preparar, però no
+s'inventa una aprovació expressa de canviar l'ordre de registre. Candidat
+al mateix MigrationRunner: revalida físic/dades/ledger i només podria registrar
+la migració d'identitat completa,60/149, amb compatibilitat de prefix limitada.
+Sense aprovació externa vinculada al perfil no escriu. Importador309 intacte;
+les65 de coexistència i89 migracions restants continuen pendents.30 proves
+noves,209 de governança i32 de readiness PASS amb dobles PHP; MySQL natiu
+pendent i20 proves CLI no validades en WASM. Cap permís real APPROVED,
+SQL remot, modificació de #1606, merge o desplegament. No supera la regla vigent.

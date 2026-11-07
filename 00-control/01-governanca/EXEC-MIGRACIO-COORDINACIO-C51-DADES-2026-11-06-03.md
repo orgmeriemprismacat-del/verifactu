@@ -1569,3 +1569,26 @@ Quan el front estructural acrediti la readiness, es reutilitza el mateix
 paquet309 amb la seva idempotència; no cal regenerar-lo per aquest bloqueig.
 Aquest front només registra el rebut: no modifica #1606, triggers, permisos,
 SQL o guards, ni crea un altre executor o una aprovació per eludir el control.
+
+
+## EXEC-MIGRACIO-CONCILIACIO-IDENTITAT-CANDIDATA-2026-11-07-15
+
+Continuació arran de «pero el front d'estructura ha acabat no? revisa» i
+«continua doncs». La comprovació descarta que només calgui afegir una fila:
+això trencaria el prefix estricte del runner i el de governança. S'ha preparat
+la [proposta finita amb implementació i proves](DEC-MIGRACIO-UC011-IDENTITAT-RECONCILIACIO-FINITA-2026-11-07-01.md),
+**PENDENT D'APROVACIÓ**, per reconèixer només la identitat íntegra i conservar
+la futura represa. No es retira cap control de l'importador ni es registren
+altres migracions. Els149 SQL i els guards originals d'identitat no canvien.
+
+La consulta del candidat és sense DML; l'aplicació exigeix aprovació explícita
+vinculada al perfil i coordinació amb el front estructural. No s'ha creat
+cap permís APPROVED real, no s'ha publicat un nou ZIP perquè s'executi i no
+s'ha modificat #1606. No es declara rebuda la coordinació per l'altre xat.
+Candidat provat amb dobles PHP:30 proves noves,209 governança i32 readiness;
+prefix295 PASS i20 subproves CLI amb la mateixa fallada a la font immutable
+original sota WASM, no validades. MySQL natiu pendent.
+
+**Estat real inalterat:**63977 identitats aplicades;309 factures bloquejades;
+65 de coexistència i resta de dominis pendents. Aquesta feina prepara una
+resolució concreta del bloqueig, no acredita noves dades al servidor.
