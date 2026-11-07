@@ -134,6 +134,9 @@ final class SifUnregisteredDashboardSchemaGuard
         ],
     ];
 
+    /** Only the canonical prefix runner may supply finite DEV review authority. */
+    public function __construct(private ?StructureDevTransitionAuthority $devTransitionAuthority = null) {}
+
     public static function supports(string $name): bool
     { return in_array($name,[self::MIGRATION,self::RECONCILIATION_MIGRATION],true); }
 
@@ -296,7 +299,8 @@ final class SifUnregisteredDashboardSchemaGuard
             if (count($selected)<25) throw new \RuntimeException('Dashboard25 original prefix too short');
         }
         $schema = $db->query('SELECT DATABASE()')->fetchColumn();
-        if (!is_string($schema) || preg_match('/^migration_lab_[A-Za-z0-9_]+$/D',$schema)!==1) {
+        if (!is_string($schema) || (preg_match('/^migration_lab_[A-Za-z0-9_]+$/D', $schema) !== 1
+            && $this->devTransitionAuthority?->permitsSchema($schema) !== true)) {
             throw new \RuntimeException('Dashboard25 recovery is isolated-lab only');
         }
         $reconciliation = $this->reconciliationContext($db,$selected);

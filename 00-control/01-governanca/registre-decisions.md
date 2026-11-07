@@ -4382,3 +4382,11 @@ consten al nou acord. No s’ha aplicat la migració a DEV.
 ### DEC-MIGRACIO-C51-EXECUCIO-PANELL-2026-11-06-01 — interfície PHP/CLI del paquet C51
 
 [Decisió i límits](DEC-MIGRACIO-C51-EXECUCIO-PANELL-2026-11-06-01.md). Interfície sol·licitada ACORDADA; adaptador d’invocació IMPLEMENTAT i PROVAT localment a #1410, pendent d’integració/revisió i verificació del hosting. PHP seleccionable sense arguments ni stdout, Bash/Python interns amb dependència inclosa, diagnòstics phpMyAdmin i mateixos migradors/ledger. No certifica execució real ni amplia autoritat fiscal.
+
+### 2026-11-06 · DEC-MIGRACIO-SIF-DEV-COLLATION-DEFAULT-2026-11-06-01 — 19 DEFAULT COLLATE de taula
+
+[Decisió aprovada per la responsable](DEC-MIGRACIO-SIF-DEV-COLLATION-DEFAULT-2026-11-06-01.md): «doncs canvia», en resposta a la proposta explícita de normalitzar *només* el DEFAULT de les 19 taules `sif_dev` de `utf8mb4_unicode_ci` a `utf8mb4_0900_ai_ci`. Evidència actual: 19 divergències de DEFAULT de taula, 98/98 columnes canòniques, 48 FK i 0 incompatibilitats de text, BD ja amb el DEFAULT desitjat. Scope acordat; backup/restauració, clon i preflight obligats abans de cap ALTER. Ni conversió de columnes ni ledger/SQL fiscal/PROD; canvi a la BD real encara NO EXECUTAT. Implementació preparatòria adjunta al xat, #1604 / PR #1606 (draft), no qualifica ni substitueix el runtime immutable C51.
+
+### 2026-11-06 · DEC-MIGRACIO-SIF-DEV-USOC-CHECK-2026-11-06-01 — única successió del CHECK d'operació USOC
+
+[Decisió d'abast acotat](DEC-MIGRACIO-SIF-DEV-USOC-CHECK-2026-11-06-01.md): la responsable, a la pregunta sobre la substitució específica d'operació USOC, ha respost «fet i ara?». L'objecte aprovat és exclusivament `usoc_lifecycle_execution.chk_usoc_lifecycle_operation` (source58 `CANCELLATION` → source pendent #1 `CANCELLATION, COURSE_CHANGE`), per la via canònica de `MigrationRunner`, amb el CHECK d'estat intacte. A `sif_dev` consten 0 registres USOC i 0 migracions #1 registrades en diagnosi de només lectura. PR #1606 prepara guards source/ledger SHA exactes; es manté preflight, clon, backup restaurable, escriptors aturats i permís APPROVED lligat al pla abans de cap DDL real. Encara no s'ha executat el CHECK ni cap migració prefix90.

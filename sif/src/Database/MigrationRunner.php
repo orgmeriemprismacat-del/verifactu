@@ -343,6 +343,96 @@ final class MigrationRunner
             throw new \RuntimeException('REVIEWED_COEXISTENCE_HOLD_SCHEMA_BINDING_CHANGED');
     }
 
+    /** Dedicated, no-DDL qualification for the single observed-complete USOC step1. */
+    public function planUsocStep1LedgerOnly(\PDO $db, string $reviewedPlanPath, string $expectedPlanSha256,
+        string $expectedSchema, string $expectedServerUuid): array
+    {
+        if ($this->devTransitionAuthority===null || $this->devTransitionAuthority->permitSha256()!==null)
+            throw new \RuntimeException('USOC_STEP1_PREVIEW_AUTHORITY_REQUIRED');
+        $this->devTransitionAuthority->assertRequest($expectedSchema,$expectedServerUuid,90,$expectedPlanSha256);
+        if ($expectedSchema!==SifUsocStep1LedgerReconciliation::SCHEMA) {
+            // A rehearsal may never run on the real MySQL server under a lab
+            // schema alias. Require a different UUID and isolated MySQL
+            // networking before even preparing the candidate.
+            if ($expectedServerUuid===SifUsocStep1LedgerReconciliation::UUID)
+                throw new \RuntimeException('USOC_STEP1_LAB_MUST_HAVE_DIFFERENT_SERVER_UUID');
+            $isolated=$db->query('SELECT @@skip_networking AS ISOLATED, @@server_uuid AS SERVER_UUID')
+                ->fetch(\PDO::FETCH_ASSOC);
+            if (!is_array($isolated)||(int)($isolated['ISOLATED']??0)!==1
+                ||strtolower((string)($isolated['SERVER_UUID']??''))!==strtolower($expectedServerUuid))
+                throw new \RuntimeException('USOC_STEP1_CLONE_MUST_BE_NETWORK_ISOLATED');
+        }
+        $full=$this->planStructurePrefix($db,$reviewedPlanPath,$expectedPlanSha256,
+            $expectedSchema,$expectedServerUuid,90);
+        $candidate=SifUsocStep1LedgerReconciliation::inspectPrefixReview($full,$expectedSchema,$expectedServerUuid);
+        // The prefix plan already calls the source1 after-guard; reassert the
+        // final native CHECK under exactly the same canonical selected90 guard.
+        $source=$this->databaseDir.'/migrations/'.SifUsocStep1LedgerReconciliation::SOURCE;
+        $this->assertStructurePrefixAfter($db,$source,array_keys($full['review_binding']['selected_files']));
+        return ['candidate'=>$candidate,
+            'permit_proposal'=>SifUsocStep1LedgerReconciliation::permitProposal($candidate),
+            'read_only'=>true,'schema_writes_performed'=>false,'ledger_modified'=>false,
+            'other_selected90_migrations_executed'=>0,'application_allowed'=>false];
+    }
+
+    /** Only canonical ledger attribution; this route can NEVER execute the DDL. */
+    public function reconcileUsocStep1LedgerOnly(\PDO $db,string $reviewedPlanPath,string $expectedPlanSha256,
+        string $expectedSchema,string $expectedServerUuid,array $reviewedCandidate,array $privatePermit,
+        string $confirmation,bool $writersQuiesced): array
+    {
+        if ($this->devTransitionAuthority===null || $this->devTransitionAuthority->permitSha256()!==null)
+            throw new \RuntimeException('USOC_STEP1_PREVIEW_AUTHORITY_REQUIRED');
+        $this->devTransitionAuthority->assertRequest($expectedSchema,$expectedServerUuid,90,$expectedPlanSha256);
+        SifUsocStep1LedgerReconciliation::assertApproved($privatePermit,$reviewedCandidate);
+        if ($confirmation!==SifUsocStep1LedgerReconciliation::CONFIRMATION || !$writersQuiesced)
+            throw new \InvalidArgumentException('USOC_STEP1_SPECIFIC_CONFIRMATION_AND_QUIESCENCE_REQUIRED');
+        if ($db->inTransaction()) throw new \RuntimeException('USOC_STEP1_DEDICATED_SESSION_REQUIRED');
+        return $this->withMigrationLock($db,function()use($db,$reviewedPlanPath,$expectedPlanSha256,
+            $expectedSchema,$expectedServerUuid,$reviewedCandidate,$privatePermit):array {
+            $fresh=$this->planUsocStep1LedgerOnly($db,$reviewedPlanPath,$expectedPlanSha256,
+                $expectedSchema,$expectedServerUuid)['candidate'];
+            if($fresh!==$reviewedCandidate) throw new \RuntimeException('USOC_STEP1_PHYSICAL_OR_REVIEW_BINDING_CHANGED');
+            SifUsocStep1LedgerReconciliation::assertApproved($privatePermit,$fresh);
+            $file=$this->databaseDir.'/migrations/'.SifUsocStep1LedgerReconciliation::SOURCE;
+            $db->beginTransaction();
+            try {
+                // Repeat the complete SELECT-only 90-prefix proof inside the
+                // InnoDB transaction, immediately before the sole ledger INSERT.
+                $inside=$this->planUsocStep1LedgerOnly($db,$reviewedPlanPath,$expectedPlanSha256,
+                    $expectedSchema,$expectedServerUuid)['candidate'];
+                if($inside!==$reviewedCandidate) throw new \RuntimeException('USOC_STEP1_CHANGED_DURING_LOCKED_TRANSACTION');
+                $record=$db->prepare('INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES (?, ?)');
+                if(!$record instanceof \PDOStatement) throw new \RuntimeException('USOC_STEP1_CANONICAL_RECORD_UNAVAILABLE');
+                $this->recordCanonicalMigration($record,SifUsocStep1LedgerReconciliation::SOURCE,$file,
+                    SifUsocStep1LedgerReconciliation::SOURCE_SHA256);
+                // Only the new first ledger entry may have appeared. The
+                // complete 58-source historical baseline remains SHA-verified.
+                [$plan,$canonical]= $this->structurePrefixInputs($reviewedPlanPath,$expectedPlanSha256,90);
+                $applied=$this->structureLedger($db,$canonical);
+                $pendingNames=array_column($plan['files'],'migration_file');
+                $selected=array_slice($pendingNames,0,90);
+                $baseline=array_diff_key($canonical,array_flip($pendingNames));
+                $this->assertHistoricalPrefixLedgerPosition($db,$applied,$canonical,$baseline,$selected);
+                if(count($applied)!==count($baseline)+1
+                    ||($applied[SifUsocStep1LedgerReconciliation::SOURCE]??null)!==SifUsocStep1LedgerReconciliation::SOURCE_SHA256)
+                    throw new \RuntimeException('USOC_STEP1_ONE_CANONICAL_LEDGER_ROW_NOT_PROVEN');
+                $this->assertStructurePrefixAfter($db,$file,$selected);
+                $db->commit();
+            } catch (\Throwable $e) {
+                if($db->inTransaction()) $db->rollBack();
+                throw $e;
+            }
+            return ['format'=>'PRISMA_C51_USOC_STEP1_LEDGER_ONLY_RESULT_V1',
+                'schema'=>$expectedSchema,'source'=>SifUsocStep1LedgerReconciliation::SOURCE,
+                'source_sha256'=>SifUsocStep1LedgerReconciliation::SOURCE_SHA256,
+                'review_sha256'=>SifUsocStep1LedgerReconciliation::digest($reviewedCandidate),
+                'permit_sha256'=>SifUsocStep1LedgerReconciliation::digest($privatePermit),
+                'newly_registered'=>1,'other_migrations_executed'=>0,
+                'ddl_executed'=>0,'business_dml_executed'=>0,'canonical_ledger_inserts'=>1,
+                'full_package_certified_complete'=>false,'application_allowed'=>false];
+        });
+    }
+
     /**
      * SELECT-only review of an explicitly bounded prefix of the ORIGINAL plan.
      * Already applied prefix entries remain selected on replay: the window never
@@ -396,6 +486,7 @@ final class MigrationRunner
                 __DIR__.'/structure-canonical-parent-contracts.json',
                 __DIR__.'/Uc090ReviewerActionCapacityMigrationGuard.php',
                 __DIR__.'/SifBaselineCheckReconciliationGuard.php', __DIR__.'/SifBaselineCheckContractManifest.php',
+                __DIR__.'/SifUsocStep1LedgerReconciliation.php',
                 __DIR__.'/MigrationReadOnlyPdo.php', __DIR__.'/Uc010MigrationReadinessInspector.php',
                 dirname(__DIR__).'/Repository/CommercialOperationRepository.php',
                 dirname(__DIR__).'/Exception/SifException.php',
@@ -437,12 +528,14 @@ final class MigrationRunner
                 'recovery_action' => $sql === 'DO 0'
                     ? (SifUnregisteredDashboardSchemaGuard::supports($name)
                         ? 'QUALIFIED_DASHBOARD_NOOP_CHECKS_MAY_REMAIN_DEFERRED' : 'EXACT_COMPLETE_NO_DDL')
-                    : (HistoricalInvoiceIdentityMigrationRecoveryGuard::supports($name)
+                    : ($name==='2026_10_02_000033_allow_usoc_course_change_execution.sql'
+                        ? 'QUALIFIED_EXACT_USOC_CHECK_PREDECESSOR_REPLACEMENT'
+                        : (HistoricalInvoiceIdentityMigrationRecoveryGuard::supports($name)
                         ? 'QUALIFIED_TECHNICAL_IDENTITY_BACKFILL'
                         : (SifUnregisteredDashboardSchemaGuard::supports($name)
                             ? 'QUALIFIED_DASHBOARD_CLOSED_CREATION'
                             : (Uc010GovernancePrefixRecoveryGuard::supports($name)
-                                ? 'QUALIFIED_EMPTY_GOVERNANCE_RECOVERY' : 'QUALIFIED_ADDITIVE_RECOVERY')))];
+                                ? 'QUALIFIED_EMPTY_GOVERNANCE_RECOVERY' : 'QUALIFIED_ADDITIVE_RECOVERY'))))];
         }
         // Reading metadata is not execution authority. The immutable binding is
         // separate from volatile missing/exact object state, so an interrupted
@@ -531,8 +624,18 @@ final class MigrationRunner
                 $sql = $this->structurePrefixSql($db, $file, $selected);
                 $fragmentGuard = $this->structureFragmentGuard($name);
                 if ($limit > 14 && $fragmentGuard !== null) {
-                    $statements = $fragmentGuard->executionStatements($db, $file, $selected);
-                    foreach ($statements as $statement) {
+                    // Never concatenate independent CREATE/ALTER/TRIGGER statements
+                    // into a single PDO::exec. Re-evaluate the next qualified
+                    // fragment after every physical schema change, including
+                    // a previously interrupted CREATE without ledger record.
+                    $executedFragments = 0;
+                    while (true) {
+                        $statements = $fragmentGuard->executionStatements($db, $file, $selected);
+                        if ($statements === []) break;
+                        if (!array_is_list($statements) || !is_string($statements[0] ?? null)
+                            || trim($statements[0]) === '' || ++$executedFragments > 32)
+                            throw new \RuntimeException('STRUCTURE_PREFIX_FRAGMENT_PROGRESS_NOT_QUALIFIED');
+                        $statement = $statements[0];
                         // Each closed chunk is one canonical CREATE or one
                         // exact predecessor DROP+CREATE pair. The pair is not
                         // atomic; an interrupted absence remains review-only.
@@ -549,7 +652,7 @@ final class MigrationRunner
                             throw new \RuntimeException('STRUCTURE_PREFIX_FRAGMENT_STATE_CHANGED');
                         }
                         $this->devTransitionAuthority?->assertStatement($name, $statement);
-                        if ($db->exec($statement) === false) throw new \RuntimeException('STRUCTURE_PREFIX_DDL_EXECUTION_FAILED');
+                        $this->executeQualifiedStructureFragment($db, $statement);
                         $afterChunk = $this->planStructurePrefix($db, $reviewedPlanPath,
                             $expectedPlanSha256, $expectedSchema, $expectedServerUuid, $limit);
                         if (!$this->structureBindingMatches($binding, $afterChunk['review_binding'], $afterChunk['dashboard88_progress'] ?? null, $afterChunk['baseline90_progress'] ?? null)) {
@@ -609,6 +712,26 @@ final class MigrationRunner
         });
     }
 
+    /** Split ONLY a previously approved, exact DROP+CREATE trigger pair.
+     * The two MySQL statements cannot be atomic. A failed CREATE leaves the
+     * preceding DROP visible and requires fresh review, never blind replay.
+     */
+    private function executeQualifiedStructureFragment(\PDO $db,string $sql): void
+    {
+        $parts=[];
+        if (preg_match('/\ADROP TRIGGER IF EXISTS ([A-Za-z_][A-Za-z0-9_]*);\n(CREATE TRIGGER \1\b[\s\S]*)\z/D',$sql,$parts)===1) {
+            foreach (['DROP TRIGGER IF EXISTS '.$parts[1].';',$parts[2]] as $one) {
+                if ($db->exec($one)===false)
+                    throw new \RuntimeException('STRUCTURE_PREFIX_APPROVED_TRIGGER_PAIR_FRAGMENT_FAILED');
+            }
+            return;
+        }
+        if (str_starts_with($sql,'DROP TRIGGER IF EXISTS '))
+            throw new \RuntimeException('STRUCTURE_PREFIX_TRIGGER_PAIR_FORMAT_NOT_QUALIFIED');
+        if ($db->exec($sql)===false)
+            throw new \RuntimeException('STRUCTURE_PREFIX_DDL_EXECUTION_FAILED');
+    }
+
     /** Each returned chunk is qualified by the owning existing/full-file adapter. */
     private function structureGuard(string $class): object
     {
@@ -620,6 +743,12 @@ final class MigrationRunner
 
     private function structureFragmentGuard(string $name): ?object
     {
+        if (Uc010MigrationSafetyGuard::supportsFirstBlockRecovery($name))
+            return new Uc010MigrationSafetyGuard($this->devTransitionAuthority);
+        if (StructureAdditivePrefixGuard::supports($name))
+            return new StructureAdditivePrefixGuard($this->devTransitionAuthority);
+        if (HistoricalInvoiceIdentityMigrationRecoveryGuard::supports($name))
+            return new HistoricalInvoiceIdentityMigrationRecoveryGuard();
         foreach ([Uc010GovernancePrefixRecoveryGuard::class, SifUnregisteredDashboardSchemaGuard::class,
             StructureRemainingPrefixGuard::class, StructureCheckTransitionGuard::class,
             StructureIntermediatePrefixGuard::class, SifBaselineCheckReconciliationGuard::class] as $class) {
@@ -737,7 +866,7 @@ final class MigrationRunner
             return (new Uc010GovernancePrefixRecoveryGuard($this->devTransitionAuthority))->executionSql($db, $file, $selected);
         }
         if (SifUnregisteredDashboardSchemaGuard::supports(basename($file))) {
-            return (new SifUnregisteredDashboardSchemaGuard())->executionSql($db, $file, $selected);
+            return (new SifUnregisteredDashboardSchemaGuard($this->devTransitionAuthority))->executionSql($db, $file, $selected);
         }
         foreach ([StructureRemainingPrefixGuard::class, StructureCheckTransitionGuard::class,
             Uc090ReviewerActionCapacityMigrationGuard::class, SifBaselineCheckReconciliationGuard::class] as $class) {
@@ -766,7 +895,7 @@ final class MigrationRunner
             return;
         }
         if (SifUnregisteredDashboardSchemaGuard::supports(basename($file))) {
-            (new SifUnregisteredDashboardSchemaGuard())->assertAfter($db, $file, $selected);
+            (new SifUnregisteredDashboardSchemaGuard($this->devTransitionAuthority))->assertAfter($db, $file, $selected);
             return;
         }
         foreach ([StructureRemainingPrefixGuard::class, StructureCheckTransitionGuard::class,
@@ -873,14 +1002,14 @@ final class MigrationRunner
     private function structureBaselineProgress(\PDO $db,array $selected): ?array
     {
         if(!in_array(SifBaselineCheckReconciliationGuard::MIGRATION,$selected,true)) return null;
-        $state=(new SifBaselineCheckReconciliationGuard())->inspect($db);
+        $state=(new SifBaselineCheckReconciliationGuard())->inspectSelectedPrefix($db,$selected);
         return ['check_count'=>$state['present_count'],'present_names'=>$state['present_names'],'expected_count'=>53];
     }
 
     private function structureDashboardProgress(\PDO $db,array $selected): ?array
     {
         if(!in_array(SifUnregisteredDashboardSchemaGuard::RECONCILIATION_MIGRATION,$selected,true)) return null;
-        $state=(new SifUnregisteredDashboardSchemaGuard())->inspectRecovery($db,
+        $state=(new SifUnregisteredDashboardSchemaGuard($this->devTransitionAuthority))->inspectRecovery($db,
             $this->databaseDir.'/migrations/'.SifUnregisteredDashboardSchemaGuard::MIGRATION,$selected);
         return ['check_count'=>$state['canonical_check_count'],'eligible'=>$state['reconciliation_ready'],
             'registered'=>$state['reconciliation_registered']];
@@ -891,7 +1020,7 @@ final class MigrationRunner
     {
         if (!in_array(SifUnregisteredDashboardSchemaGuard::MIGRATION, $selected, true)) return [];
         $file = $this->databaseDir.'/migrations/'.SifUnregisteredDashboardSchemaGuard::MIGRATION;
-        $state = (new SifUnregisteredDashboardSchemaGuard())->inspectRecovery($db, $file, $selected);
+        $state = (new SifUnregisteredDashboardSchemaGuard($this->devTransitionAuthority))->inspectRecovery($db, $file, $selected);
         $definitionProfile=$state['table_definition_profile']??null;
         if(!in_array($definitionProfile,['CANONICAL_CREATE','LEGACY_INITIAL95'],true)) {
             throw new \RuntimeException('DASHBOARD_TABLE_DEFINITION_PROFILE_NOT_QUALIFIED');
