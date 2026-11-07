@@ -110,26 +110,47 @@ final class IntranetDevAccess
         return '<input type="hidden" name="csrf" value="' . self::escape($_SESSION['dev_csrf']) . '">';
     }
     private static function escape(string $value): string { return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
-    private static function page(string $body, bool $portal = false): never
+    private static function page(string $body, bool $portal = false, bool $accessManager = false): never
     {
         header('Content-Type: text/html; charset=utf-8');
         $cssVersion = substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/intra-dev-access.css'), 0, 12);
         $generalCssVersion = substr((string) hash_file('sha256', dirname(__DIR__) . '/public/assets/css/general.min.css'), 0, 12);
         $homeCssVersion = $portal ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/assets/css/home-topics.css'), 0, 12) : '';
         $profileCssVersion = $portal ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/perfil-info.css'), 0, 12) : '';
+        $managerCssVersion = $accessManager
+            ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/gestionar-accessos.css'), 0, 12) : '';
+        $managerJsVersion = $accessManager
+            ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/js/gestionar-accessos.js'), 0, 12) : '';
         echo '<!doctype html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            . '<title>' . ($portal ? 'Inici | Intranet DEV' : 'Accés | Intranet DEV') . '</title>'
+            . '<title>' . ($accessManager ? 'Gestionar accessos | Intranet DEV' : ($portal ? 'Inici | Intranet DEV' : 'Accés | Intranet DEV')) . '</title>'
             . '<link rel="stylesheet" href="/assets/vendor/bootstrap.min.css"><link rel="stylesheet" href="/assets/css/general.min.css?v=' . $generalCssVersion . '">'
             . '<link rel="stylesheet" href="/assets/css/general_v5.min.css"><link rel="stylesheet" href="/assets/css/inici.min.css">'
             . ($portal ? '' : '<link rel="stylesheet" href="/assets/css/access.css">')
             . '<link rel="stylesheet" href="/css/intra-dev-access.css?v=' . $cssVersion . '">'
             . ($portal ? '<link rel="stylesheet" href="/assets/css/home-topics.css?v=' . $homeCssVersion . '">' : '')
             . ($portal ? '<link rel="stylesheet" href="/css/perfil-info.css?v=' . $profileCssVersion . '">' : '')
-            . '<script defer src="/js/intra-dev-shell.js"></script></head>'
+            . ($accessManager ? '<link rel="stylesheet" href="/css/gestionar-accessos.css?v=' . $managerCssVersion . '">' : '')
+            . '<script defer src="/js/intra-dev-shell.js"></script>'
+            . ($accessManager ? '<script defer src="/js/gestionar-accessos.js?v=' . $managerJsVersion . '"></script>' : '')
+            . '</head>'
             . '<body class="' . ($portal ? 'portal-page' : 'auth-page') . '">';
         if ($portal) echo $body;
         else echo '<div class="contingut auth-frame"><main class="card auth-card"><header class="card-header"><p class="title fw-bold mb-0">ACCÉS A LA INTRANET <i class="material-icons" aria-hidden="true">login</i></p></header><div class="card-body">' . $body . '</div></main></div>';
         echo '</body></html>';exit;
+    }
+
+    /**
+     * Keep the protected Developer subpage in the same verified INTRA shell.
+     * The caller must complete the SUPERADMIN session/role/ACL checks first.
+     * No inline CSS/JS: the page uses the standard same-origin CSP.
+     */
+    public static function renderAccessManagerPortal(string $body): never
+    {
+        header('Cache-Control: no-store, private, max-age=0');
+        header('X-Content-Type-Options: nosniff');
+        header('Referrer-Policy: no-referrer');
+        header("Content-Security-Policy: default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; script-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+        self::page($body, true, true);
     }
 
     private static function webKey(): string
