@@ -16,6 +16,10 @@ $gateway = $read('public/gestionar-accessos.php');
 $page = $read('app/pages/gestionar-accessos.php');
 $policy = $read('app/IntranetAccessManagerPolicy.php');
 $home = $read('app/IntranetDevHome.php');
+$route = $read('app/IntranetAccessManagerRoute.php');
+$boundary = $read('app/IntranetPublicBoundary.php');
+$rewrite = $read('public/.htaccess');
+$profileCss = $read('public/css/perfil-info.css');
 $auth = $read('app/IntranetDevAccess.php');
 $config = $read('app/IntranetRuntimeEnvironment.php');
 $loginScope = $read('app/IntranetDevAllowedAccount.php');
@@ -28,13 +32,23 @@ $required = [
     'PUBLIC_FAIL_CLOSED' => str_contains($gateway, 'is_link($privateFile)'),
     'SESSION_CANONICAL_BOOTSTRAP' => str_contains($page, "dirname(__DIR__) . '/inc/comprovarSessio.php'"),
     'SESSION_TIMEOUT' => str_contains($page, "dev_seen_at"),
-    'SERVER_ROUTE_ACL' => str_contains($page, "assertCanView(\$user, '/gestionar-accessos.php')"),
+    'SERVER_ROUTE_ACL' => str_contains($page, "assertCanView(\$user, \$aclRoute)")
+        && str_contains($page, 'IntranetAccessManagerRoute::databaseUrl($db)'),
     'SERVER_OWNER_ROLE' => str_contains($page, 'IntranetAccessManagerPolicy::allowed('),
     'ACTION_CSRF' => str_contains($page, "hash_equals(\$csrf, \$token)"),
     'ROLE_CATALOG' => str_contains($page, 'SELECT ID FROM rols WHERE UPPER(ROL) = ?'),
     'ONLY_TWO_OWNERS' => str_contains($policy, "['77922662', 'meriem_developer']"),
-    'MENU_EXPLICIT_ROUTE' => str_contains($home, "'/gestionar-accessos.php') return '/gestionar-accessos.php'"),
+    'MENU_EXPLICIT_ROUTE' => str_contains($home, 'IntranetAccessManagerRoute::CANONICAL')
+        && str_contains($home, 'IntranetAccessManagerRoute::isProtected'),
     'MENU_ROLE_EXCEPTION' => str_contains($home, 'IntranetAccessManagerPolicy::isOwner($username)'),
+    'CLEAN_ROUTE_CANONICAL' => str_contains($route, "'/superadministracio/gestionar-accessos/'"),
+    'CLEAN_ROUTE_APACHE' => str_contains($rewrite, 'RewriteRule ^superadministracio/gestionar-accessos/?$ gestionar-accessos.php [END,QSA]'),
+    'CLEAN_ROUTE_BOUNDARY' => str_contains($boundary, "case 'gestionar-accessos.php':")
+        && str_contains($boundary, "'/superadministracio/gestionar-accessos/'"),
+    'CLEAN_ROUTE_GATEWAY_REDIRECT' => str_contains($gateway, "header('Location: /superadministracio/gestionar-accessos/'"),
+    'PROFILE_SUPERADMIN_COLOR' => str_contains($profileCss, '.prisma-profile-roles .rol-78'),
+    'READONLY_EXISTING_READER' => str_contains($page, 'new ConnexioIntranet()')
+        && str_contains($page, 'SET SESSION TRANSACTION READ ONLY'),
     'DEV_LOGIN_PRIVATE_PIN' => str_contains($auth, 'IntranetDevAllowedAccount::expectedId('),
     'LEGACY_BOOTSTRAP_RETAINED' => str_contains($auth, "self::setup(\$scope)"),
     'SECOND_ACCOUNT_REQUIRES_PIN' => str_contains($loginScope, "'additional_admin_account'"),
