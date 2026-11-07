@@ -762,3 +762,38 @@ executar la comparació existent, separar absències reals de preservacions
 aprovades i preparar només les correccions concretes que corresponguin.
 Cap nou migrador, paquet fiscal, escriptura remota o repetició de Q07.
 Aquest registre no acredita conciliació global ni finalització de la migració.
+
+
+### Rebut estructural més recent consultat en reprendre les dades — 07/11/2026
+
+Consultats íntegrament `c51-triggerless-apply-result.php` i
+`c51-triggerless-checkpoint.php`, tots dos amb execució07/11/2026
+04:32:01 UTC (05:32:01 Europe/Madrid). Resultat
+PRISMA_C51_TRIGGERLESS_DECLARATIVE_RUN_V1, mode APPLY,
+BLOCKED_REVIEW_REQUIRED, sif_dev i servidor esperat. Ledger59 abans/després;
+canonical149_complete=false, schema_actions_executed=0,
+business_dml_executed=0, trigger_ddl_executed=0 i tres accions ja existents
+verificades. L'acció004, usoc_validation_decision, s'atura amb PDOException,
+MySQL1064/SQLSTATE42000. Cap afirmació de completitud o de nous DDL executats.
+
+#1606 consultada a fd06e1f314d72ca249910bbcbdb0d8d14861ac7c, oberta i sense
+merge. Es conserva el seu propietari; aquest front no corregeix l'aplicador
+estructural ni torna a executar-lo. La condició d'esperar la migració de
+l'altre xat no està acreditada com a complerta amb aquests rebuts.
+
+La llista d'uploads posterior al postflight INTRA no conté els tres exports
+complets actuals demanats: només el JSON INTRA final ja consumit i els dos
+rebuts estructurals anteriors. El reconciliador complet no s'ha executat
+sobre dades antigues presentades com a actuals. No hi ha connexió remota
+directa habilitada a les BD en aquesta sessió.
+
+Revisada la via d'exportació disponible del paquet: el postflight existent
+consumeix exports SQL/ZIP explícits; el panell complet C51 conserva els seus
+predecessors i no es pot avançar artificialment a les fases finals. No es
+crea un importador rival ni es modifica el panell per saltar-les.
+La continuació no fiscal preparada segueix necessitant exports actuals
+web_dev, gestio_dev i intra_dev; els lots verificats i RBAC no es repeteixen.
+
+**Cap nova escriptura de dades en aquesta passada.** Bloqueig material:
+estat actual dels destins no fiscals pendent; predecessor estructural SIF
+encara bloquejat. L'autorització de continuar la migració segueix vigent.
