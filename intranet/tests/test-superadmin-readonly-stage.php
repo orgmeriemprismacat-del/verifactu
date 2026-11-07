@@ -43,16 +43,16 @@ try {
         && str_contains($writerSource, 'INTRANET_ACCESS_MANAGER_DB_PASSWORD'));
     $check('ROLE_CHECK_BEFORE_DB', strpos($page, 'IntranetAccessManagerPolicy::isOwner($actor)')
         < strpos($page, '$db = accessManagerDb($writeEnabled);'));
-    $check('WRITE_MODE_EXPLICIT', str_contains($page, "$writeEnabled = getenv('INTRANET_ACCESS_MANAGER_WRITE_ENABLED') === '1';"));
+    $check('WRITE_MODE_EXPLICIT', str_contains($page, "\$writeEnabled = getenv('INTRANET_ACCESS_MANAGER_WRITE_ENABLED') === '1';"));
     $check('WRITER_SELECTED_BY_FLAG', str_contains($page, '$db = accessManagerDb($writeEnabled);'));
     $check('PASSWORD_RESET_REQUIRES_WRITE', str_contains($page, '$passwordResetEnabled = $writeEnabled')
         && str_contains($page, "getenv('INTRANET_ACCESS_MANAGER_PASSWORD_RESET_ENABLED') === '1'"));
     $check('POST_FAILS_WHEN_READ_ONLY', str_contains($page, 'if (!$writeEnabled) {')
         && str_contains($page, 'accessManagerError(403);'));
     $check('PINNED_DB_IDENTITY', str_contains($page, 'SELECT DATABASE(), @@server_uuid')
-        && str_contains($page, "['intra_dev', $scope['server_uuid']]"));
+        && str_contains($page, "['intra_dev', \$scope['server_uuid']]"));
     $check('SESSION_BOOTSTRAP_RETAINED', str_contains($page, "require dirname(__DIR__) . '/inc/comprovarSessio.php'"));
-    $check('PROTECTED_ROUTE_GATE', str_contains($page, "assertCanView($user, '/gestionar-accessos.php')")
+    $check('PROTECTED_ROUTE_GATE', str_contains($page, "assertCanView(\$user, '/gestionar-accessos.php')")
         && str_contains($gateway, 'IntranetPublicBoundary::enforce(__FILE__);'));
     $check('MENU_IN_APP', str_contains($home, "'/gestionar-accessos.php'"));
     $check('TWO_EXPLICIT_OWNERS', str_contains($policy, "['77922662', 'meriem_developer']"));
