@@ -632,3 +632,46 @@ ni canvis a les altres sis taules. També es conserva la simulació prèvia de
 sis comprovacions. SQLite amb adaptadors no és MySQL; no s'afirma prova al
 hosting. Cap escriptura remota de l'agent. El bloc continua pendent de rebre
 el snapshot JSON posterior complet abans de declarar-lo VERIFICAT.
+
+
+### Postflight rebut: 69/87 READ i 18 absències concretes — 07/11/2026
+
+La responsable aporta `Texto pegado(2).txt` després de l'INSERT. JSON íntegre
+de les set relacions; SHA dels bytes:
+0810be7c1ecf83699d68f866b07c70b02bff73db5eba1bb13e10dedb4adf9a13.
+SHA canònic calculat pel mateix builder:
+1d0ab412b242fc6284d63819b4d640bbc1382abbb9d2d9d575d99ab2aa6ff2e3.
+
+El postflight acredita54 vincles d'usuari,596 permisos d'apartat i69 READ de
+funcionalitat, tots justificats per les fonts actuals. Falten18 READ.
+Les sis relacions restants són íntegrament iguals al snapshot anterior,
+comparades per contingut de fila, sense atribuir diferències a l'ordre JSON.
+No hi ha rols/camps ambigus, permisos extra ni eliminacions. No declarar
+el lot acabat només perquè la responsable indica haver fet l'INSERT.
+
+Les18 absències coincideixen exactament amb les primeres18 sentències del
+lot original; els69 elements restants sí que consten. Aquest patró és
+compatible amb una execució parcial però no acredita la causa operativa
+ni quin dels intents va persistir les files. No inferir una fallada del
+hash de font: les fonts del snapshot són iguals i el mateix rol1 apareix
+en permisos posteriors conformes.
+
+Continuació amb el builder canònic sobre aquest nou snapshot, mode STRICT,
+scope all i semàntica READ C40. S'emet només el subconjunt absent; les54 i596
+files ja conformes i les69 noves no es reescriuen. Lliurament privat addicional
+`intra-dev-permisos-pendents-18.sql`,10756 bytes, SHA-256:
+3af9c7c1de616d71a84c343e36e06200d53f8ebbfb3bd8afa4292107f1ce49fc.
+22 sentències completes en una línia cadascuna: USE, START TRANSACTION,
+18 INSERT canònics, COMMIT autoritzat per EXEC07 i el mateix SELECT JSON.
+No modifica el builder, SIF, flags, catàleg, ACL legacy ni altres taules.
+
+Validació offline del subconjunt sobre l'estat real aportat:19 escenaris
+de represa (0..18 dels pendents ja presents), sempre resultat87, preservació
+de les altres sis relacions i repetició exacta amb0 insercions. Simulació
+SQLite amb SHA2/DUAL; no prova MySQL/hosting ni aplicació remota de l'agent.
+Les fonts privades i l'SQL amb IDs continuen fora de Git.
+
+**VERIFICAT PARCIALMENT segons el snapshot aportat; falten18.**
+Importar aquest fitxer complet des del principi a intra_dev, sense ometre
+consultes, i retornar el nou private_rbac_snapshot_json. L'objectiu continua
+54/596/87, zero absències i preservació; SIF continua al seu altre front.
