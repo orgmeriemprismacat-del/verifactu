@@ -39,6 +39,8 @@ final class IntranetAccessManagerPolicy
     /**
      * Update one numeric role in a legacy pipe-delimited ACL. Other IDs stay
      * untouched and SUPERADMIN is never passed as the editable role.
+     * Current intra_dev apartats ACL columns are VARCHAR(20). Fail closed
+     * rather than relying on the server SQL mode to reject truncation.
      */
     public static function setAclRole(string $acl, string $roleId, bool $enabled): string
     {
@@ -57,8 +59,8 @@ final class IntranetAccessManagerPolicy
             $tokens[] = $roleId;
         }
         $result = implode('|', $tokens);
-        if (strlen($result) > 255) {
-            throw new InvalidArgumentException('Llista de rols massa llarga');
+        if (strlen($result) > 20) {
+            throw new InvalidArgumentException('ACL superior a VARCHAR(20)');
         }
         return $result;
     }
