@@ -157,7 +157,7 @@ final class IntranetDevHome
         return $html . '</nav></div></section>';
     }
 
-    public static function render(ConnexioIntranet $db, object $user, string $rolesHtml, string $csrf): string
+    public static function render(ConnexioIntranet $db, object $user, string $rolesHtml, string $csrf, ?string $accessManagerContent = null): string
     {
         $username = (string) $user->getUsuari()->get();
         $profile = self::rows($db, 'SELECT NOM,COGNOMS,DEPARTAMENT,IMG_PERFIL FROM usuaris WHERE USUARI=?', 's', [$username]);
@@ -187,7 +187,19 @@ final class IntranetDevHome
         $name = trim($profile['NOM'] . ' ' . ($profile['COGNOMS'] ?? ''));$title = 'Perfil';
         $body = '';$view = $_GET['vista'] ?? 'home';$selected = $_GET['apartat'] ?? null;
         if (!is_string($view) || !in_array($view, ['home','perfil'], true)) throw new RuntimeException('DEV_ACCESS_HOME_REQUEST_INVALID', 400);
-        if ($selected !== null) {
+        if ($accessManagerContent !== null) {
+            // A private, already-authorized page can share the exact sidebar,
+            // top bar and profile shortcut. This override must never authorize
+            // the page on its own or grant privileges from a URL parameter.
+            $protected = array_values(array_filter($sections,
+                static fn(array $section): bool =>
+                    IntranetAccessManagerRoute::isProtected((string)$section['URL'])));
+            if (!$showProtectedMenu || count($protected) !== 1) {
+                throw new RuntimeException('DEV_ACCESS_MANAGER_SHELL_FORBIDDEN', 403);
+            }
+            $title = 'Gestionar accessos';
+            $body = $accessManagerContent;
+        } elseif ($selected !== null) {
             if (!is_string($selected) || preg_match('/^[1-9][0-9]{0,9}$/D', $selected) !== 1) throw new RuntimeException('DEV_ACCESS_HOME_REQUEST_INVALID', 400);
             $s = $byId[(int) $selected] ?? null;
             if ($s === null) throw new RuntimeException('DEV_ACCESS_HOME_FORBIDDEN', 403);
