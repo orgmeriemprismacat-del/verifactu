@@ -27,6 +27,8 @@ final class IntranetPublicBoundary
         $allowed = [self::PREFIX . $relative];
         switch ($relative) {
             case 'gestionar-accessos.php':
+                $allowed[] = '/developer/gestionar-accessos/';
+                $allowed[] = '/developer/gestionar-accessos';
                 $allowed[] = '/superadministracio/gestionar-accessos/';
                 $allowed[] = '/superadministracio/gestionar-accessos';
                 break;
