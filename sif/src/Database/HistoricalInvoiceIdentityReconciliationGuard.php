@@ -54,7 +54,7 @@ final class HistoricalInvoiceIdentityReconciliationGuard
             && ($approval['status'] ?? null) === 'APPROVED'
             && ($approval['profile_sha256'] ?? null) === $this->profileDigest($profile)
             && ($approval['scope'] ?? null) === 'ONE_COMPLETE_IDENTITY_MIGRATION_WITH_PREFIX_COMPATIBILITY'
-            && ($approval['structure_front_coordinated'] ?? null) === true,
+            && ($approval['prefix_compatibility_included'] ?? null) === true,
             'EXPLICIT_EXCEPTION_APPROVAL_REQUIRED');
     }
 

@@ -45,7 +45,7 @@ def build(source, candidate, profile_path, output):
         'decision_id': 'DEC-MIGRACIO-UC011-IDENTITAT-RECONCILIACIO-FINITA-2026-11-07-01',
         'status': 'PENDING', 'profile_sha256': profile_sha,
         'scope': 'ONE_COMPLETE_IDENTITY_MIGRATION_WITH_PREFIX_COMPATIBILITY',
-        'structure_front_coordinated': False,
+        'prefix_compatibility_included': False,
     }, indent=2)+'\n')
     manifest = {'format': 'PRISMA_UC011_IDENTITY_RECONCILIATION_PACKAGE_V1',
                 'immutable_source_commit': '1ab5b6493a00a7bcecf24f4ee03998f1e399c534',

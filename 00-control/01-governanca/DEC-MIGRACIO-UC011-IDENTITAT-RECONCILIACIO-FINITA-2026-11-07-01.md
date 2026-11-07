@@ -137,3 +137,17 @@ HistoricalInvoiceLegacyCoveragePreflight es conserven byte a byte.
 **PENDENT:** aprovació de l'excepció, coordinació de represa estructural,
 validació nativa i aplicació al destí. Les309 factures encara no estan migrades.
 La proposta no està SUPERADA ni ACORDADA; la regla anterior continua vigent.
+
+## Aprovació de Meriem — 07/11/2026
+
+**ACORDADA per a sif_dev.** Meriem respon «FES» després de l'explicació
+explícita que es registraria el pas 8 abans dels passos 2–7, amb revalidació
+prèvia de les 63.977 identitats. Aquesta aprovació substitueix les mencions
+anteriors de decisió pendent. El perfil es vincula al permís lliurat.
+
+El permís acredita que el paquet inclou la compatibilitat de represa
+(`prefix_compatibility_included`). L'execució s'ha de fer amb el front
+estructural aturat. Per reprendre l'estructura després del registre,
+cal incorporar el canvi de compatibilitat de la PR #1605 i generar un nou pla.
+
+L'aprovació i el lliurament són independents de l'aplicació a MySQL.

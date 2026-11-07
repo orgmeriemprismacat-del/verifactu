@@ -145,7 +145,7 @@ namespace {
         'source_sha256'=>$fingerprint->invoke(null,$sample->sources),'migration_sha256'=>Identity::SOURCE_SHA256,
         'canonical_files_sha256'=>$canonical,'ledger_before'=>$ledger];
     $approval=['decision_id'=>Policy::DECISION,'status'=>'APPROVED','profile_sha256'=>$policy->profileDigest($profile),
-        'scope'=>'ONE_COMPLETE_IDENTITY_MIGRATION_WITH_PREFIX_COMPATIBILITY','structure_front_coordinated'=>true];
+        'scope'=>'ONE_COMPLETE_IDENTITY_MIGRATION_WITH_PREFIX_COMPATIBILITY','prefix_compatibility_included'=>true];
     // APPROVED exists exclusively in this synthetic fixture; no operator permit is generated.
     $pass=0;$fail=[];
     $need=static function(bool $ok):void{if(!$ok)throw new RuntimeException('ASSERTION_FAILED');};
@@ -166,7 +166,7 @@ namespace {
     });
     foreach(['physical','remaining-data','visibility','ledger-engine','ledger-trigger','functional','lock',
         'insert','write-count','post-ledger','commit','source','claims','baseline','profile','target',
-        'approval-missing','approval-pending','approval-profile','approval-coordination'] as $kind){
+        'approval-missing','approval-pending','approval-profile','approval-compatibility'] as $kind){
         $test('refusal '.$kind,static function()use($runner,$profile,$approval,$ledger,$kind,$need){
             $db=new ReconcilePdo($ledger);$db->failure=$kind;$p=$profile;$a=$approval;
             if($kind==='source')$db->sources[0]['IDEMPOTENCY_KEY']='changed';
@@ -177,7 +177,7 @@ namespace {
             if($kind==='approval-missing')$a=null;
             if($kind==='approval-pending')$a['status']='PENDING';
             if($kind==='approval-profile')$a['profile_sha256']=str_repeat('0',64);
-            if($kind==='approval-coordination')$a['structure_front_coordinated']=false;
+            if($kind==='approval-compatibility')$a['prefix_compatibility_included']=false;
             $before=$db->ledger;$caught=false;
             try{$runner->reconcileCompletedHistoricalIdentity($db,$p,Policy::CONFIRMATION,$a);}catch(Throwable){$caught=true;}
             $need($caught&&$db->commits===0&&$db->ledger===$before&&!$db->active);
