@@ -12,13 +12,17 @@ $check = static function (bool $ok, string $name): void {
     }
 };
 
-$canonical = '/superadministracio/gestionar-accessos/';
+$canonical = '/developer/gestionar-accessos/';
+$previousCanonical = '/superadministracio/gestionar-accessos/';
 $legacy = '/gestionar-accessos.php';
 $check(IntranetAccessManagerRoute::CANONICAL === $canonical, 'canonical path');
-$check(IntranetAccessManagerRoute::LEGACY === $legacy, 'old path recognized');
+$check(IntranetAccessManagerRoute::LEGACY === $legacy, 'old PHP path recognized');
+$check(IntranetAccessManagerRoute::PREVIOUS_CANONICAL === $previousCanonical,
+    'previous top-level route recognized');
 $check(IntranetAccessManagerRoute::isProtected($canonical), 'canonical is protected');
 $check(IntranetAccessManagerRoute::isProtected($legacy), 'legacy is protected');
-foreach (['/admin/', '/superadministracio/', '/gestionar-accessos/', '/superadministracio/gestionar-accessos/extra'] as $bad) {
+$check(IntranetAccessManagerRoute::isProtected($previousCanonical), 'previous route stays protected');
+foreach (['/admin/', '/superadministracio/', '/gestionar-accessos/', '/developer/gestionar-accessos/extra'] as $bad) {
     $check(!IntranetAccessManagerRoute::isProtected($bad), 'unexpected protected route ' . $bad);
 }
 
@@ -35,10 +39,13 @@ $base = [
 ];
 $check(IntranetPublicBoundary::inspect($base, $gateway) === null, 'clean route allowed');
 $check(IntranetPublicBoundary::inspect(array_replace($base,
-    ['REQUEST_URI'=>'/superadministracio/gestionar-accessos']), $gateway) === null,
+    ['REQUEST_URI'=>'/developer/gestionar-accessos']), $gateway) === null,
     'clean route without trailing slash allowed');
 $check(IntranetPublicBoundary::inspect(array_replace($base,
     ['REQUEST_URI'=>$legacy]), $gateway) === null, 'legacy GET redirect remains valid');
+$check(IntranetPublicBoundary::inspect(array_replace($base,
+    ['REQUEST_URI'=>$previousCanonical]), $gateway) === null,
+    'previous clean URL redirect remains valid');
 $check(IntranetPublicBoundary::inspect(array_replace($base,
     ['REQUEST_URI'=>'/superadministracio/gestionar-accessos/extra']), $gateway) === 'PATH_ONLY',
     'no wildcard route');
