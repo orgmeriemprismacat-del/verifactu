@@ -35,6 +35,12 @@ function accessManagerDb(bool $writeEnabled): mysqli {
             // Defence in depth: the session is read-only even if the identity
             // account has broader grants than the pilot requires.
             $db->query('SET SESSION TRANSACTION READ ONLY');
+            $modeResult = $db->query('SELECT @@SESSION.transaction_read_only');
+            $modeRow = $modeResult->fetch_row();
+            $modeResult->free();
+            if (!is_array($modeRow) || (int)($modeRow[0] ?? 0) !== 1) {
+                throw new RuntimeException('Sessió de consulta no protegida');
+            }
         } else {
             $dsn = (string)(getenv('INTRANET_ACCESS_MANAGER_DB_DSN') ?: '');
             $user = (string)(getenv('INTRANET_ACCESS_MANAGER_DB_USER') ?: '');
