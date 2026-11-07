@@ -1,0 +1,55 @@
+# C51 · Lliurament alternatiu: migració declarativa sense triggers (SIF-DEV)
+
+**Data:** 07/11/2026 · **Estat:** paquet generat i provat localment; **NO EXECUTAT** a Comvive · **Destí:** `sif_dev` únicament, UUID `3d870c36-e324-11e4-9158-002590e1d9aa`.
+
+## Motiu
+
+La responsable indica que no pot crear triggers i demana continuar sense triggers. La migració canònica del SIF és de **149 fonts**; després de l'error de `APPLY_CANONICAL_PREFIX90`, el ledger continuava en **59** i les dues definicions de trigger revisades no apareixien en la consulta SQL aportada. El permís original del lot90+hold91 queda **INVALIDAT PER A AQUESTA RUTA** i no es pot reutilitzar.
+
+## Paquet d'operador generat
+
+**Fitxer:** `C51-SIF-DEV-SENSE-TRIGGERS-DECLARATIU.zip` · **SHA256:** `d32ddd0e313cf98d88d98ad23ff047aac0aae6530bcababed8d536926d1b8338` · ZIP CRC: PASS.
+
+Arxius del paquet:
+
+- `c51-triggerless/c51-triggerless-schema.php` · SHA256 `3ae38ba76ad599c71d344ae494fc230c2260565a3aa7e9830757cfbc6478c4ca`
+- `c51-triggerless/c51-triggerless-actions-manifest.json` · SHA256 `dd207a8ebfd6b3cc779f3097be539db9a358757dad9a0d91799b94e9c2086b04`
+- `ACTIVAR_DESPRES_DE_REVISAR/c51-triggerless-APPLY.json` (activació voluntària separada, exigeix backup i aturada d'escriptors)
+- `LLEGEIX-ME-C51-SENSE-TRIGGERS.txt` (guia en català).
+
+### Efecte exactament previst
+
+Els SQL canònics i el review original de 90 SHA-pinat s'han comparat sense alteracions. S'han extret **110 fragments estructurals**: 81 `CREATE TABLE`, 29 `ALTER TABLE`. El manifest qualifica **97 accions candidates** (79 `CREATE TABLE` i 18 `ALTER TABLE` additius); **13** són `DEFERRED` per versions de CREATE superades o transitions de `CHECK/MODIFY` que requereixen predecessor físic exacte. A més, **12 fonts canòniques del prefix** que incorporen triggers i la font final hold91 **no es registren al ledger**: només es consideren els 4 ALTER declaratius d'aquells fitxers que tenen fragments separables i verificables.
+
+**Qualificar una acció no significa que s'executi:** en temps d'execució cal validar l'estat físic de la taula, els tipus de columnes, noms d'índexs, FK i CHECK, el destí i el hash de SQL. Un `CREATE TABLE` només s'executa si la taula és absent; les taules existents s'accepten només després d'una comparació del subconjunt de metadades. L'`ALTER TABLE` només executa clàusules additives pendents; `DROP CHECK` i `MODIFY` es difereixen. La validació dels `CHECK` ja presents és de nom i `ENFORCED`, **no comprova equivalència semàntica completa de l'expressió**; el rebut no certifica l'esquema integral.
+
+**No executa:** `CREATE/DROP TRIGGER`, `INSERT/UPDATE/DELETE` de negocis, migració UC-011 de dades històriques, seeds, creació de noves bases de dades, DDL de PRE/PROD, ni INSERT manual a `sif_schema_migration`.
+
+### Controls i recuperació
+
+- Config privada PAY-DEV en `htdocs/config/sif.php`, entorn `development`, DSN `sif_dev`, MySQL `8.0.40`, UUID exacte.
+- Revisió global original: SHA de bytes `e384bb74a1a4074041dd165f0d1a94b5aa427ef8c3c2c30375bee3fe8353ad3d`; 59 files del ledger amb SHAs coneguts.
+- Revisió de fonts originals del staging local `c51-review-sif-exact-v10` i del manifest de 110 accions, totes verificades abans d'obrir cap escriptura.
+- Comprovació prèvia d'absència de dades de governança UC-010 i d'un únic `sif_version_state` inicial quan s'activa APPLY.
+- Preflight complet de metadades existents **abans d'escriure cap DDL**; `GET_LOCK` del migrador canònic abans d'activar.
+- L'arxiu d'activació `c51-triggerless-APPLY.json` és opcional i té abast de **schema-only**, no del ledger canònic. Sense aquest fitxer, només PLAN (lectura).
+- En APPLY, marcador únic `c51-triggerless-apply.executed`, checkpoint privat `c51-triggerless-checkpoint.php` per cada acció i informe `c51-triggerless-apply-result.php`.
+- Errors PDO reporten identificador d'acció, `SQLSTATE`, `mysql_errno` si és disponible i fingerprint, sense divulgar dades fiscals.
+- MySQL DDL té `COMMIT` implícit; si el cron falla pot haver-hi DDL parcial. **No repetir a cegues ni eliminar el marcador.**
+
+### Tests locals
+
+`php -l c51-triggerless-schema.php`: PASS amb PHP 8.4.24. `php c51-triggerless-schema.php --self-test`: PASS, escaneig de 81 CREATE/29 ALTER, tots els SHA del manifest, parser de comes i strings, i rebuig explícit de DDL de triggers. ZIP `testzip`: PASS. Smoke de dependència privada absent: falla amb `BLOCKED_REVIEW_REQUIRED`, codi de sortida 2, 0 connexió/DDL/marcador.
+
+**NO TESTAT:** MySQL 8.0.40 E2E en Comvive, temps real de DDL i equivalència amb l'esquema fiscal canònic. **Cap canvi real aplicat a `sif_dev` en aquesta feina.**
+
+### Instruccions d'operador
+
+1. Descomprimir el ZIP i pujar la carpeta `c51-triggerless` amb el PHP i el manifest a `htdocs/scripts/c51-triggerless/`.
+2. Per executar **canvis reals**, verificar backup actual de l'estat 59 i escriptors aturats, i moure **expressament** `ACTIVAR_DESPRES_DE_REVISAR/c51-triggerless-APPLY.json` dins `htdocs/scripts/c51-triggerless/`.
+3. Executar una sola vegada el PHP amb PHP CLI 8.4, desactivar la tasca i aportar `c51-triggerless-apply-result.php`; en cas de tall, també `c51-triggerless-checkpoint.php`.
+4. Si es vol només PLAN, ometre el fitxer `APPLY`. **No** executar ni reutilitzar el cron/permís canònic anterior.
+
+### Què resta fora
+
+La ruta resultant **NO equival** a `149/149` ni a una instal·lació VeriFactu certificada: falten 12 fonts prefix amb triggers, hold91 amb 2 triggers, DDL especial deferred (13 fragments), la projecció tècnica UC-011 i les garanties d'immutabilitat en serveis PHP i privilegis de MySQL. El perfil declaratiu no acredita immutabilitat ni cadena fiscal en comptes SQL amb escriptura directa. Aquesta distinció és obligatòria en els informes.
