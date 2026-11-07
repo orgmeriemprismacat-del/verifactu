@@ -37,6 +37,12 @@ check(IntranetAccessManagerPolicy::setAclRole('', '7', true) === '7',
     'empty ACL can be populated');
 check(IntranetAccessManagerPolicy::setAclRole('0|6|7', '8', true) === '0|6|7|8',
     'existing zero-role ACL remains untouched');
+check(IntranetAccessManagerPolicy::setAclRole('1|2|3|4|5|6|7|8|9', '10', true)
+    === '1|2|3|4|5|6|7|8|9|10', 'VARCHAR(20) boundary inclusive');
+try {
+    IntranetAccessManagerPolicy::setAclRole('1|2|3|4|5|6|7|8|9|10', '11', true);
+    check(false, 'must reject ACL that would truncate VARCHAR(20)');
+} catch (InvalidArgumentException) {}
 check(IntranetAccessManagerPolicy::setAclRole('2|7', '7', false) === '2',
     'other role IDs preserved');
 foreach (['foo','1||2','|3','1|'] as $invalidAcl) {
