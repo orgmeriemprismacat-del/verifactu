@@ -1055,3 +1055,95 @@ l'operador es lliurarà el pas concret amb els seus predecessors i postflight.
 L'alternativa de reiniciar/reimportar els dumps o crear un nou paquet executor
 queda descartada: es recupera el material C51 ja qualificat i se separen les
 evidències de preparació, prova i execució real.
+
+### Resultat material d'EXEC09 — recuperació C51 i dades SIF
+
+Recuperat de Drive el ZIP C51 original de 55019398 bytes, SHA-256
+`76ecf74acb8bfee812ec9eea6135d30aeeac8c91bd34850776f0c465d21b3cde`.
+No s'ha reconstruït ni alterat. Comprovades les 971 fonts amb el verificador
+canònic i el manifest congelat del build
+`1ab5b6493a00a7bcecf24f4ee03998f1e399c534`. Bootstrap Python existent
+executat amb els 800 materials verificats: estat exacte
+OFFLINE_CONTROLS_PREPARED_NOT_DOMAIN_VALIDATED. No hi ha PHP/MySQL local;
+aquesta execució no es presenta com una nova reproducció de les proves
+natives històriques C51.
+
+Contrast complet del snapshot SIF inicial: 63977 factures històriques amb
+línia i imports totals concordants, 77390 relacions, 12056 pagaments i
+12056 assignacions. No orfes en aquests enllaços ni claus d'idempotència de
+factura duplicades. La presència d'aquestes files no acredita el destí actual.
+
+| Bloc | Resultat executat offline | Pendent real |
+|---|---|---|
+| Documents C51 | 374 materials exactes corresponen als absents d'associació: 81 A i 293 R | Importar pel servei canònic després dels predecessors |
+| Identitat i imports | Número original i import preservats; cap col·lisió visible o de sèrie/any/seqüència al snapshot inicial | Repetir comprovacions al destí actual |
+| Pares R | 293/293 UUID, ID original i número concordants amb els pares ja presents | Mantenir lineage en la transacció canònica |
+| Seqüència | 65 documents superen la seqüència inicial; 309 no la superen | Els 65 requereixen el recorregut finit de coexistència; tots 374 requereixen cobertura legacy |
+| Pagaments i fons | 722/722 diferències explicades; 12930 moviments i 923 relacions de procedència contrastats | 49 arrels de fons pendents sobre rebuts ja existents |
+| Rebuts recuperats | 3 notificacions TPV concordants amb les fonts i cobertura before-pay | Revisió d'admissió i duplicats actuals; 1200 casos sense rebut recuperat |
+| Còpia administrativa | 17 àlies D ja explicats; aprofundits els 14 conflictes protegits | Cap UPDATE fiscal autoritzat per aquesta anàlisi |
+
+El detall de pagaments, proves i límits continua a
+[EXEC06](EXEC-MIGRACIO-RESOLUCIO-PAGAMENTS-2026-11-07-06.md).
+Els saldos nets de fons atribuïts no són crèdit lliure. En el snapshot,
+factura_registres i fiscal_queue són buits i totes les factures són
+HISTORICAL/NO_VERIFACTU: no es fabriquen registres AEAT per omplir taules.
+Les taules modernes de canvi de curs buides no es confonen amb absència de
+traspassos històrics, que sí consten al registre de fons.
+
+**Els 14 conflictes conserven els valors crus.** Un desacord d'import de
+20 EUR requereix documentació de rectificació/retorn; un altre cas de nota
+ja té una correcció d'import registrada i concordant; dos desacords d'any,
+dos components de numeració i dos grups documentals queden protegits.
+Una zero-date explica absència de data; quatre anotacions de data/banc no
+proven rebuts. La nota restant de retorn té la rectificativa corresponent
+recuperada entre els 374 materials C51. No s'aplica prevalença genèrica de
+l'original sobre una factura històrica ni s'infereixen devolucions bancàries.
+
+### Dependència exacta de l'importador i següent execució
+
+El CSV ledger59 aportat **no registra**:
+- `2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql`.
+- `2026_11_04_000001_add_historical_invoice_coexistence_hold.sql`.
+
+Això no prova per si sol absència física de les taules. El servei
+`HistoricalInvoiceMigrationService` crida dins la transacció
+`HistoricalInvoiceLegacyCoveragePreflight` i exigeix taula, hash canònic al
+ledger, cobertura completa i tots els grups bloquejants a zero. Per tant,
+**no hi ha una via independent per aplicar ara els 309 que no superen la
+seqüència**. Crear una taula o escriure manualment el ledger no compleix el
+contracte. El material preparat no és un permís d'execució.
+
+Font estructural #1606 consultada a
+`a280e4e1d804b7d489f6ba4028015b90dd5797ff`, sense modificacions. Es preserva
+la restricció actual de triggers i no s'executa el següent SQL UC010 del
+runner que conté DDL de triggers. El nou encàrrec de dades no anul·la aquesta
+restricció ni activa l'aprovació antiga continguda en la guia immutable.
+
+Per a la represa: obtenir export **actual** de sif_dev i l'últim rebut
+estructural, conciliar-los amb aquests materials i recuperar la continuació
+del runner canònic. Després del preflight físic admissible, aplicar els lots
+C51 existents amb permisos vinculats al destí i validar el postflight.
+No tornar a demanar els originals, no reexecutar C54/resume064, no regenerar
+UUID, no alterar el perfil i no ampliar els sis vincles ajornats ni SL121.
+Les 49 atribucions i els 3 rebuts recuperats conserven circuit de revisió
+separat: no s'injecten en els 374 payloads documentals.
+
+**Estat:** codi/documentació en #1605, 55 proves Python PASS, reconciliador
+complet executat sobre els inputs pinats. No SQL remot, nous registres de
+negoci, desplegament o merge. Les 374 factures no s'han importat al hosting.
+La migració global i ready_for_cutover continuen false.
+
+### Evidència privada conservada
+
+S'han actualitzat els lliuraments existents, sense crear un nou executor:
+- [Lots i resolució de pagaments, versió 2](https://chatgpt.com/library?file_id=libfile_f0b7d67583888191b424b1d783625c04&account_id=personal):
+  SHA-256 `a064605c622e942c2c0d7b706b8931d8d3176ee36fe03a5cbc5e2d6a56a158f3`.
+- [Conciliació administrativa i recuperació C51, versió 1](https://chatgpt.com/library?file_id=libfile_a87571206b548191a7f958eaad902b22&account_id=personal):
+  SHA-256 `15805af9ed9bebb62f5093d50c1fe9a62fa0ad061595c88e53cdeb047aa24b3f`.
+
+Manifest de recuperació:
+`ebc5222bbcb9c4139310a38ab1c3ac6c2a50ba955653a84dd894f5276319ba93`.
+Qualificació dels 14 conflictes:
+`5f5e8cf1927c80ffb13e2c4fb82515ebe9ce86ca9ceea35086d0fe9ba8d06f44`.
+IDs de persones, imports individuals, correus i dumps es conserven privats.
