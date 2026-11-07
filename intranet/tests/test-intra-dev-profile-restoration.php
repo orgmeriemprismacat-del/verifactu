@@ -66,6 +66,20 @@ $check(str_contains($menu, '>Developer</span>') && str_contains($menu, '>Gestion
 $check(!str_contains($menu, '>Superadministració</span>'),
     'no duplicate top-level Superadministració');
 
+// When the existing Developer section itself points to the calendar,
+// nesting the access manager must NOT destroy its old calendar link.
+$developerCalendarMenu = $tree->invoke(null, [
+    ['ID'=>50, 'ID_NIVELL_PARE'=>0, 'URL'=>'/devolper/calendar/',
+      'ICONA'=>'<i class="material-icons">event</i>', 'NOM'=>'Developer'],
+    ['ID'=>125, 'ID_NIVELL_PARE'=>50, 'URL'=>'/developer/gestionar-accessos/',
+      'ICONA'=>'<i class="material-icons">settings</i>', 'NOM'=>'Gestionar accessos']
+]);
+$check(str_contains($developerCalendarMenu, 'href="/?apartat=50"'),
+    'Developer old calendar action preserved in submenu');
+$check(str_contains($developerCalendarMenu,
+    'href="/developer/gestionar-accessos/"'), 'Developer access manager remains nested');
+
+
 $method = new ReflectionMethod(IntranetDevHome::class, 'profile');
 $html = $method->invoke(null, ['NOM'=>'<script>x</script>', 'COGNOMS'=>'Prova',
     'DEPARTAMENT'=>'Informàtic', 'IMG_PERFIL'=>'javascript:alert(1)'],
