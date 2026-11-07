@@ -43,6 +43,9 @@ $required = [
     'NO_ARBITRARY_USERNAME' => str_contains($loginScope, "'77922662'"),
     'PRIVATE_DB_CONFIG' => str_contains($config, "'INTRANET_ACCESS_MANAGER_DB_DSN'"),
     'PASSWORD_DEFAULT_OFF' => str_contains($page, "INTRANET_ACCESS_MANAGER_PASSWORD_RESET_ENABLED"),
+    'LEGACY_ACL_WIDTH_20' => str_contains($policy, 'strlen($result) > 20'),
+    'LEGACY_USER_ROLES_WIDTH_50' => str_contains($page, 'strlen($updated) > 50'),
+    'AUDIT_USERNAME_WIDTH_100' => str_contains($page, 'strlen($target) > 100'),
 ];
 foreach ($required as $name => $ok) {
     if (!$ok) $failed[] = $name;
