@@ -624,8 +624,18 @@ final class MigrationRunner
                 $sql = $this->structurePrefixSql($db, $file, $selected);
                 $fragmentGuard = $this->structureFragmentGuard($name);
                 if ($limit > 14 && $fragmentGuard !== null) {
-                    $statements = $fragmentGuard->executionStatements($db, $file, $selected);
-                    foreach ($statements as $statement) {
+                    // Never concatenate independent CREATE/ALTER/TRIGGER statements
+                    // into a single PDO::exec. Re-evaluate the next qualified
+                    // fragment after every physical schema change, including
+                    // a previously interrupted CREATE without ledger record.
+                    $executedFragments = 0;
+                    while (true) {
+                        $statements = $fragmentGuard->executionStatements($db, $file, $selected);
+                        if ($statements === []) break;
+                        if (!array_is_list($statements) || !is_string($statements[0] ?? null)
+                            || trim($statements[0]) === '' || ++$executedFragments > 32)
+                            throw new \RuntimeException('STRUCTURE_PREFIX_FRAGMENT_PROGRESS_NOT_QUALIFIED');
+                        $statement = $statements[0];
                         // Each closed chunk is one canonical CREATE or one
                         // exact predecessor DROP+CREATE pair. The pair is not
                         // atomic; an interrupted absence remains review-only.
@@ -713,6 +723,12 @@ final class MigrationRunner
 
     private function structureFragmentGuard(string $name): ?object
     {
+        if (Uc010MigrationSafetyGuard::supportsFirstBlockRecovery($name))
+            return new Uc010MigrationSafetyGuard($this->devTransitionAuthority);
+        if (StructureAdditivePrefixGuard::supports($name))
+            return new StructureAdditivePrefixGuard($this->devTransitionAuthority);
+        if (HistoricalInvoiceIdentityMigrationRecoveryGuard::supports($name))
+            return new HistoricalInvoiceIdentityMigrationRecoveryGuard();
         foreach ([Uc010GovernancePrefixRecoveryGuard::class, SifUnregisteredDashboardSchemaGuard::class,
             StructureRemainingPrefixGuard::class, StructureCheckTransitionGuard::class,
             StructureIntermediatePrefixGuard::class, SifBaselineCheckReconciliationGuard::class] as $class) {
