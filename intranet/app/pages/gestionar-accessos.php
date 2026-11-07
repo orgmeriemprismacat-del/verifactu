@@ -374,109 +374,179 @@ try {
     error_log('Intranet access manager unavailable: ' . get_class($exception));
     accessManagerError(503);
 }
-$nonce = base64_encode(random_bytes(18));
-header("Content-Security-Policy: default-src 'none'; style-src 'self' 'nonce-$nonce'; script-src 'nonce-$nonce'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
-?>
-<!doctype html>
-<html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Superadministració · PrisMa</title>
-<link rel="stylesheet" href="/assets/css/general.min.css">
-<link rel="stylesheet" href="/assets/css/general_v5.min.css">
-<style nonce="<?= accessManagerEsc($nonce) ?>">
-body{font:16px/1.5 system-ui,sans-serif;background:#f5f7fb;color:#17263a;margin:0;padding:2rem}
-main{max-width:900px;margin:auto;background:white;border-radius:16px;padding:2rem;box-shadow:0 2px 24px #13263a12}
-h1{margin-top:0}fieldset{border:1px solid #d5deea;border-radius:10px;margin:1.1rem 0;padding:1rem}
-label{display:inline-block;margin:.35rem .8rem .35rem 0}
-select,input,button{font:inherit;padding:.6rem;border-radius:7px;border:1px solid #a6b3c5}
-button{background:#174d83;color:white;border:0;cursor:pointer;margin:.4rem}
-.notice{padding:.8rem;border-radius:8px;background:#edf4fc}
-code{word-break:break-all}small{color:#516277}
-</style></head><body><main>
-<nav aria-label="Navegació"><a href="/">Torna a l'inici de la intranet</a></nav>
-<h1>Superadministració informàtica</h1>
-<?php if (!$writeEnabled): ?><p class="notice" role="status">Mode de consulta: les modificacions estan desactivades fins a completar les proves.</p><?php endif; ?>
-<p>Rol tècnic exclusiu <strong>SUPERADMIN</strong>, diferent de l'administrador funcional (ADMIN). Permet gestionar usuaris i accessos, però no concedeix automàticament autoritzacions fiscals.</p>
-<?php if ($message !== ''): ?><p class="notice" role="status"><?= accessManagerEsc($message) ?></p><?php endif; ?>
-<?php if ($oneTimePassword !== ''): ?>
-<p class="notice"><strong>Contrasenya nova (visible una única vegada):</strong> <code><?= accessManagerEsc($oneTimePassword) ?></code></p>
-<?php endif; ?>
-<form method="post" autocomplete="off">
-<input type="hidden" name="csrf" value="<?= accessManagerEsc($csrf) ?>">
-<fieldset><legend>Usuari</legend>
-<label for="target">Compte</label>
-<select id="target" name="target" required>
-<option value="">Escull l'usuari</option>
-<?php foreach ($users as $entry): ?>
-<option value="<?= accessManagerEsc((string)$entry['USUARI']) ?>" data-roles="<?= accessManagerEsc((string)$entry['ROLS']) ?>"><?= accessManagerEsc((string)$entry['USUARI']) ?></option>
-<?php endforeach; ?></select>
-</fieldset>
-<fieldset><legend>Permisos assignables</legend>
-<p><small>Rols existents a la base de dades, excepte SUPERADMIN. Les altres autoritzacions existents es conserven.</small></p>
-<?php foreach ($allowedLabels as $roleId => $roleName): ?>
-<label><input type="checkbox" name="roles[]" value="<?= accessManagerEsc((string)$roleId) ?>"> <?= accessManagerEsc($roleName) ?></label>
-<?php endforeach; ?>
-<p><small>Selecciona els permisos del compte i prem «Desar permisos». Els permisos no seleccionats d'aquesta llista se'n retiraran.</small></p>
-<button name="action" value="roles" type="submit" <?= $writeEnabled ? '' : 'disabled' ?>>Desar permisos</button>
-</fieldset>
-<fieldset><legend>Restabliment de contrasenya</legend>
-<p><small>Genera una contrasenya aleatòria per a l'usuari seleccionat. No caduca automàticament; el canvi obligatori al primer accés resta pendent. L'anterior deixarà de funcionar i les sessions antigues quedaran invalidades quan es revalidin.</small></p>
-<button name="action" value="reset_password" type="submit" <?= $passwordResetEnabled ? '' : 'disabled' ?>>Generar contrasenya nova</button>
-<?php if (!$passwordResetEnabled): ?><p><small>Inactiu fins a verificar la compatibilitat amb l'autenticació DEV.</small></p><?php endif; ?>
-</fieldset>
-</form>
-<h2>Permisos dels apartats per rol</h2>
-<p>La taula <code>apartats</code> és la font de permisos. Cada modificació
-conserva els altres identificadors i deixa intacte el rol SUPERADMIN.</p>
-<form method="post" autocomplete="off">
-<input type="hidden" name="csrf" value="<?= accessManagerEsc($csrf) ?>">
-<fieldset><legend>Modificar permisos d’un rol</legend>
-<label for="role_id">Rol</label>
-<select id="role_id" name="role_id" required>
-<option value="">Escull el rol</option>
-<?php foreach ($allowedLabels as $roleId => $roleName): ?>
-<option value="<?= accessManagerEsc((string)$roleId) ?>"><?= accessManagerEsc($roleName) ?></option>
-<?php endforeach; ?>
-</select>
-<label for="apartat_id">Apartat</label>
-<select id="apartat_id" name="apartat_id" required>
-<option value="">Escull l'apartat</option>
-<?php foreach ($apartats as $entry): ?>
-<option value="<?= (int)$entry['ID'] ?>"
- data-view="<?= accessManagerEsc((string)$entry['ROLS_VISUALITZAR']) ?>"
- data-edit="<?= accessManagerEsc((string)$entry['ROLS_EDITAR']) ?>"
- data-send="<?= accessManagerEsc((string)$entry['ROLS_ENVIAR_MSG']) ?>"><?= accessManagerEsc((string)$entry['NOM']) ?> (<?= accessManagerEsc((string)$entry['URL']) ?>)</option>
-<?php endforeach; ?>
-</select>
-<div>
-<label><input type="checkbox" name="allow_read" id="allow_read" value="1"> Visualitzar</label>
-<label><input type="checkbox" name="allow_edit" id="allow_edit" value="1"> Editar</label>
-<label><input type="checkbox" name="allow_send" id="allow_send" value="1"> Enviar missatges</label>
-</div>
-<p><small>Les caselles reflecteixen el rol i apartat seleccionats. Editar i enviar missatges
-són permisos independents de visualitzar.</small></p>
-<button name="action" value="apartat_permissions" type="submit" <?= $writeEnabled ? '' : 'disabled' ?>>Desar permisos de l’apartat</button>
-</fieldset>
-</form>
-<script nonce="<?= accessManagerEsc($nonce) ?>">
-const target=document.getElementById("target");
-const boxes=Array.from(document.querySelectorAll('input[name="roles[]"]'));
-target.addEventListener("change",()=>{
- const option=target.selectedOptions[0];
- const current=new Set((option?.dataset.roles||"").split("|"));
- for(const box of boxes) box.checked=current.has(box.value);
-});
-const roleSelect=document.getElementById("role_id");
-const apartatSelect=document.getElementById("apartat_id");
-function loadApartatPermissions(){
- const role=roleSelect.value;
- const option=apartatSelect.selectedOptions[0];
- for(const [field,dataKey] of [["allow_read","view"],["allow_edit","edit"],["allow_send","send"]]){
-  const roles=new Set((option?.dataset[dataKey]||"").split("|"));
-  document.getElementById(field).checked=Boolean(role) && roles.has(role);
- }
+// All business and authorization checks above run before the first markup.
+// Render the same authenticated DEV shell/sidebar used by other apartats.
+if (!is_string($_SESSION['dev_csrf'] ?? null)
+    || preg_match('/^[a-f0-9]{64}$/D', $_SESSION['dev_csrf']) !== 1) {
+    accessManagerError(401);
 }
-roleSelect.addEventListener("change",loadApartatPermissions);
-apartatSelect.addEventListener("change",loadApartatPermissions);
-</script>
-<p><small>Accés restringit als dos comptes titulars. Cada modificació es registra a l'auditoria.</small></p>
-</main></body></html>
+$logoutField = '<input type="hidden" name="csrf" value="'
+    . accessManagerEsc($_SESSION['dev_csrf']) . '">';
+
+ob_start();
+?>
+<div id="gestionar-accessos" class="prisma-access-manager">
+  <section class="card card-blau" aria-labelledby="access-manager-title">
+    <div class="card-header"><h2 id="access-manager-title">Gestió de rols d'usuari</h2></div>
+    <div class="card-body">
+      <p class="intro">Consulta i gestiona els rols de la intranet. El rol tècnic
+        <strong>SUPERADMIN</strong> està reservat als comptes autoritzats i no concedeix
+        permisos fiscals automàticament.</p>
+      <?php if (!$writeEnabled): ?>
+        <p class="notice" role="status"><strong>Mode de consulta.</strong>
+          Pots revisar usuaris i permisos, però les modificacions estan desactivades.</p>
+      <?php endif; ?>
+      <?php if ($message !== ''): ?>
+        <p class="notice" role="status"><?= accessManagerEsc($message) ?></p>
+      <?php endif; ?>
+      <?php if ($oneTimePassword !== ''): ?>
+        <p class="notice" role="status"><strong>Contrasenya generada — visible una única vegada:</strong>
+          <code class="credential-value"><?= accessManagerEsc($oneTimePassword) ?></code></p>
+      <?php endif; ?>
+      <form method="post" action="/developer/gestionar-accessos/" autocomplete="off">
+        <input type="hidden" name="csrf" value="<?= accessManagerEsc($csrf) ?>">
+        <div class="field">
+          <label class="field-label" for="target">Compte de la intranet</label>
+          <select id="target" name="target" required>
+            <option value="">Selecciona un compte</option>
+            <?php foreach ($users as $entry): ?>
+              <option value="<?= accessManagerEsc((string)$entry['USUARI']) ?>"
+                data-roles="<?= accessManagerEsc((string)$entry['ROLS']) ?>"><?= accessManagerEsc((string)$entry['USUARI']) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+        <h3 class="section-heading">Rols assignables</h3>
+        <p class="field-hint">Selecciona un usuari per veure'n els rols. Els rols no marcats es retiraran només
+          quan es desin els canvis. SUPERADMIN i les autoritzacions reservades continuen protegits.</p>
+        <div class="permissions-grid" role="group" aria-label="Rols assignables">
+          <?php foreach ($allowedLabels as $roleId => $roleName): ?>
+            <label class="role-option">
+              <input type="checkbox" name="roles[]" value="<?= accessManagerEsc((string)$roleId) ?>">
+              <span><?= accessManagerEsc($roleName) ?></span>
+            </label>
+          <?php endforeach; ?>
+        </div>
+        <div class="action-row">
+          <button class="save-button" name="action" value="roles" type="submit"
+            <?= $writeEnabled ? '' : 'disabled' ?>>Desar rols</button>
+          <?php if (!$writeEnabled): ?>
+            <span class="readonly-hint">Desament desactivat fins a validar l'auditoria.</span>
+          <?php endif; ?>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section class="card card-blau" aria-labelledby="apartats-title">
+    <div class="card-header"><h2 id="apartats-title">Permisos dels apartats</h2></div>
+    <div class="card-body">
+      <p class="section-kicker">Els permisos de visualització, edició i enviament de missatges
+        es configuren per separat. El rol SUPERADMIN i aquest apartat no es poden editar aquí.</p>
+      <form method="post" action="/developer/gestionar-accessos/" autocomplete="off">
+        <input type="hidden" name="csrf" value="<?= accessManagerEsc($csrf) ?>">
+        <div class="form-row">
+          <div class="field">
+            <label class="field-label" for="role_id">Rol</label>
+            <select id="role_id" name="role_id" required>
+              <option value="">Selecciona un rol</option>
+              <?php foreach ($allowedLabels as $roleId => $roleName): ?>
+                <option value="<?= accessManagerEsc((string)$roleId) ?>"><?= accessManagerEsc($roleName) ?></option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="apartat_id">Apartat</label>
+            <select id="apartat_id" name="apartat_id" required>
+              <option value="">Selecciona un apartat</option>
+              <?php foreach ($apartats as $entry): ?>
+                <option value="<?= (int)$entry['ID'] ?>"
+                  data-view="<?= accessManagerEsc((string)$entry['ROLS_VISUALITZAR']) ?>"
+                  data-edit="<?= accessManagerEsc((string)$entry['ROLS_EDITAR']) ?>"
+                  data-send="<?= accessManagerEsc((string)$entry['ROLS_ENVIAR_MSG']) ?>"><?= accessManagerEsc((string)$entry['NOM']) ?> (<?= accessManagerEsc((string)$entry['URL']) ?>)</option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+        </div>
+        <h3 class="section-heading">Permisos del rol per a aquest apartat</h3>
+        <div class="permission-options" role="group" aria-label="Permisos sobre l'apartat">
+          <label class="permission-option">
+            <input type="checkbox" name="allow_read" id="allow_read" value="1"> Visualitzar
+          </label>
+          <label class="permission-option">
+            <input type="checkbox" name="allow_edit" id="allow_edit" value="1"> Editar
+          </label>
+          <label class="permission-option">
+            <input type="checkbox" name="allow_send" id="allow_send" value="1"> Enviar missatges
+          </label>
+        </div>
+        <p class="field-hint">Les caselles es carreguen del registre seleccionat. La resta de rols
+          de l'apartat no s'alteren.</p>
+        <div class="action-row">
+          <button class="save-button" name="action" value="apartat_permissions" type="submit"
+            <?= $writeEnabled ? '' : 'disabled' ?>>Desar permisos de l'apartat</button>
+          <?php if (!$writeEnabled): ?>
+            <span class="readonly-hint">Mode de consulta: cap modificació autoritzada.</span>
+          <?php endif; ?>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section class="card card-blau" aria-labelledby="password-title">
+    <div class="card-header"><h2 id="password-title">Contrasenyes</h2></div>
+    <div class="card-body">
+      <p class="credential-note">El restabliment de contrasenyes està subjecte a una autorització
+        independent i continua desactivat fins a validar el procés d'autenticació de DEV.
+        Quan s'habiliti, les sessions amb la credencial anterior deixaran de ser vàlides.</p>
+      <form method="post" action="/developer/gestionar-accessos/" autocomplete="off">
+        <input type="hidden" name="csrf" value="<?= accessManagerEsc($csrf) ?>">
+        <div class="field">
+          <label class="field-label" for="reset_target">Compte</label>
+          <select id="reset_target" name="target" required>
+            <option value="">Selecciona un compte</option>
+            <?php foreach ($users as $entry): ?>
+              <option value="<?= accessManagerEsc((string)$entry['USUARI']) ?>"><?= accessManagerEsc((string)$entry['USUARI']) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+        <div class="action-row">
+          <button class="save-button" name="action" value="reset_password" type="submit"
+            <?= $passwordResetEnabled ? '' : 'disabled' ?>>Generar contrasenya nova</button>
+          <?php if (!$passwordResetEnabled): ?>
+            <span class="readonly-hint">Funcionalitat no activada.</span>
+          <?php endif; ?>
+        </div>
+      </form>
+      <div class="subtle-divider" aria-hidden="true"></div>
+      <p class="footnote">Accés limitat als comptes tècnics titulars. Quan el mode d'escriptura
+        estigui habilitat, cada canvi de permisos quedarà registrat a l'auditoria.</p>
+    </div>
+  </section>
+</div>
+<?php
+$accessManagerContent = ob_get_clean();
+if (!is_string($accessManagerContent) || $accessManagerContent === '') {
+    accessManagerError(503);
+}
+
+require_once dirname(__DIR__) . '/IntranetDevHome.php';
+require_once dirname(__DIR__) . '/IntranetDevAccess.php';
+
+$portalReader = new ConnexioIntranet();
+try {
+    $portalReader->connectarBD();
+    $portalHtml = IntranetDevHome::render(
+        $portalReader, $user, '', $logoutField, $accessManagerContent
+    );
+} catch (Throwable $error) {
+    error_log('Intranet access manager shared shell failed: ' . get_class($error));
+    $status = (int)$error->getCode();
+    accessManagerError(in_array($status, [401, 403], true) ? $status : 503);
+} finally {
+    try {
+        $portalReader->desconectarBD();
+    } catch (Throwable $ignored) {
+        // No change to the already determined response.
+    }
+}
+IntranetDevAccess::renderAccessManagerPortal($portalHtml);
