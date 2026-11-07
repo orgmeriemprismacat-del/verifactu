@@ -6,6 +6,8 @@ Referència visual: segona captura aportada per la responsable. Recuperar capça
 
 El path públic de navegació és /perfil/mostra-perfil/, reescrit al controlador autenticat actual index.php?vista=perfil. Amb el DocumentRoot apuntant a htdocs/public NO s'han de desplegar els endpoints antics o els controladors paral·lels de la primera proposta de PR #1543.
 
+**Conciliació 07/11/2026:** PR #1543 ja integrada en main al commit `b9854425560f65dff7f58099f892fbd15a457e6c`. La nova compatibilitat additiva GET `/?vista=perfil` → HTTP 302 `/perfil/mostra-perfil/` es prepara en una PR separada. Es distingeix la URL real sol·licitada al navegador (`REQUEST_URI='/?vista=perfil'`) de la rewrite d'Apache (`REQUEST_URI='/perfil/mostra-perfil/'`). La ruta canònica NO pot entrar en bucle ni saltar a producció. No altera el login, les sessions, els rols, l'avatar ni el flux fiscal.
+
 ## FTP selectiu després d'integració al main
 
 | Fitxer del repositori | Destí al Comvive |
