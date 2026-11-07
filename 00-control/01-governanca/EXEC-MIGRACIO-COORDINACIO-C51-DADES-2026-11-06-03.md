@@ -1,5 +1,9 @@
 # EXEC-MIGRACIO-COORDINACIO-C51-DADES-2026-11-06-03
 
+> **Actualització 07/11/2026:** conciliades les còpies de 85 taules, 497727 files
+> originals presents i zero absències. 32 imports equivalents i 49 files
+> preservades per acord exprés. [Evidència, aprovació i límits](#copies-nosif-2026-11-07).
+
 > **Estat vigent 07/11/2026:** permisos normalitzats INTRA aplicats i verificats
 > segons el postflight final: 54/596/87, zero absències, sis relacions
 > preservades. No repetir els SQL de87 o18. [Evidència i límits](#rbac-intra-verificat-2026-11-07).
@@ -797,3 +801,128 @@ web_dev, gestio_dev i intra_dev; els lots verificats i RBAC no es repeteixen.
 **Cap nova escriptura de dades en aquesta passada.** Bloqueig material:
 estat actual dels destins no fiscals pendent; predecessor estructural SIF
 encara bloquejat. L'autorització de continuar la migració segueix vigent.
+
+
+## Conciliació completa de còpies no SIF — 07/11/2026
+
+<a id="copies-nosif-2026-11-07"></a>
+
+**EXEC-MIGRACIO-PRESERVACIO-DEV-I-CONCILIACIO-COPIES-2026-11-07-08.**
+Encàrrec de continuació de dades dins EXEC07. Meriem aporta els tres exports
+actuals; queda SUPERADA la manca material d'aquestes entrades descrita a les
+seccions anteriors. No es repeteix cap lot ja aplicat.
+
+### Entrades i execució
+
+Originals contrastats contra els pins canònics del 29/10; els tres destins
+nous s'identifiquen amb empremtes pròpies, sense substituir aquells pins.
+Capçalera phpMyAdmin dels destins:07/11/2026, 05:42:10 WEB, 05:42:38 GESTIO,
+05:42:26 INTRA; aquests literals d'exportació no proven per si sols la
+identitat física del servidor ni una transacció comuna entre les tres BD.
+
+| Entrada | SHA-256 |
+| --- | --- |
+| gestio (2).sql original | 291a0e8c7fb1611296e58cb126c40fc9c9660ca5fd72f1ddc8f6ae9e93a06e9f |
+| intranet_prisma (3).sql original | 9bfb0551673f81351d24d172195c7590da2cc9065b7058c12ed36183ec37b80d |
+| web_dev (5).sql actual | b4aec3f9953c2519f67088470c9bfeb55e4b7de28bff93b1a782d21ceac6fc3d |
+| gestio_dev (5).sql actual | a942bd77c871bc7a95936eabe2df0a9df307ed6c1aa497c74376d2af3934aa1e |
+| intra_dev (5).sql actual | db51d06c0fb90588a5c794fb9d2cf0e45a5a06fad5cfcab920ca531b03773516 |
+
+Executat sense canvis el reconciliador canònic de còpies actuals, blob
+e6bfbf8b71e2c922c2f988083e168b9bae5dcbda, amb preserve-legacy. Cobertura
+de taules/camps DDL i INSERT comprovada, 85 taules:62 WEB, 12 GESTIO i11 INTRA.
+No absències, columnes pendents, files no classificades, files només al destí
+ni bloquejos de cobertura dins aquestes projeccions.
+
+| Esquema | Files originals presents | Coincidències del comparador inicial | Diferències inicials | Absents |
+| --- | ---: | ---: | ---: | ---: |
+| web_dev | 329076 | 329029 | 47 | 0 |
+| gestio_dev | 166755 | 166755 | 0 | 0 |
+| intra_dev | 1896 | 1862 | 34 | 0 |
+| Total | 497727 | 497646 | 81 | 0 |
+
+### Qualificació de les 81 diferències
+
+- 32 files de web_dev.preu: només IMPORT, origen INT i destí DECIMAL. Tots els
+valors són exactament iguals amb Decimal i el comparador existent
+nonfiscal_batch_runner.verify_row_match aplicat a totes les columnes de cada
+fila; exemple80→80.00. Cap canvi real d'import, arrodoniment o UPDATE necessari.
+El comparador offline de literals continua retornant32 diferències: es
+conserva el seu resultat cru, sense modificar codi, pins o flags per forçar PASS.
+- 34 files INTRA:32 usuaris i 2 funcionalitats, dins la preservació expressa
+EXEC02. No restaurar PASSWORD, IMG_PERFIL, ANTIBUG o ROLS antics. Les projeccions
+de les set relacions RBAC del nou dump són idèntiques per contingut al
+postflight final ja acceptat (SHA8b01a2013d2afb1b77a1680869a0d110a637ee0be15c293f3287c92fc1cb19d6).
+Es conserven 54/596/87; no s'ha generat ni aplicat cap permís nou.
+- 14 files de web_dev.descomptes_grup: únicament NUM_ALUMN_MIN9→10. Es conserva
+la resta de camps, inclosos preus i vigències. DEC-UC118-PRESENTACIO-INTERVAL-OBERT-
+2026-11-03-01 ja documentava la correcció concreta de DOL; no s'ha extrapolat
+la seva aprovació a les altres files sense preguntar.
+- 1 fila de web_dev.promocions: MES05→TOTS, USED1→0 i canvis de DATAF/ANTIBUG.
+No deduir intenció ni autoritat per la data més recent. L'estat actual té
+caducitat30/11/2026; la identitat i els valors exactes queden als arxius privats.
+
+### Aprovació expressa de preservació de les 15 files WEB
+
+Pregunta concreta a Meriem en aquest xat, 07/11/2026: conservar els 14 trams
+amb mínim 10 i la promoció identificada amb USED=0,MES=TOTS i caducitat
+30/11/2026, explicant que restaurar l'original desfaria aquests canvis.
+Resposta seleccionada literal: **«Conservar tots dos (Recommended)»**.
+
+**ACORDADA per Meriem:** les 14 files de trams i la promoció concreta són
+canvis DEV intencionats que es conserven. Alternatives presentades:
+conservar només els trams i preparar restauració guardada de la promoció;
+o deixar les diferències pendents. Cap d'aquestes alternatives s'ha executat.
+Abast exacte: les 15 files divergents dels exports amb els SHA anteriors,
+no una excepció genèrica sobre aquestes taules, no prevalença de timestamps,
+no concessió de saldo, consum de promoció, síntesi històrica o canvi fiscal.
+
+**SUPERADA PARCIALMENT PER aquesta aprovació** la pendència de qualificació
+material d'aquestes15 files WEB; la revisió inicial crua no es reescriu.
+EXEC37 continua acotada a les 18 taules originals: no se n'amplia l'allowlist.
+Les15 files es preserven tal com són; no necessiten SQL ni un nou writer.
+
+### Resultat i límits
+
+**VERIFICAT OFFLINE sobre els exports aportats:** presència de 497727/497727
+files de còpia;497678 amb contingut equivalent després de qualificar els 32
+imports;49 divergències preservades per aprovació (34 INTRA+15 WEB).
+**Bloc de presència i conciliació de contingut de les 85 taules TANCAT amb
+preservacions explícites.** Cap nou INSERT, UPDATE, DELETE o SQL remot de
+l'agent, cap lot corrector necessari per aquestes projeccions.
+
+El JSON cru conserva all_copied_rows_reconciled=false i review_required=true
+per la seva política de literals; la conclusió qualificada s'adjunta com a
+evidència separada, no com a salt dels guards del panell C51. No s'han executat
+proves MySQL ni alterat el codi de comparació. La comprovació numèrica i la
+preservació RBAC s'han executat amb els lectors/comparadors existents.
+
+Exclusions vigents: web_dev.params, gestio_dev.factures/facts_rels, intranet
+retirada, dominis no copiables/derivats i SIF. Les65 còpies administratives
+mantenen l'evidència prèvia; no es compten com a nova verificació en aquestes
+85 taules. Ni claus foranes globals, ni configuració de runtime, ni cutover,
+ni activació d'autorització, ni migració històrica fiscal queden certificats.
+No s'inventen notificacions, consentiments, quotes o preus històrics per omplir
+taules noves. global_migration_complete i ready_for_cutover continuen false.
+
+### Coordinació estructural SIF actualitzada, sense intervenció
+
+Llegits íntegrament els rebuts c51-triggerless-resume-result.php i
+c51-triggerless-checkpoint(1).php del 07/11/2026, 04:45:01UTC: mateix contingut,
+BLOCKED_REVIEW_REQUIRED, 29 accions d'estructura executades, 9 existents
+verificades i5 ajornades; ledger59→59, canonical149_complete=false,
+trigger_ddl_executed=0 i business_dml_executed=0. El bloqueig ara és l'acció044
+web_invoice_relation_outbox,MySQL3780. El marcador de represa aportat acredita
+inici, no finalització. SUPERADA la localització anterior del bloqueig004;
+no la dependència d'esperar la completitud estructural verificada.
+
+SIF, pagaments, saldos, numeració, registres fiscals, línies de factura,
+canvis i els enllaços UC011 continuen per la seva via canònica quan l'altre
+front acrediti els predecessors. No es modifica el codi/paquet de #1606.
+Documentació en #1605, revisada des de8f7ac46889b6b411ee98c574aec01b37ae994752;
+no merge a main ni desplegament.
+
+Evidència qualificada privada: conciliacio-copies-no-sif-2026-11-07.json,
+SHA-256 b1df7d20c8aeb4bb6be1a707fb34851435fd549b95022be49a6b0c7c9fcdf615.
+Informe canònic cru: SHA-256
+50525c544b93e75939f48e1413e5b74b7c0fad9d2429604b2aed401fcbee7b73.
