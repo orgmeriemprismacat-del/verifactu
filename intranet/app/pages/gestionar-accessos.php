@@ -246,7 +246,7 @@ try {
             } else {
                 $target = $_POST['target'] ?? null;
                 if (!is_string($target) || $target === ''
-                    || strlen($target) > 408
+                    || strlen($target) > 100
                     || preg_match('//u', $target) !== 1
                     || preg_match('/[[:cntrl:]]/u', $target) === 1
                     || IntranetAccessManagerPolicy::protectedAccount($target)) {
@@ -284,8 +284,8 @@ try {
                     if ($updated === '') {
                         throw new InvalidArgumentException('L’usuari ha de conservar almenys un rol');
                     }
-                    if (strlen($updated) > 255) {
-                        throw new InvalidArgumentException('Llista de rols massa llarga');
+                    if (strlen($updated) > 50) {
+                        throw new InvalidArgumentException('Rols superen VARCHAR(50) de l’usuari');
                     }
                     $stmt = $db->prepare('UPDATE usuaris SET ROLS = ? WHERE USUARI = ?');
                     $stmt->bind_param('ss', $updated, $target);
