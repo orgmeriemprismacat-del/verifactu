@@ -9,14 +9,14 @@ USE `intra_dev`;
 -- Compatibilitat amb el nom antic «Devolper» del calendari existent.
 SET @developer_matches := (
   SELECT COUNT(*) FROM apartats
-  WHERE ID_NIVELL_PARE = 0 AND NIVELL = 1
+  WHERE NIVELL BETWEEN 1 AND 6
     AND (LOWER(TRIM(NOM)) IN ('developer','devolper')
          OR URL IN ('/developer/', '/devolper/'))
 );
 SET @developer_id := (
   SELECT CASE WHEN COUNT(*) = 1 THEN MIN(ID) ELSE NULL END
   FROM apartats
-  WHERE ID_NIVELL_PARE = 0 AND NIVELL = 1
+  WHERE NIVELL BETWEEN 1 AND 6
     AND (LOWER(TRIM(NOM)) IN ('developer','devolper')
          OR URL IN ('/developer/', '/devolper/'))
 );
@@ -32,7 +32,7 @@ SET @developer_submenu_ok := IF(
        WHERE ID = 78 AND UPPER(ROL) = 'SUPERADMIN') = 1
   AND @developer_matches = 1
   AND @developer_id IS NOT NULL AND @developer_id <> 125
-  AND @developer_nivell = 1
+  AND @developer_nivell BETWEEN 1 AND 6
   AND (SELECT COUNT(*) FROM apartats
        WHERE ID = @developer_id
          AND FIND_IN_SET('78', REPLACE(ROLS_VISUALITZAR,'|',',')) > 0) = 1
@@ -81,5 +81,5 @@ FROM apartats WHERE ID IN (125, @developer_id) ORDER BY NIVELL, ID;
 COMMIT;
 
 -- Esperat: PRECHECK_SUBMENU=1; «Gestionar accessos» amb ID 125,
--- URL=/developer/gestionar-accessos/, NIVELL=2,
+-- URL=/developer/gestionar-accessos/, NIVELL=Developer.NIVELL+1,
 -- ID_NIVELL_PARE=ID_DEVELOPER i les 3 ACL exactament 78.
