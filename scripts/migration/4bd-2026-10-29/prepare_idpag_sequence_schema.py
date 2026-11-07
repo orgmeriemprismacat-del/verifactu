@@ -16,7 +16,7 @@ import re
 import sys
 
 import additive_schema_runner as ddl
-from idpag_allocator_contract import ALLOCATOR_LOCK
+from idpag_allocator_contract import ALLOCATOR_LOCK, singleton_check_matches
 
 SOURCE=ddl.REPO/'web/database/migrations/2026_10_29_idpag_sequence_singleton_guard.sql'
 SOURCE_SHA256='1700401972377855c1614862c92d3e16f67be947c95ec9a063eaf25a75a6b1e9'
@@ -67,9 +67,7 @@ def schema_issues(physical,triggers):
     if physical['indexes']!=primary:issues.append('IDPAG_SEQUENCE_INDEX_DIFF')
     if physical['foreign_keys']:issues.append('IDPAG_SEQUENCE_FOREIGN_KEY_DIFF')
     checks=physical['checks']
-    if checks and (len(checks)!=1 or checks[0]['CONSTRAINT_NAME']!=CHECK_NAME or
-        checks[0]['ENFORCED']!='YES' or
-        re.sub(r'[\s`()]+','',checks[0]['CHECK_CLAUSE']).lower()!='id=1'):
+    if checks and not singleton_check_matches(checks):
         issues.append('IDPAG_SEQUENCE_CHECK_DIFF')
     if triggers:issues.append('IDPAG_SEQUENCE_UNREVIEWED_TRIGGERS')
     return issues

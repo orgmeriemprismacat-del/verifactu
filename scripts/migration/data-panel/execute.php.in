@@ -1,0 +1,125 @@
+<?php
+declare(strict_types=1);
+umask(0077);
+ini_set('display_errors', '0');
+ini_set('log_errors', '0');
+$root = __DIR__;
+$latest = $root . '/resultat-ultim.json';
+$finished = false;
+$stage = 'bootstrap';
+$status = ['status' => 'STARTED', 'launcher_revision' => 2,
+    'php_version' => PHP_VERSION, 'php_sapi' => PHP_SAPI,
+    'started_at_utc' => gmdate('c'), 'global_migration_complete' => false];
+function prismaDataStatus(string $path, array $status): bool {
+    if (is_link($path)) { return false; }
+    $temporary = $path . '.' . getmypid() . '.tmp';
+    $stream = @fopen($temporary, 'x');
+    if ($stream === false) { return false; }
+    $text = json_encode($status, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) . "\n";
+    $written = @fwrite($stream, $text);
+    @fclose($stream);
+    if ($written !== strlen($text) || !@rename($temporary, $path)) {
+        @unlink($temporary); return false;
+    }
+    return true;
+}
+register_shutdown_function(function () use (&$finished, &$status, &$stage, $latest): void {
+    if ($finished) { return; }
+    while (ob_get_level() > 0) { @ob_end_clean(); }
+    $error = error_get_last();
+    $status['status'] = 'INTERRUPTED';
+    $status['stage'] = $stage;
+    $status['code'] = 'PHP_TERMINATED_BEFORE_COMPLETION';
+    $status['php_error_type'] = $error === null ? null : $error['type'];
+    prismaDataStatus($latest, $status);
+});
+if (!prismaDataStatus($latest, $status)) {
+    $finished = true;
+    echo "DATA_PANEL_CANNOT_WRITE_STATUS_IN_THIS_FOLDER\n"; exit(2);
+}
+try {
+    if (PHP_SAPI !== 'cli') { throw new RuntimeException('USE_PHP_CLI_SELECTOR'); }
+    if (PHP_VERSION_ID < 80000) { throw new RuntimeException('PHP_8_REQUIRED'); }
+    if (function_exists('set_time_limit')) { @set_time_limit(0); }
+    $stage = 'config';
+    $configFile = $root . '/config-private.php';
+    if (is_link($configFile) || !is_file($configFile)
+        || (fileperms($configFile) & 0777) !== 0600) {
+        throw new RuntimeException('CONFIG_PRIVATE_0600_REQUIRED');
+    }
+    ob_start();
+    $config = require $configFile;
+    ob_end_clean();
+    if (!is_array($config)) { throw new RuntimeException('INVALID_CONFIG'); }
+    $public = realpath((string) ($config['document_root'] ?? ''));
+    if ($public === false || $public === '/' || $root === $public
+        || str_starts_with($root . '/', $public . '/')) {
+        throw new RuntimeException('PACKAGE_MUST_BE_OUTSIDE_DOCUMENT_ROOT');
+    }
+    if (!function_exists('proc_open')) { throw new RuntimeException('PROC_OPEN_REQUIRED'); }
+    $manifestSha = '@@MANIFEST_SHA256@@';
+    if (!hash_equals($manifestSha, hash_file('sha256', $root . '/package.json'))
+        || !hash_equals('@@RUNNER_SHA256@@', hash_file('sha256', $root . '/run.py'))) {
+        throw new RuntimeException('PACKAGE_CHANGED');
+    }
+    $python = $config['python_binary'] ?? '/usr/bin/python3';
+    if (!is_string($python) || !str_starts_with($python, '/') || !is_executable($python)) {
+        throw new RuntimeException('PYTHON_BINARY_REQUIRED');
+    }
+    $logDir = $root . '/results';
+    if (is_link($logDir) || (!is_dir($logDir) && !mkdir($logDir, 0700))) {
+        throw new RuntimeException('PRIVATE_RESULTS_REQUIRED');
+    }
+    if ((fileperms($logDir) & 0777) !== 0700) {
+        throw new RuntimeException('RESULTS_MODE_0700_REQUIRED');
+    }
+    $report = $logDir . '/' . gmdate('Ymd-His') . '-' . bin2hex(random_bytes(5));
+    $stage = 'python_start';
+    $status['status'] = 'RUNNING';
+    $status['stage'] = $stage;
+    $status['action'] = is_string($config['action'] ?? null) ? $config['action'] : 'INVALID';
+    $status['report'] = basename($report . '.json');
+    if (!prismaDataStatus($latest, $status)) { throw new RuntimeException('STATUS_WRITE_FAILED'); }
+    $process = proc_open([$python, '-B', $root . '/run.py', '--manifest-sha256', $manifestSha],
+        [0 => ['pipe', 'r'], 1 => ['file', $report . '.json', 'x'],
+         2 => ['file', $report . '.stderr', 'x']], $pipes, $root);
+    if (!is_resource($process)) { throw new RuntimeException('PYTHON_START_FAILED'); }
+    $payload = json_encode($config, JSON_THROW_ON_ERROR);
+    $offset = 0;
+    while ($offset < strlen($payload)) {
+        $written = fwrite($pipes[0], substr($payload, $offset));
+        if ($written === false || $written === 0) {
+            fclose($pipes[0]); proc_terminate($process); proc_close($process);
+            throw new RuntimeException('CONFIG_PIPE_FAILED');
+        }
+        $offset += $written;
+    }
+    fclose($pipes[0]);
+    $stage = 'python_running';
+    $status['stage'] = $stage;
+    if (!prismaDataStatus($latest, $status)) { throw new RuntimeException('STATUS_WRITE_FAILED'); }
+    $exit = proc_close($process);
+    $status['status'] = $exit === 0 ? 'FINISHED' : 'BLOCKED';
+    $status['stage'] = 'finished';
+    $status['exit_code'] = $exit;
+    $status['finished_at_utc'] = gmdate('c');
+    if (!prismaDataStatus($latest, $status)) { throw new RuntimeException('STATUS_WRITE_FAILED'); }
+    $finished = true;
+    echo json_encode($status, JSON_UNESCAPED_UNICODE) . "\n";
+    exit($exit === 0 ? 0 : 2);
+} catch (Throwable $error) {
+    while (ob_get_level() > 0) { @ob_end_clean(); }
+    // Only fixed error codes generated in this file, never PHP/config messages.
+    $known = ['CONFIG_PRIVATE_0600_REQUIRED', 'INVALID_CONFIG', 'PACKAGE_MUST_BE_OUTSIDE_DOCUMENT_ROOT',
+        'PROC_OPEN_REQUIRED', 'PACKAGE_CHANGED', 'PYTHON_BINARY_REQUIRED', 'PRIVATE_RESULTS_REQUIRED',
+        'RESULTS_MODE_0700_REQUIRED', 'PYTHON_START_FAILED', 'CONFIG_PIPE_FAILED', 'STATUS_WRITE_FAILED',
+        'USE_PHP_CLI_SELECTOR', 'PHP_8_REQUIRED'];
+    $originHere = $error->getFile() === __FILE__;
+    $code = $originHere && in_array($error->getMessage(), $known, true) ? $error->getMessage() : 'PHP_ERROR_' . strtoupper($stage);
+    $status['status'] = 'BLOCKED'; $status['stage'] = $stage;
+    $status['code'] = $code; $status['finished_at_utc'] = gmdate('c');
+    prismaDataStatus($latest, $status);
+    $finished = true;
+    echo json_encode(['status' => 'BLOCKED', 'code' => $code, 'result' => 'resultat-ultim.json']) . "\n";
+    exit(2);
+}

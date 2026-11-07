@@ -1,3 +1,59 @@
+## 2026-11-07 · EXEC-MIGRACIO-FACTURES-309-BLOQUEIG-LEDGER-2026-11-07-14
+
+**EXECUTAT al hosting, ATURAT ABANS D'IMPORTAR:** rebut del07/11 11:54:01–11:54:05 Europe/Madrid, BLOCKED_OR_FAILED/CANONICAL_READINESS. Zero factures noves, zero replays i cap COMMIT incert; identity_blocking_count=0, però PARTIAL_TABLE_WITHOUT_LEDGER. Falta el registre canònic de2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql. Els dos adjunts són el mateix rebut (SHAee540d3c698097e0bacce3900bf2799229c0afcfa12208510c22f3c462912858). No tornar a executar el lot309 fins que el front estructural resolgui aquest predecessor pel procediment canònic. Les63977 identitats aplicades d'EXEC12 es preserven; no nou SQL ni executor. [Rebut i continuació exacta](EXEC-MIGRACIO-COORDINACIO-C51-DADES-2026-11-06-03.md#exec-migracio-factures-309-bloqueig-ledger-2026-11-07-14).
+
+## 2026-11-07 · EXEC-MIGRACIO-FACTURES-309-ADAPTADOR-2026-11-07-13
+
+**Continuació ACORDADA («ffes»):** preparat adaptador privat de309 factures (17A/292R) sobre el mateix importador UC011;65 coexistència pendents, abast total374 preservat. Font/payload/material374 verificats amb PHP8.4.27,293 evidències R i8 permisos finits;165 proves canòniques i5 del paquet PASS sense MySQL. Cap DDL, ledger o hold en l'adaptador. Bloqueja abans d'importar si no existeix readiness/registre canònic. Paquet lliurat; execució309 al hosting encara pendent. Les63977 identitats d'EXEC12 no es repeteixen. [Implementació, proves, paquet i límits](EXEC-MIGRACIO-COORDINACIO-C51-DADES-2026-11-06-03.md#exec-migracio-factures-309-adaptador-2026-11-07-13).
+
+## 2026-11-07 · EXEC-MIGRACIO-IDENTITATS-APLICADES-DEV-2026-11-07-12
+
+**APLICAT I VERIFICAT AL HOSTING segons rebut:** historical_invoice_legacy_coverage0→63977,63977 insercions,COMMITtrue,digest/font/destí concordants; sense DDL, noves factures, pagaments ni ledger. Els dos adjunts són el mateix rebut, SHA43ae1421329bb50c59065182df3219e5c3790a232144167017ce6a21e437f87e. SUPERADA la pendència d'aplicar EXEC11 i el zero del snapshot anterior; no repetir aquest lot. El pla estructural represa02 confirma61 CHECKs exactes i0 absents, però no certifica el registre canònic ni UC011. Les374 factures noves conserven el requisit de ledger/preflight d'import i els65 casos de coexistència la seva via pròpia. [Rebut, límits i punt de continuació](EXEC-MIGRACIO-COORDINACIO-C51-DADES-2026-11-06-03.md#exec-migracio-identitats-aplicades-dev-2026-11-07-12).
+
+## 2026-11-07 · EXEC-MIGRACIO-CARREGA-DADES-IDENTITAT-2026-11-07-11
+
+**Encàrrec ACORDAT de carregar dades:** Meriem reitera «el que vull es que migris dades». Nova fase tècnica dins del MigrationRunner existent, limitada a les63977 correspondències actuals; reutilitza íntegrament SQL i guard canònics, sense DDL, ledger ni efectes fiscals. Requereix metadades físiques completes i vincle exacte al destí i font; transacció, locks, recompte/digest i replay. És una càrrega de dades, no execució ni certificació aïllada del pas8. Projecció local SQLite63977/replay0 verificada; PHP8.4.27:12 proves amb dobles i10 lints PASS; autoprova del paquet PASS. MySQL natiu pendent (CI sense inici i socket local denegat). Executable privat lliurat per a Comvive; aplica si la taula qualifica físicament, inclosos els dos CHECK absents a l'export. Cap SQL al hosting. [Abast, controls, proves i límits](EXEC-MIGRACIO-COORDINACIO-C51-DADES-2026-11-06-03.md#exec-migracio-carrega-dades-identitat-2026-11-07-11).
+
+## 2026-11-07 · EXEC-MIGRACIO-INVENTARI-I-COMPLETITUD-DADES-SIF-2026-11-07-10
+
+**ACORDADA la continuació:** Meriem demana omplir les taules buides que hagin de tenir dades i aporta l'export SIF actual. SUPERADA la petició d'aquest export d'EXEC09; l'encàrrec no autoritza dades econòmiques fictícies ni altera els importadors o la restricció de triggers. Inventari de 169 taules (26 amb dades, 143 buides), preservació de 1104587 files originals i 59 hashes del ledger concordants. El comparador canònic conserva REVIEW global UC010 i PASS de preservació estricta. historical_invoice_legacy_coverage té zero files: 63977 correspondències existents qualificades offline, pendents de recuperació pel MigrationRunner/guard existent i del preflight físic. 22 taules requereixen font/productor/configuració i 120 no tenen backfill automàtic acreditat; no es certifica el seu zero funcional. 2342 marcadors PDF no equivalen a bytes recuperats. Els 374 documents, 49 atribucions i conflictes protegits continuen pendents. Cap SQL remot ni nova fila. [Aprovació, classificació, evidència i predecessor exacte](EXEC-MIGRACIO-COORDINACIO-C51-DADES-2026-11-06-03.md#exec10-inventari-sif-actual-2026-11-07).
+
+## 2026-11-07 · EXEC-MIGRACIO-CONTINUACIO-DADES-SIF-2026-11-07-09
+
+**ACORDADA expressament:** Meriem encarrega continuar aquí també les dades SIF. SUPERADA PARCIALMENT la pausa organitzativa d'EXEC07; es preserven els imports ja verificats, les decisions individuals i els importadors existents. No es reinicia cap càrrega ni s'amplia cap cohort o criteri fiscal. [Font literal, abast, alternatives i punt de represa](EXEC-MIGRACIO-COORDINACIO-C51-DADES-2026-11-06-03.md#exec-migracio-continuacio-dades-sif-2026-11-07-09--continuació-unificada).
+
+Última evidència estructural recuperada: ledger59 concordant, resume064 amb 39 accions/58 verificacions/13 diferits i completitud falsa. Supera el resum antic resume044 com a punt de represa; no repetir fases ni tocar triggers. Recuperació del material C51 completada: ZIP immutable, 971 fonts i 800 materials verificats; 374 documents concordants amb els absents d'associació i 293 pares R comprovats. Conciliació de 722/722 diferències, 12930 moviments de fons i 923 arestes; 49 arrels pendents de rebuts ja existents. Recuperats tres correus TPV concordants, pendents d'admissió i comprovació del destí actual. 55 proves Python PASS. S'han classificat els 14 conflictes administratius protegits sense UPDATE. El ledger59 no registra el predecessor d'identitat UC011 ni coexistència: també els 309 documents per sota de seqüència exigeixen preflight canònic. Cap SQL remot, desplegament, activació o merge. [Resultats, fonts, empremtes i següent execució](EXEC-MIGRACIO-COORDINACIO-C51-DADES-2026-11-06-03.md#resultat-material-dexec09--recuperació-c51-i-dades-sif); [pagaments i proves](EXEC-MIGRACIO-RESOLUCIO-PAGAMENTS-2026-11-07-06.md).
+
+## 2026-11-07 · Continuació de dades: còpia administrativa completa i 14 casos delimitats
+
+En resposta a «continua la migracio», es verifica el domini gestio_dev.factures exclòs de les 85 taules d'EXEC08: 64472 originals presents, 64441 coincidències dels 24 camps, zero absències, exclusives, claus nul·les o duplicades. Les 65 còpies anteriors no es repeteixen. Dels 31 casos divergents, el comprovador canònic explica 17 números mitjançant els àlies D i els dos registres concordants del snapshot SIF ORIGINAL pinat; no és verificació de l'auditoria immutable actual. Els 14 casos restants queden identificats amb valors abans/després al lliurament privat, sense donar prevalença a cap versió ni generar UPDATE fiscal.
+
+[Evidència, empremtes i límits](EXEC-MIGRACIO-COORDINACIO-C51-DADES-2026-11-06-03.md#continuació-factures-administratives-i-bloqueig-de-represa-sif--07112026). El rebut SIF de 04:58:01 UTC continua BLOCKED_REVIEW_REQUIRED per desajust d'empremtes entre l'informe anterior i el checkpoint de represa044; zero accions noves i ledger no llegit (null). #1606 manté el seu propietari. No SQL remot, segona via d'importació, canvi de guard, DML/DDL, merge o desplegament. Continua pendent UC011 després dels predecessors estructurals; la presència completa de còpies no equival a migració econòmica completa.
+
+## 2026-11-07 · EXEC-MIGRACIO-PRESERVACIO-DEV-I-CONCILIACIO-COPIES-2026-11-07-08
+
+**ACORDADA expressament per Meriem:** «Conservar tots dos (Recommended)» en resposta a la proposta concreta de preservar els 14 trams de grup amb mínim 10 i la promoció identificada amb USED=0, MES=TOTS i caducitat 30/11/2026. Es qualifiquen com a canvis DEV intencionats les 15 files divergents dels exports actuals pinats, sense excepció general per taula ni escriptures. [Pregunta, alternatives, abast exacte, hashes i evidència](EXEC-MIGRACIO-COORDINACIO-C51-DADES-2026-11-06-03.md#copies-nosif-2026-11-07).
+
+**VERIFICAT OFFLINE:** 497727 files originals presents en les 85 taules de còpia no SIF; zero absències o files només al destí. 497678 files equivalents, inclosos 32 imports INT/DECIMAL comprovats amb el comparador numèric existent; 49 files preservades (34 INTRA d'EXEC02 i 15 WEB d'aquest acord). Les set projeccions RBAC coincideixen íntegrament amb el postflight final 54/596/87. No cal cap lot corrector per aquestes còpies.
+
+**SUPERADES PARCIALMENT** la manca dels tres exports actuals i la pendència de qualificació de les 15 files WEB. Es conserva l'informe cru amb REVIEW i s'adjunta la qualificació, sense editar guards, codi, pins o resultats anteriors. La còpia de les 85 projeccions queda conciliada amb preservacions; SIF, configuració, dominis derivats i comprovacions globals segueixen fora d'aquest tancament. Rebut estructural més recent: 29 accions executades, bloqueig 044/MySQL3780, completitud canònica encara falsa. No intervenció al front estructural, SQL remot, merge o desplegament. Documentació a #1605, encara en branca.
+
+## 2026-11-07 · EXEC-MIGRACIO-NOMES-NOSIF-2026-11-07-07
+
+**Postflight final 07/11 — permisos INTRA TANCATS:** 54 vincles d'usuari, 596 permisos d'apartat i87 READ de funcionalitat, tots conformes; zero absències o duplicats, les altres sis relacions preservades. [Rebut, hashes i límits](EXEC-MIGRACIO-COORDINACIO-C51-DADES-2026-11-06-03.md#rbac-intra-verificat-2026-11-07). No repetir aquests lots. SIF continua ajornat en aquest front i la migració global no es declara completa.
+
+**ACORDADA per Meriem:** executar les migracions de dades que no toquin SIF mentre l'altre xat l'acaba. [Abast i continuació concreta](EXEC-MIGRACIO-COORDINACIO-C51-DADES-2026-11-06-03.md#continuacio-nomes-no-sif-2026-11-07): preservar el suplement no fiscal ja verificat i IDPAG=2000000; preparar els permisos INTRA amb el snapshot actual de set taules i el builder canònic C40. No repetir les càrregues ni els canvis del front SUPERADMIN #1584, ja integrat en codi però sense inferir desplegament. Queden ajornades aquí les escriptures SIF i les projeccions que en depenen. No hi ha SQL remot nou en aquesta passada; falta l'estat actual del destí, no una nova autorització general.
+
+**Actualització amb el snapshot actual rebut (07/11):** 54 assignacions d'usuari i 596 permisos d'apartat ja conformes; només falten87 READ de funcionalitat, sense ambigüitats. Lot privat generat amb el builder canònic i preparat per executar sota EXEC07; sis comprovacions offline, sense SQL remot. [Resultat, procedència i postflight](EXEC-MIGRACIO-COORDINACIO-C51-DADES-2026-11-06-03.md#snapshot-intra-rebut-i-lot-final-de-87-read-preparat--07112026).
+
+## 2026-11-07 · EXEC-MIGRACIO-RESOLUCIO-PAGAMENTS-2026-11-07-06
+
+**Encàrrec exprés de Meriem («doncs fe»):** resoldre els lots amb les fonts originals. [Resolució reproduïble](EXEC-MIGRACIO-RESOLUCIO-PAGAMENTS-2026-11-07-06.md): 12056 pagaments contrastats, 49 atribucions explícites recuperades de les notes i 721/722 diferències explicades (637 orígens cancel·lats i 84 sumes de fraccions). Un traspàs amb gestió queda separat, pendent de font de decisió i ledger. Els 1203 casos sense rebut explícit es concreten en 763 individuals, 390 de grup, 9 de pack i 41 anotacions administratives. 36 proves PASS i execució offline real; no crea moviments, ORIGIN, saldos o SQL, no altera C51 ni els altres fronts. Supera la classificació preliminar d'EXEC05, conservant-ne la traça; no acredita importació DEV ni rebuts bancaris nous.
+
+## 2026-11-06 · EXEC-MIGRACIO-LOTS-PAGAMENTS-2026-11-06-05
+
+**ACORDADA per Meriem («fem»):** preparar la migració econòmica començant per pagaments i assignacions, mentre #1606 acaba l'estructura. [Primer bloc implementat i executat offline](EXEC-MIGRACIO-LOTS-PAGAMENTS-2026-11-06-05.md): 126 lots privats a partir del handoff existent; conserva 12056 moviments i assignacions, delimita 49 atribucions, 722 diferències i 1203 inscripcions amb factura i import però sense moviment atribuïble. 18 proves PASS. Cap nou CHARGE inferit, SQL remot, saldo, ledger o canvi del paquet C51. Preparació no equival a importació: zero payloads monetaris nous acreditats.
+
 ## 2026-11-05 · EXEC-MIGRACIO-DOCUMENTS-RESIDUALS-I-FAMILIES-COMPLETES-2026-11-05-50
 
 [Contracte tècnic de continuació dels documents residuals i famílies completes](EXEC-MIGRACIO-DOCUMENTS-RESIDUALS-I-FAMILIES-COMPLETES-2026-11-05-50.md). Les decisions funcionals delimiten 39 entrades addicionals UC011; 33 tenen grup WEB acreditat i sis conserven la vinculació ajornada. Mateix importador i pont canònics, amb política finita pròpia: les famílies compartides exigeixen validar tots els documents nous abans de comparar íntegrament el graf i els grups preexistents; una família buida exigeix prova explícita de buidor. No amplia els lots antics ni el permís de coexistència. La preparació, l'admissió, la projecció i l'aplicació real es qualifiquen separadament; cap SQL real, activació o merge.
@@ -4382,3 +4438,71 @@ consten al nou acord. No s’ha aplicat la migració a DEV.
 ### DEC-MIGRACIO-C51-EXECUCIO-PANELL-2026-11-06-01 — interfície PHP/CLI del paquet C51
 
 [Decisió i límits](DEC-MIGRACIO-C51-EXECUCIO-PANELL-2026-11-06-01.md). Interfície sol·licitada ACORDADA; adaptador d’invocació IMPLEMENTAT i PROVAT localment a #1410, pendent d’integració/revisió i verificació del hosting. PHP seleccionable sense arguments ni stdout, Bash/Python interns amb dependència inclosa, diagnòstics phpMyAdmin i mateixos migradors/ledger. No certifica execució real ni amplia autoritat fiscal.
+
+
+## EXEC-MIGRACIO-SUPLEMENT-DADES-DEV-2026-11-06-01 — Preparació de càrrega de dades separada
+
+- **Estat:** encàrrec de preparació aprovat; implementació en branca, pendent d'integració i validació PHP/MySQL a Comvive. Cap BD remota modificada.
+- **Font:** instrucció de la responsable «fes», en resposta a preparar la càrrega de dades amb les eines de Comvive; l'estructura SIF es treballa en un altre xat.
+- **Abast:** inicialització explícita de la sessió PyMySQL del runner existent i adaptador CLI PHP per reconstruir/simular/aplicar/verificar els lots C37/C40, amb escriptures desactivades per defecte.
+- **Límit:** no amplia l'autoritat de les dades, no modifica la càpsula/perfil C51 congelats, cap DDL SIF, merge o desplegament. La càrrega DEV requereix validació operativa; no equival a tancament global.
+- **Detall:** [EXEC-MIGRACIO-SUPLEMENT-DADES-DEV-2026-11-06-01](EXEC-MIGRACIO-SUPLEMENT-DADES-DEV-2026-11-06-01.md).
+
+
+## EXEC-MIGRACIO-SUPLEMENT-CONFLICTES-DEV-2026-11-06-02 — Continuació amb INTRA preservada
+
+[Decisió, aprovació, alternatives i evidència](EXEC-MIGRACIO-SUPLEMENT-CONFLICTES-DEV-2026-11-06-02.md).
+La responsable confirma que les dues proves de mailing ja s'han eliminat;
+continuació només amb INSERT absent o coincidència original, sense UPDATE/DELETE.
+Es preserven exactament 32 usuaris i 2 funcionalitats d'INTRA avançades, amb
+snapshot privat i verificació abans/després, fora del lot derivat de 3.041 files.
+**SUPERADA PARCIALMENT PER aquesta decisió** l'exigència de coincidència exacta
+per a aquestes 34 files del suplement anterior; cap excepció global per taula.
+Les 976 actualitzacions consten aplicades i verificades al hosting per la
+responsable. El nou adaptador està implementat i provat offline en #1605;
+PHP/MySQL del nou adaptador i recomptes després de l'esborrat pendents.
+No integrat a main, cap SQL remot de l'agent, canvi fiscal o tancament global.
+
+
+## EXEC-MIGRACIO-COORDINACIO-C51-DADES-2026-11-06-03 — Tancament del suplement i continuació única
+
+[Coordinació, abast i rebuts de Comvive](EXEC-MIGRACIO-COORDINACIO-C51-DADES-2026-11-06-03.md).
+ACORDADA la petició expressa de no solapar aquest front amb el xat
+«Executar migracions database». Suplement #1605 finalitzat i verificat
+segons els rebuts aportats; última verificació 06/11/2026 20:18:59 Madrid.
+976 actualitzacions, lot de 3.041 files, 34 INTRA preservades i 65 còpies
+administratives; informes detallats disponibles i límits del resum
+explicitats al document. SUPERADES només les pendències anteriors de
+primera validació al hosting; no es declara la migració global acabada.
+Pauta tècnica d'aquest front: càrrega tancada i continuació IDPAG/RBAC,
+UC-011 i postflight al recorregut C51 de l'altre xat, sense segon writer.
+No equival a recepció automàtica per l'altre xat ni a autorització nova;
+cap canvi a #1606, SQL remot de l'agent, merge o importació SIF.
+
+
+### Aclariment de continuïtat del mateix dia — EXEC-MIGRACIO-COORDINACIO-C51-DADES-2026-11-06-03
+
+Arran de «pero llavors no continuem aqui?», l'agent corregeix el traspàs
+integral que havia proposat sense confirmació. **SUPERADA PER aquest
+aclariment** la pauta anterior de concentrar tota la continuació a l'altre
+xat. Es conserva el repartiment original: aquest xat continua dades
+(IDPAG, INTRA/RBAC, preparació i continuació UC-011 quan l'estructura estigui
+verificada, i consolidació de comprovacions); «Executar migracions database»
+manté estructura SIF i les seves correccions. Suplement aplicat tancat;
+cap repetició, segon writer simultani, canvi al front #1606, permís fiscal
+nou ni presumpció de sincronització automàtica. Primer pas: diagnòstic
+IDPAG de lectura amb les eines existents, encara no executat al destí.
+
+
+## 2026-11-07 · DEC-MIGRACIO-UC011-IDENTITAT-RECONCILIACIO-FINITA-2026-11-07-01
+
+[Proposta concreta per conciliar la identitat ja completa i preservar la represa](DEC-MIGRACIO-UC011-IDENTITAT-RECONCILIACIO-FINITA-2026-11-07-01.md).
+PENDENT D'APROVACIÓ: la continuació de Meriem autoritza preparar, però no
+s'inventa una aprovació expressa de canviar l'ordre de registre. Candidat
+al mateix MigrationRunner: revalida físic/dades/ledger i només podria registrar
+la migració d'identitat completa,60/149, amb compatibilitat de prefix limitada.
+Sense aprovació externa vinculada al perfil no escriu. Importador309 intacte;
+les65 de coexistència i89 migracions restants continuen pendents.30 proves
+noves,209 de governança i32 de readiness PASS amb dobles PHP; MySQL natiu
+pendent i20 proves CLI no validades en WASM. Cap permís real APPROVED,
+SQL remot, modificació de #1606, merge o desplegament. No supera la regla vigent.

@@ -16,7 +16,7 @@ import re
 import sys
 
 import additive_schema_runner as ddl
-from idpag_allocator_contract import ALLOCATOR_LOCK
+from idpag_allocator_contract import ALLOCATOR_LOCK, singleton_check_matches
 
 SOURCE=ddl.REPO/'web/database/migrations/2026_10_14_idpag_sequence.sql'
 SOURCE_SHA256='a75af80d4ce14f0fab54ae480bcbc085721792b450059534efc25f56886d29f0'
@@ -52,9 +52,7 @@ def inspect_sequence(db):
     primary=[r for r in physical['indexes'] if r['INDEX_NAME']=='PRIMARY']
     if len(primary)!=1 or primary[0]['COLUMN_NAME']!='ID' or primary[0]['NON_UNIQUE']!=0:
         issues.append('IDPAG_SEQUENCE_PRIMARY_DIFF')
-    checks=[r for r in physical['checks'] if r['CONSTRAINT_NAME']=='chk_idpag_sequence_singleton']
-    if len(checks)!=1 or checks[0]['ENFORCED']!='YES' or \
-       re.sub(r'[\s`()]+','',checks[0]['CHECK_CLAUSE']).lower()!='id=1':
+    if not singleton_check_matches(physical['checks']):
         issues.append('IDPAG_SEQUENCE_SINGLETON_CHECK_DIFF')
     triggers=ddl.rows(db,'SELECT TRIGGER_NAME FROM information_schema.TRIGGERS '
                         "WHERE TRIGGER_SCHEMA=DATABASE() AND EVENT_OBJECT_TABLE='idpag_sequence'",())
