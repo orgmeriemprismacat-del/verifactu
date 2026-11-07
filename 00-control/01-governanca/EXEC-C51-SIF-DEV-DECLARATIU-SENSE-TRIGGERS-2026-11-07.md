@@ -72,3 +72,17 @@ La ruta resultant **NO equival** a `149/149` ni a una instal·lació VeriFactu c
 **Tests locals PASS:** `php -l` (PHP8.4), `--self-test` dels 110 fragments SHA, FakePDO sobre tots els ALTER additius, SQL 004 reconstruït amb salt real, report/checkpoint literals del servidor aprovats pel guard de represa, report manipulant `schema_actions_executed=1` rebutjat, còpia de ZIP CRC íntegra. Prova de denegació abans de connexió MySQL en staging absent: exit 2, cap marcador nou i checkpoint original intacte. **Cap E2E MySQL real ni execució del corrector sobre Comvive**.
 
 **Passos per a l'operadora:** sobreescriure per FTP només `htdocs/scripts/c51-triggerless/c51-triggerless-schema.php`; conservar JSON, fitxers de resultat i tots dos marcadors; executar una sola vegada el mateix script PHP amb escriptors aturats i backup actual; després aportar `c51-triggerless-resume-result.php` i `c51-triggerless-checkpoint.php`. No executar de nou si falla. Estat final de 149 migracions **NO certificat**.
+
+## 07/11/2026 04:58 UTC — falsa discrepància SHA pel format CRLF/LF i represa 044 V2
+
+La responsable ha executat la primera represa 044 i ha aportat `c51-triggerless-resume-044-result.php`. El servidor informa `BLOCKED_REVIEW_REQUIRED`, excepció `RuntimeException`, `C51_TRIGGERLESS_RESUME044_PREVIOUS_REPORT_AND_CHECKPOINT_SHA_MISMATCH`, sense accions DDL, sense comprovacions BD i **sense nou marcador de 044**; conserva les 29 accions de l'intent anterior.
+
+**Causa provada:** els informes pujats al xat (`c51-triggerless-resume-result.php` i `c51-triggerless-checkpoint(1).php`) tenen **215 seqüències CRLF** i SHA256 `30d289bd20d32b3a2fdd873f1950cb8d457949d6df455f2d1252273612d0a2a4`. El PHP del servidor havia escrit amb `"\\n"` (LF). Els mateixos bytes amb salts normalitzats a LF tenen SHA256 `cdbba6507949ccd3955263a42db952c64316ac82a88244c712887fe3cee82385`. El resultat de bloqueig 044 normalitzat a LF és `f6b404527506940e161cedf3e6a7dc87124c7f308f8a382f973dd9a53642b4db`. No hi ha indicis de mutació de camps JSON.
+
+**Correcció lliurada al xat, sense executar a Comvive:** `C51-SIF-DEV-REPRENDRE-044-V2-CRLF-FIX.zip`, SHA256 `81e1bba1dab097bdb34a549c2e3438799c1aa91fe7aeae9dcea64bfb5c22927e`; inclou `c51-triggerless/c51-triggerless-schema.php`, SHA256 `d7ebaf0b12a6505cc442d5fabf55b9d214c3148022965865a3b3529c2efc071e`, i instruccions.
+
+La correcció accepta **únicament** CRLF/LF a les mateixes proves SHA, rebutja un `CR` solitari i qualsevol alteració de bytes, i valida semànticament el report 044 pre-DB (zero accions, error exacte i fingerprint). Manté els dos outbox amb la correcció FK 044/045 **sense canviar manifest ni DDL originals**. La nova fase utilitza **fitxers diferents**: `c51-triggerless-resume-044-v2.executed`, `c51-triggerless-resume-044-v2-result.php`, `c51-triggerless-resume-044-v2-checkpoint.php`. El fitxer `c51-triggerless-resume-044-result.php` anterior s'ha de **conservar**; si hi ha marcador `c51-triggerless-resume-044.executed`, bloquejar.
+
+**Tests:** PHP 8.4 lint i self-test 110 accions, compatibilitat FK original 044/045, proves exactes en LF/CRLF/mixt, rebuig de tamper/second-marker i smoke pre-MySQL amb checkpoint antic intacte; ZIP CRC PASS. **Cap execució real nova de MySQL**; no tornar a usar la versió v3.
+
+**No confondre:** 29 accions DDL prèvies aplicades segons l'informe del servidor; 0 aplicades pel bloqueig SHA del 04:58. Ledger canònic continua en 59/149 segons l'últim rebut que sí va consultar MySQL, no pas per una nova consulta.
