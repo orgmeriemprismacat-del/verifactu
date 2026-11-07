@@ -37,6 +37,7 @@ try {
     $check('READER_USES_EXISTING_INTRA_DEV_IDENTITY', str_contains($readSource, 'new ConnexioIntranet()')
         && str_contains($readSource, 'connectarBD()'));
     $check('READER_HAS_SESSION_READ_ONLY', str_contains($readSource, 'SET SESSION TRANSACTION READ ONLY'));
+    $check('READER_CONFIRMS_SESSION_READ_ONLY', str_contains($readSource, 'SELECT @@SESSION.transaction_read_only'));
     $check('NO_WRITER_SECRETS_IN_READER', !str_contains($readSource, 'INTRANET_ACCESS_MANAGER_DB_'));
     $check('WRITER_SEPARATE_CREDENTIALS', str_contains($writerSource, 'INTRANET_ACCESS_MANAGER_DB_DSN')
         && str_contains($writerSource, 'INTRANET_ACCESS_MANAGER_DB_USER')
