@@ -322,7 +322,8 @@ def resolve(legacy, sif, work):
                      'remaining-receipt-families': family_cases}
 
 
-def prepare(work_zip, gestio, sif_zip, output, *, work_sha256, gestio_sha256, sif_zip_sha256):
+def prepare(work_zip, gestio, sif_zip, output, *, work_sha256, gestio_sha256, sif_zip_sha256,
+            include_fund_ledger=False):
     work_zip, gestio, sif_zip, output = map(private_path, (work_zip, gestio, sif_zip, output))
     require(not output.exists(), 'NEW_PRIVATE_OUTPUT_REQUIRED')
     manifest, work = read_work(work_zip, work_sha256)
@@ -336,13 +337,23 @@ def prepare(work_zip, gestio, sif_zip, output, *, work_sha256, gestio_sha256, si
             require(hashlib.file_digest(stream, 'sha256').hexdigest() ==
                     manifest['source_sha256']['sif_source_sha256'], 'WORK_SIF_SQL_PIN_DIFFERS')
     legacy = read_dump(gestio, ('inscripcions', 'factures'))
-    sif = read_dump(sif_zip, ('factura', 'factura_linia', 'fact_rels', 'payment_transaction', 'payment_allocation'))
+    tables = ('factura', 'factura_linia', 'fact_rels', 'payment_transaction', 'payment_allocation')
+    if include_fund_ledger:
+        import resolve_uc011_fund_cases as fund_cases
+        tables += fund_cases.TABLES
+    sif = read_dump(sif_zip, tables)
     summary, groups = resolve(legacy, sif, work)
+    if include_fund_ledger:
+        funds, groups = fund_cases.reconcile(legacy, sif, groups)
+        summary['existing_fund_ledger'] = funds
+        summary['difference_statuses'] = dict(Counter(row['status'] for row in groups['reconciled-differences']))
     verify_pin(gestio, gestio_sha256)
     verify_pin(sif_zip, sif_zip_sha256)
     report = {'format': FORMAT, 'summary': summary, 'files': [],
               'source_sha256': {'work_zip': work_sha256, 'gestio': gestio_sha256, 'sif_zip': sif_zip_sha256},
               'implementation_sha256': digest(Path(__file__).read_bytes())}
+    if include_fund_ledger:
+        report['fund_implementation_sha256'] = digest(Path(fund_cases.__file__).read_bytes())
     private_io.directory(output)
     for name, rows in groups.items():
         raw = b''.join(encoded(row) for row in rows)
@@ -359,11 +370,13 @@ def main(argv=None):
         parser.add_argument('--' + flag, type=Path, required=True)
     for flag in ('work-sha256', 'gestio-sha256', 'sif-zip-sha256'):
         parser.add_argument('--' + flag, required=True)
+    parser.add_argument('--include-fund-ledger', action='store_true',
+                        help='Also reconcile existing fund movements, provenance and paired audit offline.')
     args = parser.parse_args(argv)
     try:
         result = prepare(args.work_zip, args.gestio, args.sif_zip, args.out_private,
                          work_sha256=args.work_sha256, gestio_sha256=args.gestio_sha256,
-                         sif_zip_sha256=args.sif_zip_sha256)
+                         sif_zip_sha256=args.sif_zip_sha256, include_fund_ledger=args.include_fund_ledger)
         print(json.dumps(result['summary'], sort_keys=True))
         return 0
     except Exception:
