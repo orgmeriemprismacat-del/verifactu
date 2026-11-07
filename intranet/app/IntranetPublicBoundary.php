@@ -26,6 +26,10 @@ final class IntranetPublicBoundary
         $relative = str_replace(DIRECTORY_SEPARATOR, '/', substr($gateway, strlen($public) + 1));
         $allowed = [self::PREFIX . $relative];
         switch ($relative) {
+            case 'gestionar-accessos.php':
+                $allowed[] = '/superadministracio/gestionar-accessos/';
+                $allowed[] = '/superadministracio/gestionar-accessos';
+                break;
             case 'alumnes-mostrar-alumne.php':
                 $allowed[] = self::PREFIX . 'alumnes/mostrar-alumne';
                 $allowed[] = self::PREFIX . 'alumnes/mostrar-alumne/';
