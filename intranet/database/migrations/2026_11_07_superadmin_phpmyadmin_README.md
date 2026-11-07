@@ -1,3 +1,5 @@
+> **ACTUALITZACIÓ 07/11/2026:** en l'entorn real `intra_dev`, phpMyAdmin ha rebut `#1044` relacionat amb `information_schema` i les columnes conserven VARCHAR(20/50). La comprovació dels 109 apartats dona longitud màxima 15 i `MAX(rols.ID)=77`. Per assignar ara el rol sense DDL, **utilitza exclusivament** [2026_11_07_000003_superadmin_no_alter_dev.sql](2026_11_07_000003_superadmin_no_alter_dev.sql) amb la [guia específica](2026_11_07_superadmin_no_ddl_README.md), en lloc de les fases 000001/000002. No s'ha d'executar cap dels dos recorreguts alhora. L'auditoria i l'activació del panell queden pendents.
+
 # SUPERADMIN · Activació manual amb phpMyAdmin, sense procediments (DEV)
 
 **Destí exclusiu:** `intra_dev`. No executar a `intra_pre` ni `intranet_prisma`.
