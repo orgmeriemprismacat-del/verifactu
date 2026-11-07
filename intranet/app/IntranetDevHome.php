@@ -47,12 +47,24 @@ final class IntranetDevHome
         return null;
     }
 
+    /**
+     * La fitxa de perfil es consulta des de la foto o el nom de l'usuari.
+     * Encara que consti a apartats i SUPERADMIN tingui visibilitat general,
+     * no forma part de la navegació lateral.
+     */
+    private static function isSidebarSection(array $section): bool
+    {
+        return rtrim((string)($section['URL'] ?? ''), '/') !== '/perfil/mostra-perfil';
+    }
+
     private static function tree(array $sections, int $parent = 0, int $depth = 0): string
     {
         if ($depth > 8) return '';
         $html = '';
         foreach ($sections as $a) {
-            if ((int) $a['ID_NIVELL_PARE'] !== $parent || (int) $a['ID'] === $parent) continue;
+            if (!self::isSidebarSection($a)
+                || (int) $a['ID_NIVELL_PARE'] !== $parent
+                || (int) $a['ID'] === $parent) continue;
             $children = self::tree($sections, (int) $a['ID'], $depth + 1);
             $label = self::icon((string) $a['ICONA']) . '<span class="sidebar-normal">' . self::e($a['NOM']) . '</span>';
             if ($children !== '') {
