@@ -15,6 +15,7 @@ final class IntranetRuntimeEnvironment
         }
         foreach ([
             'INTRANET_ACCESS_MANAGER_ENABLED',
+            'INTRANET_ACCESS_MANAGER_WRITE_ENABLED',
             'INTRANET_ACCESS_MANAGER_PASSWORD_RESET_ENABLED',
             'INTRANET_ACCESS_MANAGER_DB_DSN',
             'INTRANET_ACCESS_MANAGER_DB_USER',

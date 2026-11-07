@@ -173,13 +173,18 @@ if (!isset($_SESSION['csrf_access_manager'])
 $csrf = $_SESSION['csrf_access_manager'];
 $message = '';
 $oneTimePassword = '';
-$passwordResetEnabled = getenv('INTRANET_ACCESS_MANAGER_PASSWORD_RESET_ENABLED') === '1';
+$writeEnabled = getenv('INTRANET_ACCESS_MANAGER_WRITE_ENABLED') === '1';
+$passwordResetEnabled = $writeEnabled
+    && getenv('INTRANET_ACCESS_MANAGER_PASSWORD_RESET_ENABLED') === '1';
 $users = [];
 $apartats = [];
 try {
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $token = $_POST['csrf'] ?? null;
         if (!is_string($token) || !hash_equals($csrf, $token)) {
+            accessManagerError(403);
+        }
+        if (!$writeEnabled) {
             accessManagerError(403);
         }
         $action = $_POST['action'] ?? null;
@@ -246,7 +251,7 @@ try {
             } else {
                 $target = $_POST['target'] ?? null;
                 if (!is_string($target) || $target === ''
-                    || strlen($target) > 408
+                    || strlen($target) > 100
                     || preg_match('//u', $target) !== 1
                     || preg_match('/[[:cntrl:]]/u', $target) === 1
                     || IntranetAccessManagerPolicy::protectedAccount($target)) {
@@ -284,8 +289,8 @@ try {
                     if ($updated === '') {
                         throw new InvalidArgumentException('L’usuari ha de conservar almenys un rol');
                     }
-                    if (strlen($updated) > 255) {
-                        throw new InvalidArgumentException('Llista de rols massa llarga');
+                    if (strlen($updated) > 50) {
+                        throw new InvalidArgumentException('Rols superen VARCHAR(50) de l’usuari');
                     }
                     $stmt = $db->prepare('UPDATE usuaris SET ROLS = ? WHERE USUARI = ?');
                     $stmt->bind_param('ss', $updated, $target);
@@ -366,6 +371,7 @@ code{word-break:break-all}small{color:#516277}
 </style></head><body><main>
 <nav aria-label="Navegació"><a href="/">Torna a l'inici de la intranet</a></nav>
 <h1>Superadministració informàtica</h1>
+<?php if (!$writeEnabled): ?><p class="notice" role="status">Mode de consulta: les modificacions estan desactivades fins a completar les proves.</p><?php endif; ?>
 <p>Rol tècnic exclusiu <strong>SUPERADMIN</strong>, diferent de l'administrador funcional (ADMIN). Permet gestionar usuaris i accessos, però no concedeix automàticament autoritzacions fiscals.</p>
 <?php if ($message !== ''): ?><p class="notice" role="status"><?= accessManagerEsc($message) ?></p><?php endif; ?>
 <?php if ($oneTimePassword !== ''): ?>
@@ -387,7 +393,7 @@ code{word-break:break-all}small{color:#516277}
 <label><input type="checkbox" name="roles[]" value="<?= accessManagerEsc((string)$roleId) ?>"> <?= accessManagerEsc($roleName) ?></label>
 <?php endforeach; ?>
 <p><small>Selecciona els permisos del compte i prem «Desar permisos». Els permisos no seleccionats d'aquesta llista se'n retiraran.</small></p>
-<button name="action" value="roles" type="submit">Desar permisos</button>
+<button name="action" value="roles" type="submit" <?= $writeEnabled ? '' : 'disabled' ?>>Desar permisos</button>
 </fieldset>
 <fieldset><legend>Restabliment de contrasenya</legend>
 <p><small>Genera una contrasenya aleatòria per a l'usuari seleccionat. No caduca automàticament; el canvi obligatori al primer accés resta pendent. L'anterior deixarà de funcionar i les sessions antigues quedaran invalidades quan es revalidin.</small></p>
@@ -425,7 +431,7 @@ conserva els altres identificadors i deixa intacte el rol SUPERADMIN.</p>
 </div>
 <p><small>Les caselles reflecteixen el rol i apartat seleccionats. Editar i enviar missatges
 són permisos independents de visualitzar.</small></p>
-<button name="action" value="apartat_permissions" type="submit">Desar permisos de l’apartat</button>
+<button name="action" value="apartat_permissions" type="submit" <?= $writeEnabled ? '' : 'disabled' ?>>Desar permisos de l’apartat</button>
 </fieldset>
 </form>
 <script nonce="<?= accessManagerEsc($nonce) ?>">
