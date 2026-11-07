@@ -23,9 +23,10 @@ function c51rows(PDO $db, string $sql, array $args=[]): array {
 }
 function c51count(PDO $db, string $sql): int {
     $st=$db->query($sql);
-    c51require($st!==false && is_numeric($st->fetchColumn()),'COUNT_UNAVAILABLE');
-    $st=$db->query($sql);
-    $value=(int)$st->fetchColumn();
+    c51require($st!==false,'COUNT_UNAVAILABLE');
+    $raw=$st->fetchColumn();
+    c51require(is_numeric($raw),'COUNT_UNQUALIFIED');
+    $value=(int)$raw;
     c51require($value>=0,'COUNT_INVALID');
     return $value;
 }
