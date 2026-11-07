@@ -1,41 +1,150 @@
-/* Developer > Gestionar accessos. Scoped to the authenticated INTRA-DEV shell. */
-#content-page .prisma-access-manager {max-width:1250px;margin:1.6rem auto 3rem;color:var(--darkGray1,#34435a)}
-#content-page .prisma-access-manager .card {margin:1.3rem 0 1.9rem;overflow:visible;border-radius:6px}
-#content-page .prisma-access-manager .card-header {position:relative;margin:-15px 18px 0;padding:12px 16px;width:calc(100% - 36px);border-radius:5px;background:linear-gradient(60deg,var(--blauPrisma,#496baa),var(--blauFosc2,#22488c));box-shadow:0 4px 20px rgba(30,55,90,.15)}
-#content-page .prisma-access-manager .card-header h2 {margin:0;padding:.45rem 0;color:white;text-align:left;font-size:1rem;font-weight:700;text-transform:uppercase;letter-spacing:.02em}
-#content-page .prisma-access-manager .card-body {padding:1.4rem clamp(1rem,3vw,2.2rem) 1.6rem}
-#content-page .prisma-access-manager .intro {max-width:900px;font-size:.94rem;color:#506078;line-height:1.6}
-#content-page .prisma-access-manager .notice {padding:.85rem 1.05rem;background:#edf3fa;border-left:4px solid var(--blauPrisma,#496baa);border-radius:4px;margin:1.1rem 0;color:#344a69}
-#content-page .prisma-access-manager .notice strong {color:var(--blauFosc2,#22488c)}
-#content-page .prisma-access-manager .section-kicker {margin:0 0 1rem;color:#5b6b81;font-size:.83rem}
-#content-page .prisma-access-manager .form-row {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem 1.4rem}
-#content-page .prisma-access-manager .field {min-width:0}
-#content-page .prisma-access-manager label.field-label {display:block;position:static;transform:none;color:#46566e;font-size:.88rem;font-weight:600;margin:0 0 .45rem;text-align:left}
-#content-page .prisma-access-manager select {width:100%;max-width:100%;min-height:43px;padding:.55rem .7rem;background:#fff;color:#283a55;border:1px solid #c8d1df;border-radius:4px;font:inherit;font-size:.9rem}
-#content-page .prisma-access-manager select:focus,
-#content-page .prisma-access-manager input:focus-visible {outline:2px solid var(--blauPrisma,#496baa);outline-offset:2px}
-#content-page .prisma-access-manager .permissions-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:.5rem .85rem;margin:1rem 0}
-#content-page .prisma-access-manager .role-option,
-#content-page .prisma-access-manager .permission-option {display:flex;position:static;transform:none;align-items:center;gap:.55rem;padding:.65rem .75rem;margin:0;border-radius:5px;background:#f6f8fc;border:1px solid #e1e6ef;font-size:.88rem;color:#34445d;cursor:pointer;text-align:left}
-#content-page .prisma-access-manager .role-option input,
-#content-page .prisma-access-manager .permission-option input {width:17px;height:17px;margin:0;position:static;accent-color:var(--blauPrisma,#496baa);flex-shrink:0}
-#content-page .prisma-access-manager .permission-options {display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0}
-#content-page .prisma-access-manager .permission-option {min-width:155px}
-#content-page .prisma-access-manager .section-heading {margin:1.4rem 0 .3rem;font-size:.98rem;font-weight:700;color:var(--blauPrisma,#496baa)}
-#content-page .prisma-access-manager .field-hint {font-size:.8rem;color:#65758a;margin:.35rem 0 .85rem;line-height:1.5}
-#content-page .prisma-access-manager .action-row {display:flex;flex-wrap:wrap;align-items:center;gap:.9rem;margin-top:1.1rem}
-#content-page .prisma-access-manager button.save-button {position:static;padding:.7rem 1.2rem;min-height:42px;border:0;border-radius:4px;background:var(--blauPrisma,#496baa);color:#fff;font:inherit;font-size:.89rem;font-weight:600;cursor:pointer;box-shadow:0 3px 12px rgba(35,65,110,.13)}
-#content-page .prisma-access-manager button.save-button:hover:not(:disabled) {background:var(--blauFosc2,#22488c)}
-#content-page .prisma-access-manager button.save-button:disabled {cursor:not-allowed;box-shadow:none;background:#dce3ed;color:#64768d}
-#content-page .prisma-access-manager .readonly-hint {font-size:.8rem;color:#64758b}
-#content-page .prisma-access-manager .subtle-divider {height:1px;background:#e5e9f0;margin:1.5rem 0}
-#content-page .prisma-access-manager .credential-note {color:#596a80;font-size:.85rem;line-height:1.55}
-#content-page .prisma-access-manager .credential-value {display:block;overflow-wrap:anywhere;padding:.7rem;background:#f3f6fb;border:1px solid #dce4f0;margin:1rem 0}
-#content-page .prisma-access-manager .footnote {color:#62728a;font-size:.8rem;line-height:1.55}
-@media(max-width:720px) {
-  #content-page .prisma-access-manager {margin:1.2rem auto 2rem}
-  #content-page .prisma-access-manager .form-row {grid-template-columns:1fr}
-  #content-page .prisma-access-manager .permissions-grid {grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}
-  #content-page .prisma-access-manager .card-header {margin:0;width:100%;border-radius:4px 4px 0 0}
-  #content-page .prisma-access-manager .permission-option {min-width:0;flex:1 1 140px}
+/*
+ * Complement mínim del component històric de PrisMa.
+ * Estructura visual: card-blau, apartat, titol-apartat, __mostrarInput
+ * (form-group/field-wrap/form-control), obtenirLabel (label lightBlue)
+ * i boto-blau. La resta prové de general.min.css / forms.min.css.
+ */
+#content-page .prisma-access-manager {
+    max-width:1100px;
+    margin:3.2rem auto 2.5rem;
+    color:var(--darkGray1,#445366);
+}
+#content-page .prisma-access-manager>.card {
+    overflow:visible;
+    min-height:0;
+}
+#content-page .prisma-access-manager .manager-intro {
+    font-size:.92rem;
+    line-height:1.6;
+    max-width:800px;
+}
+#content-page .prisma-access-manager .manager-state {
+    max-width:850px;
+    padding:.75rem 1rem;
+    border-left:3px solid var(--blauPrisma,#496baa);
+    background:var(--lightBlue1,#eef4fa);
+    color:var(--blauFosc2,#22488c);
+    border-radius:3px;
+    font-size:.88rem;
+}
+#content-page .prisma-access-manager .manager-state .material-icons {
+    display:inline-block;
+    vertical-align:middle;
+    margin-right:.35rem;
+    font-size:1.2rem;
+}
+#content-page .prisma-access-manager .manager-credential {
+    display:block;
+    overflow-wrap:anywhere;
+    margin-top:.55rem;
+    background:#fff;
+    padding:.55rem;
+}
+#content-page .prisma-access-manager .manager-section {
+    padding:.5rem .8rem;
+}
+#content-page .prisma-access-manager h3.titol-apartat,
+#content-page .prisma-access-manager h4.titol-apartat {
+    text-align:center;
+    font-size:1rem;
+    font-weight:700;
+    color:var(--blauPrisma,#496baa);
+    text-transform:uppercase;
+}
+#content-page .prisma-access-manager h4.titol-apartat {font-size:.88rem;}
+#content-page .prisma-access-manager .apartat .form-group select.form-control {
+    display:block;
+    min-height:36px;
+    padding:.3rem 1.5rem .3rem .45rem;
+    color:var(--darkGray1,#445366);
+    background-color:var(--white,#fff);
+    border:0;
+    border-bottom:1px solid var(--lightGray2,#cbd2dc);
+    border-radius:0;
+    box-shadow:none;
+    font:inherit;
+    font-size:.94rem;
+}
+#content-page .prisma-access-manager .apartat .form-group select.form-control:focus {
+    border-bottom:2px solid var(--blauPrisma,#496baa);
+    outline:none;
+}
+#content-page .prisma-access-manager .manager-options {
+    gap:.45rem;
+    padding:.35rem .3rem;
+}
+#content-page .prisma-access-manager label.manager-option {
+    display:inline-flex;
+    position:relative;
+    left:auto;
+    transform:none;
+    align-items:center;
+    justify-content:center;
+    width:auto;
+    gap:.5rem;
+    margin:0;
+    padding:.5rem .8rem;
+    border-radius:4px;
+    font-size:.81rem;
+    font-weight:600;
+    text-transform:uppercase;
+    cursor:pointer;
+}
+#content-page .prisma-access-manager .manager-option input[type="checkbox"] {
+    position:static;
+    width:16px;
+    height:16px;
+    margin:0;
+    flex:none;
+    accent-color:var(--blauPrisma,#496baa);
+}
+#content-page .prisma-access-manager .manager-hint {
+    color:var(--gray2,#65758a);
+    font-size:.79rem;
+    line-height:1.5;
+    max-width:850px;
+}
+#content-page .prisma-access-manager .manager-actions .boto-blau {
+    position:relative;
+    min-height:37px;
+    width:auto;
+    color:var(--white,#fff);
+    font-weight:600;
+    text-align:center;
+}
+#content-page .prisma-access-manager .manager-actions .boto-blau:disabled {
+    background:var(--lightGray2,#dce3ed);
+    color:var(--gray1,#6b7788);
+    box-shadow:none;
+    cursor:not-allowed;
+}
+#content-page .prisma-access-manager .manager-actions .boto-blau:disabled:before {
+    display:none;
+}
+#content-page .prisma-access-manager .manager-divider {
+    border:0;
+    border-top:1px solid var(--lightGray2,#d6dce5);
+    opacity:1;
+    max-width:95%;
+    margin:1.2rem auto;
+}
+#content-page .prisma-access-manager .manager-footer {
+    color:var(--gray2,#65758a);
+    font-size:.78rem;
+    line-height:1.5;
+}
+@media(max-width:700px) {
+    #content-page .prisma-access-manager {margin:3.4rem auto 1.5rem;}
+    #content-page .prisma-access-manager .manager-section {padding:.35rem 0;}
+    #content-page .prisma-access-manager .manager-actions {flex-direction:column;}
+    #content-page .prisma-access-manager .apartat .form-group {
+        flex-direction:column;
+        align-items:stretch;
+    }
+    #content-page .prisma-access-manager .apartat .form-group label,
+    #content-page .prisma-access-manager .apartat .form-group select.form-control {
+        width:100%;
+        text-align:left;
+        padding-right:0;
+    }
 }

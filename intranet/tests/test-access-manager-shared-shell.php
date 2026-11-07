@@ -16,6 +16,7 @@ $read = static function (string $relative) use ($root): string {
 $access = $read('app/IntranetDevAccess.php');
 $home = $read('app/IntranetDevHome.php');
 $manager = $read('app/pages/gestionar-accessos.php');
+$originalForms = $read('public/css/forms.min.css');
 $css = $read('public/css/gestionar-accessos.css');
 $js = $read('public/js/gestionar-accessos.js');
 $checks = [
@@ -46,8 +47,36 @@ $checks = [
     'external page assets' => str_contains($access, '/css/gestionar-accessos.css?v=')
         && str_contains($access, '/js/gestionar-accessos.js?v='),
     'same-origin CSP' => str_contains($access, "script-src 'self'; form-action 'self'"),
-    'scoped UI styles' => str_contains($css, '#content-page .prisma-access-manager .card')
-        && str_contains($css, '#content-page .prisma-access-manager .permissions-grid'),
+    'original forms CSS enabled only for manager' =>
+        str_contains($access, "/css/forms.min.css?v=")
+        && str_contains($access, 'managerFormsVersion')
+        && str_contains($originalForms, '.apartat .form-group')
+        && str_contains($originalForms, '.form-control'),
+    'original card layout reused' => substr_count($manager, 'card card-blau mt-5') === 1
+        && str_contains($manager, 'titol-apartat')
+        && str_contains($manager, 'apartat d-flex flex-column')
+        && str_contains($manager, 'border-bottom card-header'),
+    'original form group/input markup' =>
+        str_contains($manager, 'form-group field-wrap position-relative mb-0 p-1 w-100')
+        && str_contains($manager, 'class="form-control"')
+        && str_contains($manager, 'label lightBlue manager-option'),
+    'original Prisma button style' => str_contains($manager, 'boto-blau px-4 py-2')
+        && !str_contains($manager, 'save-button'),
+    'native form identifiers retained' => str_contains($manager, 'id="target" name="target"')
+        && str_contains($manager, 'id="role_id" name="role_id"')
+        && str_contains($manager, 'id="apartat_id" name="apartat_id"')
+        && str_contains($manager, 'id="reset_target" name="target"')
+        && str_contains($manager, 'name="roles[]"')
+        && str_contains($manager, 'name="allow_read"')
+        && str_contains($manager, 'name="allow_edit"')
+        && str_contains($manager, 'name="allow_send"'),
+    'scoped support CSS does not replace shared card styling' =>
+        str_contains($css, '#content-page .prisma-access-manager .manager-section')
+        && str_contains($css, '#content-page .prisma-access-manager label.manager-option')
+        && !str_contains($css, '.card-header {'),
+    'legacy monolith not loaded inside protected manager' =>
+        !str_contains($manager, "require_once 'Intranet.php'")
+        && !str_contains($manager, "require_once 'IntranetProva.php'"),
     'scoped JS' => str_contains($js, "document.getElementById('gestionar-accessos')")
         && str_contains($js, "input[name=\"roles[]\"]"),
     'legacy profile shortcut retained' => str_contains($home, 'class="profile-link" href="/perfil/mostra-perfil/"'),

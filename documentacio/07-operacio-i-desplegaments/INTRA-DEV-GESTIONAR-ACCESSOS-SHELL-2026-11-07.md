@@ -70,3 +70,44 @@ tècnic** fix per mantenir una frontera d'autenticació segura.
 Revisat a codi (proves de contracte estàtiques). NO s'han executat
 proves HTTP amb sessió ni MySQL del hosting. Integrar codi a `main`
 no desplega automàticament FTP i tampoc modifica la configuració privada.
+
+## Paritat visual amb el codi original (revisió posterior, 07/11/2026)
+
+Després de veure la pantalla HTTP real i consultar el monòlit original a
+`codi-drive/intranet-actual/Intranet.php`, es constata que la primera
+iteració de la PR #1616 només imitava els colors i la capçalera del shell.
+L'aspecte dels formularis era diferent perquè mantenia tres targetes i
+una quadrícula pròpia de caselles.
+
+La revisió de paritat visual passa a **una targeta `card-blau`**
+amb seccions internes `apartat` i títols `titol-apartat`. Les
+seleccions segueixen l'HTML segur de
+`__mostrarInput()/mostrarSelect()`:
+`form-group field-wrap position-relative mb-0 p-1 w-100` i
+`form-control`. Els rols i permisos reutilitzen les etiquetes
+`label lightBlue/lightGreen/lightOrange` i les accions
+`boto-blau`. `forms.min.css` es carrega específicament al gestor;
+el CSS addicional és de suport i està delimitat per
+`#content-page .prisma-access-manager`.
+
+**No hi ha un canvi de backend ni de SQL.** Les tres operacions POST,
+les claus `csrf`, els noms d'inputs, el flag d'escriptura, els límits
+de VARCHAR(20/50), l'ACL, la sessió i l'auditoria es conserven.
+
+El codi antic complet es troba a `intranet/app/Intranet.php` i
+`intranet/app/IntranetProva.php` (no són fitxers buits), mentre que
+el navegador de DEV actual arrenca per
+`public/index.php → app/IntranetDevAccess.php → app/IntranetDevHome.php`.
+Aquests monòlits no s'han d'executar automàticament des de
+`gestionar-accessos.php` sense separar i validar prèviament la lògica
+de negoci.
+
+**Abans de provar:** publicar la nova versió de
+`app/pages/gestionar-accessos.php`,
+`app/IntranetDevAccess.php` i
+`public/css/gestionar-accessos.css`. `public/css/forms.min.css`
+ja existeix a `main` i al desplegament esperat de la intranet;
+comprovar-lo en FTP. `public/js/gestionar-accessos.js` no es modifica.
+Mantenir `INTRANET_ACCESS_MANAGER_WRITE_ENABLED=0` i
+`INTRANET_ACCESS_MANAGER_PASSWORD_RESET_ENABLED=0` fins que els
+tests funcionals siguin acceptats.

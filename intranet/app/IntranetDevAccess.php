@@ -117,6 +117,8 @@ final class IntranetDevAccess
         $generalCssVersion = substr((string) hash_file('sha256', dirname(__DIR__) . '/public/assets/css/general.min.css'), 0, 12);
         $homeCssVersion = $portal ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/assets/css/home-topics.css'), 0, 12) : '';
         $profileCssVersion = $portal ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/perfil-info.css'), 0, 12) : '';
+        $managerFormsVersion = $accessManager
+            ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/forms.min.css'), 0, 12) : '';
         $managerCssVersion = $accessManager
             ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/gestionar-accessos.css'), 0, 12) : '';
         $managerJsVersion = $accessManager
@@ -129,6 +131,9 @@ final class IntranetDevAccess
             . '<link rel="stylesheet" href="/css/intra-dev-access.css?v=' . $cssVersion . '">'
             . ($portal ? '<link rel="stylesheet" href="/assets/css/home-topics.css?v=' . $homeCssVersion . '">' : '')
             . ($portal ? '<link rel="stylesheet" href="/css/perfil-info.css?v=' . $profileCssVersion . '">' : '')
+            // forms.min.css is the historical __mostrarInput()/mostrarSelect() styling.
+            // Load only on this manager page; it must not alter the other screens.
+            . ($accessManager ? '<link rel="stylesheet" href="/css/forms.min.css?v=' . $managerFormsVersion . '">' : '')
             . ($accessManager ? '<link rel="stylesheet" href="/css/gestionar-accessos.css?v=' . $managerCssVersion . '">' : '')
             . '<script defer src="/js/intra-dev-shell.js"></script>'
             . ($accessManager ? '<script defer src="/js/gestionar-accessos.js?v=' . $managerJsVersion . '"></script>' : '')
