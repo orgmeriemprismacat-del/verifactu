@@ -5,13 +5,116 @@ declare(strict_types=1);
  * Sense seeds, DML, emissió fiscal, hold UC011 ni cap escrit al ledger.
  * Ús exclusiu CLI privat; amb cap argument fa PLAN i no escriu res.
  */
-require dirname(__DIR__).'/src/autoload.php';
+// Load autoload only after private RUNNING JSON has been durably created.
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Database\SifBaselineCheckContractManifest;
 
 const C51_STAGING_SERVER = '3d870c36-e324-11e4-9158-002590e1d9aa';
 const C51_STAGING_PROFILE = 'e6d5d88bfcd755f2b673a4020c4f80a1db27bee4f09a5f7bf5ab5eaeee5d6302';
 const C51_STAGING_CONFIRM = 'APPLY_C51_TRIGGERLESS_SCHEMA_ONLY_WITHOUT_LEDGER';
+
+/**
+ * Hosting scheduled CLI jobs do not display stdout. Each invocation writes an
+ * immutable-named private JSON and updates private latest.json atomically.
+ * A RUNNING file is deliberately left behind after a crash or hard kill.
+ */
+function c51reportDirectory(): string {
+    $root=dirname(__DIR__,2);
+    $rootReal=realpath($root);
+    if($rootReal===false || preg_match('~/(?:public|public_html|httpdocs)(?:/|$)~i',str_replace('\\','/',$rootReal))===1) {
+        throw new RuntimeException('C51_REPORT_REPOSITORY_ROOT_NOT_PRIVATE');
+    }
+    $paths=[$root.'/private',$root.'/private/c51',$root.'/private/c51/triggerless-results'];
+    foreach($paths as $part) {
+        if(is_link($part)||(file_exists($part)&&!is_dir($part))) {
+            throw new RuntimeException('C51_REPORT_PATH_NOT_A_PRIVATE_DIRECTORY');
+        }
+        if(!is_dir($part)&&!@mkdir($part,0700)) {
+            throw new RuntimeException('C51_REPORT_DIRECTORY_NOT_WRITABLE');
+        }
+        if(is_link($part)||!is_dir($part)) {
+            throw new RuntimeException('C51_REPORT_DIRECTORY_UNQUALIFIED');
+        }
+    }
+    $dir=realpath($paths[2]);
+    $public=realpath(dirname(__DIR__).'/public');
+    $docroot=getenv('DOCUMENT_ROOT');
+    $httpRoot=is_string($docroot)&&$docroot!=='' ? realpath($docroot) : false;
+    if($dir===false || ((fileperms($dir)&0077)!==0) || !is_writable($dir)) {
+        throw new RuntimeException('C51_REPORT_DIRECTORY_PERMISSIONS_NOT_PRIVATE');
+    }
+    foreach([$public,$httpRoot] as $webroot) {
+        if(is_string($webroot)&&($dir===$webroot||str_starts_with($dir,$webroot.DIRECTORY_SEPARATOR))) {
+            throw new RuntimeException('C51_REPORT_LOCATION_INSIDE_DOCUMENT_ROOT');
+        }
+    }
+    return $dir;
+}
+function c51reportAtomicJson(string $path,array $data): void {
+    $body=json_encode($data,JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR)."\n";
+    $tmp=$path.'.tmp-'.bin2hex(random_bytes(8));
+    $stream=@fopen($tmp,'xb');
+    if($stream===false)throw new RuntimeException('C51_REPORT_TEMP_FILE_UNAVAILABLE');
+    $ok=false;
+    try {
+        @chmod($tmp,0600);
+        $length=strlen($body);$offset=0;
+        while($offset<$length) {
+            $written=@fwrite($stream,substr($body,$offset));
+            if(!is_int($written)||$written<1)break;
+            $offset+=$written;
+        }
+        $ok=$offset===$length&&@fflush($stream);
+        if($ok&&function_exists('fsync'))$ok=@fsync($stream);
+    } finally {fclose($stream);}
+    if(!$ok){@unlink($tmp);throw new RuntimeException('C51_REPORT_INCOMPLETE_WRITE');}
+    if(is_link($path)||!@rename($tmp,$path)) {
+        @unlink($tmp);
+        throw new RuntimeException('C51_REPORT_ATOMIC_RENAME_FAILED');
+    }
+}
+function c51reportBegin(string $mode): array {
+    umask(0077);
+    $dir=c51reportDirectory();
+    $lockPath=$dir.'/.c51-triggerless.lock';
+    if(is_link($lockPath))throw new RuntimeException('C51_REPORT_LOCK_IS_SYMLINK');
+    $lock=@fopen($lockPath,'cb');
+    if($lock===false)throw new RuntimeException('C51_REPORT_LOCK_UNAVAILABLE');
+    @chmod($lockPath,0600);
+    if(!@flock($lock,LOCK_EX|LOCK_NB)) {
+        fclose($lock);
+        throw new RuntimeException('C51_REPORT_ANOTHER_INVOCATION_RUNNING');
+    }
+    try {
+        $runId=gmdate('Ymd\THis\Z').'-'.bin2hex(random_bytes(8));
+        $name='C51-TRIGGERLESS-'.strtoupper($mode).'-'.$runId.'.json';
+        $run=['dir'=>$dir,'path'=>$dir.'/'.$name,'name'=>$name,'run_id'=>$runId,
+              'mode'=>$mode,'started_utc'=>gmdate('Y-m-d\TH:i:s\Z'),'lock'=>$lock];
+        $initial=['format'=>'C51_TRIGGERLESS_EXECUTION_EVIDENCE_V1',
+                  'status'=>'RUNNING_NOT_COMPLETED','mode'=>$mode,'run_id'=>$runId,
+                  'started_utc'=>$run['started_utc'],
+                  'note'=>'If left RUNNING, do not assume SQL was committed or rolled back.'];
+        c51reportAtomicJson($run['path'],$initial);
+        c51reportAtomicJson($dir.'/latest.json',$initial);
+        return $run;
+    } catch(Throwable $e) {
+        flock($lock,LOCK_UN);fclose($lock);
+        throw $e;
+    }
+}
+function c51reportFinish(array $run,array $payload): array {
+    $payload['execution_evidence']=[
+        'format'=>'C51_TRIGGERLESS_EXECUTION_EVIDENCE_V1',
+        'run_id'=>$run['run_id'],'mode'=>$run['mode'],
+        'started_utc'=>$run['started_utc'],'finished_utc'=>gmdate('Y-m-d\TH:i:s\Z'),
+        'result_relative_path'=>'private/c51/triggerless-results/'.$run['name'],
+        'ddl_attempted'=>(int)($GLOBALS['c51_report_ddl_attempted']??0),
+        'ddl_completed'=>(int)($GLOBALS['c51_report_ddl_completed']??0),
+    ];
+    c51reportAtomicJson($run['path'],$payload);
+    c51reportAtomicJson($run['dir'].'/latest.json',$payload);
+    return $payload;
+}
 
 function c51require(bool $ok, string $message): void {
     if (!$ok) throw new RuntimeException('C51_SCHEMA_REVIEW: '.$message);
@@ -182,7 +285,9 @@ function c51apply(PDO $db,string $expected,string $confirm,bool $writers): array
             c51require(str_starts_with($sql,'ALTER TABLE `sif_dev`.`')
                 &&preg_match('/\b(TRIGGER|INSERT|UPDATE|DELETE|DROP|GRANT|CALL)\b/i',$sql)!==1
                 &&!str_contains($sql,';'),'DDL_NOT_ALLOWED');
+            $GLOBALS['c51_report_ddl_attempted']=($GLOBALS['c51_report_ddl_attempted']??0)+1;
             $db->exec($sql); // Cada DDL confirma implícitament: no inventar rollback.
+            $GLOBALS['c51_report_ddl_completed']=($GLOBALS['c51_report_ddl_completed']??0)+1;
             $done[]=$a['table'].'.'.$a['name'];
         }
         $after=c51plan($db);
@@ -196,22 +301,35 @@ function c51apply(PDO $db,string $expected,string $confirm,bool $writers): array
         $db->query("SELECT RELEASE_LOCK('".$lock."')");
     }
 }
+$run=null;
 try {
     c51require(PHP_SAPI==='cli','CLI_ONLY_NOT_A_PUBLIC_ENDPOINT');
+    $mode=(string)(getenv('C51_TRIGGERLESS_MODE')?:($argv[1]??'plan'));
+    $run=c51reportBegin(in_array($mode,['plan','apply'],true)?$mode:'invalid');
+    c51require(in_array($mode,['plan','apply'],true),'MODE_MUST_BE_PLAN_OR_APPLY');
+    require dirname(__DIR__).'/src/autoload.php';
     $config=require dirname(__DIR__).'/config/sif.php';
     c51require(($config['env']??null)==='development','SIF_ENV_MUST_BE_DEVELOPMENT');
     $db=ConnectionFactory::make($config);
     $db->exec("SET SESSION time_zone = '+00:00'");
-    $mode=getenv('C51_TRIGGERLESS_MODE')?:($argv[1]??'plan');
-    $result=$mode==='plan'?c51plan($db):($mode==='apply'
-      ?c51apply($db,(string)(getenv('C51_TRIGGERLESS_PLAN_SHA256')?:($argv[2]??'')),
+    $result=$mode==='plan'?c51plan($db):c51apply($db,
+        (string)(getenv('C51_TRIGGERLESS_PLAN_SHA256')?:($argv[2]??'')),
         (string)(getenv('C51_TRIGGERLESS_CONFIRM')?:($argv[3]??'')),
-        getenv('C51_TRIGGERLESS_WRITERS_QUIESCED')==='YES')
-      :throw new RuntimeException('MODE_MUST_BE_PLAN_OR_APPLY'));
+        getenv('C51_TRIGGERLESS_WRITERS_QUIESCED')==='YES');
+    $result=c51reportFinish($run,$result);
     echo json_encode($result,JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR)."\n";
 } catch(Throwable $e) {
-    fwrite(STDERR,json_encode(['format'=>'C51_TRIGGERLESS_SCHEMA_STAGE_ERROR_V1',
-      'status'=>'STOPPED_REVIEW_REQUIRED','reason'=>$e->getMessage(),
-      'ddl_may_have_committed'=>true,'canonical_ledger_written'=>false],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)."\n");
+    $error=['format'=>'C51_TRIGGERLESS_SCHEMA_STAGE_ERROR_V1','status'=>'STOPPED_REVIEW_REQUIRED',
+        'reason'=>$e->getMessage(),
+        'ddl_may_have_committed'=>($GLOBALS['c51_report_ddl_attempted']??0)>0,
+        'no_canonical_ledger_write'=>true,'ready_for_uc011'=>false];
+    if(is_array($run)) {
+        try{$error=c51reportFinish($run,$error);}catch(Throwable $reportError){
+            error_log('C51_PRIVATE_RESULT_WRITE_FAILED: '.$reportError->getMessage());
+        }
+    } else {
+        error_log('C51_PRIVATE_RESULT_NOT_STARTED: '.$e->getMessage());
+    }
+    fwrite(STDERR,json_encode($error,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)."\n");
     exit(2);
 }
