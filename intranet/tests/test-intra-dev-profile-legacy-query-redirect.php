@@ -44,6 +44,11 @@ if (!is_string($access) || !is_string($home) || !is_string($rewrite)) {
     if (!str_contains($access, 'self::isLegacyProfileQuery(')) {
         $errors[] = 'request_guard_not_used';
     }
+    $scopePosition = strpos($access, '$scope = self::scope();');
+    $redirectPosition = strpos($access, 'if (!$setup && self::isLegacyProfileQuery(');
+    if ($scopePosition === false || $redirectPosition === false || $redirectPosition <= $scopePosition) {
+        $errors[] = 'profile_redirect_must_follow_private_scope';
+    }
     if (!str_contains($rewrite, 'RewriteRule ^perfil/mostra-perfil/?$ index.php?vista=perfil [END,QSA]')) {
         $errors[] = 'canonical_apache_rewrite_changed';
     }
