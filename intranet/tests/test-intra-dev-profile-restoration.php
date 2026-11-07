@@ -38,6 +38,27 @@ $check(str_contains($access, 'hash_equals($expectedAvatar, $filename)'), 'avatar
 $check(str_contains($access, '/css/perfil-info.css?v='), 'profile CSS loaded with cache-busting');
 $check(str_contains($css, '#content-page .prisma-profile-roles .rol-1'), 'original role palette');
 $check(str_contains($css, '#content-page .prisma-profile-roles .rol-78'), 'superadmin role color');
+// Profile remains a personal shortcut (photo/name), not a duplicate sidebar
+// entry even after SUPERADMIN ID 78 became visible to all apartats.
+$isSidebarSection = new ReflectionMethod(IntranetDevHome::class, 'isSidebarSection');
+$check(!$isSidebarSection->invoke(null, ['URL'=>'/perfil/mostra-perfil/']),
+    'profile not a sidebar section');
+$check(!$isSidebarSection->invoke(null, ['URL'=>'/perfil/mostra-perfil']),
+    'profile path without slash not a sidebar section');
+$check($isSidebarSection->invoke(null, ['URL'=>'/superadministracio/gestionar-accessos/']),
+    'new access manager is a sidebar section');
+$tree = new ReflectionMethod(IntranetDevHome::class, 'tree');
+$menu = $tree->invoke(null, [
+    ['ID'=>21, 'ID_NIVELL_PARE'=>0, 'URL'=>'/perfil/mostra-perfil/',
+      'ICONA'=>'<i class="material-icons">person</i>', 'NOM'=>'Perfil'],
+    ['ID'=>125, 'ID_NIVELL_PARE'=>0, 'URL'=>'/superadministracio/gestionar-accessos/',
+      'ICONA'=>'<i class="material-icons">settings</i>', 'NOM'=>'Superadministració']
+]);
+$check(!str_contains($menu, '>Perfil</span>'), 'sidebar does not list Perfil');
+$check(!str_contains($menu, 'href="/perfil/mostra-perfil/"'), 'sidebar has no duplicate profile link');
+$check(str_contains($menu, 'href="/superadministracio/gestionar-accessos/"'),
+    'new manager remains in sidebar');
+
 $method = new ReflectionMethod(IntranetDevHome::class, 'profile');
 $html = $method->invoke(null, ['NOM'=>'<script>x</script>', 'COGNOMS'=>'Prova',
     'DEPARTAMENT'=>'Informàtic', 'IMG_PERFIL'=>'javascript:alert(1)'],
