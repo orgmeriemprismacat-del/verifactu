@@ -86,3 +86,28 @@ La correcció accepta **únicament** CRLF/LF a les mateixes proves SHA, rebutja 
 **Tests:** PHP 8.4 lint i self-test 110 accions, compatibilitat FK original 044/045, proves exactes en LF/CRLF/mixt, rebuig de tamper/second-marker i smoke pre-MySQL amb checkpoint antic intacte; ZIP CRC PASS. **Cap execució real nova de MySQL**; no tornar a usar la versió v3.
 
 **No confondre:** 29 accions DDL prèvies aplicades segons l'informe del servidor; 0 aplicades pel bloqueig SHA del 04:58. Ledger canònic continua en 59/149 segons l'últim rebut que sí va consultar MySQL, no pas per una nova consulta.
+
+## 07/11/2026 05:11 UTC — V2 aplica 20 DDL i falla a FK de la 064; represa acotada preparada
+
+**Rebut real:** `c51-triggerless-resume-044-v2-result.php` i `c51-triggerless-resume-044-v2-checkpoint.php` idèntics (SHA256 dels arxius rebuts `79d3c664bbc66e73a78d74a6f713df1146ce885b58201265863cebe84f1a7977`, SHA amb CRLF→LF `66dfa9ed00ce70051ca619aad7a5119d4ca1b2a721b903df7ed3a06571094704`); `c51-triggerless-resume-044-v2.executed` SHA `788338556b1ffb9c8cac26c8554045c50e650e3b1352688698a9eb4031f40e07`, text `C51_TRIGGERLESS_EXACT_044_V2_RESUME_STARTED 2026-11-07T05:11:02+00:00`.
+
+El servidor retorna `BLOCKED_REVIEW_REQUIRED`, **20 DDL aplicats**, 38 estructures existents verificades, 5 fragments diferits i **0 triggers, 0 DML fiscal**. S'ha aplicat físicament i comprovat la correcció FK de les dues accions 044/045. S'atura abans d'aplicar la **064** `2026_10_26_000001_scope_usoc_course_change_fund_transfers.sql / enrollment_fund_movement` amb **MySQL 3780, HY000, `PDOException`**, empremta `e987362ad92ae67d9f6b`. Ledger canònic `sif_schema_migration` **59→59**. Total d'accions DDL reportades entre les dues represes: **29 + 20 = 49**, no equivalen a 49 migracions canòniques.
+
+### Causa demostrada per fonts + canvi físic previ de col·lacions DEFAULT
+
+- El `C51` havia aplicat `ALTER TABLE ... DEFAULT COLLATE utf8mb4_0900_ai_ci` a 19 taules, **inclosa** `enrollment_fund_movement`, conservant intactes les col·lacions de les columnes existents (rebut `APPLIED_19_DEFAULTS_VERIFIED`).
+- La font original `2026_09_30_000030_add_enrollment_fund_movement.sql` preveia `COLLATE=utf8mb4_unicode_ci` i tenia la FK històrica `UUID_FACTURA→factura.UUID_FACTURA` vàlida.
+- La nova font original 064 `2026_10_26_000001_scope_usoc_course_change_fund_transfers.sql`, SHA `2c9399f1c5ef8d39164e82acd2c1ef202bebb429b1bdd8f4b4a44a1cff9f31d2`, prepara **dues noves columnes** `SOURCE_UUID_FACTURA CHAR(36) NULL` i `DESTINATION_UUID_FACTURA CHAR(36) NULL` **sense col·lació explícita**. Heretarien el DEFAULT actual `0900_ai_ci`, incompatible amb `factura.UUID_FACTURA`, `utf8mb4_unicode_ci`. L'error 3780 és coherent amb aquesta incompatibilitat; el text SQL complet retornat per MySQL no consta al rebut.
+- L'adaptació canvia **només les dues definicions de columna nova**, i queda signada: SQL original fragment SHA `136568ed1149cb9c4f06fd92c14beb270eb6296a0cdb28ac5b5f3ffd40f93720`; SQL derivat SHA `331013fa8017f0582956af06087076438547f9cc134c311070222a223012cd37`. Conserva el CHECK i les dues FK, no modifica `factura`, cap dada ni els 149 SQL canònics.
+
+### Paquet de represa 064 construït però NO executat
+
+Nom: `C51-SIF-DEV-SENSE-TRIGGERS-REPRENDRE-064-FK.zip` · SHA256 `7733d78320e899d81cf5096ee4684f02bc429d7a9c2c0e1c447a5d3fcb316220`. Conté `c51-triggerless/c51-triggerless-schema.php` SHA256 `655fa1184c930b840020e23d0058fb7a011050f00a8ae38d43a269cdefe61e89` i `LLEGEIX-C51-REPRENDRE-064.txt`.
+
+**Porta de represa d'un sol intent**: exigeix el marcador i els dos rebuts V2 exactes amb SHA normalitzat LF/CRLF i JSON de 20/38/5/error 064/ledger59, valida els primers 63 resultats i el seu estat físic actual, comprova taules `factura` i `enrollment_fund_movement` InnoDB, tipus/collació `UUID_FACTURA` en ambdues, índex UNIQUE real sobre `factura.UUID_FACTURA`, FK preexistent, DEFAULT físic `enrollment_fund_movement=utf8mb4_0900_ai_ci`, i absència estricta dels dos camps i les tres constraints noves. Exigeix exactament **5 ADDs** després de derivar el SQL; si no, bloqueja **abans de DDL**. Després comprova les col·lacions de les dues columnes, les dues FKs cap al pare i el CHECK `ENFORCED`.
+
+**Nova evidència a servidor:** `c51-triggerless-resume-064.executed`, `c51-triggerless-resume-064-result.php` i `c51-triggerless-resume-064-checkpoint.php`. Mai elimina els marcadors i informes anteriors.
+
+**Proves locals PASS:** `php -l` (PHP 8.4), `--self-test` 81 CREATE + 29 ALTER i FK44/45/64, prova exacta del report V2 amb normalització de salts LF/CRLF, rebuig d'evidència modificada i segon marcador, FakePDO de metadata FK/columnes/pre-post, smoke de servidor sense staging (cap nou marcador/DDL, informes anteriors intactes), ZIP CRC/bytes. Anàlisi estàtica dels CREATE TABLE pendents: **50 parells de text en FK** amb col·lacions de les fonts concordants i cap nova discrepància detectada; no equival a verificació física de Comvive.
+
+**NO EXECUTAT EN MySQL Comvive:** no certificar encara resultat de 064 o 149/149. Per executar: backup actual que inclogui les **49 accions** reportades, escriptors aturats, sobreescriure **únicament** el PHP a `htdocs/scripts/c51-triggerless/`, mantenir manifest, control APPLY i tots els marcadors/raports/checkpoints, executar una vegada i aportar `...resume-064-result.php` i `...resume-064-checkpoint.php`. DDL MySQL no és transacció atòmica i una fallada exigeix revisar el checkpoint sense reintent cec.
