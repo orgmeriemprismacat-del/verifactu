@@ -68,6 +68,20 @@ final class IntranetDevHome
             $children = self::tree($sections, (int) $a['ID'], $depth + 1);
             $label = self::icon((string) $a['ICONA']) . '<span class="sidebar-normal">' . self::e($a['NOM']) . '</span>';
             if ($children !== '') {
+                // Developer may itself be the legacy calendar route. Once the
+                // new submenu is attached, preserve that existing action as
+                // a child instead of silently turning a calendar link into a
+                // dropdown-only label.
+                if (strtolower(trim((string)$a['NOM'])) === 'developer'
+                    && isset(self::CALENDARS[(string)$a['URL']])) {
+                    $developerCalendar = self::link($a);
+                    if ($developerCalendar !== null) {
+                        $children = '<li class="nav-item"><a class="nav-link" href="'
+                            . self::e($developerCalendar)
+                            . '"><i class="material-icons" aria-hidden="true">event</i>'
+                            . '<span class="sidebar-normal">Calendari</span></a></li>' . $children;
+                    }
+                }
                 $html .= '<li class="nav-item"><details class="nav-group"><summary class="nav-link">' . $label . '<span class="caret"></span></summary><ul class="nav">' . $children . '</ul></details></li>';
             } else {
                 $href = self::link($a);
