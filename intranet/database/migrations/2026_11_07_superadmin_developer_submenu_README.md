@@ -30,7 +30,7 @@ d'una entrada principal «Superadministració».
    Developer i la fila 125: `NOM='Gestionar accessos'`,
    `URL='/developer/gestionar-accessos/'`,
    `ID_NIVELL_PARE=ID_DEVELOPER`,
-   `NIVELL=2` i les tres ACL `78`.
+   `NIVELL=Developer.NIVELL+1` i les tres ACL `78`.
    **No suposar quin ID té Developer**: la migració el descobreix.
 5. Després d'actualitzar FTP i la BD, tancar sessió i entrar com a
    `meriem_developer`. Cal veure el desplegable Developer amb
