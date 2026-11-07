@@ -19,17 +19,34 @@ function accessManagerError(int $status): never {
 function accessManagerEsc(string $value): string {
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
-function accessManagerDb(): mysqli {
-    $dsn = (string)(getenv('INTRANET_ACCESS_MANAGER_DB_DSN') ?: '');
-    $user = (string)(getenv('INTRANET_ACCESS_MANAGER_DB_USER') ?: '');
-    $pass = (string)(getenv('INTRANET_ACCESS_MANAGER_DB_PASSWORD') ?: '');
-    if (!preg_match('/^mysql:host=([^;]+);port=([0-9]+);dbname=intra_dev;charset=utf8mb4$/D', $dsn, $matches)
-        || $user === '' || $pass === '' || (int)$matches[2] < 1 || (int)$matches[2] > 65535) {
-        throw new RuntimeException('Connexió d’escriptura no configurada');
-    }
-    $db = new mysqli($matches[1], $user, $pass, 'intra_dev', (int)$matches[2]);
+function accessManagerDb(bool $writeEnabled): mysqli {
+    // The read-only DEV pilot reuses the existing identity DB connection;
+    // a separate privileged credential is required only once writes are enabled.
+    $db = null;
     try {
-        $db->set_charset('utf8mb4');
+        if (!$writeEnabled) {
+            require_once dirname(__DIR__) . '/ConnexioIntranet.php';
+            $reader = new ConnexioIntranet();
+            $reader->connectarBD();
+            $db = $reader->connexio;
+            if (!$db instanceof mysqli) {
+                throw new RuntimeException('Connexió de consulta no disponible');
+            }
+            // Defence in depth: the session is read-only even if the identity
+            // account has broader grants than the pilot requires.
+            $db->query('SET SESSION TRANSACTION READ ONLY');
+        } else {
+            $dsn = (string)(getenv('INTRANET_ACCESS_MANAGER_DB_DSN') ?: '');
+            $user = (string)(getenv('INTRANET_ACCESS_MANAGER_DB_USER') ?: '');
+            $pass = (string)(getenv('INTRANET_ACCESS_MANAGER_DB_PASSWORD') ?: '');
+            if (!preg_match('/^mysql:host=([^;]+);port=([0-9]+);dbname=intra_dev;charset=utf8mb4$/D', $dsn, $matches)
+                || $user === '' || $pass === '' || (int)$matches[2] < 1 || (int)$matches[2] > 65535) {
+                throw new RuntimeException('Connexió d’escriptura no configurada');
+            }
+            $db = new mysqli($matches[1], $user, $pass, 'intra_dev', (int)$matches[2]);
+            $db->set_charset('utf8mb4');
+        }
+
         $scopePath = dirname(__DIR__, 2) . '/private/config/intra-dev-access.json';
         if (is_link($scopePath) || !is_file($scopePath)) {
             throw new RuntimeException('Configuració privada no disponible');
@@ -45,10 +62,11 @@ function accessManagerDb(): mysqli {
         }
         return $db;
     } catch (Throwable $error) {
-        $db->close();
+        if ($db instanceof mysqli) $db->close();
         throw $error;
     }
 }
+
 function accessManagerEncryptionKey(): string {
     require_once dirname(__DIR__) . '/ConnexioWeb.php';
     $db = new ConnexioWeb();
@@ -113,9 +131,11 @@ if (!IntranetAccessManagerPolicy::isOwner($actor)) {
     accessManagerError(403);
 }
 
+$writeEnabled = getenv('INTRANET_ACCESS_MANAGER_WRITE_ENABLED') === '1';
+
 // SUPERADMIN is stored as a numeric role ID in usuaris.ROLS.
 try {
-    $db = accessManagerDb();
+    $db = accessManagerDb($writeEnabled);
     $stmt = $db->prepare('SELECT ID FROM rols WHERE UPPER(ROL) = ?');
     $requiredName = IntranetAccessManagerPolicy::ROLE;
     $stmt->bind_param('s', $requiredName);
@@ -173,7 +193,6 @@ if (!isset($_SESSION['csrf_access_manager'])
 $csrf = $_SESSION['csrf_access_manager'];
 $message = '';
 $oneTimePassword = '';
-$writeEnabled = getenv('INTRANET_ACCESS_MANAGER_WRITE_ENABLED') === '1';
 $passwordResetEnabled = $writeEnabled
     && getenv('INTRANET_ACCESS_MANAGER_PASSWORD_RESET_ENABLED') === '1';
 $users = [];
