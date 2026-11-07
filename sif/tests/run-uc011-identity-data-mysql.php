@@ -1,9 +1,10 @@
 <?php
 declare(strict_types=1);
 
-// Synthetic CI-only integration. Never accepts hosting credentials or a DSN.
-if (getenv('GITHUB_ACTIONS') !== 'true' || getenv('UC011_TEST_MYSQL') !== 'LOCAL_EPHEMERAL_SERVICE') {
-    throw new RuntimeException('EPHEMERAL_CI_SERVICE_REQUIRED');
+// Synthetic local/CI integration. Fixed loopback DSN, fixture-only password,
+// explicit opt-in and an empty-database assertion; never hosting credentials.
+if (getenv('UC011_TEST_MYSQL') !== 'LOCAL_EPHEMERAL_SERVICE') {
+    throw new RuntimeException('EPHEMERAL_LOCAL_SERVICE_REQUIRED');
 }
 require dirname(__DIR__).'/src/autoload.php';
 use Prisma\Sif\Database\MigrationRunner;

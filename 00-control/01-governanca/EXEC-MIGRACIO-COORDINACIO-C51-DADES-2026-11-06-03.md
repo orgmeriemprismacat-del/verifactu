@@ -1347,3 +1347,42 @@ validació preparada; cap SQL al servidor, cap càrrega DEV acreditada, cap
 merge/desplegament. No es modifica el build C51 immutable ni #1606.
 Alternativa descartada: SQL manual sense preflight, DDL, seed, ledger manual
 o esperar a la completitud fiscal global per preparar la càrrega tècnica.
+
+
+### Validació i executable privat lliurat
+
+**Actualització posterior de la mateixa EXEC11:** s'ha aconseguit executar PHP
+8.4.27 mitjançant el runtime WASM local. SUPERADA la manca d'execució PHP
+descrita al paràgraf anterior: 12/12 proves d'orquestració amb dobles PDO/guard
+superades, inclosos rollback, canvis de font/destí i replay. Lint PHP8.4 de
+10 fitxers superat. No són proves de metadades o transaccions MySQL.
+
+La CI del commit b867e455054ad97338daaaf28e9ba493b3979634 ha acabat sense
+iniciar cap pas del job (run42362732696); no s'atribueix una causa no observada.
+MySQL8.0.40 local s'ha inicialitzat, però no ha pogut arrencar: UNIX Socket,
+Operation not permitted. No s'ha alterat la política de permisos; la prova
+d'integració nativa continua PENDENT. No es declara PASS MySQL ni hosting.
+
+S'ha preparat [SIF-DADES-IDENTITATS-63977-2026-11-07.zip](https://chatgpt.com/library?file_id=libfile_b3b41d2656a081919f47d6201cf8496b&account_id=personal),
+SHA-256 8995c001150e1ad3478ec48344a9a16e1c7a4f2263e31fdf81be23857265b242,
+197728 bytes,161 fitxers. Inclou el runner de b867e455, les149 migracions
+immutables, el guard original sense canvis, dependències, perfil i manifest.
+No inclou credencials ni dades personals. ZIP/CRC i tots els hashes verificats;
+l'autoprova PHP del llançador ha acabat SELF_TEST_ONLY_NO_SQL.
+
+Entrada privada: /htdocs/scripts/c51-dades-identitat/carrega-identitats.php,
+PHP CLI8.4, sense arguments, una execució. El mode per defecte aplica el
+backfill dins del runner si qualifica el contracte físic; el mode --self-test
+no obre PDO. Reutilitza /htdocs/config/sif.php. Rebut privat:
+resultat-identitats.php. No hi ha un segon executor SQL ni payload fiscal.
+
+**Límit conegut abans de l'execució:** els dos CHECK d'identitat no consten
+a l'export actual. Si continuen absents al destí, el guard atura la càrrega;
+no s'han de retirar controls ni confondre paquet preparat amb dades migrades.
+No executar alhora que el front estructural. #1606 continua a
+a280e4e1d804b7d489f6ba4028015b90dd5797ff, sense intervenció d'aquest front.
+
+Estat final d'aquesta entrega: IMPLEMENTAT i PROVAT en PHP amb dobles;
+PAQUET PREPARAT; MySQL real i APLICACIÓ AL HOSTING PENDENTS. Cap fila nova
+al servidor acreditada. La càrrega només cobreix les identitats existents:
+374 factures noves,49 atribucions i3 rebuts TPV segueixen pels seus circuits.
