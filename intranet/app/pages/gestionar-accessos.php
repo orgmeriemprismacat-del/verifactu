@@ -385,78 +385,86 @@ $logoutField = '<input type="hidden" name="csrf" value="'
 
 ob_start();
 ?>
-<div id="gestionar-accessos" class="prisma-access-manager">
-  <section class="card card-blau" aria-labelledby="access-manager-title">
-    <div class="card-header"><h2 id="access-manager-title">Gestió de rols d'usuari</h2></div>
-    <div class="card-body">
-      <p class="intro">Consulta i gestiona els rols de la intranet. El rol tècnic
-        <strong>SUPERADMIN</strong> està reservat als comptes autoritzats i no concedeix
-        permisos fiscals automàticament.</p>
+<section id="gestionar-accessos" class="prisma-access-manager w-100">
+  <div class="card card-blau mt-5 w-100">
+    <div class="d-flex flex-column justify-content-center align-items-center w-100 text-center border-bottom card-header">
+      <h2 id="manager-main-title" class="title font-weight-bold text-center py-3 mb-0 d-flex justify-content-center align-items-center">
+        GESTIONAR ACCESSOS <i class="material-icons ms-2" aria-hidden="true">admin_panel_settings</i>
+      </h2>
+    </div>
+    <div class="card-body px-2 px-md-4 py-3 w-100">
+      <p class="manager-intro text-center mx-auto mb-3">
+        Consulta els rols dels usuaris i els permisos de cada apartat.
+        El rol <strong>SUPERADMIN</strong> és exclusiu dels comptes tècnics autoritzats.
+      </p>
       <?php if (!$writeEnabled): ?>
-        <p class="notice" role="status"><strong>Mode de consulta.</strong>
-          Pots revisar usuaris i permisos, però les modificacions estan desactivades.</p>
+        <p class="manager-state text-center mx-auto" role="status">
+          <i class="material-icons" aria-hidden="true">visibility</i>
+          <span><strong>Mode de consulta.</strong> Les modificacions estan desactivades.</span>
+        </p>
       <?php endif; ?>
       <?php if ($message !== ''): ?>
-        <p class="notice" role="status"><?= accessManagerEsc($message) ?></p>
+        <p class="manager-state text-center mx-auto" role="status"><?= accessManagerEsc($message) ?></p>
       <?php endif; ?>
       <?php if ($oneTimePassword !== ''): ?>
-        <p class="notice" role="status"><strong>Contrasenya generada — visible una única vegada:</strong>
-          <code class="credential-value"><?= accessManagerEsc($oneTimePassword) ?></code></p>
+        <p class="manager-state text-center mx-auto" role="status">
+          <strong>Contrasenya nova (visible una única vegada):</strong>
+          <code class="manager-credential"><?= accessManagerEsc($oneTimePassword) ?></code>
+        </p>
       <?php endif; ?>
-      <form method="post" action="/developer/gestionar-accessos/" autocomplete="off">
-        <input type="hidden" name="csrf" value="<?= accessManagerEsc($csrf) ?>">
-        <div class="field">
-          <label class="field-label" for="target">Compte de la intranet</label>
-          <select id="target" name="target" required>
-            <option value="">Selecciona un compte</option>
-            <?php foreach ($users as $entry): ?>
-              <option value="<?= accessManagerEsc((string)$entry['USUARI']) ?>"
-                data-roles="<?= accessManagerEsc((string)$entry['ROLS']) ?>"><?= accessManagerEsc((string)$entry['USUARI']) ?></option>
-            <?php endforeach; ?>
-          </select>
-        </div>
-        <h3 class="section-heading">Rols assignables</h3>
-        <p class="field-hint">Selecciona un usuari per veure'n els rols. Els rols no marcats es retiraran només
-          quan es desin els canvis. SUPERADMIN i les autoritzacions reservades continuen protegits.</p>
-        <div class="permissions-grid" role="group" aria-label="Rols assignables">
-          <?php foreach ($allowedLabels as $roleId => $roleName): ?>
-            <label class="role-option">
-              <input type="checkbox" name="roles[]" value="<?= accessManagerEsc((string)$roleId) ?>">
-              <span><?= accessManagerEsc($roleName) ?></span>
-            </label>
-          <?php endforeach; ?>
-        </div>
-        <div class="action-row">
-          <button class="save-button" name="action" value="roles" type="submit"
-            <?= $writeEnabled ? '' : 'disabled' ?>>Desar rols</button>
-          <?php if (!$writeEnabled): ?>
-            <span class="readonly-hint">Desament desactivat fins a validar l'auditoria.</span>
-          <?php endif; ?>
-        </div>
-      </form>
-    </div>
-  </section>
 
-  <section class="card card-blau" aria-labelledby="apartats-title">
-    <div class="card-header"><h2 id="apartats-title">Permisos dels apartats</h2></div>
-    <div class="card-body">
-      <p class="section-kicker">Els permisos de visualització, edició i enviament de missatges
-        es configuren per separat. El rol SUPERADMIN i aquest apartat no es poden editar aquí.</p>
-      <form method="post" action="/developer/gestionar-accessos/" autocomplete="off">
-        <input type="hidden" name="csrf" value="<?= accessManagerEsc($csrf) ?>">
-        <div class="form-row">
-          <div class="field">
-            <label class="field-label" for="role_id">Rol</label>
-            <select id="role_id" name="role_id" required>
+      <div class="apartat d-flex flex-column justify-content-center align-items-center w-100 my-2 manager-section">
+        <h3 class="titol-apartat d-flex font-weight-bold justify-content-center mt-3 mb-3">ROLS D'USUARI</h3>
+        <form method="post" action="/developer/gestionar-accessos/" autocomplete="off" class="w-100">
+          <input type="hidden" name="csrf" value="<?= accessManagerEsc($csrf) ?>">
+          <div class="form-group field-wrap position-relative mb-0 p-1 w-100">
+            <label for="target">COMPTE DE LA INTRANET</label>
+            <select id="target" name="target" class="form-control" required>
+              <option value="">Selecciona un compte</option>
+              <?php foreach ($users as $entry): ?>
+                <option value="<?= accessManagerEsc((string)$entry['USUARI']) ?>"
+                  data-roles="<?= accessManagerEsc((string)$entry['ROLS']) ?>"><?= accessManagerEsc((string)$entry['USUARI']) ?></option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+          <h4 class="titol-apartat d-flex justify-content-center mt-4 mb-2">ROLS ASSIGNABLES</h4>
+          <p class="manager-hint text-center mb-2">Selecciona un compte per consultar els rols. Els rols desmarcats només es retiraran quan es guardin els canvis. SUPERADMIN no es pot modificar aquí.</p>
+          <div class="d-flex flex-wrap justify-content-center align-items-center w-100 my-2 manager-options" role="group" aria-label="Rols assignables">
+            <?php foreach ($allowedLabels as $roleId => $roleName): ?>
+              <label class="label lightBlue manager-option">
+                <input type="checkbox" name="roles[]" value="<?= accessManagerEsc((string)$roleId) ?>">
+                <span><?= accessManagerEsc($roleName) ?></span>
+              </label>
+            <?php endforeach; ?>
+          </div>
+          <div class="d-flex flex-wrap justify-content-center align-items-center gap-3 my-3 manager-actions">
+            <button class="boto-blau px-4 py-2" name="action" value="roles" type="submit"
+              <?= $writeEnabled ? '' : 'disabled' ?>>Desar rols</button>
+            <?php if (!$writeEnabled): ?>
+              <span class="manager-hint">Desament pendent de validar l'auditoria.</span>
+            <?php endif; ?>
+          </div>
+        </form>
+      </div>
+
+      <hr class="manager-divider" aria-hidden="true">
+      <div class="apartat d-flex flex-column justify-content-center align-items-center w-100 my-2 manager-section">
+        <h3 class="titol-apartat d-flex font-weight-bold justify-content-center mt-3 mb-3">PERMISOS DELS APARTATS</h3>
+        <p class="manager-hint text-center mb-3">Selecciona un rol i un apartat. Els permisos de visualització, edició i enviament de missatges són independents i es conserven els altres rols.</p>
+        <form method="post" action="/developer/gestionar-accessos/" autocomplete="off" class="w-100">
+          <input type="hidden" name="csrf" value="<?= accessManagerEsc($csrf) ?>">
+          <div class="form-group field-wrap position-relative mb-0 p-1 w-100">
+            <label for="role_id">ROL</label>
+            <select id="role_id" name="role_id" class="form-control" required>
               <option value="">Selecciona un rol</option>
               <?php foreach ($allowedLabels as $roleId => $roleName): ?>
                 <option value="<?= accessManagerEsc((string)$roleId) ?>"><?= accessManagerEsc($roleName) ?></option>
               <?php endforeach; ?>
             </select>
           </div>
-          <div class="field">
-            <label class="field-label" for="apartat_id">Apartat</label>
-            <select id="apartat_id" name="apartat_id" required>
+          <div class="form-group field-wrap position-relative mb-0 p-1 w-100">
+            <label for="apartat_id">APARTAT</label>
+            <select id="apartat_id" name="apartat_id" class="form-control" required>
               <option value="">Selecciona un apartat</option>
               <?php foreach ($apartats as $entry): ?>
                 <option value="<?= (int)$entry['ID'] ?>"
@@ -466,63 +474,62 @@ ob_start();
               <?php endforeach; ?>
             </select>
           </div>
-        </div>
-        <h3 class="section-heading">Permisos del rol per a aquest apartat</h3>
-        <div class="permission-options" role="group" aria-label="Permisos sobre l'apartat">
-          <label class="permission-option">
-            <input type="checkbox" name="allow_read" id="allow_read" value="1"> Visualitzar
-          </label>
-          <label class="permission-option">
-            <input type="checkbox" name="allow_edit" id="allow_edit" value="1"> Editar
-          </label>
-          <label class="permission-option">
-            <input type="checkbox" name="allow_send" id="allow_send" value="1"> Enviar missatges
-          </label>
-        </div>
-        <p class="field-hint">Les caselles es carreguen del registre seleccionat. La resta de rols
-          de l'apartat no s'alteren.</p>
-        <div class="action-row">
-          <button class="save-button" name="action" value="apartat_permissions" type="submit"
-            <?= $writeEnabled ? '' : 'disabled' ?>>Desar permisos de l'apartat</button>
-          <?php if (!$writeEnabled): ?>
-            <span class="readonly-hint">Mode de consulta: cap modificació autoritzada.</span>
-          <?php endif; ?>
-        </div>
-      </form>
-    </div>
-  </section>
+          <h4 class="titol-apartat d-flex justify-content-center mt-4 mb-2">PERMISOS DEL ROL</h4>
+          <div class="d-flex flex-wrap justify-content-center align-items-center w-100 my-2 manager-options" role="group" aria-label="Permisos sobre l'apartat">
+            <label class="label lightBlue manager-option">
+              <input type="checkbox" name="allow_read" id="allow_read" value="1">
+              <span>Visualitzar</span>
+            </label>
+            <label class="label lightGreen manager-option">
+              <input type="checkbox" name="allow_edit" id="allow_edit" value="1">
+              <span>Editar</span>
+            </label>
+            <label class="label lightOrange manager-option">
+              <input type="checkbox" name="allow_send" id="allow_send" value="1">
+              <span>Enviar missatges</span>
+            </label>
+          </div>
+          <div class="d-flex flex-wrap justify-content-center align-items-center gap-3 my-3 manager-actions">
+            <button class="boto-blau px-4 py-2" name="action" value="apartat_permissions" type="submit"
+              <?= $writeEnabled ? '' : 'disabled' ?>>Desar permisos de l'apartat</button>
+            <?php if (!$writeEnabled): ?>
+              <span class="manager-hint">Mode de consulta: no es pot desar.</span>
+            <?php endif; ?>
+          </div>
+        </form>
+      </div>
 
-  <section class="card card-blau" aria-labelledby="password-title">
-    <div class="card-header"><h2 id="password-title">Contrasenyes</h2></div>
-    <div class="card-body">
-      <p class="credential-note">El restabliment de contrasenyes està subjecte a una autorització
-        independent i continua desactivat fins a validar el procés d'autenticació de DEV.
-        Quan s'habiliti, les sessions amb la credencial anterior deixaran de ser vàlides.</p>
-      <form method="post" action="/developer/gestionar-accessos/" autocomplete="off">
-        <input type="hidden" name="csrf" value="<?= accessManagerEsc($csrf) ?>">
-        <div class="field">
-          <label class="field-label" for="reset_target">Compte</label>
-          <select id="reset_target" name="target" required>
-            <option value="">Selecciona un compte</option>
-            <?php foreach ($users as $entry): ?>
-              <option value="<?= accessManagerEsc((string)$entry['USUARI']) ?>"><?= accessManagerEsc((string)$entry['USUARI']) ?></option>
-            <?php endforeach; ?>
-          </select>
-        </div>
-        <div class="action-row">
-          <button class="save-button" name="action" value="reset_password" type="submit"
-            <?= $passwordResetEnabled ? '' : 'disabled' ?>>Generar contrasenya nova</button>
-          <?php if (!$passwordResetEnabled): ?>
-            <span class="readonly-hint">Funcionalitat no activada.</span>
-          <?php endif; ?>
-        </div>
-      </form>
-      <div class="subtle-divider" aria-hidden="true"></div>
-      <p class="footnote">Accés limitat als comptes tècnics titulars. Quan el mode d'escriptura
-        estigui habilitat, cada canvi de permisos quedarà registrat a l'auditoria.</p>
+      <hr class="manager-divider" aria-hidden="true">
+      <div class="apartat d-flex flex-column justify-content-center align-items-center w-100 my-2 manager-section">
+        <h3 class="titol-apartat d-flex font-weight-bold justify-content-center mt-3 mb-3">CONTRASENYES</h3>
+        <p class="manager-hint text-center mb-3">El restabliment de contrasenyes es manté desactivat fins a validar el procediment segur d'autenticació de DEV.</p>
+        <form method="post" action="/developer/gestionar-accessos/" autocomplete="off" class="w-100">
+          <input type="hidden" name="csrf" value="<?= accessManagerEsc($csrf) ?>">
+          <div class="form-group field-wrap position-relative mb-0 p-1 w-100">
+            <label for="reset_target">COMPTE</label>
+            <select id="reset_target" name="target" class="form-control" required>
+              <option value="">Selecciona un compte</option>
+              <?php foreach ($users as $entry): ?>
+                <option value="<?= accessManagerEsc((string)$entry['USUARI']) ?>"><?= accessManagerEsc((string)$entry['USUARI']) ?></option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+          <div class="d-flex flex-wrap justify-content-center align-items-center gap-3 my-3 manager-actions">
+            <button class="boto-blau px-4 py-2" name="action" value="reset_password" type="submit"
+              <?= $passwordResetEnabled ? '' : 'disabled' ?>>Generar contrasenya nova</button>
+            <?php if (!$passwordResetEnabled): ?>
+              <span class="manager-hint">Funcionalitat no activada.</span>
+            <?php endif; ?>
+          </div>
+        </form>
+      </div>
+
+      <p class="manager-footer text-center mt-4 mb-0">
+        Accés restringit a SUPERADMIN. Les modificacions autoritzades quedaran registrades a l'auditoria.
+      </p>
     </div>
-  </section>
-</div>
+  </div>
+</section>
 <?php
 $accessManagerContent = ob_get_clean();
 if (!is_string($accessManagerContent) || $accessManagerContent === '') {
