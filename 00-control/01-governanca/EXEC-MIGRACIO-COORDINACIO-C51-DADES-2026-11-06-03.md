@@ -599,3 +599,36 @@ certifica completitud. El nou JSON ha de confirmar zero absències i preservaci�
 snapshot no és un rebut d'importació. No s'ha executat SQL remot. Pas següent:
 importar aquest únic SQL a phpMyAdmin sobre intra_dev, sense canvis concurrents
 de permisos, i retornar el JSON complet generat al final. Es manté SIF ajornat.
+
+
+### Incidència phpMyAdmin 1064 i represa del mateix lot — 07/11/2026
+
+La responsable retorna un error de MySQL 1064: la consulta mostrada comença
+per WHERE, amb anàlisi estàtica «Tipo de declaración desconocida» a posició0.
+Contrast amb el fitxer privat exactament lliurat (SHA
+40514d8ba010e47ea06bd24fcddb927846a3c007ee8f7552fd4504a0e645bbb2):
+el fragment és el sufix d'una sentència INSERT completa; no hi ha punt i coma
+ni tall en aquell punt del fitxer. Això acredita la recepció d'un fragment
+incomplet, però no prova si l'origen és selecció, còpia, importació o represa.
+No atribuir-ho a una errada de la responsable o del parser sense evidència.
+L'error no permet establir quantes files han quedat persistides.
+
+Mateix artefacte privat actualitzat a versió2, sense alterar el builder:
+91 sentències completes (USE, START TRANSACTION, 87 INSERT, COMMIT i el
+SELECT JSON de postflight), una per línia. Les 87 sentències són equivalents
+token per token amb el lot revisat; només canvia l'espaiat exterior als
+literals. Es mantenen hashes de font, rol existent, claus absents i l'abast
+exclusiu intra_role_permission READ. Cap DDL, SIF o altres taules modificades.
+
+Fitxer `intra-dev-permisos-funcionalitats-87.sql`, versió2: 44033 bytes,
+SHA-256 4baec441bbb8c864a5e334c6269c35422162b83d9065a3e1fe1abc81e0d4b02d.
+La versió1 es conserva en l'historial; per reprendre, descarregar la nova
+i importar-la sencera amb la pestanya Importar de phpMyAdmin, des del
+principi i sense ometre consultes, no executar un WHERE aïllat.
+
+Validació: 88 escenaris locals de represa (0..87 primeres files ja persistides)
+insereixen exactament les absències i acaben amb87 permisos, sense duplicats
+ni canvis a les altres sis taules. També es conserva la simulació prèvia de
+sis comprovacions. SQLite amb adaptadors no és MySQL; no s'afirma prova al
+hosting. Cap escriptura remota de l'agent. El bloc continua pendent de rebre
+el snapshot JSON posterior complet abans de declarar-lo VERIFICAT.
