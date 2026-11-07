@@ -5,6 +5,7 @@ require_once __DIR__ . '/LegacyInvoiceReadAuthorization.php';
 require_once __DIR__ . '/IntranetHomeTopic.php';
 require_once __DIR__ . '/IntranetProfileImages.php';
 require_once __DIR__ . '/IntranetAccessManagerPolicy.php';
+require_once __DIR__ . '/IntranetAccessManagerRoute.php';
 
 /** Original INTRA shell and migrated home/calendar data. No business writers. */
 final class IntranetDevHome
@@ -40,7 +41,7 @@ final class IntranetDevHome
     private static function link(array $a): ?string
     {
         if ($a['URL'] === '/home/') return self::BASE_PATH;
-        if ($a['URL'] === '/gestionar-accessos.php') return '/gestionar-accessos.php';
+        if (IntranetAccessManagerRoute::isProtected((string)$a['URL'])) return IntranetAccessManagerRoute::CANONICAL;
         if ($a['URL'] === '/perfil/mostra-perfil/') return '/perfil/mostra-perfil/';
         if (isset(self::CALENDARS[$a['URL']])) return self::BASE_PATH . '?apartat=' . (int) $a['ID'];
         return null;
@@ -153,7 +154,7 @@ final class IntranetDevHome
         }
         $sections = self::rows($db, 'SELECT ID,ICONA,NOM,NIVELL,URL,ID_NIVELL_PARE FROM apartats WHERE ' . $where . ' ORDER BY NIVELL,ORDRE,ID', str_repeat('s', count($params)), $params);
         $sections = array_values(array_filter($sections,
-            static fn(array $section): bool => $section['URL'] !== '/gestionar-accessos.php'
+            static fn(array $section): bool => !IntranetAccessManagerRoute::isProtected((string)$section['URL'])
                 || $showProtectedMenu));
         $byId = [];$home = null;
         foreach ($sections as $s) { $byId[(int) $s['ID']] = $s;if ($s['URL'] === '/home/') $home = $s; }
