@@ -71,3 +71,13 @@ Per provar la pàgina **sense autoritzar escriptures**:
 **Limitacions:** l'accés del compte `77922662` continua pendent
 de contrasenya segura; la mera assignació de rol 78 no li permet
 iniciar sessió. El canvi d'ACL no atribueix permisos fiscals.
+
+
+## 07/11 · Aclariment tècnic de primera activació de consulta (proposta en branca)
+
+**Aquesta secció supera el requisit de preparar credencials noves de base de dades per provar només la lectura del panell.** El codi candidat obre ConnexioIntranet, ja validada pel login de DEV, amb una sessió MySQL READ ONLY. Es continua comprovant la BD intra_dev i el server_uuid del manifest privat. Amb ENABLED=1, WRITE_ENABLED=0 i PASSWORD_RESET_ENABLED=0 no s'utilitzen INTRANET_ACCESS_MANAGER_DB_DSN/USER/PASSWORD. Aquestes credencials continuen obligatòries per habilitar escriptures en una fase posterior.
+
+La dada de rol 78, els 110 apartats i la taula access_manager_audit ja estan confirmats. **No executar de nou cap migració**; per revalidar, fer servir el diagnòstic de només SELECT/SHOW:
+intranet/database/diagnostics/2026_11_07_superadmin_readonly_activation_readonly.sql
+
+La configuració privada, el fitxer PHP real desplegat i les proves HTTP/MySQL del hosting són necessaris abans d'activar el flag de consulta; això no autoritza activar WRITE ni restablir contrasenyes.

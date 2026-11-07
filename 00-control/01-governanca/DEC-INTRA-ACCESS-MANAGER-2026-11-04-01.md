@@ -96,3 +96,14 @@ El diagnòstic real de phpMyAdmin mostra **`usuaris.ID=1, USUARI='77922662', ROL
 La primera fila actualment té `PASSWORD` buida, de manera que podrà rebre el rol però no iniciar sessió fins a completar un procediment segur d'alta de credencials. La segona fila sí que té contrasenya configurada. La migració ha de fallar si aquests dos identificadors i noms no continuen coincidint amb els de `intra_dev` i ha de conservar tots els permisos anteriors, inclòs el token legacy `0`.
 
 **Estat:** canvi de codi proposat a una PR de correcció, sense executar SQL ni modificar usuaris reals. La validació de `rols`, `apartats`, els motors InnoDB, els permisos SQL i les dades del servidor continua essent prèvia a l'activació.
+
+
+## Actualització de l'estat i primera prova segura (07/11/2026)
+
+**SUPERADA l'afirmació històrica que el SQL encara no s'havia executat.** La responsable ja ha verificat a intra_dev: rol SUPERADMIN ID 78, assignació als comptes reals ID 1/17, 110/110 apartats amb permís de visualització, apartat protegit ID 125 i access_manager_audit (7 columnes, InnoDB). No repetir els scripts antics ni fer ALTER, information_schema, procediments o triggers.
+
+**Continuació tècnica en branca (PENDENT VALIDACIÓ D'ENTORN):** primer accés al panell amb ENABLED=1, WRITE_ENABLED=0 i PASSWORD_RESET_ENABLED=0. La lectura reutilitza la connexió de login SIF_LEGACY_INTRANET_DB_* i una sessió MySQL READ ONLY; la configuració d'un writer separat només és necessària per a una futura fase amb WRITE_ENABLED=1. Això no amplia els permisos de cap usuari, no modifica la semàntica de les ACL ni autoritza escriptures. S'ha de verificar abans el codi real del hosting.
+
+Aquest refinament implementa el desplegament gradual de consulta ja previst en el projecte; **no és autorització per activar flags sense el diagnòstic HTTP/DB**, ni aprovació del canvi de contrasenya. L'entrada del compte ID 1 continua bloquejada per falta de contrasenya; primeres proves només amb meriem_developer (ID 17).
+
+Runbook: documentacio/07-operacio-i-desplegaments/INTRANET-SUPERADMIN-READONLY-CUTOVER-2026-11-07.md.
