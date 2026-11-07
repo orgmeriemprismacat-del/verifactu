@@ -20,6 +20,7 @@ $offlineChecks = [
     'tests/test-physical-private-root.php',
     'tests/test-dev-login-hash-audit-advisory.php',
     'tests/test-superadmin-private-tree.php',
+    'tests/test-superadmin-readonly-stage.php',
     'tests/test-superadmin-dev-allowed-accounts.php',
     'tests/access_manager_policy_test.php',
     'tests/test-direct-public-page-gateways.php',
