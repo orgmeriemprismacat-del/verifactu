@@ -51,12 +51,33 @@ SET @sa_max_user := (
   FROM usuaris WHERE ID IN (1,17)
 );
 
--- Cal afegir "|" + l'ID només als registres que encara no el tenen.
--- La suma conservadora evita qualsevol truncament silenciós.
+-- Mesurem la mida del valor final per cada fila; si ja conté l'ID,
+-- no hi afegirem caràcters. Això permet reexecutar sense duplicats.
+SET @sa_max_acl_final := (
+  SELECT COALESCE(MAX(
+    CHAR_LENGTH(COALESCE(ROLS_VISUALITZAR,'')) +
+    IF(FIND_IN_SET(@sa_token,
+       REPLACE(COALESCE(ROLS_VISUALITZAR,''),'|',',')) = 0,
+       CHAR_LENGTH(@sa_token) +
+         IF(COALESCE(ROLS_VISUALITZAR,'')='',0,1), 0)
+  ), 0) FROM apartats
+);
+SET @sa_max_user_final := (
+  SELECT COALESCE(MAX(
+    CHAR_LENGTH(COALESCE(ROLS,'')) +
+    IF(FIND_IN_SET(@sa_token,
+       REPLACE(COALESCE(ROLS,''),'|',',')) = 0,
+       CHAR_LENGTH(@sa_token) +
+         IF(COALESCE(ROLS,'')='',0,1), 0)
+  ), 0) FROM usuaris WHERE ID IN (1,17)
+);
+
+-- La longitud final es valida ABANS dels updates, fins i tot
+-- si la migració ja s'ha executat anteriorment.
 SET @sa_safe := IF(
     @sa_precheck = 1 AND @sa_id IS NOT NULL AND @sa_id > 0
-    AND @sa_max_acl + 1 + CHAR_LENGTH(@sa_token) <= 20
-    AND @sa_max_user + 1 + CHAR_LENGTH(@sa_token) <= 50
+    AND @sa_max_acl_final <= 20
+    AND @sa_max_user_final <= 50
     AND CHAR_LENGTH(@sa_token) <= 20
     AND (SELECT COUNT(*) FROM usuaris
          WHERE ID NOT IN (1,17)
@@ -143,7 +164,9 @@ SELECT
   @sa_total AS TOTAL_APARTATS,
   @sa_visible AS AMB_SUPERADMIN,
   @sa_max_acl AS LONGITUD_ACL_ABANS,
-  @sa_max_user AS LONGITUD_USUARIS_ABANS;
+  @sa_max_acl_final AS LONGITUD_ACL_DESPRES,
+  @sa_max_user AS LONGITUD_USUARIS_ABANS,
+  @sa_max_user_final AS LONGITUD_USUARIS_DESPRES;
 
 COMMIT;
 
