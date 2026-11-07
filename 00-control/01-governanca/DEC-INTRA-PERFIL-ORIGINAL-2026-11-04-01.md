@@ -1,7 +1,8 @@
 # DEC-INTRA-PERFIL-ORIGINAL-2026-11-04-01 — Recuperar el perfil de la Intranet
 
 - **Acord:** recuperar el disseny i l'enllaç de la fitxa original mostrats a les captures de la responsable.
-- **Reconciliat el 05/11/2026:** la PR #1543, inicialment construïda abans de la migració, s'adapta al main posterior a la PR #1554. No s'incorpora el controlador paral·lel ni les rutes PHP físiques obsoletes.
+- **Reconciliat i integrat el 05/11/2026:** la PR #1543, inicialment construïda abans de la migració, es va adaptar al main posterior a la PR #1554 i el codi va entrar a main al commit `b9854425560f65dff7f58099f892fbd15a457e6c`. No s'incorpora el controlador paral·lel ni les rutes PHP físiques obsoletes.
+- **Compatibilitat aprovada el 07/11/2026 (candidata en branca):** una petició GET directa a `/?vista=perfil` o `/index.php?vista=perfil` redirigeix amb HTTP 302 cap a `/perfil/mostra-perfil/`. La reescriptura interna Apache d'aquesta ruta conserva el `REQUEST_URI` canònic i **no** ha de redirigir, evitant un bucle. POST i altres rutes no canvien.
 
 ## Contracte
 
