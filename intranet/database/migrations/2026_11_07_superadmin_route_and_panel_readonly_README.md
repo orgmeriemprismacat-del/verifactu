@@ -1,3 +1,5 @@
+> **Nova decisió 07/11/2026:** «Gestionar accessos» va **dins de Developer**, no com a apartat principal `/superadministracio`. El procediment vigent és [2026_11_07_superadmin_developer_submenu_README.md](2026_11_07_superadmin_developer_submenu_README.md), amb l'SQL **000006**. No executar l'SQL **000005** després del 000006. Aquesta guia queda com a històric.
+
 # INTRA-DEV — SUPERADMIN, perfil i ruta neta (07/11/2026)
 
 ## Estat confirmat

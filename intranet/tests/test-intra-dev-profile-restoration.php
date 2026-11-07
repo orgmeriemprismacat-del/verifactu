@@ -45,19 +45,40 @@ $check(!$isSidebarSection->invoke(null, ['URL'=>'/perfil/mostra-perfil/']),
     'profile not a sidebar section');
 $check(!$isSidebarSection->invoke(null, ['URL'=>'/perfil/mostra-perfil']),
     'profile path without slash not a sidebar section');
-$check($isSidebarSection->invoke(null, ['URL'=>'/superadministracio/gestionar-accessos/']),
+$check($isSidebarSection->invoke(null, ['URL'=>'/developer/gestionar-accessos/']),
     'new access manager is a sidebar section');
 $tree = new ReflectionMethod(IntranetDevHome::class, 'tree');
 $menu = $tree->invoke(null, [
     ['ID'=>21, 'ID_NIVELL_PARE'=>0, 'URL'=>'/perfil/mostra-perfil/',
       'ICONA'=>'<i class="material-icons">person</i>', 'NOM'=>'Perfil'],
-    ['ID'=>125, 'ID_NIVELL_PARE'=>0, 'URL'=>'/superadministracio/gestionar-accessos/',
-      'ICONA'=>'<i class="material-icons">settings</i>', 'NOM'=>'Superadministració']
+    ['ID'=>50, 'ID_NIVELL_PARE'=>0, 'URL'=>'/devolper/',
+      'ICONA'=>'<i class="material-icons">code</i>', 'NOM'=>'Developer'],
+    ['ID'=>125, 'ID_NIVELL_PARE'=>50, 'URL'=>'/developer/gestionar-accessos/',
+      'ICONA'=>'<i class="material-icons">settings</i>', 'NOM'=>'Gestionar accessos']
 ]);
 $check(!str_contains($menu, '>Perfil</span>'), 'sidebar does not list Perfil');
 $check(!str_contains($menu, 'href="/perfil/mostra-perfil/"'), 'sidebar has no duplicate profile link');
-$check(str_contains($menu, 'href="/superadministracio/gestionar-accessos/"'),
-    'new manager remains in sidebar');
+$check(str_contains($menu, 'href="/developer/gestionar-accessos/"'),
+    'manager remains in Developer submenu');
+$check(str_contains($menu, '>Developer</span>') && str_contains($menu, '>Gestionar accessos</span>')
+    && str_contains($menu, '<details class="nav-group">'),
+    'Developer group and Gestionar accessos child rendered');
+$check(!str_contains($menu, '>Superadministració</span>'),
+    'no duplicate top-level Superadministració');
+
+// When the existing Developer section itself points to the calendar,
+// nesting the access manager must NOT destroy its old calendar link.
+$developerCalendarMenu = $tree->invoke(null, [
+    ['ID'=>50, 'ID_NIVELL_PARE'=>0, 'URL'=>'/devolper/calendar/',
+      'ICONA'=>'<i class="material-icons">event</i>', 'NOM'=>'Developer'],
+    ['ID'=>125, 'ID_NIVELL_PARE'=>50, 'URL'=>'/developer/gestionar-accessos/',
+      'ICONA'=>'<i class="material-icons">settings</i>', 'NOM'=>'Gestionar accessos']
+]);
+$check(str_contains($developerCalendarMenu, 'href="/?apartat=50"'),
+    'Developer old calendar action preserved in submenu');
+$check(str_contains($developerCalendarMenu,
+    'href="/developer/gestionar-accessos/"'), 'Developer access manager remains nested');
+
 
 $method = new ReflectionMethod(IntranetDevHome::class, 'profile');
 $html = $method->invoke(null, ['NOM'=>'<script>x</script>', 'COGNOMS'=>'Prova',

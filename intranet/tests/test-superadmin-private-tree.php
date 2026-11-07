@@ -41,12 +41,19 @@ $required = [
     'MENU_EXPLICIT_ROUTE' => str_contains($home, 'IntranetAccessManagerRoute::CANONICAL')
         && str_contains($home, 'IntranetAccessManagerRoute::isProtected'),
     'MENU_ROLE_EXCEPTION' => str_contains($home, 'IntranetAccessManagerPolicy::isOwner($username)'),
-    'CLEAN_ROUTE_CANONICAL' => str_contains($route, "'/superadministracio/gestionar-accessos/'"),
-    'CLEAN_ROUTE_APACHE' => str_contains($rewrite, 'RewriteRule ^superadministracio/gestionar-accessos/?$ gestionar-accessos.php [END,QSA]'),
+    'CLEAN_ROUTE_CANONICAL' => str_contains($route, "'/developer/gestionar-accessos/'")
+        && str_contains($route, "'/superadministracio/gestionar-accessos/'"),
+    'CLEAN_ROUTE_APACHE' => str_contains($rewrite, 'RewriteRule ^developer/gestionar-accessos/?$ gestionar-accessos.php [END,QSA]')
+        && str_contains($rewrite, 'RewriteRule ^superadministracio/gestionar-accessos/?$ gestionar-accessos.php [END,QSA]'),
     'CLEAN_ROUTE_BOUNDARY' => str_contains($boundary, "case 'gestionar-accessos.php':")
+        && str_contains($boundary, "'/developer/gestionar-accessos/'")
         && str_contains($boundary, "'/superadministracio/gestionar-accessos/'"),
-    'CLEAN_ROUTE_GATEWAY_REDIRECT' => str_contains($gateway, "header('Location: /superadministracio/gestionar-accessos/'"),
+    'CLEAN_ROUTE_GATEWAY_REDIRECT' => str_contains($gateway, "header('Location: /developer/gestionar-accessos/'"),
     'PROFILE_SUPERADMIN_COLOR' => str_contains($profileCss, '.prisma-profile-roles .rol-78'),
+    'DEVELOPER_CHILD_MIGRATION' =>
+        str_contains($read('database/migrations/2026_11_07_000006_access_manager_under_developer_dev.sql'),
+            "ID_NIVELL_PARE = @developer_id")
+        && str_contains($home, 'self::tree($sections)'),
     'READONLY_EXISTING_READER' => str_contains($page, 'new ConnexioIntranet()')
         && str_contains($page, 'SET SESSION TRANSACTION READ ONLY'),
     'DEV_LOGIN_PRIVATE_PIN' => str_contains($auth, 'IntranetDevAllowedAccount::expectedId('),
