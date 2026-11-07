@@ -8,6 +8,7 @@ header('Referrer-Policy: no-referrer');
 header('Content-Type: text/html; charset=utf-8');
 
 require_once dirname(__DIR__) . '/IntranetAccessManagerPolicy.php';
+require_once dirname(__DIR__) . '/IntranetAccessManagerRoute.php';
 require_once dirname(__DIR__) . '/SifAuthenticatedActor.php';
 require_once dirname(__DIR__) . '/IntranetRuntimeEnvironment.php';
 
@@ -20,19 +21,35 @@ function accessManagerEsc(string $value): string {
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 function accessManagerDb(): mysqli {
-    $dsn = (string)(getenv('INTRANET_ACCESS_MANAGER_DB_DSN') ?: '');
-    $user = (string)(getenv('INTRANET_ACCESS_MANAGER_DB_USER') ?: '');
-    $pass = (string)(getenv('INTRANET_ACCESS_MANAGER_DB_PASSWORD') ?: '');
-    if (!preg_match('/^mysql:host=([^;]+);port=([0-9]+);dbname=intra_dev;charset=utf8mb4$/D', $dsn, $matches)
-        || $user === '' || $pass === '' || (int)$matches[2] < 1 || (int)$matches[2] > 65535) {
-        throw new RuntimeException('Connexió d’escriptura no configurada');
-    }
-    $db = new mysqli($matches[1], $user, $pass, 'intra_dev', (int)$matches[2]);
+    $db = null;
     try {
-        $db->set_charset('utf8mb4');
+        if (getenv('INTRANET_ACCESS_MANAGER_WRITE_ENABLED') === '1') {
+            // A dedicated writer with a verified target is required for mutations.
+            $dsn = (string)(getenv('INTRANET_ACCESS_MANAGER_DB_DSN') ?: '');
+            $user = (string)(getenv('INTRANET_ACCESS_MANAGER_DB_USER') ?: '');
+            $pass = (string)(getenv('INTRANET_ACCESS_MANAGER_DB_PASSWORD') ?: '');
+            if (!preg_match('/^mysql:host=([^;]+);port=([0-9]+);dbname=intra_dev;charset=utf8mb4$/D', $dsn, $matches)
+                || $user === '' || $pass === '' || (int)$matches[2] < 1 || (int)$matches[2] > 65535) {
+                throw new RuntimeException('Connexió d’escriptura no configurada', 503);
+            }
+            $db = new mysqli($matches[1], $user, $pass, 'intra_dev', (int)$matches[2]);
+            $db->set_charset('utf8mb4');
+        } else {
+            // Use the already configured intranet read channel while every POST
+            // is denied by the separate WRITE_ENABLED flag.
+            require_once dirname(__DIR__) . '/ConnexioIntranet.php';
+            $reader = new ConnexioIntranet();
+            $reader->connectarBD();
+            $db = $reader->connexio;
+            if (!$db instanceof mysqli) {
+                throw new RuntimeException('Connexió de consulta no disponible', 503);
+            }
+            // Server-side defense in depth, not only disabled HTML controls.
+            $db->query('SET SESSION TRANSACTION READ ONLY');
+        }
         $scopePath = dirname(__DIR__, 2) . '/private/config/intra-dev-access.json';
         if (is_link($scopePath) || !is_file($scopePath)) {
-            throw new RuntimeException('Configuració privada no disponible');
+            throw new RuntimeException('Configuració privada no disponible', 503);
         }
         $scope = json_decode((string) file_get_contents($scopePath), true, 32, JSON_THROW_ON_ERROR);
         $identity = $db->query('SELECT DATABASE(), @@server_uuid');
@@ -41,11 +58,13 @@ function accessManagerDb(): mysqli {
         if (!is_array($scope) || ($scope['format'] ?? '') !== 'PRISMA_INTRA_DEV_ACCESS_V2'
             || !is_string($scope['server_uuid'] ?? null)
             || $row !== ['intra_dev', $scope['server_uuid']]) {
-            throw new RuntimeException('Destinació BD no verificada');
+            throw new RuntimeException('Destinació BD no verificada', 503);
         }
         return $db;
     } catch (Throwable $error) {
-        $db->close();
+        if ($db instanceof mysqli) {
+            $db->close();
+        }
         throw $error;
     }
 }
@@ -103,8 +122,6 @@ $user = @unserialize($_SESSION['usuari'], [
 ]);
 try {
     [$actor, $roles] = SifAuthenticatedActor::fromUser($user);
-    require_once dirname(__DIR__) . '/LegacyInvoiceReadAuthorization.php';
-    LegacyInvoiceReadAuthorization::assertCanView($user, '/gestionar-accessos.php');
 } catch (Throwable $error) {
     $status = (int)$error->getCode();
     accessManagerError(in_array($status, [401, 403], true) ? $status : 503);
@@ -116,6 +133,11 @@ if (!IntranetAccessManagerPolicy::isOwner($actor)) {
 // SUPERADMIN is stored as a numeric role ID in usuaris.ROLS.
 try {
     $db = accessManagerDb();
+    // Authorize against the single actual ACL row during the route migration.
+    // Never grant permission merely because a URL alias matches.
+    $aclRoute = IntranetAccessManagerRoute::databaseUrl($db);
+    require_once dirname(__DIR__) . '/LegacyInvoiceReadAuthorization.php';
+    LegacyInvoiceReadAuthorization::assertCanView($user, $aclRoute);
     $stmt = $db->prepare('SELECT ID FROM rols WHERE UPPER(ROL) = ?');
     $requiredName = IntranetAccessManagerPolicy::ROLE;
     $stmt->bind_param('s', $requiredName);
@@ -147,8 +169,9 @@ try {
     }
     $allowed = array_map('strval', array_keys($allowedLabels));
 } catch (Throwable $exception) {
-    error_log('Intranet access manager role lookup failed: ' . get_class($exception));
-    accessManagerError(503);
+    error_log('Intranet access manager authorization/role lookup failed: ' . get_class($exception));
+    $status = (int)$exception->getCode();
+    accessManagerError(in_array($status, [401, 403], true) ? $status : 503);
 }
 // This is an authenticated page: count activity after owner/role checks.
 $_SESSION['dev_seen_at'] = time();
@@ -224,7 +247,7 @@ try {
                 }
                 $stmt->close();
                 // Never grant the protected page to ADMIN or another role.
-                if (strtolower(trim((string) $apartatUrl)) === '/gestionar-accessos.php') {
+                if (IntranetAccessManagerRoute::isProtected(strtolower(trim((string) $apartatUrl)))) {
                     throw new RuntimeException('Apartat de sistema protegit');
                 }
                 $updatedView = IntranetAccessManagerPolicy::setAclRole(
@@ -336,7 +359,7 @@ try {
     $apartatQuery = $db->query('SELECT ID, NOM, URL, NIVELL, ROLS_VISUALITZAR, '
         . 'ROLS_EDITAR, ROLS_ENVIAR_MSG FROM apartats ORDER BY NIVELL, ORDRE, ID');
     while ($entry = $apartatQuery->fetch_assoc()) {
-        if (strtolower(trim((string)$entry['URL'])) !== '/gestionar-accessos.php') {
+        if (!IntranetAccessManagerRoute::isProtected(strtolower(trim((string)$entry['URL'])))) {
             $apartats[] = $entry;
         }
     }
