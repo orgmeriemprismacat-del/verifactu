@@ -41,8 +41,8 @@ foreach ($scripts as $path) {
         $problems[] = basename($path) . ':PRODUCTION_HOST_IN_DEV_JS';
     }
 }
-if (count($pages) !== 53) $problems[] = 'PAGE_COUNT_CHANGED';
-if (count($scripts) !== 67) $problems[] = 'JS_COUNT_CHANGED';
+if (count($pages) !== 54) $problems[] = 'PAGE_COUNT_CHANGED';
+if (count($scripts) !== 68) $problems[] = 'JS_COUNT_CHANGED';
 $problems = array_values(array_unique($problems));
 sort($problems, SORT_STRING);
 $missing = array_keys($missing);
