@@ -652,7 +652,7 @@ final class MigrationRunner
                             throw new \RuntimeException('STRUCTURE_PREFIX_FRAGMENT_STATE_CHANGED');
                         }
                         $this->devTransitionAuthority?->assertStatement($name, $statement);
-                        if ($db->exec($statement) === false) throw new \RuntimeException('STRUCTURE_PREFIX_DDL_EXECUTION_FAILED');
+                        $this->executeQualifiedStructureFragment($db, $statement);
                         $afterChunk = $this->planStructurePrefix($db, $reviewedPlanPath,
                             $expectedPlanSha256, $expectedSchema, $expectedServerUuid, $limit);
                         if (!$this->structureBindingMatches($binding, $afterChunk['review_binding'], $afterChunk['dashboard88_progress'] ?? null, $afterChunk['baseline90_progress'] ?? null)) {
@@ -710,6 +710,26 @@ final class MigrationRunner
                     'dev_transition_scope' => 'EXPLICIT_FINITE_DEV_SCHEMA_OBJECT_EXECUTION',
                     'approved_dev_transition_permit_digest' => $this->devTransitionAuthority->permitSha256()]);
         });
+    }
+
+    /** Split ONLY a previously approved, exact DROP+CREATE trigger pair.
+     * The two MySQL statements cannot be atomic. A failed CREATE leaves the
+     * preceding DROP visible and requires fresh review, never blind replay.
+     */
+    private function executeQualifiedStructureFragment(\PDO $db,string $sql): void
+    {
+        $parts=[];
+        if (preg_match('/\ADROP TRIGGER IF EXISTS ([A-Za-z_][A-Za-z0-9_]*);\n(CREATE TRIGGER \1\b[\s\S]*)\z/D',$sql,$parts)===1) {
+            foreach (['DROP TRIGGER IF EXISTS '.$parts[1].';',$parts[2]] as $one) {
+                if ($db->exec($one)===false)
+                    throw new \RuntimeException('STRUCTURE_PREFIX_APPROVED_TRIGGER_PAIR_FRAGMENT_FAILED');
+            }
+            return;
+        }
+        if (str_starts_with($sql,'DROP TRIGGER IF EXISTS '))
+            throw new \RuntimeException('STRUCTURE_PREFIX_TRIGGER_PAIR_FORMAT_NOT_QUALIFIED');
+        if ($db->exec($sql)===false)
+            throw new \RuntimeException('STRUCTURE_PREFIX_DDL_EXECUTION_FAILED');
     }
 
     /** Each returned chunk is qualified by the owning existing/full-file adapter. */
