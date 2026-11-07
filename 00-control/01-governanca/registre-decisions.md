@@ -4386,4 +4386,7 @@ consten al nou acord. No s’ha aplicat la migració a DEV.
 
 ## 2026-11-07 · DEC-MIGRACIO-C51-SIF-TRIGGERLESS-STAGING-2026-11-07-01
 
+**Addenda d'execució programada (07/11):** les tasques del selector PHP no mostren stdout. L'executor C51 ha de crear automàticament el JSON privat de cada invocació i `latest.json` a `private/c51/triggerless-results/`, amb evidència d'error o interrupció, identificador de run i permisos 0700/0600. Només recuperació per FTP; no és un ledger ni una aprovació d'APPLY. Implementació i guia dins de #1410, verificació real del hosting pendent.
+
+
 [Preparació estructural C51 sense triggers, estrictament schema-only](DEC-MIGRACIO-C51-SIF-TRIGGERLESS-STAGING-2026-11-07-01.md). La responsable demana avançar sense CREATE/DROP TRIGGER: s'implementa a la PR #1410 un executor CLI privat que reutilitza les 149 fonts pinades, exigeix ledger exactament 59 i només prepara dos amples VARCHAR i 61 CHECKs ADD, amb pla revisat i escriptors aturats. **No escriu al ledger, no completa MigrationRunner ni equival a protecció fiscal**. Coexistència UC011 i immutabilitat UC010 queden bloquejades fins a garanties equivalents; no hi ha autorització d'importació històrica, activació, PROD, desplegament o merge.
