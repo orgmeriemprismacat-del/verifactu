@@ -1451,3 +1451,74 @@ Les65 factures amb coexistència mantenen també els seus requisits específics.
 Aquest bloc d'identitats queda TANCAT. Les374 factures,49 atribucions i3
 justificants continuen pendents pels seus circuits. Cap canvi de codi,
 nou executor, merge o operació sobre el paquet de l'altre front.
+
+
+## EXEC-MIGRACIO-FACTURES-309-ADAPTADOR-2026-11-07-13
+
+**Continuació ACORDADA per Meriem:** «ffes», després del rebut63977 i de
+delimitar les374 factures pendents. Es continua la migració de dades amb
+els serveis UC011 existents. No s'interpreta com una autorització per canviar
+el registre canònic, la restricció de triggers o el front estructural #1606.
+
+### Resultat concret
+
+Implementat un adaptador privat CLI8.4 per carregar el subconjunt de309
+documents que no requereixen el permís de coexistència65:17 A i292 R.
+El conjunt revisat continua sent374, no es redueix el seu abast de tancament.
+Es preserven64 A i1 R pendents del circuit finit de coexistència; el permís
+LAB antic només identifica les exclusions, no es reutilitza ni es renova.
+El permís immutable dels8 documents before-pay es carrega només per als
+seus IDs exactes. No es crea cobertura de cobrament operativa fictícia.
+
+El llançador verifica els347 fitxers de runtime canònic (198 fonts i149 SQL),
+els748 fitxers d'entrada/payload originals i els hashes de material de374.
+Crida HistoricalInvoiceMigrationService::importHistoricalInvoice per document,
+amb TransactionRunner, repositoris i preflights originals. Cap canvi al nucli.
+Ordre A abans de R; els UUID de pares es preserven literalment. La idempotència
+canònica resol repeticions i rebutja un tercer material, sense sobreescriptura.
+
+Comparteix el lock d'esquema amb MigrationRunner; configura la sessió DEV
+estricta i comprova servidor, esquema, versió i FK/unique. La readiness exigeix
+APPLIED i ledger canònic correcte ABANS del primer import. Revalida també
+el guard físic/funcional d'identitat. No escriu DDL, ledger ni activa el hold.
+No s'ha afegit una via per esquivar el predecessor que continua pendent.
+
+Desa rebut privat després de cada transacció confirmada; diferencia nous
+documents i replays. Un error atura el lot conservant els anteriors confirmats.
+Un COMMIT incert queda identificat per revisar, sense retry automàtic.
+Cada document conserva la transacció canònica; no s'afirma atomicitat de309.
+
+### Validació executada
+
+PHP8.4.27 WASM, sobre els materials reals pinats:
+374/374 payloads i hashes de material concordants;293 evidències R i8
+capacitats finites verificades. Cap PDO, factura o UUID nou en aquesta prova.
+165 proves canòniques PASS:54 límits de payload,11 absència de pagaments
+inventats,50 readiness amb PDO simulat i50 imports decimals/idempotència.
+Lint de l'adaptador i compilació del builder superats.
+Cinc proves del paquet:autoprova sense SQL, fitxer alterat rebutjat,
+argument desconegut rebutjat, configuració absent i credencials incompletes
+aturades abans de PDO.
+No s'ha executat l'adaptador nou amb MySQL ni al hosting.
+
+### Paquet i continuació
+
+[SIF-FACTURES-309-VIA-CANONICA-2026-11-07.zip](https://chatgpt.com/library?file_id=libfile_2f4b658f705c81918340cafa7d35044b&account_id=personal),
+SHA-256f15dbc2c74bcee9428a07ea56cf248750e03b6c15e3fd05c57221b4666393a5e,
+1792118 bytes,1100 fitxers,ZIP/CRC verificat. Conté dades personals: privat,
+fora de public i de Git. Font C51 immutable1ab5b649, sense modificar-la.
+
+Pujar c51-factures-309 a /htdocs/scripts/. Entrada:
+ /htdocs/scripts/c51-factures-309/importa-factures.php
+PHP CLI8.4, sense arguments. Rebut:
+ /htdocs/scripts/c51-factures-309/resultat-factures.php
+Un sol procés, sense executar simultàniament l'estructura.
+Si falta el registre d'identitat retorna
+BATCH_CANONICAL_IDENTITY_REGISTRATION_OR_READINESS_PENDING abans d'importar.
+BATCH309_COMPLETE només acredita aquest subconjunt;65 i altres dominis pendents.
+
+**DOCUMENTAT, IMPLEMENTAT, PROVAT sense MySQL; PAQUET PREPARAT.**
+No VERIFICAT ni APLICAT al hosting per a aquest lot309.
+Les63977 identitats d'EXEC12 sí continuen acreditades i no es tornen a carregar.
+No nova fiscalitat, concessions monetàries, projecció WEB, PDF/XML, merge
+o canvi de #1606. El prerequisit estructural s'ha consultat, no s'ha substituït.
