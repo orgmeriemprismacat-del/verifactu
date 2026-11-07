@@ -29,7 +29,7 @@ function accessManagerDb(bool $writeEnabled): mysqli {
             $reader = new ConnexioIntranet();
             $reader->connectarBD();
             $db = $reader->connexio;
-            if (!$db instanceof mysqli) {
+            if (!($db instanceof mysqli)) {
                 throw new RuntimeException('Connexió de consulta no disponible');
             }
             // Defence in depth: the session is read-only even if the identity
