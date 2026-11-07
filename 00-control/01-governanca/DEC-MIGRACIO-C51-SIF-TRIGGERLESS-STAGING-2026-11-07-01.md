@@ -34,3 +34,11 @@ Aquesta decisió **no supera** els contractes de triggers d'UC010 ni els de prot
 - PENDENT VALIDACIÓ FISCAL: equivalència de proteccions de numeració/immutabilitat abans d'UC011 o activació.
 
 Cap credencial, URL pública de migració, escriptura remota per l'agent ni aprovació automàtica del destí.
+
+## Addenda: sortida persistent per tasques programades (07/11/2026)
+
+La responsable recorda expressament que les tasques programades del panell PHP del hosting **no mostren el JSON de stdout**. El procediment no pot exigir copiar una sortida inexistent. S'acorda que l'executor CLI `c51-triggerless-structure-stage.php` generi per cada invocació un JSON en un espai privat del kit C51, amb nom únic i un `latest.json` actualitzat, incloent resultats de `plan`, `apply`, errors i estats `RUNNING_NOT_COMPLETED` després d'interrupcions.
+
+Ubicació relativa versionada: `private/c51/triggerless-results/` sota l'arrel privada del checkout C51, **mai dins de cap DocumentRoot**. Directori 0700, fitxers 0600, escriptura atòmica, lock local, identificador de run, mode i UTC. La falta d'espai o de permisos bloqueja el procés abans de connectar i no legitima l'aplicació. L'evidència es recupera per FTP; cap secret es publica ni s'habiliten URLs de consulta.
+
+Aquesta addenda no canvia els permisos d'APPLY, el ledger, els hashes fiscals, el `MigrationRunner`, ni la prohibició de triggers. Les proves locals sintètiques de persistència JSON no constitueixen verificació del hosting. **Referència:** missatge «saps que has de generar el json ja que no es mostra un json quan s'executa una tarea programada» i la guia actualitzada de C51.
