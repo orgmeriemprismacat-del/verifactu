@@ -719,3 +719,46 @@ SQL remot. La documentació de tancament és a #1605, encara sense merge.
 Es manté l'abast EXEC07: el suplement no fiscal i IDPAG ja verificats no es
 repeteixen; SIF i les projeccions que en depenen esperen l'altre front.
 El tancament RBAC no declara acabada la migració econòmica global.
+
+
+## Continuació no fiscal després de RBAC: conciliació completa de les còpies
+
+Encàrrec vigent «continuem», dins EXEC07, després del tancament54/596/87.
+Revisats a818fc1 els quatre components academic/gestio_admin/intra/web_content,
+data_transformations.json i el reconciliador canònic de còpies actuals.
+Els95 orígens classificats no són95 imports pendents. Les còpies del suplement,
+els permisos i IDPAG ja acreditats no es repeteixen.
+
+Els historials nous de preus/quotes, intents, notificacions i consentiments
+tenen polítiques explícites sense síntesi retrospectiva. Les taules buides
+de runtime no constitueixen per si soles omissions de dades. Els contractes
+USOC i la configuració DEV requereixen la seva evidència pròpia; no es dedueixen
+ni s'activen per completar un recompte. UC011/SIF i les projeccions WEB
+dependents segueixen ajornats en aquest front.
+
+Pas independent identificat: `reconcile_current_copy_targets.py`
+(blob e6bfbf8b71e2c922c2f988083e168b9bae5dcbda) compara totes les files originals
+dels dominis copiables, incloses les que no eren als lots incrementals.
+La verificació del lot3041 no és una comprovació íntegra d'aquestes files
+preexistents. No s'ha identificat encara cap nova cohort absent de destí
+que es pugui autoritzar/emetre sense aquesta lectura actual.
+
+Les entrades del reconciliador són els dos originals pinats i tres exports
+actuals amb SHA propis: web_dev, gestio_dev i intra_dev, estructura i dades.
+Els exports complets trobats per aquests noms continuen essent del28/10;
+els JSON nous d'INTRA cobreixen set relacions de permisos, no tota la BD.
+No reutilitzar el dump antic com si reflectís el destí posterior a les càrregues.
+
+Preparat localment el mateix reconciliador i les seves dependències canòniques;
+arrencada CLI --help correcta, sense connexions ni comparació encara executada.
+Mantenir `preserve-legacy` només dins la política temporal ja aprovada.
+Les32 files d'usuaris i2 funcionalitats avançades, així com divergències
+deliberadament preservades, no es convertiran automàticament en UPDATE per
+fer coincidir l'original. Qualificar-les amb les decisions i els rebuts vigents.
+
+Entrada pendent concreta: tres exports actuals, un per BD, format SQL amb
+estructura i dades, opcional ZIP amb un sol SQL per fitxer. Amb les entrades,
+executar la comparació existent, separar absències reals de preservacions
+aprovades i preparar només les correccions concretes que corresponguin.
+Cap nou migrador, paquet fiscal, escriptura remota o repetició de Q07.
+Aquest registre no acredita conciliació global ni finalització de la migració.
