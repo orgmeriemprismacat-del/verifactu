@@ -1,3 +1,11 @@
+## 2026-11-07 · EXEC-MIGRACIO-PRESERVACIO-DEV-I-CONCILIACIO-COPIES-2026-11-07-08
+
+**ACORDADA expressament per Meriem:** «Conservar tots dos (Recommended)» en resposta a la proposta concreta de preservar els 14 trams de grup amb mínim 10 i la promoció identificada amb USED=0, MES=TOTS i caducitat 30/11/2026. Es qualifiquen com a canvis DEV intencionats les 15 files divergents dels exports actuals pinats, sense excepció general per taula ni escriptures. [Pregunta, alternatives, abast exacte, hashes i evidència](EXEC-MIGRACIO-COORDINACIO-C51-DADES-2026-11-06-03.md#copies-nosif-2026-11-07).
+
+**VERIFICAT OFFLINE:** 497727 files originals presents en les 85 taules de còpia no SIF; zero absències o files només al destí. 497678 files equivalents, inclosos 32 imports INT/DECIMAL comprovats amb el comparador numèric existent; 49 files preservades (34 INTRA d'EXEC02 i 15 WEB d'aquest acord). Les set projeccions RBAC coincideixen íntegrament amb el postflight final 54/596/87. No cal cap lot corrector per aquestes còpies.
+
+**SUPERADES PARCIALMENT** la manca dels tres exports actuals i la pendència de qualificació de les 15 files WEB. Es conserva l'informe cru amb REVIEW i s'adjunta la qualificació, sense editar guards, codi, pins o resultats anteriors. La còpia de les 85 projeccions queda conciliada amb preservacions; SIF, configuració, dominis derivats i comprovacions globals segueixen fora d'aquest tancament. Rebut estructural més recent: 29 accions executades, bloqueig 044/MySQL3780, completitud canònica encara falsa. No intervenció al front estructural, SQL remot, merge o desplegament. Documentació a #1605, encara en branca.
+
 ## 2026-11-07 · EXEC-MIGRACIO-NOMES-NOSIF-2026-11-07-07
 
 **Postflight final 07/11 — permisos INTRA TANCATS:** 54 vincles d'usuari, 596 permisos d'apartat i87 READ de funcionalitat, tots conformes; zero absències o duplicats, les altres sis relacions preservades. [Rebut, hashes i límits](EXEC-MIGRACIO-COORDINACIO-C51-DADES-2026-11-06-03.md#rbac-intra-verificat-2026-11-07). No repetir aquests lots. SIF continua ajornat en aquest front i la migració global no es declara completa.
