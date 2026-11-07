@@ -284,6 +284,18 @@ final class IntranetDevAccess
             . '<button>Entrar</button></form>');
     }
 
+    /**
+     * Only a browser request to the deprecated visible URL should redirect.
+     * The internal Apache rewrite of /perfil/mostra-perfil/ sets vista=perfil
+     * as well, but retains the original REQUEST_URI and must NOT redirect.
+     */
+    private static function isLegacyProfileQuery(string $requestUri, mixed $view, string $method): bool
+    {
+        if ($method !== 'GET' || $view !== 'perfil') return false;
+        $path = parse_url($requestUri, PHP_URL_PATH);
+        return $path === self::BASE_PATH || $path === self::BASE_PATH . 'index.php';
+    }
+
     public static function serve(bool $setup): never
     {
         header('Cache-Control: no-store');header('X-Content-Type-Options: nosniff');header('Referrer-Policy: same-origin');
@@ -293,6 +305,14 @@ final class IntranetDevAccess
             if (!in_array(strtolower((string) ($_SERVER['HTTPS'] ?? '')), ['on','1'], true) && (string) ($_SERVER['SERVER_PORT'] ?? '') !== '443') self::fail('DEV_ACCESS_HTTPS_REQUIRED', 426);
             $method = $_SERVER['REQUEST_METHOD'] ?? '';
             if (!in_array($method, ['GET','POST'], true)) { header('Allow: GET, POST');self::fail('DEV_ACCESS_METHOD_NOT_ALLOWED', 405); }
+            // Correct an old on-screen link without a second profile dispatcher.
+            // Do not redirect the canonical Apache rewrite or any POST.
+            if (!$setup && self::isLegacyProfileQuery(
+                (string) ($_SERVER['REQUEST_URI'] ?? ''), $_GET['vista'] ?? null, $method
+            )) {
+                header('Location: /perfil/mostra-perfil/', true, 302);
+                exit;
+            }
             if ($method === 'POST') {
                 if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 8192) self::fail('DEV_ACCESS_FORM_TOO_LARGE', 413);
                 if (strtolower(trim(explode(';', (string) ($_SERVER['CONTENT_TYPE'] ?? ''))[0])) !== 'application/x-www-form-urlencoded') self::fail('DEV_ACCESS_FORM_CONTENT_TYPE_REQUIRED', 415);
