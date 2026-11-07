@@ -280,6 +280,12 @@ final class StructureAdditivePrefixGuard
         return $actions === [] ? 'DO 0' : implode("\n\n", $actions);
     }
 
+    /** Fragmented additive recovery: no concatenated multi-statement PDO::exec. */
+    public function executionStatements(\PDO $db,string $file,array $selectedOriginalNames=[]): array
+    {
+        return $this->actions($db,$file,$selectedOriginalNames);
+    }
+
     public function assertAfter(\PDO $db, string $file, array $selectedOriginalNames=[]): void
     {
         if (StructureIntermediatePrefixGuard::supports(basename($file))) {
