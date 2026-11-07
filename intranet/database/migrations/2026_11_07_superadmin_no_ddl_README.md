@@ -32,3 +32,42 @@
 Tancar i tornar a obrir la sessió com a `meriem_developer` per recarregar `usuaris.ROLS`; hauria d'aparèixer el rol a la fitxa i l'apartat en el menú. **La pantalla continua denegant l'entrada amb 503 mentre `INTRANET_ACCESS_MANAGER_ENABLED` sigui 0/absent.**
 
 Aquesta variant **NO** crea la taula `access_manager_audit`, no eixampla cap columna, no activa el panell i no crea contrasenyes. Aquests passos del panell s'han de preparar més endavant, separats de la necessitat immediata d'assignar el rol. El compte `77922662` continuarà sense poder iniciar sessió fins a una alta segura de la contrasenya.
+
+## Evidència i proper pas després d'executar la migració (07/11/2026)
+
+L'operadora ha confirmat amb consultes SQL que `SUPERADMIN` és `rols.ID=78`,
+que `usuaris.ID=1` i `ID=17` conserven els rols previs i incorporen
+`78`, i que els **110 apartats** contenen `78` a
+`ROLS_VISUALITZAR`. L'apartat protegit té `ID=125` i les tres ACL
+exclusives `78`.
+
+S'ha executat també `2026_11_07_000004_superadmin_audit_only_dev.sql`
+i s'ha verificat `access_manager_audit` amb `SHOW COLUMNS`:
+`id`, `actor`, `target_user`, `action_code`, `before_value`,
+`after_value`, `created_at`. No repetir els scripts de rol o auditoria.
+
+Per provar la pàgina **sense autoritzar escriptures**:
+
+1. Actualitzar primer el codi de `main` al servidor DEV (FTP) després de
+   confirmar que inclou els límits reals `VARCHAR(20)` i `VARCHAR(50)`
+   i el flag `INTRANET_ACCESS_MANAGER_WRITE_ENABLED`.
+2. Preparar les credencials de connexió a `intra_dev` a
+   `private/config/runtime-secrets.ini`, mantenint els secrets fora
+   de `public/` i de Git. Recomanat: un usuari de BD de lectura
+   per a la primera prova; no copiar credencials al xat.
+3. Habilitar únicament
+   `INTRANET_ACCESS_MANAGER_ENABLED=1`,
+   `INTRANET_ACCESS_MANAGER_WRITE_ENABLED=0`,
+   `INTRANET_ACCESS_MANAGER_PASSWORD_RESET_ENABLED=0`.
+   Les dues operacions POST queden denegades al servidor, i els
+   botons de desament apareixen deshabilitats.
+4. Entrar amb `meriem_developer` i comprovar la ruta
+   `/gestionar-accessos.php`. Els usuaris no autoritzats no poden
+   entrar, independentment del menú.
+5. Activar WRITE només després d'una prova HTTP d'autorització,
+   transacció, auditoria i rebuig de valors que superin els límits
+   de columnes; mai activar el reset de contrasenya automàticament.
+
+**Limitacions:** l'accés del compte `77922662` continua pendent
+de contrasenya segura; la mera assignació de rol 78 no li permet
+iniciar sessió. El canvi d'ACL no atribueix permisos fiscals.
