@@ -53,3 +53,22 @@ Els SQL canònics i el review original de 90 SHA-pinat s'han comparat sense alte
 ### Què resta fora
 
 La ruta resultant **NO equival** a `149/149` ni a una instal·lació VeriFactu certificada: falten 12 fonts prefix amb triggers, hold91 amb 2 triggers, DDL especial deferred (13 fragments), la projecció tècnica UC-011 i les garanties d'immutabilitat en serveis PHP i privilegis de MySQL. El perfil declaratiu no acredita immutabilitat ni cadena fiscal en comptes SQL amb escriptura directa. Aquesta distinció és obligatòria en els informes.
+
+## Incident 004 — Resolució de l'error MySQL 1064 i represa controlada (07/11/2026)
+
+**Rebuts reals:** `c51-triggerless-apply-result.php` i `c51-triggerless-checkpoint.php`, amb SHA256 de bytes d'export `99fba7b8d9acecc8854a08ebbfb6d22e5cbe9690c54e0322795c3ba17d89e880`, idèntics. Informe del servidor: `BLOCKED_REVIEW_REQUIRED`, **error 1064, SQLSTATE 42000, PDOException**, empremta `ea6b1fd7861c05dd9104`, **acció 004** `2026_10_04_000033_serialize_usoc_validation_by_inscription.sql` sobre `usoc_validation_decision`. 3 accions prèvies `EXISTS_VERIFIED`; `schema_actions_executed=0`, `trigger_ddl_executed=0`, `business_dml_executed=0`, ledger 59 abans/després.
+
+**Causa identificada reproduïda en codi:** el primer `c51-triggerless-schema.php` generava `ALTER TABLE `...`\\n    ADD ...` amb un **backslash + n literal** en una concatenació PHP entre cometes simples, no un salt de línia real; MySQL rebutja la sintaxi. L'SQL del manifest original és sintàcticament coherent. La versió corregida genera un salt de línia real i valida tots els SQL reconstituïts al preflight abans de crear cap marcador o executar DDL.
+
+**Fitxer corrector** `C51-SIF-DEV-SENSE-TRIGGERS-CORRECCIO-REPRENDRE.zip`, SHA256 **`cc6f18cc8b226723485ff952d180d8f6c2b833bfc2173e6ec6709c948cd2f6e1`**. Conté només `c51-triggerless/c51-triggerless-schema.php` SHA256 **`1db441a8df403469ad0acf6520a2214c4168995673cfd304bf78a1195f147d4e`** i una guia.
+
+**Represa NO cega d'un sol intent** (mateix script i manifest):
+- Manté intactes `c51-triggerless-apply.executed` i l'informe original `c51-triggerless-apply-result.php`.
+- Exigeix un `c51-triggerless-checkpoint.php` i un informe original **estructuralment idèntics**, exactament error 1064 de la font 004, tres proves existents i zero DDL/DML.
+- Revalida server UUID, `sif_dev`, ledger 59, tots els hashes, l'estat físic de les 110 accions, la manca de columna i índex de la font 004 i cap duplicat actiu d'inscripció.
+- Si aquestes condicions passen, crea un marcador independent `c51-triggerless-resume-004.executed` (mai elimina l'original) i escriu el nou resultat a `c51-triggerless-resume-result.php`. Si falla, deixa el checkpoint per inspecció i bloqueja un segon reintent.
+- La correcció NO canvia el manifest SQL canònic, NO exigeix tornar a crear el permís d'activació `c51-triggerless-APPLY.json` i NO canvia `sif_schema_migration`.
+
+**Tests locals PASS:** `php -l` (PHP8.4), `--self-test` dels 110 fragments SHA, FakePDO sobre tots els ALTER additius, SQL 004 reconstruït amb salt real, report/checkpoint literals del servidor aprovats pel guard de represa, report manipulant `schema_actions_executed=1` rebutjat, còpia de ZIP CRC íntegra. Prova de denegació abans de connexió MySQL en staging absent: exit 2, cap marcador nou i checkpoint original intacte. **Cap E2E MySQL real ni execució del corrector sobre Comvive**.
+
+**Passos per a l'operadora:** sobreescriure per FTP només `htdocs/scripts/c51-triggerless/c51-triggerless-schema.php`; conservar JSON, fitxers de resultat i tots dos marcadors; executar una sola vegada el mateix script PHP amb escriptors aturats i backup actual; després aportar `c51-triggerless-resume-result.php` i `c51-triggerless-checkpoint.php`. No executar de nou si falla. Estat final de 149 migracions **NO certificat**.
