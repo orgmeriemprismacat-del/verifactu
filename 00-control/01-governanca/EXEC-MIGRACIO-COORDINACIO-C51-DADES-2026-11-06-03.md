@@ -545,3 +545,57 @@ implementació de migrador. Rebuts anteriors verificats documentalment.
 No hi ha connexió directa a Comvive/BD en aquesta sessió ni snapshot actual
 de permisos; cap SQL remot nou, desplegament o càrrega acreditada en aquesta
 passada. L'execució pendent necessita aquesta entrada del destí real.
+
+
+### Snapshot INTRA rebut i lot final de 87 READ preparat — 07/11/2026
+
+Entrada privada actual aportada per Meriem en resposta a EXEC07:
+`Texto pegado(1).txt`, JSON complet amb exactament les set relacions
+del contracte. SHA-256 dels bytes:
+9e465275c3c522e0c094d4734c9526adafb463b1ca2c10ee453ed42555f5f072.
+SHA canònic del snapshot segons el builder:
+df2c70c0afff493e655fbb6b7447c9f351f760a1db65081d60f01430e28a6bb3.
+
+El builder canònic revisat (blob a14d15107e59c1ee1c54c08ac4d7633a2caab636)
+accepta l'entrada en mode STRICT, sense camps ambigus. Fonts actuals:
+13 rols, 32 usuaris, 109 apartats i 44 funcionalitats.
+
+| Destí | Existents conformes | Absents |
+| --- | ---: | ---: |
+| intra_user_role | 54 | 0 |
+| intra_apartat_permission | 596 | 0 |
+| intra_role_permission | 0 | 87 |
+
+Aquest estat actual substitueix la incertesa operativa de l'apartat anterior
+sobre les assignacions pendents; no modifica ni reinterpreta el dump antic.
+No cal emetre 737 candidats ni repetir els 650 permisos ja conformes.
+El rol0 es conserva. No hi ha referències ambigües a posar en quarantena
+en aquest snapshot; no s'ha relaxat el parser ni completat el catàleg.
+
+Emissió amb el mateix `prepare_intra_rbac_backfill.py`, scope all,
+SHA revisat i `--approve-function-read` segons C40. Les úniques 87 sentències
+INSERT resultants són per a intra_role_permission, totes READ de navegació,
+amb guards de hash exacte de font, existència de rol i absència de clau.
+Cap escriptura a les altres sis taules, SIF, usuaris, flags o runtime.
+
+Lliurament privat `intra-dev-permisos-funcionalitats-87.sql`, 47678 bytes,
+SHA-256 40514d8ba010e47ea06bd24fcddb927846a3c007ee8f7552fd4504a0e645bbb2.
+Conserva íntegres les 87 sentències del builder; després de la revisió del
+snapshot actual i sota l'autorització EXEC07, s'ha seleccionat COMMIT en
+la còpia d'aplicació, tal com preveu el procediment. El builder del repositori
+continua emetent ROLLBACK per defecte. S'hi afegeix la mateixa consulta privada
+de snapshot com a postflight; no és un segon migrador ni una activació runtime.
+No es versiona l'SQL privat ni els IDs de les assignacions al repositori.
+
+Validació offline: sis comprovacions sobre les sentències SQL exactes amb
+SQLite en memòria i adaptadors SHA2/DUAL. Primera passada insereix87, repetició0,
+sis taules preservades; una font canviada omet les seves assignacions, un rol
+retirat no rep permisos; el builder rebutja rols desconeguts i grants ADMIN
+preexistents no justificats. És simulació local, no prova MySQL/hosting.
+Les guardes poden ometre files si canvia la font: un COMMIT sense error no
+certifica completitud. El nou JSON ha de confirmar zero absències i preservació.
+
+**PREPARAT i PROVAT offline; APLICACIÓ REAL PENDENT.** La resposta amb el
+snapshot no és un rebut d'importació. No s'ha executat SQL remot. Pas següent:
+importar aquest únic SQL a phpMyAdmin sobre intra_dev, sense canvis concurrents
+de permisos, i retornar el JSON complet generat al final. Es manté SIF ajornat.
