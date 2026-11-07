@@ -49,7 +49,7 @@ $checks = [
     'same-origin CSP' => str_contains($access, "script-src 'self'; form-action 'self'"),
     'original forms CSS enabled only for manager' =>
         str_contains($access, "/css/forms.min.css?v=")
-        && str_contains($access, "$managerFormsVersion")
+        && str_contains($access, 'managerFormsVersion')
         && str_contains($originalForms, '.apartat .form-group')
         && str_contains($originalForms, '.form-control'),
     'original card layout reused' => substr_count($manager, 'card card-blau mt-5') === 1
