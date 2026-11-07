@@ -4,6 +4,8 @@
 
 **Correcció 06/11/2026:** la consulta real de `intra_dev` confirma el compte existent `77922662` (sense lletra), ID 1, sense contrasenya. La migració i la política s'han corregit sense crear usuaris ni alterar les dades; els rols existents, inclòs `0`, s'han de conservar.
 
+**Continuació 07/11/2026 (IMPLEMENTAT EN BRANCA, pendent verificació a DEV):** la responsable confirma el rol 78 i 110/110 permisos migrats i l'auditoria InnoDB creada, sense necessitat de noves migracions. Preparada l'obertura només en consulta, reutilitzant la connexió d'identitat de lectura i una sessió MySQL READ ONLY; la connexió escriptora continua exclusivament sota WRITE_ENABLED=1. Sense flags, secrets ni FTP; HTTP/MySQL real, tests PHP complets i aprovació de desplegament pendents. [Runbook](../../documentacio/07-operacio-i-desplegaments/INTRANET-SUPERADMIN-READONLY-CUTOVER-2026-11-07.md).
+
 ## 2026-11-05 · Reconciliació DEC-INTRA-PERFIL-ORIGINAL-2026-11-04-01 (PR #1543)
 Restauració del perfil i la ruta originals dins del shell autenticat actual, fotografies privades servides amb validació d'usuari, rols en etiquetes i canvi de contrasenya legacy desactivat. Sense controlador paral·lel ni canvi del manifest DEV. [Decisió](DEC-INTRA-PERFIL-ORIGINAL-2026-11-04-01.md).
 
