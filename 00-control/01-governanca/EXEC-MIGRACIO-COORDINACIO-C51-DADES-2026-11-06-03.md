@@ -1296,3 +1296,54 @@ activació, canvi de numeració/cadena, enviament AEAT, merge o desplegament.
 No s'ha fet una nova prova PHP/MySQL al destí. #1606 consultada a
 a280e4e1d804b7d489f6ba4028015b90dd5797ff, oberta i sense canvis d'aquest front.
 global_migration_complete=false i ready_for_cutover=false.
+
+
+## EXEC-MIGRACIO-CARREGA-DADES-IDENTITAT-2026-11-07-11
+
+**Encàrrec de Meriem reiterat i ACORDAT:** «el que vull es que migris dades».
+El front #1605 continua les càrregues de dades. El paquet CHECKS61 i la seva
+represa estructural corresponen a l'altre front; no es modifiquen ni es tornen
+a demanar aquí. L'últim pla estructural aportat, 07/11 10:50 Europe/Madrid,
+s'atura amb C51_SOURCE_SHA_OR_FILE_MISMATCH abans de qualsevol DDL/DML.
+Aquest front no interpreta el seu error ni modifica els fitxers del seu propietari.
+
+### Fase de dades acotada dins del runner existent
+
+S'afegeix backfillHistoricalIdentityData al mateix MigrationRunner. Reutilitza
+sense canvis el SQL immutable i HistoricalInvoiceIdentityMigrationRecoveryGuard.
+No s'afegeix un escriptor fiscal ni es modifica la ruta de prefix, els seus
+permisos o el ledger. El contracte físic complet d'aquesta taula, inclosos
+els dos CHECK, FK, claus úniques, motors i visibilitat de triggers, continua
+obligatori abans de la càrrega. No es retira cap guard per fer-la passar.
+
+Aquesta fase omple exclusivament historical_invoice_legacy_coverage a partir
+de les factures ja presents. No registra la migració d'estructura: la seva
+completitud i successió continuen al mateix procediment canònic. Quan aquell
+procediment arribi al pas d'identitat, el guard existent podrà comprovar les
+correspondències ja presents sense repetir-les. **No és una execució aïllada
+del pas8 ni una certificació de la migració canònica.** La dependència completa
+de l'importador de les374 factures es conserva.
+
+El perfil privat vincula sif_dev, el servidor ja identificat, 63977 orígens
+i digest de quatre camps literals:
+765e6880b3b197ca8d9b244e909814760cb19b0e6a610f156059b0045f20f853.
+Font: export SQL844a78eb9aa506846259d1201a62fd3095af3016e740bc9b40caaf87c56744e8.
+Es refusen canvis de font, identitat o servidor; la taula ha d'existir.
+Es prenen el lock d'esquema del runner i locks transaccionals sobre orígens,
+línies, claims i ledger. La projecció omet només claims complets ja qualificats.
+Recompte i digest final han de coincidir; una discrepància provoca rollback.
+Un resultat de commit ambigu exigeix revisió, no es reporta com a zero escrit.
+
+S'han afegit proves d'orquestració amb dobles PDO/guard i una prova nativa
+MySQL8.0.40 en servei CI efímer. No utilitzen dades ni credencials del hosting.
+La comprovació local de la projecció SQL sobre SQLite amb les63977 identitats
+reals ha inserit exactament63977 files i zero al replay, digest concordant.
+SQLite no acredita semàntica MySQL ni executa el PHP. En aquest moment, la
+qualificació PHP/MySQL de la nova ruta resta pendent; no hi ha PHP local i
+l'instal·lador disponible no pot executar-se amb els permisos de l'entorn.
+
+**Estat d'aquesta publicació:** implementació candidata en #1605 i CI de
+validació preparada; cap SQL al servidor, cap càrrega DEV acreditada, cap
+merge/desplegament. No es modifica el build C51 immutable ni #1606.
+Alternativa descartada: SQL manual sense preflight, DDL, seed, ledger manual
+o esperar a la completitud fiscal global per preparar la càrrega tècnica.

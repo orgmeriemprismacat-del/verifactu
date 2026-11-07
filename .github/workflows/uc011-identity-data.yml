@@ -1,0 +1,37 @@
+name: UC011 identity data transaction
+on:
+  pull_request:
+    paths:
+      - 'sif/src/Database/MigrationRunner.php'
+      - 'sif/tests/run-uc011-identity-data*.php'
+      - '.github/workflows/uc011-identity-data.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  identity-data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      mysql:
+        image: mysql:8.0.40
+        env:
+          MYSQL_ROOT_PASSWORD: ci-fixture-only
+          MYSQL_DATABASE: sif_dev
+        ports:
+          - 33060:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -pci-fixture-only"
+          --health-interval=10s --health-timeout=5s --health-retries=12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql
+          coverage: none
+      - run: php -l sif/src/Database/MigrationRunner.php
+      - run: php sif/tests/run-uc011-identity-data-no-db.php
+      - run: php sif/tests/run-uc011-identity-data-mysql.php
+        env:
+          UC011_TEST_MYSQL: LOCAL_EPHEMERAL_SERVICE
