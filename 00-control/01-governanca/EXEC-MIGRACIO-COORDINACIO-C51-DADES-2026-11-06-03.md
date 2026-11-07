@@ -1,5 +1,9 @@
 # EXEC-MIGRACIO-COORDINACIO-C51-DADES-2026-11-06-03
 
+> **Export SIF actual rebut i contrastat (07/11, 10:05):** 169 taules inventariades;
+> 63977 correspondències legacy pendents identificades. No cal tornar a aportar
+> l'export. [Estat actual, taules buides i via canònica](#exec10-inventari-sif-actual-2026-11-07).
+
 > **Actualització 07/11/2026:** conciliades les còpies de 85 taules, 497727 files
 > originals presents i zero absències. 32 imports equivalents i 49 files
 > preservades per acord exprés. [Evidència, aprovació i límits](#copies-nosif-2026-11-07).
@@ -1147,3 +1151,148 @@ Manifest de recuperació:
 Qualificació dels 14 conflictes:
 `5f5e8cf1927c80ffb13e2c4fb82515ebe9ce86ca9ceea35086d0fe9ba8d06f44`.
 IDs de persones, imports individuals, correus i dumps es conserven privats.
+
+
+## EXEC-MIGRACIO-INVENTARI-I-COMPLETITUD-DADES-SIF-2026-11-07-10
+
+<a id="exec10-inventari-sif-actual-2026-11-07"></a>
+
+**ACORDADA la continuació de l'encàrrec per Meriem el 07/11/2026.** Font literal:
+«sí i omplir totes les taules que estan buides que no haurien d'estar buides»,
+després d'aportar l'enllaç Drive de l'export actual. Objectiu: completar les
+dades que corresponguin a cada domini, incloent taules actualment buides.
+Es manté EXEC09 i el seu àmbit; no s'aproven operacions econòmiques inventades,
+activació de drets o registres fiscals només per eliminar recomptes zero.
+
+**SUPERADA PER aquesta recepció** la petició d'un export actual de sif_dev
+que figurava al punt de represa d'EXEC09. No tornar-lo a demanar. La carència
+actual és l'execució física qualificada del predecessor, no l'absència del
+dump. Es preserven les comprovacions de còpia i les excepcions ja acordades.
+Alternatives descartades: reimportar el dump complet, construir un altre
+escriptor o aplicar INSERT/ledger manuals per avançar el comptador.
+
+### Entrada, integritat i preservació verificades offline
+
+Export aportat: **sif_dev (7).zip**, 152579899 bytes; un SQL de 1239065250
+bytes, capçalera local 07/11/2026 10:05:47 Europe/Madrid. CRC del ZIP verificat.
+La capçalera no acredita per si sola la identitat física ni l'estat posterior.
+
+| Material | SHA-256 |
+|---|---|
+| ZIP nou | d938f729a48644826b8b55477ae923b40f1564acf15f2545bf5183c4755fc533 |
+| SQL nou | 844a78eb9aa506846259d1201a62fd3095af3016e740bc9b40caaf87c56744e8 |
+
+Inventari: **169 taules, 26 amb dades i 143 buides**. Totes tenen correspondència
+amb el catàleg de migració immutable; s'ha adjuntat la classificació completa
+amb recompte, acció i font. Això és cobertura de l'inventari, no una certificació
+funcional de cada domini ni de la correcció de totes les taules buides.
+
+Executat sense modificar audit_baseline58_data.py, en directori privat fora
+de Git i amb els dos snapshots pinats. Resultat canònic **REVIEW**, preservació
+estricta **PASS**: 79 taules, 749050 files originals/destí/coincidents, zero
+absències, divergències amb PK o files només al destí. La revisió UC010 de
+sif_declaration/sif_version_state es conserva; no es transforma en PASS global.
+
+Comparació addicional de 23 taules del nucli i de les 113006 files de
+commercial_operation: mateixos camps originals, sense absències ni canvis.
+Les dues columnes noves de enrollment_fund_movement són NULL en totes les
+files; no s'atribueixen nous vincles de factura. El conjunt cobreix les
+**1104587 files de dades preexistents** de les 25 taules no buides, excloent
+sif_schema_migration. Els **59 noms/hashes del ledger** concorden amb els
+149 SQL canònics. No s'ha escrit ni reinterpretat cap registre del ledger.
+
+La identitat de factures, línies, relacions, pagaments, assignacions, seqüències
+i fons es conserva respecte al snapshot ja conciliat: els 374 documents
+pendents, les 49 atribucions absents i els conflictes protegits continuen
+vigents en el nou tall. No es presenten com a aplicats.
+
+### Classificació de les 143 taules buides
+
+| Grup | Taules | Tractament |
+|---|---:|---|
+| Mancança amb projecció canònica confirmada | 1 | historical_invoice_legacy_coverage: 63977 files pendents |
+| Documents originals necessaris | 1 | factura_documents: calen els bytes i la custòdia |
+| Font i admissió del propietari | 9 | Saldos lliures, drets, justificants, identitats i USOC |
+| Projeccions UC047 | 4 | Productor de projecció sobre estat conciliat; no copiar journals |
+| Configuració/autorització/versionat | 8 | Provisionament real, sense seeds genèrics |
+| Sense càrrega històrica automàtica acreditada | 120 | Productor/esdeveniment si escau; zero no certifica funcionalitat |
+
+Les 22 taules que necessiten font, productor o configuració queden obertes.
+Tampoc es declara funcionalment correcte el zero de les altres 120. Totes les
+factures del tall són HISTORICAL/NO_VERIFACTU: no crear factura_registres,
+fiscal_queue o intents AEAT ficticis. Els traspassos històrics contrastats
+continuen al registre de fons, no equivalen a execucions modernes de canvi
+de curs que es puguin reconstruir amb dates inventades.
+
+Hi ha **2342 marques legacy de PDF generat dins l'àmbit SIF**, incloent els
+documents preparats C51; no s'han recuperat els bytes dels PDF amb aquest
+export. La marca no prova la disponibilitat d'un original ni autoritza a
+regenerar-lo i registrar-lo com a original custodiat.
+
+REGAL: 610 files originals, 590 utilitzades i 20 no utilitzades; 19 d'aquestes
+tenen marcador FACT_REL. El productor existent HistoricalGiftEntitlementBackfillService
+exigeix factura ISSUED+PAID, relació REGAL i CHARGE confirmat. Les factures
+actuals són HISTORICAL: **cap candidat compleix l'estat ISSUED**. No canviar
+l'estat fiscal ni activar drets per fer-les admissibles. REGAL continua amb
+la seva política ajornada; aquest recompte no n'aprova l'activació.
+
+Errata de lectura detectada al catàleg congelat:
+commercial_course_invoice_coverage es relacionava amb cobertura abans de
+pagament, però el seu SQL canònic 2026_10_11_000002 diu explícitament que no
+es fa backfill automàtic. És diferent de invoice_before_payment_coverage,
+que ja té 1260 files. Es registra l'errata sense editar el material immutable,
+els hashes ni el contracte del productor.
+
+### Recuperació de les 63977 correspondències d'identitat
+
+historical_invoice_legacy_coverage existeix però està buida. La migració
+2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql no consta al ledger.
+Estat inferit del dump: PARTIAL_TABLE_WITHOUT_LEDGER; no és una execució
+del preflight PHP al hosting.
+
+Comprovats 63977 orígens HISTORIC_WEB_FACTURES únics, UUID i idempotències
+úniques, factures històriques corresponents, origen de línia i filiació R.
+Zero conflictes en aquests controls offline; claims actuals zero. La projecció
+privada conserva exclusivament les identitats existents, sense UUID nous,
+INSERT generat ni permís d'aplicació.
+
+La recuperació **ja existeix** a HistoricalInvoiceIdentityMigrationRecoveryGuard,
+reutilitzada pel **pas 8 de MigrationRunner** a planStructurePrefix /
+migrateStructurePrefix. Font SQL immutable SHA-256
+04459db5d2da8145ea59eb5419155c7c0f81c57db7eb682314188580f93233b7.
+El guard qualifica tots els orígens, metadades, claus i preflight; només
+aleshores el runner executa la projecció canònica i registra la migració
+després del postflight. No és una ordre per executar el pas aïllat saltant
+els predecessors del prefix ni per utilitzar la ruta ordinària sobre una
+taula parcial.
+
+**Predecessor físic pendent:** el guard exigeix motors, columnes, índexs,
+constraints i visibilitat directa de metadades TRIGGER a l'esquema. L'absència
+de CREATE TRIGGER al dump no prova absència de triggers ni permisos reals.
+La restricció de no crear/modificar/eliminar triggers continua vigent;
+no executar el prefix ordinari que conté DDL de triggers ni C54/resume064.
+Cal la continuació admissible del runner amb el contracte físic qualificat
+del front estructural #1410/#1606. No s'ha creat un executor paral·lel ni
+s'ha substituït un guard o registrat una migració manualment.
+
+Després de completar aquesta cobertura, els 374 documents conserven el seu
+circuit canònic; 65 requereixen addicionalment el hold de coexistència. Les
+49 atribucions i els 3 rebuts TPV recuperats mantenen admissió separada.
+El ZIP CLI preview de 374 casos només prova el builder sense connexió MySQL;
+no resol aquest predecessor ni és un rebut d'importació.
+
+### Lliurament i límits
+
+Actualitzada l'evidència existent, **sense un altre paquet executor**:
+[conciliacio-factures-administratives-2026-11-07.zip, versió 2](https://chatgpt.com/library?file_id=libfile_a87571206b548191a7f958eaad902b22&account_id=personal),
+SHA-256 edfe67eca1821dbc1a5cd61c4d3b33505c733364a6829af4e3588ad5962e2420.
+Inclou inventari de 169 taules, comprovació de preservació, projecció privada
+de identitats, fonts i manifest; conserva les evidències anteriors. ZIP/CRC,
+hashes, 169 entrades de l'inventari i unicitat de les 63977 identitats verificats.
+Els dumps, identitats individuals i fitxers privats no es publiquen a Git.
+
+**DOCUMENTAT i VERIFICAT OFFLINE** en #1605. Cap SQL remot, fila nova,
+activació, canvi de numeració/cadena, enviament AEAT, merge o desplegament.
+No s'ha fet una nova prova PHP/MySQL al destí. #1606 consultada a
+a280e4e1d804b7d489f6ba4028015b90dd5797ff, oberta i sense canvis d'aquest front.
+global_migration_complete=false i ready_for_cutover=false.
