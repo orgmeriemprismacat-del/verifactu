@@ -68,7 +68,7 @@ try {
         && str_contains($page, '$db->rollback();'));
     $check('DEV_ONLY', str_contains($page, "getenv('SIF_ENV') !== 'development'")
         && str_contains($page, "getenv('INTRANET_ACCESS_MANAGER_ENABLED') !== '1'"));
-    $check('LOGIN_CREDENTIAL_GATE_UNCHANGED', str_contains($auth, "self::intra($scope)")
+    $check('LOGIN_CREDENTIAL_GATE_UNCHANGED', str_contains($auth, 'self::intra($scope)')
         && str_contains($auth, "session_name('PRISMA_INTRA_DEV_SESSION')"));
     // Both the login and protected page must keep the isolated DEV session.
     $session = $load('app/inc/comprovarSessio.php');
