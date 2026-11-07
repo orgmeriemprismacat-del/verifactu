@@ -32,7 +32,7 @@ final class SifTriggerlessStructureProfile
         '2026_10_08_000009_harden_uc010_state_lock_version.sql' => 'c32b4d2b427da07c768e57ede2551200755f36b18cbaba1d82ccda4b69bebbb8',
         '2026_10_08_000010_harden_uc010_activation_chain.sql' => '19b026e86a75e1208bc8f5993697957c3d2c01bba91a1f1922bf8d83455a8451',
         '2026_10_08_000011_normalize_uc010_legacy_active_lock.sql' => '9a732bb659557761605235c5ab6f15fd050cfd409af960ad779b99bdb86d4110',
-        '2026_10_08_000012_harden_uc010_activation_trace_immutability.sql' => 'e508180470093e8fb56552d0be292862dc7f36172972dae68be7f491542f9c0',
+        '2026_10_08_000012_harden_uc010_activation_trace_immutability.sql' => 'e508180470093e8fb56552d0be292862dc7f36172972dae68be7f491542f9c0f',
     ];
 
     public static function assertNoTriggerSql(string $sql): void
