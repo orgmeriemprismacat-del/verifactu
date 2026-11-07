@@ -29,6 +29,12 @@ final class Uc010MigrationSafetyGuard
         return $actions === [] ? 'DO 0' : implode("\n\n", $actions);
     }
 
+    /** One qualified SQL statement per PDO::exec; never send concatenated CREATE TRIGGER statements. */
+    public function executionStatements(\PDO $db,string $file,array $selectedOriginalNames=[]): array
+    {
+        return $this->firstBlockRecoveryActions($db,$file,$selectedOriginalNames);
+    }
+
     /** The canonical runner alone records the source after this complete proof. */
     public function assertAfterFirstBlockRecovery(\PDO $db, string $file, array $selectedOriginalNames=[]): void
     {
