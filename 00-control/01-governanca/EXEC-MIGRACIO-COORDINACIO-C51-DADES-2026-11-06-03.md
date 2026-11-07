@@ -1013,3 +1013,45 @@ represa estructural; després aquest xat continua el mateix importador
 històric UC011 amb els seus predecessors i les evidències de dades.
 Cap manca de còpia detectada que justifiqui ara un nou INSERT no SIF.
 global_migration_complete=false; aquesta continuació és en #1605, sense merge.
+
+
+## EXEC-MIGRACIO-CONTINUACIO-DADES-SIF-2026-11-07-09 — continuació unificada
+
+**ACORDADA expressament per Meriem el 07/11/2026.** Font literal:
+«es que crec que te deixare a tu seguir amb la migracio de les dades tambe
+del sif perque no aconsegueixo avançar i ja que has trobat el ritme segueix».
+La responsable deixa continuar el treball sense la seva presència i demana
+avanç material. No cal tornar a demanar autorització general per preparar,
+conciliar o continuar els lots de dades dins dels acords existents.
+
+**SUPERADA PARCIALMENT PER EXEC09** la pausa organitzativa de les dades SIF
+d'EXEC07 mentre acabava l'altre xat. Aquest front #1605 assumeix la continuació
+de les dades WEB/GESTIO/INTRA/SIF. Es reutilitzen els importadors UC011, els
+repositoris i els lots qualificats; no es crea un segon escriptor. L'estructura
+i les dependències de #1410/#1606 es consulten i es concilien abans de qualsevol
+aplicació, sense presumir que l'altre xat ha rebut una notificació.
+
+Els lots no fiscals ja verificats es preserven. Les exclusions SL, els vincles
+ajornats, les proteccions d'identitat/material, la numeració, la cadena fiscal
+i l'absència de nous cobraments inferits continuen vigents. La instrucció de
+continuar no resol per si sola cap divergència monetària ni amplia cohorts
+finits. Es manté el límit de no crear/modificar/eliminar triggers a sif_dev.
+
+**Punt estructural de represa corregit:** la conciliació aportada
+`c51-sif-dev-ledger59-conciliacio-2026-11-07.md` acredita 59 noms/hashes
+concordants amb els 149 SQL de current91-c51, digest ordenat
+`4d41d9b97384e1e2df79965960bde0838e3daa1adb217415f431842f3124f281`.
+El resum resume064 acredita 39 accions aplicades, 58 verificades, 13 diferides,
+zero DDL trigger i zero DML de negoci; completitud canònica i contracte físic
+complet continuen falsos. SUPERADES com a últim estat les referències anteriors
+al bloqueig resume044; no repetir els 59 registres ni resume064/C52R/C54.
+C54 consta no executat segons la responsable. Cap ledger manual o substitució
+de guards per fer passar el bloqueig UC010.
+
+**Lliurament i límit actual:** continuació DOCUMENTADA en aquesta branca,
+anàlisi offline en curs sobre snapshots pinats; sense accés directe acreditat
+a MySQL/FTP del hosting i sense SQL remot de l'agent. Quan calgui execució de
+l'operador es lliurarà el pas concret amb els seus predecessors i postflight.
+L'alternativa de reiniciar/reimportar els dumps o crear un nou paquet executor
+queda descartada: es recupera el material C51 ja qualificat i se separen les
+evidències de preparació, prova i execució real.
