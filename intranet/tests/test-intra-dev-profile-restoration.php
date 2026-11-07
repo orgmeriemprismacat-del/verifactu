@@ -37,6 +37,7 @@ $check(str_contains($access, 'IntranetProfileImages::approvedFilename($imageRefe
 $check(str_contains($access, 'hash_equals($expectedAvatar, $filename)'), 'avatar self only');
 $check(str_contains($access, '/css/perfil-info.css?v='), 'profile CSS loaded with cache-busting');
 $check(str_contains($css, '#content-page .prisma-profile-roles .rol-1'), 'original role palette');
+$check(str_contains($css, '#content-page .prisma-profile-roles .rol-78'), 'superadmin role color');
 $method = new ReflectionMethod(IntranetDevHome::class, 'profile');
 $html = $method->invoke(null, ['NOM'=>'<script>x</script>', 'COGNOMS'=>'Prova',
     'DEPARTAMENT'=>'Informàtic', 'IMG_PERFIL'=>'javascript:alert(1)'],
