@@ -1,5 +1,8 @@
 # EXEC-MIGRACIO-COORDINACIO-C51-DADES-2026-11-06-03
 
+> **07/11 11:31, dades aplicades a DEV:** 63977 identitats inserides i COMMIT confirmat pel rebut; aquest lot està tancat. [Resultat i continuació](#exec-migracio-identitats-aplicades-dev-2026-11-07-12).
+
+
 > **Export SIF actual rebut i contrastat (07/11, 10:05):** 169 taules inventariades;
 > 63977 correspondències legacy pendents identificades. No cal tornar a aportar
 > l'export. [Estat actual, taules buides i via canònica](#exec10-inventari-sif-actual-2026-11-07).
@@ -1386,3 +1389,65 @@ Estat final d'aquesta entrega: IMPLEMENTAT i PROVAT en PHP amb dobles;
 PAQUET PREPARAT; MySQL real i APLICACIÓ AL HOSTING PENDENTS. Cap fila nova
 al servidor acreditada. La càrrega només cobreix les identitats existents:
 374 factures noves,49 atribucions i3 rebuts TPV segueixen pels seus circuits.
+
+
+## EXEC-MIGRACIO-IDENTITATS-APLICADES-DEV-2026-11-07-12
+
+**APLICAT I VERIFICAT AL DESTÍ segons el rebut aportat per Meriem.**
+Llegits íntegrament resultat-identitats.php i
+resultat-identitats-20261107-103121-45d3a826.php: són còpies byte a byte
+del mateix rebut, SHA-256
+43ae1421329bb50c59065182df3219e5c3790a232144167017ce6a21e437f87e.
+Timestamp del rebut 2026-11-07T10:31:02+00:00 (11:31:02 Europe/Madrid).
+
+| Camp | Resultat |
+| --- | --- |
+| status / stage | APPLIED_DATA_ONLY / COMPLETE |
+| Destí | sif_dev, UUID concordant amb el perfil privat |
+| claims_before / inserted_rows / claims_after | 0 / 63977 / 63977 |
+| data_committed | true |
+| source_count | 63977 |
+| source_sha256 | 765e6880b3b197ca8d9b244e909814760cb19b0e6a610f156059b0045f20f853 |
+| DDL / invoice_writes / payment_writes | 0 / 0 / 0 |
+| canonical_ledger_written | false |
+| uc011_readiness_assessed / global_migration_complete | false / false |
+
+Contrastats amb el perfil congelat el servidor, esquema, recompte i digest.
+El resultat d'èxit només es genera després de guard físic/funcional,
+inserció, postflight i COMMIT. Per tant, aquesta execució acredita al destí
+la càrrega de les63977 identitats i els controls de la seva ruta.
+No és una segona importació de63977 factures ni un nou cobrament.
+
+**SUPERADES PER aquest rebut** la pendència d'aplicar aquest lot al hosting,
+el recompte zero de historical_invoice_legacy_coverage del snapshot anterior
+i la possibilitat que els dos CHECK bloquegessin aquesta execució concreta.
+El guard original ha passat. Es preserva l'evidència del dump amb el seu
+estat històric; no es reescriu com si hagués contingut els claims.
+
+La prova nativa sintètica de CI continua sense executar-se; es distingeix
+de la nova evidència real del hosting. L'agent no ha connectat a MySQL:
+l'execució l'ha fet la responsable amb el paquet privat i ha aportat el rebut.
+No cal repetir la càrrega ni aportar un altre export per acreditar aquest lot.
+
+### Continuació de dades i coordinació
+
+Llegit també el pla estructural més recent disponible,
+c51-triggerless-stage-plan-represa-02.php, timestamp10:15:01UTC:
+READONLY_PLAN_PREPARED,61 CHECKs presents exactes,zero absents,zero infraccions,
+cap statement pendent, DDL0, business_dml0 i canonical_migrations_complete=false.
+SUPERAT el bloqueig SOURCE_SHA_OR_FILE_MISMATCH de la lectura anterior.
+El fitxer PENDENT és un marcador d'aprovació sense executar i no s'activa aquí.
+
+La càrrega acabada no escriu al ledger; les374 factures noves conserven el
+requisit de registre canònic de la migració d'identitat i preflight d'import
+APPLIED, already_applied=true i tots els grups bloquejants a zero.
+Revisats HistoricalInvoiceMigrationService i
+HistoricalInvoiceLegacyCoveragePreflight de la font C51 immutable:
+el servei imposa aquest requisit dins de la transacció abans d'importar.
+El rebut no l'avalua. El registre/adopció del prefix resta al front estructural
+existent; no s'insereix al ledger manualment ni es crea una ruta alternativa.
+Les65 factures amb coexistència mantenen també els seus requisits específics.
+
+Aquest bloc d'identitats queda TANCAT. Les374 factures,49 atribucions i3
+justificants continuen pendents pels seus circuits. Cap canvi de codi,
+nou executor, merge o operació sobre el paquet de l'altre front.
