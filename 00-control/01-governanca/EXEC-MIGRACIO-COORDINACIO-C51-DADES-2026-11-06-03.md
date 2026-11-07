@@ -926,3 +926,90 @@ Evidència qualificada privada: conciliacio-copies-no-sif-2026-11-07.json,
 SHA-256 b1df7d20c8aeb4bb6be1a707fb34851435fd549b95022be49a6b0c7c9fcdf615.
 Informe canònic cru: SHA-256
 50525c544b93e75939f48e1413e5b74b7c0fad9d2429604b2aed401fcbee7b73.
+
+
+## Continuació: factures administratives i bloqueig de represa SIF — 07/11/2026
+
+Encàrrec vigent de Meriem: «continua la migracio». Es manté EXEC07: cap
+escriptura SIF mentre l'altre front no n'acrediti els predecessors. Les
+85 taules i les 15 preservacions WEB d'EXEC08 continuen tancades; no es
+repeteixen els seus lots ni es demana una nova aprovació.
+
+### Comparació completa del domini administratiu exclòs de les 85 taules
+
+Executat sense canvis reconcile_administrative_invoice_history.py, blob
+6bff6a7d5127b676f4e96580e3fda28ff9c0c1ea, sobre gestio (2).sql original pinat
+291a0e8c7fb1611296e58cb126c40fc9c9660ca5fd72f1ddc8f6ae9e93a06e9f i
+gestio_dev (5).sql actual
+a942bd77c871bc7a95936eabe2df0a9df307ed6c1aa497c74376d2af3934aa1e.
+Es comparen els 24 camps originals de gestio_dev.factures, per ID original,
+amb cobertura DDL/INSERT i recomptes verificats.
+
+| Resultat | Files |
+| --- | ---: |
+| Originals presents al destí | 64472 |
+| Coincidències literals dels 24 camps | 64441 |
+| Absents / exclusives del destí | 0 / 0 |
+| Grups de clau ambigua / claus nul·les | 0 / 0 |
+| Diferències literals | 31 |
+
+No cal una altra còpia administrativa: les 65 ja aplicades no es repeteixen.
+La presència completa no converteix les 31 divergències en dades acceptades
+ni declara reconciliació fiscal o documental.
+
+### Explicació dels 17 àlies i delimitació dels 14 casos restants
+
+Reutilitzada l'opció existent de lectura del snapshot SIF ORIGINAL pinat
+09ad0d97dfbe7ee9396a08a0eb82b5a1adf2743ec8973942dcbaddfca4ec43e9.
+Cap connexió al servidor ni canvi al front estructural. L'eina comprova
+relació HISTORIC_LINK única, factura D/HISTORICAL/NO_VERIFACTU/MIGRACIO,
+operational_event i sif_audit_event concordants, identitat i payload que
+referencien DEC-DATA-HISTORICAL-D-ARCHIVE-2026-10-14-01.
+
+Els 17 casos que només difereixen en num queden EXPLICATS dins aquell snapshot
+amb l'àlies d'arxiu existent. No es reverteix la numeració. El resultat
+conserva CHECKED_PINNED_SIF_SNAPSHOT_NOT_LIVE i
+live_immutable_audit_verified=false: no s'ha verificat l'auditoria immutable
+actual del hosting ni s'ha aprovat cap importació.
+
+Els 14 casos restants queden identificats en un subconjunt privat exacte:
+1 amb import+observacions, 2 només observacions, 2 data, 1 data_pagament,
+2 factura_relacionada, 4 data_pagament+forma_pagament i 2 ordre.
+No es dedueix quina versió preval, no es reclassifica un cobrament i no es
+crea cap UPDATE de factures. El seu tractament continua al propietari UC011,
+amb els valors abans/després disponibles; no es crea un segon importador.
+
+El JSON canònic conserva 31 divergències i review_required=true, i separa
+17 explicacions de 14 pendències. Els fitxers JSONL amb IDs i valors romanen
+privats, fora de Git. Empremtes d'evidència:
+- Informe agregat: cba11810b85049365a0fe75b4e86fa79c1b3dc2dc0fa0caafe8bf30bafdd5262.
+- 31 casos: d88e2693a3a80d05337b5ae83b199468e37e0fbbd213d815c9500a8c462d787f.
+- 14 pendents: 5f55c735d294e28d1d3d27c88adb563c2c5fca3df0c9e0a0eac7e2e0d0997621.
+- Lliurament conciliacio-factures-administratives-2026-11-07.zip:
+  9416c8529a86bd26bf6e18237e088d069ab06b8199d5defd0d7d80e7433b1540.
+
+Validació offline real dels dumps, integritat dels casos i ZIP; no nova prova
+MySQL/PHP, SQL remot, DML/DDL, canvi d'allowlist, permís, ledger o estat C51.
+El ZIP és evidència de revisió i no conté cap fitxer executable ni SQL a importar.
+
+### Rebut estructural posterior llegit
+
+c51-triggerless-resume-044-result.php, execució 07/11/2026 04:58:01 UTC:
+BLOCKED_REVIEW_REQUIRED, codi
+C51_TRIGGERLESS_RESUME044_PREVIOUS_REPORT_AND_CHECKPOINT_SHA_MISMATCH.
+schema_actions_executed=0, business_dml_executed=0, trigger_ddl_executed=0,
+declared_149_canonical_complete=false. Els camps de ledger són null:
+no equivalen a un ledger buit. previous_successful_schema_actions=29
+referencia l'execució anterior, no 29 accions noves d'aquest intent.
+
+#1606 consultada a 0740b91c1b27d5e08a34ff3ac4c8fb84d338fd53, oberta.
+No s'ha alterat el seu aplicador, rebut, checkpoint o guard ni s'ha intentat
+saltar l'error. SUPERADA la descripció de l'últim intent com a bloqueig
+MySQL3780: la represa més recent es bloqueja abans per la vinculació de rebuts.
+Això no acredita que el problema físic044 estigui resolt.
+
+**Continuació material pendent:** l'altre front ha de completar la seva
+represa estructural; després aquest xat continua el mateix importador
+històric UC011 amb els seus predecessors i les evidències de dades.
+Cap manca de còpia detectada que justifiqui ara un nou INSERT no SIF.
+global_migration_complete=false; aquesta continuació és en #1605, sense merge.
