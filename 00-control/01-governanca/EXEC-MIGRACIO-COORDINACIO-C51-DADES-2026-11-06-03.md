@@ -1,5 +1,9 @@
 # EXEC-MIGRACIO-COORDINACIO-C51-DADES-2026-11-06-03
 
+> **Estat vigent 07/11/2026:** permisos normalitzats INTRA aplicats i verificats
+> segons el postflight final: 54/596/87, zero absències, sis relacions
+> preservades. No repetir els SQL de87 o18. [Evidència i límits](#rbac-intra-verificat-2026-11-07).
+
 Data: 06/11/2026. Responsable: Meriem. Front de dades: PR #1605.
 Decisions anteriors: EXEC-MIGRACIO-SUPLEMENT-DADES-DEV-2026-11-06-01 i
 EXEC-MIGRACIO-SUPLEMENT-CONFLICTES-DEV-2026-11-06-02.
@@ -675,3 +679,43 @@ Les fonts privades i l'SQL amb IDs continuen fora de Git.
 Importar aquest fitxer complet des del principi a intra_dev, sense ometre
 consultes, i retornar el nou private_rbac_snapshot_json. L'objectiu continua
 54/596/87, zero absències i preservació; SIF continua al seu altre front.
+
+
+### Tancament del bloc de permisos normalitzats INTRA — 07/11/2026
+
+<a id="rbac-intra-verificat-2026-11-07"></a>
+
+Rebut final de la responsable: `Texto pegado(3).txt`. SHA-256 dels bytes:
+8b01a2013d2afb1b77a1680869a0d110a637ee0be15c293f3287c92fc1cb19d6.
+SHA canònic del snapshot segons el builder existent:
+9c5cbca76780a1956bce42693f50dcb75c29b5b3a6d0db585b134e2be12302ef.
+
+| Relació | Existents | Esperades | Absents |
+| --- | ---: | ---: | ---: |
+| intra_user_role | 54 | 54 | 0 |
+| intra_apartat_permission | 596 | 596 | 0 |
+| intra_role_permission | 87 | 87 | 0 |
+
+El mateix analitzador canònic accepta el snapshot íntegre en mode STRICT,
+sense camps ambigus, duplicats ni permisos existents aliens a la font.
+La comparació per contingut de files amb els dos snapshots anteriors
+confirma que rols, usuaris, apartats, funcionalitats, intra_user_role i
+intra_apartat_permission es conserven íntegrament. Des del rebut parcial
+s'han afegit exactament18 READ, sense eliminar cap dels69 ja verificats.
+
+**APLICAT per la responsable i VERIFICAT segons el postflight aportat:
+bloc de migració dels tres dominis RBAC complet.** No cal repetir l'SQL
+de87 ni el suplement de18, ni tornar a demanar aquest snapshot. La sortida
+PREVIEW_ONLY és el mode d'anàlisi local de l'evidència, no significa que
+les files siguin candidates encara absents. El flag d'aprovació de l'emissió
+no s'activa en aquesta lectura sense emissió; la semàntica READ continua
+aprovada per C40 i l'execució per EXEC07.
+
+Aquesta evidència certifica les relacions de dades indicades en el snapshot;
+no acredita desplegament del gestor de permisos, substitució de l'autoritzador
+legacy, activació de SUPERADMIN/flags o validació HTTP. L'agent no ha executat
+SQL remot. La documentació de tancament és a #1605, encara sense merge.
+
+Es manté l'abast EXEC07: el suplement no fiscal i IDPAG ja verificats no es
+repeteixen; SIF i les projeccions que en depenen esperen l'altre front.
+El tancament RBAC no declara acabada la migració econòmica global.
