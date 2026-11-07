@@ -168,7 +168,9 @@ function c51plan(PDO $db): array {
 function c51apply(PDO $db,string $expected,string $confirm,bool $writers): array {
     c51require($confirm===C51_STAGING_CONFIRM&&$writers,'REVIEW_AND_WRITERS_QUIESCED_REQUIRED');
     c51require(preg_match('/^[a-f0-9]{64}$/D',$expected)===1,'EXPECTED_PLAN_SHA_REQUIRED');
-    $got=c51count($db,"SELECT GET_LOCK('c51:triggerless:sif_dev',0)");
+    // Reuse MigrationRunner's advisory lock; never compete with canonical DDL.
+    $lock='sif:schema-migrate:'.substr(hash('sha256','sif_dev'),0,32);
+    $got=c51count($db,"SELECT GET_LOCK('".$lock."',0)");
     c51require($got===1,'MIGRATION_LOCK_BUSY');
     $done=[];
     try {
@@ -190,7 +192,7 @@ function c51apply(PDO $db,string $expected,string $confirm,bool $writers): array
     } catch(Throwable $e) {
         throw new RuntimeException('PARTIAL_DDL_COUNT='.count($done).' '.$e->getMessage(),0,$e);
     } finally {
-        $db->query("SELECT RELEASE_LOCK('c51:triggerless:sif_dev')");
+        $db->query("SELECT RELEASE_LOCK('".$lock."')");
     }
 }
 try {
