@@ -1,14 +1,30 @@
 # Càrrega de dades DEV — suplement separat de C51
 
+> **Estat actualitzat el 07/11/2026:** el suplement no fiscal seleccionat ja
+> està aplicat i verificat segons els rebuts de reconciliació del 06/11.
+> Les instruccions de càrrega següents es conserven com a procediment;
+> **no s'han de repetir en aquesta continuació**. Hi ha 976 actualitzacions
+> verificades, 3041 files al lot verificat (no totes són altes noves),
+> 34 files INTRA preservades i 65 còpies administratives verificades.
+> IDPAG ja està verificat a 2000000.
+>
+> Següent entrada: snapshot actual dels permisos INTRA amb la
+> [consulta privada de només lectura](../../../intranet/database/diagnostics/2026_10_29_intra_dev_rbac_snapshot_PRIVATE_readonly.sql).
+> Exportar la cel·la JSON completa; no aplicar candidats del dump antic.
+> SIF i les projeccions que en depenen esperen l'altre xat.
+> [Abast, rebuts i límits d'EXEC07](../../../00-control/01-governanca/EXEC-MIGRACIO-COORDINACIO-C51-DADES-2026-11-06-03.md#continuacio-nomes-no-sif-2026-11-07).
+> Aquesta actualització documental no executa cap migració remota.
+
 Aquest paquet executa els migradors de dades existents des del selector PHP
 del panell de Comvive, sense SSH ni instal·lar dependències al servidor.
 Corregeix la configuració de la sessió MySQL del migrador Python. Inclou
 PyMySQL 1.1.2 i els lots privats C51; **conté dades personals**.
 
-**Preparat i provat offline. Pendent de prova PHP/MySQL a Comvive.**
+**Estat inicial del paquet (superat pels rebuts indicats a dalt):** preparat
+i provat offline; aleshores pendent de prova PHP/MySQL a Comvive.
 No és una certificació de migració acabada. No substitueix la càpsula
 `runtime-c51.zip` ni el seu perfil. No modifica l'estructura SIF que s'està
-treballant a l'altre xat. No s'han executat escriptures en cap BD remota.
+treballant a l'altre xat. En aquella preparació inicial no s'havien executat escriptures remotes.
 
 ## Què carrega
 

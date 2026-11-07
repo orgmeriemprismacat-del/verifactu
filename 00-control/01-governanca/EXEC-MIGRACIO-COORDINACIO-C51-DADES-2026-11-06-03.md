@@ -472,3 +472,76 @@ dates i diferències no es converteixen en CHARGE o saldo. Continuació concreta
 completar evidència i atribució d'aquests conjunts i contrastar el destí actual
 abans de generar una càrrega monetària. Aquest resultat no depèn de fer repetir
 comprova-relacions.php, no acredita un nou rebut estructural i no duplica #1606.
+
+
+## Continuació només no SIF — 07/11/2026
+
+<a id="continuacio-nomes-no-sif-2026-11-07"></a>
+
+**ID:** EXEC-MIGRACIO-NOMES-NOSIF-2026-11-07-07. **ACORDADA per Meriem el 07/11/2026.**
+
+Font expressa en aquest xat: «vale per ara executem les migracions que no
+toquin el sif fins a acabar amb la migracio de l'altre xat».
+
+Regla i motiu: continuar les migracions de dades independents a WEB, GESTIO
+i INTRA mentre l'altre xat completa SIF. L'execució no fiscal ja està
+autoritzada; el que manca per al següent bloc és l'estat actual del destí,
+no una nova aprovació general. SUPERADA PER aquesta decisió, temporalment,
+la prioritat d'iniciar aquí el circuit SIF 25–32 quan n'arribi el rebut.
+Es conserva l'objectiu econòmic complet d'EXEC04 i la preparació d'EXEC06.
+
+No iniciar en aquest front escriptures SIF, ni projeccions WEB dependents
+d'una importació SIF encara no verificada. No repetir càrregues ja
+verificades per aparentar progrés. Es descarten tant aquesta repetició
+com aplicar permisos derivats del bolcat antic d'INTRA.
+
+### Estat acreditat i límits
+
+- `20261106-184101-18a08b5613.json`: 976 actualitzacions ja presents,
+  lot derivat de 3041 files ja presents i sense divergències, amb 34 files
+  INTRA preservades separadament. Les 3041 són el volum del lot verificat,
+  **no** 3041 insercions noves; el control previ distingia 1859 coincidències
+  de 1182 absències.
+- `resultat-reconciliacio(4).json`: apply-admin finalitzat amb exit_code=0
+  i SELECTED_PHASE_VERIFIED_WITH_PRESERVATION.
+- `resultat-reconciliacio(5).json`: verify finalitzat el 06/11/2026 a
+  19:18:59 UTC amb exit_code=0 i el mateix estat. El verificador canònic
+  comprova actualitzacions, inserts, còpia administrativa de 65 files i
+  preservació. S'ha llegit aquest resum, no el detall referenciat
+  `20261106-191301-874c96074a.json`, que no està disponible.
+- `diagnosi-idpag(1).json`: HIGHWATER_VERIFIED a 2000000, action=NONE,
+  sense escriptures. No cal executar un altre ajust.
+- Aquests rebuts tanquen el suplement seleccionat; mantenen
+  global_migration_complete=false i no certifiquen tota la migració.
+
+### Següent bloc independent: permisos normalitzats INTRA
+
+Reutilitzar C40 i `scripts/migration/prepare_intra_rbac_backfill.py`.
+El bolcat INTRA disponible és del 28/10, anterior a les 32 files d'usuaris
+i 2 funcionalitats preservades. No reutilitzar el nombre històric de 737
+candidats com a lot vigent.
+
+#1539 està tancada i substituïda per #1584. #1584 està integrada, head
+995891378e52261be75bde2bd2f7ffa2e6ea08f3; això acredita codi, no l'aplicació
+SQL o activació del gestor al hosting. Consumir el catàleg i ACL actuals,
+inclòs SUPERADMIN si ja existeix; no tornar a aplicar aquell front ni
+restaurar usuaris, rols, permisos o flags des del dump.
+
+Entrada exacta pendent: executar a phpMyAdmin la consulta existent
+`intranet/database/diagnostics/2026_10_29_intra_dev_rbac_snapshot_PRIVATE_readonly.sql`
+i exportar el valor complet de `private_rbac_snapshot_json` com a fitxer
+JSON privat. És un SELECT sobre set taules d'intra_dev; recull IDs/ACL i
+assignacions, sense noms, correus, contrasenyes ni accés SIF. No publicar
+el resultat al repositori.
+
+Amb aquest estat: preview canònic, quarantena de rols absents segons C40,
+emissió només d'assignacions absents amb guards de font/destí i verificació
+posterior. Els drets funcionals READ mantenen la semàntica aprovada C40;
+no convertir-los en WRITE/ADMIN ni inventar rols absents. La consulta
+només llegeix: no és una migració aplicada.
+
+**Estat d'aquesta passada:** DOCUMENTAT en #1605, sense merge ni nova
+implementació de migrador. Rebuts anteriors verificats documentalment.
+No hi ha connexió directa a Comvive/BD en aquesta sessió ni snapshot actual
+de permisos; cap SQL remot nou, desplegament o càrrega acreditada en aquesta
+passada. L'execució pendent necessita aquesta entrada del destí real.

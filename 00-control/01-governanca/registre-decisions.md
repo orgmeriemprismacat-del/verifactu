@@ -1,3 +1,7 @@
+## 2026-11-07 · EXEC-MIGRACIO-NOMES-NOSIF-2026-11-07-07
+
+**ACORDADA per Meriem:** executar les migracions de dades que no toquin SIF mentre l'altre xat l'acaba. [Abast i continuació concreta](EXEC-MIGRACIO-COORDINACIO-C51-DADES-2026-11-06-03.md#continuacio-nomes-no-sif-2026-11-07): preservar el suplement no fiscal ja verificat i IDPAG=2000000; preparar els permisos INTRA amb el snapshot actual de set taules i el builder canònic C40. No repetir les càrregues ni els canvis del front SUPERADMIN #1584, ja integrat en codi però sense inferir desplegament. Queden ajornades aquí les escriptures SIF i les projeccions que en depenen. No hi ha SQL remot nou en aquesta passada; falta l'estat actual del destí, no una nova autorització general.
+
 ## 2026-11-07 · EXEC-MIGRACIO-RESOLUCIO-PAGAMENTS-2026-11-07-06
 
 **Encàrrec exprés de Meriem («doncs fe»):** resoldre els lots amb les fonts originals. [Resolució reproduïble](EXEC-MIGRACIO-RESOLUCIO-PAGAMENTS-2026-11-07-06.md): 12056 pagaments contrastats, 49 atribucions explícites recuperades de les notes i 721/722 diferències explicades (637 orígens cancel·lats i 84 sumes de fraccions). Un traspàs amb gestió queda separat, pendent de font de decisió i ledger. Els 1203 casos sense rebut explícit es concreten en 763 individuals, 390 de grup, 9 de pack i 41 anotacions administratives. 36 proves PASS i execució offline real; no crea moviments, ORIGIN, saldos o SQL, no altera C51 ni els altres fronts. Supera la classificació preliminar d'EXEC05, conservant-ne la traça; no acredita importació DEV ni rebuts bancaris nous.
