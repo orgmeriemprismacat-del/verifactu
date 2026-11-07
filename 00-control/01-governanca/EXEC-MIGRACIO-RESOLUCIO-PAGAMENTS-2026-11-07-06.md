@@ -35,7 +35,7 @@ a `$pagats`. Es consulta aquest codi immutable, sense modificar-lo.
 | Conjunt anterior | Resultat verificat offline |
 |---|---|
 | 12056 pagaments i assignacions | Identitats, comanda, idempotència, imports, factura original, capçalera/línia SIF i inscripció de les notes concorden |
-| 49 sense ORIGIN individual | 49 inscripcions identificades explícitament a les notes i contrastades; no s'insereix ORIGIN |
+| 49 sense ORIGIN individual | 49 assignacions vinculables a 41 inscripcions explícites de les notes, contrastades; no s'insereix ORIGIN |
 | 637 diferències amb import legacy zero | Orígens donats de baixa, presents al context explícit; import conservat a la inscripció de destí, amb total concordant |
 | 84 diferències amb import positiu | Concordança en sumar una sola vegada tots els pagaments amb aquella inscripció explícita, encara que les factures tinguin altres orígens |
 | 1 diferència residual | Notes amb traspàs i despeses de gestió; explicació numèrica concordant, font de decisió i moviment de traspàs encara pendents |
