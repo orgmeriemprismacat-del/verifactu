@@ -1,3 +1,9 @@
+## 2026-11-07 · Continuació de dades: còpia administrativa completa i 14 casos delimitats
+
+En resposta a «continua la migracio», es verifica el domini gestio_dev.factures exclòs de les 85 taules d'EXEC08: 64472 originals presents, 64441 coincidències dels 24 camps, zero absències, exclusives, claus nul·les o duplicades. Les 65 còpies anteriors no es repeteixen. Dels 31 casos divergents, el comprovador canònic explica 17 números mitjançant els àlies D i els dos registres concordants del snapshot SIF ORIGINAL pinat; no és verificació de l'auditoria immutable actual. Els 14 casos restants queden identificats amb valors abans/després al lliurament privat, sense donar prevalença a cap versió ni generar UPDATE fiscal.
+
+[Evidència, empremtes i límits](EXEC-MIGRACIO-COORDINACIO-C51-DADES-2026-11-06-03.md#continuació-factures-administratives-i-bloqueig-de-represa-sif--07112026). El rebut SIF de 04:58:01 UTC continua BLOCKED_REVIEW_REQUIRED per desajust d'empremtes entre l'informe anterior i el checkpoint de represa044; zero accions noves i ledger no llegit (null). #1606 manté el seu propietari. No SQL remot, segona via d'importació, canvi de guard, DML/DDL, merge o desplegament. Continua pendent UC011 després dels predecessors estructurals; la presència completa de còpies no equival a migració econòmica completa.
+
 ## 2026-11-07 · EXEC-MIGRACIO-PRESERVACIO-DEV-I-CONCILIACIO-COPIES-2026-11-07-08
 
 **ACORDADA expressament per Meriem:** «Conservar tots dos (Recommended)» en resposta a la proposta concreta de preservar els 14 trams de grup amb mínim 10 i la promoció identificada amb USED=0, MES=TOTS i caducitat 30/11/2026. Es qualifiquen com a canvis DEV intencionats les 15 files divergents dels exports actuals pinats, sense excepció general per taula ni escriptures. [Pregunta, alternatives, abast exacte, hashes i evidència](EXEC-MIGRACIO-COORDINACIO-C51-DADES-2026-11-06-03.md#copies-nosif-2026-11-07).
