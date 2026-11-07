@@ -1,3 +1,9 @@
+## 2026-11-07 · EXEC-MIGRACIO-CONTINUACIO-DADES-SIF-2026-11-07-09
+
+**ACORDADA expressament:** Meriem encarrega continuar aquí també les dades SIF. SUPERADA PARCIALMENT la pausa organitzativa d'EXEC07; es preserven els imports ja verificats, les decisions individuals i els importadors existents. No es reinicia cap càrrega ni s'amplia cap cohort o criteri fiscal. [Font literal, abast, alternatives i punt de represa](EXEC-MIGRACIO-COORDINACIO-C51-DADES-2026-11-06-03.md#exec-migracio-continuacio-dades-sif-2026-11-07-09--continuació-unificada).
+
+Última evidència estructural recuperada: ledger59 concordant, resume064 amb 39 accions/58 verificacions/13 diferits i completitud falsa. Supera el resum antic resume044 com a punt de represa; no repetir fases ni tocar triggers. Recuperació del material C51 i conciliació offline en curs; cap SQL remot, desplegament, activació o merge.
+
 ## 2026-11-07 · Continuació de dades: còpia administrativa completa i 14 casos delimitats
 
 En resposta a «continua la migracio», es verifica el domini gestio_dev.factures exclòs de les 85 taules d'EXEC08: 64472 originals presents, 64441 coincidències dels 24 camps, zero absències, exclusives, claus nul·les o duplicades. Les 65 còpies anteriors no es repeteixen. Dels 31 casos divergents, el comprovador canònic explica 17 números mitjançant els àlies D i els dos registres concordants del snapshot SIF ORIGINAL pinat; no és verificació de l'auditoria immutable actual. Els 14 casos restants queden identificats amb valors abans/després al lliurament privat, sense donar prevalença a cap versió ni generar UPDATE fiscal.
