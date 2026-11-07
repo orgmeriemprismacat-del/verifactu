@@ -1,3 +1,7 @@
+## 2026-11-07 · EXEC-MIGRACIO-RESOLUCIO-PAGAMENTS-2026-11-07-06
+
+**Encàrrec exprés de Meriem («doncs fe»):** resoldre els lots amb les fonts originals. [Resolució reproduïble](EXEC-MIGRACIO-RESOLUCIO-PAGAMENTS-2026-11-07-06.md): 12056 pagaments contrastats, 49 atribucions explícites recuperades de les notes i 721/722 diferències explicades (637 orígens cancel·lats i 84 sumes de fraccions). Un traspàs amb gestió queda separat, pendent de font de decisió i ledger. Els 1203 casos sense rebut explícit es concreten en 763 individuals, 390 de grup, 9 de pack i 41 anotacions administratives. 36 proves PASS i execució offline real; no crea moviments, ORIGIN, saldos o SQL, no altera C51 ni els altres fronts. Supera la classificació preliminar d'EXEC05, conservant-ne la traça; no acredita importació DEV ni rebuts bancaris nous.
+
 ## 2026-11-06 · EXEC-MIGRACIO-LOTS-PAGAMENTS-2026-11-06-05
 
 **ACORDADA per Meriem («fem»):** preparar la migració econòmica començant per pagaments i assignacions, mentre #1606 acaba l'estructura. [Primer bloc implementat i executat offline](EXEC-MIGRACIO-LOTS-PAGAMENTS-2026-11-06-05.md): 126 lots privats a partir del handoff existent; conserva 12056 moviments i assignacions, delimita 49 atribucions, 722 diferències i 1203 inscripcions amb factura i import però sense moviment atribuïble. 18 proves PASS. Cap nou CHARGE inferit, SQL remot, saldo, ledger o canvi del paquet C51. Preparació no equival a importació: zero payloads monetaris nous acreditats.
