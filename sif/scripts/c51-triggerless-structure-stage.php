@@ -49,7 +49,8 @@ function c51sources(PDO $db): array {
             &&is_file($root.'/'.$file)&&!is_link($root.'/'.$file)
             &&hash_equals((string)$sha,(string)hash_file('sha256',$root.'/'.$file)),'SOURCE_CHANGED: '.$file);
     }
-    $gap=c51file($root.'/scripts/migration/4bd-2026-10-29/sif_dev/migration_ledger_gap_2026_10_28.json');
+    $gap=c51file($root.'/scripts/migration/4bd-2026-10-29/sif_dev/migration_ledger_gap_2026_10_28.json',
+        '3e11ee500b450e7f5b63259f9049dcc7807baab826b63dd611d1165fb81d7ef6');
     c51require(count($gap['applied_ledger_filenames']??[])===58,'BASELINE58_DRIFT');
     $expected=array_fill_keys($gap['applied_ledger_filenames'],true);
     $expected['2026_10_02_000033_allow_usoc_course_change_execution.sql']=true;
