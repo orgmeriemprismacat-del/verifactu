@@ -47,6 +47,28 @@ final class HistoricalInvoiceIdentityMigrationRecoveryGuard
             . "        AND existing_claim.SOURCE_ID = fr.SOURCE_ID);";
     }
 
+    /** Closed UC011 technical identity projection in two ordered, recoverable stages.
+     * Original source hash is verified; never import or change any fiscal invoice.
+     * After the CREATE, recheck physical schema and source rows before INSERT.
+     */
+    public function executionStatements(\PDO $db, string $file, array $selectedOriginalNames=[]): array
+    {
+        $raw=$this->source($file);
+        if (!$this->qualify($db)) {
+            $start=strpos($raw,'CREATE TABLE IF NOT EXISTS historical_invoice_legacy_coverage (');
+            $end=strpos($raw,'INSERT INTO historical_invoice_legacy_coverage (');
+            $this->require(is_int($start) && is_int($end) && $end>$start,
+                'canonical UC011 CREATE and INSERT boundaries changed');
+            $create=trim(substr($raw,$start,$end-$start));
+            $this->require(str_starts_with($create,'CREATE TABLE IF NOT EXISTS historical_invoice_legacy_coverage (')
+                && str_ends_with($create,';') && substr_count($create,';')===1,
+                'UC011 one-statement CREATE is not qualified');
+            return [$create];
+        }
+        $next=$this->executionSql($db,$file);
+        return $next==='DO 0'?[]:[$next];
+    }
+
     public function assertAfter(\PDO $db, string $file): void
     {
         $this->source($file);
