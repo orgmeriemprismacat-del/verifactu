@@ -64,14 +64,17 @@ if (!is_array($values)) {
     throw new RuntimeException('Private runtime secrets file is invalid.');
 }
 
+// The private checkout uses the legacy WEB connector. Accept only its
+// database keys from this file and preserve explicit process configuration.
+$webDatabaseKeys = ['WEB_DB_HOST', 'WEB_DB_NAME', 'WEB_DB_USER', 'WEB_DB_PASSWORD', 'WEB_DB_PORT'];
 foreach ($values as $name => $value) {
-    if (!is_string($name) || preg_match('/^SIF_[A-Z0-9_]+$/D', $name) !== 1) {
+    if (!is_string($name) || !is_string($value)) {
         continue;
     }
-    if (!is_string($value)) {
-        continue;
+    if (preg_match('/^SIF_[A-Z0-9_]+$/D', $name) === 1
+        || (in_array($name, $webDatabaseKeys, true) && getenv($name) === false)) {
+        putenv($name . '=' . $value);
     }
-    putenv($name . '=' . $value);
 }
 
 $applyDevelopmentMailPolicy();
