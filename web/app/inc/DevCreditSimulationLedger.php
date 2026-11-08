@@ -80,7 +80,7 @@ final class DevCreditSimulationLedger
             if (!hash_equals((string) $previous['fingerprint'], $fingerprint)) {
                 throw new DomainException('SIM_IDEMPOTENCY_CONFLICT');
             }
-            return $previous['result'] + ['idempotency_reused' => true];
+            return array_replace($previous['result'], ['idempotency_reused' => true]);
         }
 
         if ($state['available'] !== $expectedCents) {
