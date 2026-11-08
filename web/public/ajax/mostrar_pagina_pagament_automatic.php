@@ -12,12 +12,14 @@ include PrismaWebLayout::path('Numero.php');
 include PrismaWebLayout::path('PagamentTallerAutomatic.php');
 include PrismaWebLayout::path('PagamentCursAutomatic.php');
 
+$stage = 'WEB_DB_CONNECT';
 try {
 	$connexio = new ConnexioBBDDSTMT();
 	$connexio->connectarBD();
 
 	// Selective promotion of the UC-106 v1 handoff from the owner PR #1004.
 	// USOC secretary handoff is still owned by #1004; do not enable it here.
+	$stage = 'TOKEN_AND_ENROLLMENT_ACCESS';
 	$accessToken = PayBrowserAccess::token('mostrar_pagina_pagament_automatic.php');
 	if (str_starts_with($accessToken, 'v1.')) {
 		// UC106 portal: reuse UC014's signed, expiring CURS handoff.
@@ -106,6 +108,7 @@ try {
 			throw new RuntimeException('UC019_DENIAL_REQUIRES_USOC2_HANDOFF', 409);
 		}
 	}
+	$stage = 'PAYMENT_ENROLLMENT_LOOKUP';
 	$mostrar = '';
 
 	// Select the payment product only when the durable IDPAG has one
@@ -129,6 +132,7 @@ try {
 	$stmt->fetch();
 	$connexio->closeStmt();
 
+	$stage = 'PAYMENT_RENDER';
 	if ( $tipusInsc == 'T' ) {
 		$pagamentInscripcio = new PagamentTallerAutomatic($originalIdPag);
 		$mostrar = $pagamentInscripcio->mostrar();
@@ -148,8 +152,26 @@ catch(Throwable $e) {
 
 	if ($e->getCode()==404)
 		echo mostrarPagina404();
-	else
+	else {
+		$knownReasons = [
+			'WEB_DATABASE_CONFIGURATION_INVALID',
+			'COURSE_CHECKOUT_TOKEN_INVALID',
+			'COURSE_CHECKOUT_TOKEN_EXPIRED',
+			'UC014_COURSE_CHECKOUT_HMAC_SECRET_NOT_CONFIGURED',
+			'COURSE_ACCESS_ENROLLMENT_NOT_UNIQUE',
+			'COURSE_ACCESS_ENROLLMENT_CHANGED',
+			'UC019_DENIAL_REQUIRES_USOC2_HANDOFF',
+			'PAYMENT_ENROLLMENT_NOT_UNIQUE',
+		];
+		$reason = in_array($e->getMessage(), $knownReasons, true)
+			? $e->getMessage() : 'UNCLASSIFIED';
+		error_log(sprintf(
+			'PAY_CHECKOUT_1501 stage=%s reason=%s class=%s code=%d source=%s:%d',
+			$stage, $reason, get_debug_type($e), (int) $e->getCode(),
+			basename($e->getFile()), $e->getLine()
+		));
 		echo missatgeError('1501');
+	}
 }
 
 ?>
