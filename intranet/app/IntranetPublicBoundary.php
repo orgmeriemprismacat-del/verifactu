@@ -44,6 +44,10 @@ final class IntranetPublicBoundary
                 $allowed[] = self::PREFIX . 'alumnes/pagaments';
                 $allowed[] = self::PREFIX . 'alumnes/pagaments/';
                 break;
+            case 'alumnes-validar-descomptes.php':
+                $allowed[] = self::PREFIX . 'alumnes/validar-descomptes';
+                $allowed[] = self::PREFIX . 'alumnes/validar-descomptes/';
+                break;
         }
         if (!is_string($path) || !in_array($path, $allowed, true)) return 'PATH_ONLY';
         if (!in_array(strtolower((string) ($req['HTTPS'] ?? '')), ['on', '1'], true)
