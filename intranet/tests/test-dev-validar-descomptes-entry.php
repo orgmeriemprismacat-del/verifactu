@@ -1,0 +1,107 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Comprovacio offline de la ruta historica de Validar descomptes a INTRA DEV.
+ * Sense connexions a BD, permisos nous, peticions HTTP o accions economiques.
+ */
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit(2); }
+$root = dirname(__DIR__);
+$problems = [];
+$checks = 0;
+$check = static function (bool $ok, string $name) use (&$checks, &$problems): void {
+    ++$checks;
+    if (!$ok) $problems[] = $name;
+};
+$read = static function (string $path) use ($root): string {
+    $absolute = $root . '/' . $path;
+    if (!is_file($absolute) || is_link($absolute)) {
+        throw new RuntimeException('MISSING_OR_SYMLINK: ' . $path);
+    }
+    $data = file_get_contents($absolute);
+    if (!is_string($data)) throw new RuntimeException('UNREADABLE: ' . $path);
+    return $data;
+};
+try {
+    $rewrite = $read('public/.htaccess');
+    $menu = $read('app/ajax/menu.php');
+    $home = $read('app/IntranetDevHome.php');
+    $gateway = $read('public/alumnes-validar-descomptes.php');
+    $page = $read('app/pages/alumnes-validar-descomptes.php');
+    $env = $read('app/IntranetRuntimeEnvironment.php');
+    $sensitive = $read('app/pages/validar-descomptes-sensibles.php');
+    $uc116 = $read('app/pages/uc116-justificants.php');
+    $uc019 = $read('app/UC019SecretaryAccess.php');
+    $uc116Gate = $read('app/UC116SecretaryAccess.php');
+    $uc020bGate = $read('app/UC020bSecretaryEvidenceGate.php');
+
+    $url = '/alumnes/validar-descomptes/';
+    $check(str_contains($rewrite, 'RewriteRule ^alumnes/validar-descomptes/?$ alumnes-validar-descomptes.php [END,QSA]'), 'REWRITE_MISSING');
+    $check(str_contains($menu, "'/alumnes/validar-descomptes/' => '/alumnes/validar-descomptes/'"), 'AJAX_MENU_UNLINKED');
+    $check(str_contains($home, "if (\$a['URL'] === '/alumnes/validar-descomptes/') return '/alumnes/validar-descomptes/';"), 'HOME_MENU_UNLINKED');
+    $check(str_contains($gateway, "IntranetPublicBoundary::enforce(__FILE__)"), 'PUBLIC_BOUNDARY_MISSING');
+    $check(str_contains($gateway, "/app/pages/alumnes-validar-descomptes.php"), 'GATEWAY_PRIVATE_TARGET_MISSING');
+    $check(str_contains($page, "require dirname(__DIR__) . '/inc/comprovarSessio.php'"), 'SESSION_RECHECK_MISSING');
+    $check(str_contains($page, 'UC019SecretaryAccess::assertEnabled()'), 'USOC_GUARD_MISSING');
+    $check(str_contains($page, 'UC116DiscountSummaryAccess::actor('), 'HISTORIC_READ_GUARD_MISSING');
+    $check(str_contains($page, 'UC116SecretaryAccess::assertEnabled()'), 'UC116_REVIEW_GUARD_MISSING');
+    $check(str_contains($page, 'UC020bSecretaryEvidenceGate::pageActor('), 'UC020B_REVIEW_GUARD_MISSING');
+    $check(str_contains($page, 'href="/validar-descomptes-sensibles.php"'), 'UC020B_LINK_MISSING');
+    $check(str_contains($page, 'href="/uc116-justificants.php"'), 'UC116_LINK_MISSING');
+    $check(!str_contains($page, '/js/alumnes-validar-descomptes.js'), 'LEGACY_MUTATING_JS_REACTIVATED');
+    $check(str_contains($sensitive, 'UC020bSecretaryEvidenceGate::assertEnabled()'), 'SENSITIVE_PAGE_GUARD_MISSING');
+    $check(str_contains($uc116, 'UC116SecretaryAccess::assertEnabled()'), 'UC116_PAGE_GUARD_MISSING');
+    $check(str_contains($uc116, 'sense exigir una nova acceptació'), 'OLD_REACCEPTANCE_TEXT');
+    foreach ([
+        'SIF_INTERNAL_API_KEY_ID', 'SIF_INTERNAL_API_SECRET',
+        'SIF_UC019_SECRETARIA_DEV_ENABLED', 'SIF_USOC_MANAGE_ROLES',
+        'SIF_UC116_SECRETARY_DEV_ENABLED', 'SIF_UC116_SECRETARY_ROLES',
+        'SIF_UC020B_SECRETARIA_DEV_ENABLED',
+        'SIF_UC020B_SECRETARIA_ACTION_ROLES_JSON',
+        'SIF_UC020B_SECRETARIA_PROJECTION_DEV_ENABLED',
+        'SIF_UC020B_GRANT_ADMIN_WEB_DEV_ENABLED',
+    ] as $key) {
+        $check(str_contains($env, "'$key'"), 'PRIVATE_ENV_KEY_MISSING:' . $key);
+    }
+    $check(str_contains($uc019, "getenv('SIF_ENV') !== 'development'"), 'USOC_NOT_DEV_ONLY');
+    $check(str_contains($uc116Gate, "getenv('SIF_ENV')!=='development'"), 'UC116_NOT_DEV_ONLY');
+    $check(str_contains($uc020bGate, "getenv('SIF_ENV') !== 'development'"), 'UC020B_NOT_DEV_ONLY');
+
+    require_once $root . '/app/IntranetPublicBoundary.php';
+    $file = $root . '/public/alumnes-validar-descomptes.php';
+    $base = [
+        'DOCUMENT_ROOT' => $root . '/public',
+        'SCRIPT_FILENAME' => $file,
+        'HTTP_HOST' => 'intranet-dev.prisma.cat',
+        'REQUEST_URI' => $url,
+        'HTTPS' => 'on',
+        'SERVER_PORT' => '443',
+    ];
+    $check(IntranetPublicBoundary::inspect($base, $file) === null, 'ALIAS_BOUNDARY_DENIED');
+    $check(IntranetPublicBoundary::inspect(array_replace($base, [
+        'REQUEST_URI' => '/alumnes/validar-descomptes'
+    ]), $file) === null, 'ALIAS_WITHOUT_TRAILING_SLASH_DENIED');
+    $check(IntranetPublicBoundary::inspect(array_replace($base, [
+        'REQUEST_URI' => '/alumnes/validar-descomptes/altres'
+    ]), $file) === 'PATH_ONLY', 'UNKNOWN_SUBROUTE_ALLOWED');
+    $check(IntranetPublicBoundary::inspect(array_replace($base, [
+        'HTTP_HOST' => 'intranet-pre.prisma.cat'
+    ]), $file) === 'HOST_ONLY', 'OTHER_HOST_ALLOWED');
+    $check(IntranetPublicBoundary::inspect(array_replace($base, [
+        'DOCUMENT_ROOT' => $root
+    ]), $file) === 'PRIVATE_DOCUMENT_ROOT', 'PRIVATE_ROOT_ALLOWED');
+    $check(IntranetPublicBoundary::inspect(array_replace($base, [
+        'HTTPS' => 'off', 'SERVER_PORT' => '80'
+    ]), $file) === 'HTTPS_REQUIRED', 'INSECURE_REQUEST_ALLOWED');
+} catch (Throwable $error) {
+    $problems[] = 'EXCEPTION: ' . $error->getMessage();
+}
+echo json_encode([
+    'audit' => 'INTRA_DEV_DISCOUNT_ENTRY_BOUNDARY',
+    'status' => $problems === [] ? 'OFFLINE_PASS_HOST_E2E_PENDING' : 'NO_GO',
+    'checks' => $checks,
+    'errors' => $problems,
+    'host_verified' => false,
+    'flags_changed' => false,
+], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), "\n";
+exit($problems === [] ? 0 : 2);
