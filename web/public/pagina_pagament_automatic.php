@@ -4,6 +4,11 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
 <html lang="ca" prefix="og: http://ogp.me/ns# fb: http://ogp.me/ns/fb# video: http://ogp.me/ns/video#">
 	<head>
+<?php
+$payView = $_GET['view'] ?? '';
+if (!is_string($payView) || !preg_match('/^[a-f0-9]{16}$/D', $payView)) $payView = '';
+?>
+<script>window.prismaPayBrowserView = <?= json_encode($payView) ?>;</script>
 <script src="/js1619773569/pay-browser-privacy.js?ver=1"></script>
 <script defer src="/js1619773569/fontawesome-free-7.3.1.min.js"></script>
 <script src="/js1619773569/prisma-pay.js?ver=2"></script>
@@ -35,7 +40,7 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 			$('head').append(footerCSS);
 		</script>
 		<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/pagamentInscripcio.min.css?ver=5.0' />
-		<script async src="/js1619773569/mostrarPagamentAutomatic.min.js?ver=pay-uc087-academic-lookup-20261026-web-flow-20261030"></script>
+		<script async src="/js1619773569/mostrarPagamentAutomatic.min.js?ver=pay-course-path-20261108"></script>
 		<script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/lazysizes.min.js?ver=1.0"></script>
 		<script async src="/js1619773569/bootstrap-4.5.0.min.js"></script>
 	</body>
