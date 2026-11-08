@@ -12,6 +12,8 @@ try {
     if(($_SERVER['REQUEST_METHOD']??'')!=='POST') {
         header('Allow: POST'); throw new RuntimeException('Method not allowed.',405);
     }
+    require_once dirname(__DIR__, 3).'/app/IntranetRuntimeEnvironment.php';
+    IntranetRuntimeEnvironment::load();
     if(getenv('SIF_ENV')!=='development'
         || getenv('SIF_UC020B_SECRETARIA_DEV_ENABLED')!=='1'
         || getenv('SIF_UC020B_GRANT_ADMIN_WEB_DEV_ENABLED')!=='1'
