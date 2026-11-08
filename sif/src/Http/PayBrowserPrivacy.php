@@ -128,9 +128,11 @@ final class PayBrowserPrivacy
                 $hosts = ['development' => 'pay-dev.prisma.cat', 'test' => 'pay-test.prisma.cat',
                     'preproduction' => 'pay-pre.prisma.cat', 'production' => 'pay.prisma.cat'];
                 $host = $hosts[(string) getenv('SIF_ENV')] ?? '';
-                if ($host === '' || ($_SERVER['HTTP_HOST'] ?? '') !== $host
-                    || ($_SERVER['HTTP_ORIGIN'] ?? '') !== 'https://' . $host
-                ) {
+                $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+                $sameOrigin = $origin === 'https://' . $host
+                    || ($host === 'pay-dev.prisma.cat' && $origin === 'null'
+                        && ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') === 'same-origin');
+                if ($host === '' || ($_SERVER['HTTP_HOST'] ?? '') !== $host || !$sameOrigin) {
                     http_response_code(403);
                     return true;
                 }
