@@ -10,6 +10,9 @@ Restauració del perfil i la ruta originals dins del shell autenticat actual, fo
 ## 2026-11-05 · DEC-WEB-PAY-HASH-DIRECTE-2026-11-05-01 — hash de PACK i pagaments en el path
 **ACORDADA per la responsable i contrastada amb `original/web`:** `/packs/confirmacio/HASH` i `/pagaments/HASH`, sense fragment `#` ni redirect netejant la URL. El server PAY resol les identitats de matrícula/IDPAG amb els guards actuals i intercanvia tokens amb cookies HttpOnly/selector intern; WEB manté els emails i autenticació demanats. Supera la proposta de `#HASH` tancada #1565. PRs #1557, #1563, #1566; checkout privat/FTP independent #1564. **PREPARADA EN BRANQUES / NO HTTP NI FTP REAL VERIFICATS.** [Decisió](DEC-WEB-PAY-HASH-DIRECTE-2026-11-05-01.md).
 
+## 2026-11-08 · DEC-WEB-PAY-CURS-HASH-DIRECTE-2026-11-08-01 — URL originals de confirmació i pagament de curs
+**ACORDADA per la responsable:** conservar el token al camí a `/pagament/HASH` i `/confirmacio/SLUG/TOKEN`. [Decisió](DEC-WEB-PAY-CURS-HASH-DIRECTE-2026-11-08-01.md).
+
 ## 2026-11-04 · DEC-WEB-INSCRIPCIONS-SMTP-FORMACIO-2026-11-04-01 — remitent d'inscripcions i destinataris de resguard
 **ACORDADA per la responsable:** passar `From/To: inscripcions@prisma.cat` a `inscripcions@formacio.prisma.cat` i `resguard.secretaria@prisma.cat` a `resguard.secretaria@formacio.prisma.cat` als escriptors WEB d'inscripció revisats; el correu curt **manté** les credencials originals de `autentificacioInscripcioCopiaInscripcions`, sense substituir-les per `autentificacioInscripcio` (correcció expressa posterior de la responsable). `WEB_DEV_SMTP_MODE=redirect` conserva destinació de proves, prefix `[DEV · ...]` i From configurat: verificar que el compte SMTP original d'inscripcions autoritza el nou From abans del desplegament. Sense canvis a SIF/PAY, SMTP real o pagaments. **IMPLEMENTAT EN BRANCA / NO PROVAT AL HOSTING / NO DESPLEGAT.** [Decisió](DEC-WEB-INSCRIPCIONS-SMTP-FORMACIO-2026-11-04-01.md).
 
