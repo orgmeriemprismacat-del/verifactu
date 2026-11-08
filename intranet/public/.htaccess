@@ -23,3 +23,5 @@ RewriteRule ^superadministracio/gestionar-accessos/?$ gestionar-accessos.php [EN
 RewriteRule ^alumnes/mostrar-alumne/?$ alumnes-mostrar-alumne.php [END,QSA]
 RewriteRule ^alumnes/factura/?$ alumnes-factura.php [END,QSA]
 RewriteRule ^alumnes/pagaments/?$ alumnes-pagaments.php [END,QSA]
+# Validar descomptes: ruta historica amb gateway autenticat a public/.
+RewriteRule ^alumnes/validar-descomptes/?$ alumnes-validar-descomptes.php [END,QSA]
