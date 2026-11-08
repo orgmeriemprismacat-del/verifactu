@@ -8,6 +8,8 @@ header('X-Frame-Options: DENY');
 header('Referrer-Policy: no-referrer');
 
 try {
+    require_once dirname(__DIR__, 2).'/app/IntranetRuntimeEnvironment.php';
+    IntranetRuntimeEnvironment::load();
     if(getenv('SIF_ENV')!=='development'
         || getenv('SIF_UC020B_GRANT_ADMIN_WEB_DEV_ENABLED')!=='1'
         || getenv('SIF_UC116_GRANT_ADMIN_ENABLED')!=='1') {
