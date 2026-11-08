@@ -34,6 +34,8 @@ try {
     $uc019 = $read('app/UC019SecretaryAccess.php');
     $uc116Gate = $read('app/UC116SecretaryAccess.php');
     $uc020bGate = $read('app/UC020bSecretaryEvidenceGate.php');
+    $grantPage = $read('app/pages/administrar-descomptes-sensibles.php');
+    $grantPost = $read('app/ajax/alumnes/manageSensitiveDiscountGrants.php');
 
     $url = '/alumnes/validar-descomptes/';
     $check(str_contains($rewrite, 'RewriteRule ^alumnes/validar-descomptes/?$ alumnes-validar-descomptes.php [END,QSA]'), 'REWRITE_MISSING');
@@ -66,6 +68,11 @@ try {
     $check(str_contains($uc019, "getenv('SIF_ENV') !== 'development'"), 'USOC_NOT_DEV_ONLY');
     $check(str_contains($uc116Gate, "getenv('SIF_ENV')!=='development'"), 'UC116_NOT_DEV_ONLY');
     $check(str_contains($uc020bGate, "getenv('SIF_ENV') !== 'development'"), 'UC020B_NOT_DEV_ONLY');
+    foreach (['UC019' => $uc019, 'UC116' => $uc116Gate, 'UC020B' => $uc020bGate,
+        'GRANT_PAGE' => $grantPage, 'GRANT_POST' => $grantPost] as $name => $source) {
+        $check(str_contains($source, 'IntranetRuntimeEnvironment::load();'),
+            'PRIVATE_CONFIG_NOT_LOADED_BEFORE_GATE:' . $name);
+    }
 
     require_once $root . '/app/IntranetPublicBoundary.php';
     $file = $root . '/public/alumnes-validar-descomptes.php';
