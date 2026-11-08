@@ -64,15 +64,18 @@ if (!is_array($values)) {
     throw new RuntimeException('Private runtime secrets file is invalid.');
 }
 
-// The private checkout uses the legacy WEB connector. Accept only its
-// database keys from this file and preserve explicit process configuration.
-$webDatabaseKeys = ['WEB_DB_HOST', 'WEB_DB_NAME', 'WEB_DB_USER', 'WEB_DB_PASSWORD', 'WEB_DB_PORT'];
+// Accept only the private checkout's explicit non-SIF keys and preserve
+// existing process configuration for them.
+$checkoutKeys = [
+    'WEB_DB_HOST', 'WEB_DB_NAME', 'WEB_DB_USER', 'WEB_DB_PASSWORD', 'WEB_DB_PORT',
+    'UC014_COURSE_CHECKOUT_HMAC_SECRET',
+];
 foreach ($values as $name => $value) {
     if (!is_string($name) || !is_string($value)) {
         continue;
     }
     if (preg_match('/^SIF_[A-Z0-9_]+$/D', $name) === 1
-        || (in_array($name, $webDatabaseKeys, true) && getenv($name) === false)) {
+        || (in_array($name, $checkoutKeys, true) && getenv($name) === false)) {
         putenv($name . '=' . $value);
     }
 }
