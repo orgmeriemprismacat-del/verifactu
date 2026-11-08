@@ -42,3 +42,9 @@ h2,.h2{font-size:1.71rem;line-height:2.33rem}h2 .nom-curs{color:var(--text-gray)
     min-width:0
   }
 }
+
+.prisma-container #credit_saldo_dev_actions .credit-saldo-dev-buttons{display:flex;flex-wrap:wrap;gap:9px}
+.prisma-container #credit_saldo_dev_actions button{padding:8px 12px;border:1px solid #496baa;border-radius:4px;background:#fff;color:#244477;cursor:pointer}
+.prisma-container #credit_saldo_dev_actions button:disabled{opacity:.6;cursor:not-allowed}
+.prisma-container #credit_saldo_dev_test_key{max-width:330px}
+.prisma-container #credit_saldo_dev_result{overflow-wrap:anywhere}
