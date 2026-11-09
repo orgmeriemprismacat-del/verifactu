@@ -21,6 +21,25 @@ final class RedsysQueueCronRunRecorder
         'WORKER_SETUP', 'CLAIM_OR_PROCESS',
     ];
 
+    /** Record that RUN was requested but the explicit enable flag is OFF. */
+    public static function blocked(string $root): bool
+    {
+        try {
+            $at = gmdate('Y-m-d\TH:i:s\Z');
+            return self::write($root, [
+                'started_at_utc' => $at,
+                'finished_at_utc' => $at,
+                'environment' => 'development',
+                'mode' => 'RUN',
+                'status' => 'BLOCKED',
+                'ok' => false,
+                'error_code' => 'REDSYS_CRON_DISABLED',
+            ]);
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
     public static function start(string $root): bool
     {
         $startedAt = gmdate('Y-m-d\TH:i:s\Z');
