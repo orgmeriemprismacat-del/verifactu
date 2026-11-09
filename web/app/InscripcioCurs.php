@@ -577,7 +577,7 @@ class InscripcioCurs {
           </div>";
       } else {
       $checkCarnetFile = "<div id='cnt_input_carnet' class='form-group field-wrap position-relative d-none'>
-         <font id='text_carnet'>Adjunta la foto del carnet:</font> <input class='mr-2' type='file' name='carnet' id='carnet'>
+         <label id='text_carnet' for='carnet'>Adjunta el document acreditatiu (PDF, JPG o PNG, màxim 2 MB):</label> <input class='mr-2' type='file' name='carnet' id='carnet' accept='.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png'>
          <span id='carnet_erroni'></span>
          <p class='mt-2'>
          Les dades de les acreditacions es mantindran exclusivament per verificar el descompte corresponent i seran eliminades un cop finalitzat aquest procés, garantint la seva confidencialitat.
