@@ -1,0 +1,112 @@
+'use strict';
+// UI-only regression contract for the 11-field review reported on PAY-DEV.
+// These checks do not replace PHP, real browser, hosting or Redsys tests.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const {sourcePath} = require('./support/source-tree.cjs');
+const root = path.resolve(__dirname, '../..');
+const read = (p) => fs.readFileSync(sourcePath(path.join(root, p)), 'utf8');
+const raw = (p) => fs.readFileSync(path.join(root, p), 'utf8');
+
+const page = read('web/pagina_confirmar_facturacio_automatic.php');
+const shell = read('web/js1619773569/pay-billing-confirmation-shell.js');
+const payment = read('web/PagamentCursAutomatic.php');
+const pageMirror = raw('sif/private/checkout-release/pagina_confirmar_facturacio_automatic.php');
+const scriptMirror = raw('sif/private/checkout-release/js1619773569/pay-billing-confirmation-shell.js');
+const courseMirror = raw('sif/private/checkout-release/PagamentCursAutomatic.php');
+assert.equal(page, pageMirror, 'new fiscal UX must reach tracked PAY checkout-release');
+assert.equal(shell, scriptMirror, 'new fiscal UX script must reach tracked PAY checkout-release');
+assert.equal(payment, courseMirror, 'new student name constraints must reach tracked PAY checkout-release');
+
+// The canonical shared header/footer fragments remain the sole sources of chrome.
+for (const ajax of ['/ajax/mostrar_header_2.php', '/ajax/mostrar_footer_2.php']) {
+  assert.ok(shell.includes(ajax), 'must reuse PrisMa shared fragment ' + ajax);
+}
+assert.ok(shell.includes("credentials: 'omit'"), 'fragments cannot send fiscal cookies');
+assert.ok(shell.includes("fragment.querySelectorAll(blocked)"), 'header/footer remain sanitized');
+
+// The icon font CSS refers to these exact two CDNs. Only font-src is allowed
+// to load them; no new script/connect/form destinations are authorised.
+for (const csp of [
+  page,
+  raw('sif/public/.htaccess'),
+  raw('sif/src/Http/PayBrowserPrivacy.php'),
+]) {
+  for (const host of ['https://cdnjs.cloudflare.com', 'https://use.fontawesome.com']) {
+    assert.ok(csp.includes(host), 'Font Awesome icon font host missing from CSP: ' + host);
+  }
+}
+assert.ok(page.includes("script-src 'self'") && page.includes("connect-src 'self'")
+  && page.includes("form-action 'self'"), 'the sensitive fiscal page must keep strict destinations');
+
+// No fake "safe purchase" kicker, no misleading navigation link.
+assert.ok(!page.includes('PrisMa · Compra segura'));
+assert.ok(page.includes("Dades de l'alumne</li>"));
+assert.ok(page.includes('id="billing-back-to-previous"'));
+assert.ok(shell.includes('window.history.back()'));
+assert.match(page, /\.billing-card h1\{color:var\(--text-dark-gray/);
+assert.match(page, /\.billing-intro\{margin:15px 0 0/);
+assert.ok(page.includes('.billing-actions .boto-blau') && page.includes('white-space:nowrap'));
+assert.ok(!page.includes('.billing-actions button:hover,.billing-actions button:focus-visible'),
+  'shared PrisMa button hover should not be overridden');
+
+// Default is a text summary (not a disabled-looking form). The button appears
+// after the data, the actual form is revealed only on edit/invalid.
+const summary = page.indexOf('id="billing-initial-summary"');
+const toggle = page.indexOf('id="billing-edit-toggle"');
+const editable = page.indexOf('id="billing-editable-fields"');
+const advisory = page.indexOf('id="billing-fiscal-advisory-heading"');
+const reviewButton = page.indexOf('>Revisar i continuar</button>');
+assert.ok(summary > 0 && summary < toggle && toggle < editable && editable < advisory && advisory < reviewButton,
+  'text summary -> optional edit -> fiscal notice -> review button order');
+assert.ok(shell.includes('summary.hidden = false') && shell.includes('fields.hidden = true')
+  && shell.includes("toggle.addEventListener('click'"), 'read-only summary must be progressive enhancement');
+assert.ok(shell.includes('fields.hidden = false') && shell.includes("editForm.addEventListener('invalid'"),
+  'invalid fields must reveal the editor before the browser tries to focus');
+assert.ok(!page.includes('<dt>Pagador declarat</dt>'));
+assert.ok(page.includes('Dades de la matrícula') && page.includes('Destinatari de la factura')
+  && page.includes('Dades del pagament'), 'review keeps student, fiscal and payment identities distinct');
+assert.ok(page.includes('id="billing-document-details"'), 'foreign identification details are only additional fiscal fields');
+assert.ok(page.includes('FiscalRecipientIdentification::fieldsHtml($billing)'));
+assert.ok(page.includes("billing_client_error") || page.includes('id="billing-client-error"'),
+  'client errors must have an accessible place');
+
+// One-character academic name is blocked before checkout and native fallback.
+assert.equal((payment.match(/minlength='2'/g) || []).length, 2, 'both CURS presentations must require two chars');
+for (const jsPath of [
+  'web/js1619773569/mostrarPagamentAutomatic.min.js',
+  'web/js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js',
+]) {
+  const js = read(jsPath);
+  const mirror = raw('sif/private/checkout-release/js1619773569/' + path.basename(jsPath));
+  assert.ok(js.includes('Array.from(String(valor ||'), 'missing academic name length preflight');
+  assert.ok(js.includes("Escriu almenys 2 caràcters del nom de l'alumne inscrit"));
+  assert.ok(mirror.includes("Escriu almenys 2 caràcters del nom de l'alumne inscrit"));
+}
+for (const checkout of [
+  'web/public/pagina_pagament_automatic.php',
+  'sif/private/checkout-release/pagina_pagament_automatic.php',
+  'web/public/pagina_confirmacio_inscripcio_automatic.php',
+  'sif/private/checkout-release/pagina_confirmacio_inscripcio_automatic.php',
+]) assert.ok(raw(checkout).includes('-ux-validation-20261109'),
+  'course scripts must be cache-busted after native validation changes');
+
+// Incomplete prefilled address/province must be explained before a POST 422.
+assert.ok(page.includes('billingPrefillWarnings'));
+assert.ok(page.includes("L'adreça fiscal") || page.includes("l'adreça fiscal"));
+assert.ok(page.includes('Cal completar la província del domicili fiscal'));
+assert.ok(shell.includes("message: 'Cal completar la província del domicili fiscal.'"));
+assert.ok(shell.includes("get('bill-address')") || shell.includes("'bill-address':"));
+assert.ok(page.includes('data-billing-error-field=') && shell.includes('data-billing-error-field'),
+  'server-side 422 must focus only the invalid fiscal field, not echo personal data');
+
+// Mandatory pre-intent barriers are unchanged.
+assert.ok(page.includes('CourseCheckoutPostGuard::authorize'));
+assert.ok(page.includes('CourseBillingConfirmation::review('));
+assert.ok(page.includes('name="billing_review_nonce"'));
+assert.ok(page.includes('name="billing_final_action" value="confirm"'));
+assert.equal((page.match(/<form\b/g) || []).length, 2);
+assert.ok(!/checkout_token|billing_csrf|billing_confirmation_nonce|localStorage|sessionStorage/.test(shell),
+  'UI JavaScript must not handle fiscal credentials');
+console.log('UC014 fiscal UI: 11 issues, CSP, validation and PAY mirror invariants PASS');
