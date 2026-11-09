@@ -258,11 +258,16 @@ final class Uc020bDocumentReadyNotifier
         $id=(int)($enrollment['ID']??0);
         $course=htmlspecialchars((string)($enrollment['CURS']??''),ENT_QUOTES,'UTF-8');
         if ($kind==='STUDENT') {
-            return '<p>Hem rebut la teva sol·licitud d’inscripció i el document acreditatiu.</p>'
-                .'<p>Secretaria revisarà la documentació. Un cop confirmada la sol·licitud, '
-                .'t’informarem sobre la reserva de plaça i els passos per al pagament.</p>'
+            // Same sequence as the original documentary-discount confirmation:
+            // greeting, receipt, staff review, conditional reservation/payment.
+            // No identifying/sensitive data, grant, payment URL or document.
+            return '<p>Benvolgut/da,</p>'
+                .'<p>Hem rebut la teva sol·licitud d’inscripció i el document acreditatiu.</p>'
+                .'<p>Secretaria revisarà la documentació i el descompte sol·licitat.</p>'
+                .'<p>Un cop s’hagi validat, acabarem el procés de reserva de la plaça '
+                .'i t’enviarem les indicacions per fer el pagament amb el descompte.</p>'
                 .'<p>De moment no has de fer cap pagament. No hi ha plaça reservada ni factura.</p>'
-                .'<p>Per a qualsevol consulta, contacta amb Secretaria PrisMa.</p>';
+                .'<p>Per a qualsevol consulta, no dubtis a posar-te en contacte amb Secretaria PrisMa.</p>';
         }
         return '<p>Hi ha una sol·licitud de matrícula pendent de verificació documental.</p>'
             .'<p>Referència interna: '.htmlspecialchars((string)$id,ENT_QUOTES,'UTF-8').'. '
