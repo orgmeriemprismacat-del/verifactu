@@ -27,7 +27,9 @@ $billingMarketingBase = $billingWebAssetsBase !== '' ? $billingWebAssetsBase : '
 header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-src 'self'; "
     . "style-src 'self' " . $billingWebAssetsBase . " 'unsafe-inline'; "
     . "img-src 'self' " . $billingWebAssetsBase . " data:; "
-    . "font-src 'self' " . $billingWebAssetsBase . " data:; "
+    // Only icon font hosts already referenced by PrisMa's shared Font Awesome CSS.
+    . "font-src 'self' " . $billingWebAssetsBase
+    . " https://cdnjs.cloudflare.com https://use.fontawesome.com data:; "
     . "form-action 'self'; base-uri 'none'; frame-ancestors 'none'; "
     . "frame-src 'none'; object-src 'none'");
 header('Content-Type: text/html; charset=utf-8');
@@ -249,6 +251,31 @@ try {
         exit('No s\'ha pogut confirmar la facturació. Torna a la pàgina de pagament o contacta amb secretaria.');
     }
 }
+// Guidance only, never a substitute for CourseBillingConfirmation::normalize().
+// Pre-existing WEB data may contain a one-character address or no province;
+// warn before the first review rather than making the buyer discover a 422.
+$billingPrefillWarnings = [];
+if (!$reviewScreen) {
+    $advisoryFields = [
+        'name' => ['el nom o la raó social', 2],
+        'address' => ["l'adreça fiscal", 3],
+        'cp' => ['el codi postal', 2],
+        'city' => ['la població', 2],
+    ];
+    foreach ($advisoryFields as $field => [$label, $minimum]) {
+        $count = preg_match_all('/./us', trim((string) ($billing[$field] ?? '')));
+        if (!is_int($count) || $count < $minimum) {
+            $billingPrefillWarnings[] = 'Cal completar ' . $label . ' (mínim ' . $minimum . ' caràcters).';
+        }
+    }
+    if (strtoupper(trim((string) ($billing['country'] ?? ''))) === 'ES'
+        && trim((string) ($billing['province'] ?? '')) === '') {
+        $billingPrefillWarnings[] = 'Cal completar la província del domicili fiscal.';
+    }
+    if (filter_var((string) ($billing['email'] ?? ''), FILTER_VALIDATE_EMAIL) === false) {
+        $billingPrefillWarnings[] = 'Cal revisar el correu de facturació.';
+    }
+}
 ?>
 <!doctype html>
 <html lang="ca">
@@ -364,7 +391,7 @@ try {
       .billing-progress li{gap:4px}
     }
   </style>
-  <script defer src="/js1619773569/pay-billing-confirmation-shell.js?ver=20261109-1"></script>
+  <script defer src="/js1619773569/pay-billing-confirmation-shell.js?ver=uc014-fiscal-ux-20261109"></script>
 </head>
 <body class="index billing-checkout" data-prisma-shell="<?= $billingWebAssetsBase !== '' ? 'enabled' : 'fallback' ?>">
 <a class="billing-skip-link" href="#contingut-principal">Salta al formulari de facturació</a>
@@ -383,14 +410,13 @@ try {
   </div>
 </header>
 <main id="contingut-principal" class="prisma-container container billing-page">
-  <ol class="billing-progress" aria-label="Passos de la inscripció">
-    <li class="is-complete">Inscripció</li>
+  <ol class="billing-progress" aria-label="Etapes del pagament; no són enllaços de navegació">
+    <li class="is-complete" aria-label="Dades de l'alumne completades">Dades de l'alumne</li>
     <li class="is-current" aria-current="step">Dades fiscals</li>
     <li>Pagament</li>
   </ol>
   <section class="billing-card" aria-labelledby="billing-heading">
     <div class="billing-card-heading">
-      <span class="billing-kicker">PrisMa · Compra segura</span>
       <h1 id="billing-heading">Confirma les dades de facturació</h1>
       <p class="billing-intro">Comprova les dades de la persona o entitat que rebrà la factura abans de continuar.</p>
     </div>
@@ -489,12 +515,41 @@ try {
           <span>Accepto expressament aquesta oferta i el seu preu abans de continuar</span>
         </label>
 <?php endif; ?>
-        <div class="billing-edit-tools">
-          <p class="billing-help">Comprova que el destinatari fiscal correspon a la persona o entitat que realment contracta el servei. Que una escola faci el pagament no determina, per si sol, qui és el destinatari fiscal.</p>
-          <button id="billing-edit-toggle" class="billing-secondary" type="button" hidden aria-controls="billing-editable-fields" aria-pressed="false">Modificar dades fiscals</button>
-          <p id="billing-edit-message" class="billing-help" role="status">Dades fiscals preemplenades. Revisa-les abans de continuar.</p>
+        <p class="billing-help billing-fiscal-explanation">Comprova que el destinatari fiscal correspon a la persona o entitat que realment contracta el servei. Que una escola faci el pagament no determina, per si sol, qui és el destinatari fiscal.</p>
+        <section id="billing-initial-summary" class="billing-initial-summary" aria-labelledby="billing-initial-summary-heading" hidden>
+          <h2 id="billing-initial-summary-heading">Dades de facturació</h2>
+          <dl class="billing-review-grid">
+            <div><dt>Nom o raó social</dt><dd><?= billingEscape($billing['name'] ?? '') ?></dd></div>
+            <div><dt>NIF o document fiscal</dt><dd><?= billingEscape($billing['nif'] ?? '') ?></dd></div>
+            <div class="billing-review-wide"><dt>Adreça fiscal</dt><dd><?= billingEscape($billing['address'] ?? '') ?></dd></div>
+            <div><dt>Codi postal</dt><dd><?= billingEscape($billing['cp'] ?? '') ?></dd></div>
+            <div><dt>Població</dt><dd><?= billingEscape($billing['city'] ?? '') ?></dd></div>
+            <div><dt>Província o regió</dt><dd><?= trim((string) ($billing['province'] ?? '')) !== '' ? billingEscape($billing['province']) : 'Pendent de completar' ?></dd></div>
+            <div><dt>País del domicili</dt><dd><?= billingEscape($billing['country'] ?? '') ?></dd></div>
+            <div><dt>Correu de facturació</dt><dd><?= billingEscape($billing['email'] ?? '') ?></dd></div>
+            <div><dt>Tipus de document fiscal</dt><dd><?= billingEscape($billing['id_type'] ?? (($billing['country'] ?? '') === 'ES' ? 'NIF' : 'Pendent de confirmar')) ?><?= !empty($billing['id_country']) ? ' · ' . billingEscape($billing['id_country']) : '' ?></dd></div>
+          </dl>
+        </section>
+<?php if ($billingPrefillWarnings !== []): ?>
+        <div class="billing-notice billing-warning billing-prefill-warning" role="alert">
+          <strong>Cal completar les dades fiscals abans de continuar:</strong>
+          <ul>
+<?php foreach ($billingPrefillWarnings as $warning): ?>
+            <li><?= billingEscape($warning) ?></li>
+<?php endforeach; ?>
+          </ul>
         </div>
-        <div id="billing-editable-fields" class="billing-fields">
+<?php endif; ?>
+        <div id="billing-client-error" class="billing-notice billing-warning" role="alert" hidden></div>
+        <div class="billing-edit-tools">
+          <button id="billing-edit-toggle" class="billing-secondary" type="button" hidden aria-controls="billing-editable-fields" aria-expanded="false">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z"/></svg>
+            Modificar dades fiscals
+          </button>
+          <p id="billing-edit-message" class="billing-help" role="status" hidden></p>
+        </div>
+        <div id="billing-editable-fields">
+          <div class="billing-fields">
           <div class="billing-field billing-field--wide">
             <label for="bill-name">Nom i cognoms o raó social</label>
             <input class="form-control" required id="bill-name" maxlength="120" name="billing_name" value="<?= billingEscape($billing['name']) ?>">
@@ -529,6 +584,7 @@ try {
           </div>
         </div>
         <?= FiscalRecipientIdentification::fieldsHtml($billing) ?>
+        </div>
         <section class="billing-fiscal-advisory" aria-labelledby="billing-fiscal-advisory-heading">
           <span class="billing-fiscal-advisory-icon" aria-hidden="true">i</span>
           <div class="billing-fiscal-advisory-copy">
