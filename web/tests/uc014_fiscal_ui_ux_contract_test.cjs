@@ -57,7 +57,7 @@ const summary = page.indexOf('id="billing-initial-summary"');
 const toggle = page.indexOf('id="billing-edit-toggle"');
 const editable = page.indexOf('id="billing-editable-fields"');
 const advisory = page.indexOf('id="billing-fiscal-advisory-heading"');
-const reviewButton = page.indexOf('>Revisar i continuar</button>');
+const reviewButton = page.indexOf('>Continuar amb el pagament</span>');
 assert.ok(summary > 0 && summary < toggle && toggle < editable && editable < advisory && advisory < reviewButton,
   'text summary -> optional edit -> fiscal notice -> review button order');
 assert.ok(shell.includes('summary.hidden = false') && shell.includes('fields.hidden = true')
