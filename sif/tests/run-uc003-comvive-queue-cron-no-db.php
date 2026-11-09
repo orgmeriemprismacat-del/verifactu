@@ -15,7 +15,10 @@ if (!is_string($source) || $source === '') {
 }
 $root = sys_get_temp_dir() . '/uc003-cron-' . bin2hex(random_bytes(8));
 if (!mkdir($root, 0700)) throw new RuntimeException('Cannot create private fixture');
+$recorderSource = file_get_contents(dirname(__DIR__) . '/src/Service/RedsysPreflightResultRecorder.php');
+if (!is_string($recorderSource) || $recorderSource === '') throw new RuntimeException('Recorder unavailable');
 $files = [
+    'src/Service/RedsysPreflightResultRecorder.php' => $recorderSource,
     'scripts/comvive-redsys-queue-cron.php' => $source,
     'config/sif.php' => <<<'FIXTURE'
 <?php
@@ -26,7 +29,9 @@ return ['env' => getenv('UC003_ENV') ?: 'development'];
 FIXTURE,
     'scripts/preflight-redsys-callback-queue.php' => <<<'FIXTURE'
 <?php
-echo json_encode(['ok' => true, 'mode' => 'PREFLIGHT', 'writes' => 0]), PHP_EOL;
+echo json_encode(['ok' => true, 'mode' => 'PREFLIGHT', 'writes' => 0,
+    'read_only' => true, 'environment' => 'development',
+    'checks' => ['database_connectivity' => true]]), PHP_EOL;
 exit(0);
 FIXTURE,
     'scripts/process-redsys-callback-queue.php' => <<<'FIXTURE'
@@ -53,7 +58,7 @@ $cases = [
 $passed = 0;
 $failed = 0;
 try {
-    foreach (['scripts', 'config'] as $dir) {
+    foreach (['scripts', 'config', 'src', 'src/Service', 'private'] as $dir) {
         if (!mkdir($root . '/' . $dir, 0700)) throw new RuntimeException('Cannot create fixture directory');
     }
     foreach ($files as $path => $bytes) {
@@ -63,6 +68,8 @@ try {
     }
 
     foreach ($cases as [$label, $overrides, $status, $expect]) {
+        $reportPath = $root . '/private/logs/redsys-preflight-last.json';
+        if (is_file($reportPath)) unlink($reportPath);
         $env = array_replace([
             'UC003_ENV' => 'development',
             'UC003_CONFIG_FAILURE' => '0',
@@ -85,6 +92,16 @@ try {
         if ($status === 0) {
             $ok = $ok && $stderr === '' && is_array($body)
                 && ($body['ok'] ?? null) === true && ($body['mode'] ?? null) === $expect;
+            if ($expect === 'PREFLIGHT') {
+                $report = is_file($reportPath) ? json_decode((string) file_get_contents($reportPath), true) : null;
+                $ok = $ok && is_array($report) && ($report['ok'] ?? null) === true
+                    && ($report['read_only'] ?? null) === true
+                    && ($report['checks']['database_connectivity'] ?? null) === true
+                    && preg_match('/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$/D', (string) ($report['checked_at_utc'] ?? '')) === 1
+                    && (fileperms($reportPath) & 0777) === 0600;
+            } else {
+                $ok = $ok && !is_file($reportPath);
+            }
             if ($expect === 'WORKER') {
                 $argv = $body['argv'] ?? null;
                 $ok = $ok && is_array($argv) && count($argv) === 3
@@ -94,7 +111,8 @@ try {
                     && $argv[2] === '--limit=10';
             }
         } else {
-            $ok = $ok && $stdout === '' && trim($stderr) === $expect;
+            $ok = $ok && $stdout === '' && trim($stderr) === $expect
+                && !is_file($reportPath);
         }
         echo ($ok ? 'PASS ' : 'FAIL '), $label, PHP_EOL;
         if ($ok) ++$passed; else ++$failed;
@@ -108,7 +126,9 @@ try {
     if ($ok) ++$passed; else ++$failed;
 } finally {
     foreach ($files as $file => $_) if (is_file($root . '/' . $file)) unlink($root . '/' . $file);
-    foreach (['scripts', 'config'] as $dir) if (is_dir($root . '/' . $dir)) rmdir($root . '/' . $dir);
+    if (is_file($root . '/private/logs/redsys-preflight-last.json')) unlink($root . '/private/logs/redsys-preflight-last.json');
+    if (is_dir($root . '/private/logs')) rmdir($root . '/private/logs');
+    foreach (['src/Service', 'src', 'scripts', 'config', 'private'] as $dir) if (is_dir($root . '/' . $dir)) rmdir($root . '/' . $dir);
     if (is_dir($root)) rmdir($root);
 }
 echo "UC-003 Comvive cron: {$passed} passed, {$failed} failed (synthetic, no DB).", PHP_EOL;
