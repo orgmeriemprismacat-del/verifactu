@@ -28,7 +28,8 @@ for (const pattern of [
   'name="billing_final_action" value="confirm"', 'name="billing_review_nonce"',
   'name="billing_csrf"', 'name="checkout_token"', 'name="importPagare"',
   'Important: revisa les dades de facturació abans de continuar',
-  "La data d'expedició i, quan pertoqui, la data de l'operació",
+  "la data d'expedició i, quan pertoqui, la data de l'operació",
+  'si ja existeix una factura vàlida',
   "PrismaPayUrls::url('/efectPagAuto/')",
   "PrismaPayUrls::url('/confirmarFacturacioAuto/')",
 ]) assert.ok(page.includes(pattern), 'Missing UC014 review contract ' + pattern);
