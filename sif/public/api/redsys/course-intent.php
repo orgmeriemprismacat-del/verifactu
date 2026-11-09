@@ -26,6 +26,7 @@ header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 
+$courseIntentPhase = 'BOOTSTRAP';
 try {
     // Bootstrap failures are server errors, never publicly exposed PHP paths.
     $bootstrap = dirname(__DIR__, 3) . '/src/autoload.php';
@@ -51,9 +52,11 @@ try {
     }
 
     $config = @require $configPath;
+    $courseIntentPhase = 'CONNECT_SIF_DB';
     $sifDb = ConnectionFactory::make($config);
 
     $internalApi = $config['internal_api'] ?? [];
+    $courseIntentPhase = 'AUTHENTICATE_INTERNAL_API';
     $actor = (new InternalApiAuthenticator(
         $sifDb,
         new InternalApiRequestRepository(),
@@ -83,6 +86,7 @@ try {
     $idpag = RedsysCoursePaymentStatusService::requireCanonicalIdpag($payload['idpag'] ?? null);
 
     // Never connect to legacy data for an unauthenticated/invalid request.
+    $courseIntentPhase = 'CONNECT_WEB_DB';
     $legacyDb = ConnectionFactory::makeLegacy($config);
     $intentService = new RedsysPaymentIntentService(
         new RedsysPaymentIntentRepository(),
@@ -104,6 +108,7 @@ try {
         usocCommercialStager: new UsocCommercialStager(new UuidGenerator())
     );
 
+    $courseIntentPhase = 'CREATE_SIF_INTENT';
     JsonResponse::send([
         'ok' => true,
         'intent' => $service->createForPayCheckout($sifDb, $legacyDb, [
@@ -127,6 +132,30 @@ try {
         : ($exception instanceof SifException
             && $exception->getCode() >= 500 && $exception->getCode() < 600
             ? $exception->getCode() : 500);
+    // Diagnostic-only: a strict allowlist prevents confidential SQL, fiscal
+    // data or request content from appearing in PHP error logs.
+    if ($status >= 500 || ($status === 409 && $courseIntentPhase === 'CREATE_SIF_INTENT')) {
+        $safeReasons = [
+            'Course checkout is already being prepared' => 'SOURCE_LOCK_BUSY',
+            'Course inscription missing, excluded or ambiguous for IDPAG' => 'ENROLLMENT_NOT_UNIQUE',
+            'Legacy course not found for inscription' => 'COURSE_NOT_FOUND',
+            'Multiple unsettled course intents require reconciliation' => 'MULTIPLE_UNSETTLED_INTENTS',
+            'Course retry does not match persisted SIF intent' => 'RETRY_INTENT_MISMATCH',
+            'UC014 Redsys pending intent has a different confirmed fiscal recipient or payer; reconcile first' => 'FROZEN_BILLING_MISMATCH',
+            'Unresolved or expired course intent requires reconciliation' => 'UNRESOLVED_OR_EXPIRED_INTENT',
+            'Documentary discount is not in a payable state.' => 'DOCUMENTARY_DISCOUNT_NOT_PAYABLE',
+            'UC130 legacy source database authority mismatch' => 'UC130_DB_AUTHORITY_MISMATCH',
+        ];
+        $reason = $exception instanceof SifException
+            ? ($safeReasons[$exception->getMessage()] ?? 'SIF_BUSINESS_REJECTION')
+            : ($exception instanceof \PDOException ? 'DATABASE_FAILURE' : 'INTERNAL_FAILURE');
+        $requestId = (string) ($_SERVER['HTTP_X_SIF_REQUEST_ID'] ?? '');
+        $safeRequestId = preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D', $requestId) === 1
+            ? $requestId : 'invalid';
+        error_log('UC014_SIF_COURSE_INTENT_FAILED request_id=' . $safeRequestId
+            . ' phase=' . $courseIntentPhase . ' reason=' . $reason
+            . ' class=' . get_class($exception) . ' status=' . $status);
+    }
     http_response_code($status);
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode([
