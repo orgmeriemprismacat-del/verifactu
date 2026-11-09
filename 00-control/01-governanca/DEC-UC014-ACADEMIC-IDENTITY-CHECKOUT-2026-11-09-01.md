@@ -32,3 +32,5 @@ Es mantenen provisionalment `nom-titular` i `dni` com a claus tècniques legacy 
 - Font: `web/app/PagamentCursAutomatic.php`; espill `sif/private/checkout-release/PagamentCursAutomatic.php`; JavaScripts de la ruta CURS i copies PAY; pàgina de revisió fiscal CURS i còpia PAY. Tests de contracte.
 - **DOCUMENTAT:** en aquesta PR. **IMPLEMENTAT:** només la còpia visible. **PROVAT:** només inspecció estàtica fins a prova executada. **VERIFICAT al hosting / DESPLEGAT:** no.
 - La conciliació de `declared_payer` i la verificació server-side, si s'exigeix, són fronts independents. Cap activació de PRE/PROD ni GO de pagament per aquest canvi.
+
+**Seguiment de la discrepància `declared_payer` / verificació del document al servidor:** [GitHub issue #1629](https://github.com/orgmeriemprismacat-del/verifactu/issues/1629). **Pendent de decisió**, sense reclassificar snapshots ni alterar la política d'idempotència.
