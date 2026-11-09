@@ -16,6 +16,25 @@ final class CourseBillingConfirmation
     private const TTL = 1800;
     private const SESSION_KEY = 'uc014_billing_confirmation_v1';
 
+    /**
+     * A no-referrer policy makes browsers send Origin: null on ordinary HTML
+     * form POST navigations. Accept that privacy case ONLY with browser Fetch
+     * Metadata proving the same PAY origin and a document navigation.
+     * The caller still checks the expected PAY host, cutover flags, POST method
+     * and the signed checkout token before any fiscal action.
+     */
+    public static function isPrivacyNullOriginSameOriginNavigation(
+        string $origin,
+        string $fetchSite,
+        string $fetchMode,
+        string $fetchDest
+    ): bool {
+        return $origin === 'null'
+            && $fetchSite === 'same-origin'
+            && $fetchMode === 'navigate'
+            && $fetchDest === 'document';
+    }
+
     public static function begin(array $approved, string $checkoutToken, array $payer): string
     {
         $identity = CourseCheckoutToken::verify($checkoutToken);
