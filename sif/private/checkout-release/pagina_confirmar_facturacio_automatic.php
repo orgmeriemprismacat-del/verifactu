@@ -25,12 +25,32 @@ $drain = filter_var(getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED') ?: '0', F
 $expectedPayHost = (string) parse_url(PrismaPayUrls::base(), PHP_URL_HOST);
 $origin = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
 $fetchSite = strtolower((string) ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? ''));
+$fetchMode = strtolower((string) ($_SERVER['HTTP_SEC_FETCH_MODE'] ?? ''));
+$fetchDest = strtolower((string) ($_SERVER['HTTP_SEC_FETCH_DEST'] ?? ''));
 $host = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
 // The billing step runs on the private PAY host only, never on WEB.
-if (!hash_equals($expectedPayHost, $host)
-    || ($origin !== '' && !hash_equals('https://' . $expectedPayHost, $origin))
-    || ($fetchSite !== '' && $fetchSite !== 'same-origin')
-    || !$enabled || !$drain || ($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+// Keep the same fail-closed checks, but log one fixed diagnostic code so a
+// legitimate PAY-DEV browser checkout rejected with 403 can be diagnosed
+// without recording fiscal data, tokens, cookies, IPs, URLs or request headers.
+$billingEntryDenyReason = null;
+if (!hash_equals($expectedPayHost, $host)) {
+    $billingEntryDenyReason = 'HOST_MISMATCH';
+} elseif ($origin !== '' && !hash_equals('https://' . $expectedPayHost, $origin)
+    && !CourseBillingConfirmation::isPrivacyNullOriginSameOriginNavigation(
+        $origin, $fetchSite, $fetchMode, $fetchDest
+    )) {
+    $billingEntryDenyReason = 'ORIGIN_MISMATCH';
+} elseif ($fetchSite !== '' && $fetchSite !== 'same-origin') {
+    $billingEntryDenyReason = 'FETCH_SITE_MISMATCH';
+} elseif (!$enabled) {
+    $billingEntryDenyReason = 'COURSE_CUTOVER_DISABLED';
+} elseif (!$drain) {
+    $billingEntryDenyReason = 'LEGACY_DRAIN_NOT_CONFIRMED';
+} elseif (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    $billingEntryDenyReason = 'METHOD_NOT_POST';
+}
+if ($billingEntryDenyReason !== null) {
+    error_log('UC014_BILLING_ENTRY_DENIED reason=' . $billingEntryDenyReason);
     http_response_code(403);
     exit('Aquest pas només està disponible durant el checkout SIF autoritzat.');
 }
