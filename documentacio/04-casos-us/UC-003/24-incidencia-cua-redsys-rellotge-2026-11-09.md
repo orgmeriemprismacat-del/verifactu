@@ -28,12 +28,23 @@ El registre canònic del 19/06/2026 estableix un receptor HTTP curt que valida l
 
 La proposta provisional de liquidar directament dins callback.php s'ha RETIRAT de la branca: contradeia la decisió i, sense un consumidor posterior, un timeout després de la notificació tornaria a deixar el cobrament pendent. No substituir un problema operatiu per un canvi que deteriora la recuperació. Cal una font independent i durable de processament.
 
+## Operació permanent de la cua sense Bash
+
+La captura del panell de Comvive permet seleccionar un fitxer PHP, però no mostra arguments. L'adaptador privat `sif/scripts/comvive-redsys-queue-cron.php` permet programar **un únic cron cada minut** per a tota la cua (no un procés per cada pagament). És DEV-only i només accepta PHP CLI: si el panell fa servir un SAPI diferent, falla tancat.
+
+- Mode per defecte: `PREFLIGHT` (lectura, sense crear factura ni cobrar).
+- Mode operatiu, després de preflight/GO: `SIF_REDSYS_CRON_DEV_MODE="RUN"` i `SIF_REDSYS_CRON_DEV_ENABLED="1"` a `htdocs/private/config/runtime-secrets.ini`.
+- `RUN` activa el processador canònic, amb un màxim de 10 jobs per lot: `QUEUED`, `RETRY` vençut i recuperació de `PROCESSING` obsolet quan no hi ha lock viu. `PROCESSED` no es repeteix; `INCIDENT` segueix pendent de revisió autoritzada.
+- No cal un segon cron de reintents. Per a anomalies de custòdia signada que no generen job, cal conciliació/alerta independent, **mai** una factura automàtica basada en evidència ambigua.
+- **Advertiment de seguretat operativa:** activar `RUN` processarà també els jobs pendents **anteriors**, incloent-hi la prova `DS_ORDER=373172386332`. La responsable ha indicat no completar-la de moment. No activar fins decidir explícitament el tractament d'aquesta fila, sense eliminar-la o canviar-la per SQL.
+
 ## Runbook de comprovació no destructiva
 
 1. Fixar SHA desplegat a PAY-DEV, configuració i manifest; Git main no acredita FTP.
-2. Confirmar l'execució regular del consumidor privat scripts/process-redsys-callback-queue.php. El panell Comvive mostra Executar un archivo PHP però sense arguments; el script CLI actual NO es pot seleccionar directament. No publicar-lo per URL. L'adaptador Comvive provisional s'ha retirat d'aquesta PR.
-3. Fer preflight de només lectura i verificar dependències MySQL SIF i WEB legacy, PHP CLI, logs protegits i rellotge. Sense processament fiable, NO-GO per a nous pagaments que s'esperin liquidar automàticament.
-4. Abans de recuperar DS_ORDER 373172386332, conciliar redsys_signed_callback_evidence, redsys_notifications, redsys_callback_queue, payment_transaction, payment_allocation, factura, fact_rels i course_payment_fiscal_link. No canviar dates/estats SQL ni generar altra intenció.
-5. Quan hi hagi executor verificat i autorització operativa DEV, fer represa idempotent d'aquest DS_ORDER i verificar PROCESSED, UUID_PAYMENT, UUID_FACTURA, import 80,00 EUR, assignació i estat CONFIRMED. PDF/AEAT/SMTP són processos separats.
+2. Després de desplegar la PR, en el panell Comvive seleccionar `Ejecutar un archivo PHP` → `htdocs/scripts/comvive-redsys-queue-cron.php` amb la lupa. L'arrel del domini és `/furanet/sites/pay-dev.prisma.cat/web/`; l'adaptador i el worker són **fora de public/**.
+3. Comprovar en mode `PREFLIGHT` que Comvive realment executa PHP CLI i que SIF/WEB i migracions són accessibles. No obrir cap URL pública ni invocar scripts econòmics per GET.
+4. Abans d'activar `RUN`, conciliar les notificacions i jobs pendents, especialment `373172386332`, amb payment_transaction, payment_allocation, factura, fact_rels i course_payment_fiscal_link. No modificar dates, estats ni generar altra intenció per SQL.
+5. Amb preflight correcte i decisió operativa sobre els jobs antics, habilitar `RUN`, cada minut. Verificar que la cua progressa a `PROCESSED`, els UUID existeixen i les assignacions coincideixen; revisar `RETRY` i `INCIDENT` i la salut del cron. PDF/AEAT/SMTP són processos separats.
+
 ## Estat de validació
 Inspecció estàtica de codi i SQL aportat: sí. Tests offline / PHP natiu: registrar resultat al PR. Cron PHP real, MySQL de Comvive, dades econòmiques DEV i E2E Redsys: no executats des d'aquest canal. Ni merge a main ni FTP ni canvis de BD queden implícits.
