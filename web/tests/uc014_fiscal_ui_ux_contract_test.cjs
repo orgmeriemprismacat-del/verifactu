@@ -122,6 +122,12 @@ assert.ok(page.includes('billingPrefillWarnings'));
 assert.ok(page.includes("L'adreça fiscal") || page.includes("l'adreça fiscal"));
 assert.ok(page.includes('Cal completar la província del domicili fiscal'));
 assert.ok(shell.includes("message: 'Cal completar la província del domicili fiscal.'"));
+assert.ok(page.includes('id="billing-summary-province"'));
+assert.ok(page.includes('data-billing-province-warning'));
+assert.ok(page.includes('id="billing-province-hint"'));
+assert.ok(shell.includes('suggestProvinceFromPostalCode'));
+assert.ok(shell.includes("'17':'Girona'"));
+assert.ok(page.includes('-postal-20261109'), 'the fiscal UX must refresh the browser cache');
 assert.ok(shell.includes("get('bill-address')") || shell.includes("'bill-address':"));
 assert.ok(page.includes('data-billing-error-field=') && shell.includes('data-billing-error-field'),
   'server-side 422 must focus only the invalid fiscal field, not echo personal data');
