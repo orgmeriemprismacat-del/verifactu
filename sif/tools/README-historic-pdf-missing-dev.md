@@ -35,6 +35,26 @@ Al PREVIEW, el generador verifica que `SIF_ENV=development`, que el SIF és **`s
 5. Accedir a `https://pay-dev.prisma.cat/tools/sif_historic_pdf_missing_generate_dev.php` i executar **Nova PREVIEW** després d'una auditoria completa a `DONE`.
 6. Descarregar `hmg-rebut-resum.json` i `hmg-bloquejats.jsonl`. No executar `GENERAR` fins que la pujada d'arxius hagi acabat i els candidats siguin revisats.
 
+## Diagnosi de connexió a gestio_dev (09/11/2026)
+
+Quan `PREVIEW` retorna **«No es pot llegir gestio_dev...»** sense crear lot, ja s'han carregat les variables `SIF_HISTORIC_GESTIO_DEV_*` però ha fallat un pas PDO. No es pot inferir la causa exacta sense el codi natiu.
+
+Des del commit corrector, el missatge identifica l'etapa (`CONNECTAR`, `VERIFICAR_BASE`, `LLEGIR_FACTURES`), el codi MySQL i SQLSTATE, sense incloure cap contrasenya, usuari ni host.
+
+| Codi MySQL | Interpretació | Acció segura |
+| --- | --- | --- |
+| 1045 | Credencial incorrecta o host d'origen no autoritzat | Verificar a Comvive l'usuari, la contrasenya i l'host PHP autoritzat |
+| 1044 | Sense accés a la base `gestio_dev` | Autoritzar un compte de només lectura per a aquesta BD |
+| 1142/1143 | Sense privilegi `SELECT` | Concedir `SELECT` a `gestio_dev.factures` |
+| 1049 | El MySQL contactat no conté `gestio_dev` | Comprovar el servidor real de la BD; no canviar a PROD |
+| 1146 | La taula `factures` no existeix | Verificar el nom de taula i el servidor de destinació |
+| 2002/2003 | MySQL inaccessible per socket/TCP | Comprovar host, port i connectivitat entre PAY-DEV i MySQL |
+| 2005 | El host MySQL no es resol | Corregir l'hostname MySQL, no utilitzar l'URL web |
+
+No canviar `SIF_DB_*` ni `SIF_LEGACY_DB_*`. Tampoc no copiar contrasenyes a GitHub, a un rebut o a la conversa.
+
+Per diagnosticar, després de desplegar via FTP el PHP actualitzat de `main`, clicar **Nova PREVIEW** i conservar únicament `etapa`, `mysql` i `sqlstate`. No executar `GENERAR` fins que `PREVIEW` sigui correcta.
+
 ## Restriccions
 
 - PREVIEW fa només SELECT a `sif_dev` i `gestio_dev` i desa rebuts a la carpeta privada `/htdocs/private/evidence/historic-pdf-missing/`.
