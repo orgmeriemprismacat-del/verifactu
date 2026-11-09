@@ -63,7 +63,9 @@ for (const [source, mirror, script] of [
 const billing = canonical('web/pagina_confirmar_facturacio_automatic.php');
 assert.equal(billing, direct('sif/private/checkout-release/pagina_confirmar_facturacio_automatic.php'));
 assert.ok(billing.includes("No identifiquen necessàriament el titular de la targeta"));
-assert.ok(billing.includes("Dades de l'alumne introduïdes en accedir al pagament"));
+assert.ok(billing.includes('Dades de la matrícula') && billing.includes('Destinatari de la factura'));
+assert.ok(!billing.includes("Dades de l'alumne introduïdes en accedir al pagament"),
+  'do not repeat non-bank-verified entry data as a payment identity');
 assert.doesNotMatch(billing, /<dt>Pagador declarat<\/dt>/);
 assert.ok(billing.includes("CourseCheckoutPostGuard::authorize"));
 assert.ok(billing.includes("name=\"billing_review_nonce\""), 'review session flow unchanged');
