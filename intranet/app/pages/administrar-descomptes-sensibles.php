@@ -8,35 +8,10 @@ header('X-Frame-Options: DENY');
 header('Referrer-Policy: no-referrer');
 
 try {
-    require_once dirname(__DIR__, 2).'/app/IntranetRuntimeEnvironment.php';
-    IntranetRuntimeEnvironment::load();
-    if(getenv('SIF_ENV')!=='development'
-        || getenv('SIF_UC020B_GRANT_ADMIN_WEB_DEV_ENABLED')!=='1'
-        || getenv('SIF_UC116_GRANT_ADMIN_ENABLED')!=='1') {
-        throw new RuntimeException('UC020b grant administration unavailable.',503);
-    }
+    require_once dirname(__DIR__, 2).'/app/UC020bGrantOwnerAccess.php';
+    UC020bGrantOwnerAccess::assertEnabled();
     require dirname(__DIR__).'/inc/comprovarSessio.php';
-    require_once dirname(__DIR__, 2).'/app/SifAuthenticatedActor.php';
-    if(!($configOk??false) || session_status()!==PHP_SESSION_ACTIVE
-        || !is_string($_SESSION['usuari']??null)
-        || strlen($_SESSION['usuari'])>65536) {
-        throw new RuntimeException('UC020b owner session not verified.',401);
-    }
-    $user=@unserialize($_SESSION['usuari'],[
-        'allowed_classes'=>[Usuari::class,Text::class],
-        'max_depth'=>64,
-    ]);
-    [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
-    $roles=array_values(array_unique(array_map(
-        static fn(mixed $role):string=>strtoupper(trim((string)$role)),$roles
-    )));
-    $requiredActor=(string)(getenv('SIF_UC116_GRANT_ADMIN_ACTOR')?:'');
-    $requiredRole=(string)(getenv('SIF_UC020B_GRANT_ADMIN_ROLE')?:'');
-    if($requiredActor===''||$requiredRole===''
-        ||!hash_equals($requiredActor,$actor)
-        ||!in_array($requiredRole,$roles,true)) {
-        throw new RuntimeException('UC020b owner permissions missing.',403);
-    }
+    [$actor,$roles]=UC020bGrantOwnerAccess::actor((bool)($configOk??false));
     if(!is_string($_SESSION['csrf_uc020b_evidence']??null)
         ||preg_match('/^[a-f0-9]{64}$/D',$_SESSION['csrf_uc020b_evidence'])!==1) {
         $_SESSION['csrf_uc020b_evidence']=bin2hex(random_bytes(32));
