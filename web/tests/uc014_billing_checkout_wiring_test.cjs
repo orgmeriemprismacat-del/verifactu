@@ -24,6 +24,17 @@ const dependencies = JSON.parse(source('sif/config/pay-web-dependencies.json'));
 assert.match(routes, /'confirmarFacturacioAuto'\s*=>\s*'pagina_confirmar_facturacio_automatic.php'/);
 assert.match(page, /HTTP_HOST/);
 assert.match(page, /HTTP_ORIGIN/);
+// An unexpected 403 must be traceable without storing request headers or secrets.
+for (const reason of [
+    'HOST_MISMATCH', 'ORIGIN_MISMATCH', 'FETCH_SITE_MISMATCH',
+    'COURSE_CUTOVER_DISABLED', 'LEGACY_DRAIN_NOT_CONFIRMED', 'METHOD_NOT_POST',
+]) {
+    assert.ok(page.includes("'" + reason + "'"), 'billing entry missing denial code ' + reason);
+}
+assert.ok(page.includes("error_log('UC014_BILLING_ENTRY_DENIED reason=' . $billingEntryDenyReason)"),
+    'billing entry must log only a fixed rejection reason');
+assert.match(page, /http_response_code\(403\)/,
+    'denial must remain fail-closed');
 assert.match(page, /CourseCheckoutPostGuard::authorize/);
 assert.match(page, /CourseBillingConfirmation::begin/);
 assert.match(page, /CourseBillingConfirmation::confirm/);
