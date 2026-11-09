@@ -125,7 +125,16 @@ try {
             }
         } else {
             $ok = $ok && $stdout === '' && trim($stderr) === $expect
-                && !is_file($reportPath) && !is_file($workerReportPath);
+                && !is_file($reportPath);
+            if ($name === 'disabled RUN rejected') {
+                $blocked = is_file($workerReportPath)
+                    ? json_decode((string) file_get_contents($workerReportPath), true) : null;
+                $ok = $ok && is_array($blocked)
+                    && ($blocked['status'] ?? null) === 'BLOCKED'
+                    && ($blocked['error_code'] ?? null) === 'REDSYS_CRON_DISABLED';
+            } else {
+                $ok = $ok && !is_file($workerReportPath);
+            }
         }
         echo ($ok ? 'PASS ' : 'FAIL '), $label, PHP_EOL;
         if ($ok) ++$passed; else ++$failed;
