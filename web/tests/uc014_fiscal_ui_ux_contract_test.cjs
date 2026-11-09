@@ -67,8 +67,15 @@ assert.ok(summary > 0 && summary < summaryHeader && summaryHeader < toggle
   'PrisMa edit button must sit beside the title, inside the fiscal summary');
 assert.match(page, /id="billing-edit-toggle" class="boto-blau billing-icon-button billing-edit-primary"/);
 assert.equal((page.match(/id="billing-edit-toggle"/g) || []).length, 1);
-assert.ok(page.includes('.billing-initial-summary .billing-edit-primary{width:100%'),
-  'on a phone the blue edit button must fit below the title');
+assert.ok(page.includes('.billing-initial-summary .billing-edit-primary{width:100%;min-height:44px'),
+  'on a phone the blue edit button must fit below the title and retain a 44px touch target');
+assert.ok(page.includes('.billing-initial-summary{margin:0;padding:0;border:0;background:transparent;border-radius:0}'),
+  'fiscal summary must not add a second grey border or grey fill inside the checkout card');
+assert.ok(page.includes('.billing-initial-summary .billing-edit-primary{display:inline-flex')
+  && page.includes('min-height:40px;max-width:100%;width:auto;margin:0;padding:8px 12px;')
+  && page.includes('font-size:.86rem'), 'desktop edit action must be visually compact');
+assert.ok(page.includes('.billing-initial-summary .billing-edit-primary svg{width:16px;height:16px}'),
+  'compact button icon stays proportionate to its text');
 assert.ok(shell.includes('summary.hidden = false') && shell.includes('fields.hidden = true')
   && shell.includes("toggle.addEventListener('click'"), 'read-only summary must be progressive enhancement');
 assert.ok(shell.includes('fields.hidden = false') && shell.includes("editForm.addEventListener('invalid'"),

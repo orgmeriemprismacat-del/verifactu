@@ -394,12 +394,13 @@ if (!$reviewScreen && $billingError === null) {
     .billing-secondary{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:10px 16px;background:#fff;border:2px solid var(--text-blue-link,#496baa);border-radius:2px;color:var(--text-blue-link,#496baa);font:inherit;font-weight:700;letter-spacing:.01em;text-transform:uppercase;cursor:pointer;transition:background .2s,color .2s}
     .billing-secondary:hover,.billing-secondary:focus-visible{background:#eef3fa;color:#233e68}
     .billing-checkout [hidden]{display:none!important}
-    .billing-initial-summary{margin:0;padding:24px 25px;border:1px solid var(--border-input,#dee2e6);background:#fafafa;border-radius:4px}
-    .billing-initial-summary-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 16px;margin:0 0 20px}
+    .billing-initial-summary{margin:0;padding:0;border:0;background:transparent;border-radius:0}
+    .billing-initial-summary-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 16px;margin:0 0 16px}
     .billing-initial-summary-header h2{color:var(--text-dark-gray,#333);font-size:1.2rem;margin:0}
     /* Keep the shared PrisMa .boto-blau hover, with self-contained PAY-TEST styling. */
-    .billing-initial-summary .billing-edit-primary{display:inline-flex;align-items:center;justify-content:center;gap:9px;flex:0 0 auto;min-height:44px;max-width:100%;width:auto;margin:0;padding:10px 16px;border:0;border-radius:2px;background:var(--text-blue-link,#496baa);color:#fff;font:inherit;font-weight:600;line-height:1.35;text-transform:uppercase;cursor:pointer}
+    .billing-initial-summary .billing-edit-primary{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:0 0 auto;min-height:40px;max-width:100%;width:auto;margin:0;padding:8px 12px;border:0;border-radius:2px;background:var(--text-blue-link,#496baa);color:#fff;font:inherit;font-size:.86rem;font-weight:600;line-height:1.35;text-transform:uppercase;cursor:pointer}
     .billing-initial-summary .billing-edit-primary:hover,.billing-initial-summary .billing-edit-primary:focus-visible{color:#fff}
+    .billing-initial-summary .billing-edit-primary svg{width:16px;height:16px}
     .billing-initial-summary .billing-edit-primary:focus-visible{outline:3px solid #b0c5eb;outline-offset:3px}
     .billing-initial-summary dd{color:var(--text-dark-gray,#333)}
     .billing-fiscal-recipient-note{font-size:.92rem;line-height:1.6;color:#505d6c;margin:0 0 18px}
@@ -458,10 +459,9 @@ if (!$reviewScreen && $billingError === null) {
       .billing-actions{display:block}
       .billing-actions button{width:100%;margin:7px 0}
       .billing-actions .boto-blau{width:100%;min-width:0;white-space:normal}
-      .billing-initial-summary{padding:18px}
       .billing-initial-summary-header{align-items:stretch}
       .billing-initial-summary-header h2{flex-basis:100%}
-      .billing-initial-summary .billing-edit-primary{width:100%;flex:1 1 100%;white-space:normal}
+      .billing-initial-summary .billing-edit-primary{width:100%;min-height:44px;flex:1 1 100%;white-space:normal}
       .billing-review-grid{grid-template-columns:1fr}
       .billing-review-wide{grid-column:auto}
       .billing-review-section{padding:17px}

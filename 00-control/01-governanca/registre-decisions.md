@@ -4,6 +4,8 @@
 
 **ACLARIMENT POSTERIOR APROVAT 09/11/2026:** la targeta «Document de matrícula» es retira de la confirmació fiscal CURS, juntament amb l'explicació duplicada; queda una frase breu de destinatari fiscal en consulta/edició. **SUPERADA** la presentació informativa anterior del document, però **vigents** la validació interna UC-087, la revisió de matrícula, HMAC/CSRF i SIF/Redsys. Vegeu [l'aclariment al mateix document de decisió](DEC-UC014-FISCAL-UI-QUALITY-2026-11-09-01.md).
 
+**AJUST VISUAL POSTERIOR (09/11/2026):** la responsable considera massa gran el botó blau d'edició i molest el marc gris del resum fiscal. Compactat el botó (40 px en escriptori / 44 px en mòbil) i eliminats el marc i el fons interior, conservant tot el flux de revisió, les dades fiscals i les validacions UC-087. [Decisió actualitzada](DEC-UC014-FISCAL-UI-QUALITY-2026-11-09-01.md).
+
 ## 2026-11-09 · DEC-UC107-STAFF-ROLES-2026-11-09-01 — recuperació UC107 per rols numèrics reals
 
 **ACORDADA expressament per la responsable:** la recuperació de confirmacions UC107 des d'Intranet ha d'autoritzar Administrador (`1`), Secretaria (`2`), Developer (`8`) i Superadmin (`78`), amb `UC107_CONFIRMATION_RECOVERY_STAFF_ROLES="1,2,8,78"`. Els dos validadors WEB/client acceptaran rols numèrics d'un dígit i els carregadors privats WEB i Intranet permetran exclusivament les claus UC107 necessàries; sessions, CSRF, HMAC segregada, verificació personal i auditoria no es relaxen. **Implementació de codi i proves offline separades de l'activació i HTTP/hosting, pendents de verificació del rol 78 a intra_dev.** [Decisió detallada](DEC-UC107-STAFF-ROLES-2026-11-09-01.md).

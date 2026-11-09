@@ -70,3 +70,11 @@ A la vista inicial «Dades de facturació» es mostra una sola explicació breu:
 **Sense canvi funcional:** es conserva la lectura de `TIPUS_DOCUMENT` i `PAIS_EMISSOR_DOCUMENT`, `Uc087StudentDocument::fromRequest()`, la classificació fiscal suggerida editable, la protecció de matrícula/checkout (HMAC/CSRF, tokens), les sessions i el procés SIF/Redsys. Cap canvi de BD, permisos, consentiment o data fiscal. La determinació de tercer destinatari contractant continua **PENDENT VALIDACIÓ FISCAL** i no s'infereix del pagador.
 
 **Traçabilitat:** `web/public/pagina_confirmar_facturacio_automatic.php` i mirall idèntic `sif/private/checkout-release/pagina_confirmar_facturacio_automatic.php`; regressions estàtiques `web/tests/uc014_fiscal_ui_ux_contract_test.cjs` i `sif/tests/run-uc014-billing-student-document-ux-static.cjs`. DOCUMENTAT i IMPLEMENTAT al codi; verificació real de PAY-DEV, navegador/FTP i desplegament pendents.
+
+## Refinament visual del resum fiscal i del botó d'edició (09/11/2026)
+
+**Preferència expressada per la responsable després de revisar PAY-DEV:** el botó blau «Modificar dades fiscals» destaca més del que correspon a una acció secundària i la vora grisa del resum fiscal introdueix un segon marc visual. Ajust aplicat només a la presentació de consulta: es manté el botó a la dreta del títol i el text intacte; es passa a 40 px d'alçada mínima en escriptori, amb cos .86rem, menys padding (8 × 12 px) i icona de 16 px. En mòbil el botó segueix a amplada completa i conserva un objectiu tàctil mínim de 44 px. El resum interior no afegeix marc, radi ni fons gris (`border:0; background:transparent; padding:0`), perquè ja està dins la targeta general del checkout.
+
+**No es modifica:** la plantilla final REVIEW, validacions de l'alumne UC-087, revisió fiscal, editor sense JS, CSRF/HMAC, sessions, snapshots, imports, Redsys ni SIF. L'avís de dades fiscals incompletes i la distinció de destinatari real del servei continuen visibles. 
+
+**Traçabilitat:** plantilla `web/public/pagina_confirmar_facturacio_automatic.php` i mirall `sif/private/checkout-release/pagina_confirmar_facturacio_automatic.php`; assercions de `web/tests/uc014_fiscal_ui_ux_contract_test.cjs`. Estat: implementació i revisió estàtica de codi; sense prova real de PAY-DEV ni desplegament FTP acreditat.
