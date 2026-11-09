@@ -15,7 +15,7 @@
 5. Prova pura `sif/tests/run-uc020b-intake-policy-shapes-pure.php` sense BD/HTTP: política correcta, formes JSON incorrectes, classificació redactada, servei directe i manifest.
 
 ## Verificació i accions d'entorn
-- **IMPLEMENTAT en branca:** codi de validació, registre i test; no activa secrets ni flags. **PENDENT:** executar les proves PHP natives i `php -l`, revisar manifest complet, HTTP i MySQL8.
+- **IMPLEMENTAT en branca:** codi de validació, registre i test; no activa secrets ni flags. **PROVAT LOCALMENT amb PHP 8.4.24:** `php -l` PASS a les còpies dels fitxers `sif/config/uc020b-intake.php` (Git blob `f00a1de384221029ba55753119af4f1c9e1042d2`) i `sif/src/Http/Uc116EnrollmentFailureDiagnostic.php` (Git blob `ce3e01091f07d91ea6445f3f05e4f8e18285e75f`), i **15/15** casos natius en un harness local sintètic (política bona/malformada, classificació segura). **PENDENT:** executar la suite completa versionada, lint del bridge i suite d'integració, HTTP, MySQL8 i release builder real. Aquestes proves no proven cap registre al hosting.
 - **VERIFICAT AL HOSTING / DESPLEGAT:** no. La causa específica del `PHP_RUNTIME_FAILURE` anterior és encara indeterminada.
 - Desplegar en bloc els fitxers de `main` afectats més els serveis PAY necessaris, amb arrel `pay-dev/htdocs/`; no copiar únicament `enrollment.php`.
 - Abans de l'únic reintent controlat, consultar estat del mateix `ID_INSC` a `sif_dev.commercial_operation`, `discount_validation`, `discount_evidence` i grants; no crear ni modificar matrícules.
