@@ -405,7 +405,7 @@ if (!$reviewScreen && $billingError === null) {
     .billing-edit-tools svg{display:inline-block;flex-shrink:0}
     .billing-icon-button{display:inline-flex!important;align-items:center;justify-content:center;gap:9px}
     .billing-icon-button svg{width:18px;height:18px;flex-shrink:0;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-    .billing-actions--split{justify-content:space-between}
+    .billing-actions.billing-actions--split{justify-content:space-between}
     /* UC-014: informació acadèmica discreta i independent dels camps fiscals. */
     .billing-checkout .billing-student-document{box-sizing:border-box;background:#f7f8fa;border:1px solid #e3e8ee;border-radius:8px;padding:16px 18px;margin:0 0 18px}
     .billing-checkout .billing-student-document-heading{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
