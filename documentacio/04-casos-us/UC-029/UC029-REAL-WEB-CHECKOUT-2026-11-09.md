@@ -46,3 +46,18 @@ Proves: `Uc069DevHttpGateTest` (matriu d'entorn i host) i `Uc069DevHttpBoundaryT
 - **No fusionat ni activat:** cap canvi de runtime fins que l'acceptació econòmica/fiscal estigui verificada.
 
 **La definició de GO és una matrícula WEB-DEV de prova real que deixa saldo, factura i compensació verificables a les taules SIF, no un JSON de sessió ni una pantalla de previsualització.**
+
+## 09/11 — Nou servei real d'emissió i compensació atòmica (sense WEB encara)
+
+A la mateixa PR s'ha afegit:
+- `Uc029AtomicCourseCreditInvoiceCommand`: rep únicament una ordre **interna i autoritzada** de titularitat fiscal; revalida que hi ha una sola matrícula, una factura original F1 `ISSUED` abans de cobrar, `fact_rels` exclusiva, BD SIF física `sif_dev`, import exacte, UUID i idempotència de l'ordre. El `CreditBalanceService::applyCreditByUuidInTransaction` existent escriu COMPENSATION, payment_allocation, moviment de fons i decrement del saldo **dins la mateixa transacció que l'InvoiceService**.
+- `InvoiceBeforePaymentCommandService::confirm` admet un callback intern opcional després de registrar acceptació fiscal UC069. No canvia els consumidors actuals. Si el consum falla, la transacció fiscal/compensació es revoca; en una factura reutilitzada exigeix que ja existeixi la mateixa ordre de compensació.
+- `/api/credits/settle-new-course-invoice.php`: API interna de SIF-DEV protegida per HMAC, permisos fiscals UC-004 + allowlist independent UC-029 i dos flags separats. No hi ha ruta pública WEB, cap consulta per DNI ni cap consum de saldo editable de sessió. Accepta un snapshot fiscal UC004-V2 revalidat i una ordre de crèdit acreditada per operador.
+- Retorna `pending_after_compensation`, però `web_projection_status=PENDING_POSTCOMMIT` i `redsys_intent_created=false`: **no és GO del checkout WEB**.
+
+**Activació:** no s'ha realitzat. Els exemples de runtime estan comentats: `SIF_UC069_DEV_HTTP_RELEASE_ENABLED`, `SIF_UC029_REAL_CREDIT_DEV_ENABLED`, `SIF_UC029_REAL_CREDIT_WRITE_ROLES`. No activar sense evidència HTTP/MySQL, consentiment fiscal i validació de permisos.
+
+**Proves versionades:** `sif/tests/run-uc029-real-credit-input-pure.php` i `sif/tests/uc029_atomic_credit_checkout_boundary.cjs`. Tests de transacció/concorrència reals, HTTP amb HMAC, replay after COMMIT, projecció WEB, Redsys TEST i cas 100% saldo pendents.
+
+**Requisit pendent explícit:** identitat WEB del comprador, lector monetari SIF per titular verificat, pagament WEB reconciliat postcommit i Redsys TEST pel pendent, més els casos de fallada del nou endpoint. No exposar aquest endpoint al navegador, només a actors interns autoritzats.
+
