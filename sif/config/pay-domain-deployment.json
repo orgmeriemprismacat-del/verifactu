@@ -824,6 +824,7 @@
     "src/Service/RectificationSourceAeatSendGuard.php",
     "src/Service/RectificationSourceAeatStatePolicy.php",
     "src/Service/RedsysCallbackDispatcher.php",
+    "src/Service/RedsysDeferredCallbackDispatcher.php",
     "src/Service/RedsysCallbackQueueClock.php",
     "src/Service/RedsysCallbackService.php",
     "src/Service/RedsysCallbackWorker.php",
