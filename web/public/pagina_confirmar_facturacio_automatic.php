@@ -316,6 +316,12 @@ if (!$reviewScreen && $billingError === null) {
     .billing-progress li+li::before{content:"›";margin-right:4px;color:#a5b0c1;font-size:1.3rem}
     .billing-progress .is-current{color:var(--text-blue-link,#496baa);font-weight:700}
     .billing-progress .is-complete{color:#44634e}
+    .billing-back-navigation{margin:-8px 0 18px}
+    .billing-back-link{font:inherit;color:var(--text-blue-link,#496baa);background:none;border:0;text-decoration:underline;cursor:pointer;padding:4px 0}
+    .billing-back-link:hover{color:var(--text-blue-active,#315489)}
+    .billing-document-details{margin-top:20px;border-top:1px solid var(--border-input,#ced4da);padding-top:16px}
+    .billing-document-details summary{cursor:pointer;color:var(--text-blue-link,#496baa);font-weight:600;line-height:1.5;margin-bottom:12px}
+    .billing-document-details fieldset{margin-top:10px}
     .billing-card{background:#fff;border:1px solid #e1e6ed;border-radius:9px;box-shadow:0 7px 26px rgba(45,61,88,.07);overflow:hidden}
     .billing-card-heading{padding:32px 35px 31px;border-bottom:1px solid #ebeff5}
     .billing-card h1{color:var(--text-dark-gray,#2e2e2e);font-size:1.75rem;line-height:1.3;font-weight:700;margin:0 0 27px}
@@ -436,6 +442,11 @@ if (!$reviewScreen && $billingError === null) {
     <li class="is-current" aria-current="step">Dades fiscals</li>
     <li>Pagament</li>
   </ol>
+<?php if (!$reviewScreen && $billingError === null): ?>
+  <div class="billing-back-navigation">
+    <button type="button" id="billing-back-to-previous" class="billing-back-link" hidden aria-label="Tornar a la pàgina anterior">← Tornar a la pàgina anterior</button>
+  </div>
+<?php endif; ?>
   <section class="billing-card" aria-labelledby="billing-heading">
     <div class="billing-card-heading">
       <h1 id="billing-heading">Confirma les dades de facturació</h1>
@@ -571,7 +582,7 @@ if (!$reviewScreen && $billingError === null) {
         </div>
         <div id="billing-editable-fields">
           <div class="billing-fields">
-          <div class="billing-field billing-field--wide">
+          <div class="billing-field billing-field--wide form-group field-wrap">
             <label for="bill-name">Nom i cognoms o raó social</label>
             <input class="form-control" required id="bill-name" maxlength="120" name="billing_name" value="<?= billingEscape($billing['name']) ?>">
           </div>
@@ -583,7 +594,7 @@ if (!$reviewScreen && $billingError === null) {
             <label for="bill-email">Correu per a la factura</label>
             <input class="form-control" required type="email" id="bill-email" maxlength="190" name="billing_email" value="<?= billingEscape($billing['email']) ?>">
           </div>
-          <div class="billing-field billing-field--wide">
+          <div class="billing-field billing-field--wide form-group field-wrap">
             <label for="bill-address">Adreça fiscal</label>
             <input class="form-control" required id="bill-address" maxlength="180" name="billing_address" value="<?= billingEscape($billing['address']) ?>">
           </div>
@@ -604,7 +615,10 @@ if (!$reviewScreen && $billingError === null) {
             <input class="form-control" required id="bill-country" maxlength="2" name="billing_country" value="<?= billingEscape($billing['country']) ?>">
           </div>
         </div>
-        <?= FiscalRecipientIdentification::fieldsHtml($billing) ?>
+        <details id="billing-document-details" class="billing-document-details"<?= (($billing['country'] ?? 'ES') !== 'ES' || in_array($billing['id_type'] ?? '', ['02','03','04','05','06'], true)) ? ' open' : '' ?>>
+          <summary>Document fiscal: informació addicional quan correspongui</summary>
+          <?= FiscalRecipientIdentification::fieldsHtml($billing) ?>
+        </details>
         </div>
         <section class="billing-fiscal-advisory" aria-labelledby="billing-fiscal-advisory-heading">
           <span class="billing-fiscal-advisory-icon" aria-hidden="true">i</span>
