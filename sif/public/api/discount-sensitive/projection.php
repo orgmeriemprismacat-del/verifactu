@@ -27,6 +27,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     return;
 }
 try {
+    // Load the private SIF runtime before reading DEV-only activation flags.
+    // config/sif.php later uses require_once, so secrets are not reloaded.
+    require_once dirname(__DIR__, 3) . '/config/load-runtime-secrets.php';
     if (getenv('SIF_ENV') !== 'development'
         || getenv('SIF_UC020B_PROJECTION_DEV_ENABLED') !== '1') {
         throw SifException::unavailable('UC020b signed projection disabled.');
