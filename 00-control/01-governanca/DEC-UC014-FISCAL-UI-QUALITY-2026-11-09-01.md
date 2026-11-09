@@ -38,7 +38,7 @@
 
 **Traça:** DEC-UC014-REVIEW-2026-11-09-01, DEC-UC014-ACADEMIC-IDENTITY-CHECKOUT-2026-11-09-01, UC-014, issue #1629.
 
-## Ajust de presentació del document acadèmic (09/11/2026)
+## Ajust de presentació del document acadèmic (09/11/2026) — SUPERAT POSTERIORMENT
 
 La responsable aprova el redisseny del missatge d'UC-087 a la pantalla de facturació CURS: en lloc de la banda blava, una targeta informativa neutra amb icona de document, tipus i país (per a ES es presenta «Espanya»), nota de validació **només del format** i distinció visual del possible tercer destinatari de factura. El text adjacent explica únicament que el titular de la targeta no té per què ser l'alumne, per evitar redundàncies. CSS encapsulat i adaptable a mòbil; sense dades noves, autenticació documental, mutacions fiscals ni alteracions de POST.
 
@@ -60,3 +60,13 @@ Es manté la paritat de `web/public/pagina_confirmar_facturacio_automatic.php` i
 La mateixa acció JavaScript `billing-edit-toggle` segueix desplegant l'editor sense POST; en cas de validació 422 l'editor es mostra directament i sense JavaScript continua disponible el formulari natiu. No es modifiquen destinatari, imports, facturació, sessions, proteccions o l'acció final. S'actualitzen amb paritat la plantilla WEB i el mirall PAY, i el contracte estàtic `web/tests/uc014_fiscal_ui_ux_contract_test.cjs`.
 
 **Estat:** DOCUMENTAT i IMPLEMENTAT en branca; validació estàtica del contingut i estructura preparada, proves de navegador/PAY-DEV, mòbil i desplegament encara pendents.
+
+## Aclariment posterior: retirada de la targeta de document acadèmic (09/11/2026)
+
+**ACORDADA expressament per la responsable**, després de revisar la nova pantalla CURS i demanar-ne una valoració experta: retirar completament de `/confirmarFacturacioAuto/` la targeta «Document de matrícula» (tipus i país emissor, comprovació de format i nota repetida) i el paràgraf redundant de matrícula/titular bancari. **SUPERADA** la decisió de mostrar aquesta targeta neutra, detallada a l'apartat anterior d'aquest mateix document; no la validació de dades UC-087.
+
+A la vista inicial «Dades de facturació» es mostra una sola explicació breu: «La factura pot anar a nom de l'alumne o d'una altra persona o entitat, segons qui sigui el destinatari real del servei. No cal que coincideixi amb el titular de la targeta.». L'explicació apareix dins de la consulta fiscal amb JavaScript i a l'editor natiu sense JavaScript; els dos elements són mútuament excloents a la vista de consulta. La revisió final continua mostrant les dades de matrícula, destinatari de factura i import segons `DEC-UC014-REVIEW-2026-11-09-01`.
+
+**Sense canvi funcional:** es conserva la lectura de `TIPUS_DOCUMENT` i `PAIS_EMISSOR_DOCUMENT`, `Uc087StudentDocument::fromRequest()`, la classificació fiscal suggerida editable, la protecció de matrícula/checkout (HMAC/CSRF, tokens), les sessions i el procés SIF/Redsys. Cap canvi de BD, permisos, consentiment o data fiscal. La determinació de tercer destinatari contractant continua **PENDENT VALIDACIÓ FISCAL** i no s'infereix del pagador.
+
+**Traçabilitat:** `web/public/pagina_confirmar_facturacio_automatic.php` i mirall idèntic `sif/private/checkout-release/pagina_confirmar_facturacio_automatic.php`; regressions estàtiques `web/tests/uc014_fiscal_ui_ux_contract_test.cjs` i `sif/tests/run-uc014-billing-student-document-ux-static.cjs`. DOCUMENTAT i IMPLEMENTAT al codi; verificació real de PAY-DEV, navegador/FTP i desplegament pendents.

@@ -394,7 +394,7 @@ if (!$reviewScreen && $billingError === null) {
     .billing-secondary{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:10px 16px;background:#fff;border:2px solid var(--text-blue-link,#496baa);border-radius:2px;color:var(--text-blue-link,#496baa);font:inherit;font-weight:700;letter-spacing:.01em;text-transform:uppercase;cursor:pointer;transition:background .2s,color .2s}
     .billing-secondary:hover,.billing-secondary:focus-visible{background:#eef3fa;color:#233e68}
     .billing-checkout [hidden]{display:none!important}
-    .billing-initial-summary{margin:20px 0 0;padding:24px 25px;border:1px solid var(--border-input,#dee2e6);background:#fafafa;border-radius:4px}
+    .billing-initial-summary{margin:0;padding:24px 25px;border:1px solid var(--border-input,#dee2e6);background:#fafafa;border-radius:4px}
     .billing-initial-summary-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 16px;margin:0 0 20px}
     .billing-initial-summary-header h2{color:var(--text-dark-gray,#333);font-size:1.2rem;margin:0}
     /* Keep the shared PrisMa .boto-blau hover, with self-contained PAY-TEST styling. */
@@ -402,6 +402,7 @@ if (!$reviewScreen && $billingError === null) {
     .billing-initial-summary .billing-edit-primary:hover,.billing-initial-summary .billing-edit-primary:focus-visible{color:#fff}
     .billing-initial-summary .billing-edit-primary:focus-visible{outline:3px solid #b0c5eb;outline-offset:3px}
     .billing-initial-summary dd{color:var(--text-dark-gray,#333)}
+    .billing-fiscal-recipient-note{font-size:.92rem;line-height:1.6;color:#505d6c;margin:0 0 18px}
     .billing-edit-message{margin:14px 0 18px}
     .billing-fiscal-explanation{margin:0 0 15px}
     .billing-prefill-warning{margin:16px 0 0}
@@ -409,17 +410,6 @@ if (!$reviewScreen && $billingError === null) {
     .billing-icon-button{display:inline-flex!important;align-items:center;justify-content:center;gap:9px}
     .billing-icon-button svg{width:18px;height:18px;flex-shrink:0;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
     .billing-actions.billing-actions--split{justify-content:space-between}
-    /* UC-014: informació acadèmica discreta i independent dels camps fiscals. */
-    .billing-checkout .billing-student-document{box-sizing:border-box;background:#f7f8fa;border:1px solid #e3e8ee;border-radius:8px;padding:16px 18px;margin:0 0 18px}
-    .billing-checkout .billing-student-document-heading{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
-    .billing-checkout .billing-student-document-symbol{display:block;flex:0 0 20px;width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:#6a7788}
-    .billing-checkout .billing-student-document-label{font-size:.94rem;font-weight:700;line-height:1.5;color:#374355}
-    .billing-checkout .billing-student-document-value{display:inline-flex;align-items:center;padding:3px 9px;background:#edf0f4;border-radius:5px;font-size:.84rem;font-weight:700;line-height:1.5;color:#3c4b5d;white-space:nowrap}
-    .billing-checkout .billing-student-document-note{margin:10px 0 0 30px;font-size:.88rem;line-height:1.6;color:#5b6775}
-    .billing-checkout .billing-student-document-divider{display:flex;align-items:flex-start;gap:9px;margin:13px 0 0;padding:12px 0 0;border-top:1px solid #e2e6eb}
-    .billing-checkout .billing-student-document-divider svg{display:block;flex:0 0 17px;width:17px;height:17px;margin-top:2px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:#6b788a}
-    .billing-checkout .billing-student-document-divider p{margin:0;font-size:.88rem;line-height:1.6;color:#5c6875}
-    .billing-student-context{font-size:.94rem;color:#505d6c}
     .billing-readonly #billing-editable-fields{pointer-events:none}
     .billing-continue-button{min-width:280px}
     #billing-client-error{margin:15px 0 0}
@@ -472,8 +462,6 @@ if (!$reviewScreen && $billingError === null) {
       .billing-initial-summary-header{align-items:stretch}
       .billing-initial-summary-header h2{flex-basis:100%}
       .billing-initial-summary .billing-edit-primary{width:100%;flex:1 1 100%;white-space:normal}
-      .billing-checkout .billing-student-document{padding:14px}
-      .billing-checkout .billing-student-document-note{margin-left:0}
       .billing-review-grid{grid-template-columns:1fr}
       .billing-review-wide{grid-column:auto}
       .billing-review-section{padding:17px}
@@ -521,26 +509,6 @@ if (!$reviewScreen && $billingError === null) {
       </div>
     </div>
     <div class="billing-content">
-<?php if (!$reviewScreen && isset($studentDocument) && is_array($studentDocument)): ?>
-      <div class="billing-student-document" role="note" aria-label="Informació del document de matrícula">
-        <div class="billing-student-document-heading">
-          <svg class="billing-student-document-symbol" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
-            <rect x="2" y="4" width="20" height="16" rx="2"/><circle cx="8" cy="10" r="2"/>
-            <path d="M5 16c0-2 6-2 6 0M14 9h5M14 13h5"/>
-          </svg>
-          <strong class="billing-student-document-label">Document de matrícula</strong>
-          <span class="billing-student-document-value"><?= billingEscape($studentDocument['type']) ?> · <?= billingEscape($studentDocument['country'] === 'ES' ? 'Espanya' : $studentDocument['country']) ?></span>
-        </div>
-        <p class="billing-student-document-note">Hem comprovat el format del document, però no la seva autenticitat.</p>
-        <div class="billing-student-document-divider">
-          <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>
-          </svg>
-          <p>El destinatari de la factura pot ser una persona o entitat diferent de l'alumne.</p>
-        </div>
-      </div>
-<?php endif; ?>
-      <p class="billing-student-context">Les dades de l'alumne serveixen per comprovar la matrícula. No han de coincidir necessàriament amb les dades del titular de la targeta.</p>
 <?php if ($billingError !== null): ?>
       <div class="billing-notice billing-warning" role="alert"><?= billingEscape($billingError) ?></div>
 <?php endif; ?>
@@ -629,6 +597,7 @@ if (!$reviewScreen && $billingError === null) {
               Modificar dades fiscals
             </button>
           </div>
+          <p class="billing-fiscal-recipient-note">La factura pot anar a nom de l'alumne o d'una altra persona o entitat, segons qui sigui el destinatari real del servei. No cal que coincideixi amb el titular de la targeta.</p>
           <dl class="billing-review-grid">
             <div><dt>Nom o raó social</dt><dd><?= billingEscape($billing['name'] ?? '') ?></dd></div>
             <div><dt>NIF o document fiscal</dt><dd><?= billingEscape($billing['nif'] ?? '') ?></dd></div>
@@ -654,6 +623,7 @@ if (!$reviewScreen && $billingError === null) {
         <div id="billing-client-error" class="billing-notice billing-warning" role="alert" hidden></div>
         <p id="billing-edit-message" class="billing-help billing-edit-message" role="status" hidden></p>
         <div id="billing-editable-fields">
+          <p class="billing-fiscal-recipient-note">La factura pot anar a nom de l'alumne o d'una altra persona o entitat, segons qui sigui el destinatari real del servei. No cal que coincideixi amb el titular de la targeta.</p>
           <div class="billing-fields">
           <div class="billing-field billing-field--wide form-group field-wrap">
             <label for="bill-name">Nom i cognoms o raó social</label>

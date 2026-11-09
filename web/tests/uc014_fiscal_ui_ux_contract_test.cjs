@@ -76,6 +76,15 @@ assert.ok(shell.includes('fields.hidden = false') && shell.includes("editForm.ad
 assert.ok(!page.includes('<dt>Pagador declarat</dt>'));
 assert.ok(page.includes('Dades de la matrícula') && page.includes('Destinatari de la factura')
   && page.includes('Dades del pagament'), 'review keeps student, fiscal and payment identities distinct');
+// The academic document card is redundant at the fiscal step; format checks still run server-side.
+assert.ok(!page.includes('billing-student-document'), 'academic document card and unused CSS must be removed');
+assert.ok(!page.includes('billing-student-context'), 'old academic/payment context must be removed');
+assert.ok(!page.includes('Hem comprovat el format del document, però no la seva autenticitat.'));
+assert.ok(page.includes('Uc087StudentDocument::fromRequest(['), 'UC-087 academic validation remains active');
+assert.equal((page.match(/class="billing-fiscal-recipient-note"/g) || []).length, 2,
+  'one short fiscal recipient guidance must be present for both enhanced and no-JS views');
+assert.ok(page.includes("La factura pot anar a nom de l'alumne o d'una altra persona o entitat"));
+
 assert.ok(page.includes('id="billing-document-details"'), 'foreign identification details are only additional fiscal fields');
 assert.ok(page.includes('FiscalRecipientIdentification::fieldsHtml($billing)'));
 assert.ok(page.includes("billing_client_error") || page.includes('id="billing-client-error"'),
