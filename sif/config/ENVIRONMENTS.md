@@ -119,6 +119,10 @@ Plantilles de referència:
 
 Cada entorn ha de tenir claus HMAC, sessions, paths, logs i credencials pròpies.
 
+**Càrrega del runtime privat PAY (09/11/2026):** `sif/config/load-runtime-secrets.php` importa `SIF_*`, les quatre claus REDSYS legacy autoritzades (`REDSYS_MERCHANT_CODE`, `REDSYS_MERCHANT_KEY`, `REDSYS_TERMINAL`, `REDSYS_GATEWAY_URL`) i els noms de projecte `GROUPED_PAYMENT_*`, `WEB_*` (excepte `WEB_DB_*` i `WEB_RUNTIME_SECRETS_LOADED`), `PRISMA_CAMPUS_*` i `UCnnn_*` (amb sufix numèric de tres dígits i opcional lletra). Això dona cobertura a `GROUPED_PAYMENT_LEGACY_TOKEN_*`, `WEB_UC020B_*`, `PRISMA_CAMPUS_EXPECTED_ORIGIN` i `UC107_CONFIRMATION_RECOVERY_STAFF_ROLES` sense obrir un import arbitrari de `PATH`, `PHP_*` o altres variables de sistema. Els valors amb salts de línia o NUL es rebutgen. El carregador WEB, a `web/app/inc/WebRuntimeSecrets.php`, reconeix també `PRISMA_CAMPUS_*` i `UCnnn_*`; manté la seva exclusió de credencials `SIF_DB_*`.
+
+El checkout **CURS amb cutover SIF** exigeix `SIF_REDSYS_MERCHANT_CODE`, `SIF_REDSYS_MERCHANT_KEY` i `SIF_REDSYS_TERMINAL`; el flux legacy i les operacions PACK/GRUP que encara en depenen llegeixen les variables `REDSYS_*`. En DEV els dos conjunts han de representar el mateix TPV de proves autoritzat, i no s'han de confondre amb les credencials de producció. El fitxer `runtime-secrets.ini` és privat per host i mai s'ha de commitar.
+
 **Credencials MySQL: separació obligatòria per base de dades i entorn.** Els noms de
 variable es repeteixen a les plantilles DEV/TEST/PRE/PROD perquè cada host carrega
 **el seu propi fitxer privat**, no perquè comparteixi la contrasenya. No copiar
