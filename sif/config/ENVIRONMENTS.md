@@ -153,6 +153,29 @@ Plantilles de referència:
 
 Cada entorn ha de tenir claus HMAC, sessions, paths, logs i credencials pròpies.
 
+### Què cal emplenar (i què no) de la plantilla runtime de PAY-DEV
+
+La plantilla `sif/config/environments/development.runtime-secrets.example.ini` és **inventari i guia**, no un fitxer de configuració actiu ni una llista de valors obligatoris. Només cal fusionar al `htdocs/private/config/runtime-secrets.ini` els valors que consumeix el flux que realment s'està desplegant; mantenir els flags i els secrets previs. Les línies que comencen per `;` són exemples comentats i no tenen efecte.
+
+| Variable | Ús real / decisió per al PAY-DEV |
+| --- | --- |
+| `SIF_SMTP_HOST/PORT/USERNAME/PASSWORD/ENCRYPTION` | Exclusivament transport de **workers privats SIF**, no escullen un dels transports WEB. Els workers CURS, rebut privat, UC111 i USOC consulten un mateix conjunt global. **No emplenar ni activar** si no hi ha compte SMTP autoritzat per a aquests fluxos; si cadascun necessita un compte diferent cal canviar explícitament l'arquitectura i els tests, no inventar valors. |
+| `SIF_SMTP_FROM_EMAIL/FROM_NAME/REPLY_TO` | Identitat autoritzada per al compte SMTP del worker, no remitent universal de WEB. No donar per fet `secretaria@prisma.cat` per a tots els missatges. |
+| `SIF_DEV_SMTP_TEST_RECIPIENT` | ATENCIÓ: a **development**, un correu vàlid activa `SIF_NOTIFICATION_SMTP_ENABLED=1` des del loader. No configurar-lo fins que s'autoritzi una prova de notificacions. El codi redirigeix el destinatari a QA, mai a l'alumne real. Altres flags específics poden continuar OFF. |
+| `GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT_UNTIL` | **Ometre** si `GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT` no és `1`. Si s'aprova el drenatge V1, definir una data final real `YYYY-MM-DD` en `Europe/Madrid`, sense inventar-la. |
+| `GROUPED_PAYMENT_LEGACY_TOKEN_SHA256_ALLOWLIST` | **Ometre** fora del drenatge V1 aprovat. Si s'utilitza, valors `SHA-256` hex de 64 dígits dels tokens històrics exactes auditats; llista separada per comes. Mai tokens en clar. |
+| `WEB_UC020B_PENDING_CATALOG_JSON` | **Opcional**: sense variable, la política DEV fa servir tipus 5, 6, 7 i 8 amb `TOTS`, però continua exigint tarifa real i flags d'activació. Només afegir un mapa JSON per restringir més els cursos. |
+| `WEB_UC020B_SIF_STAGE_ROLES` | **Retirada**; el client WEB utilitza el rol tècnic fix `WEB_PENDING_OPERATOR`. No configurar-la. El SIF manté `SIF_UC020B_WEB_STAGE_ROLES_JSON` i els seus gates propis. |
+| `PRISMA_CAMPUS_EXPECTED_ORIGIN` | Només quan el flux que la consumeix es desplega: origen HTTPS exacte del Campus (protocol + host i port si escau), verificat en l'entorn. No suposar cap host per omissió. |
+| `UC107_CONFIRMATION_RECOVERY_STAFF_ROLES` | Per a la recuperació autenticada UC107, valors acordats `secretaria,administrador,developer,superadmin`, només si `UC107_CONFIRMATION_RECOVERY_ENABLED=1`. El codi normalitza les majúscules i exigeix comprovació del rol de l'actor. |
+| `SIF_AEAT_WSDL` | **No necessària per a l'enviament actual**: `SoapTransport` empra cURL i els esquemes versionats localment. `AeatPreflight` manté `wsdl_https` només com a diagnòstic exclòs dels checks requerits. Deixar-la sense configurar si no es necessita el diagnòstic històric. |
+| `SIF_AEAT_XSD_PATH` | **No necessària per a l'enviament actual**: `AeatPreflight` comprova els XSD empaquetats a `sif/resources/aeat/` i `SchemaManifest`. El `xsd_readable` per al path personalitzat només és diagnòstic opcional. |
+| `SIF_LEGACY_RECOVERY_EXPECTED_HOST` | `pay-dev.prisma.cat` és correcte per a la ruta interna de preview a DEV. El codi exigeix aquest host exactament quan s'activa. |
+| `SIF_LEGACY_RECOVERY_READ_ROLES` | **`""` (buit) mentre la preview estigui OFF**; així no hi ha rols autoritzats. Si s'activa, cal aprovar rols HMAC de lectura de conciliació, no heretar-los d'UC107. |
+| `SIF_INTERNAL_LEGACY_RECOVERY_SIGNED_PATH` | Ruta exacta `/api/payments/legacy-recovery-preview.php`; ja té aquest valor per defecte al codi i no necessita cap secret ni una altra ruta inventada. |
+
+La preview de recuperació V1 continua limitada a POST intern signat, `SIF_ENV=development`, `SIF_LEGACY_RECOVERY_PREVIEW_ENABLED=1`, `pay-dev.prisma.cat` i un rol HMAC explícit. És només lectura: mai autoritza un cobrament ni reemet una factura. Les credencials `WEB_DB_*` no s'importen arbitràriament del privat PAY: s'utilitzen aliases `SIF_PAY_WEB_DB_*` específics o configuració de procés segons el flux, amb usuaris separats de `SIF_DB_*`.
+
 **Càrrega del runtime privat PAY (09/11/2026):** `sif/config/load-runtime-secrets.php` importa `SIF_*`, les quatre claus REDSYS legacy autoritzades (`REDSYS_MERCHANT_CODE`, `REDSYS_MERCHANT_KEY`, `REDSYS_TERMINAL`, `REDSYS_GATEWAY_URL`) i els noms de projecte `GROUPED_PAYMENT_*`, `WEB_*` (excepte `WEB_DB_*` i `WEB_RUNTIME_SECRETS_LOADED`), `PRISMA_CAMPUS_*` i `UCnnn_*` (amb sufix numèric de tres dígits i opcional lletra). Això dona cobertura a `GROUPED_PAYMENT_LEGACY_TOKEN_*`, `WEB_UC020B_*`, `PRISMA_CAMPUS_EXPECTED_ORIGIN` i `UC107_CONFIRMATION_RECOVERY_STAFF_ROLES` sense obrir un import arbitrari de `PATH`, `PHP_*` o altres variables de sistema. Els valors amb salts de línia o NUL es rebutgen. El carregador WEB, a `web/app/inc/WebRuntimeSecrets.php`, reconeix també `PRISMA_CAMPUS_*` i `UCnnn_*`; manté la seva exclusió de credencials `SIF_DB_*`.
 
 El checkout **CURS amb cutover SIF** exigeix `SIF_REDSYS_MERCHANT_CODE`, `SIF_REDSYS_MERCHANT_KEY` i `SIF_REDSYS_TERMINAL`; el flux legacy i les operacions PACK/GRUP que encara en depenen llegeixen les variables `REDSYS_*`. En DEV els dos conjunts han de representar el mateix TPV de proves autoritzat, i no s'han de confondre amb les credencials de producció. El fitxer `runtime-secrets.ini` és privat per host i mai s'ha de commitar.
