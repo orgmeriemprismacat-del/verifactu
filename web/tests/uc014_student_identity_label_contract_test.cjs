@@ -80,4 +80,28 @@ const decision = direct('00-control/01-governanca/DEC-UC014-ACADEMIC-IDENTITY-CH
 assert.ok(decision.includes('PENDENT DE DECISIÓ'));
 assert.ok(direct('00-control/01-governanca/registre-decisions.md').includes(
   'DEC-UC014-ACADEMIC-IDENTITY-CHECKOUT-2026-11-09-01'));
+
+// Field errors must have an actual DOM target in both checkout presentations.
+assert.equal(course.split("'nom-titular', 'nom_cognom_titular_erroni'").length - 1, 2,
+  'both CURS payment forms must provide the inline student-name error target');
+
+const checkoutCss = direct('web/public/css1619773569/pagamentInscripcio.min.css');
+assert.equal(checkoutCss, direct('sif/private/checkout-release/css1619773569/pagamentInscripcio.min.css'),
+  'academic document CSS must match WEB and private PAY');
+assert.ok(checkoutCss.includes('.form-dades #doc.select>ul{top:100%'),
+  'document list must open below the control, not over the student label');
+assert.ok(checkoutCss.includes('.form-dades #input_doc .form-group>label.active{position:static'),
+  'student document label must stay outside its input on focus');
+
+for (const paymentPagePath of [
+  'web/public/pagina_pagament_automatic.php',
+  'sif/private/checkout-release/pagina_pagament_automatic.php',
+]) {
+  const paymentPage = direct(paymentPagePath);
+  assert.ok(paymentPage.includes('5.2-uc014-document-row-20261109'),
+    'the document CSS must have a new version on both channels');
+  assert.ok(paymentPage.includes('-uc014-reload-20261109c'),
+    'the academic checkout JS must have a new cache key on both channels');
+}
+
 console.log('UC014 student identity copy: label, mirroring, checkout compatibility and semantic debt PASS');
