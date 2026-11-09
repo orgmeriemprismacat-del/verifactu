@@ -81,7 +81,9 @@ $posted = $_POST;
 $db = null;
 $billingStage = 'AUTHORIZE_CHECKOUT';
 try {
-    $approved = CourseCheckoutPostGuard::authorize('POST', $posted, static function (array $values): array {
+    $approved = CourseCheckoutPostGuard::authorize('POST', $posted, static function (array $values) use (&$billingStage): array {
+        // Distinguish a bad/missing browser token from a server DB recheck.
+        $billingStage = 'CHECKOUT_DATABASE_RECHECK';
         $conn = new ConnexioBBDDSTMT();
         $conn->connectarBD();
         try {
