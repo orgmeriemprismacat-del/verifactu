@@ -24,12 +24,15 @@ Amb MySQL UTC+1 i PHP UTC, el claim pot endarrerir-se una hora. Però ATTEMPTS=0
 
 ## Runbook abans de liquidar l'ordre
 1. Fixar SHA i paritat de fitxers al hosting DEV. Confirmar SIF_ENV=development, runtime privat, connexió SIF_DB i SIF_LEGACY_DB (WEB).
-2. Des del panell gràfic de Comvive (sense SSH ni terminal), revisar si ja existeix un cron per al worker de PAY-DEV i evitar duplicar-lo. El panell de hosting ha de permetre executar un procés PHP en mode CLI amb arguments, no una URL HTTP ni PHP-CGI. Validar ruta absoluta de PHP CLI, ruta privada real del script (sif/scripts; mai public/), periodicitat i registres protegits; si el panell no admet arguments/CLI, deixar el cron inactiu i preparar un adaptador privat sota revisió, o sol·licitar a suport el tipus d'executor admès. Si el worker retorna REDSYS_CALLBACK_QUEUE_PROCESSING_FAILED, consultar el camp segur stage: BOOTSTRAP, SIF_CONFIGURATION, SIF_DATABASE, WEB_DATABASE, WORKER_SETUP o CLAIM_OR_PROCESS; no es publiquen errors de connexió ni secrets.
+2. Des del panell gràfic Furanet de Comvive (sense SSH), seleccionar l'opció "Ejecutar un archivo PHP" i, **després de desplegar la PR**, escollir amb la lupa `htdocs/scripts/comvive-redsys-callback-cron.php` relatiu a l'arrel mostrada `/furanet/sites/pay-dev.prisma.cat/web/`. Es desplega fora de `htdocs/public/`. Periodicitat cada minut; hores/dies/mesos i dies de setmana tots. El primer mode és `PREFLIGHT` (només lectura). No configurar el script original perquè necessita arguments i el formulari no els mostra. Si el panell no pot executar PHP CLI de la carpeta privada, **no publicar el fitxer**: consultar Comvive per una execució privada compatible.
+   Variables privades a `htdocs/private/config/runtime-secrets.ini` (no copiar secrets):
+   - Inicialment: `SIF_REDSYS_CRON_DEV_MODE="PREFLIGHT"`; `SIF_REDSYS_CRON_DEV_ENABLED="0"`.
+   - Per a recuperació **autoritzada** d'una sola comanda: `SIF_REDSYS_CRON_DEV_MODE="TARGET"`, `SIF_REDSYS_CRON_DEV_ENABLED="1"`, `SIF_REDSYS_CRON_DEV_DS_ORDER="373172386332"`. Worker `--limit=1`; després comprovar el resultat.
+   - Només després del GO, mode ordinari: `SIF_REDSYS_CRON_DEV_MODE="ALL"` i DS_ORDER buit/absent, conservant ENABLED=1.
+   - Si el worker falla, el camp segur `stage` distingeix BOOTSTRAP, SIF_CONFIGURATION, SIF_DATABASE, WEB_DATABASE, WORKER_SETUP, CLAIM_OR_PROCESS; sense detalls d'excepcions ni credencials.
 3. Executar només lectura: preflight-redsys-callback-queue.php; verify-redsys-callback-queue-health.php; inspect-redsys-callback-queue.php --ds-order=373172386332.
 4. Conciliar custòdia signada, notificació, cua, payment_transaction, payment_allocation, factura, fact_rels i course_payment_fiscal_link. No generar segona intenció Redsys ni forçar STATUS.
-5. Només amb comprovació favorable i autorització operativa DEV: configurar al panell una execució temporal **dirigida a l'ordre**, no activar encara la tasca periòdica global, acotada a l'ordre exacta:
-   php /RUTA_PRIVADA_REAL/sif/scripts/process-redsys-callback-queue.php --worker-id=pay-dev-operator --limit=1 --ds-order=373172386332
-   **Aquesta comanda pot emetre factura i registrar cobrament**, no és un preflight. La ruta és orientativa, no confirmada.
+5. Només amb comprovació favorable i autorització operativa DEV: canviar les variables privades a mode TARGET segons el punt 2. L'adaptador delega al worker existent amb `--limit=1 --ds-order=373172386332` sense Bash. **Aquesta tasca pot emetre factura i registrar cobrament**, no és un preflight. Un cop processada, verificar els registres abans de passar al mode ALL.
 6. Validar el mateix DS_ORDER amb PROCESSED, UUID_PAYMENT, UUID_FACTURA, assignació, import de 80,00 EUR, projecció WEB i CONFIRMED. Comprovar PDF/AEAT/SMTP per separat. Si apareix RETRY o INCIDENT, no reencuar manualment.
 
 ## Estat de validació
