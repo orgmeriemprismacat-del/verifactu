@@ -1,0 +1,19 @@
+{
+    "signpainter": {
+        "normal": "signpainter_normal_805df126d8b3bb008bdbd3aae5aeab6f"
+    },
+    "gobold cuts": {
+        "normal": "gobold_cuts_normal_843c35ea3623b39650cdbf98f2cd3fd1"
+    },
+    "gobold bold": {
+        "normal": "gobold_bold_normal_fbe5634b08a8575f11a91df2dca603c2"
+    },
+    "roboto": {
+        "italic": "\/furanet\/sites\/prisma.cat\/web\/htdocs\/regal\/dompdf\/vendor\/dompdf\/dompdf\/lib\/fonts\/roboto_italic_6fe52bc5f04f4989a8b9a456c8ff1789",
+        "500_italic": "\/furanet\/sites\/prisma.cat\/web\/htdocs\/regal\/dompdf\/vendor\/dompdf\/dompdf\/lib\/fonts\/roboto_500_italic_769b189cee8aadd8cbab96e46d821a46",
+        "bold_italic": "\/furanet\/sites\/prisma.cat\/web\/htdocs\/regal\/dompdf\/vendor\/dompdf\/dompdf\/lib\/fonts\/roboto_bold_italic_38ba22b0395b13566aa06b61be58ad8a",
+        "normal": "\/furanet\/sites\/prisma.cat\/web\/htdocs\/regal\/dompdf\/vendor\/dompdf\/dompdf\/lib\/fonts\/roboto_normal_19250a3c7a2346a578e91836ef344bb1",
+        "500": "\/furanet\/sites\/prisma.cat\/web\/htdocs\/regal\/dompdf\/vendor\/dompdf\/dompdf\/lib\/fonts\/roboto_500_947f3c107f46aee70a82dc5f0f0f422d",
+        "bold": "roboto_bold_7add27c6330be31e8750ec1816378b48"
+    }
+}

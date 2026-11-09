@@ -1,0 +1,15 @@
+/* Only small compatibility rules. All typography, layout, fields, palette,
+   100px icon circles and responsive grid come from the ORIGINAL PrisMa CSS. */
+#pagina .contact-phone-icon { transform: rotate(90deg); }
+#pagina .contact-whatsapp-icon { font-size: 4.3rem; margin-top: 13px; }
+#pagina .contact-phone-mobile { display: none; }
+#pagina .contact-phone-call-link { display: block; height: 100%; text-decoration: none; }
+#pagina .comprovaSpam { display: none !important; }
+#pagina .prisma-contact [aria-invalid="true"] { border-color: var(--bg-danger); }
+#pagina .prisma-contact button:disabled { cursor: not-allowed; }
+@media (max-width: 767px) {
+  #pagina .contact-phone-desktop { display: none; }
+  #pagina .contact-phone-mobile { display: block; }
+}
+/* Form error and confirmation modals retain the historical selectors. */
+#pagina .modal[data-contact-modal-open] { display: block; }
