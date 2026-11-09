@@ -1,0 +1,73 @@
+<?php
+declare(strict_types=1);
+
+namespace Prisma\Sif\Http;
+
+/**
+ * Narrow bridge between PAY's SIF-prefixed private INI and the existing WEB
+ * checkout's WEB_DB_* configuration. It does not reuse the SIF fiscal or
+ * SIF legacy-reader credentials, and is never loaded by the WEB host.
+ */
+final class PayCheckoutWebDatabaseEnvironment
+{
+    private const KEYS = ['HOST', 'NAME', 'USER', 'PASSWORD', 'PORT'];
+    private const REQUIRED = ['HOST', 'NAME', 'USER', 'PASSWORD'];
+
+    public static function apply(): void
+    {
+        $aliases = [];
+        foreach (self::KEYS as $key) {
+            $value = getenv('SIF_PAY_WEB_DB_' . $key);
+            if ($value !== false) {
+                $aliases[$key] = $value;
+            }
+        }
+        if ($aliases === []) {
+            // Existing, externally provisioned WEB_DB_* process variables work.
+            return;
+        }
+
+        foreach (self::REQUIRED as $key) {
+            if (!isset($aliases[$key]) || $aliases[$key] === ''
+                || ($key !== 'PASSWORD' && trim($aliases[$key]) === '')) {
+                throw new \RuntimeException('PAY_WEB_DB_RUNTIME_INCOMPLETE');
+            }
+        }
+        foreach ($aliases as $key => $value) {
+            if (str_contains($value, "\0") || str_contains($value, "\r") || str_contains($value, "\n")) {
+                throw new \RuntimeException('PAY_WEB_DB_RUNTIME_INVALID');
+            }
+        }
+        if (isset($aliases['PORT']) && (!ctype_digit($aliases['PORT'])
+            || (int) $aliases['PORT'] < 1 || (int) $aliases['PORT'] > 65535)) {
+            throw new \RuntimeException('PAY_WEB_DB_RUNTIME_INVALID');
+        }
+
+        $environment = strtolower(trim((string) getenv('SIF_ENV')));
+        $expected = [
+            'development' => ['web_dev'],
+            'preproduction' => ['web_pre'],
+            'production' => ['gestio', 'web'],
+        ];
+        $allowed = isset($expected[$environment])
+            && in_array(trim($aliases['NAME']), $expected[$environment], true);
+        if ($environment === 'test') {
+            $allowed = preg_match('/^sif_legacy_test(?:_[a-z0-9_]+)?$/D', $aliases['NAME']) === 1
+                && in_array(trim($aliases['HOST']), ['localhost', '127.0.0.1', '::1'], true);
+        }
+        if (!$allowed) {
+            throw new \RuntimeException('PAY_WEB_DB_RUNTIME_ENVIRONMENT_MISMATCH');
+        }
+
+        // Do not silently combine credentials from two conflicting sources.
+        foreach ($aliases as $key => $value) {
+            $existing = getenv('WEB_DB_' . $key);
+            if ($existing !== false && $existing !== '' && !hash_equals($existing, $value)) {
+                throw new \RuntimeException('PAY_WEB_DB_RUNTIME_CONFLICT');
+            }
+        }
+        foreach ($aliases as $key => $value) {
+            putenv('WEB_DB_' . $key . '=' . $value);
+        }
+    }
+}

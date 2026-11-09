@@ -49,9 +49,14 @@ if ($route['key'] !== null) $_GET['key'] = $route['key'];
 // Legacy AJAX includes use ../; page includes use ./.
 chdir(dirname($file));
 try {
+    // Only PHP checkout routes need the scoped WEB DB bridge; static assets do not.
+    \Prisma\Sif\Http\PayCheckoutWebDatabaseEnvironment::apply();
     require $file;
 } catch (\Throwable $exception) {
-    error_log('PAY checkout failure: ' . get_class($exception) . ' file=' . $route['file']);
+    $code = $exception instanceof \RuntimeException
+        && str_starts_with($exception->getMessage(), 'PAY_WEB_DB_RUNTIME_')
+        ? $exception->getMessage() : 'UNCLASSIFIED';
+    error_log('PAY checkout failure: ' . get_class($exception) . ' reason=' . $code . ' file=' . $route['file']);
     http_response_code(500);
     echo 'El servei de pagament no està disponible temporalment.';
 }
