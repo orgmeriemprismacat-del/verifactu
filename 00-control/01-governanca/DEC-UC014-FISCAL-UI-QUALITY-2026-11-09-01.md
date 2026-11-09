@@ -1,3 +1,5 @@
+> **SUPERADA PARCIALMENT (09/11/2026)** la còpia/maquetació de diversos punts per [DEC-UC014-FISCAL-UX-CORRECCIONS-2026-11-09-02](DEC-UC014-FISCAL-UX-CORRECCIONS-2026-11-09-02.md): textos de factura i compra, format d'edició inicial, iconografia i CTA. Les barreres HMAC/CSRF, el resum final abans del pagament i la separació de rols es conserven.
+
 # DEC-UC014-FISCAL-UI-QUALITY-2026-11-09-01 — Correcció d'11 defectes de la confirmació fiscal PAY
 
 **Data:** 2026-11-09  
