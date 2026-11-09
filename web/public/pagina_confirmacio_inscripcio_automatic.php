@@ -34,8 +34,8 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 			$('head').append(headerCSS);
 			$('head').append(footerCSS);
 		</script>
-		<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/confirmacioInscripcio.min.css?ver=5.0' />
-		<script async src="/js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js?ver=pay-uc087-academic-lookup-20261026-web-flow-20261030-uc014-student-20261109-ux-validation-20261109-uc014-live-20261109b"></script>
+		<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/confirmacioInscripcio.min.css?ver=5.0-uc014-form-parity-20261109' />
+		<script async src="/js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js?ver=pay-uc087-academic-lookup-20261026-web-flow-20261030-uc014-student-20261109-ux-validation-20261109-uc014-live-20261109b-uc014-form-parity-20261109"></script>
 		<script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/lazysizes.min.js?ver=1.0"></script>
 		<script async src="/js1619773569/bootstrap-4.5.0.min.js"></script>
 	</body>
