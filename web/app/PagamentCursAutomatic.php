@@ -560,6 +560,16 @@ class PagamentCursAutomatic {
          $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");
          $names_function   = array("DNI/NIE de l'alumne inscrit", 'nif', 'dni_erroni');
          $formDni = str_replace($names_template, $names_function, $inputDni);
+         // CURS only: distinguish the document type selector from the actual
+         // academic identity input, without changing the shared REGAL template
+         // or the legacy #doc/#dni field names consumed by browser validation.
+         $formDni = str_replace(
+            ["NIF/NIE de l'alumne/a", "Una altre documentació de l'alumne/a"],
+            ["NIF/NIE", "Altres documents"], $formDni
+         );
+         $formDni = str_replace("<div id='doc'",
+            "<span class='prisma-student-doc-type-label'>Tipus de document de l'alumne</span><div id='doc'",
+            $formDni);
 
 
          $input = $templates->getTemplate_Web_Formulari_Fraccionat();
@@ -608,6 +618,16 @@ class PagamentCursAutomatic {
          $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");
          $names_function   = array("DNI/NIE de l'alumne inscrit", 'nif', 'dni_erroni');
          $formDni = str_replace($names_template, $names_function, $inputDni);
+         // CURS only: distinguish the document type selector from the actual
+         // academic identity input, without changing the shared REGAL template
+         // or the legacy #doc/#dni field names consumed by browser validation.
+         $formDni = str_replace(
+            ["NIF/NIE de l'alumne/a", "Una altre documentació de l'alumne/a"],
+            ["NIF/NIE", "Altres documents"], $formDni
+         );
+         $formDni = str_replace("<div id='doc'",
+            "<span class='prisma-student-doc-type-label'>Tipus de document de l'alumne</span><div id='doc'",
+            $formDni);
 
          $msg = $templates->getTemplate_Web_Pagaments_PagamentAmbTargeta( $vista, "N", 1, $this->obtenirFraccionat() );
       	$names_template = array("[PAY_ORIG]", "[PAY_PAGAT]", "[PAY_FALTA]",
