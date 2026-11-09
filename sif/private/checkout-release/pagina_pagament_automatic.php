@@ -40,7 +40,7 @@ if (!is_string($payView) || !preg_match('/^[a-f0-9]{16}$/D', $payView)) $payView
 			$('head').append(footerCSS);
 		</script>
 		<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/pagamentInscripcio.min.css?ver=5.0' />
-		<script async src="/js1619773569/mostrarPagamentAutomatic.min.js?ver=pay-course-path-20261108"></script>
+		<script async src="/js1619773569/mostrarPagamentAutomatic.min.js?ver=pay-course-path-20261108-uc014-student-20261109"></script>
 		<script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/lazysizes.min.js?ver=1.0"></script>
 		<script async src="/js1619773569/bootstrap-4.5.0.min.js"></script>
 	</body>
