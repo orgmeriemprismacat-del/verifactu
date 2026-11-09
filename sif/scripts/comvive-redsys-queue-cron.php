@@ -54,6 +54,13 @@ if ($mode === 'PREFLIGHT') {
 }
 
 if ($mode !== 'RUN' || getenv('SIF_REDSYS_CRON_DEV_ENABLED') !== '1') {
+    // If RUN was requested but the enable flag is missing, leave a private
+    // diagnostic without claiming a payment, even before loading the worker.
+    $recorderPath = $root . '/src/Service/RedsysQueueCronRunRecorder.php';
+    if ($mode === 'RUN' && is_file($recorderPath)) {
+        require_once $recorderPath;
+        \Prisma\Sif\Service\RedsysQueueCronRunRecorder::blocked($root);
+    }
     fwrite(STDERR, "REDSYS_CRON_DISABLED\n");
     exit(1);
 }
