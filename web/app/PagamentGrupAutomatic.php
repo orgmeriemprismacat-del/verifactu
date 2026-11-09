@@ -879,6 +879,13 @@ class PagamentGrupAutomatic {
       $urlEfectPagament = PrismaPayUrls::url('/efectPagGrupsAuto/');
       $groupCheckoutToken = '';
       $packCheckoutToken = '';
+      // This checkout's SIF intent preflight rejects GRUP when the cutover
+      // is OFF. Do not offer a card form that inevitably returns HTTP 503.
+      if ($this->tipusInsc === 'G'
+          && !filter_var(getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
+          && !RecipientScopedCheckout::enabled()) {
+         return '<p role="status">El pagament del grup no està disponible temporalment. Contacta amb secretaria.</p>';
+      }
       if ($this->tipusInsc === 'G'
           && (filter_var(getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
               || RecipientScopedCheckout::enabled())) {
