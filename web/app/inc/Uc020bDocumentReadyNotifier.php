@@ -112,8 +112,30 @@ final class Uc020bDocumentReadyNotifier
              WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='uc020b_document_ready_notification'"
         );
         $check->execute();
-        if ($check->fetchColumn() !== 'InnoDB') {
+        if (strtoupper((string)$check->fetchColumn()) !== 'INNODB') {
             throw new RuntimeException('UC020B_NOTICE_OUTBOX_NOT_READY',503);
+        }
+        // The full, non-prefix PRIMARY (ID_INSC, RECIPIENT_KIND) is the
+        // cross-request exactly-once claim domain. A superficially similar
+        // table with a weaker index must not authorize SMTP side effects.
+        $keys = $db->query(
+            "SELECT NON_UNIQUE,SEQ_IN_INDEX,COLUMN_NAME,SUB_PART
+             FROM information_schema.STATISTICS
+             WHERE TABLE_SCHEMA=DATABASE()
+               AND TABLE_NAME='uc020b_document_ready_notification'
+               AND INDEX_NAME='PRIMARY'
+             ORDER BY SEQ_IN_INDEX"
+        )->fetchAll(PDO::FETCH_ASSOC);
+        if (count($keys)!==2
+            || (string)$keys[0]['NON_UNIQUE']!=='0'
+            || (string)$keys[0]['SEQ_IN_INDEX']!=='1'
+            || $keys[0]['COLUMN_NAME']!=='ID_INSC'
+            || $keys[0]['SUB_PART']!==null
+            || (string)$keys[1]['NON_UNIQUE']!=='0'
+            || (string)$keys[1]['SEQ_IN_INDEX']!=='2'
+            || $keys[1]['COLUMN_NAME']!=='RECIPIENT_KIND'
+            || $keys[1]['SUB_PART']!==null) {
+            throw new RuntimeException('UC020B_NOTICE_OUTBOX_UNIQUE_REQUIRED',503);
         }
     }
 
