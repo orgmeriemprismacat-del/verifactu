@@ -166,6 +166,107 @@ if ($checks['environment_is_dev'] && $checks['web_dev_legacy_dsn_only']
         $checks['web_dev_connects'] = false;
     }
 }
+
+// PAY-DEV browser checkout uses its own WEB DB credentials, separate from
+// SIF_LEGACY_DB_* (the fiscal reader). Existing preflight web_dev_connects
+// checks only the latter; validate the effective browser credentials too.
+// All fields below are booleans or fixed error codes, never credential values.
+$payCheckoutWebDbProbe = [
+    'runtime_secrets_loaded' => getenv('SIF_RUNTIME_SECRETS_LOADED') === '1',
+    'private_checkout_present' => false,
+    'router_bridge_wired' => false,
+    'bridge_class_present' => is_file($root . '/src/Http/PayCheckoutWebDatabaseEnvironment.php'),
+    'alias_present' => [],
+    'web_before_bridge_present' => [],
+    'web_after_bridge_present' => [],
+    'configuration_valid' => false,
+    'connection_verified' => false,
+    'error_code' => 'NOT_CHECKED',
+];
+$requiredCheckoutFields = ['HOST', 'NAME', 'USER', 'PASSWORD', 'PORT'];
+foreach ($requiredCheckoutFields as $field) {
+    $payCheckoutWebDbProbe['alias_present'][$field] = getenv('SIF_PAY_WEB_DB_' . $field) !== false;
+    $payCheckoutWebDbProbe['web_before_bridge_present'][$field] = getenv('WEB_DB_' . $field) !== false;
+}
+$checkoutRootConfigured = trim((string) getenv('SIF_PAY_WEB_ROOT'));
+$checkoutRoot = $checkoutRootConfigured === '' ? false : realpath($checkoutRootConfigured);
+$checkoutPublic = realpath($root . '/public');
+$payCheckoutWebDbProbe['private_checkout_present'] = $checkoutRoot !== false
+    && $checkoutRoot !== $checkoutPublic
+    && $checkoutPublic !== false
+    && !str_starts_with($checkoutRoot . '/', $checkoutPublic . '/');
+$checkoutRouter = $root . '/public/pay-web.php';
+$routerSource = is_file($checkoutRouter) ? @file_get_contents($checkoutRouter) : false;
+$payCheckoutWebDbProbe['router_bridge_wired'] = is_string($routerSource)
+    && str_contains($routerSource, 'PayCheckoutWebDatabaseEnvironment::apply()');
+unset($routerSource);
+
+if ($checks['environment_is_dev']) {
+    try {
+        if (!$payCheckoutWebDbProbe['private_checkout_present']) {
+            throw new RuntimeException('PAY_PREFLIGHT_CHECKOUT_ROOT_UNAVAILABLE');
+        }
+        if (!$payCheckoutWebDbProbe['bridge_class_present']
+            || !$payCheckoutWebDbProbe['router_bridge_wired']) {
+            throw new RuntimeException('PAY_PREFLIGHT_CHECKOUT_BRIDGE_NOT_DEPLOYED');
+        }
+        // Same bridge and same WEB config source as the private PAY router.
+        require_once $root . '/src/Http/PayCheckoutWebDatabaseEnvironment.php';
+        \Prisma\Sif\Http\PayCheckoutWebDatabaseEnvironment::apply();
+        $checkoutWebDbConfigSource = $checkoutRoot . '/inc/WebDatabaseConfig.php';
+        if (!is_file($checkoutWebDbConfigSource)
+            || !str_starts_with(realpath($checkoutWebDbConfigSource) ?: '', $checkoutRoot . '/')) {
+            throw new RuntimeException('PAY_PREFLIGHT_WEB_DB_CONFIG_NOT_DEPLOYED');
+        }
+        require_once $checkoutWebDbConfigSource;
+        $checkoutWebDbConfig = \WebDatabaseConfig::read();
+        $payCheckoutWebDbProbe['configuration_valid'] = $checkoutWebDbConfig['name'] === 'web_dev';
+        if (!$payCheckoutWebDbProbe['configuration_valid']) {
+            throw new RuntimeException('PAY_PREFLIGHT_WEB_DB_CONFIG_INVALID');
+        }
+        if (!extension_loaded('mysqli')) {
+            throw new RuntimeException('PAY_PREFLIGHT_MYSQLI_UNAVAILABLE');
+        }
+        // Read-only connectivity; this performs no enrollment or payment work.
+        $checkoutConnection = new \mysqli(
+            $checkoutWebDbConfig['host'], $checkoutWebDbConfig['user'],
+            $checkoutWebDbConfig['password'], $checkoutWebDbConfig['name'],
+            $checkoutWebDbConfig['port']
+        );
+        try {
+            $checkoutNameResult = $checkoutConnection->query('SELECT DATABASE()');
+            $checkoutDatabaseName = $checkoutNameResult ? $checkoutNameResult->fetch_row()[0] ?? '' : '';
+            if ($checkoutNameResult) $checkoutNameResult->free();
+            $payCheckoutWebDbProbe['connection_verified'] = $checkoutDatabaseName === 'web_dev';
+        } finally {
+            $checkoutConnection->close();
+        }
+        $payCheckoutWebDbProbe['error_code'] = $payCheckoutWebDbProbe['connection_verified']
+            ? 'OK' : 'PAY_PREFLIGHT_WEB_DB_IDENTITY_MISMATCH';
+    } catch (Throwable $checkoutError) {
+        $knownCheckoutErrors = [
+            'PAY_WEB_DB_RUNTIME_INCOMPLETE',
+            'PAY_WEB_DB_RUNTIME_INVALID',
+            'PAY_WEB_DB_RUNTIME_CONFLICT',
+            'PAY_WEB_DB_RUNTIME_ENVIRONMENT_MISMATCH',
+            'WEB_DATABASE_CONFIGURATION_INVALID',
+            'PAY_PREFLIGHT_CHECKOUT_ROOT_UNAVAILABLE',
+            'PAY_PREFLIGHT_CHECKOUT_BRIDGE_NOT_DEPLOYED',
+            'PAY_PREFLIGHT_WEB_DB_CONFIG_NOT_DEPLOYED',
+            'PAY_PREFLIGHT_WEB_DB_CONFIG_INVALID',
+            'PAY_PREFLIGHT_MYSQLI_UNAVAILABLE',
+        ];
+        $payCheckoutWebDbProbe['error_code'] = in_array($checkoutError->getMessage(), $knownCheckoutErrors, true)
+            ? $checkoutError->getMessage() : 'PAY_PREFLIGHT_WEB_DB_CONNECTION_FAILED';
+    }
+}
+foreach ($requiredCheckoutFields as $field) {
+    $payCheckoutWebDbProbe['web_after_bridge_present'][$field] = getenv('WEB_DB_' . $field) !== false;
+}
+unset($checkoutWebDbConfig, $checkoutConnection, $checkoutWebDbConfigSource);
+$checks['pay_checkout_web_db_configuration_valid'] = $payCheckoutWebDbProbe['configuration_valid'];
+$checks['pay_checkout_web_db_connects'] = $payCheckoutWebDbProbe['connection_verified'];
+
 // Optional non-mutating connectivity for the third DEV database.
 // This never blocks a CURS-only WEB/SIF smoke, but is required before
 // declaring an intranet-dependent test ready.
@@ -213,6 +314,7 @@ $answer = [
     'environment' => $environment,
     'checks' => $checks,
     'configuration_error_code' => $configurationErrorCode,
+    'pay_checkout_web_db' => $payCheckoutWebDbProbe,
     'gates' => [
         'GO_UPLOAD_SIF_CODE_DEV' => $meets([
             'environment_is_dev', 'php_8_2_plus', 'configuration_present',
@@ -231,6 +333,9 @@ $answer = [
             'intra_dev_legacy_dsn_only', 'intra_dev_reader_password_configured',
             'three_database_passwords_distinct', 'intra_dev_connects',
         ]),
+        'GO_PAY_COURSE_BROWSER_WEB_DB_DEV' => $checks['environment_is_dev']
+            && $checks['pay_checkout_web_db_configuration_valid']
+            && $checks['pay_checkout_web_db_connects'],
         'GO_REAL_CREDIT_SPENDING' => false,
         'GO_PRODUCTION' => false,
     ],
