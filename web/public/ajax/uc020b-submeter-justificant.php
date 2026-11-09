@@ -171,9 +171,13 @@ try {
         $notification=Uc020bDocumentReadyNotifier::dispatch($noticeDb,$id,$requestHash);
         unset($noticeDb);
     } catch (Throwable $noticeError) {
-        // Do not disclose mail credentials, recipient address or private data.
+        // Only a closed set of private reason codes: no SQL, SMTP credentials,
+        // recipients, request hash, enrollment identity or stack traces.
+        $noticeReason=class_exists('Uc020bDocumentReadyNotifier',false)
+            ? Uc020bDocumentReadyNotifier::reason($noticeError)
+            : 'UC020B_NOTICE_CLASS_UNAVAILABLE';
         error_log('UC020B_NOTICE_POSTREADY_FAILURE ref='.bin2hex(random_bytes(8))
-            .' reason=NOTICE_UNCONFIRMED');
+            .' reason='.$noticeReason);
     }
 
     // A private confirmation page replaces the legacy PAY confirmation.
