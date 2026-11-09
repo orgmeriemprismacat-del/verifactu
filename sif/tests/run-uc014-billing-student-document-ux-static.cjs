@@ -32,6 +32,6 @@ assert.ok(editFormStart < editActionsStart && editActionsStart < backButton && b
     'History return and Continue must share the final EDIT actions.');
 assert.equal((canonical.match(/id="billing-back-to-previous"/g) || []).length, 1);
 assert.match(canonical, /type="button" id="billing-back-to-previous" class="billing-back-link" hidden/);
-assert.ok(canonical.includes('.billing-actions--split{justify-content:space-between}'));
+assert.ok(canonical.includes('.billing-actions.billing-actions--split{justify-content:space-between}'));
 assert.doesNotMatch(canonical, /class="billing-back-navigation"/);
 console.log('UC-014 student-document card: template parity and static UX checks PASS (no live browser).');
