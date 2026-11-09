@@ -18,7 +18,7 @@ assert.ok(canonical.includes("El destinatari de la factura pot ser una persona o
 assert.ok(!canonical.includes('Format comprovat; identitat no verificada.'));
 assert.ok(!canonical.includes('border-left:3px solid #496baa'));
 assert.ok(canonical.includes('.billing-checkout .billing-student-document-note{margin-left:0}'));
-console.log('UC-014 student-document card: template parity and static UX checks PASS (no live browser).');
+
 
 
 // The history-only return belongs to the final actions of the EDIT form,
@@ -32,5 +32,6 @@ assert.ok(editFormStart < editActionsStart && editActionsStart < backButton && b
     'History return and Continue must share the final EDIT actions.');
 assert.equal((canonical.match(/id="billing-back-to-previous"/g) || []).length, 1);
 assert.match(canonical, /type="button" id="billing-back-to-previous" class="billing-back-link" hidden/);
-assert.match(canonical, /\\.billing-actions--split\\{justify-content:space-between\\}/);
+assert.ok(canonical.includes('.billing-actions--split{justify-content:space-between}'));
 assert.doesNotMatch(canonical, /class="billing-back-navigation"/);
+console.log('UC-014 student-document card: template parity and static UX checks PASS (no live browser).');
