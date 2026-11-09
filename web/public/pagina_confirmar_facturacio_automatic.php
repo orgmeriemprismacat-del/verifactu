@@ -356,7 +356,6 @@ if (!$reviewScreen && $billingError === null) {
     .billing-progress li+li::before{content:"›";margin-right:4px;color:#a5b0c1;font-size:1.3rem}
     .billing-progress .is-current{color:var(--text-blue-link,#496baa);font-weight:700}
     .billing-progress .is-complete{color:#44634e}
-    .billing-back-navigation{margin:-8px 0 18px}
     .billing-back-link{font:inherit;color:var(--text-blue-link,#496baa);background:none;border:0;text-decoration:underline;cursor:pointer;padding:4px 0}
     .billing-back-link:hover{color:var(--text-blue-active,#315489)}
     .billing-document-details{margin-top:20px;border-top:1px solid var(--border-input,#ced4da);padding-top:16px}
@@ -406,7 +405,7 @@ if (!$reviewScreen && $billingError === null) {
     .billing-edit-tools svg{display:inline-block;flex-shrink:0}
     .billing-icon-button{display:inline-flex!important;align-items:center;justify-content:center;gap:9px}
     .billing-icon-button svg{width:18px;height:18px;flex-shrink:0;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-    .billing-actions--center{justify-content:center}
+    .billing-actions.billing-actions--split{justify-content:space-between}
     /* UC-014: informació acadèmica discreta i independent dels camps fiscals. */
     .billing-checkout .billing-student-document{box-sizing:border-box;background:#f7f8fa;border:1px solid #e3e8ee;border-radius:8px;padding:16px 18px;margin:0 0 18px}
     .billing-checkout .billing-student-document-heading{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
@@ -500,11 +499,6 @@ if (!$reviewScreen && $billingError === null) {
     <li class="is-current" aria-current="step">Dades fiscals</li>
     <li>Pagament</li>
   </ol>
-<?php if (!$reviewScreen && $billingError === null): ?>
-  <div class="billing-back-navigation">
-    <button type="button" id="billing-back-to-previous" class="billing-back-link" hidden aria-label="Tornar a la pàgina anterior">← Tornar a la pàgina anterior</button>
-  </div>
-<?php endif; ?>
   <section class="billing-card" aria-labelledby="billing-heading">
     <div class="billing-card-heading">
       <h1 id="billing-heading">Confirma les dades de facturació</h1>
@@ -705,7 +699,10 @@ if (!$reviewScreen && $billingError === null) {
             <p><strong>Tingues en compte que una rectificació no permet canviar retroactivament la data de compra ni la data d'emissió de la factura original.</strong></p>
           </div>
         </section>
-        <div class="billing-actions billing-actions--center">
+        <div class="billing-actions billing-actions--split">
+<?php if ($billingError === null): ?>
+          <button type="button" id="billing-back-to-previous" class="billing-back-link" hidden aria-label="Tornar a la pàgina anterior">← Tornar a la pàgina anterior</button>
+<?php endif; ?>
           <button class="boto-blau billing-icon-button billing-continue-button" type="submit">
             Continuar amb el pagament
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>

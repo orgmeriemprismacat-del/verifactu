@@ -43,3 +43,12 @@
 La responsable aprova el redisseny del missatge d'UC-087 a la pantalla de facturació CURS: en lloc de la banda blava, una targeta informativa neutra amb icona de document, tipus i país (per a ES es presenta «Espanya»), nota de validació **només del format** i distinció visual del possible tercer destinatari de factura. El text adjacent explica únicament que el titular de la targeta no té per què ser l'alumne, per evitar redundàncies. CSS encapsulat i adaptable a mòbil; sense dades noves, autenticació documental, mutacions fiscals ni alteracions de POST.
 
 Es manté la paritat de `web/public/pagina_confirmar_facturacio_automatic.php` i `sif/private/checkout-release/pagina_confirmar_facturacio_automatic.php`. Estat: implementació al codi, comprovació estàtica; validació visual PAY-DEV i desplegament pendents.
+
+
+## Reubicació del botó de retorn al peu del formulari (09/11/2026)
+
+**Aprovació expressa d'IU:** a la pantalla inicial `/confirmarFacturacioAuto/`, «← Tornar a la pàgina anterior» deixa la posició superior i es col·loca a l'esquerra de «Continuar amb el pagament», dins la fila d'accions al final del formulari; en pantalles estretes es poden apilar. El botó de retorn és `type="button"`, només apareix quan hi ha historial del navegador i no modifica cap dada, sessió, token ni POST. No canvia la pantalla REVIEW ni les comprovacions fiscals i de pagament.
+
+**Traçabilitat:** plantilla canònica `web/public/pagina_confirmar_facturacio_automatic.php`, mirall privat `sif/private/checkout-release/pagina_confirmar_facturacio_automatic.php` i assercions estàtiques `sif/tests/run-uc014-billing-student-document-ux-static.cjs`.
+
+**Estats:** DOCUMENTAT i IMPLEMENTAT en codi; prova estàtica incorporada (execució pendent), verificació visual PAY-DEV / mòbil i desplegament encara pendents.
