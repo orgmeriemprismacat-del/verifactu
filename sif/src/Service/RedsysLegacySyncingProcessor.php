@@ -16,10 +16,21 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
     ) {
     }
 
+    /** Optional private DEV trace, never included in a fiscal payload. */
+    private function debugCheckpoint(string $phase): void
+    {
+        if (class_exists(RedsysQueueCronRunRecorder::class, false)) {
+            RedsysQueueCronRunRecorder::checkpoint($phase);
+        }
+    }
+
     public function process(\PDO $sifDb, array $job): array
     {
+        $this->debugCheckpoint('SOURCE_DISPATCH_BEGIN');
         $result = $this->inner->process($sifDb, $job);
+        $this->debugCheckpoint('SIF_SETTLEMENT_COMMITTED');
         $this->assertJournalWriterReady($sifDb, $job, $result);
+        $this->debugCheckpoint('JOURNAL_WRITER_READY');
 
         if (strtoupper(trim((string) ($job['SOURCE_TYPE'] ?? ''))) === 'WITHDRAWN_COURSE_DEBT') {
             // Only after the SIF atomic CHARGE + fund commit. Failure leaves
@@ -96,6 +107,7 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
                 throw SifException::conflict('SIF course result lacks invoice identity for legacy payment sync');
             }
 
+            $this->debugCheckpoint('COURSE_WEB_SYNC_BEGIN');
             $result['legacy_payment_sync'] = $this->coursePaymentSync->sync(
                 $sifDb,
                 $this->legacyDb,
@@ -106,10 +118,14 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
                 array_key_exists('uc130_commercial_snapshot', $snapshot)
                     ? (string) ($job['DS_ORDER'] ?? '') : null
             );
+            $this->debugCheckpoint('COURSE_WEB_SYNC_READY');
             $result['legacy_sync_executed'] = true;
+            $this->debugCheckpoint('COURSE_SUMMARY_BEGIN');
             $this->maybeProjectSummary($sifDb, $result);
+            $this->debugCheckpoint('COURSE_SUMMARY_READY');
 
             if ($this->courseNotifications !== null) {
+                $this->debugCheckpoint('COURSE_EMAIL_OUTBOX_BEGIN');
                 $result['notification_outbox'] = $this->courseNotifications->enqueue(
                     $sifDb,
                     (string) ($job['DS_ORDER'] ?? ''),
@@ -117,6 +133,7 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
                     $result,
                     $result['legacy_payment_sync']
                 );
+                $this->debugCheckpoint('COURSE_EMAIL_OUTBOX_READY');
             }
 
             return $result;
