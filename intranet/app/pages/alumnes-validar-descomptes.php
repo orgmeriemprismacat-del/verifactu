@@ -66,8 +66,17 @@ try {
         // A current configured action-role is required just to offer the link;
         // each operation also requires its own SIF revocable per-case grant.
     }
+    $uc020bGrantOwnerAuthorized = false;
+    try {
+        require_once dirname(__DIR__, 2) . '/app/UC020bGrantOwnerAccess.php';
+        UC020bGrantOwnerAccess::actor((bool) ($configOk ?? false));
+        $uc020bGrantOwnerAuthorized = true;
+    } catch (Throwable $ignored) {
+        // Owner rights are independent of secretary evidence and USOC rights.
+    }
     if (!$uc116Authorized && !$uc019Authorized
-        && !$uc116SecretaryAuthorized && !$uc020bSecretaryAuthorized) {
+        && !$uc116SecretaryAuthorized && !$uc020bSecretaryAuthorized
+        && !$uc020bGrantOwnerAuthorized) {
         throw new RuntimeException('No authorized discount view is available.', 403);
     }
 } catch (Throwable $error) {
@@ -107,6 +116,14 @@ small { color: #444; }
 <body data-uc019-actor="<?= htmlspecialchars($actorScope, ENT_QUOTES, 'UTF-8') ?>">
 <main>
 <h1>Validació de descomptes</h1>
+<?php if ($uc020bGrantOwnerAuthorized): ?>
+<section aria-labelledby="administrar-permisos-documentals">
+<h2 id="administrar-permisos-documentals">Administració de permisos documentals</h2>
+<p>Els permisos de lectura, decisió i projecció es concedeixen i revoquen
+per persona i per expedient. Tenir accés al menú no concedeix aquests permisos.</p>
+<p><a href="/administrar-descomptes-sensibles.php">Gestionar permisos de justificants</a></p>
+</section>
+<?php endif; ?>
 <?php if ($uc116SecretaryAuthorized || $uc020bSecretaryAuthorized): ?>
 <section aria-labelledby="revisio-documental">
 <h2 id="revisio-documental">Revisió de justificants · Secretaria</h2>
