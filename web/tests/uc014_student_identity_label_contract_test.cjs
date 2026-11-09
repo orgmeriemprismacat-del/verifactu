@@ -42,6 +42,24 @@ for (const scriptName of [
   }
 }
 
+// Retain the channel-specific existing JS revisions and bust each old URL
+// cache key so PAY-DEV browsers do not keep stale cardholder labels.
+for (const [source, mirror, script] of [
+  ['web/public/pagina_pagament_automatic.php',
+   'sif/private/checkout-release/pagina_pagament_automatic.php',
+   'mostrarPagamentAutomatic.min.js'],
+  ['web/public/pagina_confirmacio_inscripcio_automatic.php',
+   'sif/private/checkout-release/pagina_confirmacio_inscripcio_automatic.php',
+   'mostrarConfirmacioInscripcioAutomatic.min.js'],
+]) {
+  for (const [host, file] of [['WEB', canonical(source.replace(/^web\//, 'web/'))],
+                               ['PAY', direct(mirror)]]) {
+    assert.ok(file.includes(script + '?ver='), host + ' JS route must remain wired');
+    assert.ok(file.includes('-uc014-student-20261109'),
+      host + ' script cache key must change for student-identity copy');
+  }
+}
+
 const billing = canonical('web/pagina_confirmar_facturacio_automatic.php');
 assert.equal(billing, direct('sif/private/checkout-release/pagina_confirmar_facturacio_automatic.php'));
 assert.ok(billing.includes("No identifiquen necessàriament el titular de la targeta"));
