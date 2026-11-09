@@ -67,3 +67,45 @@ Proves HTTP requerides sobre host: accés anònim i rol no autoritzat rebutjats;
 L'exemple WEB-DEV conegut que respon `PENDING_SIF`, `sifOperationStaged=false`, `sifCaseCreated=false`, `evidenceStored=false` i `reviewCaseCreated=false` **no és encara validable a Intranet**: s'ha de resoldre primer el handoff WEB → PAY/SIF i el dipòsit documental de la mateixa matrícula. El desbloqueig de menú no ha de fabricar expedients, marcar `VALID_DESC=1` per SQL, reservar places ni activar pagaments.
 
 **Estat de lliurament:** codi de navegació i configuració privada proposat a PR; tests afegits però execució de checkout complet pendent; host, flags, DDL, HMAC, grants i flux funcional E2E **no verificats**. **Sense FTP, SQL, DDL, fusió a main, notificacions, Redsys, factures ni efectes econòmics.**
+
+
+## Auditoria addicional del repositori (09/11/2026) · PR #1621
+
+### Inventari físic i correccions de connexió
+
+- Presència de **48/48** dependències nuclears comprovada amb el tree Git: `intranet/public/`, `intranet/app/pages/`, `intranet/public/js/`, `intranet/public/ajax/`, `intranet/app/ajax/`, `intranet/app/` i APIs `sif/public/api/discount-evidence/`, `discount-sensitive/`, `usoc/`. Ara s'hi afegeix el nou `intranet/app/UC020bGrantOwnerAccess.php`, que s'ha de transferir com a dependència privada addicional.
+- Corregit `intranet/app/ajax/alumnes/manageSensitiveDiscountEvidence.php` perquè inclogui el client **canònic** `intranet/app/SifInternalDiscountEvidenceClient.php`, en lloc del pont antic d'arrel.
+- `UC020bGrantOwnerAccess` centralitza, **sense permisos per defecte**, la sessió revalidada, l'actor administrador i el rol de la pantalla `administrar-descomptes-sensibles.php` i del seu POST `manageSensitiveDiscountGrants.php`. L'entrada principal ofereix l'enllaç administratiu només a qui supera aquest control, independentment de si és Secretaria o té permís de lectura UC116.
+- Les tres APIs PAY/SIF `discount-sensitive/intake.php`, `discount-sensitive/projection.php` i `discount-evidence/grants.php` carreguen `config/load-runtime-secrets.php` **abans** de llegir `SIF_ENV` o el flag DEV. La política DEV continua OFF si no hi ha configuració. `sif/config/sif.php` conserva el mateix loader via `require_once`.
+- Actualitzats els tests de Secretaria/UC019/UC020b/UC116 que encara llegien fitxers i JS de les ubicacions anteriors a la separació privada/pública. No es restauren els paths legacy ni els seus mutadors.
+
+### Requisits externs que **no** es poden acreditar només amb GitHub
+
+1. INTRANET: `private/config/runtime-secrets.ini` ha de contenir les claus d'aquells circuits realment habilitats; els valors efectius de `intra_dev.rols` i `usuaris.ROLS` han de coincidir amb els mapes de rols aprovats. El compte Developer no dona per defecte `READ_EVIDENCE` ni `DECIDE_DISCOUNT`.
+2. PAY/SIF: mateixa parella HMAC i actors autoritzats als dos extrems; `SIF_UC116_PRIVATE_ROOT` fora del webroot; taules `discount_validation`, `discount_evidence_access_grant` i journaling/projector reals, amb concessions individuals vigents.
+3. **Bloqueig de projecció comercial:** `sif/config/uc020b-projection.php` exigeix els JSON privats de rols/codis/estats, credencial de connexió *writer* a `web_dev` i un provider real `sif/config/private/uc020b-projection-hooks.php` amb les closures de negoci autoritzades. Aquest provider no és codi públic del repositori i **no s'ha inventat ni instal·lat**. Un 503 és correcte si falta.
+4. **Origen WEB:** `web/public/ajax/requestSensitiveDiscountPendingEnrollment.php` pot crear la matrícula `PENDING_SIF` sense stage SIF si el flag `WEB_UC020B_SIF_STAGE_DEV_ENABLED` no està habilitat o el staging falla. `uc020b-submeter-justificant.php` exigeix, addicionalment, pujada UC020b habilitada i la custòdia correcta. No atribuir a INTRANET un expedient que no existeix al PAY.
+5. **Docent novell UC111:** la pàgina original també tenia revisió de `recent_titulat` (JASOM). El nou mòdul canònic no n'inclou la UI antiga. L'endpoint `sendMsgValidatProfessorNovell.php` continua amb gates `SIF_NOVICE_SECRETARY_*` propis i no s'ha reactivat ni declarat funcional pel simple desbloqueig de UC019/116/020b.
+6. **Proves del hosting:** no s'han executat PHP-FPM/Apache, MySQL8, HMAC HTTP, permisos de fitxer, document READY ni un E2E d'aprovació, denegació, projecció i no cobrament. Sense aquests resultats el **GO operatiu continua pendent**.
+
+### Comprovacions del checkout complet
+
+```bash
+php intranet/tests/test-dev-validar-descomptes-entry.php
+php sif/tests/run-uc020b-private-runtime-flag-bootstrap.php
+php intranet/tests/uc020b-secretaria-page-static.php
+php intranet/tests/uc020b-secretaria-evidence-gate-pure.php
+php intranet/tests/uc020b-signed-case-intake-pure.php
+php intranet/tests/uc020b-projection-transport-pure.php
+php intranet/tests/uc116-secretary-access-pure.php
+php intranet/tests/uc116-internal-client-pure.php
+php intranet/tests/uc116-queue-client-pure.php
+node intranet/tests/uc019-secretaria-boundary.test.cjs
+node intranet/tests/uc019-secretaria-runtime.test.cjs
+node intranet/tests/uc020b-price-projection-ui.test.cjs
+node intranet/tests/uc020b-secretaria-resolution-idempotency.test.cjs
+```
+
+Abans del test, fer `php -l` dels PHP afectats, i comprovar que els tests executen el **codi canònic**. La preparació de tests no equival a un PASS: guardar la sortida exacta de cada execució i separadament l'evidència HTTP a DEV. No tocar dades ni enviar correus durant l'auditoria read-only.
+
+**Estat actualitzat:** inventari de rutes/fitxers Git verificat i correccions versionades en PR #1621, però **sense test PHP/JS integral ni activació verificada a Comvive**. Main pot avançar paral·lelament; revisar divergències abans de fusionar. PRE/PROD no afectats per l'activació.
